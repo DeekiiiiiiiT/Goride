@@ -8,7 +8,8 @@ import type { FuelEntry } from '../types/fuel';
 import { findFuelCardByCode } from './fuelCardMatch';
 import { driverIdAtCardTime } from '@roam/roam-shared';
 
-export type JaaRowKind = 'approved_fuel' | 'fee' | 'declined';
+/** held: money JAA moved that isn't plainly an approved fill or a card fee; staff decide. Same rules as the server copy. */
+export type JaaRowKind = 'approved_fuel' | 'fee' | 'declined' | 'held';
 
 export type ParsedRow = Record<string, string | number | undefined>;
 
@@ -103,27 +104,28 @@ export function classifyJaaRawRow(row: ParsedRow): JaaRowKind {
   const hasFuel = qty > 0 || fuelAmt > 0;
   const feeVendor = isIssuerFeeVendor(vendor);
 
+  const amount = parseAmount(getVal(row, ['AMOUNT', 'Amount', 'Total']));
+  const approved = response.startsWith('APPR');
+
   // 1) Declined / blocked pump attempts (incl. COMPANY LIMIT EXCEEDED)
-  if (isDeclinedJaaResponse(response)) {
+  if (!approved && isDeclinedJaaResponse(response)) {
     return 'declined';
   }
+  if (amount < 0) return 'held';
 
   // 2) Issuer fees (CARD SERVICE FEE / REGISTRATION FEE / (None) zero-fuel APPROVALs)
   if (feeVendor && !hasFuel) {
     return 'fee';
   }
-  if ((fuelType === '(NONE)' || fuelType === 'NONE') && !hasFuel && !feeVendor) {
-    // Zero-fuel + (None) without a station-style vendor → fee (typical issuer billing)
-    return 'fee';
-  }
-  if ((fuelType === '(NONE)' || fuelType === 'NONE') && !hasFuel && feeVendor) {
-    return 'fee';
-  }
 
-  // 3) Real fuel (includes APPR-NEAR COMPANY CREDIT LIMIT)
+  // 3) Real fuel only when JAA's answer starts with APPR (includes APPR-NEAR COMPANY CREDIT LIMIT)
   if (hasFuel) {
-    return 'approved_fuel';
+    return approved ? 'approved_fuel' : 'held';
   }
+  // Paid for something that isn't fuel
+  if (approved && amount > 0 && vendor.trim()) return 'held';
+  // Zero-fuel + (None) → fee (typical issuer billing)
+  if (fuelType === '(NONE)' || fuelType === 'NONE') return 'fee';
 
   // 4) Non-fee merchant + amount but no fuel → failed attempt at a station
   if (!feeVendor && vendor.trim()) {

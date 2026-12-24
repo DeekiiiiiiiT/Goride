@@ -200,6 +200,7 @@ export type FuelTransactionsTableProps = {
   ) => void;
   /** Fills are still loading: placeholder rows in the table, never "No transactions found". */
   isLoading?: boolean;
+  emptyText?: string;
 };
 
 export function FuelTransactionsTable({
@@ -232,6 +233,7 @@ export function FuelTransactionsTable({
   pumpChecks,
   onUnlinkedChargeAction,
   isLoading = false,
+  emptyText = 'No transactions found',
 }: FuelTransactionsTableProps) {
   const [phoneMenu, setPhoneMenu] = React.useState<{ title: string; actions: PhoneSheetAction[] } | null>(null);
   const sortIndicator = (field: 'date' | 'amount' | 'liters' | 'odometer') => {
@@ -257,7 +259,7 @@ export function FuelTransactionsTable({
 
   return (
     <>
-      <Table>
+      <Table className="max-md:block max-md:[&_tbody]:block">
         <TableHeader className="max-md:hidden sticky top-0 z-10 bg-slate-50 dark:bg-zinc-900 [&_th]:h-14 [&_th]:text-[13px] [&_th]:font-semibold [&_th]:text-slate-500 [&_th]:dark:text-zinc-400">
           <TableRow>
             <TableHead className="hidden w-10 md:table-cell">
@@ -334,8 +336,8 @@ export function FuelTransactionsTable({
             ))
           ) : filteredCount === 0 ? (
             <TableRow>
-              <TableCell colSpan={12} className="h-24 text-center">
-                No transactions found
+              <TableCell colSpan={12} className="h-24 text-center max-md:block max-md:rounded-[20px] max-md:border max-md:border-[#e9ecf5] max-md:bg-white max-md:!py-9 max-md:text-[15px] max-md:text-slate-600 max-md:[&&]:h-auto">
+                {emptyText}
               </TableCell>
             </TableRow>
           ) : (
@@ -1008,11 +1010,19 @@ export function FuelTransactionsTable({
                     </div>
                   </TableCell>
                 </TableRow>
-                <TableRow className="md:hidden border-0 hover:bg-transparent">
-                  <TableCell colSpan={12} className="px-0 py-1.5">
+                <TableRow className="md:hidden max-md:block border-0 hover:bg-transparent">
+                  <TableCell colSpan={12} className="max-md:block px-0 pb-2.5 pt-0">
                     {(() => {
                       const station = resolveFuelEntryStationDisplay(entry, verifiedStations);
-                      const notAtPump = rowIds.some((id) => pumpChecks?.[id]?.result === 'not_at_pump');
+                      const warning = isUnlinkedCardCharge(entry)
+                        ? { text: 'No fill logged', bad: false }
+                        : hasMismatch
+                          ? { text: 'Mismatch', bad: true }
+                          : rowIds.some((id) => pumpChecks?.[id]?.result === 'not_at_pump')
+                            ? { text: 'Car not at the pump', bad: true }
+                            : pendingHalf || cashLeg?.metadata?.awaitingCashStatement
+                              ? { text: 'Cash part waiting for the statement', bad: false }
+                              : null;
                       const acts: PhoneSheetAction[] = [
                         { key: 'view', label: 'View details', icon: <Eye className="h-5 w-5" />, tint: 'bg-indigo-100 text-indigo-600', onSelect: () => onView(entry, splitSiblings) },
                       ];
@@ -1035,53 +1045,32 @@ export function FuelTransactionsTable({
                       return (
                         <article
                           className={cn(
-                            'rounded-[20px] border border-[#e9ecf5] bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900',
+                            'flex items-center rounded-[20px] border border-[#e9ecf5] bg-white shadow-[0_10px_24px_-18px_rgba(79,70,229,0.35)] dark:border-slate-800 dark:bg-slate-900',
                             focusHit && 'ring-2 ring-emerald-300',
                           )}
                         >
-                          <div className="flex items-start gap-2">
-                            <button type="button" className="min-w-0 flex-1 text-left" onClick={() => onView(entry, splitSiblings)}>
-                              <span className="block text-[12px] tabular-nums text-slate-500">
-                                {formatFuelLogDayLabel(entry.date)}{entryTimeLabel ? ` · ${entryTimeLabel}` : ''}
+                          <button type="button" className="flex min-h-[72px] min-w-0 flex-1 items-center gap-3 py-2.5 pl-4 text-left" onClick={() => onView(entry, splitSiblings)}>
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-[16px] font-semibold leading-[22px] text-slate-900 dark:text-slate-50">{getDriverName(entry.driverId)}</span>
+                              <span className="block whitespace-normal text-[13px] leading-[18px] text-slate-600">
+                                {[`${formatFuelLogDayLabel(entry.date)}${entryTimeLabel ? `, ${entryTimeLabel}` : ''}`, getVehicleName(entry.vehicleId), station?.title].filter(Boolean).join(' · ')}
                               </span>
-                              <span className="mt-0.5 block truncate text-[15px] font-bold text-slate-900 dark:text-slate-50">{getDriverName(entry.driverId)}</span>
-                              <span className="block truncate text-[13px] text-slate-500">{getVehicleName(entry.vehicleId)}</span>
-                            </button>
-                            <div className="text-right">
-                              <span className="block whitespace-nowrap text-[17px] font-extrabold tabular-nums text-slate-900 dark:text-slate-50">{formatFuelMoney(displayAmount)}</span>
-                              <span className="block whitespace-nowrap text-[12px] tabular-nums text-slate-500">{displayLiters.toFixed(1)}&nbsp;L</span>
-                            </div>
-                            <button
-                              type="button"
-                              aria-label={`More actions for ${getDriverName(entry.driverId)}`}
-                              onClick={() => setPhoneMenu({ title: getDriverName(entry.driverId) || 'Fill', actions: acts })}
-                              className="-mr-2 -mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-500 hover:bg-slate-50"
-                            >
-                              <MoreHorizontal className="h-5 w-5" />
-                            </button>
-                          </div>
-                          <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                            <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-[12px] font-semibold text-slate-700">
-                              {getTypeIcon(paidByLabel)}
-                              {paidByLabel}
+                              {warning ? <span className={cn('mt-1 inline-block whitespace-normal rounded-xl px-2.5 py-0.5 text-[13px] font-semibold', warning.bad ? 'bg-[#ffe4e6] text-[#be123c]' : 'bg-[#fef3c7] text-[#92400e]')}>{warning.text}</span> : null}
                             </span>
-                            {isUnlinkedCardCharge(entry) ? <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[12px] font-semibold text-amber-700">No fill logged</span> : null}
-                            {isSplit || pendingHalf ? <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[12px] font-semibold text-emerald-700">{pendingHalf ? 'Split (pending)' : 'Split'}</span> : null}
-                            {hasMismatch ? <span className="rounded-full bg-rose-50 px-2.5 py-1 text-[12px] font-semibold text-rose-700">Mismatch</span> : null}
-                            {notAtPump ? <span className="rounded-full bg-rose-50 px-2.5 py-1 text-[12px] font-semibold text-rose-700">Car not at the pump</span> : null}
-                          </div>
-                          {station?.title ? (
-                            <p className="mt-2 flex items-center gap-1 truncate text-[13px] text-slate-500">
-                              <span className="material-symbols-outlined text-[16px]">location_on</span>
-                              <span className="truncate">{station.title}</span>
-                            </p>
-                          ) : null}
-                          {isSplit ? (
-                            <p className="mt-1 text-[12px] text-slate-500">
-                              {cashLeg?.metadata?.awaitingCashStatement ? 'Cash pending statement' : `Cash ${formatFuelMoney(Number(cashLeg?.amount) || 0)}`}
-                              {' · '}Card {formatFuelMoney(cardDisplayAmount(cardLeg))}
-                            </p>
-                          ) : null}
+                            <span className="shrink-0 text-right">
+                              <span className="block whitespace-nowrap text-[16px] font-bold leading-[22px] tabular-nums text-slate-900 dark:text-slate-50">{formatFuelMoney(displayAmount)}</span>
+                              <span className="block whitespace-nowrap text-[13px] leading-[18px] tabular-nums text-slate-600">{displayLiters.toFixed(1)}&nbsp;L</span>
+                              <span className="block max-w-[110px] truncate text-[13px] leading-[18px] text-slate-600">{paidByLabel}</span>
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`More actions for ${getDriverName(entry.driverId)}`}
+                            onClick={() => setPhoneMenu({ title: getDriverName(entry.driverId) || 'Fill', actions: acts })}
+                            className="mr-1 flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-slate-600"
+                          >
+                            <MoreHorizontal className="h-5 w-5" aria-hidden />
+                          </button>
                         </article>
                       );
                     })()}
@@ -1100,12 +1089,12 @@ export function FuelTransactionsTable({
         actions={(phoneMenu?.actions || []).map((a) => ({ ...a, onSelect: () => { setPhoneMenu(null); a.onSelect(); } }))}
       />
       {filteredCount > pageSize && (
-        <div className="flex items-center justify-between border-t border-slate-100 px-4 py-2.5">
-          <span className="text-[11px] text-slate-500">
+        <div className="flex items-center justify-between border-t border-slate-100 px-4 py-2.5 max-md:border-0 max-md:px-0 max-md:[&_button]:h-12 max-md:[&_button]:rounded-2xl max-md:[&_button]:px-4 max-md:[&_button]:text-[15px]">
+          <span className="text-[11px] text-slate-500 max-md:hidden">
             Showing {page * pageSize + 1}–{Math.min((page + 1) * pageSize, filteredCount)} of{' '}
             {filteredCount.toLocaleString()}
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 max-md:w-full max-md:justify-between">
             <Button
               variant="outline"
               size="sm"
@@ -1115,7 +1104,7 @@ export function FuelTransactionsTable({
             >
               Previous
             </Button>
-            <span className="text-[11px] font-semibold text-slate-600">
+            <span className="text-[11px] font-semibold text-slate-600 max-md:text-[14px]">
               Page {page + 1} of {pageCount}
             </span>
             <Button

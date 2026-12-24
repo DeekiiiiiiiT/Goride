@@ -16,7 +16,7 @@ import {
   settlementRowKey,
   settlementWeekLabel,
 } from './SettlementQueueTable';
-import { DriverAvatar, MCard, MChip, StateEmpty, StateLoading, headingFont, jd, moneyTone, rowBtn } from './settlementsLook';
+import { DriverAvatar, MChip, StateEmpty, StateLoading, jd, moneyTone, rowBtn } from './settlementsLook';
 
 export type SettlementQueueListProps = {
   rows: SettlementQueueRow[];
@@ -40,7 +40,7 @@ export type SettlementQueueListProps = {
 
 function Money({ label, n, tone }: { label: string; n: number; tone: keyof typeof moneyTone }) {
   return (
-    <span className="whitespace-nowrap text-[14px] text-[#475569] dark:text-slate-300">
+    <span className="whitespace-nowrap text-[13px] leading-[18px] text-[#475569] dark:text-slate-300">
       {label} <span className={cn('font-semibold tabular-nums', Math.abs(n) < 0.005 ? moneyTone.ink : moneyTone[tone])}>{jd(n)}</span>
     </span>
   );
@@ -115,24 +115,19 @@ export function SettlementQueueList({
     });
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <p className="min-w-0 text-[14px] leading-5 tabular-nums text-[#0b1026] dark:text-slate-200" data-testid="queue-showing">
-          {selectMode
-            ? `${selectedCount} selected · ${jd(selectedTotal)}`
-            : `Showing ${showN} of ${showM} week${showM === 1 ? '' : 's'} · ${jd(showX)} of ${jd(showY)}`}
-        </p>
-        <button
-          type="button"
-          className={cn(rowBtn.secondary, 'shrink-0')}
-          aria-pressed={selectMode}
-          onClick={() => onSelectModeChange(!selectMode)}
-        >
-          {selectMode ? 'Cancel' : 'Select'}
-        </button>
-      </div>
+    <div className="space-y-3">
+      {selectMode ? (
+        <div className="flex items-center justify-between gap-3">
+          <p className="min-w-0 text-[14px] leading-5 tabular-nums text-[#0b1026] dark:text-slate-200" data-testid="queue-showing">
+            {selectedCount} selected · {jd(selectedTotal)}
+          </p>
+          <button type="button" className={cn(rowBtn.secondary, '!h-12 shrink-0')} aria-pressed onClick={() => onSelectModeChange(false)}>
+            Cancel
+          </button>
+        </div>
+      ) : null}
 
-      <ul className="space-y-4">
+      <ul className="space-y-3">
         {rollups.map((g) => {
           const actionable = g.weeks.filter((w) => (mode === 'collect' ? canCollect(w) : canPay(w)));
           const keys = actionable.map(settlementRowKey);
@@ -146,10 +141,10 @@ export function SettlementQueueList({
 
           return (
             <li key={g.driverId}>
-              <MCard className={cn('!p-5', selectMode && allSelected && 'ring-2 ring-[#818cf8]')}>
-                <div className="flex items-start gap-3">
+              <div className={cn('rounded-[20px] border border-[#e9ecf5] bg-white p-3 shadow-[0_12px_28px_-20px_rgba(79,70,229,0.3)] dark:border-slate-800 dark:bg-slate-900', selectMode && allSelected && 'ring-2 ring-[#818cf8]')}>
+                <div className="flex items-center gap-2">
                   {selectMode ? (
-                    <label className="-ml-2 inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center">
+                    <label className="-ml-2 inline-flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center">
                       <Checkbox
                         className="h-5 w-5 rounded-md border-[1.5px] border-[#c7cde0]"
                         checked={allSelected}
@@ -161,51 +156,49 @@ export function SettlementQueueList({
                   ) : null}
                   <button
                     type="button"
-                    className="flex min-h-[44px] min-w-0 flex-1 items-center gap-3 text-left"
+                    className="flex min-h-12 min-w-0 flex-1 items-center gap-3 text-left"
                     onClick={() => onOpenDriver?.(g.driverId)}
                   >
-                    <DriverAvatar id={g.driverId} name={name} size={48} />
+                    <DriverAvatar id={g.driverId} name={name} size={40} />
                     <span className="min-w-0">
-                      <span className="flex flex-wrap items-center gap-2">
-                        <span className="truncate text-[18px] font-bold leading-6 text-[#0b1026] dark:text-slate-50" style={headingFont}>
+                      <span className="flex flex-wrap items-center gap-x-2">
+                        <span className="truncate text-[15px] font-bold leading-5 text-[#0b1026] dark:text-slate-50">
                           {name}
                         </span>
                         <AgingBucketChip bucket={g.aging} />
+                        {seal ? <MChip tone={seal.className}>{seal.label}</MChip> : null}
                       </span>
-                      <span className="block text-[14px] leading-5 text-[#475569] dark:text-slate-400">
+                      <span className="block text-[13px] leading-[18px] text-[#64748b] dark:text-slate-400">
                         {settlementWeekLabel(g.oldestPeriodAnchor, g.oldestPeriodEnd)} · {g.weekCount} week{g.weekCount === 1 ? '' : 's'}
+                      </span>
+                      <span className="flex flex-wrap gap-x-3">
+                        {mode === 'collect' ? (
+                          <>
+                            <Money label="Owes" n={g.driverOwes} tone="owes" />
+                            <Money label="Cash held" n={g.cashHeld} tone="held" />
+                          </>
+                        ) : (
+                          <Money label="Fleet owes" n={g.owed} tone="fleet" />
+                        )}
                       </span>
                     </span>
                   </button>
-                  <button
-                    type="button"
-                    aria-expanded={isOpen}
-                    aria-label={isOpen ? `Hide weeks for ${name}` : `Show weeks for ${name}`}
-                    onClick={() => toggleOpen(g.driverId)}
-                    className="-mr-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[#475569] hover:bg-[#f5f6fe] dark:text-slate-300"
-                  >
-                    <ChevronDown className={cn('h-5 w-5 transition-transform', isOpen && 'rotate-180')} aria-hidden />
-                  </button>
+                  {selectMode ? (
+                    <button
+                      type="button"
+                      aria-expanded={isOpen}
+                      aria-label={isOpen ? `Hide weeks for ${name}` : `Show weeks for ${name}`}
+                      onClick={() => toggleOpen(g.driverId)}
+                      className="-mr-1 inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-[#475569] dark:text-slate-300"
+                    >
+                      <ChevronDown className={cn('h-5 w-5 transition-transform', isOpen && 'rotate-180')} aria-hidden />
+                    </button>
+                  ) : null}
                 </div>
 
-                {seal ? (
-                  <div className="mt-2">
-                    <MChip tone={seal.className}>{seal.label}</MChip>
-                  </div>
-                ) : null}
 
-                <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
-                  {mode === 'collect' ? (
-                    <>
-                      <Money label="Driver owes" n={g.driverOwes} tone="owes" />
-                      <Money label="Cash held" n={g.cashHeld} tone="held" />
-                    </>
-                  ) : (
-                    <Money label="Fleet owes" n={g.owed} tone="fleet" />
-                  )}
-                </div>
-
-                <div className={cn('mt-4 grid gap-3', !selectMode && g.weekCount > 1 ? 'grid-cols-2' : 'grid-cols-1')}>
+                {!selectMode ? (
+                <div className="mt-2 grid grid-cols-2 gap-3">
                   {primaryWeek ? (
                     <button
                       type="button"
@@ -226,7 +219,7 @@ export function SettlementQueueList({
                       {mode === 'collect' ? 'Collect' : 'Pay'}
                     </button>
                   ) : null}
-                  {!selectMode && g.weekCount > 1 ? (
+                  {g.weekCount > 0 ? (
                     <button
                       type="button"
                       aria-expanded={isOpen}
@@ -238,9 +231,10 @@ export function SettlementQueueList({
                     </button>
                   ) : null}
                 </div>
+                ) : null}
 
                 {isOpen ? (
-                  <ul className="mt-4 space-y-3">
+                  <ul className="mt-2 divide-y divide-[#eef0f6] border-t border-[#eef0f6]">
                     {g.weeks.map((r) => {
                       const key = settlementRowKey(r);
                       const canAct = mode === 'collect' ? canCollect(r) : canPay(r);
@@ -250,10 +244,10 @@ export function SettlementQueueList({
                         mode === 'collect' ? (r.collectKind === 'cash_held' ? 'Cash held (before share)' : collectKindLabel(r)) : 'Pay week';
                       const tone: keyof typeof moneyTone = mode === 'pay' ? 'fleet' : isCashHeldRow(r) ? 'held' : 'owes';
                       return (
-                        <li key={key} className="rounded-2xl bg-[#f5f6fe] p-4 dark:bg-slate-800/60">
+                        <li key={key} className="py-3 last:pb-0">
                           <div className="flex items-start gap-2">
                             {selectMode ? (
-                              <label className="-ml-2 -mt-2 inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center">
+                              <label className="-ml-2 -mt-3 inline-flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center">
                                 <Checkbox
                                   className="h-5 w-5 rounded-md border-[1.5px] border-[#c7cde0]"
                                   checked={selected.has(key)}
@@ -274,12 +268,12 @@ export function SettlementQueueList({
                               </div>
                               {block ? <p className="mt-1 text-[13px] leading-[18px] text-[#b45309]">{block}</p> : null}
                               {!selectMode ? (
-                                <div className={cn('mt-3 grid gap-3', mode === 'collect' && onWriteOff ? 'grid-cols-2' : 'grid-cols-1')}>
+                                <div className={cn('mt-2 grid gap-3', mode === 'collect' && onWriteOff ? 'grid-cols-2' : 'grid-cols-1')}>
                                   {mode === 'collect' ? (
                                     <>
                                       <button
                                         type="button"
-                                        className={cn(rowBtn.secondary, 'w-full')}
+                                        className={cn(rowBtn.secondary, '!h-12 w-full')}
                                         disabled={!canAct && !r.periodFrozen}
                                         onClick={() => {
                                           if (r.periodFrozen) onWeekClosed?.(r);
@@ -291,7 +285,7 @@ export function SettlementQueueList({
                                       {onWriteOff ? (
                                         <button
                                           type="button"
-                                          className={cn(rowBtn.danger, 'w-full')}
+                                          className={cn(rowBtn.danger, '!h-12 w-full')}
                                           disabled={!canAct}
                                           onClick={() => canAct && onWriteOff(r)}
                                         >
@@ -302,7 +296,7 @@ export function SettlementQueueList({
                                   ) : (
                                     <button
                                       type="button"
-                                      className={cn(rowBtn.secondary, 'w-full')}
+                                      className={cn(rowBtn.secondary, '!h-12 w-full')}
                                       disabled={!canAct && !r.periodFrozen}
                                       onClick={() => {
                                         if (r.periodFrozen) onWeekClosed?.(r);
@@ -321,13 +315,18 @@ export function SettlementQueueList({
                     })}
                   </ul>
                 ) : null}
-              </MCard>
+              </div>
             </li>
           );
         })}
       </ul>
 
-      <p className="text-center text-[14px] tabular-nums text-[#475569] dark:text-slate-400" data-testid="queue-totals">
+      {!selectMode ? (
+        <p className="text-center text-[13px] tabular-nums text-[#475569] dark:text-slate-400" data-testid="queue-showing">
+          Showing {showN} of {showM} week{showM === 1 ? '' : 's'} · {jd(showX)} of {jd(showY)}
+        </p>
+      ) : null}
+      <p className="text-center text-[13px] tabular-nums text-[#475569] dark:text-slate-400" data-testid="queue-totals">
         {mode === 'collect'
           ? `Totals: Driver owes ${jd(footerDriverOwes)} · Cash held ${jd(footerCashHeld)}`
           : `Totals: Fleet owes ${jd(footerOwed)}`}

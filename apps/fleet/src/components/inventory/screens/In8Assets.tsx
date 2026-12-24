@@ -5,12 +5,15 @@ import { useIn1OverviewForm } from './hooks/useIn1OverviewForm';
 import { InventoryOverflowMenu } from '../InventoryOverflowMenu';
 import { StockViewSwitch } from '../InventoryPrimaryTabs';
 import { InventoryActionSheet, InventoryDesktopHeader, InventorySheet, InventoryTabsRow } from '../InventoryHeader';
-import { InventoryPhoneSectionHeader, useInventoryPhone } from '../InventoryPhoneContext';
+import { InventoryPhoneBar, InventoryPhoneMainButton, InventoryPhoneSectionHeader, useInventoryPhone } from '../InventoryPhoneContext';
 import { useInventoryLive } from '../inventoryLive';
 import { useInventoryShell } from '../InventoryShellContext';
 import { GapSubmitError } from '../gap/GapLoadState';
 import { PlainTableSkeletonRows, ValueSkeleton } from '../../ui/LoadingSkeletons';
 import type { AssetRow } from '../inventoryTypes';
+import { PhoneFixed } from '../../phone/PhoneFrame';
+import { PhoneStats } from '../../phone/PhoneStats';
+import { PhoneRow } from '../../settings/PhoneRow';
 
 const FILTERS: { id: string; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -152,34 +155,26 @@ export function In8Assets() {
 
   if (isPhone) {
     return (
-      <div className="fleet-inventory-stitch inventory-stitch-root px-4 pt-6 pb-28 flex flex-col gap-4">
-        <InventoryPhoneSectionHeader title="Assets" subtitle="Each expensive unit tracked by serial number: where it is and when it is next checked." />
-        <div className="flex items-center gap-3">
-          {!shell.readOnly ? (
-            <button type="button" onClick={() => form.registerAsset()} className="flex-1 h-12 rounded-[14px] bg-primary text-on-primary text-[16px] font-semibold flex items-center justify-center gap-2">
-              <span aria-hidden="true" className="material-symbols-outlined text-[20px]">add</span>
-              Register asset
-            </button>
-          ) : (
-            <div className="flex-1" />
-          )}
-          <InventoryOverflowMenu
-            title="More actions"
-            items={[
-              { label: 'Export assets', icon: 'download', onClick: () => form.exportAssets() },
-              { label: 'History', icon: 'history', onClick: () => { shell.setMovementItemId(null); shell.setTab('movements'); } },
-              ...overviewForm.headerMoreMenuItems,
-            ]}
-          />
-        </div>
-        <StockViewSwitch />
-        <div className="flex items-center gap-3">
-          {search}
-          <button type="button" onClick={() => setFiltersOpen(true)} aria-label="Filters" className="relative w-12 h-12 shrink-0 rounded-[14px] bg-surface-container-lowest flex items-center justify-center">
-            <span aria-hidden="true" className="material-symbols-outlined text-[22px]">tune</span>
-            {form.statusFilter !== 'all' ? <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[#4f46e5]" aria-hidden="true" /> : null}
-          </button>
-        </div>
+      <div className="fleet-inventory-stitch inventory-stitch-root flex flex-col gap-2.5">
+        <InventoryPhoneSectionHeader title="Assets" />
+        <InventoryPhoneBar
+          search={{ value: form.searchQuery, onChange: (value) => { form.setSearchQuery(value); form.setPage(0); }, label: 'Search serial, asset or car' }}
+          filters={{ on: form.statusFilter !== 'all', onClick: () => setFiltersOpen(true) }}
+          menu={[
+            { label: 'Export assets', icon: 'download', onClick: () => form.exportAssets() },
+            { label: 'History', icon: 'history', onClick: () => { shell.setMovementItemId(null); shell.setTab('movements'); } },
+            ...overviewForm.headerMoreMenuItems,
+          ]}
+        />
+        {!shell.readOnly ? <InventoryPhoneMainButton icon="add" label="Register asset" onClick={() => form.registerAsset()} /> : null}
+        <PhoneFixed className="fleet-inventory-stitch"><StockViewSwitch /></PhoneFixed>
+        <PhoneStats
+          items={[
+            ...(noSerial ? [{ label: 'No serial', value: `${noSerial} of ${form.statusCounts.all}`, tone: 'bad' as const }] : []),
+            { label: 'Next check', value: pending ? '…' : nextCheck },
+            { label: 'Value', value: pending ? '…' : live.assetValueLabel },
+          ]}
+        />
 
         {pending ? (
           <div className="inv-card p-6"><ValueSkeleton className="h-6 w-40" /></div>
@@ -187,51 +182,31 @@ export function In8Assets() {
           <div className="inv-card p-6 text-center text-[15px] text-on-surface-variant">{emptyText}</div>
         ) : (
           rows.map((row) => (
-            <div key={row.id} className="inv-card p-5 flex flex-col gap-3" data-testid="asset-card">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-[17px] font-semibold text-on-surface">{row.name}</p>
-                  <p className="text-[13px] text-on-surface-variant">{row.serial && row.serial !== '—' ? row.serial : 'No serial yet'}</p>
-                </div>
-                <AssetStatusPill status={row.status} label={row.statusLabel} />
-              </div>
-              <div className="text-[14px] leading-5 text-on-surface-variant">
-                <p>Where: <span className="text-on-surface">{row.where || '—'}</span></p>
-                <p>Installed: {assetDate(row.installedAt)} · Next check: {assetDate(row.nextCheck)}</p>
-              </div>
-              <div className="flex items-center gap-3">
-                <button type="button" className="flex-1 h-12 rounded-[14px] bg-surface-container-lowest text-[16px] font-semibold" onClick={() => form.openAsset(row.id)}>
-                  Open asset
-                </button>
-                <button type="button" aria-label={`More for ${row.name} ${row.serial}`} onClick={() => setSheetRow(row)} className="w-12 h-12 shrink-0 rounded-[14px] bg-surface-container-lowest flex items-center justify-center">
-                  <span aria-hidden="true" className="material-symbols-outlined text-[22px]">more_horiz</span>
-                </button>
-              </div>
-            </div>
+            <PhoneRow
+              key={row.id}
+              testId="asset-card"
+              title={row.name}
+              chip={<AssetStatusPill status={row.status} label={row.statusLabel} />}
+              sub={
+                <>
+                  <span className="block">{[row.serial && row.serial !== '—' ? row.serial : 'No serial yet', row.where && row.where !== '—' ? row.where : ''].filter(Boolean).join(' · ')}</span>
+                  {assetDate(row.nextCheck) !== '—' ? <span className="block">Next check {assetDate(row.nextCheck)}</span> : null}
+                </>
+              }
+              label={`Open asset ${row.name}`}
+              onClick={() => form.openAsset(row.id)}
+              onMore={() => setSheetRow(row)}
+              moreLabel={`More for ${row.name} ${row.serial}`}
+            />
           ))
         )}
 
-        <div className="flex items-center justify-between text-[14px] text-on-surface-variant">
-          {showing}
-          <span>Page {form.page + 1} of {form.pageCount}</span>
-        </div>
-        <div className="grid grid-cols-2 gap-3 [&>button]:w-full">{pager}</div>
-
-        <div className="inv-card px-5 py-4 flex items-center justify-between gap-3">
-          <span className="text-[15px] text-on-surface-variant">Units without a serial</span>
-          <span className={`text-[16px] font-semibold ${noSerial ? 'text-[#e11d48]' : 'text-on-surface'}`}>{noSerial} of {form.statusCounts.all} units</span>
-        </div>
-        <div className="inv-card px-5 py-4 flex items-center justify-between gap-3">
-          <span className="text-[15px] text-on-surface-variant">Next check due</span>
-          <span className="text-[16px] font-semibold text-on-surface">{nextCheck}</span>
-        </div>
-        <div className="inv-card px-5 py-4 flex flex-col gap-1">
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-[15px] text-on-surface-variant">Value of units</span>
-            <span className="text-[16px] font-semibold text-on-surface tabular-nums">{live.assetValueLabel}</span>
-          </div>
-          <span className="text-[13px] text-on-surface-variant">Included in Stock value ({live.totalStockValue})</span>
-        </div>
+        {form.pageCount > 1 ? (
+          <>
+            <p className="text-center text-[14px] text-on-surface-variant">{showing}</p>
+            <div className="grid grid-cols-2 gap-3 [&>button]:w-full">{pager}</div>
+          </>
+        ) : null}
 
         <InventorySheet
           open={filtersOpen}

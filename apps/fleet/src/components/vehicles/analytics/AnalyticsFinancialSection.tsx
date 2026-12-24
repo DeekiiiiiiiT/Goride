@@ -9,6 +9,9 @@ import { Button } from '../../ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../ui/table';
 import { SafeResponsiveContainer as ResponsiveContainer } from '../../ui/SafeResponsiveContainer';
 import { formatJMD } from './AnalyticsKpiGrid';
+import { usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhoneFilters, PhoneStats } from '../../phone/PhoneStats';
+import { PhoneChoice, PhoneRows } from '../../trips/analytics/phoneAnalytics';
 import type {
   LeaderboardRow,
   CostByVehicleRow,
@@ -26,6 +29,9 @@ type Props = {
   dailyCostBreakdown: DailyCostPoint[];
   commissionRows: CommissionRow[];
   onSelectVehicle?: (id: string) => void;
+  /** Phone: one part at a time. Everything on tablet and desktop. */
+  part?: 'money' | 'costs' | 'fees' | 'trends';
+  fleetDistanceKm?: number;
 };
 
 export function AnalyticsFinancialSection({
@@ -37,7 +43,10 @@ export function AnalyticsFinancialSection({
   dailyCostBreakdown,
   commissionRows,
   onSelectVehicle,
+  part = 'money',
+  fleetDistanceKm = 0,
 }: Props) {
+  const phone = usePhoneFrame() !== null;
   const stackedData = costByVehicle.slice(0, 10).map((r) => ({
     name: r.label,
     fuel: r.costs.fuel,
@@ -48,10 +57,98 @@ export function AnalyticsFinancialSection({
     fees: r.costs.platformFees,
   }));
 
+  if (phone && part === 'money') {
+    return (
+      <>
+        <PhoneFilters title="Sort" active={leaderboardSort !== 'revenue'} onClear={() => onSort('revenue')}>
+          <PhoneChoice
+            label="Sort by"
+            value={leaderboardSort}
+            onChange={onSort}
+            items={[
+              { id: 'revenue', label: 'Money in' },
+              { id: 'profit', label: 'Profit' },
+              { id: 'utilization', label: 'Time used' },
+            ]}
+          />
+        </PhoneFilters>
+        <PhoneRows
+          label="Cars by money in"
+          empty="No car brought in money in this period."
+          rows={leaderboard.slice(0, 12).map((row) => ({
+            id: row.vehicleId,
+            title: row.label,
+            sub: [row.driverName, row.utilizationPct != null ? `${row.utilizationPct.toFixed(0)}% on trips` : null].filter((x) => x && x !== '—').join(' · '),
+            value: formatJMD(row.revenue),
+            valueSub: row.profit != null ? `Profit ${formatJMD(row.profit)}` : undefined,
+            onOpen: onSelectVehicle ? () => onSelectVehicle(row.vehicleId) : undefined,
+          }))}
+        />
+      </>
+    );
+  }
+  if (phone && part === 'costs') {
+    const distance = new Map(profitScatter.map((p) => [p.vehicleId, p.distanceKm]));
+    const all = costByVehicle.reduce((s, r) => s + r.costs.total, 0);
+    return (
+      <>
+        <PhoneStats
+          items={[
+            { label: 'Car costs', value: formatJMD(all) },
+            { label: 'Average per km', value: fleetDistanceKm > 0 ? formatJMD(all / fleetDistanceKm, 2) : '—' },
+          ]}
+        />
+        <PhoneRows
+          label="Costs by car"
+          empty="No costs linked to a car in this period."
+          rows={costByVehicle.filter((r) => r.costs.total > 0).slice(0, 12).map((r) => {
+            const km = distance.get(r.vehicleId) ?? 0;
+            return {
+              id: r.vehicleId,
+              title: r.label,
+              sub: (
+                [
+                  ['Fuel', r.costs.fuel],
+                  ['Maintenance', r.costs.maintenance],
+                  ['Insurance and fixed', r.costs.insurance + r.costs.fixedOther],
+                  ['Running', r.costs.operating + r.costs.cleaning],
+                  ['Tolls', r.costs.tolls],
+                  ['Platform fees', r.costs.platformFees],
+                ] as Array<[string, number]>
+              )
+                .filter(([, v]) => v > 0)
+                .map(([k, v]) => `${k} ${formatJMD(v)}`)
+                .join(' · '),
+              value: formatJMD(r.costs.total),
+              valueSub: km > 0 ? `${formatJMD(r.costs.total / km, 2)} a km` : undefined,
+              onOpen: onSelectVehicle ? () => onSelectVehicle(r.vehicleId) : undefined,
+            };
+          })}
+        />
+      </>
+    );
+  }
+  if (phone && part === 'fees') {
+    return (
+      <PhoneRows
+        label="Platform fees by car"
+        empty="No platform fees linked to a car in this period."
+        rows={commissionRows.map((r) => ({
+          id: r.vehicleId,
+          title: r.label,
+          sub: `Money in ${formatJMD(r.gross)}`,
+          value: formatJMD(r.fees),
+          valueSub: r.feeRatePct != null ? `${r.feeRatePct.toFixed(1)}% fee` : undefined,
+          onOpen: onSelectVehicle ? () => onSelectVehicle(r.vehicleId) : undefined,
+        }))}
+      />
+    );
+  }
+
   return (
-    <div className="space-y-4 md:space-y-6">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
-        <Card className="overflow-hidden">
+    <div className="space-y-4 max-md:space-y-3 md:space-y-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6 max-md:hidden">
+        <Card className={profitScatter.length === 0 ? 'overflow-hidden max-md:hidden' : 'overflow-hidden'}>
           <CardHeader className="space-y-3">
             <div>
               <CardTitle className="text-lg">Vehicle Revenue Leaderboard</CardTitle>
@@ -167,12 +264,12 @@ export function AnalyticsFinancialSection({
         <Card>
           <CardHeader>
             <CardTitle className="text-lg">Profit Margin vs Revenue</CardTitle>
-            <CardDescription>Only vehicles with attributed costs — outliers stand out.</CardDescription>
+            <CardDescription className="max-md:hidden">Only vehicles with attributed costs — outliers stand out.</CardDescription>
           </CardHeader>
           <CardContent className="min-h-[300px]">
             {profitScatter.length === 0 ? (
               <div className="flex items-center justify-center h-[280px] text-sm text-slate-400 text-center px-4">
-                Need vehicles with both revenue and assigned ledger costs.
+                <span className="md:hidden">No car has both money in and costs in this period.</span><span className="max-md:hidden">Need vehicles with both revenue and assigned ledger costs.</span>
               </div>
             ) : (
               <ResponsiveContainer width="100%" height={300}>
@@ -183,7 +280,7 @@ export function AnalyticsFinancialSection({
                     dataKey="revenue"
                     name="Revenue"
                     tick={{ fontSize: 11 }}
-                    tickFormatter={(v) => `$${(v / 1000).toFixed(0)}k`}
+                    tickFormatter={(v) => `${phone ? 'J' : ''}$${(v / 1000).toFixed(0)}k`}
                   />
                   <YAxis
                     type="number"
@@ -216,14 +313,14 @@ export function AnalyticsFinancialSection({
         <Card>
           <CardHeader>
             <CardTitle className="text-lg">Daily Revenue & Costs</CardTitle>
-            <CardDescription>Trip revenue over dated ledger cost categories.</CardDescription>
+            <CardDescription className="max-md:hidden">Trip revenue over dated ledger cost categories.</CardDescription>
           </CardHeader>
           <CardContent className="min-h-[300px]">
             <ResponsiveContainer width="100%" height={300}>
               <ComposedChart data={dailyCostBreakdown}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
                 <XAxis dataKey="name" tick={{ fontSize: 10 }} interval="preserveStartEnd" />
-                <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => `$${(v / 1000).toFixed(0)}k`} />
+                <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => `${phone ? 'J' : ''}$${(v / 1000).toFixed(0)}k`} />
                 <Tooltip
                   contentStyle={{ borderRadius: 12, border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
                   formatter={(value) => formatJMD(Number(value))}
@@ -237,7 +334,7 @@ export function AnalyticsFinancialSection({
         </Card>
       </div>
 
-      <Card className="overflow-hidden">
+      <Card className="overflow-hidden max-md:hidden">
         <CardHeader>
           <CardTitle className="text-lg">Platform Fees by Vehicle</CardTitle>
           <CardDescription>
@@ -250,7 +347,7 @@ export function AnalyticsFinancialSection({
               No vehicle-assigned platform fee events in this period.
             </div>
           ) : (
-            <div className="overflow-x-auto max-h-[320px]">
+            <div className="overflow-x-auto md:max-h-[320px]">
               <Table>
                 <TableHeader>
                   <TableRow>

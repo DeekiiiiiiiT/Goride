@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countProblems, importRowStatusLabel, resultLineForKind } from './tollV2ImportReportFormat';
+import { countProblems, importRowStatusLabel, resultLineForKind, tollFilesSummary, ttagPullLine, ttagPullProblems } from './tollV2ImportReportFormat';
 import type { TollV2ImportReport } from './tollV2ImportTypes';
 
 const rep = (r: Partial<TollV2ImportReport>): TollV2ImportReport => r as TollV2ImportReport;
@@ -63,5 +63,26 @@ describe('resultLineForKind', () => {
       ],
     }));
     expect(line).toBe('3 trips read · 2 toll paybacks · J$645.00');
+  });
+});
+
+describe('ttagPullLine', () => {
+  it('shows the week totals only for a pulled week', () => {
+    expect(ttagPullLine('toll_usage', { fromTtagPull: true, rowCount: 15, amountMinor: 597000 })).toBe('15 tolls · J$5,970.00');
+    expect(ttagPullLine('toll_topup', { fromTtagPull: true, rowCount: 1, amountMinor: 500000 })).toBe('1 top-up · J$5,000.00');
+    expect(ttagPullLine('toll_topup', { fromTtagPull: true, rowCount: 0, amountMinor: 0 })).toBe('No top-ups this week');
+    expect(ttagPullLine('toll_usage', { rowCount: 9 })).toBeNull();
+    expect(ttagPullLine('toll_usage', null)).toBeNull();
+  });
+});
+
+describe('ttagPullProblems', () => {
+  it('counts tolls the pull could not save, on the card and in the strip', () => {
+    const pulled = { fromTtagPull: true, problemCount: 2 };
+    expect(ttagPullProblems(pulled)).toBe(2);
+    expect(ttagPullProblems({ problemCount: 2 })).toBe(0);
+    expect(ttagPullProblems(null)).toBe(0);
+    const source = { id: 'toll_usage', status: 'received', requirement: 'required', lastUpload: pulled };
+    expect(tollFilesSummary([source], [])).toEqual({ received: 1, total: 1, problems: 2 });
   });
 });

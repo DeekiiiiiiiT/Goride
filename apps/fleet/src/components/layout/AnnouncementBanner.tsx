@@ -14,7 +14,8 @@ const STYLE_MAP = {
   critical: { bg: 'bg-red-600', text: 'text-white', icon: AlertCircle },
 };
 
-export function AnnouncementBanner({ preview }: { preview?: boolean }) {
+/** Roam's notice to every company, until this session dismisses it. */
+export function useAnnouncement() {
   const [announcement, setAnnouncement] = useState<Announcement | null>(null);
   const [dismissed, setDismissed] = useState(false);
 
@@ -34,15 +35,19 @@ export function AnnouncementBanner({ preview }: { preview?: boolean }) {
       .catch(() => {});
   }, []);
 
-  if (!announcement || dismissed) return null;
-
-  const style = STYLE_MAP[announcement.type];
-  const IconComp = style.icon;
-
-  const handleDismiss = () => {
+  const dismiss = () => {
     sessionStorage.setItem('announcement_dismissed', 'true');
     setDismissed(true);
   };
+  return { announcement: dismissed ? null : announcement, dismiss };
+}
+
+export function AnnouncementBanner({ preview }: { preview?: boolean }) {
+  const { announcement, dismiss: handleDismiss } = useAnnouncement();
+  if (!announcement) return null;
+
+  const style = STYLE_MAP[announcement.type];
+  const IconComp = style.icon;
 
   return (
     <div className={`${style.bg} ${style.text} relative`}>

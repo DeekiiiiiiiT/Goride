@@ -40,12 +40,17 @@ type Shot = {
   go: (page: Page) => Promise<void>;
 };
 
+/** Phone: a part's buttons show once its row is tapped. */
+async function openFirstPart(page: Page) {
+  if (isPhone(page)) await page.getByTestId("mm-due-line").first().getByRole("button").first().click();
+}
 async function due(page: Page) {
   await openMaintenance(page, "by-vehicle");
   await carButton(page, "View due items");
 }
 async function inDue(page: Page, name: string) {
   await due(page);
+  if (/schedule/.test(name)) await openFirstPart(page);
   await page.getByTestId("mm-due-drawer").getByRole("button", { name }).first().click();
   await page.waitForTimeout(900);
 }

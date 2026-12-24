@@ -7,6 +7,9 @@ import { CardError, CardSkeleton, Chip, cx, jmd, r, StatTile } from './stLook';
 import { useIsCompact } from '../../ui/use-mobile';
 import type { ProfitLossReport, StatementStatus } from './statementsApi';
 import { DepreciationPanel } from './DepreciationPanel';
+import { NotOnPhone, PhoneAlert, PhoneHelp, usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhoneStats } from '../../phone/PhoneStats';
+import { PhoneRow, PhoneRowCard, PhoneRowGroup } from '../PhoneRow';
 
 function signed(v: number | null): string {
   if (v == null) return '—';
@@ -27,6 +30,13 @@ export function DraftBanner({ status, onNavigate }: { status: StatementStatus; o
       ? `${status.openWeeks.length === 1 ? '1 week is' : `${status.openWeeks.length} weeks are`} not closed yet (from ${dayLabel(status.openWeeks[0])}). Numbers can still change.`
       : 'This period is not over yet. Numbers will change as weeks close.';
   return (
+    <PhoneAlert
+      id="statements-draft"
+      tone="warning"
+      title={`Draft · ${text}`}
+      actionLabel={status.state === 'draft' ? 'Open Week Reconciliation' : undefined}
+      onAction={status.state === 'draft' ? () => onNavigate?.('week-reconciliation') : undefined}
+    >
     <div
       className={cx(r.warn, 'flex flex-col sm:flex-row sm:items-center justify-between gap-3')}
       data-testid="statements-draft-banner"
@@ -41,6 +51,7 @@ export function DraftBanner({ status, onNavigate }: { status: StatementStatus; o
         </button>
       ) : null}
     </div>
+    </PhoneAlert>
   );
 }
 
@@ -168,6 +179,61 @@ function PhoneSection({ s, last, margin, onNavigate, onDepreciation }: {
   );
 }
 
+/** Phone: the whole statement as one card of compact rows; a row with something behind it opens on a tap. */
+function PhoneStatement({ sections, title, margin, notes, compare, onNavigate, onDepreciation }: {
+  sections: PnlSection[];
+  title: string;
+  margin: number | null;
+  /** A quiet line under a total, by its key. */
+  notes: Record<string, string | undefined>;
+  compare: React.ReactNode;
+  onNavigate?: (page: string) => void;
+  onDepreciation?: () => void;
+}) {
+  return (
+    <PhoneRowCard>
+      <div className="flex items-center justify-between gap-3 py-2 pl-4 pr-2">
+        <span className="text-[15px] font-bold text-[#0b1026]">{title}</span>
+        {compare}
+      </div>
+      {sections.map((s, i) => {
+        const last = i === sections.length - 1;
+        return (
+          <div key={s.key} className="divide-y divide-[#f0f2f8]" data-testid={`pnl-section-${s.key}`}>
+            <PhoneRowGroup>{s.title}</PhoneRowGroup>
+            {s.lines.map((line) => {
+              const open = line.key === 'depreciation' && line.amount != null && onDepreciation
+                ? onDepreciation
+                : line.page ? () => onNavigate?.(line.page as string) : undefined;
+              return (
+                <PhoneRow
+                  key={line.key}
+                  testId={`pnl-line-${line.key}`}
+                  title={line.label}
+                  sub={line.note}
+                  value={signed(line.amount)}
+                  valueClass={line.amount == null ? r.faint : line.amount < -0.005 ? r.red : undefined}
+                  openLabel={`Open ${line.label}`}
+                  onOpen={open}
+                />
+              );
+            })}
+            <PhoneRow
+              testId={`pnl-total-${s.total.key}`}
+              bold
+              title={s.total.label}
+              sub={notes[s.total.key]}
+              value={signed(s.total.amount)}
+              valueClass={cx(last && s.total.amount >= 0 && r.green, s.total.amount < 0 && r.red)}
+              under={last && margin != null ? <Chip tone={margin >= 0 ? 'green' : 'red'}>{margin}% margin</Chip> : undefined}
+            />
+          </div>
+        );
+      })}
+    </PhoneRowCard>
+  );
+}
+
 export function ProfitLossTab({ query, onNavigate, onOpenNotes }: {
   query: UseQueryResult<ProfitLossReport>;
   onNavigate?: (page: string) => void;
@@ -176,6 +242,7 @@ export function ProfitLossTab({ query, onNavigate, onOpenNotes }: {
   const [mobileCompare, setMobileCompare] = useState(false);
   const [depOpen, setDepOpen] = useState(false);
   const phone = useIsCompact();
+  const onPhone = usePhoneFrame() !== null;
   if (query.isLoading) {
     return (
       <section className={cx(r.card, 'p-6')}>
@@ -199,7 +266,7 @@ export function ProfitLossTab({ query, onNavigate, onOpenNotes }: {
 
   return (
     <section className="space-y-5" data-testid="statements-pnl">
-      <div>
+      <NotOnPhone><div>
         <div className="flex flex-wrap items-center gap-2">
           <h2 className={r.h2}>Profit &amp; Loss</h2>
           <StatusChip status={d.status} />
@@ -208,11 +275,17 @@ export function ProfitLossTab({ query, onNavigate, onOpenNotes }: {
           Income Statement
           {d.status.state === 'checked' ? ` · every week in ${periodShort} is closed` : ''}
         </p>
-      </div>
+      </div></NotOnPhone>
 
       <DraftBanner status={d.status} onNavigate={onNavigate} />
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <PhoneStats
+        items={[
+          { label: s.revenueChangePercent == null ? 'Revenue' : `Revenue · ${s.revenueChangePercent >= 0 ? '+' : '−'}${Math.abs(s.revenueChangePercent)}%`, value: jmd(s.revenue) },
+          { label: 'Profit before tax', value: signed(s.profitBeforeTax), tone: s.profitBeforeTax >= 0 ? 'good' : 'bad' },
+        ]}
+      >
+      <div className="fit-2 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <StatCard
           label="Revenue"
           value={jmd(s.revenue)}
@@ -250,12 +323,27 @@ export function ProfitLossTab({ query, onNavigate, onOpenNotes }: {
           accent="#059669"
         />
       </div>
+      </PhoneStats>
 
       {empty ? (
         <section className={cx(r.card, 'p-8 text-center')} data-testid="statements-pnl-empty">
           <p className={r.h3}>Nothing recorded for {periodShort}</p>
           <p className={cx(r.body, r.muted, 'mt-1')}>Pick another month, or close a week in Week Reconciliation.</p>
         </section>
+      ) : onPhone ? (
+        <PhoneStatement
+          sections={mobileCompare ? s.sections.map(mobileSwap) : s.sections}
+          title={mobileCompare ? compareShort : periodShort}
+          margin={s.carsSetUp && !mobileCompare ? s.marginPercent : null}
+          notes={mobileCompare || s.grossMarginPercent == null ? {} : { grossProfit: `${s.grossMarginPercent}% of revenue` }}
+          compare={
+            <button type="button" className={cx(r.btnSmall, 'min-h-[48px]')} aria-pressed={mobileCompare} onClick={() => setMobileCompare((v) => !v)}>
+              {mobileCompare ? `Show ${periodShort}` : `Compare ${compareShort}`}
+            </button>
+          }
+          onNavigate={onNavigate}
+          onDepreciation={mobileCompare ? undefined : () => setDepOpen(true)}
+        />
       ) : phone ? (
         <div className="space-y-4">
           {mobileCompare ? (
@@ -301,10 +389,12 @@ export function ProfitLossTab({ query, onNavigate, onOpenNotes }: {
         </section>
       )}
 
+      <PhoneHelp text="Tax is not worked out by Roam. Give this statement to your accountant.">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <p className={cx(r.small, r.muted)}>Tax is not worked out by Roam. Give this statement to your accountant.</p>
         <button type="button" className={cx(r.btn, 'max-sm:w-full')} onClick={onOpenNotes}>Read the notes</button>
       </div>
+      </PhoneHelp>
       {depOpen ? (
         <DepreciationPanel period={d.period} title={periodShort} onOpenSetup={() => onNavigate?.('fs-setup')} onClose={() => setDepOpen(false)} />
       ) : null}

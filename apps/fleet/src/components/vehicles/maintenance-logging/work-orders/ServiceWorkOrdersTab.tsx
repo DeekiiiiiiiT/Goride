@@ -7,10 +7,10 @@
  * whenever one of them is still open, so nothing the old tab did is lost.
  */
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { ChevronRight, Plus, RefreshCw, Search } from "lucide-react";
+import { ChevronRight, Eye, Plus, RefreshCw, Search, Send } from "lucide-react";
 import { useIsMobile } from "../../../ui/use-mobile";
 import { cn } from "../../../ui/utils";
-import { btn, headingFont, MCard, MChip, PlateBox, StatCard, StateError, StateLoading } from "../maintLook";
+import { btn, headingFont, MCard, MChip, PlateBox, StatCard, StateEmpty, StateError, StateLoading } from "../maintLook";
 import { toast } from "sonner";
 import { api } from "../../../../services/api";
 import type { WorkOrderBoardCard } from "../../../../types/maintenance";
@@ -29,6 +29,11 @@ import {
   type WoFilter,
   type WoList,
 } from "./serviceWorkOrders";
+import { PhoneActionSheet } from "../../../drivers/look/PhoneActionSheet";
+import { BarIcon, PhoneActions, PhoneFixed, PhoneFooter, PhoneSearch } from "../../../phone/PhoneFrame";
+import { PhoneMore } from "../../../phone/PhoneMore";
+import { PhoneStats } from "../../../phone/PhoneStats";
+import { PhoneRow } from "../../../settings/PhoneRow";
 
 const TONE: Record<ChipTone, "amber" | "indigo" | "emerald" | "rose" | "neutral"> = {
   amber: "amber",
@@ -88,6 +93,9 @@ export function ServiceWorkOrdersTab({
   const [newOpen, setNewOpen] = useState(false);
   const [legacyOpen, setLegacyOpen] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
+  /** Phone: the old work orders are their own part, not a second list under this one. */
+  const [earlier, setEarlier] = useState(false);
+  const [menuFor, setMenuFor] = useState<WoCard | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -108,10 +116,14 @@ export function ServiceWorkOrdersTab({
   }, [load, reloadKey]);
 
   useEffect(() => {
-    if (legacy.openWorkOrderId) setLegacyOpen((n) => Math.max(n, 1));
+    if (!legacy.openWorkOrderId) return;
+    setLegacyOpen((n) => Math.max(n, 1));
+    setEarlier(true);
   }, [legacy.openWorkOrderId]);
 
   const sections = useMemo(() => (list ? visibleSections(list, filter, q) : []), [list, filter, q]);
+
+  const phoneRows = sections.flatMap((s) => s.rows);
 
   const sendDraft = async (w: WoCard) => {
     setBusy(w.id);
@@ -143,56 +155,76 @@ export function ServiceWorkOrdersTab({
   const refreshBtn = (
     <button
       type="button"
-      className={cn(btn.secondary, phone ? "h-[52px] flex-1" : "h-11 w-11 px-0 md:h-11")}
+      className={cn(btn.secondary, "h-11 w-11 px-0 md:h-11")}
       onClick={() => void load()}
       aria-label="Refresh"
     >
       <RefreshCw className={cn("h-5 w-5", loading && "animate-spin")} aria-hidden />
-      {phone ? "Refresh" : null}
     </button>
   );
   const newBtn = canEdit ? (
-    <button type="button" className={cn(btn.primary, "whitespace-nowrap", phone && "h-[52px] flex-[1.4] px-3")} onClick={() => setNewOpen(true)} data-testid="wo-new">
+    <button type="button" className={cn(btn.primary, "whitespace-nowrap", phone && "h-[52px] w-full px-3")} onClick={() => setNewOpen(true)} data-testid="wo-new">
       <Plus className="h-5 w-5" aria-hidden /> New work order
     </button>
   ) : null;
 
   const searchBox = (
-    <label className={cn("relative block", phone ? "w-full" : "w-80 max-w-full")}>
+    <label className="relative block w-80 max-w-full">
       <span className="sr-only">Search work orders</span>
       <Search aria-hidden className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#94a3b8]" />
       <input
         type="search"
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        placeholder={phone ? "Search plate, driver or job" : "Search plate, driver or job…"}
+        placeholder="Search plate, driver or job…"
         className="h-[52px] w-full rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white pl-12 pr-4 text-[15px] text-[#0b1026] placeholder:text-[#94a3b8] dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100 md:h-12"
       />
     </label>
   );
 
+  const countOf = (key: WoFilter) =>
+    !list ? 0 : key === "needs_ok" ? list.tiles.needsOk : key === "at_shop" ? list.tiles.atShop : key === "sent" ? list.tiles.sent : 0;
+
   const pills = (
-    <div className={cn("flex gap-2", phone ? "-mx-5 overflow-x-auto px-5 pb-1 [scrollbar-width:none]" : "flex-wrap")} role="tablist" aria-label="Show work orders">
+    <div className={cn("flex gap-2", phone ? "-mx-4 overflow-x-auto px-4 [scrollbar-width:none]" : "flex-wrap")} role="tablist" aria-label="Show work orders">
       {FILTERS.map((f) => {
-        const on = filter === f.key;
+        const on = filter === f.key && !earlier;
         return (
           <button
             key={f.key}
             type="button"
             role="tab"
             aria-selected={on}
-            onClick={() => setFilter(f.key)}
+            onClick={() => {
+              setFilter(f.key);
+              setEarlier(false);
+            }}
             className={cn(
-              "inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-full px-4 text-[14px] font-semibold transition",
+              "inline-flex min-h-[44px] max-md:min-h-12 shrink-0 items-center whitespace-nowrap rounded-full px-4 text-[14px] font-semibold transition",
               on
                 ? "bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] text-white shadow-[0_8px_20px_-10px_rgba(79,70,229,0.7)]"
                 : "border-[1.5px] border-[#d7dbe8] bg-white text-[#334155] hover:bg-[#f5f6fe] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200",
             )}
           >
             {f.label}
+            {phone && countOf(f.key) ? <span className="ml-1.5 tabular-nums">{countOf(f.key)}</span> : null}
           </button>
         );
       })}
+      {phone && legacyOpen > 0 ? (
+        <button
+          type="button"
+          role="tab"
+          aria-selected={earlier}
+          onClick={() => setEarlier(true)}
+          className={cn(
+            "inline-flex min-h-12 shrink-0 items-center whitespace-nowrap rounded-full px-4 text-[14px] font-semibold",
+            earlier ? "bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] text-white" : "border-[1.5px] border-[#d7dbe8] bg-white text-[#334155]",
+          )}
+        >
+          Earlier <span className="ml-1.5 tabular-nums">{legacyOpen}</span>
+        </button>
+      ) : null}
     </div>
   );
 
@@ -202,7 +234,7 @@ export function ServiceWorkOrdersTab({
       return (
         <button
           type="button"
-          className={cn(btn.primary, phone ? "h-[52px] w-full" : "h-11 md:h-11")}
+          className={cn(btn.primary, "h-11 md:h-11")}
           disabled={busy === w.id}
           onClick={() => (act.kind === "send" ? void sendDraft(w) : onOpen(w.id))}
           data-testid={`swo-${act.kind}`}
@@ -211,11 +243,7 @@ export function ServiceWorkOrdersTab({
         </button>
       );
     }
-    return phone ? (
-      <button type="button" onClick={() => onOpen(w.id)} className={cn(btn.secondary, "h-[52px] w-full")}>
-        Open
-      </button>
-    ) : (
+    return (
       <button
         type="button"
         onClick={() => onOpen(w.id)}
@@ -228,14 +256,13 @@ export function ServiceWorkOrdersTab({
   };
 
   return (
-    <div className="space-y-5 md:space-y-6" data-testid="service-work-orders">
+    <div className="space-y-5 max-md:space-y-0 md:space-y-6" data-testid="service-work-orders">
       {phone ? (
         <>
-          <p className="text-[15px] text-[#475569] dark:text-slate-400">Send work to a driver, approve prices and check the final bill.</p>
-          <div className="flex gap-3">
-            {refreshBtn}
-            {newBtn}
-          </div>
+          <PhoneActions>
+            <BarIcon label="Refresh" icon={RefreshCw} onClick={() => void load()} disabled={loading} />
+          </PhoneActions>
+          {newBtn ? <PhoneFooter>{newBtn}</PhoneFooter> : null}
         </>
       ) : null}
 
@@ -244,31 +271,22 @@ export function ServiceWorkOrdersTab({
       ) : list ? (
         <>
           {phone ? (
-            <>
-              <section className="grid grid-cols-3 gap-3">
-                <StatCard compact tone="amber" icon={<Sym name="fact_check" />} value={String(list.tiles.needsOk)} label="Needs your OK" />
-                <StatCard compact tone="sky" icon={<Sym name="build" />} value={String(list.tiles.atShop)} label="At the shop" />
-                <StatCard compact tone="indigo" icon={<Sym name="send" />} value={String(list.tiles.sent)} label="Sent" />
-              </section>
-              <button
-                type="button"
-                onClick={onOpenOwed}
-                data-testid="wo-owed-tile"
-                className="flex w-full items-center gap-3 rounded-[20px] border border-[#eef0f6] bg-white p-4 text-left shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] dark:border-slate-800 dark:bg-slate-900"
-              >
-                <span aria-hidden className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#ffe4e6] text-[#e11d48]">
-                  <Sym name="payments" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[22px] font-extrabold tabular-nums text-[#0b1026] dark:text-slate-50" style={headingFont}>
-                    {jmd(list.tiles.owedToDrivers)}
-                  </span>
-                  <span className="block text-[14px] font-semibold text-[#0b1026] dark:text-slate-100">Owed to drivers</span>
-                  <span className={cn("block text-[13px]", list.tiles.owedLate > 0 ? "font-semibold text-[#be123c]" : "text-[#64748b]")}>{owedLine}</span>
-                </span>
-                <ChevronRight className="h-5 w-5 shrink-0 text-[#475569]" aria-hidden />
-              </button>
-            </>
+            <PhoneStats
+              items={[
+                {
+                  label: `Owed to drivers${list.tiles.owedLate > 0 ? ` · ${list.tiles.owedLate} late` : ""}`,
+                  value: (
+                    <span className="inline-flex items-center gap-1">
+                      {jmd(list.tiles.owedToDrivers)}
+                      <ChevronRight className="h-5 w-5 text-[#64748b]" aria-hidden />
+                    </span>
+                  ),
+                  tone: list.tiles.owedLate > 0 ? "bad" : undefined,
+                  onClick: onOpenOwed,
+                  testId: "wo-owed-tile",
+                },
+              ]}
+            />
           ) : (
             <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
               <StatCard tone="amber" icon={<Sym name="fact_check" />} value={String(list.tiles.needsOk)} label="Needs your OK" helper="Prices or a final bill to check" />
@@ -287,10 +305,10 @@ export function ServiceWorkOrdersTab({
           )}
 
           {phone ? (
-            <section className="space-y-3">
-              {searchBox}
-              {pills}
-            </section>
+            <>
+              <PhoneSearch value={q} onChange={setQ} label="Search plate, driver or job" />
+              <PhoneFixed>{pills}</PhoneFixed>
+            </>
           ) : (
             <section className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex flex-wrap items-center gap-3">
@@ -304,6 +322,46 @@ export function ServiceWorkOrdersTab({
             </section>
           )}
 
+          {phone ? (
+            earlier && legacyOpen > 0 ? (
+              <div data-testid="wo-legacy">
+                <WorkOrdersTab canEdit={canEdit} {...legacy} />
+              </div>
+            ) : phoneRows.length === 0 ? (
+              <StateEmpty icon="assignment" title={q.trim() ? "No work orders match" : filter === "needs_ok" ? "Nothing to check right now" : "No work orders here"} />
+            ) : (
+              <PhoneMore rows={phoneRows} step={12}>
+                {(some) => (
+                  <ul className="space-y-2.5">
+                    {some.map((w) => (
+                      <li key={w.id}>
+                        <PhoneRow
+                          testId="swo-row"
+                          title={w.carName || "Car"}
+                          chip={<PlateBox plate={w.plate} />}
+                          sub={
+                            <>
+                              <span className="block">{[jobsLine(w), w.driverName].filter(Boolean).join(" · ")}</span>
+                              <span className="mt-1 flex flex-wrap items-center gap-1.5">
+                                <StageChip status={w.status} label={w.stageLabel} />
+                                <span>{rowWhen(w)}</span>
+                              </span>
+                            </>
+                          }
+                          value={w.status === "done" && w.approvedTotal != null ? jmd(w.approvedTotal) : undefined}
+                          onClick={() => onOpen(w.id)}
+                          disabled={busy === w.id}
+                          onMore={canEdit && rowAction(w)?.kind === "send" ? () => setMenuFor(w) : undefined}
+                          moreLabel={`More actions for ${[w.carName, w.plate].filter(Boolean).join(" ")}`}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </PhoneMore>
+            )
+          ) : (
+          <>
           <section className="space-y-5 md:space-y-6">
             {sections.map((s) => (
               <MCard key={s.key} className="overflow-hidden p-0 md:p-0">
@@ -317,30 +375,6 @@ export function ServiceWorkOrdersTab({
                   <p className="px-5 pb-5 text-[14px] text-[#64748b] md:px-6">
                     {s.key === "needs_ok" ? "Nothing to check right now." : "No work orders here. Press New work order to send one to a driver."}
                   </p>
-                ) : phone ? (
-                  <ul className="flex flex-col gap-3 px-4 pb-4">
-                    {s.rows.map((w) => (
-                      <li key={w.id} className="rounded-[20px] border border-[#eef0f6] p-4 dark:border-slate-800" data-testid="swo-row">
-                        <button type="button" onClick={() => onOpen(w.id)} className="block w-full text-left">
-                          <span className="flex items-center gap-2">
-                            <PlateBox plate={w.plate} />
-                            <StageChip status={w.status} label={w.stageLabel} />
-                          </span>
-                          <span className="mt-2 block text-[15px] font-semibold text-[#0b1026] dark:text-slate-50">
-                            {[w.carName, w.driverName].filter(Boolean).join(" · ")}
-                          </span>
-                          <span className="mt-0.5 block text-[14px] text-[#475569] dark:text-slate-400">{jobsLine(w)}</span>
-                          <span className="mt-1 flex items-center justify-between gap-2 text-[13px] text-[#64748b]">
-                            <span>{rowWhen(w)}</span>
-                            {w.status === "done" && w.approvedTotal != null ? (
-                              <span className="text-[15px] font-bold tabular-nums text-[#0b1026] dark:text-slate-50">{jmd(w.approvedTotal)}</span>
-                            ) : null}
-                          </span>
-                        </button>
-                        <div className="mt-3">{rowButton(w)}</div>
-                      </li>
-                    ))}
-                  </ul>
                 ) : (
                   <ul className="divide-y divide-[#f0f2f8] dark:divide-slate-800">
                     {s.rows.map((w) => (
@@ -380,8 +414,20 @@ export function ServiceWorkOrdersTab({
               <WorkOrdersTab canEdit={canEdit} {...legacy} />
             </section>
           ) : null}
+          </>
+          )}
         </>
       ) : null}
+
+      <PhoneActionSheet
+        open={menuFor !== null}
+        onOpenChange={(o) => { if (!o) setMenuFor(null); }}
+        title={menuFor ? [menuFor.carName, menuFor.plate].filter(Boolean).join(" · ") : "Work order"}
+        actions={menuFor ? [
+          { key: "send", label: rowAction(menuFor)?.label ?? "Send", icon: <Send className="h-5 w-5" />, tint: "bg-indigo-100 text-indigo-600", onSelect: () => void sendDraft(menuFor) },
+          { key: "open", label: "Open", icon: <Eye className="h-5 w-5" />, tint: "bg-sky-100 text-sky-700", onSelect: () => onOpen(menuFor.id) },
+        ] : []}
+      />
 
       <NewWorkOrderPanel
         open={newOpen}

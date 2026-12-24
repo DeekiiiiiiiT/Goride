@@ -10,6 +10,7 @@ import { EarningsDriverTable, useEarningsRoster } from './EarningsDriverTable';
 import { aggregateStatementSummaries } from '../../utils/aggregateStatementSummaries';
 import type { StatementSummary } from '../../types/statementSummary';
 import { MoneyHeader, MoneyPageStrip, MoneyPopup, PillTabs, StateError, btn, periodLabel, readParam, writeParams } from '../money/moneyLook';
+import { BarIcon, PhoneActions, PhoneFixed } from '../phone/PhoneFrame';
 
 const PLATFORMS: EarningsPlatformTab[] = ['all', 'Roam', 'Uber', 'InDrive'];
 
@@ -75,23 +76,10 @@ export function EarningsPage({ onNavigate }: { onNavigate?: (page: string) => vo
   const def = initialEarningsPeriod();
   const filtered = platformTab !== 'all' || startDate !== def.startDate || endDate !== def.endDate;
 
-  const filterButton = (
-    <button
-      type="button"
-      aria-label="Filter earnings"
-      onClick={() => setFilterOpen(true)}
-      className={cn(btn.secondary, 'relative !w-[52px] shrink-0 !px-0')}
-      data-testid="earnings-filter-button"
-    >
-      <SlidersHorizontal className="h-5 w-5" aria-hidden />
-      {filtered ? <span aria-hidden className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-[#4f46e5]" /> : null}
-    </button>
-  );
-
   const failed = statementQuery.isError;
 
   return (
-    <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 max-md:gap-4" data-testid="earnings-page">
+    <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 max-md:gap-0" data-testid="earnings-page">
       <MoneyPageStrip current="earnings" onNavigate={onNavigate} />
       <MoneyHeader
         title="Earnings"
@@ -102,9 +90,16 @@ export function EarningsPage({ onNavigate }: { onNavigate?: (page: string) => vo
       {!phone ? (
         <PillTabs label="Platform" value={platformTab} onChange={changePlatform} items={PLATFORM_TABS} className="self-start" />
       ) : (
-        <p className="-mt-2 text-[13px] text-[#64748b] dark:text-slate-400" data-testid="earnings-period-line">
-          {periodText} · {platformName(platformTab)}
-        </p>
+        <>
+          <PhoneActions>
+            <BarIcon label="Filter earnings" icon={SlidersHorizontal} dot={filtered} aria-haspopup="dialog" onClick={() => setFilterOpen(true)} data-testid="earnings-filter-button" />
+          </PhoneActions>
+          <PhoneFixed>
+            <p className="text-[13px] text-[#475569]" data-testid="earnings-period-line">
+              {periodText} · {platformName(platformTab)}
+            </p>
+          </PhoneFixed>
+        </>
       )}
 
       {failed ? (
@@ -137,7 +132,6 @@ export function EarningsPage({ onNavigate }: { onNavigate?: (page: string) => vo
             onSearchChange={changeSearch}
             page={page}
             onPageChange={setPage}
-            filterButton={filterButton}
           />
         </>
       )}

@@ -32,7 +32,7 @@ export function TollV2SealPart({
   const earlier = earlierResultsText(desk.earlierResults);
 
   return (
-    <div className="flex flex-col gap-6" data-testid="toll-v2-part-seal">
+    <div className="flex flex-col gap-6 max-md:gap-4" data-testid="toll-v2-part-seal">
       {desk.sealed ? (
         <div
           className="flex flex-col gap-3 rounded-2xl bg-[#d1fae5] p-4 sm:flex-row sm:items-center sm:justify-between"
@@ -60,12 +60,13 @@ export function TollV2SealPart({
             {lines.map((l) => (
               <li
                 key={l.part}
-                className="flex flex-col gap-2 rounded-2xl bg-[#f5f6fe] p-4 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-2 rounded-2xl bg-[#f5f6fe] p-4 max-md:flex-row max-md:items-center max-md:justify-between max-md:border max-md:border-[#e9ecf5] max-md:bg-white max-md:py-2 max-md:pr-2 sm:flex-row sm:items-center sm:justify-between"
                 data-testid={`toll-v2-still-open-${l.part}`}
               >
                 <span className="text-[15px] font-medium text-[#0b1026]">{l.text}</span>
-                <TollV2SecondaryButton type="button" onClick={() => onGoTo(l.part)}>
-                  {l.goLabel}
+                <TollV2SecondaryButton type="button" className="max-md:!h-12 max-md:!w-auto max-md:shrink-0 max-md:!px-4" onClick={() => onGoTo(l.part)}>
+                  <span className="max-md:sr-only">{l.goLabel}</span>
+                  <span className="md:hidden" aria-hidden>Open</span>
                 </TollV2SecondaryButton>
               </li>
             ))}
@@ -73,7 +74,7 @@ export function TollV2SealPart({
         </section>
       ) : null}
 
-      <section className="flex flex-col gap-2" data-testid="toll-v2-decided">
+      <section className="flex flex-col gap-2 max-md:order-last" data-testid="toll-v2-decided">
         <h3 className="text-[17px] font-bold text-[#0b1026] dark:text-slate-50">
           Decided · {decided.length} toll{decided.length === 1 ? '' : 's'}
         </h3>
@@ -91,7 +92,7 @@ export function TollV2SealPart({
         )}
       </section>
 
-      <section className="flex flex-col gap-3 rounded-2xl bg-[#f5f6fe] p-4" data-testid="toll-v2-seal-box">
+      <section className="flex flex-col gap-3 rounded-2xl bg-[#f5f6fe] p-4 max-md:rounded-[20px] max-md:border max-md:border-[#e9ecf5] max-md:bg-white" data-testid="toll-v2-seal-box">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white">
@@ -133,7 +134,7 @@ export function TollV2SealPart({
           ) : null}
         </div>
         {desk.sumLine ? (
-          <p className="rounded-xl bg-white px-3 py-2 text-[15px] tabular-nums text-[#0b1026]" data-testid="toll-v2-seal-sum-line">
+          <p className="rounded-xl bg-white px-3 py-2 max-md:p-0 text-[15px] tabular-nums text-[#0b1026]" data-testid="toll-v2-seal-sum-line">
             {sumLineText(desk.sumLine)}
           </p>
         ) : null}

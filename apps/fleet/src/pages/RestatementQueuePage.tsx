@@ -10,15 +10,15 @@ import {
   btn,
   DriverAvatar,
   headingFont,
-  MCard,
   MChip,
-  Panel,
   rowBtn,
   StateEmpty,
   StateError,
   StateLoading,
   tableCls,
 } from '../components/fleet-financials/settlements/settlementsLook';
+import { PhoneRow, PhoneRowCard } from '../components/business-finance/PhoneRow';
+import { BarIcon, PhoneActions, PhoneHelp } from '../components/phone/PhoneFrame';
 import { DesktopRecommendedBanner } from '../components/layout/DesktopRecommendedBanner';
 import { requireAuthHeaders } from '../utils/authHeaders';
 import { fetchWithRetry } from '../services/api';
@@ -99,7 +99,11 @@ export function RestatementQueuePage({
       {!embedded ? (
         <DesktopRecommendedBanner message="Best on a larger screen — open Roam Fleet on desktop to review restatements." />
       ) : null}
-      <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+      <PhoneHelp text="Corrections waiting to be signed after a week was already closed. Open the week in Week Reconciliation and sign them there. Re-open a week only if Fuel, Tolls or Settlement money must change." />
+      <PhoneActions>
+        <BarIcon label="Refresh" icon={RefreshCw} disabled={q.isFetching} onClick={() => void q.refetch()} />
+      </PhoneActions>
+      <div className="flex flex-col gap-4 max-md:hidden md:flex-row md:items-start md:justify-between">
         <div className="min-w-0">
           {!embedded ? (
             <h1
@@ -146,33 +150,28 @@ export function RestatementQueuePage({
       ) : (
         <>
           {/* Phone: one card per correction. */}
-          <ul className="space-y-4 md:hidden">
+          <PhoneRowCard className="md:hidden">
             {rows.map((row) => {
               const name = row.driverName || row.driverId;
               return (
-                <li key={rowKey(row)}>
-                  <MCard className="space-y-4">
-                    <div className="flex items-start gap-3">
-                      <DriverAvatar id={row.driverId} name={name} />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-[17px] font-bold leading-6 text-[#0b1026] dark:text-slate-50">{name}</p>
-                        <p className="text-[14px] text-[#475569] dark:text-slate-300">{weekLabel(row.weekKey)}</p>
-                      </div>
-                      <StatusChip status={row.status} />
-                    </div>
-                    <Panel className="px-4 py-3">
-                      <p className="text-[15px] font-semibold text-[#0b1026] dark:text-slate-100">{kindLabel(row.kind)}</p>
-                      {row.reason ? <p className="mt-0.5 text-[14px] text-[#475569] dark:text-slate-300">{row.reason}</p> : null}
-                    </Panel>
-                    <button type="button" className={cn(btn.secondary, 'w-full')} onClick={() => openWeek(row)}>
-                      Open in Week Reconciliation
-                      <ArrowRight className="h-4 w-4" aria-hidden />
-                    </button>
-                  </MCard>
-                </li>
+                <PhoneRow
+                  key={rowKey(row)}
+                  lead={<DriverAvatar id={row.driverId} name={name} size={40} />}
+                  title={name}
+                  sub={
+                    <>
+                      {weekLabel(row.weekKey)}
+                      <span className="block font-medium text-[#334155]">{kindLabel(row.kind)}</span>
+                      {row.reason ? <span className="block">{row.reason}</span> : null}
+                    </>
+                  }
+                  under={<StatusChip status={row.status} />}
+                  openLabel="Open in Week Reconciliation"
+                  onOpen={() => openWeek(row)}
+                />
               );
             })}
-          </ul>
+          </PhoneRowCard>
 
           {/* Desktop: table. */}
           <div className={cn(tableCls.wrap, 'hidden md:block')}>

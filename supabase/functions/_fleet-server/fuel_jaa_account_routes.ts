@@ -1,12 +1,12 @@
 /**
  * Fleet Admin › Gas cards › Providers (Roam's JAA account) and Fleets (prepaid fuel balance).
- * All routes are Roam staff only.
+ * All routes are for Roam's owner staff only (jaaStaffOnly).
  *
  * GET  /jaa-statements                     months + card fees + card price per account
  * POST /jaa-statements                     save a Details and/or Summary upload for a month
  * POST /jaa-card-fees                      keep JAA card fees on Roam's side { fees: [...] }
  * POST /jaa-fees/move-to-roam              one-time: fee fuel entries under fleets → Roam's card fees
- * GET  /jaa-fleet-balances                 each fleet: prepaid − fuel − card charges
+ * GET  /jaa-fleet-balances                 each fleet's balance on an account (?companyCode=)
  * POST /fleet-fuel-topups                  record money a fleet prepaid
  * POST /fleet-fuel-topups/:id/reverse      reverse a wrong top-up { reason }
  *
@@ -16,19 +16,16 @@
 import type { Context, Hono } from "npm:hono@4.3.11";
 import * as kv from "./kv_store.tsx";
 import type { RbacUser } from "./rbac_middleware.ts";
-import { requirePermission, requirePlatformStaff } from "./rbac_middleware.ts";
+import { requirePermission } from "./rbac_middleware.ts";
+import { getServiceClient } from "./service_client.ts";
+import { jaaStaffOnly } from "./jaa_staff.ts";
 import { getOrgId } from "./org_scope.ts";
 import { logAdminAction } from "./audit_log.ts";
 import { releaseBankLinks } from "./bank_line_release.ts";
 import { listJaaPrograms } from "./jaa_program_store.ts";
 import {
-  buildFleetBalances,
-  buildFleetCardAccount,
-  type LiveFill,
-  liveMonthAfter,
   cardFeeFromEntry,
   companyCodeOf,
-  DEFAULT_CARD_FEE_TO_FLEET,
   type FleetCardAccount,
   type FleetTopup,
   mergeStatementMonth,
@@ -48,84 +45,15 @@ function actor(c: Context): { id: string; name: string } {
   return { id: String(user?.userId || ""), name: String(user?.email || user?.userId || "") };
 }
 
-async function cardFeeByCompany(): Promise<Record<string, number>> {
-  const programs = (await listJaaPrograms()) as unknown as Rec[];
-  const out: Record<string, number> = {};
-  for (const p of programs) {
-    const code = companyCodeOf(p.companyCode);
-    if (!code) continue;
-    const fee = Number(p.cardFeeToFleet);
-    out[code] = Number.isFinite(fee) && fee >= 0 ? fee : DEFAULT_CARD_FEE_TO_FLEET;
-  }
-  return out;
-}
-
 function errMsg(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
 }
 
-/** A fleet's recent statement fills: one bounded, org + date read. */
-const FLEET_FILL_READ_LIMIT = 1000;
-
-/** A fleet's gas card account (Roam-managed JAA cards): balance, months and top-ups. */
-export async function loadFleetCardAccount(orgId: string): Promise<FleetCardAccount> {
-  const programs = (await listJaaPrograms()) as unknown as Rec[];
-  const roam = programs.filter((p) => p.mode === "roam_managed");
-  const roamCodes = new Set(roam.map((p) => companyCodeOf(p.companyCode)).filter(Boolean));
-  const priceRaw = Number(roam[0]?.cardFeeToFleet);
-  const cardPrice = Number.isFinite(priceRaw) && priceRaw >= 0 ? priceRaw : DEFAULT_CARD_FEE_TO_FLEET;
-
-  const allCards = ((await kv.getByPrefix("fuel_card:")) || []) as Rec[];
-  const roamCardCodes = allCards
-    .filter((k) => k.organizationId === orgId && String(k.status || "Active").toLowerCase() !== "inactive")
-    .map((k) => String(k.cardNumber || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase())
-    .filter((code) => code && [...roamCodes].some((rc) => code.startsWith(rc)));
-
-  const months = ((await kv.getByPrefix("jaa_statement_month:")) || []) as StatementMonth[];
-  const topups = ((await kv.getByPrefix("fleet_fuel_topup:")) || []) as FleetTopup[];
-  const today = new Date().toISOString().slice(0, 10);
-  const live = liveMonthAfter(months.filter((m) => roamCodes.has(m.companyCode)), today);
-  const back = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
-  const from = `${live}-01` < back ? `${live}-01` : back;
-
-  const fills: LiveFill[] = [];
-  if (roamCardCodes.length) {
-    const { queryFleet } = await import("./repos/baseRepo.ts");
-    const res = await queryFleet("fuel_entries", {
-      legacyPrefix: "fuel_entry:",
-      org: orgId,
-      filters: [{ op: "eq", col: "value->metadata->>jaaRowKind", value: "approved_fuel" }],
-      dateFrom: from,
-      dateTo: today,
-      order: { col: "date", ascending: true },
-      limit: FLEET_FILL_READ_LIMIT,
-    });
-    if (res.error) throw res.error;
-    for (const e of (res.data || []) as Rec[]) {
-      if (e.organizationId !== orgId) continue;
-      const m = (e.metadata || {}) as Rec;
-      if (String(m.importSource || "") !== "jaa_raw") continue;
-      const code = String(m.jaaCardCode || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
-      if (!code) continue;
-      fills.push({
-        cardCode: code,
-        date: String(e.date || "").slice(0, 10),
-        amount: Math.abs(Number(e.amount) || 0),
-        litres: Number(e.liters) || 0,
-        station: String(e.location || m.jaaVendorRaw || ""),
-      });
-    }
-  }
-
-  return buildFleetCardAccount({
-    orgId,
-    months: months.filter((m) => roamCodes.has(m.companyCode)),
-    topups,
-    cardPrice,
-    roamCardCodes,
-    fills,
-    todayYmd: today,
-  });
+/** A fleet's gas card account on a day (today when no day is given). The database adds it up. */
+export async function loadFleetCardAccount(orgId: string, asAt: string | null = null): Promise<FleetCardAccount> {
+  const { data, error } = await getServiceClient().rpc("fleet_gas_card_account", { p_org: orgId, p_as_at: asAt });
+  if (error) throw new Error(`fleet_gas_card_account: ${error.message}`);
+  return data as FleetCardAccount;
 }
 
 export function registerFuelJaaAccountRoutes(app: Hono, basePath: string): void {
@@ -139,7 +67,7 @@ export function registerFuelJaaAccountRoutes(app: Hono, basePath: string): void 
     }
   });
 
-  app.get(`${basePath}/jaa-statements`, requirePlatformStaff(), async (c: Context) => {
+  app.get(`${basePath}/jaa-statements`, jaaStaffOnly(), async (c: Context) => {
     try {
       const months = ((await kv.getByPrefix("jaa_statement_month:")) || []) as StatementMonth[];
       months.sort((a, b) => b.month.localeCompare(a.month));
@@ -148,14 +76,14 @@ export function registerFuelJaaAccountRoutes(app: Hono, basePath: string): void 
       return c.json({
         months: months.map((m) => ({ ...m, agrees: statementMonthAgrees(m) })),
         cardFees,
-        cardFeeToFleet: await cardFeeByCompany(),
+        cardFeeToFleet: Object.fromEntries((await listJaaPrograms()).map((p) => [companyCodeOf(p.companyCode), p.cardFeeToFleet])),
       });
     } catch (e) {
       return c.json({ error: errMsg(e) }, 500);
     }
   });
 
-  app.post(`${basePath}/jaa-statements`, requirePlatformStaff(), async (c: Context) => {
+  app.post(`${basePath}/jaa-statements`, jaaStaffOnly(), async (c: Context) => {
     try {
       const body = (await c.req.json().catch(() => ({}))) as Rec;
       const code = companyCodeOf(body.companyCode);
@@ -172,7 +100,7 @@ export function registerFuelJaaAccountRoutes(app: Hono, basePath: string): void 
     }
   });
 
-  app.post(`${basePath}/jaa-card-fees`, requirePlatformStaff(), async (c: Context) => {
+  app.post(`${basePath}/jaa-card-fees`, jaaStaffOnly(), async (c: Context) => {
     try {
       const body = (await c.req.json().catch(() => ({}))) as Rec;
       const fees = Array.isArray(body.fees) ? (body.fees as Rec[]).slice(0, 500) : [];
@@ -201,7 +129,7 @@ export function registerFuelJaaAccountRoutes(app: Hono, basePath: string): void 
     }
   });
 
-  app.post(`${basePath}/jaa-fees/move-to-roam`, requirePlatformStaff(), async (c: Context) => {
+  app.post(`${basePath}/jaa-fees/move-to-roam`, jaaStaffOnly(), async (c: Context) => {
     try {
       const { queryFleet } = await import("./repos/baseRepo.ts");
       const res = await queryFleet("fuel_entries", {
@@ -241,18 +169,17 @@ export function registerFuelJaaAccountRoutes(app: Hono, basePath: string): void 
     }
   });
 
-  app.get(`${basePath}/jaa-fleet-balances`, requirePlatformStaff(), async (c: Context) => {
+  app.get(`${basePath}/jaa-fleet-balances`, jaaStaffOnly(), async (c: Context) => {
     try {
-      const months = ((await kv.getByPrefix("jaa_statement_month:")) || []) as StatementMonth[];
-      const topups = ((await kv.getByPrefix("fleet_fuel_topup:")) || []) as FleetTopup[];
-      const fleets = buildFleetBalances(months, topups, await cardFeeByCompany());
+      const { data: fleets, error } = await getServiceClient().rpc("gas_card_fleet_balances", { p_code: companyCodeOf(c.req.query("companyCode")) });
+      if (error) throw new Error(error.message);
       return c.json({ fleets });
     } catch (e) {
       return c.json({ error: errMsg(e) }, 500);
     }
   });
 
-  app.post(`${basePath}/fleet-fuel-topups`, requirePlatformStaff(), async (c: Context) => {
+  app.post(`${basePath}/fleet-fuel-topups`, jaaStaffOnly(), async (c: Context) => {
     try {
       const body = (await c.req.json().catch(() => ({}))) as Rec;
       const who = actor(c);
@@ -290,7 +217,7 @@ export function registerFuelJaaAccountRoutes(app: Hono, basePath: string): void 
     }
   });
 
-  app.post(`${basePath}/fleet-fuel-topups/:id/reverse`, requirePlatformStaff(), async (c: Context) => {
+  app.post(`${basePath}/fleet-fuel-topups/:id/reverse`, jaaStaffOnly(), async (c: Context) => {
     try {
       const id = c.req.param("id");
       const body = (await c.req.json().catch(() => ({}))) as Rec;

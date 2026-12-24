@@ -315,8 +315,8 @@ export function AppTopNav({
           <ThemeToggleButton />
           <ReconAlertsMenu onNavigate={go} />
           <FleetMaintenanceAlertsMenu
-            onOpenVehicle={() => {
-              go('maintenance');
+            onOpen={() => {
+              go('maintenance-hub');
             }}
           />
           <AccountMenu

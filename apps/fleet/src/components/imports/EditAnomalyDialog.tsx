@@ -37,7 +37,7 @@ export function EditAnomalyDialog({ isOpen, onClose, onSave, record, type }: Edi
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
-            <DialogContent className="sm:max-w-[425px]">
+            <DialogContent className="dc-sheet sm:max-w-[425px]">
                 <DialogHeader>
                     <DialogTitle>Edit {type === 'trip' ? 'Trip' : type === 'driver' ? 'Driver' : 'Vehicle'} Record</DialogTitle>
                     <DialogDescription>

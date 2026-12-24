@@ -20,17 +20,17 @@ export function GapOpeningBalances(p: { onClose?: () => void }) {
       <GapSubmitError message={form.submit.error} />
       <GapLoadState loading={form.load.loading} error={form.load.error} onRetry={form.load.reload}>
         <div className="fleet-inventory-stitch inventory-stitch-root">
-          <div className="w-full px-1 md:px-2 py-2 flex flex-col gap-6">
+          <div className="w-full px-1 md:px-2 py-2 max-md:pt-0 flex flex-col gap-6 max-md:gap-4">
             <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-5 md:pr-14">
               <div className="flex flex-col gap-1 shrink-0 lg:max-w-[400px]">
-                <button type="button" onClick={() => p.onClose?.()} className="self-start h-12 px-4 mb-2 inline-flex items-center gap-2 rounded-[14px] bg-surface-container-lowest text-[15px] font-semibold">
+                <button type="button" onClick={() => p.onClose?.()} className="max-md:hidden self-start h-12 px-4 mb-2 inline-flex items-center gap-2 rounded-[14px] bg-surface-container-lowest text-[15px] font-semibold">
                   <span aria-hidden="true" className="material-symbols-outlined text-[20px]">arrow_back</span>
                   Back
                 </button>
-                <h1 className="font-headline-lg text-headline-lg text-on-surface">Opening balances</h1>
-                <p className="text-[15px] text-on-surface-variant">Enter what is really in the store and in each car today. Do it once per place.</p>
+                <h1 className="font-headline-lg text-headline-lg text-on-surface max-md:pr-14">Opening balances</h1>
+                <p className="max-md:hidden text-[15px] text-on-surface-variant">Enter what is really in the store and in each car today. Do it once per place.</p>
               </div>
-              <div className="flex flex-wrap lg:justify-end gap-2" role="tablist" aria-label="Place">
+              <div className="flex flex-wrap lg:justify-end gap-2 max-md:-mx-6 max-md:flex-nowrap max-md:overflow-x-auto max-md:px-6 max-md:[scrollbar-width:none]" role="tablist" aria-label="Place">
                 {[...form.locations].sort((a, b) => (String(a.kind) === 'vehicle' ? 1 : 0) - (String(b.kind) === 'vehicle' ? 1 : 0)).map((loc) => {
                   const on = form.locationId === String(loc.id);
                   const car = String(loc.kind) === 'vehicle';
@@ -40,7 +40,7 @@ export function GapOpeningBalances(p: { onClose?: () => void }) {
                       type="button"
                       role="tab"
                       aria-selected={on}
-                      className={`h-11 px-4 rounded-full flex items-center gap-2 text-[14px] font-semibold transition-colors ${on ? 'bg-primary text-on-primary' : 'bg-white border border-[#e6e8f0] text-on-surface hover:bg-[#f6f7fb]'}`}
+                      className={`h-11 max-md:h-12 max-md:shrink-0 max-md:whitespace-nowrap px-4 rounded-full flex items-center gap-2 text-[14px] font-semibold transition-colors ${on ? 'bg-primary text-on-primary' : 'bg-white border border-[#e6e8f0] text-on-surface hover:bg-[#f6f7fb]'}`}
                       onClick={() => form.setLocationId(String(loc.id))}
                     >
                       <span aria-hidden="true" className="material-symbols-outlined text-[18px]">{car ? 'directions_car' : 'warehouse'}</span>
@@ -53,7 +53,7 @@ export function GapOpeningBalances(p: { onClose?: () => void }) {
 
             {form.locationId && form.existingRows.length > 0 ? (
               <div className="rounded-[20px] border border-[#c7d2fe] bg-[rgba(226,223,255,0.3)] p-4 md:p-5 flex items-start gap-4">
-                <span className="w-10 h-10 rounded-full bg-[rgba(226,223,255,0.9)] text-[#4f46e5] flex items-center justify-center shrink-0">
+                <span className="max-md:hidden w-10 h-10 rounded-full bg-[rgba(226,223,255,0.9)] text-[#4f46e5] flex items-center justify-center shrink-0">
                   <span aria-hidden="true" className="material-symbols-outlined text-[20px]">info</span>
                 </span>
                 <div className="min-w-0">
@@ -136,7 +136,7 @@ export function GapOpeningBalances(p: { onClose?: () => void }) {
                 </div>
                 <div className="border-t border-[#e6e8f0] pt-4 flex flex-col gap-2">
                   <p className="text-[15px] font-semibold text-on-surface">Recorded as {operatorLabel}</p>
-                  <p className="text-[14px] text-on-surface-variant">Saving adds these quantities to {placeLabel} and records them in History. After that, quantities change only through Receive, Issue, Move or Write off.</p>
+                  <p className="max-md:hidden text-[14px] text-on-surface-variant">Saving adds these quantities to {placeLabel} and records them in History. After that, quantities change only through Receive, Issue, Move or Write off.</p>
                 </div>
                 {form.lines.length > 0 && !form.canReview ? (
                   <p className="text-[14px] text-[#b45309]" role="status">Every line needs a quantity and a cost each. Type 0 if it was free.</p>

@@ -72,7 +72,7 @@ export function VehicleCertificateCards({
   ];
 
   return (
-    <div className="flex flex-col gap-4" data-testid="certificate-cards">
+    <div className="flex flex-col gap-4 max-md:gap-2.5" data-testid="certificate-cards">
       {cards.map((c) => {
         const check = checks.find((k) => k.docType === c.doc);
         const issued = check?.issueDate ?? c.issued ?? null;
@@ -82,25 +82,25 @@ export function VehicleCertificateCards({
           <div
             key={c.doc}
             data-testid={`certificate-card-${c.doc}`}
-            className="flex flex-col gap-4 rounded-[20px] border border-black/[0.06] bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(15,23,42,0.06)] sm:flex-row sm:items-center dark:border-[#3a3a3d] dark:bg-[#2a2a2d]"
+            className="flex flex-col gap-4 rounded-[20px] border border-black/[0.06] bg-white p-5 max-md:flex-row max-md:flex-wrap max-md:items-center max-md:gap-x-3 max-md:gap-y-2 max-md:p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(15,23,42,0.06)] sm:flex-row sm:items-center dark:border-[#3a3a3d] dark:bg-[#2a2a2d]"
           >
             <span
               className={
                 status.tone === "amber"
-                  ? "flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#fffbeb] text-[#b45309] dark:bg-[#451a03] dark:text-[#fbbf24]"
-                  : "flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#eff6ff] text-[#2563eb] dark:bg-[#172554] dark:text-[#60a5fa]"
+                  ? "flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#fffbeb] max-md:hidden text-[#b45309] dark:bg-[#451a03] dark:text-[#fbbf24]"
+                  : "flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#eff6ff] max-md:hidden text-[#2563eb] dark:bg-[#172554] dark:text-[#60a5fa]"
               }
             >
               {c.icon}
             </span>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <p className="text-[18px] font-semibold text-[#0a0a0a] dark:text-[#fafafa]">{c.title}</p>
+                <p className="text-[18px] max-md:text-[16px] font-semibold text-[#0a0a0a] dark:text-[#fafafa]">{c.title}</p>
                 <StatusChip tone={status.tone}>{status.label}</StatusChip>
               </div>
-              <p className="mt-1 text-[15px] text-[#0a0a0a] dark:text-[#fafafa]">
+              <p className="mt-1 text-[15px] max-md:text-[13px] text-[#0a0a0a] dark:text-[#fafafa]">
                 {issued ? `Issued: ${plainDate(issued)}` : "Issued: not on file"}
-                <span className="mx-2 text-[#94a3b8]">·</span>
+                <span className="mx-2 max-md:mx-1 text-[#94a3b8]">·</span>
                 {expires ? `Expires: ${plainDate(expires)}` : "Expires: not on file"}
               </p>
               {check ? (
@@ -116,7 +116,7 @@ export function VehicleCertificateCards({
           </div>
         );
       })}
-      <p className="flex items-center gap-3 rounded-2xl bg-[#eff6ff] p-4 text-[15px] text-[#0a0a0a] dark:bg-[#172554] dark:text-[#fafafa]">
+      <p className="max-md:hidden flex items-center gap-3 rounded-2xl bg-[#eff6ff] p-4 text-[15px] text-[#0a0a0a] dark:bg-[#172554] dark:text-[#fafafa]">
         <Lock className="h-5 w-5 shrink-0 text-[#2563eb] dark:text-[#60a5fa]" aria-hidden />
         Roam keeps the details from your documents, not the files.
       </p>

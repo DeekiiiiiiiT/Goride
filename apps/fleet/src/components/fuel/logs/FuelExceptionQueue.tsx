@@ -13,6 +13,9 @@ import {
   type PartitionOpts,
 } from '../../../utils/fuelCycleTrust';
 import { explainCycleAnomaly } from '../../../utils/fuelAnomalyExplain';
+import { usePhoneFrame } from '../../phone/PhoneFrame';
+import { MoneyPopup, btn, inputCls, labelCls } from '../../money/moneyLook';
+import { NumberRows, PhoneRows } from '../../trips/analytics/phoneAnalytics';
 
 /**
  * Exception queue — incomplete mega / anomaly history for investigation.
@@ -85,6 +88,8 @@ export type FuelExceptionQueueProps = {
   onAssign?: (cycleId: string, note: string) => void;
   /** Persisted assignments keyed by cycle id (server via useFuelExceptionAssignments). */
   assignments?: Record<string, FuelExceptionAssignment>;
+  /** Phone: the fills of the tank that is open. */
+  renderFills?: (cycle: FuelCycle, close: () => void) => React.ReactNode;
 };
 
 export function FuelExceptionQueue({
@@ -94,12 +99,15 @@ export function FuelExceptionQueue({
   onAssign,
   assignments = {},
   getVehicleName,
+  renderFills,
 }: FuelExceptionQueueProps) {
   const exceptions = useMemo(
     () => detectCycleExceptions(cycles, period, { isPeriodOpen }),
     [cycles, period, isPeriodOpen],
   );
   const [notes, setNotes] = useState<Record<string, string>>({});
+  const phone = usePhoneFrame() !== null;
+  const [openId, setOpenId] = useState<string | null>(null);
 
   useEffect(() => {
     // Prefill draft notes from persisted assignments when queue remounts / updates
@@ -120,6 +128,70 @@ export function FuelExceptionQueue({
     const [y, m, dd] = d.split('-').map(Number);
     return new Date(y, m - 1, dd).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
   };
+
+  if (phone) {
+    const nameOf = (c: FuelCycle) => (getVehicleName ? getVehicleName(c.vehicleId) : 'Car');
+    const opened = exceptions.find((x) => x.cycle.id === openId) || null;
+    const saved = opened ? assignments[opened.cycle.id] : undefined;
+    return (
+      <>
+        <PhoneRows
+          label="Tanks that need a look"
+          empty="No tanks need a look this week."
+          rows={exceptions.map(({ cycle }) => ({
+            id: cycle.id,
+            title: nameOf(cycle),
+            sub: `${day(cycle.startDate)} – ${day(cycle.endDate)} · ${cycle.distance?.toLocaleString()} km`,
+            value: `${cycle.totalLiters?.toFixed(1)} L`,
+            valueSub: formatFuelMoney(cycle.totalCost),
+            chip: assignments[cycle.id] ? { text: 'Assigned', tone: 'flat' as const } : { text: 'Can’t be measured yet', tone: 'warn' as const },
+            onOpen: () => setOpenId(cycle.id),
+          }))}
+        />
+        <MoneyPopup
+          open={!!opened}
+          onOpenChange={(o) => !o && setOpenId(null)}
+          title={opened ? nameOf(opened.cycle) : 'Tank'}
+          description={opened ? `${day(opened.cycle.startDate)} – ${day(opened.cycle.endDate)}` : undefined}
+          footer={
+            opened && onAssign ? (
+              <button
+                type="button"
+                className={btn.primary}
+                disabled={!notes[opened.cycle.id]?.trim()}
+                onClick={() => { onAssign(opened.cycle.id, (notes[opened.cycle.id] || '').trim()); setOpenId(null); }}
+              >
+                Assign
+              </button>
+            ) : undefined
+          }
+        >
+          {opened ? (
+            <div className="space-y-3">
+              <ul className="space-y-1.5 rounded-2xl bg-[#fef3c7] px-4 py-3 text-[14px] text-[#92400e]">
+                {opened.reasons.map((r) => <li key={r}>{r}</li>)}
+              </ul>
+              <NumberRows
+                rows={[
+                  { label: 'Driven', value: `${opened.cycle.distance?.toLocaleString()} km` },
+                  { label: 'Fuel', value: `${opened.cycle.totalLiters?.toFixed(1)} L` },
+                  { label: 'Cost', value: formatFuelMoney(opened.cycle.totalCost) },
+                ]}
+              />
+              {saved?.note ? <p className="text-[14px] text-slate-700">Note: {saved.note}{saved.at ? ` · ${new Date(saved.at).toLocaleString()}` : ''}</p> : null}
+              {onAssign ? (
+                <label className={labelCls}>
+                  Note
+                  <input className={inputCls} value={notes[opened.cycle.id] || ''} onChange={(e) => setNotes((prev) => ({ ...prev, [opened.cycle.id]: e.target.value }))} />
+                </label>
+              ) : null}
+              {renderFills?.(opened.cycle, () => setOpenId(null))}
+            </div>
+          ) : null}
+        </MoneyPopup>
+      </>
+    );
+  }
 
   if (!exceptions.length) {
     return (

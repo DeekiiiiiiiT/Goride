@@ -31,6 +31,8 @@ import { logAdminAction } from "../_shared/auditLog.ts";
 import { signFileLink } from "../_shared/objectStorage/fileLink.ts";
 import { registerPriceEngineAdmin } from "./price_engine_admin.ts";
 import { registerGasCardProgramsAdmin } from "./gas_card_programs_admin.ts";
+import { registerJaaAdmin } from "./jaa_admin.ts";
+import { authorizeCronOrServiceRole } from "../_shared/authorizeCronOrServiceRole.ts";
 import { serviceKey } from "../_shared/serviceKey.ts";
 import { deleteOwnAccount } from "../_shared/accountDeletion.ts";
 import {
@@ -1164,6 +1166,17 @@ registerPriceEngineAdmin(app, {
 });
 // Gas-card programs (plan §5.8): list, add, edit, pause/resume, delete; every change keeps its reason.
 registerGasCardProgramsAdmin(app, { admin, can: fuelCan });
+// The JAA list (docs/plans/dominion-jaa.md): kept apart from Roam's own stations and prices.
+registerJaaAdmin(app, {
+  admin,
+  can: fuelCan,
+  cron: authorizeCronOrServiceRole,
+  nameOf: async (id) => {
+    const { data } = await admin().auth.admin.getUserById(id);
+    const name = data.user?.user_metadata?.full_name ?? data.user?.user_metadata?.name;
+    return typeof name === "string" && name.trim() ? name.trim() : null;
+  },
+});
 
 if (!Deno.env.get("PLUG_USER_HASH_PEPPER")?.trim()) {
   Deno.serve(() => Response.json({ error: "PLUG_USER_HASH_PEPPER is not set" }, { status: 500 }));

@@ -3,12 +3,14 @@ import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, Res
 import { formatJMD } from '../../../utils/formatJMD';
 import { DOW_LABELS, type HeatMeasure } from './tripAnalyticsModel';
 import { measureLabel } from './TripAnalyticsToolbar';
+import { PhoneHelp, usePhoneFrame } from '../../phone/PhoneFrame';
+import { BarRows, EmptyNote, PhoneRows, WeekGrid } from './phoneAnalytics';
 
 function TableToggle({ rows, headers }: { rows: (string | number)[][]; headers: string[] }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="mt-2">
-      <button type="button" className="min-h-11 text-sm text-indigo-700" onClick={() => setOpen((v) => !v)}>
+      <button type="button" className="min-h-11 text-sm text-indigo-700 max-md:min-h-12 max-md:w-full max-md:rounded-[14px] max-md:border-[1.5px] max-md:border-[#d7dbe8] max-md:bg-white max-md:text-[15px] max-md:font-semibold max-md:text-slate-900" onClick={() => setOpen((v) => !v)}>
         {open ? 'Hide table' : 'View as table'}
       </button>
       {open ? (
@@ -44,15 +46,27 @@ export function TripAnalyticsVolume({
     ...row,
     label: DOW_LABELS[(row.dow || 1) - 1] || String(row.dow),
   }));
+  const phone = usePhoneFrame() !== null;
+  const mostDow = Math.max(1, ...dow.map((r) => Number(r.completed) || 0));
   return (
-    <section className="space-y-4">
-      <h3 className="text-lg font-semibold text-slate-900">Demand</h3>
+    <section className="space-y-4 max-md:space-y-3">
+      {phone ? <PhoneHelp text="The dashed line is the period before this one." /> : null}
+      {phone ? <h3 className="sr-only">Demand</h3> : null}
+      <h3 className="text-lg font-semibold text-slate-900 max-md:hidden">Demand</h3>
       <div className="grid gap-4 xl:grid-cols-3">
         <div className="rounded-xl border border-slate-200 bg-white p-4 xl:col-span-2">
-          <p className="mb-2 text-sm text-slate-500">Completed and cancelled trips. Dashed line is the previous period.</p>
-          <div className="h-64">
+          {phone ? <h4 className="mb-2 text-[16px] font-bold text-[#0b1026]">Trips a day</h4> : null}
+          {phone ? (
+            <p className="mb-2 flex flex-wrap gap-x-4 text-[13px] text-slate-600">
+              {([['#4f46e5', 'Completed'], ['#e11d48', 'Cancelled'], ['#0f172a', '7-day average']] as const).map(([c, n]) => (
+                <span key={n} className="inline-flex items-center gap-1.5"><span aria-hidden className="h-2 w-2 rounded-full" style={{ background: c }} />{n}</span>
+              ))}
+            </p>
+          ) : null}
+          <p className="mb-2 text-sm text-slate-500 max-md:hidden">Completed and cancelled trips. Dashed line is the previous period.</p>
+          <div className="h-64 max-md:h-52">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={series}>
+              <LineChart data={series} margin={phone ? { left: -28, right: 4, top: 4 } : undefined}>
                 <CartesianGrid stroke="#e2e8f0" />
                 <XAxis dataKey="label" tick={{ fontSize: 11 }} />
                 <YAxis tick={{ fontSize: 11 }} />
@@ -66,7 +80,10 @@ export function TripAnalyticsVolume({
           </div>
           <TableToggle headers={['Day', 'Completed', 'Cancelled']} rows={series.map((r) => [r.bucket, r.completed, r.cancelled])} />
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
+        {phone ? (
+          <BarRows title="By day of the week" rows={dow.map((r) => ({ label: r.label, share: (Number(r.completed) / mostDow) * 100, value: String(r.completed), note: `${r.cancelled} cancelled` }))} />
+        ) : null}
+        <div className="rounded-xl border border-slate-200 bg-white p-4 max-md:hidden">
           <p className="mb-2 text-sm text-slate-500">Day of week. Weekends are tinted.</p>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
@@ -108,6 +125,29 @@ export function TripAnalyticsHeatmap({
   const cells = heatmap?.cells || [];
   const max = Math.max(1, ...cells.map((c) => Number(c.value) || 0));
   const lookup = new Map(cells.map((c) => [`${c.dow}-${c.hour}`, c.value]));
+  const phone = usePhoneFrame() !== null;
+  if (phone) {
+    if (!cells.length) return <EmptyNote>No trip times in this period.</EmptyNote>;
+    const show = (v: number | null) => (v == null ? 'not known' : measure === 'surge_share' ? `${Math.round(v * 100)}%` : measure === 'fare_per_km' ? formatJMD(v, 2) : `${v} trips`);
+    return (
+      <>
+        <PhoneHelp text={`Darker means more. Tap a square to see only that time.${heatmap?.timeUnknown ? ` ${heatmap.timeUnknown} trips have no time and are left out.` : ''}${measure === 'surge_share' ? ' Surge is Uber only.' : ''}`} />
+        <WeekGrid
+          title={`${measureLabel(measure)} by hour`}
+          days={DOW_LABELS}
+          rows={Array.from({ length: 24 }, (_, hour) => ({
+            label: `${String(hour).padStart(2, '0')}:00`,
+            cells: DOW_LABELS.map((day, i) => {
+              const v = lookup.get(`${i + 1}-${hour}`);
+              const value = v == null ? null : Number(v);
+              return { value, name: `${day} ${hour}:00: ${show(value)}` };
+            }),
+          }))}
+          onPick={(hour, day) => onPick(day + 1, hour)}
+        />
+      </>
+    );
+  }
   return (
     <section className="rounded-xl border border-slate-200 bg-white p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -167,6 +207,7 @@ const ACTOR_COLORS: Record<string, string> = {
 export function TripAnalyticsCancellations({
   data,
   onDriver,
+  part = 'why',
 }: {
   data?: {
     byActor?: { actor: string; count: number }[];
@@ -176,10 +217,59 @@ export function TripAnalyticsCancellations({
     cancelled?: number;
   };
   onDriver: (driverId: string) => void;
+  /** Phone: who and why, or driver by driver. Both on tablet and desktop. */
+  part?: 'why' | 'drivers';
 }) {
   const actors = data?.byActor || [];
   const reasons = (data?.byReason || []).map((row) => ({ ...row, label: row.reason.replace(/_/g, ' ') }));
   const trend = (data?.trend || []).map((row) => ({ ...row, ratePct: row.rate == null ? null : Number(row.rate) * 100 }));
+  const phone = usePhoneFrame() !== null;
+  if (phone && part === 'drivers') {
+    return (
+      <PhoneRows
+        label="Drivers by cancelled trips"
+        empty="No driver has 20 trips in this period yet."
+        rows={(data?.topDrivers || []).map((row) => ({
+          id: row.driverId,
+          title: row.driverName || 'Driver not known',
+          sub: `${row.cancelled} of ${row.trips} trips cancelled`,
+          value: row.rate == null ? '—' : `${(Number(row.rate) * 100).toFixed(0)}%`,
+          onOpen: () => onDriver(row.driverId),
+          openLabel: `Show only ${row.driverName || 'this driver'}`,
+        }))}
+      />
+    );
+  }
+  if (phone) {
+    const all = Math.max(1, actors.reduce((s, r) => s + Number(r.count), 0));
+    const bars = (rows: Array<{ label: string; count: number; color?: string }>) =>
+      rows.map((r) => ({ label: r.label.replace(/^./, (c) => c.toUpperCase()), share: (Number(r.count) / all) * 100, value: String(r.count), note: `${Math.round((Number(r.count) / all) * 100)}%`, color: r.color }));
+    const spikes = trend.filter((row) => row.spike).map((row) => new Date(`${row.date.slice(0, 10)}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }));
+    return (
+      <section className="space-y-3">
+        <PhoneHelp text="A spike is a day with far more cancelled trips than usual." />
+        <BarRows title="Who cancelled" empty="No cancelled trips in this period." rows={bars(actors.map((r) => ({ label: r.actor === 'unknown' ? 'Not known' : r.actor, count: r.count, color: ACTOR_COLORS[r.actor] })))} />
+        {reasons.length ? <BarRows title="Why" rows={bars(reasons.map((r) => ({ label: r.label === 'unknown' ? 'Not known' : r.label, count: r.count })))} /> : null}
+        {trend.length ? (
+          <div className="rounded-xl border bg-white p-4">
+            <h3 className="mb-2">Cancelled a day</h3>
+            <div className="h-44">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={trend} margin={{ left: -28, right: 4, top: 4 }}>
+                  <CartesianGrid stroke="#e2e8f0" vertical={false} />
+                  <XAxis dataKey="date" tick={{ fontSize: 11 }} tickFormatter={(d) => String(d).slice(5, 10)} />
+                  <YAxis tick={{ fontSize: 11 }} unit="%" />
+                  <Tooltip formatter={(v) => `${Number(v).toFixed(1)}%`} />
+                  <Line dataKey="ratePct" name="Cancelled" stroke="#e11d48" dot={false} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+            <p className="mt-1 text-[14px] text-slate-600">Spike days: {spikes.join(', ') || 'none'}</p>
+          </div>
+        ) : null}
+      </section>
+    );
+  }
   return (
     <section className="space-y-3">
       <h3 className="text-lg font-semibold text-slate-900">Cancellations</h3>
@@ -256,6 +346,7 @@ export function TripAnalyticsCancellations({
 
 export function TripAnalyticsEconomics({
   data,
+  part = 'platforms',
 }: {
   data?: {
     histogram?: { bin: number; count: number }[];
@@ -268,6 +359,8 @@ export function TripAnalyticsEconomics({
     fees?: { platform: string; gross: number; fee: number; net: number; feePct: number | null }[];
     cashVsDigital?: { platform: string; cash: number; digital: number }[];
   };
+  /** Phone: platform by platform, or fare sizes. Both on tablet and desktop. */
+  part?: 'platforms' | 'fares';
 }) {
   const hist = data?.histogram || [];
   const parts = data?.uberComposition;
@@ -280,6 +373,59 @@ export function TripAnalyticsEconomics({
     { name: 'Taxes', value: parts.taxes },
     { name: 'Tolls', value: parts.tolls },
   ] : [];
+  const phone = usePhoneFrame() !== null;
+  if (phone && part === 'platforms') {
+    const cash = new Map((data?.cashVsDigital || []).map((r) => [r.platform, r]));
+    return (
+      <PhoneRows
+        label="Money by platform"
+        empty="No fares in this period."
+        rows={(data?.fees || []).map((r) => {
+          const c = cash.get(r.platform);
+          return {
+            id: r.platform,
+            title: r.platform,
+            sub: [
+              `Fee ${formatJMD(Number(r.fee) || 0, 0)}${r.feePct == null ? '' : ` (${(Number(r.feePct) * 100).toFixed(0)}%)`}`,
+              c ? `${c.cash} cash, ${c.digital} digital` : null,
+            ].filter(Boolean).join(' · '),
+            value: formatJMD(Number(r.net) || 0, 0),
+            valueSub: `of ${formatJMD(Number(r.gross) || 0, 0)}`,
+          };
+        })}
+      />
+    );
+  }
+  if (phone) {
+    // Ten steps of J$500, then everything from J$5,000 up.
+    const from = (bin: number) => Math.max(0, bin - 1) * 500;
+    const pieces = stack.filter((r) => Number(r.value) > 0);
+    const uber = Math.max(1, stack.reduce((s, r) => s + Math.max(0, Number(r.value) || 0), 0));
+    return (
+      <section className="space-y-3">
+        <PhoneHelp text={`Half of the fares are under ${data?.p50 != null ? formatJMD(Number(data.p50), 2) : '—'}. Only 1 in 100 is over ${data?.p99 != null ? formatJMD(Number(data.p99), 2) : '—'}. Only Uber sends the parts of a fare.`} />
+        <div className="rounded-xl border bg-white p-4">
+          <h3 className="mb-2">Trips by fare size (J$)</h3>
+          <div className="h-52">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={hist} margin={{ left: -28, right: 4, top: 4 }}>
+                <XAxis dataKey="bin" tick={{ fontSize: 11 }} tickFormatter={(b) => (Number(b) > 10 ? '5,000+' : from(Number(b)).toLocaleString('en-US'))} />
+                <YAxis tick={{ fontSize: 11 }} />
+                <Tooltip labelFormatter={(b) => (Number(b) > 10 ? 'J$5,000 or more' : `J$${from(Number(b)).toLocaleString('en-US')} to J$${(from(Number(b)) + 500).toLocaleString('en-US')}`)} />
+                <Bar dataKey="count" name="Trips" fill="#4f46e5" radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+        {parts && pieces.length ? (
+          <BarRows title="What Uber fares are made of" rows={pieces.map((r) => ({ label: r.name, share: (Math.max(0, Number(r.value) || 0) / uber) * 100, value: formatJMD(Number(r.value) || 0, 0) }))} />
+        ) : null}
+        {data && data.uberGapWithin1Pct === false ? (
+          <p className="px-1 text-[14px] text-amber-800">These parts are {formatJMD(Math.abs(Number(data.uberGap) || 0), 0)} away from the full Uber fares.</p>
+        ) : null}
+      </section>
+    );
+  }
   return (
     <section className="space-y-3">
       <h3 className="text-lg font-semibold text-slate-900">Trip economics</h3>

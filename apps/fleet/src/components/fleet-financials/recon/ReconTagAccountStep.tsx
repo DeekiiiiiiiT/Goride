@@ -16,6 +16,8 @@ import { toast } from 'sonner';
 import { cn } from '../../ui/utils';
 import { btn, headingFont, inputCls, jd, labelCls, StatusBox } from './reconLook';
 import { ReconTtagRow } from '../../toll-tags/ttagPull/ReconTtagRow';
+import { PhoneHelp, usePhoneFrame } from '../../phone/PhoneFrame';
+import { formatWeekTitle } from './weekListFormat';
 
 /** Done-test 9b: a refused save says so. 409 = someone else changed (or closed) the week. */
 export function reportTagAccountSaveError(err: unknown) {
@@ -43,6 +45,7 @@ export function ReconTagAccountStep({
 }) {
   const line = run.run.serviceLine as 'rideshare' | 'rush_delivery';
   const weekKey = run.run.weekKey;
+  const onPhone = usePhoneFrame() !== null;
   const [statementInput, setStatementInput] = useState('');
   const [busy, setBusy] = useState(false);
   /** WRA-48: show the typed-balance box instead of the Confirm card. */
@@ -188,12 +191,15 @@ export function ReconTagAccountStep({
   };
 
   const intro = (
-    <p className="text-[15px] leading-6 text-[#475569] dark:text-slate-300">
+    <>
+    <PhoneHelp text="Match your toll provider's prepaid balance: opening (from last closed week) plus top-ups and rebates, minus tag usage, should equal the statement closing balance." />
+    <p className="text-[15px] leading-6 text-[#475569] max-md:hidden dark:text-slate-300">
       Match your toll provider&apos;s prepaid balance: opening (from last closed week) plus top-ups and rebates, minus tag usage,
       should equal the statement closing balance.
     </p>
+    </>
   );
-  const tile = 'rounded-[20px] border border-[#e0e7ff] bg-[#f5f6fe] p-4 dark:border-slate-700 dark:bg-slate-800/60';
+  const tile = 'rounded-[20px] border border-[#e0e7ff] bg-[#f5f6fe] p-4 max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:px-4 max-md:py-2.5 dark:border-slate-700 dark:bg-slate-800/60';
   const card = 'rounded-[24px] border border-[#eef0f6] bg-white p-4 md:p-6 dark:border-slate-800 dark:bg-slate-900';
 
   if (rollQuery.isLoading) {
@@ -259,7 +265,7 @@ export function ReconTagAccountStep({
   const half = 'w-full sm:w-auto';
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-md:space-y-3">
       <ReconTtagRow weekKey={weekKey} onPulled={() => { void rollQuery.refetch(); onRefresh(); }} />
       {intro}
 
@@ -284,7 +290,7 @@ export function ReconTagAccountStep({
         </div>
       ) : null}
 
-      <dl className="grid gap-3 sm:grid-cols-2">
+      <dl className="grid gap-3 max-md:!grid-cols-1 max-md:gap-0 max-md:divide-y max-md:divide-[#eef0f6] max-md:rounded-[20px] max-md:border max-md:border-[#e9ecf5] max-md:bg-white sm:grid-cols-2">
         <div className={tile}>
           <div className="flex items-start justify-between gap-3">
             <dt className="text-[14px] text-[#475569] dark:text-slate-300">Opening balance</dt>
@@ -294,9 +300,9 @@ export function ReconTagAccountStep({
           </div>
           {data.priorWeekKey ? (
             <p className="mt-1 text-[13px] text-[#64748b]" data-testid="tag-account-opening-source">
-              after week {data.priorWeekKey}
+              {onPhone ? `after the ${formatWeekTitle(data.priorWeekKey).replace('Week', 'week')}` : `after week ${data.priorWeekKey}`}
               {data.carriedWeekKeys?.length
-                ? ` · includes ${data.carriedWeekKeys.length === 1 ? 'week' : 'weeks'} of ${data.carriedWeekKeys.join(', ')}`
+                ? ` · includes ${data.carriedWeekKeys.length === 1 ? 'week' : 'weeks'} of ${(onPhone ? data.carriedWeekKeys.map((k) => formatWeekTitle(k).replace(/^Week of /, '')) : data.carriedWeekKeys).join(', ')}`
                 : ''}
             </p>
           ) : data.openingFromStatement ? (
@@ -370,7 +376,8 @@ export function ReconTagAccountStep({
                 I don&apos;t know
               </button>
             </div>
-            <p className="text-[13px] leading-5 text-[#64748b]">
+            <PhoneHelp text="Can't see this week's TransJam balance any more? Choose I don't know. Next week's balance check will cover this week too." />
+            <p className="text-[13px] leading-5 text-[#64748b] max-md:hidden">
               Can&apos;t see this week&apos;s TransJam balance any more? Choose I don&apos;t know. Next week&apos;s
               balance check will cover this week too.
             </p>

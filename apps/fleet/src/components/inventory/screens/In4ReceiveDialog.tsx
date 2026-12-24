@@ -71,15 +71,15 @@ export function In4ReceiveDialog() {
     <GapModalShell ariaLabel="Receive stock">
       <GapSubmitError message={form.submit.error} />
       <GapLoadState loading={form.load.loading} error={form.load.error} onRetry={form.load.reload}>
-        <div className="flex flex-col gap-6">
-          <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-col gap-6 max-md:gap-4">
+          <div className="flex items-start justify-between gap-4 max-md:items-center">
             <div className="flex items-start gap-4 min-w-0">
               <span className="w-12 h-12 rounded-full bg-[rgba(226,223,255,0.6)] text-[#4f46e5] flex items-center justify-center shrink-0 max-md:hidden">
                 <span aria-hidden="true" className="material-symbols-outlined text-[24px]">move_to_inbox</span>
               </span>
               <div className="min-w-0">
                 <h2 className="font-headline-lg text-headline-lg text-on-surface">Receive stock</h2>
-                <p className="text-[15px] text-on-surface-variant mt-1">Record stock received into a store. Add shipping and duty so the item value is right.</p>
+                <p className="max-md:hidden text-[15px] text-on-surface-variant mt-1">Record stock received into a store. Add shipping and duty so the item value is right.</p>
               </div>
             </div>
             <button type="button" onClick={() => shell.closeModal()} aria-label="Close dialog" className="w-11 h-11 shrink-0 rounded-[14px] bg-surface-container-lowest flex items-center justify-center">
@@ -87,7 +87,7 @@ export function In4ReceiveDialog() {
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-[#f2f3f7] p-5 rounded-[20px]">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-[#f2f3f7] p-5 max-md:p-4 rounded-[20px]">
             <div className={LABEL}>
               <label htmlFor="in4-receive-location">Into location</label>
               {form.locations.length > 1 ? (
@@ -126,7 +126,7 @@ export function In4ReceiveDialog() {
                   {form.lineCountLabel} item{form.lines.length === 1 ? '' : 's'}
                 </span>
               </div>
-              <span className="text-[13px] text-on-surface-variant">Extra costs are shared across the lines by value.</span>
+              <span className="max-md:hidden text-[13px] text-on-surface-variant">Extra costs are shared across the lines by value.</span>
             </div>
 
             <div className="md:rounded-[20px] md:border md:border-[#eef0f6] overflow-hidden flex flex-col max-md:gap-3">
@@ -185,7 +185,7 @@ export function In4ReceiveDialog() {
                     <label className="flex flex-col gap-1">
                       <span className="text-[13px] font-semibold md:hidden">Unit price (J$)</span>
                       <input id={index === 0 ? 'receive-line-0-price' : undefined} aria-label="Unit price" className={`${FIELD} tabular-nums`} type="text" inputMode="decimal" value={line.unitPrice} onChange={(e) => form.updateLine(line.key, { unitPrice: e.target.value })} />
-                      <span className="text-[13px] text-on-surface-variant tabular-nums">{form.formatJmd(form.lineUnitTotal(line))}</span>
+                      <span className="max-md:hidden text-[13px] text-on-surface-variant tabular-nums">{form.formatJmd(form.lineUnitTotal(line))}</span>
                     </label>
                     <div className="col-span-2 md:col-span-1 flex flex-col gap-1">
                       <span className="text-[13px] font-semibold md:hidden">Serial number</span>
@@ -224,7 +224,7 @@ export function In4ReceiveDialog() {
           <div className="bg-[#f2f3f7] rounded-[20px] p-5 flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-[17px] font-semibold">Extra costs</h3>
-              <span className="text-[13px] text-on-surface-variant">Extra costs are added to the item value.</span>
+              <span className="max-md:hidden text-[13px] text-on-surface-variant">Extra costs are added to the item value.</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <label className={LABEL}>
@@ -262,7 +262,7 @@ export function In4ReceiveDialog() {
           ) : null}
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-5 border-t border-[#eef0f6]">
-            <p className="text-[14px] text-on-surface-variant">This adds a permanent Receive entry to Movements.</p>
+            <p className="max-md:hidden text-[14px] text-on-surface-variant">This adds a permanent Receive entry to Movements.</p>
             <div className="flex items-center gap-3 max-sm:[&>button]:flex-1">
               <button type="button" className="h-12 px-6 rounded-[14px] bg-surface-container-lowest text-[15px] font-semibold" onClick={() => form.close()}>
                 Cancel

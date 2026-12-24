@@ -1,6 +1,7 @@
 import { Monitor } from 'lucide-react';
 import { useIsMobile } from '../ui/use-mobile';
 import { cn } from '../ui/utils';
+import { PhoneAlert, usePhoneFrame } from '../phone/PhoneFrame';
 
 type Props = {
   message: string;
@@ -10,7 +11,10 @@ type Props = {
 /** Polite Tier C notice — does not block the page. */
 export function DesktopRecommendedBanner({ message, className }: Props) {
   const isMobile = useIsMobile();
+  const frame = usePhoneFrame();
   if (!isMobile) return null;
+  // In the phone frame it waits behind the bell (rule 24), listed but not counted.
+  if (frame) return <PhoneAlert id="best-on-desktop" tone="info" count={false} title={message} />;
 
   return (
     <div

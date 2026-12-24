@@ -32,6 +32,7 @@ import { DriverDetailHeader } from './DriverDetailHeader';
 import { AddDriverNoteDialog } from './AddDriverNoteDialog';
 import { UpdateLicenceDialog } from './UpdateLicenceDialog';
 import './look/driversLook.css';
+import { PhoneTitle } from '../phone/PhoneFrame';
 import { DriverDetailTabs } from './DriverDetailTabs';
 import { useDriverDetailMutations } from './useDriverDetailMutations';
 import { TimeFilterValue } from './TimeFilterDropdown';
@@ -62,6 +63,8 @@ interface DriverDetailProps {
   /** Deep-link tab from `/drivers/:id/:tab` */
   initialTab?: DriverDetailTab | string;
   onTabChange?: (tab: DriverDetailTab) => void;
+  /** Opened from "Add note" on the phone list: start on Notes with the note pop-up open. */
+  startNote?: boolean;
   /** B-10: a still-loading or failed roster shows its own state instead of "Driver not found". */
   rosterState?: 'loading' | 'error' | 'ready';
   onRetryRoster?: () => void;
@@ -82,6 +85,7 @@ function DriverDetailBody({
   onBack,
   initialTab,
   onTabChange,
+  startNote = false,
   rosterState = 'ready',
   onRetryRoster,
   car,
@@ -100,7 +104,7 @@ function DriverDetailBody({
   const [activeTab, setActiveTab] = useState<string>(() =>
     isDriverDetailTab(initialTab) ? initialTab : 'overview',
   );
-  const [profileSubTab, setProfileSubTab] = useState<'documents' | 'personal-info' | 'notes'>('documents');
+  const [profileSubTab, setProfileSubTab] = useState<'documents' | 'personal-info' | 'notes'>(startNote ? 'notes' : 'documents');
 
   useEffect(() => {
     if (isDriverDetailTab(initialTab)) setActiveTab(initialTab);
@@ -145,7 +149,7 @@ function DriverDetailBody({
   const [walletView, setWalletView] = useState<'ledger' | 'settlements'>('settlements');
   const [selectedPlatforms, setSelectedPlatforms] = useState<Set<string>>(new Set(['All']));
   const [timeFilter, setTimeFilter] = useState<TimeFilterValue>({ preset: 'all' });
-  const [addNoteOpen, setAddNoteOpen] = useState(false);
+  const [addNoteOpen, setAddNoteOpen] = useState(startNote);
   const [updateLicenceOpen, setUpdateLicenceOpen] = useState(false);
 
   // Add note opens the pop-up; without edit rights it shows the Notes list instead (read-only).
@@ -221,7 +225,8 @@ function DriverDetailBody({
   const desk = data.deskTotals;
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
+    <div className="space-y-6 max-md:space-y-2.5 animate-in fade-in duration-500">
+      <PhoneTitle title={driverName} onBack={handleBack} level={1} />
       <DriverDetailToolbar
         onBack={handleBack}
         selectedPlatforms={selectedPlatforms}
@@ -259,6 +264,7 @@ function DriverDetailBody({
         checkTripsLoading={mutations.tripGapDiagLoading}
         onAddNote={openAddNote}
         onUpdateLicence={canEditDrivers ? () => setUpdateLicenceOpen(true) : undefined}
+        showOnPhone={activeTab === 'overview'}
       />
 
       {canEditDrivers ? (
@@ -378,5 +384,12 @@ export function DriverDetail(props: DriverDetailProps) {
       onRetryRoster={onRetryRoster}
     />
   );
-  return driver ? <DriverDetailBody {...props} /> : missing;
+  return driver ? (
+    <DriverDetailBody {...props} />
+  ) : (
+    <>
+      <PhoneTitle title="Driver" onBack={() => backToDriversList(driverId, onBack)} level={1} />
+      {missing}
+    </>
+  );
 }

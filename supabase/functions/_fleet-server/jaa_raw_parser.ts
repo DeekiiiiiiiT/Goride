@@ -14,7 +14,10 @@
  * - Lines from a JAA company outside `allowedCompanyCodes` are refused, never queued.
  */
 
-export type JaaRowKind = "approved_fuel" | "fee" | "declined";
+/** held: money JAA moved that isn't plainly an approved fill or a card fee. Staff decide; nothing is guessed. */
+export type JaaRowKind = "approved_fuel" | "fee" | "declined" | "held";
+/** Why a line waits for staff: money back, an answer Roam doesn't know, not fuel, or no known fleet that day. */
+export type HeldReason = "refund" | "response" | "not_fuel" | "no_fleet";
 export type CsvRow = Record<string, string>;
 
 export const JAA_RAW_HEADER = [
@@ -65,12 +68,21 @@ export function parseCsv(text: string): string[][] {
 
 export type ParsedCsv = { header: string[]; rows: CsvRow[] };
 
-/** Parse and check the header. Throws JAA_CSV_COLUMNS when a needed column is missing. */
+/** The standard (not Raw) CSV: its own names for the line's date and fuel; the Raw names there hold the report's totals. */
+const STANDARD_NAMES: Record<string, string> = {
+  TRANS_DATE: "TRANS_DATE_2", DISPLAY_FUEL_QUANTITY: "FUEL_QUANTITY", DISPLAY_FUEL_AMOUNT: "FUEL_AMOUNT",
+};
+
+/** Parse and check the header. Throws JAA_CSV_COLUMNS when a needed column is missing or there twice. */
 export function parseJaaCsv(text: string): ParsedCsv {
   const table = parseCsv(text);
   if (table.length === 0) throw new Error("JAA_CSV_EMPTY");
   const header = table[0].map((h) => h.trim().toUpperCase());
-  const missing = JAA_REQUIRED_COLUMNS.filter((c) => !header.includes(c));
+  const standard = header.includes("TRANS_DATE_2");
+  const needed = standard
+    ? JAA_REQUIRED_COLUMNS.filter((c) => c !== "COMPANY_CODE").map((c) => STANDARD_NAMES[c] || c)
+    : [...JAA_REQUIRED_COLUMNS];
+  const missing = needed.filter((c) => header.indexOf(c) < 0 || header.indexOf(c) !== header.lastIndexOf(c));
   if (missing.length) throw new Error(`JAA_CSV_COLUMNS:${missing.join(",")}`);
   const rows: CsvRow[] = [];
   for (let r = 1; r < table.length; r++) {
@@ -78,6 +90,12 @@ export function parseJaaCsv(text: string): ParsedCsv {
     if (cells.length !== header.length) throw new Error(`JAA_CSV_ROW_SHAPE:${r}`);
     const row: CsvRow = {};
     header.forEach((h, i) => { row[h] = (cells[i] ?? "").trim(); });
+    if (standard) {
+      // A report with no lines still has one row of totals.
+      if (!row.CARD_CODE && !row.RECEIPT_NUMBER) continue;
+      for (const [raw, own] of Object.entries(STANDARD_NAMES)) row[raw] = row[own];
+      row.COMPANY_CODE = /^\d{8}/.exec(row.CARD_CODE)?.[0] || "";
+    }
     rows.push(row);
   }
   return { header, rows };
@@ -92,7 +110,7 @@ function parseAmount(raw: string | undefined): number {
 export function parseJaaTransDate(raw: string | undefined): { date: string; time?: string } | null {
   if (!raw) return null;
   const s = String(raw).trim();
-  const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+  const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*([AP])M)?)?/i);
   if (m) {
     const month = Number(m[1]);
     const day = Number(m[2]);
@@ -100,7 +118,8 @@ export function parseJaaTransDate(raw: string | undefined): { date: string; time
     if (month < 1 || month > 12 || day < 1 || day > 31) return null;
     const date = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
     if (m[4] != null) {
-      const hh = String(Number(m[4])).padStart(2, "0");
+      const hour = m[7] ? (Number(m[4]) % 12) + (m[7].toUpperCase() === "P" ? 12 : 0) : Number(m[4]);
+      const hh = String(hour).padStart(2, "0");
       const mm = String(Number(m[5])).padStart(2, "0");
       const ss = String(Number(m[6] || 0)).padStart(2, "0");
       return { date, time: `${hh}:${mm}:${ss}` };
@@ -146,10 +165,15 @@ export function classifyJaaRawRow(row: CsvRow): JaaRowKind {
   const fuelAmt = parseAmount(row.DISPLAY_FUEL_AMOUNT);
   const hasFuel = qty > 0 || fuelAmt > 0;
   const feeVendor = isIssuerFeeVendor(vendor);
-  if (isDeclinedJaaResponse(response)) return "declined";
+  const amount = parseAmount(row.AMOUNT);
+  // Money is only a fill when JAA's answer starts with APPR. Anything else that moved money waits for staff.
+  const approved = response.trim().startsWith("APPR");
+  if (!approved && isDeclinedJaaResponse(response)) return "declined";
+  if (amount < 0) return "held";
   if (feeVendor && !hasFuel) return "fee";
-  if ((fuelType === "(NONE)" || fuelType === "NONE") && !hasFuel) return "fee";
-  if (hasFuel) return "approved_fuel";
+  if (hasFuel) return approved ? "approved_fuel" : "held";
+  if (approved && amount > 0 && vendor.trim()) return "held";
+  if (fuelType === "(NONE)" || fuelType === "NONE") return "fee";
   if (!feeVendor && vendor.trim()) return "declined";
   return "fee";
 }
@@ -171,7 +195,8 @@ export type JaaInventoryCard = {
 export function findFuelCardByCode(cards: JaaInventoryCard[], cardCode: string | undefined): JaaInventoryCard | undefined {
   const needle = normalizeFuelCardCode(cardCode);
   if (!needle || !cards.length) return undefined;
-  return cards.find((c) => {
+  // The very card first, so a shorter number saved by someone else can never stand in for it.
+  return cards.find((c) => normalizeFuelCardCode(c.cardNumber) === needle) ?? cards.find((c) => {
     const stored = normalizeFuelCardCode(c.cardNumber);
     if (!stored) return false;
     return stored === needle || stored.endsWith(needle) || needle.endsWith(stored);
@@ -214,6 +239,8 @@ export type JaaLine = {
   plate?: string;
   vehicleModel?: string;
   card?: JaaInventoryCard;
+  /** Set when the line waits for staff. */
+  heldReason?: HeldReason;
   /** The fuel entry body for POST /fuel-entries (matched, non-fee lines only). */
   entry?: Record<string, unknown>;
 };
@@ -229,6 +256,8 @@ export function buildJaaLines(
   rows: CsvRow[],
   cards: JaaInventoryCard[],
   allowedCompanyCodes: Set<string>,
+  /** Staff said a held line is fuel. */
+  heldIsFuel = false,
 ): JaaParseResult {
   const lines: JaaLine[] = [];
   const problems: string[] = [];
@@ -243,19 +272,21 @@ export function buildJaaLines(
     const amountRaw = parseAmount(row.AMOUNT);
     if (Number.isNaN(amountRaw)) { problems.push(`row ${i + 1}: bad amount`); return; }
 
-    const kind = classifyJaaRawRow(row);
+    const sorted = classifyJaaRawRow(row);
+    const kind = sorted === "held" && heldIsFuel && amountRaw > 0 ? "approved_fuel" : sorted;
     const liters = parseAmount(row.DISPLAY_FUEL_QUANTITY);
     const fuelAmount = parseAmount(row.DISPLAY_FUEL_AMOUNT);
     const vendor = row.VENDOR_NAME || undefined;
     const fuelType = row.FUEL_TYPE || undefined;
     const response = row.RESPONSE || "";
     const cardCode = normalizeFuelCardCode(row.CARD_CODE);
-    const card = kind === "fee" ? undefined : findFuelCardByCode(cards, cardCode);
-    const amount = Math.abs(amountRaw);
+    const card = kind === "fee" || kind === "held" ? undefined : findFuelCardByCode(cards, cardCode);
+    const amount = kind === "held" ? amountRaw : Math.abs(amountRaw);
     const line: JaaLine = {
       key, companyCode, cardCode, kind, date: parsed.date, time: parsed.time, amount,
       liters: liters > 0 ? liters : undefined, fuelAmount: fuelAmount > 0 ? fuelAmount : undefined,
       vendor, fuelType, response, card,
+      heldReason: kind !== "held" ? undefined : amountRaw < 0 ? "refund" : liters > 0 || fuelAmount > 0 ? "response" : "not_fuel",
       plate: (row.LICENSE_NUMBER || "").trim() || undefined,
       vehicleModel: (row.VEHICLE_MODEL || "").trim() || undefined,
     };
@@ -263,6 +294,26 @@ export function buildJaaLines(
     lines.push(line);
   });
   return { lines, foreignCompany, problems };
+}
+
+/**
+ * The fleet that had the card at that moment gets the line. After a card moved, the car it is on today says nothing about
+ * then, and only the card's dated history names a driver. No known fleet: the line waits for staff.
+ */
+export function giveToFleet(line: JaaLine, organizationId: string | null): void {
+  if (!line.card || !line.entry) return;
+  if (!organizationId) {
+    line.card = undefined;
+    line.entry = undefined;
+    line.heldReason = "no_fleet";
+    return;
+  }
+  if (organizationId === line.card.organizationId) return;
+  line.entry = {
+    ...line.entry, organizationId, vehicleId: undefined,
+    driverId: driverIdAtCardTime({ ...line.card, assignedDriverId: undefined }, jamaicaInstantMs(line.date, line.time)),
+  };
+  line.card = { ...line.card, organizationId };
 }
 
 function buildFuelEntry(line: JaaLine, row: CsvRow, card: JaaInventoryCard): Record<string, unknown> {

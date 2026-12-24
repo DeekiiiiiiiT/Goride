@@ -29,7 +29,7 @@ export function DriverStateCard({
         >
           {icon}
         </span>
-        <h1 className="rfd-h2 mt-6 !text-[24px] !leading-8 md:!text-[28px] md:!leading-9">{title}</h1>
+        <h2 className="rfd-h2 mt-6 !text-[24px] !leading-8 md:!text-[28px] md:!leading-9">{title}</h2>
         <p className="mt-2 text-[16px] leading-6 text-[var(--rfd-body)]">{text}</p>
         {actions ? (
           <div className="mt-8 flex flex-col-reverse justify-center gap-3 sm:flex-row [&>button]:w-full sm:[&>button]:w-auto">

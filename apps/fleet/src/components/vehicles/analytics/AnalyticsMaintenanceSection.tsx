@@ -17,6 +17,11 @@ import type { MaintenanceLog } from '../../../types/maintenance';
 import { formatMaintenanceLineLabel, sumMaintenanceLogLines } from '../../../types/maintenance';
 import type { Vehicle } from '../../../types/vehicle';
 import { formatJMD } from './AnalyticsKpiGrid';
+import { PhoneFooter, PhoneSearch, usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhoneFilters, PhoneStats } from '../../phone/PhoneStats';
+import { PhoneMore } from '../../phone/PhoneMore';
+import { btn } from '../../money/moneyLook';
+import { PhoneChoice, PhoneRows } from '../../trips/analytics/phoneAnalytics';
 
 type Props = {
   alerts: MaintenanceAlert[];
@@ -24,6 +29,8 @@ type Props = {
   vehicles: Vehicle[];
   onNavigate?: (page: string) => void;
   onSelectVehicle?: (id: string) => void;
+  /** Phone: what is due, or what was done. Both on tablet and desktop. */
+  part?: 'due' | 'log';
 };
 
 /** Prefer structured lines; fall back to legacy itemCosts (avoid double-count with header cost). */
@@ -51,7 +58,9 @@ export function AnalyticsMaintenanceSection({
   vehicles,
   onNavigate,
   onSelectVehicle,
+  part = 'due',
 }: Props) {
+  const phone = usePhoneFrame() !== null;
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [search, setSearch] = useState('');
   const [inMaintenanceOnly, setInMaintenanceOnly] = useState(false);
@@ -85,6 +94,95 @@ export function AnalyticsMaintenanceSection({
     [filteredLogs],
   );
 
+  if (phone && part === 'due') {
+    return (
+      <>
+        <PhoneRows
+          label="Service due"
+          empty="No service is due."
+          rows={alerts.map((a, i) => ({
+            id: `${a.vehicleId}-${a.severity}-${i}`,
+            title: `${a.plate} · ${a.title}`,
+            sub: a.detail,
+            chip: a.severity === 'high' ? { text: 'Overdue', tone: 'bad' as const } : { text: 'Due soon', tone: 'warn' as const },
+            onOpen: onSelectVehicle ? () => onSelectVehicle(a.vehicleId) : undefined,
+          }))}
+        />
+        {onNavigate ? (
+          <PhoneFooter>
+            <button type="button" className={`${btn.secondary} w-full`} onClick={() => onNavigate('maintenance-hub')}>
+              <Wrench className="h-5 w-5" aria-hidden />
+              Open Maintenance
+            </button>
+          </PhoneFooter>
+        ) : null}
+      </>
+    );
+  }
+  if (phone) {
+    return (
+      <>
+        <PhoneSearch value={search} onChange={setSearch} label="Search plate, type, provider" />
+        <PhoneFilters
+          active={statusFilter !== 'all' || inMaintenanceOnly}
+          onClear={() => {
+            setStatusFilter('all');
+            setInMaintenanceOnly(false);
+          }}
+        >
+          <div className="grid grid-cols-2 gap-2">
+            {['all', 'Completed', 'Scheduled', 'In Progress'].map((s) => (
+              <button
+                key={s}
+                type="button"
+                aria-pressed={statusFilter === s}
+                onClick={() => setStatusFilter(s)}
+                className={`min-h-12 rounded-xl border px-3 text-[15px] font-semibold ${statusFilter === s ? 'border-indigo-200 bg-indigo-50 text-indigo-700' : 'border-[#e2e8f0] bg-white text-slate-700'}`}
+              >
+                {s === 'all' ? 'All statuses' : s === 'In Progress' ? 'In progress' : s}
+              </button>
+            ))}
+          </div>
+          <PhoneChoice
+            label="Which cars"
+            value={inMaintenanceOnly ? 'in' : 'all'}
+            onChange={(v) => setInMaintenanceOnly(v === 'in')}
+            items={[
+              { id: 'all', label: 'All cars' },
+              { id: 'in', label: 'In maintenance' },
+            ]}
+          />
+        </PhoneFilters>
+        <PhoneStats
+          items={[
+            { label: 'Services', value: String(filteredLogs.length) },
+            { label: 'Cost', value: formatJMD(totalCost) },
+          ]}
+        />
+        <PhoneMore rows={filteredLogs} step={12}>
+          {(rows) => (
+            <PhoneRows
+              label="Services done"
+              empty={logs.length ? 'No service matches.' : 'No services yet.'}
+              rows={rows.map((log) => ({
+                id: log.id,
+                title: `${plateById.get(log.vehicleId) || 'Car not known'} · ${log.type}`,
+                sub: [
+                  log.date ? format(new Date(log.date), 'MMM d, yyyy') : null,
+                  log.provider,
+                  log.odo ? `${log.odo.toLocaleString()} km` : null,
+                  log.lines?.length ? log.lines.filter((l) => !l.declined).map(formatMaintenanceLineLabel).join(', ') : null,
+                ].filter(Boolean).join(' · '),
+                value: formatJMD(logDisplayCost(log)),
+                valueSub: log.status || undefined,
+                onOpen: onSelectVehicle ? () => onSelectVehicle(log.vehicleId) : undefined,
+              }))}
+            />
+          )}
+        </PhoneMore>
+      </>
+    );
+  }
   return (
     <div className="space-y-4 md:space-y-6">
       <Card className="overflow-hidden">
@@ -168,12 +266,14 @@ export function AnalyticsMaintenanceSection({
             </div>
           </div>
           <div className="flex flex-col sm:flex-row gap-2 flex-wrap">
+            <PhoneSearch value={search} onChange={setSearch} label="Search plate, type, provider">
             <Input
               className="min-h-11 sm:max-w-xs"
               placeholder="Search plate, type, provider…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
+            </PhoneSearch>
             <Select value={statusFilter} onValueChange={setStatusFilter}>
               <SelectTrigger className="min-h-11 w-full sm:w-44">
                 <SelectValue placeholder="Status" />
@@ -201,7 +301,7 @@ export function AnalyticsMaintenanceSection({
               No maintenance logs match these filters.
             </div>
           ) : (
-            <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-[400px] overflow-y-auto">
+            <div className="divide-y divide-slate-100 dark:divide-slate-800 md:max-h-[400px] md:overflow-y-auto">
               {filteredLogs.map((log) => {
                 const displayCost = logDisplayCost(log);
                 const structuredLines = log.lines?.length ? log.lines : [];

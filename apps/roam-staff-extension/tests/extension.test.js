@@ -57,7 +57,7 @@ describe('manifest', () => {
     expect(extra).toContain('http://127.0.0.1:5181/*');
     expect(extra).toContain('http://localhost:3002/*');
     expect(extra).toContain('http://127.0.0.1:5186/*');
-    for (const h of extra) expect(h).toMatch(/^http:\/\/(localhost|127\.0\.0\.1):(3002|3003|3004|5181|5186)\/\*$/);
+    for (const h of extra) expect(h).toMatch(/^http:\/\/(localhost|127\.0\.0\.1):(3002|3003|3004|5181|5191|5201|5186)\/\*$/);
     expect(extra).not.toContain('http://localhost:5186/*');
     const fakeReader = devManifest.content_scripts.find((s) => s.matches.includes('http://127.0.0.1:5186/*'));
     expect(fakeReader.js).toEqual(['src/jaa.js', 'src/page-reader.js']);

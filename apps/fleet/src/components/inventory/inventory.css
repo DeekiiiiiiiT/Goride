@@ -254,3 +254,5 @@
 .fleet-inventory-stitch .-mx-margin { margin-left: -1rem; margin-right: -1rem; }
 .fleet-inventory-stitch .pb-space-xs { padding-bottom: 0.25rem; }
 .fleet-inventory-stitch .pt-space-xs { padding-top: 0.25rem; }
+/* Phone: the page frame already gives the page its background and edges. */
+@media (max-width: 767px) { .fleet-inventory-stitch.inventory-page-canvas { background: none; } }

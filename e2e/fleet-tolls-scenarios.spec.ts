@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { addTestTag, closeTop, expectGoodLook, isPhone, openTolls, press, tagAction, top } from "./fleetTollsCheckHelpers";
+import { expectNoSignalSign, searchBox } from "./fleetPhoneFrame";
 
 /**
  * Toll Management scenarios on the TEST COPY, phone (393×852) and desktop (1440×900).
@@ -18,10 +19,10 @@ test.describe.serial("Tag Inventory", () => {
 
   test("1. Page shows numbers, search and the right buttons for the size", async ({ page }, ti) => {
     await openTolls(page, "tags");
-    for (const label of isPhone(page) ? ["Total tags", "Unassigned", "Low balance"] : ["Total tags", "Assigned", "Unassigned", "Low balance", "Unknown balance"]) {
+    for (const label of isPhone(page) ? ["Tags", "Unassigned", "Low balance"] : ["Total tags", "Assigned", "Unassigned", "Low balance", "Unknown balance"]) {
       await expect(page.getByText(label, { exact: true }).filter({ visible: true }).first()).toBeVisible();
     }
-    await expect(page.getByRole("textbox", { name: "Search tags" })).toBeVisible();
+    await expect((await searchBox(page, /^Search tags?\b/))).toBeVisible();
     if (isPhone(page)) {
       await expect(page.getByRole("button", { name: "More Tag Inventory actions" })).toBeVisible();
       await expect(page.getByRole("button", { name: "Filter tags" })).toBeVisible();
@@ -75,7 +76,7 @@ test.describe.serial("Tag Inventory", () => {
 
   test("4. Search finds the tag; a search with no match says so and can be cleared", async ({ page }) => {
     await openTolls(page, "tags");
-    const box = page.getByRole("textbox", { name: "Search tags" });
+    const box = (await searchBox(page, /^Search tags?\b/));
     await box.fill(last4);
     await expect(tagCard(page, last4)).toBeVisible();
     await box.fill("no-such-tag-zz");
@@ -137,10 +138,11 @@ test.describe.serial("Tag Inventory", () => {
     await expect(row.getByText("Unassigned")).toHaveCount(0);
 
     await tagAction(page, last4, "history");
-    await expect(page.getByRole("heading", { name: "Car history" })).toBeVisible();
+    if (isPhone(page)) await press(page, "Car history", "tab");
+    else await expect(page.getByRole("heading", { name: "Car history" })).toBeVisible();
     await expect(page.getByText("Current").first()).toBeVisible();
     await expectGoodLook(page, ti, "tag-detail");
-    await press(page, "Back to Tag Inventory");
+    await press(page, isPhone(page) ? /^Back$/ : "Back to Tag Inventory");
 
   });
 
@@ -224,7 +226,7 @@ test.describe("Tag Inventory · more", () => {
     await page.reload();
     await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
     await expect(page).toHaveURL(/\/toll-management\/tag-inventory/);
-    await expect(page.getByRole("textbox", { name: "Search tags" })).toBeVisible();
+    await expect((await searchBox(page, /^Search tags?\b/))).toBeVisible();
   });
 
   test("13. Desktop menu: Fleet Operations › Toll Management has Tag Inventory and Tolls", async ({ page }) => {
@@ -240,8 +242,8 @@ test.describe("Tag Inventory · more", () => {
     await openTolls(page, "tags");
     await context.setOffline(true);
     await page.evaluate(() => window.dispatchEvent(new Event("offline")));
-    await expect(page.getByText(/offline/i).filter({ visible: true }).first()).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByRole("textbox", { name: "Search tags" })).toBeVisible();
+    await expectNoSignalSign(page);
+    await expect((await searchBox(page, /^Search tags?\b/))).toBeVisible();
     await context.setOffline(false);
   });
 });
@@ -249,8 +251,12 @@ test.describe("Tag Inventory · more", () => {
 test.describe("Tolls (Toll health)", () => {
   test("15. Tiles, nightly check and weeks show", async ({ page }, ti) => {
     await openTolls(page, "health");
-    await expect(page.getByTestId("toll-health-tile-pending")).toBeVisible();
-    await expect(page.getByTestId("toll-health-nightly")).toContainText("Nightly money check");
+    if (isPhone(page)) await expect(page.getByTestId("toll-health-stat-pending")).toBeVisible();
+    else {
+      await expect(page.getByTestId("toll-health-tile-pending")).toBeVisible();
+      await expect(page.getByTestId("toll-health-nightly")).toContainText("Nightly money check");
+    }
+    if (isPhone(page)) await expect(page.getByText(/Account:Toll/i)).toHaveCount(0);
     await expect(page.getByTestId("toll-health-weeks")).toContainText(/Week of/);
     if (!isPhone(page)) {
       await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Toll Management");
@@ -259,18 +265,19 @@ test.describe("Tolls (Toll health)", () => {
     await expectGoodLook(page, ti, "toll-health");
   });
 
-  test("16. Phone: More toll checks opens the other three checks", async ({ page }, ti) => {
+  test("16. Phone: All toll checks opens the six checks and the nightly one", async ({ page }, ti) => {
     test.skip(!isPhone(page), "Desktop shows all six checks");
     await openTolls(page, "health");
-    await press(page, /^More toll checks \(3\)/);
-    for (const k of ["after-seal", "dupes", "takebacks"]) await expect(top(page).getByTestId(`toll-health-tile-${k}`)).toBeVisible();
+    await press(page, "All toll checks");
+    await expect(top(page).getByTestId("toll-health-nightly")).toContainText("Nightly money check");
+    for (const k of ["pending", "receipts", "paybacks", "after-seal", "dupes", "takebacks"]) await expect(top(page).getByTestId(`toll-health-tile-${k}`)).toBeVisible();
     await expectGoodLook(page, ti, "more-checks");
     await closeTop(page);
   });
 
-  test("17. A week's Open button goes to that week", async ({ page }) => {
+  test("17. A week opens (phone: tap it; desktop: its Open button)", async ({ page }) => {
     await openTolls(page, "health");
-    const open = page.getByTestId("toll-health-weeks").getByRole("button", { name: "Open" }).first();
+    const open = page.getByTestId("toll-health-weeks").getByRole("button", { name: isPhone(page) ? /^Open Week of/ : "Open" }).first();
     test.skip((await open.count()) === 0, "No week can open yet");
     await open.click();
     await page.waitForTimeout(1500);

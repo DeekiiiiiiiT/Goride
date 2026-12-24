@@ -18,6 +18,16 @@ export function policyPreviewFacts(policy: Props['policy']) {
   return { topTier, paEnabled, topPaKm, weeklyQuota };
 }
 
+/** The same facts in one short line. */
+export function policyFactsLine(policy: Props['policy']): string {
+  const { topTier, paEnabled, topPaKm, weeklyQuota } = policyPreviewFacts(policy);
+  return [
+    weeklyQuota > 0 ? `Weekly target ${jd(weeklyQuota)}` : 'Weekly quota off',
+    topTier ? `Top share ${topTier.sharePercentage}%` : '',
+    `Personal allowance ${paEnabled ? `${topPaKm} km` : 'off'}`,
+  ].filter(Boolean).join(' · ');
+}
+
 export function EarningsPolicyCardPreview({ policy, compact }: Props) {
   const { topTier, paEnabled, topPaKm, weeklyQuota } = policyPreviewFacts(policy);
 

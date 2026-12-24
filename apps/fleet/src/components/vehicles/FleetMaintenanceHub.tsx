@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "../auth/AuthContext";
-import { Loader2 } from "lucide-react";
+import { Loader2, RefreshCw } from "lucide-react";
 import { api } from "../../services/api";
 import { Button } from "../ui/button";
 import {
@@ -61,8 +61,9 @@ import { usePermissions } from "../../hooks/usePermissions";
 import { KpiRowSkeleton } from "../ui/LoadingSkeletons";
 import { useIsMobile } from "../ui/use-mobile";
 import { cn } from "../ui/utils";
-import { btn, PageHeader, PhoneBackHeader, PhoneNavRow, StatCard, StateEmpty, TabCount } from "./maintenance-logging/maintLook";
-import { FoundByInspectionKpiCard } from "./maintenance-logging/FoundByInspection";
+import { btn, PageHeader, PhoneBackHeader, PhoneNavRow, StateEmpty, TabCount } from "./maintenance-logging/maintLook";
+import { BarIcon, PhoneActions, PhoneAlert, PhoneFooter, PhonePartsOff } from "../phone/PhoneFrame";
+import { PhoneStats } from "../phone/PhoneStats";
 
 type HubTab =
   | "by-vehicle"
@@ -711,8 +712,9 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
   ];
 
   return (
-    <div className="rmt space-y-6 max-md:space-y-5">
+    <div className="rmt space-y-6 max-md:space-y-3">
       {nightlyMissed && !findPartsActive && (showPhoneHome || !isPhone || hubTab === "by-vehicle") ? (
+        <PhoneAlert id="maintenance-nightly" tone="warning" title="Last night's check didn't run" body="What's due may be out of date. Refresh to check again." actionLabel="Refresh" onAction={() => void load()}>
         <section
           role="status"
           className="flex w-full flex-col justify-between gap-3 rounded-[20px] border border-[#fde68a] bg-[#fffbeb] px-4 py-3 sm:flex-row sm:items-center dark:border-amber-900 dark:bg-amber-950/40"
@@ -726,44 +728,35 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
               <p className="text-[13px] text-[#475569] dark:text-slate-400">What&apos;s due may be out of date. Tap Refresh to check again.</p>
             </div>
           </div>
+          
 
         </section>
+        </PhoneAlert>
       ) : null}
 
       {showPhoneHome ? (
         <>
-          <PageHeader
-            title="Maintenance"
-            subtitle="Keep every car safe and on the road: what's due and what's waiting."
-            actions={headerButtons}
-          />
+          <PhoneActions>
+            <BarIcon label="Refresh" icon={RefreshCw} onClick={() => void load()} disabled={loading} />
+          </PhoneActions>
+          <PhoneFooter>
+            <button type="button" onClick={handleOpenVehiclePicker} disabled={loading || items.length === 0} className={cn(btn.primary, "w-full")}>
+              <Sym name="add" />
+              Log service
+            </button>
+          </PhoneFooter>
           {!loading && error ? <MaintenanceHubErrorState message={error} onRetry={() => void load()} /> : null}
           {loading ? <KpiRowSkeleton count={3} /> : null}
           {!loading && !error ? (
-            <div className="grid grid-cols-3 gap-3">
-              <StatCard tone="rose" compact icon={<Sym name="warning" />} value={overdueCount} label="Overdue service" />
-              {foundCounts ? (
-                <FoundByInspectionKpiCard
-                  compact
-                  total={foundCounts.total}
-                  cars={foundCounts.cars}
-                  oldestDays={foundCounts.oldestDays}
-                  onOpen={() => openTab("not-done-yet", "push")}
-                />
-              ) : (
-                <StatCard tone="slate" compact icon={<Sym name="speed" />} value={telemetryMissingCount} label="No odometer reading" />
-              )}
-              <StatCard
-                tone="indigo"
-                compact
-                icon={<Sym name="description" />}
-                value={paperCount}
-                label="Papers to check"
-                onClick={paperCount > 0 ? () => openTab("papers", "push") : undefined}
-              />
-            </div>
+            <PhoneStats
+              items={[
+                { label: "Overdue", value: overdueCount, tone: overdueCount ? "bad" : undefined },
+                { label: "No odometer", value: telemetryMissingCount, tone: telemetryMissingCount ? "warn" : undefined },
+                ...(foundCounts ? [{ label: "Jobs to do", value: foundCounts.total }] : []),
+              ]}
+            />
           ) : null}
-          <nav aria-label="Maintenance sections" className="space-y-3">
+          <nav aria-label="Maintenance sections" className="space-y-2 [&>button]:min-h-[60px] [&>button]:py-1.5">
             {phoneRows
               .filter((r) => tabVisible(r.id))
               .map((r) => {
@@ -782,14 +775,10 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
                 );
               })}
           </nav>
-          <p className="text-center text-[13px] text-[#64748b]">
-            Today is {new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).replace(",", "")}.
-          </p>
         </>
       ) : isPhone && hubTab === "work-orders" && woView ? null : isPhone ? (
         <PhoneBackHeader
           title={HUB_TABS.find((t) => t.id === hubTab)?.label ?? "Maintenance"}
-          backLabel="Back to Maintenance"
           onBack={backToPhoneHome}
         />
       ) : findPartsActive ? (
@@ -830,10 +819,11 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
         </>
       )}
 
+      <PhonePartsOff off={showPhoneHome}>
       <Tabs
         value={hubTab}
         onValueChange={(v) => openTab(v as HubTab)}
-        className={cn("space-y-6 max-md:space-y-5", showPhoneHome && "hidden")}
+        className={cn("space-y-6 max-md:space-y-0", showPhoneHome && "hidden")}
       >
         {!isPhone ? (
           <TabsList
@@ -856,7 +846,9 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
         ) : null}
 
         <TabsContent value="service-ledger" className="mt-0 space-y-4" {...keepAliveProps("service-ledger")}>
-          {loading ? <MaintenanceHubLoadingState /> : <MaintenanceServiceHistoryPanel vehicles={items} onAddToInspection={openAddToInspection} onEditService={(id) => void openEditService(id)} />}
+          <PhonePartsOff off={hubTab !== "service-ledger"}>
+            {loading ? <MaintenanceHubLoadingState /> : <MaintenanceServiceHistoryPanel vehicles={items} onAddToInspection={openAddToInspection} onEditService={(id) => void openEditService(id)} />}
+          </PhonePartsOff>
         </TabsContent>
 
         <TabsContent value="find-parts" className="mt-0">
@@ -972,7 +964,9 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
         </TabsContent>
 
         <TabsContent value="schedule" className="mt-0" {...keepAliveProps("schedule")}>
-          <MaintenanceScheduleTab vehicles={items} carsLoading={loading && !items.length} canEdit={canEditMaintenance} />
+          <PhonePartsOff off={hubTab !== "schedule"}>
+            <MaintenanceScheduleTab vehicles={items} carsLoading={loading && !items.length} canEdit={canEditMaintenance} />
+          </PhonePartsOff>
         </TabsContent>
 
         <TabsContent value="by-vehicle" className="mt-0 space-y-4 max-w-full overflow-x-hidden">
@@ -1017,6 +1011,7 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
           )}
         </TabsContent>
       </Tabs>
+      </PhonePartsOff>
 
       <MaintenanceDueItemsDrawer
         open={!!servicesDueView}

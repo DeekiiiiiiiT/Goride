@@ -7,6 +7,10 @@ import { MCard, Panel, btn, headingFont, helpCls, inputCls, jd, labelCls } from 
 import { cn } from '../ui/utils';
 import { useIsMobile } from '../ui/use-mobile';
 
+/** Phone: a 48px tap area around an indigo to sky track. */
+const PHONE_SWITCH =
+  'relative h-12 w-[52px] data-[state=checked]:bg-transparent data-[state=unchecked]:bg-transparent before:absolute before:inset-x-0 before:inset-y-2.5 before:rounded-full before:bg-[#cbd5e1] data-[state=checked]:before:bg-gradient-to-r data-[state=checked]:before:from-[#4f46e5] data-[state=checked]:before:to-[#0ea5e9] [&>span]:relative [&>span]:z-10 [&>span]:ml-1 [&>span]:size-5 [&>span]:bg-white! [&>span]:shadow-sm [&>span]:data-[state=checked]:translate-x-[24px]';
+
 interface Props {
   config: PersonalAllowanceTierConfig;
   quotaConfig: QuotaConfig;
@@ -77,7 +81,7 @@ export function PersonalAllowanceConfigTab({ config, quotaConfig, onChange, erro
             {config.enabled ? 'On — drivers earn free Personal km from the bands below.' : 'Off — drivers on this policy earn no free Personal km.'}
           </p>
         </div>
-        <Switch id="pa-enabled" checked={config.enabled} onCheckedChange={(enabled) => onChange({ ...config, enabled })} />
+        <Switch id="pa-enabled" className={phone ? PHONE_SWITCH : undefined} checked={config.enabled} onCheckedChange={(enabled) => onChange({ ...config, enabled })} />
       </div>
 
       <div className="mt-5">

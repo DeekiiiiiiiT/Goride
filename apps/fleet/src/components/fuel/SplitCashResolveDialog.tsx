@@ -122,7 +122,7 @@ export function SplitCashResolveDialog({
         onOpenChange(next);
       }}
     >
-      <DialogContent className="max-h-[92vh] overflow-y-auto border-0 bg-white p-6 sm:max-w-[560px] sm:p-8 dark:bg-slate-900 rfu rounded-[24px] border-[#e9ecf5] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[max(24px,env(safe-area-inset-bottom,0px))]">
+      <DialogContent className="max-h-[92vh] overflow-y-auto border-0 bg-white p-6 sm:max-w-[560px] sm:p-8 dark:bg-slate-900 rfu fuel-form rounded-[24px] border-[#e9ecf5] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[max(24px,var(--safe-b))]">
         <DialogHeader className="text-left">
           <DialogTitle className="flex items-center gap-2 text-[24px] font-semibold tracking-tight text-slate-900 dark:text-zinc-50">
             <span className="material-symbols-outlined text-[24px]">balance</span>
@@ -138,6 +138,7 @@ export function SplitCashResolveDialog({
             ) : null}
           </DialogDescription>
         </DialogHeader>
+        <div className="fuel-body">
 
         <div className="flex flex-col gap-2 rounded-2xl bg-slate-50 p-5 dark:bg-zinc-900/50">
           <div className={row}>
@@ -290,6 +291,7 @@ export function SplitCashResolveDialog({
           </div>
         ) : null}
 
+        </div>
         <DialogFooter className="gap-3 sm:gap-3">
           <button
             type="button"

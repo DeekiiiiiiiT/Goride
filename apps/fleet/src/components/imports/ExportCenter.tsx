@@ -31,6 +31,8 @@ import {
 import { Input } from '../ui/input';
 import { CategoryGroupCard, CategoryGroup } from './CategoryGroupCard';
 import { useServiceLineScopeParam } from '../../hooks/useServiceLineScopeParam';
+import { OnPhone, PhoneFooter, PhoneSearch, PhoneTitle, usePhoneFrame } from '../phone/PhoneFrame';
+import { btn } from '../money/moneyLook';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Types
@@ -173,6 +175,7 @@ async function handleGenericExport<T>(
 // ═══════════════════════════════════════════════════════════════════════════
 
 export function ExportCenter() {
+  const phone = usePhoneFrame() !== null;
   const { scope } = useServiceLineScopeParam();
   const scopedLine =
     scope === 'rideshare' || scope === 'rush_delivery' ? scope : 'all';
@@ -474,9 +477,17 @@ export function ExportCenter() {
   const filteredExportGroups = exportGroups.filter(g => groupMatchesExportSearch(g.id));
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-md:space-y-0">
+      <OnPhone>
+        <PhoneFooter>
+          <button type="button" className={`${btn.primary} w-full`} onClick={handleExportAll} disabled={isExportingAll || isExportBusy}>
+            {isExportingAll ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Download className="h-4 w-4" aria-hidden />}
+            {isExportingAll ? 'Exporting All...' : `Export All (${backupCategoryCount} files)`}
+          </button>
+        </PhoneFooter>
+      </OnPhone>
       {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+      <div className="max-md:hidden flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div>
           <h3 className="text-lg font-semibold text-slate-900">Export Center</h3>
           <p className="text-sm text-slate-500">
@@ -498,6 +509,7 @@ export function ExportCenter() {
       </div>
 
       {/* Search bar — visible at both levels */}
+      <PhoneSearch value={searchQuery} onChange={setSearchQuery} label="Search exports">
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
         <Input
@@ -514,12 +526,13 @@ export function ExportCenter() {
           </button>
         )}
       </div>
+      </PhoneSearch>
 
       {!exportGroup ? (
         <>
           {/* GROUP OVERVIEW */}
           {filteredExportGroups.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            <div role={phone ? 'list' : undefined} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 max-md:list-none max-md:gap-2.5">
               {filteredExportGroups.map(group => (
                 <CategoryGroupCard key={group.id} group={group} onClick={(id) => { setExportGroup(id); setSearchQuery(''); }} />
               ))}
@@ -535,19 +548,20 @@ export function ExportCenter() {
       ) : (
         <>
           {/* DRILLED-IN VIEW */}
-          <div className="flex items-center gap-3">
-            <Button variant="ghost" size="sm" onClick={() => { setExportGroup(null); setSearchQuery(''); }} className="text-slate-500 hover:text-slate-700">
+          <div className="flex items-center gap-3 max-md:hidden">
+            <PhoneTitle title={activeExportGroupMeta?.title} level={1} onBack={() => { setExportGroup(null); setSearchQuery(''); }} />
+            <Button variant="ghost" size="sm" onClick={() => { setExportGroup(null); setSearchQuery(''); }} className="max-md:hidden text-slate-500 hover:text-slate-700">
               <ArrowLeft className="h-4 w-4 mr-1" /> Back
             </Button>
             <div>
               <p className="text-xs text-slate-400 mb-0.5">Export Center &rsaquo; {activeExportGroupMeta?.title}</p>
-              <h3 className="text-lg font-medium text-slate-900 leading-tight">{activeExportGroupMeta?.title}</h3>
+              <h3 className="text-lg font-medium text-slate-900 leading-tight max-md:hidden">{activeExportGroupMeta?.title}</h3>
               <p className="text-sm text-slate-500">{activeExportGroupMeta?.description}</p>
             </div>
           </div>
 
           {/* Category Grid — filtered to active group */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <div role={phone ? 'list' : undefined} className="grid grid-cols-1 lg:grid-cols-2 gap-3 max-md:list-none max-md:gap-2.5">
 
             {/* ═══ 1. TRIP DATA ═══ */}
             {isInActiveGroup('trips') && matchesSearch(CATEGORY_SEARCH_TERMS.trips) && (

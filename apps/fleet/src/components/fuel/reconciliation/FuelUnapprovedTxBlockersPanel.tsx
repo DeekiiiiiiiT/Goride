@@ -3,6 +3,10 @@ import { parseISO, format } from 'date-fns';
 import { Button } from '../../ui/button';
 import type { FuelUnapprovedTxBlocker } from '../../../utils/fuelFinalizeGating';
 import { formatFuelMoney } from '../../../utils/formatFuelMoney';
+import { usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhoneRows } from '../../trips/analytics/phoneAnalytics';
+import { btn } from '../../settings/settingsLook';
+import { PhoneGroup } from './FuelStepPhone';
 
 function formatFillDate(ymd: string): string {
   try {
@@ -53,10 +57,30 @@ export function FuelUnapprovedTxBlockersPanel({
   blockers: FuelUnapprovedTxBlocker[];
   onOpenReviewQueue?: () => void;
 }) {
+  const phone = usePhoneFrame() !== null;
   if (!blockers.length) return null;
 
   const actionable = blockers.filter((b) => b.holdReason !== 'station_hold');
   const stationHolds = blockers.filter((b) => b.holdReason === 'station_hold');
+
+  if (phone) {
+    return (
+      <PhoneGroup title="Receipts to approve" count={blockers.length}>
+        <PhoneRows
+          label="Receipts to approve"
+          empty=""
+          rows={[...actionable, ...stationHolds].map((b) => ({
+            id: b.id,
+            title: b.driverName || 'Driver',
+            sub: [formatFillDate(b.dateYmd), b.vehiclePlate].filter(Boolean).join(' · '),
+            value: formatFuelMoney(Math.abs(b.amount)),
+            chip: { text: holdLabel(b.holdReason), tone: b.holdReason === 'station_hold' ? 'flat' : 'bad' },
+          }))}
+        />
+        {actionable.length > 0 && onOpenReviewQueue ? <button type="button" className={`${btn.primary} w-full`} onClick={onOpenReviewQueue}>Open Review Queue</button> : null}
+      </PhoneGroup>
+    );
+  }
 
   return (
     <div

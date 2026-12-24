@@ -71,7 +71,7 @@ export function TollV2Popup({
         aria-label={closeLabel}
         onClick={() => change(false)}
         disabled={busy}
-        className="-mr-2 -mt-1 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[#475569] hover:bg-[#f5f6fe] dark:text-slate-300 dark:hover:bg-slate-800"
+        className="-mr-2 -mt-1 inline-flex h-11 w-11 shrink-0 max-md:h-12 max-md:w-12 items-center justify-center rounded-full text-[#475569] hover:bg-[#f5f6fe] dark:text-slate-300 dark:hover:bg-slate-800"
       >
         <X className="h-5 w-5" aria-hidden />
       </button>
@@ -86,7 +86,7 @@ export function TollV2Popup({
           side="bottom"
           hideCloseButton
           data-testid={testId}
-          className="max-h-[92dvh] gap-0 overflow-y-auto rounded-t-[28px] border-0 bg-white !px-5 !pb-[max(24px,env(safe-area-inset-bottom,0px))] !pt-3 dark:bg-slate-900"
+          className="max-h-[92dvh] gap-0 overflow-y-auto rounded-t-[28px] border-0 bg-white !px-5 !pb-[max(24px,var(--safe-b))] !pt-3 dark:bg-slate-900"
           onOpenAutoFocus={(e) => e.preventDefault()}
           {...guard}
         >

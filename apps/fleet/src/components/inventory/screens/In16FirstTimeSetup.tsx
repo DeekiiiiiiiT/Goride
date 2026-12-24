@@ -41,14 +41,14 @@ export function In16FirstTimeSetup() {
           <button type="button" aria-label="Close" onClick={() => form.finishSetup()} className="absolute right-4 top-4 w-11 h-11 rounded-[14px] bg-surface-container-lowest flex items-center justify-center">
             <span aria-hidden="true" className="material-symbols-outlined text-[22px]">close</span>
           </button>
-          <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 pb-6 pr-12 md:pr-14">
+          <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 pb-6 max-md:gap-2 max-md:pb-4 pr-12 md:pr-14">
             <div className="flex items-start gap-4">
-              <span className="w-12 h-12 rounded-full bg-[rgba(226,223,255,0.7)] text-[#4f46e5] flex items-center justify-center shrink-0">
+              <span className="max-md:hidden w-12 h-12 rounded-full bg-[rgba(226,223,255,0.7)] text-[#4f46e5] flex items-center justify-center shrink-0">
                 <span aria-hidden="true" className="material-symbols-outlined text-[24px]">inventory_2</span>
               </span>
               <div>
                 <h2 className="font-headline-lg text-headline-lg text-on-surface">Set up inventory</h2>
-                <p className="text-[15px] text-on-surface-variant mt-1">Set up where you keep stock, your items, and the kit for your cars in 3 steps.</p>
+                <p className="max-md:hidden text-[15px] text-on-surface-variant mt-1">Set up where you keep stock, your items, and the kit for your cars in 3 steps.</p>
               </div>
             </div>
             <div className="flex flex-col gap-2 md:items-end shrink-0">

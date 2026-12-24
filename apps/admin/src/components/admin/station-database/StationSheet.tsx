@@ -7,6 +7,7 @@ import { encodePlusCode } from "@roam/platform-ops-ui";
 import { LoadError, MoreMenu } from "../fuel-kit/FuelKit";
 import { nearbyStations, type StationListRow } from "./stationRegisterApi";
 import { getStationFills } from "./stationSheetApi";
+import { getPlacePrices } from "../jaa-list/jaaApi";
 import { useStationDetail, useStationMutations } from "./useStationList";
 import { SheetDetails, SheetFills, SheetHistory, SheetLocation, SheetPrices } from "./StationSheetTabs";
 import { VerifySheet } from "./VerifySheet";
@@ -85,6 +86,7 @@ export function StationSheet({
     enabled: tab === "fills",
     retry: false,
   });
+  const jaa = useQuery({ queryKey: ["jaa", "place", id], queryFn: () => getPlacePrices(id), enabled: tab === "prices", retry: false });
 
   const setTab = useCallback((next: Tab) => {
     setTabState(next);
@@ -310,7 +312,7 @@ export function StationSheet({
                   {reasonBox}
                 </>
               ) : null}
-              {tab === "prices" ? <SheetPrices detail={detail.data} /> : null}
+              {tab === "prices" ? <SheetPrices detail={detail.data} jaa={jaa.data} jaaFailed={jaa.isError} /> : null}
               {tab === "fills" ? (
                 <SheetFills
                   fills={fills.data}
@@ -348,9 +350,16 @@ export function StationSheet({
               </button>
             </>
           ) : tab === "prices" ? (
-            <button type="button" className="fd-btn fd-btn-primary" onClick={() => onOpenPage("fuel-price-engine")}>
-              Open in Prices
-            </button>
+            <>
+              {jaa.data?.[0] ? (
+                <button type="button" className="fd-btn fd-btn-secondary" onClick={() => onOpenPage("fuel-jaa", { status: "all", site: jaa.data![0].site_id })}>
+                  See in JAA list
+                </button>
+              ) : null}
+              <button type="button" className="fd-btn fd-btn-primary" onClick={() => onOpenPage("fuel-price-engine")}>
+                Open in Prices
+              </button>
+            </>
           ) : canCheck ? (
             <button type="button" className="fd-btn fd-btn-primary md:hidden" onClick={() => setVerifying(true)} disabled={!place}>
               {mainLabel}

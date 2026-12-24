@@ -71,9 +71,9 @@ export function InKitListPanel() {
   const itemCount = (k: KitRow) => (k.lines ?? []).filter((l) => (l.line_type ?? 'item') === 'item').length;
 
   return (
-    <section className="inv-card p-5 md:p-6 flex flex-col gap-5" data-testid="kit-list-panel">
+    <section className="inv-card p-5 md:p-6 flex flex-col gap-5 max-md:!bg-transparent max-md:!border-0 max-md:!shadow-none max-md:!rounded-none max-md:!p-0 max-md:gap-2.5" data-testid="kit-list-panel">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm">
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-1 max-md:hidden">
           <h2 className="font-headline-md text-headline-md text-on-surface">Your kits</h2>
           <p className="text-[14px] text-on-surface-variant">
             Make a kit, add items from your stock, then pick it for each car below.
@@ -82,7 +82,7 @@ export function InKitListPanel() {
         {!shell.readOnly && !creating ? (
           <button
             type="button"
-            className="h-12 self-start px-5 rounded-[14px] bg-surface-container-lowest text-[15px] font-semibold flex items-center gap-2"
+            className="h-12 self-start max-md:self-stretch max-md:justify-center px-5 rounded-[14px] bg-surface-container-lowest text-[15px] font-semibold flex items-center gap-2"
             onClick={() => {
               setCreating(true);
               setError(null);
@@ -151,13 +151,13 @@ export function InKitListPanel() {
           <p className="text-[14px] text-on-surface-variant">Press Create kit to make your first one.</p>
         </div>
       ) : (
-        <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <ul className="grid grid-cols-1 md:grid-cols-2 gap-4 max-md:gap-2.5">
           {kits.map((k) => {
             const items = itemCount(k);
             const cars = Number(k.vehicle_count ?? 0);
             const saved = Boolean(k.productionVersion);
             return (
-              <li key={k.id} className="flex items-center justify-between gap-3 p-4 rounded-[20px] border border-[#eef0f6] bg-[#fafbfd]">
+              <li key={k.id} className="flex items-center justify-between gap-3 p-4 max-md:py-3 rounded-[20px] border border-[#eef0f6] bg-[#fafbfd] max-md:bg-white">
                 <div className="flex flex-col min-w-0">
                   <span className="text-[16px] font-semibold text-on-surface truncate">
                     {k.name}

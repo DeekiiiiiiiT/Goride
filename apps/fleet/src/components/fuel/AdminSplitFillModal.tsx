@@ -279,7 +279,7 @@ export function AdminSplitFillModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg rfu rounded-[24px] border-[#e9ecf5] max-md:inset-0 max-md:top-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:h-[100dvh] max-md:max-h-[100dvh] max-md:w-full max-md:max-w-full max-md:overflow-y-auto max-md:rounded-none max-md:border-0">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg rfu fuel-form rounded-[24px] border-[#e9ecf5] max-md:inset-0 max-md:top-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:h-[100dvh] max-md:max-h-[100dvh] max-md:w-full max-md:max-w-full max-md:overflow-y-auto max-md:rounded-none max-md:border-0">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Combine className="h-5 w-5" aria-hidden />
@@ -287,9 +287,10 @@ export function AdminSplitFillModal({
           </DialogTitle>
           <DialogDescription>
             One pump stop paid partly by card and partly by the driver. Enter the pump total and
-            liters — cash is set after the statement (pump − card). Do not create two separate rows.
+            liters — cash is set after the statement<span className="max-md:hidden"> (pump − card). Do not create two separate rows</span>.
           </DialogDescription>
         </DialogHeader>
+        <div className="fuel-body">
 
         <div className="space-y-4 py-2">
           <div className="grid grid-cols-2 gap-3">
@@ -354,7 +355,7 @@ export function AdminSplitFillModal({
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label htmlFor="split-pump">Pump total ($)</Label>
+              <Label htmlFor="split-pump"><span>Pump total (<span className="max-md:before:content-['J']">$</span>)</span></Label>
               <Input
                 id="split-pump"
                 type="number"
@@ -473,6 +474,7 @@ export function AdminSplitFillModal({
           </div>
         </div>
 
+        </div>
         <DialogFooter>
           <Button type="button" variant="ghost" onClick={onClose} disabled={isSubmitting}>
             Cancel

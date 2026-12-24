@@ -7,6 +7,9 @@ import { CardError, CardSkeleton, Chip, cx, jmd, r } from './stLook';
 import { ConfirmPopup, failReason, PlateBox } from '../bfLook';
 import { useIsCompact } from '../../ui/use-mobile';
 import { useDeleteSetup, useOwnerElsewhere, useSetup, type SetupData } from './statementsApi';
+import { NotOnPhone, PhoneHelp, usePhoneFrame } from '../../phone/PhoneFrame';
+import { usePhoneSections } from '../../phone/PhoneSections';
+import { PhoneRow, PhoneRowCard } from '../PhoneRow';
 import { CarPriceDialog, InsuranceShareDialog, LoanDialog, OpeningBalancesDialog, OwnerMoneyDialog } from './SetupDialogs';
 
 type Open =
@@ -23,7 +26,7 @@ function day(ymd: string): string {
 
 function CheckRow({ done, title, sub, children }: { done: boolean; title: string; sub: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center gap-3 py-4 border-t border-[#f0f2f8] first:border-t-0 dark:border-slate-800">
+    <div className="flex flex-col sm:flex-row sm:items-center max-md:flex-row max-md:items-center max-md:py-3 gap-3 py-4 border-t border-[#f0f2f8] first:border-t-0 dark:border-slate-800">
       <span
         className={cx(
           'w-9 h-9 rounded-full inline-flex items-center justify-center shrink-0',
@@ -75,15 +78,15 @@ function Dialogs({ open, setup, close }: { open: Open | null; setup: SetupData; 
 /** First visit (Screen 12): nothing entered yet. */
 function FirstVisit({ setOpen, canEdit, firstCar }: { setOpen: (o: Open) => void; canEdit: boolean; firstCar: SetupVehicle | null }) {
   return (
-    <section className={cx(r.card, 'p-6 sm:p-10')} data-testid="fs-setup-first-visit">
-      <div className="flex flex-col items-center text-center max-w-xl mx-auto">
+    <section className={cx(r.card, 'p-6 sm:p-10 max-md:!px-4 max-md:!py-1')} data-testid="fs-setup-first-visit">
+      <NotOnPhone><div className="flex flex-col items-center text-center max-w-xl mx-auto">
         <span className={cx('w-14 h-14 rounded-2xl inline-flex items-center justify-center', r.tone.indigo)}>
           <Scale className="w-7 h-7" />
         </span>
         <h2 className={cx(r.h2, 'mt-4')}>Add a few things to finish your statements</h2>
         <p className={cx(r.body, r.muted, 'mt-1')}>Roam already has your fares, costs and bank statements. It needs four things only you know.</p>
-      </div>
-      <div className="max-w-2xl mx-auto mt-6">
+      </div></NotOnPhone>
+      <div className="max-w-2xl mx-auto mt-6 max-md:mt-0">
         <CheckRow done={false} title="Start date and opening balances" sub="Your bank balance on the day you start">
           {canEdit ? <button type="button" className={r.btnPrimary} onClick={() => setOpen({ kind: 'books' })}>Add</button> : null}
         </CheckRow>
@@ -97,7 +100,7 @@ function FirstVisit({ setOpen, canEdit, firstCar }: { setOpen: (o: Open) => void
           {canEdit ? <button type="button" className={r.btn} onClick={() => setOpen({ kind: 'owner', entry: null, direction: 'in' })}>Add</button> : null}
         </CheckRow>
       </div>
-      <p className={cx(r.small, r.muted, 'text-center mt-6')}>Profit &amp; Loss already works. Depreciation shows once your cars have a price.</p>
+      <PhoneHelp><p className={cx(r.small, r.muted, 'text-center mt-6')}>Profit &amp; Loss already works. Depreciation shows once your cars have a price.</p></PhoneHelp>
     </section>
   );
 }
@@ -153,6 +156,12 @@ function OwnerElsewhereList({ q }: { q: ReturnType<typeof useOwnerElsewhere> }) 
   );
 }
 
+const trash = (label: string, onClick: () => void) => (
+  <button type="button" aria-label={label} onClick={onClick} className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-[#475569] active:bg-[#f5f6fe]">
+    <Trash2 className="h-[18px] w-[18px]" aria-hidden />
+  </button>
+);
+
 export function SetUpTab() {
   const q = useSetup();
   const elsewhere = useOwnerElsewhere();
@@ -160,6 +169,14 @@ export function SetUpTab() {
   const canEdit = can('transactions.edit');
   const [open, setOpen] = useState<Open | null>(null);
   const phone = useIsCompact();
+  const onPhone = usePhoneFrame() !== null;
+  const parts = usePhoneSections('Set up parts', [
+    { id: 'list', label: 'To do' },
+    { id: 'cars', label: 'Cars' },
+    { id: 'loans', label: 'Loans' },
+    { id: 'owner', label: 'Your money' },
+    { id: 'insurance', label: 'Insurance' },
+  ]);
 
   if (q.isLoading) {
     return (
@@ -190,18 +207,19 @@ export function SetUpTab() {
 
   return (
     <section className="space-y-5" data-testid="statements-setup">
-      <div>
+      <PhoneHelp text="Four things only you know. Roam works out everything else."><div>
         <h2 className={r.h2}>Set up your books</h2>
         <p className={cx(r.body, r.muted)}>Four things only you know. Roam works out everything else.</p>
-      </div>
+      </div></PhoneHelp>
+      {nothing ? null : parts.strip}
 
-      {!canEdit ? <p className={cx(r.small, r.muted)}>Only people who can edit money records can change these.</p> : null}
+      {!canEdit ? <PhoneHelp><p className={cx(r.small, r.muted)}>Only people who can edit money records can change these.</p></PhoneHelp> : null}
 
       {nothing ? (
         <FirstVisit setOpen={setOpen} canEdit={canEdit} firstCar={s.vehicles.find((v) => String(v.status || '').toLowerCase() !== 'inactive') ?? s.vehicles[0] ?? null} />
       ) : (
         <>
-          <section className={cx(r.card, 'px-5 sm:px-6 py-2')} data-testid="fs-setup-checklist">
+          {parts.show('list') ? <section className={cx(r.card, 'px-5 sm:px-6 py-2')} data-testid="fs-setup-checklist">
             <CheckRow
               done={c.books}
               title="Start date and opening balances"
@@ -226,9 +244,43 @@ export function SetUpTab() {
             >
               {null}
             </CheckRow>
-          </section>
+          </section> : null}
 
-          <section className={cx(r.card, 'overflow-hidden')} data-testid="fs-setup-cars">
+          {parts.show('cars') ? <section className={cx(!onPhone && cx(r.card, 'overflow-hidden'))} data-testid="fs-setup-cars">
+            {onPhone ? (
+              <div className="space-y-3">
+                {carRows.length ? (
+                  <PhoneRowCard data-testid="fs-setup-car-cards">
+                    {carRows.map(({ vehicle, asset }) => (
+                      <PhoneRow
+                        key={asset?.id || vehicle?.id}
+                        title={[vehicle?.plate || asset?.label, vehicle ? carName(vehicle) : 'Other asset'].filter(Boolean).join(' · ')}
+                        sub={
+                          asset ? (
+                            <>
+                              Paid {jmd(asset.price)} · {day(asset.boughtOn)}
+                              <span className="block">{jmd(asset.monthly)} a month · {lifeWords(asset)} · sale value {asset.salvagePercent}%</span>
+                            </>
+                          ) : (
+                            <span className={r.amber}>No price yet, so it is not counted</span>
+                          )
+                        }
+                        value={asset && !asset.disposedOn ? jmd(asset.worthToday) : undefined}
+                        under={asset?.disposedOn ? <Chip tone="grey">Sold {day(asset.disposedOn)}{asset.soldFor != null ? ` for ${jmd(asset.soldFor)}` : ''}</Chip> : asset ? <span className={cx(r.small, r.muted)}>worth today</span> : undefined}
+                        openLabel={asset ? 'Edit' : 'Add price'}
+                        onOpen={canEdit ? () => setOpen({ kind: 'car', vehicle, asset }) : undefined}
+                        trail={canEdit && asset ? trash(`Remove the price for ${asset.label}`, () => setOpen({ kind: 'remove', what: 'car', id: asset.id, text: `The price for ${asset.label}` })) : undefined}
+                      />
+                    ))}
+                  </PhoneRowCard>
+                ) : <p className={cx(r.body, r.muted)}>No cars in your fleet yet.</p>}
+                {canEdit ? (
+                  <button type="button" className={cx(r.btn, 'w-full')} onClick={() => setOpen({ kind: 'car', vehicle: null, asset: null })}>
+                    <Plus className="w-4 h-4" /> Other asset
+                  </button>
+                ) : null}
+              </div>
+            ) : <>
             <div className="flex items-center justify-between gap-3 px-5 sm:px-6 pt-5 pb-3">
               <h3 className={r.h3}>Cars</h3>
               {canEdit ? (
@@ -348,11 +400,12 @@ export function SetUpTab() {
               </table>
             </div>
             )}
-          </section>
+            </>}
+          </section> : null}
 
-          <section className={cx(r.card, 'p-5 sm:p-6')} data-testid="fs-setup-loans">
+          {parts.show('loans') ? <section className={cx(r.card, 'p-5 sm:p-6')} data-testid="fs-setup-loans">
             <div className="flex items-center justify-between gap-3 mb-3">
-              <h3 className={r.h3}>Loans</h3>
+              <NotOnPhone><h3 className={r.h3}>Loans</h3></NotOnPhone>
               {canEdit ? (
                 <button type="button" className={r.btn} onClick={() => setOpen({ kind: 'loan', loan: null })}>
                   <Plus className="w-4 h-4" /> Add a loan
@@ -392,11 +445,11 @@ export function SetUpTab() {
             ) : (
               <p className={cx(r.body, r.muted)}>No loans entered. If a car is on a loan or hire purchase, add it so interest shows on the Profit &amp; Loss.</p>
             )}
-          </section>
+          </section> : null}
 
-          <section className={cx(r.card, 'p-5 sm:p-6')} data-testid="fs-setup-owner">
+          {parts.show('owner') ? <section className={cx(r.card, 'p-5 sm:p-6')} data-testid="fs-setup-owner">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
-              <h3 className={r.h3}>Money between you and the business</h3>
+              <NotOnPhone><h3 className={r.h3}>Money between you and the business</h3></NotOnPhone>
               {canEdit ? (
                 <span className="flex flex-col sm:flex-row gap-2">
                   <button type="button" className={r.btn} onClick={() => setOpen({ kind: 'owner', entry: null, direction: 'in' })}>I put money in</button>
@@ -436,12 +489,12 @@ export function SetUpTab() {
               </ul>
               </>
             ) : (
-              <p className={cx(r.small, r.muted, 'mt-3')}>
+              <PhoneHelp><p className={cx(r.small, r.muted, 'mt-3')}>
                 Only add money here that Roam cannot see. Bank lines marked Not business are not fleet money and are never used.
-              </p>
+              </p></PhoneHelp>
             )}
-          </section>
-          <section className={cx(r.card, 'p-5 sm:p-6')} data-testid="fs-setup-insurance-share">
+          </section> : null}
+          {parts.show('insurance') ? <section className={cx(r.card, 'p-5 sm:p-6')} data-testid="fs-setup-insurance-share">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
               <div>
                 <h3 className={r.h3}>What drivers pay toward insurance</h3>
@@ -486,7 +539,7 @@ export function SetUpTab() {
             ) : (
               <p className={cx(r.body, r.muted)}>Nothing entered. If drivers pay part of the insurance each week or month, add it so the Profit &amp; Loss shows both the full cost and their share.</p>
             )}
-          </section>
+          </section> : null}
         </>
       )}
 

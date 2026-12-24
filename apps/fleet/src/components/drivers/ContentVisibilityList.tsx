@@ -4,6 +4,8 @@
  */
 import React, { useRef } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
+import { usePhoneFrame } from '../phone/PhoneFrame';
+import { PhoneMore } from '../phone/PhoneMore';
 
 type Props<T> = {
   items: T[];
@@ -34,7 +36,9 @@ export function ContentVisibilityList<T>({
   getKey,
 }: Props<T>) {
   const parentRef = useRef<HTMLDivElement>(null);
-  const shouldVirtualize = items.length >= VIRTUALIZE_MIN_ITEMS;
+  // A phone never gets a list that scrolls inside the page: it shows a few and a "Show more" button.
+  const phone = usePhoneFrame() !== null;
+  const shouldVirtualize = !phone && items.length >= VIRTUALIZE_MIN_ITEMS;
 
   const virtualizer = useVirtualizer({
     count: shouldVirtualize ? items.length : 0,
@@ -48,13 +52,17 @@ export function ContentVisibilityList<T>({
 
   if (!shouldVirtualize) {
     return (
-      <div className={className} role="list" data-virtualized="0">
-        {items.map((item, index) => (
-          <div key={getKey(item, index)} role="listitem" data-index={index}>
-            {renderRow(item, index)}
+      <PhoneMore rows={items} step={10}>
+        {(rows) => (
+          <div className={className} role="list" data-virtualized="0">
+            {rows.map((item, index) => (
+              <div key={getKey(item, index)} role="listitem" data-index={index}>
+                {renderRow(item, index)}
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+        )}
+      </PhoneMore>
     );
   }
 

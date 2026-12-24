@@ -217,6 +217,29 @@ export function unlinkOpsFromDeletedStatement(ops: Entry): Entry {
   };
 }
 
+/**
+ * The fill a card charge was matched to is being deleted: give the charge back as unmatched.
+ * Its money and its own mileage stay; what the match copied from the fill comes off.
+ */
+export function unlinkStatementFromDeletedOps(statement: Entry): Entry {
+  const nextMeta: Record<string, unknown> = { ...metaOf(statement) };
+  delete nextMeta.jaaMatchedDriverEntryId;
+  delete nextMeta.jaaMatchStatus;
+  delete nextMeta.jaaMatchedAt;
+  delete nextMeta.jaaMatchScore;
+  delete nextMeta.jaaMatchNotes;
+  const next: Entry = {
+    ...statement,
+    odometer: null,
+    entryMode: 'Floating',
+    reconciliationStatus: 'Pending',
+    metadata: nextMeta,
+  };
+  delete next.odometerImageUrl;
+  delete next.transactionId;
+  return next;
+}
+
 export type StatementPurgePlan =
   | { refuse: true; status: 409; error: string; adoptedChildIds: string[] }
   | { refuse: false; opsToUnlink: Entry[] };

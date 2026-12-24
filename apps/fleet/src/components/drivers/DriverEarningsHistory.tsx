@@ -8,7 +8,11 @@ import { toast } from "sonner";
 import { useDriverEarningsHistory } from "../../hooks/useDriverEarningsHistory";
 import { lastNStatementWeeks } from "../../contexts/LedgerPeriodContext";
 import { ledgerFetchErrorCopy } from "../../utils/ledgerRangeError";
-import { Dash, KV, Seg, StateBox } from "./look/F";
+import { Dash, Seg, StateBox } from "./look/F";
+import { PhoneMore } from '../phone/PhoneMore';
+import { usePhoneFrame } from '../phone/PhoneFrame';
+import { PhoneFacts, PhoneRowList, PhoneSheetRow } from './look/PhoneRows';
+import { PhoneListOptions } from './look/PhoneMoney';
 
 interface DriverEarningsHistoryProps {
   driverId: string;
@@ -20,6 +24,8 @@ interface DriverEarningsHistoryProps {
   /** Prefer Financials period (enterprise: no full-lifetime auto-load). */
   rangeFrom?: Date | string | null;
   rangeTo?: Date | string | null;
+  /** Phone: the settlement week choice, shown with the list's options. */
+  weekPick?: React.ReactNode;
 }
 
 export type PeriodType = 'daily' | 'weekly' | 'monthly';
@@ -91,8 +97,10 @@ export function DriverEarningsHistory({
   transactions: _transactions,
   rangeFrom,
   rangeTo,
+  weekPick,
 }: DriverEarningsHistoryProps) {
   void _trips;
+  const phone = usePhoneFrame() !== null;
   void _transactions;
   const [periodType, setPeriodType] = useState<PeriodType>('weekly');
   const [selectedRowIdx, setSelectedRowIdx] = useState<number | null>(null);
@@ -319,43 +327,6 @@ export function DriverEarningsHistory({
           </table>
         </div>
 
-        {/* Phone: one card per period. */}
-        <ul className="space-y-3 md:hidden">
-          {filteredPeriodData.map((row, idx) => {
-            const sel = selectedRowIdx === idx;
-            const facts = [
-              row.tripCount > 0 ? `${row.tripCount} trip${row.tripCount !== 1 ? 's' : ''}` : null,
-              row.tier.name,
-              quotaEnabled && row.quotaPercent !== null ? `${row.quotaPercent.toFixed(0)}% target` : null,
-            ].filter(Boolean);
-            return (
-              <li key={`m-${row.periodStart.getTime()}-${idx}`}>
-                <div
-                  role="button"
-                  tabIndex={0}
-                  aria-expanded={sel}
-                  aria-label={`Earnings period ${formatPeriodLabel(row)}, ${row.tripCount} trips`}
-                  data-sel={sel ? 'true' : undefined}
-                  className="rff-rowcard cursor-pointer"
-                  onClick={() => toggleRow(idx)}
-                  onKeyDown={rowKeyDown(idx)}
-                >
-                  <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                    <span className={`text-[15px] font-semibold ${sel ? 'text-[var(--rfd-primary)]' : 'text-[var(--rfd-ink)]'}`}>
-                      {formatPeriodLabel(row)}
-                    </span>
-                    <span className="text-[13px] text-[var(--rfd-muted)]">{facts.join(' · ')}</span>
-                  </div>
-                  <KV label="Earnings" strong>{formatJMD(row.periodEarnings, 2)}</KV>
-                  {showFareGross && <KV label="Fare">{formatJMD(row.grossRevenue, 2)}</KV>}
-                  <KV label={`Driver's share (${row.tier.sharePercentage}%)`}>{formatJMD(row.driverShare, 2)}</KV>
-                  <KV label="Fleet's share">{row.fleetShare > 0.005 ? formatJMD(row.fleetShare, 2) : '—'}</KV>
-                  <KV label="Paid out">{row.payouts > 0 ? formatJMD(row.payouts, 2) : '—'}</KV>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
 
         {quotaEnabled && displayRow && displayRow.quotaTarget !== null && (
           <div className={`rounded-2xl p-4 ${isViewingSelected ? 'bg-[#eef0ff]' : 'bg-[var(--rfd-panel)]'}`}>
@@ -397,6 +368,66 @@ export function DriverEarningsHistory({
           </div>
         )}
       </>
+    );
+  }
+
+  if (phone) {
+    return (
+      <section aria-label="Earnings history" className="space-y-3">
+        <PhoneListOptions
+          groupBy={periodType}
+          onGroupBy={handlePeriodChange}
+          groupLabel="Group earnings by"
+          onExport={handleExport}
+          exportLabel="Export history"
+          exportOff={filteredPeriodData.length === 0}
+          week={weekPick}
+        />
+        {dataSource !== 'ledger' || filteredPeriodData.length === 0 ? (
+          <div className="rff-card">{body}</div>
+        ) : (
+          <PhoneMore rows={filteredPeriodData} step={8}>{(rows) => (
+            <PhoneRowList label="Earnings history">
+              {rows.map((row) => (
+                <PhoneSheetRow
+                  key={row.periodStart.getTime()}
+                  label={`Earnings period ${formatPeriodLabel(row)}, ${row.tripCount} trips`}
+                  title={formatPeriodLabel(row)}
+                  sub={[
+                    row.tripCount > 0 ? `${row.tripCount} trip${row.tripCount !== 1 ? 's' : ''}` : null,
+                    row.tier.name,
+                    row.quotaPercent !== null ? `${row.quotaPercent.toFixed(0)}% of target` : null,
+                  ].filter(Boolean).join(' · ')}
+                  value={formatJMD(row.periodEarnings, 2)}
+                  sheetTitle={formatPeriodLabel(row)}
+                >
+                  <PhoneFacts
+                    items={[
+                      { label: 'Earnings', value: formatJMD(row.periodEarnings, 2), strong: true },
+                      showFareGross && { label: 'Fare', value: formatJMD(row.grossRevenue, 2) },
+                      { label: `Driver's share (${row.tier.sharePercentage}%)`, value: formatJMD(row.driverShare, 2) },
+                      { label: "Fleet's share", value: row.fleetShare > 0.005 ? formatJMD(row.fleetShare, 2) : '—' },
+                      { label: 'Paid out', value: row.payouts > 0 ? formatJMD(row.payouts, 2) : '—' },
+                      { label: 'Trips', value: row.tripCount > 0 ? row.tripCount : '—' },
+                      { label: 'Tier', value: tierChip(row), note: policyLabel(row) || undefined },
+                      row.quotaTarget !== null && {
+                        label: 'Target',
+                        note: row.quotaPercent !== null ? `${row.quotaPercent.toFixed(0)}% reached` : undefined,
+                        value: formatJMD(row.quotaTarget, 2),
+                      },
+                    ]}
+                  />
+                </PhoneSheetRow>
+              ))}
+            </PhoneRowList>
+          )}</PhoneMore>
+        )}
+        {hasNextPage ? (
+          <button type="button" className="rfd-btn rfd-btn-secondary w-full" onClick={handleShowMore} disabled={isFetchingNextPage}>
+            {isFetchingNextPage ? 'Loading more…' : 'Show more history'}
+          </button>
+        ) : null}
+      </section>
     );
   }
 

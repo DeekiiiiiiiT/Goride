@@ -12,6 +12,7 @@ import { useFuelLogQuery } from '../../hooks/useFuelLogQuery';
 import { useTransactionLogKpis } from '../../hooks/useTransactionLogKpis';
 import { DateRange } from 'react-day-picker';
 import { format } from 'date-fns';
+import { formatFuelMoney } from '../../utils/formatFuelMoney';
 import { downloadBlob, jsonToCsv } from '../../utils/csv-helper';
 import { usePermissions } from '../../hooks/usePermissions';
 import { isEntryInInclusiveYmdRange, toEntryYmd } from '../../utils/fuelWeekPeriod';
@@ -64,6 +65,11 @@ import {
   isFuelServiceLineAllocationEnabled,
   projectUnattributedSpendByTripMix,
 } from '../../utils/fuelServiceLineAllocation';
+import { PhoneAlert, PhoneTotals, usePhoneFrame } from '../phone/PhoneFrame';
+import { PhoneStats } from '../phone/PhoneStats';
+import { MoneyPopup, SCard } from '../money/moneyLook';
+import { NumberRows } from '../trips/analytics/phoneAnalytics';
+import { FuelEfficiencyTrend } from './logs/FuelEfficiencyTrend';
 import { useServiceLineScope } from '../../contexts/ServiceLineScopeContext';
 import { useFuelServiceLine } from '../../contexts/FuelServiceLineContext';
 import { useFeatureFlags } from '../auth/FeatureFlagContext';
@@ -126,6 +132,8 @@ export function FuelLogTable({
   onResolveSplitCashTx,
 }: FuelLogTableProps) {
   const { can } = usePermissions();
+  const phone = usePhoneFrame() !== null;
+  const [numbersOpen, setNumbersOpen] = useState(false);
   // Count on the Awaiting statement button — same cached load the view uses.
   const awaitingQuery = useAwaitingStatement();
   const awaitingCount = awaitingStatementCount(awaitingQuery.data);
@@ -826,8 +834,105 @@ export function FuelLogTable({
     ? resolveFuelEntryStationDisplay(viewingEntry, verifiedStations)
     : null;
 
+  const partialText =
+    dataTruncated && transactionsTruncated
+      ? 'Too many fuel logs and expense transactions to load at once. Narrow the date range or filters for complete totals.'
+      : transactionsTruncated
+        ? 'Too many expense transactions to load at once. Narrow the date range or filters for complete totals.'
+        : 'Too many fuel logs to load at once. Narrow the date range or filters for complete totals.';
+
+  const tiles =
+                  activeView === 'transactions'
+                    ? transactionKpisToTiles(transactionKpis, {
+                        integrityActive: filterIntegrity === 'imbalanced',
+                        sourceHint: `${transactionKpis.sourcePortal} from phones · ${transactionKpis.sourceAdmin} typed in Fleet · ${transactionKpis.sourceAnchors} gas card`,
+                      })
+                    : cycleKpisToTiles(cycleKpis, {
+                        distanceKm: trustedPeriodTotals.distanceKm,
+                        exceptionsActive: focusExceptions,
+                      });
+  const onTileClick = (tileId: string) => {
+                  if (tileId === 'imbalanced') {
+                    const next = filterIntegrity === 'imbalanced' ? 'all' : 'imbalanced';
+                    setFilterIntegrity(next);
+                    setQuery({ integrity: next === 'all' ? undefined : next });
+                    return;
+                  }
+                  if (tileId === 'exceptions') {
+                    setFocusExceptions(true);
+                    requestAnimationFrame(() => {
+                      exceptionQueueRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    });
+                  }
+  };
+  const totalsLoading =
+    (activeView === 'transactions' && summaryLoading && !hasExtraTxnFilters && !serverSummary) || (activeView === 'cycles' && isLoading);
+  const tile = (id: string) => tiles.find((t) => t.id === id);
+  const shown = (id: string) => (totalsLoading ? '…' : [tile(id)?.value, tile(id)?.unit].filter(Boolean).join(' ') || '—');
+  const finished = trustedCycles.filter((c) => c.status !== 'Active');
+  const phoneTotals =
+    activeView === 'transactions' ? (
+      <PhoneStats
+        items={[
+          { label: 'Spend', value: <>{shown('spend')}</> },
+          { label: 'Needs fixing', value: shown('imbalanced'), tone: transactionKpis.imbalancedCount > 0 ? 'warn' : undefined, active: filterIntegrity === 'imbalanced', onClick: () => onTileClick('imbalanced') },
+          { label: 'All numbers', value: totalsLoading ? '…' : `${shown('fills')} fills`, tone: 'brand', onClick: () => setNumbersOpen(true) },
+        ]}
+      />
+    ) : (
+      <PhoneStats
+        items={[
+          { label: 'Km per litre', value: totalsLoading || !(cycleKpis.totalFuel > 0) ? '—' : (trustedPeriodTotals.distanceKm / cycleKpis.totalFuel).toFixed(1) },
+          { label: 'Needs a look', value: shown('exceptions'), tone: cycleKpis.exceptions > 0 ? 'warn' : undefined, active: focusExceptions, onClick: () => setFocusExceptions(!focusExceptions) },
+          { label: 'All numbers', value: totalsLoading ? '…' : `${shown('cycles')} tanks`, tone: 'brand', onClick: () => setNumbersOpen(true) },
+        ]}
+      />
+    );
+
+  const numbers = phone && activeView !== 'awaiting' ? (
+    <MoneyPopup open={numbersOpen} onOpenChange={setNumbersOpen} title="All numbers">
+      <div className="space-y-3">
+        {activeView === 'transactions' ? (
+          <NumberRows
+            rows={[
+              { label: 'Fills', value: shown('fills') },
+              { label: 'From phones', value: String(transactionKpis.sourcePortal) },
+              { label: 'Typed in Fleet', value: String(transactionKpis.sourceAdmin) },
+              { label: 'Gas card', value: String(transactionKpis.sourceAnchors) },
+              ...(tile('spend')?.split
+                ? [
+                    { label: 'Paid in cash', value: tile('spend')!.split!.cash },
+                    { label: 'Paid by gas card', value: tile('spend')!.split!.gasCard },
+                    ...(tile('spend')!.split!.companyPaid ? [{ label: 'Company paid', value: tile('spend')!.split!.companyPaid! }] : []),
+                  ]
+                : []),
+            ]}
+          />
+        ) : (
+          <>
+            <NumberRows
+              rows={[
+                { label: 'Distance', value: shown('distance') },
+                { label: 'Fuel used', value: shown('fuel') },
+                { label: 'Done', value: String(cycleKpis.completed) },
+                { label: 'Still filling', value: String(cycleKpis.active) },
+              ]}
+            />
+            {finished.length ? (
+              <SCard className="p-4">
+                <h3 className="mb-2 text-[15px] font-bold text-slate-900">Km per litre for each full tank</h3>
+                <FuelEfficiencyTrend cycles={finished} width={300} height={140} className="w-full" />
+              </SCard>
+            ) : null}
+          </>
+        )}
+      </div>
+    </MoneyPopup>
+  ) : null;
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 max-md:space-y-0">
+      {numbers}
       {loadError && (
         <div className="flex items-start gap-3 rounded-lg border border-rose-200 bg-rose-50 p-3">
           <AlertCircle className="h-4 w-4 text-rose-500 mt-0.5 shrink-0" />
@@ -849,19 +954,15 @@ export function FuelLogTable({
       )}
 
       {(dataTruncated || transactionsTruncated) && (
+        <PhoneAlert id="fuel-partial" title="Showing a partial dataset" body={partialText} tone="warning">
         <div className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3">
           <AlertTriangle className="h-4 w-4 text-amber-500 mt-0.5 shrink-0" />
           <div className="flex-1">
             <p className="text-xs font-bold text-amber-700">Showing a partial dataset</p>
-            <p className="text-[11px] text-amber-600 mt-0.5">
-              {dataTruncated && transactionsTruncated
-                ? 'Too many fuel logs and expense transactions to load at once. Narrow the date range or filters for complete totals.'
-                : transactionsTruncated
-                  ? 'Too many expense transactions to load at once. Narrow the date range or filters for complete totals.'
-                  : 'Too many fuel logs to load at once. Narrow the date range or filters for complete totals.'}
-            </p>
+            <p className="text-[11px] text-amber-600 mt-0.5">{partialText}</p>
           </div>
         </div>
+        </PhoneAlert>
       )}
 
       <FuelLogToolbar
@@ -934,7 +1035,7 @@ export function FuelLogTable({
         periodEnd={periodEnd}
         onDateRangeChange={onDateRangeChange}
         onAddFuel={onAddFuel}
-        afterTabs={
+        afterTabs={phone ? phoneTotals :
           <div>
             {unlinkedCardChargesOnly ? (
               <div className="mb-4 flex items-start gap-3 rounded-2xl bg-[#fffbeb] p-4 dark:bg-[#451a03]">
@@ -963,33 +1064,10 @@ export function FuelLogTable({
                 ))}
               </div>
             ) : (
-              <FuelLogKpiRow
-                tiles={
-                  activeView === 'transactions'
-                    ? transactionKpisToTiles(transactionKpis, {
-                        integrityActive: filterIntegrity === 'imbalanced',
-                        sourceHint: `${transactionKpis.sourcePortal} from phones · ${transactionKpis.sourceAdmin} typed in Fleet · ${transactionKpis.sourceAnchors} gas card`,
-                      })
-                    : cycleKpisToTiles(cycleKpis, {
-                        distanceKm: trustedPeriodTotals.distanceKm,
-                        exceptionsActive: focusExceptions,
-                      })
-                }
-                onTileClick={(tileId) => {
-                  if (tileId === 'imbalanced') {
-                    const next = filterIntegrity === 'imbalanced' ? 'all' : 'imbalanced';
-                    setFilterIntegrity(next);
-                    setQuery({ integrity: next === 'all' ? undefined : next });
-                    return;
-                  }
-                  if (tileId === 'exceptions') {
-                    setFocusExceptions(true);
-                    requestAnimationFrame(() => {
-                      exceptionQueueRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                    });
-                  }
-                }}
-              />
+              <PhoneTotals><FuelLogKpiRow
+                tiles={tiles}
+                onTileClick={onTileClick}
+              /></PhoneTotals>
             )}
             {activeView === 'transactions' && !hasExtraTxnFilters && showLocalTotalsHint ? (
               <div className="mt-1 text-[10px] text-slate-400">Local totals</div>
@@ -998,7 +1076,15 @@ export function FuelLogTable({
         }
       />
 
-      {activeView !== 'awaiting' && showLineColumn && unallocatedSpend > 0 ? (
+      {phone && activeView !== 'awaiting' && showLineColumn && unallocatedSpend > 0 ? (
+        <PhoneAlert
+          id="fuel-no-line"
+          tone="warning"
+          title={`${formatFuelMoney(unallocatedSpend)} of fuel has no service line`}
+          body="Set a line in Review Queue."
+        />
+      ) : null}
+      {!phone && activeView !== 'awaiting' && showLineColumn && unallocatedSpend > 0 ? (
         allocationEnabled && allocationProjection ? (
           <p className="text-xs text-indigo-900 bg-indigo-50 border border-indigo-100 rounded-md px-3 py-2">
             Trip-mix projection (reporting only): Rideshare $
@@ -1030,6 +1116,7 @@ export function FuelLogTable({
           />
         ) : activeView === 'transactions' ? (
           <FuelTransactionsTable
+            emptyText={phone && unlinkedCardChargesOnly ? 'None this week. Try an earlier week.' : undefined}
             pagedDisplayRows={pagedDisplayRows}
             pagedEntries={pagedEntries}
             filteredCount={displayRows.length}
@@ -1086,6 +1173,7 @@ export function FuelLogTable({
             onAssignException={handleAssignException}
             exceptionAssignments={exceptionAssignments}
             exceptionQueueRef={exceptionQueueRef}
+            showExceptions={focusExceptions}
           />
         )}
       </div>

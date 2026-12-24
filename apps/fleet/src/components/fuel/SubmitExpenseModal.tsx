@@ -728,7 +728,7 @@ export function SubmitExpenseModal({ isOpen, onClose, onSave, drivers, vehicles,
 
     return (
         <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className={"max-h-[92vh] overflow-y-auto rfu rounded-[24px] border-[#e9ecf5] max-md:inset-0 max-md:top-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:h-[100dvh] max-md:max-h-[100dvh] max-md:w-full max-md:max-w-full max-md:overflow-y-auto max-md:rounded-none max-md:border-0 " + (aiReviewData ? "sm:max-w-[800px]" : (activeTab === 'bulk' ? "sm:max-w-[1100px]" : "sm:max-w-[650px]"))}>
+            <DialogContent className={"max-h-[92vh] overflow-y-auto rfu fuel-form rounded-[24px] border-[#e9ecf5] max-md:inset-0 max-md:top-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:h-[100dvh] max-md:max-h-[100dvh] max-md:w-full max-md:max-w-full max-md:overflow-y-auto max-md:rounded-none max-md:border-0 " + (aiReviewData ? "sm:max-w-[800px]" : (activeTab === 'bulk' ? "sm:max-w-[1100px]" : "sm:max-w-[650px]"))}>
                 <DialogHeader>
                     <div className="mr-10 flex flex-col gap-3 sm:mr-8 sm:flex-row sm:items-center sm:justify-between">
                         <div>
@@ -757,8 +757,9 @@ export function SubmitExpenseModal({ isOpen, onClose, onSave, drivers, vehicles,
                         )}
                     </div>
                 </DialogHeader>
+                <div className="fuel-body">
                 {!initialData && !aiReviewData && (
-                  <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+                  <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600 max-md:hidden">
                     Driver claim — use this when the driver says they fueled (cash / out-of-pocket).
                   </div>
                 )}
@@ -773,7 +774,7 @@ export function SubmitExpenseModal({ isOpen, onClose, onSave, drivers, vehicles,
                     />
                 ) : (
                     <div className="grid gap-6 py-4" ref={wrapperRef}>
-                        <div className="bg-slate-50 p-4 rounded-lg border border-slate-200 space-y-4">
+                        <div className="bg-slate-50 p-4 rounded-lg border border-slate-200 space-y-4 fuel-bare">
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                                 <div className="space-y-2">
                                     <Label className="text-xs">Driver *</Label>
@@ -873,7 +874,7 @@ export function SubmitExpenseModal({ isOpen, onClose, onSave, drivers, vehicles,
                             </div>
                         </div>
 
-                        <div className="max-h-[400px] overflow-y-auto pr-2 space-y-6">
+                        <div className="max-h-[400px] overflow-y-auto pr-2 space-y-6 max-md:max-h-none max-md:overflow-visible max-md:pr-0">
                             {activeTab === 'single' ? (
                                 <SingleForm 
                                     entry={entries[0]} 
@@ -933,8 +934,9 @@ export function SubmitExpenseModal({ isOpen, onClose, onSave, drivers, vehicles,
                     </div>
                 )}
 
+                </div>
                 {!aiReviewData && (
-                    <DialogFooter className="bg-slate-50 -mx-6 -mb-6 p-6 border-t mt-2 rounded-b-lg">
+                    <DialogFooter className="mt-2 md:-mx-6 md:-mb-6 md:rounded-b-lg md:border-t md:bg-slate-50 md:p-6">
                         <Button variant="ghost" onClick={onClose}>Cancel</Button>
                         <Button className="bg-indigo-600 hover:bg-indigo-700" onClick={handleSubmit} disabled={isSubmitting || (isGasCard && (!gasCardLookupDone || !assignedGasCard))}>
                             {isSubmitting ? <Loader2 className="animate-spin h-4 w-4 mr-2" /> : null}
@@ -997,7 +999,7 @@ function SingleForm({ entry, isGasCard, isRideShareCash, brands, getStationsForB
                     <Input type="time" value={entry.time} onChange={(e) => onUpdate({ time: e.target.value })} />
                 </div>
                 <div className="space-y-2">
-                    <div className="flex justify-between items-center"><Label>Odometer {isGasCard ? '*' : ''}</Label><Button variant="link" size="sm" className="h-auto p-0 text-[10px]" onClick={onAIVerify} disabled={isVerifying}>AI Verify</Button></div>
+                    <div className="flex justify-between items-center"><Label>Odometer {isGasCard ? '*' : ''}</Label><Button variant="link" size="sm" className="h-auto p-0 text-[10px] max-md:rounded-xl max-md:bg-indigo-50 max-md:px-4 max-md:text-[14px] max-md:text-indigo-700" onClick={onAIVerify} disabled={isVerifying}>AI Verify</Button></div>
                     <div className="relative">
                         <Input type="number" value={entry.odometer} onChange={(e) => onUpdate({ odometer: e.target.value })} className={entry.isFlagged ? "border-amber-300 bg-amber-50" : ""} />
                         {entry.isFlagged && <AlertTriangle className="absolute right-2 top-2.5 h-4 w-4 text-amber-500" />}
@@ -1127,7 +1129,7 @@ function SingleForm({ entry, isGasCard, isRideShareCash, brands, getStationsForB
                     <Label className="flex items-center gap-1.5"><Upload className="h-3 w-3 text-slate-400" /> Receipt</Label>
                     <div className="flex items-center gap-4">
                         {entry.receiptUrl ? (
-                            <div className="relative h-20 w-full border rounded group"><img src={entry.receiptUrl} className="h-full w-full object-contain" /><Button size="icon" variant="destructive" className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100" onClick={() => onUpdate({ receiptUrl: '' })}><X className="h-3 w-3" /></Button></div>
+                            <div className="relative h-20 w-full border rounded group"><img src={entry.receiptUrl} className="h-full w-full object-contain" /><Button size="icon" variant="destructive" className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100 max-md:opacity-100" onClick={() => onUpdate({ receiptUrl: '' })}><X className="h-3 w-3" /></Button></div>
                         ) : (
                             <label className="flex flex-col items-center justify-center w-full h-20 border-2 border-dashed rounded cursor-pointer hover:bg-slate-50">
                                 {isUploading ? <Loader2 className="animate-spin" /> : <><Upload className="h-5 w-5 text-slate-400" /><span className="text-[10px] text-slate-500">Upload Receipt</span></>}
@@ -1141,7 +1143,7 @@ function SingleForm({ entry, isGasCard, isRideShareCash, brands, getStationsForB
                     <Label className="flex items-center gap-1.5"><Camera className="h-3 w-3 text-slate-400" /> Odometer Photo{isGasCard ? ' *' : ''}</Label>
                     <div className="flex items-center gap-4">
                         {entry.odometerImageUrl ? (
-                            <div className="relative h-20 w-full border rounded group"><img src={entry.odometerImageUrl} className="h-full w-full object-contain" /><Button size="icon" variant="destructive" className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100" onClick={() => onUpdate({ odometerImageUrl: '', pendingOdometerFile: undefined })}><X className="h-3 w-3" /></Button></div>
+                            <div className="relative h-20 w-full border rounded group"><img src={entry.odometerImageUrl} className="h-full w-full object-contain" /><Button size="icon" variant="destructive" className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100 max-md:opacity-100" onClick={() => onUpdate({ odometerImageUrl: '', pendingOdometerFile: undefined })}><X className="h-3 w-3" /></Button></div>
                         ) : (
                             <label className="flex flex-col items-center justify-center w-full h-20 border-2 border-dashed rounded cursor-pointer hover:bg-blue-50 border-blue-200">
                                 {isUploadingOdoPhoto ? <Loader2 className="animate-spin" /> : <><Camera className="h-5 w-5 text-blue-400" /><span className="text-[10px] text-blue-500">Upload Odometer</span></>}
@@ -1157,10 +1159,10 @@ function SingleForm({ entry, isGasCard, isRideShareCash, brands, getStationsForB
 
 function BulkTable({ entries, isGasCard, isRideShareCash, brands, getStationsForBrand, stationsLoading, onUpdate, onBrandChange, onVerifiedStationSelect, onAdd, onRemove, onDuplicate, onAmountChange, onLitersChange, onPriceChange, onLocationChange, onSelectAddress, onFileUpload, onOdometerPhotoUpload, onAIVerify, onKeyDown, isUploading, isVerifying, suggestions, showSuggestions, activeLocationIndex }: any) {
     return (
-        <div className="border rounded-lg bg-white overflow-hidden">
+        <div className="fuel-bulk border rounded-lg bg-white overflow-hidden">
             <div className="bg-slate-50 p-2 flex justify-between items-center"><span className="text-xs font-bold uppercase text-slate-500">Items</span><Button size="sm" variant="outline" className="h-7 text-[10px]" onClick={onAdd}><Plus className="h-3 w-3 mr-1" />Add</Button></div>
             <div className="overflow-x-auto">
-                <table className="w-full text-[11px]">
+                <table className="phone-cards w-full text-[11px] max-md:text-[14px]">
                     <thead className="bg-slate-50 border-b">
                         <tr>
                             <th className="p-2 text-left">Time</th>
@@ -1178,17 +1180,17 @@ function BulkTable({ entries, isGasCard, isRideShareCash, brands, getStationsFor
                             const hasVerified = matchingStations.length > 0;
                             return (
                                 <tr key={e.id} className="hover:bg-slate-50">
-                                    <td className="p-1"><Input className="h-7 text-[10px] px-1 w-16" type="time" value={e.time} onChange={(evt) => onUpdate(i, { time: evt.target.value })} /></td>
-                                    {!isGasCard && <td className="p-1"><Input className="h-7 text-[10px] px-1 w-16" type="number" value={e.amount} onChange={(evt) => onAmountChange(i, evt.target.value)} /></td>}
+                                    <td className="p-1" data-label="Time"><Input className="h-7 text-[10px] px-1 w-16" type="time" value={e.time} onChange={(evt) => onUpdate(i, { time: evt.target.value })} /></td>
+                                    {!isGasCard && <td className="p-1" data-label="Amount (J$)"><Input className="h-7 text-[10px] px-1 w-16" type="number" value={e.amount} onChange={(evt) => onAmountChange(i, evt.target.value)} /></td>}
                                     {!isGasCard && (isRideShareCash
-                                        ? <td className="p-1"><Input className="h-7 text-[10px] px-1 w-16" type="number" step="0.001" value={e.liters} onChange={(evt) => onLitersChange(i, evt.target.value)} /></td>
-                                        : <td className="p-1"><Input className="h-7 text-[10px] px-1 w-16" type="number" value={e.pricePerLiter} onChange={(evt) => onPriceChange(i, evt.target.value)} /></td>
+                                        ? <td className="p-1" data-label="Litres"><Input className="h-7 text-[10px] px-1 w-16" type="number" step="0.001" value={e.liters} onChange={(evt) => onLitersChange(i, evt.target.value)} /></td>
+                                        : <td className="p-1" data-label="Price a litre (J$)"><Input className="h-7 text-[10px] px-1 w-16" type="number" value={e.pricePerLiter} onChange={(evt) => onPriceChange(i, evt.target.value)} /></td>
                                     )}
                                     {!isGasCard && (isRideShareCash
-                                        ? <td className="p-1 text-slate-400">{e.pricePerLiter ? `$${e.pricePerLiter}` : '--'}</td>
-                                        : <td className="p-1 text-slate-400">{e.liters || '--'}</td>
+                                        ? <td className="p-1 text-slate-400" data-label="Price a litre (J$)">{e.pricePerLiter ? `$${e.pricePerLiter}` : '--'}</td>
+                                        : <td className="p-1 text-slate-400" data-label="Litres">{e.liters || '--'}</td>
                                     )}
-                                    <td className="p-1">
+                                    <td className="p-1" data-label="Station">
                                         <div className="space-y-1">
                                             <Select value={e.stationName} onValueChange={(v) => onBrandChange(i, v)}>
                                                 <SelectTrigger className="h-7 text-[10px]"><SelectValue placeholder="Station" /></SelectTrigger>
@@ -1220,16 +1222,16 @@ function BulkTable({ entries, isGasCard, isRideShareCash, brands, getStationsFor
                                             )}
                                         </div>
                                     </td>
-                                    <td className="p-1">
+                                    <td className="p-1" data-label="Odometer">
                                         <div className="relative">
                                             <Input className={cn("h-7 text-[10px] w-16", e.isFlagged && "bg-amber-50 border-amber-200")} value={e.odometer} onChange={(evt) => onUpdate(i, { odometer: evt.target.value })} />
-                                            <button className="absolute -top-3 right-0 text-[8px] text-blue-600 hover:underline" onClick={() => onAIVerify(i)}>Verify</button>
+                                            <button className="absolute -top-3 right-0 text-[8px] text-blue-600 hover:underline max-md:static max-md:mt-2 max-md:w-full max-md:rounded-xl max-md:bg-indigo-50 max-md:text-[14px] max-md:font-semibold max-md:text-indigo-700" onClick={() => onAIVerify(i)}>Verify</button>
                                         </div>
                                     </td>
                                     <td className="p-1"><div className="flex gap-1">
-                                        {!isGasCard && <label className="cursor-pointer p-1 text-slate-400 hover:text-indigo-600" title="Upload Receipt"><input type="file" className="hidden" accept="image/*" onChange={(evt) => onFileUpload(i, evt)} /><Upload className="h-3 w-3" /></label>}
-                                        <label className="cursor-pointer p-1 text-blue-400 hover:text-blue-600" title="Upload Odometer Photo"><input type="file" className="hidden" accept="image/*" onChange={(evt) => onOdometerPhotoUpload(i, evt)} /><Camera className="h-3 w-3" /></label>
-                                        <Button variant="ghost" size="icon" className="h-6 w-6 text-slate-400 hover:text-red-500" onClick={() => onRemove(i)}><Trash2 className="h-3 w-3" /></Button>
+                                        {!isGasCard && <label className="cursor-pointer p-1 text-slate-400 hover:text-indigo-600" title="Upload Receipt" aria-label="Upload receipt"><input type="file" className="hidden" accept="image/*" onChange={(evt) => onFileUpload(i, evt)} /><Upload className="h-3 w-3" /></label>}
+                                        <label className="cursor-pointer p-1 text-blue-400 hover:text-blue-600" title="Upload Odometer Photo" aria-label="Upload odometer photo"><input type="file" className="hidden" accept="image/*" onChange={(evt) => onOdometerPhotoUpload(i, evt)} /><Camera className="h-3 w-3" /></label>
+                                        <Button variant="ghost" size="icon" className="h-6 w-6 text-slate-400 hover:text-red-500" aria-label="Remove this fill" onClick={() => onRemove(i)}><Trash2 className="h-3 w-3" /></Button>
                                     </div></td>
                                 </tr>
                             );

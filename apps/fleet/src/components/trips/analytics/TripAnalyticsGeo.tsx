@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import 'leaflet/dist/leaflet.css';
+import { PhoneHelp, usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhoneMore } from '../../phone/PhoneMore';
+import { BarRows, EmptyNote, PhoneChoice, PhoneRows } from './phoneAnalytics';
 
 type Cell = { lat: number; lng: number; count: number };
 type Pair = { from: string; to: string; trips: number };
@@ -7,6 +10,7 @@ type Pair = { from: string; to: string; trips: number };
 export function TripAnalyticsGeo({
   geo,
   onZone,
+  part = 'map',
 }: {
   geo?: {
     gpsTrips?: number;
@@ -19,7 +23,10 @@ export function TripAnalyticsGeo({
     deadhead?: { trips?: number; km?: number; label?: string };
   };
   onZone: (zone: string) => void;
+  /** Phone: the map, or the areas. Both on tablet and desktop. */
+  part?: 'map' | 'areas';
 }) {
+  const phone = usePhoneFrame() !== null;
   const [mode, setMode] = useState<'pickup' | 'dropoff'>('pickup');
   const mapRef = useRef<HTMLDivElement>(null);
   const gps = geo?.gpsTrips ?? 0;
@@ -50,7 +57,37 @@ export function TripAnalyticsGeo({
       cancelled = true;
       map?.remove();
     };
-  }, [mode, cells.map((cell) => `${cell.lat}:${cell.lng}:${cell.count}`).join('|')]);
+  }, [mode, phone && part, cells.map((cell) => `${cell.lat}:${cell.lng}:${cell.count}`).join('|')]);
+
+  if (phone && part === 'areas') {
+    const pairs = new Map([...(geo?.matrix || []), ...(geo?.routes || [])].map((r) => [`${r.from}|${r.to}`, r]));
+    const routes = [...pairs.values()].filter((r) => r.trips > 0).sort((a, b) => b.trips - a.trips);
+    const areas = geo?.areas || [];
+    return (
+      <div className="space-y-3">
+        {areas.length === 0 && routes.length === 0 ? <EmptyNote>No area names in this period.</EmptyNote> : null}
+        {areas.length ? (
+          <PhoneRows label="Areas" empty="" rows={areas.map((r) => ({ id: r.area, title: r.area, value: String(r.trips), valueSub: r.trips === 1 ? 'trip' : 'trips', onOpen: () => onZone(r.area), openLabel: `Show only ${r.area}` }))} />
+        ) : null}
+        {routes.length ? (
+          <PhoneMore rows={routes} step={8}>
+            {(rows) => <BarRows title="From one area to another" rows={rows.map((r) => ({ label: `${r.from} → ${r.to}`, share: (r.trips / routes[0].trips) * 100, value: String(r.trips) }))} />}
+          </PhoneMore>
+        ) : null}
+      </div>
+    );
+  }
+  if (phone) {
+    return (
+      <div className="space-y-3">
+        <PhoneHelp
+          text={`${gps} of ${total} trips have a map location. Uber sends area names, not map locations.${geo?.deadhead?.trips ? ` Uber counted ${Number(geo.deadhead.km || 0).toFixed(1)} km driven without a passenger, on ${geo.deadhead.trips} trips.` : ''}`}
+        />
+        <PhoneChoice label="Show on the map" value={mode} onChange={setMode} items={[{ id: 'pickup', label: 'Pickups' }, { id: 'dropoff', label: 'Dropoffs' }]} />
+        {cells.length ? <div ref={mapRef} className="h-[420px] overflow-hidden rounded-[20px] border border-[#e9ecf5]" /> : <EmptyNote>No map locations for these trips.</EmptyNote>}
+      </div>
+    );
+  }
 
   return (
     <section className="space-y-3">

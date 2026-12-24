@@ -17,6 +17,7 @@ import {
   ShieldCheck,
   Wrench,
   type LucideIcon,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { useExpenseHubSpendBreakdown } from '../../../../hooks/useExpenseHub';
 import type { ExpenseDocument } from '../../../../types/expenseHub';
@@ -28,6 +29,9 @@ import { CarsBox, ListError, Pill, PlateBox, RowsSkeleton, StatusChip, hub } fro
 import { cardCls, ChoicePill, IconBtn, ink, NumberCard, quiet, RemoveChip, SearchBox, SectionTitle } from './hubLook';
 import { docState, STATUS_PARAM, weekBars, type StatusFilter } from './hubUi';
 import { useHubCars, useHubDocuments, type HubCar } from './hubData';
+import { BarIcon, NotOnPhone, PhoneActions, PhonePartsOff, PhoneSearch, usePhoneFrame } from '../../../phone/PhoneFrame';
+import { PhoneStats, type PhoneStat } from '../../../phone/PhoneStats';
+import { PhoneRow, PhoneRowCard } from '../../PhoneRow';
 
 type Nav = (page: string, periodHint?: { startYmd: string; endYmd: string }) => void;
 
@@ -100,7 +104,27 @@ function Kpis({ period, onReviewWaiting }: { period: SimplePeriod; onReviewWaiti
   const overdueAmount = overdueItems.reduce((s, d) => s + (Number(d.netAmount) || 0), 0);
   const firstDue = overdueItems.map((d) => String(d.dueDate || '')).filter(Boolean).sort()[0];
 
+  /** A number, "…" while it loads, or a tap to load it again. */
+  const stat = (label: string, q: { isLoading: boolean; isError: boolean; data?: unknown; refetch: () => unknown }, value: string, rest: Partial<PhoneStat> = {}): PhoneStat =>
+    q.isLoading
+      ? { label, value: '…' }
+      : q.isError && !q.data
+        ? { label, value: 'Try again', tone: 'bad', onClick: () => void q.refetch() }
+        : { label, value, ...rest };
+
   return (
+    <PhoneStats
+      items={[
+        stat('Spent', spend, jd(spent)),
+        stat(waitingCount ? `Waiting approval · ${waitingCount}` : 'Waiting approval', waiting, jd(waitingAmount), waitingCount ? { tone: 'warn', onClick: onReviewWaiting } : {}),
+        ...(overdueCount > 0 || (overdue.isError && !overdue.data)
+          ? [
+              stat(`Overdue${overdueCount ? ` · ${overdueCount}` : ''}`, overdue, jd(overdueAmount), { tone: 'bad' }),
+              stat('First due', overdue, firstDue ? dayLabel(firstDue) : 'No date'),
+            ]
+          : []),
+      ]}
+    >
     <section className="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:gap-6">
       <NumberCard
         label="Spent"
@@ -141,6 +165,7 @@ function Kpis({ period, onReviewWaiting }: { period: SimplePeriod; onReviewWaiti
         }
       />
     </section>
+    </PhoneStats>
   );
 }
 
@@ -323,6 +348,7 @@ function AllExpenses({
   onMore?: () => void;
 }) {
   const carsQuery = useHubCars();
+  const onPhone = usePhoneFrame() !== null;
   const [status, setStatus] = React.useState<StatusFilter>('all');
   const [carId, setCarId] = React.useState(initialVehicleId || 'all');
   const [searchInput, setSearchInput] = React.useState('');
@@ -413,13 +439,36 @@ function AllExpenses({
             </RemoveChip>
           </div>
         ) : null}
+        <PhoneSearch value={searchInput} onChange={setSearchInput} label="Search vendor or description">
         <div className="flex items-center gap-2.5">
           <SearchBox value={searchInput} onChange={setSearchInput} placeholder="Search vendor or description" />
           <IconBtn kind="filter" label="Filter expenses" dot={filtersOn} onClick={() => setFiltersOpen(true)} />
           {onMore ? <IconBtn kind="more" label="More Expense Hub actions" onClick={onMore} /> : null}
         </div>
-        <SectionTitle>All expenses</SectionTitle>
-        {listBody ?? (
+        </PhoneSearch>
+        <PhoneActions>
+          <BarIcon label="Filter expenses" icon={SlidersHorizontal} dot={filtersOn} aria-haspopup="dialog" onClick={() => setFiltersOpen(true)} />
+        </PhoneActions>
+        <NotOnPhone><SectionTitle>All expenses</SectionTitle></NotOnPhone>
+        {listBody ?? (onPhone ? (
+          <PhoneRowCard>
+            {items.map((d) => {
+              const n = d.allocations?.length || 0;
+              const car = n > 1 ? `${n} cars` : n === 1 ? cars.get(d.allocations[0].vehicleId)?.plate : '';
+              return (
+                <PhoneRow
+                  key={d.id}
+                  title={d.description}
+                  sub={[d.vendorName, dayLabel(d.incurredDate), car].filter(Boolean).join(' · ')}
+                  value={jd(d.netAmount)}
+                  under={<StatusChip state={docState(d)} />}
+                  openLabel={`Open ${d.description}`}
+                  onOpen={() => onOpenDetail(d.id)}
+                />
+              );
+            })}
+          </PhoneRowCard>
+        ) : (
           <div className="space-y-4">
             {items.map((d) => (
               <button
@@ -448,7 +497,7 @@ function AllExpenses({
               </button>
             ))}
           </div>
-        )}
+        ))}
         {pager}
       </section>
 
@@ -564,10 +613,12 @@ function NothingYet({ canCreate, onNewExpense }: { canCreate: boolean; onNewExpe
       message="Add your first bill. You can attach a photo of the receipt."
       action={
         canCreate ? (
-          <button type="button" className={cn(btn.secondary, 'mt-2')} onClick={onNewExpense}>
-            <Plus className="h-[18px] w-[18px]" aria-hidden />
-            New expense
-          </button>
+          <NotOnPhone>
+            <button type="button" className={cn(btn.secondary, 'mt-2')} onClick={onNewExpense}>
+              <Plus className="h-[18px] w-[18px]" aria-hidden />
+              New expense
+            </button>
+          </NotOnPhone>
         ) : null
       }
     />
@@ -615,7 +666,9 @@ export function ExpensesTab({
           <ByCategory period={period} onNavigate={onNavigate} />
           <SpentEachWeek period={period} />
         </section>
-        <AllExpenses period={period} initialVehicleId={initialVehicleId} onOpenDetail={onOpenDetail} onEmpty={setListEmpty} onMore={onMore} />
+        <PhonePartsOff off={nothingYet}>
+          <AllExpenses period={period} initialVehicleId={initialVehicleId} onOpenDetail={onOpenDetail} onEmpty={setListEmpty} onMore={onMore} />
+        </PhonePartsOff>
       </div>
 
       {/* Phone Spending summary sheet (Stitch screen 62) */}

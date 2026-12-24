@@ -1,28 +1,46 @@
 /**
  * Fleet Admin › Gas cards (docs/plans/jaa-pull-plan.md; Stitch "Roam Fleet Gas cards" WEB + PHONE).
  * Pull from Advance Fleet Card through the Roam staff reader, or upload a statement; both feed the
- * same import on the server. Desktop shows every card on one page; the phone opens Imports,
+ * same import on the server. Desktop has four tabs (Overview, History, By hand, Settings); the phone opens Imports,
  * Pull settings, Pull log, Upload and the last summary as their own screens (/admin/gas-cards/<view>).
+ * The money at the top is kept up to date with a saved JAA login (docs/plans/fleet-gas-card-daily.md).
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Button, ErrorState, Icon, LoadingRows, PageHeader } from '../revamp/ui';
+import { Button, ErrorState, Icon, LoadingRows, PageHeader, PillTabs } from '../revamp/ui';
 import { useAdminData } from '../revamp/adminData';
 import { companyName, companyId } from '../revamp/adminApi';
-import type { AdminRoute, GasCardsView } from '../revamp/adminRoute';
+import type { AdminRoute, GasCardsView, GasTab } from '../revamp/adminRoute';
 import { useIsPhone, usePhoneBar } from '../revamp/phoneBar';
-import { gasCardsApi, GasCardsError, type ImportRecord, type ImportResult, type JaaProgram, type LateLine, type LogRow, type OpenUnmatched, type Preview, type PullSettings } from './gasCardsApi';
-import { FileProblem, matchToDriverLogs, readStatementFile, saveDetailsStatement } from './gasCardsFiles';
-import { plural, timeOnly, whenFull, type ProblemAction } from './gasCardsFormat';
+import { gasCardsApi, GasCardsError, type ImportRecord, type ImportResult, type JaaProgram, type LogRow, type OpenUnmatched, type Preview, type PullSettings } from './gasCardsApi';
+import { FileProblem, readStatementFile, saveDetailsStatement } from './gasCardsFiles';
+import { jmd, plural, timeOnly, whenFull, type ProblemAction } from './gasCardsFormat';
+import { CardFeeCard, FleetsMoney, HomeRow, JaaLoginCard, LineDialog, MoneyCard, PaymentsCard, runLine, updateBlocked, UpdatesCard } from './GasCardsMoney';
+import { useJaaAuto } from './useJaaAuto';
 import { browserKind, useJaaPull } from './useJaaPull';
 import {
-  AccountChip, ImportsList, ProblemPanel, ProgressPanel, PullLog, SectionCard, StatusCard, SummaryPanel, UnmatchedList,
+  AccountChip, BottomBar, ImportsList, ProblemPanel, ProgressPanel, PullLog, SectionCard, StatusCard, SummaryPanel, UnmatchedList,
 } from './GasCardsParts';
 import { AddCardDialog, HowToDialog, MoreSheet, RemoveImportDialog, SettingsCard, UploadCheck, UploadPicker, type UploadPick } from './GasCardsDialogs';
 
 const UPLOAD_KIND_LABEL = { raw_csv: 'Transactions', statement_details: 'Statement details', statement_summary: 'Statement summary' } as const;
 
-export function GasCardsPage({ token, view, go }: { token: string; view?: GasCardsView; go: (r: AdminRoute) => void }) {
+type Tab = 'overview' | GasTab;
+/** Which desktop tab holds each part, so every old link still opens the right place. */
+const TAB_OF: Partial<Record<GasCardsView, Tab>> = {
+  history: 'history', updates: 'history', imports: 'history',
+  'by-hand': 'by-hand', upload: 'by-hand', settings: 'by-hand', log: 'by-hand', summary: 'by-hand',
+  setup: 'setup', login: 'setup', fee: 'setup',
+};
+const PHONE_VIEW: Partial<Record<GasCardsView, GasCardsView>> = { history: 'updates', 'by-hand': 'log', setup: 'login' };
+
+export function GasCardsPage({ token, view: asked, go }: { token: string; view?: GasCardsView; go: (r: AdminRoute) => void }) {
   const phone = useIsPhone();
+  const view = phone && asked ? PHONE_VIEW[asked] ?? asked : asked;
+  const tab: Tab = (view && TAB_OF[view]) || 'overview';
+  // Settings and By hand stay on the page once opened, so a tab change never wipes what is being typed.
+  const [opened, setOpened] = useState<Tab[]>([]);
+  useEffect(() => setOpened((o) => (o.includes(tab) ? o : [...o, tab])), [tab]);
+  const openTab = (t: Tab) => go(t === 'overview' ? { page: 'gas-cards' } : { page: 'gas-cards', view: t });
   const { customers } = useAdminData();
   const [imports, setImports] = useState<ImportRecord[] | null>(null);
   const [unmatched, setUnmatched] = useState<OpenUnmatched[]>([]);
@@ -44,7 +62,15 @@ export function GasCardsPage({ token, view, go }: { token: string; view?: GasCar
     }
   }, [token]);
 
-  const pull = useJaaPull({ token, onChanged: () => void loadLists() });
+  const money = useJaaAuto({
+    token,
+    onUpdated: (run) => {
+      void loadLists();
+      if (run.outcome === 'done') setNote({ tone: 'ok', text: `Updated: ${runLine(run)}.` });
+    },
+  });
+  const { auto, load: loadMoney } = money;
+  const pull = useJaaPull({ token, onChanged: () => { void loadLists(); void loadMoney(); } });
   const { status, statusError, panel, setPanel, ext } = pull;
 
   useEffect(() => {
@@ -117,7 +143,7 @@ export function GasCardsPage({ token, view, go }: { token: string; view?: GasCar
   const closeUpload = () => {
     setUploadOpen(false);
     setCheck(null);
-    if (view === 'upload') go({ page: 'gas-cards' });
+    if (view === 'upload') go(phone ? { page: 'gas-cards' } : { page: 'gas-cards', view: 'by-hand' });
   };
 
   const checkFile = async () => {
@@ -146,6 +172,7 @@ export function GasCardsPage({ token, view, go }: { token: string; view?: GasCar
   const saveUpload = async () => {
     if (!check || !pick.file) return;
     setUploadBusy(true);
+    setUploadError(null);
     try {
       const skipKeys = check.preview.lines.filter((l) => l.state === 'unmatched' && !keep.has(l.key)).map((l) => l.key);
       const result: ImportResult = await gasCardsApi.upload(token, { fileText: check.fileText, fileName: pick.file.name, skipKeys, statementWeek: pick.week || null });
@@ -156,19 +183,14 @@ export function GasCardsPage({ token, view, go }: { token: string; view?: GasCar
           /* the fills are saved; the statement totals can be uploaded again */
         }
       }
-      let late: LateLine[] = [];
-      try {
-        late = await matchToDriverLogs(result.savedEntries || []);
-      } catch {
-        /* matching can be run again from the fuel screens */
-      }
       const dates = result.dates || [];
       setCheck(null);
-      setPanel({ kind: 'summary', source: 'upload', result, late, from: dates[0] || null, to: dates[dates.length - 1] || null, finishedAt: new Date().toISOString() });
+      setPanel({ kind: 'summary', source: 'upload', result, late: result.late || [], from: dates[0] || null, to: dates[dates.length - 1] || null, finishedAt: new Date().toISOString() });
       if (phone) go({ page: 'gas-cards', view: 'summary' });
-      else if (view === 'upload') go({ page: 'gas-cards' });
+      else if (view === 'upload') openTab('by-hand');
       void pull.loadStatus();
       void loadLists();
+      void loadMoney();
     } catch (e) {
       setUploadError(e instanceof Error ? e.message : "Couldn't save. Nothing was saved; try again.");
     } finally {
@@ -187,24 +209,39 @@ export function GasCardsPage({ token, view, go }: { token: string; view?: GasCar
 
   const bringIn = async (rows: OpenUnmatched[]) => {
     let saved = 0;
-    const entries: Array<Record<string, unknown>> = [];
+    let why = '';
     for (const r of rows) {
       try {
         const res = await gasCardsApi.resolve(token, r.id);
         if (res.saved) saved += 1;
-        if (res.entry) entries.push(res.entry);
-      } catch {
-        /* stays waiting; Retry tries again */
+      } catch (e) {
+        // Stays waiting; Retry tries again.
+        if (e instanceof GasCardsError && e.code === 'JAA_NO_FLEET') why = e.message;
       }
     }
-    if (entries.length) {
-      try {
-        await matchToDriverLogs(entries);
-      } catch {
-        /* matching can be run again */
-      }
+    void loadMoney();
+    return { saved, why };
+  };
+
+  // A line only staff can judge: fuel, or not ours.
+  const [held, setHeld] = useState<{ row: OpenUnmatched; action: 'fuel' | 'leave' } | null>(null);
+  const [heldBusy, setHeldBusy] = useState(false);
+  const settleHeld = async () => {
+    if (!held) return;
+    setHeldBusy(true);
+    try {
+      if (held.action === 'fuel') await gasCardsApi.resolve(token, held.row.id, true);
+      else await gasCardsApi.leaveOut(token, held.row.id);
+      setNote({ tone: 'ok', text: held.action === 'fuel' ? 'Saved as fuel.' : 'Line left out.' });
+    } catch (e) {
+      const missing = e instanceof GasCardsError && e.code === 'JAA_CARD_STILL_MISSING';
+      setNote({ tone: 'bad', text: missing ? 'No fleet has this card. Add the card first.' : e instanceof Error ? e.message : "Couldn't save. Try again." });
+    } finally {
+      setHeldBusy(false);
+      setHeld(null);
+      void loadLists();
+      void loadMoney();
     }
-    return saved;
   };
 
   const addCard = async (orgId: string, vehicleId: string) => {
@@ -213,8 +250,8 @@ export function GasCardsPage({ token, view, go }: { token: string; view?: GasCar
     setAddBusy(true);
     try {
       await gasCardsApi.addCard(token, { cardNumber: addFor, organizationId: orgId, assignedVehicleId: vehicleId, jaaCompanyCode: program?.companyCode || rows[0]?.companyCode || '' });
-      const saved = await bringIn(rows);
-      setNote({ tone: 'ok', text: `Card added. ${plural(saved, 'fill')} brought in.` });
+      const { saved, why } = await bringIn(rows);
+      setNote({ tone: 'ok', text: `Card added. ${plural(saved, 'fill')} brought in.${why ? ` ${why}` : ''}` });
       setAddFor(null);
     } catch (e) {
       setNote({ tone: 'bad', text: e instanceof Error ? e.message : "Couldn't add the card." });
@@ -226,9 +263,9 @@ export function GasCardsPage({ token, view, go }: { token: string; view?: GasCar
 
   const retry = async (row: OpenUnmatched) => {
     setRetryId(row.id);
-    const saved = await bringIn([row]);
+    const { saved, why } = await bringIn([row]);
     setRetryId(null);
-    setNote(saved ? { tone: 'ok', text: 'Fill brought in.' } : { tone: 'bad', text: `Card ${row.cardCode} still isn't in Roam. Add the card first.` });
+    setNote(saved ? { tone: 'ok', text: 'Fill brought in.' } : { tone: 'bad', text: why || `Card ${row.cardCode} still isn't in Roam. Add the card first.` });
     void loadLists();
   };
 
@@ -238,6 +275,7 @@ export function GasCardsPage({ token, view, go }: { token: string; view?: GasCar
     try {
       await gasCardsApi.removeImport(token, removeRec.id);
       setNote({ tone: 'ok', text: 'Import removed.' });
+      void loadMoney();
       setRemoveRec(null);
     } catch (e) {
       setNote({ tone: 'bad', text: e instanceof Error ? e.message : "Couldn't remove the import." });
@@ -297,7 +335,8 @@ export function GasCardsPage({ token, view, go }: { token: string; view?: GasCar
 
   /* ── Phone top bar ───────────────────────────────────────────────────── */
   const backHome = () => go({ page: 'gas-cards' });
-  const phoneTitle = view === 'imports' ? 'Imports' : view === 'settings' ? 'Pull settings' : view === 'log' ? 'Pull log' : view === 'upload' ? (check ? 'Check before saving' : 'Upload statement') : view === 'summary' ? 'Last pull' : 'Gas cards';
+  const phoneTitle = view === 'imports' ? 'Imports' : view === 'settings' ? 'Pull settings' : view === 'log' ? 'Pull log' : view === 'upload' ? (check ? 'Check before saving' : 'Upload statement') : view === 'summary' ? 'Last pull'
+    : view === 'fleets' ? "Fleets' money" : view === 'payments' ? 'Payments to JAA' : view === 'login' ? 'JAA login' : view === 'fee' ? 'Card fee' : view === 'updates' ? 'Updates' : 'Gas cards';
   usePhoneBar(
     phone
       ? {
@@ -347,8 +386,22 @@ export function GasCardsPage({ token, view, go }: { token: string; view?: GasCar
       <ProblemPanel {...panel} phone={phone} onAction={problemAction} onClose={() => setPanel(null)} />
     ) : null;
 
+  const updateNow = async () => {
+    const problem = await money.updateNow();
+    if (problem) setNote({ tone: 'bad', text: problem });
+  };
+  const say = (t: string) => setNote({ tone: 'ok', text: t });
+  /** The money parts: loading, couldn't load, or the part itself. */
+  const withMoney = (draw: (a: NonNullable<typeof auto>) => React.ReactNode) =>
+    auto ? draw(auto) : money.error ? <ErrorState title="Couldn't load the JAA money" onRetry={() => void loadMoney()} /> : <LoadingRows rows={2} />;
+  const toLogin = () => {
+    if (phone) go({ page: 'gas-cards', view: 'login' });
+    else openTab('setup');
+  };
+
   const dialogs = (
     <>
+      {held ? <LineDialog phone={phone} action={held.action} amount={held.row.amount} busy={heldBusy} onClose={() => setHeld(null)} onConfirm={() => void settleHeld()} /> : null}
       {showUpload && !phone && !check ? (
         <UploadPicker phone={false} pick={pick} setPick={setPick} busy={uploadBusy} error={uploadError} onCheck={() => void checkFile()} onClose={closeUpload} />
       ) : null}
@@ -363,19 +416,26 @@ export function GasCardsPage({ token, view, go }: { token: string; view?: GasCar
           settings={status.settings}
           lastPullAt={status.lastRun?.finishedAt || status.lastRun?.startedAt || null}
           onClose={() => setMore(false)}
-          onPick={(v) => { setMore(false); go({ page: 'gas-cards', view: v }); }}
+          onPick={(v) => { setMore(false); if (v === 'upload') openUpload(); else go({ page: 'gas-cards', view: v }); }}
         />
       ) : null}
     </>
   );
+
+  const last = status.lastRun;
 
   /* Phone sub-screens */
   if (phone && view) {
     let body: React.ReactNode = null;
     if (view === 'imports') body = imports ? <ImportsList rows={imports} phone onRemove={setRemoveRec} /> : <LoadingRows rows={3} />;
     else if (view === 'settings') body = <SettingsCard phone settings={status.settings} onSave={saveSettings} />;
+    else if (view === 'fleets') body = withMoney((a) => <FleetsMoney phone auto={a} fleetName={fleetName} />);
+    else if (view === 'payments') body = withMoney((a) => <PaymentsCard phone auto={a} fleetName={fleetName} change={money.change} say={say} />);
+    else if (view === 'login') body = withMoney((a) => <JaaLoginCard phone auto={a} change={money.change} say={say} />);
+    else if (view === 'fee') body = withMoney((a) => <CardFeeCard phone auto={a} change={money.change} say={say} />);
+    else if (view === 'updates') body = withMoney((a) => <UpdatesCard phone auto={a} />);
     else if (view === 'log')
-      body = <PullLog rows={log.rows} phone page={log.page} hasMore={!!log.next} loading={log.loading} onPrev={() => {}} onNext={() => void loadLog(log.page + 1, log.cursors, true)} />;
+      body = <div className="space-y-4"><StatusCard phone status={status} account={account} pullReason={pullReason} pullDisabled starting={false} extMissing={false} onPull={() => {}} onUpload={openUpload} onHowTo={() => setHowTo('add')} tiles={tiles} />{last ? <LastPull last={last} onOpen={() => go({ page: 'gas-cards', view: 'summary' })} /> : null}<PullLog rows={log.rows} phone page={log.page} hasMore={!!log.next} loading={log.loading} onPrev={() => {}} onNext={() => void loadLog(log.page + 1, log.cursors, true)} /></div>;
     else if (view === 'upload')
       body = check ? (
         <UploadCheck phone preview={check.preview} fileName={pick.file?.name || ''} week={pick.week} kindLabel={UPLOAD_KIND_LABEL[pick.kind]} keep={keep} setKeep={setKeep} busy={uploadBusy} fleetName={fleetName} onBack={() => setCheck(null)} onSave={() => void saveUpload()} />
@@ -406,76 +466,145 @@ export function GasCardsPage({ token, view, go }: { token: string; view?: GasCar
 
   /* Phone home */
   if (phone) {
-    const last = status.lastRun;
+    const toShare = auto?.check?.waitingCount ?? 0;
     return (
       <div data-testid="jaa-page" className="space-y-4">
         {noteBar}
-        <StatusCard phone status={status} account={account} pullReason={pullReason} pullDisabled starting={false} extMissing={false} onPull={() => {}} onUpload={openUpload} onHowTo={() => setHowTo('add')} tiles={tiles} />
-        {panel?.kind === 'progress' || panel?.kind === 'problem' ? panelNode : null}
-        {listsError ? <ErrorState title="Couldn't load gas cards" onRetry={() => void loadLists()} /> : <UnmatchedList rows={unmatched} phone busyId={retryId} onAddCard={setAddFor} onRetry={(r) => void retry(r)} />}
-        {last ? (
-          <SectionCard className="p-5" testId="jaa-last-pull">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <h2 className="fa-head text-[18px] font-bold text-[#0f172a]">Last pull</h2>
-                <p className="text-[14px] text-[#475569]">{whenFull(last.finishedAt || last.startedAt)}{last.startedByName ? ` · ${last.startedByName}` : ''}</p>
-              </div>
-              <Button size="sm" onClick={() => go({ page: 'gas-cards', view: 'summary' })}>See summary</Button>
+        {withMoney((a) => (
+          <>
+            <MoneyCard phone auto={a} linesWaiting={unmatched.length} starting={money.starting} onUpdate={() => void updateNow()} onSetUp={toLogin} />
+            <div className="fa-card overflow-hidden">
+              <HomeRow icon="account_balance_wallet" tone="teal" title="Fleets' money" sub={plural(a.fleets.length, 'fleet')} onClick={() => go({ page: 'gas-cards', view: 'fleets' })} testId="gc-go-fleets" />
+              <HomeRow icon="payments" tone={toShare ? 'amber' : 'sky'} title="Payments to JAA" sub={toShare ? `${toShare} to share · ${jmd(a.check?.waiting ?? 0)}` : 'All shared'} onClick={() => go({ page: 'gas-cards', view: 'payments' })} testId="gc-go-payments" />
+              <HomeRow icon="history" tone="indigo" title="Updates" sub={a.runs[0] ? runLine(a.runs[0]) : 'None yet'} onClick={() => go({ page: 'gas-cards', view: 'updates' })} testId="gc-go-updates" />
             </div>
-          </SectionCard>
+          </>
+        ))}
+        {panel?.kind === 'progress' || panel?.kind === 'problem' ? panelNode : null}
+        {listsError ? <ErrorState title="Couldn't load gas cards" onRetry={() => void loadLists()} /> : <UnmatchedList rows={unmatched} phone busyId={retryId} onAddCard={setAddFor} onRetry={(r) => void retry(r)} onHeld={(row, action) => setHeld({ row, action })} />}
+        {auto ? (
+          <BottomBar>
+            {auto.loginState === 'none' || auto.loginState === 'refused'
+              ? <Button kind="primary" icon="key" className="w-full" onClick={toLogin} data-testid="gc-set-up">{auto.loginState === 'none' ? 'Add JAA login' : 'Save login again'}</Button>
+              : <Button kind="primary" icon="sync" className="w-full" disabled={!!updateBlocked(auto) || money.starting} onClick={() => void updateNow()} data-testid="gc-update" change>{auto.running || money.starting ? 'Updating…' : 'Update now'}</Button>}
+          </BottomBar>
         ) : null}
-        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[#e2e8f0] bg-white/95 px-4 pb-5 pt-3 backdrop-blur">
-          <Button kind="primary" icon="cloud_upload" className="w-full" onClick={openUpload} data-testid="jaa-upload-button">Upload statement</Button>
-        </div>
         {dialogs}
       </div>
     );
   }
 
   /* Desktop and tablet */
+  const elsewhere = check ? (uploadError ? "The upload wasn't saved." : uploadBusy ? 'The upload is being saved.' : 'An upload is waiting to be saved.')
+    : !panel ? null
+      : panel.kind === 'progress' ? 'A pull is running.'
+        : panel.kind === 'problem' ? 'The last pull stopped.'
+          : panel.source === 'upload' ? 'The upload is saved.' : 'The pull is done.';
   return (
     <div data-testid="jaa-page">
       <PageHeader title="Gas cards" subtitle="Advance Fleet Card fills for every fleet with a Roam card." actions={account ? <AccountChip label={account} /> : undefined} />
+      <div className="mb-6" data-testid="gc-tabs">
+        <PillTabs<Tab>
+          tabs={[
+            { id: 'overview', label: 'Overview', count: unmatched.length + (auto?.check?.waitingCount ?? 0) || undefined },
+            { id: 'history', label: 'History' },
+            { id: 'by-hand', label: 'By hand' },
+            { id: 'setup', label: 'Settings' },
+          ]}
+          value={tab}
+          onChange={openTab}
+        />
+      </div>
       {noteBar}
-      <div className="space-y-6">
-        <StatusCard
-          phone={false}
-          status={status}
-          account={account}
-          pullReason={pullReason}
-          pullDisabled={pullDisabled}
-          starting={pull.starting}
-          extMissing={extMissing}
-          onPull={() => void pull.startPull()}
-          onUpload={openUpload}
-          onHowTo={() => setHowTo('add')}
-          tiles={tiles}
-        />
-        {panelNode}
-        {check ? (
-          <UploadCheck phone={false} preview={check.preview} fileName={pick.file?.name || ''} week={pick.week} kindLabel={UPLOAD_KIND_LABEL[pick.kind]} keep={keep} setKeep={setKeep} busy={uploadBusy} fleetName={fleetName} onBack={() => { setCheck(null); setUploadOpen(true); }} onSave={() => void saveUpload()} />
-        ) : null}
-        {check && uploadError ? <p className="rounded-[12px] bg-[#fff1f2] p-3 text-[14px] text-[#be123c]" role="alert">{uploadError}</p> : null}
-        {listsError ? (
-          <ErrorState title="Couldn't load gas cards" onRetry={() => void loadLists()} />
-        ) : (
+      {elsewhere && tab !== 'by-hand' ? (
+        <div className="mb-6 flex items-center justify-between gap-3 rounded-[16px] bg-[#eef2ff] px-4 py-3 text-[15px] font-semibold text-[#3730a3]" data-testid="gc-pull-elsewhere">
+          <span>{elsewhere}</span>
+          <Button size="sm" onClick={() => openTab('by-hand')}>See it</Button>
+        </div>
+      ) : null}
+      <div className="space-y-6" data-testid={`gc-tab-${tab}`}>
+        {tab === 'overview' ? (
           <>
-            <UnmatchedList rows={unmatched} phone={false} busyId={retryId} onAddCard={setAddFor} onRetry={(r) => void retry(r)} />
-            {imports ? <ImportsList rows={imports} phone={false} onRemove={setRemoveRec} /> : <LoadingRows rows={3} />}
+            {withMoney((a) => (
+              <MoneyCard phone={false} auto={a} linesWaiting={unmatched.length} starting={money.starting} onUpdate={() => void updateNow()} onSetUp={toLogin} />
+            ))}
+            {listsError ? (
+              <ErrorState title="Couldn't load the waiting lines" onRetry={() => void loadLists()} />
+            ) : unmatched.length ? (
+              <UnmatchedList rows={unmatched} phone={false} busyId={retryId} onAddCard={setAddFor} onRetry={(r) => void retry(r)} onHeld={(row, action) => setHeld({ row, action })} />
+            ) : null}
+            {auto ? (
+              <div className="grid items-start gap-6 lg:grid-cols-2">
+                <FleetsMoney phone={false} auto={auto} fleetName={fleetName} />
+                <PaymentsCard phone={false} auto={auto} fleetName={fleetName} change={money.change} say={say} />
+              </div>
+            ) : null}
           </>
-        )}
-        <SettingsCard phone={false} settings={status.settings} onSave={saveSettings} />
-        <PullLog
-          rows={log.rows}
-          phone={false}
-          page={log.page}
-          hasMore={!!log.next}
-          loading={log.loading}
-          onPrev={() => void loadLog(Math.max(0, log.page - 1), log.cursors)}
-          onNext={() => void loadLog(log.page + 1, log.cursors)}
-        />
+        ) : tab === 'history' ? (
+          <>
+            {withMoney((a) => <UpdatesCard phone={false} auto={a} />)}
+            {listsError ? <ErrorState title="Couldn't load the imports" onRetry={() => void loadLists()} />
+              : imports ? <ImportsList rows={imports} phone={false} onRemove={setRemoveRec} /> : <LoadingRows rows={3} />}
+          </>
+        ) : null}
+        {tab === 'setup' || (auto && opened.includes('setup')) ? (
+          <div hidden={tab !== 'setup'}>
+            {withMoney((a) => (
+              <div className="grid items-start gap-6 lg:grid-cols-2">
+                <JaaLoginCard phone={false} auto={a} change={money.change} say={say} />
+                <CardFeeCard phone={false} auto={a} change={money.change} say={say} />
+              </div>
+            ))}
+          </div>
+        ) : null}
+        {tab === 'by-hand' || opened.includes('by-hand') ? (
+          <div hidden={tab !== 'by-hand'} className="space-y-6">
+            <StatusCard
+              phone={false}
+              status={status}
+              account={account}
+              pullReason={pullReason}
+              pullDisabled={pullDisabled}
+              starting={pull.starting}
+              extMissing={extMissing}
+              onPull={() => void pull.startPull()}
+              onUpload={openUpload}
+              onHowTo={() => setHowTo('add')}
+              tiles={tiles}
+            />
+            {panelNode}
+            {check ? (
+              <UploadCheck phone={false} preview={check.preview} fileName={pick.file?.name || ''} week={pick.week} kindLabel={UPLOAD_KIND_LABEL[pick.kind]} keep={keep} setKeep={setKeep} busy={uploadBusy} fleetName={fleetName} onBack={() => { setCheck(null); setUploadOpen(true); }} onSave={() => void saveUpload()} />
+            ) : null}
+            {check && uploadError ? <p className="rounded-[12px] bg-[#fff1f2] p-3 text-[14px] text-[#be123c]" role="alert">{uploadError}</p> : null}
+            <PullLog
+              rows={log.rows}
+              phone={false}
+              page={log.page}
+              hasMore={!!log.next}
+              loading={log.loading}
+              onPrev={() => void loadLog(Math.max(0, log.page - 1), log.cursors)}
+              onNext={() => void loadLog(log.page + 1, log.cursors)}
+            />
+            <SettingsCard phone={false} settings={status.settings} onSave={saveSettings} />
+          </div>
+        ) : null}
       </div>
       {dialogs}
     </div>
+  );
+}
+
+function LastPull({ last, onOpen }: { last: { finishedAt?: string | null; startedAt: string; startedByName?: string | null }; onOpen: () => void }) {
+  return (
+    <SectionCard className="p-5" testId="jaa-last-pull">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h2 className="fa-head text-[18px] font-bold text-[#0f172a]">Last pull</h2>
+          <p className="text-[14px] text-[#475569]">{whenFull(last.finishedAt || last.startedAt)}{last.startedByName ? ` · ${last.startedByName}` : ''}</p>
+        </div>
+        <Button size="sm" onClick={onOpen}>See summary</Button>
+      </div>
+    </SectionCard>
   );
 }

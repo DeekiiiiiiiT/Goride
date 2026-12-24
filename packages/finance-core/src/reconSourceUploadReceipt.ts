@@ -2,6 +2,8 @@
  * WRA-70 — Step 1 upload receipt lines (pure formatters).
  */
 export type ReconSourceLastUpload = {
+  /** Filled by a T-Tag pull, not an uploaded file. */
+  fromTtagPull?: boolean;
   uploadedAt: string;
   fileName: string | null;
   rowCount: number | null;
@@ -51,6 +53,12 @@ export function formatUploadReceiptLine(
   const time = Number.isFinite(when.getTime())
     ? when.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone })
     : last.uploadedAt;
+  if (last.fromTtagPull) {
+    const day = Number.isFinite(when.getTime())
+      ? `${when.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone }).replace(',', '')}, `
+      : '';
+    return `Pulled from T-Tag ${day}${time}`;
+  }
   const name = (last.fileName || 'upload').trim();
   const rows =
   last.rowCount != null && Number.isFinite(last.rowCount)

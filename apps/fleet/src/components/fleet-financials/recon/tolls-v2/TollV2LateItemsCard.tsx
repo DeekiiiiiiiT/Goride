@@ -1,4 +1,5 @@
 import React from 'react';
+import { PhoneHelp } from '../../../phone/PhoneFrame';
 import { AlertTriangle, Clock, RotateCcw, Tag } from 'lucide-react';
 import { formatWeekTitle } from '../weekListFormat';
 import { TollV2PrimaryButton } from './TollV2Buttons';
@@ -34,7 +35,8 @@ export function TollV2LateItemsCard({
           {items.length}
         </span>
       </div>
-      <p className="mt-1 text-[15px] text-[#475569]">
+      <PhoneHelp text="Arrived after this week was sealed: these belong to this week but came in late. They move into the week that's open now, so this week's numbers never change." />
+      <p className="mt-1 text-[15px] text-[#475569] max-md:hidden">
         These belong to this week but came in late. They move into the week that&apos;s open now, so this
         week&apos;s numbers never change.
       </p>

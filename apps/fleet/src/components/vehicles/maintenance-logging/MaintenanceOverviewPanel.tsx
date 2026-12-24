@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { ChevronRight, Loader2, MoreHorizontal, MoreVertical, Search, SlidersHorizontal, X } from "lucide-react";
+import { ChevronRight, Loader2, MoreVertical, Search, SlidersHorizontal, X } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "../../ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../../ui/dropdown-menu";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "../../ui/sheet";
@@ -8,7 +8,10 @@ import { useIsMobile } from "../../ui/use-mobile";
 import { cn } from "../../ui/utils";
 import { formatMaintenanceDisplayDate } from "../../../utils/maintenanceDisplayFormat";
 import { FoundToDoChip } from "./FoundByInspection";
-import { btn, headingFont, MCard, MChip, PlateBox, sheetOnPhone, StatCard, StateNoMatch } from "./maintLook";
+import { btn, headingFont, MCard, MChip, PlateBox, sheetOnPhone, StateNoMatch } from "./maintLook";
+import { BarIcon, PhoneActions, PhoneSearch } from "../../phone/PhoneFrame";
+import { PhoneStats } from "../../phone/PhoneStats";
+import { PhoneRow } from "../../settings/PhoneRow";
 
 export { MaintenanceHubKpiCards } from "./MaintenanceHubKpiCards";
 export type { MaintenanceHubKpiProps } from "./MaintenanceHubKpiCards";
@@ -259,7 +262,7 @@ export function MaintenanceOverviewPanel({
       <input
         value={filter}
         onChange={(e) => setFilter(e.target.value)}
-        placeholder={phone ? "Search plate or model" : "Search plate, make or model"}
+        placeholder="Search plate, make or model"
         className="h-[52px] w-full rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white pl-12 pr-11 text-[15px] text-[#0b1026] placeholder:text-[#94a3b8] focus:border-[#4f46e5] focus:outline-none focus:ring-[3px] focus:ring-[#c7d2fe] dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100 md:h-12"
       />
       {filter ? (
@@ -290,100 +293,56 @@ export function MaintenanceOverviewPanel({
   };
 
   return (
-    <div className="flex w-full max-w-full flex-col gap-5">
+    <div className="flex w-full max-w-full flex-col gap-5 max-md:gap-3">
       {phone ? (
         <>
-          <p className="-mt-2 text-[15px] text-[#475569] dark:text-slate-400">What&apos;s due on each car, most urgent first.</p>
-          <div className="grid grid-cols-3 gap-3">
-            <StatCard compact tone="rose" icon={<Sym name="warning" />} value={phoneCounts?.overdue ?? counts.overdue} label="Overdue service" />
-            <StatCard compact tone="violet" icon={<Sym name="help" />} value={phoneCounts ? phoneCounts.unknownParts ?? 0 : counts.unknown} label="Last done unknown" />
-            <StatCard compact tone="slate" icon={<Sym name="speed" />} value={phoneCounts?.noOdometer ?? counts.odometer} label="No odometer reading" />
-          </div>
-          <div className="flex items-center gap-3">
-            {searchBox}
-            <button
-              type="button"
-              onClick={() => setFilterSheetOpen(true)}
-              aria-label={scheduleFilter !== "all" ? "Filters, 1 on" : "Filters"}
-              aria-haspopup="dialog"
-              className="relative inline-flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white text-[#0b1026] dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
-            >
-              <SlidersHorizontal className="h-5 w-5" aria-hidden />
-              {scheduleFilter !== "all" ? <span aria-hidden className="absolute right-2.5 top-2.5 h-2.5 w-2.5 rounded-full bg-[#4f46e5]" /> : null}
-            </button>
-          </div>
-          {scheduleFilter !== "all" ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#e0e7ff] pl-3 text-[13px] font-semibold text-[#4338ca]">
-                {SCHEDULE_FILTER_CHIPS.find((c) => c.id === scheduleFilter)?.label}
-                <button type="button" onClick={() => setScheduleFilter("all")} aria-label="Remove filter" className="inline-flex h-11 w-11 items-center justify-center rounded-full">
-                  <X className="h-4 w-4" />
-                </button>
-              </span>
-              <button type="button" onClick={clearAll} className="min-h-[44px] px-2 text-[14px] font-semibold text-[#4f46e5]">
-                Clear all filters
-              </button>
-            </div>
-          ) : null}
-
+          <PhoneSearch value={filter} onChange={setFilter} label="Search plate or model" />
+          <PhoneActions order={5}>
+            <BarIcon label={scheduleFilter !== "all" ? "Filters, 1 on" : "Filters"} icon={SlidersHorizontal} dot={scheduleFilter !== "all"} aria-haspopup="dialog" onClick={() => setFilterSheetOpen(true)} />
+          </PhoneActions>
+          <PhoneStats
+            items={[
+              { label: "Overdue", value: phoneCounts?.overdue ?? counts.overdue, tone: (phoneCounts?.overdue ?? counts.overdue) ? "bad" : undefined },
+              { label: "No history", value: phoneCounts ? phoneCounts.unknownParts ?? 0 : counts.unknown },
+              { label: "No odometer", value: phoneCounts?.noOdometer ?? counts.odometer, tone: (phoneCounts?.noOdometer ?? counts.odometer) ? "warn" : undefined },
+            ]}
+          />
           {filtered.length === 0 ? (
             <MCard>
               <StateNoMatch message="No cars match your search or filter." onClear={clearAll} />
             </MCard>
           ) : (
-            <ul className="space-y-4" data-testid="mm-overview-phone-cards">
+            <ul className="space-y-2.5" data-testid="mm-overview-phone-cards">
               {shown.map((row) => {
                 const o = odoLine(row);
-                const needsOdo = needsOdoOf(row);
+                const found = foundByVehicle?.[row.vehicleId] ?? 0;
+                const name = `${vehicleTitle(row)} ${row.licensePlate ?? ""}`.trim();
                 return (
                   <li key={row.vehicleId}>
-                    <MCard className="space-y-3 !p-5">
-                      <div className="flex items-start gap-2">
-                        <PlateBox plate={row.licensePlate} />
-                        <span className="min-w-0 flex-1 truncate text-[17px] font-bold leading-6 text-[#0b1026] dark:text-slate-50" style={headingFont}>
-                          {vehicleTitle(row)}
-                        </span>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        {row.doNotDrive ? <MChip tone="rose">Do not drive</MChip> : null}
-                        <StatusChip status={row.fleetStatus} attention={attentionOf(row)} />
-                      </div>
-                      <p className="text-[15px] font-semibold text-[#0b1026] dark:text-slate-100">
-                        {o.km ?? "No reading yet"}
-                        {o.read ? <span className="ml-2 text-[13px] font-normal text-[#64748b]">{o.read}</span> : null}
-                      </p>
-                      {nextDueText(row) !== "—" ? <p className="text-[14px] text-[#0b1026] dark:text-slate-200">{nextDueText(row)}</p> : null}
-                      {(row.dueCounts?.overdue ?? 0) + (row.dueCounts?.dueSoon ?? 0) + (foundByVehicle?.[row.vehicleId] ?? 0) > 0 ? dueChips(row) : null}
-                      <p className="text-[13px] text-[#64748b]">
-                        {row.lastService?.date ? `Last service ${lastServiceLine(row)}` : "Never serviced"}
-                      </p>
-                      <div className="flex gap-3 pt-1">
-                        {needsOdo ? (
-                          <button type="button" className={cn(btn.primary, "flex-1")} onClick={() => onLogOdometer(row.vehicleId)}>
-                            <Sym name="speed" />
-                            Log odometer
-                          </button>
-                        ) : (
-                          <button type="button" className={cn(btn.secondary, "flex-1")} onClick={() => onOpenDueDrawer(row.vehicleId)}>
-                            View due items
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => setActionsFor(row)}
-                          aria-label={`More actions for ${vehicleTitle(row)} ${row.licensePlate ?? ""}`.trim()}
-                          className="inline-flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white text-[#0b1026] dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
-                        >
-                          <MoreHorizontal className="h-5 w-5" aria-hidden />
-                        </button>
-                      </div>
-                    </MCard>
+                    <PhoneRow
+                      title={vehicleTitle(row)}
+                      chip={<PlateBox plate={row.licensePlate} />}
+                      sub={
+                        <>
+                          <span className="block">{[o.km ?? "No reading yet", row.nextDueSummary].filter(Boolean).join(" · ")}</span>
+                          <span className="mt-1 flex flex-wrap items-center gap-1.5">
+                            {row.doNotDrive ? <MChip tone="rose">Do not drive</MChip> : null}
+                            <StatusChip status={row.fleetStatus} attention={attentionOf(row)} />
+                            {found ? <MChip tone="amber">{found} to do</MChip> : null}
+                          </span>
+                        </>
+                      }
+                      onClick={() => onOpenDueDrawer(row.vehicleId)}
+                      label={`View due items for ${name}`}
+                      onMore={() => setActionsFor(row)}
+                      moreLabel={`More actions for ${name}`}
+                    />
                   </li>
                 );
               })}
             </ul>
           )}
-          {filtered.length > 0 ? pager : null}
+          {pages > 1 ? pager : null}
         </>
       ) : (
         <MCard className="!p-6">
@@ -541,7 +500,7 @@ export function MaintenanceOverviewPanel({
         </MCard>
       )}
 
-      {onGoToVehicles ? (
+      {onGoToVehicles && !phone ? (
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <span className="flex items-center gap-2 text-[13px] text-[#475569] dark:text-slate-400">
             <span aria-hidden className="h-2 w-2 rounded-full bg-[#059669]" />
@@ -559,7 +518,7 @@ export function MaintenanceOverviewPanel({
         <SheetContent
           side="bottom"
           hideCloseButton
-          className="rfd rfd-dialog max-h-[90dvh] gap-0 overflow-y-auto rounded-t-[28px] border-0 !bg-white !px-5 !pb-[max(24px,env(safe-area-inset-bottom,0px))] !pt-3 dark:!bg-slate-900"
+          className="rfd rfd-dialog max-h-[90dvh] gap-0 overflow-y-auto rounded-t-[28px] border-0 !bg-white !px-5 !pb-[max(24px,var(--safe-b))] !pt-3 dark:!bg-slate-900"
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
           <SheetGrabber />

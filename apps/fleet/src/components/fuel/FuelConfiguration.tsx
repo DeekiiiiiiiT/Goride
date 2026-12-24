@@ -7,6 +7,7 @@ import { FuelDualApprovalSettingsPanel } from './FuelDualApprovalSettingsPanel';
 import type { FuelScenario } from '../../types/fuel';
 import { useQuery } from '@tanstack/react-query';
 import { TollPolicyTab, TOLL_SETTINGS_KEY, fetchTollSettings } from '../fleet-financials/recon/tolls-v2/policy/TollPolicyTab';
+import { PhoneFixed, usePhoneFrame } from '../phone/PhoneFrame';
 
 export function FuelConfiguration({
   scenarios,
@@ -16,6 +17,7 @@ export function FuelConfiguration({
   scenarios?: FuelScenario[];
   onScenariosChange?: (scenarios: FuelScenario[]) => void;
 }) {
+    const onPhone = usePhoneFrame() !== null;
     const [tab, setTab] = useState('rules');
     const [schedulePolicyId, setSchedulePolicyId] = useState<string | null>(null);
     // Toll disputes (UI2): the Tolls tab appears once the company's toll settings were seeded (rollout step 2)
@@ -25,20 +27,24 @@ export function FuelConfiguration({
 
     return (
         <div>
-            <CardContent className="px-0 space-y-6">
-                <FuelDualApprovalSettingsPanel />
+            <CardContent className="px-0 space-y-6 max-md:space-y-0 max-md:!p-0">
+                {onPhone ? null : <FuelDualApprovalSettingsPanel />}
 
                 <Tabs
-                    value={tab}
+                    value={!onPhone && tab === 'approval' ? 'rules' : tab}
                     onValueChange={setTab}
-                    className="w-full"
+                    className="w-full max-md:gap-0"
                 >
+                    <PhoneFixed className="rfu">
                     <TabsList>
                         <TabsTrigger value="rules">Rules</TabsTrigger>
                         <TabsTrigger value="schedule">Schedule</TabsTrigger>
+                        {onPhone ? <TabsTrigger value="approval">Approval</TabsTrigger> : null}
                         {tollsOn ? <TabsTrigger value="tolls">Tolls</TabsTrigger> : null}
                     </TabsList>
-                    <TabsContent value="rules" className="mt-6">
+                    </PhoneFixed>
+                    {onPhone ? <TabsContent value="approval"><FuelDualApprovalSettingsPanel /></TabsContent> : null}
+                    <TabsContent value="rules" className="mt-6 max-md:mt-0">
                         <ScenarioList
                             scenarios={scenarios}
                             onScenariosChange={onScenariosChange}
@@ -48,7 +54,7 @@ export function FuelConfiguration({
                             }}
                         />
                     </TabsContent>
-                    <TabsContent value="schedule" className="mt-6">
+                    <TabsContent value="schedule" className="mt-6 max-md:mt-0">
                         <PolicySchedulePanel
                           initialPolicyId={schedulePolicyId}
                           scenarios={scenarios}
@@ -56,7 +62,7 @@ export function FuelConfiguration({
                         />
                     </TabsContent>
                     {tollsOn ? (
-                        <TabsContent value="tolls" className="mt-6">
+                        <TabsContent value="tolls" className="mt-6 max-md:mt-0">
                             <TollPolicyTab />
                         </TabsContent>
                     ) : null}

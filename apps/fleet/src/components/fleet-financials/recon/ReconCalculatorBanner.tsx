@@ -8,6 +8,7 @@ import { AlertOctagon, Loader2 } from 'lucide-react';
 import type { ReconCalculatorStatus } from '../../../services/reconApi';
 import { formatAgo, formatDay } from './weekListFormat';
 import { cn } from '../../ui/utils';
+import { PhoneAlert } from '../../phone/PhoneFrame';
 
 export function ReconCalculatorBanner({
   calculator,
@@ -25,6 +26,12 @@ export function ReconCalculatorBanner({
   if (calculator?.paused) {
     const since = calculator.pausedSince ? formatDay(calculator.pausedSince.slice(0, 10)) : null;
     return (
+      <PhoneAlert
+        id="recon-calculator"
+        tone="danger"
+        title={`Calculator paused${since ? ` since ${since}` : ''}${computedAt ? ` — numbers last updated ${formatDay(computedAt.slice(0, 10))}` : ''}.`}
+        body={`${calculator.pendingUnits > 0 ? `${calculator.pendingUnits} changes waiting. ` : ''}Close week stays off until it is running again.`}
+      >
       <div
         role="alert"
         data-testid="recon-calculator-banner"
@@ -43,11 +50,18 @@ export function ReconCalculatorBanner({
           </p>
         </div>
       </div>
+      </PhoneAlert>
     );
   }
 
   if (calculator && calculator.pendingUnits > 0) {
     return (
+      <PhoneAlert
+        id="recon-calculator"
+        count={false}
+        title={`Updating ${calculator.pendingUnits} ${calculator.pendingUnits === 1 ? 'change' : 'changes'}…`}
+        body={ago ? `Numbers as of ${ago}.` : undefined}
+      >
       <div
         data-testid="recon-calculator-banner"
         data-state="updating"
@@ -59,10 +73,12 @@ export function ReconCalculatorBanner({
           {ago ? ` Numbers as of ${ago}.` : ''}
         </span>
       </div>
+      </PhoneAlert>
     );
   }
 
   return (
+    <PhoneAlert id="recon-calculator" count={false} title={ago ? `Numbers updated ${ago}` : 'Numbers are up to date'}>
     <div
       data-testid="recon-calculator-banner"
       data-state="fresh"
@@ -71,5 +87,6 @@ export function ReconCalculatorBanner({
       <span className="h-2 w-2 rounded-full bg-[#059669]" aria-hidden />
       <span>{ago ? `Numbers updated ${ago}` : 'Numbers are up to date'}</span>
     </div>
+    </PhoneAlert>
   );
 }

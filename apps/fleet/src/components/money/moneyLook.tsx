@@ -1,10 +1,12 @@
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
 import { ArrowLeft, Loader2, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../ui/dialog';
 import { useIsMobile } from '../ui/use-mobile';
 import { cn } from '../ui/utils';
 import { usePermissions } from '../../hooks/usePermissions';
 import { btn, headingFont } from '../settings/settingsLook';
+import { NotOnPhone, PhoneFixed, PhonePages } from '../phone/PhoneFrame';
+import { useCurrentInView } from '../phone/useCurrentInView';
 
 /**
  * Stitch Money look (projects "Roam Fleet Money" phone + web, 18 Dec). Look only; no data here.
@@ -90,16 +92,12 @@ const MONEY_PAGES: { id: string; label: string }[] = [
 /** Phone + tablet: one sliding row of the Money pages. Desktop uses the top menu. */
 export function MoneyPageStrip({ current, onNavigate }: { current: string; onNavigate?: (page: string) => void }) {
   const { canView } = usePermissions();
-  const rowRef = useRef<HTMLDivElement>(null);
   const pages = MONEY_PAGES.filter((p) => canView(p.id === 'owed-to-drivers' ? 'earnings-policy' : p.id));
-
-  useEffect(() => {
-    const el = rowRef.current?.querySelector<HTMLElement>('[aria-current="page"]');
-    el?.scrollIntoView({ block: 'nearest', inline: 'center' });
-  }, [current]);
+  const rowRef = useCurrentInView(current, pages.length);
 
   if (!onNavigate || pages.length < 2) return null;
   return (
+    <PhonePages items={pages} current={current} onPick={onNavigate}>
     <nav aria-label="Money pages" className="-mx-4 px-4 lg:hidden" data-testid="money-page-strip">
       <div ref={rowRef} className="flex items-center gap-2 overflow-x-auto py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {pages.map((p) => {
@@ -123,10 +121,11 @@ export function MoneyPageStrip({ current, onNavigate }: { current: string; onNav
         })}
       </div>
     </nav>
+    </PhonePages>
   );
 }
 
-/** Desktop: 36px title + quiet line, actions at the right. Phone: the top bar has the title; only the quiet line shows. */
+/** Desktop: 36px title + quiet line, actions at the right. Phone: the top bar has the title; the words stay off the page. */
 export function MoneyHeader({
   title,
   subtitle,
@@ -137,8 +136,8 @@ export function MoneyHeader({
   actions?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between md:gap-4">
-      <div className="min-w-0">
+    <div className="flex flex-col gap-3 max-md:empty:hidden md:flex-row md:items-start md:justify-between md:gap-4">
+      <NotOnPhone><div className="min-w-0">
         <h1
           className="hidden text-[36px] font-extrabold leading-[44px] tracking-[-0.02em] text-[#0b1026] md:block dark:text-slate-50"
           style={headingFont}
@@ -146,7 +145,7 @@ export function MoneyHeader({
           {title}
         </h1>
         {subtitle ? <p className="text-[13px] leading-5 text-[#64748b] md:mt-1 md:text-[15px] md:leading-[22px] dark:text-slate-400">{subtitle}</p> : null}
-      </div>
+      </div></NotOnPhone>
       {actions ? <div className="flex flex-wrap gap-3 md:shrink-0">{actions}</div> : null}
     </div>
   );
@@ -166,8 +165,10 @@ export function PillTabs<T extends string>({
   label: string;
   className?: string;
 }) {
+  const rowRef = useCurrentInView(String(value), items.length);
   return (
     <div
+      ref={rowRef}
       role="tablist"
       aria-label={label}
       className={cn(
@@ -299,7 +300,7 @@ export function ConfirmPopup({
         className={cn(
           'gap-0 rounded-[28px] border-0 bg-white p-6 shadow-[0_30px_60px_-20px_rgba(15,23,42,0.35)] sm:max-w-[480px] md:p-7 dark:bg-slate-900',
           phone &&
-            '!bottom-0 !left-0 !top-auto !max-h-[92dvh] !w-full !max-w-full !translate-x-0 !translate-y-0 overflow-y-auto !rounded-b-none !rounded-t-[28px] !pb-[max(24px,env(safe-area-inset-bottom,0px))] !pt-3',
+            '!bottom-0 !left-0 !top-auto !max-h-[92dvh] !w-full !max-w-full !translate-x-0 !translate-y-0 overflow-y-auto !rounded-b-none !rounded-t-[28px] !pb-[max(24px,var(--safe-b))] !pt-3',
         )}
       >
         {phone ? <span aria-hidden className="mx-auto mb-4 block h-1.5 w-10 rounded-full bg-[#d7dbe8]" /> : null}
@@ -386,7 +387,7 @@ export function MoneyDialog({
             '!inset-0 !left-0 !top-0 !h-[100dvh] !max-h-[100dvh] !w-full !max-w-full !translate-x-0 !translate-y-0 !rounded-none',
         )}
       >
-        <div className={cn('flex shrink-0 items-start gap-3 px-5 pt-4 md:px-7 md:pt-7', phone && 'pt-[max(16px,env(safe-area-inset-top,0px))]')}>
+        <div className={cn('flex shrink-0 items-start gap-3 px-5 pt-4 md:px-7 md:pt-7', phone && 'pt-[max(16px,var(--safe-t))]')}>
           {phone ? (
             <button type="button" onClick={close} disabled={locked} className={cn(btn.secondary, '!h-11 !px-3 shrink-0')}>
               {phoneBack === 'Back' ? <ArrowLeft className="h-4 w-4" aria-hidden /> : null}
@@ -418,7 +419,7 @@ export function MoneyDialog({
           <div
             className={cn(
               'shrink-0 border-t border-[#eef0f6] bg-white px-5 py-4 dark:border-slate-800 dark:bg-slate-900 md:px-7',
-              phone && 'pb-[max(16px,env(safe-area-inset-bottom,0px))]',
+              phone && 'pb-[max(16px,var(--safe-b))]',
             )}
           >
             <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">{footer}</div>

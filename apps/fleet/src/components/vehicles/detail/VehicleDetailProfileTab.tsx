@@ -21,6 +21,7 @@ import {
 } from '../../../utils/vehicleDocumentDisplay';
 import { VehicleDocumentDetailsDialog } from './VehicleDocumentDetailsDialog';
 import { VehicleCertificateCards } from './VehicleCertificateCards';
+import { PhoneFixed } from '../../phone/PhoneFrame';
 import { VehicleGpsTrackerRow } from './VehicleGpsTrackerRow';
 
 export type VehicleDetailGeneralInfoFields = {
@@ -107,7 +108,8 @@ export function VehicleDetailProfileTab({
   return (
           <TabsContent value="profile" className="space-y-6 mt-6">
               <Tabs defaultValue="general" className="w-full">
-                  <TabsList className="w-full justify-start bg-transparent border-b border-slate-200 rounded-none h-auto p-0 mb-6 gap-6">
+                  <PhoneFixed order={5} className="rvp">
+                  <TabsList className="rvp-sub w-full justify-start bg-transparent border-b border-slate-200 rounded-none h-auto p-0 mb-6 gap-6 max-md:mb-0">
                       <TabsTrigger 
                           value="general" 
                           className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-indigo-600 data-[state=active]:text-indigo-600 border-b-2 border-transparent rounded-none px-0 py-2"
@@ -135,14 +137,15 @@ export function VehicleDetailProfileTab({
                       </TabsTrigger>
                       ) : null}
                   </TabsList>
+                  </PhoneFixed>
 
                   <TabsContent value="general" className="space-y-6">
                       <Card>
-                          <CardHeader>
+                          <CardHeader className="max-md:hidden">
                               <CardTitle>Vehicle details</CardTitle>
                           </CardHeader>
-                          <CardContent className="space-y-4">
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
+                          <CardContent className="space-y-4 max-md:pt-4">
+                              <div className="grid grid-cols-2 gap-x-6 gap-y-4 max-md:gap-x-4 max-md:gap-y-3">
                                   <div>
                                       <Label className="text-xs text-slate-500">Make</Label>
                                       <p className="font-medium text-slate-900 mt-0.5">{generalInfoFields.make}</p>
@@ -167,7 +170,7 @@ export function VehicleDetailProfileTab({
                                       <Label className="text-xs text-slate-500">Fuel tank capacity</Label>
                                       <p className="font-medium text-slate-900 mt-0.5">{generalInfoFields.fuelTank}</p>
                                   </div>
-                                  <div className="sm:col-span-2">
+                                  <div className="col-span-2">
                                       <Label className="text-xs text-slate-500">VIN</Label>
                                       <p className="font-medium text-slate-900 mt-0.5 font-mono text-sm tracking-wide">{generalInfoFields.vin}</p>
                                   </div>
@@ -249,17 +252,17 @@ export function VehicleDetailProfileTab({
                       </Card>
                   </TabsContent>
 
-                  <TabsContent value="documents" className="space-y-6">
+                  <TabsContent value="documents" className="space-y-6 max-md:space-y-3">
                       {/* Stitch F15: fitness + registration as cards with dates and Update (no file is kept). */}
                       <VehicleCertificateCards
                         vehicle={vehicle}
                         onUpdate={(doc) => onUpdateCertificate?.(doc)}
                       />
-                      <Card className="dark:bg-slate-900 dark:border-slate-800">
+                      <Card className="max-md:gap-3 dark:bg-slate-900 dark:border-slate-800">
                           <CardHeader>
                               <div className="flex justify-between items-center">
                                   <CardTitle className="dark:text-slate-50">Other documents</CardTitle>
-                                  <Button variant="outline" size="sm" onClick={() => setIsUploadOpen(true)}>
+                                  <Button variant="outline" size="sm" className="max-md:min-h-12" onClick={() => setIsUploadOpen(true)}>
                                       <Upload className="h-4 w-4 mr-2" /> Upload
                                   </Button>
                               </div>
@@ -295,7 +298,7 @@ export function VehicleDetailProfileTab({
                                               type="button"
                                               variant="outline"
                                               size="icon"
-                                              className="h-9 w-9 border-slate-200 dark:border-slate-600"
+                                              className="h-9 w-9 max-md:h-12 max-md:w-12 border-slate-200 dark:border-slate-600"
                                               aria-label={`View details for ${doc.name}`}
                                               data-testid={`vehicle-document-view-${doc.id}`}
                                               onClick={() => setViewingDocument(doc)}

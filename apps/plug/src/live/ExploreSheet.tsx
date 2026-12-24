@@ -11,7 +11,8 @@ import {
   gradeLabel as pumpGradeLabel,
   moneyJmd,
   readPumpQuote,
-  relativeAge,
+  quoteAge,
+  type JaaPrices,
 } from './pumpPrice';
 
 type Station = {
@@ -23,6 +24,7 @@ type Station = {
   lng: number;
   pcode?: string;
   prices?: Record<string, unknown>;
+  jaa_prices?: JaaPrices;
   price_updated_at?: string | null;
 };
 
@@ -46,7 +48,7 @@ function here(): Promise<{ lat: number; lng: number }> {
 }
 
 function priceOf(row: Station, grade: string): number {
-  return readPumpQuote(row.prices, grade).price ?? Number.POSITIVE_INFINITY;
+  return readPumpQuote(row.prices, grade, row.jaa_prices).price ?? Number.POSITIVE_INFINITY;
 }
 
 function kmLabel(lat: number, lng: number): string | null {
@@ -190,11 +192,11 @@ export function ExploreSheet() {
 }
 
 function StationHero({ station, grade, cheapest }: { station: Station; grade: string; cheapest: boolean }) {
-  const quote = readPumpQuote(station.prices, grade);
+  const quote = readPumpQuote(station.prices, grade, station.jaa_prices);
   const price = quote.price;
   const tone = confidenceTone(quote);
   const conf = confidenceLabel(quote);
-  const age = relativeAge(quote.observedAt || station.price_updated_at);
+  const age = quoteAge(quote, station.price_updated_at);
   const confLine = [conf, age].filter(Boolean).join(' • ');
   const distance = Number.isFinite(station.lat) && Number.isFinite(station.lng) ? kmLabel(station.lat, station.lng) : null;
   const hasPrice = price != null && Number.isFinite(price);
@@ -258,11 +260,11 @@ function StationHero({ station, grade, cheapest }: { station: Station; grade: st
 }
 
 function NearbyStationCard({ station, grade }: { station: Station; grade: string }) {
-  const quote = readPumpQuote(station.prices, grade);
+  const quote = readPumpQuote(station.prices, grade, station.jaa_prices);
   const price = quote.price;
   const tone = confidenceTone(quote);
   const conf = confidenceLabel(quote);
-  const age = relativeAge(quote.observedAt || station.price_updated_at);
+  const age = quoteAge(quote, station.price_updated_at);
   const confLine = [conf, age].filter(Boolean).join(' • ');
   const distance = Number.isFinite(station.lat) && Number.isFinite(station.lng) ? kmLabel(station.lat, station.lng) : null;
   const outdated = tone === 'outdated';

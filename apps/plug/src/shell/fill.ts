@@ -15,7 +15,8 @@ import {
   moneyJmd,
   pricedGrades,
   readPumpQuote,
-  relativeAge,
+  quoteAge,
+  type JaaPrices,
 } from '../live/pumpPrice';
 
 type Vehicle = {
@@ -37,6 +38,7 @@ type Station = {
   lng?: number;
   pcode?: string | null;
   prices?: Record<string, unknown>;
+  jaa_prices?: JaaPrices;
   price_updated_at?: string | null;
 };
 
@@ -233,9 +235,9 @@ function paintPrices(root: HTMLElement, station: Station) {
   const prices = station.prices || {};
   root.querySelectorAll<HTMLElement>('[data-slot="prices"]').forEach((slot) => {
     slot.textContent = '';
-    const grades = pricedGrades(prices);
+    const grades = pricedGrades(prices, station.jaa_prices);
     grades.forEach((grade, index) => {
-      const quote = readPumpQuote(prices, grade);
+      const quote = readPumpQuote(prices, grade, station.jaa_prices);
       if (quote.price == null) return;
       if (index > 0) {
         const divider = document.createElement('div');
@@ -243,7 +245,7 @@ function paintPrices(root: HTMLElement, station: Station) {
         slot.appendChild(divider);
       }
       const tone = confidenceTone(quote);
-      const age = relativeAge(quote.observedAt || station.price_updated_at);
+      const age = quoteAge(quote, station.price_updated_at);
       const conf = confidenceLabel(quote);
       const muted = tone === 'outdated';
 
@@ -432,7 +434,7 @@ function kmBetween(lat: number, lng: number): string | null {
 }
 
 function priceFor(station: Station, grade: string): number | null {
-  return readPumpQuote(station.prices, grade).price;
+  return readPumpQuote(station.prices, grade, station.jaa_prices).price;
 }
 
 async function loadStations(offlineOnly: boolean): Promise<Station[]> {
@@ -466,7 +468,8 @@ function paintStationRows(root: HTMLElement, stations: Station[], empty: string)
   slot.className = 'flex flex-col gap-space-md';
   slot.textContent = '';
   const grade = sessionStorage.getItem('plug-grade') || 'e10_87';
-  const priced = stations.map((station) => priceFor(station, grade)).filter((value): value is number => value != null);
+  // Our own prices only: JAA's never count in an average.
+  const priced = stations.map((station) => readPumpQuote(station.prices, grade).price).filter((value): value is number => value != null);
   if (priced.length >= 2) {
     const avg = priced.reduce((sum, value) => sum + value, 0) / priced.length;
     slotText(root, 'parish-avg', money(avg));
@@ -488,7 +491,7 @@ function paintStationRows(root: HTMLElement, stations: Station[], empty: string)
   const ranked = [...stations].sort((a, b) => (priceFor(a, grade) ?? Number.POSITIVE_INFINITY) - (priceFor(b, grade) ?? Number.POSITIVE_INFINITY));
   let cheapestMarked = false;
   ranked.forEach((station) => {
-    const quote = readPumpQuote(station.prices, grade);
+    const quote = readPumpQuote(station.prices, grade, station.jaa_prices);
     const price = quote.price;
     const isCheapest = price != null && !cheapestMarked;
     if (isCheapest) cheapestMarked = true;
@@ -496,7 +499,7 @@ function paintStationRows(root: HTMLElement, stations: Station[], empty: string)
     const whereLine = [distance, station.address?.trim()].filter(Boolean).join(' • ');
     const tone = confidenceTone(quote);
     const conf = confidenceLabel(quote);
-    const age = relativeAge(quote.observedAt || station.price_updated_at);
+    const age = quoteAge(quote, station.price_updated_at);
     const confLine = [conf, age].filter(Boolean).join(' • ');
 
     const card = document.createElement('div');

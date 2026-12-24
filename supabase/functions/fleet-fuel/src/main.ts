@@ -6,6 +6,7 @@ import { reconWeekVersionGuard } from "../../_fleet-server/recon_week_version_gu
 import { createFleetFunction } from "../../_shared/edgeKernel.ts";
 import fuelApp from "../../_fleet-server/fuel_controller.tsx";
 import { registerJaaPullTicketRoutes } from "../../_fleet-server/jaa_pull_routes.ts";
+import { registerJaaAutoJob } from "../../_fleet-server/jaa_auto.ts";
 import { sealFuelWeek } from "../../_fleet-server/fuel_week_seal.ts";
 import { beginSealAttempt, completeSealAttempt } from "../../_fleet-server/week_seal_log.ts";
 
@@ -18,6 +19,8 @@ const app = createFleetFunction({
     parent.use("*", reconWeekVersionGuard);
     // Advance Fleet Card pull: the staff extension stages raw text with its run ticket (no user sign-in).
     registerJaaPullTicketRoutes(parent);
+    // The database's schedule starts a gas card update (cron secret, no user sign-in).
+    registerJaaAutoJob(parent, fuelApp);
     parent.post("/internal/seal-fuel-week", async (c) => {
       const body = await c.req.json();
       const organizationId = String(body.organizationId ?? "");

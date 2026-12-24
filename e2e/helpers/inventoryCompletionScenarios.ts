@@ -140,7 +140,8 @@ export async function runCompletion10(page: Page) {
 
 /** Done-test 11: no invented text on any tab. */
 export async function runCompletion11(page: Page) {
-  const banned = ['Kingston', 'Hub #01', 'John Doe', 'TRX-', 'LOT-', '84.6%', '06:30', 'Warranty'];
+  // 'ran 06:30' = the drawing's made-up nightly check. Not '06:30' alone: the top bar has a real clock.
+  const banned = ['Kingston', 'Hub #01', 'John Doe', 'TRX-', 'LOT-', '84.6%', 'ran 06:30', 'Warranty'];
   await seedInventoryFleetSession(page);
   for (const tab of ['overview', 'stock', 'vehicle-kits', 'assets', 'movements', 'alerts']) {
     await gotoFleetInventory(page, tab);

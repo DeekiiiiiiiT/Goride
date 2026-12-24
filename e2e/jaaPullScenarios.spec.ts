@@ -3,7 +3,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import {
   addDays, adminHeaders, adminToken, apiJson, API, backdateRuns, BASE, ctl, ctlReset, csvLine, csvOf, dayLabel, DESKTOP, EXT_DIR,
-  FAKE, FAKE_PASSWORD, FIXTURES, FUNCTIONS, HEADER, jamaicaToday, look, logins, newExtSession, newPlainSession, num, openGas,
+  FAKE, FAKE_PASSWORD, FIXTURES, FUNCTIONS, HEADER, jamaicaToday, look, logins, newExtSession, newPlainSession, num, openGas, tab,
   ORG, ORG2, PHONE, pullStatus, q, refreshAdminState, resetJaa, snap, sql, STAFF_ID, startPullAndSignIn,
   TABLET, text, ticketFinish, ticketRows, waitJaaTab, waitProblem, waitSummary, envKey, sqlStart, snapshotSeedEntries,
 } from "./jaaPullHelpers";
@@ -182,8 +182,10 @@ test("S05 sign in → reads 7–20 Dec → summary per fleet, fees, unmatched", 
     await look(s.page, ti, "S05-summary");
     const to = addDays(jamaicaToday(), -1);
     await expect(s.page.getByTestId("jaa-status")).toContainText(`Pulled up to ${dayLabel(to)}`);
+    await tab(s.page, "Overview");
     expect(await s.page.getByTestId("jaa-unmatched-row").count()).toBe(1);
     expect(await text(s.page, "jaa-unmatched")).toContain("7777JM");
+    await tab(s.page, "By hand");
     await expect(s.page.getByTestId("jaa-log")).toContainText("Done");
     // the database agrees
     for (const k of ["ZZ8A00000001", "ZZ8A00000002", "ZZ8A00000003", "ZZ8A00000005", "ZZ8A00000006", "ZZ8A00000007"]) {
@@ -238,9 +240,8 @@ test("S07 Pull again after the gap → 0 new, all already in Roam", async ({}, t
     await s.page.getByTestId("jaa-progress").waitFor();
     await waitSummary(s.page, 150_000);
     const sum = await text(s.page, "jaa-summary");
-    expect(sum).toContain("0 new fills");
-    expect(sum).toContain("already in Roam");
-    expect(sum).toContain("J$0");
+    expect(sum).toContain("Nothing new: every line was already in Roam.");
+    await expect(s.page.getByTestId("jaa-summary-fleet")).toHaveCount(0);
     expect(num("select count(*) from fleet.fuel_entries")).toBe(before);
     expect(num("select count(*) from fleet.jaa_pull_runs where status = 'done'")).toBe(2);
     await look(s.page, ti, "S07-second-pull-nothing-new");
@@ -256,6 +257,7 @@ test("S08 card not in Roam → listed; Add card → line goes to the chosen flee
     await openGas(s.page);
     await startPullAndSignIn(s.page, s.ctx);
     await waitSummary(s.page);
+    await tab(s.page, "Overview");
     await expect(s.page.getByTestId("jaa-unmatched-row")).toHaveCount(1);
     await s.page.getByTestId("jaa-unmatched").getByTestId("jaa-add-card").first().click();
     const dlg = s.page.getByRole("dialog").last();
@@ -274,6 +276,7 @@ test("S08 card not in Roam → listed; Add card → line goes to the chosen flee
     // a later pull adds nothing
     backdateRuns(3);
     await s.page.reload();
+    await tab(s.page, "By hand");
     await s.page.getByTestId("jaa-status").waitFor();
     await expect(s.page.getByTestId("jaa-pull-button")).toBeEnabled({ timeout: 20_000 });
     await s.page.getByTestId("jaa-pull-button").click();
@@ -319,6 +322,7 @@ test("S10 card fee → Roam cost, never on a fleet, never unmatched", async ({},
     expect(sql(`select key from public.kv_store_37f42386 where key like 'jaa_card_fee:%'`)).toBe("jaa_card_fee:20261200000700002920RN0001");
     expect(entryCount("20261200000700002920RN0001")).toBe(0);
     expect(num(`select count(*) from public.kv_store_37f42386 where key like 'jaa_unmatched:%' and value->>'receiptNumber' = '20261200000700002920RN0001'`)).toBe(0);
+    await tab(s.page, "Overview");
     expect(await s.page.getByTestId("jaa-unmatched-row").count()).toBe(1); // only the RN7777 fill
     await look(s.page, ti, "S10-card-fee");
   } finally {
@@ -688,12 +692,15 @@ test("S26 phone: status, summary, unmatched, Upload work; Pull says computer onl
   test.setTimeout(180_000);
   const s = await newPlainSession({ phone: true });
   try {
-    await openGas(s.page);
+    // On a phone the pull and its status live in the Pull log; Upload is behind ⋯.
+    await openGas(s.page, "/admin/gas-cards/log");
     await expect(s.page.getByTestId("jaa-phone-computer-only")).toContainText("Needs Chrome or Edge on a computer.");
     await expect(s.page.getByTestId("jaa-pull-button")).toBeDisabled();
     await expect(s.page.getByTestId("jaa-status")).toContainText("Never pulled");
-    await look(s.page, ti, "S26-phone-home");
-    await s.page.getByTestId("jaa-upload-button").click();
+    await look(s.page, ti, "S26-phone-log");
+    await s.page.getByRole("button", { name: "Back" }).click();
+    await s.page.getByTestId("jaa-more").click();
+    await s.page.getByRole("dialog").getByText("Upload statement", { exact: true }).click();
     await s.page.waitForURL(/\/admin\/gas-cards\/upload/);
     await s.page.locator('input[type="file"]').setInputFiles(FIX("basic"));
     await s.page.getByRole("button", { name: "Check file" }).click();
@@ -704,7 +711,6 @@ test("S26 phone: status, summary, unmatched, Upload work; Pull says computer onl
     await expect(s.page.getByTestId("jaa-summary")).toContainText("Upload saved");
     await look(s.page, ti, "S26-phone-summary");
     await s.page.getByTestId("jaa-done").click();
-    await s.page.getByTestId("jaa-status").waitFor();
     await expect(s.page.getByTestId("jaa-unmatched-row")).toHaveCount(1, { timeout: 20_000 });
     await look(s.page, ti, "S26-phone-unmatched");
   } finally {
@@ -850,14 +856,16 @@ test("S31 duplicate matrix: old ZZ lines, receipt 0, fees, same receipt, matched
   const twice = await fetch(`${FUNCTIONS}/fleet-fuel/jaa-import`, { method: "POST", headers: adminHeaders(), body: JSON.stringify({ fileText: csv, fileName: "dupes.csv" }) });
   expect(twice.status).toBe(200);
   check(num("select count(*) from fleet.fuel_entries") === before, "the same file twice added lines");
-  // old ZZ lines: the seed's legacy keys are missing in the test copy; put them back as the migration would
+  // a line from before keys were kept: import it, drop its key, then add the key the way the migration did
+  const legacyCsv = csvOf([csvLine({ card: "00002920RN0001", key: "ZZ7000000001", amount: "5000.0000", trans: "12/08/2026 08:55", vendor: "HALF WAY TREE SERVICE" })]);
+  expect((await fetch(`${FUNCTIONS}/fleet-fuel/jaa-import`, { method: "POST", headers: adminHeaders(), body: JSON.stringify({ fileText: legacyCsv, fileName: "old.csv" }) })).status).toBe(200);
+  sql("delete from fleet.jaa_txn_keys where txn_key = 'ZZ7000000001'");
   sql(`insert into fleet.jaa_txn_keys (company_code, txn_key, kind, target_id)
        select distinct on (cc, k) cc, k, 'legacy', e.id::text from (
          select e.*, regexp_replace(coalesce(e.payload_json->'metadata'->>'jaaCompanyCode',''), '\\D','','g') cc,
                 upper(btrim(coalesce(e.payload_json->'metadata'->>'jaaReceiptNumber',''))) k
          from fleet.fuel_entries e where e.payload_json->'metadata'->>'importSource' = 'jaa_raw'
        ) e where cc = '00002920' and k <> '' on conflict do nothing;`);
-  const legacyCsv = csvOf([csvLine({ card: "00002920RN0001", key: "ZZ7000000001", amount: "5000.0000", trans: "12/08/2026 08:55", vendor: "HALF WAY TREE SERVICE" })]);
   const pv = await fetch(`${FUNCTIONS}/fleet-fuel/jaa-import/preview`, { method: "POST", headers: adminHeaders(), body: JSON.stringify({ fileText: legacyCsv }) });
   const pvBody = (await pv.json()) as { lines?: Array<{ state?: string }> };
   check(pvBody.lines?.[0]?.state === "already_in_roam", `old ZZ line preview state = ${pvBody.lines?.[0]?.state}, want already_in_roam`);
@@ -1069,6 +1077,7 @@ test("S38 Add card and Retry import each line once with its stored number; a lat
     await startPullAndSignIn(s.page, s.ctx);
     await waitSummary(s.page);
     // Retry without a card: still waiting
+    await tab(s.page, "Overview");
     await s.page.getByTestId("jaa-retry").first().click();
     await expect(s.page.getByTestId("jaa-note")).toContainText("still isn't in Roam", { timeout: 20_000 });
     await expect(s.page.getByTestId("jaa-unmatched-row")).toHaveCount(1);
@@ -1077,7 +1086,9 @@ test("S38 Add card and Retry import each line once with its stored number; a lat
     sql(`insert into fleet.fuel_cards (id, organization_id, legacy_kv_id, payload_json) values ('tc-jaa-card-s38', ${q(ORG)}, 'fuel_card:tc-jaa-card-s38',
          '{"id":"tc-jaa-card-s38","source":"testcopy_seed","status":"Active","provider":"Jamaica Automobile Association (JAA) Advance","cardNumber":"00002920RN7777","jaaCardType":"rental","jaaCompanyCode":"00002920","organizationId":"${ORG}","assignedVehicleId":"tc_car_01"}'::jsonb);`);
     await s.page.reload();
+    await tab(s.page, "By hand");
     await s.page.getByTestId("jaa-status").waitFor();
+    await tab(s.page, "Overview");
     await s.page.getByTestId("jaa-retry").first().click();
     await expect(s.page.getByTestId("jaa-note")).toContainText("Fill brought in", { timeout: 30_000 });
     await expect(s.page.getByTestId("jaa-unmatched-row")).toHaveCount(0);
@@ -1086,6 +1097,7 @@ test("S38 Add card and Retry import each line once with its stored number; a lat
     // a later pull adds nothing (the stored transaction number is the key)
     backdateRuns(3);
     await s.page.reload();
+    await tab(s.page, "By hand");
     await s.page.getByTestId("jaa-status").waitFor();
     await expect(s.page.getByTestId("jaa-pull-button")).toBeEnabled({ timeout: 20_000 });
     await s.page.getByTestId("jaa-pull-button").click();
@@ -1243,18 +1255,22 @@ test("S43 92-day export goes through in parts, within limits, no timeout; range 
   const earliest = addDays(jamaicaToday(), -91);
   sql(`update fleet.jaa_pull_settings set first_pull_from = ${q(earliest)} where id = 1;`);
   await ctl({ fixture: "many" });
+  // The sample's dates are fixed (from 21 Sep 2026), so count the ones still inside the 92 days.
+  const inRange = readFileSync("apps/roam-staff-extension/test-site/fixtures/many.csv", "utf8").split(/\r?\n/)
+    .map((l) => /,ZZ8M\d+,[^,]*,(\d\d)\/(\d\d)\/(\d{4}) /.exec(l)).filter((m) => m && `${m[3]}-${m[1]}-${m[2]}` >= earliest).length;
+  expect(inRange).toBeGreaterThan(200);
   const s = await newExtSession();
   try {
     await openGas(s.page);
     await startPullAndSignIn(s.page, s.ctx);
     await waitSummary(s.page, 240_000);
     const run = sql(`select status || '|' || parts_received || '|' || rows_received || '|' || from_date || '|' || to_date from fleet.jaa_pull_runs order by started_at desc limit 1`);
-    expect(run).toBe(`done|3|450|${earliest}|${addDays(jamaicaToday(), -1)}`);
-    expect(num("select count(*) from fleet.fuel_entries where payload_json->'metadata'->>'jaaMatchedStatementId' is null and payload_json->'metadata'->>'jaaReceiptNumber' like 'ZZ8M%'")).toBe(450);
+    expect(run).toBe(`done|3|${inRange}|${earliest}|${addDays(jamaicaToday(), -1)}`);
+    expect(num("select count(*) from fleet.fuel_entries where payload_json->'metadata'->>'jaaMatchedStatementId' is null and payload_json->'metadata'->>'jaaReceiptNumber' like 'ZZ8M%'")).toBe(inRange);
     const ctlState = await ctl();
     expect((ctlState.counters as { reportRuns?: number }).reportRuns).toBeGreaterThanOrEqual(3);
     const sum = await text(s.page, "jaa-summary");
-    expect(sum).toContain("450 new fills");
+    expect(sum).toContain(`${inRange} new fills`);
     await look(s.page, ti, "S43-many-rows-summary");
     // the run was complete only at the end: no part is left unimported
     expect(num("select count(*) from fleet.jaa_pull_parts")).toBe(0);
@@ -1348,6 +1364,7 @@ test("S46 remove import → removes that batch's lines and unmatched lines, keep
     expect(kvCount("jaa_card_fee:")).toBe(1);
     expect(kvCount("jaa_unmatched:")).toBe(1);
     await s.page.reload();
+    await tab(s.page, "History");
     await s.page.getByTestId("jaa-imports").waitFor();
     const row = s.page.getByTestId("jaa-import-row").filter({ hasText: "Pull" }).first();
     await row.getByTestId("jaa-remove-import").click();
@@ -1363,6 +1380,7 @@ test("S46 remove import → removes that batch's lines and unmatched lines, keep
     expect(num(`select count(*) from fleet.fuel_cards where payload_json->>'cardNumber' = '00002920RN7777'`)).toBe(1);
     expect(pullStatus().pulledUpTo).toBeNull();
     await expect.poll(() => num("select count(*) from platform.admin_audit_log where action = 'gas_card_import_remove'")).toBeGreaterThanOrEqual(1);
+    await tab(s.page, "By hand");
     await expect.poll(async () => (await text(s.page, "jaa-status"))).toContain("Never pulled");
     await look(s.page, ti, "S46-after-remove");
   } finally {
@@ -1394,7 +1412,8 @@ test("S47 extension privacy: no password / cookie in storage or logs, only Roam 
     expect(JSON.stringify(stored.session)).toBe("{}");
     // only Roam and the fake JAA were called
     // the Fleet Admin page itself loads its web fonts from Google; the extension must not call anywhere else
-    const foreign = urls.filter((u) => !/^http:\/\/(127\.0\.0\.1:(5181|54321|5186)|localhost:(5181|54321|5186))\//.test(u)
+    const ours = [BASE, API, "http://127.0.0.1:5186"].flatMap((o) => [`${o}/`, `${o.replace("127.0.0.1", "localhost")}/`]);
+    const foreign = urls.filter((u) => !ours.some((o) => u.startsWith(o))
       && !/^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(u) && !/^(chrome-extension|data|about|blob):/.test(u));
     expect(foreign, `calls outside Roam and the fake JAA: ${foreign.slice(0, 5).join(", ")}`).toEqual([]);
     expect(urls.some((u) => u.includes("advancefleetcard.com"))).toBe(false);

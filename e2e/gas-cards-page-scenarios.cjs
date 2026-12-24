@@ -1,5 +1,5 @@
 // Run: NODE_PATH=node_modules node e2e/gas-cards-page-scenarios.cjs <screenshot folder in TEMP> [S01,S02,...]  (test copy must be running)
-// Gas cards page scenarios on the LOCAL test copy only (5181 + local functions). Prints no secrets.
+// Gas cards page scenarios on the LOCAL test copy only (run from the repo folder). Prints no secrets.
 // The staff reader is stood in for by a page script that sends fake JAA rows to the real test server.
 const { chromium } = require("@playwright/test");
 const { createHmac } = require("node:crypto");
@@ -8,14 +8,14 @@ const { execFileSync } = require("node:child_process");
 
 const OUT = process.argv[2];
 const ONLY = process.argv[3] ? process.argv[3].split(",") : null;
-const BASE = "http://127.0.0.1:5181";
-const API = "http://127.0.0.1:54321";
-const FN = `${API}/functions/v1/fleet-fuel`;
-const ORG = "a7e50000-0000-4000-8000-000000000001";
-const env = readFileSync("C:/Roam/goride-jaa-pull/apps/fleet/.env.testcopy", "utf8");
-const ANON = env.match(/VITE_SUPABASE_PUBLISHABLE_KEY=(.*)/)[1].trim();
 // Test-copy slot (TESTCOPY_SLOT=a|b|c, default a), same numbers as e2e/testcopySlot.ts.
 const SLOT = (process.env.TESTCOPY_SLOT || "a").trim().toLowerCase();
+const BASE = `http://127.0.0.1:${{ a: 5181, b: 5191, c: 5201 }[SLOT]}`;
+const API = `http://127.0.0.1:${{ a: 54321, b: 54421, c: 54521 }[SLOT]}`;
+const FN = `${API}/functions/v1/fleet-fuel`;
+const ORG = "a7e50000-0000-4000-8000-000000000001";
+const env = readFileSync(`apps/fleet/.env.testcopy${SLOT === "a" ? "" : `-${SLOT}`}`, "utf8");
+const ANON = env.match(/VITE_SUPABASE_PUBLISHABLE_KEY=(.*)/)[1].trim();
 const DB_CONTAINER = SLOT === "a" ? "supabase_db_Goride" : `supabase_db_Goride_${SLOT}`;
 const logins = JSON.parse(readFileSync(process.env.USERPROFILE + (SLOT === "a" ? "/.roam-testcopy/logins.json" : `/.roam-testcopy/logins-${SLOT}.json`), "utf8"));
 const sql = (q) => execFileSync("docker", ["exec", "-i", DB_CONTAINER, "psql", "-U", "postgres", "-At", "-v", "ON_ERROR_STOP=1"], { input: q, encoding: "utf8" }).trim();
@@ -90,7 +90,8 @@ async function session({ vp = DESKTOP, ua, bridge = { present: true, mode: "done
   page.on("pageerror", (e) => errors.push("pageerror: " + e.message));
   return { page, ctx, errors };
 }
-async function open(page, path = "/admin/gas-cards") {
+const tab = (page, name) => page.getByTestId("gc-tabs").getByRole("button", { name: new RegExp("^" + name) }).click();
+async function open(page, path = page.viewportSize().width < 768 ? "/admin/gas-cards" : "/admin/gas-cards/by-hand") {
   await page.goto(BASE + path);
   await page.getByTestId("jaa-page").waitFor({ timeout: 30000 });
   await page.waitForFunction(() => !document.querySelector('[aria-label="Loading"]'), null, { timeout: 20000 }).catch(() => {});
@@ -190,11 +191,18 @@ async function signInAdmin() {
     expect(await s.page.getByTestId("jaa-summary-fees").isVisible(), "card fee section");
     expect(sum.includes("7777"), "card not in Roam shown");
     expect(await s.page.getByTestId("jaa-summary-weeks").isVisible(), "weeks received");
-    expect((await text(s.page, "jaa-status")).startsWith("Pulled up to Sun 20 Dec"), "status pulled up to: " + (await text(s.page, "jaa-status")));
+    // A pull always ends yesterday, Jamaica time (UTC-5).
+    const y = new Date(Date.now() - 29 * 3600e3), part = (o) => y.toLocaleDateString("en-GB", { timeZone: "UTC", ...o });
+    const upTo = `Pulled up to ${part({ weekday: "short" })} ${y.getUTCDate()} ${part({ month: "short" })}`;
+    expect((await text(s.page, "jaa-status")).startsWith(upTo), "status pulled up to: " + (await text(s.page, "jaa-status")));
+    await tab(s.page, "Overview");
     expect((await s.page.getByTestId("jaa-unmatched-row").count()) === 1, "one waiting row");
     expect((await text(s.page, "jaa-unmatched")).includes("7777JM"), "plate on waiting row");
+    await tab(s.page, "By hand");
     expect((await s.page.getByTestId("jaa-log-row").count()) === 1 && (await text(s.page, "jaa-log")).includes("Done"), "log row done");
+    await tab(s.page, "History");
     expect((await text(s.page, "jaa-imports")).includes("Pull"), "pull import listed");
+    await tab(s.page, "By hand");
     await s.page.getByTestId("jaa-done").click();
     expect(!(await s.page.getByTestId("jaa-summary").count()), "Done closes summary");
     return s;
@@ -295,6 +303,7 @@ async function signInAdmin() {
 
   await scenario("S16", "Retry with no card: still waiting", async (expect, mk) => {
     const s = await mk(); await open(s.page);
+    await tab(s.page, "Overview");
     await s.page.getByTestId("jaa-retry").first().click();
     await s.page.getByTestId("jaa-note").waitFor({ timeout: 15000 });
     expect((await text(s.page, "jaa-note")).includes("still isn't in Roam"), "note words: " + (await text(s.page, "jaa-note")));
@@ -304,6 +313,7 @@ async function signInAdmin() {
 
   await scenario("S17", "Add card: fleet + car, fill brought in, row gone", async (expect, mk) => {
     const s = await mk(); await open(s.page);
+    await tab(s.page, "Overview");
     await s.page.getByTestId("jaa-unmatched").getByTestId("jaa-add-card").first().click();
     const dlg = s.page.getByRole("dialog");
     expect((await dlg.innerText()).includes("1 fill waiting"), "waiting count in dialog");
@@ -333,7 +343,9 @@ async function signInAdmin() {
     await s.page.getByTestId("jaa-upload-save").click();
     await s.page.getByTestId("jaa-summary").waitFor({ timeout: 30000 });
     expect((await text(s.page, "jaa-summary")).includes("Upload saved"), "upload summary");
+    await tab(s.page, "Overview");
     expect(!(await s.page.getByTestId("jaa-unmatched-row").count()), "unticked line not waiting");
+    await tab(s.page, "History");
     expect((await text(s.page, "jaa-imports")).includes("Test Platform Owner"), "import shows the staff name");
     return s;
   });
@@ -364,6 +376,7 @@ async function signInAdmin() {
 
   await scenario("S21", "remove the pull import: confirm list, removed, status back", async (expect, mk) => {
     const s = await mk(); await open(s.page);
+    await tab(s.page, "History");
     const row = s.page.getByTestId("jaa-import-row").filter({ hasText: "Pull" }).first();
     await row.getByTestId("jaa-remove-import").click();
     const dlg = s.page.getByRole("dialog");
@@ -372,6 +385,7 @@ async function signInAdmin() {
     await s.page.getByText("Import removed.").waitFor({ timeout: 20000 });
     await s.page.waitForTimeout(1500);
     expect(!(await s.page.getByTestId("jaa-import-row").filter({ hasText: "Pull" }).count()), "pull import gone");
+    await tab(s.page, "By hand");
     expect((await text(s.page, "jaa-status")).includes("Never pulled"), "pulled-up-to reset: " + (await text(s.page, "jaa-status")));
     return s;
   });
@@ -398,7 +412,7 @@ async function signInAdmin() {
   await scenario("S23", "couldn't load: error card with Try again", async (expect, mk) => {
     const s = await mk();
     await s.page.route("**/jaa-pull/status", (r) => r.fulfill({ status: 500, body: "{}" }));
-    await s.page.goto(BASE + "/admin/gas-cards");
+    await s.page.goto(BASE + "/admin/gas-cards/by-hand");
     await s.page.getByText("Couldn't load gas cards").waitFor({ timeout: 20000 });
     await s.page.unroute("**/jaa-pull/status");
     await s.page.getByRole("button", { name: "Try again" }).click();
@@ -407,16 +421,15 @@ async function signInAdmin() {
     return s;
   });
 
-  await scenario("S24", "phone home: computer-only note, greyed pull, waiting, sticky upload, ⋯ sheet", async (expect, mk) => {
+  await scenario("S24", "phone: the pull lives in the Pull log with its computer-only note; upload is behind ⋯", async (expect, mk) => {
     const s = await mk({ vp: PHONE }); await open(s.page);
-    expect(await s.page.getByTestId("jaa-phone-computer-only").isVisible(), "computer-only note");
-    expect(await s.page.getByTestId("jaa-pull-button").isDisabled(), "pull greyed");
-    expect(await s.page.getByTestId("jaa-upload-button").isVisible(), "sticky upload");
     expect(!(await s.page.locator("aside").first().isVisible().catch(() => false)), "no sidebar");
     await s.page.getByTestId("jaa-more").click();
-    for (const w of ["Imports", "Pull settings", "Pull log"]) expect(await s.page.getByRole("dialog").getByText(w, { exact: true }).isVisible(), "more: " + w);
+    for (const w of ["Upload statement", "JAA login", "Card fee", "Imports", "Pull settings", "Pull log"]) expect(await s.page.getByRole("dialog").getByText(w, { exact: true }).isVisible(), "more: " + w);
     await s.page.getByRole("dialog").getByText("Pull log", { exact: true }).click();
     await s.page.waitForURL(/gas-cards\/log/);
+    expect(await s.page.getByTestId("jaa-phone-computer-only").isVisible(), "computer-only note");
+    expect(await s.page.getByTestId("jaa-pull-button").isDisabled(), "pull greyed");
     expect((await s.page.getByTestId("jaa-log-row").count()) >= 1, "log cards");
     await s.page.getByRole("button", { name: "Back" }).click();
     await s.page.waitForURL(/gas-cards$/);
@@ -438,7 +451,8 @@ async function signInAdmin() {
   await scenario("S26", "phone upload in two steps", async (expect, mk) => {
     sql(`delete from fleet.fuel_entries where payload_json->>'transactionId' like 'ZZ71%' or payload_json->'metadata'->>'jaaReceipt' like 'ZZ71%';`);
     const s = await mk({ vp: PHONE }); await open(s.page);
-    await s.page.getByTestId("jaa-upload-button").click();
+    await s.page.getByTestId("jaa-more").click();
+    await s.page.getByRole("dialog").getByText("Upload statement", { exact: true }).click();
     await s.page.waitForURL(/gas-cards\/upload/);
     await s.page.locator('input[type="file"]').setInputFiles(`${OUT}/upload.csv`);
     await s.page.getByRole("button", { name: "Check file" }).click();

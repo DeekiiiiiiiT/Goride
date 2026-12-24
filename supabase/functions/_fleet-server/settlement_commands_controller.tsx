@@ -309,8 +309,8 @@ function buildDualWriteTx(opts: {
     };
   }
 
-  // collect
-  const isCash = opts.method === "Cash";
+  // collect: a receipt. The money has reached the fleet, by cash or by bank, so it counts at once
+  // (a bank transfer used to be saved as Pending, and nothing ever took it off what the driver owed).
   return {
     id: opts.transactionId,
     driverId: opts.driverId,
@@ -321,8 +321,8 @@ function buildDualWriteTx(opts: {
     category: "Cash Collection",
     type: "Payment_Received",
     paymentMethod: opts.method || "Cash",
-    status: isCash ? "Completed" : "Pending",
-    isReconciled: isCash,
+    status: "Completed",
+    isReconciled: true,
     referenceNumber: opts.reference,
     time: new Date().toLocaleTimeString(),
     timestamp: new Date().toISOString(),

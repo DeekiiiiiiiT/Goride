@@ -215,18 +215,19 @@ export function FuelCardModal({
 
     return (
         <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="sm:max-w-[500px] rfu rounded-[24px] border-[#e9ecf5] max-md:inset-0 max-md:top-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:h-[100dvh] max-md:max-h-[100dvh] max-md:w-full max-md:max-w-full max-md:overflow-y-auto max-md:rounded-none max-md:border-0">
+            <DialogContent className="sm:max-w-[500px] rfu fuel-form rounded-[24px] border-[#e9ecf5] max-md:inset-0 max-md:top-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:h-[100dvh] max-md:max-h-[100dvh] max-md:w-full max-md:max-w-full max-md:overflow-y-auto max-md:rounded-none max-md:border-0">
                 <DialogHeader>
                     <DialogTitle>{initialData ? 'Edit Fuel Card' : 'Add New Fuel Card'}</DialogTitle>
                     <DialogDescription>
                         Enter the card details.
                     </DialogDescription>
                 </DialogHeader>
+                <div className="fuel-body">
 
                 <div className="grid gap-4 py-4">
                     {lockIdentity && (
                         <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-md p-2">
-                            Roam-managed card — you can change assignment and status only. Card code is fixed.
+                            Roam-managed card. You can change who has it, or mark it lost. Only Roam turns it off or on.
                         </p>
                     )}
                     <div className="space-y-2">
@@ -279,7 +280,7 @@ export function FuelCardModal({
                                         </label>
                                         <label className="flex items-center gap-2 text-sm cursor-pointer">
                                             <RadioGroupItem value="statement" id="jaa-entry-statement" />
-                                            From statement (full CARD_CODE)
+                                            <span>From statement (full <span className="max-md:hidden">CARD_CODE</span><span className="md:hidden">card code</span>)</span>
                                         </label>
                                     </RadioGroup>
                                 </div>
@@ -305,7 +306,7 @@ export function FuelCardModal({
                                         }}
                                     />
                                     <p className="text-[10px] text-slate-500">
-                                        Exact CARD_CODE from the JAA statement (company # + Reg#).
+                                        Exact <span className="max-md:hidden">CARD_CODE</span><span className="md:hidden">card code</span> from the JAA statement (company # + Reg#).
                                     </p>
                                 </div>
                             )}
@@ -415,9 +416,9 @@ export function FuelCardModal({
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="Active">Active</SelectItem>
-                                    <SelectItem value="Inactive">Inactive</SelectItem>
-                                    <SelectItem value="Lost">Lost / Stolen</SelectItem>
+                                    <SelectItem value="Active" disabled={lockIdentity && initialData?.status === 'Inactive'}>Active</SelectItem>
+                                    <SelectItem value="Inactive" disabled={lockIdentity && initialData?.status !== 'Inactive'}>Inactive</SelectItem>
+                                    <SelectItem value="Lost" disabled={lockIdentity && initialData?.status === 'Inactive'}>Lost / Stolen</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
@@ -449,6 +450,7 @@ export function FuelCardModal({
                     )}
                 </div>
 
+                </div>
                 <DialogFooter>
                     <Button variant="outline" onClick={onClose}>Cancel</Button>
                     <Button onClick={handleSave}>Save Card</Button>

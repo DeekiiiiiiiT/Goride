@@ -3,6 +3,7 @@ import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { carAction, isPhone, openCarMenu, openCarPage, openCarTab, openVehicles } from "./fleetVehiclesCheckHelpers";
 import { registerSideBySide, type Shot } from "./fleetSideBySidePage";
+import { searchBox } from "./fleetPhoneFrame";
 
 /**
  * Side-by-side page for Vehicles: every screen the test copy can show, next to its Stitch picture, at phone and
@@ -49,7 +50,7 @@ const SHOTS: Shot[] = [
   },
   {
     key: "no-match", title: "Vehicles · no match", stitch: {},
-    go: async (p) => { await openVehicles(p); await p.getByRole("textbox", { name: "Search vehicles" }).fill("zzzz-no-such-car"); await p.waitForTimeout(800); },
+    go: async (p) => { await openVehicles(p); await (await searchBox(p, "Search vehicles")).fill("zzzz-no-such-car"); await p.waitForTimeout(800); },
   },
   { key: "car-menu", title: "Car ⋯ actions", stitch: {}, go: async (p) => { await openVehicles(p); await openCarMenu(p); } },
   { key: "assign", title: "Assign driver", stitch: { desktop: "assign_driver_desktop_loaded" }, go: async (p) => { await openVehicles(p); await carAction(p, /Assign (driver|courier)/); } },

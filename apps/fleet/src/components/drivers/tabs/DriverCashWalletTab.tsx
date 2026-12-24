@@ -38,6 +38,10 @@ import type { PeriodWeekOption } from '../../../utils/periodWeekOptions';
 import { WeeklySettlementView } from '../WeeklySettlementView';
 import { ContentVisibilityList } from '../ContentVisibilityList';
 import { Seg, StateBox } from '../look/F';
+import { PhoneFixed, PhoneFooter, PhoneHelp, usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhoneFilters, PhoneStats } from '../../phone/PhoneStats';
+import { PhoneFacts, PhoneSheetRow } from '../look/PhoneRows';
+import { btn } from '../../money/moneyLook';
 import {
   isCashWriteOffTransaction,
   isDriverPayoutTransaction,
@@ -142,6 +146,7 @@ export function DriverCashWalletTab({
   onDeleteTransaction,
 }: DriverCashWalletTabProps) {
   // Show the newest weeks first and add older ones on request, so the list never scrolls inside its own box (Stitch).
+  const phone = usePhoneFrame() !== null;
   const [shownWeeks, setShownWeeks] = React.useState(PAYMENT_WEEKS_STEP);
   React.useEffect(() => setShownWeeks(PAYMENT_WEEKS_STEP), [paymentsLogTab]);
   const visiblePaymentGroups = groupedPaymentTransactions.slice(0, shownWeeks);
@@ -165,6 +170,121 @@ export function DriverCashWalletTab({
   };
   const driverOwes = walletCollectionTotals.callOutstanding;
   const fleetOwes = walletCollectionTotals.fleetOwes;
+
+  if (phone) {
+    const views = (
+      <PhoneFixed order={5} className="rfd rfd-skin">
+        <Seg
+          ariaLabel="Show"
+          wide
+          solid
+          value={walletView}
+          onChange={setWalletView}
+          options={[
+            { value: 'settlements', label: 'Settlements' },
+            { value: 'ledger', label: 'Payments log' },
+          ]}
+        />
+      </PhoneFixed>
+    );
+    const buttons = canEditTransactions ? (
+      <PhoneFooter>
+        <div className="flex gap-3">
+          {fleetOwes >= 0.005 ? (
+            <button type="button" className={`${btn.secondary} flex-1`} onClick={openPayDriver}>Pay driver</button>
+          ) : null}
+          <button type="button" className={`${btn.primary} flex-1`} onClick={openLogCash}>
+            <Plus className="h-4 w-4" aria-hidden />
+            Log cash
+          </button>
+        </div>
+      </PhoneFooter>
+    ) : null;
+    if (walletView === 'settlements') {
+      return (
+        <div className="space-y-3">
+          {views}
+          <PhoneStats
+            label="Cash wallet"
+            items={[
+              { label: 'Driver owes', value: formatJMD(driverOwes, 2), tone: driverOwes > 0.005 ? 'bad' : 'good' },
+              { label: 'Fleet owes', value: formatJMD(fleetOwes, 2), tone: fleetOwes > 0.005 ? 'brand' : undefined },
+              { label: 'Cash returned', value: formatJMD(walletCollectionTotals.cashReturned, 2) },
+              { label: 'Awaiting bank clear', value: formatJMD(pendingClearance, 2) },
+            ]}
+          />
+          <PhoneHelp>
+            <p>Driver owes and Fleet owes cover the open weeks, after cash still held, fuel and tolls. Cash returned is cash we have checked. Awaiting bank clear is bank and mobile transfers we haven&apos;t checked yet.</p>
+          </PhoneHelp>
+          <WeeklySettlementView
+            trips={allTrips}
+            transactions={transactions}
+            csvMetrics={csvMetrics || []}
+            cashWeeks={walletCashWeeks}
+            callOutstandingByMonday={callOutstandingByMonday}
+            onLogPayment={onLogPayment}
+            onWriteOff={onWriteOff}
+            onPayDriver={onPayDriver}
+            onDeleteWriteOff={onDeleteWriteOff}
+          />
+          {buttons}
+        </div>
+      );
+    }
+    const bank = paymentsLogTab === 'bank';
+    return (
+      <div className="space-y-3">
+        {views}
+        <PhoneFilters title="Filters" active={bank} onClear={() => setPaymentsLogTab('cash')}>
+          <div className="rfd rfd-skin">
+            <p className="mb-2 text-[14px] font-semibold text-[#0b1026]">Payment type</p>
+            <Seg
+              wide
+              ariaLabel="Payment type"
+              value={paymentsLogTab}
+              onChange={setPaymentsLogTab}
+              options={[
+                { value: 'cash', label: `Cash returned (${cashReceivedTransactions.length})` },
+                { value: 'bank', label: `Bank transfers (${bankTransferTransactions.length})` },
+              ]}
+            />
+          </div>
+        </PhoneFilters>
+        <p className="px-1 text-[14px] font-medium text-[#475569]">
+          {bank ? 'Bank, mobile and cheque transfers' : 'Cash, write-offs and payouts'} · {activePaymentTransactions.length}
+        </p>
+        {groupedPaymentTransactions.length === 0 ? (
+          <div className="rff-card">
+            <StateBox kind="empty" text={bank ? 'No bank, mobile money, or check transfers recorded.' : 'No cash payments or write-offs recorded.'} />
+          </div>
+        ) : (
+          <ul className="m-0 list-none space-y-2.5 p-0" aria-label="Payments log">
+            {visiblePaymentGroups.map((group) => (
+              <React.Fragment key={group.key}>
+                <li className="flex items-baseline justify-between gap-3 px-1 pt-2 text-[14px] text-[#475569]">
+                  <span className="font-semibold text-[#0b1026]">{group.label}</span>
+                  <span className="text-right tabular-nums">
+                    {formatJMD(group.total, 2)} {bank ? 'received' : 'returned'}
+                    {group.writeOffTotal > 0.005 ? ` · −${formatJMD(group.writeOffTotal, 2)} written off` : ''}
+                    {group.payoutTotal > 0.005 ? ` · −${formatJMD(group.payoutTotal, 2)} paid` : ''}
+                  </span>
+                </li>
+                {group.rows.map((tx) => (
+                  <PaymentRow key={tx.id} tx={tx} canEdit={canEditTransactions} onVerify={onVerifyTransaction} onEdit={onEditTransaction} onDelete={onDeleteTransaction} />
+                ))}
+              </React.Fragment>
+            ))}
+          </ul>
+        )}
+        {hiddenWeeks > 0 ? (
+          <button type="button" className={`${btn.secondary} w-full`} onClick={() => setShownWeeks((n) => n + PAYMENT_WEEKS_STEP)}>
+            Show older weeks ({hiddenWeeks} more)
+          </button>
+        ) : null}
+        {buttons}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -444,6 +564,7 @@ function PaymentRow({
   onEdit: (tx: FinancialTransaction) => void;
   onDelete: (id: string) => void;
 }) {
+  const phone = usePhoneFrame() !== null;
   const isWriteOff = isCashWriteOffTransaction(tx);
   const isPayout = isDriverPayoutTransaction(tx);
   const pending = String(tx.status || '').toLowerCase() === 'pending';
@@ -539,6 +660,58 @@ function PaymentRow({
       </button>
     ) : null;
 
+  if (phone) {
+    const unverified = !isWriteOff && tx.status === 'Pending';
+    const needsWeek = untagged && !isWriteOff && !isPayout;
+    return (
+      <PhoneSheetRow
+        title={tx.description || (isWriteOff ? 'Write-off' : isPayout ? 'Driver payout' : 'Payment')}
+        sub={[dateLabel, method].join(' · ')}
+        value={amount}
+        chip={needsWeek ? <span className="rfd-chip rfd-chip-warn">Choose week</span> : kindChip ?? txStatusChip(tx.status)}
+        sheetTitle={isWriteOff ? 'Write-off' : isPayout ? 'Driver payout' : 'Payment'}
+      >
+        {(close) => (
+          <>
+            <PhoneFacts
+              items={[
+                { label: 'Amount', value: amount, strong: true },
+                { label: 'Date', value: dateLabel },
+                { label: 'Settlement week', value: weekLabel || 'None' },
+                { label: 'Method', value: method },
+                { label: 'Status', value: txStatusChip(tx.status) },
+                tx.referenceNumber && { label: 'Reference', value: tx.referenceNumber },
+              ]}
+            />
+            {tx.description ? <p className="mt-2 text-[14px] leading-5 text-[#475569]">{tx.description}</p> : null}
+            {unverified || canEdit ? (
+              <div className="mt-5 flex flex-col gap-3">
+                {unverified ? (
+                  <button type="button" className={btn.primary} onClick={() => { close(); onVerify(tx.id); }}>
+                    <CheckCircle2 className="h-4 w-4" aria-hidden />
+                    Verify this payment
+                  </button>
+                ) : null}
+                {canEdit && !isWriteOff && !isPayout ? (
+                  <button type="button" className={btn.secondary} onClick={() => { close(); onEdit(tx); }}>
+                    {needsWeek ? <CalendarDays className="h-4 w-4" aria-hidden /> : <Pencil className="h-4 w-4" aria-hidden />}
+                    {needsWeek ? 'Choose settlement week' : 'Edit'}
+                  </button>
+                ) : null}
+                {canEdit ? (
+                  <button type="button" className={btn.danger} onClick={() => { close(); onDelete(tx.id); }}>
+                    <Trash2 className="h-4 w-4" aria-hidden />
+                    {isWriteOff ? 'Undo write-off' : isPayout ? 'Undo payout' : 'Delete'}
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+          </>
+        )}
+      </PhoneSheetRow>
+    );
+  }
+
   return (
     <>
       {/* Desktop / tablet row */}
@@ -562,46 +735,6 @@ function PaymentRow({
         </span>
       </div>
 
-      {/* Phone card */}
-      <div className="rff-rowcard space-y-3 md:hidden">
-        <div className="flex items-start justify-between gap-3 text-[14px]">
-          <span className="font-semibold text-[var(--rfd-ink)]">{dateLabel}</span>
-          <span className="text-right text-[var(--rfd-body)]">{untagged ? <span className="rfd-chip rfd-chip-info">Untagged</span> : weekCell}</span>
-        </div>
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-[15px] text-[var(--rfd-ink)]">{tx.description || '—'}</p>
-            {tx.referenceNumber && <p className="text-[13px] text-[var(--rfd-muted)]">Ref: {tx.referenceNumber}</p>}
-          </div>
-          {kindChip}
-        </div>
-        <div className="flex items-center justify-between gap-2">
-          <span className="flex flex-wrap items-center gap-2">
-            <span className="rfd-chip rfd-chip-neutral">{method}</span>
-            {txStatusChip(tx.status)}
-          </span>
-          <span className="flex items-center gap-1 text-[17px]">
-            {amount}
-            {menu}
-          </span>
-        </div>
-        {!isWriteOff && tx.status === 'Pending' && (
-          <button
-            type="button"
-            className="rfd-btn rfd-btn-sm w-full bg-[#eef0ff] text-[var(--rfd-primary)]"
-            onClick={() => onVerify(tx.id)}
-          >
-            <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-            Verify this payment
-          </button>
-        )}
-        {untagged && !isWriteOff && !isPayout && canEdit && (
-          <button type="button" className="rfd-btn rfd-btn-secondary rfd-btn-sm w-full" onClick={() => onEdit(tx)}>
-            <CalendarDays className="h-4 w-4" aria-hidden="true" />
-            Choose settlement week
-          </button>
-        )}
-      </div>
     </>
   );
 }

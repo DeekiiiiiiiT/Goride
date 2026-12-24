@@ -22,9 +22,15 @@ import {
   type FuelFlagDeskRow,
   type FuelFillFlagCategory,
 } from '../../../utils/fuelFillFlagClassify';
-import { formatFuelLogDate } from '../logs/fuelLogDisplay';
+import { formatFuelLogDate, formatFuelLogDayLabel } from '../logs/fuelLogDisplay';
 import { FlagCheckGuideBlock } from '../analytics/FlagCheckGuideBlock';
 import { toast } from 'sonner';
+import { ListChecks, X } from 'lucide-react';
+import { BarIcon, PhoneActions, PhoneAlert, PhoneFooter, PhoneHelp, usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhoneFilters, PhoneStats } from '../../phone/PhoneStats';
+import { PhoneMore } from '../../phone/PhoneMore';
+import { MoneyPopup, btn } from '../../money/moneyLook';
+import { PhoneChoice, PhoneRows } from '../../trips/analytics/phoneAnalytics';
 
 export type FuelFlagsPeriodOption = {
   weekStart: string;
@@ -83,15 +89,20 @@ export function FuelFlagsDesk({
   const [statusFilter, setStatusFilter] = useState<'open' | 'resolved' | 'cleared' | 'all'>(() =>
     selected?.locked ? 'all' : 'open',
   );
-  const [legendOpen, setLegendOpen] = useState(true);
+  const isMobile = useIsMobile();
+  // Phone: the explanations wait behind "Show legend".
+  const [legendOpen, setLegendOpen] = useState(!isMobile);
   const [overlayLegendId, setOverlayLegendId] = useState<FuelFillFlagCategory | null>(null);
   const [detailRow, setDetailRow] = useState<FuelFlagDeskRow | null>(null);
-  const isMobile = useIsMobile();
   const [acceptNote, setAcceptNote] = useState('');
   const [acceptBusy, setAcceptBusy] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [bulkNote, setBulkNote] = useState('');
   const [bulkBusy, setBulkBusy] = useState(false);
+  const phone = usePhoneFrame() !== null;
+  // Phone: picking several fills at once, and the sheet that deals with them.
+  const [pickMode, setPicking] = useState(false);
+  const [bulkOpen, setBulkOpen] = useState(false);
 
   useEffect(() => {
     if (selected?.locked) setStatusFilter('all');
@@ -100,7 +111,13 @@ export function FuelFlagsDesk({
   useEffect(() => {
     setSelectedIds(new Set());
     setBulkNote('');
+    setPicking(false);
   }, [selectedWeekStart, statusFilter]);
+
+  // Nothing picked: the phone sheet is closed for good, so the next tick doesn't open it again.
+  useEffect(() => {
+    if (selectedIds.size === 0) setBulkOpen(false);
+  }, [selectedIds]);
 
   const overlayLegend = FUEL_FLAG_CATEGORY_LEGEND.find((i) => i.id === overlayLegendId) || null;
 
@@ -115,6 +132,8 @@ export function FuelFlagsDesk({
     () => filtered.filter((r) => r.status === 'open' && r.reasons.some((rr) => !rr.resolved)),
     [filtered],
   );
+  // Only while there is something to pick, so Select mode can never be left without a way out.
+  const picking = pickMode && !!canDisposition && selectableRows.length > 0;
   const selectableIdSet = useMemo(
     () => new Set(selectableRows.map((r) => r.entryId)),
     [selectableRows],
@@ -220,6 +239,7 @@ export function FuelFlagsDesk({
       if (failed === 0) {
         setSelectedIds(new Set());
         setBulkNote('');
+        setPicking(false);
       } else {
         setSelectedIds(failedEntryIds);
         // Keep bulkNote so the operator can retry without retyping.
@@ -239,6 +259,375 @@ export function FuelFlagsDesk({
       setBulkBusy(false);
     }
   };
+
+  const legendBody = overlayLegend ? (
+    <>
+      {overlayLegend.rows.map((row) => (
+        <div key={row.flag} className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 max-md:rounded-2xl max-md:border-[#e9ecf5] max-md:bg-white">
+          <p className="text-sm font-semibold text-slate-900 max-md:text-[15px]">{row.flag}</p>
+          <div className="mt-2">
+            <FlagCheckGuideBlock reason={row.flag} />
+          </div>
+        </div>
+      ))}
+      {overlayLegend.bullets && overlayLegend.bullets.length > 0 && (
+        <div className="space-y-3">
+          <p className="text-[11px] font-semibold uppercase max-md:normal-case max-md:tracking-normal tracking-wider text-slate-500 max-md:text-[15px]">
+            {overlayLegend.bulletsTitle || 'Common reasons'}
+          </p>
+          {overlayLegend.bullets.map((b) => (
+            <div key={b} className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 max-md:rounded-2xl max-md:border-[#e9ecf5]">
+              <p className="text-sm font-semibold text-slate-900 max-md:text-[15px]">{b}</p>
+              <div className="mt-2">
+                <FlagCheckGuideBlock reason={b} />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      {overlayLegend.note && <p className="text-xs text-slate-500 max-md:text-[13px]">{overlayLegend.note}</p>}
+    </>
+  ) : null;
+
+  const detailBody = detailRow ? (
+    <>
+              <ul className="mt-4 space-y-2 max-md:mt-0 max-md:space-y-3">
+                {detailRow.reasons.map((reason) => {
+                  const isOpen = !reason.resolved;
+                  const needsCriticalNote = reason.severity === 'critical' && isOpen;
+                  const acceptDisabled =
+                    acceptBusy ||
+                    !onAcceptFlag ||
+                    !isOpen ||
+                    (needsCriticalNote
+                      ? !canAcceptCritical || acceptNote.trim().length < 8
+                      : false);
+                  return (
+                    <li
+                      key={`${reason.code}|${reason.label}`}
+                      className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm max-md:rounded-2xl max-md:border-[#e9ecf5] max-md:bg-white max-md:p-4 max-md:text-[15px]"
+                    >
+                      <p className="font-semibold text-slate-900">{reason.label}</p>
+                      <p className="mt-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-500">
+                        {phone ? null : <>{reason.code.replace(/_/g, ' ')} · </>}<span className="max-md:capitalize">{reason.severity}</span>
+                      </p>
+                      <div className="mt-2">
+                        <FlagCheckGuideBlock reason={reason.label} />
+                      </div>
+                      {reason.resolved && reason.disposition && (
+                        <p className="mt-1 text-xs text-emerald-800">
+                          {reason.disposition.action} · {reason.disposition.note || 'no note'}
+                          {reason.disposition.at
+                            ? ` · ${String(reason.disposition.at).slice(0, 10)}`
+                            : ''}
+                        </p>
+                      )}
+                      {isOpen && canDisposition && (
+                        <div className="mt-2 flex flex-wrap gap-2 max-md:mt-3 max-md:[&>button]:w-full">
+                          <Button
+                            type="button"
+                            size="sm"
+                            className="min-h-9 rounded-[14px] bg-gradient-to-r from-indigo-600 to-sky-500 text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)] hover:brightness-110"
+                            disabled={acceptDisabled}
+                            onClick={async () => {
+                              if (!onAcceptFlag || !detailRow) return;
+                              setAcceptBusy(true);
+                              try {
+                                await onAcceptFlag(
+                                  detailRow,
+                                  reason.code,
+                                  acceptNote.trim(),
+                                  'accepted',
+                                );
+                                setDetailRow((prev) => {
+                                  if (!prev) return null;
+                                  const nextReasons = prev.reasons.map((r) =>
+                                    r.code === reason.code
+                                      ? {
+                                          ...r,
+                                          resolved: true,
+                                          disposition: {
+                                            entryId: prev.entryId,
+                                            flagCode: reason.code,
+                                            action: 'accepted' as const,
+                                            note: acceptNote.trim() || null,
+                                          },
+                                        }
+                                      : r,
+                                  );
+                                  const stillOpen = nextReasons.some((r) => !r.resolved);
+                                  if (!stillOpen) {
+                                    setAcceptNote('');
+                                    return null;
+                                  }
+                                  return {
+                                    ...prev,
+                                    reasons: nextReasons,
+                                    status: 'open' as const,
+                                    hasOpenCritical: nextReasons.some(
+                                      (r) => r.severity === 'critical' && !r.resolved,
+                                    ),
+                                  };
+                                });
+                              } finally {
+                                setAcceptBusy(false);
+                              }
+                            }}
+                          >
+                            Accept {reason.label}
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className="min-h-9"
+                            disabled={acceptBusy || !onAcceptFlag}
+                            onClick={async () => {
+                              if (!onAcceptFlag || !detailRow) return;
+                              setAcceptBusy(true);
+                              try {
+                                await onAcceptFlag(
+                                  detailRow,
+                                  reason.code,
+                                  acceptNote.trim() || 'Escalated to dispute',
+                                  'escalated',
+                                );
+                                setDetailRow((prev) => {
+                                  if (!prev) return null;
+                                  const nextReasons = prev.reasons.map((r) =>
+                                    r.code === reason.code
+                                      ? {
+                                          ...r,
+                                          resolved: true,
+                                          disposition: {
+                                            entryId: prev.entryId,
+                                            flagCode: reason.code,
+                                            action: 'escalated' as const,
+                                            note: acceptNote.trim() || 'Escalated to dispute',
+                                          },
+                                        }
+                                      : r,
+                                  );
+                                  const stillOpen = nextReasons.some((r) => !r.resolved);
+                                  if (!stillOpen) {
+                                    setAcceptNote('');
+                                    return null;
+                                  }
+                                  return {
+                                    ...prev,
+                                    reasons: nextReasons,
+                                    status: 'open' as const,
+                                    hasOpenCritical: nextReasons.some(
+                                      (r) => r.severity === 'critical' && !r.resolved,
+                                    ),
+                                  };
+                                });
+                              } finally {
+                                setAcceptBusy(false);
+                              }
+                            }}
+                          >
+                            Escalate {reason.label}
+                          </Button>
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+
+              {detailRow.status === 'open' && canDisposition && (
+                <div className="mt-5 space-y-3">
+                  {detailRow.reasons.some((r) => r.severity === 'critical' && !r.resolved) && (
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-medium text-slate-600">
+                        Note for critical accept (8+ characters)
+                      </label>
+                      <Textarea
+                        value={acceptNote}
+                        onChange={(e) => setAcceptNote(e.target.value)}
+                        className="min-h-[72px]"
+                        disabled={acceptBusy}
+                      />
+                    </div>
+                  )}
+                  {onEditFill && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="min-h-11 w-full"
+                      disabled={acceptBusy}
+                      onClick={() => {
+                        onEditFill(detailRow.entryId);
+                        setDetailRow(null);
+                      }}
+                    >
+                      Edit fill
+                    </Button>
+                  )}
+                </div>
+              )}
+    </>
+  ) : null;
+
+  const closeDetail = () => {
+    setDetailRow(null);
+    setAcceptNote('');
+  };
+
+  if (phone) {
+    const statusTone = { open: 'warn', resolved: 'good', cleared_by_lock: 'flat' } as const;
+    const stopPicking = () => {
+      setPicking(false);
+      setBulkOpen(false);
+      setSelectedIds(new Set());
+      setBulkNote('');
+    };
+    const acceptBlocked = bulkBusy || !onAcceptFlag || (selectedHasCritical && (!canAcceptCritical || bulkNote.trim().length < 8));
+    return (
+      <>
+        {dispositionsTruncated ? (
+          <PhoneAlert id="fuel-flags-older" tone="warning" title="Some older decisions didn’t load" body="Refresh the page so fills you already dealt with don’t look open." />
+        ) : null}
+        <PhoneHelp
+          text={
+            <div className="space-y-2">
+              <p>What we watch for:</p>
+              {FUEL_FLAG_CATEGORY_LEGEND.map((item) => (
+                <button key={item.id} type="button" onClick={() => setOverlayLegendId(item.id)} className="w-full rounded-2xl border border-[#e2e8f0] bg-white px-4 py-3 text-left">
+                  <span className="block text-[15px] font-semibold text-slate-900">{item.id}: {item.title}</span>
+                  <span className="block text-[13px] leading-[18px] text-slate-600">{item.body}</span>
+                </button>
+              ))}
+              <p>{FUEL_FLAG_RECON_NOTE}</p>
+            </div>
+          }
+        />
+        {canDisposition && selectableRows.length > 0 ? (
+          <PhoneActions order={4}>
+            <BarIcon label={picking ? 'Stop selecting' : 'Select'} icon={picking ? X : ListChecks} active={picking} onClick={() => (picking ? stopPicking() : setPicking(true))} />
+          </PhoneActions>
+        ) : null}
+        <PhoneFilters title="Filters" active={statusFilter !== (selected?.locked ? 'all' : 'open')} onClear={() => setStatusFilter(selected?.locked ? 'all' : 'open')}>
+          <PhoneChoice
+            label="Show"
+            columns={2}
+            value={statusFilter}
+            onChange={setStatusFilter}
+            items={[
+              { id: 'open', label: 'Open' },
+              { id: 'resolved', label: 'Resolved' },
+              { id: 'cleared', label: 'Cleared by lock' },
+              { id: 'all', label: 'All' },
+            ]}
+          />
+        </PhoneFilters>
+        <PhoneStats
+          items={[
+            { label: 'Open', value: loading ? '…' : openCount, tone: openCount ? 'warn' : undefined },
+            { label: 'Resolved', value: loading ? '…' : resolvedCount },
+            { label: 'At risk', value: <>{loading ? '…' : formatFuelMoney(Math.round(atRisk), 0)}</> },
+          ]}
+        />
+        {picking ? (
+          <div className="mb-2.5 flex items-center justify-between gap-3">
+            <span className="text-[15px] font-semibold text-slate-900">{selectedIds.size} selected</span>
+            <button type="button" className={btn.secondary} onClick={() => toggleSelectAllVisible(!allSelectableChecked)}>
+              {allSelectableChecked ? 'Select none' : 'Select all open'}
+            </button>
+          </div>
+        ) : null}
+        {loading ? (
+          <div className="space-y-2.5" aria-busy="true">
+            {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[84px] w-full rounded-[20px]" />)}
+          </div>
+        ) : (
+          <PhoneMore rows={grouped.flatMap((g) => g.rows)} step={20}>
+            {(shown) => (
+              <PhoneRows
+                label="Fills with a problem"
+                empty={rows.length === 0 ? 'No problem fills in this week.' : statusFilter === 'open' ? 'No open problems.' : 'Nothing matches this filter.'}
+                rows={shown.map((r) => {
+                  const canPick = selectableIdSet.has(r.entryId);
+                  const names = r.reasons.map((x) => x.label);
+                  return {
+                    id: r.entryId,
+                    title: r.plate,
+                    sub: [formatFuelLogDayLabel(r.dateYmd), r.driverName].filter(Boolean).join(' · '),
+                    value: formatFuelMoney(Number(r.entry.amount) || 0),
+                    valueSub: statusLabel(r.status),
+                    chip: {
+                      text: names.length > 1 ? `${names[0]}, ${names.length - 1} more` : names[0] || 'Check this',
+                      tone: r.status === 'open' && r.hasOpenCritical ? ('bad' as const) : statusTone[r.status],
+                    },
+                    onOpen: () => {
+                      if (picking) {
+                        if (canPick) toggleRowSelected(r.entryId, !selectedIds.has(r.entryId));
+                        return;
+                      }
+                      setDetailRow(r);
+                      setAcceptNote('');
+                    },
+                    aside: picking ? (
+                      <span className="rfu flex w-12 shrink-0 justify-center">
+                        {canPick ? (
+                          <Checkbox
+                            className="fuel-pick"
+                            checked={selectedIds.has(r.entryId)}
+                            onCheckedChange={(v) => toggleRowSelected(r.entryId, v === true)}
+                            disabled={bulkBusy}
+                            aria-label={`Select ${r.plate} ${formatFuelLogDate(r.dateYmd)}`}
+                          />
+                        ) : null}
+                      </span>
+                    ) : undefined,
+                  };
+                })}
+              />
+            )}
+          </PhoneMore>
+        )}
+        {picking && selectedIds.size > 0 ? (
+          <PhoneFooter order={-1}>
+            <button type="button" className={`${btn.primary} w-full`} onClick={() => setBulkOpen(true)}>
+              Deal with {selectedIds.size} selected
+            </button>
+          </PhoneFooter>
+        ) : null}
+        <MoneyPopup
+          open={bulkOpen && selectedIds.size > 0}
+          onOpenChange={setBulkOpen}
+          title={`${selectedIds.size} ${selectedIds.size === 1 ? 'fill' : 'fills'} selected`}
+          footer={
+            <>
+              <button type="button" className={btn.secondary} disabled={bulkBusy || !onAcceptFlag} onClick={() => void runBulkAction('escalated')}>
+                Escalate selected ({selectedOpenReasons.length})
+              </button>
+              <button type="button" className={btn.primary} disabled={acceptBlocked} onClick={() => void runBulkAction('accepted')}>
+                Accept selected ({selectedOpenReasons.length})
+              </button>
+            </>
+          }
+        >
+          <label className="block text-[15px] font-semibold text-slate-900">
+            {selectedHasCritical ? 'Note (8 letters or more, needed to accept)' : 'Note (optional)'}
+            <Textarea value={bulkNote} onChange={(e) => setBulkNote(e.target.value)} className="mt-1 min-h-[88px] rounded-2xl text-base font-normal" disabled={bulkBusy} />
+          </label>
+        </MoneyPopup>
+        <MoneyPopup open={!!overlayLegend} onOpenChange={(open) => !open && setOverlayLegendId(null)} title={overlayLegend?.detailTitle || 'What we watch for'} description={overlayLegend?.body}>
+          <div className="space-y-3">{legendBody}</div>
+        </MoneyPopup>
+        <MoneyPopup
+          open={!!detailRow}
+          onOpenChange={(open) => !open && closeDetail()}
+          title={detailRow ? `${detailRow.plate} · ${formatFuelLogDayLabel(detailRow.dateYmd)}` : 'Fill'}
+          description={detailRow ? `${detailRow.driverName} · ${formatFuelMoney(Number(detailRow.entry.amount) || 0)}` : undefined}
+        >
+          <div className="rfu">{detailBody}</div>
+        </MoneyPopup>
+      </>
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -301,7 +690,7 @@ export function FuelFlagsDesk({
           if (!open) setOverlayLegendId(null);
         }}
       >
-        <SheetContent side={isMobile ? "bottom" : "right"} className={"rfu " + (isMobile ? "max-h-[90dvh] overflow-y-auto rounded-t-[28px] pb-[max(24px,env(safe-area-inset-bottom,0px))]" : "w-full overflow-y-auto sm:max-w-lg rounded-l-[24px]")}>
+        <SheetContent side={isMobile ? "bottom" : "right"} className={"rfu " + (isMobile ? "max-h-[90dvh] overflow-y-auto rounded-t-[28px] pb-[max(24px,var(--safe-b))]" : "w-full overflow-y-auto sm:max-w-lg rounded-l-[24px]")}>
           {overlayLegend && (
             <>
               <SheetHeader>
@@ -309,38 +698,7 @@ export function FuelFlagsDesk({
                 <SheetDescription className="text-left">{overlayLegend.body}</SheetDescription>
               </SheetHeader>
               <div className="mt-5 space-y-4">
-                {overlayLegend.rows.map((row) => (
-                  <div
-                    key={row.flag}
-                    className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5"
-                  >
-                    <p className="text-sm font-semibold text-slate-900">{row.flag}</p>
-                    <div className="mt-2">
-                      <FlagCheckGuideBlock reason={row.flag} />
-                    </div>
-                  </div>
-                ))}
-                {overlayLegend.bullets && overlayLegend.bullets.length > 0 && (
-                  <div className="space-y-3">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                      {overlayLegend.bulletsTitle || 'Common reasons'}
-                    </p>
-                    {overlayLegend.bullets.map((b) => (
-                        <div
-                          key={b}
-                          className="rounded-lg border border-slate-200 bg-white px-3 py-2.5"
-                        >
-                          <p className="text-sm font-semibold text-slate-900">{b}</p>
-                          <div className="mt-2">
-                            <FlagCheckGuideBlock reason={b} />
-                          </div>
-                        </div>
-                      ))}
-                  </div>
-                )}
-                {overlayLegend.note && (
-                  <p className="text-xs text-slate-500">{overlayLegend.note}</p>
-                )}
+                {legendBody}
               </div>
             </>
           )}
@@ -545,6 +903,7 @@ export function FuelFlagsDesk({
                         <div className="flex shrink-0 items-center border-r border-slate-100 px-3">
                           {canSelect ? (
                             <Checkbox
+                              className="fuel-pick"
                               checked={selectedIds.has(r.entryId)}
                               onCheckedChange={(v) =>
                                 toggleRowSelected(r.entryId, v === true)
@@ -620,7 +979,7 @@ export function FuelFlagsDesk({
           }
         }}
       >
-        <SheetContent side={isMobile ? "bottom" : "right"} className={"rfu " + (isMobile ? "max-h-[90dvh] overflow-y-auto rounded-t-[28px] pb-[max(24px,env(safe-area-inset-bottom,0px))]" : "w-full overflow-y-auto sm:max-w-lg rounded-l-[24px]")}>
+        <SheetContent side={isMobile ? "bottom" : "right"} className={"rfu " + (isMobile ? "max-h-[90dvh] overflow-y-auto rounded-t-[28px] pb-[max(24px,var(--safe-b))]" : "w-full overflow-y-auto sm:max-w-lg rounded-l-[24px]")}>
           {detailRow && (
             <>
               <SheetHeader>
@@ -632,182 +991,7 @@ export function FuelFlagsDesk({
                 </SheetDescription>
               </SheetHeader>
 
-              <ul className="mt-4 space-y-2">
-                {detailRow.reasons.map((reason) => {
-                  const isOpen = !reason.resolved;
-                  const needsCriticalNote = reason.severity === 'critical' && isOpen;
-                  const acceptDisabled =
-                    acceptBusy ||
-                    !onAcceptFlag ||
-                    !isOpen ||
-                    (needsCriticalNote
-                      ? !canAcceptCritical || acceptNote.trim().length < 8
-                      : false);
-                  return (
-                    <li
-                      key={`${reason.code}|${reason.label}`}
-                      className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm"
-                    >
-                      <p className="font-semibold text-slate-900">{reason.label}</p>
-                      <p className="mt-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-500">
-                        {reason.code.replace(/_/g, ' ')} · {reason.severity}
-                      </p>
-                      <div className="mt-2">
-                        <FlagCheckGuideBlock reason={reason.label} />
-                      </div>
-                      {reason.resolved && reason.disposition && (
-                        <p className="mt-1 text-xs text-emerald-800">
-                          {reason.disposition.action} · {reason.disposition.note || 'no note'}
-                          {reason.disposition.at
-                            ? ` · ${String(reason.disposition.at).slice(0, 10)}`
-                            : ''}
-                        </p>
-                      )}
-                      {isOpen && canDisposition && (
-                        <div className="mt-2 flex flex-wrap gap-2">
-                          <Button
-                            type="button"
-                            size="sm"
-                            className="min-h-9 rounded-[14px] bg-gradient-to-r from-indigo-600 to-sky-500 text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)] hover:brightness-110"
-                            disabled={acceptDisabled}
-                            onClick={async () => {
-                              if (!onAcceptFlag || !detailRow) return;
-                              setAcceptBusy(true);
-                              try {
-                                await onAcceptFlag(
-                                  detailRow,
-                                  reason.code,
-                                  acceptNote.trim(),
-                                  'accepted',
-                                );
-                                setDetailRow((prev) => {
-                                  if (!prev) return null;
-                                  const nextReasons = prev.reasons.map((r) =>
-                                    r.code === reason.code
-                                      ? {
-                                          ...r,
-                                          resolved: true,
-                                          disposition: {
-                                            entryId: prev.entryId,
-                                            flagCode: reason.code,
-                                            action: 'accepted' as const,
-                                            note: acceptNote.trim() || null,
-                                          },
-                                        }
-                                      : r,
-                                  );
-                                  const stillOpen = nextReasons.some((r) => !r.resolved);
-                                  if (!stillOpen) {
-                                    setAcceptNote('');
-                                    return null;
-                                  }
-                                  return {
-                                    ...prev,
-                                    reasons: nextReasons,
-                                    status: 'open' as const,
-                                    hasOpenCritical: nextReasons.some(
-                                      (r) => r.severity === 'critical' && !r.resolved,
-                                    ),
-                                  };
-                                });
-                              } finally {
-                                setAcceptBusy(false);
-                              }
-                            }}
-                          >
-                            Accept {reason.label}
-                          </Button>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            className="min-h-9"
-                            disabled={acceptBusy || !onAcceptFlag}
-                            onClick={async () => {
-                              if (!onAcceptFlag || !detailRow) return;
-                              setAcceptBusy(true);
-                              try {
-                                await onAcceptFlag(
-                                  detailRow,
-                                  reason.code,
-                                  acceptNote.trim() || 'Escalated to dispute',
-                                  'escalated',
-                                );
-                                setDetailRow((prev) => {
-                                  if (!prev) return null;
-                                  const nextReasons = prev.reasons.map((r) =>
-                                    r.code === reason.code
-                                      ? {
-                                          ...r,
-                                          resolved: true,
-                                          disposition: {
-                                            entryId: prev.entryId,
-                                            flagCode: reason.code,
-                                            action: 'escalated' as const,
-                                            note: acceptNote.trim() || 'Escalated to dispute',
-                                          },
-                                        }
-                                      : r,
-                                  );
-                                  const stillOpen = nextReasons.some((r) => !r.resolved);
-                                  if (!stillOpen) {
-                                    setAcceptNote('');
-                                    return null;
-                                  }
-                                  return {
-                                    ...prev,
-                                    reasons: nextReasons,
-                                    status: 'open' as const,
-                                    hasOpenCritical: nextReasons.some(
-                                      (r) => r.severity === 'critical' && !r.resolved,
-                                    ),
-                                  };
-                                });
-                              } finally {
-                                setAcceptBusy(false);
-                              }
-                            }}
-                          >
-                            Escalate {reason.label}
-                          </Button>
-                        </div>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-
-              {detailRow.status === 'open' && canDisposition && (
-                <div className="mt-5 space-y-3">
-                  {detailRow.reasons.some((r) => r.severity === 'critical' && !r.resolved) && (
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-medium text-slate-600">
-                        Note for critical accept (8+ characters)
-                      </label>
-                      <Textarea
-                        value={acceptNote}
-                        onChange={(e) => setAcceptNote(e.target.value)}
-                        className="min-h-[72px]"
-                        disabled={acceptBusy}
-                      />
-                    </div>
-                  )}
-                  {onEditFill && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="min-h-11 w-full"
-                      disabled={acceptBusy}
-                      onClick={() => {
-                        onEditFill(detailRow.entryId);
-                        setDetailRow(null);
-                      }}
-                    >
-                      Edit fill
-                    </Button>
-                  )}
-                </div>
-              )}
+              {detailBody}
             </>
           )}
         </SheetContent>

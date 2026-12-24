@@ -1,6 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Eye } from 'lucide-react';
 import { ListSkeleton } from '../ui/LoadingSkeletons';
+import { NumberRows, PhoneRows } from '../trips/analytics/phoneAnalytics';
+import { btn } from '../money/moneyLook';
+import { formatFuelMoney } from '../../utils/formatFuelMoney';
+import { formatFuelLogDayLabel } from './logs/fuelLogDisplay';
 
 /** Inline number placeholder that is valid inside a <p>. */
 const tileValueSkeleton = (
@@ -46,6 +50,8 @@ import {
 import { isJaaStatementLedgerRow, computeGasCardStatementDriftSummary, isUnlinkedCardCharge } from '../../utils/jaaFuelStatementMatcher';
 import { resolveCardTransactionStation } from '../../utils/jaaStationDisplay';
 import { FuelCardAssignmentHistoryList } from './FuelCardAssignmentHistoryList';
+import type { FleetCardStat } from '../../types/fuelCardAccount';
+import { leftWhy } from './RoamCardAccount';
 
 interface FuelCardTransactionsSheetProps {
   card: FuelCard | null;
@@ -54,6 +60,8 @@ interface FuelCardTransactionsSheetProps {
   getDriverName: (id?: string) => string;
   getVehicleName: (id?: string) => string;
   isRoamManaged?: boolean;
+  /** Roam cards only: what is left on the card and what it spent, from the server. */
+  stat?: FleetCardStat;
 }
 
 function entryYmd(entry: FuelEntry): string {
@@ -150,6 +158,7 @@ export function FuelCardTransactionsSheet({
   getDriverName,
   getVehicleName,
   isRoamManaged = false,
+  stat,
 }: FuelCardTransactionsSheetProps) {
   const isMobile = useIsMobile();
   const [loading, setLoading] = useState(false);
@@ -161,6 +170,7 @@ export function FuelCardTransactionsSheet({
   // YMD strings — avoid Date identity churn / custom portal picker inside Sheet (freezes UI)
   const [periodStart, setPeriodStart] = useState(() => defaultWeekBounds().start);
   const [periodEnd, setPeriodEnd] = useState(() => defaultWeekBounds().end);
+  const [openTxId, setOpenTxId] = useState<string | null>(null);
   const [sheetTab, setSheetTab] = useState<'transactions' | 'assignments'>('transactions');
 
   const weekOptions = useMemo(() => generateFuelWeekOptions(12), []);
@@ -280,6 +290,25 @@ export function FuelCardTransactionsSheet({
     }
   };
 
+  const openTx = filteredEntries.find((e) => e.id === openTxId) || null;
+  const known = (name: string) => (name === 'Unknown' ? '' : name);
+  const factsOf = (entry: FuelEntry) => {
+    const m = meta(entry);
+    const station = resolveCardTransactionStation(entry, verifiedStations, entryById);
+    return [
+      { label: 'Kind', value: rowKindBadge(entry) },
+      { label: 'Amount', value: m.awaitingCardStatement ? '—' : money(entry.amount) },
+      { label: 'Fuel amount', value: Number(m.jaaFuelAmount) > 0 ? money(Number(m.jaaFuelAmount)) : '—' },
+      { label: 'Litres', value: liters(entry.liters) },
+      { label: 'Fuel type', value: String(m.jaaFuelType || '—') },
+      { label: 'Station', value: station.label },
+      { label: 'Response', value: String(m.jaaResponse || '—') },
+      { label: 'Description', value: String(m.jaaDescription || '—') },
+      { label: 'Receipt', value: String(m.jaaReceiptNumber || '—') },
+      { label: 'Assigned', value: [known(getDriverName(entry.driverId)), known(getVehicleName(entry.vehicleId))].filter(Boolean).join(' · ') || '—' },
+    ];
+  };
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
@@ -356,7 +385,7 @@ export function FuelCardTransactionsSheet({
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="grid min-w-0 flex-1 grid-cols-3 gap-2 text-center">
+                {isMobile ? null : <div className="grid min-w-0 flex-1 grid-cols-3 gap-2 text-center">
                   <div className="rounded-lg border bg-slate-50 px-2 py-1.5">
                     <p className="text-[10px] font-bold uppercase text-slate-400">Rows</p>
                     <p className="text-base font-bold text-slate-800">{loading ? tileValueSkeleton : totals.count}</p>
@@ -381,13 +410,64 @@ export function FuelCardTransactionsSheet({
                     <p className="text-[10px] font-bold uppercase text-slate-400">Liters</p>
                     <p className="text-base font-bold text-slate-800">{loading ? tileValueSkeleton : totals.liters.toFixed(1)}</p>
                   </div>
-                </div>
+                </div>}
               </div>
             </div>
 
             <div className={cn('min-h-0 flex-1 overflow-auto py-3', isMobile ? 'px-4' : 'px-6 py-4')}>
               {loading ? (
                 <ListSkeleton rows={6} itemClassName="h-10 rounded-md" />
+              ) : isMobile ? (
+                openTx ? (
+                  <div className="space-y-3">
+                    <button type="button" className={btn.secondary} onClick={() => setOpenTxId(null)}>All transactions</button>
+                    <dl className="divide-y divide-slate-100 rounded-[20px] border border-[#e9ecf5] bg-white px-4 text-[15px]">
+                      {factsOf(openTx).map((f) => (
+                        <div key={f.label} className="flex items-center justify-between gap-4 py-3">
+                          <dt className="text-slate-600">{f.label}</dt>
+                          <dd className="min-w-0 break-words text-right font-semibold text-slate-900">{f.value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {stat ? (
+                      <NumberRows
+                        title="This card"
+                        rows={[
+                          ...(stat.left ? [{ label: 'Left on card', value: money(stat.left.amount), note: leftWhy(stat.left) || undefined }] : []),
+                          { label: 'Spent today', value: money(stat.today) },
+                          { label: 'Spent this week', value: money(stat.week) },
+                          { label: 'Spent this month', value: money(stat.thisMonth.fuel) },
+                        ]}
+                      />
+                    ) : null}
+                    <NumberRows
+                      title={stat ? 'Week picked' : undefined}
+                      rows={[
+                        {
+                          label: 'Fuel spend',
+                          value: formatFuelMoney(totals.spend),
+                          note: `${formatFuelMoney(totals.statementFuelTotal)} statement · ${formatFuelMoney(totals.opsGasCardTotal)} in logs${totals.unlinked > 0.009 ? ` · ${formatFuelMoney(totals.unlinked)} not linked` : ''}`,
+                        },
+                        { label: 'Litres', value: totals.liters.toFixed(1), note: `${totals.count} transaction${totals.count === 1 ? '' : 's'}` },
+                      ]}
+                    />
+                    <PhoneRows
+                      label="Card transactions"
+                      empty={entries.length === 0 ? 'No transactions linked to this card yet.' : 'No transactions in this period.'}
+                      rows={filteredEntries.map((entry) => ({
+                        id: entry.id,
+                        title: resolveCardTransactionStation(entry, verifiedStations, entryById).label,
+                        sub: [formatFuelLogDayLabel(entry.date), entry.time ? String(entry.time).slice(0, 5) : ''].filter(Boolean).join(', '),
+                        value: meta(entry).awaitingCardStatement ? '—' : formatFuelMoney(entry.amount ?? 0),
+                        valueSub: entry.liters ? `${Number(entry.liters).toFixed(1)} L` : undefined,
+                        onOpen: () => setOpenTxId(entry.id),
+                      }))}
+                    />
+                  </div>
+                )
               ) : filteredEntries.length === 0 ? (
                 <div className="rounded-md border py-16 text-center text-sm text-slate-500">
                   {entries.length === 0
@@ -520,7 +600,7 @@ export function FuelCardTransactionsSheet({
           </>
         ) : (
           <div className={cn('min-h-0 flex-1 overflow-auto py-3', isMobile ? 'px-4' : 'px-6 py-4')}>
-            <p className="mb-3 text-xs text-slate-500">
+            <p className="mb-3 text-xs text-slate-500 max-md:hidden">
               Who held this card over time. Vehicle is a snapshot at handoff — the driver may change cars while keeping the card.
             </p>
             <FuelCardAssignmentHistoryList

@@ -1,7 +1,7 @@
-import { driverIdAtCardTime } from './fuelCardAssignmentHistory';
-import { isJaaStatementLedgerRow } from './jaaStatementLedger';
+import { driverIdAtCardTime } from './fuelCardAssignmentHistory.ts';
+import { isJaaStatementLedgerRow } from './jaaStatementLedger.ts';
 
-export { isJaaStatementLedgerRow } from './jaaStatementLedger';
+export { isJaaStatementLedgerRow } from './jaaStatementLedger.ts';
 
 /** Minimal structural shape so Admin/Fleet keep their local FuelEntry types. */
 export interface FuelEntryLike {
@@ -57,7 +57,6 @@ export interface FuelMatchPair<T extends FuelEntryLike = FuelEntryLike> {
   notes?: string;
 }
 
-const DAY_WINDOW_MS = 36 * 60 * 60 * 1000; // ±1.5 days
 const TWO_HOUR_MS = 2 * 60 * 60 * 1000;
 const FIFTEEN_MIN_MS = 15 * 60 * 1000;
 
@@ -124,6 +123,26 @@ function dayMs(iso: string, time?: string): number {
   return d.getTime();
 }
 
+function hasClock(e: Pick<FuelEntryLike, 'date' | 'time'>): boolean {
+  return /^\d{2}:\d{2}/.test(String(e.time || '')) || /T\d{2}:\d{2}/.test(String(e.date || ''));
+}
+
+/**
+ * Could this card charge and this log be the same stop at the pump? Both clocks known: within
+ * two hours. A clock missing: the same day. A charge from the day before must never take a log
+ * (24 Dec 2026: the 15 Dec charge took the 16 Dec photo); it stays unmatched for a person to confirm.
+ */
+export function isSamePumpStop(
+  a: Pick<FuelEntryLike, 'date' | 'time'>,
+  b: Pick<FuelEntryLike, 'date' | 'time'>,
+): boolean {
+  if (hasClock(a) && hasClock(b)) {
+    return Math.abs(dayMs(a.date, a.time) - dayMs(b.date, b.time)) <= TWO_HOUR_MS;
+  }
+  const day = String(a.date || '').slice(0, 10);
+  return day !== '' && day === String(b.date || '').slice(0, 10);
+}
+
 function isApprovedStatementFuel(e: FuelEntryLike): boolean {
   const m = metaOf(e);
   const kind = m.jaaRowKind;
@@ -183,14 +202,16 @@ export function matchJaaStatementToDriverLogs<T extends FuelEntryLike>(
     .filter(isGasCardDriverLog)
     .filter((d) => !metaOf(d).jaaMatchedStatementId);
 
+  type Candidate = { d: T; score: number; notes: string[]; dayDelta: number };
   const usedDriverIds = new Set<string>();
-  const pairs: FuelMatchPair<T>[] = [];
+  const pairByStatement = new Map<T, FuelMatchPair<T>>();
+  const candidatesByStatement = new Map<T, Candidate[]>();
 
   for (const stmt of statements) {
     if (metaOf(stmt).jaaMatchedDriverEntryId) {
       const linkedId = String(metaOf(stmt).jaaMatchedDriverEntryId);
       const linked = drivers.find((d) => d.id === linkedId);
-      pairs.push({
+      pairByStatement.set(stmt, {
         status: 'matched',
         statementEntry: stmt,
         driverEntry: linked,
@@ -202,7 +223,7 @@ export function matchJaaStatementToDriverLogs<T extends FuelEntryLike>(
     }
 
     const candidates = drivers
-      .filter((d) => !usedDriverIds.has(d.id))
+      .filter((d) => isSamePumpStop(stmt, d))
       .map((d) => {
         let score = 0;
         const notes: string[] = [];
@@ -228,15 +249,12 @@ export function matchJaaStatementToDriverLogs<T extends FuelEntryLike>(
         }
 
         const dayDelta = Math.abs(dayMs(stmt.date, stmt.time) - dayMs(d.date, d.time));
-        if (dayDelta > DAY_WINDOW_MS) {
-          score -= 35;
-          notes.push('date out of window');
-        } else if (dayDelta <= FIFTEEN_MIN_MS) {
+        if (dayDelta <= FIFTEEN_MIN_MS) {
           score += 45; // same pump event
         } else if (dayDelta <= TWO_HOUR_MS) {
           score += 35;
         } else {
-          score += 15; // same 36h window but not the same fill
+          score += 15; // same day, one clock unknown
         }
 
         if (metaOf(d).awaitingCardStatement) score += 5;
@@ -245,37 +263,34 @@ export function matchJaaStatementToDriverLogs<T extends FuelEntryLike>(
       })
       // F7: card match alone must not clear ≥55 without vehicle agreement or tight time (≤2h).
       .filter((c) => {
-        if (c.score < 55 || c.notes.includes('date out of window')) return false;
-        const vehicleOk = vehicleIdsMatch(stmt.vehicleId, c.d.vehicleId);
-        const tightTime = c.dayDelta <= TWO_HOUR_MS;
-        if (!vehicleOk && !tightTime) return false;
-        return true;
+        if (c.score < 55) return false;
+        return vehicleIdsMatch(stmt.vehicleId, c.d.vehicleId) || c.dayDelta <= TWO_HOUR_MS;
       })
       .sort((a, b) => b.score - a.score || a.dayDelta - b.dayDelta);
+    candidatesByStatement.set(stmt, candidates);
+  }
 
-    if (candidates.length === 0) {
-      pairs.push({
-        status: 'unmatched_statement',
-        statementEntry: stmt,
-        notes: 'No Roam Gas Card log within match window',
-      });
-      continue;
-    }
+  // Strongest, closest pair first across the whole statement: the order of the lines in the file
+  // must never decide which charge gets a log.
+  const strongestFirst = [...candidatesByStatement]
+    .flatMap(([stmt, list]) => list.map((c) => ({ stmt, c })))
+    .sort((a, b) => b.c.score - a.c.score || a.c.dayDelta - b.c.dayDelta);
 
-    if (candidates.length > 1 && candidates[0].score - candidates[1].score < 10) {
-      pairs.push({
+  for (const { stmt, c: best } of strongestFirst) {
+    if (pairByStatement.has(stmt) || usedDriverIds.has(best.d.id)) continue;
+    const open = (candidatesByStatement.get(stmt) || []).filter((c) => !usedDriverIds.has(c.d.id));
+    if (open.length > 1 && open[0].score - open[1].score < 10) {
+      pairByStatement.set(stmt, {
         status: 'ambiguous',
         statementEntry: stmt,
-        driverEntry: candidates[0].d,
-        score: candidates[0].score,
-        notes: `Ambiguous: ${candidates.length} candidates`,
+        driverEntry: best.d,
+        score: best.score,
+        notes: `Ambiguous: ${open.length} candidates`,
       });
       continue;
     }
-
-    const best = candidates[0];
     usedDriverIds.add(best.d.id);
-    pairs.push({
+    pairByStatement.set(stmt, {
       status: 'matched',
       statementEntry: stmt,
       driverEntry: best.d,
@@ -283,6 +298,15 @@ export function matchJaaStatementToDriverLogs<T extends FuelEntryLike>(
       notes: best.notes.join('; ') || undefined,
     });
   }
+
+  const pairs: FuelMatchPair<T>[] = statements.map(
+    (stmt) =>
+      pairByStatement.get(stmt) || {
+        status: 'unmatched_statement',
+        statementEntry: stmt,
+        notes: 'No Roam Gas Card log for the same stop',
+      },
+  );
 
   for (const d of drivers) {
     if (!usedDriverIds.has(d.id)) {

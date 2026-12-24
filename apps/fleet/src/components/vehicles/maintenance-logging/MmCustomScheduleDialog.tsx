@@ -84,7 +84,7 @@ export function MmCustomScheduleDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={`${MM_DIALOG_LAYER} rmt rounded-[28px] sm:max-w-[620px] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[max(24px,env(safe-area-inset-bottom,0px))]`} overlayClassName={MM_DIALOG_LAYER} data-testid="mm-custom-schedule">
+      <DialogContent className={`${MM_DIALOG_LAYER} rmt rounded-[28px] sm:max-w-[620px] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-0`} overlayClassName={MM_DIALOG_LAYER} data-testid="mm-custom-schedule">
         <DialogHeader className="gap-2">
           <div className="flex items-center gap-3 pr-10">
             <span aria-hidden className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#e0e7ff] text-[#4f46e5]">
@@ -120,7 +120,7 @@ export function MmCustomScheduleDialog({
             <p className="mt-1.5 text-[13px] text-[#64748b]">Saved with your name and today&apos;s date.</p>
           </div>
         </div>
-        <DialogFooter className="flex-col gap-3 sm:flex-row sm:items-center">
+        <DialogFooter className="flex-col gap-3 max-md:gap-2 max-md:sticky max-md:bottom-0 max-md:z-10 max-md:bg-white max-md:pt-3 max-md:pb-[calc(16px+var(--phone-b))] sm:flex-row sm:items-center">
           <Button type="button" className="h-12 w-full max-md:h-[52px] sm:order-3 sm:ml-auto sm:w-auto" disabled={busy} onClick={() => void save()}>
             Save custom schedule
           </Button>

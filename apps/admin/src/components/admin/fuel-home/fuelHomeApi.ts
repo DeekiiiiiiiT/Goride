@@ -57,7 +57,7 @@ export type FuelOverview = {
   gas_cards: { programs: number };
   activity: FuelActivity[];
   checks: { open: number; oldest: string | null };
-  needs: { waiting_station: number; duplicates: number; registry_names: number; pins: number; outdated_prices: number };
+  needs: { waiting_station: number; duplicates: number; registry_names: number; pins: number; outdated_prices: number; jaa_file?: boolean; jaa_pull?: string | null };
   recent: RecentItem[];
 };
 

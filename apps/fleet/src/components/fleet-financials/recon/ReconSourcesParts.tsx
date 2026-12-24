@@ -18,6 +18,8 @@ import {
   type SourcePartStatus,
 } from './sourceParts';
 import { btn, headingFont, Panel, StatusBox, TickList, TickRow } from './reconLook';
+import { PhoneFixed, PhoneFooter, PhoneHelp } from '../../phone/PhoneFrame';
+import { useChosenTabInView } from '../../business-finance/PhoneRow';
 
 const PRIMARY = cn(btn.primary, 'disabled:cursor-not-allowed disabled:opacity-50');
 const SECONDARY = cn(btn.secondary, 'disabled:cursor-not-allowed disabled:opacity-40');
@@ -127,6 +129,7 @@ export function receivedLine(source: ReconRunSource): string {
   else if (source.status === 'waived') bits.push('skipped by approver');
   else if (source.id === 'fuel_card_roam' && !source.lastUpload) bits.push('received from Roam');
   else if (source.lastUpload) {
+    if (source.lastUpload.fromTtagPull) bits.push('pulled from T-Tag');
     if (source.lastUpload.rowCount != null) bits.push(`${source.lastUpload.rowCount} rows`);
     const r = shortRange(source.lastUpload.coverageStart, source.lastUpload.coverageEnd);
     if (r) bits.push(r);
@@ -170,6 +173,7 @@ export function ReconSourcesPartsDesk({
   const safeIndex = foundIndex >= 0 ? foundIndex : firstOpenSourcePart(parts);
   const current = parts[safeIndex];
   const last = safeIndex >= parts.length - 1;
+  const pills = useChosenTabInView(current.id);
   const problemsIn = (p: SourcePart) => p.sources.reduce((n, s) => n + (problemsBySource[s.id] ?? 0), 0);
 
   const go = (to: number) => {
@@ -195,9 +199,11 @@ export function ReconSourcesPartsDesk({
 
   return (
     <div className="space-y-5" data-testid="recon-sources-parts">
-      {/* Progress row: every part is a button. */}
-      <div>
-        <ol className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]" aria-label="Upload parts">
+      {/* Progress row: every part is a button. Phone: stays still under the step, and scrolls to the open part. */}
+      <PhoneHelp text={`${current.id === 'check' ? 'Every required file for this week in one place.' : current.subtitle} Uploading the same file twice changes nothing.`} />
+      <PhoneFixed>
+      <div ref={pills} className="max-md:-mx-4 max-md:overflow-x-auto max-md:px-4 max-md:[scrollbar-width:none]">
+        <ol className="max-md:mx-0 max-md:w-max max-md:!overflow-visible max-md:px-0 max-md:pb-0 max-md:pr-4 -mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]" aria-label="Upload parts">
           {parts.map((p, i) => {
             const active = i === safeIndex;
             return (
@@ -210,7 +216,7 @@ export function ReconSourcesPartsDesk({
                   data-testid={`recon-sources-pill-${p.id}`}
                   data-status={p.status.tone}
                   className={cn(
-                    'flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-[14px] px-4 py-2 text-[14px] font-semibold transition',
+                    'flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-[14px] px-4 py-2 text-[14px] font-semibold transition max-md:min-h-12',
                     active
                       ? 'bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)]'
                       : 'border-[1.5px] border-[#e2e8f0] bg-white text-[#0b1026] hover:bg-[#f8f9fe] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100',
@@ -225,20 +231,21 @@ export function ReconSourcesPartsDesk({
             );
           })}
         </ol>
-        <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[#eef0f6] dark:bg-slate-800" aria-hidden>
+        <div className="mt-3 max-md:hidden h-1.5 w-full overflow-hidden rounded-full bg-[#eef0f6] dark:bg-slate-800" aria-hidden>
           <div
             className="h-full rounded-full bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] transition-all duration-300"
             style={{ width: `${((safeIndex + 1) / parts.length) * 100}%` }}
           />
         </div>
       </div>
+      </PhoneFixed>
 
       {/* One part at a time. The other parts stay mounted (hidden), so an open upload keeps its files. */}
       <section
         data-testid={`recon-sources-part-${current.id}`}
         aria-labelledby={`recon-sources-part-title-${current.id}`}
       >
-        <header key={current.id} className={cn('mb-5 flex flex-wrap items-start justify-between gap-3 border-t border-[#e9ecf5] pt-5 dark:border-slate-800', slide)}>
+        <header key={current.id} className={cn('max-md:hidden mb-5 flex flex-wrap items-start justify-between gap-3 border-t border-[#e9ecf5] pt-5 dark:border-slate-800', slide)}>
           <div className="min-w-0 flex-1">
             <h3 id={`recon-sources-part-title-${current.id}`} className='text-[22px] font-bold leading-7 text-[#0b1026] dark:text-slate-50' style={headingFont}>
               {current.title}
@@ -295,7 +302,7 @@ export function ReconSourcesPartsDesk({
                     Fixing these rows now saves time in the Tolls step. They don&apos;t stop you moving on.
                   </p>
                 ) : null}
-                <p className="flex items-start gap-2 pt-1 text-[13px] text-[#64748b] dark:text-slate-400">
+                <p className="max-md:hidden flex items-start gap-2 pt-1 text-[13px] text-[#64748b] dark:text-slate-400">
                   <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
                   Uploading the same file twice changes nothing.
                 </p>
@@ -303,7 +310,8 @@ export function ReconSourcesPartsDesk({
             );
           })}
 
-        <footer className="mt-6 flex items-center justify-between gap-3 border-t border-[#e9ecf5] pt-5 dark:border-slate-800">
+        <PhoneFooter>
+        <footer className="flex items-center justify-between gap-3 border-[#e9ecf5] md:mt-6 md:border-t md:pt-5 dark:border-slate-800">
           <button
             type="button"
             onClick={() => go(safeIndex - 1)}
@@ -327,6 +335,7 @@ export function ReconSourcesPartsDesk({
             </button>
           )}
         </footer>
+        </PhoneFooter>
       </section>
     </div>
   );
@@ -441,7 +450,7 @@ function CheckCard({
         })}
 
       {continueAction ? (
-        <Panel className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between md:p-5">
+        <Panel className="flex flex-col gap-3 p-4 max-md:border max-md:border-[#e9ecf5] max-md:!bg-white sm:flex-row sm:items-center sm:justify-between md:p-5">
           <div className="min-w-0">
             <p className='text-[16px] font-bold text-[#0b1026] dark:text-slate-50' style={headingFont}>{continueAction.label}</p>
             <p

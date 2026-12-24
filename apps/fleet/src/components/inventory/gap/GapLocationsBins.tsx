@@ -48,7 +48,7 @@ export function GapLocationsBins(p: { onClose?: () => void }) {
           form.setSelectedLocationId(id);
           if (isPhone) setPhoneDetail(true);
         }}
-        className={`w-full text-left rounded-[20px] border p-4 flex items-center gap-4 min-h-[72px] transition-colors ${active ? 'border-[#4f46e5] ring-1 ring-[#4f46e5] bg-[rgba(226,223,255,0.25)]' : 'border-[#e6e8f0] bg-white hover:bg-[#f8f9fc]'}`}
+        className={`w-full text-left rounded-[20px] border p-4 max-md:py-2.5 flex items-center gap-4 max-md:gap-3 min-h-[72px] max-md:min-h-[64px] transition-colors ${active ? 'border-[#4f46e5] ring-1 ring-[#4f46e5] bg-[rgba(226,223,255,0.25)]' : 'border-[#e6e8f0] bg-white hover:bg-[#f8f9fc]'}`}
       >
         <span className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 ${car ? 'bg-[#f2f3f7] text-on-surface' : 'bg-[rgba(226,223,255,0.7)] text-[#4f46e5]'}`}>
           <span aria-hidden="true" className="material-symbols-outlined text-[20px]">{car ? 'directions_car' : 'warehouse'}</span>
@@ -165,15 +165,15 @@ export function GapLocationsBins(p: { onClose?: () => void }) {
               {detail}
             </div>
           ) : (
-          <div className="w-full px-1 md:px-2 py-2 flex flex-col gap-6">
+          <div className="w-full px-1 md:px-2 py-2 max-md:pt-0 flex flex-col gap-6 max-md:gap-4">
             <div className="flex flex-col md:flex-row md:items-start gap-4 md:pr-14">
-              <button type="button" onClick={() => (shell.returnTo ? shell.openModal(shell.returnTo) : p.onClose?.())} className="self-start h-12 px-4 inline-flex items-center gap-2 rounded-[14px] bg-surface-container-lowest text-[15px] font-semibold shrink-0">
+              <button type="button" onClick={() => (shell.returnTo ? shell.openModal(shell.returnTo) : p.onClose?.())} className={`${shell.returnTo ? '' : 'max-md:hidden'} self-start h-12 px-4 inline-flex items-center gap-2 rounded-[14px] bg-surface-container-lowest text-[15px] font-semibold shrink-0`}>
                 <span aria-hidden="true" className="material-symbols-outlined text-[20px]">arrow_back</span>
                 Back
               </button>
-              <div className="flex-1 min-w-0">
+              <div className="flex-1 min-w-0 max-md:min-h-11 max-md:pr-14">
                 <h1 className="font-headline-lg text-headline-lg text-on-surface">Locations</h1>
-                <p className="text-[15px] text-on-surface-variant mt-1">Where stock is kept: the store and each car.</p>
+                <p className="max-md:hidden text-[15px] text-on-surface-variant mt-1">Where stock is kept: the store and each car.</p>
               </div>
               {!readOnly ? (
                 <button type="button" onClick={openNew} className="h-12 px-5 rounded-[14px] bg-primary text-on-primary text-[15px] font-semibold flex items-center justify-center gap-2 shrink-0">
@@ -182,15 +182,15 @@ export function GapLocationsBins(p: { onClose?: () => void }) {
                 </button>
               ) : null}
             </div>
-            <div className="border-t border-[#eef0f6]" />
+            <div className="max-md:hidden border-t border-[#eef0f6]" />
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              <div className="lg:col-span-5 flex flex-col gap-3 w-full">
+              <div className="lg:col-span-5 flex flex-col gap-3 max-md:gap-2 w-full">
                 <div className="relative">
                   <span aria-hidden="true" className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-[20px] text-on-surface-variant pointer-events-none">search</span>
                   <input className="w-full h-12 pl-11 pr-4 rounded-[14px] text-[15px]" placeholder="Search code or name" type="search" value={form.searchQuery} onChange={(e) => form.setSearchQuery(e.target.value)} aria-label="Search locations" />
                 </div>
-                <span className="text-[14px] font-semibold text-on-surface mt-2">Stores ({form.warehouses.length})</span>
+                <span className="text-[14px] font-semibold text-on-surface mt-2 max-md:mt-0">Stores ({form.warehouses.length})</span>
                 {visibleStores.map((l) => card(l))}
                 <span className="text-[14px] font-semibold text-on-surface mt-2">Cars ({form.vehicles.length})</span>
                 {visibleCars.map((l) => card(l))}
@@ -222,14 +222,14 @@ export function GapLocationsBins(p: { onClose?: () => void }) {
             ? createPortal(
                 <div className="fleet-inventory-stitch fixed inset-0 z-[130] flex items-end md:items-center justify-center md:p-6" role="presentation" id="modal-new-location" onClick={closeNew}>
                   <div className="absolute inset-0 bg-[rgba(15,23,42,0.45)]" aria-hidden="true" />
-                  <div role="dialog" aria-modal="true" aria-label="New location" className="relative w-full md:max-w-lg bg-white rounded-t-[28px] md:rounded-[28px] p-6 md:p-8 flex flex-col gap-5" onClick={(e) => e.stopPropagation()}>
+                  <div role="dialog" aria-modal="true" aria-label="New location" className="relative w-full md:max-w-lg bg-white rounded-t-[28px] md:rounded-[28px] p-6 max-md:pb-[calc(16px+var(--phone-b))] md:p-8 flex flex-col gap-5" onClick={(e) => e.stopPropagation()}>
                     <div className="flex items-start gap-4">
                       <span className="w-11 h-11 rounded-full bg-[rgba(226,223,255,0.7)] text-[#4f46e5] flex items-center justify-center shrink-0">
                         <span aria-hidden="true" className="material-symbols-outlined text-[22px]">add_location_alt</span>
                       </span>
                       <div className="flex-1">
                         <h3 className="font-headline-md text-headline-md text-on-surface">New location</h3>
-                        <p className="text-[14px] text-on-surface-variant mt-1">A store or shelf where you keep stock. Cars get their own place automatically.</p>
+                        <p className="max-md:hidden text-[14px] text-on-surface-variant mt-1">A store or shelf where you keep stock. Cars get their own place automatically.</p>
                       </div>
                       <button type="button" aria-label="Close" className="w-11 h-11 -mr-2 -mt-1 rounded-full hover:bg-[#f2f3f7] flex items-center justify-center shrink-0" onClick={closeNew}>
                         <span aria-hidden="true" className="material-symbols-outlined text-[22px]">close</span>

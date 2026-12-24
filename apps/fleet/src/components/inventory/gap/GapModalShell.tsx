@@ -18,7 +18,7 @@ export function GapModalShell({
       <div
         role="dialog"
         aria-label={ariaLabel ?? 'Inventory'}
-        className={`relative flex max-h-[92vh] w-full ${wide ? 'max-w-6xl' : 'max-w-4xl'} flex-col overflow-hidden rounded-t-[28px] md:rounded-[28px] bg-white shadow-[0_20px_60px_-20px_rgba(15,23,42,0.45)]`}
+        className={`relative flex max-h-[92vh] max-md:[--safe-b:0px] w-full ${wide ? 'max-w-6xl' : 'max-w-4xl'} flex-col overflow-hidden rounded-t-[28px] md:rounded-[28px] bg-white shadow-[0_20px_60px_-20px_rgba(15,23,42,0.45)]`}
       >
         {onClose ? (
           <button
@@ -33,6 +33,7 @@ export function GapModalShell({
         <div className="min-h-0 flex-1 overflow-y-auto p-5 md:p-8">
           {children}
         </div>
+        <div aria-hidden className="h-[var(--phone-b)] shrink-0 md:hidden" />
       </div>
     </div>,
     document.body,

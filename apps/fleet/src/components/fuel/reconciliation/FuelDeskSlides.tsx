@@ -9,6 +9,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, CheckCircle2, Lock } from 'lucide-react';
 import { cn } from '../../ui/utils';
 import { btn } from '../../settings/settingsLook';
+import { usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhonePartTabs, PhoneStillOpen } from './FuelStepPhone';
 
 export type FuelSlideTone = 'fix' | 'review' | 'done' | 'info' | 'locked';
 
@@ -70,6 +72,7 @@ function StatusChip({ status, onDark = false }: { status: FuelSlidePart['status'
 }
 
 export function FuelDeskSlides({ parts }: { parts: FuelSlidePart[] }) {
+  const phone = usePhoneFrame() !== null;
   const startAt = useMemo(() => firstOpenPartIndex(parts), []); // eslint-disable-line react-hooks/exhaustive-deps
   const [index, setIndex] = useState(startAt);
   const [direction, setDirection] = useState<'next' | 'back'>('next');
@@ -93,6 +96,16 @@ export function FuelDeskSlides({ parts }: { parts: FuelSlidePart[] }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
+
+  const content = typeof current.content === 'function' ? current.content({ goTo: (id) => go(parts.findIndex((p) => p.id === id)) }) : current.content;
+  if (phone) {
+    return (
+      <div data-testid="recon-fuel-slides">
+        <PhonePartTabs parts={parts} current={current.id} onPick={go} />
+        <section key={current.id} data-testid={current.testId} aria-label={current.title}>{content}</section>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4" data-testid="recon-fuel-slides">
@@ -164,11 +177,7 @@ export function FuelDeskSlides({ parts }: { parts: FuelSlidePart[] }) {
           <StatusChip status={current.status} />
         </header>
 
-        <div>
-          {typeof current.content === 'function'
-            ? current.content({ goTo: (id) => go(parts.findIndex((p) => p.id === id)) })
-            : current.content}
-        </div>
+        <div>{content}</div>
 
         <footer className="mt-6 flex flex-col-reverse items-stretch gap-3 border-t border-[#e9ecf5] pt-5 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800">
           <button
@@ -211,7 +220,11 @@ export function FuelStillOpenList({
   items: Array<{ id: FuelSlidePart['id']; title: string; status: FuelSlidePart['status'] }>;
   onGo: (id: FuelSlidePart['id']) => void;
 }) {
+  const phone = usePhoneFrame() !== null;
   if (items.length === 0) return null;
+  if (phone) {
+    return <PhoneStillOpen rows={items.map((p) => ({ id: p.id, title: p.title, text: p.status.text, tone: p.status.tone === 'fix' ? 'bad' : 'warn', onOpen: () => onGo(p.id) }))} />;
+  }
   return (
     <div className="mb-5 space-y-2" data-testid="recon-fuel-still-open">
       <p className="text-[15px] font-semibold text-[#0b1026] dark:text-slate-100">

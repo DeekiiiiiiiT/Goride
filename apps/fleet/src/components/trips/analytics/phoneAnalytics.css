@@ -1,0 +1,40 @@
+/* Analytics cards on a phone: the same white card as the rest of Fleet. Tablet and desktop keep their own. */
+@media (max-width: 767px) {
+  .pan [data-slot='card'],
+  .pan .rounded-xl.border {
+    border-radius: 20px;
+    border-color: #e9ecf5;
+    box-shadow: 0 10px 24px -18px rgba(79, 70, 229, 0.35);
+  }
+  .pan [data-slot='card'] {
+    gap: 8px;
+    min-height: 0;
+  }
+  .pan [data-slot='card-header'] {
+    padding: 14px 16px 0;
+    border: 0;
+  }
+  .pan [data-slot='card-content'] {
+    padding: 0 16px 14px;
+    min-height: 0;
+  }
+  .pan [data-slot='card-title'],
+  .pan h3 {
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 22px;
+    color: #0b1026;
+  }
+}
+.pan-fields { display: contents; }
+@media (max-width: 767px) {
+  .pan-fields { display: grid; gap: 14px; }
+  .pan-fields label { font-size: 14px; font-weight: 600; color: #0b1026; }
+  .pan-fields :is(input, select, [role='combobox']) {
+    min-height: 48px;
+    border: 1px solid #d7dbe8;
+    border-radius: 14px;
+    background: #fff;
+    font-size: 16px;
+  }
+}

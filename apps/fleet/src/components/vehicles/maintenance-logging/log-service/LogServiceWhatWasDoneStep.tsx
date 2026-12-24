@@ -377,7 +377,7 @@ export function JobSearchBox({
   };
   return (
     <div className="relative w-full" ref={boxRef} data-testid="log-service-job-search">
-      <div className={`h-10 w-full flex items-center gap-2 rounded-lg px-3 ${LS.mid}`}>
+      <div className={`h-10 max-md:h-12 max-md:rounded-2xl w-full flex items-center gap-2 rounded-lg px-3 ${LS.mid}`}>
         <Search className={`h-[18px] w-[18px] shrink-0 ${LS.muted}`} aria-hidden />
         <input
           type="search"
@@ -402,7 +402,7 @@ export function JobSearchBox({
             }
           }}
           placeholder="Search a job — e.g. oil change, brake pads, wipers"
-          className={`w-full bg-transparent ${LT.bodySm} ${LS.text} placeholder:text-[#78767d] focus:outline-none`}
+          className={`w-full bg-transparent max-md:!min-h-0 max-md:!border-0 max-md:!bg-transparent max-md:!px-0 max-md:!shadow-none ${LT.bodySm} ${LS.text} placeholder:text-[#78767d] focus:outline-none`}
         />
       </div>
       {open && (hits.length > 0 || hasQuery) ? (

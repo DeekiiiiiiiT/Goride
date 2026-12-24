@@ -23,9 +23,12 @@ import {
   labelCls,
 } from '../money/moneyLook';
 import { CardsLoading, CheckRow, SaveFooter, WalletNote } from './walletPieces';
+import { PhoneFooter } from '../phone/PhoneFrame';
+import { PhoneActionSheet } from '../drivers/look/PhoneActionSheet';
+import { PhoneRow } from '../settings/PhoneRow';
 
 const BRANDS = ['Visa', 'Mastercard', 'Amex', 'Other'] as const;
-const selectCls = '!h-12 rounded-xl';
+const selectCls = '!h-12 rounded-xl max-md:!border-[1.5px] max-md:!border-[#d7dbe8] max-md:!bg-white max-md:!px-4';
 
 function freshForm(hasCards: boolean) {
   return {
@@ -49,6 +52,7 @@ export function PaymentMethodsTab() {
   const [toRemove, setToRemove] = useState<OrgPaymentMethod | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
   const [defaultError, setDefaultError] = useState(false);
+  const [menuFor, setMenuFor] = useState<OrgPaymentMethod | null>(null);
 
   const listQuery = useQuery({
     queryKey: ['org-payment-methods'],
@@ -123,12 +127,14 @@ export function PaymentMethodsTab() {
         Roam will use this card to collect unsettled debt and load Roam Cash once card billing goes live (WiPay). Charging is not enabled yet.
       </WalletNote>
 
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <p className="text-[15px] text-[#475569] dark:text-slate-400">Debit or credit cards on file for this fleet.</p>
+      <div className="flex flex-col gap-3 max-md:empty:hidden md:flex-row md:items-center md:justify-between">
+        {!phone ? <p className="text-[15px] text-[#475569] dark:text-slate-400">Debit or credit cards on file for this fleet.</p> : null}
+        <PhoneFooter>
         <button type="button" className={cn(btn.primary, phone && 'w-full')} onClick={openAdd} data-testid="add-card">
           <Plus className="h-4 w-4" aria-hidden />
           Add card
         </button>
+        </PhoneFooter>
       </div>
 
       {defaultError ? <FailStrip>Couldn&apos;t change the default card. Check your connection and try again.</FailStrip> : null}
@@ -140,6 +146,23 @@ export function PaymentMethodsTab() {
       ) : methods.length === 0 ? (
         <StateEmpty icon="credit_card" title="No cards yet" message="Add a card to get ready for Roam billing." />
       ) : (
+        phone ? (
+          <div className="space-y-2.5">
+            {methods.map((m) => (
+              <PhoneRow
+                key={m.id}
+                testId="card-tile"
+                lead={<span aria-hidden className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#e0e7ff] text-[#4f46e5]"><CreditCard className="h-5 w-5" /></span>}
+                title={m.nickname || m.brand}
+                chip={m.isDefault ? <span className="rounded-full bg-[#e0e7ff] px-2.5 py-0.5 text-[13px] font-semibold text-[#4338ca]">Default</span> : null}
+                sub={<><span className="block" aria-label={`Card ending ${m.last4}`}>{m.brand} •••• {m.last4}</span><span className="block">Exp {String(m.expMonth).padStart(2, '0')}/{m.expYear}</span></>}
+                moreLabel={`More for card ending ${m.last4}`}
+                onMore={() => setMenuFor(m)}
+                disabled={patchMut.isPending}
+              />
+            ))}
+          </div>
+        ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {methods.map((m) => (
             <MCard key={m.id} data-testid="card-tile">
@@ -192,7 +215,31 @@ export function PaymentMethodsTab() {
             </MCard>
           ))}
         </div>
+        )
       )}
+
+      {menuFor ? (
+        <PhoneActionSheet
+          open
+          onOpenChange={(o) => !o && setMenuFor(null)}
+          title={`${menuFor.nickname || menuFor.brand} •••• ${menuFor.last4}`}
+          actions={[
+            ...(!menuFor.isDefault
+              ? [{ key: 'default', label: 'Make default', icon: <Star className="h-5 w-5" />, tint: 'bg-amber-100 text-amber-700', onSelect: () => patchMut.mutate(menuFor.id) }]
+              : []),
+            {
+              key: 'remove',
+              label: 'Remove',
+              icon: <Trash2 className="h-5 w-5" />,
+              danger: true,
+              onSelect: () => {
+                setRemoveError(null);
+                setToRemove(menuFor);
+              },
+            },
+          ]}
+        />
+      ) : null}
 
       <MoneyDialog
         open={open}

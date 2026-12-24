@@ -10,6 +10,7 @@ export type CachedStation = {
   lng?: number;
   pcode?: string | null;
   prices?: Record<string, unknown>;
+  jaa_prices?: Record<string, { price?: unknown; price_date?: unknown } | undefined> | null;
 };
 
 export function writeStationCache(stations: CachedStation[]) {

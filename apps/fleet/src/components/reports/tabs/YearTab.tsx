@@ -4,11 +4,56 @@ import { moneyInParts, moneyOutLines } from '@roam/finance-core';
 import { useYearReport } from '../reportsApi';
 import type { ReportCtx } from '../reportsContext';
 import { Bars, Card, CardError, cx, HeroCard, HeroSkeleton, IconCircle, jmd, QueryBody, r } from '../reportsUi';
+import { PhoneHelp, usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhoneFacts, PhoneRowList, PhoneSheetRow } from '../../drivers/look/PhoneRows';
+import { ReportNumbers } from '../phoneReport';
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export function YearTab({ ctx, canExport }: { ctx: ReportCtx; canExport: boolean }) {
+  const phone = usePhoneFrame() !== null;
   const year = ctx.period.to.slice(0, 4);
   const q = useYearReport(year);
   const y = q.data;
+
+  if (phone) {
+    return (
+      <div className="space-y-3">
+        <PhoneHelp>
+          <p>Made for your accountant. Download it as a PDF or CSV with the Export button.</p>
+        </PhoneHelp>
+        {y ? (
+          <ReportNumbers
+            items={[
+              { label: 'Money in', value: jmd(y.total.moneyIn.total), tone: 'good' },
+              { label: 'Money out', value: jmd(y.total.moneyOut.total), tone: 'bad' },
+              { label: 'Profit', value: jmd(y.total.profit.fleetProfit), tone: y.total.profit.fleetProfit >= 0 ? 'good' : 'bad' },
+              { label: 'Margin', value: y.total.profit.marginPercent !== null ? `${y.total.profit.marginPercent}%` : '—' },
+            ]}
+          />
+        ) : null}
+        {y ? (
+          <PhoneRowList label="More in this report">
+            <PhoneSheetRow title="Profit by month" sub={y.running ? `${year} so far` : year} sheetTitle="Profit by month">
+              <PhoneFacts
+                items={y.months.map((m, i) => ({
+                  label: MONTHS[i],
+                  note: m.running ? 'So far' : undefined,
+                  value: jmd(m.profit),
+                  tone: m.profit < 0 ? 'bad' : undefined,
+                }))}
+              />
+            </PhoneSheetRow>
+          </PhoneRowList>
+        ) : null}
+        <Card>
+          <QueryBody q={q} title="The statement" lines={6}>
+            {(d) => <Statement y={d} />}
+          </QueryBody>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 sm:space-y-8">
@@ -73,7 +118,7 @@ export function YearTab({ ctx, canExport }: { ctx: ReportCtx; canExport: boolean
         <QueryBody q={q} title="Profit by month" tall>
           {(d) => {
             const all = Array.from({ length: 12 }, (_, i) => {
-              const label = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][i];
+              const label = MONTHS[i];
               const m = d.months[i];
               return m
                 ? { label, value: m.profit, colour: m.profit < 0 ? '#ba1a1a' : '#4f46e5', striped: m.running, sub: m.running ? 'So far' : undefined }

@@ -44,6 +44,10 @@ import {
   useWalletShort,
 } from './useOverviewData';
 import { MarkRepaidDialog } from './MarkRepaidDialog';
+import { BarIcon, NotOnPhone, PhoneActions, PhoneFixed, PhoneTitle, usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhoneStats } from '../../phone/PhoneStats';
+import { usePhoneSections } from '../../phone/PhoneSections';
+import { PhoneRow, PhoneRowCard } from '../PhoneRow';
 
 type Nav = (page: string, periodHint?: { startYmd: string; endYmd: string }) => void;
 type Tone = 'indigo' | 'sky' | 'violet' | 'amber' | 'emerald' | 'rose';
@@ -154,6 +158,7 @@ function Kpis({
   const loading = q.isLoading;
   const failed = q.isError && !s;
   const margin = s?.profit.marginPercent;
+  const onPhone = usePhoneFrame() !== null;
 
   const moneyIn = (
     <NumberCard edge="#059669" tone="emerald" icon={<ArrowDownLeft className="h-5 w-5" />} label="Money in" testId="bf-kpi-money-in">
@@ -191,9 +196,24 @@ function Kpis({
     </NumberCard>
   );
 
+  if (onPhone && failed) return <SCard><CardError message="Couldn't load your numbers." onRetry={retry} /></SCard>;
+  if (onPhone) {
+    const wait = <span className={cn(skeleton, 'my-1 block h-4 w-24 rounded-full')} aria-hidden />;
+    return (
+      <PhoneStats
+        label="Money for these dates"
+        items={[
+          { label: 'Money in', value: s ? jd(s.moneyIn.total) : wait, testId: 'bf-kpi-money-in' },
+          { label: 'Money out', value: s ? jd(s.moneyOut.total) : wait, testId: 'bf-kpi-money-out' },
+          { label: 'Profit', value: s ? jd(s.profit.fleetProfit) : wait, tone: s ? (s.profit.fleetProfit >= 0 ? 'good' : 'bad') : undefined, testId: 'bf-kpi-profit' },
+          { label: 'Margin', value: s ? (margin != null ? `${margin}%` : '—') : wait },
+        ]}
+      />
+    );
+  }
   if (phone) {
     return (
-      <section className="grid grid-cols-2 gap-3" aria-label="Money for these dates">
+      <section className="fit-2 grid grid-cols-2 gap-3" aria-label="Money for these dates">
         {moneyIn}
         {moneyOut}
         {profit}
@@ -262,9 +282,35 @@ function WhereMoneyWent({
 }) {
   const s = q.data;
   const total = s?.moneyOut.total ?? 0;
+  const onPhone = usePhoneFrame() !== null;
+  if (onPhone && s) {
+    const hint = { startYmd: period.from, endYmd: period.to };
+    return (
+      <PhoneRowCard>
+        {CATEGORY_ROWS.map((row) => {
+          const amount = Number(s.moneyOut[row.id]) || 0;
+          const Icon = row.icon;
+          // Fixed and other costs are kept in the Expense Hub.
+          const open = row.open ?? { label: 'Open Expense Hub', page: 'expense-hub' };
+          return (
+            <PhoneRow
+              key={row.id}
+              testId={`bf-cost-${row.id}`}
+              lead={<IconCircle tone={row.tone} size={40}><Icon className="h-[18px] w-[18px]" /></IconCircle>}
+              title={row.label}
+              value={jd(amount)}
+              under={<span className="text-[13px] leading-4 text-[#64748b]">{pct(amount, total)}%</span>}
+              openLabel={open.label}
+              onOpen={() => onNavigate?.(open.page, hint)}
+            />
+          );
+        })}
+      </PhoneRowCard>
+    );
+  }
   return (
     <SCard className={cn('flex flex-col', !phone && 'lg:col-span-7')}>
-      <CardTitle right={s ? <span className={cn('text-[13px] tabular-nums', muted)}>Total {jd(total)}</span> : null}>Where the money went</CardTitle>
+      <NotOnPhone><CardTitle right={s ? <span className={cn('text-[13px] tabular-nums', muted)}>Total {jd(total)}</span> : null}>Where the money went</CardTitle></NotOnPhone>
       {q.isLoading ? (
         <div className={divider} role="status" aria-label="Loading Business Finance…">
           {[0, 1, 2, 3].map((i) => <RowSkeleton key={i} />)}
@@ -355,11 +401,14 @@ function NeedsAttention({
   summary,
   onNavigate,
   phone,
+  onCount,
 }: {
   period: SimplePeriod;
   summary: ReturnType<typeof useFinanceSummary>;
   onNavigate?: Nav;
   phone: boolean;
+  /** Tells the phone's tab how many things wait. */
+  onCount: (n: number) => void;
 }) {
   const qc = useQueryClient();
   const hint = { startYmd: period.from, endYmd: period.to };
@@ -464,6 +513,41 @@ function NeedsAttention({
 
   const loadingCount = sources.filter((s) => s.q.isLoading || s.waiting).length;
   const failed = sources.filter((s) => s.q.isError);
+  const onPhone = usePhoneFrame() !== null;
+  const count = rows.length + failed.length;
+  React.useEffect(() => onCount(count), [onCount, count]);
+  const repaid = repaidOpen && owed.data ? (
+    <MarkRepaidDialog
+      rows={owed.data.rows}
+      onClose={() => setRepaidOpen(false)}
+      onDone={() => {
+        setRepaidOpen(false);
+        void qc.invalidateQueries({ queryKey: ['bf-owed-to-owner'] });
+      }}
+    />
+  ) : null;
+
+  if (onPhone) {
+    const lead = (tone: Tone, Icon: React.ComponentType<{ className?: string }>) => <IconCircle tone={tone} size={40}><Icon className="h-[18px] w-[18px]" /></IconCircle>;
+    return (
+      <div aria-live="polite">
+        {!rows.length && !loadingCount && !failed.length ? (
+          <SCard><p className={cn('py-4 text-center text-[15px]', muted)}>Nothing needs you right now.</p></SCard>
+        ) : (
+          <PhoneRowCard>
+            {rows.map((row) => (
+              <PhoneRow key={row.key} testId={`bf-attention-${row.key}`} lead={lead(row.tone, row.icon)} title={row.text} openLabel={row.button} onOpen={row.onClick} />
+            ))}
+            {Array.from({ length: loadingCount }).map((_, i) => <div key={`sk-${i}`} className="px-4"><RowSkeleton /></div>)}
+            {failed.map((s) => (
+              <PhoneRow key={s.what} lead={lead('rose', AlertCircle)} title={`Couldn't check ${s.what}.`} sub="Try again" onOpen={() => void s.q.refetch()} />
+            ))}
+          </PhoneRowCard>
+        )}
+        {repaid}
+      </div>
+    );
+  }
 
   return (
     <SCard className={cn(!phone && 'lg:col-span-5 order-first lg:order-none')}>
@@ -491,16 +575,7 @@ function NeedsAttention({
           <p className={cn('py-6 text-[15px]', muted)}>Nothing needs you right now.</p>
         ) : null}
       </div>
-      {repaidOpen && owed.data ? (
-        <MarkRepaidDialog
-          rows={owed.data.rows}
-          onClose={() => setRepaidOpen(false)}
-          onDone={() => {
-            setRepaidOpen(false);
-            void qc.invalidateQueries({ queryKey: ['bf-owed-to-owner'] });
-          }}
-        />
-      ) : null}
+      {repaid}
     </SCard>
   );
 }
@@ -584,6 +659,11 @@ export function BusinessFinanceOverview({ onNavigate }: { onNavigate?: Nav }) {
   const [period, setPeriod] = React.useState<SimplePeriod>(readOpening);
   const [moreOpen, setMoreOpen] = React.useState(false);
   const summary = useFinanceSummary(period.from, period.to);
+  const [waiting, setWaiting] = React.useState(0);
+  const parts = usePhoneSections('Overview parts', [
+    { id: 'costs', label: 'Where money went' },
+    { id: 'attention', label: waiting ? `Needs attention · ${waiting}` : 'Needs attention' },
+  ]);
 
   React.useEffect(() => {
     if (typeof window === 'undefined' || !window.location.pathname.includes('business-finance')) return;
@@ -619,24 +699,28 @@ export function BusinessFinanceOverview({ onNavigate }: { onNavigate?: Nav }) {
   );
 
   return (
-    <div className="min-h-full bg-[#f7f8fc] text-[#0b1026] dark:bg-slate-950 dark:text-slate-50" data-testid="bf-overview">
-      <main className="mx-auto max-w-[1200px] space-y-5 px-5 py-4 pb-28 sm:px-8 sm:py-8 lg:space-y-6 lg:pb-8">
+    <div className="min-h-full max-md:!bg-transparent bg-[#f7f8fc] text-[#0b1026] dark:bg-slate-950 dark:text-slate-50" data-testid="bf-overview">
+      <PhoneTitle title="Overview" />
+      <main className="mx-auto max-w-[1200px] space-y-5 max-md:space-y-4 max-md:!p-0 px-5 py-4 pb-28 sm:px-8 sm:py-8 lg:space-y-6 lg:pb-8">
         {phone ? (
           <>
             <BusinessFinanceStrip current="business-finance" onNavigate={onNavigate ? (p) => onNavigate(p) : undefined} />
-            <section className="space-y-3">
-              {title}
-              <div className="flex items-center gap-2.5">
+            <section className="space-y-3 empty:hidden">
+              <NotOnPhone>{title}</NotOnPhone>
+              <PhoneActions order={5}>
+                <BarIcon label="More Business Finance actions" icon={MoreHorizontal} aria-haspopup="dialog" onClick={() => setMoreOpen(true)} />
+              </PhoneActions>
+              <PhoneFixed><div className="flex items-center gap-2.5">
                 <DateFilter value={period} onChange={setPeriod} />
-                <button
+                <NotOnPhone><button
                   type="button"
                   className={cn(btn.secondary, '!w-[52px] shrink-0 !px-0')}
                   aria-label="More Business Finance actions"
                   onClick={() => setMoreOpen(true)}
                 >
                   <MoreHorizontal className="h-5 w-5" aria-hidden />
-                </button>
-              </div>
+                </button></NotOnPhone>
+              </div></PhoneFixed>
             </section>
           </>
         ) : (
@@ -653,10 +737,13 @@ export function BusinessFinanceOverview({ onNavigate }: { onNavigate?: Nav }) {
         )}
 
         <Kpis q={summary} onNavigate={onNavigate} phone={phone} />
+        {parts.strip}
 
         <section className={cn('grid grid-cols-1 gap-5', !phone && 'lg:grid-cols-12 lg:gap-6')}>
-          <WhereMoneyWent q={summary} period={period} onNavigate={onNavigate} phone={phone} />
-          <NeedsAttention period={period} summary={summary} onNavigate={onNavigate} phone={phone} />
+          {parts.show('costs') ? <WhereMoneyWent q={summary} period={period} onNavigate={onNavigate} phone={phone} /> : null}
+          <div className={parts.show('attention') ? 'contents' : 'hidden'}>
+            <NeedsAttention period={period} summary={summary} onNavigate={onNavigate} phone={phone} onCount={setWaiting} />
+          </div>
         </section>
       </main>
       {phone && moreOpen ? (

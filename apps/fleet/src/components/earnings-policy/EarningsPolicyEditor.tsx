@@ -58,6 +58,7 @@ function validateTiers(tiers: TierConfig[]): string | null {
 
 export function EarningsPolicyEditor({ isOpen, onClose, onSave, initialData, isCreate }: Props) {
   const phone = useIsMobile();
+  const [stepsRow, setStepsRow] = useState<HTMLElement | null>(null);
   const [stepIndex, setStepIndex] = useState(0);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -117,6 +118,14 @@ export function EarningsPolicyEditor({ isOpen, onClose, onSave, initialData, isC
   }, [isOpen, initialData]);
 
   const step = STEPS[stepIndex];
+  // Phone: the current step's pill stays in sight in the sliding row.
+  useEffect(() => {
+    const on = phone ? stepsRow?.children[stepIndex] : null;
+    if (!stepsRow || !on) return;
+    const a = on.getBoundingClientRect();
+    const b = stepsRow.getBoundingClientRect();
+    stepsRow.scrollLeft += a.left + a.width / 2 - (b.left + b.width / 2);
+  }, [phone, stepsRow, stepIndex]);
   const isLast = stepIndex === STEPS.length - 1;
   const isFirst = stepIndex === 0;
 
@@ -290,14 +299,14 @@ export function EarningsPolicyEditor({ isOpen, onClose, onSave, initialData, isC
         open={isOpen}
         onOpenChange={(o) => (!o ? requestClose() : undefined)}
         title={isCreate ? 'Create Policy' : 'Edit Policy'}
-        description={`Step ${stepIndex + 1} of ${STEPS.length}: ${step.label}. Finish every step to save a complete policy.`}
+        description={phone ? `Step ${stepIndex + 1} of ${STEPS.length}` : `Step ${stepIndex + 1} of ${STEPS.length}: ${step.label}. Finish every step to save a complete policy.`}
         size="lg"
         locked={saving}
         testId="policy-editor"
         footer={footer}
       >
         {/* Progress — completed steps only clickable to go back */}
-        <nav aria-label="Policy setup steps" className="-mt-1 mb-5 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+        <nav ref={setStepsRow} aria-label="Policy setup steps" className="-mt-1 mb-5 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
           {STEPS.map((s, i) => {
             const done = i < stepIndex;
             const active = i === stepIndex;

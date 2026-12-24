@@ -1,16 +1,17 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Car, Loader2, ExternalLink } from 'lucide-react';
-import { btn, CardHead, IconCircle, SCard } from './settingsLook';
+import { btn, IconCircle, SCard } from './settingsLook';
+import { SettingsHead } from './SettingsHead';
 import { cn } from '../ui/utils';
 import { useAuth } from '../auth/AuthContext';
 import { enableFleetOwnerDriver, fetchFleetOwnerStatus } from '../../services/fleetOwnerAuth';
 import { supabase } from '../../utils/supabase/client';
 import { toast } from 'sonner';
 
-export function FleetEnableDriverCard() {
-  const { session, refreshSession } = useAuth();
+/** Whether this owner can already drive: null until the server has answered. */
+export function useOwnerCanDrive() {
+  const { session } = useAuth();
   const [canDrive, setCanDrive] = useState<boolean | null>(null);
-  const [loading, setLoading] = useState(false);
   const [checking, setChecking] = useState(true);
 
   useEffect(() => {
@@ -24,6 +25,20 @@ export function FleetEnableDriverCard() {
       setChecking(false);
     });
   }, [session?.access_token]);
+
+  return { canDrive, setCanDrive, checking };
+}
+
+/** `onDone`: there is nothing (more) to turn on. */
+export function FleetEnableDriverCard({ onDone }: { onDone?: () => void }) {
+  const { session, refreshSession } = useAuth();
+  const { canDrive, setCanDrive, checking } = useOwnerCanDrive();
+  const [loading, setLoading] = useState(false);
+  const done = useRef(onDone);
+  done.current = onDone;
+  useEffect(() => {
+    if (canDrive) done.current?.();
+  }, [canDrive]);
 
   if (checking || canDrive) return null;
 
@@ -47,7 +62,7 @@ export function FleetEnableDriverCard() {
 
   return (
     <SCard>
-      <CardHead
+      <SettingsHead
         title="Drive with Roam Driver"
         icon={
           <IconCircle tone="indigo">
@@ -56,7 +71,7 @@ export function FleetEnableDriverCard() {
         }
       >
         Fleet owners can also take trips in the driver app using the same email or phone — like Uber Fleet partners who drive.
-      </CardHead>
+      </SettingsHead>
       {/* Phone: gradient main button + full-width second button. Desktop: two quiet buttons side by side. */}
       <div className="flex flex-col gap-3 md:flex-row md:pl-[60px]">
         <button

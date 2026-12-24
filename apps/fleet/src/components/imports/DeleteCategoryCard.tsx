@@ -3,6 +3,8 @@ import { Card, CardContent } from "../ui/card";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { Trash2, CheckCircle, Loader2 } from "lucide-react";
+import { usePhoneFrame } from '../phone/PhoneFrame';
+import { PhoneRow } from '../drivers/look/PhoneRows';
 
 interface DeleteCategoryCardProps {
   title: string;
@@ -30,6 +32,7 @@ export function DeleteCategoryCard({
 }: DeleteCategoryCardProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
+  const phone = usePhoneFrame() !== null;
 
   useEffect(() => {
     if (showSuccess) {
@@ -44,6 +47,18 @@ export function DeleteCategoryCard({
   };
 
   const effectiveDisabled = isDisabled || !onDelete;
+
+  if (phone) {
+    return (
+      <PhoneRow
+        lead={<span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-rose-50 text-rose-600">{icon}</span>}
+        title={title}
+        sub={recordCount !== null ? `${recordCount.toLocaleString()} records` : description}
+        onClick={effectiveDisabled ? undefined : handleDelete}
+        label={`Delete: ${title}`}
+      />
+    );
+  }
 
   return (
     <Card

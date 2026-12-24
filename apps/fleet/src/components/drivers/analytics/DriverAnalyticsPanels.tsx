@@ -6,6 +6,8 @@ import { Badge } from '../../ui/badge';
 import { SafeResponsiveContainer as ResponsiveContainer } from '../../ui/SafeResponsiveContainer';
 import { formatJMD } from '../../vehicles/analytics/AnalyticsKpiGrid';
 import { cn } from '../../ui/utils';
+import { usePhoneFrame } from '../../phone/PhoneFrame';
+import { BarRows, PhoneRows, WeekGrid, inJ } from '../../trips/analytics/phoneAnalytics';
 import type {
   DriverAlert,
   PlatformSlice,
@@ -19,6 +21,8 @@ type Props = {
   heatmap: Heatmap;
   tenure: Array<{ label: string; count: number }>;
   onSelectDriver?: (driverId: string) => void;
+  /** Phone: the alerts, or the charts. Both on tablet and desktop. */
+  part?: 'alerts' | 'trends';
 };
 
 function heatBg(count: number, max: number): string {
@@ -36,11 +40,56 @@ export function DriverAnalyticsPanels({
   heatmap,
   tenure,
   onSelectDriver,
+  part = 'alerts',
 }: Props) {
+  const phone = usePhoneFrame() !== null;
   const maxHeat = Math.max(0, ...heatmap.cells.flat());
   // Show every 3rd hour label on mobile density
   const hourTicks = heatmap.hours.filter((h) => h % 3 === 0);
 
+  if (phone && part === 'alerts') {
+    return (
+      <PhoneRows
+        label="Alerts"
+        empty="No alerts in this period."
+        rows={alerts.map((a) => ({
+          id: a.id,
+          title: a.title,
+          sub: inJ(a.detail),
+          chip: a.severity === 'critical' ? { text: 'Urgent', tone: 'bad' as const } : undefined,
+          onOpen: a.driverId && onSelectDriver ? () => onSelectDriver(a.driverId!) : undefined,
+        }))}
+      />
+    );
+  }
+  if (phone) {
+    const parts = [0, 3, 6, 9, 12, 15, 18, 21];
+    const most = Math.max(1, ...tenure.map((t) => t.count));
+    return (
+      <div className="space-y-3">
+        <BarRows
+          title="Platforms"
+          rows={platformMix.map((s) => ({ label: s.name, share: s.pct, value: `${s.pct}%`, note: `${s.trips} trips`, color: s.color }))}
+        />
+        {maxHeat > 0 ? (
+          <WeekGrid
+            title="When trips happen"
+            days={heatmap.days}
+            rows={parts.map((from) => ({
+              label: `${String(from).padStart(2, '0')}–${String(from + 3).padStart(2, '0')}`,
+              cells: heatmap.days.map((day, di) => {
+                const value = heatmap.hours.reduce((sum, h, hi) => (h >= from && h < from + 3 ? sum + (heatmap.cells[di]?.[hi] ?? 0) : sum), 0);
+                return { value, name: `${day} ${from}:00 to ${from + 3}:00: ${value} trips` };
+              }),
+            }))}
+          />
+        ) : null}
+        {tenure.length > 0 ? (
+          <BarRows title="Time with the fleet" rows={tenure.map((t) => ({ label: t.label, share: (t.count / most) * 100, value: String(t.count), note: t.count === 1 ? 'driver' : 'drivers' }))} />
+        ) : null}
+      </div>
+    );
+  }
   return (
     <div className="space-y-4 md:space-y-6">
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6">

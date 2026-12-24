@@ -10,6 +10,9 @@ import { DriverAnalyticsPanels } from './DriverAnalyticsPanels';
 import { toast } from 'sonner';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { api } from '../../../services/api';
+import { BarIcon, NotOnPhone, PhoneActions, PhoneAlert, usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhoneChoice } from '../../trips/analytics/phoneAnalytics';
+import { usePhoneSections } from '../../phone/PhoneSections';
 
 export function DriverAnalytics({
   onNavigate,
@@ -18,6 +21,7 @@ export function DriverAnalytics({
   onNavigate?: (page: string) => void;
   onSelectDriver?: (driverId: string) => void;
 }) {
+  const phone = usePhoneFrame() !== null;
   const analytics = useDriverAnalytics();
   const { canAny } = usePermissions();
   const canRebuildOps = canAny('data.backfill', 'transactions.edit');
@@ -65,7 +69,8 @@ export function DriverAnalytics({
   };
 
   useEffect(() => {
-    if (loading || !opsRollupEmpty || emptyToastShown.current) return;
+    if (phone || loading || !opsRollupEmpty || emptyToastShown.current) return; // Phone: behind the bell.
+
     emptyToastShown.current = true;
     if (canRebuildOps) {
       toast.message('Operational periods not rebuilt yet', {
@@ -86,7 +91,7 @@ export function DriverAnalytics({
     }
     // One toast per empty rollup load; rebuildOps is stable enough via refresh.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loading, opsRollupEmpty, canRebuildOps]);
+  }, [phone, loading, opsRollupEmpty, canRebuildOps]);
 
   const openDriver = (driverId: string) => {
     if (onSelectDriver) {
@@ -100,6 +105,13 @@ export function DriverAnalytics({
     }
     onNavigate?.('drivers');
   };
+
+  const phoneParts = usePhoneSections('Driver Analytics parts', [
+    { id: 'summary', label: 'Summary' },
+    { id: 'drivers', label: 'Leaderboard' },
+    { id: 'alerts', label: 'Alerts' },
+    { id: 'trends', label: 'Trends' },
+  ]);
 
   if (!loading && !hasData) {
     return (
@@ -122,8 +134,8 @@ export function DriverAnalytics({
   }
 
   return (
-    <div className="space-y-4 md:space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div className="pan space-y-4 max-md:space-y-3 md:space-y-6">
+      <div className="flex flex-col max-md:hidden sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="hidden md:flex items-center gap-3">
           <div className="p-2 bg-indigo-100 dark:bg-indigo-900/30 rounded-lg">
             <Users className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
@@ -137,6 +149,7 @@ export function DriverAnalytics({
         </div>
         <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
           {opsRollupEmpty && canRebuildOps ? (
+            <PhoneAlert id="driver-analytics-rates" tone="warning" title="Some driver numbers are missing" body="Trip and rate numbers for this period have not been worked out yet." actionLabel={rebuildingOps ? 'Working…' : 'Work them out now'} onAction={() => void rebuildOps()}>
             <Button
               variant="secondary"
               className="min-h-11 w-full sm:w-auto"
@@ -150,14 +163,21 @@ export function DriverAnalytics({
               )}
               Rebuild ops periods
             </Button>
+            </PhoneAlert>
           ) : null}
+          <NotOnPhone>
           <Button variant="outline" className="min-h-11 w-full sm:w-auto" onClick={refresh}>
             <RefreshCw className="h-4 w-4 mr-2" />
             Refresh
           </Button>
+          </NotOnPhone>
         </div>
       </div>
+      {/* The search icon takes its place on the leaderboard, so the page's name still fits. */}
+      {phoneParts.show('drivers') ? null : <PhoneActions><BarIcon label="Refresh" icon={RefreshCw} onClick={refresh} /></PhoneActions>}
 
+      {opsRollupEmpty && !canRebuildOps ? <PhoneAlert id="driver-analytics-rates" tone="warning" title="Some driver numbers are missing" body="Trip and rate numbers for this period have not been worked out yet. Ask your admin." /> : null}
+      {phoneParts.strip}
       <DriverAnalyticsToolbar
         period={period}
         onPreset={setPreset}
@@ -170,14 +190,37 @@ export function DriverAnalytics({
           exportCsv();
           toast.success('Driver analytics CSV exported');
         }}
+        phoneFilters={
+          phoneParts.show('drivers')
+            ? {
+                active: leaderboardMode !== 'top',
+                onClear: () => setLeaderboardMode('top'),
+                children: (
+                  <PhoneChoice
+                    label="Which drivers"
+                    value={leaderboardMode}
+                    onChange={setLeaderboardMode}
+                    items={[
+                      { id: 'top', label: 'Top 10' },
+                      { id: 'bottom', label: 'Bottom 10' },
+                      { id: 'all', label: 'All' },
+                    ]}
+                  />
+                ),
+              }
+            : undefined
+        }
       />
 
       {loading ? (
         <TabLoadingSkeleton />
       ) : (
       <>
+{phoneParts.show('summary') ? <>
       <DriverAnalyticsKpiGrid kpis={kpis} />
 
+</> : null}
+{phoneParts.show('drivers') ? <>
       <DriverAnalyticsLeaderboard
         rows={leaderboard}
         mode={leaderboardMode}
@@ -187,13 +230,17 @@ export function DriverAnalytics({
         onSelectDriver={openDriver}
       />
 
+</> : null}
+{phoneParts.show('alerts') || phoneParts.show('trends') ? <>
       <DriverAnalyticsPanels
         alerts={alerts}
         platformMix={platformMix}
         heatmap={heatmap}
         tenure={tenure}
         onSelectDriver={openDriver}
+        part={phoneParts.show('trends') ? 'trends' : 'alerts'}
       />
+</> : null}
       </>
       )}
     </div>

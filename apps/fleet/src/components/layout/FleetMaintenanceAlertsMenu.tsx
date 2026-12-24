@@ -40,13 +40,8 @@ function timeAgo(iso: string): string {
   return new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 }
 
-export function FleetMaintenanceAlertsMenu({
-  onOpenVehicle,
-  compact = false,
-}: {
-  onOpenVehicle?: (vehicleId: string) => void;
-  compact?: boolean;
-}) {
+/** Maintenance alerts and "part on file" messages, for the desktop bell and the phone's one bell. */
+export function useMaintenanceBell(onOpen?: () => void) {
   const [tab, setTab] = useState<"open" | "closed">("open");
   const queryClient = useQueryClient();
   const { data, isLoading } = useQuery({
@@ -91,16 +86,21 @@ export function FleetMaintenanceAlertsMenu({
   const shown: PartsNotice[] = allNotices.filter((n) => shownIds.has(n.id) || (menuOpen && !n.read));
   const badgeCount = openCount + unreadNotices.filter((n) => !shownIds.has(n.id)).length;
 
+  const onOpenChange = (open: boolean) => {
+    setMenuOpen(open);
+    if (!open) setShownIds(new Set());
+  };
+  return { tab, setTab, isLoading, items, openCount, shown, badgeCount, onOpenChange, onOpen, hasAny: openCount + shown.length + badgeCount > 0 };
+}
+
+/** Desktop top bar. Phones and tablets have one bell (PhoneTopBar). */
+export function FleetMaintenanceAlertsMenu({ onOpen }: { onOpen?: () => void }) {
+  const bell = useMaintenanceBell(onOpen);
+  const { badgeCount } = bell;
   return (
-    <BellMenu
-      compact={compact}
-      onOpenChange={(open) => {
-        setMenuOpen(open);
-        if (!open) setShownIds(new Set());
-      }}
-    >
+    <BellMenu onOpenChange={bell.onOpenChange}>
       <BellTrigger>
-        <Button type="button" variant="ghost" size="icon" className={compact ? "relative h-11 w-11 rounded-full" : "relative h-9 w-9"} aria-label="Maintenance alerts">
+        <Button type="button" variant="ghost" size="icon" className="relative h-9 w-9" aria-label="Maintenance alerts">
           <Bell className="h-5 w-5" />
           {badgeCount > 0 ? (
             <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-error px-1 text-[10px] font-bold text-on-error">
@@ -110,6 +110,16 @@ export function FleetMaintenanceAlertsMenu({
         </Button>
       </BellTrigger>
       <BellContent title="Maintenance" className="w-80 max-w-[calc(100vw-1.5rem)] max-h-[70vh] overflow-y-auto" data-testid="mm-alerts-menu">
+        <MaintenanceBellList bell={bell} />
+      </BellContent>
+    </BellMenu>
+  );
+}
+
+export function MaintenanceBellList({ bell }: { bell: ReturnType<typeof useMaintenanceBell> }) {
+  const { tab, setTab, isLoading, items, openCount, shown, onOpen } = bell;
+  return (
+    <>
         {shown.length ? (
           <>
             {shown.map((n) => (
@@ -140,14 +150,14 @@ export function FleetMaintenanceAlertsMenu({
           <span className="flex gap-1 text-[11px] font-normal">
             <button
               type="button"
-              className={cn("min-h-[36px] rounded-full px-3", tab === "open" ? "bg-indigo-50 font-semibold text-indigo-700" : "text-muted-foreground")}
+              className={cn("min-h-[36px] rounded-full px-3 max-lg:min-h-12", tab === "open" ? "bg-indigo-50 font-semibold text-indigo-700" : "text-muted-foreground")}
               onClick={() => setTab("open")}
             >
               Open ({openCount})
             </button>
             <button
               type="button"
-              className={cn("min-h-[36px] rounded-full px-3", tab === "closed" ? "bg-indigo-50 font-semibold text-indigo-700" : "text-muted-foreground")}
+              className={cn("min-h-[36px] rounded-full px-3 max-lg:min-h-12", tab === "closed" ? "bg-indigo-50 font-semibold text-indigo-700" : "text-muted-foreground")}
               onClick={() => setTab("closed")}
             >
               Closed
@@ -172,12 +182,10 @@ export function FleetMaintenanceAlertsMenu({
               <BellItem
                 key={String(row.id ?? row.alert_key ?? vehicleId + label)}
                 data-testid="mm-alert-row"
-                onClick={() => {
-                  if (vehicleId && onOpenVehicle) onOpenVehicle(vehicleId);
-                }}
+                onClick={() => onOpen?.()}
               >
                 <div className="flex flex-col gap-0.5">
-                  <span className="font-mono text-xs">{String(row.license_plate ?? vehicleId.slice(0, 8))}</span>
+                  <span className="font-mono text-xs max-md:font-sans max-md:font-semibold">{String(row.license_plate ?? vehicleId.slice(0, 8))}</span>
                   <span className="font-medium truncate">{label}</span>
                   <span className="text-[11px] text-muted-foreground">
                     {severity === "overdue" ? "Overdue" : severity === "odometer_needed" ? "Log a reading so due dates can be worked out" : "Due soon"}
@@ -189,10 +197,9 @@ export function FleetMaintenanceAlertsMenu({
           })
         )}
         <BellSeparator />
-        <BellItem onClick={() => window.dispatchEvent(new CustomEvent("fleet-navigate", { detail: "maintenance" }))}>
+        <BellItem onClick={() => onOpen?.()}>
           Open Maintenance
         </BellItem>
-      </BellContent>
-    </BellMenu>
+    </>
   );
 }

@@ -106,6 +106,25 @@ export function resultLineForKind(
   return null;
 }
 
+/** "15 tolls · J$5,970.00" for a week filled by a T-Tag pull; null when a file was uploaded. */
+export function ttagPullLine(
+  sourceId: string,
+  last: { fromTtagPull?: boolean; rowCount: number | null; amountMinor?: number } | null | undefined,
+): string | null {
+  if (!last?.fromTtagPull) return null;
+  const n = last.rowCount ?? 0;
+  const noun = sourceId === 'toll_topup' ? 'top-up' : 'toll';
+  if (n === 0) return `No ${noun}s this week`;
+  return `${n} ${noun}${n === 1 ? '' : 's'} · ${fmtTollMinor(last.amountMinor ?? 0)}`;
+}
+
+/** Tolls the pull saw on the site but couldn't save. */
+export function ttagPullProblems(
+  last: { fromTtagPull?: boolean; problemCount?: number } | null | undefined,
+): number {
+  return last?.fromTtagPull ? last.problemCount ?? 0 : 0;
+}
+
 export function reportForSource(
   reports: TollV2ImportReport[],
   sourceId: string,
@@ -123,7 +142,12 @@ export function reportForSource(
 }
 
 export function tollFilesSummary(
-  sources: Array<{ id: string; status: string; requirement: string }>,
+  sources: Array<{
+    id: string;
+    status: string;
+    requirement: string;
+    lastUpload?: { fromTtagPull?: boolean; problemCount?: number } | null;
+  }>,
   reports: TollV2ImportReport[],
   readProblems: Partial<Record<string, TollV2ImportReportRow[]>> = {},
 ): { received: number; total: number; problems: number } {
@@ -133,7 +157,8 @@ export function tollFilesSummary(
   const received = applicable.filter((s) => s.status === 'received').length;
   // The latest read of each file only; an older upload's problems are already replaced.
   const problems = applicable.reduce(
-    (acc, s) => acc + countProblems(reportForSource(reports, s.id)) + (readProblems[s.id]?.length ?? 0),
+    (acc, s) =>
+      acc + countProblems(reportForSource(reports, s.id)) + (readProblems[s.id]?.length ?? 0) + ttagPullProblems(s.lastUpload),
     0,
   );
   return { received, total, problems };

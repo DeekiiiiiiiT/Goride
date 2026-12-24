@@ -27,6 +27,7 @@ import { Checkbox } from '../ui/checkbox';
 import { cn } from '../ui/utils';
 import { PLATFORM_COLORS } from './OverviewMetricsGrid';
 import { TimeFilterDropdown, type TimeFilterValue } from './TimeFilterDropdown';
+import { BarIcon, PhoneActions, PhoneFixed, usePhoneFrame } from '../phone/PhoneFrame';
 import './look/driversLook.css';
 
 export type DriverDetailToolbarProps = {
@@ -57,6 +58,10 @@ function Control({ id, label, children, className }: { id: string; label: string
 const triggerClass =
   'flex h-11 w-full items-center gap-2.5 rounded-[14px] border-[1.5px] border-[var(--rfd-border)] bg-[var(--rfd-card)] px-4 text-[15px] font-semibold text-[var(--rfd-ink)] transition-colors hover:bg-[var(--rfd-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rfd-primary)] data-[state=open]:border-[var(--rfd-primary)] md:h-12';
 
+/** Phone: tabs the week row does nothing for (the money views carry their own week icon), and tabs without platform and time. */
+const NO_WEEK_ROW = ['financial', 'wallet', 'activity', 'profile'];
+const NO_FILTERS = ['financial', 'wallet', 'profile'];
+
 const menuItemClass = 'min-h-11 gap-3 rounded-xl px-3 text-[15px]';
 
 export function DriverDetailToolbar({
@@ -71,6 +76,7 @@ export function DriverDetailToolbar({
   onPeriodWeekSelect,
   onAddNote,
 }: DriverDetailToolbarProps) {
+  const phone = usePhoneFrame() !== null;
   const platformLabel = selectedPlatforms.has('All') ? 'All platforms' : Array.from(selectedPlatforms).join(', ');
 
   const togglePlatform = (platform: string) => {
@@ -88,12 +94,12 @@ export function DriverDetailToolbar({
   return (
     <section
       aria-label="Driver page controls"
-      className="rfd flex flex-wrap items-end gap-x-3 gap-y-2 md:gap-y-3"
+      className="rfd flex flex-wrap items-end gap-x-3 gap-y-2 max-md:hidden md:gap-y-3"
     >
-      {/* Back: a quiet text button on phones, a bordered button from tablet up. */}
+      {/* Back: in the phone's top bar; a bordered button from tablet up. */}
       <button
         type="button"
-        className="inline-flex min-h-11 w-full items-center gap-2 rounded-xl px-1 text-[15px] font-semibold text-[var(--rfd-primary)] transition-colors hover:bg-[var(--rfd-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rfd-primary)] md:order-0 md:h-12 md:w-auto md:rounded-[14px] md:border-[1.5px] md:border-[var(--rfd-border)] md:bg-[var(--rfd-card)] md:px-4 md:text-[var(--rfd-ink)]"
+        className="hidden min-h-11 w-full items-center gap-2 rounded-xl px-1 text-[15px] font-semibold text-[var(--rfd-primary)] transition-colors md:inline-flex hover:bg-[var(--rfd-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rfd-primary)] md:order-0 md:h-12 md:w-auto md:rounded-[14px] md:border-[1.5px] md:border-[var(--rfd-border)] md:bg-[var(--rfd-card)] md:px-4 md:text-[var(--rfd-ink)]"
         onClick={onBack}
         aria-label="Back to drivers"
       >
@@ -173,7 +179,8 @@ export function DriverDetailToolbar({
         </Control>
 
         {/* One settlement week for every tab (the tabs used to carry their own copy). */}
-        {dateFrom ? (
+        {dateFrom && (!phone || !NO_WEEK_ROW.includes(activeTab)) ? (
+          <PhoneFixed order={-5} className="rfd">
           <Control id="rfd-toolbar-week" label="Settlement week" className="max-md:flex-1">
             <PeriodWeekDropdown
               variant="rfd"
@@ -188,18 +195,20 @@ export function DriverDetailToolbar({
               buttonClassName="max-md:w-full lg:min-w-[260px]"
             />
           </Control>
+          </PhoneFixed>
         ) : null}
       </div>
 
       {/* Phone: Platform and Time live in one filter sheet next to the week. */}
+      {phone && NO_FILTERS.includes(activeTab) ? null : (
       <PhoneFilters
         selectedPlatforms={selectedPlatforms}
         setSelectedPlatforms={setSelectedPlatforms}
         togglePlatform={togglePlatform}
         timeFilter={timeFilter}
         setTimeFilter={setTimeFilter}
-        activeTab={activeTab}
       />
+      )}
 
       {/* Phone: Add note is in the driver's ⋮ sheet. */}
       <button
@@ -234,9 +243,9 @@ function Choice({ on, onClick, children }: { on: boolean; onClick: () => void; c
       aria-pressed={on}
       onClick={onClick}
       className={cn(
-        'inline-flex min-h-11 items-center gap-1.5 rounded-full border-[1.5px] px-4 text-[15px] font-medium',
+        'inline-flex min-h-12 items-center gap-1.5 rounded-full border-[1.5px] px-4 text-[15px] font-medium',
         on
-          ? 'border-transparent bg-[#0b1026] text-white dark:bg-indigo-500'
+          ? 'border-transparent bg-indigo-600 text-white dark:bg-indigo-500'
           : 'border-[var(--rfd-border)] bg-[var(--rfd-card)] text-[var(--rfd-ink)]',
       )}
     >
@@ -253,39 +262,28 @@ function PhoneFilters({
   togglePlatform,
   timeFilter,
   setTimeFilter,
-  activeTab,
 }: {
   selectedPlatforms: Set<string>;
   setSelectedPlatforms: (next: Set<string>) => void;
   togglePlatform: (platform: string) => void;
   timeFilter: TimeFilterValue;
   setTimeFilter: (value: TimeFilterValue) => void;
-  activeTab: string;
 }) {
   const [open, setOpen] = React.useState(false);
   const allPlatforms = selectedPlatforms.has('All');
   const count = (allPlatforms ? 0 : 1) + (timeFilter.preset === 'all' ? 0 : 1);
   const platforms = [...Object.keys(PLATFORM_COLORS).filter((k) => k !== 'Other'), 'Other'];
-  const notUsedHere = ['financial', 'wallet', 'profile'].includes(activeTab);
   return (
     <>
-      <button
-        type="button"
-        className="relative flex h-11 w-11 shrink-0 items-center justify-center self-end rounded-[14px] border-[1.5px] border-[var(--rfd-border)] bg-[var(--rfd-card)] text-[var(--rfd-ink)] md:hidden"
-        aria-label={count ? `Platform and time filters, ${count} on` : 'Platform and time filters'}
-        aria-haspopup="dialog"
-        onClick={() => setOpen(true)}
-      >
-        <SlidersHorizontal className="h-5 w-5" aria-hidden="true" />
-        {count ? (
-          <span
-            className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-indigo-600 px-1 text-[11px] font-bold text-white"
-            aria-hidden="true"
-          >
-            {count}
-          </span>
-        ) : null}
-      </button>
+      <PhoneActions>
+        <BarIcon
+          label={count ? `Platform and time filters, ${count} on` : 'Platform and time filters'}
+          icon={SlidersHorizontal}
+          dot={count > 0}
+          aria-haspopup="dialog"
+          onClick={() => setOpen(true)}
+        />
+      </PhoneActions>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="bottom" hideCloseButton className={PHONE_SHEET_CLS} onOpenAutoFocus={(e) => e.preventDefault()}>
           <SheetGrabber />
@@ -304,9 +302,7 @@ function PhoneFilters({
               </button>
             ) : null}
           </div>
-          <SheetDescription className={notUsedHere ? 'mt-1 text-[14px] text-[var(--rfd-muted)]' : 'sr-only'}>
-            {notUsedHere ? "Platform and time don't change this tab. Only the settlement week does." : 'Choose which trips to count'}
-          </SheetDescription>
+          <SheetDescription className="sr-only">Choose which trips to count</SheetDescription>
 
           <fieldset className="mt-5">
             <legend className="mb-2.5 text-[14px] font-semibold text-[var(--rfd-ink)]">Platform</legend>

@@ -74,6 +74,10 @@ import { VehicleDetailPerformanceTab } from './detail/VehicleDetailPerformanceTa
 import { VehicleDetailOdometerTab } from './detail/VehicleDetailOdometerTab';
 import { VehicleDetailKmTrackingTab } from './detail/VehicleDetailKmTrackingTab';
 import { VehicleDetailProfileTab } from './detail/VehicleDetailProfileTab';
+import { useIsMobile } from '../ui/use-mobile';
+import { useActiveTabInView } from '../drivers/look/useActiveTabInView';
+import { PhoneActions, PhoneFixed, PhoneTitle } from '../phone/PhoneFrame';
+import { cn } from '../ui/utils';
 
 interface VehicleDetailProps {
   vehicle: Vehicle;
@@ -215,7 +219,11 @@ export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate
   // both the parked banner and the "review in progress" banner.
   const [pendingDrawerOpen, setPendingDrawerOpen] = useState(false);
   // Roam Tracking: "Add a tracker" on the Where-is-it-now card opens the Profile tab.
-  const [detailTab, setDetailTab] = useState('performance');
+  const phone = useIsMobile();
+  const [detailTab, setDetailTab] = useState(() => (phone ? 'car' : 'performance'));
+  // "Car" (picture, driver, tag, classes) is a tab only on phones; wider screens always show it above the tabs.
+  const tab = !phone && detailTab === 'car' ? 'performance' : detailTab;
+  const tabRow = useActiveTabInView();
   const [unassignOpen, setUnassignOpen] = useState(false);
 
   const [alignModalOpen, setAlignModalOpen] = useState(false);
@@ -1041,15 +1049,44 @@ export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate
     );
   }
 
-  return (
-    <div ref={pageTopRef} className="rvp mx-auto w-full max-w-[1200px] space-y-6 animate-in slide-in-from-right duration-300">
+  const periodRow = (
+        <div className="-mx-1 flex max-w-full items-center gap-2 overflow-x-auto px-1 pb-1 max-md:[scrollbar-width:none] md:flex-wrap md:overflow-visible md:pb-0">
+          {([
+            { id: 'today', label: 'Today' },
+            { id: 'this_week', label: 'This week' },
+            { id: 'last_week', label: 'Last week' },
+            { id: 'this_month', label: 'This month' },
+            { id: '30d', label: '30 days' },
+          ] as Array<{ id: DetailPeriodPreset; label: string }>).map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              aria-pressed={periodPreset === p.id}
+              className={
+                periodPreset === p.id
+                  ? 'inline-flex min-h-[44px] shrink-0 items-center rounded-full bg-gradient-to-r from-indigo-600 to-sky-500 px-4 text-sm font-semibold text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)]'
+                  : 'inline-flex min-h-[44px] shrink-0 items-center rounded-full border-[1.5px] border-[#d7dbe8] bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50'
+              }
+              onClick={() => applyPeriodPreset(p.id)}
+            >
+              {p.label}
+            </button>
+          ))}
+          <DatePickerWithRange date={dateRange} setDate={handleManualDateChange} />
+        </div>
+  );
 
-      {/* --- Top Navigation (Stitch vehicle page) --- */}
-      <div className="flex flex-wrap justify-between items-center gap-3">
+  return (
+    <div ref={pageTopRef} className="rvp mx-auto w-full max-w-[1200px] space-y-6 max-md:space-y-3 animate-in slide-in-from-right duration-300">
+
+      <PhoneTitle title={`${vehicle.make} ${vehicle.model}`} onBack={onBack} level={1} />
+      {phone && headerMenu ? <PhoneActions order={5}>{headerMenu}</PhoneActions> : null}
+      {/* --- Top Navigation (Stitch vehicle page). Phone: Back is in the top bar; the days are on the tabs that use them. --- */}
+      <div className="flex flex-wrap justify-between items-center gap-3 max-md:hidden">
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white px-4 text-[15px] font-semibold text-slate-900 transition hover:bg-slate-50"
+          className="max-md:hidden inline-flex min-h-[44px] items-center gap-2 rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white px-4 text-[15px] font-semibold text-slate-900 transition hover:bg-slate-50"
         >
             <ArrowLeft className="h-4 w-4" aria-hidden />
             Back to Vehicles
@@ -1120,6 +1157,7 @@ export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate
         pendingDrawerOpen={pendingDrawerOpen}
       />
 
+      <div className={cn(tab !== 'car' && 'max-md:hidden')}>
       <VehicleDetailHeader
         vehicle={vehicle}
         showCatalogVerifiedBadge={showCatalogVerifiedBadge}
@@ -1129,19 +1167,25 @@ export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate
         onAssignDriver={onAssignDriver}
         handleUnassignTag={handleUnassignTag}
         onUpdate={onUpdate}
-        menu={headerMenu}
+        menu={phone ? undefined : headerMenu}
       />
+      </div>
 
-      <Tabs value={detailTab} onValueChange={setDetailTab} className="w-full">
+      <Tabs value={tab} onValueChange={setDetailTab} className="w-full">
+          <PhoneFixed className="rvp">
+          <div ref={tabRow}>
           <TabsList>
+              {phone ? <TabsTrigger value="car">Car</TabsTrigger> : null}
               <TabsTrigger value="performance">Performance</TabsTrigger>
               <TabsTrigger value="where-now">Where is it now</TabsTrigger>
               <TabsTrigger value="odometer">Odometer</TabsTrigger>
               <TabsTrigger value="km-tracking">Km tracking</TabsTrigger>
               <TabsTrigger value="profile">Profile</TabsTrigger>
           </TabsList>
+          </div>
+          </PhoneFixed>
 
-          <VehicleDetailPerformanceTab analytics={analytics} />
+          <VehicleDetailPerformanceTab analytics={analytics} period={phone ? periodRow : null} />
 
           <TabsContent value="where-now" className="mt-6">
             <VehicleWhereIsItNow
@@ -1165,7 +1209,7 @@ export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate
             odometerRefreshTrigger={odometerRefreshTrigger}
           />
 
-          <VehicleDetailKmTrackingTab analytics={analytics} vehicle={vehicle} />
+          <VehicleDetailKmTrackingTab analytics={analytics} vehicle={vehicle} period={phone ? periodRow : null} />
 
           <VehicleDetailProfileTab
             generalInfoFields={generalInfoFields}

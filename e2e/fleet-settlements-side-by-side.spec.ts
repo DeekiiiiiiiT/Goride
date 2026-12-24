@@ -17,6 +17,8 @@ const WEB_DIRS = (process.env.STITCH_WEB_DIRS ||
   join(DL, "stitch_roam_fleet_driver_settlements PART 2333", "stitch_roam_fleet_driver_settlements")).split(";");
 const OUT = resolve("playwright-report", "settlements-side-by-side");
 
+/** Phone: Select lives behind the ⋯ button. */
+const startSelect = async (p: Page) => { await firstVisible(p, /^More actions/); await firstVisible(p, /^Select$/); };
 const firstVisible = async (p: Page, name: RegExp) => {
   const b = p.getByRole("button", { name }).filter({ visible: true });
   if (await b.count()) {
@@ -36,18 +38,18 @@ const SHOTS: Shot[] = [
   { key: "approval", title: "Approval queue (only when something waits)", stitch: { phone: "cash_desk_approval_queue_phone", desktop: "cash_desk_approval_queue" }, go: (p) => openSettlements(p) },
   {
     key: "select-collect", title: "Collect · Select mode", stitch: { phone: "cash_desk_collect_outstanding_select_mode_phone" },
-    go: async (p) => { await openSettlements(p); if (isPhone(p)) await firstVisible(p, /^Select$/); },
+    go: async (p) => { await openSettlements(p); if (isPhone(p)) await startSelect(p); },
   },
   {
     key: "select-pay", title: "Pay · Select mode", stitch: { phone: "cash_desk_pay_outstanding_select_mode_phone" },
-    go: async (p) => { await openSettlements(p, "?desk=pay"); if (isPhone(p)) await firstVisible(p, /^Select$/); },
+    go: async (p) => { await openSettlements(p, "?desk=pay"); if (isPhone(p)) await startSelect(p); },
   },
   { key: "past-week", title: "Past-week clean-up banner (only when one is open)", stitch: { phone: "cash_desk_past_week_clean_up_phone", desktop: "cash_desk_past_week_clean_up_banner" }, go: (p) => openSettlements(p) },
   {
     key: "period", title: "Period picker · week list", stitch: { phone: "period_picker_bottom_sheet_settlement_week_list_phone", desktop: "period_picker_week_list_open" },
     go: async (p) => {
       await openSettlements(p);
-      if (isPhone(p)) await p.getByTestId("settlements-filters").click();
+      if (isPhone(p)) { await p.getByTestId("settlements-more").click(); await p.waitForTimeout(600); await p.locator("[role=dialog]:visible").last().getByRole("button", { name: /^Filters/ }).click(); }
       else await p.getByTestId("period-button").click();
       await p.waitForTimeout(700);
     },
@@ -102,7 +104,7 @@ const SHOTS: Shot[] = [
     key: "batch", title: "Collect from selected", stitch: { phone: "bottom_sheet_collect_from_selected_phone", desktop: "batch_collect_from_selected" },
     go: async (p) => {
       await openSettlements(p);
-      if (isPhone(p)) await firstVisible(p, /^Select$/);
+      if (isPhone(p)) await startSelect(p);
       const box = p.getByRole("checkbox").filter({ visible: true });
       if ((await box.count()) > 1) {
         await box.nth(isPhone(p) ? 0 : 1).click();

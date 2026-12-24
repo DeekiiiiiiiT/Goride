@@ -9,6 +9,9 @@ import { api } from '../../../services/api';
 import type { FuelEntry } from '../../../types/fuel';
 import type { Vehicle } from '../../../types/vehicle';
 import { Button } from '../../ui/button';
+import { BarIcon, PhoneActions, usePhoneFrame } from '../../phone/PhoneFrame';
+import { MoneyPopup, btn } from '../../money/moneyLook';
+import { EmptyNote, PhoneRows } from '../../trips/analytics/phoneAnalytics';
 import { FillsThisWeekCard } from '../pump-check/FillsThisWeekCard';
 import {
   kmDifferenceNeedsLook,
@@ -50,6 +53,7 @@ export function FuelTelematicsPanel({ vehicles, fuelEntries, weekStart = null, w
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const phone = usePhoneFrame() !== null;
   const latestWeek = useRef('');
 
   const load = useCallback(async () => {
@@ -94,6 +98,77 @@ export function FuelTelematicsPanel({ vehicles, fuelEntries, weekStart = null, w
   }
 
   const carName = (v: Vehicle) => [v.make, v.model, v.year].filter(Boolean).join(' ') || v.licensePlate || v.id;
+
+  const dayDetails = (w: (typeof weeks)[number]['w']) => (
+    <>
+                            <p className="mb-3 text-[13px] text-slate-500 dark:text-zinc-400">
+                              {w.daysTracked} of {daysInRange} days tracked · Driving {minutesLabel(w.movingMinutes)} · Idle{' '}
+                              {minutesLabel(w.idleMinutes)} · Last seen {lastSeenLabel(w.lastFixAt)}
+                            </p>
+                            {w.days.length ? (
+                              <table className="w-full text-xs">
+                                <thead className="text-left text-[#717182]">
+                                  <tr>
+                                    <th className="py-1">Day</th>
+                                    <th className="py-1 text-right">GPS km</th>
+                                    <th className="py-1 text-right">Driving</th>
+                                    <th className="py-1 text-right">Idle</th>
+                                    <th className="py-1 text-right">Top speed</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {w.days.map((d) => (
+                                    <tr key={d.day} className="border-t border-slate-200/25">
+                                      <td className="py-2">{dayLabel(d.day)}</td>
+                                      <td className="py-2 text-right tabular-nums">{km(d.distanceKm)}</td>
+                                      <td className="py-2 text-right tabular-nums">{minutesLabel(d.movingMinutes)}</td>
+                                      <td className="py-2 text-right tabular-nums">{minutesLabel(d.idleMinutes)}</td>
+                                      <td className="py-2 text-right tabular-nums">
+                                        {d.maxSpeedKmh == null ? '—' : `${Math.round(d.maxSpeedKmh)} km/h`}
+                                      </td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            ) : (
+                              <p className="text-xs text-[#717182]">No GPS data this week. Check the tracker has power and signal.</p>
+                            )}
+    </>
+  );
+
+  if (phone) {
+    const picked = weeks.find((x) => x.vehicle.id === open) || null;
+    return (
+      <>
+        <PhoneActions><BarIcon label="Refresh" icon={RefreshCw} disabled={loading} onClick={() => void load()} /></PhoneActions>
+        {error ? (
+          <div className="rounded-[20px] border border-rose-200 bg-rose-50 p-4 text-[15px] text-rose-800">
+            Couldn’t load GPS km: {error}
+            <button type="button" className={`${btn.secondary} mt-3 w-full`} onClick={() => void load()}>Try again</button>
+          </div>
+        ) : loading && !days.length ? (
+          <EmptyNote>Loading GPS km…</EmptyNote>
+        ) : (
+          <PhoneRows
+            label="GPS km this week"
+            empty="No tracked cars."
+            rows={weeks.map(({ vehicle, w }) => ({
+              id: vehicle.id,
+              title: [vehicle.licensePlate, vehicle.model].filter(Boolean).join(' · ') || 'Car',
+              sub: `Odometer ${km(w.fillOdometerKm)}`,
+              value: km(w.gpsKm),
+              valueSub: w.differenceKm == null ? undefined : `${w.differenceKm > 0 ? '+' : ''}${km(w.differenceKm)}`,
+              chip: kmDifferenceNeedsLook(w) ? { text: 'Check', tone: 'warn' as const } : undefined,
+              onOpen: () => setOpen(vehicle.id),
+            }))}
+          />
+        )}
+        <MoneyPopup open={!!picked} onOpenChange={(o) => !o && setOpen(null)} title={picked?.vehicle.licensePlate || 'This car'}>
+          {picked ? dayDetails(picked.w) : null}
+        </MoneyPopup>
+      </>
+    );
+  }
 
   // Stitch fuel_integrity_fills_this_week_gps_km: one white card, a plain four-column table.
   // Driving, idle, last seen and the day-by-day list open under a row (nothing from before is lost).
@@ -197,38 +272,7 @@ export function FuelTelematicsPanel({ vehicles, fuelEntries, weekStart = null, w
                       {isOpen && (
                         <tr className="bg-[#f8fafc] dark:bg-zinc-900/50">
                           <td colSpan={5} className="px-4 py-4">
-                            <p className="mb-3 text-[13px] text-slate-500 dark:text-zinc-400">
-                              {w.daysTracked} of {daysInRange} days tracked · Driving {minutesLabel(w.movingMinutes)} · Idle{' '}
-                              {minutesLabel(w.idleMinutes)} · Last seen {lastSeenLabel(w.lastFixAt)}
-                            </p>
-                            {w.days.length ? (
-                              <table className="w-full text-xs">
-                                <thead className="text-left text-[#717182]">
-                                  <tr>
-                                    <th className="py-1">Day</th>
-                                    <th className="py-1 text-right">GPS km</th>
-                                    <th className="py-1 text-right">Driving</th>
-                                    <th className="py-1 text-right">Idle</th>
-                                    <th className="py-1 text-right">Top speed</th>
-                                  </tr>
-                                </thead>
-                                <tbody>
-                                  {w.days.map((d) => (
-                                    <tr key={d.day} className="border-t border-slate-200/25">
-                                      <td className="py-2">{dayLabel(d.day)}</td>
-                                      <td className="py-2 text-right tabular-nums">{km(d.distanceKm)}</td>
-                                      <td className="py-2 text-right tabular-nums">{minutesLabel(d.movingMinutes)}</td>
-                                      <td className="py-2 text-right tabular-nums">{minutesLabel(d.idleMinutes)}</td>
-                                      <td className="py-2 text-right tabular-nums">
-                                        {d.maxSpeedKmh == null ? '—' : `${Math.round(d.maxSpeedKmh)} km/h`}
-                                      </td>
-                                    </tr>
-                                  ))}
-                                </tbody>
-                              </table>
-                            ) : (
-                              <p className="text-xs text-[#717182]">No GPS data this week. Check the tracker has power and signal.</p>
-                            )}
+                            {dayDetails(w)}
                           </td>
                         </tr>
                       )}

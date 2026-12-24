@@ -3,13 +3,14 @@
  * Approve moves it into Work orders; Decline needs a reason the driver sees.
  */
 import React, { useCallback, useEffect, useState } from "react";
-import { Image as ImageIcon } from "lucide-react";
+import { ClipboardList, Image as ImageIcon, MoreHorizontal, XCircle } from "lucide-react";
 import { api } from "../../../services/api";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "../../ui/dialog";
 import { useIsMobile } from "../../ui/use-mobile";
 import { cn } from "../../ui/utils";
-import { btn, headingFont, MCard, MChip, PlateBox, StateEmpty, StateError, StateLoading } from "./maintLook";
+import { btn, headingFont, MCard, MChip, PlateBox, StateEmpty, StateError, StateLoading, sheetOnPhone } from "./maintLook";
+import { PhoneActionSheet } from "../../drivers/look/PhoneActionSheet";
 
 /** Step 11: said instead of "No linked work order". A request without one was sent before work orders existed. */
 const NO_WORK_ORDER =
@@ -47,6 +48,7 @@ export function MaintenanceRequestsTab({
   const [declineId, setDeclineId] = useState<string | null>(null);
   const [declineReason, setDeclineReason] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [moreFor, setMoreFor] = useState<RequestRow | null>(null);
   const [photo, setPhoto] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -153,7 +155,7 @@ export function MaintenanceRequestsTab({
   );
 
   const header = (
-    <div className="space-y-1">
+    <div className="space-y-1 max-md:hidden">
       <div className="flex items-center gap-3">
         <h2 className="text-[24px] font-extrabold text-[#0b1026] dark:text-slate-50 md:text-[28px]" style={headingFont}>
           Driver requests
@@ -178,7 +180,7 @@ export function MaintenanceRequestsTab({
       ) : rows.length === 0 ? (
         <StateEmpty icon="fact_check" title="No open requests" message="When a driver asks for work on their car, it shows here." />
       ) : (
-        <ul className="space-y-4">
+        <ul className="space-y-4 max-md:space-y-2.5">
           {rows.map((row) => {
             const pj = row.payload_json || {};
             const priority = String(pj.priority ?? "Medium");
@@ -195,7 +197,7 @@ export function MaintenanceRequestsTab({
                 </button>
               ) : null;
             const approveBtn = !canEdit ? null : (
-              <button type="button" className={cn(btn.primary, phone && "h-[52px] w-full")} disabled={busy} onClick={() => void approve(row)}>
+              <button type="button" className={cn(btn.primary, phone && "h-12 flex-1")} disabled={busy} onClick={() => void approve(row)}>
                 Approve
               </button>
             );
@@ -214,9 +216,9 @@ export function MaintenanceRequestsTab({
             );
             return (
               <li key={row.id}>
-                <MCard>
-                  <div className={cn("flex gap-4", phone ? "flex-col" : "items-start justify-between")}>
-                    <div className="min-w-0 flex-1 space-y-2">
+                <MCard className="max-md:rounded-[20px] max-md:p-4">
+                  <div className={cn("flex gap-4 max-md:gap-3", phone ? "flex-col" : "items-start justify-between")}>
+                    <div className="min-w-0 flex-1 space-y-2 max-md:space-y-1">
                       <div className="flex flex-wrap items-center gap-3">
                         <PlateBox plate={v?.licensePlate} />
                         <span className="text-[17px] font-bold text-[#0b1026] dark:text-slate-50">
@@ -224,7 +226,7 @@ export function MaintenanceRequestsTab({
                         </span>
                       </div>
                       <div className="flex flex-wrap items-center gap-2 text-[14px] text-[#475569] dark:text-slate-300">
-                        <span>{row.service_type || "Service"} · Priority</span>
+                        <span>{row.service_type || "Service"}{/priority/i.test(priority) ? "" : " · Priority"}</span>
                         <MChip tone={/high|urgent/i.test(priority) ? "amber" : "neutral"}>{priority}</MChip>
                       </div>
                       {pj.heldReason === "VEHICLE_NOT_YOURS_AT_CAPTURE" ? (
@@ -235,7 +237,9 @@ export function MaintenanceRequestsTab({
                           Check this: saved on the driver's phone for a car that wasn't theirs then
                         </span>
                       ) : null}
-                      <p className="text-[15px] text-[#0b1026] dark:text-slate-200">{row.notes || "No note from the driver."}</p>
+                      {/^priority: \w+$/i.test(String(row.notes ?? "").trim()) ? null : (
+                        <p className="text-[15px] text-[#0b1026] dark:text-slate-200">{row.notes || "No note from the driver."}</p>
+                      )}
                       {photoUrl ? (
                         <button type="button" className={cn(btn.secondary, "h-11")} onClick={() => setPhoto(photoUrl)}>
                           <ImageIcon className="h-4 w-4" aria-hidden />
@@ -244,12 +248,20 @@ export function MaintenanceRequestsTab({
                       ) : null}
                     </div>
                     {phone ? (
-                      <div className="space-y-3">
-                        {approveBtn}
-                        <div className="flex gap-3">
-                          {openBtn}
-                          {declineBtn}
-                        </div>
+                      <div className="flex gap-2">
+                        {canEdit ? approveBtn : openBtn}
+                        {canEdit ? (
+                          <button
+                            type="button"
+                            aria-label={`More for ${name}`}
+                            aria-haspopup="dialog"
+                            className={cn(btn.secondary, "!h-12 !px-4")}
+                            disabled={busy}
+                            onClick={() => setMoreFor(row)}
+                          >
+                            <MoreHorizontal className="h-5 w-5" aria-hidden />
+                          </button>
+                        ) : null}
                       </div>
                     ) : (
                       <div className="flex shrink-0 gap-3">
@@ -267,11 +279,23 @@ export function MaintenanceRequestsTab({
         </ul>
       )}
       {!loading && !error && rows.length ? (
-        <p className="text-[13px] text-[#64748b]">Requests leave this list when you approve or decline them.</p>
+        <p className="max-md:hidden text-[13px] text-[#64748b]">Requests leave this list when you approve or decline them.</p>
       ) : null}
 
+      <PhoneActionSheet
+        open={moreFor !== null}
+        onOpenChange={(o) => { if (!o) setMoreFor(null); }}
+        title={moreFor?.service_type || "Driver request"}
+        actions={moreFor ? [
+          ...(onOpenWorkOrder && workOrderIdFor(moreFor)
+            ? [{ key: "open", label: "Open work order", icon: <ClipboardList className="h-5 w-5" />, tint: "bg-indigo-100 text-indigo-600", onSelect: () => onOpenWorkOrder(workOrderIdFor(moreFor)) }]
+            : []),
+          { key: "decline", label: "Decline", icon: <XCircle className="h-5 w-5" />, danger: true, onSelect: () => { setDeclineId(moreFor.id); setDeclineReason(""); } },
+        ] : []}
+      />
+
       <Dialog open={!!photo} onOpenChange={(o) => !o && setPhoto(null)}>
-        <DialogContent className="rmt rounded-[28px] p-5 sm:max-w-[640px]">
+        <DialogContent className={cn("p-5 sm:max-w-[640px]", sheetOnPhone)}>
           <DialogTitle className="text-[20px] font-bold">Photo from the driver</DialogTitle>
           <DialogDescription className="sr-only">The photo the driver sent with this request.</DialogDescription>
           {photo ? <img src={photo} alt="Photo from the driver" className="max-h-[70vh] w-full rounded-[16px] object-contain" /> : null}

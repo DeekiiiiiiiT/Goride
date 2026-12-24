@@ -287,7 +287,7 @@ export function AddDriverDetailsStep({
               className="rfdb-input rfdb-with-icon"
               value={homeQuery}
               disabled={savingHome}
-              placeholder="Search a home address"
+              placeholder="Type a home address"
               autoComplete="off"
               aria-invalid={homeError ? true : undefined}
               aria-describedby="add-driver-home-help"

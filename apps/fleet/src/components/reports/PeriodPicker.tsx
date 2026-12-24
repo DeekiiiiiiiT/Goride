@@ -106,7 +106,7 @@ export function PeriodPicker({
         ) : !items ? (
           <CardError title="The list of periods" error={list.error} onRetry={() => void list.refetch()} />
         ) : (
-          <div className="max-h-[360px] overflow-y-auto -mx-1 px-1 space-y-1.5">
+          <div className="md:max-h-[360px] md:overflow-y-auto -mx-1 px-1 space-y-1.5">
             {items.map((it) => {
               const sel = choice && choice.from === it.from && choice.kind === it.kind;
               const chip = !it.status ? null :

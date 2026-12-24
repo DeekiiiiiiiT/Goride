@@ -177,19 +177,19 @@ export function ScenarioEditor({
 
     return (
         <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-hidden flex flex-col gap-0 p-0 rfu rounded-[24px] border-[#e9ecf5] max-md:inset-0 max-md:top-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:h-[100dvh] max-md:max-h-[100dvh] max-md:w-full max-md:max-w-full max-md:rounded-none max-md:border-0">
-                <div className="shrink-0 space-y-3 px-6 pt-6 pb-3 border-b border-slate-100">
+            <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-hidden flex flex-col gap-0 p-0 rfu fuel-form rounded-[24px] border-[#e9ecf5] max-md:inset-0 max-md:top-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:h-[100dvh] max-md:max-h-[100dvh] max-md:w-full max-md:max-w-full max-md:rounded-none max-md:border-0">
+                <div className="shrink-0 space-y-3 px-6 pt-6 pb-3 border-b border-slate-100 max-md:border-0 max-md:px-5 max-md:pt-7">
                     <DialogHeader>
                         <DialogTitle>
                             {initialData && !isCreate ? 'Edit Policy' : 'Create New Policy'}
                         </DialogTitle>
                         <DialogDescription>
-                            Set company vs driver split percentages. Periods and drivers are managed on the Schedule tab.
+                            Set company vs driver split percentages.<span className="max-md:hidden"> Periods and drivers are managed on the Schedule tab.</span>
                         </DialogDescription>
                     </DialogHeader>
                 </div>
 
-                <div className="flex-1 min-h-0 overflow-y-auto px-6 py-4 space-y-6">
+                <div className="flex-1 min-h-0 overflow-y-auto px-6 py-4 space-y-6 max-md:px-5 max-md:pt-1">
                     <div className="space-y-4">
                         <div className="space-y-2">
                             <Label>Policy Name</Label>
@@ -210,7 +210,7 @@ export function ScenarioEditor({
                         </div>
                     </div>
 
-                    <div className="border rounded-xl p-4 bg-slate-50/50">
+                    <div className="border rounded-xl p-4 bg-slate-50/50 max-md:border-0 max-md:bg-transparent max-md:p-0">
                         <div className="flex items-center justify-between mb-4">
                             <h3 className="font-medium text-sm text-slate-900 flex items-center gap-2">
                                 <Fuel className="h-4 w-4 text-indigo-500" />
@@ -218,7 +218,7 @@ export function ScenarioEditor({
                             </h3>
                         </div>
 
-                        <div className="bg-white border rounded-lg p-5 space-y-5 shadow-sm">
+                        <div className="bg-white border rounded-lg p-5 space-y-5 shadow-sm max-md:rounded-[20px] max-md:border-[#e9ecf5] max-md:p-4">
                             <div className="space-y-2">
                                 <Label>Coverage Type</Label>
                                 <Select
@@ -243,7 +243,7 @@ export function ScenarioEditor({
 
                             {fuelRule.coverageType === 'Fixed_Amount' && (
                                 <div className="space-y-2">
-                                    <Label>Weekly Allowance ($)</Label>
+                                    <Label>Weekly Allowance (J$)</Label>
                                     <Input
                                         type="number"
                                         min="0"

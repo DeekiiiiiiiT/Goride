@@ -2,6 +2,7 @@ import React from 'react';
 import { Fuel } from 'lucide-react';
 import { cx, r } from '../../reports/reportsUi';
 import { PillSwitch } from '../ledgerUi';
+import { PhoneHelp, usePhoneFrame } from '../../phone/PhoneFrame';
 
 export type FuelView = 'fills' | 'accounting';
 
@@ -20,9 +21,11 @@ export function FuelCardHeader({
   buttons: React.ReactNode;
   note?: string;
 }) {
+  // Phone: the page's own row of tabs already picks Fill-ups or Fuel expenses.
+  if (usePhoneFrame()) return note ? <PhoneHelp text={note} /> : null;
   return (
     <>
-      <div className="flex flex-wrap items-start justify-between gap-4 lg:px-8 lg:pt-8">
+      <div className="flex flex-wrap items-start justify-between gap-4 max-md:hidden lg:px-8 lg:pt-8">
         <div className="flex items-start gap-3 lg:gap-4 min-w-0">
           <span className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-[#fef3c7] text-[#d97706] shrink-0 dark:bg-[#3a2a0a] dark:text-[#fcd34d]">
             <Fuel className="w-6 h-6" aria-hidden="true" />
@@ -34,7 +37,7 @@ export function FuelCardHeader({
         </div>
         <div className="hidden lg:flex flex-wrap gap-2 w-full sm:w-auto">{buttons}</div>
       </div>
-      <div className="pt-4 lg:px-8 lg:pt-6">
+      <div className="pt-4 max-md:pt-0 lg:px-8 lg:pt-6">
         <PillSwitch
           label="Fuel view"
           value={view}

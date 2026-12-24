@@ -6,12 +6,15 @@ import { useIn13AlertsForm, isStoredAlert } from './hooks/useIn13AlertsForm';
 import { useInventoryLive } from '../inventoryLive';
 import { useInventoryShell } from '../InventoryShellContext';
 import { InventoryOverflowMenu } from '../InventoryOverflowMenu';
-import { InventoryActionSheet, InventoryDesktopHeader, InventorySheet, InventoryTabsRow, type ActionSheetRow } from '../InventoryHeader';
-import { InventoryPhoneSectionHeader, useInventoryPhone } from '../InventoryPhoneContext';
+import { InventoryActionSheet, InventoryDesktopHeader, InventoryTabsRow, type ActionSheetRow } from '../InventoryHeader';
+import { InventoryPhoneBar, InventoryPhoneSectionHeader, useInventoryPhone } from '../InventoryPhoneContext';
 import { strField } from '../inventoryData';
 import { ListSkeleton, ValueSkeleton } from '../../ui/LoadingSkeletons';
 import { InAlertSnoozeDialog } from './InAlertSnoozeDialog';
 import type { AlertRow } from '../inventoryTypes';
+import { PhoneFixed } from '../../phone/PhoneFrame';
+import { PhoneStats } from '../../phone/PhoneStats';
+import { PhoneRow } from '../../settings/PhoneRow';
 
 /** Never snoozable, whatever the rules say (the server refuses these too). */
 const NEVER_SNOOZED = ['safety_kit', 'urgent_safety', 'ledger_variance', 'integrity'];
@@ -47,7 +50,6 @@ export function In13Alerts() {
   const live = useInventoryLive(shell);
   const [snoozeId, setSnoozeId] = useState<string | null>(null);
   const [sheetRow, setSheetRow] = useState<AlertRow | null>(null);
-  const [filtersOpen, setFiltersOpen] = useState(false);
   /** Nothing loaded yet: numbers and the list wait as placeholders. */
   const pending = form.firstLoading || (form.loadingData && shell.alerts.length === 0);
   const alertRecord = (id: string) => form.filtered.find((a) => strField(a, 'id', '') === id) ?? {};
@@ -143,27 +145,56 @@ export function In13Alerts() {
     </div>
   );
 
-  const card = (row: AlertRow, phone: boolean) => {
+  const phoneRow = (row: AlertRow) => {
     const raw = alertRecord(row.id);
-    const selected = !phone && form.selectedAlertId === row.id;
+    const plate = row.vehiclePlate && row.vehiclePlate !== '—' && !row.title.includes(row.vehiclePlate) ? row.vehiclePlate : '';
+    const by = form.tab === 'done' ? form.resolvedAlertRows.find((r) => r.id === row.id) : undefined;
+    return (
+      <PhoneRow
+        key={row.id}
+        testId="alert-card"
+        title={row.title}
+        chip={
+          <>
+            {plate ? <span className="inv-plate">{plate}</span> : null}
+            {row.severity === 'critical' ? <Pill tone="rose">Critical</Pill> : null}
+          </>
+        }
+        sub={
+          <>
+            {row.message ? <span className="block text-[14px] text-on-surface">{row.message}</span> : null}
+            <span className="block">
+              {by ? `Resolved by ${by.resolverLabel} · ${by.whenLabel}` : [kindLabel(row, strField(raw, 'type', '')), row.assigneeLabel && row.assigneeLabel !== 'Unassigned' ? `Assigned to ${row.assigneeLabel}` : ''].filter(Boolean).join(' · ')}
+            </span>
+          </>
+        }
+        label={`${form.openLabel(raw)}: ${row.title}`}
+        onClick={() => form.openRelated(raw)}
+        onMore={() => setSheetRow(row)}
+        moreLabel={`More for ${row.title}`}
+      />
+    );
+  };
+
+  const card = (row: AlertRow) => {
+    const raw = alertRecord(row.id);
+    const selected = form.selectedAlertId === row.id;
     const critical = row.severity === 'critical';
     const assigned = row.assigneeLabel || 'Unassigned';
     return (
       <div
         key={row.id}
-        className={`inv-card p-5 md:p-6 flex flex-col gap-3 ${phone ? 'border-l-4 border-l-[#e11d48]' : 'cursor-pointer'} ${selected ? '!border-[#4f46e5] ring-1 ring-[#4f46e5]' : ''}`}
+        className={`inv-card p-5 md:p-6 flex flex-col gap-3 cursor-pointer ${selected ? '!border-[#4f46e5] ring-1 ring-[#4f46e5]' : ''}`}
         data-testid="alert-card"
-        onClick={phone ? undefined : () => form.selectAlert(row.id)}
-        tabIndex={phone ? undefined : 0}
-        aria-label={phone ? undefined : `Show details for ${row.title}`}
-        onKeyDown={phone ? undefined : (e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); form.selectAlert(row.id); } }}
+        onClick={() => form.selectAlert(row.id)}
+        tabIndex={0}
+        aria-label={`Show details for ${row.title}`}
+        onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); form.selectAlert(row.id); } }}
       >
         <div className="flex items-start gap-4">
-          {!phone ? (
             <span className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 ${critical ? 'bg-[#ffe4e6] text-[#e11d48]' : 'bg-[rgba(226,223,255,0.7)] text-[#4f46e5]'}`}>
               <span aria-hidden="true" className="material-symbols-outlined text-[20px]">notifications</span>
             </span>
-          ) : null}
           <div className="flex-1 min-w-0 flex flex-col gap-1">
             <div className="flex items-center gap-2 flex-wrap">
               {row.vehiclePlate && row.vehiclePlate !== '—' ? <span className="inv-plate">{row.vehiclePlate}</span> : null}
@@ -171,31 +202,18 @@ export function In13Alerts() {
             </div>
             {row.message ? <p className="text-[15px] text-on-surface">{row.message}</p> : null}
             <p className="text-[13px] text-on-surface-variant">
-              Assigned to {assigned}{phone ? ` · ${kindLabel(row, strField(raw, 'type', ''))}` : ''}
+              Assigned to {assigned}
               {row.sku ? ` · ${row.sku}` : ''}
             </p>
             <div className="flex items-center gap-2 flex-wrap mt-1">
-              {!phone ? <span className="text-[13px] text-on-surface-variant">{kindLabel(row, strField(raw, 'type', ''))}</span> : null}
+              <span className="text-[13px] text-on-surface-variant">{kindLabel(row, strField(raw, 'type', ''))}</span>
               {critical ? <Pill tone="rose">Critical</Pill> : null}
-              {phone ? <Pill tone="grey">{statusText(row.status)}</Pill> : null}
             </div>
           </div>
-          {!phone ? (
             <div onClick={(e) => e.stopPropagation()} className="shrink-0">
               <InventoryOverflowMenu title={`More for ${row.title}`} items={alertActions(row.id).map((r) => ({ label: r.label, icon: r.icon, onClick: r.onClick }))} />
             </div>
-          ) : null}
         </div>
-        {phone ? (
-          <div className="flex items-center gap-3">
-            <button type="button" className="flex-1 h-12 rounded-[14px] bg-surface-container-lowest text-[16px] font-semibold" onClick={() => form.openRelated(raw)}>
-              {form.openLabel(raw)}
-            </button>
-            <button type="button" aria-label={`More for ${row.title}`} onClick={() => setSheetRow(row)} className="w-12 h-12 shrink-0 rounded-[14px] bg-surface-container-lowest flex items-center justify-center">
-              <span aria-hidden="true" className="material-symbols-outlined text-[22px]">more_horiz</span>
-            </button>
-          </div>
-        ) : null}
       </div>
     );
   };
@@ -205,7 +223,7 @@ export function In13Alerts() {
   ) : form.alertRows.length === 0 ? (
     <div className="inv-card p-6 text-center text-[15px] text-on-surface-variant">{emptyText}</div>
   ) : (
-    form.alertRows.map((row) => card(row, isPhone))
+    form.alertRows.map((row) => (isPhone ? phoneRow(row) : card(row)))
   );
 
   const resolved = (
@@ -234,26 +252,27 @@ export function In13Alerts() {
 
   if (isPhone) {
     return (
-      <div className="fleet-inventory-stitch inventory-stitch-root px-4 pt-6 pb-28 flex flex-col gap-4">
-        <InventoryPhoneSectionHeader title="Alerts" subtitle={subtitle} />
-        <div className="grid grid-cols-2 gap-3 [&>button]:!px-2 [&>button]:!text-[14px] [&>button]:whitespace-nowrap [&>button]:!gap-1.5">
-          {snoozeSettingsBtn}
-          {markAllBtn}
-        </div>
-        <div className="flex items-center gap-3">
-          {search}
-          <button type="button" onClick={() => setFiltersOpen(true)} aria-label="Show open, snoozed or done" className="relative w-12 h-12 shrink-0 rounded-[14px] bg-surface-container-lowest flex items-center justify-center">
-            <span aria-hidden="true" className="material-symbols-outlined text-[22px]">tune</span>
-            {form.tab !== 'open' ? <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[#4f46e5]" aria-hidden="true" /> : null}
-          </button>
-        </div>
-        {stats}
-        {form.tab !== 'open' ? <p className="text-[14px] text-on-surface-variant">Showing {form.tab === 'snoozed' ? 'snoozed' : 'done'} alerts.</p> : null}
+      <div className="fleet-inventory-stitch inventory-stitch-root flex flex-col gap-2.5">
+        <InventoryPhoneSectionHeader title="Alerts" />
+        <InventoryPhoneBar
+          search={{ value: form.search, onChange: form.setSearch, label: 'Search alerts' }}
+          menu={[
+            { label: 'Snooze settings', icon: 'alarm', onClick: () => shell.openModal('snooze-settings') },
+            { label: 'Mark all viewed', icon: 'done_all', onClick: () => void form.markAllViewed().catch(() => undefined) },
+          ]}
+        />
+        <PhoneFixed order={5} className="fleet-inventory-stitch">
+          <div className="[&_.inv-tabs]:!grid [&_.inv-tabs]:!w-full [&_.inv-tabs]:grid-cols-3 [&_button]:!justify-center">{tabs}</div>
+        </PhoneFixed>
+        <PhoneStats
+          items={[
+            { label: 'Critical', value: pending ? '…' : form.counts.critical, tone: form.counts.critical ? 'bad' : undefined },
+            { label: 'From drivers', value: pending ? '…' : form.counts.driverReports },
+            { label: 'Equipment', value: pending ? '…' : live.assetsFaulty + live.assetsLost + live.assetsInRepair },
+            { label: 'Low or out', value: pending ? '…' : live.lowStockCount, tone: live.lowStockCount ? 'warn' : undefined },
+          ]}
+        />
         {list}
-        {resolved}
-        <InventorySheet open={filtersOpen} title="Show" onClose={() => setFiltersOpen(false)}>
-          <div className="[&_.inv-tabs]:!grid [&_.inv-tabs]:!w-full [&_.inv-tabs]:grid-cols-3">{tabs}</div>
-        </InventorySheet>
         <InventoryActionSheet
           open={sheetRow != null}
           title={sheetRow?.title ?? ''}

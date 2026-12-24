@@ -9,6 +9,9 @@ import { listDates, periodFromDates } from './periodFromDates';
 import { PeriodPicker } from './PeriodPicker';
 import { cx, r } from './reportsUi';
 
+/** Phone: this year's dates go without the year, so they fit beside the arrows. */
+export const phoneRangeLabel = (from: string, to: string, today: string) => rangeLabel(from, to).split(` ${today.slice(0, 4)}`).join('');
+
 export function PeriodButton({
   period,
   today,
@@ -32,10 +35,12 @@ export function PeriodButton({
         data-testid={testId}
         className="min-w-0 flex-1 sm:flex-none min-h-[48px] px-4 rounded-xl bg-[#ffffff] border border-[#c7c4d8] flex items-center gap-3 hover:bg-[#f2f3ff] transition-colors text-left dark:bg-[#16161f] dark:border-[#2a2a35] dark:text-[#f8fafc]"
       >
-        <CalendarDays className={cx('w-5 h-5 shrink-0', r.muted)} />
+        <CalendarDays className={cx('w-5 h-5 shrink-0 max-md:hidden', r.muted)} />
         <span className="min-w-0 flex-1">
           <span className={cx(r.label, 'block leading-tight truncate')}>{periodTitle(period)}</span>
-          <span className={cx(r.xs, r.muted, 'block leading-tight font-normal truncate')}>{rangeLabel(period.from, period.to)}</span>
+          <span className={cx(r.xs, r.muted, 'block leading-tight font-normal truncate')}><span className="max-md:hidden">{rangeLabel(period.from, period.to)}</span>
+            <span className="md:hidden">{phoneRangeLabel(period.from, period.to, today)}</span>
+          </span>
         </span>
         <ChevronDown className={cx('w-4 h-4 ml-1 shrink-0', r.muted)} />
       </button>

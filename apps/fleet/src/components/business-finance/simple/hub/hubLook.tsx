@@ -6,6 +6,7 @@ import React from 'react';
 import { MoreHorizontal, Search, SlidersHorizontal, X } from 'lucide-react';
 import { cn } from '../../../ui/utils';
 import { btn, headingFont } from '../../bfLook';
+import { PhoneFooter } from '../../../phone/PhoneFrame';
 
 /** Soft indigo button for a repeated per-card main action (Approve, Renew). Never a second gradient in one view. */
 export const tonalBtn = cn(
@@ -15,7 +16,7 @@ export const tonalBtn = cn(
 
 /** Page canvas with the soft colour wash across the top. */
 export const hubPage =
-  'relative min-h-full bg-[#f7f8fc] text-[#0b1026] dark:bg-slate-950 dark:text-slate-100 before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-[360px] before:bg-gradient-to-r before:from-[#e0e7ff] before:via-[#e0f2fe] before:to-[#fce7f3] before:opacity-70 before:[mask-image:linear-gradient(to_bottom,black,transparent)] dark:before:opacity-10';
+  'relative min-h-full max-md:!bg-transparent max-md:before:hidden bg-[#f7f8fc] text-[#0b1026] dark:bg-slate-950 dark:text-slate-100 before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-[360px] before:bg-gradient-to-r before:from-[#e0e7ff] before:via-[#e0f2fe] before:to-[#fce7f3] before:opacity-70 before:[mask-image:linear-gradient(to_bottom,black,transparent)] dark:before:opacity-10';
 
 export const ink = 'text-[#0b1026] dark:text-slate-50';
 export const body = 'text-[#475569] dark:text-slate-300';
@@ -157,18 +158,20 @@ export function NumberCard({
   );
 }
 
-/** Floating gradient pill above the phone bottom bar (the one main action on the page). */
+/** The one main action on the page: full width at the bottom on a phone, a floating pill on a tablet. */
 export function FloatingAction({ label, onClick, icon }: { label: string; onClick: () => void; icon: React.ReactNode }) {
   return (
+    <PhoneFooter>
     <button
       type="button"
       onClick={onClick}
-      className="fixed right-4 z-40 inline-flex min-h-[56px] items-center gap-2 rounded-full bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] px-6 text-[16px] font-semibold text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.55)] active:scale-[0.98] lg:hidden"
-      style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 92px)' }}
+      className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-full max-md:min-h-[52px] max-md:w-full max-md:rounded-2xl md:fixed md:right-4 md:z-40 bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] px-6 text-[16px] font-semibold text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.55)] active:scale-[0.98] lg:hidden"
+      style={{ bottom: 'calc(var(--safe-b) + 92px)' }}
     >
       {icon}
       {label}
     </button>
+    </PhoneFooter>
   );
 }
 

@@ -103,3 +103,12 @@
 .rfu button[role="checkbox"] > * { position: relative; z-index: 1; color: #fff; }
 .rfu button[role="checkbox"]:focus-visible::before { outline: 2px solid #4f46e5; outline-offset: 2px; }
 .rfu th { text-transform: none; letter-spacing: normal; }
+
+/* Phone: tabs in the fixed row keep their full words and slide sideways, never on top of each other. */
+@media (max-width: 767px) {
+  .rfu [data-slot="tabs-list"] { max-width: 100%; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
+  .rfu [data-slot="tabs-list"] > [data-slot="tabs-trigger"] { flex: 0 0 auto; white-space: nowrap; }
+}
+@media (max-width: 767px) {
+  .rfu button[role="checkbox"].fuel-pick { min-width: 48px; min-height: 48px; }
+}

@@ -128,6 +128,12 @@ export function isReconUnavailable(err: unknown): boolean {
 }
 
 export type ReconRunSourceLastUpload = {
+  /** Filled by a T-Tag pull, not an uploaded file. */
+  fromTtagPull?: boolean;
+  /** Pull receipts only: total of the week's rows. */
+  amountMinor?: number;
+  /** Pull receipts only: tolls on the site that couldn't be saved. */
+  problemCount?: number;
   uploadedAt: string;
   fileName: string | null;
   rowCount: number | null;

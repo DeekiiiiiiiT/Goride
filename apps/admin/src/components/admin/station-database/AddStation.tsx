@@ -5,10 +5,27 @@ import { ArrowLeft, ArrowRight, Check, CheckCircle2, Clock, Fuel, MapPin, X } fr
 import { encodePlusCode, stationFuelService } from "@roam/platform-ops-ui";
 import { insideJamaica, spotFromPlusCode } from "./plusCodeSpot";
 import { createStation, nearbyStations, patchStation } from "./stationRegisterApi";
+import { addSite } from "../jaa-list/jaaApi";
 import { PinMap } from "./FixRunner";
 import "./dataFixes.css";
 
 type Near = { id: string; name?: string; distance_m?: number };
+
+/** Opened from the JAA list: filled in from JAA, saved as one verified station and its link, never as pending. */
+export type AddFromJaa = {
+  siteId: string;
+  /** JAA's own name and address, shown but not used as the station's name. */
+  title: string;
+  line: string;
+  name: string;
+  brandId: string;
+  address: string;
+  parish: string;
+  hasNumber: boolean;
+  reason: string;
+  /** One of ours is right here: link that one instead. Throws the line to show. */
+  onHave: (placeId: string) => Promise<void>;
+};
 
 const KINGSTON = { lat: 18.0122, lng: -76.7973 };
 const short = (n: number) => n.toFixed(4);
@@ -44,12 +61,14 @@ function Tick({ ok, children }: { ok: boolean; children: React.ReactNode }) {
 export function AddStation({
   brands,
   prefill,
+  jaa,
   canVerify,
   onClose,
   onDone,
 }: {
   brands: { id: string; name: string }[];
   prefill?: { lat: number; lng: number };
+  jaa?: AddFromJaa;
   canVerify: boolean;
   onClose: () => void;
   onDone: (message: string, id?: string) => void;
@@ -57,17 +76,18 @@ export function AddStation({
   const [step, setStep] = useState(1);
   const [spot, setSpot] = useState(prefill ?? KINGSTON);
   const [code, setCode] = useState(() => encodePlusCode((prefill ?? KINGSTON).lat, (prefill ?? KINGSTON).lng, 11));
-  const [address, setAddress] = useState("");
+  const [address, setAddress] = useState(jaa?.address ?? "");
   const [where, setWhere] = useState("");
   const [lookupError, setLookupError] = useState("");
   const [finding, setFinding] = useState(false);
   const [near, setNear] = useState<Near[] | null>(null);
-  const [name, setName] = useState("");
-  const [brandId, setBrandId] = useState("");
-  const [parish, setParish] = useState("");
+  const [name, setName] = useState(jaa?.name ?? "");
+  const [brandId, setBrandId] = useState(jaa?.brandId ?? "");
+  const [parish, setParish] = useState(jaa?.parish ?? "");
   const [parishFromMap, setParishFromMap] = useState(false);
   const [pinChecked, setPinChecked] = useState(false);
-  const [reason, setReason] = useState("");
+  const [reason, setReason] = useState(jaa?.reason ?? "");
+  const [exact, setExact] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -95,15 +115,64 @@ export function AddStation({
             setParish(r.parish);
             setParishFromMap(true);
           }
-          setAddress((a) => a || r.streetAddress || "");
+          // From JAA the pin starts at a guess: its street must not stick. Saving uses the street at the final pin.
+          if (!jaa) setAddress((a) => a || r.streetAddress || "");
         })
-        .catch(() => undefined);
+        .catch(() => !off && setWhere(""));
     }, 400);
     return () => {
       off = true;
       window.clearTimeout(t);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [spot.lat, spot.lng]);
+
+  // From JAA: start the map at JAA's address, else at its parish. Never counted as checked.
+  useEffect(() => {
+    if (!jaa) return;
+    let off = false;
+    void (async () => {
+      const inParish = jaa.parish ? `${jaa.parish}, Jamaica` : "Jamaica";
+      setFinding(true);
+      let found = false;
+      for (const text of [jaa.address && `${jaa.address}, ${inParish}`, jaa.parish && inParish]) {
+        if (!text) continue;
+        try {
+          const r = await stationFuelService.geocodeAddress(text);
+          if (off) return;
+          if (!insideJamaica(r.lat, r.lng)) continue;
+          found = text.startsWith(jaa.address) && Boolean(jaa.address);
+          moveTo(r.lat, r.lng);
+          break;
+        } catch {
+          // Try the parish next; staff can always move the pin.
+        }
+      }
+      if (off) return;
+      setExact(found && jaa.hasNumber);
+      setFinding(false);
+    })();
+    return () => {
+      off = true;
+    };
+    // Once per JAA station.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [jaa?.siteId]);
+
+  const have = async (n: Near) => {
+    if (!jaa) {
+      onDone("That station is already in the list.", n.id);
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      await jaa.onHave(n.id);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't save. Nothing was changed.");
+      setBusy(false);
+    }
+  };
 
   const moveTo = (lat: number, lng: number) => {
     setSpot({ lat: Number(lat.toFixed(7)), lng: Number(lng.toFixed(7)) });
@@ -164,6 +233,20 @@ export function AddStation({
     setBusy(true);
     setError("");
     try {
+      if (jaa) {
+        const r = await addSite(jaa.siteId, {
+          name: name.trim(),
+          brandId,
+          address: address.trim() || where || null,
+          parish: parish.trim() || null,
+          lat: spot.lat,
+          lng: spot.lng,
+          pinChecked,
+          reason: reason.trim(),
+        });
+        onDone(`${name.trim()} added and verified.`, r.place_id);
+        return;
+      }
       const why = reason.trim() || "Added in Dominion";
       const saved = (await createStation({
         placeType: "gas_station",
@@ -226,6 +309,23 @@ export function AddStation({
 
           {step === 1 ? (
             <>
+              {jaa ? (
+                <div className="fx-loc">
+                  <span className="fd-station-icon" aria-hidden>
+                    <Fuel size={18} />
+                  </span>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm fd-muted">From JAA</p>
+                    <p className="font-semibold">{jaa.title}</p>
+                    <p className="text-sm fd-muted">{jaa.line}</p>
+                  </div>
+                </div>
+              ) : null}
+              {jaa && !exact ? (
+                <p className="fx-ok" data-tone="warn">
+                  <MapPin size={20} aria-hidden /> JAA gives no exact address. Put the pin on the pumps.
+                </p>
+              ) : null}
               <PinMap lat={spot.lat} lng={spot.lng} fence={60} movable onMove={moveTo} hint={where || "Drag the pin to the pumps"} />
               <div className="fd-card rounded-3xl p-5 space-y-4">
                 <label className="block space-y-2">
@@ -252,7 +352,13 @@ export function AddStation({
                   </p>
                 ) : null}
               </div>
-              <NearBox near={near} inside={inside} onPick={(n) => onDone("That station is already in the list.", n.id)} />
+              {jaa ? (
+                <label className="flex min-h-[48px] cursor-pointer items-center gap-3 font-semibold">
+                  <input type="checkbox" checked={pinChecked} onChange={(e) => setPinChecked(e.target.checked)} />
+                  The pin is on the pumps
+                </label>
+              ) : null}
+              <NearBox near={near} inside={inside} action={jaa ? "I already have it" : undefined} onPick={(n) => void have(n)} />
             </>
           ) : null}
 
@@ -276,10 +382,11 @@ export function AddStation({
 
           {step === 2 ? (
             <>
-              <NearBox near={near} inside={inside} onPick={(n) => onDone("That station is already in the list.", n.id)} />
+              <NearBox near={near} inside={inside} action={jaa ? "I already have it" : undefined} onPick={(n) => void have(n)} />
               <label className="block space-y-2">
                 <span className="fd-label">Name</span>
                 <input className="w-full" value={name} onChange={(e) => setName(e.target.value)} placeholder={brandName ? `${brandName} ${where || "Spanish Town Road"}` : "Petcom Spanish Town Road"} autoFocus />
+                {jaa ? <span className="block text-sm fd-muted">JAA calls it {jaa.title}</span> : null}
               </label>
               <label className="block space-y-2">
                 <span className="fd-label">Brand</span>
@@ -362,18 +469,22 @@ export function AddStation({
           </button>
           {step < 3 ? (
             <>
-              <button type="button" className="fd-btn fd-btn-secondary max-md:hidden" onClick={() => void save(false)} disabled={busy || !ready.name || !inside}>
-                Save as pending
-              </button>
+              {jaa ? null : (
+                <button type="button" className="fd-btn fd-btn-secondary max-md:hidden" onClick={() => void save(false)} disabled={busy || !ready.name || !inside}>
+                  Save as pending
+                </button>
+              )}
               <button type="submit" className="fd-btn fd-btn-primary fd-btn-wide max-md:w-full max-md:order-first" disabled={!canNext}>
                 Next <ArrowRight size={18} aria-hidden />
               </button>
             </>
           ) : (
             <>
-              <button type="button" className="fd-btn fd-btn-secondary max-md:w-full max-md:order-last" onClick={() => void save(false)} disabled={busy || !ready.name || !inside}>
-                {busy ? "Saving…" : "Save as pending"}
-              </button>
+              {jaa ? null : (
+                <button type="button" className="fd-btn fd-btn-secondary max-md:w-full max-md:order-last" onClick={() => void save(false)} disabled={busy || !ready.name || !inside}>
+                  {busy ? "Saving…" : "Save as pending"}
+                </button>
+              )}
               {canVerify ? (
                 <button type="submit" className="fd-btn fd-btn-primary fd-btn-wide max-md:w-full" disabled={busy || !allReady || !reason.trim()}>
                   {busy ? "Saving…" : "Save and verify"}
@@ -403,7 +514,7 @@ function CheckRow({ ok, label, fix }: { ok: boolean; label: string; fix: () => v
   );
 }
 
-function NearBox({ near, inside, onPick }: { near: Near[] | null; inside: boolean; onPick: (n: Near) => void }) {
+function NearBox({ near, inside, action, onPick }: { near: Near[] | null; inside: boolean; action?: string; onPick: (n: Near) => void }) {
   if (!inside) return <p className="fx-ok" data-tone="warn">The pin is outside Jamaica. Move it onto the island.</p>;
   if (near == null) return <p className="fx-ok" data-tone="warn">Looking for stations here…</p>;
   if (!near.length)
@@ -422,6 +533,7 @@ function NearBox({ near, inside, onPick }: { near: Near[] | null; inside: boolea
           </span>
           <span className="flex-1 min-w-0 font-semibold truncate">{n.name || "Unnamed station"}</span>
           {n.distance_m != null ? <span className="text-sm fd-muted tabular-nums">{Math.round(n.distance_m)} m</span> : null}
+          {action ? <span className="fd-pill fd-pill-verified">{action}</span> : null}
         </button>
       ))}
     </div>

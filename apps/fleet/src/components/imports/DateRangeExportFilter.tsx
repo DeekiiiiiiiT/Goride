@@ -28,7 +28,7 @@ export function DateRangeExportFilter({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <Label className="text-xs font-medium text-slate-500 uppercase tracking-wide">
+        <Label className="text-xs font-medium text-slate-500 uppercase tracking-wide max-md:normal-case max-md:tracking-normal max-md:text-[14px] max-md:font-semibold max-md:text-[#0b1026]">
           Date Range Filter
         </Label>
         {hasRange && (
@@ -36,7 +36,7 @@ export function DateRangeExportFilter({
             variant="ghost"
             size="sm"
             onClick={onClear}
-            className="h-6 px-2 text-xs text-slate-400 hover:text-slate-600"
+            className="h-6 max-md:h-12 px-2 text-xs text-slate-400 hover:text-slate-600"
           >
             <XIcon className="h-3 w-3 mr-1" />
             Clear
@@ -54,7 +54,7 @@ export function DateRangeExportFilter({
             type="date"
             value={startDate}
             onChange={(e) => onStartDateChange(e.target.value)}
-            className="h-9 text-sm"
+            className="h-9 max-md:h-12 max-md:rounded-[14px] max-md:border-[#d7dbe8] max-md:bg-white text-sm"
           />
         </div>
         <div className="hidden sm:flex items-center pt-5 text-slate-300">
@@ -69,7 +69,7 @@ export function DateRangeExportFilter({
             type="date"
             value={endDate}
             onChange={(e) => onEndDateChange(e.target.value)}
-            className="h-9 text-sm"
+            className="h-9 max-md:h-12 max-md:rounded-[14px] max-md:border-[#d7dbe8] max-md:bg-white text-sm"
           />
         </div>
       </div>

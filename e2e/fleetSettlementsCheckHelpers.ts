@@ -59,6 +59,6 @@ export async function openFirstGroup(page: Page, until?: RegExp) {
 /** A reconciled week: phone card or desktop table row. */
 export function reconciledRow(page: Page) {
   return isPhone(page)
-    ? page.getByRole("button", { name: /Settled|Overpaid/ }).filter({ visible: true })
+    ? page.getByRole("button", { name: /^Fleet vs Driver/ }).filter({ visible: true })
     : page.locator("tbody tr").filter({ visible: true });
 }

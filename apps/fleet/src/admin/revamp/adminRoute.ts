@@ -4,8 +4,10 @@
 import { useCallback, useEffect, useState } from 'react';
 
 export type CompanyTab = 'overview' | 'people' | 'cars' | 'activity';
-export type GasCardsView = 'summary' | 'upload' | 'imports' | 'settings' | 'log';
-const GAS_VIEWS: GasCardsView[] = ['summary', 'upload', 'imports', 'settings', 'log'];
+export type GasCardsView = 'summary' | 'upload' | 'imports' | 'settings' | 'log' | 'fleets' | 'payments' | 'login' | 'fee' | 'updates' | GasTab;
+/** The desktop page's tabs after Overview. A phone opens its own screen for each. */
+export type GasTab = 'history' | 'by-hand' | 'setup';
+const GAS_VIEWS: GasCardsView[] = ['summary', 'upload', 'imports', 'settings', 'log', 'fleets', 'payments', 'login', 'fee', 'updates', 'history', 'by-hand', 'setup'];
 
 export type SettingsTab = 'general' | 'features' | 'sign-up' | 'security' | 'announcements';
 

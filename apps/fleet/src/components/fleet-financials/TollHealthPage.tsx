@@ -1,10 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
   Banknote,
   Camera,
-  ChevronDown,
+  CheckCircle2,
   Clock,
   Copy,
   GitCompareArrows,
@@ -24,7 +24,11 @@ import { useTollV2Weeks } from './recon/tolls-v2/useTollV2Weeks';
 import { Skeleton } from '../ui/skeleton';
 import { useIsMobile } from '../ui/use-mobile';
 import { cn } from '../ui/utils';
-import { btn, Chip, headingFont, IconCircle, SCard, TollPopup } from '../toll-tags/tollLook';
+import { btn, Chip, headingFont, IconCircle, SCard } from '../toll-tags/tollLook';
+import { StateEmpty, StateError } from '../vehicles/maintenance-logging/maintLook';
+import { PhoneAlert, PhoneHelp } from '../phone/PhoneFrame';
+import { PhoneStats } from '../phone/PhoneStats';
+import { PhoneRow } from '../settings/PhoneRow';
 import { isTollReadAccessRefusal, TOLL_V2_NO_ACCESS_MESSAGE } from './recon/tolls-v2/tollV2ReadAccess';
 
 /** Week Reconciliation opens a week only after its Sunday (Jamaica time). */
@@ -169,17 +173,98 @@ export function TollHealthPage({
   const noAccess = isTollReadAccessRefusal(metricsQ.error) || isTollReadAccessRefusal(weeksQ.error);
 
   const phone = useIsMobile();
-  const [moreOpen, setMoreOpen] = useState(false);
-  const firstTiles = phone ? tiles.slice(0, 3) : tiles;
-  const moreTiles = phone ? tiles.slice(3) : [];
   const nightlyFailed = Boolean(nightly && (nightly.ok === false || failedCheck));
+
+  if (phone) {
+    const canOpen = Boolean(openWeek && onNavigate && !weekOpensAfter(openWeek));
+    const openTheWeek = (weekKey: string) => onNavigate?.('week-reconciliation', { weekKey, step: 'tolls' });
+    const retry = () => {
+      void metricsQ.refetch();
+      void weeksQ.refetch();
+    };
+    const weeks = weeksQ.data?.weeks ?? [];
+    return (
+      <div className="pb-2" data-testid="toll-health-page">
+        <PhoneHelp>What needs attention across your toll weeks</PhoneHelp>
+        {nightlyFailed ? (
+          <PhoneAlert
+            id="toll-nightly"
+            tone="danger"
+            title="The nightly money check failed"
+            body={failedCheck?.name ? phoneCheckWords(failedCheck.name) : undefined}
+            actionLabel="Open the week"
+            onAction={canOpen ? () => openTheWeek(openWeek) : undefined}
+          />
+        ) : null}
+        {metricsQ.isError && !weeksQ.isError ? (
+          <PhoneAlert id="toll-checks" tone="warning" title="Couldn't load the toll checks" body={noAccess ? TOLL_V2_NO_ACCESS_MESSAGE : undefined} actionLabel="Try again" onAction={noAccess ? undefined : retry} />
+        ) : null}
+        <PhoneStats
+          label="Toll checks"
+          items={tiles.slice(0, 3).map((t, i) => {
+            const count = t.bucket?.count ?? 0;
+            return {
+              label: ['To decide', 'Receipts', 'Uber paybacks'][i],
+              value: t.unknown ? '—' : String(count),
+              tone: !t.unknown && count > 0 ? ('warn' as const) : undefined,
+              testId: `toll-health-stat-${t.key}`,
+            };
+          })}
+          moreTitle="All toll checks"
+          more={
+            <div className="space-y-2.5">
+              {tiles.map((t) => <CheckRow key={t.key} spec={t} onOpen={canOpen ? () => openTheWeek(openWeek) : undefined} />)}
+              <PhoneRow
+                testId="toll-health-nightly"
+                lead={<IconCircle tone={nightlyFailed ? 'rose' : 'emerald'} size={40}><Landmark className="h-5 w-5" /></IconCircle>}
+                title="Nightly money check"
+                sub={
+                  weeksUnknown ? "Couldn't check"
+                    : !nightly ? 'No nightly check has run yet'
+                      : nightlyFailed ? (failedCheck?.name ? phoneCheckWords(failedCheck.name) : '1 check failed')
+                        : `All checks passed${nightly.at ? ` last night at ${formatNightlyAt(nightly.at)}` : ''}`
+                }
+              />
+            </div>
+          }
+        />
+        <div data-testid="toll-health-weeks">
+          {weeksQ.isError ? (
+            <div data-testid="toll-health-error">
+              <StateError title="Couldn't load weeks" message={noAccess ? TOLL_V2_NO_ACCESS_MESSAGE : 'Check your connection and try again.'} onRetry={noAccess ? undefined : retry} />
+            </div>
+          ) : weeksQ.isPending ? (
+            <div role="status" aria-label="Loading weeks" className="space-y-2.5">
+              {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[76px] w-full rounded-[20px]" aria-hidden data-loading-row />)}
+            </div>
+          ) : weeks.length === 0 ? (
+            <StateEmpty icon="toll" title="No toll weeks yet" />
+          ) : (
+            <ul className="space-y-2.5" aria-label="Toll weeks">
+              {weeks.map((w) => {
+                const wait = weekOpensAfter(w.weekKey);
+                return (
+                  <li key={w.weekKey}>
+                    <PhoneRow
+                      title={formatWeekTitle(w.weekKey)}
+                      sub={`${w.tolls ?? 0} tolls · ${fmtTollMinor(w.spendMinor)}${wait ? ` · ${wait}` : ''}`}
+                      value={w.sealed ? <Chip tone="neutral">Sealed</Chip> : <Chip tone={w.toDecide ? 'amber' : 'emerald'}>{`${w.toDecide ?? 0} to decide`}</Chip>}
+                      note={(w.toDecideMinor ?? 0) > 0 ? fmtTollMinor(w.toDecideMinor) : undefined}
+                      label={`Open ${formatWeekTitle(w.weekKey)}`}
+                      onClick={onNavigate && !wait ? () => openTheWeek(w.weekKey) : undefined}
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 pb-10" data-testid="toll-health-page">
-      {phone ? (
-        <p className="text-[15px] text-[#475569] dark:text-slate-300">What needs attention across your toll weeks</p>
-      ) : (
-        <>
           <nav className="flex items-center gap-2 text-[14px] text-[#475569] dark:text-slate-300" aria-label="Breadcrumb">
             <span>Toll Management</span>
             <ArrowRight className="h-3.5 w-3.5" aria-hidden />
@@ -189,8 +274,6 @@ export function TollHealthPage({
             <h1 className="text-[36px] font-extrabold leading-tight tracking-tight text-[#0b1026] dark:text-white" style={headingFont}>Toll health</h1>
             <p className="mt-1 text-[15px] text-[#475569] dark:text-slate-300">What needs attention across your toll weeks</p>
           </header>
-        </>
-      )}
 
       {loading ? (
         <p className="flex items-center gap-2 text-[13px] font-medium text-[#4f46e5]" role="status">
@@ -210,31 +293,18 @@ export function TollHealthPage({
       ) : null}
 
       <section className="grid grid-cols-2 gap-3 md:grid-cols-2 md:gap-6 lg:grid-cols-3" aria-label="Toll health tiles">
-        {firstTiles.map((t, i) => (
-          <HealthTile
-            key={t.key}
-            spec={t}
-            openWeek={openWeek}
-            onNavigate={onNavigate}
-            className={phone && i === 2 ? 'col-span-2' : undefined}
-          />
+        {tiles.map((t) => (
+          <HealthTile key={t.key} spec={t} openWeek={openWeek} onNavigate={onNavigate} />
         ))}
       </section>
-
-      {phone && moreTiles.length ? (
-        <button type="button" className={cn(btn.secondary, 'w-full')} onClick={() => setMoreOpen(true)}>
-          More toll checks ({moreTiles.length})
-          <ChevronDown className="h-4 w-4" aria-hidden />
-        </button>
-      ) : null}
 
       <section
         className="relative overflow-hidden rounded-[24px] border border-[#eef0f6] bg-white p-5 shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] md:p-7 dark:border-slate-800 dark:bg-slate-900"
         data-testid="toll-health-nightly"
       >
-        <span aria-hidden className={cn('absolute inset-x-0 top-0 h-1', nightlyFailed ? 'bg-[#e11d48]' : phone ? 'bg-[#059669]' : 'bg-[#0ea5e9]')} />
+        <span aria-hidden className={cn('absolute inset-x-0 top-0 h-1', nightlyFailed ? 'bg-[#e11d48]' : 'bg-[#0ea5e9]')} />
         <div className="flex items-start gap-4">
-          <IconCircle tone={nightlyFailed ? 'rose' : phone ? 'emerald' : 'sky'}>
+          <IconCircle tone={nightlyFailed ? 'rose' : 'sky'}>
             <Landmark className="h-5 w-5" />
           </IconCircle>
           <div className="min-w-0 flex-1">
@@ -267,7 +337,7 @@ export function TollHealthPage({
       <SCard>
         <div data-testid="toll-health-weeks">
           <h2 className="mb-4 text-[22px] font-bold text-[#0b1026] dark:text-slate-50" style={headingFont}>Weeks</h2>
-          <ul className={cn(phone ? 'space-y-4' : 'divide-y divide-[#e9ecf5] dark:divide-slate-800')}>
+          <ul className="divide-y divide-[#e9ecf5] dark:divide-slate-800">
             {weeksQ.isError ? (
               <li className="py-3 text-[15px] text-[#475569] dark:text-slate-300">Couldn't load weeks</li>
             ) : weeksQ.isPending ? (
@@ -283,7 +353,7 @@ export function TollHealthPage({
                 const chip = w.sealed ? (
                   <Chip tone="neutral">Sealed</Chip>
                 ) : (
-                  <Chip tone={phone ? 'amber' : 'rose'}>{`${w.toDecide ?? 0} left to decide`}</Chip>
+                  <Chip tone="rose">{`${w.toDecide ?? 0} left to decide`}</Chip>
                 );
                 const summary = (
                   <p className="mt-1 text-[14px] text-[#475569] dark:text-slate-300">
@@ -294,16 +364,7 @@ export function TollHealthPage({
                 const open = onNavigate ? (
                   <OpenWeekButton weekKey={w.weekKey} onNavigate={onNavigate} label="Open" className={cn(btn.secondary, 'h-11 md:h-11')} />
                 ) : null;
-                return phone ? (
-                  <li key={w.weekKey} className="rounded-2xl bg-[#f5f6fe] p-4 dark:bg-slate-800/60">
-                    <div className="flex items-start justify-between gap-3">
-                      <p className="text-[16px] font-bold text-[#0b1026] dark:text-slate-50" style={headingFont}>{formatWeekTitle(w.weekKey)}</p>
-                      {chip}
-                    </div>
-                    {summary}
-                    {open ? <div className="mt-3 flex justify-end">{open}</div> : null}
-                  </li>
-                ) : (
+                return (
                   <li key={w.weekKey} className="flex items-center justify-between gap-4 py-4">
                     <div className="min-w-0">
                       <p className="text-[16px] font-bold text-[#0b1026] dark:text-slate-50" style={headingFont}>{formatWeekTitle(w.weekKey)}</p>
@@ -321,15 +382,6 @@ export function TollHealthPage({
         </div>
       </SCard>
 
-      {phone ? (
-        <TollPopup open={moreOpen} onOpenChange={setMoreOpen} title="More toll checks" description="Checks that only need a look now and then.">
-          <div className="space-y-4">
-            {moreTiles.map((t) => (
-              <HealthTile key={t.key} spec={t} openWeek={openWeek} onNavigate={onNavigate} flat />
-            ))}
-          </div>
-        </TollPopup>
-      ) : null}
     </div>
   );
 }
@@ -338,24 +390,18 @@ function HealthTile({
   spec,
   openWeek,
   onNavigate,
-  className,
-  flat,
 }: {
   spec: TileSpec;
   openWeek: string;
   onNavigate?: TollHealthNavigate;
-  className?: string;
-  /** Inside the phone "More toll checks" sheet: soft panel, no shadow. */
-  flat?: boolean;
 }) {
-  const phone = useIsMobile();
   const count = spec.countOverride ?? spec.bucket?.count ?? 0;
   const amount = spec.amountOverride ?? spec.bucket?.amountMinor ?? 0;
   const days = metricAgeDays(spec.bucket?.oldestAt);
   const over14 = days != null && days > 14;
   const clear = count === 0;
   const unknown = spec.unknown === true;
-  const edge = unknown ? '#cbd5e1' : clear ? '#059669' : phone ? '#4f46e5' : '#fda4af';
+  const edge = unknown ? '#cbd5e1' : clear ? '#059669' : '#fda4af';
 
   const badge = unknown ? null : over14 && count > 0 ? (
     <Chip tone="amber">Over 14 days</Chip>
@@ -381,26 +427,22 @@ function HealthTile({
         weekKey={openWeek}
         onNavigate={onNavigate}
         label="Open week"
-        className={cn(btn.secondary, 'h-11 md:h-12', phone && 'w-full')}
+        className={cn(btn.secondary, 'h-11 md:h-12')}
       />
     ) : null;
 
   return (
     <article
-      className={cn(
-        'relative flex h-full flex-col justify-between overflow-hidden rounded-[24px] border border-[#eef0f6] bg-white dark:border-slate-800 dark:bg-slate-900',
-        flat ? 'bg-[#f5f6fe] p-4 dark:bg-slate-800/60' : 'p-4 shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] md:p-7',
-        className,
-      )}
+      className="relative flex h-full flex-col justify-between overflow-hidden rounded-[24px] border border-[#eef0f6] bg-white p-7 shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] dark:border-slate-800 dark:bg-slate-900"
       data-testid={`toll-health-tile-${spec.key}`}
     >
-      {!flat ? <span aria-hidden className="absolute inset-x-0 top-0 h-1" style={{ background: edge }} /> : null}
+      <span aria-hidden className="absolute inset-x-0 top-0 h-1" style={{ background: edge }} />
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 items-center gap-3">
-          {!phone ? <IconCircle tone="indigo" size={48}>{spec.icon}</IconCircle> : null}
+          <IconCircle tone="indigo" size={48}>{spec.icon}</IconCircle>
           <p className="text-[13px] font-medium text-[#0b1026] md:text-[15px] dark:text-slate-100">{spec.label}</p>
         </div>
-        {phone ? <IconCircle tone="indigo" size={40}>{spec.icon}</IconCircle> : badge}
+        {badge}
       </div>
       <div className="my-2 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 md:my-4">
         <span className="text-[24px] font-extrabold tabular-nums text-[#0b1026] md:text-[36px] dark:text-slate-50" style={headingFont}>
@@ -412,22 +454,46 @@ function HealthTile({
           </span>
         ) : null}
       </div>
-      {phone ? (
-        <div className="space-y-3">
-          <p className="flex items-center gap-1.5 text-[13px] text-[#475569] dark:text-slate-300">
-            {!unknown && count > 0 ? <AlertTriangle className="h-4 w-4 shrink-0 text-[#e11d48]" aria-hidden /> : null}
-            {badge && clear ? badge : footer}
-          </p>
-          {openBtn}
-        </div>
-      ) : (
-        <div className="flex items-center justify-between gap-3 border-t border-[#e9ecf5] pt-4 text-[14px] text-[#475569] dark:border-slate-800 dark:text-slate-300">
-          {footer}
-          {openBtn}
-        </div>
-      )}
+      <div className="flex items-center justify-between gap-3 border-t border-[#e9ecf5] pt-4 text-[14px] text-[#475569] dark:border-slate-800 dark:text-slate-300">
+        {footer}
+        {openBtn}
+      </div>
     </article>
   );
+}
+
+/** Phone: one check in the "All toll checks" sheet. */
+function CheckRow({ spec, onOpen }: { spec: TileSpec; onOpen?: () => void }) {
+  const count = spec.countOverride ?? spec.bucket?.count ?? 0;
+  const days = metricAgeDays(spec.bucket?.oldestAt);
+  const waiting = !spec.unknown && count > 0;
+  const facts = [
+    spec.showAmount !== false ? fmtTollMinor(spec.amountOverride ?? spec.bucket?.amountMinor ?? 0) : null,
+    spec.bucket ? `Oldest ${metricAgeLabel(days)}` : null,
+    spec.footerHint,
+  ].filter(Boolean);
+  return (
+    <PhoneRow
+      testId={`toll-health-tile-${spec.key}`}
+      lead={
+        <IconCircle tone={waiting ? 'amber' : spec.unknown ? 'indigo' : 'emerald'} size={40}>
+          {waiting || spec.unknown ? spec.icon : <CheckCircle2 className="h-5 w-5" />}
+        </IconCircle>
+      }
+      title={spec.label}
+      chip={waiting && days != null && days > 14 ? <Chip tone="amber">Over 14 days</Chip> : null}
+      sub={spec.unknown ? "Couldn't check" : waiting ? facts.join(' · ') || 'Needs a look' : 'All clear'}
+      value={spec.unknown ? '—' : count}
+      label={waiting ? `${spec.label}: ${count}. Open the week` : undefined}
+      onClick={waiting ? onOpen : undefined}
+    />
+  );
+}
+
+/** Plain words for a failed check, since its own name is a code. */
+function phoneCheckWords(name: string): string {
+  const week = name.match(/\d{4}-\d{2}-\d{2}/)?.[0];
+  return week ? `${formatWeekTitle(week)}: the toll money doesn't add up` : "The toll money doesn't add up";
 }
 
 function formatNightlyAt(iso: string): string {

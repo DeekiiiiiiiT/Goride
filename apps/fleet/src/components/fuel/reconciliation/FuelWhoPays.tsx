@@ -17,6 +17,8 @@ import {
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '../../ui/sheet';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../ui/tooltip';
 import { formatFuelMoney } from '../../../utils/formatFuelMoney';
+import { usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhoneWhoPays } from './FuelStepPhone';
 import { PURPOSE_LABEL } from '../../../utils/fuelWhoPaysModel';
 import type {
   WhoPaysCar,
@@ -655,7 +657,7 @@ export function FuelWhyThisChargeSheet({
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" hideCloseButton className="rfu w-full overflow-y-auto bg-white p-0 sm:max-w-[560px]" data-testid="why-this-charge">
-        <div className="flex flex-col gap-4 p-8">
+        <div className="flex flex-col gap-4 p-8 max-md:p-5">
           <SheetHeader className="space-y-2 p-0">
             <div className="flex items-start justify-between gap-3">
               <SheetTitle className="text-[18px] font-semibold leading-[26px] text-[#0b1026]">
@@ -774,7 +776,7 @@ export function FuelWhyThisChargeSheet({
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="h-12 w-full rounded-xl border border-[#d7dbe8] bg-[#eef0f6] text-[14px] font-semibold text-[#0b1026] hover:bg-[#e9ecf5]"
+            className="h-12 w-full max-md:hidden rounded-xl border border-[#d7dbe8] bg-[#eef0f6] text-[14px] font-semibold text-[#0b1026] hover:bg-[#e9ecf5]"
           >
             Close
           </button>
@@ -787,7 +789,7 @@ export function FuelWhyThisChargeSheet({
 function StepTitle({ n, title }: { n: number; title: string }) {
   return (
     <div className="mb-1 flex items-center gap-2">
-      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-black text-[12px] font-bold text-white">{n}</span>
+      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-black max-md:bg-[#4f46e5] text-[12px] font-bold text-white">{n}</span>
       <h3 className="text-[15px] font-semibold text-[#0b1026]">{title}</h3>
     </div>
   );
@@ -805,7 +807,17 @@ export function FuelWhoPaysSection({
   chainReview: WhoPaysChainReview | null;
   stopToStopFor: (vehicleId: string, plate: string) => WhoPaysStopToStop | null;
 }) {
+  const phone = usePhoneFrame() !== null;
   const [why, setWhy] = useState<WhoPaysCar | null>(null);
+  const whySheet = <FuelWhyThisChargeSheet car={why} open={why != null} onOpenChange={(o) => !o && setWhy(null)} />;
+  if (phone) {
+    return (
+      <>
+        <PhoneWhoPays weeks={weeks} review={review} chainReview={chainReview} onWhy={setWhy} />
+        {whySheet}
+      </>
+    );
+  }
   if (!weeks.length) {
     return (
       <p className="rounded-2xl bg-[#f5f6fe] p-5 text-[13px] text-[#475569]" data-testid="who-pays-empty">
@@ -842,7 +854,7 @@ export function FuelWhoPaysSection({
           ))}
         </div>
       ))}
-      <FuelWhyThisChargeSheet car={why} open={why != null} onOpenChange={(o) => !o && setWhy(null)} />
+      {whySheet}
     </div>
   );
 }

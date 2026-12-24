@@ -15,6 +15,8 @@ import { FuelVehicleEvidenceSheet } from './FuelPendingLogsSheet';
 import { buildFuelFlagDeskRows, type FuelFlagDeskRow } from '../../../utils/fuelFillFlagClassify';
 import type { FuelFlagDispositionMap } from '../../../utils/fuelFlagDisposition';
 import { toEntryYmd } from '../../../utils/fuelWeekPeriod';
+import { usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhoneFuelCars } from './FuelStepPhone';
 
 export type FuelQualityRow = {
   id: string;
@@ -116,6 +118,7 @@ export function FuelDataQualityStep({
   weekEndYmd?: string;
   dispositions?: FuelFlagDispositionMap;
 }) {
+  const phone = usePhoneFrame() !== null;
   const [reviewRow, setReviewRow] = useState<FuelQualityRow | null>(null);
   const reviewed = reviewedVehicleIds || new Set<string>();
   const flagged = rows.filter((r) =>
@@ -167,6 +170,40 @@ export function FuelDataQualityStep({
   const reviewFlaggedRows = reviewRow
     ? allFlagRows.filter((r) => r.entry.vehicleId === reviewRow.id)
     : [];
+
+  const evidence = (
+    <FuelVehicleEvidenceSheet
+      open={Boolean(reviewRow)}
+      onOpenChange={(open) => {
+        if (!open) setReviewRow(null);
+      }}
+      plate={reviewRow?.plate || ''}
+      driverName={reviewRow?.driverName || 'Driver'}
+      flaggedRows={reviewFlaggedRows}
+    />
+  );
+  if (phone) {
+    return (
+      <>
+        <PhoneFuelCars
+          rows={uncleared}
+          anyFlagged={flagged.length > 0}
+          issueOf={(r) => plainIssue(r, openFlaggedByVehicle(r.id))}
+          chipOf={(r) => severityLabel(r).replace('Gap', 'gap')}
+          criticalOf={openCriticalByVehicle}
+          locked={Boolean(periodLocked)}
+          onReview={setReviewRow}
+          onMarkReviewed={onMarkReviewed}
+          chain={needsOdometerChainAck && !periodLocked ? { reviewed: odometerChainReviewed, note: odometerChainNote, onNote: onOdometerChainNoteChange, onSave: onAckOdometerChain } : null}
+          onAddAdjustment={onAddAdjustment}
+          costs={breakdownRows}
+          costsOpen={showBreakdown}
+          onToggleCosts={onToggleBreakdown}
+        />
+        {evidence}
+      </>
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -381,15 +418,7 @@ export function FuelDataQualityStep({
         </div>
       )}
 
-      <FuelVehicleEvidenceSheet
-        open={Boolean(reviewRow)}
-        onOpenChange={(open) => {
-          if (!open) setReviewRow(null);
-        }}
-        plate={reviewRow?.plate || ''}
-        driverName={reviewRow?.driverName || 'Driver'}
-        flaggedRows={reviewFlaggedRows}
-      />
+      {evidence}
     </div>
   );
 }

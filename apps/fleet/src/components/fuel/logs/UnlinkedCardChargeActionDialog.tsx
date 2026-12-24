@@ -243,7 +243,7 @@ export function UnlinkedCardChargeActionDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className={(action === 'adopt' || action === 'link' ? 'sm:max-w-xl' : 'sm:max-w-md') + ' rounded-[24px] border-0 p-6 sm:p-8 ' + (action === 'adopt' || action === 'link' ? 'rfu rounded-[24px] border-[#e9ecf5] max-md:inset-0 max-md:top-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:h-[100dvh] max-md:max-h-[100dvh] max-md:w-full max-md:max-w-full max-md:overflow-y-auto max-md:rounded-none max-md:border-0' : 'rfu rounded-[24px] border-[#e9ecf5] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[max(24px,env(safe-area-inset-bottom,0px))]')}>
+      <DialogContent className={(action === 'adopt' || action === 'link' ? 'sm:max-w-xl' : 'sm:max-w-md') + ' fuel-form rounded-[24px] border-0 p-6 sm:p-8 ' + (action === 'adopt' || action === 'link' ? 'rfu rounded-[24px] border-[#e9ecf5] max-md:inset-0 max-md:top-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:h-[100dvh] max-md:max-h-[100dvh] max-md:w-full max-md:max-w-full max-md:overflow-y-auto max-md:rounded-none max-md:border-0' : 'rfu rounded-[24px] border-[#e9ecf5] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[max(24px,var(--safe-b))]')}>
         <DialogHeader>
           <DialogTitle className="text-[22px] font-semibold tracking-tight text-slate-900 dark:text-zinc-50">{title}</DialogTitle>
           <DialogDescription className="text-[15px] text-slate-500 dark:text-zinc-400">
@@ -260,6 +260,7 @@ export function UnlinkedCardChargeActionDialog({
             ) : null}
           </DialogDescription>
         </DialogHeader>
+        <div className="fuel-body">
 
         <div className="space-y-4 py-2">
           {needsDriverPick ? (
@@ -411,7 +412,7 @@ export function UnlinkedCardChargeActionDialog({
                       onClick={() => setLinkEntryId(e.id)}
                       className={
                         'flex items-start gap-3 rounded-xl p-4 text-left transition-colors ' +
-                        (on ? 'bg-[#dce9ff]/70 ring-2 ring-black dark:bg-zinc-800' : 'bg-white ring-1 ring-[#e6eeff] hover:bg-[#f8f9ff] dark:bg-zinc-900 dark:ring-zinc-800')
+                        (on ? 'bg-[#dce9ff]/70 ring-2 ring-black max-md:ring-indigo-500 dark:bg-zinc-800' : 'bg-white ring-1 ring-[#e6eeff] hover:bg-[#f8f9ff] dark:bg-zinc-900 dark:ring-zinc-800')
                       }
                     >
                       <span className={'mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full ' + (on ? 'bg-gradient-to-r from-indigo-600 to-sky-500' : 'bg-indigo-50')}>
@@ -458,6 +459,7 @@ export function UnlinkedCardChargeActionDialog({
           </div>
         </div>
 
+        </div>
         <DialogFooter>
           <Button
             variant="outline"

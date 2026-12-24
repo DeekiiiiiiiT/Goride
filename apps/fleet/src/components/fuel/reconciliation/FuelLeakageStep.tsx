@@ -5,6 +5,8 @@ import React, { useState } from 'react';
 import { Button } from '../../ui/button';
 import { CompactVehicleList, type CompactVehicleRow } from './CompactVehicleList';
 import { FuelGapAttribution } from './FuelGapAttribution';
+import { usePhoneFrame } from '../../phone/PhoneFrame';
+import { PhoneGapCars } from './FuelStepPhone';
 import { BucketReconciliationView } from '../BucketReconciliationView';
 import {
   Dialog,
@@ -160,6 +162,7 @@ export function FuelLeakageStep(props: FuelLeakageStepProps) {
     onSaveLeftoverOverride,
     section = 'all',
   } = props;
+  const phone = usePhoneFrame() !== null;
   const showChecks = section !== 'more';
   const showMore = section !== 'checks';
   const [leftoverMode, setLeftoverMode] = useState<'company' | 'percentage' | 'fixed'>('company');
@@ -189,6 +192,22 @@ export function FuelLeakageStep(props: FuelLeakageStepProps) {
   const moneyResidualActive = Math.abs(leakage) > FUEL_SPEND_EPS;
   const overPct =
     totalSpend > 0 ? Math.round((Math.abs(leakage) / totalSpend) * 100) : null;
+  const attributionFor = (id: string) => {
+    const snap = vehicleSnaps.find((v) => v.vehicleId === id);
+    return (
+      <FuelGapAttribution
+        vehicleId={id}
+        plate={leakageRows.find((r) => r.id === id)?.title || ''}
+        misc={snap?.misc || 0}
+        weekStart={weekStart}
+        weekEnd={weekEnd}
+        fuelEntries={fuelEntries}
+        trips={trips}
+        estimateLiters={snap?.report?.actualFuelLiters}
+        estimateKmPerLiter={snap?.report?.efficiency}
+      />
+    );
+  };
 
   return (
     <div className="space-y-3">
@@ -220,7 +239,7 @@ export function FuelLeakageStep(props: FuelLeakageStepProps) {
         <details className="group rounded-2xl bg-[#f8f9fe] px-4 py-3" data-testid="fuel-distance-details">
           <summary className="flex cursor-pointer list-none items-center gap-2 text-sm text-[#0b1026]">
             <span className="transition-transform group-open:rotate-90" aria-hidden>›</span>
-            More details <span className="text-[#475569]">(usual economy, routes, recent weeks)</span>
+            More details <span className="text-[#475569] max-md:hidden">(usual economy, routes, recent weeks)</span>
           </summary>
           <div className="mt-3 space-y-2">
       {referenceNumbers.length > 0 && (
@@ -311,7 +330,7 @@ export function FuelLeakageStep(props: FuelLeakageStepProps) {
         <details className="group rounded-2xl bg-[#f8f9fe] px-4 py-3" data-testid="fuel-leftover-split">
           <summary className="flex cursor-pointer list-none items-center gap-2 text-sm text-[#0b1026]">
             <span className="transition-transform group-open:rotate-90" aria-hidden>›</span>
-            Change the leftover split for this week <span className="text-[#475569]">(optional)</span>
+            Change the leftover split for this week <span className="text-[#475569] max-md:hidden">(optional)</span>
           </summary>
           <div className="mt-3 space-y-2">
           <p className="text-[12px] text-slate-500">
@@ -445,13 +464,16 @@ export function FuelLeakageStep(props: FuelLeakageStepProps) {
 
       {!showChecks ? null : moneyResidualActive ? (
         <>
+          {phone ? (
+            <PhoneGapCars title={`Cars with ${unexplainedLabel(leakage).toLowerCase()} fuel`} rows={leakageRows} detailFor={attributionFor} />
+          ) : (
+          <>
           <h3 className="px-1 text-[12px] font-semibold text-slate-500">
             Vehicles with {unexplainedLabel(leakage).toLowerCase()} gaps
           </h3>
           <CompactVehicleList rows={leakageRows} />
           <div className="space-y-1 rounded-lg border border-slate-100 bg-slate-50/80 px-3 py-2">
             {leakageRows.map((r, idx) => {
-              const snap = vehicleSnaps.find((v) => v.vehicleId === r.id);
               return (
                 <div
                   key={r.id}
@@ -461,21 +483,13 @@ export function FuelLeakageStep(props: FuelLeakageStepProps) {
                       : 'p-1'
                   }
                 >
-                  <FuelGapAttribution
-                    vehicleId={r.id}
-                    plate={r.title}
-                    misc={snap?.misc || 0}
-                    weekStart={weekStart}
-                    weekEnd={weekEnd}
-                    fuelEntries={fuelEntries}
-                    trips={trips}
-                    estimateLiters={snap?.report?.actualFuelLiters}
-                    estimateKmPerLiter={snap?.report?.efficiency}
-                  />
+                  {attributionFor(r.id)}
                 </div>
               );
             })}
           </div>
+          </>
+          )}
           {showDispositionForm ? (
             <p className="text-[12px] text-slate-400">
               Accept acknowledges leftover fuel spend; the unexplained amount stays on the week (not
@@ -618,7 +632,7 @@ export function FuelLeakageStep(props: FuelLeakageStepProps) {
                 <DialogTitle className="text-lg font-semibold text-slate-900">
                   Stop-to-Stop — {bucketVehicle?.licensePlate || bucketVehicle?.id || 'Vehicle'}
                 </DialogTitle>
-                <DialogDescription id="stop-to-stop-gap-detail-desc" className="text-sm text-slate-600">
+                <DialogDescription id="stop-to-stop-gap-detail-desc" className="text-sm text-slate-600 max-md:sr-only">
                   Fill-to-fill windows for this week. Fix odometer, trips, or adjustments — or accept
                   OVER-LOG gaps from Fix stop-to-stop, then return to Lock week.
                 </DialogDescription>

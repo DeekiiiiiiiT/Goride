@@ -229,6 +229,7 @@ import {
   collectRelatedTxIdsForEntry,
   resolveParentFuelEntry,
 } from "./fuel_tx_cascade.ts";
+import { releaseFuelFillRecords } from "./fuel_fill_delete.ts";
 import { normalizeAdminCashFuelTransaction } from "./fuel_transaction_normalize.ts";
 import auditApp from "./audit_controller.tsx";
 import safetyApp from "./safety_controller.tsx";
@@ -3940,7 +3941,17 @@ export function registerResidualMonolithRoutes(app: Hono) {
           relatedTxIds,
         });
 
-        // Delete related ledger rows first (primary included); then fuel_entry.
+        // The fill's odometer reading and card charge first: a failure here stops before anything is gone.
+        const cascadeFill = plan.fuelEntryId
+          ? ((await kv.get(`fuel_entry:${plan.fuelEntryId}`)) as Record<string, unknown> | null)
+          : null;
+        if (cascadeFill && mayMutateTransactionOrg(cascadeFill.organizationId, callerOrgId)) {
+          await releaseFuelFillRecords(cascadeFill, "Fuel log deleted", {
+            alsoDeleting: plan.transactionIds,
+          });
+        }
+
+        // Delete related ledger rows (primary included); then fuel_entry.
         for (const tid of plan.transactionIds) {
           if (tid === id) {
             await deleteOneTxRow(id, primaryTx);

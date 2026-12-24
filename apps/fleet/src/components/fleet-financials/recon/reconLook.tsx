@@ -3,6 +3,7 @@ import { AlertTriangle, ArrowRight, CheckCircle2, CircleAlert, Info, Lock } from
 import { cn } from '../../ui/utils';
 import { btn, headingFont, Panel } from '../settlements/settlementsLook';
 import { Chip, SCard } from '../../settings/settingsLook';
+import { PhoneHelp, usePhoneFrame } from '../../phone/PhoneFrame';
 
 /**
  * Week Reconciliation look (Stitch "Roam Fleet — Week Reconciliation" phone + web, 18 Dec).
@@ -20,18 +21,23 @@ export function StepTitle({
   question,
   right,
   className,
+  hideTitleOnPhone,
 }: {
   eyebrow?: React.ReactNode;
   title: React.ReactNode;
+  /** The phone already names the step in the fixed bar above. */
+  hideTitleOnPhone?: boolean;
   question?: React.ReactNode;
   right?: React.ReactNode;
   className?: string;
 }) {
+  const onPhone = usePhoneFrame() !== null;
+  if (onPhone && hideTitleOnPhone) return question ? <PhoneHelp text={question} /> : null;
   return (
     <div className={cn('flex flex-wrap items-start justify-between gap-3', className)}>
       <div className="min-w-0">
         {eyebrow ? <p className="text-[13px] font-medium text-[#475569] dark:text-slate-400">{eyebrow}</p> : null}
-        <h2 className={cn('mt-1 text-[28px] font-extrabold leading-[34px] tracking-tight text-[#0b1026] md:text-[34px] md:leading-[40px] dark:text-slate-50')} style={headingFont}>
+        <h2 className={cn(hideTitleOnPhone && 'max-md:hidden', 'mt-1 text-[28px] font-extrabold leading-[34px] tracking-tight text-[#0b1026] md:text-[34px] md:leading-[40px] dark:text-slate-50')} style={headingFont}>
           {title}
         </h2>
         {question ? <p className="mt-1 text-[15px] text-[#475569] dark:text-slate-300">{question}</p> : null}

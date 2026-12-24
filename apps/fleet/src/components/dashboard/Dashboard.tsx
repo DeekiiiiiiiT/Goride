@@ -37,6 +37,7 @@ import {
   type DashboardDriverRow,
 } from './DashboardDriverTable';
 import { DashboardTodayCards, type DashboardTodayNumbers } from './DashboardTodayCards';
+import { BarIcon, PhoneActions, PhoneFixed, PhoneSearch } from '../phone/PhoneFrame';
 import { orderDrivers, type DriverOrderFacts } from './driverOrder';
 import { vehiclePictureSrc } from '@roam/roam-shared';
 
@@ -986,8 +987,9 @@ export function Dashboard({ onSelectDriver, onNavigate }: Props) {
         {headerActions}
       </div>
 
-      {/* Phone: switch, earnings and search stay at the top while the driver list scrolls under them */}
-      <div className="space-y-3 max-md:sticky max-md:-top-4 max-md:z-20 max-md:-mx-4 max-md:-mt-4 max-md:bg-[#f6f7fc] max-md:px-4 max-md:pb-3 max-md:pt-4 md:contents md:space-y-6 dark:max-md:bg-slate-900">
+      {/* Phone: the switch and earnings stay still above the driver list */}
+      <PhoneFixed>
+      <div className="space-y-2 md:contents md:*:mb-6">
       {/* Line switch + today caption */}
       <div className={cn('flex-col gap-3 md:flex md:flex-row md:items-center md:justify-between', showTabs ? 'flex' : 'hidden')}>
         {showTabs ? (
@@ -1032,39 +1034,15 @@ export function Dashboard({ onSelectDriver, onNavigate }: Props) {
         yesterday={yesterdayNumbers}
       />
 
-      {/* Phone: search + filters + ⋯ (actions live in a sheet) */}
-      <div className="flex items-center gap-2 md:hidden">
-        <div className="relative min-w-0 flex-1">
-          <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <Input
-            value={mobileSearchValue}
-            onChange={(e) => onMobileSearchChange(e.target.value)}
-            placeholder={mobileSearchPlaceholder}
-            className="h-[52px] rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white pl-10 text-[15px] shadow-none"
-            aria-label={`Search by ${mobileSearchField}`}
-          />
-        </div>
-        <button
-          type="button"
-          aria-label="Open filters"
-          className={cn(secondaryBtn, 'relative w-[52px] px-0')}
-          onClick={() => setMobileFiltersOpen(true)}
-        >
-          <SlidersHorizontal className="h-5 w-5" />
-          {mobileFiltersActive ? (
-            <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-indigo-600" />
-          ) : null}
-        </button>
-        <button
-          type="button"
-          aria-label="More actions"
-          className={cn(secondaryBtn, 'w-[52px] px-0')}
-          onClick={() => setMoreSheetOpen(true)}
-        >
-          <MoreHorizontal className="h-5 w-5" />
-        </button>
       </div>
-      </div>
+      </PhoneFixed>
+
+      {/* Phone: search, filters and ⋯ are icons in the top bar (actions live in a sheet) */}
+      <PhoneSearch value={mobileSearchValue} onChange={onMobileSearchChange} label={mobileSearchPlaceholder} />
+      <PhoneActions>
+        <BarIcon label="Open filters" icon={SlidersHorizontal} dot={mobileFiltersActive} aria-haspopup="dialog" onClick={() => setMobileFiltersOpen(true)} />
+        <BarIcon label="More actions" icon={MoreHorizontal} aria-haspopup="dialog" onClick={() => setMoreSheetOpen(true)} />
+      </PhoneActions>
 
       {activeLine === 'delivery' ? (
         <DashboardMobileFiltersDrawer

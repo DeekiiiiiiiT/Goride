@@ -2,6 +2,7 @@ import React from "react";
 import { ChevronRight, Loader2, RefreshCw, SearchX } from "lucide-react";
 import { cn } from "../../ui/utils";
 import { btn, headingFont } from "../../settings/settingsLook";
+import { PhoneFooter, PhoneTitle } from '../../phone/PhoneFrame';
 import "./maintLook.css";
 
 /**
@@ -12,7 +13,7 @@ export { btn, headingFont };
 
 /** Pop-up that slides up from the bottom on phones (grab-handle drawer), centred card elsewhere. */
 export const sheetOnPhone =
-  "rmt rounded-[28px] border-[#eef0f6] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[max(24px,env(safe-area-inset-bottom,0px))]";
+  "rmt rounded-[28px] border-[#eef0f6] max-md:top-auto max-md:bottom-0 max-md:left-0 max-md:translate-x-0 max-md:translate-y-0 max-md:w-full max-md:max-w-full max-md:max-h-[90dvh] max-md:overflow-y-auto max-md:rounded-b-none max-md:rounded-t-[28px] max-md:pb-[max(24px,var(--safe-b))]";
 
 /** Long pop-up that becomes a full-screen step on phones (sticky footer inside). */
 export const fullOnPhone =
@@ -112,8 +113,10 @@ export function StatCard({
           // Long amounts (e.g. −J$270,660.00) shrink so a half-width phone card never cuts them off.
           compact
             ? typeof value === "string" && value.length > 11
-              ? "text-[19px]"
-              : "text-[24px]"
+              ? "text-[19px] max-md:text-[16px]"
+              : typeof value === "string" && value.length > 9
+                ? "text-[21px] max-[400px]:text-[19px]"
+                : "text-[24px]"
             : "text-[26px] xl:text-[30px]",
           "break-words",
         )}
@@ -144,15 +147,20 @@ export function StatCard({
 
 /** Page header: title + one quiet line on the left, buttons on the right. */
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: React.ReactNode }) {
+  // Phone: the name is in the top bar and the buttons are fixed at the bottom.
   return (
-    <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+    <div className="flex flex-col gap-4 max-md:hidden lg:flex-row lg:items-start lg:justify-between">
       <div className="min-w-0">
         <h1 className="text-[32px] font-extrabold leading-10 tracking-[-0.02em] text-[#0b1026] dark:text-slate-50 md:text-[36px] md:leading-[44px]" style={headingFont}>
           {title}
         </h1>
         {subtitle ? <p className="mt-1 text-[15px] leading-[22px] text-[#475569] dark:text-slate-400">{subtitle}</p> : null}
       </div>
-      {actions ? <div className="grid grid-cols-2 gap-3 md:flex md:shrink-0">{actions}</div> : null}
+      {actions ? (
+        <PhoneFooter>
+          <div className="grid grid-cols-2 gap-3 md:flex md:shrink-0">{actions}</div>
+        </PhoneFooter>
+      ) : null}
     </div>
   );
 }
@@ -294,23 +302,7 @@ export function StateNoMatch({ message = "Nothing matches your search or filters
   );
 }
 
-/** Phone tab screen header: round back button + title. */
-export function PhoneBackHeader({ title, backLabel, onBack }: { title: string; backLabel: string; onBack: () => void }) {
-  return (
-    <div className="space-y-3">
-      <button
-        type="button"
-        onClick={onBack}
-        className="inline-flex h-11 items-center gap-2 rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white px-4 text-[14px] font-semibold text-[#0b1026] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-      >
-        <span className="material-symbols-outlined text-[18px]" aria-hidden>
-          arrow_back
-        </span>
-        {backLabel}
-      </button>
-      <h1 className="min-w-0 text-[28px] font-extrabold leading-9 tracking-[-0.02em] text-[#0b1026] dark:text-slate-50" style={headingFont}>
-        {title}
-      </h1>
-    </div>
-  );
+/** Phone tab screen: its name and Back go in the top bar. */
+export function PhoneBackHeader({ title, onBack }: { title: string; onBack: () => void }) {
+  return <PhoneTitle title={title} onBack={onBack} level={1} />;
 }

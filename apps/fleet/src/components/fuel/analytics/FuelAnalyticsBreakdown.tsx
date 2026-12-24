@@ -33,7 +33,7 @@ export function FuelAnalyticsBreakdown({ leaderboard, heatmap }: Props) {
 
   return (
     <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 md:gap-6">
-      <Card className="xl:col-span-1">
+      <Card className="max-md:hidden xl:col-span-1">
         <CardHeader>
           <CardTitle className="text-lg">Efficiency Leaderboard</CardTitle>
         </CardHeader>
@@ -78,10 +78,10 @@ export function FuelAnalyticsBreakdown({ leaderboard, heatmap }: Props) {
         </CardContent>
       </Card>
 
-      <Card className="xl:col-span-2 overflow-x-auto">
+      <Card className="xl:col-span-2 max-md:overflow-hidden overflow-x-auto">
         <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0">
-          <CardTitle className="text-lg">Weekly Efficiency Heatmap</CardTitle>
-          <div className="flex items-center gap-2 text-[10px] text-slate-500">
+          <CardTitle className="text-lg"><span className="md:hidden">Km per litre by week</span><span className="max-md:hidden">Weekly Efficiency Heatmap</span></CardTitle>
+          <div className="flex items-center gap-2 text-[10px] text-slate-500 max-md:hidden">
             <span>8 km/L</span>
             <div className="flex h-2 w-24 rounded overflow-hidden">
               <div className="flex-1 bg-rose-500" />
@@ -99,14 +99,14 @@ export function FuelAnalyticsBreakdown({ leaderboard, heatmap }: Props) {
               Not enough weekly odometer data for a heatmap.
             </p>
           ) : (
-            <div className="min-w-[480px]">
+            <div className="md:min-w-[480px] max-md:[--car:64px] md:[--car:100px]">
               <div
                 className="grid gap-1.5 mb-1.5"
-                style={{ gridTemplateColumns: `100px repeat(${heatmap.weekLabels.length}, minmax(0, 1fr))` }}
+                style={{ gridTemplateColumns: `var(--car) repeat(${heatmap.weekLabels.length}, minmax(0, 1fr))` }}
               >
                 <div />
                 {heatmap.weekLabels.map((w) => (
-                  <div key={w} className="text-center text-[10px] font-medium text-slate-500">
+                  <div key={w} className="text-center text-[10px] max-md:truncate font-medium text-slate-500">
                     {w}
                   </div>
                 ))}
@@ -115,7 +115,7 @@ export function FuelAnalyticsBreakdown({ leaderboard, heatmap }: Props) {
                 <div
                   key={row.vehicleId}
                   className="grid gap-1.5 mb-1.5"
-                  style={{ gridTemplateColumns: `100px repeat(${row.cells.length}, minmax(0, 1fr))` }}
+                  style={{ gridTemplateColumns: `var(--car) repeat(${row.cells.length}, minmax(0, 1fr))` }}
                 >
                   <div className="text-xs font-semibold text-slate-700 dark:text-slate-200 truncate self-center">
                     {row.label}

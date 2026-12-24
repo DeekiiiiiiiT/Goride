@@ -1,9 +1,11 @@
 /** Stitch asset pop-up (desktop + phone). */
+import { useIsMobile } from '../../ui/use-mobile';
 import { GapSubmitError } from '../gap/GapLoadState';
 import { ASSET_CONDITION_STATUSES, useInAssetConditionForm } from './hooks/useInAssetConditionForm';
 
 export function InAssetConditionDialog() {
   const form = useInAssetConditionForm();
+  const phone = useIsMobile();
   return (
     <div className="fleet-inventory-stitch inventory-stitch-root w-full max-w-lg mx-auto">
       <GapSubmitError message={form.submit.error} />
@@ -12,7 +14,8 @@ export function InAssetConditionDialog() {
           <div>
             <h2 className="font-headline-md text-headline-md text-on-surface">Update condition</h2>
             <p className="text-[15px] text-on-surface-variant mt-1">
-              Record status change for {form.assetLabel}.
+              <span className="max-md:hidden">Record status change for {form.assetLabel}.</span>
+              <span className="md:hidden">{form.assetLabel}</span>
             </p>
           </div>
           <button
@@ -42,7 +45,7 @@ export function InAssetConditionDialog() {
           <div className="flex flex-col gap-2">
             <label className="text-[15px] font-semibold text-on-surface" htmlFor="asset-condition-2">Note (required)</label>
             <textarea id="asset-condition-2"
-              className="w-full min-h-[112px] px-4 py-3 rounded-[14px] text-[15px] resize-none"
+              className="w-full min-h-[112px] max-md:min-h-[80px] px-4 py-3 rounded-[14px] text-[15px] resize-none"
               value={form.note}
               onChange={(e) => form.setNote(e.target.value)}
               placeholder="What changed and who reported it"
@@ -54,7 +57,7 @@ export function InAssetConditionDialog() {
               className="w-full h-12 px-4 rounded-[14px] text-[15px]"
               value={form.photoPath}
               onChange={(e) => form.setPhotoPath(e.target.value)}
-              placeholder="storage://… or uploaded file path"
+              placeholder={phone ? 'Paste a link' : 'storage://… or uploaded file path'}
             />
           </div>
         </div>

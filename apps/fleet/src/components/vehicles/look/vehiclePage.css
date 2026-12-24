@@ -95,3 +95,47 @@
 .rvd:not(.rvd-wizard) > button.absolute:hover { background: #f1f5f9; }
 /* Inventory's kit card (Profile → Equipment) still has Inventory's old typewriter labels; not on the car page. */
 .rvp .fleet-inventory-stitch :is(.font-label-plate, .font-label-code, .font-label-price) { font-family: inherit; font-variant-numeric: tabular-nums; letter-spacing: normal; }
+
+/* ---- Phone: every Vehicles pop-up is a sheet from the bottom, never a small desktop box. ----
+   Left out: the Log service wizard, full-screen steps and side drawers, which have their own phone shape. */
+@media (max-width: 767px) {
+  .rvd.rvd:not(.rvd-wizard):not(.rmt):not(.rvd-full):is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]) {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: 90dvh;
+    translate: 0 0;
+    overflow-y: auto;
+    border-width: 0;
+    border-radius: 28px 28px 0 0;
+    --tw-enter-scale: 1;
+    --tw-exit-scale: 1;
+    --tw-enter-translate-y: 100%;
+    --tw-exit-translate-y: 100%;
+  }
+  .rvd.rvd:not(.rvd-wizard):not(.rmt):not(.rvd-full):not(.p-0):is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]) {
+    padding: 28px 20px max(24px, var(--safe-b));
+  }
+  /* The small handle at the top of a sheet. */
+  .rvd.rvd:not(.rvd-wizard):not(.rmt):not(.rvd-full):is([data-slot="dialog-content"], [data-slot="alert-dialog-content"])::before {
+    content: "";
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    width: 40px;
+    height: 6px;
+    margin-left: -20px;
+    border-radius: 9999px;
+    background: #d7dbe8;
+  }
+  .rvd.rvd:not(.rvd-wizard):not(.rmt):not(.rvd-full) :is([data-slot="dialog-footer"], [data-slot="alert-dialog-footer"]) button { min-height: 48px; width: 100%; }
+
+  /* The car page: its parts start right under the still part. */
+  .rvp [data-slot="tabs-list"].rvp-sub { gap: 8px; padding: 0; border-radius: 0; background: transparent; box-shadow: none; }
+  .rvp [data-slot="tabs-list"].rvp-sub > [data-slot="tabs-trigger"] { min-height: 48px; padding: 0 16px; font-size: 15px; border: 1px solid #e2e8f0; background: #fff; }
+  .rvp [data-slot="tabs-list"].rvp-sub > [data-slot="tabs-trigger"][data-state="active"] { background: #4f46e5; background-image: none; border-color: #4f46e5; color: #fff; box-shadow: none; }
+  .rvp [data-slot="tabs-content"] { margin-top: 0; }
+  .rvp [data-slot="tabs-content"] [data-slot="card-header"], .rvp [data-slot="tabs-content"] [data-slot="card-content"] { padding-left: 16px; padding-right: 16px; }
+}

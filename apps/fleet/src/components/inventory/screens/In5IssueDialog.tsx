@@ -55,14 +55,14 @@ export function In5IssueDialog() {
   return (
     <div className="fleet-inventory-stitch w-full">
       <div className="relative w-full max-w-[1040px] bg-white rounded-[28px] shadow-[0_20px_60px_-20px_rgba(15,23,42,0.45)] mx-auto overflow-hidden flex flex-col max-h-[calc(100dvh-48px)]" data-stitch-data-stitch-id="issue-dialog">
-        <div className="px-5 md:px-8 pt-6 md:pt-8 pb-4 flex items-start justify-between gap-4">
+        <div className="px-5 md:px-8 pt-6 md:pt-8 pb-4 flex items-start max-md:items-center justify-between gap-4">
           <div className="flex items-start gap-4 min-w-0">
             <span className="w-12 h-12 rounded-full bg-[rgba(226,223,255,0.6)] text-[#4f46e5] flex items-center justify-center shrink-0 max-md:hidden">
               <span aria-hidden="true" className="material-symbols-outlined text-[24px]">inventory_2</span>
             </span>
             <div>
               <h2 className="font-headline-lg text-headline-lg text-on-surface">Issue to cars</h2>
-              <p className="text-[15px] text-on-surface-variant mt-1">Tick the missing kit items to send from the store to each car.</p>
+              <p className="max-md:hidden text-[15px] text-on-surface-variant mt-1">Tick the missing kit items to send from the store to each car.</p>
             </div>
           </div>
           <button type="button" onClick={() => shell.closeModal()} aria-label="Close dialog" className="w-11 h-11 shrink-0 rounded-[14px] bg-surface-container-lowest flex items-center justify-center">
@@ -71,14 +71,14 @@ export function In5IssueDialog() {
         </div>
 
         <div className="px-5 md:px-8 pb-6 flex flex-col gap-4 overflow-y-auto min-h-0">
-          <div className="bg-[rgba(226,223,255,0.3)] rounded-[20px] p-4 md:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="bg-[rgba(226,223,255,0.3)] rounded-[20px] p-4 md:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 max-md:gap-3">
             <div className="flex flex-col gap-3 text-[15px] text-on-surface min-w-0">
               <div className="flex flex-wrap gap-x-6 gap-y-1">
                 <span><strong className="font-semibold">Kit:</strong> {form.kitName} ({form.kitLineCount} items)</span>
                 <span><strong className="font-semibold">Store:</strong> {form.storeName}</span>
               </div>
               {live.kitVehicles.length ? (
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="max-md:hidden flex flex-wrap items-center gap-2">
                   <strong className="font-semibold mr-1">Targets:</strong>
                   {live.kitVehicles.map((v) => (
                     <span key={v.vehicleId} className="h-8 px-3 rounded-full bg-white border border-[#e2e4ee] text-[13px] flex items-center gap-1">
@@ -115,7 +115,7 @@ export function In5IssueDialog() {
                   ? `${form.uncoverable.length} line${form.uncoverable.length === 1 ? '' : 's'} short in store.`
                   : 'The store can cover what is shown.'}
               </p>
-              <p className="text-on-surface-variant mt-0.5">{form.shortfallSentence}</p>
+              <p className="max-md:hidden text-on-surface-variant mt-0.5">{form.shortfallSentence}</p>
             </div>
           </div>
 
@@ -155,21 +155,24 @@ export function In5IssueDialog() {
                   </tbody>
                 </table>
               </div>
-              <div className="md:hidden flex flex-col gap-3">
+              <div className="md:hidden flex flex-col gap-2.5">
                 {form.rows.map((row) => {
                   const tickable = form.canTick(row);
                   const inStore = form.inStoreFor(row);
                   return (
-                    <label key={row.key} className={`rounded-[20px] border border-[#eef0f6] p-4 flex items-center gap-3 ${tickable || !row.fromStock ? 'bg-white' : 'bg-[#fafbfd] text-on-surface-variant'}`}>
+                    <label key={row.key} className={`rounded-[20px] border border-[#eef0f6] px-4 py-3 flex items-center gap-3 ${tickable || !row.fromStock ? 'bg-white' : 'bg-[#fafbfd] text-on-surface-variant'}`}>
                       <span className="w-6 shrink-0 flex justify-center">{tick(row)}</span>
                       <span className="flex-1 min-w-0 flex flex-col gap-1">
-                        <span className="inv-plate w-fit">{row.cell.plate}</span>
-                        <span className="text-[15px] font-semibold text-on-surface">{row.cell.label}</span>
+                        <span className="flex flex-wrap items-center gap-2">
+                          <span className="text-[15px] font-semibold text-on-surface">{row.cell.label}</span>
+                          <span className="inv-plate w-fit">{row.cell.plate}</span>
+                        </span>
                         <span className="text-[13px] text-on-surface-variant tabular-nums">
                           Needs {row.need} · In store {row.fromStock ? inStore : '—'} · Will issue {form.ticked.has(row.key) ? row.need : 0}
                         </span>
+                        <span>{result(row)}</span>
                       </span>
-                      <span className="shrink-0">{result(row)}</span>
+                      <span className="max-md:hidden shrink-0">{result(row)}</span>
                     </label>
                   );
                 })}
@@ -182,9 +185,9 @@ export function In5IssueDialog() {
           ) : null}
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[14px] text-on-surface-variant">
-            <span>Every issue is recorded in Movements.</span>
+            <span className="max-md:hidden">Every issue is recorded in Movements.</span>
             <button type="button" className="h-11 px-4 rounded-[14px] bg-surface-container-lowest text-[14px] font-semibold text-on-surface" onClick={() => shell.closeAndGoToTab('movements')}>
-              View in Movements →
+              <span className="max-md:hidden">View in Movements →</span><span className="md:hidden">Open History</span>
             </button>
           </div>
         </div>

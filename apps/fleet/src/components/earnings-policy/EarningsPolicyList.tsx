@@ -5,7 +5,7 @@ import { earningsPolicyService } from '../../services/earningsPolicyService';
 import { api } from '../../services/api';
 import type { EarningsPolicy } from '../../types/earningsPolicy';
 import { EarningsPolicyEditor } from './EarningsPolicyEditor';
-import { EarningsPolicyCardPreview } from './EarningsPolicyCardPreview';
+import { EarningsPolicyCardPreview, policyFactsLine } from './EarningsPolicyCardPreview';
 import { driversForPolicy } from '../../utils/earningsPolicyAssignment';
 import { normalizePolicyVersions } from '../../utils/earningsPolicyVersion';
 import { evaluateEarningsPolicyDeleteGuard, type EarningsPolicyDeleteGuardResult } from '../../utils/earningsPolicyDeleteGuard';
@@ -14,6 +14,8 @@ import { cn } from '../ui/utils';
 import { useIsMobile } from '../ui/use-mobile';
 import { PhoneActionSheet } from '../drivers/look/PhoneActionSheet';
 import { BusyLabel, ConfirmPopup, MCard, StateEmpty, StateError, btn, headingFont } from '../money/moneyLook';
+import { PhoneFooter } from '../phone/PhoneFrame';
+import { PhoneRow } from '../settings/PhoneRow';
 
 function Pill({ children, tone = 'neutral' }: { children: React.ReactNode; tone?: 'neutral' | 'indigo' }) {
   return (
@@ -172,28 +174,33 @@ export function EarningsPolicyList({
     setIsEditorOpen(true);
   };
 
+  const newPolicy = (
+    <button type="button" className={cn(btn.primary, 'shrink-0 max-sm:w-full')} onClick={() => openEditor(null)} data-testid="new-policy">
+      <Plus className="h-4 w-4" aria-hidden />
+      New policy
+    </button>
+  );
+
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className="space-y-5 max-md:space-y-0 max-md:pb-2">
+      <div className="flex flex-col gap-4 max-md:hidden sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h2 className="text-[22px] font-bold text-[#0b1026] dark:text-slate-50" style={headingFont}>
             Rules
           </h2>
           <p className="mt-1 text-[14px] text-[#475569] dark:text-slate-400">Tier ladder, quotas, and personal allowance. Add periods and drivers on the Schedule tab.</p>
         </div>
-        <button type="button" className={cn(btn.primary, 'shrink-0 max-sm:w-full')} onClick={() => openEditor(null)} data-testid="new-policy">
-          <Plus className="h-4 w-4" aria-hidden />
-          New policy
-        </button>
+        {!phone ? newPolicy : null}
       </div>
+      {phone ? <PhoneFooter>{newPolicy}</PhoneFooter> : null}
 
       {loading ? (
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-2" aria-busy="true">
+        <div className="grid grid-cols-1 gap-6 max-md:gap-2.5 xl:grid-cols-2" aria-busy="true">
           <p role="status" className="sr-only">
             Loading policies…
           </p>
           {[0, 1].map((i) => (
-            <div key={i} aria-hidden className="h-[360px] animate-pulse rounded-[24px] bg-white dark:bg-slate-900" />
+            <div key={i} aria-hidden className="h-[360px] animate-pulse rounded-[24px] max-md:h-[92px] max-md:rounded-[20px] bg-white dark:bg-slate-900" />
           ))}
         </div>
       ) : loadFailed ? (
@@ -213,12 +220,34 @@ export function EarningsPolicyList({
           }
         />
       ) : (
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 max-md:gap-2.5 xl:grid-cols-2">
           {policies.map((policy) => {
             const normalized = normalizePolicyVersions(policy);
             const assigned = driversForPolicy(policy, drivers);
             const versionCount = normalized.versions?.length || 0;
             const canDelete = !policy.isDefault && policies.length > 1;
+            if (phone) {
+              return (
+                <PhoneRow
+                  key={policy.id}
+                  testId="policy-card"
+                  title={<span data-testid="policy-name">{policy.name}</span>}
+                  chip={policy.isDefault ? <Pill tone="indigo"><Star className="h-3.5 w-3.5" aria-hidden />Default</Pill> : null}
+                  sub={
+                    <>
+                      <span className="block">{policyFactsLine(policy)}</span>
+                      <span className="block">
+                        {assigned.length} driver{assigned.length !== 1 ? 's' : ''} · {versionCount} version{versionCount !== 1 ? 's' : ''} · {policy.tiers.length} tier{policy.tiers.length !== 1 ? 's' : ''}
+                      </span>
+                    </>
+                  }
+                  label={`Edit ${policy.name}`}
+                  onClick={() => openEditor(policy)}
+                  moreLabel={`More actions for ${policy.name}`}
+                  onMore={() => setActionsFor(policy)}
+                />
+              );
+            }
             return (
               <MCard
                 key={policy.id}
@@ -237,47 +266,21 @@ export function EarningsPolicyList({
                           Default
                         </Pill>
                       ) : null}
-                      {!phone ? (
-                        <>
-                          <Pill>
-                            <Users className="h-3.5 w-3.5" aria-hidden />
-                            {assigned.length} driver{assigned.length !== 1 ? 's' : ''}
-                          </Pill>
-                          <Pill>
-                            <CalendarRange className="h-3.5 w-3.5" aria-hidden />
-                            {versionCount} version{versionCount !== 1 ? 's' : ''}
-                          </Pill>
-                        </>
-                      ) : null}
+                      <Pill>
+                        <Users className="h-3.5 w-3.5" aria-hidden />
+                        {assigned.length} driver{assigned.length !== 1 ? 's' : ''}
+                      </Pill>
+                      <Pill>
+                        <CalendarRange className="h-3.5 w-3.5" aria-hidden />
+                        {versionCount} version{versionCount !== 1 ? 's' : ''}
+                      </Pill>
                     </div>
                     <p className="mt-1 line-clamp-2 text-[14px] text-[#475569] dark:text-slate-400">{policy.description || 'No description provided.'}</p>
                   </div>
-                  {phone ? (
-                    <button
-                      type="button"
-                      aria-label={`More actions for ${policy.name}`}
-                      onClick={() => setActionsFor(policy)}
-                      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#f5f6fe] text-[#0b1026] dark:bg-slate-800 dark:text-slate-100"
-                    >
-                      <MoreHorizontal className="h-5 w-5" aria-hidden />
-                    </button>
-                  ) : null}
                 </div>
 
-                <EarningsPolicyCardPreview policy={policy} compact={phone} />
+                <EarningsPolicyCardPreview policy={policy} />
 
-                {phone ? (
-                  <div className="flex flex-wrap gap-2">
-                    <Pill>
-                      <Users className="h-3.5 w-3.5" aria-hidden />
-                      {assigned.length} driver{assigned.length !== 1 ? 's' : ''}
-                    </Pill>
-                    <Pill>
-                      <CalendarRange className="h-3.5 w-3.5" aria-hidden />
-                      {versionCount} version{versionCount !== 1 ? 's' : ''}
-                    </Pill>
-                  </div>
-                ) : null}
 
                 <div>
                   <p className="mb-1 text-[13px] text-[#475569] dark:text-slate-400">
@@ -293,12 +296,6 @@ export function EarningsPolicyList({
                   </ul>
                 </div>
 
-                {phone ? (
-                  <button type="button" className={cn(btn.secondary, 'mt-auto w-full')} onClick={() => openEditor(policy)}>
-                    <Pencil className="h-4 w-4" aria-hidden />
-                    Edit
-                  </button>
-                ) : (
                   <div className="mt-auto flex flex-wrap gap-3 pt-1">
                     <button type="button" className={btn.secondary} onClick={() => openEditor(policy)} aria-label={`Edit ${policy.name}`}>
                       <Pencil className="h-4 w-4" aria-hidden />
@@ -327,7 +324,6 @@ export function EarningsPolicyList({
                       </button>
                     ) : null}
                   </div>
-                )}
               </MCard>
             );
           })}

@@ -15,6 +15,10 @@ import type { CashWeekData } from '../../utils/cashSettlementCalc';
 import { endOfWeek, format, startOfWeek } from 'date-fns';
 import type { PeriodWeekOption } from '../../utils/periodWeekOptions';
 import { Seg, StateBox } from './look/F';
+import { PhoneFixed, usePhoneFrame } from '../phone/PhoneFrame';
+import { PhoneStats } from '../phone/PhoneStats';
+import { PhoneFacts } from './look/PhoneRows';
+import { PhoneWeekIcon, PhoneWeekPick } from './look/PhoneMoney';
 
 type ReconScope = 'week' | 'all';
 
@@ -66,6 +70,8 @@ export function FinancialSubTabs({
   weeklyPeriodData,
   weeklyCashWeeks,
 }: FinancialSubTabsProps) {
+  const phone = usePhoneFrame() !== null;
+  const [view, setView] = React.useState('earnings');
   const subTabsRef = useActiveTabInView();
   // Prefer parent shared bundle; fallback keeps FinancialSubTabs usable alone.
   // When parent already owns the pipeline, skip a second local core fetch.
@@ -116,8 +122,14 @@ export function FinancialSubTabs({
     };
   }, [serverRecon, serverReconLoading]);
 
+  const weekWords = periodFrom ? `${format(periodFrom, 'd MMM')} – ${format(periodTo || periodFrom, 'd MMM')}` : '';
+
   return (
-    <Tabs defaultValue="earnings" className="space-y-6">
+    <Tabs value={view} onValueChange={setView} className="space-y-6">
+      {phone && periodFrom && onFinancialPeriodSelect && view === 'reconciliation' ? (
+        <PhoneWeekIcon from={format(periodFrom, 'yyyy-MM-dd')} to={format(periodTo || periodFrom, 'yyyy-MM-dd')} onSelect={onFinancialPeriodSelect} />
+      ) : null}
+      <PhoneFixed order={5} className="rfd rfd-skin">
       <div ref={subTabsRef}>
       <TabsList aria-label="Money views" className="rff-underline">
         <TabsTrigger value="earnings">Earnings</TabsTrigger>
@@ -127,9 +139,22 @@ export function FinancialSubTabs({
         <TabsTrigger value="reconciliation">Reconciliation</TabsTrigger>
       </TabsList>
       </div>
+      </PhoneFixed>
 
       {/* ── Earnings Sub-Tab ── */}
-      <TabsContent value="earnings" className="space-y-6">
+      <TabsContent value="earnings" className="space-y-6 max-md:space-y-3">
+        {phone ? (
+          <PhoneStats
+            label="Earnings by platform"
+            items={[
+              { label: weekWords ? `Total, ${weekWords}` : 'Total', value: Number.isFinite(platformTotalEarnings) ? formatJMD(platformTotalEarnings, 2) : '—' },
+              ...[...platformBreakdownData]
+                .sort((a, b) => b.value - a.value)
+                .slice(0, 3)
+                .map((d) => ({ label: d.name, value: formatJMD(d.value, 2) })),
+            ]}
+          />
+        ) : (
         <section className="rff-card" aria-labelledby="rff-earn-platform">
           <h2 id="rff-earn-platform" className="rfd-h3 mb-6">Earnings by platform</h2>
           {platformBreakdownData.length > 0 ? (
@@ -197,6 +222,7 @@ export function FinancialSubTabs({
             <StateBox kind="empty" text="No completed trips this settlement week." />
           )}
         </section>
+        )}
 
         <DriverEarningsHistory
           driverId={driverId}
@@ -205,6 +231,11 @@ export function FinancialSubTabs({
           transactions={transactions}
           rangeFrom={periodFrom}
           rangeTo={periodTo}
+          weekPick={
+            phone && periodFrom && onFinancialPeriodSelect ? (
+              <PhoneWeekPick from={format(periodFrom, 'yyyy-MM-dd')} to={format(periodTo || periodFrom, 'yyyy-MM-dd')} onSelect={onFinancialPeriodSelect} />
+            ) : null
+          }
         />
       </TabsContent>
 
@@ -248,6 +279,43 @@ export function FinancialSubTabs({
 
       {/* ── Reconciliation Sub-Tab ── */}
       <TabsContent value="reconciliation" className="space-y-6">
+        {phone ? (
+          <div className="space-y-3">
+            <section className="rff-card" aria-labelledby="rff-recon-uber">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 id="rff-recon-uber" className="text-[16px] font-bold text-[var(--rfd-ink)]">Uber trips and our records</h2>
+                <span className={`rfd-chip rfd-chip-dot rfd-chip-${reconciliationStatus.tone}`}>{reconciliationStatus.label}</span>
+              </div>
+              <PhoneFacts
+                items={[
+                  { label: 'From trips', note: weekWords, value: serverReconLoading ? 'Checking…' : formatJMD(serverRecon?.ssotNet ?? 0, 2) },
+                  { label: 'Our records', note: weekWords, value: serverReconLoading ? 'Checking…' : formatJMD(serverRecon?.ledgerNet ?? 0, 2) },
+                ]}
+              />
+            </section>
+            <section className="rff-card" aria-labelledby="rff-recon-week">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 id="rff-recon-week" className="text-[16px] font-bold text-[var(--rfd-ink)]">Tolls and fuel this week</h2>
+                {thisWeekSharedPeriod ? (
+                  <span className="rfd-chip rfd-chip-dot rfd-chip-neutral capitalize">{String(thisWeekSharedPeriod.status || 'open')}</span>
+                ) : null}
+              </div>
+              {thisWeekSharedPeriod ? (
+                <PhoneFacts
+                  items={[
+                    { label: 'Tolls not paid back', value: formatJMD(Math.max(0, (Number(thisWeekSharedPeriod.tollSpend) || 0) - (Number(thisWeekSharedPeriod.tollReimbursed) || 0)), 2) },
+                    { label: 'Tolls not matched', note: 'Left out of what the driver owes', value: String(Number(thisWeekSharedPeriod.tollUnmatchedCount) || 0), tone: (Number(thisWeekSharedPeriod.tollUnmatchedCount) || 0) > 0 ? 'warn' : undefined },
+                    { label: 'Charged to driver', value: formatJMD(Number(thisWeekSharedPeriod.tollChargedToDriver) || 0, 2) },
+                    { label: 'Fuel', value: formatJMD(Number(thisWeekSharedPeriod.fuelDeduction) || 0, 2) },
+                  ]}
+                />
+              ) : (
+                <p className="rff-sub mt-2">{sharedPeriodsQuery.isLoading ? 'Loading…' : 'No toll or fuel figures for this week yet.'}</p>
+              )}
+            </section>
+          </div>
+        ) : (
+        <>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <Seg
             ariaLabel="Toll cards cover"
@@ -343,6 +411,8 @@ export function FinancialSubTabs({
             </details>
           )}
         </section>
+        </>
+        )}
       </TabsContent>
     </Tabs>
   );

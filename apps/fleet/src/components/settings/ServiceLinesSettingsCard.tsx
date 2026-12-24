@@ -1,6 +1,7 @@
 import React from 'react';
 import { Car, Package } from 'lucide-react';
-import { CardHead, Chip, IconCircle, Panel, SCard } from './settingsLook';
+import { Chip, IconCircle, Panel, SCard } from './settingsLook';
+import { SettingsHead } from './SettingsHead';
 import { useBusinessConfig } from '../auth/BusinessConfigContext';
 
 type ServiceLine = 'rideshare' | 'rush_delivery';
@@ -26,9 +27,9 @@ export function ServiceLinesSettingsCard() {
 
   return (
     <SCard>
-      <CardHead title="Your platforms">
+      <SettingsHead title="Your platforms">
         Platforms enabled for this fleet. Contact Roam to add or remove Rideshare or Deliveries.
-      </CardHead>
+      </SettingsHead>
       <div className="space-y-3">
         {(Object.keys(LINE_META) as ServiceLine[]).map((line) => {
           const meta = LINE_META[line];

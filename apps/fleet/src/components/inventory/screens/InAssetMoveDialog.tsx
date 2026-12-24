@@ -12,7 +12,8 @@ export function InAssetMoveDialog() {
           <div>
             <h2 className="font-headline-md text-headline-md text-on-surface">Move asset</h2>
             <p className="text-[15px] text-on-surface-variant mt-1">
-              Install or reassign {form.assetLabel} to an active fleet vehicle.
+              <span className="max-md:hidden">Install or reassign {form.assetLabel} to an active fleet vehicle.</span>
+              <span className="md:hidden">{form.assetLabel}</span>
             </p>
           </div>
           <button
