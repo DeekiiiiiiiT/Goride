@@ -14,12 +14,22 @@
  * GET  /admin/jaa/place/:placeId/prices     fuel.view    the station sheet's JAA lines
  * POST /admin/jaa/upload                    fuel.check   { csv, fileName, save }: JAA's Fuel Prices file; save false only checks it
  *
+ * POST /admin/jaa/pull                      fuel.check   sign in to JAA with the saved login and get the file (§17)
+ * POST /admin/jaa/pull/held                 fuel.check   { run, save }: answer the file that looked odd
+ * GET  /admin/jaa/settings                  fuel.settings  never holds the password
+ * PUT  /admin/jaa/settings                  fuel.settings  schedule, what to leave out, alerts
+ * PUT  /admin/jaa/login                     fuel.settings  { username, password }: straight into the vault, never logged
+ * DELETE /admin/jaa/login                   fuel.settings
+ * POST /jobs/jaa-pull                       cron secret  the scheduled pull
+ *
  * JAA prices never go into places.price_current or any price report table.
  */
 import type { Hono } from "npm:hono@4.3.11";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
+import type { CronAuthResult } from "../_shared/authorizeCronOrServiceRole.ts";
 import type { FuelCan } from "./fuel_guard.ts";
 import { MAX_FILE, ReportError, readReport } from "./jaa_report.ts";
+import { runJaaPull } from "./jaa_pull.ts";
 
 type Rec = Record<string, unknown>;
 type DbError = { message?: string; code?: string };
@@ -66,6 +76,7 @@ export function registerJaaAdmin(
     admin: () => SupabaseClient;
     can: FuelCan;
     nameOf?: (userId: string) => Promise<string | null>;
+    cron: (req: Request) => Promise<CronAuthResult>;
   },
 ) {
   const db = () => deps.admin().schema("places");
@@ -242,4 +253,87 @@ export function registerJaaAdmin(
       throw err;
     }
   });
+
+  app.post("/admin/jaa/pull", async (c) => {
+    const who = await deps.can(c, "fuel.check");
+    if (who instanceof Response) return who;
+    const r = await runJaaPull(db(), who.id);
+    if ("error" in r) {
+      const e = refusal(r.error, "Couldn't get the prices. Nothing was changed.");
+      return c.json({ error: e.message }, e.status);
+    }
+    return c.json(r);
+  });
+
+  app.post("/admin/jaa/pull/held", async (c) => {
+    const who = await deps.can(c, "fuel.check");
+    if (who instanceof Response) return who;
+    const { run, save } = await bodyOf(c);
+    if (typeof run !== "string" || !UUID.test(run) || typeof save !== "boolean") return c.json({ error: "Say whether to save these prices." }, 400);
+    const { data, error } = await db().rpc("jaa_pull_held", { p_run: run, p_save: save, p_actor: who.id });
+    if (error) {
+      const r = refusal(error, "Couldn't save. Nothing was changed.");
+      return c.json({ error: r.message }, r.status);
+    }
+    return c.json(data as Rec);
+  });
+
+  app.post("/jobs/jaa-pull", async (c) => {
+    const auth = await deps.cron(c.req.raw);
+    if (!auth.ok) return c.json({ error: auth.error }, auth.status);
+    const r = await runJaaPull(db(), "schedule");
+    if ("error" in r) {
+      const e = refusal(r.error, "Couldn't get the prices.");
+      return c.json({ error: e.message }, e.status);
+    }
+    return c.json({ outcome: r.outcome, message: r.message });
+  });
+
+  // deno-lint-ignore no-explicit-any
+  const settings = async (c: any, rpc: string, args: (who: string) => Rec, fallback: string) => {
+    const who = await deps.can(c, "fuel.settings");
+    if (who instanceof Response) return who;
+    const { error } = await db().rpc(rpc, args(who.id));
+    if (error) {
+      const r = refusal(error, fallback);
+      return c.json({ error: r.message }, r.status);
+    }
+    return c.json({ ok: true });
+  };
+
+  app.get("/admin/jaa/settings", async (c) => {
+    const who = await deps.can(c, "fuel.settings");
+    if (who instanceof Response) return who;
+    const { data, error } = await db().rpc("jaa_settings_get");
+    if (error) return c.json({ error: refusal(error, "Couldn't load JAA settings.").message }, 500);
+    return c.json(data as Rec);
+  });
+
+  app.put("/admin/jaa/settings", async (c) => {
+    const p = settingsOf(await bodyOf(c));
+    if (typeof p === "string") return c.json({ error: p }, 400);
+    return await settings(c, "jaa_settings_save", (who) => ({ p, p_actor: who }), "Couldn't save. Nothing was changed.");
+  });
+
+  app.put("/admin/jaa/login", async (c) => {
+    const b = await bodyOf(c);
+    const username = text(b.username, 200);
+    // A password may start or end with a space.
+    const password = typeof b.password === "string" ? b.password : "";
+    if (!username || !password || password.length > 200) return c.json({ error: "Type the JAA username and password." }, 400);
+    return await settings(c, "jaa_login_save", (who) => ({ p_username: username, p_password: password, p_actor: who }), "Couldn't save the login. Nothing was changed.");
+  });
+  app.delete("/admin/jaa/login", (c) => settings(c, "jaa_login_forget", (who) => ({ p_actor: who }), "Couldn't remove the login. Nothing was changed."));
+}
+
+const words = (v: unknown) => (Array.isArray(v) && v.length <= 100 && v.every((x) => typeof x === "string" && x.length > 0 && x.length <= 120) ? [...new Set(v as string[])] : null);
+/** The settings, checked, or what's wrong with them. */
+export function settingsOf(b: Rec): Rec | string {
+  const bad = "These settings aren't right. Refresh the page and try again.";
+  const days = Array.isArray(b.days) && b.days.every((d) => Number.isInteger(d) && d >= 0 && d <= 6) ? [...new Set(b.days as number[])] : null;
+  if (days && !days.length) return "Pick at least one day.";
+  if (typeof b.at_time !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(b.at_time)) return "Pick a time.";
+  const skip = [words(b.skip_fuels), words(b.skip_parishes), words(b.skip_companies)];
+  if (!days || skip.includes(null) || typeof b.schedule_on !== "boolean" || typeof b.tell_failed !== "boolean") return bad;
+  return { schedule_on: b.schedule_on, days, at_time: b.at_time, skip_fuels: skip[0], skip_parishes: skip[1], skip_companies: skip[2], tell_failed: b.tell_failed };
 }

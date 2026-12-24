@@ -46,6 +46,7 @@ export function resetJaa() {
   sql(readFileSync(join(__dirname, "..", "supabase", "seeds", "testcopy_jaa.sql"), "utf8"));
   undoAll();
   sql("delete from places.jaa_site; delete from places.jaa_batch;");
+  sql("delete from places.jaa_pull_run; select places.jaa_login_forget('testcopy'); update places.jaa_pull set schedule_on = false, days = '{0,1,2,3,4,5,6}', at_time = '07:00', skip_fuels = '{}', skip_parishes = '{}', skip_companies = '{}', tell_failed = true; select private.jaa_schedule();");
   sql("delete from places.place where name like 'TC JAA Added%';");
   // Pretend parishes left by the price checks (stationChecksTestcopy.ts): without a map, Jamaica's box decides a pin.
   sql("delete from geo.boundaries where admin_level = 1 and current_version_id is null and pcode in ('JM14', 'JM12');");

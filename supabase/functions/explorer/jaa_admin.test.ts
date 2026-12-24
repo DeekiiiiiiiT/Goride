@@ -71,6 +71,7 @@ function appWith(calls: Calls, opts: { rpc?: (n: string) => { data?: unknown; er
       roleNames: async (id) => [id.replace("user-", "")],
     }),
     nameOf: async () => "Dee",
+    cron: async (r) => (r.headers.get("x-fleet-cron-secret") === "key" ? { ok: true } : { ok: false, status: 403, error: "Forbidden" }),
   });
   return app;
 }
@@ -152,4 +153,72 @@ Deno.test("export: a name can't run as a formula", async () => {
   const app = appWith([], { rpc: () => ({ data: { rows: [{ station_name: "+BAD", price: 200, price_date: "2026-12-14", state: "filling" }] } }) });
   const csv = await (await send(app, "/admin/jaa/prices/export?fuel=diesel", "platform_analyst")).text();
   assert(csv.includes(`"'+BAD"`) && csv.includes("JAA price date") && csv.includes("Filling the gap"));
+});
+
+// ---- The saved login and pulls (§17) -------------------------------------------------------------
+const as = (app: Hono, method: string, path: string, role: string, body?: unknown) =>
+  app.request(path, { method, headers: role ? { Authorization: `Bearer ${role}` } : {}, body: body === undefined ? undefined : JSON.stringify(body) });
+const SET = { schedule_on: true, days: [4], at_time: "07:00", skip_fuels: [], skip_parishes: ["Portland"], skip_companies: [], tell_failed: true };
+
+Deno.test("login and settings: the owner only; the password goes to one database call and nowhere else", async () => {
+  const calls: Calls = [];
+  const app = appWith(calls);
+  for (const role of ["platform_support", "platform_analyst"]) {
+    assertEquals((await as(app, "GET", "/admin/jaa/settings", role)).status, 403);
+    assertEquals((await as(app, "PUT", "/admin/jaa/settings", role, SET)).status, 403);
+    assertEquals((await as(app, "PUT", "/admin/jaa/login", role, { username: "a", password: "b" })).status, 403);
+    assertEquals((await as(app, "DELETE", "/admin/jaa/login", role)).status, 403);
+  }
+  assertEquals((await as(app, "PUT", "/admin/jaa/login", "", { username: "a", password: "b" })).status, 401);
+  assertEquals(calls.length, 0);
+  const res = await as(app, "PUT", "/admin/jaa/login", "platform_owner", { username: " roam ", password: " p w " });
+  assertEquals(await res.json(), { ok: true });
+  assertEquals(calls, [{ name: "jaa_login_save", args: { p_username: "roam", p_password: " p w ", p_actor: "user-platform_owner" } }]);
+  for (const bad of [{}, { username: "a" }, { username: "", password: "b" }, { username: "a", password: 5 }, { username: "a", password: "x".repeat(201) }]) {
+    assertEquals((await as(app, "PUT", "/admin/jaa/login", "platform_owner", bad)).status, 400);
+  }
+  assertEquals(calls.length, 1);
+});
+
+Deno.test("settings: only whole, sensible settings are saved", async () => {
+  const calls: Calls = [];
+  const app = appWith(calls);
+  assertEquals((await as(app, "PUT", "/admin/jaa/settings", "platform_owner", { ...SET, other: 1 })).status, 200);
+  assertEquals(calls[0].args.p, SET);
+  for (const bad of [{ days: [] }, { days: [7] }, { days: "4" }, { at_time: "25:00" }, { at_time: "7:00" }, { schedule_on: "yes" }, { skip_fuels: [1] }, { skip_parishes: null }, { tell_failed: undefined }]) {
+    assertEquals((await as(app, "PUT", "/admin/jaa/settings", "platform_owner", { ...SET, ...bad })).status, 400, JSON.stringify(bad));
+  }
+  assertEquals(calls.length, 1);
+});
+
+Deno.test("pull: every way it can end closes the run, and the schedule needs its key", async () => {
+  const pull = async (fetched: unknown, role = "platform_support") => {
+    const calls: Calls = [];
+    const app = appWith(calls, {
+      rpc: (n) => n === "jaa_pull_start" ? { data: ID } : n === "jaa_fetch_report" ? (fetched as { data?: unknown }) : n === "jaa_pull_finish" ? { data: { outcome: "saved", message: null, result: {} } } : {},
+    });
+    const res = await as(app, "POST", "/admin/jaa/pull", role, {});
+    return { status: res.status, body: await res.json(), names: calls.map((c) => c.name) };
+  };
+  assertEquals((await pull({ data: { csv: file(line()) } }, "platform_analyst")).status, 403);
+  const good = await pull({ data: { csv: file(line()) } });
+  assertEquals([good.body.outcome, good.names], ["saved", ["jaa_pull_start", "jaa_fetch_report", "jaa_pull_finish"]]);
+  for (const [fetched, words] of [
+    [{ data: { reason: "refused" } }, "didn't accept"],
+    [{ data: { reason: "changed" } }, "has changed"],
+    [{ data: { reason: "new_login" } }, "Try again"],
+    [{ data: { reason: "site_down" } }, "didn't answer"],
+    [{ error: { message: "statement timeout", code: "57014" } }, "didn't answer"],
+    [{ data: { csv: "a,b\n1,2" } }, "isn't JAA's"],
+  ] as const) {
+    const r = await pull(fetched);
+    assertEquals([r.status, r.body.outcome, r.names.at(-1)], [200, "failed", "jaa_pull_fail"]);
+    assert(r.body.message.includes(words), r.body.message);
+  }
+  const calls: Calls = [];
+  const busy = appWith(calls, { rpc: () => ({ error: { message: "Roam is already getting the prices.", code: "P0409" } }) });
+  assertEquals((await as(busy, "POST", "/admin/jaa/pull", "platform_owner", {})).status, 409);
+  assertEquals((await busy.request("/jobs/jaa-pull", { method: "POST" })).status, 403);
+  assertEquals(calls.length, 1);
+  assertEquals((await busy.request("/jobs/jaa-pull", { method: "POST", headers: { "x-fleet-cron-secret": "key" } })).status, 409);
 });

@@ -12,6 +12,33 @@ export type JaaOverview = {
   batch: { uploaded_at: string | null; newest_price_date: string | null; row_count: number; site_count: number } | null;
   /** The newest JAA price is from before this Petrojam week, or there is no file yet. */
   due: boolean;
+  pull: JaaPullState | null;
+};
+export type JaaLogin = "none" | "unchecked" | "ok" | "refused";
+export type JaaPullState = {
+  login: JaaLogin;
+  schedule_on: boolean;
+  /** 0 is Sunday. */
+  days: number[];
+  at_time: string;
+  skip_fuels: string[];
+  last: { run: string; outcome: "running" | "saved" | "same" | "held" | "failed"; message: string | null; at: string; by_schedule: boolean; result: JaaUpload | null } | null;
+};
+export type JaaPulled = { run?: string; outcome: "saved" | "same" | "held" | "failed"; message: string | null; result: JaaUpload | null };
+export type JaaSettings = {
+  username: string | null;
+  login_state: JaaLogin;
+  login_at: string | null;
+  schedule_on: boolean;
+  days: number[];
+  at_time: string;
+  skip_fuels: string[];
+  skip_parishes: string[];
+  skip_companies: string[];
+  tell_failed: boolean;
+  fuels: string[];
+  parishes: string[];
+  companies: string[];
 };
 export type JaaRow = { id: string; station_name: string; company: string; address: string | null; parish: string | null; status: JaaStatus; badge: JaaBadge | null; listed: boolean; fuels: string[] };
 export type JaaList = { total: number; ids: string[]; rows: JaaRow[]; parishes: string[]; companies: string[]; page: number; pageSize: number };
@@ -89,6 +116,8 @@ async function ask(path: string, init: RequestInit | undefined, fallback: string
   return res;
 }
 const get = async <T,>(path: string, fallback: string) => (await ask(path, undefined, fallback)).json() as Promise<T>;
+const send = async <T,>(method: string, path: string, body: unknown, fallback: string) =>
+  (await ask(path, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }, fallback)).json() as Promise<T>;
 const post = async <T,>(path: string, body: unknown, fallback: string) => (await ask(path, { method: "POST", body: JSON.stringify(body) }, fallback)).json() as Promise<T>;
 const query = (o: Record<string, string | number>) => {
   const q = new URLSearchParams();
@@ -105,6 +134,14 @@ export const exportPrices = async (s: PriceQuery) => (await ask(`prices/export?$
 /** save false: only checks the file and says what's in it. */
 export const uploadReport = (fileName: string, csv: string, save: boolean) =>
   post<JaaUpload>("upload", { fileName, csv, save }, save ? "Couldn't save the file. Try again: the same file is never saved twice." : "Couldn't check the file. Nothing was changed.");
+/** Roam's server signs in to JAA with the saved login; about 20 seconds. */
+export const pullPrices = () => post<JaaPulled>("pull", {}, "Couldn't get the prices. Refresh the page to see if they came in.");
+export const answerHeld = (run: string, save: boolean) => post<JaaUpload>("pull/held", { run, save }, "Couldn't save. Nothing was changed.");
+export const getSettings = () => get<JaaSettings>("settings", "Couldn't load JAA settings.");
+export const saveSettings = (s: Pick<JaaSettings, "schedule_on" | "days" | "at_time" | "skip_fuels" | "skip_parishes" | "skip_companies" | "tell_failed">) =>
+  send<{ ok: true }>("PUT", "settings", s, "Couldn't save. Nothing was changed.");
+export const saveLogin = (username: string, password: string) => send<{ ok: true }>("PUT", "login", { username, password }, "Couldn't save the login. Nothing was changed.");
+export const forgetLogin = () => send<{ ok: true }>("DELETE", "login", undefined, "Couldn't remove the login. Nothing was changed.");
 export const linkSite = (id: string, placeId: string) => post<{ ok: true }>(`stations/${id}/link`, { placeId }, "Couldn't save. Nothing was changed.");
 export const skipSite = (id: string, reason: SkipReason, note: string) => post<{ ok: true }>(`stations/${id}/skip`, { reason, note }, "Couldn't skip. Nothing was changed.");
 export const sameSite = (id: string, siteId: string) => post<{ ok: true }>(`stations/${id}/same-as`, { siteId }, "Couldn't save. Nothing was changed.");

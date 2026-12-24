@@ -219,16 +219,114 @@ BEGIN
   PERFORM pg_temp.must(places.jaa_file_due() AND (places.jaa_overview()->>'due')::boolean, 'a new file is due');
 END $$;
 
+-- The saved login (§17): the password is only in the vault, and nothing shows it.
+CREATE OR REPLACE FUNCTION pg_temp.raises(q text, words text) RETURNS void LANGUAGE plpgsql AS $f$
+BEGIN
+  EXECUTE q;
+  RAISE EXCEPTION 'should have been refused: %', q USING errcode = 'XX000';
+EXCEPTION WHEN raise_exception OR sqlstate 'P0409' THEN
+  IF sqlerrm NOT LIKE '%' || words || '%' THEN RAISE EXCEPTION 'wrong words: %', sqlerrm; END IF;
+END $f$;
+DO $$
+DECLARE sid uuid;
+BEGIN
+  PERFORM pg_temp.raises($q$SELECT places.jaa_pull_start('tester')$q$, 'Save the JAA login first');
+  PERFORM pg_temp.raises($q$SELECT places.jaa_login_save(' ', 'x', 'tester')$q$, 'Type the JAA username');
+  PERFORM places.jaa_login_save(' roam ', 'jt pass one', 'tester');
+  SELECT secret_id INTO sid FROM places.jaa_pull;
+  PERFORM pg_temp.must((SELECT decrypted_secret FROM vault.decrypted_secrets WHERE id = sid) = 'jt pass one', 'in the vault');
+  PERFORM places.jaa_login_save('roam', 'jt pass two', 'tester');
+  PERFORM pg_temp.must((SELECT secret_id FROM places.jaa_pull) = sid AND (SELECT decrypted_secret FROM vault.decrypted_secrets WHERE id = sid) = 'jt pass two', 'changed in place');
+  PERFORM pg_temp.must((places.jaa_settings_get() || places.jaa_overview() || (SELECT to_jsonb(p) FROM places.jaa_pull p))::text NOT LIKE '%jt pass%', 'never shown');
+  PERFORM pg_temp.must(places.jaa_overview()::text NOT LIKE '%"roam"%', 'the username is for the owner only');
+END $$;
+
+-- The schedule: Jamaica's day and time as the job's UTC line; there only while it can work.
+DO $$
+DECLARE base jsonb := '{"schedule_on":true,"days":[6,1],"at_time":"20:30","skip_fuels":[],"skip_parishes":[],"skip_companies":[],"tell_failed":true}';
+BEGIN
+  PERFORM pg_temp.must(private.jaa_cron_line('{4}', '07:00') = '0 12 * * 4', 'morning');
+  PERFORM pg_temp.must(private.jaa_cron_line('{6,1}', '20:30') = '30 1 * * 0,2', 'evening is the next day in UTC');
+  PERFORM places.jaa_settings_save(base, 'tester');
+  PERFORM pg_temp.must((SELECT schedule FROM cron.job WHERE jobname = 'jaa-pull') = '30 1 * * 0,2', 'one job');
+  UPDATE places.jaa_pull SET login_state = 'refused'; PERFORM private.jaa_schedule();
+  PERFORM pg_temp.must(NOT EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'jaa-pull'), 'a refused login stops the schedule');
+  PERFORM pg_temp.raises($q$SELECT places.jaa_pull_start('schedule')$q$, 'didn''t accept');
+  PERFORM places.jaa_login_save('roam', 'jt pass three', 'tester');
+  PERFORM pg_temp.must(EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'jaa-pull'), 'a new login starts it again');
+  PERFORM places.jaa_settings_save(base || '{"schedule_on":false}', 'tester');
+  PERFORM pg_temp.must(NOT EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'jaa-pull'), 'switched off');
+  PERFORM pg_temp.raises(format('SELECT places.jaa_settings_save(%L, ''tester'')', base || '{"days":[]}'), 'at least one day');
+  PERFORM pg_temp.raises(format('SELECT places.jaa_settings_save(%L, ''tester'')', base || jsonb_build_object('skip_fuels', places.jaa_settings_get()->'fuels')), 'at least one fuel');
+END $$;
+
+-- Pulls: one at a time, a stuck one is let go, an odd file waits for a person.
+DO $$
+DECLARE run uuid; v jsonb; rows jsonb; n int;
+BEGIN
+  run := places.jaa_pull_start('tester');
+  PERFORM pg_temp.raises($q$SELECT places.jaa_pull_start('schedule')$q$, 'already getting');
+  UPDATE places.jaa_pull_run SET started_at = now() - interval '6 minutes' WHERE id = run;
+  run := places.jaa_pull_start('schedule');
+  PERFORM pg_temp.must((SELECT count(*) FROM places.jaa_pull_run WHERE outcome = 'failed') = 1, 'the stuck one is closed');
+  PERFORM places.jaa_pull_fail(run, 'JAA is down');
+  PERFORM pg_temp.must(places.jaa_pull_alert() = 'failed', 'told');
+  UPDATE places.jaa_pull SET tell_failed = false;
+  PERFORM pg_temp.must(places.jaa_pull_alert() IS NULL, 'not told');
+  UPDATE places.jaa_pull SET tell_failed = true;
+
+  DELETE FROM places.jaa_site; DELETE FROM places.jaa_batch;
+  SELECT jsonb_agg(jsonb_build_object('company', 'RUBIS', 'station', 'JP ' || i, 'address', i || ' TEST ROAD', 'parish', CASE WHEN i > 15 THEN 'Portland' ELSE 'St. Ann' END,
+    'fuel', f, 'price', '200', 'price_date', pg_temp.today(1))) INTO rows FROM generate_series(1, 20) i, unnest(ARRAY['E10 - 87', 'E10 - 90', 'Diesel', 'ULSD']) f;
+  v := places.jaa_pull_finish(places.jaa_pull_start('tester'), rows);
+  PERFORM pg_temp.must(v->>'outcome' = 'held' AND v->>'message' LIKE 'This is the first file%' AND NOT EXISTS (SELECT 1 FROM places.jaa_batch), 'the first file waits');
+  PERFORM pg_temp.must(places.jaa_pull_alert() = 'held', 'told it waits');
+  PERFORM pg_temp.raises($q$SELECT places.jaa_pull_held(gen_random_uuid(), true, 'tester')$q$, 'already answered');
+  v := places.jaa_pull_held((v->>'run')::uuid, true, 'tester');
+  PERFORM pg_temp.must(v->>'outcome' = 'saved' AND (SELECT count(*) FROM places.jaa_price) = 80 AND places.jaa_pull_alert() IS NULL, 'a person saves it');
+  PERFORM pg_temp.raises($q$SELECT places.jaa_pull_held((SELECT id FROM places.jaa_pull_run ORDER BY started_at DESC LIMIT 1), true, 'tester')$q$, 'already answered');
+  PERFORM pg_temp.must(places.jaa_pull_finish(places.jaa_pull_start('tester'), rows)->>'outcome' = 'same', 'the same file');
+  v := places.jaa_pull_finish(places.jaa_pull_start('schedule'), (SELECT jsonb_agg(r || jsonb_build_object('price', '205', 'price_date', pg_temp.today())) FROM jsonb_array_elements(rows) r));
+  PERFORM pg_temp.must(v->>'outcome' = 'saved' AND (SELECT count(*) FROM places.jaa_batch) = 2, 'a normal file saves itself');
+  v := places.jaa_pull_finish(places.jaa_pull_start('schedule'), (SELECT jsonb_agg(r || jsonb_build_object('price', '240', 'price_date', pg_temp.today())) FROM jsonb_array_elements(rows) r));
+  PERFORM pg_temp.must(v->>'outcome' = 'held' AND v->>'message' LIKE '%87 went from about J$205 to J$240%', 'a big jump waits: ' || v::text);
+  PERFORM places.jaa_pull_held((v->>'run')::uuid, false, 'tester');
+  PERFORM pg_temp.must((SELECT count(*) FROM places.jaa_batch) = 2 AND NOT EXISTS (SELECT 1 FROM places.jaa_pull_run WHERE held_rows IS NOT NULL), 'thrown away');
+  v := places.jaa_pull_finish(places.jaa_pull_start('schedule'), (SELECT jsonb_agg(r || jsonb_build_object('price', '206', 'price_date', pg_temp.today())) FROM jsonb_array_elements(rows) r WHERE r->>'station' NOT IN ('JP 1', 'JP 2', 'JP 3')));
+  PERFORM pg_temp.must(v->>'outcome' = 'held' AND v->>'message' LIKE '3 stations are missing%', 'missing stations wait');
+  v := places.jaa_pull_finish(places.jaa_pull_start('schedule'), (SELECT jsonb_agg(r) FROM jsonb_array_elements(rows) r WHERE r->>'fuel' <> 'ULSD'));
+  PERFORM pg_temp.must(v->>'outcome' = 'failed' AND v->>'message' LIKE '%no prices for ULSD%' AND (SELECT count(*) FROM places.jaa_batch) = 2, 'a bad file changes nothing');
+
+  -- Leaving out: at once, both ways, and the file itself stays whole.
+  UPDATE places.jaa_pull SET skip_parishes = '{Portland}', skip_fuels = '{ULSD}';
+  PERFORM pg_temp.must((places.jaa_overview()->'counts'->>'todo')::int = 15 AND (places.jaa_site_list()->>'total')::int = 15, 'parish left out');
+  PERFORM pg_temp.must((SELECT count(*) FROM places.jaa_price_state()) = 45 AND (places.jaa_price_list('ulsd')->>'total')::int = 0, 'fuel left out');
+  PERFORM pg_temp.must(places.jaa_settings_get()->'parishes' = '["Portland", "St. Ann"]' AND (SELECT count(*) FROM places.jaa_price p JOIN (SELECT batch_id FROM places.jaa_batch ORDER BY read_at DESC LIMIT 1) b USING (batch_id)) = 80, 'still offered, still stored');
+  UPDATE places.jaa_pull SET skip_parishes = '{}', skip_fuels = '{}', skip_companies = '{RUBIS}';
+  PERFORM pg_temp.must((places.jaa_overview()->'counts'->>'todo')::int = 0, 'brand left out');
+  UPDATE places.jaa_pull SET skip_companies = '{}';
+  PERFORM pg_temp.must((places.jaa_overview()->'counts'->>'todo')::int = 20, 'back again');
+
+  PERFORM places.jaa_login_forget('tester');
+  SELECT count(*) INTO n FROM vault.secrets WHERE name = 'jaa_login_password';
+  PERFORM pg_temp.must(n = 0 AND (SELECT login_state = 'none' AND username IS NULL FROM places.jaa_pull), 'forgotten for good');
+END $$;
+
+-- The password only ever goes to JAA.
+DO $$ BEGIN
+  PERFORM pg_temp.must(pg_get_functiondef('private.jaa_ask(text,text,jsonb,text)'::regprocedure) LIKE '%private.jaa_origin() || p_path%', 'one address');
+END $$;
+
 -- Only the server can reach it.
 DO $$
 DECLARE r text; t text; f record;
 BEGIN
   FOREACH r IN ARRAY ARRAY['anon', 'authenticated'] LOOP
-    FOREACH t IN ARRAY ARRAY['jaa_batch', 'jaa_site', 'jaa_price'] LOOP
+    FOREACH t IN ARRAY ARRAY['jaa_batch', 'jaa_site', 'jaa_price', 'jaa_pull', 'jaa_pull_run'] LOOP
       PERFORM pg_temp.must(NOT has_table_privilege(r, 'places.' || t, 'SELECT, INSERT, UPDATE, DELETE'), r || ' on ' || t);
       PERFORM pg_temp.must((SELECT relrowsecurity FROM pg_class WHERE oid = ('places.' || t)::regclass), 'row rules on ' || t);
     END LOOP;
-    FOR f IN SELECT p.oid FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE (n.nspname = 'places' AND p.proname LIKE 'jaa\_%') LOOP
+    FOR f IN SELECT p.oid FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE (n.nspname = 'places' AND p.proname LIKE 'jaa\_%') OR (n.nspname = 'private' AND (p.proname LIKE 'jaa\_%' OR p.proname = 'invoke_jaa_pull')) LOOP
       PERFORM pg_temp.must(NOT has_function_privilege(r, f.oid, 'EXECUTE'), r || ' runs ' || f.oid::regprocedure);
     END LOOP;
   END LOOP;

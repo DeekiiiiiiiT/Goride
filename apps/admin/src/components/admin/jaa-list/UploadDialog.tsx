@@ -168,7 +168,7 @@ export function UploadDialog({ onClose, onSaved }: { onClose: () => void; onSave
   );
 }
 
-function Found({ r }: { r: JaaUpload }) {
+export function Found({ r }: { r: JaaUpload }) {
   const fresh = r.this_week ?? 0;
   return (
     <div className="space-y-3" role="status">

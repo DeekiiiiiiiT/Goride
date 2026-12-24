@@ -48,7 +48,15 @@ export function needsFor(d: FuelOverview, todayIso: string): Need[] {
       page: "fuel-prices",
       params: {},
     },
-    { key: "jaa", icon: <Upload size={20} />, tint: "#e0f2fe", title: "JAA prices file due", count: d.needs.jaa_file ? 1 : 0, page: "fuel-jaa", params: {} },
+    {
+      key: "jaa",
+      icon: <Upload size={20} />,
+      tint: "#e0f2fe",
+      title: d.needs.jaa_pull === "held" ? "JAA prices look odd" : d.needs.jaa_pull === "failed" ? "JAA price pull failed" : "JAA prices file due",
+      count: d.needs.jaa_pull || d.needs.jaa_file ? 1 : 0,
+      page: "fuel-jaa",
+      params: {},
+    },
   ];
   return rows.filter((r) => r.count > 0);
 }
