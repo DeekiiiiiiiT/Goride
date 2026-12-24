@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { plugSend, publicGet } from '../api';
-import { catalogVariant } from '../shell/facts';
+import { carQuery, openCar } from '../live/stock';
 import { EmptyGarageScreen } from './generated/EmptyGarageScreen';
 import { EmptyInboxScreen } from './generated/EmptyInboxScreen';
 import { ExploreLoadingScreen } from './generated/ExploreLoadingScreen';
@@ -68,14 +68,13 @@ export function SavedGate() {
 export function PartsGate() {
   const [soon, setSoon] = useState<boolean | null>(null);
   useEffect(() => {
-    const variant = catalogVariant();
-    if (!variant) {
-      setSoon(true);
-      return;
-    }
-    void publicGet<{ comingSoon?: boolean; parts?: unknown[] }>(`/parts?variant=${encodeURIComponent(variant)}`)
-      .then((body) => setSoon(Boolean(body.comingSoon) || (body.parts || []).length === 0))
-      .catch(() => setSoon(true));
+    void openCar().then((car) => {
+      const query = carQuery(car);
+      if (!query) return setSoon(true);
+      return publicGet<{ comingSoon?: boolean; parts?: unknown[] }>(`/parts?${query}`)
+        .then((body) => setSoon(Boolean(body.comingSoon) || (body.parts || []).length === 0))
+        .catch(() => setSoon(true));
+    });
   }, []);
   if (soon == null) return <ExploreLoadingScreen />;
   if (soon) return <PartsComingSoonScreen />;

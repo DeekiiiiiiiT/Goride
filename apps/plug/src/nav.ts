@@ -59,6 +59,7 @@ export function tabFor(path: string, current: PlugTab | null): PlugTab | null {
   if (path === '/contributions' || path.startsWith('/contributions/')) {
     return current || 'explore';
   }
+  if (path === '/parts/find') return 'explore';
   if (path.startsWith('/garage') || path.startsWith('/parts')) return 'garage';
   if (
     path.startsWith('/map')
@@ -95,6 +96,7 @@ export function fallbackFor(path: string): string {
   }
   if (/^\/garage\/[^/]+$/.test(path) && path !== '/garage/add' && path !== '/garage/added') return '/garage';
   if (path === '/parts') return '/garage';
+  if (path === '/parts/find') return '/explore';
   if (path.startsWith('/parts/')) return '/parts';
   if (path === '/map/pin') return '/map';
   if (path === '/map/details') return '/map/pin';
@@ -122,7 +124,11 @@ const GATED = [
   '/inbox',
 ];
 
+/** Anyone may look for a part and see who has it. */
+const openPart = (path: string) => path.startsWith('/parts/') && !['/parts/results', '/parts/soon'].includes(path);
+
 export function pathNeedsAccount(path: string): boolean {
+  if (openPart(path)) return false;
   if (path === '/garage/add' || path.startsWith('/garage/add/')) return false;
   return GATED.some((prefix) => path === prefix || path.startsWith(`${prefix}/`) || path.startsWith(prefix));
 }

@@ -317,6 +317,8 @@ export function createApp(deps: Deps) {
     c.json(await call("save_shop", { ...who(c), p_shop: null, d: await readBody(c, body.addShop), p_key: key(c) }), 201));
   app.patch("/b/:business/shops/:id", async (c) =>
     c.json(await call("save_shop", { ...who(c), p_shop: param(c, "id"), d: await readBody(c, body.editShop), p_key: key(c) })));
+  app.put("/b/:business/shops/:id/plug", async (c) =>
+    c.json(await call("set_shop_plug", { ...who(c), p_shop: param(c, "id"), d: await readBody(c, body.shopPlug), p_key: key(c) })));
   app.post("/b/:business/shops/:id/close", async (c) => {
     await readBody(c, body.none);
     return c.json(await call("close_shop", { ...who(c), p_shop: param(c, "id"), p_key: key(c) }));
@@ -592,6 +594,15 @@ export function createApp(deps: Deps) {
       return c.json(await call("admin_set_status", { ...who(c), p_action: what, p_reason: "reason" in b ? b.reason : null, p_key: key(c) }));
     });
   }
+  /** Shops whose name or pin waits for Roam. */
+  app.get("/admin/shops-to-check", async (c) => {
+    const f = readQuery(c, query.shopsToCheck);
+    return c.json({ shops: await call("admin_shops_to_check", { p_actor: c.get("me").id, p_business: f.business ?? null }) });
+  });
+  app.post("/admin/shops-to-check", async (c) => {
+    const b = await readBody(c, body.checkShop);
+    return c.json(await call("admin_check_shop", { p_actor: c.get("me").id, p_shop: b.shopId, p_answer: b.answer, p_place: b.place ?? null, p_seen: b.seen, p_reason: b.reason ?? null, p_key: key(c) }));
+  });
   app.get("/admin/stock", async (c) => {
     const f = readQuery(c, query.adminStock);
     await limit(`find:${c.get("me").id}`, 60, 60, "That's a lot of searches. Wait a minute.");

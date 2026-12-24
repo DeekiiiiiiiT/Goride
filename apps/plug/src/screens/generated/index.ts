@@ -45,8 +45,6 @@ export { FuelSpendScreen } from './FuelSpendScreen';
 export { DocumentsScreen } from './DocumentsScreen';
 export { DocumentReminderScreen } from './DocumentReminderScreen';
 export { PartsCategoriesScreen } from './PartsCategoriesScreen';
-export { PartsResultsScreen } from './PartsResultsScreen';
-export { PartDetailScreen } from './PartDetailScreen';
 export { PartsComingSoonScreen } from './PartsComingSoonScreen';
 export { ChooseTypeScreen } from './ChooseTypeScreen';
 export { PlacePinScreen } from './PlacePinScreen';

@@ -19,8 +19,8 @@ export function SearchScreen() {
             <span className={"material-symbols-outlined text-[20px] text-on-surface-variant absolute left-3 pointer-events-none"}>
               search
             </span>
-            <input onClick={onPlugClick} aria-label={"Search query"} className={"w-full h-11 pl-10 pr-10 rounded-full bg-surface-container-lowest text-on-surface font-body-md placeholder:text-outline border border-outline-variant/60 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary shadow-sm"} placeholder={"Search tolls, highways, exits..."} type={"search"} defaultValue={"Highway 2000"} data-act={"input"} />
-            <button onClick={onPlugClick} aria-label={"Clear search"} className={"absolute right-1 w-9 h-9 flex items-center justify-center rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container active:bg-surface-container-high transition-colors"} type={"button"} data-act={"close"} data-way-out={"back"}>
+            <input onClick={onPlugClick} aria-label={"Search query"} className={"w-full h-12 pl-10 pr-12 rounded-full bg-surface-container-lowest text-on-surface font-body-md placeholder:text-outline border border-outline-variant/60 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary shadow-sm"} placeholder={"Search tolls, highways, exits..."} type={"search"} defaultValue={"Highway 2000"} data-act={"input"} />
+            <button onClick={onPlugClick} aria-label={"Clear search"} className={"absolute right-0 w-12 h-12 flex items-center justify-center rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container active:bg-surface-container-high transition-colors"} type={"button"} data-act={"close"} data-way-out={"back"}>
               <span className={"material-symbols-outlined text-[18px]"}>
                 close
               </span>

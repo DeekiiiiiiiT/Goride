@@ -152,6 +152,9 @@ export function registerHttpStatus(message: string): 400 | 403 | 404 | 409 | 500
 }
 
 function ownerRefusal(err: unknown, fallback: string): { message: string; status: 400 | 403 | 404 | 409 | 500 } {
+  // The database keeps a Plug Partners shop's facts for its store, and says so in plain words.
+  const kept = err as { code?: string; message?: string } | null;
+  if (kept?.code === "PT409" && kept.message) return { message: kept.message, status: 409 };
   const message = err instanceof Error ? err.message : fallback;
   const tagged = err as { status?: number };
   if (tagged?.status === 400 || tagged?.status === 403 || tagged?.status === 404 || tagged?.status === 409 || tagged?.status === 500) {

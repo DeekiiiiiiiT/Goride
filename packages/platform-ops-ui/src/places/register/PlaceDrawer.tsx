@@ -53,6 +53,9 @@ export function PlaceDrawer({
   const [editing, setEditing] = useState(false);
   const [merging, setMerging] = useState(false);
   const place = detail.place;
+  // A Plug Partners shop is kept by its store. The database refuses changes from here, so nothing here offers one.
+  const keptByStore = place.origin_app === "plug_partners";
+  const canChange = canWrite && !keptByStore;
   const chips = issueChips({
     id: place.id,
     name: place.name,
@@ -100,8 +103,9 @@ export function PlaceDrawer({
               </button>
             ))}
           </div>
+          {keptByStore ? <p className="mx-4 mt-3 flex items-center gap-2 rounded-lg bg-surface-container px-3 py-2 text-xs text-on-surface"><span aria-hidden="true" className="material-symbols-outlined text-base">storefront</span>Kept in Roam Plug Partners. Change it there.</p> : null}
           <div className="flex-1 overflow-auto">
-            {tab === "overview" ? <PlaceOverviewTab detail={detail} onConfirmPin={() => onSaved({ pinState: "confirmed", reason: "Confirm pin" })} /> : null}
+            {tab === "overview" ? <PlaceOverviewTab detail={detail} onConfirmPin={keptByStore ? undefined : () => onSaved({ pinState: "confirmed", reason: "Confirm pin" })} /> : null}
             {tab === "facilities" ? <PlaceFacilitiesTab detail={detail} /> : null}
             {tab === "aliases" ? <PlaceAliasesTab detail={detail} /> : null}
             {tab === "prices" ? <PlacePricesTab detail={detail} /> : null}
@@ -113,9 +117,9 @@ export function PlaceDrawer({
             ) : null}
           </div>
           <div className="flex justify-end gap-2 border-t border-surface-container px-4 py-3">
-            {duplicate && canWrite ? <button type="button" className="text-xs text-secondary" onClick={() => setMerging(true)}>Merge</button> : null}
-            {canWrite ? <button type="button" className="rounded-lg bg-surface-container px-3 py-2 text-xs font-semibold" onClick={() => setEditing(true)}>Edit</button> : null}
-            {canWrite ? <button type="button" className="rounded-lg bg-secondary px-3 py-2 text-xs font-semibold text-on-secondary" onClick={() => onSaved({ verify: true, reason: "Verified" })}>Verify</button> : null}
+            {duplicate && canChange ? <button type="button" className="text-xs text-secondary" onClick={() => setMerging(true)}>Merge</button> : null}
+            {canChange ? <button type="button" className="rounded-lg bg-surface-container px-3 py-2 text-xs font-semibold" onClick={() => setEditing(true)}>Edit</button> : null}
+            {canChange ? <button type="button" className="rounded-lg bg-secondary px-3 py-2 text-xs font-semibold text-on-secondary" onClick={() => onSaved({ verify: true, reason: "Verified" })}>Verify</button> : null}
           </div>
         </>
       )}

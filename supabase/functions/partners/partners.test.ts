@@ -505,3 +505,22 @@ Deno.test("swaps: asked as the signed-in person, for one part", async () => {
   assertEquals([r.status, s.calls[0].fn, s.calls[0].args], [200, "item_swaps", { p_actor: "u1", p_business: B, p_item: I }]);
   assertEquals((await s.req("GET", `/b/${B}/stock/nope/swaps`)).status, 404);
 });
+Deno.test("on Roam Plug: the switch, a Jamaican WhatsApp number, and Roam's check", async () => {
+  const s = setup(); const path = `/b/${B}/shops/${I}/plug`;
+  for (const [sent, kept] of [[{ on: false }, { on: false }], [{ whatsapp: "876-555-0100" }, { whatsapp: "8765550100" }], [{ whatsapp: "+1 (658) 555 0100" }, { whatsapp: "6585550100" }], [{ on: true, whatsapp: "" }, { on: true, whatsapp: null }], [{ whatsapp: "555-0100" }, { whatsapp: "8765550100" }]]) {
+    assertEquals((await s.req("PUT", path, sent)).status, 200); assertEquals(s.calls.at(-1)!.args.d, kept);
+  }
+  s.calls.length = 0;
+  for (const bad of [{}, { on: "yes" }, { whatsapp: "305-555-0100" }, { whatsapp: "876" }, { on: true, place: "x" }]) assertEquals([bad, (await s.req("PUT", path, bad)).status], [bad, 422]);
+  const seen = "a".repeat(32); const good = { shopId: I, answer: "ok", seen };
+  for (const bad of [{ ...good, answer: "yes" }, { ...good, place: "p" }, { ...good, answer: "same" }, { ...good, answer: "no" }, { ...good, answer: "no", reason: " " }, { ...good, seen: "x" }]) {
+    assertEquals([bad, (await setup({ roam_role: "platform_owner" }).req("POST", "/admin/shops-to-check", bad, aal("aal2"))).status], [bad, 422]);
+  }
+  assertEquals(s.calls, []);
+  assertEquals((await setup({ roam_role: "platform_owner" }).req("POST", "/admin/shops-to-check", good, aal("aal1"))).status, 403);
+  assertEquals((await setup({ roam_role: "platform_analyst" }).req("POST", "/admin/shops-to-check", good, aal("aal2"))).status, 403);
+  const roam = setup({ roam_role: "platform_owner", admin_shops_to_check: [] });
+  assertEquals((await roam.req("POST", "/admin/shops-to-check", { ...good, answer: "same", place: "p1" }, aal("aal2"))).status, 200);
+  assertEquals([roam.calls.at(-1)!.fn, roam.calls.at(-1)!.args.p_place, roam.calls.at(-1)!.args.p_reason], ["admin_check_shop", "p1", null]);
+  assertEquals(await (await roam.req("GET", `/admin/shops-to-check?business=${B}`, undefined, aal("aal2"))).json(), { shops: [] });
+});

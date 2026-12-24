@@ -11,6 +11,8 @@ const ANON = keyOf("SUPABASE_ANON_KEY"), SERVICE = keyOf("SUPABASE_SERVICE_ROLE_
 const appEnv = readFileSync(join(__dirname, `../apps/partners/.env.testcopy${TESTCOPY_SLOT === "a" ? "" : `-${TESTCOPY_SLOT}`}`), "utf8");
 const PROJECT = /^VITE_SUPABASE_PROJECT_ID=(.*)$/m.exec(appEnv)?.[1].trim() || "local";
 const STORE = `sb-${PROJECT}-auth-partners`;
+/** Where Roam Plug keeps its sign-in. */
+export const PLUG_KEY = `sb-${PROJECT}-auth-plug`;
 export const lit = (v: unknown) => `'${String(v).replace(/'/g, "''")}'`;
 export const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 export function sql(q: string): string {

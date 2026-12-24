@@ -21,6 +21,14 @@ export function phoneNumber(raw: string): string | null {
   return /^[2-9]\d{7,14}$/.test(full) ? full : null;
 }
 const phone = opt(40).refine((v) => !v || phoneNumber(v) !== null, "Check this phone number");
+/** A Jamaican WhatsApp number, kept as 10 digits. Empty takes it off. */
+const whatsapp = z.string().trim().max(40).nullable().transform((v, ctx) => {
+  if (!v) return null;
+  const full = phoneNumber(v);
+  if (full && /^1(876|658)/.test(full)) return full.slice(1);
+  ctx.addIssue({ code: "custom", message: "Enter a Jamaican number, like 876-555-0100" });
+  return z.NEVER;
+});
 const parish = z.enum(PARISHES, { message: "Pick a parish" });
 const email = z.string().trim().toLowerCase().email("Enter a valid email").max(254);
 const qty = z.number({ message: "Enter a quantity" }).int("Use a whole number").min(1, "Enter 1 or more").max(1_000_000);
@@ -93,6 +101,10 @@ export const body = {
   editBusiness: z.object(businessFields).strict().partial().refine(notEmpty, "Nothing to save"),
   closeBusiness: z.object({ name: z.string().max(200) }).strict(),
   addShop: shop.refine(bothOrNeither, pinMessage),
+  shopPlug: z.object({ on: z.boolean(), whatsapp }).strict().partial().refine(notEmpty, "Nothing to save"),
+  checkShop: z.object({ shopId: id, answer: z.enum(["ok", "same", "no"]), place: z.string().min(1).max(100).optional(), seen: z.string().regex(/^[0-9a-f]{32}$/), reason: need(200, "Say why").optional() }).strict()
+    .refine((v) => (v.answer === "same") === (v.place !== undefined), { message: "Pick the place", path: ["place"] })
+    .refine((v) => (v.answer === "no") === (v.reason !== undefined), { message: "Say why", path: ["reason"] }),
   editShop: shop.partial().refine(notEmpty, "Nothing to save").refine(bothOrNeither, pinMessage),
   invite: z.object({ email, role: z.enum(["manager", "staff"]) }).strict(),
   token: z.object({ token: z.string().regex(/^[0-9a-f]{64}$/, "This invite link isn't complete. Open it from the email again.") }).strict(),
@@ -243,6 +255,7 @@ export const query = {
   }).strict().refine(cursorTogether("afterName", "afterId")),
   adminUnlinked: z.object({ q, business: id.optional(), afterName: z.string().max(200).optional(), afterId: id.optional(), limit }).strict()
     .refine(cursorTogether("afterName", "afterId")),
+  shopsToCheck: z.object({ business: id.optional() }).strict(),
   linkPreview: z.object({ business: id, part: id }).strict(),
   adminLog: z.object({ who: id.optional(), from: date, to: date, afterAt: stamp, afterId: id.optional(), limit }).strict().refine(cursorTogether("afterAt", "afterId")),
 };

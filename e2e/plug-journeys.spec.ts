@@ -90,7 +90,7 @@ test('eight Plug journeys', async ({ page }) => {
   await wayOut(page);
   await page.getByRole('link', { name: /Brakes/ }).click();
   await wayOut(page);
-  await page.getByRole('link', { name: /Brake pads/ }).click();
+  await page.getByRole('button', { name: /Brake pads/ }).click();
   await wayOut(page);
   await page.getByRole('button', { name: /Parts stores/ }).click();
   await expect(page).toHaveURL(/#\/explore/);

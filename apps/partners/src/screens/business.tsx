@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { getSupabaseFunctionsBaseUrl, publicAnonKey } from '@roam/api-client';
@@ -13,11 +13,13 @@ import { appVersion } from '../lib/phone';
 import { useBusinessDetails, usePeople, useShops } from '../lib/queries';
 import { useBusiness, useSave, useSession } from '../lib/session';
 import { useErrors } from '../lib/useErrors';
+import { phoneNumber } from '../lib/reorder';
 import { dropWaiting, onWaiting, parseWaiting, waitingRaw } from '../lib/waitingSales';
 import type { Business, Role, Shop } from '../lib/types';
 import { Page, useBack } from '../shell/frame';
 import { Avatar, Badge, Button, cx, Icon, IconTile, Notice, RoundButton, Row, Switch, TextField } from '../ui/kit';
 import { ShopMap } from '../ui/map';
+import { localNumber, PLUG_LINE, PlugBadge, PlugCard } from '../ui/plug';
 import { Menu, useToast } from '../ui/overlay';
 import { fromShop, newShop, ParishField, ShopFields, shopErrors, showError, type ShopValues } from '../ui/shopForm';
 import { LoadFailed, Loading, NoAccess, StateCard } from '../ui/states';
@@ -73,7 +75,7 @@ export function ShopsPage() {
     <Page title="Shops" back={phone ? more : { to: '/business', label: 'Business' }} actions={phone ? null : add} menu={phone ? add : null}>
       {q.isPending ? <Loading rows={2} /> : q.isError ? <LoadFailed what="your shops" error={q.error} retry={() => void q.refetch()} /> : !shops.length ? <StateCard icon="storefront" title="No shops yet" />
         : <ul className="grid gap-3 md:grid-cols-2 md:gap-4">{shops.map((s) => (
-          <li key={s.id} className="card overflow-hidden hover:border-primary"><button type="button" onClick={() => nav(`/shops/${s.id}`)} className="flex min-h-[72px] w-full items-start gap-3 p-4 text-left"><IconTile name="location_on" /><span className="min-w-0 flex-1"><span className="num block text-[17px] font-bold">{s.name}</span><span className="block text-[13px] text-muted">{[s.address, s.parish].filter(Boolean).join(', ')}</span><span className="mt-2 flex gap-2"><Badge look="cyan">{plural(s.items ?? 0, 'item')}</Badge>{s.status === 'closed' ? <Badge>Closed</Badge> : null}</span></span><Icon name="chevron_right" className="mt-3 text-muted" /></button>
+          <li key={s.id} className="card overflow-hidden hover:border-primary"><button type="button" onClick={() => nav(`/shops/${s.id}`)} className="flex min-h-[72px] w-full items-start gap-3 p-4 text-left"><IconTile name="location_on" /><span className="min-w-0 flex-1"><span className="num block text-[17px] font-bold">{s.name}</span><span className="block text-[13px] text-muted">{[s.address, s.parish].filter(Boolean).join(', ')}</span><span className="mt-2 flex flex-wrap gap-2"><Badge look="cyan">{plural(s.items ?? 0, 'item')}</Badge>{s.status === 'closed' ? <Badge>Closed</Badge> : s.plug ? <PlugBadge plug={s.plug} short /> : null}</span></span><Icon name="chevron_right" className="mt-3 text-muted" /></button>
             {!phone && s.lat && s.lng ? <div className="px-4 pb-4"><ShopMap lat={s.lat} lng={s.lng} height={150} label={`Map of ${s.name}`} /></div> : null}</li>))}</ul>}
     </Page>
   );
@@ -87,14 +89,19 @@ export function ShopPage() {
 }
 function ShopForm({ s }: { s?: Shop }) {
   const { isOwner, canSave, path, business } = useBusiness(); const toast = useToast(); const { open } = useActions(); const goBack = useBack('/shops'); const readOnly = !isOwner || s?.status === 'closed';
-  const [v, set] = useState<ShopValues>(() => (s ? { ...fromShop(s), address: s.address ?? '', phone: s.phone ?? '', hours: s.hours ?? {} } : newShop('', business.shops[0]?.parish ?? ''))); const [errors, setErrors] = useErrors(v);
-  const save = useSave<void>((_a, key) => api(path(s ? `/shops/${s.id}` : '/shops'), { method: s ? 'PATCH' : 'POST', key, body: { ...v, name: v.name.trim(), address: v.address.trim(), phone: v.phone.trim() } }), () => { toast(s ? 'Saved' : `${v.name.trim()} added`); goBack(); }, { me: true });
+  const [v, set] = useState<ShopValues>(() => (s ? { ...fromShop(s), address: s.address ?? '', phone: s.phone ?? '', hours: s.hours ?? {} } : newShop('', business.shops[0]?.parish ?? ''))); const [plug, setPlug] = useState({ on: s?.plug?.on ?? true, whatsapp: localNumber(s?.plug?.whatsapp ?? null) }); const [errors, setErrors] = useErrors({ ...v, whatsapp: plug.whatsapp }); const first = useRef(JSON.stringify(v));
+  const plugMoved = !!s?.plug && (plug.on !== s.plug.on || plug.whatsapp.trim() !== localNumber(s.plug.whatsapp));
+  // Two answers when both changed. Each has its own key, so a second try never does either twice.
+  const save = useSave<void>(async (_a, key) => {
+    if (plugMoved) await api(path(`/shops/${s!.id}/plug`), { method: 'PUT', key: `${key}-plug`, body: { on: plug.on, whatsapp: plug.whatsapp.trim() || null } });
+    if (!plugMoved || JSON.stringify(v) !== first.current) await api(path(s ? `/shops/${s.id}` : '/shops'), { method: s ? 'PATCH' : 'POST', key, body: { ...v, name: v.name.trim(), address: v.address.trim(), phone: v.phone.trim() } });
+  }, () => { toast(s ? 'Saved' : `${v.name.trim()} added`); goBack(); }, { me: true });
   useEffect(() => { if (save.error) setErrors(Object.fromEntries(Object.entries(save.error.fieldErrors).map(([k, x]) => [k.split('.')[0], x]))); }, [save.error]);
-  const submit = () => { const e = shopErrors(v); setErrors(e); if (Object.keys(e).length) showError(); else void save.run(); };
+  const submit = () => { const wa = plug.whatsapp.trim(); const e: Record<string, string> = { ...(plugMoved && JSON.stringify(v) === first.current ? {} : shopErrors(v)), ...(wa && !/^1(876|658)/.test(phoneNumber(wa) ?? '') ? { whatsapp: 'Enter a Jamaican number, like 876-555-0100' } : {}) }; setErrors(e); if (Object.keys(e).length) showError(); else void save.run(); };
   return (
     <Page title={s?.name ?? 'Add shop'} narrow back={{ to: '/shops', label: 'Shops' }} note={s?.status === 'closed' ? 'Closed' : null} menu={s && isOwner && s.status === 'open' ? <Menu items={[{ label: 'Close shop', icon: 'lock', danger: true, disabled: !canSave, onPick: () => open({ do: 'close-shop', id: s.id, name: s.name }) }]} /> : null}
       bottom={readOnly ? null : <><Button onClick={goBack}>Cancel</Button><Button look="primary" busy={save.busy} disabled={!canSave} onClick={submit}>{s ? 'Save' : 'Add shop'}</Button></>}>
-      <ShopFields value={v} set={set} errors={errors} readOnly={readOnly} />{save.error && !Object.keys(save.error.fieldErrors).length ? <Notice look="out">{save.error.message}</Notice> : null}
+      <ShopFields value={v} set={set} errors={errors} readOnly={readOnly} plug={s?.status === 'closed' ? null : s?.plug ? <PlugCard plug={s.plug} value={plug} set={setPlug} error={errors.whatsapp} readOnly={readOnly} /> : s ? null : <Notice look="cyan" icon="visibility">{PLUG_LINE}</Notice>} />{save.error && !Object.keys(save.error.fieldErrors).length ? <Notice look="out">{save.error.message}</Notice> : null}
     </Page>
   );
 }

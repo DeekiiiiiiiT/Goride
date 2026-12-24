@@ -6,7 +6,7 @@ import { useDelayed, useOnline, usePhone, useTitle } from '../lib/device';
 import { addDays, clock, conditionName, count, day, dayTime, initials, isoDay, money, PARISHES, partTypeName, plural, statusBadge, statusName, weekOf } from '../lib/format';
 import { pages } from '../lib/queries';
 import { useSave } from '../lib/session';
-import type { BusinessStatus, CatalogPart, Condition, Hours, Me, PartType } from '../lib/types';
+import type { BusinessStatus, CatalogPart, Condition, Hours, Me, PartType, ShopPlug } from '../lib/types';
 import { BoltTile, RailLink } from '../shell/frame';
 import { Badge, Button, Chips, cx, Icon, IconTile, Notice, PartTile, Ring, RoundButton, Row, Switch, TextField } from '../ui/kit';
 import { ShopMap } from '../ui/map';
@@ -16,6 +16,8 @@ import { DAYS } from '../ui/shopForm';
 import { LoadFailed, Loading, LoadMore, NoAccess, NoMatch, StateCard } from '../ui/states';
 import { AccountCards } from '../screens/business';
 import { SecondStep } from './mfa';
+import { ShopCheck, useToCheck } from './shopCheck';
+import { PlugBadge } from '../ui/plug';
 
 const TABS = [{ to: '/admin', end: true, icon: 'storefront', label: 'Businesses' }, { to: '/admin/stock', icon: 'travel_explore', label: 'Find stock' }, { to: '/admin/unlinked', icon: 'link_off', label: 'Not linked' }, { to: '/admin/log', icon: 'list', label: 'Log' }];
 export function Admin({ me }: { me: Me }) {
@@ -25,7 +27,7 @@ export function Admin({ me }: { me: Me }) {
   const canAct = me.roamRole !== 'platform_analyst';
   return (
     <Routes>
-      <Route index element={<Businesses me={me} />} /><Route path="businesses/:id" element={<BusinessView me={me} canAct={canAct} />} /><Route path="stock" element={<FindStock me={me} />} />
+      <Route index element={<Businesses me={me} canAct={canAct} />} /><Route path="businesses/:id" element={<BusinessView me={me} canAct={canAct} />} /><Route path="stock" element={<FindStock me={me} />} />
       <Route path="unlinked" element={<Unlinked me={me} canAct={canAct} />} /><Route path="log" element={<Log me={me} />} />
       <Route path="account" element={<AdminPage me={me} title="My account" back="/admin"><div className="flex max-w-[880px] flex-col gap-4"><AccountCards me={me} businesses={me.businesses.length ? <Button icon="storefront" className="md:w-fit" onClick={() => nav('/')}>Your businesses</Button> : null} /></div></AdminPage>} />
       <Route path="*" element={<AdminPage me={me} title="Not found"><StateCard icon="search" title="We couldn't find that page"><Button onClick={() => nav('/admin')}>Go to Businesses</Button></StateCard></AdminPage>} />
@@ -73,26 +75,27 @@ const cleanupLine = (c?: Cleanup | null) => (!c ? null : c.deletedAt ? `Deleted 
 type BizPage = { businesses: Biz[]; next: { afterName: string; afterId: string } | null; counts: Record<BusinessStatus, number> };
 const useBusinesses = (f: { status?: string; q?: string; limit?: number }) => useInfiniteQuery({ queryKey: ['admin', 'businesses', f], initialPageParam: null as BizPage['next'], queryFn: ({ signal, pageParam }) => api<BizPage>(`/admin/businesses${qs({ ...f, ...(pageParam ?? {}) })}`, { signal }), getNextPageParam: (p) => p.next });
 const STATUSES: BusinessStatus[] = ['waiting', 'approved', 'suspended', 'closed'];
-function Businesses({ me }: { me: Me }) {
-  const [p, put] = useFilters(); const phone = usePhone(); const nav = useNavigate(); const status = STATUSES.find((s) => s === p.get('status')) ?? 'waiting'; const q = p.get('q') ?? '';
+function Businesses({ me, canAct }: { me: Me; canAct: boolean }) {
+  const [p, put] = useFilters(); const phone = usePhone(); const nav = useNavigate(); const status = STATUSES.find((s) => s === p.get('status')) ?? 'waiting'; const checking = p.get('status') === 'check'; const check = useToCheck(); const q = p.get('q') ?? '';
   const list = useBusinesses({ status, q: q || undefined }); const rows = pages(list.data, (x) => x.businesses); const counts = list.data?.pages[0].counts;
   return (
     <AdminPage me={me} title="Businesses">
-      {phone ? <SearchBox label="Search businesses" value={q} onValue={(v) => put({ q: v || null })} /> : null}
-      <div role="group" aria-label="Status" className="no-bar -mx-4 flex gap-2 overflow-x-auto px-4 py-1.5 md:mx-0 md:px-0">{STATUSES.map((s) => <button key={s} type="button" className="chip" aria-pressed={status === s} onClick={() => put({ status: s === 'waiting' ? null : s })}>{statusName[s]}{counts ? <span className="num font-bold">{count(counts[s] ?? 0)}</span> : null}</button>)}</div>
-      {list.isPending ? <Loading rows={4} /> : list.isError && !rows.length ? <LoadFailed what="the businesses" error={list.error} retry={() => void list.refetch()} /> : !rows.length ? q ? <NoMatch onClear={() => put({ q: null })} text="Try another name or parish, or another tab." /> : <StateCard icon="storefront" title={status === 'waiting' ? 'Nobody is waiting' : 'None here'} />
+      {phone && !checking ? <SearchBox label="Search businesses" value={q} onValue={(v) => put({ q: v || null })} /> : null}
+      <div role="group" aria-label="Status" className="no-bar -mx-4 flex gap-2 overflow-x-auto px-4 py-1.5 md:mx-0 md:px-0">{STATUSES.map((s) => <button key={s} type="button" className="chip" aria-pressed={!checking && status === s} onClick={() => put({ status: s === 'waiting' ? null : s })}>{statusName[s]}{counts ? <span className="num font-bold">{count(counts[s] ?? 0)}</span> : null}</button>)}<button type="button" className="chip" aria-pressed={checking} onClick={() => put({ status: 'check', q: null })}>Shops to check{check.data ? <span className="num font-bold">{check.data.shops.length > 99 ? '100+' : check.data.shops.length}</span> : null}</button></div>
+      {checking ? check.isPending ? <Loading rows={3} /> : !check.data ? <LoadFailed what="the shops" error={check.error} retry={() => void check.refetch()} /> : !check.data.shops.length ? <StateCard icon="verified_user" title="No shops to check" /> : <div className="grid items-start gap-4 lg:grid-cols-2">{check.data.shops.map((s) => <ShopCheck key={s.shopId + s.seen} s={s} canAct={canAct} />)}</div>
+        : list.isPending ? <Loading rows={4} /> : list.isError && !rows.length ? <LoadFailed what="the businesses" error={list.error} retry={() => void list.refetch()} /> : !rows.length ? q ? <NoMatch onClear={() => put({ q: null })} text="Try another name or parish, or another tab." /> : <StateCard icon="storefront" title={status === 'waiting' ? 'Nobody is waiting' : 'None here'} />
         : phone ? <ul className="flex flex-col gap-2.5">{rows.map((b) => <li key={b.id}><Link to={`/admin/businesses/${b.id}`} className="card flex min-h-[72px] items-center gap-3 p-3"><IconTile name="storefront" /><span className="min-w-0 flex-1"><span className="block font-semibold">{b.name}</span><span className="block text-[13px] text-muted">{[b.parish, plural(b.shops, 'shop'), plural(b.items, 'item')].join(' · ')}</span><span className={cx('block text-[13px]', b.cleanup?.stuck ? 'text-danger' : 'text-muted')}>{cleanupLine(b.cleanup) ?? `Signed up ${day(b.signedUpAt)}`}</span></span><Icon name="chevron_right" className="text-muted" /></Link></li>)}</ul>
           : <div className="card overflow-hidden"><table className="w-full text-[14px]"><thead><tr className="border-b border-line"><th className={th}>Business</th><th className={th}>Parish</th><th className={th}>Shops</th><th className={th}>Items</th><th className={th}>Signed up</th><th className={th} /></tr></thead><tbody>{rows.map((b) => <tr key={b.id} onClick={() => nav(`/admin/businesses/${b.id}`)} className="cursor-pointer border-b border-line last:border-0 hover:bg-raised"><td className={td}><Link to={`/admin/businesses/${b.id}`} onClick={(e) => e.stopPropagation()} className="flex min-h-11 items-center font-semibold hover:text-primary">{b.name}</Link>{cleanupLine(b.cleanup) ? <span className={cx('block pb-2 text-[12px]', b.cleanup!.stuck ? 'text-danger' : 'text-muted')}>{cleanupLine(b.cleanup)}</span> : null}</td><td className={td}>{b.parish}</td><td className={cx(td, 'num')}>{count(b.shops)}</td><td className={cx(td, 'num')}>{count(b.items)}</td><td className={td}>{day(b.signedUpAt)}</td><td className={cx(td, 'text-right')}><Icon name="chevron_right" className="text-muted" /></td></tr>)}</tbody></table></div>}
-      <LoadMore more={!!list.hasNextPage && rows.length > 0} busy={list.isFetchingNextPage} onMore={() => void list.fetchNextPage()} />
+      <LoadMore more={!checking && !!list.hasNextPage && rows.length > 0} busy={list.isFetchingNextPage} onMore={() => void list.fetchNextPage()} />
     </AdminPage>
   );
 }
-type BizFull = { cleanup?: Cleanup | null; id: string; name: string; phone: string | null; parish: string; status: BusinessStatus; statusReason: string | null; signedUpAt: string; approvedAt: string | null; closedAt: string | null; staff: number; sections: Record<string, boolean>; shops: { id: string; name: string; address: string | null; parish: string; phone: string | null; hours: Hours; lat: number | null; lng: number | null; status: string }[]; stock: { items: number; low: number; out: number; notLinked: number; faulty: number } };
+type BizFull = { cleanup?: Cleanup | null; id: string; name: string; phone: string | null; parish: string; status: BusinessStatus; statusReason: string | null; signedUpAt: string; approvedAt: string | null; closedAt: string | null; staff: number; sections: Record<string, boolean>; shops: { id: string; name: string; address: string | null; parish: string; phone: string | null; hours: Hours; lat: number | null; lng: number | null; status: string; plug?: ShopPlug }[]; stock: { items: number; low: number; out: number; notLinked: number; faulty: number } };
 /** This page's own sheets live in the browser's history, so Back closes them. */
 function useSheet() { const loc = useLocation(); const nav = useNavigate(); return { sheet: (loc.state as { sheet?: string } | null)?.sheet ?? null, open: (sheet: string) => nav(loc.pathname + loc.search, { state: { sheet } }), close: () => { if ((window.history.state?.usr as { sheet?: string } | null)?.sheet) nav(-1); } }; }
 function BusinessView({ me, canAct }: { me: Me; canAct: boolean }) {
   const { id } = useParams(); const nav = useNavigate(); const toast = useToast(); const online = useOnline(); const { sheet, open, close } = useSheet();
-  const q = useQuery({ queryKey: ['admin', 'business', id], queryFn: ({ signal }) => api<BizFull>(`/admin/businesses/${encodeURIComponent(id!)}`, { signal }) }); const b = q.data;
+  const q = useQuery({ queryKey: ['admin', 'business', id], queryFn: ({ signal }) => api<BizFull>(`/admin/businesses/${encodeURIComponent(id!)}`, { signal }) }); const b = q.data; const check = useToCheck(id);
   const approve = useSave<void>((_a, key) => api(`/admin/businesses/${id}/approve`, { method: 'POST', key, body: {} }), () => toast('Approved'));
   if (!b) return <AdminPage me={me} title="Business" back="/admin">{q.isError ? <LoadFailed what="this business" error={q.error} retry={() => void q.refetch()} /> : <Loading rows={4} />}</AdminPage>;
   const gone = !!b.cleanup?.deletedAt || !!b.cleanup?.deleting; const said = cleanupLine(b.cleanup);
@@ -103,7 +106,7 @@ function BusinessView({ me, canAct }: { me: Me; canAct: boolean }) {
       {said ? <Notice look={b.cleanup!.stuck ? 'out' : 'cyan'} icon="delete">{said}</Notice> : null}
       <div className="grid items-start gap-4 lg:grid-cols-[2fr_3fr]">
         <section className="card p-4 md:p-6"><h2 className="mb-1">Details</h2><dl><Row label="Phone">{b.phone ?? '—'}</Row><Row label="Parish">{b.parish}</Row><Row label="Signed up">{day(b.signedUpAt)}</Row>{b.approvedAt ? <Row label="Approved">{day(b.approvedAt)}</Row> : null}{b.closedAt ? <Row label="Closed">{day(b.closedAt)}</Row> : null}{gone ? null : <><Row label="Staff">{plural(b.staff, 'person', 'people')}</Row><Row label="Auto parts"><Badge look="cyan">{b.sections.auto_parts === false ? 'Off' : 'On'}</Badge></Row></>}</dl></section>
-        {gone ? null : <section className="card flex flex-col gap-4 p-4 md:p-6"><h2>Shops</h2>{b.shops.map((s) => <div key={s.id} className="flex flex-col gap-3 border-t border-line pt-4 first-of-type:border-0 first-of-type:pt-0"><div><p className="font-semibold">{s.name}{s.status === 'closed' ? ' · Closed' : ''}</p><p className="text-[13px] text-muted">{[s.address, s.parish, s.phone].filter(Boolean).join(' · ')}</p><p className="text-[13px] text-muted">{hoursLine(s.hours)}</p></div>{s.lat && s.lng ? <ShopMap lat={s.lat} lng={s.lng} height={170} label={`Map of ${s.name}`} /> : null}</div>)}</section>}
+        {gone ? null : <section className="card flex flex-col gap-4 p-4 md:p-6"><h2>Shops</h2>{b.shops.map((s) => { const wait = check.data?.shops.find((x) => x.shopId === s.id); return <div key={s.id} className="flex flex-col gap-3 border-t border-line pt-4 first-of-type:border-0 first-of-type:pt-0"><div><p className="font-semibold">{s.name}{s.status === 'closed' ? ' · Closed' : ''}</p>{s.status === 'open' && s.plug ? <p className="my-1"><PlugBadge plug={s.plug} short /></p> : null}<p className="text-[13px] text-muted">{[s.address, s.parish, s.phone].filter(Boolean).join(' · ')}</p><p className="text-[13px] text-muted">{hoursLine(s.hours)}</p></div>{wait && b.status === 'approved' ? <ShopCheck key={wait.seen} s={wait} canAct={canAct} inside /> : s.lat && s.lng ? <ShopMap lat={s.lat} lng={s.lng} height={170} zoom={wait?.near.length ? 18 : 15} others={wait?.near.map((n) => ({ lat: n.lat, lng: n.lng, name: n.name }))} label={`Map of ${s.name}`} /> : null}</div>; })}</section>}
       </div>
       {gone ? null : <section className="card p-4 md:p-6"><h2 className="mb-4">Stock</h2><div className="grid grid-cols-4 gap-2 md:max-w-[560px]">{ring('Items', b.stock.items, 'ok')}{ring('Low', b.stock.low, 'low')}{ring('Out', b.stock.out, 'out')}{ring('Not linked', b.stock.notLinked, 'link')}</div></section>}
       {approve.error ? <Notice look="out">{approve.error.message}</Notice> : null}
@@ -207,8 +210,8 @@ function LinkPanel({ item, onDone, onClose }: { item: Loose; onDone: () => void;
 // ─── Action log ──────────────────────────────────────────────────────────────
 type Act = { id: string; at: string; who: string; action: string; reason: string | null; businessId: string | null; business: string | null; item: string | null; part: string | null };
 type ActPage = { actions: Act[]; next: { afterAt: string; afterId: string } | null; people: { userId: string; name: string }[] };
-const actIcon: Record<string, [string, string]> = { approve: ['verified_user', 'text-success'], suspend: ['pause_circle', 'text-danger'], reopen: ['refresh', 'text-primary'], link: ['link', 'text-accent'] };
-const actText = (a: Act) => (a.action === 'approve' ? `Approved ${a.business}` : a.action === 'suspend' ? `Suspended ${a.business}` : a.action === 'reopen' ? `Reopened ${a.business}` : `Linked ${a.item ?? 'an item'} to ${a.part ?? 'a part'} at ${a.business}`);
+const actIcon: Record<string, [string, string]> = { approve: ['verified_user', 'text-success'], suspend: ['pause_circle', 'text-danger'], reopen: ['refresh', 'text-primary'], link: ['link', 'text-accent'], shop_ok: ['location_on', 'text-success'], shop_no: ['close', 'text-danger'] };
+const actText = (a: Act) => (a.action === 'approve' ? `Approved ${a.business}` : a.action === 'suspend' ? `Suspended ${a.business}` : a.action === 'reopen' ? `Reopened ${a.business}` : a.action === 'shop_ok' ? `Checked a shop of ${a.business}` : a.action === 'shop_no' ? `Said no to a shop of ${a.business}` : `Linked ${a.item ?? 'an item'} to ${a.part ?? 'a part'} at ${a.business}`);
 function Log({ me }: { me: Me }) {
   const [p, put] = useFilters(); const who = p.get('who'); const week = weekOf(); const last = weekOf(addDays(week.from, -1)); const today = isoDay();
   const ranges = { week: { label: 'This week', ...week }, last: { label: 'Last week', ...last }, month: { label: 'Last 30 days', from: addDays(today, -29), to: today }, all: { label: 'All dates', from: '', to: '' } }; const key = (['week', 'last', 'month', 'all'] as const).find((k) => k === p.get('range')) ?? 'week'; const r = ranges[key];

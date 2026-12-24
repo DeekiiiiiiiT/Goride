@@ -292,6 +292,7 @@ jobs:
         run: >
           deno test --allow-read --allow-env
           supabase/functions/partners/partners.test.ts
+          supabase/functions/platform-catalog/stockRoutes.test.ts
           supabase/functions/_shared/accountDeletion.test.ts
 
       - name: Deno test approved driver station claim

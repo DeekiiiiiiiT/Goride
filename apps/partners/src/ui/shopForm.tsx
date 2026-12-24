@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { clock, PARISHES } from '../lib/format';
 import type { Hours, Shop } from '../lib/types';
 import { SelectField, Switch, TextField } from './kit';
@@ -25,7 +25,7 @@ export const showError = () => requestAnimationFrame(() => document.querySelecto
 export const ParishField = ({ value, onChange, error, disabled }: { value: string; onChange: (v: string) => void; error?: string; disabled?: boolean }) => <SelectField label="Parish" value={value} disabled={disabled} error={error} onChange={(e) => onChange(e.target.value)}><option value="" disabled>Choose a parish</option>{PARISHES.map((p) => <option key={p}>{p}</option>)}</SelectField>;
 const same = (h: Hours) => WEEK.every((d) => JSON.stringify(h[d]) === JSON.stringify(h.mon));
 
-export function ShopFields({ value, set, errors, readOnly }: { value: ShopValues; set: (v: ShopValues) => void; errors: Record<string, string>; readOnly?: boolean }) {
+export function ShopFields({ value, set, errors, readOnly, plug }: { value: ShopValues; set: (v: ShopValues) => void; errors: Record<string, string>; readOnly?: boolean; /** On Roam Plug: the card, or the line that says it. */ plug?: ReactNode }) {
   const [weekday, setWeekday] = useState(() => same(value.hours));
   // The location can take seconds to arrive: it joins what the form holds then.
   const now = useRef({ value, set }); now.current = { value, set };
@@ -55,11 +55,14 @@ export function ShopFields({ value, set, errors, readOnly }: { value: ShopValues
           {errors.hours ? <p role="alert" className="text-[13px] text-danger">{errors.hours}</p> : null}
         </section>
       </div>
+      <div className="flex min-w-0 flex-col gap-4 md:gap-6">
       <section className="card flex h-fit flex-col gap-3 p-4 md:p-6">
         <ShopMap label="Where the shop is" height={300} lat={value.lat} lng={value.lng} onMove={readOnly ? undefined : (lat, lng) => put({ lat, lng })} />
         {readOnly ? null : <>{/* The Android app doesn't ask for location: the map is tapped there. */}{isApp ? null : <UseMyLocation onFound={(lat, lng) => put({ lat, lng })} />}<p className="text-center text-[13px] text-muted">{value.lat === null ? isApp ? 'Tap the map where the shop is' : 'Or tap the map where the shop is' : 'Drag the pin to the shop door'}</p></>}
         {errors.lat || errors.lng ? <p role="alert" className="text-[13px] text-danger">Put the pin on the shop.</p> : null}
       </section>
+      {plug}
+      </div>
     </div>
   );
 }
