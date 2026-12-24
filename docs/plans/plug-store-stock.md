@@ -67,7 +67,7 @@ The server decides all of this. Roam's own part needs the second sign-in step, a
 - **R4. No price set:** "Ask for the price". Never J$0.
 - **R5. "Fits your car" is only said for a part linked to a confirmed catalogue part that's listed for that car and year.** Anything else says "Ask the shop if it fits".
 - **R6. Checked swaps** (Partners slice 11) show under their own heading, **These fit in its place**. A swap nobody at Roam checked never shows.
-- **R7. Order:** nearest first when the phone knows where it is; otherwise cheapest first, with no price last. Nobody can pay to be higher.
+- **R7. Order:** nearest first when the phone knows where it is; otherwise cheapest first, with no price last. A part's shops come in one answer (200 at most), so the phone can sort them all. Search and a shop's own parts go by name, a page at a time. Nobody can pay to be higher.
 
 **How fresh**
 - **R8.** A stock answer is kept for 30 seconds at most, never longer when old.
@@ -88,7 +88,7 @@ The server decides all of this. Roam's own part needs the second sign-in step, a
 **Private and safe**
 - **R18. The customer's location never leaves the phone.** The server sends the shops with their pins; the phone works out the distance.
 - **R19. Nothing about who looked is kept.** "Searched, nobody had it" keeps the words, the car version and the time. Words that look like a phone number or an email aren't kept.
-- **R20. Limits.** Stock calls: 30 a minute for each connection, 50 rows a page, 200 rows for each search. Enough for a person, slow for someone copying every store's prices.
+- **R20. Limits.** Stock calls: 30 a minute for each connection, 50 rows a page, 200 rows for each search or part. Enough for a person, slow for someone copying every store's prices.
 - **R21.** Store text is shown as plain text, never as page code.
 
 ## 6. Data
@@ -194,7 +194,7 @@ P phone, D desktop, T tablet, A server or database.
 | 23 | Shop page: open now, closed now, closed on holidays not claimed, no hours, no phone, no WhatsApp | P |
 | 24 | WhatsApp and Call open with the right number, 876 and 658 | P |
 | 25 | Shared link to a shop that's off, deleted or never existed | P A |
-| 26 | Limits: the 31st call in a minute; more than 200 rows; a faked address in the header | A |
+| 26 | Limits: the 31st call in a minute; more than 200 rows; nearest of 120 shops comes first; a faked address in the header | A |
 | 27 | Shop name with page code in it shows as plain words, on the map too | P A |
 | 28 | 200 shops and 100,000 parts: each stock call under 300 ms | A |
 | 29 | Dominion: the place shows, its shop fields can't be changed, no stock is visible | D A |
