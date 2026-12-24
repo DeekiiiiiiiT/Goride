@@ -27,7 +27,7 @@ import { useIsMobile } from '../ui/use-mobile';
 import { cn } from '../ui/utils';
 import { PhoneActionSheet, type PhoneSheetAction } from '../drivers/look/PhoneActionSheet';
 import '../drivers/look/driversLook.css';
-import { cardCodeKey, jmd, shortDate, type CardStatsByCode } from './RoamCardAccount';
+import { cardCodeKey, jmd, leftWhy, shortDate, type CardStatsByCode } from './RoamCardAccount';
 import { PhoneSearch } from '../phone/PhoneFrame';
 import { PhoneRows } from '../trips/analytics/phoneAnalytics';
 
@@ -45,7 +45,7 @@ interface FuelCardListProps {
     isRoamManaged: (card: FuelCard) => boolean;
     getVehicleName: (id?: string) => string;
     getDriverName: (id?: string) => string;
-    /** Roam cards only: this month's use and last use, from the server. */
+    /** Roam cards only: what is left on each card, its use and last use, from the server. */
     cardStats?: CardStatsByCode;
 }
 
@@ -212,8 +212,8 @@ export function FuelCardList({
                                     id: card.id,
                                     title: `•••• ${code}`,
                                     sub: `${getCustomerFacingFuelProvider(card, isRoamManaged(card))} · ${card.assignedDriverId ? getDriverName(card.assignedDriverId) : 'No driver'}`,
-                                    value: st ? jmd(st.thisMonth.fuel) : undefined,
-                                    valueSub: st ? `${st.thisMonth.fills} ${st.thisMonth.fills === 1 ? 'fill' : 'fills'} · ${st.thisMonth.litres.toFixed(1)} L` : undefined,
+                                    value: st ? jmd(st.left ? st.left.amount : st.week) : undefined,
+                                    valueSub: st ? (st.left ? 'left on card' : 'this week') : undefined,
                                     chip: needsDeactivation(card)
                                         ? { text: 'Driver inactive: switch card off', tone: 'bad' as const }
                                         : card.status !== 'Active' ? { text: card.status, tone: card.status === 'Lost' ? ('bad' as const) : ('flat' as const) } : undefined,
@@ -239,21 +239,22 @@ export function FuelCardList({
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead>Provider</TableHead>
+                                <TableHead className="max-lg:hidden">Provider</TableHead>
                                 <TableHead>Card Code</TableHead>
                                 <TableHead>Assigned To</TableHead>
-                                {showStats && <TableHead className="text-right">This month</TableHead>}
-                                {showStats && <TableHead>Last used</TableHead>}
+                                {showStats && <TableHead className="text-right">Left on card</TableHead>}
+                                {showStats && <TableHead className="text-right">Spent this week</TableHead>}
+                                {showStats && <TableHead className="max-lg:hidden">Last used</TableHead>}
                                 <TableHead>Status</TableHead>
                                 <TableHead className="text-right">Actions</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             {loading ? (
-                                <TableSkeletonRows rows={5} colSpan={showStats ? 7 : 5} />
+                                <TableSkeletonRows rows={5} colSpan={showStats ? 8 : 5} />
                             ) : loadError || filteredCards.length === 0 ? (
                                 <TableRow>
-                                    <TableCell colSpan={showStats ? 7 : 5} className="h-24 text-center">
+                                    <TableCell colSpan={showStats ? 8 : 5} className="h-24 text-center">
                                         {emptyMessage}
                                     </TableCell>
                                 </TableRow>
@@ -262,7 +263,7 @@ export function FuelCardList({
                                     const roamManaged = isRoamManaged(card);
                                     return (
                                         <TableRow key={card.id}>
-                                            <TableCell className="font-medium">
+                                            <TableCell className="font-medium max-lg:hidden">
                                                 <div className="flex items-center gap-2">
                                                     <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-100 to-sky-100 text-indigo-600">
                                                         <CreditCard className="h-4 w-4" />
@@ -270,7 +271,10 @@ export function FuelCardList({
                                                     {getCustomerFacingFuelProvider(card, roamManaged)}
                                                 </div>
                                             </TableCell>
-                                            <TableCell className="tabular-nums text-slate-700">•••• {cardCodeMobile(card.cardNumber)}</TableCell>
+                                            <TableCell className="tabular-nums text-slate-700">
+                                                •••• {cardCodeMobile(card.cardNumber)}
+                                                <span className="block max-w-[130px] truncate text-xs text-slate-500 lg:hidden">{getCustomerFacingFuelProvider(card, roamManaged)}</span>
+                                            </TableCell>
                                             <TableCell>
                                                 {card.assignedDriverId ? (
                                                     <div className="flex items-center gap-1.5 text-sm">
@@ -283,11 +287,23 @@ export function FuelCardList({
                                             </TableCell>
                                             {showStats && (
                                                 <TableCell className="text-right">
+                                                    {statOf(card)?.left ? (
+                                                        <>
+                                                            <span className="font-medium tabular-nums">{jmd(statOf(card)!.left!.amount)}</span>
+                                                            <span className="block whitespace-normal text-xs text-slate-500">{leftWhy(statOf(card)!.left!)}</span>
+                                                        </>
+                                                    ) : (
+                                                        <span className="text-xs text-slate-400">—</span>
+                                                    )}
+                                                </TableCell>
+                                            )}
+                                            {showStats && (
+                                                <TableCell className="text-right">
                                                     {statOf(card) ? (
                                                         <>
-                                                            <span className="font-medium tabular-nums">{jmd(statOf(card)!.thisMonth.fuel)}</span>
+                                                            <span className="font-medium tabular-nums">{jmd(statOf(card)!.week)}</span>
                                                             <span className="block whitespace-nowrap text-xs text-slate-500">
-                                                                {statOf(card)!.thisMonth.fills} fills · {statOf(card)!.thisMonth.litres.toFixed(1)}&nbsp;L
+                                                                {jmd(statOf(card)!.thisMonth.fuel)} this month
                                                             </span>
                                                         </>
                                                     ) : (
@@ -296,7 +312,7 @@ export function FuelCardList({
                                                 </TableCell>
                                             )}
                                             {showStats && (
-                                                <TableCell>
+                                                <TableCell className="max-lg:hidden">
                                                     {statOf(card)?.lastUsed ? (
                                                         <>
                                                             <span className="text-sm">{shortDate(statOf(card)!.lastUsed!.date)}</span>
@@ -358,6 +374,7 @@ export function FuelCardList({
                 getDriverName={getDriverName}
                 getVehicleName={getVehicleName}
                 isRoamManaged={viewCard ? isRoamManaged(viewCard) : false}
+                stat={viewCard ? statOf(viewCard) : undefined}
             />
         </div>
     );

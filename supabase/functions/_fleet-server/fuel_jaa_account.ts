@@ -252,78 +252,6 @@ export function findSameTopup(existing: FleetTopup[], next: FleetTopup): FleetTo
   return hits[0] ?? null;
 }
 
-export type FleetBalance = {
-  organizationId: string;
-  prepaid: number;
-  fuel: number;
-  cardCharges: number;
-  balance: number;
-  cards: Array<{
-    cardCode: string;
-    reg: string;
-    months: Array<{ month: string; fuel: number; litres: number; fills: number; cardCharge: number }>;
-  }>;
-  topups: FleetTopup[];
-};
-
-/**
- * Each fleet: prepaid in − fuel on its Roam cards − card charges.
- * Fuel and card charges come only from statement months (the card's fleet at upload time).
- * A card is charged once per statement month it appears on.
- */
-export function buildFleetBalances(
-  months: StatementMonth[],
-  topups: FleetTopup[],
-  cardFeeByCompany: Record<string, number>,
-): FleetBalance[] {
-  const byOrg = new Map<string, FleetBalance>();
-  const get = (orgId: string): FleetBalance => {
-    let b = byOrg.get(orgId);
-    if (!b) {
-      b = { organizationId: orgId, prepaid: 0, fuel: 0, cardCharges: 0, balance: 0, cards: [], topups: [] };
-      byOrg.set(orgId, b);
-    }
-    return b;
-  };
-
-  for (const t of topups) {
-    if (!t?.organizationId) continue;
-    const b = get(t.organizationId);
-    b.topups.push(t);
-    if (!t.reversed) b.prepaid = r2(b.prepaid + (Number(t.amount) || 0));
-  }
-
-  const sorted = [...months].sort((a, b) => a.month.localeCompare(b.month));
-  for (const m of sorted) {
-    if (!m.details) continue;
-    const price = cardFeeByCompany[m.companyCode] ?? DEFAULT_CARD_FEE_TO_FLEET;
-    for (const card of m.details.cards) {
-      if (!card.organizationId) continue;
-      const b = get(card.organizationId);
-      b.fuel = r2(b.fuel + card.fuelAmount);
-      b.cardCharges = r2(b.cardCharges + price);
-      let line = b.cards.find((x) => x.cardCode === card.cardCode);
-      if (!line) {
-        line = { cardCode: card.cardCode, reg: card.reg, months: [] };
-        b.cards.push(line);
-      }
-      line.months.push({
-        month: m.month,
-        fuel: card.fuelAmount,
-        litres: card.litres,
-        fills: card.fills,
-        cardCharge: price,
-      });
-    }
-  }
-
-  for (const b of byOrg.values()) {
-    b.balance = r2(b.prepaid - b.fuel - b.cardCharges);
-    b.topups.sort((x, y) => y.date.localeCompare(x.date));
-  }
-  return [...byOrg.values()];
-}
-
 /** A fee fuel entry that sits under a fleet → Roam's own card-fee record. */
 export function cardFeeFromEntry(e: Rec): Rec | null {
   const m = (e.metadata || {}) as Rec;
@@ -342,183 +270,45 @@ export function cardFeeFromEntry(e: Rec): Rec | null {
   };
 }
 
-// ---------------------------------------------------------------------------
-// Roam Fleet › Card Inventory: what one fleet sees about its Roam cards.
-// Roam's own JAA fee, margin, invoice and balance are never in this shape.
-// ---------------------------------------------------------------------------
-
-export type LiveFill = {
-  cardCode: string;
-  date: string; // YYYY-MM-DD
-  amount: number;
-  litres: number;
-  station: string;
-};
-
-export type FleetCardAccountCard = {
-  cardCode: string;
-  reg: string;
-  thisMonth: { fuel: number; fills: number; litres: number };
-  lastUsed: { date: string; station: string } | null;
-};
-
-export type FleetCardStatementRow = {
-  month: string; // YYYY-MM
-  final: boolean; // false = this month so far (no JAA statement yet)
-  start: number;
-  topups: number;
-  fuel: number;
-  cardCharges: number;
-  end: number;
-  cards: Array<{ cardCode: string; reg: string; fuel: number; fills: number; litres: number }>;
-};
-
+/**
+ * What one fleet sees about its Roam cards. Worked out by the database only (public.fleet_gas_card_account):
+ * Fuel Cards, Fleet Admin, week recon and the balance sheet all read that one answer.
+ * JAA's own fee, balance and what Roam keeps are never in this shape.
+ */
 export type FleetCardAccount = {
   hasRoamCards: boolean;
+  /** When counting starts; null = no Roam cards yet. */
+  openedOn: string | null;
   cardPrice: number;
-  balance: number;
-  prepaid: number;
+  /** null = the day asked for is before counting starts. */
+  balance: number | null;
+  /** Less left than was used in the last 7 days. */
+  low?: boolean;
+  /** When the numbers last came in from JAA. */
+  updatedAt?: string | null;
+  spent: { today: number; todayFills: number; week: number; weekFills: number; month: number; monthFills: number } | null;
+  thisMonth: { month: string; fuel: number; fills: number; litres: number; cardCharges: number; cards: number } | null;
+  cards: Array<{
+    cardCode: string;
+    reg: string;
+    today: number;
+    week: number;
+    thisMonth: { fuel: number; fills: number; litres: number };
+    lastUsed: { date: string; station: string } | null;
+    left: { amount: number; limit: number | null; every: string | null; heldBy: "card" | "account" | "off" } | null;
+  }>;
+  statements: Array<{
+    month: string;
+    final: boolean;
+    start: number;
+    topups: number;
+    fuel: number;
+    cardCharges: number;
+    end: number;
+    cards: Array<{ cardCode: string; reg: string; fuel: number; fills: number; litres: number; fee: number }>;
+  }>;
+  topups: Array<{ date: string; amount: number; reference: string }>;
   lastTopup: { date: string; amount: number } | null;
-  thisMonth: { month: string; fuel: number; fills: number; litres: number; cardCharges: number; cards: number };
-  cards: FleetCardAccountCard[];
-  statements: FleetCardStatementRow[];
-  topups: Array<{ date: string; amount: number; method: string; reference: string }>;
+  /** Sent by the fleet, not at the card company yet: shown, not counted. */
+  onTheWay: Array<{ date: string; amount: number }>;
 };
-
-function nextMonth(ym: string): string {
-  const [y, m] = ym.split("-").map(Number);
-  const d = new Date(Date.UTC(y, m, 1));
-  return d.toISOString().slice(0, 7);
-}
-
-/** Reg from a card code: the part after the 8-digit company code (00002920RN2783 → RN2783). */
-export function regOfCardCode(code: string): string {
-  const c = String(code || "").toUpperCase();
-  return /^\d{8}./.test(c) ? c.slice(8) : c;
-}
-
-/** The first month not covered by a JAA statement yet (live, worked out from weekly fills). */
-export function liveMonthAfter(months: StatementMonth[], todayYmd: string): string {
-  const done = months.filter((m) => m.details).map((m) => m.month).sort();
-  const today = todayYmd.slice(0, 7);
-  if (!done.length) return today;
-  const after = nextMonth(done[done.length - 1]);
-  return after > today ? today : after;
-}
-
-/**
- * One fleet's account: statement months (final) + this month so far (from weekly fills),
- * running balance = prepaid − fuel − card price × cards.
- */
-export function buildFleetCardAccount(args: {
-  orgId: string;
-  months: StatementMonth[];
-  topups: FleetTopup[];
-  cardPrice: number;
-  roamCardCodes: string[];
-  fills: LiveFill[]; // jaa statement fills for this org (recent), any month
-  todayYmd: string;
-}): FleetCardAccount {
-  const { orgId, cardPrice, todayYmd } = args;
-  const roamCodes = new Set(args.roamCardCodes.map((c) => c.toUpperCase()));
-  const liveMonth = liveMonthAfter(args.months, todayYmd);
-  const topups = args.topups.filter((t) => t.organizationId === orgId && !t.reversed);
-  const topupsIn = (month: string) => r2(topups.filter((t) => t.date.slice(0, 7) === month).reduce((s, t) => s + t.amount, 0));
-
-  const statements: FleetCardStatementRow[] = [];
-  let running = 0;
-  // Top-ups dated before the first statement month still count as opening money.
-  const stated = [...args.months]
-    .filter((m) => m.details && m.month < liveMonth)
-    .sort((a, b) => a.month.localeCompare(b.month))
-    .map((m) => ({ m, cards: (m.details?.cards || []).filter((c) => c.organizationId === orgId) }))
-    .filter((x) => x.cards.length);
-  const firstMonth = stated[0]?.m.month ?? liveMonth;
-  running = r2(topups.filter((t) => t.date.slice(0, 7) < firstMonth).reduce((s, t) => s + t.amount, 0));
-
-  for (const { m, cards } of stated) {
-    const fuel = r2(cards.reduce((s, c) => s + c.fuelAmount, 0));
-    const charges = r2(cards.length * cardPrice);
-    const ins = topupsIn(m.month);
-    const end = r2(running + ins - fuel - charges);
-    statements.push({
-      month: m.month,
-      final: true,
-      start: running,
-      topups: ins,
-      fuel,
-      cardCharges: charges,
-      end,
-      cards: cards.map((c) => ({ cardCode: c.cardCode, reg: c.reg || regOfCardCode(c.cardCode), fuel: c.fuelAmount, fills: c.fills, litres: c.litres })),
-    });
-    running = end;
-  }
-  // Top-ups in months between statements with no card use for this fleet.
-  const statedMonths = new Set(statements.map((s) => s.month));
-  const gapTopups = r2(
-    topups
-      .filter((t) => {
-        const mo = t.date.slice(0, 7);
-        return mo >= firstMonth && mo < liveMonth && !statedMonths.has(mo);
-      })
-      .reduce((s, t) => s + t.amount, 0),
-  );
-  running = r2(running + gapTopups);
-
-  // This month so far: weekly statement fills on this fleet's Roam cards.
-  const liveFills = args.fills.filter((f) => f.date.slice(0, 7) === liveMonth && roamCodes.has(f.cardCode.toUpperCase()));
-  const perCard = new Map<string, { fuel: number; fills: number; litres: number }>();
-  for (const code of roamCodes) perCard.set(code, { fuel: 0, fills: 0, litres: 0 });
-  for (const f of liveFills) {
-    const p = perCard.get(f.cardCode.toUpperCase())!;
-    p.fuel = r2(p.fuel + f.amount);
-    p.fills += 1;
-    p.litres = Number((p.litres + f.litres).toFixed(3));
-  }
-  const liveFuel = r2(liveFills.reduce((s, f) => s + f.amount, 0));
-  const liveCharges = r2(roamCodes.size * cardPrice);
-  const liveIns = topupsIn(liveMonth);
-  const liveEnd = r2(running + liveIns - liveFuel - liveCharges);
-  if (roamCodes.size || liveIns) {
-    statements.push({
-      month: liveMonth,
-      final: false,
-      start: running,
-      topups: liveIns,
-      fuel: liveFuel,
-      cardCharges: liveCharges,
-      end: liveEnd,
-      cards: [...perCard.entries()].map(([code, p]) => ({ cardCode: code, reg: regOfCardCode(code), ...p })),
-    });
-  }
-
-  const lastUsedBy = new Map<string, { date: string; station: string }>();
-  for (const f of [...args.fills].sort((a, b) => a.date.localeCompare(b.date))) {
-    lastUsedBy.set(f.cardCode.toUpperCase(), { date: f.date, station: f.station });
-  }
-
-  const sortedTopups = [...topups].sort((a, b) => b.date.localeCompare(a.date));
-  return {
-    hasRoamCards: roamCodes.size > 0,
-    cardPrice,
-    balance: statements.length ? statements[statements.length - 1].end : running,
-    prepaid: r2(topups.reduce((s, t) => s + t.amount, 0)),
-    lastTopup: sortedTopups[0] ? { date: sortedTopups[0].date, amount: sortedTopups[0].amount } : null,
-    thisMonth: {
-      month: liveMonth,
-      fuel: liveFuel,
-      fills: liveFills.length,
-      litres: Number(liveFills.reduce((s, f) => s + f.litres, 0).toFixed(3)),
-      cardCharges: liveCharges,
-      cards: roamCodes.size,
-    },
-    cards: [...roamCodes].map((code) => ({
-      cardCode: code,
-      reg: regOfCardCode(code),
-      thisMonth: perCard.get(code)!,
-      lastUsed: lastUsedBy.get(code) ?? null,
-    })),
-    statements: statements.reverse(),
-    topups: sortedTopups.map((t) => ({ date: t.date, amount: t.amount, method: t.method, reference: t.reference })),
-  };
-}

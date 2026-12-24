@@ -1,7 +1,7 @@
-import { driverIdAtCardTime } from './fuelCardAssignmentHistory';
-import { isJaaStatementLedgerRow } from './jaaStatementLedger';
+import { driverIdAtCardTime } from './fuelCardAssignmentHistory.ts';
+import { isJaaStatementLedgerRow } from './jaaStatementLedger.ts';
 
-export { isJaaStatementLedgerRow } from './jaaStatementLedger';
+export { isJaaStatementLedgerRow } from './jaaStatementLedger.ts';
 
 /** Minimal structural shape so Admin/Fleet keep their local FuelEntry types. */
 export interface FuelEntryLike {

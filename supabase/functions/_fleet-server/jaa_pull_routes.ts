@@ -12,12 +12,16 @@
  */
 import type { Context, Hono } from "npm:hono@4.3.11";
 import { getServiceClient } from "./service_client.ts";
-import { hasPlatformOwnerAccess, requirePlatformStaff, type RbacUser } from "./rbac_middleware.ts";
+import type { RbacUser } from "./rbac_middleware.ts";
+import { jaaStaffOnly } from "./jaa_staff.ts";
 import { logAdminAction } from "./audit_log.ts";
 import {
-  addDays, buildJaaLines, finishedWeeksIn, type JaaInventoryCard, type JaaLine, JAA_REQUIRED_COLUMNS,
-  mondayOf, parseCsv, parseJaaCsv, parseJaaTransDate,
+  addDays, buildJaaLines, finishedWeeksIn, giveToFleet, type HeldReason, jamaicaInstantMs, type JaaInventoryCard,
+  type JaaLine, JAA_REQUIRED_COLUMNS, mondayOf, parseCsv, parseJaaCsv, parseJaaTransDate,
 } from "./jaa_raw_parser.ts";
+
+import { buildJaaMatchUpdates, type FuelEntryLike } from "../../../packages/roam-shared/src/fuel/jaaFuelStatementMatcher.ts";
+import { isUnlinkedCardCharge } from "../../../packages/roam-shared/src/fuel/jaaUnlinkedCardCharge.ts";
 
 const MAX_PART_BYTES = 1_048_576;
 const MAX_PART_ROWS = 200;
@@ -178,20 +182,25 @@ export function registerJaaPullTicketRoutes(app: Hono) {
 // ------------------------------------------------------------------------------------------------
 
 /** Calls the existing fuel routes in-process with the staff member's own sign-in. */
-type Inner = (method: string, path: string, body?: unknown) => Promise<{ status: number; json: any }>;
+export type Inner = (method: string, path: string, body?: unknown) => Promise<{ status: number; json: any }>;
 
 function innerCaller(app: Hono, c: Context): Inner {
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  const headers: Record<string, string> = {};
   for (const h of ["Authorization", "apikey", "x-client-info"]) {
     const v = c.req.header(h);
     if (v) headers[h] = v;
   }
+  return innerWith(app, headers);
+}
+
+export function innerWith(app: Hono, extra: Record<string, string>, env?: Record<string, unknown>): Inner {
+  const headers = { "Content-Type": "application/json", ...extra };
   return async (method, path, body) => {
     const res = await app.request(path, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
-    });
+    }, env);
     const json = await res.json().catch(() => ({}));
     return { status: res.status, json };
   };
@@ -216,6 +225,8 @@ export type ImportResult = {
   fees: { count: number; amount: number };
   unmatched: Array<{ key: string; cardCode: string; date: string; amount: number; kind: string; plate?: string; vehicleModel?: string }>;
   leftOut: number;
+  /** Lines waiting for staff to say what they are. */
+  held: number;
   foreignCompany: number;
   problems: string[];
   fleets: FleetTally[];
@@ -228,7 +239,7 @@ export type ImportResult = {
 function emptyResult(importId: string): ImportResult {
   return {
     importId, rows: 0, saved: 0, failed: 0, duplicates: 0, declined: 0, fees: { count: 0, amount: 0 },
-    unmatched: [], leftOut: 0, foreignCompany: 0, problems: [], fleets: [], savedEntries: [], weeks: [], dates: [],
+    unmatched: [], leftOut: 0, held: 0, foreignCompany: 0, problems: [], fleets: [], savedEntries: [], weeks: [], dates: [],
   };
 }
 
@@ -248,7 +259,7 @@ export function mergeResults(a: ImportResult, b: ImportResult): ImportResult {
     duplicates: a.duplicates + b.duplicates, declined: a.declined + b.declined,
     fees: { count: a.fees.count + b.fees.count, amount: Math.round((a.fees.amount + b.fees.amount) * 100) / 100 },
     unmatched: [...a.unmatched, ...b.unmatched].slice(0, 500),
-    leftOut: a.leftOut + b.leftOut, foreignCompany: a.foreignCompany + b.foreignCompany,
+    leftOut: a.leftOut + b.leftOut, held: (a.held || 0) + (b.held || 0), foreignCompany: a.foreignCompany + b.foreignCompany,
     problems: [...a.problems, ...b.problems].slice(0, 50),
     fleets: [...fleets.values()], savedEntries: [], weeks: [...new Set([...a.weeks, ...b.weeks])].sort(),
     dates: spanOf([...a.dates, ...b.dates]),
@@ -262,6 +273,57 @@ function spanOf(dates: string[]): string[] {
 
 function keyOf(l: { companyCode: string; key: string }) {
   return `${l.companyCode}|${l.key.toUpperCase()}`;
+}
+
+/** Each line goes to the fleet that had its card at that moment (database, dated). */
+async function giveToHolders(lines: JaaLine[]): Promise<void> {
+  const carded = lines.filter((l) => l.card && l.entry);
+  if (!carded.length) return;
+  const found = await rpc<Array<{ n: number; organizationId: string | null }>>("gas_card_holder_at", {
+    p_cards: carded.map((l, n) => ({ n, card: l.card!.cardNumber, at: new Date(jamaicaInstantMs(l.date, l.time)).toISOString() })),
+  });
+  const byN = new Map(found.map((f) => [f.n, f.organizationId]));
+  carded.forEach((l, n) => giveToFleet(l, byN.get(n) ?? null));
+}
+
+export type LateLine = { organizationId: string; date: string; amount: number };
+
+/**
+ * Link the gas card lines of these days that have no driver's log yet. The same matcher and the same save the staff page
+ * used in the browser. Lines in a closed week are not linked; they come back as "waiting in week recon".
+ */
+export async function matchUnlinked(inner: Inner, from: string, to: string): Promise<LateLine[]> {
+  const [logs, cards] = await Promise.all([
+    inner("GET", `/fuel-entries?limit=5000&startDate=${addDays(from, -7)}&endDate=${addDays(to, 7)}`),
+    loadCards(inner),
+  ]);
+  if (logs.status !== 200) throw new Error(`fuel-entries ${logs.status}`);
+  const all = (Array.isArray(logs.json) ? logs.json : logs.json?.data || []) as Array<FuelEntryLike & { organizationId?: string }>;
+  const open = all.filter((e) => isUnlinkedCardCharge(e) && String(e.date).slice(0, 10) >= from && String(e.date).slice(0, 10) <= to);
+  if (!open.length) return [];
+  const pairs = buildJaaMatchUpdates(open, all, cards as never).pairs.filter((p) =>
+    (p.status === "matched" || p.status === "amount_mismatch") && p.notes !== "Already linked" && p.statementEntry && p.driverEntry);
+  if (!pairs.length) return [];
+  const r = await inner("POST", "/jaa/apply-matches", { pairs });
+  if (r.status !== 200) throw new Error(`apply-matches ${r.status}`);
+  const byId = new Map(open.map((e) => [e.id, e]));
+  return ((r.json?.results || []) as Rec[])
+    .filter((x) => x.ok === false && x.code === "week_sealed" && byId.has(String(x.statementId)))
+    .map((x) => {
+      const e = byId.get(String(x.statementId))!;
+      return { organizationId: String(e.organizationId || ""), date: String(e.date), amount: Number(e.amount) || 0 };
+    });
+}
+
+/** The save already happened; matching runs again with the next import. */
+async function matchQuietly(inner: Inner, dates: string[]): Promise<LateLine[]> {
+  if (!dates.length) return [];
+  try {
+    return await matchUnlinked(inner, dates[0], dates[dates.length - 1]);
+  } catch (e) {
+    console.error("[jaa-pull] matching", errMsg(e));
+    return [];
+  }
 }
 
 /** Fee lines whose fee is already kept under the other file's number (same card, month and amount). */
@@ -278,6 +340,7 @@ export async function previewCsv(inner: Inner, csv: string, allowed: Set<string>
   const parsed = parseJaaCsv(csv);
   const cards = await loadCards(inner);
   const built = buildJaaLines(parsed.rows, cards, allowed);
+  await giveToHolders(built.lines);
   const existing = new Set(
     await rpc<string[]>("jaa_existing_keys", {
       p_rows: built.lines.map((l) => ({ companyCode: l.companyCode, key: l.key })),
@@ -288,7 +351,8 @@ export async function previewCsv(inner: Inner, csv: string, allowed: Set<string>
     key: l.key, kind: l.kind, cardCode: l.cardCode, date: l.date, time: l.time, amount: l.amount,
     liters: l.liters, station: l.vendor, organizationId: (l.card?.organizationId as string) || null,
     plate: l.plate || null, vehicleModel: l.vehicleModel || null,
-    state: existing.has(keyOf(l)) ? "already_in_roam" : l.kind === "fee" ? "fee" : l.card ? "new" : "unmatched",
+    state: existing.has(keyOf(l)) ? "already_in_roam" : l.kind === "fee" ? "fee" : l.heldReason ? "held" : l.card ? "new" : "unmatched",
+    reason: l.heldReason || null,
   }));
   return { rows: parsed.rows.length, lines, foreignCompany: built.foreignCompany, problems: built.problems };
 }
@@ -307,12 +371,13 @@ export async function importCsv(
   out.rows = parsed.rows.length;
   const cards = await loadCards(inner);
   const built = buildJaaLines(parsed.rows, cards, opts.allowed);
+  await giveToHolders(built.lines);
   out.foreignCompany = built.foreignCompany;
   out.problems = built.problems;
 
   const twins = await feeTwins(built.lines);
   const kept = built.lines.filter((l) => !twins.has(keyOf(l)));
-  const toClaim = kept.filter((l) => !(l.kind !== "fee" && !l.card && opts.skipKeys?.has(l.key.toUpperCase())));
+  const toClaim = kept.filter((l) => !(l.kind !== "fee" && !l.card && !l.heldReason && opts.skipKeys?.has(l.key.toUpperCase())));
   out.leftOut = kept.length - toClaim.length;
   const claimed = new Set(
     await rpc<string[]>("jaa_claim_keys", {
@@ -389,7 +454,7 @@ export async function importCsv(
   // Duplicates of fees / unmatched lines count too (and fees kept under the other file's number).
   out.duplicates += twins.size + toClaim.filter((l) => (l.kind === "fee" || !l.card) && !claimed.has(keyOf(l))).length;
 
-  // Lines whose card isn't in Roam: the unmatched list, keeping their transaction number.
+  // Lines whose card isn't in Roam, and lines staff must look at: the waiting list, keeping their transaction number.
   const unmatched = toClaim.filter((l) => l.kind !== "fee" && !l.card && claimed.has(keyOf(l)));
   if (unmatched.length) {
     const r = await inner("POST", "/jaa-unmatched", {
@@ -397,7 +462,7 @@ export async function importCsv(
         cardCode: l.cardCode, companyCode: l.companyCode, receiptNumber: l.key, amount: l.amount,
         liters: l.liters, fuelAmount: l.fuelAmount, transDate: l.time ? `${l.date}T${l.time}` : l.date,
         vendor: l.vendor, fuelType: l.fuelType, response: l.response, classification: l.kind,
-        importId: opts.importId, plate: l.plate, vehicleModel: l.vehicleModel,
+        importId: opts.importId, plate: l.plate, vehicleModel: l.vehicleModel, reason: l.heldReason,
       })),
     });
     if (r.status !== 200) {
@@ -405,7 +470,8 @@ export async function importCsv(
       out.failed += unmatched.length;
       out.problems.push(`unmatched lines not saved (${r.status})`);
     } else {
-      out.unmatched = unmatched.map((l) => ({
+      out.held = unmatched.filter((l) => l.heldReason).length;
+      out.unmatched = unmatched.filter((l) => !l.heldReason).map((l) => ({
         key: l.key, cardCode: l.cardCode, date: l.date, amount: l.amount, kind: l.kind,
         plate: l.plate, vehicleModel: l.vehicleModel,
       }));
@@ -413,6 +479,8 @@ export async function importCsv(
   }
 
   if (release.length) await rpc("jaa_release_keys", { p_import: opts.importId, p_keys: release });
+  // From here a line can't be lost: an unmarked key belongs to a run that died and is freed after ten minutes.
+  await rpc("jaa_keys_saved", { p_import: opts.importId });
   out.fleets = [...fleets.values()];
   // Weeks and dates come from fills only: a card fee is dated the 1st of its month, outside the fills' weeks.
   const fills = built.lines.filter((l) => l.kind !== "fee");
@@ -421,35 +489,21 @@ export async function importCsv(
   return out;
 }
 
-async function saveImportRecord(inner: Inner, rec: Rec) {
+export async function saveImportRecord(inner: Inner, rec: Rec) {
   const r = await inner("POST", "/jaa-csv-imports", rec);
   if (r.status !== 200) throw new Error(`import record ${r.status}`);
   return r.json;
 }
 
-function summaryText(r: ImportResult): string {
+export function summaryText(r: ImportResult): string {
   return `Read ${r.rows} lines · saved ${r.saved}` + (r.failed ? ` · ${r.failed} failed` : "") +
     ` · declined ${r.declined} · card fees ${r.fees.count} · already in Roam ${r.duplicates}` +
-    ` · cards not in Roam ${r.unmatched.length}` + (r.leftOut ? ` · left out ${r.leftOut}` : "") + ".";
+    ` · cards not in Roam ${r.unmatched.length}` + (r.held ? ` · waiting for you ${r.held}` : "") + (r.leftOut ? ` · left out ${r.leftOut}` : "") + ".";
 }
 
 // ------------------------------------------------------------------------------------------------
 // Staff routes.
 // ------------------------------------------------------------------------------------------------
-
-function jaaStaffOnly() {
-  const platform = requirePlatformStaff();
-  return async (c: Context, next: () => Promise<void>) => {
-    let passed = false;
-    const res = await platform(c, async () => { passed = true; });
-    if (!passed) return res;
-    const user = c.get("rbacUser") as RbacUser;
-    if (!hasPlatformOwnerAccess(user)) {
-      return c.json({ error: "JAA_STAFF_ONLY", message: "Only Roam's owner staff can do this." }, 403);
-    }
-    await next();
-  };
-}
 
 async function audit(c: Context, action: string, details: string) {
   const user = c.get("rbacUser") as RbacUser;
@@ -515,13 +569,15 @@ async function pulledWeeks(from: string, to: string): Promise<string[]> {
   return finishedWeeksIn(start, to, jamaicaToday());
 }
 
-async function allowedCodes(): Promise<Set<string>> {
+export async function allowedCodes(): Promise<Set<string>> {
   const codes = await rpc<string[]>("jaa_roam_company_codes", {});
   return new Set(codes);
 }
 
 export function registerJaaPullStaffRoutes(app: Hono) {
   const guard = jaaStaffOnly();
+  const updateRunning = async (c: Context) => (await rpc<boolean>("jaa_auto_busy", {}))
+    ? c.json({ error: "JAA_PULL_RUNNING", message: "Roam is updating the gas cards right now. Try again in a minute." }, 409) : null;
 
   app.get("/jaa-pull/status", guard, async (c: Context) => {
     try {
@@ -566,6 +622,8 @@ export function registerJaaPullStaffRoutes(app: Hono) {
       const body = (await c.req.json().catch(() => ({}))) as Rec;
       const from = typeof body.fromDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.fromDate) ? body.fromDate : null;
       if (from && from >= jamaicaToday()) return c.json({ error: "JAA_BAD_DATE" }, 400);
+      const busy = await updateRunning(c);
+      if (busy) return busy;
       const r = await rpc<RpcResult>("jaa_pull_start", {
         p_user: user.userId, p_extension_version: String(body.extensionVersion || "").slice(0, 40), p_from: from,
       });
@@ -602,7 +660,6 @@ export function registerJaaPullStaffRoutes(app: Hono) {
       const done = ((next.partResults as ImportResult[]) || []).filter((p) => p && typeof p === "object");
       let total = done.reduce((t, p) => mergeResults(t, p), emptyResult(importId));
       const label = `Advance Fleet Card pull ${next.fromDate} to ${next.toDate}`;
-      let saved: Rec[] = [];
 
       if (next.part) {
         const part = next.part as { part: number; csv: string };
@@ -613,13 +670,12 @@ export function registerJaaPullStaffRoutes(app: Hono) {
           });
         }
         const res = await importCsv(inner, part.csv, { importId, allowed });
-        saved = res.savedEntries;
         total = mergeResults(total, res);
         await rpc("jaa_pull_part_imported", {
           p_run: runId, p_part: part.part, p_summary: { result: total, part: { ...res, savedEntries: [] } },
         });
         if (Number(next.partsLeft) > 1) {
-          return c.json({ done: false, partsLeft: Number(next.partsLeft) - 1, savedEntries: saved, result: total });
+          return c.json({ done: false, partsLeft: Number(next.partsLeft) - 1, result: total });
         }
       }
 
@@ -634,13 +690,14 @@ export function registerJaaPullStaffRoutes(app: Hono) {
         statementWeeks: weeks, createdByName: await staffName(c), fromDate: next.fromDate, toDate: next.toDate,
         declined: total.declined, feeCount: total.fees.count,
       });
-      await rpc("jaa_pull_complete", { p_run: runId, p_ok: ok, p_summary: { result: total } });
+      const late = await matchQuietly(inner, total.dates);
+      await rpc("jaa_pull_complete", { p_run: runId, p_ok: ok, p_summary: { result: total, late } });
       await audit(
         c, "gas_card_pull_finish",
         `${ok ? "Done" : "Failed"} ${next.fromDate} to ${next.toDate}: ${summaryText(total)} Companies: ${
           total.fleets.map((f) => f.organizationId).join(", ") || "none"}`,
       );
-      return c.json({ done: true, ok, savedEntries: saved, result: total });
+      return c.json({ done: true, ok, late, result: total });
     } catch (e) {
       console.error("[jaa-pull] import", errMsg(e));
       try {
@@ -669,6 +726,8 @@ export function registerJaaPullStaffRoutes(app: Hono) {
       const body = (await c.req.json().catch(() => ({}))) as Rec;
       const csv = String(body.fileText ?? "");
       if (!csv || csv.length > MAX_UPLOAD_BYTES) return c.json({ error: "JAA_FILE_TOO_BIG_OR_EMPTY" }, 400);
+      const busy = await updateRunning(c);
+      if (busy) return busy;
       const inner = innerCaller(app, c);
       const importId = crypto.randomUUID();
       const fileName = String(body.fileName || "statement.csv").slice(0, 120);
@@ -681,7 +740,7 @@ export function registerJaaPullStaffRoutes(app: Hono) {
       const today = jamaicaToday();
       const chosen = typeof body.statementWeek === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.statementWeek)
         ? [mondayOf(body.statementWeek)] : res.weeks;
-      const ok = res.saved + res.fees.count + res.unmatched.length > 0 || res.duplicates > 0;
+      const ok = res.saved + res.fees.count + res.unmatched.length + res.held > 0 || res.duplicates > 0;
       res.weeks = res.failed ? [] : chosen.filter((w) => addDays(w, 6) < today);
       await saveImportRecord(inner, {
         id: importId, fileName, source: "upload", status: ok && !res.failed ? "completed" : "failed",
@@ -691,7 +750,7 @@ export function registerJaaPullStaffRoutes(app: Hono) {
         fromDate: res.dates[0] || null, toDate: res.dates[1] || null,
       });
       await audit(c, "gas_card_upload", `${fileName}: ${summaryText(res)}`);
-      return c.json(res);
+      return c.json({ ...res, savedEntries: [], late: await matchQuietly(inner, res.dates) });
     } catch (e) {
       const m = errMsg(e);
       return c.json({ error: m.startsWith("JAA_CSV") ? m : "JAA_IMPORT_FAILED", message: m }, m.startsWith("JAA_CSV") ? 422 : 500);
@@ -714,6 +773,20 @@ export function registerJaaPullStaffRoutes(app: Hono) {
     }
   });
 
+  /** A held line staff don't want: it stays out for good (its number is kept, so it can't come back). */
+  app.post("/jaa-import/unmatched/:id/leave-out", guard, async (c: Context) => {
+    try {
+      const inner = innerCaller(app, c);
+      const id = c.req.param("id");
+      const r = await inner("PATCH", `/jaa-unmatched/${encodeURIComponent(id)}`, { status: "left_out" });
+      if (r.status !== 200) return c.json(r.json, r.status as 400);
+      await audit(c, "gas_card_line_left_out", `Line ${r.json?.data?.receiptNumber || id} left out`);
+      return c.json({ ok: true });
+    } catch (e) {
+      return c.json({ error: errMsg(e) }, 500);
+    }
+  });
+
   /**
    * Add card / Retry for an unmatched line: rebuild the line from its stored values (with its
    * transaction number), save it to the card's fleet, and move its key from "unmatched" to that fleet.
@@ -721,6 +794,8 @@ export function registerJaaPullStaffRoutes(app: Hono) {
   app.post("/jaa-import/unmatched/:id/resolve", guard, async (c: Context) => {
     try {
       const id = c.req.param("id");
+      // Staff looked at a held line and said it is fuel.
+      const isFuel = ((await c.req.json().catch(() => ({}))) as Rec).isFuel === true;
       const inner = innerCaller(app, c);
       const list = await inner("GET", "/jaa-unmatched?status=open");
       const row = (Array.isArray(list.json) ? list.json : []).find((r: Rec) => r.id === id) as Rec | undefined;
@@ -737,8 +812,16 @@ export function registerJaaPullStaffRoutes(app: Hono) {
           .map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","),
       ].join("\r\n");
       const cards = await loadCards(inner);
-      const built = buildJaaLines(parseJaaCsv(csv).rows, cards, new Set([String(row.companyCode)]));
+      const built = buildJaaLines(parseJaaCsv(csv).rows, cards, new Set([String(row.companyCode)]), isFuel);
+      // With no known fleet that day, staff's yes gives it to the fleet that has the card now.
+      if (!(isFuel && row.reason === "no_fleet")) await giveToHolders(built.lines);
       const line: JaaLine | undefined = built.lines[0];
+      if (line?.heldReason === "no_fleet") {
+        // Now it waits for that reason, so staff can still say yes and give it to the fleet that has the card today.
+        await inner("PATCH", `/jaa-unmatched/${encodeURIComponent(id)}`, { reason: "no_fleet" });
+        return c.json({ error: "JAA_NO_FLEET", message: "No fleet had this card that day. Save it as fuel to give it to the fleet that has the card now." }, 409);
+      }
+      if (line?.heldReason) return c.json({ error: "JAA_LINE_HELD", message: "Look at this line first." }, 409);
       if (!line?.card || !line.entry) return c.json({ error: "JAA_CARD_STILL_MISSING" }, 409);
       const importId = String(row.importId || "") || null;
       const moved = await rpc<boolean>("jaa_rekey", {
@@ -759,7 +842,8 @@ export function registerJaaPullStaffRoutes(app: Hono) {
       await inner("PATCH", `/jaa-unmatched/${id}`, {
         status: "resolved", resolvedCardId: line.card.id, resolvedOrganizationId: line.card.organizationId,
       });
-      await audit(c, "gas_card_unmatched_resolve", `Line ${key} saved to card ${line.card.cardNumber}`);
+      await matchQuietly(inner, [line.date]);
+      await audit(c, "gas_card_unmatched_resolve", `Line ${key} saved to card ${line.card.cardNumber}${isFuel ? " (staff said it is fuel)" : ""}`);
       return c.json({ saved: true, entry: r.json?.data ?? r.json });
     } catch (e) {
       return c.json({ error: errMsg(e) }, 500);

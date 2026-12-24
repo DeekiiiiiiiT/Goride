@@ -1,14 +1,13 @@
 /**
  * Pull from Advance Fleet Card: page side of the Roam staff reader (contract §5).
  * The page asks the server to start, hands the one-time ticket to the extension, shows progress,
- * then imports the staged text part by part with the staff member's own sign-in and matches
+ * then imports the staged text part by part with the staff member's own sign-in; the server links
  * the saved lines to drivers' fuel logs. It never sees the JAA password.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { functionsUrl } from '@roam/api-client';
 import { publicAnonKey } from '../../utils/supabase/info';
 import { gasCardsApi, GasCardsError, type ImportResult, type LateLine, type PullStatus } from './gasCardsApi';
-import { matchToDriverLogs } from './gasCardsFiles';
 import { shortRange, type ProblemReason } from './gasCardsFormat';
 
 const CHANNEL = 'roam-staff';
@@ -94,7 +93,7 @@ export function useJaaPull({ token, onChanged }: { token: string; onChanged: () 
     return found;
   }, []);
 
-  /** Import every staged part, then match the saved lines to drivers' fuel logs. */
+  /** Import every staged part; the last answer lists fills whose week is already closed. */
   const runImport = useCallback(
     async (runId: string, from: string, to: string) => {
       if (importingRef.current === runId) return;
@@ -128,13 +127,7 @@ export function useJaaPull({ token, onChanged }: { token: string; onChanged: () 
             }
             throw error;
           }
-          if (step.savedEntries?.length) {
-            try {
-              late.push(...(await matchToDriverLogs(step.savedEntries)));
-            } catch {
-              /* matching can be run again from the fuel screens; the save already happened */
-            }
-          }
+          late.push(...(step.late || []));
           if (step.partsLeft != null) {
             setPanel((cur) => (cur?.kind === 'progress' ? { ...cur, label: `Saving (${step.partsLeft} left)` } : cur));
           }

@@ -129,6 +129,7 @@ import { odometerOutOfLineFlag, registerFuelPhotoReaderRoutes } from "./fuel_pho
 import { registerFuelOwedToOwnerRoutes } from "./fuel_owed_to_owner_routes.ts";
 import { registerFuelJaaAccountRoutes } from "./fuel_jaa_account_routes.ts";
 import { registerJaaPullStaffRoutes } from "./jaa_pull_routes.ts";
+import { registerJaaAutoRoutes } from "./jaa_auto.ts";
 import { registerTelematicsRoutes } from "./telematics_routes.ts";
 import { buildRefusedFillReview, captureIdOf, pickActiveCardForFill } from "./fuel_offline_fill.ts";
 import {
@@ -491,6 +492,17 @@ app.get(`${BASE_PATH}/fuel-cards`, async (c) => {
   }
 });
 
+/** On Roam's own JAA account: by the code saved on the card, or by the card number itself, which starts with it. */
+async function isRoamManagedCard(card: any): Promise<boolean> {
+  const saved = String(card?.jaaCompanyCode || "").replace(/\D/g, "");
+  const number = String(card?.cardNumber || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+  return (await listJaaPrograms()).some((p: any) => {
+    const code = String(p.companyCode || "").replace(/\D/g, "");
+    return p.mode === "roam_managed" && !!code && (saved === code || number.startsWith(code));
+  });
+}
+const cardIsOff = (status: unknown) => String(status || "Active").toLowerCase() === "inactive";
+
 app.post(`${BASE_PATH}/fuel-cards`, requirePermission("fuel.create_entry"), async (c) => {
   try {
     const card = await c.req.json();
@@ -500,33 +512,35 @@ app.post(`${BASE_PATH}/fuel-cards`, requirePermission("fuel.create_entry"), asyn
     // Fleet may only soft-update assignment on Roam-managed cards (not create / change code)
     if (existing && !isPlatformCaller(c)) {
       if (!belongsToOrg(existing, c)) return c.json({ error: "Forbidden" }, 403);
-      const cc = String(existing.jaaCompanyCode || card.jaaCompanyCode || "").replace(/\D/g, "");
-      if (cc) {
-        const programs = await listJaaPrograms();
-        const program = programs.find(
-          (p: any) => String(p.companyCode || "").replace(/\D/g, "") === cc,
-        );
-        if (program?.mode === "roam_managed") {
-          const { resolveAssignmentHistoryOnSave } = await import("./fuel_card_assignment.ts");
-          const assignmentHistory = resolveAssignmentHistoryOnSave(existing as any, card as any);
-          const updated = stampFuelRecord({
-            ...existing,
-            assignedVehicleId: card.assignedVehicleId,
-            assignedDriverId: card.assignedDriverId,
-            assignmentHistory,
-            status: card.status || existing.status,
-            notes: card.notes ?? existing.notes,
-          } as Record<string, unknown>, c);
-          // Never let fleet change cardNumber / provider / jaa fields
-          (updated as any).cardNumber = existing.cardNumber;
-          (updated as any).provider = existing.provider;
-          (updated as any).jaaCompanyCode = existing.jaaCompanyCode;
-          (updated as any).jaaCardType = existing.jaaCardType;
-          (updated as any).organizationId = existing.organizationId;
-          await kv.set(`fuel_card:${existing.id}`, updated);
-          return c.json({ success: true, data: updated });
+      if (await isRoamManagedCard(existing)) {
+        // Roam pays JAA for the card every month, so only Roam turns it off or on.
+        if (card.status && cardIsOff(card.status) !== cardIsOff(existing.status)) {
+          return c.json({ error: "Only Roam can turn this card off or on. Ask Roam." }, 403);
         }
+        const { resolveAssignmentHistoryOnSave } = await import("./fuel_card_assignment.ts");
+        const assignmentHistory = resolveAssignmentHistoryOnSave(existing as any, card as any);
+        const updated = stampFuelRecord({
+          ...existing,
+          assignedVehicleId: card.assignedVehicleId,
+          assignedDriverId: card.assignedDriverId,
+          assignmentHistory,
+          status: card.status || existing.status,
+          notes: card.notes ?? existing.notes,
+        } as Record<string, unknown>, c);
+        // Never let fleet change cardNumber / provider / jaa fields
+        (updated as any).cardNumber = existing.cardNumber;
+        (updated as any).provider = existing.provider;
+        (updated as any).jaaCompanyCode = existing.jaaCompanyCode;
+        (updated as any).jaaCardType = existing.jaaCardType;
+        (updated as any).organizationId = existing.organizationId;
+        await kv.set(`fuel_card:${existing.id}`, updated);
+        return c.json({ success: true, data: updated });
       }
+    }
+
+    // A Roam card number is Roam's to give out, whatever else the request says.
+    if (!isPlatformCaller(c) && await isRoamManagedCard(card)) {
+      return c.json({ error: "Roam-managed JAA cards can only be created by platform admin." }, 403);
     }
 
     // Enforce JAA program ownership when company code is present
@@ -547,9 +561,6 @@ app.post(`${BASE_PATH}/fuel-cards`, requirePermission("fuel.create_entry"), asyn
         return c.json({ error: "This gas-card program is paused. Pick another program or ask Roam." }, 400);
       }
       if (!alreadyLinked && program.id) newProgramId = String(program.id);
-      if (program.mode === "roam_managed" && !isPlatformCaller(c)) {
-        return c.json({ error: "Roam-managed JAA cards can only be created by platform admin." }, 403);
-      }
       if (program.mode === "self_serve") {
         const orgId = getOrgId(c) || String(card.organizationId || "");
         if (program.organizationId && orgId && program.organizationId !== orgId && !isPlatformCaller(c)) {
@@ -619,15 +630,8 @@ app.delete(`${BASE_PATH}/fuel-cards/:id`, requirePermission("fuel.delete_entry")
     if (!belongsToOrg(existing, c)) return c.json({ error: "Forbidden" }, 403);
 
     // Fleet cannot delete Roam-managed cards
-    if (!isPlatformCaller(c) && existing.jaaCompanyCode) {
-      const programs = await listJaaPrograms();
-      const cc = String(existing.jaaCompanyCode).replace(/\D/g, "");
-      const program = programs.find(
-        (p: any) => String(p.companyCode || "").replace(/\D/g, "") === cc,
-      );
-      if (program?.mode === "roam_managed") {
-        return c.json({ error: "Roam-managed cards cannot be deleted from Fleet. Contact Roam admin." }, 403);
-      }
+    if (!isPlatformCaller(c) && await isRoamManagedCard(existing)) {
+      return c.json({ error: "Roam-managed cards cannot be deleted from Fleet. Contact Roam admin." }, 403);
     }
 
     await kv.del(`fuel_card:${id}`);
@@ -765,6 +769,8 @@ app.post(`${BASE_PATH}/jaa-unmatched`, requirePlatformStaff(), async (c) => {
         vehicleModel: raw.vehicleModel || raw.VEHICLE_MODEL || prior?.vehicleModel || undefined,
         status: "open",
         importId: raw.importId || prior?.importId || undefined,
+        // Set when the line waits for staff to say what it is (jaa_raw_parser HeldReason).
+        reason: raw.reason || undefined,
         updatedAt: new Date().toISOString(),
         createdAt: prior?.createdAt || new Date().toISOString(),
       };
@@ -788,6 +794,7 @@ app.patch(`${BASE_PATH}/jaa-unmatched/:id`, requirePlatformStaff(), async (c) =>
       status: body.status || existing.status,
       resolvedCardId: body.resolvedCardId ?? existing.resolvedCardId,
       resolvedOrganizationId: body.resolvedOrganizationId ?? existing.resolvedOrganizationId,
+      reason: body.reason ?? existing.reason,
       updatedAt: new Date().toISOString(),
     };
     await kv.set(`jaa_unmatched:${id}`, updated);
@@ -2502,6 +2509,7 @@ registerFuelOwedToOwnerRoutes(app, BASE_PATH);
 registerFuelJaaAccountRoutes(app, BASE_PATH);
 // Pull from Advance Fleet Card + the shared statement import engine (staff only).
 registerJaaPullStaffRoutes(app);
+registerJaaAutoRoutes(app);
 registerTelematicsRoutes(app, BASE_PATH);
 
 // --- Exception queue assignments (org-visible; service-role writes) ---

@@ -2698,7 +2698,7 @@ function FuelManagementInner({
                 <PhoneHelp text={selfServePrograms.length === 0 ? 'Roam uploads the statement for Roam Fuels cards.' : 'Add your cards here, and upload your own card statement in Imports.'}>
                 <div className="space-y-1 text-[13px] md:text-sm text-slate-500">
                   {selfServePrograms.length === 0
-                    ? 'Statement CSV for Roam Fuels cards is uploaded by Roam.'
+                    ? 'Roam keeps your Roam Fuels cards up to date.'
                     : 'Self-serve fuel cards: add your cards and upload your own statement CSV in Imports.'}
                 </div>
                 </PhoneHelp>

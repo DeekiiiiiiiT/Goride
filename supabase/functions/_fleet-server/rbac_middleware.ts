@@ -228,6 +228,24 @@ export function hasPlatformOwnerAccess(user: RbacUser): boolean {
 }
 
 /**
+ * Roam's own scheduled work calling its routes in-process: app.request(path, init, systemCallEnv()).
+ * Only objects made here count, and a web request can never carry one, so nobody outside can be this caller.
+ */
+const systemEnvs = new WeakSet<object>();
+export function systemCallEnv(): Record<string, unknown> {
+  const env = {};
+  systemEnvs.add(env);
+  return env;
+}
+function isSystemCall(c: Context): boolean {
+  const env = c.env as unknown;
+  return typeof env === "object" && env !== null && systemEnvs.has(env);
+}
+const SYSTEM_USER: RbacUser = {
+  userId: "", email: "Roam schedule", rawRole: "platform_owner", resolvedRole: "platform_owner", organizationId: null,
+};
+
+/**
  * Platform staff and owners are not signed in until the token is aal2.
  * Fleet owners and other product roles are left alone.
  * Returns null when the request may continue.
@@ -236,7 +254,7 @@ export function platformMfaRequiredResponse(
   c: Context,
   user: RbacUser | null | undefined,
 ): Response | null {
-  if (!user) return null;
+  if (!user || isSystemCall(c)) return null;
   if (!hasPlatformStaffAccess(user) && !hasPlatformOwnerAccess(user)) return null;
   const authHeader = c.req.header("Authorization") ?? "";
   if (jwtAssuranceLevel(authHeader) === "aal2") return null;
@@ -530,6 +548,12 @@ export function requireAuth(options?: RequireAuthOptions) {
     } catch (err) {
       console.warn("[RBAC] strict_org_isolation flag refresh failed; keeping it OFF", err);
       c.set("strictOrgIsolation", false);
+    }
+
+    if (isSystemCall(c)) {
+      c.set("rbacUser", { ...SYSTEM_USER });
+      await runAsMasterActor(SYSTEM_USER.email, () => next());
+      return;
     }
 
     const authHeader = c.req.header('Authorization');

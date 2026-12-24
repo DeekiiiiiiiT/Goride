@@ -6,7 +6,7 @@ import React, { useEffect } from 'react';
 import { Button, Chip, CompanyAvatar, cx, Icon, IconCircle, PlateBox, type Tone } from '../revamp/ui';
 import type { ImportRecord, ImportResult, LateLine, LogRow, OpenUnmatched, PullStatus } from './gasCardsApi';
 import {
-  ACTION_LABEL, cardShort, dayLabel, jmd, lineWhen, logReason, plural, PROBLEMS, rangeLabel, shortRange, timeOnly,
+  ACTION_LABEL, cardShort, dayLabel, HELD_TEXT, jmd, lineWhen, logReason, plural, PROBLEMS, rangeLabel, shortRange, timeOnly,
   whenFull, whenShort, type ProblemReason,
 } from './gasCardsFormat';
 import type { PullPanel } from './useJaaPull';
@@ -188,7 +188,7 @@ export function StatusCard({
 function Tiles({ phone, tiles }: { phone: boolean; tiles: { newFills: number; waiting: number; weeks: number } }) {
   const items: Array<{ v: number; label: string; tone: Tone; icon: string }> = [
     { v: tiles.newFills, label: phone ? 'New fills' : 'New fills last pull', tone: 'teal', icon: 'check_circle' },
-    { v: tiles.waiting, label: 'Waiting for a card', tone: 'amber', icon: 'hourglass_top' },
+    { v: tiles.waiting, label: 'Waiting for you', tone: 'amber', icon: 'hourglass_top' },
     { v: tiles.weeks, label: 'Weeks received', tone: 'sky', icon: 'calendar_month' },
   ];
   return (
@@ -380,6 +380,7 @@ export function SummaryPanel({
           ))}
         </div>
       ) : null}
+      {result.held ? <p className="mt-4 rounded-[12px] bg-[#fffbeb] p-3 text-[14px] text-[#92400e]">{plural(result.held, 'line')} waiting for you to look at.</p> : null}
       {result.leftOut || result.failed || result.problems.length ? (
         <p className="mt-4 rounded-[12px] bg-[#fff7ed] p-3 text-[14px] text-[#9a3412]">
           {result.leftOut ? `${plural(result.leftOut, 'line')} left out. ` : ''}
@@ -493,23 +494,38 @@ export function ProblemPanel({ reason, nextAllowedAt, from, to, message, phone, 
   );
 }
 
-/* ── Waiting for a card (A1, B1) ─────────────────────────────────────────── */
+/* ── Waiting for staff (A1, B1) ─────────────────────────────────────────── */
 
-export function UnmatchedList({ rows, phone, busyId, onAddCard, onRetry }: {
+export function UnmatchedList({ rows, phone, busyId, onAddCard, onRetry, onHeld }: {
   rows: OpenUnmatched[]; phone: boolean; busyId: string | null; onAddCard: (cardCode: string) => void; onRetry: (row: OpenUnmatched) => void;
+  onHeld: (row: OpenUnmatched, action: 'fuel' | 'leave') => void;
 }) {
+  // A held line needs a yes or no from staff; the others need their card added.
+  const actions = (r: OpenUnmatched) =>
+    r.reason ? (
+      <>
+        {r.amount > 0 ? <Button size="sm" onClick={() => onHeld(r, 'fuel')} data-testid="jaa-held-fuel" change>Save as fuel</Button> : null}
+        <Button size="sm" onClick={() => onHeld(r, 'leave')} data-testid="jaa-held-leave" change>Leave out</Button>
+      </>
+    ) : (
+      <>
+        <Button size="sm" onClick={() => onAddCard(r.cardCode)} data-testid="jaa-add-card">Add card</Button>
+        <Button size="sm" disabled={busyId === r.id} onClick={() => onRetry(r)} data-testid="jaa-retry">{busyId === r.id ? 'Trying…' : 'Retry'}</Button>
+      </>
+    );
+  const why = (r: OpenUnmatched) => <Chip tone="amber">{r.reason ? HELD_TEXT[r.reason] ?? 'Needs a look' : "Card isn't in Roam"}</Chip>;
   const when = (r: OpenUnmatched) => {
     const [d, t] = String(r.transDate || '').split('T');
     return d ? lineWhen(d, t?.slice(0, 5)) : '—';
   };
-  const head = <SectionHead title="Waiting for a card" sub={phone ? undefined : "These cards aren't in Roam yet."} count={`${plural(rows.length, 'fill')}`} countTone="amber" />;
+  const head = <SectionHead title="Waiting for you" sub={phone ? undefined : "These lines don't count for any fleet yet."} count={plural(rows.length, 'line')} countTone="amber" />;
   if (!rows.length) {
     return (
       <SectionCard testId="jaa-unmatched">
-        <SectionHead title="Waiting for a card" />
+        <SectionHead title="Waiting for you" />
         <div className="flex flex-col items-center py-6 text-center">
           <IconCircle tone="teal" icon="check_circle" size={48} />
-          <p className="fa-head mt-3 text-[16px] font-bold text-[#0f172a]">No fills waiting for a card.</p>
+          <p className="fa-head mt-3 text-[16px] font-bold text-[#0f172a]">Nothing is waiting.</p>
         </div>
       </SectionCard>
     );
@@ -518,8 +534,8 @@ export function UnmatchedList({ rows, phone, busyId, onAddCard, onRetry }: {
     return (
       <div data-testid="jaa-unmatched">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="fa-head text-[22px] font-bold text-[#0f172a]">Waiting for a card</h2>
-          <Chip tone="amber">{plural(rows.length, 'fill')}</Chip>
+          <h2 className="fa-head text-[22px] font-bold text-[#0f172a]">Waiting for you</h2>
+          <Chip tone="amber">{plural(rows.length, 'line')}</Chip>
         </div>
         <div className="space-y-3">
           {rows.map((r) => (
@@ -531,10 +547,8 @@ export function UnmatchedList({ rows, phone, busyId, onAddCard, onRetry }: {
               {r.vehicleModel ? <div className="mt-1 text-[14px] text-[#475569]">{r.vehicleModel}</div> : null}
               <div className="mt-2 text-[15px] text-[#334155]">{when(r)}{r.liters ? ` · ${r.liters} L` : ''}</div>
               {r.vendor ? <div className="text-[15px] text-[#334155]">{r.vendor}</div> : null}
-              <div className="mt-4 grid grid-cols-2 gap-3">
-                <Button size="sm" onClick={() => onAddCard(r.cardCode)} data-testid="jaa-add-card">Add card</Button>
-                <Button size="sm" disabled={busyId === r.id} onClick={() => onRetry(r)} data-testid="jaa-retry">{busyId === r.id ? 'Trying…' : 'Retry'}</Button>
-              </div>
+              <div className="mt-2">{why(r)}</div>
+              <div className="mt-4 flex gap-3 [&>button]:min-h-[48px] [&>button]:flex-1">{actions(r)}</div>
             </SectionCard>
           ))}
         </div>
@@ -547,28 +561,25 @@ export function UnmatchedList({ rows, phone, busyId, onAddCard, onRetry }: {
       <table className="w-full text-left text-[15px]">
         <thead>
           <tr className="border-b border-[#e2e8f0] text-[13px] font-semibold text-[#334155]">
-            <th className="py-3 pr-3">Card</th><th className="py-3 pr-3">When</th><th className="py-3 pr-3 text-right">Amount</th>
-            <th className="py-3 pr-3 text-right">Litres</th><th className="py-3 pr-3">Station</th><th className="py-3 text-right">Actions</th>
+            <th className="py-3 pr-3">Card</th><th className="py-3 pr-3">When</th><th className="py-3 pr-3 text-right max-lg:hidden">Amount</th>
+            <th className="py-3 pr-3 text-right max-lg:hidden">Litres</th><th className="py-3 pr-3 max-lg:hidden">Station</th><th className="py-3 text-right">Actions</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((r) => (
             <tr key={r.id} className="border-b border-[#f1f5f9] last:border-0" data-testid="jaa-unmatched-row">
               <td className="py-3 pr-3">
-                <div className="font-semibold text-[#0f172a]">Card {cardShort(r.cardCode)}</div>
+                <div className="flex flex-wrap items-center gap-2 font-semibold text-[#0f172a]">Card {cardShort(r.cardCode)} {why(r)}</div>
                 {r.plate || r.vehicleModel ? (
                   <div className="mt-1 flex items-center gap-2 text-[13px] text-[#475569]">{r.plate ? <PlateBox plate={r.plate} /> : null}{r.vehicleModel}</div>
                 ) : null}
               </td>
-              <td className="py-3 pr-3 text-[#334155]">{when(r)}</td>
-              <td className="fa-nums py-3 pr-3 text-right font-semibold text-[#0f172a]">{jmd(r.amount)}</td>
-              <td className="fa-nums py-3 pr-3 text-right text-[#334155]">{r.liters ? `${r.liters} L` : '—'}</td>
-              <td className="py-3 pr-3 text-[#334155]">{r.vendor || '—'}</td>
+              <td className="py-3 pr-3 text-[#334155]"><span className="fa-nums block font-semibold text-[#0f172a] lg:hidden">{jmd(r.amount)}</span>{when(r)}<span className="block text-[14px] lg:hidden">{[r.vendor, r.liters ? `${r.liters} L` : ''].filter(Boolean).join(' · ')}</span></td>
+              <td className="fa-nums py-3 pr-3 text-right font-semibold text-[#0f172a] max-lg:hidden">{jmd(r.amount)}</td>
+              <td className="fa-nums whitespace-nowrap py-3 pr-3 text-right text-[#334155] max-lg:hidden">{r.liters ? `${r.liters} L` : '—'}</td>
+              <td className="py-3 pr-3 text-[#334155] max-lg:hidden">{r.vendor || '—'}</td>
               <td className="py-3">
-                <div className="flex justify-end gap-2">
-                  <Button size="sm" onClick={() => onAddCard(r.cardCode)} data-testid="jaa-add-card">Add card</Button>
-                  <Button size="sm" disabled={busyId === r.id} onClick={() => onRetry(r)} data-testid="jaa-retry">{busyId === r.id ? 'Trying…' : 'Retry'}</Button>
-                </div>
+                <div className="flex justify-end gap-2 whitespace-nowrap max-lg:flex-col">{actions(r)}</div>
               </td>
             </tr>
           ))}
@@ -632,7 +643,7 @@ export function ImportsList({ rows, phone, onRemove }: { rows: ImportRecord[]; p
       <table className="w-full text-left text-[15px]">
         <thead>
           <tr className="border-b border-[#e2e8f0] text-[13px] font-semibold text-[#334155]">
-            <th className="py-3 pr-3">Kind</th><th className="py-3 pr-3">When</th><th className="py-3 pr-3">Who</th>
+            <th className="py-3 pr-3">Kind</th><th className="py-3 pr-3">When</th><th className="py-3 pr-3 max-lg:hidden">Who</th>
             <th className="py-3 pr-3">Dates</th><th className="py-3 pr-3">Lines</th><th className="py-3 text-right">Action</th>
           </tr>
         </thead>
@@ -640,8 +651,8 @@ export function ImportsList({ rows, phone, onRemove }: { rows: ImportRecord[]; p
           {rows.map((r) => (
             <tr key={r.id} className="border-b border-[#f1f5f9] last:border-0" data-testid="jaa-import-row">
               <td className="py-3 pr-3">{kind(r)}</td>
-              <td className="py-3 pr-3 text-[#334155]">{when(r)}</td>
-              <td className="py-3 pr-3 text-[#334155]">{r.createdByName || '—'}</td>
+              <td className="py-3 pr-3 text-[#334155]">{when(r)}{r.createdByName ? <span className="block text-[14px] lg:hidden">{r.createdByName}</span> : null}</td>
+              <td className="py-3 pr-3 text-[#334155] max-lg:hidden">{r.createdByName || '—'}</td>
               <td className="py-3 pr-3 text-[#334155]">{importDates(r)}</td>
               <td className="py-3 pr-3 text-[#334155]">{importLines(r)}</td>
               <td className="py-3 text-right">
