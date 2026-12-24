@@ -448,3 +448,5 @@ Approved drawings (23 Dec 2026), 15 of 15 present, no redraw needed:
 **Server.** `20261224032936_jaa_match_up.sql`: tables `places.jaa_not_match` and `places.jaa_not_listed`; `jaa_match_list`, `jaa_match_search`, `jaa_match_save`, `jaa_match_act`; and `jaa_matches` rewritten to tidy the words once a station instead of once a pair (it took 2 seconds on live; same 54 suggestions on live data, checked read-only 23 Dec). Routes: `GET/POST /admin/jaa/match`, `GET /admin/jaa/match/:id/search`, `POST /admin/jaa/match/:id/(no|again|not-listed|undo)`; reading needs `fuel.view`, answering `fuel.check`.
 
 **Checks.** `pnpm check:jaa` (24 Match up scenarios in `e2e/dominion-jaa-match.spec.ts`, plus the older ones), `supabase/tests/dominion_jaa_checks.sql`, `jaa_admin.test.ts`, `matchRules.test.ts`.
+
+**Going live 23 Dec 2026:** the owner tried it and said to put it live. Migration first, then the server and Dominion with the pull request.
