@@ -5,13 +5,15 @@ import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-quer
 import { dominionCan } from "@roam/auth-client/dominionPermissions";
 import { Check, ChevronRight, Download, Fuel, Search, SlidersHorizontal, Upload, X } from "lucide-react";
 import { FuelTabs } from "../fuel-kit/FuelTabs";
-import { FuelBoard, FuelPage, ListSkeleton, LoadError, NoMatch, OfflineBar, SheetLayer, StateCard, Toast, useOnline } from "../fuel-kit/FuelKit";
+import { FuelBoard, FuelPage, ListSkeleton, LoadError, MoreMenu, NoMatch, OfflineBar, SheetLayer, StateCard, Toast, useOnline } from "../fuel-kit/FuelKit";
 import { JaaFilters, MATCHES, SORTS } from "./JaaFilters";
 import { JaaPrices } from "./JaaPrices";
 import { JaaSiteSheet } from "./JaaSiteSheet";
+import { JaaSettingsSheet } from "./JaaSettingsSheet";
+import { PullDialog } from "./PullDialog";
 import { UploadDialog } from "./UploadDialog";
-import { exportPrices, getOverview, getPrices, getStations, type JaaState, type JaaStatus, type JaaUpload, type PriceQuery, type StationQuery } from "./jaaApi";
-import { BADGE_WORD, FUELS, STATUS_WORD, fuelOf, savedLine, statusLine, tidyWords } from "./jaaFormat";
+import { exportPrices, getOverview, getPrices, getStations, pullPrices, type JaaPulled, type JaaState, type JaaStatus, type JaaUpload, type PriceQuery, type StationQuery } from "./jaaApi";
+import { BADGE_WORD, FUELS, STATUS_WORD, fuelOf, fuelOfLabel, savedLine, statusLine, tidyWords } from "./jaaFormat";
 import "./jaaList.css";
 
 type View = "stations" | "prices";
@@ -92,10 +94,14 @@ export function JaaListPage({ role, onNavigate }: { role: string | null | undefi
   const [searching, setSearching] = useState(Boolean(search));
   const [filters, setFilters] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [settings, setSettings] = useState(false);
+  /** A pull from the button. It carries on when the pop-up is closed. */
+  const [pull, setPull] = useState<{ open: boolean; busy: boolean; answer: JaaPulled | null }>({ open: false, busy: false, answer: null });
   const [toast, setToast] = useState<string | null>(null);
   const online = useOnline();
   const client = useQueryClient();
   const canAnswer = dominionCan(role, "fuel.check");
+  const canSet = dominionCan(role, "fuel.settings");
   const canAdd = canAnswer && dominionCan(role, "stations.edit") && dominionCan(role, "stations.verify");
 
   useEffect(() => writeUrl(view, st, pr, site), [view, st, pr, site]);
@@ -129,6 +135,27 @@ export function JaaListPage({ role, onNavigate }: { role: string | null | undefi
     refresh();
     void client.invalidateQueries({ queryKey: ["fuel-overview"] });
   };
+
+  const byLogin = Boolean(o?.pull && o.pull.login !== "none");
+  const held = o?.pull?.last?.outcome === "held" ? o.pull.last : null;
+  const closePull = useCallback(() => setPull((p) => ({ ...p, open: false })), []);
+  const getThem = async () => {
+    if (pull.busy) return setPull((p) => ({ ...p, open: true }));
+    setPull({ open: true, busy: true, answer: null });
+    const answer = await pullPrices().catch((e): JaaPulled => ({ outcome: "failed", message: e instanceof Error ? e.message : null, result: null }));
+    const done = answer.outcome === "saved" || answer.outcome === "same";
+    if (done) setToast(savedLine(answer.result ?? { outcome: "same" }));
+    setPull((p) => {
+      if (!done && !p.open) setToast(answer.outcome === "held" ? "The JAA prices look odd. Check them before saving." : (answer.message ?? "Couldn't get the prices."));
+      return { open: p.open && !done, busy: false, answer };
+    });
+    refresh();
+    void client.invalidateQueries({ queryKey: ["fuel-overview"] });
+  };
+  const fuels = FUELS.filter((f) => !(o?.pull?.skip_fuels ?? []).some((x) => fuelOfLabel(x)?.id === f.id));
+  useEffect(() => {
+    if (fuels.length && !fuels.some((f) => f.id === pr.fuel)) setPr((x) => ({ ...x, fuel: fuels[0].id, state: "", p: 1 }));
+  }, [fuels, pr.fuel]);
 
   const ids = view === "stations" ? (list.data?.ids ?? []) : (prices.data?.rows ?? []).map((r) => r.site_id);
   const i = site ? ids.indexOf(site) : -1;
@@ -213,6 +240,30 @@ export function JaaListPage({ role, onNavigate }: { role: string | null | undefi
     </label>
   );
   const upIcon = <Upload size={18} aria-hidden />;
+  const mainIcon = byLogin ? <Download size={18} aria-hidden /> : upIcon;
+  const mainWord = byLogin ? "Get prices" : "Upload prices";
+  const main = () => (byLogin ? void getThem() : setUploading(true));
+  const more = (onBoard: boolean) =>
+    canSet || byLogin ? (
+      <MoreMenu
+        onBoard={onBoard}
+        label="More JAA actions"
+        items={[
+          { label: "Upload a file", onPick: () => setUploading(true), hidden: !byLogin },
+          { label: "JAA settings", onPick: () => setSettings(true), hidden: !canSet },
+        ]}
+      />
+    ) : null;
+  const status = (
+    <>
+      <span>{line?.text ?? "\u00a0"}</span>
+      {held && canAnswer ? (
+        <button type="button" className="fd-btn fd-btn-primary" onClick={() => setPull({ open: true, busy: false, answer: { run: held.run, outcome: "held", message: held.message, result: held.result } })}>
+          Check them
+        </button>
+      ) : null}
+    </>
+  );
 
   return (
     <FuelPage>
@@ -256,16 +307,19 @@ export function JaaListPage({ role, onNavigate }: { role: string | null | undefi
           onNavigate={onNavigate}
           actions={
             canAnswer ? (
-              <button type="button" className="fd-board-btn" onClick={() => setUploading(true)}>
-                {upIcon}
-                <span className="jl-word">Upload prices</span>
-              </button>
+              <>
+                <button type="button" className="fd-board-btn" onClick={main} disabled={overview.isLoading}>
+                  {mainIcon}
+                  <span className="jl-word">{mainWord}</span>
+                </button>
+                {more(true)}
+              </>
             ) : null
           }
         >
           <Tiles tiles={tiles} />
           <p className="jl-status" data-warn={line?.warn || undefined}>
-            {line?.text ?? "\u00a0"}
+            {status}
           </p>
         </FuelBoard>
       </div>
@@ -276,7 +330,7 @@ export function JaaListPage({ role, onNavigate }: { role: string | null | undefi
         <div className="space-y-2 p-3">
           <Tiles tiles={tiles} />
           <p className="jl-status px-1" data-warn={line?.warn || undefined}>
-            {line?.text ?? "\u00a0"}
+            {status}
           </p>
         </div>
       </section>
@@ -295,15 +349,18 @@ export function JaaListPage({ role, onNavigate }: { role: string | null | undefi
           </button>
         ) : null}
         {canAnswer ? (
-          <button type="button" className="fd-icon-btn md:hidden" aria-label="Upload prices" onClick={() => setUploading(true)}>
-            {upIcon}
-          </button>
+          <>
+            <button type="button" className="fd-icon-btn md:hidden" aria-label={mainWord} onClick={main} disabled={overview.isLoading}>
+              {mainIcon}
+            </button>
+            <span className="md:hidden">{more(false)}</span>
+          </>
         ) : null}
       </div>
 
       {view === "prices" ? (
         <div className="flex gap-2 overflow-x-auto md:flex-wrap" role="group" aria-label="Fuel" style={{ scrollbarWidth: "none" }}>
-          {FUELS.map((f) => (
+          {fuels.map((f) => (
             <button key={f.id} type="button" className="fd-chip shrink-0" aria-pressed={pr.fuel === f.id} onClick={() => change({ fuel: f.id, state: "" })}>
               <span className="h-2.5 w-2.5 rounded-full" style={{ background: f.colour }} aria-hidden />
               {f.label}
@@ -363,10 +420,10 @@ export function JaaListPage({ role, onNavigate }: { role: string | null | undefi
       {active.isLoading ? <ListSkeleton label="Loading the JAA list" rows={5} /> : null}
       {d && !active.isError && d.total === 0 ? (
         neverRead ? (
-          <StateCard tone="muted" icon={<Fuel size={28} />} title="No JAA prices yet" text="Upload JAA's Fuel Prices file to start.">
+          <StateCard tone="muted" icon={<Fuel size={28} />} title="No JAA prices yet" text={byLogin ? "Get JAA's prices to start." : "Upload JAA's Fuel Prices file to start."}>
             {canAnswer ? (
-              <button type="button" className="fd-btn fd-btn-primary" onClick={() => setUploading(true)}>
-                {upIcon} Upload prices
+              <button type="button" className="fd-btn fd-btn-primary" onClick={main}>
+                {mainIcon} {mainWord}
               </button>
             ) : null}
           </StateCard>
@@ -465,6 +522,40 @@ export function JaaListPage({ role, onNavigate }: { role: string | null | undefi
         ) : null}
         {site ? <JaaSiteSheet id={site} at={at} canAnswer={canAnswer} canAdd={canAdd} onMove={setSite} onClose={() => setSite(null)} onAnswered={answered} onOpenStation={openStation} /> : null}
         {uploading ? <UploadDialog onClose={closeUpload} onSaved={uploaded} /> : null}
+        {pull.open ? (
+          <PullDialog
+            busy={pull.busy}
+            answer={pull.answer}
+            refused={o?.pull?.login === "refused"}
+            canSet={canSet}
+            onClose={closePull}
+            onAgain={() => void getThem()}
+            onUpload={() => {
+              closePull();
+              setUploading(true);
+            }}
+            onSettings={() => {
+              closePull();
+              setSettings(true);
+            }}
+            onAnswered={(r) => {
+              closePull();
+              setToast(r ? savedLine(r) : "Not saved. The earlier prices stay.");
+              refresh();
+              void client.invalidateQueries({ queryKey: ["fuel-overview"] });
+            }}
+          />
+        ) : null}
+        {settings ? (
+          <JaaSettingsSheet
+            onClose={() => setSettings(false)}
+            onSaved={(message) => {
+              setToast(message);
+              refresh();
+              void client.invalidateQueries({ queryKey: ["fuel-overview"] });
+            }}
+          />
+        ) : null}
         <Toast text={toast} onDone={() => setToast(null)} />
       </SheetLayer>
     </FuelPage>

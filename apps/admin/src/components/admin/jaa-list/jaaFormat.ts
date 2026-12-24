@@ -35,11 +35,37 @@ export function when(iso: string, now = new Date()): string {
   return `${day(iso) === day(now.toISOString()) ? "today" : day(iso)} ${clock(iso)}`;
 }
 
-/** The line under the figures. Amber when it's time for a new file. */
-export function statusLine(o: JaaOverview): { text: string; warn: boolean } {
-  if (!o.batch) return { text: "No JAA file uploaded yet.", warn: false };
-  const text = `Newest price ${day(o.batch.newest_price_date)} · Uploaded ${day(o.batch.uploaded_at)}`;
-  return o.due ? { text: `${text}. Upload this week's file.`, warn: true } : { text, warn: false };
+/** JAA's word for a fuel ("E10 - 87") as one of our fuel buttons. */
+export const fuelOfLabel = (label: string) => FUELS.find((f) => f.id === { "E1087": "e10_87", "E1090": "e10_90", DIESEL: "diesel", ULSD: "ulsd", OCTANE93: "octane_93" }[label.toUpperCase().replace(/[^A-Z0-9]/g, "")]);
+
+export const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+/** "07:00" → "7:00 AM" */
+export const timeWord = (t: string) => {
+  const [h, m] = t.split(":").map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+};
+/** "Thu 7:00 AM": the next time the schedule runs, in Jamaica (always five hours behind UTC). */
+export function nextPull(days: number[], at: string, now = new Date()): string {
+  const here = new Date(now.getTime() - 5 * 3_600_000);
+  const passed = here.toISOString().slice(11, 16) >= at ? 1 : 0;
+  for (let i = passed; i < passed + 7; i++) {
+    const d = (here.getUTCDay() + i) % 7;
+    if (days.includes(d)) return `${i === 0 ? "today" : i === 1 ? "tomorrow" : DAYS[d]} ${timeWord(at)}`;
+  }
+  return "";
+}
+
+/** The line under the figures. Amber when someone has to do something. */
+export function statusLine(o: JaaOverview, now = new Date()): { text: string; warn: boolean } {
+  const saved = Boolean(o.pull && o.pull.login !== "none");
+  const last = saved ? o.pull!.last : null;
+  if (last?.outcome === "held") return { text: "New prices from JAA look odd, so they aren't saved yet.", warn: true };
+  if (last?.outcome === "failed") return { text: `Last pull failed ${when(last.at, now)}. ${last.message ?? ""}`.trim(), warn: true };
+  if (!o.batch) return { text: saved ? "No JAA prices yet." : "No JAA file uploaded yet.", warn: false };
+  const text = `Newest price ${day(o.batch.newest_price_date)} · ${saved ? "Saved" : "Uploaded"} ${day(o.batch.uploaded_at)}`;
+  if (o.due) return { text: `${text}. ${saved ? "Get this week's prices." : "Upload this week's file."}`, warn: true };
+  const next = saved && o.pull!.schedule_on && o.pull!.login !== "refused" ? nextPull(o.pull!.days, o.pull!.at_time, now) : "";
+  return { text: next ? `${text} · Next pull ${next}` : text, warn: false };
 }
 
 export const savedLine = (r: JaaUpload) =>

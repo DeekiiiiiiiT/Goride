@@ -1,21 +1,48 @@
-/** A pretend JAA site for the extension checks (e2e/dominion-jaa-pull.spec.ts). Laid out like the real one, seen 23 Dec 2026. */
+/** A pretend JAA site for the extension and saved-login checks (e2e/dominion-jaa-pull.spec.ts, dominion-jaa-login.spec.ts). Laid out like the real one, seen 23 Dec 2026. */
 import { createServer } from "node:http";
 
+/** JAA's own sign-in form, field for field, seen 24 Dec 2026. */
+const form = (words) => `<form method="post" action="login.aspx" id="aspnetForm">${words}
+<input type="hidden" name="__VIEWSTATE" id="__VIEWSTATE" value="/wEPDwUK+Mjk1/A==" />
+<input type="hidden" name="__EVENTVALIDATION" id="__EVENTVALIDATION" value="/wEdAAU=" />
+<input name="ctl00$MainContent$lgUserLogin$UserName" type="text" placeholder="Username" />
+<input name="ctl00$MainContent$lgUserLogin$Password" type="password" />
+<input type="submit" name="ctl00$MainContent$lgUserLogin$LoginButton" value="Log In" /></form>`;
+
 export function fakeJaa(port) {
-  const jaa = { csv: "", mode: "ok", signedIn: false, hits: [] };
-  const server = createServer((req, res) => {
+  // signedIn: a person signed in, in the browser. login: what the saved login must match; tries counts passwords sent.
+  const jaa = { csv: "", mode: "ok", signedIn: false, hits: [], login: { user: "", pass: "" }, tries: 0 };
+  const VIEWSTATE = "/wEPDwUK+Mjk1/A==";
+  const server = createServer(async (req, res) => {
     const u = new URL(req.url, `http://127.0.0.1:${port}`);
     jaa.hits.push(`${req.method} ${u.pathname}${u.searchParams.get("report") ? "?report" : ""}`);
     const html = (body) => res.writeHead(200, { "content-type": "text/html" }).end(`<!doctype html><title>JAA</title><body>${body}</body>`);
     const go = (to) => res.writeHead(302, { location: to }).end();
+    const cookie = req.headers.cookie ?? "";
     if (u.pathname === "/login.aspx") {
+      if (jaa.mode === "login down") return res.writeHead(503).end("down");
+      if (jaa.mode === "login changed") return html('<form><input type="password" name="pin"></form>');
       if (req.method === "POST") {
+        let body = "";
+        for await (const part of req) body += part;
+        const f = new URLSearchParams(body);
+        const name = "ctl00$MainContent$lgUserLogin$";
+        if (f.has(`${name}UserName`)) {
+          jaa.tries++;
+          const right = f.get(`${name}UserName`) === jaa.login.user && f.get(`${name}Password`) === jaa.login.pass &&
+            f.get("__VIEWSTATE") === VIEWSTATE && f.get(`${name}LoginButton`) === "Log In" && cookie.includes("ASP.NET_SessionId=s1");
+          if (right) return res.writeHead(302, { location: "/default.aspx", "set-cookie": ".ASPXAUTH=good; path=/; HttpOnly" }).end();
+          if (jaa.mode === "slow login") await new Promise((r) => setTimeout(r, 4000));
+          if (jaa.mode === "new cookie") res.setHeader("set-cookie", "ASP.NET_SessionId=s2; path=/; HttpOnly");
+          return html(form("Your login attempt was not successful."));
+        }
         jaa.signedIn = true;
         return go("/default.aspx");
       }
-      return html('<form method="post"><input name="u"><input type="password" name="p"><button>Log In</button></form>');
+      res.setHeader("set-cookie", "ASP.NET_SessionId=s1; path=/; HttpOnly");
+      return html(form(""));
     }
-    if (!jaa.signedIn) return go("/login.aspx?ReturnUrl=x");
+    if (!jaa.signedIn && !(cookie.includes(".ASPXAUTH=good") && cookie.includes("ASP.NET_SessionId=s1"))) return go("/login.aspx?ReturnUrl=x");
     if (u.pathname === "/reports/myreports.aspx" && u.searchParams.get("report") === "Fuel Prices") {
       if (jaa.mode === "down") return res.writeHead(503).end("down");
       if (jaa.mode === "changed") return html("<h1>New look</h1>");
@@ -24,7 +51,7 @@ export function fakeJaa(port) {
     }
     if (u.pathname === "/Reserved.ReportViewerWebControl.axd") {
       if (jaa.mode === "error page") return html("<h1>Report error</h1>");
-      return void setTimeout(() => res.writeHead(200, { "content-type": "text/csv" }).end("\uFEFF" + jaa.csv), jaa.mode === "slow" ? 4000 : 300);
+      return void setTimeout(() => res.writeHead(200, { "content-type": "text/csv" }).end("\uFEFF" + jaa.csv), jaa.mode === "very slow" ? 36000 : jaa.mode === "slow" ? 4000 : 300);
     }
     return html("<h1>Welcome</h1>");
   });

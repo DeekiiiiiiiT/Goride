@@ -24,3 +24,6 @@ INSERT INTO fuel.refinery_price (refinery_id, product_code, effective_date, pric
 SELECT r.id, 'gasolene_87', (now() AT TIME ZONE 'America/Jamaica')::date - 3, 189.47, 'manual', 'https://example.test/tc-jaa'
 FROM fuel.refinery r
 WHERE r.is_benchmark AND coalesce(places.latest_petrojam_date(), '2000-01-01') < (now() AT TIME ZONE 'America/Jamaica')::date - 6;
+
+-- The database's own JAA sign-in goes to the pretend JAA on this computer (e2e/fakeJaaSite.mjs), never the real one.
+CREATE OR REPLACE FUNCTION private.jaa_origin() RETURNS text LANGUAGE sql IMMUTABLE SET search_path TO '' AS $$ SELECT 'http://host.docker.internal:5187'::text $$;

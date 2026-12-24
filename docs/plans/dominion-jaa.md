@@ -13,7 +13,9 @@ Size: **Full** (new tables, a daily job, new screens). Factory playbook v0.4. Ap
 - **23 Dec 2026, live, then a change of source:** the first live read brought in 231 stations, but the public page's newest price was 10 Nov. The owner's signed-in file had 793 of 823 prices from the current Petrojam week. **The public page read is removed; staff upload the signed-in file instead. §15 replaces every part below about reading JAA's page** (§2, the reader and daily job in §7–8, tests 3–5).
 - **23 Dec 2026, evening:** §15 is live (PR #195, migration `20261223224909`; every station unchanged). The owner then asked for the extension; built as §16.
 - **Tested 23 Dec:** 12 extension scenarios and the 25 list scenarios on phone, tablet and desktop pass.
-- **Next:** §16 goes live; the owner installs the extension and does one real pull; then staff answer the stations: the ones that look like yours first, then maybe and shared, then the new ones by area.
+- **23 Dec 2026, §16 live** (PR #196). The owner's first real pull (Brave) saved 226 stations and 823 prices, equal to the downloaded file; every Roam station and price unchanged.
+- **24 Dec 2026:** the owner asked for a saved login, a schedule and pull settings: §17, built, tested on test copy B and put live.
+- **Next:** the owner saves the JAA login and does one pull; then staff answer the stations.
 
 ## 1. Goal
 
@@ -397,3 +399,24 @@ Approved drawings (23 Dec 2026), 15 of 15 present, no redraw needed:
 **How it works:** the button in the Upload pop-up asks the extension (`apps/jaa-prices-extension`) → it opens JAA in a tab → staff sign in there if asked → it reads the report page and its CSV → hands the text to the pop-up → closes the JAA tab. From there it is §15: the same checks, preview and Save. There is no new server route, database change or key.
 
 **Kept small on purpose:** the only permission is session storage (two tab numbers). It runs on JAA's site and Dominion only, does nothing in a JAA tab Dominion didn't open, and never types, reads the password or cookies, or saves a file. Choosing a file by hand always stays, as the way round when JAA changes its page.
+
+## 17. Saved login, schedule and pull settings (24 Dec 2026)
+
+**Asked for by the owner:** one press signs in to JAA by itself and brings the prices, with a JAA login made just for this, and settings for the pull.
+
+**Decided:** the login is kept on Roam's server; a button and a schedule; a normal file saves itself and an odd one waits; settings for fuels, parishes, brands and alerts.
+
+**How it works**
+- The password is in Supabase Vault (`jaa_login_password`); `places.jaa_pull` keeps only its id, the username and the settings. No route, answer or log ever holds it. Only the owner (`fuel.settings`) saves, changes or removes it.
+- **The database signs in, not the edge function.** JAA's server (IIS 8.5) only speaks TLS 1.2 with older ciphers; Deno's TLS refuses them. Postgres' `http` extension accepts them, still checking JAA's certificate. The address is fixed in `private.jaa_origin()`.
+- `explorer/jaa_pull.ts` runs one pull: `jaa_pull_start` → `jaa_fetch_report` (sign in, report page, its CSV link, CSV) → the same reader as an upload → `jaa_pull_finish`.
+- The schedule is one pg_cron job, `jaa-pull`, made from the settings. It exists only while the schedule is on and there is a login JAA hasn't refused.
+
+**Rules**
+- The password is tried once per pull. After "refused", nothing is sent again until a login is saved, so the JAA account can't lock.
+- One pull at a time; one still running after 5 minutes is closed as failed.
+- **Held for a person** when, next to the last file: over 10% of stations are missing or new, over 2% of prices are outside J$100–600 or dated in the future, a fuel's average moved over 10%, or there is no earlier file. The checks in §15 still refuse a bad file outright.
+- **Leaving out** a fuel, parish or brand hides it from the list, the prices and Plug at once. The whole file is still saved, so the checks compare like with like and bringing one back needs no new pull. An answer already given is kept.
+- A failed pull shows on Fuel home unless switched off; a held file always does.
+
+**Still there:** uploading by hand, and the extension (§16) when no login is saved.

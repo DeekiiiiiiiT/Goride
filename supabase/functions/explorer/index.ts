@@ -32,6 +32,7 @@ import { signFileLink } from "../_shared/objectStorage/fileLink.ts";
 import { registerPriceEngineAdmin } from "./price_engine_admin.ts";
 import { registerGasCardProgramsAdmin } from "./gas_card_programs_admin.ts";
 import { registerJaaAdmin } from "./jaa_admin.ts";
+import { authorizeCronOrServiceRole } from "../_shared/authorizeCronOrServiceRole.ts";
 import { serviceKey } from "../_shared/serviceKey.ts";
 import { deleteOwnAccount } from "../_shared/accountDeletion.ts";
 import {
@@ -1169,6 +1170,7 @@ registerGasCardProgramsAdmin(app, { admin, can: fuelCan });
 registerJaaAdmin(app, {
   admin,
   can: fuelCan,
+  cron: authorizeCronOrServiceRole,
   nameOf: async (id) => {
     const { data } = await admin().auth.admin.getUserById(id);
     const name = data.user?.user_metadata?.full_name ?? data.user?.user_metadata?.name;
