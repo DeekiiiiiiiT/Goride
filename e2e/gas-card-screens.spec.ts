@@ -1,7 +1,7 @@
 import { chromium, expect, test, type Browser, type Page } from "@playwright/test";
 import { fakeJaa } from "./fakeJaaSite.mjs";
 import { A, balance, everyday, FILLS, limits, openBooks, transactions } from "./gasCardFake";
-import { apiJson, BASE, DESKTOP, logins, look, num, ORG, ORG2, PHONE, refreshAdminState, resetJaa, snapshotSeedEntries, sql, statePath, TABLET } from "./jaaPullHelpers";
+import { apiJson, BASE, DESKTOP, FIXTURES, logins, look, num, ORG, ORG2, PHONE, refreshAdminState, resetJaa, snapshotSeedEntries, sql, statePath, tab, TABLET } from "./jaaPullHelpers";
 
 /** Gas card money on the screens: Fleet Admin and the fleet's own Fuel Cards. LOCAL TEST COPY and a pretend JAA only. */
 const LOGIN = { username: "tc-gas", password: "tc-made-up-gas" };
@@ -73,6 +73,8 @@ test("S1. First time: no login, a clear next step, one Save, then Update now", a
   await expect(page.getByTestId("gc-saved-name")).toHaveText(LOGIN.username);
   await expect(page.getByTestId("gc-time")).toHaveCount(2);
   expect(await page.content()).not.toContain(LOGIN.password);
+  await tab(page, "Overview");
+  await expect(page.getByTestId("gc-plan")).toHaveText("By itself every day at 6:00 AM, 2:00 PM");
   await page.getByTestId("gc-update").click();
   await expect(page.getByTestId("gc-update")).toHaveText(/Updating/);
   await expect(page.getByTestId("jaa-note")).toContainText("Updated: 3 new fills · 1 declined · 1 waiting for you.", { timeout: 40_000 });
@@ -80,10 +82,11 @@ test("S1. First time: no login, a clear next step, one Save, then Update now", a
   for (const t of ["Adds up", "J$31,026.95", "J$30,646.15", "J$380.80"]) await expect(money).toContainText(t);
   await expect(page.getByTestId("gc-update")).toBeDisabled();
   await expect(page.getByTestId("gc-update-reason")).toContainText("Works again at");
-  await expect(page.getByTestId("gc-login")).toContainText("Working");
   await look(page, ti, "gc-admin-desktop");
-  await page.getByTestId("gc-login").scrollIntoViewIfNeeded();
-  await look(page, ti, "gc-admin-desktop-2");
+  await tab(page, "Settings");
+  await expect(page.getByTestId("gc-login")).toContainText("Working");
+  await look(page, ti, "gc-admin-desktop-settings");
+  await tab(page, "Overview");
   await page.reload();
   await expect(money).toContainText("J$30,646.15");
 });
@@ -95,10 +98,16 @@ test("S2. A failed update warns on the page, keeps the last numbers, and can be 
   const page = await staff();
   await expect(page.getByTestId("gc-failed")).toContainText("JAA's website isn't answering. Try again later. The numbers here are from the last good update.");
   await expect(page.getByTestId("gc-money")).toContainText("J$30,646.15");
-  await expect(page.getByTestId("gc-update-row").first()).toContainText("Failed");
   await look(page, ti, "gc-admin-failed");
+  await tab(page, "History");
+  await expect(page.getByTestId("gc-update-row").first()).toContainText("Failed");
+  await look(page, ti, "gc-admin-desktop-history");
+  await tab(page, "Settings");
   await page.getByTestId("gc-tell").click();
   await page.getByTestId("gc-login-save").click();
+  await expect(page.getByTestId("jaa-note")).toContainText("Saved.");
+  await tab(page, "Overview");
+  await expect(page.getByTestId("gc-money")).toBeVisible();
   await expect(page.getByTestId("gc-failed")).toHaveCount(0);
 });
 
@@ -106,11 +115,13 @@ test("S3. JAA refuses the login: says so and asks for it again", async () => {
   await apiJson("/jaa-auto/login", { method: "PUT", body: { ...LOGIN, password: "wrong" } });
   await update();
   const page = await staff();
-  await expect(page.getByTestId("gc-login")).toContainText("JAA said no");
   await expect(page.getByTestId("gc-set-up")).toHaveText(/Save login again/);
+  await page.getByTestId("gc-set-up").click();
+  await expect(page.getByTestId("gc-login")).toContainText("JAA said no");
   await page.getByTestId("gc-password").fill(LOGIN.password);
   await page.getByTestId("gc-login-save").click();
   await expect(page.getByTestId("gc-login")).toContainText("Saved, not tried yet");
+  await tab(page, "Overview");
   await expect(page.getByTestId("gc-update")).toBeVisible();
 });
 
@@ -166,7 +177,7 @@ test("S5. Lines waiting for staff: save as fuel or leave out; money back can onl
 
 test("S6. Card fee: a wrong amount is refused; a new fee from this month moves the money; a loss is pointed out", async () => {
   await signIn(); await update();
-  const page = await staff();
+  const page = await staff(DESKTOP, "/admin/gas-cards/fee");
   await expect(page.getByTestId("gc-fee-now")).toHaveText("J$500");
   await page.getByTestId("gc-fee-amount").fill("-5");
   await page.getByTestId("gc-fee-save").click();
@@ -174,6 +185,7 @@ test("S6. Card fee: a wrong amount is refused; a new fee from this month moves t
   await page.getByTestId("gc-fee-amount").fill("300");
   await page.getByTestId("gc-fee-save").click();
   await expect(page.getByTestId("jaa-note")).toContainText("Card fee saved: J$300 from Dec 2026.");
+  await tab(page, "Overview");
   await expect(page.getByTestId("gc-money")).toContainText("J$31,046.15");
   await expect(page.getByTestId("gc-note")).toContainText("JAA charges J$404.80 a card. Fleets pay J$300.");
 });
@@ -188,7 +200,7 @@ test("S7. Doesn't add up is said plainly, with the likely reason", async () => {
 
 test("S8. Remove login asks first; typing is kept while the page refreshes", async () => {
   await signIn(); await update();
-  const page = await staff();
+  const page = await staff(DESKTOP, "/admin/gas-cards/login");
   await page.getByTestId("gc-login").getByRole("button", { name: "Change" }).click();
   await page.getByTestId("gc-username").fill("someone-else");
   await page.getByRole("button", { name: "Keep the old one" }).click();
@@ -199,6 +211,7 @@ test("S8. Remove login asks first; typing is kept while the page refreshes", asy
   await page.getByTestId("gc-login").getByRole("button", { name: "Remove" }).click();
   await page.getByTestId("gc-login-remove").click();
   await expect(page.getByTestId("gc-login")).toContainText("Not saved");
+  await tab(page, "Overview");
   await expect(page.getByTestId("gc-set-up")).toBeVisible();
 });
 
@@ -208,7 +221,9 @@ test("S9. The money can't load: the rest of the page works, Try again brings it 
   await page.route("**/jaa-auto", (r) => r.fulfill({ status: 500, body: "{}" }));
   await page.goto(`${BASE}/admin/gas-cards`);
   await expect(page.getByText("Couldn't load the JAA money")).toBeVisible({ timeout: 30_000 });
+  await tab(page, "By hand");
   await expect(page.getByTestId("jaa-status")).toBeVisible();
+  await tab(page, "Overview");
   await page.unroute("**/jaa-auto");
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByTestId("gc-money")).toBeVisible();
@@ -246,8 +261,12 @@ test("S11. Tablet: the desktop layout, nothing cut off", async ({}, ti) => {
   await signIn(); await update();
   const page = await staff(TABLET);
   await expect(page.getByTestId("gc-money")).toContainText("Adds up");
-  expect(await wide(page)).toBeLessThanOrEqual(0);
-  await look(page, ti, "gc-admin-tablet");
+  for (const name of ["Overview", "History", "By hand", "Settings"] as const) {
+    await tab(page, name);
+    await page.waitForTimeout(400);
+    expect(await wide(page)).toBeLessThanOrEqual(0);
+    await look(page, ti, `gc-admin-tablet-${name}`);
+  }
 });
 
 test("S12. A fleet sees its money, what it spent, and what is left on each card", async ({}, ti) => {
@@ -314,4 +333,85 @@ test("S15. Fuel Cards can't load the money: says so, Try again works, the cards 
   await page.unroute("**/fuel/card-account");
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByLabel("Roam fuel card money")).toContainText("J$30,646.15", { timeout: 40_000 });
+});
+
+test("S16. Tabs: each has its own link, Back and reload keep it, old links still open the right place", async ({}, ti) => {
+  await signIn(); await update();
+  const page = await staff();
+  const on = (name: string) => expect(page.getByTestId(`gc-tab-${name}`)).toBeVisible();
+  for (const [name, id, parts] of [["History", "history", ["gc-updates", "jaa-imports"]], ["By hand", "by-hand", ["jaa-status", "jaa-log", "jaa-settings"]], ["Settings", "setup", ["gc-login", "gc-fee"]]] as const) {
+    await tab(page, name);
+    await expect(page).toHaveURL(new RegExp(`/admin/gas-cards/${id}$`));
+    for (const p of parts) await expect(page.getByTestId(p)).toBeVisible();
+    await expect(page.getByTestId("gc-money")).toHaveCount(0);
+    await page.reload();
+    await on(id);
+    await look(page, ti, `gc-admin-tab-${id}`);
+  }
+  await page.goBack(); await on("by-hand");
+  await page.goForward(); await on("setup");
+  for (const [old, id] of [["login", "setup"], ["fee", "setup"], ["imports", "history"], ["updates", "history"], ["log", "by-hand"], ["settings", "by-hand"], ["payments", "overview"], ["fleets", "overview"]]) {
+    await page.goto(`${BASE}/admin/gas-cards/${old}`);
+    await on(id);
+  }
+  await page.goto(`${BASE}/admin/gas-cards/upload`);
+  await page.getByRole("dialog").waitFor();
+  await page.keyboard.press("Escape");
+  await on("by-hand");
+  // A tab's link opened on a phone lands on that part's own screen.
+  for (const [link, part] of [["setup", "gc-login"], ["history", "gc-updates"], ["by-hand", "jaa-log"]]) {
+    const p = await staff(PHONE, `/admin/gas-cards/${link}`);
+    await expect(p.getByTestId(part)).toBeVisible();
+  }
+});
+
+test("S17. The wait is staff's to choose: no wait means Update now again at once", async () => {
+  await signIn(); await update();
+  const page = await staff();
+  await expect(page.getByTestId("gc-update-reason")).toContainText("Works again at");
+  await tab(page, "Settings");
+  await expect(page.getByTestId("gc-wait")).toHaveValue("30");
+  await page.getByTestId("gc-wait").selectOption({ label: "No wait" });
+  await page.getByTestId("gc-login-save").click();
+  await expect(page.getByTestId("jaa-note")).toContainText("Saved.");
+  await tab(page, "Overview");
+  await expect(page.getByTestId("gc-update")).toBeEnabled();
+  await expect(page.getByTestId("gc-update-reason")).toHaveCount(0);
+  await page.getByTestId("gc-update").click();
+  await expect(page.getByTestId("jaa-note")).toContainText("Updated:", { timeout: 40_000 });
+  await expect(page.getByTestId("gc-update")).toBeEnabled();
+  await page.reload();
+  await tab(page, "Settings");
+  await expect(page.getByTestId("gc-wait")).toHaveValue("0");
+});
+
+test("S18. Changing tab keeps what is typed, and says when something waits on By hand", async () => {
+  await signIn(); await update();
+  const page = await staff(DESKTOP, "/admin/gas-cards/setup");
+  await page.getByTestId("gc-wait").selectOption({ label: "5 minutes" });
+  await tab(page, "Overview");
+  await expect(page.getByTestId("gc-login")).toBeHidden();
+  await expect(page.getByTestId("gc-pull-elsewhere")).toHaveCount(0);
+  await tab(page, "Settings");
+  await expect(page.getByTestId("gc-wait")).toHaveValue("5");
+  await expect(page.getByTestId("gc-login-save")).toBeEnabled();
+  await tab(page, "By hand");
+  await page.getByTestId("jaa-upload-button").click();
+  await page.locator('input[type="file"]').setInputFiles(`${FIXTURES}/basic.csv`);
+  await page.getByRole("button", { name: "Check file" }).click();
+  await page.getByTestId("jaa-upload-preview").waitFor();
+  await tab(page, "History");
+  await expect(page.getByTestId("gc-pull-elsewhere")).toContainText("An upload is waiting to be saved.");
+  await page.route("**/jaa-import", (r) => r.fulfill({ status: 500, contentType: "application/json", body: "{}" }));
+  await page.getByTestId("gc-pull-elsewhere").getByRole("button", { name: "See it" }).click();
+  await page.getByTestId("jaa-upload-save").click();
+  await expect(page.getByTestId("jaa-page").getByRole("alert")).toBeVisible();
+  await tab(page, "History");
+  await expect(page.getByTestId("gc-pull-elsewhere")).toContainText("The upload wasn't saved.");
+  await page.unroute("**/jaa-import");
+  await tab(page, "By hand");
+  await page.getByTestId("jaa-upload-save").click();
+  await page.getByTestId("jaa-summary").waitFor();
+  await tab(page, "Overview");
+  await expect(page.getByTestId("gc-pull-elsewhere")).toContainText("The upload is saved.");
 });

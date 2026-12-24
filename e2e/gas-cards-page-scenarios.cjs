@@ -90,7 +90,8 @@ async function session({ vp = DESKTOP, ua, bridge = { present: true, mode: "done
   page.on("pageerror", (e) => errors.push("pageerror: " + e.message));
   return { page, ctx, errors };
 }
-async function open(page, path = "/admin/gas-cards") {
+const tab = (page, name) => page.getByTestId("gc-tabs").getByRole("button", { name: new RegExp("^" + name) }).click();
+async function open(page, path = page.viewportSize().width < 768 ? "/admin/gas-cards" : "/admin/gas-cards/by-hand") {
   await page.goto(BASE + path);
   await page.getByTestId("jaa-page").waitFor({ timeout: 30000 });
   await page.waitForFunction(() => !document.querySelector('[aria-label="Loading"]'), null, { timeout: 20000 }).catch(() => {});
@@ -194,10 +195,14 @@ async function signInAdmin() {
     const y = new Date(Date.now() - 29 * 3600e3), part = (o) => y.toLocaleDateString("en-GB", { timeZone: "UTC", ...o });
     const upTo = `Pulled up to ${part({ weekday: "short" })} ${y.getUTCDate()} ${part({ month: "short" })}`;
     expect((await text(s.page, "jaa-status")).startsWith(upTo), "status pulled up to: " + (await text(s.page, "jaa-status")));
+    await tab(s.page, "Overview");
     expect((await s.page.getByTestId("jaa-unmatched-row").count()) === 1, "one waiting row");
     expect((await text(s.page, "jaa-unmatched")).includes("7777JM"), "plate on waiting row");
+    await tab(s.page, "By hand");
     expect((await s.page.getByTestId("jaa-log-row").count()) === 1 && (await text(s.page, "jaa-log")).includes("Done"), "log row done");
+    await tab(s.page, "History");
     expect((await text(s.page, "jaa-imports")).includes("Pull"), "pull import listed");
+    await tab(s.page, "By hand");
     await s.page.getByTestId("jaa-done").click();
     expect(!(await s.page.getByTestId("jaa-summary").count()), "Done closes summary");
     return s;
@@ -298,6 +303,7 @@ async function signInAdmin() {
 
   await scenario("S16", "Retry with no card: still waiting", async (expect, mk) => {
     const s = await mk(); await open(s.page);
+    await tab(s.page, "Overview");
     await s.page.getByTestId("jaa-retry").first().click();
     await s.page.getByTestId("jaa-note").waitFor({ timeout: 15000 });
     expect((await text(s.page, "jaa-note")).includes("still isn't in Roam"), "note words: " + (await text(s.page, "jaa-note")));
@@ -307,6 +313,7 @@ async function signInAdmin() {
 
   await scenario("S17", "Add card: fleet + car, fill brought in, row gone", async (expect, mk) => {
     const s = await mk(); await open(s.page);
+    await tab(s.page, "Overview");
     await s.page.getByTestId("jaa-unmatched").getByTestId("jaa-add-card").first().click();
     const dlg = s.page.getByRole("dialog");
     expect((await dlg.innerText()).includes("1 fill waiting"), "waiting count in dialog");
@@ -336,7 +343,9 @@ async function signInAdmin() {
     await s.page.getByTestId("jaa-upload-save").click();
     await s.page.getByTestId("jaa-summary").waitFor({ timeout: 30000 });
     expect((await text(s.page, "jaa-summary")).includes("Upload saved"), "upload summary");
+    await tab(s.page, "Overview");
     expect(!(await s.page.getByTestId("jaa-unmatched-row").count()), "unticked line not waiting");
+    await tab(s.page, "History");
     expect((await text(s.page, "jaa-imports")).includes("Test Platform Owner"), "import shows the staff name");
     return s;
   });
@@ -367,6 +376,7 @@ async function signInAdmin() {
 
   await scenario("S21", "remove the pull import: confirm list, removed, status back", async (expect, mk) => {
     const s = await mk(); await open(s.page);
+    await tab(s.page, "History");
     const row = s.page.getByTestId("jaa-import-row").filter({ hasText: "Pull" }).first();
     await row.getByTestId("jaa-remove-import").click();
     const dlg = s.page.getByRole("dialog");
@@ -375,6 +385,7 @@ async function signInAdmin() {
     await s.page.getByText("Import removed.").waitFor({ timeout: 20000 });
     await s.page.waitForTimeout(1500);
     expect(!(await s.page.getByTestId("jaa-import-row").filter({ hasText: "Pull" }).count()), "pull import gone");
+    await tab(s.page, "By hand");
     expect((await text(s.page, "jaa-status")).includes("Never pulled"), "pulled-up-to reset: " + (await text(s.page, "jaa-status")));
     return s;
   });
@@ -401,7 +412,7 @@ async function signInAdmin() {
   await scenario("S23", "couldn't load: error card with Try again", async (expect, mk) => {
     const s = await mk();
     await s.page.route("**/jaa-pull/status", (r) => r.fulfill({ status: 500, body: "{}" }));
-    await s.page.goto(BASE + "/admin/gas-cards");
+    await s.page.goto(BASE + "/admin/gas-cards/by-hand");
     await s.page.getByText("Couldn't load gas cards").waitFor({ timeout: 20000 });
     await s.page.unroute("**/jaa-pull/status");
     await s.page.getByRole("button", { name: "Try again" }).click();

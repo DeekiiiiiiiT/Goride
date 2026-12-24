@@ -189,6 +189,8 @@ export type JaaAuto = {
   scheduleOn: boolean;
   times: string[];
   tellFailed: boolean;
+  /** Minutes Update now waits after an update; 0 is no wait. */
+  waitMinutes: number;
   running: boolean;
   nextAllowedAt: string | null;
   companyCode: string | null;
@@ -217,7 +219,7 @@ export const jaaAutoApi = {
   run: (t: string) => call<JaaAuto>(t, '/jaa-auto/run', { body: {} }),
   saveLogin: (t: string, username: string, password: string) => call<JaaAuto>(t, '/jaa-auto/login', { method: 'PUT', body: { username, password } }),
   forgetLogin: (t: string) => call<JaaAuto>(t, '/jaa-auto/login', { method: 'DELETE' }),
-  saveSettings: (t: string, body: { scheduleOn: boolean; times: string[]; tellFailed: boolean }) => call<JaaAuto>(t, '/jaa-auto/settings', { method: 'PUT', body }),
+  saveSettings: (t: string, body: { scheduleOn: boolean; times: string[]; tellFailed: boolean; waitMinutes: number }) => call<JaaAuto>(t, '/jaa-auto/settings', { method: 'PUT', body }),
   share: (t: string, receipt: string, shares: JaaPayment['shares']) => call<JaaAuto>(t, `/jaa-auto/payments/${encodeURIComponent(receipt)}/share`, { body: { shares } }),
   saveFee: (t: string, fromMonth: string, amount: number) => call<JaaAuto>(t, '/jaa-auto/fee', { method: 'PUT', body: { fromMonth, amount } }),
 };

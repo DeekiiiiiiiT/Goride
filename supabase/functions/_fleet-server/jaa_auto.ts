@@ -208,7 +208,8 @@ export function registerJaaAutoRoutes(app: Hono) {
   }));
   app.put("/jaa-auto/settings", guard, page(async (c, b) => {
     const times = (Array.isArray(b.times) ? b.times : []).map(String).slice(0, 10);
-    await db("jaa_auto_settings_save", { p_on: b.scheduleOn === true, p_times: times, p_tell: b.tellFailed !== false, p_actor: staff(c).userId });
+    await db("jaa_auto_settings_save", { p_on: b.scheduleOn === true, p_times: times, p_tell: b.tellFailed !== false, p_actor: staff(c).userId,
+      p_wait: Number.isInteger(b.waitMinutes) ? b.waitMinutes : null });
     return ["gas_card_schedule", `${b.scheduleOn === true ? "On" : "Off"} at ${times.join(", ")}`];
   }));
   app.post("/jaa-auto/run", guard, page(async (c) => {

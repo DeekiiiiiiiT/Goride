@@ -116,7 +116,7 @@ export function restoreSeedEntries(): void {
 export function resetJaa(): void {
   sql(`begin;
     select public.jaa_auto_login_forget('testcopy');
-    update fleet.jaa_auto set times = '{06:00}', tell_failed = true;
+    update fleet.jaa_auto set times = '{06:00}', tell_failed = true, wait_minutes = 30;
     delete from fleet.jaa_auto_run; delete from fleet.gas_card_limit;
     delete from fleet.gas_card_payment; delete from fleet.gas_card_opening; delete from fleet.gas_card_fee;
     update places.gas_card_program set card_fee_to_fleet = null where code = '00002920';
@@ -341,7 +341,11 @@ export async function newExtSession(opts: { viewport?: { width: number; height: 
 
 /* ── Page helpers ─────────────────────────────────────────────────────────── */
 
-export async function openGas(page: Page, path = "/admin/gas-cards"): Promise<void> {
+/** A tab on the desktop Gas cards page. */
+export const tab = (page: Page, name: "Overview" | "History" | "By hand" | "Settings") =>
+  page.getByTestId("gc-tabs").getByRole("button", { name: new RegExp(`^${name}`) }).click();
+
+export async function openGas(page: Page, path = "/admin/gas-cards/by-hand"): Promise<void> {
   await page.goto(`${BASE}${path}`);
   await page.getByTestId("jaa-page").waitFor({ timeout: 30_000 });
   await page.getByTestId("jaa-status").waitFor({ timeout: 30_000 });

@@ -1,15 +1,15 @@
 /**
  * Fleet Admin › Gas cards (docs/plans/jaa-pull-plan.md; Stitch "Roam Fleet Gas cards" WEB + PHONE).
  * Pull from Advance Fleet Card through the Roam staff reader, or upload a statement; both feed the
- * same import on the server. Desktop shows every card on one page; the phone opens Imports,
+ * same import on the server. Desktop has four tabs (Overview, History, By hand, Settings); the phone opens Imports,
  * Pull settings, Pull log, Upload and the last summary as their own screens (/admin/gas-cards/<view>).
  * The money at the top is kept up to date with a saved JAA login (docs/plans/fleet-gas-card-daily.md).
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Button, ErrorState, Icon, LoadingRows, PageHeader } from '../revamp/ui';
+import { Button, ErrorState, Icon, LoadingRows, PageHeader, PillTabs } from '../revamp/ui';
 import { useAdminData } from '../revamp/adminData';
 import { companyName, companyId } from '../revamp/adminApi';
-import type { AdminRoute, GasCardsView } from '../revamp/adminRoute';
+import type { AdminRoute, GasCardsView, GasTab } from '../revamp/adminRoute';
 import { useIsPhone, usePhoneBar } from '../revamp/phoneBar';
 import { gasCardsApi, GasCardsError, type ImportRecord, type ImportResult, type JaaProgram, type LogRow, type OpenUnmatched, type Preview, type PullSettings } from './gasCardsApi';
 import { FileProblem, readStatementFile, saveDetailsStatement } from './gasCardsFiles';
@@ -24,8 +24,23 @@ import { AddCardDialog, HowToDialog, MoreSheet, RemoveImportDialog, SettingsCard
 
 const UPLOAD_KIND_LABEL = { raw_csv: 'Transactions', statement_details: 'Statement details', statement_summary: 'Statement summary' } as const;
 
-export function GasCardsPage({ token, view, go }: { token: string; view?: GasCardsView; go: (r: AdminRoute) => void }) {
+type Tab = 'overview' | GasTab;
+/** Which desktop tab holds each part, so every old link still opens the right place. */
+const TAB_OF: Partial<Record<GasCardsView, Tab>> = {
+  history: 'history', updates: 'history', imports: 'history',
+  'by-hand': 'by-hand', upload: 'by-hand', settings: 'by-hand', log: 'by-hand', summary: 'by-hand',
+  setup: 'setup', login: 'setup', fee: 'setup',
+};
+const PHONE_VIEW: Partial<Record<GasCardsView, GasCardsView>> = { history: 'updates', 'by-hand': 'log', setup: 'login' };
+
+export function GasCardsPage({ token, view: asked, go }: { token: string; view?: GasCardsView; go: (r: AdminRoute) => void }) {
   const phone = useIsPhone();
+  const view = phone && asked ? PHONE_VIEW[asked] ?? asked : asked;
+  const tab: Tab = (view && TAB_OF[view]) || 'overview';
+  // Settings and By hand stay on the page once opened, so a tab change never wipes what is being typed.
+  const [opened, setOpened] = useState<Tab[]>([]);
+  useEffect(() => setOpened((o) => (o.includes(tab) ? o : [...o, tab])), [tab]);
+  const openTab = (t: Tab) => go(t === 'overview' ? { page: 'gas-cards' } : { page: 'gas-cards', view: t });
   const { customers } = useAdminData();
   const [imports, setImports] = useState<ImportRecord[] | null>(null);
   const [unmatched, setUnmatched] = useState<OpenUnmatched[]>([]);
@@ -128,7 +143,7 @@ export function GasCardsPage({ token, view, go }: { token: string; view?: GasCar
   const closeUpload = () => {
     setUploadOpen(false);
     setCheck(null);
-    if (view === 'upload') go({ page: 'gas-cards' });
+    if (view === 'upload') go(phone ? { page: 'gas-cards' } : { page: 'gas-cards', view: 'by-hand' });
   };
 
   const checkFile = async () => {
@@ -157,6 +172,7 @@ export function GasCardsPage({ token, view, go }: { token: string; view?: GasCar
   const saveUpload = async () => {
     if (!check || !pick.file) return;
     setUploadBusy(true);
+    setUploadError(null);
     try {
       const skipKeys = check.preview.lines.filter((l) => l.state === 'unmatched' && !keep.has(l.key)).map((l) => l.key);
       const result: ImportResult = await gasCardsApi.upload(token, { fileText: check.fileText, fileName: pick.file.name, skipKeys, statementWeek: pick.week || null });
@@ -171,7 +187,7 @@ export function GasCardsPage({ token, view, go }: { token: string; view?: GasCar
       setCheck(null);
       setPanel({ kind: 'summary', source: 'upload', result, late: result.late || [], from: dates[0] || null, to: dates[dates.length - 1] || null, finishedAt: new Date().toISOString() });
       if (phone) go({ page: 'gas-cards', view: 'summary' });
-      else if (view === 'upload') go({ page: 'gas-cards' });
+      else if (view === 'upload') openTab('by-hand');
       void pull.loadStatus();
       void loadLists();
       void loadMoney();
@@ -380,7 +396,7 @@ export function GasCardsPage({ token, view, go }: { token: string; view?: GasCar
     auto ? draw(auto) : money.error ? <ErrorState title="Couldn't load the JAA money" onRetry={() => void loadMoney()} /> : <LoadingRows rows={2} />;
   const toLogin = () => {
     if (phone) go({ page: 'gas-cards', view: 'login' });
-    else document.getElementById('gc-login')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    else openTab('setup');
   };
 
   const dialogs = (
@@ -479,64 +495,100 @@ export function GasCardsPage({ token, view, go }: { token: string; view?: GasCar
   }
 
   /* Desktop and tablet */
+  const elsewhere = check ? (uploadError ? "The upload wasn't saved." : uploadBusy ? 'The upload is being saved.' : 'An upload is waiting to be saved.')
+    : !panel ? null
+      : panel.kind === 'progress' ? 'A pull is running.'
+        : panel.kind === 'problem' ? 'The last pull stopped.'
+          : panel.source === 'upload' ? 'The upload is saved.' : 'The pull is done.';
   return (
     <div data-testid="jaa-page">
       <PageHeader title="Gas cards" subtitle="Advance Fleet Card fills for every fleet with a Roam card." actions={account ? <AccountChip label={account} /> : undefined} />
+      <div className="mb-6" data-testid="gc-tabs">
+        <PillTabs<Tab>
+          tabs={[
+            { id: 'overview', label: 'Overview', count: unmatched.length + (auto?.check?.waitingCount ?? 0) || undefined },
+            { id: 'history', label: 'History' },
+            { id: 'by-hand', label: 'By hand' },
+            { id: 'setup', label: 'Settings' },
+          ]}
+          value={tab}
+          onChange={openTab}
+        />
+      </div>
       {noteBar}
-      <div className="space-y-6">
-        {withMoney((a) => (
-          <MoneyCard phone={false} auto={a} linesWaiting={unmatched.length} starting={money.starting} onUpdate={() => void updateNow()} onSetUp={toLogin} />
-        ))}
-        {listsError ? null : <UnmatchedList rows={unmatched} phone={false} busyId={retryId} onAddCard={setAddFor} onRetry={(r) => void retry(r)} onHeld={(row, action) => setHeld({ row, action })} />}
-        {auto ? (
+      {elsewhere && tab !== 'by-hand' ? (
+        <div className="mb-6 flex items-center justify-between gap-3 rounded-[16px] bg-[#eef2ff] px-4 py-3 text-[15px] font-semibold text-[#3730a3]" data-testid="gc-pull-elsewhere">
+          <span>{elsewhere}</span>
+          <Button size="sm" onClick={() => openTab('by-hand')}>See it</Button>
+        </div>
+      ) : null}
+      <div className="space-y-6" data-testid={`gc-tab-${tab}`}>
+        {tab === 'overview' ? (
           <>
-            <div className="grid items-start gap-6 lg:grid-cols-2">
-              <FleetsMoney phone={false} auto={auto} fleetName={fleetName} />
-              <PaymentsCard phone={false} auto={auto} fleetName={fleetName} change={money.change} say={say} />
-            </div>
-            <div className="grid items-start gap-6 lg:grid-cols-2">
-              <div id="gc-login"><JaaLoginCard phone={false} auto={auto} change={money.change} say={say} /></div>
-              <CardFeeCard phone={false} auto={auto} change={money.change} say={say} />
-            </div>
-            <UpdatesCard phone={false} auto={auto} />
+            {withMoney((a) => (
+              <MoneyCard phone={false} auto={a} linesWaiting={unmatched.length} starting={money.starting} onUpdate={() => void updateNow()} onSetUp={toLogin} />
+            ))}
+            {listsError ? (
+              <ErrorState title="Couldn't load the waiting lines" onRetry={() => void loadLists()} />
+            ) : unmatched.length ? (
+              <UnmatchedList rows={unmatched} phone={false} busyId={retryId} onAddCard={setAddFor} onRetry={(r) => void retry(r)} onHeld={(row, action) => setHeld({ row, action })} />
+            ) : null}
+            {auto ? (
+              <div className="grid items-start gap-6 lg:grid-cols-2">
+                <FleetsMoney phone={false} auto={auto} fleetName={fleetName} />
+                <PaymentsCard phone={false} auto={auto} fleetName={fleetName} change={money.change} say={say} />
+              </div>
+            ) : null}
+          </>
+        ) : tab === 'history' ? (
+          <>
+            {withMoney((a) => <UpdatesCard phone={false} auto={a} />)}
+            {listsError ? <ErrorState title="Couldn't load the imports" onRetry={() => void loadLists()} />
+              : imports ? <ImportsList rows={imports} phone={false} onRemove={setRemoveRec} /> : <LoadingRows rows={3} />}
           </>
         ) : null}
-        <h2 className="fa-head pt-2 text-[24px] font-extrabold text-[#0f172a]">Pull or upload by hand</h2>
-        <StatusCard
-          phone={false}
-          status={status}
-          account={account}
-          pullReason={pullReason}
-          pullDisabled={pullDisabled}
-          starting={pull.starting}
-          extMissing={extMissing}
-          onPull={() => void pull.startPull()}
-          onUpload={openUpload}
-          onHowTo={() => setHowTo('add')}
-          tiles={tiles}
-        />
-        {panelNode}
-        {check ? (
-          <UploadCheck phone={false} preview={check.preview} fileName={pick.file?.name || ''} week={pick.week} kindLabel={UPLOAD_KIND_LABEL[pick.kind]} keep={keep} setKeep={setKeep} busy={uploadBusy} fleetName={fleetName} onBack={() => { setCheck(null); setUploadOpen(true); }} onSave={() => void saveUpload()} />
+        {tab === 'setup' || (auto && opened.includes('setup')) ? (
+          <div hidden={tab !== 'setup'}>
+            {withMoney((a) => (
+              <div className="grid items-start gap-6 lg:grid-cols-2">
+                <JaaLoginCard phone={false} auto={a} change={money.change} say={say} />
+                <CardFeeCard phone={false} auto={a} change={money.change} say={say} />
+              </div>
+            ))}
+          </div>
         ) : null}
-        {check && uploadError ? <p className="rounded-[12px] bg-[#fff1f2] p-3 text-[14px] text-[#be123c]" role="alert">{uploadError}</p> : null}
-        {listsError ? (
-          <ErrorState title="Couldn't load gas cards" onRetry={() => void loadLists()} />
-        ) : (
-          <>
-            {imports ? <ImportsList rows={imports} phone={false} onRemove={setRemoveRec} /> : <LoadingRows rows={3} />}
-          </>
-        )}
-        <SettingsCard phone={false} settings={status.settings} onSave={saveSettings} />
-        <PullLog
-          rows={log.rows}
-          phone={false}
-          page={log.page}
-          hasMore={!!log.next}
-          loading={log.loading}
-          onPrev={() => void loadLog(Math.max(0, log.page - 1), log.cursors)}
-          onNext={() => void loadLog(log.page + 1, log.cursors)}
-        />
+        {tab === 'by-hand' || opened.includes('by-hand') ? (
+          <div hidden={tab !== 'by-hand'} className="space-y-6">
+            <StatusCard
+              phone={false}
+              status={status}
+              account={account}
+              pullReason={pullReason}
+              pullDisabled={pullDisabled}
+              starting={pull.starting}
+              extMissing={extMissing}
+              onPull={() => void pull.startPull()}
+              onUpload={openUpload}
+              onHowTo={() => setHowTo('add')}
+              tiles={tiles}
+            />
+            {panelNode}
+            {check ? (
+              <UploadCheck phone={false} preview={check.preview} fileName={pick.file?.name || ''} week={pick.week} kindLabel={UPLOAD_KIND_LABEL[pick.kind]} keep={keep} setKeep={setKeep} busy={uploadBusy} fleetName={fleetName} onBack={() => { setCheck(null); setUploadOpen(true); }} onSave={() => void saveUpload()} />
+            ) : null}
+            {check && uploadError ? <p className="rounded-[12px] bg-[#fff1f2] p-3 text-[14px] text-[#be123c]" role="alert">{uploadError}</p> : null}
+            <PullLog
+              rows={log.rows}
+              phone={false}
+              page={log.page}
+              hasMore={!!log.next}
+              loading={log.loading}
+              onPrev={() => void loadLog(Math.max(0, log.page - 1), log.cursors)}
+              onNext={() => void loadLog(log.page + 1, log.cursors)}
+            />
+            <SettingsCard phone={false} settings={status.settings} onSave={saveSettings} />
+          </div>
+        ) : null}
       </div>
       {dialogs}
     </div>
