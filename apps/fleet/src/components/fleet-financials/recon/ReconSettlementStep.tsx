@@ -1,12 +1,14 @@
 /**
- * Step 7 Settlement preview (Stitch "step_7_settlement_preview_loaded", 18 Dec): read-only.
- * Who owes whom this week. Pay / Collect / Write off only LINK to Driver Settlements:
- * no money moves from this step. Closing is the next step.
+ * Step 7 Settlement preview (Stitch "step_7_settlement_preview_loaded", 18 Dec).
+ * Who owes whom this week. Pay / Collect / Write off open over this step (owner, 24 Dec), so the
+ * user never leaves the week. Closing is the next step.
  */
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { addDays, format, parseISO } from 'date-fns';
 import { MONEY_EPS, periodEndForAnchor } from '@roam/finance-core';
+import { usePermissions } from '../../../hooks/usePermissions';
+import { WeekMoneyDialogs, type WeekMoneyAction } from './WeekMoneyDialogs';
 import type { ReconRunPayload } from '../../../services/reconApi';
 import { useSettlementQueue } from '../../../hooks/useSettlementQueue';
 import { settlementCommandsApi } from '../../../services/settlementCommandsApi';
@@ -66,6 +68,11 @@ export function ReconSettlementStep({
   const payQuery = useSettlementQueue({ view: 'pay', ...queueParams });
   const isMobile = useIsMobile();
   const { canApprove } = useReconApprovals();
+  const { can } = usePermissions();
+  const canCollect = can('settlements.collect');
+  const canPay = can('settlements.pay');
+  const [action, setAction] = useState<WeekMoneyAction | null>(null);
+  const closeAction = useCallback(() => setAction(null), []);
   const [correctionsOpen, setCorrectionsOpen] = useState<Set<string>>(() => new Set());
 
   const movementsQuery = useQuery({
@@ -125,6 +132,8 @@ export function ReconSettlementStep({
         owed: number;
         fleet: number;
         held: number;
+        /** What the server lets this week settle (a cash-held week can owe less than the cash held). */
+        serverOwed: number;
         breakdown: ReconDriverSettlementBreakdown | null;
       }
     >();
@@ -137,11 +146,13 @@ export function ReconSettlementStep({
         owed: 0,
         fleet: 0,
         held: 0,
+        serverOwed: 0,
         breakdown: null,
       };
       if (r.driverName) cur.name = String(r.driverName);
       if (r.collectKind !== 'cash_held') cur.owed += collectOwedMajor(r);
       else cur.held += collectOwedMajor(r);
+      cur.serverOwed += Math.max(0, -(Number(r.settlementAmount) || 0));
       if (String(r.periodAnchor || '') === weekKey) {
         const b = reconDriverSettlementBreakdown(r);
         if (b) cur.breakdown = b;
@@ -157,6 +168,7 @@ export function ReconSettlementStep({
         owed: 0,
         fleet: 0,
         held: 0,
+        serverOwed: 0,
         breakdown: null,
       };
       if (r.driverName) cur.name = String(r.driverName);
@@ -175,13 +187,26 @@ export function ReconSettlementStep({
   const loading = collectQuery.isLoading || payQuery.isLoading;
   const failed = !!(collectQuery as { isError?: boolean }).isError || !!(payQuery as { isError?: boolean }).isError;
 
-  /** Pay / Collect / Write off all happen in Driver Settlements; this step only links there. */
-  const openSettlements = (driverId?: string) =>
+  const openSettlements = () =>
     onNavigate?.('driver-settlements', {
       startYmd: weekKey,
       endYmd: periodEndForAnchor(weekKey),
-      ...(driverId ? { driverId } : {}),
     });
+
+  const start = (kind: WeekMoneyAction['kind'], d: (typeof drivers)[number]) => {
+    const amount =
+      kind === 'pay' ? d.fleet : kind === 'write_off' ? Math.min(d.held, d.serverOwed) : d.owed > MONEY_EPS ? d.owed : d.held;
+    setAction({
+      kind,
+      driverId: d.driverId,
+      driverName: d.name,
+      weekKey,
+      weekEnd: periodEnd,
+      amount,
+      expected: kind === 'pay' ? d.fleet : d.serverOwed,
+      label: d.owed > MONEY_EPS ? 'Driver owes' : 'Cash held',
+    });
+  };
 
   const toggleCorrections = (driverId: string) =>
     setCorrectionsOpen((prev) => {
@@ -193,10 +218,10 @@ export function ReconSettlementStep({
 
   const intro = (
     <>
-      <PhoneHelp text="Who owes whom for this week. Pay or collect in Driver Settlements. A bank payout stays open until it clears. Closing is the next step." />
+      <PhoneHelp text="Who owes whom for this week. Pay or collect here. A bank payout stays open until it clears. Closing is the next step." />
       <p className="text-[15px] leading-6 text-[#475569] max-md:hidden dark:text-slate-300">
-        Who owes whom for the week of {formatWeekRange(weekKey)}. Pay or collect in Driver Settlements. A bank payout
-        stays open until it clears. Closing is the next step.
+        Who owes whom for the week of {formatWeekRange(weekKey)}. Pay or collect here. A bank payout stays
+        open until it clears. Closing is the next step.
       </p>
       <button type="button" onClick={() => openSettlements()} className={cn(btn.secondary, 'w-full sm:w-auto')}>
         <ExternalLink className="h-4 w-4" aria-hidden /> Open in Driver Settlements
@@ -252,21 +277,22 @@ export function ReconSettlementStep({
 
   const actions = (d: (typeof shown)[number], full: boolean) => (
     <div className={cn('flex gap-2', full ? '' : 'flex-wrap justify-end')}>
-      {d.fleet > MONEY_EPS ? (
-        <button type="button" onClick={() => openSettlements(d.driverId)} className={cn(full ? rowBtn.soft : cn(btn.primary, '!h-11 !px-4 !text-[14px]'), full && '!h-12 w-full')}>
+      {/* A bank payout leaves the amount open until it clears: never offer a second one meanwhile. */}
+      {d.fleet > MONEY_EPS && canPay && movementsQuery.isSuccess && !awaitingDriverIds.has(d.driverId) ? (
+        <button type="button" onClick={() => start('pay', d)} className={cn(full ? rowBtn.soft : cn(btn.primary, '!h-11 !px-4 !text-[14px]'), full && '!h-12 w-full')}>
           Pay
         </button>
       ) : null}
-      {d.owed > MONEY_EPS ? (
-        <button type="button" onClick={() => openSettlements(d.driverId)} className={cn(full ? rowBtn.soft : rowBtn.secondary, full && '!h-12 w-full')}>
+      {(d.owed > MONEY_EPS || d.held > MONEY_EPS) && canCollect ? (
+        <button type="button" onClick={() => start('collect', d)} className={cn(full ? rowBtn.soft : rowBtn.secondary, full && '!h-12 w-full')}>
           Collect
         </button>
       ) : null}
-      {d.held > MONEY_EPS && canApprove ? (
+      {d.held > MONEY_EPS && d.serverOwed > MONEY_EPS && canApprove && can('settlements.write_off') ? (
         <button
           type="button"
           data-testid="recon-write-off"
-          onClick={() => openSettlements(d.driverId)}
+          onClick={() => start('write_off', d)}
           className={cn(rowBtn.danger, full && '!h-12 w-full')}
         >
           Write off
@@ -324,6 +350,7 @@ export function ReconSettlementStep({
 
   return (
     <div className="space-y-5 max-md:space-y-3">
+      <WeekMoneyDialogs action={action} onClose={closeAction} />
       {intro}
       {tiles({ fleet: settlement.fleetOwes, owe: settlement.driversOwe, held: settlement.cashHeld })}
 

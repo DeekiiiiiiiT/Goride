@@ -53,6 +53,11 @@ vi.mock('./useReconApprovals', () => ({
   useReconApprovals: () => ({ canApprove: true }),
 }));
 
+const perms = vi.hoisted(() => ({ denied: new Set<string>() }));
+vi.mock('../../../hooks/usePermissions', () => ({
+  usePermissions: () => ({ can: (p: string) => !perms.denied.has(p) }),
+}));
+
 import { ReconSettlementStep } from './ReconSettlementStep';
 
 const RUN = {

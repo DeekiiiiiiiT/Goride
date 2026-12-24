@@ -174,6 +174,8 @@ export async function payDriverWeek(
     reference?: string;
     note?: string;
     expectedOutstanding: number;
+    /** Fixed key makes a retry a no-op on the server. */
+    idempotencyKey?: string;
   },
 ): Promise<{ needsApproval: boolean }> {
   const amount = Math.abs(Number(input.amount) || 0);
@@ -184,7 +186,7 @@ export async function payDriverWeek(
     method: input.method,
     reference: input.reference,
     note: input.note,
-    idempotencyKey: newIdempotencyKey(),
+    idempotencyKey: input.idempotencyKey || newIdempotencyKey(),
     expectedOutstanding: input.expectedOutstanding,
   });
   invalidateSettlementQueries(qc);
