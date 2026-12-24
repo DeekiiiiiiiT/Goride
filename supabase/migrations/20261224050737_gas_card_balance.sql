@@ -590,5 +590,14 @@ begin
     execute format('grant execute on function %s to service_role', f.sig);
   end loop;
 end $$;
+-- Spelled out too, for the CI check that reads this file.
+revoke all on function public.gas_card_fee_save(text,date,numeric,text) from public, anon, authenticated;
+revoke all on function public.gas_card_holder_at(jsonb) from public, anon, authenticated;
+revoke all on function public.gas_card_payment_share_out(text,text,jsonb,text) from public, anon, authenticated;
+revoke all on function public.gas_card_payments_save(text,jsonb,text) from public, anon, authenticated;
+revoke all on function public.gas_card_fleet_balances(text) from public, anon, authenticated;
+revoke all on function public.gas_card_check(text) from public, anon, authenticated;
+revoke all on function public.fleet_gas_card_account(text,date) from public, anon, authenticated;
+revoke all on function public.fleet_roam_card_week_totals(text,date) from public, anon, authenticated;
 
 notify pgrst, 'reload schema';

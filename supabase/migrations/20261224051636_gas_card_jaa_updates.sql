@@ -458,5 +458,16 @@ begin
     if f.nspname = 'public' then execute format('grant execute on function %s to service_role', f.sig); end if;
   end loop;
 end $$;
+-- Spelled out too, for the CI check that reads this file.
+revoke all on function public.jaa_auto_login_save(text,text,text) from public, anon, authenticated;
+revoke all on function public.jaa_auto_login_forget(text) from public, anon, authenticated;
+revoke all on function public.jaa_auto_settings_save(boolean,text[],boolean,text) from public, anon, authenticated;
+revoke all on function public.jaa_auto_overview() from public, anon, authenticated;
+revoke all on function public.jaa_auto_busy() from public, anon, authenticated;
+revoke all on function public.jaa_keys_saved(text) from public, anon, authenticated;
+revoke all on function public.jaa_auto_fetch(uuid) from public, anon, authenticated;
+revoke all on function public.jaa_auto_start(text) from public, anon, authenticated;
+revoke all on function public.jaa_auto_fail(uuid,text) from public, anon, authenticated;
+revoke all on function public.jaa_auto_finish(uuid,text,jsonb,jsonb,numeric,numeric,jsonb) from public, anon, authenticated;
 
 notify pgrst, 'reload schema';
