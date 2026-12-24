@@ -4,6 +4,7 @@ import { API_ENDPOINTS } from '../../../services/apiConfig';
 import { withProductLineHeaders } from '../../../config/productLine';
 import { supabaseAnonFunctionHeaders } from '@roam/api-client';
 import { supabase } from '../../../utils/supabase/client';
+import { oldSignInEnded } from '../../../utils/fleetSignOut';
 import {
   AuthHeading,
   BackButton,
@@ -65,6 +66,7 @@ export function FleetEmailSignupForm({
     }
     setLoading(true);
     try {
+      await oldSignInEnded();
       const res = await fetch(`${API_ENDPOINTS.admin}/signup`, {
         method: 'POST',
         headers: withProductLineHeaders(
