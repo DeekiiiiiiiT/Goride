@@ -9,6 +9,8 @@ import {
   problemRows,
   reportForSource,
   resultLineForKind,
+  ttagPullLine,
+  ttagPullProblems,
 } from './tollV2ImportReportFormat';
 import type { TollV2ImportReportRow } from './tollV2ImportTypes';
 
@@ -43,12 +45,14 @@ export function ReconTollV2SourceEnhancement({
   if (!TOLL_SOURCE_IDS.has(source.id)) return null;
 
   const report = reportForSource(reports, source.id);
-  const resultLine = resultLineForKind(
+  // A pulled week shows the week's own totals: an import report covers one pull, not the week.
+  const pulledLine = ttagPullLine(source.id, source.lastUpload);
+  const resultLine = pulledLine ?? resultLineForKind(
     source.id === 'toll_usage' ? 'tag_statement' : source.id === 'toll_topup' ? 'topups' : 'uber',
     report,
   );
   const problems = [...problemRows(report), ...readProblems].filter((r) => !fixedKeys.has(problemKey(r)));
-  const problemCount = countProblems(report) + readProblems.length;
+  const problemCount = countProblems(report) + readProblems.length + ttagPullProblems(source.lastUpload);
 
   const showResult = source.status === 'received' || report || readProblems.length > 0;
   const showFixed = fixedKeys.size > 0 && Boolean(onUploadAgain);
@@ -85,7 +89,7 @@ export function ReconTollV2SourceEnhancement({
               </button>
             ) : null}
             <button type="button" className={btn.secondary} onClick={onReplace}>
-              Replace file
+              {pulledLine ? 'Upload a file instead' : 'Replace file'}
             </button>
           </div>
         </div>

@@ -129,6 +129,7 @@ export function receivedLine(source: ReconRunSource): string {
   else if (source.status === 'waived') bits.push('skipped by approver');
   else if (source.id === 'fuel_card_roam' && !source.lastUpload) bits.push('received from Roam');
   else if (source.lastUpload) {
+    if (source.lastUpload.fromTtagPull) bits.push('pulled from T-Tag');
     if (source.lastUpload.rowCount != null) bits.push(`${source.lastUpload.rowCount} rows`);
     const r = shortRange(source.lastUpload.coverageStart, source.lastUpload.coverageEnd);
     if (r) bits.push(r);

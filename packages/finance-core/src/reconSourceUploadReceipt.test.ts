@@ -26,6 +26,19 @@ describe('formatUploadReceiptLine', () => {
     expect(line).toContain('550 rows');
     expect(line).toContain('9–15 Nov');
   });
+
+  it('says pulled from T-Tag, with the day, when no file was uploaded', () => {
+    expect(
+      formatUploadReceiptLine({
+        fromTtagPull: true,
+        uploadedAt: '2026-12-24T09:15:29.000Z',
+        fileName: 'T-Tag pull',
+        rowCount: 15,
+        coverageStart: '2026-12-14',
+        coverageEnd: '2026-12-20',
+      }),
+    ).toMatch(/^Pulled from T-Tag Thu 24 Dec, 4:15\sAM$/);
+  });
 });
 
 describe('formatIndriveLoggedDayLine', () => {
