@@ -1,22 +1,15 @@
 import { Capacitor } from '@capacitor/core';
 
 /**
- * Open Supabase OAuth URL outside the Capacitor WebView.
- * Android: system browser (Custom Tabs DNS failed Play review for accounts.google.com).
- * iOS: SFSafariViewController via @capacitor/browser.
+ * Open the Google / Apple sign-in page in a browser over the app (Google blocks sign-in inside the
+ * app's own WebView). Android: Custom Tab, or the phone's browser when it has none. iOS: Safari sheet.
+ * Never App.openUrl: @capacitor/app has no such method, so every Android sign-in failed (24 Dec 2026).
  */
 export async function openNativeOAuthUrl(url: string): Promise<void> {
   if (!Capacitor.isNativePlatform()) {
     window.location.assign(url);
     return;
   }
-
-  if (Capacitor.getPlatform() === 'android') {
-    const { App } = await import('@capacitor/app');
-    await App.openUrl({ url });
-    return;
-  }
-
   const { Browser } = await import('@capacitor/browser');
   await Browser.open({ url });
 }
