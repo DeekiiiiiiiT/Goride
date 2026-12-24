@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState, useCallback } fr
 import { User, Session } from '@supabase/supabase-js';
 import { jwtPrimaryRole } from '@roam/auth-client';
 import { supabase } from '../../utils/supabase/client';
+import { endFleetSignIn } from '../../utils/fleetSignOut';
 import { resolveRole, Role } from '../../utils/permissions';
 import { FLEET_OAUTH_INTENT_KEY, FLEET_OAUTH_INTENT_VALUE } from '../../utils/fleetAuthSignup';
 import { provisionFleetOwnerAccount } from '../../services/fleetOwnerAuth';
@@ -209,12 +210,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     setTeamAccess(null);
     setLoading(false);
 
-    // 2. Attempt Supabase sign out
-    try {
-      await supabase.auth.signOut();
-    } catch (error) {
-      console.error("Error in supabase signOut:", error);
-    }
+    // 2. Supabase sign out; a new sign-in waits for it (see fleetSignOut)
+    await endFleetSignIn();
   };
 
   return (

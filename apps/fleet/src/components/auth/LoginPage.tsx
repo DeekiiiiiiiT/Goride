@@ -2,6 +2,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { KeyRound, Lock, MailCheck } from 'lucide-react';
 import { supabase } from '../../utils/supabase/client';
+import { oldSignInEnded } from '../../utils/fleetSignOut';
 import { fleetAuthReturn } from '../../utils/fleetAuthCallback';
 import { API_ENDPOINTS } from '../../services/apiConfig';
 import { IS_ENTERPRISE_PRODUCT, withProductLineHeaders } from '../../config/productLine';
@@ -195,6 +196,7 @@ export function LoginPage() {
     setPasswordInvalid(false);
 
     try {
+      await oldSignInEnded();
       // All password sign-in goes through the server route (rate limiting + role gating).
       const res = await fetch(`${API_ENDPOINTS.admin}/fleet-login`, {
         method: 'POST',
