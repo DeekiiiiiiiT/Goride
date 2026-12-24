@@ -2,10 +2,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { KeyRound, Lock, MailCheck } from 'lucide-react';
 import { supabase } from '../../utils/supabase/client';
+import { fleetAuthReturn } from '../../utils/fleetAuthCallback';
 import { API_ENDPOINTS } from '../../services/apiConfig';
 import { IS_ENTERPRISE_PRODUCT, withProductLineHeaders } from '../../config/productLine';
 import { supabaseAnonFunctionHeaders } from '@roam/api-client';
 import { useForgotPassword } from '@roam/auth-client';
+import { isNativeCapacitorPlatform } from '@roam/types';
 import { InstallAppButton } from '../pwa/PwaLifecycleHost';
 import {
   AppleButton,
@@ -144,6 +146,17 @@ export function LoginPage() {
       .catch(() => {});
   }, []);
 
+  // Phone app: Google or Apple came back without signing in.
+  useEffect(
+    () =>
+      fleetAuthReturn.listen((notice) => {
+        setView('signin');
+        setOauthBusy(null);
+        setError({ title: notice.text });
+      }),
+    [],
+  );
+
   // Resend cool-down on "Check your email".
   useEffect(() => {
     if (resendIn <= 0) return;
@@ -167,6 +180,8 @@ export function LoginPage() {
     setOauthBusy(provider);
     try {
       await startFleetOAuth(provider);
+      // Phone app: the page is still here behind the browser. Closing it must leave working buttons.
+      if (isNativeCapacitorPlatform()) setOauthBusy(null);
     } catch (err) {
       setError({ title: oauthErrorMessage(provider, err) });
       setOauthBusy(null);

@@ -1,5 +1,5 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
-import { handleDriverAuthCallbackUrl } from './utils/driverAuthCallback';
+import { driverAuthReturn } from './utils/driverAuthCallback';
 import { isDriverAuthCallbackUrl } from './utils/driverAuthRedirect';
 import { isDriverNativeResetUrl, openNativeResetUrl } from './utils/driverPasswordReset';
 import { pressPhoneBack } from './utils/phoneBack';
@@ -7,15 +7,15 @@ import { pressPhoneBack } from './utils/phoneBack';
 /** android/.../PhoneBarsPlugin.java */
 const PhoneBars = registerPlugin<{ setButtons(o: { lightPage: boolean }): Promise<void> }>('PhoneBars');
 
-async function finishNativeAuthFromUrl(url: string): Promise<void> {
+async function finishNativeAuthFromUrl(url: string, from: 'open' | 'launch'): Promise<void> {
   if (isDriverNativeResetUrl(url)) {
     // The reset code belongs to the recovery client: let the Set a new password screen use it.
     openNativeResetUrl(url);
     return;
   }
   if (!isDriverAuthCallbackUrl(url)) return;
-  const handled = await handleDriverAuthCallbackUrl(url);
-  if (!handled) return;
+  if (!(await driverAuthReturn.finish(url, from))) return;
+  // Signed in or not: the browser goes, so the driver sees the app (and what it says).
   try {
     const { Browser } = await import('@capacitor/browser');
     await Browser.close();
@@ -32,11 +32,11 @@ export async function initCapacitorNative(): Promise<void> {
 
   const launch = await App.getLaunchUrl();
   if (launch?.url) {
-    await finishNativeAuthFromUrl(launch.url);
+    await finishNativeAuthFromUrl(launch.url, 'launch');
   }
 
   await App.addListener('appUrlOpen', ({ url }) => {
-    void finishNativeAuthFromUrl(url);
+    void finishNativeAuthFromUrl(url, 'open');
   });
 
   // Android only: iPhones have no Back button. On Home it leaves the app but keeps it running.
