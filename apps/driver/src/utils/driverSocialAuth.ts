@@ -4,6 +4,7 @@ import { publicAnonKey, supabaseUrl } from '@roam/api-client';
 import { supabase } from './supabase/client';
 import { getDriverAuthRedirectUrl } from './driverAuthRedirect';
 import { DRIVER_OAUTH_INTENT_KEY, DRIVER_OAUTH_INTENT_VALUE } from './driverAuthSignup';
+import { keepSignInSecret } from './driverSignInSecret';
 import { openNativeOAuthUrl } from './openNativeOAuthUrl';
 
 export type DriverSocialProvider = 'apple' | 'google';
@@ -120,6 +121,7 @@ export async function startDriverSocialSignIn(provider: DriverSocialProvider): P
     });
     if (error) throw error;
     if (native && data?.url) {
+      keepSignInSecret();
       await openNativeOAuthUrl(data.url);
     }
   } catch (err) {

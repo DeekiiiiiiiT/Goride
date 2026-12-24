@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import { createClient } from '@supabase/supabase-js';
 import { projectId, publicAnonKey, supabaseUrl } from '@roam/api-client';
+import { createPhoneAuthReturn } from '@roam/auth-client/phoneAuthReturn';
 
 export { appleSignInEnabled, signInOrder, signInProviderLabel, thisSignInDevice } from './signInOrder';
 export type { SignInLayout, SignInMethod } from './signInOrder';
@@ -69,36 +70,38 @@ export async function settlePlugAuth(): Promise<void> {
     url.searchParams.delete('code');
     const next = `${url.pathname}${url.search}${url.hash}`;
     window.history.replaceState({}, '', next || '/');
-    await swapPlugCode(code);
+    if (await swapPlugCode(code)) sessionStorage.setItem(LINK_KEY, 'wrong-browser');
   } catch {
     /* Auth warm-up must not block Plug from opening. */
   }
 }
 
-async function swapPlugCode(code: string): Promise<void> {
+/** Gives back the error, or null when signed in. */
+async function swapPlugCode(code: string): Promise<unknown> {
   let recovery = false;
   const { data: { subscription } } = supabasePlugApp.auth.onAuthStateChange((event) => {
     if (event === 'PASSWORD_RECOVERY') recovery = true;
   });
   try {
     const { error } = await supabasePlugApp.auth.exchangeCodeForSession(code);
-    if (error) sessionStorage.setItem(LINK_KEY, 'wrong-browser');
-    else if (recovery) sessionStorage.setItem(RECOVERY_KEY, '1');
+    if (!error && recovery) sessionStorage.setItem(RECOVERY_KEY, '1');
+    return error;
   } finally {
     subscription.unsubscribe();
   }
 }
 
-async function finishNativeAuthLink(link: string): Promise<void> {
+/** Google, Apple and email links that come back into the phone app. */
+export const plugAuthReturn = createPhoneAuthReturn({ app: 'plug', storageKey: () => PLUG_AUTH_STORAGE_KEY, swap: swapPlugCode });
+
+async function finishNativeAuthLink(link: string, from: 'open' | 'launch'): Promise<void> {
   if (!link.startsWith(PLUG_NATIVE_AUTH_CALLBACK)) return;
+  if (!(await plugAuthReturn.finish(link, from))) return;
   try {
-    const parsed = new URL(link.replace(/^[^:]+:\/\//, 'https://plug-callback/'));
-    const code = parsed.searchParams.get('code') ?? new URLSearchParams(parsed.hash.replace(/^#/, '')).get('code');
-    if (code) await swapPlugCode(code);
     const { Browser } = await import('@capacitor/browser');
     await Browser.close().catch(() => undefined);
   } catch {
-    /* A bad return link must not crash the app. */
+    /* The sign-in page may already be closed. */
   }
 }
 
@@ -108,10 +111,10 @@ export async function initPlugNative(): Promise<void> {
   try {
     const { App } = await import('@capacitor/app');
     await App.addListener('appUrlOpen', ({ url }) => {
-      void finishNativeAuthLink(url);
+      void finishNativeAuthLink(url, 'open');
     });
     const launch = await App.getLaunchUrl();
-    if (launch?.url) await finishNativeAuthLink(launch.url);
+    if (launch?.url) await finishNativeAuthLink(launch.url, 'launch');
   } catch {
     /* Native warm-up must not block Plug from opening. */
   }

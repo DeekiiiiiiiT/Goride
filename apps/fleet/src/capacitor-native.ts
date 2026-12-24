@@ -1,15 +1,15 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { pressPhoneBack } from './components/phone/pressPhoneBack';
-import { handleFleetAuthCallbackUrl } from './utils/fleetAuthCallback';
+import { fleetAuthReturn } from './utils/fleetAuthCallback';
 import { isFleetAuthCallbackUrl } from './utils/fleetAuthSignup';
 
 /** android/.../PhoneBarsPlugin.java */
 const PhoneBars = registerPlugin<{ setButtons(o: { lightPage: boolean }): Promise<void> }>('PhoneBars');
 
-async function finishNativeAuthFromUrl(url: string): Promise<void> {
+async function finishNativeAuthFromUrl(url: string, from: 'open' | 'launch'): Promise<void> {
   if (!isFleetAuthCallbackUrl(url)) return;
-  const handled = await handleFleetAuthCallbackUrl(url);
-  if (!handled) return;
+  if (!(await fleetAuthReturn.finish(url, from))) return;
+  // Signed in or not: the browser goes, so the person sees the app (and what it says).
   try {
     const { Browser } = await import('@capacitor/browser');
     await Browser.close();
@@ -27,11 +27,11 @@ export async function initFleetNative(): Promise<void> {
 
     const launch = await App.getLaunchUrl();
     if (launch?.url) {
-      await finishNativeAuthFromUrl(launch.url);
+      await finishNativeAuthFromUrl(launch.url, 'launch');
     }
 
     await App.addListener('appUrlOpen', ({ url }) => {
-      void finishNativeAuthFromUrl(url);
+      void finishNativeAuthFromUrl(url, 'open');
     });
 
     // Android only: iPhones have no Back button. On the Dashboard it leaves the app but keeps it running.

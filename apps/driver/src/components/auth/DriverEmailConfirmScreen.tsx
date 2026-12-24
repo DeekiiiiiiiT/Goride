@@ -1,14 +1,17 @@
 import React, { useEffect, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { Mail } from 'lucide-react';
 import { supabase } from '../../utils/supabase/client';
 import { getDriverAuthRedirectUrl } from '../../utils/driverAuthRedirect';
 import { BackButton, IconTile, Notice, OpeningPage, SecondaryButton, TextButton } from '../opening/OpeningKit';
 import { OpenInboxButton } from '../opening/OpenInboxButton';
+import { signUpDriver } from './DriverEmailSignupForm';
 
 export const RESEND_WAIT_SECONDS = 45;
 
 interface DriverEmailConfirmScreenProps {
   email: string;
+  password: string;
   onBack: () => void;
   onSignIn: () => void;
 }
@@ -19,7 +22,7 @@ export function formatCountdown(seconds: number): string {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-export function DriverEmailConfirmScreen({ email, onBack, onSignIn }: DriverEmailConfirmScreenProps) {
+export function DriverEmailConfirmScreen({ email, password, onBack, onSignIn }: DriverEmailConfirmScreenProps) {
   const [wait, setWait] = useState(RESEND_WAIT_SECONDS);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
@@ -37,11 +40,15 @@ export function DriverEmailConfirmScreen({ email, onBack, onSignIn }: DriverEmai
     setError(null);
     setSent(false);
     try {
-      const { error: err } = await supabase.auth.resend({
-        type: 'signup',
-        email,
-        options: { emailRedirectTo: getDriverAuthRedirectUrl() },
-      });
+      // resend() always gets a link with the session in it. In the phone app ask for sign-up again
+      // instead: Supabase sends a new email for a waiting account, and that link has a one-time code.
+      const { error: err } = Capacitor.isNativePlatform()
+        ? await signUpDriver(email, password)
+        : await supabase.auth.resend({
+            type: 'signup',
+            email,
+            options: { emailRedirectTo: getDriverAuthRedirectUrl() },
+          });
       if (err) throw err;
       setSent(true);
       setWait(RESEND_WAIT_SECONDS);

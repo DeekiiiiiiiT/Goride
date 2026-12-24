@@ -230,6 +230,7 @@
     "check:jaa": "node node_modules/@playwright/test/cli.js test -c playwright.jaa.config.ts",
     "check:jaa-login": "node node_modules/@playwright/test/cli.js test -c playwright.jaa-login.config.ts",
     "check:jaa-prices": "node node_modules/@playwright/test/cli.js test -c playwright.jaa-prices.config.ts",
+    "check:phone-signin": "node node_modules/@playwright/test/cli.js test -c playwright.phone-signin.config.ts",
     "check:partners": "node node_modules/@playwright/test/cli.js test -c playwright.partners.config.ts",
     "check:partners:api": "node scripts/partners-api-checks.mjs"
   },

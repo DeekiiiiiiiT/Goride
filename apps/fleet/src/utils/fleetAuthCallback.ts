@@ -1,34 +1,9 @@
+import { createPhoneAuthReturn } from '@roam/auth-client/phoneAuthReturn';
 import { supabase } from './supabase/client';
-import { isFleetAuthCallbackUrl } from './fleetAuthSignup';
 
-function parseAuthCallbackUrl(urlString: string): URL {
-  try {
-    return new URL(urlString);
-  } catch {
-    const normalized = urlString.replace(/^[^:]+:\/\//, 'https://auth-callback/');
-    return new URL(normalized);
-  }
-}
-
-/** Complete Supabase auth from the Play app login link. */
-export async function handleFleetAuthCallbackUrl(urlString: string): Promise<boolean> {
-  if (!isFleetAuthCallbackUrl(urlString)) return false;
-
-  const url = parseAuthCallbackUrl(urlString);
-  const hashParams = new URLSearchParams(url.hash.replace(/^#/, ''));
-
-  const code = url.searchParams.get('code') ?? hashParams.get('code');
-  if (code) {
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
-    return !error;
-  }
-
-  const access_token = hashParams.get('access_token') ?? url.searchParams.get('access_token');
-  const refresh_token = hashParams.get('refresh_token') ?? url.searchParams.get('refresh_token');
-  if (access_token && refresh_token) {
-    const { error } = await supabase.auth.setSession({ access_token, refresh_token });
-    return !error;
-  }
-
-  return false;
-}
+/** Google and Apple links that come back into the phone app. */
+export const fleetAuthReturn = createPhoneAuthReturn({
+  app: 'roam-fleet',
+  storageKey: () => (supabase.auth as unknown as { storageKey: string }).storageKey,
+  swap: async code => (await supabase.auth.exchangeCodeForSession(code)).error,
+});

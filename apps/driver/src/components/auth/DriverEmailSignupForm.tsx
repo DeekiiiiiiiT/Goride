@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { ROAM_LEGAL } from '@roam/business-config/legalUrls';
 import { supabase } from '../../utils/supabase/client';
+import { keepSignInSecret } from '../../utils/driverSignInSecret';
 import { getDriverAuthRedirectUrl } from '../../utils/driverAuthRedirect';
 import {
   BackButton,
@@ -19,13 +20,24 @@ import {
 /** One rule everywhere in Roam Driver (sign-up and reset). */
 export const DRIVER_PASSWORD_MIN = 8;
 
+/** Make the account, or send the confirm email again for one that is still waiting. */
+export async function signUpDriver(email: string, password: string) {
+  const answer = await supabase.auth.signUp({
+    email,
+    password,
+    options: { data: { role: 'driver' }, emailRedirectTo: getDriverAuthRedirectUrl() },
+  });
+  if (!answer.error) keepSignInSecret();
+  return answer;
+}
+
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 interface DriverEmailSignupFormProps {
   onBack: () => void;
   onSignIn: () => void;
   /** Called when Supabase requires email confirmation (no session yet). */
-  onConfirmationRequired: (email: string) => void;
+  onConfirmationRequired: (email: string, password: string) => void;
   /** Email typed earlier (kept when the driver goes Back and returns). */
   initialEmail?: string;
   onEmailChange?: (email: string) => void;
@@ -74,17 +86,10 @@ export function DriverEmailSignupForm({
     }
     setLoading(true);
     try {
-      const { data, error } = await supabase.auth.signUp({
-        email: email.trim(),
-        password,
-        options: {
-          data: { role: 'driver' },
-          emailRedirectTo: getDriverAuthRedirectUrl(),
-        },
-      });
+      const { data, error } = await signUpDriver(email.trim(), password);
       if (error) throw error;
       // With a session the app moves on to setup by itself; otherwise the email must be confirmed.
-      if (!data.session) onConfirmationRequired(email.trim());
+      if (!data.session) onConfirmationRequired(email.trim(), password);
     } catch (err: unknown) {
       const raw = err instanceof Error ? err.message : '';
       if (/already registered|already been registered|already exists/i.test(raw)) {
