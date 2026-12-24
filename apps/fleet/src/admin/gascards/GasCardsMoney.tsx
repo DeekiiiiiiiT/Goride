@@ -23,6 +23,9 @@ function Popup({ phone, title, icon, tone, onClose, busy, children, action }: {
     : <Overlay title={title} icon={icon} tone={tone} onClose={close} footer={action}>{children}</Overlay>;
 }
 
+const WAITS = [0, 5, 10, 15, 30, 60];
+const waitLabel = (m: number) => (m === 0 ? 'No wait' : m === 60 ? '1 hour' : `${m} minutes`);
+
 function Switch({ label, on, onChange, testId }: { label: string; on: boolean; onChange: (v: boolean) => void; testId: string }) {
   return (
     <button type="button" role="switch" aria-checked={on} onClick={() => onChange(!on)} data-testid={testId} className="flex min-h-[48px] w-full items-center justify-between gap-4 text-left text-[15px] font-semibold text-[#0f172a]">
@@ -48,6 +51,9 @@ export function updateBlocked(auto: JaaAuto): string | null {
   if (auto.nextAllowedAt && Date.parse(auto.nextAllowedAt) > Date.now()) return `Works again at ${timeOnly(auto.nextAllowedAt)}.`;
   return null;
 }
+
+/** "14:00" as "2:00 PM". */
+const clock = (t: string) => `${Number(t.slice(0, 2)) % 12 || 12}${t.slice(2, 5)} ${Number(t.slice(0, 2)) < 12 ? 'AM' : 'PM'}`;
 
 export function MoneyCard({ phone, auto, linesWaiting, starting, onUpdate, onSetUp }: {
   phone: boolean; auto: JaaAuto; linesWaiting: number; starting: boolean; onUpdate: () => void; onSetUp: () => void;
@@ -77,14 +83,15 @@ export function MoneyCard({ phone, auto, linesWaiting, starting, onUpdate, onSet
         <div>
           {!phone ? <h2 className="fa-head text-[20px] font-bold leading-[28px] text-[#0f172a]">Money with JAA</h2> : null}
           <p className="text-[14px] text-[#475569]" data-testid="gc-updated">{auto.running ? 'Updating…' : c?.at ? `Updated ${whenShort(c.at)}` : 'Not updated yet'}</p>
+          {!phone && !needsLogin ? <p className="text-[14px] text-[#475569]" data-testid="gc-plan">{auto.scheduleOn ? `By itself every day at ${auto.times.map(clock).join(', ')}` : 'Daily updates are off'}</p> : null}
         </div>
         {known && c.difference != null ? <Chip tone={off ? 'amber' : 'teal'}>{off ? "Doesn't add up" : 'Adds up'}</Chip> : null}
       </div>
-      <dl className={cx('mt-3 grid gap-3', phone ? 'grid-cols-2' : tiles.length === 4 ? 'grid-cols-2 lg:grid-cols-4' : 'grid-cols-3')}>
+      <dl className={cx('mt-3 grid gap-3', phone ? 'grid-cols-2' : tiles.length === 4 ? 'grid-cols-2 xl:grid-cols-4' : 'grid-cols-2 lg:grid-cols-3')}>
         {tiles.map((t, i) => (
-          <div key={t.label} className={cx('min-w-0 rounded-[16px] bg-[#f8fafc]', phone ? 'p-3' : 'p-4', phone && tiles.length % 2 === 1 && i === tiles.length - 1 && 'col-span-2')}>
+          <div key={t.label} className={cx('min-w-0 rounded-[16px] bg-[#f8fafc]', phone ? 'p-3' : 'p-4', tiles.length % 2 === 1 && i === tiles.length - 1 && (phone ? 'col-span-2' : 'col-span-2 lg:col-span-1'))}>
             <dt className="text-[14px] leading-[18px] text-[#475569]">{t.label}</dt>
-            <dd className={cx('fa-head fa-nums mt-1 break-words font-extrabold', phone ? 'text-[18px]' : 'text-[26px]', t.tone ?? 'text-[#0f172a]')}>{t.value}</dd>
+            <dd className={cx('fa-head fa-nums mt-1 break-words font-extrabold', phone ? 'text-[18px]' : 'text-[20px] xl:text-[26px]', t.tone ?? 'text-[#0f172a]')}>{t.value}</dd>
           </div>
         ))}
       </dl>
@@ -235,19 +242,20 @@ export function JaaLoginCard({ phone, auto, change, say }: { phone: boolean; aut
   const [on, setOn] = useState(auto.scheduleOn);
   const [times, setTimes] = useState(auto.times);
   const [tell, setTell] = useState(auto.tellFailed);
+  const [wait, setWait] = useState(auto.waitMinutes);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [removing, setRemoving] = useState(false);
-  const saved = JSON.stringify([auto.username, auto.loginState, auto.scheduleOn, auto.times, auto.tellFailed]);
+  const saved = JSON.stringify([auto.username, auto.loginState, auto.scheduleOn, auto.times, auto.tellFailed, auto.waitMinutes]);
   useEffect(() => {
     setEditing(noLogin); setName(auto.username ?? ''); setPassword(''); setShow(false);
-    setOn(auto.scheduleOn); setTimes(auto.times); setTell(auto.tellFailed);
+    setOn(auto.scheduleOn); setTimes(auto.times); setTell(auto.tellFailed); setWait(auto.waitMinutes);
     // Only when what is saved changes, so a refresh never wipes what is being typed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [saved]);
 
   const typed = editing && (password !== '' || name.trim() !== (auto.username ?? ''));
-  const planned = on !== auto.scheduleOn || tell !== auto.tellFailed || times.join() !== auto.times.join();
+  const planned = on !== auto.scheduleOn || tell !== auto.tellFailed || wait !== auto.waitMinutes || times.join() !== auto.times.join();
   const problem = typed && (!name.trim() || !password) ? 'Type both the JAA username and password.'
     : times.some((t) => !t) ? 'Pick a time.'
       : on && noLogin && !typed ? 'Save a JAA login first.' : null;
@@ -258,7 +266,7 @@ export function JaaLoginCard({ phone, auto, change, say }: { phone: boolean; aut
     try {
       // One Save for the whole card, so a typed login can't be left behind.
       if (typed) await change((t) => jaaAutoApi.saveLogin(t, name.trim(), password));
-      if (planned) await change((t) => jaaAutoApi.saveSettings(t, { scheduleOn: on, times, tellFailed: tell }));
+      if (planned) await change((t) => jaaAutoApi.saveSettings(t, { scheduleOn: on, times, tellFailed: tell, waitMinutes: wait }));
       say(typed ? 'Login saved. Press Update now to try it.' : 'Saved.');
     } catch (e) {
       setError(wordsOf(e));
@@ -323,6 +331,12 @@ export function JaaLoginCard({ phone, auto, change, say }: { phone: boolean; aut
             {times.length < 3 ? <Button icon="add" onClick={() => setTimes([...times, ['06:00', '14:00', '20:00'].find((x) => !times.includes(x)) ?? '12:00'])} data-testid="gc-add-time">Add time</Button> : null}
           </div>
         </div>
+        <label className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e2e8f0] pt-3">
+          <span className="text-[15px] font-semibold text-[#0f172a]">Wait between updates by hand</span>
+          <select className={cx(inputCls, 'h-12 !w-[150px]')} value={wait} onChange={(e) => setWait(Number(e.target.value))} data-testid="gc-wait">
+            {[...new Set([...WAITS, wait])].sort((a, b) => a - b).map((m) => <option key={m} value={m}>{waitLabel(m)}</option>)}
+          </select>
+        </label>
         <div className="border-t border-[#e2e8f0] pt-2">
           <Switch label="Warn on this page when an update fails" on={tell} onChange={setTell} testId="gc-tell" />
         </div>

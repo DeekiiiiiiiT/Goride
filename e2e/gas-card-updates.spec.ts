@@ -233,7 +233,7 @@ test("11c. A fleet can't take a Roam card number, or turn a Roam card off or on"
   expect(holds()).toBe(1);
 });
 
-test("12. Update now: 30 minutes apart, never two at once, not while a pull runs", async () => {
+test("12. Update now: apart by the chosen wait, never two at once, not while a pull runs", async () => {
   expect((await apiJson("/jaa-auto/run", { method: "POST" })).status).toBe(422); // no login yet
   await signIn();
   site.jaa.breaks = { "Company Balance": "slow" };
@@ -245,6 +245,17 @@ test("12. Update now: 30 minutes apart, never two at once, not while a pull runs
   await expect.poll(async () => (await view()).running, { timeout: 40_000 }).toBe(false);
   const soon = await apiJson("/jaa-auto/run", { method: "POST" });
   expect([soon.status, soon.json.message]).toEqual([429, expect.stringMatching(/again at \d+:\d\d [AP]M/)]);
+  // The wait is a setting: a bad one is refused, leaving it out keeps it, and 0 means at once, with no daily limit.
+  const settings = (more: object) => apiJson("/jaa-auto/settings", { method: "PUT", body: { scheduleOn: false, times: ["06:00"], tellFailed: true, ...more } });
+  expect((await settings({ waitMinutes: 5000 })).status).toBe(422);
+  await settings({ waitMinutes: 10 });
+  await settings({});
+  expect((await view()).waitMinutes).toBe(10);
+  sql("update fleet.jaa_auto_run set started_at = started_at - interval '11 minutes'");
+  expect((await view()).nextAllowedAt).toBeNull();
+  await settings({ waitMinutes: 0 });
+  sql("insert into fleet.jaa_auto_run (started_by, outcome, finished_at, from_date, to_date) select '', 'failed', now(), current_date, current_date from generate_series(1, 8)");
+  expect((await view()).nextAllowedAt).toBeNull();
 });
 
 test("13. The schedule's door: only the server's key; nobody else gets in", async () => {

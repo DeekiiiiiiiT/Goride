@@ -1,11 +1,11 @@
 # Gas card balances and spending, kept up to date (Fleet + Fleet Admin)
 
-Rev 3, 24 Dec 2026. Built and checked on the test copy; not live. Rev 2 adds DSH's second opinion (`Documents/dsh-fleet-gas-card-daily-review.md`, GC-01 to GC-14), each checked against the code and live data (read-only). Builds on `jaa-pull.md` and `dominion-jaa.md` §17.
+Rev 3, 24 Dec 2026. Live since 24 Dec 2026 (#200, #201). §11 is the desktop page in tabs and the wait setting. Rev 2 adds DSH's second opinion (`Documents/dsh-fleet-gas-card-daily-review.md`, GC-01 to GC-14), each checked against the code and live data (read-only). Builds on `jaa-pull.md` and `dominion-jaa.md` §17.
 
 ## Where we stopped
-Steps 1 to 5 of §7 are built. Left: the owner tries it, then live. Real balances, receipts and card numbers stay out of this file: the repo is public. The go-live SQL that carries them (opening balance, past payments, fee) is handed to the owner separately.
-- **The schedule stays off** until JAA says yes in writing. Update now works without it.
-- **Found while building:** the list of company codes Roam owns came from records emptied on 22 Dec, so every JAA line, pulled or uploaded, was refused as another company's, and a pull by hand couldn't start at all. Live has the same fault. The second migration reads it from the gas card program instead.
+All of §7 is live. Left: the first full update from the real JAA. Real balances, receipts and card numbers stay out of this file: the repo is public.
+- The owner turned the daily update on (24 Dec).
+- JAA names the Vehicle Balance file "Company Vehicles V2"; the first real update stopped on that, fixed in #201.
 
 ## 1. Goal
 On Fuel Cards, fleets see: (1) what is left on each card, (2) the total left on their account, (3) spending on each card and in total, updated at least daily. Roam signs in to JAA by itself with a saved login made only for this. Fleets never see JAA or the login.
@@ -96,7 +96,26 @@ Not included: topping up or changing limits from Roam, other card companies, the
 
 ## 10. Checks (24 Dec 2026)
 - `supabase/tests/gas_card_balance_checks.sql` (also in CI).
-- `TESTCOPY_SLOT=b pnpm check:gas-cards`: 19 update scenarios and 15 screen scenarios, against a pretend JAA.
+- `TESTCOPY_SLOT=b pnpm check:gas-cards`: 19 update scenarios and 18 screen scenarios, against a pretend JAA.
 - `e2e/gas-cards-page-scenarios.cjs`: the older pull and upload scenarios, moved to the new layout.
 - `TESTCOPY_SLOT=b pnpm check:jaa-pull`: the 50 pull scenarios. The staff reader's test build now accepts all three test copies.
 - Can't run on the test copy: signing in to the real JAA site. The first Update now after go-live is that check.
+
+## 11. Desktop page in tabs, and the wait setting (24 Dec 2026)
+**For:** Roam staff see the money at once and find any other part in one click. Desktop and tablet only; the phone keeps its own screens.
+
+| Tab | Link | Holds |
+|---|---|---|
+| Overview | `/admin/gas-cards` | Money with JAA, lines waiting for staff, Fleets' money, Payments to JAA |
+| History | `/history` | Updates from JAA, Imports |
+| By hand | `/by-hand` | Pull or upload, its progress and result, Pull log, Pull settings |
+| Settings | `/setup` | JAA login, update times, the wait, Card fee |
+
+Every older link (`/login`, `/fee`, `/imports` and so on) opens the tab that holds that part.
+
+**Removed, merged and why**
+- "Waiting for you" when nothing waits: an empty card in the middle of the page. The count is on the Overview tab.
+- The three numbers and the picture on the pull card: New fills and Weeks are in the pull's result, Waiting is on Overview.
+- The fixed 30-minute wait and 6 updates a day: staff choose the wait (none to 1 hour) on the JAA login card. The daily times never waited.
+
+**Improved:** the money card says when it updates by itself; a pull running or stopped is announced on the other tabs.

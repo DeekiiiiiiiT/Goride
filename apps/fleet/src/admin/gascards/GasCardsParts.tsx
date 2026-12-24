@@ -142,62 +142,52 @@ export function StatusCard({
             </p>
           </div>
         </SectionCard>
-        <Tiles phone tiles={tiles} />
+        <Tiles tiles={tiles} />
       </>
     );
   }
 
   return (
-    <SectionCard className="relative grid overflow-hidden p-0 lg:grid-cols-[1fr_300px]">
-      <div className="p-6">
-        <div className="flex items-start gap-4">
-          <IconCircle tone="teal" icon="local_gas_station" size={48} />
-          <div>
-            <p className="fa-head text-[18px] font-bold leading-[26px] text-[#0f172a]" data-testid="jaa-status">{statusText(status)}</p>
-            {used ? <p className="mt-1 text-[14px] text-[#64748b]">{used}</p> : null}
-          </div>
+    <SectionCard>
+      <div className="flex items-start gap-4">
+        <IconCircle tone="teal" icon="local_gas_station" size={48} />
+        <div>
+          <p className="fa-head text-[18px] font-bold leading-[26px] text-[#0f172a]" data-testid="jaa-status">{statusText(status)}</p>
+          {used ? <p className="mt-1 text-[14px] text-[#64748b]">{used}</p> : null}
         </div>
-        {extMissing ? (
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-[16px] bg-[#eef2ff] p-4" data-testid="jaa-extension-missing">
-            <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-white text-[#4338ca]"><Icon name="extension" /></span>
-              <span className="fa-head text-[17px] font-bold text-[#0f172a]">Add the Roam staff reader</span>
-            </div>
-            <Button size="sm" onClick={onHowTo}>How to add it</Button>
-          </div>
-        ) : null}
-        <div className="mt-5 flex flex-wrap items-start gap-3">
-          <div>
-            {pullBtn}
-            {reason}
-          </div>
-          <Button onClick={onUpload} data-testid="jaa-upload-button">Upload statement instead</Button>
-        </div>
-        <div className="mt-6"><Tiles phone={false} tiles={tiles} /></div>
       </div>
-      <div aria-hidden className="relative hidden items-center justify-center bg-gradient-to-br from-[#e0f2fe] via-[#ecfeff] to-[#d1fae5] lg:flex">
-        <div className="relative">
-          <span className="material-symbols-outlined fa-fill text-[#0d9488]/80" style={{ fontSize: 120 }}>local_gas_station</span>
-          <span className="material-symbols-outlined fa-fill absolute -bottom-2 -right-10 rotate-[-12deg] text-[#0ea5e9]/80" style={{ fontSize: 84 }}>credit_card</span>
+      {extMissing ? (
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-[16px] bg-[#eef2ff] p-4" data-testid="jaa-extension-missing">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-white text-[#4338ca]"><Icon name="extension" /></span>
+            <span className="fa-head text-[17px] font-bold text-[#0f172a]">Add the Roam staff reader</span>
+          </div>
+          <Button size="sm" onClick={onHowTo}>How to add it</Button>
         </div>
+      ) : null}
+      <div className="mt-5 flex flex-wrap items-start gap-3">
+        <div>
+          {pullBtn}
+          {reason}
+        </div>
+        <Button onClick={onUpload} data-testid="jaa-upload-button">Upload statement instead</Button>
       </div>
     </SectionCard>
   );
 }
 
-function Tiles({ phone, tiles }: { phone: boolean; tiles: { newFills: number; waiting: number; weeks: number } }) {
-  const items: Array<{ v: number; label: string; tone: Tone; icon: string }> = [
-    { v: tiles.newFills, label: phone ? 'New fills' : 'New fills last pull', tone: 'teal', icon: 'check_circle' },
-    { v: tiles.waiting, label: 'Waiting for you', tone: 'amber', icon: 'hourglass_top' },
-    { v: tiles.weeks, label: 'Weeks received', tone: 'sky', icon: 'calendar_month' },
+function Tiles({ tiles }: { tiles: { newFills: number; waiting: number; weeks: number } }) {
+  const items: Array<{ v: number; label: string; tone: Tone }> = [
+    { v: tiles.newFills, label: 'New fills', tone: 'teal' },
+    { v: tiles.waiting, label: 'Waiting for you', tone: 'amber' },
+    { v: tiles.weeks, label: 'Weeks received', tone: 'sky' },
   ];
   return (
     <div className="grid grid-cols-3 gap-3">
       {items.map((t) => (
-        <div key={t.label} className={cx('fa-card relative overflow-hidden', phone ? 'p-4' : 'p-5')}>
+        <div key={t.label} className="fa-card relative overflow-hidden p-4">
           <div className={cx('absolute inset-x-0 top-0 h-1', t.tone === 'teal' ? 'bg-[#0d9488]' : t.tone === 'amber' ? 'bg-[#f97316]' : 'bg-[#38bdf8]')} />
-          {!phone ? <IconCircle tone={t.tone} icon={t.icon} size={32} /> : null}
-          <div className={cx('fa-head fa-nums font-extrabold text-[#0f172a]', phone ? 'text-[30px]' : 'mt-3 text-[32px]')}>{t.v}</div>
+          <div className="fa-head fa-nums text-[30px] font-extrabold text-[#0f172a]">{t.v}</div>
           <div className="text-[14px] font-semibold leading-[18px] text-[#475569]">{t.label}</div>
         </div>
       ))}
@@ -656,7 +646,7 @@ export function ImportsList({ rows, phone, onRemove }: { rows: ImportRecord[]; p
               <td className="py-3 pr-3 text-[#334155]">{importDates(r)}</td>
               <td className="py-3 pr-3 text-[#334155]">{importLines(r)}</td>
               <td className="py-3 text-right">
-                <Button kind="danger" size="sm" onClick={() => onRemove(r)} data-testid="jaa-remove-import" change>Remove import</Button>
+                <Button kind="danger" size="sm" onClick={() => onRemove(r)} data-testid="jaa-remove-import" change>Remove</Button>
               </td>
             </tr>
           ))}
@@ -734,11 +724,13 @@ export function PullLog({ rows, phone, page, hasMore, onPrev, onNext, loading }:
       ) : (
         <p className="py-4 text-center text-[15px] text-[#64748b]">{loading ? 'Loading…' : 'No pulls yet.'}</p>
       )}
-      <div className="mt-4 flex items-center justify-between border-t border-[#e2e8f0] pt-4">
-        <Button size="sm" disabled={page === 0 || loading} onClick={onPrev}>Previous</Button>
-        <span className="text-[14px] text-[#475569]">Page {page + 1}</span>
-        <Button size="sm" disabled={!hasMore || loading} onClick={onNext} data-testid="jaa-log-more">Next</Button>
-      </div>
+      {page > 0 || hasMore ? (
+        <div className="mt-4 flex items-center justify-between border-t border-[#e2e8f0] pt-4">
+          <Button size="sm" disabled={page === 0 || loading} onClick={onPrev}>Previous</Button>
+          <span className="text-[14px] text-[#475569]">Page {page + 1}</span>
+          <Button size="sm" disabled={!hasMore || loading} onClick={onNext} data-testid="jaa-log-more">Next</Button>
+        </div>
+      ) : null}
     </SectionCard>
   );
 }

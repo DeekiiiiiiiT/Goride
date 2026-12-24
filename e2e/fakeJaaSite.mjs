@@ -59,7 +59,7 @@ export function fakeJaa(port) {
       const base = "/Reserved.ReportViewerWebControl.axd?ReportSession=a1&OpType=Export&FileName=Fuel+Prices&ContentDisposition=OnlyHtmlInline&Format=";
       return html(`<h1>Reports</h1><script>window.x={"ExportUrlBase":"${base.replaceAll("&", "\\u0026")}"}</script>`);
     }
-    const name = u.searchParams.get("report") ?? u.searchParams.get("FileName");
+    const asked = u.searchParams.get("report") ?? u.searchParams.get("FileName"), name = asked === "Company Vehicles V2" ? "Vehicle Balance" : asked;
     if (GAS_REPORTS.includes(name)) {
       const broken = jaa.breaks[name];
       if (u.pathname === "/Reserved.ReportViewerWebControl.axd") {
