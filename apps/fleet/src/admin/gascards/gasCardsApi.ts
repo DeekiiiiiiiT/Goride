@@ -78,7 +78,10 @@ export type ImportResult = {
   foreignCompany: number;
   problems: string[];
   fleets: FleetTally[];
-  savedEntries: Array<Record<string, unknown>>;
+  /** Lines staff must look at (money back, an answer Roam doesn't know, not fuel). */
+  held?: number;
+  /** Saved fills whose week is already closed. */
+  late?: LateLine[];
   weeks: string[];
   dates?: string[];
 };
@@ -116,7 +119,7 @@ export type StartReply = {
   rowCap: number;
 };
 
-export type ImportStep = { done: boolean; ok?: boolean; partsLeft?: number; savedEntries: Array<Record<string, unknown>>; result: ImportResult };
+export type ImportStep = { done: boolean; ok?: boolean; partsLeft?: number; late?: LateLine[]; result: ImportResult };
 
 export type PreviewLine = {
   key: string;
@@ -130,7 +133,8 @@ export type PreviewLine = {
   organizationId: string | null;
   plate?: string | null;
   vehicleModel?: string | null;
-  state: 'new' | 'already_in_roam' | 'fee' | 'unmatched';
+  state: 'new' | 'already_in_roam' | 'fee' | 'unmatched' | 'held';
+  reason?: string;
 };
 
 export type Preview = { rows: number; lines: PreviewLine[]; foreignCompany: number; problems: string[] };
@@ -167,6 +171,35 @@ export type OpenUnmatched = {
   plate?: string;
   vehicleModel?: string;
   importId?: string;
+  /** Set when staff must look at the line; without it the card isn't in Roam yet. */
+  reason?: 'refund' | 'response' | 'not_fuel' | 'no_fleet';
+};
+
+export type JaaRun = {
+  id: string; startedAt: string; finishedAt: string | null; by: string; outcome: 'running' | 'done' | 'failed'; reason: string | null;
+  result: { saved: number; declined: number; held: number; notInRoam: number; already: number; paymentsNotReady: number; late?: LateLine[] } | null;
+};
+export type JaaPayment = { receipt: string; paidOn: string; amount: number; cancelled: boolean; shares: Array<{ organizationId: string; amount: number }> };
+
+/** Everything the saved JAA login keeps up to date. The password never comes back. */
+export type JaaAuto = {
+  username: string | null;
+  loginState: 'none' | 'unchecked' | 'ok' | 'refused';
+  loginAt: string | null;
+  scheduleOn: boolean;
+  times: string[];
+  tellFailed: boolean;
+  running: boolean;
+  nextAllowedAt: string | null;
+  companyCode: string | null;
+  check: null | {
+    at: string | null; jaaBalance: number | null; jaaWarnAt: number | null; fleetsTotal: number; waiting: number; waitingCount: number;
+    jaaFees: number; roamFees: number; kept: number; difference: number | null; jaaFee: number | null; roamFee: number | null;
+  };
+  fleets: Array<{ organizationId: string; balance: number; openedOn: string | null; cards: number; onTheWay: Array<{ date: string; amount: number }>; charged: number }>;
+  fees: Array<{ fromMonth: string; amount: number }>;
+  payments: JaaPayment[];
+  runs: JaaRun[];
 };
 
 export type LogRow = RunInfo & { rowsRead?: number };
@@ -177,6 +210,17 @@ export type JaaProgram = { id: string; companyCode: string; displayName?: string
 export type LateLine = { organizationId: string; date: string; amount: number };
 
 /* ── Calls ───────────────────────────────────────────────────────────────── */
+
+/** The saved JAA login. Every call answers with the whole page's fresh numbers. */
+export const jaaAutoApi = {
+  get: (t: string) => call<JaaAuto>(t, '/jaa-auto'),
+  run: (t: string) => call<JaaAuto>(t, '/jaa-auto/run', { body: {} }),
+  saveLogin: (t: string, username: string, password: string) => call<JaaAuto>(t, '/jaa-auto/login', { method: 'PUT', body: { username, password } }),
+  forgetLogin: (t: string) => call<JaaAuto>(t, '/jaa-auto/login', { method: 'DELETE' }),
+  saveSettings: (t: string, body: { scheduleOn: boolean; times: string[]; tellFailed: boolean }) => call<JaaAuto>(t, '/jaa-auto/settings', { method: 'PUT', body }),
+  share: (t: string, receipt: string, shares: JaaPayment['shares']) => call<JaaAuto>(t, `/jaa-auto/payments/${encodeURIComponent(receipt)}/share`, { body: { shares } }),
+  saveFee: (t: string, fromMonth: string, amount: number) => call<JaaAuto>(t, '/jaa-auto/fee', { method: 'PUT', body: { fromMonth, amount } }),
+};
 
 export const gasCardsApi = {
   status: (t: string) => call<PullStatus>(t, '/jaa-pull/status'),
@@ -191,8 +235,9 @@ export const gasCardsApi = {
     call<ImportResult>(t, '/jaa-import', { body }),
   removeImport: (t: string, id: string) =>
     call<{ entriesDeleted: number; unmatchedDeleted: number; keysReleased: number }>(t, `/jaa-import/${encodeURIComponent(id)}`, { method: 'DELETE' }),
-  resolve: (t: string, unmatchedId: string) =>
-    call<{ saved: boolean; duplicate?: boolean; entry?: Record<string, unknown> }>(t, `/jaa-import/unmatched/${encodeURIComponent(unmatchedId)}/resolve`, { body: {} }),
+  resolve: (t: string, unmatchedId: string, isFuel = false) =>
+    call<{ saved: boolean; duplicate?: boolean }>(t, `/jaa-import/unmatched/${encodeURIComponent(unmatchedId)}/resolve`, { body: isFuel ? { isFuel } : {} }),
+  leaveOut: (t: string, unmatchedId: string) => call<{ ok: boolean }>(t, `/jaa-import/unmatched/${encodeURIComponent(unmatchedId)}/leave-out`, { body: {} }),
   imports: async (t: string) => (await call<{ imports: ImportRecord[] }>(t, '/jaa-csv-imports')).imports ?? [],
   unmatched: async (t: string) => {
     const rows = await call<OpenUnmatched[]>(t, '/jaa-unmatched?status=open');

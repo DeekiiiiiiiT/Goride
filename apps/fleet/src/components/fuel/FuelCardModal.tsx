@@ -227,7 +227,7 @@ export function FuelCardModal({
                 <div className="grid gap-4 py-4">
                     {lockIdentity && (
                         <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-md p-2">
-                            Roam-managed card — you can change assignment and status only. Card code is fixed.
+                            Roam-managed card. You can change who has it, or mark it lost. Only Roam turns it off or on.
                         </p>
                     )}
                     <div className="space-y-2">
@@ -416,9 +416,9 @@ export function FuelCardModal({
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="Active">Active</SelectItem>
-                                    <SelectItem value="Inactive">Inactive</SelectItem>
-                                    <SelectItem value="Lost">Lost / Stolen</SelectItem>
+                                    <SelectItem value="Active" disabled={lockIdentity && initialData?.status === 'Inactive'}>Active</SelectItem>
+                                    <SelectItem value="Inactive" disabled={lockIdentity && initialData?.status !== 'Inactive'}>Inactive</SelectItem>
+                                    <SelectItem value="Lost" disabled={lockIdentity && initialData?.status === 'Inactive'}>Lost / Stolen</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>

@@ -14,8 +14,8 @@
   const PROD_API_BASE = 'https://csfllzzastacofsvcdsc.supabase.co/functions/v1';
   const API_PATH_PREFIX = '/fleet-fuel/jaa-pull/';
   const ROAM_ORIGINS = ['https://roamfleet.co', 'https://www.roamfleet.co'];
-  const LOCAL_FLEET_PORTS = ['3002', '3003', '3004', '5181'];
-  const LOCAL_API_PORTS = ['3002', '3003', '3004', '5181', '54321'];
+  const LOCAL_FLEET_PORTS = ['3002', '3003', '3004', '5181', '5191', '5201'];
+  const LOCAL_API_PORTS = ['3002', '3003', '3004', '5181', '5191', '5201', '54321', '54421', '54521'];
   const REQUEST_GAP_MS = 1500;
   const MAX_CHUNK_DAYS = 31;
   const MAX_RANGE_DAYS = 366;

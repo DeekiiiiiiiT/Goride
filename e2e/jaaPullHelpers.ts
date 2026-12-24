@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { lookProblems } from "./fleetMaintenanceCheckHelpers";
-import { TESTCOPY_API, TESTCOPY_DB_CONTAINER, TESTCOPY_LOGINS, testcopyUrl } from "./testcopySlot";
+import { TESTCOPY_API, TESTCOPY_DB_CONTAINER, TESTCOPY_LOGINS, TESTCOPY_SLOT, testcopyUrl } from "./testcopySlot";
 
 /**
  * Shared pieces for the 49 "Pull from Advance Fleet Card" scenarios.
@@ -24,8 +24,9 @@ export const STAFF_ID = "a7e50001-0000-4000-8000-000000000005";
 export const EXT_DIR = join(process.cwd(), "apps", "roam-staff-extension", "dist", "dev");
 export const FIXTURES = join(process.cwd(), "apps", "roam-staff-extension", "test-site", "fixtures");
 export const LOGINS = TESTCOPY_LOGINS;
-export const AUTH_DIR = join(tmpdir(), "jaa-pull-auth");
-export const SHOTS = join(tmpdir(), "jaa-pull-screens");
+/** Per slot: each slot has its own logins and fake data. */
+export const AUTH_DIR = join(tmpdir(), `jaa-pull-auth${TESTCOPY_SLOT === "a" ? "" : `-${TESTCOPY_SLOT}`}`);
+export const SHOTS = process.env.JAA_SHOTS || join(tmpdir(), "jaa-pull-screens");
 export const DESKTOP = { width: 1440, height: 900 };
 export const PHONE = { width: 393, height: 852 };
 export const TABLET = { width: 820, height: 1180 };
@@ -114,6 +115,12 @@ export function restoreSeedEntries(): void {
 /** Remove everything the JAA pull tests create. Leaves the seed upload and the seeded entries alone. */
 export function resetJaa(): void {
   sql(`begin;
+    select public.jaa_auto_login_forget('testcopy');
+    update fleet.jaa_auto set times = '{06:00}', tell_failed = true;
+    delete from fleet.jaa_auto_run; delete from fleet.gas_card_limit;
+    delete from fleet.gas_card_payment; delete from fleet.gas_card_opening; delete from fleet.gas_card_fee;
+    update places.gas_card_program set card_fee_to_fleet = null where code = '00002920';
+    delete from public.kv_store_37f42386 where key like 'fleet_fuel_topup:%';
     delete from fleet.jaa_pull_parts;
     delete from fleet.jaa_pull_runs;
     delete from fleet.jaa_txn_keys where company_code = '00002920' or company_code = '00009999';
@@ -123,7 +130,8 @@ export function resetJaa(): void {
       (e.payload_json->'metadata'->>'jaaImportId' in (
         select key from public.kv_store_37f42386 where key like 'jaa_csv_import:%' and key <> ${q(JAA_IMPORT_SEED)}))
       or (coalesce(e.payload_json->'metadata'->>'importSource', '') = 'jaa_raw' and (
-        e.payload_json->'metadata'->>'jaaReceiptNumber' like 'ZZ8%'
+        e.payload_json->'metadata'->>'jaaReceiptNumber' like 'ZZ7%'
+        or e.payload_json->'metadata'->>'jaaReceiptNumber' like 'ZZ8%'
         or e.payload_json->'metadata'->>'jaaReceiptNumber' like 'ZZ9%'
         or e.payload_json->'metadata'->>'jaaReceiptNumber' = '0'
         or e.payload_json->'metadata'->>'jaaReceiptNumber' like '202612%00002920RN%'));
@@ -131,7 +139,10 @@ export function resetJaa(): void {
       (key like 'jaa_csv_import:%' and key <> ${q(JAA_IMPORT_SEED)})
       or key like 'jaa_unmatched:%' or key like 'jaa_card_fee:%';
     delete from fleet.fuel_cards where payload_json->>'cardNumber' like '00002920RN%'
-      and payload_json->>'cardNumber' not in ('00002920RN0001', '00002920RN0002');
+      and coalesce(payload_json->>'id', '') not in ('tc-jaa-card-a', 'tc-jaa-card-b');
+    delete from fleet.gas_card_holder where card_code like '00002920RN%';
+    insert into fleet.gas_card_holder (card_code, organization_id, from_at)
+      select c, ${q(ORG)}, '2026-10-01T05:00:00Z' from unnest(array['00002920RN0001', '00002920RN0002']) c;
     delete from public.fuel_reconciliation_period where id like ${q(ORG + ":%")} and locked_at is not null
       and id in (${q(ORG + ":2026-12-07")}, ${q(ORG + ":2026-12-14")});
     commit;`);

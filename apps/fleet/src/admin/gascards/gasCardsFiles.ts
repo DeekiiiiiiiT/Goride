@@ -1,7 +1,7 @@
 /**
  * Gas cards › Upload statement: turn the picked file into Raw CSV text for the server preview/save
  * (one engine on the server). Statement Summary has no fills: it is saved straight to Roam's JAA account.
- * Driver-log matching after a save stays in the browser, exactly as the old upload did.
+ * The server links saved lines to the drivers' logs.
  */
 import {
   isJaaStatementDetailsSheet,
@@ -10,8 +10,6 @@ import {
 } from '@roam/platform-ops-ui/fleet-customer/jaaStatementDetailsXls.ts';
 import { parseJaaStatementSummary } from '@roam/platform-ops-ui/fleet-customer/jaaStatementSummaryXls.ts';
 import { fleetCustomerOpsApi } from '@roam/platform-ops-ui';
-import { buildJaaMatchUpdates, isJaaStatementLedgerRow } from '../../utils/jaaFuelStatementMatcher';
-import type { LateLine } from './gasCardsApi';
 
 export type UploadKind = 'raw_csv' | 'statement_details' | 'statement_summary';
 
@@ -101,31 +99,4 @@ export async function readStatementFile(file: File, kind: UploadKind): Promise<R
 /** After Statement details saved: keep its month on Roam's JAA account, as the old upload did. */
 export async function saveDetailsStatement(statement: Record<string, unknown>) {
   await fleetCustomerOpsApi.saveJaaStatement(statement);
-}
-
-/**
- * Link newly saved gas-card lines to drivers' fuel logs (same matcher and server step as before).
- * Lines in a closed week are not linked; they come back as "waiting in week recon".
- */
-export async function matchToDriverLogs(saved: Array<Record<string, unknown>>): Promise<LateLine[]> {
-  const scope = saved.filter((e) => isJaaStatementLedgerRow(e as never));
-  if (!scope.length) return [];
-  const [all, inventory] = await Promise.all([
-    fleetCustomerOpsApi.getFuelEntriesForJaaMatch(5000),
-    fleetCustomerOpsApi.getFuelCards().catch(() => []),
-  ]);
-  const { pairs } = buildJaaMatchUpdates(scope as never[], all as never[], inventory as never);
-  const toApply = pairs.filter(
-    (p: { status: string; notes?: string; statementEntry?: unknown; driverEntry?: unknown }) =>
-      (p.status === 'matched' || p.status === 'amount_mismatch') && p.notes !== 'Already linked' && p.statementEntry && p.driverEntry,
-  );
-  if (!toApply.length) return [];
-  const applied = await fleetCustomerOpsApi.applyJaaFuelMatches(toApply);
-  const byId = new Map(scope.map((e) => [String(e.id), e]));
-  return (applied.results || [])
-    .filter((r) => r.ok === false && r.code === 'week_sealed' && r.statementId)
-    .map((r) => {
-      const e = byId.get(String(r.statementId)) || {};
-      return { organizationId: String(e.organizationId || ''), date: String(e.date || ''), amount: Number(e.amount) || 0 };
-    });
 }

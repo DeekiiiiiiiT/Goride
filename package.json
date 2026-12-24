@@ -223,6 +223,7 @@
     "check:fuel-stations": "node node_modules/@playwright/test/cli.js test -c playwright.fuel-stations.config.ts",
     "check:fuel-prices": "node node_modules/@playwright/test/cli.js test -c playwright.fuel-prices.config.ts",
     "check:fuel-s5": "node node_modules/@playwright/test/cli.js test -c playwright.fuel-s5.config.ts",
+    "check:gas-cards": "node node_modules/@playwright/test/cli.js test -c playwright.gas-card-updates.config.ts",
     "check:jaa": "node node_modules/@playwright/test/cli.js test -c playwright.jaa.config.ts",
     "check:jaa-login": "node node_modules/@playwright/test/cli.js test -c playwright.jaa-login.config.ts",
     "check:jaa-prices": "node node_modules/@playwright/test/cli.js test -c playwright.jaa-prices.config.ts",

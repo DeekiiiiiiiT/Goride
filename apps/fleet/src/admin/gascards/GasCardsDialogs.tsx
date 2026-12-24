@@ -120,6 +120,7 @@ export function previewCounts(p: Preview) {
     already: p.lines.filter((l) => l.state === 'already_in_roam').length,
     fees: p.lines.filter((l) => l.state === 'fee').length,
     unmatched: p.lines.filter((l) => l.state === 'unmatched'),
+    held: p.lines.filter((l) => l.state === 'held').length,
   };
 }
 
@@ -128,13 +129,13 @@ export function UploadCheck({ phone, preview, fileName, week, kindLabel, keep, s
   busy: boolean; fleetName: FleetName; onBack: () => void; onSave: () => void;
 }) {
   const c = previewCounts(preview);
-  const saveCount = c.newFills + c.declined + c.fees + c.unmatched.filter((l) => keep.has(l.key)).length;
+  const saveCount = c.newFills + c.declined + c.fees + c.held + c.unmatched.filter((l) => keep.has(l.key)).length;
   const dates = preview.lines.filter((l) => l.kind !== 'fee').map((l) => l.date).sort();
   const range = week ? rangeLabel(week, addDays(week, 6), true) : dates.length ? rangeLabel(dates[0], dates[dates.length - 1], true) : '';
   const fleets = useMemo(() => {
     const m = new Map<string, { org: string; fills: number; amount: number; declined: number; already: number }>();
     for (const l of preview.lines) {
-      if (!l.organizationId || l.state === 'fee' || l.state === 'unmatched') continue;
+      if (!l.organizationId || l.state === 'fee' || l.state === 'unmatched' || l.state === 'held') continue;
       const g = m.get(l.organizationId) || { org: l.organizationId, fills: 0, amount: 0, declined: 0, already: 0 };
       if (l.state === 'already_in_roam') g.already += 1;
       else if (l.kind === 'declined') g.declined += 1;
@@ -200,6 +201,7 @@ export function UploadCheck({ phone, preview, fileName, week, kindLabel, keep, s
         </div>
       ) : null}
       {c.fees ? <p className="mt-4 text-[14px] text-[#475569]">{plural(c.fees, 'card fee')}: Roam&apos;s cost, kept on Roam&apos;s account.</p> : null}
+      {c.held ? <p className="mt-4 rounded-[12px] bg-[#fffbeb] p-3 text-[14px] text-[#92400e]">{plural(c.held, 'line')} will wait for you to look at.</p> : null}
       {c.unmatched.length ? (
         <div>
           <h3 className="fa-head mt-6 text-[20px] font-bold text-[#0f172a]">Cards not in Roam</h3>
@@ -479,10 +481,12 @@ export function SettingsCard({ phone, settings, onSave }: {
 
 /* ── More (B6) ───────────────────────────────────────────────────────────── */
 
+type MoreView = 'upload' | 'login' | 'fee' | 'imports' | 'settings' | 'log';
+
 export function MoreSheet({ imports, settings, lastPullAt, onPick, onClose }: {
-  imports: number; settings: PullSettings | null; lastPullAt: string | null; onPick: (v: 'imports' | 'settings' | 'log') => void; onClose: () => void;
+  imports: number; settings: PullSettings | null; lastPullAt: string | null; onPick: (v: MoreView) => void; onClose: () => void;
 }) {
-  const row = (v: 'imports' | 'settings' | 'log', icon: string, tone: string, title: string, sub: string) => (
+  const row = (v: MoreView, icon: string, tone: string, title: string, sub: string) => (
     <button type="button" onClick={() => onPick(v)} className="flex min-h-[64px] w-full items-center gap-4 border-b border-[#f1f5f9] py-3 text-left last:border-0">
       <span className={cx('flex h-12 w-12 items-center justify-center rounded-full', tone)}><Icon name={icon} /></span>
       <span className="min-w-0 flex-1">
@@ -494,6 +498,9 @@ export function MoreSheet({ imports, settings, lastPullAt, onPick, onClose }: {
   );
   return (
     <Sheet title="More" onClose={onClose} label="More" footer={<Button onClick={onClose} className="w-full">Close</Button>}>
+      {row('upload', 'cloud_upload', 'bg-[#e0f2fe] text-[#0369a1]', 'Upload statement', 'When JAA can’t be reached')}
+      {row('login', 'key', 'bg-[#99f6e4] text-[#0f766e]', 'JAA login', 'And when to update')}
+      {row('fee', 'payments', 'bg-[#e0e7ff] text-[#4338ca]', 'Card fee', 'What fleets pay a month')}
       {row('imports', 'layers', 'bg-[#e0e7ff] text-[#4338ca]', 'Imports', plural(imports, 'pull or upload', 'pulls and uploads'))}
       {row('settings', 'tune', 'bg-[#99f6e4] text-[#0f766e]', 'Pull settings', settings ? `${settings.enabled ? 'On' : 'Paused'} · ${settings.maxPerDay} a day` : '')}
       {row('log', 'history', 'bg-[#e0f2fe] text-[#0369a1]', 'Pull log', lastPullAt ? `Last: ${whenFull(lastPullAt)}` : 'No pulls yet')}

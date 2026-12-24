@@ -71,7 +71,7 @@ export function lineWhen(date: string, time?: string | null): string {
 /** J$5,000 (no cents when whole) */
 export function jmd(n: number): string {
   const whole = Math.abs(n - Math.round(n)) < 0.005;
-  return `J$${n.toLocaleString('en-US', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 })}`;
+  return `${n < 0 ? '−' : ''}J$${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 })}`;
 }
 
 /** "••••RN2812": the last part of the card code, the way staff read it. */
@@ -79,6 +79,34 @@ export function cardShort(code: string): string {
   const m = code.match(/([A-Z]{1,3}\d+)$/i);
   return `••••${(m ? m[1] : code.slice(-6)).toUpperCase()}`;
 }
+
+/** "Nov 2026" from "2026-11" */
+export function monthLabel(ym: string): string {
+  const [y, m] = ym.split('-').map(Number);
+  return m ? `${MONTHS[m - 1]} ${y}` : ym;
+}
+
+/** Why an update with the saved JAA login failed, and what to do. */
+export const FAIL_TEXT: Record<string, string> = {
+  site_down: "JAA's website isn't answering. Try again later.",
+  slow: "JAA's website is too slow right now. Try again later.",
+  changed: 'JAA changed its website. Tell the Roam developer.',
+  refused: "JAA didn't accept the login. Save it again.",
+  new_login: 'The login was changed during the update. Update again.',
+  wrong_account: "That login opens a different JAA account. Save the login for Roam's gas cards.",
+  save_failed: "Some lines didn't save. Update again: nothing is added twice.",
+  busy: 'Another import was still saving. Update again in a few minutes.',
+  broke_off: 'The update stopped halfway. Update again: nothing is added twice.',
+  server_error: "Roam couldn't finish the update. Try again.",
+};
+
+/** Why a line waits for staff. */
+export const HELD_TEXT: Record<string, string> = {
+  refund: 'Money back from JAA',
+  response: "JAA's answer isn't clear",
+  not_fuel: "Doesn't look like fuel",
+  no_fleet: 'No fleet had this card that day',
+};
 
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 

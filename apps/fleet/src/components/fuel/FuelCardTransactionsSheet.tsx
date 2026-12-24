@@ -50,6 +50,8 @@ import {
 import { isJaaStatementLedgerRow, computeGasCardStatementDriftSummary, isUnlinkedCardCharge } from '../../utils/jaaFuelStatementMatcher';
 import { resolveCardTransactionStation } from '../../utils/jaaStationDisplay';
 import { FuelCardAssignmentHistoryList } from './FuelCardAssignmentHistoryList';
+import type { FleetCardStat } from '../../types/fuelCardAccount';
+import { leftWhy } from './RoamCardAccount';
 
 interface FuelCardTransactionsSheetProps {
   card: FuelCard | null;
@@ -58,6 +60,8 @@ interface FuelCardTransactionsSheetProps {
   getDriverName: (id?: string) => string;
   getVehicleName: (id?: string) => string;
   isRoamManaged?: boolean;
+  /** Roam cards only: what is left on the card and what it spent, from the server. */
+  stat?: FleetCardStat;
 }
 
 function entryYmd(entry: FuelEntry): string {
@@ -154,6 +158,7 @@ export function FuelCardTransactionsSheet({
   getDriverName,
   getVehicleName,
   isRoamManaged = false,
+  stat,
 }: FuelCardTransactionsSheetProps) {
   const isMobile = useIsMobile();
   const [loading, setLoading] = useState(false);
@@ -427,7 +432,19 @@ export function FuelCardTransactionsSheet({
                   </div>
                 ) : (
                   <div className="space-y-3">
+                    {stat ? (
+                      <NumberRows
+                        title="This card"
+                        rows={[
+                          ...(stat.left ? [{ label: 'Left on card', value: money(stat.left.amount), note: leftWhy(stat.left) || undefined }] : []),
+                          { label: 'Spent today', value: money(stat.today) },
+                          { label: 'Spent this week', value: money(stat.week) },
+                          { label: 'Spent this month', value: money(stat.thisMonth.fuel) },
+                        ]}
+                      />
+                    ) : null}
                     <NumberRows
+                      title={stat ? 'Week picked' : undefined}
                       rows={[
                         {
                           label: 'Fuel spend',

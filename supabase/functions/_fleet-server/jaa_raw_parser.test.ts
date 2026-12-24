@@ -3,8 +3,8 @@
 // (the same rows must sort the same way in both copies).
 import { assert, assertEquals, assertThrows } from "jsr:@std/assert@1";
 import {
-  buildJaaLines, classifyJaaRawRow, driverIdAtCardTime, finishedWeeksIn, jamaicaInstantMs, mondayOf, parseCsv,
-  parseJaaCsv,
+  buildJaaLines, classifyJaaRawRow, driverIdAtCardTime, finishedWeeksIn, giveToFleet, jamaicaInstantMs, mondayOf, parseCsv,
+  parseJaaCsv, parseJaaTransDate,
 } from "./jaa_raw_parser.ts";
 import { checkPart } from "./jaa_pull_routes.ts";
 
@@ -125,4 +125,48 @@ Deno.test("part check: header, company, dates, size", () => {
   assertEquals(checkPart(csv(row({})).slice(0, -20), run).ok, false);
   // A fee line dated the 1st of the month of the range start is allowed.
   assert(checkPart(csv(row({ TRANS_DATE: "12/01/2026 00:00" })), run).ok);
+});
+
+Deno.test("only an answer starting with APPR is fuel; other money waits for staff", () => {
+  const { lines } = buildJaaLines(parseJaaCsv(csv(
+    row({ RECEIPT_NUMBER: "1", RESPONSE: "PENDING REVIEW" }),
+    row({ RECEIPT_NUMBER: "2", AMOUNT: "-500.0000", DISPLAY_FUEL_AMOUNT: "-500", DISPLAY_FUEL_QUANTITY: "-2" }),
+    row({ RECEIPT_NUMBER: "3", FUEL_TYPE: "(None)", DISPLAY_FUEL_AMOUNT: "0", DISPLAY_FUEL_QUANTITY: "0" }),
+    row({ RECEIPT_NUMBER: "4", RESPONSE: "APPR-LIMIT EXCEEDED SOON" }),
+    row({ RECEIPT_NUMBER: "5", RESPONSE: "" }),
+    row({ RECEIPT_NUMBER: "6", RESPONSE: "DECLINED" }),
+  )).rows, [CARD], ALLOWED);
+  assertEquals(lines.map((l) => [l.kind, l.heldReason]), [
+    ["held", "response"], ["held", "refund"], ["held", "not_fuel"], ["approved_fuel", undefined], ["held", "response"], ["declined", undefined],
+  ]);
+  assertEquals(lines[1].amount, -500);
+  assertEquals(lines.map((l) => !!l.entry), [false, false, false, true, false, true]);
+});
+
+Deno.test("staff can say a held line is fuel, but never money back", () => {
+  const rows = parseJaaCsv(csv(row({ RECEIPT_NUMBER: "1", RESPONSE: "PENDING" }), row({ RECEIPT_NUMBER: "2", AMOUNT: "-5" }))).rows;
+  assertEquals(buildJaaLines(rows, [CARD], ALLOWED, true).lines.map((l) => l.kind), ["approved_fuel", "held"]);
+});
+
+const STANDARD = "AMOUNT_1,DISPLAY_FUEL_QUANTITY,DISPLAY_FUEL_AMOUNT,TRANS_DATE,LICENSE_NUMBER,CARD_CODE,VEHICLE_MODEL,TRANS_DATE_2,RECEIPT_NUMBER,VENDOR_NAME,DRIVER_NAME,RESPONSE,MILEAGE,FUEL_TYPE,AMOUNT,FUEL_QUANTITY,FUEL_AMOUNT";
+Deno.test("the standard CSV reads its own line columns, not the report's totals", () => {
+  const { rows } = parseJaaCsv(`${STANDARD}\r\n50809.6,227.31,50000,2026,1234AB,00002920RN0001,X,12/08/2026 15:38:39,ZZ1,FESCO,A B,APPROVAL,1,E10-87,5000.0000,22.63,5000.0000\r\n0,0,0,,,,,,,,,,,,,,\r\n`);
+  const [l] = buildJaaLines(rows, [CARD], ALLOWED).lines;
+  assertEquals([rows.length, l.companyCode, l.date, l.time, l.amount, l.liters, l.kind], [1, "00002920", "2026-12-08", "15:38:39", 5000, 22.63, "approved_fuel"]);
+  assertThrows(() => parseJaaCsv(`${STANDARD},AMOUNT\r\n`), Error, "JAA_CSV_COLUMNS");
+});
+
+Deno.test("a 12-hour time is read right", () => {
+  assertEquals(["12:05 AM", "12:05 PM", "3:05:06 PM"].map((t) => parseJaaTransDate(`12/08/2026 ${t}`)?.time), ["00:05:00", "12:05:00", "15:05:06"]);
+});
+
+Deno.test("a card that moved: the line goes to the fleet that had it, without today's car or driver", () => {
+  const card = { ...CARD, assignmentHistory: [] };
+  const make = () => buildJaaLines(parseJaaCsv(csv(row({}))).rows, [card], ALLOWED).lines[0];
+  const same = make(); giveToFleet(same, "org-a");
+  assertEquals([same.entry?.organizationId, same.entry?.vehicleId, same.entry?.driverId], ["org-a", "car-a", "drv-new"]);
+  const moved = make(); giveToFleet(moved, "org-b");
+  assertEquals([moved.entry?.organizationId, moved.card?.organizationId, moved.entry?.vehicleId, moved.entry?.driverId], ["org-b", "org-b", undefined, undefined]);
+  const nobody = make(); giveToFleet(nobody, null);
+  assertEquals([nobody.card, nobody.entry, nobody.heldReason], [undefined, undefined, "no_fleet"]);
 });

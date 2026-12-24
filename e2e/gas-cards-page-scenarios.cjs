@@ -1,5 +1,5 @@
 // Run: NODE_PATH=node_modules node e2e/gas-cards-page-scenarios.cjs <screenshot folder in TEMP> [S01,S02,...]  (test copy must be running)
-// Gas cards page scenarios on the LOCAL test copy only (5181 + local functions). Prints no secrets.
+// Gas cards page scenarios on the LOCAL test copy only (run from the repo folder). Prints no secrets.
 // The staff reader is stood in for by a page script that sends fake JAA rows to the real test server.
 const { chromium } = require("@playwright/test");
 const { createHmac } = require("node:crypto");
@@ -8,14 +8,14 @@ const { execFileSync } = require("node:child_process");
 
 const OUT = process.argv[2];
 const ONLY = process.argv[3] ? process.argv[3].split(",") : null;
-const BASE = "http://127.0.0.1:5181";
-const API = "http://127.0.0.1:54321";
-const FN = `${API}/functions/v1/fleet-fuel`;
-const ORG = "a7e50000-0000-4000-8000-000000000001";
-const env = readFileSync("C:/Roam/goride-jaa-pull/apps/fleet/.env.testcopy", "utf8");
-const ANON = env.match(/VITE_SUPABASE_PUBLISHABLE_KEY=(.*)/)[1].trim();
 // Test-copy slot (TESTCOPY_SLOT=a|b|c, default a), same numbers as e2e/testcopySlot.ts.
 const SLOT = (process.env.TESTCOPY_SLOT || "a").trim().toLowerCase();
+const BASE = `http://127.0.0.1:${{ a: 5181, b: 5191, c: 5201 }[SLOT]}`;
+const API = `http://127.0.0.1:${{ a: 54321, b: 54421, c: 54521 }[SLOT]}`;
+const FN = `${API}/functions/v1/fleet-fuel`;
+const ORG = "a7e50000-0000-4000-8000-000000000001";
+const env = readFileSync(`apps/fleet/.env.testcopy${SLOT === "a" ? "" : `-${SLOT}`}`, "utf8");
+const ANON = env.match(/VITE_SUPABASE_PUBLISHABLE_KEY=(.*)/)[1].trim();
 const DB_CONTAINER = SLOT === "a" ? "supabase_db_Goride" : `supabase_db_Goride_${SLOT}`;
 const logins = JSON.parse(readFileSync(process.env.USERPROFILE + (SLOT === "a" ? "/.roam-testcopy/logins.json" : `/.roam-testcopy/logins-${SLOT}.json`), "utf8"));
 const sql = (q) => execFileSync("docker", ["exec", "-i", DB_CONTAINER, "psql", "-U", "postgres", "-At", "-v", "ON_ERROR_STOP=1"], { input: q, encoding: "utf8" }).trim();
@@ -190,7 +190,10 @@ async function signInAdmin() {
     expect(await s.page.getByTestId("jaa-summary-fees").isVisible(), "card fee section");
     expect(sum.includes("7777"), "card not in Roam shown");
     expect(await s.page.getByTestId("jaa-summary-weeks").isVisible(), "weeks received");
-    expect((await text(s.page, "jaa-status")).startsWith("Pulled up to Sun 20 Dec"), "status pulled up to: " + (await text(s.page, "jaa-status")));
+    // A pull always ends yesterday, Jamaica time (UTC-5).
+    const y = new Date(Date.now() - 29 * 3600e3), part = (o) => y.toLocaleDateString("en-GB", { timeZone: "UTC", ...o });
+    const upTo = `Pulled up to ${part({ weekday: "short" })} ${y.getUTCDate()} ${part({ month: "short" })}`;
+    expect((await text(s.page, "jaa-status")).startsWith(upTo), "status pulled up to: " + (await text(s.page, "jaa-status")));
     expect((await s.page.getByTestId("jaa-unmatched-row").count()) === 1, "one waiting row");
     expect((await text(s.page, "jaa-unmatched")).includes("7777JM"), "plate on waiting row");
     expect((await s.page.getByTestId("jaa-log-row").count()) === 1 && (await text(s.page, "jaa-log")).includes("Done"), "log row done");
@@ -407,16 +410,15 @@ async function signInAdmin() {
     return s;
   });
 
-  await scenario("S24", "phone home: computer-only note, greyed pull, waiting, sticky upload, ⋯ sheet", async (expect, mk) => {
+  await scenario("S24", "phone: the pull lives in the Pull log with its computer-only note; upload is behind ⋯", async (expect, mk) => {
     const s = await mk({ vp: PHONE }); await open(s.page);
-    expect(await s.page.getByTestId("jaa-phone-computer-only").isVisible(), "computer-only note");
-    expect(await s.page.getByTestId("jaa-pull-button").isDisabled(), "pull greyed");
-    expect(await s.page.getByTestId("jaa-upload-button").isVisible(), "sticky upload");
     expect(!(await s.page.locator("aside").first().isVisible().catch(() => false)), "no sidebar");
     await s.page.getByTestId("jaa-more").click();
-    for (const w of ["Imports", "Pull settings", "Pull log"]) expect(await s.page.getByRole("dialog").getByText(w, { exact: true }).isVisible(), "more: " + w);
+    for (const w of ["Upload statement", "JAA login", "Card fee", "Imports", "Pull settings", "Pull log"]) expect(await s.page.getByRole("dialog").getByText(w, { exact: true }).isVisible(), "more: " + w);
     await s.page.getByRole("dialog").getByText("Pull log", { exact: true }).click();
     await s.page.waitForURL(/gas-cards\/log/);
+    expect(await s.page.getByTestId("jaa-phone-computer-only").isVisible(), "computer-only note");
+    expect(await s.page.getByTestId("jaa-pull-button").isDisabled(), "pull greyed");
     expect((await s.page.getByTestId("jaa-log-row").count()) >= 1, "log cards");
     await s.page.getByRole("button", { name: "Back" }).click();
     await s.page.waitForURL(/gas-cards$/);
@@ -438,7 +440,8 @@ async function signInAdmin() {
   await scenario("S26", "phone upload in two steps", async (expect, mk) => {
     sql(`delete from fleet.fuel_entries where payload_json->>'transactionId' like 'ZZ71%' or payload_json->'metadata'->>'jaaReceipt' like 'ZZ71%';`);
     const s = await mk({ vp: PHONE }); await open(s.page);
-    await s.page.getByTestId("jaa-upload-button").click();
+    await s.page.getByTestId("jaa-more").click();
+    await s.page.getByRole("dialog").getByText("Upload statement", { exact: true }).click();
     await s.page.waitForURL(/gas-cards\/upload/);
     await s.page.locator('input[type="file"]').setInputFiles(`${OUT}/upload.csv`);
     await s.page.getByRole("button", { name: "Check file" }).click();

@@ -19,7 +19,9 @@ const LOCAL_FLEET_ORIGINS = [
   'http://127.0.0.1:3003',
   'http://127.0.0.1:3004',
   'http://localhost:5181',
-  'http://127.0.0.1:5181',
+  'http://127.0.0.1:5181', // test copy a, then b and c
+  'http://127.0.0.1:5191',
+  'http://127.0.0.1:5201',
 ];
 export const FAKE_JAA_HOST = 'http://127.0.0.1:5186/*';
 
