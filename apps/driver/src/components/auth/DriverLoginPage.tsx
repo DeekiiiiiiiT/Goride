@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { KeyRound, Mail } from 'lucide-react';
+import type { AuthReturnNotice } from '@roam/auth-client/phoneAuthReturn';
 import { ROAM_LEGAL } from '@roam/business-config/legalUrls';
 import { supabase } from '../../utils/supabase/client';
+import { driverAuthReturn } from '../../utils/driverAuthCallback';
 import { ENABLE_PHONE_AUTH } from '../../utils/driverAuthSignup';
 import {
   DRIVER_HELP_HREF,
@@ -102,7 +104,9 @@ export function DriverLoginPage({ signInAgain }: DriverLoginPageProps = {}) {
   const [emailError, setEmailError] = useState<string | null>(null);
   const [generalError, setGeneralError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
-  const [pendingConfirmEmail, setPendingConfirmEmail] = useState('');
+  // The password stays in memory only while "Check your email" is open (needed to send another link).
+  const [pendingConfirm, setPendingConfirm] = useState({ email: '', password: '' });
+  const [returned, setReturned] = useState<AuthReturnNotice | null>(null);
   const [usePhone, setUsePhone] = useState(false);
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
@@ -114,7 +118,22 @@ export function DriverLoginPage({ signInAgain }: DriverLoginPageProps = {}) {
     }
   }, []);
 
+  // Google, Apple or an email link came back without signing in: say so next to those buttons.
+  useEffect(
+    () =>
+      driverAuthReturn.listen(notice => {
+        setReturned(notice);
+        setGeneralError(null);
+        setPendingConfirm({ email: '', password: '' });
+        setView(v => (v === 'signup' ? v : 'login'));
+        window.scrollTo(0, 0);
+      }),
+    [],
+  );
+
   const go = (next: View) => {
+    setReturned(null);
+    if (next !== 'confirm-email') setPendingConfirm({ email: '', password: '' });
     setGeneralError(null);
     setEmailError(null);
     setPasswordError(null);
@@ -125,6 +144,7 @@ export function DriverLoginPage({ signInAgain }: DriverLoginPageProps = {}) {
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     if (signingIn) return;
+    setReturned(null);
     setGeneralError(null);
     setEmailError(null);
     setPasswordError(null);
@@ -252,7 +272,7 @@ export function DriverLoginPage({ signInAgain }: DriverLoginPageProps = {}) {
             disabled={signingIn}
             style={{ border: 0, margin: 0, padding: 0, minWidth: 0, opacity: signingIn ? 0.55 : 1 }}
           >
-            <SocialButtons disabled={signingIn} />
+            <SocialButtons disabled={signingIn} returned={returned} onStart={() => setReturned(null)} />
             <form id="driver-signin" noValidate onSubmit={e => void handleSignIn(e)} className="ro-stack">
               <Field id="driver-email" label="Email" error={emailError}>
                 {aria => (
@@ -384,8 +404,8 @@ export function DriverLoginPage({ signInAgain }: DriverLoginPageProps = {}) {
         onSignIn={() => go('login')}
         initialEmail={email}
         onEmailChange={setEmail}
-        onConfirmationRequired={confirmedEmail => {
-          setPendingConfirmEmail(confirmedEmail);
+        onConfirmationRequired={(confirmedEmail, confirmedPassword) => {
+          setPendingConfirm({ email: confirmedEmail, password: confirmedPassword });
           setEmail(confirmedEmail);
           go('confirm-email');
         }}
@@ -396,7 +416,8 @@ export function DriverLoginPage({ signInAgain }: DriverLoginPageProps = {}) {
   if (view === 'confirm-email') {
     return (
       <DriverEmailConfirmScreen
-        email={pendingConfirmEmail}
+        email={pendingConfirm.email}
+        password={pendingConfirm.password}
         onBack={() => go('signup-email')}
         onSignIn={() => go('login')}
       />
@@ -410,7 +431,7 @@ export function DriverLoginPage({ signInAgain }: DriverLoginPageProps = {}) {
       actions={<SecondaryButton onClick={() => go('signup-email')}>Continue with email</SecondaryButton>}
     >
       <Heading title="Become a driver" subtitle="Create your Roam Driver account. It only takes a few minutes." />
-      <SocialButtons />
+      <SocialButtons returned={returned} onStart={() => setReturned(null)} />
       <LegalLine />
       {ENABLE_PHONE_AUTH && (
         <div style={{ marginTop: 16 }}>

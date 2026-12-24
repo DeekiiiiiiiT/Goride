@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { projectId, publicAnonKey, supabaseUrl } from '@roam/api-client';
+import { isNativeCapacitorPlatform } from '@roam/types';
 import { shouldMainClientDetectSessionInUrl } from './detectSessionInUrl';
 
 const roamFetch: typeof fetch = (url, options) => {
@@ -33,8 +34,13 @@ export function createRoamAuthClient(
 /**
  * Driver consumer app (`/`). Isolated from admin so signing in as a driver
  * does not replace the admin session on the same host (e.g. localhost:3002).
+ *
+ * In the phone app the sign-in comes back through a link another app could also claim, so it carries
+ * a one-time code (PKCE), never the session. The website keeps its old way.
  */
-export const supabaseDriverApp = createRoamAuthClient(`sb-${projectId}-auth-driver`);
+export const supabaseDriverApp = createRoamAuthClient(`sb-${projectId}-auth-driver`, {
+  flowType: isNativeCapacitorPlatform() ? 'pkce' : 'implicit',
+});
 
 /**
  * Driver admin portal (`/admin`). Isolated from the driver app session.

@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { appleSignInEnabled, signInOrder, takeAuthLinkError, thisSignInDevice, type SignInMethod } from '../authClient';
+import { useEffect, useState } from 'react';
+import { appleSignInEnabled, plugAuthReturn, signInOrder, takeAuthLinkError, thisSignInDevice, type SignInMethod } from '../authClient';
 import { useAuth } from '../auth';
 
 const fieldClass = 'mt-3 h-12 w-full rounded-xl bg-surface-container-low px-3 text-on-surface';
@@ -25,7 +25,13 @@ export function SignInForm({ onDone }: { onDone?: () => void }) {
   const [error, setError] = useState<string | null>(() => takeAuthLinkError());
   const [busy, setBusy] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  // Phone app: Google, Apple or an email link came back without signing in.
+  useEffect(() => plugAuthReturn.listen(({ tone, text }) => {
+    setError(tone === 'error' ? text : null);
+    setNotice(tone === 'success' ? text : null);
+  }), []);
   const run = (method: SignInMethod) => {
+    setError(null);
     const start = method === 'apple' ? auth.continueWithApple() : auth.continueWithGoogle();
     void start.catch((err) => setError(err instanceof Error ? err.message : 'That sign-in did not start'));
   };

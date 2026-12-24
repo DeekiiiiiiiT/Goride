@@ -8,6 +8,7 @@
   "types": "src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./phoneAuthReturn": "./src/phoneAuthReturn.ts",
     "./*": "./src/*"
   },
   "dependencies": {

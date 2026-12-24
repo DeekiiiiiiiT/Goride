@@ -1,6 +1,7 @@
 import { isNativeCapacitorPlatform } from '@roam/types';
 import { publicAnonKey, supabaseUrl } from '@roam/api-client';
 import { supabase } from '../../../utils/supabase/client';
+import { oldSignInEnded } from '../../../utils/fleetSignOut';
 import { fleetSignupRedirectUrl } from '../../../utils/fleetAuthSignup';
 
 export type FleetOAuthProvider = 'google' | 'apple';
@@ -36,6 +37,7 @@ async function assertProviderEnabled(provider: FleetOAuthProvider): Promise<void
 
 export async function startFleetOAuth(provider: FleetOAuthProvider): Promise<void> {
   await assertProviderEnabled(provider);
+  await oldSignInEnded();
   const native = isNativeCapacitorPlatform();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider,

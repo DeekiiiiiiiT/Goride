@@ -4,7 +4,9 @@ import { Mail } from 'lucide-react';
 import { FleetEmailSignupForm } from './FleetEmailSignupForm';
 import { API_ENDPOINTS } from '../../../services/apiConfig';
 import { withProductLineHeaders } from '../../../config/productLine';
+import { fleetAuthReturn } from '../../../utils/fleetAuthCallback';
 import { supabaseAnonFunctionHeaders } from '@roam/api-client';
+import { isNativeCapacitorPlatform } from '@roam/types';
 import type { ServiceLine } from '../BusinessConfigContext';
 import {
   AppleButton,
@@ -53,6 +55,17 @@ export function FleetOwnerSignupPage({
       .catch(() => {});
   }, []);
 
+  // Phone app: Google or Apple came back without signing in.
+  useEffect(
+    () =>
+      fleetAuthReturn.listen((notice) => {
+        setSubView('main');
+        setOauthBusy(null);
+        setError(notice.text);
+      }),
+    [],
+  );
+
   const goLogin = () => {
     window.history.replaceState({}, '', '/');
     window.location.href = '/';
@@ -63,6 +76,8 @@ export function FleetOwnerSignupPage({
     setOauthBusy(provider);
     try {
       await startFleetOAuth(provider);
+      // Phone app: the page is still here behind the browser. Closing it must leave working buttons.
+      if (isNativeCapacitorPlatform()) setOauthBusy(null);
     } catch (err) {
       setError(oauthErrorMessage(provider, err));
       setOauthBusy(null);
