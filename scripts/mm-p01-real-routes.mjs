@@ -306,7 +306,6 @@ const p02CarDraft = await req(
 );
 const carScopeRuleId = p02CarDraft.body?.item?.id;
 let p02CarActivate = { status: 0, body: {} };
-let p02CarImpact = { status: 0, body: {} };
 if (carScopeRuleId) {
   p02CarActivate = await req(
     "P-02 (2c-b) PATCH admin/maintenance/rules active car rule (owner)",
@@ -319,22 +318,12 @@ if (carScopeRuleId) {
       body: { status: "active" },
     },
   );
-  p02CarImpact = await req(
-    "P-02 (2c-c) GET admin/maintenance/rules/:id/impact",
-    `${fleetOps}/admin/maintenance/rules/${carScopeRuleId}/impact`,
-    { token: ownerJwt, anonKey, logBody: true },
-  );
   const scheduleRule = sqlQuery(
     `SELECT rule_id::text FROM public.vehicle_component_schedule WHERE organization_id='${ORG}' AND vehicle_id='${VEHICLE}' AND category_id='${PART}' AND position IS NULL LIMIT 1`,
   );
   console.log(`  schedule rule_id after car activate: ${scheduleRule}`);
   if (p02CarActivate.body?.item?.status !== "active") {
     console.error("P-02 (2c) FAIL: expected active status on car rule");
-    process.exitCode = 1;
-  }
-  const impactCount = Number(p02CarImpact.body?.impact?.count ?? p02CarImpact.body?.count ?? -1);
-  if (impactCount < 1) {
-    console.error(`P-02 (2c) FAIL: expected impact count >= 1, got ${impactCount}`);
     process.exitCode = 1;
   }
   if (scheduleRule !== carScopeRuleId) {
@@ -417,7 +406,7 @@ console.log(
   `  (1) analyst write: status=${p02AnalystWrite.status}, code=${p02AnalystWrite.body?.code ?? "—"}, message=${p02AnalystWrite.body?.message ?? p02AnalystWrite.body?.error ?? "—"}`,
 );
 console.log(
-  `  (2c) car rule active: status=${p02CarActivate.status}, ruleStatus=${p02CarActivate.body?.item?.status ?? "—"}, impactCount=${p02CarImpact.body?.impact?.count ?? "—"}`,
+  `  (2c) car rule active: status=${p02CarActivate.status}, ruleStatus=${p02CarActivate.body?.item?.status ?? "—"}`,
 );
 
 console.log("\nP-01 / P-02 script finished.");

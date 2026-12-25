@@ -101,7 +101,7 @@ export const VEHICLE_DATABASE_CHILDREN: NavChild[] = [
   { id: 'pending-motor-vehicles', label: 'Pending catalog', icon: Inbox },
   { id: 'vehicle-pictures', label: 'Car pictures', icon: Car },
   { id: 'part-pictures', label: 'Part pictures', icon: GalleryThumbnails },
-  { id: 'maintenance-templates', label: 'Maintenance templates', icon: Wrench },
+  { id: 'maintenance-templates', label: 'Service schedules', icon: Wrench },
   { id: 'parts-catalog', label: 'Parts database', icon: ClipboardList },
   { id: 'suppliers-prices', label: 'Suppliers & prices', icon: Store },
   { id: 'catalog-quality', label: 'Data quality', icon: ClipboardCheck },

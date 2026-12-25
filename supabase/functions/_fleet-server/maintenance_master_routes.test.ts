@@ -40,10 +40,6 @@ Deno.test("PATCH /admin/maintenance/rules/:id blocks platform_analyst (catalog.w
   assertEquals(denied?.status, 403);
 });
 
-Deno.test("GET /admin/maintenance/rules/:id/impact allows platform_analyst (staff read)", () => {
-  assertEquals(assertCatalogStaffReadResponse(mockContext("platform_analyst")), null);
-});
-
 Deno.test("POST /admin/maintenance/rules/:id/retire blocks platform_support without catalog.govern", () => {
   const denied = assertCatalogGovernResponse(mockContext("platform_support"));
   assertEquals(denied?.status, 403);

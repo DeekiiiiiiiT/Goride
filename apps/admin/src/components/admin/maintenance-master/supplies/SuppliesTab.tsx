@@ -29,7 +29,7 @@ type Props = {
   canWrite: boolean;
   onCountsChanged?: () => void;
   /** Page back arrow: clears search / filter first (same idea as Jobs). */
-  registerBack?: (stepUp: (() => boolean) | null) => void;
+  registerBack?: (stepUp: (() => boolean) | null, down?: boolean) => void;
 };
 
 const HOW_KEY = "mm-supplies-how-dismissed";

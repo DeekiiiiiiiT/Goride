@@ -29,7 +29,7 @@ function yearsOf(r: Row): string {
   return "Years not known";
 }
 
-function fuelWord(engineType: string | null | undefined): string {
+export function fuelWord(engineType: string | null | undefined): string {
   const t = String(engineType ?? "").toLowerCase();
   if (t.includes("hybrid")) return "hybrid";
   if (t.includes("diesel")) return "diesel";
@@ -38,7 +38,7 @@ function fuelWord(engineType: string | null | undefined): string {
   return "";
 }
 
-function gearboxWord(transmission: string | null | undefined): string {
+export function gearboxWord(transmission: string | null | undefined): string {
   const t = String(transmission ?? "").toLowerCase();
   if (t.includes("cvt")) return "CVT";
   if (t.includes("auto")) return "automatic";
@@ -49,8 +49,9 @@ function gearboxWord(transmission: string | null | undefined): string {
 export function versionLabel(r: Row): string {
   const size = r.engine_displacement_l ? `${Number(r.engine_displacement_l).toFixed(1)}` : "";
   const fuel = fuelWord(r.engine_type);
-  const engine = [size, fuel].filter(Boolean).join(" ");
-  const drive = String(r.drivetrain ?? "").toUpperCase().match(/\b(2WD|4WD|AWD|FWD|RWD)\b/)?.[1] ?? "";
+  const engine = [size, fuel, /turbo/i.test(String(r.engine_type ?? "")) ? "turbo" : ""].filter(Boolean).join(" ");
+  const said = String(r.drivetrain ?? "").toUpperCase();
+  const drive = said.match(/\b(2WD|4WD|AWD|FWD|RWD)\b/)?.[1] ?? (/\b(FF|FR)\b/.test(said) ? "2WD" : "");
   const trim = String(r.catalog_trim ?? r.trim_series ?? "").trim();
   const parts = [trim, drive, engine, gearboxWord(r.transmission)].filter(Boolean);
   return parts.length ? parts.join(" · ") : "Standard";

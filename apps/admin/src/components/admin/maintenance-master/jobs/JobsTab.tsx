@@ -48,7 +48,7 @@ type Props = {
   canWrite: boolean;
   onCountsChanged?: () => void;
   /** The page's round Back arrow asks this first (same idea as Manuals): true = stepped up inside Jobs. */
-  registerBack?: (stepUp: (() => boolean) | null) => void;
+  registerBack?: (stepUp: (() => boolean) | null, down?: boolean) => void;
 };
 
 type View = { kind: "home" } | { kind: "group"; groupId: string } | { kind: "sections"; groupId: string; from: "home" | "group" };
@@ -125,7 +125,7 @@ export function JobsTab({ token, canWrite, onCountsChanged, registerBack }: Prop
         return true;
       }
       return false;
-    });
+    }, view.kind !== "home");
     return () => registerBack(null);
   }, [registerBack, view, search, filter, go]);
 

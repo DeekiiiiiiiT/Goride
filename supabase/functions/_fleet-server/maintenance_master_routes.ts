@@ -18,6 +18,7 @@ import { enrichMaintenanceDueItems, fetchScheduleExplain } from "./maintenance_m
 import { fleetDb } from "./repos/baseRepo.ts";
 import { insertMaintenanceAuditLog } from "./maintenance_logging_helpers.ts";
 import { familyIdOf, familyNames } from "./maintenance_family_names.ts";
+import { type CarScheduleRow, carScheduleCsvCells, describeRules, engineWords, modelCard, pairLoser, settlePair, splitCarSchedule } from "./maintenance_schedule_screens.ts";
 import {
   MAINTENANCE_JOBS_ADMIN_ROUTE_GUARDS,
   registerMaintenanceJobsAdminRoutes,
@@ -35,6 +36,19 @@ function errMsg(e: unknown): string {
   if (e instanceof Error) return e.message;
   if (e && typeof e === "object" && "message" in e) return String((e as { message: unknown }).message);
   return String(e);
+}
+
+/** Who made a change or asked for one, by name. */
+async function staffNames(supabase: SupabaseClient, ids: string[]): Promise<Map<string, string>> {
+  const names = new Map<string, string>();
+  if (!ids.length) return names;
+  const { data } = await supabase.auth.admin.listUsers({ perPage: 200 });
+  for (const u of data?.users ?? []) {
+    if (!ids.includes(u.id)) continue;
+    const meta = u.user_metadata as Record<string, unknown> | undefined;
+    names.set(u.id, String(meta?.full_name ?? meta?.name ?? u.email ?? "Staff"));
+  }
+  return names;
 }
 
 async function denyIfGovernanceOff(c: Context, supabase: SupabaseClient): Promise<Response | null> {
@@ -64,12 +78,6 @@ function filterScheduleByPosition(query: any, position: string | null | undefine
   const pos = normalizeSchedulePosition(position);
   if (pos === null) return query.is("position", null);
   return query.eq("position", pos);
-}
-
-function intervalChangedRevision(oldRow: Record<string, unknown>, newRow: Record<string, unknown>): boolean {
-  const n = (v: unknown) => (v == null || v === "" ? null : Number(v));
-  const km = (r: Record<string, unknown>) => n(r.interval_km);
-  return km(oldRow) !== km(newRow) || n(oldRow.interval_months) !== n(newRow.interval_months);
 }
 
 /** How an approved support request is applied (same routes the owner uses). */
@@ -127,9 +135,9 @@ export function registerMaintenanceMasterRoutes(route: RouteApp, supabase: Supab
       if (scope) q = q.eq("template_scope", scope);
       const { data, error } = await q.order("task_name");
       if (error) throw error;
-      return c.json({ items: data || [] });
+      return c.json({ items: await describeRules(supabase, (data ?? []) as Array<Record<string, unknown>>) });
     } catch (e: unknown) {
-      return c.json({ error: e instanceof Error ? e.message : String(e) }, 500);
+      return c.json({ error: errMsg(e) }, 500);
     }
   });
 
@@ -139,7 +147,7 @@ export function registerMaintenanceMasterRoutes(route: RouteApp, supabase: Supab
     try {
       const body = (await c.req.json()) as Record<string, unknown>;
       if (bodyRequestsGovernActivation(body)) {
-        return governWriteOrProposal(
+        return await governWriteOrProposal(
           c,
           supabase,
           {
@@ -182,7 +190,7 @@ export function registerMaintenanceMasterRoutes(route: RouteApp, supabase: Supab
       const needsGovern = bodyRequestsGovernActivation(body) ||
         String((existing as { status?: string } | null)?.status ?? "") === "active";
       if (needsGovern) {
-        return governWriteOrProposal(
+        return await governWriteOrProposal(
           c,
           supabase,
           { entityTable: "maintenance_task_templates", entityId: id, action: "patch_rule", payload: body },
@@ -198,207 +206,80 @@ export function registerMaintenanceMasterRoutes(route: RouteApp, supabase: Supab
     }
   });
 
-  route.get("/admin/maintenance/rules/:id/impact", requireAuth(), async (c: Context) => {
-    const denied = assertPlatformStaffResponse(c);
-    if (denied) return denied;
-    const id = c.req.param("id");
+  route.post("/admin/maintenance/rules/:id/retire", requireAuth(), async (c: Context) => {
     try {
-      const { data: rule, error: rErr } = await supabase.from("maintenance_task_templates").select("*").eq("id", id).maybeSingle();
-      if (rErr) throw rErr;
-      if (!rule) return c.json({ error: "Not found" }, 404);
-      const { data: impact, error } = await supabase.rpc("maintenance_rule_impact", { p_rule: rule });
-      if (error) throw error;
-      return c.json({ impact, rule });
+      return await governWriteOrProposal(
+        c,
+        supabase,
+        {
+          entityTable: "maintenance_task_templates",
+          entityId: c.req.param("id"),
+          action: "retire_rule",
+          payload: {},
+        },
+        async () => {
+          const id = c.req.param("id");
+          const now = new Date().toISOString();
+          const { data, error } = await supabase
+            .from("maintenance_task_templates")
+            .update({ status: "retired", archived_at: now, updated_at: now })
+            .eq("id", id)
+            .select("*")
+            .maybeSingle();
+          if (error) throw error;
+          if (!data) return c.json({ error: "Not found" }, 404);
+          if (await isMaintenanceMasterGovernanceEnabled(supabase)) {
+            await supabase.rpc("recompute_component_schedules_for_rule", { p_rule_id: id });
+          }
+          return c.json({ item: data });
+        },
+      );
     } catch (e: unknown) {
-      return c.json({ error: e instanceof Error ? e.message : String(e) }, 500);
+      return ruleSaveFailure(c, e);
     }
   });
 
-  route.post("/admin/maintenance/rules/:id/retire", requireAuth(), async (c: Context) => {
-    return governWriteOrProposal(
-      c,
-      supabase,
-      {
-        entityTable: "maintenance_task_templates",
-        entityId: c.req.param("id"),
-        action: "retire_rule",
-        payload: {},
-      },
-      async () => {
-        const id = c.req.param("id");
-        const now = new Date().toISOString();
-        const { data, error } = await supabase
-          .from("maintenance_task_templates")
-          .update({ status: "retired", archived_at: now, updated_at: now })
-          .eq("id", id)
-          .select("*")
-          .maybeSingle();
-        if (error) throw error;
-        if (!data) return c.json({ error: "Not found" }, 404);
-        if (await isMaintenanceMasterGovernanceEnabled(supabase)) {
-          await supabase.rpc("recompute_component_schedules_for_rule", { p_rule_id: id });
-        }
-        return c.json({ item: data });
-      },
-    );
-  });
-
+  // One car: every part with a schedule, normal and hard use, from the one function the apps' own picker feeds.
   route.get("/admin/maintenance/preview", requireAuth(), async (c: Context) => {
     const denied = assertPlatformStaffResponse(c);
     if (denied) return denied;
     const car = String(c.req.query("car") ?? "").trim();
-    if (!isUuid(car)) return c.json({ error: "car query must be a vehicle_catalog uuid" }, 400);
-    const severe = c.req.query("severe") === "1" || c.req.query("severe") === "true";
+    if (!isUuid(car)) return c.json({ error: "Pick a car first." }, 400);
     try {
-      const { data: cat, error: catErr } = await supabase
-        .from("vehicle_catalog")
-        .select("id, make, model, chassis_code, platform_id, engine_family_id, vehicle_class, production_start_year, production_end_year")
-        .eq("id", car)
-        .maybeSingle();
-      if (catErr) throw catErr;
-      if (!cat) return c.json({ error: "Catalog car not found" }, 404);
-      let platformFamilyId: string | null = null;
-      if (cat.platform_id) {
-        const { data: plat } = await supabase
-          .from("vehicle_platform")
-          .select("parent_id")
-          .eq("id", cat.platform_id)
-          .maybeSingle();
-        platformFamilyId = (plat as { parent_id?: string | null } | null)?.parent_id ?? null;
-      }
-      const vehicleClass = String(cat.vehicle_class ?? "car").toLowerCase();
-      const vehicleYear = cat.production_start_year != null ? Number(cat.production_start_year) : null;
-      const { data: components, error: compErr } = await supabase
-        .from("maintenance_service_categories")
-        .select("id, code, name, op_code, icon_key")
-        .eq("kind", "component")
-        .eq("status", "active")
-        .order("sort_order");
-      if (compErr) throw compErr;
-      const items: Record<string, unknown>[] = [];
-      const notOnCar: Record<string, unknown>[] = [];
-      for (const comp of components || []) {
-        const componentId = String(comp.id);
-        const { data: activeRule } = await supabase.rpc("mm_pick_part_rule", {
-          p_component_id: componentId,
-          p_catalog_id: car,
-          p_platform_id: cat.platform_id,
-          p_platform_family_id: platformFamilyId,
-          p_engine_family_id: cat.engine_family_id,
-          p_vehicle_class: vehicleClass,
-          p_vehicle_year: vehicleYear,
-          p_statuses: ["active", "needs_checking"],
-        });
-        const { data: globalRow } = await supabase
-          .from("maintenance_task_templates")
-          .select("*")
-          .eq("component_id", componentId)
-          .eq("template_scope", "global")
-          .eq("status", "active")
-          .is("archived_at", null)
-          .maybeSingle();
-        const { data: notOn } = await supabase
-          .from("catalog_component_applicability")
-          .select("reason")
-          .eq("component_id", componentId)
-          .eq("applicable", false)
-          .or(`vehicle_catalog_id.eq.${car},platform_id.eq.${cat.platform_id}`)
-          .limit(1);
-        if (notOn?.length) {
-          notOnCar.push({
-            component_id: componentId,
-            component_name: comp.name,
-            task_name: comp.name,
-            reason: String((notOn[0] as { reason?: string }).reason ?? "Not on this car"),
-          });
-          continue;
-        }
-        const rule = activeRule as Record<string, unknown> | null;
-        if (!rule?.id) continue;
-        const global = globalRow as Record<string, unknown> | null;
-        const globalScope = String(global?.template_scope ?? "");
-        const winsScope = String(rule.template_scope ?? "");
-        const insteadOf =
-          winsScope !== "global" && globalScope === "global"
-            ? global
-            : null;
-        let intervalKm = rule.interval_km != null ? Number(rule.interval_km) : null;
-        let intervalMonths = rule.interval_months != null ? Number(rule.interval_months) : null;
-        if (severe) {
-          if (rule.severe_interval_km != null) intervalKm = Number(rule.severe_interval_km);
-          if (rule.severe_interval_months != null) intervalMonths = Number(rule.severe_interval_months);
-        }
-        items.push({
-          component_id: componentId,
-          component_name: comp.name,
-          task_name: comp.name,
-          template_scope: rule.template_scope,
-          source_type: rule.source_type,
-          status: rule.status,
-          interval_km: intervalKm,
-          interval_months: intervalMonths,
-          instead_of_km: insteadOf?.interval_km ?? null,
-          instead_of_months: insteadOf?.interval_months ?? null,
-          rule_id: rule.id,
-        });
-      }
-      return c.json({
-        catalog: cat,
-        severe_duty: severe,
-        items,
-        not_on_car: notOnCar,
-      });
+      const [carRes, rowsRes] = await Promise.all([
+        supabase
+          .from("vehicle_catalog")
+          .select("id, make, model, platform_id, engine_family_id, production_start_year, production_end_year, production_start_month, production_end_month, trim_series, catalog_trim, drivetrain, engine_displacement_l, engine_type, transmission, body_type, fuel_type")
+          .eq("id", car)
+          .maybeSingle(),
+        supabase.rpc("mm_car_schedule", { p_catalog_id: car }),
+      ]);
+      if (carRes.error) throw carRes.error;
+      if (rowsRes.error) throw rowsRes.error;
+      if (!carRes.data) return c.json({ error: "That car was not found." }, 404);
+      return c.json({ catalog: carRes.data, ...splitCarSchedule((rowsRes.data ?? []) as CarScheduleRow[]) });
     } catch (e: unknown) {
-      return c.json({ error: e instanceof Error ? e.message : String(e) }, 500);
+      return c.json({ error: errMsg(e) }, 500);
     }
   });
 
-  route.get("/admin/maintenance/summary", requireAuth(), async (c: Context) => {
+  // The whole section at a glance: every part once, the models with their own numbers, and what waits in Review.
+  route.get("/admin/maintenance/overview", requireAuth(), async (c: Context) => {
     const denied = assertPlatformStaffResponse(c);
     if (denied) return denied;
     const off = await denyIfGovernanceOff(c, supabase);
     if (off) return off;
     try {
-      const { data: rules, error: rErr } = await supabase
-        .from("maintenance_task_templates")
-        .select("id, status, source_type, template_scope, component_id, frequency_kind")
-        .not("component_id", "is", null)
-        .is("archived_at", null);
-      if (rErr) throw rErr;
-      // MER-04: As needed jobs (manual_only) are not schedules, so they are not counted as one.
-      const list = (rules || []).filter((r) => String((r as { frequency_kind?: string }).frequency_kind ?? "recurring") !== "manual_only");
-      const globalActive = list.filter((r) => String(r.template_scope) === "global" && r.status === "active").length;
-      const specific = list.filter((r) => String(r.template_scope) !== "global").length;
-      const bySource = { maker_manual: 0, part_maker: 0, roam_policy: 0 };
-      for (const r of list) {
-        const k = String(r.source_type ?? "roam_policy") as keyof typeof bySource;
-        if (k in bySource) bySource[k]++;
-      }
-      const { count: reviewConflicts } = await supabase
-        .from("maintenance_rule_conflict")
-        .select("*", { count: "exact", head: true })
-        .eq("status", "open");
-      const { count: needsChecking } = await supabase
-        .from("maintenance_task_templates")
-        .select("*", { count: "exact", head: true })
-        .eq("status", "needs_checking")
-        .not("component_id", "is", null);
-      const { count: fleetCars } = await supabase
-        .schema("fleet")
-        .from("vehicles")
-        .select("*", { count: "exact", head: true })
-        .not("vehicle_catalog_id", "is", null);
-      return c.json({
-        partScheduleCount: list.length,
-        globalActive,
-        specificCount: specific,
-        sourceCounts: bySource,
-        reviewCount: (reviewConflicts ?? 0) + (needsChecking ?? 0),
-        openConflicts: reviewConflicts ?? 0,
-        fleetCarsUsingSchedules: fleetCars ?? 0,
-      });
+      const { data, error } = await supabase.rpc("mm_schedule_overview");
+      if (error) throw error;
+      const overview = data as { parts: unknown[]; models: Array<{ platform_id: string }>; review: Record<string, number> };
+      const names = await familyNames(supabase, overview.models.map((m) => m.platform_id));
+      const models = overview.models
+        .map((m) => ({ ...m, ...modelCard(names.get(m.platform_id)) }))
+        .sort((a, b) => a.name.localeCompare(b.name));
+      return c.json({ ...overview, models });
     } catch (e: unknown) {
-      return c.json({ error: e instanceof Error ? e.message : String(e) }, 500);
+      return c.json({ error: errMsg(e) }, 500);
     }
   });
 
@@ -421,7 +302,22 @@ export function registerMaintenanceMasterRoutes(route: RouteApp, supabase: Supab
         .eq("status", "pending")
         .order("created_at", { ascending: false });
       if (pErr) throw pErr;
-      return c.json({ conflicts: conflicts || [], proposals: proposals || [] });
+      // Schedules saved as "needs checking" that are still in use. One already in an open pair is shown there.
+      const { data: checking, error: nErr } = await supabase
+        .from("maintenance_task_templates")
+        .select("*")
+        .eq("status", "needs_checking")
+        .is("archived_at", null)
+        .not("component_id", "is", null)
+        .order("updated_at", { ascending: false });
+      if (nErr) throw nErr;
+      const askedBy = await staffNames(supabase, [...new Set((proposals ?? []).map((p) => String(p.proposed_by ?? "")).filter(Boolean))]);
+      const inPair = new Set((conflicts ?? []).flatMap((k) => [String(k.rule_id_a), String(k.rule_id_b)]));
+      return c.json({
+        conflicts: conflicts || [],
+        proposals: (proposals ?? []).map((p) => ({ ...p, proposed_by_label: askedBy.get(String(p.proposed_by ?? "")) ?? "Staff" })),
+        checking: (checking ?? []).filter((r) => !inPair.has(String(r.id))),
+      });
     } catch (e: unknown) {
       return c.json({ error: e instanceof Error ? e.message : String(e) }, 500);
     }
@@ -456,12 +352,13 @@ export function registerMaintenanceMasterRoutes(route: RouteApp, supabase: Supab
         const body = (await res.json().catch(() => ({}))) as { error?: string };
         return c.json({ error: body.error || "The change could not be applied." }, res.status as 400);
       }
+      const applied = (await res.json().catch(() => ({}))) as { item?: { status?: string } };
       const { error: upErr } = await supabase
         .from("catalog_governance_proposal")
         .update({ status: "approved", reviewed_by: catalogActorId(c), reviewed_at: new Date().toISOString() })
         .eq("id", id);
       if (upErr) throw upErr;
-      return c.json({ success: true });
+      return c.json({ success: true, status: applied.item?.status ?? null });
     } catch (e: unknown) {
       return c.json({ error: e instanceof Error ? e.message : String(e) }, 500);
     }
@@ -493,174 +390,6 @@ export function registerMaintenanceMasterRoutes(route: RouteApp, supabase: Supab
     }
   });
 
-  route.get("/admin/maintenance/part-schedules-index", requireAuth(), async (c: Context) => {
-    const denied = assertPlatformStaffResponse(c);
-    if (denied) return denied;
-    const off = await denyIfGovernanceOff(c, supabase);
-    if (off) return off;
-    try {
-      const { data: rules, error: rErr } = await supabase
-        .from("maintenance_task_templates")
-        .select(
-          "id, component_id, template_scope, status, source_type, confidence, interval_km, interval_months, updated_at, engine_family_id, platform_id, vehicle_catalog_id, frequency_kind",
-        )
-        .not("component_id", "is", null)
-        .is("archived_at", null);
-      if (rErr) throw rErr;
-      const { data: pkgLinks, error: pErr } = await supabase
-        .from("maintenance_package_categories")
-        .select("category_id, template:maintenance_task_templates(id, task_name, component_id)");
-      if (pErr) throw pErr;
-      const packagesByComponent = new Map<string, string[]>();
-      for (const row of pkgLinks || []) {
-        const tpl = (row as { template?: { component_id?: string | null; task_name?: string } }).template;
-        if (tpl?.component_id) continue;
-        const catId = String((row as { category_id?: string }).category_id ?? "");
-        const name = String(tpl?.task_name ?? "");
-        if (!catId || !name) continue;
-        const list = packagesByComponent.get(catId) || [];
-        if (!list.includes(name)) list.push(name);
-        packagesByComponent.set(catId, list);
-      }
-      const byComponent = new Map<string, Record<string, unknown>[]>();
-      for (const r of rules || []) {
-        const cid = String(r.component_id ?? "");
-        if (!cid) continue;
-        const list = byComponent.get(cid) || [];
-        list.push(r as Record<string, unknown>);
-        byComponent.set(cid, list);
-      }
-      const items: Record<string, unknown>[] = [];
-      for (const [componentId, list] of byComponent) {
-        const global = list.find((r) => String(r.template_scope) === "global" && r.status === "active") ||
-          list.find((r) => String(r.template_scope) === "global");
-        const specific = list.filter((r) => String(r.template_scope) !== "global" && r.status !== "retired");
-        const scopeChips = specific.slice(0, 4).map((r) => ({
-          scope: r.template_scope,
-          engine_family_id: r.engine_family_id,
-          platform_id: r.platform_id,
-          vehicle_catalog_id: r.vehicle_catalog_id,
-        }));
-        const lastChanged = list.reduce((max, r) => {
-          const t = String(r.updated_at ?? "");
-          return t > max ? t : max;
-        }, "");
-        items.push({
-          component_id: componentId,
-          global_rule_id: global?.id ?? null,
-          interval_km: global?.interval_km ?? null,
-          interval_months: global?.interval_months ?? null,
-          source_type: global?.source_type ?? null,
-          confidence: global?.confidence ?? null,
-          status: global?.status ?? (list[0] as { status?: string })?.status ?? null,
-          specific_count: specific.length,
-          specific_scopes: scopeChips,
-          package_names: packagesByComponent.get(componentId) || [],
-          last_changed_at: lastChanged || null,
-          rule_count: list.length,
-          // MER-04: a part whose only rule is "manual_only" is done when a job calls for it, never on a schedule.
-          as_needed: list.every((r) => String(r.frequency_kind ?? "recurring") === "manual_only"),
-        });
-      }
-      return c.json({ items });
-    } catch (e: unknown) {
-      return c.json({ error: e instanceof Error ? e.message : String(e) }, 500);
-    }
-  });
-
-  route.get("/admin/maintenance-categories/:id/usage", requireAuth(), async (c: Context) => {
-    const denied = assertPlatformStaffResponse(c);
-    if (denied) return denied;
-    const off = await denyIfGovernanceOff(c, supabase);
-    if (off) return off;
-    const id = c.req.param("id");
-    if (!isUuid(id)) return c.json({ error: "Invalid id" }, 400);
-    try {
-      const { count: scheduleCount } = await supabase
-        .from("maintenance_task_templates")
-        .select("*", { count: "exact", head: true })
-        .eq("component_id", id)
-        .is("archived_at", null);
-      const { count: packageCount } = await supabase
-        .from("maintenance_package_categories")
-        .select("*", { count: "exact", head: true })
-        .eq("category_id", id);
-      const { count: inspectionCount } = await supabase
-        .from("maintenance_task_templates")
-        .select("*", { count: "exact", head: true })
-        .eq("component_id", id)
-        .eq("due_kind", "statutory_inspection")
-        .is("archived_at", null);
-      const { count: partsCount } = await supabase
-        .from("part_master")
-        .select("*", { count: "exact", head: true })
-        .eq("maintenance_component_id", id);
-      const { count: fleetCars } = await supabase
-        .schema("fleet")
-        .from("vehicles")
-        .select("*", { count: "exact", head: true })
-        .not("vehicle_catalog_id", "is", null);
-      const { count: fleetWithPart } = await supabase
-        .from("vehicle_component_schedule")
-        .select("*", { count: "exact", head: true })
-        .eq("category_id", id)
-        .neq("schedule_status", "retired");
-      return c.json({
-        schedules: scheduleCount ?? 0,
-        packages: packageCount ?? 0,
-        inspections: inspectionCount ?? 0,
-        partsInCatalogue: partsCount ?? 0,
-        fleetCarsUsingPart: fleetWithPart ?? 0,
-        fleetCarsTotal: fleetCars ?? 0,
-      });
-    } catch (e: unknown) {
-      return c.json({ error: e instanceof Error ? e.message : String(e) }, 500);
-    }
-  });
-
-  route.get("/admin/maintenance/scope-coverage", requireAuth(), async (c: Context) => {
-    const denied = assertPlatformStaffResponse(c);
-    if (denied) return denied;
-    const off = await denyIfGovernanceOff(c, supabase);
-    if (off) return off;
-    try {
-      const scope = String(c.req.query("scope") ?? "global");
-      let q = supabase.from("vehicle_catalog").select("*", { count: "exact", head: true });
-      if (scope === "variant") {
-        const catalogId = String(c.req.query("vehicle_catalog_id") ?? "");
-        if (!isUuid(catalogId)) return c.json({ count: 0 });
-        q = q.eq("id", catalogId);
-      } else if (scope === "platform") {
-        const platformId = String(c.req.query("platform_id") ?? "");
-        if (!isUuid(platformId)) return c.json({ count: 0 });
-        // "One model" points at the model family row; its cars sit on the platforms under it too.
-        const { data: kids, error: kidError } = await supabase
-          .from("vehicle_platform")
-          .select("id")
-          .eq("parent_id", platformId);
-        if (kidError) throw kidError;
-        q = q.in("platform_id", [platformId, ...((kids ?? []) as Array<{ id: string }>).map((k) => k.id)]);
-      } else if (scope === "engine_family") {
-        const engineId = String(c.req.query("engine_family_id") ?? "");
-        if (!isUuid(engineId)) return c.json({ count: 0 });
-        q = q.eq("engine_family_id", engineId);
-      }
-      const yearFrom = c.req.query("year_from");
-      const yearTo = c.req.query("year_to");
-      if (yearFrom != null && yearFrom !== "") {
-        q = q.gte("production_end_year", Number(yearFrom));
-      }
-      if (yearTo != null && yearTo !== "") {
-        q = q.lte("production_start_year", Number(yearTo));
-      }
-      const { count, error } = await q;
-      if (error) throw error;
-      return c.json({ count: count ?? 0 });
-    } catch (e: unknown) {
-      return c.json({ error: e instanceof Error ? e.message : String(e) }, 500);
-    }
-  });
-
   // Rebuild step 4: the owner picks Make → Model → Years → Version; this says which model family and which
   // engine that car belongs to, in plain words, so "One model" and "One engine" can save a real id (MER-01).
   route.get("/admin/maintenance/car-scope", requireAuth(), async (c: Context) => {
@@ -678,7 +407,7 @@ export function registerMaintenanceMasterRoutes(route: RouteApp, supabase: Supab
       if (!car) return c.json({ error: "That car version was not found." }, 404);
       const row = car as { id: string; platform_id: string | null; engine_family_id: string | null };
 
-      let model: { platform_id: string; name: string; also: string[]; cars: number } | null = null;
+      let model: { platform_id: string; name: string; also: string[]; cars: number; card: ReturnType<typeof modelCard> } | null = null;
       if (row.platform_id) {
         const { data: platform, error: pError } = await supabase
           .from("vehicle_platform")
@@ -689,12 +418,7 @@ export function registerMaintenanceMasterRoutes(route: RouteApp, supabase: Supab
         if (platform) {
           const familyId = familyIdOf(platform as { id: string; parent_id: string | null });
           const names = (await familyNames(supabase, [familyId])).get(familyId);
-          model = {
-            platform_id: familyId,
-            name: names?.name ?? "This model",
-            also: names?.also ?? [],
-            cars: names?.cars ?? 0,
-          };
+          model = { platform_id: familyId, name: names?.name ?? "This model", also: names?.also ?? [], cars: names?.cars ?? 0, card: modelCard(names) };
         }
       }
 
@@ -712,11 +436,9 @@ export function registerMaintenanceMasterRoutes(route: RouteApp, supabase: Supab
           .eq("engine_family_id", row.engine_family_id);
         if (cError) throw cError;
         const e = (eng ?? {}) as { displacement_cc?: number | null; fuel_type?: string | null };
-        const size = e.displacement_cc ? `${(Number(e.displacement_cc) / 1000).toFixed(1)} L` : "";
-        const fuel = e.fuel_type ? String(e.fuel_type).toLowerCase() : "";
         engine = {
           engine_family_id: row.engine_family_id,
-          name: [size, fuel].filter(Boolean).join(" ") ? `${[size, fuel].filter(Boolean).join(" ")} engine` : "This engine",
+          name: engineWords(e.displacement_cc, e.fuel_type),
           cars: count ?? 0,
         };
       }
@@ -763,6 +485,7 @@ export function registerMaintenanceMasterRoutes(route: RouteApp, supabase: Supab
         .from("maintenance_task_templates")
         .select("*", { count: "exact", head: true })
         .eq("status", "needs_checking")
+        .is("archived_at", null)
         .not("component_id", "is", null);
       const { count: retiredCatsOnCars } = await supabase
         .from("vehicle_component_schedule")
@@ -845,18 +568,7 @@ export function registerMaintenanceMasterRoutes(route: RouteApp, supabase: Supab
         .maybeSingle();
       if (cErr) throw cErr;
       if (!conflict) return c.json({ error: "Conflict not found" }, 404);
-      const now = new Date().toISOString();
-      await supabase
-        .from("maintenance_task_templates")
-        .update({ status: "retired", archived_at: now, updated_at: now })
-        .in("id", [conflict.rule_id_a, conflict.rule_id_b]);
-      await supabase
-        .from("maintenance_rule_conflict")
-        .update({ status: "resolved", resolved_at: now, resolution_note: "Retire both" })
-        .eq("id", id);
-      if (await isMaintenanceMasterGovernanceEnabled(supabase)) {
-        await supabase.rpc("recompute_component_schedules_for_rule", { p_rule_id: conflict.rule_id_a });
-      }
+      await settlePair(supabase, id, { keep: null, putAway: [conflict.rule_id_a, conflict.rule_id_b], by: catalogActorId(c) });
       return c.json({ success: true, retired: [conflict.rule_id_a, conflict.rule_id_b] });
     } catch (e: unknown) {
       return c.json({ error: e instanceof Error ? e.message : String(e) }, 500);
@@ -901,24 +613,14 @@ export function registerMaintenanceMasterRoutes(route: RouteApp, supabase: Supab
     const car = String(c.req.query("car") ?? "").trim();
     if (!isUuid(car)) return c.json({ error: "car query must be a vehicle_catalog uuid" }, 400);
     try {
-      const { data, error } = await supabase.rpc("schedule_for_variant", {
-        p_catalog_id: car,
-        p_vehicle_year: null,
-      });
+      const hard = c.req.query("hard") === "1";
+      const { data, error } = await supabase.rpc("mm_car_schedule", { p_catalog_id: car });
       if (error) throw error;
-      const header = "part,interval_km,interval_months,scope,source,status\n";
-      const lines = (data || []).map((row: Record<string, unknown>) =>
-        [
-          csvEscape(row.task_name ?? row.component_name),
-          csvEscape(row.interval_km),
-          csvEscape(row.interval_months),
-          csvEscape(row.template_scope),
-          csvEscape(row.source_type),
-          csvEscape(row.status),
-        ].join(",")
-      );
+      const { items } = splitCarSchedule((data ?? []) as CarScheduleRow[]);
+      const header = "Part,Area,Every km,Every months,Only for,Set for,Source,Book,Page,How sure\n";
+      const lines = items.map((r) => carScheduleCsvCells(r, hard).map(csvEscape).join(","));
       c.header("Content-Type", "text/csv; charset=utf-8");
-      c.header("Content-Disposition", 'attachment; filename="maintenance-preview.csv"');
+      c.header("Content-Disposition", 'attachment; filename="service-schedule.csv"');
       return c.body(header + lines.join("\n"));
     } catch (e: unknown) {
       return c.json({ error: e instanceof Error ? e.message : String(e) }, 500);
@@ -1029,45 +731,10 @@ export function registerMaintenanceMasterRoutes(route: RouteApp, supabase: Supab
       if (error) throw error;
       const rows = data || [];
       const actorIds = [...new Set(rows.map((r) => r.actor).filter(Boolean))] as string[];
-      const actorLabels = new Map<string, string>();
-      if (actorIds.length) {
-        const { data: users } = await supabase.auth.admin.listUsers({ perPage: 200 });
-        for (const u of users?.users ?? []) {
-          if (u.id && actorIds.includes(u.id)) {
-            const meta = u.user_metadata as Record<string, unknown> | undefined;
-            const name = meta?.full_name ?? meta?.name;
-            actorLabels.set(u.id, String(name || u.email || u.id));
-          }
-        }
-      }
-      const enriched = await Promise.all(
-        rows.map(async (row) => {
-          const newRow = (row.new_row ?? {}) as Record<string, unknown>;
-          const oldRow = (row.old_row ?? {}) as Record<string, unknown>;
-          const actorId = row.actor ? String(row.actor) : "";
-          let cars_updated: number | null = null;
-          const ruleId = String(row.entity_id ?? newRow.id ?? "");
-          const statusChanged =
-            String(oldRow.status ?? "") !== String(newRow.status ?? "") ||
-            intervalChangedRevision(oldRow, newRow);
-          if (ruleId && isUuid(ruleId) && statusChanged && String(newRow.component_id ?? oldRow.component_id ?? "")) {
-            try {
-              const { data: impact } = await supabase.rpc("maintenance_rule_impact", {
-                p_rule: { ...newRow, id: ruleId },
-              });
-              cars_updated = Number((impact as { count?: number })?.count ?? 0);
-            } catch {
-              cars_updated = null;
-            }
-          }
-          return {
-            ...row,
-            actor_label: actorId ? actorLabels.get(actorId) ?? actorId : "Roam setup",
-            cars_updated,
-          };
-        }),
-      );
-      return c.json({ items: enriched });
+      const actorLabels = await staffNames(supabase, actorIds);
+      return c.json({
+        items: rows.map((row) => ({ ...row, actor_label: row.actor ? actorLabels.get(String(row.actor)) ?? "Staff" : "Roam setup" })),
+      });
     } catch (e: unknown) {
       return c.json({ error: e instanceof Error ? e.message : String(e) }, 500);
     }
@@ -1089,21 +756,9 @@ export function registerMaintenanceMasterRoutes(route: RouteApp, supabase: Supab
         .maybeSingle();
       if (cErr) throw cErr;
       if (!conflict) return c.json({ error: "Conflict not found" }, 404);
-      const loser = pick === String(conflict.rule_id_a) ? conflict.rule_id_b : conflict.rule_id_a;
-      const now = new Date().toISOString();
-      await supabase.from("maintenance_task_templates").update({ status: "retired", updated_at: now }).eq("id", loser);
-      await supabase.from("maintenance_task_templates").update({ status: "active", updated_at: now }).eq("id", pick);
-      await supabase
-        .from("maintenance_rule_conflict")
-        .update({
-          status: "resolved",
-          picked_rule_id: pick,
-          resolved_at: now,
-        })
-        .eq("id", id);
-      if (await isMaintenanceMasterGovernanceEnabled(supabase)) {
-        await supabase.rpc("recompute_component_schedules_for_rule", { p_rule_id: pick });
-      }
+      const loser = pairLoser(conflict as { rule_id_a: string; rule_id_b: string }, pick);
+      if (!loser) return c.json({ error: "That schedule is not one of these two." }, 400);
+      await settlePair(supabase, id, { keep: pick, putAway: [loser], by: catalogActorId(c) });
       return c.json({ success: true, winner_rule_id: pick });
     } catch (e: unknown) {
       return c.json({ error: e instanceof Error ? e.message : String(e) }, 500);
@@ -1392,17 +1047,12 @@ async function saveRuleAndRecompute(
   const governDenied = assertCatalogGovernResponse(c);
   if (governDenied) return governDenied;
   const patch = mapRuleBodyToRow(body, true);
-  const { data: impact, error: iErr } = await supabase.rpc("maintenance_rule_impact", {
-    p_rule: { ...body, id },
-  });
-  if (iErr) throw iErr;
-  void impact;
   const { data, error } = await supabase.from("maintenance_task_templates").update(patch).eq("id", id).select("*").single();
   if (error) throw error;
   if (await isMaintenanceMasterGovernanceEnabled(supabase)) {
     await supabase.rpc("recompute_component_schedules_for_rule", { p_rule_id: id });
   }
-  return c.json({ item: data, impact });
+  return c.json({ item: data });
 }
 
 export const MAINTENANCE_MASTER_ROUTE_GUARDS: Record<
@@ -1410,11 +1060,8 @@ export const MAINTENANCE_MASTER_ROUTE_GUARDS: Record<
   "catalog.write" | "catalog.govern" | "staff_read" | "vehicles.edit" | "vehicles.view"
 > = {
   "GET /admin/platform-feature-flags/maintenance_master_governance": "staff_read",
-  "GET /admin/maintenance/summary": "staff_read",
+  "GET /admin/maintenance/overview": "staff_read",
   "GET /admin/maintenance/review-list": "staff_read",
-  "GET /admin/maintenance/part-schedules-index": "staff_read",
-  "GET /admin/maintenance-categories/:id/usage": "staff_read",
-  "GET /admin/maintenance/scope-coverage": "staff_read",
   "GET /admin/maintenance/car-scope": "staff_read",
   "GET /admin/maintenance/health": "staff_read",
   "POST /admin/maintenance/conflicts/:id/retire-both": "catalog.govern",
@@ -1424,7 +1071,6 @@ export const MAINTENANCE_MASTER_ROUTE_GUARDS: Record<
   "GET /admin/maintenance/rules": "staff_read",
   "POST /admin/maintenance/rules": "catalog.write",
   "PATCH /admin/maintenance/rules/:id": "catalog.write",
-  "GET /admin/maintenance/rules/:id/impact": "staff_read",
   "POST /admin/maintenance/rules/:id/retire": "catalog.govern",
   "GET /admin/maintenance/preview": "staff_read",
   "GET /admin/maintenance/history": "staff_read",

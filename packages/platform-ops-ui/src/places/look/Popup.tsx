@@ -5,8 +5,8 @@ import { KIND_ICON } from "./placeIcons";
 import type { TaxonomyTable } from "../categories/categoriesFormat";
 
 /** The section's one pop-up: a centred card (or a side panel for forms) on a wide screen, a bottom sheet on a phone. */
-export function Popup({ title, band, kind, icon, colour, side, full, width, busy = false, footer, onClose, children }: {
-  title: string; /** Own header instead of picture + title (the place sheet). The close button stays. */ band?: ReactNode; kind?: TaxonomyTable; icon?: string; colour?: string; side?: boolean;
+export function Popup({ title, band, kind, icon, picture: own, colour, side, full, width, busy = false, footer, onClose, children }: {
+  title: string; /** Own header instead of picture + title (the place sheet). The close button stays. */ band?: ReactNode; kind?: TaxonomyTable; icon?: string; /** A ready picture, for sections with their own set. */ picture?: ReactNode; colour?: string; side?: boolean;
   /** Fills the whole screen on a phone (forms and steps), instead of a sheet. */
   full?: boolean; width?: number; busy?: boolean; footer?: ReactNode; onClose: () => void; children: ReactNode;
 }) {
@@ -35,7 +35,7 @@ export function Popup({ title, band, kind, icon, colour, side, full, width, busy
       <div className="pm-scrim pm-scrim-on" onClick={() => close.current()} />
       <div className="pm-pop" ref={box} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} style={width ? { maxWidth: width } : undefined}>
         {band ? <><button type="button" className="pm-iconbtn pm-sheetclose" aria-label="Close" disabled={busy} onClick={onClose}><X size={22} /></button>{band}</> : <header className="pm-pophead">
-          {picture ? <PlaceIcon name={picture} colour={colour} /> : null}
+          {own ?? (picture ? <PlaceIcon name={picture} colour={colour} /> : null)}
           <h2>{title}</h2>
           <button type="button" className="pm-iconbtn" aria-label="Close" disabled={busy} onClick={onClose}><X size={22} /></button>
         </header>}

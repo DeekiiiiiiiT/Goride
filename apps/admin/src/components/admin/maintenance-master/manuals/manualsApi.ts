@@ -5,6 +5,7 @@
 import { API_ENDPOINTS } from "../../../../services/apiConfig";
 import { publicAnonKey } from "../../../../utils/supabase/info";
 import { supabase } from "../../../../utils/supabase/client";
+import type { ModelCard } from "../maintenanceMasterApi";
 import type { BookFacts } from "./bookFacts";
 import { openPdfBytes } from "./pdfTools";
 import { isLockedPdf, makeLightCopy } from "./lightCopy";
@@ -88,6 +89,8 @@ export type ManualSummary = {
   page_from: number;
   page_to: number;
   page_count: number;
+  /** Printed page = PDF page minus this (newer server). */
+  page_offset?: number;
   progress_page: number | null;
   created_at: string | null;
   /** Library fields (newer server). */
@@ -1583,7 +1586,7 @@ export function rereadPages(token: string, manualId: string, pages: number[]): P
 
 export type CarScope = {
   vehicle_catalog_id: string;
-  model: { platform_id: string; name: string; also: string[]; cars: number } | null;
+  model: { platform_id: string; name: string; also: string[]; cars: number; card?: ModelCard } | null;
   engine: { engine_family_id: string; name: string; cars: number } | null;
 };
 

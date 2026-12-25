@@ -34,7 +34,7 @@ const MODULES = [
   { id: "pending-motor-vehicles", label: "Pending catalog", detail: "Rows waiting for a person to approve.", icon: "hourglass_top" },
   { id: "vehicle-pictures", label: "Car pictures", detail: "One studio picture per car and colour.", icon: "photo_camera" },
   { id: "part-pictures", label: "Part pictures", detail: "One realistic picture per part, made from the maker's diagram.", icon: "photo_library" },
-  { id: "maintenance-templates", label: "Maintenance templates", detail: "Service schedules used by the apps.", icon: "build_circle" },
+  { id: "maintenance-templates", label: "Service schedules", detail: "What each car needs, and when.", icon: "build_circle" },
   { id: "suppliers-prices", label: "Suppliers and prices", detail: "Who sells a part, and for how much.", icon: "storefront" },
   { id: "catalog-quality", label: "Data quality", detail: "Catalog rows that fail a check.", icon: "rule" },
 ];

@@ -650,7 +650,7 @@ export function VehiclesStitchFlow({
               onEditSpec={(specKey) => setSpecPanel({ specKey })}
             />
           ) : null}
-          {tab === "schedule" ? <ScheduleSourcesCard token={token} vehicleCatalogId={car.id} onOpenManuals={() => openPage("maintenance-templates")} /> : null}
+          {tab === "schedule" ? <ScheduleSourcesCard token={token} vehicleCatalogId={car.id} onOpen={() => openPage("maintenance-templates", { car: car.id })} /> : null}
           {tab === "parts" ? (
             <VehiclesPartsOnFileTab
               car={car}
