@@ -55,6 +55,8 @@ end $$;
 
 -- 2. Setup ----------------------------------------------------------------------------------------
 insert into auth.users (instance_id, id, aud, role, email) select '00000000-0000-0000-0000-000000000000', pg_temp.id(n), 'authenticated', 'authenticated', 'cleanup-check-' || n || '@local.test' from generate_series(1, 9) n;
+-- The roles come from the starter data, which GitHub's database doesn't have.
+insert into platform.roles (name, display_name, level) values ('platform_owner', 'Platform owner', 90) on conflict (name) do nothing;
 insert into platform.user_roles (user_id, role_id, scope_type, status) select pg_temp.id(9), r.id, 'global', 'active' from platform.roles r where r.name = 'platform_owner';
 insert into partners.business (id, name, phone, email, parish, status, created_by, approved_at) values
   (pg_temp.id(10), 'Old Store', '876-555-0100', 'old@local.test', 'Kingston', 'approved', pg_temp.id(1), now()), (pg_temp.id(20), 'Next Door', null, null, 'St Ann', 'approved', pg_temp.id(4), now());
