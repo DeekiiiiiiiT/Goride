@@ -227,6 +227,11 @@ begin
   perform pg_temp.is((select bool_and((r ->> 'have')::boolean) from jsonb_array_elements(v) r where r ->> 'name' = 'Phpzq pads'), true, 'have it'); perform pg_temp.is((select (r ->> 'have')::boolean from jsonb_array_elements(v) r where r ->> 'number' = 'PHP-CHK-1'), false, 'not linked yet');
   update partners.stock_item set part_master_id = pg_temp.id(41) where id = pg_temp.item('filter');
   perform pg_temp.is((select (r ->> 'have')::boolean from jsonb_array_elements(partners.plug_results(pg_temp.id(1), pg_temp.id(10), pg_temp.id(11), false) -> 'wanted') r where r ->> 'number' = 'PHP-CHK-1'), true, 'linked: have it');
+  -- A number that ends in S keeps it, and a maker typed with the number still finds the part on the shelf.
+  delete from places.demand_search; foreach q in array array['PHQ-915S', 'phq915s', 'PHQ-915', 'phpzq PHQ-915S'] loop perform partners.plug_nobody_had(q, null); end loop;
+  update partners.stock_item set part_number = 'PHQ-915S', brand = 'Phpzq' where id = pg_temp.item('filter');
+  perform pg_temp.is((select string_agg(concat_ws('/', r ->> 'name', r ->> 'count', r ->> 'have'), ' ; ' order by r ->> 'name' collate "C") from jsonb_array_elements(partners.plug_results(pg_temp.id(1), pg_temp.id(10), pg_temp.id(11), false) -> 'wanted') r),
+    'PHQ-915/1/false ; PHQ-915S/2/true ; Phpzq PHQ-915S/1/true', 'numbers');
   update partners.stock_item set on_hand = 0 where business_id = pg_temp.id(10);
   perform pg_temp.is((select bool_or((r ->> 'have')::boolean) from jsonb_array_elements(partners.plug_results(pg_temp.id(1), pg_temp.id(10), pg_temp.id(11), false) -> 'wanted') r), false, 'all sold');
   update places.demand_search set created_at = now() - interval '31 days'; perform pg_temp.is(partners.plug_results(pg_temp.id(1), pg_temp.id(10), pg_temp.id(11), false) -> 'wanted', '[]'::jsonb, 'after 30 days');

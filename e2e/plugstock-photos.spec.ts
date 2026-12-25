@@ -50,7 +50,9 @@ test("look: the shop front, part photos, and photos full screen; Back closes onl
   await view(page).getByRole("link", { name: "Call Half Way Tree shop" }).click(); expect(await page.evaluate(() => (window as any).went)).toEqual(["tel:+18765550101"]);
   await page.goBack(); await expect(view(page)).toHaveCount(0); await expect(page.getByText("Checked by Roam")).toBeVisible();
   await btn(page, "Photos of Front brake pads").click(); await expect(view(page)).toContainText("1 of 1"); await expect(view(page)).toContainText("J$3,800"); await drawn(page, view(page)); await look(page, "l6-one"); await btn(page, "Close").click(); await expect(view(page)).toHaveCount(0); await expect(page.getByText("Checked by Roam")).toBeVisible();
-  await btn(page, "Photos of Front brake pads").click(); await page.keyboard.press("Escape"); await expect(view(page)).toHaveCount(0); await expect(page).toHaveURL(new RegExp(s.place));
+  // Two taps at once on Close: one step back, not two.
+  await btn(page, "Photos of Front brake pads").click(); await expect(view(page)).toContainText("1 of 1"); await btn(page, "Close").evaluate((e: HTMLElement) => { e.click(); e.click(); }); await expect(view(page)).toHaveCount(0); await page.waitForTimeout(500); await expect(page).toHaveURL(new RegExp(s.place)); await expect(page.getByText("Checked by Roam")).toBeVisible();
+  await btn(page, "Photos of Front brake pads").click(); await expect(view(page)).toContainText("1 of 1"); await page.keyboard.press("Escape"); await expect(view(page)).toHaveCount(0); await expect(page).toHaveURL(new RegExp(s.place));
   // In a search the photo takes the icon's place, and the tap still goes to the shop.
   await at(page, "/parts/find"); await page.getByRole("textbox", { name: "Part name or number" }).fill(s.w); await expect(row(page, "Side mirror").locator("img")).toBeVisible(); await look(page, "l5-find"); await row(page, "Side mirror").getByRole("button").first().click(); await expect(page.getByText("Checked by Roam")).toBeVisible(); await expect(view(page)).toHaveCount(0);
 });

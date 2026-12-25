@@ -79,8 +79,10 @@ const useBusinesses = (f: { status?: string; q?: string; limit?: number }) => us
 const STATUSES: BusinessStatus[] = ['waiting', 'approved', 'suspended', 'closed'];
 function Businesses({ me, canAct }: { me: Me; canAct: boolean }) {
   const [p, put] = useFilters(); const phone = usePhone(); const nav = useNavigate(); const status = STATUSES.find((s) => s === p.get('status')) ?? 'waiting'; const checking = p.get('status') === 'check'; const photos = p.get('status') === 'photos'; const check = useToCheck(); const toSee = usePhotosToCheck();
-  const chip = useRef<HTMLButtonElement>(null); useEffect(() => { if (photos) chip.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, [photos]); const q = p.get('q') ?? '';
+  const chip = useRef<HTMLButtonElement>(null); const q = p.get('q') ?? '';
   const list = useBusinesses({ status, q: q || undefined }); const rows = pages(list.data, (x) => x.businesses); const counts = list.data?.pages[0].counts;
+  // The numbers make the tabs before it wider when they come.
+  useEffect(() => { if (photos) chip.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, [photos, !!counts, !!check.data, !!toSee.data]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <AdminPage me={me} title="Businesses">
       {phone && !checking && !photos ? <SearchBox label="Search businesses" value={q} onValue={(v) => put({ q: v || null })} /> : null}

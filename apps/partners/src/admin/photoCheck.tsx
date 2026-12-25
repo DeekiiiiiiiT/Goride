@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { api, qs } from '../lib/api';
@@ -28,11 +28,13 @@ export const usePhotosToCheck = () => useQuery({ queryKey: ['admin', 'photos-to-
 export const waitingText = (n: number) => (n >= 1000 ? '1,000+' : count(n));
 const said = (r: Saved, done: string) => [r.saved ? done : null, r.already ? `${count(r.already)} ${r.already === 1 ? 'was' : 'were'} already answered` : null, r.gone ? `${count(r.gone)} ${r.gone === 1 ? 'was' : 'were'} deleted by the store` : null].filter(Boolean).join('. ');
 
-/** The whole picture, never cropped: what's at the edge counts too. */
-function Picture({ p, onState }: { p: CheckPhoto; onState?: (s: 'ok' | 'bad' | 'loading') => void }) {
+/** The whole picture, never cropped: what's at the edge counts too. In its corner the small one, which customers see in lists: the store sends it by itself, so it could be another picture. */
+function Picture({ p, onState, children }: { p: CheckPhoto; onState?: (s: 'ok' | 'bad' | 'loading') => void; /** Under Try again. */ children?: ReactNode }) {
   const [state, setState] = useState<'loading' | 'ok' | 'bad'>('loading'); const [go, setGo] = useState(0); const put = (s: typeof state) => { setState(s); onState?.(s); };
-  return <>{state === 'bad' ? <span className="absolute inset-0 grid place-items-center p-2 text-center text-[13px]"><span className="flex flex-col items-center gap-2"><Icon name="broken_image" size={28} className="text-muted" />Couldn't load<button type="button" onClick={() => { put('loading'); setGo(go + 1); }} className="chip"><Icon name="refresh" size={18} />Try again</button></span></span>
-    : <>{state === 'loading' ? <span className="absolute inset-0 grid place-items-center text-primary"><Spinner /></span> : null}<img key={go} src={photoUrl(p.key) + (go ? `?again=${go}` : '')} alt="" draggable={false} onLoad={() => put('ok')} onError={() => put('bad')} className="absolute inset-0 h-full w-full object-contain" /></>}</>;
+  const got = useRef({ big: false, small: false }); const came = (which: 'big' | 'small') => { got.current[which] = true; if (got.current.big && got.current.small) put('ok'); }; const src = (k: string) => photoUrl(k) + (go ? `?again=${go}` : '');
+  return <>{state === 'bad' ? <span className="absolute inset-0 grid place-items-center p-2 text-center text-[13px]"><span className="flex flex-col items-center gap-2">{children ? null : <Icon name="broken_image" size={28} className="text-muted" />}Couldn't load<button type="button" onClick={() => { got.current = { big: false, small: false }; put('loading'); setGo(go + 1); }} className="chip"><Icon name="refresh" size={18} />Try again</button>{children}</span></span>
+    : <>{state === 'loading' ? <span className="absolute inset-0 grid place-items-center text-primary"><Spinner /></span> : null}<img key={go} src={src(p.key)} alt="" draggable={false} onLoad={() => came('big')} onError={() => put('bad')} className="absolute inset-0 h-full w-full object-contain" />
+      <img key={`s${go}`} src={src(p.small)} alt="" data-testid="small-one" draggable={false} onLoad={() => came('small')} onError={() => put('bad')} className="absolute bottom-2 left-2 h-14 w-14 rounded-lg border-2 border-canvas bg-canvas object-cover" /></>}</>;
 }
 function Words({ p, inside }: { p: CheckPhoto; inside?: boolean }) { return <span className="block min-w-0 text-[13px] text-muted"><span className="block break-words text-[15px] font-semibold text-ink">{nameOf(p)}</span>{lineOf(p) ? <span className="block break-words">{lineOf(p)}</span> : null}<span className="block break-words">{inside ? p.shop : [...new Set([p.shop, p.business])].join(', ')}</span></span>; }
 const Bigger = ({ p, open }: { p: CheckPhoto; open: (s: string) => void }) => <RoundButton icon="zoom_in" label={`Make it bigger: ${nameOf(p)}`} className="!absolute right-1.5 top-1.5" onClick={() => open(`big:${p.id}`)} />;
@@ -47,7 +49,7 @@ export function PhotosToCheck({ canAct }: { canAct: boolean }) {
   useEffect(() => { if (save.error) toast(save.error.message, true); }, [save.error]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!batch) return q.isError && !q.isFetching ? <LoadFailed what="the photos" error={q.error} retry={() => void q.refetch()} /> : <Loading rows={4} />;
   const list = batch.photos; if (!list.length) return <StateCard icon="verified_user" title="No photos to check" />;
-  // Nobody saw a photo that didn't load, so it isn't answered.
+  // Nobody saw a photo that didn't load, so it never gets a yes. A no is possible: else 24 broken ones would hold up everybody's.
   const loading = list.some((p) => (seen[p.id] ?? 'loading') === 'loading'); const ready = list.filter((p) => seen[p.id] === 'ok' || no[p.id]); const refused = ready.filter((p) => no[p.id]).length;
   const at = list.find((p) => sheet === `big:${p.id}` || sheet === `why:${p.id}`); const undo = (id: string) => setNo(({ [id]: _gone, ...rest }) => rest);
   const send = () => void save.run(ready.map((p) => (no[p.id] ? { id: p.id, yes: false, why: no[p.id] } : { id: p.id, yes: true })));
@@ -57,9 +59,9 @@ export function PhotosToCheck({ canAct }: { canAct: boolean }) {
       <ul className={grid}>{list.map((p) => { const why = no[p.id]; const bad = seen[p.id] === 'bad'; const mark = <span aria-hidden="true" className={cx('absolute bottom-2 right-2 grid h-7 w-7 place-items-center rounded-full border bg-canvas', why ? 'border-danger text-danger' : 'border-success text-success')}><Icon name={why ? 'close' : 'check'} size={18} /></span>; return (
         <li key={p.id} data-testid="to-check" className={cx('card flex min-w-0 flex-col gap-2.5 p-2.5', why && '!border-danger')}>
           <div className={frame}>
-            <Picture p={p} onState={(s) => setSeen((x) => ({ ...x, [p.id]: s }))} />
+            <Picture p={p} onState={(s) => setSeen((x) => ({ ...x, [p.id]: s }))}>{canAct ? <button type="button" className="chip" disabled={save.busy} onClick={() => (why ? undo(p.id) : open(`why:${p.id}`))}>{why ? 'Leave it' : 'Say no'}</button> : null}</Picture>
             {canAct && !bad ? <button type="button" aria-label={`${nameOf(p)}, ${p.shop}: ${why ? `no, ${why}. Change to yes` : 'yes. Change to no'}`} disabled={save.busy} onClick={() => (why ? undo(p.id) : open(`why:${p.id}`))} className="absolute inset-0 rounded-xl">{mark}</button> : null}
-            <Bigger p={p} open={open} />
+            {bad ? null : <Bigger p={p} open={open} />}
           </div>
           <Words p={p} />
           {why ? <button type="button" aria-label={`Reason: ${why}. Change it`} disabled={save.busy} onClick={() => open(`why:${p.id}`)} className="badge-out mt-auto flex min-h-12 items-center gap-1 rounded-xl border px-2.5 text-left text-[13px]"><span className="min-w-0 flex-1 break-words">{why}</span><Icon name="expand_more" size={18} /></button> : null}

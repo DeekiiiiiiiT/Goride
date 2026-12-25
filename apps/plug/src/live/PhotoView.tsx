@@ -13,10 +13,13 @@ export function usePhotoView() {
   const navigate = useNavigate();
   const at = useLocation();
   const row = (at.state as { photosOf?: StockRow } | null)?.photosOf || null;
+  const leaving = useRef(false);
+  useEffect(() => { leaving.current = false; }, [row]);
   return {
     row,
     open: (of: StockRow) => navigate({ pathname: at.pathname, search: at.search }, { state: { photosOf: of } }),
-    close: () => navigate(-1),
+    // Two quick taps are one step back, not two.
+    close: () => { if (leaving.current) return; leaving.current = true; navigate(-1); },
   };
 }
 

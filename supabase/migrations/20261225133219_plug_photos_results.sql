@@ -307,8 +307,9 @@ create function partners.plug_nobody_had_part(p_part uuid, p_car uuid) returns v
 $$;
 
 -- 7. Which searches a store may read --------------------------------------------------------------
+-- One word, the way it's compared. The last s goes from words only: in a part number it's part of the number.
 create function partners.word_key(p text) returns text language sql immutable set search_path = '' as $$
-  select case when length(x.w) > 3 and x.w like '%s' and x.w not like '%ss' then left(x.w, -1) else x.w end
+  select case when length(x.w) > 3 and x.w !~ '\d' and x.w like '%s' and x.w not like '%ss' then left(x.w, -1) else x.w end
   from (select regexp_replace(lower(coalesce(p, '')), '[^a-z0-9]', '', 'g') as w) x;
 $$;
 -- Looks like a part number, and not like a phone, a tax number, a number plate, a car's own number, or a name with digits after it.
@@ -369,9 +370,12 @@ begin
       'have', exists (select 1 from partners.stock_item i where i.business_id = p_business and i.archived_at is null and i.on_hand > 0
         and i.part_master_id = t.part_id)
       or exists (select 1 from partners.stock_item i where i.business_id = p_business and i.archived_at is null and i.on_hand > 0 and i.part_number_norm = upper(t.k))
+      or exists (select 1 from partners.stock_item i where i.business_id = p_business and i.archived_at is null and i.on_hand > 0 and i.part_number_norm = any (t.numbers)
+        and concat_ws(' ', i.name, i.brand, i.part_number_norm) ilike all (t.likes))
       or exists (select 1 from partners.stock_item i where i.business_id = p_business and i.archived_at is null and i.on_hand > 0
         and (i.name || ' ' || coalesce(i.brand, '')) ilike t.longest and (i.name || ' ' || coalesce(i.brand, '')) ilike all (t.likes))) order by t.c desc, t.shown, t.k, t.make, t.model), '[]')
-    into v_wanted from (select top.*, (select '%' || x || '%' from unnest(top.words) x order by length(x) desc limit 1) as longest, array(select '%' || x || '%' from unnest(top.words) x) as likes from top) t;
+    into v_wanted from (select top.*, (select '%' || x || '%' from unnest(top.words) x order by length(x) desc limit 1) as longest, array(select '%' || x || '%' from unnest(top.words) x) as likes,
+      array(select upper(x) from unnest(top.words) x where x ~ '\d') as numbers from top) t;
   return jsonb_build_object('shopId', l.id, 'plug', partners.plug_json(l), 'place', case when partners.plug_json(l) ->> 'state' = 'showing' and l.status = 'open' then l.place_id end, 'open', l.status = 'open', 'from', v_week, 'to', v_week + 6,
     'counts', (select jsonb_build_object('look', coalesce(max(w.count) filter (where w.kind = 'look'), 0), 'call', coalesce(max(w.count) filter (where w.kind = 'call'), 0),
       'whatsapp', coalesce(max(w.count) filter (where w.kind = 'whatsapp'), 0), 'directions', coalesce(max(w.count) filter (where w.kind = 'directions'), 0)) from partners.plug_week w where w.location_id = l.id and w.week = v_week),
