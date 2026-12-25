@@ -1,0 +1,404 @@
+ROAM DOMINION — SERVICE SCHEDULES FULL DESIGN PROMPT (GOOGLE STITCH) — DESKTOP
+
+HOW TO USE THIS FILE
+- Start a NEW Stitch project, choose "Web" and the Balanced mode.
+- First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (it holds Screens 1 and 2).
+- Then paste ONE screen block at a time (Screen 3, then Screen 4, …). Count the drawings as you go: 27 in total.
+- Good batches: Screens 1–9 (cars and parts), Screens 10–18 (adding and changing), Screens 19–27 (review, history, shared states).
+- Never paste the last section ("FOR CLAUDE/THE BUILDER — DO NOT PASTE").
+
+
+==================== FIRST PASTE ====================
+
+Roam Dominion - Service schedules (desktop):
+
+Dominion is Roam's console for master data. This section says how often each part of a car needs care: engine oil every 15,000 km, brake fluid every 24 months, and so on. Roam staff pick a car and see everything it needs, when, and where each number came from. They also add schedules, change them and settle the ones that clash. The feel is a modern car-care app crossed with a crisp work tool: bright, colourful, friendly and fast to scan, with a colour picture on every part. Generous spacing, soft elevation, bold numbers, consumer-grade polish. Desktop web, 1440 px wide, light mode. Make each screen tall enough to show everything, no inner scrolling. Draw only the screens asked for in this message.
+
+BRAND IDENTITY (theme: Dominion Places)
+- Canvas: a soft diagonal gradient from pale blue #f1f6ff through #f6faf9 to warm cream #fff7ee. Bright, airy and modern.
+- Light colours: cards #ffffff; raised boxes (inputs, chips, map toolbars) #f3f6fb; quiet lines #dbe3ef; button and input borders #6b7a90; text #101a2e; soft text #4a5a72; main blue #1d4ed8 with white text (hover #1e40af); soft blue #e4edff; good green #0f6b3f on #dcf5e7; waiting amber #92400e on #fef3c7; problem rose #be123c on #ffe4e6; dimmed page behind pop-ups rgba(15,23,42,0.45).
+- Dark colours (same parts, for later): canvas #0a1222 → #0b1720 → #17140f; cards #121c2f; raised #1a263d; lines #293852; borders #8596b0; text #e9eff9; soft text #aebbd0; main #8db4ff with #0a1730 text; soft blue #1d3159; good #6ee7a8 on #12382a; problem #fda4af.
+- Area colours (tint behind a part's picture and in header bands): Engine peach #ffe6cc; Filters yellow #fff2cc; Brakes pink #f8cecc; Fluids pale blue #dbe6ff; Transmission lilac #e1d5e7; Tires & wheels green #d5e8d4; Lighting & visibility aqua #cfeff2; Belts & hoses sand #f0e4d3; Air conditioning mint #d3f3e6; Suspension & steering grey-blue #dfe6f0.
+- Type: headings and numbers "Plus Jakarta Sans" (page title 34 px extra bold, card titles 20 px bold, row titles 16 px bold); body "Inter" 15 px; small text 13 px. Numbers use tabular figures. No monospace fonts.
+- Cards and panels: white, 20 px rounded, 24 px padding, a thin #dbe3ef line and a soft shadow 0 12px 32px -16px rgba(16,26,46,0.18).
+- Picture tiles: 44 px rounded square (13 px corners) with a 28 px picture; big tile 72 px with a 48 px picture in headers.
+- List rows: 68 px tall, 14 px rounded, a picture tile on the left, bold title with one soft line under it, the interval in bold on the right, chips, then a chevron. The chosen row is soft blue #e4edff with a 2 px #1d4ed8 border.
+- Number cards: a row of white cards, each with a 44 px picture tile, a big number (28 px extra bold) and a short label.
+- Chips: full pills, 13 px semibold: good = #0f6b3f on #dcf5e7; waiting = #92400e on #fef3c7; problem = #be123c on #ffe4e6; quiet = #4a5a72 on #f3f6fb; blue = #1d4ed8 on #e4edff.
+- Source chips, always the same: "Car maker" = good green with a small open-book line icon; "Part maker" = blue with a small box line icon; "Roam" = quiet with a small shield line icon.
+- Buttons: 44 px tall, 12 px rounded. Primary = solid #1d4ed8 with white text; secondary = white with a 1.5 px #6b7a90 border; danger = white with #be123c text and border. Every action is a visible button, never a text link. One primary button per screen. Round 44 px icon buttons for three dots and close.
+- Side panels slide in from the right, 560 px wide, 24 px rounded on the left, with a header band in the part's area colour holding the 72 px picture tile, the name and the chips. Pop-ups are centred white cards, 24 px rounded, over the dimmed page.
+- Dominion frame: a dark slate side menu on the left, 260 px, #0f1b2d, with "Dominion" and "Roam Admin Console" at the top and soft white line-icon items: Overview, Vehicles (selected: solid #1d4ed8 pill, car line icon), Places and Maps, Fuel, Tolls, Tax, then Apps, Staff and roles, Activity log, Settings. A white top bar with a rounded search "Search anything…", a moon icon and the round avatar "DT".
+- Section tabs: under the page title, a white pill bar with a line icon before each word: "Schedules" (calendar), "Manuals" (open book), "Jobs" (wrench), "Supplies" (spray bottle), "Review" (inbox, with a small amber count 3), "History" (clock with an arrow). The selected tab is a solid #1d4ed8 pill with white text.
+- ICONS, two kinds, never mixed:
+  1. THINGS get a flat, friendly, full-colour picture (like a modern flat emoji) sitting on a soft tinted rounded tile. Never a grey outline for a thing, and never the same picture for two different things:
+     - Engine (peach): Engine oil = black oil can with a golden drop; Spark plugs = white and silver spark plug; Timing belt = black toothed belt around two gears. The Engine area itself = grey engine block.
+     - Filters (yellow): Engine air filter = orange square pleated filter; Oil filter = blue round can filter; Fuel filter = small silver canister with two pipes. The Filters area = blue round can filter.
+     - Brakes (pink): Brake fluid = yellow bottle with a red cap; Brake hose = black curved hose with gold ends; Brake pads = pair of red brake pads. The Brakes area = silver brake disc.
+     - Fluids (pale blue): Coolant = green jug; Fluids top-up = blue jug with a spray; Radiator coolant flush = silver radiator with blue arrows. The Fluids area = green jug.
+     - Transmission (lilac): Transmission fluid = red bottle with a gear on it; Differential oil = round gear housing with a red drop; Transfer oil = two joined gears with an amber drop. The Transmission area = two silver gears.
+     - Tires & wheels (green): Rotate tires = tyre with two blue circling arrows; Tire change = plain black tyre; Tire pressure = round pressure gauge. The area = plain black tyre.
+     - Others: Lights check = glowing headlamp on aqua; Wiper blades = black wiper on blue glass on aqua; Drive belt = ribbed black belt around three pulleys on sand; Cabin air filter = white filter with a green leaf on mint; Suspension = red coil spring on grey-blue.
+     - Vehicles, all on pale blue #dbe6ff: car = red small car; van = silver van; pickup = blue pickup truck; SUV = green SUV; bus = yellow bus.
+     - Work: On a schedule = red and white calendar; Every car = blue and green globe; One engine = grey engine block; One version = red and white bullseye; Done when needed = crossed hammer and wrench; No schedule yet = hourglass with yellow sand; Hard use = colourful speed gauge; Car maker = green open book; Part maker = brown box; Roam = blue shield; Review = blue inbox tray; Same cars twice = two overlapping coloured cards; Approval = blue and white envelope; Retired = brown storage box; Edited = yellow pencil; Sections = coloured index cards; Also do = chain link; Supplies = spray bottle.
+  2. CONTROLS get a one-colour line icon, 2 px rounded stroke, in the text colour: search, filter sliders, plus, close, back arrow, three dots, download, upload, refresh, pencil for Edit, check, chevron.
+- Pictures: never draw or generate photos or illustrations of people, faces, hands or company logos, and no real car photos. Cars are only the small flat pictures listed above.
+- Sample data (use these exact values, never lorem ipsum):
+  - Today is Fri 25 Dec 2026, 10:40 AM. The user is Deeki T, Owner.
+  - 23 parts are on a schedule: 16 have a number for every car, 7 only for some models. 46 are done when needed. 244 have no schedule yet. 14 models have their own numbers. Review has 3 waiting: 2 same cars twice, 1 approval.
+  - The main car is a Toyota Roomy, 2020 and newer, 4WD, 1.0 petrol, automatic. It has 23 parts: 12 numbers from the car maker, 11 the same as every car.
+  - Distances are in km with a comma (15,000 km). An interval reads "15,000 km or 12 months".
+
+DESIGN PRINCIPLES
+- Little text. A picture, a name and a number say it; no explaining paragraphs.
+- Every part, car, card, tab and empty screen has its own picture, as listed above.
+- One main job and one blue button per screen.
+- Everything lines up on an 8 px grid; colour comes from the pictures and tiles, not from big coloured blocks.
+- Plain words only. Never show system words, ids, frame codes or part codes.
+- No people anywhere.
+
+
+SCREEN 1 — Schedules: by car
+- Section tabs with "Schedules" selected. Page title "Service schedules". On the right: secondary button "Hard use rule" with a gauge line icon, and the primary button "Add a schedule" with a plus icon.
+- Under the title, a two-part switch: "By car" (selected, car line icon) and "By part" (grid line icon).
+- A large white card, the main thing on the page: title "What does this car need?", a wide 56 px search box "Search a car, like Toyota Roomy 2020" and a secondary button "Pick a car" with a car line icon. Under it, "Opened lately" with three car chips, each with its small flat picture: silver van "Toyota HiAce 2017", blue pickup truck "Toyota Hilux 2018", red small car "Toyota Roomy 2020 · 4WD".
+- A row of four number cards: "23 Parts on a schedule" (red and white calendar); "16 For every car" (blue and green globe); "14 Models with their own numbers" (red small car); "3 To review" (blue inbox tray).
+- A full-width card "Models with their own numbers" with a count chip "14". Eight tiles in two rows of four, each with a 72 px picture tile, the model, the years and a quiet chip: red small car "Toyota Roomy · 4WD", "2020 and newer", "12 parts"; red small car "Toyota Roomy · 2WD", "2020 and newer", "11 parts"; silver van "Toyota Pixis Van", "2011–2021", "9 parts"; silver van "Toyota HiAce · Diesel", "2017 and newer", "2 parts"; blue pickup truck "Toyota Hilux", "2015 and newer", "2 parts"; green SUV "Toyota Land Cruiser Prado", "2015 and newer", "2 parts"; green SUV "Toyota Land Cruiser 250", "2025 and newer", "2 parts"; yellow bus "Toyota Coaster", "2016–2023", "1 part". A secondary button "Show all 14".
+
+
+SCREEN 2 — Schedules: by part
+- Section tabs with "Schedules" selected. Page title "Service schedules". On the right: secondary button "Hard use rule" with a gauge line icon, and the primary button "Add a schedule" with a plus icon.
+- The two-part switch with "By part" selected.
+- Three filter cards: "23 On a schedule" (red and white calendar, selected with a blue border); "46 Done when needed" (blue and orange hammer and wrench); "244 No schedule yet" (hourglass with yellow sand).
+- One line with a wide search box "Search a part" and a secondary button "Filters" with a sliders icon.
+- A row of picture chips for the areas: "All" (selected, soft blue), "Engine 3" (grey engine block), "Filters 3" (blue round can filter), "Brakes 3" (silver brake disc), "Fluids 3" (green jug), "Transmission 3" (two silver gears), "Tires & wheels 3" (black tyre), "Lighting 2" (glowing headlamp), and a chip "More".
+- A white card with a table. Columns: Part, Every car, Own numbers, Source, How sure, chevron. Ten rows, each with its part's picture tile and the area under the name:
+  - black oil can with a golden drop, "Engine oil", "5,000 km or 3 months", "11 models", quiet "Roam", "Not sure"
+  - white and silver spark plug, "Spark plugs", "100,000 km or 60 months", "2 models", "Roam", "Not sure"
+  - black toothed belt around two gears, "Timing belt", soft words "Only some models", "2 models", green "Car maker", "Checked"
+  - orange square pleated filter, "Engine air filter", "10,000 km or 6 months", "3 models", "Roam", "Not sure"
+  - blue round can filter, "Oil filter", "Only some models", "14 models", "Car maker", "Checked"
+  - yellow bottle with a red cap, "Brake fluid", "40,000 km or 24 months", "3 models", "Roam", "Not sure"
+  - red brake pads, "Brake pads", "10,000 km or 6 months", "None", "Roam", "Not sure"
+  - green jug, "Coolant", "Only some models", "3 models", "Car maker", "Checked"
+  - red bottle with a gear on it, "Transmission fluid", "40,000 km or 24 months", "3 models", "Roam", "Not sure"
+  - black wiper on blue glass, "Wiper blades", "10,000 km or 6 months", "None", "Roam", "Not sure"
+- Below the table: "10 of 23" and a secondary button "Show more".
+
+
+END OF FIRST PASTE
+
+
+SCREEN 3 — Pick a car
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Behind: the Service schedules page (title, search card, number cards, model tiles) dimmed.
+- A large centred pop-up, 860 px wide. Title "Pick a car", round close button.
+- A step line with four numbered circles: "Make" (green check, "Toyota"), "Model" (green check, "Roomy"), "Years" (green check, "2020 and newer"), "Version" (current, blue).
+- The step's question, 20 px bold: "Which version?" Three wide choice cards, each with a red small car picture tile, a bold name and one soft line: "4WD · 1.0 petrol", "Automatic" (selected: blue border and a small blue check); "2WD · 1.0 petrol", "Automatic"; "2WD · 1.0 petrol turbo", "Automatic".
+- Bottom bar: secondary "Back", primary "See its schedule".
+
+
+SCREEN 4 — A car's schedule
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Section tabs with "Schedules" selected. A round back button, then a header card with a soft peach-to-white wash: a 72 px tile with a red small car, "Toyota Roomy" in 34 px extra bold, one soft line "2020 and newer · 4WD · 1.0 petrol · Automatic", a secondary button "Change car", the primary button "Add a schedule" with a plus icon, and a round three-dot button.
+- In the header card, three small facts with pictures: red and white calendar "23 parts"; green open book "12 from the car maker"; blue and green globe "11 same as every car".
+- One line with two switches: "List" (selected, rows line icon) and "By distance" (road line icon); on the right "Normal" (selected) and "Hard use" (gauge line icon).
+- A white card with rows grouped under small area headings, each heading with its area picture. Each row: part picture tile, name, a soft line saying where the number is from, the interval in bold, then a chip and a chevron:
+  - Heading "Engine" (grey engine block): oil can "Engine oil", "Toyota Roomy maintenance list, page 5", "15,000 km or 12 months", blue chip "This model"; spark plug "Spark plugs", "Page 5", "200,000 km", "This model"; toothed belt "Timing belt", "Page 5", "100,000 km", "This model"
+  - Heading "Filters" (blue round can filter): orange pleated filter "Engine air filter", "Page 5", "50,000 km", "This model"; blue can filter "Oil filter", "Page 5", "15,000 km", "This model"; silver canister "Fuel filter", "Page 5", "100,000 km", "This model"
+  - Heading "Brakes" (silver brake disc): yellow bottle "Brake fluid", "Page 5", "24 months", "This model"; black hose "Brake hose", "Page 5", "200,000 km or 180 months", "This model"; red pads "Brake pads", "Roam", "10,000 km or 6 months", quiet chip "Every car"
+  - Heading "Tires & wheels" (black tyre): tyre with blue arrows "Rotate tires", "Roam", "10,000 km or 6 months", "Every car"; round pressure gauge "Tire pressure", "Roam", "10,000 km or 6 months", "Every car"; black tyre "Tire change", "Roam", "40,000 km or 36 months", "Every car"
+- Then a secondary button "Show all 23".
+
+
+SCREEN 5 — A car's schedule by distance
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Section tabs with "Schedules" selected. A round back button and the header card: 72 px tile with a red small car, "Toyota Roomy", "2020 and newer · 4WD · 1.0 petrol · Automatic", secondary "Change car", primary "Add a schedule", round three-dot button.
+- The switches: "List" and "By distance" (selected); on the right "Normal" (selected) and "Hard use".
+- A white card with a road drawn as a thick soft grey vertical line with a dashed white centre, running down the left. Along it, round blue milestone markers with a bold distance. Beside each marker, the parts first due there as small cards with a 36 px picture tile and a name:
+  - "5,000 km": glowing headlamp "Lights check"
+  - "10,000 km": red pads "Brake pads", white leaf filter "Cabin air filter", blue spray jug "Fluids top-up", tyre with arrows "Rotate tires", pressure gauge "Tire pressure", wiper "Wiper blades"
+  - "15,000 km": oil can "Engine oil", blue can filter "Oil filter"
+  - "40,000 km": gear housing with a red drop "Differential oil", ribbed belt "Drive belt", red coil spring "Suspension", black tyre "Tire change"
+  - "50,000 km": orange pleated filter "Engine air filter", red bottle "Transmission fluid"
+  - "80,000 km": green jug "Coolant"
+  - "100,000 km": silver canister "Fuel filter", toothed belt "Timing belt", two joined gears "Transfer oil", silver radiator "Radiator coolant flush"
+  - "200,000 km": black hose "Brake hose", spark plug "Spark plugs"
+- At the end, a separate small card with a clock picture: "By time only", yellow bottle "Brake fluid", "24 months".
+
+
+SCREEN 6 — A car's schedule in hard use
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Section tabs with "Schedules" selected. A round back button and the header card: 72 px tile with a red small car, "Toyota Roomy", "2020 and newer · 4WD · 1.0 petrol · Automatic", secondary "Change car", primary "Add a schedule", round three-dot button.
+- The switches: "List" (selected) and "By distance"; on the right "Normal" and "Hard use" (selected, soft amber fill, gauge line icon).
+- A white card "Sooner in hard use" with an amber count chip "3". Three rows, each with a picture tile, name, the new interval in bold and the normal one struck through in soft text: oil can "Engine oil", "7,500 km or 12 months", struck "15,000 km"; blue can filter "Oil filter", "7,500 km", struck "15,000 km"; orange pleated filter "Engine air filter", "25,000 km", struck "50,000 km". Each has an amber chip "Half the distance".
+- A second white card "Same as normal" with a count chip "20" and five rows: spark plug "Spark plugs" "200,000 km"; toothed belt "Timing belt" "100,000 km"; yellow bottle "Brake fluid" "24 months"; green jug "Coolant" "80,000 km or 48 months"; red pads "Brake pads" "10,000 km or 6 months". A secondary button "Show all 20".
+
+
+SCREEN 7 — A part
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Section tabs with "Schedules" selected. A round back button and a header card with a peach #ffe6cc band: a 72 px tile with a black oil can and a golden drop, "Engine oil", "Engine", chips blue "16 own schedules" and "11 models", and the primary button "Add a schedule" with a plus icon.
+- A white card "Every car" with a blue and green globe tile: "5,000 km or 3 months" in 28 px extra bold, chips quiet "Roam", amber "Not sure", and a chevron.
+- A white card "Models with their own number" with a count chip "11" and a small search box "Find a model". Seven rows, each with its flat vehicle picture, name, years, interval, chips and a chevron:
+  - red small car, "Toyota Roomy · 4WD", "2020 and newer", "15,000 km or 12 months", green "Car maker"
+  - red small car, "Toyota Roomy · 2WD", "2020 and newer", two lines: "Without turbo 15,000 km or 12 months" and "Turbo 10,000 km or 12 months", "Car maker"
+  - silver van, "Toyota Pixis Van", "2016 and newer", two lines: "Without turbo 10,000 km or 6 months" and "Turbo 5,000 km or 6 months", "Car maker"
+  - silver van, "Toyota HiAce · Diesel", "2017 and newer", "20,000 km or 12 months", "Car maker", quiet chip "2 books"
+  - blue pickup truck, "Toyota Hilux", "2018 and newer", "20,000 km or 12 months", "Car maker"
+  - green SUV, "Toyota Land Cruiser Prado", "2017 and newer", "20,000 km or 12 months", "Car maker"
+  - green SUV, "Toyota Land Cruiser 250", "2025 and newer", "20,000 km or 12 months", "Car maker"
+- A secondary button "Show all 11". Small soft text "Last changed 8 Dec 2026".
+
+
+SCREEN 8 — A part with no schedule yet
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Section tabs with "Schedules" selected. A round back button and a header card with a peach #ffe6cc band: a 72 px tile with a grey engine block, "Fuel pump", "Engine", quiet chip "No schedule yet".
+- One large white card in the middle: a 96 px pale blue #dbe6ff tile with a red and white calendar, "No schedule yet", and the primary button "Add a schedule".
+
+
+SCREEN 9 — One schedule
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Behind: the "Engine oil" page (every car card and the list of models) dimmed.
+- A side panel on the right. Header band in peach #ffe6cc: 72 px tile with a black oil can, "Engine oil", "Toyota Roomy · 4WD · 2020 and newer", green chip "Live", round close button.
+- Two number cards side by side: "Normal" with "15,000 km" and "or 12 months"; "Hard use" on soft amber #fef3c7 with "7,500 km" and "or 12 months".
+- A card "Where it comes from" with a green open book tile: "Toyota Roomy maintenance list", "Page 5 · Japan", green chip "Car maker", green chip "Checked", and a secondary button "Open the page".
+- A card "Covers": small flat cars with names "Toyota Roomy", "Toyota Tank", "Daihatsu Thor", "Subaru Justy", then small quiet chips "Cars" and "4WD".
+- One soft line: "Used in place of every car's 5,000 km or 3 months".
+- Bottom bar: primary "Edit" with a pencil icon, danger "Retire".
+
+
+SCREEN 10 — Add a schedule
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Behind: the Service schedules page dimmed.
+- A wide side panel, 720 px. Title "Add a schedule", round close button. Four numbered sections, one under the other:
+- 1 "Which part?": a wide box with the oil can tile, "Engine oil", "Engine", and a secondary button "Change".
+- 2 "Which cars?": four picture cards in a row: blue and green globe "Every car"; red small car "One model" (selected: blue border, small blue check); grey engine block "One engine"; red and white bullseye "One version". Under it a soft blue box: red small car, "Toyota Roomy · 2WD", a green check line "Also covers Tank, Thor and Justy", and a secondary button "Change car". Then "Years" with two small boxes "2020" and "Now", and toggle chips "Cars" (on), "Vans" (off), "Trucks" (off).
+- 3 "How often?": two cards side by side. "Normal": box "15,000" km, the word "or", box "12" months. "Hard use" on soft amber: box "7,500" km, "or", box "12" months, and a tick box "The book gives one number" (off).
+- 4 "Where does it come from?": three picture cards: green open book "Car maker" (selected), brown box "Part maker", blue shield "Roam". Under it: a drop-down "Toyota Roomy maintenance list · Japan" and a small box "Page 5". Then "How sure?" as a three-part switch: "Checked" (selected), "Likely", "Not sure".
+- Bottom bar: secondary "Save as draft", primary "Next: check".
+
+
+SCREEN 11 — Choose a part
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Behind: the "Add a schedule" side panel dimmed.
+- A centred pop-up, 760 px. Title "Choose a part", round close button. A search box with "filter" typed in and the area chips: "All" (selected), "Engine", "Filters", "Brakes", "Fluids", "Transmission".
+- A grid of picture cards, three per row: orange pleated filter "Engine air filter", soft line "On a schedule"; blue can filter "Oil filter", "On a schedule"; silver canister "Fuel filter", "On a schedule"; white leaf filter "Cabin air filter", "On a schedule" (selected: blue border and small blue check); red bottle with a gear "Transmission filter", "No schedule yet"; grey engine block "Oil filter housing", "No schedule yet".
+- Bottom: secondary "Cancel", primary "Use this part".
+
+
+SCREEN 12 — Add a schedule: no book for this model
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Behind: the Service schedules page dimmed.
+- The wide side panel "Add a schedule", 720 px. Sections 1 to 3 are closed into single lines with a green check: oil can "Engine oil"; red small car "Toyota Yaris · 2020 and newer"; "10,000 km or 6 months · hard use 5,000 km".
+- Section 4 "Where does it come from?" open: green open book "Car maker" (selected), brown box "Part maker", blue shield "Roam". Under it a soft amber #fef3c7 box with a closed green book picture: "No book for the Yaris yet" and a secondary button "Upload a manual" with an upload icon.
+- Bottom bar: secondary "Save as draft", and the primary "Next: check" shown pale and disabled, with the soft words "Needs a book and a page" to its left.
+
+
+SCREEN 13 — Add a schedule: something is missing
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Behind: the Service schedules page dimmed.
+- The wide side panel "Add a schedule", 720 px, with sections 1 and 2 closed into single lines with a green check: oil can "Engine oil"; silver van "Toyota Pixis Van · 2016 and newer".
+- Section 3 "How often?" open: "Normal" card filled, "10,000" km or "6" months. The "Hard use" card has a rose #be123c border and two empty boxes, with a small rose line under it: warning line icon, "Add the hard use numbers, or tick one number". The tick box "The book gives one number" is off.
+- Section 4 "Where does it come from?" open: green open book "Car maker" (selected), "Toyota Pixis Van 2017 owner's manual", "Page 263".
+- Bottom bar: secondary "Save as draft", and the primary "Next: check" pale and disabled.
+
+
+SCREEN 14 — Edit a schedule for every car
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Behind: the "Wiper blades" page dimmed.
+- The wide side panel, 720 px. Header band in aqua #cfeff2: 72 px tile with a black wiper on blue glass, "Edit schedule", "Wiper blades", round close button.
+- "Which cars?": blue and green globe "Every car" (selected), red small car "One model", grey engine block "One engine", bullseye "One version". Toggle chips "Cars" (on), "Vans" (on), "Trucks" (off).
+- "How often?": "Normal" with "10,000" km or "6" months; "Hard use" with two empty boxes and the soft hint "Optional".
+- "Where does it come from?": open book "Car maker", brown box "Part maker" (selected), blue shield "Roam". Under it a box "Link to the page" with "wiperparts.example/care". "How sure?": "Checked", "Likely" (selected), "Not sure".
+- Bottom bar: secondary "Cancel", primary "Next: check".
+
+
+SCREEN 15 — Check before saving
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Behind: the "Edit schedule" side panel dimmed.
+- A centred pop-up, 560 px. A 72 px tile on peach with a black oil can. Title "Save this schedule?". Under it "Engine oil · Toyota Roomy · 2WD".
+- A before and after pair: left card, quiet, "Now", "5,000 km or 3 months", "Every car's number"; a round arrow in the middle; right card with a blue border, "New", "15,000 km or 12 months", "Hard use 7,500 km".
+- One small line with a clock line icon: "Goes live now".
+- Bottom: secondary "Back", primary "Save schedule".
+
+
+SCREEN 16 — Retire a schedule
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Behind: the "Engine oil" page dimmed.
+- A small centred pop-up, 520 px. A 72 px tile on rose #ffe4e6 with a brown storage box. Title "Retire this schedule?". Under it: blue pickup truck tile, "Toyota Hilux", "20,000 km or 12 months".
+- A soft box: blue and green globe, "These cars will use every car's number: 5,000 km or 3 months".
+- Bottom: secondary "Keep it", and a solid #be123c button "Retire".
+
+
+SCREEN 17 — Filters
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Behind: the Service schedules page, by part, dimmed.
+- A side panel, 420 px. Title "Filters", round close button.
+- "Source" as rows with a picture tile, a name, a number and a tick box: green open book "Car maker" 13 (ticked), brown box "Part maker" 0, blue shield "Roam" 16.
+- "Which cars": chips "Any" (selected), "Every car only", "Has own numbers".
+- "How sure": chips "Any" (selected), "Checked", "Likely", "Not sure".
+- "Status": chips "Live" (selected), "Needs checking", "Draft", "Retired".
+- Bottom: secondary "Clear", primary "Show 13 parts".
+
+
+SCREEN 18 — Hard use rule
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Behind: the Service schedules page dimmed.
+- A side panel, 560 px, with a soft amber #fef3c7 header band: 72 px tile with a colourful speed gauge, "Hard use rule", "When a car gets the shorter schedule", round close button.
+- A big picture row: a half-circle gauge, green on the left and amber on the right, with a needle at the change point and the words "Hard use from 20,000 km a year".
+- Card "Driving a lot": box "Normal use" with "10,000" km a year and the soft line "27 km a day"; box "Hard use starts at" with "2" × normal.
+- Card "Short trips": box "Short trips make up" "30" % of trips; box "A short trip is under" "8" km; box "Count from" "20" trips.
+- Card "Timing": box "Measured over" "90" days; box "Readings needed across" "30" days; box "Back to normal after" "60" days; box "Keep normal for" "90" days; box "Keep shorter for" "90" days.
+- "Changes": two rows with a yellow pencil tile: "Normal use: 12,000 → 10,000 km a year", "Deeki T · Tue 1 Dec 2026"; "Short trips: 25 → 30% of trips", "Deeki T · Sat 28 Nov 2026".
+- Bottom bar: secondary "Undo changes", primary "Save".
+
+
+SCREEN 19 — Review: two for the same cars
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Section tabs with "Review" selected. Page title "Review". On the right a round refresh button.
+- Three filter cards: blue inbox tray "All 3" (selected), two overlapping coloured cards "Same cars twice 2", blue and white envelope "Waiting for approval 1".
+- Left column, 400 px, three rows, each with a part picture, a name, a soft line and a chip: oil can "Engine oil", "Toyota Pixis Van · 2 days", amber "Same cars twice" (selected, blue border); green jug "Coolant", "Toyota HiAce · 1 day", amber "Same cars twice"; red pads "Brake pads", "Every car · today", blue "Approval".
+- Right, one big white card. Header band peach #ffe6cc: 72 px oil can tile, "Engine oil", "Toyota Pixis Van · 2016 and newer". Title "Which one is right?"
+- Two large cards side by side, each with a green open book tile: left "10,000 km or 6 months", "2017 owner's manual, page 263", chips "Car maker", "Checked", "Added 8 Dec", and a secondary button "Keep this one"; right "5,000 km or 6 months", "2018 owner's manual, page 325", chips "Car maker", "Likely", "Added 9 Dec", and a secondary button "Keep this one". A secondary button "Open the page" under each.
+- Bottom of the card: danger button "Retire both".
+
+
+SCREEN 20 — Review: waiting for approval
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Section tabs with "Review" selected. Page title "Review". On the right a round refresh button.
+- Three filter cards: blue inbox tray "All 3", overlapping cards "Same cars twice 2", blue and white envelope "Waiting for approval 1" (selected).
+- Left column: one row: red pads "Brake pads", "Every car · today", blue chip "Approval" (selected).
+- Right, one big white card. Header band pink #f8cecc: 72 px red pads tile, "Brake pads", "Every car", blue chip "Sent by Support · Fri 25 Dec, 9:20 AM".
+- A before and after pair: "Now", "10,000 km or 6 months"; a round arrow; "Asked for", "15,000 km or 6 months" with a blue border.
+- A soft quote box: "Checked at two garages".
+- Bottom of the card: danger "Turn down", primary "Approve" with a check icon.
+
+
+SCREEN 21 — Turn down a request
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Behind: the Review page dimmed.
+- A small centred pop-up, 520 px. A 72 px tile on rose #ffe4e6 with a blue and white envelope. Title "Turn down this change?". Under it: red pads tile, "Brake pads", "10,000 → 15,000 km".
+- A text box "Why?" with "Need the car maker's page first".
+- Bottom: secondary "Back", and a solid #be123c button "Turn down".
+
+
+SCREEN 22 — History
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Section tabs with "History" selected. Page title "History". On the right: a secondary button "Export" with a download icon.
+- One line: a search box "Search changes", a drop-down "Last 30 days" with a calendar line icon. Under it, picture chips: "All" (selected), red and white calendar "Schedules", hammer and wrench "Jobs", coloured index cards "Sections", chain link "Also do", spray bottle "Supplies".
+- A white card with rows grouped by day, a small picture tile, a sentence, a chip and a time:
+  - "Fri 25 Dec 2026": red pads "Support asked to change Brake pads", chip "Schedule", "9:20 AM"
+  - "Tue 8 Dec 2026": oil can "Deeki T changed Engine oil", "Schedule", "2:14 PM", opened: under it two soft boxes side by side, "Before" "5,000 km or 6 months" and "After" "10,000 km or 6 months"; spray bottle "Deeki T added Throttle body cleaner", "Supply", "11:40 AM"; hammer and wrench "Deeki T renamed Spark plugs", "Job", "10:05 AM"
+  - "Sat 28 Nov 2026": brown storage box "Deeki T retired Fuel filter", "Schedule", "4:08 PM"
+- Each row has a small round chevron button; the open one points down.
+
+
+SCREEN 23 — Loading
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Section tabs with "Schedules" selected. Page title "Service schedules" and the switch with "By part" selected.
+- Everything in place but empty: three filter cards, the search line, the row of area chips and a table with eight rows, all as soft grey-blue #e8eef7 rounded shapes with a light shimmer. Picture tiles are plain rounded squares. No spinner and no text.
+
+
+SCREEN 24 — Nothing waiting
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Section tabs with "Review" selected, no count on the tab. Page title "Review".
+- One large white card in the middle: a 96 px green #dcf5e7 tile with a party popper picture, "All caught up", "Nothing to review", and a secondary button "Open schedules".
+
+
+SCREEN 25 — Couldn't load
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Section tabs with "Schedules" selected. A round back button and the header card: red small car, "Toyota Roomy", "2020 and newer · 4WD · 1.0 petrol · Automatic", secondary "Change car".
+- Under it one large white card: a 96 px rose #ffe4e6 tile with an unplugged electric plug picture, "Couldn't load this car", "Nothing was changed", and the primary button "Try again".
+
+
+SCREEN 26 — No match
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Section tabs with "Schedules" selected. Page title "Service schedules", the switch with "By part" selected, the three filter cards, the search box with "sunroof" typed in, and the row of area chips.
+- In place of the table, a white card: a 96 px pale blue #dbe6ff tile with a magnifying glass picture, "No parts match", and a secondary button "Clear search".
+
+
+SCREEN 27 — Offline
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Section tabs with "Schedules" selected. Page title "Service schedules" and the switch with "By car" selected.
+- A slim floating amber pill at the top centre, over the page and not pushing it down: wifi-off line icon, "Offline · showing 10:40 AM", and a small secondary button "Retry".
+- Under it the normal page: the card "What does this car need?" with its search box and "Pick a car" button, and four number cards "23 Parts on a schedule" (red and white calendar), "16 For every car" (blue and green globe), "14 Models with their own numbers" (red small car), "3 To review" (blue inbox tray).
+- Every button on the page is pale and disabled except "Retry".
+
+
+==================== FOR CLAUDE/THE BUILDER — DO NOT PASTE ====================
+
+The plan (rules, problems and fixes, server work, done tests) is docs/plans/dominion-part-schedules-revamp.md. It wins over a drawing.
+
+LOOK
+- Same tokens as Places and Maps (packages/platform-ops-ui/src/places/look, scope .pm). Move the shared part to one Dominion look both sections use; no copy. Dominion's own side menu and top bar are not redrawn.
+- Dark mode: same parts with the dark tokens; pastel tiles stay, dimmed. Each new area tint is checked with the theme and icon checker.
+- The page id stays maintenance-templates; its name on screen becomes "Service schedules" (page, Vehicles home card, Dominion home card, menu search).
+
+ICON LIST
+- From the Fluent Emoji Flat set (check each name with tools/icons.mjs before use): on a schedule calendar · every car globe-showing-americas · one version bullseye · when needed hammer-and-wrench · no schedule hourglass-not-done · car maker green-book · part maker package · Roam shield · review inbox-tray · same cars twice bookmark-tabs · approval envelope · retired card-file-box · edited pencil · sections card-index-dividers · also do link · supplies lotion-bottle · car automobile · van minibus · pickup pickup-truck · SUV sport-utility-vehicle · bus bus · time only mantelpiece-clock · all done party-popper · couldn't load electric-plug · no match magnifying-glass-tilted-left.
+- No emoji exists for car parts. The builder draws them as flat colour SVGs in the same style: the 23 scheduled parts, 14 area pictures and the speed gauge, in apps/admin/public/icons/parts. A part without its own picture shows its area's picture. Add them to the factory icon map.
+- The drawings use one car picture per body type. Where Dominion has a real car picture (Vehicle pictures), the car header and model tiles show that instead.
+- Tile/picture sizes: row 44/28, small 36/22, tile 56/36, hero 72/48. Controls: Lucide.
+
+MOTION
+- Page, tab and switch change: 200 ms fade and 8 px rise. Side panel or bottom sheet: 240 ms slide. List rows: 30 ms stagger, first 8 only. Number cards: one count-up on first load. Normal to Hard use: changed numbers cross-fade and the three sooner rows glow once. By distance: the road draws down once, 500 ms. A decided review item slides out and the next takes its place. Skeleton shimmer while loading. All of it off when reduced motion is set.
+
+INTERACTIONS
+- Tab, By car / By part, group, filters, part, car, List / By distance, Normal / Hard use and the open schedule live in the page address, so Back, reload and copied links work.
+- Car search matches make, model, year and plain version words, over the whole catalogue. Picking a year or version is skipped when only one is left.
+- "Opened lately" is kept in this browser, up to 6 cars.
+- By distance puts each part once, at its first normal (or hard use) distance. Parts with months only go in "By time only". On a tie the smaller km wins.
+- "Not on this car": a closed row at the end of the car page with a count; opens the list with reasons. Shown only when there are any.
+- A schedule with only a hard use number shows the chip "Hard use only" and that number.
+- "Turbo", "Without turbo", "Manual gearbox" come from what the schedule applies to. Rows group by model; two books with the same number show "2 books" and the sheet lists both.
+- Open the page: opens Manuals at that book and page; for a part maker, opens the link in a new tab.
+- Which cars: One model, One engine and One version all use the same car picker. Unknown model or engine shows the existing plain message and offers the other choice.
+- Part maker needs a link; Roam needs nothing more. The starter set (owner only) sits under the three dots on Schedules, with a confirm.
+- Next: check stays disabled until complete and says what is missing. A draft may be incomplete but needs a part. Closing with something typed asks first; a failed save or lost signal keeps everything.
+- Support and catalogue editors: the last button says "Send to the owner", and the check screen says "The owner approves it first".
+- Only the owner sees Approve, Turn down, Retire both, and can edit the hard use rule. Others see the rule read-only. Analysts see a "View only" chip beside the title and no change buttons.
+- Review also lists needs-checking schedules, with Edit and Retire. Retire both asks first.
+- Three dots on Schedules: Hard use rule (phone), Add the starter set (owner). On a car: Open in Vehicles, Export.
+- Manuals, Jobs and Supplies get the same tab row; the round back arrow stays when you are a level down inside them.
+- Tablet (820 px): number cards wrap to two per row, side panels stay, Review shows the list first and the item as a side panel.
+- Messages float: "Schedule saved", "Draft saved", "Sent to the owner", "Retired". Failures say "Couldn't save. Nothing was changed." and stay until closed.
+
+SHARED, NOT DRAWN
+- Leave without saving, retire both, starter set confirm, success message, year picker, the Show all lists, the 14-model list, the Every car / One engine / One version choices of the form.
+
+STATES PER PAGE
+- By car: no recent cars → the card is hidden · By part: "Nothing on a schedule yet" + Add a schedule · Car: "No schedule for this car" + Add a schedule · Part: "No schedule yet" + Add a schedule · Review: "All caught up" + Open schedules · History: "No changes in this time" + Show all time · couldn't load: "Couldn't load" + Try again, nothing was changed. Each card on a page fails on its own.
+
+SAMPLE NUMBERS
+- The Review and History rows and the changes under Hard use rule are made-up examples. The page shows real data only.
+
+SCREEN → APP
+| Screen | Area |
+|---|---|
+| 1 | Schedules: by car |
+| 2 | Schedules: by part |
+| 3 | Pick a car |
+| 4 | A car's schedule |
+| 5 | A car's schedule by distance |
+| 6 | A car's schedule in hard use |
+| 7 | A part |
+| 8 | A part with no schedule yet |
+| 9 | One schedule |
+| 10 | Add a schedule |
+| 11 | Choose a part |
+| 12 | Add a schedule: no book for this model |
+| 13 | Add a schedule: something is missing |
+| 14 | Edit a schedule for every car |
+| 15 | Check before saving |
+| 16 | Retire a schedule |
+| 17 | Filters |
+| 18 | Hard use rule |
+| 19 | Review: two for the same cars |
+| 20 | Review: waiting for approval |
+| 21 | Turn down a request |
+| 22 | History |
+| 23 | Loading |
+| 24 | Nothing waiting |
+| 25 | Couldn't load |
+| 26 | No match |
+| 27 | Offline |

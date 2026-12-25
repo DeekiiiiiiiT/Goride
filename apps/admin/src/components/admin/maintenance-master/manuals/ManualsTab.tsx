@@ -81,7 +81,7 @@ type Props = {
   onCatalogChanged?: () => void;
   /** The page's round Back arrow asks this first: it steps up inside Manuals and answers true, or answers false
    *  on the library itself so the arrow leaves Manuals. */
-  registerBack?: (stepUp: (() => boolean) | null) => void;
+  registerBack?: (stepUp: (() => boolean) | null, down?: boolean) => void;
 };
 
 type StatusFilter = "all" | "waiting_check" | "reading" | "checked";
@@ -125,7 +125,7 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
       setView(up);
       window.scrollTo({ top: 0 });
       return true;
-    });
+    }, upOf(view) !== null);
     return () => registerBack(null);
   }, [registerBack, view]);
   const [q, setQ] = useState("");

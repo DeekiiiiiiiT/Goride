@@ -48,7 +48,7 @@ export const PACKAGE_CATEGORY_CODES: Record<"A" | "B" | "C" | "D", string[]> = {
     "belt",
     "suspension",
   ],
-  D: ["spark_plugs", "coolant_flush"],
+  D: ["spark_plugs", "coolant_part"],
 };
 
 export function inferPackageIconKey(taskName: string, taskCode?: string | null): string {

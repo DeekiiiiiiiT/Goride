@@ -12,9 +12,11 @@ function headers(token: string, json = true): HeadersInit {
   return h;
 }
 
+/** No reason came back (a restart, a timeout): the change may or may not have been made. */
+const NO_ANSWER = "The server didn't answer. Check if it saved, then try again.";
 async function parseErr(res: Response): Promise<string> {
   const body = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
-  return body.message || body.error || `HTTP ${res.status}`;
+  return body.message || body.error || NO_ANSWER;
 }
 
 export type MaintenanceRule = Record<string, unknown> & {
@@ -34,23 +36,82 @@ export type MaintenanceRule = Record<string, unknown> & {
   description?: string | null;
   fleet_tip?: string | null;
   overdue_effect?: string | null;
+  /** Plain names from the server, so no screen shows a code. */
+  model_card?: ModelCard | null;
+  engine_name?: string | null;
+  manual_title?: string | null;
+  manual_market?: string | null;
+  printed_page?: number | null;
 };
 
-export type PartScheduleIndexRow = {
+/** A model as the screens show it. */
+export type ModelCard = {
+  make: string | null;
+  model: string | null;
+  name: string;
+  drivetrain: string | null;
+  year_from: number | null;
+  year_to: number | null;
+  also: string[];
+  car_id: string | null;
+  body_type: string | null;
+};
+
+export type SchedulePart = {
+  id: string;
+  name: string;
+  code: string | null;
+  area_id: string | null;
+  area_name: string | null;
+  area_code: string | null;
+  group: "scheduled" | "as_needed" | "none";
+  own_rules: number;
+  own_models: number;
+  not_live: number;
+  sources: string[];
+  confidences: string[];
+  everyone: {
+    rule_id: string;
+    interval_km: number | null;
+    interval_months: number | null;
+    severe_interval_km: number | null;
+    severe_interval_months: number | null;
+    source_type: string;
+    confidence: string;
+  } | null;
+};
+export type ScheduleModel = ModelCard & { platform_id: string; parts: number; schedules: number; last_changed_at: string | null };
+export type ScheduleOverview = { parts: SchedulePart[]; models: ScheduleModel[]; review: { pairs: number; requests: number; checking: number } };
+
+export type CarScheduleItem = {
   component_id: string;
-  global_rule_id: string | null;
+  component_name: string;
+  component_code: string | null;
+  area_id: string | null;
+  area_name: string | null;
+  area_code: string | null;
+  rule_id: string;
+  template_scope: string;
+  status: string;
   interval_km: number | null;
   interval_months: number | null;
-  source_type: string | null;
+  hard_km: number | null;
+  hard_months: number | null;
+  hard_use: "sooner" | "same" | "only" | null;
+  source_type: string;
   confidence: string | null;
-  status: string | null;
-  specific_count: number;
-  specific_scopes: Record<string, unknown>[];
-  package_names: string[];
-  last_changed_at: string | null;
-  rule_count: number;
-  /** MER-04: the part is done when a job calls for it; not a schedule. */
-  as_needed?: boolean;
+  manual_id: string | null;
+  manual_title: string | null;
+  evidence_page: number | null;
+  printed_page: number | null;
+  only_for: string | null;
+  everyone_km: number | null;
+  everyone_months: number | null;
+};
+export type CarSchedule = {
+  catalog: Record<string, unknown> & { id: string };
+  items: CarScheduleItem[];
+  not_on_car: Array<{ component_id: string; component_name: string; component_code: string | null; reason: string }>;
 };
 
 export type MaintenanceHealthResponse = {
@@ -60,31 +121,11 @@ export type MaintenanceHealthResponse = {
   sourceCounts: { maker_manual: number; part_maker: number; roam_policy: number };
 };
 
-export type CategoryUsage = {
-  schedules: number;
-  packages: number;
-  inspections: number;
-  partsInCatalogue: number;
-  fleetCarsUsingPart: number;
-  fleetCarsTotal: number;
-};
-
-export type PreviewScheduleResponse = {
-  catalog: Record<string, unknown>;
-  severe_duty: boolean;
-  items: Record<string, unknown>[];
-  not_on_car: Record<string, unknown>[];
-};
-
-export type MaintenanceSummary = {
-  partScheduleCount: number;
-  globalActive: number;
-  specificCount: number;
-  sourceCounts: { maker_manual: number; part_maker: number; roam_policy: number };
-  reviewCount: number;
-  openConflicts: number;
-  fleetCarsUsingSchedules: number;
-};
+export async function fetchScheduleOverview(token: string): Promise<ScheduleOverview> {
+  const res = await fetch(`${OPS}/admin/maintenance/overview`, { headers: headers(token, false) });
+  if (!res.ok) throw new Error(await parseErr(res));
+  return res.json() as Promise<ScheduleOverview>;
+}
 
 export async function fetchMaintenanceGovernanceFlag(token: string): Promise<boolean> {
   const res = await fetch(`${OPS}/admin/platform-feature-flags/maintenance_master_governance`, {
@@ -93,12 +134,6 @@ export async function fetchMaintenanceGovernanceFlag(token: string): Promise<boo
   if (!res.ok) return false;
   const body = (await res.json()) as { enabled?: boolean };
   return body.enabled === true;
-}
-
-export async function fetchMaintenanceSummary(token: string): Promise<MaintenanceSummary> {
-  const res = await fetch(`${OPS}/admin/maintenance/summary`, { headers: headers(token, false) });
-  if (!res.ok) throw new Error(await parseErr(res));
-  return res.json() as Promise<MaintenanceSummary>;
 }
 
 export async function fetchMaintenanceRules(token: string): Promise<MaintenanceRule[]> {
@@ -122,30 +157,11 @@ export async function fetchAllMaintenanceCategories(token: string) {
   return fetchMaintenanceCategories(token);
 }
 
+export type ReviewList = { conflicts: Record<string, unknown>[]; proposals: Record<string, unknown>[]; checking: MaintenanceRule[] };
 export async function fetchReviewList(token: string) {
   const res = await fetch(`${OPS}/admin/maintenance/review-list`, { headers: headers(token, false) });
   if (!res.ok) throw new Error(await parseErr(res));
-  return res.json() as Promise<{ conflicts: Record<string, unknown>[]; proposals: Record<string, unknown>[] }>;
-}
-
-export async function fetchMaintenanceHistory(token: string) {
-  const res = await fetch(`${OPS}/admin/maintenance/history`, { headers: headers(token, false) });
-  if (!res.ok) throw new Error(await parseErr(res));
-  const body = (await res.json()) as { items?: Record<string, unknown>[] };
-  return body.items || [];
-}
-
-export async function fetchRuleImpact(token: string, ruleId: string) {
-  const res = await fetch(`${OPS}/admin/maintenance/rules/${ruleId}/impact`, { headers: headers(token, false) });
-  if (!res.ok) throw new Error(await parseErr(res));
-  return res.json() as Promise<{ impact: Record<string, unknown>; rule?: MaintenanceRule }>;
-}
-
-export async function fetchPartSchedulesIndex(token: string): Promise<PartScheduleIndexRow[]> {
-  const res = await fetch(`${OPS}/admin/maintenance/part-schedules-index`, { headers: headers(token, false) });
-  if (!res.ok) throw new Error(await parseErr(res));
-  const body = (await res.json()) as { items?: PartScheduleIndexRow[] };
-  return body.items || [];
+  return res.json() as Promise<ReviewList>;
 }
 
 export async function fetchMaintenanceHealth(token: string): Promise<MaintenanceHealthResponse> {
@@ -154,36 +170,11 @@ export async function fetchMaintenanceHealth(token: string): Promise<Maintenance
   return res.json() as Promise<MaintenanceHealthResponse>;
 }
 
-export async function fetchCategoryUsage(token: string, categoryId: string): Promise<CategoryUsage> {
-  const res = await fetch(`${OPS}/admin/maintenance-categories/${categoryId}/usage`, {
-    headers: headers(token, false),
-  });
+/** Everything one car needs, normal and hard use. The server picks; the screen only shows. */
+export async function fetchCarSchedule(token: string, catalogId: string): Promise<CarSchedule> {
+  const res = await fetch(`${OPS}/admin/maintenance/preview?car=${encodeURIComponent(catalogId)}`, { headers: headers(token, false) });
   if (!res.ok) throw new Error(await parseErr(res));
-  return res.json() as Promise<CategoryUsage>;
-}
-
-export async function fetchScopeCoverage(
-  token: string,
-  params: Record<string, string | number | null | undefined>,
-): Promise<number> {
-  const sp = new URLSearchParams();
-  for (const [k, v] of Object.entries(params)) {
-    if (v != null && v !== "") sp.set(k, String(v));
-  }
-  const res = await fetch(`${OPS}/admin/maintenance/scope-coverage?${sp}`, { headers: headers(token, false) });
-  if (!res.ok) throw new Error(await parseErr(res));
-  const body = (await res.json()) as { count?: number };
-  return body.count ?? 0;
-}
-
-export async function fetchPreviewSchedule(token: string, catalogId: string, severe = false) {
-  const sp = new URLSearchParams({ car: catalogId });
-  if (severe) sp.set("severe", "1");
-  const res = await fetch(`${OPS}/admin/maintenance/preview?${sp}`, {
-    headers: headers(token, false),
-  });
-  if (!res.ok) throw new Error(await parseErr(res));
-  return res.json() as Promise<PreviewScheduleResponse>;
+  return res.json() as Promise<CarSchedule>;
 }
 
 export async function createMaintenanceRule(token: string, payload: Record<string, unknown>) {
@@ -193,7 +184,7 @@ export async function createMaintenanceRule(token: string, payload: Record<strin
     body: JSON.stringify(payload),
   });
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error((body as { error?: string }).error || `HTTP ${res.status}`);
+  if (!res.ok) throw new Error((body as { error?: string }).error || NO_ANSWER);
   return body as { item: MaintenanceRule; proposal?: unknown };
 }
 
@@ -205,8 +196,7 @@ export async function patchMaintenanceRule(token: string, id: string, payload: R
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const msg = (body as { error?: string }).error || `HTTP ${res.status}`;
-    throw new Error(msg === "Couldn't save. Nothing was changed." ? msg : msg);
+    throw new Error((body as { error?: string }).error || NO_ANSWER);
   }
   return body as { item: MaintenanceRule; impact?: Record<string, unknown>; proposal?: unknown };
 }
@@ -218,7 +208,7 @@ export async function retireMaintenanceRule(token: string, id: string) {
     body: JSON.stringify({}),
   });
   if (!res.ok) throw new Error(await parseErr(res));
-  return res.json();
+  return res.json() as Promise<{ item?: MaintenanceRule; proposal?: unknown }>;
 }
 
 export async function resolveConflict(token: string, conflictId: string, pickRuleId: string) {
@@ -251,22 +241,12 @@ export async function loadRoamPolicyStarter(token: string) {
   return res.json() as Promise<{ created: string[]; skipped: string[]; unmatched: string[] }>;
 }
 
-export async function retirePartType(token: string, categoryId: string) {
-  const res = await fetch(`${OPS}/admin/maintenance-categories/${categoryId}/retire`, {
-    method: "POST",
-    headers: headers(token),
-    body: JSON.stringify({}),
-  });
-  if (!res.ok) throw new Error(await parseErr(res));
-  return res.json();
-}
-
-export function historyExportUrl(token: string): string {
+export function historyExportUrl(): string {
   return `${OPS}/admin/maintenance/history/export.csv`;
 }
 
-export function previewExportUrl(catalogId: string): string {
-  return `${OPS}/admin/maintenance/preview/export.csv?car=${encodeURIComponent(catalogId)}`;
+export function carScheduleExportUrl(catalogId: string, hard: boolean): string {
+  return `${OPS}/admin/maintenance/preview/export.csv?car=${encodeURIComponent(catalogId)}${hard ? "&hard=1" : ""}`;
 }
 
 export async function downloadCsv(url: string, token: string, filename: string) {
@@ -293,6 +273,7 @@ export async function fetchMaintenanceHistoryKind(token: string, kind: string) {
 export async function approveProposal(token: string, id: string) {
   const res = await fetch(`${OPS}/admin/maintenance/proposals/${id}/approve`, { method: "POST", headers: headers(token) });
   if (!res.ok) throw new Error(await parseErr(res));
+  return res.json() as Promise<{ success: true; /** What the schedule became: a second one for the same cars waits in Review. */ status?: string | null }>;
 }
 
 export async function rejectProposal(token: string, id: string, note: string) {

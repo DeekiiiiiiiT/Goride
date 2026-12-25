@@ -15,7 +15,6 @@ Deno.test("each maintenance master route has a Deno test name slot", () => {
     "GET /admin/maintenance/rules",
     "POST /admin/maintenance/rules",
     "PATCH /admin/maintenance/rules/:id",
-    "GET /admin/maintenance/rules/:id/impact",
     "POST /admin/maintenance/rules/:id/retire",
     "GET /admin/maintenance/preview",
     "GET /admin/maintenance/history",

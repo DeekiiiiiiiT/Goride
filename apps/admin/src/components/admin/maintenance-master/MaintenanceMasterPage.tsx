@@ -1,553 +1,172 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { toast } from "sonner";
-import { useAuth } from "../../auth/AuthContext";
-import { listVehicleCatalogPicker } from "../../../services/vehicleCatalogService";
-import type { MaintenanceServiceCategory } from "../../../types/maintenance";
-import type { VehicleCatalogRecord } from "../../../types/vehicleCatalog";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft, BookOpen, CalendarClock, Download, Gauge, History, Inbox, Package, Plus, Search, Wrench } from "lucide-react";
+import { Popup } from "@roam/platform-ops-ui/places/look/Popup.tsx";
+import { PlaceIcon } from "@roam/platform-ops-ui/places/look/PlaceIcon.tsx";
+import { useAddress } from "@roam/platform-ops-ui/places/look/useAddress.ts";
+import { usePhone } from "@roam/platform-ops-ui/places/register/PlaceForms.tsx";
+import "@roam/platform-ops-ui/places/look/placesLook.css";
+import "@roam/platform-ops-ui/places/register/places.css";
+import "@roam/platform-ops-ui/places/review/review.css";
 import "./maintenanceMasterTheme.css";
-import {
-  createMaintenanceRule,
-  fetchAllMaintenanceCategories,
-  fetchMaintenanceGovernanceFlag,
-  fetchMaintenanceHistory,
-  fetchMaintenanceRules,
-  fetchMaintenanceSummary,
-  fetchPartSchedulesIndex,
-  fetchPreviewSchedule,
-  fetchReviewList,
-  historyExportUrl,
-  patchMaintenanceRule,
-  retireBothConflictRules,
-  approveProposal,
-  rejectProposal,
-  retireMaintenanceRule,
-  resolveConflict,
-  downloadCsv,
-  type MaintenanceRule,
-  type MaintenanceSummary,
-  type PartScheduleIndexRow,
-  type PreviewScheduleResponse,
-} from "./maintenanceMasterApi";
-import { MaintenanceMasterImpactDialog } from "./MaintenanceMasterImpactDialog";
-import { MaintenanceMasterPreviewPanel } from "./MaintenanceMasterPreviewPanel";
-import { MaintenanceMasterScheduleDrawer, SAVE_ERROR } from "./MaintenanceMasterScheduleDrawer";
-import { NIGHTLY_COPY } from "./maintenanceMasterFormat";
-import { HistoryTab } from "./HistoryTab";
-import { PartScheduleLadderView } from "./PartScheduleLadderView";
-import { PartSchedulesTab } from "./PartSchedulesTab";
+import "./schedules/serviceSchedules.css";
+import { useAuth } from "../../auth/AuthContext";
+import { SectionTabs, type SectionTab } from "../SectionTabs";
+import { fetchAllMaintenanceCategories, fetchMaintenanceGovernanceFlag, loadRoamPolicyStarter, type MaintenanceRule } from "./maintenanceMasterApi";
+import type { MaintenanceServiceCategory } from "../../../types/maintenance";
 import { JobsTab } from "./jobs/JobsTab";
-import { fetchJobs } from "./jobs/jobsApi";
-import { SuppliesTab } from "./supplies/SuppliesTab";
-import { ReviewTab } from "./ReviewTab";
 import { ManualsTab } from "./manuals/ManualsTab";
-import { HardUseRuleCard } from "./HardUseRuleCard";
+import { SuppliesTab } from "./supplies/SuppliesTab";
+import { ByCar, CarSearch } from "./schedules/ByCar";
+import { ByPart } from "./schedules/ByPart";
+import { CarPage } from "./schedules/CarPage";
+import { CarPicker } from "./schedules/CarPicker";
+import { HardUsePanel } from "./schedules/HardUsePanel";
+import { HistoryPage } from "./schedules/HistoryPage";
+import { PartPage } from "./schedules/PartPage";
+import { ReviewPage } from "./schedules/ReviewPage";
+import { ScheduleForm } from "./schedules/ScheduleForm";
+import { ScheduleSheet } from "./schedules/ScheduleSheet";
+import { ADDRESS, DeskContext, useCars, useOverview, useRefresh, useRules, type Desk, type FormPreset } from "./schedules/desk";
+import { startDraft, type Draft } from "./schedules/draft";
+import { Failed, Loading, More, Notice, Stale, Switch } from "./schedules/parts";
 
-type Tab = "schedules" | "manuals" | "jobs" | "supplies" | "review" | "history";
-
+const TABS: SectionTab[] = [
+  { id: "schedules", label: "Schedules", icon: CalendarClock },
+  { id: "manuals", label: "Manuals", icon: BookOpen },
+  { id: "jobs", label: "Jobs", icon: Wrench },
+  { id: "supplies", label: "Supplies", icon: Package },
+  { id: "review", label: "Review", icon: Inbox },
+  { id: "history", label: "History", icon: History },
+];
 const WRITE_ROLES = new Set(["platform_owner", "platform_support", "platform_catalog_editor"]);
+const always = { staleTime: 60_000, networkMode: "always", retry: 1 } as const;
 
-export function MaintenanceMasterPage() {
+/** Dominion → Service schedules: what each car needs, its manuals, jobs and supplies, what waits, and what changed. */
+export function MaintenanceMasterPage({ onNavigate }: { onNavigate: (page: string, params?: Record<string, string>) => void }) {
   const { session, role } = useAuth();
   const token = session?.access_token ?? "";
   const canWrite = WRITE_ROLES.has(String(role ?? ""));
-  const analystReadOnly = role === "platform_analyst";
+  const owner = role === "platform_owner";
+  const phone = usePhone();
+  const { filters, go, open: openSchedule, close: closeSchedule } = useAddress(ADDRESS, "schedule");
+  const tab = TABS.some((t) => t.id === filters.tab) ? filters.tab : "schedules";
 
-  const [tab, setTab] = useState<Tab>("schedules");
-  /** Manuals steps up one level inside itself before the round Back arrow leaves the section. */
-  const manualsStepUp = useRef<(() => boolean) | null>(null);
-  const registerManualsBack = useCallback((fn: (() => boolean) | null) => {
-    manualsStepUp.current = fn;
-  }, []);
-  /** Rebuild step 6: models with an owner's manual (tab count), and an upload asked for from the schedule drawer. */
-  const [manualCount, setManualCount] = useState<number | null>(null);
-  const [manualUploadRequest, setManualUploadRequest] = useState<{ platformId: string; name: string; at: number } | null>(null);
-  const [governanceOn, setGovernanceOn] = useState<boolean | null>(null);
-  const [summary, setSummary] = useState<MaintenanceSummary | null>(null);
-  const [rules, setRules] = useState<MaintenanceRule[]>([]);
-  const [indexRows, setIndexRows] = useState<PartScheduleIndexRow[]>([]);
-  const [categories, setCategories] = useState<MaintenanceServiceCategory[]>([]);
-  const [catalog, setCatalog] = useState<VehicleCatalogRecord[]>([]);
-  const [review, setReview] = useState<{ conflicts: Record<string, unknown>[]; proposals: Record<string, unknown>[] }>({
-    conflicts: [],
-    proposals: [],
-  });
-  const [history, setHistory] = useState<Record<string, unknown>[]>([]);
-  const [loadError, setLoadError] = useState("");
-  const [search, setSearch] = useState("");
-  const [sourceFilter, setSourceFilter] = useState("all");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [scopeFilter, setScopeFilter] = useState("all");
-  const [bannerDismissed, setBannerDismissed] = useState(false);
-  const [detailComponentId, setDetailComponentId] = useState<string | null>(null);
-  const [drawerScopePreset, setDrawerScopePreset] = useState<string | undefined>();
+  const flag = useQuery({ queryKey: ["service-schedules", "on"], queryFn: () => fetchMaintenanceGovernanceFlag(token), enabled: Boolean(token), ...always });
+  const overview = useOverview(token);
+  const cars = useCars(token);
+  const client = useQueryClient();
+  const refresh = useRefresh();
 
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [editingRule, setEditingRule] = useState<MaintenanceRule | null>(null);
-  const [drawerComponentPreset, setDrawerComponentPreset] = useState<string | undefined>();
-
-  const [impactOpen, setImpactOpen] = useState(false);
-  const [impactMode, setImpactMode] = useState<"confirm" | "draft_preview">("confirm");
-  const [impactBeforeAfter, setImpactBeforeAfter] = useState<{
-    before_km: number | null;
-    before_months: number | null;
-    after_km: number | null;
-    after_months: number | null;
-  } | null>(null);
-  const [impactBusy, setImpactBusy] = useState(false);
-  const [pendingPayload, setPendingPayload] = useState<Record<string, unknown> | null>(null);
-  const [pendingRuleId, setPendingRuleId] = useState<string | null>(null);
-
-
-  const [previewOpen, setPreviewOpen] = useState(false);
-  const [previewCatalogId, setPreviewCatalogId] = useState("");
-  const [previewSevere, setPreviewSevere] = useState(false);
-  const [previewData, setPreviewData] = useState<PreviewScheduleResponse | null>(null);
-  const [previewLoading, setPreviewLoading] = useState(false);
-
-  /** Jobs + Supplies tab counts (active only). A failure leaves the counts off; the tabs still work. */
-  const [jobCounts, setJobCounts] = useState<{ jobs: number; supplies: number } | null>(null);
-  const loadJobCounts = useCallback(async () => {
-    if (!token) return;
-    try {
-      const p = await fetchJobs(token);
-      setJobCounts({
-        jobs: p.jobs.filter((j) => j.status === "active").length,
-        supplies: (p.supplies ?? []).filter((s) => s.status === "active").length,
-      });
-    } catch {
-      setJobCounts(null);
-    }
-  }, [token]);
+  const [note, setNote] = useState<{ text: string; bad: boolean } | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [start, setStart] = useState<Draft | null>(null);
+  const [upload, setUpload] = useState<{ platformId: string; name: string; at: number } | null>(null);
+  const [popup, setPopup] = useState<"" | "car" | "hard" | "search" | "starter">("");
+  const say = useCallback((text: string, bad = false) => setNote({ text, bad }), []);
   useEffect(() => {
-    void loadJobCounts();
-  }, [loadJobCounts]);
+    if (!note || note.bad) return;
+    const timer = window.setTimeout(() => setNote(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [note]);
 
-  const reload = useCallback(async () => {
-    if (!token) return;
-    setLoadError("");
-    try {
-      const [flag, sum, ruleList, idx, cats, catList, rev, hist] = await Promise.all([
-        fetchMaintenanceGovernanceFlag(token),
-        fetchMaintenanceSummary(token).catch(() => null),
-        fetchMaintenanceRules(token),
-        fetchPartSchedulesIndex(token),
-        fetchAllMaintenanceCategories(token),
-        listVehicleCatalogPicker(token),
-        fetchReviewList(token),
-        fetchMaintenanceHistory(token),
-      ]);
-      setGovernanceOn(flag);
-      setSummary(sum);
-      setRules(ruleList);
-      setIndexRows(idx);
-      setCategories(cats as unknown as MaintenanceServiceCategory[]);
-      setCatalog(catList.items);
-      setReview(rev);
-      setHistory(hist);
-    } catch (e: unknown) {
-      setLoadError(e instanceof Error ? e.message : "Could not load maintenance master");
-    }
-  }, [token]);
+  // Manuals, Jobs and Supplies step up one level inside themselves; the arrow shows only when they are a level down.
+  const step = useRef<(() => boolean) | null>(null);
+  const [down, setDown] = useState(false);
+  const registerBack = useCallback((fn: (() => boolean) | null, isDown = false) => { step.current = fn; setDown(Boolean(fn) && isDown); }, []);
 
-  useEffect(() => {
-    void reload();
-  }, [reload]);
+  const carList = cars.cars;
+  const form = useCallback((preset: FormPreset) => { const next = startDraft(preset, carList); setUpload(null); setStart(next); setDraft(next); }, [carList]);
+  const desk = useMemo<Desk>(() => ({ token, canWrite, owner, phone, filters, go, openSchedule, closeSchedule, say, form, leaveTo: onNavigate }), [token, canWrite, owner, phone, filters, go, openSchedule, closeSchedule, say, form, onNavigate]);
 
-  /** Only the car picker list, after a car is added from the manual upload window (BU-ENG-06). */
-  const reloadCatalog = useCallback(async () => {
-    if (!token) return;
-    try {
-      const list = await listVehicleCatalogPicker(token);
-      setCatalog(list.items);
-    } catch {
-      // The list stays as it was; the owner can reopen the page.
-    }
-  }, [token]);
+  // A copied link opens at the top of its own page, and so does every tab, part and car.
+  const place = `${tab}|${filters.car}|${filters.part}|${filters.view}`;
+  useEffect(() => { window.scrollTo({ top: 0 }); document.querySelector("main")?.scrollTo?.({ top: 0 }); }, [place]);
 
-  const partRulesByComponent = useMemo(() => {
-    const map = new Map<string, MaintenanceRule>();
-    for (const r of rules) {
-      if (r.status !== "active") continue;
-      const cid = String(r.component_id ?? "");
-      if (!cid) continue;
-      const existing = map.get(cid);
-      if (!existing || String(r.template_scope) === "global") {
-        if (String(r.template_scope) === "global" || !existing) map.set(cid, r);
-      }
-    }
-    for (const r of rules) {
-      if (r.status === "active" && String(r.template_scope) !== "global") {
-        const cid = String(r.component_id ?? "");
-        if (cid) map.set(cid, r);
-      }
-    }
-    return map;
-  }, [rules]);
+  if (!token) return null;
+  if (flag.data === false) return <div className="pm"><section className="pm-panel pm-empty"><PlaceIcon name="calendar" colour="#dbe6ff" size="hero" /><h2>Service schedules are off</h2><p>Turn them on in Settings</p></section></div>;
 
-  const indexByComponent = useMemo(() => {
-    const m = new Map<string, PartScheduleIndexRow>();
-    for (const r of indexRows) m.set(r.component_id, r);
-    return m;
-  }, [indexRows]);
+  const data = overview.data;
+  const waiting = data ? data.review.pairs + data.review.requests + data.review.checking : 0;
+  const openTab = (id: string) => { setUpload(null); go({ ...ADDRESS, tab: id }, true); };
+  const pickCar = (id: string) => { setPopup(""); go({ car: id, part: "", show: "", use: "" }, true); };
+  const waitingForBook = Boolean(draft && upload);
+  const view = filters.view === "part" ? "part" : "car";
 
-  const reviewBadge = review.conflicts.length + review.proposals.length;
-
-  // Dominion never counts Roam Fleet cars: the box only shows the schedule before → after.
-  const openImpactForRule = async (ruleId: string, draftPreview: boolean) => {
-    if (!token) return;
-    setImpactMode(draftPreview ? "draft_preview" : "confirm");
-    setPendingRuleId(ruleId);
-    setPendingPayload(null);
-    setImpactOpen(true);
-  };
-
-  const handleRequestImpact = async (payload: Record<string, unknown>, mode: "draft" | "active") => {
-    if (!token) return;
-    setPendingPayload(payload);
-    const ruleId = String(payload.id ?? editingRule?.id ?? "");
-    setPendingRuleId(ruleId || null);
-    const afterKm = payload.interval_km != null && payload.interval_km !== "" ? Number(payload.interval_km) : null;
-    const afterMo =
-      payload.interval_months != null && payload.interval_months !== "" ? Number(payload.interval_months) : null;
-    const beforeKm =
-      editingRule?.interval_km != null ? Number(editingRule.interval_km) : null;
-    const beforeMo =
-      editingRule?.interval_months != null ? Number(editingRule.interval_months) : null;
-    setImpactBeforeAfter({
-      before_km: beforeKm,
-      before_months: beforeMo,
-      after_km: afterKm,
-      after_months: afterMo,
-    });
-    if (mode === "draft") {
-      if (ruleId) await openImpactForRule(ruleId, true);
-      else {
-        setImpactMode("draft_preview");
-        setImpactOpen(true);
-      }
-      return;
-    }
-    setImpactMode("confirm");
-    setImpactOpen(true);
-  };
-
-  const confirmImpactSave = async () => {
-    if (!token || !pendingPayload) return;
-    setImpactBusy(true);
-    try {
-      const id = pendingRuleId || String(pendingPayload.id ?? "");
-      if (id && id.length > 8) {
-        await patchMaintenanceRule(token, id, { ...pendingPayload, status: "active" });
-      } else {
-        await createMaintenanceRule(token, { ...pendingPayload, status: "active" });
-      }
-      toast.success("Schedule saved. Cars update now; the nightly run checks again tonight.", { duration: 8000 });
-      setImpactOpen(false);
-      setDrawerOpen(false);
-      setPendingPayload(null);
-      await reload();
-    } catch (e: unknown) {
-      toast.error(e instanceof Error ? e.message : SAVE_ERROR);
-    } finally {
-      setImpactBusy(false);
-    }
-  };
-
-  const loadPreview = async (catalogId: string, severe = previewSevere) => {
-    if (!token || !catalogId) return;
-    setPreviewCatalogId(catalogId);
-    setPreviewLoading(true);
-    try {
-      const data = await fetchPreviewSchedule(token, catalogId, severe);
-      setPreviewData(data);
-      setPreviewOpen(true);
-    } catch (e: unknown) {
-      toast.error(e instanceof Error ? e.message : "Preview failed");
-    } finally {
-      setPreviewLoading(false);
-    }
-  };
-
-
-  const tabs: { id: Tab; label: string; badge?: number }[] = [
-    { id: "schedules", label: "Part schedules", badge: indexRows.filter((r) => !r.as_needed).length },
-    { id: "manuals", label: "Manuals", badge: manualCount ?? undefined },
-    { id: "jobs", label: "Jobs", badge: jobCounts?.jobs },
-    { id: "supplies", label: "Supplies", badge: jobCounts?.supplies },
-    { id: "review", label: "Review list", badge: reviewBadge || summary?.reviewCount },
-    { id: "history", label: "History" },
-  ];
-
-  if (!token) {
-    return <p className="p-8 text-sm text-on-surface-variant">Sign in to manage maintenance templates.</p>;
-  }
-
-  if (governanceOn === false) {
-    return (
-      <div className="maintenance-master-stitch p-8">
-        <p className="text-sm text-on-surface-variant">
-          Maintenance master governance is off. Turn on the flag to use this screen.
-        </p>
-      </div>
-    );
-  }
-
-  const detailCategory = detailComponentId
-    ? categories.find((c) => c.id === detailComponentId && c.kind === "component")
-    : null;
-
-  const subTab = !detailCategory && tab !== "schedules";
+  const home = (
+    <>
+      <header className="pm-head"><div className="pm-titlerow"><h1>Service schedules</h1>{canWrite || role === undefined ? null : <span className="pm-chip">View only</span>}</div>
+        <div className="pm-headside">
+          {phone ? <button type="button" className="pm-iconbtn pm-round" aria-label="Search cars and parts" onClick={() => setPopup("search")}><Search size={20} /></button> : <button type="button" className="pm-btn" onClick={() => setPopup("hard")}><Gauge size={18} aria-hidden="true" />Hard use rule</button>}
+          {canWrite && !phone ? <button type="button" className="pm-btn pm-btn-main" onClick={() => form({})}><Plus size={18} aria-hidden="true" />Add a schedule</button> : null}
+          <More items={[...(phone && canWrite ? [{ icon: Plus, label: "Add a schedule", onClick: () => form({}) }] : []), ...(phone ? [{ icon: Gauge, label: "Hard use rule", onClick: () => setPopup("hard") }] : []), ...(owner ? [{ icon: Download, label: "Add Roam's starter set", onClick: () => setPopup("starter") }] : [])]} />
+        </div></header>
+      <Switch label="Show schedules" value={view} onChange={(next) => go({ view: next })} options={[{ id: "car", label: "By car" }, { id: "part", label: "By part" }]} />
+      {data ? <div className="ss-stack ss-fade" key={view}>{view === "part" ? <ByPart data={data} /> : <ByCar data={data} onPick={() => setPopup("car")} />}</div>
+        : overview.isError ? <Failed what="the schedules" busy={overview.isFetching} onRetry={() => void overview.refetch()} /> : <Loading rows={5} cards={phone ? 0 : 4} />}
+      {phone && data ? view === "car" ? <div className="pm-stick"><button type="button" className="pm-btn pm-btn-main" onClick={() => setPopup("car")}>Pick a car</button></div>
+        : canWrite ? <div className="pm-stick"><button type="button" className="pm-btn pm-btn-main" onClick={() => form({})}><Plus size={18} aria-hidden="true" />Add a schedule</button></div> : null : null}
+      <Stale query={overview} />
+    </>
+  );
+  const needsData = (page: (ready: NonNullable<typeof data>) => React.ReactNode) => (data ? page(data) : overview.isError ? <Failed what="this page" busy={overview.isFetching} onRetry={() => void overview.refetch()} /> : <Loading rows={6} />);
 
   return (
-    <div
-      className={`maintenance-master-stitch font-body text-on-surface antialiased bg-surface-container-low w-full px-4 md:px-8 min-h-[70vh] ${
-        subTab ? "pb-6 pt-4 md:pb-8" : "py-6 md:py-8"
-      }`}
-    >
-      {/* Owner, 28 Nov 2026: no page title or breadcrumb line here; the tabs below start the page. */}
-      <h1 className="sr-only">Maintenance templates</h1>
-
-      {analystReadOnly ? (
-        <p className="mt-4 rounded-lg border border-secondary-container bg-secondary-container/40 px-3 py-2 text-sm text-on-secondary-container">
-          You can look but not change schedules.
-        </p>
-      ) : null}
-
-      {loadError ? (
-        <p className="mt-4 rounded-lg bg-error-container/20 px-3 py-2 text-sm text-error">{loadError}</p>
-      ) : null}
-
-      {!detailCategory && tab === "schedules" ? (
-        <nav className="flex items-center gap-2 overflow-x-auto pb-2" aria-label="Maintenance templates sections">
-          {tabs.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              aria-current={tab === t.id ? "page" : undefined}
-              className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-medium leading-[18px] transition-colors ${
-                tab === t.id ? "bg-[#0153dc] text-white shadow-sm" : "bg-[#f1f3ff] text-[#434655] hover:bg-[#e4e8f8]"
-              }`}
-              onClick={() => setTab(t.id)}
-            >
-              {t.label}
-              {t.badge != null ? (
-                <span className="rounded-full bg-[#dee2f3] px-1.5 text-[11px] text-[#434655]">{t.badge}</span>
-              ) : null}
-            </button>
-          ))}
-        </nav>
-      ) : null}
-
-      {detailCategory ? (
-        <PartScheduleLadderView
-          category={detailCategory}
-          indexRow={indexByComponent.get(detailCategory.id) ?? null}
-          rules={rules}
-          readOnly={analystReadOnly}
-          canWrite={canWrite && !analystReadOnly}
-          token={token}
-          onBack={() => setDetailComponentId(null)}
-          onAddForScope={(scope) => {
-            setEditingRule(null);
-            setDrawerComponentPreset(detailCategory.id);
-            setDrawerScopePreset(scope);
-            setDrawerOpen(true);
-          }}
-          onEditRule={(rule) => {
-            setEditingRule(rule);
-            setDrawerOpen(true);
-          }}
-          onRetireRule={(ruleId) => {
-            if (!token) return;
-            void retireMaintenanceRule(token, ruleId)
-              .then(() => reload())
-              .catch((e: Error) => toast.error(e.message));
-          }}
-        />
-      ) : null}
-
-      {!detailCategory && tab === "schedules" ? (
-        <>
-          <PartSchedulesTab
-            summary={summary}
-            indexRows={indexRows}
-            categories={categories}
-            search={search}
-            onSearch={setSearch}
-            sourceFilter={sourceFilter}
-            onSourceFilter={setSourceFilter}
-            statusFilter={statusFilter}
-            onStatusFilter={setStatusFilter}
-            scopeFilter={scopeFilter}
-            onScopeFilter={setScopeFilter}
-            bannerDismissed={bannerDismissed}
-            onDismissBanner={() => setBannerDismissed(true)}
-            onOpenPart={(id) => setDetailComponentId(id)}
-            onPreviewCar={() => {
-              const first = catalog[0]?.id;
-              if (first) void loadPreview(first);
-              else setPreviewOpen(true);
-            }}
-            onAddSchedule={() => {
-              setEditingRule(null);
-              setDrawerComponentPreset(undefined);
-              setDrawerOpen(true);
-            }}
-            canWrite={canWrite && !analystReadOnly}
-          />
-          <div className="md:hidden space-y-3 mt-6">
-            <p className="text-sm text-on-surface-variant">Read-only on phone — edit on a larger screen.</p>
-          </div>
-          {/* Step 16e: the limits that decide hard use each night. Only the platform owner can change them. */}
-          <HardUseRuleCard token={token} canChange={role === "platform_owner"} />
-        </>
-      ) : null}
-
-      {/* Owner, 1 Dec 2026: the tab row shows only on Part schedules (the main section). Every other tab gets one
-          round Back arrow in a slim column on the left, so the page starts at the top instead of under a Back row. */}
-      <div className={subTab ? "flex items-start gap-3" : ""}>
-      {subTab ? (
-        <button
-          type="button"
-          className="sticky top-4 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#ffffff] text-[#434655] shadow-sm hover:bg-[#e4e8f8]"
-          onClick={() => {
-            if ((tab === "manuals" || tab === "jobs") && !detailCategory && manualsStepUp.current?.()) return;
-            setTab("schedules");
-          }}
-          aria-label="Back"
-          title="Back"
-          data-testid="mm-section-back"
-        >
-          <span className="material-symbols-outlined text-[22px]" aria-hidden>
-            arrow_back
-          </span>
-        </button>
-      ) : null}
-      <div className={subTab ? "min-w-0 flex-1 [&>*:first-child]:!mt-0" : ""}>
-      {!detailCategory && tab === "manuals" ? (
-        <ManualsTab
-          token={token}
-          catalog={catalog}
-          rules={rules}
-          categories={categories.filter((c) => c.kind === "component")}
-          canEdit={canWrite && !analystReadOnly}
-          canApprove={role === "platform_owner"}
-          uploadRequest={manualUploadRequest}
-          onCountChanged={setManualCount}
-          onRulesChanged={() => void reload()}
-          onCatalogChanged={() => void reloadCatalog()}
-          registerBack={registerManualsBack}
-        />
-      ) : null}
-
-
-      {!detailCategory && tab === "jobs" ? (
-        <JobsTab
-          token={token}
-          canWrite={canWrite && !analystReadOnly}
-          onCountsChanged={() => void loadJobCounts()}
-          registerBack={registerManualsBack}
-        />
-      ) : null}
-
-      {!detailCategory && tab === "supplies" ? (
-        <SuppliesTab
-          token={token}
-          canWrite={canWrite && !analystReadOnly}
-          onCountsChanged={() => void loadJobCounts()}
-          registerBack={registerManualsBack}
-        />
-      ) : null}
-
-      {!detailCategory && tab === "review" ? (
-        <ReviewTab
-          conflicts={review.conflicts}
-          proposals={review.proposals}
-          rules={rules}
-          canWrite={canWrite && !analystReadOnly}
-          onKeep={(id, ruleId) => void resolveConflict(token, id, ruleId).then(() => reload())}
-          onRetireBoth={(id) => void retireBothConflictRules(token, id).then(() => reload())}
-          onApprove={async (id) => {
-            try {
-              await approveProposal(token, id);
-              toast.success("Approved and applied");
-              await reload();
-            } catch (e: unknown) {
-              toast.error(e instanceof Error ? e.message : "Couldn't approve");
-            }
-          }}
-          onReject={async (id, note) => {
-            try {
-              await rejectProposal(token, id, note);
-              toast.success("Request rejected");
-              await reload();
-            } catch (e: unknown) {
-              toast.error(e instanceof Error ? e.message : "Couldn't reject");
-            }
-          }}
-        />
-      ) : null}
-
-      {!detailCategory && tab === "history" ? (
-        <HistoryTab
-          token={token}
-          onExport={() => void downloadCsv(historyExportUrl(token), token, "maintenance-history.csv")}
-        />
-      ) : null}
+    <DeskContext.Provider value={desk}>
+      <div className="pm ss">
+        <SectionTabs label="Service schedules" open={tab} onOpen={openTab} tabs={TABS.map((t) => (t.id === "review" ? { ...t, waiting } : t))} />
+        <div className="pm-page pm-places" key={`${tab}|${filters.car}|${filters.part}`}>
+          {tab === "schedules" ? filters.car ? <CarPage onPick={() => setPopup("car")} /> : filters.part ? needsData((d) => <PartPage data={d} />) : home : null}
+          {tab === "review" ? needsData((d) => <ReviewPage data={d} />) : null}
+          {tab === "history" ? <HistoryPage /> : null}
+          {tab === "manuals" || tab === "jobs" || tab === "supplies" ? (
+            <div className="maintenance-master-stitch ss-older">
+              <h1 className="sr-only">{TABS.find((t) => t.id === tab)?.label}</h1>
+              {down ? <button type="button" className="pm-iconbtn pm-round ss-olderback" aria-label="Back" onClick={() => void step.current?.()}><ArrowLeft size={20} /></button> : null}
+              <div>
+                {tab === "manuals" ? <Manuals token={token} cars={cars.query.data?.items ?? []} canEdit={canWrite} owner={owner} upload={upload} registerBack={registerBack} onChanged={() => void refresh()} onCars={() => void client.invalidateQueries({ queryKey: ["vehicle-catalog-picker"] })} /> : null}
+                {tab === "jobs" ? <JobsTab token={token} canWrite={canWrite} registerBack={registerBack} /> : null}
+                {tab === "supplies" ? <SuppliesTab token={token} canWrite={canWrite} registerBack={registerBack} /> : null}
+              </div>
+            </div>
+          ) : null}
+        </div>
+        {data && filters.schedule && !draft ? <ScheduleSheet key={filters.schedule} data={data} /> : null}
+        {data && draft && !waitingForBook ? <ScheduleForm data={data} draft={draft} start={start ?? draft} onDraft={setDraft} onClose={() => setDraft(null)} onUpload={(platformId, name) => { setUpload({ platformId, name, at: Date.now() }); go({ ...ADDRESS, tab: "manuals" }, true); }} /> : null}
+        {waitingForBook ? <div className="pm-float" role="status"><span>Your schedule is kept</span><button type="button" className="pm-btn pm-btn-main" onClick={() => { setUpload(null); void refresh(); go({ ...ADDRESS }, true); }}>Back to the schedule</button></div> : null}
+        {popup === "car" ? <CarPicker confirm="See its schedule" onClose={() => setPopup("")} onPick={(car) => pickCar(car.id)} /> : null}
+        {popup === "hard" ? <HardUsePanel onClose={() => setPopup("")} /> : null}
+        {popup === "search" && data ? <Popup title="Search" full onClose={() => setPopup("")}><CarSearch parts={data.parts} onOpen={pickCar} onPart={(part) => { setPopup(""); go({ part }, true); }} /></Popup> : null}
+        {popup === "starter" ? <Starter token={token} onClose={() => setPopup("")} onDone={async (text) => { setPopup(""); await refresh(); say(text); }} /> : null}
+        {note ? <Notice text={note.text} bad={note.bad} onClose={() => setNote(null)} /> : null}
       </div>
-      </div>
+    </DeskContext.Provider>
+  );
+}
 
-      <MaintenanceMasterScheduleDrawer
-        open={drawerOpen}
-        token={token}
-        canWrite={canWrite && !analystReadOnly}
-        rule={editingRule}
-        categories={categories.filter((c) => c.kind === "component")}
-        catalog={catalog}
-        presetComponentId={drawerComponentPreset}
-        presetScope={drawerScopePreset}
-        onClose={() => {
-          setDrawerOpen(false);
-          setDrawerScopePreset(undefined);
-          setDrawerComponentPreset(undefined);
-        }}
-        onSaved={() => void reload()}
-        onRequestImpact={(payload, mode) => void handleRequestImpact(payload, mode)}
-        onStarterLoaded={() => void reload()}
-        onUploadManual={(platformId) => {
-          setDrawerOpen(false);
-          setDetailComponentId(null);
-          setTab("manuals");
-          setManualUploadRequest({ platformId, name: "this model", at: Date.now() });
-        }}
-      />
+const NO_RULES: MaintenanceRule[] = [];
+const ignore = () => {};
+function Manuals({ token, cars, canEdit, owner, upload, registerBack, onChanged, onCars }: { token: string; cars: Parameters<typeof ManualsTab>[0]["catalog"]; canEdit: boolean; owner: boolean; upload: { platformId: string; name: string; at: number } | null; registerBack: (fn: (() => boolean) | null, down?: boolean) => void; onChanged: () => void; onCars: () => void }) {
+  const rules = useRules(token);
+  const kinds = useQuery({ queryKey: ["service-schedules", "categories"], queryFn: () => fetchAllMaintenanceCategories(token), ...always });
+  const parts = useMemo(() => ((kinds.data ?? []) as unknown as MaintenanceServiceCategory[]).filter((c) => c.kind === "component"), [kinds.data]);
+  return <ManualsTab token={token} catalog={cars} rules={rules.data ?? NO_RULES} categories={parts} canEdit={canEdit} canApprove={owner} uploadRequest={upload} onCountChanged={ignore} onRulesChanged={onChanged} onCatalogChanged={onCars} registerBack={registerBack} />;
+}
 
-
-      <MaintenanceMasterImpactDialog
-        open={impactOpen}
-        mode={impactMode}
-        beforeAfter={impactBeforeAfter}
-        onClose={() => setImpactOpen(false)}
-        onConfirm={impactMode === "confirm" ? () => void confirmImpactSave() : undefined}
-        busy={impactBusy}
-        supportProposal={role === "platform_support"}
-      />
-
-      <MaintenanceMasterPreviewPanel
-        open={previewOpen}
-        token={token}
-        catalog={catalog}
-        preview={previewData}
-        catalogId={previewCatalogId}
-        severe={previewSevere}
-        loading={previewLoading}
-        onClose={() => setPreviewOpen(false)}
-        onSelectCar={(id) => void loadPreview(id, previewSevere)}
-        onToggleSevere={(v) => {
-          setPreviewSevere(v);
-          if (previewCatalogId) void loadPreview(previewCatalogId, v);
-        }}
-      />
-    </div>
+function Starter({ token, onClose, onDone }: { token: string; onClose: () => void; onDone: (text: string) => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const add = async () => {
+    setBusy(true); setError("");
+    try {
+      const { created, skipped, unmatched } = await loadRoamPolicyStarter(token);
+      await onDone([`Added ${created.length}`, `${skipped.length} already there`, unmatched.length ? `${unmatched.length} without a part` : ""].filter(Boolean).join(", "));
+    } catch (e) { setBusy(false); setError(navigator.onLine ? (e instanceof Error && e.message) || "Couldn't add them. Nothing was changed." : "You're offline. Nothing was changed."); }
+  };
+  return (
+    <Popup title="Add Roam's starter set?" icon="shield" busy={busy} onClose={onClose} footer={<><button type="button" className="pm-btn" disabled={busy} onClick={onClose}>Cancel</button><button type="button" className="pm-btn pm-btn-main" disabled={busy} onClick={() => void add()}>{busy ? "Adding…" : "Add them"}</button></>}>
+      <p>Adds Roam&apos;s own numbers as drafts. No car uses a draft until you save it as live.</p>
+      {error ? <p className="pm-error" role="alert">{error}</p> : null}
+    </Popup>
   );
 }

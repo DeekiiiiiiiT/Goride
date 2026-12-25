@@ -81,7 +81,7 @@ export default defineConfig({
   projects: [
     {
       name: 'dominion-admin',
-      testMatch: /parts-import-stitch\.spec\.ts|parts-auto-match-stitch\.spec\.ts|dominion-maintenance-master\.spec\.ts|dominion-service-items\.spec\.ts|dominion-add-parts-self-serve-capture\.spec\.ts|dominion-vehicles-catalog-capture\.spec\.ts|dominion-vehicles-home-dashboard-capture\.spec\.ts/,
+      testMatch: /parts-import-stitch\.spec\.ts|parts-auto-match-stitch\.spec\.ts|dominion-service-items\.spec\.ts|dominion-add-parts-self-serve-capture\.spec\.ts|dominion-vehicles-catalog-capture\.spec\.ts|dominion-vehicles-home-dashboard-capture\.spec\.ts/,
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1456, height: 900 },

@@ -119,6 +119,7 @@ export function AdminPortal() {
       'motor-vehicles': ['v', 'make', 'model', 'car', 'tab'],
       'activity-log': ['filter', 'conflict'],
       'part-pictures': ['savedPageId'],
+      'maintenance-templates': ['tab', 'view', 'models', 'group', 'area', 'q', 'src', 'who', 'sure', 'status', 'car', 'part', 'show', 'use', 'schedule', 'wait', 'item', 'kind', 'days', 'find'],
     };
     const url = new URL(window.location.href);
     const keep = new Set(allowed[page] || []);
@@ -294,8 +295,8 @@ export function AdminPortal() {
         </Suspense>
       )}
       {currentPage === 'maintenance-templates' && (
-        <Suspense fallback={<div className="p-8 text-slate-500">Loading maintenance templates…</div>}>
-          <MaintenanceMasterPage />
+        <Suspense fallback={<div className="p-8 text-slate-500">Loading service schedules…</div>}>
+          <MaintenanceMasterPage onNavigate={setCurrentPage} />
         </Suspense>
       )}
       {currentPage === 'parts-catalog' && <PartsDatabasePage />}

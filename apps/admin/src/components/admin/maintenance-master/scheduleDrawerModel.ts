@@ -1,7 +1,4 @@
-/**
- * What still stops "Make active" in the schedule drawer, in plain words (rebuild step 4, MER-01 / MER-05 / MER-07).
- * Empty string = ready. Kept pure so it is tested without a screen.
- */
+/** What still stops a schedule from going live, in plain words. Empty = ready. Pure, so it is tested without a screen. */
 export type BlockerInput = {
   componentId: string;
   scope: "global" | "platform" | "engine_family" | "variant";
@@ -24,30 +21,44 @@ export type BlockerInput = {
   evidenceUrl: string;
 };
 
-export const SEVERE_MISSING = "Fill in the harder-driving numbers, or tick 'The manual gives one figure'.";
+export const SEVERE_MISSING = "Add the hard use number, or turn on 'The book gives one number'";
 
-export function scheduleBlocker(i: BlockerInput): string {
-  if (!i.componentId) return "Pick a part.";
-  if (i.scope === "variant" && !i.carVersionId) return "Pick the car version.";
-  if (i.scope === "platform" && !i.platformId) {
-    return i.carVersionId && i.carHasNoModel
-      ? "This car has no model family yet, so pick One car version instead."
-      : "Pick the model.";
-  }
-  if (i.scope === "engine_family" && !i.engineFamilyId) {
-    return i.carVersionId && i.carHasNoEngine
-      ? "Roam doesn't know this car's engine yet, so pick One model instead."
-      : "Pick a car with this engine.";
-  }
-  if (i.intervalKm === "" && i.intervalMonths === "") return "Fill in the km or the months.";
-  if (i.sourceType === "maker_manual") {
-    if (i.scope === "global") return "A car maker number is for one model. Pick One model.";
-    if (!i.familyForManual) return "Pick the model first.";
-    if (!i.manualCount) return "Needs a manual and a page.";
-    if (!i.manualId) return "Pick the manual this number is in.";
-    if (!i.evidencePage) return "Needs a manual and a page.";
-    if (!i.oneFigure && i.severeKm === "" && i.severeMonths === "") return SEVERE_MISSING;
-  }
-  if (i.sourceType === "part_maker" && !i.evidenceUrl.trim()) return "Add the link to the page you used.";
-  return "";
+/** The four parts of the form: 1 part, 2 cars, 3 how often, 4 source. */
+export type FormStep = 1 | 2 | 3 | 4;
+
+export function scheduleBlocker(i: BlockerInput, only?: FormStep): string {
+  const steps: Record<FormStep, () => string> = {
+    1: () => (i.componentId ? "" : "Choose a part"),
+    2: () => {
+      if (i.scope === "variant" && !i.carVersionId) return "Pick the car";
+      if (i.scope === "platform" && !i.platformId) return i.carVersionId && i.carHasNoModel ? "This car has no model group yet. Choose One version" : "Pick a car of this model";
+      if (i.scope === "engine_family" && !i.engineFamilyId) return i.carVersionId && i.carHasNoEngine ? "Roam doesn't know this car's engine yet. Choose One model" : "Pick a car with this engine";
+      return "";
+    },
+    3: () => {
+      const numbers = [i.intervalKm, i.intervalMonths, i.severeKm, i.severeMonths].filter((n) => n !== "");
+      if (numbers.some((n) => !(Number(n) > 0))) return "A number must be more than 0";
+      const normal = i.intervalKm !== "" || i.intervalMonths !== "";
+      const hard = i.severeKm !== "" || i.severeMonths !== "";
+      // Some books give only a hard use number, so that alone is enough from a car maker.
+      if (!normal && !(hard && i.sourceType === "maker_manual" && !i.oneFigure)) return "Add the km or the months";
+      if (!i.oneFigure && Number(i.severeKm) > Number(i.intervalKm || Infinity)) return "Hard use can't be longer than normal";
+      if (!i.oneFigure && Number(i.severeMonths) > Number(i.intervalMonths || Infinity)) return "Hard use can't be longer than normal";
+      return "";
+    },
+    4: () => {
+      if (i.sourceType === "maker_manual") {
+        if (i.scope === "global") return "A car maker's number is for one model, not every car";
+        if (!i.familyForManual) return "Pick the car first";
+        if (!i.manualCount) return "No book for this car yet";
+        if (!i.manualId) return "Choose the book";
+        if (!(Number(i.evidencePage) >= 1)) return "Add the page";
+        if (!i.oneFigure && i.severeKm === "" && i.severeMonths === "") return SEVERE_MISSING;
+      }
+      if (i.sourceType === "part_maker" && !/^https?:\/\/\S+$/i.test(i.evidenceUrl.trim())) return "Add the link to the page you used";
+      return "";
+    },
+  };
+  if (only) return steps[only]();
+  return steps[1]() || steps[2]() || steps[3]() || steps[4]();
 }
