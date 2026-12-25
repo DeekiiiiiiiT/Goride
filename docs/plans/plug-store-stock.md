@@ -3,7 +3,7 @@
 ## Where we stopped
 
 - **Slice 1, "Find it in a shop", is LIVE since 24 Dec 2026 (DeekiiiiiiiT/Goride#209), together with Partners slice 11 (swaps and the 12-month clean-up).** Results in §13. No shop shows yet: live has no approved store with stock. When the first real store is ready: try Call, WhatsApp and "near me" on a real phone before its shop is checked.
-- **START HERE: slice 2, photos and results, is LIVE since 25 Dec 2026 (DeekiiiiiiiT/Goride#213).** Results and go-live notes in §15.11. No store is approved on live yet, so there are no photos to check. Next: the first real store; then try Call, WhatsApp, "near me" and the photos on a real phone. Slice 3 (asking a shop to hold a part) is planned in §16 (25 Dec 2026), not built; §16.9 says when.
+- **START HERE: slice 2, photos and results, is LIVE since 25 Dec 2026 (DeekiiiiiiiT/Goride#213).** Results and go-live notes in §15.11. No store is approved on live yet, so there are no photos to check. Next: the first real store; then try Call, WhatsApp, "near me" and the photos on a real phone. Slice 3 (asking a shop to hold a part) is planned in §16 (25 Dec 2026), not built. It was written for the app before the revamp: fit it first, §16.9. **On hold (25 Dec 2026) until the owner has finished the Roam Plug revamp in another session.** The whole of Partners, in one table: top of [plug-partners-auto-parts.md](plug-partners-auto-parts.md).
 - **Roam Plug fixes: LIVE 24 Dec 2026, Jamaica time (DeekiiiiiiiT/Goride#210 and #212).** What changed and what is left is in §14.
 
 ## 1. Goal
@@ -724,6 +724,20 @@ Then one real ask on live, with a real store that agreed to it.
 - Until then Call and WhatsApp do the job, and the counter can already hold a part for the caller.
 
 If the revamp waits a long time and a store asks for it, build it in today's look: only K1 to K3 are redone later.
+
+**Fit §16 to the revamp before building.** Read `docs/plans/roam-plug-revamp.md` and the new code first; the draft of 25 Dec 2026 says:
+
+| In §16 now | Change to |
+|---|---|
+| Ask from today's part page and shop page | The new Part page, and the one shared Place page |
+| My holds under the account page; the answer in the inbox | Me → My holds, which works for someone with no vehicle; the answer in Alerts, behind the bell |
+| Jamaica's time, phone format and J$ | From the country's settings, in the app and the server |
+| 5 phone drawings in no set style | The revamp's look, Transit signs |
+| Built "with the revamp" | Its own slice after the revamp's slices 1 to 4 are live |
+
+Stays as it is: the shop's side in Partners, the 30 minutes, the reasons, the limits and the privacy rules.
+
+**The revamp must also keep what went live on 24 and 25 Dec:** shops with their stock, checked photos and the full-screen view, the once-a-week count of views and taps, and "nobody had it" searches. The draft doesn't name them.
 
 ### 16.10 Choices made in this plan
 

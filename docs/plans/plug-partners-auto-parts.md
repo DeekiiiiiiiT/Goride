@@ -2,7 +2,22 @@
 
 ## Where we stopped
 
-- **START HERE (24 Dec 2026): the owner paused the Play Store. Do not bring it up again until they do; it picks up at §16.25, step 1. The Android file stays in the release folder, not uploaded. Slice 11 (swaps and the 12-month clean-up) and store stock in Roam Plug ([plug-store-stock.md](plug-store-stock.md)) are LIVE since 24 Dec 2026 (DeekiiiiiiiT/Goride#209). Roam Plug fixes went LIVE after that (#210, #212). For what comes next, start at the top of [plug-store-stock.md](plug-store-stock.md).** Slices 1 to 11 are live except the Android app itself.
+- **START HERE (25 Dec 2026): auto parts is built and live. Waiting for two things: the owner's Roam Plug revamp (another session), then the first real store.**
+
+  | Part | State |
+  |---|---|
+  | Partners, slices 1 to 11 | All built and live at https://partners.roamplug.app, except putting the phone app in the store |
+  | Store stock in Roam Plug, slices 1 and 2 (find it in a shop; photos and results) | Live, 24 and 25 Dec 2026 (DeekiiiiiiiT/Goride#209, #213) |
+  | Store stock slice 3 (ask a shop to hold a part) | Planned in [plug-store-stock.md](plug-store-stock.md) §16, not built. Must be fitted to the revamp first: §16.9 there |
+  | Phone app in the Play Store | Paused by the owner. Don't raise it until they do |
+  | Real stores | None approved on live, no stock |
+  | Mechanics, Facilities, Online vehicle services | "Coming soon" in the app. Not planned |
+  | Customers paying in the app | Not planned |
+
+  **Next, in this order:** 1) check that the revamp didn't break what stores and customers use here (shops on the map, the part's and shop's pages, photos, Call, WhatsApp, Directions, the weekly counts, "nobody had it"); 2) the first real store: sign up, approve, load its stock, check its shop and photos; 3) try it on a real phone with that store: Call, WhatsApp, "near me", scanning, photos; 4) slice 3, on the owner's yes.
+
+  **Every day once a store is in:** someone at Roam checks new photos at partners.roamplug.app/admin.
+- **Earlier note (24 Dec 2026): the owner paused the Play Store. Do not bring it up again until they do; it picks up at §16.25, step 1. The Android file stays in the release folder, not uploaded. Slice 11 (swaps and the 12-month clean-up) and store stock in Roam Plug ([plug-store-stock.md](plug-store-stock.md)) are LIVE since 24 Dec 2026 (DeekiiiiiiiT/Goride#209). Roam Plug fixes went LIVE after that (#210, #212). For what comes next, start at the top of [plug-store-stock.md](plug-store-stock.md).** Slices 1 to 11 are live except the Android app itself.
 - **22 Dec 2026: LIVE at https://partners.roamplug.app (PRs 179 and 180).** The owner tested Google sign-in, joining, a real invite email, accepting it and the password reset on live: all work. The invite page signs people in directly since PR 183 (A4). Test Store is closed. What was built is in §14; the calls as built are in §9.
 - **P1 slice 1, Scan and receipt: built 22 Dec 2026, LIVE 23 Dec 2026 (PR 189).** Results and what's left are in §16.5. No database or server change.
 - **P1 slice 2, Sales report and downloads: built 22 Dec 2026, LIVE 23 Dec 2026 (PR 189).** Results and go-live steps are in §16.7. It adds one database file (`20261222230038_partners_sales_report.sql`) and changes the `partners` server function.
