@@ -1,163 +1,73 @@
-// Stitch: dominion-redesign/15a24b12ad9e4893a6b13d7da4709860
-import type { PlacesOverview, QualityRule } from "./placesHomeApi";
+import type { LatestChange, PlacesOverview } from "./placesHomeApi";
+import { AREA_ICON, WORK_ICON } from "@roam/platform-ops-ui/places/look/placeIcons.ts";
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const TZ = "America/Jamaica";
 
-export type NeedKey =
-  | "new_places"
-  | "learnt"
-  | "suggestions"
-  | "evidence"
-  | "pin_unchecked"
-  | "verified_pin_unchecked"
-  | "no_brand"
-  | "area_parish_only";
+export type Need = {
+  key: string;
+  icon: string;
+  tint: string;
+  title: string;
+  detail?: string;
+  count: number;
+  action: "Review" | "Open";
+  page: string;
+  params: Record<string, string>;
+};
 
-const NEED_ORDER: NeedKey[] = [
-  "new_places",
-  "learnt",
-  "suggestions",
-  "evidence",
-  "pin_unchecked",
-  "verified_pin_unchecked",
-  "no_brand",
-  "area_parish_only",
-];
+export const wholePercent = (part: number, whole: number): number => (whole > 0 ? Math.round((part * 100) / whole) : 0);
 
-export const EMPTY_NEEDS = "Nothing waiting. Places and the map are up to date.";
+const day = (at: string | Date) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(at));
 
-export function orderNeeds(counts: Record<NeedKey, number>): NeedKey[] {
-  return NEED_ORDER.filter((key) => counts[key] > 0);
+export const clock = (at: string | Date) => new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit" }).format(new Date(at)).replace(/\u202f/g, " ");
+
+export function dayName(at: string): string {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: TZ, weekday: "short", day: "numeric", month: "short" }).formatToParts(new Date(at)).map((p) => [p.type, p.value]));
+  return `${parts.weekday} ${parts.day} ${parts.month}`;
 }
 
-export function needCounts(data: PlacesOverview): Record<NeedKey, number> {
-  return {
-    new_places: data.review.new_places,
-    learnt: data.review.learnt,
-    suggestions: data.review.suggestions,
-    evidence: data.review.evidence,
-    pin_unchecked: data.issues.pin_unchecked,
-    verified_pin_unchecked: data.issues.verified_pin_unchecked,
-    no_brand: data.issues.no_brand,
-    area_parish_only: data.issues.area_parish_only,
-  };
+export const dayMonth = (at: string) => dayName(at).split(" ").slice(1).join(" ");
+
+/** Today shows the time, any other day shows the date. */
+export const whenLabel = (at: string, now: string) => (day(at) === day(now) ? clock(at) : dayName(at));
+
+/** Work waiting for staff, most useful first. Nothing at zero is listed. */
+export function needs(data: PlacesOverview): Need[] {
+  const { review, issues, map } = data;
+  const oldest = review.review_oldest_at;
+  const drafts = map.draft_areas || [];
+  const draft = map.drafts === 1 ? drafts[0] : undefined;
+  const all: Need[] = [
+    { key: "to_review", icon: WORK_ICON.review, tint: "#dbe6ff", title: "To review", detail: oldest ? `Oldest from ${day(oldest) === day(data.generated_at) ? "today" : dayName(oldest)}` : undefined, count: review.to_review, action: "Review", page: "places-review", params: {} },
+    { key: "verified_pin_unchecked", icon: WORK_ICON.attention, tint: "#fff2cc", title: "Verified, pin never checked", detail: "These already show on Roam Plug", count: issues.verified_pin_unchecked, action: "Open", page: "places-register", params: { issue: "verified_pin_unchecked" } },
+    { key: "waiting", icon: WORK_ICON.waiting, tint: "#fff2cc", title: "Waiting to be verified", detail: "Added by hand or from a file", count: review.waiting, action: "Open", page: "places-register", params: { status: "pending" } },
+    { key: "pin_unchecked", icon: WORK_ICON.pinChecked, tint: "#f8cecc", title: "Pins to check", count: issues.pin_unchecked, action: "Open", page: "places-register", params: { issue: "pin_unchecked" } },
+    { key: "no_brand", icon: WORK_ICON.brand, tint: "#fff2cc", title: "Gas stations with no brand", count: issues.no_brand, action: "Open", page: "places-register", params: { issue: "no_brand" } },
+    { key: "area_parish_only", icon: AREA_ICON[1], tint: "#dbe6ff", title: "Only a parish set", detail: "No town or community yet", count: issues.area_parish_only, action: "Open", page: "places-register", params: { issue: "area_parish_only" } },
+    { key: "drafts", icon: WORK_ICON.borderDraft, tint: "#ffe6cc", title: map.drafts === 1 ? "Border draft to publish" : "Border drafts to publish", detail: drafts.map((area) => area.name).join(", ") || undefined, count: map.drafts, action: "Open", page: "world-jamaica", params: draft ? { edit: draft.pcode } : { view: "list", level: String(drafts[0]?.level || 1), draft: "1" } },
+    { key: "map_checks", icon: WORK_ICON.quality, tint: "#e1d5e7", title: "Map problems to fix", count: map.open_checks, action: "Open", page: "world-jamaica", params: { view: "checks" } },
+  ];
+  return all.filter((row) => row.count > 0);
 }
 
-export function wholePercent(value: number | null | undefined): string {
-  if (value == null || Number.isNaN(Number(value))) return "—";
-  return `${Math.round(Number(value))}%`;
+export function changeTitle(row: LatestChange): string {
+  switch (row.kind) {
+    case "places_changed": return `${row.name} changed together`;
+    case "place_added": return `${row.name} added`;
+    case "place_verified": return `${row.name} verified`;
+    case "border_published": return `${row.name} border published`;
+    case "review_approved": return `${row.name} approved in Review`;
+    case "review_rejected": return `${row.name} rejected in Review`;
+    case "map_file": return `${row.name} uploaded`;
+    default: return `${row.name} edited`;
+  }
 }
 
-export function barPercent(pass: number, total: number): number {
-  if (!total) return 0;
-  return Math.max(0, Math.min(100, Math.round((pass * 100) / total)));
-}
-
-export function ruleByKey(rules: QualityRule[], key: string): QualityRule | undefined {
-  return rules.find((rule) => rule.key === key);
-}
-
-export function jamaicaDate(iso: string): string {
-  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: TZ,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date(iso));
-}
-
-export function clockLabel(iso: string): string {
-  return new Intl.DateTimeFormat("en-GB", {
-    timeZone: TZ,
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).format(new Date(iso));
-}
-
-function monthDay(iso: string): string {
-  const [year, month, day] = iso.slice(0, 10).split("-").map(Number);
-  if (!year || !month || !day) return iso;
-  return `${day} ${MONTHS[month - 1]}`;
-}
-
-export function updatedLabel(iso: string): string {
-  return `Updated ${clockLabel(iso)}`;
-}
-
-export function activityWhen(at: string | null, todayIso: string): string {
-  if (!at) return "—";
-  if (jamaicaDate(at) === todayIso.slice(0, 10)) return clockLabel(at);
-  return monthDay(at);
-}
-
-export function oldestReviewLine(iso: string | null, todayIso: string): string {
-  if (!iso) return "Waiting for review";
-  if (jamaicaDate(iso) === todayIso.slice(0, 10)) return `Oldest from today, ${clockLabel(iso)}`;
-  return `Oldest from ${monthDay(iso)}`;
-}
-
-export function oldestShort(iso: string | null, todayIso: string): string {
-  if (!iso) return "oldest —";
-  if (jamaicaDate(iso) === todayIso.slice(0, 10)) return "oldest today";
-  return `oldest ${monthDay(iso)}`;
-}
-
-export function itemsLabel(count: number): string {
-  return count === 1 ? "1 item" : `${count} items`;
-}
-
-export function areaTotal(data: PlacesOverview): number {
-  const areas = data.map.areas;
-  return areas.country + areas.parish + areas.town + areas.community;
-}
-
-export function mapStatusLine(data: PlacesOverview): string {
-  const publish = data.map.last_publish_at ? monthDay(data.map.last_publish_at) : "—";
-  return `${areaTotal(data)} areas · last publish ${publish} · ${data.map.drafts} drafts`;
-}
-
-export function registerStatusLine(data: PlacesOverview): string {
-  const pins = ruleByKey(data.places_quality.rules, "pin_checked")?.pass ?? 0;
-  return `${data.places.total} places · ${data.places.pending} pending · ${pins} pins checked`;
-}
-
-export function categoriesStatusLine(data: PlacesOverview): string {
-  return `${data.places.types_used} of ${data.places.types_active} types in use · ${data.issues.no_brand} stations without brand`;
-}
-
-export function reviewStatusLine(data: PlacesOverview, todayIso: string): string {
-  const waiting = data.review.new_places + data.review.learnt + data.review.suggestions + data.review.evidence;
-  return `${waiting} waiting · ${oldestShort(data.review.oldest_at, todayIso)}`;
-}
-
-export function pinsStatusLine(data: PlacesOverview): string {
-  return data.map.pins === 1 ? "1 pin" : `${data.map.pins} pins`;
-}
-
-export function importsStatusLine(data: PlacesOverview): string {
-  const imports = data.map.imports === 0 ? "No imports yet" : `${data.map.imports} imports`;
-  return `${imports} · ${data.map.open_checks} checks open`;
-}
-
-export function importsMeta(count: number): string {
-  return count === 0 ? "None yet" : String(count);
-}
-
-export function qualityReason(data: PlacesOverview): string {
-  const pinFail = ruleByKey(data.places_quality.rules, "pin_checked")?.fail ?? 0;
-  if (pinFail > 0) return `${pinFail} pins not checked`;
-  const brandFail = ruleByKey(data.places_quality.rules, "brand_set")?.fail ?? 0;
-  if (brandFail > 0) return `${brandFail} stations without a brand`;
-  return "Up to date";
-}
-
-export function activityTitle(kind: string): string {
-  if (kind === "place_edit") return "Place edited";
-  if (kind === "border_publish") return "Borders published";
-  if (kind === "import") return "Import run";
-  if (kind === "review") return "Review decision";
-  return kind;
+/** Colour picture for a change that isn't about one place's type. Null = use the place type's own picture. */
+export function changeIcon(row: LatestChange): string | null {
+  if (row.kind === "place_verified") return WORK_ICON.verified;
+  if (row.kind === "border_published") return WORK_ICON.borderDraft;
+  if (row.kind === "review_approved" || row.kind === "review_rejected") return WORK_ICON.review;
+  if (row.kind === "map_file") return WORK_ICON.mapFile;
+  return row.type ? null : WORK_ICON.places;
 }

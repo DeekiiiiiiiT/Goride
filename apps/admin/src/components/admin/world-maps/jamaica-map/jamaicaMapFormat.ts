@@ -32,37 +32,6 @@ export function shapeUrl(request: ShapeRequest): string {
   return `/geo/shapes?${params.toString()}`;
 }
 
-export function levelLabel(level: number): string {
-  if (level <= 0) return 'Country';
-  if (level === 1) return 'Parish';
-  if (level === 2) return 'Town';
-  return 'Community';
-}
-
-export function editorPageForLevel(level: number): string {
-  if (level <= 1) return 'world-parishes';
-  if (level === 2) return 'world-towns';
-  return 'world-communities';
-}
-
-export function formatWhen(iso: string | null | undefined): string {
-  if (!iso) return '—';
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '—';
-  return new Intl.DateTimeFormat('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'America/Jamaica',
-  }).format(date).replace(/ /g, ' ');
-}
-
-export function formatShortWhen(iso: string | null | undefined): string {
-  const full = formatWhen(iso);
-  if (full === '—') return full;
-  return full.replace(/ \d{4}$/, '');
-}
-
 export function formatKm(value: number | null | undefined): string {
   if (value == null || !Number.isFinite(Number(value))) return '—';
   return `${Number(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} km²`;
@@ -79,8 +48,3 @@ export function formatCentre(lat: number | null | undefined, lng: number | null 
   return `${lat.toFixed(4)}, ${west}`;
 }
 
-export function sourceLabel(source: string | null | undefined): string {
-  if (!source) return 'Manual';
-  if (source === 'cod-ab') return 'COD-AB';
-  return source;
-}

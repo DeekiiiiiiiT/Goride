@@ -16,4 +16,3 @@ export function sortBoundaryVersions<T extends BoundaryVersion>(rows: T[]): T[] 
   return [...rows].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
 }
 
-export const OLD_TEMPLATE_CONFIRM = 'This border was replaced on 24 Oct. Restore it?';

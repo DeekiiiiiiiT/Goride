@@ -48,7 +48,7 @@ export function ChangeRequestInbox({ onNavigate }: { onNavigate: (page: string) 
       Icon: Car,
     },
     {
-      id: 'plug-places',
+      id: 'places-review',
       label: 'Places to review',
       value: showCount(places),
       linkLabel: 'Places & map imports',

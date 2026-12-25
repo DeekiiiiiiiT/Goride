@@ -265,7 +265,9 @@ export function registerGeoRoutes(app: Hono) {
       .maybeSingle();
     if (error) return c.json({ error: error.message }, 500);
     if (!data) return c.json({ error: "Import not found" }, 404);
-    return c.json({ run: data });
+    const { data: drafts, error: draftError } = await geoDb().rpc("import_drafts", { p_run_id: data.id });
+    if (draftError) return c.json({ error: draftError.message }, 500);
+    return c.json({ run: { ...data, drafts: drafts ?? [] } });
   });
 
   app.post("/geo/import", async (c) => {
