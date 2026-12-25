@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { standIn } from './plug-stand-in';
 
-async function wayOut(page: Page) {
+async function wayOut(page: Page, timeout = 5000) {
   // Sign-out and other actions navigate before this runs; entry screens have no tab/way-out chrome.
   const path = await page.evaluate(() => {
     const hash = location.hash.replace(/^#/, '') || '/';
@@ -17,12 +17,13 @@ async function wayOut(page: Page) {
     || path === '/reset'
     || path === '/how'
   ) return;
-  await expect(page.locator('[data-plug-tabs], [data-way-out="back"], [data-way-out="primary"]').first()).toBeVisible();
+  await expect(page.locator('[data-plug-tabs], [data-way-out="back"], [data-way-out="primary"]').first()).toBeVisible({ timeout });
 }
 
+/** The way out, once the page has changed: a check that runs early looks at the page being left. */
 async function press(page: Page, name: RegExp) {
   await page.getByRole('button', { name }).first().click();
-  await wayOut(page);
+  await expect(() => wayOut(page, 500)).toPass({ timeout: 8000 });
 }
 
 test.beforeEach(async ({ page }) => {
@@ -90,11 +91,11 @@ test('eight Plug journeys', async ({ page }) => {
   await wayOut(page);
   await page.getByRole('link', { name: /Brakes/ }).click();
   await wayOut(page);
-  await page.getByRole('link', { name: /Brake pads/ }).click();
+  await page.getByRole('button', { name: /Brake pads/ }).click();
   await wayOut(page);
   await page.getByRole('button', { name: /Parts stores/ }).click();
   await expect(page).toHaveURL(/#\/explore/);
-  await expect(page.getByText('Parts stores')).toBeVisible();
+  await expect(page.getByText('Parts stores', { exact: true }).last()).toBeVisible();
 
   await page.getByRole('button', { name: /Map It/ }).click();
   await wayOut(page);

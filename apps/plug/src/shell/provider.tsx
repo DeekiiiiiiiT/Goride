@@ -7,6 +7,7 @@ import { readQueue } from '../offline';
 import { sectionFlag, setPlugRuntime, type PlugRuntime } from './click';
 import { PlugChrome, TabBar } from './chrome';
 import { useKeyboardInset } from './viewport';
+import { leftAt } from '../live/stockParts';
 
 export function PlugShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
@@ -67,6 +68,7 @@ export function PlugShell({ children }: { children: ReactNode }) {
 
   const runtime = useMemo<PlugRuntime>(() => ({
     go: (next) => {
+      leftAt.delete(next);
       void releaseRef.current().then(() => {
         const from = currentPath();
         const tab = tabFor(next, tabFor(from, null));
@@ -104,6 +106,15 @@ export function PlugShell({ children }: { children: ReactNode }) {
           if (dest !== here) navigate(dest, { replace: true });
           return { ...prev, [key]: nextStack.length ? nextStack : [dest] };
         });
+      });
+    },
+    leave: () => {
+      void releaseRef.current().then(() => {
+        const here = currentPath();
+        const key = tabFor(here, null) || 'flow';
+        setStacks((prev) => ({ ...prev, [key]: (prev[key] || []).filter((item) => item.split('?')[0] !== here) }));
+        if (Number(window.history.state?.idx) > 0) navigate(-1);
+        else navigate(fallbackFor(here), { replace: true });
       });
     },
     tab: (next) => {
@@ -185,7 +196,8 @@ export function PlugShell({ children }: { children: ReactNode }) {
       sessionStorage.setItem('plug-lat', String(pos.coords.latitude));
       sessionStorage.setItem('plug-lng', String(pos.coords.longitude));
       sessionStorage.setItem('plug-accuracy', String(pos.coords.accuracy));
-    }, () => sessionStorage.setItem('plug-accuracy', '999'), { enableHighAccuracy: true });
+      window.dispatchEvent(new Event('plug-located'));
+    }, () => { sessionStorage.setItem('plug-accuracy', '999'); window.dispatchEvent(new Event('plug-located')); }, { enableHighAccuracy: true });
   }, []);
 
   useEffect(() => {

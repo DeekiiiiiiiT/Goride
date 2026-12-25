@@ -36,10 +36,18 @@ export function PartsComingSoonScreen() {
               Parts show here after they are in the catalog for your car.
             </p>
           </section>
+          <button onClick={onPlugClick} data-act={"find-a-part"} data-way-out={"primary"} className={"w-full min-h-12 rounded-lg bg-primary text-on-primary font-label-lg text-label-lg flex items-center justify-center gap-space-sm active:scale-95 transition-transform"}>
+            <span className={"material-symbols-outlined text-[20px]"}>
+              search
+            </span>
+            <span>
+              Find a part
+            </span>
+          </button>
           <button onClick={onPlugClick} data-add-car="" data-act={"add-a-car"} data-way-out={"primary"} className={"w-full min-h-12 rounded-lg bg-surface-container-high text-on-surface font-label-lg text-label-lg flex items-center justify-center gap-space-sm active:scale-95 transition-transform"}>
             Add a car
           </button>
-          <button onClick={onPlugClick} className={"w-full min-h-12 rounded-lg bg-primary text-on-primary font-label-lg text-label-lg flex items-center justify-center gap-space-sm active:scale-95 transition-transform"} data-act={"find-parts-stores-near-me"} data-way-out={"primary"}>
+          <button onClick={onPlugClick} className={"w-full min-h-12 rounded-lg bg-surface-container-high text-on-surface font-label-lg text-label-lg flex items-center justify-center gap-space-sm active:scale-95 transition-transform"} data-act={"find-parts-stores-near-me"} data-way-out={"primary"}>
             <span className={"material-symbols-outlined text-[20px]"}>
               storefront
             </span>

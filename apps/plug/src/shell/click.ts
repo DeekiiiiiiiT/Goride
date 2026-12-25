@@ -9,6 +9,8 @@ export type PlugRuntime = {
   /** Leave a finished form and drop it, so Back does not reopen it. */
   finish: (path: string) => void;
   back: () => void;
+  /** Go back the way the person came, whichever tab that was. */
+  leave: () => void;
   tab: (path: string) => void;
   toast: (text: string) => void;
   confirm: (message: string) => Promise<boolean>;

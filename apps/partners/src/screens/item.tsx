@@ -13,6 +13,7 @@ import type { Car, Item } from '../lib/types';
 import { Page } from '../shell/frame';
 import { PartAsk } from '../sheets/asks';
 import { PartHolds } from '../sheets/holds';
+import { Swaps } from '../sheets/swaps';
 import { Badge, Button, Icon, IconTile, Notice, Ring, Row, Tip } from '../ui/kit';
 import { Menu, useToast } from '../ui/overlay';
 import { PartPhotos } from '../ui/photos';
@@ -56,8 +57,10 @@ export function ItemPage() {
         </div>
         {phone ? null : <div className="flex flex-wrap items-center gap-3 md:basis-full min-[75rem]:shrink-0 min-[75rem]:basis-auto">{main}{i.archived ? null : menu}</div>}
       </section>
+      {freeOf(i) === 0 ? <Swaps i={i} /> : null}
       {i.faulty > 0 ? <div className="badge-out flex items-center gap-3 rounded-card border px-4 py-3"><Icon name="error" /><span className="flex-1 font-semibold text-ink">{count(i.faulty)} faulty</span>{isManager ? <Button disabled={!canSave} onClick={() => open({ do: 'faulty', item: i.id })}>Sort out</Button> : null}</div> : null}
       <PartHolds i={i} />
+      {freeOf(i) === 0 ? null : <Swaps i={i} />}
       <div className="grid items-start gap-4 md:gap-6 lg:grid-cols-[3fr_2fr]">
         <Fits i={i} />
         <section className="card p-4 md:p-6"><h2 className="mb-2">Details</h2><dl>

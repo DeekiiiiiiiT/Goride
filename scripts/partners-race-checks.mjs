@@ -198,6 +198,22 @@ const show = (rs) => rs.map((r) => r.out.split('\n')[0]).join(' | ');
   const sale = localSql(rec(wait())).match(/"saleId": "([^"]+)"/)[1]; const undo = `select partners.undo_sale(${q(MANAGER)}, ${q(BIZ)}, ${q(sale)}, 'x', ${key()})`; const one = localSql(`select id from partners.stock_move where sale_id = ${q(sale)}`); const un = await together(undo, `select partners.undo_move(${q(MANAGER)}, ${q(BIZ)}, ${q(one)}, 'x', ${key()})`); check('undone from the sale and from its move at once: once, with its correction', oks(un) === 1 && clean(un) && onHand(b) >= 0, show(un));
 }
 
+{
+  // Reopening against the start of deleting, two nightly runs at once, two people checking one group (plan §16.26, scenarios 13, 18, 19, 20).
+  const old = () => { const id = randomUUID(); const m = randomUUID(); localSql(`insert into partners.business (id, name, parish, status, approved_at, closed_at, created_by) values (${q(id)}, 'Race closed', 'Kingston', 'closed', now(), now() - interval '60 years', ${q(OWNER)}); insert into partners.member (id, business_id, user_id, role, created_by) values (${q(m)}, ${q(id)}, ${q(OWNER)}, 'owner', ${q(OWNER)}); insert into partners.cleanup_notice (business_id, member_id, sent_at) values (${q(id)}, ${q(m)}, now() - interval '31 days'); insert into partners.supplier (business_id, name, created_by) values (${q(id)}, 'Race supplier', ${q(OWNER)})`); return id; };
+  const at = (id) => localSql(`select status || '|' || (cleanup_started_at is not null) || '|' || (cleaned_at is not null) || '|' || (select count(*) from partners.supplier s where s.business_id = b.id) || '|' || (select count(*) from partners.member m where m.business_id = b.id) from partners.business b where b.id = ${q(id)}`);
+  const reopen = (id) => `select partners.admin_set_status(${q(ROAM)}, ${q(id)}, 'reopen', 'Asked', ${key()})`; const run = 'reset role; select partners.clean_old_businesses(5000)'; // the nightly job's own role
+  let fine = true; let last = ''; const ends = new Set();
+  for (let i = 0; i < 6; i++) { const id = old(); const rs = await together(...(i % 2 ? [reopen(id), run] : [run, reopen(id)])); const back = rs[i % 2 ? 0 : 1]; const s = at(id); ends.add(s); if (!(clean(rs) && (back.ok ? s === 'approved|false|false|1|1' : s === 'closed|true|true|0|0' && /This business was deleted/.test(back.out)))) { fine = false; last = `${show(rs)} ${s}`; } }
+  check('reopen and the start of deleting at once: all of it, or none of it', fine, last || [...ends].join(' '));
+  const two = old(); const rs = await together(run, run, run); check('three nightly runs at once: one works, the others stand back', rs.every((r) => r.ok) && rs.filter((r) => /"busy": true/.test(r.out)).length === 2 && at(two) === 'closed|true|true|0|0' && clean(rs), `${show(rs)} ${at(two)}`);
+  const g = randomUUID(); const [x, y] = [randomUUID(), randomUUID()]; localSql(`insert into public.part_interchange_group (id, code, fit_scope) values (${q(g)}, ${q(`RACE-${g.slice(0, 8)}`)}, 'body'); insert into public.part_master (id, category_id, name, oem_part_number, manufacturer, evidence_url, catalog_decision, interchange_group_id) select p.id, category_id, 'Race pads', 'R' || p.n || ${q(g.slice(0, 8))}, 'Race', 'https://example.test/x', 'confirmed', ${q(g)} from (select category_id from public.part_master limit 1) c, (values (${q(x)}::uuid, 1), (${q(y)}::uuid, 2)) p(id, n)`);
+  try {
+    const v = localSql(`select public.swap_group_version(${q(g)})`); const say = (fit) => `select public.set_part_swap_check(${q(ROAM)}, ${q(g)}, array[${fit.map(q).join()}]::uuid[], 'Race', ${q(v)})`; const us = await together(say([x, y]), say([]), say([x, y]));
+    check('three people check one group at once: one is saved, the others told', oks(us) === 1 && us.filter((r) => /changed/i.test(r.out)).length === 2 && clean(us), show(us));
+  } finally { localSql(`delete from public.part_master where interchange_group_id = ${q(g)}; delete from public.part_interchange_group where id = ${q(g)}`); }
+}
+
 check('every count equals its moves', localSql('select count(*) from partners.check_on_hand()') === '0');
 console.log(failed ? `\n${failed} failed` : '\nAll race checks passed');
 process.exit(failed ? 1 : 0);

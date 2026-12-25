@@ -137,12 +137,16 @@ export function PrivacyPage() {
                 the map.
               </p>
               <p>
-                <strong>Why.</strong> Only to run the app for your store. We don&apos;t sell it or use it for ads.
+                <strong>Why.</strong> To run the app for your store, and to show your shop to people looking for
+                parts. We don&apos;t sell it or use it for ads.
               </p>
               <p>
                 <strong>Who sees it.</strong> You and the people you invite, by their role, and Roam staff who
-                support you. Companies that host our data, send our emails and deliver phone alerts handle it
-                for us.
+                support you. When Roam has checked a shop, anyone using Roam Plug can see its name, address,
+                parish, place on the map, phone and WhatsApp numbers and opening hours, and the name, brand, part
+                number, condition and price of the parts it has in stock. They never see how many you have, what
+                you paid, your sales, your staff or your notes. You can turn this off for each shop at any time.
+                Companies that host our data, send our emails and deliver phone alerts handle it for us.
               </p>
               <p>
                 <strong>Deleting your account.</strong> In the app: My account, then Delete my account. Without
@@ -152,6 +156,10 @@ export function PrivacyPage() {
                 <a href={`mailto:${ROAM_LEGAL.privacyContactEmail}?subject=Delete%20my%20Roam%20Plug%20Partners%20account`} className="break-words text-rides-blue underline">{ROAM_LEGAL.privacyContactEmail}</a>{' '}
                 from the address on your account. Your sign-in, memberships and phone alerts are removed. Sales
                 and stock records stay with the business they belong to.
+              </p>
+              <p>
+                <strong>Closed stores.</strong> A business you close is deleted 12 months later, with its sales and
+                stock records. We email its owners 30 days before.
               </p>
             </div>
           </section>

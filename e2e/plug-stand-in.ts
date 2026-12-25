@@ -10,7 +10,7 @@ const FLAGS = {
   'plug.documents': true,
 };
 
-export const PLUG_SUPPLIED_NAMES = ['Total Half Way Tree', 'Portmore'];
+export const PLUG_SUPPLIED_NAMES = ['Total Half Way Tree', 'Portmore', 'Brake pads'];
 export const PLUG_SUPPLIED_PRICES = [210];
 export const PLUG_SUPPLIED_CLOCKS: string[] = [];
 export const PLUG_SUPPLIED_STREETS: string[] = [];
@@ -121,7 +121,7 @@ export async function standIn(page: Page, options?: { role?: string; persist?: b
       return;
     }
     if (url.includes('/parts')) {
-      await route.fulfill({ json: { parts: [{ part_id: 'p1', name: 'Brake pads', category: 'Brakes', tier: 1 }], comingSoon: false } });
+      await route.fulfill({ json: { parts: [{ part_id: 'p1', name: 'Brake pads', category: 'Brakes', tier: 1, match_status: 'live' }], comingSoon: false } });
       return;
     }
     if (url.includes('/vehicle-catalog')) {
@@ -189,7 +189,7 @@ export async function standIn(page: Page, options?: { role?: string; persist?: b
       return;
     }
     if (path.startsWith('/vehicles') && method === 'POST') {
-      const vehicle = { id: 'car-1', nickname: '2019 Toyota Roomy', make: 'Toyota', model: 'Roomy', year: 2019 };
+      const vehicle = { id: 'car-1', catalog_variant_id: 'var-1', nickname: '2019 Toyota Roomy', make: 'Toyota', model: 'Roomy', year: 2019 };
       vehicles.splice(0, vehicles.length, vehicle);
       await route.fulfill({ json: { vehicle } });
       return;

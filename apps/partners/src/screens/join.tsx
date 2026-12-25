@@ -7,6 +7,7 @@ import { useErrors } from '../lib/useErrors';
 import type { Me } from '../lib/types';
 import { Steps } from '../shell/frame';
 import { Badge, Button, Icon, IconTile, Notice, StepBar, StepPills, TextField } from '../ui/kit';
+import { PLUG_LINE } from '../ui/plug';
 import { errorsFor, newShop, ParishField, ShopFields, shopErrors, showError, type ShopValues } from '../ui/shopForm';
 
 type Draft = { step: number; business: { name: string; phone: string; email: string; parish: string }; shop: ShopValues | null };
@@ -44,7 +45,7 @@ export function Join({ me, onJoined, onClose }: { me: Me; onJoined: (businessId:
       </form>
     </Steps>
   );
-  if (d.step === 2 && d.shop) return <Steps wide title="Your shop" bar={bar} pills={pills} onClose={onClose} bottom={<>{back}<Button look="primary" onClick={next}>Next</Button></>}><ShopFields value={d.shop} set={(shop) => set({ ...d, shop })} errors={errors} /></Steps>;
+  if (d.step === 2 && d.shop) return <Steps wide title="Your shop" bar={bar} pills={pills} onClose={onClose} bottom={<>{back}<Button look="primary" onClick={next}>Next</Button></>}><ShopFields value={d.shop} set={(shop) => set({ ...d, shop })} errors={errors} plug={<Notice look="cyan" icon="visibility">{PLUG_LINE}</Notice>} /></Steps>;
   return (
     <Steps title="Your sections" bar={bar} pills={pills} onClose={onClose} bottom={<>{back}<Button look="primary" busy={join.busy} onClick={() => void join.run()}>Finish</Button></>}>
       <SectionCards />{join.error && !Object.keys(join.error.fieldErrors).length ? <Notice look="out">{join.error.message}</Notice> : null}

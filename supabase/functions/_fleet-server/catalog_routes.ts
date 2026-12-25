@@ -1546,6 +1546,50 @@ export function registerCatalogRoutes(route: RouteApp, supabase: SupabaseClient)
     }
   });
 
+  // Parts that go in place of each other: only a person's own check counts (plug-partners plan §16.26).
+  route.get("/make-server-37f42386/admin/catalog/swap-groups", requireAuth(), async (c: Context) => {
+    const denied = assertPlatformStaffResponse(c);
+    if (denied) return denied;
+    try {
+      const state = (c.req.query("state") ?? "check").trim();
+      if (!["check", "checked", "changed"].includes(state)) return c.json({ error: "Unknown list" }, 400);
+      const { data, error } = await supabase.rpc("swap_groups", { p_state: state });
+      if (error) throw error;
+      return staffJson(c, data ?? {});
+    } catch (error) {
+      return fail(c, error);
+    }
+  });
+
+  // partIds: the ones that fit in place of each other; [] when none do; null takes the check back.
+  route.post("/make-server-37f42386/admin/catalog/swap-groups/:id/check", requireAuth(), async (c: Context) => {
+    const denied = assertCatalogWrite(c);
+    if (denied) return denied;
+    try {
+      const id = c.req.param("id");
+      const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
+      const parts = body.partIds;
+      const fine = parts === null || (Array.isArray(parts) && parts.length <= 200 && parts.every((p) => typeof p === "string" && UUID_RE.test(p)));
+      if (!UUID_RE.test(id) || !fine) return c.json({ error: "Invalid group" }, 400);
+      const actor = c.get("rbacUser") as { userId?: string; id?: string } | undefined;
+      const actorId = String(actor?.userId ?? actor?.id ?? "");
+      const { data, error } = await supabase.rpc("set_part_swap_check", {
+        p_actor: UUID_RE.test(actorId) ? actorId : null,
+        p_group: id,
+        p_fit: parts,
+        p_how: body.how == null ? null : String(body.how),
+        p_version: String(body.version ?? ""),
+      });
+      // The function's own words for the person; anything else is a fault.
+      const status = ({ PT404: 404, PT409: 409, PT422: 422 } as const)[error?.code as "PT404"];
+      if (error && status) return c.json({ error: error.message, ...JSON.parse(error.details || "{}") }, status);
+      if (error) throw error;
+      return staffJson(c, data ?? {});
+    } catch (error) {
+      return fail(c, error);
+    }
+  });
+
   // Parts that shops asked Roam to list: the part and how many shops, never which ones (plug-partners plan §16.18).
   route.get("/make-server-37f42386/admin/catalog/shop-part-requests", requireAuth(), async (c: Context) => {
     const denied = assertPlatformStaffResponse(c);

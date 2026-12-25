@@ -3,7 +3,7 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { sendFcmPush } from "../_shared/fcmSend.ts";
 import { createApp, type Deps, MIN_APP, morningPush, type Push, type Pushed, type RpcError } from "./app.ts";
-import { inviteMail, type Mail, type Morning, morningMail, type Sent } from "./email.ts";
+import { inviteMail, type Mail, type Closing, closingMail, type Morning, morningMail, type Sent } from "./email.ts";
 import { phoneNumber } from "./input.ts";
 import { MAX_BYTES, photoFiles, readPhoto } from "./photos.ts";
 import { cleanRow } from "./stockList.ts";
@@ -478,4 +478,49 @@ Deno.test("the shared sender: other apps' messages stay exactly as they were; ou
     globalThis.fetch = real;
     if (before === undefined) Deno.env.delete("FCM_SERVICE_ACCOUNT_JSON"); else Deno.env.set("FCM_SERVICE_ACCOUNT_JSON", before);
   }
+});
+
+const closing = (o: Partial<Closing> = {}): Closing => ({ id: "n1", email: "a@local.test", business: "Half Way Tree Auto Supplies", closedOn: "2026-12-24", deletesOn: "2027-12-24", ...o });
+Deno.test("the closing email: what it says, the same on every try, symbols", () => {
+  const m = closingMail(closing());
+  assertEquals(m.subject, "Half Way Tree Auto Supplies will be deleted on 24 Dec 2027");
+  assertEquals(m.text, "Half Way Tree Auto Supplies closed on 24 Dec 2026.\n\nIts stock, sales and photos will be deleted on 24 Dec 2027. This can't be undone.\n\nWant it back? Ask Roam to open it again before then.\n\nYou get this because you're an owner of Half Way Tree Auto Supplies.");
+  assertEquals(closingMail(closing()), m);
+  const odd = closingMail(closing({ business: "<b>A</b>\r\nBcc: x@y.z" }));
+  assert(!/[\r\n]/.test(odd.subject) && !odd.html.includes("<b>A"));
+});
+Deno.test("the closing job: only the timer, each result told to the database, unclear ones tried again", async () => {
+  const notices = ["n1", "n2", "n3"].map((id) => closing({ id }));
+  const no = setup({ take_closing_notices: notices });
+  for (const secret of ["", "wrong"]) assertEquals((await no.req("POST", "/jobs/closing-notice", {}, { "X-Fleet-Cron-Secret": secret })).status, 403);
+  assertEquals([no.calls.length, no.mails.length], [0, 0]);
+  const yes = setup({ take_closing_notices: notices }, {}, ["sent", "refused", "unknown"]);
+  const r = await yes.req("POST", "/jobs/closing-notice", {}, { "X-Fleet-Cron-Secret": "timer", Authorization: "" });
+  assertEquals([r.status, await r.json()], [200, { sent: 1, refused: 1, unknown: 1 }]);
+  assertEquals(yes.calls.map((c) => [c.fn, c.args.p_id, c.args.p_sent]), [["take_closing_notices", undefined, undefined], ["finish_closing_notice", "n1", true], ["finish_closing_notice", "n2", false]]);
+  assertEquals(yes.mails.map((m) => m.once), ["partners-closing-n1", "partners-closing-n2", "partners-closing-n3"]);
+});
+Deno.test("swaps: asked as the signed-in person, for one part", async () => {
+  const s = setup({ item_swaps: { swaps: [] } }); const r = await s.req("GET", `/b/${B}/stock/${I}/swaps`);
+  assertEquals([r.status, s.calls[0].fn, s.calls[0].args], [200, "item_swaps", { p_actor: "u1", p_business: B, p_item: I }]);
+  assertEquals((await s.req("GET", `/b/${B}/stock/nope/swaps`)).status, 404);
+});
+Deno.test("on Roam Plug: the switch, a Jamaican WhatsApp number, and Roam's check", async () => {
+  const s = setup(); const path = `/b/${B}/shops/${I}/plug`;
+  for (const [sent, kept] of [[{ on: false }, { on: false }], [{ whatsapp: "876-555-0100" }, { whatsapp: "8765550100" }], [{ whatsapp: "+1 (658) 555 0100" }, { whatsapp: "6585550100" }], [{ on: true, whatsapp: "" }, { on: true, whatsapp: null }], [{ whatsapp: "555-0100" }, { whatsapp: "8765550100" }]]) {
+    assertEquals((await s.req("PUT", path, sent)).status, 200); assertEquals(s.calls.at(-1)!.args.d, kept);
+  }
+  s.calls.length = 0;
+  for (const bad of [{}, { on: "yes" }, { whatsapp: "305-555-0100" }, { whatsapp: "876" }, { on: true, place: "x" }]) assertEquals([bad, (await s.req("PUT", path, bad)).status], [bad, 422]);
+  const seen = "a".repeat(32); const good = { shopId: I, answer: "ok", seen };
+  for (const bad of [{ ...good, answer: "yes" }, { ...good, place: "p" }, { ...good, answer: "same" }, { ...good, answer: "no" }, { ...good, answer: "no", reason: " " }, { ...good, seen: "x" }]) {
+    assertEquals([bad, (await setup({ roam_role: "platform_owner" }).req("POST", "/admin/shops-to-check", bad, aal("aal2"))).status], [bad, 422]);
+  }
+  assertEquals(s.calls, []);
+  assertEquals((await setup({ roam_role: "platform_owner" }).req("POST", "/admin/shops-to-check", good, aal("aal1"))).status, 403);
+  assertEquals((await setup({ roam_role: "platform_analyst" }).req("POST", "/admin/shops-to-check", good, aal("aal2"))).status, 403);
+  const roam = setup({ roam_role: "platform_owner", admin_shops_to_check: [] });
+  assertEquals((await roam.req("POST", "/admin/shops-to-check", { ...good, answer: "same", place: "p1" }, aal("aal2"))).status, 200);
+  assertEquals([roam.calls.at(-1)!.fn, roam.calls.at(-1)!.args.p_place, roam.calls.at(-1)!.args.p_reason], ["admin_check_shop", "p1", null]);
+  assertEquals(await (await roam.req("GET", `/admin/shops-to-check?business=${B}`, undefined, aal("aal2"))).json(), { shops: [] });
 });

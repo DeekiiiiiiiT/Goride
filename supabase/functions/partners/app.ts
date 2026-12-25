@@ -13,7 +13,7 @@ import { jwtAssuranceLevel } from "../_shared/productAdmin.ts";
 import { body, fieldErrors, id as uuid, query, type z } from "./input.ts";
 import { cleanRow } from "./stockList.ts";
 import { BAD_PHOTO, type PhotoFiles, readPhoto } from "./photos.ts";
-import { inviteMail, type Mail, type Morning, morningMail, PARTNERS_APP_URL, type Sent } from "./email.ts";
+import { inviteMail, type Mail, type Closing, closingMail, type Morning, morningMail, PARTNERS_APP_URL, type Sent } from "./email.ts";
 
 type Rec = Record<string, unknown>;
 export type RpcError = { code?: string; message?: string; details?: string | null };
@@ -185,6 +185,22 @@ export function createApp(deps: Deps) {
   });
 
   /** The database's timer, every 5 minutes while a morning alert is waiting. 100 at a time, 10 together. */
+  // "Your store's data will be deleted" (plan §16.26). The database picks who is due and when to try again.
+  app.post("/jobs/closing-notice", async (c) => {
+    if (!deps.isTimer(c.req.raw)) throw new Refused(403, { code: "not_allowed", message: "Not allowed." });
+    const notices = await call<Closing[]>("take_closing_notices", { p_max: 25 });
+    const done = { sent: 0, refused: 0, unknown: 0 };
+    for (const [i, n] of notices.entries()) {
+      if (i > 0) await new Promise((r) => setTimeout(r, deps.mailGapMs ?? 500));
+      const r = await deps.sendMail(closingMail(n));
+      done[r]++;
+      // Unknown is tried again tomorrow with the same key, so it can't arrive twice.
+      if (r !== "unknown") await call("finish_closing_notice", { p_id: n.id, p_sent: r === "sent" });
+    }
+    console.log("[partners] closing notices", JSON.stringify(done));
+    return c.json(done);
+  });
+
   app.post("/jobs/morning-push", async (c) => {
     if (!deps.isTimer(c.req.raw)) throw new Refused(403, { code: "not_allowed", message: "Not allowed." });
     const list = await call<MorningPush[]>("take_morning_pushes", {});
@@ -301,6 +317,8 @@ export function createApp(deps: Deps) {
     c.json(await call("save_shop", { ...who(c), p_shop: null, d: await readBody(c, body.addShop), p_key: key(c) }), 201));
   app.patch("/b/:business/shops/:id", async (c) =>
     c.json(await call("save_shop", { ...who(c), p_shop: param(c, "id"), d: await readBody(c, body.editShop), p_key: key(c) })));
+  app.put("/b/:business/shops/:id/plug", async (c) =>
+    c.json(await call("set_shop_plug", { ...who(c), p_shop: param(c, "id"), d: await readBody(c, body.shopPlug), p_key: key(c) })));
   app.post("/b/:business/shops/:id/close", async (c) => {
     await readBody(c, body.none);
     return c.json(await call("close_shop", { ...who(c), p_shop: param(c, "id"), p_key: key(c) }));
@@ -343,6 +361,7 @@ export function createApp(deps: Deps) {
     return c.json(await call("create_item", { ...who(c), p_location: shopId, p_item, p_count: count, p_key: key(c) }), 201);
   });
   app.get("/b/:business/stock/:id", async (c) => c.json(await call("get_item", { ...who(c), p_item: param(c, "id") })));
+  app.get("/b/:business/stock/:id/swaps", async (c) => c.json(await call("item_swaps", { ...who(c), p_item: param(c, "id") })));
   app.get("/b/:business/stock/:id/fits", async (c) => c.json(await call("item_fits", { ...who(c), p_item: param(c, "id") })));
   // Photos. The database gives the names, the files are stored, then the database puts the photo on the part.
   app.post("/b/:business/stock/:item/photos", async (c) => {
@@ -575,6 +594,15 @@ export function createApp(deps: Deps) {
       return c.json(await call("admin_set_status", { ...who(c), p_action: what, p_reason: "reason" in b ? b.reason : null, p_key: key(c) }));
     });
   }
+  /** Shops whose name or pin waits for Roam. */
+  app.get("/admin/shops-to-check", async (c) => {
+    const f = readQuery(c, query.shopsToCheck);
+    return c.json({ shops: await call("admin_shops_to_check", { p_actor: c.get("me").id, p_business: f.business ?? null }) });
+  });
+  app.post("/admin/shops-to-check", async (c) => {
+    const b = await readBody(c, body.checkShop);
+    return c.json(await call("admin_check_shop", { p_actor: c.get("me").id, p_shop: b.shopId, p_answer: b.answer, p_place: b.place ?? null, p_seen: b.seen, p_reason: b.reason ?? null, p_key: key(c) }));
+  });
   app.get("/admin/stock", async (c) => {
     const f = readQuery(c, query.adminStock);
     await limit(`find:${c.get("me").id}`, 60, 60, "That's a lot of searches. Wait a minute.");

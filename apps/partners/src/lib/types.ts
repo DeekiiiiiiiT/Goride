@@ -15,7 +15,7 @@ export type Photo = { id: string; key: string; small: string; width: number; hei
 export type Item = {
   id: string; shopId: string; name: string; brand: string | null; partNumber: string | null; condition: Condition; partType: PartType | null;
   price: number; cost?: number | null; shelfSpot: string | null; sku: string; barcode: string | null; lowStockAt: number | null;
-  onHand: number; faulty: number; /** For customers: still in the count, not free to sell. */ held: number; linked: boolean; archived: boolean; updatedAt: string; part?: CatalogPart | null;
+  onHand: number; faulty: number; /** For customers: still in the count, not free to sell. */ held: number; linked: boolean; archived: boolean; updatedAt: string; /** None left to sell: how many others in stock go in its place. */ othersFit?: number; part?: CatalogPart | null;
   photo?: Picture | null; /** Only on one part's own answer. */ photos?: Photo[]; /** Not linked, and Roam was asked. Owners and managers only. */ ask?: Ask | null; supplier?: SupplierRef | null; reorder?: boolean; ordered?: { qty: number; at: string } | null;
 };
 export type AskReason = 'number_not_found' | 'not_a_car_part' | 'wrong_maker';
@@ -45,7 +45,9 @@ export type LateLine = { itemId: string; name: string; brand: string | null; par
 export type LateSale = { id: string; shopId: string; shopClosed: boolean; at: string; sentAt: string; who: string; note: string | null; total: number; lines: LateLine[] };
 export type Sale = { id: string; at: string; /** Only when it was made offline. */ sentAt?: string | null; who: string; shopId: string; note: string | null; total: number; lines: Move[]; undoBlocked: 'already_undone' | 'has_return' | null };
 export type Hours = Record<string, [string, string] | null>;
-export type Shop = ShopRef & { address: string; phone: string; hours: Hours; lat: number | null; lng: number | null; items?: number };
+/** On Roam Plug. `shownAs`: what customers still see while a change waits. */
+export type ShopPlug = { on: boolean; whatsapp: string | null; state: 'showing' | 'waiting' | 'no' | 'no_pin' | 'off' | 'paused'; why: string | null; shownAs: string | null };
+export type Shop = ShopRef & { plug?: ShopPlug;  address: string; phone: string; hours: Hours; lat: number | null; lng: number | null; items?: number };
 export type Business = { id: string; name: string; phone: string; email: string; parish: string; status: BusinessStatus; statusReason: string | null; people: { userId: string; name: string }[] };
 export type Member = { id: string; name: string; email: string; role: Role; isMe: boolean };
 export type Invite = { id: string; email: string; role: Role; expiresAt: string; expired: boolean; sentAt: string | null };

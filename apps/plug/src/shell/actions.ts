@@ -530,17 +530,7 @@ export async function handlePlugClick(el: HTMLElement) {
   }
 
   if (path.startsWith('/parts') && /add a car/i.test(blob)) return rt.go('/garage/add');
-  if (act === 'copy') {
-    const number = (el.closest('[data-plug-screen]')?.querySelector('[data-slot="part-number"]')?.textContent || '').trim();
-    if (!number) return;
-    try {
-      await navigator.clipboard.writeText(number);
-      rt.toast('Part number copied');
-    } catch {
-      rt.toast(number);
-    }
-    return;
-  }
+  if (act === 'find-a-part') return rt.go('/parts/find');
   if (path.startsWith('/parts') && /find store|find nearby|parts map|nearby parts|parts stores/i.test(blob)) {
     sessionStorage.setItem('plug-chip', 'parts_store');
     rt.go('/explore');
@@ -548,18 +538,6 @@ export async function handlePlugClick(el: HTMLElement) {
   }
   if (path === '/parts' && /brakes/i.test(blob)) return rt.go('/parts/results?cat=Brakes');
   if (path === '/parts' && label && !/back|search/i.test(blob)) return rt.go(`/parts/results?cat=${encodeURIComponent(label)}`);
-  if (path.startsWith('/parts/results')) {
-    const screen = el.closest('[data-plug-screen]') as HTMLElement | null;
-    const partId = el.dataset.partId || (el.dataset.act?.startsWith('tier-') ? screen?.dataset.firstPart : '');
-    if (!partId) return;
-    rt.go(`/parts/${partId}`);
-    return;
-  }
-  if (path.startsWith('/parts/') && /find nearby|parts stores|directions/i.test(blob)) {
-    sessionStorage.setItem('plug-chip', 'parts_store');
-    rt.go('/explore');
-    return;
-  }
   if (/coming soon/i.test(blob)) return rt.go('/parts/soon');
 
   if (path === '/map' && el.dataset.kind) {
@@ -720,7 +698,7 @@ export async function handlePlugClick(el: HTMLElement) {
     return;
   }
   if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT') {
-    if (path !== '/search' && /search/i.test(el.getAttribute('placeholder') || '')) rt.go('/search');
+    if (path !== '/search' && /search/i.test(el.getAttribute('placeholder') || '')) rt.go(path === '/parts' ? '/parts/find' : '/search');
     return;
   }
 
