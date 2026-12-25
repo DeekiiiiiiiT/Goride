@@ -1,69 +1,58 @@
 import { useEffect } from 'react';
 import { HashRouter, Navigate, Outlet, Route, Routes, useParams } from 'react-router-dom';
 import { TestCopyBar } from '@roam/auth-client/components/TestCopyBar.tsx';
-import { AuthProvider } from './auth';
+import { AuthProvider, useAuth } from './auth';
 import { plugSend } from './api';
-import { readQueue, removeJob } from './offline';
+import { isMine, readQueue, refuseJob, removeJob } from './offline';
 import { PlugShell } from './shell/provider';
 import { PlugDeleteAccount } from './PlugDeleteAccount';
 import { AddScreen, SentScreen } from './app/Add';
 import { NearbyScreen } from './app/Nearby';
 import { CountryScreen, Door, KeepsAgreement, ResetScreen, SignInScreen, TownScreen, WelcomeScreen } from './app/Opening';
-import { MeScreen, PausedScreen, SavedScreen as SavedPlacesScreen, SearchScreen } from './app/Pages';
+import { AddVehicleScreen } from './app/AddVehicle';
+import { FuelSavedScreen, LogFuelScreen } from './app/Fuel';
+import { HistoryScreen, SpendingScreen } from './app/History';
+import { AlertSettingsScreen, AlertsScreen, MeScreen, PrivacyScreen, ReportsScreen, SettingsScreen, SupportScreen } from './app/Me';
+import { changed } from './app/mine';
+import { PausedScreen, SavedScreen, SearchScreen } from './app/Pages';
+import { PapersScreen } from './app/Papers';
+import { toast } from './app/parts';
+import { LogServiceScreen, PlanItemScreen, PlanScreen } from './app/Service';
+import { VehicleScreen } from './app/Vehicle';
 import { PlaceScreen } from './app/Place';
 import { FindTownScreen, GoScreen, RouteScreen, WaysScreen } from './app/Go';
 import { HelpNearScreen, HelpScreen as SosScreen } from './app/Help';
 import { AfterSignIn, AppShell } from './app/Shell';
 import { begin } from './app/store';
-import { GarageGate, InboxGate, PartsGate, SavedGate } from './screens/gates';
-import { ApprovedScreen } from './screens/generated/ApprovedScreen';
-import { AddVehicleMakeScreen } from './screens/generated/AddVehicleMakeScreen';
-import { ConfirmOdometerScreen } from './screens/generated/ConfirmOdometerScreen';
-import { ContributionsScreen } from './screens/generated/ContributionsScreen';
-import { DocumentReminderScreen } from './screens/generated/DocumentReminderScreen';
-import { DocumentsScreen } from './screens/generated/DocumentsScreen';
-import { FuelDetailsScreen } from './screens/generated/FuelDetailsScreen';
-import { FuelSpendScreen } from './screens/generated/FuelSpendScreen';
-import { HelpScreen } from './screens/generated/HelpScreen';
-import { HistoryScreen } from './screens/generated/HistoryScreen';
-import { LogServiceScreen } from './screens/generated/LogServiceScreen';
-import { MaintenanceScheduleScreen } from './screens/generated/MaintenanceScheduleScreen';
-import { ModelYearScreen } from './screens/generated/ModelYearScreen';
-import { NotificationSettingsScreen } from './screens/generated/NotificationSettingsScreen';
-import { OdometerScanScreen } from './screens/generated/OdometerScanScreen';
+import { PartsGate } from './screens/gates';
 import { FindPartScreen } from './screens/FindPartScreen';
 import { PartScreen } from './screens/PartScreen';
 import { PartsListScreen } from './screens/PartsListScreen';
-import { RemoveVehicleScreen } from './screens/generated/RemoveVehicleScreen';
-import { SaveErrorScreen } from './screens/generated/SaveErrorScreen';
-import { PrivacyDataScreen } from './screens/generated/PrivacyDataScreen';
-import { SavedOfflineScreen } from './screens/generated/SavedOfflineScreen';
-import { ServiceItemScreen } from './screens/generated/ServiceItemScreen';
-import { PendingPlaceScreen } from './screens/generated/PendingPlaceScreen';
-import { WithdrawScreen } from './screens/generated/WithdrawScreen';
-import { SettingsScreen } from './screens/generated/SettingsScreen';
-import { StartingOdometerScreen } from './screens/generated/StartingOdometerScreen';
-import { VehicleAddedScreen } from './screens/generated/VehicleAddedScreen';
-import { VehicleNotFoundScreen } from './screens/generated/VehicleNotFoundScreen';
-import { VehicleOverviewScreen } from './screens/generated/VehicleOverviewScreen';
 
 /** Being sent now. The pages can load again, or the signal return, before an earlier send is done. */
 const sending = new Set<string>();
 
 function SyncOffline() {
+  const { signedIn, joined } = useAuth();
   useEffect(() => {
+    if (!signedIn || !joined) return undefined;
     const flush = () => {
       if (!navigator.onLine) return;
       for (const job of readQueue()) {
-        if (sending.has(job.id)) continue;
+        if (sending.has(job.id) || job.refused || !isMine(job)) continue;
         sending.add(job.id);
-        void plugSend(job.path, 'POST', job.body).then(() => removeJob(job.id)).catch(() => undefined).finally(() => sending.delete(job.id));
+        void plugSend(job.path, 'POST', job.body).then(() => { removeJob(job.id); changed(); }).catch((err: Error & { status?: number }) => {
+          // The server said no, so sending it again won't help. A fill waits under History to be put right.
+          const no = err.status && err.status >= 400 && err.status < 500 && ![401, 408, 429].includes(err.status);
+          if (!no) return;
+          if (job.path === '/fuel-logs') { refuseJob(job.id, err.message); toast("A fill wasn't saved. See History"); } else { removeJob(job.id); toast(err.message); }
+        }).finally(() => sending.delete(job.id));
       }
     };
     window.addEventListener('online', flush);
     flush();
     return () => window.removeEventListener('online', flush);
-  }, []);
+  }, [signedIn, joined]);
   return null;
 }
 
@@ -73,10 +62,18 @@ begin();
 function OldStation() {
   return <Navigate to={`/places/${encodeURIComponent(useParams().id || '')}`} replace />;
 }
+/** Everyone has one vehicle, so its number is no longer in the address. */
+const CAR_PAGE: Record<string, string> = { schedule: 'plan', service: 'plan', 'log-service': 'service', history: 'history', spend: 'spending', documents: 'papers' };
+function OldVehicle() {
+  const page = CAR_PAGE[(useParams()['*'] || '').split('/')[0]];
+  return <Navigate to={page ? `/garage/${page}` : '/garage'} replace />;
+}
 const OLD: [string, string][] = [
   ...['/explore/*', '/filters', '/gps', '/offline', '/parish', '/admin', '/search/empty', '/places/mechanic', '/places/facility'].map((path): [string, string] => [path, '/nearby']),
   ...['/signup', '/login', '/otp', '/consent', '/profile', '/how', '/permissions'].map((path): [string, string] => [path, '/signin']),
-  ['/tolls', '/nearby?show=tolls&go=driving'], ['/account', '/me'], ['/map/*', '/add'],
+  ['/tolls', '/nearby?show=tolls&go=driving'], ['/account', '/me'], ['/contributions/*', '/me/reports'], ['/map/withdraw', '/me/reports'], ['/map/*', '/add'], ['/pending', '/nearby'],
+  ['/inbox/*', '/me/alerts'], ['/account/notifications', '/me/alert-settings'], ['/account/privacy', '/me/privacy'], ['/settings', '/me/settings'], ['/help', '/me/support'],
+  ['/garage/empty', '/garage'], ['/garage/added', '/garage'], ['/garage/add/*', '/garage/add'], ['/fuel/first', '/fuel/saved'], ['/fuel/*', '/fuel'], ['/parts/soon', '/parts'],
 ];
 
 export default function App() {
@@ -110,50 +107,33 @@ export default function App() {
             <Route path="/sos" element={<SosScreen />} />
             <Route path="/sos/:kind" element={<HelpNearScreen />} />
             <Route path="/me" element={<MeScreen />} />
-            <Route path="/saved" element={<SavedPlacesScreen />} />
+            <Route path="/saved" element={<SavedScreen />} />
+            <Route path="/me/reports" element={<ReportsScreen />} />
+            <Route path="/me/alerts" element={<AlertsScreen />} />
+            <Route path="/me/alert-settings" element={<AlertSettingsScreen />} />
+            <Route path="/me/settings" element={<SettingsScreen />} />
+            <Route path="/me/privacy" element={<PrivacyScreen />} />
+            <Route path="/me/support" element={<SupportScreen />} />
+            <Route path="/garage" element={<VehicleScreen />} />
+            <Route path="/garage/add" element={<AddVehicleScreen />} />
+            <Route path="/garage/plan" element={<PlanScreen />} />
+            <Route path="/garage/plan/:code" element={<PlanItemScreen />} />
+            <Route path="/garage/service" element={<LogServiceScreen />} />
+            <Route path="/garage/history" element={<HistoryScreen />} />
+            <Route path="/garage/spending" element={<SpendingScreen />} />
+            <Route path="/garage/papers" element={<PapersScreen />} />
+            <Route path="/garage/:id/*" element={<OldVehicle />} />
+            <Route path="/fuel" element={<LogFuelScreen />} />
+            <Route path="/fuel/saved" element={<FuelSavedScreen />} />
             <Route path="/paused" element={<PausedScreen />} />
             <Route path="*" element={<Navigate to="/nearby" replace />} />
           </Route>
-          {/* Not redone yet: Vehicle, fuel, parts, and the pages under Me. */}
+          {/* Not redone yet: Find a part. */}
           <Route element={<PlugShell><Outlet /></PlugShell>}>
-            <Route path="/fuel" element={<OdometerScanScreen />} />
-            <Route path="/fuel/confirm" element={<ConfirmOdometerScreen />} />
-            <Route path="/fuel/details" element={<FuelDetailsScreen />} />
-            <Route path="/fuel/saved" element={<SavedGate />} />
-            <Route path="/fuel/first" element={<Navigate to="/fuel/saved" replace />} />
-            <Route path="/fuel/error" element={<SaveErrorScreen />} />
-            <Route path="/fuel/offline" element={<SavedOfflineScreen />} />
-            <Route path="/garage/empty" element={<Navigate to="/garage" replace />} />
-            <Route path="/garage/:id/remove" element={<RemoveVehicleScreen />} />
-            <Route path="/garage" element={<GarageGate />} />
-            <Route path="/garage/add" element={<AddVehicleMakeScreen />} />
-            <Route path="/garage/add/model" element={<ModelYearScreen />} />
-            <Route path="/garage/add/missing" element={<VehicleNotFoundScreen />} />
-            <Route path="/garage/add/odometer" element={<StartingOdometerScreen />} />
-            <Route path="/garage/added" element={<VehicleAddedScreen />} />
-            <Route path="/garage/:id" element={<VehicleOverviewScreen />} />
-            <Route path="/garage/:id/schedule" element={<MaintenanceScheduleScreen />} />
-            <Route path="/garage/:id/service" element={<ServiceItemScreen />} />
-            <Route path="/garage/:id/log-service" element={<LogServiceScreen />} />
-            <Route path="/garage/:id/history" element={<HistoryScreen />} />
-            <Route path="/garage/:id/spend" element={<FuelSpendScreen />} />
-            <Route path="/garage/:id/documents" element={<DocumentsScreen />} />
-            <Route path="/garage/:id/documents/edit" element={<DocumentReminderScreen />} />
             <Route path="/parts" element={<PartsGate />} />
             <Route path="/parts/results" element={<PartsListScreen />} />
             <Route path="/parts/find" element={<FindPartScreen />} />
-            <Route path="/parts/soon" element={<Navigate to="/parts" replace />} />
             <Route path="/parts/:partId" element={<PartScreen />} />
-            <Route path="/contributions/approved" element={<ApprovedScreen />} />
-            <Route path="/pending" element={<PendingPlaceScreen />} />
-            <Route path="/map/withdraw" element={<WithdrawScreen />} />
-            <Route path="/contributions" element={<ContributionsScreen />} />
-            <Route path="/inbox/empty" element={<Navigate to="/inbox" replace />} />
-            <Route path="/inbox" element={<InboxGate />} />
-            <Route path="/account/notifications" element={<NotificationSettingsScreen />} />
-            <Route path="/account/privacy" element={<PrivacyDataScreen />} />
-            <Route path="/settings" element={<SettingsScreen />} />
-            <Route path="/help" element={<HelpScreen />} />
           </Route>
         </Routes>
       </HashRouter>

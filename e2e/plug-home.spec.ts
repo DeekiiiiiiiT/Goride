@@ -50,10 +50,10 @@ test('signed-in sections answer with the person own data or an empty state', asy
     await route.fallback();
   });
   await page.goto('/#/garage');
-  await expect(page.getByText(/No cars yet|Add a car|Your garage|Garage/i).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Add your vehicle' })).toBeVisible();
   await page.goto('/#/parts');
   await expect(page.locator('[data-plug-screen]').first()).toBeVisible();
-  await page.goto('/#/contributions');
-  await expect(page.getByText(/No places yet|Pending|Approved|Waiting/i).first()).toBeVisible();
-  expect(hits.some((hit) => hit.includes('/garage') || hit.includes('/contributions') || hit.includes('/flags'))).toBe(true);
+  await page.goto('/#/me/reports');
+  await expect(page.getByRole('heading', { name: 'Nothing sent yet' })).toBeVisible();
+  expect(hits.includes('GET /my-vehicle') && hits.includes('GET /me/reports')).toBe(true);
 });

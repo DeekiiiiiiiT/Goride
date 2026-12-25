@@ -9,6 +9,7 @@ import { Btn, Failed, Icon, LinkBtn, Marked, Round, Say, Screen, SearchField, Ti
 import { useSaved, useSavedThings } from './saved';
 import { shareLink } from './share';
 import { agoLabel, useServer } from './spots';
+import { wayTo } from './settings';
 import { centreOf, keep, locate, read, usePackOf, useRoad, type Town } from './store';
 import { checkedOn, ends, FareWrong, lineOf, nearest, Stops, SuggestRoute, TaxiTile, TripRow, tripPath, type Stop, type Trip } from './trips';
 
@@ -21,7 +22,7 @@ const q = (o: Record<string, string | null | undefined>) => { const p = new URLS
 const findPath = (what: 'from' | 'to', o: { from?: string | null; to?: string | null } = {}) => `/go/find?${q({ for: what, ...o })}`;
 const waysPath = (from: string, to: string) => `/go/ways?${q({ from, to })}`;
 /** A trip on the ground: which way to go is for the phone's own maps. */
-const mapsTo = (to: Pin, from?: Pin | null) => `https://www.google.com/maps/dir/?api=1&destination=${to.lat},${to.lng}${from ? `&origin=${from.lat},${from.lng}` : ''}`;
+const mapsTo = (to: Pin, from?: Pin | null) => wayTo(to, { from });
 
 const RECENT = 'plug-recent-towns';
 const recent = (code: string | null) => (read<(Town & { code: string })[]>(RECENT) || []).filter((t) => t.code === code);

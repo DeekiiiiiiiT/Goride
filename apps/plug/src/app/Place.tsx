@@ -10,10 +10,11 @@ import { share } from './share';
 import { SuggestRoute, TripRow } from './trips';
 import { ShopPage } from './Shop';
 import { fuelSigns, useServer, type Spot } from './spots';
+import { wayTo } from './settings';
 import { read, usePackOf, useRoad } from './store';
 
 /** The phone's own maps: they know the real way and the real time. */
-export const directions = (at: Pin, onFoot: boolean) => `https://www.google.com/maps/dir/?api=1&destination=${at.lat},${at.lng}&travelmode=${onFoot ? 'walking' : 'driving'}`;
+export const directions = (at: Pin, onFoot: boolean) => wayTo(at, { walk: onFoot });
 export const Gone = ({ shop }: { shop?: boolean }) => { const navigate = useNavigate(); return <Screen name="place-gone" title={shop ? 'Shop' : 'Place'} back="/nearby"><Say look={shop ? lookOf('parts_store') : { icon: 'round-pushpin', tint: 'slate' }} title={shop ? "This shop isn't on Roam Plug" : "This place isn't on Roam Plug"}><Btn kind="second" onClick={() => navigate(shop ? '/nearby?show=parts&go=driving' : '/nearby')}>{shop ? 'See parts stores' : "See what's near"}</Btn></Say></Screen>; };
 
 export function PlaceScreen() {

@@ -6,7 +6,8 @@ import type { Look } from './kinds';
 export function Icon({ name, fill }: { name: string; fill?: boolean }) {
   // Not in the icon font.
   if (name === 'bookmark') return <svg aria-hidden="true" className="rp-ico rp-svg" width="1em" height="1em" viewBox="0 0 24 24" fill={fill ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z" /></svg>;
-  return <span aria-hidden="true" className="material-symbols-outlined rp-ico" style={fill ? { fontVariationSettings: "'FILL' 1" } : undefined}>{name}</span>;
+  const turned = name === 'expand_less' ? 'expand_more' : name === 'chevron_left' ? 'chevron_right' : null;
+  return <span aria-hidden="true" className="material-symbols-outlined rp-ico" style={fill ? { fontVariationSettings: "'FILL' 1" } : turned ? { transform: 'rotate(180deg)' } : undefined}>{turned || name}</span>;
 }
 export const Picture = ({ icon }: { icon: string }) => <img src={`${import.meta.env.BASE_URL}icons/places/${icon}.svg`} alt="" draggable={false} />;
 export const Tile = ({ look, size = '' }: { look: Pick<Look, 'icon' | 'tint'>; size?: '' | 's28' | 's56' | 's64' }) => <span aria-hidden="true" className={`rp-tile ${size}`} style={{ background: `var(--${look.tint})` }}><Picture icon={look.icon} /></span>;

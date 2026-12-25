@@ -107,6 +107,7 @@ on:
       - 'supabase/tests/plug_shops_country_checks.sql'
       - 'supabase/tests/plug_nearby_checks.sql'
       - 'supabase/tests/plug_routes_checks.sql'
+      - 'supabase/tests/plug_vehicle_checks.sql'
       - 'supabase/migrations/*_partners_*.sql'
       - 'supabase/migrations/*_plug_store_stock*.sql'
       - 'supabase/migrations/*_plug_photos_results*.sql'
@@ -114,6 +115,7 @@ on:
       - 'supabase/migrations/*_plug_shops_country*.sql'
       - 'supabase/migrations/*_plug_nearby*.sql'
       - 'supabase/migrations/*_plug_routes*.sql'
+      - 'supabase/migrations/*_plug_me_and_vehicle*.sql'
       - 'supabase/migrations/20261125135228_fuel_photo_read_queue.sql'
       - 'supabase/migrations/20261118182336_toll_screen_reads_disputes.sql'
       - 'packages/toll-core/src/v2/weekRuleCases.json'
@@ -221,6 +223,7 @@ on:
       - 'supabase/tests/plug_shops_country_checks.sql'
       - 'supabase/tests/plug_nearby_checks.sql'
       - 'supabase/tests/plug_routes_checks.sql'
+      - 'supabase/tests/plug_vehicle_checks.sql'
       - 'supabase/migrations/*_partners_*.sql'
       - 'supabase/migrations/*_plug_store_stock*.sql'
       - 'supabase/migrations/*_plug_photos_results*.sql'
@@ -228,6 +231,7 @@ on:
       - 'supabase/migrations/*_plug_shops_country*.sql'
       - 'supabase/migrations/*_plug_nearby*.sql'
       - 'supabase/migrations/*_plug_routes*.sql'
+      - 'supabase/migrations/*_plug_me_and_vehicle*.sql'
       - 'supabase/migrations/20261125135228_fuel_photo_read_queue.sql'
       - 'supabase/migrations/20261118182336_toll_screen_reads_disputes.sql'
       - 'packages/toll-core/src/v2/weekRuleCases.json'
@@ -420,3 +424,5 @@ jobs:
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/plug_nearby_checks.sql
           docker cp supabase/tests/plug_routes_checks.sql "$db_container":/tmp/plug_routes_checks.sql
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/plug_routes_checks.sql
+          docker cp supabase/tests/plug_vehicle_checks.sql "$db_container":/tmp/plug_vehicle_checks.sql
+          docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/plug_vehicle_checks.sql

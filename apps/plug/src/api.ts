@@ -57,8 +57,18 @@ export async function plugSend<T>(path: string, method: string, payload?: unknow
     headers: supabaseAnonFunctionHeaders(await authHeaders()),
     body: payload === undefined ? undefined : JSON.stringify(payload),
   });
+  return plugAnswer<T>(response);
+}
+/** A photo or a PDF, for the signed-in person. */
+export async function plugSendForm<T>(path: string, form: FormData, signal?: AbortSignal): Promise<T> {
+  await joinGate;
+  const { 'Content-Type': _json, ...headers } = supabaseAnonFunctionHeaders(await authHeaders()) as Record<string, string>;
+  return plugAnswer<T>(await fetch(`${explorer}${path}`, { method: 'POST', headers, body: form, signal }));
+}
+/** What the server said, or its words as an error. `body` holds the rest of what it said. */
+async function plugAnswer<T>(response: Response): Promise<T> {
   const body = await response.json();
-  if (!response.ok) throw Object.assign(new Error(body.error || 'Could not save that'), { status: response.status });
+  if (!response.ok) throw Object.assign(new Error(body.error || 'Could not save that'), { status: response.status, body });
   return body as T;
 }
 

@@ -1,0 +1,74 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../auth';
+import { plugSend } from '../api';
+import { isMine, readQueue, type OfflineJob } from '../offline';
+import { errText } from './account';
+import { TabPage } from './BottomBar';
+import { setHasCar } from './car';
+import { money } from './country';
+import { Bell, NeedsAccount } from './Me';
+import { changed, useMine } from './mine';
+import { Btn, Failed, Field, Icon, Round, Say, Screen, Sheet, Tile, toast, useSheet, Waiting } from './parts';
+import { kmLabel, type Unit } from './settings';
+import { useRoad } from './store';
+import { carLine, carName, dayOf, daysTo, dueChip, months, ours, paperChip, rateLabel, type Mine, type MyVehicle } from './carBook';
+
+export const useVehicle = () => useMine<MyVehicle>('/my-vehicle', 'vehicle');
+export const useUnit = (): Unit => useRoad().pack?.distanceUnit || 'km';
+/** Fills still on this phone: waiting for signal, or refused and waiting to be put right. */
+export function useWaitingFills(vehicleId?: string): OfflineJob[] {
+  const look = () => readQueue().filter((j) => j.path === '/fuel-logs' && isMine(j) && (!vehicleId || (j.body as { vehicleId?: string }).vehicleId === vehicleId));
+  const [jobs, setJobs] = useState(look);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { const tell = () => setJobs(look()); tell(); window.addEventListener('plug-waiting', tell); return () => window.removeEventListener('plug-waiting', tell); }, [vehicleId]);
+  return jobs;
+}
+const CAR = { icon: 'automobile', tint: 'blue' } as const;
+const NoCar = () => { const navigate = useNavigate(); return <Say look={CAR} title="Add your vehicle"><p>Have your fitness and registration with you</p><Btn icon="add" onClick={() => navigate('/garage/add')}>Add a vehicle</Btn></Say>; };
+/** A page about the vehicle: signed out, no vehicle, couldn't load and loading are the same on each. */
+export function CarScreen({ name, title, at, right, foot, back = '/garage', children }: { name: string; title: string; at: string; right?: (mine: Mine) => ReactNode; foot?: (mine: Mine) => ReactNode; back?: string; children: (mine: Mine) => ReactNode }) {
+  const got = useVehicle(); const mine = got.data?.vehicle ? got.data as Mine : null; const ready = Boolean(got.data || got.failed || got.out);
+  return (
+    <Screen name={name} title={title} back={back} ready={ready} right={mine ? right?.(mine) : undefined} foot={mine ? foot?.(mine) : undefined}>
+      {got.out ? <NeedsAccount at={at} title="Sign in to see your vehicle" icon="directions_car" /> : mine ? <>{got.saved ? <Old /> : null}{children(mine)}</> : got.data ? <NoCar /> : got.failed ? <Failed title="Couldn't load your vehicle" again={got.again} /> : <Waiting label="Loading your vehicle" tall={84} />}
+    </Screen>
+  );
+}
+const Old = () => <p className="rp-chip" role="status" style={{ marginBottom: 12 }}><Icon name="cloud_off" />No signal. This is what we saved</p>;
+
+export function VehicleScreen() {
+  const navigate = useNavigate(); const got = useVehicle(); const mine = got.data?.vehicle ? got.data as Mine : null; const sheet = useSheet<'edit' | 'remove'>(); const { cutOff } = useAuth(); const { pack } = useRoad(); const unit = useUnit(); const waiting = useWaitingFills(mine?.vehicle.id);
+  useEffect(() => { if (got.data && !got.saved) setHasCar(Boolean(got.data.vehicle)); }, [got.data, got.saved]);
+  const right = <><Bell />{mine && !cutOff ? <Round icon="more_vert" kind="soft" label="Edit or remove" onClick={() => sheet.show('edit')} /> : null}</>;
+  const body = () => {
+    if (got.out) return <NeedsAccount at="/garage" title="Sign in to see your vehicle" icon="directions_car" />;
+    if (got.failed) return <Failed title="Couldn't load your vehicle" again={got.again} />;
+    if (!got.data) return <Waiting label="Loading your vehicle" tall={100} />;
+    if (!mine) return <NoCar />;
+    const car = mine.vehicle, month = months(mine).get(dayOf().slice(0, 7)), first = mine.papers.filter((p) => p.due_on).sort((a, b) => a.due_on!.localeCompare(b.due_on!))[0], chip = first && daysTo(first.due_on!) <= 30 ? paperChip(first.due_on) : null, refused = waiting.filter((j) => j.refused).length;
+    return <>
+      {got.saved ? <Old /> : null}
+      <section className="rp-card rp-drive" aria-label="Your vehicle"><Tile look={CAR} size="s64" /><span className="mid"><h2 className="rp-name" style={{ fontSize: 20, margin: 0 }} data-live-name="">{carName(car)}</h2>{car.nickname ? <span className="rp-sub">{carLine(car)}</span> : null}<span className="rp-km">{car.odometer == null ? 'No odometer yet' : kmLabel(car.odometer, unit)}</span></span></section>
+      {waiting.length ? <button type="button" className="rp-card rp-alert" onClick={() => navigate('/garage/history')}><Tile look={{ icon: 'fuel-pump', tint: refused ? 'red' : 'amber' }} /><span className="mid"><span className="rp-name">{refused ? `${refused} ${refused === 1 ? 'fill needs' : 'fills need'} fixing` : `${waiting.length} ${waiting.length === 1 ? 'fill' : 'fills'} waiting for signal`}</span></span><Icon name="chevron_right" /></button> : null}
+      <section className="rp-card" aria-label="Next up"><h2>{car.adding ? "We're adding your car" : 'Next up'}</h2>
+        {car.adding ? <p className="rp-sub">Its service plan comes when it's ready. You can log fuel and service now.</p> : mine.plan.length ? <><ol className="rp-next">{mine.plan.slice(0, 3).map((d) => { const c = dueChip(d, unit); return <li key={d.code} className={d.state}><i aria-hidden="true" /><button type="button" onClick={() => navigate(`/garage/plan/${d.code}`)}><b>{ours(d.name)}</b><span className={`rp-chip ${c.kind}`}>{c.text}</span></button></li>; })}</ol><Btn kind="second wide" onClick={() => navigate('/garage/plan')}>Service plan</Btn></> : <p className="rp-sub">There's no service plan for this car yet</p>}
+      </section>
+      <button type="button" className="rp-card rp-alert" onClick={() => navigate('/garage/spending')}><Tile look={{ icon: 'fuel-pump', tint: 'red' }} size="s56" /><span className="mid"><span className="rp-sub" style={{ margin: 0 }}>Fuel this month</span><b className="rp-big">{money(month?.fuel || 0, pack)}</b><span className="rp-sub">{month?.fills ? `${month.fills} ${month.fills === 1 ? 'fill' : 'fills'}${month.rate ? ` · ${rateLabel(month.rate, unit)} ${unit} per litre` : ''}` : 'No fills yet'}</span></span></button>
+      <div className="rp-grid3" style={{ margin: '12px 0' }}>{([['History', 'receipt', 'slate', '/garage/history'], ['Spending', 'bar-chart', 'blue', '/garage/spending'], ['Papers', 'identification-card', 'green', '/garage/papers']] as const).map(([label, icon, tint, to]) => <button key={label} type="button" className="rp-card rp-topic" onClick={() => navigate(to)}><Tile look={{ icon, tint }} />{label}{label === 'Papers' && chip ? <span className={`rp-chip ${chip.kind}`}>{chip.text}</span> : null}</button>)}</div>
+      <Btn kind="second wide" icon="search" onClick={() => navigate(car.catalogId ? '/parts' : '/parts/find')}>Find a part</Btn>
+      {sheet.open === 'edit' ? <EditSheet mine={mine} onClose={sheet.close} onRemove={() => sheet.show('remove')} /> : sheet.open === 'remove' ? <RemoveSheet mine={mine} onClose={sheet.close} /> : null}
+    </>;
+  };
+  return <TabPage tab="vehicle" name="vehicle" title="Vehicle" right={right} ready={Boolean(got.data || got.failed || got.out)} foot={mine ? <><Btn icon="add" onClick={() => navigate('/fuel')}>Log fuel</Btn><Btn kind="second" onClick={() => navigate('/garage/service')}>Log service</Btn></> : undefined}>{body()}</TabPage>;
+}
+function EditSheet({ mine, onClose, onRemove }: { mine: Mine; onClose: () => void; onRemove: () => void }) {
+  const [name, setName] = useState(mine.vehicle.nickname || ''); const [busy, setBusy] = useState(false);
+  const save = async () => { setBusy(true); try { await plugSend(`/vehicles/${mine.vehicle.id}`, 'PATCH', { nickname: name.trim() }); changed(); toast('Saved'); onClose(); } catch (err) { toast(errText(err)); setBusy(false); } };
+  return <Sheet title="Edit vehicle" onClose={onClose} foot={<Btn busy={busy} onClick={() => { void save(); }}>Save</Btn>}><div className="rp-usual" style={{ marginBottom: 16, justifyContent: 'flex-start', padding: 12 }}><Tile look={CAR} /><b style={{ padding: 0 }}>{carLine(mine.vehicle) || 'My vehicle'}</b></div><Field label="Nickname" value={name} onChange={setName} max={40} /><Btn kind="danger wide" icon="delete" onClick={onRemove}>Remove vehicle</Btn></Sheet>;
+}
+function RemoveSheet({ mine, onClose }: { mine: Mine; onClose: () => void }) {
+  const navigate = useNavigate(); const [busy, setBusy] = useState(false);
+  const remove = async () => { setBusy(true); try { await plugSend(`/vehicles/${mine.vehicle.id}`, 'DELETE'); setHasCar(false); changed(); for (const k of ['plug-vehicle', 'plug-catalog', 'plug-year', 'plug-make', 'plug-model']) sessionStorage.removeItem(k); navigate('/me', { replace: true }); toast('Vehicle removed'); } catch (err) { toast(errText(err)); setBusy(false); } };
+  return <Sheet title={`Remove ${carName(mine.vehicle)}?`} onClose={onClose} foot={<><Btn kind="second" onClick={onClose}>Keep it</Btn><Btn kind="danger" busy={busy} onClick={() => { void remove(); }}>Remove</Btn></>}><p>Its reminders stop. Your fuel history stays.</p></Sheet>;
+}

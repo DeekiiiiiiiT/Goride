@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { publicGet } from '../api';
 import { clockCountry, inBox, type Country, type Pack, type Pin } from './country';
+import { getChosen, onChosen } from './settings';
 
 /** Where the person is and which country they look at. Kept on the phone only. There is never a made-up location: no phone location and no town chosen means we don't know. */
 export type Town = Pin & { id: string; name: string; area: string | null };
@@ -25,14 +26,17 @@ export function keep(key: string, value: unknown): boolean { try { if (value == 
 
 const K = { mode: 'plug-driving', town: 'plug-town', code: 'plug-country', list: 'plug-countries', pack: (code: string) => `plug-pack-${code}`, asked: 'plug-country-asked' };
 const code0 = read<string>(K.code);
+/** The country's pack, in the distance they chose. */
+const mine = <T extends Pack | null>(pack: T): T => { const { unit } = getChosen(); return pack && unit && unit !== pack.distanceUnit ? { ...pack, distanceUnit: unit } : pack; };
 let state: State = {
   driving: read<boolean>(K.mode) === true, fix: null, fixState: 'idle', town: read<Town>(K.town), countries: read<Country[]>(K.list), countriesFailed: false,
-  code: code0, pack: code0 ? read<Pack>(K.pack(code0)) : null, packFailed: false, away: null, moved: null,
+  code: code0, pack: mine(code0 ? read<Pack>(K.pack(code0)) : null), packFailed: false, away: null, moved: null,
 };
 const heard = new Set<() => void>();
 function set(next: Partial<State>) { state = { ...state, ...next }; heard.forEach((tell) => tell()); }
 export const getRoad = () => state;
 export const useRoad = () => useSyncExternalStore((tell) => { heard.add(tell); return () => heard.delete(tell); }, getRoad);
+onChosen(() => { if (state.pack && getChosen().unit) set({ pack: mine(state.pack) }); });
 /** For the few places that write money or phone numbers outside a screen. */
 export const currentPack = () => state.pack;
 /** Only for tests. */
@@ -46,14 +50,14 @@ export function setTown(town: Town | null) { keep(K.town, town); set({ town }); 
 export function chooseCountry(code: string) {
   if (code !== state.code) setTown(null);
   keep(K.code, code); keep(K.asked, null);
-  set({ code, pack: read<Pack>(K.pack(code)), away: null, moved: null });
+  set({ code, pack: mine(read<Pack>(K.pack(code))), away: null, moved: null });
   void loadPack(code);
 }
 async function loadPack(code: string) {
   try {
     const { country } = await publicGet<{ country: Pack }>(`/countries/${code}`);
     keep(K.pack(code), country);
-    if (state.code === code) set({ pack: country, packFailed: false });
+    if (state.code === code) set({ pack: mine(country), packFailed: false });
   } catch { if (state.code === code) set({ packFailed: !state.pack }); }
 }
 /** Which country, once we know the live ones and whether the phone says where it is. */
@@ -128,5 +132,5 @@ export function usePackOf(code: string | null | undefined): Pack | null {
     void packs.get(code)!.then((p) => { if (on) setOther(p); });
     return () => { on = false; };
   }, [code, same]);
-  return same ? here : other?.code === code ? other : null;
+  return same ? here : other?.code === code ? mine(other) : null;
 }

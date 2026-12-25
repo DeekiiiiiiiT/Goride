@@ -1751,6 +1751,9 @@ importers:
       leaflet.markercluster:
         specifier: ^1.5.3
         version: 1.5.3(leaflet@1.9.4)
+      pdfjs-dist:
+        specifier: '*'
+        version: 5.7.284
       react:
         specifier: ^18.3.1
         version: 18.3.1

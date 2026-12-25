@@ -13,16 +13,12 @@ export async function ownVehicle(sb: SupabaseClient, userId: string, vehicleId: 
   return data as OwnVehicle | null;
 }
 
-/** Takes a vehicle out of the garage. Its reminders stop; its fuel, odometer and service history stays. */
+/** Takes a vehicle out of the garage. Its reminders stop and its plate, chassis and engine number are wiped, all in one step; its fuel, odometer and service history stays. */
 export async function removeVehicle(sb: SupabaseClient, userId: string, vehicleId: string): Promise<boolean> {
-  if (!(await ownVehicle(sb, userId, vehicleId))) return false;
-  // Reminders first: if either step fails, the vehicle is still there and Remove can be pressed again.
-  const { error: reminderError } = await sb.schema("explorer").from("reminder").delete().eq("vehicle_id", vehicleId).eq("user_id", userId);
-  if (reminderError) throw reminderError;
-  const { error } = await sb.schema("explorer").from("user_vehicle").update({ removed_at: new Date().toISOString() })
-    .eq("id", vehicleId).eq("user_id", userId).is("removed_at", null);
+  if (!/^[0-9a-f-]{36}$/i.test(vehicleId)) return false;
+  const { data, error } = await sb.schema("explorer").rpc("remove_vehicle", { p_user: userId, p_id: vehicleId });
   if (error) throw error;
-  return true;
+  return data === true;
 }
 
 /**

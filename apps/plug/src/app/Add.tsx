@@ -8,6 +8,7 @@ import { ADD_LABEL, ADD_TYPES, ASK_HERE, HERE_LOOK, lookOf } from './kinds';
 import { PinMap } from './map';
 import { NoLocation } from './Nearby';
 import { Btn, Field, Icon, Pill, Round, Screen, Tick, Tile, toast, Waiting } from './parts';
+import { smaller } from './photo';
 import { getRoad, keep, locate, read, useRoad } from './store';
 
 /** What has been filled in so far. It stays on the phone until it's sent, through a lost signal, a sign-in or closing the app. */
@@ -19,13 +20,6 @@ const CLOSE_ENOUGH = 100;
 let photoHeld: string | null = null;
 const label = (type: string) => ADD_LABEL[type] || lookOf(type).label;
 
-/** A smaller copy, drawn afresh: the place and time a camera hides in a photo aren't in it. */
-async function smaller(file: File): Promise<string> {
-  const picture = await createImageBitmap(file); const by = Math.min(1, 1280 / Math.max(picture.width, picture.height));
-  const canvas = document.createElement('canvas'); canvas.width = Math.max(1, Math.round(picture.width * by)); canvas.height = Math.max(1, Math.round(picture.height * by));
-  canvas.getContext('2d')!.drawImage(picture, 0, 0, canvas.width, canvas.height);
-  return canvas.toDataURL('image/jpeg', 0.8);
-}
 const Steps = ({ at }: { at: number }) => <div className="rp-steps" role="img" aria-label={`Step ${at} of 3`}>{[1, 2, 3].map((n) => [n > 1 ? <u key={`l${n}`} className={n <= at ? 'done' : ''} /> : null, <i key={n} className={`${n <= at ? 'done' : ''} ${n === at ? 'now' : ''}`} />])}</div>;
 
 export function AddScreen() {

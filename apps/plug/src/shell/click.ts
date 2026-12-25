@@ -248,7 +248,7 @@ export function odometerWarning(reading: number): string | null {
 
 export function sectionFlag(path: string): string | null {
   if (path === '/paused') return null;
-  if (path.includes('/documents')) return 'plug.documents';
+  if (path.includes('/documents') || path === '/garage/papers') return 'plug.documents';
   if (path.startsWith('/garage')) return 'plug.garage';
   if (path.startsWith('/fuel')) return 'plug.fuel_log';
   if (path.startsWith('/parts')) return 'plug.parts';

@@ -76,6 +76,9 @@ export async function standIn(page: Page, options?: { role?: string; persist?: b
     }, sessionBody(role));
   }
   const vehicles: Array<Record<string, unknown>> = [];
+  let mine: Record<string, unknown> | null = null;
+  const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+  const FIELDS = { plate: '7421 KP', make: 'Toyota', model: 'Roomy', year: '2019', color: 'White', chassis: 'M900A-0612345', ends: day(200) };
   const pins: Array<Record<string, unknown>> = [];
   await page.addInitScript(() => {
     sessionStorage.setItem('plug-lat', '18.0128');
@@ -209,7 +212,21 @@ export async function standIn(page: Page, options?: { role?: string; persist?: b
       await route.fulfill({ json: { vehicles } });
       return;
     }
+    if (path === '/my-vehicle') {
+      await route.fulfill({ json: mine ? { vehicle: mine, plan: [{ code: 'oil', name: 'Oil change', km: 5000, months: 6, lastOn: null, lastKm: null, dueOn: day(100), dueKm: 5210, leftKm: 5000, leftDays: 100, state: 'ok' }], services: [], fills: [], papers: [{ id: 'r1', kind: 'fitness', label: null, due_on: day(200), remind_days: [30, 7, 0] }] } : { vehicle: null } });
+      return;
+    }
+    if (path === '/vehicle-papers/read') { await route.fulfill({ json: { id: '22222222-2222-4222-8222-222222222222', fields: FIELDS, check: [] } }); return; }
+    if (path === '/vehicle-papers/check') { await route.fulfill({ json: { car: { ...FIELDS, year: 2019, fuel: 'Petrol', fitness_ends: day(200), registration_ends: day(150) }, matches: [{ id: 'var-1', make: 'Toyota', model: 'Roomy', from_year: 2016, to_year: null, cc: 996, fuel: 'Petrol', body: null, chassis_code: 'M900A', trim_name: null }] } }); return; }
+    if (path === '/me/summary') { await route.fulfill({ json: { unread: 0, saved: 0, reports: pins.length } }); return; }
+    if (path === '/me/alerts') { await route.fulfill({ json: { rows: [] } }); return; }
+    if (path === '/me/alert-settings') { await route.fulfill({ json: { service: true, papers: true, reports: true, news: false } }); return; }
+    if (path === '/me/reports') { await route.fulfill({ json: { rows: pins.map((p) => ({ kind: 'place', id: p.id, title: p.name, what: null, type: 'mechanic_garage', created_at: new Date().toISOString(), state: 'waiting', reason: null, link: null })) } }); return; }
+    if (path.startsWith('/me/reports/') && method === 'DELETE') { pins.splice(0); await route.fulfill({ json: { ok: true } }); return; }
+    if (path === '/fuel-logs' && method === 'POST') { await route.fulfill({ json: { station: 'Total Half Way Tree', previousOdometer: null, nextService: null, kmPerLitre: null } }); return; }
+    if (path === '/services' && method === 'POST') { await route.fulfill({ json: { id: 's1', receipt: false, nextServiceOn: null } }); return; }
     if (path.startsWith('/vehicles') && method === 'POST') {
+      mine = { id: 'car-1', nickname: null, year: 2019, make: 'Toyota', model: 'Roomy', plate: '7421 KP', chassis: 'M900A-0612345', color: 'White', fuel: 'Petrol', cc: 996, body: null, grade: 'e10_87', catalogId: 'var-1', adding: false, scanned: true, odometer: 210, kmADay: null, addedOn: day(0) };
       const vehicle = { id: 'car-1', catalog_variant_id: 'var-1', nickname: '2019 Toyota Roomy', make: 'Toyota', model: 'Roomy', year: 2019 };
       vehicles.splice(0, vehicles.length, vehicle);
       await route.fulfill({ json: { vehicle } });

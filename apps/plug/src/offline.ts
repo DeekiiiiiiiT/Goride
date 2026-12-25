@@ -26,7 +26,13 @@ export function readStationCache(): CachedStation[] {
   }
 }
 
-export type OfflineJob = { id: string; path: string; body: unknown; at: string };
+export type OfflineJob = { id: string; path: string; body: unknown; at: string; /** Whose it is: it's never sent for someone else who signs in on this phone. */ who?: string; /** Why the server said no. It waits for the person to put it right. */ refused?: string };
+/** Kept on the phone, so a fill saved after the app opens with no signal still has its owner. Empty only once someone has signed out. */
+const WHO = 'roam-plug-who';
+let who = ''; try { who = localStorage.getItem(WHO) || ''; } catch { /* private mode */ }
+export const whoIsIn = (userId: string) => { if (who === userId) return; who = userId; try { if (userId) localStorage.setItem(WHO, userId); else localStorage.removeItem(WHO); } catch { /* private mode */ } window.dispatchEvent(new Event('plug-waiting')); };
+export const isMine = (job: OfflineJob) => !job.who || job.who === who;
+const put = (jobs: OfflineJob[]) => { localStorage.setItem(KEY, JSON.stringify(jobs)); window.dispatchEvent(new Event('plug-waiting')); };
 
 export function readQueue(): OfflineJob[] {
   try {
@@ -37,11 +43,14 @@ export function readQueue(): OfflineJob[] {
 }
 
 export function enqueue(path: string, body: unknown): OfflineJob {
-  const job = { id: crypto.randomUUID(), path, body, at: new Date().toISOString() };
-  localStorage.setItem(KEY, JSON.stringify([...readQueue(), job]));
+  const job = { id: crypto.randomUUID(), path, body, at: new Date().toISOString(), ...(who ? { who } : {}) };
+  put([...readQueue(), job]);
   return job;
 }
 
 export function removeJob(id: string) {
-  localStorage.setItem(KEY, JSON.stringify(readQueue().filter((job) => job.id !== id)));
+  put(readQueue().filter((job) => job.id !== id));
+}
+export function refuseJob(id: string, refused: string) {
+  put(readQueue().map((job) => (job.id === id ? { ...job, refused } : job)));
 }

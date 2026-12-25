@@ -20,7 +20,7 @@ function iconNames(folder: string, names = new Set<string>()): Set<string> {
     for (const line of text.split("\n").filter((l) => /const (TABS|WHATS)\b/.test(l))) for (const m of line.matchAll(/['"], '([a-z_]+)'(?:\]|, '\/)/g)) names.add(m[1]);
     for (const m of text.matchAll(/icon\w*\.textContent = ([^;]+);/gi)) for (const n of m[1].matchAll(/[?:]\s*'([a-z_0-9]+)'/g)) names.add(n[1]);
   }
-  names.delete("bookmark"); // drawn in the app, not from the icon file
+  for (const name of ["bookmark", "expand_less", "chevron_left"]) names.delete(name); // drawn in the app, not from the icon file
   return names;
 }
 
@@ -33,7 +33,7 @@ function databaseIcons(): string[] {
 
 test("every icon is in the icon file", async ({ page }) => {
   const names = [...new Set([...iconNames(join(process.cwd(), "apps/plug/src")), ...databaseIcons()])];
-  expect(names).toEqual(expect.arrayContaining(["inbox", "sos", "tire_repair", "route", "edit_location", "tune"]));
+  expect(names).toEqual(expect.arrayContaining(["sos", "tire_repair", "route", "tune", "photo_camera", "receipt_long"]));
   await page.goto("/#/welcome");
   const missing = await page.evaluate(async (all) => {
     await document.fonts.load("40px 'Material Symbols Outlined'");
@@ -44,7 +44,7 @@ test("every icon is in the icon file", async ({ page }) => {
   expect(missing).toEqual([]);
 });
 
-for (const [route, words, icon] of [["/garage", "No vehicles yet", "directions_car"], ["/inbox", "Nothing waiting", "inbox"]]) {
+for (const [route, words, icon] of [["/garage", "Sign in to see your vehicle", "directions_car"], ["/me/alerts", "Sign in to get alerts", "notifications"]]) {
   test(`the empty page ${route} shows its icon, and no broken picture`, async ({ page }) => {
     await standIn(page);
     await page.goto(`/#${route}`);

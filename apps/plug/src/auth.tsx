@@ -3,6 +3,8 @@ import type { Session } from '@supabase/supabase-js';
 import { hasSavedSignIn, openPlugOAuthPage, plugRedirectTo, signInReachable, supabasePlugApp } from './authClient';
 import { PLUG_FLAGS, type PlugFlag, sectionEnabled } from '@roam/plug-core';
 import { PLUG_FLAGS_OPEN } from './config';
+import { forgetMine } from './mineCopy';
+import { whoIsIn } from './offline';
 import { holdPlugCalls, plugSend, releasePlugCalls } from './api';
 
 /** Signed in, but Plug can't be opened: no signal, or the server is down. Never a reason to sign out. */
@@ -20,6 +22,7 @@ type AuthValue = {
   signedIn: boolean;
   joined: boolean;
   displayName: string | null;
+  setDisplayName: (name: string) => void;
   joinError: string | null;
   cutOff: CutOff | null;
   retrying: boolean;
@@ -88,6 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   if (!ready || (userId && !joined && !joinError)) holdPlugCalls();
   useEffect(() => {
     if (!ready) return;
+    whoIsIn(userId);
     if (!userId) {
       wasCut.current = false;
       setCutOff(null);
@@ -175,6 +179,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signedIn: Boolean(session),
     joined,
     displayName,
+    setDisplayName,
     joinError,
     cutOff,
     retrying,
@@ -185,6 +190,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     flagOn: (flag) => !flagsLoaded || sectionEnabled(flag, flags[flag], false) || PLUG_FLAGS_OPEN,
     signOut: async () => {
       await supabasePlugApp.auth.signOut();
+      forgetMine();
     },
     continueWithGoogle: async () => {
       const { data, error } = await supabasePlugApp.auth.signInWithOAuth({

@@ -4,8 +4,9 @@ import App from './App';
 import { initPlugNative, settlePlugAuth } from './authClient';
 import './icons.css';
 import './index.css';
+import { dress } from './app/settings';
 
-if (localStorage.getItem('plug-theme') === 'dark') document.documentElement.classList.add('dark');
+dress();
 
 const PLUG_AUTH_STARTUP_MS = navigator.onLine ? 5000 : 500;
 await Promise.race([
