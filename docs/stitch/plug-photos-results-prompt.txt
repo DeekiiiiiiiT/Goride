@@ -1,0 +1,122 @@
+Shop photos and store results (docs/plans/plug-store-stock.md section 15). 10 screens in 3 projects. Paste one screen at a time.
+
+
+==================== ROAM PLUG PARTNERS, PHONE ====================
+
+SCREEN 78 — Roam Plug results
+Same Roam Plug Partners phone frame, colours and smoked-glass cards as the earlier screens in this project. A deeper page: round back button, title "Roam Plug". Tall enough to show everything, no inner scrolling. No bottom button.
+- One row: a two-part pill switch "This week" (selected, cyan) and "Last week"; at the right a pin chip "Half Way Tree shop" with a small down arrow.
+- A soft line: "Dec 21 – Dec 27" with a small round (i) button.
+- Four number cards in a 2 by 2 grid, each with a small outline icon, a big number and a soft label: eye "48" "Looked at your shop"; phone "17" "Tapped Call"; chat bubble "9" "Tapped WhatsApp"; direction arrow "12" "Tapped Directions".
+- One amber-edged glass row, full width, one tap target: photo icon, "3 photos need another picture" bold, a small arrow at the right.
+- A heading "Wanted, but no shop had it" with a soft "Last 30 days". Under it one glass card with five rows and thin dividers: a part icon tile, the part name bold, a soft second line with the car, and the count at the right with a small people-free "searches" label:
+  - "Front brake pads" · "Toyota Axio" · "14", with a small green badge "You have this"
+  - "Catalytic converter" · "Nissan Note" · "9"
+  - "Side mirror" · "Honda Fit" · "6"
+  - "04465-B1010" · "Toyota Roomy" · "4"
+  - "Radiator hose" · no second line · "3"
+No charts, no pictures, no people, no logos.
+
+
+SCREEN 79 — Roam Plug results, nothing yet
+Same page as the last screen, for a shop with no visits yet.
+- The same week switch and shop chip. The same four number cards, every number "0" in soft text.
+- One smoked glass card, centred: a share icon in a glowing cyan ring, "Share your shop to get the first visits" bold, and a solid full-width cyan button "Share" with a share icon.
+- The heading "Wanted, but no shop had it" with a soft "Last 30 days", and under it one quiet glass card with a search icon and "Nothing yet".
+No pictures, no people, no logos.
+
+
+SCREEN 80 — Photos of a part, with what customers see
+Same Roam Plug Partners phone frame, colours and style as Screen 69 in this project (full-screen photos). 
+- Top bar: round ✕, "2 of 3" in the middle, round ⋯ button.
+- The photo area: a large plain #0f1f3d rounded box with a thin outline picture icon.
+- Directly under it one glass strip with a red edge: a blocked-eye icon, "Roam said no" bold and "Too dark or blurry" soft under it.
+- A row of three small squares, each a plain box with a thin picture icon and a tiny round state mark in its corner: green check (with a small "Main" label), red cross (selected, cyan border), amber clock.
+- One quiet legend line with the three marks: "Showing", "Refused", "Waiting for Roam".
+- Sticky at the bottom: "Add photo" with a camera icon, full width, solid cyan.
+No real photos, no people, no logos.
+
+
+SCREEN 81 — Shop: on Roam Plug, with the front photo
+Same page as Screen 77 in this project. Tall enough to show everything, no inner scrolling. Title "Half Way Tree shop".
+- The card "On Roam Plug" with its storefront icon tile, (i) button and cyan switch turned on, and the green chip "Showing".
+- New block at the top of the card, "Photo of the shop front": a wide 16:9 plain #0f1f3d rounded box with a thin storefront icon; over its lower left corner an amber chip with a clock icon "Waiting for Roam's check"; under the box two equal bordered buttons, "Replace" with a camera icon and "Delete" with a bin icon in soft red.
+- A soft line: "The shop front only. No people."
+- Then the input "WhatsApp number" with "876 555 0142", and the quiet block "Customers see" with five icon rows: "Name, address and hours", "Phone and WhatsApp", "Parts and prices", "Photos Roam checked", "In stock, never how many".
+- Sticky at the bottom: primary full-width "Save".
+No real photos, no people, no logos, no map.
+
+
+SCREEN 82 — Admin: photos to check
+Same Roam Plug Admin phone frame, colours and style as the earlier admin screens in this project (bottom bar with Businesses, Find stock, Not linked, Log). Title "Businesses".
+- A row of chips that scrolls sideways: "Waiting 2", "Shops to check 1", "Photos to check 61" (selected, cyan).
+- A two-column grid of six photo cards. Each card: a square plain #0f1f3d box with a thin picture icon, a round 48 px magnifier button in its top right corner; under it the part name bold, a soft line with maker and shop. Names: "Front brake pads" "Akebono · Half Way Tree shop"; "Oil filter" "Denso · Half Way Tree shop"; "Side mirror" "Used · Spanish Town shop"; "Shop front" "Spanish Town shop"; "Car battery" "Yuasa · Spanish Town shop"; "Wiper blade" "Bosch · Half Way Tree shop".
+- Five cards carry a small green check badge. The third card is refused: a red border, a red cross badge and a red-tinted chip "Too dark or blurry" with a small down arrow.
+- Sticky above the bottom bar: a solid full-width cyan button "Save 24: 23 yes, 1 no".
+No real photos, no people, no logos.
+
+
+==================== ROAM PLUG PARTNERS, DESKTOP ====================
+
+SCREEN 70 — Roam Plug results
+Same Roam Plug Partners desktop frame, left rail, top bar, colours and smoked-glass cards as the earlier screens; a new rail item "Roam Plug" with a storefront-and-signal icon is selected. Tall enough to show everything, no inner scrolling.
+- Page title "Roam Plug", a soft "Dec 21 – Dec 27" and a small round (i) button beside it; at the right a two-part pill switch "This week" (selected) and "Last week", and a pin chip "Half Way Tree shop".
+- One row of four equal number cards, each with a small outline icon, a big number and a soft label: eye "48" "Looked at your shop"; phone "17" "Tapped Call"; chat bubble "9" "Tapped WhatsApp"; direction arrow "12" "Tapped Directions".
+- One slim amber-edged glass row, a full-width click target: photo icon, "3 photos need another picture", an arrow at the right.
+- A wide card "Wanted, but no shop had it" with a soft "Last 30 days": a table with columns Part, Car, Searches. Rows: "Front brake pads" (with a small green badge "You have this") · Toyota Axio · 14; "Catalytic converter" · Nissan Note · 9; "Side mirror" · Honda Fit · 6; "04465-B1010" · Toyota Roomy · 4; "Radiator hose" · – · 3. Each part has a small part icon tile.
+No charts, no pictures, no people, no logos.
+
+
+SCREEN 71 — Roam Plug results, nothing yet
+Same page as the last screen, for a shop with no visits yet: the four number cards all say "0" in soft text; one centred glass card with a share icon in a glowing cyan ring, "Share your shop to get the first visits" and a solid cyan button "Share"; the wanted card holds only a search icon and "Nothing yet".
+No pictures, no people, no logos.
+
+
+SCREEN 72 — Admin: photos to check
+Same Roam Plug Admin desktop frame, left rail, colours and style as the earlier admin screens in this project; Businesses selected. Tall enough to show everything, no inner scrolling.
+- Page title "Businesses". A row of chips: "Waiting 2", "Approved 14", "Suspended 1", "Closed 3", "Shops to check 1", "Photos to check 61" (selected, cyan).
+- A six-column grid of photo cards, two rows. Each card: a square plain #0f1f3d box with a thin picture icon and a round magnifier button in its top right corner; under it the part name bold and a soft line with maker and shop. Use: Front brake pads, Oil filter, Side mirror, Shop front, Car battery, Wiper blade, Spark plug, Headlight bulb, Fan belt, Air filter, Radiator cap, Tail lamp.
+- Ten cards have a small green check badge. "Side mirror" and "Tail lamp" are refused: red border, red cross badge and a red-tinted drop-down chip, "Too dark or blurry" and "A person or a face".
+- A sticky bar at the bottom of the page: soft "61 left" at the left, a solid cyan button "Save 24: 22 yes, 2 no" at the right.
+No real photos, no people, no logos.
+
+
+==================== ROAM PLUG, PHONE ====================
+
+SCREEN 64 — Parts store page with photos
+Same Roam Plug phone look as Screen 63 in this project (Sunset Motoring, warm cream canvas, white cards, orange). Round back button, title "Half Way Tree shop", round share button. Tall enough to show everything, no inner scrolling, no bottom tab bar.
+- One white shop card. Across its top, edge to edge, a wide 16:9 picture area drawn as a plain cream box with a thin outline storefront icon. Under it: "Half Way Tree shop" bold, "Half Way Tree Auto Supplies" soft, a green chip "Checked by Roam"; icon rows: pin "12 Hagley Park Road, St Andrew · 1.2 km"; clock "Open now · closes 5:30 pm"; refresh "Stock updated today".
+- A row of three equal 52 px buttons: solid orange "Call"; bordered "WhatsApp"; bordered "Directions".
+- Section "In stock here": a rounded search box "Search this shop's parts".
+- White part cards. Those with photos start with a 56 px square cream box with a thin picture icon and a tiny "3" in its corner:
+  - photo · "Front brake pads" · "Akebono · AN-754WK" · chips "New", "Aftermarket" · J$3,800
+  - photo · "Side mirror, left" · "No brand" · chip "Used" · "Ask for the price"
+  - no photo box · "Engine oil 5W-30, 4 L" · "Castrol" · chip "New" · J$6,900
+No real photos, no people, no logos, no map.
+
+
+SCREEN 65 — Photos of a part
+Same Roam Plug phone look (Sunset Motoring). A full-screen photo viewer on a very dark warm background.
+- Top: a round ✕ button at the left, "2 of 3" in the middle in white.
+- The middle: one large plain dark box with a thin outline picture icon, filling the width.
+- Under it three small round dots, the second one orange.
+- At the bottom a white sheet with rounded top corners: "Side mirror, left" bold, a soft line "Used · Half Way Tree shop", the price "Ask for the price" at the right, and a full-width solid orange 52 px button "Call" with a phone icon.
+No real photos, no people, no logos.
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+Plan: docs/plans/plug-store-stock.md section 15. All 10 drawn and looked at on 25 Dec 2026.
+
+Partners phone (project 11502744826090261108): 78 L1 Roam Plug results 8db93ffcc3e54c9a863c6c53840c0f80 · 79 L1 nothing yet 1f91a25445924576893feffde013a507 · 80 L2 Photos of a part 9532ca5418444c7b9427aa91e1e1a9f8 · 81 L3 Shop with the front photo 4b95399617864c4c8ba4c5ba62edd583 · 82 L4 Admin photos to check 5a6f030f4dcc497684cfd0a7c6bf293b
+Partners desktop (project 9179282005204682940): 70 L1 e80119ed64b3476c844a46dc53e9c031 · 71 L1 nothing yet 5e7cda4e66ac47a1abb6ac084cccda93 · 72 L4 823075865cb14300a6e2d95deb8ce080
+Roam Plug phone (project 7833067736952351487): 64 L5 Parts store page 14b1224b17084651b6b4c42eabed5bfd · 65 L6 Photos of a part d28c78de973c4fa1a738754055b6ced7
+A spare copy of 78 may exist from an interrupted try; use the id above.
+
+Fix in the code, not in the drawings:
+- 78, 79: "This week" and "Last week" stay on one line each; the shop chip shortens with dots instead.
+- 78, 80, 81, 82, 70, 72: good marks ("Showing", "You have this", yes) are green, not cyan.
+- 78, 70: part icons come from the app's own part icon list, never the ones drawn.
+- 70, 71: the top bar already has the shop picker, so no second shop chip on desktop.
+- 70, 71: Business has the same storefront icon; give the Roam Plug rail item another one.
+- 72: keep the real admin rail and top bar (Businesses, Find stock, Not linked, Log); drop Home, Stock, Moves, Uploads, the shop name, and the made-up makers and shops.
+- 64, 65: "Ask for the price" is plain text, not orange; use the app's own orange for Call.
