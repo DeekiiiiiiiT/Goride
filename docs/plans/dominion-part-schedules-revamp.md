@@ -3,8 +3,8 @@
 (The owner calls this section "parts schedule". Page: `?page=maintenance-templates`.)
 
 ## Where we stopped
-- **25 Dec 2026:** built on the copy `C:/Roam/goride-part-schedules` (branch `part-schedules-revamp`), running on test copy slot C: http://127.0.0.1:5200/?page=maintenance-templates. All 62 drawings built. Saved on the branch only; not pushed, not live.
-- **Next:** the owner tries it. When the owner says so, go live in this order: the migration `20261225131617_service_schedules_one_answer.sql` (its logbook line only in the pasted SQL), the `fleet-ops` server, then Dominion web.
+- **LIVE 25 Dec 2026** (pull request 214): all 62 drawings, on phone and desktop. The migration `20261225131617_service_schedules_one_answer.sql`, the `fleet-ops` server and Dominion web are all on production.
+- **Next:** the owner looks at it signed in on roamdominion.co. Nobody has opened the signed-in screens on live yet; they were tested on the test copy (88 of 88 scenarios at each size).
 - **Checks:** `playwright.schedules.config.ts` (reads: `TESTCOPY_SLOT=c npx playwright test -c playwright.schedules.config.ts`; changes: add `SCHEDULES_WRITES=1` and one `--project` at a time). Don't edit server files while they run: the test copy restarts and answers 502.
 - **Left out on purpose:** the Cars / Vans / Trucks choice (drawn, and in the old form). Every catalogue car is filed as "car", vans too, so any other answer reached no car. A schedule keeps the value it has.
 - **Coolant merged on live, 25 Dec 2026** (owner said yes): "Radiator Coolant Flush" is now "Coolant"; every car keeps 100,000 km or 60 months, Roomys from 2020 keep Toyota's 80,000 km or 48 months. Script and undo steps: `docs/service-schedules/live/coolant-merge.sql`.
