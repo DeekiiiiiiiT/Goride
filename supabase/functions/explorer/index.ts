@@ -26,6 +26,7 @@ import { registerPlaceAdmin, verifyPlace } from "./place_admin.ts";
 import { registerPlacesCoverage, registerPlacesReview } from "./places_review_admin.ts";
 import { attachStationToolsRoutes } from "./station_tools_admin.ts";
 import { fuelCanFrom } from "./fuel_guard.ts";
+import { NOT_YOURS, ownVehicle, removeVehicle, splitVehicles } from "./garage_vehicle.ts";
 import { attachStationCheckRoutes } from "./station_checks_admin.ts";
 import { fetchUserRoleNames } from "../_shared/rbacQuery.ts";
 import { logAdminAction } from "../_shared/auditLog.ts";
@@ -290,8 +291,7 @@ app.get("/care", async (c) => {
     const user = await requireExplorer(c);
     const vehicleId = c.req.query("vehicleId") || "";
     const sb = admin();
-    const { data: vehicle } = await sb.schema("explorer").from("user_vehicle").select("id").eq("id", vehicleId).eq("user_id", user.id).maybeSingle();
-    if (!vehicle) return c.json({ error: "That vehicle is not in your garage" }, 404);
+    if (!(await ownVehicle(sb, user.id, vehicleId))) return c.json(NOT_YOURS, 404);
     const { data: lastFill } = await sb.schema("explorer").from("fuel_log").select("litres").eq("user_id", user.id).eq("vehicle_id", vehicleId).order("created_at", { ascending: false }).limit(1);
     const litres = lastFill?.[0]?.litres == null ? null : Number(lastFill[0].litres);
     return c.json(await careFor(sb, user.id, vehicleId, litres));
@@ -354,7 +354,7 @@ app.get("/garage", async (c) => {
   try {
     const user = await requireExplorer(c);
     const sb = admin();
-    const { data, error } = await sb.schema("explorer").from("user_vehicle").select("*").eq("user_id", user.id).order("created_at");
+    const { data, error } = await sb.schema("explorer").from("user_vehicle").select("*").eq("user_id", user.id).is("removed_at", null).order("created_at");
     if (error) throw error;
     return c.json({ vehicles: data || [] });
   } catch (err) {
@@ -413,8 +413,8 @@ app.post("/fuel-logs", async (c) => {
     if (!(await allow(sb, user.id, "plug.fuel_log"))) return c.json({ error: "Fuel logging is turned off" }, 403);
     if (!(await hitLimit(sb, user.id, "fuel", 30))) return c.json({ error: "Too many fuel logs this hour" }, 429);
 
-    const { data: vehicle } = await sb.schema("explorer").from("user_vehicle").select("id, catalog_variant_id").eq("id", body.vehicleId).eq("user_id", user.id).maybeSingle();
-    if (!vehicle) return c.json({ error: "That vehicle is not in your garage" }, 404);
+    const vehicle = await ownVehicle(sb, user.id, body.vehicleId);
+    if (!vehicle) return c.json(NOT_YOURS, 404);
 
     const { data: last } = await sb.schema("explorer").from("odometer_reading").select("reading").eq("vehicle_id", body.vehicleId).order("recorded_at", { ascending: false }).limit(1);
     const previous = Number(last?.[0]?.reading);
@@ -569,6 +569,7 @@ app.post("/services", async (c) => {
     const user = await requireExplorer(c);
     const body = await c.req.json();
     const sb = admin();
+    if (!(await ownVehicle(sb, user.id, body.vehicleId))) return c.json(NOT_YOURS, 404);
     const { data, error } = await sb.schema("explorer").from("service_log").insert({
       user_id: user.id,
       vehicle_id: body.vehicleId,
@@ -600,6 +601,7 @@ app.post("/reminders", async (c) => {
     const user = await requireExplorer(c);
     const body = await c.req.json();
     const sb = admin();
+    if (body.vehicleId && !(await ownVehicle(sb, user.id, body.vehicleId))) return c.json(NOT_YOURS, 404);
     const { data, error } = await sb.schema("explorer").from("reminder").insert({
       user_id: user.id,
       vehicle_id: body.vehicleId || null,
@@ -789,6 +791,7 @@ app.get("/me/export", async (c) => {
       const { data } = await sb.schema("explorer").from(table).select("*").eq(table === "profile" ? "user_id" : "user_id", user.id);
       dump[table] = data || [];
     }
+    Object.assign(dump, splitVehicles((dump.user_vehicle || []) as { removed_at?: string | null }[]));
     return c.json(dump);
   } catch (err) {
     return c.json({ error: err instanceof Error ? err.message : "Could not export" }, 400);
@@ -875,9 +878,7 @@ app.delete("/vehicles/:id", async (c) => {
   try {
     const user = await requireExplorer(c);
     const sb = admin();
-    const { data, error } = await sb.schema("explorer").from("user_vehicle").delete().eq("id", c.req.param("id")).eq("user_id", user.id).select("id");
-    if (error) throw error;
-    if (!data?.length) return c.json({ error: "That vehicle is not in your garage" }, 404);
+    if (!(await removeVehicle(sb, user.id, c.req.param("id")))) return c.json(NOT_YOURS, 404);
     return c.json({ ok: true });
   } catch (err) {
     return c.json({ error: err instanceof Error ? err.message : "Could not remove vehicle" }, 400);
