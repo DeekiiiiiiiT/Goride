@@ -42,7 +42,11 @@ export function EmptyInboxScreen() {
           <div className={"absolute w-64 h-64 bg-secondary-fixed-dim/20 rounded-full blur-3xl pointer-events-none -translate-y-6"} />
           <div className={"relative z-10 mb-2 flex items-center justify-center"}>
             <div className={"relative p-2 rounded-full transition-transform active:scale-95 duration-300"}>
-              <img alt={"Quiet mailbox illustration"} className={"w-[172px] h-[172px] object-contain drop-shadow-[0_8px_16px_rgba(163,57,0,0.08)]"} src={"https://lh3.googleusercontent.com/aida/AEtjO1VFwcjgU-QeYf9NpbyF5PiUDLcnH964admWNDssq7t8ayK2rsyApbY6_KKUco4t9Pv5SF1neQb1zuIP2pRDbtKW7n3pgGQUrX6KvpvmE_u9KZK5Rxn98rOm0Hzu_eCs-hZdmrjL_nT6fOBh88ftHj1rOkDS9qhS89oI_wn5MMMRrMGXmatFGlNTOqzCy790FXnNBdzE2_TvcbBiJvwy1mzQFcqCSqP5leOxAe4FpVTcaAcbBP7gEk_ElCQ"} />
+              <span aria-hidden="true" className={"flex h-28 w-28 items-center justify-center rounded-full bg-primary/10 text-primary"}>
+                <span className={"material-symbols-outlined text-[56px]"}>
+                  inbox
+                </span>
+              </span>
             </div>
           </div>
           <h2 className={"font-headline-md text-headline-md text-on-surface font-extrabold tracking-tight mt-3"}>
@@ -76,52 +80,6 @@ export function EmptyInboxScreen() {
             </button>
           </div>
         </main>
-        <nav className={"sticky bottom-0 left-0 right-0 z-50 w-full bg-surface-container-lowest/95 backdrop-blur-md shadow-[0_-4px_16px_rgba(28,25,23,0.06)] border-t border-outline-variant/30 pb-safe"}>
-          <div className={"flex items-center justify-around h-16 px-1"}>
-            <a onClick={onPlugClick} className={"flex flex-col items-center justify-center text-on-surface-variant hover:text-primary transition-colors px-2 py-1 flex-1 group"} href={"#"} data-act={"explore"}>
-              <span className={"material-symbols-outlined text-[22px] group-active:scale-90 transition-transform"}>
-                explore
-              </span>
-              <span className={"font-label-sm text-label-sm tracking-tight mt-1 text-on-surface-variant"}>
-                Explore
-              </span>
-            </a>
-            <a onClick={onPlugClick} className={"flex flex-col items-center justify-center text-on-surface-variant hover:text-primary transition-colors px-2 py-1 flex-1 group"} href={"#"} data-act={"garage"}>
-              <span className={"material-symbols-outlined text-[22px] group-active:scale-90 transition-transform"}>
-                directions_car
-              </span>
-              <span className={"font-label-sm text-label-sm tracking-tight mt-1 text-on-surface-variant"}>
-                Garage
-              </span>
-            </a>
-            <div className={"flex items-center justify-center flex-1 -mt-4"}>
-              <button onClick={onPlugClick} aria-label={"Log Fuel"} className={"w-12 h-12 rounded-full bg-secondary hover:bg-primary text-on-secondary flex items-center justify-center shadow-[0_8px_16px_-2px_rgba(157,67,0,0.38)] active:scale-95 transition-all"} type={"button"} data-act={"local-gas-station"} data-way-out={"primary"}>
-                <span className={"material-symbols-outlined text-[24px] fill"} style={{ fontVariationSettings: "'FILL' 1" }}>
-                  local_gas_station
-                </span>
-              </button>
-            </div>
-            <a onClick={onPlugClick} className={"flex flex-col items-center justify-center text-on-surface-variant hover:text-primary transition-colors px-2 py-1 flex-1 group"} href={"#"} data-act={"map-it"}>
-              <span className={"material-symbols-outlined text-[22px] group-active:scale-90 transition-transform"}>
-                map
-              </span>
-              <span className={"font-label-sm text-label-sm tracking-tight mt-1 text-on-surface-variant"}>
-                Map It
-              </span>
-            </a>
-            <a onClick={onPlugClick} className={"flex flex-col items-center justify-center text-primary font-bold px-2 py-1 flex-1 group"} href={"#"} data-act={"account"}>
-              <div className={"relative flex items-center justify-center"}>
-                <span className={"material-symbols-outlined text-[22px] fill text-primary"} style={{ fontVariationSettings: "'FILL' 1" }}>
-                  person
-                </span>
-                <span className={"absolute -top-0.5 -right-1 w-2 h-2 bg-secondary rounded-full ring-2 ring-surface-container-lowest"} />
-              </div>
-              <span className={"font-label-sm text-label-sm tracking-tight mt-1 text-primary font-bold"}>
-                Account
-              </span>
-            </a>
-          </div>
-        </nav>
       </div>
     </div>
   );

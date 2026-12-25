@@ -185,55 +185,6 @@ export function ExploreLoadingScreen() {
             </div>
           </section>
         </div>
-        <nav className={"absolute bottom-0 left-0 right-0 h-[72px] bg-surface-container-lowest/95 backdrop-blur-md border-t border-surface-dim z-40 flex items-center justify-between px-3"}>
-          <button onClick={onPlugClick} className={"flex flex-col items-center justify-center flex-1 h-full text-primary gap-0.5 pt-1 focus:outline-none"} data-act={"explore"}>
-            <span className={"material-symbols-outlined text-[23px] fill-icon"} data-icon={"explore"}>
-              explore
-            </span>
-            <span className={"font-label-sm text-label-sm font-bold tracking-tight"}>
-              Explore
-            </span>
-            <span className={"w-1 h-1 rounded-full bg-primary mt-0.5"} />
-          </button>
-          <button onClick={onPlugClick} className={"flex flex-col items-center justify-center flex-1 h-full text-on-surface-variant/75 gap-0.5 pt-1 hover:text-on-surface focus:outline-none"} data-act={"garage"}>
-            <span className={"material-symbols-outlined text-[23px]"} data-icon={"garage"}>
-              garage
-            </span>
-            <span className={"font-label-sm text-label-sm font-semibold tracking-tight"}>
-              Garage
-            </span>
-            <span className={"w-1 h-1 rounded-full bg-transparent mt-0.5"} />
-          </button>
-          <div className={"flex flex-col items-center justify-center flex-1 relative h-full"}>
-            <button onClick={onPlugClick} aria-label={"Log Fuel"} className={"absolute -top-5 w-13 h-13 p-3 rounded-full bg-primary hover:bg-primary-container text-on-primary shadow-lg shadow-primary/35 border-4 border-surface-container-lowest flex items-center justify-center active:scale-95 transition-transform duration-150 focus:outline-none"} data-act={"local-gas-station"} data-way-out={"primary"}>
-              <span className={"material-symbols-outlined text-[24px] fill-icon"} data-icon={"local_gas_station"}>
-                local_gas_station
-              </span>
-            </button>
-            <span className={"font-label-sm text-label-sm font-bold text-primary tracking-tight mt-6"}>
-              Log Fuel
-            </span>
-          </div>
-          <button onClick={onPlugClick} className={"flex flex-col items-center justify-center flex-1 h-full text-on-surface-variant/75 gap-0.5 pt-1 hover:text-on-surface focus:outline-none"} data-act={"map-it"}>
-            <span className={"material-symbols-outlined text-[23px]"} data-icon={"map"}>
-              map
-            </span>
-            <span className={"font-label-sm text-label-sm font-semibold tracking-tight"}>
-              Map It
-            </span>
-            <span className={"w-1 h-1 rounded-full bg-transparent mt-0.5"} />
-          </button>
-          <button onClick={onPlugClick} className={"flex flex-col items-center justify-center flex-1 h-full text-on-surface-variant/75 gap-0.5 pt-1 hover:text-on-surface focus:outline-none"} data-act={"account"}>
-            <span className={"material-symbols-outlined text-[23px]"} data-icon={"person"}>
-              person
-            </span>
-            <span className={"font-label-sm text-label-sm font-semibold tracking-tight"}>
-              Account
-            </span>
-            <span className={"w-1 h-1 rounded-full bg-transparent mt-0.5"} />
-          </button>
-        </nav>
-        <div className={"absolute bottom-1 left-1/2 -translate-x-1/2 w-32 h-1 bg-on-surface/20 rounded-full z-50 pointer-events-none"} />
       </main>
     </div>
   );

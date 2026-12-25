@@ -2,7 +2,7 @@
 
 ## Where we stopped
 
-- **START HERE (24 Dec 2026): slice 1, "Find it in a shop", is built and checked on test copy slot B, saved on this PC only (branch `claude/vigorous-kapitsa-55c4c6`). It is not live. It waits for the owner to try it and say when it goes live; go-live order in §11, results in §13.** It needs Partners slice 11 (swaps) to be live first or to go live together with it ([plug-partners-auto-parts.md](plug-partners-auto-parts.md) §16.26, §16.27).
+- **START HERE: slice 1, "Find it in a shop", is LIVE since 24 Dec 2026 (DeekiiiiiiiT/Goride#209), together with Partners slice 11 (swaps and the 12-month clean-up).** Results in §13. No shop shows yet: live has no approved store with stock. When the first real store is ready: try Call, WhatsApp and "near me" on a real phone before its shop is checked. Next to plan: slice 2 (shop photos, and results for the store).
 
 ## 1. Goal
 
@@ -257,3 +257,5 @@ The Roam Plug phone app gets it only when its next version goes to the store.
 **Checks:** 33 of 33 scenarios pass on test copy slot B. New Roam Plug screens 29 (small phone, phone, tablet, desktop); Partners 506; Dominion parts and partner shops 98; earlier Roam Plug 15; Partners API 1,105 and the two-at-once checks; database, server and unit checks; the migrations replay from empty. With 200 shops and 100,000 parts the slowest stock call took 296 ms, close to the 300 ms limit. Not checked: a real phone, and live. For the test copy, reset with the same Supabase tool it was started with, or sign-in renewal breaks.
 
 **Where:** server `supabase/functions/platform-catalog/stockRoutes.ts`; database `supabase/migrations/20261224230122_plug_store_stock.sql`; Roam Plug `apps/plug/src/live/stock.ts`, `stockParts.tsx`, `screens/{PartScreen,PartsListScreen,FindPartScreen,ShopScreen}.tsx`; Partners `ui/plug.tsx`, `admin/shopCheck.tsx`. Checks: `supabase/tests/plug_store_stock_{checks,speed}.sql`, `e2e/{plugstock-shops,partners-plug,dominion-partner-shops}.spec.ts`.
+
+**Go-live, 24 Dec 2026 (evening, Jamaica time):** privacy page, then both database files, then the server and the three sites. On live: 62 gas stations and 12 tolls as before, the search limit holds against faked addresses, and nothing new can be read by outsiders. The go-live check left one row in `places.demand_search` ("brake pads"). The Enterprise website still runs its 28 Nov version plus the privacy page only.

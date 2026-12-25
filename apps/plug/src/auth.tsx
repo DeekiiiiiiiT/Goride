@@ -1,9 +1,18 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { openPlugOAuthPage, plugRedirectTo, supabasePlugApp } from './authClient';
+import { hasSavedSignIn, openPlugOAuthPage, plugRedirectTo, signInReachable, supabasePlugApp } from './authClient';
 import { PLUG_FLAGS, type PlugFlag, sectionEnabled } from '@roam/plug-core';
 import { PLUG_FLAGS_OPEN } from './config';
 import { holdPlugCalls, plugSend, releasePlugCalls } from './api';
+
+/** Signed in, but Plug can't be opened: no signal, or the server is down. Never a reason to sign out. */
+export type CutOff = 'offline' | 'server' | 'account';
+/** 'account': the server answered, but not for this person. It may never clear, so they can also sign out. */
+const whyCut = (err?: unknown): CutOff => {
+  const status = (err as { status?: number } | undefined)?.status || 0;
+  if (status >= 400 && status < 500 && status !== 429) return 'account';
+  return !navigator.onLine || err instanceof TypeError ? 'offline' : 'server';
+};
 
 type AuthValue = {
   session: Session | null;
@@ -12,6 +21,11 @@ type AuthValue = {
   joined: boolean;
   displayName: string | null;
   joinError: string | null;
+  cutOff: CutOff | null;
+  retrying: boolean;
+  retry: () => void;
+  /** Goes up when Plug opens after being cut off, so the pages load afresh. */
+  opened: number;
   flags: Record<PlugFlag, boolean>;
   flagsLoaded: boolean;
   flagOn: (flag: PlugFlag) => boolean;
@@ -34,19 +48,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [joined, setJoined] = useState(false);
   const [displayName, setDisplayName] = useState<string | null>(null);
   const [joinError, setJoinError] = useState<string | null>(null);
+  const [cutOff, setCutOff] = useState<CutOff | null>(null);
+  const [retrying, setRetrying] = useState(false);
+  const [turn, setTurn] = useState(0);
+  const [opened, setOpened] = useState(0);
+  const wasCut = useRef(false);
   const [flags, setFlags] = useState<Record<PlugFlag, boolean>>(FLAGS_ON);
   const [flagsLoaded, setFlagsLoaded] = useState(PLUG_FLAGS_OPEN);
 
   useEffect(() => {
-    void supabasePlugApp.auth.getSession().then(({ data }) => {
-      setSession(data.session);
+    const cut = () => {
+      wasCut.current = true;
+      setCutOff(whyCut());
+    };
+    // An old sign-in has to be renewed first. With no signal that takes long, then gives no session: still signed in.
+    const slow = window.setTimeout(() => { if (hasSavedSignIn()) cut(); }, navigator.onLine ? 8000 : 500);
+    const settle = (next: Session | null) => {
+      window.clearTimeout(slow);
+      if (!next && hasSavedSignIn()) {
+        cut();
+        return;
+      }
+      // Joining, below, takes the "No connection" page away.
+      setSession(next);
       setReady(true);
-    }).catch(() => setReady(true));
+    };
+    void supabasePlugApp.auth.getSession().then(({ data }) => settle(data.session)).catch(() => settle(null));
     const { data } = supabasePlugApp.auth.onAuthStateChange((event, next) => {
       if (event === 'PASSWORD_RECOVERY') sessionStorage.setItem('plug-set-password', '1');
-      setSession(next);
+      if (next || event === 'SIGNED_OUT') settle(next);
     });
-    return () => data.subscription.unsubscribe();
+    return () => {
+      window.clearTimeout(slow);
+      data.subscription.unsubscribe();
+    };
   }, []);
 
   const userId = session?.user?.id || '';
@@ -54,6 +89,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!ready) return;
     if (!userId) {
+      wasCut.current = false;
+      setCutOff(null);
+      setRetrying(false);
       setJoined(false);
       setDisplayName(null);
       setJoinError(null);
@@ -65,23 +103,62 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setDisplayName(null);
     setJoinError(null);
     holdPlugCalls();
+    const cut = (why: CutOff) => {
+      wasCut.current = true;
+      setCutOff(why);
+      setRetrying(false);
+    };
+    const open = () => {
+      window.clearTimeout(slow);
+      if (wasCut.current) setOpened((n) => n + 1);
+      wasCut.current = false;
+      setCutOff(null);
+      setRetrying(false);
+      releasePlugCalls();
+    };
+    const slow = window.setTimeout(() => cut(whyCut()), 15_000);
     void plugSend<{ displayName?: string | null }>('/join', 'POST', {}, false)
       .then((body) => {
         if (cancelled) return;
         const name = typeof body.displayName === 'string' ? body.displayName.trim() : '';
         setDisplayName(name || null);
         setJoined(true);
+        open();
       })
-      .catch((err) => {
-        if (!cancelled) setJoinError(err instanceof Error && err.message ? err.message : "This account can't use Plug yet");
-      })
-      .finally(() => {
-        if (!cancelled) releasePlugCalls();
+      .catch(async (err: Error & { status?: number }) => {
+        // A sign-in waiting to be renewed isn't sent, so "Sign in required" is only a refusal when one was.
+        const sent = Boolean(err.status) && Boolean((await supabasePlugApp.auth.getSession()).data.session);
+        if (cancelled) return;
+        // Only a real refusal ends here. Anything else can be tried again.
+        if (err.status === 403 || (sent && (err.status === 401 || err.message === 'Sign in required'))) {
+          setJoinError(err.message || "This account can't use Plug yet");
+          open();
+          return;
+        }
+        window.clearTimeout(slow);
+        cut(whyCut(sent || !err.status ? err : undefined));
       });
     return () => {
       cancelled = true;
+      window.clearTimeout(slow);
     };
-  }, [userId, ready]);
+  }, [userId, ready, turn]);
+
+  const retry = useCallback(() => {
+    setRetrying(true);
+    void (async () => {
+      const live = userId && (await supabasePlugApp.auth.getSession()).data.session;
+      // After a failed renewal the sign-in library waits a minute before it asks again. Starting afresh doesn't.
+      if (live) setTurn((n) => n + 1);
+      else if (await signInReachable()) window.location.reload();
+      else setRetrying(false);
+    })();
+  }, [userId]);
+  useEffect(() => {
+    if (!cutOff) return undefined;
+    window.addEventListener('online', retry);
+    return () => window.removeEventListener('online', retry);
+  }, [cutOff, retry]);
 
   useEffect(() => {
     if (PLUG_FLAGS_OPEN) return;
@@ -99,6 +176,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     joined,
     displayName,
     joinError,
+    cutOff,
+    retrying,
+    retry,
+    opened,
     flags,
     flagsLoaded,
     flagOn: (flag) => !flagsLoaded || sectionEnabled(flag, flags[flag], false) || PLUG_FLAGS_OPEN,
@@ -146,7 +227,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { error } = await supabasePlugApp.auth.updateUser({ password });
       if (error) throw error;
     },
-  }), [flags, flagsLoaded, session, ready, joined, displayName, joinError]);
+  }), [flags, flagsLoaded, session, ready, joined, displayName, joinError, cutOff, retrying, retry, opened]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

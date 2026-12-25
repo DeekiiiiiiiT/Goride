@@ -3,11 +3,11 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { wantsNewPassword } from '../authClient';
 import { currentPath, fallbackFor, showsTabs, tabFor, TAB_ROOT, type PlugTab } from '../nav';
-import { readQueue } from '../offline';
+import { readQueue, readStationCache } from '../offline';
 import { sectionFlag, setPlugRuntime, type PlugRuntime } from './click';
 import { PlugChrome, TabBar } from './chrome';
 import { useKeyboardInset } from './viewport';
-import { leftAt } from '../live/stockParts';
+import { leftAt, Say, Second } from '../live/stockParts';
 
 export function PlugShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
@@ -313,8 +313,17 @@ export function PlugShell({ children }: { children: ReactNode }) {
       >
         <OfflineBanner onOpen={() => setSheet('queue')} />
         <div ref={scrollRef} data-plug-scroll className={`h-full overflow-x-hidden overscroll-none ${overlayOpen || mapHome ? 'overflow-hidden' : 'overflow-y-auto'}`}>
-          <div className={tabsOn && !mapHome ? 'pb-tabbar' : ''}>{children}</div>
+          <div key={auth.opened} className={tabsOn && !mapHome ? 'pb-tabbar' : ''}>{children}</div>
         </div>
+        {auth.cutOff && !auth.joinError && path !== '/offline' ? (
+          <div role="alert" data-plug-cut-off className="absolute inset-0 z-[90] flex flex-col justify-center bg-surface px-4">
+            <Say icon="cloud_off" title={auth.cutOff === 'offline' ? 'No connection' : "Couldn't open Roam Plug"}>
+              <Second icon="refresh" onClick={() => { if (!auth.retrying) auth.retry(); }}>{auth.retrying ? 'Trying…' : 'Try again'}</Second>
+              {auth.cutOff === 'offline' && readStationCache().length ? <Second icon="local_gas_station" onClick={() => navigate('/offline')}>Saved stations</Second> : null}
+              {auth.cutOff === 'account' ? <Second onClick={() => { void auth.signOut(); }}>Sign out</Second> : null}
+            </Say>
+          </div>
+        ) : null}
         {auth.joinError ? (
           <div role="alert" className="absolute inset-0 z-[90] flex flex-col items-center justify-center gap-4 bg-surface px-6 text-center">
             <p className="font-headline-sm text-headline-sm text-on-surface">{auth.joinError}</p>
