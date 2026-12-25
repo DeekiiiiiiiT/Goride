@@ -678,3 +678,27 @@ Checked and still right: 76 addresses, 69 old drawings, four copies of the pin c
 | 46 | All shops | All | The shop's own photo or the part picture, never a made-up photo. The distance on its own line so it's never cut |
 | 47 | Fits my car | All | – |
 | 48, 49 | Part | All | As 46 |
+
+## 22. Batch 3 drawings: checked (18 of 18 came back, 25 Dec 2026)
+
+**All 18 are used; no redraws.** The colour, title and icon fixes in §20 apply here too. Also:
+
+| Slip | Fix in code |
+|---|---|
+| Pages behind the two sheets are made up (electric charging, "24/7 Roadside Support") | The real page behind it |
+| 58 to 65 use line icons in the tiles, and two pictures in 67 have words drawn in them | The full-colour pictures, no words in them |
+| The bottom bar's icons change from screen to screen | The one set from batch 1 |
+| "Add Vehicle" | "Add a vehicle" |
+
+| # | Screen | Change |
+|---|---|---|
+| 50, 51, 52 | Scan, check, your car | Fire's and the amber line's colours from the theme. The car's real picture, or a plain car when there's none |
+| 53, 54 | Help | The whole sign is the button |
+| 55 | Nearest help | A closed shop has no blue Call |
+| 57 | Me | – |
+| 58 | Me, not signed in | – |
+| 60 | My places and reports | Full page, not a card floating on one |
+| 66 | Support | Contacts wait for the owner, last of all |
+| 67 | Shared states | Four separate states, never shown as one page |
+
+All phone drawings are done: 67 numbered screens, less those dropped in §21. Dominion's screens are next (written, with the owner to draw: `docs/stitch/plug-revamp-dominion-web-prompt.txt` and `-phone-prompt.txt`, 10 each).
