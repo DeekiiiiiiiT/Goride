@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
+import { standIn } from "./plug-stand-in";
 
 /**
  * Roam Plug's icon file holds only some icons. A name that isn't in it shows as letters ("INBOX").
@@ -33,3 +34,15 @@ test("every icon is in the icon file", async ({ page }) => {
   }, names);
   expect(missing).toEqual([]);
 });
+
+for (const [route, words, icon] of [["/garage", "No vehicles yet", "directions_car"], ["/inbox", "Nothing waiting", "inbox"]]) {
+  test(`the empty page ${route} shows its icon, and no broken picture`, async ({ page }) => {
+    await standIn(page);
+    await page.goto(`/#${route}`);
+    await expect(page.getByRole("heading", { name: words })).toBeVisible();
+    await expect(page.locator("main .material-symbols-outlined").first()).toHaveText(icon);
+    await page.waitForLoadState("networkidle");
+    expect(await page.evaluate(() => [...document.images].filter((i) => !i.naturalWidth).map((i) => i.alt || i.src))).toEqual([]);
+    if (process.env.PLUG_SHOTS) await page.screenshot({ path: `${process.env.PLUG_SHOTS}/empty${route.replace("/", "-")}.png` });
+  });
+}

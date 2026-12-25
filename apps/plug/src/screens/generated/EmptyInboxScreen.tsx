@@ -42,7 +42,11 @@ export function EmptyInboxScreen() {
           <div className={"absolute w-64 h-64 bg-secondary-fixed-dim/20 rounded-full blur-3xl pointer-events-none -translate-y-6"} />
           <div className={"relative z-10 mb-2 flex items-center justify-center"}>
             <div className={"relative p-2 rounded-full transition-transform active:scale-95 duration-300"}>
-              <img alt={"Quiet mailbox illustration"} className={"w-[172px] h-[172px] object-contain drop-shadow-[0_8px_16px_rgba(163,57,0,0.08)]"} src={"https://lh3.googleusercontent.com/aida/AEtjO1VFwcjgU-QeYf9NpbyF5PiUDLcnH964admWNDssq7t8ayK2rsyApbY6_KKUco4t9Pv5SF1neQb1zuIP2pRDbtKW7n3pgGQUrX6KvpvmE_u9KZK5Rxn98rOm0Hzu_eCs-hZdmrjL_nT6fOBh88ftHj1rOkDS9qhS89oI_wn5MMMRrMGXmatFGlNTOqzCy790FXnNBdzE2_TvcbBiJvwy1mzQFcqCSqP5leOxAe4FpVTcaAcbBP7gEk_ElCQ"} />
+              <span aria-hidden="true" className={"flex h-28 w-28 items-center justify-center rounded-full bg-primary/10 text-primary"}>
+                <span className={"material-symbols-outlined text-[56px]"}>
+                  inbox
+                </span>
+              </span>
             </div>
           </div>
           <h2 className={"font-headline-md text-headline-md text-on-surface font-extrabold tracking-tight mt-3"}>
