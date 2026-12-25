@@ -26,7 +26,7 @@ export function ConsumerSegmentSettingsPage({
   platformLabel,
   ...rest
 }: ConsumerSegmentSettingsPageProps) {
-  const allowedTabs = new Set(['general', 'registration', 'announcements', 'security']);
+  const allowedTabs = new Set(['general', 'registration', 'announcements', 'security', ...(segment === 'driver' ? ['app-version'] : [])]);
   const activeTab = rest.activeTab && allowedTabs.has(rest.activeTab) ? rest.activeTab : 'general';
 
   return (

@@ -71,9 +71,11 @@ type Props = {
   /** Spoken description, e.g. "Today's earnings J$4,820.00, 6 trips". */
   ariaLabel: string;
   className?: string;
+  /** Gold instead of mint: little is left. */
+  low?: boolean;
 };
 
-export function ArcGauge({ value, label, readout, sub, ariaLabel, className }: Props) {
+export function ArcGauge({ value, label, readout, sub, ariaLabel, className, low = false }: Props) {
   const gradId = useId().replace(/:/g, '');
   const fill = value == null ? 0 : Math.min(1, Math.max(0, value));
   const ticks = Array.from({ length: 9 }, (_, i) => {
@@ -94,8 +96,8 @@ export function ArcGauge({ value, label, readout, sub, ariaLabel, className }: P
       <svg viewBox="0 0 160 136" className="h-auto w-full overflow-visible" aria-hidden>
         <defs>
           <linearGradient id={gradId} x1="0%" x2="100%" y1="100%" y2="0%">
-            <stop offset="0%" stopColor="#00a86b" />
-            <stop offset="100%" stopColor="var(--ck-mint)" />
+            <stop offset="0%" stopColor={low ? 'var(--ck-gold)' : '#00a86b'} />
+            <stop offset="100%" stopColor={low ? 'var(--ck-gold)' : 'var(--ck-mint)'} />
           </linearGradient>
         </defs>
         <g stroke="var(--ck-tick)" strokeWidth="1" opacity="0.7">

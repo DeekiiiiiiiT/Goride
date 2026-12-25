@@ -2,7 +2,7 @@
  * Self-contained consumer segment settings with inline tab navigation.
  */
 import React, { useState } from 'react';
-import { Globe, UserPlus, Megaphone, Shield } from 'lucide-react';
+import { Globe, UserPlus, Megaphone, Shield, Smartphone } from 'lucide-react';
 import {
   ConsumerSegmentSettingsPage,
   type ConsumerSegmentSettingsPageProps,
@@ -14,6 +14,8 @@ const TABS = [
   { id: 'announcements', label: 'Announcements', icon: Megaphone },
   { id: 'security', label: 'Security', icon: Shield },
 ] as const;
+/** Only Roam Driver asks its phones to update. */
+const DRIVER_TABS = [...TABS, { id: 'app-version', label: 'App version', icon: Smartphone }] as const;
 
 export type ConsumerSegmentSettingsShellProps = Omit<
   ConsumerSegmentSettingsPageProps,
@@ -41,7 +43,7 @@ export function ConsumerSegmentSettingsShell({
     <div className="space-y-6">
       {hideTabs ? null : (
       <nav className="flex flex-wrap gap-1 border-b border-slate-200 dark:border-slate-800 pb-px">
-        {TABS.map(({ id, label, icon: Icon }) => {
+        {(props.segment === 'driver' ? DRIVER_TABS : TABS).map(({ id, label, icon: Icon }) => {
           const selected = activeTab === id;
           return (
             <button

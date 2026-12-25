@@ -143,6 +143,7 @@ import {
   resolveSettingsSegment,
   getPlatformSettingsCached,
   invalidatePlatformSettingsCache,
+  cleanAppUpdateRules,
   getSegmentSettingsSummary,
   getLatestSettingsUpdatedAt,
   platformSettingsKvKey,
@@ -14050,6 +14051,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
         }
         settings.platformFeeRate = rate;
       }
+      if (segment === "driver") settings.appUpdate = cleanAppUpdateRules(settings.appUpdate);
       // GCT rates live in Accounting engine — strip any legacy tax blob on global save
       if (segment === "global" && "tax" in settings) {
         delete settings.tax;
@@ -14084,6 +14086,10 @@ export function registerResidualMonolithRoutes(app: Hono) {
             changes.push(`enabledBusinessTypes.${k}: ${oldBt[k]} → ${newBt[k]}`);
           }
         }
+        const oldUpdate = cleanAppUpdateRules((oldSettings as any).appUpdate);
+        const newUpdate = cleanAppUpdateRules(settings.appUpdate);
+        if (oldUpdate.minBuild !== newUpdate.minBuild) changes.push(`appUpdate.minBuild: ${oldUpdate.minBuild} → ${newUpdate.minBuild}`);
+        if (JSON.stringify([oldUpdate.whatsNew, oldUpdate.whatsNewBuild]) !== JSON.stringify([newUpdate.whatsNew, newUpdate.whatsNewBuild])) changes.push("appUpdate.whatsNew changed");
         // Diff announcement
         const oldAnn = JSON.stringify((oldSettings as any).announcement || {});
         const newAnn = JSON.stringify(settings.announcement || {});

@@ -87,7 +87,7 @@ export async function menu(page: Page, entry: string) {
     await page.waitForTimeout(300);
   }
   await page.getByRole('button', { name: /menu/i }).first().click();
-  // Inside the open menu only: Home's car panel is also named "My Vehicle: …".
+  // Inside the open menu only.
   const panel = page.getByRole('dialog', { name: 'Menu' });
   await panel.getByRole('button', { name: entry, exact: true }).or(panel.getByRole('link', { name: entry, exact: true })).filter({ visible: true }).first().click();
 }

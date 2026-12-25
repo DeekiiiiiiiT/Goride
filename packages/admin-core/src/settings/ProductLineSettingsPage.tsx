@@ -34,6 +34,7 @@ import {
   ShieldAlert,
   Ban,
   Megaphone,
+  Smartphone,
   AlertTriangle,
   Download,
   Trash2,
@@ -49,6 +50,7 @@ import {
   DEFAULT_FLEET_SETTINGS,
   mergeSettings,
   defaultSettingsForSegment,
+  type AppUpdateSettings,
   type FleetProductSettings,
   type SettingsSegment,
 } from '@roam/platform-settings';
@@ -82,7 +84,7 @@ export type ProductLineSettingsPageProps = {
   moduleGroups?: Array<ModuleCatalogEntry['group']>;
 };
 
-type SettingsData = FleetProductSettings & { platformFeeRate?: number };
+type SettingsData = FleetProductSettings & { platformFeeRate?: number; appUpdate?: AppUpdateSettings };
 
 function defaultForSegment(segment: SettingsSegment): SettingsData {
   return {
@@ -1043,6 +1045,9 @@ export function ProductLineSettingsPage({
       <AnnouncementSection settings={settings} updateField={updateField} setSettings={setSettings} setDirty={setDirty} />
       </>}
 
+      {/* ── Tab: App version (Roam Driver) ── */}
+      {activeTab === 'app-version' && segment === 'driver' && <AppVersionSection settings={settings} updateField={updateField} />}
+
       {/* ── Tab: Danger Zone ── */}
       {activeTab === 'danger' && showDangerZone && <>
       <DangerZoneSection accessToken={accessToken} apiBaseUrl={apiBaseUrl} segment={segment} settings={settings} setSettings={setSettings} setSaving={setSaving} setSaved={setSaved} setError={setError} setDirty={setDirty} />
@@ -1338,6 +1343,50 @@ function AnnouncementSection({ settings, updateField }: {
           )}
         </>
       )}
+    </SettingsSection>
+  );
+}
+
+// ===================================================================
+// App version (Roam Driver): who must update, and what the update panel says is new
+// ===================================================================
+const VERSION_INPUT = 'w-full min-h-11 px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 dark:bg-slate-800 dark:border-slate-700 dark:text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500/50';
+
+function AppVersionSection({ settings, updateField }: {
+  settings: SettingsData;
+  updateField: (field: keyof SettingsData, value: any) => void;
+}) {
+  const app = settings.appUpdate ?? { minBuild: null, whatsNew: [], whatsNewBuild: null };
+  const update = (partial: Partial<AppUpdateSettings>) => updateField('appUpdate', { ...app, ...partial });
+  const build = (text: string) => {
+    const digits = text.replace(/\D/g, '').slice(0, 6);
+    return digits ? Number(digits) || null : null;
+  };
+  return (
+    <SettingsSection
+      icon={<Smartphone className="w-4 h-4 text-amber-500" />}
+      title="App version"
+      description="Phones are asked to update when Google Play has a newer version."
+    >
+      <label className="block mb-4 max-w-xs">
+        <span className="block text-xs font-medium text-slate-700 dark:text-slate-400 mb-1.5">Oldest version allowed (Android version code)</span>
+        <input inputMode="numeric" value={app.minBuild ?? ''} onChange={e => update({ minBuild: build(e.target.value) })} className={VERSION_INPUT} placeholder="Any version" />
+        <span className="block text-xs text-slate-500 dark:text-slate-400 mt-1">Phones below this must update before they can go on.</span>
+      </label>
+      <fieldset>
+        <legend className="block text-xs font-medium text-slate-700 dark:text-slate-400 mb-1.5">What's new (optional)</legend>
+        <div className="space-y-2">
+          {[0, 1, 2].map(i => (
+            <input key={i} aria-label={`What's new, line ${i + 1}`} maxLength={40} value={app.whatsNew[i] ?? ''} className={VERSION_INPUT}
+              onChange={e => update({ whatsNew: [0, 1, 2].map(n => (n === i ? e.target.value : app.whatsNew[n] ?? '')) })} />
+          ))}
+        </div>
+      </fieldset>
+      <label className="block mt-4 max-w-xs">
+        <span className="block text-xs font-medium text-slate-700 dark:text-slate-400 mb-1.5">New in version code</span>
+        <input inputMode="numeric" value={app.whatsNewBuild ?? ''} onChange={e => update({ whatsNewBuild: build(e.target.value) })} className={VERSION_INPUT} />
+        <span className="block text-xs text-slate-500 dark:text-slate-400 mt-1">The lines show only on phones older than this version.</span>
+      </label>
     </SettingsSection>
   );
 }

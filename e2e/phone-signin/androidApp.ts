@@ -16,8 +16,8 @@ const pkg = (name: string) => dirname(req.resolve(`${name}/package.json`));
 const bridge = readFileSync(join(pkg('@capacitor/android'), 'capacitor/src/main/assets/native-bridge.js'), 'utf8');
 
 /** Method list of a real Android plugin, plus the listener methods every plugin inherits. */
-function header(name: string, npm: string, java: string) {
-  const src = readFileSync(join(pkg(npm), 'android/src/main/java/com/capacitorjs/plugins', java), 'utf8');
+function header(name: string, npm: string, java: string, folder = 'com/capacitorjs/plugins') {
+  const src = readFileSync(join(pkg(npm), 'android/src/main/java', folder, java), 'utf8');
   const own = [...src.matchAll(/@PluginMethod[^\n]*\s+public void (\w+)\(/g)].map((m) => m[1]);
   if (own.length === 0) throw new Error(`No methods read for ${name}`);
   return {
@@ -32,6 +32,7 @@ function header(name: string, npm: string, java: string) {
 const HEADERS = [
   header('App', '@capacitor/app', 'app/AppPlugin.java'),
   header('Browser', '@capacitor/browser', 'browser/BrowserPlugin.java'),
+  header('AppUpdate', '@capawesome/capacitor-app-update', 'appupdate/AppUpdatePlugin.java', 'io/capawesome/capacitorjs/plugins'),
 ];
 
 type Call = { pluginId: string; methodName: string; options: Record<string, unknown> };
@@ -43,6 +44,9 @@ export class Phone {
     this.page.evaluate(([p, m]) => (window as unknown as Win).__calls.filter((c) => c.pluginId === p && c.methodName === m), [plugin, method]);
   opened = () => this.calls('Browser', 'open');
   closed = async () => (await this.calls('Browser', 'close')).length;
+  /** What Google Play answers from now on (kept over a reload). */
+  play = (store: { info: Record<string, unknown>; code?: number; fail?: string[] }) =>
+    this.page.evaluate((s) => localStorage.setItem('__play', JSON.stringify(s)), store);
   failBrowser = () => this.page.evaluate(() => { (window as unknown as Win).__failBrowser = true; });
   /** The phone hands a link to the open app. */
   async open(url: string) {
@@ -83,8 +87,14 @@ export async function androidPhone(page: Page): Promise<Phone> {
             w.__heard[c.options.eventName] = c.callbackId;
             return;
           }
-          const fail = c.pluginId === 'Browser' && c.methodName === 'open' && w.__failBrowser;
-          const data = c.methodName === 'getLaunchUrl' && w.__launch ? { url: w.__launch } : {};
+          // Google Play, as a check sets it with play(); nothing newer unless it does.
+          const store = JSON.parse(localStorage.getItem('__play') ?? '{"info":{"updateAvailability":1}}');
+          const fail = (c.pluginId === 'Browser' && c.methodName === 'open' && w.__failBrowser) || store.fail?.includes(c.methodName);
+          const data =
+            c.methodName === 'getLaunchUrl' && w.__launch ? { url: w.__launch }
+            : c.methodName === 'getAppUpdateInfo' ? store.info
+            : c.methodName === 'performImmediateUpdate' ? { code: store.code ?? 0 }
+            : {};
           setTimeout(() =>
             w.Capacitor.fromNative({
               callbackId: c.callbackId, pluginId: c.pluginId, methodName: c.methodName,

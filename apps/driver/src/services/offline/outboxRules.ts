@@ -74,7 +74,7 @@ export function parentIdOf(dependsOn: string | undefined): string | null {
   return parts.length >= 3 && parts[0] === 'local' ? parts.slice(2).join(':') : dependsOn;
 }
 
-function isWaitingWork(item: OfflineAction): boolean {
+export function isWaitingWork(item: OfflineAction): boolean {
   const s = item.outboxState ?? 'waiting';
   return s === 'waiting' || s === 'needs_look';
 }

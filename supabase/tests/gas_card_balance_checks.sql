@@ -49,6 +49,11 @@ CREATE FUNCTION pg_temp.leftnow() RETURNS jsonb LANGUAGE sql AS $$ SELECT public
 SELECT pg_temp.must(pg_temp.leftnow() = 'null', 'no limits seen yet: nothing claimed');
 INSERT INTO fleet.gas_card_limit VALUES ('99990001RN1', true, 0, -10000, 'MONTHLY', 10000, 10000, 'WEEKLY');
 SELECT pg_temp.must(pg_temp.leftnow() = '{"amount":10000,"limit":10000,"every":"WEEKLY","heldBy":"card"}', 'a limit of 0 is not set; the weekly fuel limit decides');
+SELECT pg_temp.must(public.driver_gas_card('gt-a', '99990001-rn1') @> '{"left":10000,"limit":10000,"every":"WEEKLY","heldBy":"card"}', 'the driver sees the same left as the fleet');
+SELECT pg_temp.must(public.driver_gas_card('gt-other', '99990001RN1') IS NULL AND public.driver_gas_card('gt-a', '99990001RN9') IS NULL AND public.driver_gas_card('gt-a', '') IS NULL, 'never a card another fleet holds, or one nobody has');
+UPDATE fleet.gas_card_limit SET fuel_limit = 0;
+SELECT pg_temp.must(public.driver_gas_card('gt-a', '99990001RN1') @> '{"left":null,"limit":null,"heldBy":"account"}', 'a card with no limit never shows the fleet balance');
+UPDATE fleet.gas_card_limit SET fuel_limit = 10000;
 UPDATE fleet.jaa_auto_run SET jaa_balance = 3000;
 SELECT pg_temp.must(pg_temp.leftnow() @> '{"amount":3000,"heldBy":"account"}', 'the account runs out first');
 UPDATE fleet.jaa_auto_run SET jaa_balance = -50;
@@ -56,6 +61,7 @@ SELECT pg_temp.must((pg_temp.leftnow() ->> 'amount')::numeric = 0, 'never below 
 UPDATE fleet.jaa_auto_run SET jaa_balance = 20002.75;
 UPDATE fleet.gas_card_limit SET active = false;
 SELECT pg_temp.must(pg_temp.leftnow() @> '{"amount":0,"heldBy":"off"}', 'a card JAA switched off');
+SELECT pg_temp.must(public.driver_gas_card('gt-a', '99990001RN1') @> '{"left":0,"heldBy":"off"}', 'the driver sees the card is off');
 INSERT INTO fleet.jaa_auto_run (id, started_at, started_by, from_date, to_date) VALUES ('99990001-0000-4000-8000-000000000001', now() + interval '2 days', 't', '2026-11-01', '2026-12-23');
 SELECT pg_temp.fill('gt-half', 'gt-a', '99990001RN1', '2026-12-23', 1000);
 UPDATE fleet.fuel_entries SET payload_json = jsonb_set(payload_json, '{metadata,jaaImportId}', '"99990001-0000-4000-8000-000000000001"') WHERE id = 'gt-half';
@@ -132,5 +138,6 @@ SELECT pg_temp.must(public.fleet_roam_card_week_totals('gt-b', '2026-12-21') @> 
 SELECT pg_temp.must(NOT has_function_privilege('authenticated', 'public.fleet_gas_card_account(text, date)', 'execute')
   AND NOT has_function_privilege('anon', 'public.gas_card_payments_save(text, jsonb, text)', 'execute')
   AND NOT has_table_privilege('authenticated', 'fleet.gas_card_payment', 'select'), 'closed to app users');
+SELECT pg_temp.must(NOT has_function_privilege('authenticated', 'public.driver_gas_card(text, text)', 'execute') AND NOT has_function_privilege('anon', 'public.driver_gas_card(text, text)', 'execute'), 'no app user asks for a card');
 SELECT 'gas card balance checks passed' AS result;
 ROLLBACK;

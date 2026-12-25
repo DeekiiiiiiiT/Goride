@@ -112,6 +112,27 @@ function defaultFleetProductSettings(
   };
 }
 
+/**
+ * Roam Driver's update rules, set in Driver Admin. `minBuild` = the oldest Android build that may keep working;
+ * `whatsNew` is shown to phones older than `whatsNewBuild`, so old news never comes back with a later release.
+ */
+export type AppUpdateRules = { minBuild: number | null; whatsNew: string[]; whatsNewBuild: number | null };
+
+const buildNumber = (v: unknown): number | null => {
+  const n = v === "" || v === null || v === undefined ? NaN : Number(v);
+  return Number.isInteger(n) && n > 0 && n < 1_000_000 ? n : null;
+};
+
+export function cleanAppUpdateRules(raw: unknown): AppUpdateRules {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const lines = Array.isArray(r.whatsNew) ? r.whatsNew : [];
+  return {
+    minBuild: buildNumber(r.minBuild),
+    whatsNew: lines.map((l) => String(l ?? "").trim().slice(0, 40)).filter(Boolean).slice(0, 3),
+    whatsNewBuild: buildNumber(r.whatsNewBuild),
+  };
+}
+
 function defaultConsumerSettings(platformName: string, opts?: { platformFeeRate?: number }): Record<string, unknown> {
   return {
     platformName,
@@ -423,6 +444,8 @@ export function buildPlatformStatusPayload(
         (settings.securityPolicies as Record<string, unknown> | undefined)?.requireSpecialChar ?? false,
     },
   };
+
+  if (segment === "driver") payload.appUpdate = cleanAppUpdateRules(settings.appUpdate);
 
   if (isProductLine) {
     payload.enabledBusinessTypes = settings.enabledBusinessTypes || {

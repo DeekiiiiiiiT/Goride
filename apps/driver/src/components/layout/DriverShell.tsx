@@ -14,6 +14,7 @@ import { cn } from '@roam/ui';
 import { SignInAgainPopup } from '../offline/SignInAgain';
 import { ShellFrameContext, SystemButtonsSpace } from '../frame/Screen';
 import { ShellAlerts } from '../frame/ShellAlerts';
+import { AppUpdateGate } from './AppUpdateGate';
 import { DriverLoadingScreen } from '../opening/OpeningStatusScreens';
 
 import { DriverMintHome } from '../home/DriverMintHome';
@@ -280,9 +281,7 @@ export function DriverShell() {
     switch (currentPage) {
       case 'dashboard':
         return (
-          <DriverMintHome
-            onOpenVehicle={() => setCurrentPage('vehicle')}
-          />
+          <DriverMintHome />
         );
       case 'earnings':
         return (
@@ -492,6 +491,7 @@ export function DriverShell() {
         {shell}
         {signOutSheet}
         <SignInAgainPopup />
+        <AppUpdateGate home={currentPage === 'dashboard'} busy={navHiddenBy > 0 || checkInModalOpen || menuOpen} />
         <DriverTripRequestOverlay />
         <DriverEnRouteOverlay />
         <DriverOnTripOverlay />
