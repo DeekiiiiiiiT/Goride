@@ -178,6 +178,7 @@ export function defaultConsumerSegmentSettings(
     announcement: { ...DEFAULT_ANNOUNCEMENT },
     securityPolicies: { ...DEFAULT_SECURITY_POLICIES },
     ...(segment === 'dash' ? { platformFeeRate: 0.05 } : {}),
+    ...(segment === 'driver' ? { appUpdate: { minBuild: null, whatsNew: [], whatsNewBuild: null } } : {}),
   };
 }
 

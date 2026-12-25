@@ -1,5 +1,6 @@
 /** P1.4 — car problem reports, kit reports and report updates save on the phone first. */
 import { FLEET_URL, TC } from './support/accounts';
+import { openFleetAlert } from './support/phone';
 import { count, exec, one, q, rows } from './support/db';
 import { expect, test } from './support/fixtures';
 import { patchOutboxPayload } from './support/outboxEdit';
@@ -114,6 +115,7 @@ test.describe('P1.4 reports', () => {
     expect(one(`select reason_code from fleet.driver_work_review where client_item_id = ${q(update.id)}`)).toBe('REPORT_CLOSED');
 
     await fleet.getByRole('button', { name: 'Drivers' }).first().click();
+    await openFleetAlert(fleet, 'Driver work needing review');
     const card = fleet.locator('li').filter({ hasText: 'Kit report update' }).filter({ hasText: 'Still missing' }).first();
     await expect(card).toBeVisible();
     await shot(fleet, 'fleet card: report update', info);
@@ -138,6 +140,7 @@ test.describe('P1.4 reports', () => {
     const before = count(`select 1 from fleet.inv_driver_report_update where report_id = ${q(reportId)}`);
 
     await fleet.getByRole('button', { name: 'Drivers' }).first().click();
+    await openFleetAlert(fleet, 'Driver work needing review');
     const card = fleet.locator('li').filter({ hasText: 'Kit report update' }).first();
     await card.getByRole('button', { name: 'Keep closed' }).click();
     const reason = fleet.getByRole('textbox').filter({ visible: true }).last();

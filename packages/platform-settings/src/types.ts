@@ -122,6 +122,15 @@ export interface GlobalPlatformSettings {
   updatedAt?: string;
 }
 
+/** Roam Driver only: which phones must update, and what the update panel says is new. */
+export interface AppUpdateSettings {
+  /** Oldest Android build that may keep working; null = nobody is made to update. */
+  minBuild: number | null;
+  /** Up to 3 short lines, shown to phones older than `whatsNewBuild`. */
+  whatsNew: string[];
+  whatsNewBuild: number | null;
+}
+
 /** Consumer segment admin (rides, driver, haul, dash). */
 export interface ConsumerSegmentSettings {
   platformName: string;
@@ -137,6 +146,8 @@ export interface ConsumerSegmentSettings {
   securityPolicies: SecurityPolicies;
   /** Dash only: platform fee as 0–1 fraction (0.05 = 5%). Ignored for other segments. */
   platformFeeRate?: number;
+  /** Driver only. */
+  appUpdate?: AppUpdateSettings;
   updatedAt?: string;
 }
 
