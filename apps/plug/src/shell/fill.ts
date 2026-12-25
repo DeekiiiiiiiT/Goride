@@ -1102,14 +1102,14 @@ async function fillSchedule(root: HTMLElement) {
 }
 
 async function fillInbox(root: HTMLElement) {
-  const body = await plugSend<{ notifications: { title?: string; body?: string; created_at?: string | null; kind?: string | null }[] }>('/notifications', 'GET').catch(() => ({ notifications: [] as { title?: string; body?: string; created_at?: string | null; kind?: string | null }[] }));
-  const notes = body.notifications || [];
-  root.querySelectorAll('span').forEach((node) => {
-    if ((node.textContent || '').trim() === 'No new alerts' || /^\d+ new alerts$/.test((node.textContent || '').trim())) {
-      node.textContent = notes.length ? `${notes.length} new` : 'No new alerts';
-    }
-  });
+  // The page is drawn saying "empty". Take that off until the list has come.
+  const counts = [...root.querySelectorAll('span')].filter((node) => /^(No|\d+) new alerts$/.test((node.textContent || '').trim()));
+  counts.forEach((node) => { node.textContent = ''; });
   const slot = root.querySelector<HTMLElement>('[data-slot="inbox"]');
+  if (slot) slot.textContent = '';
+  const body = await plugSend<{ notifications: { title?: string; body?: string; created_at?: string | null; kind?: string | null }[] }>('/notifications', 'GET');
+  const notes = body.notifications || [];
+  counts.forEach((node) => { node.textContent = notes.length ? `${notes.length} new` : 'No new alerts'; });
   if (!slot) {
     if (!notes.length) note(root, 'Inbox is empty.', 'status');
     return;

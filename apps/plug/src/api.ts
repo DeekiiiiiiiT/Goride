@@ -57,7 +57,7 @@ export async function plugSend<T>(path: string, method: string, payload?: unknow
     body: payload === undefined ? undefined : JSON.stringify(payload),
   });
   const body = await response.json();
-  if (!response.ok) throw new Error(body.error || 'Could not save that');
+  if (!response.ok) throw Object.assign(new Error(body.error || 'Could not save that'), { status: response.status });
   return body as T;
 }
 
