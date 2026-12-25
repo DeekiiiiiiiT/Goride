@@ -43,7 +43,7 @@ export function TabBar({
 
 function TabLink({ id, label, icon, active }: { id: string; label: string; icon: string; active: boolean }) {
   return (
-    <button type="button" data-path={id} onClick={onPlugClick} aria-current={active ? 'page' : undefined} className={`pressable flex-1 flex flex-col items-center justify-center gap-0.5 min-h-[48px] min-w-[48px] ${active ? 'text-primary font-bold' : 'text-on-surface-variant'}`}>
+    <button type="button" data-path={id} onClick={onPlugClick} aria-current={active ? 'page' : undefined} className={`pressable flex-1 flex flex-col items-center justify-center gap-0.5 !min-h-[48px] min-w-[48px] ${active ? 'text-primary font-bold' : 'text-on-surface-variant'}`}>
       <span className="material-symbols-outlined text-[24px]">{icon}</span>
       <span className="font-label-sm text-label-sm">{label}</span>
     </button>

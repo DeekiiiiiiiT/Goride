@@ -2,7 +2,7 @@
 
 ## Where we stopped
 
-- **START HERE (24 Dec 2026): planned, waiting for the owner's yes. Nothing is built.** It needs Partners slice 11 (swaps) to be live first or to go live together with it ([plug-partners-auto-parts.md](plug-partners-auto-parts.md) §16.26, §16.27).
+- **START HERE (24 Dec 2026): slice 1, "Find it in a shop", is built and checked on test copy slot B, saved on this PC only (branch `claude/vigorous-kapitsa-55c4c6`). It is not live. It waits for the owner to try it and say when it goes live; go-live order in §11, results in §13.** It needs Partners slice 11 (swaps) to be live first or to go live together with it ([plug-partners-auto-parts.md](plug-partners-auto-parts.md) §16.26, §16.27).
 
 ## 1. Goal
 
@@ -218,8 +218,8 @@ P phone, D desktop, T tablet, A server or database.
 1. Partners slice 11, if it isn't live yet.
 2. **The privacy page**, before any shop can show: customers see an approved shop's name, address, phone, hours, prices and what's in stock; the owner can turn it off.
 3. The database file (logbook line only in the pasted SQL).
-4. `partners`, then `platform-catalog`.
-5. The Partners app, then Roam Plug on the web.
+4. `partners`, `explorer`, then `platform-catalog`. Then check on live that `cf-connecting-ip` reaches `platform-catalog`: the 30-a-minute limit counts by it.
+5. The Partners app and Dominion, then Roam Plug on the web.
 6. Check that every number on the map and in the parts list is the same as before for gas stations and tolls.
 
 The Roam Plug phone app gets it only when its next version goes to the store.
@@ -236,3 +236,24 @@ The Roam Plug phone app gets it only when its next version goes to the store.
 | Search works without a car | Only 63 car versions have listed parts |
 | Roam's staff check the name and pin | A wrong pin sends people to the wrong street |
 | Shop photos wait for slice 2 | They must be checked by a person before the public sees them |
+
+## 13. Slice 1: results (24 Dec 2026)
+
+**Built as planned, except:**
+
+| Planned | Built |
+|---|---|
+| A "stock changed" date kept on the shop | Read from the shop's last move or finished count (`partners.stock_days`) |
+| Two parts searches | One function, `plug_find`, for every shop or one |
+| "Nobody had it" sent with the search | Its own call, once the person has stopped typing for 2.5 seconds |
+| A new name or pin waits for Roam | A new business name waits too |
+| "Example" on a part's picture | No picture at all, only an icon |
+| Places kept as long as before | `/places` and `/places/:id` are kept 30 seconds, so a switched-off shop's pin goes within a minute |
+| Opening a shop from a part | It opens on that part, and says "Just sold out" if it went |
+| Dominion shows the shop's fields read-only | The whole drawer is read-only for a Partners shop. A change from anywhere else is refused in the database |
+
+**Found by the checks and fixed:** a part whose fit is still being checked said "No shop has it" when one did; an unchecked part said "Fits your car"; searching too fast showed "rate_limited"; pages opened scrolled down; a nearby store's pin was missing on Roam's check map.
+
+**Checks:** 33 of 33 scenarios pass on test copy slot B. New Roam Plug screens 29 (small phone, phone, tablet, desktop); Partners 506; Dominion parts and partner shops 98; earlier Roam Plug 15; Partners API 1,105 and the two-at-once checks; database, server and unit checks; the migrations replay from empty. With 200 shops and 100,000 parts the slowest stock call took 296 ms, close to the 300 ms limit. Not checked: a real phone, and live. For the test copy, reset with the same Supabase tool it was started with, or sign-in renewal breaks.
+
+**Where:** server `supabase/functions/platform-catalog/stockRoutes.ts`; database `supabase/migrations/20261224230122_plug_store_stock.sql`; Roam Plug `apps/plug/src/live/stock.ts`, `stockParts.tsx`, `screens/{PartScreen,PartsListScreen,FindPartScreen,ShopScreen}.tsx`; Partners `ui/plug.tsx`, `admin/shopCheck.tsx`. Checks: `supabase/tests/plug_store_stock_{checks,speed}.sql`, `e2e/{plugstock-shops,partners-plug,dominion-partner-shops}.spec.ts`.

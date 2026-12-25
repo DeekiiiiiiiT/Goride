@@ -50,10 +50,10 @@ test("Roam's check: the pin, the store already there, same or different (8)", as
 });
 
 test("the list of shops to check; two people at once; an analyst only looks (9)", async ({ page }) => {
-  const s = await store(); spot(s); await page.route("**/admin/shops-to-check", async (r) => { const j = await (await r.fetch()).json(); if (r.request().method() !== "GET") return r.fallback(); await r.fulfill({ json: { shops: j.shops.length ? [...(mine ? [mine] : []), ...j.shops.slice(0, 3)] : [] } }); });
+  const s = await store(); spot(s); await page.route("**/admin/shops-to-check", async (r) => { if (r.request().method() !== "GET") return r.fallback(); const j = await (await r.fetch()).json(); await r.fulfill({ json: { shops: j.shops.length ? [...(mine ? [mine] : []), ...j.shops.slice(0, 3)] : [] } }); });
   let mine: unknown = null; const roam = await roamPerson("platform_owner"); mine = JSON.parse(sql(`select partners.admin_shops_to_check(${lit(roam.id)}, ${lit(s.id)}) -> 0`));
   await admin(page, isPhone(page) ? "platform_analyst" : "platform_owner", "/admin?status=check"); await expect(check(page).first()).toContainText(s.name); await look(page, "u-to-check");
-  if (isPhone(page)) { await expect(btn(page, "Looks right")).toHaveCount(0); return; }
+  if (isPhone(page)) { await expect(btn(page, "Looks right")).toHaveCount(0); await page.unrouteAll({ behavior: "ignoreErrors" }); return; }
   sql(`select partners.admin_check_shop(${lit(roam.id)}, l.id, 'ok', null, partners.plug_print(l), null, ${lit(`k-${s.shop}`)}) from partners.location l where l.id = ${lit(s.shop)}`);
-  await check(page).first().getByRole("button", { name: "Looks right" }).click(); await toast(page, "Someone already checked this shop.");
+  await check(page).first().getByRole("button", { name: "Looks right" }).click(); await toast(page, "Someone already checked this shop."); await page.unrouteAll({ behavior: "ignoreErrors" });
 });

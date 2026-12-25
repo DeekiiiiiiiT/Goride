@@ -157,9 +157,10 @@ create function partners.plug_part(p_part uuid) returns jsonb language sql stabl
   from public.part_master p where p.id = p_part and p.catalog_decision = 'confirmed';
 $$;
 
--- For each part of this car that a shop has: how many shops, and the lowest price.
+-- For each part on this car's list that a shop has: how many shops, and the lowest price. The list also holds parts whose fit
+-- is still being checked, so those count here too, though "fits your car" is never said of them.
 create function partners.plug_car_stock(p_car uuid, p_year integer) returns jsonb language plpgsql stable security definer set search_path = '' as $$
-declare v uuid[] := partners.car_parts(p_car, p_year);
+declare v uuid[] := array(select distinct f.part_id from public.parts_for_vehicle(p_car, null, p_year) f);
 begin
   return (select coalesce(jsonb_agg(jsonb_build_object('partId', x.part_master_id, 'shops', x.shops, 'price', x.price)), '[]')
     from (select i.part_master_id, count(distinct i.place_id) as shops, min(i.price_jmd) as price from partners.on_plug_item i

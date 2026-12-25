@@ -31,7 +31,9 @@ function usePlaceOnPage(ready: boolean) {
   }, [key]);
   useLayoutEffect(() => {
     if (!ready || done.current === key) return;
-    document.querySelector('[data-plug-scroll]')?.scrollTo({ top: leftAt.get(key) || 0 });
+    // Someone may have started reading while the rest loaded: only a page they came back to is moved.
+    const was = leftAt.get(key);
+    if (was) document.querySelector('[data-plug-scroll]')?.scrollTo({ top: was });
     done.current = key;
   }, [ready, key]);
 }
@@ -42,7 +44,7 @@ export function StockPage({ screen, title, sub, right, bar, ready, children }: {
     <div data-plug-screen={screen} data-filled={ready ? '1' : undefined} className="bg-surface text-on-surface flex flex-col min-h-screen">
       <header className="fixed top-0 inset-x-0 z-40 pt-safe bg-surface">
         <div className="min-h-16 px-4 flex items-center gap-3">
-          <button type="button" aria-label="Go back" className={round} onClick={() => getPlugRuntime().leave()}><Icon name="arrow_back" className="text-[22px]" /></button>
+          <button type="button" aria-label="Go back" data-way-out="back" className={round} onClick={() => getPlugRuntime().leave()}><Icon name="arrow_back" className="text-[22px]" /></button>
           {bar || (
             <div className="min-w-0 flex-1">
               <h1 className="font-headline-sm text-headline-sm truncate">{title}</h1>

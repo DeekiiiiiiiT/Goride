@@ -13,7 +13,12 @@ type Page = { rows?: StockRow[]; next?: number | null };
 export function PlaceGate() {
   const id = useParams().id || '';
   const place = useAsk<{ place?: { name?: string; details?: { partnerShop?: boolean } | null } }>(`/places/${encodeURIComponent(id)}`);
-  if (place.data) return place.data.place?.details?.partnerShop ? <ShopScreen key={id} id={id} name={place.data.place.name || ''} /> : <PartsStoreScreen />;
+  // Any other place keeps its page when the phone goes offline: there's no stock on it to go stale.
+  const [other, setOther] = useState('');
+  const partner = place.data?.place?.details?.partnerShop;
+  useEffect(() => { if (place.data) setOther(partner ? '' : id); }, [place.data, partner, id]);
+  if (other === id && !place.data && place.status !== 404) return <PartsStoreScreen />;
+  if (place.data) return partner ? <ShopScreen key={id} id={id} name={place.data.place?.name || ''} /> : <PartsStoreScreen />;
   if (place.status === 404) return <Gone />;
   return <StockPage screen="63-shop.html" title="Shop" ready={Boolean(place.error)}>{place.error ? <Failed ask={{ error: "Couldn't load this place", again: place.again }} /> : <Waiting label="Loading the shop" />}</StockPage>;
 }
@@ -24,6 +29,7 @@ const action = '!min-h-[52px] rounded-xl font-label-lg text-label-lg gap-1.5 px-
 function ShopScreen({ id, name }: { id: string; name: string }) {
   const [params] = useSearchParams();
   const item = params.get('item');
+  const asked = (params.get('q') || '').trim();
   const [text, setText] = useState(params.get('q') || '');
   const [q, setQ] = useState(text.trim());
   const car = useCar();
@@ -37,7 +43,7 @@ function ShopScreen({ id, name }: { id: string; name: string }) {
   const shop = answer.data?.shop;
   if (answer.status === 404 || (answer.data && !shop)) return <Gone />;
   // Opened from a part's row that has since been sold.
-  const sold = Boolean(item && q && q === params.get('q') && parts.data && next == null && !rows.some((row) => row.id === item));
+  const sold = Boolean(item && q && q === asked && parts.data && next == null && !rows.some((row) => row.id === item));
   const fits = rows.filter((row) => row.fits);
   const rest = rows.filter((row) => !row.fits);
   const open = shop ? openLine(shop.hours) : null;

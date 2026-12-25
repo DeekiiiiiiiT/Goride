@@ -6,7 +6,7 @@ import { carQuery, nearestFirst, partIcon, useAsk, useCar, usePin, type StockRow
 import { getPlugRuntime } from '../shell/click';
 
 export type CatalogPart = {
-  part_id?: string; id?: string; part_name?: string; name?: string; category?: string; tier?: number; oem_part_number?: string | null; manufacturer?: string | null;
+  part_id?: string; id?: string; part_name?: string; name?: string; category?: string; tier?: number; /** "live", or "needs_checking" while the fit isn't sure. */ match_status?: string | null; oem_part_number?: string | null; manufacturer?: string | null;
   fit_scope?: string | null; sister_names?: string | null; source_make?: string | null; reference_oem?: string | null; also_known_as?: string[] | null;
   confirmed_installs?: number | null; position?: string | null; description?: string | null;
 };
@@ -25,7 +25,9 @@ export function PartScreen() {
   const [info, setInfo] = useState(false);
   const query = carQuery(car);
   const list = useAsk<{ parts?: CatalogPart[] }>(query ? `/parts?${query}` : null);
-  const listed = list.data?.parts?.find((row) => partId(row) === id);
+  // A part can be listed twice, for the front and the rear. A sure fit speaks for it.
+  const places = (list.data?.parts || []).filter((row) => partId(row) === id);
+  const listed = places.find((row) => row.match_status === 'live') || places[0];
   const alone = useAsk<{ part?: CatalogPart }>(car !== undefined && !listed && (!query || list.data || list.error) ? `/parts/${encodeURIComponent(id)}` : null);
   const shops = useAsk<{ shops?: StockRow[]; swaps?: StockRow[] }>(car === undefined ? null : `/parts/${encodeURIComponent(id)}/shops${query ? `?${query}` : ''}`);
   const part = listed || alone.data?.part;
@@ -33,12 +35,13 @@ export function PartScreen() {
   const name = part ? partName(part) : '';
   const have = nearestFirst(shops.data?.shops || [], pin);
   const swaps = nearestFirst(shops.data?.swaps || [], pin);
-  // The server knows a part only once it's checked. An unchecked one is never said to fit.
-  const fits = listed && shops.data, unsure = Boolean(part) && (!listed || shops.status === 404);
-  const fit = fits ? fitFor(listed) : null;
+  // The server knows a part only once it's checked. An unchecked one, or an unsure fit, is never said to fit.
+  const sure = listed?.match_status === 'live';
+  const fits = sure && shops.data, unsure = Boolean(part) && (!sure || shops.status === 404);
+  const fit = fits && listed ? fitFor(listed) : null;
   const also = (listed?.also_known_as || []).map((value) => String(value).trim()).filter(Boolean);
   const number = part?.oem_part_number?.trim();
-  const details: [string, string][] = [['Fit', fit?.matchReason || ''], ['Position', part?.position?.trim() || ''], ['Also known as', also.join(', ')], ['About', part?.description?.trim() || '']].filter((row): row is [string, string] => Boolean(row[1]));
+  const details: [string, string][] = [['Fit', fit?.matchReason || ''], ['Position', [...new Set(places.map((row) => row.position?.trim()).filter(Boolean))].join(', ')], ['Also known as', also.join(', ')], ['About', part?.description?.trim() || '']].filter((row): row is [string, string] => Boolean(row[1]));
   const copy = async () => {
     try { await navigator.clipboard.writeText(number || ''); getPlugRuntime().toast('Part number copied'); } catch { getPlugRuntime().toast(number || ''); }
   };

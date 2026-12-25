@@ -16,7 +16,11 @@ export function PartsListScreen() {
   const stock = useAsk<{ parts?: Stock[] }>(query ? `/car-stock?${query}` : null);
   const [only, setOnly] = useState(sessionStorage.getItem('plug-in-stock') === '1');
   const at = new Map((stock.data?.parts || []).filter((row) => row.partId).map((row) => [row.partId, row]));
+  const seen = new Set<string>();
   const all = (list.data?.parts || []).filter((part) => {
+    // Listed for the front and the rear, it's still one part.
+    if (seen.has(partId(part))) return false;
+    seen.add(partId(part));
     const kind = String(part.category || '').trim().toLowerCase();
     return partName(part) && (!cat || !kind || kind === cat.toLowerCase());
   });

@@ -703,7 +703,19 @@ Same Roam Plug Partners desktop frame, left rail, top bar, colours and style as 
   - "Toyota · 04465-B1190" · "Front brake pads" · chip "New" · storefront chip "Spanish Town shop" · "J$4,500" · "8" green
 - Under it two cards side by side: "Fits these cars" with "Toyota Roomy · 2016 – now" and "Daihatsu Thor · 2016 – now"; and "Details" with SKU, Barcode, Low-stock level.
 
+
+SCREEN 69 — Shop: on Roam Plug
+Same Roam Plug Partners desktop frame, left rail, top bar, colours and smoked-glass cards as the earlier screens; Shops selected. Tall enough to show everything, no inner scrolling.
+- Page title "Half Way Tree shop" with a round back button.
+- Left column, wide: the shop's form card with fields Shop name "Half Way Tree shop", Address "12 Hagley Park Road", Parish "St Andrew", Phone "876 555 0134".
+- Right column, 400 px: a card "On Roam Plug" with a storefront icon tile, a small round (i) button and a cyan switch turned on. Under it a green status chip with a check icon "Showing". An input "WhatsApp number" with the value "876 555 0142". A quiet block "Customers see" with four small icon rows: pin "Shop, address and hours", phone "Shop phone 876 555 0134", price tag "Prices", check-in-circle "In stock, never how many".
+- Below that card, small example chips: amber clock "Waiting for Roam's check", grey "Off", red "Roam said no".
+- Bottom right: primary "Save", secondary "Cancel".
+No pictures, no people, no logos.
+
 ==================== FOR CLAUDE — DO NOT PASTE ====================
+
+Store stock in Roam Plug (docs/plans/plug-store-stock.md): 69 K5 Shop: on Roam Plug (6972dd7c22dc4656a9077ef9d8bb4428).
 
 Plan: docs/plans/plug-partners-auto-parts.md (Rev 2). Screen ids in brackets.
 

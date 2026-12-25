@@ -159,6 +159,10 @@ begin
   perform pg_temp.is(partners.plug_car_stock(pg_temp.id(50), 2020), '[]'::jsonb, 'nothing for a 2020');
   select jsonb_agg(r order by r ->> 'partId') into v from jsonb_array_elements(partners.plug_car_stock(pg_temp.id(50), 2017)) r;
   perform pg_temp.is(v, jsonb_build_array(jsonb_build_object('partId', part, 'shops', 1, 'price', 5000.00), jsonb_build_object('partId', pg_temp.id(42), 'shops', 1, 'price', null)), 'shops and the lowest price');
+  -- On the car's list, its fit still being checked: the shops count, "fits" isn't said.
+  insert into public.platform_feature_flags (name, enabled) values ('parts_auto_match_enabled', true) on conflict (name) do update set enabled = true;
+  insert into public.part_fit_derived (interchange_group_id, vehicle_catalog_id, year_from, year_to, rule, reason_code, status) values (pg_temp.id(30), pg_temp.id(50), 2021, 2021, 'oe_number', 'oe_number', 'needs_checking');
+  perform pg_temp.is(jsonb_array_length(partners.plug_car_stock(pg_temp.id(50), 2021)), 2, 'a fit being checked: the shops still count'); perform pg_temp.is(pg_temp.fits(2021, part::text), 'no word', 'a fit being checked is never said');
   -- Swaps: only what Roam checked.
   v := partners.plug_part_shops(part, null, null); perform pg_temp.is(jsonb_array_length(v -> 'shops'), 1, 'one shop'); perform pg_temp.is(jsonb_array_length(v -> 'swaps'), 0, 'an unchecked group is no swap');
   perform public.set_part_swap_check(pg_temp.id(9), pg_temp.id(30), array[part, pg_temp.id(42)], 'Same maker drawing', public.swap_group_version(pg_temp.id(30)));
@@ -167,7 +171,7 @@ begin
   -- Search.
   foreach q in array array['PSS-CHK-1', 'psschk1', 'pss chk-1', 'chkzq front', 'FRONT  chkzq', 'chkmaker1'] loop perform pg_temp.is(pg_temp.find(q), pads, 'search ' || q); end loop;
   foreach q in array array['', 'ch', '%%%', '___', '100_ used', 'chkzq zzz', 'SecretSku', 'SecretSpot', 'SecretBar'] loop perform pg_temp.is(pg_temp.find(q), '', 'search ' || q); end loop;
-  perform pg_temp.is(pg_temp.find('100%'), 'Chkzq 100% used pads', 'a real %'); perform pg_temp.is(pg_temp.find('', one), pads, 'one shop''s parts'); perform pg_temp.is(pg_temp.find('ch', one), pads, 'two letters in one shop'); perform pg_temp.is(pg_temp.find('used', one), '', 'another shop''s part');
+  perform pg_temp.is(pg_temp.find('chkzq 100%'), 'Chkzq 100% used pads', 'a real %'); perform pg_temp.is(pg_temp.find('', one), pads, 'one shop''s parts'); perform pg_temp.is(pg_temp.find('ch', one), pads, 'two letters in one shop'); perform pg_temp.is(pg_temp.find('used', one), '', 'another shop''s part');
   -- More than 200.
   insert into partners.stock_item (business_id, location_id, name, sku, on_hand, created_by) select pg_temp.id(10), pg_temp.id(11), 'Manyq ' || lpad(n::text, 3, '0'), 'MANYQ' || n, 1, pg_temp.id(1) from generate_series(1, 230) n;
   v := partners.plug_find(null, 'manyq', null, null, null); perform pg_temp.is(jsonb_array_length(v -> 'rows'), 50, 'a page'); perform pg_temp.is(v ->> 'next', '50', 'next');

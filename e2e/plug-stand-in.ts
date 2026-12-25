@@ -121,7 +121,7 @@ export async function standIn(page: Page, options?: { role?: string; persist?: b
       return;
     }
     if (url.includes('/parts')) {
-      await route.fulfill({ json: { parts: [{ part_id: 'p1', name: 'Brake pads', category: 'Brakes', tier: 1 }], comingSoon: false } });
+      await route.fulfill({ json: { parts: [{ part_id: 'p1', name: 'Brake pads', category: 'Brakes', tier: 1, match_status: 'live' }], comingSoon: false } });
       return;
     }
     if (url.includes('/vehicle-catalog')) {

@@ -65,13 +65,15 @@ test("look: a part in 3 shops, nearest first; its swap; call (1, 10, 12, 17, 24,
   expect(sql(`select details from places.public_place where id = ${lit(a.place)}`)).not.toContain("555");
 });
 
-test("done test: the last one sold leaves the list, its swap stays; a return brings it back (2)", async ({ page }) => {
+test("done test: the last one sold leaves the list, its swap stays; undoing the sale brings it back (2)", async ({ page }) => {
+  test.setTimeout(110_000);
   const p = parts(); const a = await shop(near, "Sell Out Shop"); const id = await a.item({ name: `Pads ${p.w}`, price: 4500, count: 1 }); link(id, p.pads); link(await a.item({ name: `Akebono pads ${p.w}`, price: 3800 }), p.swap);
   await at(page, `/parts/${p.pads}`); await expect.poll(() => names(page, "Shops that have it")).toEqual(["Sell Out Shop"]);
   const sale = await a.sell([[id, 1]]); await page.waitForTimeout(31_000); await page.reload();
   await expect(page.getByText("No shop has this right now")).toBeVisible(); await expect.poll(() => names(page, "These fit in its place")).toEqual([`Akebono pads ${p.w}`]); await look(page, "k1-none");
   // An old row's link says so, and the rest of the shop is one tap away.
-  await page.goto(`/#/places/${a.place}?item=${id}&q=${encodeURIComponent(`Pads ${p.w}`)}`); await expect(page.getByText("Just sold out")).toBeVisible(); await look(page, "k4-sold"); await btn(page, "See what's in stock").click(); await expect(row(page, "Akebono")).toBeVisible(); await expect(page.getByText("Just sold out")).toHaveCount(0); expect(sale).toBeTruthy();
+  await page.goto(`/#/places/${a.place}?item=${id}&q=${encodeURIComponent(`Pads ${p.w}`)}`); await expect(page.getByText("Just sold out")).toBeVisible(); await look(page, "k4-sold"); await btn(page, "See what's in stock").click(); await expect(row(page, "Akebono")).toBeVisible(); await expect(page.getByText("Just sold out")).toHaveCount(0);
+  await a.must("POST", `/sales/${sale.saleId}/undo`, { reason: "Wrong part" }); await page.waitForTimeout(31_000); await page.goto(`/#/parts/${p.pads}`); await page.reload(); await expect.poll(() => names(page, "Shops that have it")).toEqual(["Sell Out Shop"]);
 });
 
 test("look: the parts list, In stock only, the car's year (11)", async ({ page }) => {
