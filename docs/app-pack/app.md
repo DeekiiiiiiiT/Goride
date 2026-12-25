@@ -16,7 +16,7 @@ Only these 4 are being worked on. Everything else in `apps/` is out of scope (CL
 | **Roam Fleet** | `apps/fleet` | fleet owner and manager | desktop + phone | new look: Roam dusk gradient (see Look) |
 | **Roam Driver** | `apps/driver` | drivers | **phone only** (iPad and the web copy show the phone layout) | **Cockpit**: the phone is the driver's futuristic car dashboard |
 | **Roam Dominion** | `apps/admin` | platform admin | desktop + phone | new colourful look (see Look) |
-| **Roam Plug** | `apps/plug` | car owners (customers) | phone + desktop | to be chosen |
+| **Roam Plug** | `apps/plug` | everyone on the road, on foot or driving | phone layout everywhere | Transit signs (see Look) |
 | **Roam Plug Partners** | `apps/partners` | auto parts stores, plus Roam staff at `/admin` | phone + tablet + desktop | Holo Parts Vault |
 
 Shared code (`packages/`, `supabase/`) is in scope only where one of these apps uses it.
@@ -50,6 +50,7 @@ Shared code (`packages/`, `supabase/`) is in scope only where one of these apps 
 - **Roam Plug Partners, Holo Parts Vault** (chosen 22 Dec 2026): a futuristic parts vault seen through a heads-up display. Deep navy smoked glass, electric cyan light lines, violet accent, an outline icon for every part type, ring gauges for stock, moves as a live feed, sections as vault doors (Coming soon ones sealed). Dark first; light is frosted white glass. Theme file: factory `libraries/design/themes/holo-parts-vault.json`, tokens in `docs/app-pack/themes/holo-parts-vault/`. Prompts: `docs/stitch/plug-partners-*-prompt.txt`.
 - **Roam Dominion:** the new look in `docs/stitch/manuals-library-dominion-prompt.txt` (gradient canvas, glass panels, per-maker colour worlds, glowing status colours, Plus Jakarta Sans). Colour names go dark in admin dark mode; paint new pages' own backgrounds.
 - **Dominion Places and Maps (approved 24 Dec 2026):** colour icons. Each thing gets one Fluent Emoji flat picture on a soft tinted tile, the same picture everywhere; buttons use Lucide line icons. Code: `packages/platform-ops-ui/src/places/look/` (scope `.pm`), pictures in `apps/admin/public/icons/places/`. Prompts: `docs/stitch/places-maps-dominion-web-prompt.txt` and `-phone-prompt.txt`.
+- **Roam Plug, Transit signs** (chosen 25 Dec 2026, for the full revamp; not built yet): the clearest city transit signs, made friendly. White cards on a cool pale canvas, bold signal blue, every route a coloured line, every place a sign, every fare a ticket. No country in the branding. Light first, dark designed. Phone layout only. Tokens in `docs/app-pack/themes/transit-signs/`. Prompts: `docs/stitch/plug-revamp-phone-prompt.txt`.
 - **Every redesign starts a fresh Stitch project.** Never copy the old look (old `DESIGN.md`, `globals.css`, older prompts).
 - **Stitch drawings:** desktop (Web) + phone (App) only, no tablet. Driver gets phone only.
 - **Fleet, Fleet Admin and Dominion looks are not factory themes yet:** their colours live in the Stitch brand blocks named above. Design prompts paste that block. Turning each into a theme file (factory theme-standard, "Bringing in an app's existing look") is open work.
@@ -77,6 +78,7 @@ Where each app lists its screens (read the file; it's the source of truth):
 
 ## Active jobs
 Who is working on what right now (factory playbook Phase 0, step 5). Each line: job · worktree / branch · what it touches.
+- plug-revamp-plan · `C:/Roam/goride-plug-revamp-plan` / `plug-revamp-plan` · the full Roam Plug revamp (all of `apps/plug`, later the `explorer` and `platform-catalog` calls, places gaining a country, and Dominion routes and fares). Plan and drawings only so far (25 Dec 2026)
 - part-schedules-revamp · `C:/Roam/goride-part-schedules` / `part-schedules-revamp` · Dominion Service schedules (page maintenance-templates), the maintenance master server routes, the tab row on Manuals, Jobs and Supplies (25 Dec 2026)
 - plug-partners-plan · `C:/Roam/goride-plug-partners-plan` / `plug-partners-plan` · the new Roam Plug Partners app (Auto Parts): database, server and screens built on test copy slot C, not live (22 Dec 2026)
 - dominion-fuel-revamp · `C:/Roam/goride-dominion-fuel-revamp` / `dominion-fuel-revamp` · Dominion Fuel pages, places.* station + price functions, Fleet fuel auto-approve / station hold (21 Dec 2026)
