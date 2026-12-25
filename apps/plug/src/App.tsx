@@ -69,12 +69,17 @@ import { WithdrawScreen } from './screens/generated/WithdrawScreen';
 import { VehicleOverviewScreen } from './screens/generated/VehicleOverviewScreen';
 import { WelcomeScreen } from './screens/generated/WelcomeScreen';
 
+/** Being sent now. The pages can load again, or the signal return, before an earlier send is done. */
+const sending = new Set<string>();
+
 function SyncOffline() {
   useEffect(() => {
     const flush = () => {
       if (!navigator.onLine) return;
       for (const job of readQueue()) {
-        void plugSend(job.path, 'POST', job.body).then(() => removeJob(job.id)).catch(() => undefined);
+        if (sending.has(job.id)) continue;
+        sending.add(job.id);
+        void plugSend(job.path, 'POST', job.body).then(() => removeJob(job.id)).catch(() => undefined).finally(() => sending.delete(job.id));
       }
     };
     window.addEventListener('online', flush);

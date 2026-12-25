@@ -105,3 +105,18 @@ for (const list of LISTS) {
     await shot(page, `${key}-signedout`);
   });
 }
+
+test("signed in, but the sign-in can't be renewed: never told the garage is empty", async ({ page }) => {
+  await standIn(page, { persist: true });
+  await page.goto("/#/account");
+  await page.waitForLoadState("networkidle");
+  await page.route("**/auth/v1/**", (r) => r.abort("internetdisconnected"));
+  await page.route("**/explorer/garage", (r) => r.fulfill({ status: 400, json: { error: "Sign in required" } }));
+  await page.evaluate(() => {
+    const key = "sb-example-auth-plug";
+    localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key)!), expires_at: Math.floor(Date.now() / 1000) - 60 }));
+  });
+  await page.locator("[data-plug-tabs]").getByRole("button", { name: "Garage" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Couldn't load your garage" })).toBeVisible({ timeout: 40_000 });
+  await expect(page.getByText("No vehicles yet")).toHaveCount(0);
+});

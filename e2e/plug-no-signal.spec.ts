@@ -142,3 +142,69 @@ test("not signed in, no signal: the page isn't blocked", async ({ page }) => {
   await expect(page).toHaveURL(/#\/welcome$/);
   await expect(page_(page)).toHaveCount(0);
 });
+
+test("a fuel log saved offline is sent once, not again when the pages reload", async ({ page }) => {
+  await standIn(page, { persist: true });
+  await page.addInitScript(() => localStorage.setItem("roam-plug-offline", JSON.stringify([{ id: "job-1", path: "/fuel-logs", body: { litres: 10 }, at: new Date().toISOString() }])));
+  let sent = 0;
+  await page.route("**/explorer/fuel-logs", async (r) => {
+    if (r.request().method() !== "POST") return r.fallback();
+    sent += 1;
+    await new Promise((done) => setTimeout(done, 500));
+    await r.fulfill({ json: { ok: true } });
+  });
+  await page.route(JOIN, drop);
+  await page.goto("/#/garage");
+  await blocked(page, "No connection");
+  await page.unroute(JOIN, drop);
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await opens(page);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("roam-plug-offline"))).toBe("[]");
+  expect(sent).toBe(1);
+});
+
+test("the sign-in runs out while cut off: renewed, not told to sign out", async ({ page }) => {
+  await standIn(page, { persist: true });
+  await page.route(JOIN, (r) => (r.request().headers().authorization?.includes("test-access-token") ? drop(r) : r.fulfill({ status: 400, json: { error: "Sign in required" } })));
+  await page.route("**/auth/v1/token**", drop);
+  await page.goto("/#/garage");
+  await blocked(page, "No connection");
+  await page.evaluate((key) => {
+    const saved = JSON.parse(localStorage.getItem(key)!);
+    localStorage.setItem(key, JSON.stringify({ ...saved, expires_at: Math.floor(Date.now() / 1000) - 60 }));
+  }, KEY);
+  await page.unroute("**/auth/v1/token**", drop);
+  await page.unroute(JOIN);
+  await page.route(JOIN, (r) => (r.request().headers().authorization?.includes("test-access-token") ? r.fallback() : r.fulfill({ status: 400, json: { error: "Sign in required" } })));
+  await again(page).click();
+  await opens(page);
+});
+
+test("the server keeps failing for one account: Try again, and a way to sign out", async ({ page }) => {
+  await standIn(page, { persist: true });
+  await page.route(JOIN, (r) => r.fulfill({ status: 400, json: { error: "Could not open Roam Plug" } }));
+  await page.goto("/#/garage");
+  await expect(page_(page)).toContainText("Couldn't open Roam Plug");
+  await expect(again(page)).toBeVisible();
+  await page_(page).getByRole("button", { name: "Sign out" }).click();
+  await expect(page_(page)).toHaveCount(0);
+  expect(await signedIn(page)).toBe(false);
+});
+
+test("no signal: the stations saved on the phone can still be opened", async ({ page }) => {
+  await standIn(page, { persist: true });
+  await page.addInitScript(() => localStorage.setItem("roam-plug-stations", JSON.stringify([{ id: "st-1", name: "Total Half Way Tree", brand: "Total", lat: 18.01, lng: -76.79 }])));
+  await page.route("**/explorer/**", drop);
+  await page.route("**/platform-catalog/**", drop);
+  await page.goto("/#/garage");
+  await blocked(page, "No connection");
+  await shot(page, "stations-button");
+  await page_(page).getByRole("button", { name: "Saved stations" }).click();
+  await expect(page_(page)).toHaveCount(0);
+  await expect(page.getByText("Total Half Way Tree").first()).toBeVisible();
+  await shot(page, "stations");
+  await page.unroute("**/explorer/**", drop);
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await page.goto("/#/garage");
+  await opens(page);
+});

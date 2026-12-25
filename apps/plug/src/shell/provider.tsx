@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { wantsNewPassword } from '../authClient';
 import { currentPath, fallbackFor, showsTabs, tabFor, TAB_ROOT, type PlugTab } from '../nav';
-import { readQueue } from '../offline';
+import { readQueue, readStationCache } from '../offline';
 import { sectionFlag, setPlugRuntime, type PlugRuntime } from './click';
 import { PlugChrome, TabBar } from './chrome';
 import { useKeyboardInset } from './viewport';
@@ -315,10 +315,12 @@ export function PlugShell({ children }: { children: ReactNode }) {
         <div ref={scrollRef} data-plug-scroll className={`h-full overflow-x-hidden overscroll-none ${overlayOpen || mapHome ? 'overflow-hidden' : 'overflow-y-auto'}`}>
           <div key={auth.opened} className={tabsOn && !mapHome ? 'pb-tabbar' : ''}>{children}</div>
         </div>
-        {auth.cutOff && !auth.joinError ? (
+        {auth.cutOff && !auth.joinError && path !== '/offline' ? (
           <div role="alert" data-plug-cut-off className="absolute inset-0 z-[90] flex flex-col justify-center bg-surface px-4">
             <Say icon="cloud_off" title={auth.cutOff === 'offline' ? 'No connection' : "Couldn't open Roam Plug"}>
               <Second icon="refresh" onClick={() => { if (!auth.retrying) auth.retry(); }}>{auth.retrying ? 'Trying…' : 'Try again'}</Second>
+              {auth.cutOff === 'offline' && readStationCache().length ? <Second icon="local_gas_station" onClick={() => navigate('/offline')}>Saved stations</Second> : null}
+              {auth.cutOff === 'account' ? <Second onClick={() => { void auth.signOut(); }}>Sign out</Second> : null}
             </Say>
           </div>
         ) : null}

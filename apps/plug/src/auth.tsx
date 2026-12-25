@@ -6,8 +6,13 @@ import { PLUG_FLAGS_OPEN } from './config';
 import { holdPlugCalls, plugSend, releasePlugCalls } from './api';
 
 /** Signed in, but Plug can't be opened: no signal, or the server is down. Never a reason to sign out. */
-export type CutOff = 'offline' | 'server';
-const whyCut = (err?: unknown): CutOff => (!navigator.onLine || err instanceof TypeError ? 'offline' : 'server');
+export type CutOff = 'offline' | 'server' | 'account';
+/** 'account': the server answered, but not for this person. It may never clear, so they can also sign out. */
+const whyCut = (err?: unknown): CutOff => {
+  const status = (err as { status?: number } | undefined)?.status || 0;
+  if (status >= 400 && status < 500 && status !== 429) return 'account';
+  return !navigator.onLine || err instanceof TypeError ? 'offline' : 'server';
+};
 
 type AuthValue = {
   session: Session | null;
@@ -120,16 +125,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setJoined(true);
         open();
       })
-      .catch((err: Error & { status?: number }) => {
+      .catch(async (err: Error & { status?: number }) => {
+        // A sign-in waiting to be renewed isn't sent, so "Sign in required" is only a refusal when one was.
+        const sent = Boolean(err.status) && Boolean((await supabasePlugApp.auth.getSession()).data.session);
         if (cancelled) return;
         // Only a real refusal ends here. Anything else can be tried again.
-        if (err.status === 401 || err.status === 403 || (err.status && err.message === 'Sign in required')) {
+        if (err.status === 403 || (sent && (err.status === 401 || err.message === 'Sign in required'))) {
           setJoinError(err.message || "This account can't use Plug yet");
           open();
           return;
         }
         window.clearTimeout(slow);
-        cut(whyCut(err));
+        cut(whyCut(sent || !err.status ? err : undefined));
       });
     return () => {
       cancelled = true;
@@ -139,15 +146,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const retry = useCallback(() => {
     setRetrying(true);
-    if (userId) {
-      setTurn((n) => n + 1);
-      return;
-    }
-    // After a failed renewal the sign-in library waits a minute before it asks again. Starting afresh doesn't.
-    void signInReachable().then((yes) => {
-      if (yes) window.location.reload();
+    void (async () => {
+      const live = userId && (await supabasePlugApp.auth.getSession()).data.session;
+      // After a failed renewal the sign-in library waits a minute before it asks again. Starting afresh doesn't.
+      if (live) setTurn((n) => n + 1);
+      else if (await signInReachable()) window.location.reload();
       else setRetrying(false);
-    });
+    })();
   }, [userId]);
   useEffect(() => {
     if (!cutOff) return undefined;

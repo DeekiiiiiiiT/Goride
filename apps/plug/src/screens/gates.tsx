@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { plugSend, publicGet } from '../api';
-import { supabasePlugApp } from '../authClient';
+import { hasSavedSignIn } from '../authClient';
 import { carQuery, openCar } from '../live/stock';
 import { Failed } from '../live/stockParts';
 import { EmptyGarageScreen } from './generated/EmptyGarageScreen';
@@ -49,9 +49,9 @@ function useOwnList(path: string, key: 'vehicles' | 'notifications') {
     const slow = new Promise<never>((_, no) => { timer = window.setTimeout(() => no(new Error('slow')), 15_000); });
     void Promise.race([plugSend<Partial<Record<typeof key, unknown[]>>>(path, 'GET'), slow])
       .then((body) => { if (on) setMode(body[key]?.length ? 'ready' : 'empty'); })
-      .catch(async (err: { status?: number }) => {
+      .catch((err: { status?: number }) => {
         // The server also refuses someone who isn't signed in. They have no list to miss.
-        const signedOut = Boolean(err.status) && !(await supabasePlugApp.auth.getSession()).data.session;
+        const signedOut = Boolean(err.status) && !hasSavedSignIn();
         if (on) setMode(signedOut ? 'empty' : 'failed');
       })
       .finally(() => window.clearTimeout(timer));
