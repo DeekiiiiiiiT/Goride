@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { cleanJpeg, readOpening, readReport } from "./plug_things.ts";
+import { cleanJpeg, readFare, readOpening, readReport, readSuggestion } from "./plug_things.ts";
 
 const key = "7e57a000-0000-4000-8000-000000000101";
 Deno.test("a report: strict about what, forgiving about the rest", () => {
@@ -7,6 +7,13 @@ Deno.test("a report: strict about what, forgiving about the rest", () => {
   assertEquals(readReport({ key, what: "closed", price: 5, grade: "x", note: "  gone\0 " }), { id: key, what: "closed", grade: null, price: null, note: "gone" });
   assertEquals([readReport({ what: "closed" }), readReport({ key, what: "nope" }), readReport({ key, what: "price", price: -1 }), readReport({ key, what: "price", price: "abc" })], ["Try again", "Choose what's wrong", "Check the price", "Check the price"]);
   assertEquals((readReport({ key, what: "other", note: "x".repeat(999) }) as { note: string }).note.length, 300);
+});
+Deno.test("a fare, and a route someone knows", () => {
+  assertEquals(readFare({ route: key, way: "ab", amount: "280.004", paid: "today" }), { route: key, way: "ab", amount: 280, paid: "today" });
+  assertEquals([readFare({ route: key, way: "x", amount: 1, paid: "today" }), readFare({ route: key, way: "ab", amount: 0, paid: "today" }), readFare({ route: key, way: "ab", amount: 5 })], ["Try again", "Check the amount", "Choose when"]);
+  const idea = { key, country: "JM", from: " Mandeville ", to: "Bellefield" };
+  assertEquals(readSuggestion({ ...idea, type: "rural_stage", fare: "", stand: "By the gate\0" }), { id: key, country: "JM", from_name: "Mandeville", to_name: "Bellefield", type: "rural_stage", fare: null, stand_note: "By the gate" });
+  assertEquals([readSuggestion({ ...idea, to: "" }), readSuggestion({ ...idea, to: "mandeville" }), readSuggestion({ ...idea, fare: "abc" }), readSuggestion({ ...idea, key: "1" })], ["Say where it goes", "Choose two different towns", "Check the fare", "Try again"]);
 });
 Deno.test("opening hours", () => {
   assertEquals(readOpening({ mon: ["08:00", "17:00"], tue: ["8", "9"], wed: ["09:00", "09:00"], fri: ["00:00", "24:00"], x: ["08:00", "09:00"] }), { sun: null, mon: ["08:00", "17:00"], tue: null, wed: null, thu: null, fri: ["00:00", "24:00"], sat: null });

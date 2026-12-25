@@ -9,8 +9,10 @@ import { PlugDeleteAccount } from './PlugDeleteAccount';
 import { AddScreen, SentScreen } from './app/Add';
 import { NearbyScreen } from './app/Nearby';
 import { CountryScreen, Door, KeepsAgreement, ResetScreen, SignInScreen, TownScreen, WelcomeScreen } from './app/Opening';
-import { GoScreen, HelpScreen as SosScreen, MeScreen, PausedScreen, SavedScreen as SavedPlacesScreen, SearchScreen } from './app/Pages';
+import { MeScreen, PausedScreen, SavedScreen as SavedPlacesScreen, SearchScreen } from './app/Pages';
 import { PlaceScreen } from './app/Place';
+import { FindTownScreen, GoScreen, RouteScreen, WaysScreen } from './app/Go';
+import { HelpNearScreen, HelpScreen as SosScreen } from './app/Help';
 import { AfterSignIn, AppShell } from './app/Shell';
 import { begin } from './app/store';
 import { GarageGate, InboxGate, PartsGate, SavedGate } from './screens/gates';
@@ -102,7 +104,11 @@ export default function App() {
             <Route path="/add" element={<AddScreen />} />
             <Route path="/add/sent" element={<SentScreen />} />
             <Route path="/go" element={<GoScreen />} />
+            <Route path="/go/find" element={<FindTownScreen />} />
+            <Route path="/go/ways" element={<WaysScreen />} />
+            <Route path="/routes/:id" element={<RouteScreen />} />
             <Route path="/sos" element={<SosScreen />} />
+            <Route path="/sos/:kind" element={<HelpNearScreen />} />
             <Route path="/me" element={<MeScreen />} />
             <Route path="/saved" element={<SavedPlacesScreen />} />
             <Route path="/paused" element={<PausedScreen />} />

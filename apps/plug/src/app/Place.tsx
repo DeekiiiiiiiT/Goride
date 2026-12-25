@@ -1,22 +1,19 @@
 import { useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Capacitor } from '@capacitor/core';
 import { farLabel, metresTo, money, openLine, telLink, type Pack, type Pin } from './country';
 import { errText, useSend } from './account';
 import { HERE_LOOK, lookOf } from './kinds';
 import { OpenChip } from './Nearby';
-import { Btn, Failed, Field, Icon, LinkBtn, Pill, Round, Say, Screen, Sheet, Tick, Tile, toast, useSheet, Waiting } from './parts';
+import { Btn, Failed, Field, Icon, LinkBtn, Pill, Round, Say, Screen, Sheet, Tick, Tile, useSheet, Waiting } from './parts';
 import { useSaved } from './saved';
+import { share } from './share';
+import { SuggestRoute, TripRow } from './trips';
 import { ShopPage } from './Shop';
 import { fuelSigns, useServer, type Spot } from './spots';
 import { read, usePackOf, useRoad } from './store';
 
 /** The phone's own maps: they know the real way and the real time. */
 export const directions = (at: Pin, onFoot: boolean) => `https://www.google.com/maps/dir/?api=1&destination=${at.lat},${at.lng}&travelmode=${onFoot ? 'walking' : 'driving'}`;
-export async function share(name: string, id: string) {
-  const url = `${Capacitor.isNativePlatform() ? 'https://roamplug.app' : window.location.origin}/#/places/${encodeURIComponent(id)}`;
-  try { if (navigator.share) await navigator.share({ title: name, url }); else { await navigator.clipboard.writeText(url); toast('Link copied'); } } catch (err) { if ((err as Error)?.name !== 'AbortError') toast("Couldn't share the link"); }
-}
 export const Gone = ({ shop }: { shop?: boolean }) => { const navigate = useNavigate(); return <Screen name="place-gone" title={shop ? 'Shop' : 'Place'} back="/nearby"><Say look={shop ? lookOf('parts_store') : { icon: 'round-pushpin', tint: 'slate' }} title={shop ? "This shop isn't on Roam Plug" : "This place isn't on Roam Plug"}><Btn kind="second" onClick={() => navigate(shop ? '/nearby?show=parts&go=driving' : '/nearby')}>{shop ? 'See parts stores' : "See what's near"}</Btn></Say></Screen>; };
 
 export function PlaceScreen() {
@@ -39,7 +36,8 @@ export function tollSigns(prices: unknown): [string, number][] {
 }
 
 function PlacePage({ spot, pack }: { spot: Spot; pack: Pack | null }) {
-  const { fix, driving } = useRoad(); const saved = useSaved(spot); const sheet = useSheet<'more' | 'wrong'>();
+  const { fix, driving } = useRoad(); const saved = useSaved('place', spot); const sheet = useSheet<'more' | 'wrong' | 'suggest'>();
+  const [tab, setTab] = useState<'routes' | 'about'>(spot.routes?.length ? 'routes' : 'about'); const stand = spot.type === 'taxi_stand';
   const tolls = useServer<{ plazas: Toll[] }>(spot.type === 'toll_plaza' ? '/tolls' : null);
   const look = lookOf(spot.type); const open = openLine(spot.hours, pack?.timeZone); const call = telLink(spot.phone, pack); const fuel = fuelSigns(spot); const toll = tollSigns(tolls.data?.plazas.find((p) => p.id === spot.id)?.prices);
   // On foot, unless this is a place for cars.
@@ -49,7 +47,9 @@ function PlacePage({ spot, pack }: { spot: Spot; pack: Pack | null }) {
   return (
     <>
       <Screen name="place" title={spot.name} back="/nearby" right={<><Round icon="bookmark" fill={saved.on} pressed={saved.on} label={saved.on ? 'Remove from Saved' : 'Save'} onClick={() => { void saved.flip(); }} /><Round icon="more_vert" label="More" onClick={() => sheet.show('more')} /></>}
+        under={spot.routes?.length ? <div className="rp-tabline" role="tablist">{([['routes', 'Routes'], ['about', 'About']] as const).map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}>{label}</button>)}</div> : null}
         foot={<><LinkBtn icon="directions" href={directions(spot, walk)}>{spot.type === 'taxi_stand' && walk ? 'Walk to the stand' : 'Directions'}</LinkBtn>{call ? <a className="rp-btn second square" aria-label={`Call ${spot.name}`} href={call}><Icon name="call" /></a> : null}</>}>
+        {tab === 'routes' && spot.routes ? <><div className="rp-stack">{spot.routes.map((t) => <TripRow key={t.id} trip={t} pack={pack} from={false} card />)}</div><div style={{ marginTop: 16 }}><Btn kind="second wide" icon="add" onClick={() => sheet.show('suggest')}>Suggest a route</Btn></div></> : <>
         <div className="rp-hero"><Tile look={look} /></div>
         <section className="rp-card" aria-label="About">
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>{open ? <><OpenChip open={open} /><span style={{ color: 'var(--app-muted)' }}>{open.more}</span></> : <b className="rp-name">{look.label}</b>}{fix ? <b className="rp-far" style={{ marginLeft: 'auto' }}>{farLabel(metresTo(fix, spot), pack?.distanceUnit)}</b> : null}</div>
@@ -58,9 +58,12 @@ function PlacePage({ spot, pack }: { spot: Spot; pack: Pack | null }) {
         {fuel.length ? <section className="rp-card" aria-label="Fuel prices"><h2>Fuel prices</h2><div className="rp-signs">{fuel.map((f) => <div key={f.grade} data-live-row="price" className={`rp-sign ${f.name === '87' ? 'g87' : f.name === '90' ? 'g90' : ''}`}><b>{f.name}</b><strong>{money(f.price, pack, true)}</strong>{saids.length > 1 ? <small>{f.said}</small> : <small />}</div>)}</div>{saids.length === 1 ? <p className="rp-sub">{saids[0]}</p> : null}</section> : null}
         {spot.type === 'toll_plaza' ? <section className="rp-card" aria-label="Toll prices"><h2>Toll prices</h2>{toll.length ? <div className="rp-signs">{toll.map(([name, price]) => <div key={name} className="rp-sign"><b>{name}</b><strong>{money(price, pack)}</strong><small /></div>)}</div> : tolls.failed ? <Btn kind="second wide" icon="refresh" onClick={tolls.again}>Try again</Btn> : <p style={{ color: 'var(--app-muted)' }}>{tolls.data ? 'No prices yet' : 'Loading…'}</p>}</section> : null}
         {here.length ? <section className="rp-card" aria-label="Also here"><h2>Also here</h2><div className="rp-grid4">{here.map((h) => <span key={h} className="rp-service"><Tile look={HERE_LOOK[h]} size="s56" />{HERE_LOOK[h].label}</span>)}</div></section> : null}
+        {stand && !spot.routes?.length ? <div style={{ marginTop: 16 }}><Btn kind="second wide" icon="add" onClick={() => sheet.show('suggest')}>Suggest a route</Btn></div> : null}
+        </>}
       </Screen>
       {sheet.open === 'more' ? <Sheet title={spot.name} onClose={sheet.close}><div className="rp-stack"><Btn kind="second wide" icon="share" onClick={() => { void share(spot.name, spot.id); sheet.close(); }}>Share</Btn><Btn kind="second wide" icon="flag" onClick={() => sheet.show('wrong')}>Something's wrong</Btn></div></Sheet> : null}
       {sheet.open === 'wrong' ? <Wrong spot={spot} pack={pack} onClose={sheet.close} /> : null}
+      {sheet.open === 'suggest' ? <SuggestRoute from={spot.routes?.[0]?.legs[0].from?.name || ''} to="" stand={spot.name} pack={pack} onClose={sheet.close} /> : null}
     </>
   );
 }

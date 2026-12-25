@@ -28,6 +28,29 @@ export function readReport(body: Record<string, unknown>): Report | string {
   return { id: body.key, what, grade, price, note };
 }
 
+const text = (v: unknown, most: number) => (typeof v === "string" ? v.replaceAll("\0", "").trim().slice(0, most) : "");
+const amount = (v: unknown) => { const n = Math.round(Number(v) * 100) / 100; return n > 0 && n < 1e6 ? n : null; };
+export type FareReport = { route: string; way: string; amount: number; paid: string };
+/** What someone paid on one route, or why it can't be used. */
+export function readFare(body: Record<string, unknown>): FareReport | string {
+  if (typeof body.route !== "string" || !UUID.test(body.route) || !["ab", "ba"].includes(String(body.way))) return "Try again";
+  const paid = amount(body.amount);
+  if (!paid) return "Check the amount";
+  if (!["today", "week", "before"].includes(String(body.paid))) return "Choose when";
+  return { route: body.route.toLowerCase(), way: String(body.way), amount: paid, paid: String(body.paid) };
+}
+export type Suggestion = { id: string; country: string; from_name: string; to_name: string; type: string | null; fare: number | null; stand_note: string | null };
+export function readSuggestion(body: Record<string, unknown>): Suggestion | string {
+  if (typeof body.key !== "string" || !UUID.test(body.key) || !/^[A-Z]{2}$/.test(String(body.country))) return "Try again";
+  const from_name = text(body.from, 80), to_name = text(body.to, 80);
+  if (from_name.length < 2) return "Say where it leaves from";
+  if (to_name.length < 2) return "Say where it goes";
+  if (from_name.toLowerCase() === to_name.toLowerCase()) return "Choose two different towns";
+  const fare = body.fare == null || body.fare === "" ? null : amount(body.fare);
+  if (body.fare != null && body.fare !== "" && !fare) return "Check the fare";
+  return { id: body.key, country: String(body.country), from_name, to_name, type: typeof body.type === "string" && /^[a-z][a-z0-9_]{1,39}$/.test(body.type) ? body.type : null, fare, stand_note: text(body.stand, 80) || null };
+}
+
 /** A photo without the place and time a phone hides in it. Keeps only what draws the picture. Null when it isn't a whole JPEG. */
 export function cleanJpeg(bytes: Uint8Array): Uint8Array | null {
   if (bytes[0] !== 0xff || bytes[1] !== 0xd8) return null;
@@ -98,14 +121,13 @@ export function registerPlugThings(app: Hono, deps: ThingsDeps) {
   };
 
   app.get("/saved", run("Couldn't load what you saved", async (c, sb, user) => {
-    const { data, error } = await sb.schema("explorer").rpc("saved_places", { p_user: user.id });
-    if (error) throw error;
-    return c.json({ places: data });
+    const [places, routes] = await Promise.all([sb.schema("explorer").rpc("saved_places", { p_user: user.id }), sb.schema("explorer").rpc("saved_trips", { p_user: user.id })]);
+    if (places.error || routes.error) throw places.error || routes.error;
+    return c.json({ places: places.data, routes: routes.data });
   }));
   app.put("/saved/:kind/:id", run("Couldn't save it", async (c, sb, user) => {
     const kind = c.req.param("kind"), id = c.req.param("id");
-    // Taxi routes can be saved once they are here.
-    if (kind !== "place" || id.length > 80) return c.json({ error: "We couldn't find that" }, 404);
+    if (!["place", "route"].includes(kind) || id.length > 80) return c.json({ error: "We couldn't find that" }, 404);
     const { data, error } = await sb.schema("explorer").rpc("save_item", { p_user: user.id, p_kind: kind, p_item: id });
     if (error) throw error;
     if (data === "missing") return c.json({ error: "We couldn't find that" }, 404);
@@ -132,6 +154,31 @@ export function registerPlugThings(app: Hono, deps: ThingsDeps) {
     if (!place) return c.json({ error: "We couldn't find that" }, 404);
     if (!(await deps.hit(sb, user.id, "report", 20))) return c.json({ error: "Wait an hour, then try again" }, 429);
     const { error } = await db.from("place_report").insert({ ...report, user_id: user.id, place_id: id });
+    if (error && error.code !== "23505") throw error;
+    return c.json({ ok: true });
+  }));
+
+  // What someone paid. It never changes the fare: staff look at it. One for each route, way and day, 10 a day.
+  app.post("/fare-reports", run("Couldn't send it", async (c, sb, user) => {
+    const fare = readFare(await body(c));
+    if (typeof fare === "string") return c.json({ error: fare }, 422);
+    const { data, error } = await sb.schema("explorer").rpc("send_fare_report", { p_user: user.id, p_route: fare.route, p_way: fare.way, p_amount: fare.amount, p_paid: fare.paid });
+    if (error) throw error;
+    if (data === "missing") return c.json({ error: "We couldn't find that" }, 404);
+    if (data === "full") return c.json({ error: "That's 10 today. Try again tomorrow" }, 429);
+    return c.json({ ok: true });
+  }));
+  app.post("/route-suggestions", run("Couldn't send it", async (c, sb, user) => {
+    const idea = readSuggestion(await body(c));
+    if (typeof idea === "string") return c.json({ error: idea }, 422);
+    const db = sb.schema("explorer");
+    const { data: had, error: hadError } = await db.from("route_suggestion").select("user_id").eq("id", idea.id).maybeSingle();
+    if (hadError) throw hadError;
+    if (had) return had.user_id === user.id ? c.json({ ok: true }) : c.json({ error: "Try again" }, 422);
+    const { count, error: countError } = await db.from("route_suggestion").select("id", { count: "exact", head: true }).eq("user_id", user.id).gt("created_at", new Date(Date.now() - 86_400_000).toISOString());
+    if (countError) throw countError;
+    if ((count || 0) >= 5) return c.json({ error: "That's 5 today. Try again tomorrow" }, 429);
+    const { error } = await db.from("route_suggestion").insert({ ...idea, user_id: user.id });
     if (error && error.code !== "23505") throw error;
     return c.json({ ok: true });
   }));

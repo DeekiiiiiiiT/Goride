@@ -5,30 +5,34 @@ import { plugSend } from '../api';
 import { errText, useSend } from './account';
 import { toast } from './parts';
 import type { Spot } from './spots';
+import type { Trip } from './trips';
 
-export function useSavedPlaces() {
-  const { signedIn, joined } = useAuth(); const [rows, setRows] = useState<Spot[] | null>(null); const [failed, setFailed] = useState(false); const [turn, setTurn] = useState(0);
+type Kept = { places: Spot[]; routes: Trip[] };
+export function useSavedThings() {
+  const { signedIn, joined } = useAuth(); const [kept, setKept] = useState<Kept | null>(null); const [failed, setFailed] = useState(false); const [turn, setTurn] = useState(0);
   const again = useCallback(() => { setFailed(false); setTurn((n) => n + 1); }, []);
   useEffect(() => { window.addEventListener('plug-things', again); window.addEventListener('online', again); return () => { window.removeEventListener('plug-things', again); window.removeEventListener('online', again); }; }, [again]);
   useEffect(() => {
-    if (!signedIn || !joined) { setRows(null); return undefined; }
+    if (!signedIn || !joined) { setKept(null); return undefined; }
     let on = true;
-    plugSend<{ places: Spot[] }>('/saved', 'GET').then((b) => { if (on) setRows(b.places); }).catch(() => { if (on) setFailed(true); });
+    plugSend<Partial<Kept>>('/saved', 'GET').then((b) => { if (on) setKept({ places: b.places || [], routes: b.routes || [] }); }).catch(() => { if (on) setFailed(true); });
     return () => { on = false; };
   }, [signedIn, joined, turn]);
-  return { rows, failed, again, setRows };
+  return { kept, failed, again, setKept };
 }
-/** The bookmark on a place. */
-export function useSaved(spot: Spot | null) {
-  const { rows, setRows } = useSavedPlaces(); const send = useSend(); const at = useLocation(); const [busy, setBusy] = useState(false);
-  const on = Boolean(spot && rows?.some((r) => r.id === spot.id));
+/** The bookmark on a place or a route. */
+export function useSaved(kind: 'place' | 'route', item: { id: string; name: string } | null) {
+  const { kept, setKept } = useSavedThings(); const send = useSend(); const at = useLocation(); const [busy, setBusy] = useState(false);
+  const list = kind === 'place' ? 'places' : 'routes';
+  const on = Boolean(item && kept?.[list].some((r) => r.id === item.id));
   const flip = async () => {
-    if (!spot || busy) return;
+    if (!item || busy) return;
     setBusy(true);
-    const path = `/saved/place/${encodeURIComponent(spot.id)}`;
     try {
-      const did = await send({ title: `Sign in to save ${spot.name}`, icon: 'bookmark', path, method: on ? 'DELETE' : 'PUT', done: on ? 'Removed from Saved' : 'Saved', at: at.pathname + at.search });
-      if (did) setRows((was) => (on ? (was || []).filter((r) => r.id !== spot.id) : [spot, ...(was || [])]));
+      const did = await send({ title: `Sign in to save ${item.name}`, icon: 'bookmark', path: `/saved/${kind}/${encodeURIComponent(item.id)}`, method: on ? 'DELETE' : 'PUT', done: on ? 'Removed from Saved' : 'Saved', at: at.pathname + at.search });
+      // A list opened while this was on its way catches up.
+      if (did) window.dispatchEvent(new Event('plug-things'));
+      if (did) setKept((was) => { const now = was || { places: [], routes: [] }; return { ...now, [list]: on ? (now[list] as { id: string }[]).filter((r) => r.id !== item.id) : [item, ...now[list]] } as Kept; });
     } catch (err) { toast(errText(err)); } finally { setBusy(false); }
   };
   return { on, flip };

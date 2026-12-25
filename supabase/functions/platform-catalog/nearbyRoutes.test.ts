@@ -14,7 +14,7 @@ function setup(broken = "", wait: number | null = null) {
 }
 Deno.test("bad questions are refused before the database is asked", async () => {
   const { get, calls } = setup();
-  for (const path of ["/v1/nearby", "/v1/nearby?country=JM", "/v1/nearby?country=JM&lat=95&lng=1", "/v1/nearby?country=Jamaica&lat=1&lng=1", "/v1/nearby?country=JM&lat=1&lng=1&types=A;drop", "/v1/nearby?country=JM&lat=1&lng=1&metres=-1", "/v1/search?country=JM&q=a", `/v1/search?country=JM&q=${"a".repeat(81)}`, "/v1/towns"]) {
+  for (const path of ["/v1/nearby", "/v1/nearby?country=JM", "/v1/nearby?country=JM&lat=95&lng=1", "/v1/nearby?country=Jamaica&lat=1&lng=1", "/v1/nearby?country=JM&lat=1&lng=1&types=A;drop", "/v1/nearby?country=JM&lat=1&lng=1&metres=-1", "/v1/search?country=JM&q=a", `/v1/search?country=JM&q=${"a".repeat(81)}`, "/v1/towns", "/v1/towns?country=JM&from=x", "/v1/ways?country=JM&from=JM0101", "/v1/ways?country=JM&from=JM0101&to=a%27b", "/v1/go?country=JM&lat=5", "/v1/help?country=JM"]) {
     const r = await get(path); assertEquals([path, r.status, r.headers.get("cache-control")], [path, 400, "no-store"]); await r.body?.cancel();
   }
   assertEquals(calls, []);
@@ -25,7 +25,14 @@ Deno.test("a point is rounded to about 1 km, and distance is held to 50 km", asy
   assertEquals([r.status, r.headers.get("cache-control"), await r.json()], [200, "public, max-age=60", { rows: [{ id: "a", jaa_prices: {} }], next: null }]);
   assertEquals(calls[0].args, { p_country: "JM", p_lat: 18.01, p_lng: -76.8, p_types: ["atm"], p_has: [], p_must: [], p_metres: 50000 });
   await (await get("/v1/search?country=JM&q=%20main%20")).body?.cancel();
-  assertEquals(calls.slice(1).map((c) => [c.fn, c.args.p_words]), [["plug_towns", "main"], ["plug_search", "main"]]);
+  assertEquals(calls.slice(1).map((c) => [c.fn, c.args.p_words]), [["plug_towns", "main"], ["plug_search", "main"], ["plug_taxis", "main"]]);
+});
+Deno.test("routes and help ask the database the right thing", async () => {
+  const { get, calls } = setup();
+  for (const path of ["/v1/go?country=JM&lat=18.0421&lng=-77.5087", "/v1/go?country=JM&from=JM040512", "/v1/ways?country=JM&from=JM040512&to=JM040302", "/v1/towns?country=JM&from=JM040512", "/v1/towns?country=JM", "/v1/routes/r.ab", "/v1/help?country=JM&lat=18.0421&lng=-77.5087"]) await (await get(path)).body?.cancel();
+  assertEquals(calls.map((c) => c.fn), ["plug_go", "plug_go", "plug_ways", "plug_destinations", "plug_towns", "plug_trip", "plug_help"]);
+  assertEquals([calls[0].args, calls[1].args.p_from, calls[2].args.p_to, calls[6].args.p_lat], [{ p_country: "JM", p_from: null, p_lat: 18.04, p_lng: -77.51 }, "JM040512", "JM040302", 18.04]);
+  assertEquals(await (await get(`/v1/routes/${"x".repeat(81)}`)).json(), { route: null });
 });
 Deno.test("not found, too many, broken", async () => {
   assertEquals(await (await setup().get("/v1/place-page/x")).json(), { place: null });

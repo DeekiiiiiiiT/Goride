@@ -47,7 +47,7 @@ async function signIn(page: Page, who: Person) {
   await page.locator("form").getByRole("button", { name: "Sign in", exact: true }).click();
 }
 async function signedIn(page: Page, who: Person, path: string) {
-  await page.goto("/#/welcome"); await page.evaluate(([k, s]) => { localStorage.setItem(k, s); }, [PLUG_KEY, JSON.stringify(who.session)]); await page.goto(`/#${path}`); await page.reload();
+  await page.goto("/#/welcome"); await page.evaluate(([k, s]) => { localStorage.setItem(k, s); }, [PLUG_KEY, JSON.stringify(who.session)]); await page.goto("about:blank"); await page.goto(`/#${path}`);
 }
 
 test("look: first time in: welcome, Start, what's near on foot and driving, one place and back", async ({ page }) => {
@@ -138,7 +138,7 @@ test("look: save while signed out: sign in, saved by itself, back on the same pa
   await expect.poll(() => sql(`select consent_at is not null from explorer.profile where user_id = ${lit(who.id)}`)).toBe("t");
   await btn(page, "Go back").click(); await expect(page).toHaveURL(/nearby/); await btn(page, "Me").click(); await expect(page.getByText(who.email)).toBeVisible(); await look(page, "r-me"); await btn(page, /^bookmark|Saved/).click(); await expect(row(page, `Keep ${w}`)).toBeVisible(); await look(page, "r-saved");
   await row(page, `Keep ${w}`).click(); await btn(page, "Remove from Saved").click(); await said(page, "Removed from Saved"); await btn(page, "Go back").click(); await expect(page.getByText("Nothing saved yet")).toBeVisible(); await look(page, "r-saved-none");
-  await page.goBack(); await btn(page, "Sign out").click(); await expect(btn(page, "Sign in")).toBeVisible(); await go(page, "/saved"); await expect(page.getByText("Sign in to keep places here")).toBeVisible();
+  await page.goBack(); await btn(page, "Sign out").click(); await expect(btn(page, "Sign in")).toBeVisible(); await go(page, "/saved"); await expect(page.getByText("Sign in to keep things here")).toBeVisible();
 });
 
 test("a new account by email, and the way back from each step", async ({ page }) => {
@@ -183,7 +183,7 @@ test("no signal, server down, too many: says so, keeps the last list, loads agai
 
 test("old links still open the right page, and pages not redone yet have the new bar", async ({ page }) => {
   await stand(page, spot()); for (const [from, to] of [["/explore", /nearby/], ["/explore/list", /nearby/], ["/gps", /nearby/], ["/signup", /signin/], ["/otp", /signin/], ["/map/pin", /add/], ["/tolls", /show=tolls/], ["/account", /\/me/], ["/nothing-here", /nearby/]] as const) { await go(page, from); await expect(page, from).toHaveURL(to); }
-  await go(page, "/parts/find"); await expect(page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Me" })).toBeVisible(); await btn(page, "Help").last().click(); await expect(page.getByText("What do you need?")).toBeVisible(); await look(page, "r-help"); await btn(page, "Mechanic").click(); await expect(page).toHaveURL(/show=mechanic/); await expect(btn(page, "Driving")).toHaveAttribute("aria-pressed", "true"); await btn(page, "Go").click(); await expect(page.getByText("Routes and fares are coming")).toBeVisible(); await look(page, "r-go"); await go(page, "/settings"); await expect(page.locator("[data-plug-screen]")).toBeVisible();
+  await go(page, "/parts/find"); await expect(page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Me" })).toBeVisible(); await btn(page, "Help").last().click(); await expect(page.getByRole("link", { name: "Call Police, 119" })).toBeVisible(); await btn(page, "Go").click(); await expect(btn(page, "Where to?")).toBeVisible(); await go(page, "/settings"); await expect(page.locator("[data-plug-screen]")).toBeVisible();
 });
 
 test("look: dark", async ({ page }) => {

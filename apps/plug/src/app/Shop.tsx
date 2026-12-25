@@ -9,7 +9,8 @@ import { useStockPages } from '../live/stockParts';
 import { farLabel, metresTo, money, openLine, telLink, whatsappLink, type Pack } from './country';
 import { lookOf } from './kinds';
 import { MiniMap } from './map';
-import { directions, Gone, share, Wrong } from './Place';
+import { directions, Gone, Wrong } from './Place';
+import { share } from './share';
 import { Btn, Icon, Picture, Round, Say, Screen, SearchField, Tile, useSheet, Waiting } from './parts';
 import { useSaved } from './saved';
 import type { Spot } from './spots';
@@ -47,7 +48,7 @@ export function ShopPage({ spot, pack }: { spot: Spot; pack: Pack | null }) {
   const item = params.get('item'); const [asked] = useState((params.get('q') || '').trim());
   const [text, setText] = useState(params.get('q') || ''); const [q, setQ] = useState(text.trim()); const [finding, setFinding] = useState(Boolean(asked));
   useEffect(() => { const t = window.setTimeout(() => setQ(text.trim()), 500); return () => window.clearTimeout(t); }, [text]);
-  const car = useCar(); const saved = useSaved(spot); const sheet = useSheet<'wrong'>(); const photos = usePhotoView();
+  const car = useCar(); const saved = useSaved('place', spot); const sheet = useSheet<'wrong'>(); const photos = usePhotoView();
   const answer = useAsk<{ shop?: Shop }>(`/shops/${encodeURIComponent(id)}`); const query = carQuery(car);
   const path = car === undefined ? null : `/shops/${encodeURIComponent(id)}/parts?q=${encodeURIComponent(q)}${query ? `&${query}` : ''}`;
   const parts = useAsk<{ rows?: StockRow[]; next?: number | null }>(path);

@@ -10,9 +10,9 @@ const FLAGS = {
   'plug.documents': true,
 };
 
-export const PLUG_SUPPLIED_NAMES = ['Near Restroom', 'Town Stand', 'Total Half Way Tree', 'Portmore', 'Brake pads'];
-export const PLUG_SUPPLIED_PRICES = [210];
-export const PLUG_SUPPLIED_CLOCKS: string[] = [];
+export const PLUG_SUPPLIED_NAMES = ['Near Restroom', 'Town Stand', 'Total Half Way Tree', 'Portmore', 'Brake pads', 'Mandeville', 'Porus', 'Town Hospital', 'Mandeville – Porus'];
+export const PLUG_SUPPLIED_PRICES = [210, 230];
+export const PLUG_SUPPLIED_CLOCKS: string[] = ['12 Dec', ];
 export const PLUG_SUPPLIED_STREETS: string[] = [];
 export const PLUG_SUPPLIED_ENGINES: string[] = [];
 export const PLUG_SUPPLIED_CHASSIS: string[] = [];
@@ -26,7 +26,9 @@ const STATION = {
   prices: { e10_87: 210 },
 };
 
-const COUNTRY = { code: 'JM', name: 'Jamaica', box: { minLat: 17.6, maxLat: 18.7, minLng: -78.6, maxLng: -76 }, money: { currency: 'JMD', sign: 'J$' }, timeZone: 'America/Jamaica', weekStartsOn: 1, distanceUnit: 'km', areaName: 'Parish', areaNamePlural: 'Parishes', areas: [], phone: { dialCode: '1', pattern: '', example: '876 555 0123', localAreaCode: '876' } };
+const COUNTRY = { code: 'JM', name: 'Jamaica', box: { minLat: 17.6, maxLat: 18.7, minLng: -78.6, maxLng: -76 }, money: { currency: 'JMD', sign: 'J$' }, timeZone: 'America/Jamaica', weekStartsOn: 1, distanceUnit: 'km', areaName: 'Parish', areaNamePlural: 'Parishes', areas: [], phone: { dialCode: '1', pattern: '', example: '876 555 0123', localAreaCode: '876' }, emergency: [{ kind: 'police', number: '119' }, { kind: 'ambulance', number: '110' }, { kind: 'fire', number: '110' }], transport: [{ id: 'route_taxi', name: 'Route taxi', icon: 'taxi' }] };
+const TOWNS = [['JM010101', 'Mandeville', 18.04, -77.5], ['JM010102', 'Porus', 18.03, -77.41]].map(([id, name, lat, lng]) => ({ id, name, area: 'Manchester', lat, lng }));
+const TRIP = { id: '00000000-0000-4000-8000-000000000001.ab', country: 'JM', total: 230, currency: 'JMD', back: null, legs: [{ route: '00000000-0000-4000-8000-000000000001', way: 'ab', type: 'Route taxi', icon: 'taxi', via: null, fare: 230, checked: '2026-12-12', from: TOWNS[0], to: TOWNS[1], stands: [{ id: 'stand-1', name: 'Town Stand', type: 'taxi_stand', lat: 18.0148, lng: -76.7967 }], arrives: [] }] };
 const near = (id: string, name: string, type: string, north: number, has: string[] = [], prices = {}) => ({ id, name, type, lat: 18.0128 + north, lng: -76.7967, address: null, area: null, country: 'JM', phone: null, shop: false, hours: null, has, prices, price_updated_at: null });
 const NEAR = [near('st_live', 'Total Half Way Tree', 'gas_station', 0.0045, ['fuel_pump', 'restroom'], { e10_87: 210 }), near('near-stop', 'Near Restroom', 'public_restroom', 0.0007, ['restroom']), near('stand-1', 'Town Stand', 'taxi_stand', 0.002)];
 
@@ -122,7 +124,11 @@ export async function standIn(page: Page, options?: { role?: string; persist?: b
     }
     if (path.startsWith('/place-page/')) { await route.fulfill({ json: { place: NEAR.find((p) => p.id === path.split('/')[2]) || null } }); return; }
     if (path === '/search') { const q = (ask.searchParams.get('q') || '').toLowerCase(); await route.fulfill({ json: { towns: [], places: NEAR.filter((p) => p.name.toLowerCase().includes(q)) } }); return; }
-    if (path === '/towns') { await route.fulfill({ json: { rows: [{ id: 'JM01', name: 'Mandeville', area: 'Manchester', lat: 18.04, lng: -77.5 }], next: null } }); return; }
+    if (path === '/towns') { await route.fulfill({ json: { rows: TOWNS, next: null } }); return; }
+    if (path === '/go') { await route.fulfill({ json: { near: TOWNS[0], from: TOWNS[0], to: [{ ...TOWNS[1], fare: 230, trip: TRIP.id }] } }); return; }
+    if (path === '/ways') { await route.fulfill({ json: { from: TOWNS[0], to: TOWNS[1], ways: [TRIP], near: [] } }); return; }
+    if (path.startsWith('/routes/')) { await route.fulfill({ json: { route: TRIP } }); return; }
+    if (path === '/help') { await route.fulfill({ json: { help: { hospital: [near('hosp-1', 'Town Hospital', 'hospital', 0.004)], fuel: [NEAR[0]] } } }); return; }
     if (url.includes('/stations')) {
       await route.fulfill({ json: { stations: [STATION], station: STATION } });
       return;

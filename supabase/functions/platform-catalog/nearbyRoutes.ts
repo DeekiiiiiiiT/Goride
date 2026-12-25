@@ -1,4 +1,4 @@
-/** Places near someone, one search, and towns to choose, for Roam Plug. Plan: docs/plans/roam-plug-revamp.md §11.
+/** Places near someone, one search, towns to choose, taxi routes and the nearest help, for Roam Plug. Plan: docs/plans/roam-plug-revamp.md §11.
  *  Public. The phone sends a point rounded to about 1 km; it is used to answer and never kept. */
 import type { Context, Hono } from "https://deno.land/x/hono@v4.3.11/mod.ts";
 import { whoAsks } from "./stockRoutes.ts";
@@ -42,6 +42,13 @@ export function words(raw: string | undefined, least: number): string {
   return q;
 }
 
+/** A town's code, as the lists give it. */
+export function townId(raw: string | undefined, need: boolean): string | null {
+  if (!raw && !need) return null;
+  if (!/^[A-Z]{2}[A-Z0-9]{2,20}$/.test(raw ?? "")) throw new Bad(400, "Choose a town");
+  return raw!;
+}
+
 // deno-lint-ignore no-explicit-any
 export function registerNearbyRoutes(app: Hono<any>, deps: NearbyDeps) {
   const call = async <T>(schema: string, fn: string, args: Record<string, unknown>): Promise<T> => {
@@ -77,17 +84,47 @@ export function registerNearbyRoutes(app: Hono<any>, deps: NearbyDeps) {
   app.get("/v1/search", answer("Couldn't search", async (c) => {
     const code = country(c.req.query("country")), q = words(c.req.query("q"), 2), at = point(c.req.query("lat"), c.req.query("lng"), false);
     await limit(c, "plug-search", TYPE_A_MINUTE);
-    const [towns, places] = await Promise.all([
+    const [towns, places, taxis] = await Promise.all([
       call<Row[]>("geo", "plug_towns", { p_country: code, p_words: q, p_limit: 5 }),
       call<Row[]>("places", "plug_search", { p_country: code, p_words: q, p_lat: at?.lat ?? null, p_lng: at?.lng ?? null }),
+      call<Row[]>("places", "plug_taxis", { p_country: code, p_words: q, p_lat: at?.lat ?? null, p_lng: at?.lng ?? null }),
     ]);
-    return { towns, places };
+    return { towns, places, taxis };
   }));
 
   app.get("/v1/towns", answer("Couldn't load towns", async (c) => {
-    const args = { p_country: country(c.req.query("country")), p_words: words(c.req.query("q"), 0), p_limit: 30 };
+    const args = { p_country: country(c.req.query("country")), p_words: words(c.req.query("q"), 0), p_limit: 30 }, from = townId(c.req.query("from"), false);
     await limit(c, "plug-search", TYPE_A_MINUTE);
-    return { rows: await call<Row[]>("geo", "plug_towns", args), next: null };
+    // Where to, from a town: with the fare where one taxi goes there.
+    return { rows: from ? await call<Row[]>("places", "plug_destinations", { ...args, p_from: from }) : await call<Row[]>("geo", "plug_towns", args), next: null };
+  }));
+
+  /** The town to leave from (picked, or the nearest with taxis) and where its taxis go. */
+  app.get("/v1/go", answer("Couldn't load routes", async (c) => {
+    const code = country(c.req.query("country")), from = townId(c.req.query("from"), false), at = point(c.req.query("lat"), c.req.query("lng"), false);
+    await limit(c, "plug-near", LOOK_A_MINUTE);
+    return await call<Row>("places", "plug_go", { p_country: code, p_from: from, p_lat: at?.lat ?? null, p_lng: at?.lng ?? null });
+  }));
+
+  app.get("/v1/ways", answer("Couldn't load ways to get there", async (c) => {
+    const args = { p_country: country(c.req.query("country")), p_from: townId(c.req.query("from"), true), p_to: townId(c.req.query("to"), true) }, at = point(c.req.query("lat"), c.req.query("lng"), false);
+    await limit(c, "plug-near", LOOK_A_MINUTE);
+    return await call<Row | null>("places", "plug_ways", { ...args, p_lat: at?.lat ?? null, p_lng: at?.lng ?? null }) ?? { from: null, to: null, ways: [], near: [] };
+  }));
+
+  /** One taxi, or two with one change: "route.ab" or "route.ab~route.ba". Null for one that isn't live. */
+  app.get("/v1/routes/:id", answer("Couldn't load this route", async (c) => {
+    const id = c.req.param("id");
+    if (id.length > 80) return { route: null };
+    await limit(c, "plug-near", LOOK_A_MINUTE);
+    return { route: await call<Row | null>("places", "plug_trip", { p_id: id }) };
+  }));
+
+  /** The nearest ten of each kind of help. */
+  app.get("/v1/help", answer("Couldn't load help near you", async (c) => {
+    const code = country(c.req.query("country")), at = point(c.req.query("lat"), c.req.query("lng"), true)!;
+    await limit(c, "plug-near", LOOK_A_MINUTE);
+    return { help: await call<Row>("places", "plug_help", { p_country: code, p_lat: at.lat, p_lng: at.lng }) };
   }));
 
   /** Beside /v1/places/:id, which older copies of the app use. This one has the hours, phone and prices too. */

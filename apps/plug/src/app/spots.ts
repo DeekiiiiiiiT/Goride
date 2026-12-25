@@ -5,8 +5,9 @@ import { confidenceLabel, gradeLabel, pricedGrades, quoteAge, readPumpQuote, typ
 import { metresTo, openLine, type Pack, type Pin } from './country';
 import { FIRST, kindOf, type Kind } from './kinds';
 import { keep, read } from './store';
+import type { Trip } from './trips';
 
-export type Spot = Pin & { id: string; name: string; type: string; address: string | null; area: string | null; country: string | null; phone: string | null; shop: boolean; hours: Hours | null; has: string[]; prices: Record<string, unknown>; price_updated_at: string | null; jaa_prices?: JaaPrices };
+export type Spot = Pin & { id: string; name: string; type: string; address: string | null; area: string | null; country: string | null; phone: string | null; shop: boolean; hours: Hours | null; has: string[]; prices: Record<string, unknown>; price_updated_at: string | null; jaa_prices?: JaaPrices; /** The taxis that leave from this stand. */ routes?: Trip[] };
 export type Seen = Spot & { metres: number; open: { open: boolean; more: string } | null };
 export type Find = { show: string[]; open: boolean; far: number; must: string[] };
 
@@ -36,8 +37,8 @@ export function seenFrom(rows: Spot[], at: Pin, find: Find, pack: Pack | null, n
 }
 
 export type Asked<T> = { data: T | null; failed: boolean; status: number; /** When this copy came, if it's an old one. */ saved: number | null; again: () => void };
-/** Asks the server. With `copy`, the last answer is kept on the phone and shown when there is no signal. Never use that for a shop's stock. */
-export function useServer<T>(path: string | null, copy?: string): Asked<T> {
+/** Asks the server. With `copy`, the last answer is kept on the phone and shown when there is no signal. Never use that for a shop's stock. `any`: a copy from another spot in the same country will do. */
+export function useServer<T>(path: string | null, copy?: string, any = false): Asked<T> {
   const [got, setGot] = useState<{ path: string; data: T | null; status: number; saved: number | null } | null>(null);
   const [turn, setTurn] = useState(0);
   const again = useCallback(() => { setGot(null); setTurn((n) => n + 1); }, []);
@@ -47,12 +48,13 @@ export function useServer<T>(path: string | null, copy?: string): Asked<T> {
     publicGet<T>(path).then((data) => { if (copy) keep(copy, { path, data, at: Date.now() }); if (on) setGot({ path, data, status: 200, saved: null }); })
       .catch((err: { status?: number }) => {
         const old = copy && err.status !== 404 ? read<{ path: string; data: T; at: number }>(copy) : null;
-        if (on) setGot({ path, data: old?.path === path ? old.data : null, status: err.status || 0, saved: old?.path === path ? old.at : null });
+        const fits = old && (old.path === path || (any && old.path.split('&')[0] === path.split('&')[0]));
+        if (on) setGot({ path, data: fits ? old.data : null, status: err.status || 0, saved: fits ? old.at : null });
       });
     const back = () => setTurn((n) => n + 1);
     window.addEventListener('online', back);
     return () => { on = false; window.removeEventListener('online', back); };
-  }, [path, copy, turn]);
+  }, [path, copy, any, turn]);
   const mine = got?.path === path ? got : null;
   return { data: mine?.data ?? null, failed: Boolean(mine && !mine.data), status: mine?.status ?? 0, saved: mine?.saved ?? null, again };
 }

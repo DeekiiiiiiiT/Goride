@@ -1715,6 +1715,9 @@ importers:
       '@capacitor/core':
         specifier: ^7.6.5
         version: 7.6.5
+      '@capacitor/share':
+        specifier: ^7.0.4
+        version: 7.0.4(@capacitor/core@7.6.5)
       '@roam/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client

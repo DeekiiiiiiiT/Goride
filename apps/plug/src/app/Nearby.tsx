@@ -30,6 +30,17 @@ export function NoLocation({ noTown }: { noTown?: boolean }) {
   return <Say look={{ icon: 'round-pushpin', tint: 'blue' }} title="Where are you?"><Btn icon="my_location" busy={fixState === 'asking'} onClick={() => { void locate().then((ok) => { if (!ok) toast("Location is off. Turn it on in your phone's settings"); }); }}>Use my location</Btn>{noTown ? null : <Btn kind="second" onClick={() => navigate('/town')}>Choose a town</Btn>}</Say>;
 }
 
+/** No point to look from yet: location is off, the phone is in another country, or it's still finding out. */
+export function NoPoint() {
+  const navigate = useNavigate(); const { fix, fixState, pack } = useRoad();
+  if (fixState === 'off') return <NoLocation />;
+  return fix && pack ? <Say look={{ icon: 'cityscape', tint: 'blue' }} title={`Where in ${pack.name}?`}><Btn onClick={() => navigate('/town')}>Choose a town</Btn></Say> : <Waiting label="Finding where you are" />;
+}
+export const ModeSwitch = ({ onChange }: { onChange?: () => void }) => {
+  const { driving } = useRoad();
+  return <div className="rp-switch" role="group" aria-label="How you're travelling">{([[false, 'On foot', 'running-shoe'], [true, 'Driving', 'automobile']] as const).map(([mode, label, icon]) => <button key={label} type="button" aria-pressed={driving === mode} onClick={() => { if (mode !== driving) { setDriving(mode); onChange?.(); } }}><img src={`${import.meta.env.BASE_URL}icons/places/${icon}.svg`} alt="" />{label}</button>)}</div>;
+};
+
 export function NearbyScreen() {
   const road = useRoad(); const { driving, code, pack, town, fix, fixState, away, moved, countries, countriesFailed } = road;
   const [params, setParams] = useSearchParams(); const navigate = useNavigate(); const sheet = useSheet<'filter'>(); const open = useOpen();
@@ -69,9 +80,7 @@ export function NearbyScreen() {
         <Round icon="notifications" label="Alerts" onClick={() => open('/inbox', 'Sign in to get alerts', 'notifications')} />
       </header>
       <div className="rp-near-top">
-        <div className="rp-switch" role="group" aria-label="How you're travelling">
-          {([[false, 'On foot', 'running-shoe'], [true, 'Driving', 'automobile']] as const).map(([mode, label, icon]) => <button key={label} type="button" aria-pressed={driving === mode} onClick={() => { if (mode !== driving) { setDriving(mode); change({ ...find, show: [], far: 0 }); } }}><img src={`${import.meta.env.BASE_URL}icons/places/${icon}.svg`} alt="" />{label}</button>)}
-        </div>
+        <ModeSwitch onChange={() => change({ ...find, show: [], far: 0 })} />
         <div className="rp-services" role="group" aria-label="What to look for">
           {ROW[driving ? 'drive' : 'foot'].map((id) => { const on = find.show.includes(id); return <ServiceBtn key={id} look={kindOf(id)!} on={on} onClick={() => change({ ...find, show: on ? [] : [id] })} />; })}
           <button type="button" className="rp-service" aria-label={count ? `More, ${count} on` : 'More'} onClick={() => sheet.show('filter')}><span className="rp-tile s56" style={{ background: 'var(--app-raised)', fontSize: 28 }}><Icon name="tune" /></span>More{count || (find.show.length === 1 && !ROW[driving ? 'drive' : 'foot'].includes(find.show[0])) ? <Tick /> : null}</button>
@@ -89,7 +98,7 @@ export function NearbyScreen() {
           <button type="button" className="rp-grip" aria-label={full ? 'Show the map' : 'Show the full list'} aria-expanded={full} onPointerDown={grip.onPointerDown} onPointerMove={grip.onPointerMove} onPointerUp={grip.onPointerUp} onPointerCancel={grip.onPointerCancel} onClick={(e) => { if (e.detail === 0 || !dragged.current) grip.onClick(); }}><span className="rp-grab" /></button>
           <div className="rp-list" ref={keeps.ref} onScroll={keeps.onScroll}>
             {town && !one ? <div className="rp-line" style={{ alignItems: 'center', padding: '4px 0', borderTop: 0 }}><Tile look={{ icon: 'cityscape', tint: 'blue' }} size="s28" /><b style={{ flex: 1 }}>{town.name}</b><button type="button" className="rp-btn second small" onClick={() => navigate('/town')}>Change</button></div> : null}
-            {!centre ? (fixState === 'off' ? <NoLocation /> : fix ? <Say look={{ icon: 'cityscape', tint: 'blue' }} title={`Where in ${pack?.name}?`}><Btn onClick={() => navigate('/town')}>Choose a town</Btn></Say> : <Waiting label="Finding where you are" />)
+            {!centre ? <NoPoint />
               : ask.failed ? <Failed title="Couldn't load places" again={ask.again} />
                 : !ask.rows ? <Waiting label="Loading places" />
                   : list.length ? <>{list.map((s) => <SpotRow key={s.id} spot={s} pack={pack} show={find.show} onClick={() => navigate(`/places/${encodeURIComponent(s.id)}`)} />)}{one ? <div style={{ paddingTop: 12 }}><Btn kind="second wide" onClick={() => pick(null)}>Show all</Btn></div> : null}</>

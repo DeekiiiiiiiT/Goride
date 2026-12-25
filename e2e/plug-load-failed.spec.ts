@@ -53,7 +53,8 @@ for (const list of LISTS) {
       await shot(page, `${key}-failed`);
       const button = page.getByRole("button", { name: "Try again" });
       expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(48);
-      await button.click();
+      // The second try has had its answer before the server comes back.
+      const second = page.waitForResponse(api); await button.click(); await second;
       await expect(failedPage(page)).toBeVisible();
       await page.unroute(api);
       await page.route(api, (r) => r.fulfill({ json: { [key]: [row] } }));
@@ -79,10 +80,10 @@ for (const list of LISTS) {
 
     test("no answer for 15 seconds: says it couldn't load", async ({ page }) => {
       await page.clock.install();
-      await page.route(api, () => new Promise(() => {}));
+      const asked = page.waitForRequest(api); await page.route(api, () => new Promise(() => {}));
       await page.goto(`/#${route}`);
       await expect(page.locator('[data-plug-screen="15b-explore-loading.html"]')).toBeVisible();
-      await page.clock.runFor(16_000);
+      await asked; await page.clock.runFor(16_000);
       await expect(failedPage(page)).toBeVisible();
     });
 
