@@ -23,7 +23,7 @@ export function BusinessesSheet({ onClose }: P) {
         <li key={b.id}><button type="button" aria-current={on || undefined} onClick={() => { if (on) { onClose(); return; } pickBusiness(b.id); nav('/', { replace: true }); toast(b.name); }} className={cx('card flex min-h-16 w-full items-center gap-3 p-3 text-left', on ? 'card-hero' : 'hover:border-control')}>
           <IconTile name="storefront" /><span className="min-w-0 flex-1"><span className="block font-semibold">{b.name}</span><span className={`flex items-center gap-1.5 text-[13px] ${b.status === 'approved' ? 'text-success' : b.status === 'waiting' ? 'text-warning' : b.status === 'suspended' ? 'text-danger' : 'text-muted'}`}><Icon name="circle" fill size={8} />{roleName[b.role]} · {statusName[b.status]}</span></span>{on ? <Icon name="check_circle" fill size={24} className="text-primary" /> : null}</button></li>); })}</ul>
       <Button icon="add" onClick={() => nav('/join', { replace: true })}>Add a business</Button>
-      {me.roamRole ? <Button icon="admin_panel_settings" onClick={() => nav('/admin', { replace: true })}>Roam Plug Admin</Button> : null}
+      {me.roamRole ? <Button icon="admin_panel_settings" onClick={() => nav('/admin', { replace: true })}>Partners Admin</Button> : null}
     </Sheet>
   );
 }

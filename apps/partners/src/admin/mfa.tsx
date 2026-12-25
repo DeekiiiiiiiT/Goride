@@ -8,7 +8,7 @@ import { BoltTile } from '../shell/frame';
 import { Badge, Button, Icon, Notice, Spinner } from '../ui/kit';
 import { useToast } from '../ui/overlay';
 
-const ISSUER = 'Roam Plug Admin';
+const ISSUER = 'Partners Admin';
 /** The second sign-in step for Roam staff (same steps as Dominion's PlatformStaffMfaStep). */
 export function SecondStep() {
   useTitle('One more step'); const { signOut } = useSession(); const qc = useQueryClient(); const toast = useToast(); const started = useRef(false); const box = useRef<HTMLInputElement>(null);

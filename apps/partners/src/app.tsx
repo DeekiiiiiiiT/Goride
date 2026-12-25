@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 're
 import { Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { PhoneSignedIn } from './lib/alerts';
-import { onAuthReturn, rememberNext, takeNext, wantsNewPassword } from './lib/auth';
+import { onAuthReturn, rememberNext, stoppedAtAdmin, takeNext, wantsNewPassword } from './lib/auth';
 import { onOpenPage } from './lib/phone';
 import { BusinessProvider, useBusiness, useMe, useSession } from './lib/session';
 import type { Me } from './lib/types';
@@ -59,10 +59,12 @@ function Pages() {
   useEffect(() => { if (!cleaned.current && (window.history.state?.usr as { camera?: string } | null)?.camera) nav(-1); cleaned.current = true; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const user = session?.user.id;
   useEffect(() => { if (!user) return; const next = takeNext(); if (next) nav(next, { replace: true }); }, [user, nav]);
+  if (loc.pathname === '/admin.') return <Navigate to="/admin" replace />; // copied with the sentence's full stop
   if (!ready) return <AuthBusy retry={() => undefined} signOut={() => undefined} />;
   if (!session) return (
     <Routes>
       <Route path="/sign-in" element={<SignIn />} /><Route path="/create-account" element={<CreateAccount />} /><Route path="/reset" element={<ResetPassword />} />
+      <Route path="/admin/*" element={<StaffSignIn />} />
       <Route path="/invite" element={<AcceptInvite me={null} onAccepted={() => undefined} />} /><Route path="*" element={<ToSignIn />} />
     </Routes>
   );
@@ -72,10 +74,15 @@ function Pages() {
   if (['/sign-in', '/create-account', '/reset'].includes(loc.pathname)) return <Navigate to="/" replace />;
   return <><KeepScroll /><SignedIn me={me.data} /></>;
 }
+/** Admin's sign-in stays at the address they asked for. Signed out by choice: the next person starts at Admin's first page. */
+function StaffSignIn() {
+  const { pathname, search } = useLocation(); const { left } = useSession();
+  return left && pathname !== '/admin' ? <Navigate to="/admin" replace /> : <SignIn staff={pathname + search} />;
+}
 function ToSignIn() {
   const { pathname, search } = useLocation(); const { left } = useSession();
   useEffect(() => { if (pathname !== '/' && !left) rememberNext(pathname + search); }, [pathname, search, left]);
-  return <Navigate to="/sign-in" replace />;
+  return <Navigate to={pathname === '/' && stoppedAtAdmin() ? '/admin' : '/sign-in'} replace />;
 }
 
 function SignedIn({ me }: { me: Me }) {
@@ -117,7 +124,7 @@ function BusinessApp() {
         <Route path="*" element={
           <Closed name={business.name} email={me.email}>
             {me.businesses.length > 1 ? <Button look="primary" onClick={() => open({ do: 'businesses' })}>Your businesses</Button> : <Button look="primary" onClick={() => nav('/join')}>Add a business</Button>}
-            {me.roamRole ? <Button onClick={() => nav('/admin')}>Roam Plug Admin</Button> : null}
+            {me.roamRole ? <Button onClick={() => nav('/admin')}>Partners Admin</Button> : null}
             <Button onClick={() => nav('/account')}>My account</Button><Button icon="logout" onClick={() => void signOut()}>Sign out</Button>
           </Closed>} />
       </Routes>

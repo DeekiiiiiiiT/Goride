@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
-import { clearNewPassword, onAuthReturn, redirectTo, rememberNext, supabase, takeLinkError } from '../lib/auth';
+import { clearNewPassword, onAuthReturn, redirectTo, rememberNext, supabase, takeLinkError, takeNext } from '../lib/auth';
 import { useTitle } from '../lib/device';
 import { isApp, openOver, STORE_PAGE } from '../lib/phone';
 import { readWaiting } from '../lib/waitingSales';
@@ -40,9 +40,11 @@ function Providers({ look, onError, email, before }: { look: 'primary' | 'second
 }
 
 /** From an invite: who was invited, and the business they're joining. */
-type Prefill = { email?: string; joining?: string } | null;
+type Prefill = { email?: string; joining?: string; /** From Admin's sign-in page: back to it. */ admin?: boolean } | null;
 const usePrefill = () => { const p = useLocation().state as Prefill; return { given: p?.email ?? '', joining: p?.joining }; };
-export function SignIn() {
+const AdminTile = () => <span className="grid h-16 w-16 place-items-center rounded-full border-2 border-accent text-accent"><Icon name="admin_panel_settings" size={30} /></span>;
+/** Admin's own sign-in is shown at /admin itself: `staff` is the page they asked for. */
+export function SignIn({ staff }: { staff?: string }) {
   const nav = useNavigate(); const { given, joining } = usePrefill();
   const [email, setEmail] = useState(given); const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(() => takeLinkError()); const [busy, setBusy] = useState(false);
@@ -50,20 +52,20 @@ export function SignIn() {
   const submit = async () => {
     setError(null);
     if (!email.trim() || !password) { setError('Enter your email and password.'); return; }
-    setBusy(true);
+    setBusy(true); if (staff) rememberNext(staff);
     const { error: e } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     setBusy(false);
     if (e) setError(e.status === 429 ? 'Too many tries. Wait a minute, then try again.' : !e.status || e.status >= 500 || e.name === 'AuthRetryableFetchError' ? "We couldn't reach Roam. Check your connection and try again." : 'Email or password is wrong.');
   };
   return (
-    <AuthPage title="Roam Plug Partners" sub={joining ? `Sign in to join ${joining}` : 'Sign in to your business'}>
+    <AuthPage title={staff ? 'Partners Admin' : 'Roam Plug Partners'} tile={staff ? <AdminTile /> : undefined} sub={staff ? 'Sign in with your Roam staff account' : joining ? `Sign in to join ${joining}` : 'Sign in to your business'}>
       <form noValidate className="card flex flex-col gap-4 p-4 md:p-6" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
-        <Providers look="primary" onError={setError} email={joining ? given : undefined} /><Or />
+        <Providers look="primary" onError={setError} email={joining ? given : undefined} before={staff ? () => rememberNext(staff) : undefined} /><Or />
         <TextField label="Email" type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         <PasswordField label="Password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
         {error ? <Notice look="out">{error}</Notice> : null}
         <Button type="submit" busy={busy} className="w-full">Sign in</Button>
-        <div className="grid grid-cols-2 gap-3"><Button className="!px-2" onClick={() => nav('/reset', { state: { email, joining } })}>Forgot password</Button><Button className="!px-2" onClick={() => nav('/create-account', { state: { email, joining } })}>Create an account</Button></div>
+        <div className="grid grid-cols-2 gap-3"><Button className="!px-2" onClick={() => { if (staff) rememberNext(staff); nav('/reset', { state: { email, joining, admin: !!staff } }); }}>Forgot password</Button>{staff ? <Button className="!px-2" onClick={() => { takeNext(); nav('/sign-in'); }}>Business sign-in</Button> : <Button className="!px-2" onClick={() => nav('/create-account', { state: { email, joining } })}>Create an account</Button>}</div>
       </form>
     </AuthPage>
   );
@@ -100,7 +102,7 @@ export function CreateAccount() {
 }
 
 export function ResetPassword() {
-  const nav = useNavigate(); const [email, setEmail] = useState((useLocation().state as Prefill)?.email ?? ''); const [busy, setBusy] = useState(false); const [sent, setSent] = useState(false); const [error, setError] = useState<string | null>(null);
+  const nav = useNavigate(); const from = useLocation().state as Prefill; const signIn = from?.admin ? '/admin' : '/sign-in'; const [email, setEmail] = useState(from?.email ?? ''); const [busy, setBusy] = useState(false); const [sent, setSent] = useState(false); const [error, setError] = useState<string | null>(null);
   const submit = async () => {
     setError(null); setSent(false);
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) { setError('Enter your email.'); return; }
@@ -111,12 +113,12 @@ export function ResetPassword() {
     if (e && (!e.status || e.name === 'AuthRetryableFetchError')) setError("We couldn't reach Roam. Check your connection and try again."); else setSent(true);
   };
   return (
-    <AuthPage title="Reset your password" back={() => nav('/sign-in')} tile={<span className="grid h-16 w-16 place-items-center rounded-full border-2 border-primary text-primary"><Icon name="key" size={30} /></span>}>
+    <AuthPage title="Reset your password" back={() => nav(signIn)} tile={<span className="grid h-16 w-16 place-items-center rounded-full border-2 border-primary text-primary"><Icon name="key" size={30} /></span>}>
       <form noValidate className="card flex flex-col gap-4 p-4 md:p-6" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
         <TextField label="Email" type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} error={error} />
         <Button look="primary" type="submit" busy={busy} className="w-full">Send link</Button>
         {sent ? <Notice look="cyan" icon="mail">If that email has an account, we sent a link.{isApp ? ' Open it on this phone.' : ''}</Notice> : null}
-        <Button className="w-full" onClick={() => nav('/sign-in')}>Back to sign in</Button>
+        <Button className="w-full" onClick={() => nav(signIn)}>Back to sign in</Button>
       </form>
     </AuthPage>
   );

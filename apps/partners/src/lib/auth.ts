@@ -44,9 +44,11 @@ export const clearNewPassword = () => sessionStorage.removeItem(RECOVERY_KEY);
 
 /** Where to go after signing in (an invite, or the page that asked). Kept on the device: an email link opens a new tab. */
 export function rememberNext(path: string) { localStorage.setItem(NEXT_KEY, JSON.stringify({ path, at: Date.now() })); }
-export function takeNext(): string | null {
+export function takeNext(): string | null { const next = seeNext(); localStorage.removeItem(NEXT_KEY); return next; }
+/** Google came back without working, and it was started at Admin: the message belongs there. */
+export const stoppedAtAdmin = () => !!sessionStorage.getItem(LINK_KEY) && !!seeNext()?.startsWith('/admin');
+function seeNext(): string | null {
   const raw = localStorage.getItem(NEXT_KEY);
-  localStorage.removeItem(NEXT_KEY);
   try {
     const { path, at } = JSON.parse(raw ?? '') as { path: string; at: number };
     return /^\/(?!\/)/.test(path) && Date.now() - at < 60 * 60 * 1000 ? path : null;
