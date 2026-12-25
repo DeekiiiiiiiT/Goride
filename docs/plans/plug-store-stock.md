@@ -3,7 +3,7 @@
 ## Where we stopped
 
 - **Slice 1, "Find it in a shop", is LIVE since 24 Dec 2026 (DeekiiiiiiiT/Goride#209), together with Partners slice 11 (swaps and the 12-month clean-up).** Results in §13. No shop shows yet: live has no approved store with stock. When the first real store is ready: try Call, WhatsApp and "near me" on a real phone before its shop is checked.
-- **START HERE: slice 2, photos and results, is LIVE since 25 Dec 2026 (DeekiiiiiiiT/Goride#213).** Results and go-live notes in §15.11. No store is approved on live yet, so there are no photos to check. Next: the first real store; then try Call, WhatsApp, "near me" and the photos on a real phone. Slice 3 (holding a part) is not planned yet.
+- **START HERE: slice 2, photos and results, is LIVE since 25 Dec 2026 (DeekiiiiiiiT/Goride#213).** Results and go-live notes in §15.11. No store is approved on live yet, so there are no photos to check. Next: the first real store; then try Call, WhatsApp, "near me" and the photos on a real phone. Slice 3 (asking a shop to hold a part) is planned in §16 (25 Dec 2026), not built; §16.9 says when.
 - **Roam Plug fixes: LIVE 24 Dec 2026, Jamaica time (DeekiiiiiiiT/Goride#210 and #212).** What changed and what is left is in §14.
 
 ## 1. Goal
@@ -44,7 +44,7 @@
 |---|---|---|
 | **1. Find it in a shop (P0)** | Approved shops on the map with their own page. Shops that have a part, on the part's page. In-stock marks on the parts list. Search all shops by part name or number. The store's switch. Roam's check of the pin. The year fix | 6 |
 | **2. Photos and results (P1)** | Shops' own photos, each checked by Roam first. For the store: how many people looked, called, messaged or asked for directions this week, and what people searched for that nobody had | 10, planned in §15 |
-| **3. Ask the shop to hold it (P1)** | A signed-in customer asks; the shop says yes or no; a yes becomes a normal hold | Planned just before it's built |
+| **3. Ask the shop to hold it (P1)** | A signed-in customer asks; the shop says yes or no; a yes becomes a normal hold | 8, planned in §16 |
 | **Later (own plans)** | Paying in Roam Plug, commission and payouts. Delivery. Reviews. Roam Fleet buying from stores | |
 
 **Out of scope for slice 1:** taking money; holding online; any message sent by Roam; shop photos; ratings; comparing stores beyond price and distance; showing exact counts; shops choosing item by item what shows; new catalogue parts.
@@ -549,3 +549,190 @@ For test 3, the test copy's catalogue needs "catalytic converter" in it: add it 
 **Not checked:** a real phone (swipe, pinch, Android's Back, taking a photo with the camera).
 
 **Go-live, 25 Dec 2026 (morning, Jamaica time):** privacy page, database file, then the server and both sites. On live: 62 gas stations and 12 tolls as before; outsiders can't call the new functions or read the new tables; the open `/demand` call answers 404; staff and store calls ask for sign-in; the sites open without errors. Our own test search ("brake pads", from 24 Dec) was deleted the same day, on the owner's yes. The Enterprise website still runs its 28 Nov version plus the privacy page only. The Roam Plug phone app gets this only with its next store version.
+
+## 16. Slice 3: Ask the shop to hold it (planned 25 Dec 2026, not built)
+
+**Goal:** a customer asks a shop to put a part aside, and knows the answer before driving there.
+
+**How we know it worked:**
+- From the part's page, asking takes 2 taps once the name and phone are filled in.
+- A shop answers in one tap, and nobody can sell the part to someone else after a yes.
+- A customer is never left wondering: every ask ends in yes, no, or "the shop didn't answer".
+
+**In this slice:** asking, the shop's answer, the customer's list of holds, alerts to both sides, a switch for the shop.
+
+**Not in this slice:** paying or deposits; chat; asking for a part nobody has in stock; asking several shops at once; marks against customers who don't come; blocking one customer.
+
+### 16.1 What we found (25 Dec 2026: the code, and live read-only)
+
+| # | Fact | What it means |
+|---|---|---|
+| 1 | Holds already work at the counter (Partners §16.14): a held part can't be sold to someone else, a hold ends by itself, the customer's details are erased | A yes makes one of these. No second kind of hold |
+| 2 | A shop's part leaves Roam Plug when every one is held | A yes hides the last one by itself |
+| 3 | Roam Plug already has sign-in, an inbox and web alerts (`notifyPlugUser` in `explorer`) | The answer uses them |
+| 4 | Partners' phone alerts need its Android app, and the Play Store is paused | **The biggest risk: the shop doesn't notice.** So: an email at once, and a live list while Partners is open |
+| 5 | An inbox message always opens the inbox | It needs its own link, so a tap opens the hold |
+| 6 | The Holds page asks for news every 60 seconds | Every 20 seconds while an ask is waiting |
+| 7 | Live: 0 approved stores, 0 parts in stock, 3 Roam Plug accounts | Nobody can use this until a real store is in |
+| 8 | The Roam Plug revamp (draft, 25 Dec) redraws the part's page, the shop's page and the account page | Customer screens made before it would be made twice. See §16.9 |
+
+### 16.2 Who can do what
+
+| Action | No account | Signed-in customer | Counter staff, manager, owner | Roam staff |
+|---|---|---|---|---|
+| Ask | asks to sign in, then finishes the ask | yes | – | – |
+| See, cancel an ask | – | own only | – | no |
+| See asks, answer yes or no | – | – | own business | **no** |
+| Turn asks on or off for a shop | – | – | owner only, as for the Roam Plug switch | no |
+| See the customer's name and phone | – | own | own business, while the ask or the hold is open | **no** |
+
+A suspended store: looks, can't answer. Its open asks end.
+
+### 16.3 Rules
+
+- **R41. An ask holds nothing.** Only the shop's yes does. The sheet says so: "The shop will tell you if it's held."
+- **R42. An ask has:** the part, the shop, how many (1 to 10), the price on screen, the customer's name and phone, and when they'll come: **Today** or **Tomorrow**. The name comes filled in from the account.
+- **R43. Asking works only while the shop is open** by its own hours, with 30 minutes or more left. Otherwise the button isn't there, and it says "Ask to hold: from 8:00 am". A shop with no hours can't be asked. Tomorrow is offered only if the shop opens tomorrow.
+- **R44. The shop has 30 minutes.** After that: "The shop didn't answer", with Call and WhatsApp. The clock decides, to the second. A small job every 5 minutes does the rest: erases the details, tells the customer and counts it for R52.
+- **R45. A yes makes a normal hold,** by the same rules (Partners P1-54 to P1-67): only free parts, the part locked first, then the hold. It ends at the end of the day the customer picked. The shop can change that after, as with any hold.
+- **R46. The price:** if it changed since the ask, the shop sees both and picks. The customer sees the held price with the yes.
+- **R47. A no has a reason from a list:** Just sold · Not that many · Can't hold it · Not sure it's the right part. No free words, so nothing rude or private gets through.
+- **R48. The customer can cancel** a waiting ask or a hold. Cancelling a hold frees the part at once and tells the shop.
+- **R49. The customer is told** when: yes, no, no answer, the shop lets the hold go, the shop changes the day or the price, and 2 hours before it ends. Not when it was picked up.
+- **R50. The shop is told** by an email at once to the owner and the managers, by the list in Partners, and by a phone alert once the Android app is out. The email names the part and the shop, never the customer.
+- **R51. Limits for one customer:** one open ask for the same part, 3 open asks and holds together, 10 asks a day. For one shop: 50 waiting.
+- **R52. Three asks in a row without an answer turn asking off for that shop,** and the owner gets an email with how to turn it on again. A yes or a no starts the count again.
+- **R53. No answer says how many the shop has.** "Not that many" is the shop's own choice to say.
+- **R54. The customer's name and phone** are erased the moment an ask ends without a hold. With a hold they follow the hold: gone at pickup or when let go, and by the night after it runs out. They never go into an email, a web address, a log, a download or Dominion.
+- **R55. What stays for 90 days:** the part, how many, when, how it ended. The customer's list shows the last 90 days.
+- **R56. If the shop leaves Roam Plug,** closes or is suspended: waiting asks end and the customer is told. Holds already given stay.
+- **R57. Deleting a Roam Plug account** ends its asks and lets its holds go, before the account goes. "Download my data" includes them.
+
+### 16.4 Data
+
+One new migration.
+
+| Change | Detail |
+|---|---|
+| **New table `partners.hold_ask`** | `id`, `business_id`, `location_id`, `stock_item_id`, `user_id`, `qty`, `price_jmd`, `customer_name`, `customer_phone`, `come_on` (date), `answer_by`, `status` (asked, yes, no, cancelled, ended), `reason`, `hold_id` (unique), `answered_by`, `answered_at`, `created_at` |
+| Rules in the table | A name and phone only while `asked`; a hold only with `yes`; a reason only with `no`; one open ask for a customer and a part (unique index) |
+| `partners.location` | `asks_on` (starts on), `asks_missed` |
+| `explorer.notification` | `url`, so a tap opens the hold |
+| Replaced | `let_go_hold`, `save_hold`, `clean_up`, `clean_business`, `plug_shop`, `plug_find`, `list_holds`, `home_tiles` |
+
+- "Didn't answer" is worked out from `answer_by`. From that moment no call returns the details; the job erases them within 5 minutes.
+- **New job `partners-hold-asks`, every 5 minutes:** ended asks and the 2-hour reminder. It does nothing when none is due. It must be added to `scripts/lib/testcopyJobs.mjs`, so the test copy never calls live.
+- What a hold came to (picked up, let go, ran out) is read from the hold, never copied.
+- Row security on, no direct access, as for every Partners table.
+
+### 16.5 Server
+
+| Call | Function | Who | Does |
+|---|---|---|---|
+| `POST /holds` | `explorer` | customer | `{ place, item, qty, price, name, phone, day }`. 409 `not_now`, `gone`, `already_asked`, `too_many` |
+| `GET /holds`, `GET /holds/:id` | `explorer` | customer | Own only, last 90 days. Someone else's: 404 |
+| `POST /holds/:id/cancel` | `explorer` | customer | Cancels the ask or lets the hold go |
+| `GET /b/:business/holds` | `partners` | member | Also gives the waiting asks, the soonest to end first |
+| `POST /b/:business/asks/:id/yes` | `partners` | member | `{ price }`. Makes the hold. 409 `not_free`, `ask_ended` |
+| `POST /b/:business/asks/:id/no` | `partners` | member | `{ reason }` |
+| `PUT /b/:business/shops/:id/plug` (exists) | `partners` | owner | Also takes `asksOn` |
+| `POST /jobs/hold-asks` | `partners` | the job only | Ends, tells, reminds |
+
+- Every change carries a key, so a repeat does it once.
+- Two people answering at once: the first counts; the second sees what was answered.
+- Yes against cancel, and yes against a counter sale of the last one: the part is locked first, so only one wins.
+- An alert or email that fails never undoes the answer. The list shows the truth.
+- The alert sender moves from `explorer` to `_shared`. A change there redeploys every server function, so go live when no other session has server work waiting.
+
+### 16.6 Screens
+
+**Roam Plug (customer)**
+
+| | Layout |
+|---|---|
+| **K1. Ask to hold (sheet)** | Way in: **Ask to hold** beside Call and WhatsApp, on the part's page and the shop's page. Part, shop, price; how many; Today or Tomorrow; name; phone; one line: "The shop sees your name and number." Bottom: **Ask** |
+| **K2. One hold (page)** | A big state: **Waiting** with minutes left · **Held until Fri 26 Dec** with the price · **They said no** with the reason · **The shop didn't answer** · **Cancelled** · **Picked up** · **Ran out**. Call, WhatsApp, Directions. **Cancel** behind a check. After a no: **Other shops that have it** |
+| **K3. My holds (list)** | Way in: the account page, and the alert. Open ones first, then past ones |
+
+**Partners (shop)**
+
+| | Layout |
+|---|---|
+| **K4. Asking (group at the top of Holds)** | Each: part, "2 for Andre Brown", coming today, minutes left, **Yes** and **No** as buttons. A tap opens it: price, free now, phone with Call and WhatsApp |
+| **K5. Say no (sheet)** | The four reasons as buttons. One tap sends |
+| Home | "1 asking to hold" at the top, in the warning colour |
+| Everywhere in Partners | A small bar slides over the top when an ask comes in: **See it**. It never moves the page |
+| Roam Plug page | A row under the shop's switch: **Customers can ask to hold**, on or off. This week: asked, said yes, not answered |
+
+**Every state:** loading, couldn't load, offline (the last list and its age; asking and answering need a connection and say so), signed out halfway (sign in, then the filled sheet is back), sold while the sheet is open, price changed, limit reached, nothing asked yet.
+
+**Drawings: 8.** Phone 5 (K1 to K5), desktop 3 (K4, K5, the Roam Plug page's row). No people in any picture.
+
+### 16.7 Scenarios
+
+P = phone, T = tablet, D = desktop, A = server and database checks.
+
+| # | Scenario | Where |
+|---|---|---|
+| 1 | Ask, yes, the customer sees it, sold from the hold, "Picked up" | P D A |
+| 2 | Ask, no with each reason | P D A |
+| 3 | Nobody answers for 30 minutes: ended for both, details gone from every call at once | P A |
+| 4 | Cancel while waiting; cancel a hold: the part is free at once | P A |
+| 5 | Two staff answer at once; yes against cancel; yes against a sale of the last one | A |
+| 6 | The same ask sent twice: one | P A |
+| 7 | Asked for 3, 2 free: yes refused; "Not that many" works | P D A |
+| 8 | Price changed between ask and yes: each choice | P A |
+| 9 | Shop closed, closing in 20 minutes, no hours, closed tomorrow, closing after midnight | P A |
+| 10 | Signed out: sign in, come back to the filled sheet | P |
+| 11 | Limits: same part, 4th open, 11th today, the shop's 51st | P A |
+| 12 | Three without an answer: asking goes off, one email; on again; a yes starts the count again | P D A |
+| 13 | Shop switched off, closed, suspended, part archived, part sold: with an ask waiting, and with a hold | P D A |
+| 14 | The shop lets a hold go, changes the day, changes the price: the customer is told once | P A |
+| 15 | 2 hours before the end: told once, and not if it was picked up. The job runs twice or late: nobody is told twice | A |
+| 16 | Another customer's hold, another business's ask: 404 | A |
+| 17 | **Name and phone** in no email, address, log, download, saved answer, Dominion or Roam staff call | A |
+| 18 | Name and phone erased after each ending | A |
+| 19 | Delete the account with an ask and a hold open; download my data | P A |
+| 20 | No answer to a customer says how many the shop has, or who answered | A |
+| 21 | Email or alert fails, slow or refused: the answer still counts | A |
+| 22 | The alert opens the right hold, signed in and signed out | P |
+| 23 | Counter staff can answer but not turn asking off | P D A |
+| 24 | Offline: ask, answer, lists | P D |
+| 25 | An ask comes in during a sale, a count and an upload: nothing on screen moves or is lost | P D |
+| 26 | Holds made at the counter work as before, and never tell a customer | P D A |
+| 27 | Offline sale of a part that was held for an ask meanwhile | P A |
+| 28 | A store deleted after 12 months: its asks go too | A |
+| 29 | The new functions can't be called with a customer's sign-in or none, only by the server | A |
+| 30 | Long names, big text, small phone, light and dark in Partners, 48 px buttons | P T D |
+| 31 | 200 shops, 100,000 parts, 10,000 asks: stock calls still under 300 ms, the list under 300 ms | A |
+| 32 | All earlier Roam Plug, Partners and Dominion checks still pass; the migration replays from empty | all |
+
+### 16.8 Go-live order
+
+1. The privacy page: a customer who asks shares a name and phone with that shop, for how long, and that Roam's staff don't see them.
+2. The database file.
+3. The server functions.
+4. Partners, then Roam Plug on the web.
+
+Then one real ask on live, with a real store that agreed to it.
+
+### 16.9 When to build it
+
+**After a real store has its stock in, and together with the Roam Plug revamp's parts and shops screens.**
+- With no store, nobody can ask for anything.
+- The revamp redraws the part's page, the shop's page and the account page. K1 to K3 are drawn once, in the new look.
+- Until then Call and WhatsApp do the job, and the counter can already hold a part for the caller.
+
+If the revamp waits a long time and a store asks for it, build it in today's look: only K1 to K3 are redone later.
+
+### 16.10 Choices made in this plan
+
+| Choice | Why |
+|---|---|
+| The shop answers; Roam Plug never holds by itself | Counts can be wrong, and a held part is a promise |
+| 30 minutes, only in opening hours | Long enough at a busy counter, short enough to wait for |
+| Today or Tomorrow only | Longer holds lock up stock for people who may not come. The shop can make it longer |
+| A phone number is needed | The shop must be able to call if something's wrong |
+| Email now, phone alert later | It works without the Play Store |
+| Asking turns itself off when nobody answers | A shop that never answers makes Roam Plug look broken |
+| No deposits | Taking money needs its own plan |
