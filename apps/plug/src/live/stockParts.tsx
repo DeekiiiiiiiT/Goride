@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { getPlugRuntime } from '../shell/click';
+import { countShop } from './count';
+import { photoUrl } from './photo';
 import { changedLabel, conditionLabel, makerLine, money, partIcon, telLink, TOO_FAST, typeLabel, whereLabel, type Asked, type Pin, type StockRow } from './stock';
 
 export function Icon({ name, className = '', fill }: { name: string; className?: string; fill?: boolean }) {
@@ -89,18 +91,29 @@ export function Say({ icon, title, children }: { icon: string; title: string; ch
 export const Failed = ({ ask }: { ask: Pick<Asked<unknown>, 'error' | 'again'> }) => <div role="alert"><Say icon="cloud_off" title={ask.error || "Couldn't load shops"}><Second icon="refresh" onClick={ask.again}>Try again</Second></Say></div>;
 export const Waiting = ({ rows = 3, label }: { rows?: number; label: string }) => <div role="status" aria-label={label} className="space-y-3">{Array.from({ length: rows }, (_, n) => <div key={n} className={`${card} h-[104px] animate-pulse`} />)}</div>;
 
+/** The shop's own photo over the icon. The icon stays when there is none, or it doesn't load, so nothing jumps. */
+export function Pic({ photo, icon, className }: { photo?: string | null; icon: string; className: string }) {
+  const [state, setState] = useState({ of: '', ok: false });
+  const ok = Boolean(photo) && state.of === photo && state.ok;
+  return (
+    <span className={`relative overflow-hidden bg-surface-container-low border border-outline-variant/40 flex items-center justify-center text-primary shrink-0 ${className}`}>
+      <Icon name={icon} className="text-[24px]" />
+      {photo ? <img key={photo} src={photoUrl(photo)} alt="" loading="lazy" decoding="async" onLoad={() => setState({ of: photo, ok: true })} onError={() => setState({ of: photo, ok: false })} className={`absolute inset-0 w-full h-full object-cover bg-surface-container-lowest ${ok ? '' : 'invisible'}`} /> : null}
+    </span>
+  );
+}
 export const Price = ({ price }: { price: number | null }) => (price == null
   ? <span className="font-label-md text-label-md text-on-surface-variant text-right max-w-[76px]">Ask for the price</span>
   : <span className="text-[18px] leading-6 font-bold tabular-nums whitespace-nowrap">{money(price)}</span>);
 
 /** `from` = which list it's in: a part's shops, its swaps, a search of every shop, or one shop's own page. */
-export function Row({ row, pin, from }: { row: StockRow; pin: Pin | null; from: 'part' | 'swap' | 'find' | 'shop' }) {
+export function Row({ row, pin, from, onPhotos }: { /** Only on the shop's own page: a tap on the photo. */ onPhotos?: (row: StockRow) => void; row: StockRow; pin: Pin | null; from: 'part' | 'swap' | 'find' | 'shop' }) {
   const call = from === 'shop' ? null : telLink(row.shop.phone);
   const place = whereLabel(row.shop, pin);
   const title = from === 'part' ? row.shop.name : row.name;
   const body = (
     <>
-      {from === 'shop' ? null : <span className="w-11 h-11 rounded-lg bg-surface-container-low border border-outline-variant/40 flex items-center justify-center text-primary shrink-0"><Icon name={from === 'part' ? 'storefront' : partIcon(row.name)} className="text-[24px]" /></span>}
+      {from === 'shop' ? null : <Pic photo={row.photo} icon={from === 'part' ? 'storefront' : partIcon(row.name)} className="w-11 h-11 rounded-lg" />}
       <span className="min-w-0 flex-1 block">
         <span className="block font-bold text-[15px] leading-5 line-clamp-2 [overflow-wrap:anywhere]">{title}</span>
         {from === 'part' ? null : <span className="block mt-0.5 font-body-sm text-body-sm text-on-surface-variant [overflow-wrap:anywhere]">{makerLine(row)}</span>}
@@ -118,10 +131,11 @@ export function Row({ row, pin, from }: { row: StockRow; pin: Pin | null; from: 
   const to = from === 'shop' ? (row.partId ? `/parts/${row.partId}` : null) : `/places/${encodeURIComponent(row.shop.place)}?item=${row.id}&q=${encodeURIComponent(row.name.slice(0, 80))}`;
   return (
     <article data-live-row="stock" data-live-name={title} className={`${card} p-4 flex items-stretch gap-3`}>
+      {from === 'shop' && row.photo ? <button type="button" aria-label={`Photos of ${row.name}`} className="self-start shrink-0 rounded-xl active:scale-95 transition-transform" onClick={() => onPhotos?.(row)}><Pic photo={row.photo} icon={partIcon(row.name)} className="w-14 h-14 rounded-xl" /></button> : null}
       {to ? <button type="button" className="min-w-0 flex-1 flex items-start gap-3 text-left" onClick={() => go(to)}>{body}</button> : <div className="min-w-0 flex-1 flex items-start gap-3">{body}</div>}
       <div className="shrink-0 flex flex-col items-end justify-between gap-2">
         <Price price={row.price} />
-        {call ? <a href={call} aria-label={`Call ${row.shop.name}`} className="w-12 h-12 rounded-full bg-primary-container text-on-primary shadow-sm active:scale-95 transition-transform"><Icon name="call" fill className="text-[22px]" /></a> : null}
+        {call ? <a href={call} aria-label={`Call ${row.shop.name}`} onClick={() => countShop(row.shop.place, 'call')} className="w-12 h-12 rounded-full bg-primary-container text-on-primary shadow-sm active:scale-95 transition-transform"><Icon name="call" fill className="text-[22px]" /></a> : null}
       </div>
     </article>
   );
