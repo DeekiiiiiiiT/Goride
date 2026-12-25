@@ -995,17 +995,6 @@ app.post("/admin/flags", async (c) => {
   }
 });
 
-app.post("/demand", async (c) => {
-  try {
-    const body = await c.req.json();
-    const sb = admin();
-    await sb.schema("places").from("demand_search").insert({ variant_id: body.variantId || null, query: String(body.query || "").slice(0, 120) });
-    return c.json({ ok: true });
-  } catch (err) {
-    return c.json({ error: err instanceof Error ? err.message : "Could not record demand" }, 400);
-  }
-});
-
 async function lockedVehicleGrade(sb: SupabaseClient, catalogVariantId: string | null | undefined): Promise<string | null> {
   if (!catalogVariantId) return null;
   const { data, error } = await sb.from("vehicle_catalog").select("fuel_grade").eq("id", catalogVariantId).maybeSingle();

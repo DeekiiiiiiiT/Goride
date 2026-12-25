@@ -1,4 +1,6 @@
--- 200 shops and 100,000 parts: each stock answer under 300 ms (docs/plans/plug-store-stock.md §9, 28). Rolled back.
+-- 200 shops, 100,000 parts, 100,000 photos and 20,000 searches: each stock answer under 300 ms, the store's results and
+-- Roam's photo list under 500 ms (docs/plans/plug-store-stock.md §9, 28 and §15.7, 30). Rolled back.
+-- Rolled-back rows from an earlier run slow it down: run  vacuum analyze  on the partners tables first.
 -- Run on a test copy: docker exec -i supabase_db_Goride_b psql -U postgres -v ON_ERROR_STOP=1 -q < this file
 begin;
 alter table partners.stock_item disable trigger user; alter table partners.stock_move disable trigger user;
@@ -13,13 +15,21 @@ insert into partners.stock_item (business_id, location_id, part_master_id, name,
   from partners.location l, generate_series(1, 500) i where l.business_id = '51070000-0000-4000-8000-000000000010';
 insert into partners.stock_move (business_id, location_id, stock_item_id, kind, qty_change, created_by)
   select i.business_id, i.location_id, i.id, 'received', 3, i.created_by from partners.stock_item i where i.business_id = '51070000-0000-4000-8000-000000000010';
-analyze partners.stock_item; analyze partners.stock_move; analyze partners.location; analyze places.place;
-create function pg_temp.took(p_label text, p_sql text) returns void language plpgsql as $$
+insert into partners.photo (business_id, big_key, small_key, width, height, bytes, request_key, request_print, created_by, stored_at, plug_answer, plug_answered_at)
+  select i.business_id, 'partner-parts/' || i.business_id || '/' || i.id || '.webp', 'partner-parts/' || i.business_id || '/' || i.id || '-s.webp', 800, 600, 9000, 'speed-' || i.id, 'x', i.created_by, now(),
+    case when i.sku not like '%7' then 'yes' end, case when i.sku not like '%7' then now() end from partners.stock_item i where i.business_id = '51070000-0000-4000-8000-000000000010';
+analyze partners.photo;
+insert into partners.item_photo (stock_item_id, photo_id, business_id, place) select substr(p.request_key, 7)::uuid, p.id, p.business_id, 1 from partners.photo p where p.request_key like 'speed-%';
+insert into partners.member (business_id, user_id, role, created_by) values ('51070000-0000-4000-8000-000000000010', '51070000-0000-4000-8000-000000000001', 'owner', '51070000-0000-4000-8000-000000000001');
+insert into platform.user_roles (user_id, role_id, scope_type, status) select '51070000-0000-4000-8000-000000000001', r.id, 'global', 'active' from platform.roles r where r.name = 'platform_owner';
+insert into places.demand_search (query, created_at) select (array['brake pads ', 'oil filter ', 'somebody ', 'SP-'])[1 + n % 4] || n % 5000, now() - n * interval '2 minutes' from generate_series(1, 20000) n;
+analyze partners.item_photo; analyze places.demand_search; analyze partners.stock_item; analyze partners.stock_move; analyze partners.location; analyze places.place;
+create function pg_temp.took(p_label text, p_sql text, p_most integer default 300) returns void language plpgsql as $$
 declare t timestamptz; ms numeric; best numeric := 1e9; j jsonb;
 begin
   for n in 1..3 loop t := clock_timestamp(); execute p_sql into j; ms := round(extract(epoch from clock_timestamp() - t) * 1000); best := least(best, ms); end loop;
   raise warning '% ms  % (% letters)', best, p_label, length(j::text);
-  if best > 300 then raise exception '% is too slow: % ms', p_label, best; end if;
+  if best > p_most then raise exception '% is too slow: % ms', p_label, best; end if;
 end $$;
 do $$
 declare p text := (select id from places.place where name = 'Speed 7'); part text := (select id from part where n = 1);
@@ -33,5 +43,9 @@ begin
   perform pg_temp.took('a part in 200 shops', format('select partners.plug_part_shops(%L, null, null)', part));
   perform pg_temp.took('a car', $q$select partners.plug_car_stock('a7e5ca70-0000-4000-8000-000000000001', 2018)$q$);
   perform pg_temp.took('a shop', format('select partners.plug_shop(%L)', p));
+  perform pg_temp.took('a part''s photos', format('select partners.plug_item_photos(%L, %L)', p, (select i.id from partners.stock_item i join partners.location l on l.id = i.location_id where l.place_id = p limit 1)));
+  perform pg_temp.took('Roam''s photos to check', $q$select partners.admin_photos_to_check('51070000-0000-4000-8000-000000000001', null, null, null)$q$, 500);
+  perform pg_temp.took('photos shown, one business', $q$select partners.admin_photos_to_check('51070000-0000-4000-8000-000000000001', '51070000-0000-4000-8000-000000000010', 'yes', null)$q$, 500);
+  perform pg_temp.took('the store''s results', format('select partners.plug_results(%L, %L, %L, false)', '51070000-0000-4000-8000-000000000001', '51070000-0000-4000-8000-000000000010', (select l.id from partners.location l where l.place_id = p)), 500);
 end $$;
 rollback;

@@ -2,11 +2,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { plugSend, publicGet } from '../api';
 import { supabasePlugApp } from '../authClient';
 import { vehicleId } from '../shell/facts';
+import type { ShopPhoto } from './photo';
 
 /** Stock from Roam Plug Partners. Plan: docs/plans/plug-store-stock.md. */
 export type Hours = Record<string, [string, string] | null>;
-export type Shop = { place: string; name: string; business?: string | null; address: string | null; parish: string | null; lat: number; lng: number; phone: string | null; whatsapp: string | null; hours: Hours | null; days: number | null };
-export type StockRow = { id: string; partId: string | null; name: string; brand: string | null; number: string | null; condition: 'new' | 'used' | 'rebuilt'; type: 'genuine' | 'aftermarket' | null; price: number | null; fits: true | null; shop: Shop };
+export type Shop = { place: string; name: string; business?: string | null; address: string | null; parish: string | null; lat: number; lng: number; phone: string | null; whatsapp: string | null; hours: Hours | null; days: number | null; /** The shop front, once Roam checked it. */ photo?: ShopPhoto | null };
+export type StockRow = { id: string; partId: string | null; name: string; brand: string | null; number: string | null; condition: 'new' | 'used' | 'rebuilt'; type: 'genuine' | 'aftermarket' | null; price: number | null; fits: true | null; /** The small picture of the shop's own part. */ photo?: string | null; shop: Shop };
 export type Car = { variant: string | null; year: number | null; label: string };
 export type Pin = { lat: number; lng: number };
 

@@ -59,12 +59,12 @@ test("f4: look at them: swipe, arrows, keys, Back closes only the photos", async
   const { s, pads } = await parts(); const ps = await put(s, pads, 3); await open(page, s.owner, `/stock/${pads}`); await loaded(page, ps[0].id); await look(page, "photo-page"); await seePhotos(page); await expect(sheet(page)).toContainText("1 of 3"); await loaded(page, ps[0].key, "[role=dialog]"); await look(page, "photo-view");
   if (isPhone(page)) { const strip = page.getByTestId("photo-strip"); expect(await strip.evaluate((e) => getComputedStyle(e).touchAction)).toContain("pinch-zoom"); await strip.evaluate((e) => e.scrollTo({ left: e.clientWidth, behavior: "instant" })); await expect(sheet(page)).toContainText("2 of 3"); }
   else { await sBtn(page, "Next photo").click(); await expect(sheet(page)).toContainText("2 of 3"); await page.keyboard.press("ArrowRight"); await expect(sheet(page)).toContainText("3 of 3"); await expect(sBtn(page, "Next photo")).toBeDisabled(); await page.keyboard.press("ArrowLeft"); await expect(sheet(page)).toContainText("2 of 3"); await sBtn(page, "Photo before").click(); await expect(sheet(page)).toContainText("1 of 3"); }
-  await sBtn(page, "Photo 3").click(); await expect(sheet(page)).toContainText("3 of 3"); await expect(sBtn(page, "Photo 3")).toHaveAttribute("aria-current", "true"); await loaded(page, ps[2].key, "[role=dialog]"); await page.goBack(); await expect(sheet(page)).toHaveCount(0); await expect(page).toHaveURL(new RegExp(pads));
+  await sBtn(page, /^Photo 3/).click(); await expect(sheet(page)).toContainText("3 of 3"); await expect(sBtn(page, /^Photo 3/)).toHaveAttribute("aria-current", "true"); await loaded(page, ps[2].key, "[role=dialog]"); await page.goBack(); await expect(sheet(page)).toHaveCount(0); await expect(page).toHaveURL(new RegExp(pads));
   if (!isPhone(page)) { await seePhotos(page, 2); await expect(sheet(page)).toContainText("3 of 3"); await page.keyboard.press("Escape"); await expect(sheet(page)).toHaveCount(0); }
 });
 
 test("f5, f6: make main, Cancel, delete the main one and the last one", async ({ page }) => {
-  only("phone", "desktop"); const { s, pads } = await parts(); const [a, b] = await put(s, pads, 2); await open(page, s.owner, `/stock/${pads}`); await seePhotos(page); await sBtn(page, "Photo 2").click(); await expect(sheet(page)).toContainText("2 of 2");
+  only("phone", "desktop"); const { s, pads } = await parts(); const [a, b] = await put(s, pads, 2); await open(page, s.owner, `/stock/${pads}`); await seePhotos(page); await sBtn(page, /^Photo 2/).click(); await expect(sheet(page)).toContainText("2 of 2");
   const act = async (name: string) => (isPhone(page) ? menu(page, name, "Photo actions") : sBtn(page, name).first().click()); await act("Make main"); await toast(page, "This is the main photo now"); await expect.poll(() => pictures(pads)[0]).toBe(b.id); await expect(sheet(page)).toContainText("1 of 2");
   await act("Delete"); await expect(sheet(page).last()).toContainText("You can't get it back."); await look(page, "photo-delete"); await sheet(page).last().getByRole("button", { name: "Cancel" }).click(); expect(pictures(pads)).toEqual([b.id, a.id]);
   await act("Delete"); await sheet(page).last().getByRole("button", { name: "Delete" }).click(); await toast(page, "Photo deleted"); await expect.poll(() => pictures(pads)).toEqual([a.id]); await expect(sheet(page)).toHaveCount(1); await loaded(page, a.key, "[role=dialog]");
@@ -106,8 +106,8 @@ test("f12, f13, f25: a dropped answer and storage down: Try again adds one", asy
 });
 
 test("f12, f25: turning the phone keeps what's waiting; leaving the page lets it go", async ({ page }) => {
-  only("phone"); const { s, pads } = await parts(); await open(page, s.owner, `/stock/${pads}`); let stop = true; await page.route("**/photos", (r) => (r.request().method() === "POST" && stop ? r.abort() : r.continue())); await add(page, await several(2)); await expect(box(page).getByRole("button", { name: /Photo not sent/ })).toBeVisible();
-  await page.setViewportSize({ width: 852, height: 393 }); await expect(page.getByRole("button", { name: /Photo not sent/ }).first()).toBeVisible(); await page.setViewportSize({ width: 393, height: 852 }); stop = false; await noToast(page); await box(page).getByRole("button", { name: /Photo not sent/ }).click(); await page.getByRole("menuitem", { name: "Try again" }).click(); await expect.poll(() => pictures(pads).length, { timeout: 15_000 }).toBe(1);
+  only("phone"); const { s, pads } = await parts(); await open(page, s.owner, `/stock/${pads}`); let stop = true, tried = 0; await page.route("**/photos", (r) => { if (r.request().method() === "POST" && stop) { tried++; return r.abort(); } return r.continue(); }); await add(page, await several(2)); await expect(box(page).getByRole("button", { name: /Photo not sent/ })).toBeVisible();
+  await page.setViewportSize({ width: 852, height: 393 }); await expect(page.getByRole("button", { name: /Photo not sent/ }).first()).toBeVisible(); await page.setViewportSize({ width: 393, height: 852 }); await expect.poll(() => tried).toBe(2); /* both had their first try before the connection is back */ stop = false; await noToast(page); await box(page).getByRole("button", { name: /Photo not sent/ }).click(); await page.getByRole("menuitem", { name: "Try again" }).click(); await expect.poll(() => pictures(pads).length, { timeout: 15_000 }).toBe(1);
   await btn(page, /^Back to/).click(); await expect(row(page, "Front brake pads")).toHaveCount(1); await row(page, "Front brake pads").getByRole("link").first().click(); await expect(box(page).getByRole("button", { name: /^See the (photo|2 photos)$/ })).toBeVisible(); await expect(page.getByRole("button", { name: /Photo not sent/ })).toHaveCount(0);
 });
 
@@ -116,7 +116,7 @@ test("f12: a photo that didn't send can be removed", async ({ page }) => {
 });
 
 test("f14: someone else changed them meanwhile", async ({ page }) => {
-  only("phone", "desktop"); const { s, pads } = await parts(); const [a, b, c] = await put(s, pads, 3); await open(page, s.owner, `/stock/${pads}`); await seePhotos(page); await sBtn(page, "Photo 2").click(); await expect(sheet(page)).toContainText("2 of 3"); await s.must("DELETE", `/stock/${pads}/photos/${a.id}`);
+  only("phone", "desktop"); const { s, pads } = await parts(); const [a, b, c] = await put(s, pads, 3); await open(page, s.owner, `/stock/${pads}`); await seePhotos(page); await sBtn(page, /^Photo 2/).click(); await expect(sheet(page)).toContainText("2 of 3"); await s.must("DELETE", `/stock/${pads}/photos/${a.id}`);
   await (isPhone(page) ? menu(page, "Make main", "Photo actions") : sBtn(page, "Make main").click()); await toast(page, "The photos changed just now. Look again."); await expect(sheet(page)).toContainText("of 2"); expect(pictures(pads)).toEqual([b.id, c.id]);
 });
 

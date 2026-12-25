@@ -363,21 +363,21 @@ export function createApp(deps: Deps) {
   app.get("/b/:business/stock/:id", async (c) => c.json(await call("get_item", { ...who(c), p_item: param(c, "id") })));
   app.get("/b/:business/stock/:id/swaps", async (c) => c.json(await call("item_swaps", { ...who(c), p_item: param(c, "id") })));
   app.get("/b/:business/stock/:id/fits", async (c) => c.json(await call("item_fits", { ...who(c), p_item: param(c, "id") })));
-  // Photos. The database gives the names, the files are stored, then the database puts the photo on the part.
-  app.post("/b/:business/stock/:item/photos", async (c) => {
-    const item = { ...who(c), p_item: param(c, "item") };
+  // Photos. The database gives the names, the files are stored, then the database puts the photo on the part or the shop.
+  // deno-lint-ignore no-explicit-any
+  const addPhoto = async (c: Context<Env>, on: { p_actor: string } & Record<string, any>, start_: string, finish_: string) => {
     const p_key = key(c);
     const tooBig = new Refused(413, { code: "photo_too_big", message: BAD_PHOTO.photo_too_big });
     if (Number(c.req.header("content-length") ?? 0) > MAX_UPLOAD_BODY) throw tooBig;
-    await limit(`photo:${item.p_actor}`, 60, 600, "That's a lot of photos. Wait a few minutes.");
+    await limit(`photo:${on.p_actor}`, 60, 600, "That's a lot of photos. Wait a few minutes.");
     const sent = new Uint8Array(await c.req.arrayBuffer());
     if (sent.length > MAX_UPLOAD_BODY) throw tooBig;
     const photo = readPhoto(sent);
     if ("bad" in photo) throw photo.bad === "photo_too_big" ? tooBig : new Refused(422, { code: photo.bad, message: BAD_PHOTO[photo.bad] });
     const { big, small } = photo;
     const p = { big: big.ext, small: small.ext, width: big.width, height: big.height, bytes: sent.length - 4 };
-    const start = await call<{ done: boolean; photoId: string; big: string; small: string; photos?: unknown }>("start_photo", { ...item, p, p_key });
-    if (start.done) return c.json({ photos: start.photos }, 201);
+    const { done, ...start } = await call<{ done: boolean; photoId: string; big: string; small: string }>(start_, { ...on, p, p_key });
+    if (done) return c.json(start, 201);
     try {
       const files = deps.files();
       await Promise.all([files.put(start.big, big.bytes, big.type), files.put(start.small, small.bytes, small.type)]);
@@ -385,7 +385,15 @@ export function createApp(deps: Deps) {
       console.error("[partners] photo not stored", start.photoId, sent.length, e instanceof Error ? e.message : "unknown");
       throw new Refused(503, { code: "photos_down", message: "Photos can't be saved right now. Try again." });
     }
-    return c.json(await call("finish_photo", { ...item, p_photo: start.photoId }), 201);
+    return c.json(await call(finish_, { ...on, p_photo: start.photoId }), 201);
+  };
+  app.post("/b/:business/stock/:item/photos", (c) => addPhoto(c, { ...who(c), p_item: param(c, "item") }, "start_photo", "finish_photo"));
+  app.post("/b/:business/shops/:shop/photo", (c) => addPhoto(c, { ...who(c), p_shop: param(c, "shop") }, "start_shop_photo", "finish_shop_photo"));
+  app.delete("/b/:business/shops/:shop/photo", async (c) => c.json(await call("delete_shop_photo", { ...who(c), p_shop: param(c, "shop"), p_key: key(c) })));
+  /** What Roam Plug brought this shop, and what nobody had. */
+  app.get("/b/:business/roam-plug", async (c) => {
+    const f = readQuery(c, query.roamPlug);
+    return c.json(await call("plug_results", { ...who(c), p_shop: f.shop, p_last: f.week === "last" }));
   });
   app.patch("/b/:business/stock/:item/photos", async (c) =>
     c.json(await call("order_photos", { ...who(c), p_item: param(c, "item"), p_photos: (await readBody(c, body.photoOrder)).order, p_key: key(c) })));
@@ -602,6 +610,15 @@ export function createApp(deps: Deps) {
   app.post("/admin/shops-to-check", async (c) => {
     const b = await readBody(c, body.checkShop);
     return c.json(await call("admin_check_shop", { p_actor: c.get("me").id, p_shop: b.shopId, p_answer: b.answer, p_place: b.place ?? null, p_seen: b.seen, p_reason: b.reason ?? null, p_key: key(c) }));
+  });
+  /** Photos no customer sees yet, or the ones Roam answered in one business. */
+  app.get("/admin/photos-to-check", async (c) => {
+    const f = readQuery(c, query.photosToCheck);
+    return c.json(await call("admin_photos_to_check", { p_actor: c.get("me").id, p_business: f.business ?? null, p_answer: f.answer ?? null, p_after: f.after ?? null }));
+  });
+  app.post("/admin/photos-to-check", async (c) => {
+    const b = await readBody(c, body.checkPhotos);
+    return c.json(await call("admin_check_photos", { p_actor: c.get("me").id, p_answers: b.answers, p_key: key(c) }));
   });
   app.get("/admin/stock", async (c) => {
     const f = readQuery(c, query.adminStock);

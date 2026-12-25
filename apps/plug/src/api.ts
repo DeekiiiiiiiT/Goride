@@ -22,9 +22,10 @@ export async function publicGet<T>(path: string): Promise<T> {
   return body as T;
 }
 
-/** A public call that writes. Nothing about who made it is sent. */
-export async function publicPost(path: string, payload: unknown): Promise<void> {
-  await fetch(`${catalog}/v1${path}`, { method: 'POST', headers: { ...supabaseAnonFunctionHeaders(), 'Content-Type': 'application/json', 'x-roam-app': 'plug' }, body: JSON.stringify(payload) });
+/** A public call that writes. Nothing about who made it is sent. It goes on when the phone app or another page opens. */
+export async function publicPost(path: string, payload: unknown): Promise<boolean> {
+  const response = await fetch(`${catalog}/v1${path}`, { method: 'POST', keepalive: true, headers: { ...supabaseAnonFunctionHeaders(), 'Content-Type': 'application/json', 'x-roam-app': 'plug' }, body: JSON.stringify(payload) });
+  return response.ok;
 }
 
 let gateOpen = false;

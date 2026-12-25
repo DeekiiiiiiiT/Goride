@@ -2,7 +2,7 @@
 
 ## Where we stopped
 
-- **START HERE (24 Dec 2026): the owner paused the Play Store. Do not bring it up again until they do; it picks up at §16.25, step 1. The Android file stays in the release folder, not uploaded. Slice 11 (swaps and the 12-month clean-up) and store stock in Roam Plug ([plug-store-stock.md](plug-store-stock.md)) are LIVE since 24 Dec 2026 (DeekiiiiiiiT/Goride#209).** Slices 1 to 11 are live except the Android app itself.
+- **START HERE (24 Dec 2026): the owner paused the Play Store. Do not bring it up again until they do; it picks up at §16.25, step 1. The Android file stays in the release folder, not uploaded. Slice 11 (swaps and the 12-month clean-up) and store stock in Roam Plug ([plug-store-stock.md](plug-store-stock.md)) are LIVE since 24 Dec 2026 (DeekiiiiiiiT/Goride#209). Roam Plug fixes went LIVE after that (#210, #212). For what comes next, start at the top of [plug-store-stock.md](plug-store-stock.md).** Slices 1 to 11 are live except the Android app itself.
 - **22 Dec 2026: LIVE at https://partners.roamplug.app (PRs 179 and 180).** The owner tested Google sign-in, joining, a real invite email, accepting it and the password reset on live: all work. The invite page signs people in directly since PR 183 (A4). Test Store is closed. What was built is in §14; the calls as built are in §9.
 - **P1 slice 1, Scan and receipt: built 22 Dec 2026, LIVE 23 Dec 2026 (PR 189).** Results and what's left are in §16.5. No database or server change.
 - **P1 slice 2, Sales report and downloads: built 22 Dec 2026, LIVE 23 Dec 2026 (PR 189).** Results and go-live steps are in §16.7. It adds one database file (`20261222230038_partners_sales_report.sql`) and changes the `partners` server function.
@@ -2928,7 +2928,7 @@ Store texts, form answers and pictures: `docs/store/plug-partners/`.
 
 **A new file for Play:** `pnpm cap:partners:release` (raises the number, since Play refuses one twice, and packs the live files), then `pnpm cap:partners:aab`, and copy the file to the release folder above.
 
-### 16.26 Slice 11: Swaps and 12-month cleanup (planned and built 24 Dec 2026, not live; results in §16.27)
+### 16.26 Slice 11: Swaps and 12-month cleanup (planned and built 24 Dec 2026, LIVE the same day, #209; results in §16.27)
 
 **Goal:** when a part is out, the counter sees at once what else on the shelf fits; and a store that closed a year ago leaves nothing of its data behind.
 
@@ -3125,4 +3125,4 @@ P phone, T tablet, D desktop, A server or database.
 - The API and race checks need a freshly rebuilt slot, run before the screen checks: those leave thousands of made-up parts. After `testcopy:reset` the slot's timer key is gone until the next `pnpm testcopy`.
 - The first real deletion can't happen before 22 Dec 2027 (Test Store).
 
-**What is left:** the owner tries it on slot b, then says when it goes live (order in §16.26).
+**What is left:** nothing. LIVE 24 Dec 2026 (#209).

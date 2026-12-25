@@ -524,3 +524,28 @@ Deno.test("on Roam Plug: the switch, a Jamaican WhatsApp number, and Roam's chec
   assertEquals([roam.calls.at(-1)!.fn, roam.calls.at(-1)!.args.p_place, roam.calls.at(-1)!.args.p_reason], ["admin_check_shop", "p1", null]);
   assertEquals(await (await roam.req("GET", `/admin/shops-to-check?business=${B}`, undefined, aal("aal2"))).json(), { shops: [] });
 });
+
+Deno.test("a shop's front photo: the same road as a part's, and its own delete", async () => {
+  const P = `/b/${B}/shops/${I}/photo`; const start = { done: false, photoId: "p1", big: "partner-parts/x/p1.jpg", small: "partner-parts/x/p1-s.png" };
+  const one = setup({ start_shop_photo: start, finish_shop_photo: { photo: { id: "p1" } } }); const r = await one.req("POST", P, pair(jpg(400, 300)), { "Content-Type": "application/octet-stream" });
+  assertEquals([r.status, await r.json()], [201, { photo: { id: "p1" } }]); assertEquals(one.calls.map((c) => c.fn), ["start_shop_photo", "finish_shop_photo"]); assertEquals([one.calls[1].args.p_shop, one.calls[1].args.p_photo], [I, "p1"]);
+  const again = setup({ start_shop_photo: { done: true, photo: { id: "p1" } } }); assertEquals(await (await again.req("POST", P, pair(jpg(9, 9)), { "Content-Type": "application/octet-stream" })).json(), { photo: { id: "p1" } }); assertEquals(again.store.put, []);
+  assertEquals((await one.req("DELETE", P)).status, 200); assertEquals(one.calls.at(-1)?.fn, "delete_shop_photo");
+});
+Deno.test("the store's results: one shop, this week or last", async () => {
+  const s = setup(); const P = `/b/${B}/roam-plug`;
+  for (const [q, status] of [["", 422], ["?shop=1", 422], [`?shop=${I}&week=2`, 422], [`?shop=${I}`, 200], [`?shop=${I}&week=last`, 200]] as const) { const r = await s.req("GET", P + q); assertEquals([q, r.status], [q, status]); await r.body?.cancel(); }
+  assertEquals(s.calls.map((c) => [c.fn, c.args.p_shop, c.args.p_last]), [["plug_results", I, false], ["plug_results", I, true]]);
+});
+Deno.test("Roam checks photos: staff with the second step answer, analysts look, nobody else gets in", async () => {
+  const P = "/admin/photos-to-check"; const yes = { answers: [{ id: I, yes: true }] };
+  for (const [role, level, get, post] of [[null, "aal2", 403, 403], ["platform_owner", "aal1", 403, 403], ["platform_analyst", "aal2", 200, 403], ["platform_owner", "aal2", 200, 200]] as const) {
+    const s = setup({ roam_role: role }); assertEquals([role, level, (await s.req("GET", P, undefined, aal(level))).status, (await s.req("POST", P, yes, aal(level))).status], [role, level, get, post]);
+  }
+  const s = setup({ roam_role: "platform_owner" }); const send = async (b: unknown) => (await s.req("POST", P, b, aal("aal2"))).status;
+  const many = Array.from({ length: 25 }, (_, n) => ({ id: I.slice(0, -2) + String(n + 10), yes: true }));
+  for (const b of [{}, { answers: [] }, { answers: many }, { answers: [{ id: I, yes: false }] }, { answers: [{ id: I, yes: false, why: "  " }] }, { answers: [{ id: I, yes: true, why: "x" }] }, { answers: [{ id: I, yes: false, why: "x".repeat(201) }] }, { answers: [yes.answers[0], yes.answers[0]] }, { answers: [{ id: I, yes: true, was: "waiting" }] }]) assertEquals([JSON.stringify(b).slice(0, 80), await send(b)], [JSON.stringify(b).slice(0, 80), 422]);
+  assertEquals([await send({ answers: many.slice(0, 24) }), await send({ answers: [{ id: I, yes: false, why: "Not this part", was: "yes" }] })], [200, 200]);
+  assertEquals((await s.req("GET", `${P}?answer=yes`, undefined, aal("aal2"))).status, 422); await s.req("GET", `${P}?business=${B}&answer=no&after=24`, undefined, aal("aal2"));
+  assertEquals([s.calls.at(-1)?.args.p_business, s.calls.at(-1)?.args.p_answer, s.calls.at(-1)?.args.p_after], [B, "no", 24]);
+});

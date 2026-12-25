@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { buildFitMessage } from '@roam/types/partsResolution';
 import { card, Chip, Failed, go, Icon, openParts, Rows, Say, Second, StockPage, Waiting } from '../live/stockParts';
 import { carQuery, nearestFirst, partIcon, useAsk, useCar, usePin, type StockRow } from '../live/stock';
+import { wantedPart } from '../live/count';
 import { getPlugRuntime } from '../shell/click';
 
 export type CatalogPart = {
@@ -35,6 +36,14 @@ export function PartScreen() {
   const name = part ? partName(part) : '';
   const have = nearestFirst(shops.data?.shops || [], pin);
   const swaps = nearestFirst(shops.data?.swaps || [], pin);
+  // No shop has it and nothing goes in its place: what a store can learn from most.
+  const nobody = Boolean(shops.data) && !have.length && !swaps.length;
+  const variant = car?.variant || null;
+  useEffect(() => {
+    if (!nobody) return undefined;
+    const timer = window.setTimeout(() => wantedPart(id, variant), 2500);
+    return () => window.clearTimeout(timer);
+  }, [nobody, id, variant]);
   // The server knows a part only once it's checked. An unchecked one, or an unsure fit, is never said to fit.
   const sure = listed?.match_status === 'live';
   const fits = sure && shops.data, unsure = Boolean(part) && (!sure || shops.status === 404);

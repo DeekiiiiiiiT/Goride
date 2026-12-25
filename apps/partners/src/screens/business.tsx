@@ -13,13 +13,14 @@ import { appVersion } from '../lib/phone';
 import { useBusinessDetails, usePeople, useShops } from '../lib/queries';
 import { useBusiness, useSave, useSession } from '../lib/session';
 import { useErrors } from '../lib/useErrors';
+import { letGoPhotos } from '../lib/photos';
 import { phoneNumber } from '../lib/reorder';
 import { dropWaiting, onWaiting, parseWaiting, waitingRaw } from '../lib/waitingSales';
 import type { Business, Role, Shop } from '../lib/types';
 import { Page, useBack } from '../shell/frame';
 import { Avatar, Badge, Button, cx, Icon, IconTile, Notice, RoundButton, Row, Switch, TextField } from '../ui/kit';
 import { ShopMap } from '../ui/map';
-import { localNumber, PLUG_LINE, PlugBadge, PlugCard } from '../ui/plug';
+import { localNumber, PLUG_LINE, FrontPhoto, PlugBadge, PlugCard } from '../ui/plug';
 import { Menu, useToast } from '../ui/overlay';
 import { fromShop, newShop, ParishField, ShopFields, shopErrors, showError, type ShopValues } from '../ui/shopForm';
 import { LoadFailed, Loading, NoAccess, StateCard } from '../ui/states';
@@ -35,7 +36,7 @@ export function More() {
   return (
     <Page title="More" hideTitle={phone}>
       <section className="card card-hero flex items-center gap-3 p-4"><IconTile name="storefront" /><span className="min-w-0 flex-1"><span className="block font-semibold">{business.name}</span><span className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-muted">{roleName[role]}<span className={`badge ${statusBadge[business.status]}`}>{statusName[business.status]}</span></span></span><Button className="!px-4" onClick={() => open({ do: 'businesses' })}>Switch</Button></section>
-      <section className="card overflow-hidden">{isManager ? <>{row('bar_chart', 'Sales', '/sales')}{row('shopping_cart_checkout', 'Reorder', '/reorder')}</> : null}{row('label', 'Print labels', '/labels')}{row('fact_check', 'Shelf count', '/counts')}{row('storefront', 'Business', '/business')}{row('location_on', 'Shops', '/shops')}{isOwner ? row('group', 'Staff', '/staff') : null}{isManager ? row('upload', 'Uploads', '/uploads') : null}{row('grid_view', 'Sections', '/sections')}{row('account_circle', 'My account', '/account')}{me.roamRole ? row('admin_panel_settings', 'Roam Plug Admin', '/admin') : null}</section>
+      <section className="card overflow-hidden">{isManager ? <>{row('bar_chart', 'Sales', '/sales')}{row('travel_explore', 'Roam Plug', '/roam-plug')}{row('shopping_cart_checkout', 'Reorder', '/reorder')}</> : null}{row('label', 'Print labels', '/labels')}{row('fact_check', 'Shelf count', '/counts')}{row('storefront', 'Business', '/business')}{row('location_on', 'Shops', '/shops')}{isOwner ? row('group', 'Staff', '/staff') : null}{isManager ? row('upload', 'Uploads', '/uploads') : null}{row('grid_view', 'Sections', '/sections')}{row('account_circle', 'My account', '/account')}{me.roamRole ? row('admin_panel_settings', 'Roam Plug Admin', '/admin') : null}</section>
     </Page>
   );
 }
@@ -90,6 +91,7 @@ export function ShopPage() {
 function ShopForm({ s }: { s?: Shop }) {
   const { isOwner, canSave, path, business } = useBusiness(); const toast = useToast(); const { open } = useActions(); const goBack = useBack('/shops'); const readOnly = !isOwner || s?.status === 'closed';
   const [v, set] = useState<ShopValues>(() => (s ? { ...fromShop(s), address: s.address ?? '', phone: s.phone ?? '', hours: s.hours ?? {} } : newShop('', business.shops[0]?.parish ?? ''))); const [plug, setPlug] = useState({ on: s?.plug?.on ?? true, whatsapp: localNumber(s?.plug?.whatsapp ?? null) }); const [errors, setErrors] = useErrors({ ...v, whatsapp: plug.whatsapp }); const first = useRef(JSON.stringify(v));
+  useEffect(() => () => { if (s) letGoPhotos(`shop:${s.id}`); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const plugMoved = !!s?.plug && (plug.on !== s.plug.on || plug.whatsapp.trim() !== localNumber(s.plug.whatsapp));
   // Two answers when both changed. Each has its own key, so a second try never does either twice.
   const save = useSave<void>(async (_a, key) => {
@@ -101,7 +103,7 @@ function ShopForm({ s }: { s?: Shop }) {
   return (
     <Page title={s?.name ?? 'Add shop'} narrow back={{ to: '/shops', label: 'Shops' }} note={s?.status === 'closed' ? 'Closed' : null} menu={s && isOwner && s.status === 'open' ? <Menu items={[{ label: 'Close shop', icon: 'lock', danger: true, disabled: !canSave, onPick: () => open({ do: 'close-shop', id: s.id, name: s.name }) }]} /> : null}
       bottom={readOnly ? null : <><Button onClick={goBack}>Cancel</Button><Button look="primary" busy={save.busy} disabled={!canSave} onClick={submit}>{s ? 'Save' : 'Add shop'}</Button></>}>
-      <ShopFields value={v} set={set} errors={errors} readOnly={readOnly} plug={s?.status === 'closed' ? null : s?.plug ? <PlugCard plug={s.plug} value={plug} set={setPlug} error={errors.whatsapp} readOnly={readOnly} /> : s ? null : <Notice look="cyan" icon="visibility">{PLUG_LINE}</Notice>} />{save.error && !Object.keys(save.error.fieldErrors).length ? <Notice look="out">{save.error.message}</Notice> : null}
+      <ShopFields value={v} set={set} errors={errors} readOnly={readOnly} plug={s?.status === 'closed' ? null : s?.plug ? <PlugCard plug={s.plug} value={plug} set={setPlug} error={errors.whatsapp} readOnly={readOnly} front={<FrontPhoto shop={s} readOnly={readOnly} />} /> : s ? null : <Notice look="cyan" icon="visibility">{PLUG_LINE}</Notice>} />{save.error && !Object.keys(save.error.fieldErrors).length ? <Notice look="out">{save.error.message}</Notice> : null}
     </Page>
   );
 }
