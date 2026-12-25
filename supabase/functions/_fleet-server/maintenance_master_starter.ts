@@ -24,7 +24,7 @@ export const ROAM_POLICY_STARTER_SET: RoamPolicyStarterRow[] = [
   { task_code: "roam-suspension-check", task_name: "Suspension check", interval_km: 40000, interval_months: 24, category_hint: "suspension" },
   { task_code: "roam-transmission-service", task_name: "Transmission service", interval_km: 40000, interval_months: 24, category_hint: "transmission" },
   { task_code: "roam-spark-plugs", task_name: "Spark plugs", interval_km: 100000, interval_months: 60, category_hint: "spark" },
-  { task_code: "roam-coolant-flush", task_name: "Coolant flush", interval_km: 100000, interval_months: 60, category_hint: "coolant flush" },
+  { task_code: "roam-coolant-flush", task_name: "Coolant", interval_km: 100000, interval_months: 60, category_hint: "coolant" },
 ];
 
 export function matchCategoryId(

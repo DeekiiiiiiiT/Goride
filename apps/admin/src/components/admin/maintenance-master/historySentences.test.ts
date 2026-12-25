@@ -111,4 +111,18 @@ describe("History sentences (DM5)", () => {
     expect(initials("Deeki T")).toBe("DT");
     expect(initials("Roam setup")).toBe("RS");
   });
+
+  it("shows a schedule change in words, and never an id", () => {
+    const e = buildHistoryEntries([row("maintenance_task_templates",
+      { id: "r1", task_name: "Oil", interval_km: 5000, source_type: "roam_policy", confidence: "uncertain", manual_id: null, severe_interval_km: null },
+      { id: "r1", task_name: "Oil", interval_km: 7500, source_type: "maker_manual", confidence: "confirmed", manual_id: "11111111-2222-3333-4444-555555555555", severe_interval_km: 3750 })], names)[0];
+    expect(e.sentence).toBe("Deeki T changed Oil from 5,000 km to 7,500 km.");
+    expect(e.entityId).toBe("r1");
+    expect(e.changes).toEqual([
+      { field: "km", before: "5,000 km", after: "7,500 km" },
+      { field: "source", before: "Roam", after: "Car maker" },
+      { field: "how sure", before: "Not sure", after: "Checked" },
+      { field: "hard use km", before: "", after: "3,750 km" },
+    ]);
+  });
 });

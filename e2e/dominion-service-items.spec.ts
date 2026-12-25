@@ -47,7 +47,7 @@ function resetFixture() {
 
 async function gotoJobs(page: Page) {
   await page.goto("/?page=maintenance-templates");
-  await expect(page.getByRole("heading", { name: /Maintenance templates/i })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("navigation", { name: "Service schedules" })).toBeVisible({ timeout: 60_000 });
   await page.getByRole("button", { name: /^Jobs/ }).click();
   await expect(page.getByPlaceholder("Search jobs, codes…")).toBeVisible({ timeout: 30_000 });
 }

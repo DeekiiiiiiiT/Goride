@@ -33,6 +33,9 @@ export type FamilyName = {
   drivetrain: string | null;
   /** Every distinct build period of the main car, oldest first (Nov 2016 – Aug 2020, Sep 2020 – now). */
   periods: BuildPeriod[];
+  /** The newest catalogue car of the main name, and its body: what "open this model" opens. */
+  car_id: string | null;
+  body_type: string | null;
 };
 
 /**
@@ -60,11 +63,12 @@ export async function familyNames(
 
   const { data: cars, error: carError } = await supabase
     .from("vehicle_catalog")
-    .select("platform_id, make, model, drivetrain, production_start_year, production_end_year, production_start_month, production_end_month")
+    .select("id, body_type, status, platform_id, make, model, drivetrain, production_start_year, production_end_year, production_start_month, production_end_month")
     .in("platform_id", [...familyOfPlatform.keys()])
     .limit(5000);
   if (carError) throw carError;
 
+  const newest = new Map<string, { car_id: string; body_type: string | null; since: number }>();
   const groups = new Map<string, Map<string, { from: number | null; to: number | null; n: number }>>();
   // Per family and car name: the build periods (with months) and the drivetrains seen.
   const detail = new Map<string, Map<string, { make: string; model: string; periods: Map<string, BuildPeriod>; drive: Map<string, number> }>>();
@@ -93,6 +97,11 @@ export async function familyNames(
       to_month: num(car.production_end_month),
     };
     d.periods.set(`${period.from_year}-${period.from_month}-${period.to_year}-${period.to_month}`, period);
+    const since = car.status === "retired" || car.status === "merged" ? -1 : (y0 ?? 0) * 12 + (period.from_month ?? 1);
+    const top = newest.get(`${family}|${key}`);
+    if (!top || since > top.since || (since === top.since && String(car.id) < top.car_id)) {
+      newest.set(`${family}|${key}`, { car_id: String(car.id), body_type: car.body_type ? String(car.body_type) : null, since });
+    }
     const drive = String(car.drivetrain ?? "").trim();
     if (drive) d.drive.set(drive, (d.drive.get(drive) ?? 0) + 1);
     byCar.set(key, d);
@@ -116,6 +125,8 @@ export async function familyNames(
       model: main?.model || null,
       drivetrain: drive,
       periods,
+      car_id: newest.get(`${family}|${first[0]}`)?.car_id ?? null,
+      body_type: newest.get(`${family}|${first[0]}`)?.body_type ?? null,
     });
   }
   return out;

@@ -2,7 +2,7 @@
  * DM5 — one plain sentence per Dominion change (jobs, sections, also-do links, schedules).
  * Rows come from platform_revision. Dominion only describes its own data — never Fleet counts.
  */
-import { formatInterval } from "./maintenanceMasterFormat";
+import { every } from "./schedules/scheduleWords";
 import { JOB_ACTION_LABEL, type JobAction } from "./jobs/jobsApi";
 
 export type HistoryKind = "job" | "section" | "link" | "schedule" | "supply" | "may_need";
@@ -21,6 +21,8 @@ export type HistoryEntry = {
   actor: string;
   kind: HistoryKind;
   sentence: string;
+  /** The schedule a "schedule" entry is about, to open it. */
+  entityId?: string;
   /** Changed fields only, for the expand box. */
   changes: Array<{ field: string; before: string; after: string }>;
 };
@@ -48,7 +50,37 @@ const FIELD_LABEL: Record<string, string> = {
   need: "how often",
   qty_hint: "usual quantity",
   note: "note",
+  interval_km_max: "longest km",
+  severe_interval_km: "hard use km",
+  severe_interval_km_max: "longest hard use km",
+  severe_interval_months: "hard use months",
+  severe_same_as_normal: "one number for both",
+  source_type: "source",
+  confidence: "how sure",
+  evidence_page: "page in the file",
+  evidence_url: "link",
+  applies_to: "only for",
+  year_from: "first year",
+  year_to: "last year",
+  task_name: "name",
+  template_scope: "which cars",
+  op_code_id: "code",
 };
+const VALUE: Record<string, string> = {
+  active: "Live", needs_checking: "Needs checking", draft: "Draft", retired: "Retired",
+  maker_manual: "Car maker", part_maker: "Part maker", roam_policy: "Roam", confirmed: "Checked", likely: "Likely", uncertain: "Not sure",
+  global: "Every car", platform: "One model", engine_family: "One engine", variant: "One version", true: "Yes", false: "No",
+};
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-/i;
+/** A value in words. Ids and code-only values have none, so they are left out of the box. */
+function valueWords(field: string, v: unknown, names: HistoryNames): string | null {
+  if (v == null || v === "") return "";
+  if (typeof v === "object") return null;
+  if (UUID.test(str(v))) return field === "parent_id" ? names.group(v) : null;
+  if (/(^|_)km(_max)?$/.test(field)) return `${Number(v).toLocaleString("en-US")} km`;
+  if (/^r2:/.test(str(v))) return null;
+  return VALUE[str(v)] ?? str(v);
+}
 
 export function actorLabel(row: Row): string {
   const label = str(row.actor_label ?? row.actor_name).trim();
@@ -62,14 +94,22 @@ export function initials(name: string): string {
   return (parts[0][0] + (parts[1]?.[0] ?? "")).toUpperCase();
 }
 
-function changedFields(oldRow: Row, newRow: Row): Array<{ field: string; before: string; after: string }> {
+function changedLabels(oldRow: Row, newRow: Row): string[] {
+  return [...new Set([...Object.keys(oldRow), ...Object.keys(newRow)])]
+    .filter((k) => !IGNORED.has(k) && k !== "plain_name" && JSON.stringify(oldRow[k] ?? null) !== JSON.stringify(newRow[k] ?? null))
+    .map((k) => FIELD_LABEL[k] ?? k.replace(/_/g, " "));
+}
+
+function changedFields(oldRow: Row, newRow: Row, names: HistoryNames): Array<{ field: string; before: string; after: string }> {
   const keys = new Set([...Object.keys(oldRow), ...Object.keys(newRow)]);
   const out: Array<{ field: string; before: string; after: string }> = [];
   for (const k of keys) {
     if (IGNORED.has(k) || k === "plain_name") continue;
     const a = JSON.stringify(oldRow[k] ?? null);
     const b = JSON.stringify(newRow[k] ?? null);
-    if (a !== b) out.push({ field: FIELD_LABEL[k] ?? k.replace(/_/g, " "), before: str(oldRow[k]), after: str(newRow[k]) });
+    if (a === b || !FIELD_LABEL[k]) continue;
+    const before = valueWords(k, oldRow[k], names), after = valueWords(k, newRow[k], names);
+    if (before != null && after != null && before !== after) out.push({ field: FIELD_LABEL[k], before, after });
   }
   return out;
 }
@@ -82,7 +122,7 @@ function jobSentence(actor: string, op: "insert" | "update" | "delete", o: Row, 
   if (str(o.status) !== "retired" && str(n.status) === "retired") return `${actor} retired ${name}.`;
   if (str(o.status) === "retired" && str(n.status) !== "retired") return `${actor} restored ${name}.`;
   if (str(o.name) && str(o.name) !== str(n.name)) return `${actor} renamed ${str(o.name)} to ${str(n.name)}.`;
-  const fields = [...new Set(changedFields(o, n).map((c) => c.field))];
+  const fields = [...new Set(changedLabels(o, n))];
   if (!fields.length) return null;
   if (fields.length === 1 && fields[0] === "default action") {
     return `${actor} set ${name}'s default action to ${JOB_ACTION_LABEL[str(n.default_action) as JobAction] ?? str(n.default_action)}.`;
@@ -97,7 +137,7 @@ function supplySentence(actor: string, op: "insert" | "update" | "delete", o: Ro
   if (str(o.status) !== "retired" && str(n.status) === "retired") return `${actor} retired supply ${name}.`;
   if (str(o.status) === "retired" && str(n.status) !== "retired") return `${actor} restored supply ${name}.`;
   if (str(o.name) && str(o.name) !== str(n.name)) return `${actor} renamed supply ${str(o.name)} to ${str(n.name)}.`;
-  const fields = [...new Set(changedFields(o, n).map((c) => c.field))];
+  const fields = [...new Set(changedLabels(o, n))];
   if (!fields.length) return null;
   return `${actor} changed supply ${name}'s ${fields.join(", ")}.`;
 }
@@ -109,20 +149,21 @@ function mayNeedSentence(actor: string, op: "insert" | "update" | "delete", o: R
   const need = str(n.need) === "usually" ? "Usually" : "Sometimes";
   if (op === "insert") return `${actor} put ${item} on ${job}'s May need (${need}).`;
   if (op === "delete" || (!o.removed_at && n.removed_at)) return `${actor} took ${item} off ${job}'s May need.`;
-  const fields = [...new Set(changedFields(o, n).map((c) => c.field))].filter((f) => f !== "position");
+  const fields = [...new Set(changedLabels(o, n))].filter((f) => f !== "position");
   if (!fields.length) return null;
   return `${actor} changed ${item} on ${job}'s May need: ${fields.join(", ")}.`;
 }
 
 function scheduleSentence(actor: string, op: "insert" | "update" | "delete", o: Row, n: Row): string | null {
   const name = str(n.task_name || o.task_name) || "a schedule";
-  const now = formatInterval(n.interval_km as number, n.interval_months as number);
-  if (op === "insert") return `${actor} created ${name} schedule${now !== "—" ? `: ${now}` : ""}.`;
+  const words = (r: Row) => every(r.interval_km as number, r.interval_months as number) || every(r.severe_interval_km as number, r.severe_interval_months as number);
+  const now = words(n);
+  if (op === "insert") return `${actor} created ${name} schedule${now ? `: ${now}` : ""}.`;
   if (op === "delete") return `${actor} deleted ${name} schedule.`;
   if (str(n.status) === "retired" && str(o.status) !== "retired") return `${actor} retired ${name} schedule.`;
-  const before = formatInterval(o.interval_km as number, o.interval_months as number);
-  if (before !== now) return `${actor} changed ${name} from ${before} to ${now}.`;
-  if (str(o.status) !== str(n.status)) return `${actor} set ${name} to ${str(n.status)}.`;
+  const before = words(o);
+  if (before !== now) return `${actor} changed ${name} from ${before || "no number"} to ${now || "no number"}.`;
+  if (str(o.status) !== str(n.status)) return `${actor} set ${name} to ${(VALUE[str(n.status)] ?? str(n.status)).toLowerCase()}.`;
   return `${actor} updated ${name} schedule.`;
 }
 
@@ -181,7 +222,7 @@ export function buildHistoryEntries(rows: Row[], names: HistoryNames): HistoryEn
             ? `${actor} deleted section ${name}.`
             : str(o.name) !== str(n.name)
               ? `${actor} renamed section ${str(o.name)} to ${str(n.name)}.`
-              : changedFields(o, n).every((c) => c.field === "position")
+              : changedLabels(o, n).every((f) => f === "position")
                 ? `${actor} moved section ${name}.`
                 : `${actor} edited section ${name}.`;
     } else if (table === "maintenance_job_relations") {
@@ -205,7 +246,7 @@ export function buildHistoryEntries(rows: Row[], names: HistoryNames): HistoryEn
       sentence = `${actor} changed ${table.replace(/_/g, " ")}.`;
     }
     if (!sentence) continue;
-    entries.push({ key, createdAt: at, actor, kind, sentence, changes: op === "update" ? changedFields(o, n) : [] });
+    entries.push({ key, createdAt: at, actor, kind, sentence, entityId: kind === "schedule" ? str(n.id || o.id || row.entity_id) : undefined, changes: op === "update" ? changedFields(o, n, names) : [] });
   }
 
   for (const [bkey, b] of memberBatches) {

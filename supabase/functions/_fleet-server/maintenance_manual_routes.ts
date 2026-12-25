@@ -3026,6 +3026,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
             page_from: Number(manual.page_from ?? 0),
             page_to: Number(manual.page_to ?? 0),
             page_count: Number(manual.page_count ?? 0),
+            page_offset: Number(manual.page_offset ?? 0),
             progress_page: manual.progress_page == null ? null : Number(manual.progress_page),
             created_at: manual.created_at ?? null,
             doc_type: manual.doc_type == null ? null : String(manual.doc_type),
