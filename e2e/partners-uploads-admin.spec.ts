@@ -59,6 +59,6 @@ test("Admin: link only the ticked parts of one business (done 30)", async ({ pag
 test("Admin: the analyst looks but can't act (done 26)", async ({ page }) => {
   const s = await store("waiting"); await s.item({ name: "Loose part" }); await admin(page, "platform_analyst"); await find(page, s); await page.getByRole("link", { name: new RegExp(s.name) }).first().click(); await expect(btn(page, "View stock")).toBeVisible(); for (const n of ["Approve", "Suspend", "Reopen"]) await expect(btn(page, n)).toHaveCount(0);
   await btn(page, "View stock").click(); await expect(page.getByText("Loose part")).toBeVisible(); await look(page, "admin-stock-business"); await tab(page, "Not linked").click(); await expect(page.getByRole("heading", { name: "Not linked to cars" })).toBeVisible(); await expect(page.getByText("Link", { exact: true })).toHaveCount(0); await tab(page, "Log").click(); await expect(page.getByRole("heading", { name: "Action log" })).toBeVisible();
-  await page.getByRole("link", { name: "My account" }).click(); await look(page, "admin-account"); await btn(page, "Sign out").click(); await expect(page).toHaveURL(/sign-in/);
+  await page.getByRole("link", { name: "My account" }).click(); await look(page, "admin-account"); await btn(page, "Sign out").click(); await expect(page).toHaveURL(/\/admin$/); await expect(page.getByRole("heading", { name: "Partners Admin" })).toBeVisible();
 });
 void code; void person;

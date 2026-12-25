@@ -5,7 +5,6 @@ import { api, qs } from '../lib/api';
 import { useDelayed, useOnline, usePhone, useTitle } from '../lib/device';
 import { addDays, clock, conditionName, count, day, dayTime, initials, isoDay, money, PARISHES, partTypeName, plural, statusBadge, statusName, weekOf } from '../lib/format';
 import { pages } from '../lib/queries';
-import { rememberNext } from '../lib/auth';
 import { useSave, useSession } from '../lib/session';
 import type { BusinessStatus, CatalogPart, Condition, Hours, Me, PartType, ShopPlug } from '../lib/types';
 import { BoltTile, RailLink } from '../shell/frame';
@@ -25,7 +24,7 @@ import { PlugBadge } from '../ui/plug';
 const TABS = [{ to: '/admin', end: true, icon: 'storefront', label: 'Businesses' }, { to: '/admin/stock', icon: 'travel_explore', label: 'Find stock' }, { to: '/admin/unlinked', icon: 'link_off', label: 'Not linked' }, { to: '/admin/log', icon: 'list', label: 'Log' }];
 export function Admin({ me }: { me: Me }) {
   const nav = useNavigate(); const { signOut } = useSession();
-  if (!me.roamRole) return <div className="glow grid min-h-dvh place-items-center"><StateCard icon="lock" title="Roam staff only" text={`Signed in as ${me.email}`}><Button look="primary" icon="logout" onClick={() => void signOut().then(() => rememberNext('/admin'))}>Use another account</Button><Button onClick={() => nav('/')}>Go to Home</Button></StateCard></div>;
+  if (!me.roamRole) return <div className="glow grid min-h-dvh place-items-center"><StateCard icon="lock" title="Roam staff only" text={`Signed in as ${me.email}`}><Button look="primary" icon="logout" onClick={() => void signOut()}>Use another account</Button><Button onClick={() => nav('/')}>Go to Home</Button></StateCard></div>;
   if (!me.secondStep) return <SecondStep />;
   const canAct = me.roamRole !== 'platform_analyst';
   return (
@@ -48,7 +47,7 @@ function AdminPage({ me, title, note, actions, back, children }: { me: Me; title
   );
   return (
     <div className="glow min-h-dvh pl-[84px]">
-      <aside className="fixed inset-y-0 left-0 z-40 flex w-[84px] flex-col items-center gap-3 border-r border-line bg-canvas/95 px-2 pb-[max(16px,var(--safe-b))] pt-[max(16px,var(--safe-t))]"><Link to="/admin" aria-label="Roam Plug Admin" className="grid h-11 w-11 place-items-center"><BoltTile /></Link><Badge look="link">Admin</Badge><nav aria-label="Admin" className="flex w-full flex-col gap-2 pt-2">{TABS.map((t) => <RailLink key={t.to} {...t} />)}</nav></aside>
+      <aside className="fixed inset-y-0 left-0 z-40 flex w-[84px] flex-col items-center gap-3 border-r border-line bg-canvas/95 px-2 pb-[max(16px,var(--safe-b))] pt-[max(16px,var(--safe-t))]"><Link to="/admin" aria-label="Partners Admin" className="grid h-11 w-11 place-items-center"><BoltTile /></Link><Badge look="link">Admin</Badge><nav aria-label="Admin" className="flex w-full flex-col gap-2 pt-2">{TABS.map((t) => <RailLink key={t.to} {...t} />)}</nav></aside>
       <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-line bg-canvas/95 px-6 pb-3 pt-[max(12px,var(--safe-t))] backdrop-blur-md"><FindBusiness />{avatar}</header>
       <main className="mx-auto flex w-full max-w-[1360px] flex-col gap-6 p-6">{offline}{back ? <div><Button icon="arrow_back" onClick={goBack}>Businesses</Button></div> : null}<div className="flex min-h-11 flex-wrap items-center gap-3"><h1>{title}</h1>{note}<span className="ml-auto flex gap-3">{actions}</span></div>{children}</main>
     </div>
