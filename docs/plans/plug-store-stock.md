@@ -2,7 +2,8 @@
 
 ## Where we stopped
 
-- **START HERE: slice 1, "Find it in a shop", is LIVE since 24 Dec 2026 (DeekiiiiiiiT/Goride#209), together with Partners slice 11 (swaps and the 12-month clean-up).** Results in §13. No shop shows yet: live has no approved store with stock. When the first real store is ready: try Call, WhatsApp and "near me" on a real phone before its shop is checked. Next to plan: slice 2 (shop photos, and results for the store). Nothing else is waiting to go live.
+- **START HERE: slice 1, "Find it in a shop", is LIVE since 24 Dec 2026 (DeekiiiiiiiT/Goride#209), together with Partners slice 11 (swaps and the 12-month clean-up).** Results in §13. No shop shows yet: live has no approved store with stock. When the first real store is ready: try Call, WhatsApp and "near me" on a real phone before its shop is checked. Nothing is waiting to go live.
+- **Slice 2, photos and results: planned 25 Dec 2026 in §15. Not built. Build only after the owner says yes; then start at §15.9.**
 - **Roam Plug fixes: LIVE 24 Dec 2026, Jamaica time (DeekiiiiiiiT/Goride#210 and #212).** What changed and what is left is in §14.
 
 ## 1. Goal
@@ -42,7 +43,7 @@
 | Slice | What | Drawings |
 |---|---|---|
 | **1. Find it in a shop (P0)** | Approved shops on the map with their own page. Shops that have a part, on the part's page. In-stock marks on the parts list. Search all shops by part name or number. The store's switch. Roam's check of the pin. The year fix | 6 |
-| **2. Photos and results (P1)** | Shops' own photos, each checked by Roam first. For the store: how many people looked, called, messaged or asked for directions this week, and what people searched for that nobody had | Planned just before it's built |
+| **2. Photos and results (P1)** | Shops' own photos, each checked by Roam first. For the store: how many people looked, called, messaged or asked for directions this week, and what people searched for that nobody had | 10, planned in §15 |
 | **3. Ask the shop to hold it (P1)** | A signed-in customer asks; the shop says yes or no; a yes becomes a normal hold | Planned just before it's built |
 | **Later (own plans)** | Paying in Roam Plug, commission and payouts. Delivery. Reviews. Roam Fleet buying from stores | |
 
