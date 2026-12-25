@@ -5,7 +5,7 @@ import type { Hono } from "https://deno.land/x/hono@v4.3.11/mod.ts";
  * (money, clock, phone numbers, area names). Public; a country still being built is never shown.
  */
 const LIST = "code,name,min_lat,max_lat,min_lng,max_lng";
-const PACK = `${LIST},currency,money_sign,time_zone,week_starts_on,distance_unit,area_name,area_name_plural,dial_code,phone_pattern,phone_example,local_area_code`;
+const PACK = `${LIST},currency,money_sign,time_zone,week_starts_on,distance_unit,area_name,area_name_plural,areas,dial_code,phone_pattern,phone_example,local_area_code`;
 const HOUR = { "Cache-Control": "public, max-age=3600" };
 const NO_STORE = { "Cache-Control": "no-store" };
 
@@ -21,6 +21,7 @@ export const pack = (r: Row) => ({
   distanceUnit: r.distance_unit,
   areaName: r.area_name,
   areaNamePlural: r.area_name_plural,
+  areas: r.areas,
   phone: { dialCode: r.dial_code, pattern: r.phone_pattern, example: r.phone_example, localAreaCode: r.local_area_code },
 });
 

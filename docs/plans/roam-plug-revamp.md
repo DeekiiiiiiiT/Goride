@@ -4,7 +4,9 @@ The picture of this plan: `docs/plans/Roam Plug at a glance.drawio` (open it in 
 
 ## Where we stopped
 
-- **Slice 1, part A built, not live: countries.** `geo.country` with Jamaica in it, every place's country filled from its pin, one pin check on the server in place of four, and `GET /v1/countries` and `/v1/countries/:code`. Tested with a made-up second country (`supabase/tests/plug_countries_checks.sql`). The migration must run before the server goes out. **Left in the database part:** the shops' own country (clock, week, phone and WhatsApp rules, parish list: about 13 functions in `partners`), the emergency numbers and transport types in the pack, making the country required, and Dominion's "Outside Jamaica" wording.
+- **Slice 1, part B built, not live: shops have their own country.** `partners.business.country` (Jamaica unless said). Clock, day, week, areas, pin and WhatsApp rule come from the country; the database checks them and names the box on the form. Migration `20261225201404_plug_shops_country.sql`, after part A's and before the server goes out. Checked with a made-up store in a made-up country (`supabase/tests/plug_shops_country_checks.sql`). **Still Jamaica on purpose until slice 6:** the Partners app's own screens and prices in J$, the morning emails' run, Roam's admin log, 7-digit supplier and customer phone numbers, and Roam Plug's WhatsApp link (`apps/plug/src/live/stock.ts` puts a 1 in front; it must use the country's dial code).
+- **Dominion drawings: 20 of 20 back and checked, §23.** Next: the new Roam Plug screens from batch 1 (shell, Start, Nearby).
+- **Slice 1, part A built, not live: countries.** `geo.country` with Jamaica in it, every place's country filled from its pin, one pin check on the server in place of four, and `GET /v1/countries` and `/v1/countries/:code`. Tested with a made-up second country (`supabase/tests/plug_countries_checks.sql`). The migration must run before the server goes out. **Left in the database part:** the emergency numbers and transport types in the pack, making the country required, and Dominion's "Outside Jamaica" wording.
 - **25 Dec 2026, night: owner said keep building.** Slice 1 started with the database part (countries), which needs no drawings. Batch 3 is with the owner to draw.
 - **START HERE (25 Dec 2026, evening): paused by the owner before building.** DSH gave a second opinion (`roam-plug-revamp-second-opinion.md`). Each point was checked and answered in §19; this plan already holds the changes. No app code changed yet.
 - **25 Dec 2026, afternoon:** plan checked against the latest main (27b017199), §18.
@@ -702,3 +704,19 @@ Checked and still right: 76 addresses, 69 old drawings, four copies of the pin c
 | 67 | Shared states | Four separate states, never shown as one page |
 
 All phone drawings are done: 67 numbered screens, less those dropped in §21. Dominion's screens are next (written, with the owner to draw: `docs/stitch/plug-revamp-dominion-web-prompt.txt` and `-phone-prompt.txt`, 10 each).
+
+## 23. Dominion drawings: checked (20 of 20 came back, 25 Dec 2026)
+
+**All 20 are used; no redraws.** The two folders are swapped: `stitch_roam_dominion_routes_console` holds the 10 phone screens, `stitch_dominion_routes_and_fares` the 10 desktop ones.
+
+| Slip | Fix in code |
+|---|---|
+| Section tabs differ: "Routes, Towns, Stands, Fares" on desktop Countries and Fares to check; none on some pages | The real tabs on every page: Home, Places, Routes, Review, Map, Countries |
+| Phone Countries has a made-up bottom menu and "Live / Building" pills | No bottom menu; the section tabs |
+| Phone: "Trinidad and To…" is cut off, some titles are centred | Two lines; titles on the left |
+| Desktop stand page shows a photo of a tablet with a map | The real map |
+| Pages behind the pop-up and the side panel are made up; Check a way is in another font | The real page behind; the console's font |
+| Published and Live are blue, To check and Building are pink | Green; amber |
+| The May Pen line (rural stage carriage) is red | Purple, the bus colour |
+| Line icons for taxi, bus and globe; a waving person on "Leaves from" | The full-colour pictures; the stand sign |
+| The desktop top bar and logo change from page to page | Dominion's own bar, as it is |

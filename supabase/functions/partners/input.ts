@@ -3,11 +3,6 @@ import { z } from "https://deno.land/x/zod@v3.24.2/mod.ts";
 
 export { z };
 
-export const PARISHES = [
-  "Kingston", "St Andrew", "St Thomas", "Portland", "St Mary", "St Ann", "Trelawny", "St James",
-  "Hanover", "Westmoreland", "St Elizabeth", "Manchester", "Clarendon", "St Catherine",
-] as const;
-
 const need = (max: number, message: string) => z.string().trim().min(1, message).max(max, `Use ${max} letters or fewer`);
 const opt = (max: number) => z.string().trim().max(max, `Use ${max} letters or fewer`).nullable().optional();
 export const id = z.string().uuid("Something went wrong. Try again.");
@@ -21,15 +16,11 @@ export function phoneNumber(raw: string): string | null {
   return /^[2-9]\d{7,14}$/.test(full) ? full : null;
 }
 const phone = opt(40).refine((v) => !v || phoneNumber(v) !== null, "Check this phone number");
-/** A Jamaican WhatsApp number, kept as 10 digits. Empty takes it off. */
-const whatsapp = z.string().trim().max(40).nullable().transform((v, ctx) => {
-  if (!v) return null;
-  const full = phoneNumber(v);
-  if (full && /^1(876|658)/.test(full)) return full.slice(1);
-  ctx.addIssue({ code: "custom", message: "Enter a Jamaican number, like 876-555-0100" });
-  return z.NEVER;
-});
-const parish = z.enum(PARISHES, { message: "Pick a parish" });
+/** A WhatsApp number. The database checks it against the store's country and keeps it without the country code. Empty takes it off. */
+const whatsapp = z.string().trim().max(40).nullable().transform((v) => v || null)
+  .refine((v) => v === null || (/^\+?[\d\s().-]+$/.test(v) && v.replace(/\D/g, "").length >= 6), "Check this phone number");
+/** The database knows the areas of the store's country, and refuses any other. */
+const parish = need(60, "Pick a parish");
 const email = z.string().trim().toLowerCase().email("Enter a valid email").max(254);
 const qty = z.number({ message: "Enter a quantity" }).int("Use a whole number").min(1, "Enter 1 or more").max(1_000_000);
 const count = z.number({ message: "Enter how many" }).int("Use a whole number").min(0, "Can't be below 0").max(1_000_000);
@@ -50,8 +41,8 @@ const shopFields = {
   parish,
   phone: opt(40),
   hours: hours.optional(),
-  lat: z.number().min(17.6, "Put the pin in Jamaica").max(18.6, "Put the pin in Jamaica").nullable().optional(),
-  lng: z.number().min(-78.5, "Put the pin in Jamaica").max(-76, "Put the pin in Jamaica").nullable().optional(),
+  lat: z.number().min(-90, "Put the pin on the map again").max(90, "Put the pin on the map again").nullable().optional(),
+  lng: z.number().min(-180, "Put the pin on the map again").max(180, "Put the pin on the map again").nullable().optional(),
 };
 const bothOrNeither = (v: { lat?: number | null; lng?: number | null }) =>
   (v.lat === undefined) === (v.lng === undefined) && (v.lat == null) === (v.lng == null);
@@ -82,7 +73,7 @@ const itemFields = {
   reorder: z.boolean().optional(),
 };
 
-/** The database checks the day: today to 30 days away, in Jamaica. */
+/** The database checks the day: today to 30 days away, where the store is. */
 const holdFields = {
   qty, name: need(80, "Enter the customer's name"), phone,
   hours: z.number().int().min(1).max(24).optional(),
