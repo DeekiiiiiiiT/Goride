@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-vi.mock('../api', () => ({ publicPost: vi.fn() }));
-import { weekOf } from './count';
+vi.mock('../api', () => ({ publicPost: vi.fn(), publicGet: vi.fn() }));
+vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => undefined, removeItem: () => undefined });
+const { setPack } = await import('../app/store');
+const { JM } = await import('../app/testPack');
+setPack(JM);
+const { weekOf } = await import('./count');
 
 describe('the week a visit belongs to', () => {
   it('starts on Monday in Jamaica, not in London', () => {

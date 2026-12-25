@@ -33,7 +33,7 @@ type AuthValue = {
   continueWithGoogle: () => Promise<void>;
   continueWithApple: () => Promise<void>;
   signInWithEmail: (email: string, password: string) => Promise<void>;
-  signUpWithEmail: (email: string, password: string) => Promise<'session' | 'confirm'>;
+  signUpWithEmail: (email: string, password: string, name: string) => Promise<'session' | 'confirm'>;
   sendPasswordReset: (email: string) => Promise<void>;
   setPassword: (password: string) => Promise<void>;
 };
@@ -210,11 +210,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { error } = await supabasePlugApp.auth.signInWithPassword({ email, password });
       if (error) throw error;
     },
-    signUpWithEmail: async (email, password) => {
+    signUpWithEmail: async (email, password, name) => {
       const { data, error } = await supabasePlugApp.auth.signUp({
         email,
         password,
-        options: { emailRedirectTo: plugRedirectTo(), data: { app: 'plug' } },
+        options: { emailRedirectTo: plugRedirectTo(), data: { app: 'plug', display_name: name } },
       });
       if (error) throw error;
       return data.session ? 'session' : 'confirm';

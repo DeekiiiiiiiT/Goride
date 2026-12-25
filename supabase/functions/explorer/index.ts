@@ -26,6 +26,8 @@ import { registerPlaceAdmin, verifyPlace } from "./place_admin.ts";
 import { registerPlacesCoverage, registerPlacesReview } from "./places_review_admin.ts";
 import { attachStationToolsRoutes } from "./station_tools_admin.ts";
 import { fuelCanFrom } from "./fuel_guard.ts";
+import { cleanJpeg, readOpening, registerPlugThings } from "./plug_things.ts";
+import { countryAt, NO_COUNTRY } from "../_shared/country.ts";
 import { NOT_YOURS, ownVehicle, removeVehicle, splitVehicles } from "./garage_vehicle.ts";
 import { attachStationCheckRoutes } from "./station_checks_admin.ts";
 import { fetchUserRoleNames } from "../_shared/rbacQuery.ts";
@@ -630,18 +632,33 @@ function jpegBytes(value: unknown): { bytes: Uint8Array } | { error: string } | 
   if (bin.length > 1_500_000) return { error: "That photo is too large." };
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  if (bytes[0] !== 0xff || bytes[1] !== 0xd8) return { error: "That photo could not be saved." };
-  return { bytes };
+  // The phone already leaves out where and when a photo was taken. Never trust that.
+  const clean = cleanJpeg(bytes);
+  return clean ? { bytes: clean } : { error: "That photo could not be saved." };
 }
 
 app.post("/pins", async (c) => {
   try {
     const user = await requireExplorer(c);
     const body = await c.req.json();
-    const draft = validatePlaceDraft({ name: body.name, kind: body.kind });
-    if (!draft.ok) return c.json({ error: draft.error }, 422);
     const sb = admin();
+    // The new app sends the kind of place itself. Older copies send one of eight kinds.
+    let placeType: string | null = null;
+    if (typeof body.placeType === "string") {
+      const { data: known, error } = await sb.schema("places").from("place_type").select("slug").eq("slug", body.placeType).eq("active", true).maybeSingle();
+      if (error) throw error;
+      placeType = known?.slug ?? null;
+      if (!placeType) return c.json({ error: "Choose a place type." }, 422);
+    }
+    const draft = validatePlaceDraft({ name: body.name, kind: placeType ? "mechanic" : body.kind });
+    if (!draft.ok) return c.json({ error: draft.error }, 422);
     await ensureProfile(sb, user);
+    const sentKey = typeof body.key === "string" && /^[0-9a-f-]{36}$/i.test(body.key) ? body.key : null;
+    if (sentKey) {
+      const { data: had, error } = await sb.schema("explorer").from("pin_receipt").select("place_id").match({ user_id: user.id, sent_key: sentKey }).maybeSingle();
+      if (error) throw error;
+      if (had) return c.json({ placeId: had.place_id, status: "pending" });
+    }
     if (!(await allow(sb, user.id, "plug.map_it"))) return c.json({ error: "Map It is turned off" }, 403);
     if (!(await hitLimit(sb, user.id, "pin", 20))) return c.json({ error: "Too many pins this hour" }, 429);
     const accuracy = Number(body.accuracyM);
@@ -653,8 +670,10 @@ app.post("/pins", async (c) => {
     const lng = Number(body.lng);
     const services = Array.isArray(body.services) ? body.services.map((item: unknown) => String(item).slice(0, 40)).slice(0, 20) : [];
     const hours = typeof body.hours === "string" ? body.hours.slice(0, 80) : null;
+    const opening = readOpening(body.opening);
+    const note = typeof body.note === "string" ? body.note.trim().slice(0, 300) || null : null;
     const phone = typeof body.phone === "string" ? body.phone.slice(0, 40) : null;
-    const brand = draft.kind === "fuel" && typeof body.brand === "string" ? body.brand.slice(0, 80) : null;
+    const brand = (placeType ? placeType === "gas_station" : draft.kind === "fuel") && typeof body.brand === "string" ? body.brand.slice(0, 80) : null;
     if (body.mockLocation) {
       await sb.schema("places").from("place_evidence").insert({
         user_hash: userHash,
@@ -667,7 +686,8 @@ app.post("/pins", async (c) => {
       });
       return c.json({ status: "held", suggestion: "Held for review", photo: false });
     }
-    const placeType = placeTypeForKind(draft.kind);
+    if (!(await countryAt(sb, lat, lng))) return c.json({ error: NO_COUNTRY }, 422);
+    placeType ??= placeTypeForKind(draft.kind);
     if (!placeType) return c.json({ error: "Choose a place type." }, 422);
     const { data: nearby, error: nearbyError } = await sb.schema("places").rpc("nearby", {
       p_lat: lat,
@@ -701,12 +721,14 @@ app.post("/pins", async (c) => {
         status: "pending",
         pin_state: "unchecked",
         origin_app: "roam_plug",
-        attributes: { services, hours, phone, ...(brand && !brandId ? { brand_text: brand } : {}) },
+        attributes: { services, hours, phone, ...(opening ? { opening } : {}), ...(brand && !brandId ? { brand_text: brand } : {}) },
       }).select("id").single();
       if (error) throw error;
       placeId = created.id;
       const { data: typeRow } = await sb.schema("places").from("place_type").select("default_facilities").eq("slug", placeType).maybeSingle();
-      const facilities = Array.isArray(typeRow?.default_facilities) ? typeRow.default_facilities : [];
+      // What the person ticked, when the new app asked them. Otherwise what this kind of place usually has.
+      const { data: ticked } = body.placeType && services.length ? await sb.schema("places").from("facility_type").select("slug").in("slug", services) : { data: null };
+      const facilities: string[] = body.placeType ? (ticked || []).map((row) => row.slug) : Array.isArray(typeRow?.default_facilities) ? typeRow.default_facilities : [];
       if (facilities.length) {
         const { error: facilityError } = await sb.schema("places").from("place_facility").insert(
           facilities.map((facility: string) => ({
@@ -760,7 +782,7 @@ app.post("/pins", async (c) => {
       kind: hit ? "merge" : "new",
       payload: {
         name: draft.name,
-        kind: draft.kind,
+        kind: body.placeType ? placeType : draft.kind,
         lat,
         lng,
         accuracyM: accuracy,
@@ -768,24 +790,28 @@ app.post("/pins", async (c) => {
         hours,
         services,
         brand,
+        ...(opening ? { opening } : {}),
+        ...(note ? { note } : {}),
         photoPath,
       },
       distinct_users: count || 1,
       best_accuracy_m: accuracy,
       suggestion: suggestion.label,
     });
-    await sb.schema("explorer").from("pin_receipt").upsert({ user_id: user.id, place_id: placeId }, { onConflict: "user_id,place_id" });
+    await sb.schema("explorer").from("pin_receipt").upsert({ user_id: user.id, place_id: placeId, ...(sentKey ? { sent_key: sentKey } : {}) }, { onConflict: "user_id,place_id" });
     return c.json({ placeId, status: "pending", suggestion: suggestion.label, photo: Boolean(photoPath) });
   } catch (err) {
     return c.json({ error: err instanceof Error ? err.message : "Could not save pin" }, 400);
   }
 });
 
+registerPlugThings(app, { admin, who: requireExplorer, hit: hitLimit });
+
 app.get("/me/export", async (c) => {
   try {
     const user = await requireExplorer(c);
     const sb = admin();
-    const tables = ["profile", "user_vehicle", "fuel_log", "odometer_reading", "service_log", "reminder", "notification", "pin_receipt", "push_subscription"] as const;
+    const tables = ["profile", "user_vehicle", "fuel_log", "odometer_reading", "service_log", "reminder", "notification", "pin_receipt", "push_subscription", "saved_item", "place_report", "country_interest"] as const;
     const dump: Record<string, unknown> = {};
     for (const table of tables) {
       const { data } = await sb.schema("explorer").from(table).select("*").eq(table === "profile" ? "user_id" : "user_id", user.id);

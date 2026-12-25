@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { getPlugRuntime } from '../shell/click';
+import { useRoad } from '../app/store';
 import { countShop } from './count';
 import { photoUrl } from './photo';
 import { changedLabel, conditionLabel, makerLine, money, partIcon, telLink, TOO_FAST, typeLabel, whereLabel, type Asked, type Pin, type StockRow } from './stock';
@@ -12,12 +13,7 @@ export const card = 'bg-surface-container-lowest rounded-xl border border-outlin
 const round = 'w-12 h-12 shrink-0 rounded-full bg-surface-container-lowest border border-outline-variant/50 shadow-sm flex items-center justify-center text-on-surface active:scale-95 transition-transform';
 
 export const go = (path: string) => getPlugRuntime().go(path);
-export function openParts() {
-  sessionStorage.setItem('plug-chip', 'parts_store');
-  sessionStorage.removeItem('plug-category');
-  window.dispatchEvent(new Event('plug-refresh'));
-  go('/explore');
-}
+export const openParts = () => go('/nearby?show=parts&go=driving');
 
 /** How far down each page was left. Opening a page forgets its own (provider.tsx), so only going back returns there. */
 export const leftAt = new Map<string, number>();
@@ -102,12 +98,13 @@ export function Pic({ photo, icon, className }: { photo?: string | null; icon: s
     </span>
   );
 }
-export const Price = ({ price }: { price: number | null }) => (price == null
+export const Price = ({ price }: { price: number | null }) => { useRoad(); return (price == null
   ? <span className="font-label-md text-label-md text-on-surface-variant text-right max-w-[76px]">Ask for the price</span>
-  : <span className="text-[18px] leading-6 font-bold tabular-nums whitespace-nowrap">{money(price)}</span>);
+  : <span className="text-[18px] leading-6 font-bold tabular-nums whitespace-nowrap">{money(price)}</span>); };
 
 /** `from` = which list it's in: a part's shops, its swaps, a search of every shop, or one shop's own page. */
 export function Row({ row, pin, from, onPhotos }: { /** Only on the shop's own page: a tap on the photo. */ onPhotos?: (row: StockRow) => void; row: StockRow; pin: Pin | null; from: 'part' | 'swap' | 'find' | 'shop' }) {
+  useRoad();
   const call = from === 'shop' ? null : telLink(row.shop.phone);
   const place = whereLabel(row.shop, pin);
   const title = from === 'part' ? row.shop.name : row.name;

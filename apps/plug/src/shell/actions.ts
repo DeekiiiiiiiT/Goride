@@ -146,6 +146,8 @@ export async function handlePlugClick(el: HTMLElement) {
     goPath('/fuel');
     return;
   }
+  // Also on the vehicle's own card, where the card itself opens the vehicle.
+  if (/\blog fuel\b/i.test(label) && !path.startsWith('/fuel')) return goPath('/fuel');
   if (el.dataset.act === 'report-price' || kind === 'report-price') {
     if (el.dataset.stationId) sessionStorage.setItem('plug-station', el.dataset.stationId);
     rt.openSheet('price-wrong');

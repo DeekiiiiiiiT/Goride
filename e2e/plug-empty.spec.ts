@@ -3,25 +3,20 @@ import { PLUG_SUPPLIED_CHASSIS, PLUG_SUPPLIED_CLOCKS, PLUG_SUPPLIED_ENGINES, PLU
 
 const ROUTES = [
   '/welcome',
-  '/how',
-  '/signup',
-  '/otp',
-  '/profile',
-  '/consent',
-  '/permissions',
-  '/login',
-  '/explore',
-  '/explore/guest',
-  '/explore/list',
-  '/stations/st_live',
-  '/stations/st_live/directions',
-  '/places/mechanic',
-  '/places/facility',
-  '/places/store',
+  '/signin',
+  '/country?change=1',
+  '/town',
+  '/nearby',
+  '/nearby?show=fuel',
+  '/places/st_live',
+  '/add',
+  '/go',
+  '/sos',
+  '/me',
+  '/saved',
+  '/paused',
   '/pending',
-  '/tolls',
   '/search',
-  '/search/empty',
   '/fuel',
   '/fuel/confirm',
   '/fuel/details',
@@ -46,24 +41,14 @@ const ROUTES = [
   '/parts',
   '/parts/results',
   '/parts/p1',
-  '/map',
-  '/map/pin',
-  '/map/pin/poor',
   '/map/withdraw',
-  '/map/details',
-  '/map/submitted',
-  '/map/submitted-toast',
   '/contributions',
   '/contributions/approved',
-  '/parish',
   '/inbox',
-  '/account',
   '/account/notifications',
   '/account/privacy',
   '/settings',
   '/help',
-  '/gps',
-  '/offline',
 ];
 
 test.beforeEach(async ({ page }) => {
@@ -106,7 +91,7 @@ async function showsNothingInvented(page: Page, route: string) {
       const countRe = /\b\d+\s+verified matches\b|\b\d+\s+stores\b|find stores\s*\(\s*\d+/gi;
       const allowedPercent = /100%\s*(?:free|private|local)/i;
       const notStreets = new Set(['one road', 'island road']);
-      const allowedKm = new Set(['2 km', '5 km', '10 km', '25 km']);
+      const allowedKm = new Set(['1 km', '2 km', '5 km', '10 km', '25 km']);
       const names = [...document.querySelectorAll('[data-live-name]')].map((node) => node.getAttribute('data-live-name') || '');
       const strayMoney: string[] = [];
       const offPrice: string[] = [];
@@ -203,7 +188,7 @@ test('an empty account shows no sample content', async ({ page }) => {
 
 test('a saved car shows only catalog parts', async ({ page }) => {
   test.setTimeout(120_000);
-  await page.goto('/#/explore');
+  await page.goto('/#/nearby');
   await page.evaluate(async () => {
     sessionStorage.setItem('plug-catalog', 'var-1');
     sessionStorage.setItem('plug-vehicle', 'car-1');

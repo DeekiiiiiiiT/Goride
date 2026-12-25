@@ -14,11 +14,13 @@ function iconNames(folder: string, names = new Set<string>()): Set<string> {
     if (!/\.tsx?$/.test(item.name) || /\.test\./.test(item.name)) continue;
     const text = readFileSync(path, "utf8");
     for (const m of text.matchAll(/material-symbols-outlined[^>]*>\s*([a-z][a-z0-9_]+)\s*</g)) names.add(m[1]);
-    for (const m of text.matchAll(/\bicon\s*[:=]\s*\{?["']([a-z][a-z0-9_]+)["']/gi)) names.add(m[1]);
+    for (const m of text.matchAll(/\bicon\s*[:=]\s*\{?["']([a-z][a-z0-9_]+)["'](?!,\s*tint)/gi)) names.add(m[1]);
     for (const m of text.matchAll(/<Icon name="([a-z][a-z0-9_]+)"/g)) names.add(m[1]);
     for (const m of text.matchAll(/const TAB_ICON[^={]*=\s*\{([^}]*)\}/g)) for (const n of m[1].matchAll(/'([a-z_0-9]+)'/g)) names.add(n[1]);
+    for (const line of text.split("\n").filter((l) => /const (TABS|WHATS)\b/.test(l))) for (const m of line.matchAll(/['"], '([a-z_]+)'(?:\]|, '\/)/g)) names.add(m[1]);
     for (const m of text.matchAll(/icon\w*\.textContent = ([^;]+);/gi)) for (const n of m[1].matchAll(/[?:]\s*'([a-z_0-9]+)'/g)) names.add(n[1]);
   }
+  names.delete("bookmark"); // drawn in the app, not from the icon file
   return names;
 }
 
@@ -31,7 +33,7 @@ function databaseIcons(): string[] {
 
 test("every icon is in the icon file", async ({ page }) => {
   const names = [...new Set([...iconNames(join(process.cwd(), "apps/plug/src")), ...databaseIcons()])];
-  expect(names).toEqual(expect.arrayContaining(["inbox", "search_off", "explore", "sos", "tire_repair"]));
+  expect(names).toEqual(expect.arrayContaining(["inbox", "sos", "tire_repair", "route", "edit_location", "tune"]));
   await page.goto("/#/welcome");
   const missing = await page.evaluate(async (all) => {
     await document.fonts.load("40px 'Material Symbols Outlined'");

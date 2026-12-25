@@ -39,10 +39,10 @@ test("on the phone: Remove takes the car away and the fuel stays", async ({ page
   expect(count("service_log", car)).toBe(1);
   expect(count("odometer_reading", car)).toBe(before);
   expect(count("reminder", car)).toBe(0);
-  // Me still says no car, and still adds up the fuel.
-  await page.goto("/#/account");
-  await expect(page.getByText("J$6,244").first()).toBeVisible();
-  await expect(page.getByText(/\d active/)).toHaveCount(0);
+  // Me offers to add one again; the bar has no Vehicle.
+  await page.goto("/#/me");
+  await expect(page.getByRole("button", { name: /Add a vehicle/ })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Vehicle" })).toHaveCount(0);
 });
 
 test("the history is still theirs to see and download; a new car starts clean", async () => {

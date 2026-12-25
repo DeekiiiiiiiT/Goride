@@ -1,13 +1,17 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth';
-import { wantsNewPassword } from '../authClient';
 import { currentPath, fallbackFor, showsTabs, tabFor, TAB_ROOT, type PlugTab } from '../nav';
-import { readQueue, readStationCache } from '../offline';
+import { readQueue } from '../offline';
 import { sectionFlag, setPlugRuntime, type PlugRuntime } from './click';
-import { PlugChrome, TabBar } from './chrome';
+import { PlugChrome } from './chrome';
+import { askFirst } from '../app/account';
+import { BottomBar, type Tab } from '../app/BottomBar';
 import { useKeyboardInset } from './viewport';
 import { leftAt, Say, Second } from '../live/stockParts';
+
+/** The pages that aren't redone yet, under the new bottom bar. */
+const TAB_NOW: Record<PlugTab, Tab> = { explore: 'me', garage: 'vehicle', map: 'me', inbox: 'me', account: 'me' };
 
 export function PlugShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
@@ -24,11 +28,9 @@ export function PlugShell({ children }: { children: ReactNode }) {
   const [ownBar, setOwnBar] = useState(false);
   const routeTabs = showsTabs(path);
   const tabsOn = routeTabs && !ownBar && keyboard === 0;
-  const mapHome = path === '/explore';
   const [toast, setToast] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<{ message: string; yes: () => void; no: () => void } | null>(null);
   const [sheet, setSheet] = useState<string | null>(null);
-  const [signReturn, setSignReturn] = useState<string | null>(null);
   const [stacks, setStacks] = useState<Record<string, string[]>>({
     explore: ['/explore'],
     garage: ['/garage'],
@@ -156,7 +158,8 @@ export function PlugShell({ children }: { children: ReactNode }) {
     }),
     signIn: (returnTo) => {
       if (auth.signedIn) return;
-      setSignReturn(returnTo);
+      askFirst({ title: 'Sign in to go on', icon: 'lock', at: returnTo });
+      navigate('/signin');
     },
     openSheet: (name) => setSheet(name),
     closeSheet: () => {
@@ -179,18 +182,6 @@ export function PlugShell({ children }: { children: ReactNode }) {
   }, [auth.signedIn]);
 
   useEffect(() => {
-    if (!auth.session || !auth.joined) return;
-    const here = currentPath();
-    if (wantsNewPassword()) {
-      if (here !== '/reset') navigate('/reset');
-      return;
-    }
-    if (['/', '/welcome', '/signup', '/otp', '/login'].includes(here)) {
-      navigate(auth.displayName ? '/explore' : '/profile');
-    }
-  }, [auth.displayName, auth.joined, auth.session, navigate]);
-
-  useEffect(() => {
     if (!navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition((pos) => {
       sessionStorage.setItem('plug-lat', String(pos.coords.latitude));
@@ -199,25 +190,6 @@ export function PlugShell({ children }: { children: ReactNode }) {
       window.dispatchEvent(new Event('plug-located'));
     }, () => { sessionStorage.setItem('plug-accuracy', '999'); window.dispatchEvent(new Event('plug-located')); }, { enableHighAccuracy: true });
   }, []);
-
-  useEffect(() => {
-    if (path !== '/') return;
-    if (!auth.ready) return;
-    if (auth.signedIn && !auth.joined && !auth.joinError) return;
-    const timer = window.setTimeout(() => {
-      if (auth.joinError) return;
-      if (!auth.signedIn) {
-        navigate('/welcome');
-        return;
-      }
-      if (wantsNewPassword()) {
-        navigate('/reset');
-        return;
-      }
-      navigate(auth.displayName ? '/explore' : '/profile');
-    }, 1500);
-    return () => window.clearTimeout(timer);
-  }, [auth.displayName, auth.ready, auth.signedIn, auth.joined, auth.joinError, navigate, path]);
 
   useEffect(() => {
     const root = scrollRef.current;
@@ -235,18 +207,17 @@ export function PlugShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     const root = scrollRef.current;
     if (!root) return;
-    const locked = Boolean(sheet || confirm || signReturn);
+    const locked = Boolean(sheet || confirm);
     root.style.overflow = locked ? 'hidden' : '';
     root.style.overscrollBehavior = locked ? 'none' : '';
-  }, [sheet, confirm, signReturn]);
+  }, [sheet, confirm]);
 
-  const overlayOpen = Boolean(sheet || confirm || signReturn);
+  const overlayOpen = Boolean(sheet || confirm);
 
   const dismissTop = () => {
     void releaseRef.current().then(() => {
       confirmRef.current?.no();
       setSheet(null);
-      setSignReturn(null);
     });
   };
   const dismissRef = useRef(dismissTop);
@@ -265,7 +236,6 @@ export function PlugShell({ children }: { children: ReactNode }) {
       overlayRef.current = false;
       confirmRef.current?.no();
       setSheet(null);
-      setSignReturn(null);
     };
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && overlayRef.current) {
@@ -312,14 +282,14 @@ export function PlugShell({ children }: { children: ReactNode }) {
         style={{ transform: 'translateZ(0)' }}
       >
         <OfflineBanner onOpen={() => setSheet('queue')} />
-        <div ref={scrollRef} data-plug-scroll className={`h-full overflow-x-hidden overscroll-none ${overlayOpen || mapHome ? 'overflow-hidden' : 'overflow-y-auto'}`}>
-          <div key={auth.opened} className={tabsOn && !mapHome ? 'pb-tabbar' : ''}>{children}</div>
+        <div ref={scrollRef} data-plug-scroll className={`h-full overflow-x-hidden overscroll-none ${overlayOpen ? 'overflow-hidden' : 'overflow-y-auto'}`}>
+          <div key={auth.opened} className={tabsOn ? 'pb-tabbar' : ''}>{children}</div>
         </div>
-        {auth.cutOff && !auth.joinError && path !== '/offline' ? (
+        {auth.cutOff && !auth.joinError ? (
           <div role="alert" data-plug-cut-off className="absolute inset-0 z-[90] flex flex-col justify-center bg-surface px-4">
             <Say icon="cloud_off" title={auth.cutOff === 'offline' ? 'No connection' : "Couldn't open Roam Plug"}>
               <Second icon="refresh" onClick={() => { if (!auth.retrying) auth.retry(); }}>{auth.retrying ? 'Trying…' : 'Try again'}</Second>
-              {auth.cutOff === 'offline' && readStationCache().length ? <Second icon="local_gas_station" onClick={() => navigate('/offline')}>Saved stations</Second> : null}
+              {auth.cutOff === 'account' ? null : <Second icon="location_on" onClick={() => navigate('/nearby')}>Nearby</Second>}
               {auth.cutOff === 'account' ? <Second onClick={() => { void auth.signOut(); }}>Sign out</Second> : null}
             </Say>
           </div>
@@ -332,22 +302,14 @@ export function PlugShell({ children }: { children: ReactNode }) {
             </button>
           </div>
         ) : null}
-        {tabsOn ? <TabBar active={active} signedIn={auth.signedIn} flagOn={(flag) => auth.flagOn(flag as never)} /> : null}
+        {tabsOn ? <div className="absolute bottom-0 inset-x-0 z-50" data-plug-tabs><BottomBar on={TAB_NOW[active || 'explore']} /></div> : null}
         <PlugChrome
           toast={toast}
           confirm={confirm}
           sheet={sheet}
-          signReturn={signReturn}
           tabsOn={tabsOn}
           keyboard={keyboard}
           onCloseSheet={dismissTop}
-          onCloseSign={dismissTop}
-          onSignedIn={(dest) => {
-            void releaseRef.current().then(() => {
-              setSignReturn(null);
-              navigate(dest);
-            });
-          }}
         />
       </div>
     </div>

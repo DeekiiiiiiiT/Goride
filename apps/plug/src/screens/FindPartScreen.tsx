@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { publicGet } from '../api';
 import { wantedWords } from '../live/count';
 import { Failed, go, Icon, Row, Say, SearchBox, Second, StockPage, useStockPages, Waiting } from '../live/stockParts';
@@ -9,7 +10,8 @@ const KEY = 'plug-find';
 
 /** Every shop's stock by name or part number. Works without a car, and signed out. */
 export function FindPartScreen() {
-  const [text, setText] = useState(sessionStorage.getItem(KEY) || '');
+  const asked = useSearchParams()[0].get('q') || '';
+  const [text, setText] = useState(asked || sessionStorage.getItem(KEY) || '');
   const [q, setQ] = useState(text.trim());
   const car = useCar();
   const pin = usePin();

@@ -3,15 +3,15 @@ import { standIn } from "./plug-stand-in";
 
 /** The garage and the inbox: "nothing yet" only when the server says so, and the normal bottom bar throughout. */
 const LISTS = [
-  { route: "/garage", api: "**/explorer/garage", key: "vehicles", tab: "Garage", empty: "No vehicles yet", failed: "Couldn't load your garage", row: { id: "car-1", nickname: "My Roomy", make: "Toyota", model: "Roomy", year: 2019 }, shows: "My Roomy" },
-  { route: "/inbox", api: "**/explorer/notifications", key: "notifications", tab: "Inbox", empty: "Nothing waiting", failed: "Couldn't load your inbox", row: { title: "Your place is live", body: "Thanks", kind: "place" }, shows: "Your place is live" },
+  { route: "/garage", api: "**/explorer/garage", key: "vehicles", tab: "Vehicle", empty: "No vehicles yet", failed: "Couldn't load your garage", row: { id: "car-1", nickname: "My Roomy", make: "Toyota", model: "Roomy", year: 2019 }, shows: "My Roomy" },
+  { route: "/inbox", api: "**/explorer/notifications", key: "notifications", tab: "Me", empty: "Nothing waiting", failed: "Couldn't load your inbox", row: { title: "Your place is live", body: "Thanks", kind: "place" }, shows: "Your place is live" },
 ];
 const shot = async (page: Page, name: string) => { if (process.env.PLUG_SHOTS) await page.screenshot({ path: `${process.env.PLUG_SHOTS}/lf-${name}.png` }); };
 
 async function normalBar(page: Page, tab: string) {
   const bar = page.locator("[data-plug-tabs]");
-  await expect(bar.getByRole("button")).toHaveText([/Explore/, /Garage/, /Map It/, /Inbox/, /Account/]);
-  await expect(bar.getByRole("button", { name: tab })).toHaveAttribute("aria-current", "page");
+  await expect(bar.getByRole("button")).toHaveText(tab === "Vehicle" ? [/Nearby/, /Go/, /Help/, /Vehicle/, /Me/] : [/Nearby/, /Go/, /Help/, /Me/]);
+  await expect(bar.getByRole("button", { name: tab, exact: true })).toHaveAttribute("aria-current", "page");
   await expect(page.locator("[data-plug-scroll] nav")).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 }
@@ -63,12 +63,12 @@ for (const list of LISTS) {
     });
 
     test("signal lost, then back: loads again by itself", async ({ page, context }) => {
-      await page.goto("/#/account");
+      await page.goto("/#/settings");
       await expect(page.locator("[data-plug-tabs]")).toBeVisible();
       await page.waitForLoadState("networkidle");
       await page.route(api, (r) => r.abort("internetdisconnected"));
       await context.setOffline(true);
-      await page.locator("[data-plug-tabs]").getByRole("button", { name: tab }).click();
+      await page.evaluate((to) => { location.hash = to; }, route);
       await expect(failedPage(page)).toBeVisible();
       await expect(page.getByText(empty)).toHaveCount(0);
       await page.unroute(api);
@@ -108,7 +108,7 @@ for (const list of LISTS) {
 
 test("signed in, but the sign-in can't be renewed: never told the garage is empty", async ({ page }) => {
   await standIn(page, { persist: true });
-  await page.goto("/#/account");
+  await page.goto("/#/settings");
   await page.waitForLoadState("networkidle");
   await page.route("**/auth/v1/**", (r) => r.abort("internetdisconnected"));
   await page.route("**/explorer/garage", (r) => r.fulfill({ status: 400, json: { error: "Sign in required" } }));
@@ -116,7 +116,7 @@ test("signed in, but the sign-in can't be renewed: never told the garage is empt
     const key = "sb-example-auth-plug";
     localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key)!), expires_at: Math.floor(Date.now() / 1000) - 60 }));
   });
-  await page.locator("[data-plug-tabs]").getByRole("button", { name: "Garage" }).click();
+  await page.evaluate(() => { location.hash = "/garage"; });
   await expect(page.getByRole("alert").filter({ hasText: "Couldn't load your garage" })).toBeVisible({ timeout: 40_000 });
   await expect(page.getByText("No vehicles yet")).toHaveCount(0);
 });

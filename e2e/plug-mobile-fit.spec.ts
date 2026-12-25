@@ -30,26 +30,20 @@ async function tapTargets(page: Page, route: string) {
 
 const ROUTES = [
   '/welcome',
-  '/how',
-  '/signup',
-  '/otp',
-  '/profile',
-  '/consent',
-  '/permissions',
-  '/login',
-  '/explore',
-  '/explore/offline',
-  '/explore/guest',
-  '/explore/list',
-  '/stations/st_live',
-  '/stations/st_live/directions',
-  '/places/mechanic',
-  '/places/facility',
-  '/places/place-1',
+  '/signin',
+  '/country?change=1',
+  '/town',
+  '/nearby',
+  '/nearby?show=fuel',
+  '/places/st_live',
+  '/add',
+  '/go',
+  '/sos',
+  '/me',
+  '/saved',
+  '/paused',
   '/pending',
-  '/tolls',
   '/search',
-  '/search/empty',
   '/fuel',
   '/fuel/confirm',
   '/fuel/details',
@@ -74,44 +68,33 @@ const ROUTES = [
   '/parts',
   '/parts/results',
   '/parts/p1',
-  '/map',
-  '/map/pin/poor',
-  '/map/pin',
   '/map/withdraw',
-  '/map/details',
-  '/map/submitted',
-  '/map/submitted-toast',
   '/contributions',
   '/contributions/approved',
-  '/parish',
   '/inbox',
-  '/account',
   '/account/notifications',
   '/account/privacy',
   '/settings',
   '/help',
   '/reset',
-  '/gps',
-  '/offline',
 ];
 
 test.beforeEach(async ({ page }) => {
   await standIn(page);
 });
 
-test('360px welcome, explore, and sign-in fit', async ({ page }) => {
+test('360px welcome, nearby, and sign-in fit', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto('/#/welcome');
-  await expect(page.getByRole('button', { name: /Continue with Google/ }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
   await noSideScroll(page);
-
-  await page.goto('/#/explore');
-  await expect(page.getByRole('navigation', { name: 'Plug sections' })).toBeVisible();
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
   await noSideScroll(page);
-  await tapTargets(page, '/explore');
+  await tapTargets(page, '/nearby');
 
-  await page.getByRole('button', { name: 'Map It' }).click();
-  await expect(page.getByRole('dialog', { name: 'Sign in' })).toBeVisible();
+  await page.getByRole('button', { name: 'Alerts' }).click();
+  await expect(page.getByRole('heading', { name: 'Sign in', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
   await noSideScroll(page);
 });
@@ -145,12 +128,12 @@ test('mobile screenshots', async ({ page }) => {
   for (const [name, width, height] of SHOTS) {
     await page.setViewportSize({ width, height });
     await page.goto('/#/welcome');
-    await expect(page.getByRole('button', { name: /Continue with Google/ }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
     await noSideScroll(page);
     await page.screenshot({ path: `test-results/plug-mobile/${name}-welcome.png`, fullPage: false });
-    await page.goto('/#/explore');
-    await expect(page.getByRole('navigation', { name: 'Plug sections' })).toBeVisible();
+    await page.goto('/#/nearby');
+    await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
     await noSideScroll(page);
-    await page.screenshot({ path: `test-results/plug-mobile/${name}-explore.png`, fullPage: false });
+    await page.screenshot({ path: `test-results/plug-mobile/${name}-nearby.png`, fullPage: false });
   }
 });

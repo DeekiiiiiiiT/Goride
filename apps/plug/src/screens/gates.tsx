@@ -7,36 +7,11 @@ import { EmptyGarageScreen } from './generated/EmptyGarageScreen';
 import { EmptyInboxScreen } from './generated/EmptyInboxScreen';
 import { ExploreLoadingScreen } from './generated/ExploreLoadingScreen';
 import { FirstSaveScreen } from './generated/FirstSaveScreen';
-import { HomeExploreScreen } from './generated/HomeExploreScreen';
 import { MyVehiclesScreen } from './generated/MyVehiclesScreen';
 import { NotificationsScreen } from './generated/NotificationsScreen';
 import { PartsCategoriesScreen } from './generated/PartsCategoriesScreen';
-import { OfflineChipScreen } from './generated/OfflineChipScreen';
 import { PartsComingSoonScreen } from './generated/PartsComingSoonScreen';
 import { SavedScreen } from './generated/SavedScreen';
-
-export function ExploreGate() {
-  const [offline, setOffline] = useState(() => typeof navigator !== 'undefined' && !navigator.onLine);
-  const [mode, setMode] = useState<'loading' | 'empty' | 'ready'>('loading');
-  useEffect(() => {
-    const on = () => setOffline(false);
-    const off = () => setOffline(true);
-    window.addEventListener('online', on);
-    window.addEventListener('offline', off);
-    return () => {
-      window.removeEventListener('online', on);
-      window.removeEventListener('offline', off);
-    };
-  }, []);
-  useEffect(() => {
-    void publicGet<{ stations: unknown[] }>('/stations')
-      .then(() => setMode('ready'))
-      .catch(() => setMode('ready'));
-  }, []);
-  if (offline) return <OfflineChipScreen />;
-  if (mode === 'loading') return <ExploreLoadingScreen />;
-  return <HomeExploreScreen />;
-}
 
 /** Someone's own list. "Nothing yet" only when the server says so: a failed call says it couldn't load. */
 function useOwnList(path: string, key: 'vehicles' | 'notifications') {

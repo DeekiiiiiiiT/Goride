@@ -10,7 +10,7 @@ const FLAGS = {
   'plug.documents': true,
 };
 
-export const PLUG_SUPPLIED_NAMES = ['Total Half Way Tree', 'Portmore', 'Brake pads'];
+export const PLUG_SUPPLIED_NAMES = ['Near Restroom', 'Town Stand', 'Total Half Way Tree', 'Portmore', 'Brake pads'];
 export const PLUG_SUPPLIED_PRICES = [210];
 export const PLUG_SUPPLIED_CLOCKS: string[] = [];
 export const PLUG_SUPPLIED_STREETS: string[] = [];
@@ -25,6 +25,10 @@ const STATION = {
   lng: -76.7967,
   prices: { e10_87: 210 },
 };
+
+const COUNTRY = { code: 'JM', name: 'Jamaica', box: { minLat: 17.6, maxLat: 18.7, minLng: -78.6, maxLng: -76 }, money: { currency: 'JMD', sign: 'J$' }, timeZone: 'America/Jamaica', weekStartsOn: 1, distanceUnit: 'km', areaName: 'Parish', areaNamePlural: 'Parishes', areas: [], phone: { dialCode: '1', pattern: '', example: '876 555 0123', localAreaCode: '876' } };
+const near = (id: string, name: string, type: string, north: number, has: string[] = [], prices = {}) => ({ id, name, type, lat: 18.0128 + north, lng: -76.7967, address: null, area: null, country: 'JM', phone: null, shop: false, hours: null, has, prices, price_updated_at: null });
+const NEAR = [near('st_live', 'Total Half Way Tree', 'gas_station', 0.0045, ['fuel_pump', 'restroom'], { e10_87: 210 }), near('near-stop', 'Near Restroom', 'public_restroom', 0.0007, ['restroom']), near('stand-1', 'Town Stand', 'taxi_stand', 0.002)];
 
 /** Matches `20261028191804_places_plug_chips.sql` seed rows. */
 const PLUG_CHIPS = [
@@ -108,6 +112,17 @@ export async function standIn(page: Page, options?: { role?: string; persist?: b
 
   await page.route('**/platform-catalog/**', async (route) => {
     const url = route.request().url();
+    const ask = new URL(url), path = ask.pathname.replace(/.*\/v1/, '');
+    if (path === '/countries') { await route.fulfill({ json: { countries: [COUNTRY] } }); return; }
+    if (path.startsWith('/countries/')) { await route.fulfill({ json: { country: COUNTRY } }); return; }
+    if (path === '/nearby') {
+      const wanted = [ask.searchParams.get('types'), ask.searchParams.get('has')].join(',').split(',').filter(Boolean);
+      await route.fulfill({ json: { rows: NEAR.filter((p) => wanted.includes(p.type) || p.has.some((h) => wanted.includes(h))), next: null } });
+      return;
+    }
+    if (path.startsWith('/place-page/')) { await route.fulfill({ json: { place: NEAR.find((p) => p.id === path.split('/')[2]) || null } }); return; }
+    if (path === '/search') { const q = (ask.searchParams.get('q') || '').toLowerCase(); await route.fulfill({ json: { towns: [], places: NEAR.filter((p) => p.name.toLowerCase().includes(q)) } }); return; }
+    if (path === '/towns') { await route.fulfill({ json: { rows: [{ id: 'JM01', name: 'Mandeville', area: 'Manchester', lat: 18.04, lng: -77.5 }], next: null } }); return; }
     if (url.includes('/stations')) {
       await route.fulfill({ json: { stations: [STATION], station: STATION } });
       return;

@@ -53,14 +53,14 @@ test("signal comes back: opens by itself", async ({ page }) => {
   await opens(page);
 });
 
-test("from the opening page: goes on to Explore once connected", async ({ page }) => {
+test("from the opening page: straight to what's near, signal or not", async ({ page }) => {
   await standIn(page, { persist: true });
   await page.route(JOIN, drop);
   await page.goto("/");
-  await blocked(page, "No connection");
-  await page.unroute(JOIN, drop);
-  await again(page).click();
-  await expect(page).toHaveURL(/#\/(explore|profile)$/);
+  await expect(page).toHaveURL(/#\/nearby$/);
+  await expect(page.locator("[data-live-row=place]").first()).toBeVisible();
+  await expect(page_(page)).toHaveCount(0);
+  expect(await signedIn(page)).toBe(true);
 });
 
 test("the server is down: says it couldn't open, and can be tried again", async ({ page }) => {
@@ -120,6 +120,8 @@ test("a day-old sign-in, phone says it's offline: No connection within seconds, 
   await page.route("**/auth/v1/**", drop);
   await page.route("**/explorer/**", drop);
   await page.goto("/");
+  await expect(page).toHaveURL(/#\/nearby$/, { timeout: 4_000 });
+  await page.goto("/#/garage");
   await expect(page_(page)).toBeVisible({ timeout: 4_000 });
   await blocked(page, "No connection");
   await page.waitForTimeout(2_000);
@@ -130,8 +132,8 @@ test("a sign-in that has ended for good: signed out as before", async ({ page })
   await standIn(page, { persist: true });
   await oldSignIn(page);
   await page.route("**/auth/v1/token**", (r) => r.fulfill({ status: 400, json: { error_code: "refresh_token_not_found", msg: "Invalid Refresh Token" } }));
-  await page.goto("/");
-  await expect(page).toHaveURL(/#\/welcome$/);
+  await page.goto("/#/me");
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
   await expect(page_(page)).toHaveCount(0);
 });
 
@@ -191,15 +193,17 @@ test("the server keeps failing for one account: Try again, and a way to sign out
   expect(await signedIn(page)).toBe(false);
 });
 
-test("no signal: the stations saved on the phone can still be opened", async ({ page }) => {
+test("no signal: what was near last time can still be opened", async ({ page }) => {
   await standIn(page, { persist: true });
-  await page.addInitScript(() => localStorage.setItem("roam-plug-stations", JSON.stringify([{ id: "st-1", name: "Total Half Way Tree", brand: "Total", lat: 18.01, lng: -76.79 }])));
+  await page.goto("/#/nearby");
+  await expect(page.getByText("Total Half Way Tree").first()).toBeVisible();
   await page.route("**/explorer/**", drop);
   await page.route("**/platform-catalog/**", drop);
   await page.goto("/#/garage");
+  await page.reload();
   await blocked(page, "No connection");
   await shot(page, "stations-button");
-  await page_(page).getByRole("button", { name: "Saved stations" }).click();
+  await page_(page).getByRole("button", { name: "Nearby" }).click();
   await expect(page_(page)).toHaveCount(0);
   await expect(page.getByText("Total Half Way Tree").first()).toBeVisible();
   await shot(page, "stations");
