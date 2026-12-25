@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { as, btn, call, expect, isPhone, lit, look, menu, open, person, putPin, sBtn, sha, sheet, sql, store, test, toast } from "./partnersCheckHelpers";
+import { as, btn, call, expect, isPhone, lit, look, menu, open, person, putPin, roamPerson, sBtn, secondStep, sha, sheet, sql, store, test, toast } from "./partnersCheckHelpers";
 
 const invite = async (s: Awaited<ReturnType<typeof store>>, email: string, role: string) => { const r = await s.must("POST", "/invites", { email, role }); const token = sha(randomUUID()); sql(`update partners.invite set token_hash = ${lit(sha(token))} where id = ${lit(r.inviteId)}`); return `/invite#${token}`; };
 
@@ -70,6 +70,26 @@ test("business, shops and sections: edit, add, close (done 2)", async ({ page })
   await page.goto(`/shops/${s.shop}`); await expect(page.getByLabel("Shop name")).toHaveValue("Main shop"); await look(page, "shop"); await menu(page, "Close shop"); await sBtn(page, "Close shop").click(); await expect(sheet(page).getByRole("alert")).toBeVisible(); await look(page, "close-shop"); await sBtn(page, "Cancel").click();
   await page.goto("/sections"); await expect(page.getByText("Coming soon")).toHaveCount(3); await look(page, "sections");
   await page.goto("/business"); await menu(page, "Close business"); await expect(sBtn(page, "Close business")).toBeDisabled(); await sheet(page).getByLabel(/^Type/).fill(s.name); await look(page, "close-business"); await sBtn(page, "Close business").click(); await expect(page.getByText("This business is closed")).toBeVisible(); await look(page, "closed");
+});
+
+const closeIt = (id: string) => sql(`update partners.business set status = 'closed', closed_at = now() where id = ${lit(id)}`);
+const closed = (page: Parameters<typeof btn>[0]) => expect(page.getByText("This business is closed")).toBeVisible();
+test("a closed business: my account, sign out, and never stuck", async ({ page }) => {
+  const s = await store(); closeIt(s.id); await open(page, s.owner, "/stock"); await closed(page); await expect(page.getByText(`Signed in as ${s.owner.email}`)).toBeVisible(); await expect(btn(page, "Your businesses")).toHaveCount(0); await look(page, "closed-only");
+  await btn(page, "My account").click(); await expect(btn(page, "Delete my account")).toBeVisible(); await look(page, "closed-account"); await page.reload(); await btn(page, "Back").click(); await closed(page);
+  await btn(page, "Add a business").click(); await expect(page).toHaveURL(/\/join$/); await page.goto("/"); await closed(page);
+  await btn(page, "Sign out").click(); await expect(page).toHaveURL(/sign-in/); await page.reload(); await expect(page).toHaveURL(/sign-in/);
+  // Closed, and one that's open: that one opens by itself. Going back to the closed one is still not a trap.
+  const b = await store(); sql(`insert into partners.member (business_id, user_id, role, created_by) values (${lit(b.id)}, ${lit(s.owner.id)}, 'manager', ${lit(b.owner.id)})`);
+  await page.getByLabel("Email").fill(s.owner.email); await page.getByLabel("Password", { exact: true }).fill(s.owner.password); await btn(page, "Sign in").click(); await expect(page.getByText(b.name).first()).toBeVisible();
+  await btn(page, /^Business: /).click(); await sheet(page).getByText(s.name).click(); await closed(page); await btn(page, "Your businesses").click(); await sheet(page).getByText(b.name).click(); await expect(btn(page, /^Business: /)).toBeVisible();
+});
+
+test("a store's sign-in at Admin: another account, and straight to Admin after", async ({ page }) => {
+  const s = await store(); closeIt(s.id); const roam = await roamPerson("platform_owner"); await open(page, s.owner, "/admin"); await expect(page.getByText("Roam staff only")).toBeVisible(); await expect(page.getByText(`Signed in as ${s.owner.email}`)).toBeVisible(); await look(page, "admin-not-staff");
+  let asked = ""; await btn(page, "Use another account").click(); await expect(page).toHaveURL(/sign-in/);
+  await page.route(/\/auth\/v1\/authorize/, (r) => { asked = r.request().url(); return r.abort(); }); await btn(page, "Continue with Google").click(); await expect.poll(() => asked).toContain("prompt=select_account"); await page.goto("/sign-in");
+  await page.getByLabel("Email").fill(roam.email); await page.getByLabel("Password", { exact: true }).fill(roam.password); await btn(page, "Sign in").click(); await expect(page).toHaveURL(/\/admin$/); await expect(page.getByText("One more step")).toBeVisible();
 });
 
 test("two businesses: switching clears the first one's things (done 39)", async ({ page }) => {

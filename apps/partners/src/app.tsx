@@ -13,7 +13,7 @@ import { StockList } from './screens/stock';
 import { ItemPage } from './screens/item';
 import { AddItem, EditItem } from './screens/itemForm';
 import { Moves } from './screens/moves';
-import { AccountPage, BusinessPage, More, SectionsPage, ShopPage, ShopsPage, StaffPage } from './screens/business';
+import { AccountPage, BusinessPage, ClosedAccount, More, SectionsPage, ShopPage, ShopsPage, StaffPage } from './screens/business';
 import { RoamPlug } from './screens/plug';
 import { NotSelling, Sales } from './screens/sales';
 import { Reorder, Suppliers } from './screens/reorder';
@@ -106,11 +106,24 @@ function JoinRoute({ me }: { me: Me }) {
 }
 
 function BusinessApp() {
-  const { business } = useBusiness(); const dropAction = useDropToastAction(); useEffect(() => dropAction, [business.id, dropAction]); const nav = useNavigate(); const { open } = useActions();
+  const { business } = useBusiness(); const dropAction = useDropToastAction(); useEffect(() => dropAction, [business.id, dropAction]); const nav = useNavigate(); const { open } = useActions(); const { signOut } = useSession();
   // An email's link names its business, for people with more than one.
   const { search, pathname } = useLocation(); const { me, pickBusiness } = useBusiness();
   useEffect(() => { const p = new URLSearchParams(search); const id = p.get('business'); if (!id) return; p.delete('business'); if (id !== business.id && me.businesses.some((b) => b.id === id)) pickBusiness(id); nav(`${pathname}${p.size ? `?${p}` : ''}`, { replace: true }); }, [search]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (business.status === 'closed') return <><Closed name={business.name}><Button look="primary" onClick={() => open({ do: 'businesses' })}>Your businesses</Button><Button onClick={() => nav('/join')}>Add a business</Button></Closed><ActionHost /></>;
+  if (business.status === 'closed') return (
+    <>
+      <Routes>
+        <Route path="/account" element={<ClosedAccount me={me} onBack={() => nav('/', { replace: true })} />} />
+        <Route path="*" element={
+          <Closed name={business.name} email={me.email}>
+            {me.businesses.length > 1 ? <Button look="primary" onClick={() => open({ do: 'businesses' })}>Your businesses</Button> : <Button look="primary" onClick={() => nav('/join')}>Add a business</Button>}
+            {me.roamRole ? <Button onClick={() => nav('/admin')}>Roam Plug Admin</Button> : null}
+            <Button onClick={() => nav('/account')}>My account</Button><Button icon="logout" onClick={() => void signOut()}>Sign out</Button>
+          </Closed>} />
+      </Routes>
+      <ActionHost />
+    </>
+  );
   return (
     <div key={business.id}>
       <Routes>
