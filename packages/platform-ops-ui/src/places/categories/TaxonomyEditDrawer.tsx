@@ -1,101 +1,149 @@
-// Stitch: dominion-redesign/categories_tree_tab_gas_station_selected
-// Stitch: dominion-redesign/23f682ed913f4930b9c446cd902aa284
-import { useState } from "react";
-import type { TaxonomyTable } from "./categoriesFormat";
+// Stitch: places_and_maps_edit_a_place_type (web), edit_a_place_type (phone)
+import { useMemo, useState } from "react";
+import { Check, Pencil, Plus, X } from "lucide-react";
+import { PlaceIcon } from "../look/PlaceIcon";
+import { Popup, ReasonField } from "../look/Popup";
+import { KIND_ICON, iconFor, typeTint } from "../look/placeIcons";
+import { PickList } from "../register/placeParts";
+import { monogram, type AdminTaxonomy, type TaxonomyTable } from "./categoriesFormat";
+import { GROUP_COLOURS, PLUG_ICONS, formProblem, saveBody, startForm, turnOnPlug, type CategoryForm } from "./categoryForm";
+import { PicturePicker } from "./PicturePicker";
+import "../look/placesLook.css";
+import "../register/places.css";
+import "../review/review.css";
+import "./categories.css";
 
-const TITLES: Record<TaxonomyTable, string> = {
-  category_group: "Group",
-  category: "Category",
-  place_type: "Place type",
-  facility_type: "Facility type",
-  brand: "Brand",
-};
+const TITLES: Record<TaxonomyTable, string> = { category_group: "group", category: "category", place_type: "place type", facility_type: "facility", brand: "brand" };
 
-export function TaxonomyEditDrawer({
-  table,
-  creating,
-  initial,
-  busy,
-  error,
-  onClose,
-  onSave,
-}: {
-  table: TaxonomyTable;
-  creating: boolean;
-  initial: Record<string, string>;
-  busy: boolean;
-  error: string;
-  onClose: () => void;
-  onSave: (fields: Record<string, string>, reason: string) => void;
+/** Who already has each picture. Groups, categories and types sit in one list on screen; facilities are their own list. */
+function picturesInUse(tree: AdminTaxonomy, facility: boolean): Map<string, string> {
+  const rows = facility ? tree.facilityTypes.map((row) => [iconFor("facility_type", row.slug), row.label] as const) : [
+    ...tree.groups.map((row) => [iconFor("category_group", row.slug), row.label] as const),
+    ...tree.categories.map((row) => [iconFor("category", row.slug), row.label] as const),
+    ...tree.placeTypes.map((row) => [iconFor("place_type", row.slug), row.label] as const),
+  ];
+  return new Map(rows.filter((row): row is [string, string] => Boolean(row[0])));
+}
+
+export function TaxonomyEditDrawer({ table, id, tree, busy, error, onClose, onSave }: {
+  table: TaxonomyTable; id: string | null; tree: AdminTaxonomy; busy: boolean; error: string; onClose: () => void; onSave: (body: Record<string, unknown>) => void;
 }) {
-  const [fields, setFields] = useState(initial);
+  const [first] = useState(() => startForm(tree, table, id));
+  const [form, setForm] = useState(first);
   const [reason, setReason] = useState("");
-  const set = (key: string, value: string) => setFields((current) => ({ ...current, [key]: value }));
-  const ready = reason.trim().length >= 10 && !busy;
+  const [open, setOpen] = useState<"picture" | "facility" | null>(null);
+  const [extra, setExtra] = useState("");
+  const set = (next: Partial<CategoryForm>) => setForm((now) => ({ ...now, ...next }));
+
+  const slug = table === "category_group" ? tree.groups.find((row) => row.code === id)?.slug : table === "category" ? tree.categories.find((row) => row.code === id)?.slug : id;
+  const picture = form.icon || (table !== "brand" && slug ? iconFor(table, slug) : null);
+  const category = table === "place_type" || table === "facility_type" ? tree.categories.find((row) => row.code === form.parent) : undefined;
+  const group = tree.groups.find((row) => row.code === (table === "category" ? form.parent : category?.group_code));
+  const colour = table === "category_group" ? form.colour : group?.colour;
+  const used = useMemo(() => picturesInUse(tree, table === "facility_type"), [tree, table]);
+
+  const body = saveBody(tree, table, id, first, form);
+  const problem = formProblem(tree, table, id, form);
+  const changed = Object.keys(body).length > 0;
+  const title = `${id ? "Edit" : "Add"} ${TITLES[table]}`;
+  const parentPicture = table === "category" ? (group ? iconFor("category_group", group.slug) : null) : category ? iconFor("category", category.slug) : null;
+  const typeRows = tree.placeTypes.filter((row) => row.active || form.types.includes(row.slug));
+  const hint = !problem ? "" : problem === "Type a name" && !form.name ? "" : problem;
+
+  const band = (
+    <header className="pm-hero pm-formband" style={{ "--pm-group": colour } as React.CSSProperties}>
+      {table === "brand" ? (form.logo.startsWith("https://") ? <img alt="" src={form.logo} className="pm-logo pm-logo-big" /> : form.name.trim() ? <span className="pm-logo pm-logo-none pm-logo-big" aria-hidden="true">{monogram(form.name)}</span> : <PlaceIcon name={KIND_ICON.brand} size="hero" />) : (
+        <button type="button" className="pm-pictureedit" aria-label="Choose a picture" disabled={busy} onClick={() => setOpen("picture")}>
+          <PlaceIcon name={picture} colour={colour} size="hero" /><i aria-hidden="true"><Pencil size={16} /></i>
+        </button>
+      )}
+      <div className="pm-herotext"><p className="pm-path">{title}</p><h2>{form.name.trim() || `New ${TITLES[table]}`}</h2>{group && table !== "category_group" ? <small>{group.label}</small> : null}</div>
+    </header>
+  );
 
   return (
     <>
-      <div className="fixed inset-0 z-40 bg-slate-900/20" onClick={onClose} />
-      <aside className="fixed inset-y-0 right-0 z-50 flex h-screen w-full max-w-[480px] flex-col border-l border-slate-200 bg-white text-slate-800 shadow-2xl">
-        <div className="flex h-16 shrink-0 items-center justify-between border-b border-slate-200 px-6">
-          <div>
-            <p className="text-xs text-slate-500">{creating ? "Add" : "Edit"}</p>
-            <h2 className="text-base font-semibold">{TITLES[table]}</h2>
-          </div>
-          <button type="button" className="rounded-lg px-2 py-1 text-sm text-slate-500" onClick={onClose}>Close</button>
-        </div>
-        <div className="flex-1 space-y-3 overflow-y-auto px-6 py-5 text-sm">
-          {creating && (table === "category_group" || table === "category") && (
-            <Field label="Code" value={fields.code || ""} onChange={(value) => set("code", value)} />
-          )}
-          {creating && table !== "brand" && (
-            <Field label="Slug" value={fields.slug || ""} onChange={(value) => set("slug", value)} />
-          )}
-          {creating && table === "brand" && (
-            <Field label="Slug" value={fields.slug || ""} onChange={(value) => set("slug", value)} />
-          )}
-          {table === "brand" ? (
-            <Field label="Name" value={fields.name || ""} onChange={(value) => set("name", value)} />
-          ) : (
-            <Field label="Label" value={fields.label || ""} onChange={(value) => set("label", value)} />
-          )}
-          {table === "category_group" && <Field label="Colour" value={fields.colour || "#e1e2ed"} onChange={(value) => set("colour", value)} />}
-          {(table === "category" || table === "place_type" || table === "facility_type") && creating && (
-            <Field label={table === "category" ? "Group code" : "Category code"} value={fields[table === "category" ? "group_code" : "category_code"] || ""} onChange={(value) => set(table === "category" ? "group_code" : "category_code", value)} />
-          )}
-          {table === "place_type" && <Field label="Geofence metres" value={fields.default_geofence_m || "50"} onChange={(value) => set("default_geofence_m", value)} />}
-          {table === "place_type" && <Field label="Default facilities" value={fields.default_facilities || ""} onChange={(value) => set("default_facilities", value)} />}
-          {table === "place_type" && <Field label="Plug label" value={fields.plug_label || ""} onChange={(value) => set("plug_label", value)} />}
-          {table === "place_type" && <Field label="Map label" value={fields.plug_map_label || ""} onChange={(value) => set("plug_map_label", value)} />}
-          {table === "place_type" && <Field label="Plug icon" value={fields.grid_icon || ""} onChange={(value) => set("grid_icon", value)} />}
-          {table === "place_type" && <Field label="Order weight" value={fields.grid_sort || ""} onChange={(value) => set("grid_sort", value)} />}
-          {table === "place_type" && <Field label="Empty hint" value={fields.empty_hint || ""} onChange={(value) => set("empty_hint", value)} />}
-          {table === "brand" && <Field label="Aliases" value={fields.aliases || ""} onChange={(value) => set("aliases", value)} />}
-          {table === "brand" && <Field label="Add logo" value={fields.logo_url || ""} onChange={(value) => set("logo_url", value)} />}
-          {table === "brand" && <Field label="Used for" value={fields.place_types || "gas_station"} onChange={(value) => set("place_types", value)} />}
-          <label className="block text-xs font-semibold text-slate-700">
-            Reason *
-            <textarea className="mt-1 w-full rounded-lg border border-slate-200 p-2 text-sm" rows={3} value={reason} onChange={(event) => setReason(event.target.value)} />
+      <Popup title={title} band={band} side full width={600} busy={busy} onClose={onClose} footer={<>
+        <button type="button" className="pm-btn pm-notphone" disabled={busy} onClick={onClose}>Cancel</button>
+        <button type="button" className="pm-btn pm-btn-main" disabled={busy || !changed || Boolean(problem) || reason.trim().length < 10} onClick={() => onSave({ ...body, reason: reason.trim() })}>{busy ? "Saving…" : "Save"}</button>
+      </>}>
+        <Text label="Name *" value={form.name} onChange={(name) => set({ name })} />
+        {table === "category" || table === "place_type" || table === "facility_type" ? (
+          <label className="pm-field"><span>Sits in *</span>
+            <span className="pm-typebox">
+              <PlaceIcon name={parentPicture || KIND_ICON[table === "category" ? "category_group" : "category"]} colour={colour} size="peek" />
+              <select value={form.parent} onChange={(event) => set({ parent: event.target.value })}>
+                <option value="">Choose</option>
+                {table === "category" ? tree.groups.filter((row) => row.active || row.code === first.parent).map((row) => <option key={row.code} value={row.code}>{row.label}</option>)
+                  : tree.groups.filter((row) => row.active).map((row) => <optgroup key={row.code} label={row.label}>{tree.categories.filter((one) => one.group_code === row.code && (one.active || one.code === first.parent)).map((one) => <option key={one.code} value={one.code}>{one.label}</option>)}</optgroup>)}
+              </select>
+            </span>
           </label>
-          <p className="text-[11px] text-slate-500">A save needs a reason of at least 10 characters. Match profile stays locked.</p>
-          {error && <p className="text-xs text-red-700">{error}</p>}
-        </div>
-        <div className="flex justify-end gap-2 border-t border-slate-200 px-6 py-4">
-          <button type="button" className="rounded-lg px-4 py-2 text-sm text-slate-600" onClick={onClose}>Cancel</button>
-          <button type="button" disabled={!ready} className="rounded-lg bg-[#316bf3] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50" onClick={() => onSave(fields, reason.trim())}>
-            Save
-          </button>
-        </div>
-      </aside>
+        ) : null}
+        {table === "category_group" ? (
+          <div className="pm-field"><span id="pm-colours">Colour</span>
+            <div className="pm-swatches" role="group" aria-labelledby="pm-colours">
+              {[...GROUP_COLOURS, ...(GROUP_COLOURS.some(([one]) => one === first.colour.toLowerCase()) ? [] : [[first.colour, "Its own colour"]])].map(([one, name]) => (
+                <button key={one} type="button" aria-label={name} title={name} aria-pressed={form.colour.toLowerCase() === one.toLowerCase()} style={{ background: one }} onClick={() => set({ colour: one })}>{form.colour.toLowerCase() === one.toLowerCase() ? <Check size={20} strokeWidth={3} aria-hidden="true" /> : null}</button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+        {table === "place_type" ? <>
+          <div className="pm-field"><span>Circle around the pin</span>
+            <div className="pm-slide">
+              <input type="range" aria-label="Circle around the pin" min={10} max={500} step={10} value={Math.min(500, Math.max(10, Number(form.circle) || 10))} onChange={(event) => set({ circle: event.target.value })} />
+              <input inputMode="numeric" aria-label="Circle in metres" value={form.circle} onChange={(event) => set({ circle: event.target.value.replace(/\D/g, "").slice(0, 4) })} /><b>m</b>
+            </div>
+          </div>
+          <div className="pm-field"><span id="pm-usual">Usual facilities</span>
+            <div className="pm-chipset" role="group" aria-labelledby="pm-usual">
+              {form.facilities.map((one) => {
+                const label = tree.facilityTypes.find((row) => row.slug === one)?.label || one;
+                return <span key={one} className="pm-pickchip pm-dropchip"><PlaceIcon name={iconFor("facility_type", one)} size="peek" />{label}<button type="button" aria-label={`Remove ${label}`} onClick={() => set({ facilities: form.facilities.filter((slugOne) => slugOne !== one) })}><X size={18} aria-hidden="true" /></button></span>;
+              })}
+              <button type="button" className="pm-pickchip" onClick={() => { setExtra(""); setOpen("facility"); }}><Plus size={18} aria-hidden="true" />Add</button>
+            </div>
+          </div>
+          <div className="pm-plugbox" role="group" aria-label="On Roam Plug">
+            <h3>On Roam Plug</h3>
+            <button type="button" className="pm-toggle" role="switch" aria-checked={form.onPlug} onClick={() => setForm((now) => (now.onPlug ? { ...now, onPlug: false } : turnOnPlug(tree, now)))}><span className="pm-grow">Show as a filter</span><i aria-hidden="true" /></button>
+            {form.onPlug ? <>
+              <div className="pm-two"><Text label="Filter name *" value={form.plugName} onChange={(plugName) => set({ plugName })} /><Text label="Name on the map *" value={form.mapName} onChange={(mapName) => set({ mapName })} /></div>
+              <div className="pm-field"><span id="pm-plugicon">Filter icon *</span>
+                <div className="pm-lineicons" role="group" aria-labelledby="pm-plugicon">
+                  {[...PLUG_ICONS, ...(first.plugIcon && !PLUG_ICONS.some(([one]) => one === first.plugIcon) ? [[first.plugIcon, "Its own icon"]] : [])].map(([one, name]) => <button key={one} type="button" aria-label={name} title={name} aria-pressed={form.plugIcon === one} onClick={() => set({ plugIcon: one })}><span className="material-symbols-outlined" aria-hidden="true">{one}</span></button>)}
+                </div>
+              </div>
+              <Text label="Order *" value={form.order} numeric onChange={(order) => set({ order })} />
+              <label className="pm-field"><span>When nothing is found</span><textarea rows={2} value={form.nothing} onChange={(event) => set({ nothing: event.target.value })} /></label>
+            </> : null}
+          </div>
+        </> : null}
+        {table === "brand" ? <>
+          <Text label="Also called" value={form.aliases} placeholder="Names with commas between" onChange={(aliases) => set({ aliases })} />
+          <Text label="Logo link" value={form.logo} placeholder="https://" onChange={(logo) => set({ logo })} />
+          <div className="pm-field"><span id="pm-usedfor">Used for</span>
+            <div className="pm-chipset" role="group" aria-labelledby="pm-usedfor">{typeRows.map((row) => { const on = form.types.includes(row.slug); return <button key={row.slug} type="button" className="pm-pickchip" aria-pressed={on} onClick={() => set({ types: on ? form.types.filter((one) => one !== row.slug) : [...form.types, row.slug] })}><PlaceIcon name={iconFor("place_type", row.slug)} colour={typeTint(row.slug)} size="peek" />{row.label}</button>; })}</div>
+          </div>
+        </> : null}
+        <ReasonField value={reason} onChange={setReason} />
+        {hint ? <p className="pm-warn" role="status">{hint}</p> : null}
+        {error ? <p className="pm-error" role="alert">{error}</p> : null}
+      </Popup>
+      {open === "picture" ? <PicturePicker value={picture} name={form.name.trim() || `New ${TITLES[table]}`} colour={colour} used={used} onClose={() => setOpen(null)} onPick={(icon) => { set({ icon }); setOpen(null); }} /> : null}
+      {open === "facility" ? (
+        <Popup title="Add a facility" kind="facility_type" width={480} onClose={() => setOpen(null)} footer={<>
+          <button type="button" className="pm-btn pm-notphone" onClick={() => setOpen(null)}>Cancel</button>
+          <button type="button" className="pm-btn pm-btn-main" disabled={!extra} onClick={() => { set({ facilities: [...form.facilities, extra] }); setOpen(null); }}>Add</button>
+        </>}>
+          <PickList label="Find a facility" value={extra} onChange={setExtra} rows={tree.facilityTypes.filter((row) => row.active && !form.facilities.includes(row.slug)).map((row) => ({ id: row.slug, name: row.label, picture: <PlaceIcon name={iconFor("facility_type", row.slug)} size="small" /> }))} />
+        </Popup>
+      ) : null}
     </>
   );
 }
 
-function Field({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
-  return (
-    <label className="block text-xs font-semibold text-slate-700">
-      {label}
-      <input className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-normal" value={value} onChange={(event) => onChange(event.target.value)} />
-    </label>
-  );
+function Text({ label, value, placeholder, numeric, onChange }: { label: string; value: string; placeholder?: string; numeric?: boolean; onChange: (value: string) => void }) {
+  return <label className="pm-field"><span>{label}</span><input value={value} placeholder={placeholder} inputMode={numeric ? "numeric" : undefined} onChange={(event) => onChange(event.target.value)} /></label>;
 }

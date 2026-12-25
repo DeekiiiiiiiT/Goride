@@ -1,0 +1,506 @@
+ROAM DOMINION — PLACES AND MAPS FULL DESIGN PROMPT (GOOGLE STITCH) — DESKTOP
+
+HOW TO USE THIS FILE
+- Start a NEW Stitch project, choose "Web" and the Balanced mode.
+- First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (it holds Screens 1 and 2).
+- Then paste ONE screen block at a time (Screen 3, then Screen 4, …). Count the drawings as you go: 36 in total.
+- Good batches: Screens 1–18 (Home, Places, Review), then Screens 19–36 (Map, pins, files, categories, shared states).
+- Never paste the last section ("FOR CLAUDE/THE BUILDER — DO NOT PASTE").
+
+
+==================== FIRST PASTE ====================
+
+Roam Dominion - Places and Maps (desktop):
+
+Dominion is Roam's console for master data. This section holds Jamaica's map and every place the Roam apps can find: gas stations, toll plazas, restaurants, pharmacies, hospitals and beaches. Roam staff add places, check their pins, decide on suggestions from app users, and keep the borders of parishes, towns and communities right. The feel is a modern travel and maps app crossed with a crisp work tool: bright, colourful, friendly and fast to scan, with a colour picture on everything people look for. Generous spacing, soft elevation, bold numbers, consumer-grade polish. Desktop web, 1440 px wide, light mode. Make each screen tall enough to show everything, no inner scrolling. Draw only the screens asked for in this message.
+
+BRAND IDENTITY (theme: Dominion Places)
+- Canvas: a soft diagonal gradient from pale blue #f1f6ff through #f6faf9 to warm cream #fff7ee. Bright, airy and modern.
+- Light colours: cards #ffffff; raised boxes (inputs, chips, map toolbars) #f3f6fb; quiet lines #dbe3ef; button and input borders #6b7a90; text #101a2e; soft text #4a5a72; main blue #1d4ed8 with white text (hover #1e40af); soft blue #e4edff; good green #0f6b3f on #dcf5e7; waiting amber #92400e on #fef3c7; problem rose #be123c on #ffe4e6; dimmed page behind pop-ups rgba(15,23,42,0.45).
+- Dark colours (same parts, for later): canvas #0a1222 → #0b1720 → #17140f; cards #121c2f; raised #1a263d; lines #293852; borders #8596b0; text #e9eff9; soft text #aebbd0; main #8db4ff with #0a1730 text; soft blue #1d3159; good #6ee7a8 on #12382a; problem #fda4af.
+- Group colours (tint behind a place's picture and in its header band): Road & Automotive peach #ffe6cc; Food, Drink & Social green #d5e8d4; Retail & Daily Supplies yellow #fff2cc; Services & Emergency pink #f8cecc; Travel, Infrastructure & Nature lilac #e1d5e7; everything else pale blue #dbe6ff.
+- Type: headings and numbers "Plus Jakarta Sans" (page title 34 px extra bold, card titles 20 px bold, row titles 16 px bold); body "Inter" 15 px; small text 13 px. Numbers use tabular figures. No monospace fonts.
+- Cards and panels: white, 20 px rounded, 24 px padding, a thin #dbe3ef line and a soft shadow 0 12px 32px -16px rgba(16,26,46,0.18).
+- Picture tiles: 44 px rounded square (13 px corners) with a 28 px picture; big tile 72 px with a 48 px picture in headers.
+- List rows: 68 px tall, 14 px rounded, a picture tile on the left, bold title with one soft line under it, chips on the right, then a chevron. The chosen row is soft blue #e4edff with a 2 px #1d4ed8 border.
+- Number cards: a row of white cards, each with a 44 px picture tile, a big number (28 px extra bold) and a short label.
+- Chips: full pills, 13 px semibold: good = #0f6b3f on #dcf5e7; waiting = #92400e on #fef3c7; problem = #be123c on #ffe4e6; quiet = #4a5a72 on #f3f6fb.
+- Buttons: 44 px tall, 12 px rounded. Primary = solid #1d4ed8 with white text; secondary = white with a 1.5 px #6b7a90 border; danger = white with #be123c text and border. Every action is a visible button, never a text link. One primary button per screen. Round 44 px icon buttons for three dots, close, zoom and filters.
+- Side panels slide in from the right, 560 px wide, 24 px rounded on the left, with a header band in the place's group colour holding the 72 px picture tile, the name and the chips. Pop-ups are centred white cards, 24 px rounded, over the dimmed page.
+- Dominion frame: a dark slate side menu on the left, 260 px, #0f1b2d, with "Dominion" and "Roam Admin Console" at the top and soft white line-icon items: Overview, Vehicles, Places and Maps (selected: solid #1d4ed8 pill, folded-map line icon), Fuel, Tolls, Tax, then Apps, Staff and roles, Activity log, Settings. A white top bar with a rounded search "Search anything…", a moon icon and the round avatar "DT".
+- Section tabs: under the page title, a white pill bar with a line icon before each word: "Home" (house), "Places" (map pin), "Review" (inbox, with a small amber count 17), "Categories" (stacked layers), "Map" (folded map), "Pins" (flag), "Map files" (file). The selected tab is a solid #1d4ed8 pill with white text.
+- ICONS, two kinds, never mixed:
+  1. THINGS get a flat, friendly, full-colour picture (like a modern flat emoji) sitting on a soft tinted rounded tile. Never a grey outline for a thing, and never the same picture for two different things:
+     - Place types: Gas station = red fuel pump on peach #ffe6cc; Toll plaza = orange and black striped road barrier on lilac #e1d5e7; Fast food = hamburger on green #d5e8d4; Supermarket = shopping cart on yellow #fff2cc; Pharmacy = red and yellow capsule on yellow #fff2cc; Hospital = white hospital building with a red cross on pink #f8cecc; Beach = beach umbrella on sand on lilac #e1d5e7.
+     - Facilities: Restroom = white toilet; Parking = blue P sign; Dine in = brown wooden chair; Drive-through = white takeout box; Wi-Fi = blue signal bars; ATM = blue ATM sign; Convenience store = small shop front; Air and water = blue water drop. All on pale blue #dbe6ff.
+     - Map areas: Jamaica = blue and green globe; Parish = small white church; Town = city skyline; Community = row of three houses. All on pale blue #dbe6ff.
+     - Map pins: Pin = red triangular flag; Town centre = stone fountain; Landmark = glowing gold star; Junction = traffic light.
+     - Work: Places = red round pushpin; Verified = green check-mark button; Waiting = hourglass with yellow sand; Pin checked = red and white bullseye; On Roam Plug = blue globe with grid lines; Needs attention = yellow warning triangle; Review = blue inbox tray; New place = blue "NEW" button; Found by apps = grey satellite dish; Facility change = gold bellhop bell; Border draft = yellow pencil; Map file = brown package; Quality = gold trophy; Categories = coloured index cards; Brand = yellow label tag.
+  2. CONTROLS get a one-colour line icon, 2 px rounded stroke, in the text colour: search, filter sliders, plus, close, back arrow, three dots, zoom in, zoom out, layers, upload, download, pencil for Edit, chevron.
+- Maps: a soft, stylised map of Jamaica or its streets in pale blue-green #e6f2f1 land, #d7e6f8 sea and white roads. No real map tiles and no logos. Parish borders are 2 px #4a5a72 lines, town borders 1.5 px #8fa0b8, community borders thin dashed #b4c0d2. A chosen area has a 3 px #1d4ed8 border with a light blue fill and a small white name label.
+- Pictures: never draw or generate photos or illustrations of people, faces, hands, cars or company logos. Every photo spot is a plain #f3f6fb rounded box with a thin outline camera icon in the middle.
+- Sample data (use these exact values, never lorem ipsum):
+  - Today is Thu 24 Dec 2026, 10:40 AM. The user is Deeki T, Owner.
+  - Places: 240 in all, 88 verified, 152 waiting. 96 pins checked. 88 show on Roam Plug. By type: Gas station 206, Toll plaza 12, Fast food 8, Supermarket 5, Pharmacy 4, Hospital 3, Beach 2.
+  - Map: 1 country, 14 parishes, 131 towns, 775 communities. 1 border draft. Last published Sat 24 Oct 2026.
+  - Review: 17 waiting, oldest from Sun 20 Dec. New places 9, Found by apps 3, Facility changes 5.
+  - Places used in lists: Harbour Grill Portmore (Fast food · Portmore, Saint Catherine · Verified); Buds Service Station (Gas station · Buds, Saint Catherine · Verified); Portmore Toll Plaza (Toll plaza · Portmore, Saint Catherine · Verified); Bayview Pharmacy (Pharmacy · Montego Bay, Saint James · Waiting · Pin not checked); Mandeville General Hospital (Hospital · Mandeville, Manchester · Verified); Hill Road Gas (Gas station · Mandeville, Manchester · Waiting · No brand); Cedar Fresh Half Way Tree (Supermarket · Half Way Tree, Saint Andrew · Verified); Golden Sands Beach (Beach · Port Antonio, Portland · Verified).
+
+DESIGN PRINCIPLES
+- Little text. A picture, a name and a number say it; no explaining paragraphs.
+- Every card, row, tab and empty screen has its own icon, as listed above.
+- One main job and one blue button per screen.
+- Everything lines up on an 8 px grid; colour comes from the pictures and tiles, not from big coloured blocks.
+- Plain words only. Never show system words, ids or codes, except an "Area code" where a screen asks for it.
+- No people anywhere.
+
+
+SCREEN 1 — Home
+- Section tabs with "Home" selected. Page title "Places and Maps". On the right: soft text "Updated 10:40 AM" and a round refresh button.
+- A row of four number cards: "240 Places" (red round pushpin) with a thin progress bar 37% green and "88 verified"; "88 On Roam Plug" (blue globe with grid lines); "40% Pins checked" (red and white bullseye) with "96 of 240"; "921 Areas on the map" (blue and green globe).
+- Left, two thirds wide: a white card "Needs you" with a count chip "6". Six rows, each with a picture tile, a title, a bold number and a secondary button:
+  1. blue inbox tray, "To review", "Oldest from Sun 20 Dec", 17, button "Review"
+  2. yellow warning triangle, "Verified, pin never checked", "These already show on Roam Plug", 6, button "Open"
+  3. red and white bullseye, "Pins to check", 144, button "Open"
+  4. yellow label tag, "Gas stations with no brand", 21, button "Open"
+  5. small white church, "Only a parish set", "No town or community yet", 34, button "Open"
+  6. yellow pencil, "Border draft to publish", "Half Way Tree", 1, button "Open"
+- Right, one third: a white card "Jamaica map" with a soft map of Jamaica showing all 14 parish borders, then four small tiles in a grid: globe "1 country", white church "14 parishes", city skyline "131 towns", row of houses "775 communities". Under them "Last published 24 Oct" and a secondary button "Open map".
+- Full-width card "Places by type": seven tiles in a row, each with a 72 px picture tile, name and number: red fuel pump "Gas station 206", striped barrier "Toll plaza 12", hamburger "Fast food 8", shopping cart "Supermarket 5", capsule "Pharmacy 4", hospital building "Hospital 3", beach umbrella "Beach 2".
+- Full-width card "Latest changes": four rows with a small tile, text and time: hamburger "Harbour Grill Portmore edited", "9:52 AM"; green check-mark button "Cedar Fresh Half Way Tree verified", "9:15 AM"; blue inbox tray "Review decision", "Wed 23 Dec"; yellow pencil "Border published", "Sat 24 Oct".
+
+
+SCREEN 2 — Places
+- Section tabs with "Places" selected. Page title "Places". On the right: a round three-dot button (Import, Export), and the primary button "Add a place" with a plus icon.
+- A row of five number cards that also filter the list: "240 All" (red round pushpin, selected with a blue border); "88 Verified" (green check-mark button); "152 Waiting" (hourglass); "96 Pins checked" (red and white bullseye); "158 Need attention" (yellow warning triangle).
+- One line with a wide search box "Search name, brand, address or phone" and a secondary button "Filters" with a sliders icon.
+- Under it, a row of picture chips to pick a type: "All types" (selected, soft blue), red fuel pump "Gas station 206", striped barrier "Toll plaza 12", hamburger "Fast food 8", shopping cart "Supermarket 5", capsule "Pharmacy 4", hospital building "Hospital 3", beach umbrella "Beach 2".
+- A white card with a table. Columns: a tick box, Place, Where, Status, To fix, Facilities, Updated, chevron. Headers have small sort arrows. Eight rows, each with its type's picture tile and, under the name, the type:
+  - hamburger, "Harbour Grill Portmore", "Portmore, Saint Catherine", green chip "Verified", nothing to fix, 5, 22 Dec
+  - red fuel pump, "Buds Service Station", "Buds, Saint Catherine", "Verified", nothing to fix, 4, 21 Dec
+  - striped barrier, "Portmore Toll Plaza", "Portmore, Saint Catherine", "Verified", nothing to fix, 2, 18 Dec
+  - capsule, "Bayview Pharmacy", "Montego Bay, Saint James", amber chip "Waiting", rose chip "Pin not checked", 3, 23 Dec
+  - hospital building, "Mandeville General Hospital", "Mandeville, Manchester", "Verified", quiet chip "No phone", 6, 17 Dec
+  - red fuel pump, "Hill Road Gas", "Mandeville, Manchester", "Waiting", rose chips "No brand" and "Pin not checked", 1, 20 Dec
+  - shopping cart, "Cedar Fresh Half Way Tree", "Half Way Tree, Saint Andrew", "Verified", nothing to fix, 7, 24 Dec
+  - beach umbrella, "Golden Sands Beach", "Port Antonio, Portland", "Verified", nothing to fix, 3, 15 Dec
+- Below the table: "1–50 of 240" and round page buttons 1 to 5.
+
+
+END OF FIRST PASTE
+
+
+SCREEN 3 — Place: Details
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Behind: the Places page (title, number cards, table) dimmed.
+- A side panel on the right. Header band in soft green #d5e8d4: a 72 px tile with a hamburger, "Harbour Grill Portmore", "Fast food · Portmore, Saint Catherine", chips "Verified" (green) and "On Roam Plug" (blue globe with grid lines), and a round close button.
+- Tabs with small line icons: "Details" (selected), "Facilities 5", "History".
+- A map card, 220 px tall: soft street map with a hamburger pin in the middle, a dashed blue circle around it and round zoom buttons. A green chip on the map: bullseye picture, "Pin checked".
+- A clean list of facts, each with a small line icon: address "12 Port Henderson Road"; phone "876-555-0142"; website "harbourgrill.example"; brand "Harbour Grill"; area "Jamaica › Saint Catherine › Portmore"; circle around the pin "60 m"; added from "Roam staff"; "Verified 14 Dec · Updated 22 Dec".
+- A small block "Also known as" with quiet chips "HARBOUR GRILL PTMORE" and "Harbour Grill #2".
+- Bottom bar: primary "Edit" with a pencil icon, and a round three-dot button.
+
+
+SCREEN 4 — Place: Facilities
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Behind: the Places page (title, number cards, table) dimmed.
+- A side panel on the right. Header band in soft green #d5e8d4: 72 px tile with a hamburger, "Harbour Grill Portmore", "Fast food · Portmore, Saint Catherine", chips "Verified" and "On Roam Plug", round close button.
+- Tabs: "Details", "Facilities 5" (selected), "History".
+- A grid of five picture tiles, two per row, each a white card with a 44 px tile and a name: brown wooden chair "Dine in"; white takeout box "Drive-through"; white toilet "Restroom"; blue P sign "Parking"; blue signal bars "Wi-Fi".
+- Bottom bar: primary "Edit" with a pencil icon, and a round three-dot button.
+
+
+SCREEN 5 — Place: Prices (gas station)
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Behind: the Places page (title, number cards, table) dimmed.
+- A side panel on the right. Header band in soft peach #ffe6cc: 72 px tile with a red fuel pump, "Buds Service Station", "Gas station · Buds, Saint Catherine", chips "Verified" and "On Roam Plug", round close button.
+- Tabs: "Details", "Facilities 4", "Prices" (selected), "History".
+- Four price cards in a two by two grid, each with a round colour dot, the grade and a big price: green dot "Gasolene 87 J$207.10"; rose dot "Gasolene 90 J$214.80"; gold dot "Auto diesel J$221.40"; blue dot "ULSD J$226.90". Under each: "per litre · 23 Dec".
+- Bottom bar: primary "Open in Fuel" with a fuel pump line icon, and a round three-dot button.
+
+
+SCREEN 6 — Place: History
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Behind: the Places page (title, number cards, table) dimmed.
+- A side panel on the right. Header band in soft yellow #fff2cc: 72 px tile with a capsule, "Bayview Pharmacy", "Pharmacy · Montego Bay, Saint James", amber chip "Waiting", rose chip "Pin not checked", round close button.
+- Tabs: "Details", "Facilities 3", "History" (selected).
+- A timeline with a thin line joining small picture tiles: yellow pencil "Phone changed", "New number from the shop", "Deeki T · Wed 23 Dec, 3:20 PM"; blue "NEW" button "Added from Roam Plug", "2 people · best ±9 m", "Mon 21 Dec, 11:05 AM"; a photo box with a camera outline labelled "Shop front", "Mon 21 Dec".
+- Bottom bar: primary "Verify" with a check icon, secondary "Edit" with a pencil icon, and a round three-dot button.
+
+
+SCREEN 7 — Edit place
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Behind: the Places page (title, number cards, table) dimmed.
+- A wide side panel, 720 px. Title "Edit place", round close button.
+- "Type": a row of picture cards to choose from: hamburger "Fast food" (selected: blue border, small blue check), shopping cart "Supermarket", capsule "Pharmacy", red fuel pump "Gas station", and a card "More types" with a grid line icon.
+- Fields, two per row, labels above: "Name" Harbour Grill Portmore; "Brand" Harbour Grill (with a yellow label tag picture and a down arrow); "Address" 12 Port Henderson Road; "Phone" 876-555-0142; "Website" harbourgrill.example; "Circle around the pin" 60 m.
+- "Pin": a street map, 240 px tall, with a hamburger pin that can be dragged, a dashed blue circle, and a white label "Portmore, Saint Catherine".
+- "Facilities": a small search box and a wrap of toggle chips with pictures. On (soft blue with a check): chair "Dine in", takeout box "Drive-through", toilet "Restroom", P sign "Parking", signal bars "Wi-Fi". Off (white): ATM sign "ATM", shop front "Convenience store", water drop "Air and water". A secondary button "Show all 44".
+- "Reason for this change": a text box with "Drive-through opened this week".
+- Bottom bar: secondary "Cancel", primary "Save".
+
+
+SCREEN 8 — Add a place
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Behind: the Places page (title, number cards, table) dimmed.
+- A large centred pop-up, 960 px wide. Title "Add a place", round close button. Two columns.
+- Left column: "What is it?" with a grid of picture cards, three per row: red fuel pump "Gas station", striped barrier "Toll plaza", hamburger "Fast food", shopping cart "Supermarket", capsule "Pharmacy" (selected: blue border and small check), hospital building "Hospital", beach umbrella "Beach", and "More types". Then fields: "Name" Seaview Pharmacy; "Brand" None; "Phone" 876-555-0177; "Website" empty with the hint "Optional".
+- Right column: "Where is it?" with a search box "Search an address" and a street map, 300 px tall, with a capsule pin, a dashed blue circle and a green label "Ocho Rios, Saint Ann". Field "Address" 4 Main Street. Then "Facilities": toggle chips with pictures: toilet "Restroom" (on), P sign "Parking" (on), ATM sign "ATM" (off), signal bars "Wi-Fi" (off).
+- Bottom bar: secondary "Cancel", secondary "Save for later", primary "Save and verify".
+
+
+SCREEN 9 — Not ready yet
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Behind: the Places page (title, number cards, table) dimmed.
+- A small centred pop-up, 520 px. At the top a 72 px tile on amber #fef3c7 with a yellow warning triangle. Title "Not ready to verify". Under it: red fuel pump tile, "Hill Road Gas", "Mandeville, Manchester".
+- Three check rows: green check circle "On the map"; rose cross circle "Brand missing" with a small secondary button "Pick brand"; rose cross circle "Pin not checked" with a small secondary button "Check pin".
+- Bottom: secondary "Close", and a primary "Verify" shown pale and disabled.
+
+
+SCREEN 10 — Join two places
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Behind: the Places page (title, number cards, table) dimmed.
+- A centred pop-up, 820 px wide. Title "Same place twice?", round close button.
+- A small street map across the top with two shopping-cart pins 18 m apart, a dashed line between them and a label "18 m".
+- Two big cards side by side, each with a shopping cart tile. Left, selected (blue border, blue chip "Keep this one"): "Cedar Fresh Half Way Tree", "Verified", "7 facilities · 3 other names". Right (quiet chip "Joins into it"): "Cedar Fresh Supermarket", "Waiting", "2 facilities · 1 photo". Between them a round swap button with two arrows.
+- One line: "Names, facilities and history move over." A text box "Reason" with "Same shop, added twice".
+- Bottom: secondary "Not the same place", primary "Join them".
+
+
+SCREEN 11 — Filters
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Behind: the Places page (title, number cards, table) dimmed.
+- A side panel, 420 px. Title "Filters", round close button.
+- "Status" as chips with small pictures: green check-mark button "Verified", hourglass "Waiting" (selected), satellite dish "Found by apps", then plain chips "Closed", "Rejected", "Duplicate", "Problem".
+- "To fix" as rows with a picture tile, a name and a tick box: bullseye "Pin not checked" (ticked), yellow warning triangle "Verified, pin never checked", label tag "No brand", phone line icon "No phone", white church "Only a parish set", signpost line icon "Parish doesn't match address", globe "Outside Jamaica".
+- "Parish": a drop-down box with a small white church, "Saint James". "Brand": a drop-down box with a yellow label tag, "Any". "Added from": chips "Any" (selected), "Roam staff", "Roam Fleet", "Roam Plug", "A file". "Pin": chips "Any" (selected), "Checked", "Moved", "Not checked".
+- Bottom: secondary "Clear", primary "Show 9 places".
+
+
+SCREEN 12 — Places picked
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Section tabs with "Places" selected. Page title "Places", the primary button "Add a place" and a round three-dot button on the right.
+- Search box, "Filters" button, and the row of type chips with pictures ("Gas station 206" selected with its red fuel pump).
+- The table with five gas station rows, all with a red fuel pump tile: "Hill Road Gas", "Junction Fuel Stop", "Linstead Main Gas", "Buds Service Station", "Bog Walk Service Station". The first three are ticked, with a soft blue row colour; those three have the amber chip "Waiting" and the rose chip "No brand".
+- A floating white bar at the bottom centre with a strong shadow: a blue round "3", "places picked", then buttons with line icons: "Set brand", "Pins are right", "Verify", "Change type", "Facilities", "Join", and a round close button.
+
+
+SCREEN 13 — Change many places
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Behind: the Places page with three ticked gas station rows, dimmed.
+- A centred pop-up, 560 px. A 72 px tile on peach #ffe6cc with a yellow label tag. Title "Set brand on 3 places", round close button.
+- A search box "Find a brand", then a list of brand rows with plain round letter tiles, no logos: "C" Coastline Fuels (selected, blue check), "F" Fairway Gas, "I" Independent, "N" Northside Petroleum.
+- The three places as small chips with a red fuel pump: "Hill Road Gas", "Junction Fuel Stop", "Linstead Main Gas".
+- "Reason": a text box with "Signs checked on site".
+- Bottom: secondary "Cancel", primary "Set on 3 places".
+
+
+SCREEN 14 — Import places
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Behind: the Places page (title, number cards, table) dimmed.
+- A large centred pop-up, 900 px. Title "Import places", round close button. A step line with three numbered circles: "Choose file" (green check), "Check" (current, blue), "Done".
+- A file card: spreadsheet line icon, "new-places.csv", "24 rows", and a secondary button "Choose another file".
+- Three count chips: green "21 ready", amber "2 already here", rose "1 to fix".
+- A table: Place, Parish, Result. Rows with picture tiles: beach umbrella "Lime Bay Beach", "Saint Mary", green "Ready"; hamburger "Corner Pot Cookshop", "Clarendon", green "Ready"; capsule "Bayview Pharmacy", "Saint James", amber "Already here"; shopping cart "Valley Mini Mart", "Clarendon", green "Ready"; hospital building "Hillside Clinic", "—", rose "Pin is outside Jamaica".
+- One line with a yellow warning triangle: "Fix 1 row in the file, then choose it again."
+- Bottom: secondary "Cancel", primary "Save places" shown pale and disabled.
+
+
+SCREEN 15 — Review: new place
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Section tabs with "Review" selected. Page title "Review". On the right: secondary button "Coverage" with a bar chart line icon, a round refresh button and a round three-dot button.
+- A row of four filter cards with pictures: blue inbox tray "All 17" (selected), blue "NEW" button "New places 9", grey satellite dish "Found by apps 3", gold bellhop bell "Facility changes 5".
+- Left column, 440 px: a search box, a round filter button, and six rows, each with a tick box, a picture tile, a name, a soft line and one chip:
+  - hamburger, "Sunrise Jerk Stop", "Ocho Rios · 4 days", green "Looks right" (selected, blue border)
+  - shopping cart, "Cedar Fresh Supermarket", "Half Way Tree · 3 days", amber "Maybe a copy"
+  - gold bellhop bell, "Bayview Pharmacy", "Add Restroom · 3 days", quiet "2 people"
+  - red fuel pump, "Linstead North Gas", "Found by apps · 2 days", quiet "1 person"
+  - beach umbrella, "Palm Cove Beach", "Lucea · 1 day", rose "Check closely"
+  - gold bellhop bell, "Mandeville General Hospital", "Remove ATM · today", quiet "1 person"
+- Right, the open item in one big white card. Header band in soft green #d5e8d4: 72 px hamburger tile, "Sunrise Jerk Stop", "Fast food · Ocho Rios, Saint Ann", chip "1 of 17".
+  - A green strip: check icon, "Looks right: 4 people, best ±6 m".
+  - Side by side: a street map with a hamburger pin and four small blue dots close together, and a photo box with a camera outline labelled "Shop front". Under the map a secondary button "Street View".
+  - Fields: "Name" Sunrise Jerk Stop; "Type" with a hamburger, Fast food, and a down arrow; facts with line icons: hours "10 AM – 9 PM", phone "876-555-0119".
+  - Small facility chips with pictures: chair "Dine in", takeout box "Drive-through".
+  - Bottom bar: danger "Reject", secondary "Join to another place", secondary "Skip", primary "Approve" with a check icon.
+
+
+SCREEN 16 — Review: facility change
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Section tabs with "Review" selected. Page title "Review", secondary button "Coverage" on the right.
+- Four filter cards: blue inbox tray "All 17", blue "NEW" button "New places 9", grey satellite dish "Found by apps 3", gold bellhop bell "Facility changes 5" (selected).
+- Left column: five rows with a gold bellhop bell tile: "Bayview Pharmacy", "Add Restroom" (selected, blue border); "Mandeville General Hospital", "Remove ATM"; "Golden Sands Beach", "Add Parking"; "Harbour Grill Portmore", "Add ATM"; "Buds Service Station", "Add Air and water".
+- Right, the open item. Header band in soft yellow #fff2cc: 72 px capsule tile, "Bayview Pharmacy", "Pharmacy · Montego Bay, Saint James", chip "1 of 5".
+  - A big centred before and after: on the left a card "Now" with small tiles P sign "Parking" and ATM sign "ATM"; an arrow; on the right a card "After" with the same two plus a larger tile, white toilet "Restroom", outlined in green with a green plus.
+  - A line with small line icons: "2 people said this · Mon 21 Dec".
+  - Bottom bar: danger "Reject", secondary "Skip", primary "Add Restroom" with a check icon.
+
+
+SCREEN 17 — Join to a place on the map
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Behind: the Review page (filter cards, list on the left, open item on the right) dimmed.
+- A centred pop-up, 860 px. Title "Which place is it?", round close button. Under it the new one: shopping cart tile, "Cedar Fresh Supermarket", "Half Way Tree · 3 people".
+- Left: a street map with a blue pin for the new one and three numbered pins around it.
+- Right: a search box "Search places", a small heading "Nearby", then three choice cards with a radio circle: shopping cart "Cedar Fresh Half Way Tree", "18 m away · Verified" (selected, blue border); capsule "Hope Road Pharmacy", "64 m away · Waiting"; hamburger "Harbour Grill Half Way Tree", "120 m away · Verified".
+- Bottom: secondary "Cancel", primary "Join to Cedar Fresh Half Way Tree".
+
+
+SCREEN 18 — Coverage
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Section tabs with "Review" selected. A back button "Review" with a left arrow, then the page title "Coverage".
+- Three number cards: green check-mark button "88 Verified", hourglass "152 Waiting", small white church "14 of 14 parishes covered".
+- Left, half width: a white card with a soft map of Jamaica, each parish filled in a shade of blue, darker = more verified places, with parish names and a small scale "0 to 18".
+- Right, half width: a white card with 14 rows. Each has the parish name, a two-colour bar (blue verified, pale amber waiting) and two numbers: Saint Catherine 18 and 25; Saint Andrew 17 and 21; Kingston 11 and 11; Saint James 9 and 13; Clarendon 7 and 13; Manchester 6 and 12; Saint Ann 6 and 11; Westmoreland 4 and 10; Saint Elizabeth 3 and 9; Trelawny 2 and 6; Saint Mary 2 and 7; Portland 1 and 5; Saint Thomas 1 and 5; Hanover 1 and 4. A small key at the top: blue "Verified", amber "Waiting". Each row ends with a chevron.
+- Saint Catherine is open, showing its types under it: red fuel pump "Gas station 36", striped barrier "Toll plaza 4", hamburger "Fast food 2", shopping cart "Supermarket 1", and a secondary button "Open places".
+
+
+SCREEN 19 — Map
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Section tabs with "Map" selected. Page title "Jamaica map" with a green chip "Live". On the right a three-way switch with line icons: "Map" (selected), "List", "Checks".
+- Left, two thirds: a big map card, 640 px tall, showing the whole of Jamaica with all 14 parish borders and names. Floating on it: at the top left a white search box "Search a parish, town, community or code"; at the top right a small switch "Map / Satellite"; at the right edge round buttons zoom in, zoom out, fit to Jamaica and full screen; at the bottom left a round "Layers" button with an open white card: tick boxes "Parishes" (on), "Towns" (on, "zoom in"), "Communities" (off, "zoom in more"), "Pins" (off).
+- Right, one third: a white panel. Header band in pale blue #dbe6ff: 72 px tile with a blue and green globe, "Jamaica". Three small tiles: white church "14 parishes", city skyline "131 towns", row of houses "775 communities".
+  - 14 rows with a white church tile, the name and a soft line: Kingston "3 towns · 28 communities"; Saint Andrew "14 · 102"; Saint Thomas "8 · 48"; Portland "7 · 46"; Saint Mary "10 · 57"; Saint Ann "11 · 63"; Trelawny "6 · 41"; Saint James "8 · 56"; Hanover "6 · 38"; Westmoreland "9 · 52"; Saint Elizabeth "10 · 58"; Manchester "10 · 55"; Clarendon "14 · 61"; Saint Catherine "15 · 70". Write "towns" and "communities" on every row.
+- Below, a full-width card "Latest border changes": three rows: city skyline "Half Way Tree", amber chip "Draft 2", "Wed 23 Dec"; white church "Kingston", green chip "Live 1", "Sat 24 Oct"; city skyline "Spanish Town", green chip "Live 1", "Sat 24 Oct".
+
+
+SCREEN 20 — Map: an area picked
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Section tabs with "Map" selected. Page title "Jamaica map", green chip "Live", the switch "Map" (selected), "List", "Checks".
+- Left, two thirds: the map zoomed in on Saint Andrew with town borders. Half Way Tree has a thick #1d4ed8 border, a light blue fill and a white name label. The same floating search box, Map / Satellite switch, zoom buttons and "Layers" button.
+- Right, one third: a white panel. Header band in pale blue #dbe6ff: a round back arrow, 72 px tile with a city skyline, "Half Way Tree", "Town in Saint Andrew". Under it a small path of pills: "Jamaica", "Saint Andrew", "Half Way Tree".
+  - Two chips: green "Live 1" and amber "Draft 2 waiting".
+  - Facts in a two by two grid: "6.42 km²" Size; "1,284" Border points; "9" Communities; "JM0601" Area code with a small copy icon.
+  - "Used by": three small tiles with a number: red round pushpin "11 places", orange motor scooter "1 Rush area", red triangular flag "1 pin".
+  - "Communities": nine rows with a small row-of-houses tile: Half Way Tree, Eastwood Park, Hagley Park, Maxfield Park, Molynes Gardens, New Kingston, Richmond Park, Trafalgar Park, Whitehall Avenue.
+  - Bottom: primary "Edit border" with a pencil icon.
+
+
+SCREEN 21 — Map: list
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Section tabs with "Map" selected. Page title "Jamaica map", the switch "Map", "List" (selected), "Checks".
+- Three filter cards with pictures: white church "14 Parishes", city skyline "131 Towns" (selected), row of houses "775 Communities".
+- One line: search box "Search name or code", a drop-down with a small white church "Saint Andrew", and two toggle chips "Has a draft" and "Shared name".
+- A white table card. Columns: Town, Parish, Size, Border points, Communities, Border, Updated, chevron. Seven rows, each with a city skyline tile: "Half Way Tree", Saint Andrew, 6.42 km², 1,284, 9, amber "Draft 2", 23 Dec; "Constant Spring", 9.10 km², 1,040, 8, green "Live 1", 24 Oct; "Cross Roads", 2.86 km², 612, 5; "Gordon Town", 31.20 km², 1,905, 11; "Papine", 7.75 km², 988, 7; "Red Hills", 14.60 km², 1,377, 10; "Stony Hill", 22.40 km², 1,610, 9. All Saint Andrew; the last six are "Live 1" and 24 Oct.
+- Footer "7 of 14 towns in Saint Andrew" and a secondary button "Show more".
+
+
+SCREEN 22 — Map: checks
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Section tabs with "Map" selected. Page title "Jamaica map", the switch "Map", "List", "Checks" (selected).
+- A wide white card at the top: 72 px tile with a gold trophy, "Borders are clean", "Checked today, 1:20 AM", and a green ring showing "100%".
+- Six check cards in a grid, three per row, each with a line icon on a tinted tile, a name and a big number: broken shape "Broken shape 0" with a green check; missing link "No parent area 0" with a green check; dots "Too many points 0" with a green check; box with an arrow leaving it "Outside its parent 0" with a green check; two overlapping squares "Overlaps a neighbour 0" with a green check; two name tags "Shared name 71" with an amber number (selected, blue border).
+- A white card "Shared name", with a search box. Six rows with a row-of-houses tile, the name, where, and a secondary button "Open": "Bellevue", "Saint Andrew and Portland"; "Friendship", "Saint Thomas and Westmoreland"; "Mount Pleasant", "Portland and Saint Mary"; "Prospect", "Hanover and Saint Thomas"; "Retreat", "Saint Mary and Westmoreland"; "Springfield", "Clarendon and Saint James". Footer "6 of 71" and a secondary button "Show more".
+
+
+SCREEN 23 — Border editor
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- No section tabs on this screen. A slim header: round back arrow, 44 px city skyline tile, "Half Way Tree", "Town in Saint Andrew", amber chip "Draft 2 not live".
+- Left, three quarters: a tall map card, 720 px. Half Way Tree with two borders: the live one a solid #4a5a72 line, the draft a thick #1d4ed8 line with small round white handles and a light blue fill. Neighbour towns are pale with soft names. Floating on the map: a switch "Live", "Draft", "Both" (selected); a switch "Detail: Full, Medium (selected), Light"; round buttons zoom in, zoom out, fit and full screen; a small key: grey line "Live", blue line "Draft".
+- Right, one quarter: a white panel.
+  - "Versions": three rows with a dot: amber "Draft 2", "Drawn here · Wed 23 Dec", with a small danger button "Discard"; green "Live 1", "Official map file · Sat 24 Oct"; grey "Old 0", "First template · Fri 23 Oct".
+  - "Checks": five rows with an icon and a value: green check "Shape is good"; amber triangle "Overlaps Cross Roads 1.6%"; green check "Outside Saint Andrew 0.4%"; plain "Size change +2.1%"; plain "1,312 points".
+  - Two secondary buttons with line icons: "Draw again" and "Upload a shape".
+  - Primary at the bottom: "Publish".
+
+
+SCREEN 24 — Publish a border
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Behind: the border editor with the map and the versions panel, dimmed.
+- A centred pop-up, 600 px. 72 px pale blue tile with a city skyline. Title "Publish Half Way Tree?", soft line "Every app starts using this border", round close button.
+- A small before and after: two map thumbnails with an arrow between, "Live 1" and "Draft 2".
+- "What changes": rows with a picture tile and a number: ruler line icon "Size +2.1%"; red round pushpin "2 places move here", "Cedar Fresh Half Way Tree, Hope Road Pharmacy"; orange motor scooter "0 Rush areas", "0 of 14 shops move".
+- An amber box with a yellow warning triangle and one tick box, ticked: "Overlaps Cross Roads by 1.6%".
+- A field "Type Half Way Tree to publish" with "Half Way Tree" typed in.
+- Bottom: secondary "Cancel", primary "Publish".
+
+
+SCREEN 25 — Pins
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Section tabs with "Pins" selected. Page title "Map pins". Primary button "Add a pin" with a plus icon.
+- One line: search box "Search pins", then picture chips: "All 6" (selected), stone fountain "Town centre 4", gold star "Landmark 1", traffic light "Junction 1"; and a round filter button.
+- Left, 460 px: a white card with six rows, each with a picture tile, name, area and chevron: stone fountain "Spanish Town", "Saint Catherine" (selected, blue border); fountain "Portmore", "Saint Catherine"; fountain "Old Harbour", "Saint Catherine"; fountain "Linstead", "Saint Catherine"; gold star "Rose Hall", "Saint James"; traffic light "Three Miles", "Saint Andrew" with a quiet chip "Retired".
+- Right: a tall map of Jamaica with six pins, each a round white pin holding its small picture. Spanish Town is larger with a white label and a blue ring. Round zoom buttons.
+
+
+SCREEN 26 — Edit a pin
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Behind: the Map pins page (list on the left, map of Jamaica on the right) dimmed.
+- A side panel, 560 px. Header band in pale blue #dbe6ff: 72 px tile with a stone fountain, "Spanish Town", "Town centre · Saint Catherine", round close button.
+- A street map, 280 px tall, with a fountain pin that can be dragged and a green label "Inside Jamaica".
+- "Kind": three picture cards: stone fountain "Town centre" (selected, blue border), gold star "Landmark", traffic light "Junction".
+- Field "Name" Spanish Town. Two small fields "Latitude" 17.9961 and "Longitude" −76.9547.
+- A switch row "Show this pin", turned on.
+- "Reason for this change": "Moved to the square".
+- Bottom: secondary "Cancel", primary "Save".
+
+
+SCREEN 27 — Map files
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Section tabs with "Map files" selected. Page title "Map files".
+- A large white upload card with a dashed #6b7a90 border: 72 px tile with a brown package, "Upload a map file", soft line "Borders for many areas at once (.geojson)", and the primary button "Choose file" with an upload icon.
+- A white card "Past files" with three rows, each with a brown package tile, the file name, the date, a result chip and a chevron: "parishes-2026-12.geojson", "Wed 23 Dec, 2:10 PM", rose "1 broken"; "towns-saint-ann.geojson", "Sat 24 Oct, 11:30 AM", green "All matched"; "communities-portland.geojson", "Sat 24 Oct, 10:05 AM", amber "2 unknown".
+
+
+SCREEN 28 — Check a map file
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Section tabs with "Map files" selected. Page title "Map files".
+- A white card. A step line with three numbered circles: "Choose file" (green check), "Check" (current, blue), "Save drafts". A brown package tile, "parishes-2026-12.geojson", "14 areas", and a secondary button "Choose another file".
+- Three count cards: green check "12 good", amber question mark "1 unknown", rose broken shape "1 broken" (selected, rose border).
+- A table: Area, Kind, Result, Size change, Outside parent, Overlap. Five rows with a white church tile: "Kingston", Parish, green "Good", +0.2%, 0%, None; "Saint Andrew", Parish, green "Good", +0.1%, 0%, None; "Portland", Parish, rose "Shape crosses itself", —, —, —; "Hanover", Parish, green "Good", 0%, 0%, None; "Unknown area", —, amber "Not on our map", —, —, —.
+- A line with a yellow warning triangle: "Fix the broken area, then choose the file again."
+- Bottom right: primary "Save as drafts" shown pale and disabled.
+
+
+SCREEN 29 — A past map file
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Behind: the Map files page (upload card and list of past files) dimmed.
+- A side panel, 560 px. Header band in pale blue #dbe6ff: 72 px brown package tile, "towns-saint-ann.geojson", "Sat 24 Oct, 11:30 AM", green chip "All matched", round close button.
+- Three tabs with numbers: "Good 11" (selected), "Unknown 0", "Broken 0".
+- Six rows with a city skyline tile, the name and a green check: Ocho Rios, Saint Ann's Bay, Brown's Town, Runaway Bay, Discovery Bay, Claremont. Then a secondary button "Show all 11".
+- A box "Publish all 11 drafts": soft line "Every app starts using these borders", a field "Type PUBLISH" with "PUBLISH" typed in.
+- Bottom: secondary "Download problems" with a download icon, primary "Publish 11 drafts".
+
+
+SCREEN 30 — Edit a place type
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Behind: the Categories page (title, five number cards with pictures, a list on the left and a details card on the right) dimmed.
+- A side panel, 600 px. Header band in soft green #d5e8d4: 72 px tile with a hamburger and a small round pencil button on its corner, "Fast food", "Food, Drink & Social", round close button.
+- Fields: "Name" Fast food; "Sits in" a drop-down with a french fries picture, "Quick bites"; "Circle around the pin" with a slider set at 60 m.
+- "Usual facilities": chips with pictures and a small cross: chair "Dine in", takeout box "Drive-through", toilet "Restroom", P sign "Parking"; and a chip "Add" with a plus.
+- "On Roam Plug": a switch row "Show as a filter", turned on; a field "Filter name" Food.
+- "Reason for this change": "Parking is common now".
+- Bottom: secondary "Cancel", primary "Save".
+
+
+SCREEN 31 — Choose a picture
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Behind: a side panel "Fast food" over the Categories page, dimmed.
+- A centred pop-up, 720 px. Title "Choose a picture", round close button. A search box with "food" typed in.
+- Small tab pills: "Food" (selected), "Shops", "Road", "Services", "Travel", "Nature".
+- A grid of flat colour pictures on soft green #d5e8d4 rounded tiles, eight per row, three rows: hamburger (selected, thick blue border and a blue check), french fries, sandwich, pizza slice, taco, hot dog, pot of food, plate of spaghetti, fork and knife with plate, takeout box, doughnut, ice cream, cooked rice, bread, chicken leg, salad, coffee cup, tropical drink, wine glass, beer mugs, cake slice, watermelon, red apple, leafy greens.
+- Two tiles are pale with a tiny label "In use": french fries "Quick bites" and pot of food "Dining".
+- Bottom: a preview on the left, 44 px tile with a hamburger, "Fast food"; on the right secondary "Cancel" and primary "Use this picture".
+
+
+SCREEN 32 — Loading
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Section tabs with "Places" selected. Page title "Places".
+- Everything in place but empty: five number cards, the search line, the row of type chips and a table with eight rows, all as soft grey-blue #e8eef7 rounded shapes with a light shimmer. Picture tiles are plain rounded squares. No spinner and no text.
+
+
+SCREEN 33 — Nothing waiting
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Section tabs with "Review" selected, no count on the tab. Page title "Review".
+- One large white card in the middle: a 96 px green #dcf5e7 tile with a party popper picture, "All caught up", "Nothing to review", and a secondary button "Open Places".
+
+
+SCREEN 34 — Couldn't load
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Section tabs with "Map" selected. Page title "Jamaica map".
+- One large white card in the middle: a 96 px rose #ffe4e6 tile with an unplugged electric plug picture, "Couldn't load the map", "Nothing was changed", and the primary button "Try again".
+
+
+SCREEN 35 — No match
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Section tabs with "Places" selected. Page title "Places", the primary button "Add a place".
+- The five number cards, the search box with "Negril pizza" typed in, and the row of type chips.
+- In place of the table, a white card: a 96 px pale blue #dbe6ff tile with a magnifying glass picture, "No places match", and a secondary button "Clear search".
+
+
+SCREEN 36 — Offline
+Same Roam Dominion app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Section tabs with "Home" selected. Page title "Places and Maps".
+- A slim floating amber pill at the top centre, over the page and not pushing it down: wifi-off line icon, "Offline · showing 10:40 AM", and a small secondary button "Retry".
+- Under it the normal Home page: four number cards "240 Places" (red pushpin), "88 On Roam Plug" (blue globe with grid lines), "40% Pins checked" (bullseye), "921 Areas on the map" (blue and green globe), and the "Needs you" card with rows blue inbox tray "To review 17", warning triangle "Verified, pin never checked 6", bullseye "Pins to check 144".
+- Every button on the page is pale and disabled except "Retry".
+
+
+
+==================== FOR CLAUDE/THE BUILDER — DO NOT PASTE ====================
+
+LOOK
+- Same tokens as the approved Categories page (.pm scope, categoriesLook.css). Rename the scope file to a shared placesLook.css and use it on every Places page. Dominion's own side menu and top bar are not redrawn.
+- Dark mode: same parts with the dark tokens; pastel tiles stay, dimmed.
+
+ICON LIST (Fluent Emoji Flat, apps/admin/public/icons/places; all names checked to exist)
+- Areas: country globe-showing-americas · parish church · town cityscape · community houses (parish is not classical-building: that is the civic category).
+- Pins: pin triangular-flag · town centre fountain · landmark glowing-star · junction vertical-traffic-light.
+- Work: places round-pushpin · verified check-mark-button · waiting hourglass-not-done · pin checked bullseye · on Plug globe-with-meridians · needs attention warning · review inbox-tray · new place new-button · found by apps satellite-antenna · facility change bellhop-bell · border draft pencil · map file package · quality trophy · categories card-index-dividers · brand label.
+- Place types and facilities: placeIcons.ts. Tile/picture sizes: row 44/28, small 36/22, peek 28/18, hero 72/48. Controls: Lucide.
+- Side menu: Places and Maps = Lucide map; Tolls = its own icon (they share a pin today).
+
+MOTION
+- Page change and tab change: 200 ms fade and 8 px rise. Side panel or bottom sheet: 240 ms slide. List rows: 30 ms stagger, first 8 only. Number cards: one count-up on first load. A decided review item slides out and the next one takes its place. A saved pin drops 8 px and settles once. Skeleton shimmer while loading. All of it off when reduced motion is set.
+
+MERGED OR REMOVED (nothing useful is lost)
+- Menu: Country, Parishes, Towns and Communities become one Map page (Map, List and Checks views). Data quality = Map → Checks. Places Review in Fuel and Review in Places open the same page. Old page ids redirect.
+- The six numbers repeated on every map page show once, on Map.
+- Review list and review item are one page. Coverage and Parish table are one page. Empty "approved per day" chart, unused checkboxes and duplicate Inspect/Audit/Review buttons removed.
+- Dead controls removed: bookmark pin, "more" button in the border editor, Diagnostics, Close on the error card, Hold, the Source filter in Review, the "Supporting evidence" empty photo.
+- Jargon removed: SLA, telemetry, EPSG, COD-AB, S36, engine names, raw parish codes in Review and Coverage (show parish names).
+- Other names and proof notes: Other names moves into Details, proof into History.
+- Typing a place id to merge or mark a duplicate becomes a picker that suggests nearby places.
+- The browser pop-up for old border templates becomes an in-app confirm.
+
+FIXES THE BUILD MUST ALSO MAKE
+- Home sends "Found by apps" to Review, but Review never lists them: the server list must add places with status learnt. "New places" on Home must count what Review shows; imported places still waiting open Places filtered by Waiting. The "Evidence" row on Home goes (it counts every proof note ever, not work).
+- Review must show facility_add and facility_remove items as facility changes, and offer the server's existing "type" action (Change type).
+- Approve answers with a missing list: show it as the "Not ready yet" pop-up with Fix buttons.
+- Add place already refuses a near duplicate: show the place it found with an Open button.
+- Failed saves show an error everywhere; the import start-over keeps nothing half done.
+
+INTERACTIONS
+- All filters, the open place, the open area, the Map view and the review item live in the page address, so Back works.
+- A reason is required for: edit place, bulk change, merge, pin save. Verify and Confirm pin send their own reason as today.
+- Publishing a border: every warning ticked and the area's name typed. Publishing a file: PUBLISH typed, and no broken rows.
+- Publishing uses the maps.publish permission. People who can only view see no Add, Edit, Verify, Publish or select boxes, and a small "View only" chip beside the page title.
+- Gas stations open the same place sheet; Prices is read only and "Open in Fuel" goes to the station there. Prices tab shows only for gas stations.
+- Keyboard in Review (desktop): A approve, R reject, M merge, N next, listed under the three-dot menu.
+- Filter panels not drawn reuse the drawn Filters panel: Review (parish, type, how sure, how long waiting; sort by strongest, oldest, newest, parish); Map list (parish, town for communities, has a draft, shared name; sort by any column); Pins (active or retired).
+- Uploading one shape in the border editor takes one area per file; several areas go through Map files.
+- Change many: Set brand, Pins are right, Verify, Change type, Add or remove a facility, Join (2 or more picked, choose which one to keep).
+- Shared, not drawn: confirm pop-up (reject a review item, discard a border draft, use an old border template, retire a pin), success message, sort menu, brand picker, export (starts at once).
+- Desktop also serves tablet (820 px): number cards wrap to three per row, side panels stay, Review shows the list first and the item as a side panel.
+
+STATES PER PAGE
+- Home: "All caught up" · Places: "No places yet" + Add a place · Review: "Nothing to review" + Open Places · Map list: "No areas match" + Clear filters · Checks: "The map is clean" · Pins: "No pins yet" + Add a pin · Map files: "No files yet" + Upload a map file · couldn't load: "Couldn't load" + Try again, nothing was changed.
+
+SCREEN → APP
+| Screen | Area |
+|---|---|
+| 1 Home | Home |
+| 2 Places | Places list |
+| 3 Place: Details | Place sheet |
+| 4 Place: Facilities | Place sheet |
+| 5 Place: Prices (gas station) | Place sheet |
+| 6 Place: History | Place sheet |
+| 7 Edit place | Place sheet → Edit |
+| 8 Add a place | Add a place |
+| 9 Not ready yet | Verify refused |
+| 10 Join two places | Merge |
+| 11 Filters | Places filters |
+| 12 Places picked | Places select mode |
+| 13 Change many places | Bulk change |
+| 14 Import places | Import places |
+| 15 Review: new place | Review |
+| 16 Review: facility change | Review |
+| 17 Join to a place on the map | Review → Join |
+| 18 Coverage | Review → Coverage |
+| 19 Map | Map |
+| 20 Map: an area picked | Map → area |
+| 21 Map: list | Map → List |
+| 22 Map: checks | Map → Checks |
+| 23 Border editor | Border editor |
+| 24 Publish a border | Border → Publish |
+| 25 Pins | Pins |
+| 26 Edit a pin | Pin form |
+| 27 Map files | Map files |
+| 28 Check a map file | Map files → check |
+| 29 A past map file | Map files → file |
+| 30 Edit a place type | Categories → Edit |
+| 31 Choose a picture | Categories → picture |
+| 32 Loading | Shared state |
+| 33 Nothing waiting | Shared state |
+| 34 Couldn't load | Shared state |
+| 35 No match | Shared state |
+| 36 Offline | Shared state |

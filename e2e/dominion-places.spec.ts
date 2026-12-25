@@ -12,12 +12,11 @@ const TYPES = [
 ];
 
 async function dropPin(dialog: Locator) {
-  const map = dialog.locator('.leaflet-container');
-  await map.waitFor();
+  const map = dialog.locator('.pm-map');
+  await expect(map).toBeVisible();
   const box = await map.boundingBox();
   if (!box) throw new Error('Map is not on screen');
   await map.click({ position: { x: box.width / 2, y: box.height / 2 } });
-  await expect(dialog.getByText('Parish boundary is derived automatically from the pin coordinate.')).toBeVisible();
 }
 
 function token() {
@@ -84,10 +83,12 @@ test.beforeEach(async ({ page }) => {
       });
       return;
     }
-    if (url.includes('/admin/register/nearby')) {
+    if (url.includes('/admin/register/spot')) {
       const type = new URL(url).searchParams.get('type');
       await route.fulfill({
         json: {
+          parish: 'Kingston',
+          nearby: [],
           duplicates: type === 'gas_station'
             ? [{ id: 'dup-1', name: 'Existing station', distance_m: 40 }]
             : [],
@@ -111,37 +112,33 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test('register blocks verify until the checklist is clear', async ({ page }) => {
+test('Add a place blocks verify until it has a type, a name and a free pin', async ({ page }) => {
   await page.goto('/?page=places-register');
-  await page.getByRole('button', { name: 'Add a place' }).click();
+  await page.getByRole('button', { name: 'Add a place' }).first().click();
   const dialog = page.getByRole('dialog', { name: 'Add a place' });
-  const typeSelect = dialog.getByRole('combobox', { name: /^Place type/ });
+  const types = dialog.getByRole('group', { name: 'Type' });
   const verify = dialog.getByRole('button', { name: 'Save and verify' });
 
+  await types.getByRole('button', { name: 'More types' }).click();
   for (const row of TYPES) {
-    await typeSelect.selectOption(row.label);
+    await types.getByRole('button', { name: row.label }).click();
     await expect(verify).toBeDisabled();
   }
 
-  await typeSelect.selectOption('Gas station');
-  await dialog.getByRole('textbox', { name: 'Place name *' }).fill('New station');
+  await types.getByRole('button', { name: 'Gas station' }).click();
+  await dialog.getByLabel('Name *').fill('New station');
   await expect(verify).toBeDisabled();
   await dropPin(dialog);
+  await expect(dialog.getByText('Existing station is already here')).toBeVisible();
+  await expect(verify).toBeDisabled();
+
+  await types.getByRole('button', { name: 'Mechanic garage' }).click();
+  await dialog.getByLabel('Name *').fill('New garage');
   await expect(verify).toBeEnabled();
   await verify.click();
-  await expect(dialog.getByText('A place of this type is already inside the geofence.')).toBeVisible();
+  await expect(dialog).toBeHidden();
 
   await page.goto('/?page=fuel-price-engine');
   await expect(page.getByRole('heading', { name: 'Prices', exact: true })).toBeVisible();
   await expect(page.getByRole('tab', { name: /To review/ })).toBeVisible();
-
-  await page.goto('/?page=places-register');
-  await page.getByRole('button', { name: 'Add a place' }).click();
-  const again = page.getByRole('dialog', { name: 'Add a place' });
-  await again.getByRole('combobox', { name: /^Place type/ }).selectOption('Mechanic garage');
-  await again.getByRole('textbox', { name: 'Place name *' }).fill('New garage');
-  await dropPin(again);
-  await expect(again.getByRole('button', { name: 'Save and verify' })).toBeEnabled();
-  await again.getByRole('button', { name: 'Save and verify' }).click();
-  await expect(again).toBeHidden();
 });

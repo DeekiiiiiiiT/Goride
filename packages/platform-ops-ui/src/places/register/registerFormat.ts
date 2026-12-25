@@ -1,4 +1,3 @@
-// Stitch: dominion-redesign/7b9231f8dae1411996e38bd680d73727
 import Papa from "papaparse";
 
 export type RegisterRow = {
@@ -27,16 +26,18 @@ export type RegisterRow = {
   outside_jamaica?: boolean | null;
   lat?: number | null;
   lng?: number | null;
+  source?: string | null;
 };
 
 const STATUS_LABEL: Record<string, string> = {
   verified: "Verified",
-  pending: "Pending",
-  learnt: "Learnt",
+  pending: "Waiting",
+  learnt: "Found by apps",
   rejected: "Rejected",
   duplicate: "Duplicate",
   closed: "Closed",
-  anomaly: "Anomaly",
+  anomaly: "Problem",
+  not_a_station: "Not a station",
 };
 
 const GRADE_LABEL: Record<string, string> = {
@@ -46,12 +47,8 @@ const GRADE_LABEL: Record<string, string> = {
   ulsd: "Ultra low sulfur",
 };
 
-export function drawerFor(matchProfile: string | null | undefined) {
-  return matchProfile === "fuel" ? "station" : "place";
-}
-
 export function titleCaseName(name: string) {
-  return name.toLowerCase().replace(/\b([a-z])/g, (letter) => letter.toUpperCase());
+  return name.toLowerCase().replace(/(^|[^a-z0-9'’])([a-z])/g, (_, before, letter) => before + letter.toUpperCase());
 }
 
 export function stripLeadingPlusCode(address: string) {
@@ -64,15 +61,15 @@ export function locationLine(row: Pick<RegisterRow, "address" | "town_name" | "p
 }
 
 export function statusLabel(status: string | null | undefined) {
-  return STATUS_LABEL[String(status || "")] || titleCaseName(String(status || "Pending"));
+  return STATUS_LABEL[String(status || "")] || titleCaseName(String(status || "Waiting"));
 }
 
 export function issueChips(row: RegisterRow) {
   const chips: string[] = [];
   if (row.pin_unchecked || row.pin_state === "unchecked") chips.push("Pin not checked");
-  if (row.no_brand || !row.brand_id) chips.push("No brand");
+  if (row.no_brand) chips.push("No brand");
   if (row.no_phone) chips.push("No phone");
-  if (row.parish_text_mismatch) chips.push("Parish text differs");
+  if (row.parish_text_mismatch) chips.push("Parish doesn't match address");
   if (row.outside_jamaica) chips.push("Outside Jamaica");
   return chips;
 }
@@ -94,20 +91,53 @@ export function facilitiesAfterTypeChange(existing: string[], defaults: string[]
   return next;
 }
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
+/** "22 Dec" in Jamaica, with the year when it isn't this year. */
 export function formatUpdated(value: string | null | undefined) {
-  if (!value) return "—";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
-  return `${date.getDate()} ${MONTHS[date.getMonth()]}`;
+  if (!value || Number.isNaN(Date.parse(value))) return "—";
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: "America/Jamaica", day: "numeric", month: "short", year: "numeric" }).formatToParts(new Date(value)).map((p) => [p.type, p.value]));
+  const year = parts.year === new Intl.DateTimeFormat("en-US", { timeZone: "America/Jamaica", year: "numeric" }).format(new Date()) ? "" : ` ${parts.year}`;
+  return `${parts.day} ${parts.month}${year}`;
 }
 
-export function typeIcon(placeType: string | null | undefined, matchProfile: string | null | undefined) {
-  if (matchProfile === "fuel" || placeType === "gas_station") return "local_gas_station";
-  if (placeType === "toll_plaza" || matchProfile === "toll") return "toll";
-  if (matchProfile === "retail") return "storefront";
-  return "place";
+export function formatWhen(value: string) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: "America/Jamaica", weekday: "short", hour: "numeric", minute: "2-digit" }).formatToParts(new Date(value)).map((p) => [p.type, p.value]));
+  return `${parts.weekday} ${formatUpdated(value)}, ${parts.hour}:${parts.minute} ${parts.dayPeriod}`;
+}
+
+export const areaLine = (row: { town_name?: string | null; parish_name?: string | null }) => [row.town_name, row.parish_name].filter(Boolean).join(", ") || "No area yet";
+
+export const SOURCE_LABEL: Record<string, string> = { manual: "Roam staff", fleet: "Roam Fleet", plug: "Roam Plug", import: "A file" };
+
+/** Metres between two pins. */
+export function metresApart(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+  const rad = Math.PI / 180;
+  const h = Math.sin(((b.lat - a.lat) * rad) / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(((b.lng - a.lng) * rad) / 2) ** 2;
+  return Math.round(12742000 * Math.asin(Math.sqrt(h)));
+}
+
+export const distanceLabel = (metres: number) => (metres < 1000 ? `${Math.round(metres)} m` : `${(metres / 1000).toFixed(1)} km`);
+
+export type Fix = "brand" | "pin" | "edit" | "join" | null;
+
+/** The server's "not ready" list, in plain words, each with the step that fixes it. */
+export function notReady(missing: string[]): { text: string; fix: Fix; button: string }[] {
+  return missing.map((item) => {
+    if (item === "Brand") return { text: "Brand missing", fix: "brand", button: "Pick brand" };
+    if (item === "Pin checked") return { text: "Pin not checked", fix: "pin", button: "Check pin" };
+    if (item === "Pin" || item === "Pin inside Jamaica") return { text: "Pin is not in Jamaica", fix: "pin", button: "Move pin" };
+    if (item === "Open duplicate" || item === "No duplicate nearby") return { text: "Looks like a copy of a place next to it", fix: "join", button: "Compare" };
+    if (item === "Name" || item === "Type") return { text: `${item} missing`, fix: "edit", button: "Edit" };
+    return { text: item, fix: null, button: "" };
+  });
+}
+
+/** What happened, from the change log's action and reason. */
+export function changeTitle(row: { action: string; reason: string | null }) {
+  const reason = row.reason || "";
+  if (row.action === "insert") return { title: "Added", note: /^created$/i.test(reason) ? "" : reason };
+  if (/^verified$/i.test(reason)) return { title: "Verified", note: "" };
+  if (/^confirm pin$/i.test(reason)) return { title: "Pin checked", note: "" };
+  return { title: row.action === "delete" ? "Removed" : "Edited", note: /^updated$/i.test(reason) ? "" : reason };
 }
 
 export type CsvPlaceRow = {
@@ -138,3 +168,6 @@ export function parsePlacesCsv(text: string): CsvPlaceRow[] {
     };
   });
 }
+
+/** A name typed in all capitals reads as normal words; any other name is left as staff wrote it. */
+export const showName = (name: string) => (name === name.toUpperCase() ? titleCaseName(name) : name);

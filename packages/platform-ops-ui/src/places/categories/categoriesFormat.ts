@@ -29,6 +29,7 @@ export type GroupRow = {
   slug: string;
   label: string;
   colour: string;
+  icon?: string | null;
   sort: number;
   active: boolean;
   type_count: number;
@@ -155,15 +156,6 @@ export function retireDialogShowsButton(blocked: Partial<BlockedBy> | null | und
   return !isRetireBlocked(blocked);
 }
 
-/** Colour sits on a 12px swatch. The row itself stays a Dominion surface. */
-export function groupSwatchStyle(colour: string): { backgroundColor: string; width: string; height: string } {
-  return { backgroundColor: colour || "#e1e2ed", width: "12px", height: "12px" };
-}
-
-export function groupRowUsesColourBackground(): boolean {
-  return false;
-}
-
 export function monogram(name: string): string {
   const parts = name.replace(/[^A-Za-z0-9 ]/g, " ").trim().split(/\s+/).filter(Boolean);
   if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
@@ -188,16 +180,6 @@ export function matchLabel(profile: string): string {
   if (profile === "fuel") return "Fuel matching";
   if (profile === "toll") return "Toll matching";
   return "No matching";
-}
-
-const MARKS: Record<string, string> = {
-  gas_station: "⛽",
-  bus_terminal: "🚏",
-  toll_plaza: "🚧",
-};
-
-export function typeMark(slug: string, icon: string | null): string {
-  return MARKS[slug] || (icon && /\p{Extended_Pictographic}/u.test(icon) ? icon : "");
 }
 
 export function retireTitle(label: string): string {

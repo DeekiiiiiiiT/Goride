@@ -1,15 +1,10 @@
-// Stitch: dominion-redesign/categories_tree_tab_gas_station_selected
-import { useMemo, useState } from "react";
-import {
-  groupSwatchStyle,
-  typeMark,
-  type AdminTaxonomy,
-  type SelectedRef,
-} from "./categoriesFormat";
+import { useEffect, useMemo, useState } from "react";
+import { ChevronDown, Search, SearchX, X } from "lucide-react";
+import { PlaceIcon } from "../look/PlaceIcon";
+import { iconFor } from "../look/placeIcons";
+import type { AdminTaxonomy, SelectedRef } from "./categoriesFormat";
 
-function Icon({ name, className = "" }: { name: string; className?: string }) {
-  return <span className={`material-symbols-outlined ${className}`.trim()}>{name}</span>;
-}
+const PEEK = 4;
 
 export function TaxonomyTree({
   tree,
@@ -23,146 +18,150 @@ export function TaxonomyTree({
   const [filter, setFilter] = useState("");
   const [showFacilities, setShowFacilities] = useState(true);
   const [open, setOpen] = useState<Record<string, boolean>>({});
+  // Whatever gets picked, here or from the details, its category opens. Others stay as they were.
+  useEffect(() => {
+    const rows = selected?.table === "place_type" ? tree.placeTypes : selected?.table === "facility_type" ? tree.facilityTypes : [];
+    const home = rows.find((row) => row.slug === selected?.id)?.category_code;
+    if (home) setOpen((current) => (current[home] ? current : { ...current, [home]: true }));
+  }, [selected]);
   const needle = filter.trim().toLowerCase();
-
   const groups = useMemo(() => tree.groups.filter((row) => row.active), [tree.groups]);
+  const matches = (...texts: string[]) => !needle || texts.some((text) => text.toLowerCase().includes(needle));
+  const isOn = (table: SelectedRef["table"], id: string) => selected?.table === table && selected.id === id;
 
-  function matches(text: string) {
-    return !needle || text.toLowerCase().includes(needle);
-  }
+  const shown = groups.map((group) => {
+    const groupHit = matches(group.label);
+    const categories = tree.categories
+      .filter((row) => row.active && row.group_code === group.code)
+      .map((category) => {
+        const catHit = groupHit || matches(category.label);
+        const allTypes = tree.placeTypes.filter((row) => row.active && row.category_code === category.code);
+        const allFacilities = tree.facilityTypes.filter((row) => row.active && row.category_code === category.code);
+        const types = allTypes.filter((row) => catHit || matches(row.label, row.slug));
+        const facilities = showFacilities ? allFacilities.filter((row) => catHit || matches(row.label, row.slug)) : [];
+        return { category, allTypes, types, facilities, visible: catHit || types.length > 0 || facilities.length > 0 };
+      })
+      .filter((row) => row.visible);
+    return { group, categories, visible: groupHit || categories.length > 0 };
+  }).filter((row) => row.visible);
 
   return (
-    <div className="col-span-12 flex min-h-[640px] flex-col rounded-2xl bg-surface-container-lowest p-4 shadow-sm lg:col-span-5">
-      <div className="mb-2 flex items-center gap-3 pb-3">
-        <div className="relative flex-1">
-          <Icon name="filter_list" className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[16px] text-outline" />
+    <section className="pm-panel pm-tree" aria-label="All categories">
+      <div className="pm-tools">
+        <label className="pm-search">
+          <Search size={20} aria-hidden="true" />
           <input
-            className="w-full rounded-lg bg-surface-container py-1.5 pl-8 pr-3 text-xs text-on-surface outline-none placeholder:text-outline transition-colors focus:bg-surface-container-low"
-            placeholder="Filter categories and types"
+            placeholder="Find a category or type"
+            aria-label="Find a category or type"
             type="text"
             value={filter}
             onChange={(event) => setFilter(event.target.value)}
           />
-        </div>
-        <label className="flex cursor-pointer select-none items-center gap-2">
-          <input
-            checked={showFacilities}
-            className="h-3.5 w-3.5 cursor-pointer rounded accent-secondary"
-            type="checkbox"
-            onChange={(event) => setShowFacilities(event.target.checked)}
-          />
-          <span className="whitespace-nowrap text-[11px] font-medium text-on-surface-variant">Show facilities</span>
+          {filter && (
+            <button type="button" className="pm-iconbtn" aria-label="Clear search" onClick={() => setFilter("")}><X size={18} /></button>
+          )}
+        </label>
+        <label className="pm-check">
+          <input type="checkbox" checked={showFacilities} onChange={(event) => setShowFacilities(event.target.checked)} />
+          <span>Facilities</span>
         </label>
       </div>
-      <div className="flex flex-col space-y-1 font-body text-xs">
-        {groups.map((group) => {
-          const categories = tree.categories.filter((row) => row.active && row.group_code === group.code);
-          const groupOpen = open[group.code] !== false;
-          const groupHit = matches(group.label) || categories.some((row) => matches(row.label));
-          if (!groupHit && needle) return null;
-          return (
-            <div key={group.code} className="flex flex-col pt-1">
-              <button
-                type="button"
-                className="flex cursor-pointer select-none items-center justify-between rounded-lg px-2 py-1.5 hover:bg-surface-container-low"
-                onClick={() => onSelect({ table: "category_group", id: group.code })}
-              >
-                <span className="flex items-center gap-2">
-                  <span className="inline-block shrink-0 rounded-full" style={groupSwatchStyle(group.colour)} />
-                  <span className="text-xs font-semibold text-on-surface">{group.label}</span>
-                </span>
-                <span className="font-mono text-[11px] text-outline">{group.type_count} types</span>
-              </button>
-              {groupOpen && (
-                <div className="ml-4 mt-0.5 flex flex-col space-y-0.5 pl-2">
-                  {categories.map((category) => {
-                    const types = tree.placeTypes.filter((row) => row.active && row.category_code === category.code);
-                    const facilities = tree.facilityTypes.filter((row) => row.active && row.category_code === category.code);
-                    const catKey = category.code;
-                    const contains = types.some((row) => row.slug === selected?.id);
-                    const showKids = open[catKey] === true || (open[catKey] !== false && contains);
-                    const visible = !needle || matches(category.label) || types.some((row) => matches(row.label)) || facilities.some((row) => matches(row.label));
-                    if (!visible) return null;
-                    return (
-                      <div key={category.code} className="flex flex-col">
+
+      {shown.length === 0 && (
+        <div className="pm-empty">
+          <SearchX size={32} aria-hidden="true" />
+          <h3>Nothing matches “{filter.trim()}”</h3>
+          <button type="button" className="pm-btn" onClick={() => setFilter("")}>Clear search</button>
+        </div>
+      )}
+
+      {shown.map(({ group, categories }) => {
+        const groupOpen = Boolean(needle) || open[group.code] !== false;
+        return (
+          <div key={group.code} className="pm-group" style={{ "--pm-group": group.colour } as React.CSSProperties}>
+            <button
+              type="button"
+              className="pm-row pm-row-group"
+              aria-expanded={groupOpen}
+              aria-pressed={isOn("category_group", group.code)}
+              onClick={() => {
+                setOpen((current) => ({ ...current, [group.code]: !groupOpen }));
+                onSelect({ table: "category_group", id: group.code });
+              }}
+            >
+              <PlaceIcon name={iconFor("category_group", group.slug)} colour={group.colour} />
+              <span className="pm-name">{group.label}</span>
+              <span className="pm-count">{group.type_count} {group.type_count === 1 ? "type" : "types"}</span>
+              <ChevronDown className="pm-chev" size={20} aria-hidden="true" />
+            </button>
+            {groupOpen && categories.map(({ category, allTypes, types, facilities }) => {
+              const catOpen = Boolean(needle) || open[category.code] === true;
+              return (
+                <div key={category.code} className="pm-cat">
+                  <button
+                    type="button"
+                    className="pm-row pm-row-cat"
+                    aria-expanded={catOpen}
+                    aria-pressed={isOn("category", category.code)}
+                    onClick={() => {
+                      setOpen((current) => ({ ...current, [category.code]: !catOpen }));
+                      onSelect({ table: "category", id: category.code });
+                    }}
+                  >
+                    <PlaceIcon name={iconFor("category", category.slug)} colour={group.colour} size="small" />
+                    <span className="pm-name">{category.label}</span>
+                    {!catOpen && allTypes.length > 0 && (
+                      <span className="pm-peek" aria-hidden="true">
+                        {allTypes.slice(0, PEEK).map((row) => <PlaceIcon key={row.slug} name={iconFor("place_type", row.slug)} colour={group.colour} size="peek" />)}
+                      </span>
+                    )}
+                    <span className="pm-count">
+                      {category.type_count === 0 ? "No types" : `${category.type_count} ${category.type_count === 1 ? "type" : "types"}`}
+                    </span>
+                    <ChevronDown className="pm-chev" size={20} aria-hidden="true" />
+                  </button>
+                  {catOpen && (
+                    <div className="pm-kids">
+                      {types.map((row) => (
                         <button
+                          key={row.slug}
                           type="button"
-                          className="flex cursor-pointer select-none items-center justify-between rounded px-1.5 py-1 text-xs text-on-surface-variant hover:bg-surface-container-low"
-                          onClick={() => {
-                            setOpen((current) => {
-                              const showing = current[catKey] === true || (current[catKey] !== false && contains);
-                              return { ...current, [catKey]: !showing };
-                            });
-                            onSelect({ table: "category", id: category.code });
-                          }}
+                          className="pm-row pm-row-type"
+                          aria-pressed={isOn("place_type", row.slug)}
+                          onClick={() => onSelect({ table: "place_type", id: row.slug })}
                         >
-                          <span className="flex items-center gap-1.5">
-                            <Icon name={showKids ? "arrow_drop_down" : "arrow_right"} className="text-[14px]" />
-                            <span>{category.label}</span>
-                          </span>
-                          {category.type_count === 0 ? (
-                            <span className="rounded bg-surface-container px-1 py-0.5 font-mono text-[10px] text-outline">No place types</span>
-                          ) : (
-                            <span className="font-mono text-[11px] text-outline">{category.type_count} {category.type_count === 1 ? "type" : "types"}</span>
-                          )}
+                          <PlaceIcon name={iconFor("place_type", row.slug)} colour={group.colour} />
+                          <span className="pm-name">{row.label}</span>
+                          {row.in_plug && <span className="pm-chip pm-chip-plug">In Plug</span>}
+                          {row.places > 0
+                            ? <span className="pm-chip pm-chip-used">{row.places} {row.places === 1 ? "place" : "places"}</span>
+                            : <span className="pm-quiet">Not used yet</span>}
                         </button>
-                        {showKids && types.map((row) => {
-                          if (needle && !matches(row.label) && !matches(row.slug) && !matches(category.label)) return null;
-                          const on = selected?.table === "place_type" && selected.id === row.slug;
-                          const mark = typeMark(row.slug, row.icon);
-                          return (
-                            <button
-                              key={row.slug}
-                              type="button"
-                              className={`relative ml-4 flex cursor-pointer items-center justify-between rounded-r-lg py-2 pl-3 pr-2 ${on ? "bg-[#ebf2ff]" : "hover:bg-surface-container-low"}`}
-                              onClick={() => onSelect({ table: "place_type", id: row.slug })}
-                            >
-                              {on && <span className="absolute bottom-0 left-0 top-0 w-[3px] rounded-l bg-secondary" />}
-                              <span className="flex min-w-0 items-center gap-2">
-                                {mark ? <span className="shrink-0 text-[14px]">{mark}</span> : <Icon name={row.icon || "pin_drop"} className="text-[14px] text-on-surface-variant" />}
-                                <span className="truncate font-semibold text-on-surface">{row.label}</span>
-                                <span className="rounded bg-surface-container-highest/60 px-1 py-0.5 font-mono text-[10px] text-on-surface-variant">{row.slug}</span>
-                              </span>
-                              <span className="flex shrink-0 items-center gap-1.5">
-                                {row.places > 0 ? (
-                                  <span className="rounded bg-[#e6f4ea] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#137333]">{row.places}</span>
-                                ) : (
-                                  <span className="font-mono text-[10px] text-outline">Not used yet</span>
-                                )}
-                                {row.in_plug && (
-                                  <span className="rounded bg-secondary px-1.5 py-0.5 font-label text-[9px] font-semibold uppercase tracking-wider text-on-secondary">In Plug</span>
-                                )}
-                              </span>
-                            </button>
-                          );
-                        })}
-                        {showKids && showFacilities && facilities.map((row) => (
-                          <button
-                            key={row.slug}
-                            type="button"
-                            className="ml-4 flex items-center justify-between rounded px-2 py-1 text-on-surface-variant hover:bg-surface-container-low"
-                            onClick={() => onSelect({ table: "facility_type", id: row.slug })}
-                          >
-                            <span className="flex items-center gap-2">
-                              <Icon name={row.icon || "check_box"} className="text-[14px]" />
-                              <span>{row.label}</span>
-                            </span>
-                            {row.facilities_used > 0 ? (
-                              <span className="font-mono text-[10px] text-[#137333]">{row.facilities_used}</span>
-                            ) : (
-                              <span className="font-mono text-[10px] text-outline">Not used yet</span>
-                            )}
-                          </button>
-                        ))}
-                      </div>
-                    );
-                  })}
+                      ))}
+                      {facilities.length > 0 && <p className="pm-kicker">Facilities</p>}
+                      {facilities.map((row) => (
+                        <button
+                          key={row.slug}
+                          type="button"
+                          className="pm-row pm-row-fac"
+                          aria-pressed={isOn("facility_type", row.slug)}
+                          onClick={() => onSelect({ table: "facility_type", id: row.slug })}
+                        >
+                          <PlaceIcon name={iconFor("facility_type", row.slug)} colour={group.colour} size="small" />
+                          <span className="pm-name">{row.label}</span>
+                          {row.facilities_used > 0
+                            ? <span className="pm-chip pm-chip-used">{row.facilities_used}</span>
+                            : <span className="pm-quiet">Not used yet</span>}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-    </div>
+              );
+            })}
+          </div>
+        );
+      })}
+    </section>
   );
 }

@@ -86,6 +86,7 @@ export default defineConfig({
       'src/**/*.test.tsx',
       '../../packages/platform-ops-ui/src/places/categories/**/*.test.ts',
       '../../packages/platform-ops-ui/src/places/register/**/*.test.ts',
+      '../../packages/platform-ops-ui/src/places/review/**/*.test.ts',
       '../../packages/types/src/partMatchReason.test.ts',
     ],
     exclude: [

@@ -32,6 +32,11 @@ import {
   BookMarked,
   Fuel,
   AppWindow,
+  Map as MapIcon,
+  Coins,
+  Droplets,
+  Route,
+  Combine,
 } from 'lucide-react';
 
 export type NavChild = {
@@ -68,7 +73,6 @@ export const FUEL_MANAGEMENT_CHILDREN: NavChild[] = [
   { id: 'fuel-stations', label: 'Station Database', icon: Database },
   { id: 'fuel-station-checks', label: 'Station checks', icon: MapPin },
   { id: 'fuel-jaa', label: 'JAA list', icon: Database },
-  { id: 'plug-places', label: 'Places Review', icon: MapPin },
   { id: 'fuel-analytics', label: 'Station Analytics', icon: BarChart3 },
 ];
 
@@ -84,9 +88,9 @@ export const WORLD_MAPS_CHILDREN: NavChild[] = [
   { id: 'world-parishes', label: 'Parishes', icon: MapPin },
   { id: 'world-towns', label: 'Towns', icon: MapPin },
   { id: 'world-communities', label: 'Communities', icon: MapPin },
-  { id: 'world-places', label: 'Places', icon: MapPin },
-  { id: 'world-imports', label: 'Imports', icon: Layers },
-  { id: 'world-quality', label: 'Data quality', icon: ClipboardCheck },
+  { id: 'world-places', label: 'Map pins', icon: MapPin },
+  { id: 'world-imports', label: 'Map files', icon: Layers },
+  { id: 'world-quality', label: 'Map checks', icon: ClipboardCheck },
   { id: 'places-register', label: 'Places register', icon: MapPin },
   { id: 'places-categories', label: 'Categories', icon: Layers },
   { id: 'places-review', label: 'Review', icon: Inbox },
@@ -158,7 +162,6 @@ const SHARED_PLATFORM_PAGES = [
   'fuel-station-checks',
   'fuel-jaa',
   'fuel-analytics',
-  'plug-places',
   'toll-brain',
   'toll-stations',
   'toll-info',
@@ -267,6 +270,7 @@ export const LEGACY_PAGE_REDIRECTS: Record<string, string> = {
   'settings-danger': 'global-settings-danger',
   'vendor-database': 'expense-categories',
   'pending-vendor-requests': 'expense-categories',
+  'plug-places': 'places-review',
   'fuel-silent-attach': 'fuel-station-checks',
   'toll-analytics': 'toll-stations',
   'toll-logs': 'toll-stations',
@@ -291,8 +295,8 @@ export const DOMINION_SECTIONS: { id: string; label: string; icon: typeof Layout
       {
         id: 'places-home',
         label: 'Places and Maps',
-        icon: MapPin,
-        activeWhen: ['world-jamaica', 'world-parishes', 'world-towns', 'world-communities', 'world-places', 'world-imports', 'world-quality', 'plug-places', 'places-register', 'places-categories', 'places-review'],
+        icon: MapIcon,
+        activeWhen: ['world-jamaica', 'world-parishes', 'world-towns', 'world-communities', 'world-places', 'world-imports', 'world-quality', 'places-register', 'places-categories', 'places-review'],
       },
       {
         id: 'fuel-home',
@@ -303,7 +307,7 @@ export const DOMINION_SECTIONS: { id: string; label: string; icon: typeof Layout
       {
         id: 'tolls-home',
         label: 'Tolls',
-        icon: MapPin,
+        icon: Coins,
         activeWhen: ['toll-stations', 'toll-info'],
       },
       {
@@ -319,9 +323,9 @@ export const DOMINION_SECTIONS: { id: string; label: string; icon: typeof Layout
     label: 'Engines',
     icon: Brain,
     children: [
-      { id: 'fuel-brain', label: 'Fuel Brain', icon: Brain },
-      { id: 'toll-brain', label: 'Toll Brain', icon: Brain, activeWhen: ['toll-settings'] },
-      { id: 'matching-brain', label: 'Matching Brain', icon: Brain },
+      { id: 'fuel-brain', label: 'Fuel Brain', icon: Droplets },
+      { id: 'toll-brain', label: 'Toll Brain', icon: Route, activeWhen: ['toll-settings'] },
+      { id: 'matching-brain', label: 'Matching Brain', icon: Combine },
     ],
   },
   {

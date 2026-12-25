@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo, lazy, Suspense } from
 import { AdminLayout } from './AdminLayout';
 import { repairCatalogAddress } from './parts-database/partsCatalogUrl';
 import { canPublishMaps } from './world-maps/mapPermissions';
+import { mapAddress, repairMapAddress } from './world-maps/mapAddress';
 
 const lazyNamed = (loader: () => Promise<Record<string, unknown>>, name: string) =>
   lazy(() => loader().then((mod) => ({ default: mod[name] as React.ComponentType<any> })));
@@ -53,6 +54,8 @@ import { applyPortalTheme } from '../../hooks/usePortalTheme';
 import { api } from '../../services/api';
 import { DominionLoading, DominionMoved, DominionNoAccess } from './DominionStates';
 import { DominionMasterList } from './DominionMasterList';
+import { dominionCan } from '@roam/auth-client/dominionPermissions';
+import { PlacesFrame, isPlacesPage } from './places-home/PlacesFrame';
 // Keep the shared master-list shell in the admin import graph for reachability.
 void DominionMasterList;
 const AppsDirectory = lazyNamed(() => import('./AppsDirectory'), 'AppsDirectory');
@@ -98,12 +101,13 @@ export function AdminPortal() {
   const [currentPageRaw, setCurrentPageRaw] = useState(() => {
     if (typeof window !== 'undefined') {
       repairCatalogAddress();
+      repairMapAddress();
       const page = new URLSearchParams(window.location.search).get('page');
       if (page) return normalizePortalPage(page);
     }
     return normalizePortalPage('dashboard');
   });
-  const writePageUrl = useCallback((page: string) => {
+  const writePageUrl = useCallback((page: string, params?: Record<string, string>) => {
     const allowed: Record<string, string[]> = {
       'fuel-analytics': ['grade', 'week', 'pcode', 'brand'],
       'fuel-prices': ['refinery', 'week', 'range', 'year'],
@@ -118,23 +122,20 @@ export function AdminPortal() {
     };
     const url = new URL(window.location.href);
     const keep = new Set(allowed[page] || []);
-    if (page.startsWith('world-')) {
-      keep.add('area');
-      keep.add('drafts');
-    }
-    const next = new URLSearchParams();
-    next.set('page', page);
-    for (const key of keep) {
+    const next = new URLSearchParams({ page, ...params });
+    if (!params) for (const key of keep) {
       const value = url.searchParams.get(key);
       if (value) next.set(key, value);
     }
     window.history.pushState({ page }, '', `${url.pathname}?${next.toString()}`);
   }, []);
 
-  const setCurrentPage = useCallback((page: string) => {
-    const next = normalizePortalPage(page);
+  /** Open a page. With params, the page opens on exactly those filters. */
+  const setCurrentPage = useCallback((page: string, params?: Record<string, string>) => {
+    const moved = mapAddress(page, params);
+    const next = normalizePortalPage(moved?.page ?? page);
     setCurrentPageRaw(next);
-    writePageUrl(next);
+    writePageUrl(next, moved?.params ?? params);
   }, [writePageUrl]);
 
   const currentPage = currentPageRaw;
@@ -160,6 +161,7 @@ export function AdminPortal() {
   useEffect(() => {
     const onPop = () => {
       repairCatalogAddress();
+      repairMapAddress();
       const page = new URLSearchParams(window.location.search).get('page') || 'dashboard';
       setCurrentPageRaw(normalizePortalPage(page));
     };
@@ -215,14 +217,18 @@ export function AdminPortal() {
       <Suspense fallback={<DominionLoading />}>
       {currentPage === 'dashboard' && <AdminDashboard onNavigate={setCurrentPage} />}
       {currentPage === 'vehicles-home' && <VehiclesHomePage onNavigate={setCurrentPage} />}
-      {currentPage === 'platforms' && <PlatformsPage onNavigate={setCurrentPage} />}
-      {currentPage === 'places-home' && (
-        <PlacesHomePage
-          onNavigate={setCurrentPage}
-          accessToken={accessToken || ''}
-          canWrite={role === 'platform_owner'}
-        />
+      {isPlacesPage(currentPage) && (
+        <PlacesFrame page={currentPage} onNavigate={setCurrentPage}>
+          {currentPage === 'places-home' && <PlacesHomePage onNavigate={setCurrentPage} accessToken={accessToken || ''} canWrite={role === 'platform_owner'} />}
+          {currentPage === 'places-register' && <PlacesPage mode="register" canWrite={role === 'platform_owner'} onNavigate={setCurrentPage} />}
+          {currentPage === 'places-categories' && <PlacesPage mode="categories" canWrite={role === 'platform_owner'} />}
+          {currentPage === 'places-review' && <PlacesPage mode="review" canWrite={dominionCan(role, 'stations.verify')} onNavigate={setCurrentPage} />}
+          {currentPage.startsWith('world-') && accessToken && (
+            <WorldMapsPage page={currentPage} accessToken={accessToken} canWrite={canPublishMaps(user)} />
+          )}
+        </PlacesFrame>
       )}
+      {currentPage === 'platforms' && <PlatformsPage onNavigate={setCurrentPage} />}
       {currentPage === 'fuel-home' && <FuelHomePage onNavigate={setCurrentPage} />}
       {currentPage === 'tolls-home' && <TollsHome onNavigate={setCurrentPage} />}
       {currentPage === 'tax-vendors-home' && <TaxVendorsHome onNavigate={setCurrentPage} />}
@@ -252,10 +258,6 @@ export function AdminPortal() {
       )}
       {currentPage === 'fuel-jaa' && <JaaListPage role={role} onNavigate={setCurrentPage} />}
       {currentPage === 'fuel-station-checks' && <StationChecksPage onNavigate={setCurrentPage} />}
-      {currentPage === 'plug-places' && <PlacesPage mode="review" chip="plug" />}
-      {currentPage === 'places-register' && <PlacesPage mode="register" canWrite={role === 'platform_owner'} />}
-      {currentPage === 'places-categories' && <PlacesPage mode="categories" canWrite={role === 'platform_owner'} />}
-      {currentPage === 'places-review' && <PlacesPage mode="review" />}
       {currentPage === 'fuel-analytics' && <StationAnalyticsPage onNavigate={setCurrentPage} />}
       {currentPage === 'toll-brain' && <TollBrainPage onNavigate={setCurrentPage} />}
       {currentPage === 'toll-stations' && (
@@ -303,16 +305,6 @@ export function AdminPortal() {
         </div>
       )}
       {currentPage === 'catalog-quality' && <CatalogQualityPage />}
-      {currentPage.startsWith('world-') && accessToken && (
-        <div className="bg-white rounded-xl shadow-sm overflow-hidden min-h-[600px] dark:bg-card">
-          <WorldMapsPage
-            page={currentPage}
-            accessToken={accessToken}
-            canWrite={canPublishMaps(user)}
-            onNavigate={setCurrentPage}
-          />
-        </div>
-      )}
       {currentPage === 'gct-engine' && (
         <ErrorBoundary>
           <GctEnginePage />

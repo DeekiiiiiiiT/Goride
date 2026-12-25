@@ -14,7 +14,7 @@ export function PlatformOpsHome({ onNavigate }: { onNavigate: (page: string) => 
       Icon: Fuel,
     },
     {
-      id: 'plug-places',
+      id: 'places-review',
       label: 'Places review',
       detail: 'Audit imported town pins, parish coordinates, and landmark reference points.',
       queue: 'QUEUE 02',
@@ -34,7 +34,7 @@ export function PlatformOpsHome({ onNavigate }: { onNavigate: (page: string) => 
     {
       id: 'world-quality',
       label: 'Map quality',
-      detail: 'Inspect cadastral boundary errors, western edge line gaps, and parish polygon anomalies.',
+      detail: 'Borders that are broken, overlap, or sit outside their parish.',
       queue: 'QUEUE 04',
       ref: 'REF: Q-POLY-BND',
       linkLabel: 'Map quality queue',

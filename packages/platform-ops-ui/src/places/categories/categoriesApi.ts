@@ -1,4 +1,5 @@
 // Stitch: dominion-redesign/categories_tree_tab_gas_station_selected
+import { rememberPictures } from "../look/placeIcons";
 import {
   isRetireBlocked,
   type AdminTaxonomy,
@@ -45,7 +46,7 @@ async function send<T>(
 }
 
 export function loadTaxonomy(apiBase: string, getToken: () => Promise<string | null>) {
-  return send<AdminTaxonomy>(apiBase, getToken, "/admin/taxonomy");
+  return send<AdminTaxonomy>(apiBase, getToken, "/admin/taxonomy").then(rememberPictures);
 }
 
 export function loadHistory(

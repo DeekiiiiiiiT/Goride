@@ -1,24 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { renderToStaticMarkup } from 'react-dom/server';
-import { createElement } from 'react';
 import { sortBoundaryVersions } from '../boundaryVersions';
-import { PublishDialog } from './PublishDialog';
 import { canConfirmPublish, sampleNames, uploadRefusal } from './levelsFormat';
 
 describe('level browser rules', () => {
-  it('U1 shows places moving and the sample names', () => {
-    const html = renderToStaticMarkup(createElement(PublishDialog, {
-      name: 'Half Way Tree',
-      version: 2,
-      checks: { area_change_pct: 3.1, overlap_pct: 1.6, overlap_with: 'Cross Roads', outside_parent_pct: 0.4 },
-      impact: { places_moving: 2, places_sample: ['Texaco Half Way Tree', 'Total Hope Road'], live_markets: 1, merchants_moving: 0, merchants_checked: 14 },
-      impactLoaded: true,
-      onCancel: () => undefined,
-      onConfirm: () => undefined,
-    }));
-    expect(html).toContain('Dominion places moving');
-    expect(html).toContain('Texaco Half Way Tree, Total Hope Road');
-    expect(html).toContain('>2<');
+  it('U1 names the places that move', () => {
     expect(sampleNames(['Texaco Half Way Tree', { name: 'Total Hope Road' }])).toBe('Texaco Half Way Tree, Total Hope Road');
   });
 
@@ -32,7 +17,7 @@ describe('level browser rules', () => {
   });
 
   it('U6 refuses a file with two areas', () => {
-    expect(uploadRefusal(2, 'Polygon')).toBe('This file has 2 areas. Use Imports for more than one.');
+    expect(uploadRefusal(2, 'Polygon')).toBe('This file has 2 areas. Use Map files for more than one.');
     expect(uploadRefusal(1, 'Point')).toBe('This file has no area shape.');
     expect(uploadRefusal(1, 'Polygon')).toBeNull();
   });

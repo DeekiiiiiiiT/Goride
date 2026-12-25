@@ -28,6 +28,7 @@ export type MapSummary = {
   last_publish_at: string | null;
   parishes_list: ParishRow[];
   recent: RecentRow[];
+  draft_list?: Array<{ pcode: string; name: string; admin_level: number; version: number; created_at: string }>;
 };
 
 export type SearchHit = {
@@ -49,6 +50,7 @@ export type AreaDetail = {
     parent_pcode: string | null;
     center_lat: number | null;
     center_lng: number | null;
+    current_version_id?: string | null;
   };
   metrics: {
     area_sqkm: number | null;
@@ -100,6 +102,6 @@ export function fetchShapes(token: string, request: ShapeRequest): Promise<MapSh
   return geoFetch(token, shapeUrl(request)).then((body) => body.shapes ?? []);
 }
 
-export function fetchPins(token: string): Promise<Array<{ name: string; lat: number; lng: number; pcode: string | null }>> {
+export function fetchPins(token: string): Promise<Array<{ id: string; kind: string; status: string; name: string; lat: number; lng: number; pcode: string | null }>> {
   return geoFetch(token, '/geo/places').then((body) => body.places ?? []);
 }

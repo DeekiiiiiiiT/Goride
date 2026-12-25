@@ -69,38 +69,11 @@ export { TollRateHistoryDialog } from './toll/TollRateHistoryDialog';
 export { TollRatePublishPreviewDialog } from './toll/TollRatePublishPreviewDialog';
 export { tollOpsApi } from './services/tollOpsApi';
 
-export { PlacesReview } from './places/PlacesReview';
-export { PlacesReviewQueue } from './places/PlacesReviewQueue';
-export type { PlacesReviewQueueProps } from './places/PlacesReviewQueue';
-export { PlacesReviewSplit } from './places/PlacesReviewSplit';
-export type { PlacesReviewSplitProps } from './places/PlacesReviewSplit';
-export {
-  strong as placesReviewStrong,
-  pill as placesReviewPill,
-  ageDays as placesReviewAgeDays,
-  kindLabel as placesReviewKindLabel,
-  gradeFromItem as placesReviewGrade,
-  queuedAgo as placesReviewQueuedAgo,
-  osmEmbedSrc as placesReviewOsmEmbedSrc,
-  type PlacesReviewItem,
-  type Item as PlacesReviewItemAlias,
-  type PlugChip as PlacesReviewPlugChip,
-  type Coverage as PlacesReviewCoverageRow,
-  type PlacesReviewView,
-} from './places/placesReviewShared';
-export {
-  PlacesReviewMerge,
-  type PlacesReviewMergeItem,
-  type PlacesReviewMergeProps,
-} from './places/PlacesReviewMerge';
-export {
-  PlacesReviewCoverage,
-  type PlacesReviewCoverageKind,
-  type PlacesReviewCoverageProps,
-  type PlacesReviewCoverageSection,
-  type PlacesReviewParishTotal,
-} from './places/PlacesReviewCoverage';
-export { PlacesDesk } from './places/PlacesDesk';
+export { PlacesDesk, type ParishMapSlot } from './places/PlacesDesk';
+export { PlaceIcon } from './places/look/PlaceIcon';
+export { AREA_ICON, PIN_ICON, WORK_ICON, iconFor, typeTint } from './places/look/placeIcons';
+export { loadTaxonomy as loadPlaceLists } from './places/register/registerApi';
+import './places/look/placesLook.css';
 export { stationFuelService } from './services/stationFuelService';
 export { fleetCustomerOpsApi } from './services/fleetCustomerOpsApi';
 export { FuelCostAnalyticsPage } from './fleet-customer/FuelCostAnalyticsPage';
