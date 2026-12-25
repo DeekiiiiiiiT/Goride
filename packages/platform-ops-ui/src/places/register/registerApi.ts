@@ -1,4 +1,4 @@
-// Stitch: dominion-redesign/7b9231f8dae1411996e38bd680d73727
+import { rememberPictures } from "../look/placeIcons";
 import { placesSend, type Taxonomy } from "../placesApi";
 import type { RegisterRow } from "./registerFormat";
 
@@ -9,6 +9,7 @@ export type RegisterSummary = {
   pinsChecked: number;
   onPlug: number;
   needAttention: number;
+  byType?: { type: string; label: string; count: number }[];
 };
 
 export type RegisterList = {
@@ -42,10 +43,12 @@ export type PlaceDetail = {
     place_facility?: { id: string; facility_type: string; label: string | null }[];
     place_alias?: { id: string; kind: string; raw_value: string | null }[];
   };
-  evidence: { id: string; note: string | null; created_at: string }[];
+  evidence: { id: string; note: string | null; origin_app?: string | null; accuracy_m?: number | null; created_at: string }[];
   history: { action: string; reason: string | null; actor: string | null; created_at: string }[];
   prices: { grade: string; price_per_litre: number; observed_at: string | null }[];
   public: boolean;
+  /** The same row the list shows: area names, where it was added and what is left to fix. */
+  listed?: RegisterRow | null;
 };
 
 export type ImportCheck = {
@@ -55,7 +58,7 @@ export type ImportCheck = {
     placeType: string;
     parish: string | null;
     errors: string[];
-    duplicates: unknown[];
+    duplicates: { name?: string }[];
   }>;
   errorCount: number;
   saved: number;
@@ -86,7 +89,7 @@ export function savePlace(apiBase: string, getToken: () => Promise<string | null
 }
 
 export function bulkPlaces(apiBase: string, getToken: () => Promise<string | null>, body: Record<string, unknown>) {
-  return placesSend(apiBase, getToken, "/admin/register/bulk", { method: "POST", body: JSON.stringify(body) });
+  return placesSend<{ ok: boolean; blocked?: string[]; why?: Record<string, string[]> }>(apiBase, getToken, "/admin/register/bulk", { method: "POST", body: JSON.stringify(body) });
 }
 
 export function checkImport(apiBase: string, getToken: () => Promise<string | null>, rows: unknown[], fileName: string, dryRun: boolean) {
@@ -103,8 +106,16 @@ export function mergePlaces(apiBase: string, getToken: () => Promise<string | nu
   });
 }
 
-export function verifyPlace(apiBase: string, getToken: () => Promise<string | null>, id: string) {
-  return placesSend(apiBase, getToken, `/admin/register/${id}/verify`, { method: "POST" });
+/** Empty list = verified. Otherwise what still has to be fixed. */
+export async function verifyPlace(apiBase: string, getToken: () => Promise<string | null>, id: string): Promise<string[]> {
+  try {
+    await placesSend(apiBase, getToken, `/admin/register/${id}/verify`, { method: "POST", body: JSON.stringify({ reason: "Verified" }) });
+    return [];
+  } catch (err) {
+    const missing = (err as { missing?: string[] }).missing;
+    if (missing?.length) return missing;
+    throw err;
+  }
 }
 
 export async function exportPlaces(apiBase: string, getToken: () => Promise<string | null>, filters: Record<string, string>) {
@@ -122,14 +133,21 @@ export async function exportPlaces(apiBase: string, getToken: () => Promise<stri
   link.href = URL.createObjectURL(blob);
   link.download = "places.csv";
   link.click();
+  window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
 export function loadTaxonomy(apiBase: string, getToken: () => Promise<string | null>) {
-  return placesSend<Taxonomy>(apiBase, getToken, "/admin/taxonomy");
+  return placesSend<Taxonomy>(apiBase, getToken, "/admin/taxonomy").then(rememberPictures);
 }
 
-export function nearbyPlaces(apiBase: string, getToken: () => Promise<string | null>, lat: number, lng: number, type: string, except?: string) {
-  const params = new URLSearchParams({ lat: String(lat), lng: String(lng), type });
-  if (except) params.set("except", except);
-  return placesSend<{ duplicates: Array<Record<string, unknown>> }>(apiBase, getToken, `/admin/register/nearby?${params.toString()}`);
+export type NearPlace = { id: string; name: string; place_type: string; status: string; distance_m: number; lat: number; lng: number };
+export type Spot = { parish: string | null; duplicates: NearPlace[]; nearby: NearPlace[] };
+
+export function loadSpot(apiBase: string, getToken: () => Promise<string | null>, lat: number, lng: number, type: string, except = "") {
+  const params = new URLSearchParams({ lat: String(lat), lng: String(lng), type, except });
+  return placesSend<Spot>(apiBase, getToken, `/admin/register/spot?${params.toString()}`);
+}
+
+export function markDifferent(apiBase: string, getToken: () => Promise<string | null>, id: string, otherId: string, reason: string) {
+  return placesSend(apiBase, getToken, `/admin/register/${encodeURIComponent(id)}/not-duplicate`, { method: "POST", body: JSON.stringify({ otherId, reason }) });
 }

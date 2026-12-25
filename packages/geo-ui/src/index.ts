@@ -8,3 +8,4 @@ export type { NamedBorderPoint } from './CoordinateEntryOverlay';
 export { HexCellsMapOverlay } from './HexCellsMapOverlay';
 export * from './coverageGeo';
 export * from './overviewViewport';
+export { loadPartnerMapsApi } from '@roam/location';

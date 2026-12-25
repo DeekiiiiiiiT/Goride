@@ -1,4 +1,3 @@
-// Stitch: dominion-redesign/s36f-map-pins
 import { geoFetch } from '../geoClient';
 
 export type MapPin = {
@@ -9,15 +8,18 @@ export type MapPin = {
   lng: number;
   pcode: string | null;
   status: string;
-  area?: string;
 };
 
 export function kindLabel(kind: string): string {
   if (kind === 'town_centre') return 'Town centre';
   if (kind === 'landmark') return 'Landmark';
   if (kind === 'junction') return 'Junction';
-  return kind;
+  return 'Pin';
 }
+
+export const KINDS = ['town_centre', 'landmark', 'junction'] as const;
+/** "other" is any kind without its own name. */
+export const sameKind = (kind: string, wanted: string) => (wanted === 'other' ? !(KINDS as readonly string[]).includes(kind) : kind === wanted);
 
 export function pointInJamaica(lat: number, lng: number): boolean {
   return Number.isFinite(lat) && Number.isFinite(lng) && lat >= 17.6 && lat <= 18.6 && lng >= -78.5 && lng <= -76.1;

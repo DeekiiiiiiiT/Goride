@@ -5,6 +5,7 @@ import {
   csvField,
   evidenceTitle,
   matchProfileConflict,
+  parsePlaceListQuery,
   parseStationListQuery,
   pinOutsideMessage,
   PLACE_EVIDENCE_COLUMNS,
@@ -301,3 +302,13 @@ Deno.test("T9 the public taxonomy function is not replaced", async () => {
   assertEquals(/where t\.active and t\.plug_chip is not null/.test(current), true);
 });
 
+
+Deno.test("the places list takes the number cards' filters and the new sorts", () => {
+  const ok = (input: Record<string, string>) => parsePlaceListQuery(input).ok;
+  assertEquals(ok({ pin: "checked" }), true);
+  assertEquals(ok({ issue: "attention" }), true);
+  assertEquals(ok({ sort: "parish_name", dir: "desc" }), true);
+  assertEquals(ok({ sort: "facility_count" }), true);
+  assertEquals(ok({ pin: "sideways" }), false);
+  assertEquals(ok({ issue: "whatever" }), false);
+});

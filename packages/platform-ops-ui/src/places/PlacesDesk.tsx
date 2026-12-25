@@ -1,38 +1,21 @@
 import { CategoriesPage } from "./categories/CategoriesPage";
-import { PlacesReview } from "./PlacesReview";
+import type { Go } from "./register/PlaceSheet";
 import { RegisterPage } from "./register/RegisterPage";
-import type { PlacesStates } from "./placesApi";
+import type { ParishMapSlot } from "./review/CoverageView";
+import { ReviewPage } from "./review/ReviewPage";
 
-export function PlacesDesk({
-  apiBase,
-  getToken,
-  states,
-  mode,
-  canWrite = false,
-  onOpenStation,
-}: {
+export type { ParishMapSlot };
+
+export function PlacesDesk({ apiBase, getToken, mode, canWrite = false, onNavigate, renderMap }: {
   apiBase: string;
   getToken: () => Promise<string | null>;
-  states: PlacesStates;
   mode: "register" | "categories" | "review";
-  chip?: string;
-  fixedType?: string;
   canWrite?: boolean;
-  onOpenStation?: (id: string) => void;
+  onNavigate?: Go;
+  /** Draws Jamaica on the Coverage page. The borders are Dominion's own data, so Dominion draws it. */
+  renderMap?: ParishMapSlot;
 }) {
-  if (mode === "categories") {
-    return <CategoriesPage apiBase={apiBase} getToken={getToken} canWrite={canWrite} />;
-  }
-  if (mode === "review") {
-    return <PlacesReview apiBase={apiBase} getToken={getToken} />;
-  }
-  return (
-    <RegisterPage
-      apiBase={apiBase}
-      getToken={getToken}
-      states={states}
-      canWrite={canWrite}
-      onOpenStation={onOpenStation}
-    />
-  );
+  if (mode === "categories") return <CategoriesPage apiBase={apiBase} getToken={getToken} canWrite={canWrite} />;
+  if (mode === "review") return <ReviewPage apiBase={apiBase} getToken={getToken} canWrite={canWrite} onNavigate={onNavigate} renderMap={renderMap} />;
+  return <RegisterPage apiBase={apiBase} getToken={getToken} canWrite={canWrite} onNavigate={onNavigate} />;
 }

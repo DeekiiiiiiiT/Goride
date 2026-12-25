@@ -1,4 +1,3 @@
-// Stitch: dominion-redesign/s36c-level-browser
 import { geoFetch } from '../geoClient';
 import type { BoundaryRow, ImpactView, VersionRow } from './levelsFormat';
 
@@ -15,11 +14,6 @@ export function fetchShape(token: string, pcode: string, versionId: string) {
   return geoFetch(token, `/geo/boundaries/${encodeURIComponent(pcode)}/versions/${versionId}/shape`);
 }
 
-export function fetchShapes(token: string, level: number, bbox: string) {
-  const levels = level > 0 ? `${level},${level - 1}` : String(level);
-  return geoFetch(token, `/geo/shapes?levels=${levels}&bbox=${encodeURIComponent(bbox)}`);
-}
-
 export function saveDraft(token: string, pcode: string, geojson: unknown, notes: string) {
   return geoFetch(token, `/geo/boundaries/${encodeURIComponent(pcode)}/versions`, {
     method: 'POST',
@@ -32,7 +26,7 @@ export function discardDraft(token: string, pcode: string, versionId: string) {
 }
 
 export function fetchImpact(token: string, pcode: string, versionId: string): Promise<ImpactView> {
-  return geoFetch(token, `/geo/boundaries/${encodeURIComponent(pcode)}/versions/${versionId}/impact`, { method: 'POST', body: '{}' }) as Promise<ImpactView>;
+  return geoFetch(token, `/geo/boundaries/${encodeURIComponent(pcode)}/versions/${versionId}/impact`, { method: 'POST', body: '{}' }).then((body) => (body.impact ?? body) as ImpactView);
 }
 
 export function publishVersion(token: string, pcode: string, versionId: string, confirmName: string) {

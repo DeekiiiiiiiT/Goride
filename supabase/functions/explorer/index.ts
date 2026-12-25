@@ -23,6 +23,7 @@ import {
 import { priceStatusFor, resolvePlugGrade } from "../_shared/priceEngineMath.ts";
 import { requirePlatformAdmin } from "../_shared/platformAdmin.ts";
 import { registerPlaceAdmin, verifyPlace } from "./place_admin.ts";
+import { registerPlacesCoverage, registerPlacesReview } from "./places_review_admin.ts";
 import { attachStationToolsRoutes } from "./station_tools_admin.ts";
 import { fuelCanFrom } from "./fuel_guard.ts";
 import { attachStationCheckRoutes } from "./station_checks_admin.ts";
@@ -959,133 +960,9 @@ app.get("/contributions", async (c) => {
 // Dominion's one guard (plan §4): the role from the database, then the right; 403 in plain words.
 const fuelCan = fuelCanFrom({ requirePlatformAdmin, roleNames: fetchUserRoleNames });
 
-app.get("/admin/places", async (c) => {
-  try {
-    const who = await fuelCan(c, "fuel.view");
-    if (who instanceof Response) return who;
-    const sb = admin();
-    const { data, error } = await sb.schema("places").from("place_change_proposal").select("*").eq("status", "pending").order("created_at");
-    if (error) throw error;
-    const items = await Promise.all((data || []).map(async (item) => {
-      const payload = (item.payload || {}) as { photoPath?: string };
-      let photoUrl: string | null = null;
-      if (payload.photoPath) {
-        // Only roam-private keys can open; the old bucket was deleted (M7, Dec 2026).
-        if (isExplorerPhotoOnR2(payload.photoPath)) {
-          try {
-            photoUrl = await signExplorerPhotoUrl(payload.photoPath, 600);
-          } catch {
-            photoUrl = null;
-          }
-        }
-      }
-      return { ...item, payload: { ...payload, photoUrl } };
-    }));
-    return c.json({ items });
-  } catch (err) {
-    return c.json({ error: err instanceof Error ? err.message : "Could not load queue" }, 403);
-  }
-});
-
-app.post("/admin/places/:id", async (c) => {
-  try {
-    const owner = await fuelCan(c, "stations.verify");
-    if (owner instanceof Response) return owner;
-    const body = await c.req.json();
-    const sb = admin();
-    const id = c.req.param("id");
-    const action = String(body.action || "");
-    const { data: proposal } = await sb.schema("places").from("place_change_proposal").select("*").eq("id", id).single();
-    if (!proposal) return c.json({ error: "That item is gone" }, 404);
-    const proposalKind = String(proposal.kind || "");
-    if (action === "approve" && proposalKind === "facility_add") {
-      const payload = (proposal.payload || {}) as { facility_type?: string; label?: string; attributes?: Record<string, unknown> };
-      if (!payload.facility_type) return c.json({ error: "That facility is missing a type" }, 400);
-      const { error: addError } = await sb.schema("places").from("place_facility").insert({
-        place_id: proposal.place_id,
-        facility_type: payload.facility_type,
-        label: payload.label || null,
-        attributes: payload.attributes || {},
-        source: "plug_proposal",
-      });
-      if (addError) throw addError;
-    } else if (action === "approve" && proposalKind === "facility_remove") {
-      const payload = (proposal.payload || {}) as { facility_type?: string; facility_id?: string };
-      let remove = sb.schema("places").from("place_facility").delete().eq("place_id", proposal.place_id);
-      remove = payload.facility_id
-        ? remove.eq("id", payload.facility_id)
-        : remove.eq("facility_type", payload.facility_type || "");
-      const { error: removeError } = await remove;
-      if (removeError) throw removeError;
-    } else if (action === "approve") {
-      const name = typeof body.name === "string" ? body.name.trim() : "";
-      const { data: before, error: beforeError } = await sb.schema("places").from("place").select("name,pin_state").eq("id", proposal.place_id).maybeSingle();
-      if (beforeError) throw beforeError;
-      if (!before) return c.json({ error: "That place is gone" }, 404);
-      // Approving a Plug pin is the pin check: staff looked at the pin and its photo.
-      const change: Record<string, unknown> = {};
-      if (name && name !== before.name) change.name = name;
-      if (!before.pin_state || before.pin_state === "unchecked") change.pin_state = "confirmed";
-      if (Object.keys(change).length) {
-        const { error: changeError } = await sb.schema("places").from("place").update(change).eq("id", proposal.place_id);
-        if (changeError) throw changeError;
-      }
-      // The one verify gate (Rule 4): a station still needs its brand and no duplicate nearby.
-      const missing = await verifyPlace(sb, String(proposal.place_id), owner.id, "Plug pin approved");
-      if (missing.length) {
-        // Refused: put the place back exactly as it was.
-        if (Object.keys(change).length) {
-          await sb.schema("places").from("place").update({ name: before.name, pin_state: before.pin_state }).eq("id", proposal.place_id);
-        }
-        return c.json({ error: `Not ready to verify. Missing: ${missing.join(", ")}`, missing }, 400);
-      }
-    } else if (action === "reject") {
-      if (proposalKind !== "facility_add" && proposalKind !== "facility_remove") {
-        await sb.schema("places").from("place").update({ status: "rejected" }).eq("id", proposal.place_id);
-      }
-    } else if (action === "type" && body.placeType) {
-      const { error: typeError } = await sb.schema("places").from("place").update({
-        place_type: String(body.placeType),
-      }).eq("id", proposal.place_id);
-      if (typeError) throw typeError;
-    } else if (action === "merge" && body.intoId) {
-      await sb.schema("places").from("place_evidence").update({ place_id: body.intoId }).eq("place_id", proposal.place_id);
-      // A real merge (Rule 5): aliases, facilities, price reports and checks move too.
-      const { error: mergeError } = await sb.schema("places").rpc("merge_place", {
-        p_keep: String(body.intoId),
-        p_drop: String(proposal.place_id),
-        p_reason: "Plug pin matched to a place already on the map",
-        p_actor: owner.id,
-      });
-      if (mergeError) throw mergeError;
-    } else {
-      return c.json({ error: "Choose approve, reject, or merge" }, 400);
-    }
-    await sb.schema("places").from("place_change_proposal").update({
-      status: action === "reject" ? "rejected" : "approved",
-      decided_by: owner.id,
-      decided_at: new Date().toISOString(),
-    }).eq("id", id);
-    const note = action === "reject"
-      ? { title: "Place not added", body: "Your pin was not approved." }
-      : action === "merge"
-      ? { title: "Pin matched", body: "Your pin was matched to a place already on the map." }
-      : action === "type"
-      ? { title: "Place type updated", body: "The place type was changed during review." }
-      : { title: "Place approved", body: "Your pin is now on the map." };
-    const { data: receipts } = await sb.schema("explorer").from("pin_receipt").select("user_id").eq("place_id", proposal.place_id);
-    for (const receipt of receipts || []) {
-      await notifyPlugUser(sb, receipt.user_id as string, note.title, note.body);
-    }
-    const { error: publishError } = await sb.schema("places").rpc("refresh_public_place", { p_place_id: proposal.place_id });
-    if (publishError) throw publishError;
-    const { error: coverageError } = await sb.schema("places").rpc("refresh_coverage");
-    if (coverageError) throw coverageError;
-    return c.json({ ok: true });
-  } catch (err) {
-    return c.json({ error: err instanceof Error ? err.message : "Could not review" }, 400);
-  }
-});
+// The old photo bucket was deleted (M7, Dec 2026): only roam-private keys can open.
+const reviewPhoto = async (path: string) => (isExplorerPhotoOnR2(path) ? await signExplorerPhotoUrl(path, 600) : null);
+registerPlacesReview(app, { admin, can: fuelCan, verify: verifyPlace, photoUrl: reviewPhoto, notify: notifyPlugUser });
 
 app.get("/admin/coverage", async (c) => {
   try {
@@ -1093,8 +970,10 @@ app.get("/admin/coverage", async (c) => {
     const sb = admin();
     const { data, error } = await sb.schema("places").from("coverage_count").select("*");
     if (error) throw error;
-    const { count } = await sb.schema("places").from("place_change_proposal").select("id", { count: "exact", head: true }).eq("status", "pending");
-    return c.json({ coverage: data || [], pending: count || 0 });
+    // The same number Review shows: suggestions, plus places the apps found that nobody suggested.
+    const { data: overview, error: countError } = await sb.schema("places").rpc("places_overview");
+    if (countError) throw countError;
+    return c.json({ coverage: data || [], pending: Number((overview as { review?: { to_review?: number } } | null)?.review?.to_review) || 0 });
   } catch (err) {
     return c.json({ error: err instanceof Error ? err.message : "Could not load coverage" }, 403);
   }
@@ -1134,6 +1013,7 @@ async function lockedVehicleGrade(sb: SupabaseClient, catalogVariantId: string |
   return typeof data.fuel_grade === "string" ? data.fuel_grade : null;
 }
 
+registerPlacesCoverage(app, { admin, can: fuelCan });
 registerPlaceAdmin(app, { admin, requireOwner, requirePlatformAdmin, can: fuelCan });
 attachStationToolsRoutes(app, { admin, can: fuelCan });
 // Dominion Fuel revamp S1: Station checks (database role, 10-minute photo links, audit on view).

@@ -129,7 +129,7 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
     ? placesWaiting + vehiclesWaiting
     : null;
   const waitingCards = [
-    { id: 'places', label: 'Places', count: placesWaiting, page: 'plug-places' },
+    { id: 'places', label: 'Places', count: placesWaiting, page: 'places-review' },
     { id: 'vehicles', label: 'Vehicles', count: vehiclesWaiting, page: 'pending-motor-vehicles' },
     { id: 'changes', label: 'Change requests', count: changeRequestCount, page: 'change-requests' },
   ];

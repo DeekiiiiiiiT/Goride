@@ -34,7 +34,11 @@ function totp(secret: string): string {
 }
 
 export default async function signIn(config: FullConfig) {
-  const baseURL = String(config.projects[0]?.use.baseURL ?? "");
+  await signInAs("dominionOwner", String(config.projects[0]?.use.baseURL ?? ""), String(config.projects[0]?.use.storageState ?? "test-results/.dominion-testcopy-owner.json"));
+}
+
+/** Signs in as one of the test-copy Dominion people and saves their session. */
+export async function signInAs(who: "dominionOwner" | "dominionAnalyst", baseURL: string, statePath: string) {
   const host = new URL(baseURL).hostname;
   if (!["localhost", "127.0.0.1", "[::1]"].includes(host)) {
     throw new Error(`Checks only run on the local test copy, not ${baseURL}`);
@@ -42,15 +46,14 @@ export default async function signIn(config: FullConfig) {
   const loginsFile = TESTCOPY_LOGINS;
   if (!existsSync(loginsFile)) throw new Error("No test-copy logins file. Run: pnpm testcopy");
   const logins = JSON.parse(readFileSync(loginsFile, "utf8"));
-  const account = logins?.accounts?.dominionOwner;
+  const account = logins?.accounts?.[who];
   const secret: string = logins?.dominionTotpSecret ?? "";
-  if (!account?.password || !secret) throw new Error("The logins file has no Dominion owner login. Run: pnpm testcopy:reset");
+  if (!account?.password || !secret) throw new Error(`The logins file has no ${who} login. Run: pnpm testcopy:reset`);
 
-  const statePath = String(config.projects[0]?.use.storageState ?? "test-results/.dominion-testcopy-owner.json");
   mkdirSync(dirname(statePath), { recursive: true });
 
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, storageState: { cookies: [], origins: [] } });
   await page.goto(baseURL);
   const email = page.locator('input[type="email"]').first();
   try {
@@ -59,7 +62,7 @@ export default async function signIn(config: FullConfig) {
     await browser.close();
     throw new Error(`The Dominion sign-in page did not open at ${baseURL}. Is the test copy running?`);
   }
-  await email.fill(account.email ?? "testdominion-owner@local.test");
+  await email.fill(account.email);
   await page.locator('input[type="password"]').first().fill(account.password);
   await page.locator('input[type="password"]').first().press("Enter");
 

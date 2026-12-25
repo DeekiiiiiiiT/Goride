@@ -22,6 +22,10 @@
   font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
 }
 
+/* "secondary" is near white in Dominion's own theme, but these screens mean blue by it (buttons, open tab). */
+.categories-stitch { --secondary: #1d4ed8; --secondary-foreground: #ffffff; }
+.categories-stitch .text-on-secondary { color: #ffffff; }
+
 /* Tailwind inlines these colours, so dark mode has to override the utilities. */
 .dark .categories-stitch {
   background-color: #0b1220;

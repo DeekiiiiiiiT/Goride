@@ -1,10 +1,11 @@
-// Stitch: dominion-redesign/categories_tree_tab_gas_station_selected
-import { AttributeFields } from "../AttributeFields";
+import type { ReactNode } from "react";
+import { Archive, Crosshair, Link2, Lock, MapPin, Pencil, Radio, type LucideIcon } from "lucide-react";
+import { PlaceIcon } from "../look/PlaceIcon";
+import { iconFor } from "../look/placeIcons";
 import {
   changeBy,
   changeWhen,
   matchLabel,
-  typeMark,
   type AdminTaxonomy,
   type ChangeRow,
   type FacilityRow,
@@ -12,257 +13,177 @@ import {
   type SelectedRef,
 } from "./categoriesFormat";
 
-function Icon({ name, className = "" }: { name: string; className?: string }) {
-  return <span className={`material-symbols-outlined ${className}`.trim()}>{name}</span>;
-}
-
-export function TaxonomyDetail({
-  tree,
-  selected,
-  changes,
-  canWrite,
-  onEdit,
-  onRetire,
-}: {
+type Props = {
   tree: AdminTaxonomy;
   selected: SelectedRef | null;
   changes: ChangeRow[];
   canWrite: boolean;
   onEdit: () => void;
   onRetire: () => void;
-}) {
-  const place = selected?.table === "place_type"
-    ? tree.placeTypes.find((row) => row.slug === selected.id) || null
-    : null;
-  const facility = selected?.table === "facility_type"
-    ? tree.facilityTypes.find((row) => row.slug === selected.id) || null
-    : null;
-  const category = selected?.table === "category"
-    ? tree.categories.find((row) => row.code === selected.id) || null
-    : null;
-  const group = selected?.table === "category_group"
-    ? tree.groups.find((row) => row.code === selected.id) || null
-    : null;
+  onSelect: (next: SelectedRef) => void;
+};
 
-  if (!selected || (!place && !facility && !category && !group)) {
+export function TaxonomyDetail(props: Props) {
+  const { tree, selected } = props;
+  const at = (table: SelectedRef["table"]) => (selected?.table === table ? selected.id : null);
+  const place = tree.placeTypes.find((row) => row.slug === at("place_type"));
+  const facility = tree.facilityTypes.find((row) => row.slug === at("facility_type"));
+  const category = tree.categories.find((row) => row.code === at("category"));
+  const group = tree.groups.find((row) => row.code === at("category_group"));
+
+  if (place) return <PlaceDetail {...props} place={place} />;
+
+  if (facility) {
+    const parent = tree.categories.find((row) => row.code === facility.category_code);
     return (
-      <div className="col-span-12 flex min-h-[640px] items-center justify-center rounded-2xl bg-surface-container-lowest p-6 text-sm text-on-surface-variant shadow-sm lg:col-span-7">
-        Choose a group, category, or place type.
-      </div>
+      <Frame {...props} icon={iconFor("facility_type", facility.slug)} colour={groupColour(tree, parent?.group_code)} title={facility.label} code={facility.slug} kind="Facility" path={[facility.group_label, facility.parent_label]}
+        chips={<Used n={facility.facilities_used} one="place has it" many="places have it" />} />
     );
   }
-
-  if (place) return (
-    <PlaceDetail
-      tree={tree}
-      place={place}
-      changes={changes}
-      canWrite={canWrite}
-      onEdit={onEdit}
-      onRetire={onRetire}
-    />
-  );
-
-  const label = facility?.label || category?.label || group?.label || "";
-  const key = facility?.slug || category?.code || group?.code || "";
-  const kind = facility ? "Facility type" : category ? "Category" : "Group";
-  const parent = facility?.group_label || category?.parent_label || "";
-  const used = facility ? facility.facilities_used : group ? group.places : category ? category.type_count : 0;
-
+  if (category) {
+    const types = tree.placeTypes.filter((row) => row.active && row.category_code === category.code);
+    const facilities = tree.facilityTypes.filter((row) => row.active && row.category_code === category.code);
+    return (
+      <Frame {...props} icon={iconFor("category", category.slug)} colour={groupColour(tree, category.group_code)} title={category.label} code={category.code} kind="Category" path={[category.parent_label]}
+        chips={<Used n={category.type_count} one="place type" many="place types" />}>
+        <Things title="Place types" empty="No place types yet" colour={groupColour(tree, category.group_code)} rows={types.map((row) => ({ id: row.slug, label: row.label, table: "place_type" as const }))} onSelect={props.onSelect} />
+        <Things title="Facilities" empty="No facilities yet" colour={groupColour(tree, category.group_code)} rows={facilities.map((row) => ({ id: row.slug, label: row.label, table: "facility_type" as const }))} onSelect={props.onSelect} />
+      </Frame>
+    );
+  }
+  if (group) {
+    const categories = tree.categories.filter((row) => row.active && row.group_code === group.code);
+    return (
+      <Frame {...props} icon={iconFor("category_group", group.slug)} colour={group.colour} title={group.label} code={group.code} kind="Group" path={[]}
+        chips={<Used n={group.places} one="place" many="places" />}>
+        <Things title="Categories" empty="No categories yet" colour={group.colour} rows={categories.map((row) => ({ id: row.code, slug: row.slug, label: row.label, table: "category" as const }))} onSelect={props.onSelect} />
+      </Frame>
+    );
+  }
   return (
-    <div className="col-span-12 flex min-h-[640px] flex-col justify-between rounded-2xl bg-surface-container-lowest p-6 shadow-sm lg:col-span-7">
-      <div className="space-y-6">
-        <div>
-          <div className="flex items-center gap-2">
-            <h2 className="font-headline text-lg font-bold text-on-surface">{label}</h2>
-            <span className="rounded bg-surface-container px-2 py-0.5 font-mono text-xs text-on-surface-variant">{key}</span>
-            <span className="rounded-full bg-surface-container px-2 py-0.5 font-label text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant">{kind}</span>
-          </div>
-          {parent && <p className="mt-1 text-xs text-outline">{parent}</p>}
-        </div>
-        <p className="text-xs text-on-surface-variant">Used by: {used}</p>
-        <section className="space-y-2 pt-1">
-          <h3 className="font-label text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Recent changes</h3>
-          <ChangeList changes={changes} />
-        </section>
-      </div>
-      <DetailActions canWrite={canWrite} onEdit={onEdit} onRetire={onRetire} />
-    </div>
+    <section className="pm-panel pm-detail pm-empty">
+      <MapPin size={32} aria-hidden="true" />
+      <h3>Choose a group, category or place type</h3>
+    </section>
   );
 }
 
-function PlaceDetail({
-  tree,
-  place,
-  changes,
-  canWrite,
-  onEdit,
-  onRetire,
-}: {
-  tree: AdminTaxonomy;
-  place: PlaceTypeRow;
-  changes: ChangeRow[];
-  canWrite: boolean;
-  onEdit: () => void;
-  onRetire: () => void;
+const groupColour = (tree: AdminTaxonomy, code: string | undefined) => tree.groups.find((row) => row.code === code)?.colour;
+
+function PlaceDetail(props: Props & { place: PlaceTypeRow }) {
+  const { tree, place } = props;
+  const colour = groupColour(tree, place.group_code);
+  const facilities = place.default_facilities.map((slug) => ({
+    id: slug,
+    label: tree.facilityTypes.find((row) => row.slug === slug)?.label || slug,
+    table: "facility_type" as const,
+  }));
+  const stored = Object.entries(place.attribute_schema?.properties || {});
+  return (
+    <Frame {...props} icon={iconFor("place_type", place.slug)} colour={colour} title={place.label} code={place.slug} kind="Place type" path={[place.group_label, place.parent_label]}
+      chips={<>
+        <Used n={place.places} one="place" many="places" />
+        {place.in_plug && <span className="pm-chip pm-chip-plug"><Radio size={16} aria-hidden="true" />In Plug</span>}
+      </>}>
+      <div className="pm-facts">
+        <Fact icon={Crosshair} label="Circle around the pin" value={`${place.default_geofence_m} m`} />
+        <Fact icon={Link2} label="Matching" value={matchLabel(place.match_profile)} locked />
+      </div>
+      <Things title="Usually has" empty="Not used yet" colour={colour} rows={facilities} onSelect={props.onSelect} />
+      {stored.length > 0 && (
+        <Section title="We also save">
+          <div className="pm-chips">{stored.map(([key, field]) => <span key={key} className="pm-chip">{field.title || key.replace(/_/g, " ")}</span>)}</div>
+        </Section>
+      )}
+      <Section title="In Roam Plug">
+        {place.in_plug ? (
+          <div className="pm-inset pm-plug">
+            <span className="pm-plugchip">{place.grid_icon ? <span className="material-symbols-outlined" aria-hidden="true">{place.grid_icon}</span> : null}{place.plug_label || place.label}</span>
+            <dl>
+              <div><dt>Name on the map</dt><dd>{place.plug_map_label || "—"}</dd></div>
+              <div><dt>Order</dt><dd>{place.grid_sort == null ? "—" : place.grid_sort}</dd></div>
+              <div className="pm-wide"><dt>When nothing is found</dt><dd>{place.empty_hint || "—"}</dd></div>
+            </dl>
+          </div>
+        ) : <p className="pm-quiet">Not shown in Plug</p>}
+      </Section>
+    </Frame>
+  );
+}
+
+function Frame({ icon, colour, title, code, kind, path, chips, children, changes, canWrite, onEdit, onRetire }: Props & {
+  icon: string | null; colour?: string; title: string; code: string; kind: string; path: string[]; chips: ReactNode; children?: ReactNode;
 }) {
-  const heading = place.label || "Gas station";
-  const mark = typeMark(place.slug, place.icon);
-  const facilities = place.default_facilities.map((slug) => tree.facilityTypes.find((row) => row.slug === slug)?.label || slug);
   return (
-    <div className="col-span-12 flex min-h-[640px] flex-col justify-between rounded-2xl bg-surface-container-lowest p-6 shadow-sm lg:col-span-7">
-      <div className="space-y-6">
-        <div className="flex items-start justify-between">
-          <div className="flex items-center gap-3.5">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-surface-container-high text-2xl shadow-inner">
-              {mark || <Icon name={place.grid_icon || place.icon || "pin_drop"} className="text-[22px] text-secondary" />}
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="font-headline text-lg font-bold text-on-surface">{heading}</h2>
-                <span className="rounded bg-surface-container px-2 py-0.5 font-mono text-xs text-on-surface-variant">{place.slug}</span>
-                <span className="rounded-full bg-surface-container px-2 py-0.5 font-label text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant">Place type</span>
-              </div>
-              <div className="mt-1 flex items-center gap-1.5 font-body text-xs text-outline">
-                <span>{place.group_label}</span>
-                <span>›</span>
-                <span className="font-medium text-on-surface-variant">{place.parent_label}</span>
-              </div>
-            </div>
-          </div>
+    <section className="pm-panel pm-detail" aria-label={title} style={{ "--pm-group": colour } as React.CSSProperties}>
+      <header className="pm-hero">
+        <PlaceIcon name={icon} colour={colour} size="hero" />
+        <div className="pm-herotext">
+          <p className="pm-path">{path.filter(Boolean).join(" › ") || kind}</p>
+          <h2>{title}</h2>
+          <div className="pm-chips">{chips}<span className="pm-code">{code}</span></div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="mr-1 text-xs font-medium text-on-surface-variant">Used by:</span>
-          <span className="inline-flex items-center gap-1 rounded-full bg-[#e6f4ea] px-2.5 py-1 font-mono text-xs font-medium text-[#137333]">
-            <Icon name="local_gas_station" className="text-[14px]" />
-            <span>{place.places} places</span>
-          </span>
-          {place.in_plug && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-secondary-container px-2.5 py-1 font-mono text-xs font-medium text-on-secondary-container">
-              <Icon name="bolt" className="text-[14px]" />
-              <span>In Plug</span>
-            </span>
+      </header>
+      <div className="pm-body">
+        {children}
+        <Section title="Recent changes">
+          {changes.length === 0 ? <p className="pm-quiet">No changes yet</p> : (
+            <ul className="pm-changes">
+              {changes.slice(0, 10).map((row) => (
+                <li key={row.id}><span>{row.reason || row.action}</span><small>{changeWhen(row.at)} · {changeBy(row.actor_id)}</small></li>
+              ))}
+            </ul>
           )}
-          <span className="inline-flex items-center gap-1 rounded-full bg-surface-container px-2.5 py-1 font-mono text-xs font-medium text-on-surface">
-            <Icon name="hub" className="text-[14px]" />
-            <span>{matchLabel(place.match_profile)}</span>
-          </span>
-        </div>
-        <div className="space-y-2.5 pt-2">
-          <h3 className="font-label text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Settings</h3>
-          <div className="grid grid-cols-2 gap-3 rounded-xl bg-surface-container-low p-3.5 font-mono text-xs">
-            <div className="flex flex-col gap-1">
-              <span className="font-sans text-[11px] text-outline">Geofence radius</span>
-              <span className="font-medium text-on-surface">{place.default_geofence_m} m</span>
-            </div>
-            <div className="flex flex-col gap-1">
-              <div className="flex items-center gap-1 font-sans text-[11px] text-outline" title="Set by the engines. Changed only by a release.">
-                <span>Match profile</span>
-                <Icon name="lock" className="text-[12px]" />
-              </div>
-              <span className="font-medium text-on-surface">{place.match_profile}</span>
-            </div>
-            <div className="col-span-2 flex flex-col gap-1 pt-1">
-              <span className="font-sans text-[11px] text-outline">Engine Icon identifier</span>
-              <div className="flex items-center gap-1.5 font-medium text-on-surface">
-                <Icon name={place.grid_icon || place.icon || "pin_drop"} className="text-[15px] text-secondary" />
-                <span>{place.grid_icon || place.icon || "pin_drop"}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div className="space-y-2 pt-1">
-          <h3 className="font-label text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Default facilities</h3>
-          <div className="flex flex-wrap gap-2">
-            {facilities.length === 0 && <span className="text-xs text-outline">Not used yet</span>}
-            {facilities.map((label) => (
-              <span key={label} className="inline-flex items-center gap-1 rounded-lg bg-surface-container px-2.5 py-1 text-xs font-medium text-on-surface">
-                <Icon name="storefront" className="text-[14px] text-on-surface-variant" />
-                <span>{label}</span>
-              </span>
-            ))}
-          </div>
-        </div>
-        <div className="space-y-2 pt-1">
-          <h3 className="font-label text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Fields this type stores</h3>
-          <div className="rounded-xl bg-surface-container-low p-3.5 text-xs">
-            <AttributeFields schema={place.attribute_schema} value={{}} onChange={() => {}} />
-            {!place.attribute_schema?.properties && <p className="text-[11px] text-outline">The data is not in yet.</p>}
-          </div>
-        </div>
-        <div className="space-y-2 pt-1">
-          <h3 className="font-label text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Plug chip</h3>
-          <div className="flex items-center gap-6 rounded-xl bg-surface-container-low p-4">
-            <div className="flex w-36 flex-col items-center justify-center rounded-lg bg-surface-container-lowest p-3 shadow-sm">
-              {place.in_plug ? (
-                <div className="flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1.5 text-xs font-semibold text-on-secondary shadow-sm">
-                  <Icon name={place.grid_icon || "local_gas_station"} className="text-[14px]" />
-                  <span>{place.plug_label || heading}</span>
-                </div>
-              ) : (
-                <span className="text-[11px] text-outline">Not in Plug</span>
-              )}
-              <span className="mt-2 font-mono text-[10px] text-outline">Live appearance</span>
-            </div>
-            <div className="grid flex-1 grid-cols-2 gap-x-4 gap-y-1.5 font-mono text-xs">
-              <Field label="Label" value={place.plug_label || "—"} />
-              <Field label="Map label" value={place.plug_map_label || "—"} />
-              <Field label="Order weight" value={place.grid_sort == null ? "—" : String(place.grid_sort)} />
-              <div className="flex flex-col">
-                <span className="font-sans text-[11px] text-outline">Empty hint</span>
-                <span className="font-sans text-[11px] italic text-outline-variant">{place.empty_hint || "—"}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div className="space-y-2 pt-1">
-          <h3 className="font-label text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Recent changes</h3>
-          <ChangeList changes={changes} />
-        </div>
+        </Section>
       </div>
-      <DetailActions canWrite={canWrite} onEdit={onEdit} onRetire={onRetire} />
+      {canWrite && (
+        <footer className="pm-actions">
+          <button type="button" className="pm-btn pm-btn-stop" onClick={onRetire}><Archive size={18} aria-hidden="true" />Retire…</button>
+          <button type="button" className="pm-btn pm-btn-main" onClick={onEdit}><Pencil size={18} aria-hidden="true" />Edit</button>
+        </footer>
+      )}
+    </section>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return <div className="pm-section"><h3>{title}</h3>{children}</div>;
+}
+
+function Used({ n, one, many }: { n: number; one: string; many: string }) {
+  if (!n) return <span className="pm-chip">Not used yet</span>;
+  return <span className="pm-chip pm-chip-used">{n} {n === 1 ? one : many}</span>;
+}
+
+function Fact({ icon: Icon, label, value, locked }: { icon: LucideIcon; label: string; value: string; locked?: boolean }) {
+  return (
+    <div className="pm-fact">
+      <Icon size={20} aria-hidden="true" />
+      <div>
+        <span>{label}{locked && <span role="img" aria-label="Locked: only a release can change it" title="Only a release can change it"><Lock size={14} /></span>}</span>
+        <strong>{value}</strong>
+      </div>
     </div>
   );
 }
 
-function Field({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex flex-col">
-      <span className="font-sans text-[11px] text-outline">{label}</span>
-      <span className="font-medium text-on-surface">{value}</span>
-    </div>
-  );
-}
+type Thing = { id: string; slug?: string; label: string; table: "category" | "place_type" | "facility_type" };
 
-function ChangeList({ changes }: { changes: ChangeRow[] }) {
-  if (!changes.length) return <p className="text-xs text-outline">The data is not in yet.</p>;
+/** The items under this one, as icon buttons that open them. */
+function Things({ title, empty, colour, rows, onSelect }: { title: string; empty: string; colour?: string; rows: Thing[]; onSelect: (next: SelectedRef) => void }) {
   return (
-    <div className="space-y-1 font-mono text-xs">
-      {changes.slice(0, 10).map((row) => (
-        <div key={row.id} className="flex items-center justify-between rounded bg-surface-container-low px-2.5 py-1 text-on-surface">
-          <div className="flex items-center gap-2">
-            <span className="text-[11px] text-outline">{changeWhen(row.at)}</span>
-            <span>{row.reason || row.action}</span>
-          </div>
-          <span className="text-[11px] text-outline">{changeBy(row.actor_id)}</span>
+    <Section title={title}>
+      {rows.length === 0 ? <p className="pm-quiet">{empty}</p> : (
+        <div className="pm-things">
+          {rows.map((row) => (
+            <button key={row.id} type="button" className="pm-thing" onClick={() => onSelect({ table: row.table, id: row.id })}>
+              <PlaceIcon name={iconFor(row.table, row.slug || row.id)} colour={colour} size="small" />
+              <span>{row.label}</span>
+            </button>
+          ))}
         </div>
-      ))}
-    </div>
-  );
-}
-
-function DetailActions({ canWrite, onEdit, onRetire }: { canWrite: boolean; onEdit: () => void; onRetire: () => void }) {
-  if (!canWrite) return null;
-  return (
-    <div className="mt-6 flex items-center justify-between bg-surface-container-lowest pt-6">
-      <button type="button" className="flex items-center gap-1.5 rounded-lg bg-surface-container px-4 py-1.5 text-xs font-semibold text-on-surface shadow-sm hover:bg-surface-container-high" onClick={onEdit}>
-        <Icon name="edit" className="text-[15px]" />
-        <span>Edit</span>
-      </button>
-      <button type="button" className="rounded-lg px-3 py-1.5 text-xs font-semibold text-error hover:bg-error/5" onClick={onRetire}>
-        Retire…
-      </button>
-    </div>
+      )}
+    </Section>
   );
 }
 

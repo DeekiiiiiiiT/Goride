@@ -1,15 +1,20 @@
 // Stitch: dominion-redesign/categories_tree_tab_gas_station_selected
+import { ArchiveRestore } from "lucide-react";
+import { PlaceIcon } from "../look/PlaceIcon";
+import { KIND_ICON, iconFor } from "../look/placeIcons";
 import { type AdminTaxonomy, type SelectedRef } from "./categoriesFormat";
 
-export type RetiredRow = { table: SelectedRef["table"]; id: string; label: string; parent: string | null };
+export type RetiredRow = { table: SelectedRef["table"]; id: string; label: string; parent: string | null; icon?: string | null };
+
+const KIND: Record<SelectedRef["table"], string> = { category_group: "Group", category: "Category", place_type: "Place type", facility_type: "Facility", brand: "Brand" };
 
 export function retiredRows(tree: AdminTaxonomy): RetiredRow[] {
   const rows: RetiredRow[] = [];
-  for (const row of tree.groups) if (!row.active) rows.push({ table: "category_group", id: row.code, label: row.label, parent: null });
-  for (const row of tree.categories) if (!row.active) rows.push({ table: "category", id: row.code, label: row.label, parent: row.parent_active ? null : row.parent_label });
-  for (const row of tree.placeTypes) if (!row.active) rows.push({ table: "place_type", id: row.slug, label: row.label, parent: row.parent_restore_label });
-  for (const row of tree.facilityTypes) if (!row.active) rows.push({ table: "facility_type", id: row.slug, label: row.label, parent: row.parent_restore_label });
-  for (const row of tree.brands) if (!row.active) rows.push({ table: "brand", id: row.id, label: row.name, parent: null });
+  for (const row of tree.groups) if (!row.active) rows.push({ table: "category_group", id: row.code, label: row.label, parent: null, icon: iconFor("category_group", row.slug) });
+  for (const row of tree.categories) if (!row.active) rows.push({ table: "category", id: row.code, label: row.label, parent: row.parent_active ? null : row.parent_label, icon: iconFor("category", row.slug) });
+  for (const row of tree.placeTypes) if (!row.active) rows.push({ table: "place_type", id: row.slug, label: row.label, parent: row.parent_restore_label, icon: iconFor("place_type", row.slug) });
+  for (const row of tree.facilityTypes) if (!row.active) rows.push({ table: "facility_type", id: row.slug, label: row.label, parent: row.parent_restore_label, icon: iconFor("facility_type", row.slug) });
+  for (const row of tree.brands) if (!row.active) rows.push({ table: "brand", id: row.id, label: row.name, parent: null, icon: KIND_ICON.brand });
   return rows;
 }
 
@@ -24,39 +29,28 @@ export function RetiredList({
 }) {
   if (!rows.length) {
     return (
-      <div className="flex flex-col items-center justify-center rounded-2xl bg-surface-container-lowest p-8 text-center shadow-sm">
-        <span className="material-symbols-outlined mb-4 text-[28px] text-outline">inbox</span>
-        <h4 className="mb-1 font-headline text-sm font-semibold text-on-surface">Nothing is retired.</h4>
-        <p className="max-w-sm text-xs leading-relaxed text-on-surface-variant">
-          Active taxonomy items retired by an administrator will appear here for audit and restoration. The data is not in yet.
-        </p>
+      <div className="pm-panel pm-empty">
+        <PlaceIcon name={KIND_ICON.category} size="hero" />
+        <h3>Nothing is retired</h3>
+        <p>Items you retire wait here, ready to bring back.</p>
       </div>
     );
   }
   return (
-    <div className="overflow-hidden rounded-xl bg-surface-container-lowest shadow-sm">
-      <table className="w-full text-left text-xs text-on-surface">
-        <thead>
-          <tr className="bg-surface-container-low font-label text-[11px] uppercase tracking-wider text-on-surface-variant">
-            <th className="px-5 py-3">Item</th>
-            <th className="px-3 py-3">Kind</th>
-            <th className="px-5 py-3 text-right">Actions</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-surface-container">
-          {rows.map((row) => (
-            <tr key={`${row.table}-${row.id}`}>
-              <td className="px-5 py-3 font-semibold">{row.label}</td>
-              <td className="px-3 py-3 font-mono text-[11px] text-outline">{row.table}</td>
-              <td className="px-5 py-3 text-right">
-                {canWrite && (
-                  <button type="button" className="font-semibold text-secondary hover:underline" onClick={() => onRestore(row)}>Restore…</button>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <section className="pm-panel" aria-label="Retired">
+      <ul className="pm-list">
+        {rows.map((row) => (
+          <li key={`${row.table}-${row.id}`} className="pm-item">
+            <PlaceIcon name={row.icon ?? null} />
+            <div className="pm-itemtext"><strong>{row.label}</strong><small>{KIND[row.table]}</small></div>
+            {canWrite && (
+              <div className="pm-itemactions">
+                <button type="button" className="pm-btn" aria-label={`Restore ${row.label}`} onClick={() => onRestore(row)}><ArchiveRestore size={18} aria-hidden="true" />Restore…</button>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

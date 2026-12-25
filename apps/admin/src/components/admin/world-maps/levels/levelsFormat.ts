@@ -1,4 +1,3 @@
-// Stitch: dominion-redesign/s36c-level-browser
 import type { DashZoneVertex } from '@roam/dash-admin-client';
 
 export type BoundaryRow = {
@@ -51,18 +50,6 @@ export type ImpactView = {
   version_id?: string;
 };
 
-export function levelFromPage(page: string): 1 | 2 | 3 {
-  if (page === 'world-towns') return 2;
-  if (page === 'world-communities') return 3;
-  return 1;
-}
-
-export function pageForLevel(level: number): string {
-  if (level === 2) return 'world-towns';
-  if (level === 3) return 'world-communities';
-  return 'world-parishes';
-}
-
 export function levelWord(level: number): string {
   if (level === 1) return 'Parish';
   if (level === 2) return 'Town';
@@ -82,7 +69,7 @@ export function childWord(level: number): string {
 }
 
 export function uploadRefusal(featureCount: number, geometryType: string | null): string | null {
-  if (featureCount > 1) return `This file has ${featureCount} areas. Use Imports for more than one.`;
+  if (featureCount > 1) return `This file has ${featureCount} areas. Use Map files for more than one.`;
   if (geometryType !== 'Polygon' && geometryType !== 'MultiPolygon') return 'This file has no area shape.';
   return null;
 }

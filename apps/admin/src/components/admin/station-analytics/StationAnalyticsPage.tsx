@@ -189,7 +189,7 @@ export function StationAnalyticsPage({ onNavigate }: { onNavigate: (page: string
             <StationPriceMap stations={data.stations} onOpen={openStation} onFixPins={() => openFix({ page: "fuel-stations", queue: "pins" })} />
           </div>
           <div className="an-a">
-            <ParishTable rows={data.parishes} selected={filters.pcode} onSelect={(pcode) => update({ pcode })} onCoverage={() => go("plug-places")} />
+            <ParishTable rows={data.parishes} selected={filters.pcode} onSelect={(pcode) => update({ pcode })} onCoverage={() => go("places-review")} />
           </div>
           <div className="an-b">
             <PriceTrendChart data={data} phone={phone} />

@@ -1,70 +1,27 @@
-import { useState } from "react";
-import { PlacesDesk } from "@roam/platform-ops-ui";
-import { DominionEmpty, DominionError, DominionLoading } from "../DominionStates";
+import { useQuery } from "@tanstack/react-query";
+import { PlacesDesk, type ParishMapSlot } from "@roam/platform-ops-ui";
 import { API_ENDPOINTS } from "../../../services/apiConfig";
 import { supabase } from "../../../utils/supabase/client";
-import { RegisterStationDrawer } from "./RegisterStationDrawer";
+import { ParishMap } from "../places-home/ParishMap";
+import { fetchShapes } from "../world-maps/jamaica-map/jamaicaMapApi";
 import "./categories.css";
-
-const states = {
-  Loading: DominionLoading,
-  Empty: DominionEmpty,
-  Error: DominionError,
-};
 
 async function getToken() {
   return (await supabase.auth.getSession()).data.session?.access_token ?? null;
 }
 
-export function PlacesPage({
-  mode,
-  chip,
-  canWrite = false,
-}: {
+/** Jamaica on the Coverage page, from Dominion's own borders. The list beside it works without it. */
+function CoverageMap({ shade, picked, onPick }: Parameters<ParishMapSlot>[0]) {
+  const shapes = useQuery({ queryKey: ["parish-outline"], queryFn: async () => fetchShapes((await getToken()) || "", { levels: "1", tolerance: "0.0005" }), staleTime: Infinity, retry: 1 });
+  if (shapes.isError) return <p className="pm-quiet">Couldn't load the map</p>;
+  return shapes.data ? <ParishMap shapes={shapes.data} shade={shade} picked={picked} onPick={onPick} /> : <div className="pm-skel" style={{ height: 200 }} />;
+}
+
+export function PlacesPage({ mode, canWrite = false, onNavigate }: {
   mode: "register" | "categories" | "review";
-  chip?: string;
-  fixedType?: string;
   canWrite?: boolean;
+  onNavigate?: (page: string, params?: Record<string, string>) => void;
 }) {
-  const [stationId, setStationId] = useState<string | null>(null);
-  if (mode === "categories") {
-    return (
-      <div className="categories-stitch min-h-[600px] bg-surface text-on-surface">
-        <PlacesDesk
-          apiBase={API_ENDPOINTS.explorer}
-          getToken={getToken}
-          states={states}
-          mode={mode}
-          canWrite={canWrite}
-        />
-      </div>
-    );
-  }
-  if (mode === "register") {
-    return (
-      <div className="register-stitch min-h-[600px] bg-surface text-on-surface">
-        <PlacesDesk
-          apiBase={API_ENDPOINTS.explorer}
-          getToken={getToken}
-          states={states}
-          mode={mode}
-          chip={chip}
-          canWrite={canWrite}
-          onOpenStation={setStationId}
-        />
-        {stationId ? <RegisterStationDrawer id={stationId} canWrite={canWrite} onClose={() => setStationId(null)} /> : null}
-      </div>
-    );
-  }
-  return (
-    <div className="min-h-[600px] rounded-xl bg-white shadow-sm dark:bg-card">
-      <PlacesDesk
-        apiBase={API_ENDPOINTS.explorer}
-        getToken={getToken}
-        states={states}
-        mode={mode}
-        chip={chip}
-      />
-    </div>
-  );
+  const desk = <PlacesDesk apiBase={API_ENDPOINTS.explorer} getToken={getToken} mode={mode} canWrite={canWrite} onNavigate={onNavigate} renderMap={(props) => <CoverageMap {...props} />} />;
+  return mode === "categories" ? <div className="categories-stitch min-h-[600px] bg-surface text-on-surface">{desk}</div> : desk;
 }

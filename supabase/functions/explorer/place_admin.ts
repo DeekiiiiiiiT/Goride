@@ -152,6 +152,9 @@ export function registerHttpStatus(message: string): 400 | 403 | 404 | 409 | 500
 }
 
 function ownerRefusal(err: unknown, fallback: string): { message: string; status: 400 | 403 | 404 | 409 | 500 } {
+  // The database keeps a Plug Partners shop's facts for its store, and says so in plain words.
+  const kept = err as { code?: string; message?: string } | null;
+  if (kept?.code === "PT409" && kept.message) return { message: kept.message, status: 409 };
   const message = err instanceof Error ? err.message : fallback;
   const tagged = err as { status?: number };
   if (tagged?.status === 400 || tagged?.status === 403 || tagged?.status === 404 || tagged?.status === 409 || tagged?.status === 500) {
@@ -264,12 +267,22 @@ async function duplicateHits(sb: SupabaseClient, lat: number, lng: number, place
     p_statuses: ["verified", "pending", "learnt"],
   });
   if (error) throw error;
-  return ((data || []) as Array<Record<string, unknown>>).filter((hit) => {
+  const hits = ((data || []) as Array<Record<string, unknown>>).filter((hit) => {
     if (String(hit.id) === exceptId) return false;
     if (String(hit.place_type) !== placeType) return false;
     const fence = Number(hit.effective_geofence_m) || 50;
     return Number(hit.distance_m) <= fence;
   });
+  if (!hits.length || !exceptId) return hits;
+  // Staff already said these two are different places.
+  const [a, b] = await Promise.all([
+    places(sb).from("place_not_duplicate").select("place_b").eq("place_a", exceptId),
+    places(sb).from("place_not_duplicate").select("place_a").eq("place_b", exceptId),
+  ]);
+  if (a.error) throw a.error;
+  if (b.error) throw b.error;
+  const different = new Set([...(a.data || []).map((row) => row.place_b), ...(b.data || []).map((row) => row.place_a)]);
+  return hits.filter((hit) => !different.has(String(hit.id)));
 }
 
 type ReadGuard = (c: any) => Promise<Owner | Response>;
@@ -304,6 +317,32 @@ export function registerPlaceAdmin(
       return c.json({ duplicates: hits });
     } catch (err) {
       return httpError(c, err, "Could not check duplicates");
+    }
+  });
+
+  /** What is at this spot: its parish, a copy of the same type inside the circle, and other places close by. */
+  app.get("/admin/register/spot", async (c) => {
+    try {
+      const denied = await allowRead(c);
+      if (denied) return denied;
+      const lat = Number(c.req.query("lat"));
+      const lng = Number(c.req.query("lng"));
+      if (!pinInsideJamaica(lat, lng)) return c.json({ parish: null, duplicates: [], nearby: [] });
+      const exceptId = String(c.req.query("except") || "");
+      const sb = deps.admin();
+      const [parish, near, duplicates] = await Promise.all([
+        places(sb).rpc("parish_name_at", { p_lat: lat, p_lng: lng }),
+        places(sb).rpc("nearby", { p_lat: lat, p_lng: lng, p_radius_m: 1000, p_statuses: ["verified", "pending", "learnt"] }),
+        duplicateHits(sb, lat, lng, String(c.req.query("type") || ""), exceptId),
+      ]);
+      if (near.error) throw near.error;
+      const nearby = ((near.data || []) as Array<Record<string, unknown>>)
+        .filter((hit) => String(hit.id) !== exceptId)
+        .sort((a, b) => Number(a.distance_m) - Number(b.distance_m))
+        .slice(0, 12);
+      return c.json({ parish: parish.error ? null : parish.data, duplicates, nearby });
+    } catch (err) {
+      return httpError(c, err, "Could not check this spot");
     }
   });
 
@@ -384,11 +423,12 @@ export function registerPlaceAdmin(
       `).eq("id", id).maybeSingle();
       if (error) throw error;
       if (!data) return c.json({ error: "Place not found" }, 404);
-      const [evidenceResult, historyResult, pricesResult, publicResult] = await Promise.all([
+      const [evidenceResult, historyResult, pricesResult, publicResult, listedResult] = await Promise.all([
         places(sb).from("place_evidence").select(PLACE_EVIDENCE_COLUMNS).eq("place_id", id).order("created_at", { ascending: false }).limit(20),
         sb.rpc("fleet_place_changes", { p_record: id, p_limit: 20 }),
         places(sb).from("price_current").select(PLACE_PRICE_COLUMNS).eq("place_id", id),
         places(sb).from("public_place").select("id").eq("id", id).maybeSingle(),
+        places(sb).from("place_list_row").select("id,name,place_type,type_label,match_profile,town_name,parish_name,status,pin_state,geofence_display,source,pin_unchecked,no_brand,no_phone,parish_text_mismatch,outside_jamaica").eq("id", id).maybeSingle(),
       ]);
       if (evidenceResult.error) throw evidenceResult.error;
       if (pricesResult.error) throw pricesResult.error;
@@ -401,6 +441,7 @@ export function registerPlaceAdmin(
         prices: pricesResult.data || [],
         wholesaleE10: wholesale.error ? null : wholesale.data,
         public: Boolean(publicResult.data),
+        listed: listedResult.error ? null : listedResult.data,
       });
     } catch (err) {
       return httpError(c, err, "Could not load place");
@@ -556,18 +597,24 @@ export function registerPlaceAdmin(
       const errorCount = checked.filter((row) => row.errors.length).length;
       if (dryRun || errorCount) return c.json({ rows: checked, errorCount, saved: 0 });
       let saved = 0;
-      for (const row of checked) {
-        await savePlace(sb, owner.id, null, {
-          placeType: row.placeType,
-          name: row.name,
-          lat: row.lat,
-          lng: row.lng,
-          address: row.address,
-          phone: row.phone,
-          facilities: row.facilities,
-          verify: false,
-          reason: `Imported from ${fileName}`,
-        });
+      const ready = checked.filter((row) => !row.duplicates.length);
+      for (const row of ready) {
+        try {
+          await savePlace(sb, owner.id, null, {
+            placeType: row.placeType,
+            name: row.name,
+            lat: row.lat,
+            lng: row.lng,
+            address: row.address,
+            phone: row.phone,
+            facilities: row.facilities,
+            verify: false,
+            reason: `Imported from ${fileName}`,
+          });
+        } catch (err) {
+          if (!saved) throw err;
+          return c.json({ error: `Saved ${saved} of ${ready.length}, then stopped. Choose the file again: the saved ones are skipped.` }, 500);
+        }
         saved += 1;
       }
       return c.json({ rows: checked, errorCount: 0, saved });
@@ -779,8 +826,10 @@ async function savePlace(sb: SupabaseClient, ownerId: string | null, id: string 
   return { id: placeId, ok: true };
 }
 
-const PLACE_SORTS = new Set(["name", "place_type", "status", "updated_at"]);
-const PLACE_ISSUES = new Set(["pin_unchecked", "verified_pin_unchecked", "no_brand", "no_phone", "parish_mismatch", "outside_jamaica", "area_parish_only", "duplicate", "company_name", "not_verified"]);
+const PLACE_SORTS = new Set(["name", "place_type", "status", "updated_at", "parish_name", "facility_count"]);
+/** Same rule as the "Need attention" number. */
+const ATTENTION = "pin_unchecked.eq.true,no_brand.eq.true,no_phone.eq.true,parish_text_mismatch.eq.true,outside_jamaica.eq.true";
+const PLACE_ISSUES = new Set(["attention", "pin_unchecked", "verified_pin_unchecked", "no_brand", "no_phone", "parish_mismatch", "outside_jamaica", "area_parish_only", "duplicate", "company_name", "not_verified"]);
 
 function readListInput(c: { req: { query: (name: string) => string | undefined } }) {
   return {
@@ -826,7 +875,7 @@ export function parsePlaceListQuery(input: {
   const brand = String(input.brand || "").trim();
   if (brand && brand !== "none" && !UUID.test(brand)) return { ok: false, error: "Brand must be a UUID or none" };
   const pin = String(input.pin || "").trim();
-  if (pin && !PINS.has(pin)) return { ok: false, error: "Unknown pin state" };
+  if (pin && pin !== "checked" && !PINS.has(pin)) return { ok: false, error: "Unknown pin state" };
   const source = String(input.source || "").trim();
   if (source && !SOURCES.has(source)) return { ok: false, error: "Unknown source" };
   const issue = String(input.issue || "").trim();
@@ -870,8 +919,10 @@ async function loadPlaceRegister(sb: SupabaseClient, filters: PlaceListFilters, 
   if (filters.parish) query = query.ilike("parish_name", filters.parish);
   if (filters.brand === "none") query = query.is("brand_id", null);
   else if (filters.brand) query = query.eq("brand_id", filters.brand);
-  if (filters.pin) query = query.eq("pin_state", filters.pin);
+  if (filters.pin === "checked") query = query.in("pin_state", ["confirmed", "offset"]);
+  else if (filters.pin) query = query.eq("pin_state", filters.pin);
   if (filters.source) query = query.eq("source", filters.source);
+  if (filters.issue === "attention") query = query.or(ATTENTION);
   if (filters.issue === "pin_unchecked") query = query.eq("pin_unchecked", true);
   if (filters.issue === "verified_pin_unchecked") query = query.eq("verified_pin_unchecked", true);
   if (filters.issue === "no_brand") query = query.eq("no_brand", true);
@@ -882,13 +933,9 @@ async function loadPlaceRegister(sb: SupabaseClient, filters: PlaceListFilters, 
   if (filters.q) {
     const { data: aliasHits } = await db.from("place_alias").select("place_id").ilike("normalized_value", `%${filters.q.toLowerCase()}%`).limit(50);
     const ids = (aliasHits || []).map((row) => row.place_id).filter(Boolean);
-    const parts = [
-      `name.ilike.%${filters.q}%`,
-      `address.ilike.%${filters.q}%`,
-      `plus_code.ilike.%${filters.q}%`,
-      `brand_name.ilike.%${filters.q}%`,
-      `parish_name.ilike.%${filters.q}%`,
-    ];
+    // Quoted, so a comma or bracket in a name is searched for and never read as part of the query.
+    const like = `"%${filters.q.replace(/["\\]/g, "")}%"`;
+    const parts = ["name", "address", "plus_code", "brand_name", "parish_name", "phone"].map((column) => `${column}.ilike.${like}`);
     if (ids.length) parts.push(`id.in.(${ids.join(",")})`);
     query = query.or(parts.join(","));
   }
@@ -897,14 +944,18 @@ async function loadPlaceRegister(sb: SupabaseClient, filters: PlaceListFilters, 
   if (filters.sort !== "name") ordered = ordered.order("name", { ascending: true });
   const listed = allRows ? await ordered.range(0, 4999) : await ordered.range((filters.page - 1) * PAGE, filters.page * PAGE - 1);
   if (listed.error) throw listed.error;
-  const summaryQuery = await db.from("place_list_row").select("status,pin_state,pin_unchecked,no_brand,no_phone,parish_text_mismatch,outside_jamaica");
+  const summaryQuery = await db.from("place_list_row").select("place_type,type_label,status,pin_state,pin_unchecked,no_brand,no_phone,parish_text_mismatch,outside_jamaica");
   if (summaryQuery.error) throw summaryQuery.error;
   const summaryRows = (summaryQuery.data || []) as Array<Record<string, unknown>>;
   let verified = 0;
   let pending = 0;
   let pinsChecked = 0;
   let needAttention = 0;
+  const types = new Map<string, { type: string; label: string; count: number }>();
   for (const row of summaryRows) {
+    const type = types.get(String(row.place_type)) || { type: String(row.place_type), label: String(row.type_label || row.place_type), count: 0 };
+    type.count += 1;
+    types.set(type.type, type);
     if (row.status === "verified") verified += 1;
     if (row.status === "pending") pending += 1;
     if (row.pin_state === "confirmed" || row.pin_state === "offset") pinsChecked += 1;
@@ -921,6 +972,7 @@ async function loadPlaceRegister(sb: SupabaseClient, filters: PlaceListFilters, 
       pinsChecked,
       onPlug: verified,
       needAttention,
+      byType: [...types.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label)),
     },
   };
 }
@@ -973,7 +1025,7 @@ async function checkImportRows(sb: SupabaseClient, rows: Array<Record<string, un
   const { data: facilities } = await db.from("facility_type").select("slug");
   const typeSet = new Set((types || []).map((row) => row.slug));
   const facilitySet = new Set((facilities || []).map((row) => row.slug));
-  const checked = [];
+  const checked: Array<Record<string, unknown> & { name: string; placeType: string; errors: string[]; duplicates: unknown[] }> = [];
   for (let index = 0; index < rows.length; index += 1) {
     const row = rows[index];
     const errors: string[] = [];
@@ -992,7 +1044,9 @@ async function checkImportRows(sb: SupabaseClient, rows: Array<Record<string, un
       const named = await db.rpc("parish_name_at", { p_lat: Number(row.lat), p_lng: Number(row.lng) });
       parish = named.error ? null : (named.data as string | null);
       duplicates = await duplicateHits(sb, Number(row.lat), Number(row.lng), placeType, "");
-      if (duplicates.length) errors.push("Open duplicate");
+      // The same place twice in one file counts as already here.
+      const same = checked.find((other) => other.placeType === placeType && Number(other.lat) === Number(row.lat) && Number(other.lng) === Number(row.lng));
+      if (same) duplicates.push({ name: same.name });
     }
     checked.push({
       row: index + 1,

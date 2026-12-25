@@ -43,8 +43,8 @@ export function visibleTaxonomy(tree: Taxonomy): Taxonomy {
 }
 
 export type Taxonomy = {
-  groups: { code: string; label: string; colour: string; sort: number; active?: boolean }[];
-  categories: { code: string; group_code: string; label: string; sort: number; active?: boolean }[];
+  groups: { code: string; slug?: string; icon?: string | null; label: string; colour: string; sort: number; active?: boolean }[];
+  categories: { code: string; slug?: string; icon?: string | null; group_code: string; label: string; sort: number; active?: boolean }[];
   placeTypes: {
     slug: string;
     category_code: string;
