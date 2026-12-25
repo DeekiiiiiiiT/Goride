@@ -181,9 +181,9 @@ test("no signal, server down, too many: says so, keeps the last list, loads agai
   await btn(page, "Food").click(); await expect(page.getByText("Couldn't load places")).toBeVisible(); await look(page, "r-failed"); mode = "ok"; await btn(page, "Try again").click(); await expect(page.getByText("Know a good one?")).toBeVisible(); await look(page, "r-none-here"); await btn(page, "Food").click(); await expect.poll(() => rows(page)).toEqual([`Kept ${w}`]); await expect(btn(page, "No signal")).toHaveCount(0); expect(id).toBeTruthy();
 });
 
-test("old links still open the right page, and pages not redone yet have the new bar", async ({ page }) => {
-  await stand(page, spot()); for (const [from, to] of [["/explore", /nearby/], ["/explore/list", /nearby/], ["/gps", /nearby/], ["/signup", /signin/], ["/otp", /signin/], ["/map/pin", /add/], ["/tolls", /show=tolls/], ["/account", /\/me/], ["/nothing-here", /nearby/]] as const) { await go(page, from); await expect(page, from).toHaveURL(to); }
-  await go(page, "/parts/find"); await expect(page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Me" })).toBeVisible(); await btn(page, "Help").last().click(); await expect(page.getByRole("link", { name: "Call Police, 119" })).toBeVisible(); await btn(page, "Go").click(); await expect(btn(page, "Where to?")).toBeVisible(); await go(page, "/settings"); await expect(page.locator("[data-plug-screen]")).toBeVisible();
+test("old links still open the right page, and the bar goes everywhere", async ({ page }) => {
+  await stand(page, spot()); for (const [from, to] of [["/explore", /nearby/], ["/explore/list", /nearby/], ["/gps", /nearby/], ["/signup", /signin/], ["/otp", /signin/], ["/map/pin", /add/], ["/tolls", /show=tolls/], ["/account", /\/me/], ["/parts/results", /#\/parts$/], ["/nothing-here", /nearby/]] as const) { await go(page, from); await expect(page, from).toHaveURL(to); }
+  await go(page, "/nearby"); await expect(page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Me" })).toBeVisible(); await btn(page, "Help").last().click(); await expect(page.getByRole("link", { name: "Call Police, 119" })).toBeVisible(); await btn(page, "Go").click(); await expect(btn(page, "Where to?")).toBeVisible(); await go(page, "/settings"); await expect(page.locator("[data-plug-screen]")).toBeVisible();
 });
 
 test("look: dark", async ({ page }) => {

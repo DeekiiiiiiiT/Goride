@@ -1,14 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../api', () => ({ plugSend: vi.fn(), publicGet: vi.fn() }));
-vi.mock('../authClient', () => ({ supabasePlugApp: { auth: { getSession: async () => ({ data: { session: null } }) } } }));
 const kept = new Map<string, string>();
 vi.stubGlobal('sessionStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => kept.set(k, v), removeItem: (k: string) => kept.delete(k) });
 vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => undefined, removeItem: () => undefined });
 const { setPack } = await import('../app/store');
 const { JM } = await import('../app/testPack');
 setPack(JM);
-const { changedLabel, enough, kmTo, makerLine, money, myPin, nearestFirst, openCar, telLink, whatsappLink, whereLabel } = await import('./stock');
+const { changedLabel, enough, kmTo, makerLine, money, myPin, nearestFirst, telLink, whatsappLink, whereLabel } = await import('./stock');
 
 beforeEach(() => kept.clear());
 
@@ -49,9 +48,4 @@ describe('numbers and words', () => {
   it('never shows J$0 for no price', () => { expect([money(null), money(4500), money(12.5)]).toEqual(['Ask for the price', 'J$4,500', 'J$12.50']); });
   it('names the maker', () => { expect([makerLine({ brand: 'NiBK', number: 'PN1' }), makerLine({ brand: null, number: 'PN1' }), makerLine({ brand: null, number: null })]).toEqual(['NiBK · PN1', 'PN1', 'No brand']); });
   it('needs 3 letters', () => { expect(['ab', 'a-b.', 'abc', '04-4'].map(enough)).toEqual([false, false, true, true]); });
-  it('uses the car a signed-out person picked', async () => {
-    expect(await openCar()).toBeNull();
-    kept.set('plug-catalog', 'v1'); kept.set('plug-year', '2018'); kept.set('plug-make', 'Toyota'); kept.set('plug-model', 'Roomy');
-    expect(await openCar()).toEqual({ variant: 'v1', year: 2018, label: '2018 Toyota Roomy' });
-  });
 });

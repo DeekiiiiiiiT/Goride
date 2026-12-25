@@ -54,7 +54,7 @@ test("look: the shop front, part photos, and photos full screen; Back closes onl
   await btn(page, "Photos of Front brake pads").click(); await expect(view(page)).toContainText("1 of 1"); await btn(page, "Close").evaluate((e: HTMLElement) => { e.click(); e.click(); }); await expect(view(page)).toHaveCount(0); await page.waitForTimeout(500); await expect(page).toHaveURL(new RegExp(s.place)); await expect(page.getByRole("tab", { name: "In stock" })).toBeVisible();
   await btn(page, "Photos of Front brake pads").click(); await expect(view(page)).toContainText("1 of 1"); await page.keyboard.press("Escape"); await expect(view(page)).toHaveCount(0); await expect(page).toHaveURL(new RegExp(s.place));
   // In a search the photo takes the icon's place, and the tap still goes to the shop.
-  await at(page, "/parts/find"); await page.getByRole("textbox", { name: "Part name or number" }).fill(s.w); await expect(row(page, "Side mirror").locator("img")).toBeVisible(); await look(page, "l5-find"); await row(page, "Side mirror").getByRole("button").first().click(); await expect(page.getByRole("tab", { name: "In stock" })).toBeVisible(); await expect(view(page)).toHaveCount(0);
+  await at(page, "/parts/find"); await page.getByRole("textbox", { name: "Part name or number" }).fill(s.w); await expect(row(page, "Side mirror").locator("img.shot")).toBeVisible(); await look(page, "l5-find"); await row(page, "Side mirror").getByRole("button").first().click(); await expect(page.getByRole("tab", { name: "In stock" })).toBeVisible(); await expect(view(page)).toHaveCount(0);
 });
 
 test("pinch, move and double tap (28)", async ({ page }) => {
@@ -103,5 +103,5 @@ test("nobody had it: once a week for the same want, from the search and the part
   const own = await s.item({ name: "In its place", price: 5 }); sql(`update partners.stock_item set part_master_id = ${lit(swap)} where id = ${lit(own)}`);
   await at(page, "/parts/find"); await box.fill(`Horn ${w}`); await expect(page.getByText("No shop has this right now")).toBeVisible(); await expect.poll(kept, { timeout: 10_000 }).toBe(1); await box.fill(`HORN  ${w}`); await page.waitForTimeout(3_500); await page.reload(); await expect(page.getByText("No shop has this right now")).toBeVisible(); await page.waitForTimeout(3_200); expect(kept()).toBe(1);
   await at(page, `/parts/${part}`); await expect(page.getByText("No shop has this right now")).toBeVisible(); await expect.poll(kept, { timeout: 10_000 }).toBe(2); await page.reload(); await page.waitForTimeout(3_500); expect(kept()).toBe(2); expect(sql(`select part_id from places.demand_search where query = ${lit(`Alone ${w}`)}`)).toBe(part);
-  await at(page, `/parts/${swapped}`); await expect(page.getByRole("region", { name: "These fit in its place" })).toBeVisible(); await page.waitForTimeout(3_500); expect(kept()).toBe(2);
+  await at(page, `/parts/${swapped}`); await btn(page, "See what fits in its place").click(); await expect(page.getByRole("region", { name: "These fit in its place" })).toBeVisible(); await page.waitForTimeout(3_500); expect(kept()).toBe(2);
 });

@@ -4,36 +4,26 @@ import { publicGet } from '../api';
 import { countShop } from '../live/count';
 import { photoUrl } from '../live/photo';
 import { PhotoView, usePhotoView } from '../live/PhotoView';
-import { carQuery, changedLabel, conditionLabel, makerLine, typeLabel, useAsk, useCar, type Shop, type StockRow } from '../live/stock';
-import { useStockPages } from '../live/stockParts';
+import { carQuery, changedLabel, conditionLabel, makerLine, typeLabel, useAsk, type Shop, type StockRow } from '../live/stock';
+import { useStockPages, type StockPage } from '../live/stockPages';
+import { useCar } from '../live/useCar';
 import { farLabel, metresTo, money, openLine, telLink, whatsappLink, type Pack } from './country';
 import { lookOf } from './kinds';
 import { MiniMap } from './map';
+import { PartPic } from './PartRow';
 import { directions, Gone, Wrong } from './Place';
 import { share } from './share';
-import { Btn, Icon, Picture, Round, Say, Screen, SearchField, Tile, useSheet, Waiting } from './parts';
+import { Btn, Icon, Round, Say, Screen, SearchField, Tile, useSheet, Waiting } from './parts';
 import { useSaved } from './saved';
 import type { Spot } from './spots';
 import { useRoad } from './store';
 
-/** What a part looks like when the shop has no photo of it. */
-function partLook(name: string): string {
-  const n = name.toLowerCase();
-  if (/tyre|tire|wheel|rim/.test(n)) return 'wheel';
-  if (/oil|fluid|coolant|grease|water/.test(n)) return 'droplet';
-  if (/batter|bulb|light|lamp|spark|plug|coil|alternator|starter|fuse/.test(n)) return 'electric-plug';
-  return 'nut-and-bolt';
-}
-function Pic({ photo, name }: { photo?: string | null; name: string }) {
-  const [bad, setBad] = useState('');
-  return <><Picture icon={partLook(name)} />{photo && bad !== photo ? <img key={photo} className="shot" src={photoUrl(photo)} alt="" loading="lazy" decoding="async" onError={() => setBad(photo)} /> : null}</>;
-}
 function Part({ row, pack, onPhotos }: { row: StockRow; pack: Pack | null; onPhotos: (row: StockRow) => void }) {
   const navigate = useNavigate();
   const words = <><span className="rp-name">{row.name}</span><span className="rp-sub">{makerLine(row)}</span><span className="rp-sub"><span className="rp-chip">{conditionLabel(row)}</span>{typeLabel(row) ? <span className="rp-chip">{typeLabel(row)}</span> : null}</span></>;
   return (
     <article data-live-row="stock" data-live-name={row.name} className="rp-card rp-part">
-      {row.photo ? <button type="button" aria-label={`Photos of ${row.name}`} className="rp-pic" onClick={() => onPhotos(row)}><Pic photo={row.photo} name={row.name} /></button> : <span className="rp-pic" aria-hidden="true"><Pic name={row.name} /></span>}
+      {row.photo ? <button type="button" aria-label={`Photos of ${row.name}`} className="rp-pic" onClick={() => onPhotos(row)}><PartPic photo={row.photo} name={row.name} /></button> : <span className="rp-pic" aria-hidden="true"><PartPic name={row.name} /></span>}
       {/* A part Roam knows opens its own page. */}
       {row.partId ? <button type="button" className="mid" onClick={() => navigate(`/parts/${row.partId}`)}>{words}</button> : <div className="mid">{words}</div>}
       {row.price == null ? <span className="price ask">Ask for the price</span> : <span className="price">{money(row.price, pack)}</span>}
@@ -52,7 +42,7 @@ export function ShopPage({ spot, pack }: { spot: Spot; pack: Pack | null }) {
   const answer = useAsk<{ shop?: Shop }>(`/shops/${encodeURIComponent(id)}`); const query = carQuery(car);
   const path = car === undefined ? null : `/shops/${encodeURIComponent(id)}/parts?q=${encodeURIComponent(q)}${query ? `&${query}` : ''}`;
   const parts = useAsk<{ rows?: StockRow[]; next?: number | null }>(path);
-  const { rows, next, more, busy } = useStockPages(path, parts.data, publicGet<{ rows: StockRow[]; next: number | null }>);
+  const { rows, next, more, busy } = useStockPages(path, parts.data, publicGet<StockPage>);
   const shop = answer.data?.shop; const here = Boolean(shop);
   useEffect(() => { if (here) countShop(id, 'look'); }, [here, id]);
   if (answer.status === 404 || (answer.data && !shop)) return <Gone shop />;

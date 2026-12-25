@@ -1,4 +1,4 @@
-import { scanPlugPhoto } from '../shell/scan';
+import { scanPlugPhoto } from './scan';
 import { smallerFile } from './photo';
 
 /** Reads the number off a photo of the dashboard. It never makes one up: null means they type it, and `why` says so. */

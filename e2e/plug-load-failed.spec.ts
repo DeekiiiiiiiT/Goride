@@ -14,7 +14,7 @@ async function normalBar(page: Page, tab: string) {
   const bar = page.getByRole("navigation", { name: "Main" });
   await expect(bar.getByRole("button")).toHaveText(tab === "Vehicle" ? [/Nearby/, /Go/, /Help/, /Vehicle/, /Me/] : [/Nearby/, /Go/, /Help/, /Me/]);
   await expect(bar.getByRole("button", { name: tab, exact: true })).toHaveAttribute("aria-current", "page");
-  await expect(page.locator("[data-plug-scroll] nav")).toHaveCount(0);
+  await expect(page.locator(".rp-body nav")).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 }
 

@@ -13,7 +13,7 @@ async function wayOut(page: Page, timeout = 5000) {
     || path.startsWith('/welcome')
         || path === '/reset'
   ) return;
-  await expect(page.locator('nav[aria-label="Main"], [data-plug-tabs], [data-way-out="back"], [data-way-out="primary"], button[aria-label="Go back"], button[aria-label="Close"]').first()).toBeVisible({ timeout });
+  await expect(page.locator('nav[aria-label="Main"], [data-way-out="back"], [data-way-out="primary"], button[aria-label="Go back"], button[aria-label="Close"]').first()).toBeVisible({ timeout });
 }
 
 /** The way out, once the page has changed: a check that runs early looks at the page being left. */
@@ -80,8 +80,6 @@ test('eight Plug journeys', async ({ page }) => {
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.getByRole('button', { name: /go back/i }).first().click();
   await page.getByRole('button', { name: /Find a part/ }).click();
-  await wayOut(page);
-  await page.getByRole('link', { name: /Brakes/ }).click();
   await wayOut(page);
   await page.getByRole('button', { name: /Brake pads/ }).click();
   await wayOut(page);

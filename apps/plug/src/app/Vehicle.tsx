@@ -69,6 +69,6 @@ function EditSheet({ mine, onClose, onRemove }: { mine: Mine; onClose: () => voi
 }
 function RemoveSheet({ mine, onClose }: { mine: Mine; onClose: () => void }) {
   const navigate = useNavigate(); const [busy, setBusy] = useState(false);
-  const remove = async () => { setBusy(true); try { await plugSend(`/vehicles/${mine.vehicle.id}`, 'DELETE'); setHasCar(false); changed(); for (const k of ['plug-vehicle', 'plug-catalog', 'plug-year', 'plug-make', 'plug-model']) sessionStorage.removeItem(k); navigate('/me', { replace: true }); toast('Vehicle removed'); } catch (err) { toast(errText(err)); setBusy(false); } };
+  const remove = async () => { setBusy(true); try { await plugSend(`/vehicles/${mine.vehicle.id}`, 'DELETE'); setHasCar(false); changed(); navigate('/me', { replace: true }); toast('Vehicle removed'); } catch (err) { toast(errText(err)); setBusy(false); } };
   return <Sheet title={`Remove ${carName(mine.vehicle)}?`} onClose={onClose} foot={<><Btn kind="second" onClick={onClose}>Keep it</Btn><Btn kind="danger" busy={busy} onClick={() => { void remove(); }}>Remove</Btn></>}><p>Its reminders stop. Your fuel history stays.</p></Sheet>;
 }

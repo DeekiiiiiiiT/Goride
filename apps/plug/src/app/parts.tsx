@@ -9,7 +9,7 @@ export function Icon({ name, fill }: { name: string; fill?: boolean }) {
   const turned = name === 'expand_less' ? 'expand_more' : name === 'chevron_left' ? 'chevron_right' : null;
   return <span aria-hidden="true" className="material-symbols-outlined rp-ico" style={fill ? { fontVariationSettings: "'FILL' 1" } : turned ? { transform: 'rotate(180deg)' } : undefined}>{turned || name}</span>;
 }
-export const Picture = ({ icon }: { icon: string }) => <img src={`${import.meta.env.BASE_URL}icons/places/${icon}.svg`} alt="" draggable={false} />;
+export const Picture = ({ icon }: { icon: string }) => <img src={`${import.meta.env.BASE_URL}icons/${icon.includes('/') ? icon : `places/${icon}`}.svg`} alt="" draggable={false} />;
 export const Tile = ({ look, size = '' }: { look: Pick<Look, 'icon' | 'tint'>; size?: '' | 's28' | 's56' | 's64' }) => <span aria-hidden="true" className={`rp-tile ${size}`} style={{ background: `var(--${look.tint})` }}><Picture icon={look.icon} /></span>;
 
 export const Round = ({ icon, label, onClick, kind = '', fill, pressed }: { icon: string; label: string; onClick: () => void; kind?: '' | 'float' | 'main' | 'soft'; fill?: boolean; pressed?: boolean }) => <button type="button" aria-label={label} aria-pressed={pressed} className={`rp-round ${kind}`} onClick={onClick}><Icon name={icon} fill={fill} /></button>;
@@ -122,9 +122,10 @@ export function Field({ label, value, onChange, type = 'text', prefix, placehold
         {type === 'password' ? <Round icon={seen ? 'visibility_off' : 'visibility'} label={seen ? 'Hide the password' : 'Show the password'} onClick={() => setSeen(!seen)} /> : null}</span></label>
   );
 }
-export function SearchField({ value, onChange, label, onClose }: { value: string; onChange: (v: string) => void; label: string; onClose?: () => void }) {
+export function SearchField({ value, onChange, label, onClose, focus = true }: { value: string; onChange: (v: string) => void; label: string; onClose?: () => void; /** Ready to type in when the page opens. */ focus?: boolean }) {
   const input = useRef<HTMLInputElement>(null);
-  useEffect(() => { input.current?.focus({ preventScroll: true }); }, []);
+  const first = useRef(focus);
+  useEffect(() => { if (first.current) input.current?.focus({ preventScroll: true }); }, []);
   return <div className="rp-input" style={{ flex: 1, minWidth: 0, marginRight: 8 }}><input ref={input} type="text" inputMode="search" enterKeyHint="search" autoComplete="off" maxLength={80} aria-label={label} placeholder={label} value={value} onChange={(e) => onChange(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') input.current?.blur(); }} />{value || onClose ? <Round icon="close" label="Clear search" onClick={() => { if (value) { onChange(''); input.current?.focus(); } else onClose?.(); }} /> : null}</div>;
 }
 

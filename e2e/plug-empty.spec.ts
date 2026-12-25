@@ -33,7 +33,7 @@ const ROUTES = [
   '/garage/spending',
   '/garage/papers',
   '/parts',
-  '/parts/results',
+  '/parts/find',
   '/parts/p1',
   '/me/reports',
   '/me/alerts',
@@ -170,9 +170,7 @@ test('a saved car shows only catalog parts', async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto('/#/nearby');
   await page.evaluate(async () => {
-    sessionStorage.setItem('plug-catalog', 'var-1');
-    sessionStorage.setItem('plug-vehicle', 'car-1');
     await fetch('https://example.supabase.co/functions/v1/explorer/vehicles', { method: 'POST' });
   });
-  for (const route of ['/parts', '/parts/results', '/parts/p1']) await showsNothingInvented(page, route);
+  for (const route of ['/parts', '/parts/find', '/parts/p1']) await showsNothingInvented(page, route);
 });

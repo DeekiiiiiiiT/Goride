@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { plugSend, publicGet } from '../api';
-import { supabasePlugApp } from '../authClient';
-import { vehicleId } from '../shell/facts';
+import { publicGet } from '../api';
 import type { ShopPhoto } from './photo';
 import { farLabel, inBox, metresTo, money as inMoney, telLink as ring, whatsappLink as chat, type Pin } from '../app/country';
 import { currentPack } from '../app/store';
@@ -10,7 +8,8 @@ import { currentPack } from '../app/store';
 export type Hours = Record<string, [string, string] | null>;
 export type Shop = { place: string; name: string; business?: string | null; address: string | null; parish: string | null; lat: number; lng: number; phone: string | null; whatsapp: string | null; hours: Hours | null; days: number | null; /** The shop front, once Roam checked it. */ photo?: ShopPhoto | null };
 export type StockRow = { id: string; partId: string | null; name: string; brand: string | null; number: string | null; condition: 'new' | 'used' | 'rebuilt'; type: 'genuine' | 'aftermarket' | null; price: number | null; fits: true | null; /** The small picture of the shop's own part. */ photo?: string | null; shop: Shop };
-export type Car = { variant: string | null; year: number | null; label: string };
+/** `again` is there only when the vehicle couldn't be loaded. */
+export type Car = { variant: string | null; year: number | null; label: string; line: string; again?: () => void };
 export type { Pin };
 
 export const money = (price: number | null) => (price == null ? 'Ask for the price' : inMoney(price, currentPack()));
@@ -48,49 +47,6 @@ export const whatsappLink = (number: string | null) => chat(number, currentPack(
 /** Letters and numbers that count towards the 3 a search needs. */
 export const enough = (q: string) => q.replace(/[\s\-./]/g, '').length >= 3;
 
-export function partIcon(name: string): string {
-  const n = name.toLowerCase();
-  if (/brake|disc|rotor|clutch/.test(n)) return 'album';
-  if (/filter/.test(n)) return 'filter_alt';
-  if (/batter/.test(n)) return 'battery_charging_full';
-  if (/spark|plug|coil|alternator|starter|fuse/.test(n)) return 'bolt';
-  if (/oil|fluid|coolant|grease/.test(n)) return 'water_drop';
-  if (/bulb|light|lamp/.test(n)) return 'lightbulb';
-  if (/tyre|tire|wheel|rim/.test(n)) return 'tire_repair';
-  return 'settings';
-}
-
-/** The car that's open, with its year. A signed-out person may have picked one too. */
-export async function openCar(): Promise<Car | null> {
-  const fallback = (): Car | null => {
-    const variant = sessionStorage.getItem('plug-catalog');
-    const year = Number(sessionStorage.getItem('plug-year')) || null;
-    return variant ? { variant, year, label: [year, sessionStorage.getItem('plug-make'), sessionStorage.getItem('plug-model')].filter(Boolean).join(' ') || 'Your car' } : null;
-  };
-  const { data } = await supabasePlugApp.auth.getSession();
-  if (!data.session) return fallback();
-  try {
-    type Row = { id: string; nickname?: string | null; year?: number | null; make?: string | null; model?: string | null; catalog_variant_id?: string | null };
-    const body = await Promise.race([plugSend<{ vehicles?: Row[] }>('/garage', 'GET'), new Promise<never>((_, no) => window.setTimeout(() => no(new Error('slow')), 6000))]);
-    const cars = body.vehicles || [];
-    const car = cars.find((row) => row.id === vehicleId()) || cars[0];
-    return car ? { variant: car.catalog_variant_id || null, year: Number(car.year) || null, label: car.nickname || [car.year, car.make, car.model].filter(Boolean).join(' ') || 'Your car' } : null;
-  } catch {
-    return fallback();
-  }
-}
-/** undefined while we look. */
-export function useCar(): Car | null | undefined {
-  const [car, setCar] = useState<Car | null>();
-  useEffect(() => {
-    let on = true;
-    const look = () => { void openCar().then((next) => { if (on) setCar(next); }); };
-    look();
-    window.addEventListener('plug-refresh', look);
-    return () => { on = false; window.removeEventListener('plug-refresh', look); };
-  }, []);
-  return car;
-}
 export const carQuery = (car: Car | null | undefined) => (car?.variant ? `variant=${encodeURIComponent(car.variant)}${car.year ? `&year=${car.year}` : ''}` : '');
 
 export function usePin(): Pin | null {
@@ -105,9 +61,9 @@ export function usePin(): Pin | null {
 }
 
 export type Asked<T> = { data: T | null; error: string | null; status: number; again: () => void };
-/** Asks the server, and again when the phone is back online or the app is opened again. Old stock is never kept after a failure. */
 /** Our words: the first of the server's two limits only says "rate_limited". */
 export const TOO_FAST = 'Wait a minute, then try again';
+/** Asks the server, and again when the phone is back online or the app is opened again. Old stock is never kept after a failure. */
 export function useAsk<T>(path: string | null): Asked<T> {
   const [state, setState] = useState<{ path: string | null; data: T | null; error: string | null; status: number }>({ path: null, data: null, error: null, status: 0 });
   const [turn, setTurn] = useState(0);

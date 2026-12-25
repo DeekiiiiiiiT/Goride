@@ -282,7 +282,6 @@ export function writeAppEnvFiles(root, status) {
       'VITE_SENTRY_DSN=',
     ];
     if (a.folder === 'fleet') lines.push('VITE_FLEET_USE_FUEL_BRAIN=0', 'VITE_FLEET_USE_TOLL_BRAIN=0', 'VITE_RECON_WIZARD=1');
-    if (a.folder === 'plug') lines.push(`VITE_PLUG_PUBLIC_ORIGIN=http://127.0.0.1:${a.port}`);
     if (a.folder === 'partners' || a.folder === 'plug') lines.push(`VITE_PARTNERS_MEDIA=http://127.0.0.1:${SLOT.filesPort}/roam-public`);
     if (a.folder === 'admin' && dominionTotpSecret) lines.push(`VITE_TESTCOPY_TOTP_SECRET=${dominionTotpSecret}`);
     if (SLOT.id !== 'a') {

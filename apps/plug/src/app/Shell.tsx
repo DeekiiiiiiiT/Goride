@@ -3,15 +3,23 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { isLocalSupabaseUrl } from '@roam/auth-client/components/TestCopyBar.tsx';
 import { useAuth } from '../auth';
 import { wantsNewPassword } from '../authClient';
-import { sectionFlag, setPlugRuntime } from '../shell/click';
-import { useKeyboardInset } from '../shell/viewport';
-import { askFirst, finishWanted } from './account';
-import { Btn, Say, toast, Toasts } from './parts';
+import { finishWanted } from './account';
+import { useKeyboardInset } from './keyboard';
+import { Btn, Say, Toasts } from './parts';
 import { keep } from './store';
 import './tokens.css';
 import './look.css';
 
 if (isLocalSupabaseUrl(import.meta.env.VITE_SUPABASE_URL as string | undefined)) document.documentElement.dataset.testcopy = '1';
+/** Which of Dominion's switches a page is behind. */
+function switchFor(path: string): string | null {
+  if (path === '/garage/papers') return 'plug.documents';
+  if (path.startsWith('/garage')) return 'plug.garage';
+  if (path.startsWith('/fuel')) return 'plug.fuel_log';
+  if (path.startsWith('/parts')) return 'plug.parts';
+  if (path.startsWith('/add')) return 'plug.map_it';
+  return path === '/nearby' ? 'plug.explore' : null;
+}
 /** The pages someone passes through to sign in. */
 const DOORS = ['/', '/welcome', '/signin'];
 
@@ -33,16 +41,9 @@ export function AfterSignIn() {
 
 export function AppShell() {
   const auth = useAuth(); const navigate = useNavigate(); const { pathname } = useLocation(); const keyboard = useKeyboardInset();
-  const flag = pathname === '/nearby' ? 'plug.explore' : pathname.startsWith('/add') ? 'plug.map_it' : sectionFlag(pathname);
+  const flag = switchFor(pathname);
   const off = Boolean(auth.flagsLoaded && flag && !auth.flagOn(flag as never));
   useEffect(() => { if (off) navigate('/paused', { replace: true }); }, [off, navigate]);
-  // The shops' working parts, shared with the pages that aren't redone yet, ask these of whichever shell is open.
-  useEffect(() => {
-    const go = (path: string) => navigate(path); const swap = (path: string) => navigate(path, { replace: true });
-    const back = () => { if (Number(window.history.state?.idx) > 0) navigate(-1); else swap('/nearby'); };
-    setPlugRuntime({ go, finish: swap, back, leave: back, tab: go, toast, confirm: async () => false, signIn: (at) => { askFirst({ title: 'Sign in to go on', icon: 'lock', at }); navigate('/signin'); }, openSheet: () => undefined, closeSheet: () => undefined, signedIn: () => auth.signedIn, flagOn: (name) => auth.flagOn(name as never), signOut: auth.signOut, continueWithGoogle: auth.continueWithGoogle });
-    return () => setPlugRuntime(null);
-  }, [auth, navigate]);
   const refused = auth.joinError || (auth.cutOff === 'account' ? "Couldn't open Roam Plug" : null);
   return (
     <div className="rp" style={keyboard ? { bottom: keyboard } : undefined}>

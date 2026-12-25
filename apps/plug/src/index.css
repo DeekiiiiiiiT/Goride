@@ -65,15 +65,9 @@
   .leaflet-container img { max-width: none !important; }
   .leaflet-top { top: var(--safe-top); }
   .leaflet-bottom { bottom: max(var(--safe-bottom), var(--keyboard)); }
-  /* Keep a screen's own bottom bar above the shell tabs. */
-  [data-plug-frame][data-tabs="on"] .fixed.bottom-0,
-  [data-plug-frame][data-tabs="on"] .fixed.inset-x-0.bottom-0 {
-    bottom: var(--tabbar-total);
-  }
 }
 
 /* Top bars and the tab bar are one solid surface. Frosted bars showed list text through them. */
-[data-plug-tabs],
 [data-plug-screen] header.fixed,
 [data-plug-screen] header.sticky,
 [data-plug-screen] .fixed.bottom-0,
@@ -103,7 +97,6 @@
 [data-plug-screen] a,
 [data-plug-screen] [role="radio"],
 [data-plug-screen] [role="switch"],
-[data-plug-tabs] button,
 [data-plug-sheet] button,
 [data-plug-sheet] a {
   min-width: 44px;

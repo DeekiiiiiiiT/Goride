@@ -4,8 +4,8 @@ import { useRoad } from '../app/store';
 import { countShop } from './count';
 import { photoUrl, type ShopPhoto } from './photo';
 import { conditionLabel, money, telLink, useAsk, type StockRow } from './stock';
-import { Icon } from './stockParts';
 
+const Icon = ({ name, className = '', fill }: { name: string; className?: string; fill?: boolean }) => <span aria-hidden="true" className={`material-symbols-outlined shrink-0 ${className}`} style={fill ? { fontVariationSettings: "'FILL' 1" } : undefined}>{name}</span>;
 const round = 'w-12 h-12 rounded-full bg-white/10 text-white flex items-center justify-center active:scale-95 transition-transform disabled:opacity-30';
 const MOST = 4;
 

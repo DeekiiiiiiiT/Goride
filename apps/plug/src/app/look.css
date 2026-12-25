@@ -161,6 +161,25 @@
 .rp-part .price { flex: none; font: 700 18px/1.2 var(--app-font-numbers); } .rp-part .price.ask { font: 600 14px/1.3 var(--app-font-body); color: var(--app-muted); width: 76px; text-align: right; }
 .rp .rp-pic { flex: none; width: 64px; height: 64px; border-radius: 14px; background: var(--photo); color: var(--app-muted); border: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative; font-size: 28px; padding: 0; } .rp-pic img { width: 34px; height: 34px; } .rp-pic img.shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
+/* Find a part */
+.rp-pic .under { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; } .rp .rp-pic.s56 { width: 56px; height: 56px; }
+.rp-part .whole { display: flex; gap: 12px; align-items: flex-start; font: inherit; } .rp-part .words { flex: 1; min-width: 0; } .rp-part .side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.rp-part .side .rp-round { width: 52px; height: 52px; font-size: 24px; box-shadow: none; } .rp-part.mid-call { align-items: center; } .rp-part .rp-sub .price { width: auto; color: var(--app-text); } .rp-part .rp-sub .price.ask { color: var(--app-muted); text-align: left; }
+.rp-sub.shop { flex-wrap: nowrap; align-items: flex-start; } .rp-sub.shop > :last-child { min-width: 0; overflow-wrap: anywhere; } .rp-sub.shop .rp-ico { font-size: 18px; } .rp-sub.far { margin-top: 2px; padding-left: 26px; } .rp-sub.far:empty { display: none; }
+.rp-callfirst { margin: 0; padding: 0 4px 8px; align-items: center; color: var(--app-muted); font-size: 15px; } .rp-between.rp-callrow { padding: 0 0 4px; } .rp-callrow .rp-callfirst { padding-bottom: 0; }
+.rp-note { margin: 0 0 12px; padding: 12px 14px; border-radius: 14px; background: var(--app-raised); font-size: 15px; }
+.rp-mycar { margin-bottom: 12px; display: flex; align-items: center; gap: 12px; padding: 12px 14px; } .rp-mycar .mid { flex: 1; min-width: 0; } .rp-mycar .only { flex: none; display: flex; align-items: center; gap: 8px; font: 600 14px/1.25 var(--app-font-body); text-align: right; } .rp-mycar .only > :first-child { max-width: 64px; }
+.rp-side { display: flex; gap: 8px; overflow-x: auto; margin: 12px -16px; padding: 0 16px; scrollbar-width: none; } .rp-side::-webkit-scrollbar { display: none; } .rp-side .rp-pill { flex: none; white-space: nowrap; }
+.rp .rp-fit { width: 100%; display: flex; align-items: center; gap: 14px; padding: 14px; color: inherit; font: inherit; } .rp-fit .mid { flex: 1; min-width: 0; } .rp-fit > .rp-ico { font-size: 24px; color: var(--app-muted); }
+.rp-sub.has { color: var(--app-text); } .rp-sub.has::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--app-success); flex: none; }
+.rp-parthead .who { display: flex; gap: 14px; align-items: center; } .rp-parthead .who > div { flex: 1; min-width: 0; } .rp-parthead .who p { margin: 0; font-size: 17px; overflow-wrap: anywhere; } .rp-parthead .rp-btn { margin-top: 12px; }
+.rp-parthead .number { margin-top: 14px; padding: 6px 6px 6px 14px; border-radius: 14px; background: var(--app-raised); display: flex; align-items: center; gap: 8px; } .rp-parthead .number > span { flex: 1; min-width: 0; } .rp-parthead .number small { display: block; color: var(--app-muted); font-size: 14px; } .rp-parthead .number b { font: 700 18px/1.3 var(--app-font-numbers); overflow-wrap: anywhere; user-select: all; } .rp-parthead .rp-round { background: var(--app-surface); font-size: 22px; }
+.rp-tabline.inpage { background: none; padding: 0; margin: 8px 0 12px; }
+.rp-about { margin-top: 20px; padding: 4px 16px; } .rp-about > div { padding: 12px 0; } .rp-about > div + div { border-top: 1px solid var(--app-border); } .rp-about h3 { font: 600 14px/1.3 var(--app-font-body); color: var(--app-muted); letter-spacing: 0; } .rp-about p { margin: 2px 0 0; overflow-wrap: anywhere; }
+
+.rp-part .rp-sub, .rp-fit .rp-sub { overflow-wrap: anywhere; } .rp-part .rp-sub > * { min-width: 0; }
+@media (max-width: 359px) { .rp-mycar { flex-wrap: wrap; } .rp-mycar .only { width: 100%; justify-content: space-between; } .rp-mycar .only > :first-child { max-width: none; } .rp-part.find { flex-wrap: wrap; } .rp-part.find .whole { flex: 1 0 100%; } .rp-part.find .side { width: 100%; flex-direction: row; align-items: center; justify-content: space-between; } .rp-part.find .side .price.ask { width: auto; } }
+
 /* Adding a place */
 .rp-steps { flex: none; display: flex; align-items: center; padding: 18px 44px 8px; }
 .rp-steps i { width: 20px; height: 20px; border-radius: 50%; border: 3px solid var(--app-control-border); background: var(--app-surface); flex: none; } .rp-steps i.done { border-color: var(--app-primary); background: var(--app-primary); } .rp-steps i.now { box-shadow: 0 0 0 4px color-mix(in srgb, var(--app-primary) 22%, transparent); }

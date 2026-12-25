@@ -1,10 +1,9 @@
 import { useEffect } from 'react';
-import { HashRouter, Navigate, Outlet, Route, Routes, useParams } from 'react-router-dom';
+import { HashRouter, Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { TestCopyBar } from '@roam/auth-client/components/TestCopyBar.tsx';
 import { AuthProvider, useAuth } from './auth';
 import { plugSend } from './api';
 import { isMine, readQueue, refuseJob, removeJob } from './offline';
-import { PlugShell } from './shell/provider';
 import { PlugDeleteAccount } from './PlugDeleteAccount';
 import { AddScreen, SentScreen } from './app/Add';
 import { NearbyScreen } from './app/Nearby';
@@ -15,7 +14,9 @@ import { HistoryScreen, SpendingScreen } from './app/History';
 import { AlertSettingsScreen, AlertsScreen, MeScreen, PrivacyScreen, ReportsScreen, SettingsScreen, SupportScreen } from './app/Me';
 import { changed } from './app/mine';
 import { PausedScreen, SavedScreen, SearchScreen } from './app/Pages';
+import { FindPartScreen } from './app/FindPart';
 import { PapersScreen } from './app/Papers';
+import { PartScreen } from './app/Part';
 import { toast } from './app/parts';
 import { LogServiceScreen, PlanItemScreen, PlanScreen } from './app/Service';
 import { VehicleScreen } from './app/Vehicle';
@@ -24,10 +25,6 @@ import { FindTownScreen, GoScreen, RouteScreen, WaysScreen } from './app/Go';
 import { HelpNearScreen, HelpScreen as SosScreen } from './app/Help';
 import { AfterSignIn, AppShell } from './app/Shell';
 import { begin } from './app/store';
-import { PartsGate } from './screens/gates';
-import { FindPartScreen } from './screens/FindPartScreen';
-import { PartScreen } from './screens/PartScreen';
-import { PartsListScreen } from './screens/PartsListScreen';
 
 /** Being sent now. The pages can load again, or the signal return, before an earlier send is done. */
 const sending = new Set<string>();
@@ -72,7 +69,7 @@ const OLD: [string, string][] = [
   ...['/explore/*', '/filters', '/gps', '/offline', '/parish', '/admin', '/search/empty', '/places/mechanic', '/places/facility'].map((path): [string, string] => [path, '/nearby']),
   ...['/signup', '/login', '/otp', '/consent', '/profile', '/how', '/permissions'].map((path): [string, string] => [path, '/signin']),
   ['/tolls', '/nearby?show=tolls&go=driving'], ['/account', '/me'], ['/contributions/*', '/me/reports'], ['/map/withdraw', '/me/reports'], ['/map/*', '/add'], ['/pending', '/nearby'],
-  ['/inbox/*', '/me/alerts'], ['/account/notifications', '/me/alert-settings'], ['/account/privacy', '/me/privacy'], ['/settings', '/me/settings'], ['/help', '/me/support'],
+  ['/parts/results', '/parts'], ['/parts/soon', '/parts'], ['/inbox/*', '/me/alerts'], ['/account/notifications', '/me/alert-settings'], ['/account/privacy', '/me/privacy'], ['/settings', '/me/settings'], ['/help', '/me/support'],
   ['/garage/empty', '/garage'], ['/garage/added', '/garage'], ['/garage/add/*', '/garage/add'], ['/fuel/first', '/fuel/saved'], ['/fuel/*', '/fuel'], ['/parts/soon', '/parts'],
 ];
 
@@ -125,15 +122,11 @@ export default function App() {
             <Route path="/garage/:id/*" element={<OldVehicle />} />
             <Route path="/fuel" element={<LogFuelScreen />} />
             <Route path="/fuel/saved" element={<FuelSavedScreen />} />
+            <Route path="/parts" element={<FindPartScreen />} />
+            <Route path="/parts/find" element={<FindPartScreen />} />
+            <Route path="/parts/:id" element={<PartScreen />} />
             <Route path="/paused" element={<PausedScreen />} />
             <Route path="*" element={<Navigate to="/nearby" replace />} />
-          </Route>
-          {/* Not redone yet: Find a part. */}
-          <Route element={<PlugShell><Outlet /></PlugShell>}>
-            <Route path="/parts" element={<PartsGate />} />
-            <Route path="/parts/results" element={<PartsListScreen />} />
-            <Route path="/parts/find" element={<FindPartScreen />} />
-            <Route path="/parts/:partId" element={<PartScreen />} />
           </Route>
         </Routes>
       </HashRouter>
