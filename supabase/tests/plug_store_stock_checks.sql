@@ -187,11 +187,11 @@ create function pg_temp.keys(j jsonb) returns text language sql as $$
     select e.value as v from jsonb_each(case when jsonb_typeof(w.v) = 'object' then w.v end) e union all select a.value from jsonb_array_elements(case when jsonb_typeof(w.v) = 'array' then w.v end) a) x)
   select string_agg(distinct k, ',' order by k) from w, jsonb_object_keys(case when jsonb_typeof(w.v) = 'object' then w.v end) k $$;
 do $$
-declare v_row text := 'address,brand,condition,days,fits,hours,id,lat,lng,name,number,parish,partId,phone,place,price,shop,type,whatsapp'; v_all jsonb; one text := pg_temp.place(11); s text;
+declare v_row text := 'address,brand,condition,days,fits,hours,id,lat,lng,name,number,parish,partId,phone,photo,place,price,shop,type,whatsapp'; v_all jsonb; one text := pg_temp.place(11); s text;
 begin
   perform pg_temp.is(pg_temp.keys(partners.plug_find(null, 'chkzq', null, null, null) -> 'rows'), v_row, 'search fields');
   perform pg_temp.is(pg_temp.keys(partners.plug_part_shops(pg_temp.id(41), null, null)), replace(v_row, 'shop,', 'shop,shops,swaps,'), 'part fields');
-  perform pg_temp.is(pg_temp.keys(partners.plug_shop(one)), 'address,business,days,hours,lat,lng,name,parish,phone,place,whatsapp', 'shop fields');
+  perform pg_temp.is(pg_temp.keys(partners.plug_shop(one)), 'address,business,days,hours,lat,lng,name,parish,phone,photo,place,whatsapp', 'shop fields');
   perform pg_temp.is(pg_temp.keys(partners.plug_car_stock(pg_temp.id(50), 2017)), 'partId,price,shops', 'car fields');
   perform pg_temp.is(pg_temp.keys(partners.plug_part(pg_temp.id(41))), 'description,manufacturer,oem_part_number,part_id,part_name', 'catalogue fields');
   v_all := jsonb_build_array(partners.plug_find(null, 'chkzq', null, null, null), partners.plug_find(one, null, null, null, null), partners.plug_part_shops(pg_temp.id(41), pg_temp.id(50), 2017), partners.plug_shop(one), partners.plug_car_stock(pg_temp.id(50), 2017), (select to_jsonb(p) from places.public_place p where p.id = one));
@@ -206,7 +206,7 @@ begin
   perform pg_temp.is((select count(*) from places.demand_search), n, 'phones and emails are not kept');
   foreach q in array array['  Akebono   pads ', '04465-B1010', '90915-YZZE1', '15400-PLM-A02'] loop perform partners.plug_nobody_had(q, null); end loop;
   perform pg_temp.is((select count(*) from places.demand_search), n + 4, 'words and part numbers are');
-  perform pg_temp.is((select string_agg(attname, ',' order by attnum) from pg_attribute where attrelid = 'places.demand_search'::regclass and attnum > 0 and not attisdropped), 'id,variant_id,query,created_at', 'nothing about who');
+  perform pg_temp.is((select string_agg(attname, ',' order by attnum) from pg_attribute where attrelid = 'places.demand_search'::regclass and attnum > 0 and not attisdropped), 'id,variant_id,query,created_at,part_id', 'nothing about who');
 end $$;
 
 -- 8. Closing, and the 12-month clean-up -----------------------------------------------------------

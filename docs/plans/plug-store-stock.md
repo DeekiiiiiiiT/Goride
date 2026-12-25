@@ -2,7 +2,9 @@
 
 ## Where we stopped
 
-- **START HERE: slice 1, "Find it in a shop", is LIVE since 24 Dec 2026 (DeekiiiiiiiT/Goride#209), together with Partners slice 11 (swaps and the 12-month clean-up).** Results in §13. No shop shows yet: live has no approved store with stock. When the first real store is ready: try Call, WhatsApp and "near me" on a real phone before its shop is checked. Next to plan: slice 2 (shop photos, and results for the store).
+- **Slice 1, "Find it in a shop", is LIVE since 24 Dec 2026 (DeekiiiiiiiT/Goride#209), together with Partners slice 11 (swaps and the 12-month clean-up).** Results in §13. No shop shows yet: live has no approved store with stock. When the first real store is ready: try Call, WhatsApp and "near me" on a real phone before its shop is checked.
+- **START HERE: slice 2, photos and results, is BUILT (25 Dec 2026) and saved on this PC only, in branch `claude/vigorous-kapitsa-55c4c6`. Not pushed, not live.** Results in §15.11. Next: the owner tries it on the local links, then says when it goes live; the order is in §15.9.
+- **Roam Plug fixes: LIVE 24 Dec 2026, Jamaica time (DeekiiiiiiiT/Goride#210 and #212).** What changed and what is left is in §14.
 
 ## 1. Goal
 
@@ -41,7 +43,7 @@
 | Slice | What | Drawings |
 |---|---|---|
 | **1. Find it in a shop (P0)** | Approved shops on the map with their own page. Shops that have a part, on the part's page. In-stock marks on the parts list. Search all shops by part name or number. The store's switch. Roam's check of the pin. The year fix | 6 |
-| **2. Photos and results (P1)** | Shops' own photos, each checked by Roam first. For the store: how many people looked, called, messaged or asked for directions this week, and what people searched for that nobody had | Planned just before it's built |
+| **2. Photos and results (P1)** | Shops' own photos, each checked by Roam first. For the store: how many people looked, called, messaged or asked for directions this week, and what people searched for that nobody had | 10, planned in §15 |
 | **3. Ask the shop to hold it (P1)** | A signed-in customer asks; the shop says yes or no; a yes becomes a normal hold | Planned just before it's built |
 | **Later (own plans)** | Paying in Roam Plug, commission and payouts. Delivery. Reviews. Roam Fleet buying from stores | |
 
@@ -259,3 +261,289 @@ The Roam Plug phone app gets it only when its next version goes to the store.
 **Where:** server `supabase/functions/platform-catalog/stockRoutes.ts`; database `supabase/migrations/20261224230122_plug_store_stock.sql`; Roam Plug `apps/plug/src/live/stock.ts`, `stockParts.tsx`, `screens/{PartScreen,PartsListScreen,FindPartScreen,ShopScreen}.tsx`; Partners `ui/plug.tsx`, `admin/shopCheck.tsx`. Checks: `supabase/tests/plug_store_stock_{checks,speed}.sql`, `e2e/{plugstock-shops,partners-plug,dominion-partner-shops}.spec.ts`.
 
 **Go-live, 24 Dec 2026 (evening, Jamaica time):** privacy page, then both database files, then the server and the three sites. On live: 62 gas stations and 12 tolls as before, the search limit holds against faked addresses, and nothing new can be read by outsiders. The go-live check left one row in `places.demand_search` ("brake pads"). The Enterprise website still runs its 28 Nov version plus the privacy page only.
+
+## 14. Roam Plug fixes (24 Dec 2026, live)
+
+Website only: no database or server change (#210, then #212).
+
+| Fixed | Where |
+|---|---|
+| "Screen 42" and "Screen 44" in two titles | `ChooseTypeScreen`, `PlaceDetailsScreen` |
+| 9 icons that showed as letters (Inbox, Roadside help and others) | `apps/plug/public/fonts/material-symbols-outlined.woff2` |
+| Three pictures that didn't load are now icons | the empty garage, Inbox and map pages |
+| The old bottom bar on the empty Inbox and the loading page | `EmptyInboxScreen`, `ExploreLoadingScreen` |
+| The garage and Inbox say "Couldn't load" with Try again, not "empty" | `screens/gates.tsx` |
+| Opening signed in with no signal says "No connection", keeps the sign-in, and offers the saved stations | `auth.tsx`, `shell/provider.tsx` |
+| A fuel log saved offline is sent once | `App.tsx` |
+
+**Good to know:** the icon file is a cut-down set. A name that isn't in it shows as letters. `e2e/plug-icons.spec.ts` checks the names in the code and in the database files. To add one, rebuild it from Driver's full file (`apps/driver/public/fonts`) with the `subset-font` tool, and keep the filled versions.
+
+**Checks:** Roam Plug 48 passed (1 always skipped), unit 18. On live, signed out: Welcome, Explore, Garage, Inbox, Map It and Find a part look right.
+
+**Not checked:** signed-in pages on live, and a real phone.
+
+**Known and left alone:**
+- Four rarely seen pages still draw the old bottom bar: empty search, place approved, fuel save error, and the empty map (nothing opens that one).
+- With an old sign-in, and bars but no working internet, the "No connection" page can take about 13 seconds to appear.
+- The Roam Plug phone app gets these fixes only with its next store version.
+
+## 15. Slice 2: Photos and results (built 25 Dec 2026, not live)
+
+**Goal:** a car owner sees the real part before driving there, and a store sees what Roam Plug brings it and what to stock next.
+
+**How we know it worked:**
+- A photo added in Partners is in Roam Plug within a minute of Roam's yes. No unchecked photo ever is.
+- Roam's staff check 24 photos in under a minute.
+- An owner sees this week's numbers in 2 taps from Home.
+
+**In this slice:** the photos stores already take of their parts, shown to customers; one photo of each shop's front; Roam's check of both; the store's numbers for the week; what people looked for that no shop had.
+
+**Not in this slice:** photos from customers; Roam's own example pictures in Roam Plug; an automatic (AI) check; numbers for each part or each search; alerts or emails about any of this; charts; holding a part (slice 3).
+
+### 15.1 What we found (25 Dec 2026: the code, and live read-only)
+
+| # | Fact | What it means |
+|---|---|---|
+| 1 | Live: 1 business (closed), 0 approved, 0 parts, 0 photos, 1 kept search (our own test) | Nothing old to check or move. The first real store starts clean |
+| 2 | Partners already keeps up to 4 photos a part, small, with the place and time removed (Partners §16.16). A photo's file never changes once stored | No new way to add part photos. One yes from Roam lasts as long as the photo |
+| 3 | The night clean-up deletes every photo that no part uses | It must learn about shop front photos first, or it deletes them |
+| 4 | Only Find a part tells us "nobody had it". A part's own page that says "No shop has this right now" doesn't, though §8 planned it | Add it. It's the best signal: we know exactly which part |
+| 5 | An older open call, `POST /demand` on `explorer`, writes any words into the same list, with no limit and no check for phone numbers. No app uses it | Remove it, before any store reads that list |
+| 6 | Kept searches are never deleted | Delete after 12 months |
+| 7 | The biggest stock call takes 296 ms of the 300 allowed | Photos are looked up only for the rows being sent, never for the whole search. Measure again |
+| 8 | The privacy page lists what customers see of a store. Photos aren't on it | Change it first |
+| 9 | Partners §16.16 says Roam's people don't see store photos | That changes here: they see the ones waiting for a check |
+| 10 | The kept limits hold a scrambled address for 2 days | Enough to stop one connection pushing a number up; nothing new is kept |
+
+### 15.2 Who can do what
+
+| Action | Car owner, signed in or not | Counter staff | Manager | Store owner | Roam staff | Roam analyst |
+|---|---|---|---|---|---|---|
+| See checked photos | yes | yes | yes | yes | yes | yes |
+| Add or delete part photos | no | no | yes | yes | no | no |
+| Add or delete the shop's front photo | no | no | no | yes | no | no |
+| See why Roam said no | no | no | yes | yes | yes | yes |
+| Check photos | no | no | no | no | yes | no |
+| See the shop's numbers and the wanted list | no | no | yes | yes | no | no |
+
+### 15.3 Rules
+
+**Photos**
+- **R22. A photo shows to customers only after a person at Roam says yes.** Until then the store sees it as now, and customers see the icon.
+- **R23. Roam checks only photos that could show:** the business is approved, the shop is open and its switch is on, and the part isn't archived. Oldest first. Out-of-stock parts count too, so a photo is ready when the part is back.
+- **R24. Yes or no is for one photo, for good.** The same photo on a part in two shops is checked once. A new photo starts again. Changing the order doesn't.
+- **R25. A no has a reason,** picked from: Not this part · A person or a face · A phone number, price or advert · Too dark or blurry · Not the shop's own photo · Something else (typed). The store's own page still shows the photo, with the reason. To fix it: delete it and add another.
+- **R26. Roam can take back a yes.** The photo is gone from Roam Plug within a minute. The store keeps it, with the reason. A no can be changed to a yes as well. Every answer goes in Roam's log.
+- **R27. The first checked photo is the main one for customers,** in the store's own order.
+- **R28. One front photo a shop.** A new one replaces the old one at once, so customers see the icon until it's checked. Its hint: "The shop front only. No people."
+- **R29. A sold part's photos go with it,** as the part does.
+- **R30. No Roam example pictures.** In Roam Plug a photo always means "this is the shop's own".
+
+**The store's numbers**
+- **R31. Four numbers for each shop and week, Monday to Sunday in Jamaica:**
+
+| Shown as | Counted when |
+|---|---|
+| Looked at your shop | The shop's page opens in Roam Plug |
+| Tapped Call | Call is tapped, on the shop's page or on a part's row |
+| Tapped WhatsApp | WhatsApp is tapped |
+| Tapped Directions | Directions is tapped |
+
+- **R32. Each phone counts once a week for each number.** The phone itself remembers what it already sent. We never keep who, which phone, or where from. So it's phones, not exact people, and the (i) says so: "Each phone counts once a week. We can't see if the call went through."
+- **R33. Hard to fake.** The server takes at most 10 a week from one connection for the same shop and number. Many phones in Jamaica share one connection, so fewer would drop real people. That means a rival can add 10, not 1,000.
+- **R34. A lost count is fine.** Counting never slows, blocks or fails a call, a message or directions. Without a signal it isn't sent later.
+- **R35. Only the store sees its numbers.** Never another store, never a customer, never used to put a shop higher (R7).
+
+**Wanted, but no shop had it**
+- **R36. Two sources:** a search in Find a part with no result, and a part's page with no shop and no swap. Each phone counts once a week for the same words or part.
+- **R37. Stores see words only when every word is a known one:** part names, everyday names for parts, makers, car makes and models in Roam's catalogue, or a part number of 5 characters or more with a number in it, that isn't a phone number. Everything else stays unseen, because people type names, addresses and worse into search boxes.
+- **R38. All stores see the same list,** for all of Jamaica: we don't know where anyone was. Capital letters, spaces and dashes don't make two lines out of one. The car's make and model show when known, never the year or version.
+- **R39. Most wanted first, 50 at most.** The last 30 days. "You have this" shows when the store has it on its shelves now.
+- **R40. Kept 12 months, then deleted:** the numbers and the searches.
+
+### 15.4 Data
+
+One new migration, `plug_photos_results` (dated when it's made).
+
+| Change | Detail |
+|---|---|
+| `partners.photo` | Adds `plug_answer` (empty, `yes`, `no`), `plug_why` (200 letters at most), `plug_answered_at`, `plug_answered_by`. An index on the ones still waiting |
+| **New table `partners.shop_photo`** | One row a shop: `location_id` (key), `photo_id`, `business_id`. The picture itself is a `partners.photo` row, stored as today |
+| `take_unused_photos`, `drop_photos`, the clean-up's own "is there anything" check, `clean_business` | All four learn about `shop_photo`. **Goes in the same file as the table** |
+| **New table `partners.plug_week`** | `location_id`, `business_id`, `week` (its Monday), `kind` (`look`, `call`, `whatsapp`, `directions`), `count`. Key: shop, week, kind. Totals only |
+| `places.demand_search` | Adds `part_id` (empty for typed words), an index on the date |
+| **New function `partners.known_words(text)`** | R37, written once |
+| `partners.plug_row` | Adds `photo`: the small picture's file name, or empty. Used only on rows already picked (15.1, 7) |
+| `partners.plug_shop` | Adds `photo`: the front, big and small |
+| New functions | `plug_item_photos`, `plug_count`, `set_shop_photo` (start and finish, as for parts), `delete_shop_photo`, `plug_results`, `admin_photos_to_check`, `admin_check_photos` |
+| `partners.clean_business` | Also deletes `shop_photo` and `plug_week` |
+| `partners.clean_up()` (nightly) | Also deletes numbers and searches older than 12 months |
+
+- Same locks as every `partners` table: row security on, no direct access, functions only for the server's own role.
+- `admin_action` gets `photo_ok` and `photo_no`.
+- A checked photo's address holds the business's random id, as today. It opens nothing by itself, and the shop's page already names the business.
+- Undo: drop what this file makes and put the replaced functions back.
+
+### 15.5 Server
+
+| Call | Who | Does |
+|---|---|---|
+| The stock calls of §7 | anyone | As today, with `photo` on each row |
+| `GET platform-catalog /v1/shops/:place/parts/:item/photos` | anyone | The checked photos of one part that shows, big size. 404 when it isn't showing |
+| `POST platform-catalog /v1/shops/:place/count` | anyone | `{ kind }`. Always the same answer, counted or not. Its own limit: 30 a minute, so it never uses up someone's searches |
+| `POST platform-catalog /v1/nobody-had` | anyone | Also takes `{ partId }` in place of words. The server looks again before it counts |
+| `POST` and `DELETE partners /b/:business/shops/:shop/photo` | owner | The front photo. Same picture checks and limits as part photos |
+| `GET partners /b/:business/roam-plug?shop=&week=` | manager+ | This week or last week, the wanted list, how many photos wait, and the ones refused with why |
+| `GET partners /admin/photos-to-check` | Roam staff, analyst | 24 at a time: picture, part name, brand, number, condition, shop |
+| `POST partners /admin/photos-to-check` | Roam staff | `{ answers: [{ id, yes, why }] }`, 24 at most, in one go. One deleted meanwhile is skipped. One someone else just answered keeps the first answer, and the page says so |
+| `POST explorer /demand` | | **Removed** |
+
+Logs hold ids and totals only. The person's words are never logged.
+
+### 15.6 Screens
+
+**Partners (its present look)**
+
+| Screen | Layout |
+|---|---|
+| **L1. Roam Plug (new page; phone and desktop; owner and manager)** | Opened from More on a phone and from the left bar on a computer. Top: **This week / Last week**, and the shop when there's more than one. Four number cards: Looked, Call, WhatsApp, Directions. Then, only when there are any, one row: **3 photos need another picture**. Then **Wanted, but no shop had it**: part, car, how many, "You have this" |
+| **L2. A part's photos (changed)** | Under each photo: **Showing to customers**, **Waiting for Roam's check**, or **Roam said no** with why. In the lists nothing changes |
+| **L3. The shop's form, On Roam Plug (changed)** | The front photo with **Add photo**, or **Replace** and **Delete**, and its state. "Customers see" gets a line: "Photos Roam checked" |
+| Add photo sheet (changed) | "Photograph the part only. Customers see it after Roam checks it." |
+| Photos that need another picture | Opens from L1's row. The refused ones with why; a tap opens the part's photos. Built from drawn parts |
+
+**Roam Plug Admin**
+
+| Screen | Layout |
+|---|---|
+| **L4. Photos to check (new; desktop and phone)** | A new button beside Shops to check, with how many. Big pictures in a grid, each with the part's name, maker and shop. All start as yes. Tap a bad one: it turns red and asks for the reason. A tap on the magnifier opens it large. One sticky button: **Save 24: 22 yes, 2 no**. Then the next 24 |
+| Business page (changed) | **Photos on Roam Plug**: the shown ones, with **Take down** and its reason. Built from drawn parts |
+
+**Roam Plug (its present look, phone layout everywhere)**
+
+| Screen | Layout |
+|---|---|
+| **L5. Shop page (changed)** | The front photo across the top of the shop's card; no photo, no gap. Each part with a photo shows it at the left, 56 px, and a tap opens L6 |
+| **L6. Photos (new)** | Full screen: ✕, "2 of 3", swipe, pinch. Below: the part's name, price, and **Call** |
+| Part page, swaps, Find a part (changed) | The photo takes the icon's place in each row, same size. The tap goes to the shop, as now |
+
+**Every state**
+
+| State | What shows |
+|---|---|
+| No visits yet | The four cards say 0. "Share your shop to get the first visits", with **Share** |
+| Shop is off, waiting or refused | L1 says so first, with **Open shop**. Old weeks still show |
+| Nothing wanted in 30 days | "Nothing yet" |
+| Photo doesn't load in Roam Plug | The icon, same size. Nothing jumps |
+| No signal | L1: "No connection" and **Try again**. L6: "Couldn't load" and **Try again** |
+| Photo refused while a customer has it open | It stays until they look again |
+| No photos to check | "No photos to check" |
+| Two of Roam's staff at once | "3 were already answered", and the next ones load |
+| Suspended store | Looks only, as today |
+
+**Drawings (10, at the start of the build):** L1 phone and desktop, L2 phone, L3 phone, L4 phone and desktop, L5 phone, L6 phone, and one shared "nothing yet" for L1 phone and desktop. Grey picture boxes: no made-up photos, no people.
+
+### 15.7 Scenarios
+
+| # | Scenario | Where |
+|---|---|---|
+| 1 | Add a photo; customers see the icon; Roam says yes; within a minute it's in Find a part, the part's page and the shop's page | P D A |
+| 2 | Roam says no with each reason; the store sees why; deletes and adds another; that one waits | P D A |
+| 3 | Main photo refused, second one checked: customers see the second | P A |
+| 4 | Change the order, rename the part, move it to another shop: no new check | A |
+| 5 | Take back a yes; turn a no into a yes; both in the log | D A |
+| 6 | What waits: shop off, closed, business waiting, suspended, part archived: not in the list; on again: in the list | D A |
+| 7 | Two of Roam's staff answer the same 24; a photo is deleted meanwhile; the same save sent twice | D A |
+| 8 | "Something else" without words: refused | D A |
+| 9 | Analyst looks but can't answer; store staff can't open it; no second sign-in step: refused | D A |
+| 10 | Front photo: add, replace, delete; a manager can't; a file that isn't a picture; one that still holds its place | P D A |
+| 11 | **Night clean-up keeps front photos in use** and deletes replaced ones | A |
+| 12 | Part sells out: its photos are gone, and their call answers 404; another shop's part id with this shop: 404 | P A |
+| 13 | **No answer to a customer holds an unchecked photo, its state, the reason or who checked it.** Every field against the allowed list | A |
+| 14 | Open a shop 5 times in a week: 1. Next week: 1 more. Two phones: 2 | P A |
+| 15 | Call from a part's row and from the shop's page: 1. WhatsApp and Directions, each their own | P A |
+| 16 | The count call is slow, fails or is offline: Call, WhatsApp and Directions open just as fast | P |
+| 17 | The 11th from one connection isn't counted and the answer is the same; a faked address in the header; counting doesn't use up searches | A |
+| 18 | Sunday 11:59 pm and Monday 12:01 am in Jamaica fall in different weeks | A |
+| 19 | A shop that's off, closed or made up isn't counted | A |
+| 20 | Manager and owner see the numbers; counter staff and another business don't | P D A |
+| 21 | One shop, two shops, a closed shop's old weeks | P D |
+| 22 | Search nobody has, twice on one phone: 1. "Brake Pads" and "brake pads": one line. 04465-B1010 and 04465B1010: one line | P A |
+| 23 | A part's page with no shop: counted. With only a swap: not. Someone has it by the time the server looks: not | P A |
+| 24 | A name, an address, a rude word, a phone number, an email, page code: no store sees them | A |
+| 25 | "You have this" on and off as the stock changes; the line says nothing about other stores | P A |
+| 26 | The old `POST /demand` answers 404 | A |
+| 27 | Older than 12 months: numbers and searches are deleted. A deleted business: its numbers and front photo go too | A |
+| 28 | L6: swipe, pinch, Android's Back closes only the photos, one photo, four photos | P T D |
+| 29 | Photos don't load, slow pictures, 50 rows with photos: nothing jumps | P |
+| 30 | 200 shops, 100,000 parts, 100,000 photos: each stock call still under 300 ms; the check list and L1 under 500 ms | A |
+| 31 | The new functions can't be called with a customer's sign-in or none | A |
+| 32 | Every state in 15.6, light and dark in Partners, long names, big text, 48 px buttons, no people in any picture | P T D |
+| 33 | All earlier Roam Plug, Partners and Dominion checks still pass; the migration replays from empty | all |
+
+### 15.8 Done tests
+
+1. On the test copy: photograph the Akebono pads. Roam Plug shows the icon. Roam says yes: within a minute the photo is there. Roam takes it back: gone within a minute.
+2. Open the shop on two phones and tap Call on one. The store sees Looked 2, Call 1.
+3. Search "catalytic converter" and "John Brown 12 King Street" when nobody has either. The store sees only the first.
+4. The night clean-up runs and the front photo is still there.
+5. Scenarios 1–33 pass.
+
+For test 3, the test copy's catalogue needs "catalytic converter" in it: add it to the fake data if it's missing.
+
+### 15.9 Build and go-live
+
+**Build order:** 1) latest main; 2) drawings; 3) database file and its checks; 4) server; 5) Partners and its admin; 6) Roam Plug; 7) scenarios and code review.
+
+**Go-live order, on the owner's word:**
+1. **The privacy page:** customers can see the photos Roam checked; Roam's staff look at them first; we count visits and taps for each shop without keeping who; and what people search for, when no shop has it, is shown to stores without who.
+2. The database file (logbook line only in the pasted SQL).
+3. `partners`, `platform-catalog`, then `explorer` (without `/demand`).
+4. The Partners app, then Roam Plug on the web.
+5. On live: the gas station and toll numbers are the same as before, and our own test search ("brake pads") is deleted.
+
+**Needs a person every day:** once real stores add photos, someone at Roam must check them. A new store with 500 photos is 21 pages of 24, about 20 minutes.
+
+### 15.10 Choices made in this plan
+
+| Choice | Why |
+|---|---|
+| Customers see part photos and one shop front | "Shop photos" can mean either. Parts matter most, above all used ones; the front helps people find the door |
+| All start as yes, and staff tap the bad ones | Most are fine. One tap for each good photo would be 500 taps for a new store |
+| No AI check | It costs money for each photo and still needs a person. Look again when there are more than 200 a day |
+| Weeks, not days | A phone can then count once without us keeping who it was. Small shops have too few visits a day to mean anything |
+| "Tapped Call", not "Called" | We can't know if anyone answered |
+| Stores see only words the catalogue knows | A search box collects private things. Some real wants are missed; the catalogue grows |
+| No alert when a photo is refused | One row on the store's Roam Plug page is enough to start with |
+
+### 15.11 Built: what was decided on the way, and the results
+
+| Decided while building | Why |
+|---|---|
+| Roam's check shows the small picture in the corner of the big one | The store's phone sends both. Without this, a store could send a good big one and something else as the small one, which is what customers see in lists |
+| A photo that doesn't load can get a no, never a yes | The list always starts with the oldest 24. Broken ones would hold up everyone else's |
+| The "10 a week from one connection" count is kept 8 days, not 2 | It has to last its week. What's kept is scrambled together with the shop and the button, so it can't show that one connection looked at two shops |
+| The same want from one connection is counted 5 times a day at most | So nobody can push a part up the stores' list |
+| A last S is dropped from words, never from part numbers | 90915S and 90915 are two numbers |
+| The line of explanation under the small pictures in drawing 80 was left out | Each picture already says its state when it's opened |
+
+**Known limits:** a shared connection with many phones is counted 10 times a week for each shop and button, so a busy shop's numbers can be a little low. The pinch and swipe were tried with a computer playing the fingers, not on a real phone.
+
+**Checks: 33 of 33 scenarios pass on test copy slot B, with fake data.**
+
+| What | Result |
+|---|---|
+| New calls against the test server (`node scripts/plug-results-api-checks.mjs --slot=b`) | 118 of 118 |
+| Roam Plug stock and photo screens (small phone, phone, tablet, desktop) | 38 of 38 |
+| Partners and its admin, every screen check | 530 of 530 |
+| Dominion parts and partner shops | 98 of 98 |
+| Earlier Roam Plug checks | 48 of 48 |
+| Earlier Partners server checks, and two people at once | 1,105 of 1,105; all pass |
+| All 694 database files from empty; the four database check files | pass |
+| 200 shops, 100,000 parts, 100,000 photos | slowest stock call 224 ms (limit 300), Roam's list 37 ms, the store's results 337 ms (limit 500) |
+
+**Before running them again:** run the server checks before the screen checks. The screen checks type stock straight into the database, and then "every count equals its moves" fails. Run `vacuum analyze` before the speed check. After `testcopy:reset`, start the slot again: the reset drops its job secret. The earlier Roam Plug checks need a built app here, because the development server can't run in a worktree.
+
+**Code review (25 Dec 2026): 5 found, 5 fixed:** the small picture staff never saw; broken photos holding up the list; part numbers ending in S; "You have this" for a maker typed with a number; two quick taps on Close.
+
+**Not checked:** a real phone (swipe, pinch, Android's Back, taking a photo with the camera), and live.

@@ -105,6 +105,11 @@ export const body = {
   checkShop: z.object({ shopId: id, answer: z.enum(["ok", "same", "no"]), place: z.string().min(1).max(100).optional(), seen: z.string().regex(/^[0-9a-f]{32}$/), reason: need(200, "Say why").optional() }).strict()
     .refine((v) => (v.answer === "same") === (v.place !== undefined), { message: "Pick the place", path: ["place"] })
     .refine((v) => (v.answer === "no") === (v.reason !== undefined), { message: "Say why", path: ["reason"] }),
+  checkPhotos: z.object({
+    answers: z.array(z.object({ id, yes: z.boolean(), why: need(200, "Say why").optional(), was: z.enum(["yes", "no"]).optional() }).strict()
+      .refine((v) => v.yes === (v.why === undefined), { message: "Say why", path: ["why"] })).min(1, "Pick a photo first").max(24, "Check 24 photos at a time")
+      .refine((rows) => new Set(rows.map((r) => r.id)).size === rows.length, "The same photo was sent twice"),
+  }).strict(),
   editShop: shop.partial().refine(notEmpty, "Nothing to save").refine(bothOrNeither, pinMessage),
   invite: z.object({ email, role: z.enum(["manager", "staff"]) }).strict(),
   token: z.object({ token: z.string().regex(/^[0-9a-f]{64}$/, "This invite link isn't complete. Open it from the email again.") }).strict(),
@@ -256,6 +261,9 @@ export const query = {
   adminUnlinked: z.object({ q, business: id.optional(), afterName: z.string().max(200).optional(), afterId: id.optional(), limit }).strict()
     .refine(cursorTogether("afterName", "afterId")),
   shopsToCheck: z.object({ business: id.optional() }).strict(),
+  photosToCheck: z.object({ business: id.optional(), answer: z.enum(["yes", "no"]).optional(), after: z.coerce.number().int().min(0).max(100_000).optional() }).strict()
+    .refine((v) => v.answer === undefined || v.business !== undefined, "Pick a business."),
+  roamPlug: z.object({ shop: id, week: z.enum(["this", "last"]).default("this") }).strict(),
   linkPreview: z.object({ business: id, part: id }).strict(),
   adminLog: z.object({ who: id.optional(), from: date, to: date, afterAt: stamp, afterId: id.optional(), limit }).strict().refine(cursorTogether("afterAt", "afterId")),
 };

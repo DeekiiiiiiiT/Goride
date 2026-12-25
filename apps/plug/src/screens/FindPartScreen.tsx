@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { publicGet, publicPost } from '../api';
+import { publicGet } from '../api';
+import { wantedWords } from '../live/count';
 import { Failed, go, Icon, Row, Say, SearchBox, Second, StockPage, useStockPages, Waiting } from '../live/stockParts';
 import { carQuery, enough, useAsk, useCar, usePin, type StockRow } from '../live/stock';
 
@@ -27,7 +28,7 @@ export function FindPartScreen() {
   // Told to Roam once the person has stopped typing: what to stock is the most useful thing a store can learn.
   useEffect(() => {
     if (!none) return;
-    const timer = window.setTimeout(() => { void publicPost('/nobody-had', { q, variant }).catch(() => undefined); }, 2500);
+    const timer = window.setTimeout(() => wantedWords(q, variant), 2500);
     return () => window.clearTimeout(timer);
   }, [none, q, variant]);
   return (

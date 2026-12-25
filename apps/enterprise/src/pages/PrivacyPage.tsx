@@ -149,6 +149,19 @@ export function PrivacyPage() {
                 Companies that host our data, send our emails and deliver phone alerts handle it for us.
               </p>
               <p>
+                <strong>Photos.</strong> Roam staff look at each photo first. After that, anyone using Roam Plug
+                can see the photos of the parts you have in stock and of your shop front. Photograph the part or
+                the shop only, never people. If you delete a photo, it leaves Roam Plug.
+              </p>
+              <p>
+                <strong>What we count.</strong> For each shop, we count how many phones opened its page in Roam
+                Plug, and how many tapped Call, WhatsApp or Directions, and show the store the totals for each
+                week. To count a phone only once, the phone itself remembers what it already told us that week.
+                When someone looks for a part that no shop has, stores can see the part, the car&apos;s make and
+                model, and how many searches there were. We never keep or show who it was. We keep these numbers
+                for up to 12 months.
+              </p>
+              <p>
                 <strong>Deleting your account.</strong> In the app: My account, then Delete my account. Without
                 the app: sign in at{' '}
                 <a href="https://partners.roamplug.app/account" className="text-rides-blue underline">partners.roamplug.app</a>{' '}

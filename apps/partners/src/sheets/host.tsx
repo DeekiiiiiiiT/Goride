@@ -11,15 +11,16 @@ import { DownloadSheet } from './download';
 import { SwapsSheet } from './swaps';
 import { ChangeHoldSheet, HoldSheet, LetGoSheet, OpenHoldSheet } from './holds';
 import { SaleSheet, UndoSheet } from './moves';
-import { AddPhotoSheet, PhotosSheet } from './photos';
+import { RefusedSheet } from '../screens/plug';
+import { AddFrontSheet, AddPhotoSheet, PhotosSheet } from './photos';
 import { NewPriceSheet, PriceHistorySheet, UndoPricesSheet } from './prices';
 import { ReceiptSheet } from './receipt';
 import { LateSheet, NotASaleSheet } from './late';
 import { MorningAlertsSheet, PhoneAlertsSheet, PickSupplierSheet, SendListSheet, SupplierSheet } from './reorder';
 import { ArchiveSheet, CorrectSheet, FaultySheet, LinkSheet, ReceiveSheet, ReturnSheet, SellSheet, TransferSheet } from './stock';
 
-const MANAGER = new Set(['add-photo', 'transfer', 'correct', 'faulty', 'archive', 'link', 'ask', 'undo', 'undo-sale', 'sales-dates', 'no-cost', 'download', 'send-list', 'supplier', 'pick-supplier', 'morning-email', 'count-finish', 'count-drop', 'new-price', 'undo-prices', 'price-history', 'late-remove']);
-const OWNER = new Set(['invite', 'role', 'remove', 'revoke', 'close-business', 'close-shop']);
+const MANAGER = new Set(['plug-refused', 'add-photo', 'transfer', 'correct', 'faulty', 'archive', 'link', 'ask', 'undo', 'undo-sale', 'sales-dates', 'no-cost', 'download', 'send-list', 'supplier', 'pick-supplier', 'morning-email', 'count-finish', 'count-drop', 'new-price', 'undo-prices', 'price-history', 'late-remove']);
+const OWNER = new Set(['invite', 'role', 'remove', 'revoke', 'close-business', 'close-shop', 'add-front']);
 /** Draws the one sheet that's open, over whatever page is showing. */
 export function ActionHost() {
   const { action: a, open, close } = useActions(); const { isManager, isOwner } = useBusiness();
@@ -27,7 +28,9 @@ export function ActionHost() {
   switch (a.do) {
     case 'sell': return <SellSheet item={a.item} hold={a.hold} onClose={close} />;
     case 'swaps': return <SwapsSheet item={a.item} shop={a.shop} back={a.back} onClose={close} />;
-    case 'photos': return <PhotosSheet item={a.item} at={a.at} onClose={close} />;
+    case 'photos': return <PhotosSheet item={a.item} at={a.at} photo={a.photo} onClose={close} />;
+    case 'plug-refused': return <RefusedSheet shop={a.shop} last={a.last} onClose={close} />;
+    case 'add-front': return <AddFrontSheet shop={a.shop} onClose={close} />;
     case 'add-photo': return <AddPhotoSheet item={a.item} back={a.back} onClose={close} />;
     case 'hold': return <HoldSheet item={a.item} onClose={close} />;
     case 'hold-open': return <OpenHoldSheet id={a.id} onClose={close} />;

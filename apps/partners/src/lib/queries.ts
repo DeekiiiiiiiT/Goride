@@ -5,7 +5,7 @@ import { useBusiness } from './session';
 import type { SalesDates } from './salesDates';
 import type { LabelRow } from './labels';
 import type { PricePart } from './prices';
-import type { Ask, Business, Car, CatalogPart, Hold, Invite, Item, LateSale, Member, Move, NotSelling, OrderedPage, PastPrice, PriceChange, PriceChangePage, Reorder, RunningCount, Sale, SalesReport, Shop, Supplier, Upload } from './types';
+import type { Ask, Business, Car, CatalogPart, Hold, Invite, Item, LateSale, Member, Move, NotSelling, OrderedPage, PastPrice, PlugResults, PriceChange, PriceChangePage, Reorder, RunningCount, Sale, SalesReport, Shop, Supplier, Upload } from './types';
 
 /** Offline, the rows of the last shop or filter must not stand in for the one just picked. */
 export function fresh<D, Q extends { data: D | undefined; isPending: boolean; isPlaceholderData: boolean; fetchStatus: string }>(q: Q): Q {
@@ -80,6 +80,10 @@ export function useNotSelling(days: number, shop: string | null, limit = 50) {
     queryFn: ({ signal, pageParam }) => api<NotSelling>(path(`/reports/not-selling${qs({ days, shop, limit, ...(pageParam ?? {}) })}`), { signal }),
     getNextPageParam: (p) => p.next, placeholderData: keepPreviousData,
   }));
+}
+export function usePlugResults(shop: string | null, last: boolean) {
+  const { business, path } = useBusiness();
+  return fresh(useQuery({ queryKey: ['b', business.id, 'plug', shop, last], enabled: !!shop, queryFn: ({ signal }) => api<PlugResults>(path(`/roam-plug${qs({ shop, week: last ? 'last' : 'this' })}`), { signal }), placeholderData: keepPreviousData }));
 }
 export function useReorder(cover: number, shop: string | null, enabled = true) {
   const { business, path } = useBusiness();
