@@ -3,9 +3,9 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { api } from '../lib/api';
 import { useActions } from '../lib/actions';
 import { usePhone } from '../lib/device';
-import { MOST_PHOTOS, usePhotos } from '../lib/photos';
+import { MOST_PHOTOS, usePhotos, useShopFront } from '../lib/photos';
 import { photoUrl } from '../lib/photoUrl';
-import { useItem } from '../lib/queries';
+import { useItem, useShops } from '../lib/queries';
 import { useBusiness, useSave } from '../lib/session';
 import type { Item, Photo } from '../lib/types';
 import { Badge, Button, cx, Icon, Notice, PartTile, RoundButton, Spinner } from '../ui/kit';
@@ -25,13 +25,38 @@ export function AddPhotoSheet({ item, back, onClose }: { item: string; back?: bo
       <input ref={choose} type="file" accept={PICK} multiple={room > 1} className="hidden" aria-hidden="true" tabIndex={-1} data-testid="photo-choose" onChange={(e) => got(e.target)} />
       <Button look="primary" icon="photo_camera" className="w-full" disabled={off} onClick={() => take.current?.click()}>Take photo</Button>
       <Button icon="photo_library" className="w-full" disabled={off} onClick={() => choose.current?.click()}>Choose photos</Button>
-      <p className="pb-2 text-center text-[14px] text-muted">{i && room === 0 ? `${MOST_PHOTOS} photos at most` : 'Photograph the part only'}</p>
+      <p className="pb-2 text-center text-[14px] text-muted">{i && room === 0 ? `${MOST_PHOTOS} photos at most` : 'Photograph the part only. Customers see it after Roam checks it.'}</p>
     </Sheet>
   );
 }
 
+/** The same for the shop front: one photo, for its owner. */
+export function AddFrontSheet({ shop, onClose }: { shop: string; onClose: () => void }) {
+  const s = useShops().data?.shops.find((x) => x.id === shop); const { canSave } = useBusiness(); const { add } = useShopFront(s); const take = useRef<HTMLInputElement>(null); const choose = useRef<HTMLInputElement>(null);
+  const got = (box: HTMLInputElement) => { const files = [...(box.files ?? [])]; box.value = ''; if (files.length) { add(files); onClose(); } };
+  return (
+    <Sheet title={s?.front ? 'Replace photo' : 'Add photo'} icon="add_a_photo" onClose={onClose}>
+      <input ref={take} type="file" accept="image/*" capture="environment" className="hidden" aria-hidden="true" tabIndex={-1} data-testid="photo-take" onChange={(e) => got(e.target)} />
+      <input ref={choose} type="file" accept={PICK} className="hidden" aria-hidden="true" tabIndex={-1} data-testid="photo-choose" onChange={(e) => got(e.target)} />
+      <Button look="primary" icon="photo_camera" className="w-full" disabled={!canSave || !s} onClick={() => take.current?.click()}>Take photo</Button>
+      <Button icon="photo_library" className="w-full" disabled={!canSave || !s} onClick={() => choose.current?.click()}>Choose a photo</Button>
+      <p className="pb-2 text-center text-[14px] text-muted">The shop front only. No people. Customers see it after Roam checks it.</p>
+    </Sheet>
+  );
+}
+
+/** What customers get of this photo. A yes from Roam isn't enough: the part and its shop must be showing too. */
+const MARK = { yes: ['check', 'text-success', 'badge-ok'], waiting: ['schedule', 'text-warning', 'badge-low'], no: ['visibility_off', 'text-danger', 'badge-out'] } as const;
+function PlugState({ p, i }: { p: Photo; i: Item }) {
+  const shop = useShops().data?.shops.find((s) => s.id === i.shopId); if (!p.plug) return null;
+  const hidden = !!shop && (shop.status === 'closed' || !['showing', 'waiting', 'no'].includes(shop.plug?.state ?? 'showing')); const showing = !shop || (shop.status === 'open' && !!shop.plug && (shop.plug.state === 'showing' || !!shop.plug.shownAs));
+  const [title, more] = p.plug === 'no' ? ['Roam said no', p.why] : p.plug === 'waiting' ? ["Waiting for Roam's check", hidden ? "This shop isn't showing on Roam Plug" : null]
+    : i.archived || !showing ? ['Roam checked it', i.archived ? null : "This shop isn't showing on Roam Plug"] : i.onHand - i.held <= 0 ? ['Roam checked it', "Customers see it when there's one to sell"] : ['Showing to customers', null];
+  return <div role="status" className="card flex min-h-14 items-center gap-3 px-3 py-2.5"><span className={cx('grid h-9 w-9 shrink-0 place-items-center rounded-xl border', MARK[p.plug][2])}><Icon name={MARK[p.plug][0]} /></span><span className="min-w-0"><span className="block font-medium">{title}</span>{more ? <span className="block break-words text-[13px] text-muted">{more}</span> : null}</span></div>;
+}
+
 /** One picture. If it doesn't load, it can be asked for again. */
-function Slide({ src, alt }: { src: string; alt: string }) {
+export function Slide({ src, alt }: { src: string; alt: string }) {
   const [state, setState] = useState<'loading' | 'ok' | 'bad'>('loading'); const [go, setGo] = useState(0);
   return (
     <div className="relative grid h-full w-full shrink-0 snap-center snap-always place-items-center">
@@ -40,7 +65,7 @@ function Slide({ src, alt }: { src: string; alt: string }) {
     </div>
   );
 }
-export function PhotosSheet({ item, at = 0, onClose }: { item: string; at?: number; onClose: () => void }) {
+export function PhotosSheet({ item, at = 0, photo, onClose }: { item: string; at?: number; photo?: string; onClose: () => void }) {
   const phone = usePhone(); const q = useItem(item); const i = q.data;
   return (
     <Dialog.Root open onOpenChange={(o) => { if (!o) onClose(); }}>
@@ -48,7 +73,7 @@ export function PhotosSheet({ item, at = 0, onClose }: { item: string; at?: numb
         <Dialog.Overlay className="fade-in fixed inset-0 z-50 bg-overlay backdrop-blur-[3px]" />
         <Dialog.Content aria-describedby={undefined} onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).focus(); }} onInteractOutside={(e) => { if ((e.target as HTMLElement).closest?.('[data-toast]')) e.preventDefault(); }}
           className={cx('fixed z-50 flex flex-col bg-canvas focus:outline-none', phone ? 'fade-in inset-0 pt-[var(--safe-t)]' : 'dialog-in left-1/2 top-1/2 h-[min(860px,90dvh)] w-[min(760px,calc(100vw-48px))] -translate-x-1/2 -translate-y-1/2 rounded-[20px] border border-line shadow-[var(--app-shadow-raised)]')}>
-          {i ? <Viewer i={i} start={at} phone={phone} onClose={onClose} /> : <><header className="flex items-center gap-3 px-4 py-3"><Dialog.Title className="flex-1 !text-[20px]">Photos</Dialog.Title><Dialog.Close asChild><RoundButton icon="close" label="Close" /></Dialog.Close></header><div className="p-4">{q.isError ? <LoadFailed what="the photos" error={q.error} retry={() => void q.refetch()} /> : <Loading rows={3} />}</div></>}
+          {i ? <Viewer i={i} start={photo ? Math.max(0, (i.photos ?? []).findIndex((p) => p.id === photo)) : at} phone={phone} onClose={onClose} /> : <><header className="flex items-center gap-3 px-4 py-3"><Dialog.Title className="flex-1 !text-[20px]">Photos</Dialog.Title><Dialog.Close asChild><RoundButton icon="close" label="Close" /></Dialog.Close></header><div className="p-4">{q.isError ? <LoadFailed what="the photos" error={q.error} retry={() => void q.refetch()} /> : <Loading rows={3} />}</div></>}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
@@ -91,8 +116,9 @@ function Viewer({ i, start, phone, onClose }: { i: Item; start: number; phone: b
         {!phone && list.length > 1 ? <><span className="absolute left-2 top-1/2 -translate-y-1/2"><RoundButton icon="chevron_left" label="Photo before" disabled={at === 0} onClick={() => show(at - 1)} /></span><span className="absolute right-2 top-1/2 -translate-y-1/2"><RoundButton icon="chevron_right" label="Next photo" disabled={at >= list.length - 1} onClick={() => show(at + 1)} /></span></> : null}
         {example ? <span className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center"><span className="rounded-full bg-canvas/85"><Badge>Not a photo of this part</Badge></span></span> : null}
       </div>
+      {own && now && 'plug' in now ? <div className={cx('shrink-0 pt-3', phone ? 'px-4' : 'px-6')}><PlugState p={now as Photo} i={i} /></div> : null}
       {list.length > 1 || sending.length ? <div className="flex shrink-0 justify-center gap-3 px-4 pt-4">
-        {photos.map((p, n) => <button key={p.id} type="button" aria-label={`Photo ${n + 1}${n === 0 ? ', the main one' : ''}`} aria-current={n === at || undefined} onClick={() => show(n)} className={cx('relative h-16 w-16 overflow-hidden rounded-xl', n === at && 'outline-2 outline-primary')}><PartTile name={i.name} photo={{ key: p.small, example: false }} className="!h-16 !w-16" />{n === 0 ? <span className="absolute inset-x-0 bottom-0 bg-canvas/85 py-0.5 text-[11px] font-medium text-primary">Main</span> : null}</button>)}
+        {photos.map((p, n) => <button key={p.id} type="button" aria-label={`Photo ${n + 1}${n === 0 ? ', the main one' : ''}${p.plug === 'no' ? ', Roam said no' : p.plug === 'waiting' ? ', waiting' : ''}`} aria-current={n === at || undefined} onClick={() => show(n)} className={cx('relative h-16 w-16 rounded-xl', n === at && 'outline-2 outline-primary')}><span className="block h-16 w-16 overflow-hidden rounded-xl"><PartTile name={i.name} photo={{ key: p.small, example: false }} className="!h-16 !w-16" />{n === 0 ? <span className="absolute inset-x-0 bottom-0 bg-canvas/85 py-0.5 text-[11px] font-medium text-primary">Main</span> : null}</span>{p.plug ? <span aria-hidden="true" className={cx('absolute -right-2 -top-2 grid h-5 w-5 place-items-center rounded-full border bg-canvas', MARK[p.plug][1])}><Icon name={p.plug === 'no' ? 'close' : MARK[p.plug][0]} size={14} /></span> : null}</button>)}
         {sending.map((s) => <SendingBox key={s.id} s={s} className="h-16 w-16" retry={retry} drop={drop} />)}
       </div> : null}
       <footer className={cx('pb-safe flex shrink-0 gap-3 px-4 pt-4', phone ? '*:flex-1' : 'justify-end px-6 !pb-5')}>

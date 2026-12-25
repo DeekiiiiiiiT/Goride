@@ -11,7 +11,8 @@ export type Condition = 'new' | 'used' | 'rebuilt';
 export type PartType = 'genuine' | 'aftermarket';
 /** For lists: the shop's main photo, or Roam's own picture of that part. Names, not addresses (`photoUrl`). */
 export type Picture = { key: string; example: boolean };
-export type Photo = { id: string; key: string; small: string; width: number; height: number };
+/** `plug`: Roam's check, before customers see it. Counter staff get neither. */
+export type Photo = { id: string; key: string; small: string; width: number; height: number; plug?: 'waiting' | 'yes' | 'no'; why?: string | null };
 export type Item = {
   id: string; shopId: string; name: string; brand: string | null; partNumber: string | null; condition: Condition; partType: PartType | null;
   price: number; cost?: number | null; shelfSpot: string | null; sku: string; barcode: string | null; lowStockAt: number | null;
@@ -44,10 +45,14 @@ export type Move = {
 export type LateLine = { itemId: string; name: string; brand: string | null; partNumber: string | null; qty: number; price: number; onHand: number; held: number; archived: boolean; /** What recording it adds to the count first. */ missing: number };
 export type LateSale = { id: string; shopId: string; shopClosed: boolean; at: string; sentAt: string; who: string; note: string | null; total: number; lines: LateLine[] };
 export type Sale = { id: string; at: string; /** Only when it was made offline. */ sentAt?: string | null; who: string; shopId: string; note: string | null; total: number; lines: Move[]; undoBlocked: 'already_undone' | 'has_return' | null };
+/** What Roam Plug brought one shop in a week, and what nobody had. */
+export type RefusedPhoto = { photoId: string; small: string; why: string | null; /** Neither for the shop front's photo. */ itemId: string | null; name: string | null };
+export type Wanted = { key: string; name: string; number: string | null; maker: string | null; make: string | null; model: string | null; count: number; have: boolean };
+export type PlugResults = { shopId: string; plug: ShopPlug; /** Its page in Roam Plug, only while customers can open it. */ place: string | null; open: boolean; from: string; to: string; counts: Record<'look' | 'call' | 'whatsapp' | 'directions', number>; waiting: number; refused: RefusedPhoto[]; wanted: Wanted[] };
 export type Hours = Record<string, [string, string] | null>;
 /** On Roam Plug. `shownAs`: what customers still see while a change waits. */
 export type ShopPlug = { on: boolean; whatsapp: string | null; state: 'showing' | 'waiting' | 'no' | 'no_pin' | 'off' | 'paused'; why: string | null; shownAs: string | null };
-export type Shop = ShopRef & { plug?: ShopPlug;  address: string; phone: string; hours: Hours; lat: number | null; lng: number | null; items?: number };
+export type Shop = ShopRef & { plug?: ShopPlug; /** The shop front's photo. */ front?: Photo | null; address: string; phone: string; hours: Hours; lat: number | null; lng: number | null; items?: number };
 export type Business = { id: string; name: string; phone: string; email: string; parish: string; status: BusinessStatus; statusReason: string | null; people: { userId: string; name: string }[] };
 export type Member = { id: string; name: string; email: string; role: Role; isMe: boolean };
 export type Invite = { id: string; email: string; role: Role; expiresAt: string; expired: boolean; sentAt: string | null };

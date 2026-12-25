@@ -140,7 +140,8 @@ begin
   return partners.item_json(i, v_role <> 'staff') || jsonb_build_object('photos', case when v_role <> 'staff' then partners.photos_json(i.id)
       else (select coalesce(jsonb_agg(p - 'plug' - 'why' order by n), '[]') from jsonb_array_elements(partners.photos_json(i.id)) with ordinality x (p, n)) end, 'part', (
     select jsonb_build_object('id', p.id, 'name', p.name, 'manufacturer', p.manufacturer, 'partNumber', p.oem_part_number)
-    from public.part_master p where p.id = i.part_master_id));
+    from public.part_master p where p.id = i.part_master_id))
+    || case when v_role <> 'staff' and i.part_master_id is null then jsonb_build_object('ask', partners.asks_json(p_business, i.id) -> 0) else '{}' end;
 end $$;
 create or replace function partners.list_shops(p_actor uuid, p_business uuid) returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare v_role text := partners.read_role(p_actor, p_business);
@@ -371,7 +372,7 @@ begin
       or exists (select 1 from partners.stock_item i where i.business_id = p_business and i.archived_at is null and i.on_hand > 0
         and (i.name || ' ' || coalesce(i.brand, '')) ilike t.longest and (i.name || ' ' || coalesce(i.brand, '')) ilike all (t.likes))) order by t.c desc, t.shown, t.k, t.make, t.model), '[]')
     into v_wanted from (select top.*, (select '%' || x || '%' from unnest(top.words) x order by length(x) desc limit 1) as longest, array(select '%' || x || '%' from unnest(top.words) x) as likes from top) t;
-  return jsonb_build_object('shopId', l.id, 'plug', partners.plug_json(l), 'open', l.status = 'open', 'from', v_week, 'to', v_week + 6,
+  return jsonb_build_object('shopId', l.id, 'plug', partners.plug_json(l), 'place', case when partners.plug_json(l) ->> 'state' = 'showing' and l.status = 'open' then l.place_id end, 'open', l.status = 'open', 'from', v_week, 'to', v_week + 6,
     'counts', (select jsonb_build_object('look', coalesce(max(w.count) filter (where w.kind = 'look'), 0), 'call', coalesce(max(w.count) filter (where w.kind = 'call'), 0),
       'whatsapp', coalesce(max(w.count) filter (where w.kind = 'whatsapp'), 0), 'directions', coalesce(max(w.count) filter (where w.kind = 'directions'), 0)) from partners.plug_week w where w.location_id = l.id and w.week = v_week),
     'waiting', (select count(*) from (select ip.photo_id from partners.item_photo ip join partners.stock_item i on i.id = ip.stock_item_id and i.location_id = l.id and i.archived_at is null

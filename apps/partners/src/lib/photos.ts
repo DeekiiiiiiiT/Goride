@@ -4,7 +4,7 @@ import { api, ApiError, newKey } from './api';
 import { plural } from './format';
 import { makePhoto, PhotoProblem } from './photoFile';
 import { tellRefused, useBusiness } from './session';
-import type { Item, Photo } from './types';
+import type { Item, Photo, Shop } from './types';
 import { useToast } from '../ui/overlay';
 
 export const MOST_PHOTOS = 4;
@@ -34,6 +34,22 @@ async function run() {
     }
   }
   running = false;
+}
+/** The shop front's one photo. A new one takes the old one's place. */
+export function useShopFront(shop: Shop | undefined) {
+  const qc = useQueryClient(); const { business, path } = useBusiness(); const toast = useToast(); const name = `shop:${shop?.id}`;
+  const sending = useSyncExternalStore(watch, () => shown).filter((s) => s.item === name)[0];
+  const refresh = () => void qc.invalidateQueries({ queryKey: ['b', business.id] });
+  const put = (id: string, front: Photo | null) => { qc.setQueryData<{ shops: Shop[] }>(['b', business.id, 'shops'], (was) => (was ? { shops: was.shops.map((s) => (s.id === id ? { ...s, front } : s)) } : was)); refresh(); };
+  const add = (files: Iterable<File>) => {
+    const file = [...files][0]; if (!shop || !file) return; const id = shop.id;
+    jobs.filter((j) => j.item === name).forEach((j) => remove(j.id)); // the last pick counts
+    jobs = [...jobs, { id: newKey(), item: name, url: URL.createObjectURL(file), state: 'sending', file,
+      send: async (bytes, key) => [(await api<{ photo: Photo }>(path(`/shops/${id}/photo`), { method: 'POST', bytes, key })).photo],
+      done: (next) => { put(id, next[0]); toast('Customers see it after Roam checks it'); }, failed: (m) => { toast(`Photo not sent. ${m}`, true); refresh(); }, gone: (m, e) => { toast(m, true); tellRefused(e, business.id); refresh(); } }];
+    tell(); void run();
+  };
+  return { sending, add, put, retry: (id: string) => { change(id, { state: 'sending', message: undefined }); void run(); }, drop: remove };
 }
 /** The page closed: what wasn't sent is let go. What's on its way still arrives. */
 export function letGoPhotos(item: string) { for (const j of jobs.filter((x) => x.item === item)) remove(j.id); }

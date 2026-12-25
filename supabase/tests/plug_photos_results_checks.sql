@@ -189,7 +189,7 @@ begin
   perform partners.plug_count(p, 'nonsense', 'phone-a'); perform partners.plug_count('nowhere', 'look', 'phone-a');
   for n in 1..15 loop perform partners.plug_count(p, 'whatsapp', 'busy'); end loop;
   v := partners.plug_results(pg_temp.id(1), pg_temp.id(10), pg_temp.id(11), false);
-  perform pg_temp.is(v -> 'counts', '{"look":2,"call":1,"whatsapp":10,"directions":0}'::jsonb, 'the counts, 10 at most from one connection');
+  perform pg_temp.is(v -> 'counts', '{"look":2,"call":1,"whatsapp":10,"directions":0}'::jsonb, 'the counts, 10 at most from one connection'); perform pg_temp.is(v ->> 'place', p, 'the place to share');
   perform pg_temp.is(extract(isodow from (v ->> 'from')::date)::int, 1, 'from Monday'); perform pg_temp.is((v ->> 'to')::date - (v ->> 'from')::date, 6, 'to Sunday');
   update partners.location set on_plug = false where id = pg_temp.id(11); perform partners.plug_count(p, 'directions', 'phone-a3'); update partners.location set on_plug = true where id = pg_temp.id(11);
   perform pg_temp.is((select count(*)::int from partners.plug_week where location_id = pg_temp.id(11) and kind = 'directions'), 0, 'a shop that is off is not counted');

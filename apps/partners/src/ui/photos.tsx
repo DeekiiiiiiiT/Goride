@@ -10,9 +10,9 @@ import { Menu } from './overlay';
 /** HEIC is left out on purpose: an iPhone then hands over a JPG by itself. */
 export const PICK = 'image/jpeg,image/png,image/webp';
 /** Opens the computer's own file window. `children` gets the function that does it. */
-export function PickFiles({ onFiles, children }: { onFiles: (f: File[]) => void; children: (open: () => void) => ReactNode }) {
+export function PickFiles({ onFiles, one, children }: { one?: boolean; onFiles: (f: File[]) => void; children: (open: () => void) => ReactNode }) {
   const box = useRef<HTMLInputElement>(null);
-  return <><input ref={box} type="file" accept={PICK} multiple className="hidden" aria-hidden="true" tabIndex={-1} data-testid="photo-files" onChange={(e) => { const f = [...(e.target.files ?? [])]; e.target.value = ''; onFiles(f); }} />{children(() => box.current?.click())}</>;
+  return <><input ref={box} type="file" accept={PICK} multiple={!one} className="hidden" aria-hidden="true" tabIndex={-1} data-testid="photo-files" onChange={(e) => { const f = [...(e.target.files ?? [])]; e.target.value = ''; onFiles(f); }} />{children(() => box.current?.click())}</>;
 }
 /** One on its way: faded, with a spinner. If it didn't send, a tap offers Try again. */
 export function SendingBox({ s, className, retry, drop }: { s: Sending; className?: string; retry: (id: string) => void; drop: (id: string) => void }) {
@@ -48,6 +48,7 @@ export function PartPhotos({ i }: { i: Item }) {
         {mayAdd && room ? <PickFiles onFiles={add}>{(pick) => <button type="button" aria-label="Add photo" title="Add photo" disabled={!canSave} onClick={pick} className="grid h-11 w-11 place-items-center rounded-xl border border-dashed border-control text-primary hover:border-primary disabled:text-disabled"><Icon name="add_a_photo" /></button>}</PickFiles> : null}
       </div> : null}
       {mayAdd && !main && !sending.length ? phone ? <Button icon="add_a_photo" className="!px-3" disabled={!canSave} onClick={() => open({ do: 'add-photo', item: i.id })}>Add photo</Button> : <PickFiles onFiles={add}>{(pick) => <Button icon="add_a_photo" disabled={!canSave} onClick={pick}>Add photo</Button>}</PickFiles> : null}
+      {mayAdd && !main && !phone && !sending.length ? <span className="max-w-40 text-center text-[12px] text-muted">Customers see it after Roam checks it</span> : null}
     </div>
   );
 }

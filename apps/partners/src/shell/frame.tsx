@@ -98,7 +98,7 @@ export function Page({ title, children, sub, note = sub, actions, back, menu, bo
   return (
     <div className="glow min-h-dvh pl-[76px]">
       <aside className="fixed inset-y-0 left-0 z-40 flex w-[76px] flex-col items-center justify-between overflow-y-auto border-r border-line bg-canvas/95 px-2 pb-[max(16px,var(--safe-b))] pt-[max(16px,var(--safe-t))] no-bar">
-        <div className="flex w-full flex-col items-center gap-4"><Link to="/" aria-label="Roam Plug Partners" className="grid h-11 w-11 place-items-center"><BoltTile /></Link><nav aria-label="Auto parts" className="flex w-full flex-col gap-2"><RailLink to="/" end icon="home" label="Home" also="/offline-sales" /><RailLink to="/stock" icon="deployed_code" label="Stock" also={['/labels', '/counts', '/prices', '/holds']} /><ReorderLink /><RailLink to="/moves" icon="swap_horiz" label="Moves" /><SalesLink /><UploadsLink /></nav></div>
+        <div className="flex w-full flex-col items-center gap-4"><Link to="/" aria-label="Roam Plug Partners" className="grid h-11 w-11 place-items-center"><BoltTile /></Link><nav aria-label="Auto parts" className="flex w-full flex-col gap-2"><RailLink to="/" end icon="home" label="Home" also="/offline-sales" /><RailLink to="/stock" icon="deployed_code" label="Stock" also={['/labels', '/counts', '/prices', '/holds']} /><ReorderLink /><RailLink to="/moves" icon="swap_horiz" label="Moves" /><SalesLink /><PlugLink /><UploadsLink /></nav></div>
         <nav aria-label="Business" className="flex w-full flex-col gap-1 pt-4"><RailLink to="/business" icon="storefront" label="Business" also="/shops" /><StaffLink /><RailLink to="/sections" icon="grid_view" label="Sections" /><RailLink to="/account" icon="account_circle" label="Account" /></nav>
       </aside>
       <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-canvas/95 px-6 pb-3 pt-[max(12px,var(--safe-t))] backdrop-blur-md">
@@ -117,6 +117,7 @@ export function Page({ title, children, sub, note = sub, actions, back, menu, bo
 }
 function ReorderLink() { return useBusiness().isManager ? <RailLink to="/reorder" icon="shopping_cart_checkout" label="Reorder" also="/suppliers" /> : null; }
 function SalesLink() { return useBusiness().isManager ? <RailLink to="/sales" icon="bar_chart" label="Sales" /> : null; }
+function PlugLink() { return useBusiness().isManager ? <RailLink to="/roam-plug" icon="travel_explore" label="Roam Plug" /> : null; }
 function UploadsLink() { return useBusiness().isManager ? <RailLink to="/uploads" icon="upload" label="Uploads" /> : null; }
 function StaffLink() { return useBusiness().isOwner ? <RailLink to="/staff" icon="group" label="Staff" /> : null; }
 
