@@ -184,3 +184,15 @@ export async function expectOnline(page: Page) {
 export async function shot(page: Page, name: string, testInfo: { attach: (n: string, o: { body: Buffer; contentType: string }) => Promise<void> }) {
   await testInfo.attach(name, { body: await page.screenshot(), contentType: 'image/png' });
 }
+
+/** Fleet on a phone keeps its alerts behind the bell: open the bell, then the alert. */
+export async function openFleetAlert(fleet: Page, title: string) {
+  const bell = fleet.getByRole('button', { name: /^Alerts/ }).filter({ visible: true }).first();
+  const alert = fleet.getByRole('dialog').getByText(title).first();
+  await expect(async () => {
+    if (!(await alert.isVisible())) await bell.click({ timeout: 2_000 });
+    await expect(alert).toBeVisible({ timeout: 3_000 });
+  }).toPass({ timeout: 40_000 });
+  const row = fleet.getByRole('dialog').locator('li, article, section, div').filter({ hasText: title }).filter({ has: fleet.getByRole('button', { name: /^(Review|Open)$/ }) }).last();
+  await row.getByRole('button', { name: /^(Review|Open)$/ }).click();
+}
