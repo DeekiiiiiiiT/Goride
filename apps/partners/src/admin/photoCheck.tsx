@@ -62,7 +62,7 @@ export function PhotosToCheck({ canAct }: { canAct: boolean }) {
             <Bigger p={p} open={open} />
           </div>
           <Words p={p} />
-          {why ? <button type="button" aria-label={`Reason: ${why}. Change it`} disabled={save.busy} onClick={() => open(`why:${p.id}`)} className="badge-out mt-auto flex min-h-11 items-center gap-1 rounded-xl border px-2.5 text-left text-[13px]"><span className="min-w-0 flex-1 break-words">{why}</span><Icon name="expand_more" size={18} /></button> : null}
+          {why ? <button type="button" aria-label={`Reason: ${why}. Change it`} disabled={save.busy} onClick={() => open(`why:${p.id}`)} className="badge-out mt-auto flex min-h-12 items-center gap-1 rounded-xl border px-2.5 text-left text-[13px]"><span className="min-w-0 flex-1 break-words">{why}</span><Icon name="expand_more" size={18} /></button> : null}
         </li>); })}</ul>
       {canAct ? <><div className="h-16" /><div className={cx('fixed right-0 z-20 flex items-center justify-between gap-4 border-t border-line bg-canvas/95 backdrop-blur-md', phone ? 'bottom-[calc(56px+var(--safe-b))] left-0 px-4 py-3' : 'bottom-0 left-[84px] px-6 py-3')}>
         <span className="shrink-0 text-[14px] text-muted">{waitingText(batch.waiting)} left</span>
