@@ -104,8 +104,10 @@ begin
     on conflict (part_master_id) do update set interchange_group_id = excluded.interchange_group_id, fits = excluded.fits;
   return jsonb_build_object('state', 'checked');
 end $$;
-revoke all on function public.part_swaps(uuid), public.swap_group_version(uuid), public.swap_groups(text, integer), public.set_part_swap_check(uuid, uuid, uuid[], text, text)
-  from public, anon, authenticated, service_role;
+revoke all on function public.part_swaps(uuid) from public, anon, authenticated, service_role;
+revoke all on function public.swap_group_version(uuid) from public, anon, authenticated, service_role;
+revoke all on function public.swap_groups(text, integer) from public, anon, authenticated, service_role;
+revoke all on function public.set_part_swap_check(uuid, uuid, uuid[], text, text) from public, anon, authenticated, service_role;
 grant execute on function public.swap_groups(text, integer), public.set_part_swap_check(uuid, uuid, uuid[], text, text) to service_role;
 
 -- 3. The shop: what it stocks that fits too -------------------------------------------------------
