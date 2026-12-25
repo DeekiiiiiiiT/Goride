@@ -18,7 +18,7 @@ export function PlaceDetailsScreen() {
             </button>
             <div className={"flex flex-col min-w-0"}>
               <h1 className={"font-headline-sm text-headline-sm text-on-surface truncate"}>
-                Screen 44: Place Details
+                Place details
               </h1>
               <span className={"font-label-md text-label-md text-primary font-semibold truncate"}>
                 Map It • Crowd Contribution

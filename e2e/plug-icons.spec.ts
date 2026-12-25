@@ -1,0 +1,35 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { expect, test } from "@playwright/test";
+
+/**
+ * Roam Plug's icon file holds only some icons. A name that isn't in it shows as letters ("INBOX").
+ * Every name written inside an icon, or given to one, must come out as one picture.
+ */
+function iconNames(folder: string, names = new Set<string>()): Set<string> {
+  for (const item of readdirSync(folder, { withFileTypes: true })) {
+    const path = join(folder, item.name);
+    if (item.isDirectory()) { iconNames(path, names); continue; }
+    if (!/\.tsx?$/.test(item.name) || /\.test\./.test(item.name)) continue;
+    const text = readFileSync(path, "utf8");
+    for (const m of text.matchAll(/material-symbols-outlined[^>]*>\s*([a-z][a-z0-9_]+)\s*</g)) names.add(m[1]);
+    for (const m of text.matchAll(/\bicon\s*[:=]\s*\{?["']([a-z][a-z0-9_]+)["']/gi)) names.add(m[1]);
+    for (const m of text.matchAll(/<Icon name="([a-z][a-z0-9_]+)"/g)) names.add(m[1]);
+    for (const m of text.matchAll(/const TAB_ICON[^={]*=\s*\{([^}]*)\}/g)) for (const n of m[1].matchAll(/'([a-z_0-9]+)'/g)) names.add(n[1]);
+    for (const m of text.matchAll(/icon\w*\.textContent = ([^;]+);/gi)) for (const n of m[1].matchAll(/[?:]\s*'([a-z_0-9]+)'/g)) names.add(n[1]);
+  }
+  return names;
+}
+
+test("every icon is in the icon file", async ({ page }) => {
+  const names = [...iconNames(join(process.cwd(), "apps/plug/src"))];
+  expect(names).toEqual(expect.arrayContaining(["inbox", "search_off", "explore"]));
+  await page.goto("/#/welcome");
+  const missing = await page.evaluate(async (all) => {
+    await document.fonts.load("40px 'Material Symbols Outlined'");
+    const box = document.createElement("span"); box.className = "material-symbols-outlined";
+    Object.assign(box.style, { fontSize: "40px", width: "auto", position: "absolute" }); document.body.append(box);
+    return all.filter((name) => { box.textContent = name; return box.getBoundingClientRect().width > 42; });
+  }, names);
+  expect(missing).toEqual([]);
+});
