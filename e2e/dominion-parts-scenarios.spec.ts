@@ -72,7 +72,7 @@ test.describe("Find parts", () => {
     await open(page, "tab=find-parts");
     await toyota(page).click();
     await expect(page.getByTestId("fp-maker-page")).toBeVisible();
-    await page.getByTestId("fp-model-card").filter({ hasText: "Roomy" }).click();
+    await page.getByRole("button", { name: /^Roomy 2016/ }).click();
     await expect(page.getByTestId("fp-model-page")).toBeVisible();
     // The test copy has live's six Roomy versions: FWD, 2WD turbo and 4WD (19 Dec 2026).
     await expect(page.getByTestId("fp-version-card")).toHaveCount(6);

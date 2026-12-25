@@ -1,4 +1,3 @@
-import { buildFitMessage, PART_MATCH_TIERS } from '@roam/types/partsResolution';
 import { signInProviderLabel, supabasePlugApp } from '../authClient';
 import { plugSend, publicGet } from '../api';
 import { readQueue, readStationCache, writeStationCache } from '../offline';
@@ -1102,187 +1101,15 @@ async function fillSchedule(root: HTMLElement) {
   });
 }
 
-type CatalogPart = {
-  part_id?: string;
-  id?: string;
-  part_name?: string;
-  name?: string;
-  category?: string;
-  tier?: number;
-  oem_part_number?: string | null;
-  manufacturer?: string | null;
-  fit_scope?: string | null;
-  sister_names?: string | null;
-  source_make?: string | null;
-  reference_oem?: string | null;
-  also_known_as?: string[] | null;
-  confirmed_installs?: number | null;
-  position?: string | null;
-  description?: string | null;
-};
-
-function partIdOf(part: CatalogPart): string {
-  return String(part.part_id || part.id || '');
-}
-
-function partNameOf(part: CatalogPart): string {
-  return String(part.part_name || part.name || '').trim();
-}
-
-function fitFor(part: CatalogPart) {
-  return buildFitMessage({
-    tier: Number(part.tier) || 4,
-    fitScope: part.fit_scope || null,
-    sisterNames: part.sister_names || null,
-    sourceMake: part.source_make || null,
-    manufacturer: part.manufacturer || null,
-    referenceOem: part.reference_oem || null,
-    confirmedInstalls: Number(part.confirmed_installs) || 0,
-  });
-}
-
-function fitClaim(part: CatalogPart): string {
-  const fit = fitFor(part);
-  if (fit.confirmedFit && Number(part.tier) === 1) return 'Exact factory part';
-  if (fit.confirmedFit) return '100% fit';
-  return fit.tierLabel;
-}
-
-function resultsCategory(): string {
-  const query = window.location.hash.split('?')[1] || '';
-  return new URLSearchParams(query).get('cat') || '';
-}
-
-function inCategory(part: CatalogPart, cat: string): boolean {
-  if (!cat) return true;
-  const name = String(part.category || '').trim();
-  if (!name) return true;
-  return name.toLowerCase() === cat.toLowerCase();
-}
-
-function detailPartId(): string {
-  const match = window.location.hash.replace(/^#/, '').split('?')[0].match(/^\/parts\/([^/]+)$/);
-  if (!match || match[1] === 'results' || match[1] === 'soon') return '';
-  return decodeURIComponent(match[1]);
-}
-
-async function loadParts(): Promise<CatalogPart[]> {
-  const variant = catalogVariant();
-  if (!variant) return [];
-  const body = await publicGet<{ parts?: CatalogPart[] }>(`/parts?variant=${encodeURIComponent(variant)}`);
-  return body.parts || [];
-}
-
-function showRow(root: ParentNode, slot: string, text: string | null) {
-  setSlot(root, slot, text);
-}
-
-function fillResults(root: HTMLElement, parts: CatalogPart[]) {
-  const rows = parts.filter((part) => inCategory(part, resultsCategory()) && partNameOf(part));
-  const empty = root.querySelector<HTMLElement>('[data-parts-empty]');
-  const list = root.querySelector<HTMLElement>('[data-parts-list]');
-  const template = root.querySelector<HTMLElement>('[data-part-template]');
-  if (empty) empty.style.display = rows.length ? 'none' : '';
-  showRow(root, 'parts-count', rows.length ? `${rows.length} part${rows.length === 1 ? '' : 's'} for your car` : null);
-  if (!list || !template) return;
-  list.replaceChildren();
-  const groups = new Map<number, CatalogPart[]>();
-  rows.forEach((part) => {
-    const tier = Number(part.tier) || 4;
-    if (tier < 1 || tier > 5) return;
-    const bucket = groups.get(tier) || [];
-    bucket.push(part);
-    groups.set(tier, bucket);
-  });
-  PART_MATCH_TIERS.forEach((row) => {
-    const tier = row.tier;
-    const group = document.createElement('section');
-    group.className = 'space-y-space-sm';
-    const title = document.createElement('h3');
-    title.className = 'font-headline-sm text-headline-sm text-on-surface';
-    const bucket = groups.get(tier) || [];
-    title.textContent = `${row.label} (${bucket.length})`;
-    group.appendChild(title);
-    if (!bucket.length) {
-      const emptyLine = document.createElement('p');
-      emptyLine.textContent = 'None on file yet.';
-      group.appendChild(emptyLine);
-    }
-    bucket.forEach((part) => {
-      const card = template.cloneNode(true) as HTMLElement;
-      card.classList.remove('hidden');
-      card.style.display = 'flex';
-      card.removeAttribute('data-part-template');
-      const id = partIdOf(part);
-      const name = partNameOf(part);
-      if (id) card.setAttribute('data-part-id', id);
-      card.dataset.liveRow = 'part';
-      card.addEventListener('click', (event) => {
-        event.preventDefault();
-        void handlePlugClick(card);
-      });
-      showRow(card, 'part-name', name);
-      showRow(card, 'part-number', part.oem_part_number?.trim() || null);
-      showRow(card, 'fit-reason', fitFor(part).matchReason);
-      group.appendChild(card);
-    });
-    list.appendChild(group);
-  });
-}
-
-function fillDetail(root: HTMLElement, parts: CatalogPart[]) {
-  const id = detailPartId();
-  const part = parts.find((row) => partIdOf(row) === id);
-  const missing = root.querySelector<HTMLElement>('[data-part-missing]');
-  const facts = root.querySelector<HTMLElement>('[data-part-facts]');
-  if (!part) {
-    if (missing) missing.style.display = '';
-    if (facts) facts.style.display = 'none';
-    return;
-  }
-  if (missing) missing.style.display = 'none';
-  if (facts) facts.style.display = '';
-  const fit = fitFor(part);
-  showRow(root, 'part-name', partNameOf(part) || null);
-  showRow(root, 'part-description', part.description?.trim() || null);
-  showRow(root, 'manufacturer', part.manufacturer?.trim() || null);
-  showRow(root, 'part-number', part.oem_part_number?.trim() || null);
-  showRow(root, 'fit-claim', fitClaim(part));
-  showRow(root, 'fit-reason', fit.matchReason);
-  showRow(root, 'position', part.position?.trim() || null);
-  const also = (part.also_known_as || []).map((value) => String(value).trim()).filter(Boolean);
-  const slot = root.querySelector<HTMLElement>('[data-slot="also-known"]');
-  if (slot) {
-    slot.replaceChildren();
-    also.forEach((number) => {
-      const line = document.createElement('p');
-      line.className = 'font-label-lg text-label-lg text-on-surface';
-      line.textContent = number;
-      slot.appendChild(line);
-    });
-    const row = (slot.closest('[data-slot-row]') as HTMLElement | null) || slot;
-    row.style.display = also.length ? '' : 'none';
-  }
-}
-
-async function fillParts(root: HTMLElement) {
-  const screen = root.getAttribute('data-plug-screen') || '';
-  const parts = await loadParts();
-  const firstId = partIdOf(parts[0] || {});
-  if (firstId) root.dataset.firstPart = firstId;
-  if (screen === '39-parts-results.html') fillResults(root, parts);
-  else if (screen === '40-part-detail.html') fillDetail(root, parts);
-}
-
 async function fillInbox(root: HTMLElement) {
-  const body = await plugSend<{ notifications: { title?: string; body?: string; created_at?: string | null; kind?: string | null }[] }>('/notifications', 'GET').catch(() => ({ notifications: [] as { title?: string; body?: string; created_at?: string | null; kind?: string | null }[] }));
-  const notes = body.notifications || [];
-  root.querySelectorAll('span').forEach((node) => {
-    if ((node.textContent || '').trim() === 'No new alerts' || /^\d+ new alerts$/.test((node.textContent || '').trim())) {
-      node.textContent = notes.length ? `${notes.length} new` : 'No new alerts';
-    }
-  });
+  // The page is drawn saying "empty". Take that off until the list has come.
+  const counts = [...root.querySelectorAll('span')].filter((node) => /^(No|\d+) new alerts$/.test((node.textContent || '').trim()));
+  counts.forEach((node) => { node.textContent = ''; });
   const slot = root.querySelector<HTMLElement>('[data-slot="inbox"]');
+  if (slot) slot.textContent = '';
+  const body = await plugSend<{ notifications: { title?: string; body?: string; created_at?: string | null; kind?: string | null }[] }>('/notifications', 'GET');
+  const notes = body.notifications || [];
+  counts.forEach((node) => { node.textContent = notes.length ? `${notes.length} new` : 'No new alerts'; });
   if (!slot) {
     if (!notes.length) note(root, 'Inbox is empty.', 'status');
     return;
@@ -1494,7 +1321,6 @@ export async function fillScreen(file: string, root: HTMLElement) {
       await fillSchedule(root);
       await fillServiceRecord(root);
     }
-    else if (file === '39-parts-results.html' || file === '40-part-detail.html') await fillParts(root);
     else if (file === '50-notifications.html') await fillInbox(root);
     else if (file === '46-contributions.html' || file === '23-pending-place.html' || file === '46b-approved.html') await fillPins(root);
     else if (file === '47-help-map-parish.html') await fillParish(root);

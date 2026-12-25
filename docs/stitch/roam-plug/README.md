@@ -89,6 +89,10 @@ HTML only, under `docs/stitch/roam-plug/html/`. The phone app shows these files.
 | Saved price checking | `27c-saved-price-checking.html` | `/fuel/saved` |
 | Notifications your price | `50c-notifications-your-price.html` | `/inbox` |
 | Price looks wrong sheet | `58-price-looks-wrong.html` | Station detail sheet |
+| Part and the shops that have it (replaces 40) | Stitch screen 60 | `/parts/:id` |
+| Parts for the car, with stock (replaces 39) | Stitch screen 61 | `/parts/results` |
+| Find a part | Stitch screen 62 | `/parts/find` |
+| A Partners shop and its stock | Stitch screen 63 | `/places/:id` |
 | Dominion review queue | `D1-review-queue.html` | Dominion Places Review |
 | Dominion split review | `D2-review-item.html` | Dominion Places Review |
 | Dominion merge | `D3-merge.html` | Dominion Places Review |

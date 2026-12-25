@@ -151,3 +151,9 @@ export function writeAddPartsForCar(variantId: string) {
   params.set("vehiclesPreselectVehicleId", variantId);
   window.history.replaceState({ page: "parts-catalog" }, "", `${window.location.pathname}?${params.toString()}`);
 }
+
+/** All parts, looking for this number. */
+export function openPart(number: string) {
+  writeCatalogSearch({ tab: "All parts", fp: null, q: number, make: null, model: null, car: null, part: null }, "push");
+  window.dispatchEvent(new PopStateEvent("popstate"));
+}

@@ -6,6 +6,7 @@ import { registerGeoRoutes } from "./geoRoutes.ts";
 import { assertRateLimit } from "../_shared/rateLimit.ts";
 import { requirePlatformAdmin } from "../_shared/platformAdmin.ts";
 import { registerCategoryRoutes } from "./categoryRoutes.ts";
+import { registerStockRoutes } from "./stockRoutes.ts";
 import { registerMasterRoutes, registerTollRateRoutes } from "./masterRoutes.ts";
 import { registerPartSourcingRoutes } from "../_fleet-server/part_sourcing_routes.ts";
 import { registerPendingVehicleCatalogRoutes } from "../_fleet-server/pending_vehicle_catalog_routes.ts";
@@ -64,6 +65,11 @@ function fail(err: unknown, fallback: string) {
       ? String((err as { message: unknown }).message)
       : fallback;
   return Response.json({ error: message }, { status: 500 });
+}
+
+/** Places change when a store turns its shop off, which must show within a minute: no old answer while a new one loads. */
+function cachedMinute(body: unknown) {
+  return Response.json(body, { headers: { "Cache-Control": "public, max-age=30" } });
 }
 
 function cached(body: unknown) {
@@ -227,7 +233,7 @@ app.get("/places", async (c) => {
     if (pcode) query = query.eq("pcode", pcode);
     const { data, error } = await query;
     if (error) throw error;
-    return cached({ places: data || [] });
+    return cachedMinute({ places: data || [] });
   } catch (err) {
     return fail(err, "Could not load places");
   }
@@ -274,7 +280,7 @@ app.get("/places/:id", async (c) => {
       .eq("id", c.req.param("id")).maybeSingle();
     if (error) throw error;
     if (!data) return Response.json({ error: "Place not found" }, { status: 404 });
-    return cached({ place: data });
+    return cachedMinute({ place: data });
   } catch (err) {
     return fail(err, "Could not load place");
   }
@@ -386,6 +392,12 @@ app.get("/vehicle-catalog", async (c) => {
   }
 });
 
+// Which shops have a part. The answers have their own limit and are kept for a shorter time.
+registerStockRoutes(app, {
+  // deno-lint-ignore no-explicit-any
+  rpc: (fn, args) => (admin() as any).schema("partners").rpc(fn, args),
+  salt: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+});
 registerGeoRoutes(app);
 registerMasterRoutes(app);
 registerTollRateRoutes(app);

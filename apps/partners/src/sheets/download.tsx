@@ -35,21 +35,21 @@ async function allRows<T>(ask: (more: Record<string, string | number | null>) =>
 }
 const slug = (v: string) => v.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'shop';
 
-export function DownloadSheet({ what, onClose }: { what: 'stock' | 'moves'; onClose: () => void }) {
+export function DownloadSheet({ what, closing, onClose }: { what: 'stock' | 'moves'; closing?: boolean; onClose: () => void }) {
   const { path, shop, openShops, shopName } = useBusiness(); const toast = useToast(); const { f } = useMoveFilters(); const [p] = useSearchParams();
   const [at, setAt] = useState<{ got: number; of: number } | null>(null); const [error, setError] = useState<unknown>(null); const [none, setNone] = useState(false); const [turn, setTurn] = useState(0);
   // Closing the sheet, Back and leaving the page all stop it, and a stopped download saves nothing.
   useEffect(() => {
     const stop = new AbortController(); const { signal } = stop; setAt(null); setError(null); setNone(false);
-    const all = p.get('shop') === 'all' && openShops.length > 1;
-    const filters = what === 'stock' ? { shop: all ? null : shop?.id } : { kinds: f.kind?.kinds.join(','), from: f.from, to: f.to, who: f.who, shop: f.shop, q: f.q.trim() };
+    const all = (closing || p.get('shop') === 'all') && openShops.length > 1;
+    const filters = what === 'stock' ? { shop: all ? null : shop?.id } : closing ? {} : { kinds: f.kind?.kinds.join(','), from: f.from, to: f.to, who: f.who, shop: f.shop, q: f.q.trim() };
     void (async () => {
       try {
         const rows = await allRows<unknown>((more) => api<Page>(path(`/download${qs({ what, ...filters, ...more })}`), { signal }), signal, (got, of) => setAt({ got, of }));
         if (!rows.length) { setNone(true); return; }
         const excel = await import('../lib/excel'); signal.throwIfAborted();
         const name = what === 'stock' ? `stock-${all ? 'all-shops' : slug(shop?.name ?? '')}-${isoDay()}.xlsx`
-          : `moves-${f.from && f.to ? `${f.from}-to-${f.to}` : f.from ? `from-${f.from}` : f.to ? `to-${f.to}` : 'all-dates'}.xlsx`;
+          : `moves-${closing ? 'all-dates' : f.from && f.to ? `${f.from}-to-${f.to}` : f.from ? `from-${f.from}` : f.to ? `to-${f.to}` : 'all-dates'}.xlsx`;
         const done = await excel.saveFile(name, what === 'stock' ? excel.stockFile(rows as Item[], all ? shopName : null) : excel.movesFile(rows as Move[], shopName));
         if (signal.aborted) return;
         if (done === 'saved') toast(`Saved ${name}`);

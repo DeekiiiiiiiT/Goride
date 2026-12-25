@@ -1,0 +1,60 @@
+Roam Plug: find a part in a shop (4 phone screens)
+Drawn 24 Dec 2026 in the Roam Plug Stitch project, 7833067736952351487. Paste one screen at a time.
+
+
+SCREEN 60 — Part detail with shops that have it
+Same Roam Plug phone look as the earlier screens (Sunset Motoring, warm cream canvas, white cards, orange). Deeper page: round back button, title "Front brake pads". Tall enough to show everything, no inner scrolling, no bottom tab bar.
+- A compact white part card: a plain cream square with an outline brake-disc icon and a tiny "Example" tag; "Front brake pads", "Toyota · 04465-B1190"; a green chip with a check icon "Fits your car" and a soft line "Toyota Roomy 2018".
+- Section "Shops that have it" with a small round (i) button and a soft line "Call before you drive".
+- Three white shop rows, each a card: storefront icon tile, bold shop name, soft line with distance and freshness, a small row of chips, the price large on the right, and a round 48 px orange phone button:
+  - "Half Way Tree shop" · "1.2 km · Updated today" · chips "New", "Genuine" · J$4,500
+  - "Cross Roads Auto Parts" · "3.4 km · Updated today" · chips "New", "Aftermarket" · J$3,200
+  - "Portmore Parts Centre" · "14 km · Call first" (Call first in amber) · chip "Used" · "Ask for the price"
+- Section "These fit in its place" with a swap-arrows icon: one row "Akebono AN-754WK", "Half Way Tree shop · 1.2 km", chip "New", J$3,800, round phone button.
+Light, clean, lots of air. Nothing looks like a link. No photos, no people, no logos.
+
+
+SCREEN 61 — Parts for my car, with what's in stock
+Same Roam Plug phone look as the earlier screens (Sunset Motoring, warm cream canvas, white cards, orange). Deeper page: round back button, title "Parts" with a soft line "Toyota Roomy 2018" under it, and a round 48 px search icon button on the right. Tall enough to show everything, no inner scrolling, no bottom tab bar.
+- One quiet white row with a store icon, the words "In stock only" and an orange switch on the right, turned off.
+- White part cards, 88 px tall, each with a cream icon tile, bold part name, soft line with brand and number, and one line at the bottom:
+  - brake disc · "Front brake pads" · "Toyota · 04465-B1190" · green dot "In 3 shops · from J$3,200"
+  - filter · "Oil filter" · "Toyota · 90915-10009" · green dot "In 1 shop · J$1,450"
+  - lightning bolt · "Spark plug" · "NGK · LKAR6ARX-11P" · grey "No shop has it right now"
+  - wiper · "Front wiper blade" · "Bosch" · green dot "In 2 shops · Ask for the price"
+  - battery · "Car battery" · "Yuasa · 55B24L" · grey "No shop has it right now"
+- Sticky at the bottom: one full-width orange button with a store icon "Parts stores".
+No photos, no people, no logos.
+
+
+SCREEN 62 — Find a part
+Same Roam Plug phone look as the earlier screens (Sunset Motoring, warm cream canvas, white cards, orange). Tall enough to show everything, no inner scrolling, no bottom tab bar.
+- Fixed top bar: round back button and a large rounded search box with a search icon, the typed words "brake pads" and a round clear ✕.
+- A soft line "Call before you drive" with a small phone icon.
+- White result cards, part name first: cream icon tile with a brake-disc icon, bold name, soft line brand and number, a second soft line with a pin icon and the shop and distance, small chips, the price large on the right, a round 48 px orange phone button:
+  - "Front brake pads" · "Toyota · 04465-B1190" · "Half Way Tree shop · 1.2 km" · chips "New", green "Fits your car" · J$4,500
+  - "Front brake pads" · "NiBK · PN5562" · "Cross Roads Auto Parts · 3.4 km" · chips "New", green "Fits your car" · J$3,200
+  - "Brake pads rear" · "Bosch" · "Portmore Parts Centre · 14 km" · chips "New", grey "Ask the shop if it fits" · J$2,900
+  - "Brake pads" · "No brand" · "Spanish Town shop · 18 km" · chips "Used", grey "Ask the shop if it fits" · "Ask for the price"
+- A full-width secondary button "Show more".
+No photos, no people, no logos.
+
+
+SCREEN 63 — Parts store page with its stock
+Same Roam Plug phone look as the earlier screens (Sunset Motoring, warm cream canvas, white cards, orange). Deeper page: round back button, title "Half Way Tree shop", round share button. Tall enough to show everything, no inner scrolling, no bottom tab bar.
+- One white shop card: storefront icon tile; "Half Way Tree shop" bold, "Half Way Tree Auto Supplies" soft; a green chip with a check icon "Checked by Roam"; icon rows: pin "12 Hagley Park Road, St Andrew · 1.2 km"; clock "Open now · closes 5:30 pm" with "Open now" in green; refresh icon "Stock updated today".
+- A row of three equal 52 px buttons: solid orange "Call" with a phone icon; bordered "WhatsApp" with a chat icon; bordered "Directions" with a navigation icon.
+- Section "In stock here": a rounded search box "Search this shop's parts".
+- Small heading "Fits your car" with a car icon and a soft "Toyota Roomy 2018": one white card "Front brake pads" · "Toyota · 04465-B1190" · chips "New", "Genuine" · J$4,500.
+- Small heading "Everything else": white cards "Engine oil 5W-30, 4 L" · "Castrol" · chip "New" · J$6,900; "Headlight bulb H4" · "Philips" · chip "New" · J$1,200; "Side mirror, left" · "No brand" · chip "Used" · "Ask for the price".
+- A full-width secondary button "Show more".
+No photos, no map, no people, no logos.
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+Plan: docs/plans/plug-store-stock.md §8.
+60 K1 Part and the shops that have it: cbe88dcb611e4b55965ee952f234386b, /parts/:id
+61 K2 Parts for the car: 3d633e1beabe423dbdc8f294c8488c37, /parts/results
+62 K3 Find a part: 46e469f0efd646068a873de04105684c, /parts/find
+63 K4 A shop and its stock: c8172b3507024d50b1ddfaee2f1507cf, /places/:id for a Partners shop
+The code follows the plan where a drawing adds something: no pictures of parts, only icons.

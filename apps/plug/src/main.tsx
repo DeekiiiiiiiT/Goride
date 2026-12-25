@@ -7,7 +7,7 @@ import './index.css';
 
 if (localStorage.getItem('plug-theme') === 'dark') document.documentElement.classList.add('dark');
 
-const PLUG_AUTH_STARTUP_MS = 5000;
+const PLUG_AUTH_STARTUP_MS = navigator.onLine ? 5000 : 500;
 await Promise.race([
   settlePlugAuth(),
   new Promise<void>((resolve) => {

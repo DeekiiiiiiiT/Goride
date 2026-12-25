@@ -35,6 +35,8 @@ export const when = (v: string) => (isoDay(v) === isoDay() ? time(v) : dayTime(v
 
 export const isRealDay = (v: string | null): v is string => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(noon(v).getTime()) && isoDay(noon(v)) === v;
 const noon = (iso: string) => new Date(`${iso}T12:00:00-05:00`);
+/** The same day a year later. 29 February gives 28 February, as the database does. */
+export const yearFrom = (iso: string) => { const [y, m, d] = iso.split('-'); return `${Number(y) + 1}-${m}-${m === '02' && d === '29' ? '28' : d}`; };
 export const addDays = (iso: string, n: number) => isoDay(new Date(noon(iso).getTime() + n * 86400000));
 export const dayOf = (iso: string, withYear = false) => day(noon(iso), withYear);
 /** 12 Aug 2026 (the year only when it isn't this one, unless asked for) */

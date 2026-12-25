@@ -1,6 +1,8 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { plugSend, publicGet } from '../api';
-import { catalogVariant } from '../shell/facts';
+import { hasSavedSignIn } from '../authClient';
+import { carQuery, openCar } from '../live/stock';
+import { Failed } from '../live/stockParts';
 import { EmptyGarageScreen } from './generated/EmptyGarageScreen';
 import { EmptyInboxScreen } from './generated/EmptyInboxScreen';
 import { ExploreLoadingScreen } from './generated/ExploreLoadingScreen';
@@ -36,26 +38,55 @@ export function ExploreGate() {
   return <HomeExploreScreen />;
 }
 
-export function GarageGate() {
-  const [mode, setMode] = useState<'loading' | 'empty' | 'ready'>('loading');
+/** Someone's own list. "Nothing yet" only when the server says so: a failed call says it couldn't load. */
+function useOwnList(path: string, key: 'vehicles' | 'notifications') {
+  const [mode, setMode] = useState<'loading' | 'empty' | 'ready' | 'failed'>('loading');
+  const [turn, setTurn] = useState(0);
   useEffect(() => {
-    void plugSend<{ vehicles: unknown[] }>('/garage', 'GET')
-      .then((body) => setMode(body.vehicles?.length ? 'ready' : 'empty'))
-      .catch(() => setMode('empty'));
-  }, []);
+    let on = true;
+    let timer = 0;
+    setMode('loading');
+    const slow = new Promise<never>((_, no) => { timer = window.setTimeout(() => no(new Error('slow')), 15_000); });
+    void Promise.race([plugSend<Partial<Record<typeof key, unknown[]>>>(path, 'GET'), slow])
+      .then((body) => { if (on) setMode(body[key]?.length ? 'ready' : 'empty'); })
+      .catch((err: { status?: number }) => {
+        // The server also refuses someone who isn't signed in. They have no list to miss.
+        const signedOut = Boolean(err.status) && !hasSavedSignIn();
+        if (on) setMode(signedOut ? 'empty' : 'failed');
+      })
+      .finally(() => window.clearTimeout(timer));
+    return () => { on = false; window.clearTimeout(timer); };
+  }, [path, key, turn]);
+  const again = useCallback(() => setTurn((n) => n + 1), []);
+  useEffect(() => {
+    if (mode !== 'failed') return undefined;
+    window.addEventListener('online', again);
+    return () => window.removeEventListener('online', again);
+  }, [mode, again]);
+  return { mode, again };
+}
+
+function CouldNotLoad({ screen, title, what, again }: { screen: string; title: string; what: string; again: () => void }) {
+  return (
+    <div data-plug-screen={screen} data-filled="1" className="bg-surface text-on-surface min-h-screen">
+      <header className="px-5 pt-safe"><h1 className="min-h-16 flex items-center font-headline-sm text-headline-sm">{title}</h1></header>
+      <main className="px-4 pt-2"><Failed ask={{ error: `Couldn't load your ${what}`, again }} /></main>
+    </div>
+  );
+}
+
+export function GarageGate() {
+  const { mode, again } = useOwnList('/garage', 'vehicles');
   if (mode === 'loading') return <ExploreLoadingScreen />;
+  if (mode === 'failed') return <CouldNotLoad screen="garage-failed" title="My Garage" what="garage" again={again} />;
   if (mode === 'empty') return <EmptyGarageScreen />;
   return <MyVehiclesScreen />;
 }
 
 export function InboxGate() {
-  const [mode, setMode] = useState<'loading' | 'empty' | 'ready'>('loading');
-  useEffect(() => {
-    void plugSend<{ notifications: unknown[] }>('/notifications', 'GET')
-      .then((body) => setMode(body.notifications?.length ? 'ready' : 'empty'))
-      .catch(() => setMode('empty'));
-  }, []);
+  const { mode, again } = useOwnList('/notifications', 'notifications');
   if (mode === 'loading') return <ExploreLoadingScreen />;
+  if (mode === 'failed') return <CouldNotLoad screen="inbox-failed" title="Inbox" what="inbox" again={again} />;
   if (mode === 'empty') return <EmptyInboxScreen />;
   return <NotificationsScreen />;
 }
@@ -68,14 +99,13 @@ export function SavedGate() {
 export function PartsGate() {
   const [soon, setSoon] = useState<boolean | null>(null);
   useEffect(() => {
-    const variant = catalogVariant();
-    if (!variant) {
-      setSoon(true);
-      return;
-    }
-    void publicGet<{ comingSoon?: boolean; parts?: unknown[] }>(`/parts?variant=${encodeURIComponent(variant)}`)
-      .then((body) => setSoon(Boolean(body.comingSoon) || (body.parts || []).length === 0))
-      .catch(() => setSoon(true));
+    void openCar().then((car) => {
+      const query = carQuery(car);
+      if (!query) return setSoon(true);
+      return publicGet<{ comingSoon?: boolean; parts?: unknown[] }>(`/parts?${query}`)
+        .then((body) => setSoon(Boolean(body.comingSoon) || (body.parts || []).length === 0))
+        .catch(() => setSoon(true));
+    });
   }, []);
   if (soon == null) return <ExploreLoadingScreen />;
   if (soon) return <PartsComingSoonScreen />;

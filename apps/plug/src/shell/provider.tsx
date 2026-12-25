@@ -3,10 +3,11 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { wantsNewPassword } from '../authClient';
 import { currentPath, fallbackFor, showsTabs, tabFor, TAB_ROOT, type PlugTab } from '../nav';
-import { readQueue } from '../offline';
+import { readQueue, readStationCache } from '../offline';
 import { sectionFlag, setPlugRuntime, type PlugRuntime } from './click';
 import { PlugChrome, TabBar } from './chrome';
 import { useKeyboardInset } from './viewport';
+import { leftAt, Say, Second } from '../live/stockParts';
 
 export function PlugShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
@@ -67,6 +68,7 @@ export function PlugShell({ children }: { children: ReactNode }) {
 
   const runtime = useMemo<PlugRuntime>(() => ({
     go: (next) => {
+      leftAt.delete(next);
       void releaseRef.current().then(() => {
         const from = currentPath();
         const tab = tabFor(next, tabFor(from, null));
@@ -104,6 +106,15 @@ export function PlugShell({ children }: { children: ReactNode }) {
           if (dest !== here) navigate(dest, { replace: true });
           return { ...prev, [key]: nextStack.length ? nextStack : [dest] };
         });
+      });
+    },
+    leave: () => {
+      void releaseRef.current().then(() => {
+        const here = currentPath();
+        const key = tabFor(here, null) || 'flow';
+        setStacks((prev) => ({ ...prev, [key]: (prev[key] || []).filter((item) => item.split('?')[0] !== here) }));
+        if (Number(window.history.state?.idx) > 0) navigate(-1);
+        else navigate(fallbackFor(here), { replace: true });
       });
     },
     tab: (next) => {
@@ -185,7 +196,8 @@ export function PlugShell({ children }: { children: ReactNode }) {
       sessionStorage.setItem('plug-lat', String(pos.coords.latitude));
       sessionStorage.setItem('plug-lng', String(pos.coords.longitude));
       sessionStorage.setItem('plug-accuracy', String(pos.coords.accuracy));
-    }, () => sessionStorage.setItem('plug-accuracy', '999'), { enableHighAccuracy: true });
+      window.dispatchEvent(new Event('plug-located'));
+    }, () => { sessionStorage.setItem('plug-accuracy', '999'); window.dispatchEvent(new Event('plug-located')); }, { enableHighAccuracy: true });
   }, []);
 
   useEffect(() => {
@@ -301,8 +313,17 @@ export function PlugShell({ children }: { children: ReactNode }) {
       >
         <OfflineBanner onOpen={() => setSheet('queue')} />
         <div ref={scrollRef} data-plug-scroll className={`h-full overflow-x-hidden overscroll-none ${overlayOpen || mapHome ? 'overflow-hidden' : 'overflow-y-auto'}`}>
-          <div className={tabsOn && !mapHome ? 'pb-tabbar' : ''}>{children}</div>
+          <div key={auth.opened} className={tabsOn && !mapHome ? 'pb-tabbar' : ''}>{children}</div>
         </div>
+        {auth.cutOff && !auth.joinError && path !== '/offline' ? (
+          <div role="alert" data-plug-cut-off className="absolute inset-0 z-[90] flex flex-col justify-center bg-surface px-4">
+            <Say icon="cloud_off" title={auth.cutOff === 'offline' ? 'No connection' : "Couldn't open Roam Plug"}>
+              <Second icon="refresh" onClick={() => { if (!auth.retrying) auth.retry(); }}>{auth.retrying ? 'Trying…' : 'Try again'}</Second>
+              {auth.cutOff === 'offline' && readStationCache().length ? <Second icon="local_gas_station" onClick={() => navigate('/offline')}>Saved stations</Second> : null}
+              {auth.cutOff === 'account' ? <Second onClick={() => { void auth.signOut(); }}>Sign out</Second> : null}
+            </Say>
+          </div>
+        ) : null}
         {auth.joinError ? (
           <div role="alert" className="absolute inset-0 z-[90] flex flex-col items-center justify-center gap-4 bg-surface px-6 text-center">
             <p className="font-headline-sm text-headline-sm text-on-surface">{auth.joinError}</p>

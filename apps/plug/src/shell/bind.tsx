@@ -24,14 +24,17 @@ export function SearchBody() {
   const q = query.toLowerCase();
   const shown = rows.filter((row) => !q || `${row.name} ${row.brand || ''}`.toLowerCase().includes(q));
   const shownPlaces = places.filter((row) => !q || row.name.toLowerCase().includes(q));
-  useEffect(() => {
-    if (query && shown.length === 0 && shownPlaces.length === 0 && (rows.length > 0 || places.length > 0)) getPlugRuntime().go('/search/empty');
-  }, [query, rows.length, places.length, shown.length, shownPlaces.length]);
-  if (query && shown.length === 0 && shownPlaces.length === 0) return null;
+  const none = Boolean(query) && shown.length === 0 && shownPlaces.length === 0 && (rows.length > 0 || places.length > 0);
   return (
     <div className="flex flex-col gap-2 px-4 pb-3 pt-24">
+      <button type="button" className="!min-h-14 rounded-xl border border-outline-variant/50 bg-surface-container-lowest px-3 flex items-center gap-3 text-left font-bold shadow-sm" onClick={() => { sessionStorage.setItem('plug-find', query.trim()); getPlugRuntime().go('/parts/find'); }}>
+        <span aria-hidden="true" className="material-symbols-outlined text-[24px] text-primary shrink-0">settings</span>
+        <span className="min-w-0 flex-1 truncate">{query.trim() ? `Find “${query.trim()}” in a shop` : 'Find a part in a shop'}</span>
+        <span aria-hidden="true" className="material-symbols-outlined text-[20px] text-on-surface-variant shrink-0">chevron_right</span>
+      </button>
+      {none ? <p role="status" className="py-2 text-sm text-on-surface-variant">No stations or places match</p> : null}
       {shown.map((row) => (
-        <button key={row.id} type="button" onClick={onPlugClick} data-station-id={row.id} data-act="open-station" className="min-h-12 rounded-xl bg-surface-container-lowest px-3 text-left font-bold shadow-sm">
+        <button key={row.id} type="button" onClick={onPlugClick} data-station-id={row.id} data-act="open-station" className="!min-h-12 rounded-xl bg-surface-container-lowest px-3 text-left font-bold shadow-sm">
           {row.name}
         </button>
       ))}

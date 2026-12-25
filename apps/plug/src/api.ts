@@ -18,8 +18,13 @@ export async function publicGet<T>(path: string): Promise<T> {
     headers: { ...supabaseAnonFunctionHeaders(), 'x-roam-app': 'plug' },
   });
   const body = await response.json();
-  if (!response.ok) throw new Error(body.error || 'Could not load that');
+  if (!response.ok) throw Object.assign(new Error(body.error || 'Could not load that'), { status: response.status });
   return body as T;
+}
+
+/** A public call that writes. Nothing about who made it is sent. */
+export async function publicPost(path: string, payload: unknown): Promise<void> {
+  await fetch(`${catalog}/v1${path}`, { method: 'POST', headers: { ...supabaseAnonFunctionHeaders(), 'Content-Type': 'application/json', 'x-roam-app': 'plug' }, body: JSON.stringify(payload) });
 }
 
 let gateOpen = false;
@@ -52,7 +57,7 @@ export async function plugSend<T>(path: string, method: string, payload?: unknow
     body: payload === undefined ? undefined : JSON.stringify(payload),
   });
   const body = await response.json();
-  if (!response.ok) throw new Error(body.error || 'Could not save that');
+  if (!response.ok) throw Object.assign(new Error(body.error || 'Could not save that'), { status: response.status });
   return body as T;
 }
 

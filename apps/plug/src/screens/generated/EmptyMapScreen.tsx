@@ -156,7 +156,11 @@ export function EmptyMapScreen() {
         </div>
         <main className={"flex-1 px-5 pt-5 pb-6 flex flex-col items-center text-center"}>
           <div className={"w-44 h-36 flex items-center justify-center relative my-1"}>
-            <img src={"https://lh3.googleusercontent.com/aida/AEtjO1WJXr8vsQEfMrFJ-sadpfp_sPYt6d-aA0LPD22pdD6jC2f0RrY7pmsEcIJ1GMiT5SKaFrEtsYgc5Oy-t_EYD5CEbbglGh4-Tig5g19LyB4giWaaXI_VR-68OZYgoJ26bsEU2KEktKh3XXWf7VMeF4bgMsz9j2qgsMjT4JPvMNidjIKCq6TCNjTx7eau0Q2-K4BSOJfrqb9UEWTVFeKFEKdlnp_UuWZBMNX5tJ94oCHeuWYJrkAfOPVxpSk"} alt={"Radar scanning for gas stations with zero results"} className={"w-full h-full object-contain filter drop-shadow-sm"} />
+            <span aria-hidden="true" className={"flex h-28 w-28 items-center justify-center rounded-full bg-primary/10 text-primary"}>
+              <span className={"material-symbols-outlined text-[56px]"}>
+                add_location_alt
+              </span>
+            </span>
           </div>
           <h2 className={"text-[20px] font-extrabold text-slate-900 tracking-tight mt-2 leading-snug"}>
             No verified stations near you yet

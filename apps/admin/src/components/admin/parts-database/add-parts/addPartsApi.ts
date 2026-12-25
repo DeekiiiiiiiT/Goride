@@ -330,6 +330,17 @@ export async function answerShopPartRequest(id: string, answer: { partId?: strin
   return catalogPost<{ id: string; state: ShopRequestState }>(`shop-part-requests/${id}/answer`, answer);
 }
 
+export type SwapState = "check" | "checked" | "changed";
+export type SwapPart = { id: string; name: string; maker: string | null; partNumber: string | null; kind: string | null; /** As it was checked. Null: not looked at since it came or changed. */ fits: boolean | null };
+export type SwapGroup = { id: string; name: string; cars: number; /** What this page is looking at. */ version: string; how: string | null; checkedAt: string | null; checkedBy: string | null; parts: SwapPart[] };
+export async function fetchSwapGroups(state: SwapState) {
+  return catalogGet<{ totals: Record<SwapState, number>; items: SwapGroup[] }>(`swap-groups?state=${state}`);
+}
+/** The parts that fit in place of each other; none of them; or null to take the check back. */
+export async function checkSwapGroup(id: string, body: { partIds: string[] | null; how?: string; version: string }) {
+  return catalogPost<{ state: SwapState }>(`swap-groups/${id}/check`, body);
+}
+
 export async function fetchPartTypeRequests(status = "pending") {
   return catalogGet<{ items: Array<Record<string, unknown>> }>(`part-type-requests?status=${encodeURIComponent(status)}`);
 }

@@ -38,7 +38,11 @@ export function EmptyGarageScreen() {
       </header>
       <main className={"flex-1 flex flex-col items-center justify-center px-6 py-8 text-center"}>
         <div className={"w-64 h-52 mb-6 flex items-center justify-center relative"}>
-          <img src={"https://lh3.googleusercontent.com/aida/AEtjO1W4LXCNEYzrab8pTLfas5Gq3H_WXx0APsj4K4IDFTyK7gY2v5uQEFnfyfUbf0eNBRyO_nzX288ak3Xo1ptR-dkw5jrW3v3Kpnh3IgNpQjyBcFtvbCAGqBnmKzfJWuKyRRu0pUw3PHlBrW4HPN12WWzf9eTbiweFNyqHPVqtBrS_If-npaS1VPu6njPAWyda_dJDt1LWK4ECUW9uCwv6FpEtz1bE-MdtGW2NeSwp2R1uw7fcdr7EYt-nkDE"} alt={"Empty garage illustration"} className={"w-full h-full object-contain drop-shadow-sm"} />
+          <span aria-hidden="true" className={"flex h-28 w-28 items-center justify-center rounded-full bg-primary/10 text-primary"}>
+            <span className={"material-symbols-outlined text-[56px]"}>
+              directions_car
+            </span>
+          </span>
         </div>
         <h2 className={"text-2xl font-extrabold text-neutral-900 tracking-tight mb-2.5"}>
           No vehicles yet

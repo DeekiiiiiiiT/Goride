@@ -25,6 +25,11 @@ for (const file of files) {
 const samples = [];
 for (const file of files) {
   const text = fs.readFileSync(path.join(dir, file), 'utf8');
+  // The drawings are numbered; a customer never sees that number.
+  const numbered = text.match(/\bScreen \d+\b[^\n<]*/);
+  if (numbered) samples.push(`${file} still shows ${numbered[0].trim()}`);
+  // Pictures from the drawing tool's own address don't load for customers.
+  if (text.includes('googleusercontent')) samples.push(`${file} still loads a picture from the drawing tool`);
   for (const phrase of sampleViolations(text)) samples.push(`${file} still shows ${phrase}`);
   for (const phrase of readingViolations(text)) samples.push(`${file} still shows a sample reading (${phrase.trim()})`);
 }

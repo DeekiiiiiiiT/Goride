@@ -36,9 +36,10 @@ import { ModelYearScreen } from './screens/generated/ModelYearScreen';
 import { NotificationSettingsScreen } from './screens/generated/NotificationSettingsScreen';
 import { OdometerScanScreen } from './screens/generated/OdometerScanScreen';
 import { OtpScreen } from './screens/generated/OtpScreen';
-import { PartDetailScreen } from './screens/generated/PartDetailScreen';
-import { PartsResultsScreen } from './screens/generated/PartsResultsScreen';
-import { PartsStoreScreen } from './screens/generated/PartsStoreScreen';
+import { FindPartScreen } from './screens/FindPartScreen';
+import { PartScreen } from './screens/PartScreen';
+import { PartsListScreen } from './screens/PartsListScreen';
+import { PlaceGate } from './screens/ShopScreen';
 import { OfflineChipScreen } from './screens/generated/OfflineChipScreen';
 import { PendingPlaceScreen } from './screens/generated/PendingPlaceScreen';
 import { PoorGpsScreen } from './screens/generated/PoorGpsScreen';
@@ -68,12 +69,17 @@ import { WithdrawScreen } from './screens/generated/WithdrawScreen';
 import { VehicleOverviewScreen } from './screens/generated/VehicleOverviewScreen';
 import { WelcomeScreen } from './screens/generated/WelcomeScreen';
 
+/** Being sent now. The pages can load again, or the signal return, before an earlier send is done. */
+const sending = new Set<string>();
+
 function SyncOffline() {
   useEffect(() => {
     const flush = () => {
       if (!navigator.onLine) return;
       for (const job of readQueue()) {
-        void plugSend(job.path, 'POST', job.body).then(() => removeJob(job.id)).catch(() => undefined);
+        if (sending.has(job.id)) continue;
+        sending.add(job.id);
+        void plugSend(job.path, 'POST', job.body).then(() => removeJob(job.id)).catch(() => undefined).finally(() => sending.delete(job.id));
       }
     };
     window.addEventListener('online', flush);
@@ -114,7 +120,7 @@ export default function App() {
             <Route path="/stations/:id" element={<StationDetailScreen />} />
             <Route path="/places/mechanic" element={<MechanicScreen />} />
             <Route path="/places/facility" element={<FacilityScreen />} />
-            <Route path="/places/:id" element={<PartsStoreScreen />} />
+            <Route path="/places/:id" element={<PlaceGate />} />
             <Route path="/pending" element={<PendingPlaceScreen />} />
             <Route path="/tolls" element={<TollsScreen />} />
             <Route path="/search/empty" element={<EmptySearchScreen />} />
@@ -143,9 +149,10 @@ export default function App() {
             <Route path="/garage/:id/documents" element={<DocumentsScreen />} />
             <Route path="/garage/:id/documents/edit" element={<DocumentReminderScreen />} />
             <Route path="/parts" element={<PartsGate />} />
-            <Route path="/parts/results" element={<PartsResultsScreen />} />
+            <Route path="/parts/results" element={<PartsListScreen />} />
+            <Route path="/parts/find" element={<FindPartScreen />} />
             <Route path="/parts/soon" element={<Navigate to="/parts" replace />} />
-            <Route path="/parts/:partId" element={<PartDetailScreen />} />
+            <Route path="/parts/:partId" element={<PartScreen />} />
             <Route path="/map" element={<ChooseTypeScreen />} />
             <Route path="/map/pin/poor" element={<PoorGpsScreen />} />
             <Route path="/map/pin" element={<PlacePinScreen />} />

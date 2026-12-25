@@ -60,7 +60,7 @@ Your business is checked by Roam before it opens.
 
 ## Privacy page: words to add before the app is sent to Play
 
-Checked 23 Dec 2026: https://roamenterprise.co/privacy is a general text from May 2024. It doesn't mention stores, hold customers, part photos or phone alerts, and it doesn't say how to delete an account without the app. Play asks for both. Approved by the owner 23 Dec 2026, on the page in the code (section 5), not live yet:
+Checked 23 Dec 2026: https://roamenterprise.co/privacy is a general text from May 2024. It doesn't mention stores, hold customers, part photos or phone alerts, and it doesn't say how to delete an account without the app. Play asks for both. Approved by the owner 23 Dec 2026, live since that day (section 5):
 
 > **Roam Plug Partners (auto parts stores)**
 >

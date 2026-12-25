@@ -11,6 +11,8 @@ const ANON = keyOf("SUPABASE_ANON_KEY"), SERVICE = keyOf("SUPABASE_SERVICE_ROLE_
 const appEnv = readFileSync(join(__dirname, `../apps/partners/.env.testcopy${TESTCOPY_SLOT === "a" ? "" : `-${TESTCOPY_SLOT}`}`), "utf8");
 const PROJECT = /^VITE_SUPABASE_PROJECT_ID=(.*)$/m.exec(appEnv)?.[1].trim() || "local";
 const STORE = `sb-${PROJECT}-auth-partners`;
+/** Where Roam Plug keeps its sign-in. */
+export const PLUG_KEY = `sb-${PROJECT}-auth-plug`;
 export const lit = (v: unknown) => `'${String(v).replace(/'/g, "''")}'`;
 export const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 export function sql(q: string): string {
@@ -35,7 +37,13 @@ export async function person(name: string): Promise<Person> {
   const u = await auth("admin/users", { email, password, email_confirm: true, user_metadata: { full_name: name } }, SERVICE);
   return { id: u.id, name, email, password, session: await auth("token?grant_type=password", { email, password }) };
 }
+// The local server drops connections when one check sends dozens in the same instant: 8 at a time.
+let sending = 0; const waiting: (() => void)[] = [];
 export async function call(who: Person, method: string, path: string, body?: unknown) {
+  if (sending >= 8) await new Promise<void>((go) => waiting.push(go)); else sending++;
+  try { return await send(who, method, path, body); } finally { const next = waiting.shift(); if (next) next(); else sending--; }
+}
+async function send(who: Person, method: string, path: string, body?: unknown) {
   const r = await fetch(`${TESTCOPY_API}/functions/v1/partners${path}`, { method, headers: { apikey: ANON, Authorization: `Bearer ${who.session.access_token}`, "Content-Type": "application/json", "Idempotency-Key": randomUUID() }, body: body === undefined ? undefined : JSON.stringify(body) });
   const j = await r.json().catch(() => ({})); return { status: r.status, body: j as any };
 }

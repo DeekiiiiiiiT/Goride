@@ -96,6 +96,9 @@
   }
 }
 
+/* Our own clear button is beside it. */
+[data-plug-screen] input[type="search"]::-webkit-search-cancel-button { display: none; }
+
 [data-plug-screen] button,
 [data-plug-screen] a,
 [data-plug-screen] [role="radio"],

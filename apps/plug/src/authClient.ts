@@ -10,6 +10,18 @@ const LINK_KEY = 'plug-auth-link';
 
 const PLUG_AUTH_STORAGE_KEY = `sb-${projectId}-auth-plug`;
 
+/** A sign-in is kept on this phone, even if it can't be renewed right now. */
+export const hasSavedSignIn = () => Boolean(localStorage.getItem(PLUG_AUTH_STORAGE_KEY));
+
+/** Can the sign-in server be reached? */
+export async function signInReachable(): Promise<boolean> {
+  try {
+    return (await roamFetch(`${supabaseUrl}/auth/v1/health`, { headers: { apikey: publicAnonKey } })).status < 500;
+  } catch {
+    return false;
+  }
+}
+
 const roamFetch: typeof fetch = (url, options) => {
   const controller = new AbortController();
   const id = setTimeout(() => controller.abort(), 15000);
