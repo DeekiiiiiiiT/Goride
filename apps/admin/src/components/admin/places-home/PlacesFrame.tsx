@@ -25,7 +25,7 @@ export function usePlacesOverview() {
 
 export function PlacesFrame({ page, onNavigate, children }: { page: string; onNavigate: (page: string) => void; children: ReactNode }) {
   const row = useRef<HTMLElement>(null);
-  const waiting = usePlacesOverview().data?.review.to_review ?? 0;
+  const waiting = usePlacesOverview().data?.review?.to_review ?? 0;
   // On a phone the row scrolls: bring the open tab into view, without moving the page.
   useEffect(() => {
     const nav = row.current;
