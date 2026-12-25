@@ -22,9 +22,16 @@ function iconNames(folder: string, names = new Set<string>()): Set<string> {
   return names;
 }
 
+/** The Explore buttons get their icon's name from the database: places.place_type.grid_icon. */
+function databaseIcons(): string[] {
+  const folder = join(process.cwd(), "supabase/migrations");
+  return readdirSync(folder).filter((name) => name.endsWith(".sql")).map((name) => readFileSync(join(folder, name), "utf8")).filter((text) => text.includes("grid_icon"))
+    .flatMap((text) => [...text.matchAll(/\('[a-z_]+', '[a-z_]+', \d+, '([a-z0-9_]+)'/g)].map((m) => m[1]));
+}
+
 test("every icon is in the icon file", async ({ page }) => {
-  const names = [...iconNames(join(process.cwd(), "apps/plug/src"))];
-  expect(names).toEqual(expect.arrayContaining(["inbox", "search_off", "explore"]));
+  const names = [...new Set([...iconNames(join(process.cwd(), "apps/plug/src")), ...databaseIcons()])];
+  expect(names).toEqual(expect.arrayContaining(["inbox", "search_off", "explore", "sos", "tire_repair"]));
   await page.goto("/#/welcome");
   const missing = await page.evaluate(async (all) => {
     await document.fonts.load("40px 'Material Symbols Outlined'");
