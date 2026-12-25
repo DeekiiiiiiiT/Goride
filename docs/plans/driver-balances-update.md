@@ -3,7 +3,7 @@
 Branch `driver-balances-update`, worktree `C:/Roam/goride-driver-balances-update`, test copy slot B (Driver http://127.0.0.1:5192).
 
 ## Where we stopped (25 Dec 2026)
-Built, reviewed and checked on the test copy. **Nothing is live.** To go live, in this order:
+**Live 25 Dec 2026 (PR #219): database, server and web.** Left: the owner uploads Driver 41 (1.0.40) to Play, then the real-phone test of the update window. The order used:
 1. Merge to main (redeploys the server; `fleet-ops` has the new route, `fleet-core` the settings).
 2. Run `supabase/migrations/20261225210247_driver_gas_card.sql` on production, ending with the logbook line:
    `INSERT INTO supabase_migrations.schema_migrations (version, name) VALUES ('20261225210247', 'driver_gas_card') ON CONFLICT (version) DO NOTHING;`
