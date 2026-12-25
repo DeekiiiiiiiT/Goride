@@ -86,6 +86,11 @@ BEGIN
     oem_part_number = EXCLUDED.oem_part_number,
     name = EXCLUDED.name;
 
+  -- In no store and on no car: for "Wanted, but no shop had it" (docs/plans/plug-store-stock.md §15.8, test 3).
+  INSERT INTO public.part_master (id, category_id, name, oem_part_number, manufacturer, part_kind, evidence_url, catalog_decision, source_type, updated_at)
+  VALUES ('7e57a000-0000-4000-8000-000000000113', public.guided_category_id('FILT-AIR'), 'Catalytic converter', 'TC-18450-B1010', 'Toyota', 'oem', ev, 'confirmed', 'car_maker_catalogue', now())
+  ON CONFLICT (id) DO NOTHING;
+
   -- Which car each group fits (and where on the car).
   INSERT INTO public.part_listing (id, interchange_group_id, vehicle_catalog_id, position, side,
     evidence_url, origin, trust, trust_reason, trust_set_by, trust_set_at)
