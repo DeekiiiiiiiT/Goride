@@ -5,7 +5,8 @@ import { api, qs } from '../lib/api';
 import { useDelayed, useOnline, usePhone, useTitle } from '../lib/device';
 import { addDays, clock, conditionName, count, day, dayTime, initials, isoDay, money, PARISHES, partTypeName, plural, statusBadge, statusName, weekOf } from '../lib/format';
 import { pages } from '../lib/queries';
-import { useSave } from '../lib/session';
+import { rememberNext } from '../lib/auth';
+import { useSave, useSession } from '../lib/session';
 import type { BusinessStatus, CatalogPart, Condition, Hours, Me, PartType, ShopPlug } from '../lib/types';
 import { BoltTile, RailLink } from '../shell/frame';
 import { Badge, Button, Chips, cx, Icon, IconTile, Notice, PartTile, Ring, RoundButton, Row, Switch, TextField } from '../ui/kit';
@@ -13,7 +14,7 @@ import { ShopMap } from '../ui/map';
 import { Menu, Sheet, useToast, type MenuItem } from '../ui/overlay';
 import { CarPicker, emptyPicker, PartPicker, type PickedCar } from '../ui/partPicker';
 import { DAYS } from '../ui/shopForm';
-import { LoadFailed, Loading, LoadMore, NoAccess, NoMatch, StateCard } from '../ui/states';
+import { LoadFailed, Loading, LoadMore, NoMatch, StateCard } from '../ui/states';
 import { AccountCards } from '../screens/business';
 import { SecondStep } from './mfa';
 import { BusinessPhotos, PhotosToCheck, usePhotosToCheck, waitingText } from './photoCheck';
@@ -23,8 +24,8 @@ import { PlugBadge } from '../ui/plug';
 
 const TABS = [{ to: '/admin', end: true, icon: 'storefront', label: 'Businesses' }, { to: '/admin/stock', icon: 'travel_explore', label: 'Find stock' }, { to: '/admin/unlinked', icon: 'link_off', label: 'Not linked' }, { to: '/admin/log', icon: 'list', label: 'Log' }];
 export function Admin({ me }: { me: Me }) {
-  const nav = useNavigate();
-  if (!me.roamRole) return <div className="glow grid min-h-dvh place-items-center"><NoAccess title="Roam staff only" onBack={() => nav('/')} /></div>;
+  const nav = useNavigate(); const { signOut } = useSession();
+  if (!me.roamRole) return <div className="glow grid min-h-dvh place-items-center"><StateCard icon="lock" title="Roam staff only" text={`Signed in as ${me.email}`}><Button look="primary" icon="logout" onClick={() => void signOut().then(() => rememberNext('/admin'))}>Use another account</Button><Button onClick={() => nav('/')}>Go to Home</Button></StateCard></div>;
   if (!me.secondStep) return <SecondStep />;
   const canAct = me.roamRole !== 'platform_analyst';
   return (

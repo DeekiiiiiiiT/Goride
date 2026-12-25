@@ -34,7 +34,7 @@ const Rules = ({ value }: { value: string }) => <ul className="flex flex-col gap
 
 function Providers({ look, onError, email, before }: { look: 'primary' | 'secondary'; onError: (m: string) => void; /** Google suggests this account. */ email?: string; before?: () => void }) {
   const layout = signInOrder(thisSignInDevice(), appleSignInEnabled()); const [more, setMore] = useState(false);
-  const start = async (provider: SignInMethod) => { before?.(); const { data, error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: redirectTo(), skipBrowserRedirect: isApp, ...(provider === 'google' && email ? { queryParams: { login_hint: email } } : {}) } }); const no = () => onError("That sign-in didn't start. Try again."); if (error) no(); else if (isApp) await openOver(data.url!).catch(no); };
+  const start = async (provider: SignInMethod) => { before?.(); const { data, error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: redirectTo(), skipBrowserRedirect: isApp, ...(provider === 'google' ? { queryParams: email ? { login_hint: email } : { prompt: 'select_account' } } : {}) /* never quietly the last Google account */ } }); const no = () => onError("That sign-in didn't start. Try again."); if (error) no(); else if (isApp) await openOver(data.url!).catch(no); };
   const one = (m: SignInMethod, l: 'primary' | 'secondary') => <Button key={m} look={l} className="w-full" onClick={() => void start(m)}><span className="flex items-center gap-2.5"><span aria-hidden="true" className="num grid h-6 w-6 place-items-center rounded-full border border-current text-[13px]">{m === 'google' ? 'G' : 'A'}</span>Continue with {m === 'google' ? 'Google' : 'Apple'}</span></Button>;
   return <>{layout.primary.map((m) => one(m, look))}{layout.more.length ? <><Button className="w-full" icon={more ? 'expand_less' : 'expand_more'} aria-expanded={more} onClick={() => setMore(!more)}>More ways to sign in</Button>{more ? layout.more.map((m) => one(m, 'secondary')) : null}</> : null}</>;
 }
@@ -179,7 +179,7 @@ export function AcceptInvite({ me, onAccepted }: { me: Me | null; onAccepted: (b
 export const AuthBusy = ({ error, retry, signOut }: { error?: unknown; retry: () => void; signOut: () => void }) => (
   <div className="glow flex min-h-dvh flex-col items-center justify-center p-4">{error ? <><LoadFailed what="your account" error={error} retry={retry} /><Button onClick={signOut} icon="logout">Sign out</Button></> : <div role="status" aria-label="Loading" className="flex flex-col items-center gap-4"><BoltTile size={56} /><span className="skeleton h-2 w-32" /></div>}</div>
 );
-export const Closed = ({ name, children }: { name: string; children: ReactNode }) => <div className="glow grid min-h-dvh place-items-center p-4"><StateCard icon="lock" title="This business is closed" text={name}>{children}</StateCard></div>;
+export const Closed = ({ name, email, children }: { name: string; email: string; children: ReactNode }) => <div className="glow grid min-h-dvh place-items-center p-4"><div className="w-full"><StateCard icon="lock" title="This business is closed" text={name}>{children}</StateCard><p className="-mt-6 break-all px-4 text-center text-[13px] text-muted">Signed in as {email}</p></div></div>;
 
 /** The Android app is older than this server works with. What waits on the phone stays there (P1-112). */
 export function UpdateApp({ user }: { user: string }) {

@@ -7,7 +7,7 @@ import { DeleteAccountDialog } from '@roam/ui/delete-account.tsx';
 import { api } from '../lib/api';
 import { supabase } from '../lib/auth';
 import { useActions } from '../lib/actions';
-import { applyTheme, isDark, useOnline, usePhone } from '../lib/device';
+import { applyTheme, isDark, useOnline, usePhone, useTitle } from '../lib/device';
 import { day, plural, roleName, statusBadge, statusName } from '../lib/format';
 import { appVersion } from '../lib/phone';
 import { useBusinessDetails, usePeople, useShops } from '../lib/queries';
@@ -16,7 +16,7 @@ import { useErrors } from '../lib/useErrors';
 import { letGoPhotos } from '../lib/photos';
 import { phoneNumber } from '../lib/reorder';
 import { dropWaiting, onWaiting, parseWaiting, waitingRaw } from '../lib/waitingSales';
-import type { Business, Role, Shop } from '../lib/types';
+import type { Business, Me, Role, Shop } from '../lib/types';
 import { Page, useBack } from '../shell/frame';
 import { Avatar, Badge, Button, cx, Icon, IconTile, Notice, RoundButton, Row, Switch, TextField } from '../ui/kit';
 import { ShopMap } from '../ui/map';
@@ -135,6 +135,11 @@ export function SectionsPage() { const nav = useNavigate(); return <Page title="
 
 export function AccountPage() { const { me, business, role } = useBusiness(); const { open } = useActions(); const back = useParent();
   return <Page title="My account" narrow back={back}><AccountCards me={me} businesses={<section className="card flex items-center gap-3 p-4 md:p-6"><IconTile name="storefront" /><span className="min-w-0 flex-1"><span className="block font-semibold">{business.name}</span><span className="block text-[13px] text-muted">{roleName[role]}</span></span><Button className="!px-4" onClick={() => open({ do: 'businesses' })}>Switch business</Button></section>} /></Page>;
+}
+/** Their only business is closed: the same account page, without the shop's menus. */
+export function ClosedAccount({ me, onBack }: { me: Me; onBack: () => void }) {
+  useTitle('My account');
+  return <div className="glow min-h-dvh"><main className="mx-auto flex w-full max-w-[880px] flex-col gap-4 px-4 pb-10 pt-[max(16px,var(--safe-t))] md:p-6"><div className="flex items-center gap-3"><RoundButton icon="arrow_back" label="Back" onClick={onBack} /><h1 className="!text-[18px] md:!text-[22px]">My account</h1></div><AccountCards me={me} /></main></div>;
 }
 function WaitingNote({ user }: { user: string }) {
   const n = parseWaiting(useSyncExternalStore(onWaiting, () => waitingRaw(user))).length;
