@@ -2,7 +2,8 @@
 
 ## Where we stopped
 
-- **START HERE: slice 1, "Find it in a shop", is LIVE since 24 Dec 2026 (DeekiiiiiiiT/Goride#209), together with Partners slice 11 (swaps and the 12-month clean-up).** Results in §13. No shop shows yet: live has no approved store with stock. When the first real store is ready: try Call, WhatsApp and "near me" on a real phone before its shop is checked. Next to plan: slice 2 (shop photos, and results for the store).
+- **START HERE: slice 1, "Find it in a shop", is LIVE since 24 Dec 2026 (DeekiiiiiiiT/Goride#209), together with Partners slice 11 (swaps and the 12-month clean-up).** Results in §13. No shop shows yet: live has no approved store with stock. When the first real store is ready: try Call, WhatsApp and "near me" on a real phone before its shop is checked. Next to plan: slice 2 (shop photos, and results for the store). Nothing else is waiting to go live.
+- **Roam Plug fixes: LIVE 24 Dec 2026, Jamaica time (DeekiiiiiiiT/Goride#210 and #212).** What changed and what is left is in §14.
 
 ## 1. Goal
 
@@ -259,3 +260,28 @@ The Roam Plug phone app gets it only when its next version goes to the store.
 **Where:** server `supabase/functions/platform-catalog/stockRoutes.ts`; database `supabase/migrations/20261224230122_plug_store_stock.sql`; Roam Plug `apps/plug/src/live/stock.ts`, `stockParts.tsx`, `screens/{PartScreen,PartsListScreen,FindPartScreen,ShopScreen}.tsx`; Partners `ui/plug.tsx`, `admin/shopCheck.tsx`. Checks: `supabase/tests/plug_store_stock_{checks,speed}.sql`, `e2e/{plugstock-shops,partners-plug,dominion-partner-shops}.spec.ts`.
 
 **Go-live, 24 Dec 2026 (evening, Jamaica time):** privacy page, then both database files, then the server and the three sites. On live: 62 gas stations and 12 tolls as before, the search limit holds against faked addresses, and nothing new can be read by outsiders. The go-live check left one row in `places.demand_search` ("brake pads"). The Enterprise website still runs its 28 Nov version plus the privacy page only.
+
+## 14. Roam Plug fixes (24 Dec 2026, live)
+
+Website only: no database or server change (#210, then #212).
+
+| Fixed | Where |
+|---|---|
+| "Screen 42" and "Screen 44" in two titles | `ChooseTypeScreen`, `PlaceDetailsScreen` |
+| 9 icons that showed as letters (Inbox, Roadside help and others) | `apps/plug/public/fonts/material-symbols-outlined.woff2` |
+| Three pictures that didn't load are now icons | the empty garage, Inbox and map pages |
+| The old bottom bar on the empty Inbox and the loading page | `EmptyInboxScreen`, `ExploreLoadingScreen` |
+| The garage and Inbox say "Couldn't load" with Try again, not "empty" | `screens/gates.tsx` |
+| Opening signed in with no signal says "No connection", keeps the sign-in, and offers the saved stations | `auth.tsx`, `shell/provider.tsx` |
+| A fuel log saved offline is sent once | `App.tsx` |
+
+**Good to know:** the icon file is a cut-down set. A name that isn't in it shows as letters. `e2e/plug-icons.spec.ts` checks the names in the code and in the database files. To add one, rebuild it from Driver's full file (`apps/driver/public/fonts`) with the `subset-font` tool, and keep the filled versions.
+
+**Checks:** Roam Plug 48 passed (1 always skipped), unit 18. On live, signed out: Welcome, Explore, Garage, Inbox, Map It and Find a part look right.
+
+**Not checked:** signed-in pages on live, and a real phone.
+
+**Known and left alone:**
+- Four rarely seen pages still draw the old bottom bar: empty search, place approved, fuel save error, and the empty map (nothing opens that one).
+- With an old sign-in, and bars but no working internet, the "No connection" page can take about 13 seconds to appear.
+- The Roam Plug phone app gets these fixes only with its next store version.
