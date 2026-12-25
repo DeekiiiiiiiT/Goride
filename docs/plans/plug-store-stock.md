@@ -3,7 +3,7 @@
 ## Where we stopped
 
 - **Slice 1, "Find it in a shop", is LIVE since 24 Dec 2026 (DeekiiiiiiiT/Goride#209), together with Partners slice 11 (swaps and the 12-month clean-up).** Results in §13. No shop shows yet: live has no approved store with stock. When the first real store is ready: try Call, WhatsApp and "near me" on a real phone before its shop is checked.
-- **START HERE: slice 2, photos and results, is BUILT (25 Dec 2026) and saved on this PC only, in branch `claude/vigorous-kapitsa-55c4c6`. Not pushed, not live.** Results in §15.11. Next: the owner tries it on the local links, then says when it goes live; the order is in §15.9.
+- **START HERE: slice 2, photos and results, is LIVE since 25 Dec 2026 (DeekiiiiiiiT/Goride#213).** Results and go-live notes in §15.11. No store is approved on live yet, so there are no photos to check. Next: the first real store; then try Call, WhatsApp, "near me" and the photos on a real phone. Slice 3 (holding a part) is not planned yet.
 - **Roam Plug fixes: LIVE 24 Dec 2026, Jamaica time (DeekiiiiiiiT/Goride#210 and #212).** What changed and what is left is in §14.
 
 ## 1. Goal
@@ -287,7 +287,7 @@ Website only: no database or server change (#210, then #212).
 - With an old sign-in, and bars but no working internet, the "No connection" page can take about 13 seconds to appear.
 - The Roam Plug phone app gets these fixes only with its next store version.
 
-## 15. Slice 2: Photos and results (built 25 Dec 2026, not live)
+## 15. Slice 2: Photos and results (live 25 Dec 2026)
 
 **Goal:** a car owner sees the real part before driving there, and a store sees what Roam Plug brings it and what to stock next.
 
@@ -546,4 +546,6 @@ For test 3, the test copy's catalogue needs "catalytic converter" in it: add it 
 
 **Code review (25 Dec 2026): 5 found, 5 fixed:** the small picture staff never saw; broken photos holding up the list; part numbers ending in S; "You have this" for a maker typed with a number; two quick taps on Close.
 
-**Not checked:** a real phone (swipe, pinch, Android's Back, taking a photo with the camera), and live.
+**Not checked:** a real phone (swipe, pinch, Android's Back, taking a photo with the camera).
+
+**Go-live, 25 Dec 2026 (morning, Jamaica time):** privacy page, database file, then the server and both sites. On live: 62 gas stations and 12 tolls as before; outsiders can't call the new functions or read the new tables; the open `/demand` call answers 404; staff and store calls ask for sign-in; the sites open without errors. Our own test search ("brake pads", from 24 Dec) is still in `places.demand_search`, waiting for the owner's yes to delete it. The Enterprise website still runs its 28 Nov version plus the privacy page only. The Roam Plug phone app gets this only with its next store version.
