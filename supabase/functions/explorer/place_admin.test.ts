@@ -7,7 +7,6 @@ import {
   matchProfileConflict,
   parsePlaceListQuery,
   parseStationListQuery,
-  pinOutsideMessage,
   PLACE_EVIDENCE_COLUMNS,
   PLACE_PRICE_COLUMNS,
   placePatchFromBody,
@@ -18,6 +17,7 @@ import {
   summarizeStationFlags,
 } from "./place_admin.ts";
 import { fuelCanFrom } from "./fuel_guard.ts";
+import { NO_COUNTRY } from "../_shared/country.ts";
 
 /** The real guard, with the database role faked: "staff" is an analyst, anyone else the owner. */
 function canAs(staffRole = "platform_analyst") {
@@ -171,16 +171,16 @@ Deno.test("T7 verify with an unchecked pin is missing Pin checked", () => {
     place_type: "toll_plaza",
     lat: 18.01,
     lng: -76.95,
+    country: "JM",
     pin_state: "unchecked",
   });
   assertEquals(missing.includes("Pin checked"), true);
   assertEquals(missing.includes("Pin"), false);
 });
 
-Deno.test("T8 a pin at 0,0 is outside Jamaica", () => {
-  assertEquals(pinOutsideMessage(0, 0), "Pin outside Jamaica");
-  assertEquals(pinOutsideMessage("", ""), "Pin outside Jamaica");
-  assertEquals(registerHttpStatus("Pin outside Jamaica"), 400);
+Deno.test("T8 a pin in no country is missing, and a 400", () => {
+  assertEquals(staticMissing({ name: "Sea", place_type: "market", lat: 0, lng: 0, country: null, pin_state: "confirmed" }), ["Pin"]);
+  assertEquals(registerHttpStatus(NO_COUNTRY), 400);
   assertEquals(registerHttpStatus("Place not found"), 404);
   assertEquals(registerHttpStatus(TYPE_PROFILE_CONFLICT), 409);
 });
@@ -191,8 +191,7 @@ Deno.test("T2 bulk type across match profiles is refused", () => {
   assertEquals(matchProfileConflict("toll", "none"), TYPE_PROFILE_CONFLICT);
 });
 
-Deno.test("T4 and T5 empty pins and quoted csv", () => {
-  assertEquals(pinOutsideMessage(null, -76.8), "Pin outside Jamaica");
+Deno.test("T5 quoted csv", () => {
   assertEquals(csvField("6 Old Hope Rd, Kingston"), '"6 Old Hope Rd, Kingston"');
   assertEquals(csvField("Angels"), "Angels");
 });

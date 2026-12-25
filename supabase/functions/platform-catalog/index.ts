@@ -7,6 +7,7 @@ import { assertRateLimit } from "../_shared/rateLimit.ts";
 import { requirePlatformAdmin } from "../_shared/platformAdmin.ts";
 import { registerCategoryRoutes } from "./categoryRoutes.ts";
 import { registerStockRoutes } from "./stockRoutes.ts";
+import { registerCountryRoutes } from "./countryRoutes.ts";
 import { registerMasterRoutes, registerTollRateRoutes } from "./masterRoutes.ts";
 import { registerPartSourcingRoutes } from "../_fleet-server/part_sourcing_routes.ts";
 import { registerPendingVehicleCatalogRoutes } from "../_fleet-server/pending_vehicle_catalog_routes.ts";
@@ -398,6 +399,7 @@ registerStockRoutes(app, {
   rpc: (fn, args) => (admin() as any).schema("partners").rpc(fn, args),
   salt: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
 });
+registerCountryRoutes(app, admin);
 registerGeoRoutes(app);
 registerMasterRoutes(app);
 registerTollRateRoutes(app);
