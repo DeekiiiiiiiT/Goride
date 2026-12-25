@@ -1,5 +1,6 @@
 -- 200 shops, 100,000 parts, 100,000 photos and 20,000 searches: each stock answer under 300 ms, the store's results and
 -- Roam's photo list under 500 ms (docs/plans/plug-store-stock.md §9, 28 and §15.7, 30). Rolled back.
+-- Rolled-back rows from an earlier run slow it down: run  vacuum analyze  on the partners tables first.
 -- Run on a test copy: docker exec -i supabase_db_Goride_b psql -U postgres -v ON_ERROR_STOP=1 -q < this file
 begin;
 alter table partners.stock_item disable trigger user; alter table partners.stock_move disable trigger user;

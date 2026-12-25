@@ -2,8 +2,8 @@
 
 ## Where we stopped
 
-- **START HERE: slice 1, "Find it in a shop", is LIVE since 24 Dec 2026 (DeekiiiiiiiT/Goride#209), together with Partners slice 11 (swaps and the 12-month clean-up).** Results in §13. No shop shows yet: live has no approved store with stock. When the first real store is ready: try Call, WhatsApp and "near me" on a real phone before its shop is checked. Nothing is waiting to go live.
-- **Slice 2, photos and results: planned 25 Dec 2026 in §15. Not built. Build only after the owner says yes; then start at §15.9.**
+- **Slice 1, "Find it in a shop", is LIVE since 24 Dec 2026 (DeekiiiiiiiT/Goride#209), together with Partners slice 11 (swaps and the 12-month clean-up).** Results in §13. No shop shows yet: live has no approved store with stock. When the first real store is ready: try Call, WhatsApp and "near me" on a real phone before its shop is checked.
+- **START HERE: slice 2, photos and results, is BUILT (25 Dec 2026) and saved on this PC only, in branch `claude/vigorous-kapitsa-55c4c6`. Not pushed, not live.** Results in §15.11. Next: the owner tries it on the local links, then says when it goes live; the order is in §15.9.
 - **Roam Plug fixes: LIVE 24 Dec 2026, Jamaica time (DeekiiiiiiiT/Goride#210 and #212).** What changed and what is left is in §14.
 
 ## 1. Goal
@@ -287,7 +287,7 @@ Website only: no database or server change (#210, then #212).
 - With an old sign-in, and bars but no working internet, the "No connection" page can take about 13 seconds to appear.
 - The Roam Plug phone app gets these fixes only with its next store version.
 
-## 15. Slice 2: Photos and results (planned 25 Dec 2026, not built)
+## 15. Slice 2: Photos and results (built 25 Dec 2026, not live)
 
 **Goal:** a car owner sees the real part before driving there, and a store sees what Roam Plug brings it and what to stock next.
 
@@ -515,3 +515,35 @@ For test 3, the test copy's catalogue needs "catalytic converter" in it: add it 
 | "Tapped Call", not "Called" | We can't know if anyone answered |
 | Stores see only words the catalogue knows | A search box collects private things. Some real wants are missed; the catalogue grows |
 | No alert when a photo is refused | One row on the store's Roam Plug page is enough to start with |
+
+### 15.11 Built: what was decided on the way, and the results
+
+| Decided while building | Why |
+|---|---|
+| Roam's check shows the small picture in the corner of the big one | The store's phone sends both. Without this, a store could send a good big one and something else as the small one, which is what customers see in lists |
+| A photo that doesn't load can get a no, never a yes | The list always starts with the oldest 24. Broken ones would hold up everyone else's |
+| The "10 a week from one connection" count is kept 8 days, not 2 | It has to last its week. What's kept is scrambled together with the shop and the button, so it can't show that one connection looked at two shops |
+| The same want from one connection is counted 5 times a day at most | So nobody can push a part up the stores' list |
+| A last S is dropped from words, never from part numbers | 90915S and 90915 are two numbers |
+| The line of explanation under the small pictures in drawing 80 was left out | Each picture already says its state when it's opened |
+
+**Known limits:** a shared connection with many phones is counted 10 times a week for each shop and button, so a busy shop's numbers can be a little low. The pinch and swipe were tried with a computer playing the fingers, not on a real phone.
+
+**Checks: 33 of 33 scenarios pass on test copy slot B, with fake data.**
+
+| What | Result |
+|---|---|
+| New calls against the test server (`node scripts/plug-results-api-checks.mjs --slot=b`) | 118 of 118 |
+| Roam Plug stock and photo screens (small phone, phone, tablet, desktop) | 38 of 38 |
+| Partners and its admin, every screen check | 530 of 530 |
+| Dominion parts and partner shops | 98 of 98 |
+| Earlier Roam Plug checks | 48 of 48 |
+| Earlier Partners server checks, and two people at once | 1,105 of 1,105; all pass |
+| All 694 database files from empty; the four database check files | pass |
+| 200 shops, 100,000 parts, 100,000 photos | slowest stock call 224 ms (limit 300), Roam's list 37 ms, the store's results 337 ms (limit 500) |
+
+**Before running them again:** run the server checks before the screen checks. The screen checks type stock straight into the database, and then "every count equals its moves" fails. Run `vacuum analyze` before the speed check. After `testcopy:reset`, start the slot again: the reset drops its job secret. The earlier Roam Plug checks need a built app here, because the development server can't run in a worktree.
+
+**Code review (25 Dec 2026): 5 found, 5 fixed:** the small picture staff never saw; broken photos holding up the list; part numbers ending in S; "You have this" for a maker typed with a number; two quick taps on Close.
+
+**Not checked:** a real phone (swipe, pinch, Android's Back, taking a photo with the camera), and live.
