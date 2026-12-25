@@ -63,6 +63,7 @@ insert into geo.import_runs (kind, file_name, counts, dry_run, created_at) value
 -- Places: verified, waiting (typed in), found by the apps, and suggestions from Roam Plug.
 delete from places.place where id like 'tcp-%';
 insert into places.place (id, place_type, name, lat, lng, address, phone, status, pin_state, origin_app, pcode, verified_at) values
+  ('tcp-lookout', 'hotel', 'Blue Lookout Hotel', 18.1800, -76.4500, '3 Lookout Road', '876-555-0188', 'verified', 'unchecked', 'manual', 'JM05', now()),
   ('tcp-harbour', 'fast_food', 'Harbour Grill Portmore', 17.9505, -76.8822, '12 Port Henderson Road', '876-555-0142', 'verified', 'confirmed', 'manual', 'JM08', now()),
   ('tcp-cedar', 'supermarket', 'Cedar Fresh Half Way Tree', 18.0190, -76.8130, '4 Hope Road', '876-555-0161', 'verified', 'confirmed', 'manual', 'JM0605', now()),
   ('tcp-bayview', 'pharmacy', 'Bayview Pharmacy', 18.4700, -77.9200, '9 Bay Street', '876-555-0170', 'pending', 'unchecked', 'manual', 'JM10', null),
