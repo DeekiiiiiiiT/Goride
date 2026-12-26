@@ -89,15 +89,19 @@ export function SidePanel({
   labelledBy,
   onClose,
   busy = false,
+  wide = false,
   children,
 }: {
   labelledBy: string;
   onClose: () => void;
   busy?: boolean;
+  /** A list with buttons on each row (720px) instead of one payment. */
+  wide?: boolean;
   children: React.ReactNode;
 }) {
   React.useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !busy && onClose();
+    // defaultPrevented: a note or menu open on top already used this Escape to close itself.
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !e.defaultPrevented && !busy && onClose();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose, busy]);
@@ -110,7 +114,10 @@ export function SidePanel({
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelledBy}
-        className="flex h-full w-full flex-col overflow-y-auto bg-white shadow-[-12px_0_40px_rgba(15,23,42,0.18)] md:max-w-[560px] md:rounded-l-[28px] dark:bg-slate-900"
+        className={cn(
+          'flex h-full w-full flex-col overflow-y-auto bg-white shadow-[-12px_0_40px_rgba(15,23,42,0.18)] md:rounded-l-[28px] dark:bg-slate-900',
+          wide ? 'md:max-w-[720px]' : 'md:max-w-[560px]',
+        )}
       >
         {children}
       </aside>

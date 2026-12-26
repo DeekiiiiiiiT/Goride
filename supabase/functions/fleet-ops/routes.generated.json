@@ -1,7 +1,7 @@
 {
   "slug": "fleet-ops",
-  "generatedAt": "2026-12-26T11:20:51.181Z",
-  "routeCount": 305,
+  "generatedAt": "2026-12-26T11:56:06.337Z",
+  "routeCount": 307,
   "routes": [
     "DELETE ${ADMIN_CAT}/:id",
     "DELETE ${PREFIX}/rules/:id",
@@ -28,6 +28,8 @@
     "GET ${PREFIX}/lines",
     "GET ${PREFIX}/lines/:id",
     "GET ${PREFIX}/lines/:id/driver-options",
+    "GET ${PREFIX}/not-seen",
+    "GET ${PREFIX}/not-seen/lines",
     "GET ${PREFIX}/note",
     "GET ${PREFIX}/ops",
     "GET ${PREFIX}/ops-trend",

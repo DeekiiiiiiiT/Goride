@@ -6,7 +6,7 @@
  */
 import React from 'react';
 import { toast } from 'sonner';
-import { ArrowDownLeft, ArrowUpRight, Check, ClipboardList, Search, SlidersHorizontal, Sparkles, X, ListChecks } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Check, ClipboardList, Search, SlidersHorizontal, Sparkles, X, ListChecks, SearchX } from 'lucide-react';
 import {
   bankCardsService,
   type LineStatus,
@@ -49,6 +49,7 @@ export function TransactionsTab({
   onSelectingChange,
   onSuggested,
   acceptKey = 0,
+  notSeen = null,
 }: {
   period: SimplePeriod;
   accounts: MoneyAccount[];
@@ -63,6 +64,8 @@ export function TransactionsTab({
   onSuggested?: (s: { count: number; canAccept: boolean }) => void;
   /** Bumped by the phone ⋯ sheet's "Accept all suggested". */
   acceptKey?: number;
+  /** Driver payments no statement shows (F9): null when there is nothing to look at. */
+  notSeen?: { label: string; count: number; open: () => void } | null;
 }) {
   const onPhone = usePhoneFrame() !== null;
   const [account, setAccount] = React.useState('');
@@ -156,6 +159,15 @@ export function TransactionsTab({
           title={`${waitedLong[0]} payment${waitedLong[0] === 1 ? '' : 's'} to review ${waitedLong[0] === 1 ? 'is' : 'are'} over ${waitedLong[1]} days old`}
           actionLabel="Show payments to review"
           onAction={() => setFilter('to_review')}
+        />
+      ) : null}
+      {notSeen?.count ? (
+        <PhoneAlert
+          id="bank-not-seen"
+          tone="warning"
+          title={`${notSeen.count} driver payment${notSeen.count === 1 ? '' : 's'} not seen in the bank`}
+          actionLabel="Show them"
+          onAction={notSeen.open}
         />
       ) : null}
       {/* Account cards: slide sideways on a tablet, a grid on desktop. On a phone they are the Accounts tab. */}
@@ -320,6 +332,12 @@ export function TransactionsTab({
               </button>
             ) : null}
           </div>
+          {notSeen ? (
+            <button type="button" className={cn(btn.secondary, 'w-full sm:w-auto')} onClick={notSeen.open} data-testid="bc-not-seen-open">
+              <SearchX className="h-[18px] w-[18px] text-[#b45309] dark:text-amber-300" aria-hidden />
+              {notSeen.label}
+            </button>
+          ) : null}
           <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-8 sm:px-8 lg:mx-0 lg:px-0 [&::-webkit-scrollbar]:hidden" role="group" aria-label="Show">
             {FILTERS.map(([id, label]) => {
               const n = id ? counts?.[id] : s?.total;

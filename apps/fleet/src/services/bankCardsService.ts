@@ -158,6 +158,23 @@ export type DriverOptions =
       kept: Array<{ paymentId: string; driverName: string; kept: number; paidOn: string }>;
     };
 
+/** A payment logged by bank that the statements should show but don't (F9). */
+export type NotSeenPayment = {
+  kind: 'collect' | 'transfer' | 'payout';
+  id: string;
+  driverName: string;
+  /** Mondays, oldest first. */
+  weeks: string[];
+  amount: number;
+  paidOn: string;
+  reference: string | null;
+  /** A payout still waiting for the bank: linking also marks it cleared. */
+  waiting: boolean;
+  days: number;
+};
+/** The counts are of all of them; `items` holds the oldest 200. */
+export type NotSeen = { count: number; fromDrivers: number; toDrivers: number; items: NotSeenPayment[] };
+
 export type DriverTransferBody =
   | { paymentId: string }
   | { movementIds: string[] }
@@ -367,6 +384,10 @@ export const bankCardsService = {
   /** Money kept for a driver, sent back to them on this line. */
   driverReturn: (id: string, paymentId: string, seenKept: number) =>
     post<{ success: true }>(`/lines/${encodeURIComponent(id)}/driver-return`, { paymentId, seenKept }),
+  notSeen: () => call<{ data: NotSeen }>('/not-seen'),
+  /** Unlinked bank lines of exactly this amount (minus = money out), 45 days either side of the day. */
+  notSeenLines: (amount: number, day: string) =>
+    call<{ items: StatementLine[] }>(`/not-seen/lines?${new URLSearchParams({ amount: amount.toFixed(2), day }).toString()}`),
   cashLodged: (id: string) => post<{ success: true }>(`/lines/${encodeURIComponent(id)}/cash-lodged`, {}),
   restore: (id: string) => post<{ success: true }>(`/lines/${encodeURIComponent(id)}/restore`, {}),
   acceptSuggested: (ids: string[]) =>

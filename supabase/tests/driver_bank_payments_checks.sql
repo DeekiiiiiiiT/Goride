@@ -1,4 +1,4 @@
--- Driver bank payments, slices 1 to 3 (docs/plans/driver-bank-payments.md). Made-up company, drivers and money.
+-- Driver bank payments, slices 1 to 4 (docs/plans/driver-bank-payments.md). Made-up company, drivers and money.
 -- Everything is rolled back. Fails loudly on the first wrong answer.
 BEGIN;
 
@@ -73,7 +73,7 @@ SELECT pg_temp.must(NOT EXISTS (
 ), 'no app user has rights on driver money or bank accounts');
 SELECT pg_temp.must(NOT EXISTS (
   SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
-  WHERE p.proname IN ('svc_driver_pay_info', 'driver_pay_info', 'driver_open_owed', 'save_pay_account', 'save_driver_notice', 'decline_driver_notice', 'driver_pay_seen', 'lock_waiting_notice', 'svc_driver_money', 'svc_bank_driver_match_pool', 'svc_ensure_driver_codes', 'svc_finish_wallet_records', 'post_driver_transfer',
+  WHERE p.proname IN ('svc_driver_pay_info', 'driver_pay_info', 'driver_open_owed', 'save_pay_account', 'save_driver_notice', 'decline_driver_notice', 'driver_pay_seen', 'lock_waiting_notice', 'svc_driver_money', 'svc_bank_payments_not_seen', 'bank_payments_not_seen', 'svc_bank_driver_match_pool', 'svc_ensure_driver_codes', 'svc_finish_wallet_records', 'post_driver_transfer',
     'link_driver_transfer', 'unlink_driver_line', 'reverse_driver_transfer', 'use_kept_driver_money', 'give_back_kept_driver_money', 'clear_driver_payout', 'bank_driver_match_pool')
     AND (has_function_privilege('anon', p.oid, 'execute') OR has_function_privilege('authenticated', p.oid, 'execute'))
 ), 'no app user can run the money functions');
@@ -329,6 +329,63 @@ DELETE FROM fleet.driver_payment_notices WHERE driver_id = 'dbbb0000-0000-4000-8
 SELECT fleet.clean_left_driver_bank_accounts();
 SELECT pg_temp.must(pg_temp.acct('dbbb0000-0000-4000-8000-0000000000d1') IS NULL, '34i left 91 days ago and all settled: gone');
 SELECT pg_temp.must((pg_temp.acct()).account_number = '99999999', '34i a driver who never left keeps theirs');
+
+-- 23. "Not seen in the bank": its own company, so nothing above changes the answer.
+INSERT INTO public.organizations (id, name, owner_id) VALUES ('dbbb0000-0000-4000-8000-000000000009', 'Not Seen Check Fleet', 'dbbb0000-0000-4000-8000-0000000000c1');
+INSERT INTO fleet.drivers (id, organization_id, name, legacy_kv_id, payload_json) VALUES ('dbn-ana', 'dbbb0000-0000-4000-8000-000000000009', 'Ana Test', 'driver:dbn-ana', '{"driverId":"dbn-ana-old"}');
+CREATE FUNCTION pg_temp.ns() RETURNS jsonb LANGUAGE sql AS $$ SELECT public.svc_bank_payments_not_seen('dbbb0000-0000-4000-8000-000000000009') $$;
+CREATE FUNCTION pg_temp.ns_acct(p_n int, p_kind text DEFAULT 'bank') RETURNS void LANGUAGE sql AS $$
+  INSERT INTO fleet.money_accounts (id, organization_id, kind, bank_name, nickname) VALUES (('dbbb0000-0000-4000-8000-0000000009a' || p_n)::uuid, 'dbbb0000-0000-4000-8000-000000000009', p_kind, 'Test Bank', 'Acct ' || p_n);
+$$;
+CREATE FUNCTION pg_temp.ns_file(p_n int, p_from date, p_to date) RETURNS void LANGUAGE sql AS $$
+  INSERT INTO fleet.statement_uploads (organization_id, account_id, file_name, file_sha256, format, period_from, period_to)
+  VALUES ('dbbb0000-0000-4000-8000-000000000009', ('dbbb0000-0000-4000-8000-0000000009a' || p_n)::uuid, 'f.csv', gen_random_uuid()::text, 'csv', p_from, p_to);
+$$;
+CREATE FUNCTION pg_temp.ns_move(p_n int, p_kind text, p_day date, p_method text DEFAULT 'Bank Transfer', p_status text DEFAULT 'posted', p_approval text DEFAULT 'none', p_driver text DEFAULT 'dbn-ana', p_week date DEFAULT '2026-10-26') RETURNS void LANGUAGE sql AS $$
+  INSERT INTO ledger.settlement_movements (id, organization_id, driver_id, period_anchor, kind, amount_minor, method, idempotency_key, status, approval_state, metadata)
+  VALUES (('dbbb0000-0000-4000-8000-0000000009' || p_n)::uuid, 'dbbb0000-0000-4000-8000-000000000009', p_driver, p_week, p_kind, p_n * 100, p_method, 'ns-' || p_n, p_status, p_approval, jsonb_build_object('paidOn', p_day));
+$$;
+SELECT pg_temp.ns_move(10, 'collect', '2026-11-01');
+SELECT pg_temp.must(pg_temp.ns() ->> 'count' = '0', '23 no bank account: nothing is missing');
+SELECT pg_temp.ns_acct(1);
+SELECT pg_temp.must(pg_temp.ns() ->> 'count' = '0', '23 no statement: nothing is missing');
+SELECT pg_temp.ns_file(1, '2026-11-01', '2026-11-10');
+SELECT pg_temp.must(pg_temp.ns() ->> 'count' = '0', '23 day 9: not listed yet');
+SELECT pg_temp.ns_file(1, '2026-11-12', '2026-11-30');
+SELECT pg_temp.must(pg_temp.ns() ->> 'count' = '0', '23 a one-day gap in the statements: not listed');
+SELECT pg_temp.ns_file(1, '2026-11-11', '2026-11-11');
+SELECT pg_temp.must(pg_temp.ns() ->> 'count' = '1' AND pg_temp.ns() -> 'items' -> 0 @> '{"kind":"collect","driverName":"Ana Test","amountMinor":1000,"paidOn":"2026-11-01","weeks":["2026-10-26"],"waiting":false}'
+  AND (pg_temp.ns() -> 'items' -> 0 ->> 'days')::int = (now() AT TIME ZONE 'America/Jamaica')::date - '2026-11-01'::date, '23 covered with no gap, over three files: listed');
+SELECT pg_temp.ns_acct(2);
+SELECT pg_temp.must(pg_temp.ns() ->> 'count' = '0', '23 a second account without a statement: not listed');
+UPDATE fleet.money_accounts SET is_active = false WHERE id = 'dbbb0000-0000-4000-8000-0000000009a2';
+SELECT pg_temp.must(pg_temp.ns() ->> 'count' = '1', '23 an account no longer used does not count');
+UPDATE fleet.money_accounts SET is_active = true WHERE id = 'dbbb0000-0000-4000-8000-0000000009a2';
+SELECT pg_temp.ns_file(2, '2026-10-01', '2026-11-11');
+SELECT pg_temp.ns_acct(3, 'card');
+SELECT pg_temp.must(pg_temp.ns() ->> 'count' = '1', '23 both accounts covered; a card needs no statement');
+SELECT pg_temp.ns_file(2, '2026-11-12', '2026-11-30');
+SELECT pg_temp.ns_move(11, 'collect', '2026-11-02', 'Cash'), pg_temp.ns_move(12, 'collect', '2026-11-02', NULL),
+  pg_temp.ns_move(13, 'pay', '2026-11-03', 'Bank Transfer', 'posted', 'none', 'dbn-ana-old', '2026-11-02'), pg_temp.ns_move(14, 'pay', '2026-11-04', 'Bank Transfer', 'pending', 'pending', 'dbn-ana', '2026-11-09'),
+  pg_temp.ns_move(15, 'pay', '2026-11-05', 'Bank Transfer', 'pending'), pg_temp.ns_move(16, 'pay', '2026-11-06', 'Cash'),
+  pg_temp.ns_move(17, 'collect', '2026-11-07', 'Bank Transfer', 'void'), pg_temp.ns_move(18, 'collect', '2026-11-08'), pg_temp.ns_move(19, 'reverse', '2026-11-08'), pg_temp.ns_move(20, 'collect', '2026-11-21');
+UPDATE ledger.settlement_movements SET reverses_movement_id = 'dbbb0000-0000-4000-8000-000000000918' WHERE id = 'dbbb0000-0000-4000-8000-000000000919';
+SELECT pg_temp.must((SELECT string_agg(x ->> 'amountMinor', ',') FROM jsonb_array_elements(pg_temp.ns() -> 'items') x) = '1000,1300,1500', '23 not cash, not reversed, not waiting for approval, not too new; oldest first');
+SELECT pg_temp.must(pg_temp.ns() @> '{"count":3,"fromDrivers":1,"toDrivers":2}' AND pg_temp.ns() -> 'items' -> 1 @> '{"kind":"payout","driverName":"Ana Test"}' AND pg_temp.ns() -> 'items' -> 2 @> '{"waiting":true}', '23 counts, a second driver id, a payout still waiting');
+-- Found and linked: gone. Unlinked: back.
+INSERT INTO fleet.statement_lines (id, organization_id, account_id, upload_id, posted_on, description, display_text, amount, fingerprint, kind, status)
+SELECT v.id::uuid, 'dbbb0000-0000-4000-8000-000000000009', 'dbbb0000-0000-4000-8000-0000000009a1', (SELECT id FROM fleet.statement_uploads WHERE organization_id = 'dbbb0000-0000-4000-8000-000000000009' LIMIT 1), '2026-11-20', 'X', 'X', v.amt, v.id, 'other_in', 'to_review'
+FROM (VALUES ('dbbb0000-0000-4000-8000-0000000009b1', 10), ('dbbb0000-0000-4000-8000-0000000009b2', -13)) v(id, amt);
+SELECT public.svc_driver_money('link_transfer', '{"org":"dbbb0000-0000-4000-8000-000000000009","lineId":"dbbb0000-0000-4000-8000-0000000009b1","movementIds":["dbbb0000-0000-4000-8000-000000000910"]}');
+SELECT public.svc_driver_money('clear_payout', '{"org":"dbbb0000-0000-4000-8000-000000000009","lineId":"dbbb0000-0000-4000-8000-0000000009b2","movementId":"dbbb0000-0000-4000-8000-000000000913"}');
+SELECT pg_temp.must(pg_temp.ns() @> '{"count":1,"fromDrivers":0,"toDrivers":1}', '23 found and linked: off the list');
+SELECT public.svc_driver_money('unlink_line', '{"org":"dbbb0000-0000-4000-8000-000000000009","lineId":"dbbb0000-0000-4000-8000-0000000009b1"}');
+SELECT pg_temp.must(pg_temp.ns() @> '{"count":2,"fromDrivers":1}', '23 unlinked again: back on the list');
+-- One transfer over two weeks is one payment.
+INSERT INTO fleet.driver_payments (id, organization_id, driver_id, amount_minor, kept_minor, paid_on, source, source_id) VALUES
+  ('dbbb0000-0000-4000-8000-0000000009d1', 'dbbb0000-0000-4000-8000-000000000009', 'dbn-ana', 5000, 5000, '2026-11-02', 'notice', 'ns');
+SELECT pg_temp.must(pg_temp.ns() @> '{"count":3,"fromDrivers":2}' AND EXISTS (SELECT 1 FROM jsonb_array_elements(pg_temp.ns() -> 'items') x WHERE x @> '{"kind":"transfer","amountMinor":5000,"weeks":[]}'), '23 a transfer the driver told about is one payment, kept money included');
+SELECT pg_temp.must(public.svc_bank_payments_not_seen('dbbb0000-0000-4000-8000-000000000001') ->> 'count' = '0', '23 another company sees none of it');
 
 SET CONSTRAINTS ALL IMMEDIATE;
 SELECT 'driver bank payments checks passed' AS result;

@@ -66,7 +66,7 @@ import {
 } from "./bank_driver_lines.ts";
 import { payAccountError, readPayAccount, savePayAccount } from "./pay_account.ts";
 import { clearPayout, driverMoney, otherMoneyIds, type MoneyContext } from "./settlement_money_actions.ts";
-import { SettlementCommandError, toMinor } from "./settlement_commands.ts";
+import { fromMinor, SettlementCommandError, toMinor } from "./settlement_commands.ts";
 
 const PREFIX = `${OPS_HTTP_PREFIX}/bank-cards`;
 const VIEW = ["transactions.view", "expenses.view"] as const;
@@ -929,6 +929,40 @@ export function registerBankCardsRoutes(app: Hono) {
     });
     if (error) throw new Error(`summary: ${error.message}`);
     return c.json({ data });
+  }));
+
+  /** Bank payments logged with drivers that every statement should show but none does (F9). */
+  app.get(`${PREFIX}/not-seen`, ...view, guard(async (c, orgId) => {
+    const { data, error } = await getServiceClient().rpc("svc_bank_payments_not_seen", { p_org: orgId });
+    if (error) throw new Error(`not seen: ${error.message}`);
+    const r = data as { count: number; fromDrivers: number; toDrivers: number; items: Row[] };
+    return c.json({ data: { ...r, items: r.items.map(({ amountMinor, ...x }) => ({ ...x, amount: fromMinor(Number(amountMinor)) })) } });
+  }));
+
+  /** "Find it": bank lines of exactly this amount, 45 days either side, that are not linked to anything. */
+  app.get(`${PREFIX}/not-seen/lines`, ...edit, guard(async (c, orgId) => {
+    const amount = Number(c.req.query("amount"));
+    const day = String(c.req.query("day") || "");
+    if (!Number.isFinite(amount) || amount === 0 || !YMD.test(day)) return bad(c, "amount and day are required");
+    // Driver money goes through a bank account, never a card.
+    const banks = (await loadAccounts(orgId)).filter((a) => a.kind === "bank").map((a) => String(a.id));
+    if (!banks.length) return c.json({ items: [] });
+    const { data, error } = await fleet()
+      .from("fleet_statement_lines")
+      .select(LINE_COLUMNS)
+      .eq("organization_id", orgId)
+      .eq("amount", round2(amount))
+      .in("account_id", banks)
+      .in("status", ["to_review", "suggested", "not_business", "income"])
+      .is("link_id", null)
+      .gte("posted_on", addDays(day, -45))
+      .lte("posted_on", addDays(day, 45))
+      .order("posted_on", { ascending: true })
+      .limit(100);
+    if (error) throw new Error(error.message);
+    const far = (r: Row) => Math.abs(Date.parse(String(r.posted_on)) - Date.parse(day));
+    const rows = ((data || []) as Row[]).sort((a, b) => far(a) - far(b));
+    return c.json({ items: rows.map((r) => toClientLine(r)) });
   }));
 
   const lineAction = (fn: (c: Context, orgId: string, line: Row, body: Row) => Promise<Response>) =>

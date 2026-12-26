@@ -4,7 +4,7 @@
  * Tabs: Transactions · Deposits · Statements · Accounts.
  */
 import React from 'react';
-import { Landmark, MoreHorizontal, Plus, RefreshCw, Sparkles, Upload } from 'lucide-react';
+import { Landmark, MoreHorizontal, SearchX, Plus, RefreshCw, Sparkles, Upload } from 'lucide-react';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { periodFor, type SimplePeriod } from '../simple/DateFilter';
 import { PeriodWeekDropdown } from '../../ui/PeriodWeekDropdown';
@@ -13,12 +13,13 @@ import { useExpenseHubFlag } from '../../../hooks/useExpenseHub';
 import { cn } from '../../ui/utils';
 import { BusinessFinanceStrip } from '../../fleet-financials/settlements/settlementsLook';
 import type { MoneyAccount } from '../../../services/bankCardsService';
-import { useAccounts, useRefreshBankCards } from './bankCardsData';
+import { useAccounts, useNotSeen, useRefreshBankCards } from './bankCardsData';
 import { TransactionsTab } from './TransactionsTab';
 import { DepositsTab } from './DepositsTab';
 import { StatementsTab } from './StatementsTab';
 import { AccountDialog, AccountsTab } from './AccountsTab';
 import { LinePanel } from './LinePanel';
+import { NotSeenPanel } from './NotSeenPanel';
 import { UploadWizard } from './UploadWizard';
 import { BcSheet, bc, btn, headingFont } from './bcLook';
 import { BarIcon, NotOnPhone, PhoneActions, PhoneFixed, PhoneFooter, PhonePartsOff, usePhoneFrame } from '../../phone/PhoneFrame';
@@ -86,6 +87,13 @@ export function BankCardsPage({
   const [suggested, setSuggested] = React.useState<{ count: number; canAccept: boolean }>({ count: 0, canAccept: false });
   const [acceptKey, setAcceptKey] = React.useState(0);
 
+  // F9: shown when there is one, or when Roam couldn't tell (the panel then offers Try again).
+  const notSeen = useNotSeen();
+  const [notSeenOpen, setNotSeenOpen] = React.useState(false);
+  const notSeenCount = notSeen.data?.count ?? 0;
+  const showNotSeen = notSeenCount > 0 || notSeen.isError;
+  const notSeenLabel = `Not seen in the bank${notSeenCount ? ` (${notSeenCount})` : ''}`;
+
   const refresh = () => {
     refreshAll();
     setRefreshKey((k) => k + 1);
@@ -108,6 +116,7 @@ export function BankCardsPage({
     setMoreOpen(false);
     fn();
   };
+  const openDriverWeek = (week: string) => onNavigate?.('week-reconciliation', { weekKey: week, step: 'settlement_preview', line: 'rideshare' });
   const showPill = canEdit && !(tab === 'transactions' && (selecting || firstVisit));
 
   return (
@@ -237,6 +246,7 @@ export function BankCardsPage({
               onSelectingChange={setSelecting}
               onSuggested={setSuggested}
               acceptKey={acceptKey}
+              notSeen={showNotSeen ? { label: notSeenLabel, count: notSeenCount, open: () => setNotSeenOpen(true) } : null}
             />
           )
         ) : null}
@@ -296,6 +306,12 @@ export function BankCardsPage({
                 Upload statement
               </button>
             ) : null}
+            {tab === 'transactions' && !firstVisit && showNotSeen ? (
+              <button type="button" className={cn(btn.secondary, 'w-full !justify-start')} onClick={fromMore(() => setNotSeenOpen(true))}>
+                <SearchX className="h-[18px] w-[18px]" aria-hidden />
+                {notSeenLabel}
+              </button>
+            ) : null}
             {tab === 'transactions' && suggested.canAccept && suggested.count > 0 ? (
               <button type="button" className={cn(btn.secondary, 'w-full !justify-start')} onClick={fromMore(() => setAcceptKey((k) => k + 1))}>
                 <Sparkles className="h-[18px] w-[18px]" aria-hidden />
@@ -333,9 +349,22 @@ export function BankCardsPage({
               setFocusWeek(week);
               setTab('deposits');
             },
-            openDriverWeek: (week) => onNavigate?.('week-reconciliation', { weekKey: week, step: 'settlement_preview', line: 'rideshare' }),
+            openDriverWeek,
             goTo: (page) => onNavigate?.(page),
           }}
+        />
+      ) : null}
+      {notSeenOpen ? (
+        <NotSeenPanel
+          accounts={accounts}
+          canEdit={canEdit}
+          onClose={() => setNotSeenOpen(false)}
+          onChanged={refresh}
+          onOpenLine={(id) => {
+            setNotSeenOpen(false);
+            setLineId(id);
+          }}
+          onOpenWeek={openDriverWeek}
         />
       ) : null}
       {billId ? (

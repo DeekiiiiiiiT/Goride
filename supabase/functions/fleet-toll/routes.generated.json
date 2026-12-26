@@ -1,6 +1,6 @@
 {
   "slug": "fleet-toll",
-  "generatedAt": "2026-12-26T11:20:51.122Z",
+  "generatedAt": "2026-12-26T11:56:06.260Z",
   "routeCount": 37,
   "routes": [
     "DELETE /toll-plazas/:id",
