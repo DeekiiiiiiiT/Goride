@@ -1,0 +1,20 @@
+# The privacy page: the Roam Plug part
+
+What goes on https://roamenterprise.co/privacy once the owner says yes. The page itself: `apps/enterprise/src/pages/PrivacyPage.tsx`.
+
+
+**Without an account.** You can look around Roam Plug without signing in. We don't ask who you are.
+
+**Where you are.** If you allow it, the app uses your location while it is open, never in the background. To find what is near you, it sends us only a rough position, to about 1 km, and we don't keep it with your account. When you add a place, we keep the exact spot you put on the map and how good your phone's location was. When you log fuel with location on, we keep exactly where you were, to match the gas station. If you share where you are, it goes only to who you choose.
+
+**What we keep with your account.** Your name and email; your vehicle's make, model, year, colour, plate, chassis and engine numbers, and when its papers end; your odometer readings, fuel, service and reminders, with where you filled up and any receipt photo you add; what you save; and the places, prices, routes and problems you send us. We don't collect your contacts or card details.
+
+**Photos of your papers and odometer.** To read them, we send the photo to a reading service, Google or OpenAI. We keep the details, never the picture.
+
+**What we count.** When you look for a car part or open a parts shop, we count it without your name, as section 5 says.
+
+**Why.** To run the app for you, and to keep its places and fares right. We don't sell your information or use it for ads.
+
+**Who sees it.** Roam staff check the places, routes and problems you send before anyone else can see them. The price per litre from a fuel log can be shown to everyone as that station's price, without your name and without a staff check. A place or stand we add, with its photo, is then open to everyone, without your name. Companies that host our data and send our emails handle it for us. Maps come from OpenStreetMap, which sees your internet address and the area on the map. Google, Apple or Waze handle directions you open with them, and Google or Apple handle signing in with them.
+
+**Your copy, and deleting your account.** In the app: Me, then Privacy, then Download my data or Delete my account. Without the app: sign in at roamplug.app and do the same, or email the privacy email from the address on your account. We delete your sign-in, your vehicle, your records, what you saved and the photos you sent. Places and stands we already added to the map stay, with their photo, without your name.

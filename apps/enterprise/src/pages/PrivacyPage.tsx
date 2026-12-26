@@ -22,6 +22,7 @@ export function PrivacyPage() {
             <li><a href="#sharing" className="text-rides-blue hover:underline">3. Data Sharing</a></li>
             <li><a href="#rights" className="text-rides-blue hover:underline">4. Your Rights</a></li>
             <li><a href="#plug-partners" className="text-rides-blue hover:underline">5. Roam Plug Partners (auto parts stores)</a></li>
+            <li><a href="#plug" className="text-rides-blue hover:underline">6. Roam Plug</a></li>
           </ul>
         </section>
 
@@ -124,7 +125,7 @@ export function PrivacyPage() {
             </div>
           </section>
 
-          <section id="plug-partners" className="scroll-mt-32 pb-12">
+          <section id="plug-partners" className="scroll-mt-32">
             <h2 className="mb-6 text-2xl font-semibold text-haul-indigo">5. Roam Plug Partners (auto parts stores)</h2>
             <div className="space-y-4 text-lg leading-relaxed text-fleet-slate">
               <p>
@@ -173,6 +174,44 @@ export function PrivacyPage() {
               <p>
                 <strong>Closed stores.</strong> A business you close is deleted 12 months later, with its sales and
                 stock records. We email its owners 30 days before.
+              </p>
+            </div>
+          </section>
+
+          <section id="plug" className="scroll-mt-32 pb-12">
+            <h2 className="mb-6 text-2xl font-semibold text-haul-indigo">6. Roam Plug</h2>
+            <div className="space-y-4 text-lg leading-relaxed text-fleet-slate">
+              <p>
+                <strong>Without an account.</strong> You can look around Roam Plug without signing in. We don&apos;t ask who you are.
+              </p>
+              <p>
+                <strong>Where you are.</strong> If you allow it, the app uses your location while it is open, never in the background. To find what is near you, it sends us only a rough position, to about 1 km, and we don&apos;t keep it with your account. When you add a place, we keep the exact spot you put on the map and how good your phone&apos;s location was. When you log fuel with location on, we keep exactly where you were, to match the gas station. If you share where you are, it goes only to who you choose.
+              </p>
+              <p>
+                <strong>What we keep with your account.</strong> Your name and email; your vehicle&apos;s make, model, year, colour, plate, chassis and engine numbers, and when its papers end; your odometer readings, fuel, service and reminders, with where you filled up and any receipt photo you add; what you save; and the places, prices, routes and problems you send us. We don&apos;t collect your contacts or card details.
+              </p>
+              <p>
+                <strong>Photos of your papers and odometer.</strong> To read them, we send the photo to a reading service, Google or OpenAI. We keep the details, never the picture.
+              </p>
+              <p>
+                <strong>What we count.</strong> When you look for a car part or open a parts shop, we count it
+                without your name, as section 5 says.
+              </p>
+              <p>
+                <strong>Why.</strong> To run the app for you, and to keep its places and fares right. We don&apos;t sell your information or use it for ads.
+              </p>
+              <p>
+                <strong>Who sees it.</strong> Roam staff check the places, routes and problems you send before anyone else can see them. The price per litre from a fuel log can be shown to everyone as that station&apos;s price, without your name and without a staff check. A place or stand we add, with its photo, is then open to everyone, without your name. Companies that host our data and send our emails handle it for us. Maps come from OpenStreetMap, which sees your internet address and the area on the map. Google, Apple or Waze handle directions you open with them, and Google or Apple handle signing in with them.
+              </p>
+              <p>
+                <strong>Your copy, and deleting your account.</strong> In the app: Me, then Privacy, then
+                Download my data or Delete my account. Without the app: sign in at{' '}
+                <a href="https://roamplug.app/#/me/privacy" className="text-rides-blue underline">roamplug.app</a>{' '}
+                and do the same, or email{' '}
+                <a href={`mailto:${ROAM_LEGAL.privacyContactEmail}?subject=Delete%20my%20Roam%20Plug%20account`} className="break-words text-rides-blue underline">{ROAM_LEGAL.privacyContactEmail}</a>{' '}
+                from the address on your account. We delete your sign-in, your vehicle, your records, what you
+                saved and the photos you sent. Places and stands we already added to the map
+                stay, with their photo, without your name.
               </p>
             </div>
           </section>
