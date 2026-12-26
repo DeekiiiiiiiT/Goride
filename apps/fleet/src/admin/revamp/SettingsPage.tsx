@@ -10,6 +10,7 @@ import {
   mergeSettings,
   type AnnouncementSettings,
   type AnnouncementType,
+  type AppUpdateSettings,
   type FleetProductSettings,
   type RegistrationMode,
   type SecurityPolicies,
@@ -103,6 +104,7 @@ const TABS: Array<{ id: SettingsTab; label: string }> = [
   { id: 'sign-up', label: 'Sign-up' },
   { id: 'security', label: 'Security' },
   { id: 'announcements', label: 'Announcements' },
+  { id: 'app-version', label: 'App version' },
 ];
 
 export function SettingsPage({ token, tab, go }: { token: string; tab: SettingsTab; go: (r: AdminRoute) => void }) {
@@ -208,6 +210,7 @@ export function SettingsPage({ token, tab, go }: { token: string; tab: SettingsT
           {tab === 'sign-up' ? <SignUpTab s={settings} set={set} /> : null}
           {tab === 'security' ? <SecurityTab s={settings} setSec={setSec} token={token} /> : null}
           {tab === 'announcements' ? <AnnouncementsTab s={settings} setAnn={setAnn} /> : null}
+          {tab === 'app-version' ? <AppVersionTab s={settings} set={set} /> : null}
           <p className="mt-6 flex items-center gap-2 text-[13px] text-[#64748b]">
             <Icon name="info" className="text-[18px]" />
             Saving changes it for every company.{settings.updatedAt ? ` Last saved ${dateLabel(settings.updatedAt)}.` : ''}
@@ -301,6 +304,41 @@ function GeneralTab({ s, set }: { s: Settings; set: SetFn }) {
             </li>
           ))}
         </ul>
+      </Card>
+    </div>
+  );
+}
+
+/** Who must update, and what the update panel says is new. Only for the app from Google Play; the website updates itself. */
+function AppVersionTab({ s, set }: { s: Settings; set: SetFn }) {
+  const app: AppUpdateSettings = s.appUpdate ?? { minBuild: null, whatsNew: [], whatsNewBuild: null };
+  const change = (patch: Partial<AppUpdateSettings>) => set('appUpdate', { ...app, ...patch });
+  const code = (text: string) => Number(text.replace(/\D/g, '').slice(0, 6)) || null;
+  return (
+    <div className="grid gap-6 lg:grid-cols-2">
+      <Card title="Must update" titleIcon={<IconCircle tone="amber" icon="system_update" size={32} />} className="self-start">
+        <Field label="Oldest version allowed" help="The Android version code, like 12. Phones below it must update. Empty: any version.">
+          <input inputMode="numeric" className={cx(inputCls, 'max-w-[200px]')} value={app.minBuild ?? ''} placeholder="Any version" onChange={(e) => change({ minBuild: code(e.target.value) })} />
+        </Field>
+      </Card>
+      <Card title="What's new" titleIcon={<IconCircle tone="teal" icon="auto_awesome" size={32} />}>
+        <div className="space-y-5">
+          <div className="space-y-2">
+            {[0, 1, 2].map((i) => (
+              <input
+                key={i}
+                aria-label={`What's new, line ${i + 1}`}
+                maxLength={40}
+                className={inputCls}
+                value={app.whatsNew[i] ?? ''}
+                onChange={(e) => change({ whatsNew: [0, 1, 2].map((n) => (n === i ? e.target.value : app.whatsNew[n] ?? '')) })}
+              />
+            ))}
+          </div>
+          <Field label="New in version" help="Only phones older than this version see the lines.">
+            <input inputMode="numeric" className={cx(inputCls, 'max-w-[200px]')} value={app.whatsNewBuild ?? ''} onChange={(e) => change({ whatsNewBuild: code(e.target.value) })} />
+          </Field>
+        </div>
       </Card>
     </div>
   );

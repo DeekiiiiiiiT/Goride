@@ -112,8 +112,11 @@ function defaultFleetProductSettings(
   };
 }
 
+/** The apps that ask people to update. */
+export const HAS_APP_UPDATE = new Set<string>(["driver", "fleet"]);
+
 /**
- * Roam Driver's update rules, set in Driver Admin. `minBuild` = the oldest Android build that may keep working;
+ * Roam Driver's and Roam Fleet's update rules, set in each app's Admin. `minBuild` = the oldest Android build that may keep working;
  * `whatsNew` is shown to phones older than `whatsNewBuild`, so old news never comes back with a later release.
  */
 export type AppUpdateRules = { minBuild: number | null; whatsNew: string[]; whatsNewBuild: number | null };
@@ -445,7 +448,7 @@ export function buildPlatformStatusPayload(
     },
   };
 
-  if (segment === "driver") payload.appUpdate = cleanAppUpdateRules(settings.appUpdate);
+  if (HAS_APP_UPDATE.has(segment)) payload.appUpdate = cleanAppUpdateRules(settings.appUpdate);
 
   if (isProductLine) {
     payload.enabledBusinessTypes = settings.enabledBusinessTypes || {

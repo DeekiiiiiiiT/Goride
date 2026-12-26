@@ -144,6 +144,7 @@ import {
   getPlatformSettingsCached,
   invalidatePlatformSettingsCache,
   cleanAppUpdateRules,
+  HAS_APP_UPDATE,
   getSegmentSettingsSummary,
   getLatestSettingsUpdatedAt,
   platformSettingsKvKey,
@@ -14100,7 +14101,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
         }
         settings.platformFeeRate = rate;
       }
-      if (segment === "driver") settings.appUpdate = cleanAppUpdateRules(settings.appUpdate);
+      if (HAS_APP_UPDATE.has(segment)) settings.appUpdate = cleanAppUpdateRules(settings.appUpdate);
       // GCT rates live in Accounting engine — strip any legacy tax blob on global save
       if (segment === "global" && "tax" in settings) {
         delete settings.tax;

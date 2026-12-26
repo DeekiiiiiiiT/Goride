@@ -9,7 +9,7 @@ export type GasCardsView = 'summary' | 'upload' | 'imports' | 'settings' | 'log'
 export type GasTab = 'history' | 'by-hand' | 'setup';
 const GAS_VIEWS: GasCardsView[] = ['summary', 'upload', 'imports', 'settings', 'log', 'fleets', 'payments', 'login', 'fee', 'updates', 'history', 'by-hand', 'setup'];
 
-export type SettingsTab = 'general' | 'features' | 'sign-up' | 'security' | 'announcements';
+export type SettingsTab = 'general' | 'features' | 'sign-up' | 'security' | 'announcements' | 'app-version';
 
 export type AdminRoute =
   | { page: 'overview' }
@@ -29,7 +29,7 @@ export type AdminRoute =
 export type MenuPage = Exclude<AdminRoute['page'], 'company' | 'storage'>;
 
 const COMPANY_TABS: CompanyTab[] = ['overview', 'people', 'cars', 'activity'];
-const SETTINGS_TABS: SettingsTab[] = ['general', 'features', 'sign-up', 'security', 'announcements'];
+const SETTINGS_TABS: SettingsTab[] = ['general', 'features', 'sign-up', 'security', 'announcements', 'app-version'];
 
 export function parseAdminPath(pathname: string): AdminRoute {
   const parts = pathname.replace(/\/+$/, '').split('/').filter(Boolean);

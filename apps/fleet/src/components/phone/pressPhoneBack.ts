@@ -29,6 +29,8 @@ export function pressPhoneBack(doc: Document = document): boolean {
     .reduce<Element | null>((best, el) => (!best || layerOf(el) >= layerOf(best) ? el : best), null);
   const cover = [...doc.querySelectorAll('[data-busy-cover]')].find(shown);
   if (cover && (!top || layerOf(cover) >= layerOf(top))) return true;
+  // Nothing to close and nothing behind it to use ("Update to keep going"): Back leaves the app.
+  if (top?.hasAttribute('data-back-leaves')) return false;
   if (top) {
     const out = last(top, BACK) ?? last(top, CLOSE);
     if (out) out.click();
