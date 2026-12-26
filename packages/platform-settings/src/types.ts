@@ -110,6 +110,8 @@ export interface FleetProductSettings {
   welcomeEmailMessage: string;
   securityPolicies: SecurityPolicies;
   announcement: AnnouncementSettings;
+  /** Fleet only. */
+  appUpdate?: AppUpdateSettings;
   updatedAt?: string;
 }
 
@@ -122,7 +124,7 @@ export interface GlobalPlatformSettings {
   updatedAt?: string;
 }
 
-/** Roam Driver only: which phones must update, and what the update panel says is new. */
+/** Roam Driver and Roam Fleet: which phones must update, and what the update panel says is new. */
 export interface AppUpdateSettings {
   /** Oldest Android build that may keep working; null = nobody is made to update. */
   minBuild: number | null;

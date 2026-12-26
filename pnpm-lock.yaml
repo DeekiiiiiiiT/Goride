@@ -1232,6 +1232,9 @@ importers:
       '@capacitor/status-bar':
         specifier: ^7.0.6
         version: 7.0.6(@capacitor/core@7.6.5)
+      '@capawesome/capacitor-app-update':
+        specifier: 7.0.1
+        version: 7.0.1(@capacitor/core@7.6.5)
       '@google/generative-ai':
         specifier: '*'
         version: 0.24.1

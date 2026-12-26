@@ -56,3 +56,11 @@ Deno.test("update rules from Driver Admin: whole build numbers and three short l
   });
   assertEquals(cleanAppUpdateRules({ minBuild: -1, whatsNewBuild: 4.5, whatsNew: "x" }), { minBuild: null, whatsNew: [], whatsNewBuild: null });
 });
+
+Deno.test("phones read the update rules of Roam Driver and Roam Fleet only", async () => {
+  const { buildPlatformStatusPayload } = await import("./platform_settings.ts");
+  const saved = { appUpdate: { minBuild: 12, whatsNew: ["Bank payments"], whatsNewBuild: 13 } };
+  assertEquals(buildPlatformStatusPayload("fleet", saved).appUpdate, saved.appUpdate);
+  assertEquals(buildPlatformStatusPayload("driver", saved).appUpdate, saved.appUpdate);
+  assertEquals("appUpdate" in buildPlatformStatusPayload("rides", saved), false);
+});

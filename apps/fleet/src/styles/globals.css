@@ -511,3 +511,8 @@ body,
   .phone-cards tbody td:last-child { margin-left: auto; }
   .phone-cards td[data-label]::before { content: attr(data-label) ": "; text-transform: none; color: #64748b; }
 }
+
+/* Update panel: the ring draws itself once. */
+.fleet-update-sweep { stroke-dasharray: 1; animation: fleet-update-sweep 0.9s ease-out; }
+@keyframes fleet-update-sweep { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .fleet-update-sweep { animation: none; } }

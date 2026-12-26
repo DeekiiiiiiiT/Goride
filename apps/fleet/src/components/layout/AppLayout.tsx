@@ -8,6 +8,7 @@ import { Toaster } from 'sonner';
 import { useIsCompact, useIsMobile } from '../ui/use-mobile';
 import { AnnouncementBanner } from './AnnouncementBanner';
 import { AccountMenu, AppTopNav } from './AppTopNav';
+import { AppUpdateGate } from './AppUpdateGate';
 import { OfflineBanner } from './OfflineBanner';
 import { FleetFooter, FleetStatusStrip } from './FleetChrome';
 import { PhoneFrameProvider, usePhoneShell } from '../phone/PhoneFrame';
@@ -110,6 +111,7 @@ function AppShell({ children, currentPage, onNavigate, onLogout }: AppLayoutProp
           ) : null}
         </main>
       </div>
+      <AppUpdateGate home={currentPage === 'dashboard'} />
       <DeleteAccountDialog
         open={deleteOpen}
         onOpenChange={setDeleteOpen}

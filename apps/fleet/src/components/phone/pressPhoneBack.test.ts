@@ -43,6 +43,12 @@ describe('the phone Back button', () => {
     expect(taps).toEqual([]);
   });
 
+  it('leaves the app from a screen that says so, and touches nothing behind it', () => {
+    const taps = page(`<button id="back" aria-label="Back"></button><div role="dialog" data-back-leaves=""></div>${nav('trips')}`);
+    expect(pressPhoneBack()).toBe(false);
+    expect(taps).toEqual([]);
+  });
+
   it('uses the Back arrow of a full-screen dialog', () => {
     const taps = page(`<button id="page" aria-label="Back"></button><div role="dialog"><button id="inside" aria-label="Back"></button></div>`);
     expect(pressPhoneBack()).toBe(true);
