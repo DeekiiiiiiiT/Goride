@@ -82,6 +82,12 @@ begin
     update places.place p set address = coalesce(nullif(btrim(p.address), ''), nullif(btrim(p_stand ->> 'how'), '')), attributes = v_facts || coalesce(p.attributes, '{}'::jsonb)
       where p.id = v_into and p.country = p_country and places.is_stand(p.place_type) and p.status in ('verified', 'pending', 'learnt') returning p.id into v_id;
     if v_id is null then raise exception using errcode = 'PT409', message = 'That stand is gone. Send it again'; end if;
+    -- Their own stand, saved a moment ago without the phone hearing back, and put right since: what they say now counts.
+    if coalesce((p_stand ->> 'mend')::boolean, false) then
+      update places.place p set name = p_stand ->> 'name', lat = (p_stand ->> 'lat')::double precision, lng = (p_stand ->> 'lng')::double precision, address = nullif(btrim(p_stand ->> 'how'), ''), attributes = (coalesce(p.attributes, '{}'::jsonb) - array['park', 'opening', 'photo_key', 'photo2_key']) || v_facts
+        where p.id = v_id and exists (select 1 from places.stand_survey s where s.place_id = p.id and s.made_by = p_actor and s.sent ->> 'into' is null);
+      if not exists (select 1 from places.place where id = v_id and country = p_country) then raise exception using errcode = 'PT400', message = 'That pin is outside the country'; end if;
+    end if;
     -- Staff are standing at it, so it is checked.
     update places.place set status = 'verified', pin_state = 'confirmed', verified_at = now(), verified_by = p_actor where id = v_id and status <> 'verified';
   else

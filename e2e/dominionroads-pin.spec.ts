@@ -79,7 +79,9 @@ test("4. Another stand close by: a different one", async ({ page, road }, info) 
   await mine(page).getByRole("button", { name: new RegExp(`${name}.*Same stand\\?`) }).click({ timeout: 20_000 });
   const ask = pop(page, "Is it the same stand?"); await expect(ask).toContainText(old); await expect(ask).toContainText("Red gate · In Zz Park · 20 m away"); await shot(page, "same", info);
   expect(saved(name)).toBeNull();
-  await ask.getByRole("button", { name: "No, it's a different stand" }).click();
+  // Not sure? It can still be changed, or deleted.
+  await ask.getByRole("button", { name: "Change it" }).click(); await expect(h1(page)).toHaveText("Where it is"); await next(page); await next(page); await main(page, "Save stand").click(); await mine(page).getByRole("button", { name: new RegExp(`${name}.*Same stand`) }).click({ timeout: 20_000 });
+  await ask.getByRole("button", { name: "It's a different stand" }).click();
   await expect(page.getByText(`${name}: Saved. 1 route, 1 ready`)).toBeVisible({ timeout: 20_000 });
   expect(sql(`select count(*) from places.place_not_duplicate where ${lit(id)} in (place_a, place_b)`)).toBe("1");
 });
@@ -155,4 +157,29 @@ test("15-16. A stand sent from Roam Plug 10 m from another is its own suggestion
   await pop(page, "Not ready to verify").getByRole("button", { name: "Compare" }).click(); const which = pop(page, "Which place is it?"); await which.getByRole("radio", { name: new RegExp(old.name) }).click(); await which.getByRole("button", { name: "Not the same place" }).click(); await expect(page.locator(".pm-float")).toContainText("Kept as two places");
   await page.getByRole("button", { name: "Approve", exact: true }).last().click();
   await expect.poll(() => saved(name)?.status, { timeout: 15_000 }).toBe("verified"); expect(saved(name)!.address).toBe("Beside the red gate"); sql(`delete from places.place where id = ${lit(body.placeId)}`);
+});
+
+test("6b. An answer lost, then a place added: both reach the same stand; one the server can't take doesn't hold up the rest", async ({ page, road }) => {
+  const a = road.town(), b = road.town(), c = road.town(), d = road.town(), e = road.town(), one = `Zz${word()} Lost`, two = `Zz${word()} Next`; let lose = true;
+  await page.route("**/stands/pin", async (r) => { if (lose && r.request().postData()!.includes(one)) { lose = false; await r.fetch(); await r.fulfill({ status: 500, json: { error: "Couldn't save the stand" } }); } else await r.continue(); });
+  await at(page, a); await go(page, "&view=pin"); await plain(page, a, b, one); await main(page, "Save stand").click(); await expect(page.locator(".pm-warn")).toContainText("Couldn't save the stand"); await expect.poll(() => saved(one)?.status).toBe("verified");
+  await mine(page).getByRole("button", { name: new RegExp(one) }).click(); await goes(page, c.name, { kind: true, fare: "300" }); await page.getByRole("button", { name: "Back" }).first().click(); await mine(page).getByRole("button", { name: new RegExp(one) }).click(); await next(page); await page.getByLabel("How to find it").fill("By the blue shop"); await next(page); await main(page, "Save stand").click();
+  await expect(mine(page).getByText("Saved", { exact: true })).toHaveCount(1, { timeout: 20_000 }); expect(sql(`select count(*) from places.place where name = ${lit(one)}`)).toBe("1"); expect(sql(`select count(*) from places.route_stand where place_id = '${saved(one)!.id}'`)).toBe("2");
+  expect(saved(one)!.address).toBe("By the blue shop");
+  let bad = true; await page.route("**/stands/pin", (r) => (bad && r.request().postData()!.includes("Zzbad") ? r.fulfill({ status: 500, json: { error: "Couldn't save the stand" } }) : r.fallback()));
+  await at(page, a, 200); await plain(page, a, d, "Zzbad Stand"); await main(page, "Save stand").click(); await at(page, a, 400); await plain(page, a, e, two); await main(page, "Save stand").click(); await expect.poll(() => saved(two)?.status, { timeout: 20_000 }).toBe("verified"); bad = false;
+});
+
+test("2b. A place in the file twice: the fare offered is the one from this town", async ({ page, road }) => {
+  const a = road.town(), other = road.town(), scheme = `Zz${word()} City`; await page.route(/\/stand-kit/, async (r) => { const got = await r.fetch(), body = await got.json(); body.kit.loose = [[other.name, scheme, null, "Route taxi", 300], [a.name, scheme, null, "Route taxi", 120], ...body.kit.loose]; await r.fulfill({ response: got, json: body }); });
+  await at(page, a); await go(page, "&view=pin"); await where(page, a); await next(page); await page.getByLabel("Name", { exact: true }).fill("Zz Twice"); await next(page); await page.getByRole("button", { name: "Add a place" }).click();
+  await pop(page, "Where do they go?").getByRole("button", { name: new RegExp(`^${scheme}`) }).click(); await expect(pop(page, scheme).getByRole("button", { name: "The file's J$120 is right" })).toBeVisible();
+});
+
+test("6c. Opened again while it is being sent: it can't be changed until the answer is there", async ({ page, road }) => {
+  const a = road.town(), b = road.town(), name = `Zz${word()} Slow`; let free = () => {}; const wait = new Promise<void>((ok) => { free = ok; });
+  await page.route("**/stands/pin", async (r) => { await wait; await r.continue(); });
+  await at(page, a); await go(page, "&view=pin"); await plain(page, a, b, name); await main(page, "Save stand").click(); await expect(mine(page).getByText("Sending")).toBeVisible();
+  await page.goBack(); await expect(h1(page)).toHaveText(name); await expect(page.getByText("Sending…")).toBeVisible(); await expect(page.getByRole("button", { name: "Add a place" })).toHaveCount(0); await expect(page.getByRole("button", { name: "Delete this stand" })).toHaveCount(0);
+  free(); await expect(h1(page)).toHaveText("Pin a stand"); await expect.poll(() => saved(name)?.status).toBe("verified");
 });

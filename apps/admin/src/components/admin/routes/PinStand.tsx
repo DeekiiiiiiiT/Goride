@@ -37,6 +37,8 @@ export function PinStand(page: Page) {
   if (!pins || lost) return <><Head title="Pin a stand" back={back} /><Loading rows={3} /></>;
   const start = () => { const next = newPin(country.code); savePin(next); open({ view: "pin", id: next.key }); };
   const ask = deleting && gone ? <Confirm title={`Delete ${gone.name.trim() || "this stand"}?`} text="It was never sent, so it can't be brought back." yes="Delete" stop onClose={() => setDeleting("")} run={async () => { dropPin(gone.key); say("Deleted"); }} /> : null;
+  // On its way: what is changed now would be lost.
+  if (pin && sending === pin.key) return <><Head title={pin.name.trim()} back={back} /><p className="pm-quiet" role="status">Sending…</p><Loading rows={3} /></>;
   if (pin) return <><Steps key={pin.key} {...page} pin={pin} kit={kit.data} kitFailed={kit.isError} onDelete={() => setDeleting(pin.key)} />{ask}</>;
   const mine = pins.filter((p) => p.country === country.code), waiting = mine.filter((p) => p.state === "waiting").length, button = <Btn kind="main" icon={<Plus size={18} aria-hidden="true" />} onClick={start}>New stand</Btn>;
   return (
@@ -50,16 +52,16 @@ export function PinStand(page: Page) {
         <span className={`pm-chip ${SAYS[p.state][1]}`}>{sending === p.key ? <><LoaderCircle size={14} className="pm-turn" aria-hidden="true" />Sending</> : SAYS[p.state][0]}</span></button></li>)}</ul>
         : <Empty title="Stand where the taxis wait" text="Then start a new stand" icon={STAND.icon} />}
       <Foot>{button}</Foot>
-      {asked ? <SameStand pin={asked} onClose={() => setAsking("")} answer={(next) => { savePin({ ...asked, ...next, state: "waiting", near: undefined }); setAsking(""); void sendPins(fresh); }} /> : null}
+      {asked ? <SameStand pin={asked} onEdit={() => { setAsking(""); open({ view: "pin", id: asked.key, p: "1" }); }} onClose={() => setAsking("")} answer={(next) => { savePin({ ...asked, ...next, state: "waiting", near: undefined }); setAsking(""); void sendPins(fresh); }} /> : null}
       {ask}
     </>
   );
 }
 
 /** Another stand within 50 m. Only the person standing there knows. */
-function SameStand({ pin, answer, onClose }: { pin: Pin; answer: (next: Partial<Pin>) => void; onClose: () => void }) {
+function SameStand({ pin, answer, onEdit, onClose }: { pin: Pin; answer: (next: Partial<Pin>) => void; onEdit: () => void; onClose: () => void }) {
   return (
-    <Popup title="Is it the same stand?" full width={560} onClose={onClose} footer={<Btn kind="main" onClick={() => answer({ different: [...new Set([...pin.different, ...pin.near!.map((n) => n.id)])], into: undefined })}>No, it's a different stand</Btn>}>
+    <Popup title="Is it the same stand?" full width={560} onClose={onClose} footer={<><Btn onClick={onEdit}>Change it</Btn><Btn kind="main" onClick={() => answer({ different: [...new Set([...pin.different, ...pin.near!.map((n) => n.id)])], into: undefined })}>It's a different stand</Btn></>}>
       <p>You pinned <strong>{pin.name.trim()}</strong>. {pin.near!.length === 1 ? "This one is" : "These are"} close by:</p>
       <ul className="pr-near" aria-label="Stands close by">{pin.near!.map((n) => <li key={n.id}>
         {n.photo ? <img src={standPhotoUrl(n.photo)} alt={`The stand at ${n.name}`} onError={(e) => { e.currentTarget.style.display = "none"; }} /> : <PlaceIcon name={STAND.icon} colour={STAND.colour} />}
@@ -72,7 +74,7 @@ function SameStand({ pin, answer, onClose }: { pin: Pin; answer: (next: Partial<
 function Steps({ pin, kit, kitFailed, country, open, back, f, fresh, say, onDelete }: Page & { pin: Pin; kit?: Kit; kitFailed: boolean; onDelete: () => void }) {
   const step = Math.min(3, Math.max(1, Number(f.p) || 1)), [error, setError] = useState(""), [busy, setBusy] = useState(false), [towns, setTowns] = useState<"in" | "to" | null>(null), [going, setGoing] = useState<Goes | null>(null);
   const now = useRef(pin); now.current = pin;
-  const set = (next: Partial<Pin>) => { setError(""); savePin({ ...now.current, ...next, state: "draft", why: undefined }); };
+  const set = (next: Partial<Pin>) => { setError(""); savePin({ ...now.current, ...next, state: "draft", why: undefined, near: undefined, edited: now.current.tried }); };
   const gps = useSpot(!pin.at, (at, accuracy) => set({ at, accuracy, different: [], into: undefined }));
   const missing = (upTo: number) => (!pin.at ? [1, "Put the pin on the map"] : !pin.town ? [1, "Choose the town"] : upTo > 1 && pin.name.trim().length < 3 ? [2, "Give the stand a name"] : upTo > 1 && pin.hours.mode === "some" && (!pin.hours.days.length || !pin.hours.from || !pin.hours.to || pin.hours.from === pin.hours.to) ? [2, "Choose the days and two different times"] : null) as [number, string] | null;
   const go = (n: number) => { const bad = missing(n - 1); if (bad) { if (bad[0] !== step) open({ view: "pin", id: pin.key, p: String(bad[0]) }); setError(bad[1]); return; } setError(""); gps.stop(); open({ view: "pin", id: pin.key, p: String(n) }); };
@@ -118,7 +120,7 @@ function Steps({ pin, kit, kitFailed, country, open, back, f, fresh, say, onDele
       </div>
       <Foot>{button}</Foot>
       {towns ? <Places kit={kit} failed={kitFailed} country={country} pin={pin} into={towns === "in"} onClose={() => setTowns(null)}
-        onPick={(g) => { setTowns(null); if (towns === "in") set({ town: kit!.towns.find((t) => t.id === g.town)!, goes: pin.goes.filter((x) => x.town !== g.town).map((x) => ({ ...x, route: null })) }); else setGoing(g); }} /> : null}
+        onPick={(g) => { setTowns(null); if (towns === "in") set({ town: kit!.towns.find((t) => t.id === g.town)!, goes: pin.goes.filter((x) => x.town !== g.town).map((x) => ({ ...x, route: null, usual: null })) }); else setGoing(g); }} /> : null}
       {going ? <OnePlace key={going.id} g={going} kit={kit} pin={pin} country={country} onClose={() => setGoing(null)} have={pin.goes.some((g) => g.id === going.id)}
         onRemove={() => { set({ goes: pin.goes.filter((g) => g.id !== going.id) }); setGoing(null); }}
         onDone={(g) => { set({ goes: pin.goes.some((x) => x.id === g.id) ? pin.goes.map((x) => (x.id === g.id ? g : x)) : [...pin.goes, g] }); setGoing(null); }} /> : null}
@@ -157,7 +159,7 @@ function Places({ kit, failed, country, pin, into, onPick, onClose }: { kit?: Ki
     if (into || !here) return { known: [], towns: sorted.map(town) };
     const from = kit.routes.filter(([, a, b]) => a === here.id || b === here.id).flatMap(([id, a, b, via, type, fare]): Offer[] => {
       const t = byId.get(a === here.id ? b : a);
-      return t ? [{ key: id, at: t, g: { town: t.id, name: t.name, route: id, type: type || "" }, sub: [via ? `via ${via}` : "", fare ? `File says ${money(fare, country)}` : ""].filter(Boolean).join(" · ") }] : [];
+      return t ? [{ key: id, at: t, g: { town: t.id, name: t.name, route: id, type: type || "", usual: fare }, sub: [via ? `via ${via}` : "", fare ? `File says ${money(fare, country)}` : ""].filter(Boolean).join(" · ") }] : [];
     });
     // Rows of the file whose other end isn't on the town list.
     const ours = new Set([plain(here.name), ...kit.names.filter(([, id]) => id === here.id).map(([key]) => key)]), seen = new Set<string>();
@@ -165,7 +167,7 @@ function Places({ kit, failed, country, pin, into, onPick, onClose }: { kit?: Ki
       const to = ours.has(plain(a)) ? b : ours.has(plain(b)) ? a : null;
       if (!to || seen.has(plain(to))) return [];
       seen.add(plain(to));
-      return [{ key: `f:${to}`, g: { town: null, name: to, route: null, type: country.transport.find((t) => plain(t.name) === plain(type || "") || plain(t.short_name) === plain(type || ""))?.slug || "" }, sub: [via ? `via ${via}` : "", fare ? `File says ${money(fare, country)}` : ""].filter(Boolean).join(" · ") }];
+      return [{ key: `f:${to}`, g: { town: null, name: to, route: null, type: country.transport.find((t) => plain(t.name) === plain(type || "") || plain(t.short_name) === plain(type || ""))?.slug || "", usual: fare }, sub: [via ? `via ${via}` : "", fare ? `File says ${money(fare, country)}` : ""].filter(Boolean).join(" · ") }];
     });
     return { known: [...from, ...loose].sort((a, b) => a.g.name.localeCompare(b.g.name)), towns: sorted.filter((t) => t.id !== here.id).map(town) };
   }, [kit, here, into, country, pin.at]);
@@ -187,7 +189,7 @@ function Places({ kit, failed, country, pin, into, onPick, onClose }: { kit?: Ki
 }
 
 function OnePlace({ g, kit, pin, country, have, onDone, onRemove, onClose }: { g: Goes; kit?: Kit; pin: Pin; country: Country; have: boolean; onDone: (g: Goes) => void; onRemove: () => void; onClose: () => void }) {
-  const known = kit?.routes.find((r) => r[0] === g.route), usual = known?.[5] ?? (g.town ? null : kit?.loose.find((r) => (plain(r[0]) === plain(g.name) || plain(r[1]) === plain(g.name)) && r[4])?.[4]) ?? null, sure = Boolean(known?.[4]);
+  const known = kit?.routes.find((r) => r[0] === g.route), usual = g.usual ?? null, sure = Boolean(known?.[4]);
   const [v, setV] = useState({ ...g, type: g.type || pin.goes[pin.goes.length - 1]?.type || (country.transport.length === 1 ? country.transport[0].slug : "") }), [error, setError] = useState(""), set = (next: Partial<Goes>) => { setError(""); setV((now) => ({ ...now, ...next })); };
   const done = () => {
     if (!v.type) return setError("Choose the kind of taxi");

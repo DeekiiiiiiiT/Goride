@@ -4,11 +4,12 @@ import type { Hours } from "./roadFormat";
 import { writeHours } from "./roadFormat";
 
 /** Stands pinned on the street. Each one is kept on this phone, photos too, until Dominion has it. */
-export type Goes = { id: string; town: string | null; name: string; route: string | null; type: string; fare: string; back: boolean };
+export type Goes = { id: string; town: string | null; name: string; route: string | null; type: string; fare: string; back: boolean; /** What the file or the route says, to agree with. */ usual?: number | null };
 export type Near = { id: string; name: string; how: string | null; park: string | null; photo: string | null; metres: number };
 export type Pin = {
   key: string; country: string; made: number; town: Town | null; at: { lat: number; lng: number } | null; accuracy: number | null; name: string; how: string; park: string; hours: Hours; photos: string[]; goes: Goes[];
   /** Said to be another stand than these. */ different: string[]; into?: string; state: "draft" | "waiting" | "asked" | "refused" | "sent"; near?: Near[]; why?: string; /** Once sent. */ stand?: string;
+  /** Sent, but no answer came: it may be saved. */ tried?: boolean; /** Changed after that. */ edited?: boolean; /** Their own stand, saved already: put it right. */ mend?: boolean;
 };
 export type Kit = { towns: Town[]; names: [string, string][]; routes: [string, string, string, string | null, string | null, number | null][]; loose: [string, string, string | null, string | null, number | null][] };
 
@@ -67,28 +68,37 @@ export function remember(pin: Pin) {
 type Sent = { id: string; already?: boolean; routes?: number; ready?: number; loose?: number };
 export const sentWords = (got: Sent) => (got.already ? "Already saved" : `Saved. ${[got.routes ? `${got.routes} ${got.routes === 1 ? "route" : "routes"}${got.ready ? `, ${got.ready} ready` : ""}` : "", got.loose ? `${got.loose} not on the town list` : ""].filter(Boolean).join(" · ") || "On the map"}`);
 const bodyOf = (p: Pin) => ({
-  key: p.key, country: p.country, town: p.town?.id, name: p.name.trim(), lat: p.at?.lat, lng: p.at?.lng, accuracy: p.accuracy, how: p.how, park: p.park, opening: writeHours(p.hours), photo: p.photos[0], photo2: p.photos[1], different: p.different, into: p.into,
+  key: p.key, country: p.country, town: p.town?.id, name: p.name.trim(), lat: p.at?.lat, lng: p.at?.lng, accuracy: p.accuracy, how: p.how, park: p.park, opening: writeHours(p.hours), photo: p.photos[0], photo2: p.photos[1], different: p.different, into: p.into, mend: p.mend,
   goes: p.goes.map((g) => ({ town: g.town, name: g.name, route: g.route, type: g.type, fare: g.fare || null, back: g.back })),
 });
 /** Sends what waits, one at a time. No signal or a busy server: it waits, and is tried again. */
 export async function sendPins(fresh: () => Promise<void>) {
   if (here.sending || !here.pins) return;
+  // One the server can't take now doesn't hold up the others.
+  const later = new Set<string>();
   try {
     for (;;) {
-      const pin = [...(here.pins || [])].reverse().find((p) => p.state === "waiting");
+      const pin = [...(here.pins || [])].reverse().find((p) => p.state === "waiting" && !later.has(p.key));
       if (!pin) break;
       tell({ sending: pin.key });
       try {
         const got = await road<Sent>("/stands/pin", "POST", bodyOf(pin));
+        if (got.already && pin.edited) {
+          // It was saved the first time. What changed since goes to that stand.
+          dropPin(pin.key);
+          savePin({ ...pin, key: crypto.randomUUID(), into: got.id, mend: !pin.into, tried: false, edited: false });
+          continue;
+        }
         savePin({ ...pin, state: "sent", stand: got.id, made: Date.now(), photos: [], near: undefined, why: undefined });
         tell({ last: `${pin.name.trim()}: ${sentWords(got)}`, stuck: "" });
         void fresh();
       } catch (err) {
-        if (!(err instanceof RoadError) || err.status === 0) { tell({ stuck: "" }); break; }
+        if (!(err instanceof RoadError) || err.status === 0) { savePin({ ...pin, tried: true }); tell({ stuck: "" }); break; }
         const near = err.body.near as Near[] | undefined;
-        if (near?.length) savePin({ ...pin, state: "asked", near, into: undefined });
-        else if ([400, 404, 409, 413, 422].includes(err.status)) savePin({ ...pin, state: "refused", why: words(err), into: undefined });
-        else { tell({ stuck: err.status === 401 ? "Sign in again to send them" : words(err) }); break; }
+        if (near?.length) savePin({ ...pin, state: "asked", near, into: undefined, mend: undefined });
+        else if ([400, 404, 409, 413, 422].includes(err.status)) savePin({ ...pin, state: "refused", why: words(err), into: undefined, mend: undefined });
+        else if (err.status === 401) { tell({ stuck: "Sign in again to send them" }); break; }
+        else { savePin({ ...pin, tried: true }); later.add(pin.key); tell({ stuck: words(err) }); }
       }
     }
   } finally { tell({ sending: null }); }

@@ -120,7 +120,7 @@ export function readStand(body: Row) {
     country: readCountry(body.country), key,
     stand: {
       town: words(body.town, 40), name, lat: real(body.lat, -90, 90, "Put the pin on the map"), lng: real(body.lng, -180, 180, "Put the pin on the map"), accuracy: accuracy > 0 && accuracy < 100_000 ? Math.round(accuracy * 10) / 10 : null,
-      how: words(body.how, 160) || null, park: words(body.park, 80) || null, opening: readOpening(body.opening), different, into: typeof body.into === "string" ? words(body.into, 80) || null : null,
+      how: words(body.how, 160) || null, park: words(body.park, 80) || null, opening: readOpening(body.opening), different, into: typeof body.into === "string" ? words(body.into, 80) || null : null, mend: body.mend === true,
       goes: goes.map((g) => {
         const x = (g && typeof g === "object" ? g : {}) as Row, town = words(x.town, 40) || null, to = words(x.name, 80), type = words(x.type, 40);
         if (!town && to.length < 2) throw new Say("Say where the taxis go");
