@@ -94,7 +94,7 @@ test("the list: count, who, how much, how long, oldest first, filters, the note"
     await expect(page.getByTestId("alerts-list")).toContainText("3 driver payments not seen in the bank");
     await page.getByRole("button", { name: "Show them" }).click();
   } else {
-    await expect(page.getByTestId("bc-not-seen-open")).toHaveText("Not seen in the bank (3)");
+    await expect(page.getByTestId("bc-not-seen-open")).toHaveText(/Not seen in the bank\s*3/);
     await look(page, "f9-button");
     await page.getByTestId("bc-not-seen-open").click();
   }

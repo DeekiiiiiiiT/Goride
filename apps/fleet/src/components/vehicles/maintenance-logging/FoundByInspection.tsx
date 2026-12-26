@@ -34,7 +34,6 @@ const BTN_PRIMARY = "bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] text-white sha
 
 export const FOUND_UI_COPY = {
   title: "Found by inspection",
-  helper: "Jobs a garage found that weren't done yet.",
   waiting: "Waiting",
   logItNow: "Log it now",
   notNeeded: "Not needed",
@@ -52,10 +51,8 @@ export const FOUND_UI_COPY = {
     `It leaves the car's list. It stays in the history of the ${date} inspection as Not needed.`,
   confirmBodyPlanned: "It leaves the car's Not done yet list. Nothing was charged.",
   plannedTitle: "Not done yet",
-  plannedHelper: "Jobs to do on this car.",
   /** LC-11: the hub's "Not done yet" tab (every car). */
   allTitle: "Not done yet",
-  allHelper: "Jobs a garage found or you planned, on every car. Oldest first. Copy the part info to buy what's needed.",
   allEmpty: "Nothing waiting on any car.",
   addJob: "Add a job",
   /** LC-15 */
@@ -94,11 +91,7 @@ export const FOUND_UI_COPY = {
       .join(" · "),
   toDo: (n: number) => `${n} to do`,
   kpiTitle: "Found by inspection",
-  kpiValue: (n: number) => `${n} job${n === 1 ? "" : "s"} waiting`,
-  kpiLine: (cars: number, oldest: number | null) =>
-    `on ${cars} car${cars === 1 ? "" : "s"}${oldest != null ? ` · oldest ${oldest} day${oldest === 1 ? "" : "s"}` : ""}`,
   historyTitle: "What the inspection found",
-  historyHelper: "Jobs the garage found on this visit and what happened to each.",
   done: "Done",
   doneSameDay: "Done the same day",
   doneOn: (date: string) => `Done ${date}`,
@@ -302,9 +295,6 @@ export function FoundByInspectionSection({
             </span>
           ) : null}
         </div>
-        <p className="text-[13px] text-[#475569] dark:text-[#c9c5cd] mt-0.5">
-          {allCars ? FOUND_UI_COPY.allHelper : hasPlanned ? FOUND_UI_COPY.plannedHelper : FOUND_UI_COPY.helper}
-        </p>
         {quotedTotal > 0 ? (
           <p className="text-[13px] font-medium text-[#92400e] dark:text-[#fbbf24] mt-1 tabular-nums" data-testid="found-quoted-total">
             {FOUND_UI_COPY.quotedTotal(quotedTotal)}
@@ -835,14 +825,10 @@ export function FoundToDoChip({ count, onClick }: { count: number; onClick: () =
 /** "Found by inspection" KPI card on the fleet page (Stitch screen 6). Same frame as the other cards. */
 export function FoundByInspectionKpiCard({
   total,
-  cars,
-  oldestDays,
   onOpen,
   compact,
 }: {
   total: number;
-  cars: number;
-  oldestDays: number | null;
   onOpen?: () => void;
   compact?: boolean;
 }) {
@@ -852,9 +838,6 @@ export function FoundByInspectionKpiCard({
       icon={<Sym name="fact_check" size={22} />}
       value={total}
       label={FOUND_UI_COPY.kpiTitle}
-      helper={
-        total > 0 ? `${total === 1 ? "Job" : "Jobs"} ${FOUND_UI_COPY.kpiLine(cars, oldestDays)}` : FOUND_UI_COPY.kpiValue(0)
-      }
       onClick={onOpen && total > 0 ? onOpen : undefined}
       compact={compact}
       testId="found-kpi-card"
@@ -881,7 +864,6 @@ export function FoundHistorySection({
           <Sym name="search_check" size={20} className="text-[#4338ca] dark:text-[#a5b4fc]" />
           {FOUND_UI_COPY.historyTitle}
         </h4>
-        <p className="text-[13px] text-[#475569] dark:text-[#c9c5cd] mt-0.5">{FOUND_UI_COPY.historyHelper}</p>
       </div>
       {rows.map((l, i) => {
         const found = l.found;

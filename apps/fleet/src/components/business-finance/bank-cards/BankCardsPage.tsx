@@ -22,7 +22,7 @@ import { LinePanel } from './LinePanel';
 import { NotSeenPanel } from './NotSeenPanel';
 import { UploadWizard } from './UploadWizard';
 import { BcSheet, bc, btn, headingFont } from './bcLook';
-import { BarIcon, NotOnPhone, PhoneActions, PhoneFixed, PhoneFooter, PhonePartsOff, usePhoneFrame } from '../../phone/PhoneFrame';
+import { BarIcon, NotOnPhone, PageAlerts, PhoneActions, PhoneFixed, PhoneFooter, PhonePartsOff, usePhoneFrame } from '../../phone/PhoneFrame';
 
 type Tab = 'transactions' | 'deposits' | 'statements' | 'accounts';
 
@@ -124,9 +124,9 @@ export function BankCardsPage({
       <main className={cn(bc.main, 'pb-40 lg:pb-8')}>
         <BusinessFinanceStrip current="fleet-financials" onNavigate={onNavigate ? (p) => onNavigate(p) : undefined} />
 
-        <section className="flex flex-col gap-4 max-md:hidden lg:flex-row lg:items-start lg:justify-between">
+        <section className="flex flex-col gap-4 max-md:hidden lg:flex-row lg:items-center lg:justify-between">
           <NotOnPhone>
-          <div className="flex items-start gap-4">
+          <div className="flex items-center gap-4">
             <span
               aria-hidden
               className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[#e0e7ff] text-[#4f46e5] dark:bg-indigo-950/60 dark:text-indigo-300"
@@ -140,11 +140,13 @@ export function BankCardsPage({
               >
                 Bank &amp; Cards
               </h1>
-              <p className={cn(bc.text, bc.body, 'mt-0.5')}>Every payment in and out of your bank account and business cards.</p>
+            </div>
+            <div className="min-w-0 max-lg:ml-auto">
+              <PageAlerts />
             </div>
           </div>
           </NotOnPhone>
-          <div className="flex items-start gap-3 lg:flex-wrap">
+          <div className="flex min-w-0 items-center gap-3 lg:justify-end">
             {tab === 'transactions' && !firstVisit ? (
               // Same week/period picker as the rest of Roam Fleet; Custom range picks a whole month.
               <PhoneFixed>

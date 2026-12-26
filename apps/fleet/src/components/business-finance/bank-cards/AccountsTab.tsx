@@ -197,7 +197,6 @@ export function AccountsTab({
           <h2 className={bc.section} style={headingFont}>
             Rules Roam has learned
           </h2>
-          <p className={cn(bc.small, bc.muted, 'mt-1')}>Made when you tick "Remember this". Roam uses them to suggest, never to record on its own.</p>
         </div>
         {rules.isLoading ? (
           <SkeletonRows rows={3} label="Loading rules…" />
@@ -364,7 +363,6 @@ function CompanyIds({ canEdit, phoneOpen }: { canEdit: boolean; /** Phone: this 
           <h2 className={bc.section} style={headingFont}>
             Uber and Roam company IDs
           </h2>
-          <p className={cn(bc.small, bc.muted, 'mt-1')}>Used to know which payouts belong to your fleet.</p>
         </div>
         <button type="button" className={cn(rowBtn.secondary, '!h-11 shrink-0')} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
           {open ? 'Hide' : 'Show'}

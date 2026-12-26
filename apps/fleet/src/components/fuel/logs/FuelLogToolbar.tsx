@@ -301,8 +301,8 @@ export function FuelLogToolbar({
                 onUnlinkedCardChargesOnlyChange?.(false);
               }}
             >
-              {onUnlinkedCardChargesOnlyChange ? pick(`Card charges with no fill (${charges})`, unlinkedCardChargesOnly, onUnlinkedCardChargesOnlyChange, 'unlinked-charges-chip') : null}
-              {onUnattributedOnlyChange ? pick(`No service line (${unattributedCount})`, unattributedOnly, onUnattributedOnlyChange) : null}
+              {onUnlinkedCardChargesOnlyChange && (charges > 0 || unlinkedCardChargesOnly) ? pick(`Card charges with no fill (${charges})`, unlinkedCardChargesOnly, onUnlinkedCardChargesOnlyChange, 'unlinked-charges-chip') : null}
+              {onUnattributedOnlyChange && (unattributedCount || unattributedOnly) ? pick(`No service line (${unattributedCount})`, unattributedOnly, onUnattributedOnlyChange) : null}
               {filterCycleId ? pick('One full tank only', true, () => onClearCycleFilter?.()) : null}
               <div className="rfu fuel-fields grid gap-3">{fields}</div>
             </PhoneFilters>
@@ -325,7 +325,7 @@ export function FuelLogToolbar({
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         {tabs}
         <div className={activeView === 'awaiting' ? 'hidden' : 'flex flex-wrap items-center gap-2'}>
-          {onUnattributedOnlyChange ? (
+          {onUnattributedOnlyChange && (unattributedCount || unattributedOnly) ? (
             <button
               type="button"
               onClick={() => onUnattributedOnlyChange(!unattributedOnly)}
@@ -339,7 +339,7 @@ export function FuelLogToolbar({
               No service line ({unattributedCount})
             </button>
           ) : null}
-          {onUnlinkedCardChargesOnlyChange ? (
+          {onUnlinkedCardChargesOnlyChange && (unlinkedCardChargesCount || unlinkedCardChargesOnly) ? (
             <button
               type="button"
               onClick={() => onUnlinkedCardChargesOnlyChange(!unlinkedCardChargesOnly)}

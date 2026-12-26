@@ -10,6 +10,7 @@ import { createPortal } from 'react-dom';
 import { ArrowLeft, Search, X, type LucideIcon } from 'lucide-react';
 import { useIsMobile } from '../ui/use-mobile';
 import { cn } from '../ui/utils';
+import { AlertButton } from './AlertButton';
 
 interface BarEntry {
   title?: string;
@@ -26,6 +27,13 @@ export interface PageAlert {
   count?: boolean;
   actionLabel?: string;
   onAction?: () => void;
+  /** The action shows the details itself, so the header's alert button goes straight there. */
+  opensDetails?: boolean;
+  /**
+   * Tablet and desktop: 'header' = important, a button in the page's header; 'bell' = for information, behind the bell.
+   * Left out: the page draws `children` in place there.
+   */
+  wide?: 'header' | 'bell';
 }
 /** What the screen's name opens: the pages beside this one, and what this page is about. */
 export interface PagePlace {
@@ -36,6 +44,9 @@ interface Frame {
   slots: { search: HTMLElement | null; actions: HTMLElement | null; more: HTMLElement | null; fixed: HTMLElement | null; footer: HTMLElement | null };
   setBar: (id: string, entry: BarEntry | null, onBack?: () => void) => void;
   setAlert: (id: string, alert: PageAlert | null) => void;
+  /** A page header that shows alerts is on screen. */
+  header: boolean;
+  setHeader: (id: string, on: boolean) => void;
   setPlace: (id: string, kind: 'pages' | 'help' | null, place?: { current: PagePlace }) => void;
 }
 const FrameContext = createContext<Frame | null>(null);
@@ -60,6 +71,7 @@ export function PhoneFrameProvider({ children }: { children: React.ReactNode }) 
   const [footer, setFooter] = useState<HTMLElement | null>(null);
   const [bars, setBars] = useState<Array<[string, BarEntry]>>([]);
   const [alerts, setAlerts] = useState<Array<[string, PageAlert]>>([]);
+  const [headers, setHeaders] = useState<string[]>([]);
   const backs = useRef(new Map<string, () => void>());
   const [places, setPlaces] = useState<Array<[string, 'pages' | 'help']>>([]);
   const placeOf = useRef(new Map<string, { current: PagePlace }>());
@@ -79,6 +91,7 @@ export function PhoneFrameProvider({ children }: { children: React.ReactNode }) 
       return at < 0 ? [...was, [id, alert]] : was.map((x, i) => (i === at ? [id, alert] : x));
     });
   }, []);
+  const setHeader = useCallback((id: string, on: boolean) => setHeaders((was) => (on ? [...was, id] : was.filter((k) => k !== id))), []);
   const setPlace = useCallback((id: string, kind: 'pages' | 'help' | null, place?: { current: PagePlace }) => {
     if (place) placeOf.current.set(id, place);
     else placeOf.current.delete(id);
@@ -88,7 +101,7 @@ export function PhoneFrameProvider({ children }: { children: React.ReactNode }) 
     });
   }, []);
 
-  const frame = useMemo<Frame>(() => ({ slots: { search, actions, more, fixed, footer }, setBar, setAlert, setPlace }), [search, actions, more, fixed, footer, setBar, setAlert, setPlace]);
+  const frame = useMemo<Frame>(() => ({ slots: { search, actions, more, fixed, footer }, setBar, setAlert, header: headers.length > 0, setHeader, setPlace }), [search, actions, more, fixed, footer, setBar, setAlert, headers.length, setHeader, setPlace]);
   // The deepest screen wins (highest level, then the newest).
   const top = bars.reduce<[string, BarEntry] | null>((best, b) => (!best || b[1].level >= best[1].level ? b : best), null);
   const topId = top?.[0];
@@ -341,28 +354,47 @@ export function PhoneSearch({
   );
 }
 
-/** A notice: behind the bell on a phone (rule 24), in place (`children`) elsewhere. */
+/** A notice: behind the bell on a phone; on tablet and desktop where `wide` says, else in place (`children`) (rule 24). */
 export function PhoneAlert({ children, ...alert }: PageAlert & { children?: React.ReactNode }) {
-  const frame = usePhoneFrame();
-  const { id, title, body, tone, count, actionLabel, onAction } = alert;
+  const frame = useContext(FrameContext);
+  const phone = useIsMobile();
+  const { id, title, body, tone, count, actionLabel, onAction, opensDetails, wide } = alert;
   const act = useRef(onAction);
   act.current = onAction;
   const hasAction = Boolean(onAction);
-  const setAlert = frame?.setAlert;
+  const listed = phone || wide === 'bell' || (wide === 'header' && frame?.header);
+  const setAlert = listed ? frame?.setAlert : undefined;
   useEffect(() => {
     if (!setAlert) return;
-    setAlert(id, { id, title, body, tone, count, actionLabel, onAction: hasAction ? () => act.current?.() : undefined });
+    setAlert(id, { id, title, body, tone, count, actionLabel, opensDetails, wide, onAction: hasAction ? () => act.current?.() : undefined });
     return () => setAlert(id, null);
     // `body` counts only when it is plain text; anything else would be new on every draw.
-  }, [setAlert, id, title, typeof body === 'string' ? body : null, tone, count, actionLabel, hasAction]);
-  return frame ? null : <>{children}</>;
+  }, [setAlert, id, title, typeof body === 'string' ? body : null, tone, count, actionLabel, opensDetails, wide, hasAction]);
+  if (setAlert) return null;
+  // No page header to put it in (Fuel inside a week): the same button, where the alert is.
+  return wide === 'header' ? <AlertButton alerts={[alert]} /> : <>{children}</>;
+}
+
+/** Tablet and desktop: the header's alert button. Put it in a page's header, before its buttons. */
+export function PageAlerts() {
+  const frame = useContext(FrameContext);
+  const phone = useIsMobile();
+  const id = useId();
+  const { alerts } = usePhoneShell();
+  const setHeader = phone ? undefined : frame?.setHeader;
+  useLayoutEffect(() => {
+    if (!setHeader) return;
+    setHeader(id, true);
+    return () => setHeader(id, false);
+  }, [setHeader, id]);
+  return setHeader ? <AlertButton alerts={alerts.filter((a) => a.wide === 'header')} /> : null;
 }
 
 /** A tab that stays loaded while another one is on screen: its top-bar icons, fixed parts and alerts are put away too. */
 export function PhonePartsOff({ off, children }: { off: boolean; children: React.ReactNode }) {
-  const frame = usePhoneFrame();
+  const frame = useContext(FrameContext);
   const value = useMemo<Frame | null>(
-    () => (frame && off ? { slots: { search: null, actions: null, more: null, fixed: null, footer: null }, setBar: () => {}, setAlert: () => {}, setPlace: () => {} } : frame),
+    () => (frame && off ? { slots: { search: null, actions: null, more: null, fixed: null, footer: null }, setBar: () => {}, setAlert: () => {}, header: frame.header, setHeader: () => {}, setPlace: () => {} } : frame),
     [frame, off],
   );
   return <FrameContext.Provider value={value}>{children}</FrameContext.Provider>;

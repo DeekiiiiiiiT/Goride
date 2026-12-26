@@ -58,6 +58,19 @@ export function findingLine(f: FuelDriftFinding): { title: string; detail: strin
   }
 }
 
+/** How far one finding is out; null when it isn't about money. */
+function offBy(f: FuelDriftFinding): number | null {
+  if (f.kind === 'month_mismatch') return Math.abs(f.booked - f.countable);
+  if (f.kind === 'week_mismatch') return Math.max(f.report, f.books, f.wallet) - Math.min(f.report, f.books, f.wallet);
+  return null;
+}
+
+/** The alert's own words. One finding: how much. Several are only counted: a week and its month can be the same money. */
+export function mismatchTitle(findings: FuelDriftFinding[]): string {
+  const one = findings.length === 1 ? offBy(findings[0]) : null;
+  return one ? `Fuel is off by ${money(one)}` : `Fuel numbers don't match (${findings.length})`;
+}
+
 /** Last run older than this means the nightly job stopped. */
 export const FUEL_DRIFT_STALE_HOURS = 48;
 

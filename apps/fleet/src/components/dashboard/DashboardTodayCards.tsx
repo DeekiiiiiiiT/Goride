@@ -54,7 +54,6 @@ function StatCard({
   icon,
   label,
   value,
-  helper,
   trend,
   loading,
   failed,
@@ -65,7 +64,6 @@ function StatCard({
   icon: ReactNode;
   label: string;
   value: string;
-  helper: string;
   trend?: { text: string; up: boolean; neutral?: boolean } | null;
   loading: boolean;
   failed: boolean;
@@ -90,7 +88,6 @@ function StatCard({
         <div aria-hidden className="mt-5 space-y-2">
           <div className="h-8 w-2/5 animate-pulse rounded-lg bg-slate-100" />
           <p className="text-[15px] font-semibold text-slate-900">{label}</p>
-          <div className="h-3 w-1/2 animate-pulse rounded bg-slate-100" />
         </div>
       ) : (
         <>
@@ -114,9 +111,7 @@ function StatCard({
               {trend.neutral ? null : trend.up ? <ArrowUp className="h-3.5 w-3.5" aria-hidden /> : <ArrowDown className="h-3.5 w-3.5" aria-hidden />}
               {trend.text}
             </p>
-          ) : (
-            <p className="mt-1 text-[13px] text-slate-500 max-md:hidden">{helper}</p>
-          )}
+          ) : null}
         </>
       )}
     </div>
@@ -138,7 +133,6 @@ export function DashboardTodayCards({ numbers, loading, failed, onRetry, vehicle
         icon={<Users className="h-5 w-5" />}
         label="Active drivers today"
         value={String(drivers)}
-        helper={drivers > 0 ? 'Drove at least one trip today' : 'No trips yet today'}
         trend={drivers > 0 ? vsYesterday(drivers, yesterday?.activeDrivers, (n) => `${n} driver${n === 1 ? '' : 's'}`) : null}
         loading={loading}
         failed={failed}
@@ -148,9 +142,8 @@ export function DashboardTodayCards({ numbers, loading, failed, onRetry, vehicle
       <StatCard
         tone="sky"
         icon={<Car className="h-5 w-5" />}
-        label="Vehicles online"
+        label="Vehicles assigned"
         value={n ? `${n.vehiclesAssigned} of ${n.vehiclesTotal}` : '0 of 0'}
-        helper="Currently assigned"
         loading={vehiclesLoading}
         failed={false}
         onRetry={onRetry}
@@ -161,7 +154,6 @@ export function DashboardTodayCards({ numbers, loading, failed, onRetry, vehicle
         icon={<Route className="h-5 w-5" />}
         label="Trips today"
         value={String(trips)}
-        helper={trips > 0 ? 'Completed today' : 'Trips show once they are uploaded'}
         loading={loading}
         failed={failed}
         onRetry={onRetry}
@@ -172,7 +164,6 @@ export function DashboardTodayCards({ numbers, loading, failed, onRetry, vehicle
         icon={<Coins className="h-5 w-5" />}
         label="Today's earnings"
         value={formatJmd(n?.earningsToday ?? 0)}
-        helper={trips > 0 ? `From ${trips} trip${trips === 1 ? '' : 's'}` : 'No trips yet today'}
         trend={trips > 0 ? vsYesterday(n?.earningsToday ?? 0, yesterday?.earnings, formatJmd) : null}
         loading={loading}
         failed={failed}

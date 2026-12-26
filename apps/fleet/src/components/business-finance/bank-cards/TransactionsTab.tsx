@@ -21,7 +21,7 @@ import type { SimplePeriod } from '../simple/DateFilter';
 import { PAGE_SIZE, useLines, useSummary } from './bankCardsData';
 import { LinePill, ONE_BY_ONE, SignedMoney, accountKindLabel, accountShort, errText, lineHint, needsOwnLook, rowButtonLabel } from './bcParts';
 import { BcSheet, BcStep, InfoPanel, LoadError, NumberCard, SelectBox, SkeletonRows, bc, btn, inputCls, labelCls, rowBtn } from './bcLook';
-import { BarIcon, NotOnPhone, PhoneActions, PhoneAlert, PhoneFooter, PhoneSearch, usePhoneFrame } from '../../phone/PhoneFrame';
+import { BarIcon, NotOnPhone, OnPhone, PhoneActions, PhoneAlert, PhoneFooter, PhoneSearch, usePhoneFrame } from '../../phone/PhoneFrame';
 import { PhoneStats } from '../../phone/PhoneStats';
 import { PhoneRow, PhoneRowCard } from '../PhoneRow';
 
@@ -152,6 +152,8 @@ export function TransactionsTab({
 
   return (
     <div className="space-y-6">
+      {/* On a bigger screen these two are the To review card and a filter in the row. */}
+      <OnPhone>
       {waitedLong ? (
         <PhoneAlert
           id="bank-old-payments"
@@ -170,6 +172,7 @@ export function TransactionsTab({
           onAction={notSeen.open}
         />
       ) : null}
+      </OnPhone>
       {/* Account cards: slide sideways on a tablet, a grid on desktop. On a phone they are the Accounts tab. */}
       <NotOnPhone>
       <section
@@ -215,7 +218,6 @@ export function TransactionsTab({
           label="Money in"
           icon={<ArrowDownLeft className="h-5 w-5" />}
           value={s ? jd(s.moneyIn) : null}
-          hint={s ? `${s.payoutCount} platform payout${s.payoutCount === 1 ? '' : 's'}` : ''}
           loading={summary.isLoading}
           error={summary.isError}
           onRetry={() => void summary.refetch()}
@@ -225,7 +227,6 @@ export function TransactionsTab({
           label="Money out"
           icon={<ArrowUpRight className="h-5 w-5" />}
           value={s ? jd(s.moneyOut) : null}
-          hint={s ? `Spending on ${s.accountsWithSpending} account${s.accountsWithSpending === 1 ? '' : 's'}, transfers left out` : ''}
           loading={summary.isLoading}
           error={summary.isError}
           onRetry={() => void summary.refetch()}
@@ -238,7 +239,7 @@ export function TransactionsTab({
           valueClass={bc.indigo}
           hint={
             s
-              ? `${jd(s.toReviewAmount)} not in your books yet${
+              ? `${jd(s.toReviewAmount)} not in your books${
                   s.openAge?.over90
                     ? ` · ${s.openAge.over90} over 90 days old`
                     : s.openAge?.over60
@@ -259,7 +260,6 @@ export function TransactionsTab({
           label="Suggested"
           icon={<Sparkles className="h-5 w-5" />}
           value={counts ? String(suggestedCount) : null}
-          hint="Roam knows what these are"
           loading={summary.isLoading}
           error={summary.isError}
           onRetry={() => void summary.refetch()}
@@ -332,12 +332,6 @@ export function TransactionsTab({
               </button>
             ) : null}
           </div>
-          {notSeen ? (
-            <button type="button" className={cn(btn.secondary, 'w-full sm:w-auto')} onClick={notSeen.open} data-testid="bc-not-seen-open">
-              <SearchX className="h-[18px] w-[18px] text-[#b45309] dark:text-amber-300" aria-hidden />
-              {notSeen.label}
-            </button>
-          ) : null}
           <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-8 sm:px-8 lg:mx-0 lg:px-0 [&::-webkit-scrollbar]:hidden" role="group" aria-label="Show">
             {FILTERS.map(([id, label]) => {
               const n = id ? counts?.[id] : s?.total;
@@ -361,6 +355,19 @@ export function TransactionsTab({
                 </button>
               );
             })}
+            {notSeen ? (
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                onClick={notSeen.open}
+                data-testid="bc-not-seen-open"
+                className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border border-[#fde68a] bg-[#fffbeb] px-4 text-[14px] font-semibold text-[#92400e] transition hover:bg-[#fef3c7] active:scale-95 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
+              >
+                <SearchX className="h-4 w-4" aria-hidden />
+                Not seen in the bank
+                {notSeen.count ? <span className="ml-0.5 tabular-nums opacity-80">{notSeen.count}</span> : null}
+              </button>
+            ) : null}
           </div>
         </div>
 

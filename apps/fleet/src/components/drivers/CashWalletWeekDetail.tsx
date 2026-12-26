@@ -290,10 +290,10 @@ export function CashWalletWeekDetail({
               />
 
               {b.personalToll > 0.005 && (
-                <Row label="Tolls charged to driver" hint="tolls billed to the driver" amount={b.personalToll} sign="plus" />
+                <Row label="Tolls charged to driver" amount={b.personalToll} sign="plus" />
               )}
 
-              <Row label="Cash returned" hint="handed in and logged for this week" amount={b.cashReturned} sign="minus" tone="credit" />
+              <Row label="Cash returned" amount={b.cashReturned} sign="minus" tone="credit" />
               <Row label="Fuel credit" hint="the fleet's share of fuel" amount={b.fuelCredit} sign="minus" tone="credit" />
               <Row label="Toll credit" hint="toll plaza cash the driver paid" amount={b.cashTollCredit} sign="minus" tone="credit" />
 
@@ -307,7 +307,7 @@ export function CashWalletWeekDetail({
                 />
               )}
 
-              <Row label="Cash still held" hint="cash the driver still has after what came back" amount={b.stillHeld} bold tone="total" />
+              <Row label="Cash still held" amount={b.stillHeld} bold tone="total" />
 
               {callOutstanding?.finalized ? (
                 <Row
@@ -325,7 +325,7 @@ export function CashWalletWeekDetail({
               )}
 
               {(b.settlementPaid || 0) > 0.005 && (
-                <Row label="Paid to driver" hint="payouts to the driver for this week" amount={b.settlementPaid} sign="minus" tone="credit" />
+                <Row label="Paid to driver" amount={b.settlementPaid} sign="minus" tone="credit" />
               )}
 
               <div className="mt-4 flex items-start justify-between gap-4 rounded-2xl bg-[color:var(--rfd-panel)] px-5 py-4">

@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Button } from '../ui/button';
-import { AlertCircle, AlertTriangle, RotateCcw } from 'lucide-react';
+import { AlertCircle, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
 import { FuelEntry } from '../../types/fuel';
 import { FinancialTransaction } from '../../types/data';
@@ -687,7 +687,6 @@ export function FuelLogTable({
   });
   const { transactionKpis, summaryLoading, hasExtraTxnFilters, serverSummary } = txnKpis;
   // Derive from KPI note only — never read summaryError bare (ROAM-FLEET-19 HMR).
-  const showLocalTotalsHint = String(transactionKpis.populationNote || '').startsWith('Local totals');
 
   const cycleKpis = useMemo(
     () =>
@@ -845,7 +844,6 @@ export function FuelLogTable({
                   activeView === 'transactions'
                     ? transactionKpisToTiles(transactionKpis, {
                         integrityActive: filterIntegrity === 'imbalanced',
-                        sourceHint: `${transactionKpis.sourcePortal} from phones · ${transactionKpis.sourceAdmin} typed in Fleet · ${transactionKpis.sourceAnchors} gas card`,
                       })
                     : cycleKpisToTiles(cycleKpis, {
                         distanceKm: trustedPeriodTotals.distanceKm,
@@ -875,7 +873,7 @@ export function FuelLogTable({
       <PhoneStats
         items={[
           { label: 'Spend', value: <>{shown('spend')}</> },
-          { label: 'Needs fixing', value: shown('imbalanced'), tone: transactionKpis.imbalancedCount > 0 ? 'warn' : undefined, active: filterIntegrity === 'imbalanced', onClick: () => onTileClick('imbalanced') },
+          { label: 'Fills to fix', value: shown('imbalanced'), tone: transactionKpis.imbalancedCount > 0 ? 'warn' : undefined, active: filterIntegrity === 'imbalanced', onClick: () => onTileClick('imbalanced') },
           { label: 'All numbers', value: totalsLoading ? '…' : `${shown('fills')} fills`, tone: 'brand', onClick: () => setNumbersOpen(true) },
         ]}
       />
@@ -954,15 +952,7 @@ export function FuelLogTable({
       )}
 
       {(dataTruncated || transactionsTruncated) && (
-        <PhoneAlert id="fuel-partial" title="Showing a partial dataset" body={partialText} tone="warning">
-        <div className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3">
-          <AlertTriangle className="h-4 w-4 text-amber-500 mt-0.5 shrink-0" />
-          <div className="flex-1">
-            <p className="text-xs font-bold text-amber-700">Showing a partial dataset</p>
-            <p className="text-[11px] text-amber-600 mt-0.5">{partialText}</p>
-          </div>
-        </div>
-        </PhoneAlert>
+        <PhoneAlert id="fuel-partial" title="Showing only part of your fuel" body={partialText} wide="bell" />
       )}
 
       <FuelLogToolbar
@@ -1037,19 +1027,6 @@ export function FuelLogTable({
         onAddFuel={onAddFuel}
         afterTabs={phone ? phoneTotals :
           <div>
-            {unlinkedCardChargesOnly ? (
-              <div className="mb-4 flex items-start gap-3 rounded-2xl bg-[#fffbeb] p-4 dark:bg-[#451a03]">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-[#b45309]">
-                  <span className="material-symbols-outlined text-[18px] leading-none">warning</span>
-                </span>
-                <div>
-                  <p className="text-[15px] font-semibold text-[#92400e] dark:text-[#fbbf24]">Card charges with no fill</p>
-                  <p className="text-[13px] text-[#b45309] dark:text-[#fbbf24]">
-                    Showing gas card charges from the statement that no driver logged. Accept, link or dismiss each one.
-                  </p>
-                </div>
-              </div>
-            ) : null}
             {(activeView === 'transactions' && summaryLoading && !hasExtraTxnFilters && !serverSummary) ||
             (activeView === 'cycles' && isLoading) ? (
               <div
@@ -1069,23 +1046,20 @@ export function FuelLogTable({
                 onTileClick={onTileClick}
               /></PhoneTotals>
             )}
-            {activeView === 'transactions' && !hasExtraTxnFilters && showLocalTotalsHint ? (
-              <div className="mt-1 text-[10px] text-slate-400">Local totals</div>
-            ) : null}
           </div>
         }
       />
 
-      {phone && activeView !== 'awaiting' && showLineColumn && unallocatedSpend > 0 ? (
+      {!(allocationEnabled && allocationProjection && !phone) && activeView !== 'awaiting' && showLineColumn && unallocatedSpend > 0 ? (
         <PhoneAlert
           id="fuel-no-line"
           tone="warning"
           title={`${formatFuelMoney(unallocatedSpend)} of fuel has no service line`}
           body="Set a line in Review Queue."
+          wide="bell"
         />
       ) : null}
-      {!phone && activeView !== 'awaiting' && showLineColumn && unallocatedSpend > 0 ? (
-        allocationEnabled && allocationProjection ? (
+      {!phone && activeView !== 'awaiting' && showLineColumn && unallocatedSpend > 0 && allocationEnabled && allocationProjection ? (
           <p className="text-xs text-indigo-900 bg-indigo-50 border border-indigo-100 rounded-md px-3 py-2">
             Trip-mix projection (reporting only): Rideshare $
             {allocationProjection.rideshareTotal.toLocaleString(undefined, {
@@ -1099,12 +1073,6 @@ export function FuelLogTable({
             {unallocatedSpend.toLocaleString(undefined, { maximumFractionDigits: 2 })}{' '}
             unattributed). Settlements stay one per driver-week.
           </p>
-        ) : (
-          <p className="text-xs text-amber-800 bg-amber-50 border border-amber-100 rounded-md px-3 py-2">
-            Unallocated: ${unallocatedSpend.toLocaleString(undefined, { maximumFractionDigits: 2 })}{' '}
-            (unattributed fills — set a line in Review Queue)
-          </p>
-        )
       ) : null}
 
       <div className={activeView === 'awaiting' ? '' : 'overflow-x-auto rounded-[24px] border border-[#e9ecf5] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900 max-md:overflow-visible max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:shadow-none'}>

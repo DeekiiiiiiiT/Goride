@@ -37,7 +37,7 @@ import {
   type DashboardDriverRow,
 } from './DashboardDriverTable';
 import { DashboardTodayCards, type DashboardTodayNumbers } from './DashboardTodayCards';
-import { BarIcon, PhoneActions, PhoneFixed, PhoneSearch } from '../phone/PhoneFrame';
+import { BarIcon, PageAlerts, PhoneActions, PhoneFixed, PhoneSearch } from '../phone/PhoneFrame';
 import { orderDrivers, type DriverOrderFacts } from './driverOrder';
 import { vehiclePictureSrc } from '@roam/roam-shared';
 
@@ -96,9 +96,6 @@ function localYmd(d = new Date()): string {
   return `${d.getFullYear()}-${m}-${day}`;
 }
 
-function todayCaption(d = new Date()): string {
-  return `Fleet today — ${d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}`;
-}
 
 function vehicleLabel(v: {
   year?: string | number;
@@ -975,23 +972,19 @@ export function Dashboard({ onSelectDriver, onNavigate }: Props) {
 
   return (
     <div className="space-y-6">
-      {/* Desktop + tablet: title, subtitle and add actions */}
+      {/* Desktop + tablet: title, alerts and add actions */}
       <div className="hidden flex-wrap items-start justify-between gap-4 md:flex">
-        <div className="min-w-0 max-w-2xl">
-          <h2 className="text-4xl font-extrabold tracking-tight text-slate-900">Dashboard</h2>
-          <p className="mt-2 text-[16px] text-slate-500">
-            Your whole fleet at a glance: who is on the road, what needs a look, and every driver on
-            your roster.
-          </p>
+        <h2 className="text-4xl font-extrabold tracking-tight text-slate-900">Dashboard</h2>
+        <div className="flex min-w-0 flex-1 items-center justify-end gap-3">
+          <PageAlerts />
+          {headerActions}
         </div>
-        {headerActions}
       </div>
 
       {/* Phone: the switch and earnings stay still above the driver list */}
       <PhoneFixed>
       <div className="space-y-2 md:contents md:*:mb-6">
-      {/* Line switch + today caption */}
-      <div className={cn('flex-col gap-3 md:flex md:flex-row md:items-center md:justify-between', showTabs ? 'flex' : 'hidden')}>
+      {/* Line switch */}
         {showTabs ? (
           <div
             role="tablist"
@@ -1019,11 +1012,7 @@ export function Dashboard({ onSelectDriver, onNavigate }: Props) {
               );
             })}
           </div>
-        ) : (
-          <span />
-        )}
-        <p className="text-[14px] text-slate-500 max-md:hidden">{todayCaption()}</p>
-      </div>
+        ) : null}
 
       <DashboardTodayCards
         numbers={todayNumbers}
@@ -1080,13 +1069,6 @@ export function Dashboard({ onSelectDriver, onNavigate }: Props) {
           <h3 className="text-[20px] font-bold text-slate-900 md:text-[22px]">
             {showDelivery ? 'Couriers' : 'Rideshare drivers'}
           </h3>
-          {!(showDelivery ? deliveryLoading : rideshareLoading) ? (
-            <span className="rounded-full bg-slate-100 px-3 py-1 text-[13px] font-semibold text-slate-600">
-              {showDelivery
-                ? `${courierRows.length} courier${courierRows.length === 1 ? '' : 's'}`
-                : `${rows.length} driver${rows.length === 1 ? '' : 's'}`}
-            </span>
-          ) : null}
         </div>
         <div className="space-y-4">{showDelivery ? deliveryBody : rideshareBody}</div>
 
@@ -1166,7 +1148,7 @@ export function Dashboard({ onSelectDriver, onNavigate }: Props) {
             <p className="px-3 pt-1 text-[13px] font-semibold text-slate-500">Today</p>
             <div className="flex min-h-[52px] items-center gap-3 rounded-[14px] bg-slate-50 px-3">
               <Car className="h-5 w-5 text-sky-600" />
-              <span className="flex-1 text-[15px] font-semibold text-slate-900">Vehicles online</span>
+              <span className="flex-1 text-[15px] font-semibold text-slate-900">Vehicles assigned</span>
               <span className="text-[15px] font-bold text-slate-900 tabular-nums">
                 {vehiclesLoading ? '…' : `${todayNumbers.vehiclesAssigned} of ${todayNumbers.vehiclesTotal}`}
               </span>

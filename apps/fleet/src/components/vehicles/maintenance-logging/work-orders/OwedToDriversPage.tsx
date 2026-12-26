@@ -298,7 +298,7 @@ export function OwedToDriversPage({ onBack, onNavigate }: { onBack?: () => void;
             <Wallet className="h-6 w-6" />
           </span>
           <div className="min-w-0">
-            <MoneyHeader title="Owed to drivers" subtitle="Repairs drivers paid for, and money a driver needs to return." />
+            <MoneyHeader title="Owed to drivers" />
           </div>
         </div>
         {onBack ? (
@@ -348,7 +348,7 @@ export function OwedToDriversPage({ onBack, onNavigate }: { onBack?: () => void;
               icon={<Banknote className="h-5 w-5" />}
               value={jd(data.tiles.owed)}
               label="Owed to drivers"
-              helper={`Money out · ${data.tiles.owedDrivers} driver${data.tiles.owedDrivers === 1 ? "" : "s"}`}
+              helper={`${data.tiles.owedDrivers} driver${data.tiles.owedDrivers === 1 ? "" : "s"}`}
               testId="owed-tile-owed"
             />
             <StatCard
@@ -357,7 +357,7 @@ export function OwedToDriversPage({ onBack, onNavigate }: { onBack?: () => void;
               icon={<Clock className="h-5 w-5" />}
               value={data.tiles.late}
               label="Late"
-              helper={`${jd(data.tiles.lateAmount)} owed`}
+              helper={data.tiles.late ? `${jd(data.tiles.lateAmount)} owed` : undefined}
               testId="owed-tile-late"
             />
             <div className="col-span-2 md:col-span-1">
@@ -367,7 +367,7 @@ export function OwedToDriversPage({ onBack, onNavigate }: { onBack?: () => void;
                 icon={<RotateCcw className="h-5 w-5" />}
                 value={jd(data.tiles.toReturn)}
                 label="Drivers to return"
-                helper={`Money in · ${data.tiles.toReturnDrivers} driver${data.tiles.toReturnDrivers === 1 ? "" : "s"}`}
+                helper={`${data.tiles.toReturnDrivers} driver${data.tiles.toReturnDrivers === 1 ? "" : "s"}`}
                 testId="owed-tile-return"
               />
             </div>

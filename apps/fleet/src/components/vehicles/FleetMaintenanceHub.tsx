@@ -199,12 +199,11 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
   const [nextScheduledWindow, setNextScheduledWindow] = useState<{ date: string; site: string } | null>(
     null,
   );
-  const [nextScheduledDateLine, setNextScheduledDateLine] = useState<string | null>(null);
   const [partsRequisition, setPartsRequisition] = useState<{ status: string; detail: string } | null>(
     null,
   );
   // Step 7: parts nobody has dated (counted on their own, never as Overdue).
-  const [historyUnknown, setHistoryUnknown] = useState<{ parts: number; cars: number } | null>(null);
+  const [historyUnknown, setHistoryUnknown] = useState<number | null>(null);
   const [kpiMonth, setKpiMonth] = useState<{
     costPerKmApprox?: number;
     pmOnTimePct?: number;
@@ -385,17 +384,14 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
       setNextScheduledWindow(
         (res as { nextScheduledWindow?: { date: string; site: string } | null }).nextScheduledWindow ?? null,
       );
-      setNextScheduledDateLine(
-        (res as { nextScheduledDateLine?: string | null }).nextScheduledDateLine ?? null,
-      );
       setPartsRequisition(
         (res as { partsRequisition?: { status: string; detail: string } | null }).partsRequisition ?? null,
       );
       {
-        const hu = res as { historyUnknownParts?: number; historyUnknownCars?: number };
+        const hu = res as { historyUnknownParts?: number; };
         setHistoryUnknown(
           hu.historyUnknownParts != null
-            ? { parts: Number(hu.historyUnknownParts), cars: Number(hu.historyUnknownCars ?? 0) }
+            ? Number(hu.historyUnknownParts)
             : null,
         );
       }
@@ -685,53 +681,34 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
   );
 
   /** Phone rows: a count shows only where the hub really knows it. */
-  const phoneRows: Array<{ id: HubTab; tone: "indigo" | "sky" | "violet" | "rose" | "amber"; helper: string; count: number | null }> = [
+  const phoneRows: Array<{ id: HubTab; tone: "indigo" | "sky" | "violet" | "rose" | "amber"; helper?: string; count: number | null }> = [
     {
       id: "by-vehicle",
       tone: "indigo",
-      helper: `${items.length} car${items.length === 1 ? "" : "s"}${overviewAttentionCount ? ` · ${overviewAttentionCount} need a look` : ""}`,
+      helper: overviewAttentionCount ? `${overviewAttentionCount} need a look` : "",
       count: items.length,
     },
-    { id: "service-ledger", tone: "sky", helper: "Every service you've logged", count: null },
-    { id: "work-orders", tone: "violet", helper: "Cars sent to the shop", count: null },
-    { id: "find-parts", tone: "indigo", helper: "Parts that fit each car", count: null },
+    { id: "service-ledger", tone: "sky", count: null },
+    { id: "work-orders", tone: "violet", count: null },
+    { id: "find-parts", tone: "indigo", count: null },
     {
       id: "not-done-yet",
       tone: "rose",
-      helper: foundCounts ? `${foundCounts.total} job${foundCounts.total === 1 ? "" : "s"} waiting` : "",
       count: foundCounts?.total ?? null,
     },
     {
       id: "requests",
       tone: "sky",
-      helper: driverRequests.length ? `${driverRequests.length} waiting for approval` : "Nothing waiting",
       count: driverRequests.length,
     },
-    { id: "papers", tone: "violet", helper: paperCount ? `${paperCount} to check` : "Nothing to check", count: paperCount },
-    { id: "schedule", tone: "indigo", helper: `${items.length} car${items.length === 1 ? "" : "s"}`, count: items.length },
+    { id: "papers", tone: "violet", count: paperCount },
+    { id: "schedule", tone: "indigo", count: null },
   ];
 
   return (
     <div className="rmt space-y-6 max-md:space-y-3">
       {nightlyMissed && !findPartsActive && (showPhoneHome || !isPhone || hubTab === "by-vehicle") ? (
-        <PhoneAlert id="maintenance-nightly" tone="warning" title="Last night's check didn't run" body="What's due may be out of date. Refresh to check again." actionLabel="Refresh" onAction={() => void load()}>
-        <section
-          role="status"
-          className="flex w-full flex-col justify-between gap-3 rounded-[20px] border border-[#fde68a] bg-[#fffbeb] px-4 py-3 sm:flex-row sm:items-center dark:border-amber-900 dark:bg-amber-950/40"
-        >
-          <div className="flex items-center gap-3">
-            <span aria-hidden className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#fef3c7] text-[#d97706]">
-              <Sym name="warning" />
-            </span>
-            <div>
-              <p className="text-[15px] font-semibold text-[#0b1026] dark:text-slate-100">Last night&apos;s check didn&apos;t run</p>
-              <p className="text-[13px] text-[#475569] dark:text-slate-400">What&apos;s due may be out of date. Tap Refresh to check again.</p>
-            </div>
-          </div>
-          
-
-        </section>
-        </PhoneAlert>
+        <PhoneAlert id="maintenance-nightly" wide="header" tone="warning" title="Last night's check didn't run" body="What's due may be out of date. Refresh to check again." actionLabel="Refresh" onAction={() => void load()} />
       ) : null}
 
       {showPhoneHome ? (
@@ -795,7 +772,6 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
         <>
           <PageHeader
             title="Maintenance"
-            subtitle="Keep every car safe and on the road: what's due, what's waiting, and every service."
             actions={headerButtons}
           />
           {!loading && error ? <MaintenanceHubErrorState message={error} onRetry={() => void load()} /> : null}
@@ -806,14 +782,12 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
               telemetryMissingCount={telemetryMissingCount}
               fleetTotal={items.length}
               nextScheduledWindow={nextScheduledWindow}
-              nextScheduledDateLine={nextScheduledDateLine}
               partsRequisition={partsRequisition}
               costPerKmApprox={kpiMonth?.costPerKmApprox}
               pmOnTimePct={kpiMonth?.pmOnTimePct}
               foundByInspection={foundCounts}
               onOpenFound={() => openTab("not-done-yet")}
-              historyUnknownParts={historyUnknown?.parts}
-              historyUnknownCars={historyUnknown?.cars}
+              historyUnknownParts={historyUnknown ?? undefined}
             />
           ) : null}
         </>
@@ -996,7 +970,7 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
               onGoToVehicles={onNavigate ? () => onNavigate("vehicles") : undefined}
               canClearDoNotDrive={canClearDoNotDrive}
               foundByVehicle={foundCounts?.byVehicle ?? null}
-              phoneCounts={{ overdue: overdueCount, unknownParts: historyUnknown?.parts ?? null, noOdometer: telemetryMissingCount }}
+              phoneCounts={{ overdue: overdueCount, unknownParts: historyUnknown, noOdometer: telemetryMissingCount }}
               onClearDoNotDrive={async (vehicleId, reason) => {
                 try {
                   await api.clearVehicleDoNotDrive(vehicleId, reason);

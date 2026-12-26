@@ -133,7 +133,7 @@ import {
   isPhoneFillBeingRead,
   isPhoneFillNeedingLook,
 } from '../components/fuel/phone-fills/FuelNeedsLookPanel';
-import { BarIcon, PhoneActions, PhoneAlert, PhoneFooter, PhoneHelp, usePhoneFrame } from '../components/phone/PhoneFrame';
+import { BarIcon, NotOnPhone, PhoneActions, PhoneAlert, PhoneFooter, PhoneHelp, usePhoneFrame } from '../components/phone/PhoneFrame';
 
 export function FuelManagement(props: {
   defaultTab?: string;
@@ -2307,7 +2307,7 @@ function FuelManagementInner({
       return result;
   };
 
-  // Determine Page Title and Description based on activeTab
+  // Page title, based on activeTab
   const reconcileFlagsWeek = (weekStart: string) => {
     const hit = flagsPeriodOptions.find((p) => p.weekStart === weekStart);
     if (!hit) return;
@@ -2322,33 +2322,52 @@ function FuelManagementInner({
   };
 
   let pageTitle = "Fleet Integrity Management";
-  let pageDescription = "Audit fleet integrity, reconcile fuel consumption, and manage gas cards.";
 
   if (activeTab === 'reconciliation') {
       pageTitle = "Consumption Reconciliation";
-      pageDescription = "Close each Monday–Sunday week, step by step.";
   } else if (activeTab === 'reimbursements') {
       pageTitle = "Review Queue";
-      pageDescription = "Approve or reject driver fuel receipts. Create fill-ups from Transaction Logs.";
   } else if (activeTab === 'cards') {
       pageTitle = "Fuel Cards";
-      pageDescription = "Manage gas cards and their assignments.";
   } else if (activeTab === 'logs') {
       pageTitle = "Transaction Logs";
-      pageDescription = "Every saved fuel fill. Add fuel to log one yourself.";
   } else if (activeTab === 'integrity') {
       pageTitle = "Fuel Integrity";
-      // Stitch fuel_integrity_fills_this_week_gps_km: title and week picker on one row, no subtitle.
-      pageDescription = "";
   } else if (activeTab === 'configuration') {
       pageTitle = "Configuration";
-      pageDescription = "Manage company and driver expense splits for fuel.";
   }
+
+  const canRefresh = activeTab !== 'configuration' && activeTab !== 'cards' && activeTab !== 'integrity';
+  const busy = isRefreshing || isSyncing;
+  const refreshButton = (
+    <Button
+      variant="outline"
+      onClick={() => {
+        void loadData();
+        void loadLogsAndTransactions();
+      }}
+      disabled={busy}
+      aria-label="Refresh Data"
+      className="h-12 rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white px-5 font-semibold text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+    >
+      <RefreshCw className={`mr-2 h-4 w-4 ${busy ? 'animate-spin' : ''}`} />
+      Refresh
+    </Button>
+  );
+  const addFuelButton = activeTab === 'logs' ? (
+    <Button
+      size="sm"
+      onClick={() => setIsAddFuelChoiceOpen(true)}
+      className="h-12 rounded-[14px] px-5 bg-gradient-to-r from-indigo-600 to-sky-500 text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)] hover:brightness-110"
+    >
+      <Plus className="h-4 w-4 mr-2" />
+      Add fuel
+    </Button>
+  ) : null;
 
   return (
     <FuelLayout 
         title={pageTitle}
-        description={pageDescription}
         embedded={embedded}
         activeTab={activeTab === 'flags' ? 'integrity' : activeTab}
         onSelectTab={onTabChange}
@@ -2366,60 +2385,22 @@ function FuelManagementInner({
               onSelectWeekStart={setFlagsWeekStart}
               onReconcileWeek={reconcileFlagsWeek}
             />
-          ) : activeTab === 'logs' && !embedded ? (
-            <Button
-              size="sm"
-              onClick={() => setIsAddFuelChoiceOpen(true)}
-              className="hidden md:inline-flex h-12 rounded-[14px] px-5 bg-gradient-to-r from-indigo-600 to-sky-500 text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)] hover:brightness-110"
-            >
-              <Plus className="h-4 w-4 mr-2" />
-              Add fuel
-            </Button>
+          ) : canRefresh ? (
+            <>
+              {refreshButton}
+              {addFuelButton}
+            </>
           ) : undefined
         }
     >
-      {(activeTab !== 'configuration' && activeTab !== 'cards' && activeTab !== 'integrity') && (
-        <div
-          className={`flex justify-end items-center gap-3 mb-4 flex-wrap${
-            activeTab === 'logs' && !embedded ? ' md:justify-end' : ''
-          }${
-            !isSyncing ? ' hidden md:flex' : ''
-          }`}
-        >
-            {activeTab === 'logs' && embedded ? (
-              <Button
-                size="sm"
-                onClick={() => setIsAddFuelChoiceOpen(true)}
-                className="hidden md:inline-flex h-12 rounded-[14px] px-5 bg-gradient-to-r from-indigo-600 to-sky-500 text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)] hover:brightness-110"
-              >
-                <Plus className="h-4 w-4 mr-2" />
-                Add fuel
-              </Button>
-            ) : null}
-            {isSyncing && (
-                <div className="flex items-center gap-2 text-xs font-bold text-amber-600 bg-amber-50 px-3 py-1.5 rounded-full border border-amber-100 animate-pulse">
-                    <Loader2 className="h-3 w-3 animate-spin" />
-                    SYNCING CROSS-DOMAIN...
-                </div>
-            )}
-            <Button 
-                variant="outline" 
-                size="sm" 
-                onClick={() => {
-                    void loadData();
-                    void loadLogsAndTransactions();
-                }} 
-                disabled={isRefreshing}
-                className={`h-11 text-slate-600 border-slate-200${
-                  // Week Reconciliation step 5 has "Refresh fuel" (same reload) — one button only.
-                  deskSections ? ' hidden' : ' hidden md:inline-flex'
-                }`}
-            >
-                <RefreshCw className={`h-4 w-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
-                {isRefreshing ? 'Refreshing...' : 'Refresh Data'}
-            </Button>
-        </div>
-      )}
+      {embedded && !deskSections && canRefresh ? (
+        <NotOnPhone>
+          <div className="mb-4 flex justify-end gap-3">
+            {refreshButton}
+            {addFuelButton}
+          </div>
+        </NotOnPhone>
+      ) : null}
 
       {(activeTab === 'reimbursements' || activeTab === 'logs') && !deskSections ? (
         <PhoneActions>
@@ -2430,14 +2411,7 @@ function FuelManagementInner({
       {activeTab === 'reimbursements' && (
         <>
           {transactionsTruncated && (
-            <PhoneAlert id="fuel-newest-only" title="Showing the newest fills only" body="Older ones are not in this list." tone="warning">
-            <div
-              className="mb-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900"
-              role="status"
-            >
-              Showing the newest fills only. Older ones are not in this list.
-            </div>
-            </PhoneAlert>
+            <PhoneAlert id="fuel-newest-only" title="Showing the newest fills only" body="Older ones are not in this list." wide="bell" />
           )}
           <FuelReviewTiles
               needsLook={transactions.filter(isFillNeedingLook).length}

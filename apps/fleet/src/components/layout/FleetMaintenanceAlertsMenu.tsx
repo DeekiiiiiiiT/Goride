@@ -5,7 +5,9 @@ import { api } from "../../services/api";
 import { pathForPageId } from "../../navigation/pageRegistry";
 import type { PartsNotice } from "../../types/maintenance";
 import { Button } from "../ui/button";
-import { BellContent, BellItem, BellLabel, BellMenu, BellSeparator, BellTrigger } from "./BellMenu";
+import { BellContent, BellItem, BellLabel, BellMenu, BellSeparator, BellTrigger, useBellClose } from "./BellMenu";
+import { AlertNotice } from "../phone/AlertButton";
+import { usePhoneShell, type PageAlert } from "../phone/PhoneFrame";
 import { cn } from "../ui/utils";
 import { ListSkeleton } from "../ui/LoadingSkeletons";
 
@@ -96,7 +98,9 @@ export function useMaintenanceBell(onOpen?: () => void) {
 /** Desktop top bar. Phones and tablets have one bell (PhoneTopBar). */
 export function FleetMaintenanceAlertsMenu({ onOpen }: { onOpen?: () => void }) {
   const bell = useMaintenanceBell(onOpen);
-  const { badgeCount } = bell;
+  // Messages for information from the page on screen (rule 24); the important ones are in its header.
+  const notices = usePhoneShell().alerts.filter((a) => a.wide === "bell");
+  const badgeCount = bell.badgeCount + notices.filter((a) => a.count !== false).length;
   return (
     <BellMenu onOpenChange={bell.onOpenChange}>
       <BellTrigger>
@@ -110,10 +114,16 @@ export function FleetMaintenanceAlertsMenu({ onOpen }: { onOpen?: () => void }) 
         </Button>
       </BellTrigger>
       <BellContent title="Maintenance" className="w-80 max-w-[calc(100vw-1.5rem)] max-h-[70vh] overflow-y-auto" data-testid="mm-alerts-menu">
+        {notices.length ? <PageNotices notices={notices} /> : null}
         <MaintenanceBellList bell={bell} />
       </BellContent>
     </BellMenu>
   );
+}
+
+function PageNotices({ notices }: { notices: PageAlert[] }) {
+  const close = useBellClose();
+  return <div className="space-y-2 p-1">{notices.map((a) => <AlertNotice key={a.id} alert={a} onClose={close} />)}</div>;
 }
 
 export function MaintenanceBellList({ bell }: { bell: ReturnType<typeof useMaintenanceBell> }) {

@@ -289,15 +289,15 @@ export function ServiceWorkOrdersTab({
             />
           ) : (
             <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-              <StatCard tone="amber" icon={<Sym name="fact_check" />} value={String(list.tiles.needsOk)} label="Needs your OK" helper="Prices or a final bill to check" />
-              <StatCard tone="sky" icon={<Sym name="build" />} value={String(list.tiles.atShop)} label="At the shop" helper={list.tiles.atShopCar ?? "No car at a shop"} />
-              <StatCard tone="indigo" icon={<Sym name="send" />} value={String(list.tiles.sent)} label="Sent to drivers" helper="Waiting to go in" />
+              <StatCard tone="amber" icon={<Sym name="fact_check" />} value={String(list.tiles.needsOk)} label="Needs your OK" />
+              <StatCard tone="sky" icon={<Sym name="build" />} value={String(list.tiles.atShop)} label="At the shop" helper={list.tiles.atShopCar ?? undefined} />
+              <StatCard tone="indigo" icon={<Sym name="send" />} value={String(list.tiles.sent)} label="Sent to drivers" />
               <StatCard
                 tone="rose"
                 icon={<Sym name="payments" />}
                 value={jmd(list.tiles.owedToDrivers)}
                 label="Owed to drivers"
-                helper={<span className={list.tiles.owedLate > 0 ? "font-semibold text-[#be123c]" : undefined}>{owedLine}</span>}
+                helper={list.tiles.owedLate > 0 ? <span className="font-semibold text-[#be123c]">{owedLine}</span> : undefined}
                 onClick={onOpenOwed}
                 testId="wo-owed-tile"
               />
@@ -403,8 +403,6 @@ export function ServiceWorkOrdersTab({
               </MCard>
             ))}
           </section>
-
-          <p className="text-[13px] text-[#64748b]">Drafts and earlier work orders stay here until they are finished.</p>
 
           {legacyOpen > 0 ? (
             <section className="space-y-3" data-testid="wo-legacy">

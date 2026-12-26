@@ -56,6 +56,7 @@ export function DriverOverviewTab({
       {ledgerOverview?.completeness && !ledgerOverview.completeness.isComplete && (
         <PhoneAlertSheet
           id="driver-missing-money"
+          wide="header"
           tone="warning"
           title={missing === 1 ? '1 completed trip has no money recorded' : `${missing} completed trips have no money recorded`}
         >
@@ -66,11 +67,6 @@ export function DriverOverviewTab({
                 <AlertTriangle className="h-5 w-5" aria-hidden="true" />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-[15px] font-semibold text-[var(--rfd-ink)]">
-                  {ledgerOverview.completeness.missingCount === 1
-                    ? '1 completed trip has no money recorded'
-                    : `${ledgerOverview.completeness.missingCount} completed trips have no money recorded`}
-                </p>
                 {(() => {
                   const parts = Object.entries(
                     (ledgerOverview.completeness.byPlatform || {}) as Record<string, { trips: number; ledger: number }>,

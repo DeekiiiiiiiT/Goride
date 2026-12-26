@@ -27,7 +27,7 @@ import { Checkbox } from '../ui/checkbox';
 import { cn } from '../ui/utils';
 import { PLATFORM_COLORS } from './OverviewMetricsGrid';
 import { TimeFilterDropdown, type TimeFilterValue } from './TimeFilterDropdown';
-import { BarIcon, PhoneActions, PhoneFixed, usePhoneFrame } from '../phone/PhoneFrame';
+import { BarIcon, PageAlerts, PhoneActions, PhoneFixed, usePhoneFrame } from '../phone/PhoneFrame';
 import './look/driversLook.css';
 
 export type DriverDetailToolbarProps = {
@@ -43,11 +43,11 @@ export type DriverDetailToolbarProps = {
   onAddNote: () => void;
 };
 
-/** One labelled control. The label sits above it from tablet up; phones show the value only. */
+/** One picker. Its name is for screen readers: what it shows already says what it is. */
 function Control({ id, label, children, className }: { id: string; label: string; children: ReactNode; className?: string }) {
   return (
-    <div className={cn('flex min-w-0 flex-col gap-1.5', className)} role="group" aria-labelledby={id}>
-      <span id={id} className="sr-only px-1 text-[13px] font-medium text-[var(--rfd-body)] md:not-sr-only">
+    <div className={cn('min-w-0', className)} role="group" aria-labelledby={id}>
+      <span id={id} className="sr-only">
         {label}
       </span>
       {children}
@@ -58,7 +58,7 @@ function Control({ id, label, children, className }: { id: string; label: string
 const triggerClass =
   'flex h-11 w-full items-center gap-2.5 rounded-[14px] border-[1.5px] border-[var(--rfd-border)] bg-[var(--rfd-card)] px-4 text-[15px] font-semibold text-[var(--rfd-ink)] transition-colors hover:bg-[var(--rfd-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rfd-primary)] data-[state=open]:border-[var(--rfd-primary)] md:h-12';
 
-/** Phone: tabs the week row does nothing for (the money views carry their own week icon), and tabs without platform and time. */
+/** Phone: tabs the week row does nothing for (the money views carry their own week icon). Every size: tabs platform and time don't change. */
 const NO_WEEK_ROW = ['financial', 'wallet', 'activity', 'profile'];
 const NO_FILTERS = ['financial', 'wallet', 'profile'];
 
@@ -94,7 +94,7 @@ export function DriverDetailToolbar({
   return (
     <section
       aria-label="Driver page controls"
-      className="rfd flex flex-wrap items-end gap-x-3 gap-y-2 max-md:hidden md:gap-y-3"
+      className="rfd flex flex-wrap items-center gap-x-3 gap-y-2 max-md:hidden md:gap-y-3"
     >
       {/* Back: in the phone's top bar; a bordered button from tablet up. */}
       <button
@@ -110,6 +110,8 @@ export function DriverDetailToolbar({
       {/* The three pickers. Phone: they flow with Add note as pills. Tablet: a 3-column row
           under Back / Add note. Desktop: inline after Back. */}
       <div className="contents md:order-2 md:grid md:w-full md:grid-cols-3 md:gap-3 lg:flex lg:w-auto lg:flex-wrap lg:items-end">
+        {NO_FILTERS.includes(activeTab) ? null : (
+        <>
         <Control id="rfd-toolbar-platform" label="Platform" className="max-md:hidden">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -177,6 +179,8 @@ export function DriverDetailToolbar({
             className="max-md:w-auto lg:w-[176px]"
           />
         </Control>
+        </>
+        )}
 
         {/* One settlement week for every tab (the tabs used to carry their own copy). */}
         {dateFrom && (!phone || !NO_WEEK_ROW.includes(activeTab)) ? (
@@ -211,19 +215,17 @@ export function DriverDetailToolbar({
       )}
 
       {/* Phone: Add note is in the driver's ⋮ sheet. */}
+      <div className="flex min-w-0 items-center gap-3 max-md:hidden md:order-1 md:ml-auto lg:order-3">
+      <PageAlerts />
       <button
         type="button"
-        className={cn(triggerClass, 'w-auto justify-center max-md:hidden md:order-1 md:ml-auto lg:order-3')}
+        className={cn(triggerClass, 'w-auto shrink-0 justify-center')}
         onClick={onAddNote}
       >
         <NotebookPen className="h-[18px] w-[18px] shrink-0 text-[var(--rfd-primary)]" aria-hidden="true" />
         Add note
       </button>
-      {['financial', 'wallet', 'profile'].includes(activeTab) ? (
-        <p className="order-last hidden w-full basis-full text-[13px] text-[var(--rfd-muted)] md:block">
-          Platform and Time don&apos;t change this tab. Only the settlement week does.
-        </p>
-      ) : null}
+      </div>
     </section>
   );
 }

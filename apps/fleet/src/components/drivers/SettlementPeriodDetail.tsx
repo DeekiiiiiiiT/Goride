@@ -162,7 +162,7 @@ export function SettlementPeriodDetail({
           <section>
             <SectionHeader title="Driver's pay" />
             <LineItem label="Fare" value={fmt(row.grossRevenue)} sub="what passengers paid, before the platform cut" />
-            <LineItem label="Driver's share" value={fmt(row.driverShare)} sub="the driver's cut" />
+            <LineItem label="Driver's share" value={fmt(row.driverShare)} />
             <LineItem
               label="Fuel"
               value={row.expenseDeductions > 0.005 ? `−${fmt(row.expenseDeductions)}` : fmt(0)}
@@ -170,7 +170,7 @@ export function SettlementPeriodDetail({
               sub="the driver's part of the fuel bill, taken off the share"
             />
             {row.tipsPaid > 0.005 ? (
-              <LineItem label="Tips" value={`+${fmt(row.tipsPaid)}`} sub="tips paid to the driver, on top of the share" />
+              <LineItem label="Tips" value={`+${fmt(row.tipsPaid)}`} />
             ) : null}
             <LineItem
               label="Tolls charged to driver"
@@ -180,7 +180,6 @@ export function SettlementPeriodDetail({
             />
             <TotalStrip
               label="Driver keeps"
-              sub="the driver's cut for this week"
               value={row.isFinalized ? signed(row.netPayout) : 'Not final yet'}
               tone={row.isFinalized ? 'ink' : 'warn'}
             />
@@ -188,7 +187,7 @@ export function SettlementPeriodDetail({
 
           {bankDisplay.kind !== 'none' && (
             <section>
-              <SectionHeader title="Bank" description="This driver's part of Uber's bank payment to the fleet" />
+              <SectionHeader title="Bank" />
               <LineItem
                 label="Bank paid"
                 value={bankDisplay.kind === 'confirmed' ? fmt(bankDisplay.amount) : 'Not checked yet'}
@@ -196,7 +195,7 @@ export function SettlementPeriodDetail({
                 sub={
                   bankDisplay.kind === 'pending'
                     ? 'Confirm the payment arrived on Bank & Cards → Deposits'
-                    : 'Paid into the bank and checked.'
+                    : undefined
                 }
               />
             </section>
@@ -204,18 +203,16 @@ export function SettlementPeriodDetail({
 
           <section>
             <SectionHeader title="Who owes whom" description="+ adds to what the driver owes, − takes it off" />
-            <LineItem label="Cash from trips" value={fmt(row.passengerCash)} sub="cash from Uber, InDrive and Roam trips" />
+            <LineItem label="Cash from trips" value={fmt(row.passengerCash)} />
             <LineItem
               label="Tolls charged to driver"
               value={row.chargedToDriver > 0.005 ? `+${fmt(row.chargedToDriver)}` : fmt(0)}
               tone={row.chargedToDriver > 0.005 ? 'ink' : 'muted'}
-              sub="tag tolls the driver pays back"
             />
             <LineItem
               label="Cash returned"
               value={row.cashHandbacks > 0.005 ? `−${fmt(row.cashHandbacks)}` : fmt(0)}
               tone={row.cashHandbacks > 0.005 ? 'ink' : 'muted'}
-              sub="cash logged for this settlement week"
             />
             <LineItem
               label="Fuel credit"
@@ -230,7 +227,7 @@ export function SettlementPeriodDetail({
               sub="toll plaza cash the driver paid"
             />
             {Math.abs(row.cashWrittenOff) > 0.005 ? (
-              <LineItem label="Cash written off" value={signed(-row.cashWrittenOff)} sub="cash the fleet agreed not to collect" />
+              <LineItem label="Cash written off" value={signed(-row.cashWrittenOff)} />
             ) : null}
             {row.carriedIn > 0.005 ? (
               <LineItem label="Carried in" value={`+${fmt(row.carriedIn)}`} sub="still owed from earlier weeks" />
@@ -241,7 +238,6 @@ export function SettlementPeriodDetail({
                 value={fmt(row.cashStillHeld)}
                 tone={row.cashStillHeld > 0.005 ? 'bad' : 'muted'}
                 bold
-                sub="cash from trips + tolls charged + carried in, minus what came back"
               />
             </div>
             <LineItem

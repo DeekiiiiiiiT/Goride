@@ -54,7 +54,7 @@ async function fill(page: Page, number: string, again = number) {
 test("F1 F2 first time: the reminder, the mistakes, the preview, saved, the chip", async ({ page }) => {
   await openAccounts(page);
   const remind = page.getByTestId("no-pay-account");
-  await expect(remind).toContainText("Drivers can't see where to send money yet");
+  await expect(remind).toContainText("Drivers can't see where to send money");
   await look(page, "f1-none");
   await openDetails(page, a.nickname);
   await expect(page.getByTestId("pay-here-switch")).toHaveAttribute("aria-checked", "true");

@@ -117,7 +117,7 @@ export function MaintenanceScheduleTab({
       onClick={() => void createWorkOrder()}
       data-testid="schedule-create-wo"
     >
-      Create work order ({selected.size})
+      Create work order{selected.size ? ` (${selected.size})` : null}
     </button>
   );
 
@@ -192,7 +192,6 @@ export function MaintenanceScheduleTab({
               Schedule
             </h2>
             {carSelect}
-            <p className="text-[14px] text-[#64748b]">What is due on this car, in the car maker&apos;s order.</p>
           </div>
           <div className="flex flex-col items-end gap-2">
             {canEdit ? createBtn : null}
