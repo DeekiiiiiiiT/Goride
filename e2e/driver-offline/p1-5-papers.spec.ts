@@ -108,7 +108,7 @@ test.describe('P1.5 service papers', () => {
 
     // Fleet: Maintenance → Papers to check shows the reason; Open asks which car first.
     await fleet.goto(FLEET_URL + '/maintenance');
-    await fleet.getByText('Papers to check').first().click();
+    await fleet.getByRole('button', { name: /^Papers/ }).filter({ visible: true }).first().click();
     const row = fleet.getByTestId('paper-row').filter({ hasText: "Scanned for a car the driver didn't have then" }).first();
     await expect(row).toBeVisible();
     await expect(row).toContainText('4102TC');

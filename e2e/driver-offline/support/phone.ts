@@ -87,7 +87,7 @@ export async function menu(page: Page, entry: string) {
     await page.waitForTimeout(300);
   }
   await page.getByRole('button', { name: /menu/i }).first().click();
-  // Inside the open menu only: Home's car panel is also named "My Vehicle: …".
+  // Inside the open menu only.
   const panel = page.getByRole('dialog', { name: 'Menu' });
   await panel.getByRole('button', { name: entry, exact: true }).or(panel.getByRole('link', { name: entry, exact: true })).filter({ visible: true }).first().click();
 }
@@ -183,4 +183,16 @@ export async function expectOnline(page: Page) {
 /** A labelled screenshot in the report (never saved into the repo). */
 export async function shot(page: Page, name: string, testInfo: { attach: (n: string, o: { body: Buffer; contentType: string }) => Promise<void> }) {
   await testInfo.attach(name, { body: await page.screenshot(), contentType: 'image/png' });
+}
+
+/** Fleet on a phone keeps its alerts behind the bell: open the bell, then the alert. */
+export async function openFleetAlert(fleet: Page, title: string) {
+  const bell = fleet.getByRole('button', { name: /^Alerts/ }).filter({ visible: true }).first();
+  const alert = fleet.getByRole('dialog').getByText(title).first();
+  await expect(async () => {
+    if (!(await alert.isVisible())) await bell.click({ timeout: 2_000 });
+    await expect(alert).toBeVisible({ timeout: 3_000 });
+  }).toPass({ timeout: 40_000 });
+  const row = fleet.getByRole('dialog').locator('li, article, section, div').filter({ hasText: title }).filter({ has: fleet.getByRole('button', { name: /^(Review|Open)$/ }) }).last();
+  await row.getByRole('button', { name: /^(Review|Open)$/ }).click();
 }

@@ -4,6 +4,7 @@ import { FLEET_URL, TC } from './support/accounts';
 import { count, one, q } from './support/db';
 import { expect, test } from './support/fixtures';
 import { carBackInCustody, doHandover, finishTrip, handOverCar, logToll, openLogExpenses, startTrip } from './support/flows';
+import { openFleetAlert } from './support/phone';
 import { patchOutboxPayload, patchOutboxTrip } from './support/outboxEdit';
 import { button, expectOffline, newest, outbox, shot, waitForState } from './support/phone';
 
@@ -29,6 +30,7 @@ const tripIdOnPhone = (page: Page) =>
 
 async function cardAction(fleet: Page, title: string, itemText: RegExp | string, action: string) {
   await fleet.getByRole('button', { name: 'Drivers' }).first().click();
+  await openFleetAlert(fleet, 'Driver work needing review');
   const card = fleet.locator('li').filter({ hasText: title }).filter({ hasText: itemText }).first();
   await expect(card).toBeVisible({ timeout: 30_000 });
   await card.getByRole('button', { name: action }).click();
@@ -76,6 +78,7 @@ test.describe('Phone checklist 18 Dec: the driver never types a toll amount', ()
     expect(count(`select 1 from toll.charges where source_ref = ${q('submission:' + toll.id)}`)).toBe(0);
 
     await fleet.goto(`${FLEET_URL}/week-reconciliation`);
+    await openFleetAlert(fleet, 'Driver cash tolls needing review');
     const card = fleet.getByTestId('held-driver-tolls').locator('li').filter({ hasText: 'Amount not read from the photo' }).first();
     await expect(card).toBeVisible({ timeout: 30_000 });
     const add = card.getByRole('button', { name: 'Add', exact: true });
@@ -111,6 +114,7 @@ test.describe('Phone checklist 18 Dec: no typed amount on Maintenance / Other', 
       expect(Number(one(`select coalesce(amount,0)::text from fleet.transactions where id = ${q(id)}`))).toBe(0);
 
       await fleet.goto(`${FLEET_URL}/drivers`);
+      await openFleetAlert(fleet, 'Driver work needing review');
       const row = fleet.getByTestId('expense-needs-amount').filter({ hasText: category }).first();
       await expect(row).toBeVisible({ timeout: 30_000 });
       const saveAmount = row.getByRole('button', { name: 'Save amount' });

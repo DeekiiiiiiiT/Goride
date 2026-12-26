@@ -3,7 +3,6 @@ import { Screen } from '../frame/Screen';
 import { NeedsSignalNote, useNeedsSignal } from '../offline/NeedsSignal';
 import { useRideDispatchContext } from '../../contexts/RideDispatchContext';
 import { useDriver } from '../../contexts/DriverContext';
-import { useCurrentDriver } from '../../hooks/useCurrentDriver';
 import { useSavedEarnings } from '../../hooks/useIndependentEarnings';
 import { HOURS, jamaicaWeekMonday } from '../../hooks/useSavedBlock';
 import { SavedCopyNote, hasFigures } from '../offline/SavedCopyNote';
@@ -30,30 +29,22 @@ type Props = {
   tripFlowActive: boolean;
   /** Fleet-only: the manual "Start Trip" control, last row of the cluster. */
   startTripSlot?: React.ReactNode;
-  /** Fleet-only: the car status panel. */
-  carSlot?: React.ReactNode;
+  /** Fleet-only: the gas card and toll tag balances, right under the gauges. */
+  balancesSlot?: React.ReactNode;
 };
 
-export function DriverHomeDashboard({ tripFlowActive, startTripSlot, carSlot }: Props) {
+export function DriverHomeDashboard({ tripFlowActive, startTripSlot, balancesSlot }: Props) {
   const [period, setPeriod] = useState<HomePeriod>('today');
   // L1 (plan G2-01): the saved copy shows at once; no spinner and no 0 when there is no signal.
   const earnings = useSavedEarnings(period, { screen: 'home-earnings', maxAgeMs: 48 * HOURS });
   const data = earnings.data;
   const loading = earnings.state === 'loading' && !data;
-  const { driverRecord } = useCurrentDriver();
   const { canGoOnlineForDispatch } = useDriver();
   const { online, goingOnline, toggleOnline, locationGoOnlineBlocked } = useRideDispatchContext();
   const onlineTime = useOnlineSessionDuration(online);
   const signal = useSignalStatus();
   // G3-05: going online or offline for rides is live dispatch: needs signal.
   const needsSignal = useNeedsSignal();
-
-  const rating =
-    typeof driverRecord?.rating === 'number'
-      ? driverRecord.rating
-      : typeof driverRecord?.ratingLast500 === 'number'
-        ? driverRecord.ratingLast500
-        : null;
 
   // Never a made-up zero: no figures → a dash and the saved-copy note says why.
   const hasData = data != null && hasFigures(earnings);
@@ -109,6 +100,8 @@ export function DriverHomeDashboard({ tripFlowActive, startTripSlot, carSlot }: 
         </div>
       </section>
 
+      {balancesSlot}
+
       <SavedCopyNote blocks={[earnings]} bellOnly />
 
       <div>
@@ -129,26 +122,6 @@ export function DriverHomeDashboard({ tripFlowActive, startTripSlot, carSlot }: 
         ) : null}
       </div>
 
-      <div className="ck-glass grid grid-cols-2 divide-x divide-[var(--ck-glass-border)] rounded-xl px-3 py-2.5">
-        <div className="flex items-center justify-between pr-3">
-          <span className="flex items-center gap-1.5 text-xs ck-muted">
-            <span className="h-2.5 w-1 rounded-full bg-[var(--ck-primary)]" aria-hidden />
-            Accepted
-          </span>
-          <span className="ck-num text-lg font-semibold ck-text">{tripCount ?? '—'}</span>
-        </div>
-        <div className="flex items-center justify-between pl-3">
-          <span className="flex items-center gap-1.5 text-xs ck-muted">
-            <span className="h-2.5 w-1 rounded-full bg-[var(--ck-gold)]" aria-hidden />
-            Rating
-          </span>
-          <span className="ck-num text-lg font-semibold ck-text">
-            {rating != null && Number.isFinite(rating) ? rating.toFixed(2) : '—'}
-          </span>
-        </div>
-      </div>
-
-      {carSlot}
       {startTripSlot}
     </Screen>
   );

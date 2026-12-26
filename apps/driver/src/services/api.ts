@@ -8,6 +8,7 @@ import { API_ENDPOINTS } from './apiConfig';
 import { catalogPages } from '@roam/api-client';
 import type { CompatiblePartsResponse } from '../types/partSourcing';
 import type { DriverCarService } from '../types/maintenance';
+import type { DriverBalances } from '../types/driverBalances';
 import { compressImage, OCR_COMPRESS_OPTS } from '../utils/compressImage';
 import { isTollCategory } from '../utils/tollCategoryHelper';
 import { unwrapFuelEntriesPayload } from '@roam/fuel-core';
@@ -1442,6 +1443,13 @@ export const api = {
     const json = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error((json as { error?: string }).error || "Could not load the car's service");
     return json as DriverCarService;
+  },
+
+  /** What is left on this driver's gas card and on their car's toll tag. The server picks the car. */
+  async getDriverBalances() {
+    const response = await fetchWithRetry(`${API_ENDPOINTS.fleetOps}/driver-balances`, { headers: await getHeaders(null) });
+    if (!response.ok) throw new Error('driver-balances ' + response.status);
+    return response.json() as Promise<DriverBalances>;
   },
 
   async saveInspectionFindings(payload: Record<string, unknown>) {
