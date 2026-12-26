@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { FuelLayout } from '../components/fuel/FuelLayout';
 import { distanceLabel, usePumpChecks } from '../components/fuel/pump-check/pumpCheck';
 import { Button } from '../components/ui/button';
-import { Plus, RefreshCw, History, Loader2 } from 'lucide-react';
+import { Plus, RefreshCw, History } from 'lucide-react';
 import { FuelCardList } from '../components/fuel/FuelCardList';
 import { FuelCardModal } from '../components/fuel/FuelCardModal';
 import { FuelCardAssignModal } from '../components/fuel/FuelCardAssignModal';

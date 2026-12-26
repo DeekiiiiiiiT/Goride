@@ -159,6 +159,10 @@ export function FuelEntryDetailSheet({
 
   const notes = (
     <>
+          {/* On a bigger screen the box with the numbers says this itself when the fill is the waiting one. */}
+          {(phone || !awaitingCard) && (editGate.kind === 'awaiting_card_readonly' || editGate.kind === 'awaiting_cash_readonly') ? (
+            <div className="rounded-xl bg-[#fffbeb] px-4 py-3 text-[13px] text-[#92400e]">{editGate.reason}</div>
+          ) : null}
           {editGate.kind === 'resolve_split_cash' ? (
             <div className="rounded-xl bg-[#fffbeb] px-4 py-3 text-[13px] text-[#92400e]">
               The cash part waits for the gas card statement. Use Decide pay to set it — changes here would not apply.

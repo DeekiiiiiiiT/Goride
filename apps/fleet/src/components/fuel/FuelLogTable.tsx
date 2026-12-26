@@ -686,7 +686,6 @@ export function FuelLogTable({
     serviceLineLensActive,
   });
   const { transactionKpis, summaryLoading, hasExtraTxnFilters, serverSummary } = txnKpis;
-  // Derive from KPI note only — never read summaryError bare (ROAM-FLEET-19 HMR).
 
   const cycleKpis = useMemo(
     () =>

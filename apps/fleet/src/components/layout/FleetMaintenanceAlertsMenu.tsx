@@ -104,7 +104,7 @@ export function FleetMaintenanceAlertsMenu({ onOpen }: { onOpen?: () => void }) 
   return (
     <BellMenu onOpenChange={bell.onOpenChange}>
       <BellTrigger>
-        <Button type="button" variant="ghost" size="icon" className="relative h-9 w-9" aria-label="Maintenance alerts">
+        <Button type="button" variant="ghost" size="icon" className="relative h-9 w-9" aria-label={notices.length ? "Alerts" : "Maintenance alerts"}>
           <Bell className="h-5 w-5" />
           {badgeCount > 0 ? (
             <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-error px-1 text-[10px] font-bold text-on-error">
@@ -113,7 +113,7 @@ export function FleetMaintenanceAlertsMenu({ onOpen }: { onOpen?: () => void }) 
           ) : null}
         </Button>
       </BellTrigger>
-      <BellContent title="Maintenance" className="w-80 max-w-[calc(100vw-1.5rem)] max-h-[70vh] overflow-y-auto" data-testid="mm-alerts-menu">
+      <BellContent title={notices.length ? "Alerts" : "Maintenance"} className="w-80 max-w-[calc(100vw-1.5rem)] max-h-[70vh] overflow-y-auto" data-testid="mm-alerts-menu">
         {notices.length ? <PageNotices notices={notices} /> : null}
         <MaintenanceBellList bell={bell} />
       </BellContent>
@@ -195,7 +195,7 @@ export function MaintenanceBellList({ bell }: { bell: ReturnType<typeof useMaint
                 onClick={() => onOpen?.()}
               >
                 <div className="flex flex-col gap-0.5">
-                  <span className="font-mono text-xs max-md:font-sans max-md:font-semibold">{String(row.license_plate ?? vehicleId.slice(0, 8))}</span>
+                  <span className="text-xs font-semibold">{String(row.license_plate ?? vehicleId.slice(0, 8))}</span>
                   <span className="font-medium truncate">{label}</span>
                   <span className="text-[11px] text-muted-foreground">
                     {severity === "overdue" ? "Overdue" : severity === "odometer_needed" ? "Log a reading so due dates can be worked out" : "Due soon"}

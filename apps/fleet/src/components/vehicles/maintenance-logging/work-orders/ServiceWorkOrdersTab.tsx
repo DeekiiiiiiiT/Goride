@@ -147,7 +147,7 @@ export function ServiceWorkOrdersTab({
   }
 
   const owedLine = list
-    ? [list.tiles.owedLate > 0 ? `${list.tiles.owedLate} late` : "Nothing late", list.tiles.toReturn > 0 ? `${jmd(list.tiles.toReturn)} for drivers to return` : ""]
+    ? [list.tiles.owedLate > 0 ? `${list.tiles.owedLate} late` : "", list.tiles.toReturn > 0 ? `${jmd(list.tiles.toReturn)} for drivers to return` : ""]
         .filter(Boolean)
         .join(" · ")
     : "";
@@ -297,7 +297,7 @@ export function ServiceWorkOrdersTab({
                 icon={<Sym name="payments" />}
                 value={jmd(list.tiles.owedToDrivers)}
                 label="Owed to drivers"
-                helper={list.tiles.owedLate > 0 ? <span className="font-semibold text-[#be123c]">{owedLine}</span> : undefined}
+                helper={owedLine ? <span className={list.tiles.owedLate > 0 ? "font-semibold text-[#be123c]" : undefined}>{owedLine}</span> : undefined}
                 onClick={onOpenOwed}
                 testId="wo-owed-tile"
               />
