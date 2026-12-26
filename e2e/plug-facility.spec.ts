@@ -1,22 +1,15 @@
 import { expect, test } from '@playwright/test';
 import { standIn } from './plug-stand-in';
 
-test.beforeEach(async ({ page }) => {
+test('looking for a restroom: the nearest first, and a gas station that has one says so', async ({ page }) => {
   await standIn(page);
-});
-
-test('restroom search opens the nearest place with that facility highlighted', async ({ page }) => {
-  await page.goto('/#/explore');
-  await page.locator('[data-act="service-category"][data-category="1.4"]').click();
-  const near = page.getByRole('button', { name: /Near restroom/ });
-  const far = page.getByRole('button', { name: /Far restroom/ });
-  await expect(near).toBeVisible();
-  await expect(far).toBeVisible();
-  const nearBox = await near.boundingBox();
-  const farBox = await far.boundingBox();
-  expect(nearBox && farBox && nearBox.y < farBox.y).toBeTruthy();
-  await near.click();
-  await expect(page).toHaveURL(/places\/near-stop\?facility=restroom/);
-  await expect(page.getByRole('heading', { name: 'On site' })).toBeVisible();
-  await expect(page.locator('li.underline', { hasText: 'Restroom' })).toBeVisible();
+  await page.goto('/#/nearby');
+  await page.getByRole('button', { name: 'Restroom' }).click();
+  const rows = page.locator('[data-live-row=place]');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0)).toContainText('Near Restroom');
+  await expect(rows.nth(1)).toContainText('Restroom here');
+  await rows.nth(1).click();
+  await expect(page).toHaveURL(/places\/st_live/);
+  await expect(page.getByRole('region', { name: 'Also here' })).toContainText('Restroom');
 });

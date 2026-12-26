@@ -3,6 +3,8 @@ import type { Session } from '@supabase/supabase-js';
 import { hasSavedSignIn, openPlugOAuthPage, plugRedirectTo, signInReachable, supabasePlugApp } from './authClient';
 import { PLUG_FLAGS, type PlugFlag, sectionEnabled } from '@roam/plug-core';
 import { PLUG_FLAGS_OPEN } from './config';
+import { forgetAgreement, forgetMine } from './mineCopy';
+import { nowAndThen, whoIsIn } from './offline';
 import { holdPlugCalls, plugSend, releasePlugCalls } from './api';
 
 /** Signed in, but Plug can't be opened: no signal, or the server is down. Never a reason to sign out. */
@@ -20,6 +22,7 @@ type AuthValue = {
   signedIn: boolean;
   joined: boolean;
   displayName: string | null;
+  setDisplayName: (name: string) => void;
   joinError: string | null;
   cutOff: CutOff | null;
   retrying: boolean;
@@ -33,7 +36,7 @@ type AuthValue = {
   continueWithGoogle: () => Promise<void>;
   continueWithApple: () => Promise<void>;
   signInWithEmail: (email: string, password: string) => Promise<void>;
-  signUpWithEmail: (email: string, password: string) => Promise<'session' | 'confirm'>;
+  signUpWithEmail: (email: string, password: string, name: string) => Promise<'session' | 'confirm'>;
   sendPasswordReset: (email: string) => Promise<void>;
   setPassword: (password: string) => Promise<void>;
 };
@@ -76,6 +79,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void supabasePlugApp.auth.getSession().then(({ data }) => settle(data.session)).catch(() => settle(null));
     const { data } = supabasePlugApp.auth.onAuthStateChange((event, next) => {
       if (event === 'PASSWORD_RECOVERY') sessionStorage.setItem('plug-set-password', '1');
+      if (event === 'SIGNED_OUT') forgetAgreement();
       if (next || event === 'SIGNED_OUT') settle(next);
     });
     return () => {
@@ -88,6 +92,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   if (!ready || (userId && !joined && !joinError)) holdPlugCalls();
   useEffect(() => {
     if (!ready) return;
+    whoIsIn(userId);
     if (!userId) {
       wasCut.current = false;
       setCutOff(null);
@@ -157,7 +162,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!cutOff) return undefined;
     window.addEventListener('online', retry);
-    return () => window.removeEventListener('online', retry);
+    // Asked quietly first, so nothing on the page moves until there is an answer. Never under someone filling a form or using the camera: this may load the pages again.
+    const busy = () => Boolean(document.querySelector('.rp-body input, .rp-body textarea, [role="dialog"]'));
+    let gone = false, asking = false;
+    const stop = nowAndThen(() => {
+      if (asking || cutOff === 'account' || busy()) return;
+      asking = true;
+      void signInReachable().then((yes) => { if (yes && !gone && !busy()) retry(); }).finally(() => { asking = false; });
+    }, cutOff === 'offline' ? 20_000 : 60_000);
+    return () => { gone = true; stop(); window.removeEventListener('online', retry); };
   }, [cutOff, retry]);
 
   useEffect(() => {
@@ -175,6 +188,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signedIn: Boolean(session),
     joined,
     displayName,
+    setDisplayName,
     joinError,
     cutOff,
     retrying,
@@ -185,6 +199,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     flagOn: (flag) => !flagsLoaded || sectionEnabled(flag, flags[flag], false) || PLUG_FLAGS_OPEN,
     signOut: async () => {
       await supabasePlugApp.auth.signOut();
+      forgetMine();
     },
     continueWithGoogle: async () => {
       const { data, error } = await supabasePlugApp.auth.signInWithOAuth({
@@ -210,11 +225,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { error } = await supabasePlugApp.auth.signInWithPassword({ email, password });
       if (error) throw error;
     },
-    signUpWithEmail: async (email, password) => {
+    signUpWithEmail: async (email, password, name) => {
       const { data, error } = await supabasePlugApp.auth.signUp({
         email,
         password,
-        options: { emailRedirectTo: plugRedirectTo(), data: { app: 'plug' } },
+        options: { emailRedirectTo: plugRedirectTo(), data: { app: 'plug', display_name: name } },
       });
       if (error) throw error;
       return data.session ? 'session' : 'confirm';

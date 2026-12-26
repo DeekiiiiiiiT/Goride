@@ -35,8 +35,8 @@ for (const dark of [false, true]) {
     for (const c of await tree(page).locator('.pm-row-cat[aria-expanded="false"]').all()) void c;
     while (await tree(page).locator('.pm-row-cat[aria-expanded="false"]').count()) await tree(page).locator('.pm-row-cat[aria-expanded="false"]').first().evaluate((e: HTMLElement) => e.click());
     if (!wide(page)) await page.keyboard.press("Escape");
-    await expect(tree(page).locator(".pm-row-type")).toHaveCount(17);
-    await expect(tree(page).locator(".pm-row-fac")).toHaveCount(44);
+    await expect(tree(page).locator(".pm-row-type")).toHaveCount(24);
+    await expect(tree(page).locator(".pm-row-fac")).toHaveCount(45);
     expect(await tree(page).locator(".pm-tile-none").count()).toBe(0);
     await healthy(page);
     await contrast(page);

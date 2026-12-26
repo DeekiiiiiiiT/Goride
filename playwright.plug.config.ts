@@ -2,6 +2,9 @@
 
 const appleOn = process.env.PLUG_E2E_APPLE === '1';
 const port = appleOn ? 3017 : 3016;
+/** On a Windows worktree the live dev server can't start ("Access is denied"): PLUG_E2E_BUILT=1 checks a built copy instead. */
+const built = process.env.PLUG_E2E_BUILT === '1';
+const out = `build-standin-${port}`;
 const standInEnv = {
   VITE_SUPABASE_URL: 'https://example.supabase.co',
   VITE_SUPABASE_PUBLISHABLE_KEY: 'ci-placeholder-publishable-key',
@@ -20,9 +23,12 @@ export default defineConfig({
     ...devices['Pixel 7'],
     baseURL: `http://127.0.0.1:${port}`,
     actionTimeout: 20_000,
+    serviceWorkers: 'block',
   },
   webServer: {
-    command: `pnpm --filter @roam/plug dev --host 127.0.0.1 --port ${port}`,
+    command: built
+      ? `pnpm --filter @roam/plug exec vite build --outDir ${out} && pnpm --filter @roam/plug exec vite preview --outDir ${out} --host 127.0.0.1 --port ${port} --strictPort`
+      : `pnpm --filter @roam/plug dev --host 127.0.0.1 --port ${port}`,
     url: `http://127.0.0.1:${port}`,
     reuseExistingServer: false,
     env: standInEnv,

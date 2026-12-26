@@ -38,7 +38,7 @@ export default async function signIn(config: FullConfig) {
 }
 
 /** Signs in as one of the test-copy Dominion people and saves their session. */
-export async function signInAs(who: "dominionOwner" | "dominionAnalyst", baseURL: string, statePath: string) {
+export async function signInAs(who: "dominionOwner" | "dominionAnalyst", baseURL: string, statePath: string, email?: string) {
   const host = new URL(baseURL).hostname;
   if (!["localhost", "127.0.0.1", "[::1]"].includes(host)) {
     throw new Error(`Checks only run on the local test copy, not ${baseURL}`);
@@ -55,14 +55,14 @@ export async function signInAs(who: "dominionOwner" | "dominionAnalyst", baseURL
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, storageState: { cookies: [], origins: [] } });
   await page.goto(baseURL);
-  const email = page.locator('input[type="email"]').first();
+  const box = page.locator('input[type="email"]').first();
   try {
-    await email.waitFor({ timeout: 30_000 });
+    await box.waitFor({ timeout: 30_000 });
   } catch {
     await browser.close();
     throw new Error(`The Dominion sign-in page did not open at ${baseURL}. Is the test copy running?`);
   }
-  await email.fill(account.email);
+  await box.fill(email || account.email);
   await page.locator('input[type="password"]').first().fill(account.password);
   await page.locator('input[type="password"]').first().press("Enter");
 

@@ -7,6 +7,8 @@ import { assertRateLimit } from "../_shared/rateLimit.ts";
 import { requirePlatformAdmin } from "../_shared/platformAdmin.ts";
 import { registerCategoryRoutes } from "./categoryRoutes.ts";
 import { registerStockRoutes } from "./stockRoutes.ts";
+import { registerCountryRoutes } from "./countryRoutes.ts";
+import { registerNearbyRoutes } from "./nearbyRoutes.ts";
 import { registerMasterRoutes, registerTollRateRoutes } from "./masterRoutes.ts";
 import { registerPartSourcingRoutes } from "../_fleet-server/part_sourcing_routes.ts";
 import { registerPendingVehicleCatalogRoutes } from "../_fleet-server/pending_vehicle_catalog_routes.ts";
@@ -361,7 +363,12 @@ app.get("/parts", async (c) => {
       p_vehicle_year: c.req.query("year") ? Number(c.req.query("year")) : null,
     });
     if (error) throw error;
-    const parts = data || [];
+    const rows = (data || []) as { category_id?: string | null }[];
+    // Which area of the car each part is in: brakes, filters and so on. A failed look only loses the word.
+    const ids = [...new Set(rows.map((row) => row.category_id).filter(Boolean))];
+    const areas = ids.length ? await sb.from("part_category").select("id,slug").in("id", ids) : { data: [] };
+    const slug = new Map(((areas.data || []) as { id: string; slug: string }[]).map((row) => [row.id, row.slug]));
+    const parts = rows.map((row) => ({ ...row, category: slug.get(row.category_id || "") ?? null }));
     return cached({ parts, comingSoon: parts.length === 0 });
   } catch (err) {
     return fail(err, "Could not load parts");
@@ -396,6 +403,16 @@ app.get("/vehicle-catalog", async (c) => {
 registerStockRoutes(app, {
   // deno-lint-ignore no-explicit-any
   rpc: (fn, args) => (admin() as any).schema("partners").rpc(fn, args),
+  salt: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+});
+registerCountryRoutes(app, admin);
+registerNearbyRoutes(app, {
+  // deno-lint-ignore no-explicit-any
+  rpc: (schema, fn, args) => (admin() as any).schema(schema).rpc(fn, args),
+  jaa: async (rows) => {
+    const priced = new Map((await addJaaPrices(admin(), rows.filter((row) => row.type === "gas_station"))).map((row) => [row.id, row.jaa_prices]));
+    return rows.map((row) => priced.has(row.id) ? { ...row, jaa_prices: priced.get(row.id) } : row);
+  },
   salt: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
 });
 registerGeoRoutes(app);

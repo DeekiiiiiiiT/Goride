@@ -2,7 +2,7 @@ import { WORK_ICON, iconFor, typeTint } from "../look/placeIcons.ts";
 
 export type ReviewItem = {
   id: string; place_id: string; kind: string; suggestion: string | null; distinct_users: number; best_accuracy_m: number | null; created_at: string;
-  payload: { name?: string; lat?: number; lng?: number; phone?: string | null; hours?: string | null; services?: string[]; brand?: string | null; photoUrl?: string | null; facility_type?: string; label?: string | null };
+  payload: { name?: string; lat?: number; lng?: number; phone?: string | null; hours?: string | null; opening?: Record<string, [string, string] | null> | null; note?: string | null; services?: string[]; brand?: string | null; photoUrl?: string | null; facility_type?: string; label?: string | null };
   place: { id: string; name: string; place_type: string; type_label?: string | null; status: string; address?: string | null; phone?: string | null; lat: number | null; lng: number | null; geofence_display?: number | null; parish_name?: string | null; town_name?: string | null } | null;
   spots: { lat: number; lng: number }[];
   facilities: string[];
@@ -24,6 +24,21 @@ export function sureOf(item: ReviewItem): Sure {
 }
 export const SURE_LABEL: Record<Exclude<Sure, "none">, string> = { right: "Looks right", copy: "Maybe a copy", weak: "Check closely" };
 export const SURE_CHIP: Record<Exclude<Sure, "none">, string> = { right: "pm-chip-used", copy: "pm-chip-wait", weak: "pm-chip-fix" };
+
+const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+/** "Mon 08:00–17:00, Tue 08:00–17:00". Days with the same hours run together: "Mon–Fri 08:00–17:00". */
+export function openingWords(opening: Record<string, [string, string] | null> | null | undefined): string {
+  const said: { from: string; to: string; hours: string }[] = [];
+  for (const day of DAYS) {
+    const pair = opening?.[day];
+    const hours = !pair ? "" : pair[0] === "00:00" && pair[1] === "24:00" ? "all day" : `${pair[0]}–${pair[1]}`;
+    const last = said[said.length - 1];
+    if (last && last.hours === hours) last.to = day;
+    else said.push({ from: day, to: day, hours });
+  }
+  const cap = (day: string) => day[0].toUpperCase() + day.slice(1);
+  return said.filter((row) => row.hours).map((row) => `${row.from === "mon" && row.to === "sun" ? "Every day" : row.from === row.to ? cap(row.from) : `${cap(row.from)}–${cap(row.to)}`} ${row.hours}`).join(", ");
+}
 
 export const daysOld = (iso: string, now = Date.now()) => Math.max(0, Math.floor((now - Date.parse(iso)) / 86_400_000));
 export const ageLabel = (iso: string, now = Date.now()) => { const days = daysOld(iso, now); return days === 0 ? "Today" : `${days} ${days === 1 ? "day" : "days"}`; };

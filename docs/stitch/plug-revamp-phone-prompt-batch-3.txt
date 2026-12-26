@@ -1,0 +1,253 @@
+ROAM PLUG — FULL REVAMP DESIGN PROMPT (GOOGLE STITCH) — PHONE — BATCH 3: YOUR PAPERS, HELP AND ME
+
+HOW TO USE THIS FILE
+- Use the SAME Stitch project as batches 1 and 2, so the look stays the same.
+- First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (it holds Screens 50 and 51).
+- Then paste ONE screen block at a time (Screen 52, then Screen 53, …). Count the drawings as you go: 18 in total, Screens 50 to 67.
+- Screens 50 to 52 are the new way to add a vehicle: scan the papers.
+- Never paste the last section ("FOR CLAUDE/THE BUILDER — DO NOT PASTE").
+
+
+==================== FIRST PASTE ====================
+
+Roam Plug - Papers, Help and Me (phone):
+
+These are the last phone screens of the same Roam Plug app, in this project: scanning a car's papers to add it, getting help on the road, and the person's own page. Keep the same Transit Signs look: bright white cards on a cool pale background, bold signal blue, bold lines with round stops, sign tiles, tickets with notched edges, "Outfit" headings and "Inter" text. The feel is fresh, modern and friendly. Phone, 390 px wide, light mode. Make each screen tall enough to show everything, no inner scrolling. Draw only the screens asked for in this message.
+
+KEEP FROM THE EARLIER BATCHES
+- Colours: page #eff3fa; cards #ffffff; raised #f4f7fc; lines #dae2ef; borders #6b7a93; text #0c1630; soft text #46536e; signal blue #1456f0 with white text; soft blue #e4ecff; green #0f7a43 on #dcf6e7; amber #92400e on #fef3c7; red #c01f2e on #ffe4e7.
+- Cards 20 px rounded, 16 px padding, soft shadow. Buttons 52 px tall, 14 px rounded: primary solid blue, secondary pale with a visible border, danger white with red text and border. Every action is a visible button, never a text link.
+- Top bar: solid white, the title in bold on the LEFT, never centred, round icon buttons on the right. Long titles go on two lines, never cut off.
+- Bottom bar: solid white, edge to edge, 5 tabs with these line icons: "Nearby" (map pin), "Go" (two stops joined by a line), "Help" (life ring), "Vehicle" (car), "Me" (circle with an ID card). Pages opened from a list have a back arrow and no bottom bar.
+- Pictures of THINGS are flat, friendly and full colour on a soft tinted tile, never line icons: Fitness = brown clipboard with a green check on #ccfbf1; Registration = white page with a blue seal on #dbeafe; Car = red car on #dbeafe; Police = police car on #dbeafe; Ambulance = white and red ambulance on #fee2e2; Fire = red fire engine on #ffedd5; Hospital = white hospital on #fee2e2; Pharmacy = red and yellow pill on #dcfce7; Towing = orange tow truck on #ffedd5; Tyre = black tyre on #e2e8f0; Mechanic = grey wrench on #ffedd5; Gas station = red fuel pump on #fee2e2; Location = red round map pin on #fee2e2; Saved = yellow star on #fef3c7; Reports = white and red megaphone on #fee2e2; Alerts = yellow bell on #fef3c7; Settings = grey gear on #e2e8f0; Privacy = gold padlock on #fef3c7; Support = blue speech bubble on #dbeafe; Taxi stand = yellow taxi on #fef3c7; Service = crossed hammer and wrench on #ffedd5; Food = fork and knife with a plate on #ffedd5; No signal = grey satellite dish on #e2e8f0.
+- CONTROLS are one-colour rounded line icons: back, close, plus, search, bell, pencil, camera, upload, phone, chat, mail, directions arrow, share, copy, chevron, three dots.
+- Never draw or generate photos. No people, faces or hands, no company logos, no flags.
+- No walking or driving minutes. Distances are metres or km.
+- Sample data (use these exact values, never lorem ipsum):
+  - Today is Mon 28 Dec 2026, 2:10 PM. The phone is in Mandeville.
+  - The person is "Dana Brown", dana@example.com. Their vehicle is a 2020 Toyota Roomy, nickname "Blue Roomy", plate "5821 KX".
+
+DESIGN PRINCIPLES
+- Little text. A picture, a name and a number say it. No explaining sentences.
+- One job and one blue button per screen, pinned at the bottom. The most important thing fits in the first view.
+- The title lives in the top bar only. No banners or notices in the page.
+- Plain words only. No codes. No people anywhere.
+
+
+SCREEN 50 — Scan your fitness
+- A full-screen step. Top bar: back arrow, title "Add a vehicle", round close button. Under it a route line as the progress: four round stops joined by a thick line, the first solid blue, the other three white. Small labels under the stops: "Fitness", "Registration", "Your car", "Odometer".
+- In the middle a large dashed-border rounded area on pale blue, about 280 px tall. Inside it a big flat full-colour picture of a brown clipboard with a green check, held inside four blue corner marks like a camera frame.
+- Under it "Scan your fitness" 22 px bold, centred.
+- A small line with a lock icon, centred: "We keep the details, not the picture".
+- Pinned at the bottom: primary "Take a photo" with a camera icon, and under it a secondary button "Upload a file" with an upload icon.
+
+
+SCREEN 51 — Check your fitness
+- A full-screen step. Top bar: back arrow, title "Add a vehicle", round close button. The same route line progress with four labelled stops, the first solid blue.
+- The question, 22 px bold: "Is this right?"
+- A white card shaped like a printed certificate, notched on both sides, with a solid blue band across the top holding the clipboard picture and "Fitness" in white, and a small green chip "Read".
+- Inside the card, a white number plate with a dark border and big spaced letters "5821 KX". Under it six lines, label on the left and value in bold on the right: "Make" "Toyota"; "Model" "Roomy"; "Year" "2020"; "Colour" "Blue"; "Chassis" "M900A-0412207"; "Ends on" "18 Jan 2027". The "Chassis" line has a pale amber background and a small amber chip "Check this".
+- Two secondary buttons side by side: "Fix something" with a pencil icon, "Scan again" with a camera icon.
+- Pinned at the bottom: primary "Yes, next".
+
+
+END OF FIRST PASTE
+
+
+SCREEN 52 — Is this your car?
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- A full-screen step. Top bar: back arrow, title "Add a vehicle", round close button. The route line progress with four labelled stops "Fitness", "Registration", "Your car", "Odometer": the first two with a white check inside, the third solid blue, the last white.
+- The question, 22 px bold: "Is this your car?"
+- A large white card with a big flat picture of a blue car on a soft tinted tile, 160 px tall; "2020 Toyota Roomy" 22 px extra bold; soft "1.0 L · Gas"; and a white number plate with a dark border and big spaced letters "5821 KX".
+- Two small white cards side by side, each with a picture tile and a green check: brown clipboard, "Fitness", soft "Ends 18 Jan 2027"; white page with a blue seal, "Registration", soft "Ends 31 Mar 2027".
+- A full-width secondary button "Not my car".
+- Pinned at the bottom: primary "Yes, that's it".
+
+
+SCREEN 53 — Help, on foot
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Top bar: title "Help". On its right a two-part switch with pictures: a running shoe "On foot" (selected) and a red car "Driving".
+- Three very large emergency signs stacked, each a full-width rounded block 92 px tall with a full-colour picture on the left, the name 22 px extra bold and the number 28 px extra bold, and a big round white phone button at the right: "Police" "119" on solid blue #1456f0 with white text; "Ambulance" "110" on solid red #c01f2e with white text; "Fire" "110" on solid orange #b45309 with white text.
+- A full-width secondary button "Share where I am" with the red round map pin picture.
+- A heading "Nearest to you" and three white rows, each with a picture tile, a bold name, a soft line, the distance in bold, and a round blue phone button: white hospital, "Town Hospital", "Open now", "850 m"; police car, "Main Street Police", "Open now", "600 m"; pill, "Ward Pharmacy", "Closes 8 PM", "400 m".
+- Bottom bar with 5 tabs, "Help" selected.
+
+
+SCREEN 54 — Help, driving
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Top bar: title "Help". On its right a two-part switch with pictures: a running shoe "On foot" and a red car "Driving" (selected).
+- One row of three tall emergency signs side by side, each a rounded block with a full-colour picture on top, the name in bold and the number 28 px extra bold: "Police" "119" on solid blue, "Ambulance" "110" on solid red, "Fire" "110" on solid orange, all with white text and a small white phone icon.
+- A full-width secondary button "Share where I am" with the red round map pin picture.
+- A heading "What's wrong?" and a grid of four large white tiles, two per row, each with a big full-colour picture, a bold name and a soft line: orange tow truck, "Tow truck", "2.1 km"; black tyre, "Tyre repair", "700 m"; grey wrench, "Mechanic", "1.1 km"; red fuel pump, "Out of gas", "900 m".
+- A heading "Nearest to you" and two white rows, each with a picture tile, a bold name, the distance and a round blue phone button: white hospital, "Town Hospital", "850 m"; police car, "Main Street Police", "600 m".
+- Bottom bar with 5 tabs, "Help" selected.
+
+
+SCREEN 55 — Nearest help
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Top bar: back arrow, title "Tyre repair". No bottom bar.
+- Four white cards. Each has a black tyre tile, a bold name, the distance in bold at the right, and a chip; under them two buttons side by side: a primary "Call" with a phone icon and a secondary "Directions" with an arrow icon:
+  - "Hill Road Tyres", "700 m", green chip "Open"
+  - "Quick Patch Tyres", "1.8 km", green chip "Open"
+  - "Junction Tyre Shop", "3.4 km", quiet chip "Call to check"
+  - "Ward's Tyres", "4.0 km", red chip "Closed"
+
+
+SCREEN 56 — Share where I am
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- A bottom sheet over a dimmed help page. Header: "Where I am" in bold and a round close button.
+- A map box, rounded, 200 px tall, pale and calm with white roads and no names, one large red round pin in the middle with a soft blue ring around it.
+- Under it "Near Main Street, Mandeville" 18 px bold and soft "Within 12 m".
+- A raised box with "18.0419, -77.5072" in bold and a round copy button.
+- A small line with a lock icon: "Roam doesn't keep this".
+- Pinned at the bottom: primary "Share" with a share icon.
+
+
+SCREEN 57 — Me
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Top bar: title "Me" and a round bell button with a small blue count "2".
+- A large white card shaped like a travel pass, notched on both sides, with a solid blue band across the top. Inside: a round blue badge with the letters "DB", "Dana Brown" 22 px extra bold, soft "dana@example.com", and a round pencil button.
+- Two white tiles side by side, each with a big picture, a number 24 px extra bold and a label: yellow star, "7", "Saved"; megaphone, "3", "My reports".
+- One white card with four rows, each with a picture tile, a bold name and a chevron, thin lines between: yellow bell, "Alert settings"; grey gear, "Settings"; gold padlock, "Privacy"; blue speech bubble, "Support".
+- A full-width secondary button "Sign out".
+- Bottom bar with 5 tabs, "Me" selected.
+
+
+SCREEN 58 — Me, not signed in
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Top bar: title "Me". No bell.
+- A large white card with a dashed blue border shaped like an empty travel pass, notched on both sides. Inside, three round stops joined by a thick blue line, each with a picture above it and a bold label under it: yellow star, "Save places"; red car, "Add your vehicle"; megaphone, "Add a place".
+- Under the line, inside the card, a full-width primary button "Sign in".
+- One white card with two rows, each with a picture tile, a bold name and a chevron: grey gear, "Settings"; blue speech bubble, "Support".
+- Bottom bar with 4 tabs: "Nearby", "Go", "Help", "Me" (selected).
+
+
+SCREEN 59 — Saved
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Top bar: back arrow, title "Saved". No bottom bar.
+- Three pills: "All" (selected, solid blue), "Places", "Routes".
+- Four white cards, each with a round three-dot button at the right:
+  - a route card: a short thick orange line with a round white stop at each end, "Mandeville" and "Christiana" in bold beside the stops, and "J$260" 22 px extra bold
+  - yellow taxi tile, "Main Street Taxi Stand", soft "300 m"
+  - red fuel pump tile, "Manchester Road Gas", soft "900 m · Open now"
+  - a route card: a short thick teal line with a round white stop at each end, "Mandeville" and "May Pen", and "J$390"
+
+
+SCREEN 60 — My places and reports
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Top bar: back arrow, title "My places and reports". No bottom bar.
+- Three white cards. Each has a picture tile, a bold name, a soft line, and under them a small route line with three round stops labelled "Sent", "Being checked" and "Live":
+  - plate with fork and knife, "Corner Cook Shop", "Sent today", the line filled blue up to the second stop, and a small secondary button "Take back"
+  - yellow taxi, "Taxi to Newport", "Sent 20 Dec", the whole line green with a check on the last stop
+  - red fuel pump, "Hilltop Gas is closed", "Sent 12 Dec", the line ends at the second stop in red with a chip "Not used" and soft "It's open again"
+- Pinned at the bottom: primary "Add a place" with a plus icon.
+
+
+SCREEN 61 — Alerts
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Top bar: back arrow, title "Alerts" and a round gear button. No bottom bar.
+- A small heading "Today" and two white rows with a small solid blue dot at the left edge, each with a picture tile, a bold line, a soft time and a chevron: clipboard, "Fitness ends in 21 days", "8:00 AM"; crossed hammer and wrench, "Cabin air filter is due", "8:00 AM".
+- A small heading "Earlier" and three plain rows: yellow taxi, "Your taxi route is live", "22 Dec"; red fuel pump, "Your gas price is on the map", "15 Dec"; crossed hammer and wrench, "Rotate tyres soon", "14 Dec".
+
+
+SCREEN 62 — Alert settings
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Top bar: back arrow, title "Alert settings". No bottom bar.
+- One white card with four large rows, each with a picture tile, a bold name and a blue switch at the right: crossed hammer and wrench, "Service due", on; clipboard, "Papers ending", on; megaphone, "My places and reports", on; blue speech bubble, "News from Roam Plug", off.
+
+
+SCREEN 63 — Settings
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Top bar: back arrow, title "Settings". No bottom bar.
+- A white card with a simple flat globe tile, "Country" in soft text, "Jamaica" in bold, and a small secondary button "Change". No flag.
+- "Look" with three small preview tiles side by side, each a mini phone page with a label: "Light" (selected with a blue border and a small blue check), "Dark", "Same as phone".
+- "Distance" with a two-part switch: "km" (selected, solid blue) and "miles".
+- "Open directions in" with three pills: "Google Maps" (selected, solid blue), "Waze", "Apple Maps". No logos.
+
+
+SCREEN 64 — Privacy
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Top bar: back arrow, title "Privacy". No bottom bar.
+- A white card headed "We keep" with four short rows, each with a picture tile and a bold line: "Your name and email" (blue speech bubble); "What you save and send" (yellow star); "Your vehicle and its papers' details" (red car); "Your fuel and service" (red fuel pump).
+- A white card headed "We never keep" with two short rows, each with a red circle-slash mark on the picture tile: "Where you've been" (red round map pin); "Pictures of your papers" (white page with a blue seal).
+- A full-width secondary button "Read the full policy".
+- A full-width secondary button "Download my data" with a download icon.
+- A full-width danger button (white with red text and border) "Delete my account" with a bin icon.
+
+
+SCREEN 65 — Delete my account
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- A bottom sheet over a dimmed privacy page. In the middle a 64 px red-tinted tile with a full-colour waste bin picture.
+- "Delete your account?" 22 px bold, centred, and one soft line: "Everything you saved goes. This can't be undone."
+- An input labelled "Type DELETE", empty.
+- Pinned at the bottom: a secondary button "Keep my account", and under it a solid red button "Delete" drawn pale and switched off.
+
+
+SCREEN 66 — Support
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Top bar: back arrow, title "Support". No bottom bar.
+- A search box "What do you need help with?".
+- Six white picture tiles, two per row, each with a big full-colour picture and a bold label: yellow taxi, "Taxis and fares"; red round map pin, "Places"; red car, "My vehicle"; red fuel pump, "Fuel"; steel nut and bolt, "Parts"; gold padlock, "My account".
+- A white card with three question rows and a down chevron on each: "How do I add my vehicle?" (open, with a short answer under it: "Go to Me, then Add a vehicle. Have your fitness and registration with you."), "Why is a fare different?", "How do I fix a wrong place?".
+- Two buttons side by side pinned at the bottom: primary "WhatsApp us" with a chat icon and secondary "Email us" with a mail icon.
+
+
+SCREEN 67 — When something isn't there
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- One page that shows four small cards, two per row, each a mini version of a full page with a big full-colour picture in the middle, a bold line, one soft line and one button:
+  - an empty road line with one round stop: "Nothing saved yet", "Tap the star on any place", primary "Look nearby"
+  - grey satellite dish: "No signal", "Showing what you had at 1:40 PM", secondary "Try again"
+  - traffic light on red: "That didn't load", no soft line, primary "Try again"
+  - brown clipboard with a magnifying glass: "We couldn't read it", "Lay it flat in good light", primary "Scan again"
+- Under them a white card showing the loading look: three grey rounded bars and a grey tile, shimmering, with a small blue dot travelling along a thick pale line.
+
+
+==================== FOR CLAUDE/THE BUILDER — DO NOT PASTE ====================
+
+Plan: docs/plans/roam-plug-revamp.md (§7 Help and Me, §9, §12). Where this file and the plan differ, the plan wins. Places, names and numbers are made up; the emergency numbers come from the country pack and are checked by a person first.
+
+ADD A VEHICLE
+- 50 to 52 replace batch 2's 27 to 31. Scan your registration = 50 with the registration's picture. Check your registration = 51. Odometer = batch 2's drawing with the four-stop line and the plate.
+
+ICONS
+- Ambulance ambulance · Fire fire-engine · Towing pickup-truck with a hook · Location round-pushpin · Saved star · Reports megaphone · Alerts bell · Settings gear · Privacy locked · Support speech-balloon · No signal satellite-antenna · Bin wastebasket · Globe globe-with-meridians.
+
+INTERACTIONS
+- Help: a tap on an emergency sign opens the phone's dialler with the number in it; the person presses call. The whole sign is the button. Works with no signal and no location.
+- The switch is the same one as on Nearby and stays the same everywhere.
+- Rows show only places that have a phone number checked. No number: the round button is Directions.
+- Nearest help: open first, then hours not known ("Call to check"), then closed; nearest first in each. Closed ones have no primary Call.
+- Share where I am: words, point and map link in one message. No location: "Turn on location" with one button. How exact it is shows as "Within 12 m". Nothing is sent to Roam.
+- Me: Add a vehicle shows as the first row of the list only when there's no vehicle. The pencil changes the name. Sign out clears what's kept on the phone, except the emergency numbers and settings.
+- Saved: three dots: Remove, with Undo. Offline shows the last copy.
+- My reports: Take back only while being checked. A place already live stays.
+- Alerts: tap opens the thing itself. All are read once the page opens.
+- Alert settings: if the phone has alerts off, one row on top: "Alerts are off on this phone", Turn on. News starts off.
+- Settings: Apple Maps shows on an iPhone only. Miles or km starts from the country pack. Changes save by themselves.
+- Privacy: Read the full policy opens the web page. Download gives one file. Delete needs the word typed; an account made with a password also asks for it. Then: signed out, on Nearby, "Your account is deleted".
+- Support: WhatsApp and Email need the owner's real contacts. The questions are saved on the phone.
+
+DROP IF STITCH ADDS THEM
+- Levels, points, badges, flags, ratings, minutes, a language choice, an upgrade or price, a second vehicle.
+
+SCREEN → APP
+| Screen | Area |
+|---|---|
+| 50 | Add a vehicle: scan a paper |
+| 51 | Add a vehicle: check a paper |
+| 52 | Add a vehicle: is this your car |
+| 53 | Help, on foot |
+| 54 | Help, driving |
+| 55 | Nearest help |
+| 56 | Share where I am |
+| 57 | Me |
+| 58 | Me, not signed in |
+| 59 | Saved |
+| 60 | My places and reports |
+| 61 | Alerts |
+| 62 | Alert settings |
+| 63 | Settings |
+| 64 | Privacy |
+| 65 | Delete my account |
+| 66 | Support |
+| 67 | Shared: empty, no signal, didn't load, couldn't read, loading |

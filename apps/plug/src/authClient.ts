@@ -125,6 +125,8 @@ export async function initPlugNative(): Promise<void> {
     await App.addListener('appUrlOpen', ({ url }) => {
       void finishNativeAuthLink(url, 'open');
     });
+    // The phone's Back: one page back, and out of the app from the first one.
+    await App.addListener('backButton', ({ canGoBack }) => { if (canGoBack) window.history.back(); else void App.minimizeApp(); });
     const launch = await App.getLaunchUrl();
     if (launch?.url) await finishNativeAuthLink(launch.url, 'launch');
   } catch {

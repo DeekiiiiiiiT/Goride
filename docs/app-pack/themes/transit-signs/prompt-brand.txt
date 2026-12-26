@@ -1,0 +1,9 @@
+BRAND IDENTITY (theme: Transit Signs)
+Mood: the clearest city transit signs, made friendly: bright white cards on a cool pale canvas, bold signal blue, every route a coloured line, every place a sign, every fare a ticket; light first, dark designed.
+Light mode is the default; dark mode keeps the same parts.
+Light colours: canvas #eff3fa, surface #ffffff, raised #f4f7fc, border #dae2ef, controlBorder #6b7a93, text #0c1630, muted #46536e, primary #1456f0, onPrimary #ffffff, primaryHover #1049cf, primaryPressed #0d3dae, accent #7c3aed, success #0f7a43, warning #92400e, danger #c01f2e, info #0369a1, dangerBorder #d0505b, focus #1456f0.
+Dark colours: canvas #0a1122, surface #131d33, raised #1b2742, border #2a3857, controlBorder #7f90b3, text #eef3ff, muted #aebbd6, primary #8ab0ff, onPrimary #07132e, primaryHover #a2c0ff, primaryPressed #749ff8, accent #c4a7ff, success #5fe0a0, warning #fcc659, danger #ff9aa3, info #7cc9ff, dangerBorder #e06370, focus #a2c0ff.
+Fonts: headings Outfit, body Inter, numbers Outfit with tabular figures. Sizes: title 22px, body 16px, labels 13px.
+Corners: cards 20px, buttons 14px, sheets 28px. Spacing only from 4 / 8 / 12 / 16 / 24 / 32 / 48 px.
+Buttons: at least 48px tall on phones. Primary = solid primary colour with onPrimary text. Secondary = raised fill with a visible controlBorder. Danger = danger-coloured text with a dangerBorder outline; the final confirm is solid. Nothing looks like a link.
+Charts use, in order: light #1456f0, #c01f2e, #7c3aed, #0f7a43, #b45309, #0e7490; dark #8ab0ff, #ff9aa3, #c4a7ff, #5fe0a0, #fcc659, #67e8f9.

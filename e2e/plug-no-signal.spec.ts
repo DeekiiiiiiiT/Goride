@@ -4,7 +4,7 @@ import { standIn } from "./plug-stand-in";
 /** Opening Roam Plug signed in, with no signal or the server down: say so, never sign anyone out. */
 const KEY = "sb-example-auth-plug";
 const JOIN = "**/explorer/join";
-const page_ = (page: Page) => page.locator("[data-plug-cut-off]");
+const page_ = (page: Page) => page.getByRole("alert").filter({ hasText: /No signal|Couldn't (open Roam Plug|load your vehicle)/ });
 const again = (page: Page) => page_(page).getByRole("button", { name: "Try again" });
 const drop = (r: Route) => r.abort("internetdisconnected");
 const signedIn = (page: Page) => page.evaluate((key) => Boolean(localStorage.getItem(key)), KEY);
@@ -19,11 +19,12 @@ async function oldSignIn(page: Page) {
 }
 async function opens(page: Page) {
   await expect(page_(page)).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "No vehicles yet" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Add your vehicle" })).toBeVisible();
   expect(await signedIn(page)).toBe(true);
 }
-async function blocked(page: Page, title: string) {
-  await expect(page_(page)).toContainText(title);
+/** The page says it couldn't load, with a way to try again. The rest of the app stays open. */
+async function blocked(page: Page) {
+  await expect(page_(page)).toBeVisible();
   await expect(page.getByRole("button", { name: "Sign out" })).toHaveCount(0);
   await expect(page.getByText("Failed to fetch")).toHaveCount(0);
   expect((await again(page).boundingBox())!.height).toBeGreaterThanOrEqual(48);
@@ -34,10 +35,10 @@ test("no signal: No connection, Try again keeps trying, then opens the same page
   await standIn(page, { persist: true });
   await page.route("**/explorer/**", drop);
   await page.goto("/#/garage");
-  await blocked(page, "No connection");
+  await blocked(page);
   await shot(page, "offline");
   await again(page).click();
-  await blocked(page, "No connection");
+  await blocked(page);
   await page.unroute("**/explorer/**", drop);
   await again(page).click();
   await opens(page);
@@ -47,20 +48,20 @@ test("signal comes back: opens by itself", async ({ page }) => {
   await standIn(page, { persist: true });
   await page.route("**/explorer/**", drop);
   await page.goto("/#/garage");
-  await blocked(page, "No connection");
+  await blocked(page);
   await page.unroute("**/explorer/**", drop);
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
   await opens(page);
 });
 
-test("from the opening page: goes on to Explore once connected", async ({ page }) => {
+test("from the opening page: straight to what's near, signal or not", async ({ page }) => {
   await standIn(page, { persist: true });
   await page.route(JOIN, drop);
   await page.goto("/");
-  await blocked(page, "No connection");
-  await page.unroute(JOIN, drop);
-  await again(page).click();
-  await expect(page).toHaveURL(/#\/(explore|profile)$/);
+  await expect(page).toHaveURL(/#\/nearby$/);
+  await expect(page.locator("[data-live-row=place]").first()).toBeVisible();
+  await expect(page_(page)).toHaveCount(0);
+  expect(await signedIn(page)).toBe(true);
 });
 
 test("the server is down: says it couldn't open, and can be tried again", async ({ page }) => {
@@ -68,7 +69,7 @@ test("the server is down: says it couldn't open, and can be tried again", async 
   const down = (r: Route) => r.fulfill({ status: 503, json: { error: "down" } });
   await page.route(JOIN, down);
   await page.goto("/#/garage");
-  await blocked(page, "Couldn't open Roam Plug");
+  await blocked(page);
   await page.unroute(JOIN, down);
   await again(page).click();
   await opens(page);
@@ -81,9 +82,9 @@ test("no answer for 15 seconds, then a late one: opens by itself", async ({ page
   const held = new Promise<void>((done) => { answer = done; });
   await page.route(JOIN, async (r) => { await held; await r.fulfill({ json: { ok: true, displayName: "Test Driver" } }); });
   await page.goto("/#/garage");
-  await expect(page.locator("[data-plug-tabs]")).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
   await page.clock.runFor(16_000);
-  await blocked(page, "Couldn't open Roam Plug");
+  await blocked(page);
   answer();
   await opens(page);
 });
@@ -105,9 +106,9 @@ test("a day-old sign-in with no signal: still signed in, and opens when connecte
   await page.route("**/auth/v1/**", drop);
   await page.goto("/#/garage");
   await expect(page_(page)).toBeVisible({ timeout: 20_000 });
-  await blocked(page, "Couldn't open Roam Plug");
+  await blocked(page);
   await again(page).click();
-  await blocked(page, "Couldn't open Roam Plug");
+  await blocked(page);
   await page.unroute("**/auth/v1/**", drop);
   await again(page).click();
   await opens(page);
@@ -120,8 +121,10 @@ test("a day-old sign-in, phone says it's offline: No connection within seconds, 
   await page.route("**/auth/v1/**", drop);
   await page.route("**/explorer/**", drop);
   await page.goto("/");
+  await expect(page).toHaveURL(/#\/nearby$/, { timeout: 4_000 });
+  await page.goto("/#/garage");
   await expect(page_(page)).toBeVisible({ timeout: 4_000 });
-  await blocked(page, "No connection");
+  await blocked(page);
   await page.waitForTimeout(2_000);
   await expect(page).not.toHaveURL(/welcome/);
 });
@@ -130,8 +133,8 @@ test("a sign-in that has ended for good: signed out as before", async ({ page })
   await standIn(page, { persist: true });
   await oldSignIn(page);
   await page.route("**/auth/v1/token**", (r) => r.fulfill({ status: 400, json: { error_code: "refresh_token_not_found", msg: "Invalid Refresh Token" } }));
-  await page.goto("/");
-  await expect(page).toHaveURL(/#\/welcome$/);
+  await page.goto("/#/me");
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
   await expect(page_(page)).toHaveCount(0);
 });
 
@@ -155,7 +158,7 @@ test("a fuel log saved offline is sent once, not again when the pages reload", a
   });
   await page.route(JOIN, drop);
   await page.goto("/#/garage");
-  await blocked(page, "No connection");
+  await blocked(page);
   await page.unroute(JOIN, drop);
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
   await opens(page);
@@ -168,7 +171,7 @@ test("the sign-in runs out while cut off: renewed, not told to sign out", async 
   await page.route(JOIN, (r) => (r.request().headers().authorization?.includes("test-access-token") ? drop(r) : r.fulfill({ status: 400, json: { error: "Sign in required" } })));
   await page.route("**/auth/v1/token**", drop);
   await page.goto("/#/garage");
-  await blocked(page, "No connection");
+  await blocked(page);
   await page.evaluate((key) => {
     const saved = JSON.parse(localStorage.getItem(key)!);
     localStorage.setItem(key, JSON.stringify({ ...saved, expires_at: Math.floor(Date.now() / 1000) - 60 }));
@@ -191,15 +194,17 @@ test("the server keeps failing for one account: Try again, and a way to sign out
   expect(await signedIn(page)).toBe(false);
 });
 
-test("no signal: the stations saved on the phone can still be opened", async ({ page }) => {
+test("no signal: what was near last time can still be opened", async ({ page }) => {
   await standIn(page, { persist: true });
-  await page.addInitScript(() => localStorage.setItem("roam-plug-stations", JSON.stringify([{ id: "st-1", name: "Total Half Way Tree", brand: "Total", lat: 18.01, lng: -76.79 }])));
+  await page.goto("/#/nearby");
+  await expect(page.getByText("Total Half Way Tree").first()).toBeVisible();
   await page.route("**/explorer/**", drop);
   await page.route("**/platform-catalog/**", drop);
   await page.goto("/#/garage");
-  await blocked(page, "No connection");
+  await page.reload();
+  await blocked(page);
   await shot(page, "stations-button");
-  await page_(page).getByRole("button", { name: "Saved stations" }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Nearby" }).click();
   await expect(page_(page)).toHaveCount(0);
   await expect(page.getByText("Total Half Way Tree").first()).toBeVisible();
   await shot(page, "stations");

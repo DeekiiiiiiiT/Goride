@@ -17,7 +17,7 @@ export type ReviewDeps = {
   /** The one verify gate. Returns what is still missing. */
   verify: (sb: SupabaseClient, id: string, actor: string, reason: string) => Promise<string[]>;
   photoUrl: (path: string) => Promise<string | null>;
-  notify: (sb: SupabaseClient, userId: string, title: string, body: string) => Promise<void>;
+  notify: (sb: SupabaseClient, userId: string, title: string, body: string, about: { kind: "reports"; link: string }) => Promise<void>;
 };
 
 const FOUND = "place:";
@@ -200,7 +200,7 @@ export function registerPlacesReview(app: Hono, deps: ReviewDeps) {
       }
 
       if (!id.startsWith(FOUND)) {
-        const { error } = await db.from("place_change_proposal").update({ status: action === "reject" ? "rejected" : "approved", decided_by: who.id, decided_at: new Date().toISOString() }).eq("id", id);
+        const { error } = await db.from("place_change_proposal").update({ status: action === "reject" ? "rejected" : "approved", decided_by: who.id, decided_at: new Date().toISOString(), ...(action === "reject" && typeof body.reason === "string" && body.reason.trim() ? { reason: body.reason.trim().slice(0, 200) } : {}) }).eq("id", id);
         if (error) throw error;
       }
       const { error: publishError } = await db.rpc("refresh_public_place", { p_place_id: placeId });
@@ -212,7 +212,7 @@ export function registerPlacesReview(app: Hono, deps: ReviewDeps) {
         const note = reviewNote(action, kind);
         try {
           const { data: receipts } = await sb.schema("explorer").from("pin_receipt").select("user_id").eq("place_id", placeId);
-          for (const receipt of receipts || []) await deps.notify(sb, String(receipt.user_id), note.title, note.body);
+          for (const receipt of receipts || []) await deps.notify(sb, String(receipt.user_id), note.title, note.body, { kind: "reports", link: action === "reject" ? "/me/reports" : `/places/${encodeURIComponent(action === "merge" ? String(body.intoId) : placeId)}` });
         } catch (err) {
           console.warn("review notice not sent", fail(err, "unknown"));
         }

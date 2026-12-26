@@ -32,10 +32,10 @@ for (const dark of [false, true]) {
   });
 }
 
-test("2. Seven tabs, the open one is marked, Review shows its count, Back returns", async ({ page }) => {
+test("2. Nine tabs, the open one is marked, Review shows its count, Back returns", async ({ page }) => {
   await open(page);
-  const names = ["Home", "Places", "Review", "Categories", "Map", "Pins", "Map files"];
-  await expect(tabs(page).getByRole("button")).toHaveCount(7);
+  const names = ["Home", "Places", "Routes", "Review", "Categories", "Map", "Pins", "Map files", "Countries"];
+  await expect(tabs(page).getByRole("button")).toHaveCount(9);
   await expect(tabs(page).getByRole("button", { name: /^Review/ })).toContainText(String(overview().review.to_review));
   for (const name of names.slice(1)) {
     await tabs(page).getByRole("button", { name: new RegExp(`^${name}( ?\\d|$)`) }).click();

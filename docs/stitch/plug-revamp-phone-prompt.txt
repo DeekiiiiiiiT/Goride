@@ -1,0 +1,382 @@
+ROAM PLUG — FULL REVAMP DESIGN PROMPT (GOOGLE STITCH) — PHONE — BATCH 1: NEARBY, START, GO
+
+HOW TO USE THIS FILE
+- Start a NEW Stitch project, choose "App" and the Balanced mode.
+- First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (it holds Screens 1 and 2).
+- Then paste ONE screen block at a time (Screen 3, then Screen 4, …). Count the drawings as you go: 25 in total.
+- Good batches: Screens 1–9 (Nearby and places), Screens 10–18 (report, add a place, start), Screens 19–25 (Go).
+- Never paste the last section ("FOR CLAUDE/THE BUILDER — DO NOT PASTE").
+
+
+==================== FIRST PASTE ====================
+
+Roam Plug - Nearby, Start and Go (phone):
+
+Roam Plug is an app for everyone on the road, on foot or driving, in any country. It answers three questions: what's around me, how do I get there, and who can help. A person on foot opens it to find a taxi stand, the usual fare, food, a restroom or an ATM. A driver opens the same app for fuel, air, parking and a mechanic. The idea behind every screen is the clearest city transit signs, made friendly: each route is a bold coloured line with round stops, each place is a sign, each fare is a ticket. The feel is fresh, modern and airy, with big type that is easy to read at the roadside in bright sun. Phone, 390 px wide, light mode. Make each screen tall enough to show everything, no inner scrolling. Draw only the screens asked for in this message.
+
+BRAND IDENTITY (theme: Transit Signs)
+- Light colours: page background #eff3fa; cards #ffffff; raised boxes (inputs, quiet chips) #f4f7fc; quiet lines #dae2ef; button and input borders #6b7a93; text #0c1630; soft text #46536e; main signal blue #1456f0 with white text; soft blue #e4ecff; good green #0f7a43 on #dcf6e7; waiting amber #92400e on #fef3c7; problem red #c01f2e on #ffe4e7; dimmed page behind sheets rgba(12,22,48,0.5).
+- Dark colours (same parts, for later): page #0a1122; cards #131d33; raised #1b2742; lines #2a3857; borders #7f90b3; text #eef3ff; soft text #aebbd6; main #8ab0ff with #07132e text; good #5fe0a0; waiting #fcc659; problem #ff9aa3.
+- Route line colours, one for each route: blue #1456f0, red #c01f2e, violet #7c3aed, green #0f7a43, orange #b45309, teal #0e7490.
+- Type: headings and numbers "Outfit" (page titles 22 px extra bold, card titles 18 px bold, fares 34 px extra bold); body "Inter" 16 px; small text 14 px. No monospace fonts.
+- Cards: white, 20 px rounded, 16 px padding, a thin #dae2ef line and a soft shadow 0 10px 28px -16px rgba(12,22,48,0.22), 12 px apart, 16 px from the screen edges.
+- Sign tile (every place and service): a rounded square with 14 px corners in a soft tint, holding a flat full-colour picture. 48 px in rows with a 30 px picture, 64 px in headers with a 42 px picture.
+- Map pins: the same sign tile, 44 px, with a thick white border, a soft shadow and a small white point under it. The chosen pin is bigger with a signal blue border.
+- Route line: a thick 8 px coloured line with a round white stop at each end, the stop's border in the line's colour, and the town's name in bold beside each stop. A change of taxi is a bigger white stop with a dark border where two line colours meet.
+- Fare ticket: a white ticket shape with a small round notch cut out of the left and right edges and a dashed line between them. The fare is big on one side, "Usual fare" and the date it was checked on the other.
+- Rows: a sign tile on the left, a bold name, one soft line under it, and the walk or drive time in bold at the right. At least 76 px tall.
+- Chips: full pills, 14 px semibold. Open = good green with a small dot; Closed = problem red with a small dot; quiet = #46536e on #f4f7fc; blue = #1456f0 on #e4ecff.
+- Buttons: 52 px tall, 14 px rounded. Primary = solid #1456f0 with white text; secondary = #f4f7fc with a 1.5 px #6b7a93 border and dark text; danger = white with #c01f2e text and border. Every action is a visible button, never a text link. Round 48 px icon buttons for search, bell, back, close, share and three dots.
+- Bottom sheets: white, 28 px rounded top corners, a small grab handle, over the dimmed page, with one primary button pinned at the bottom.
+- Phone frame: a solid white fixed top bar, 60 px, with the screen's own title in bold on the left and round icon buttons on the right. A solid white bottom bar, edge to edge, with line icons and short labels; the open tab is signal blue with a filled icon and a short thick blue line above it. Pages opened from a list have a back arrow before the title and no bottom bar.
+- Bottom bar for someone with no vehicle, 4 tabs: "Nearby" (map pin), "Go" (two stops joined by a line), "Help" (life ring), "Me" (circle with an ID card). For someone with a vehicle, 5 tabs: "Nearby", "Go", "Help", "Vehicle" (car), "Me".
+- ICONS, two kinds, never mixed:
+  1. THINGS get a flat, friendly, full-colour picture (like a modern flat emoji) on a soft tinted tile, always the same picture for the same thing: Taxi stand = yellow taxi on #fef3c7; Food = fork and knife with a plate on #ffedd5; Restroom = white toilet on #cffafe; ATM = blue ATM sign on #dcfce7; Pharmacy = red and yellow pill on #dcfce7; Shops = shopping bags on #fce7f3; Gas station = red fuel pump on #fee2e2; Air and water = blue droplet on #cffafe; Parking = blue P sign on #dbeafe; Mechanic = grey wrench on #ffedd5; Toll = traffic light on #fef3c7; Parts store = steel nut and bolt on #e2e8f0; Hospital = white hospital on #fee2e2; Police = police car on #dbeafe; Supermarket = shopping cart on #dcfce7; Hotel = hotel building on #ede9fe; Bus stop = bus stop sign on #dbeafe; Town = small city skyline on #dbeafe; Car = red car on #dbeafe; On foot = running shoe.
+  2. CONTROLS get a one-colour rounded line icon in the text colour: search, bell, plus, close, back, share, phone, chat, directions arrow, bookmark, flag, filter sliders, swap arrows, my location, camera, chevron.
+- The map: pale and calm, #e8eef8 land, white roads, soft green parks, no road names that can be read, no satellite photo. A small solid blue dot with a soft ring is where the phone is.
+- Pictures: never draw or generate photos. Every photo spot is a plain #e6ecf7 rounded box with the thing's flat picture in the middle. Never draw people, faces, hands or walking figures. No company logos and no real shop brands.
+- Sample data (use these exact values, never lorem ipsum):
+  - Today is Mon 28 Dec 2026, 2:10 PM. The phone is in the middle of Mandeville.
+  - Money is written J$ with a comma: J$260, J$8,500.
+  - Taxi routes from Mandeville with usual fares: Christiana J$260 (Rural taxi), Spalding J$250 (Route taxi), Porus J$230 (Route taxi), Newport J$190 (Route taxi), Williamsfield J$190 (Route taxi), May Pen J$390 (Rural taxi).
+  - The taxi stand is "Main Street Taxi Stand", 4 min walk, 300 m.
+
+DESIGN PRINCIPLES
+- Little text. A picture, a name and a number say it. No explaining sentences.
+- One job and one blue button per screen. The most important thing fits in the first view, without scrolling.
+- The title lives in the top bar only, never repeated below. Nothing pushes the page down: no banners, notices or "last updated" lines in the page.
+- The top bar and bottom bar are solid. Nothing shows behind or around them.
+- Every place, service, card and empty space has its own picture, as listed above.
+- Plain words only. No codes, no ids. No flags and no country colours in the look.
+- No people anywhere.
+
+
+SCREEN 1 — Nearby, on foot
+- Top bar: title "Nearby"; round icon buttons for search and a bell with a small blue count "2".
+- Under it a full-width two-part switch: "On foot" (selected, solid blue, running shoe picture) and "Driving" (red car picture).
+- One row of service tiles that scrolls sideways, each a 56 px sign tile with a short label under it: "Taxi" (yellow taxi), "Food" (fork and knife with a plate), "Restroom" (white toilet), "ATM" (blue ATM sign), "Pharmacy" (red and yellow pill), and "More" (four small squares line icon), cut at the right edge.
+- The map fills the middle: the blue dot in the centre and six sign pins around it: two yellow taxis, one fork and knife with a plate, one white toilet, one blue ATM sign, one pill. At the right edge of the map two round white floating buttons, one above the other: my location, and a solid blue plus.
+- A white sheet rises over the lower part of the map with a grab handle and three rows:
+  - yellow taxi tile, "Main Street Taxi Stand", soft line "6 routes", "4 min" at the right
+  - fork and knife with a plate tile, "Corner Kitchen", green chip "Open", soft "until 8 PM", "3 min"
+  - blue ATM sign tile, "ATM, Town Centre", soft line "Open all day", "5 min"
+- Bottom bar with 4 tabs, "Nearby" selected.
+
+
+SCREEN 2 — Nearby, driving
+- Top bar: title "Nearby"; round icon buttons for search and a bell with a small blue count "2".
+- The full-width switch with "Driving" selected (solid blue, red car picture) and "On foot" (running shoe picture).
+- The row of service tiles: "Fuel" (red fuel pump), "Air" (blue droplet), "Parking" (blue P sign), "Mechanic" (grey wrench), "Tolls" (traffic light), and "More", cut at the right edge.
+- The map with the blue dot and six sign pins: three red fuel pumps, one blue P sign, one grey wrench, one blue droplet. The two round floating buttons at the right edge: my location, and a solid blue plus.
+- The white sheet with a grab handle and three rows, each with a distance at the right:
+  - red fuel pump tile, "Manchester Road Gas", green chip "Open", soft "87 · J$178.40", "1.2 km"
+  - red fuel pump tile, "Hilltop Gas", green chip "Open", soft "87 · J$176.90", "2.8 km"
+  - grey wrench tile, "Ward's Auto Repair", green chip "Open", soft "until 5 PM", "3.1 km"
+- Bottom bar with 5 tabs, "Nearby" selected and "Vehicle" (car) between "Help" and "Me".
+
+
+END OF FIRST PASTE
+
+
+SCREEN 3 — Filter
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- A tall bottom sheet over a dimmed map. Header: "Filter" in bold and a round close button.
+- A row with "Open now" and a blue switch turned on.
+- "How far" with four pills: "5 min walk", "10 min walk" (selected, solid blue), "20 min walk", "Any".
+- "What are you looking for?" with a grid of sign tiles, four per row, each with a label: "Taxi" (yellow taxi), "Food" (fork and knife with a plate, selected with a blue border and a small blue check), "Restroom" (white toilet), "ATM" (blue ATM sign), "Pharmacy" (pill), "Shops" (shopping bags), "Supermarket" (shopping cart), "Bus stop" (bus stop sign), "Hospital" (white hospital), "Police" (police car), "Hotel" (hotel building), "Parking" (blue P sign), "Fuel" (red fuel pump), "Air" (blue droplet), "Mechanic" (grey wrench), "Parts store" (steel nut and bolt).
+- "It must have" with three pills: "Restroom" (selected), "ATM", "Parking".
+- Pinned at the bottom: a secondary button "Clear" and a wide primary button "Show 4 places".
+
+
+SCREEN 4 — Search
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- A full-screen search page. The top bar is a back arrow and a wide search box with "chris" typed in, a clear button and the keyboard cursor.
+- "Towns" with one row: small city skyline tile, "Christiana", soft "Manchester", chevron. The letters "Chris" are bold blue.
+- "Taxis" with one row: a short thick blue route line with two round stops, "Mandeville – Christiana", soft "Rural taxi", and "J$260" in bold at the right.
+- "Places" with two rows: red fuel pump tile, "Christiana Gas", green chip "Open", "17 km"; red and yellow pill tile, "Christiana Pharmacy", green chip "Open", "17 km".
+- "Parts" with one row: steel nut and bolt tile, "Search parts for “chris”", chevron.
+- A soft phone keyboard at the bottom.
+
+
+SCREEN 5 — A place: gas station
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Top bar: back arrow, title "Manchester Road Gas", round buttons for a bookmark and three dots. No bottom bar.
+- A wide photo spot, 16:9, rounded: a plain #e6ecf7 box with the red fuel pump picture in the middle.
+- A white card: a green chip "Open", soft "until 10 PM", and "1.2 km" in bold at the right; a line with a small pin line icon, "Manchester Road, Mandeville".
+- A white card "Fuel prices" with three equal price signs side by side, each a rounded box with a bold grade on a coloured top strip and a big price under it: "87" on green "J$178.40", "90" on red "J$186.20", "Diesel" on dark "J$182.10". A small soft line under them: "Checked today".
+- A white card "Also here" with five sign tiles in a row, each with a label: "Restroom" (white toilet), "ATM" (blue ATM sign), "Air" (blue droplet), "Food" (fork and knife with a plate), "Parking" (blue P sign).
+- Pinned at the bottom in a solid white bar: a wide primary button "Directions" with an arrow icon and a secondary square button with a phone icon.
+
+
+SCREEN 6 — A place: taxi stand
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Top bar: back arrow, title "Main Street Taxi Stand", round buttons for a bookmark and three dots. No bottom bar.
+- A compact header: a 64 px yellow taxi tile, "4 min walk" in bold with soft "300 m", and soft "By the market gate".
+- A two-part tab row: "Routes" (selected, blue with a thick line under it) and "About".
+- Six route cards, one under the other. Each has a short thick coloured route line with two round stops on the left, the town in bold 18 px, a soft line with the taxi type, and the fare in bold at the right on a small ticket shape with notched edges:
+  - blue line, "Christiana", "Rural taxi", "J$260"
+  - red line, "May Pen", "Rural taxi", "J$390"
+  - violet line, "Newport", "Route taxi", "J$190"
+  - green line, "Porus", "Route taxi", "J$230"
+  - orange line, "Spalding", "Route taxi", "J$250"
+  - teal line, "Williamsfield", "Route taxi", "J$190"
+- Pinned at the bottom: a wide primary button "Walk there" with an arrow icon.
+
+
+SCREEN 7 — A place: shop, in stock
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Top bar: back arrow, title "Ridge Auto Parts", round buttons for search and share. No bottom bar.
+- A two-part tab row: "In stock" (selected, blue with a thick line under it) and "About".
+- One soft line with a small phone line icon: "Call before you drive".
+- A small heading with a red car picture: "Fits your car", and soft "2020 Toyota Roomy" at the right. Two cards. Each card has a 64 px photo spot on the left, the part in bold, a soft line, a chip, and the price in bold at the right:
+  - photo spot as a plain #e6ecf7 box with a small round "3 photos" mark in its corner, "Front brake pads", "Akebono · 04465-B1010", quiet chip "New", "J$8,500"
+  - photo spot as a plain #e6ecf7 box, "Oil filter", "Denso · 90915-10009", quiet chip "New", "J$1,850"
+- A small heading "Everything else". Two cards:
+  - photo spot as a plain #e6ecf7 box, "Side mirror, left", "No brand", quiet chip "Used", small "Ask for the price" at the right
+  - no photo: a 64 px pale grey tile with a grey wiper blade picture, "Wiper blade", "Bosch", quiet chip "New", "J$1,200"
+- Pinned at the bottom in a solid white bar: a wide primary button "Call" with a phone icon, and two secondary square buttons: a chat bubble icon and a directions arrow icon.
+
+
+SCREEN 8 — A place: shop, about
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Top bar: back arrow, title "Ridge Auto Parts", round buttons for a bookmark and share. No bottom bar.
+- A two-part tab row: "In stock" and "About" (selected, blue with a thick line under it).
+- A wide photo spot of the shop front, 16:9, rounded: a plain #e6ecf7 box with a steel nut and bolt picture in the middle.
+- A white card with a green chip "Checked by Roam" with a small check, then four rows with small line icons: pin "14 Ridge Road, Mandeville"; clock "Open now, until 5:30 PM" with "Open now" in green; directions arrow "1.6 km"; refresh "Stock updated today".
+- A small calm map card, 160 px tall, rounded, with one steel nut and bolt pin.
+- A secondary full-width button with a flag icon, "Something's wrong".
+- Pinned at the bottom in a solid white bar: a wide primary button "Call" with a phone icon, and two secondary square buttons: a chat bubble icon and a directions arrow icon.
+
+
+SCREEN 9 — Photos of a part
+Same Roam Plug phone app style as the earlier screens in this project. A full-screen photo page with a very dark navy #0a1122 background.
+- Top: a round dark close button on the left and "2 of 3" in white in the middle. Nothing else.
+- The photo area fills the middle: one large plain #1b2742 rounded box with a thin light picture outline icon in the centre. The edge of the next photo box shows at the right.
+- Under it three small dots, the middle one bigger and light blue.
+- A white panel at the bottom with rounded top corners: "Front brake pads" in bold and "J$8,500" in bold at the right; a soft line "New · Ridge Auto Parts"; a full-width primary button "Call the shop" with a phone icon.
+
+
+SCREEN 10 — Something's wrong
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- A bottom sheet over a dimmed place page. Header: "Something's wrong" in bold, soft "Manchester Road Gas", and a round close button.
+- Six large choice tiles, two per row, each with a line icon and a label: "It's closed" (door), "It moved" (pin with an arrow), "Wrong hours" (clock), "Wrong price" (price tag, selected with a blue border and a small blue check), "It isn't here" (crossed pin), "Something else" (three dots).
+- Under them an input "What's the right price?" with "J$" in front, and three pills above it: "87" (selected), "90", "Diesel".
+- Pinned at the bottom: primary "Send".
+
+
+SCREEN 11 — Add a place: what is it?
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- A full-screen step. Top bar: back arrow, title "Add a place", round close button. A route line as the progress: three round stops joined by a thick line, the first one solid blue, the other two white with a grey border.
+- The question, 22 px bold: "What is it?"
+- A grid of large sign tiles, three per row, each with a label: "Taxi stand" (yellow taxi, selected with a blue border and a small blue check), "Food" (fork and knife with a plate), "Restroom" (white toilet), "ATM" (blue ATM sign), "Pharmacy" (pill), "Shop" (shopping bags), "Gas station" (red fuel pump), "Mechanic" (grey wrench), "Parking" (blue P sign), "Hospital" (white hospital), "Police" (police car), "Something else" (four small squares).
+- Pinned at the bottom: primary "Next".
+
+
+SCREEN 12 — Add a place: where is it?
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- A full-screen step. Top bar: back arrow, title "Add a place", round close button. The route line progress with the first two stops solid blue and joined by a blue line, the third white.
+- The question, 22 px bold: "Where is it?"
+- A large rounded map card with one big yellow taxi pin with a blue border in the centre, a soft blue ring around it, a round my-location button in its corner, and a small white pill floating at its top: "Move the map to place the pin".
+- A row with a small pin line icon: "Main Street, Mandeville".
+- A photo row: two square spots side by side. The first is a plain #e6ecf7 box with the yellow taxi picture and a small round cross in its corner. The second is a dashed-border box with a camera line icon and "Add photo".
+- Pinned at the bottom: primary "Next".
+
+
+SCREEN 13 — Add a place: details
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- A full-screen step. Top bar: back arrow, title "Add a place", round close button. The route line progress with all three stops solid blue.
+- An input "Name" filled with "Market Gate Taxi Stand".
+- "Open" with three pills: "All day" (selected, solid blue), "Set hours", "Not sure".
+- "What's there?" with six pills, each with a small picture: "Restroom" (white toilet), "Shelter" (small tent), "Food" (fork and knife with a plate, selected), "ATM" (blue ATM sign), "Parking" (blue P sign), "Shops" (shopping bags).
+- An input "Anything else?" with soft "Optional".
+- Pinned at the bottom: primary "Send".
+
+
+SCREEN 14 — Place sent
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- A calm full screen. Top bar: only a round close button at the right.
+- In the middle a big drawing in the transit style: a thick blue route line that ends in a large round stop holding a yellow taxi tile, with a small green check mark on it.
+- "Thank you" 34 px extra bold, and one soft line: "We'll check it and tell you when it's live".
+- A white card with the yellow taxi tile, "Market Gate Taxi Stand" and an amber chip with a clock icon "Being checked".
+- Pinned at the bottom: primary "Done" and above it a secondary "Add another".
+
+
+SCREEN 15 — Welcome
+Same Roam Plug phone app colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No top bar and no bottom bar.
+- The upper two thirds is one bold drawing: thick route lines in blue, red, violet, green, orange and teal run across a pale #eff3fa background, bend at soft corners and cross each other like a modern city transit map, with round white stops. Six large sign tiles sit on the stops: yellow taxi, fork and knife with a plate, red fuel pump, white toilet, white hospital, blue P sign. No words in the drawing.
+- Under it the name "Roam Plug" in 34 px extra bold and one line in soft text: "Find your way on any road".
+- Pinned at the bottom: a full-width primary button "Start" and under it a full-width secondary button "Sign in".
+
+
+SCREEN 16 — Your country
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Top bar: title "Where are you?". No bottom bar.
+- A large card with a picture of a blue and green globe on a pale teal tile and a full-width primary button "Use my location" with a my-location icon.
+- A soft divider with "or".
+- An input with a search icon, "Search for your country".
+- One large row card: a globe tile, "Jamaica" in bold, a green chip "Live", a chevron.
+
+
+SCREEN 17 — Not in this country yet
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Top bar: back arrow, title "Barbados". No bottom bar.
+- In the middle a drawing in the transit style: a thick blue route line that turns into a dashed line and ends in an empty round stop with a small blue and green globe above it.
+- "Roam Plug isn't in Barbados yet" 22 px bold, centred.
+- An input "Email".
+- A full-width primary button "Tell me when it is" with a bell icon.
+- A full-width secondary button "Look around Jamaica" with a map icon.
+
+
+SCREEN 18 — Sign in
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Top bar: round close button on the left, title "Sign in". No bottom bar.
+- A small white card at the top with a bookmark picture on a pale blue tile and "Sign in to save Main Street Taxi Stand".
+- Two full-width secondary buttons with a plain round placeholder circle where the company mark goes: "Continue with Google", "Continue with Apple".
+- A soft divider with "or".
+- Two inputs: "Email", and "Password" with an eye icon.
+- A checkbox row, ticked in blue: "I agree to the privacy rules", with a small secondary button "Read".
+- A full-width primary button "Sign in".
+- Two secondary buttons side by side: "Create account" and "Forgot password".
+
+
+SCREEN 19 — Go
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Top bar: title "Go"; a round bell button with a small blue count "2".
+- One large white card shaped like a route: a thick vertical blue line on the left joins two round stops. Beside the top stop "Mandeville" in bold with soft "My location"; beside the bottom stop a big input "Where to?" with a blue border. A round swap-arrows button at the right between them.
+- A heading "Saved" with one row: a short violet route line with two round stops, "Mandeville – Newport", soft "Route taxi", "J$190" in bold at the right.
+- A heading "Popular from here" with four large town cards, two per row. Each has a thick coloured line across its top with a round stop, the town in bold and the fare in bold: blue "Christiana" "J$260", green "Porus" "J$230", red "May Pen" "J$390", orange "Spalding" "J$250".
+- Bottom bar with 4 tabs, "Go" selected.
+
+
+SCREEN 20 — Where to?
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- A full-screen search page. The top bar is a back arrow and a wide search box with "po" typed in, a clear button and the keyboard cursor.
+- Two rows with a small city skyline tile: "Porus", soft "Manchester", "J$230" in bold at the right; "Port Maria", soft "St. Mary". The letters "Po" are bold blue.
+- A heading "Recent" with two rows, each with a clock line icon: "Christiana", "Newport".
+- A soft phone keyboard at the bottom.
+
+
+SCREEN 21 — Ways to get there
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Top bar: back arrow, title "To Christiana". No bottom bar.
+- A slim white card with "Mandeville" and "Christiana" joined by a short blue line with two round stops, and a round swap-arrows button at the right.
+- One large ticket-shaped card, notched on both sides, with a solid blue band across its top holding a yellow taxi picture and "Rural taxi" in white. Inside: a thick vertical blue line joins two round stops, "Main Street Taxi Stand" with soft "4 min walk" beside the top one and "Christiana" beside the bottom one. A dashed line, and under it "J$260" in 34 px extra bold on the left with "Usual fare" in soft text, and a primary button "See route" on the right.
+- One smaller white card with a red car tile, "Drive or walk there", soft "17 km", and a secondary button "Directions".
+
+
+SCREEN 22 — Ways to get there, with one change
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Top bar: back arrow, title "To Christiana". No bottom bar.
+- A slim white card with "Porus" and "Christiana" joined by a short line that is green for the first half and blue for the second, and a round swap-arrows button at the right.
+- One large ticket-shaped card, notched on both sides, with a band across its top, half green and half blue, holding a yellow taxi picture and "2 taxis, 1 change" in white. Inside: a thick vertical line, green then blue, with three round stops: "Porus" beside the top one with soft "Route taxi" and "J$230" at the right; "Change in Mandeville" beside the bigger dark-bordered middle stop, with soft "Main Street Taxi Stand" and then "Rural taxi" and "J$260" at the right; "Christiana" beside the last one. A dashed line, and under it "J$490" in 34 px extra bold on the left with "Usual fare, both taxis" in soft text, and a primary button "See route" on the right.
+- One smaller white card with a red car tile, "Drive or walk there", soft "31 km", and a secondary button "Directions".
+
+
+SCREEN 23 — A route
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Top bar: back arrow, title "To Christiana", round buttons for a bookmark and share. No bottom bar.
+- A large fare ticket, notched on both sides: on the left "J$260" in 40 px extra bold with "Usual fare"; a dashed line down the middle; on the right a yellow taxi picture, "Rural taxi" in bold and soft "Checked 12 Dec 2026".
+- A white card with the whole route: a thick vertical blue line with three round stops: "Mandeville" in bold with soft "Main Street Taxi Stand"; a small stop "Via Kendal"; "Christiana" in bold with soft "Christiana Taxi Stand".
+- A map card, 150 px tall, rounded, with the blue dot, a dotted blue walking path and the yellow taxi pin. A white pill on it: "4 min walk".
+- Two secondary buttons side by side: "Other way" with swap arrows, and "Fare is wrong" with a flag icon.
+- Pinned at the bottom: primary "Walk to the stand" with an arrow icon.
+
+
+SCREEN 24 — Fare is wrong
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- A bottom sheet over a dimmed route page. Header: "Fare is wrong" in bold, soft "Mandeville – Christiana", and a round close button.
+- A small quiet ticket: "J$260", soft "Usual fare".
+- The question, 18 px bold: "What did you pay?" and a very large centred number field "J$280" with a round minus button on its left and a round plus button on its right.
+- "When?" with three pills: "Today" (selected, solid blue), "This week", "Before".
+- Pinned at the bottom: primary "Send".
+
+
+SCREEN 25 — Suggest a route
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- A tall bottom sheet over a dimmed page. Header: "Suggest a route" in bold and a round close button.
+- A route-shaped form: a thick vertical teal line joins two round stops, with an input "From" filled with "Mandeville" beside the top one and an input "To" filled with "Bellefield" beside the bottom one.
+- "Which taxi?" with three pills, the first with a small yellow taxi picture: "Route taxi", "Rural taxi" (selected, solid blue), "Not sure".
+- An input "Usual fare" with "J$" in front and soft "Optional".
+- An input "Where do you get it?" filled with "By the market gate" and soft "Optional".
+- Pinned at the bottom: primary "Send".
+
+
+==================== FOR CLAUDE/THE BUILDER — DO NOT PASTE ====================
+
+Drawn and checked 25 Dec 2026. Where this file and the plan differ, the plan wins: the fixes for each drawing are in its section 20 (no walking minutes, no email box, privacy box starts empty, live maps, colour pictures).
+Plan: docs/plans/roam-plug-revamp.md. Colours and tokens: docs/app-pack/themes/transit-signs/. Shop rules: §7a of the plan, then docs/plans/plug-store-stock.md §5, §13, §15.
+
+STILL TO COME IN THIS FILE'S APP
+- Batch 2: Vehicle (12 screens), Find a part and Part. Batch 3: Help, Me, and one shared set of loading, nothing found, couldn't load and no signal.
+- Dominion routes, fares and countries get their own files (desktop, phone).
+
+WORDS THAT COME FROM THE COUNTRY PACK, never typed in the code
+- J$, km, "Manchester", the phone format, the taxi type names, fuel grades, the clock, the first day of the week.
+- "Rural taxi" is the short name shown for the workbook's "Rural Stage Carriages". The full name lives in the pack.
+
+ICONS (flat Fluent Emoji files; most are already in apps/admin/public/icons/places)
+- Taxi stand taxi · Food fork-and-knife-with-plate · Restroom toilet · ATM atm-sign · Pharmacy pill · Shops shopping-bags · Fuel fuel-pump · Air droplet · Parking p-button · Mechanic wrench · Tolls vertical-traffic-light · Parts store nut-and-bolt · Hospital hospital · Police police-car · Supermarket shopping-cart · Hotel hotel · Bus stop bus-stop · Town cityscape · Car automobile · On foot running-shoe · Country globe-showing-americas · Shelter tent.
+- On foot and Town-in-search tints: add running-shoe to the factory icon map before use. Air has no colour picture there yet; Dominion uses droplet, so Plug does too.
+- The globe picture must suit every country: use globe-with-meridians once there's a country outside the Americas.
+- Controls: Material Symbols, one family. Plug's icon font is a cut-down set, so add each new name to it and run e2e/plug-icons.spec.ts. Never use the walking-figure icons.
+- Parts keep today's rule: the shop's own checked photo, or a part-type icon. Never an example picture.
+
+MOTION
+- Tab change: 200 ms fade. Sheets: 240 ms slide. Route line: draws from the first stop to the last once, 400 ms, on Ways and Route. Ticket: rises 8 px as it appears. Switching On foot / Driving: pins and service tiles cross-fade, 200 ms. Place sent: the line draws and the check pops, once. With reduced motion, all are plain fades.
+
+INTERACTIONS
+- Every tab, filter, place, route and search lives in the page address, so Back, reload and shared links work. Back on a list keeps its place.
+- Nearby: starts On foot; the last choice is remembered on the phone. Dragging the sheet up shows the full list; only the list scrolls. Tapping a pin selects it and shows its row alone. + opens Add a place, which asks to sign in at Send, never before.
+- The bottom bar shows Vehicle only when a vehicle has been added. The bell shows a count only when there are new alerts; signed out it opens "Sign in to get alerts".
+- Search: one box. Parts opens Find a part with the words filled in. "Nobody had it" is never counted from here.
+- Place: three dots hold Share and Something's wrong where they aren't on the page. Call and WhatsApp hide when there's no number; Directions then becomes the wide button. Directions opens the phone's own maps.
+- Shop: "looked" counts when the page opens, on either tab. Call, WhatsApp and Directions each count once a week for each phone, also from Photos. In stock has its own search (top bar icon). Tapping a photo opens Photos; Android's Back closes only that.
+- Shop parts are never shown from an old copy. No signal: Couldn't load, Try again.
+- Shop states: "Just sold out" with See what's in stock · "This shop isn't on Roam Plug" with See parts stores · "Nothing listed right now" · "Not in stock here".
+- Photos: swipe, pinch, double tap, arrows on a computer. A photo that fails says "Couldn't load" with Try again.
+- Add a place, weak location: the pill on the map reads "Move outside for a better pin". Nothing typed or photographed is lost on an error, on lost signal or while signing in.
+- Go: From starts at the nearest town to the phone; tapping it changes it. "Where to?" opens Screen 20. A town with no published route still opens Ways: "No taxi found for that trip", Try a nearby town, Suggest a route, and the Directions card.
+- Other way shows only when staff published the way back. It swaps the ends and shows the other end's stand. If that end has no pinned stand, the button is hidden.
+- The colour of a route comes from its own id, so it's the same on every screen. The colour is never the only sign: the town's name is always beside it.
+- Via shows only when the route has one.
+- Fare is wrong and Suggest a route ask to sign in at Send and finish by themselves. "Thanks, we'll check it" floats over the page.
+- Sign in: the phone's own button first (Apple on iPhone, Google on Android). The small card at the top shows only when a save or a send is waiting. Create account uses the same page with a name field. Forgot password asks for the email only. The official Google and Apple marks go in at build time, by their rules.
+- Your country shows only when location is off or the country isn't live.
+
+SHARED, NOT DRAWN
+- Taxi stand and gas station About details, toll plaza (drawn from Screen 5: its price signs hold the toll classes), hospital, pharmacy, food and other places (Screen 5 without the price card), the three-dot sheets, set hours, hold on before closing a half-filled form.
+
+DROP IF STITCH ADDS THEM
+- Star ratings, reviews, timetables, arrival minutes, live taxi counts, "book", driver names, flags, ads, streets it made up, people.
+
+SAMPLE NUMBERS
+- Fares are from the owner's workbook (Christiana 260, Spalding 250, Porus 230, Newport 190, Williamsfield 190, May Pen 390; not yet checked by a person). Places, prices, distances, "Via Kendal" and the taxi types' colours are made up for the drawings only.
+
+SCREEN → APP
+| Screen | Area |
+|---|---|
+| 1 | Nearby, on foot |
+| 2 | Nearby, driving |
+| 3 | Filter |
+| 4 | Search |
+| 5 | Place: gas station |
+| 6 | Place: taxi stand, Routes |
+| 7 | Place: shop, In stock |
+| 8 | Place: shop, About |
+| 9 | Photos |
+| 10 | Something's wrong |
+| 11 | Add a place: what |
+| 12 | Add a place: where |
+| 13 | Add a place: details |
+| 14 | Sent |
+| 15 | Welcome |
+| 16 | Your country |
+| 17 | Your country: not live yet |
+| 18 | Sign in |
+| 19 | Go |
+| 20 | Go: where to |
+| 21 | Ways to get there |
+| 22 | Ways to get there: one change |
+| 23 | Route |
+| 24 | Fare is wrong |
+| 25 | Suggest a route |

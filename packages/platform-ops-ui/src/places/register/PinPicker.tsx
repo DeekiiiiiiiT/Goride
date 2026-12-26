@@ -4,29 +4,29 @@ import { stationFuelService } from "../../services/stationFuelService";
 import { decodePlusCode, isFullPlusCode, isValidPlusCode, recoverShortCode } from "../../utils/plusCode";
 import { PinMap } from "./PinMap";
 import { loadSpot, type NearPlace, type Spot } from "./registerApi";
-import { pinPlaced } from "./registerFormat";
+import { countryFor, outsideLine, pinPlaced } from "./registerFormat";
 
 export type Desk = { apiBase: string; getToken: () => Promise<string | null> };
 export type At = { lat: number; lng: number };
 
 /** An address, a plus code, or "18.01, -76.80" → its spot. */
-async function findSpot(typed: string, near: At): Promise<At> {
+async function findSpot(typed: string, near: At, country: string): Promise<At> {
   const pair = typed.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);
   if (pair) return { lat: Number(pair[1]), lng: Number(pair[2]) };
   const code = (typed.trim().split(/[\s,]+/)[0] || "").toUpperCase();
   if (isValidPlusCode(code)) {
     const town = typed.trim().slice(code.length).replace(/^[\s,]+/, "");
-    const from = !isFullPlusCode(code) && town ? await stationFuelService.geocodeAddress(`${town}, Jamaica`) : near;
+    const from = !isFullPlusCode(code) && town ? await stationFuelService.geocodeAddress(`${town}, ${country}`) : near;
     const full = isFullPlusCode(code) ? code : recoverShortCode(code, from.lat, from.lng);
     const spot = full ? decodePlusCode(full) : null;
     if (spot) return spot;
   }
-  return stationFuelService.geocodeAddress(`${typed.trim()}, Jamaica`);
+  return stationFuelService.geocodeAddress(`${typed.trim()}, ${country}`);
 }
 
 /** Search an address or move the pin on the map. Says which parish it is in and shows a copy that is already here. */
-export function PinPicker({ desk, at, type, except, icon, radius, height = 260, onMove, onSpot, onOpenCopy }: {
-  desk: Desk; at: At | null; type: string; except?: string; icon: string | null; radius: number; height?: number;
+export function PinPicker({ desk, at, type, except, icon, radius, height = 260, country, onMove, onSpot, onOpenCopy }: {
+  desk: Desk; at: At | null; type: string; except?: string; icon: string | null; radius: number; height?: number; /** Two letters: where to look before there is a pin. */ country?: string;
   onMove: (at: At) => void; onSpot?: (spot: Spot | null) => void; onOpenCopy?: (place: NearPlace) => void;
 }) {
   const [typed, setTyped] = useState("");
@@ -57,8 +57,9 @@ export function PinPicker({ desk, at, type, except, icon, radius, height = 260, 
     setFinding(true);
     setError("");
     try {
-      const next = await findSpot(typed, at || { lat: 18.0122, lng: -76.7973 });
-      if (pinPlaced(next.lat, next.lng)) move(next); else setError("That address is outside Jamaica");
+      const here = countryFor(at?.lat ?? null, at?.lng ?? null, country);
+      const next = await findSpot(typed, at || { lat: (here.min_lat! + here.max_lat!) / 2, lng: (here.min_lng! + here.max_lng!) / 2 }, here.name);
+      if (pinPlaced(next.lat, next.lng)) move(next); else setError(`That address is o${outsideLine().slice(1)}`);
     } catch {
       setError(`Couldn't find “${typed.trim()}”. Tap the map instead.`);
     } finally {
@@ -78,7 +79,7 @@ export function PinPicker({ desk, at, type, except, icon, radius, height = 260, 
       </div>
       {error ? <p className="pm-error" role="alert">{error}</p> : null}
       <PinMap pins={at ? [{ ...at, icon }] : []} radius={radius} height={height} onPick={(a, b) => move({ lat: a, lng: b })}
-        label={!at ? "Tap the map to drop the pin" : !inside ? "Outside Jamaica" : spot?.parish || undefined} />
+        label={!at ? "Tap the map to drop the pin" : !inside ? outsideLine() : spot?.parish || undefined} />
       {failed ? (
         <div className="pm-warn" role="alert"><span>Couldn't check this spot</span><button type="button" className="pm-btn" onClick={() => setTries(tries + 1)}>Try again</button></div>
       ) : null}

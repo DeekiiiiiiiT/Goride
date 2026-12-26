@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { useRoad } from '../app/store';
 import { countShop } from './count';
 import { photoUrl, type ShopPhoto } from './photo';
 import { conditionLabel, money, telLink, useAsk, type StockRow } from './stock';
-import { Icon } from './stockParts';
 
+const Icon = ({ name, className = '', fill }: { name: string; className?: string; fill?: boolean }) => <span aria-hidden="true" className={`material-symbols-outlined shrink-0 ${className}`} style={fill ? { fontVariationSettings: "'FILL' 1" } : undefined}>{name}</span>;
 const round = 'w-12 h-12 rounded-full bg-white/10 text-white flex items-center justify-center active:scale-95 transition-transform disabled:opacity-30';
 const MOST = 4;
 
@@ -108,6 +109,7 @@ export function PhotoView({ row, onClose }: { row: StockRow; onClose: () => void
   const [at, setAt] = useState(0);
   const [big, setBig] = useState(false);
   const photos = ask.data?.photos || [];
+  useRoad();
   const call = telLink(row.shop.phone);
   useEffect(() => { const el = box.current; if (el && !el.open) el.showModal(); return () => el?.close(); }, []);
   const show = (n: number) => {
@@ -120,7 +122,7 @@ export function PhotoView({ row, onClose }: { row: StockRow; onClose: () => void
   const gone = ask.status === 404 || (ask.data && !photos.length);
   return (
     <dialog ref={box} aria-label={`Photos of ${row.name}`} onCancel={(event) => { event.preventDefault(); onClose(); }} onKeyDown={(event) => { if (event.key === 'ArrowRight') show(at + 1); if (event.key === 'ArrowLeft') show(at - 1); }}
-      className="m-0 mx-auto p-0 border-0 h-dvh max-h-none w-full max-w-[430px] bg-[#1e1b16] text-white backdrop:bg-black/60 open:flex flex-col overflow-hidden focus:outline-none">
+      className="m-0 mx-auto p-0 border-0 h-dvh max-h-none w-full max-w-[430px] bg-[#0c1630] text-white backdrop:bg-black/60 open:flex flex-col overflow-hidden focus:outline-none">
       <header className="pt-safe shrink-0"><div className="min-h-16 px-4 flex items-center"><button type="button" autoFocus aria-label="Close" className={round} onClick={onClose}><Icon name="close" className="text-[24px]" /></button><p aria-live="polite" className="flex-1 pr-12 text-center font-label-lg text-label-lg tabular-nums">{photos.length ? `${at + 1} of ${photos.length}` : ''}</p></div></header>
       <div className="relative min-h-0 flex-1">
         {photos.length ? (
@@ -132,11 +134,11 @@ export function PhotoView({ row, onClose }: { row: StockRow; onClose: () => void
             : <span role="status" aria-label="Loading the photos" className="absolute inset-4 rounded-xl bg-white/10 animate-pulse" />}
         {photos.length > 1 ? <div className="hidden [@media(hover:hover)]:block"><button type="button" aria-label="Photo before" disabled={at === 0} className={`${round} absolute left-2 top-1/2 -translate-y-1/2 !bg-black/50`} onClick={() => show(at - 1)}><Icon name="chevron_right" className="text-[24px] rotate-180" /></button><button type="button" aria-label="Next photo" disabled={at >= photos.length - 1} className={`${round} absolute right-2 top-1/2 -translate-y-1/2 !bg-black/50`} onClick={() => show(at + 1)}><Icon name="chevron_right" className="text-[24px]" /></button></div> : null}
       </div>
-      <div aria-hidden="true" className="h-10 shrink-0 flex items-center justify-center gap-3">{photos.length > 1 ? photos.map((photo, n) => <span key={photo.big} className={`rounded-full ${n === at ? 'w-2.5 h-2.5 bg-[#ff7a1a]' : 'w-2 h-2 bg-white/40'}`} />) : null}</div>
-      <footer className="shrink-0 rounded-t-2xl bg-surface-container-lowest text-on-surface px-4 pt-4 pb-safe"><div className="pb-4 space-y-4">
-        <div className="flex items-start gap-3"><div className="min-w-0 flex-1"><h2 className="font-headline-sm text-headline-sm line-clamp-3 [overflow-wrap:anywhere]">{row.name}</h2><p className="font-body-md text-body-md text-on-surface-variant [overflow-wrap:anywhere]">{conditionLabel(row)} · {row.shop.name}</p></div>
-          {row.price == null ? <span className="shrink-0 pt-1 max-w-[88px] text-right font-label-md text-label-md text-on-surface-variant">Ask for the price</span> : <span className="shrink-0 text-[18px] leading-7 font-bold tabular-nums whitespace-nowrap">{money(row.price)}</span>}</div>
-        {call ? <a href={call} aria-label={`Call ${row.shop.name}`} onClick={() => countShop(row.shop.place, 'call')} className="w-full !min-h-12 rounded-xl bg-primary-container text-on-primary font-label-lg text-label-lg flex items-center justify-center gap-2 px-4 shadow-sm active:scale-[0.98] transition-transform"><Icon name="call" fill className="text-[20px]" />Call</a> : null}
+      <div aria-hidden="true" className="h-10 shrink-0 flex items-center justify-center gap-3">{photos.length > 1 ? photos.map((photo, n) => <span key={photo.big} className={`rounded-full ${n === at ? 'w-2.5 h-2.5 bg-[#8ab0ff]' : 'w-2 h-2 bg-white/40'}`} />) : null}</div>
+      <footer className="rp-photo-foot shrink-0"><div className="pb-4 space-y-4">
+        <div className="flex items-start gap-3"><div className="min-w-0 flex-1"><h2 className="line-clamp-3 [overflow-wrap:anywhere]" style={{ fontSize: 20 }}>{row.name}</h2><p className="rp-sub [overflow-wrap:anywhere]">{conditionLabel(row)} · {row.shop.name}</p></div>
+          {row.price == null ? <span className="rp-sub shrink-0 max-w-[88px] text-right">Ask for the price</span> : <span className="rp-num shrink-0 whitespace-nowrap" style={{ fontSize: 20 }}>{money(row.price)}</span>}</div>
+        {call ? <a href={call} aria-label={`Call ${row.shop.name}`} onClick={() => countShop(row.shop.place, 'call')} className="rp-btn wide"><Icon name="call" fill className="text-[20px]" />Call the shop</a> : null}
       </div></footer>
     </dialog>
   );

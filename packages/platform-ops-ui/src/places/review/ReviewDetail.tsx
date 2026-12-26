@@ -5,7 +5,7 @@ import { PlaceIcon } from "../look/PlaceIcon";
 import { iconFor, typeTint } from "../look/placeIcons";
 import { PinMap } from "../register/PinMap";
 import { areaLine, formatWhen, showName, stripLeadingPlusCode } from "../register/registerFormat";
-import { facilityWords, groupOf, nameOf, peopleLabel, serviceSlug, sureOf, type ReviewItem } from "./reviewFormat";
+import { facilityWords, groupOf, nameOf, openingWords, peopleLabel, serviceSlug, sureOf, type ReviewItem } from "./reviewFormat";
 
 export type Draft = { name: string; type: string };
 
@@ -84,7 +84,8 @@ export function ReviewBody({ item, taxonomy, draft, onDraft, canWrite, error }: 
         </div>
       ) : null}
       <ul className="pm-saidfacts">
-        {item.payload.hours ? <li><Clock size={18} aria-hidden="true" />{item.payload.hours}</li> : null}
+        {item.payload.hours || item.payload.opening ? <li><Clock size={18} aria-hidden="true" />{item.payload.hours || openingWords(item.payload.opening)}</li> : null}
+        {item.payload.note ? <li><Info size={18} aria-hidden="true" />{item.payload.note}</li> : null}
         {phone ? <li><Phone size={18} aria-hidden="true" />{phone}</li> : null}
         {address ? <li><MapPin size={18} aria-hidden="true" />{address}</li> : null}
         {item.payload.brand ? <li><Store size={18} aria-hidden="true" />{item.payload.brand}</li> : null}

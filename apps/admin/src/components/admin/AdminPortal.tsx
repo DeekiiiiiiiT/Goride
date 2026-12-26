@@ -4,10 +4,13 @@ import { repairCatalogAddress } from './parts-database/partsCatalogUrl';
 import { canPublishMaps } from './world-maps/mapPermissions';
 import { mapAddress, repairMapAddress } from './world-maps/mapAddress';
 
+import { leave } from './routes/leave';
 const lazyNamed = (loader: () => Promise<Record<string, unknown>>, name: string) =>
   lazy(() => loader().then((mod) => ({ default: mod[name] as React.ComponentType<any> })));
 
 const AdminDashboard = lazyNamed(() => import('./AdminDashboard'), 'AdminDashboard');
+const RoutesSection = lazyNamed(() => import('./routes/RoutesSection'), 'RoutesSection');
+const CountriesPage = lazyNamed(() => import('./countries/CountriesPage'), 'CountriesPage');
 const PlatformTeam = lazyNamed(() => import('./PlatformTeam'), 'PlatformTeam');
 const ActivityLog = lazyNamed(() => import('./ActivityLog'), 'ActivityLog');
 const TollDatabaseView = lazyNamed(() => import('../toll/TollDatabaseView'), 'TollDatabaseView');
@@ -139,6 +142,9 @@ export function AdminPortal() {
     writePageUrl(next, moved?.params ?? params);
   }, [writePageUrl]);
 
+  /** The side menu and the search: asks first when something on the page isn't saved. */
+  const navigate = useCallback((page: string, params?: Record<string, string>) => leave(() => setCurrentPage(page, params)), [setCurrentPage]);
+
   const currentPage = currentPageRaw;
   const portalQuery = usePortalQueryParams(currentPage);
 
@@ -214,7 +220,7 @@ export function AdminPortal() {
   }
 
   return (
-    <AdminLayout currentPage={currentPage} onNavigate={setCurrentPage}>
+    <AdminLayout currentPage={currentPage} onNavigate={navigate}>
       <Suspense fallback={<DominionLoading />}>
       {currentPage === 'dashboard' && <AdminDashboard onNavigate={setCurrentPage} />}
       {currentPage === 'vehicles-home' && <VehiclesHomePage onNavigate={setCurrentPage} />}
@@ -224,6 +230,8 @@ export function AdminPortal() {
           {currentPage === 'places-register' && <PlacesPage mode="register" canWrite={role === 'platform_owner'} onNavigate={setCurrentPage} />}
           {currentPage === 'places-categories' && <PlacesPage mode="categories" canWrite={role === 'platform_owner'} />}
           {currentPage === 'places-review' && <PlacesPage mode="review" canWrite={dominionCan(role, 'stations.verify')} onNavigate={setCurrentPage} />}
+          {currentPage === 'places-routes' && <RoutesSection role={role} />}
+          {currentPage === 'places-countries' && <CountriesPage role={role} />}
           {currentPage.startsWith('world-') && accessToken && (
             <WorldMapsPage page={currentPage} accessToken={accessToken} canWrite={canPublishMaps(user)} />
           )}

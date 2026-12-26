@@ -15,7 +15,7 @@ async function send(s: Store, path: string, colour: string): Promise<string> {
 const say = (id: string, answer: "yes" | "no" | null, why: string | null = null) => sql(`update partners.photo set plug_answer = ${answer ? lit(answer) : "null"}, plug_why = ${why ? lit(why) : "null"}, plug_answered_at = ${answer ? "now()" : "null"} where id = ${lit(id)}`);
 let roam: Promise<string> | null = null; const roamId = () => (roam ??= roamPerson("platform_owner").then((p) => p.id));
 async function showing(s: Store) { const lat = 17.95 + Math.random() * 0.4, lng = -77.8 + Math.random() * 1.2; sql(`update partners.location set lat = ${lat}, lng = ${lng}, address = '5 Res Road', phone = '876-555-0101' where id = ${lit(s.shop)}; select partners.admin_check_shop(${lit(await roamId())}, l.id, 'ok', null, partners.plug_print(l), null, ${lit(`k-${randomUUID()}`)}) from partners.location l where l.id = ${lit(s.shop)}`); }
-const visits = (s: Store, shop: string, back: number, n: Record<string, number>) => { for (const [k, v] of Object.entries(n)) sql(`insert into partners.plug_week (location_id, business_id, week, kind, count) values (${lit(shop)}, ${lit(s.id)}, partners.plug_monday(now()) - ${back}, ${lit(k)}, ${v})`); };
+const visits = (s: Store, shop: string, back: number, n: Record<string, number>) => { for (const [k, v] of Object.entries(n)) sql(`insert into partners.plug_week (location_id, business_id, week, kind, count) values (${lit(shop)}, ${lit(s.id)}, partners.week_start(now(), ${lit(s.id)}) - ${back}, ${lit(k)}, ${v})`); };
 const number = (page: Page, name: string) => page.getByRole("region", { name, exact: true }).locator(".num");
 const wanted = (page: Page) => page.getByRole("region", { name: "Wanted" });
 /** Light and dark. */

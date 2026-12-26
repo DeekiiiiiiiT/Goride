@@ -98,7 +98,7 @@
 @keyframes pm-turn { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .pm-page, .pm-turn, .pm-loading .pm-number { animation: none !important; } }
 
-/* Tablet: all seven tabs fit without scrolling. */
+/* Tablet: closer together; the row scrolls when the nine tabs do not fit. */
 @media (min-width: 768px) and (max-width: 1099px) { .pm-navtab { padding: 0 11px; gap: 6px; } }
 /* Side by side, the sea fills the height left beside the work list. */
 @media (min-width: 1100px) { .pm-sea { flex: 1; } }

@@ -30,88 +30,63 @@ async function tapTargets(page: Page, route: string) {
 
 const ROUTES = [
   '/welcome',
-  '/how',
-  '/signup',
-  '/otp',
-  '/profile',
-  '/consent',
-  '/permissions',
-  '/login',
-  '/explore',
-  '/explore/offline',
-  '/explore/guest',
-  '/explore/list',
-  '/stations/st_live',
-  '/stations/st_live/directions',
-  '/places/mechanic',
-  '/places/facility',
-  '/places/place-1',
-  '/pending',
-  '/tolls',
+  '/signin',
+  '/country?change=1',
+  '/town',
+  '/nearby',
+  '/nearby?show=fuel',
+  '/places/st_live',
+  '/add',
+  '/go',
+  '/go/find?for=to&from=JM010101',
+  '/go/ways?from=JM010101&to=JM010102',
+  '/routes/00000000-0000-4000-8000-000000000001.ab',
+  '/sos',
+  '/sos/tyre',
+  '/sos/hospital',
+  '/me',
+  '/saved',
+  '/paused',
   '/search',
-  '/search/empty',
   '/fuel',
-  '/fuel/confirm',
-  '/fuel/details',
+  '/fuel?step=2',
   '/fuel/saved',
-  '/fuel/error',
-  '/fuel/offline',
   '/garage',
   '/garage/add',
-  '/garage/add/model',
-  '/garage/add/missing',
-  '/garage/add/odometer',
-  '/garage/added',
-  '/garage/car-1',
-  '/garage/car-1/remove',
-  '/garage/car-1/schedule',
-  '/garage/car-1/service',
-  '/garage/car-1/log-service',
-  '/garage/car-1/history',
-  '/garage/car-1/spend',
-  '/garage/car-1/documents',
-  '/garage/car-1/documents/edit',
+  '/garage/plan',
+  '/garage/plan/oil',
+  '/garage/service',
+  '/garage/history',
+  '/garage/spending',
+  '/garage/papers',
   '/parts',
-  '/parts/results',
+  '/parts/find',
   '/parts/p1',
-  '/map',
-  '/map/pin/poor',
-  '/map/pin',
-  '/map/withdraw',
-  '/map/details',
-  '/map/submitted',
-  '/map/submitted-toast',
-  '/contributions',
-  '/contributions/approved',
-  '/parish',
-  '/inbox',
-  '/account',
-  '/account/notifications',
-  '/account/privacy',
-  '/settings',
-  '/help',
+  '/me/reports',
+  '/me/alerts',
+  '/me/alert-settings',
+  '/me/settings',
+  '/me/privacy',
+  '/me/support',
   '/reset',
-  '/gps',
-  '/offline',
 ];
 
 test.beforeEach(async ({ page }) => {
   await standIn(page);
 });
 
-test('360px welcome, explore, and sign-in fit', async ({ page }) => {
+test('360px welcome, nearby, and sign-in fit', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto('/#/welcome');
-  await expect(page.getByRole('button', { name: /Continue with Google/ }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
   await noSideScroll(page);
-
-  await page.goto('/#/explore');
-  await expect(page.getByRole('navigation', { name: 'Plug sections' })).toBeVisible();
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
   await noSideScroll(page);
-  await tapTargets(page, '/explore');
+  await tapTargets(page, '/nearby');
 
-  await page.getByRole('button', { name: 'Map It' }).click();
-  await expect(page.getByRole('dialog', { name: 'Sign in' })).toBeVisible();
+  await page.getByRole('button', { name: 'Alerts' }).click();
+  await expect(page.getByRole('heading', { name: 'Sign in', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
   await noSideScroll(page);
 });
@@ -145,12 +120,12 @@ test('mobile screenshots', async ({ page }) => {
   for (const [name, width, height] of SHOTS) {
     await page.setViewportSize({ width, height });
     await page.goto('/#/welcome');
-    await expect(page.getByRole('button', { name: /Continue with Google/ }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
     await noSideScroll(page);
     await page.screenshot({ path: `test-results/plug-mobile/${name}-welcome.png`, fullPage: false });
-    await page.goto('/#/explore');
-    await expect(page.getByRole('navigation', { name: 'Plug sections' })).toBeVisible();
+    await page.goto('/#/nearby');
+    await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
     await noSideScroll(page);
-    await page.screenshot({ path: `test-results/plug-mobile/${name}-explore.png`, fullPage: false });
+    await page.screenshot({ path: `test-results/plug-mobile/${name}-nearby.png`, fullPage: false });
   }
 });

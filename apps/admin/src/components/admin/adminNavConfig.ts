@@ -94,6 +94,8 @@ export const WORLD_MAPS_CHILDREN: NavChild[] = [
   { id: 'places-register', label: 'Places register', icon: MapPin },
   { id: 'places-categories', label: 'Categories', icon: Layers },
   { id: 'places-review', label: 'Review', icon: Inbox },
+  { id: 'places-routes', label: 'Routes and fares', icon: MapPin },
+  { id: 'places-countries', label: 'Countries', icon: MapPin },
 ];
 
 export const VEHICLE_DATABASE_CHILDREN: NavChild[] = [
@@ -186,6 +188,8 @@ const SHARED_PLATFORM_PAGES = [
   'places-register',
   'places-categories',
   'places-review',
+  'places-routes',
+  'places-countries',
   'gct-engine',
   'gct-rates',
   'gct-knowledge',
@@ -296,7 +300,7 @@ export const DOMINION_SECTIONS: { id: string; label: string; icon: typeof Layout
         id: 'places-home',
         label: 'Places and Maps',
         icon: MapIcon,
-        activeWhen: ['world-jamaica', 'world-parishes', 'world-towns', 'world-communities', 'world-places', 'world-imports', 'world-quality', 'places-register', 'places-categories', 'places-review'],
+        activeWhen: ['world-jamaica', 'world-parishes', 'world-towns', 'world-communities', 'world-places', 'world-imports', 'world-quality', 'places-register', 'places-categories', 'places-review', 'places-routes', 'places-countries'],
       },
       {
         id: 'fuel-home',

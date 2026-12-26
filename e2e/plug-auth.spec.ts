@@ -19,9 +19,9 @@ test('a code return joins before garage', async ({ page }) => {
     await route.fallback();
   });
   await page.goto('/?code=stand-in-code');
-  await expect(page).toHaveURL(/#\/explore/, { timeout: 20_000 });
-  await expect(page.getByRole('navigation', { name: 'Plug sections' })).toBeVisible();
-  await expect(page.getByRole('dialog', { name: 'Sign in' })).toHaveCount(0);
+  await expect(page).toHaveURL(/#\/nearby/, { timeout: 20_000 });
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
+  await expect.poll(() => hits.some((hit) => hit.startsWith('POST /join'))).toBe(true);
   const joinAt = hits.findIndex((hit) => hit.startsWith('POST /join'));
   const garageAt = hits.findIndex((hit) => hit.includes('/garage'));
   expect(joinAt).toBeGreaterThanOrEqual(0);
@@ -43,7 +43,7 @@ test.describe('iPhone', () => {
 
   test('iPhone with Apple off shows Google and email only', async ({ page }) => {
     await standIn(page);
-    await page.goto('/#/welcome');
+    await page.goto('/#/signin');
     await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Continue with Apple' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'More ways to sign in' })).toHaveCount(0);
@@ -56,9 +56,10 @@ test('a failed email sign-in explains the other buttons', async ({ page }) => {
   await page.route('**/auth/v1/token**', async (route) => {
     await route.fulfill({ status: 400, json: { error: 'invalid_grant', error_description: 'Invalid login credentials' } });
   });
-  await page.goto('/#/welcome');
+  await page.goto('/#/signin');
   await page.getByRole('textbox', { name: 'Email' }).fill('driver@example.com');
   await page.getByRole('textbox', { name: 'Password' }).fill('wrong-password');
+  await page.getByRole('checkbox').click();
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText(WRONG_BUTTON);
 });
