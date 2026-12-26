@@ -143,7 +143,7 @@ begin
     insert into partners.price_log (business_id, location_id, stock_item_id, old_jmd, new_jmd, source, change_id, created_by) select b, l, i, 10, 11, 'bulk', p, o;
     insert into partners.photo (id, business_id, big_key, small_key, width, height, bytes, request_key, request_print, created_by, created_at, stored_at) values (pg_temp.id(300 + k), b, 'partner-parts/' || b || '/' || pg_temp.id(300 + k) || '.jpg', 'partner-parts/' || b || '/' || pg_temp.id(300 + k) || '-s.jpg', 9, 9, 9, 'clean-photo', 'x', o, now() - interval '3 days', now());
     insert into partners.item_photo (stock_item_id, photo_id, business_id, place) values (i, pg_temp.id(300 + k), b, 1);
-    insert into partners.shop_photo (location_id, photo_id, business_id) values (l, pg_temp.id(300 + k), b); insert into partners.plug_week values (l, b, partners.plug_monday(now()), 'look', 3);
+    insert into partners.shop_photo (location_id, photo_id, business_id) values (l, pg_temp.id(300 + k), b); insert into partners.plug_week values (l, b, partners.week_start(now(), b), 'look', 3);
     insert into partners.reorder_seen (stock_item_id, state) values (i, 'low'); insert into partners.invite (business_id, email, role, token_hash, created_by, revoked_at) values (b, 'gone@local.test', 'staff', 'clean-h' || k, o, now());
     insert into partners.morning_email (business_id, member_id, day, new_items) values (b, pg_temp.id(case k when 1 then 101 else 104 end), current_date, 1);
     insert into partners.late_sale (business_id, location_id, lines, sold_at, created_by, request_key, status) values (b, l, '[]', now(), o, 'clean-late', 'waiting');
