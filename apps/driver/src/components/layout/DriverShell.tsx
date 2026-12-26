@@ -23,7 +23,8 @@ import { IndependentProfilePage } from '../independent/IndependentProfilePage';
 import { IndependentProfileDocumentsPage } from '../independent/IndependentProfileDocumentsPage';
 import { IndependentTripsPage } from '../independent/IndependentTripsPage';
 import { DriverExpenses } from '../fleet/DriverExpenses';
-import { FleetSettlementPage } from '../fleet/FleetSettlementPage';
+import { FleetSettlementPage, type SettlementTarget } from '../fleet/FleetSettlementPage';
+import { MyBankAccountPage } from '../fleet/settlement/MyBankAccountPage';
 import { WeeklyCheckInModal } from '../fleet/WeeklyCheckInModal';
 import { useCurrentDriver } from '../../hooks/useCurrentDriver';
 import { useWeeklyCheckIn } from '../../hooks/useWeeklyCheckIn';
@@ -202,7 +203,7 @@ export function DriverShell() {
   }, []);
   const frame = useMemo(() => ({ openMenu: () => setMenuOpen(true), menuButtonRef, hideNav }), [hideNav]);
   const profileFlowActive =
-    currentPage === 'profile' || currentPage === 'documents' || currentPage === 'fleet-invites';
+    currentPage === 'profile' || currentPage === 'documents' || currentPage === 'fleet-invites' || currentPage === 'my-bank';
 
   const profileDisplayName =
     profile?.displayName ||
@@ -277,6 +278,9 @@ export function DriverShell() {
     }
   };
 
+  /** The bell opened Fleet Settlement at one week, or at the fleet's account. */
+  const [settlementTarget, setSettlementTarget] = useState<SettlementTarget | null>(null);
+
   const renderPage = () => {
     switch (currentPage) {
       case 'dashboard':
@@ -309,7 +313,7 @@ export function DriverShell() {
         );
       case 'fleet-settlement':
         return isFleetDriver ? (
-          <FleetSettlementPage onBack={() => setCurrentPage('earnings')} />
+          <FleetSettlementPage onBack={() => setCurrentPage('earnings')} target={settlementTarget} onTargetUsed={() => setSettlementTarget(null)} />
         ) : (
           <IndependentEarningsPage />
         );
@@ -332,6 +336,8 @@ export function DriverShell() {
         return <InsuranceCenter />;
       case 'settings':
         return <DriverSettingsPage onOpenProfile={() => setCurrentPage('profile')} />;
+      case 'my-bank':
+        return isFleetDriver ? <MyBankAccountPage onBack={() => setCurrentPage('profile')} /> : <IndependentProfilePage onNavigate={setCurrentPage} />;
       case 'fleet-invites':
         return <DriverFleetInvitesPage onBack={() => setCurrentPage('profile')} />;
 
@@ -352,6 +358,10 @@ export function DriverShell() {
         onOpenHandover={() => setCheckInOpen(true)}
         onOpenTolls={() => setCurrentPage('toll-disputes')}
         onOpenInvites={() => setCurrentPage('fleet-invites')}
+        onOpenSettlement={(target) => {
+          setSettlementTarget(target);
+          setCurrentPage('fleet-settlement');
+        }}
       />
       <ShellFrameContext.Provider value={frame}>
         <main className="flex min-h-0 flex-1 flex-col">{renderPage()}</main>

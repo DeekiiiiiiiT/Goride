@@ -133,7 +133,7 @@ function OneBell({ onNavigate, recon }: { onNavigate?: (page: string) => void; r
             ) : null}
           </button>
         </BellTrigger>
-        <BellContent title="Alerts" data-testid="alerts-list">
+        <BellContent title="Alerts" ownClose data-testid="alerts-list">
           <SheetHead />
           <div className="space-y-4 px-2">
             {!isOnline ? (

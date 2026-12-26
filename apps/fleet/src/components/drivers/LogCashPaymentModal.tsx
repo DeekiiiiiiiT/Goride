@@ -301,7 +301,11 @@ export function LogCashPaymentModal({
       }
       onClose();
     } catch (error: any) {
-      if (error?.quiet) return;
+      if (error?.quiet) {
+        // The driver's own message was answered instead: the money is logged.
+        if (error.closeForm) onClose();
+        return;
+      }
       const msg = String(error?.message || error || "");
       if (/23514|cash_nonneg|check constraint/i.test(msg)) {
         toast.error(

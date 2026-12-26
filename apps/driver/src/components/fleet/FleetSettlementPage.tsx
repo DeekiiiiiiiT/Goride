@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Screen, ScreenTabs, TabPanel } from '../frame/Screen';
 import { useAuth } from '../../contexts/AuthContext';
 import { useCurrentDriver } from '../../hooks/useCurrentDriver';
@@ -20,6 +20,12 @@ import type { FleetExpenseWeekGroup } from '../../utils/fleetExpenseItems';
 import { DAYS, useSavedBlock, useSavedBlockOrg } from '../../hooks/useSavedBlock';
 import { SavedCopyNote, hasFigures } from '../offline/SavedCopyNote';
 import { CockpitLoadingRows } from '../cockpit/CockpitState';
+import { useDriverPay } from '../../hooks/useDriverPay';
+import { PayFleetPage } from './settlement/PayFleetPage';
+import type { PayFleet } from './settlement/FleetCashSettlementTab';
+
+/** Where the bell sends the driver: a week's payments, or the fleet's account. */
+export type SettlementTarget = { week?: string; pay?: boolean };
 
 /** Both tabs exactly as shown, so the saved copy never has to add anything up again. */
 type SettlementView = { cash: CashSettlementView; earnings: FleetExpenseWeekGroup[] };
@@ -62,6 +68,8 @@ type SettlementTab = 'cash' | 'earnings' | 'older';
 
 type FleetSettlementPageProps = {
   onBack?: () => void;
+  target?: SettlementTarget | null;
+  onTargetUsed?: () => void;
 };
 
 /**
@@ -69,7 +77,7 @@ type FleetSettlementPageProps = {
  * Cash Settlement = same still-owed SSOT as roamfleet Cash Wallet.
  * Earnings = driver share − deductions (fuel/toll/maint/misc) → net take-home.
  */
-export function FleetSettlementPage({ onBack }: FleetSettlementPageProps) {
+export function FleetSettlementPage({ onBack, target, onTargetUsed }: FleetSettlementPageProps) {
   const { user } = useAuth();
   const { driverRecord } = useCurrentDriver();
   const [chosenTab, setTab] = useState<SettlementTab>('cash');
@@ -98,6 +106,40 @@ export function FleetSettlementPage({ onBack }: FleetSettlementPageProps) {
   // "Older" = older weeks that are still open; the tab is there only while there are some.
   const older = view?.cash.olderOpen.length ?? 0;
   const tab = chosenTab === 'older' && older === 0 ? 'cash' : chosenTab;
+
+  const { query, info, offline, markSeen } = useDriverPay();
+  const [paying, setPaying] = useState<{ weeks?: string[] } | null>(null);
+  const [openWeek, setOpenWeek] = useState<string | null>(null);
+  const pay: PayFleet = { info, unread: !info && (offline || query.isError), onPay: (weeks) => setPaying({ weeks }), onSeen: markSeen };
+
+  const used = useRef(onTargetUsed);
+  used.current = onTargetUsed;
+  const isOlder = view?.cash.olderOpen.some((w) => w.call.weekKey === target?.week) ?? false;
+  const ready = Boolean(view);
+  useEffect(() => {
+    if (!target) return;
+    if (target.pay) setPaying({});
+    else if (!ready) return;
+    else {
+      setPaying(null);
+      setTab(isOlder ? 'older' : 'cash');
+      setOpenWeek(target.week ?? null);
+    }
+    used.current?.();
+  }, [target, ready, isOlder]);
+
+  // The fleet answered a payment: what the weeks owe changed with it.
+  const answers = info ? info.notices.map((n) => `${n.id}:${n.status}`).join() : null;
+  const lastAnswers = useRef<string | null>(null);
+  const readWeeks = useRef(settlement.refresh);
+  readWeeks.current = settlement.refresh;
+  useEffect(() => {
+    if (answers == null) return;
+    if (lastAnswers.current != null && lastAnswers.current !== answers) void readWeeks.current();
+    lastAnswers.current = answers;
+  }, [answers]);
+
+  if (paying) return <PayFleetPage only={paying.weeks} onBack={() => setPaying(null)} onSent={() => setPaying(null)} />;
 
   return (
     <Screen
@@ -128,8 +170,8 @@ export function FleetSettlementPage({ onBack }: FleetSettlementPageProps) {
           </div>
         ) : view ? (
           <>
-            {tab === 'cash' && <FleetCashSettlementTab view={view.cash} />}
-            {tab === 'older' && <FleetOlderWeeksTab view={view.cash} />}
+            {tab === 'cash' && <FleetCashSettlementTab view={view.cash} pay={pay} openWeek={openWeek} onOpened={() => setOpenWeek(null)} />}
+            {tab === 'older' && <FleetOlderWeeksTab view={view.cash} pay={pay} openWeek={openWeek} onOpened={() => setOpenWeek(null)} />}
             {tab === 'earnings' && <FleetEarningsSettlementTab weeks={view.earnings} />}
           </>
         ) : null}

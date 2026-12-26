@@ -13,6 +13,8 @@ export async function releaseBankLinks(opts: {
   note: string;
   actorId?: string;
   actorName?: string;
+  /** The caller stops when the line can't be put back, so the bank and the books never disagree (F-08). */
+  mustWork?: boolean;
 }): Promise<number> {
   const ids = [...new Set(opts.linkIds.map((x) => String(x || "").trim()).filter(Boolean))];
   if (!opts.orgId || !opts.linkType || !ids.length) return 0;
@@ -49,6 +51,7 @@ export async function releaseBankLinks(opts: {
     }
     return rows.length;
   } catch (e) {
+    if (opts.mustWork) throw new Error("Couldn't put the bank payment back to To review, so nothing was reversed. Try again.");
     // Never block the undo itself; the line can still be put back by hand.
     console.warn("[bank-line-release] failed", opts.linkType, ids.join(","), e instanceof Error ? e.message : String(e));
     return 0;

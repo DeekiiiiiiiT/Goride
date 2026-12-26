@@ -38,12 +38,13 @@ function linesFrom(
   }));
 }
 
-function movementLinesFrom(
-  rows: Array<{ id?: string; created_at?: string; amount_minor?: number }> | null,
+/** A voided or waiting payment keeps its id, date and amount, so its status is part of the line. */
+export function movementLinesFrom(
+  rows: Array<{ id?: string; created_at?: string; amount_minor?: number; status?: string }> | null,
 ): Array<{ id: string; updatedAt: string; amount: number }> {
   return (rows ?? []).map((row) => ({
     id: String(row.id || ""),
-    updatedAt: String(row.created_at || ""),
+    updatedAt: `${row.created_at || ""}${row.status && row.status !== "posted" ? `|${row.status}` : ""}`,
     amount: Number(row.amount_minor) || 0,
   }));
 }
@@ -161,7 +162,7 @@ export async function hashDriverWeekFacts(
       .limit(50),
     sb()
       .from("settlement_movements")
-      .select("id, created_at, amount_minor")
+      .select("id, created_at, amount_minor, status")
       .eq("organization_id", orgId)
       .eq("driver_id", driverId)
       .eq("period_anchor", weekKey)
