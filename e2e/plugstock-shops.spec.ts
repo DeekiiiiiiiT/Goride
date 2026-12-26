@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { expect, lit, look, person, PLUG_KEY, roamPerson, sql, store, test, type Store } from "./partnersCheckHelpers";
+import { noKeyboard, PHONE, shareShut } from "./plugPhone";
 import { TESTCOPY_API } from "./testcopySlot";
 
 /** Stores' stock in Roam Plug (docs/plans/plug-store-stock.md §8 K1–K4, §9). */
@@ -111,7 +112,7 @@ test("look: find a part by name or number; what fits is marked (13, 14, 27)", as
 test("a page opens at its top, and back returns to where the list was", async ({ page }) => {
   const p = parts(); const a = await shop(near, "Scroll Shop"); for (let i = 0; i < 9; i++) await a.item({ name: `Bolt ${i} ${p.w}`, price: 100 + i });
   const area = page.locator(".rp-body"), top = () => area.evaluate((e) => Math.round(e.scrollTop));
-  await at(page, "/parts/find"); await search(page).fill(p.w); await row(page, `Bolt 8 ${p.w}`).scrollIntoViewIfNeeded(); await expect.poll(top).toBeGreaterThan(200); const was = await top(); await row(page, `Bolt 8 ${p.w}`).getByRole("button").click();
+  await at(page, "/parts/find"); await search(page).fill(p.w); await row(page, `Bolt 8 ${p.w}`).scrollIntoViewIfNeeded(); await noKeyboard(); await expect.poll(top).toBeGreaterThan(200); const was = await top(); await row(page, `Bolt 8 ${p.w}`).getByRole("button").click();
   await expect(page.getByRole("tab", { name: "In stock" })).toBeVisible(); await btn(page, "Go back").click(); await expect(row(page, "Bolt 8")).toBeVisible(); await expect.poll(top).toBe(was);
 });
 test("nobody had it: kept once the person stops, without who (14)", async ({ page }) => {
@@ -213,6 +214,6 @@ test("a part: copy its number, share it, and a long list of shops", async ({ pag
   await page.addInitScript(() => { Object.defineProperty(navigator, "share", { value: async (d: unknown) => { (window as any).shared = d; } }); Object.defineProperty(navigator, "clipboard", { value: { writeText: async (t: string) => { (window as any).copied = t; } } }); });
   const p = parts(); const a = await shop(near, "Many Shop"); for (let i = 0; i < 12; i++) link(await a.item({ name: `Pads ${i}`, price: 100 + i }), p.pads);
   await at(page, `/parts/${p.pads}`); await expect(page.locator("[data-live-row=stock]")).toHaveCount(10); await expect(page.getByRole("heading", { name: "In 1 shop" })).toBeVisible(); await expect(page.getByRole("tab")).toHaveCount(0); await btn(page, "Show more").click(); await expect(page.locator("[data-live-row=stock]")).toHaveCount(12); await expect(btn(page, "Show more")).toHaveCount(0);
-  await btn(page, "Copy part number").click(); await expect(page.locator(".rp-toast")).toHaveText("Part number copied"); expect(await page.evaluate(() => (window as any).copied)).toBe(`04-${p.w}-1`); await btn(page, "Share").click(); expect(await page.evaluate(() => (window as any).shared)).toEqual({ title: `Front pads ${p.w}`, url: expect.stringContaining(`/#/parts/${p.pads}`) });
+  await btn(page, "Copy part number").click(); await expect(page.locator(".rp-toast")).toHaveText("Part number copied"); expect(await page.evaluate(() => (window as any).copied)).toBe(`04-${p.w}-1`); await btn(page, "Share").click(); if (PHONE) await shareShut(); else expect(await page.evaluate(() => (window as any).shared)).toEqual({ title: `Front pads ${p.w}`, url: expect.stringContaining(`/#/parts/${p.pads}`) });
   await btn(page, "Go back").click(); await expect(page.getByRole("tab", { name: "All shops" })).toBeVisible(); // opened from a link
 });

@@ -12,7 +12,7 @@ import { changed } from './mine';
 import { scanOdometer } from './odometer';
 import { Btn, Failed, Field, Icon, Round, Screen, Sheet, Tick, Tile, toast, useSheet, Waiting } from './parts';
 import { PickBtn } from './photo';
-import { fromKm, kmLabel, toKm } from './settings';
+import { darkPage, fromKm, kmLabel, toKm } from './settings';
 import { fuelSigns, gradeName, useNearby, type Seen } from './spots';
 import { keep, locate, read, useRoad } from './store';
 import { useUnit, useVehicle } from './Vehicle';
@@ -45,6 +45,8 @@ export function LogFuelScreen() {
   const paid = typed(d.paid), litres = typed(d.litres);
   const go = (to: number, replace = false) => { setError(''); setAsk(''); navigate(`/fuel?step=${to}`, { replace }); };
   const close = () => { if (d.odometer || d.paid) toast('Kept for later'); navigate('/garage', { replace: true }); };
+  const camera = Boolean(mine) && step === 1;
+  useEffect(() => (camera ? darkPage() : undefined), [camera]);
   const back = () => { if (step === 1) close(); else if (Number(window.history.state?.idx) > 0) navigate(-1); else go(step - 1, true); };
   const scan = async (file: File) => {
     setBusy(true); setPhoto(URL.createObjectURL(file));

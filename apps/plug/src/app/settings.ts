@@ -19,14 +19,19 @@ export function choose(next: Partial<Chosen>) {
   for (const [key, value] of Object.entries(next)) { try { if (value) localStorage.setItem(KEYS[key as keyof Chosen], value); } catch { /* private mode */ } }
   dress(); heard.forEach((tell) => tell());
 }
-const PhoneBars = registerPlugin<{ setLook(o: { lightPage: boolean }): Promise<void> }>('PhoneBars'); // android/.../PhoneBarsPlugin.java
+const PhoneBars = registerPlugin<{ setLook(o: { lightPage: boolean }): Promise<void>; locationAllowed(): Promise<{ on: boolean }> }>('PhoneBars'); // android/.../PhoneBarsPlugin.java
+/** Location was allowed before. Never asks. */
+export const placeAllowed = async () => (Capacitor.isPluginAvailable('PhoneBars') ? (await PhoneBars.locationAllowed()).on : (await navigator.permissions?.query({ name: 'geolocation' }))?.state === 'granted');
 const night = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 /** Light or dark, now and when the phone itself changes. */
 export function dress() {
   const dark = chosen.theme === 'dark' || (chosen.theme === 'phone' && Boolean(night?.matches));
   document.documentElement.classList.toggle('dark', dark);
-  if (Capacitor.isPluginAvailable('PhoneBars')) void PhoneBars.setLook({ lightPage: !dark }).catch(() => undefined);
+  barsOn(dark);
 }
+const barsOn = (dark: boolean) => { if (Capacitor.isPluginAvailable('PhoneBars')) void PhoneBars.setLook({ lightPage: !dark }).catch(() => undefined); };
+/** A page that's dark even in the light look. Gives back how to undo it. */
+export function darkPage() { barsOn(true); return dress; }
 night?.addEventListener?.('change', dress);
 
 /** The way there, in the app they chose. Waze only knows driving. */

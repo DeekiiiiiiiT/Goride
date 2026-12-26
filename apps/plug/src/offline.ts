@@ -26,6 +26,13 @@ export function readStationCache(): CachedStation[] {
   }
 }
 
+/** Weak signal never tells the page it went or came back. So: try now and then while the app is open, and when someone returns to it. */
+export function nowAndThen(go: () => void, every: number) {
+  const look = () => { if (document.visibilityState === 'visible' && navigator.onLine) go(); };
+  const timer = window.setInterval(look, every); document.addEventListener('visibilitychange', look);
+  return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', look); };
+}
+
 export type OfflineJob = { id: string; path: string; body: unknown; at: string; /** Whose it is: it's never sent for someone else who signs in on this phone. */ who?: string; /** Why the server said no. It waits for the person to put it right. */ refused?: string };
 /** Kept on the phone, so a fill saved after the app opens with no signal still has its owner. Empty only once someone has signed out. */
 const WHO = 'roam-plug-who';

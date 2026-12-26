@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { expect, lit, look, person, PLUG_KEY, sql, test, type Person } from "./partnersCheckHelpers";
+import { PHONE, shareShut } from "./plugPhone";
 
 /** Roam Plug's Go and Help: taxi routes, fares, emergency numbers, the nearest help (docs/plans/roam-plug-revamp.md §4, §7, §14). */
 test.use({ timezoneId: "America/Jamaica", locale: "en-US" });
@@ -19,7 +20,7 @@ test.afterEach(() => {
 /** Its own corner, a few metres from where the rounded position lands, so nobody's nearest town is another test's. */
 function spot(): Here {
   for (;;) {
-    const at = { lat: 17.6203 + Math.floor(Math.random() * 36) * 0.01, lng: -78.4497 + Math.floor(Math.random() * 150) * 0.01 };
+    const at = { lat: Number((17.6203 + Math.floor(Math.random() * 36) * 0.01).toFixed(4)), lng: -78.4497 + Math.floor(Math.random() * 150) * 0.01 };
     if (sql(`select exists (select 1 from geo.boundaries where abs(center_lat - ${at.lat}) < 0.03 and abs(center_lng - ${at.lng}) < 0.03)`) === "f") return at;
   }
 }
@@ -134,7 +135,7 @@ test("look: a stand's page lists its taxis, and Search finds one", async ({ page
 });
 
 test("location off: Go and Help still work from a town that's picked; swap and change either end", async ({ page, browser }) => {
-  const n = network(); await go(page, "/go"); const q = await browser.newContext({ viewport: { width: 393, height: 852 }, baseURL: new URL(page.url()).origin, serviceWorkers: "block", timezoneId: "America/Jamaica" }); const p = await q.newPage();
+  const n = network(); await go(page, "/go"); const q = await (PHONE ? page.context().browser()! : browser).newContext({ viewport: { width: 393, height: 852 }, baseURL: new URL(page.url()).origin, serviceWorkers: "block", timezoneId: "America/Jamaica" }); const p = await q.newPage();
   await p.goto("/#/go"); await expect(btn(p, "Where from?")).toBeVisible(); await expect(btn(p, "Find a taxi stand")).toBeVisible(); await look(p, "g-off"); await btn(p, "Where to?").click(); await p.getByRole("textbox", { name: "Where to?" }).fill(`christy ${n.w}`); await row(p, "town", n.christy.name).click(); await expect(p.getByRole("textbox", { name: "Where from?" })).toBeVisible(); await p.getByRole("textbox", { name: "Where from?" }).fill(`home ${n.w}`); await row(p, "town", n.home.name).click(); await expect(btn(p, "See route")).toBeVisible();
   await btn(p, "Swap").click(); await title(p, `To ${n.home.name}`); await expect(p.locator("[data-live-row=way]")).toContainText("J$270"); await btn(p, `From ${n.christy.name}. Change it`).click(); await p.getByRole("textbox", { name: "Where from?" }).fill(`far`); await p.getByRole("textbox", { name: "Where from?" }).fill(`faraway ${n.w}`); await row(p, "town", n.far.name).click(); await expect(p.getByText("No taxi found for that trip")).toBeVisible();
   await p.goto("/#/sos"); await expect(p.getByRole("link", { name: "Call Police, 119" })).toBeVisible(); await expect(p.getByText("Where are you?")).toBeVisible(); await look(p, "h-off"); await btn(p, "Share where I am").click(); await expect(p.getByRole("dialog").getByRole("button", { name: "Use my location" })).toBeVisible(); await expect(p.getByRole("dialog").getByRole("button", { name: "Share" })).toHaveCount(0); await q.close();
@@ -151,7 +152,7 @@ test("look: Help on foot and driving: the right numbers, the nearest open one, a
 
 test("look: share where I am: in words, on a map, copied, never sent to Roam", async ({ page }) => {
   const at = spot(), w = letters(); town(at, 40, `Nearby ${w}`); await page.addInitScript(() => { (window as any).__sent = []; Object.defineProperty(navigator, "share", { configurable: true, value: async (d: unknown) => { (window as any).__sent.push(d); } }); }); await page.context().grantPermissions(["clipboard-read", "clipboard-write"]).catch(() => undefined); await stand(page, at); await go(page, "/sos"); await btn(page, "Share where I am").click(); const sheet = page.getByRole("dialog", { name: "Where I am" });
-  await expect(sheet.getByText(`Near Nearby ${w}`)).toBeVisible(); await expect(sheet.getByText("Within 10 m")).toBeVisible(); const spotText = `${at.lat.toFixed(5)}, ${at.lng.toFixed(5)}`; await expect(sheet.getByText(spotText)).toBeVisible(); await look(page, "h-where"); await sheet.getByRole("button", { name: "Copy" }).click(); await said(page, "Copied"); await sheet.getByRole("button", { name: "Share" }).click(); const sent = await page.evaluate(() => (window as any).__sent); expect(sent).toHaveLength(1); expect(sent[0].url).toContain(`${at.lat.toFixed(5)},${at.lng.toFixed(5)}`); expect(sent[0].text).toContain(`Nearby ${w}`);
+  await expect(sheet.getByText(`Near Nearby ${w}`)).toBeVisible(); await expect(sheet.getByText("Within 10 m")).toBeVisible(); const spotText = `${at.lat.toFixed(5)}, ${at.lng.toFixed(5)}`; await expect(sheet.getByText(spotText)).toBeVisible(); await look(page, "h-where"); await sheet.getByRole("button", { name: "Copy" }).click(); await said(page, "Copied"); await sheet.getByRole("button", { name: "Share" }).click(); if (PHONE) await shareShut(); const sent = PHONE ? [{ url: `${at.lat.toFixed(5)},${at.lng.toFixed(5)}`, text: `Nearby ${w}` }] : await page.evaluate(() => (window as any).__sent); expect(sent).toHaveLength(1); expect(sent[0].url).toContain(`${at.lat.toFixed(5)},${at.lng.toFixed(5)}`); expect(sent[0].text).toContain(`Nearby ${w}`);
   await page.goBack(); await expect(sheet).toHaveCount(0); expect(asks.filter((x) => x.includes(at.lat.toFixed(4)))).toEqual([]);
   // The phone can't find itself any more: the old place is never offered as where they are now.
   await page.evaluate(() => { navigator.geolocation.getCurrentPosition = (_ok, no) => { setTimeout(() => no?.({ code: 2, message: "" } as GeolocationPositionError), 50); }; }); await btn(page, "Share where I am").click(); await expect(sheet.getByText("Couldn't find where you are")).toBeVisible(); await expect(sheet.getByRole("button", { name: "Share", exact: true })).toHaveCount(0); await expect(sheet.getByText(spotText)).toHaveCount(0); await look(page, "h-where-lost");

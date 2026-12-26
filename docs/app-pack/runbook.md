@@ -53,7 +53,7 @@ The exact commands and places for this repository. The factory playbook says **w
 - **Deno tests** re-point `node_modules` and break local Vite: restore the shims afterwards.
 
 ## Real phone (Driver, Android)
-- **Roam Plug test app:** "Roam Plug TEST" (`co.roam.plug.testcopy`): `node scripts/plug-phone-build.mjs --slot=a` builds, installs and links it over USB (link again after unplugging: `--install`). The owner tests phone apps as an installed app, never in the phone's browser.
+- **Roam Plug test app:** "Roam Plug TEST" (`co.roam.plug.testcopy`): `node scripts/plug-phone-build.mjs --slot=a` builds, installs and links it over USB (link again after unplugging: `--install`). The owner tests phone apps as an installed app, never in the phone's browser. **Every scenario on the real phone:** `node node_modules/@playwright/test/cli.js test -c scripts/plug-real-phone.config.ts` (98 checks, about 23 minutes; the phone stays plugged in, unlocked and untouched).
 - **Test app:** "Roam Driver TEST" (`co.roamenterprise.driver.testcopy`, debug, sign-in link `co.roamenterprise.driver.testcopy://login`).
   - Build and install: `node scripts/driver-phone-build.mjs` (install only: `--install`). It also links USB with `adb reverse tcp:54398`; re-run after a phone restart.
   - The APK is at `%USERPROFILE%\.roam-testcopy\roam-driver-test.apk`.

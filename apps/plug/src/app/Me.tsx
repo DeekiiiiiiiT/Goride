@@ -13,6 +13,7 @@ import { kindOf, lookOf, type Look } from './kinds';
 import { changed, useMine } from './mine';
 import { Btn, Failed, Field, Icon, LinkBtn, Pill, Round, Say, Screen, Sheet, Tick, Tile, toast, useSheet, Waiting } from './parts';
 import { choose, useChosen, type Maps, type Theme } from './settings';
+import { shareFile } from './share';
 import { useRoad } from './store';
 
 type Pic = Pick<Look, 'icon' | 'tint'>;
@@ -172,6 +173,8 @@ export function PrivacyScreen() {
 }
 /** Hands a file over: the phone's own Share where it takes files, else a download. */
 export async function saveFile(name: string, text: string, type: string) {
+  // In the phone app a page can't download: the phone's own window asks where it goes.
+  if (Capacitor.isNativePlatform()) return shareFile(name, text);
   const file = new File([text], name, { type });
   if (window.matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
     try { await navigator.share({ files: [file], title: name }); return; } catch (err) { if ((err as Error).name === 'AbortError') return; }

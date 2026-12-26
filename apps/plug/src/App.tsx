@@ -3,7 +3,7 @@ import { HashRouter, Navigate, Route, Routes, useParams } from 'react-router-dom
 import { TestCopyBar } from '@roam/auth-client/components/TestCopyBar.tsx';
 import { AuthProvider, useAuth } from './auth';
 import { plugSend } from './api';
-import { isMine, readQueue, refuseJob, removeJob } from './offline';
+import { isMine, nowAndThen, readQueue, refuseJob, removeJob } from './offline';
 import { PlugDeleteAccount } from './PlugDeleteAccount';
 import { AddScreen, SentScreen } from './app/Add';
 import { NearbyScreen } from './app/Nearby';
@@ -48,7 +48,8 @@ function SyncOffline() {
     };
     window.addEventListener('online', flush);
     flush();
-    return () => window.removeEventListener('online', flush);
+    const stop = nowAndThen(flush, 30_000);
+    return () => { stop(); window.removeEventListener('online', flush); };
   }, [signedIn, joined]);
   return null;
 }

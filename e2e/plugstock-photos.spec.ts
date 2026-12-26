@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { chromium, type Page } from "@playwright/test";
 import sharp from "sharp";
 import { expect, lit, look, PLUG_KEY, roamPerson, sql, store, test, type Store } from "./partnersCheckHelpers";
+import { PHONE } from "./plugPhone";
 import { TESTCOPY_API, TESTCOPY_SLOT } from "./testcopySlot";
 
 /** Shop photos, full-screen photos and the week's counts in Roam Plug (docs/plans/plug-store-stock.md §15.6 L5 and L6, §15.7). Pictures are plain drawings made here. */
@@ -66,10 +67,10 @@ test("pinch, move and double tap (28)", async ({ page }) => {
   const place = () => pic.locator("img").evaluate((e) => (e as HTMLElement).style.transform); const was = await place(); await touch("touchStart", [x, y]); for (let i = 1; i <= 4; i++) await touch("touchMove", [x - i * 15, y]); await touch("touchEnd"); expect(await place()).not.toBe(was); await expect(view(page)).toContainText("1 of 2");
   const tap = async () => { await touch("touchStart", [x, y]); await touch("touchEnd"); }; await page.waitForTimeout(400); await tap(); await tap(); await expect.poll(scale).toBe(1); await page.waitForTimeout(400); await tap(); await tap(); await expect.poll(scale).toBe(2.5); await page.waitForTimeout(400); await tap(); await tap(); await expect.poll(scale).toBe(1);
   // Playwright's small browser can't scroll with a finger, not even an empty page: the full Chrome does the swipe.
-  const chrome = await chromium.launch({ channel: "chrome" }); try {
-    const p = await chrome.newPage({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true, baseURL: new URL(page.url()).origin }); await at(p, `/places/${s.place}`); await btn(p, "Photos of Horn").click(); await drawn(p, view(p));
+  const chrome = PHONE ? null : await chromium.launch({ channel: "chrome" }); try {
+    const p = chrome ? await chrome.newPage({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true, baseURL: new URL(page.url()).origin }) : page; if (!chrome) await p.goto("about:blank"); await at(p, `/places/${s.place}`); await btn(p, "Photos of Horn").click(); await drawn(p, view(p));
     const cdp2 = await p.context().newCDPSession(p); const swipe = async (dx: number) => { const x0 = 196 - dx / 2; await cdp2.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: x0, y: 400 }] }); for (let i = 1; i <= 12; i++) { await cdp2.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x0 + (dx * i) / 12, y: 400 }] }); await p.waitForTimeout(16); } await cdp2.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); }; await swipe(-250); await expect(view(p)).toContainText("2 of 2"); await swipe(250); await expect(view(p)).toContainText("1 of 2");
-  } finally { await chrome.close(); }
+  } finally { await chrome?.close(); }
 });
 
 test("photos that don't load, slow ones, no signal: nothing jumps (29, 32)", async ({ page }) => {

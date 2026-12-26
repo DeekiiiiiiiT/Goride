@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { publicGet } from '../api';
 import { clockCountry, inBox, type Country, type Pack, type Pin } from './country';
-import { getChosen, onChosen } from './settings';
+import { getChosen, onChosen, placeAllowed } from './settings';
 
 /** Where the person is and which country they look at. Kept on the phone only. There is never a made-up location: no phone location and no town chosen means we don't know. */
 export type Town = Pin & { id: string; name: string; area: string | null };
@@ -99,7 +99,7 @@ export function begin() {
   void loadCountries();
   if (state.code) void loadPack(state.code);
   // Already allowed: any page can say how far things are. It never asks by itself.
-  void navigator.permissions?.query({ name: 'geolocation' }).then((p) => { if (p.state === 'granted' && state.fixState === 'idle') void locate(); }).catch(() => undefined);
+  void placeAllowed().then((on) => { if (on && state.fixState === 'idle') void locate(); }).catch(() => undefined);
   window.addEventListener('online', () => { void loadCountries(); if (state.code) void loadPack(state.code); });
 }
 

@@ -4,7 +4,7 @@ import { hasSavedSignIn, openPlugOAuthPage, plugRedirectTo, signInReachable, sup
 import { PLUG_FLAGS, type PlugFlag, sectionEnabled } from '@roam/plug-core';
 import { PLUG_FLAGS_OPEN } from './config';
 import { forgetMine } from './mineCopy';
-import { whoIsIn } from './offline';
+import { nowAndThen, whoIsIn } from './offline';
 import { holdPlugCalls, plugSend, releasePlugCalls } from './api';
 
 /** Signed in, but Plug can't be opened: no signal, or the server is down. Never a reason to sign out. */
@@ -161,7 +161,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!cutOff) return undefined;
     window.addEventListener('online', retry);
-    return () => window.removeEventListener('online', retry);
+    // Asked quietly first, so nothing on the page moves until there is an answer. Never under someone filling a form or using the camera: this may load the pages again.
+    const busy = () => Boolean(document.querySelector('.rp-body input, .rp-body textarea, [role="dialog"]'));
+    let gone = false, asking = false;
+    const stop = nowAndThen(() => {
+      if (asking || cutOff === 'account' || busy()) return;
+      asking = true;
+      void signInReachable().then((yes) => { if (yes && !gone && !busy()) retry(); }).finally(() => { asking = false; });
+    }, cutOff === 'offline' ? 20_000 : 60_000);
+    return () => { gone = true; stop(); window.removeEventListener('online', retry); };
   }, [cutOff, retry]);
 
   useEffect(() => {
