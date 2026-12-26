@@ -1,12 +1,11 @@
 /** P1.6 — online-only (Group 3) actions say "Needs signal" calmly; nothing is queued, nothing spins. */
 import type { Page } from '@playwright/test';
-import { DRIVER_URL } from './support/accounts';
+import { ORG, q, sql } from '../driverPayCheckHelpers';
+import { DRIVER_URL, TC } from './support/accounts';
 import { expect, test } from './support/fixtures';
 import { openLogExpenses } from './support/flows';
 import { Net } from './support/net';
 import { expectOffline, menu, outbox, shot } from './support/phone';
-
-const NEEDS_SIGNAL = 'Needs signal — nothing was changed. Your details are still here. Try again.';
 
 async function openProfile(page: Page) {
   await page.getByRole('button', { name: 'Profile' }).last().click();
@@ -56,41 +55,33 @@ test.describe('P1.6 Needs signal', () => {
     await shot(driver, 'fleet invites offline', info);
   });
 
-  test('bank details offline: not shown, not saved on the phone, and nothing is kept to send later', async ({ driver, net }, info) => {
+  // A fleet driver's bank account with no signal is in my-bank-account.spec.ts.
+  test('weak signal: a save that hangs stops at 8 s, says so, and the button comes back', async ({ driver, net }, info) => {
+    const clear = () => sql(`delete from fleet.driver_bank_accounts where organization_id=${q(ORG)} and driver_id=${q(TC.driverId)}`);
+    clear();
     await openProfile(driver);
-    await driver.getByText('Personal Information').first().click();
-    await driver.getByRole('tab', { name: 'Bank' }).click();
-    const save = driver.getByRole('button', { name: 'Save bank details' });
-    await expect(save).toBeVisible();
+    await driver.getByRole('button', { name: /^Bank account/ }).click();
+    const form = driver.getByTestId('my-bank-form');
+    await form.getByLabel('Name on account').fill('Test Driver');
+    await form.getByLabel('Bank', { exact: true }).selectOption('NCB');
+    await form.getByLabel('Branch').fill('Main');
+    await form.getByLabel('Account number', { exact: true }).fill('10002000');
+    await form.getByLabel('Account number again').fill('10002000');
+    await form.getByRole('button', { name: 'Savings' }).click();
     const before = (await outbox(driver)).length;
-    await net.off(driver);
-    await expectOffline(driver);
-    // L5 (G2-14): with no signal the bank fields and Save make way for one sentence.
-    await expect(save).toHaveCount(0);
-    await expect(driver.getByTestId('bank-not-saved')).toHaveText('Bank details are not saved on this phone. Connect to see or change them.');
-    await shot(driver, 'bank details offline', info);
-    expect((await outbox(driver)).length).toBe(before);
-  });
-
-  test('weak signal: a save that hangs stops at 8 s with "Needs signal — nothing was changed…", the button comes back', async ({ driver, net }, info) => {
-    await openProfile(driver);
-    await driver.getByText('Personal Information').first().click();
-    await driver.getByRole('tab', { name: 'Bank' }).click();
-    const save = driver.getByRole('button', { name: /Save bank details|Saving/ });
-    await expect(save).toBeVisible();
-    await driver.getByLabel('Name on Account').fill('Test Driver');
-    await driver.getByLabel('Account Number').fill('000');
-    net.hangRequests('POST', /fleet-core\/drivers$/, 20_000);
+    net.hangRequests('PUT', /fleet-ops\/driver-bank-account$/, 20_000);
     const started = Date.now();
-    await driver.getByRole('button', { name: 'Save bank details' }).click();
-    await expect(driver.getByText(NEEDS_SIGNAL)).toBeVisible({ timeout: 12_000 });
+    await form.getByRole('button', { name: 'Save' }).click();
+    await expect(form.getByRole('alert')).toHaveText("Couldn't save. Check your signal and try again.", { timeout: 12_000 });
     const took = Date.now() - started;
     expect(took).toBeGreaterThan(7_000);
     expect(took).toBeLessThan(11_500);
-    await expect(driver.getByRole('button', { name: 'Save bank details' })).toBeEnabled();
+    await expect(form.getByRole('button', { name: 'Save' })).toBeEnabled();
     await shot(driver, 'weak signal 8 s', info);
-    // Never tried again behind the driver's back.
-    expect(net.sent('POST', /fleet-core\/drivers$/).length).toBe(1);
+    // Never tried again behind the driver's back, and never kept to send later.
+    expect(net.sent('PUT', /fleet-ops\/driver-bank-account$/).length).toBe(1);
+    expect((await outbox(driver)).length).toBe(before);
+    clear();
   });
 
   test('delete account offline: greyed with Needs signal', async ({ driver, net }, info) => {

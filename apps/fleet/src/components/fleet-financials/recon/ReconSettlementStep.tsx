@@ -4,11 +4,13 @@
  * user never leaves the week. Closing is the next step.
  */
 import React, { useCallback, useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { addDays, format, parseISO } from 'date-fns';
 import { MONEY_EPS, periodEndForAnchor } from '@roam/finance-core';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { WeekMoneyDialogs, type WeekMoneyAction } from './WeekMoneyDialogs';
+import { noticeWords, openCheckPayment, useDriverNotices } from '../settlements/DriverNotices';
+import { KeptMoneyPopup, useKeptMoney, type KeptAction } from '../settlements/KeptMoney';
 import type { ReconRunPayload } from '../../../services/reconApi';
 import { useSettlementQueue } from '../../../hooks/useSettlementQueue';
 import { settlementCommandsApi } from '../../../services/settlementCommandsApi';
@@ -73,6 +75,10 @@ export function ReconSettlementStep({
   const canPay = can('settlements.pay');
   const [action, setAction] = useState<WeekMoneyAction | null>(null);
   const closeAction = useCallback(() => setAction(null), []);
+  const qc = useQueryClient();
+  const keptQuery = useKeptMoney(canCollect);
+  const [keptAction, setKeptAction] = useState<KeptAction | null>(null);
+  const notices = useDriverNotices();
   const [correctionsOpen, setCorrectionsOpen] = useState<Set<string>>(() => new Set());
 
   const movementsQuery = useQuery({
@@ -275,17 +281,44 @@ export function ReconSettlementStep({
 
   const shown = left;
 
+  /** Money this driver already sent, more than their weeks needed then. */
+  const keptFor = (driverId: string) => (keptQuery.data || []).find((k) => (k.driverIds || [k.driverId]).includes(driverId) && k.kept > MONEY_EPS);
+
+  /** What this driver says they sent for this week, still to be checked. */
+  const noticesFor = (driverId: string) => notices.items.filter((n) => n.driverIds.includes(driverId) && n.weeks.some((w) => w.week === weekKey));
+
   const actions = (d: (typeof shown)[number], full: boolean) => (
-    <div className={cn('flex gap-2', full ? '' : 'flex-wrap justify-end')}>
+    <div className={cn('flex flex-wrap gap-2', full ? '' : 'justify-end')}>
+      {canCollect
+        ? noticesFor(d.driverId).map((n) => (
+            <button key={n.id} type="button" data-testid="recon-check-payment" onClick={() => openCheckPayment(n)} className={cn(btn.primary, full ? '!h-12 w-full' : '!h-11 !px-4 !text-[14px]')}>
+              Check payment
+            </button>
+          ))
+        : null}
+      {(() => {
+        const kept = d.serverOwed > MONEY_EPS && canCollect ? keptFor(d.driverId) : undefined;
+        if (!kept) return null;
+        return (
+          <button
+            type="button"
+            data-testid="recon-use-kept"
+            onClick={() => setKeptAction({ kind: 'use', item: kept, week: weekKey, owed: d.serverOwed })}
+            className={cn(rowBtn.soft, full && '!h-12 w-full')}
+          >
+            Use {jd(Math.min(kept.kept, d.serverOwed))} already received
+          </button>
+        );
+      })()}
       {/* A bank payout leaves the amount open until it clears: never offer a second one meanwhile. */}
       {d.fleet > MONEY_EPS && canPay && movementsQuery.isSuccess && !awaitingDriverIds.has(d.driverId) ? (
-        <button type="button" onClick={() => start('pay', d)} className={cn(full ? rowBtn.soft : cn(btn.primary, '!h-11 !px-4 !text-[14px]'), full && '!h-12 w-full')}>
+        <button type="button" onClick={() => start('pay', d)} className={cn(full ? rowBtn.soft : cn(btn.primary, '!h-11 !px-4 !text-[14px]'), full && '!h-12 min-w-0 flex-1')}>
           Pay
         </button>
       ) : null}
       {(d.owed > MONEY_EPS || d.held > MONEY_EPS) && canCollect ? (
-        <button type="button" onClick={() => start('collect', d)} className={cn(full ? rowBtn.soft : rowBtn.secondary, full && '!h-12 w-full')}>
-          Collect
+        <button type="button" onClick={() => start('collect', d)} className={cn(full ? rowBtn.soft : rowBtn.secondary, full && '!h-12 min-w-0 flex-1')}>
+          {noticesFor(d.driverId).length ? 'Log something else' : 'Collect'}
         </button>
       ) : null}
       {d.held > MONEY_EPS && d.serverOwed > MONEY_EPS && canApprove && can('settlements.write_off') ? (
@@ -293,7 +326,7 @@ export function ReconSettlementStep({
           type="button"
           data-testid="recon-write-off"
           onClick={() => start('write_off', d)}
-          className={cn(rowBtn.danger, full && '!h-12 w-full')}
+          className={cn(rowBtn.danger, full && '!h-12 min-w-0 flex-1')}
         >
           Write off
         </button>
@@ -303,6 +336,9 @@ export function ReconSettlementStep({
 
   const extra = (d: (typeof shown)[number]) => (
     <>
+      {noticesFor(d.driverId).map((n) => (
+        <p key={n.id} data-testid="recon-says-sent" className="mt-1 text-[14px] font-semibold text-[#0369a1] dark:text-sky-300">Says they sent {noticeWords(n)}</p>
+      ))}
       {awaitingDriverIds.has(d.driverId) ? (
         <span className="mt-1 inline-flex rounded-full bg-[#fef3c7] px-2.5 py-0.5 text-[13px] font-semibold text-[#92400e]">
           Awaiting bank clear
@@ -351,6 +387,13 @@ export function ReconSettlementStep({
   return (
     <div className="space-y-5 max-md:space-y-3">
       <WeekMoneyDialogs action={action} onClose={closeAction} />
+      {keptAction ? (
+        <KeptMoneyPopup
+          action={keptAction}
+          onClose={() => setKeptAction(null)}
+          onSaved={() => void qc.invalidateQueries({ queryKey: ['recon-settlement-movements'] })}
+        />
+      ) : null}
       {intro}
       {tiles({ fleet: settlement.fleetOwes, owe: settlement.driversOwe, held: settlement.cashHeld })}
 

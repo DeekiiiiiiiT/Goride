@@ -27,6 +27,7 @@ export const bcKeys = {
   line: (id: string) => ['bank-cards', 'line', id] as const,
   statements: ['bank-cards', 'statements'] as const,
   rules: ['bank-cards', 'rules'] as const,
+  notSeen: ['bank-cards', 'not-seen'] as const,
 };
 
 export function useAccounts() {
@@ -77,6 +78,11 @@ export function useStatements() {
 
 export function useRules() {
   return useQuery({ queryKey: bcKeys.rules, queryFn: async () => (await bankCardsService.rules()).items });
+}
+
+/** Bank payments logged with drivers that the statements should show but don't (F9). */
+export function useNotSeen() {
+  return useQuery({ queryKey: bcKeys.notSeen, queryFn: async () => (await bankCardsService.notSeen()).data });
 }
 
 export function useRefreshBankCards() {

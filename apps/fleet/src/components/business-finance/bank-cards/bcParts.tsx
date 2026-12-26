@@ -52,11 +52,24 @@ export function accountLong(a: MoneyAccount | undefined): string {
 export function lineHint(line: StatementLine): string {
   if (line.status === 'suggested' && line.suggestion) {
     if (line.suggestion.type === 'link') return line.suggestion.title;
+    if (line.suggestion.type === 'driver') {
+      const c = line.suggestion.choice;
+      return c.kind === 'payout' ? `Payout to ${c.driverName}` : `Payment from ${c.driverName}`;
+    }
     return [line.suggestion.category, line.suggestion.vendorName].filter(Boolean).join(' · ');
   }
   if (line.status === 'not_business') return line.ignoreReason || '';
   if (line.status === 'income') return 'Business income';
   return line.linkLabel || '';
+}
+
+export const ONE_BY_ONE = 'Open these one by one: they log a driver payment or have more than one match.';
+
+/** These log a driver payment, clear a payout, or need a pick, so each one is looked at on its own (F8). */
+export function needsOwnLook(line: StatementLine): boolean {
+  const s = line.suggestion?.type === 'driver' ? line.suggestion : null;
+  if (!s) return false;
+  return s.choice.kind === 'log' || s.choice.kind === 'notice' || (s.choice.kind === 'payout' && s.choice.waiting) || s.others.length > 0 || s.also.length > 0;
 }
 
 /** One button per row, named for what it does. */
@@ -76,15 +89,19 @@ export function SidePanel({
   labelledBy,
   onClose,
   busy = false,
+  wide = false,
   children,
 }: {
   labelledBy: string;
   onClose: () => void;
   busy?: boolean;
+  /** A list with buttons on each row (720px) instead of one payment. */
+  wide?: boolean;
   children: React.ReactNode;
 }) {
   React.useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !busy && onClose();
+    // defaultPrevented: a note or menu open on top already used this Escape to close itself.
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !e.defaultPrevented && !busy && onClose();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose, busy]);
@@ -97,7 +114,10 @@ export function SidePanel({
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelledBy}
-        className="flex h-full w-full flex-col overflow-y-auto bg-white shadow-[-12px_0_40px_rgba(15,23,42,0.18)] md:max-w-[560px] md:rounded-l-[28px] dark:bg-slate-900"
+        className={cn(
+          'flex h-full w-full flex-col overflow-y-auto bg-white shadow-[-12px_0_40px_rgba(15,23,42,0.18)] md:rounded-l-[28px] dark:bg-slate-900',
+          wide ? 'md:max-w-[720px]' : 'md:max-w-[560px]',
+        )}
       >
         {children}
       </aside>

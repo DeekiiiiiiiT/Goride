@@ -1,0 +1,124 @@
+ROAM DRIVER — PAY YOUR FLEET — COCKPIT — PHONE APP (390) — 5 SCREENS
+
+HOW TO USE THIS FILE
+- Start a new Stitch project. First paste: down to END OF FIRST PASTE. Then one SCREEN block at a time. Never paste the last section.
+
+==================== FIRST PASTE ====================
+
+Roam Driver - Pay your fleet (phone, 390 wide):
+
+Roam Driver is the phone app a fleet driver in Jamaica uses for trips, pay, fuel and tolls. CONCEPT: COCKPIT, the phone is the driver's futuristic car dashboard: smoked emerald glass, mint light lines, arc gauges, crisp read-outs. These screens let a driver see the company's bank account, send what they owe, and tell the fleet it was sent. Every screen is 390px wide, dark mode, tall enough to show everything, no inner scrolling. Draw only the screens asked for in this message.
+
+BRAND IDENTITY:
+
+- Product name: "Roam Driver". Emerald stays the main colour everywhere, now carried as emitted light and luminous gauges.
+- Roam Driver mark: a smooth, rounded letter "R" drawn as one flowing road ribbon that finishes in a small forward navigation arrow. Colour version: white R with a mint #85f8c4 highlight on the arrow. Wordmark: "Roam Driver" in Manrope ExtraBold, sentence case (never all uppercase).
+- Brand tile: 40px rounded square (12px corners) with an emerald gradient #006948 to #00a86b and the white mark inside, next to the wordmark. On dark glass or brand panels, use the white mark and white wordmark directly with no tile.
+- NO PEOPLE ANYWHERE: no humans, faces, hands, drivers or passengers in any photo, illustration or icon.
+- The only logo anywhere is the Roam Driver mark described above (the flowing "R" road ribbon). Never draw a star, circle-with-spokes, steering wheel or anything resembling another company's logo. No other brands, stickers, plates, flags or place names from other countries: Jamaica or neutral only.
+- Look: "COCKPIT emerald". Dark glass instrument panels on a deep emerald cockpit, thin emerald and mint light rails, fine concentric arc gauges, 4–6px segment bars, crisp tabular numerals with a soft mint glow, spare dark space between instruments. Glass has a subtle inner top highlight (rgba(133,248,196,0.16)) and a 1px #1f3b31 edge. A warm sunrise glow #ffb45c is only a tiny warning/hero accent. No ordinary white admin cards, no boxes inside boxes, no stock car illustrations, no 3D chrome.
+- Kept Driver colours (use in every screen):
+  - deep emerald #006948
+  - emerald #059669
+  - splash green #006d43
+  - accent #00a86b
+  - mint #85f8c4
+- Added colours (emerald stays the main colour):
+  - sunrise gold #ffb45c — a small warm accent or warning glow only (never large text or a main button)
+  - warm cream #fff7ec — soft warm surface highlight
+  - warm warning text #8a4b00 on #fff4dd
+
+LIGHT MODE — THE COCKPIT IN DAYLIGHT:
+- Page background: #f3faf6 with a very soft mint wash top-to-bottom (#e8f8ef fading to #fbfdfc); a faint warm cream glow #fff7ec is allowed at the top edge of the cluster.
+- Instrument glass: rgba(255,255,255,0.82) frosted white with a 1px #b7d9c9 border and an inner top highlight rgba(255,255,255,0.9). Soft shadow: 0 1px 2px rgba(0,84,54,0.04), 0 12px 32px rgba(0,84,54,0.10). Bottom sheet: #ffffff. Raised inner panel: #e8f8ef.
+- Text primary: #0a2a20. Muted text: #4b665d. Helper/placeholder text: #5f7a71.
+- Gauge arc track: #cfe9dc; filled arc: #006948 to #00a86b; tick marks #79bba0; gauge numerals and titles: #0a2a20; active glow: a soft emerald #00a86b at 12% opacity.
+- Primary button: solid #006948, white text, hover #00563b. Secondary button: #ffffff with a visible 1.5px #6b8f82 border and #0a2a20 text.
+- Input: #ffffff, 1.5px #6b8f82 border, placeholder #5f7a71. Focus: 2px #006948 border with a visible 3px focus ring in #006948 separated by a 2px white gap.
+- In-app text buttons / links: #006948. Accent #00a86b for large icons, progress and selected accents only (not small body text). Mint #85f8c4 soft fills with dark green text #003d2a. Selected cards/fields: #e6fbf2 fill with #006948 border.
+- Warm surface: #fff7ec with #8a4b00 text for gentle notices. Error: #b42318 text, #f04438 border, #fef2f0 background. Success: #05603a text on #e7f9ef.
+
+DARK MODE — THE COCKPIT AT NIGHT (the app opens in this mode; design it fully, never a plain inversion):
+- Page background: #04130e with a soft deep emerald #0a2e21 glow near the top. Instrument glass: #0b2019 at 90% with a 1px #1f3b31 border and an inner top highlight rgba(133,248,196,0.14). Raised glass and inputs: #102a21. Decorative hairline: #1f3b31. Visible input border: #4f7a68.
+- Text primary: #f1fbf6 (not pure white). Muted text: #a9c5ba. Helper/placeholder text: #8aad9f.
+- Gauge arc track: #173e31; filled arc: #00a86b to #85f8c4; tick marks #2e6f58; gauge numerals and titles: #f1fbf6; active glow: #00a86b at 24% opacity plus a soft mint halo #85f8c4 at 10%. Never a solid neon slab.
+- Primary button: solid #00a86b with deep ink #002017 text, hover #17bd7f. Secondary button: #102a21 with a visible 1.5px #4f7a68 border and #eaf8f1 text.
+- Inputs: #102a21 with a 1.5px #4f7a68 border, placeholder #8aad9f. Focus: 2px #85f8c4 border with a visible 3px #85f8c4 focus ring and 2px dark gap.
+- In-app text buttons / links: #85f8c4. Selected cards/fields: #0d3528 fill with #00a86b border. Mint #85f8c4 soft fills with #003d2a text.
+- Warm surface: #2a1d0c with #ffd28f text. Error: #ff8a7a text on #2b0f0c, #b94b3f border. Success: #85f8c4 on #052e22.
+
+SHAPES, SPACING AND TYPE:
+- 8px spacing grid. Phone side margins 24px. Glass panels 16px corner radius with 20px padding. Fields and buttons 14px corner radius. Chips fully rounded. Bottom sheets have 24px top corners.
+- Phone buttons are 52px tall and full width; inputs are 52px tall; every tap target is at least 48px (icon-only controls 48x48px with a 44px minimum hit area). Back is a secondary 48x48px rounded button with a left arrow, never red.
+- Typography: Manrope for headings, gauge numerals and wordmark (ExtraBold/SemiBold); DM Sans for body, labels, inputs and buttons. Phone: screen title 28px ExtraBold, line-height 1.15; section heading 22px Bold; body 16px, line-height 1.5; field label 15px SemiBold; helper 13px; primary button 17px Bold. Gauge numerals 34–48px ExtraBold in Manrope, tabular. Use tabular figures for money, km, time and countdowns (e.g. 0:42). Never use monospace type. Dates in plain words ("14 March 1994"); phone in plain format ("+1 876 555 0142").
+- Gauge kit: every filled arc is 3px thick with rounded caps, on a darker 3px track; every segment bar is 4–6px high with 4px gaps. Tick marks are short and faint. The arc length must match the number shown. Never use a fake needle, fake digits or a gauge with no value. Put a tiny (i) icon only where the builder notes say.
+- Sticky bottom bar on form steps: a full-width 52px primary button pinned 16px above the bottom safe area (34px), with a soft fade of the page colour behind it so the content stays readable. One primary action per screen.
+- Bottom sheets: 55% dark scrim over the dimmed page, sheet surface #ffffff (light) / #0b2019 (dark), 24px top corners, a 36x4px muted drag handle, 24px padding, title 20px Bold, close X in a 48x48px tap area. Picker rows are 56px tall.
+- Fields: visible label above; 52px input; optional leading icon. Helper text below in 13px only when it is a field rule. On error, the field border turns red (#f04438 light / #ff8a7a dark), an alert-circle icon plus the error phrase sits directly under that field (14px, never colour alone), and typed text is never cleared.
+- Checkbox: 24px rounded square with an emerald tick; label on the right in 15px; the whole row is at least 48px tall; required confirmation uses a word, not only colour.
+- Buttons look like buttons:
+  - Primary = solid emerald, white text in light mode, deep ink text in dark mode.
+  - Secondary = glass fill with a visible border and dark/light text. Back is secondary, never red.
+  - Quiet text buttons for in-app navigation = #006948 text in light mode / #85f8c4 in dark mode, 16px SemiBold, at least 48px tap height, no underline. Outside links are underlined.
+  - Disabled buttons stay visible at 55% opacity and never hide; a short line nearby says why. Loading buttons show a small spinner and progress words ("Signing in…", "Sending…", "Creating account…").
+  - Red is only for errors and destructive actions.
+- Errors and notices: field errors sit under their field; a general error is a soft red rounded glass box with an alert-circle icon and a short phrase directly above the primary button, with the field border also red. Info/success notices are mint/emerald glass rows with an icon and words. Never blame the person, never show codes or "Invalid".
+- Status is never shown by colour alone: every message and selection has an icon and words plus colour. No version numbers, build labels or internal codes on any screen.
+- Icons: simple rounded line icons, 20–24px. Meaningful icons have a text label; decorative icons are hidden from screen readers. All icons sit on at least 48px tap areas when tappable.
+- Plain, warm, everyday words for Jamaican drivers. Sentence case everywhere. No jargon, no internal names, no codes.
+- Sample data (use exactly): driver Andre Campbell. Fleet "Island Star Fleet Ltd". Today is Tuesday 22 December 2026. Owes J$2,000.00 for "7 – 13 Dec" and J$2,450.75 for "14 – 20 Dec", J$4,351.89 in all. Money is always J$ with commas and two decimals.
+
+DESIGN PRINCIPLES
+- One job per screen, one main button. Little text: no explaining sentences beyond the ones written in the screen; a small round (i) button where one is named.
+- Every button looks like a button, never an underlined link. Plain short words, no codes, no ids.
+- One view per screen. Draw only what the screen names; never add sections, tabs, buttons or states.
+
+
+SCREEN 1: FLEET SETTLEMENT WITH PAY BUTTON
+Same Roam Driver Cockpit look, colours, glass panels and style as the earlier screens in this project. Phone, 390px wide, dark mode, tall enough to show everything, no inner scrolling. No people, no pictures, no logos.
+Top bar: 48px round back arrow, title "Fleet Settlement". Fixed under it a two-part tab rail "Cash settlement" (selected) and "Weekly earnings".
+A large glass card, the newest week: "14 – 20 Dec" muted at the left, gold chip "Cash owed" at the right; small label "To hand back" over "J$2,450.75" 28px ExtraBold, "39% cleared" in mint at the right; an 8px progress bar 39% filled with mint. Three icon rows with hairlines: "Cash received" J$14,200.00, "Cash returned" J$1,500.00, "Paid to you" J$0.00. Then the full-width bordered button "Details". Directly under it, as the clear main action of the page, the full-width solid emerald button "Pay J$4,351.89" with a small send-arrow icon.
+Below, two smaller glass week cards: "7 – 13 Dec", gold chip "Cash owed", "J$2,000.00", bordered "Details" button at the right, a thin line, "Cash received" J$11,300.00; and "30 Nov – 6 Dec", mint chip with a tick "Cleared", "J$0.00", "Details", "Cash received" J$9,650.00. No bottom navigation bar.
+
+
+SCREEN 2: PAY YOUR FLEET
+Same Roam Driver Cockpit look, colours, glass panels and style as the earlier screens in this project. Phone, 390px wide, dark mode, tall enough to show everything, no inner scrolling. No people, no pictures, no logos.
+Top bar: 48px round back arrow, title "Pay your fleet".
+Hero read-out: "J$4,351.89" in 44px Manrope ExtraBold with a soft mint glow, under it two small glass chips "7 – 13 Dec J$2,000.00" and "14 – 20 Dec J$2,450.75".
+A glass card shaped like a premium bank card with mint light edges and a bank outline icon: "Island Star Fleet Ltd" with a round copy button; "Sagicor Bank, Half Way Tree" and "Chequing"; then the account number "0012 344 821" very large and glowing with a clear bordered button "Copy" beside it.
+A second slim glass row: label "Reference", big "ANDRE47", bordered button "Copy", small (i).
+A slim warm amber notice row with an alert icon: "Account changed Sun 20 Dec. Use this one."
+Stuck at the bottom, full width: emerald button "I sent it". No bottom navigation bar.
+
+==================== END OF FIRST PASTE ====================
+
+
+SCREEN 3: I SENT IT, BOTTOM SHEET
+Same Roam Driver Cockpit look, colours, glass panels and style as the earlier screens in this project. Phone, 390px wide, dark mode, tall enough to show everything, no inner scrolling. No people, no pictures, no logos.
+The Pay your fleet page dimmed behind a dark scrim. Glass bottom sheet, 24px top corners, drag handle, title "I sent it", round X at the right.
+Label "Day sent": three equal choice pills "Today", "Yesterday" (selected, mint edge), "Pick a day" with a calendar icon.
+Label "Did you send J$4,351.89?": two large choice cards side by side, "Yes" selected with a mint tick, and "A different amount".
+Label "Bank receipt": a dashed-edge glass box 96px tall with a camera outline icon, "Add a photo", and a muted chip "Optional".
+Full-width emerald button "Tell my fleet". Nothing else.
+
+
+SCREEN 4: WEEK DETAILS WITH PAYMENT NOTICES, BOTTOM SHEET
+Same Roam Driver Cockpit look, colours, glass panels and style as the earlier screens in this project. Phone, 390px wide, dark mode, tall enough to show everything, no inner scrolling. No people, no pictures, no logos.
+The Fleet Settlement page dimmed behind a dark scrim. Tall glass bottom sheet, drag handle, title "Settlement breakdown", round X at the right.
+"14 – 20 Dec" muted at the left, gold chip "Cash owed" at the right. Label "Still owed" over "J$2,450.75" 32px ExtraBold in mint.
+Small heading "Payments you sent". Two glass rows: first with a thin red light rail at its left and an alert icon: "J$2,450.75", "Sent Mon 21 Dec", red chip "Not received", a muted line "Not in the bank yet", and a bordered button "Send again"; second with a thin mint rail and a tick icon: "J$1,500.00", "Sent Wed 16 Dec", mint chip "Received".
+A glass panel of rows: "Cash received" J$14,200.00; "Cash returned" J$1,500.00; "Driver share applied" J$10,249.25; bold "Outstanding" J$2,450.75.
+Stuck at the bottom: full-width emerald button "Pay J$2,450.75". No other buttons.
+
+
+SCREEN 5: MY BANK ACCOUNT
+Same Roam Driver Cockpit look, colours, glass panels and style as the earlier screens in this project. Phone, 390px wide, dark mode, tall enough to show everything, no inner scrolling. No people, no pictures, no logos.
+Top bar: 48px round back arrow, title "My bank account".
+At the top a glass card shaped like a premium bank card with fine mint arcs: a bank outline icon, "Andre Campbell", "NCB", and masked "•••• 6034".
+Form fields with labels above: "Name on account" Andre Campbell; "Bank" select showing NCB; "Branch" Portmore; "Account number" 3540016034; "Account number again" 3540016034 with a mint tick inside the field; "Type" two-part switch Savings (selected) / Chequing.
+Stuck at the bottom, full width: emerald button "Save". No bottom navigation bar.
+
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+Plan: docs/plans/driver-bank-payments.md §7. Screens map to D1 to D5. Draw dark only; light uses the same layout with the daylight colours. Row names in Screen 4's breakdown come from the app, not the drawing. With a waiting notice for the week, Pay is replaced by the chip "Sent, waiting". Different amount makes the photo required.

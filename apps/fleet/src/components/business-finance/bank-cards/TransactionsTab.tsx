@@ -6,7 +6,7 @@
  */
 import React from 'react';
 import { toast } from 'sonner';
-import { ArrowDownLeft, ArrowUpRight, Check, ClipboardList, Search, SlidersHorizontal, Sparkles, X, ListChecks } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Check, ClipboardList, Search, SlidersHorizontal, Sparkles, X, ListChecks, SearchX } from 'lucide-react';
 import {
   bankCardsService,
   type LineStatus,
@@ -19,8 +19,8 @@ import { jd } from '../bfLook';
 import { TapCheckbox } from '../../fleet-financials/settlements/settlementsLook';
 import type { SimplePeriod } from '../simple/DateFilter';
 import { PAGE_SIZE, useLines, useSummary } from './bankCardsData';
-import { LinePill, SignedMoney, accountKindLabel, accountShort, errText, lineHint, rowButtonLabel } from './bcParts';
-import { BcSheet, BcStep, LoadError, NumberCard, SelectBox, SkeletonRows, bc, btn, inputCls, labelCls, rowBtn } from './bcLook';
+import { LinePill, ONE_BY_ONE, SignedMoney, accountKindLabel, accountShort, errText, lineHint, needsOwnLook, rowButtonLabel } from './bcParts';
+import { BcSheet, BcStep, InfoPanel, LoadError, NumberCard, SelectBox, SkeletonRows, bc, btn, inputCls, labelCls, rowBtn } from './bcLook';
 import { BarIcon, NotOnPhone, PhoneActions, PhoneAlert, PhoneFooter, PhoneSearch, usePhoneFrame } from '../../phone/PhoneFrame';
 import { PhoneStats } from '../../phone/PhoneStats';
 import { PhoneRow, PhoneRowCard } from '../PhoneRow';
@@ -49,6 +49,7 @@ export function TransactionsTab({
   onSelectingChange,
   onSuggested,
   acceptKey = 0,
+  notSeen = null,
 }: {
   period: SimplePeriod;
   accounts: MoneyAccount[];
@@ -63,6 +64,8 @@ export function TransactionsTab({
   onSuggested?: (s: { count: number; canAccept: boolean }) => void;
   /** Bumped by the phone ⋯ sheet's "Accept all suggested". */
   acceptKey?: number;
+  /** Driver payments no statement shows (F9): null when there is nothing to look at. */
+  notSeen?: { label: string; count: number; open: () => void } | null;
 }) {
   const onPhone = usePhoneFrame() !== null;
   const [account, setAccount] = React.useState('');
@@ -156,6 +159,15 @@ export function TransactionsTab({
           title={`${waitedLong[0]} payment${waitedLong[0] === 1 ? '' : 's'} to review ${waitedLong[0] === 1 ? 'is' : 'are'} over ${waitedLong[1]} days old`}
           actionLabel="Show payments to review"
           onAction={() => setFilter('to_review')}
+        />
+      ) : null}
+      {notSeen?.count ? (
+        <PhoneAlert
+          id="bank-not-seen"
+          tone="warning"
+          title={`${notSeen.count} driver payment${notSeen.count === 1 ? '' : 's'} not seen in the bank`}
+          actionLabel="Show them"
+          onAction={notSeen.open}
         />
       ) : null}
       {/* Account cards: slide sideways on a tablet, a grid on desktop. On a phone they are the Accounts tab. */}
@@ -320,6 +332,12 @@ export function TransactionsTab({
               </button>
             ) : null}
           </div>
+          {notSeen ? (
+            <button type="button" className={cn(btn.secondary, 'w-full sm:w-auto')} onClick={notSeen.open} data-testid="bc-not-seen-open">
+              <SearchX className="h-[18px] w-[18px] text-[#b45309] dark:text-amber-300" aria-hidden />
+              {notSeen.label}
+            </button>
+          ) : null}
           <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-8 sm:px-8 lg:mx-0 lg:px-0 [&::-webkit-scrollbar]:hidden" role="group" aria-label="Show">
             {FILTERS.map(([id, label]) => {
               const n = id ? counts?.[id] : s?.total;
@@ -651,7 +669,9 @@ function AcceptAllDialog({
   const list = useLines({ from: period.from, to: period.to, status: 'suggested', account, page: 0, size: 100 });
   const [left, setLeft] = React.useState<Set<string>>(new Set());
   const [busy, setBusy] = React.useState(false);
-  const items = list.data || [];
+  const all = list.data || [];
+  const items = all.filter((l) => !needsOwnLook(l));
+  const alone = all.length - items.length;
   const picked = items.filter((l) => !left.has(l.id));
   const bills = picked.filter((l) => l.suggestion?.type === 'record').length;
   const links = picked.length - bills;
@@ -676,16 +696,18 @@ function AcceptAllDialog({
     <BcStep
       title="Accept all suggested"
       titleId="bc-accept-title"
-      subtitle={`${bills} paid bill${bills === 1 ? '' : 's'} will be added to Expense Hub and ${links} payment${links === 1 ? '' : 's'} linked. Leave out any you're not sure about.`}
+      subtitle={items.length === 0 ? undefined : `${bills} paid bill${bills === 1 ? '' : 's'} will be added to Expense Hub and ${links} payment${links === 1 ? '' : 's'} linked. Leave out any you're not sure about.`}
       onClose={onClose}
       locked={busy}
       size="lg"
       footer={
         <>
-          <button type="button" className={btn.secondary} onClick={onClose} disabled={busy}>Cancel</button>
-          <button type="button" className={btn.primary} disabled={busy || picked.length === 0} onClick={() => void accept()}>
-            {busy ? 'Saving…' : `Accept ${picked.length}`}
-          </button>
+          <button type="button" className={btn.secondary} onClick={onClose} disabled={busy}>{list.isSuccess && items.length === 0 ? 'Close' : 'Cancel'}</button>
+          {list.isSuccess && items.length === 0 ? null : (
+            <button type="button" className={btn.primary} disabled={busy || picked.length === 0} onClick={() => void accept()}>
+              {busy ? 'Saving…' : `Accept ${picked.length}`}
+            </button>
+          )}
         </>
       }
     >
@@ -694,9 +716,16 @@ function AcceptAllDialog({
       ) : list.isError ? (
         <LoadError message="Couldn't load the suggestions." onRetry={() => void list.refetch()} />
       ) : items.length === 0 ? (
-        <p className={cn(bc.text, bc.body)}>Nothing is suggested in these dates.</p>
+        <p className={cn(bc.text, bc.body)} data-testid="bc-accept-none">
+          {alone ? `${alone} driver payment${alone === 1 ? '' : 's'} suggested. ${ONE_BY_ONE}` : 'Nothing is suggested in these dates.'}
+        </p>
       ) : (
         <>
+          {alone ? (
+            <InfoPanel className="mb-4" testId="bc-accept-alone">
+              {alone} driver payment{alone === 1 ? ' is' : 's are'} left out. {ONE_BY_ONE}
+            </InfoPanel>
+          ) : null}
           <ul className="space-y-3">
             {items.map((l) => {
               const out = left.has(l.id);
@@ -776,7 +805,8 @@ function BulkBar({
   const open = picked.filter(isOpen);
   const moneyIn = open.filter((l) => l.amount > 0);
   const gas = open.filter((l) => l.looksLikeGasTopup);
-  const suggested = picked.filter((l) => l.status === 'suggested');
+  const suggested = picked.filter((l) => l.status === 'suggested' && !needsOwnLook(l));
+  const alone = picked.some((l) => l.status === 'suggested' && needsOwnLook(l));
   const settled = picked.filter((l) => !isOpen(l));
   const left = picked.length - open.length;
   const barBtn = cn(btn.secondary, '!px-4 !text-[14px] lg:!h-11');
@@ -813,9 +843,10 @@ function BulkBar({
       role="region"
       aria-label="Picked payments"
     >
-      <p className={cn('shrink-0 px-1 text-[15px] font-semibold', bc.ink)}>
+      <p className={cn('px-1 text-[15px] font-semibold lg:max-w-[260px]', bc.ink)}>
         {picked.length} picked
         {left ? <span className={cn(bc.small, bc.muted, 'font-normal')}> · {left} already sorted</span> : null}
+        {alone ? <span className={cn(bc.small, bc.muted, 'block font-normal')}>{ONE_BY_ONE}</span> : null}
       </p>
       <div className="flex flex-wrap gap-2 lg:ml-auto">
         {suggested.length && canRecord ? (

@@ -1,6 +1,7 @@
 import { assert, assertEquals, assertNotEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import {
   buildDriverWeekHashInput,
+  movementLinesFrom,
   statementHashLines,
   tollV2HashLine,
 } from "./recon_unit_hash.ts";
@@ -101,4 +102,10 @@ Deno.test("WRA-67 contract: earnings seal enqueues driver_week", async () => {
   const body = end > 0 ? fn.slice(0, end) : fn.slice(0, 4000);
   assert(body.includes("wra67_earnings_seal"), "earnings seal reason");
   assert(body.includes("enqueueDriverWeekUnitsForWeek"), "earnings seal enqueues");
+});
+
+Deno.test("a voided payment changes the driver_week hash, a posted one keeps its old line", () => {
+  const row = { id: "m1", created_at: "2026-12-26T12:00:00Z", amount_minor: 5000 };
+  assertEquals(movementLinesFrom([{ ...row, status: "posted" }]), movementLinesFrom([row]));
+  assertNotEquals(movementLinesFrom([{ ...row, status: "void" }]), movementLinesFrom([row]));
 });

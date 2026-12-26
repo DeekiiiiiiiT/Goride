@@ -12,6 +12,29 @@
  */
 import { Hono, type Context, type Next } from "npm:hono@4.3.11";
 import { releaseBankLinks } from "./bank_line_release.ts";
+import { declineNotice, listNotices, noticeNow, payAccountChange, payAccountLabel, receiveNotice } from "./driver_payment_notices.ts";
+import {
+  assertNoticesAnswered,
+  claimPeriodWriteLock,
+  clearPayout,
+  driverMoney,
+  findMovementByIdempotency,
+  finishWalletRecords,
+  finishWalletRecordsQuietly,
+  insertMovementAndDualWrite,
+  jamaicaToday,
+  listKeptMoney,
+  loadPeriodDb,
+  loadTransfer,
+  otherMoneyIds,
+  recordCollect,
+  recordPayout,
+  rematchBankLines,
+  reverseTransfer,
+  transferOfMovement,
+  type MoneyContext,
+  useKeptMoney,
+} from "./settlement_money_actions.ts";
 import * as kv from "./kv_store.tsx";
 import {
   requireAuth,
@@ -23,7 +46,6 @@ import {
 import { getOrgId, stampOrg } from "./org_scope.ts";
 import { getServiceClient } from "./service_client.ts";
 import { safeErrorResponse } from "./safe_error.ts";
-import { periodEndForAnchor } from "../../../packages/finance-core/src/periodKey.ts";
 import {
   syncPeriodCashFromTransactions,
   getDriverFinancialPeriodDetail,
@@ -33,17 +55,13 @@ import {
   toMinor,
   fromMinor,
   assertExpectedOutstanding,
-  assertPeriodCasClaimed,
   companyOwesResidual,
   driverOwesResidual,
-  enforcePayCap,
   enforceCollectCap,
-  assertCashReceiptSoftGuards,
   buildMovementRow,
   assertOnlyKeys,
   SettlementCommandError,
   settleFromBalanceRemovedError,
-  type SettlementMovementKind,
 } from "./settlement_commands.ts";
 import {
   assertPeriodNotFrozen,
@@ -56,13 +74,6 @@ import {
   SETTLEMENT_APPROVAL_THRESHOLD,
   requiresSettlementApproval,
 } from "../../../packages/finance-core/src/settlementApproval.ts";
-import { reviewSettlementPay } from "../../../packages/finance-core/src/driverFuelCredit.ts";
-import { hasPendingRestatementDrafts } from "../../../packages/finance-core/src/weekStatement.ts";
-import { getLatestWeekStatements } from "./week_statements.ts";
-import {
-  assertTollWeekSealedForPay,
-  serviceLineFromPeriodRow,
-} from "./toll_seal_before_pay.ts";
 
 function requiresApproval(amount: number, threshold = SETTLEMENT_APPROVAL_THRESHOLD): boolean {
   return requiresSettlementApproval(amount, threshold);
@@ -140,321 +151,14 @@ function mapPeriod(row: DriverFinancialPeriodRow | null) {
   };
 }
 
-async function loadPeriodDb(
-  driverId: string,
-  periodAnchor: string,
-  organizationId: string | null,
-): Promise<Record<string, unknown> | null> {
-  // Prefer org-scoped row; fall back to legacy null-org periods for cutover.
-  if (organizationId) {
-    const { data, error } = await sb()
-      .from("driver_financial_periods")
-      .select("*")
-      .eq("driver_id", driverId)
-      .eq("period_anchor", periodAnchor)
-      .eq("organization_id", organizationId)
-      .maybeSingle();
-    if (error) throw new Error(error.message);
-    if (data) return data as Record<string, unknown>;
-  }
-  const { data, error } = await sb()
-    .from("driver_financial_periods")
-    .select("*")
-    .eq("driver_id", driverId)
-    .eq("period_anchor", periodAnchor)
-    .maybeSingle();
-  if (error) throw new Error(error.message);
-  if (!data) return null;
-  const rowOrg = (data as { organization_id?: string | null }).organization_id;
-  if (
-    organizationId &&
-    rowOrg &&
-    String(rowOrg) !== organizationId
-  ) {
-    return null;
-  }
-  return data as Record<string, unknown>;
-}
-
-async function findMovementByIdempotency(
-  organizationId: string,
-  idempotencyKey: string,
-): Promise<Record<string, unknown> | null> {
-  const { data, error } = await sb()
-    .from("settlement_movements")
-    .select("*")
-    .eq("organization_id", organizationId)
-    .eq("idempotency_key", idempotencyKey)
-    .maybeSingle();
-  if (error) throw new Error(error.message);
-  return data as Record<string, unknown> | null;
-}
-
-/**
- * Load-bearing CAS: claim period write lock before any movement insert.
- * CAS must use the row_version observed when residual was computed — not a re-read.
- * Fails closed with STALE_RESIDUAL when another writer already bumped.
- */
-async function claimPeriodWriteLock(
-  driverId: string,
-  periodAnchor: string,
-  organizationId: string | null,
-  expectedRowVersion: number,
-): Promise<void> {
-  const existing = await loadPeriodDb(driverId, periodAnchor, organizationId);
-  if (!existing?.id) {
-    throw new SettlementCommandError(
-      "PERIOD_NOT_FOUND",
-      "No financial period for this driver/week",
-      404,
-    );
-  }
-  const expected = Number(expectedRowVersion) || 1;
-  const live = Number(existing.row_version) || 1;
-  // Early stale check — same semantics as UPDATE … WHERE row_version = expected.
-  if (live !== expected) {
-    assertPeriodCasClaimed(null);
-  }
-  const next = expected + 1;
-  const { data, error } = await sb()
-    .from("driver_financial_periods")
-    .update({ row_version: next })
-    .eq("id", existing.id)
-    .eq("row_version", expected)
-    .select("id")
-    .maybeSingle();
-  if (error) {
-    throw new SettlementCommandError(
-      "STALE_RESIDUAL",
-      error.message || "Failed to claim period write lock",
-      409,
-    );
-  }
-  assertPeriodCasClaimed(data);
-}
-
-async function loadDriverName(driverId: string): Promise<string> {
-  try {
-    const d = await kv.get(`driver:${driverId}`);
-    if (d && typeof d === "object" && (d as { name?: string }).name) {
-      return String((d as { name: string }).name);
-    }
-  } catch {
-    /* ignore */
-  }
-  return driverId;
-}
-
-function buildDualWriteTx(opts: {
-  kind: Exclude<SettlementMovementKind, "reverse" | "verify">;
-  driverId: string;
-  driverName: string;
-  amount: number;
-  method: string;
-  weekAnchor: string;
-  reference?: string;
-  reason?: string;
-  transactionId: string;
-  movementId: string;
-}): Record<string, unknown> {
-  const periodEnd = periodEndForAnchor(opts.weekAnchor);
-  const today = new Date().toISOString().slice(0, 10);
-  const metaBase = {
-    workPeriodStart: opts.weekAnchor,
-    workPeriodEnd: periodEnd,
-    settlementMovementId: opts.movementId,
-  };
-
-  if (opts.kind === "pay") {
-    const isCash = opts.method === "Cash";
-    return {
-      id: opts.transactionId,
-      driverId: opts.driverId,
-      driverName: opts.driverName,
-      amount: Math.abs(opts.amount),
-      date: today,
-      description: opts.reason
-        ? `Driver payout (${opts.method}): ${opts.reason}`
-        : `Driver payout via ${opts.method}`,
-      category: "Driver Payouts",
-      type: "Payout",
-      paymentMethod: opts.method || "Cash",
-      status: isCash ? "Completed" : "Pending",
-      isReconciled: isCash,
-      referenceNumber: opts.reference,
-      time: new Date().toLocaleTimeString(),
-      timestamp: new Date().toISOString(),
-      metadata: metaBase,
-    };
-  }
-
-  if (opts.kind === "write_off") {
-    return {
-      id: opts.transactionId,
-      driverId: opts.driverId,
-      driverName: opts.driverName,
-      amount: Math.abs(opts.amount),
-      date: today,
-      description: opts.reason
-        ? `Cash write-off: ${opts.reason}`
-        : "Cash write-off",
-      category: "Cash Write Off",
-      type: "Cash_Write_Off",
-      paymentMethod: "Other",
-      status: "Completed",
-      isReconciled: true,
-      time: new Date().toLocaleTimeString(),
-      timestamp: new Date().toISOString(),
-      metadata: { ...metaBase, writeOffReason: opts.reason || "" },
-    };
-  }
-
-  // collect: a receipt. The money has reached the fleet, by cash or by bank, so it counts at once
-  // (a bank transfer used to be saved as Pending, and nothing ever took it off what the driver owed).
+function moneyContext(c: Context, organizationId: string): MoneyContext {
+  const user = c.get("rbacUser") as RbacUser | undefined;
   return {
-    id: opts.transactionId,
-    driverId: opts.driverId,
-    driverName: opts.driverName,
-    amount: Math.abs(opts.amount),
-    date: today,
-    description: opts.reason || "Cash Payment from Driver",
-    category: "Cash Collection",
-    type: "Payment_Received",
-    paymentMethod: opts.method || "Cash",
-    status: "Completed",
-    isReconciled: true,
-    referenceNumber: opts.reference,
-    time: new Date().toLocaleTimeString(),
-    timestamp: new Date().toISOString(),
-    metadata: metaBase,
+    organizationId,
+    actorId: String(user?.userId || ""),
+    actorName: String(user?.email || user?.userId || ""),
+    authHeader: c.req.header("Authorization") ?? null,
   };
-}
-
-async function insertMovementAndDualWrite(
-  c: any,
-  opts: {
-    organizationId: string;
-    actorId: string;
-    kind: Exclude<SettlementMovementKind, "reverse" | "verify">;
-    driverId: string;
-    weekAnchor: string;
-    amount: number;
-    method: string;
-    reference?: string;
-    reason?: string;
-    idempotencyKey: string;
-    approvalState?: string;
-    status?: string;
-    metadata?: Record<string, unknown>;
-    /** Version observed when residual/caps were computed — required for load-bearing CAS. */
-    expectedRowVersion: number;
-    /**
-     * Log Cash receipt: record now, reconcile residual later.
-     * Collect always passes true; other kinds omit / false.
-     */
-    isCashReceipt?: boolean;
-    /** @deprecated Prefer isCashReceipt. */
-    allowOpenWeekDeskCollect?: boolean;
-  },
-): Promise<{ movement: Record<string, unknown>; period: DriverFinancialPeriodRow | null }> {
-  // Collect = cash receipt: not frozen only. Pay/write-off keep settle gates.
-  // Residual / fuel-toll unlock are recomputed after sync — never block Log Cash.
-  const isCashReceipt =
-    opts.kind === "collect" || !!(opts.isCashReceipt || opts.allowOpenWeekDeskCollect);
-  const periodForGate = await loadPeriodDb(opts.driverId, opts.weekAnchor, opts.organizationId);
-  assertMovementAllowed({
-    weekAnchor: opts.weekAnchor,
-      period: periodGateFromRow(periodForGate),
-    requireMoneyUnlocked: false,
-    isCashReceipt,
-  });
-  await assertFinancePeriodNotLocked(opts.organizationId, opts.weekAnchor);
-  if (!isCashReceipt) {
-    await assertTollWeekSealedForPay({
-      organizationId: opts.organizationId,
-      weekAnchor: opts.weekAnchor,
-      serviceLine: serviceLineFromPeriodRow(periodForGate),
-      authHeader: c.req.header("Authorization") ?? null,
-    });
-  }
-  if (periodForGate) {
-    await assertFrozenPeriodHashIntact(
-      periodForGate as Parameters<typeof assertFrozenPeriodHashIntact>[0],
-    );
-  }
-
-  // Claim lock first — two concurrent pays must not both insert.
-  await claimPeriodWriteLock(
-    opts.driverId,
-    opts.weekAnchor,
-    opts.organizationId,
-    opts.expectedRowVersion,
-  );
-
-  const transactionId = crypto.randomUUID();
-  const movementId = crypto.randomUUID();
-  const driverName = await loadDriverName(opts.driverId);
-
-  const row = buildMovementRow({
-    organizationId: opts.organizationId,
-    driverId: opts.driverId,
-    periodAnchor: opts.weekAnchor,
-    kind: opts.kind,
-    amountMinor: toMinor(opts.amount),
-    method: opts.method,
-    reference: opts.reference,
-    reason: opts.reason,
-    actorId: opts.actorId,
-    idempotencyKey: opts.idempotencyKey,
-    approvalState: (opts.approvalState as any) || "none",
-    status: (opts.status as any) || "posted",
-    sourceTransactionId: transactionId,
-    metadata: { ...(opts.metadata || {}), dualWriteTxId: transactionId },
-  });
-  row.id = movementId;
-
-  const { data: inserted, error } = await sb()
-    .from("settlement_movements")
-    .insert(row)
-    .select("*")
-    .single();
-  if (error) {
-    // Race: unique idempotency — return existing
-    if (String(error.message || "").toLowerCase().includes("duplicate") ||
-      error.code === "23505") {
-      const existing = await findMovementByIdempotency(
-        opts.organizationId,
-        opts.idempotencyKey,
-      );
-      if (existing) {
-        const period = await getDriverFinancialPeriodDetail(
-          opts.driverId,
-          opts.weekAnchor,
-        );
-        return { movement: existing, period };
-      }
-    }
-    throw new Error(error.message);
-  }
-
-  const tx = buildDualWriteTx({
-    kind: opts.kind,
-    driverId: opts.driverId,
-    driverName,
-    amount: opts.amount,
-    method: opts.method,
-    weekAnchor: opts.weekAnchor,
-    reference: opts.reference,
-    reason: opts.reason,
-    transactionId,
-    movementId: String(inserted.id),
-  });
-  await kv.set(`transaction:${transactionId}`, stampOrg(tx, c));
-
-  await syncPeriodCashFromTransactions(opts.driverId, opts.weekAnchor);
-
-  const period = await getDriverFinancialPeriodDetail(opts.driverId, opts.weekAnchor);
-  return { movement: inserted as Record<string, unknown>, period };
 }
 
 function commandErrorResponse(c: any, e: unknown) {
@@ -497,7 +201,6 @@ app.post(`${BASE}/collect`, requireSettlementPerm("settlements.collect"), async 
     const amount = Number(body.amount);
     const method = String(body.method || "Cash");
     const reference = body.reference ? String(body.reference) : undefined;
-    const note = body.note ? String(body.note) : undefined;
     const reason = (body.reason ? String(body.reason).trim() : "") || undefined;
     const idempotencyKey = String(body.idempotencyKey || "").trim();
     const expectedOutstanding =
@@ -505,57 +208,7 @@ app.post(`${BASE}/collect`, requireSettlementPerm("settlements.collect"), async 
         ? Number(body.expectedOutstanding)
         : undefined;
 
-    if (!driverId || !/^\d{4}-\d{2}-\d{2}$/.test(weekAnchor) || !idempotencyKey) {
-      return c.json({ error: "driverId, weekAnchor, and idempotencyKey are required" }, 400);
-    }
-    if (!(Number.isFinite(amount) && amount > 0.005)) {
-      throw new SettlementCommandError(
-        "INVALID_AMOUNT",
-        "Collection amount must be greater than zero",
-        400,
-      );
-    }
-
-    const existing = await findMovementByIdempotency(organizationId, idempotencyKey);
-    if (existing) {
-      const period = await getDriverFinancialPeriodDetail(driverId, weekAnchor);
-      return c.json({ success: true, idempotent: true, movement: mapMovement(existing), period: mapPeriod(period) });
-    }
-
-    // Receipt-first: load or create period stub so cash can be tagged before recon exists.
-    let periodDb = await loadPeriodDb(driverId, weekAnchor, organizationId);
-    if (!periodDb) {
-      const { error: insErr } = await sb()
-        .from("driver_financial_periods")
-        .insert({
-          driver_id: driverId,
-          period_anchor: weekAnchor,
-          period_end: periodEndForAnchor(weekAnchor),
-          timezone: "America/Jamaica",
-          organization_id: organizationId,
-          metadata: { financeCore: { deskCash: true, cashReceipt: true } },
-        });
-      if (insErr && !/duplicate|unique/i.test(insErr.message || "")) {
-        throw new Error(insErr.message);
-      }
-      periodDb = await loadPeriodDb(driverId, weekAnchor, organizationId);
-    }
-    if (!periodDb) {
-      return c.json({ error: "PERIOD_NOT_FOUND", message: "No financial period for this driver/week" }, 404);
-    }
-    assertPeriodNotFrozen(periodGateFromRow(periodDb));
-    await assertFinancePeriodNotLocked(organizationId, weekAnchor);
-    await assertFrozenPeriodHashIntact(periodDb as Parameters<typeof assertFrozenPeriodHashIntact>[0]);
-    const settlementAmount = Number(periodDb.settlement_amount) || 0;
-    const owed = driverOwesResidual(settlementAmount);
-    // Cash receipt: any amount is recorded; only the stale-view guard applies.
-    assertCashReceiptSoftGuards({ owed, amount, expectedOutstanding, reason });
-    const observedVersion = Number(periodDb.row_version) || 1;
-
-    const { movement, period } = await insertMovementAndDualWrite(c, {
-      organizationId,
-      actorId: user.userId,
-      kind: "collect",
+    const { movement, period, idempotent } = await recordCollect(moneyContext(c, organizationId), {
       driverId,
       weekAnchor,
       amount,
@@ -563,10 +216,15 @@ app.post(`${BASE}/collect`, requireSettlementPerm("settlements.collect"), async 
       reference,
       reason,
       idempotencyKey,
-      expectedRowVersion: observedVersion,
-      isCashReceipt: true,
+      expectedOutstanding,
+      otherMoney: otherMoneyIds(body.otherMoney),
     });
-    return c.json({ success: true, movement: mapMovement(movement), period: mapPeriod(period) });
+    return c.json({
+      success: true,
+      ...(idempotent ? { idempotent: true } : {}),
+      movement: mapMovement(movement),
+      period: mapPeriod(period),
+    });
   } catch (e) {
     return commandErrorResponse(c, e);
   }
@@ -599,55 +257,7 @@ app.post(`${BASE}/pay`, requireSettlementPerm("settlements.pay"), async (c) => {
     const idempotencyKey = String(body.idempotencyKey || "").trim();
     const expectedOutstanding = Number(body.expectedOutstanding);
 
-    if (!driverId || !/^\d{4}-\d{2}-\d{2}$/.test(weekAnchor) || !idempotencyKey) {
-      return c.json({ error: "driverId, weekAnchor, and idempotencyKey are required" }, 400);
-    }
-
-    const existing = await findMovementByIdempotency(organizationId, idempotencyKey);
-    if (existing) {
-      const period = await getDriverFinancialPeriodDetail(driverId, weekAnchor);
-      return c.json({ success: true, idempotent: true, movement: mapMovement(existing), period: mapPeriod(period) });
-    }
-    // A bank or card payout must say which transfer it was, so it can be matched later (PAY-08).
-    if (method.trim().toLowerCase() !== "cash" && !reference?.trim()) {
-      return c.json({
-        error: "REFERENCE_REQUIRED",
-        message: "Add the transfer reference for a bank or card payout.",
-      }, 400);
-    }
-
-    const periodDb = await loadPeriodDb(driverId, weekAnchor, organizationId);
-    if (!periodDb) {
-      return c.json({ error: "PERIOD_NOT_FOUND", message: "No financial period for this driver/week" }, 404);
-    }
-    assertPeriodNotFrozen(periodGateFromRow(periodDb));
-    await assertFinancePeriodNotLocked(organizationId, weekAnchor);
-    await assertFrozenPeriodHashIntact(periodDb as Parameters<typeof assertFrozenPeriodHashIntact>[0]);
-    const settlementAmount = Number(periodDb.settlement_amount) || 0;
-    const settlementPaid = Number(periodDb.settlement_paid) || 0;
-    const residual = companyOwesResidual(settlementAmount);
-    const statements = await getLatestWeekStatements(organizationId, driverId, weekAnchor);
-    const { loadSettlementApprovalThreshold } = await import("./settlement_approval_settings.ts");
-    const approvalThreshold = await loadSettlementApprovalThreshold(organizationId);
-    const payReview = reviewSettlementPay({
-      amount,
-      closedResidual: residual,
-      hasPendingRestatement: hasPendingRestatementDrafts(statements),
-      threshold: approvalThreshold,
-    });
-    if (!payReview.ok) {
-      return c.json({ error: payReview.code, message: payReview.message }, 400);
-    }
-    assertExpectedOutstanding(residual, expectedOutstanding);
-    // Entitlement = already paid + still owed (gross positive claim for the week).
-    enforcePayCap(settlementPaid, settlementPaid + residual, amount);
-    const observedVersion = Number(periodDb.row_version) || 1;
-
-    const needsApproval = payReview.needsApproval;
-    const { movement, period } = await insertMovementAndDualWrite(c, {
-      organizationId,
-      actorId: user.userId,
-      kind: "pay",
+    const { movement, period, idempotent, needsApproval } = await recordPayout(moneyContext(c, organizationId), {
       driverId,
       weekAnchor,
       amount,
@@ -655,10 +265,11 @@ app.post(`${BASE}/pay`, requireSettlementPerm("settlements.pay"), async (c) => {
       reference,
       reason,
       idempotencyKey,
-      approvalState: needsApproval ? "pending" : "none",
-      status: needsApproval ? "pending" : method === "Cash" ? "posted" : "pending",
-      expectedRowVersion: observedVersion,
+      expectedOutstanding,
     });
+    if (idempotent) {
+      return c.json({ success: true, idempotent: true, movement: mapMovement(movement), period: mapPeriod(period) });
+    }
     return c.json({
       success: true,
       movement: mapMovement(movement),
@@ -912,6 +523,7 @@ app.post(`${BASE}/write-off`, requireSettlementPerm("settlements.write_off"), as
     if (!reason) {
       return c.json({ error: "reason is required for write-offs" }, 400);
     }
+    await finishWalletRecords(organizationId, driverId);
 
     const existing = await findMovementByIdempotency(organizationId, idempotencyKey);
     if (existing) {
@@ -932,7 +544,7 @@ app.post(`${BASE}/write-off`, requireSettlementPerm("settlements.write_off"), as
     enforceCollectCap(owed, amount, false);
     const observedVersion = Number(periodDb.row_version) || 1;
 
-    const { movement, period } = await insertMovementAndDualWrite(c, {
+    const { movement, period } = await insertMovementAndDualWrite(moneyContext(c, organizationId), {
       organizationId,
       actorId: user.userId,
       kind: "write_off",
@@ -1082,6 +694,23 @@ app.post(`${BASE}/reverse`, requireSettlementPerm("settlements.reverse"), async 
       return c.json({ error: "ALREADY_REVERSED", message: "Movement is already void or is a reversal" }, 400);
     }
     const originalMeta = (original.metadata || {}) as Record<string, unknown>;
+    // One bank transfer is taken back whole, never one week of it.
+    const transferId = await transferOfMovement(organizationId, movementId);
+    if (transferId) {
+      const transfer = await loadTransfer(organizationId, transferId);
+      if (transfer.weeks.length > 1 || transfer.keptMinor > 0 || transfer.returnedMinor > 0) {
+        throw new SettlementCommandError(
+          "IN_TRANSFER",
+          "This payment is part of one bank transfer. Reverse the whole transfer.",
+          409,
+          { transfer },
+        );
+      }
+      const done = await reverseTransfer(moneyContext(c, organizationId), transferId, reason);
+      const week = transfer.weeks[0].week;
+      const period = await getDriverFinancialPeriodDetail(String(done.reversal?.driver_id || transfer.driverId), week);
+      return c.json({ success: true, movement: done.reversal ? mapMovement(done.reversal) : null, period: mapPeriod(period), transferId });
+    }
     if (originalMeta.legacyAudit === true) {
       return c.json({
         error: "LEGACY_AUDIT_RECORD",
@@ -1096,6 +725,7 @@ app.post(`${BASE}/reverse`, requireSettlementPerm("settlements.reverse"), async 
       : null;
 
     // Claim period lock before void + reverse insert (version observed now).
+    await finishWalletRecords(organizationId, driverId);
     const periodForLock = await loadPeriodDb(driverId, weekAnchor, organizationId);
     assertMovementAllowed({
       weekAnchor,
@@ -1110,8 +740,21 @@ app.post(`${BASE}/reverse`, requireSettlementPerm("settlements.reverse"), async 
     const observedVersion = Number(periodForLock?.row_version) || 1;
     await claimPeriodWriteLock(driverId, weekAnchor, organizationId, observedVersion);
 
+    // The bank line goes back to To review first; if it can't, nothing is reversed (F-08).
+    if (String(original.kind) === "pay") {
+      await releaseBankLinks({
+        orgId: organizationId,
+        linkType: "driver_payout",
+        linkIds: [movementId],
+        note: `The driver payout was reversed: ${reason}`,
+        actorId: user.userId,
+        actorName: user.email,
+        mustWork: true,
+      });
+    }
+
     // Mark original void (append-only: row stays, status flips).
-    await sb()
+    const { error: voidErr } = await sb()
       .from("settlement_movements")
       .update({
         status: "void",
@@ -1120,28 +763,11 @@ app.post(`${BASE}/reverse`, requireSettlementPerm("settlements.reverse"), async 
           voidedAt: new Date().toISOString(),
           voidReason: reason,
           voidedBy: user.userId,
+          walletPending: true,
         },
       })
       .eq("id", movementId);
-
-    // Dual-write: mark source KV tx so cash sync excludes it (no hard delete).
-    if (sourceTxId) {
-      const tx = await kv.get(`transaction:${sourceTxId}`);
-      if (tx && typeof tx === "object") {
-        const next = {
-          ...(tx as Record<string, unknown>),
-          status: "Reversed",
-          isReconciled: false,
-          metadata: {
-            ...(((tx as Record<string, unknown>).metadata as Record<string, unknown>) || {}),
-            reversedAt: new Date().toISOString(),
-            reverseReason: reason,
-            reversedBy: user.userId,
-          },
-        };
-        await kv.set(`transaction:${sourceTxId}`, stampOrg(next, c));
-      }
-    }
+    if (voidErr) throw new Error(voidErr.message);
 
     const reverseRow = buildMovementRow({
       organizationId,
@@ -1165,18 +791,8 @@ app.post(`${BASE}/reverse`, requireSettlementPerm("settlements.reverse"), async 
       .select("*")
       .single();
     if (insErr) throw new Error(insErr.message);
-    // Only once the reverse is saved does the bank line go back to review (RECON-02).
-    if (String(original.kind) === "collect") {
-      await releaseBankLinks({
-        orgId: organizationId,
-        linkType: "driver_payment",
-        linkIds: [movementId],
-        note: `The driver payment was reversed: ${reason}`,
-        actorId: user.userId,
-      });
-    }
-
-    await syncPeriodCashFromTransactions(driverId, weekAnchor);
+    // Its wallet record becomes Reversed and the week is worked out again.
+    await finishWalletRecords(organizationId, undefined, { ids: [movementId] });
     const period = await getDriverFinancialPeriodDetail(driverId, weekAnchor);
 
     return c.json({
@@ -1239,65 +855,26 @@ app.post(`${BASE}/verify`, requireSettlementPerm("settlements.pay"), async (c) =
       targetMovement = data as Record<string, unknown> | null;
     }
 
-    const txId =
-      (targetMovement?.source_transaction_id
-        ? String(targetMovement.source_transaction_id)
-        : null) ||
-      (sourceTransactionId || null);
-
-    if (txId) {
-      const tx = await kv.get(`transaction:${txId}`);
-      if (tx && typeof tx === "object") {
-        const next = {
-          ...(tx as Record<string, unknown>),
-          status: "Verified",
-          isReconciled: true,
-          metadata: {
-            ...(((tx as Record<string, unknown>).metadata as Record<string, unknown>) || {}),
-            verifiedAt: new Date().toISOString(),
-            verifiedBy: user.userId,
-            verifyNote: note || null,
-          },
-        };
-        await kv.set(`transaction:${txId}`, stampOrg(next, c));
-      }
-    }
-
     if (targetMovement?.id) {
-      await sb()
-        .from("settlement_movements")
-        .update({
-          status: "posted",
-          metadata: {
-            ...((targetMovement.metadata as Record<string, unknown>) || {}),
-            verifiedAt: new Date().toISOString(),
-            verifiedBy: user.userId,
-            verifyNote: note || null,
-          },
-        })
-        .eq("id", String(targetMovement.id));
+      // Every check and the week lock come before any change (F-02), and an unapproved payout is
+      // never cleared (F-03). One database save.
+      const cleared = await clearPayout(moneyContext(c, organizationId), {
+        movementId: String(targetMovement.id),
+        note,
+        idempotencyKey,
+      });
+      return c.json({ success: true, movement: mapMovement(cleared.movement), period: mapPeriod(cleared.period) });
     }
 
-    const driverId = targetMovement
-      ? String(targetMovement.driver_id)
-      : "";
-    const weekAnchor = targetMovement
-      ? String(targetMovement.period_anchor).slice(0, 10)
-      : "";
-
-    // Resolve driver/week from KV when no movement (legacy verify).
-    let resolvedDriver = driverId;
-    let resolvedWeek = weekAnchor;
-    if ((!resolvedDriver || !resolvedWeek) && txId) {
-      const tx = await kv.get(`transaction:${txId}`);
-      if (tx && typeof tx === "object") {
-        const t = tx as Record<string, unknown>;
-        const meta = (t.metadata as Record<string, unknown>) || {};
-        resolvedDriver = String(t.driverId || "");
-        resolvedWeek = String(meta.workPeriodStart || t.date || "").slice(0, 10);
-      }
+    // An old payout with only a wallet record: same order, checks first.
+    const txId = sourceTransactionId || null;
+    const oldTx = txId ? (await kv.get(`transaction:${txId}`)) as Record<string, unknown> | null : null;
+    if (!oldTx || typeof oldTx !== "object" || (oldTx.organizationId && String(oldTx.organizationId) !== organizationId)) {
+      return c.json({ error: "VERIFY_TARGET_INVALID", message: "That payout was not found." }, 404);
     }
-
+    const oldMeta = (oldTx.metadata as Record<string, unknown>) || {};
+    const resolvedDriver = String(oldTx.driverId || "");
+    const resolvedWeek = String(oldMeta.workPeriodStart || oldTx.date || "").slice(0, 10);
     if (!resolvedDriver || !/^\d{4}-\d{2}-\d{2}$/.test(resolvedWeek)) {
       return c.json({ error: "VERIFY_TARGET_INVALID", message: "Could not resolve driver/week for verify" }, 400);
     }
@@ -1316,15 +893,18 @@ app.post(`${BASE}/verify`, requireSettlementPerm("settlements.pay"), async (c) =
     const observedVersion = Number(periodForLock?.row_version) || 1;
     await claimPeriodWriteLock(resolvedDriver, resolvedWeek, organizationId, observedVersion);
 
-    const amountMinor = targetMovement
-      ? Number(targetMovement.amount_minor) || 0
-      : toMinor(
-        Math.abs(
-          Number(
-            ((await kv.get(`transaction:${txId}`)) as { amount?: number } | null)?.amount || 0,
-          ),
-        ),
-      );
+    await kv.set(`transaction:${txId}`, stampOrg({
+      ...oldTx,
+      status: "Verified",
+      isReconciled: true,
+      metadata: {
+        ...oldMeta,
+        verifiedAt: new Date().toISOString(),
+        verifiedBy: user.userId,
+        verifyNote: note || null,
+      },
+    }, c));
+    const amountMinor = toMinor(Math.abs(Number(oldTx.amount) || 0));
 
     const verifyRow = buildMovementRow({
       organizationId,
@@ -1332,15 +912,13 @@ app.post(`${BASE}/verify`, requireSettlementPerm("settlements.pay"), async (c) =
       periodAnchor: resolvedWeek,
       kind: "verify",
       amountMinor,
-      method: targetMovement?.method ? String(targetMovement.method) : null,
+      method: oldTx.paymentMethod ? String(oldTx.paymentMethod) : null,
       reason: note,
       actorId: user.userId,
       idempotencyKey,
       status: "posted",
       sourceTransactionId: txId,
-      metadata: {
-        verifiedMovementId: targetMovement?.id ? String(targetMovement.id) : null,
-      },
+      metadata: { verifiedMovementId: null },
     });
 
     const { data: inserted, error: insErr } = await sb()
@@ -1376,9 +954,12 @@ app.post(`${BASE}/runs`, requireSettlementPerm("settlements.pay"), async (c) => 
     const method = String(body.method || "Cash");
     const effectiveDate = body.effectiveDate
       ? String(body.effectiveDate).slice(0, 10)
-      : new Date().toISOString().slice(0, 10);
+      : jamaicaToday();
+    // The day the money moved, so each one is matched to its bank line. A day still to come is today.
+    const paidOn = /^\d{4}-\d{2}-\d{2}$/.test(effectiveDate) && effectiveDate <= jamaicaToday() ? effectiveDate : undefined;
     const rowsIn: unknown[] = Array.isArray(body.rows) ? body.rows : [];
     const runKind = String(body.kind || "pay") === "collect" ? "collect" : "pay";
+    const runReference = String(body.reference || "").trim() || undefined;
 
     if (!idempotencyKey) {
       return c.json({ error: "idempotencyKey is required" }, 400);
@@ -1408,6 +989,13 @@ app.post(`${BASE}/runs`, requireSettlementPerm("settlements.pay"), async (c) => 
       return c.json({ success: true, idempotent: true, run: existingRun, rows: runRows || [] });
     }
 
+    // Asked once for the whole batch, before anything is saved (rule 26).
+    const otherMoney = otherMoneyIds(body.otherMoney);
+    if (runKind === "collect") {
+      const drivers = [...new Set(rowsIn.map((x) => String((x as Record<string, unknown>)?.driverId || "").trim()).filter(Boolean))];
+      await assertNoticesAnswered(organizationId, drivers, otherMoney);
+    }
+
     const { data: run, error: runErr } = await sb()
       .from("settlement_runs")
       .insert({
@@ -1427,6 +1015,7 @@ app.post(`${BASE}/runs`, requireSettlementPerm("settlements.pay"), async (c) => 
     if (runErr) throw new Error(runErr.message);
 
     const outRows: Record<string, unknown>[] = [];
+    const savedIds: string[] = [];
     let posted = 0;
     let failed = 0;
 
@@ -1446,65 +1035,36 @@ app.post(`${BASE}/runs`, requireSettlementPerm("settlements.pay"), async (c) => 
         if (!driverId || !/^\d{4}-\d{2}-\d{2}$/.test(weekAnchor)) {
           throw new SettlementCommandError("INVALID_ROW", "driverId and weekAnchor required", 400);
         }
-        const periodDb = await loadPeriodDb(driverId, weekAnchor, organizationId);
-        if (!periodDb) {
-          throw new SettlementCommandError("PERIOD_NOT_FOUND", "Period not found", 404);
-        }
-        const settlementAmount = Number(periodDb.settlement_amount) || 0;
-        if (runKind === "pay") {
-          const residual = companyOwesResidual(settlementAmount);
-          assertExpectedOutstanding(residual, expectedOutstanding);
-          const settlementPaid = Number(periodDb.settlement_paid) || 0;
-          enforcePayCap(settlementPaid, settlementPaid + residual, amount);
-          const observedVersion = Number(periodDb.row_version) || 1;
-          const { movement } = await insertMovementAndDualWrite(c, {
-            organizationId,
-            actorId: user.userId,
-            kind: "pay",
+        const reason = raw.reason != null ? String(raw.reason).trim() || undefined : undefined;
+        // The same checks as one at a time: one waiting payout per week, and the approval limit (F-10).
+        const { movement } = runKind === "pay"
+          ? await recordPayout(moneyContext(c, organizationId), {
             driverId,
             weekAnchor,
             amount,
             method,
+            reference: runReference,
+            reason,
             idempotencyKey: rowKey,
-            expectedRowVersion: observedVersion,
-          });
-          movementId = String(movement.id);
-        } else {
-          // Batch collect = receipt-first + R6-04 soft guards (no unlock/period-ended hard block).
-          if (!(Number.isFinite(amount) && amount > 0.005)) {
-            throw new SettlementCommandError(
-              "INVALID_AMOUNT",
-              "Collection amount must be greater than zero",
-              400,
-            );
-          }
-          const settlementAmountCollect = Number(periodDb.settlement_amount) || 0;
-          const owedCollect = driverOwesResidual(settlementAmountCollect);
-          const rowReason = raw.reason != null ? String(raw.reason).trim() : "";
-          assertCashReceiptSoftGuards({
-            owed: owedCollect,
-            amount,
-            expectedOutstanding: Number.isFinite(expectedOutstanding)
-              ? expectedOutstanding
-              : undefined,
-            reason: rowReason || undefined,
-          });
-          const observedVersion = Number(periodDb.row_version) || 1;
-          const { movement } = await insertMovementAndDualWrite(c, {
-            organizationId,
-            actorId: user.userId,
-            kind: "collect",
+            skipRematch: true,
+            paidOn,
+            expectedOutstanding,
+          })
+          : await recordCollect(moneyContext(c, organizationId), {
             driverId,
             weekAnchor,
             amount,
             method,
-            reason: rowReason || undefined,
+            reference: runReference,
+            reason,
             idempotencyKey: rowKey,
-            expectedRowVersion: observedVersion,
-            isCashReceipt: true,
+            skipRematch: true,
+            paidOn,
+            expectedOutstanding: Number.isFinite(expectedOutstanding) ? expectedOutstanding : undefined,
+            otherMoney,
           });
-          movementId = String(movement.id);
-        }
+        movementId = String(movement.id);
+        savedIds.push(movementId);
         rowStatus = "posted";
         posted++;
       } catch (e) {
@@ -1528,6 +1088,8 @@ app.post(`${BASE}/runs`, requireSettlementPerm("settlements.pay"), async (c) => 
         .single();
       if (rr) outRows.push(rr as Record<string, unknown>);
     }
+
+    if (savedIds.length && method.trim().toLowerCase() !== "cash") await rematchBankLines(organizationId, savedIds);
 
     const finalStatus =
       failed === 0 ? "completed" : posted === 0 ? "failed" : "partial";
@@ -1611,8 +1173,12 @@ app.post(`${BASE}/:movementId/approve`, requireSettlementPerm("settlements.appro
       .maybeSingle();
     if (error) throw new Error(error.message);
     if (!movement) return c.json({ error: "MOVEMENT_NOT_FOUND" }, 404);
+    if (String(movement.approval_state) !== "pending" || String(movement.status) !== "pending") {
+      throw new SettlementCommandError("ALREADY_ANSWERED", "This payout was already answered. Refresh to see it.", 409);
+    }
 
     const driverId = String(movement.driver_id);
+    await finishWalletRecords(organizationId, driverId);
     const weekAnchor = String(movement.period_anchor).slice(0, 10);
     // Claim period before posting/voiding so approve cannot race a concurrent pay.
     const periodForLock = await loadPeriodDb(driverId, weekAnchor, organizationId);
@@ -1647,11 +1213,13 @@ app.post(`${BASE}/:movementId/approve`, requireSettlementPerm("settlements.appro
     const observedVersion = Number(periodForLock?.row_version) || 1;
     await claimPeriodWriteLock(driverId, weekAnchor, organizationId, observedVersion);
 
+    // An approved bank payout still waits for the bank, like a smaller one; only cash is paid at once (F-04).
+    const paidNow = String(movement.method || "").trim().toLowerCase() === "cash";
     const { data: updated, error: updErr } = await sb()
       .from("settlement_movements")
       .update({
         approval_state: decision,
-        status: decision === "approved" ? "posted" : "void",
+        status: decision === "rejected" ? "void" : paidNow ? "posted" : "pending",
         metadata: {
           ...((movement.metadata as Record<string, unknown>) || {}),
           approvalNote: note || null,
@@ -1662,15 +1230,19 @@ app.post(`${BASE}/:movementId/approve`, requireSettlementPerm("settlements.appro
         },
       })
       .eq("id", movementId)
+      .eq("approval_state", "pending")
       .select("*")
-      .single();
+      .maybeSingle();
     if (updErr) throw new Error(updErr.message);
+    if (!updated) {
+      throw new SettlementCommandError("ALREADY_ANSWERED", "This payout was already answered. Refresh to see it.", 409);
+    }
 
-    // If approved pending non-cash pay: mark dual-write tx Completed so sync clears it.
+    // Approved cash: its wallet record counts now.
     const txId = updated.source_transaction_id
       ? String(updated.source_transaction_id)
       : null;
-    if (txId && decision === "approved") {
+    if (txId && decision === "approved" && paidNow) {
       const tx = await kv.get(`transaction:${txId}`);
       if (tx && typeof tx === "object") {
         const next = {
@@ -1695,6 +1267,7 @@ app.post(`${BASE}/:movementId/approve`, requireSettlementPerm("settlements.appro
       }
     }
 
+    if (decision === "approved") await rematchBankLines(organizationId, [movementId]);
     const period = await getDriverFinancialPeriodDetail(driverId, weekAnchor);
     return c.json({
       success: true,
@@ -1718,6 +1291,7 @@ app.get(`${BASE}/queue`, requirePermission("transactions.view"), async (c) => {
         400,
       );
     }
+    await finishWalletRecordsQuietly(orgId);
     const view = (c.req.query("view") || "collect") as "collect" | "pay" | "reconciled";
     const groupBy = (c.req.query("groupBy") || "week") as "driver" | "week";
     const periodStart = c.req.query("periodStart") || c.req.query("weekFrom") || undefined;
@@ -2110,6 +1684,8 @@ app.get(`${BASE}/movements`, requirePermission("transactions.view"), async (c) =
     if (periodEnd) q = q.lte("period_anchor", periodEnd);
     if (kind && kind !== "all") q = q.eq("kind", kind);
     if (approvalState) q = q.eq("approval_state", approvalState);
+    // A payout reversed before anyone approved it keeps "pending": it is not waiting any more.
+    if (approvalState === "pending") q = q.eq("status", "pending");
 
     const { data, error } = await q;
     if (error) throw new Error(error.message);
@@ -2140,6 +1716,135 @@ app.get(`${BASE}/movements`, requirePermission("transactions.view"), async (c) =
       rows,
       page: { total: rows.length, hasMore: rows.length >= limit },
     });
+  } catch (e) {
+    return commandErrorResponse(c, e);
+  }
+});
+
+// ── Bank transfers from drivers (docs/plans/driver-bank-payments.md) ─────────
+const TRANSFERS = `${PAY_HTTP_PREFIX}/driver-payments`;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function transferId(c: Context): string {
+  const id = String(c.req.param("id") || "");
+  if (!UUID_RE.test(id)) throw new SettlementCommandError("PAYMENT_NOT_FOUND", "That driver payment was not found.", 404);
+  return id;
+}
+
+/** Money the company holds for drivers. */
+app.get(`${TRANSFERS}/kept`, requirePermission("transactions.view"), async (c) => {
+  try {
+    const orgOrResp = await requireOrgId(c);
+    if (typeof orgOrResp !== "string") return orgOrResp;
+    return c.json({ success: true, items: await listKeptMoney(orgOrResp, c.req.query("driverId") || undefined) });
+  } catch (e) {
+    return commandErrorResponse(c, e);
+  }
+});
+
+app.post(`${TRANSFERS}/:id/use-kept`, requireSettlementPerm("settlements.collect"), async (c) => {
+  try {
+    const orgOrResp = await requireOrgId(c);
+    if (typeof orgOrResp !== "string") return orgOrResp;
+    const body = await c.req.json().catch(() => ({}));
+    const result = await useKeptMoney(moneyContext(c, orgOrResp), transferId(c), {
+      week: String(body.weekAnchor || "").slice(0, 10),
+      amount: Number(body.amount),
+      seenKept: Number(body.seenKept),
+      owed: Number(body.expectedOutstanding),
+    });
+    return c.json({ success: true, ...result });
+  } catch (e) {
+    return commandErrorResponse(c, e);
+  }
+});
+
+app.post(`${TRANSFERS}/:id/given-back`, requireSettlementPerm("settlements.pay"), async (c) => {
+  try {
+    const orgOrResp = await requireOrgId(c);
+    if (typeof orgOrResp !== "string") return orgOrResp;
+    const ctx = moneyContext(c, orgOrResp);
+    const body = await c.req.json().catch(() => ({}));
+    const result = await driverMoney("give_back", {
+      org: orgOrResp,
+      actor: ctx.actorId,
+      paymentId: transferId(c),
+      amountMinor: toMinor(Number(body.amount)),
+      seenKeptMinor: toMinor(Number(body.seenKept)),
+      reason: String(body.reason || "").slice(0, 300),
+    });
+    return c.json({ success: true, kept: fromMinor(Number(result.keptMinor) || 0) });
+  } catch (e) {
+    return commandErrorResponse(c, e);
+  }
+});
+
+app.post(`${TRANSFERS}/:id/reverse`, requireSettlementPerm("settlements.reverse"), async (c) => {
+  try {
+    const orgOrResp = await requireOrgId(c);
+    if (typeof orgOrResp !== "string") return orgOrResp;
+    const body = await c.req.json().catch(() => ({}));
+    const { already } = await reverseTransfer(moneyContext(c, orgOrResp), transferId(c), String(body.reason || "").trim());
+    return c.json({ success: true, ...(already ? { idempotent: true } : {}) });
+  } catch (e) {
+    return commandErrorResponse(c, e);
+  }
+});
+
+// ── "I sent it" from drivers ─────────────────────────────────────────────────
+const NOTICES = `${PAY_HTTP_PREFIX}/driver-payment-notices`;
+
+/** Waiting messages, the account they paid into, and whether that account changed lately. */
+app.get(NOTICES, requireSettlementPerm("settlements.collect"), async (c) => {
+  try {
+    const orgOrResp = await requireOrgId(c);
+    if (typeof orgOrResp !== "string") return orgOrResp;
+    const [items, into, accountChange] = await Promise.all([listNotices(orgOrResp), payAccountLabel(orgOrResp), payAccountChange(orgOrResp)]);
+    return c.json({ success: true, items, into, accountChange });
+  } catch (e) {
+    return commandErrorResponse(c, e);
+  }
+});
+
+app.get(`${NOTICES}/:id`, requireSettlementPerm("settlements.collect"), async (c) => {
+  try {
+    const orgOrResp = await requireOrgId(c);
+    if (typeof orgOrResp !== "string") return orgOrResp;
+    return c.json({ success: true, ...(await noticeNow(orgOrResp, c.req.param("id") || "")) });
+  } catch (e) {
+    return commandErrorResponse(c, e);
+  }
+});
+
+app.post(`${NOTICES}/:id/received`, requireSettlementPerm("settlements.collect"), async (c) => {
+  try {
+    const orgOrResp = await requireOrgId(c);
+    if (typeof orgOrResp !== "string") return orgOrResp;
+    const body = await c.req.json().catch(() => ({}));
+    const weeks = Array.isArray(body.weeks) ? (body.weeks as Record<string, unknown>[]) : [];
+    const r = await receiveNotice(moneyContext(c, orgOrResp), c.req.param("id") || "", {
+      amount: Number(body.amount),
+      kept: Number(body.kept || 0),
+      weeks: weeks.map((w) => ({
+        week: String(w?.week || "").slice(0, 10),
+        amount: Number(w?.amount),
+        owed: Number(w?.owed),
+        rowVersion: w?.rowVersion == null ? undefined : Number(w.rowVersion),
+      })),
+    });
+    return c.json({ success: true, paymentId: r.paymentId, ...(r.caughtUp ? {} : { updating: true }) });
+  } catch (e) {
+    return commandErrorResponse(c, e);
+  }
+});
+
+app.post(`${NOTICES}/:id/not-received`, requireSettlementPerm("settlements.collect"), async (c) => {
+  try {
+    const orgOrResp = await requireOrgId(c);
+    if (typeof orgOrResp !== "string") return orgOrResp;
+    const body = await c.req.json().catch(() => ({}));
+    await declineNotice(moneyContext(c, orgOrResp), c.req.param("id") || "", String(body.reason || ""));
+    return c.json({ success: true });
   } catch (e) {
     return commandErrorResponse(c, e);
   }

@@ -1,7 +1,7 @@
 {
   "slug": "fleet-pay",
-  "generatedAt": "2026-12-23T13:57:11.035Z",
-  "routeCount": 43,
+  "generatedAt": "2026-12-26T14:00:21.038Z",
+  "routeCount": 50,
   "routes": [
     "GET ${BASE}/:anchor",
     "GET ${BASE}/approval-settings",
@@ -18,6 +18,8 @@
     "GET ${BASE}/runs/:runId",
     "GET ${BASE}/settlement-paid",
     "GET ${BASE}/verify-parity",
+    "GET ${NOTICES}/:id",
+    "GET ${TRANSFERS}/kept",
     "GET /health",
     "GET /ping",
     "GET /ready",
@@ -45,6 +47,11 @@
     "POST ${BASE}/settle-from-balance",
     "POST ${BASE}/verify",
     "POST ${BASE}/write-off",
+    "POST ${NOTICES}/:id/not-received",
+    "POST ${NOTICES}/:id/received",
+    "POST ${TRANSFERS}/:id/given-back",
+    "POST ${TRANSFERS}/:id/reverse",
+    "POST ${TRANSFERS}/:id/use-kept",
     "POST /internal/seal-earnings-week"
   ]
 }

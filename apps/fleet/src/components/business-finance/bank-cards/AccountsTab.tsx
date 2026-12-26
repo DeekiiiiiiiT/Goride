@@ -6,7 +6,7 @@
 import React from 'react';
 import { toast } from 'sonner';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { MoreVertical, Pencil, Plus, Power, Trash2 } from 'lucide-react';
+import { Landmark, MoreVertical, Pencil, Plus, Power, Trash2 } from 'lucide-react';
 import { api } from '../../../services/api';
 import { bankCardsService, type MoneyAccount, type StatementRule } from '../../../services/bankCardsService';
 import { useAuth } from '../../auth/AuthContext';
@@ -15,7 +15,8 @@ import { dayLabel } from '../simple/bfUi';
 import { ConfirmPopup, DiscardChangesPopup } from '../bfLook';
 import { useRules } from './bankCardsData';
 import { accountKindLabel, accountLong, errText } from './bcParts';
-import { BcStep, LoadError, SelectBox, SkeletonRows, bc, btn, choiceCls, headingFont, helpCls, inputCls, labelCls, rowBtn } from './bcLook';
+import { NoPayAccount, PaymentDetails } from './PaymentDetails';
+import { BcChip, BcStep, LoadError, SelectBox, SkeletonRows, bc, btn, choiceCls, headingFont, helpCls, inputCls, labelCls, rowBtn } from './bcLook';
 import { PhoneHelp, usePhoneFrame } from '../../phone/PhoneFrame';
 import { usePhoneSections } from '../../phone/PhoneSections';
 import { PhoneActionSheet } from '../../drivers/look/PhoneActionSheet';
@@ -54,6 +55,7 @@ export function AccountsTab({
     { id: 'ids', label: 'Company IDs' },
   ]);
   const [menu, setMenu] = React.useState<MoneyAccount | null>(null);
+  const [details, setDetails] = React.useState<MoneyAccount | null>(null);
   const [busyId, setBusyId] = React.useState<string | null>(null);
   const [deleteRule, setDeleteRule] = React.useState<StatementRule | null>(null);
   const byId = new Map(accounts.map((a) => [a.id, a]));
@@ -86,6 +88,7 @@ export function AccountsTab({
     <div className="space-y-6">
       {parts.strip}
       {help ? <PhoneHelp text={help} /> : null}
+      {!loading && !error && accounts.length && parts.show('accounts') ? <NoPayAccount accounts={accounts} onOpen={setDetails} onAdd={onAdd} /> : null}
       <section hidden={!parts.show('accounts')} className="space-y-3 lg:space-y-0 lg:overflow-hidden lg:rounded-[24px] lg:border lg:border-[#eef0f6] lg:bg-white lg:shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] lg:dark:border-slate-800 lg:dark:bg-slate-900">
         <div className={cn('flex items-center justify-between gap-3 max-md:hidden lg:border-b lg:px-6 lg:py-4', bc.line)}>
           <h2 className={bc.h2} style={headingFont}>
@@ -124,6 +127,7 @@ export function AccountsTab({
                       {a.last4 ? ` ••${a.last4}` : ''} · {a.bankName}
                       <br />
                       {payer ? `Paid from ${accountLong(payer)}` : a.statementUpTo ? `Statement up to ${dayLabel(a.statementUpTo)}` : 'No statement yet'}
+                      {a.driversPayHere ? <span className="mt-1.5 block"><BcChip tone="emerald" testId="pay-here-chip">Drivers pay here</BcChip></span> : null}
                     </>
                   }
                   openLabel={`Edit ${a.nickname}`}
@@ -156,6 +160,7 @@ export function AccountsTab({
                     <p className={cn('text-[17px] font-semibold lg:text-[15px]', bc.ink)}>
                       {a.nickname}
                       {!a.isActive ? <span className={cn('ml-2 font-normal', bc.small, bc.muted)}>(off)</span> : null}
+                      {a.driversPayHere ? <BcChip tone="emerald" className="ml-3 align-middle" testId="pay-here-chip">Drivers pay here</BcChip> : null}
                     </p>
                     <p className={cn(bc.small, bc.muted)}>
                       {accountKindLabel(a)}
@@ -167,6 +172,11 @@ export function AccountsTab({
                   </div>
                   {canEdit ? (
                     <div className="grid grid-cols-2 gap-3 lg:flex lg:gap-2">
+                      {a.kind === 'bank' ? (
+                        <button type="button" className={cn(rowBtn.secondary, 'max-lg:col-span-2')} onClick={() => setDetails(a)}>
+                          Payment details
+                        </button>
+                      ) : null}
                       <button type="button" className={rowBtn.secondary} onClick={() => onEdit(a)}>
                         Edit
                       </button>
@@ -242,12 +252,26 @@ export function AccountsTab({
         actions={
           menu
             ? [
+                ...(menu.kind === 'bank'
+                  ? [{ key: 'details', label: 'Payment details', icon: <Landmark className="h-5 w-5" />, tint: 'bg-emerald-100 text-emerald-700', onSelect: () => setDetails(menu) }]
+                  : []),
                 { key: 'edit', label: 'Edit', icon: <Pencil className="h-5 w-5" />, tint: 'bg-indigo-100 text-indigo-600', onSelect: () => onEdit(menu) },
                 { key: 'toggle', label: menu.isActive ? 'Turn off' : 'Turn on', icon: <Power className="h-5 w-5" />, onSelect: () => void toggle(menu) },
               ]
             : []
         }
       />
+
+      {details ? (
+        <PaymentDetails
+          account={details}
+          onClose={() => setDetails(null)}
+          onSaved={() => {
+            setDetails(null);
+            onChanged();
+          }}
+        />
+      ) : null}
 
       {deleteRule ? (
         <DeleteRuleDialog
@@ -498,6 +522,7 @@ export function AccountDialog({
                 id="bc-acct-last4"
                 inputMode="numeric"
                 value={last4}
+                disabled={editing?.detailsSet === true}
                 aria-invalid={!last4Ok}
                 aria-describedby="bc-acct-last4-help"
                 onChange={(e) => setLast4(e.target.value.replace(/\D/g, '').slice(0, 4))}
@@ -505,7 +530,7 @@ export function AccountDialog({
               />
             </div>
           </div>
-          <p id="bc-acct-last4-help" className={cn(helpCls, '-mt-2')}>Only the last four. Never the full card number.</p>
+          <p id="bc-acct-last4-help" className={cn(helpCls, '-mt-2')}>{editing?.detailsSet ? 'The last four come from the payment details.' : 'Only the last four. Never the full card number.'}</p>
           {what === 'credit' ? (
             <div>
               <label htmlFor="bc-acct-paid" className={labelCls}>Paid from</label>

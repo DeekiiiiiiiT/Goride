@@ -1,0 +1,95 @@
+ROAM FLEET — DRIVER BANK PAYMENTS — PHONE (APP) — 7 SCREENS
+
+HOW TO USE THIS FILE
+- Start a new Stitch project. First paste: down to END OF FIRST PASTE. Then one SCREEN block at a time. Never paste the last section.
+
+==================== FIRST PASTE ====================
+
+Roam Fleet - Driver bank payments (phone, 390 wide):
+
+Roam Fleet is the app a Jamaican fleet owner uses to run their cars, drivers and money. Drivers send what they owe to the company's bank account, and the fleet pays drivers by transfer. The uploaded bank statement finds both. These screens sit inside the existing Bank & Cards and Week Reconciliation pages. They must feel like the best modern banking apps: effortless, bright, premium, big clear amounts, generous white space. Built with phone parts (cards, bottom sheets, full-width buttons), never a squeezed desktop. Every screen is tall enough to show everything, with no inner scrolling. Draw only the screens asked for in this message.
+
+BRAND IDENTITY
+
+- Canvas: #f7f8fc with a soft colour wash across the top 280px from periwinkle #e0e7ff through sky #e0f2fe to blush #fce7f3, fading into the canvas, and a soft violet #8b5cf6 glow at 10% top right.
+- Cards: pure white, 24px rounded, 1px #eef0f6 border, soft colourful shadow 0 20px 40px -20px rgba(79,70,229,0.25), 20px padding, 20px between cards. Inner panels are light lavender #f5f6fe with 16px corners.
+- Primary: the "Roam dusk" gradient from electric indigo #4f46e5 to bright sky #0ea5e9, for the one main button, the selected tab and key numbers, with a soft glow. Headings #0b1026. Body #475569. Small print #64748b. Lines #e9ecf5.
+- Status colours: emerald text #047857 on #d1fae5; amber #b45309 on #fef3c7; rose #be123c on #ffe4e6; neutral #334155 on #f1f5f9. Every chip has a dot and a word.
+- Type: Plus Jakarta Sans for headings and every number, with tabular figures; Inter for body. Page title 22px extra bold; card title 17px bold; body 15px; small print 13px, never below 12px.
+- Frame: a 64px white top bar with the page title at the left, two 44px bell buttons with small red counts "2" and "4", and a 40px gradient avatar "MB". A floating white bottom bar, 20px rounded with soft shadow, holds Dashboard, Drivers, Vehicles and More; More is the selected Roam dusk pill.
+- Buttons: 52px tall, 14px rounded, full-width where they are the main action. Primary = Roam dusk gradient with white text. Secondary = white with a 1.5px #d7dbe8 border. Never two primary buttons on one screen or sheet.
+- Bottom sheets: white, 28px top corners, a grey grab handle, 24px side padding, over a soft blurred ink scrim, buttons stacked full-width at the bottom.
+- Icons: rounded Material Symbols outline, often in a 40px soft-tinted circle.
+- NO PICTURES: no people, faces, hands or human figures anywhere. No generated pictures of cars or anything else. Any picture spot is a plain light-grey #eef0f5 rounded box with a small outline icon. Avatars are initials only.
+- Sample data (use exactly): today is Tuesday 22 December 2026, Jamaica. Fleet "Island Star Fleet Ltd", signed in Marcia Bennett (MB), Owner. Drivers: Andre Campbell (AC, violet to pink avatar), Tanya Brown (TB, sky to teal avatar), Devon Clarke (DC, amber to rose avatar). Weeks: "Mon 7 – Sun 13 Dec", "Mon 14 – Sun 20 Dec". Bank account: "Main account", Sagicor Bank, ••4821. Money is always J$ with commas and two decimals. Dates read "Mon 21 Dec". Never write a weekday, amount or name that is not given.
+
+DESIGN PRINCIPLES
+- One job per screen, one main button. Little text: no explaining sentences beyond the ones written in the screen; a small round (i) button where one is named.
+- Every button looks like a button, never an underlined link. Plain short words, no codes, no ids.
+- One view per screen. Draw only what the screen names; never add sections, tabs, buttons or states.
+
+
+SCREEN 1: PAYMENT DETAILS
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. Phone, 390px wide, light mode, tall enough to show everything, no inner scrolling. No people, no generated pictures.
+Full-screen form step. Top bar: 48px round back arrow at the left, title "Payment details". Under it 13px slate "Main account · Sagicor Bank". One white card with stacked fields, label above each: "Name on account" Island Star Fleet Ltd; "Bank" Sagicor Bank, grey read-only with a lock icon; "Branch" Half Way Tree; "Account number" 0012344821; "Account number again" 0012344821 with a green tick inside; "Type" two-part switch Savings / Chequing, Chequing selected. Then a lavender row "Drivers pay into this account" with the switch on. A secondary full-width button "See what drivers see" with an eye icon. Stuck to the bottom: full-width primary "Save". No bottom navigation bar on this screen.
+
+
+SCREEN 2: PAYMENT PANEL, MONEY IN, SUGGESTED
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. Phone, 390px wide, light mode, tall enough to show everything, no inner scrolling. No people, no generated pictures.
+Full-screen white step (not a card in a card). A secondary "Close" button at the top left. The decision buttons are stuck to the bottom of the screen, full width, stacked. Top: 13px slate "Tue 22 Dec · Main account ••4821", "Transfer from A Campbell" 20px bold, big emerald "+J$3,000.00", indigo chip "Suggested" with a sparkle icon.
+Lavender 16px panel: avatar "AC", "Payment from Andre Campbell"; three small wrapping chips "Same amount", "Name on the transfer", "Said they sent it Mon 21 Dec"; two rows: "Mon 7 – Sun 13 Dec" J$2,000.00 chip "Paid off"; "Mon 14 – Sun 20 Dec" J$1,000.00 chip "J$1,450.75 left"; bold "Total" J$3,000.00.
+Small heading "Also matches", one card: avatar TB, "Tanya Brown", "Owes J$3,000.00", chip "Only the amount matches", secondary button "Link this".
+Stuck at the bottom: primary "Confirm", then a row of two secondary buttons "Change weeks" and "Not this one". No bottom navigation bar.
+
+==================== END OF FIRST PASTE ====================
+
+
+SCREEN 3: PAYMENT PANEL, MONEY OUT, PAYOUT SUGGESTED
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. Phone, 390px wide, light mode, tall enough to show everything, no inner scrolling. No people, no generated pictures.
+Full-screen white step (not a card in a card). A secondary "Close" button at the top left. The decision buttons are stuck to the bottom of the screen, full width, stacked. Top: 13px slate "Fri 18 Dec · Main account ••4821", "Transfer to Tanya Brown" 20px bold, big ink "−J$18,450.00" (not red), indigo chip "Suggested".
+Lavender panel: avatar "TB", "Payout to Tanya Brown", amber chip "Waiting for the bank"; rows "Week" Mon 7 – Sun 13 Dec, "Logged" Thu 17 Dec, "Reference" TRF 20418, "Amount" J$18,450.00; chips "Same amount", "Name on the transfer".
+Slim emerald line with a tick icon "Confirming also marks this payout cleared."
+Stuck at the bottom: primary "Link and mark cleared", then secondary "Not this one". No bottom navigation bar.
+
+
+SCREEN 4: A DRIVER PAID ME, LOG IT NOW
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. Phone, 390px wide, light mode, tall enough to show everything, no inner scrolling. No people, no generated pictures.
+Full-screen step. Top bar: 48px round back arrow, title "A driver paid me". Under it 13px slate "+J$5,000.00 · Tue 22 Dec".
+"Driver" select 56px tall with avatar AC, "Andre Campbell", "Owes J$4,351.89" in amber.
+Small heading "Which weeks". Two white cards: "Mon 7 – Sun 13 Dec", "Owes J$2,000.00", full-width money input J$ 2,000.00; "Mon 14 – Sun 20 Dec", "Owes J$2,450.75", input J$ 2,450.75.
+Sky-tinted row with a piggy bank outline icon "Kept for the next week" J$549.25 and a small (i).
+Stuck at the bottom: a thin line "Left over J$0.00" in emerald with a tick, then full-width primary "Log it and link". No bottom navigation bar.
+
+
+SCREEN 5: NOT SEEN IN THE BANK
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. Phone, 390px wide, light mode, tall enough to show everything, no inner scrolling. No people, no generated pictures.
+Full-screen page. Top bar: 48px round back arrow, title "Not seen in the bank", small round (i) at the right. A fixed three-part switch: "All 3" selected, "From drivers 1", "To drivers 2".
+Three white cards, 20px padding. Each: avatar and name at the left, amount at the right in 17px bold; second line in 13px slate; a days chip; then two equal secondary buttons side by side "Find it" and "Open week".
+1. AC Andre Campbell, J$4,200.00, "From driver · Mon 16 Nov", amber chip "36 days".
+2. TB Tanya Brown, J$12,600.00, "To driver · Mon 9 Nov", amber chip "43 days".
+3. DC Devon Clarke, J$9,875.50, "To driver · Mon 21 Sep", rose chip "92 days".
+No primary button. No bottom navigation bar.
+
+
+SCREEN 6: CHECK PAYMENT
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. Phone, 390px wide, light mode, tall enough to show everything, no inner scrolling. No people, no generated pictures.
+White bottom sheet with 28px top corners and a grab handle, covering most of the screen, over the Week Reconciliation page dimmed behind a soft blurred ink scrim. Title "Check payment" with a 44px round X at the right. Row: avatar AC, "Andre Campbell", 13px slate "Says they sent it Mon 21 Dec".
+Big "J$2,450.75" 32px extra bold. Lavender panel with rows "Week" Mon 14 – Sun 20 Dec; "Owes now" J$2,450.75; "Reference" ANDRE47; "Into" Main account ••4821.
+A compact 72px row: light grey rounded box with a receipt outline icon, "Bank receipt", secondary button "Open".
+Slim sky line with a phone icon: "Look in your bank app first."
+At the bottom: full-width primary "Money received", then full-width secondary with rose border and rose text "Not received".
+
+
+SCREEN 7: PAY DRIVER BY BANK TRANSFER
+Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. Phone, 390px wide, light mode, tall enough to show everything, no inner scrolling. No people, no generated pictures.
+Full-screen form step. Top bar: 48px round back arrow, title "Pay driver", 13px slate "Step 1 of 2" at the right.
+Lavender row: "Mon 14 – Sun 20 Dec", "Fleet owes: J$18,450.00" in indigo.
+"Amount" J$ 18,450.00. "Method" select Bank transfer.
+The NEW account card, white with a 1.5px indigo border: "Tanya Brown's account", amber chip "Changed Sun 20 Dec"; rows "Name" Tanya Brown, "Bank" NCB, Portmore, "Type" Savings; "Account number" 3540017790 in 20px bold with a 48px secondary "Copy" button; a ticked 24px checkbox "I checked this with the driver".
+"Reference" TRF 20418. "Effective date" Tue 22 Dec 2026.
+Stuck at the bottom: full-width primary "Continue". No bottom navigation bar.
+
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+Plan: docs/plans/driver-bank-payments.md §6. Screens map to F2, F3 in, F3 out, F5, F9, F12, F14. Loading, empty, error, offline use Fleet's shared states. F1, F4, F6, F7, F8, F10, F11, F11a, F13, F15, F16 are small changes in the present look, no drawing.

@@ -57,11 +57,12 @@ function mode(): "shadow" | "live" {
 
 function unitQuery(
   msg: UnitMessage,
+  columns: string,
 ) {
   const weekKey = String(msg.weekKey || "").slice(0, 10);
   let query = recon()
     .from("projection_state")
-    .select("attempts")
+    .select(columns)
     .eq("organization_id", String(msg.organizationId || ""))
     .eq("unit_kind", String(msg.unitKind || ""))
     .eq("week_key", weekKey);
@@ -71,7 +72,7 @@ function unitQuery(
 }
 
 async function bumpFailure(msg: UnitMessage, error: string): Promise<"pending" | "failed"> {
-  const { data } = await unitQuery(msg).maybeSingle();
+  const { data } = await unitQuery(msg, "attempts").maybeSingle();
   const attempts = Number((data as { attempts?: number } | null)?.attempts || 0) + 1;
   const status = nextAttemptStatus(attempts);
   let update = recon()
@@ -91,22 +92,38 @@ async function bumpFailure(msg: UnitMessage, error: string): Promise<"pending" |
   return status;
 }
 
-async function markFresh(msg: UnitMessage, inputsHash: string): Promise<void> {
-  let update = recon()
-    .from("projection_state")
-    .update({
-      status: "fresh",
-      inputs_hash: inputsHash,
-      computed_at: new Date().toISOString(),
-      last_error: null,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("organization_id", msg.organizationId)
-    .eq("unit_kind", msg.unitKind)
-    .eq("week_key", String(msg.weekKey || "").slice(0, 10));
-  update = msg.driverId ? update.eq("driver_id", msg.driverId) : update.is("driver_id", null);
-  update = msg.vehicleId ? update.eq("vehicle_id", msg.vehicleId) : update.is("vehicle_id", null);
-  await update;
+/**
+ * The unit's change stamp. Read it BEFORE any facts: a change saved after this moves the stamp, and
+ * finishUnit then queues the unit again.
+ */
+async function readTouch(msg: UnitMessage): Promise<number | null> {
+  const { data, error } = await unitQuery(msg, "touch_xid").maybeSingle();
+  if (error) throw new Error(`week unit read failed: ${error.message}`);
+  return (data as { touch_xid?: number | null } | null)?.touch_xid ?? null;
+}
+
+/** Marks the unit fresh, or queues it again when something changed since `touch` was read. */
+async function finishUnit(msg: UnitMessage, touch: number | null, inputsHash: string): Promise<void> {
+  const { data: fresh, error } = await recon().rpc("complete_unit", {
+    p_org: msg.organizationId,
+    p_kind: msg.unitKind,
+    p_week: String(msg.weekKey || "").slice(0, 10),
+    p_driver: msg.driverId || null,
+    p_vehicle: msg.vehicleId || null,
+    p_touch_xid: touch,
+    p_inputs_hash: inputsHash,
+    p_reason: msg.reason ?? null,
+  });
+  if (error) throw new Error(`week unit finish failed: ${error.message}`);
+  if (fresh === false) {
+    logReconPhase("unit_changed_during_calculation", Date.now(), {
+      orgId: msg.organizationId,
+      weekKey: msg.weekKey,
+      unitKind: msg.unitKind,
+      driverId: msg.driverId,
+      vehicleId: msg.vehicleId,
+    });
+  }
 }
 
 async function enqueueUnit(
@@ -176,7 +193,7 @@ async function syncShadowMoney(opts: {
   }
 }
 
-async function processVehicle(msg: UnitMessage): Promise<void> {
+async function processVehicle(msg: UnitMessage, touch: number | null): Promise<void> {
   const orgId = String(msg.organizationId || "");
   const weekKey = String(msg.weekKey || "").slice(0, 10);
   const vehicleId = String(msg.vehicleId || "");
@@ -225,10 +242,10 @@ async function processVehicle(msg: UnitMessage): Promise<void> {
     payload: { reports: prepared.reports, totalSpend: prepared.totalSpend },
     computed_at: new Date().toISOString(),
   }, { onConflict: "organization_id,week_key,vehicle_id" });
-  await markFresh(msg, hash);
+  await finishUnit(msg, touch, hash);
 }
 
-async function processDriver(msg: UnitMessage): Promise<void> {
+async function processDriver(msg: UnitMessage, touch: number | null): Promise<void> {
   const orgId = String(msg.organizationId || "");
   const weekKey = String(msg.weekKey || "").slice(0, 10);
   const driverId = String(msg.driverId || "");
@@ -265,10 +282,10 @@ async function processDriver(msg: UnitMessage): Promise<void> {
     computed_at: new Date().toISOString(),
   }, { onConflict: "organization_id,week_key,driver_id" });
   await writeDriverWeekBlockers(orgId, weekKey, driverId, "rideshare");
-  await markFresh(msg, hash);
+  await finishUnit(msg, touch, hash);
 }
 
-async function processCourier(msg: UnitMessage): Promise<void> {
+async function processCourier(msg: UnitMessage, touch: number | null): Promise<void> {
   const orgId = String(msg.organizationId || "");
   const weekKey = String(msg.weekKey || "").slice(0, 10);
   const courierId = String(msg.driverId || "");
@@ -313,13 +330,14 @@ async function processCourier(msg: UnitMessage): Promise<void> {
     computed_at: new Date().toISOString(),
   }, { onConflict: "organization_id,week_key,courier_id" });
   await writeDriverWeekBlockers(orgId, weekKey, courierId, "rush_delivery");
-  await markFresh(msg, hash);
+  await finishUnit(msg, touch, hash);
 }
 
 async function processOne(msg: UnitMessage): Promise<void> {
-  if (msg.unitKind === "vehicle_week") return processVehicle(msg);
-  if (msg.unitKind === "courier_week") return processCourier(msg);
-  return processDriver(msg);
+  const touch = await readTouch(msg);
+  if (msg.unitKind === "vehicle_week") return processVehicle(msg, touch);
+  if (msg.unitKind === "courier_week") return processCourier(msg, touch);
+  return processDriver(msg, touch);
 }
 
 type DeskTouch = {
@@ -534,7 +552,11 @@ export async function processReconQueueBatch(qty = 1): Promise<{ processed: numb
   }
   let processed = 0;
   const touched: DeskTouch[] = [];
-  for (const row of (data ?? []) as Array<{ msg_id: number; message: UnitMessage; enqueued_at?: string | null }>) {
+  // The queue hands a batch over in no set order. Oldest first: a courier week is queued after the driver
+  // week it is worked out from.
+  const rows = ((data ?? []) as Array<{ msg_id: number; message: UnitMessage; enqueued_at?: string | null }>)
+    .sort((a, b) => a.msg_id - b.msg_id);
+  for (const row of rows) {
     const message = row.message || {};
     if (message.unitKind === "week_desk") {
       const line = message.serviceLine === "rush_delivery" ? "rush_delivery" : "rideshare";

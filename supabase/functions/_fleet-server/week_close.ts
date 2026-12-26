@@ -13,6 +13,7 @@
  * If the freeze RPC fails after seals, use retryFreezeWeek — do not claim the
  * whole close was a single transaction.
  */
+import { finishWalletRecords } from "./settlement_money_actions.ts";
 import { getServiceClient } from "./service_client.ts";
 import { payOddResults, type OddPayResult } from "../../../packages/finance-core/src/payOddResults.ts";
 import {
@@ -1798,6 +1799,9 @@ export async function prepareWeekClose(
     throw e;
   }
 
+  // Payments whose week was not worked out again after they were saved are finished first.
+  await finishWalletRecords(orgId, undefined, { week });
+
   // C-3: mutual exclusion — skip when caller (closeWeek) already holds the lock.
   const manageLock = !opts?.skipCloseLock;
   if (manageLock) {
@@ -2013,6 +2017,8 @@ export async function closeWeek(
     }
     throw e;
   }
+
+  await finishWalletRecords(orgId, undefined, { week });
 
   // C-3: one close/sync at a time per org-week.
   const claimed = await tryClaimWeekCloseLock(orgId, week, actorId, undefined, serviceLine);

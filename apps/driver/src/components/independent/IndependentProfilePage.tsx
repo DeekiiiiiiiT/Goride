@@ -12,6 +12,7 @@ import { useDriverProfileExtras } from '../../hooks/useDriverProfileExtras';
 import { api } from '../../services/api';
 import { claimDriverRoamTag } from '../../lib/driverRoamTagService';
 import { buildProfileDocuments, documentsSummary } from './profileDocuments';
+import { useMyBankAccount } from '../../hooks/useMyBankAccount';
 import { useSavedInvites, useSavedRoamTag } from '../../hooks/useSavedProfileBits';
 import { SavedCopyNote } from '../offline/SavedCopyNote';
 import { InfoTip } from '../cockpit/InfoTip';
@@ -136,6 +137,18 @@ export function IndependentProfilePage({ onNavigate }: Props) {
       ? 'No vehicle assigned'
       : 'Needs signal';
 
+  // A fleet driver's account lives in its own private place; the last 4 digits only.
+  const bank = useMyBankAccount();
+  const bankLine = needsSignal
+    ? 'Needs signal'
+    : bank.query.isLoading
+      ? ''
+      : bank.query.isError
+        ? "Couldn't load"
+        : bank.account
+          ? `••${bank.account.last4 ?? ''}`
+          : 'Add to get paid';
+
   const loading = driverLoading || extrasLoading;
   const tagText = roamTagDraft.replace(/^@+/, '');
 
@@ -193,6 +206,7 @@ export function IndependentProfilePage({ onNavigate }: Props) {
         </Row>
         <Row label="Documents" value={loading ? '' : docSummary} onClick={() => onNavigate('documents')} />
         <Row label="My Vehicle" value={loading ? '' : vehicleLine} onClick={() => onNavigate('vehicle')} />
+        {isFleetDriver ? <Row label="Bank account" value={bankLine} onClick={() => onNavigate('my-bank')} /> : null}
         <Row label="Personal information" onClick={() => setPersonalOpen(true)} />
       </section>
 
@@ -277,6 +291,7 @@ export function IndependentProfilePage({ onNavigate }: Props) {
         email={driverRecord?.email || user?.email || ''}
         phone={(driverRecord?.phone as string) || '—'}
         driverId={idShort}
+        withBank={!isFleetDriver}
       />
     </Screen>
   );
@@ -289,6 +304,7 @@ function PersonalInfoSheet({
   email,
   phone,
   driverId,
+  withBank,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -296,6 +312,8 @@ function PersonalInfoSheet({
   email: string;
   phone: string;
   driverId: string;
+  /** Independent drivers only; a fleet driver has the Bank account row. */
+  withBank: boolean;
 }) {
   const [bankInfo, setBankInfo] = useState({
     accountName: '',
@@ -306,7 +324,8 @@ function PersonalInfoSheet({
   });
   const [hasSavedBankInfo, setHasSavedBankInfo] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [tab, setTab] = useState<'details' | 'bank'>('details');
+  const [picked, setTab] = useState<'details' | 'bank'>('details');
+  const tab = withBank ? picked : 'details';
   const { driverRecord } = useCurrentDriver();
   // G3-16: bank details are saved only with signal and never kept on the phone.
   const needsSignal = useNeedsSignal();
@@ -371,7 +390,7 @@ function PersonalInfoSheet({
         </>
       }
     >
-      <div className="mb-4">
+      {withBank ? <div className="mb-4">
         <ScreenTabs
           label="Personal information"
           idBase="personal"
@@ -382,7 +401,7 @@ function PersonalInfoSheet({
           value={tab}
           onChange={setTab}
         />
-      </div>
+      </div> : null}
       <TabPanel idBase="personal" tab={tab}>
         {tab === 'details' ? (
         <div>

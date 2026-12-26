@@ -41,7 +41,6 @@ export type DriverRosterRow = {
   avatarUrl?: string;
   organizationId?: string;
   tier?: string;
-  bankInfo?: unknown;
   /** Workforce lines — used to keep courier-only out of the Drivers tab. */
   serviceLines?: Array<"rideshare" | "rush_delivery">;
   /** True when licenseExpiry (UTC YYYY-MM-DD) is before today. */
@@ -440,7 +439,6 @@ export async function handleDriversRoster(c: Context) {
         avatarUrl: asStr(d.avatarUrl) || undefined,
         organizationId: asStr(d.organizationId) || undefined,
         tier: asStr(d.tier) || undefined,
-        bankInfo: d.bankInfo,
         ...(serviceLines ? { serviceLines } : {}),
         dispatchBlocked: block.dispatchBlocked,
         ...(block.dispatchBlockReason

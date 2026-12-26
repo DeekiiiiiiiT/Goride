@@ -17,6 +17,7 @@ import {
   isMoneyLockedError,
   SettlementCommandApiError,
 } from '../services/settlementCommandsApi';
+import { withNoticeCheck } from '../services/driverNotices';
 
 export const MONEY_EPS = 0.005;
 
@@ -205,17 +206,20 @@ export async function collectCashPayment(
       input.expectedOutstanding !== undefined && input.expectedOutstanding !== null
         ? Number(input.expectedOutstanding)
         : undefined;
-    const res = await settlementCommandsApi.collect({
+    const amount = Math.abs(Number(input.amount) || 0);
+    const body = {
       driverId: input.driverId,
       weekAnchor: input.weekAnchor,
-      amount: Math.abs(Number(input.amount) || 0),
+      amount,
       method: input.method || 'Cash',
       reference: input.reference,
       note: input.note,
       reason: input.reason,
       idempotencyKey: input.idempotencyKey || newIdempotencyKey(),
       ...(Number.isFinite(expected as number) ? { expectedOutstanding: expected } : {}),
-    });
+    };
+    // The driver may have said they sent this already: ask before it is logged a second time.
+    const res = await withNoticeCheck((otherMoney) => settlementCommandsApi.collect({ ...body, otherMoney }), { amount });
     const period = (res as { period?: Record<string, unknown> })?.period;
     const movement = (res as { movement?: { id?: unknown } })?.movement;
     invalidateSettlementQueries(qc);

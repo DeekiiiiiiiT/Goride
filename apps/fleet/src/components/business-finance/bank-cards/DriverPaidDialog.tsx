@@ -1,126 +1,180 @@
 /**
- * Bank & Cards — "A driver paid me". Money from a driver is the cash they owed, already counted
- * when it is logged in the driver's cash wallet. So the bank line only ever links to that one
- * logged payment: pick it if it is there, or log it now (same Log cash step) and link it.
+ * Bank & Cards — "A driver paid me" (F5). The bank line links to money already logged, or logs it now
+ * over the weeks the driver owes, oldest first. One save: logged and linked together, or not at all.
+ * What no open week can take is kept for the driver's next week.
  */
 import React from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { bankCardsService, type DriverPaymentMatch, type StatementLine } from '../../../services/bankCardsService';
-import { CashGateError, collectCashPayment, useCashCollection } from '../../../hooks/useCashCollection';
+import { CheckCircle2 } from 'lucide-react';
+import {
+  bankCardsService,
+  type DriverChoice,
+  type DriverTransferBody,
+  type StatementLine,
+} from '../../../services/bankCardsService';
+import { NoticeStop, noticeSplit, withNoticeCheck } from '../../../services/driverNotices';
+import { invalidateSettlementQueries } from '../../../hooks/useSettlementCommands';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { cn } from '../../ui/utils';
 import { dayLabel } from '../simple/bfUi';
 import { jd } from '../bfLook';
 import { errText } from './bcParts';
-import { BcStep, InfoPanel, LoadError, SelectBox, bc, btn, headingFont, labelCls, rowBtn } from './bcLook';
+import { BcStep, InfoPanel, LoadError, SelectBox, bc, btn, headingFont, inputCls, labelCls, rowBtn } from './bcLook';
+import { KeptRow, ReasonChips, cents, choiceKey, choiceLine, driverMoneyError, weekWords } from './driverMoney';
 
-const EPS = 0.005;
-
-function weekOf(anchor: string): string {
-  return `week of ${dayLabel(anchor)}`;
-}
-
-/** Unique per bank line, so the payment logged from here can be found again and never logged twice. */
-export function bankLineReference(line: Pick<StatementLine, 'id' | 'postedOn'>): string {
-  return `Bank ${line.postedOn} · ${line.id.slice(0, 8)}`;
-}
+type Logged = Extract<DriverChoice, { kind: 'logged' }>;
+type Told = Extract<DriverChoice, { kind: 'notice' }>;
+/** Payments that add up, or one logged within 5 days, are this money. Further away it can be last week's. */
+const isThisMoney = (l: Logged, day: string) =>
+  l.movementIds.length > 1 || Math.abs(Date.parse(l.paidOn.slice(0, 10)) - Date.parse(day.slice(0, 10))) <= 5 * 864e5;
+const byCash = (l: Logged) => l.reasons.includes('Logged as cash');
+/** "2,000.00" typed or pasted → 2000; anything that isn't a whole-cent amount → null. */
+const readAmount = (text: string): number | null => {
+  const t = text.replace(/[,\s]/g, '').replace(/^J?\$/i, '');
+  if (!t) return 0;
+  return /^\d+(\.\d{0,2})?$/.test(t) ? Number(t) : null;
+};
 
 export function DriverPaidDialog({
   line,
+  start,
   onClose,
   onDone,
 }: {
   line: StatementLine;
+  /** Opened from a suggestion with "Change weeks": that driver, split as suggested. */
+  start?: { driverId: string; weeks: Array<{ week: string; amount: number }> };
   onClose: () => void;
   onDone: (message: string) => void;
 }) {
   const qc = useQueryClient();
   const { can } = usePermissions();
-  // Logging a driver payment is the same step as Log cash, so it needs the same right.
   const canLog = can('settlements.collect');
   const amount = Math.abs(line.amount);
   const [busy, setBusy] = React.useState(false);
-  const matches = useQuery({
-    queryKey: ['bank-cards', 'driver-payments', line.id],
-    queryFn: async () => (await bankCardsService.driverPayments(line.id)).data,
+  const [problem, setProblem] = React.useState('');
+  const options = useQuery({
+    queryKey: ['bank-cards', 'driver-options', line.id],
+    queryFn: async () => (await bankCardsService.driverOptions(line.id)).data,
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
   });
-  const cash = useCashCollection({ enabled: canLog, loadWhenOpen: false });
-  const [driverId, setDriverId] = React.useState('');
-  const [weekAnchor, setWeekAnchor] = React.useState('');
-  const driver = cash.drivers.find((d) => d.driverId === driverId);
-  const weeks = driver?.weeks.filter((w) => w.owedMajor > EPS) ?? [];
-  const week = weeks.find((w) => w.periodAnchor === weekAnchor);
-  const tooMuch = week ? amount > week.owedMajor + EPS : false;
+  const data = options.data?.direction === 'in' ? options.data : null;
+  const told = data?.notices ?? [];
+  const logged = data?.logged ?? [];
+  const drivers = data?.drivers ?? [];
+  const [driverId, setDriverId] = React.useState(start?.driverId ?? '');
+  const [typed, setTyped] = React.useState<Record<string, string>>({});
+  const driver = drivers.find((d) => d.id === driverId);
+  const weeks = driver?.weeks ?? [];
 
+  // Fill the weeks oldest first (or as the suggestion split them) when the driver or their weeks change.
+  const filledFor = React.useRef('');
   React.useEffect(() => {
-    // Newest owing week on or before the bank date; else the newest owing week.
-    const near = weeks.find((w) => w.periodAnchor <= line.postedOn) ?? weeks[0];
-    setWeekAnchor(near?.periodAnchor || '');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [driverId]);
+    if (!data) return;
+    if (!driverId) {
+      if (data.suggestedDriverId) setDriverId(data.suggestedDriverId);
+      return;
+    }
+    const d = data.drivers.find((x) => x.id === driverId);
+    const stamp = `${driverId}|${(d?.weeks || []).map((w) => `${w.week}:${w.owed}`).join(',')}`;
+    if (filledFor.current === stamp) return;
+    const asSuggested = !filledFor.current && start?.driverId === driverId ? new Map(start.weeks.map((w) => [w.week, w.amount])) : null;
+    filledFor.current = stamp;
+    let left = cents(amount);
+    const next: Record<string, string> = {};
+    for (const w of d?.weeks || []) {
+      const take = asSuggested ? Math.min(cents(asSuggested.get(w.week) ?? 0), cents(w.owed)) : Math.min(left, cents(w.owed));
+      left -= take;
+      next[w.week] = take ? (take / 100).toFixed(2) : '';
+    }
+    setTyped(next);
+  }, [data, driverId, amount, start]);
 
-  const link = async (pay: DriverPaymentMatch) => {
+  const owedTotal = weeks.reduce((t, w) => t + cents(w.owed), 0);
+  const parts = weeks.map((w) => {
+    const value = readAmount(typed[w.week] ?? '');
+    return { ...w, value: value == null ? null : cents(value), over: value != null && cents(value) > cents(w.owed) };
+  });
+  const kept = Math.max(0, cents(amount) - owedTotal);
+  const used = parts.reduce((t, p) => t + (p.value ?? 0), 0);
+  const left = cents(amount) - used - kept;
+  const badWeek = parts.find((p) => p.value == null || p.over);
+  const mine = logged.filter((l) => l.driverId === driverId);
+  const alreadyLogged = mine.some((l) => !byCash(l) && isThisMoney(l, line.postedOn));
+  const older = alreadyLogged ? undefined : mine.find((l) => !byCash(l));
+  const why = !driver
+    ? 'Pick the driver.'
+    : badWeek
+      ? badWeek.over
+        ? `${weekWords(badWeek.week)} owes ${jd(badWeek.owed)}. Put that or less.`
+        : 'Type each amount in dollars and cents.'
+      : left > 0
+        ? `${jd(left / 100)} is not on a week yet.`
+        : left < 0
+          ? `The weeks add up to ${jd(-left / 100)} too much.`
+          : '';
+
+  const save = async (body: DriverTransferBody, done: string) => {
     setBusy(true);
+    setProblem('');
     try {
-      await bankCardsService.driverPayment(line.id, pay.id);
-      onDone(`Linked to ${pay.driverName}'s payment, ${weekOf(pay.weekAnchor)}`);
+      const r =
+        'weeks' in body && !body.noticeId
+          ? await withNoticeCheck((otherMoney) => bankCardsService.driverTransfer(line.id, { ...body, otherMoney }), {
+              amount,
+              onThat: (n) => {
+                const s = noticeSplit(n, amount);
+                return bankCardsService.driverTransfer(line.id, { driverId: n.driverId, weeks: s.weeks, kept: s.kept, noticeId: n.id });
+              },
+            })
+          : await bankCardsService.driverTransfer(line.id, body);
+      invalidateSettlementQueries(qc);
+      onDone(r.updating ? `${done}. The week is still updating.` : done);
     } catch (e) {
-      toast.error(errText(e, 'That did not work. Try again.'));
+      if (e instanceof NoticeStop) return;
+      const message = driverMoneyError(e);
+      setProblem(message);
+      toast.error(message);
+      // What they owe or what is logged may have moved: show it as it is now.
+      void options.refetch();
     } finally {
       setBusy(false);
     }
   };
 
-  const logAndLink = async () => {
-    if (!driver || !week) return;
-    setBusy(true);
-    const reference = bankLineReference(line);
-    try {
-      // A payment logged from this line before (a lost answer) is linked, never logged again.
-      let movementId = (await bankCardsService.driverPayments(line.id)).data.find((p) => p.reference === reference)?.id ?? null;
-      if (!movementId) {
-        // Fixed key per bank line: a retry returns the same payment instead of logging it twice.
-        const res = await collectCashPayment(qc, {
-          driverId: driver.driverId,
-          weekAnchor: week.periodAnchor,
-          amount,
-          expectedOutstanding: week.owedMajor,
-          method: 'Bank Transfer',
-          reference,
-          note: `From bank statement: ${line.description}`,
-          idempotencyKey: `bank-line:${line.id}`,
-        });
-        movementId =
-          res.movementId ??
-          (await bankCardsService.driverPayments(line.id)).data.find((p) => p.reference === reference)?.id ??
-          null;
-      }
-      if (!movementId) {
-        toast.error('The payment was logged, but Roam could not link it yet. Open this payment again in a minute.');
-        void matches.refetch();
-        return;
-      }
-      await bankCardsService.driverPayment(line.id, movementId);
-      onDone(`Logged and linked: ${driver.driverName}, ${weekOf(week.periodAnchor)}`);
-    } catch (e) {
-      if (e instanceof CashGateError && e.code === 'PERIOD_FROZEN') {
-        toast.error('That week is closed. Reopen it in Close Week, or pick another week.');
-      } else if (e instanceof CashGateError && e.code === 'STALE_RESIDUAL') {
-        toast.error("The driver's balance just changed. Pick the week again.");
-      } else {
-        toast.error(errText(e, 'That did not work. Try again.'));
-      }
-    } finally {
-      setBusy(false);
-    }
+  const link = (l: Logged) =>
+    save(l.paymentId ? { paymentId: l.paymentId } : { movementIds: l.movementIds }, `Linked to ${l.driverName}'s payment`);
+
+  /** The driver told us about this money: log it, link it and answer them, in one save. */
+  const answer = (n: Told) =>
+    save(
+      { driverId: n.driverId, noticeId: n.noticeId, kept: n.kept, weeks: n.weeks.map((w) => ({ week: w.week, amount: w.amount, owed: w.owed ?? w.amount })) },
+      `Received and linked: ${n.driverName}`,
+    );
+
+  const logAndLink = () => {
+    if (!driver || why) return;
+    void save(
+      {
+        driverId: driver.id,
+        weeks: parts
+          .filter((p) => (p.value ?? 0) > 0)
+          .map((p) => ({ week: p.week, amount: (p.value ?? 0) / 100, owed: p.owed, rowVersion: p.rowVersion })),
+        kept: kept / 100,
+      },
+      `Logged and linked: ${driver.name}`,
+    );
   };
 
-  const list = matches.data ?? [];
+  const showForm = canLog && Boolean(data) && !alreadyLogged;
 
   return (
     <BcStep
-      title={`A driver paid me ${jd(amount)}`}
+      title="A driver paid me"
+      subtitle={`+${jd(amount)} · ${dayLabel(line.postedOn)}`}
       titleId="bc-driver-paid"
       onClose={onClose}
       locked={busy}
@@ -130,100 +184,190 @@ export function DriverPaidDialog({
           <button type="button" className={btn.secondary} onClick={onClose} disabled={busy}>
             Cancel
           </button>
-          {canLog ? (
-            <button
-              type="button"
-              className={btn.primary}
-              disabled={busy || !driver || !week || tooMuch}
-              onClick={() => void logAndLink()}
-            >
+          {showForm ? (
+            <button type="button" className={btn.primary} disabled={busy || Boolean(why)} aria-describedby="bc-dp-left" onClick={logAndLink}>
               {busy ? 'Saving…' : 'Log it and link'}
             </button>
           ) : null}
         </>
       }
     >
-      <p className={cn(bc.text, bc.body)}>
-        This is cash the driver owed. Roam counts it once: in the driver's cash wallet. The bank line only links to it.
-      </p>
-
-      <section className="mt-6">
-        <h3 className={bc.section} style={headingFont}>Already logged in Roam</h3>
-        {matches.isLoading ? (
-          <div className={cn(bc.skeleton, 'mt-3 h-16 w-full')} aria-hidden />
-        ) : matches.isError ? (
-          <LoadError message={errText(matches.error, "Couldn't load driver payments.")} onRetry={() => void matches.refetch()} />
-        ) : list.length ? (
-          <ul className="mt-3 space-y-3">
-            {list.map((p) => (
-              <li key={p.id} className={cn(bc.card, 'flex flex-col gap-3 p-4 sm:flex-row sm:items-center')}>
-                <div className="min-w-0 flex-1">
-                  <p className={cn('text-[15px] font-semibold', bc.ink)}>
-                    {p.driverName} · {weekOf(p.weekAnchor)}
-                  </p>
-                  <p className={cn(bc.small, bc.muted)}>
-                    {jd(p.amount)} · logged {dayLabel(p.loggedOn)}
-                    {p.method ? ` · ${p.method}` : ''}
-                    {p.reference ? ` · ${p.reference}` : ''}
-                  </p>
-                </div>
-                <button type="button" className={cn(rowBtn.soft, 'w-full sm:w-auto')} disabled={busy} onClick={() => void link(p)}>
-                  Link
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className={cn(bc.text, bc.body, 'mt-3')}>
-            No driver payment of {jd(amount)} was logged near {dayLabel(line.postedOn)}.
-          </p>
-        )}
-      </section>
-
-      {canLog ? (
-        <section className={cn('mt-6 border-t pt-6', bc.line)}>
-          <h3 className={bc.section} style={headingFont}>Not logged yet? Log it now</h3>
-          <p className={cn(bc.small, bc.muted, 'mt-2')}>
-            Saved in the driver's cash wallet as a Bank Transfer of {jd(amount)}, then linked here.
-          </p>
-          {cash.isLoading ? (
-            <div className={cn(bc.skeleton, 'mt-3 h-[52px] w-full')} aria-hidden />
-          ) : cash.drivers.length === 0 ? (
-            <p className={cn(bc.text, bc.body, 'mt-3')}>No driver owes cash right now.</p>
-          ) : (
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="bc-dp-driver" className={labelCls}>Driver</label>
-                <SelectBox id="bc-dp-driver" value={driverId} onChange={(e) => setDriverId(e.target.value)}>
-                  <option value="">Pick the driver</option>
-                  {cash.drivers.map((d) => (
-                    <option key={d.driverId} value={d.driverId}>
-                      {d.driverName} · owes {jd(d.totalOwed)}
-                    </option>
-                  ))}
-                </SelectBox>
-              </div>
-              <div>
-                <label htmlFor="bc-dp-week" className={labelCls}>Week it pays for</label>
-                <SelectBox id="bc-dp-week" value={weekAnchor} disabled={!driver} onChange={(e) => setWeekAnchor(e.target.value)}>
-                  {!driver ? <option value="">Pick the driver first</option> : null}
-                  {weeks.map((w) => (
-                    <option key={w.periodAnchor} value={w.periodAnchor}>
-                      {weekOf(w.periodAnchor)} · owes {jd(w.owedMajor)}
-                    </option>
-                  ))}
-                </SelectBox>
-              </div>
-            </div>
-          )}
-          {tooMuch && week ? (
-            <InfoPanel tone="rose" className="mt-3">
-              This is more than the {jd(week.owedMajor)} owed for that week. Pick another week, or split it in the driver's cash wallet.
-            </InfoPanel>
-          ) : null}
-          {!driver && cash.drivers.length > 0 ? <p className={cn(bc.small, bc.muted, 'mt-3')}>Pick the driver and the week to log it.</p> : null}
-        </section>
+      {problem ? (
+        <div role="alert" className="mb-5">
+          <InfoPanel tone="rose">{problem}</InfoPanel>
+        </div>
       ) : null}
+      {options.isLoading ? (
+        <div role="status" aria-label="Loading driver payments…" className="space-y-3">
+          <div className={cn(bc.skeleton, 'h-[52px] w-full')} />
+          <div className={cn(bc.skeleton, 'h-20 w-full')} />
+          <div className={cn(bc.skeleton, 'h-20 w-full')} />
+        </div>
+      ) : !data ? (
+        <LoadError message={errText(options.error, "Couldn't load driver payments.")} onRetry={() => void options.refetch()} />
+      ) : (
+        <>
+          {told.length ? (
+            <section className="mb-6" data-testid="bc-dp-told">
+              <h3 className={bc.section} style={headingFont}>Drivers say they sent this</h3>
+              <ul className="mt-3 space-y-3">
+                {told.map((n) => (
+                  <li key={n.noticeId} className={cn(bc.card, 'flex flex-col gap-3 p-4 sm:flex-row sm:items-center')}>
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <p className={cn('text-[15px] font-semibold', bc.ink)}>{n.driverName}</p>
+                      <p className={cn(bc.small, bc.muted)}>{choiceLine(n)}</p>
+                      <ul className={cn(bc.small, bc.body)}>
+                        {n.weeks.map((w) => (
+                          <li key={w.week} className="tabular-nums">{weekWords(w.week)}: {jd(w.amount)}</li>
+                        ))}
+                      </ul>
+                    </div>
+                    {canLog ? (
+                      <button type="button" className={cn(rowBtn.soft, 'w-full shrink-0 sm:w-auto')} disabled={busy} onClick={() => void answer(n)}>
+                        This is that money
+                      </button>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          {logged.length ? (
+            <section className="mb-6" data-testid="bc-dp-logged">
+              <h3 className={bc.section} style={headingFont}>Already logged</h3>
+              <ul className="mt-3 space-y-3">
+                {logged.map((l) => (
+                  <li key={choiceKey(l)} className={cn(bc.card, 'flex flex-col gap-3 p-4 sm:flex-row sm:items-center')}>
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <p className={cn('text-[15px] font-semibold', bc.ink)}>{l.driverName}</p>
+                      <p className={cn(bc.small, bc.muted)}>{choiceLine(l)}</p>
+                      {l.weeks.length > 1 ? (
+                        <ul className={cn(bc.small, bc.body)}>
+                          {l.weeks.map((w) => (
+                            <li key={w.week} className="tabular-nums">{weekWords(w.week)}: {jd(w.amount)}</li>
+                          ))}
+                        </ul>
+                      ) : null}
+                      <ReasonChips reasons={l.reasons} />
+                    </div>
+                    {canLog ? (
+                      <button type="button" className={cn(rowBtn.soft, 'w-full shrink-0 sm:w-auto')} disabled={busy} onClick={() => void link(l)}>
+                        {l.movementIds.length > 1 ? 'Link these' : 'Link'}
+                      </button>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          {!canLog ? (
+            <p className={cn(bc.text, bc.body)}>Logging or linking a driver payment needs the right to collect from drivers.</p>
+          ) : drivers.length === 0 ? (
+            <p className={cn(bc.text, bc.body)}>There are no drivers in your company yet.</p>
+          ) : (
+            <section>
+              {logged.length || told.length ? (
+                <h3 className={cn(bc.section, 'mb-4')} style={headingFont}>Not logged yet? Log it now</h3>
+              ) : null}
+              <label htmlFor="bc-dp-driver" className={labelCls}>Driver</label>
+              <SelectBox
+                id="bc-dp-driver"
+                value={driverId}
+                disabled={busy}
+                onChange={(e) => {
+                  setDriverId(e.target.value);
+                  setProblem('');
+                }}
+              >
+                <option value="">Pick the driver</option>
+                {drivers.map((d) => {
+                  const owes = d.weeks.reduce((t, w) => t + w.owed, 0);
+                  return (
+                    <option key={d.id} value={d.id}>
+                      {d.name} · {owes > 0 ? `owes ${jd(owes)}` : 'owes nothing'}
+                    </option>
+                  );
+                })}
+              </SelectBox>
+
+              {driver && alreadyLogged ? (
+                <InfoPanel className="mt-4" testId="bc-dp-already">
+                  {driver.name}'s payment of this amount is already logged. Link it above, so it isn't counted twice.
+                </InfoPanel>
+              ) : driver ? (
+                <>
+                  {older ? (
+                    <InfoPanel tone="amber" className="mt-4" testId="bc-dp-older">
+                      {driver.name} also has {jd(amount)} logged on {dayLabel(older.paidOn)}. If it is this money, link it above. Log it here only if it is new money.
+                    </InfoPanel>
+                  ) : mine.length ? (
+                    <InfoPanel tone="amber" className="mt-4">
+                      Cash of the same amount is logged for {driver.name}. If it is this money, link it above. Log it here only if it is other money.
+                    </InfoPanel>
+                  ) : null}
+                  {weeks.length ? (
+                    <fieldset className="mt-5" disabled={busy}>
+                      <legend className={labelCls}>Which weeks</legend>
+                      <ul className="max-md:space-y-3 md:divide-y md:divide-[#eef0f6] md:border-y md:border-[#eef0f6] md:dark:divide-slate-800 md:dark:border-slate-800">
+                        {parts.map((p) => (
+                          <li
+                            key={p.week}
+                            className={cn(
+                              'flex flex-col gap-3 md:flex-row md:items-center md:justify-between md:py-3',
+                              'max-md:rounded-[20px] max-md:border max-md:border-[#eef0f6] max-md:bg-white max-md:p-4 max-md:shadow-[0_12px_28px_-20px_rgba(79,70,229,0.3)] max-md:dark:border-slate-800 max-md:dark:bg-slate-900',
+                            )}
+                          >
+                            <label htmlFor={`bc-dp-w-${p.week}`} className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 md:block">
+                              <span className={cn('block text-[15px] font-semibold', bc.ink)}>{weekWords(p.week)}</span>
+                              <span className={cn('block', bc.small, bc.muted)}>Owes {jd(p.owed)}</span>
+                            </label>
+                            <div className="relative md:w-[180px]">
+                              <span aria-hidden className={cn('pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[15px]', bc.muted)}>J$</span>
+                              <input
+                                id={`bc-dp-w-${p.week}`}
+                                inputMode="decimal"
+                                autoComplete="off"
+                                placeholder="0.00"
+                                value={typed[p.week] ?? ''}
+                                aria-invalid={p.value == null || p.over}
+                                onChange={(e) => setTyped((t) => ({ ...t, [p.week]: e.target.value }))}
+                                onBlur={() => {
+                                  if (p.value != null) setTyped((t) => ({ ...t, [p.week]: p.value ? (p.value / 100).toFixed(2) : '' }));
+                                }}
+                                className={cn(inputCls, '!pl-11 tabular-nums md:text-right', (p.value == null || p.over) && '!border-[#e11d48]')}
+                              />
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    </fieldset>
+                  ) : (
+                    <p className={cn('mt-4', bc.text, bc.body)}>{driver.name} owes nothing on an open week, so all of it is kept.</p>
+                  )}
+                  {kept > 0 ? <KeptRow amount={kept / 100} className="mt-4" /> : null}
+                </>
+              ) : null}
+
+              {showForm ? (
+                <div id="bc-dp-left" className="mt-4" aria-live="polite">
+                  {driver ? (
+                    <p className={cn('flex items-center justify-between', bc.text, bc.body)}>
+                      <span>Left over</span>
+                      <strong className={cn('inline-flex items-center gap-2 text-[16px] tabular-nums', left === 0 && !badWeek ? bc.good : bc.bad)}>
+                        {jd(left / 100)}
+                        {left === 0 && !badWeek ? <CheckCircle2 className="h-5 w-5" aria-hidden /> : null}
+                      </strong>
+                    </p>
+                  ) : null}
+                  {why ? <p className={cn('mt-1', bc.small, driver ? bc.bad : bc.muted)}>{why}</p> : null}
+                </div>
+              ) : null}
+            </section>
+          )}
+        </>
+      )}
     </BcStep>
   );
 }

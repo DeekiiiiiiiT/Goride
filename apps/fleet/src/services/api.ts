@@ -252,6 +252,19 @@ export function fuelWeek409Error(body: unknown): Error & { status: number; code:
   return err;
 }
 
+/** The driver's own account. `accountNumber` only comes to people who can edit drivers. */
+export type DriverBankAccount = {
+  accountName: string | null;
+  bankName: string | null;
+  branch: string | null;
+  accountType: string | null;
+  last4: string | null;
+  accountNumber: string | null;
+  changedAt: string | null;
+  /** Changed, and nobody has checked it with the driver since. */
+  needsCheck: boolean;
+};
+
 export const api = {
   async getOdometerHistory(vehicleId: string): Promise<OdometerReading[]> {
     // Phase 1: Use JWT for proper org scoping
@@ -1340,7 +1353,6 @@ export const api = {
       avatarUrl?: string;
       organizationId?: string;
       tier?: string;
-      bankInfo?: unknown;
       serviceLines?: Array<'rideshare' | 'rush_delivery'>;
       dispatchBlocked?: boolean;
       dispatchBlockReason?: string;
@@ -1366,6 +1378,28 @@ export const api = {
       return { data: json.data, meta: json.meta || {} };
     }
     throw new Error(json?.error || 'Drivers roster returned unexpected shape');
+  },
+
+  /** The driver's own bank account. The full number comes only to people who can edit drivers. */
+  async getDriverBankAccount(driverId: string) {
+    const response = await fetchWithRetry(`${API_ENDPOINTS.fleetCore}/drivers/${encodeURIComponent(driverId)}/bank-account`, {
+      headers: await requireAuthHeaders(null),
+      cache: 'no-store',
+    });
+    const json = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(json.error || "Couldn't load the bank account");
+    return json as { data: DriverBankAccount | null };
+  },
+
+  /** "I checked this with the driver", for the details that were on the screen. */
+  async checkDriverBankAccount(driverId: string, changedAt: string) {
+    const response = await fetchWithRetry(`${API_ENDPOINTS.fleetCore}/drivers/${encodeURIComponent(driverId)}/bank-account/checked`, {
+      method: 'POST',
+      headers: await requireAuthHeaders(),
+      body: JSON.stringify({ changedAt }),
+    });
+    const json = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(json.error || "Couldn't save that. Try again.");
   },
 
   async getDriverCompliance(driverId: string) {
@@ -1860,8 +1894,9 @@ export const api = {
         body: JSON.stringify(transaction)
     });
     if (!response.ok) {
+      const payload = await response.clone().json().catch(() => null);
       const msg = await parseFinancialApiErrorBody(response);
-      throw new Error(msg || 'Failed to save transaction');
+      throw Object.assign(new Error(msg || 'Failed to save transaction'), { code: payload?.code as string | undefined, payload });
     }
     const result = await response.json();
     return result.data || result;

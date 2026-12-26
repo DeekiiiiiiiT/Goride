@@ -36,6 +36,7 @@ const collectRows = [
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock('../../../hooks/useSettlementQueue', () => ({
+  settlementKeys: { all: ['settlements'] },
   useSettlementQueue: ({ view }: { view: string }) => ({
     data: { rows: view === 'collect' ? collectRows : [] },
     isLoading: false,
@@ -46,7 +47,7 @@ vi.mock('../../../hooks/useCashCollection', () => ({
   payDriverWeek: vi.fn(),
 }));
 vi.mock('../../../services/settlementCommandsApi', () => ({
-  settlementCommandsApi: { getMovements: vi.fn(async () => ({ rows: [] })) },
+  settlementCommandsApi: { keptMoney: vi.fn(async () => []), getMovements: vi.fn(async () => ({ rows: [] })) },
   isPeriodFrozenError: vi.fn(() => false),
 }));
 vi.mock('./useReconApprovals', () => ({

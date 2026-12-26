@@ -346,6 +346,7 @@ function DriverDetailBody({
       />
 
       <DriverDetailModals
+        driverId={driverId}
         driverName={driverName}
         callOutstanding={desk.walletCollectionTotals.callOutstanding}
         logCashPeriods={desk.logCashPeriods}
