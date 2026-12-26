@@ -9,6 +9,7 @@ import { FleetOwnerSignupComplete } from './components/auth/signup/FleetOwnerSig
 import { isFleetPortalUser } from './utils/fleetOwnerUser';
 import { PassengerFleetSurfaceGate } from './components/auth/PassengerFleetSurfaceGate';
 import { AppLayout } from './components/layout/AppLayout';
+import { NoticeHost } from './components/fleet-financials/settlements/DriverNotices';
 import { Dashboard } from './components/dashboard/Dashboard';
 import { SettingsPage } from './components/settings/SettingsPage';
 import { FleetMaintenanceHub } from './components/vehicles/FleetMaintenanceHub';
@@ -1275,6 +1276,7 @@ export default function App() {
                       <FeatureFlagProvider>
                         <ServiceLineScopeProvider>
                           <AppContent />
+                          <NoticeHost />
                         </ServiceLineScopeProvider>
                       </FeatureFlagProvider>
                     </PlatformConfigProvider>

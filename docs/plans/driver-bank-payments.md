@@ -2,8 +2,14 @@
 
 Size: **Full** (money + bank details). Apps: Roam Fleet, Roam Driver, shared server and database.
 
-## Where we stopped (25 Dec 2026)
-Plan written, then corrected after DSH's second opinion (`driver-bank-payments-review.md`; what was taken and what wasn't is in §17). All 19 drawings made and checked (§14). Nothing built. Next: the owner looks at the drawings, then slice 1.
+## Where we stopped (26 Dec 2026)
+Slices 1 and 2 are built, reviewed and tested on the test copy (slot b). Nothing is live and nothing is pushed. Next: the owner tries it, then slice 3 (F14, D5, the 90-day job, delete the old copies), then slice 4 (F9).
+
+- **One database file for both slices:** `supabase/migrations/20261226024347_driver_bank_payments.sql`. Live order: SQL, then server, then web, then a Driver phone release (D1 to D4 are only in the Driver app).
+- **Before the SQL goes live:** merge the latest main, and look read-only for two waiting payouts on one driver and week (the new unique index would stop the SQL).
+- **Added while building slice 2:** the receipt is saved as a storage key (`receipt_key`), not a link; "I sent it" carries the total the driver saw, and is refused if what they owe changed; `/driver-pay-info/seen` clears the driver's bell on every phone; a waiting message is asked about before the same money can be logged a second time.
+- **Checks:** `pnpm check:driver-bank:api` (on freshly reset data), `pnpm check:driver-bank`, `pnpm check:driver-pay-account`, and `playwright.driver-offline.config.ts pay-fleet`. Run the sets that pay the same drivers one after the other: two saves for one driver at once are refused on purpose.
+- **Known, older than this work:** if the week calculator is working on a week at the moment a payment is saved, the balance can show the old amount until its next pass.
 
 This repository is public: no real names, account numbers or balances in this file, in tests or in reports.
 

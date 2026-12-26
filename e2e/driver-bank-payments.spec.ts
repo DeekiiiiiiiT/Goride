@@ -53,7 +53,7 @@ async function call(method: string, path: string, body?: unknown) {
 }
 /** One line on this size's own bank account. */
 async function line(amount: number, words: string) {
-  const description = `${words} ${run}${randomUUID().slice(0, 4).replace(/[0-9]/g, "x")}`.toUpperCase();
+  const description = `${words} ${run}${randomUUID().slice(0, 8).replace(/[0-9]/g, (d) => "ghijklmnop"[Number(d)])}`.toUpperCase();
   const r = await call("POST", "/fleet-ops/bank-cards/statements", {
     accountId, fileName: "check.csv", fileSha256: createHash("sha256").update(randomUUID()).digest("hex"), format: "csv",
     lines: [{ postedOn: today, amount, description }],
@@ -121,8 +121,8 @@ test.beforeAll(async () => {
 test.afterEach(async () => {
   await putBack();
   const p = me();
-  expect(balance(p.id), "the week is back as it was").toBeCloseTo(-p.owed, 2);
-  if (p.paid) expect(balance(p.paid.id)).toBeCloseTo(p.paid.amount, 2);
+  await expect.poll(() => balance(p.id), { message: "the week is back as it was", timeout: 30_000 }).toBeCloseTo(-p.owed, 2);
+  if (p.paid) await expect.poll(() => balance(p.paid.id), { timeout: 30_000 }).toBeCloseTo(p.paid.amount, 2);
 });
 test.afterAll(async () => {
   if (accountId) await call("PATCH", `/fleet-ops/bank-cards/accounts/${accountId}`, { isActive: false });
@@ -143,7 +143,7 @@ test("F3 F7 a named transfer: suggested with the week, confirmed, opened again, 
   await look(page, "f3-log");
   await button(page, "Confirm").click();
   await expect(page.getByText("Logged and linked").first()).toBeVisible();
-  expect(balance(p.id)).toBeCloseTo(0, 2);
+  await expect.poll(() => balance(p.id), { timeout: 30_000 }).toBeCloseTo(0, 2);
   expect(status(l.id)).toBe("linked|driver_transfer");
 
   await openLine(page, l.description);
@@ -157,7 +157,7 @@ test("F3 F7 a named transfer: suggested with the week, confirmed, opened again, 
   await button(page, "Unlink").click();
   await expect(page.getByText("Moved back to To review").first()).toBeVisible();
   expect(status(l.id)).toMatch(/^(to_review|suggested)\|$/);
-  expect(balance(p.id), "the logged payment stays").toBeCloseTo(0, 2);
+  await expect.poll(() => balance(p.id), { message: "the logged payment stays", timeout: 30_000 }).toBeCloseTo(0, 2);
 });
 
 test("F7 Open week goes to the week's driver step", async ({ page }) => {
@@ -167,7 +167,7 @@ test("F7 Open week goes to the week's driver step", async ({ page }) => {
   await expect(page.getByTestId("bc-driver-choice")).toContainText("left");
   await button(page, "Confirm").click();
   await expect(page.getByText("Logged and linked").first()).toBeVisible();
-  expect(balance(p.id)).toBeCloseTo(-(p.owed - 40.25), 2);
+  await expect.poll(() => balance(p.id), { timeout: 30_000 }).toBeCloseTo(-(p.owed - 40.25), 2);
   await openLine(page, l.description);
   await dialog(page).getByRole("button", { name: /^Open week/ }).click();
   await expect(page).toHaveURL(new RegExp(`week-reconciliation.*${WEEK}`));
@@ -193,7 +193,7 @@ test("F5 Change weeks: too much, too little, then right; Cancel saves nothing", 
   await box.fill("200");
   await expect(button(page, "Log it and link")).toBeEnabled();
   await button(page, "Cancel").click();
-  expect(balance(p.id)).toBeCloseTo(-p.owed, 2);
+  await expect.poll(() => balance(p.id), { timeout: 30_000 }).toBeCloseTo(-p.owed, 2);
   expect(status(l.id)).toBe("suggested|");
   await button(page, "Not this one").click();
   await expect(page.getByText("Moved to To review").first()).toBeVisible();
@@ -213,7 +213,7 @@ test("F4 F5 no name on the line: pick the driver, log it and link", async ({ pag
   await expect(page.locator(`#bc-dp-w-${WEEK}`)).toHaveValue("77.31");
   await button(page, "Log it and link").click();
   await expect(page.getByText(`Logged and linked: ${p.name}`).first()).toBeVisible();
-  expect(balance(p.id)).toBeCloseTo(-(p.owed - 77.31), 2);
+  await expect.poll(() => balance(p.id), { timeout: 30_000 }).toBeCloseTo(-(p.owed - 77.31), 2);
   expect(status(l.id)).toBe("linked|driver_transfer");
 });
 
@@ -233,7 +233,7 @@ test("F5 two logged payments make the amount: Link these, and Log it now is not 
   await look(page, "f5-logged");
   await page.getByTestId("bc-dp-logged").getByRole("listitem").filter({ hasText: p.name }).getByRole("button", { name: "Link these" }).click();
   await expect(page.getByText(`Linked to ${p.name}'s payment`).first()).toBeVisible();
-  expect(balance(p.id), "counted once").toBeCloseTo(-(p.owed - 51.55), 2);
+  await expect.poll(() => balance(p.id), { message: "counted once", timeout: 30_000 }).toBeCloseTo(-(p.owed - 51.55), 2);
 });
 
 test("F5 F6 could not load: Try again works; the server's refusal is shown", async ({ page }) => {
@@ -251,7 +251,7 @@ test("F5 F6 could not load: Try again works; the server's refusal is shown", asy
   await page.route("**/driver-transfer", (r) => r.fulfill({ status: 409, json: { error: "What this driver owes just changed. Check it and try again.", code: "STALE_RESIDUAL" } }));
   await button(page, "Log it and link").click();
   await expect(dialog(page).getByRole("alert")).toContainText("just changed");
-  expect(balance(p.id)).toBeCloseTo(-p.owed, 2);
+  await expect.poll(() => balance(p.id), { timeout: 30_000 }).toBeCloseTo(-p.owed, 2);
 });
 
 test("F4 F6 I paid a driver: nothing near, Open Driver Settlements", async ({ page }) => {
@@ -345,7 +345,7 @@ test("F13 money kept: given back in cash needs a reason; the rest is used on the
   await look(page, "f13-use");
   await button(page, "Use J$60.00").click();
   await expect(page.getByText(`J$60.00 put on ${p.name}'s week`).first()).toBeVisible();
-  expect(balance(p.id)).toBeCloseTo(-(p.owed - 85.5), 2);
+  await expect.poll(() => balance(p.id), { timeout: 30_000 }).toBeCloseTo(-(p.owed - 85.5), 2);
 });
 
 test("F13 undoing one week of a transfer asks for the whole transfer", async ({ page }) => {
@@ -375,7 +375,7 @@ test("F13 undoing one week of a transfer asks for the whole transfer", async ({ 
   await look(page, "f13-undo-whole");
   await button(page, "Undo whole transfer").click();
   await expect(page.getByText("Whole transfer reversed").first()).toBeVisible();
-  expect(balance(p.id)).toBeCloseTo(-p.owed, 2);
+  await expect.poll(() => balance(p.id), { timeout: 30_000 }).toBeCloseTo(-p.owed, 2);
   expect(status(l.id)).toMatch(/^(to_review|suggested)\|$/);
 });
 
@@ -416,7 +416,7 @@ test("F11 week step 7 offers the money already received", async ({ page }) => {
     }
     await expect(page.getByText(`J$100.00 put on ${p.name}'s week`).first()).toBeVisible();
     await expect(use).toHaveCount(0);
-    expect(balance(p.id)).toBeCloseTo(-(p.owed - 125.5), 2);
+    await expect.poll(() => balance(p.id), { timeout: 30_000 }).toBeCloseTo(-(p.owed - 125.5), 2);
   } finally {
     set(was[0], was[1] === "true" || was[1] === "t");
   }
@@ -435,7 +435,7 @@ test("F8 Accept all and Accept picked leave driver payments to be opened one by 
   await all.click();
   await expect(dialog(page)).toContainText("Open these one by one: they log a driver payment");
   await look(page, "f8-accept-all");
-  expect(balance(p.id)).toBeCloseTo(-p.owed, 2);
+  await expect.poll(() => balance(p.id), { timeout: 30_000 }).toBeCloseTo(-p.owed, 2);
   const r = await call("POST", "/fleet-ops/bank-cards/lines/accept-suggested", { ids: [l.id] });
   expect(r.j.failed?.length, JSON.stringify([r.status, r.j])).toBe(1);
 });

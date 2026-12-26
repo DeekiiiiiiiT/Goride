@@ -1,0 +1,275 @@
+/**
+ * Pay your fleet and "I sent it" (docs/plans/driver-bank-payments.md D1 to D4, D6). Real server and
+ * database on the test copy; Andre's weeks and messages are put back at the end.
+ *   TESTCOPY_SLOT=b node node_modules/@playwright/test/cli.js test -c playwright.driver-offline.config.ts pay-fleet
+ */
+import { mkdirSync } from 'node:fs';
+import type { Page } from '@playwright/test';
+import { ORG, WEEK, balance, caller, jd, notice, noticeStatus, putBack, q, receiptLink, signIn, sql, today } from '../driverPayCheckHelpers';
+import { TC } from './support/accounts';
+import { expect, test } from './support/fixtures';
+import { closeAlerts, menu, openAlerts } from './support/phone';
+
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+const NUMBER = '0012344821';
+const started = new Date().toISOString();
+let owner: ReturnType<typeof caller>;
+let account = '';
+let owed = 0;
+
+async function shot(page: Page, name: string) {
+  await page.waitForTimeout(700);
+  if (process.env.SHOTS_DIR) {
+    mkdirSync(process.env.SHOTS_DIR, { recursive: true });
+    await page.screenshot({ path: `${process.env.SHOTS_DIR}/${name}.png` });
+  }
+  const m = await page.evaluate(() => {
+    const seen = [...document.querySelectorAll<HTMLElement>('button, a[href], input:not([type="file"])')].filter((e) => {
+      const r = e.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && r.top >= 0 && r.bottom <= innerHeight && !e.closest('[data-test-copy]') && getComputedStyle(e).visibility !== 'hidden';
+    });
+    return {
+      sideways: document.documentElement.scrollWidth - innerWidth,
+      small: seen.filter((e) => e.getBoundingClientRect().height < 44).map((e) => e.innerText || e.getAttribute('aria-label')),
+      cut: seen.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.innerText),
+    };
+  });
+  expect(m, name).toEqual({ sideways: 0, small: [], cut: [] });
+}
+const details = (over: Record<string, unknown> = {}) =>
+  owner('PUT', `/fleet-ops/bank-cards/accounts/${account}/details`, {
+    accountName: 'Island Star Fleet Ltd', branch: 'Half Way Tree', accountNumber: NUMBER, accountNumberAgain: NUMBER, accountType: 'chequing', driversPayHere: true, version: 0, ...over,
+  });
+const clearAccount = () => sql(`delete from fleet.driver_account_seen where organization_id=${q(ORG)}; delete from fleet.money_account_details where organization_id=${q(ORG)}`);
+async function openSettlement(page: Page) {
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Earnings' }).first()).toBeVisible({ timeout: 60_000 });
+  await menu(page, 'Fleet Settlement');
+  await expect(page.getByTestId('fleet-settlement')).toBeVisible();
+}
+const sheet = (page: Page, name: string) => page.getByRole('dialog', { name });
+const card = (page: Page) => page.getByTestId('fleet-settlement').getByRole('region', { name: /Mon 14 – Sun 20 Dec/ });
+
+test.beforeAll(async () => {
+  owner = caller(await signIn('fleetOwner', 'testfleet-owner@local.test'));
+  owed = -balance(TC.driverId);
+  expect(owed).toBeGreaterThan(100);
+  account = (await owner('POST', '/fleet-ops/bank-cards/accounts', { kind: 'bank', bankName: 'Sagicor Bank', nickname: `Driver app ${Date.now() % 10000}`, last4: '4821' })).j.id;
+});
+test.beforeEach(async () => {
+  clearAccount();
+  expect((await details()).status).toBe(200);
+});
+test.afterEach(async () => {
+  await putBack(owner, [TC.driverId], started);
+  expect(balance(TC.driverId)).toBeCloseTo(-owed, 2);
+});
+test.afterAll(async () => {
+  clearAccount();
+  await owner('PATCH', `/fleet-ops/bank-cards/accounts/${account}`, { isActive: false });
+});
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`D1 D2 D3 D4 ${theme}: pay, copy, tell the fleet, received`, async ({ driver, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await driver.emulateMedia({ colorScheme: theme });
+    await driver.evaluate((t) => {
+      for (const k of Object.keys(localStorage)) if (/theme/i.test(k) && /^"?(light|dark|system)"?$/.test(localStorage.getItem(k) || '')) localStorage.setItem(k, (localStorage.getItem(k) || '').replace(/light|dark|system/, t));
+    }, theme);
+    await openSettlement(driver);
+    await driver.evaluate((t) => document.documentElement.classList.toggle('dark', t === 'dark'), theme);
+    await expect(driver.getByTestId('pay-all')).toHaveText(`Pay ${jd(owed)}`);
+    await expect(driver.getByTestId('pay-for')).toHaveText('For 14 – 20 Dec');
+    await driver.getByTestId('pay-all').scrollIntoViewIfNeeded();
+    await shot(driver, `d1-${theme}`);
+    await driver.getByTestId('pay-all').click();
+
+    const page = driver.getByTestId('pay-fleet');
+    await expect(page.getByTestId('pay-total')).toHaveText(jd(owed));
+    await expect(page.getByTestId('pay-number')).toHaveText('0012 3448 21');
+    await expect(page).toContainText('Island Star Fleet Ltd');
+    await expect(page).toContainText('Sagicor Bank, Half Way Tree');
+    await expect(page).toContainText('Chequing');
+    await shot(driver, `d2-${theme}`);
+    await page.getByRole('button', { name: 'Copy account number' }).click();
+    await expect(driver.getByText('Account number copied').first()).toBeVisible();
+    expect(await driver.evaluate(() => navigator.clipboard.readText()), 'only the digits').toBe(NUMBER);
+
+    await page.getByRole('button', { name: 'I sent it' }).click();
+    const s = sheet(driver, 'I sent it');
+    await expect(s).toContainText(`Did you send ${jd(owed)}?`);
+    await s.getByRole('button', { name: 'Yesterday' }).click();
+    await shot(driver, `d3-${theme}`);
+    const posts: string[] = [];
+    driver.on('request', (r) => r.url().endsWith('/driver-pay-info/sent') && posts.push(r.postData() || ''));
+    await s.getByRole('button', { name: 'Tell my fleet' }).dblclick();
+    await expect(driver.getByText('Sent. Your fleet will check their bank.').first()).toBeVisible();
+    expect(sql(`select count(*) from fleet.driver_payment_notices where organization_id=${q(ORG)} and driver_id=${q(TC.driverId)}`), '29 one message').toBe('1');
+    expect(balance(TC.driverId), '29 the balance has not moved').toBeCloseTo(-owed, 2);
+
+    await expect(card(driver)).toContainText('Sent, waiting');
+    await expect(driver.getByTestId('pay-all')).toHaveCount(0);
+    await card(driver).getByRole('button', { name: 'Details' }).click();
+    await expect(driver.getByTestId('sent-sent')).toContainText(jd(owed));
+    await expect(driver.getByTestId('sent-sent')).toContainText('Waiting');
+    await shot(driver, `d4-waiting-${theme}`);
+
+    const id = sql(`select id from fleet.driver_payment_notices where organization_id=${q(ORG)} and driver_id=${q(TC.driverId)}`);
+    const now = (await owner('GET', `/fleet-pay/driver-payment-notices/${id}`)).j.notice;
+    expect((await owner('POST', `/fleet-pay/driver-payment-notices/${id}/received`, { amount: owed, kept: 0, weeks: [{ week: WEEK, amount: owed, owed: now.owes[0].owed }] })).status).toBe(200);
+    await openSettlement(driver);
+    await expect(card(driver)).not.toContainText('Sent, waiting');
+    const list = await openAlerts(driver);
+    await expect(list.getByTestId('bell-received')).toBeVisible();
+    await list.getByRole('button', { name: 'Dismiss: Payment received' }).click();
+    await expect(list.getByTestId('bell-received')).toHaveCount(0);
+    await expect.poll(() => sql(`select driver_seen_at is not null from fleet.driver_payment_notices where id=${q(id)}`)).toBe('t');
+    await closeAlerts(driver);
+    await card(driver).getByRole('button', { name: 'Details' }).click();
+    await expect(driver.getByTestId('sent-received')).toContainText(jd(owed));
+    await shot(driver, `d4-received-${theme}`);
+  });
+}
+
+test('32 not received: the bell says so until opened, the reason shows, Send again', async ({ driver }) => {
+  const id = notice(TC.driverId, owed, owed);
+  await owner('POST', `/fleet-pay/driver-payment-notices/${id}/not-received`, { reason: 'Not in the bank yet' });
+  await driver.reload();
+  const list = await openAlerts(driver);
+  await expect(list.getByTestId('bell-not-received')).toContainText('Not in the bank yet');
+  await expect(list, 'no amount in the bell').not.toContainText(jd(owed));
+  await shot(driver, 'd6-bell');
+  await list.getByRole('button', { name: 'See payment' }).click();
+  const row = driver.getByTestId('sent-not_received');
+  await expect(row).toContainText('Not in the bank yet');
+  await shot(driver, 'd4-not-received');
+  await row.getByRole('button', { name: 'Send again' }).click();
+  await driver.getByRole('button', { name: 'I sent it' }).click();
+  await sheet(driver, 'I sent it').getByRole('button', { name: 'Tell my fleet' }).click();
+  await expect(driver.getByText('Sent. Your fleet will check their bank.').first()).toBeVisible();
+  await (await openAlerts(driver)).isVisible();
+  await expect(driver.getByTestId('bell-not-received')).toHaveCount(0);
+  await closeAlerts(driver);
+});
+
+test('30 another amount needs the photo; a day outside 14 days is refused; a failed upload can be tried again', async ({ driver }) => {
+  let fail = true;
+  await driver.route('**/fleet-core/upload', (r) => {
+    const headers = { 'access-control-allow-origin': '*' };
+    return fail ? r.fulfill({ status: 400, headers, json: { error: 'x' } }) : r.fulfill({ status: 200, headers, json: { url: receiptLink() } });
+  });
+  await openSettlement(driver);
+  await card(driver).getByRole('button', { name: 'Details' }).click();
+  await expect(driver.getByTestId('pay-week')).toHaveText(`Pay ${jd(owed)}`);
+  await driver.getByTestId('pay-week').click();
+  await driver.getByRole('button', { name: 'I sent it' }).click();
+  const s = sheet(driver, 'I sent it');
+  await s.getByRole('button', { name: 'A different amount' }).click();
+  await expect(s).toContainText('Required');
+  await expect(s.getByRole('button', { name: 'Tell my fleet' })).toBeDisabled();
+  await s.getByRole('button', { name: 'Pick a day' }).click();
+  await s.getByLabel('Day sent', { exact: true }).last().fill('2026-10-01');
+  await expect(s).toContainText('Pick a day in the last 14 days.');
+  await s.getByLabel('Day sent', { exact: true }).last().fill(today);
+  await driver.getByTestId('receipt-file').setInputFiles({ name: 'slip.png', mimeType: 'image/png', buffer: PNG });
+  await expect(s).toContainText('Photo added');
+  await shot(driver, 'd3-different');
+  await s.getByRole('button', { name: 'Tell my fleet' }).click();
+  await expect(s.getByRole('alert')).toContainText("The photo didn't upload");
+  fail = false;
+  await s.getByRole('button', { name: 'Tell my fleet' }).click();
+  await expect(driver.getByText('Sent. Your fleet will check their bank.').first()).toBeVisible();
+  expect(sql(`select amount_minor is null and receipt_key like 'fleet-docs/%' from fleet.driver_payment_notices where organization_id=${q(ORG)} and driver_id=${q(TC.driverId)}`)).toBe('t');
+  await card(driver).getByRole('button', { name: 'Details' }).click();
+  await expect(driver.getByTestId('sent-sent')).toContainText('A different amount');
+});
+
+test('28 no signal: no number on the screen or in the phone; back when signal is', async ({ driver, net }) => {
+  await openSettlement(driver);
+  await driver.getByTestId('pay-all').click();
+  await expect(driver.getByTestId('pay-number')).toBeVisible();
+  await net.off(driver);
+  await expect(driver.getByText('You need signal to see the account')).toBeVisible({ timeout: 60_000 });
+  await expect(driver.getByTestId('pay-number')).toHaveCount(0);
+  await expect(driver.getByRole('button', { name: 'I sent it' })).toHaveCount(0);
+  await shot(driver, 'd2-no-signal');
+  const kept = await driver.evaluate(async (number) => {
+    const found: string[] = [];
+    for (const s of [localStorage, sessionStorage]) for (const k of Object.keys(s)) if ((s.getItem(k) || '').includes(number)) found.push(k);
+    for (const { name } of await indexedDB.databases()) {
+      const db: IDBDatabase = await new Promise((res) => { const r = indexedDB.open(name!); r.onsuccess = () => res(r.result); });
+      for (const store of [...db.objectStoreNames]) {
+        const all: unknown[] = await new Promise((res) => { const g = db.transaction(store).objectStore(store).getAll(); g.onsuccess = () => res(g.result); g.onerror = () => res([]); });
+        if (JSON.stringify(all).includes(number)) found.push(`${name}/${store}`);
+      }
+      db.close();
+    }
+    for (const c of await caches.keys()) for (const req of await (await caches.open(c)).keys()) {
+      const r = await (await caches.open(c)).match(req);
+      if ((await r!.text()).includes(number)) found.push(req.url);
+    }
+    return found;
+  }, NUMBER);
+  expect(kept).toEqual([]);
+});
+
+test('the account could not load, then does; no account yet; it changed', async ({ driver }) => {
+  await openSettlement(driver);
+  await expect(driver.getByTestId('pay-all')).toBeVisible();
+  let fail = true;
+  await driver.route('**/driver-pay-info', (r) => (fail ? r.fulfill({ status: 400, headers: { 'access-control-allow-origin': '*' }, json: { error: 'x' } }) : r.fallback()));
+  await driver.getByTestId('pay-all').click();
+  await expect(driver.getByText("Couldn't load the account")).toBeVisible({ timeout: 30_000 });
+  await shot(driver, 'd2-failed');
+  fail = false;
+  await driver.getByRole('button', { name: 'Try again' }).click();
+  await expect(driver.getByTestId('pay-number')).toBeVisible();
+  await driver.getByRole('button', { name: 'Back' }).click();
+
+  expect((await details({ version: 1, accountNumber: '9988776655', accountNumberAgain: '9988776655' })).status).toBe(200);
+  await driver.reload();
+  const list = await openAlerts(driver);
+  await expect(list.getByTestId('bell-account')).toBeVisible();
+  await list.getByRole('button', { name: 'See account' }).click();
+  await expect(driver.getByTestId('pay-number')).toHaveText('9988 7766 55');
+  await expect(driver.getByTestId('account-changed')).toContainText('Use this one.');
+  await shot(driver, 'd2-changed');
+  await expect.poll(() => sql(`select version from fleet.driver_account_seen where organization_id=${q(ORG)}`)).toBe('2');
+  await openAlerts(driver);
+  await expect(driver.getByTestId('bell-account')).toHaveCount(0);
+  await closeAlerts(driver);
+
+  clearAccount();
+  await openSettlement(driver);
+  await driver.getByTestId('pay-all').click();
+  await expect(driver.getByText("Your fleet hasn't added its account yet. Ask them to.")).toBeVisible();
+  await expect(driver.getByRole('button', { name: 'I sent it' })).toHaveCount(0);
+  await shot(driver, 'd2-no-account');
+});
+
+test('already told from another phone: says so, sends nothing twice', async ({ driver }) => {
+  await openSettlement(driver);
+  await driver.getByTestId('pay-all').click();
+  await driver.getByRole('button', { name: 'I sent it' }).click();
+  notice(TC.driverId, owed, owed);
+  await sheet(driver, 'I sent it').getByRole('button', { name: 'Tell my fleet' }).click();
+  await expect(driver.getByText('You already told your fleet about this.')).toBeVisible();
+  await expect(sheet(driver, 'I sent it')).toHaveCount(0);
+  await expect(driver.getByText('Nothing to pay right now')).toBeVisible();
+  await shot(driver, 'd2-nothing');
+  expect(sql(`select count(*) from fleet.driver_payment_notices where organization_id=${q(ORG)} and driver_id=${q(TC.driverId)}`)).toBe('1');
+});
+
+test('what they owe changed while the sheet was open: the new amount shows before it can be sent', async ({ driver }) => {
+  await openSettlement(driver);
+  await driver.getByTestId('pay-all').click();
+  await driver.getByRole('button', { name: 'I sent it' }).click();
+  await owner('POST', '/fleet-pay/settlements/collect', { driverId: TC.driverId, weekAnchor: WEEK, amount: 30, method: 'Cash', idempotencyKey: crypto.randomUUID() });
+  const s = sheet(driver, 'I sent it');
+  await s.getByRole('button', { name: 'Tell my fleet' }).click();
+  await expect(s.getByRole('alert')).toContainText('What you owe changed');
+  await expect(s).toContainText(`Did you send ${jd(owed - 30)}?`);
+  await s.getByRole('button', { name: 'Tell my fleet' }).click();
+  await expect(driver.getByText('Sent. Your fleet will check their bank.').first()).toBeVisible();
+  expect(noticeStatus(sql(`select id from fleet.driver_payment_notices where organization_id=${q(ORG)} and driver_id=${q(TC.driverId)}`))).toBe('sent');
+});

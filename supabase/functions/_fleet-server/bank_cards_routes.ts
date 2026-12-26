@@ -64,7 +64,8 @@ import {
   logFromLine,
   type DriverLinkInfo,
 } from "./bank_driver_lines.ts";
-import { clearPayout, driverMoney, type MoneyContext } from "./settlement_money_actions.ts";
+import { payAccountError, readPayAccount, savePayAccount } from "./pay_account.ts";
+import { clearPayout, driverMoney, otherMoneyIds, type MoneyContext } from "./settlement_money_actions.ts";
 import { SettlementCommandError, toMinor } from "./settlement_commands.ts";
 
 const PREFIX = `${OPS_HTTP_PREFIX}/bank-cards`;
@@ -539,6 +540,13 @@ export function registerBankCardsRoutes(app: Hono) {
   /* Accounts */
   app.get(`${PREFIX}/accounts`, ...view, guard(async (c, orgId) => {
     const accounts = await loadAccounts(orgId);
+    // Never the number: only whether the details are filled and which account drivers pay into.
+    const { data: details, error: detailsError } = await fleet()
+      .from("fleet_money_account_details")
+      .select("account_id, drivers_pay_here")
+      .eq("organization_id", orgId);
+    if (detailsError) throw new Error(detailsError.message);
+    const payHere = new Map(((details || []) as Row[]).map((d) => [String(d.account_id), d.drivers_pay_here === true]));
     const { data } = await fleet()
       .from("fleet_statement_uploads")
       .select("account_id, period_to")
@@ -561,8 +569,29 @@ export function registerBankCardsRoutes(app: Hono) {
         paidFromAccountId: a.paid_from_account_id ?? null,
         isActive: a.is_active !== false,
         statementUpTo: last.get(String(a.id)) ?? null,
+        detailsSet: payHere.has(String(a.id)),
+        driversPayHere: payHere.get(String(a.id)) === true,
       })),
     });
+  }));
+
+  /** The full account number: owners and managers only, never saved by the browser. */
+  app.get(`${PREFIX}/accounts/:id/details`, ...edit, guard(async (c, orgId) => {
+    c.header("Cache-Control", "no-store");
+    return c.json({ data: await readPayAccount(orgId, c.req.param("id")) });
+  }));
+
+  /** Where drivers pay: only the owner, with a fresh sign-in (rules 27 and 28). */
+  app.put(`${PREFIX}/accounts/:id/details`, ...view, requirePermission("settings.edit"), guard(async (c, orgId) => {
+    c.header("Cache-Control", "no-store");
+    const u = c.get("rbacUser") as RbacUser;
+    const b = (await c.req.json().catch(() => ({}))) as Row;
+    const r = await savePayAccount(
+      { organizationId: orgId, userId: actor(c), name: String(u.email || u.userId), authHeader: c.req.header("Authorization") ?? "" },
+      c.req.param("id"),
+      b,
+    );
+    return c.json({ success: true, data: r });
   }));
 
   const readAccountBody = async (b: Row, orgId: string) => {
@@ -609,14 +638,14 @@ export function registerBankCardsRoutes(app: Hono) {
     const raw = (await c.req.json().catch(() => ({}))) as Row;
     if (Object.keys(raw).length === 1 && typeof raw.isActive === "boolean") {
       const ok = await fleet().from("fleet_money_accounts").update({ is_active: raw.isActive, updated_at: new Date().toISOString() }).eq("organization_id", orgId).eq("id", id).select("id");
-      if (ok.error) throw new Error(ok.error.message);
+      if (ok.error) throw payAccountError(ok.error);
       return (ok.data || []).length ? c.json({ success: true }) : bad(c, "Account not found", 404);
     }
     const r = await readAccountBody(raw, orgId);
     if ("error" in r) return bad(c, r.error!);
     if (r.row.paid_from_account_id === id) return bad(c, "A card can't pay itself.");
     const ok = await fleet().from("fleet_money_accounts").update({ ...r.row, updated_at: new Date().toISOString() }).eq("organization_id", orgId).eq("id", id).select("id");
-    if (ok.error) throw new Error(ok.error.message);
+    if (ok.error) throw payAccountError(ok.error);
     return (ok.data || []).length ? c.json({ success: true }) : bad(c, "Account not found", 404);
   }));
 
@@ -1089,6 +1118,8 @@ export function registerBankCardsRoutes(app: Hono) {
       const r = await logFromLine(money(c, orgId), line, {
         driverId: String(b.driverId || ""),
         kept: Number(b.kept || 0),
+        noticeId: b.noticeId && UUID.test(String(b.noticeId)) ? String(b.noticeId) : undefined,
+        otherMoney: otherMoneyIds(b.otherMoney),
         weeks: weeks.map((w) => ({
           week: String(w?.week || "").slice(0, 10),
           amount: Number(w?.amount),
@@ -1198,13 +1229,13 @@ export function registerBankCardsRoutes(app: Hono) {
       }
       if (s.type === "driver") {
         const more = s.others.length > 0 || s.also.length > 0;
-        const logs = s.choice.kind === "log" || (s.choice.kind === "payout" && s.choice.waiting);
+        const logs = s.choice.kind === "log" || s.choice.kind === "notice" || (s.choice.kind === "payout" && s.choice.waiting);
         const right = s.choice.kind === "payout" ? "settlements.pay" : "settlements.collect";
         if (more || logs || !may(c, right)) {
           failed.push({
             id,
             error: logs
-              ? s.choice.kind === "log" ? "Open these one by one: they log a driver payment." : "Open these one by one: they mark a payout as cleared."
+              ? s.choice.kind !== "payout" ? "Open these one by one: they log a driver payment." : "Open these one by one: they mark a payout as cleared."
               : more ? "More than one record matches. Open the line and pick one." : "You can't link driver money.",
           });
           continue;

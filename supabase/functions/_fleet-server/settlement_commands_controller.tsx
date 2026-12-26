@@ -12,7 +12,9 @@
  */
 import { Hono, type Context, type Next } from "npm:hono@4.3.11";
 import { releaseBankLinks } from "./bank_line_release.ts";
+import { declineNotice, listNotices, noticeNow, payAccountChange, payAccountLabel, receiveNotice } from "./driver_payment_notices.ts";
 import {
+  assertNoticesAnswered,
   claimPeriodWriteLock,
   clearPayout,
   driverMoney,
@@ -24,6 +26,7 @@ import {
   listKeptMoney,
   loadPeriodDb,
   loadTransfer,
+  otherMoneyIds,
   recordCollect,
   recordPayout,
   rematchBankLines,
@@ -214,6 +217,7 @@ app.post(`${BASE}/collect`, requireSettlementPerm("settlements.collect"), async 
       reason,
       idempotencyKey,
       expectedOutstanding,
+      otherMoney: otherMoneyIds(body.otherMoney),
     });
     return c.json({
       success: true,
@@ -985,6 +989,13 @@ app.post(`${BASE}/runs`, requireSettlementPerm("settlements.pay"), async (c) => 
       return c.json({ success: true, idempotent: true, run: existingRun, rows: runRows || [] });
     }
 
+    // Asked once for the whole batch, before anything is saved (rule 26).
+    const otherMoney = otherMoneyIds(body.otherMoney);
+    if (runKind === "collect") {
+      const drivers = [...new Set(rowsIn.map((x) => String((x as Record<string, unknown>)?.driverId || "").trim()).filter(Boolean))];
+      await assertNoticesAnswered(organizationId, drivers, otherMoney);
+    }
+
     const { data: run, error: runErr } = await sb()
       .from("settlement_runs")
       .insert({
@@ -1050,6 +1061,7 @@ app.post(`${BASE}/runs`, requireSettlementPerm("settlements.pay"), async (c) => 
             skipRematch: true,
             paidOn,
             expectedOutstanding: Number.isFinite(expectedOutstanding) ? expectedOutstanding : undefined,
+            otherMoney,
           });
         movementId = String(movement.id);
         savedIds.push(movementId);
@@ -1774,6 +1786,65 @@ app.post(`${TRANSFERS}/:id/reverse`, requireSettlementPerm("settlements.reverse"
     const body = await c.req.json().catch(() => ({}));
     const { already } = await reverseTransfer(moneyContext(c, orgOrResp), transferId(c), String(body.reason || "").trim());
     return c.json({ success: true, ...(already ? { idempotent: true } : {}) });
+  } catch (e) {
+    return commandErrorResponse(c, e);
+  }
+});
+
+// ── "I sent it" from drivers ─────────────────────────────────────────────────
+const NOTICES = `${PAY_HTTP_PREFIX}/driver-payment-notices`;
+
+/** Waiting messages, the account they paid into, and whether that account changed lately. */
+app.get(NOTICES, requireSettlementPerm("settlements.collect"), async (c) => {
+  try {
+    const orgOrResp = await requireOrgId(c);
+    if (typeof orgOrResp !== "string") return orgOrResp;
+    const [items, into, accountChange] = await Promise.all([listNotices(orgOrResp), payAccountLabel(orgOrResp), payAccountChange(orgOrResp)]);
+    return c.json({ success: true, items, into, accountChange });
+  } catch (e) {
+    return commandErrorResponse(c, e);
+  }
+});
+
+app.get(`${NOTICES}/:id`, requireSettlementPerm("settlements.collect"), async (c) => {
+  try {
+    const orgOrResp = await requireOrgId(c);
+    if (typeof orgOrResp !== "string") return orgOrResp;
+    return c.json({ success: true, ...(await noticeNow(orgOrResp, c.req.param("id") || "")) });
+  } catch (e) {
+    return commandErrorResponse(c, e);
+  }
+});
+
+app.post(`${NOTICES}/:id/received`, requireSettlementPerm("settlements.collect"), async (c) => {
+  try {
+    const orgOrResp = await requireOrgId(c);
+    if (typeof orgOrResp !== "string") return orgOrResp;
+    const body = await c.req.json().catch(() => ({}));
+    const weeks = Array.isArray(body.weeks) ? (body.weeks as Record<string, unknown>[]) : [];
+    const r = await receiveNotice(moneyContext(c, orgOrResp), c.req.param("id") || "", {
+      amount: Number(body.amount),
+      kept: Number(body.kept || 0),
+      weeks: weeks.map((w) => ({
+        week: String(w?.week || "").slice(0, 10),
+        amount: Number(w?.amount),
+        owed: Number(w?.owed),
+        rowVersion: w?.rowVersion == null ? undefined : Number(w.rowVersion),
+      })),
+    });
+    return c.json({ success: true, paymentId: r.paymentId, ...(r.caughtUp ? {} : { updating: true }) });
+  } catch (e) {
+    return commandErrorResponse(c, e);
+  }
+});
+
+app.post(`${NOTICES}/:id/not-received`, requireSettlementPerm("settlements.collect"), async (c) => {
+  try {
+    const orgOrResp = await requireOrgId(c);
+    if (typeof orgOrResp !== "string") return orgOrResp;
+    const body = await c.req.json().catch(() => ({}));
+    await declineNotice(moneyContext(c, orgOrResp), c.req.param("id") || "", String(body.reason || ""));
+    return c.json({ success: true });
   } catch (e) {
     return commandErrorResponse(c, e);
   }

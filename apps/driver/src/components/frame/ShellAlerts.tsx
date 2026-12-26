@@ -1,6 +1,6 @@
 /** Alerts that hold on every page. They live in the bell; none of them is drawn on a page. */
 import { useEffect, useRef } from 'react';
-import { Car, ClipboardCheck, KeyRound, Mail, MapPin, PauseCircle, Signpost } from 'lucide-react';
+import { Car, CircleAlert, CircleCheck, ClipboardCheck, KeyRound, Landmark, Mail, MapPin, PauseCircle, Signpost } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useDriver } from '../../contexts/DriverContext';
 import { useRideDispatchContext } from '../../contexts/RideDispatchContext';
@@ -11,6 +11,8 @@ import { DRIVER_HELP_HREF } from '../../utils/driverPasswordReset';
 import type { HandoverRowState } from '../independent/MyVehicle';
 import { useAnnouncementAlert } from '../layout/AnnouncementBanner';
 import { disputesAsOfNow, fmtJmd, homeSummary, useDriverTollDisputes } from '../tolls/driverTollDisputes';
+import { useDriverPay } from '../../hooks/useDriverPay';
+import type { SettlementTarget } from '../fleet/FleetSettlementPage';
 import { useAlert } from './alertsStore';
 
 export function ShellAlerts({
@@ -23,6 +25,7 @@ export function ShellAlerts({
   onOpenHandover,
   onOpenTolls,
   onOpenInvites,
+  onOpenSettlement,
 }: {
   page: string;
   tolls: ReturnType<typeof useDriverTollDisputes>;
@@ -33,6 +36,7 @@ export function ShellAlerts({
   onOpenHandover: () => void;
   onOpenTolls: () => void;
   onOpenInvites: () => void;
+  onOpenSettlement: (target: SettlementTarget) => void;
 }) {
   const { isFleetDriver, canGoOnlineForDispatch } = useDriver();
   const { sendLocked, openSignInAgain } = useAuth();
@@ -103,6 +107,53 @@ export function ShellAlerts({
           chip: sum.urgentDays == null ? undefined : sum.urgentDays === 0 ? 'Last day' : `${sum.urgentDays} day${sum.urgentDays === 1 ? '' : 's'} left`,
           action: { label: 'Start', onClick: onOpenTolls, testId: 'toll-disputes-home-start' },
           testId: 'toll-disputes-home-card',
+        }
+      : null,
+  );
+
+  // The fleet answered "I sent it", or drivers now pay into another account. Gone once opened.
+  const { info: payInfo, markSeen } = useDriverPay();
+  const unseen = payInfo?.notices.filter((n) => !n.seen) ?? [];
+  const missed = unseen.filter((n) => n.status === 'not_received');
+  const got = unseen.filter((n) => n.status === 'received');
+  useAlert(
+    'payment-not-received',
+    missed.length
+      ? {
+          icon: CircleAlert,
+          tone: 'danger',
+          order: 2,
+          opensPage: true,
+          title: "Your fleet didn't get your payment",
+          body: missed[0].reason ? `“${missed[0].reason}”` : undefined,
+          action: { label: 'See payment', onClick: () => {
+            markSeen([missed[0].id]);
+            onOpenSettlement({ week: missed[0].weeks[0]?.week });
+          } },
+          testId: 'bell-not-received',
+        }
+      : null,
+  );
+  const seeGot = () => markSeen(got.map((n) => n.id));
+  useAlert(
+    'payment-received',
+    got.length
+      ? { icon: CircleCheck, order: 4, title: 'Payment received', body: 'Your fleet has your money.', onDismiss: seeGot, testId: 'bell-received' }
+      : null,
+  );
+  const account = payInfo?.account;
+  useAlert(
+    'pay-account',
+    account?.isNew
+      ? {
+          icon: Landmark,
+          tone: 'gold',
+          order: 3,
+          opensPage: true,
+          title: "Your fleet's account changed",
+          body: 'Use the new one when you pay.',
+          action: { label: 'See account', onClick: () => onOpenSettlement({ pay: true }) },
+          testId: 'bell-account',
         }
       : null,
   );

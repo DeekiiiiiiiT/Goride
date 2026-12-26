@@ -69,7 +69,7 @@ export const ONE_BY_ONE = 'Open these one by one: they log a driver payment or h
 export function needsOwnLook(line: StatementLine): boolean {
   const s = line.suggestion?.type === 'driver' ? line.suggestion : null;
   if (!s) return false;
-  return s.choice.kind === 'log' || (s.choice.kind === 'payout' && s.choice.waiting) || s.others.length > 0 || s.also.length > 0;
+  return s.choice.kind === 'log' || s.choice.kind === 'notice' || (s.choice.kind === 'payout' && s.choice.waiting) || s.others.length > 0 || s.also.length > 0;
 }
 
 /** One button per row, named for what it does. */

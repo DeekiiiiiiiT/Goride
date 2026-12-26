@@ -18,6 +18,7 @@ import {
   settlementCommandsApi,
   SettlementCommandApiError,
 } from '../../../services/settlementCommandsApi';
+import { NoticeStop } from '../../../services/driverNotices';
 import { RECON_WEEK_CHANGED_EVENT } from '../../../services/reconWeekContext';
 import { formatJMD } from '../../../utils/formatJMD';
 
@@ -118,6 +119,10 @@ export function WeekMoneyDialogs({ action, onClose }: { action: WeekMoneyAction 
       // The money is saved: a failed refresh must not read as a failed save.
       await refresh().catch(() => {});
     } catch (err) {
+      if (err instanceof NoticeStop) {
+        if (err.closeForm) void refresh();
+        throw err;
+      }
       const { message, close } = refusal(err);
       if (close) {
         onClose();

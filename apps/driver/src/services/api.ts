@@ -8,6 +8,7 @@ import { API_ENDPOINTS } from './apiConfig';
 import { catalogPages } from '@roam/api-client';
 import type { CompatiblePartsResponse } from '../types/partSourcing';
 import type { DriverCarService } from '../types/maintenance';
+import type { DriverPayInfo } from '../types/driverPay';
 import type { DriverBalances } from '../types/driverBalances';
 import { compressImage, OCR_COMPRESS_OPTS } from '../utils/compressImage';
 import { isTollCategory } from '../utils/tollCategoryHelper';
@@ -1450,6 +1451,26 @@ export const api = {
     const response = await fetchWithRetry(`${API_ENDPOINTS.fleetOps}/driver-balances`, { headers: await getHeaders(null) });
     if (!response.ok) throw new Error('driver-balances ' + response.status);
     return response.json() as Promise<DriverBalances>;
+  },
+
+  /** What they can pay, the fleet's account and their own messages. Never saved on the phone. */
+  async getDriverPayInfo() {
+    const response = await fetchWithRetry(`${API_ENDPOINTS.fleetOps}/driver-pay-info`, { headers: await getHeaders(null), cache: 'no-store' });
+    if (!response.ok) throw new Error('driver-pay-info ' + response.status);
+    return response.json() as Promise<DriverPayInfo>;
+  },
+
+  /** "I sent it": tells the fleet, changes no balance. */
+  async tellFleetISentIt(body: { weeks: string[]; seenTotal: number; sentOn: string; different: boolean; receiptUrl?: string; clientKey: string }) {
+    const response = await fetchWithRetry(`${API_ENDPOINTS.fleetOps}/driver-pay-info/sent`, { method: 'POST', headers: await getHeaders(), body: JSON.stringify(body) });
+    const j = (await response.json().catch(() => ({}))) as { id: string; info: DriverPayInfo; error?: string; code?: string };
+    if (!response.ok) throw Object.assign(new Error(j.error || ''), { code: j.code });
+    return j;
+  },
+
+  async markDriverPaySeen(noticeIds: string[], accountVersion: number | null) {
+    const response = await fetchWithRetry(`${API_ENDPOINTS.fleetOps}/driver-pay-info/seen`, { method: 'POST', headers: await getHeaders(), body: JSON.stringify({ noticeIds, accountVersion }) });
+    if (!response.ok) throw new Error('driver-pay-info/seen ' + response.status);
   },
 
   async saveInspectionFindings(payload: Record<string, unknown>) {

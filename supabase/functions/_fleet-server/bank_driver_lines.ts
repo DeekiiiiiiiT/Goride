@@ -6,6 +6,8 @@ import {
   DRIVER_LOOK_AHEAD,
   DRIVER_LOOK_BACK,
   matchDriverMoney,
+  shortDay,
+  splitForNotice,
   type DriverChoice,
   type DriverPool,
   type PoolDriver,
@@ -24,6 +26,7 @@ import {
 import { getServiceClient } from "./service_client.ts";
 import { fromMinor, SettlementCommandError, toMinor } from "./settlement_commands.ts";
 import {
+  assertNoticesAnswered,
   clearPayout,
   driverMoney,
   driversByAnyId,
@@ -91,16 +94,18 @@ export async function applyAuto(organizationId: string, lineId: string, result: 
 
 const idsIn = (s: Suggestion | null | undefined): string[] =>
   s?.type === "driver"
-    ? [s.choice, ...s.others].flatMap((x) => (x.kind === "payout" ? [x.movementId] : x.kind === "logged" ? x.movementIds : []))
+    ? [s.choice, ...s.others].flatMap((x) =>
+      x.kind === "payout" ? [x.movementId] : x.kind === "logged" ? [...x.movementIds, ...(x.paymentId ? [x.paymentId] : [])] : x.kind === "notice" ? [x.noticeId] : []
+    )
     : [];
 
 /**
  * Rule 20: a payment was just saved, so waiting bank lines near its day are looked at again. Only
  * lines the new payment fits, and driver suggestions that are now out of date, are changed.
  */
-export async function rematchWaitingLines(organizationId: string, movementIds: string[]): Promise<void> {
+export async function rematchWaitingLines(organizationId: string, movementIds: string[], day?: string): Promise<void> {
   if (!movementIds.length) return;
-  const { data, error } = await getServiceClient()
+  const { data, error } = day ? { data: [{ created_at: day }] as Row[], error: null } : await getServiceClient()
     .from("settlement_movements")
     .select("id, metadata, created_at")
     .eq("organization_id", organizationId)
@@ -215,6 +220,11 @@ export async function driverOptions(organizationId: string, row: Row) {
   return {
     direction: "in" as const,
     amount: line.amount,
+    /** Drivers who said they sent this amount, or another one: these are asked about first. */
+    notices: [
+      ...(fit?.choices || []).filter((x) => x.kind === "notice"),
+      ...otherAmountNotices(pool, amountMinor, nameOf, byDriver, canonical, new Set((fit?.choices || []).map((x) => (x.kind === "notice" ? x.noticeId : "")))),
+    ],
     logged: [...(fit?.choices || []).filter((x) => x.kind === "logged"), ...cash],
     suggestedDriverId: best?.driverId ?? null,
     drivers: pool.drivers
@@ -227,8 +237,36 @@ export async function driverOptions(organizationId: string, row: Row) {
   };
 }
 
+/** "I sent another amount": only the receipt says how much, so each one is offered on any money in. */
+function otherAmountNotices(
+  pool: DriverPool,
+  amountMinor: number,
+  nameOf: (id: string) => string,
+  owes: Map<string, Array<{ week: string; owed: number }>>,
+  canonical: Map<string, string>,
+  listed: Set<string>,
+): DriverChoice[] {
+  return (pool.notices || [])
+    .filter((n) => n.amountMinor === null && !listed.has(n.id))
+    .slice(0, 20)
+    .map((n) => {
+      const driverId = canonical.get(n.driverId) || n.driverId;
+      const split = splitForNotice(amountMinor, n.weeks.map((w) => w.week), (owes.get(driverId) || []).map((w) => ({ week: w.week, owedMinor: toMinor(w.owed) })));
+      return {
+        kind: "notice",
+        driverId,
+        driverName: nameOf(n.driverId),
+        noticeId: n.id,
+        sentOn: n.sentOn,
+        weeks: split.weeks.map((w) => ({ week: w.week, amount: fromMinor(w.amountMinor), owed: fromMinor(w.owedMinor) })),
+        kept: fromMinor(split.keptMinor),
+        reasons: [`Driver said they sent another amount on ${shortDay(n.sentOn)}`],
+      };
+    });
+}
+
 /** The id the driver's weeks are saved under (older records can carry a second id). */
-function periodDriverId(pool: DriverPool, driverId: string, weeks: string[]): string {
+export function periodDriverId(pool: Pick<DriverPool, "drivers" | "owes">, driverId: string, weeks: string[]): string {
   const driver = pool.drivers.find((d) => d.id === driverId || d.otherId === driverId);
   if (!driver) throw new SettlementCommandError("DRIVER_NOT_FOUND", "That driver is not in this company.", 404);
   const mine = new Set([driver.id, driver.otherId].filter(Boolean) as string[]);
@@ -243,7 +281,15 @@ function periodDriverId(pool: DriverPool, driverId: string, weeks: string[]): st
 export async function logFromLine(
   ctx: MoneyContext,
   row: Row,
-  input: { driverId: string; weeks: Array<{ week: string; amount: number; owed: number; rowVersion?: number }>; kept: number },
+  input: {
+    driverId: string;
+    weeks: Array<{ week: string; amount: number; owed: number; rowVersion?: number }>;
+    kept: number;
+    /** The driver's message this money is. */
+    noticeId?: string;
+    /** The driver's messages this money is not. */
+    otherMoney?: string[];
+  },
 ): Promise<{ paymentId: string; caughtUp: boolean }> {
   const line = asLine(row);
   if (!(line.amount > 0)) throw new SettlementCommandError("WRONG_WAY", "Only money coming in can be a driver payment.", 400);
@@ -251,8 +297,10 @@ export async function logFromLine(
   if (!clean || !(input.kept >= 0) || input.weeks.length > 60 || new Set(input.weeks.map((w) => w.week)).size !== input.weeks.length) {
     throw new SettlementCommandError("INVALID_TRANSFER", "Check the weeks and amounts.", 400);
   }
+  if (!input.noticeId) await assertNoticesAnswered(ctx.organizationId, [input.driverId], input.otherMoney);
   const pool = await loadDriverPool(ctx.organizationId, line.postedOn, line.postedOn);
   return postTransfer(ctx, {
+    noticeId: input.noticeId,
     driverId: periodDriverId(pool, input.driverId, input.weeks.map((w) => w.week)),
     amountMinor: toMinor(line.amount),
     keptMinor: toMinor(input.kept),

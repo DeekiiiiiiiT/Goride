@@ -16,7 +16,27 @@ export type MoneyAccount = {
   paidFromAccountId: string | null;
   isActive: boolean;
   statementUpTo: string | null;
+  /** The full details are filled in (never sent with the list). */
+  detailsSet?: boolean;
+  /** Drivers pay into this one. */
+  driversPayHere?: boolean;
 };
+
+/** Where drivers pay, in full. Owners and managers only; never cached. */
+export type PayAccount = {
+  accountId: string;
+  nickname: string;
+  bankName: string;
+  isActive: boolean;
+  accountName: string;
+  branch: string;
+  accountNumber: string;
+  accountType: 'savings' | 'chequing' | null;
+  driversPayHere: boolean;
+  version: number;
+  payHereNow: { id: string; nickname: string } | null;
+};
+export type SavePayAccountBody = Pick<PayAccount, 'accountName' | 'branch' | 'accountNumber' | 'accountType' | 'driversPayHere' | 'version'> & { accountNumberAgain: string };
 
 export type LineStatus = 'to_review' | 'suggested' | 'linked' | 'recorded' | 'transfer' | 'not_business' | 'income';
 export type LineKind = 'payout' | 'spending' | 'bank_fee' | 'transfer' | 'card_payment' | 'refund' | 'other_in';
@@ -77,6 +97,17 @@ export type DriverChoice =
       reasons: string[];
     }
   | {
+      /** The driver said they sent this: confirming logs it, links it and answers them. */
+      kind: 'notice';
+      driverId: string;
+      driverName: string;
+      noticeId: string;
+      sentOn: string;
+      weeks: Array<DriverWeekPart & { owed?: number }>;
+      kept: number;
+      reasons: string[];
+    }
+  | {
       kind: 'payout';
       driverId: string;
       driverName: string;
@@ -114,6 +145,8 @@ export type DriverOptions =
   | {
       direction: 'in';
       amount: number;
+      /** Drivers who said they sent this money. */
+      notices?: Array<Extract<DriverChoice, { kind: 'notice' }>>;
       logged: Array<Extract<DriverChoice, { kind: 'logged' }>>;
       suggestedDriverId: string | null;
       drivers: Array<{ id: string; name: string; weeks: DriverOwingWeek[] }>;
@@ -128,7 +161,7 @@ export type DriverOptions =
 export type DriverTransferBody =
   | { paymentId: string }
   | { movementIds: string[] }
-  | { driverId: string; weeks: Array<{ week: string; amount: number; owed: number; rowVersion?: number }>; kept: number };
+  | { driverId: string; weeks: Array<{ week: string; amount: number; owed: number; rowVersion?: number }>; kept: number; noticeId?: string; otherMoney?: string[] };
 
 export type StatementLine = {
   id: string;
@@ -281,6 +314,10 @@ export const bankCardsService = {
   addAccount: (body: Partial<MoneyAccount>) => post<{ success: true; id: string }>('/accounts', body),
   updateAccount: (id: string, body: Partial<MoneyAccount>) =>
     call<{ success: true }>(`/accounts/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(body) }),
+
+  payAccount: (id: string) => call<{ data: PayAccount }>(`/accounts/${encodeURIComponent(id)}/details`),
+  savePayAccount: (id: string, body: SavePayAccountBody) =>
+    call<{ success: true; data: { changed: boolean; version: number } }>(`/accounts/${encodeURIComponent(id)}/details`, { method: 'PUT', body: JSON.stringify(body) }),
 
   summary: (from: string, to: string, account?: string) =>
     call<{ data: BankCardsSummary }>(

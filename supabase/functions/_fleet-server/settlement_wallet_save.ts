@@ -12,6 +12,7 @@ import {
   clearPayout,
   jamaicaToday,
   loadPeriodDb,
+  otherMoneyIds,
   recordCollect,
   recordPayout,
   transferOfMovement,
@@ -96,6 +97,9 @@ export async function saveDriverMoneyRecord(ctx: MoneyContext, tx: Row, previous
   const org = ctx.organizationId;
   const id = String(tx.id || "");
   const kind = moneyKind(tx);
+  // An answer to the "They said they sent money" step, never part of the record itself.
+  const otherMoney = otherMoneyIds(tx.otherMoney);
+  delete tx.otherMoney;
   const saved = async () => (await kv.get(`transaction:${id}`)) as Row;
 
   if (!previous) {
@@ -113,7 +117,7 @@ export async function saveDriverMoneyRecord(ctx: MoneyContext, tx: Row, previous
       paidOn: YMD.test(paid) && paid <= jamaicaToday() ? paid : undefined,
       walletRecord: tx,
     };
-    const result = kind === "collect" ? await recordCollect(ctx, common) : await recordPayout(ctx, common);
+    const result = kind === "collect" ? await recordCollect(ctx, { ...common, otherMoney }) : await recordPayout(ctx, common);
     // A payment whose wallet record is still on its way is saved all the same.
     return (await saved()) || { ...tx, status: result.movement.status === "pending" ? "Pending" : "Completed" };
   }

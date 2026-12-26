@@ -4,54 +4,8 @@
  *   node scripts/driver-bank-api-checks.mjs --slot=b     (the slot this worktree holds)
  * Uses the fake company's drivers, makes its own bank account, and puts every week back at the end.
  */
-import { spawnSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { DB_CONTAINER, LOCAL_API_URL, SLOT, ensureLogins, localSql } from './lib/testcopyLocal.mjs';
-import { guardSlot } from './lib/testcopySlots.mjs';
-
-const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-guardSlot(SLOT, root, `run checks on slot ${SLOT.label}`);
-const FN = `${LOCAL_API_URL}/functions/v1`;
-const ORG = 'a7e50000-0000-4000-8000-000000000001';
-const D = (n) => `a7e50001-0000-4000-8000-000000000${n}`;
-const WEEK = '2026-12-14';
-const q = (v) => `'${String(v).replace(/'/g, "''")}'`;
-const env = spawnSync('docker', ['inspect', DB_CONTAINER.replace('supabase_db_', 'supabase_edge_runtime_'), '--format', '{{range .Config.Env}}{{println .}}{{end}}'], { encoding: 'utf8' }).stdout;
-const ANON = (env.split('\n').find((l) => l.startsWith('SUPABASE_ANON_KEY=')) || '').slice(18).trim();
-if (!ANON) throw new Error('Is the test copy running? Its keys were not found.');
-
-let passed = 0;
-const failures = [];
-function check(name, ok, detail) {
-  if (ok) { passed++; console.log(`ok    ${name}`); }
-  else { failures.push(name); console.log(`FAIL  ${name}\n      ${typeof detail === 'string' ? detail : JSON.stringify(detail)}`.slice(0, 900)); }
-}
-const { data: logins } = ensureLogins();
-async function signIn(email, key) {
-  const r = await fetch(`${LOCAL_API_URL}/auth/v1/token?grant_type=password`, { method: 'POST', headers: { apikey: ANON, 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password: logins.accounts[key].password }) });
-  const j = await r.json();
-  if (!r.ok) throw new Error(`sign in ${key}: ${j.msg || r.status}`);
-  return j.access_token;
-}
-const owner = await signIn('testfleet-owner@local.test', 'fleetOwner');
-async function call(method, path, body, token = owner) {
-  const r = await fetch(`${FN}${path}`, { method, headers: { apikey: ANON, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
-  const text = await r.text();
-  let j; try { j = JSON.parse(text); } catch { j = { raw: text.slice(0, 300) }; }
-  return { status: r.status, j, text };
-}
-const BC = '/fleet-ops/bank-cards';
-const PAY = '/fleet-pay/settlements';
-const period = (driver, week = WEEK) => JSON.parse(localSql(`select json_build_object('owed', -settlement_amount, 'paid', settlement_paid, 'back', cash_returned, 'v', row_version) from ledger.driver_financial_periods where driver_id=${q(driver)} and period_anchor=${q(week)}`));
-const near = (a, b) => Math.abs(Number(a) - Number(b)) < 0.005;
-const plusDays = (d, n) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
-const today = new Date(Date.now() - 5 * 36e5).toISOString().slice(0, 10);
-const reversed = [];
-const undo = async (body) => call('POST', `${PAY}/reverse`, { reason: 'check clean-up', idempotencyKey: randomUUID(), ...body });
-const collect = (driver, amount, extra = {}) => call('POST', `${PAY}/collect`, { driverId: driver, weekAnchor: WEEK, amount, method: 'Bank Transfer', reference: 'R1', idempotencyKey: randomUUID(), ...extra });
-const pay = (driver, amount, extra = {}) => call('POST', `${PAY}/pay`, { driverId: driver, weekAnchor: WEEK, amount, method: 'Bank Transfer', reference: `REF${randomUUID().slice(0, 6).toUpperCase()}`, expectedOutstanding: -period(driver).owed, idempotencyKey: randomUUID(), ...extra });
+import { ANON, BC, D, LOCAL_API_URL, ORG, PAY, WEEK, call, check, collect, localSql, near, pay, period, plusDays, q, result, signIn, today, undo } from './lib/driverBankChecks.mjs';
 
 const acct = await call('POST', `${BC}/accounts`, { kind: 'bank', bankName: 'Test Bank', nickname: `Checks ${randomUUID().slice(0, 4)}`, last4: '1234' });
 const accountId = acct.j.id;
@@ -363,5 +317,4 @@ const now = localSql(`select coalesce(json_object_agg(right(driver_id,3), settle
 const same = (a, b) => { const [x, y] = [JSON.parse(a), JSON.parse(b)]; return Object.keys(x).every((k) => near(x[k], y[k])); };
 check('every week is back as it was', same(setup, now), [setup, now]);
 if (accountId) await call('PATCH', `${BC}/accounts/${accountId}`, { isActive: false });
-console.log(`\n${passed} of ${passed + failures.length} checks pass`);
-process.exit(failures.length ? 1 : 0);
+result();

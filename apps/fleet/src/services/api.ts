@@ -1880,8 +1880,9 @@ export const api = {
         body: JSON.stringify(transaction)
     });
     if (!response.ok) {
+      const payload = await response.clone().json().catch(() => null);
       const msg = await parseFinancialApiErrorBody(response);
-      throw new Error(msg || 'Failed to save transaction');
+      throw Object.assign(new Error(msg || 'Failed to save transaction'), { code: payload?.code as string | undefined, payload });
     }
     const result = await response.json();
     return result.data || result;

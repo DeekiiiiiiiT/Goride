@@ -18,6 +18,7 @@ import {
   FileClock,
   MoreHorizontal,
   PiggyBank,
+  Send,
   Scale,
   Search,
   SlidersHorizontal,
@@ -105,6 +106,8 @@ import {
   type HubTabItem,
 } from './settlements/settlementsLook';
 import { PhoneActionSheet, type PhoneSheetAction } from '../drivers/look/PhoneActionSheet';
+import { NoticeCard, NoticeList, useDriverNotices } from './settlements/DriverNotices';
+import { NoticeStop, saveDriverPayment, withNoticeCheck } from '../../services/driverNotices';
 import { KeptMoneyCard, KeptMoneyList, KeptMoneyPopup, useKeptMoney, type KeptAction } from './settlements/KeptMoney';
 import { usePermissions } from '../../hooks/usePermissions';
 import { settlementCommandsApi, SettlementCommandApiError, type DriverTransferInfo, isSettlementCommandUnavailable, isPeriodFrozenError, isMoneyLockedError } from '../../services/settlementCommandsApi';
@@ -649,6 +652,9 @@ export function DriverSettlementsPage({
   const [keptAction, setKeptAction] = useState<KeptAction | null>(null);
   const [keptOpen, setKeptOpen] = useState(false);
   const keptItems = keptQuery.data || [];
+  /** Drivers who say they sent money, waiting for an answer. */
+  const notices = useDriverNotices();
+  const [noticesOpen, setNoticesOpen] = useState(false);
   const [logCashDriverId, setLogCashDriverId] = useState('');
   const [logCashPickerOpen, setLogCashPickerOpen] = useState(false);
   const [logCashSearch, setLogCashSearch] = useState('');
@@ -1405,7 +1411,7 @@ export function DriverSettlementsPage({
         },
         { driverId: collectModal.driverId, driverName: collectModal.driverName },
       );
-      await api.saveTransaction(newTx);
+      await saveDriverPayment(newTx);
     } else {
       try {
         const res = await collectCashPayment(qc, {
@@ -1423,6 +1429,10 @@ export function DriverSettlementsPage({
         serverHeld =
           res.cashStillHeld != null && Number.isFinite(res.cashStillHeld) ? res.cashStillHeld : null;
       } catch (err) {
+        if (err instanceof NoticeStop) {
+          if (err.closeForm) refreshAll();
+          throw err;
+        }
         if (err instanceof CashGateError) {
           if (err.code === 'PERIOD_FROZEN') {
             setCollectModal((m) => ({ ...m, isOpen: false }));
@@ -1618,15 +1628,16 @@ export function DriverSettlementsPage({
         };
       });
       const expectedOutstanding = rows.reduce((s, r) => s + r.amount, 0);
-      const res = await settlementCommandsApi.createRun({
+      const run = {
         rows,
         method: batchMethod,
         effectiveDate: batchDate,
-        kind: direction === 'pay' ? 'pay' : 'collect',
+        kind: direction === 'pay' ? ('pay' as const) : ('collect' as const),
         reference: batchRef.trim() || undefined,
         idempotencyKey: newIdempotencyKey(),
         expectedOutstanding,
-      });
+      };
+      const res = await withNoticeCheck((otherMoney) => settlementCommandsApi.createRun({ ...run, otherMoney }));
       const posted = res.summary?.posted ?? rows.length;
       const failed = res.summary?.failed ?? 0;
       if (posted > 0) {
@@ -1666,7 +1677,15 @@ export function DriverSettlementsPage({
       setBatchSelectedKeys([]);
       refreshAll();
     } catch (e: any) {
-      if (isPeriodFrozenError(e)) {
+      if (e instanceof NoticeStop) {
+        if (!e.closeForm) return;
+        // Only that driver's money is logged. What the others owe is picked again from fresh numbers.
+        if (selectedRows.length > 1) toast.info('Only that payment was logged. Pick the others again.');
+        setBatchOpen(false);
+        setSelected(new Set());
+        setBatchSelectedKeys([]);
+        refreshAll();
+      } else if (isPeriodFrozenError(e)) {
         showPeriodFrozen(selectedRows[0]?.periodAnchor || '', selectedRows[0]?.driverName);
       } else if (isMoneyLockedError(e)) {
         if (direction === 'collect') {
@@ -1855,6 +1874,9 @@ export function DriverSettlementsPage({
     ...(deskMode !== 'reconciled'
       ? [{ key: 'reconciled', label: 'Reconciled weeks', icon: <CheckCircle2 className="h-5 w-5" />, tint: 'bg-[#e0e7ff] text-[#4f46e5]', onSelect: () => setDeskMode('reconciled') }]
       : [{ key: 'desk', label: 'Collect and pay', icon: <ArrowDownLeft className="h-5 w-5" />, tint: 'bg-[#e0e7ff] text-[#4f46e5]', onSelect: () => setDeskMode('collect') }]),
+    ...(notices.items.length
+      ? [{ key: 'notices', label: `Drivers say they sent (${notices.items.length})`, icon: <Send className="h-5 w-5" />, tint: 'bg-[#e0f2fe] text-[#0284c7]', onSelect: () => setNoticesOpen(true) }]
+      : []),
     ...(keptItems.length
       ? [{ key: 'kept', label: `Kept for drivers (${keptItems.length})`, icon: <PiggyBank className="h-5 w-5" />, tint: 'bg-[#e0f2fe] text-[#0284c7]', onSelect: () => setKeptOpen(true) }]
       : []),
@@ -1902,7 +1924,8 @@ export function DriverSettlementsPage({
   const outstandingView = (
     <>
       {direction === 'collect' && !onPhone ? (
-        <div className="mb-4 hidden md:block">
+        <div className="mb-4 hidden space-y-4 md:block">
+          <NoticeCard items={notices.items} failed={notices.isError} onRetry={() => void notices.refetch()} />
           <KeptMoneyCard count={keptItems.length} failed={keptQuery.isError} onRetry={() => void keptQuery.refetch()}>
             {keptList}
           </KeptMoneyCard>
@@ -1956,7 +1979,7 @@ export function DriverSettlementsPage({
     <>
       <Hint className="mb-4 max-md:hidden">
         {direction === 'pay'
-          ? 'Payouts you recorded, waiting for the bank to confirm they cleared.'
+          ? 'Payouts you recorded, waiting for the bank to confirm they cleared. The bank statement clears these too.'
           : 'Money logged as collected, waiting for the bank to confirm it cleared.'}
       </Hint>
       <div className="hidden md:block">
@@ -2508,6 +2531,9 @@ export function DriverSettlementsPage({
         description="Money drivers sent that no open week needed. You are holding it for them."
       >
         {keptList}
+      </SettlePopup>
+      <SettlePopup open={noticesOpen && notices.items.length > 0} onOpenChange={setNoticesOpen} title="Drivers say they sent">
+        <NoticeList items={notices.items} onOpen={() => setNoticesOpen(false)} />
       </SettlePopup>
       {keptAction ? <KeptMoneyPopup action={keptAction} onClose={() => setKeptAction(null)} onSaved={() => void refreshAll()} /> : null}
 

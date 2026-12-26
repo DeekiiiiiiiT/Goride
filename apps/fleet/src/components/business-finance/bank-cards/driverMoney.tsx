@@ -50,6 +50,7 @@ export function ReasonChips({ reasons }: { reasons: string[] }) {
 
 export function choiceKey(c: DriverChoice): string {
   if (c.kind === 'payout') return c.movementId;
+  if (c.kind === 'notice') return c.noticeId;
   return c.kind === 'logged' ? c.paymentId || c.movementIds.join(',') : `log-${c.driverId}`;
 }
 
@@ -117,7 +118,7 @@ export function WeekRows({ weeks }: { weeks: Array<{ week: string; amount: numbe
 /** The best fit, in full. */
 export function DriverChoiceCard({ choice, reasons = choice.reasons }: { choice: DriverChoice; reasons?: string[] }) {
   const payout = choice.kind === 'payout';
-  const total = payout ? choice.amount : choice.weeks.reduce((t, w) => t + w.amount, 0) + (choice.kind === 'log' ? choice.kept : 0);
+  const total = payout ? choice.amount : choice.weeks.reduce((t, w) => t + w.amount, 0) + (choice.kind === 'logged' ? 0 : choice.kept);
   return (
     <section className={cn(bc.panel, 'p-5')} data-testid="bc-driver-choice" data-kind={choice.kind}>
       <div className="flex items-start gap-3 md:items-center">
@@ -130,6 +131,8 @@ export function DriverChoiceCard({ choice, reasons = choice.reasons }: { choice:
             <BcChip tone={choice.waiting ? 'amber' : 'emerald'}>{choice.waiting ? 'Waiting for the bank' : 'Already cleared'}</BcChip>
           ) : choice.kind === 'logged' ? (
             <BcChip tone="emerald">Already logged</BcChip>
+          ) : choice.kind === 'notice' ? (
+            <BcChip tone="sky">Driver sent this</BcChip>
           ) : null}
         </div>
       </div>
@@ -152,7 +155,7 @@ export function DriverChoiceCard({ choice, reasons = choice.reasons }: { choice:
           </div>
           <div className="mt-3">
             <WeekRows weeks={choice.weeks} />
-            {choice.kind === 'log' && choice.kept > 0 ? <KeptRow amount={choice.kept} className="my-2 bg-white dark:bg-slate-900" /> : null}
+            {choice.kind !== 'logged' && choice.kept > 0 ? <KeptRow amount={choice.kept} className="my-2 bg-white dark:bg-slate-900" /> : null}
             <p className={cn('flex items-center justify-between border-t border-[#d5daee] pt-3 text-[16px] font-bold dark:border-slate-700', bc.ink)}>
               <span>Total</span>
               <span className="tabular-nums">{jd(total)}</span>
@@ -170,6 +173,7 @@ export function choiceLine(c: DriverChoice): string {
   const several = new Set(c.weeks.map((w) => w.week)).size;
   const weeks = several === 1 ? weekWords(c.weeks[0].week) : `${several} weeks`;
   if (c.kind === 'logged') return `Already logged ${jd(c.weeks.reduce((t, w) => t + w.amount, 0))} · ${weeks} · ${dayLabel(c.paidOn)}`;
+  if (c.kind === 'notice') return `Says they sent it ${dayLabel(c.sentOn)}${c.weeks.length ? ` · ${weeks}` : ''}${c.kept > 0 ? ` · ${jd(c.kept)} kept` : ''}`;
   const owes = c.weeks.reduce((t, w) => t + (w.owed ?? w.amount), 0);
   return c.weeks.length ? `Owes ${jd(owes)} · ${weeks}` : 'Owes nothing now';
 }

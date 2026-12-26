@@ -13,6 +13,7 @@ import {
   type DriverTransferBody,
   type StatementLine,
 } from '../../../services/bankCardsService';
+import { NoticeStop, noticeSplit, withNoticeCheck } from '../../../services/driverNotices';
 import { invalidateSettlementQueries } from '../../../hooks/useSettlementCommands';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { cn } from '../../ui/utils';
@@ -23,6 +24,7 @@ import { BcStep, InfoPanel, LoadError, SelectBox, bc, btn, headingFont, inputCls
 import { KeptRow, ReasonChips, cents, choiceKey, choiceLine, driverMoneyError, weekWords } from './driverMoney';
 
 type Logged = Extract<DriverChoice, { kind: 'logged' }>;
+type Told = Extract<DriverChoice, { kind: 'notice' }>;
 /** Payments that add up, or one logged within 5 days, are this money. Further away it can be last week's. */
 const isThisMoney = (l: Logged, day: string) =>
   l.movementIds.length > 1 || Math.abs(Date.parse(l.paidOn.slice(0, 10)) - Date.parse(day.slice(0, 10))) <= 5 * 864e5;
@@ -60,6 +62,7 @@ export function DriverPaidDialog({
     refetchOnWindowFocus: false,
   });
   const data = options.data?.direction === 'in' ? options.data : null;
+  const told = data?.notices ?? [];
   const logged = data?.logged ?? [];
   const drivers = data?.drivers ?? [];
   const [driverId, setDriverId] = React.useState(start?.driverId ?? '');
@@ -118,10 +121,20 @@ export function DriverPaidDialog({
     setBusy(true);
     setProblem('');
     try {
-      const r = await bankCardsService.driverTransfer(line.id, body);
+      const r =
+        'weeks' in body && !body.noticeId
+          ? await withNoticeCheck((otherMoney) => bankCardsService.driverTransfer(line.id, { ...body, otherMoney }), {
+              amount,
+              onThat: (n) => {
+                const s = noticeSplit(n, amount);
+                return bankCardsService.driverTransfer(line.id, { driverId: n.driverId, weeks: s.weeks, kept: s.kept, noticeId: n.id });
+              },
+            })
+          : await bankCardsService.driverTransfer(line.id, body);
       invalidateSettlementQueries(qc);
       onDone(r.updating ? `${done}. The week is still updating.` : done);
     } catch (e) {
+      if (e instanceof NoticeStop) return;
       const message = driverMoneyError(e);
       setProblem(message);
       toast.error(message);
@@ -134,6 +147,13 @@ export function DriverPaidDialog({
 
   const link = (l: Logged) =>
     save(l.paymentId ? { paymentId: l.paymentId } : { movementIds: l.movementIds }, `Linked to ${l.driverName}'s payment`);
+
+  /** The driver told us about this money: log it, link it and answer them, in one save. */
+  const answer = (n: Told) =>
+    save(
+      { driverId: n.driverId, noticeId: n.noticeId, kept: n.kept, weeks: n.weeks.map((w) => ({ week: w.week, amount: w.amount, owed: w.owed ?? w.amount })) },
+      `Received and linked: ${n.driverName}`,
+    );
 
   const logAndLink = () => {
     if (!driver || why) return;
@@ -187,6 +207,32 @@ export function DriverPaidDialog({
         <LoadError message={errText(options.error, "Couldn't load driver payments.")} onRetry={() => void options.refetch()} />
       ) : (
         <>
+          {told.length ? (
+            <section className="mb-6" data-testid="bc-dp-told">
+              <h3 className={bc.section} style={headingFont}>Drivers say they sent this</h3>
+              <ul className="mt-3 space-y-3">
+                {told.map((n) => (
+                  <li key={n.noticeId} className={cn(bc.card, 'flex flex-col gap-3 p-4 sm:flex-row sm:items-center')}>
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <p className={cn('text-[15px] font-semibold', bc.ink)}>{n.driverName}</p>
+                      <p className={cn(bc.small, bc.muted)}>{choiceLine(n)}</p>
+                      <ul className={cn(bc.small, bc.body)}>
+                        {n.weeks.map((w) => (
+                          <li key={w.week} className="tabular-nums">{weekWords(w.week)}: {jd(w.amount)}</li>
+                        ))}
+                      </ul>
+                    </div>
+                    {canLog ? (
+                      <button type="button" className={cn(rowBtn.soft, 'w-full shrink-0 sm:w-auto')} disabled={busy} onClick={() => void answer(n)}>
+                        This is that money
+                      </button>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
           {logged.length ? (
             <section className="mb-6" data-testid="bc-dp-logged">
               <h3 className={bc.section} style={headingFont}>Already logged</h3>
@@ -222,7 +268,7 @@ export function DriverPaidDialog({
             <p className={cn(bc.text, bc.body)}>There are no drivers in your company yet.</p>
           ) : (
             <section>
-              {logged.length ? (
+              {logged.length || told.length ? (
                 <h3 className={cn(bc.section, 'mb-4')} style={headingFont}>Not logged yet? Log it now</h3>
               ) : null}
               <label htmlFor="bc-dp-driver" className={labelCls}>Driver</label>

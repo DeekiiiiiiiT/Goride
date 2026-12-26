@@ -103,6 +103,8 @@ export type SettlementCollectBody = {
   /** Required when amount exceeds owed (R6-04 soft over-collect). */
   reason?: string;
   allowOverCollect?: boolean;
+  /** Messages from the driver ("I sent it") that this money is not. */
+  otherMoney?: string[];
   idempotencyKey: string;
   /** Desk residual when form loaded — server 409s if balance changed (R6-04). */
   expectedOutstanding?: number;
@@ -159,6 +161,8 @@ export type SettlementRunBody = {
   method?: string;
   effectiveDate?: string;
   kind?: 'collect' | 'pay';
+  /** Messages from drivers ("I sent it") that this money is not. */
+  otherMoney?: string[];
   /** Optional batch reference (bank / mobile). */
   reference?: string;
   idempotencyKey: string;

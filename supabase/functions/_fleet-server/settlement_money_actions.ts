@@ -578,6 +578,42 @@ async function repeatOf(ctx: MoneyContext, idempotencyKey: string, driverId: str
   return { movement: existing, period: await getDriverFinancialPeriodDetail(driverId, week), idempotent: true };
 }
 
+/** A driver said they sent money and nobody answered yet. */
+type WaitingNotice = { id: string; driverId: string };
+
+async function waitingNotices(organizationId: string): Promise<WaitingNotice[]> {
+  const { data, error } = await sb()
+    .from("fleet_driver_payment_notices")
+    .select("id, driver_id")
+    .eq("organization_id", organizationId)
+    .eq("status", "sent")
+    .limit(1000);
+  if (error) throw new Error(error.message);
+  return ((data || []) as Row[]).map((n) => ({ id: String(n.id), driverId: String(n.driver_id) }));
+}
+
+/**
+ * Rule 26: while a driver's "I sent it" waits, no payment from them is logged until the person says
+ * whether this is that money. `otherMoney`: the messages they said this is not.
+ */
+export async function assertNoticesAnswered(organizationId: string, driverIds: string[], otherMoney: string[] = []): Promise<void> {
+  const open = (await waitingNotices(organizationId)).filter((n) => !otherMoney.includes(n.id));
+  if (!open.length) return;
+  const mine = new Set<string>();
+  for (const id of new Set(driverIds)) for (const x of await driverIdsOf(organizationId, id)) mine.add(x);
+  const found = open.filter((n) => mine.has(n.driverId)).map((n) => n.id);
+  if (!found.length) return;
+  const { listNotices } = await import("./driver_payment_notices.ts");
+  throw new SettlementCommandError("NOTICE_WAITING", "This driver says they already sent money. Is this that money?", 409, {
+    notices: (await listNotices(organizationId)).filter((n) => found.includes(n.id)),
+  });
+}
+
+/** Ids of the driver messages this payment is not about, as sent by the screen. */
+export function otherMoneyIds(raw: unknown): string[] {
+  return Array.isArray(raw) ? raw.map(String).filter((x) => /^[0-9a-f-]{36}$/i.test(x)).slice(0, 200) : [];
+}
+
 /** Checks one week can still take money, and returns its row. */
 async function openWeek(organizationId: string, driverId: string, week: string): Promise<Row> {
   const row = await loadPeriodDb(driverId, week, organizationId);
@@ -603,6 +639,7 @@ export async function recordCollect(
     paidOn?: string;
     walletRecord?: Row;
     skipRematch?: boolean;
+    otherMoney?: string[];
   },
 ): Promise<MoneyResult> {
   const org = ctx.organizationId;
@@ -613,6 +650,7 @@ export async function recordCollect(
   }
   const repeat = await repeatOf(ctx, idempotencyKey, driverId, weekAnchor);
   if (repeat) return repeat;
+  await assertNoticesAnswered(org, [driverId], opts.otherMoney);
   await finishWalletRecords(org, driverId);
 
   // Receipt first: the week may not have been worked out yet.
@@ -796,9 +834,10 @@ export async function clearPayout(
 
 // ── Bank transfers ──────────────────────────────────────────────────────────
 
-const NOT_FOUND = new Set(["DRIVER_NOT_FOUND", "PAYMENT_NOT_FOUND", "MOVEMENT_NOT_FOUND", "LINE_NOT_FOUND", "PERIOD_NOT_FOUND"]);
+const NOT_FOUND = new Set(["NOTICE_NOT_FOUND", "ACCOUNT_NOT_FOUND", "DRIVER_NOT_FOUND", "PAYMENT_NOT_FOUND", "MOVEMENT_NOT_FOUND", "LINE_NOT_FOUND", "PERIOD_NOT_FOUND"]);
 const BAD_INPUT = new Set([
   "INVALID_TRANSFER", "INVALID_DAY", "INVALID_AMOUNT", "REASON_REQUIRED", "DIFFERENCE_REASON_REQUIRED",
+  "INVALID_DETAILS", "NOT_A_BANK_ACCOUNT", "INVALID_NOTICE", "RECEIPT_REQUIRED",
   "AMOUNT_MISMATCH", "DOES_NOT_ADD_UP", "WRONG_WAY", "NOT_A_PAYOUT", "NOT_A_BANK_LINE",
 ]);
 
@@ -817,7 +856,7 @@ export async function driverMoney(action: string, p: Row): Promise<Row> {
 const movementIds = (result: Row): string[] =>
   Array.isArray(result.movements) ? (result.movements as Row[]).map((m) => String(m.id)) : [];
 
-/** Logs one bank transfer over the driver's weeks and links the bank line. */
+/** Logs one bank transfer over the driver's weeks, links its bank line, and answers the driver's message it is. */
 export async function postTransfer(
   ctx: MoneyContext,
   opts: {
@@ -825,7 +864,8 @@ export async function postTransfer(
     amountMinor: number;
     keptMinor: number;
     paidOn: string;
-    lineId: string;
+    lineId?: string;
+    noticeId?: string;
     reference?: string;
     reason?: string;
     weeks: Array<{ week: string; amountMinor: number; owedMinor: number; rowVersion?: number }>;
@@ -837,9 +877,9 @@ export async function postTransfer(
   const result = await driverMoney("post_transfer", {
     org,
     actor: ctx.actorId,
-    source: "line",
-    sourceId: opts.lineId,
-    lineId: opts.lineId,
+    source: opts.noticeId ? "notice" : "line",
+    sourceId: opts.noticeId ?? opts.lineId,
+    lineId: opts.lineId ?? null,
     driverId: opts.driverId,
     amountMinor: opts.amountMinor,
     keptMinor: opts.keptMinor,
@@ -937,9 +977,13 @@ export async function reverseTransfer(
   if (transfer.status === "posted") {
     for (const m of paid) await openWeek(org, String(m.driver_id), String(m.period_anchor).slice(0, 10));
   }
+  // The driver's message it answered waits again, so its bank line can be matched to it again.
+  const { data: note, error: noteErr } = await sb().from("fleet_driver_payment_notices").select("id, sent_on").eq("organization_id", org).eq("payment_id", id).maybeSingle();
+  if (noteErr) throw new Error(noteErr.message);
   const result = await driverMoney("reverse_transfer", { org, actor: ctx.actorId, paymentId: id, reason });
   const ids = movementIds(result);
   await finishWalletRecordsQuietly(org, undefined, { ids });
+  if (note) await rematchBankLines(org, [String((note as Row).id)], String((note as Row).sent_on));
   if (result.already) return { already: true, reversal: null };
   let reversal: Row | null = null;
   if (ids.length === 1) {
@@ -993,7 +1037,7 @@ export async function listKeptMoney(organizationId: string, driverId?: string): 
 }
 
 /** The id given first, then the driver's other ids in this company. */
-async function driverIdsOf(organizationId: string, driverId: string): Promise<string[]> {
+export async function driverIdsOf(organizationId: string, driverId: string): Promise<string[]> {
   const rows = await driversByAnyId(organizationId, [driverId]);
   return [...new Set([driverId, ...rows.flatMap((d) => [d.id, d.otherId])])].filter(Boolean) as string[];
 }
@@ -1055,11 +1099,14 @@ export async function useKeptMoney(
 
 // ── Late matching (rule 20) ─────────────────────────────────────────────────
 
-/** A payment was just saved: look at the waiting bank lines again. Never fails the payment. */
-export async function rematchBankLines(organizationId: string, ids: string[]): Promise<void> {
+/**
+ * A payment was just saved: look at the waiting bank lines again. Never fails the payment.
+ * `day`: for a transfer or a driver's message, whose day the caller already knows.
+ */
+export async function rematchBankLines(organizationId: string, ids: string[], day?: string): Promise<void> {
   try {
     const { rematchWaitingLines } = await import("./bank_driver_lines.ts");
-    await rematchWaitingLines(organizationId, ids);
+    await rematchWaitingLines(organizationId, ids, day);
   } catch (e) {
     console.warn("[settlement-money] bank lines not matched again", e instanceof Error ? e.message : String(e));
   }

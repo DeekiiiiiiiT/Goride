@@ -28,6 +28,8 @@ import { LinePill, SidePanel, SignedMoney, Tick, accountLong, errText } from './
 import { BcSheet, InfoPanel, LoadError, SelectBox, bc, btn, choiceCls, headingFont, helpCls, inputCls, labelCls, rowBtn } from './bcLook';
 import { Initials } from '../../finance/ledgerPhone';
 import { useQueryClient } from '@tanstack/react-query';
+import { NoticeStop, noticeSplit, withNoticeCheck } from '../../../services/driverNotices';
+import { driverNoticesKey } from '../../fleet-financials/settlements/DriverNotices';
 import { invalidateSettlementQueries } from '../../../hooks/useSettlementCommands';
 import { jamaicaDay } from '../../toll-tags/tagDetail/tagActivityModel';
 import { DriverPaidDialog } from './DriverPaidDialog';
@@ -123,6 +125,7 @@ export function LinePanel({
       if (close) onClose();
       else void q.refetch();
     } catch (e) {
+      if (e instanceof NoticeStop) return;
       toast.error(driverMoneyError(e));
       // It may have been settled or changed by someone else: show it as it is now.
       if (close) void q.refetch();
@@ -140,15 +143,23 @@ export function LinePanel({
       } else if (choice.kind === 'logged') {
         await bankCardsService.driverTransfer(id, choice.paymentId ? { paymentId: choice.paymentId } : { movementIds: choice.movementIds });
       } else {
-        const r = await bankCardsService.driverTransfer(id, {
-          driverId: choice.driverId,
-          weeks: choice.weeks.map((w) => ({ week: w.week, amount: w.amount, owed: w.owed ?? w.amount })),
-          kept: choice.kept,
-        });
+        const weeks = choice.weeks.map((w) => ({ week: w.week, amount: w.amount, owed: w.owed ?? w.amount }));
+        const answer = (noticeId: string, w: typeof weeks, kept: number) => bankCardsService.driverTransfer(id, { driverId: choice.driverId, weeks: w, kept, noticeId });
+        const r =
+          choice.kind === 'notice'
+            ? await answer(choice.noticeId, weeks, choice.kept)
+            : await withNoticeCheck((otherMoney) => bankCardsService.driverTransfer(id, { driverId: choice.driverId, weeks, kept: choice.kept, otherMoney }), {
+                amount: line.amount,
+                onThat: (n) => {
+                  const s = noticeSplit(n, line.amount);
+                  return answer(n.id, s.weeks, s.kept);
+                },
+              });
+        void qc.invalidateQueries({ queryKey: driverNoticesKey });
         if (r.updating) toast.message('Saved. The week is still updating.');
       }
       invalidateSettlementQueries(qc);
-    }, choice.kind === 'payout' ? (choice.waiting ? 'Linked and marked cleared' : 'Linked') : choice.kind === 'log' ? 'Logged and linked' : 'Linked');
+    }, choice.kind === 'payout' ? (choice.waiting ? 'Linked and marked cleared' : 'Linked') : choice.kind === 'logged' ? 'Linked' : 'Logged and linked');
   };
   const openDriver = (choice?: DriverChoice) => {
     setDriverStart(choice?.kind === 'log' ? { driverId: choice.driverId, weeks: choice.weeks } : undefined);
@@ -799,7 +810,7 @@ function SuggestedDriver({
                     disabled={busy}
                     aria-label={`Link this: ${o.driverName}`}
                     // New money is always seen week by week before it is logged.
-                    onClick={() => (o.kind === 'log' ? onChangeWeeks(o) : onAccept(o))}
+                    onClick={() => (o.kind === 'log' || o.kind === 'notice' ? onChangeWeeks(o) : onAccept(o))}
                   >
                     Link this
                   </button>

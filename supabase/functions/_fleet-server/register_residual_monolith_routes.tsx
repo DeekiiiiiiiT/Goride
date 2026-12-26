@@ -3841,7 +3841,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
       return c.json({ success: true, data: transaction });
     } catch (e: any) {
       if (e instanceof SettlementCommandError) {
-        return c.json({ error: e.message, code: e.code, message: e.message }, e.status as 409);
+        return c.json({ ...(e.details || {}), error: e.message, code: e.code, message: e.message }, e.status as 409);
       }
       return c.json({ error: e.message }, 500);
     }
