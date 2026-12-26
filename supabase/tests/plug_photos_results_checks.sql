@@ -22,7 +22,7 @@ do $$
 declare r record; t text; n int := 0;
   v_open text[] := array['start_shop_photo', 'finish_shop_photo', 'delete_shop_photo', 'plug_item_photos', 'plug_count', 'plug_nobody_had_part', 'plug_results', 'admin_photos_to_check', 'admin_check_photos',
     'start_photo', 'get_item', 'list_shops', 'take_unused_photos', 'drop_photos', 'plug_find', 'plug_shop'];
-  v_shut text[] := array['claim_photo', 'photo_json', 'photos_json', 'shop_photo_json', 'lock_shop', 'photo_used', 'plug_photo', 'plug_row', 'plug_monday', 'word_key', 'number_like', 'known_words', 'photo_about'];
+  v_shut text[] := array['claim_photo', 'photo_json', 'photos_json', 'shop_photo_json', 'lock_shop', 'photo_used', 'plug_photo', 'plug_row', 'week_start', 'word_key', 'number_like', 'known_words', 'photo_about'];
 begin
   for r in select p.oid, p.proname from pg_proc p where p.pronamespace = 'partners'::regnamespace and p.proname = any (v_open || v_shut) loop
     n := n + 1;
@@ -194,8 +194,8 @@ begin
   update partners.location set on_plug = false where id = pg_temp.id(11); perform partners.plug_count(p, 'directions', 'phone-a3'); update partners.location set on_plug = true where id = pg_temp.id(11);
   perform pg_temp.is((select count(*)::int from partners.plug_week where location_id = pg_temp.id(11) and kind = 'directions'), 0, 'a shop that is off is not counted');
   -- Sunday 11:59 pm and Monday 12:01 am in Jamaica.
-  perform pg_temp.is(partners.plug_monday('2026-12-28 04:59+00'), date '2026-12-21', 'Sunday night'); perform pg_temp.is(partners.plug_monday('2026-12-28 05:01+00'), date '2026-12-28', 'Monday morning');
-  insert into partners.plug_week values (pg_temp.id(12), pg_temp.id(10), partners.plug_monday(now()) - 7, 'look', 9);
+  perform pg_temp.is(partners.week_start('2026-12-28 04:59+00', pg_temp.id(10)), date '2026-12-21', 'Sunday night'); perform pg_temp.is(partners.week_start('2026-12-28 05:01+00', pg_temp.id(10)), date '2026-12-28', 'Monday morning');
+  insert into partners.plug_week values (pg_temp.id(12), pg_temp.id(10), partners.week_start(now(), pg_temp.id(10)) - 7, 'look', 9);
   update partners.stock_item set on_hand = 0 where location_id = pg_temp.id(12); perform pg_temp.front('closed', 12); perform pg_temp.is(position('closed' in pg_temp.waiting()) > 0, true, 'a front waits');
   update partners.location set status = 'closed' where id = pg_temp.id(12); perform pg_temp.is(position('closed' in pg_temp.waiting()), 0, 'a closed shop''s front does not wait');
   perform pg_temp.is(partners.plug_results(pg_temp.id(2), pg_temp.id(10), pg_temp.id(12), true) #>> '{counts,look}', '9', 'a manager, a closed shop, last week');
@@ -241,7 +241,7 @@ end $$;
 
 -- 8. Kept 12 months, and a deleted business (27) ---------------------------------------------------
 do $$
-declare v_week date := partners.plug_monday(now());
+declare v_week date := partners.week_start(now(), pg_temp.id(10));
 begin
   delete from places.demand_search;
   insert into places.demand_search (query, created_at) values ('old', now() - interval '13 months'), ('new', now() - interval '11 months');
