@@ -3,7 +3,7 @@ import type { Session } from '@supabase/supabase-js';
 import { hasSavedSignIn, openPlugOAuthPage, plugRedirectTo, signInReachable, supabasePlugApp } from './authClient';
 import { PLUG_FLAGS, type PlugFlag, sectionEnabled } from '@roam/plug-core';
 import { PLUG_FLAGS_OPEN } from './config';
-import { forgetMine } from './mineCopy';
+import { forgetAgreement, forgetMine } from './mineCopy';
 import { nowAndThen, whoIsIn } from './offline';
 import { holdPlugCalls, plugSend, releasePlugCalls } from './api';
 
@@ -79,6 +79,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void supabasePlugApp.auth.getSession().then(({ data }) => settle(data.session)).catch(() => settle(null));
     const { data } = supabasePlugApp.auth.onAuthStateChange((event, next) => {
       if (event === 'PASSWORD_RECOVERY') sessionStorage.setItem('plug-set-password', '1');
+      if (event === 'SIGNED_OUT') forgetAgreement();
       if (next || event === 'SIGNED_OUT') settle(next);
     });
     return () => {

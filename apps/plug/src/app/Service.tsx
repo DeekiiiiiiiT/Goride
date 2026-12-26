@@ -72,7 +72,7 @@ function Form({ mine, was, first }: { mine: Mine; was: Service | null; first: st
     setBusy(true); setError('');
     // The same day today keeps the exact reading, so a mile never rounds it below the last one.
     const metres = km == null ? null : now != null && km === fromKm(now, unit) ? now : was?.odometer != null && km === fromKm(was.odometer, unit) ? was.odometer : toKm(km, unit);
-    const body = { vehicleId: mine.vehicle.id, key: d.key || undefined, jobs: d.jobs, name: d.jobs.includes('other') ? d.name.trim() : null, doneOn: d.on, odometer: metres, doneBy: d.by, shop: d.by === 'me' ? null : d.shop.trim() || null, cost, ...(photo ? { receipt: photo } : {}) };
+    const body = { vehicleId: mine.vehicle.id, key: d.key || undefined, jobs: d.jobs, name: d.jobs.includes('other') ? d.name.trim() : null, doneOn: d.on, today: dayOf(), odometer: metres, doneBy: d.by, shop: d.by === 'me' ? null : d.shop.trim() || null, cost, ...(photo ? { receipt: photo } : {}) };
     try {
       const got = await plugSend<{ receipt?: boolean }>(was ? `/services/${was.id}` : '/services', was ? 'PATCH' : 'POST', body);
       if (!was) keep(KEY, null); changed(); navigate(was ? '/garage/history' : '/garage', { replace: true }); toast(photo && !got.receipt ? "Saved, but the receipt wasn't kept" : 'Saved');

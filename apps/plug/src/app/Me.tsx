@@ -151,8 +151,8 @@ export function SettingsScreen() {
   );
 }
 
-const KEEP: [Pic, string][] = [[pic('identification-card', 'blue'), 'Your name and email'], [pic('star', 'amber'), 'What you save and send'], [pic('automobile', 'violet'), "Your vehicle and its papers' details"], [pic('fuel-pump', 'red'), 'Your fuel and service']];
-const NEVER: [Pic, string][] = [[pic('round-pushpin', 'red'), "Where you've been"], [pic('page-facing-up', 'slate'), 'Pictures of your papers']];
+const KEEP: [Pic, string][] = [[pic('identification-card', 'blue'), 'Your name and email'], [pic('star', 'amber'), 'What you save and send'], [pic('automobile', 'violet'), "Your vehicle and its papers' details"], [pic('fuel-pump', 'red'), 'Your fuel and service, and where you filled up']];
+const NEVER: [Pic, string][] = [[pic('round-pushpin', 'red'), 'Where you look around from'], [pic('page-facing-up', 'slate'), 'Pictures of your papers']];
 const Things = ({ title, rows, no }: { title: string; rows: [Pic, string][]; no?: boolean }) => <section className="rp-card" style={{ paddingBottom: 4 }}><h2 style={{ marginBottom: 4 }}>{title}</h2><div className="rp-list">{rows.map(([look, words]) => <div key={words} className="rp-row"><span className={no ? 'rp-never' : ''}><Tile look={look} />{no ? <Icon name="block" /> : null}</span><span className="mid"><span className="rp-name">{words}</span></span></div>)}</div></section>;
 export function PrivacyScreen() {
   const { signedIn } = useAuth(); const [busy, setBusy] = useState(false);

@@ -190,3 +190,11 @@ test("look: dark", async ({ page }) => {
   const at = spot(), w = randomUUID().slice(0, 4); await page.addInitScript(() => localStorage.setItem("plug-theme", "dark")); await stand(page, at); const id = place(at, 200, "gas_station", `Night ${w}`, { prices: { e10_87: 178.4, e10_90: 185.2 }, opening: always, has: ["restroom", "atm"] });
   await page.goto("/"); await expect(btn(page, "Start")).toBeVisible(); await expect(page.locator("html")).toHaveClass(/dark/); await look(page, "d-welcome"); await btn(page, "Start").click(); await expect(row(page, `Night ${w}`)).toBeVisible(); await look(page, "d-nearby"); await btn(page, "More").click(); await look(page, "d-filter"); await page.goBack(); await go(page, `/places/${id}`); await expect(page.getByText("J$178.40")).toBeVisible(); await look(page, "d-place"); await go(page, "/signin"); await expect(page.getByRole("checkbox")).toBeVisible(); await look(page, "d-signin"); await go(page, "/me"); await look(page, "d-me"); await go(page, "/add"); await look(page, "d-add");
 });
+test("abroad and only looking around: opened again, it doesn't ask again", async ({ page }) => {
+  await stand(page, { lat: 25.76, lng: -80.19 }); await page.goto("/"); await btn(page, "Start").click(); await btn(page, "Look around Jamaica").click(); await expect(page.getByText("Where in Jamaica?")).toBeVisible();
+  await page.goto("about:blank"); await page.goto("/"); await expect(page.getByText("Where in Jamaica?")).toBeVisible(); await page.waitForTimeout(1500); await expect(page).toHaveURL(/nearby/);
+});
+test("one person's tick isn't the next one's: signed out, the box is asked again", async ({ page }) => {
+  const who = await person("First Test"); await page.goto("/#/signin"); await signIn(page, who); await expect.poll(() => sql(`select (consent_at is not null)::text from explorer.profile where user_id = ${lit(who.id)}`)).toBe("true");
+  await page.goto("/#/me"); await btn(page, "Sign out").click(); await expect(btn(page, "Sign in")).toBeVisible(); await page.goto("/#/signin"); await expect(page.getByRole("checkbox")).toHaveAttribute("aria-checked", "false");
+});

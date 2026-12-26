@@ -9,7 +9,7 @@ function setup(role: string, answer: unknown = {}) {
   // deno-lint-ignore no-explicit-any
   const sb: any = { schema: () => ({ rpc: (fn: string, args: Record<string, unknown>) => { asked.push(`${fn} ${args.p_owner ?? ""}`.trim()); return Promise.resolve(answer instanceof Error ? { data: null, error: Object.assign({}, answer, { message: answer.message }) } : { data: answer, error: null }); } }) };
   const can = (c: { json: (b: unknown, s?: number) => Response }, right: string) => Promise.resolve(role === "platform_owner" || right === "fuel.view" || (role === "platform_support" && right === "stations.edit") ? { id: "me", email: "", role } : c.json({ error: "Your role can't do this." }, 403));
-  const app = new Hono(), deps = { admin: () => sb, can: can as never, tell: () => Promise.resolve(), nameOf: () => Promise.resolve(null), keepPhoto: () => Promise.resolve("k"), email: () => Promise.resolve(), later: () => {} };
+  const app = new Hono(), deps = { admin: () => sb, can: can as never, tell: () => Promise.resolve(), nameOf: () => Promise.resolve(null), keepPhoto: () => Promise.resolve("k"), email: () => Promise.resolve("sent" as const), later: () => {} };
   registerRoutesAdmin(app, deps);
   registerCountriesAdmin(app, deps);
   const send = async (method: string, path: string, body?: unknown) => { const r = await app.request(path, { method, body: body === undefined ? undefined : JSON.stringify(body) }); return [r.status, await r.json()] as const; };

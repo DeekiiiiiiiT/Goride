@@ -55,6 +55,13 @@ export function enqueue(path: string, body: unknown): OfflineJob {
   return job;
 }
 
+/** What became of each fill sent since the app opened: the server's own number for it, or null when it didn't get there. */
+const sent = new Map<string, Promise<string | null>>();
+export function noteSent(id: string, answer: Promise<unknown>) {
+  sent.set(id, answer.then((row) => (row as { id?: string } | null)?.id || null, () => null));
+}
+export const sentAs = (id: string): Promise<string | null> => sent.get(id) || Promise.resolve(null);
+
 export function removeJob(id: string) {
   put(readQueue().filter((job) => job.id !== id));
 }

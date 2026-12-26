@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { plugSend } from '../api';
-import { removeJob, type OfflineJob } from '../offline';
+import { removeJob, sentAs, type OfflineJob } from '../offline';
 import { errText } from './account';
 import { money } from './country';
 import { saveFile } from './Me';
@@ -47,10 +47,14 @@ function EntrySheet({ e, mine, onClose }: { e: Entry; mine: Mine; onClose: () =>
     const p = typed(paid), l = typed(litres), k = typed(km);
     if (!p || p < 0) return setError('Check what you paid'); if (!l || l < 0) return setError('Check the litres'); if (k == null) return setError('Check the odometer');
     const odometer = k === fromKm(Number(f!.odometer), unit) ? Number(f!.odometer) : toKm(k, unit);
-    // One the server never took is sent again as it is now.
-    return void run(e.job ? async () => { await plugSend('/fuel-logs', 'POST', { ...b, amount: p, litres: l, odometer, confirmed: true }); removeJob(e.job!.id); } : () => plugSend(`/fuel-logs/${e.fill!.id}`, 'PATCH', { amount: p, litres: l, odometer }), 'Saved');
+    // One the server never took is sent as it is now. It may have gone by itself while this was open: then that one is put right.
+    return void run(e.job ? async () => {
+      const got = await plugSend<{ id: string; again?: boolean }>('/fuel-logs', 'POST', { ...b, amount: p, litres: l, odometer, confirmed: true });
+      if (got.again) await plugSend(`/fuel-logs/${got.id}`, 'PATCH', { amount: p, litres: l, odometer });
+      removeJob(e.job!.id);
+    } : () => plugSend(`/fuel-logs/${e.fill!.id}`, 'PATCH', { amount: p, litres: l, odometer }), 'Saved');
   };
-  const drop = () => void run(e.job ? async () => removeJob(e.job!.id) : () => plugSend(`/${s ? 'services' : 'fuel-logs'}/${s?.id || e.fill!.id}`, 'DELETE'), 'Deleted');
+  const drop = () => void run(e.job ? async () => { removeJob(e.job!.id); const gone = await sentAs(e.job!.id); if (gone) await plugSend(`/fuel-logs/${gone}`, 'DELETE'); } : () => plugSend(`/${s ? 'services' : 'fuel-logs'}/${s?.id || e.fill!.id}`, 'DELETE'), 'Deleted');
   const time = f ? new Date('created_at' in f ? f.created_at : f.filledAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : null;
   const facts: [string, string][] = f ? [['Paid', money(Number(f.amount), pack)], ['Litres', `${Number(f.litres).toFixed(1)} L${f.grade ? ` of ${gradeName(f.grade)}` : ''}`], ['Price', `${money(Number(f.amount) / Number(f.litres), pack, true)} a litre`], ['Odometer', kmLabel(Number(f.odometer), unit)]]
     : [['Paid', s!.cost == null ? '–' : money(Number(s!.cost), pack)], ['Odometer', s!.odometer == null ? '–' : kmLabel(Number(s!.odometer), unit)], ['Who did it', s!.shop || (s!.done_by === 'me' ? 'I did' : s!.done_by === 'shop' ? 'A shop' : '–')]];

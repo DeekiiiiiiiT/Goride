@@ -3,7 +3,7 @@ import { HashRouter, Navigate, Route, Routes, useParams } from 'react-router-dom
 import { TestCopyBar } from '@roam/auth-client/components/TestCopyBar.tsx';
 import { AuthProvider, useAuth } from './auth';
 import { plugSend } from './api';
-import { isMine, nowAndThen, readQueue, refuseJob, removeJob } from './offline';
+import { isMine, noteSent, nowAndThen, readQueue, refuseJob, removeJob } from './offline';
 import { PlugDeleteAccount } from './PlugDeleteAccount';
 import { AddScreen, SentScreen } from './app/Add';
 import { NearbyScreen } from './app/Nearby';
@@ -38,7 +38,9 @@ function SyncOffline() {
       for (const job of readQueue()) {
         if (sending.has(job.id) || job.refused || !isMine(job)) continue;
         sending.add(job.id);
-        void plugSend(job.path, 'POST', job.body).then(() => { removeJob(job.id); changed(); }).catch((err: Error & { status?: number }) => {
+        const answer = plugSend(job.path, 'POST', job.body);
+        noteSent(job.id, answer);
+        void answer.then(() => { removeJob(job.id); changed(); }).catch((err: Error & { status?: number }) => {
           // The server said no, so sending it again won't help. A fill waits under History to be put right.
           const no = err.status && err.status >= 400 && err.status < 500 && ![401, 408, 429].includes(err.status);
           if (!no) return;

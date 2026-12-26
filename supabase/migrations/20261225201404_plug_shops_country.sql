@@ -379,7 +379,10 @@ CREATE OR REPLACE FUNCTION partners.plug_nobody_had(p_query text, p_car uuid)
 AS $function$
 declare v text := left(regexp_replace(btrim(coalesce(p_query, '')), '\s+', ' ', 'g'), 120); d text := regexp_replace(v, '\D', '', 'g');
 begin
-  if v = '' or v ~ '@' or v ~ '\+\s*\d' or exists (select 1 from geo.country c where d ~ ('^(' || c.dial_code || ')?' || btrim(c.phone_pattern, '^$'))) or v ~ '(^|\D)\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}(\D|$)' or v ~ '^\s*\d{3}[\s.-]?\d{4}\s*$' then return; end if;
+  if v = '' or v ~ '@' or v ~ '\+\s*\d' or exists (
+    -- A whole phone number of a country that is on: everything typed, or one run of digits in it. A longer number is a part number.
+    select 1 from geo.country c cross join lateral (select d as n union all select regexp_replace(m[1], '\D', '', 'g') from regexp_matches(v, '(\d[\d .()-]*\d)', 'g') m) x
+    where c.status = 'live' and c.phone_pattern <> '' and x.n ~ ('^(' || c.dial_code || ')?(' || btrim(c.phone_pattern, '^$') || ')$')) or v ~ '(^|\D)\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}(\D|$)' or v ~ '^\s*\d{3}[\s.-]?\d{4}\s*$' then return; end if;
   insert into places.demand_search (query, variant_id) values (v, p_car);
 end $function$;
 

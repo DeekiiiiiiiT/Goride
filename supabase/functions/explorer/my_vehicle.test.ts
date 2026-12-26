@@ -1,7 +1,7 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { addMonths, planFor, serviceWords, toTell } from "./service_plan.ts";
 import { oneCar, otherPaper, readFields, standInRead } from "./vehicle_papers.ts";
-import { paperWords, readingFits, readPaper, readService } from "./my_vehicle.ts";
+import { paperWords, phoneDay, readingFits, readPaper, readService } from "./my_vehicle.ts";
 
 const oil = { code: "oil", name: "Engine oil", km: 5000, months: 6 }, plugs = { code: "spark_plugs", name: "Spark plugs", km: 100000, months: null };
 Deno.test("a car's plan: never logged goes to the next round number, logged goes from there", () => {
@@ -51,4 +51,11 @@ Deno.test("what is sent is checked", () => {
 });
 Deno.test("the pretend reader only reads what was written for it", () => {
   assertEquals([standInRead(new TextEncoder().encode('xxROAMPAPER{"plate":"1"}')), standInRead(new Uint8Array([1, 2]))], [{ plate: "1" }, {}]);
+});
+
+Deno.test("the phone's own day counts, within a day of ours", () => {
+  // 8 in the evening in Jamaica is already tomorrow on the server.
+  assertEquals(phoneDay("2026-12-25", "2026-12-26"), "2026-12-25");
+  assertEquals(phoneDay("2026-12-27", "2026-12-26"), "2026-12-27");
+  assertEquals([undefined, "", "soon", "2026-12-24", "2027-01-01"].map((said) => phoneDay(said, "2026-12-26")), Array(5).fill("2026-12-26"));
 });

@@ -215,3 +215,21 @@ test("old addresses open the right page, and never the remove step", async ({ pa
   const { p, car } = await driver(FULL); await signedIn(page, p, "/me"); for (const [old, now] of [["/contributions", "/me/reports"], ["/contributions/approved", "/me/reports"], ["/map/withdraw", "/me/reports"], ["/pending", "/nearby"], ["/inbox", "/me/alerts"], ["/account", "/me"], ["/settings", "/me/settings"], ["/account/privacy", "/me/privacy"], ["/account/notifications", "/me/alert-settings"], ["/help", "/me/support"], [`/garage/${car}`, "/garage"], [`/garage/${car}/remove`, "/garage"], [`/garage/${car}/schedule`, "/garage/plan"], [`/garage/${car}/service`, "/garage/plan"], [`/garage/${car}/log-service`, "/garage/service"], [`/garage/${car}/history`, "/garage/history"], [`/garage/${car}/spend`, "/garage/spending"], [`/garage/${car}/documents`, "/garage/papers"], [`/garage/${car}/documents/edit`, "/garage/papers"], ["/garage/add/model", "/garage/add"], ["/fuel/confirm", "/fuel"], ["/fuel/details", "/fuel"]]) { await go(page, old); await expect.poll(() => page.evaluate(() => location.hash), { message: old }).toMatch(new RegExp(`^#${now}([?].*)?$`)); }
   await expect(dlg(page)).toHaveCount(0);
 });
+test("a waiting fill that goes by itself while it's open is still put right, and still deleted", async ({ page }) => {
+  const { p, car } = await driver({ start: 47_000, fills: [[-3, 48_000, 34, 6066]] }); let down = true;
+  await page.route(/\/explorer\/fuel-logs$/, (r) => (down ? r.abort() : r.fallback()));
+  const row = (km: number) => one(`select count(*) || coalesce(' ' || min(amount)::int, '') from explorer.fuel_log where vehicle_id = ${lit(car)} and odometer = ${km}`);
+  const wait = async (km: number) => { down = true; await page.evaluate((j) => localStorage.setItem("roam-plug-offline", JSON.stringify([j])), { id: randomUUID(), path: "/fuel-logs", who: p.id, at: new Date().toISOString(), body: { vehicleId: car, clientId: randomUUID(), odometer: km, amount: 5000, litres: 28, grade: "e10_87", filledAt: new Date().toISOString() } }); await page.reload(); await btn(page, /Waiting for signal/).click(); };
+  const sends = async (km: number) => { down = false; await page.evaluate(() => window.dispatchEvent(new Event("online"))); await expect.poll(() => row(km)).toBe("1 5000"); await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("roam-plug-offline")!).length)).toBe(0); };
+  await signedIn(page, p, "/garage/history"); await wait(48_300); await dBtn(page, "Fix it").click(); await sends(48_300); await dlg(page).getByLabel("You paid").fill("5200"); await dBtn(page, "Save").click(); await said(page, "Saved"); expect(row(48_300)).toBe("1 5200");
+  await wait(48_600); await dBtn(page, "Delete").click(); await sends(48_600); await dBtn(page, "Delete").click(); await said(page, "Deleted"); expect(row(48_600)).toBe("0");
+});
+test("a service in the evening: the phone's day counts, and fixing it later keeps its time", async () => {
+  const { p, car } = await driver({ start: 47_000 }); const utc = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+  sql(`insert into explorer.odometer_reading (user_id, vehicle_id, reading, source, recorded_at) values (${lit(p.id)}, ${lit(car)}, 50010, 'fuel', now() - interval '5 minutes')`);
+  const sent = { vehicleId: car, jobs: ["oil"], doneOn: utc(-1), odometer: 50_020 };
+  expect((await api(p, "POST", "/services", sent)).status).toBe(422); expect((await api(p, "POST", "/services", { ...sent, doneOn: utc(3), today: utc(3) })).status).toBe(422);
+  const saved = await api(p, "POST", "/services", { ...sent, today: utc(-1) }); expect(saved.status).toBe(200);
+  expect((await api(p, "PATCH", `/services/${saved.body.id}`, { ...sent, odometer: 50_030, today: utc(0) })).status).toBe(200);
+  expect(one(`select reading::int || ' ' || (recorded_at > now() - interval '2 minutes') from explorer.odometer_reading where reference_id = ${lit(saved.body.id)}`)).toBe("50030 true");
+});

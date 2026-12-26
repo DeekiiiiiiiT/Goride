@@ -50,7 +50,7 @@ begin
   -- Only the server can read it.
   assert not has_table_privilege('anon', 'geo.country', 'select') and not has_table_privilege('authenticated', 'geo.country', 'select');
   assert not has_function_privilege('anon', 'geo.country_at(double precision, double precision)', 'execute');
-  assert not has_table_privilege('service_role', 'geo.country', 'insert');
+  assert not has_table_privilege('service_role', 'geo.country', 'delete');
   raise notice 'plug_countries_checks: all passed';
 end $$;
 rollback;

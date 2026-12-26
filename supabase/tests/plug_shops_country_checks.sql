@@ -63,6 +63,18 @@ begin
     assert (select x.until from partners.hold x where x.id = h) = partners.day_start(partners.today(i) + 3, partners.tz(i)), 'the end of that day, on the shop''s clock';
   end loop;
 
+  -- A phone number is never kept as something people looked for. A part number that only starts like one is, whatever countries are on.
+  update geo.country set phone_pattern = '^[0-9]{7}$', phone_example = '1512345' where code = 'ZZ';
+  delete from places.demand_search;
+  foreach f in array array['9091510003', '04465B1010', '90915100032'] loop perform partners.plug_nobody_had(f, null); end loop;
+  assert (select count(*) from places.demand_search) = 3, 'part numbers are kept while that country is being built';
+  update geo.country set status = 'live' where code = 'ZZ'; delete from places.demand_search;
+  foreach f in array array['9091510003', '04465B1010', '90915100032'] loop perform partners.plug_nobody_had(f, null); end loop;
+  assert (select count(*) from places.demand_search) = 3, 'and once it is on';
+  delete from places.demand_search;
+  foreach f in array array['8765550100', '18765550100', 'pads 8765550100 x2', 'call 1512345 now', '49 1512345', '876 555 0100'] loop perform partners.plug_nobody_had(f, null); end loop;
+  assert not exists (select 1 from places.demand_search), 'phone numbers are not';
+
   -- Nothing with a store in it still has Jamaica written in, bar Roam's own admin log and its morning run.
   select string_agg(p.proname, ', ' order by p.proname) into f from pg_proc p where p.pronamespace = 'partners'::regnamespace and p.prosrc ~ 'America/Jamaica' and p.proname not in ('admin_log', 'today', 'day_start');
   assert f is null, format('Jamaica''s clock is still written in: %s', f);

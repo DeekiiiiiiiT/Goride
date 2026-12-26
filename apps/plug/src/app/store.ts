@@ -24,7 +24,7 @@ type State = {
 export function read<T>(key: string): T | null { try { return JSON.parse(localStorage.getItem(key) || 'null') as T | null; } catch { return null; } }
 export function keep(key: string, value: unknown): boolean { try { if (value == null) localStorage.removeItem(key); else localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; } }
 
-const K = { mode: 'plug-driving', town: 'plug-town', code: 'plug-country', list: 'plug-countries', pack: (code: string) => `plug-pack-${code}`, asked: 'plug-country-asked' };
+const K = { mode: 'plug-driving', town: 'plug-town', code: 'plug-country', list: 'plug-countries', pack: (code: string) => `plug-pack-${code}`, asked: 'plug-country-asked', /** Chosen while in a country that isn't live: they're only looking around. */ look: 'plug-country-look' };
 const code0 = read<string>(K.code);
 /** The country's pack, in the distance they chose. */
 const mine = <T extends Pack | null>(pack: T): T => { const { unit } = getChosen(); return pack && unit && unit !== pack.distanceUnit ? { ...pack, distanceUnit: unit } : pack; };
@@ -49,7 +49,8 @@ export function setTown(town: Town | null) { keep(K.town, town); set({ town }); 
 
 export function chooseCountry(code: string) {
   if (code !== state.code) setTown(null);
-  keep(K.code, code); keep(K.asked, null);
+  const { fix, countries } = state;
+  keep(K.code, code); keep(K.asked, null); keep(K.look, fix && countries && !countries.some((c) => inBox(fix, c)) ? code : null);
   set({ code, pack: mine(read<Pack>(K.pack(code))), away: null, moved: null });
   void loadPack(code);
 }
@@ -67,8 +68,11 @@ function settle() {
   if (fix) {
     const at = countries.find((c) => inBox(fix, c));
     if (at) {
+      keep(K.look, null);
       if (!code) return chooseCountry(at.code);
       set({ away: null, moved: at.code !== code && read<string>(K.asked) !== at.code ? at : null });
+    } else if (code && read<string>(K.look) === code) {
+      set({ away: null, moved: null });
     } else {
       // The clock can still say home: a country that is live is not the one they're in.
       const guess = clockCountry();

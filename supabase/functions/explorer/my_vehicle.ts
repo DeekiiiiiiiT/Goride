@@ -32,6 +32,11 @@ const LIMIT: Record<string, string> = { hour: "That's 10 scans this hour. Try ag
 const SEEN_LATER = "Scanning isn't working right now. Come back later and carry on";
 const JOB = /^[a-z0-9][a-z0-9_-]{0,59}$/i;
 
+/** The phone's own day, when it's within a day of ours: in the evening in Jamaica it is already tomorrow here. */
+export function phoneDay(said: unknown, ours: string): string {
+  const day = dayOf(said);
+  return day && Math.abs(Date.parse(day) - Date.parse(ours)) <= 86_400_000 ? day : ours;
+}
 export type Service = { jobs: string[]; name: string | null; odometer: number | null; done_on: string; done_by: string | null; shop: string | null; cost: number | null };
 /** What was done, or why it can't be saved. Older copies of the app send one `opCode`. */
 export function readService(body: Row, today: string): Service | string {
@@ -317,16 +322,16 @@ export function registerMyVehicle(app: Hono, deps: VehicleDeps) {
     } catch (err) { console.warn("[my vehicle] receipt not kept", (err as { message?: string })?.message || "failed"); return null; }
   };
   /** A service done last month is read as of last month, so it never becomes today's odometer. */
-  const when = (day: string) => (day === today() ? now().toISOString() : `${day}T12:00:00.000Z`);
-  const keepReading = async (sb: SupabaseClient, user: User, vehicleId: string, logId: string, s: Service) => {
+  const when = (day: string, theirs: string) => (day === theirs ? now().toISOString() : `${day}T12:00:00.000Z`);
+  const keepReading = async (sb: SupabaseClient, user: User, vehicleId: string, logId: string, s: Service, at: string) => {
     const db = sb.schema("explorer"), gone = await db.from("odometer_reading").delete().eq("reference_id", logId).eq("user_id", user.id);
     if (gone.error) throw gone.error;
     if (s.odometer == null) return;
-    const { error } = await db.from("odometer_reading").insert({ user_id: user.id, vehicle_id: vehicleId, reading: s.odometer, source: "service", reference_id: logId, recorded_at: when(s.done_on) });
+    const { error } = await db.from("odometer_reading").insert({ user_id: user.id, vehicle_id: vehicleId, reading: s.odometer, source: "service", reference_id: logId, recorded_at: at });
     if (error) throw error;
   };
   app.post("/services", run("Couldn't save it", async (c, sb, user) => {
-    const sent = await body(c, 2_100_000), s = readService(sent, today()), db = sb.schema("explorer");
+    const sent = await body(c, 2_100_000), theirs = phoneDay(sent.today, today()), s = readService(sent, theirs), db = sb.schema("explorer");
     if (typeof s === "string") return c.json({ error: s }, 422);
     if (!isId(sent.vehicleId) || !(await ownVehicle(sb, user.id, sent.vehicleId))) return c.json(NOT_YOURS, 404);
     const key = isId(sent.key) ? sent.key : null;
@@ -336,8 +341,9 @@ export function registerMyVehicle(app: Hono, deps: VehicleDeps) {
       if (data) return c.json({ id: data.id, receipt: Boolean(data.receipt_path) });
     }
     if (!(await deps.hit(sb, user.id, "service", 30))) return c.json({ error: "Wait an hour, then try again" }, 429);
+    const at = when(s.done_on, theirs);
     if (s.odometer != null) {
-      const near = await around(sb, sent.vehicleId, when(s.done_on));
+      const near = await around(sb, sent.vehicleId, at);
       // The day it was added isn't a limit: a service from before that has a smaller number.
       const wrong = readingFits(s.odometer, near.before, near.after);
       if (wrong) return c.json({ error: wrong }, 422);
@@ -349,27 +355,31 @@ export function registerMyVehicle(app: Hono, deps: VehicleDeps) {
       if (error.code === "23505" && key) { const first = await db.from("service_log").select("id,receipt_path").match({ user_id: user.id, sent_key: key }).single(); if (!first.error) return c.json({ id: first.data.id, receipt: Boolean(first.data.receipt_path) }); }
       throw error;
     }
-    await keepReading(sb, user, sent.vehicleId, data.id, s);
+    await keepReading(sb, user, sent.vehicleId, data.id, s, at);
     const due = await next(sb, sent.vehicleId);
     return c.json({ id: data.id, receipt: Boolean(path), nextServiceOn: due?.dueOn ?? null });
   }));
   const ownService = async (sb: SupabaseClient, user: User, id: string) => {
     if (!isId(id)) return null;
-    const { data, error } = await sb.schema("explorer").from("service_log").select("id,vehicle_id,receipt_path").eq("id", id).eq("user_id", user.id).maybeSingle();
+    const { data, error } = await sb.schema("explorer").from("service_log").select("id,vehicle_id,receipt_path,done_on").eq("id", id).eq("user_id", user.id).maybeSingle();
     if (error) throw error;
-    return data && (await ownVehicle(sb, user.id, data.vehicle_id)) ? data as { id: string; vehicle_id: string; receipt_path: string | null } : null;
+    return data && (await ownVehicle(sb, user.id, data.vehicle_id)) ? data as { id: string; vehicle_id: string; receipt_path: string | null; done_on: string } : null;
   };
   app.patch("/services/:id", run("Couldn't save it", async (c, sb, user) => {
     const had = await ownService(sb, user, c.req.param("id"));
     if (!had) return c.json({ error: "We couldn't find that" }, 404);
-    const sent = await body(c, 2_100_000), s = readService(sent, today());
+    const sent = await body(c, 2_100_000), theirs = phoneDay(sent.today, today()), s = readService(sent, theirs);
     if (typeof s === "string") return c.json({ error: s }, 422);
-    if (s.odometer != null) { const near = await around(sb, had.vehicle_id, when(s.done_on), had.id), wrong = readingFits(s.odometer, near.before, near.after); if (wrong) return c.json({ error: wrong }, 422); }
+    // Still the same day: its odometer keeps the time it was read, so putting it right tomorrow doesn't move it before that day's fill.
+    const was = await sb.schema("explorer").from("odometer_reading").select("recorded_at").eq("reference_id", had.id).eq("user_id", user.id).limit(1).maybeSingle();
+    if (was.error) throw was.error;
+    const at = was.data && had.done_on === s.done_on ? String(was.data.recorded_at) : when(s.done_on, theirs);
+    if (s.odometer != null) { const near = await around(sb, had.vehicle_id, at, had.id), wrong = readingFits(s.odometer, near.before, near.after); if (wrong) return c.json({ error: wrong }, 422); }
     const path = await receipt(user, sent.receipt);
     const { error } = await sb.schema("explorer").from("service_log").update({ ...s, op_code: s.jobs[0], done_elsewhere: s.done_by === "me", ...(path ? { receipt_path: path } : {}) }).eq("id", had.id).eq("user_id", user.id);
     if (error) throw error;
     if (path && had.receipt_path) await deps.photo.remove(sb, [had.receipt_path]);
-    await keepReading(sb, user, had.vehicle_id, had.id, s);
+    await keepReading(sb, user, had.vehicle_id, had.id, s, at);
     await next(sb, had.vehicle_id);
     return c.json({ ok: true, receipt: Boolean(path || had.receipt_path) });
   }));
