@@ -653,11 +653,7 @@ export function RenewalsTab({ canManage, onAdd, onChanged }: { canManage: boolea
 
   return (
     <div className="space-y-5">
-      <PhoneHelp>
-        <p className={cn('text-[15px] leading-[22px] lg:text-[16px]', ink)}>
-          Insurance, registration, fitness, GPS and other things you pay for a car that run out. Roam spreads each cost over the time it covers.
-        </p>
-      </PhoneHelp>
+      <PhoneHelp text="Insurance, registration, fitness, GPS and other things you pay for a car that run out. Roam spreads each cost over the time it covers." />
 
       {/* Phone + tablet (Stitch screens 11, 12): search + Current/With history sheet, cards grouped by car */}
       <section className="space-y-4 lg:hidden">

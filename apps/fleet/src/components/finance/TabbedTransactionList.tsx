@@ -237,7 +237,6 @@ function LedgersInner({
           </span>
           <div>
             <h1 className={cx(r.h1, r.text)}>Ledgers</h1>
-            <p className={cx(r.body, r.muted, 'mt-1')}>Every trip and fuel record, with the money in full.</p>
           </div>
         </div>
         <div className="flex items-center gap-2">

@@ -30,7 +30,7 @@ import { TripAnalyticsCost } from './TripAnalyticsCost';
 import { Skeleton } from '../../ui/skeleton';
 import { CardSkeleton } from '../../reports/reportsUi';
 import { usePhoneSections } from '../../phone/PhoneSections';
-import { NotOnPhone, usePhoneFrame } from '../../phone/PhoneFrame';
+import { NotOnPhone, PageAlerts, usePhoneFrame } from '../../phone/PhoneFrame';
 import { btn } from '../../money/moneyLook';
 import './phoneAnalytics.css';
 
@@ -172,9 +172,9 @@ export function TripAnalyticsPage({ onNavigate }: { onNavigate?: (page: string) 
   return (
     <div className="pan space-y-6 pb-16 max-md:space-y-3 max-md:pb-0">
       {!failedAll && !empty ? phoneParts.strip : null}
-      <div className="max-md:hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3 max-md:hidden">
         <h2 className="text-3xl font-bold tracking-tight text-slate-900">Trip Analytics</h2>
-        <p className="text-sm text-slate-500">Platform-reported fares in Jamaica time. A dash means the platform did not send that number.</p>
+        <PageAlerts />
       </div>
       <TripAnalyticsToolbar
         state={state}

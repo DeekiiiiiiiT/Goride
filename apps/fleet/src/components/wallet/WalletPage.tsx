@@ -39,19 +39,12 @@ export function WalletPage({ onNavigate, onOpenDriver }: Props) {
     });
   }, [tab, period]);
 
-  const subtitle =
-    tab === 'balances'
-      ? 'Cash drivers are holding, Roam rider debt, and platform bank payouts for the selected period.'
-      : tab === 'payment-methods'
-        ? 'Cards Roam can use later for debt collection and Roam Cash loads (WiPay).'
-        : 'Bank account for future Roam period deposits.';
-
   const tabs = <PhoneFixed><PillTabs<DeskTab> label="Wallet sections" value={tab} onChange={setTab} items={TABS} className="w-full md:w-auto" /></PhoneFixed>;
 
   return (
     <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 max-md:gap-0 max-md:pb-2" data-testid="wallet-page">
       <MoneyPageStrip current="wallet" onNavigate={onNavigate} />
-      <MoneyHeader title="Wallet" subtitle={subtitle} />
+      <MoneyHeader title="Wallet" />
 
       {tab === 'balances' ? (
         <BalancesTab period={period} onPeriodChange={setPeriod} onNavigate={onNavigate} onOpenDriver={onOpenDriver} tabs={tabs} />

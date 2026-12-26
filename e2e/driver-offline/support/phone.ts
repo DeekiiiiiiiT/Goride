@@ -189,6 +189,14 @@ export async function shot(page: Page, name: string, testInfo: { attach: (n: str
 export async function openFleetAlert(fleet: Page, title: string) {
   const bell = fleet.getByRole('button', { name: /^Alerts/ }).filter({ visible: true }).first();
   const alert = fleet.getByRole('dialog').getByText(title).first();
+  // Tablet and desktop: the alert is a button in the page's header.
+  const header = fleet.getByTestId('page-alert');
+  if ((fleet.viewportSize()?.width ?? 1280) >= 768) {
+    await header.click({ timeout: 40_000 });
+    const list = fleet.getByTestId('page-alert-list');
+    if (await list.isVisible()) await list.locator('div').filter({ hasText: title }).filter({ has: fleet.getByRole('button', { name: /^(Review|Open)$/ }) }).last().getByRole('button', { name: /^(Review|Open)$/ }).click();
+    return;
+  }
   await expect(async () => {
     if (!(await alert.isVisible())) await bell.click({ timeout: 2_000 });
     await expect(alert).toBeVisible({ timeout: 3_000 });

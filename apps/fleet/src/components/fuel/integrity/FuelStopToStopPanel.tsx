@@ -111,10 +111,6 @@ export function FuelStopToStopPanel({
             ))}
           </select>
         </label>
-        <p className="text-xs text-slate-500 sm:max-w-md">
-          Tank and odometer windows for the selected week. Charge Gap stays available when the
-          panel reconciles and the week is open.
-        </p>
       </div>
 
       {tripsLoading ? (

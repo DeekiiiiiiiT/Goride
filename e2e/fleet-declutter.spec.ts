@@ -1,18 +1,30 @@
 import { expect, test, type Page } from "@playwright/test";
 import { isPhone } from "./fleetMaintenanceCheckHelpers";
 
-/** The five cleaned screens: the clutter is gone, alerts sit in the page's header, and the page never moves. */
+/** Every cleaned screen: the clutter is gone, alerts sit in the page's header, and the page never moves. */
 const ANDRE = "/drivers/a7e50001-0000-4000-8000-000000000003";
 const SCREENS: Record<string, string> = {
   dashboard: "/", logs: "/fuel-logs",
   driver: ANDRE, "driver-financial": `${ANDRE}/financial`, "driver-activity": `${ANDRE}/activity`, "driver-quality": `${ANDRE}/quality`, "driver-wallet": `${ANDRE}/wallet`, "driver-profile": `${ANDRE}/profile`,
   maintenance: "/maintenance", "maintenance-cars": "/maintenance?tab=by-vehicle", "work-orders": "/maintenance?tab=work-orders", schedule: "/maintenance?tab=schedule", requests: "/maintenance?tab=requests", papers: "/maintenance?tab=papers",
   bank: "/bank-cards",
+  // The rest of Fleet.
+  drivers: "/drivers", vehicles: "/vehicles", "trip-analytics": "/trip-analytics", "driver-analytics": "/driver-analytics",
+  recon: "/week-reconciliation", settlements: "/driver-settlements", restatements: "/restatement-queue", tolls: "/toll-management/tolls", tags: "/toll-management/tag-inventory",
+  "review-queue": "/fuel-reimbursements", "fuel-check": "/fuel-integrity", "fuel-cards": "/fuel-cards", "fuel-setup": "/fuel-configuration",
+  overview: "/business-finance", expenses: "/expense-hub", statements: "/statements", ledgers: "/ledgers", indrive: "/indrive-wallet", reports: "/reports",
+  inventory: "/vehicle-operations/inventory", earnings: "/earnings", "earnings-policy": "/earnings-policy", wallet: "/wallet", settings: "/settings", team: "/team", imports: "/imports",
 };
 const GONE = [
   /at a glance: who is on the road/i, /^Fleet today/i, /^\d+ drivers?$/, /Track consumption, reconcile/i, /from phones ·/i, /\(0\)/, /^Local totals$/i, /All fills add up/i, /Nothing to check$/i,
   /Keep every car safe/i, /^\d+ cars?$/, /Sorted by urgency/i, /Fleet register in step/i, /^Jobs? on \d+ cars?/i, /Every payment in and out/i, /Roam knows what these are/i, /How the driver's online time/i, /Distance on this driver's trips/i, /Every service you've logged/i, /Cars sent to the shop/i, /Parts that fit each car/i, /^Nothing waiting$/i,
+  /Manage driver tier ladders/i, /^How policies work$/, /^How schedule works$/, /Fleet earnings for the selected period/i, /Debit or credit cards on file/i, /Bank accounts for Roam period/i,
+  /Manage your fleet preferences/i, /Your display and regional/i, /Switch Roam Fleet to dark/i, /Import and export your fleet data/i, /Select a category to see/i, /items? inside/i,
+  /Staff use this dashboard/i, /Standing fill triage/i, /buckets? exist/i, /Lowest total first/i, /Split percentages only/i, /Applies to both service lines/i, /Alerts, driver reports and missing/i,
+  /Money drivers owe for rider change/i, /Roam Cash isn't switched on/i, /Roam keeps your Roam Fuels cards/i, /across open weeks/i, /Saved on drivers' phones/i,
 ];
+/** Counts that only repeated the page on the first five screens; on others the same words are real figures. */
+const FIRST_FIVE_ONLY = [String(/^\d+ drivers?$/), String(/^\d+ cars?$/), String(/Nothing to check$/i)];
 const drift = (findings: object[]) => ({ checkedAt: "2026-12-26T05:35:00Z", findings, mismatchCount: findings.length, error: null });
 const DEC = { kind: "month_mismatch", month: "2026-12", booked: 59000, countable: 65629.5 };
 const WEEK = { kind: "week_mismatch", weekStart: "2026-12-14", weekEnd: "2026-12-20", report: 10, books: 12, wallet: 10 };
@@ -35,7 +47,8 @@ const top = (page: Page) => page.getByRole("button", { name: isPhone(page) ? /^A
 for (const [name, path] of Object.entries(SCREENS)) {
   test(`clean: ${name}`, async ({ page }) => {
     await open(page, path);
-    for (const words of GONE) await expect(page.locator("main").getByText(words).filter({ visible: true }), String(words)).toHaveCount(0);
+    const rest = Object.keys(SCREENS).indexOf(name) > Object.keys(SCREENS).indexOf("bank");
+    for (const words of GONE.filter((w) => !rest || !FIRST_FIVE_ONLY.includes(String(w)))) await expect(page.locator("main").getByText(words).filter({ visible: true }), String(words)).toHaveCount(0);
     await expect(page.getByText(/Component Integrity Failure/)).toHaveCount(0);
     await fits(page);
     await shot(page, name);
@@ -149,4 +162,41 @@ test("fill details: Total has its own row, no locked words", async ({ page }) =>
   expect(litres!.y).toBeGreaterThan(total!.y + 20);
   await expect(box.getByText("Manual Entry")).toHaveCount(0);
   await shot(page, "fill");
+});
+
+/** Driver work used to be a big card above the page's list. */
+const HELD = {
+  work: { path: "/drivers", url: /\/driver-work-review$/, box: "held-driver-work", items: [{ id: "zz-held-1", workType: "handover", driverId: "zz", driverName: "Andre Campbell", vehicleId: null, vehiclePlate: null, vehicleInCompany: false, capturedAt: "2026-12-20T15:00:00Z", reason: "MODULE_DISABLED", allowed: ["add", "dont_add"], status: "held", summary: { odometer: 50100 } }] },
+};
+for (const [name, h] of Object.entries(HELD)) {
+  test(`held ${name}: opens over the page, and Close brings the page back`, async ({ page }) => {
+    test.skip(isPhone(page), "The phone's own screen is in check:frame");
+    const spots = () => page.evaluate(() => [...document.querySelectorAll("main table, main tbody tr")].map((x) => Math.round(x.getBoundingClientRect().top)).slice(0, 3));
+    let items: object[] = [];
+    await page.route(h.url, (r) => r.fulfill({ json: { items } }));
+    await page.route(/check-ins\?odometerPending=1/, (r) => r.fulfill({ json: [] }));
+    await open(page, h.path);
+    const before = await spots();
+    items = h.items;
+    await open(page, h.path);
+    const alert = page.getByTestId("page-alert").filter({ visible: true });
+    await expect(alert).toContainText("Driver work needing review");
+    expect(await spots()).toEqual(before);
+    await alert.click();
+    await expect(page.getByRole("dialog").getByTestId(h.box)).toBeVisible();
+    await shot(page, `held-${name}`);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(alert).toBeVisible();
+  });
+}
+
+test("(i) tip opens over the page and closes", async ({ page }) => {
+  test.skip(isPhone(page), "On a phone it is behind the screen's name");
+  await open(page, "/earnings-policy");
+  await page.getByRole("button", { name: "How policies work" }).click();
+  await expect(page.getByText("Rules hold the tiers")).toBeVisible();
+  await page.waitForTimeout(300); // it listens for Escape just after it is drawn
+  await page.keyboard.press("Escape");
+  await expect(page.getByText("Rules hold the tiers")).toHaveCount(0);
 });

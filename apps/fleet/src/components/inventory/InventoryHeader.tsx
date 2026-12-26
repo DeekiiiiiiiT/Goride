@@ -1,3 +1,4 @@
+import { PageAlerts, PhoneAlert } from '../phone/PhoneFrame';
 import { useEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { InventoryHistoryButton, InventoryPrimaryTabs } from './InventoryPrimaryTabs';
@@ -47,14 +48,10 @@ export function InventoryDesktopHeader({ actions }: { actions?: ReactNode }) {
     <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
       <div className="flex flex-col gap-2 min-w-0">
         <h1 className="font-headline-xl text-headline-xl text-on-surface">Inventory &amp; Asset Management</h1>
-        <p className="text-[15px] leading-[22px] text-on-surface-variant">What you have, where it is, and what every car is missing.</p>
-        <p className="flex items-center gap-2 text-[13px] font-semibold">
-          <span className={`w-2 h-2 rounded-full shrink-0 ${bad ? 'bg-[#e11d48]' : 'bg-[#059669]'}`} aria-hidden="true" />
-          <span className={bad ? 'text-[#e11d48]' : 'text-[#059669]'} data-testid="nightly-check-line">{nightly.text}</span>
-        </p>
       </div>
-      {actions === null ? null : (
-        <div className="flex flex-wrap items-center gap-3 shrink-0">{actions ?? <InventoryHeaderActions />}</div>
+      {bad ? <PhoneAlert id="inventory-nightly" wide="header" tone="warning" title={nightly.text} /> : null}
+      {actions === null ? <PageAlerts /> : (
+        <div className="flex min-w-0 flex-wrap items-center gap-3"><PageAlerts />{actions ?? <InventoryHeaderActions />}</div>
       )}
     </div>
   );

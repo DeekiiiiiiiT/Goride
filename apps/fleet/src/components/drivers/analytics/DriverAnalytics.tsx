@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Users, Loader2, RefreshCw } from 'lucide-react';
+import { Users, RefreshCw } from 'lucide-react';
 import { Button } from '../../ui/button';
 import { TabLoadingSkeleton } from '../../ui/TabLoadingSkeleton';
 import { useDriverAnalytics } from '../../../hooks/useDriverAnalytics';
@@ -10,7 +10,7 @@ import { DriverAnalyticsPanels } from './DriverAnalyticsPanels';
 import { toast } from 'sonner';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { api } from '../../../services/api';
-import { BarIcon, NotOnPhone, PhoneActions, PhoneAlert, usePhoneFrame } from '../../phone/PhoneFrame';
+import { BarIcon, NotOnPhone, PageAlerts, PhoneActions, PhoneAlert, usePhoneFrame } from '../../phone/PhoneFrame';
 import { PhoneChoice } from '../../trips/analytics/phoneAnalytics';
 import { usePhoneSections } from '../../phone/PhoneSections';
 
@@ -122,7 +122,7 @@ export function DriverAnalytics({
         <div className="space-y-1">
           <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100">No driver data yet</h3>
           <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md">
-            Add drivers and import trips or quality reports to unlock the Workforce Performance Hub.
+            Add drivers and import trips or quality reports to see them here.
           </p>
         </div>
         <Button variant="outline" className="min-h-11" onClick={refresh}>
@@ -142,28 +142,12 @@ export function DriverAnalytics({
           </div>
           <div>
             <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Driver Analytics</h1>
-            <p className="text-sm text-slate-500 dark:text-slate-400">
-              Workforce Performance Hub — earnings, quality, and activity
-            </p>
           </div>
         </div>
-        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+        <div className="flex min-w-0 flex-col sm:flex-row gap-2 w-full sm:w-auto">
+          <PageAlerts />
           {opsRollupEmpty && canRebuildOps ? (
-            <PhoneAlert id="driver-analytics-rates" tone="warning" title="Some driver numbers are missing" body="Trip and rate numbers for this period have not been worked out yet." actionLabel={rebuildingOps ? 'Working…' : 'Work them out now'} onAction={() => void rebuildOps()}>
-            <Button
-              variant="secondary"
-              className="min-h-11 w-full sm:w-auto"
-              disabled={rebuildingOps}
-              onClick={() => void rebuildOps()}
-            >
-              {rebuildingOps ? (
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              ) : (
-                <RefreshCw className="h-4 w-4 mr-2" />
-              )}
-              Rebuild ops periods
-            </Button>
-            </PhoneAlert>
+            <PhoneAlert id="driver-analytics-rates" tone="warning" title="Some driver numbers are missing" body="Trip and rate numbers for this period have not been worked out yet." actionLabel={rebuildingOps ? 'Working…' : 'Work them out now'} onAction={() => void rebuildOps()} wide="header" />
           ) : null}
           <NotOnPhone>
           <Button variant="outline" className="min-h-11 w-full sm:w-auto" onClick={refresh}>
@@ -176,7 +160,7 @@ export function DriverAnalytics({
       {/* The search icon takes its place on the leaderboard, so the page's name still fits. */}
       {phoneParts.show('drivers') ? null : <PhoneActions><BarIcon label="Refresh" icon={RefreshCw} onClick={refresh} /></PhoneActions>}
 
-      {opsRollupEmpty && !canRebuildOps ? <PhoneAlert id="driver-analytics-rates" tone="warning" title="Some driver numbers are missing" body="Trip and rate numbers for this period have not been worked out yet. Ask your admin." /> : null}
+      {opsRollupEmpty && !canRebuildOps ? <PhoneAlert id="driver-analytics-rates" tone="warning" title="Some driver numbers are missing" body="Trip and rate numbers for this period have not been worked out yet. Ask your admin." wide="header" /> : null}
       {phoneParts.strip}
       <DriverAnalyticsToolbar
         period={period}

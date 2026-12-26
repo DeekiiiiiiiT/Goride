@@ -60,7 +60,7 @@ import { toast } from 'sonner';
 import { useTollV2Desk } from './tolls-v2/useTollV2Desk';
 import { TOLL_V2_WEEKS_KEY } from './tolls-v2/useTollV2Weeks';
 import { resolveTollsStepVariant, TOLLS_STEP_QUESTION } from './tolls-v2/resolveTollsStep';
-import { BarIcon, NotOnPhone, OnPhone, PhoneActions, PhoneAlert, PhoneFixed, PhoneFooter, PhonePartsOff, PhoneTitle } from '../../phone/PhoneFrame';
+import { BarIcon, NotOnPhone, OnPhone, PageAlerts, PhoneActions, PhoneAlert, PhoneFixed, PhoneFooter, PhonePartsOff, PhoneTitle } from '../../phone/PhoneFrame';
 
 const FuelManagementLazy = lazy(() =>
   import('../../../pages/FuelManagement').then((m) => ({ default: m.FuelManagement })),
@@ -856,7 +856,7 @@ export function ReconRunPage({
           <p className="text-[14px] text-[#475569] dark:text-slate-400">
             {lineLabel} · {formatWeekRange(weekKey)}
           </p>
-          {!run.calculator?.paused ? <ReconCalculatorBanner calculator={run.calculator ?? null} className="mt-1" /> : null}
+          {!run.calculator?.paused ? <ReconCalculatorBanner calculator={run.calculator ?? null} /> : null}
         </div></NotOnPhone>
         <PhoneFixed>
         <button
@@ -896,7 +896,8 @@ export function ReconRunPage({
         {/* Middle: the step */}
         <PhonePartsOff off={numbersOpen && !weekResultView}>
         <section className={cn('min-w-0', numbersOpen && !weekResultView && 'max-md:hidden', !weekResultView && !activeLocked && 'max-md:!rounded-none max-md:!border-0 max-md:!bg-transparent max-md:!p-0 max-md:!shadow-none', !weekResultView && 'max-md:p-4 rounded-[24px] border border-[#eef0f6] bg-white p-5 shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] md:p-7 dark:border-slate-800 dark:bg-slate-900')}>
-          {run.calculator?.paused ? <ReconCalculatorBanner calculator={run.calculator} className="mb-5" /> : null}
+          {run.calculator?.paused ? <ReconCalculatorBanner calculator={run.calculator} /> : null}
+          <div className="mb-5 empty:hidden max-md:hidden"><PageAlerts /></div>
 
           <div className="mb-5 max-md:empty:hidden">
             <ReconPendingApprovalBanner
@@ -918,7 +919,7 @@ export function ReconRunPage({
               question={stepQuestion}
               right={
                 !run.calculator?.paused ? (
-                  <ReconCalculatorBanner calculator={run.calculator ?? null} className="hidden lg:flex" />
+                  <ReconCalculatorBanner calculator={run.calculator ?? null} />
                 ) : null
               }
             />
@@ -944,22 +945,8 @@ export function ReconRunPage({
                     ? () => void retryFailedProjection(line, weekKey).then(() => statusQuery.refetch())
                     : undefined
                 }
-              >
-              <div className="flex flex-wrap items-center gap-3 text-[14px] text-[#475569] dark:text-slate-300">
-                <span>{statusQuery.data.line}</span>
-                {statusQuery.data.failedDrivers > 0 ? (
-                  <button
-                    type="button"
-                    className={btn.secondary}
-                    onClick={() => {
-                      void retryFailedProjection(line, weekKey).then(() => statusQuery.refetch());
-                    }}
-                  >
-                    Retry failed drivers
-                  </button>
-                ) : null}
-              </div>
-              </PhoneAlert>
+                wide={statusQuery.data.failedDrivers > 0 ? 'header' : 'bell'}
+              />
             ) : null}
           </header>
 

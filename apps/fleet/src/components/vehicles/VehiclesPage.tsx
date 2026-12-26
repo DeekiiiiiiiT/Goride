@@ -25,7 +25,6 @@ import {
   Settings as SettingsIcon,
   Fuel,
   Wrench,
-  AlertTriangle,
   UserPlus,
   FileText,
   Trash2,
@@ -98,7 +97,7 @@ import { useMyPendingCatalogRequests } from '../../hooks/useMyPendingCatalogRequ
 import { PendingCatalogRequestsDrawer } from './PendingCatalogRequestsDrawer';
 import './look/vehiclePage.css';
 import { ListChecks } from 'lucide-react';
-import { BarIcon, NotOnPhone, PhoneActions, PhoneAlert, PhoneFixed, PhoneFooter, PhoneSearch } from '../phone/PhoneFrame';
+import { BarIcon, NotOnPhone, PageAlerts, PhoneActions, PhoneAlert, PhoneFixed, PhoneFooter, PhoneSearch } from '../phone/PhoneFrame';
 import { PhoneActionSheet, type PhoneSheetAction } from '../drivers/look/PhoneActionSheet';
 
 export function VehiclesPage({
@@ -817,8 +816,9 @@ export function VehiclesPage({
               <h1 className=" text-[28px] font-extrabold tracking-tight text-slate-900 md:text-[36px] dark:text-slate-50">
                 {v('vehiclesPageTitle')}
               </h1>
-              <p className="mt-1 text-[15px] text-slate-500">Your cars, who drives them and what needs a look.</p>
             </div>
+            <div className="flex min-w-0 flex-wrap items-center gap-3 md:justify-end">
+            <PageAlerts />
             {can('vehicles.create') && (
               <PhoneFooter>
               <div className="flex gap-3 max-md:w-full md:justify-end">
@@ -828,6 +828,7 @@ export function VehiclesPage({
               </div>
               </PhoneFooter>
             )}
+            </div>
           </div>
 
           {showLineTabs ? (
@@ -862,11 +863,7 @@ export function VehiclesPage({
           ) : null}
 
           {vehiclesTruncated && (
-            <PhoneAlert id="vehicles-cut" title="Showing the first 20,000 vehicles" body="Contact support if your fleet is bigger than this.">
-            <div className="rounded-3xl bg-amber-50 px-5 py-4 text-sm text-amber-900 ring-1 ring-amber-200">
-              Showing the first 20,000 vehicles — contact support if your fleet is bigger than this.
-            </div>
-            </PhoneAlert>
+            <PhoneAlert id="vehicles-cut" wide="bell" title="Showing the first 20,000 vehicles" body="Contact support if your fleet is bigger than this." />
           )}
 
           {parkedVehicleCount > 0 && (
@@ -877,42 +874,9 @@ export function VehiclesPage({
               body="Parked until Roam approves the motor type. No driver, fuel or trips in the meantime."
               actionLabel="View waiting requests"
               onAction={() => setPendingDrawerOpen(true)}
-            >
-            <div className="rounded-3xl bg-[#fef3c7] p-5 ring-1 ring-amber-200">
-              <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
-                <div className="flex flex-1 items-start gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-100">
-                    <AlertTriangle className="h-5 w-5 text-amber-700" aria-hidden />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-[17px] font-bold text-slate-900">
-                      {parkedVehicleCount} {parkedVehicleCount === 1 ? 'vehicle is' : 'vehicles are'} waiting for Roam to check
-                    </p>
-                    <p className="mt-1 text-sm text-amber-950/80">
-                      {parkedVehicleCount === 1 && parkedVehicles[0]
-                        ? `${parkedVehicles[0].make} ${parkedVehicles[0].model} ${parkedVehicles[0].licensePlate} is parked until Roam approves its motor type. It can't be assigned, fuelled or driven in the meantime.`
-                        : "These cars are parked until Roam approves their motor type. They can't be assigned, fuelled or driven in the meantime."}
-                    </p>
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                      {["Can't assign driver", "Can't log fuel", "Can't record trips"].map((c) => (
-                        <span key={c} className="inline-flex items-center rounded-full bg-white px-2.5 py-1 text-[12px] font-medium text-amber-800">
-                          {c}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-                <div className="flex flex-col gap-2 sm:flex-row lg:shrink-0">
-                  <button type="button" className={cn(secondaryBtn, 'min-h-[44px] max-md:min-h-[48px]')} onClick={() => setPendingDrawerOpen(true)}>
-                    <ListChecks className="h-4 w-4" aria-hidden /> View waiting requests
-                  </button>
-                  <button type="button" className={cn(secondaryBtn, 'min-h-[44px] max-md:min-h-[48px]')} onClick={() => setStatusFilter('pending_catalog')}>
-                    Review parked
-                  </button>
-                </div>
-              </div>
-            </div>
-            </PhoneAlert>
+              wide="header"
+              opensDetails
+            />
           )}
 
           {/* --- TOOLBAR --- */}
@@ -1042,16 +1006,6 @@ export function VehiclesPage({
             </div>
           ) : filteredVehicles.length > 0 ? (
             <>
-              {statusFilter === 'pending_catalog' && parkedVehicleCount > 0 && !isPhone && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-3xl bg-amber-50 px-5 py-3 text-sm text-amber-900 ring-1 ring-amber-200">
-                  <span>
-                    Showing {parkedVehicleCount} vehicle{parkedVehicleCount === 1 ? '' : 's'} waiting for Roam to check.
-                  </span>
-                  <button type="button" className={cn(secondaryBtn, 'min-h-[44px]')} onClick={() => setPendingDrawerOpen(true)}>
-                    <ListChecks className="h-4 w-4" aria-hidden /> View requests
-                  </button>
-                </div>
-              )}
               {viewMode === 'grid' || isPhone ? (
                 <div className="grid w-full grid-cols-1 gap-6 max-md:gap-2.5 md:grid-cols-2 lg:grid-cols-3" data-testid="vehicle-grid">
                   {pagedVehicles.map((vehicle) => {

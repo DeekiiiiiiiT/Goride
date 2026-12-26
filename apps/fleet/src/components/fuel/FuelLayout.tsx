@@ -49,6 +49,8 @@ export function FuelLayout({
   activeTab,
   onSelectTab,
 }: FuelLayoutProps) {
+  // Fuel Integrity's two header buttons are wide: on a tablet they take their own row, so an alert keeps its words.
+  const wideActions = activeTab === 'integrity';
   return (
     <div className={cn('rfu', embedded ? 'space-y-4' : 'space-y-6 max-md:space-y-4')}>
       {!embedded && activeTab && onSelectTab ? (
@@ -58,7 +60,7 @@ export function FuelLayout({
       {/* Desktop: title row. Phone: the top bar shows the title. */}
       {!embedded ? (
         <>
-          <div className="hidden md:flex flex-row justify-between items-center gap-4">
+          <div className={cn('hidden md:flex flex-row justify-between items-center gap-4', wideActions && 'max-lg:flex-wrap')}>
               <h1
                 className={cn(
                   'text-[36px] leading-[44px] font-extrabold tracking-[-0.02em] text-slate-900 dark:text-slate-50',
@@ -70,8 +72,9 @@ export function FuelLayout({
               <NotOnPhone>
                 <div className="flex min-h-12 min-w-0 items-center justify-end gap-3">
                   <PageAlerts />
-                  {headerActions ? <div className="flex shrink-0 items-center gap-3">{headerActions}</div> : null}
+                  {headerActions ? <div className={cn('flex shrink-0 items-center gap-3', wideActions && 'max-lg:hidden')}>{headerActions}</div> : null}
                 </div>
+                {wideActions && headerActions ? <div className="flex w-full items-center gap-3 lg:hidden">{headerActions}</div> : null}
               </NotOnPhone>
           </div>
         </>

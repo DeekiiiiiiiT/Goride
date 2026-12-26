@@ -159,9 +159,6 @@ export function SettingsPage() {
         <h1 className="text-[36px] font-extrabold leading-[44px] tracking-[-0.02em] text-[#0b1026] dark:text-slate-50" style={headingFont}>
           Settings
         </h1>
-        <p className="mt-1 text-[15px] leading-[22px] text-[#475569] dark:text-slate-400">
-          Manage your fleet preferences, team, and system configurations.
-        </p>
       </div>
 
       <div
@@ -206,7 +203,6 @@ export function SettingsPage() {
 function PhoneHome({ onOpen }: { onOpen: (v: View) => void }) {
   return (
     <nav aria-label="Settings sections">
-      <PhoneHelp>Manage your fleet preferences, team, and system configurations.</PhoneHelp>
       <ul className="space-y-2.5">
         {TABS.map((t) => (
           <li key={t.id}>
@@ -353,12 +349,12 @@ function PreferencesCard({ phone = false }: { phone?: boolean }) {
   return (
     <>
       <SCard>
-        <SettingsHead title="Preferences">Your display and regional settings.</SettingsHead>
+        <SettingsHead title="Preferences" />
 
         <div className="space-y-1">
           <p className="text-[14px] font-semibold text-[#0b1026] dark:text-slate-100">Business type</p>
           <p className="text-[13px] leading-5 text-[#475569] dark:text-slate-400">
-            Your fleet operating mode. To change it, contact support — driver tiers and settings are under Driver Operations.
+            To change it, contact support.
           </p>
         </div>
         <Panel className="mt-3 flex items-center gap-3 p-4">
@@ -367,9 +363,6 @@ function PreferencesCard({ phone = false }: { phone?: boolean }) {
           </span>
           <div className="min-w-0 flex-1" aria-live="polite">
             <p className="text-[15px] font-bold text-[#0b1026] dark:text-slate-100">{entry?.label ?? 'Rideshare'}</p>
-            <p className="truncate text-[13px] text-[#64748b] dark:text-slate-400">
-              {entry?.description ?? 'Ride-hailing and trip-based fleet metrics.'}
-            </p>
           </div>
           <Chip tone="emerald">Active</Chip>
         </Panel>
@@ -381,19 +374,17 @@ function PreferencesCard({ phone = false }: { phone?: boolean }) {
             <p className="mb-2 text-[14px] font-semibold text-[#0b1026] dark:text-slate-100">Currency</p>
             <Panel className="px-4 py-3">
               <p className="text-[15px] font-bold text-[#0b1026] dark:text-slate-100">JMD (J$)</p>
-              <p className="text-[13px] text-[#64748b] dark:text-slate-400">Fleet default for Jamaica</p>
             </Panel>
           </div>
           <div>
             <p className="mb-2 text-[14px] font-semibold text-[#0b1026] dark:text-slate-100">Time zone</p>
             <Panel className="px-4 py-3">
               <p className="text-[15px] font-bold text-[#0b1026] dark:text-slate-100">Jamaica</p>
-              <p className="text-[13px] text-[#64748b] dark:text-slate-400">Fleet default</p>
             </Panel>
           </div>
         </div>
         <p className="mt-3 text-[13px] text-[#64748b] dark:text-slate-400">
-          Locked for Roam Fleet Jamaica. More currencies and time zones will come later.
+          Currency and time zone are set for Jamaica.
         </p>
 
         <div className="mt-5 flex items-center justify-between gap-4 border-t border-[#e9ecf5] pt-5 dark:border-slate-800">
@@ -401,7 +392,6 @@ function PreferencesCard({ phone = false }: { phone?: boolean }) {
             <label htmlFor="settings-dark-mode" className="block text-[15px] font-semibold text-[#0b1026] dark:text-slate-100">
               Dark mode
             </label>
-            <p className="text-[13px] text-[#475569] dark:text-slate-400">Switch Roam Fleet to dark colours.</p>
           </div>
           {/* Stitch toggle: 52×28 track inside a 44px tap area. */}
           <Switch
@@ -832,7 +822,6 @@ function HelpPanel({ phone = false }: { phone?: boolean }) {
   if (phone) {
     return (
       <div className="space-y-2.5">
-        <PhoneHelp text="Guides and help to get the most out of Roam Fleet." />
         {[...items].reverse().map((it) => (
           <PhoneRow
             key={it.title}
@@ -849,7 +838,7 @@ function HelpPanel({ phone = false }: { phone?: boolean }) {
 
   return (
     <SCard>
-      <SettingsHead title="Documentation & training">Guides and help to get the most out of Roam Fleet.</SettingsHead>
+      <SettingsHead title="Documentation & training" />
       <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
         <InstallDesktopGuideCard />
         {items.map((it) => {

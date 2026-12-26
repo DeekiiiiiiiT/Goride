@@ -1213,11 +1213,7 @@ export function IndriveWalletCenterPage({
             </div>
             </PhoneStats>
             {!summariesFirstLoad && sortedRows.length > 0 ? (
-              <PhoneHelp>
-              <p className={cx('text-[14px] leading-5', w.slate)}>
-                {`${plural(sortedRows.length, 'driver')}. Lowest total first. Check balance to match what each driver's InDrive app shows.`}
-              </p>
-              </PhoneHelp>
+              <PhoneHelp text="Lowest total first. Check balance to match what each driver's InDrive app shows." />
             ) : null}
           </section>
         ) : null}
@@ -1449,9 +1445,6 @@ export function IndriveWalletCenterPage({
               <h1 className="text-[36px] font-extrabold leading-[44px] tracking-[-0.02em]" style={headingFont}>
                 InDrive Wallet
               </h1>
-              <p className={cx('mt-1 text-[15px] leading-[22px]', w.slate)}>
-                Top up drivers' InDrive apps and keep Roam matching what InDrive shows.
-              </p>
             </div>
           </div>
 
@@ -1553,7 +1546,6 @@ export function IndriveWalletCenterPage({
       <section className="space-y-4">
         <div>
           <h2 className="text-[24px] font-semibold leading-8 tracking-[-0.015em]" style={headingFont}>Drivers</h2>
-          <p className={cx('text-[15px] leading-[22px]', w.slate)}>Lowest total first. Check balance to match what each driver's InDrive app shows.</p>
         </div>
         {listState ??
           (balancesError ? null : (

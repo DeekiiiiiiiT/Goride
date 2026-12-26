@@ -1,7 +1,7 @@
 import { Plus } from 'lucide-react';
 import { cn } from '../../ui/utils';
 import { useChosenTabInView } from '../../business-finance/PhoneRow';
-import { btn, DeskModeSwitch, DirectionSwitch, Hint, type DeskMode, type StatusTab } from './settlementsLook';
+import { btn, DeskModeSwitch, DirectionSwitch, type DeskMode, type StatusTab } from './settlementsLook';
 
 export type SettlementDeskMode = DeskMode;
 
@@ -15,13 +15,8 @@ export type SettlementDirectionBarProps = {
   className?: string;
 };
 
-const HINT: Record<SettlementDeskMode, string> = {
-  collect: 'Collect = money drivers owe you.',
-  pay: 'Pay = money you owe drivers.',
-  reconciled: 'Closed weeks: what the fleet kept and what the driver kept.',
-};
 
-/** Desktop: Collect / Pay / Reconciled switch with Log cash at the right, and one hint line. */
+/** Desktop: Collect / Pay / Reconciled switch with Log cash at the right. */
 export function SettlementDirectionBar({ deskMode, onDeskModeChange, onLogCash, className }: SettlementDirectionBarProps) {
   return (
     <div className={cn('space-y-2', className)}>
@@ -34,7 +29,6 @@ export function SettlementDirectionBar({ deskMode, onDeskModeChange, onLogCash, 
           </button>
         ) : null}
       </div>
-      <Hint>{HINT[deskMode]}</Hint>
     </div>
   );
 }

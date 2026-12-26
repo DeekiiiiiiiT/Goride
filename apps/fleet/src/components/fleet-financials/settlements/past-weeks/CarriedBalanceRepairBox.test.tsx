@@ -168,6 +168,8 @@ describe('PastWeeksBanner carried apply flow', () => {
         />
       </QueryClientProvider>,
     );
+    // It opens over the page from the header's alert button.
+    await userEvent.click(await screen.findByTestId('page-alert'));
     expect(await screen.findByText(/Kenny Gregory Rattray owes J\$1,623.90/)).toBeTruthy();
     expect(carriedMock).toHaveBeenCalledWith({ confirm: false, driverId: DRIVER_ID });
   });

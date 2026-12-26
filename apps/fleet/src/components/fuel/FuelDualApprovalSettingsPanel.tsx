@@ -83,11 +83,9 @@ export function FuelDualApprovalSettingsPanel() {
 
   const panelHeading = (
     <div>
-      <h4 className="text-sm font-semibold text-slate-900">Dual approval (this organization)</h4>
-      <p className="text-xs text-slate-500 mt-0.5">Applies to both service lines.</p>
+      <h4 className="text-sm font-semibold text-slate-900">Second approval</h4>
       <p className="text-xs text-slate-500 mt-0.5">
-        Weeks with total spend above this amount need a second identity before Finalize can lock.
-        Set to 0 to disable. Settings apply only to your organization.
+        A week that costs more than this needs a second person before it can be locked. Put 0 to turn it off.
       </p>
     </div>
   );
@@ -180,7 +178,7 @@ export function FuelDualApprovalSettingsPanel() {
       {thrOn && (
         <>
           <fieldset className="space-y-2">
-            <legend className="text-xs font-medium text-slate-700">Scheduled auto-close</legend>
+            <legend className="text-xs font-medium text-slate-700">When a week locks by itself</legend>
             <label className="flex items-start gap-2 text-sm text-slate-700">
               <input
                 type="radio"
@@ -189,8 +187,7 @@ export function FuelDualApprovalSettingsPanel() {
                 onChange={() => setAutoCloseMode('skip')}
               />
               <span>
-                <strong>Skip</strong> high-spend weeks (default — needs a human second approver in
-                the app first).
+                <strong>Skip it.</strong> It waits for a second person.
               </span>
             </label>
             <label className="flex items-start gap-2 text-sm text-slate-700">
@@ -201,13 +198,13 @@ export function FuelDualApprovalSettingsPanel() {
                 onChange={() => setAutoCloseMode('service_approve')}
               />
               <span>
-                <strong>System approve</strong> then auto-lock (system approver ≠ system finalizer).
+                <strong>Approve it.</strong> It is approved and locked.
               </span>
             </label>
           </fieldset>
 
           <fieldset className="space-y-2">
-            <legend className="text-xs font-medium text-slate-700">In-app Finalize</legend>
+            <legend className="text-xs font-medium text-slate-700">When you lock a week</legend>
             <label className="flex items-start gap-2 text-sm text-slate-700">
               <input
                 type="radio"
@@ -216,7 +213,7 @@ export function FuelDualApprovalSettingsPanel() {
                 onChange={() => setUiMode('human')}
               />
               <span>
-                <strong>Human</strong> second admin must record approval (default).
+                <strong>Ask a second person.</strong> Another admin approves first.
               </span>
             </label>
             <label className="flex items-start gap-2 text-sm text-slate-700">
@@ -227,8 +224,7 @@ export function FuelDualApprovalSettingsPanel() {
                 onChange={() => setUiMode('service_only')}
               />
               <span>
-                <strong>You are the only approver. There is no second person.</strong> A week over
-                the limit still shows a warning. It does not invent a second approver.
+                <strong>I approve alone.</strong> You still see a warning.
               </span>
             </label>
           </fieldset>

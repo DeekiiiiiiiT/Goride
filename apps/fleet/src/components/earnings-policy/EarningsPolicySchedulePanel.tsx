@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarRange, Info, MoreHorizontal, Pencil, Plus, Trash2, UserPlus, Users } from 'lucide-react';
+import { CalendarRange, MoreHorizontal, Pencil, Plus, Trash2, UserPlus, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { earningsPolicyService } from '../../services/earningsPolicyService';
 import type { EarningsPolicy, EarningsPolicyDriverAssignment, EarningsPolicyVersion } from '../../types/earningsPolicy';
@@ -25,7 +25,6 @@ import {
   DriverAvatar,
   MCard,
   MChip,
-  Panel,
   PlateBox,
   StateEmpty,
   StateError,
@@ -231,24 +230,10 @@ export function EarningsPolicySchedulePanel({
     setAssignmentToRemove({ version, assignment });
   };
 
-  const howScheduleWorks = phone ? null : (
-    <Panel className="flex gap-3 p-4">
-      <Info className="mt-0.5 h-5 w-5 shrink-0 text-indigo-600" aria-hidden />
-      <div>
-        <p className="text-[15px] font-semibold text-[#0F172A] dark:text-slate-100">How schedule works</p>
-        <p className="mt-1 text-[14px] leading-[21px] text-[#475569] dark:text-slate-300">
-          A version freezes the Rules (tiers, quotas, personal allowance). Each driver has their own start Monday on a version, so you
-          can add someone later on the same plan without a new version. Changed the rules? Add a new version and move drivers onto it.
-          Drivers with no version use Default.
-        </p>
-      </div>
-    </Panel>
-  );
 
   if (loading) {
     return (
       <div className="space-y-4" data-testid="schedule-panel">
-        {howScheduleWorks}
         <StateLoading label="Loading schedule…" />
       </div>
     );
@@ -257,7 +242,6 @@ export function EarningsPolicySchedulePanel({
   if (loadFailed) {
     return (
       <div className="space-y-4" data-testid="schedule-panel">
-        {howScheduleWorks}
         <StateError title="Couldn't load the schedule" message="Check your connection and try again." onRetry={loadAll} />
       </div>
     );
@@ -266,7 +250,6 @@ export function EarningsPolicySchedulePanel({
   if (policies.length === 0) {
     return (
       <div className="space-y-4" data-testid="schedule-panel">
-        {howScheduleWorks}
         <StateEmpty icon="calendar_month" title="No policies yet" message="Create a policy on the Rules tab first, then manage its schedule here." />
       </div>
     );
@@ -334,7 +317,6 @@ export function EarningsPolicySchedulePanel({
 
   return (
     <div className="space-y-4 max-md:space-y-0 max-md:pb-2" data-testid="schedule-panel">
-      {howScheduleWorks}
 
       <div className="grid grid-cols-1 gap-4 max-md:block lg:grid-cols-[260px_1fr]">
         {policyPicker}
@@ -351,7 +333,6 @@ export function EarningsPolicySchedulePanel({
                     <h3 className="truncate text-[20px] font-bold text-[#0F172A] dark:text-slate-50" style={headingFont}>
                       {selected.name}
                     </h3>
-                    <p className="text-[14px] text-[#64748B] dark:text-slate-400">Frozen versions · each driver has their own start Monday</p>
                   </div>
                 </div> : null}
                 <PhoneFooter>

@@ -29,7 +29,7 @@ import {
   SettlePopup,
   StateEmpty,
 } from './reconLook';
-import { BarIcon, PhoneActions, PhoneFixed, PhoneSearch, usePhoneFrame } from '../../phone/PhoneFrame';
+import { BarIcon, PageAlerts, PhoneActions, PhoneFixed, PhoneSearch, usePhoneFrame } from '../../phone/PhoneFrame';
 import { PhoneStats } from '../../phone/PhoneStats';
 import { PhoneRow } from '../../business-finance/PhoneRow';
 
@@ -290,11 +290,11 @@ export function ReconWeekLanding({
           <h1 className="text-[28px] font-extrabold leading-9 tracking-tight text-[#0b1026] md:text-[36px] md:leading-[44px] dark:text-slate-50" style={headingFont}>
             Week Reconciliation
           </h1>
-          <p className="mt-1 text-[15px] text-[#475569] dark:text-slate-300">Close one week at a time, oldest first.</p>
-          <ReconCalculatorBanner calculator={first?.calculator ?? null} className="mt-3" />
+          <ReconCalculatorBanner calculator={first?.calculator ?? null} />
         </div>
         {!phone ? (
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-3">
+            <PageAlerts />
             {lineSwitch}
             <div className="w-[180px]">{yearPicker}</div>
           </div>
@@ -330,13 +330,11 @@ export function ReconWeekLanding({
           <span className="text-[32px] font-extrabold leading-10 tabular-nums text-[#0b1026] md:text-[40px] dark:text-slate-50" style={headingFont}>
             {kpis?.openWeeks ?? '—'}
           </span>
-          <span className="mt-auto text-[14px] text-[#475569] dark:text-slate-400">{line === 'rideshare' ? 'Rideshare' : 'Delivery'}</span>
         </KpiTile>
         <KpiTile label="Required sources missing" accent="amber" testId="recon-kpi-missing">
           <span className="text-[32px] font-extrabold leading-10 tabular-nums text-[#0b1026] md:text-[40px] dark:text-slate-50" style={headingFont}>
             {kpis?.requiredSourcesMissing ?? '—'}
           </span>
-          <span className="mt-auto text-[14px] text-[#475569] dark:text-slate-400">across open weeks</span>
         </KpiTile>
         <div className="col-span-2 md:col-span-1">
           <KpiTile label="Oldest open week" accent="sky" testId="recon-kpi-oldest">

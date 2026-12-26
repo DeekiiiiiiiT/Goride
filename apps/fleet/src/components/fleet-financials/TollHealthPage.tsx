@@ -26,7 +26,7 @@ import { useIsMobile } from '../ui/use-mobile';
 import { cn } from '../ui/utils';
 import { btn, Chip, headingFont, IconCircle, SCard } from '../toll-tags/tollLook';
 import { StateEmpty, StateError } from '../vehicles/maintenance-logging/maintLook';
-import { PhoneAlert, PhoneHelp } from '../phone/PhoneFrame';
+import { PhoneAlert } from '../phone/PhoneFrame';
 import { PhoneStats } from '../phone/PhoneStats';
 import { PhoneRow } from '../settings/PhoneRow';
 import { isTollReadAccessRefusal, TOLL_V2_NO_ACCESS_MESSAGE } from './recon/tolls-v2/tollV2ReadAccess';
@@ -185,7 +185,6 @@ export function TollHealthPage({
     const weeks = weeksQ.data?.weeks ?? [];
     return (
       <div className="pb-2" data-testid="toll-health-page">
-        <PhoneHelp>What needs attention across your toll weeks</PhoneHelp>
         {nightlyFailed ? (
           <PhoneAlert
             id="toll-nightly"
@@ -272,7 +271,6 @@ export function TollHealthPage({
           </nav>
           <header>
             <h1 className="text-[36px] font-extrabold leading-tight tracking-tight text-[#0b1026] dark:text-white" style={headingFont}>Toll health</h1>
-            <p className="mt-1 text-[15px] text-[#475569] dark:text-slate-300">What needs attention across your toll weeks</p>
           </header>
 
       {loading ? (

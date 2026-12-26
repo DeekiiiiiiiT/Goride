@@ -75,8 +75,7 @@ export function FleetSetupChecklistCard() {
   return (
     <SCard className={highlight ? 'ring-2 ring-[#818cf8] ring-offset-2' : undefined}>
       <SettingsHead title="Setup checklist">
-        Day-one steps for your {shape === 'both' ? 'rideshare + delivery' : shape === 'rush_delivery' ? 'delivery' : 'rideshare'} fleet.
-        {completed > 0 ? ` ${completed}/${visible.length} done.` : ''}
+        {completed}/{visible.length} done
       </SettingsHead>
       <OnPhone>
         <p className="mb-3 text-[15px] font-semibold text-[#0b1026]">{completed}/{visible.length} done</p>

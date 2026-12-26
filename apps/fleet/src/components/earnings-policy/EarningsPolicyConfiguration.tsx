@@ -1,10 +1,11 @@
+import { InfoTip } from '../phone/InfoTip';
 import React, { useState } from 'react';
 import { Info } from 'lucide-react';
 import { EarningsPolicyList } from './EarningsPolicyList';
 import { EarningsPolicySchedulePanel } from './EarningsPolicySchedulePanel';
 import type { EarningsPolicy } from '../../types/earningsPolicy';
-import { MoneyHeader, MoneyPageStrip, Panel, PillTabs, readParam, writeParams } from '../money/moneyLook';
-import { PhoneFixed, PhoneHelp } from '../phone/PhoneFrame';
+import { MoneyHeader, MoneyPageStrip, PillTabs, readParam, writeParams } from '../money/moneyLook';
+import { NotOnPhone, PhoneFixed, PhoneHelp } from '../phone/PhoneFrame';
 
 type PolicyTab = 'rules' | 'schedule';
 
@@ -34,23 +35,12 @@ export function EarningsPolicyConfiguration({
   return (
     <div className="mx-auto w-full max-w-[1200px] space-y-6 max-md:space-y-0" data-testid="earnings-policy-page">
       <MoneyPageStrip current="earnings-policy" onNavigate={onNavigate} />
-      <MoneyHeader title="Earnings Policy" subtitle="Manage driver tier ladders, earning quotas, and personal allowance splits." />
+      <MoneyHeader title="Earnings Policy" />
 
-      <PhoneHelp text="Rules hold the tiers, the weekly target and the personal allowance. A schedule version keeps a copy of the rules from a Monday, for the drivers on it. Drivers on no version use the Default policy.">
-      <Panel className="flex gap-3 p-4">
-        <Info className="mt-0.5 h-5 w-5 shrink-0 text-indigo-600" aria-hidden />
-        <div>
-          <p className="text-[15px] font-semibold text-[#0F172A] dark:text-slate-100">How policies work</p>
-          <p className="mt-1 text-[14px] leading-[21px] text-[#475569] dark:text-slate-300">
-            Rules set the tier ladder, weekly earnings quota and personal allowance bands. Schedule makes a Monday version that freezes a
-            copy of the Rules and shows which drivers use each version. Drivers with no version assignment use Default. A frozen version
-            keeps the rules it was saved with.
-          </p>
-        </div>
-      </Panel>
-      </PhoneHelp>
+      <PhoneHelp text="Rules hold the tiers, the weekly target and the personal allowance. A schedule version keeps a copy of the rules from a Monday, for the drivers on it. Drivers on no version use the Default policy." />
 
       <PhoneFixed>
+      <div className="flex items-center gap-2">
       <PillTabs<PolicyTab>
         label="Earnings policy sections"
         value={tab}
@@ -60,6 +50,13 @@ export function EarningsPolicyConfiguration({
           { id: 'schedule', label: 'Schedule' },
         ]}
       />
+      <NotOnPhone>
+        <InfoTip label="How policies work">
+          Rules hold the tiers, the weekly target and the personal allowance. A schedule version keeps a copy of the rules from a Monday, for the
+          drivers on it, so later changes to the rules need a new version. Drivers on no version use Default.
+        </InfoTip>
+      </NotOnPhone>
+      </div>
       </PhoneFixed>
 
       {tab === 'rules' ? (

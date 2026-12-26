@@ -1,6 +1,6 @@
 /** Statements → Projections (Stitch Screens 7, 8 and 9). An estimate, worked out on the page from the server's averages. */
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, ArrowDown, ArrowUp, Car, Minus, Plus, TrendingUp, Wallet } from 'lucide-react';
+import { ArrowDown, ArrowUp, Car, Minus, Plus, TrendingUp, Wallet } from 'lucide-react';
 import { Bar, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { buildProjection, dayLabel, type CarPurchase, type WhatIf } from '@roam/finance-core';
 import { CardError, CardSkeleton, Chip, cx, jmd, r, StatTile } from './stLook';
@@ -224,18 +224,8 @@ export function ProjectionsTab() {
           tone="danger"
           title={`Cash goes below zero in ${monthName(proj.belowZero.from)}${proj.belowZero.to !== proj.belowZero.from ? ` to ${monthName(proj.belowZero.to)}` : ''}`}
           body={`${proj.backAboveZero ? `Back above zero in ${monthName(proj.backAboveZero)}. ` : ''}Lowest: ${signed(proj.lowest.endCash)}.`}
-        >
-        <div className="rounded-2xl bg-[#fff1f2] px-4 py-3 dark:bg-rose-950/40" data-testid="proj-below-zero">
-          <p className={cx(r.body, r.red, 'flex items-center gap-2')}>
-            <AlertTriangle className="w-4 h-4 shrink-0" />
-            <span>
-              <strong>Cash goes below zero</strong> in {monthName(proj.belowZero.from)}
-              {proj.belowZero.to !== proj.belowZero.from ? ` to ${monthName(proj.belowZero.to)}` : ''}
-              {proj.backAboveZero ? `, back above zero in ${monthName(proj.backAboveZero)}` : ''}. Lowest: {signed(proj.lowest.endCash)}.
-            </span>
-          </p>
-        </div>
-        </PhoneAlert>
+          wide="header"
+        />
       ) : null}
       {!base.startCashKnown ? (
         <PhoneAlert id="proj-no-cash" tone="warning" title="The projection starts from J$0" body="No bank statement yet. Upload one in Bank & Cards.">

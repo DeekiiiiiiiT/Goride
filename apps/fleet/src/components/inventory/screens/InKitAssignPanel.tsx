@@ -65,7 +65,7 @@ export function InKitAssignPanel() {
         <div className="flex flex-col gap-1 max-md:hidden">
           <h2 className="font-headline-md text-headline-md text-on-surface">Which kit each car carries</h2>
           <p className="text-[14px] text-on-surface-variant">
-            New cars join your main kit by themselves. Pick a kit here to change it.
+            New cars join your main kit by themselves.
           </p>
         </div>
         {without > 0 ? (

@@ -43,7 +43,7 @@ import { api } from "../services/api";
 import { TollTag, TollProvider, TollTagStatus } from "../types/vehicle";
 import { toast } from "sonner";
 import { FleetBusyProvider } from "../components/shared/FleetBusyLock";
-import { BarIcon, PhoneActions, PhoneFooter, PhoneSearch } from '../components/phone/PhoneFrame';
+import { BarIcon, PageAlerts, PhoneActions, PhoneFooter, PhoneSearch } from '../components/phone/PhoneFrame';
 import { PhoneStats } from '../components/phone/PhoneStats';
 
 export function TagInventory({
@@ -295,11 +295,11 @@ function TagInventoryInner({
   const openAddPrefilled = (tagNumber: string) => { setEditingTag(null); setAddPrefill({ provider: 'T-Tag', tagNumber }); setIsAddModalOpen(true); };
 
   const stats = [
-    { key: 'total', label: 'Total tags', helper: 'All live tags', value: countOf(() => true), edge: '#4f46e5', tone: 'indigo' as const, icon: <Tag className="h-5 w-5" /> },
-    { key: 'assigned', label: 'Assigned', helper: 'Linked to a car', value: countOf((tag) => Boolean(tag.assignedVehicleId)), edge: '#0369a1', tone: 'sky' as const, icon: <Car className="h-5 w-5" /> },
-    { key: 'unassigned', label: 'Unassigned', helper: 'Waiting for a car', value: countOf((tag) => !tag.assignedVehicleId), edge: '#0ea5e9', tone: 'sky' as const, icon: <LinkIcon className="h-5 w-5" /> },
-    { key: 'low', label: 'Low balance', helper: 'Low or empty', value: countOf((tag) => isLowBalance(balanceOf(tag), thresholdOf(tag))), edge: '#e11d48', tone: 'rose' as const, icon: <AlertTriangle className="h-5 w-5" /> },
-    { key: 'unknown', label: 'Unknown balance', helper: 'No balance recorded yet', value: countOf((tag) => classifyTagBalance(balanceOf(tag), thresholdOf(tag)) === 'unknown'), edge: '#64748b', tone: 'violet' as const, icon: <HelpCircle className="h-5 w-5" /> },
+    { key: 'total', label: 'Total tags', value: countOf(() => true), edge: '#4f46e5', tone: 'indigo' as const, icon: <Tag className="h-5 w-5" /> },
+    { key: 'assigned', label: 'Assigned', value: countOf((tag) => Boolean(tag.assignedVehicleId)), edge: '#0369a1', tone: 'sky' as const, icon: <Car className="h-5 w-5" /> },
+    { key: 'unassigned', label: 'Unassigned', value: countOf((tag) => !tag.assignedVehicleId), edge: '#0ea5e9', tone: 'sky' as const, icon: <LinkIcon className="h-5 w-5" /> },
+    { key: 'low', label: 'Low balance', value: countOf((tag) => isLowBalance(balanceOf(tag), thresholdOf(tag))), edge: '#e11d48', tone: 'rose' as const, icon: <AlertTriangle className="h-5 w-5" /> },
+    { key: 'unknown', label: 'Unknown balance', value: countOf((tag) => classifyTagBalance(balanceOf(tag), thresholdOf(tag)) === 'unknown'), edge: '#64748b', tone: 'violet' as const, icon: <HelpCircle className="h-5 w-5" /> },
   ];
 
   const alertFields = (
@@ -436,9 +436,10 @@ function TagInventoryInner({
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="text-[36px] font-extrabold leading-tight tracking-tight text-[#0b1026] dark:text-white" style={headingFont}>Tag Inventory</h1>
-            <p className="mt-1 text-[15px] text-[#475569] dark:text-slate-300">Manage your toll tags and which car each one is in.</p>
+            <TtagStatusStrip ctl={ttag} />
           </div>
-          <div className="flex shrink-0 items-start gap-3">
+          <div className="flex min-w-0 flex-wrap items-start justify-end gap-3">
+            <PageAlerts />
             <button type="button" className={btn.secondary} onClick={exportCsv} disabled={!visibleTags.length}>
               <Download className="h-4 w-4" aria-hidden />
               Export CSV
@@ -456,11 +457,9 @@ function TagInventoryInner({
         </header>
       )}
 
-      {!phone ? <TtagStatusStrip ctl={ttag} /> : null}
-
       {!phone ? (
         <SCard>
-          <CardHead title="Alert settings">Used to flag low balances and what a day off the road costs.</CardHead>
+          <CardHead title="Alert settings" />
           <div className="grid gap-6 lg:grid-cols-2">{alertFields}</div>
         </SCard>
       ) : null}
@@ -475,7 +474,7 @@ function TagInventoryInner({
       >
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
           {stats.map((s) => (
-            <StatCard key={s.key} edge={s.edge} icon={<IconCircle tone={s.tone}>{s.icon}</IconCircle>} value={s.value} label={s.label} helper={s.helper} />
+            <StatCard key={s.key} edge={s.edge} icon={<IconCircle tone={s.tone}>{s.icon}</IconCircle>} value={s.value} label={s.label} />
           ))}
         </div>
       </PhoneStats>
@@ -490,7 +489,7 @@ function TagInventoryInner({
       ) : (
         <SCard>
           <div className="mb-5 flex items-start justify-between gap-3">
-            <CardHead title="Inventory">Every toll tag your fleet owns and the car it is in.</CardHead>
+            <CardHead title="Inventory" />
             {!isLoading && !loadError ? (
               <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#f1f5f9] px-2.5 py-0.5 text-[13px] font-semibold text-[#334155]">
                 <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current" />
@@ -540,7 +539,7 @@ function TagInventoryInner({
         ]}
       />
 
-      <TollPopup open={alertSheetOpen} onOpenChange={setAlertSheetOpen} title="Alert settings" description="Used to flag low balances and what a day off the road costs.">
+      <TollPopup open={alertSheetOpen} onOpenChange={setAlertSheetOpen} title="Alert settings">
         <div className="space-y-5">{alertFields}</div>
       </TollPopup>
 

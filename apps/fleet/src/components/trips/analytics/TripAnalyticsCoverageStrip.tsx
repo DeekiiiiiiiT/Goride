@@ -44,12 +44,12 @@ export function TripAnalyticsCoverageStrip({
   }
   return (
     <div className="text-sm text-slate-500">
+      {coverage.parity && coverage.parity.ok === false ? <PhoneAlert id="trip-analytics-old" wide="header" tone="warning" title="Trip totals are out of date" body="Open this page again to get the latest." /> : null}
       <button type="button" className="min-h-11 text-left" onClick={onToggle}>
         {(coverage.total ?? 0).toLocaleString()} trips
         {platforms.map((p) => ` · ${p.platform} ${p.trips}`).join('')}
         {` · GPS on ${gpsPct}% · time missing on ${coverage.timeUnknown ?? 0}`}
         {coverage.delivery ? ` · ${coverage.delivery} delivery set aside` : ''}
-        {coverage.parity && coverage.parity.ok === false ? ' · totals are out of date, refresh' : ''}
       </button>
       {open ? (
         <div className="mt-2 grid gap-2 rounded-xl border border-slate-200 bg-white p-3 sm:grid-cols-2">

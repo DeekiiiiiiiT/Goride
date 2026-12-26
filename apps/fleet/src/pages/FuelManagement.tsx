@@ -2670,10 +2670,8 @@ function FuelManagementInner({
         <div className="space-y-4 max-md:space-y-0">
             <div className="flex flex-col-reverse gap-3 md:flex-row md:justify-between md:items-center">
                 <PhoneHelp text={selfServePrograms.length === 0 ? 'Roam uploads the statement for Roam Fuels cards.' : 'Add your cards here, and upload your own card statement in Imports.'}>
-                <div className="space-y-1 text-[13px] md:text-sm text-slate-500">
-                  {selfServePrograms.length === 0
-                    ? 'Roam keeps your Roam Fuels cards up to date.'
-                    : 'Self-serve fuel cards: add your cards and upload your own statement CSV in Imports.'}
+                <div className="text-[13px] md:text-sm text-slate-500">
+                  {selfServePrograms.length === 0 ? null : 'Upload your own card statement in Imports.'}
                 </div>
                 </PhoneHelp>
                 <PhoneFooter className="rfu">

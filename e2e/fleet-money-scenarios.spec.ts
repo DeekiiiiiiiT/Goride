@@ -115,7 +115,12 @@ test.describe.serial("Earnings Policy", () => {
       await press(page, "Earnings Policy");
       await expect(page.getByTestId("title-sheet")).toContainText("Rules hold the tiers");
       await closeTop(page);
-    } else await expect(page.getByText("How policies work")).toBeVisible();
+    } else {
+      // On a computer it opens from the (i).
+      await page.getByRole("button", { name: "How policies work" }).click();
+      await expect(page.getByText("Rules hold the tiers")).toBeVisible();
+      await page.keyboard.press("Escape");
+    }
     await expect(page.getByRole("tab", { name: "Rules" })).toHaveAttribute("aria-selected", "true");
     await expect(page.getByTestId("policy-card").first()).toBeVisible();
     await expectGoodLook(page, ti, "policy-rules");
@@ -150,7 +155,6 @@ test.describe.serial("Earnings Policy", () => {
     await policyAction(page, name, "Schedule");
     await expect(page).toHaveURL(/tab=schedule/);
     await expect(page.getByTestId("schedule-panel")).toBeVisible();
-    if (!isPhone(page)) await expect(page.getByText("How schedule works")).toBeVisible();
     await page.getByTestId("add-version").click();
     await page.waitForTimeout(700);
     const d = top(page);

@@ -72,9 +72,10 @@ export function CategoryGroupCard({ group, onClick }: CategoryGroupCardProps) {
                 </Badge>
               )}
             </div>
-            <p className="text-xs text-slate-500 mt-1 line-clamp-2">{description}</p>
+            {/* Only where the name can't say it: who uploads fuel files, and where toll files go. */}
+            {id === 'fuel' || id === 'toll' ? <p className="text-xs text-slate-500 mt-1 line-clamp-2">{description}</p> : null}
             <span className="text-xs text-slate-400 mt-2 inline-block">
-              {itemCount} {itemCount === 1 ? 'item' : 'items'} inside
+              {itemCount} {itemCount === 1 ? 'choice' : 'choices'}
             </span>
           </div>
 

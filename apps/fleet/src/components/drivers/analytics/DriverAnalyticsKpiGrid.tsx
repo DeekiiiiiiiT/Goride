@@ -102,7 +102,6 @@ export function DriverAnalyticsKpiGrid({ kpis }: { kpis: DriverKpis }) {
           <h3 className="text-xl md:text-2xl font-bold text-slate-900 dark:text-slate-100">
             {kpis.avgEarnings != null ? formatJMD(kpis.avgEarnings) : '—'}
           </h3>
-          <p className="text-[11px] text-slate-400">Per active driver in period</p>
         </CardContent>
       </Card>
 
@@ -117,7 +116,7 @@ export function DriverAnalyticsKpiGrid({ kpis }: { kpis: DriverKpis }) {
           <h3 className="text-xl md:text-2xl font-bold text-slate-900 dark:text-slate-100">
             {kpis.utilizationPct != null ? `${kpis.utilizationPct.toFixed(0)}%` : '—'}
           </h3>
-          <p className="text-[11px] text-slate-400">On-trip ÷ online hours (imported)</p>
+          <p className="text-[11px] text-slate-400">On-trip ÷ online hours</p>
         </CardContent>
       </Card>
 
@@ -163,7 +162,6 @@ export function DriverAnalyticsKpiGrid({ kpis }: { kpis: DriverKpis }) {
               </div>
             )}
           </div>
-          <p className="text-[11px] text-slate-400">From quality imports</p>
         </CardContent>
       </Card>
     </div>

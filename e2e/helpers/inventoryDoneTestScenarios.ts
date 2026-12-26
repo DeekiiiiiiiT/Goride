@@ -509,7 +509,7 @@ export async function runDoneTest18(page: Page) {
   await seedInventoryFleetSession(page);
   await gotoFleetInventory(page);
   // The nightly line names the failure; snoozing is refused by the server (checked below).
-  await expect(page.getByTestId('nightly-check-line')).toContainText(/do not add up/i, { timeout: 60_000 });
+  await expect(page.getByTestId('page-alert')).toContainText(/do not add up/i, { timeout: 60_000 });
   const alertId = latestIntegrityAlertId(INV_DONE_ORG);
   expect(alertId).not.toBe('');
   const snooze = await inventoryDoneTestFetch(`/alerts/${alertId}/snooze`, {

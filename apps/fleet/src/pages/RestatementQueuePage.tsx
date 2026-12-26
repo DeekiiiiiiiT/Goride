@@ -18,7 +18,7 @@ import {
   tableCls,
 } from '../components/fleet-financials/settlements/settlementsLook';
 import { PhoneRow, PhoneRowCard } from '../components/business-finance/PhoneRow';
-import { BarIcon, PhoneActions, PhoneHelp } from '../components/phone/PhoneFrame';
+import { BarIcon, PhoneActions } from '../components/phone/PhoneFrame';
 import { DesktopRecommendedBanner } from '../components/layout/DesktopRecommendedBanner';
 import { requireAuthHeaders } from '../utils/authHeaders';
 import { fetchWithRetry } from '../services/api';
@@ -99,7 +99,6 @@ export function RestatementQueuePage({
       {!embedded ? (
         <DesktopRecommendedBanner message="Best on a larger screen — open Roam Fleet on desktop to review restatements." />
       ) : null}
-      <PhoneHelp text="Corrections waiting to be signed after a week was already closed. Open the week in Week Reconciliation and sign them there. Re-open a week only if Fuel, Tolls or Settlement money must change." />
       <PhoneActions>
         <BarIcon label="Refresh" icon={RefreshCw} disabled={q.isFetching} onClick={() => void q.refetch()} />
       </PhoneActions>
@@ -113,10 +112,6 @@ export function RestatementQueuePage({
               Restatements
             </h1>
           ) : null}
-          <p className="max-w-3xl text-[15px] leading-[22px] text-[#475569] dark:text-slate-300">
-            Corrections waiting to be signed after a week was already closed. Open the week in Week Reconciliation and
-            sign them there. Re-open a week only if Fuel, Tolls or Settlement money must change.
-          </p>
         </div>
         <button
           type="button"

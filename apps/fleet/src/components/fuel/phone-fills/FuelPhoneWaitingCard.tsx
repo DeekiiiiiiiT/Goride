@@ -65,7 +65,7 @@ function ReviewTile({ label, n, unit, note, icon, edge, iconTone }: {
             <span className="text-[22px] md:text-[32px] font-extrabold leading-none tracking-[-0.02em] tabular-nums text-slate-900 dark:text-slate-50">{n}</span>
             <span className="hidden md:inline text-[13px] text-slate-500">{unit}</span>
           </div>
-          <p className="pt-1 text-[11px] leading-[14px] md:text-[13px] md:leading-[18px] text-slate-500 dark:text-slate-400">{note}</p>
+          <p className="pt-1 text-[11px] leading-[14px] empty:hidden md:text-[13px] md:leading-[18px] text-slate-500 dark:text-slate-400">{note}</p>
         </div>
         <span className={`hidden md:flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${iconTone}`}>
           <span className="material-symbols-outlined text-[22px]">{icon}</span>
@@ -113,17 +113,17 @@ export function FuelReviewTiles({
     <PhoneTotals className="grid grid-cols-3 gap-2.5 max-md:[[data-frame=scroll]_&]:mb-6 md:mb-6 md:gap-5">
       <ReviewTile
         label="Needs a look" n={needsLook} unit={fills(needsLook)} icon="warning"
-        note={needsLook ? "Photos the app couldn't read" : 'Nothing to check'}
+        note={needsLook ? "Photos the app couldn't read" : ''}
         edge={needsLook ? 'bg-rose-500' : 'bg-slate-200'} iconTone="bg-rose-50 text-rose-600"
       />
       <ReviewTile
         label="Waiting on phones" n={waitingFills} unit={fills(waitingFills)} icon="smartphone"
-        note={waitingFills ? `On ${plural(waitingDrivers, "driver's phone", "drivers' phones")}` : 'Nothing waiting'}
+        note={waitingFills ? `On ${plural(waitingDrivers, "driver's phone", "drivers' phones")}` : ''}
         edge={waitingFills ? 'bg-amber-500' : 'bg-slate-200'} iconTone="bg-amber-50 text-amber-600"
       />
       <ReviewTile
         label="Ready to approve" n={ready} unit={fills(ready)} icon="verified"
-        note={ready ? 'In Pending below' : 'Nothing to approve'}
+        note=""
         edge="bg-gradient-to-r from-indigo-600 to-sky-500" iconTone="bg-indigo-50 text-indigo-600"
       />
     </PhoneTotals>

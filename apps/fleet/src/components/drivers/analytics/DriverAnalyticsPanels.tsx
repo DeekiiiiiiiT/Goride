@@ -173,7 +173,6 @@ export function DriverAnalyticsPanels({
       <Card className="overflow-x-auto">
         <CardHeader>
           <CardTitle className="text-lg">Fleet Trip Heatmap</CardTitle>
-          <p className="text-xs text-slate-500">Completed trips by weekday × hour (from trip timestamps).</p>
         </CardHeader>
         <CardContent>
           {maxHeat <= 0 ? (

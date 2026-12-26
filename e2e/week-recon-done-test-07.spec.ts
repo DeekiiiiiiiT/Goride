@@ -11,9 +11,7 @@ test('done-test 7: paused calculator shows the banner and turns Close off', asyn
   setCalculatorPaused(true);
   try {
     await openWeekStep(page, plan.paused, 'close');
-    const banner = page.getByTestId('recon-calculator-banner');
-    await expect(banner).toHaveAttribute('data-state', 'paused');
-    await expect(banner).toContainText('Calculator paused');
+    await expect(page.getByTestId('page-alert')).toContainText(/calculator paused/i);
     // Close is never available while paused (locked here, or disabled when open).
     await expect(page.locator('[data-testid="recon-close-week"]:enabled')).toHaveCount(0);
   } finally {

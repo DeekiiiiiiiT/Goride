@@ -6,7 +6,7 @@
  */
 import React, { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ClipboardCheck, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, type HeldDriverWork, type WeeklyCheckInRow } from '../../services/api';
 import { useAdminCheckIn } from '../../hooks/useAdminCheckIn';
@@ -22,8 +22,8 @@ import {
   ResponsiveDialogTitle,
 } from '../ui/responsive-dialog';
 import { PhoneAlert, PhoneTitle, usePhoneFrame } from '../phone/PhoneFrame';
+import { MoneyPopup } from '../money/moneyLook';
 
-const CARD = 'rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(15,23,42,0.06)] dark:bg-zinc-900';
 
 const REASON_TEXT: Record<string, string> = {
   CLOSED_WEEK: 'Its pay week was already closed',
@@ -217,7 +217,7 @@ function TypeAmountRow({ tx, driverName, onDone }: { tx: FinancialTransaction; d
   );
 }
 
-/** Tablet and desktop: a card above the drivers. Phone: a notice behind the bell that opens its own screen (`reviewing`). */
+/** Tablet and desktop: an alert in the page header that opens over the page. Phone: behind the bell, opening its own screen (`reviewing`). */
 export function HeldDriverWorkCard({ nameFor, reviewing = false, onReview }: { nameFor?: (driverId: string) => string | null | undefined; reviewing?: boolean; onReview?: (open: boolean) => void } = {}) {
   const qc = useQueryClient();
   const kmQuery = useQuery({
@@ -280,25 +280,14 @@ export function HeldDriverWorkCard({ nameFor, reviewing = false, onReview }: { n
 
   if (query.isError) {
     return (
-      <PhoneAlert id="driver-work" title="Couldn't load driver work needing review" tone="warning" count={false} actionLabel="Try again" onAction={() => void query.refetch()}>
-      <section className={`${CARD} p-5`} data-testid="held-driver-work">
-        <p className="text-sm text-[#47464c]">Couldn&apos;t load driver work needing review.</p>
-        <button
-          type="button"
-          onClick={() => void query.refetch()}
-          className="mt-3 h-11 rounded-xl bg-white px-4 text-sm font-semibold text-[#0b1c30] ring-1 ring-[#cbd5e1]"
-        >
-          Try again
-        </button>
-      </section>
-      </PhoneAlert>
+      <PhoneAlert id="driver-work" wide="header" title="Couldn't load driver work needing review" tone="warning" count={false} actionLabel="Try again" onAction={() => void query.refetch()} />
     );
   }
   if (query.isLoading || nothing) return null;
 
   const total = items.length + kmRows.length + amountRows.length;
-  if (phone && !reviewing)
-    return <PhoneAlert id="driver-work" title={`Driver work needing review (${total})`} body="Saved on drivers' phones. Pick what to do with each one." tone="warning" actionLabel="Review" onAction={() => onReview?.(true)} />;
+  const notice = <PhoneAlert id="driver-work" wide="header" opensDetails title={`Driver work needing review (${total})`} tone="warning" actionLabel="Review" onAction={() => onReview?.(true)} />;
+  if (!reviewing) return notice;
 
   const actionButtons = (w: HeldDriverWork) => (
     <div className="flex flex-wrap gap-2">
@@ -337,18 +326,9 @@ export function HeldDriverWorkCard({ nameFor, reviewing = false, onReview }: { n
     </div>
   );
 
-  return (
-    <section className={`${CARD} p-5 sm:p-6 max-md:!border-0 max-md:!bg-transparent max-md:!p-0 max-md:!shadow-none max-md:!ring-0`} data-testid="held-driver-work">
+  const work = (
+    <section data-testid="held-driver-work">
       {phone ? <PhoneTitle title={`Driver work (${total})`} onBack={() => onReview?.(false)} level={1} /> : null}
-      <div className="mb-4 flex items-center gap-3 max-md:hidden">
-        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-50 text-amber-700">
-          <ClipboardCheck className="h-5 w-5" aria-hidden />
-        </span>
-        <div>
-          <h2 className="text-[17px] font-semibold text-[#0b1c30] dark:text-zinc-50">Driver work needing review ({items.length + kmRows.length + amountRows.length})</h2>
-          <p className="text-sm text-[#47464c] dark:text-zinc-400">Saved on drivers&apos; phones. Pick what to do with each one.</p>
-        </div>
-      </div>
       <ul className="flex flex-col gap-3">
         {kmRows.map((r) => (
           <TypeKmRow
@@ -462,5 +442,14 @@ export function HeldDriverWorkCard({ nameFor, reviewing = false, onReview }: { n
         </ResponsiveDialogContent>
       </ResponsiveDialog>
     </section>
+  );
+  if (phone) return work;
+  return (
+    <>
+      {notice}
+      <MoneyPopup open onOpenChange={(o) => (!o ? onReview?.(false) : undefined)} title={`Driver work needing review (${total})`}>
+        {work}
+      </MoneyPopup>
+    </>
   );
 }
