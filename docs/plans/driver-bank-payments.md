@@ -3,12 +3,13 @@
 Size: **Full** (money + bank details). Apps: Roam Fleet, Roam Driver, shared server and database.
 
 ## Where we stopped (26 Dec 2026)
-Slices 1 and 2 are built, reviewed and tested on the test copy (slot b). Nothing is live and nothing is pushed. Next: the owner tries it, then slice 3 (F14, D5, the 90-day job, delete the old copies), then slice 4 (F9).
+Slices 1, 2 and 3 are built, reviewed and tested on the test copy (slot b). Nothing is live and nothing is pushed. Next: the owner tries it, then slice 4 (F9).
 
-- **One database file for both slices:** `supabase/migrations/20261226024347_driver_bank_payments.sql`. Live order: SQL, then server, then web, then a Driver phone release (D1 to D4 are only in the Driver app).
+- **Database files:** `20261226024347_driver_bank_payments.sql` (slices 1 and 2) and `20261226105822_driver_own_bank_account.sql` (slice 3) go first. Live order: those two, then server, then web, then a Driver phone release (D1 to D5 are only in the Driver app). **`20261226105823_remove_old_driver_bank_copies.sql` goes last**, once the server and web are live.
+- **Decided in slice 3:** the first account a driver ever adds also needs "I checked this with the driver"; accounts copied from the old records don't. The server refuses a bank payout to an account nobody checked, for one driver, for several at once and from Log cash. Fleet drivers lose the old Bank tab (its save was always refused for them); independent drivers keep it.
 - **Before the SQL goes live:** merge the latest main, and look read-only for two waiting payouts on one driver and week (the new unique index would stop the SQL).
 - **Added while building slice 2:** the receipt is saved as a storage key (`receipt_key`), not a link; "I sent it" carries the total the driver saw, and is refused if what they owe changed; `/driver-pay-info/seen` clears the driver's bell on every phone; a waiting message is asked about before the same money can be logged a second time.
-- **Checks:** `pnpm check:driver-bank:api` (on freshly reset data), `pnpm check:driver-bank`, `pnpm check:driver-pay-account`, and `playwright.driver-offline.config.ts pay-fleet`. Run the sets that pay the same drivers one after the other: two saves for one driver at once are refused on purpose.
+- **Checks:** `pnpm check:driver-bank:api` (on freshly reset data, with the week calculator off), `pnpm check:driver-bank`, `pnpm check:driver-pay-account`, and `playwright.driver-offline.config.ts pay-fleet`. Run the sets that pay the same drivers one after the other: two saves for one driver at once are refused on purpose.
 - **Known, older than this work:** if the week calculator is working on a week at the moment a payment is saved, the balance can show the old amount until its next pass.
 
 This repository is public: no real names, account numbers or balances in this file, in tests or in reports.
@@ -75,7 +76,7 @@ P1 is the last slice.
 2. **A driver payout is never also an expense.** A money-out line linked to a payout can't be recorded as a bill, and the panel doesn't offer it.
 3. **"I sent it" changes no balance.** Only the fleet's "Money received", or a bank line, does.
 4. **A week never waits for a statement.** The owner checks the bank app, taps Money received, and closes. The statement comes later and only proves it.
-5. **Oldest week first.** A transfer fills the oldest open week that owes, then the next. Shown before saving; the owner can change the split. Example: owes J$2,000.00 (7 Dec) and J$2,351.89 (14 Dec), sends J$3,000.00 → J$2,000.00 to 7 Dec and J$1,000.00 to 14 Dec; J$1,351.89 is still owed.
+5. **Oldest week first.** A transfer fills the oldest open week that owes, then the next. Shown before saving; the owner can change the split. Example: owes J$2,000.00 (7 Dec) and J$2,450.75 (14 Dec), sends J$3,000.00 → J$2,000.00 to 7 Dec and J$1,000.00 to 14 Dec; J$1,450.75 is still owed.
 6. **Money no open week can take is kept, never forced onto a week.** Too much sent, or money that arrives after its week closed: the extra is saved as **"Kept for the next week"**, seen by the fleet and the driver. When the driver next owes, step 7 offers **Use J$… already received**. It can also be given back (F6). It never blocks a close, and a closed week is never touched. (Putting extra on a week can trip the "cash returned is more than the driver held" close blocker, which Pay and Collect can't clear.)
 7. **Too little sent:** log what came; the rest stays owed.
 8. **Closed weeks take no money.** See rule 6.
@@ -306,12 +307,12 @@ Disk IO: no ledger reads added. All reads carry company + dates or a fixed limit
 Each is a script or SQL check. Fake names and accounts only.
 
 **Statement, money in**
-1. A bank collect of J$2,351.89 logged on 21 Dec; the statement has J$2,351.89 on 22 Dec with first and last name → linked by Roam; driver balance unchanged; no income added.
+1. A bank collect of J$2,450.75 logged on 21 Dec; the statement has J$2,450.75 on 22 Dec with first and last name → linked by Roam; driver balance unchanged; no income added.
 2. Same, with only the last name in the line → suggested, not linked.
 3. Two drivers each logged J$5,000.00 → suggested with both listed.
 4. Nothing logged, a notice waits for that amount → suggested; Confirm logs once, links, and the notice says Received.
 5. Nothing logged, the code is in the line, the driver owes two weeks → oldest first, parts add up to the cent.
-6. J$3,000.00 against J$2,000.00 + J$2,351.89 → J$1,351.89 left on the newer week.
+6. J$3,000.00 against J$2,000.00 + J$2,450.75 → J$1,450.75 left on the newer week.
 7. More than owed → the open weeks go to J$0.00 and the extra shows as "Kept for the next week"; no week goes over and no close blocker appears. Next time the driver owes, **Use** takes it off; it can't be used twice or beyond what is kept.
 8. A collect is logged **after** the upload → the waiting line becomes linked or suggested without a button.
 9. The week closed before the money was found → the closed week's figures and close record are unchanged; the money is kept and the line is linked.

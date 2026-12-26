@@ -1,7 +1,7 @@
 {
   "slug": "fleet-ops",
-  "generatedAt": "2026-12-26T04:41:36.579Z",
-  "routeCount": 303,
+  "generatedAt": "2026-12-26T11:20:51.181Z",
+  "routeCount": 305,
   "routes": [
     "DELETE ${ADMIN_CAT}/:id",
     "DELETE ${PREFIX}/rules/:id",
@@ -68,6 +68,7 @@
     "GET /admin/platform-feature-flags/maintenance_master_governance",
     "GET /admin/vehicle-catalog/:catalogId/maintenance-templates",
     "GET /driver-balances",
+    "GET /driver-bank-account",
     "GET /driver-money-owed",
     "GET /driver-pay-info",
     "GET /health",
@@ -304,6 +305,7 @@
     "PUT /admin/maintenance/section-groups/order",
     "PUT /admin/maintenance/sections/:id/members",
     "PUT /admin/maintenance/sections/order",
+    "PUT /driver-bank-account",
     "PUT /maintenance-found-work/:lineId/quote",
     "PUT /maintenance-work-order-lines/:lineId/warranty"
   ]

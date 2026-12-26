@@ -123,6 +123,7 @@ import {
   RecordPayoutModal,
   type RecordPayoutSavePayload,
 } from '../drivers/RecordPayoutModal';
+import { DriverPayTo, useDriverPayTo } from '../drivers/DriverPayTo';
 import { LogCashPaymentModal } from '../drivers/LogCashPaymentModal';
 import {
   CashWriteOffModal,
@@ -1571,6 +1572,10 @@ export function DriverSettlementsPage({
     }
   };
 
+  // Paying several by bank: every driver's own account, with the same tick after a change.
+  const batchDrivers = [...new Map(selectedRows.map((r) => [r.driverId, r.driverName || 'Driver'])).entries()];
+  const batchPayTo = useDriverPayTo(batchDrivers.map(([id]) => id), batchOpen && direction === 'pay' && batchMethod === 'Bank Transfer');
+
   const runBatch = async () => {
     if (selected.size === 0 && batchSelectedKeys.length === 0) return;
     // S2-9: abort if any keys from dialog-open selection vanished vs live outstanding
@@ -1616,8 +1621,13 @@ export function DriverSettlementsPage({
       toast.error('Reference number is required for bank / mobile transfers');
       return;
     }
+    if (batchPayTo.unchecked.length) {
+      toast.error('Check each new account with the driver, then tick the box');
+      return;
+    }
     setBatchBusy(true);
     try {
+      await batchPayTo.confirm();
       const rows = selectedRows.map((r) => {
         const amount = Math.round(queueOwedMajor(r, direction) * 100) / 100;
         return {
@@ -2452,6 +2462,7 @@ export function DriverSettlementsPage({
         isOpen={payoutModal.isOpen}
         onClose={() => setPayoutModal((s) => ({ ...s, isOpen: false }))}
         onSave={saveSinglePayout}
+        driverId={payoutModal.driverId}
         driverName={payoutModal.driverName}
         maxAmount={payoutModal.maxAmount}
         workPeriodStart={payoutModal.workPeriodStart}
@@ -2627,7 +2638,7 @@ export function DriverSettlementsPage({
             <button type="button" className={btn.secondary} onClick={() => setBatchOpen(false)} disabled={batchBusy}>
               Cancel
             </button>
-            <button type="button" className={btn.primary} onClick={runBatch} disabled={batchBusy || selectedRows.length === 0} data-testid="batch-confirm">
+            <button type="button" className={btn.primary} onClick={runBatch} disabled={batchBusy || batchPayTo.loading || selectedRows.length === 0} data-testid="batch-confirm">
               <BusyLabel busy={batchBusy}>
                 {direction === 'collect'
                   ? `Log ${selectedRows.length} collection${selectedRows.length !== 1 ? 's' : ''}`
@@ -2666,6 +2677,13 @@ export function DriverSettlementsPage({
               </SelectContent>
             </Select>
           </div>
+          {direction === 'pay' && batchMethod === 'Bank Transfer' ? (
+            <div className="rfd rfd-skin space-y-2" data-testid="batch-pay-to">
+              {batchDrivers.map(([id, name]) => (
+                <DriverPayTo key={id} driverId={id} driverName={name} pay={batchPayTo} compact />
+              ))}
+            </div>
+          ) : null}
           {batchMethod === 'Bank Transfer' || batchMethod === 'Mobile Money' || batchMethod === 'Check' ? (
             <div>
               <label htmlFor="batch-ref" className={labelCls}>

@@ -1,6 +1,6 @@
 {
   "slug": "fleet-pay",
-  "generatedAt": "2026-12-26T04:41:36.607Z",
+  "generatedAt": "2026-12-26T11:20:51.210Z",
   "routeCount": 50,
   "routes": [
     "GET ${BASE}/:anchor",

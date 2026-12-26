@@ -17,6 +17,7 @@ import { useAuth } from '../../auth/AuthContext';
 import { StateBox } from '../look/F';
 import { UpdateLicenceDialog } from '../UpdateLicenceDialog';
 import { DriverLoadError } from '../DriverLoadError';
+import { driverBankAccountQuery } from '../DriverPayTo';
 import { getPlaceDetails, searchAddress, type AddressResult } from '../../../utils/locationService';
 import {
   useDriverAudit,
@@ -212,15 +213,7 @@ export function DriverProfileTab({
   const complianceQuery = useDriverCompliance(driverId, fallbackDocs);
   const notesQuery = useDriverNotes(driverId);
   const auditQuery = useDriverAudit(driverId);
-  // Never kept after the page closes: it can hold the full account number.
-  const bankQuery = useQuery({
-    queryKey: ['driver-bank-account', driverId],
-    queryFn: async () => (await api.getDriverBankAccount(driverId)).data,
-    enabled: Boolean(driverId),
-    staleTime: 0,
-    gcTime: 0,
-    meta: { persist: false },
-  });
+  const bankQuery = useQuery(driverBankAccountQuery(driverId));
   const bank = bankQuery.data;
   const { invalidateCompliance, invalidateNotes, invalidateAudit } =
     useInvalidateDriverProfileQueries();

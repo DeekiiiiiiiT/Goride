@@ -36,7 +36,7 @@ export function useDriverNotices() {
   return { ...query, items: query.data?.items ?? [] };
 }
 
-/** "J$2,351.89 on Mon 21 Dec" / "money on Mon 21 Dec" when the amount is only on the receipt. */
+/** "J$2,450.75 on Mon 21 Dec" / "money on Mon 21 Dec" when the amount is only on the receipt. */
 export const noticeWords = (n: Pick<DriverNotice, 'amount' | 'sentOn'>) => `${n.amount == null ? 'another amount' : jd(n.amount)} on ${dayLabel(n.sentOn)}`;
 
 const typedAmount = (text: string): number => {

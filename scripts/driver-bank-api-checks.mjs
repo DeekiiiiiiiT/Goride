@@ -285,7 +285,8 @@ try {
   // 36. Bank details never travel with the lists
   {
     const a = D('003');
-    localSql(`update public.kv_store_37f42386 set value = value || '{"bankInfo":{"accountNumber":"9988776655","bankName":"Test Bank","accountName":"Andre Campbell"}}'::jsonb where key=${q('driver:' + a)}; update fleet.drivers set payload_json = coalesce(payload_json,'{}'::jsonb) || '{"bankInfo":{"accountNumber":"9988776655","bankName":"Test Bank","accountName":"Andre Campbell"}}'::jsonb where id::text=${q(a)}`);
+    localSql(`update public.kv_store_37f42386 set value = value || '{"bankInfo":{"accountNumber":"9988776655","bankName":"Test Bank","accountName":"Andre Campbell"}}'::jsonb where key=${q('driver:' + a)}; update fleet.drivers set payload_json = coalesce(payload_json,'{}'::jsonb) || '{"bankInfo":{"accountNumber":"9988776655","bankName":"Test Bank","accountName":"Andre Campbell"}}'::jsonb where id::text=${q(a)};
+      delete from fleet.driver_bank_accounts where driver_id=${q(a)}; insert into fleet.driver_bank_accounts (organization_id, driver_id, account_name, bank_name, account_number) values (${q(ORG)}, ${q(a)}, 'Andre Campbell', 'Test Bank', '9988776655')`);
     const list = await call('GET', '/fleet-core/drivers');
     const roster = await call('GET', '/fleet-core/drivers/roster');
     check('36 /drivers and /drivers/roster carry no bank details', list.status === 200 && roster.status === 200 && !/bankInfo|9988776655/.test(list.text + roster.text), [list.status, roster.status]);
@@ -308,7 +309,7 @@ try {
       if (Array.isArray(j) && j.length) rows.push(`${schema}.${table}`);
     }
     check('36 and gets no row straight from the database', rows.length === 0, rows);
-    localSql(`update public.kv_store_37f42386 set value = value - 'bankInfo' where key=${q('driver:' + a)}; update fleet.drivers set payload_json = payload_json - 'bankInfo' where id::text=${q(a)}`);
+    localSql(`delete from fleet.driver_bank_accounts where driver_id=${q(a)}; update public.kv_store_37f42386 set value = value - 'bankInfo' where key=${q('driver:' + a)}; update fleet.drivers set payload_json = payload_json - 'bankInfo' where id::text=${q(a)}`);
   }
 } catch (e) {
   check('the script ran to the end', false, e.stack || String(e));

@@ -24,6 +24,7 @@ import { IndependentProfileDocumentsPage } from '../independent/IndependentProfi
 import { IndependentTripsPage } from '../independent/IndependentTripsPage';
 import { DriverExpenses } from '../fleet/DriverExpenses';
 import { FleetSettlementPage, type SettlementTarget } from '../fleet/FleetSettlementPage';
+import { MyBankAccountPage } from '../fleet/settlement/MyBankAccountPage';
 import { WeeklyCheckInModal } from '../fleet/WeeklyCheckInModal';
 import { useCurrentDriver } from '../../hooks/useCurrentDriver';
 import { useWeeklyCheckIn } from '../../hooks/useWeeklyCheckIn';
@@ -202,7 +203,7 @@ export function DriverShell() {
   }, []);
   const frame = useMemo(() => ({ openMenu: () => setMenuOpen(true), menuButtonRef, hideNav }), [hideNav]);
   const profileFlowActive =
-    currentPage === 'profile' || currentPage === 'documents' || currentPage === 'fleet-invites';
+    currentPage === 'profile' || currentPage === 'documents' || currentPage === 'fleet-invites' || currentPage === 'my-bank';
 
   const profileDisplayName =
     profile?.displayName ||
@@ -335,6 +336,8 @@ export function DriverShell() {
         return <InsuranceCenter />;
       case 'settings':
         return <DriverSettingsPage onOpenProfile={() => setCurrentPage('profile')} />;
+      case 'my-bank':
+        return isFleetDriver ? <MyBankAccountPage onBack={() => setCurrentPage('profile')} /> : <IndependentProfilePage onNavigate={setCurrentPage} />;
       case 'fleet-invites':
         return <DriverFleetInvitesPage onBack={() => setCurrentPage('profile')} />;
 

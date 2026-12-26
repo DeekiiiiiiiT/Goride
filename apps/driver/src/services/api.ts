@@ -8,7 +8,7 @@ import { API_ENDPOINTS } from './apiConfig';
 import { catalogPages } from '@roam/api-client';
 import type { CompatiblePartsResponse } from '../types/partSourcing';
 import type { DriverCarService } from '../types/maintenance';
-import type { DriverPayInfo } from '../types/driverPay';
+import type { DriverPayInfo, MyBankAccount } from '../types/driverPay';
 import type { DriverBalances } from '../types/driverBalances';
 import { compressImage, OCR_COMPRESS_OPTS } from '../utils/compressImage';
 import { isTollCategory } from '../utils/tollCategoryHelper';
@@ -1471,6 +1471,20 @@ export const api = {
   async markDriverPaySeen(noticeIds: string[], accountVersion: number | null) {
     const response = await fetchWithRetry(`${API_ENDPOINTS.fleetOps}/driver-pay-info/seen`, { method: 'POST', headers: await getHeaders(), body: JSON.stringify({ noticeIds, accountVersion }) });
     if (!response.ok) throw new Error('driver-pay-info/seen ' + response.status);
+  },
+
+  /** Where the fleet pays this driver, last 4 only. Never saved on the phone. */
+  async getMyBankAccount() {
+    const response = await fetchWithRetry(`${API_ENDPOINTS.fleetOps}/driver-bank-account`, { headers: await getHeaders(null), cache: 'no-store' });
+    if (!response.ok) throw new Error('driver-bank-account ' + response.status);
+    return ((await response.json()) as { data: MyBankAccount | null }).data;
+  },
+
+  async saveMyBankAccount(body: Omit<MyBankAccount, 'last4' | 'seen'> & { accountNumber: string; accountNumberAgain: string; seen: string | null }) {
+    const response = await fetchWithRetry(`${API_ENDPOINTS.fleetOps}/driver-bank-account`, { method: 'PUT', headers: await getHeaders(), body: JSON.stringify(body) });
+    const j = (await response.json().catch(() => ({}))) as { data: MyBankAccount; error?: string; code?: string; field?: string };
+    if (!response.ok) throw Object.assign(new Error(j.error || ''), { code: j.code, field: j.field });
+    return j.data;
   },
 
   async saveInspectionFindings(payload: Record<string, unknown>) {

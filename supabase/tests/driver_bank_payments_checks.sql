@@ -1,4 +1,4 @@
--- Driver bank payments, slices 1 and 2 (docs/plans/driver-bank-payments.md). Made-up company, drivers and money.
+-- Driver bank payments, slices 1 to 3 (docs/plans/driver-bank-payments.md). Made-up company, drivers and money.
 -- Everything is rolled back. Fails loudly on the first wrong answer.
 BEGIN;
 
@@ -61,7 +61,7 @@ INSERT INTO fleet.statement_uploads (id, organization_id, account_id, file_name,
 VALUES ('dbbb0000-0000-4000-8000-0000000000b1', 'dbbb0000-0000-4000-8000-000000000001', 'dbbb0000-0000-4000-8000-0000000000a1', 'check.csv', 'dbp-check', 'csv');
 SELECT pg_temp.line(n, amt) FROM (VALUES (1, 3000.00), (2, 5000.00), (3, 700.00), (4, 1000.00), (6, -800.00), (7, -200.00), (8, -500.00), (9, -550.00), (10, 400.00), (11, 3000.00), (12, 100.00), (13, -50.00), (14, -60.00), (15, 150.00)) v(n, amt);
 SELECT pg_temp.line(5, 700.00, '2026-12-22', 'dbbb0000-0000-4000-8000-0000000000a2');
-SELECT pg_temp.week('dbp-ana', '2026-12-07', -2000.00), pg_temp.week('dbp-ana', '2026-12-14', -2351.89),
+SELECT pg_temp.week('dbp-ana', '2026-12-07', -2000.00), pg_temp.week('dbp-ana', '2026-12-14', -2450.75),
   pg_temp.week('dbp-ana', '2026-11-30', -900.00, true), pg_temp.week('dbp-ben', '2026-12-07', 800.00), pg_temp.week('dbp-ben', '2026-11-30', 500.00, true);
 
 -- 1. Only the server can touch any of it.
@@ -98,14 +98,14 @@ SELECT pg_temp.must(pg_temp.refused(format($q$SELECT pg_temp.go('post_transfer',
 SELECT pg_temp.must(pg_temp.refused($q$SELECT pg_temp.go('post_transfer', '{"driverId":"someone-else","amountMinor":100,"keptMinor":100,"paidOn":"2026-12-22","source":"notice","sourceId":"x"}')$q$, 'DRIVER_NOT_FOUND'), 'another company''s driver is refused');
 SELECT pg_temp.must((SELECT count(*) = 0 FROM ledger.settlement_movements WHERE driver_id = 'dbp-ana') AND (SELECT count(*) = 0 FROM fleet.driver_payments WHERE driver_id = 'dbp-ana'), 'refused saves leave nothing');
 
-CREATE TEMP TABLE t_pay AS SELECT 1 AS n, pg_temp.go('post_transfer', format('{"driverId":"dbp-ana","amountMinor":300000,"paidOn":"2026-12-22","source":"line","sourceId":"%1$s","lineId":"%1$s","weeks":[{"week":"2026-12-14","amountMinor":100000,"owedMinor":235189},{"week":"2026-12-07","amountMinor":200000,"owedMinor":200000}]}', pg_temp.lid(1))::jsonb) AS r;
+CREATE TEMP TABLE t_pay AS SELECT 1 AS n, pg_temp.go('post_transfer', format('{"driverId":"dbp-ana","amountMinor":300000,"paidOn":"2026-12-22","source":"line","sourceId":"%1$s","lineId":"%1$s","weeks":[{"week":"2026-12-14","amountMinor":100000,"owedMinor":245075},{"week":"2026-12-07","amountMinor":200000,"owedMinor":200000}]}', pg_temp.lid(1))::jsonb) AS r;
 SET CONSTRAINTS ALL IMMEDIATE; SET CONSTRAINTS ALL DEFERRED;
 SELECT pg_temp.must((SELECT count(*) = 2 AND sum(amount_minor) = 300000 AND bool_and(kind = 'collect' AND status = 'posted' AND metadata ->> 'paidOn' = '2026-12-22') FROM ledger.settlement_movements WHERE driver_id = 'dbp-ana'), 'two collects on the bank day');
 SELECT pg_temp.must((SELECT status = 'linked' AND link_type = 'driver_transfer' AND link_id = (SELECT r ->> 'paymentId' FROM t_pay WHERE n = 1) FROM fleet.statement_lines WHERE id = pg_temp.lid(1)::uuid), 'the line is linked in the same save');
 SELECT pg_temp.must(pg_temp.refused(format($q$SELECT pg_temp.go('post_transfer', '{"driverId":"dbp-ana","amountMinor":300000,"keptMinor":300000,"paidOn":"2026-12-22","source":"line","sourceId":"%1$s","lineId":"%1$s"}')$q$, pg_temp.lid(1)), 'ALREADY_LOGGED'), 'pressed twice is one payment');
 SELECT pg_temp.must(pg_temp.refused(format($q$SELECT pg_temp.go('post_transfer', '{"driverId":"dbp-ana","amountMinor":300000,"paidOn":"2026-12-22","source":"line","sourceId":"%1$s","lineId":"%1$s","weeks":[{"week":"2026-12-14","amountMinor":100000}],"keptMinor":200000}')$q$, pg_temp.lid(11)), 'WEEK_UPDATING'), 'a week still updating takes no more money');
 SELECT pg_temp.settle('dbp-ana');
-SELECT pg_temp.owes('dbp-ana', '2026-12-07', 0), pg_temp.owes('dbp-ana', '2026-12-14', 1351.89);
+SELECT pg_temp.owes('dbp-ana', '2026-12-07', 0), pg_temp.owes('dbp-ana', '2026-12-14', 1450.75);
 SELECT pg_temp.must(pg_temp.refused($q$UPDATE fleet.driver_payments SET kept_minor = 5 WHERE driver_id = 'dbp-ana'$q$, 'does not add up'), 'the database keeps the sum right');
 SELECT pg_temp.must(pg_temp.refused($q$UPDATE ledger.settlement_movements SET status = 'void' WHERE driver_id = 'dbp-ana' AND period_anchor = '2026-12-07'$q$, 'IN_TRANSFER'), 'one week of a transfer is never voided alone');
 
@@ -129,23 +129,23 @@ SELECT pg_temp.must((SELECT count(*) FILTER (WHERE kind = 'collect' AND status =
 SELECT pg_temp.must((SELECT status = 'to_review' AND link_id IS NULL AND review_note LIKE '%wrong driver%' FROM fleet.statement_lines WHERE id = pg_temp.lid(11)::uuid), 'the line is back in To review with the reason');
 SELECT pg_temp.must((pg_temp.go('reverse_transfer', format('{"paymentId":"%s","reason":"again"}', (SELECT r ->> 'paymentId' FROM t_pay WHERE n = 1))::jsonb) ->> 'already')::boolean, 'reversing twice is the same');
 SELECT pg_temp.settle('dbp-ana');
-SELECT pg_temp.owes('dbp-ana', '2026-12-07', 2000), pg_temp.owes('dbp-ana', '2026-12-14', 2351.89);
+SELECT pg_temp.owes('dbp-ana', '2026-12-07', 2000), pg_temp.owes('dbp-ana', '2026-12-14', 2450.75);
 
 -- 6. Too much money: the extra is kept, used once, given back once.
-INSERT INTO t_pay SELECT 2, pg_temp.go('post_transfer', format('{"driverId":"dbp-ana","amountMinor":500000,"keptMinor":64811,"paidOn":"2026-12-22","source":"line","sourceId":"%1$s","lineId":"%1$s","weeks":[{"week":"2026-12-07","amountMinor":200000},{"week":"2026-12-14","amountMinor":235189}]}', pg_temp.lid(2))::jsonb);
+INSERT INTO t_pay SELECT 2, pg_temp.go('post_transfer', format('{"driverId":"dbp-ana","amountMinor":500000,"keptMinor":54925,"paidOn":"2026-12-22","source":"line","sourceId":"%1$s","lineId":"%1$s","weeks":[{"week":"2026-12-07","amountMinor":200000},{"week":"2026-12-14","amountMinor":245075}]}', pg_temp.lid(2))::jsonb);
 SELECT pg_temp.settle('dbp-ana');
 SELECT pg_temp.owes('dbp-ana', '2026-12-07', 0), pg_temp.owes('dbp-ana', '2026-12-14', 300);
-SELECT pg_temp.must(pg_temp.refused(format($q$SELECT pg_temp.go('use_kept', '{"paymentId":"%s","week":"2026-12-14","amountMinor":40000,"seenKeptMinor":64811}')$q$, (SELECT r ->> 'paymentId' FROM t_pay WHERE n = 2)), 'OVER_OWED'), 'kept money never puts a week over');
-SELECT pg_temp.must(pg_temp.refused(format($q$SELECT pg_temp.go('use_kept', '{"paymentId":"%s","week":"2026-11-30","amountMinor":100,"seenKeptMinor":64811}')$q$, (SELECT r ->> 'paymentId' FROM t_pay WHERE n = 2)), 'PERIOD_FROZEN'), 'kept money never goes on a closed week');
-SELECT pg_temp.go('use_kept', format('{"paymentId":"%s","week":"2026-12-14","amountMinor":30000,"seenKeptMinor":64811}', (SELECT r ->> 'paymentId' FROM t_pay WHERE n = 2))::jsonb);
+SELECT pg_temp.must(pg_temp.refused(format($q$SELECT pg_temp.go('use_kept', '{"paymentId":"%s","week":"2026-12-14","amountMinor":40000,"seenKeptMinor":54925}')$q$, (SELECT r ->> 'paymentId' FROM t_pay WHERE n = 2)), 'OVER_OWED'), 'kept money never puts a week over');
+SELECT pg_temp.must(pg_temp.refused(format($q$SELECT pg_temp.go('use_kept', '{"paymentId":"%s","week":"2026-11-30","amountMinor":100,"seenKeptMinor":54925}')$q$, (SELECT r ->> 'paymentId' FROM t_pay WHERE n = 2)), 'PERIOD_FROZEN'), 'kept money never goes on a closed week');
+SELECT pg_temp.go('use_kept', format('{"paymentId":"%s","week":"2026-12-14","amountMinor":30000,"seenKeptMinor":54925}', (SELECT r ->> 'paymentId' FROM t_pay WHERE n = 2))::jsonb);
 SELECT pg_temp.settle('dbp-ana');
-SELECT pg_temp.must(pg_temp.refused(format($q$SELECT pg_temp.go('use_kept', '{"paymentId":"%s","week":"2026-12-14","amountMinor":30000,"seenKeptMinor":64811}')$q$, (SELECT r ->> 'paymentId' FROM t_pay WHERE n = 2)), 'KEPT_CHANGED'), 'kept money is used once');
-SELECT pg_temp.must(pg_temp.refused(format($q$SELECT pg_temp.go('give_back', '{"paymentId":"%s","lineId":"%s","seenKeptMinor":34811}')$q$, (SELECT r ->> 'paymentId' FROM t_pay WHERE n = 2), pg_temp.lid(8)), 'OVER_KEPT'), 'never more back than is kept');
-SELECT pg_temp.go('give_back', format('{"paymentId":"%s","lineId":"%s","seenKeptMinor":34811}', (SELECT r ->> 'paymentId' FROM t_pay WHERE n = 2), pg_temp.lid(7))::jsonb);
+SELECT pg_temp.must(pg_temp.refused(format($q$SELECT pg_temp.go('use_kept', '{"paymentId":"%s","week":"2026-12-14","amountMinor":30000,"seenKeptMinor":54925}')$q$, (SELECT r ->> 'paymentId' FROM t_pay WHERE n = 2)), 'KEPT_CHANGED'), 'kept money is used once');
+SELECT pg_temp.must(pg_temp.refused(format($q$SELECT pg_temp.go('give_back', '{"paymentId":"%s","lineId":"%s","seenKeptMinor":24925}')$q$, (SELECT r ->> 'paymentId' FROM t_pay WHERE n = 2), pg_temp.lid(8)), 'OVER_KEPT'), 'never more back than is kept');
+SELECT pg_temp.go('give_back', format('{"paymentId":"%s","lineId":"%s","seenKeptMinor":24925}', (SELECT r ->> 'paymentId' FROM t_pay WHERE n = 2), pg_temp.lid(7))::jsonb);
 SELECT pg_temp.must(pg_temp.refused(format($q$SELECT pg_temp.go('give_back', '{"paymentId":"%s","amountMinor":100,"seenKeptMinor":14811,"reason":""}')$q$, (SELECT r ->> 'paymentId' FROM t_pay WHERE n = 2)), 'REASON_REQUIRED'), 'cash back needs a reason');
 SELECT pg_temp.go('give_back', format('{"paymentId":"%s","amountMinor":14811,"seenKeptMinor":14811,"reason":"handed over cash"}', (SELECT r ->> 'paymentId' FROM t_pay WHERE n = 2))::jsonb);
 SET CONSTRAINTS ALL IMMEDIATE; SET CONSTRAINTS ALL DEFERRED;
-SELECT pg_temp.must((SELECT kept_minor = 0 AND returned_minor = 34811 FROM fleet.driver_payments WHERE id = (SELECT (r ->> 'paymentId')::uuid FROM t_pay WHERE n = 2)), 'nothing is left to use');
+SELECT pg_temp.must((SELECT kept_minor = 0 AND returned_minor = 24925 FROM fleet.driver_payments WHERE id = (SELECT (r ->> 'paymentId')::uuid FROM t_pay WHERE n = 2)), 'nothing is left to use');
 SELECT pg_temp.go('unlink_line', format('{"lineId":"%s"}', pg_temp.lid(7))::jsonb);
 SELECT pg_temp.must((SELECT kept_minor = 20000 AND returned_minor = 14811 FROM fleet.driver_payments WHERE id = (SELECT (r ->> 'paymentId')::uuid FROM t_pay WHERE n = 2)), 'unlinking a return puts it back in kept');
 
@@ -282,6 +282,53 @@ INSERT INTO fleet.driver_payment_notices (organization_id, driver_id, weeks, amo
   SELECT 'dbbb0000-0000-4000-8000-000000000001', 'dbp-ana2', '[{"week":"2026-12-14","owedMinor":1}]', 1, current_date, 'dbp-many-' || n, 'not_received', 'abc', now() FROM generate_series(1, 8) n;
 SELECT pg_temp.must(pg_temp.refused($q$SELECT pg_temp.told('["2026-12-14"]', 25050, 'dbp-key-6')$q$, 'TOO_MANY_TODAY'), '10 a day at most');
 SELECT pg_temp.must((SELECT jsonb_array_length(x -> 'notices') = 0 FROM public.svc_bank_driver_match_pool('dbbb0000-0000-4000-8000-000000000001', '2026-12-01', '2026-12-31') x), 'only waiting messages can be matched');
+
+-- Slice 3: the driver's own account (tests 34i and 35) ------------------------------------------------
+CREATE FUNCTION pg_temp.own(p_number text, p_seen timestamptz, p_driver text DEFAULT 'dbp-ben', p_over jsonb DEFAULT '{}') RETURNS jsonb LANGUAGE sql AS $$
+  SELECT pg_temp.go('save_bank_account', jsonb_build_object('driverId', p_driver, 'driverIds', jsonb_build_array(p_driver), 'accountName', 'Ben Test', 'bankName', 'Test Bank',
+    'branch', 'Main', 'accountNumber', p_number, 'accountType', 'savings', 'seen', p_seen) || p_over);
+$$;
+CREATE FUNCTION pg_temp.acct(p_driver text DEFAULT 'dbp-ben') RETURNS fleet.driver_bank_accounts LANGUAGE sql AS $$
+  SELECT b FROM fleet.driver_bank_accounts b WHERE organization_id = 'dbbb0000-0000-4000-8000-000000000001' AND driver_id = p_driver;
+$$;
+SELECT pg_temp.must(pg_temp.refused($q$SELECT pg_temp.own('12-345', NULL)$q$, 'INVALID_DETAILS') AND pg_temp.refused($q$SELECT pg_temp.own('12345', NULL, p_over => '{"branch":" "}')$q$, 'INVALID_DETAILS'), 'only digits, and every detail');
+SELECT pg_temp.must(pg_temp.refused($q$SELECT pg_temp.own('12345678', NULL, 'dbp-nobody')$q$, 'DRIVER_NOT_FOUND'), 'only this company''s driver');
+SELECT pg_temp.must((SELECT r ->> 'changed' = 'true' AND r ->> 'last4Before' IS NULL AND r ->> 'last4After' = '5678' FROM pg_temp.own('12345678', NULL) r), 'the driver adds it');
+SELECT pg_temp.must((SELECT details_changed_at IS NOT NULL AND checked_at IS NULL FROM pg_temp.acct()), 'a new account still has to be checked');
+SELECT pg_temp.must(pg_temp.own('12345678', NULL) ->> 'changed' = 'false', 'the same details again change nothing');
+SELECT pg_temp.must(pg_temp.refused($q$SELECT pg_temp.own('99999999', NULL)$q$, 'STALE_DETAILS'), 'an old screen can''t save over it');
+SELECT pg_temp.must(pg_temp.refused($q$SELECT pg_temp.go('check_bank_account', '{"driverIds":["dbp-ben"],"changedAt":"2026-01-01T00:00:00Z"}')$q$, 'STALE_DETAILS'), 'only the details on the screen can be ticked');
+SELECT pg_temp.must((SELECT r ->> 'changed' = 'true' FROM pg_temp.go('check_bank_account', jsonb_build_object('driverIds', '["dbp-ben"]'::jsonb, 'changedAt', (pg_temp.acct()).details_changed_at)) r) AND (SELECT checked_at IS NOT NULL AND checked_by = 'dbbb0000-0000-4000-8000-0000000000c1' FROM pg_temp.acct()), 'checked with the driver, and by whom');
+SELECT pg_temp.must((SELECT r ->> 'last4Before' = '5678' AND r ->> 'last4After' = '9999' FROM pg_temp.own('99999999', (pg_temp.acct()).updated_at) r) AND (SELECT checked_at IS NULL AND checked_by IS NULL FROM pg_temp.acct()), 'changed: the tick is gone');
+SELECT pg_temp.must(NOT has_table_privilege('service_role', 'fleet.driver_bank_accounts', 'INSERT, UPDATE, DELETE') AND NOT has_table_privilege('service_role', 'public.fleet_driver_bank_accounts', 'INSERT, UPDATE, DELETE'), 'it changes only through these functions');
+SELECT pg_temp.must((SELECT count(*) = 1 FROM cron.job WHERE jobname = 'driver-bank-accounts-clean-up' AND active), 'the clean-up is scheduled');
+
+-- 34i. A driver who left
+INSERT INTO auth.users (id, email) VALUES ('dbbb0000-0000-4000-8000-0000000000d1', 'dbp-left@example.test');
+INSERT INTO fleet.drivers (id, organization_id, user_id, name, legacy_kv_id) VALUES
+  ('dbbb0000-0000-4000-8000-0000000000d1', 'dbbb0000-0000-4000-8000-000000000001', 'dbbb0000-0000-4000-8000-0000000000d1', 'Left Test', 'driver:dbp-left');
+INSERT INTO fleet.workforce_memberships (organization_id, user_id, service_line, status, ended_at) VALUES
+  ('dbbb0000-0000-4000-8000-000000000001', 'dbbb0000-0000-4000-8000-0000000000d1', 'rideshare', 'ended', now() - interval '89 days');
+SELECT pg_temp.own('44445555', NULL, 'dbbb0000-0000-4000-8000-0000000000d1');
+CREATE FUNCTION pg_temp.stays(p_what text) RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM fleet.clean_left_driver_bank_accounts();
+  PERFORM pg_temp.must((pg_temp.acct('dbbb0000-0000-4000-8000-0000000000d1')).account_number = '44445555', p_what);
+END $$;
+SELECT pg_temp.stays('34i left 89 days ago: stays');
+UPDATE fleet.workforce_memberships SET ended_at = now() - interval '91 days' WHERE user_id = 'dbbb0000-0000-4000-8000-0000000000d1';
+SELECT pg_temp.week('dbbb0000-0000-4000-8000-0000000000d1', '2026-12-14', 10);
+SELECT pg_temp.stays('34i the fleet owes them: stays');
+UPDATE ledger.driver_financial_periods SET settlement_amount = -10 WHERE driver_id = 'dbbb0000-0000-4000-8000-0000000000d1';
+SELECT pg_temp.stays('34i they owe the fleet: stays');
+UPDATE ledger.driver_financial_periods SET settlement_amount = 0 WHERE driver_id = 'dbbb0000-0000-4000-8000-0000000000d1';
+INSERT INTO fleet.driver_payment_notices (organization_id, driver_id, weeks, amount_minor, sent_on, client_key) VALUES
+  ('dbbb0000-0000-4000-8000-000000000001', 'dbbb0000-0000-4000-8000-0000000000d1', '[{"week":"2026-12-14","owedMinor":1}]', 1, current_date, 'dbp-left-1');
+SELECT pg_temp.stays('34i a message waits: stays');
+DELETE FROM fleet.driver_payment_notices WHERE driver_id = 'dbbb0000-0000-4000-8000-0000000000d1';
+SELECT fleet.clean_left_driver_bank_accounts();
+SELECT pg_temp.must(pg_temp.acct('dbbb0000-0000-4000-8000-0000000000d1') IS NULL, '34i left 91 days ago and all settled: gone');
+SELECT pg_temp.must((pg_temp.acct()).account_number = '99999999', '34i a driver who never left keeps theirs');
 
 SET CONSTRAINTS ALL IMMEDIATE;
 SELECT 'driver bank payments checks passed' AS result;

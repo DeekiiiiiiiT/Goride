@@ -66,7 +66,7 @@ SHAPES, SPACING AND TYPE:
 - Status is never shown by colour alone: every message and selection has an icon and words plus colour. No version numbers, build labels or internal codes on any screen.
 - Icons: simple rounded line icons, 20–24px. Meaningful icons have a text label; decorative icons are hidden from screen readers. All icons sit on at least 48px tap areas when tappable.
 - Plain, warm, everyday words for Jamaican drivers. Sentence case everywhere. No jargon, no internal names, no codes.
-- Sample data (use exactly): driver Andre Campbell. Fleet "Island Star Fleet Ltd". Today is Tuesday 22 December 2026. Owes J$2,000.00 for "7 – 13 Dec" and J$2,351.89 for "14 – 20 Dec", J$4,351.89 in all. Money is always J$ with commas and two decimals.
+- Sample data (use exactly): driver Andre Campbell. Fleet "Island Star Fleet Ltd". Today is Tuesday 22 December 2026. Owes J$2,000.00 for "7 – 13 Dec" and J$2,450.75 for "14 – 20 Dec", J$4,351.89 in all. Money is always J$ with commas and two decimals.
 
 DESIGN PRINCIPLES
 - One job per screen, one main button. Little text: no explaining sentences beyond the ones written in the screen; a small round (i) button where one is named.
@@ -77,14 +77,14 @@ DESIGN PRINCIPLES
 SCREEN 1: FLEET SETTLEMENT WITH PAY BUTTON
 Same Roam Driver Cockpit look, colours, glass panels and style as the earlier screens in this project. Phone, 390px wide, dark mode, tall enough to show everything, no inner scrolling. No people, no pictures, no logos.
 Top bar: 48px round back arrow, title "Fleet Settlement". Fixed under it a two-part tab rail "Cash settlement" (selected) and "Weekly earnings".
-A large glass card, the newest week: "14 – 20 Dec" muted at the left, gold chip "Cash owed" at the right; small label "To hand back" over "J$2,351.89" 28px ExtraBold, "39% cleared" in mint at the right; an 8px progress bar 39% filled with mint. Three icon rows with hairlines: "Cash received" J$14,200.00, "Cash returned" J$1,500.00, "Paid to you" J$0.00. Then the full-width bordered button "Details". Directly under it, as the clear main action of the page, the full-width solid emerald button "Pay J$4,351.89" with a small send-arrow icon.
+A large glass card, the newest week: "14 – 20 Dec" muted at the left, gold chip "Cash owed" at the right; small label "To hand back" over "J$2,450.75" 28px ExtraBold, "39% cleared" in mint at the right; an 8px progress bar 39% filled with mint. Three icon rows with hairlines: "Cash received" J$14,200.00, "Cash returned" J$1,500.00, "Paid to you" J$0.00. Then the full-width bordered button "Details". Directly under it, as the clear main action of the page, the full-width solid emerald button "Pay J$4,351.89" with a small send-arrow icon.
 Below, two smaller glass week cards: "7 – 13 Dec", gold chip "Cash owed", "J$2,000.00", bordered "Details" button at the right, a thin line, "Cash received" J$11,300.00; and "30 Nov – 6 Dec", mint chip with a tick "Cleared", "J$0.00", "Details", "Cash received" J$9,650.00. No bottom navigation bar.
 
 
 SCREEN 2: PAY YOUR FLEET
 Same Roam Driver Cockpit look, colours, glass panels and style as the earlier screens in this project. Phone, 390px wide, dark mode, tall enough to show everything, no inner scrolling. No people, no pictures, no logos.
 Top bar: 48px round back arrow, title "Pay your fleet".
-Hero read-out: "J$4,351.89" in 44px Manrope ExtraBold with a soft mint glow, under it two small glass chips "7 – 13 Dec J$2,000.00" and "14 – 20 Dec J$2,351.89".
+Hero read-out: "J$4,351.89" in 44px Manrope ExtraBold with a soft mint glow, under it two small glass chips "7 – 13 Dec J$2,000.00" and "14 – 20 Dec J$2,450.75".
 A glass card shaped like a premium bank card with mint light edges and a bank outline icon: "Island Star Fleet Ltd" with a round copy button; "Sagicor Bank, Half Way Tree" and "Chequing"; then the account number "0012 344 821" very large and glowing with a clear bordered button "Copy" beside it.
 A second slim glass row: label "Reference", big "ANDRE47", bordered button "Copy", small (i).
 A slim warm amber notice row with an alert icon: "Account changed Sun 20 Dec. Use this one."
@@ -105,10 +105,10 @@ Full-width emerald button "Tell my fleet". Nothing else.
 SCREEN 4: WEEK DETAILS WITH PAYMENT NOTICES, BOTTOM SHEET
 Same Roam Driver Cockpit look, colours, glass panels and style as the earlier screens in this project. Phone, 390px wide, dark mode, tall enough to show everything, no inner scrolling. No people, no pictures, no logos.
 The Fleet Settlement page dimmed behind a dark scrim. Tall glass bottom sheet, drag handle, title "Settlement breakdown", round X at the right.
-"14 – 20 Dec" muted at the left, gold chip "Cash owed" at the right. Label "Still owed" over "J$2,351.89" 32px ExtraBold in mint.
-Small heading "Payments you sent". Two glass rows: first with a thin red light rail at its left and an alert icon: "J$2,351.89", "Sent Mon 21 Dec", red chip "Not received", a muted line "Not in the bank yet", and a bordered button "Send again"; second with a thin mint rail and a tick icon: "J$1,500.00", "Sent Wed 16 Dec", mint chip "Received".
-A glass panel of rows: "Cash received" J$14,200.00; "Cash returned" J$1,500.00; "Driver share applied" J$10,348.11; bold "Outstanding" J$2,351.89.
-Stuck at the bottom: full-width emerald button "Pay J$2,351.89". No other buttons.
+"14 – 20 Dec" muted at the left, gold chip "Cash owed" at the right. Label "Still owed" over "J$2,450.75" 32px ExtraBold in mint.
+Small heading "Payments you sent". Two glass rows: first with a thin red light rail at its left and an alert icon: "J$2,450.75", "Sent Mon 21 Dec", red chip "Not received", a muted line "Not in the bank yet", and a bordered button "Send again"; second with a thin mint rail and a tick icon: "J$1,500.00", "Sent Wed 16 Dec", mint chip "Received".
+A glass panel of rows: "Cash received" J$14,200.00; "Cash returned" J$1,500.00; "Driver share applied" J$10,249.25; bold "Outstanding" J$2,450.75.
+Stuck at the bottom: full-width emerald button "Pay J$2,450.75". No other buttons.
 
 
 SCREEN 5: MY BANK ACCOUNT

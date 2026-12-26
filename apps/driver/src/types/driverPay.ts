@@ -29,3 +29,14 @@ export type DriverPayInfo = {
   kept: number;
   notices: DriverPayNotice[];
 };
+
+/** GET /fleet-ops/driver-bank-account: where the fleet pays this driver. The whole number never comes back. */
+export type MyBankAccount = {
+  accountName: string;
+  bankName: string;
+  branch: string;
+  accountType: 'savings' | 'chequing' | null;
+  last4: string | null;
+  /** Goes back with a change, so an old screen can't save over a newer one. */
+  seen: string;
+};

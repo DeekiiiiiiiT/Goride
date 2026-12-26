@@ -117,6 +117,7 @@ export type DriverDetailModalsProps = {
     workPeriodEnd?: string;
   }) => Promise<void>;
   onSaveCashWriteOff: (payload: CashWriteOffSavePayload) => Promise<void>;
+  driverId: string;
   onSaveDriverPayout: (payload: RecordPayoutSavePayload) => Promise<void>;
   onConfirmDeleteTransaction: () => Promise<void>;
   /** A delete is in flight: confirm button disabled, dialog stays open. */
@@ -145,6 +146,7 @@ export function DriverDetailModals({
   setTransactionToDelete,
   onSavePayment,
   onSaveCashWriteOff,
+  driverId,
   onSaveDriverPayout,
   onConfirmDeleteTransaction,
   deleteInProgress = false,
@@ -292,6 +294,7 @@ export function DriverDetailModals({
             })
           }
           onSave={onSaveDriverPayout}
+          driverId={driverId}
           driverName={driverName}
           maxAmount={payoutModalState.maxAmount}
           workPeriodStart={payoutModalState.workPeriodStart}

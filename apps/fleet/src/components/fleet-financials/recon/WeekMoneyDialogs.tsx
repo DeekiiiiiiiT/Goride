@@ -168,6 +168,7 @@ export function WeekMoneyDialogs({ action, onClose }: { action: WeekMoneyAction 
       <RecordPayoutModal
         isOpen={open('pay')}
         onClose={closeForm}
+        driverId={a.driverId}
         driverName={a.driverName}
         maxAmount={a.amount}
         workPeriodStart={a.weekKey}

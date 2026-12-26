@@ -24,11 +24,11 @@ const sort = (lines: SortLine[], pool: Partial<DriverPool>, extra: Partial<SortI
 
 describe('money in', () => {
   it('1. logged, same amount, first and last name → Roam links it', () => {
-    const r = sort([line('l', 2351.89, 'TRANSFER FROM CAMPBELL ANDRE')], { collects: [pay('c', 'andre', 2351.89, '2026-12-21')] }).get('l')!;
+    const r = sort([line('l', 2450.75, 'TRANSFER FROM CAMPBELL ANDRE')], { collects: [pay('c', 'andre', 2450.75, '2026-12-21')] }).get('l')!;
     expect(r.driverAuto).toMatchObject({ kind: 'logged', movementIds: ['c'], driverId: 'andre' });
   });
   it('2. only the last name → suggested', () => {
-    const r = sort([line('l', 2351.89, 'TRANSFER FROM CAMPBELL')], { collects: [pay('c', 'andre', 2351.89, '2026-12-21')] }).get('l')!;
+    const r = sort([line('l', 2450.75, 'TRANSFER FROM CAMPBELL')], { collects: [pay('c', 'andre', 2450.75, '2026-12-21')] }).get('l')!;
     expect(r.driverAuto).toBeUndefined();
     expect(r).toMatchObject({ status: 'suggested', suggestion: { type: 'driver', choice: { kind: 'logged', movementIds: ['c'] } } });
   });
@@ -38,9 +38,9 @@ describe('money in', () => {
     expect(r.suggestion).toMatchObject({ choice: { driverId: 'andre' }, others: [{ driverId: 'keisha' }] });
   });
   it('5/6. the code and two owing weeks → oldest first, to the cent', () => {
-    const owes = [{ driverId: 'andre', week: '2026-12-14', owedMinor: 235189 }, { driverId: 'andre', week: '2026-12-07', owedMinor: 200000 }];
+    const owes = [{ driverId: 'andre', week: '2026-12-14', owedMinor: 245075 }, { driverId: 'andre', week: '2026-12-07', owedMinor: 200000 }];
     const r = sort([line('l', 3000, 'ONLINE TFR ANDRE47')], { owes }).get('l')!;
-    expect(r.suggestion).toMatchObject({ choice: { kind: 'log', kept: 0, weeks: [{ week: '2026-12-07', amount: 2000 }, { week: '2026-12-14', amount: 1000, owed: 2351.89 }] } });
+    expect(r.suggestion).toMatchObject({ choice: { kind: 'log', kept: 0, weeks: [{ week: '2026-12-07', amount: 2000 }, { week: '2026-12-14', amount: 1000, owed: 2450.75 }] } });
   });
   it('7. more than owed → the rest is kept', () => {
     const r = sort([line('l', 1000, 'TFR ANDRE47')], { owes: [{ driverId: 'andre', week: '2026-12-14', owedMinor: 90050 }] }).get('l')!;
@@ -98,15 +98,15 @@ describe('"I sent it" from a driver', () => {
   const note = (id: string, driverId: string, amount: number | null, sentOn = '2026-12-21', weeks = ['2026-12-14']) => ({
     id, driverId, sentOn, amountMinor: amount === null ? null : Math.round(amount * 100), weeks: weeks.map((week) => ({ week, owedMinor: 1 })),
   });
-  const owes = [{ driverId: 'andre', week: '2026-12-14', owedMinor: 235189 }, { driverId: 'andre', week: '2026-12-07', owedMinor: 100000 }];
+  const owes = [{ driverId: 'andre', week: '2026-12-14', owedMinor: 245075 }, { driverId: 'andre', week: '2026-12-07', owedMinor: 100000 }];
   it('same amount, no name → "they said they sent it", never "log it now", never by itself', () => {
-    const r = sort([line('l', 2351.89, 'ONLINE DEPOSIT')], { owes, notices: [note('n', 'andre', 2351.89)] }).get('l')!;
+    const r = sort([line('l', 2450.75, 'ONLINE DEPOSIT')], { owes, notices: [note('n', 'andre', 2450.75)] }).get('l')!;
     expect(r.driverAuto).toBeUndefined();
-    expect(r.suggestion).toMatchObject({ choice: { kind: 'notice', noticeId: 'n', kept: 0, weeks: [{ week: '2026-12-14', amount: 2351.89, owed: 2351.89 }], reasons: ['Same amount', 'Driver said they sent it on Mon 21 Dec'] }, others: [] });
+    expect(r.suggestion).toMatchObject({ choice: { kind: 'notice', noticeId: 'n', kept: 0, weeks: [{ week: '2026-12-14', amount: 2450.75, owed: 2450.75 }], reasons: ['Same amount', 'Driver said they sent it on Mon 21 Dec'] }, others: [] });
   });
   it('the weeks they named come first, then the others, then kept', () => {
     const r = sort([line('l', 4000, 'ONLINE DEPOSIT')], { owes, notices: [note('n', 'andre', 4000)] }).get('l')!;
-    expect(r.suggestion).toMatchObject({ choice: { weeks: [{ week: '2026-12-07', amount: 1000 }, { week: '2026-12-14', amount: 2351.89 }], kept: 648.11 } });
+    expect(r.suggestion).toMatchObject({ choice: { weeks: [{ week: '2026-12-07', amount: 1000 }, { week: '2026-12-14', amount: 2450.75 }], kept: 549.25 } });
   });
   it('a logged payment comes before a message, and the message stops Roam linking alone', () => {
     const r = sort([line('l', 500, 'TRANSFER FROM CAMPBELL ANDRE')], { collects: [pay('c', 'andre', 500, '2026-12-21')], notices: [note('n', 'andre', 500)] }).get('l')!;

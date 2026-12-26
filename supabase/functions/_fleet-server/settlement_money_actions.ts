@@ -695,6 +695,22 @@ export async function recordCollect(
   return saved;
 }
 
+/** Changed bank details are the usual payout fraud: the first transfer after a change needs someone who asked the driver (rule 32). */
+async function assertBankAccountChecked(org: string, driverId: string): Promise<void> {
+  const { data, error } = await sb()
+    .from("fleet_driver_bank_accounts")
+    .select("driver_id")
+    .eq("organization_id", org)
+    .in("driver_id", await driverIdsOf(org, driverId))
+    .not("details_changed_at", "is", null)
+    .is("checked_at", null)
+    .limit(1);
+  if (error) throw new Error(error.message);
+  if ((data || []).length) {
+    throw new SettlementCommandError("ACCOUNT_NOT_CHECKED", "This driver's bank account changed. Check it with them first.", 409);
+  }
+}
+
 /** Money paid to a driver for one week: never more than is owed, never while another payout waits. */
 export async function recordPayout(
   ctx: MoneyContext,
@@ -722,6 +738,7 @@ export async function recordPayout(
   if (!isCashMethod(method) && !opts.reference?.trim()) {
     throw new SettlementCommandError("REFERENCE_REQUIRED", "Add the transfer reference for a bank or card payout.", 400);
   }
+  if (/^bank/i.test(method.trim())) await assertBankAccountChecked(org, driverId);
   await finishWalletRecords(org, driverId);
   const week = await openWeek(org, driverId, weekAnchor);
   const { data: waiting, error: waitErr } = await sb()

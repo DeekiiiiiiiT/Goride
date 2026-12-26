@@ -4,11 +4,14 @@
  *   GET  /driver-pay-info        what they owe on open weeks, the fleet's account, their code, their messages
  *   POST /driver-pay-info/sent   "I sent it": changes no balance
  *   POST /driver-pay-info/seen   they opened an answer or the new account
+ *   GET  /driver-bank-account    their own account, where the fleet pays them (never the whole number)
+ *   PUT  /driver-bank-account    they save or change it, with the number typed twice
  *
  * The driver and the company come from the sign-in, never from the request. The answer holds a full
  * account number, so it is never kept by the phone or anything in between, and never logged.
  */
 import type { Context } from "npm:hono@4.3.11";
+import { logAdminAction } from "./audit_log.ts";
 import { requireAuth } from "./rbac_middleware.ts";
 import { getOrgId } from "./org_scope.ts";
 import { getServiceClient } from "./service_client.ts";
@@ -17,14 +20,14 @@ import { verifyFileLink } from "../_shared/objectStorage/index.ts";
 import { fromMinor, SettlementCommandError, toMinor } from "./settlement_commands.ts";
 import { driverMoney, driversByAnyId, rematchBankLines } from "./settlement_money_actions.ts";
 
-type RouteApp = Record<"get" | "post", (path: string, ...handlers: unknown[]) => void>;
+type RouteApp = Record<"get" | "post" | "put", (path: string, ...handlers: unknown[]) => void>;
 type Row = Record<string, unknown>;
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 /** "Account changed" is shown for this long (rule 29). */
 const CHANGED_DAYS = 14;
 
 /** The signed-in person as a driver of this company, or a refusal. */
-async function me(c: Context): Promise<{ org: string; driverId: string; ids: string[] }> {
+async function me(c: Context): Promise<{ org: string; driverId: string; ids: string[]; name: string }> {
   const org = getOrgId(c);
   const userId = String((c.get("rbacUser") as { userId?: string } | undefined)?.userId || "").trim();
   if (!org || !userId) throw new SettlementCommandError("NOT_A_FLEET_DRIVER", "This is for drivers of a fleet.", 403);
@@ -32,7 +35,7 @@ async function me(c: Context): Promise<{ org: string; driverId: string; ids: str
   const rows = await driversByAnyId(org, mine);
   const row = rows.find((d) => d.id === userId) ?? rows[0];
   if (!row) throw new SettlementCommandError("NOT_A_FLEET_DRIVER", "This is for drivers of a fleet.", 403);
-  return { org, driverId: row.id, ids: [...new Set([row.id, row.otherId, ...mine].filter(Boolean) as string[])] };
+  return { org, driverId: row.id, ids: [...new Set([row.id, row.otherId, ...mine].filter(Boolean) as string[])], name: row.name };
 }
 
 /** A receipt this company's driver uploaded to our own storage: its place there, never the link itself. */
@@ -96,6 +99,58 @@ function present(info: Row, now = Date.now()) {
   };
 }
 
+/** The driver's own account as their phone shows it. `seen` goes back with a change, so an old screen can't save over a new one. */
+async function readOwnAccount(org: string, driverId: string, ids: string[]): Promise<Row | null> {
+  const { data, error } = await getServiceClient()
+    .from("fleet_driver_bank_accounts")
+    .select("driver_id, account_name, bank_name, branch, account_number, account_type, updated_at")
+    .eq("organization_id", org)
+    .in("driver_id", ids);
+  if (error) throw new Error(error.message);
+  const rows = (data || []) as Row[];
+  const row = rows.find((r) => r.driver_id === driverId) ?? rows[0];
+  if (!row) return null;
+  return {
+    accountName: String(row.account_name || ""),
+    bankName: String(row.bank_name || ""),
+    branch: String(row.branch || ""),
+    accountType: row.account_type ?? null,
+    last4: String(row.account_number || "").slice(-4) || null,
+    seen: String(row.updated_at),
+  };
+}
+
+async function saveOwnAccount(who: { org: string; driverId: string; ids: string[]; name: string; userId: string }, b: Row): Promise<void> {
+  const text = (v: unknown) => String(v ?? "").trim().replace(/\s+/g, " ");
+  const wrong = (message: string, field: string) => new SettlementCommandError("INVALID_DETAILS", message, 400, { field });
+  const saved = { accountName: text(b.accountName), bankName: text(b.bankName), branch: text(b.branch) };
+  const asks = { accountName: "Type the name on the account.", bankName: "Pick your bank.", branch: "Type the branch." };
+  for (const [field, ask] of Object.entries(asks)) {
+    const v = saved[field as keyof typeof saved];
+    if (!v) throw wrong(ask, field);
+    if (v.length > 80) throw wrong("Keep it under 80 letters.", field);
+  }
+  const accountNumber = String(b.accountNumber ?? "");
+  if (!/^\d{5,20}$/.test(accountNumber)) throw wrong("Only digits, 5 to 20 of them.", "accountNumber");
+  if (String(b.accountNumberAgain ?? "") !== accountNumber) throw wrong("The two numbers don't match.", "accountNumberAgain");
+  if (b.accountType !== "savings" && b.accountType !== "chequing") throw wrong("Pick savings or chequing.", "accountType");
+  const seen = b.seen == null ? null : String(b.seen);
+  if (seen !== null && !Number.isFinite(Date.parse(seen))) throw wrong("Close this and try again.", "accountNumber");
+  const done = await driverMoney("save_bank_account", {
+    org: who.org, driverId: who.driverId, driverIds: who.ids, ...saved, accountNumber, accountType: b.accountType, seen,
+  });
+  if (!done.changed) return;
+  await logAdminAction({
+    actorId: who.userId,
+    actorName: who.name,
+    action: "driver_bank_account_changed",
+    targetId: who.driverId,
+    targetEmail: who.name,
+    details: `Last 4 before ${done.last4Before ? `••${done.last4Before}` : "none"}, after ••${done.last4After}.`,
+    orgId: who.org,
+  });
+}
+
 export function registerDriverPayInfoRoutes(route: RouteApp) {
   const guard = (fn: (c: Context) => Promise<Response>) => async (c: Context) => {
     c.header("Cache-Control", "no-store");
@@ -151,5 +206,17 @@ export function registerDriverPayInfoRoutes(route: RouteApp) {
       accountVersion: Number.isInteger(b.accountVersion) ? b.accountVersion : null,
     });
     return c.json({ success: true });
+  }));
+
+  route.get("/driver-bank-account", auth, guard(async (c) => {
+    const { org, driverId, ids } = await me(c);
+    return c.json({ data: await readOwnAccount(org, driverId, ids) });
+  }));
+
+  route.put("/driver-bank-account", auth, guard(async (c) => {
+    const who = await me(c);
+    const userId = String((c.get("rbacUser") as { userId: string }).userId);
+    await saveOwnAccount({ ...who, userId }, (await c.req.json().catch(() => ({}))) as Row);
+    return c.json({ data: await readOwnAccount(who.org, who.driverId, who.ids) });
   }));
 }

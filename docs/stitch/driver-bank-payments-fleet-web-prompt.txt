@@ -42,7 +42,7 @@ Footer right: secondary "Cancel", primary "Save".
 SCREEN 2: PAYMENT PANEL, MONEY IN, SUGGESTED
 Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. Desktop, 1440px wide, light mode, tall enough to show everything, no inner scrolling. No people, no generated pictures.
 Right side panel 560px wide, white, 28px left corners, 32px padding, over the Bank & Cards page dimmed behind a soft blurred ink scrim. A secondary "Close" button at its top right. Top: 13px slate "Tue 22 Dec · Main account ••4821", then the bank's words "Transfer from A Campbell" 22px bold, then a big emerald "+J$3,000.00" 36px, and an indigo chip "Suggested" with a sparkle icon.
-A lavender 16px rounded panel: a 48px violet-pink avatar "AC", heading "Payment from Andre Campbell". Three small neutral chips in a row: "Same amount", "Name on the transfer", "Said they sent it Mon 21 Dec". Then two rows with a hairline between: "Mon 7 – Sun 13 Dec" J$2,000.00 with an emerald chip "Paid off"; "Mon 14 – Sun 20 Dec" J$1,000.00 with an amber chip "J$1,351.89 left". Last row bold: "Total" J$3,000.00.
+A lavender 16px rounded panel: a 48px violet-pink avatar "AC", heading "Payment from Andre Campbell". Three small neutral chips in a row: "Same amount", "Name on the transfer", "Said they sent it Mon 21 Dec". Then two rows with a hairline between: "Mon 7 – Sun 13 Dec" J$2,000.00 with an emerald chip "Paid off"; "Mon 14 – Sun 20 Dec" J$1,000.00 with an amber chip "J$1,450.75 left". Last row bold: "Total" J$3,000.00.
 Buttons under it: full-width primary "Confirm"; then two secondary buttons side by side "Change weeks" and "Not this one".
 Below, small heading "Also matches" and one compact row: avatar TB, "Tanya Brown, owes J$3,000.00", neutral chip "Only the amount matches", and a small secondary button "Link this".
 
@@ -61,8 +61,8 @@ SCREEN 4: A DRIVER PAID ME, LOG IT NOW
 Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. Desktop, 1440px wide, light mode, tall enough to show everything, no inner scrolling. No people, no generated pictures.
 The payment panel is dimmed behind a soft blurred ink scrim. Centred white pop-up 680px wide, 28px rounded, 32px padding. Top left a 48px soft emerald circle with an arrow-down-left icon, title "A driver paid me", 13px slate "+J$5,000.00 · Tue 22 Dec". A 44px round X top right.
 Field "Driver": a 56px select showing avatar AC and "Andre Campbell", with "Owes J$4,351.89" at its right in amber.
-Small heading "Which weeks". Two rows, each with the week at the left, "owes J$…" in 13px slate under it, and a 160px wide money input at the right: "Mon 7 – Sun 13 Dec", owes J$2,000.00, input J$ 2,000.00; "Mon 14 – Sun 20 Dec", owes J$2,351.89, input J$ 2,351.89.
-A sky-tinted row with a piggy bank outline icon: "Kept for the next week" and at the right "J$648.11" bold, with a small round (i) button.
+Small heading "Which weeks". Two rows, each with the week at the left, "owes J$…" in 13px slate under it, and a 160px wide money input at the right: "Mon 7 – Sun 13 Dec", owes J$2,000.00, input J$ 2,000.00; "Mon 14 – Sun 20 Dec", owes J$2,450.75, input J$ 2,450.75.
+A sky-tinted row with a piggy bank outline icon: "Kept for the next week" and at the right "J$549.25" bold, with a small round (i) button.
 A total bar: "Left over" and "J$0.00" in emerald with a tick.
 Footer right: secondary "Cancel", primary "Log it and link".
 
@@ -81,7 +81,7 @@ Each row's buttons: "Find it" and "Open week", both secondary. No primary button
 SCREEN 6: CHECK PAYMENT
 Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. Desktop, 1440px wide, light mode, tall enough to show everything, no inner scrolling. No people, no generated pictures.
 Week Reconciliation page (Money underlined) with a table of drivers and what they owe, dimmed behind a soft blurred ink scrim. Centred white pop-up 760px wide, 28px rounded, 32px padding. Top left avatar AC 56px, title "Check payment", 15px slate "Andre Campbell says they sent this on Mon 21 Dec". 44px round X top right.
-Two columns. Left: a big "J$2,351.89" 36px extra bold; rows "Week" Mon 14 – Sun 20 Dec; "Owes now" J$2,351.89; "Reference" ANDRE47; "Into" Main account ••4821. Right: a light grey #eef0f5 16px rounded picture box 220px tall with a receipt outline icon and the words "Bank receipt", and a small secondary button "Open photo" under it.
+Two columns. Left: a big "J$2,450.75" 36px extra bold; rows "Week" Mon 14 – Sun 20 Dec; "Owes now" J$2,450.75; "Reference" ANDRE47; "Into" Main account ••4821. Right: a light grey #eef0f5 16px rounded picture box 220px tall with a receipt outline icon and the words "Bank receipt", and a small secondary button "Open photo" under it.
 A slim sky-tinted line with a phone outline icon: "Look in your bank app first."
 Footer: at the left a secondary button with a rose border and rose text "Not received"; at the right primary "Money received".
 

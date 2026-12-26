@@ -20,6 +20,7 @@ import {
   settlementPeriodOpenMessage,
 } from '../../utils/settlementPeriodGate';
 import { isPeriodFrozenError } from '../../services/settlementCommandsApi';
+import { DriverPayTo, useDriverPayTo } from './DriverPayTo';
 
 export type RecordPayoutSavePayload = {
   amount: number;
@@ -35,6 +36,7 @@ interface RecordPayoutModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSave: (payload: RecordPayoutSavePayload) => Promise<void>;
+  driverId: string;
   driverName: string;
   /** Max payable = company-owes outstanding for the locked week. */
   maxAmount: number;
@@ -47,6 +49,7 @@ export function RecordPayoutModal({
   isOpen,
   onClose,
   onSave,
+  driverId,
   driverName,
   maxAmount,
   workPeriodStart,
@@ -61,6 +64,10 @@ export function RecordPayoutModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   /** Two steps (Stitch): the details, then the final check before anything is saved. */
   const [step, setStep] = useState<'details' | 'check'>('details');
+  const byBank = paymentMethod === 'Bank Transfer';
+  const payTo = useDriverPayTo([driverId], isOpen && byBank);
+  const account = byBank ? payTo.of(driverId)?.data : null;
+  const [checking, setChecking] = useState(false);
 
   // Reset only when the pop-up opens (or moves to another week), so a refresh of the wallet
   // totals never throws the user back to step 1 or overwrites the amount they typed.
@@ -70,7 +77,7 @@ export function RecordPayoutModal({
       openedForRef.current = null;
       return;
     }
-    const key = String(workPeriodStart ?? '');
+    const key = `${driverId}:${workPeriodStart ?? ''}`;
     if (openedForRef.current === key) return;
     openedForRef.current = key;
     setStep('details');
@@ -78,10 +85,12 @@ export function RecordPayoutModal({
     setPaymentMethod('Cash');
     setReferenceNumber('');
     setNotes('');
+    payTo.clear();
     // Round to cents so HTML max= and prefilled amount never disagree (float noise).
     const rounded = Math.round(Math.max(0, Number(maxAmount) || 0) * 100) / 100;
     setAmount(rounded > 0.005 ? rounded.toFixed(2) : '');
-  }, [isOpen, maxAmount, workPeriodStart]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- payTo.clear only empties the ticks
+  }, [isOpen, maxAmount, workPeriodStart, driverId]);
 
   // Always compare/display in cents — raw float maxAmount can be e.g. 5836.199999999.
   const cap = Math.round(Math.max(0, Number(maxAmount) || 0) * 100) / 100;
@@ -132,12 +141,25 @@ export function RecordPayoutModal({
       toast.error('Add the reference for a bank, mobile or cheque payout');
       return false;
     }
+    if (payTo.unchecked.length) {
+      toast.error('Check the new account with the driver, then tick the box');
+      return false;
+    }
     return true;
   };
 
-  const handleContinue = (e: React.FormEvent) => {
+  const handleContinue = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (validateDetails()) setStep('check');
+    if (checking || !validateDetails()) return;
+    setChecking(true);
+    try {
+      await payTo.confirm();
+      setStep('check');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't save that. Try again.");
+    } finally {
+      setChecking(false);
+    }
   };
 
   const handleConfirm = async () => {
@@ -166,6 +188,8 @@ export function RecordPayoutModal({
     } catch (err: any) {
       // Parent shows the Close Week overlay — do not also dump PERIOD_FROZEN as a toast.
       if (isPeriodFrozenError(err)) return;
+      // The driver changed their account while this was open: back to it, to be checked first.
+      if (await payTo.recheck()) setStep('details');
       toast.error(err?.message || 'Failed to save payout');
     } finally {
       setIsSubmitting(false);
@@ -197,7 +221,7 @@ export function RecordPayoutModal({
               </DialogDescription>
             </DialogHeader>
 
-            <form onSubmit={handleContinue} noValidate className="mt-5 space-y-5">
+            <form onSubmit={(e) => void handleContinue(e)} noValidate className="mt-5 space-y-5">
               <div className="flex flex-col gap-1 rounded-2xl border border-[color:var(--rfd-line)] bg-[color:var(--rfd-panel)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                 <p className="text-[15px] font-bold text-[color:var(--rfd-ink)]">{periodDisplay}</p>
                 <p className="rfd-num text-[15px] font-bold text-[color:var(--rfd-primary)]">
@@ -205,6 +229,7 @@ export function RecordPayoutModal({
                 </p>
               </div>
 
+              <div className="grid gap-5 md:grid-cols-2">
               <div>
                 <label htmlFor="payout-amount" className={fieldLabel}>Amount</label>
                 <div className="relative">
@@ -244,7 +269,11 @@ export function RecordPayoutModal({
                   <ChevronDown className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[color:var(--rfd-muted)]" aria-hidden />
                 </div>
               </div>
+              </div>
 
+              {byBank ? <DriverPayTo driverId={driverId} driverName={driverName} pay={payTo} /> : null}
+
+              <div className="grid gap-5 md:grid-cols-2">
               {needsReference && (
                 <div>
                   <label htmlFor="payout-ref" className={fieldLabel}>Reference</label>
@@ -275,6 +304,8 @@ export function RecordPayoutModal({
                 </div>
               </div>
 
+              </div>
+
               <div>
                 <label htmlFor="payout-notes" className={fieldLabel}>Notes</label>
                 <textarea
@@ -298,7 +329,7 @@ export function RecordPayoutModal({
                 </button>
                 <button
                   type="submit"
-                  disabled={isSubmitting || cap < 0.005}
+                  disabled={isSubmitting || checking || payTo.loading || cap < 0.005}
                   className="rfd-btn rfd-btn-primary w-full sm:w-auto sm:min-w-[160px]"
                 >
                   Continue
@@ -331,6 +362,12 @@ export function RecordPayoutModal({
                 <dt className="text-[color:var(--rfd-body)]">Method</dt>
                 <dd className="text-right font-semibold text-[color:var(--rfd-ink)]">{methodLabel}</dd>
               </div>
+              {account ? (
+                <div className="flex items-center justify-between gap-4 py-3.5">
+                  <dt className="text-[color:var(--rfd-body)]">Account</dt>
+                  <dd className="text-right font-semibold text-[color:var(--rfd-ink)]">{account.bankName || 'Bank'} ••{account.last4}</dd>
+                </div>
+              ) : null}
               {referenceNumber.trim() ? (
                 <div className="flex items-center justify-between gap-4 py-3.5">
                   <dt className="text-[color:var(--rfd-body)]">Reference</dt>
@@ -358,7 +395,7 @@ export function RecordPayoutModal({
             <div className="mt-5 flex flex-col gap-3">
               <button
                 type="button"
-                className="rfd-btn rfd-btn-secondary rfd-btn-sm self-start"
+                className="rfd-btn rfd-btn-secondary rfd-btn-sm !min-h-[48px] self-start md:!min-h-[44px]"
                 onClick={() => setStep('details')}
                 disabled={isSubmitting}
               >

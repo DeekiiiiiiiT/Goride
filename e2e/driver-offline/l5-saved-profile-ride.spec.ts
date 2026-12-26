@@ -157,11 +157,8 @@ test.describe('L5 saved Profile, invites, banner and ride (fleet driver)', () =>
 
     await button(driver, 'Personal Information').click();
     await expect(driver.getByRole('button', { name: 'Request Change' }).first()).toBeDisabled();
-    await driver.getByRole('tab', { name: 'Bank' }).click();
-    await expect(driver.getByTestId('bank-not-saved')).toHaveText(
-      'Bank details are not saved on this phone. Connect to see or change them.',
-    );
-    await expect(driver.getByLabel('Account Number')).toHaveCount(0);
+    // A fleet driver's account is on its own page, never in this sheet.
+    await expect(driver.getByRole('tab', { name: 'Bank' })).toHaveCount(0);
     await shot(driver, 'personal information offline', info);
   });
 
