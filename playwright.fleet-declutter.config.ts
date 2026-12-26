@@ -3,7 +3,7 @@ import base from "./playwright.fleet-fuel-check.config";
 /** Clutter text and header alerts on five Fleet screens, phone + tablet + desktop. Nothing here saves. Run: pnpm check:fleet-declutter */
 export default {
   ...base,
-  testMatch: /fleet-declutter\.spec\.ts/,
+  testMatch: /fleet-(declutter|car-circle)\.spec\.ts/,
   outputDir: "test-results/fleet-declutter",
   fullyParallel: true,
   workers: 4,

@@ -161,7 +161,7 @@ export function DashboardAssignVehicleDialog({
                       <div key={v.id} className="rfdb-car rfdb-car-current">
                         <span className="h-9 w-12 shrink-0 overflow-hidden rounded-lg bg-[var(--rfd-panel)]">
                           {v.image ? (
-                            <img src={v.image} alt="" className="h-full w-full object-cover" />
+                            <img src={v.image} alt="" className="h-full w-full bg-white object-contain" />
                           ) : (
                             <span className="flex h-full w-full items-center justify-center text-[var(--rfd-muted)]">
                               <Car className="h-5 w-5" aria-hidden="true" />
@@ -198,7 +198,7 @@ export function DashboardAssignVehicleDialog({
                     >
                       <span className="h-9 w-12 shrink-0 overflow-hidden rounded-lg bg-[var(--rfd-panel)]">
                         {v.image ? (
-                          <img src={v.image} alt="" className="h-full w-full object-cover" />
+                          <img src={v.image} alt="" className="h-full w-full bg-white object-contain" />
                         ) : (
                           <span className="flex h-full w-full items-center justify-center text-[var(--rfd-muted)]">
                             <Car className="h-5 w-5" aria-hidden="true" />
