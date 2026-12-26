@@ -142,12 +142,12 @@ SELECT pg_temp.settle('dbp-ana');
 SELECT pg_temp.must(pg_temp.refused(format($q$SELECT pg_temp.go('use_kept', '{"paymentId":"%s","week":"2026-12-14","amountMinor":30000,"seenKeptMinor":54925}')$q$, (SELECT r ->> 'paymentId' FROM t_pay WHERE n = 2)), 'KEPT_CHANGED'), 'kept money is used once');
 SELECT pg_temp.must(pg_temp.refused(format($q$SELECT pg_temp.go('give_back', '{"paymentId":"%s","lineId":"%s","seenKeptMinor":24925}')$q$, (SELECT r ->> 'paymentId' FROM t_pay WHERE n = 2), pg_temp.lid(8)), 'OVER_KEPT'), 'never more back than is kept');
 SELECT pg_temp.go('give_back', format('{"paymentId":"%s","lineId":"%s","seenKeptMinor":24925}', (SELECT r ->> 'paymentId' FROM t_pay WHERE n = 2), pg_temp.lid(7))::jsonb);
-SELECT pg_temp.must(pg_temp.refused(format($q$SELECT pg_temp.go('give_back', '{"paymentId":"%s","amountMinor":100,"seenKeptMinor":14811,"reason":""}')$q$, (SELECT r ->> 'paymentId' FROM t_pay WHERE n = 2)), 'REASON_REQUIRED'), 'cash back needs a reason');
-SELECT pg_temp.go('give_back', format('{"paymentId":"%s","amountMinor":14811,"seenKeptMinor":14811,"reason":"handed over cash"}', (SELECT r ->> 'paymentId' FROM t_pay WHERE n = 2))::jsonb);
+SELECT pg_temp.must(pg_temp.refused(format($q$SELECT pg_temp.go('give_back', '{"paymentId":"%s","amountMinor":100,"seenKeptMinor":4925,"reason":""}')$q$, (SELECT r ->> 'paymentId' FROM t_pay WHERE n = 2)), 'REASON_REQUIRED'), 'cash back needs a reason');
+SELECT pg_temp.go('give_back', format('{"paymentId":"%s","amountMinor":4925,"seenKeptMinor":4925,"reason":"handed over cash"}', (SELECT r ->> 'paymentId' FROM t_pay WHERE n = 2))::jsonb);
 SET CONSTRAINTS ALL IMMEDIATE; SET CONSTRAINTS ALL DEFERRED;
 SELECT pg_temp.must((SELECT kept_minor = 0 AND returned_minor = 24925 FROM fleet.driver_payments WHERE id = (SELECT (r ->> 'paymentId')::uuid FROM t_pay WHERE n = 2)), 'nothing is left to use');
 SELECT pg_temp.go('unlink_line', format('{"lineId":"%s"}', pg_temp.lid(7))::jsonb);
-SELECT pg_temp.must((SELECT kept_minor = 20000 AND returned_minor = 14811 FROM fleet.driver_payments WHERE id = (SELECT (r ->> 'paymentId')::uuid FROM t_pay WHERE n = 2)), 'unlinking a return puts it back in kept');
+SELECT pg_temp.must((SELECT kept_minor = 20000 AND returned_minor = 4925 FROM fleet.driver_payments WHERE id = (SELECT (r ->> 'paymentId')::uuid FROM t_pay WHERE n = 2)), 'unlinking a return puts it back in kept');
 
 SELECT pg_temp.go('give_back', format('{"paymentId":"%s","lineId":"%s","seenKeptMinor":20000}', (SELECT r ->> 'paymentId' FROM t_pay WHERE n = 2), pg_temp.lid(13))::jsonb);
 SELECT pg_temp.go('give_back', format('{"paymentId":"%s","lineId":"%s","seenKeptMinor":15000}', (SELECT r ->> 'paymentId' FROM t_pay WHERE n = 2), pg_temp.lid(14))::jsonb);
