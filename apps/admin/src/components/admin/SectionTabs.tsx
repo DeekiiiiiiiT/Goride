@@ -10,9 +10,14 @@ export function SectionTabs({ label, tabs, open, onOpen }: { label: string; tabs
   const row = useRef<HTMLElement>(null);
   const counts = tabs.map((tab) => tab.waiting ?? 0).join();
   useEffect(() => {
-    const nav = row.current;
-    const on = nav?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (nav && on) nav.scrollLeft = on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2;
+    const show = () => {
+      const nav = row.current;
+      const on = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+      if (nav && on) nav.scrollLeft = on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2;
+    };
+    show();
+    // The letters are wider once the font has arrived, which would leave the last tab cut off.
+    void document.fonts?.ready.then(show);
   }, [open, counts]);
   return (
     <nav ref={row} className="pm-nav" aria-label={label}>

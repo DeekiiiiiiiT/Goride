@@ -24,6 +24,10 @@ export async function healthy(page: Page, scope = ".pm") {
       if (r.width && (r.height < min - 0.5 || r.width < min - 0.5)) out.push(`small: ${e.getAttribute("aria-label") || e.textContent} ${Math.round(r.width)}x${Math.round(r.height)}`);
       if (r.width && e.scrollWidth > e.clientWidth + 1) out.push(`cut off: ${e.textContent}`);
     }
+    const other = window.innerWidth < 768 ? ".pm .pm-notphone" : ".pm .pr-onlyphone";
+    for (const e of document.querySelectorAll<HTMLElement>(other)) if (e.checkVisibility()) out.push(`for the other screen size: ${e.textContent}`);
+    const tab = document.querySelector('.pm-nav [aria-current="page"]')?.getBoundingClientRect();
+    if (tab && (tab.left < -1 || tab.right > window.innerWidth + 1)) out.push("the open tab is cut off");
     for (const i of root.querySelectorAll("img")) if (i.checkVisibility() && (!i.complete || !i.naturalWidth)) out.push(`picture missing: ${i.src}`);
     return out;
   }, { scope, min });

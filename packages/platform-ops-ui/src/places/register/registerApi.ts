@@ -1,6 +1,6 @@
 import { rememberPictures } from "../look/placeIcons";
 import { placesSend, type Taxonomy } from "../placesApi";
-import type { RegisterRow } from "./registerFormat";
+import { rememberCountries, type RegisterRow } from "./registerFormat";
 
 export type RegisterSummary = {
   total: number;
@@ -137,7 +137,7 @@ export async function exportPlaces(apiBase: string, getToken: () => Promise<stri
 }
 
 export function loadTaxonomy(apiBase: string, getToken: () => Promise<string | null>) {
-  return placesSend<Taxonomy>(apiBase, getToken, "/admin/taxonomy").then(rememberPictures);
+  return placesSend<Taxonomy>(apiBase, getToken, "/admin/taxonomy").then((lists) => { rememberCountries(lists.countries); return rememberPictures(lists); });
 }
 
 export type NearPlace = { id: string; name: string; place_type: string; status: string; distance_m: number; lat: number; lng: number };

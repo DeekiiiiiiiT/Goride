@@ -72,9 +72,9 @@ describe("icons", () => {
   it("ships no unused picture", () => {
     const used = new Set([...Object.values(PICTURES).flatMap((names) => names.split(" ")), ...[...Object.values(PLACE_ICONS), KIND_ICON, WORK_ICON, AREA_ICON, PIN_ICON].flatMap((set): string[] => Object.values(set))]);
     const files = readdirSync(new URL("apps/admin/public/icons/places/", repo)).filter((f) => f.endsWith(".svg")).map((f) => f.slice(0, -4));
-    // Dominion's Service schedules draws from the same folder.
-    const schedules = new URL("apps/admin/src/components/admin/maintenance-master/schedules/", repo);
-    const code = readdirSync(schedules).filter((f) => /\.tsx?$/.test(f) && !f.includes(".test.")).map((f) => readFileSync(new URL(f, schedules), "utf8")).join("\n");
+    // Dominion's Service schedules, Routes and Countries draw from the same folder.
+    const pages = ["maintenance-master/schedules/", "routes/", "countries/"].map((dir) => new URL(`apps/admin/src/components/admin/${dir}`, repo));
+    const code = pages.flatMap((dir) => readdirSync(dir).filter((f) => /\.tsx?$/.test(f) && !f.includes(".test.")).map((f) => readFileSync(new URL(f, dir), "utf8"))).join("\n");
     expect(files.filter((name) => !used.has(name) && !code.includes(`"${name}"`))).toEqual([]);
   });
 

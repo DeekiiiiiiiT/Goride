@@ -3,7 +3,7 @@
  * with this app's name on it. Keep the settings it reads in sync with that file. Never logs an address or a link.
  */
 /** once: the mail service drops a second email with the same words here. */
-export type Mail = { to: string; subject: string; text: string; html: string; once?: string };
+export type Mail = { to: string; subject: string; text: string; html: string; once?: string; /** The name on the email. Roam Plug Partners when left out. */ as?: string };
 /** refused = nothing went out. unknown = it may have. */
 export type Sent = "sent" | "refused" | "unknown";
 
@@ -84,7 +84,7 @@ export async function sendMail(mail: Mail): Promise<Sent> {
     console.log("[partners] email isn't set up here; nothing sent");
     return "refused";
   }
-  const sender = `${FROM_NAME} <${from}>`;
+  const sender = `${mail.as || FROM_NAME} <${from}>`;
   try {
     if (host.includes("resend.com") && pass.startsWith("re_")) {
       const res = await fetch("https://api.resend.com/emails", {

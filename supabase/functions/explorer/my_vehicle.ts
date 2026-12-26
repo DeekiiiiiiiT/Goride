@@ -9,7 +9,7 @@ import { cleanJpeg } from "./plug_things.ts";
 import { daysTo, type Done, type Due, planFor, type Rule, serviceWords, toTell } from "./service_plan.ts";
 import { oneCar, otherPaper, type Paper, readFields } from "./vehicle_papers.ts";
 
-export type Tell = (sb: SupabaseClient, userId: string, title: string, body: string, about: { kind: "service" | "papers" | "reports" | "news"; link: string }) => Promise<void>;
+export type Tell = (sb: SupabaseClient, userId: string, title: string, body: string, about: { kind: "service" | "papers" | "reports" | "news"; link: string; /** They asked for this very message, so the switch for that kind does not stop it. */ asked?: true }) => Promise<void>;
 export type VehicleDeps = {
   admin: () => SupabaseClient;
   who: (c: Context) => Promise<User>;

@@ -9,6 +9,7 @@ import { useSaved } from './saved';
 import { share } from './share';
 import { SuggestRoute, TripRow } from './trips';
 import { ShopPage } from './Shop';
+import { photoUrl } from '../live/photo';
 import { fuelSigns, useServer, type Spot } from './spots';
 import { wayTo } from './settings';
 import { read, usePackOf, useRoad } from './store';
@@ -51,7 +52,7 @@ function PlacePage({ spot, pack }: { spot: Spot; pack: Pack | null }) {
         under={spot.routes?.length ? <div className="rp-tabline" role="tablist">{([['routes', 'Routes'], ['about', 'About']] as const).map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}>{label}</button>)}</div> : null}
         foot={<><LinkBtn icon="directions" href={directions(spot, walk)}>{spot.type === 'taxi_stand' && walk ? 'Walk to the stand' : 'Directions'}</LinkBtn>{call ? <a className="rp-btn second square" aria-label={`Call ${spot.name}`} href={call}><Icon name="call" /></a> : null}</>}>
         {tab === 'routes' && spot.routes ? <><div className="rp-stack">{spot.routes.map((t) => <TripRow key={t.id} trip={t} pack={pack} from={false} card />)}</div><div style={{ marginTop: 16 }}><Btn kind="second wide" icon="add" onClick={() => sheet.show('suggest')}>Suggest a route</Btn></div></> : <>
-        <div className="rp-hero"><Tile look={look} /></div>
+        <div className={`rp-hero ${spot.photo ? 'photo' : ''}`}><Tile look={look} />{spot.photo ? <img src={photoUrl(spot.photo)} alt={spot.name} decoding="async" onError={(e) => { e.currentTarget.style.display = 'none'; }} /> : null}</div>
         <section className="rp-card" aria-label="About">
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>{open ? <><OpenChip open={open} /><span style={{ color: 'var(--app-muted)' }}>{open.more}</span></> : <b className="rp-name">{look.label}</b>}{fix ? <b className="rp-far" style={{ marginLeft: 'auto' }}>{farLabel(metresTo(fix, spot), pack?.distanceUnit)}</b> : null}</div>
           {spot.address || spot.area ? <div className="rp-line" style={{ paddingBottom: 0 }}><Icon name="location_on" /><span>{[spot.address, spot.area].filter((v, n, all) => v && !(n && all[0]?.includes(v))).join(', ')}</span></div> : null}

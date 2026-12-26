@@ -24,6 +24,10 @@ import { priceStatusFor, resolvePlugGrade } from "../_shared/priceEngineMath.ts"
 import { requirePlatformAdmin } from "../_shared/platformAdmin.ts";
 import { registerPlaceAdmin, verifyPlace } from "./place_admin.ts";
 import { registerPlacesCoverage, registerPlacesReview } from "./places_review_admin.ts";
+import { registerRoutesAdmin, Say } from "./routes_admin.ts";
+import { registerCountriesAdmin } from "./countries_admin.ts";
+import { photoFiles } from "../partners/photos.ts";
+import { sendMail } from "../partners/email.ts";
 import { attachStationToolsRoutes } from "./station_tools_admin.ts";
 import { fuelCanFrom } from "./fuel_guard.ts";
 import { cleanJpeg, readOpening, registerPlugThings } from "./plug_things.ts";
@@ -163,7 +167,7 @@ const notifyPlugUser: Tell = async (sb, userId, title, body, about) => {
   const wanted = `alert_${about.kind}`;
   const { data: who, error: whoError } = await sb.schema("explorer").from("profile").select(wanted).eq("user_id", userId).maybeSingle();
   if (whoError) throw whoError;
-  if (!who || (who as unknown as Record<string, boolean>)[wanted] === false) return;
+  if (!who || (!about.asked && (who as unknown as Record<string, boolean>)[wanted] === false)) return;
   const { error: keepError } = await sb.schema("explorer").from("notification").insert({ user_id: userId, title, body, kind: about.kind, link: about.link });
   if (keepError) throw keepError;
   const { data: subs } = await sb.schema("explorer").from("push_subscription").select("id, endpoint, p256dh, auth").eq("user_id", userId);
@@ -1006,16 +1010,47 @@ registerPriceEngineAdmin(app, {
 });
 // Gas-card programs (plan §5.8): list, add, edit, pause/resume, delete; every change keeps its reason.
 registerGasCardProgramsAdmin(app, { admin, can: fuelCan });
+const staffName = async (id: string) => {
+  const { data } = await admin().auth.admin.getUserById(id);
+  const name = data.user?.user_metadata?.full_name ?? data.user?.user_metadata?.name;
+  return typeof name === "string" && name.trim() ? name.trim() : null;
+};
+/** The old photo goes once the new one is saved. */
+async function keepStandPhoto(sb: SupabaseClient, place: string, raw: unknown): Promise<string> {
+  const photo = jpegBytes(raw);
+  if (!photo || "error" in photo) throw new Say(photo?.error || "Choose a photo", 422);
+  const db = sb.schema("places");
+  const { data: stand, error } = await db.from("place").select("attributes,place_type,origin_app").eq("id", place).maybeSingle();
+  if (error) throw error;
+  if (!stand || !["taxi_stand", "bus_terminal", "bus_stop"].includes(stand.place_type)) throw new Say("That stand is gone", 404);
+  const files = photoFiles(), key = `plug/stands/${crypto.randomUUID()}.jpg`, before = (stand.attributes as { photo_key?: string } | null)?.photo_key;
+  await files.put(key, photo.bytes, "image/jpeg");
+  const { error: saveError } = await db.from("place").update({ attributes: { ...(stand.attributes || {}), photo_key: key } }).eq("id", place);
+  if (saveError) throw saveError;
+  const { error: showError } = await db.rpc("refresh_public_place", { p_place_id: place });
+  if (showError) throw showError;
+  if (before?.startsWith("plug/stands/")) await files.remove([before]).catch(() => console.warn("[stands] old photo not removed"));
+  return key;
+}
+registerRoutesAdmin(app, { admin, can: fuelCan, tell: notifyPlugUser, nameOf: staffName, keepPhoto: keepStandPhoto });
+registerCountriesAdmin(app, {
+  admin,
+  can: fuelCan,
+  tell: notifyPlugUser,
+  email: (to, country, once) => sendMail({
+    to, as: "Roam Plug", once: `plug-country-${once}`, subject: `Roam Plug is in ${country}`,
+    text: `You asked us to tell you. Roam Plug is in ${country} now.\n\nOpen it: https://roamplug.app\n\nThis is the only email about it.`,
+    html: `<p>You asked us to tell you. Roam Plug is in ${country.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`)} now.</p><p><a href="https://roamplug.app" style="display:inline-block;padding:14px 24px;border-radius:12px;background:#1d4ed8;color:#ffffff;text-decoration:none">Open Roam Plug</a></p><p>This is the only email about it.</p>`,
+  }),
+  // deno-lint-ignore no-explicit-any
+  later: (work) => { const edge = (globalThis as any).EdgeRuntime; if (edge?.waitUntil) edge.waitUntil(work); },
+});
 // The JAA list (docs/plans/dominion-jaa.md): kept apart from Roam's own stations and prices.
 registerJaaAdmin(app, {
   admin,
   can: fuelCan,
   cron: authorizeCronOrServiceRole,
-  nameOf: async (id) => {
-    const { data } = await admin().auth.admin.getUserById(id);
-    const name = data.user?.user_metadata?.full_name ?? data.user?.user_metadata?.name;
-    return typeof name === "string" && name.trim() ? name.trim() : null;
-  },
+  nameOf: staffName,
 });
 
 if (!Deno.env.get("PLUG_USER_HASH_PEPPER")?.trim()) {
