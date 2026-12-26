@@ -1,0 +1,61 @@
+import { assertEquals } from "jsr:@std/assert@1";
+import { addMonths, planFor, serviceWords, toTell } from "./service_plan.ts";
+import { oneCar, otherPaper, readFields, standInRead } from "./vehicle_papers.ts";
+import { paperWords, phoneDay, readingFits, readPaper, readService } from "./my_vehicle.ts";
+
+const oil = { code: "oil", name: "Engine oil", km: 5000, months: 6 }, plugs = { code: "spark_plugs", name: "Spark plugs", km: 100000, months: null };
+Deno.test("a car's plan: never logged goes to the next round number, logged goes from there", () => {
+  const start = { km: 48210, on: "2026-12-25" };
+  const a = planFor([plugs, oil, { code: "x", name: "As needed", km: null, months: null }], [], start, 48210, "2026-12-25");
+  assertEquals(a.map((i) => [i.code, i.dueKm, i.dueOn, i.leftKm, i.state]), [["oil", 50000, "2027-06-25", 1790, "ok"], ["spark_plugs", 100000, null, 51790, "ok"]]);
+  const b = planFor([oil], [{ jobs: ["oil", "air"], on: "2027-01-10", km: 49000 }, { jobs: ["oil"], on: "2026-12-30", km: 48500 }], start, 53600, "2027-02-01")[0];
+  assertEquals([b.lastOn, b.lastKm, b.dueKm, b.leftKm, b.state], ["2027-01-10", 49000, 54000, 400, "soon"]);
+  assertEquals(planFor([oil], [], start, 50216, "2027-01-01")[0].state, "late");
+  assertEquals(planFor([oil], [{ jobs: ["oil"], on: "2027-01-10", km: null }], start, 60000, "2027-01-11")[0].dueKm, null);
+  const guess = planFor([oil], [{ jobs: ["oil"], on: "2027-01-10", km: null, about: 59000 }], start, 60000, "2027-01-11")[0];
+  assertEquals([guess.dueKm, guess.lastKm], [59000 + oil.km!, null]);
+  assertEquals(addMonths("2026-08-31", 6), "2027-02-28");
+});
+Deno.test("each due point is told once when near and once when late", () => {
+  const near = planFor([oil], [], { km: 48210, on: "2026-12-25" }, 49600, "2027-01-01"), one = toTell(near, {});
+  assertEquals([one.items.length, toTell(near, one.told).items.length], [1, 0]);
+  assertEquals(toTell(planFor([oil], [], { km: 48210, on: "2026-12-25" }, 50001, "2027-01-01"), one.told).items.length, 1);
+  assertEquals(serviceWords([{ ...near[0] }, { ...near[0], name: "Oil filter" }, { ...near[0], name: "Tyres" }]), { title: "Service due soon", body: "Engine oil, Oil filter and 1 more" });
+});
+Deno.test("what a scan becomes, and which paper it was", () => {
+  const raw = { plate: "1234 ab", make: "TOYOTA", model: "ROOMY", year: 2020, colorAsWritten: "WHITE", chassis: "m900a-0412207", expiryDate: "2027-08-06", certificateNumber: "C1", ownerName: "never", trn: "never" };
+  const r = readFields(raw);
+  assertEquals(r.fields, { plate: "1234 AB", make: "Toyota", model: "Roomy", year: "2020", color: "White", chassis: "M900A-0412207", ends: "2027-08-06" });
+  assertEquals([r.check, JSON.stringify(r).includes("never")], [[], false]);
+  assertEquals(readFields({ make: "BMW", model: "CR-V", chassis: "M90" }, ["expiryDate"]).check, ["plate", "year", "ends", "chassis"]);
+  assertEquals([otherPaper("registration", raw), otherPaper("fitness", raw), otherPaper("fitness", { mvid: "1" }), otherPaper("fitness", {})], ["fitness", null, "registration", null]);
+});
+Deno.test("both papers make one car, or say why not", () => {
+  const f = { plate: "1234 AB", make: "Toyota", model: "Roomy", year: "2020", color: "White", chassis: "M900A-0412207", ends: "2027-08-06" };
+  const a = { typed: null, read: { fields: f } }, b = { typed: {}, read: { fields: { ...f, color: "", ends: "2027-02-27", chassis: "M900A0412207" }, engine: "1KR" } };
+  const car = oneCar(a, b, 2026);
+  assertEquals("make" in car && [car.fitness_ends, car.registration_ends, car.color, car.engine], ["2027-08-06", "2027-02-27", "White", "1KR"]);
+  assertEquals(oneCar(a, { typed: { chassis: "NZE161-1" }, read: b.read }, 2026), { error: "These are for two different cars", code: "two_cars" });
+  assertEquals(oneCar({ typed: { ends: "2027-13-40" }, read: { fields: f } }, b, 2026), { error: "Say when the fitness ends" });
+  assertEquals(oneCar(a, { typed: { year: "1890" }, read: b.read }, 2026), { error: "Check the year" });
+});
+Deno.test("what is sent is checked", () => {
+  const day = "2026-12-25";
+  assertEquals(readService({ jobs: ["oil", "oil", "tires"], doneOn: day, odometer: "48,210", cost: "" }, day), "Check the odometer");
+  assertEquals(readService({ jobs: ["oil", "oil"], doneOn: day, odometer: 48210, cost: 0, doneBy: "me", shop: "x" }, day), { jobs: ["oil"], name: null, odometer: 48210, done_on: day, done_by: "me", shop: null, cost: 0 });
+  assertEquals([readService({ doneOn: day }, day), readService({ jobs: ["oil"], doneOn: "2026-12-26" }, day), readService({ jobs: ["oil"], doneOn: day, cost: -1 }, day)], ["Choose what was done", "Check the date", "Check the cost"]);
+  assertEquals(readPaper({ kind: "fitness", dueOn: day, remindDays: [0, 30, 30, 5] }), { kind: "fitness", label: null, due_on: day, remind_days: [30, 0] });
+  assertEquals([readPaper({ kind: "other", dueOn: day }), readPaper({ kind: "licence" }), readPaper({ kind: "service", dueOn: day })], ["Say what it's called", "Say when it ends", "Choose which paper"]);
+  assertEquals([readingFits(5, 10, null), readingFits(15, 10, 12), readingFits(11, 10, 12)], ["That's less than your last one, 10 km", "That's more than the one after it, 12 km", null]);
+  assertEquals([paperWords({ kind: "fitness", label: null, due_on: "2027-01-01" }, day).title, paperWords({ kind: "other", label: "Badge", due_on: day }, day).title, paperWords({ kind: "licence", label: null, due_on: "2026-12-24" }, day).title], ["Your fitness ends in 7 days", "Badge ends today", "Your driver's licence has ended"]);
+});
+Deno.test("the pretend reader only reads what was written for it", () => {
+  assertEquals([standInRead(new TextEncoder().encode('xxROAMPAPER{"plate":"1"}')), standInRead(new Uint8Array([1, 2]))], [{ plate: "1" }, {}]);
+});
+
+Deno.test("the phone's own day counts, within a day of ours", () => {
+  // 8 in the evening in Jamaica is already tomorrow on the server.
+  assertEquals(phoneDay("2026-12-25", "2026-12-26"), "2026-12-25");
+  assertEquals(phoneDay("2026-12-27", "2026-12-26"), "2026-12-27");
+  assertEquals([undefined, "", "soon", "2026-12-24", "2027-01-01"].map((said) => phoneDay(said, "2026-12-26")), Array(5).fill("2026-12-26"));
+});

@@ -79,7 +79,8 @@ async function deletePlugCrowdData(admin: SupabaseClient, userId: string, pepper
   const userHash = await hashExplorerUser(userId, pepper);
   const places = admin.schema("places");
   const { data: evidence } = await places.from("place_evidence").select("photo_path").eq("user_hash", userHash);
-  const photos = (evidence || [])
+  const { data: receipts } = await admin.schema("explorer").from("service_log").select("receipt_path").eq("user_id", userId).not("receipt_path", "is", null);
+  const photos = [...(evidence || []), ...(receipts || []).map((r: { receipt_path?: string | null }) => ({ photo_path: r.receipt_path }))]
     .map((r: { photo_path?: string | null }) => r.photo_path || "")
     .filter(Boolean);
   if (photos.length) {

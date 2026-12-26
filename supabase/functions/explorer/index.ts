@@ -24,8 +24,19 @@ import { priceStatusFor, resolvePlugGrade } from "../_shared/priceEngineMath.ts"
 import { requirePlatformAdmin } from "../_shared/platformAdmin.ts";
 import { registerPlaceAdmin, verifyPlace } from "./place_admin.ts";
 import { registerPlacesCoverage, registerPlacesReview } from "./places_review_admin.ts";
+import { registerRoutesAdmin, Say } from "./routes_admin.ts";
+import { registerCountriesAdmin } from "./countries_admin.ts";
+import { photoFiles } from "../partners/photos.ts";
+import { sendMail } from "../partners/email.ts";
 import { attachStationToolsRoutes } from "./station_tools_admin.ts";
 import { fuelCanFrom } from "./fuel_guard.ts";
+import { cleanJpeg, readOpening, registerPlugThings } from "./plug_things.ts";
+import { countryAt, NO_COUNTRY } from "../_shared/country.ts";
+import { NOT_YOURS, ownVehicle, removeVehicle, splitVehicles } from "./garage_vehicle.ts";
+import { isId, registerMyVehicle, type Tell, tellService } from "./my_vehicle.ts";
+import { registerMyAccount } from "./my_account.ts";
+import { plugReader } from "./vehicle_papers.ts";
+import { buildProductionDocumentReadDeps } from "../_fleet-server/vehicle_document_read_runtime.ts";
 import { attachStationCheckRoutes } from "./station_checks_admin.ts";
 import { fetchUserRoleNames } from "../_shared/rbacQuery.ts";
 import { logAdminAction } from "../_shared/auditLog.ts";
@@ -34,7 +45,7 @@ import { registerPriceEngineAdmin } from "./price_engine_admin.ts";
 import { registerGasCardProgramsAdmin } from "./gas_card_programs_admin.ts";
 import { registerJaaAdmin } from "./jaa_admin.ts";
 import { authorizeCronOrServiceRole } from "../_shared/authorizeCronOrServiceRole.ts";
-import { serviceKey } from "../_shared/serviceKey.ts";
+import { isLocalSupabaseStack, serviceKey } from "../_shared/serviceKey.ts";
 import { deleteOwnAccount } from "../_shared/accountDeletion.ts";
 import {
   buildExplorerPhotoKey,
@@ -42,6 +53,7 @@ import {
   isExplorerPhotoOnR2,
   isR2ExplorerPhotosEnabled,
   putExplorerPhoto,
+  removeExplorerPhotos,
   signExplorerPhotoUrl,
 } from "./explorer_photo_storage.ts";
 
@@ -150,8 +162,14 @@ async function careFor(sb: SupabaseClient, userId: string, vehicleId: string, li
   });
 }
 
-async function notifyPlugUser(sb: SupabaseClient, userId: string, title: string, body: string) {
-  await sb.schema("explorer").from("notification").insert({ user_id: userId, title, body });
+/** One alert, in the app and on the phone, unless the person turned that kind off. */
+const notifyPlugUser: Tell = async (sb, userId, title, body, about) => {
+  const wanted = `alert_${about.kind}`;
+  const { data: who, error: whoError } = await sb.schema("explorer").from("profile").select(wanted).eq("user_id", userId).maybeSingle();
+  if (whoError) throw whoError;
+  if (!who || (!about.asked && (who as unknown as Record<string, boolean>)[wanted] === false)) return;
+  const { error: keepError } = await sb.schema("explorer").from("notification").insert({ user_id: userId, title, body, kind: about.kind, link: about.link });
+  if (keepError) throw keepError;
   const { data: subs } = await sb.schema("explorer").from("push_subscription").select("id, endpoint, p256dh, auth").eq("user_id", userId);
   const publicKey = Deno.env.get("VAPID_PUBLIC_KEY");
   const privateKey = Deno.env.get("VAPID_PRIVATE_KEY");
@@ -162,7 +180,7 @@ async function notifyPlugUser(sb: SupabaseClient, userId: string, title: string,
     try {
       await webpush.sendNotification(
         { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
-        JSON.stringify({ title, body, url: "/#/inbox" }),
+        JSON.stringify({ title, body, url: `/#${about.link}` }),
       );
     } catch (err) {
       const statusCode = (err as { statusCode?: number }).statusCode;
@@ -171,33 +189,12 @@ async function notifyPlugUser(sb: SupabaseClient, userId: string, title: string,
       }
     }
   }
-}
+};
 
-async function syncServiceReminder(sb: SupabaseClient, userId: string, vehicleId: string, care: FillCare) {
-  const dueOn = care.dueOn ? care.dueOn.slice(0, 10) : null;
-  const { data: existing } = await sb.schema("explorer").from("reminder").select("id, notified_at, due_on").eq("user_id", userId).eq("vehicle_id", vehicleId).eq("kind", "service").order("created_at", { ascending: false }).limit(1);
-  const row = existing?.[0] as { id: string; notified_at: string | null; due_on: string | null } | undefined;
-  const previousDue = row?.due_on ? String(row.due_on).slice(0, 10) : null;
-  const dayMoved = Boolean(dueOn) && dueOn !== previousDue;
-  const dueNow = care.status === "due_soon" || care.status === "overdue";
-  const shouldAlertDue = dueNow && !row?.notified_at;
-  const shouldNotify = shouldAlertDue || (dayMoved && !dueNow);
-  const notifiedAt = shouldAlertDue ? new Date().toISOString() : dueNow ? row?.notified_at || null : null;
-  if (row) {
-    await sb.schema("explorer").from("reminder").update({ due_on: dueOn, notified_at: notifiedAt }).eq("id", row.id);
-  } else {
-    await sb.schema("explorer").from("reminder").insert({
-      user_id: userId,
-      vehicle_id: vehicleId,
-      kind: "service",
-      due_on: dueOn,
-      notified_at: notifiedAt,
-    });
-  }
-  if (shouldNotify && dueOn) {
-    const title = shouldAlertDue ? "Service is coming due" : "Next service moved";
-    await notifyPlugUser(sb, userId, title, `Next service ${dueOn}.`);
-  }
+function metresBetween(aLat: number, aLng: number, bLat: number, bLng: number): number {
+  const rad = (v: number) => (v * Math.PI) / 180;
+  const h = Math.sin(rad(bLat - aLat) / 2) ** 2 + Math.cos(rad(aLat)) * Math.cos(rad(bLat)) * Math.sin(rad(bLng - aLng) / 2) ** 2;
+  return 2 * 6_371_000 * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
 async function hitLimit(sb: SupabaseClient, userId: string, action: string, max: number): Promise<boolean> {
@@ -290,8 +287,7 @@ app.get("/care", async (c) => {
     const user = await requireExplorer(c);
     const vehicleId = c.req.query("vehicleId") || "";
     const sb = admin();
-    const { data: vehicle } = await sb.schema("explorer").from("user_vehicle").select("id").eq("id", vehicleId).eq("user_id", user.id).maybeSingle();
-    if (!vehicle) return c.json({ error: "That vehicle is not in your garage" }, 404);
+    if (!(await ownVehicle(sb, user.id, vehicleId))) return c.json(NOT_YOURS, 404);
     const { data: lastFill } = await sb.schema("explorer").from("fuel_log").select("litres").eq("user_id", user.id).eq("vehicle_id", vehicleId).order("created_at", { ascending: false }).limit(1);
     const litres = lastFill?.[0]?.litres == null ? null : Number(lastFill[0].litres);
     return c.json(await careFor(sb, user.id, vehicleId, litres));
@@ -354,53 +350,11 @@ app.get("/garage", async (c) => {
   try {
     const user = await requireExplorer(c);
     const sb = admin();
-    const { data, error } = await sb.schema("explorer").from("user_vehicle").select("*").eq("user_id", user.id).order("created_at");
+    const { data, error } = await sb.schema("explorer").from("user_vehicle").select("*").eq("user_id", user.id).is("removed_at", null).order("created_at");
     if (error) throw error;
     return c.json({ vehicles: data || [] });
   } catch (err) {
     return c.json({ error: err instanceof Error ? err.message : "Could not load garage" }, 400);
-  }
-});
-
-app.post("/vehicles", async (c) => {
-  try {
-    const user = await requireExplorer(c);
-    const body = await c.req.json();
-    const sb = admin();
-    await ensureProfile(sb, user);
-    if (!(await allow(sb, user.id, "plug.garage"))) return c.json({ error: "Garage is turned off" }, 403);
-    let pendingId: string | null = null;
-    if (!body.catalogVariantId) {
-      const { data: pending, error } = await sb.schema("explorer").from("pending_catalog_request").insert({
-        user_id: user.id,
-        make: body.make || "Unknown",
-        model: body.model || null,
-        year: body.year || null,
-        note: body.note || null,
-      }).select("id").single();
-      if (error) throw error;
-      pendingId = pending.id;
-    }
-    const { data, error } = await sb.schema("explorer").from("user_vehicle").insert({
-      user_id: user.id,
-      catalog_variant_id: body.catalogVariantId || null,
-      pending_request_id: pendingId,
-      year: body.year || null,
-      nickname: body.nickname || null,
-      starting_odometer: body.startingOdometer ?? null,
-    }).select("*").single();
-    if (error) throw error;
-    if (body.startingOdometer != null) {
-      await sb.schema("explorer").from("odometer_reading").insert({
-        user_id: user.id,
-        vehicle_id: data.id,
-        reading: body.startingOdometer,
-        source: "start",
-      });
-    }
-    return c.json({ vehicle: data });
-  } catch (err) {
-    return c.json({ error: err instanceof Error ? err.message : "Could not add vehicle" }, 400);
   }
 });
 
@@ -413,16 +367,27 @@ app.post("/fuel-logs", async (c) => {
     if (!(await allow(sb, user.id, "plug.fuel_log"))) return c.json({ error: "Fuel logging is turned off" }, 403);
     if (!(await hitLimit(sb, user.id, "fuel", 30))) return c.json({ error: "Too many fuel logs this hour" }, 429);
 
-    const { data: vehicle } = await sb.schema("explorer").from("user_vehicle").select("id, catalog_variant_id").eq("id", body.vehicleId).eq("user_id", user.id).maybeSingle();
-    if (!vehicle) return c.json({ error: "That vehicle is not in your garage" }, 404);
+    const vehicle = await ownVehicle(sb, user.id, body.vehicleId);
+    if (!vehicle) return c.json(NOT_YOURS, 404);
+    // Sent before, and the phone never heard back: it counts once.
+    if (typeof body.clientId === "string") {
+      const { data: had, error: hadError } = await sb.schema("explorer").from("fuel_log").select("id,created_at,station_id,odometer").match({ user_id: user.id, client_id: body.clientId }).maybeSingle();
+      if (hadError) throw hadError;
+      if (had) return c.json({ id: had.id, createdAt: had.created_at, stationId: had.station_id, odometer: Number(had.odometer), again: true });
+    }
+    // Filled with no signal, sent later: it keeps the time it happened, up to a week back.
+    const said = Date.parse(String(body.filledAt || "")), nowMs = Date.now();
+    const filledAt = new Date(Number.isFinite(said) && said < nowMs && said > nowMs - 7 * 86_400_000 ? said : nowMs).toISOString();
 
-    const { data: last } = await sb.schema("explorer").from("odometer_reading").select("reading").eq("vehicle_id", body.vehicleId).order("recorded_at", { ascending: false }).limit(1);
+    const { data: last } = await sb.schema("explorer").from("odometer_reading").select("reading").eq("vehicle_id", body.vehicleId).lt("recorded_at", filledAt).order("recorded_at", { ascending: false }).limit(1);
+    const { data: after } = await sb.schema("explorer").from("odometer_reading").select("reading").eq("vehicle_id", body.vehicleId).gt("recorded_at", filledAt).order("recorded_at").limit(1);
     const previous = Number(last?.[0]?.reading);
     const issues = assessFillPlausibility({
       amount: Number(body.amount),
       liters: Number(body.litres),
       odometer: Number(body.odometer),
       previousOdometer: Number.isFinite(previous) ? previous : null,
+      nextOdometer: after?.[0] ? Number(after[0].reading) : null,
       confirmed: Boolean(body.confirmed),
     });
     const blocking = issues.filter((issue) => issue.severity === "block" || (issue.severity === "confirm" && !body.confirmed));
@@ -430,12 +395,12 @@ app.post("/fuel-logs", async (c) => {
 
     const lat = Number(body.lat);
     const lng = Number(body.lng);
-    const { data: prior } = await sb.schema("explorer").from("fuel_log").select("lat,lng,created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(1);
+    const { data: prior } = await sb.schema("explorer").from("fuel_log").select("lat,lng,created_at").eq("user_id", user.id).lt("created_at", filledAt).order("created_at", { ascending: false }).limit(1);
     const prevPin = prior?.[0] as { lat?: number; lng?: number; created_at?: string } | undefined;
     if (prevPin?.lat && prevPin.lng && Number.isFinite(lat) && Number.isFinite(lng)) {
       if (impossibleTravel(
         { lat: prevPin.lat, lng: prevPin.lng, at: prevPin.created_at || new Date().toISOString() },
-        { lat, lng, at: new Date().toISOString() },
+        { lat, lng, at: filledAt },
       )) {
         return c.json({ error: "That pin is too far from your last fuel-up to be the same trip" }, 422);
       }
@@ -458,7 +423,7 @@ app.post("/fuel-logs", async (c) => {
         pinConfirmed: status === "learnt" ? undefined : payload.pinConfirmed !== false,
         gpsAliases: Array.isArray(payload.gpsAliases) ? payload.gpsAliases as StationProfile["gpsAliases"] : undefined,
       };
-    }).filter((station) => (station.status === "verified" || station.status === "learnt") && Number.isFinite(station.location.lat) && Number.isFinite(station.location.lng));
+    }).filter((station: StationProfile) => (station.status === "verified" || station.status === "learnt") && Number.isFinite(station.location.lat) && Number.isFinite(station.location.lng));
 
     const mocked = Boolean(body.mockLocation);
     const match = Number.isFinite(lat) && Number.isFinite(lng)
@@ -470,7 +435,12 @@ app.post("/fuel-logs", async (c) => {
     const writes = planPlugFill({ decision, price: pricePer > 0 ? "report" : "none" });
     const touched = writesTouchFleetMoney(writes.map((write) => write.table));
     if (touched.length) throw new Error("Plug fill tried to touch fleet money");
-    let stationId = decision === "confirm" || (decision === "review" && match.station) ? match.station?.id || null : null;
+    // The person said which station. Near it, that is as good as the match; far away or with no location it's only a note on their own log.
+    const chosen = typeof body.stationId === "string" ? stations.find((station) => station.id === body.stationId) || null : null;
+    const chosenNear = Boolean(chosen && Number.isFinite(lat) && Number.isFinite(lng) && metresBetween(lat, lng, chosen.location.lat, chosen.location.lng) <= 600);
+    if (chosen && chosenNear && !mocked) decision = "confirm";
+    else if (chosen) decision = "review";
+    let stationId = chosen ? chosen.id : decision === "confirm" || (decision === "review" && match.station) ? match.station?.id || null : null;
     if (!mocked && decision === "learnt" && Number.isFinite(lat) && Number.isFinite(lng)) {
       const id = crypto.randomUUID();
       const { error } = await sb.schema("places").rpc("insert_plug_learnt_station", {
@@ -500,6 +470,7 @@ app.post("/fuel-logs", async (c) => {
       mock_location: Boolean(body.mockLocation),
       station_id: stationId,
       client_id: clientId,
+      created_at: filledAt,
     }).select("id, created_at").single();
     if (logError) throw logError;
 
@@ -509,8 +480,9 @@ app.post("/fuel-logs", async (c) => {
       reading: body.odometer,
       source: "fuel",
       reference_id: log.id,
+      recorded_at: filledAt,
     });
-    if (stationId || mocked) {
+    if ((stationId && (!chosen || chosenNear)) || mocked) {
       const { error: evidenceError } = await sb.schema("places").from("place_evidence").insert({
         place_id: stationId,
         user_hash: userHash,
@@ -523,7 +495,7 @@ app.post("/fuel-logs", async (c) => {
       if (evidenceError) throw evidenceError;
     }
     let priceStatus: "checking" | "published" | "review" = "checking";
-    if (pricePer > 0 && Number(body.litres) > 0 && Number(body.amount) > 0) {
+    if ((!chosen || chosenNear) && pricePer > 0 && Number(body.litres) > 0 && Number(body.amount) > 0) {
       const locked = await lockedVehicleGrade(sb, vehicle.catalog_variant_id);
       const gradeChoice = resolvePlugGrade(locked, body.grade ? String(body.grade) : null);
       const { data: report, error: priceError } = await sb.schema("places").from("plug_price_report").insert({
@@ -537,7 +509,7 @@ app.post("/fuel-logs", async (c) => {
         amount: Number(body.amount),
         gps_accuracy_m: body.accuracyM ?? null,
         mock_location: mocked,
-        station_match: decision === "learnt" ? "new_place" : decision === "confirm" ? "auto" : "manual",
+        station_match: decision === "learnt" ? "new_place" : decision === "confirm" && (!chosen || chosen.id === match.station?.id) ? "auto" : "manual",
         reported_at: log.created_at,
       }).select("id").single();
       if (priceError) throw priceError;
@@ -545,7 +517,8 @@ app.post("/fuel-logs", async (c) => {
       priceStatus = priceStatusFor(check?.status);
     }
     const care = await careFor(sb, user.id, body.vehicleId, Number(body.litres));
-    await syncServiceReminder(sb, user.id, body.vehicleId, care);
+    let due: Awaited<ReturnType<typeof tellService>> = null;
+    try { due = await tellService(sb, notifyPlugUser, body.vehicleId, new Date().toISOString().slice(0, 10)); } catch (err) { console.error("[explorer] service alert", (err as { message?: string })?.message || "failed"); }
     return c.json({
       id: log.id,
       createdAt: log.created_at,
@@ -554,63 +527,16 @@ app.post("/fuel-logs", async (c) => {
       priceStatus,
       odometer: Number(body.odometer),
       kmPerLitre: care.kmPerLitre,
-      nextServiceOn: care.dueOn,
+      previousOdometer: Number.isFinite(previous) ? previous : null,
+      station: stationId ? stations.find((station) => station.id === stationId)?.name || null : null,
+      nextService: due ? { name: due.name, leftKm: due.leftKm, dueOn: due.dueOn, state: due.state } : null,
+      nextServiceOn: due?.dueOn ?? care.dueOn,
       serviceStatus: care.status,
       priceUpdated: priceStatus === "published",
       locationUsed: Number.isFinite(lat) && Number.isFinite(lng),
     });
   } catch (err) {
     return c.json({ error: err instanceof Error ? err.message : "Could not save fuel log" }, 400);
-  }
-});
-
-app.post("/services", async (c) => {
-  try {
-    const user = await requireExplorer(c);
-    const body = await c.req.json();
-    const sb = admin();
-    const { data, error } = await sb.schema("explorer").from("service_log").insert({
-      user_id: user.id,
-      vehicle_id: body.vehicleId,
-      op_code: body.opCode,
-      odometer: body.odometer ?? null,
-      done_on: body.doneOn,
-      done_elsewhere: Boolean(body.doneElsewhere),
-    }).select("id").single();
-    if (error) throw error;
-    if (body.odometer != null) {
-      await sb.schema("explorer").from("odometer_reading").insert({
-        user_id: user.id,
-        vehicle_id: body.vehicleId,
-        reading: body.odometer,
-        source: "service",
-        reference_id: data.id,
-      });
-    }
-    const care = await careFor(sb, user.id, body.vehicleId, null);
-    await syncServiceReminder(sb, user.id, body.vehicleId, care);
-    return c.json({ id: data.id, nextServiceOn: care.dueOn, serviceStatus: care.status });
-  } catch (err) {
-    return c.json({ error: err instanceof Error ? err.message : "Could not log service" }, 400);
-  }
-});
-
-app.post("/reminders", async (c) => {
-  try {
-    const user = await requireExplorer(c);
-    const body = await c.req.json();
-    const sb = admin();
-    const { data, error } = await sb.schema("explorer").from("reminder").insert({
-      user_id: user.id,
-      vehicle_id: body.vehicleId || null,
-      kind: body.kind,
-      due_on: body.dueOn || null,
-      due_km: body.dueKm ?? null,
-    }).select("*").single();
-    if (error) throw error;
-    return c.json({ reminder: data });
-  } catch (err) {
-    return c.json({ error: err instanceof Error ? err.message : "Could not save reminder" }, 400);
   }
 });
 
@@ -628,18 +554,33 @@ function jpegBytes(value: unknown): { bytes: Uint8Array } | { error: string } | 
   if (bin.length > 1_500_000) return { error: "That photo is too large." };
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  if (bytes[0] !== 0xff || bytes[1] !== 0xd8) return { error: "That photo could not be saved." };
-  return { bytes };
+  // The phone already leaves out where and when a photo was taken. Never trust that.
+  const clean = cleanJpeg(bytes);
+  return clean ? { bytes: clean } : { error: "That photo could not be saved." };
 }
 
 app.post("/pins", async (c) => {
   try {
     const user = await requireExplorer(c);
     const body = await c.req.json();
-    const draft = validatePlaceDraft({ name: body.name, kind: body.kind });
-    if (!draft.ok) return c.json({ error: draft.error }, 422);
     const sb = admin();
+    // The new app sends the kind of place itself. Older copies send one of eight kinds.
+    let placeType: string | null = null;
+    if (typeof body.placeType === "string") {
+      const { data: known, error } = await sb.schema("places").from("place_type").select("slug").eq("slug", body.placeType).eq("active", true).maybeSingle();
+      if (error) throw error;
+      placeType = known?.slug ?? null;
+      if (!placeType) return c.json({ error: "Choose a place type." }, 422);
+    }
+    const draft = validatePlaceDraft({ name: body.name, kind: placeType ? "mechanic" : body.kind });
+    if (!draft.ok) return c.json({ error: draft.error }, 422);
     await ensureProfile(sb, user);
+    const sentKey = typeof body.key === "string" && /^[0-9a-f-]{36}$/i.test(body.key) ? body.key : null;
+    if (sentKey) {
+      const { data: had, error } = await sb.schema("explorer").from("pin_receipt").select("place_id").match({ user_id: user.id, sent_key: sentKey }).maybeSingle();
+      if (error) throw error;
+      if (had) return c.json({ placeId: had.place_id, status: "pending" });
+    }
     if (!(await allow(sb, user.id, "plug.map_it"))) return c.json({ error: "Map It is turned off" }, 403);
     if (!(await hitLimit(sb, user.id, "pin", 20))) return c.json({ error: "Too many pins this hour" }, 429);
     const accuracy = Number(body.accuracyM);
@@ -651,8 +592,10 @@ app.post("/pins", async (c) => {
     const lng = Number(body.lng);
     const services = Array.isArray(body.services) ? body.services.map((item: unknown) => String(item).slice(0, 40)).slice(0, 20) : [];
     const hours = typeof body.hours === "string" ? body.hours.slice(0, 80) : null;
+    const opening = readOpening(body.opening);
+    const note = typeof body.note === "string" ? body.note.trim().slice(0, 300) || null : null;
     const phone = typeof body.phone === "string" ? body.phone.slice(0, 40) : null;
-    const brand = draft.kind === "fuel" && typeof body.brand === "string" ? body.brand.slice(0, 80) : null;
+    const brand = (placeType ? placeType === "gas_station" : draft.kind === "fuel") && typeof body.brand === "string" ? body.brand.slice(0, 80) : null;
     if (body.mockLocation) {
       await sb.schema("places").from("place_evidence").insert({
         user_hash: userHash,
@@ -665,7 +608,8 @@ app.post("/pins", async (c) => {
       });
       return c.json({ status: "held", suggestion: "Held for review", photo: false });
     }
-    const placeType = placeTypeForKind(draft.kind);
+    if (!(await countryAt(sb, lat, lng))) return c.json({ error: NO_COUNTRY }, 422);
+    placeType ??= placeTypeForKind(draft.kind);
     if (!placeType) return c.json({ error: "Choose a place type." }, 422);
     const { data: nearby, error: nearbyError } = await sb.schema("places").rpc("nearby", {
       p_lat: lat,
@@ -699,12 +643,14 @@ app.post("/pins", async (c) => {
         status: "pending",
         pin_state: "unchecked",
         origin_app: "roam_plug",
-        attributes: { services, hours, phone, ...(brand && !brandId ? { brand_text: brand } : {}) },
+        attributes: { services, hours, phone, ...(opening ? { opening } : {}), ...(brand && !brandId ? { brand_text: brand } : {}) },
       }).select("id").single();
       if (error) throw error;
       placeId = created.id;
       const { data: typeRow } = await sb.schema("places").from("place_type").select("default_facilities").eq("slug", placeType).maybeSingle();
-      const facilities = Array.isArray(typeRow?.default_facilities) ? typeRow.default_facilities : [];
+      // What the person ticked, when the new app asked them. Otherwise what this kind of place usually has.
+      const { data: ticked } = body.placeType && services.length ? await sb.schema("places").from("facility_type").select("slug").in("slug", services) : { data: null };
+      const facilities: string[] = body.placeType ? (ticked || []).map((row) => row.slug) : Array.isArray(typeRow?.default_facilities) ? typeRow.default_facilities : [];
       if (facilities.length) {
         const { error: facilityError } = await sb.schema("places").from("place_facility").insert(
           facilities.map((facility: string) => ({
@@ -758,7 +704,7 @@ app.post("/pins", async (c) => {
       kind: hit ? "merge" : "new",
       payload: {
         name: draft.name,
-        kind: draft.kind,
+        kind: body.placeType ? placeType : draft.kind,
         lat,
         lng,
         accuracyM: accuracy,
@@ -766,29 +712,46 @@ app.post("/pins", async (c) => {
         hours,
         services,
         brand,
+        ...(opening ? { opening } : {}),
+        ...(note ? { note } : {}),
         photoPath,
       },
       distinct_users: count || 1,
       best_accuracy_m: accuracy,
       suggestion: suggestion.label,
     });
-    await sb.schema("explorer").from("pin_receipt").upsert({ user_id: user.id, place_id: placeId }, { onConflict: "user_id,place_id" });
+    await sb.schema("explorer").from("pin_receipt").upsert({ user_id: user.id, place_id: placeId, ...(sentKey ? { sent_key: sentKey } : {}) }, { onConflict: "user_id,place_id" });
     return c.json({ placeId, status: "pending", suggestion: suggestion.label, photo: Boolean(photoPath) });
   } catch (err) {
     return c.json({ error: err instanceof Error ? err.message : "Could not save pin" }, 400);
   }
 });
 
+registerPlugThings(app, { admin, who: requireExplorer, hit: hitLimit });
+registerMyVehicle(app, {
+  admin, who: requireExplorer, allowed: allow, hit: hitLimit, profile: ensureProfile, cron: authorizeCronOrServiceRole, tell: notifyPlugUser,
+  // The reader Roam Fleet uses. A test copy on this computer has no key to pay with, so it reads pretend papers.
+  reader: (sb) => plugReader(buildProductionDocumentReadDeps(sb, () => Deno.env.get("OPENAI_API_KEY"), () => Deno.env.get("GEMINI_API_KEY")), isLocalSupabaseStack() && !Deno.env.get("GEMINI_API_KEY")),
+  photo: {
+    on: () => isR2ExplorerPhotosEnabled(),
+    put: async (userId, bytes) => { const key = buildExplorerPhotoKey(userId); await putExplorerPhoto(key, bytes, EXPLORER_PHOTO_CONTENT_TYPE); return key; },
+    link: (path) => signExplorerPhotoUrl(path, 600),
+    remove: (sb, paths) => removeExplorerPhotos(sb, paths),
+  },
+});
+registerMyAccount(app, { admin, who: requireExplorer, takeBackPin });
+
 app.get("/me/export", async (c) => {
   try {
     const user = await requireExplorer(c);
     const sb = admin();
-    const tables = ["profile", "user_vehicle", "fuel_log", "odometer_reading", "service_log", "reminder", "notification", "pin_receipt", "push_subscription"] as const;
+    const tables = ["profile", "user_vehicle", "fuel_log", "odometer_reading", "service_log", "reminder", "notification", "pin_receipt", "push_subscription", "saved_item", "place_report", "country_interest", "fare_report", "route_suggestion", "paper_read"] as const;
     const dump: Record<string, unknown> = {};
     for (const table of tables) {
       const { data } = await sb.schema("explorer").from(table).select("*").eq(table === "profile" ? "user_id" : "user_id", user.id);
       dump[table] = data || [];
     }
+    Object.assign(dump, splitVehicles((dump.user_vehicle || []) as { removed_at?: string | null }[]));
     return c.json(dump);
   } catch (err) {
     return c.json({ error: err instanceof Error ? err.message : "Could not export" }, 400);
@@ -875,9 +838,7 @@ app.delete("/vehicles/:id", async (c) => {
   try {
     const user = await requireExplorer(c);
     const sb = admin();
-    const { data, error } = await sb.schema("explorer").from("user_vehicle").delete().eq("id", c.req.param("id")).eq("user_id", user.id).select("id");
-    if (error) throw error;
-    if (!data?.length) return c.json({ error: "That vehicle is not in your garage" }, 404);
+    if (!(await removeVehicle(sb, user.id, c.req.param("id")))) return c.json(NOT_YOURS, 404);
     return c.json({ ok: true });
   } catch (err) {
     return c.json({ error: err instanceof Error ? err.message : "Could not remove vehicle" }, 400);
@@ -909,22 +870,36 @@ app.post("/places/:id/facility", async (c) => {
   }
 });
 
+/** Takes back a place someone added. It goes from the list too when nobody else saw it there. False when it isn't theirs. */
+async function takeBackPin(sb: SupabaseClient, user: User, placeId: string): Promise<boolean> {
+  const db = sb.schema("places"), userHash = await hashExplorerUser(user.id, userPepper());
+  const { data: receipt, error } = await sb.schema("explorer").from("pin_receipt").select("id").match({ user_id: user.id, place_id: placeId }).maybeSingle();
+  if (error) throw error;
+  const { data: mine, error: mineError } = await db.from("place_evidence").select("id,photo_path").eq("place_id", placeId).eq("user_hash", userHash);
+  if (mineError) throw mineError;
+  if (!receipt && !mine?.length) return false;
+  const steps = [
+    () => db.from("place_evidence").delete().eq("place_id", placeId).eq("user_hash", userHash),
+    () => sb.schema("explorer").from("pin_receipt").delete().match({ user_id: user.id, place_id: placeId }),
+  ];
+  for (const step of steps) { const { error: stepError } = await step(); if (stepError) throw stepError; }
+  const photos = (mine || []).map((row) => row.photo_path).filter(Boolean) as string[];
+  if (photos.length) await removeExplorerPhotos(sb, photos);
+  const { count, error: countError } = await db.from("place_evidence").select("id", { count: "exact", head: true }).eq("place_id", placeId);
+  if (countError) throw countError;
+  const { data: place } = await db.from("place").select("status").eq("id", placeId).maybeSingle();
+  if (place?.status === "pending" && !count) {
+    for (const table of ["place_change_proposal", "place_facility"]) { const { error: tableError } = await db.from(table).delete().eq("place_id", placeId); if (tableError) throw tableError; }
+    const { error: placeError } = await db.from("place").delete().eq("id", placeId).eq("status", "pending");
+    if (placeError) throw placeError;
+  }
+  return true;
+}
+
 app.post("/pins/:id/withdraw", async (c) => {
   try {
     const user = await requireExplorer(c);
-    const sb = admin();
-    const placeId = c.req.param("id");
-    const userHash = await hashExplorerUser(user.id, userPepper());
-    const { data: mine } = await sb.schema("places").from("place_evidence").select("id").eq("place_id", placeId).eq("user_hash", userHash);
-    if (!mine?.length) return c.json({ error: "That pin is not yours" }, 404);
-    await sb.schema("places").from("place_evidence").delete().eq("place_id", placeId).eq("user_hash", userHash);
-    const { count } = await sb.schema("places").from("place_evidence").select("id", { count: "exact", head: true }).eq("place_id", placeId);
-    const { data: place } = await sb.schema("places").from("place").select("status").eq("id", placeId).maybeSingle();
-    if (place?.status === "pending" && !count) {
-      await sb.schema("places").from("place_change_proposal").delete().eq("place_id", placeId);
-      await sb.schema("places").from("place_facility").delete().eq("place_id", placeId);
-      await sb.schema("places").from("place").delete().eq("id", placeId).eq("status", "pending");
-    }
+    if (!(await takeBackPin(admin(), user, c.req.param("id")))) return c.json({ error: "That pin is not yours" }, 404);
     return c.json({ ok: true });
   } catch (err) {
     return c.json({ error: err instanceof Error ? err.message : "Could not withdraw pin" }, 400);
@@ -1035,16 +1010,47 @@ registerPriceEngineAdmin(app, {
 });
 // Gas-card programs (plan §5.8): list, add, edit, pause/resume, delete; every change keeps its reason.
 registerGasCardProgramsAdmin(app, { admin, can: fuelCan });
+const staffName = async (id: string) => {
+  const { data } = await admin().auth.admin.getUserById(id);
+  const name = data.user?.user_metadata?.full_name ?? data.user?.user_metadata?.name;
+  return typeof name === "string" && name.trim() ? name.trim() : null;
+};
+/** The old photo goes once the new one is saved. */
+async function keepStandPhoto(sb: SupabaseClient, place: string, raw: unknown): Promise<string> {
+  const photo = jpegBytes(raw);
+  if (!photo || "error" in photo) throw new Say(photo?.error || "Choose a photo", 422);
+  const db = sb.schema("places");
+  const { data: stand, error } = await db.from("place").select("attributes,place_type,origin_app").eq("id", place).maybeSingle();
+  if (error) throw error;
+  if (!stand || !["taxi_stand", "bus_terminal", "bus_stop"].includes(stand.place_type)) throw new Say("That stand is gone", 404);
+  const files = photoFiles(), key = `plug/stands/${crypto.randomUUID()}.jpg`, before = (stand.attributes as { photo_key?: string } | null)?.photo_key;
+  await files.put(key, photo.bytes, "image/jpeg");
+  const { error: saveError } = await db.from("place").update({ attributes: { ...(stand.attributes || {}), photo_key: key } }).eq("id", place);
+  if (saveError) throw saveError;
+  const { error: showError } = await db.rpc("refresh_public_place", { p_place_id: place });
+  if (showError) throw showError;
+  if (before?.startsWith("plug/stands/")) await files.remove([before]).catch(() => console.warn("[stands] old photo not removed"));
+  return key;
+}
+registerRoutesAdmin(app, { admin, can: fuelCan, tell: notifyPlugUser, nameOf: staffName, keepPhoto: keepStandPhoto });
+registerCountriesAdmin(app, {
+  admin,
+  can: fuelCan,
+  tell: notifyPlugUser,
+  email: (to, country, once) => sendMail({
+    to, as: "Roam Plug", once: `plug-country-${once}`, subject: `Roam Plug is in ${country}`,
+    text: `You asked us to tell you. Roam Plug is in ${country} now.\n\nOpen it: https://roamplug.app\n\nThis is the only email about it.`,
+    html: `<p>You asked us to tell you. Roam Plug is in ${country.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`)} now.</p><p><a href="https://roamplug.app" style="display:inline-block;padding:14px 24px;border-radius:12px;background:#1d4ed8;color:#ffffff;text-decoration:none">Open Roam Plug</a></p><p>This is the only email about it.</p>`,
+  }),
+  // deno-lint-ignore no-explicit-any
+  later: (work) => { const edge = (globalThis as any).EdgeRuntime; if (edge?.waitUntil) edge.waitUntil(work); },
+});
 // The JAA list (docs/plans/dominion-jaa.md): kept apart from Roam's own stations and prices.
 registerJaaAdmin(app, {
   admin,
   can: fuelCan,
   cron: authorizeCronOrServiceRole,
-  nameOf: async (id) => {
-    const { data } = await admin().auth.admin.getUserById(id);
-    const name = data.user?.user_metadata?.full_name ?? data.user?.user_metadata?.name;
-    return typeof name === "string" && name.trim() ? name.trim() : null;
-  },
+  nameOf: staffName,
 });
 
 if (!Deno.env.get("PLUG_USER_HASH_PEPPER")?.trim()) {

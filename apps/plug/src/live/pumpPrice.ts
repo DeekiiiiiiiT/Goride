@@ -1,3 +1,6 @@
+import { money as inMoney } from '../app/country';
+import { currentPack } from '../app/store';
+
 export type PumpQuote = {
   price: number | null;
   confidence?: string;
@@ -202,7 +205,7 @@ export function relativeAge(iso: string | null | undefined): string {
 
 export function moneyJmd(value: number | null | undefined): string {
   if (value == null || !Number.isFinite(value)) return '—';
-  return `J$${value.toFixed(2)}`;
+  return inMoney(value, currentPack(), true) || '—';
 }
 
 /** Grades present on a station with a published price, Stitch order. */

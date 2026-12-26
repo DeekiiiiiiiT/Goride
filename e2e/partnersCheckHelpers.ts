@@ -3,6 +3,7 @@ import { createHash, createHmac, randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test as base, type Page } from "@playwright/test";
+import { PHONE, phoneTest, underButtons } from "./plugPhone";
 import { TESTCOPY_API, TESTCOPY_DB_CONTAINER, TESTCOPY_SLOT } from "./testcopySlot";
 
 const env = spawnSync("docker", ["inspect", TESTCOPY_DB_CONTAINER.replace("supabase_db_", "supabase_edge_runtime_"), "--format", "{{range .Config.Env}}{{println .}}{{end}}"], { encoding: "utf8" }).stdout;
@@ -114,10 +115,11 @@ export async function look(page: Page, name: string) {
     }
     const t = document.body.innerText; if (/(^|[^J])\$\s?\d/.test(t)) out.push("an amount without J$"); if (/undefined|NaN|\[object|Holo Parts/.test(t)) out.push("broken words"); return [...new Set(out)];
   }, isPhone(page) ? 48 : 44);
+  if (PHONE) bad.push(...await underButtons(page));
   if (shots) { mkdirSync(shots, { recursive: true }); await page.screenshot({ path: join(shots, `${base.info().project.name}-${name}.png`) }); }
   expect.soft(bad, name).toEqual([]);
 }
-export const test = base.extend<{ quiet: void }>({
+export const test = (PHONE ? phoneTest : base).extend<{ quiet: void }>({
   // Any script error on any screen fails the test.
   quiet: [async ({ page }, use) => { const errors: string[] = []; page.on("pageerror", (e) => errors.push(e.message)); await use(); expect(errors).toEqual([]); }, { auto: true }],
 });

@@ -1,13 +1,11 @@
 import { publicPost } from '../api';
+import { weekStart } from '../app/country';
+import { currentPack } from '../app/store';
 
 /** What a store learns from Roam Plug: how many phones, never which. The phone itself remembers what it told this week. */
 const KEY = 'plug-told';
-/** The Monday of this week in Jamaica, which is always 5 hours behind world time. */
-export function weekOf(now = Date.now()): string {
-  const here = new Date(now - 5 * 3600_000);
-  here.setUTCDate(here.getUTCDate() - ((here.getUTCDay() + 6) % 7));
-  return here.toISOString().slice(0, 10);
-}
+/** The first day of this week, by the country's own clock and week. */
+export const weekOf = (now = Date.now()) => weekStart(currentPack() ?? { timeZone: 'UTC', weekStartsOn: 1 }, now);
 function told(): { week: string; what: string[] } {
   const week = weekOf();
   try {

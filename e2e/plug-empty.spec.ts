@@ -3,86 +3,51 @@ import { PLUG_SUPPLIED_CHASSIS, PLUG_SUPPLIED_CLOCKS, PLUG_SUPPLIED_ENGINES, PLU
 
 const ROUTES = [
   '/welcome',
-  '/how',
-  '/signup',
-  '/otp',
-  '/profile',
-  '/consent',
-  '/permissions',
-  '/login',
-  '/explore',
-  '/explore/guest',
-  '/explore/list',
-  '/stations/st_live',
-  '/stations/st_live/directions',
-  '/places/mechanic',
-  '/places/facility',
-  '/places/store',
-  '/pending',
-  '/tolls',
+  '/signin',
+  '/country?change=1',
+  '/town',
+  '/nearby',
+  '/nearby?show=fuel',
+  '/places/st_live',
+  '/add',
+  '/go',
+  '/go/find?for=to&from=JM010101',
+  '/go/ways?from=JM010101&to=JM010102',
+  '/routes/00000000-0000-4000-8000-000000000001.ab',
+  '/sos',
+  '/sos/tyre',
+  '/sos/hospital',
+  '/me',
+  '/saved',
+  '/paused',
   '/search',
-  '/search/empty',
   '/fuel',
-  '/fuel/confirm',
-  '/fuel/details',
+  '/fuel?step=2',
   '/fuel/saved',
-  '/fuel/error',
-  '/fuel/offline',
   '/garage',
   '/garage/add',
-  '/garage/add/model',
-  '/garage/add/missing',
-  '/garage/add/odometer',
-  '/garage/added',
-  '/garage/car-1',
-  '/garage/car-1/remove',
-  '/garage/car-1/schedule',
-  '/garage/car-1/service',
-  '/garage/car-1/log-service',
-  '/garage/car-1/history',
-  '/garage/car-1/spend',
-  '/garage/car-1/documents',
-  '/garage/car-1/documents/edit',
+  '/garage/plan',
+  '/garage/plan/oil',
+  '/garage/service',
+  '/garage/history',
+  '/garage/spending',
+  '/garage/papers',
   '/parts',
-  '/parts/results',
+  '/parts/find',
   '/parts/p1',
-  '/map',
-  '/map/pin',
-  '/map/pin/poor',
-  '/map/withdraw',
-  '/map/details',
-  '/map/submitted',
-  '/map/submitted-toast',
-  '/contributions',
-  '/contributions/approved',
-  '/parish',
-  '/inbox',
-  '/account',
-  '/account/notifications',
-  '/account/privacy',
-  '/settings',
-  '/help',
-  '/gps',
-  '/offline',
+  '/me/reports',
+  '/me/alerts',
+  '/me/alert-settings',
+  '/me/settings',
+  '/me/privacy',
+  '/me/support',
 ];
 
 test.beforeEach(async ({ page }) => {
   await standIn(page);
 });
 
-const READING_ROUTES = new Set([
-  '/garage',
-  '/garage/car-1',
-  '/garage/car-1/history',
-  '/garage/car-1/spend',
-  '/garage/car-1/service',
-  '/fuel',
-  '/fuel/confirm',
-  '/fuel/details',
-  '/fuel/saved',
-  '/fuel/error',
-  '/fuel/offline',
-]);
+const READING_ROUTES = new Set(ROUTES.filter((route) => /^\/(garage|fuel)/.test(route)));
 
 async function showsNothingInvented(page: Page, route: string) {
   await page.goto(`/#${route}`);
@@ -106,7 +71,7 @@ async function showsNothingInvented(page: Page, route: string) {
       const countRe = /\b\d+\s+verified matches\b|\b\d+\s+stores\b|find stores\s*\(\s*\d+/gi;
       const allowedPercent = /100%\s*(?:free|private|local)/i;
       const notStreets = new Set(['one road', 'island road']);
-      const allowedKm = new Set(['2 km', '5 km', '10 km', '25 km']);
+      const allowedKm = new Set(['1 km', '2 km', '5 km', '10 km', '25 km']);
       const names = [...document.querySelectorAll('[data-live-name]')].map((node) => node.getAttribute('data-live-name') || '');
       const strayMoney: string[] = [];
       const offPrice: string[] = [];
@@ -203,11 +168,9 @@ test('an empty account shows no sample content', async ({ page }) => {
 
 test('a saved car shows only catalog parts', async ({ page }) => {
   test.setTimeout(120_000);
-  await page.goto('/#/explore');
+  await page.goto('/#/nearby');
   await page.evaluate(async () => {
-    sessionStorage.setItem('plug-catalog', 'var-1');
-    sessionStorage.setItem('plug-vehicle', 'car-1');
     await fetch('https://example.supabase.co/functions/v1/explorer/vehicles', { method: 'POST' });
   });
-  for (const route of ['/parts', '/parts/results', '/parts/p1']) await showsNothingInvented(page, route);
+  for (const route of ['/parts', '/parts/find', '/parts/p1']) await showsNothingInvented(page, route);
 });

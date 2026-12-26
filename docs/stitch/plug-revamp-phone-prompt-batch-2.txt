@@ -1,0 +1,358 @@
+ROAM PLUG — FULL REVAMP DESIGN PROMPT (GOOGLE STITCH) — PHONE — BATCH 2: VEHICLE AND PARTS
+
+HOW TO USE THIS FILE
+- Use the SAME Stitch project as batch 1 (Nearby, Start, Go), so the look stays the same.
+- First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (it holds Screens 26 and 27).
+- Then paste ONE screen block at a time (Screen 28, then Screen 29, …). Count the drawings as you go: 24 in total, Screens 26 to 49.
+- Good batches: Screens 26–33 (vehicle), Screens 34–45 (fuel, service, papers), Screens 46–49 (parts).
+- Never paste the last section ("FOR CLAUDE/THE BUILDER — DO NOT PASTE").
+
+
+==================== FIRST PASTE ====================
+
+Roam Plug - Vehicle and parts (phone):
+
+These are the next screens of the same Roam Plug app, in this project. They are for someone who added a vehicle: log fuel, see what service is due, keep the end dates of their papers, and find a part in a shop nearby. Keep the same Transit Signs look: bright white cards on a cool pale background, bold signal blue, bold lines with round stops, sign tiles, tickets with notched edges, "Outfit" headings and "Inter" text. The feel is fresh, modern and friendly. Phone, 390 px wide, light mode. Make each screen tall enough to show everything, no inner scrolling. Draw only the screens asked for in this message.
+
+KEEP FROM BATCH 1
+- Colours: page #eff3fa; cards #ffffff; raised #f4f7fc; lines #dae2ef; borders #6b7a93; text #0c1630; soft text #46536e; signal blue #1456f0 with white text; soft blue #e4ecff; green #0f7a43 on #dcf6e7; amber #92400e on #fef3c7; red #c01f2e on #ffe4e7.
+- Cards 20 px rounded, 16 px padding, soft shadow. Buttons 52 px tall, 14 px rounded: primary solid blue, secondary pale with a visible border, danger white with red text and border. Every action is a visible button, never a text link.
+- Top bar: solid white, the title in bold on the LEFT, round icon buttons on the right. Long titles go on two lines, never cut off.
+- Bottom bar: solid white, edge to edge, 5 tabs with these line icons: "Nearby" (map pin), "Go" (two stops joined by a line), "Help" (life ring), "Vehicle" (car), "Me" (circle with an ID card). Pages opened from a list have a back arrow and no bottom bar.
+- Pictures of THINGS are flat, friendly and full colour on a soft tinted tile, never line icons: Car = red car on #dbeafe; Fuel = red fuel pump on #fee2e2; Service = crossed hammer and wrench on #ffedd5; Papers = blue ID card on #cffafe; History = paper scroll on #fef3c7; Spending = blue and green bar chart on #dbeafe; Parts store = steel nut and bolt on #e2e8f0; Engine oil = black oil can with a golden drop on #ffe6cc; Oil filter = blue round can filter on #fff2cc; Cabin air filter = white filter with a green leaf on #d3f3e6; Tyres = black tyre on #d5e8d4; Brake pads = pair of red brake pads on #f8cecc; Brake fluid = yellow bottle with a red cap on #f8cecc; Spark plugs = white and silver spark plug on #ffe6cc; Wiper blade = black wiper on blue glass on #cfeff2; Battery = green battery on #dcfce7; Driver's licence = blue ID card on #cffafe; Fitness = clipboard with a check on #ccfbf1; Insurance = blue shield on #dbeafe; Registration = white page on #dbeafe.
+- CONTROLS are one-colour rounded line icons: back, close, plus, search, bell, pencil, camera, phone, chat, directions arrow, copy, chevron, three dots.
+- Never draw or generate photos. A photo spot of a part is a plain #e6ecf7 rounded box with that part's flat picture in the middle. No real car photos, no people, faces or hands, no company logos.
+- No walking or driving minutes. Distances are metres or km.
+- Sample data (use these exact values, never lorem ipsum):
+  - Today is Mon 28 Dec 2026, 2:10 PM. The phone is in Mandeville. Money is written J$ with a comma.
+  - The vehicle is a 2020 Toyota Roomy, nickname "Blue Roomy", 48,216 km. They have only this one vehicle.
+  - Fuel in December: 28 Dec, Manchester Road Gas, 35.0 L, J$6,244; 15 Dec, Hilltop Gas, 33.0 L, J$5,887; 3 Dec, Manchester Road Gas, 30.0 L, J$5,400. Total J$17,531, 98.0 L.
+  - Service in December: 10 Dec, Engine oil and filter, J$9,500.
+
+DESIGN PRINCIPLES
+- Little text. A picture, a name and a number say it. No explaining sentences.
+- One job and one blue button per screen, pinned at the bottom. The most important thing fits in the first view.
+- The title lives in the top bar only. No banners or notices in the page.
+- Plain words only. No codes. No people anywhere.
+
+
+SCREEN 26 — Vehicle
+- Top bar: title "Vehicle"; a round bell button with a small blue count "2" and a round three-dot button.
+- A large white car card: a 72 px tile with the red car on the left; "Blue Roomy" 22 px extra bold; soft "2020 Toyota Roomy"; and "48,216 km" in bold in a small dark rounded odometer strip.
+- A white card "Next up" drawn as a road ahead: a thick horizontal blue line with a small red car picture at its start and three round stops along it. Under the stops, in order: "Cabin air filter" with a red chip "216 km over"; "Rotate tyres" with an amber chip "484 km left"; "Engine oil" with soft "4,284 km left". A secondary button "Service plan".
+- A white card with the red fuel pump tile, "Fuel this month", "J$17,531" 24 px extra bold, and soft "3 fills · 14.2 km per litre".
+- Three equal white tiles in a row, each with its picture and a label: "History" (paper scroll), "Spending" (bar chart), "Papers" (blue ID card) with a small amber chip "21 days".
+- A full-width secondary button "Find a part" with a search icon.
+- Pinned above the bottom bar: a wide primary button "Log fuel" with a plus icon and a secondary button "Log service" beside it.
+- Bottom bar with 5 tabs, "Vehicle" selected.
+
+
+SCREEN 27 — Scan your fitness
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- A full-screen step. Top bar: back arrow, title "Add a vehicle", round close button. Under it a route line as the progress: four round stops joined by a thick line, the first solid blue, the other three white. The four stops have small labels: "Fitness", "Registration", "Your car", "Odometer".
+- In the middle a large dashed-border rounded area on pale blue, about 280 px tall. Inside it a big flat full-colour picture of a clipboard with a check, held inside four blue corner marks like a camera frame.
+- Under it "Scan your fitness" 22 px bold, centred.
+- A small line with a lock icon, centred: "We keep the details, not the picture".
+- Pinned at the bottom: primary "Take a photo" with a camera icon, and under it a secondary button "Upload a file" with an upload icon.
+
+
+END OF FIRST PASTE
+
+
+SCREEN 28 — Check your fitness
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- A full-screen step. Top bar: back arrow, title "Add a vehicle", round close button. Under it a route line as the progress: four round stops joined by a thick line, the first solid blue, the other three white. The four stops have small labels: "Fitness", "Registration", "Your car", "Odometer".
+- The question, 22 px bold: "Is this right?"
+- A white card shaped like a printed certificate, notched on both sides, with a solid blue band across the top holding a clipboard with a check and "Fitness" in white, and a small green chip "Read".
+- Inside the card, a white number plate with a dark border and big spaced letters "5821 KX". Under it six lines, label on the left and value in bold on the right: "Make" "Toyota"; "Model" "Roomy"; "Year" "2020"; "Colour" "Blue"; "Chassis" "M900A-0412207"; "Ends on" "18 Jan 2027".
+- The "Chassis" line has a pale amber background and a small amber chip "Check this".
+- A full-width secondary button "Fix something" with a pencil icon, and beside it a secondary button "Scan again" with a camera icon.
+- Pinned at the bottom: primary "Yes, next".
+
+
+SCREEN 29 — Scan your registration
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- A full-screen step. Top bar: back arrow, title "Add a vehicle", round close button. Under it a route line as the progress: four round stops joined by a thick line, the first with a white check inside, the second solid blue, the other two white. The four stops have small labels: "Fitness", "Registration", "Your car", "Odometer".
+- In the middle a large dashed-border rounded area on pale blue, about 280 px tall. Inside it a big flat full-colour picture of a white document page with a blue seal, held inside four blue corner marks like a camera frame.
+- Under it "Scan your registration" 22 px bold, centred.
+- A small line with a lock icon, centred: "We keep the details, not the picture".
+- Pinned at the bottom: primary "Take a photo" with a camera icon, and under it a secondary button "Upload a file" with an upload icon.
+
+
+SCREEN 30 — Is this your car?
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- A full-screen step. Top bar: back arrow, title "Add a vehicle", round close button. Under it a route line as the progress: four round stops joined by a thick line, the first two with a white check inside, the third solid blue, the last white. The four stops have small labels: "Fitness", "Registration", "Your car", "Odometer".
+- The question, 22 px bold: "Is this your car?"
+- A large white card with a big flat picture of a blue car on a soft tinted tile, 160 px tall; "2020 Toyota Roomy" 22 px extra bold; soft "1.0 L · Gas"; and a white number plate with a dark border and big spaced letters "5821 KX".
+- Two small white cards side by side, each with a picture tile and a green check: clipboard with a check, "Fitness", soft "Ends 18 Jan 2027"; white page, "Registration", soft "Ends 31 Mar 2027".
+- A full-width secondary button "Not my car".
+- Pinned at the bottom: primary "Yes, that's it".
+
+
+SCREEN 31 — What's on the odometer?
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- A full-screen step. Top bar: back arrow, title "Add a vehicle", round close button. Under it a route line as the progress: four round stops joined by a thick line, the first three with a white check inside, the fourth solid blue. The four stops have small labels: "Fitness", "Registration", "Your car", "Odometer".
+- A small white card with a red car tile, "2020 Toyota Roomy", soft "5821 KX".
+- The question, 22 px bold: "What's on the odometer?"
+- A large dark navy rounded odometer strip with big white digits "47,719" and "km".
+- A full-width secondary button "Scan it" with a camera icon.
+- An input "Nickname" filled with "Blue Roomy" and soft "Optional".
+- Pinned at the bottom: primary "Add vehicle".
+
+
+SCREEN 32 — Edit a vehicle
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- A bottom sheet over a dimmed vehicle page. Header: "Edit vehicle" in bold and a round close button.
+- A row with a red car tile, "2020 Toyota Roomy", soft "5821 KX".
+- An input "Nickname" filled with "Blue Roomy". No other inputs.
+- A full-width danger button (white with red text and border) "Remove vehicle" with a bin icon.
+- Pinned at the bottom: primary "Save".
+
+
+SCREEN 33 — Remove a vehicle
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- A small bottom sheet over a dimmed vehicle page. In the middle a 64 px tile with the red car picture and a small red minus mark on it.
+- "Remove Blue Roomy?" 22 px bold, centred, and one soft line: "Its reminders stop. Your fuel history stays."
+- Pinned at the bottom: a solid red button "Remove" and above it a secondary button "Keep it".
+
+
+SCREEN 34 — Log fuel: scan the odometer
+Same Roam Plug phone app style as the earlier screens in this project. A full-screen camera page with a very dark navy #0a1122 background.
+- Top: a round dark close button on the left, "Log fuel" in white in the middle, a round dark flash button on the right. Under it the route line progress in white: three stops, the first solid light blue.
+- The camera view is a plain #1b2742 area with a wide rounded frame in the middle, its four corners marked in light blue, and big soft white digits "48 216" inside it. Under the frame one short white line: "Fit the numbers in the frame".
+- At the bottom a large round white shutter button in the middle, and a full-width dark bordered button "Type it instead" with a keyboard icon.
+
+
+SCREEN 35 — Log fuel: check the number
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- A full-screen step. Top bar: back arrow, title "Log fuel", round close button. The route line progress with the first stop solid blue and the second current.
+- The question, 22 px bold: "Is this right?"
+- A photo spot, 120 px tall, rounded: a plain #e6ecf7 box with a small dashboard gauge picture in the middle.
+- A large dark navy odometer strip with big white digits "48,216" and "km", and a round pencil button beside it.
+- A small white card with a short blue line and two stops: "47,719 km" with soft "15 Dec" at one end, "48,216 km" with soft "Today" at the other, and "+497 km" in bold above the line.
+- A full-width secondary button "Scan again" with a camera icon.
+- Pinned at the bottom: primary "Yes, next".
+
+
+SCREEN 36 — Log fuel: station and amount
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- A full-screen step. Top bar: back arrow, title "Log fuel", round close button. The route line progress with all three stops solid blue.
+- A white row card with the red fuel pump tile, "Manchester Road Gas", soft "You're here", and a small secondary button "Change".
+- "Fuel" with three grade signs side by side, each a rounded box with a coloured top strip: "87" on green (selected with a blue border and a small blue check), "90" on red, "Diesel" on dark.
+- Two large inputs side by side: "You paid" with "J$" in front and "6,244"; "Litres" with "35.0".
+- A small quiet ticket under them, notched on both sides: "J$178.40 a litre".
+- Pinned at the bottom: primary "Save".
+
+
+SCREEN 37 — Fuel saved
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- A calm full screen. Top bar: only a round close button at the right.
+- One large fuel ticket in the middle, notched on both sides, with a solid blue band across its top holding the red fuel pump picture, "Manchester Road Gas" in white and a small round check. Inside: "J$6,244" 40 px extra bold; soft "35.0 L of 87"; a dashed line; two numbers side by side: "14.2" with "km per litre", and "497 km" with "since last fill".
+- Under the ticket a white card with a green arrow going up and "Better than your usual 13.6".
+- A white row card with a black tyre tile, "Rotate tyres", and an amber chip "484 km left".
+- Pinned at the bottom: primary "Done".
+
+
+SCREEN 38 — Service plan
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Top bar: back arrow, title "Service plan", soft "Blue Roomy" under the title. No bottom bar.
+- The whole page is one route going down: a thick vertical line on the left with round stops, red at the top, then amber, then blue. Beside each stop a white card with a picture tile, a bold name, one soft line and a chip:
+  - "You're here · 48,216 km" as a small dark pill at the top of the line
+  - red stop: white filter with a green leaf, "Cabin air filter", soft "Every 10,000 km", red chip "216 km over"
+  - amber stop: black tyre, "Rotate tyres", soft "Every 5,000 km", amber chip "484 km left"
+  - blue stop: yellow bottle with a red cap, "Brake fluid", soft "Every 24 months", quiet chip "15 Mar 2027"
+  - blue stop: black oil can with a golden drop, "Engine oil and filter", soft "Every 5,000 km or 6 months", quiet chip "4,284 km left"
+  - blue stop: white and silver spark plug, "Spark plugs", soft "Every 100,000 km", quiet chip "51,784 km left"
+- Pinned at the bottom: primary "Log service" with a plus icon.
+
+
+SCREEN 39 — One service item
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Top bar: back arrow, title "Cabin air filter". No bottom bar.
+- A white header card with a 64 px tile holding the white filter with a green leaf, a red chip "216 km over", and "Every 10,000 km" in bold.
+- A white card with a horizontal line and two round stops: "Last done" with "38,000 km" in bold and soft "20 Dec 2025"; "Due" with "48,000 km" in bold red. A small red car picture sits just past the second stop with "48,216 km" under it.
+- A white card "Parts that fit" with one row: a #e6ecf7 photo spot with the white filter picture, "Cabin air filter", green dot "In 2 shops · from J$1,900", chevron.
+- A full-width secondary button "Find a mechanic" with the grey wrench picture.
+- Pinned at the bottom: primary "I've done it" with a check icon.
+
+
+SCREEN 40 — Log service
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- A full-screen form. Top bar: back arrow, title "Log service", round close button.
+- "What was done?" with a grid of picture tiles, three per row, each with a label: "Oil and filter" (black oil can with a golden drop, selected with a blue border and a small blue check), "Cabin filter" (white filter with a green leaf, selected the same way), "Tyres" (black tyre), "Brakes" (pair of red brake pads), "Battery" (green battery), "More" (four small squares line icon).
+- Two inputs side by side: "When" with "Today" and a calendar icon; "Odometer" with "48,216 km".
+- "Who did it?" with two pills: "A shop" (selected, solid blue), "I did".
+- Two inputs side by side: "Shop" filled with "Ward's Auto Repair"; "Cost" with "J$" in front and "11,400". Soft "Optional" beside both labels.
+- A dashed-border box with a camera line icon and "Add the receipt".
+- Pinned at the bottom: primary "Save".
+
+
+SCREEN 41 — History
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Top bar: back arrow, title "History", soft "Blue Roomy" under the title, and a round download button. No bottom bar.
+- Three pills: "All" (selected, solid blue), "Fuel" with a small red fuel pump, "Service" with a small crossed hammer and wrench.
+- A small heading "December 2026" with "J$27,031" at the right. A thin vertical blue line joins four rows with small round stops, each row a white card with a picture tile, a bold name, a soft line and the amount in bold at the right:
+  - red fuel pump, "Manchester Road Gas", "28 Dec · 35.0 L · 48,216 km", "J$6,244"
+  - red fuel pump, "Hilltop Gas", "15 Dec · 33.0 L · 47,719 km", "J$5,887"
+  - black oil can with a golden drop, "Engine oil and filter", "10 Dec · 47,500 km", "J$9,500"
+  - red fuel pump, "Manchester Road Gas", "3 Dec · 30.0 L · 47,262 km", "J$5,400"
+
+
+SCREEN 42 — One entry
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- A bottom sheet over a dimmed history page. Header: a red fuel pump tile, "Manchester Road Gas" in bold, soft "28 Dec 2026, 2:14 PM", and a round close button.
+- A ticket shape, notched on both sides, with four lines, label on the left and value in bold on the right: "Paid" "J$6,244"; "Litres" "35.0 L"; "Price" "J$178.40 a litre"; "Odometer" "48,216 km".
+- Two buttons side by side at the bottom: a secondary "Fix it" with a pencil icon, and a danger button (white with red text and border) "Delete" with a bin icon.
+
+
+SCREEN 43 — Spending
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Top bar: back arrow, title "Spending", soft "Blue Roomy" under the title. No bottom bar.
+- A row with round left and right arrow buttons and "December 2026" in bold between them.
+- "J$27,031" 34 px extra bold in the middle. Under it one thick rounded bar split in two: blue for fuel (about two thirds) and orange for service (about one third).
+- Two white cards side by side: red fuel pump tile, "Fuel", "J$17,531", soft "98.0 L · 3 fills"; crossed hammer and wrench tile, "Service", "J$9,500", soft "1 visit".
+- A white card "Last 6 months" with six rounded bars, each split blue and orange: "Jul", "Aug", "Sep", "Oct", "Nov", and "Dec", which is the tallest and highlighted. A small key: a blue dot "Fuel", an orange dot "Service".
+- A white card with two numbers side by side: "14.2" with "km per litre", and "J$178.89" with "average a litre".
+
+
+SCREEN 44 — Papers
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Top bar: back arrow, title "Papers", soft "Blue Roomy" under the title. No bottom bar.
+- Four large white cards shaped like tickets with notched edges. Each has a picture tile, a bold name, the end date, and a chip at the right:
+  - clipboard with a check, "Fitness", "18 Jan 2027", amber chip "21 days"
+  - white page, "Registration", "31 Mar 2027", green chip "93 days"
+  - blue shield, "Insurance", "30 Jun 2027", green chip "184 days"
+  - blue ID card, "Driver's licence", soft "No date yet", and a small secondary button "Add date"
+- Pinned at the bottom: a secondary button "Add another paper" with a plus icon.
+
+
+SCREEN 45 — Paper reminder
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- A bottom sheet over a dimmed papers page. Header: a clipboard with a check tile, "Fitness" in bold, and a round close button.
+- An input "Ends on" filled with "18 Jan 2027" and a calendar icon.
+- "Remind me" with four pills, more than one can be on: "30 days before" (selected, solid blue), "14 days", "7 days before" (selected, solid blue), "On the day".
+- A full-width secondary button "Scan the new one" with a camera icon.
+- A full-width danger button (white with red text and border) "Remove" with a bin icon.
+- Pinned at the bottom: primary "Save".
+
+
+SCREEN 46 — Find a part: all shops
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- The top bar is a back arrow and a wide search box with "brake pads" typed in and a clear button. No bottom bar.
+- A two-part tab row: "All shops" (selected, blue with a thick line under it) and "Fits my car".
+- One soft line with a small phone line icon: "Call before you drive".
+- Three white cards. Each has a 64 px photo spot with a pair of red brake pads on the left; the part in bold; a soft line with maker and number; a line with a small storefront icon, the shop and the distance; the price in bold at the right; and a round blue phone button under the price:
+  - "Front brake pads", "Akebono · 04465-B1010", "Town Auto Supplies · 900 m", "J$8,900", quiet chip "New", green chip "Fits your car"
+  - "Front brake pads", "Akebono · 04465-B1010", "Ridge Auto Parts · 1.6 km", "J$8,500", quiet chip "New", green chip "Fits your car"
+  - "Brake pads, rear", "No brand", "Hill Road Parts · 14 km", "Ask for the price", quiet chip "Used"
+
+
+SCREEN 47 — Find a part: fits my car
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Top bar: back arrow, title "Find a part", a round search button. No bottom bar.
+- A two-part tab row: "All shops" and "Fits my car" (selected, blue with a thick line under it).
+- A slim row with a small red car picture, "Blue Roomy", soft "2020 Toyota Roomy", and at the right "In stock only" with a blue switch turned off.
+- One row of picture chips that scrolls sideways: "All" (selected, solid blue), "Engine" (black oil can with a golden drop), "Filters" (blue round can filter), "Brakes" (pair of red brake pads), "Tyres" (black tyre), cut at the right edge.
+- Five white row cards, each with a picture tile, a bold name, a soft line and a chevron:
+  - pair of red brake pads, "Front brake pads", green dot "In 3 shops · from J$4,200"
+  - blue round can filter, "Oil filter", green dot "In 1 shop · J$1,850"
+  - white filter with a green leaf, "Cabin air filter", green dot "In 2 shops · from J$1,900"
+  - black wiper on blue glass, "Wiper blade", green dot "In 1 shop · J$1,200"
+  - white and silver spark plug, "Spark plugs", soft "No shop has it right now"
+
+
+SCREEN 48 — A part
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Top bar: back arrow, title "Front brake pads", a round share button. No bottom bar.
+- A white header card: a 64 px tile with a pair of red brake pads, soft "Akebono", a green chip "Fits your car" with soft "2020 Toyota Roomy", and a raised box with "Part number" in soft text, "04465-B1010" in bold and a round copy button.
+- A two-part tab row: "In 3 shops" (selected, blue with a thick line under it) and "Fits in its place".
+- One soft line with a small phone line icon: "Call before you drive".
+- Three white shop cards. Each has a 56 px photo spot with a pair of red brake pads, the shop in bold, a soft line, the price in bold, a chip, and a round blue phone button at the right:
+  - "Town Auto Supplies", "900 m · Updated today", "J$8,900", quiet chip "New"
+  - "Ridge Auto Parts", "1.6 km · Updated today", "J$8,500", quiet chip "New"
+  - "Hill Road Parts", "14 km · Call first", "J$4,200", quiet chip "Used"
+
+
+SCREEN 49 — A part: fits in its place
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Top bar: back arrow, title "Front brake pads", a round share button. No bottom bar.
+- A white header card: a 64 px tile with a pair of red brake pads, soft "Akebono", a green chip "Fits your car" with soft "2020 Toyota Roomy", and a raised box with "Part number" in soft text, "04465-B1010" in bold and a round copy button.
+- A two-part tab row: "In 3 shops" and "Fits in its place" (selected, blue with a thick line under it).
+- One soft line with a small swap-arrows line icon: "Checked by Roam to fit the same way".
+- One white card: a 56 px photo spot with a pair of red brake pads, "Front brake pads", soft "Bosch · BP2210", a line with a small storefront icon "Ridge Auto Parts · 1.6 km", "J$7,200" in bold, quiet chip "New", and a round blue phone button at the right.
+
+
+==================== FOR CLAUDE/THE BUILDER — DO NOT PASTE ====================
+
+Plan: docs/plans/roam-plug-revamp.md (§7 Vehicle, §7a, §10). Where this file and the plan differ, the plan wins. Part numbers, shops, dates and prices are made up for the drawings.
+
+THE NUMBERS ADD UP
+- 6,244 + 5,887 + 5,400 = 17,531. Plus 9,500 = 27,031. 98.0 L: J$178.89 a litre. 497 km on 35.0 L = 14.2.
+- Plan at 48,216 km: cabin filter due 48,000; tyres due 48,700; oil due 52,500 (done at 47,500); spark plugs due 100,000. From 28 Dec 2026: 18 Jan is 21 days, 31 Mar is 93, 30 Jun is 184.
+
+ICONS
+- Car automobile · Fuel fuel-pump · Service hammer-and-wrench · Papers and licence identification-card · History scroll · Spending bar-chart · Fitness clipboard · Insurance shield · Registration page-facing-up · Battery battery · Mechanic wrench.
+- Parts: the pictures already made in apps/admin/public/icons/parts (oil, oil_filter, cabin_filter, tires, rotate_tires, brakes, brake_fluid, spark_plugs, wipers, sys_*). A part with none shows its area's picture.
+- Shop rows show the shop's own checked photo; without one, the part picture. Never an example photo.
+
+INTERACTIONS
+- Vehicle tab shows only after a vehicle is added. Me → Add a vehicle is the way in. Adding or logging asks for sign-in; the form waits.
+- One vehicle for each person (plan §9 rule 16): no switcher, no chevron by the name, no Add another. Drop them, and the My vehicles sheet, if drawn. Three dots: Edit vehicle, Download history.
+- Next up shows the 3 nearest items, late ones first. A car with no plan yet: the card says "Log your first service" with one button; no empty road.
+- Adding a vehicle follows plan §9 rule 17 and the edge cases in §12. Both papers are needed. The camera page is the same as Screen 34 with a page-shaped frame. The registration's check page is the same as Screen 28.
+- "Check this" shows only on a line the scan wasn't sure of, or that the two papers don't agree on. Fix something turns the lines into boxes.
+- The car comes from the chassis number, so the exact version is right for service and parts. "Not my car" goes back to the papers, or lists the matching versions when there's more than one. The car's colour comes from the papers.
+- The end dates go into Papers by themselves, with reminders 30 and 7 days before. Scan the new one, in Paper reminder, reads the new date.
+- Another country: the papers, and so the steps, come from its pack.
+- Earlier drawings of picking a make, model and year, or typing which car, are not used.
+- Not in Roam's list: the car page says "We're adding your car"; fuel and papers work straight away; service plan and Fits my car appear when Roam has added it, with an alert.
+- After Add vehicle: the Vehicle tab opens with "Vehicle added" floating over it.
+- Log fuel: the reading is kept if it's lower than the last, after "Lower than last time. Is it right?". Same checks as today's server call. The camera refused or the scan fails: Type it. Typing uses the phone's number pad.
+- Station: the nearest one within range is filled in; "Change" lists the near ones and "A new station". Never ask when the match is sure. Grade starts on the car's own; the names come from the country pack.
+- No signal: "Saved on this phone. We'll send it when you're back online", sent once. Litres or price that look wrong: "Check the amount" on the field, with the typed value kept.
+- Fuel saved: the comparison shows only after 3 fills or more. If it's worse: an amber arrow, "Usual is 13.6". A price that helps the map: a small line "Your price helps others here", only once it's published.
+- Log service: more than one thing in one save. I've done it opens it with that item ticked. More: every item in the car's plan, and Something else with a typed name.
+- One entry: Fix it opens the same form filled in. Delete asks first. Both change the odometer line, the plan and the totals, never a price already checked for the map.
+- History and Spending share one source, so their totals always match. Download gives a file of the whole history.
+- Papers: the names and which ones exist come from the country pack. Add another paper: a name and a date. Past its date: red chip "Ended".
+- Driver's licence belongs to the person, so it stays when the vehicle is removed.
+- Find a part: opens on All shops from Search and with no vehicle; Fits my car then shows "Add your vehicle" with one button. From Vehicle it opens on Fits my car. Type 3 letters or more. "Nobody had it" and the weekly counts as in §7a.
+- Part: Call counts once a week. A card opens the shop on In stock at that part. No shop: "No shop has this right now", Search other parts. Not sure of the fit: quiet chip "Ask the shop if it fits". More about the part (position, other names): under the header, closed, "More".
+- "Fits in its place" shows only when there is a checked swap.
+
+MOTION
+- Next up: the car rolls to its place once, 500 ms. Fuel saved: the ticket drops in and the check pops, once. Service plan: the line draws down once. Reduced motion: plain fades.
+
+SHARED, NOT DRAWN
+- Reading your paper, couldn't read it, two different cars, wrong paper, today's scans used up, registration check, date picker, station list, delete check, no plan yet, no papers yet, no history yet, Something else.
+
+DROP IF STITCH ADDS THEM
+- Car photos, makers' logos, wear percentages, scores, "AI", tax links, broker calls, ratings, minutes, people.
+
+SCREEN → APP
+| Screen | Area |
+|---|---|
+| 26 | Vehicle |
+| 27 | Add a vehicle: scan the fitness |
+| 28 | Add a vehicle: check the fitness |
+| 29 | Add a vehicle: scan the registration |
+| 30 | Add a vehicle: is this your car |
+| 31 | Add a vehicle: odometer |
+| 32 | Edit a vehicle |
+| 33 | Remove a vehicle |
+| 34 | Log fuel: scan |
+| 35 | Log fuel: check the number |
+| 36 | Log fuel: station and amount |
+| 37 | Fuel saved |
+| 38 | Service plan |
+| 39 | Service item |
+| 40 | Log service |
+| 41 | History |
+| 42 | One entry |
+| 43 | Spending |
+| 44 | Papers |
+| 45 | Paper reminder |
+| 46 | Find a part: all shops |
+| 47 | Find a part: fits my car |
+| 48 | Part |
+| 49 | Part: fits in its place |

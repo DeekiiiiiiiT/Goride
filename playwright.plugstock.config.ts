@@ -2,7 +2,7 @@ import { defineConfig } from "@playwright/test";
 import { testcopyUrl } from "./e2e/testcopySlot";
 
 /**
- * Stores' stock in Roam Plug, on the local TEST COPY (fake data). Each test makes its own stores, parts and car.
+ * Roam Plug on the local TEST COPY (fake data). Each test makes its own stores, parts and car.
  *
  *   pnpm testcopy --slot=b --built --only=plug,partners     (once)
  *   $env:TESTCOPY_SLOT = "b"; npx playwright test -c playwright.plugstock.config.ts
@@ -11,7 +11,7 @@ import { testcopyUrl } from "./e2e/testcopySlot";
  */
 export default defineConfig({
   testDir: "./e2e",
-  testMatch: "plugstock-*.spec.ts",
+  testMatch: ["plugstock-*.spec.ts", "plugroad-*.spec.ts"],
   outputDir: "test-results/plugstock",
   fullyParallel: true,
   workers: 5,

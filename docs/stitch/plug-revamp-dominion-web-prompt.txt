@@ -1,0 +1,169 @@
+ROAM DOMINION — ROUTES, FARES AND COUNTRIES FULL DESIGN PROMPT (GOOGLE STITCH) — DESKTOP
+
+HOW TO USE THIS FILE
+- Start a NEW Stitch project, choose "Web" and the Balanced mode.
+- First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (it holds Screens 1 and 2).
+- Then paste ONE screen block at a time (Screen 3, then Screen 4, …). Count the drawings as you go: 10 in total.
+- Never paste the last section ("FOR CLAUDE/THE BUILDER — DO NOT PASTE").
+
+
+==================== FIRST PASTE ====================
+
+Roam Dominion - Routes, fares and countries (desktop):
+
+Dominion is Roam's console for master data. This section holds the taxi routes people see in the Roam Plug app: where each one runs, which stand it leaves from and the usual fare. Roam staff check each route, and the owner publishes it. The feel is a modern transit app crossed with a crisp work tool: bright, colourful, friendly and fast to scan, with bold route lines and round stops. Desktop web, 1440 px wide, light mode. Make each screen tall enough to show everything, no inner scrolling. Draw only the screens asked for in this message.
+
+BRAND IDENTITY (theme: Dominion Places)
+- Canvas: a soft diagonal gradient from pale blue #f1f6ff through #f6faf9 to warm cream #fff7ee. Bright, airy and modern.
+- Light colours: cards #ffffff; raised boxes (inputs, chips, map toolbars) #f3f6fb; quiet lines #dbe3ef; button and input borders #6b7a90; text #101a2e; soft text #4a5a72; main blue #1d4ed8 with white text (hover #1e40af); soft blue #e4edff; good green #0f6b3f on #dcf5e7; waiting amber #92400e on #fef3c7; problem rose #be123c on #ffe4e6; dimmed page behind pop-ups rgba(15,23,42,0.45).
+- Type: headings and numbers "Plus Jakarta Sans" (page title 34 px extra bold, card titles 20 px bold, row titles 16 px bold); body "Inter" 15 px; small text 13 px. Numbers use tabular figures. No monospace fonts.
+- Cards and panels: white, 20 px rounded, 24 px padding, a thin #dbe3ef line and a soft shadow 0 12px 32px -16px rgba(16,26,46,0.18). List rows are 68 px tall. The chosen row is soft blue #e4edff with a 2 px #1d4ed8 border.
+- Route line: the sign of this section, on every route. A thick 6 px line with a round white stop at each end, in blue #1d4ed8 for a route taxi and purple #7c3aed for a rural stage carriage.
+- Chips: full pills, 13 px semibold: "Published" = #0f6b3f on #dcf5e7; "To check" = #92400e on #fef3c7; "Not known" and "Taken down" = #4a5a72 on #f3f6fb; "Ready" = #1d4ed8 on #e4edff; a problem = #be123c on #ffe4e6.
+- Buttons: 44 px tall, 12 px rounded. Primary = solid #1d4ed8 with white text; secondary = white with a 1.5 px #6b7a90 border; danger = white with #be123c text and border. Every action is a visible button, never a text link. One primary button per screen. Side panels slide in from the right, 560 px wide, 24 px rounded on the left. Pop-ups are centred white cards, 24 px rounded, over the dimmed page.
+- Dominion frame: a dark slate side menu on the left, 260 px, #0f1b2d, with "Dominion" at the top and soft white line-icon items: Overview, Vehicles, Places and Maps (selected: solid #1d4ed8 pill), Fuel, Tolls, Tax, then Apps, Staff and roles, Activity log, Settings. A white top bar with a rounded search "Search anything…", a moon icon and the round avatar "DT". Under the page title, a white pill bar of section tabs with line icons: "Home" (house), "Places" (map pin), "Routes" (two stops joined by a line), "Review" (inbox), "Map" (folded map), "Countries" (globe). The selected tab is a solid #1d4ed8 pill.
+- Pictures of THINGS are flat, friendly and full colour on a soft tinted rounded tile, never line icons: Route taxi = yellow taxi on #fef3c7; Rural stage carriage = blue minibus on #dbe6ff; Taxi stand = green bus-stop sign on #dcf5e7; Fare = green banknote on #dcf5e7; Published = green traffic light on #dcf5e7; To check = magnifying glass on #fef3c7; Missing stand = red round map pin on #ffe4e6; File = spreadsheet page on #dcf5e7; Country = blue and green globe on #dbe6ff; Reports = white and red megaphone on #ffe4e6. CONTROLS are one-colour rounded line icons: search, filter sliders, plus, close, back, three dots, upload, pencil, check, chevron, swap arrows.
+- Never draw or generate photos, people, faces, hands, flags or company logos. Photo spots are a plain light-grey rounded box with a small image line icon.
+- Sample data (use these exact values, never lorem ipsum):
+  - Today is Mon 28 Dec 2026, 10:40 AM. The user is Deeki T, Owner. The country is Jamaica, money is written J$260.
+  - 500 routes: 61 published, 412 to check, 27 missing a stand, 9 missing a fare. 4 fares to check.
+  - Main route: Mandeville to Christiana, route taxi, J$260, via Spaldings Road.
+
+DESIGN PRINCIPLES
+- Little text. A picture, a name and a number say it; no explaining paragraphs.
+- One main job and one blue button per screen.
+- Each way of a route is checked by itself: there and back are two separate lines.
+- Plain words only. No codes, no ids. No people anywhere.
+
+
+SCREEN 1 — Routes home
+- Section tabs with "Routes" selected. Page title "Routes and fares". On the right: secondary "Upload a file" with an upload icon and primary "Add a route" with a plus icon.
+- Four number cards in a row, each with a picture tile, a big number and a label: green traffic light, "61", "Published"; magnifying glass, "412", "To check"; red map pin, "27", "Missing a stand"; banknote, "9", "Missing a fare".
+- A wide card "By town" with five rows. Each has a bold town name, a thick rounded progress line partly filled in green, the words in bold at the right, and a chevron: "Mandeville" "38 of 72"; "Montego Bay" "14 of 68"; "Spanish Town" "9 of 55"; "Ocho Rios" "0 of 45"; "May Pen" "0 of 31".
+- Beside it a narrower card "Fares to check" with a megaphone tile, "4" extra bold, and a secondary button "Look at them".
+
+
+SCREEN 2 — Routes list
+- Section tabs with "Routes" selected. Back arrow and page title "All routes". On the right the primary button "Add a route".
+- A white bar with a search box "Search a town", and three drop-downs: "Mandeville", "Any type", "Any state".
+- A white list with six rows. Each has a picture tile, a small route line with two round stops, the two towns in bold joined by a line, a soft "via", the fare in extra bold, a state chip and a chevron:
+  - yellow taxi, "Mandeville → Christiana", "via Spaldings Road", "J$260", "Published"
+  - yellow taxi, "Christiana → Mandeville", "via Spaldings Road", "J$260", "Ready"
+  - yellow taxi, "Mandeville → Newport", no via, "J$180", "To check"
+  - blue minibus with a purple line, "Mandeville → May Pen", "via Porus", "J$390", "To check"
+  - yellow taxi, "Mandeville → Spalding", no via, "No fare" in amber, "To check"
+  - yellow taxi, "Newport → Mandeville", no via, no fare, "Not known"
+- Under the list: "6 of 72" and round previous and next buttons.
+
+
+END OF FIRST PASTE
+
+
+SCREEN 3 — One route
+Same Roam Dominion desktop app frame, colours, route lines, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Back arrow and page title "Mandeville – Christiana", a yellow taxi tile and "Route taxi" beside it. On the right: a round three-dot button and the primary button "Publish".
+- Left, two large white cards one above the other, one for each way:
+  - "Mandeville → Christiana" on a big blue route line with round stops, chip "Published". Three fields in a row, each with a small green check: "Leaves from" "Main Street Taxi Stand"; "Usual fare" "J$260"; "Via" "Spaldings Road". A secondary button "Edit" with a pencil.
+  - "Christiana → Mandeville" on the same line, chip "Ready". "Leaves from" "Christiana Square Stand" with a green check; "Usual fare" "J$260" with a green check; "Via" "Spaldings Road". A secondary button "Edit".
+- Right, a tall rounded map, pale and calm, with the blue route line between two large round stops.
+- Under the map a white card "History" with three short rows, a date and a line: "20 Dec" "Published by Deeki T"; "19 Dec" "Fare J$250 → J$260"; "18 Dec" "Loaded from a file".
+
+
+SCREEN 4 — Check a way (side panel)
+Same Roam Dominion desktop app frame, colours, route lines, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- A side panel over a dimmed route page. Header: yellow taxi tile, "Mandeville → Newport", chip "To check", round close button.
+- Four blocks, each with a round tick circle at the left (first two green, last two empty):
+  - "Kind of taxi": two picture tiles, yellow taxi "Route taxi" (selected) and blue minibus "Rural stage carriage"
+  - "Leaves from": a row with a green stand sign tile, "Main Street Taxi Stand", and a small secondary button "Change"
+  - "Usual fare": a money box "J$" "180" with a soft line "From the 2021 file"
+  - "It goes back too": a blue switch, off
+- At the bottom: secondary "Save" and primary "Ready to publish".
+
+
+SCREEN 5 — Add a route (pop-up)
+Same Roam Dominion desktop app frame, colours, route lines, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- A centred pop-up over a dimmed list. Title "Add a route" and a round close button.
+- Two large town boxes stacked, joined on the left by a thick blue line with a round stop at each: "From" "Mandeville", "To" "Newport". A round swap button on the right between them.
+- "Via (if any)", an empty box.
+- Two picture tiles to choose from: yellow taxi "Route taxi" (selected with a blue border), blue minibus "Rural stage carriage".
+- A money box "Usual fare" with "J$" and "180".
+- Bottom right: secondary "Cancel" and primary "Add".
+
+
+SCREEN 6 — A stand
+Same Roam Dominion desktop app frame, colours, route lines, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Back arrow, page title "Main Street Taxi Stand", green stand sign tile, chip "Published". On the right the primary button "Save".
+- Left, a large rounded map, pale and calm, with one large blue square sign pin holding a white taxi picture, and a secondary button "Move pin" on the map.
+- Right, a white card with the fields: "Name" "Main Street Taxi Stand"; "How to find it" "Beside the clock tower"; "Hours" "5 AM to 10 PM"; "Photo", a plain light-grey rounded box with an image icon and a secondary button "Add a photo".
+- Under both, a white card "Leaves from here" with three route rows, each with a short blue line, a town in bold, the fare and a chip: "Christiana" "J$260" "Published"; "Newport" "J$180" "To check"; "Spalding" "No fare" "To check".
+
+
+SCREEN 7 — Upload a file: what will change
+Same Roam Dominion desktop app frame, colours, route lines, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Back arrow and page title "Upload a file". A route line as the progress with three labelled stops: "Choose" with a white check, "Look" solid blue, "Done" white.
+- A white strip with a spreadsheet tile, "Fares by parish.xlsx", soft "903 rows", and a secondary button "Another file".
+- Four number cards: "214" "New", "6" "Changed", "680" "Same", "3" "Can't read" (rose).
+- A white list headed "Look at these" with four rows, each with a chip, the words and two small buttons:
+  - amber "Two spellings", "Spalding and Spaldings", "Same town" and "Different"
+  - amber "Fare changed", "Mandeville → Christiana, J$250 → J$260", "Use new" and "Keep ours"
+  - rose "Can't read", "Row 412: no fare", "Skip" and "Fix"
+  - rose "Can't read", "Row 677: town not found", "Skip" and "Fix"
+- At the bottom right: secondary "Cancel" and primary "Load 220".
+
+
+SCREEN 8 — Fares to check
+Same Roam Dominion desktop app frame, colours, route lines, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Section tabs with "Routes" selected. Back arrow and page title "Fares to check". A small amber count "4".
+- Four white cards, two per row. Each has a blue route line with two round stops and the towns in bold, then two numbers side by side, "Ours" and "People paid", both extra bold with the second in amber, a soft line, and two buttons, primary "Use this fare" and secondary "Keep ours":
+  - "Mandeville → Christiana", "J$260", "J$300", "7 people this week"
+  - "Mandeville → May Pen", "J$390", "J$400", "4 people this week"
+  - "Newport → Mandeville", "None", "J$180", "3 people this month"
+  - "Mandeville → Spalding", "None", "J$220", "2 people this month"
+
+
+SCREEN 9 — Countries
+Same Roam Dominion desktop app frame, colours, route lines, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Section tabs with "Countries" selected. Page title "Countries". On the right the primary button "Add a country" with a plus icon.
+- Three large white cards in a row, each with a globe tile, the country name 22 px extra bold, a chip, and three small lines with numbers. No flags:
+  - "Jamaica", green chip "Live", "74 places", "61 routes", "J$ · km"
+  - "Barbados", amber chip "Building", "12 places", "0 routes", "BDS$ · km", with a thin progress line "5 of 9 ready"
+  - "Trinidad and Tobago", quiet chip "Building", "0 places", "0 routes", "TT$ · km", with a progress line "2 of 9 ready"
+
+
+SCREEN 10 — One country
+Same Roam Dominion desktop app frame, colours, route lines, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
+- Back arrow, page title "Barbados", globe tile, amber chip "Building". On the right the primary button "Switch on", drawn pale and switched off.
+- Left, a white card "Ready to switch on" with nine short rows, each with a round mark (green check or empty circle) and a bold name: checked: "Map area", "Money", "Clock and week", "Phone numbers", "Area names"; empty: "Emergency numbers", "Towns on the map", "Places", "Papers a car needs".
+- Right, a white card of fields in two columns: "Money" "BDS$ · BBD"; "Clock" "Barbados time"; "Week starts" "Monday"; "Distance" "km"; "Areas are called" "Parishes"; "Phone numbers look like" "246 555 0100"; "Police", "Ambulance" and "Fire", three empty boxes with amber borders.
+- Under the fields a secondary button "Save".
+
+
+==================== FOR CLAUDE/THE BUILDER — DO NOT PASTE ====================
+
+Plan: docs/plans/roam-plug-revamp.md (§4, §7 Dominion, §10, §11). Where this file and the plan differ, the plan wins. Numbers and countries here are samples, not real counts.
+
+- Tabs: today's Categories, Pins and Map files stay in the bar; it's shortened here to fit.
+- Loading, empty, no match, couldn't load and no signal: use the Places section's existing ones.
+- Staff see "Ready to publish"; only the owner sees Publish, Take down, Switch on and Switch off. The server checks it too.
+- Publish stays off until that way's stand is pinned and its fare is checked. The missing one is shown in amber, and a tap opens it.
+- "It goes back too" fills in the same fare to accept or change. Nothing is assumed: a way not ticked stays "Not known".
+- Two people on the same route: the second is told and sees the newer one before saving.
+- Unsaved changes ask before leaving. Take down asks why.
+- Upload: 2 MB, 5,000 rows. Loading the same file twice adds nothing. Rows it can't read are listed, never dropped.
+- Fares to check never says who sent a report.
+- Switch on a country stays off until every line of its list is ticked, and asks once more.
+- Filter sheets and the confirm pop-up reuse the Places ones.
+
+SCREEN → AREA
+| Screen | Area |
+|---|---|
+| 1 | Routes home |
+| 2 | Routes list |
+| 3 | One route |
+| 4 | Check a way (side panel) |
+| 5 | Add a route (pop-up) |
+| 6 | A stand |
+| 7 | Upload a file: what will change |
+| 8 | Fares to check |
+| 9 | Countries |
+| 10 | One country |

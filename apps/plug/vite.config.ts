@@ -20,7 +20,6 @@ export default defineConfig(({ mode }) => {
     plugins: [react(), tailwindcss(), roamSupabaseDevProxy()],
     define: {
       ...define,
-      'import.meta.env.VITE_PLUG_PUBLIC_ORIGIN': JSON.stringify(env.VITE_PLUG_PUBLIC_ORIGIN || 'https://roam-plug.vercel.app'),
       'import.meta.env.VITE_PLUG_FLAGS_OPEN': JSON.stringify(env.VITE_PLUG_FLAGS_OPEN || process.env.VITE_PLUG_FLAGS_OPEN || ''),
     },
     resolve: { alias: { '@': path.resolve(__dirname, './src') } },

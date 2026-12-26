@@ -40,7 +40,7 @@ export function PlugDeleteAccount() {
           sessionStorage.removeItem('plug-profile-done');
           navigate('/welcome', { replace: true });
         }}
-        extraGoes={['Your cars, fuel and service logs, reminders and saved places', 'Your fuel price reports and map pins']}
+        extraGoes={["Your vehicle and its papers' details", 'Your fuel, service and reminders', 'What you saved']}
       />
       <AccountDeletedNotice />
     </>

@@ -78,10 +78,20 @@ export function gradeLabel(grade: string) {
   return GRADE_LABEL[grade] || grade;
 }
 
-export function pinPlaced(lat: number | null, lng: number | null) {
-  return lat != null && lng != null && Number.isFinite(lat) && Number.isFinite(lng)
-    && lat >= 17.6 && lat <= 18.6 && lng >= -78.5 && lng <= -76.1;
+export type CountryBox = { code: string; name: string; min_lat: number | null; max_lat: number | null; min_lng: number | null; max_lng: number | null };
+let boxes: CountryBox[] = [{ code: "JM", name: "Jamaica", min_lat: 17.6, max_lat: 18.6, min_lng: -78.5, max_lng: -76.1 }];
+/** Every country in Dominion, live or being built. Call when the lists arrive. */
+export function rememberCountries(list?: CountryBox[]) {
+  const whole = (list || []).filter((c) => c.min_lat != null && c.max_lat != null && c.min_lng != null && c.max_lng != null);
+  if (whole.length) boxes = whole;
 }
+const boxAt = (lat: number | null, lng: number | null) => (lat == null || lng == null ? undefined : boxes.find((c) => lat >= c.min_lat! && lat <= c.max_lat! && lng >= c.min_lng! && lng <= c.max_lng!));
+export function pinPlaced(lat: number | null, lng: number | null) {
+  return Boolean(boxAt(lat, lng));
+}
+/** The country a pin is in, else the one asked for, else the first. */
+export const countryFor = (lat: number | null, lng: number | null, code?: string) => boxAt(lat, lng) || boxes.find((c) => c.code === code) || boxes[0];
+export const outsideLine = () => (boxes.length === 1 ? `Outside ${boxes[0].name}` : "Outside every country here");
 
 export function facilitiesAfterTypeChange(existing: string[], defaults: string[]) {
   const next = [...existing];

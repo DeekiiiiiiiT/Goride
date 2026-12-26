@@ -10,8 +10,9 @@ import {
   requireAnyProductAdmin,
   type ProductAdminUser,
 } from "../_shared/productAdmin.ts";
-import { draftDiscardStatus, outsideJamaica } from "./geoGuards.ts";
+import { draftDiscardStatus } from "./geoGuards.ts";
 import { requireServiceKey } from "../_shared/serviceKey.ts";
+import { countryAt, NO_COUNTRY } from "../_shared/country.ts";
 
 function geoDb() {
   return createClient(
@@ -395,8 +396,8 @@ export function registerGeoRoutes(app: Hono) {
     if (!reason) return c.json({ error: "reason_required", message: "A reason is required." }, 400);
     const lat = Number(body.lat);
     const lng = Number(body.lng);
-    if (outsideJamaica(lat, lng)) {
-      return c.json({ error: "outside_jamaica", message: "That point is outside Jamaica." }, 400);
+    if (!(await countryAt(geoDb(), lat, lng))) {
+      return c.json({ error: "no_country", message: `${NO_COUNTRY}.` }, 400);
     }
     const kind = ["town_centre", "landmark", "junction"].includes(body.kind) ? body.kind : "landmark";
     const { data, error } = await geoDb()
@@ -434,8 +435,8 @@ export function registerGeoRoutes(app: Hono) {
     if (body.status === "active" || body.status === "retired") updates.status = body.status;
     const lat = Number(updates.lat ?? before.lat);
     const lng = Number(updates.lng ?? before.lng);
-    if (outsideJamaica(lat, lng)) {
-      return c.json({ error: "outside_jamaica", message: "That point is outside Jamaica." }, 400);
+    if (!(await countryAt(geoDb(), lat, lng))) {
+      return c.json({ error: "no_country", message: `${NO_COUNTRY}.` }, 400);
     }
     const { data, error } = await geoDb()
       .from("places")

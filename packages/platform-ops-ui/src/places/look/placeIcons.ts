@@ -50,6 +50,13 @@ const PLACE_TYPES: Record<string, string> = {
   tyre_shop: "wheel",
   roadside_assistance: "sos-button",
   public_restroom: "toilet",
+  taxi_stand: "taxi",
+  bus_stop: "bus-stop",
+  parking: "p-button",
+  restaurant: "fork-and-knife-with-plate",
+  atm: "atm-sign",
+  shop: "shopping-bags",
+  other_place: "round-pushpin",
 };
 
 const FACILITIES: Record<string, string> = {
@@ -147,6 +154,7 @@ const TYPE_GROUP: Record<string, string> = {
   gas_station: "road_auto", mechanic_garage: "road_auto", parts_store: "road_auto", car_wash: "road_auto", tyre_shop: "road_auto", roadside_assistance: "road_auto", public_restroom: "road_auto",
   fast_food: "food_drink", supermarket: "retail", hardware_store: "retail", pharmacy: "retail",
   hospital: "services", police_station: "services",
+  taxi_stand: "travel_nature", bus_stop: "travel_nature", parking: "travel_nature", restaurant: "food_drink", atm: "services", shop: "retail", other_place: "services",
   beach: "travel_nature", hotel: "travel_nature", bus_terminal: "travel_nature", toll_plaza: "travel_nature",
 };
 const tints = new Map<string, string>();

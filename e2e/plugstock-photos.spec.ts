@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { chromium, type Page } from "@playwright/test";
 import sharp from "sharp";
 import { expect, lit, look, PLUG_KEY, roamPerson, sql, store, test, type Store } from "./partnersCheckHelpers";
+import { PHONE } from "./plugPhone";
 import { TESTCOPY_API, TESTCOPY_SLOT } from "./testcopySlot";
 
 /** Shop photos, full-screen photos and the week's counts in Roam Plug (docs/plans/plug-store-stock.md §15.6 L5 and L6, §15.7). Pictures are plain drawings made here. */
@@ -42,19 +43,19 @@ test("look: the shop front, part photos, and photos full screen; Back closes onl
   const s = await shop("Half Way Tree shop"); const four = await s.item({ name: `Side mirror, left ${s.w}`, condition: "used", price: null }), one = await s.item({ name: "Front brake pads", brand: "Akebono", partNumber: "AN-754WK", partType: "aftermarket", price: 3800 }); await s.item({ name: "Engine oil 5W-30, 4 L", brand: "Castrol", price: 6900 });
   await Promise.all([photos(s, four, 4), send(s, `/stock/${one}/photos`, COLOURS[1], "1"), send(s, `/shops/${s.shop}/photo`, "#a33500", "front")]);
   // Before Roam looks: the icons, no gap and no photo.
-  await at(page, `/places/${s.place}`); await expect(row(page, "Side mirror")).toBeVisible(); await expect(page.locator("main img")).toHaveCount(0); await expect(btn(page, /^Photos of/)).toHaveCount(0);
-  yes(s.id); await page.waitForTimeout(31_000); await page.reload(); await expect(page.getByAltText("The front of Half Way Tree shop")).toBeVisible(); await expect(btn(page, "Photos of Front brake pads")).toBeVisible(); await drawn(page, page.locator("main")); await look(page, "l5-shop");
+  await at(page, `/places/${s.place}`); await expect(row(page, "Side mirror")).toBeVisible(); await expect(page.locator("main img.shot")).toHaveCount(0); await expect(btn(page, /^Photos of/)).toHaveCount(0);
+  yes(s.id); await page.waitForTimeout(31_000); await page.reload(); await page.getByRole("tab", { name: "About" }).click(); await expect(page.getByAltText("The front of Half Way Tree shop")).toBeVisible(); await drawn(page, page.locator("main .rp-hero")); await look(page, "l5-front"); await page.getByRole("tab", { name: "In stock" }).click(); await expect(btn(page, "Photos of Front brake pads")).toBeVisible(); await drawn(page, page.locator("main")); await look(page, "l5-shop");
   await btn(page, `Photos of Side mirror, left ${s.w}`).click(); await expect(view(page)).toBeVisible(); await expect(view(page)).toContainText("1 of 4"); await expect(view(page)).toContainText("Used · Half Way Tree shop"); await expect(view(page)).toContainText("Ask for the price"); await drawn(page, view(page)); await look(page, "l6-first");
   await strip(page).evaluate((e) => e.scrollTo({ left: e.clientWidth * 2, behavior: "instant" })); await expect(view(page)).toContainText("3 of 4"); await look(page, "l6-third");
   expect(await strip(page).evaluate((e) => e.clientHeight)).toBeGreaterThan(200); await page.keyboard.press("ArrowRight"); await expect(view(page)).toContainText("4 of 4"); await page.keyboard.press("ArrowRight"); await expect(view(page)).toContainText("4 of 4");
   await view(page).getByRole("link", { name: "Call Half Way Tree shop" }).click(); expect(await page.evaluate(() => (window as any).went)).toEqual(["tel:+18765550101"]);
-  await page.goBack(); await expect(view(page)).toHaveCount(0); await expect(page.getByText("Checked by Roam")).toBeVisible();
-  await btn(page, "Photos of Front brake pads").click(); await expect(view(page)).toContainText("1 of 1"); await expect(view(page)).toContainText("J$3,800"); await drawn(page, view(page)); await look(page, "l6-one"); await btn(page, "Close").click(); await expect(view(page)).toHaveCount(0); await expect(page.getByText("Checked by Roam")).toBeVisible();
+  await page.goBack(); await expect(view(page)).toHaveCount(0); await expect(page.getByRole("tab", { name: "In stock" })).toBeVisible();
+  await btn(page, "Photos of Front brake pads").click(); await expect(view(page)).toContainText("1 of 1"); await expect(view(page)).toContainText("J$3,800"); await drawn(page, view(page)); await look(page, "l6-one"); await btn(page, "Close").click(); await expect(view(page)).toHaveCount(0); await expect(page.getByRole("tab", { name: "In stock" })).toBeVisible();
   // Two taps at once on Close: one step back, not two.
-  await btn(page, "Photos of Front brake pads").click(); await expect(view(page)).toContainText("1 of 1"); await btn(page, "Close").evaluate((e: HTMLElement) => { e.click(); e.click(); }); await expect(view(page)).toHaveCount(0); await page.waitForTimeout(500); await expect(page).toHaveURL(new RegExp(s.place)); await expect(page.getByText("Checked by Roam")).toBeVisible();
+  await btn(page, "Photos of Front brake pads").click(); await expect(view(page)).toContainText("1 of 1"); await btn(page, "Close").evaluate((e: HTMLElement) => { e.click(); e.click(); }); await expect(view(page)).toHaveCount(0); await page.waitForTimeout(500); await expect(page).toHaveURL(new RegExp(s.place)); await expect(page.getByRole("tab", { name: "In stock" })).toBeVisible();
   await btn(page, "Photos of Front brake pads").click(); await expect(view(page)).toContainText("1 of 1"); await page.keyboard.press("Escape"); await expect(view(page)).toHaveCount(0); await expect(page).toHaveURL(new RegExp(s.place));
   // In a search the photo takes the icon's place, and the tap still goes to the shop.
-  await at(page, "/parts/find"); await page.getByRole("textbox", { name: "Part name or number" }).fill(s.w); await expect(row(page, "Side mirror").locator("img")).toBeVisible(); await look(page, "l5-find"); await row(page, "Side mirror").getByRole("button").first().click(); await expect(page.getByText("Checked by Roam")).toBeVisible(); await expect(view(page)).toHaveCount(0);
+  await at(page, "/parts/find"); await page.getByRole("textbox", { name: "Part name or number" }).fill(s.w); await expect(row(page, "Side mirror").locator("img.shot")).toBeVisible(); await look(page, "l5-find"); await row(page, "Side mirror").getByRole("button").first().click(); await expect(page.getByRole("tab", { name: "In stock" })).toBeVisible(); await expect(view(page)).toHaveCount(0);
 });
 
 test("pinch, move and double tap (28)", async ({ page }) => {
@@ -66,10 +67,10 @@ test("pinch, move and double tap (28)", async ({ page }) => {
   const place = () => pic.locator("img").evaluate((e) => (e as HTMLElement).style.transform); const was = await place(); await touch("touchStart", [x, y]); for (let i = 1; i <= 4; i++) await touch("touchMove", [x - i * 15, y]); await touch("touchEnd"); expect(await place()).not.toBe(was); await expect(view(page)).toContainText("1 of 2");
   const tap = async () => { await touch("touchStart", [x, y]); await touch("touchEnd"); }; await page.waitForTimeout(400); await tap(); await tap(); await expect.poll(scale).toBe(1); await page.waitForTimeout(400); await tap(); await tap(); await expect.poll(scale).toBe(2.5); await page.waitForTimeout(400); await tap(); await tap(); await expect.poll(scale).toBe(1);
   // Playwright's small browser can't scroll with a finger, not even an empty page: the full Chrome does the swipe.
-  const chrome = await chromium.launch({ channel: "chrome" }); try {
-    const p = await chrome.newPage({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true, baseURL: new URL(page.url()).origin }); await at(p, `/places/${s.place}`); await btn(p, "Photos of Horn").click(); await drawn(p, view(p));
+  const chrome = PHONE ? null : await chromium.launch({ channel: "chrome" }); try {
+    const p = chrome ? await chrome.newPage({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true, baseURL: new URL(page.url()).origin }) : page; if (!chrome) await p.goto("about:blank"); await at(p, `/places/${s.place}`); await btn(p, "Photos of Horn").click(); await drawn(p, view(p));
     const cdp2 = await p.context().newCDPSession(p); const swipe = async (dx: number) => { const x0 = 196 - dx / 2; await cdp2.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: x0, y: 400 }] }); for (let i = 1; i <= 12; i++) { await cdp2.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x0 + (dx * i) / 12, y: 400 }] }); await p.waitForTimeout(16); } await cdp2.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); }; await swipe(-250); await expect(view(p)).toContainText("2 of 2"); await swipe(250); await expect(view(p)).toContainText("1 of 2");
-  } finally { await chrome.close(); }
+  } finally { await chrome?.close(); }
 });
 
 test("photos that don't load, slow ones, no signal: nothing jumps (29, 32)", async ({ page }) => {
@@ -77,7 +78,7 @@ test("photos that don't load, slow ones, no signal: nothing jumps (29, 32)", asy
   const boxes = () => page.locator("[data-live-row=stock]").evaluateAll((l) => l.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height)]; }));
   let held: (() => void)[] = []; let bad = true; await page.route(`${FILES}/**`, async (r) => { await new Promise<void>((go) => held.push(go)); await (bad ? r.abort() : r.continue()).catch(() => undefined); });
   await at(page, `/places/${s.place}`); await expect(page.locator("[data-live-row=stock]")).toHaveCount(6); await page.evaluate(() => document.fonts.ready); const was = await boxes(); await expect.poll(() => held.length).toBeGreaterThan(2);
-  const freed = () => { const h = held; held = []; h.forEach((go) => go()); }; const pump = setInterval(freed, 50); await page.waitForTimeout(600); expect(await boxes()).toEqual(was); await expect(page.locator("main img:not(.invisible)")).toHaveCount(0); await look(page, "l5-no-photos");
+  const freed = () => { const h = held; held = []; h.forEach((go) => go()); }; const pump = setInterval(freed, 50); await page.waitForTimeout(600); expect(await boxes()).toEqual(was); await expect(page.locator("main img.shot")).toHaveCount(0); await look(page, "l5-no-photos");
   await btn(page, new RegExp(`Photos of Bolt 0`)).click(); await expect(view(page).getByText("Couldn't load")).toBeVisible(); await look(page, "l6-failed"); bad = false; await view(page).getByRole("button", { name: "Try again" }).click(); await drawn(page, view(page)); clearInterval(pump); held.forEach((go) => go()); held = [];
   await btn(page, "Close").click(); await page.unroute(`${FILES}/**`); await page.route("**/photos*", (r) => r.abort()); await btn(page, /Photos of Bolt 1/).click(); await expect(view(page).getByText("Couldn't load")).toBeVisible(); await look(page, "l6-no-signal"); await page.unroute("**/photos*"); await view(page).getByRole("button", { name: "Try again" }).click(); await expect(view(page)).toContainText("1 of 1");
   await btn(page, "Close").click(); sql(`update partners.photo set plug_answer = 'no', plug_why = 'x' where business_id = ${lit(s.id)}`); await btn(page, /Photos of Bolt 2/).click(); await expect(view(page).getByText("These photos are gone")).toBeVisible(); await look(page, "l6-gone");
@@ -85,7 +86,7 @@ test("photos that don't load, slow ones, no signal: nothing jumps (29, 32)", asy
 
 test("a phone counts once a week for each shop and tap (14, 15)", async ({ page }) => {
   const s = await shop("Count Shop"); await s.item({ name: `Horn ${s.w}`, price: 900 }); await at(page, `/places/${s.place}`); await expect.poll(() => counts(s)).toBe("look1");
-  for (let i = 0; i < 3; i++) { await page.reload(); await expect(page.getByText("Checked by Roam")).toBeVisible(); } await page.getByRole("link", { name: "Call", exact: true }).click(); await page.getByRole("link", { name: "WhatsApp" }).click(); await page.getByRole("link", { name: "Directions" }).click(); await expect.poll(() => counts(s)).toBe("call1,directions1,look1,whatsapp1");
+  for (let i = 0; i < 3; i++) { await page.reload(); await expect(page.getByRole("tab", { name: "In stock" })).toBeVisible(); } await page.getByRole("link", { name: "Call", exact: true }).click(); await page.getByRole("link", { name: "WhatsApp" }).click(); await page.getByRole("link", { name: "Directions" }).click(); await expect.poll(() => counts(s)).toBe("call1,directions1,look1,whatsapp1");
   await at(page, "/parts/find"); await page.getByRole("textbox", { name: "Part name or number" }).fill(s.w); await page.getByRole("link", { name: "Call Count Shop" }).click(); await page.waitForTimeout(700); expect(counts(s)).toBe("call1,directions1,look1,whatsapp1");
   // The week the phone remembers is over; another phone is another one.
   await page.evaluate(() => { const k = JSON.parse(localStorage.getItem("plug-told")!); localStorage.setItem("plug-told", JSON.stringify({ ...k, week: "2020-01-06" })); }); await at(page, `/places/${s.place}`); await page.reload(); await expect.poll(() => counts(s)).toBe("call1,directions1,look2,whatsapp1"); expect(await page.evaluate(() => JSON.parse(localStorage.getItem("plug-told")!).what.length)).toBe(1);
@@ -103,5 +104,5 @@ test("nobody had it: once a week for the same want, from the search and the part
   const own = await s.item({ name: "In its place", price: 5 }); sql(`update partners.stock_item set part_master_id = ${lit(swap)} where id = ${lit(own)}`);
   await at(page, "/parts/find"); await box.fill(`Horn ${w}`); await expect(page.getByText("No shop has this right now")).toBeVisible(); await expect.poll(kept, { timeout: 10_000 }).toBe(1); await box.fill(`HORN  ${w}`); await page.waitForTimeout(3_500); await page.reload(); await expect(page.getByText("No shop has this right now")).toBeVisible(); await page.waitForTimeout(3_200); expect(kept()).toBe(1);
   await at(page, `/parts/${part}`); await expect(page.getByText("No shop has this right now")).toBeVisible(); await expect.poll(kept, { timeout: 10_000 }).toBe(2); await page.reload(); await page.waitForTimeout(3_500); expect(kept()).toBe(2); expect(sql(`select part_id from places.demand_search where query = ${lit(`Alone ${w}`)}`)).toBe(part);
-  await at(page, `/parts/${swapped}`); await expect(page.getByRole("region", { name: "These fit in its place" })).toBeVisible(); await page.waitForTimeout(3_500); expect(kept()).toBe(2);
+  await at(page, `/parts/${swapped}`); await btn(page, "See what fits in its place").click(); await expect(page.getByRole("region", { name: "These fit in its place" })).toBeVisible(); await page.waitForTimeout(3_500); expect(kept()).toBe(2);
 });

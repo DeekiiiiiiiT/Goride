@@ -71,6 +71,7 @@ export type Taxonomy = {
     active?: boolean;
   }[];
   brands: { id: string; name: string; slug: string; active?: boolean; aliases?: string[]; logo_url?: string | null; place_types?: string[] }[];
+  countries?: { code: string; name: string; min_lat: number | null; max_lat: number | null; min_lng: number | null; max_lng: number | null }[];
   plugChips?: {
     chip: string;
     placeType: string;

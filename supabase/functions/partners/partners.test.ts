@@ -83,7 +83,7 @@ Deno.test("input: unknown fields, wrong types and missing request keys are refus
       [`/b/${B}/suppliers`, { name: "S", note: "n".repeat(301) }],
       [`/b/${B}/invites`, { email: "a@b.co", role: "owner" }],
       [`/b/${B}/shops`, { name: "S", parish: "Kingston", lat: 18 }],
-      [`/b/${B}/shops`, { name: "S", parish: "Miami" }],
+      [`/b/${B}/shops`, { name: "S", parish: " " }],
       [`/b/${B}/shops`, { name: "S", parish: "Kingston", hours: { mon: ["17:00", "08:00"] } }],
       [`/b/${B}/stock`, { shopId: I, name: "X", count: 1, price: 4.555 }],
     ] as [string, unknown, Record<string, string>?][]
@@ -505,13 +505,13 @@ Deno.test("swaps: asked as the signed-in person, for one part", async () => {
   assertEquals([r.status, s.calls[0].fn, s.calls[0].args], [200, "item_swaps", { p_actor: "u1", p_business: B, p_item: I }]);
   assertEquals((await s.req("GET", `/b/${B}/stock/nope/swaps`)).status, 404);
 });
-Deno.test("on Roam Plug: the switch, a Jamaican WhatsApp number, and Roam's check", async () => {
+Deno.test("on Roam Plug: the switch, a WhatsApp number, and Roam's check", async () => {
   const s = setup(); const path = `/b/${B}/shops/${I}/plug`;
-  for (const [sent, kept] of [[{ on: false }, { on: false }], [{ whatsapp: "876-555-0100" }, { whatsapp: "8765550100" }], [{ whatsapp: "+1 (658) 555 0100" }, { whatsapp: "6585550100" }], [{ on: true, whatsapp: "" }, { on: true, whatsapp: null }], [{ whatsapp: "555-0100" }, { whatsapp: "8765550100" }]]) {
+  for (const [sent, kept] of [[{ on: false }, { on: false }], [{ whatsapp: "876-555-0100" }, { whatsapp: "876-555-0100" }], [{ whatsapp: "+1 (658) 555 0100" }, { whatsapp: "+1 (658) 555 0100" }], [{ on: true, whatsapp: "" }, { on: true, whatsapp: null }], [{ whatsapp: "555-0100" }, { whatsapp: "555-0100" }]]) {
     assertEquals((await s.req("PUT", path, sent)).status, 200); assertEquals(s.calls.at(-1)!.args.d, kept);
   }
   s.calls.length = 0;
-  for (const bad of [{}, { on: "yes" }, { whatsapp: "305-555-0100" }, { whatsapp: "876" }, { on: true, place: "x" }]) assertEquals([bad, (await s.req("PUT", path, bad)).status], [bad, 422]);
+  for (const bad of [{}, { on: "yes" }, { whatsapp: "call me" }, { whatsapp: "876" }, { on: true, place: "x" }]) assertEquals([bad, (await s.req("PUT", path, bad)).status], [bad, 422]);
   const seen = "a".repeat(32); const good = { shopId: I, answer: "ok", seen };
   for (const bad of [{ ...good, answer: "yes" }, { ...good, place: "p" }, { ...good, answer: "same" }, { ...good, answer: "no" }, { ...good, answer: "no", reason: " " }, { ...good, seen: "x" }]) {
     assertEquals([bad, (await setup({ roam_role: "platform_owner" }).req("POST", "/admin/shops-to-check", bad, aal("aal2"))).status], [bad, 422]);

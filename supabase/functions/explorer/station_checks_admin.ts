@@ -17,6 +17,7 @@
 import type { Hono } from "npm:hono@4.3.11";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { dominionCan, type DominionAction } from "../../../packages/auth-client/src/dominionPermissions.ts";
+import { countryAt, NO_COUNTRY } from "../_shared/country.ts";
 import { customerKeys, dbRole, requireFuelRight as fuelRight } from "./fuel_guard.ts";
 
 export { customerKeys, dbRole };
@@ -72,7 +73,7 @@ export function pinOf(b: Rec): { lat: number; lng: number } | null | "bad" {
   if (b.lat == null && b.lng == null) return null;
   const { lat, lng } = b;
   if (typeof lat !== "number" || typeof lng !== "number") return "bad";
-  return lat >= 17.6 && lat <= 18.6 && lng >= -78.5 && lng <= -76.1 ? { lat, lng } : "bad";
+  return { lat, lng };
 }
 
 const reasonOf = (b: Rec) => (typeof b.reason === "string" ? b.reason.trim() : "");
@@ -246,6 +247,8 @@ export function attachStationCheckRoutes(app: Hono, deps: StationCheckDeps) {
       if (!reason) return c.json({ error: "Say why." }, 400);
       const built = build(b);
       if (typeof built === "string") return c.json({ error: built }, 400);
+      const pin = built.options;
+      if (pin.lat != null && !(await countryAt(deps.admin(), pin.lat, pin.lng))) return c.json({ error: `${NO_COUNTRY}.` }, 400);
       const { data, error } = await deps.admin().schema("places").rpc("resolve_station_check", {
         p_check_id: id,
         p_resolution: resolution,
@@ -281,7 +284,7 @@ export function attachStationCheckRoutes(app: Hono, deps: StationCheckDeps) {
     const brandId = typeof b.brandId === "string" && UUID.test(b.brandId) ? b.brandId : null;
     if (!brandId) return "Pick a brand.";
     const spot = pinOf(b);
-    if (spot === "bad") return "Put the pin inside Jamaica.";
+    if (spot === "bad") return "Put the pin on the map.";
     return { placeId: null, options: { name: name.slice(0, 120), brand_id: brandId, ...(spot ?? {}) } };
   });
   act("not-a-station", "not_a_station", () => ({ placeId: null, options: {} }));

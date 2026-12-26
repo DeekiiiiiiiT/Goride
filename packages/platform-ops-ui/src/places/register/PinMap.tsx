@@ -8,8 +8,8 @@ import { iconUrl } from "../look/placeIcons";
 export type Pin = { lat: number; lng: number; icon: string | null; main?: boolean; /** A number in the pin instead of a picture. */ text?: string; /** A small dot: where one person stood. */ dot?: boolean };
 
 /** Street map with picture pins. With onPick the first pin can be dragged, or tap the map to move it. */
-export function PinMap({ pins, radius, height = 220, line, link = true, label, onPick }: {
-  pins: Pin[]; radius?: number; height?: number; line?: string; /** Joins the pins with a dashed line. */ link?: boolean; label?: string; onPick?: (lat: number, lng: number) => void;
+export function PinMap({ pins, radius, height = 220, line, link = true, colour, label, onPick }: {
+  pins: Pin[]; radius?: number; height?: number; line?: string; /** Joins the pins with a dashed line. */ link?: boolean; /** A thick, solid line in this colour: a route. */ colour?: string; label?: string; onPick?: (lat: number, lng: number) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
@@ -31,7 +31,7 @@ export function PinMap({ pins, radius, height = 220, line, link = true, label, o
     return () => { watch.disconnect(); next.remove(); map.current = null; };
   }, []);
 
-  const key = JSON.stringify([pins, radius, line, link]);
+  const key = JSON.stringify([pins, radius, line, link, colour]);
   useEffect(() => {
     const at = map.current, group = layer.current;
     if (!at || !group) return;
@@ -54,7 +54,7 @@ export function PinMap({ pins, radius, height = 220, line, link = true, label, o
     });
     if (pins.length > 1) {
       const both = pins.map((pin): L.LatLngTuple => [pin.lat, pin.lng]);
-      if (link) L.polyline(both, { color: "#1d4ed8", weight: 2, dashArray: "6 6", interactive: false }).addTo(group);
+      if (link) L.polyline(both, colour ? { color: colour, weight: 6, interactive: false } : { color: "#1d4ed8", weight: 2, dashArray: "6 6", interactive: false }).addTo(group);
       at.fitBounds(L.latLngBounds(both).pad(0.6), { animate: false, maxZoom: 18 });
     } else if (pins[0] && moved.current) {
       moved.current = false; // staff moved the pin by hand: leave the map where they are working

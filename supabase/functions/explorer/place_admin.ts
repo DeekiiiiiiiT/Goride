@@ -1,6 +1,7 @@
 import type { Hono } from "npm:hono@4.3.11";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { registerTaxonomyRoutes } from "./taxonomy_admin.ts";
+import { countryAt, NO_COUNTRY } from "../_shared/country.ts";
 import { customerKeys, type FuelCan } from "./fuel_guard.ts";
 import { dominionCan } from "../../../packages/auth-client/src/dominionPermissions.ts";
 
@@ -8,7 +9,7 @@ type Owner = { id: string };
 type Ctx = { req: { header: (name: string) => string | undefined; query: (name: string) => string | undefined; param: (name: string) => string; json: () => Promise<Record<string, unknown>> } };
 
 const PAGE = 50;
-const PCODE = /^JM\d{2}$/;
+const PCODE = /^[A-Z]{2}[A-Z0-9]{1,8}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ISSUES = new Set(["duplicate", "no_brand", "parish_mismatch", "pin_unchecked", "company_name", "not_verified", "needs_fixing", "live_price"]);
 /** "Needs fixing" on the Stations page: any master-data problem (not just "not verified yet"). */
@@ -112,14 +113,9 @@ export function placePatchFromBody(body: Record<string, unknown>): Record<string
 
 export const TYPE_PROFILE_CONFLICT = "Changing a gas station to another type moves it out of fuel matching. Change these one at a time.";
 
-export function pinInsideJamaica(lat: number, lng: number) {
-  return Number.isFinite(lat) && Number.isFinite(lng) && lat >= 17.6 && lat <= 18.6 && lng >= -78.5 && lng <= -76.1;
-}
-
-export function pinOutsideMessage(lat: unknown, lng: unknown): string | null {
-  const la = lat == null || lat === "" ? Number.NaN : Number(lat);
-  const ln = lng == null || lng === "" ? Number.NaN : Number(lng);
-  return pinInsideJamaica(la, ln) ? null : "Pin outside Jamaica";
+/** Why this pin can't be used, or null when it is in a country Roam covers. */
+async function pinOutsideMessage(sb: SupabaseClient, lat: unknown, lng: unknown): Promise<string | null> {
+  return (await countryAt(sb, lat, lng)) ? null : NO_COUNTRY;
 }
 
 export function matchProfileConflict(fromProfile: string, toProfile: string) {
@@ -131,7 +127,7 @@ export function staticMissing(row: Record<string, unknown>): string[] {
   const missing: string[] = [];
   if (!row.place_type) missing.push("Type");
   if (!String(row.name || "").trim()) missing.push("Name");
-  if (row.lat == null || row.lng == null || !pinInsideJamaica(Number(row.lat), Number(row.lng))) missing.push("Pin");
+  if (!row.country) missing.push("Pin");
   const pin = String(row.pin_state || "unchecked");
   if (pin !== "confirmed" && pin !== "offset") missing.push("Pin checked");
   return missing;
@@ -147,7 +143,7 @@ export function registerHttpStatus(message: string): 400 | 403 | 404 | 409 | 500
   if (/only the owner/i.test(message)) return 403;
   if (/not found/i.test(message)) return 404;
   if (/moves it out of fuel|in use|already exists/i.test(message)) return 409;
-  if (/required|outside jamaica|unknown|choose|must look|nothing to change|parish code|bad /i.test(message)) return 400;
+  if (/required|outside jamaica|isn't in a country|unknown|choose|must look|nothing to change|parish code|bad /i.test(message)) return 400;
   return 500;
 }
 
@@ -327,9 +323,9 @@ export function registerPlaceAdmin(
       if (denied) return denied;
       const lat = Number(c.req.query("lat"));
       const lng = Number(c.req.query("lng"));
-      if (!pinInsideJamaica(lat, lng)) return c.json({ parish: null, duplicates: [], nearby: [] });
       const exceptId = String(c.req.query("except") || "");
       const sb = deps.admin();
+      if (!(await countryAt(sb, c.req.query("lat"), c.req.query("lng")))) return c.json({ parish: null, duplicates: [], nearby: [] });
       const [parish, near, duplicates] = await Promise.all([
         places(sb).rpc("parish_name_at", { p_lat: lat, p_lng: lng }),
         places(sb).rpc("nearby", { p_lat: lat, p_lng: lng, p_radius_m: 1000, p_statuses: ["verified", "pending", "learnt"] }),
@@ -691,11 +687,11 @@ export function registerPlaceAdmin(
 
 /**
  * The one way a place becomes verified (Rule 4, finding 6). A gas station goes through
- * places.verify_station (name, brand, pin inside Jamaica, pin checked, no duplicate nearby).
+ * places.verify_station (name, brand, pin inside the country, pin checked, no duplicate nearby).
  * Other places keep the register checklist. Returns what is missing; empty means verified.
  */
 export async function verifyPlace(sb: SupabaseClient, id: string, actor: string | null, reason: string): Promise<string[]> {
-  const { data: row, error } = await places(sb).from("place").select("id,name,place_type,lat,lng,status,pin_state").eq("id", id).maybeSingle();
+  const { data: row, error } = await places(sb).from("place").select("id,name,place_type,lat,lng,country,status,pin_state").eq("id", id).maybeSingle();
   if (error) throw error;
   if (!row) {
     const err = new Error("Place not found") as Error & { status: number };
@@ -754,7 +750,7 @@ async function savePlace(sb: SupabaseClient, ownerId: string | null, id: string 
       const { data: currentPin } = await places(sb).from("place").select("lat,lng").eq("id", id).maybeSingle();
       const lat = "lat" in body ? body.lat : currentPin?.lat;
       const lng = "lng" in body ? body.lng : currentPin?.lng;
-      const moved = pinOutsideMessage(lat, lng);
+      const moved = await pinOutsideMessage(sb, lat, lng);
       if (moved) {
         const err = new Error(moved) as Error & { status: number };
         err.status = 400;
@@ -789,7 +785,7 @@ async function savePlace(sb: SupabaseClient, ownerId: string | null, id: string 
   }
   const placeType = String(body.placeType || body.place_type || "").trim();
   const name = String(body.name || "").trim();
-  const outside = pinOutsideMessage(body.lat, body.lng);
+  const outside = await pinOutsideMessage(sb, body.lat, body.lng);
   if (!placeType || !name) throw new Error("Type, name, and pin are required");
   if (outside) {
     const err = new Error(outside) as Error & { status: number };
@@ -1036,7 +1032,7 @@ async function checkImportRows(sb: SupabaseClient, rows: Array<Record<string, un
     const unknown = slugs.find((slug) => !facilitySet.has(slug));
     if (unknown) errors.push(`Unknown facility ${unknown}`);
     if (!name) errors.push("Name is required");
-    const pinError = pinOutsideMessage(row.lat, row.lng);
+    const pinError = await pinOutsideMessage(sb, row.lat, row.lng);
     if (pinError) errors.push(pinError);
     let parish: string | null = null;
     let duplicates: unknown[] = [];

@@ -74,9 +74,14 @@ export function registerTaxonomyRoutes(
     try {
       const auth = await deps.requirePlatformAdmin(c);
       if (auth instanceof Response) return auth;
-      const { data, error } = await places(deps.admin()).rpc("taxonomy_admin");
+      const [{ data, error }, countries] = await Promise.all([
+        places(deps.admin()).rpc("taxonomy_admin"),
+        // The map area of every country, so a pin can be put anywhere Roam is or is being built.
+        deps.admin().schema("geo").from("country").select("code,name,min_lat,max_lat,min_lng,max_lng").order("status").order("name"),
+      ]);
       if (error) throw error;
-      return c.json(data || {});
+      if (countries.error) throw countries.error;
+      return c.json({ ...(data || {}), countries: countries.data || [] });
     } catch (err) {
       const failed = taxonomyFailure(err, "Could not load categories");
       return c.json(failed.body, failed.status);
