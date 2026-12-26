@@ -98,7 +98,7 @@ The picture of this plan: `docs/plans/Roam Plug at a glance.drawio` (open it in 
 
 ### On foot or Driving
 
-One switch at the top of Nearby. It starts on **On foot**, and the app remembers the last choice.
+One switch at the top of Nearby. Neither comes first (owner, 25 Dec 2026): the first time the app opens it asks "Are you a driver or a pedestrian?", with two equal buttons, and opens Nearby that way. The app remembers the last choice.
 
 | | On foot | Driving |
 |---|---|---|

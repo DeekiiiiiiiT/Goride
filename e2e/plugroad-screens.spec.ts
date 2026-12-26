@@ -50,11 +50,11 @@ async function signedIn(page: Page, who: Person, path: string) {
   await page.goto("/#/welcome"); await page.evaluate(([k, s]) => { localStorage.setItem(k, s); }, [PLUG_KEY, JSON.stringify(who.session)]); await page.goto("about:blank"); await page.goto(`/#${path}`);
 }
 
-test("look: first time in: welcome, Start, what's near on foot and driving, one place and back", async ({ page }) => {
+test("look: first time in: welcome, driver or pedestrian, what's near on foot and driving, one place and back", async ({ page }) => {
   const at = spot(), w = randomUUID().slice(0, 4); await stand(page, at);
   place(at, 180, "taxi_stand", `Stand ${w}`, { opening: always, has: ["shelter", "restroom"], address: "2 Main Street" }); place(at, 420, "pharmacy", `Shut Pharmacy ${w}`, { opening: never }); place(at, 1300, "atm", `Cash ${w}`);
   place(at, 700, "gas_station", `Fuel ${w}`, { has: ["fuel_pump", "restroom", "air_water"], prices: { e10_87: 178.4, e10_90: 185.2, diesel: 182.1 }, opening: always });
-  await page.goto("/"); await expect(btn(page, "Start")).toBeVisible(); await look(page, "r-welcome"); await btn(page, "Start").click();
+  await page.goto("/"); await expect(btn(page, "Pedestrian")).toBeVisible(); await look(page, "r-welcome"); await btn(page, "Pedestrian").click();
   // The gas station has a restroom, so it's for people on foot too.
   await expect.poll(() => rows(page)).toEqual([`Stand ${w}`, `Shut Pharmacy ${w}`, `Fuel ${w}`, `Cash ${w}`]); await expect(row(page, `Stand ${w}`)).toContainText(/Open.*180 m/s); await expect(row(page, `Cash ${w}`)).toContainText("1.3 km"); await expect(row(page, `Fuel ${w}`)).toContainText("J$178.40"); await look(page, "r-nearby");
   await btn(page, "Driving").click(); await expect.poll(() => rows(page)).toEqual([`Fuel ${w}`]); await look(page, "r-driving"); await btn(page, "On foot").click();
@@ -84,7 +84,7 @@ test("the map: a pin picks one place, Show all brings the rest back", async ({ p
 
 test("look: location off: a town instead, then changed back", async ({ page }) => {
   const at = spot(), w = `Zed${randomUUID().slice(0, 4)}`; town(at, `${w} Town`); place(at, 300, "taxi_stand", `Stand ${w}`);
-  await page.goto("/"); await btn(page, "Start").click(); await expect(page.getByText("Where are you?")).toBeVisible(); await look(page, "r-no-location"); await btn(page, "Use my location").click(); await said(page, "Location is off");
+  await page.goto("/"); await btn(page, "Pedestrian").click(); await expect(page.getByText("Where are you?")).toBeVisible(); await look(page, "r-no-location"); await btn(page, "Use my location").click(); await said(page, "Location is off");
   await btn(page, "Choose a town").click(); await page.getByRole("textbox", { name: "Choose a town" }).fill("qqqq"); await expect(page.getByText("No town by that name")).toBeVisible(); await page.getByRole("textbox", { name: "Choose a town" }).fill(w); await expect(page.locator("[data-live-row=town]")).toContainText("Manchester"); await look(page, "r-town"); await page.locator("[data-live-row=town]").click();
   await expect.poll(() => rows(page)).toEqual([`Stand ${w}`]); await expect(page.getByText(`${w} Town`)).toBeVisible(); await expect(row(page, `Stand ${w}`)).toContainText("300 m"); await look(page, "r-in-town"); await page.reload(); await expect.poll(() => rows(page)).toEqual([`Stand ${w}`]);
   await btn(page, "Change").click(); await expect(page).toHaveURL(/town/); await btn(page, "Go back").click(); await stand(page, at); await btn(page, "My location").click(); await expect(page.getByText(`${w} Town`)).toHaveCount(0); await expect.poll(() => rows(page)).toEqual([`Stand ${w}`]);
@@ -94,17 +94,17 @@ test.describe("abroad", () => {
   test.use({ timezoneId: "America/Barbados" });
   test("look: a country that isn't live: told when it is, or look around Jamaica", async ({ page }) => {
     const who = await person("Bajan Test"); await stand(page, { lat: 13.1, lng: -59.6 });
-    await page.goto("/"); await btn(page, "Start").click(); await expect(page.getByText("Roam Plug isn't in Barbados yet")).toBeVisible(); await look(page, "r-not-yet"); await btn(page, "Tell me when it is").click();
+    await page.goto("/"); await btn(page, "Pedestrian").click(); await expect(page.getByText("Roam Plug isn't in Barbados yet")).toBeVisible(); await look(page, "r-not-yet"); await btn(page, "Tell me when it is").click();
     await expect(page.getByText("Sign in and we'll tell you when Roam Plug is in Barbados")).toBeVisible(); await signIn(page, who); await expect.poll(() => sql(`select country from explorer.country_interest where user_id = ${lit(who.id)}`)).toBe("BB"); await expect(page).toHaveURL(/country/);
     await btn(page, /Look around Jamaica/).click(); await expect(page).toHaveURL(/nearby/); await expect(page.getByText("Where in Jamaica?")).toBeVisible(); await btn(page, "Choose a town").click(); await expect(page).toHaveURL(/town/);
   });
   test("location off and the phone's clock is abroad: asked which country", async ({ page }) => {
-    await page.goto("/"); await btn(page, "Start").click(); await expect(page.getByRole("heading", { level: 1 })).toHaveText("Where are you?"); await look(page, "r-country"); await btn(page, /Jamaica/).click(); await expect(page).toHaveURL(/nearby/); await expect(btn(page, "Choose a town")).toBeVisible();
+    await page.goto("/"); await btn(page, "Pedestrian").click(); await expect(page.getByRole("heading", { level: 1 })).toHaveText("Where are you?"); await look(page, "r-country"); await btn(page, /Jamaica/).click(); await expect(page).toHaveURL(/nearby/); await expect(btn(page, "Choose a town")).toBeVisible();
   });
 });
 
 test("abroad with the clock still on Jamaica: never says Jamaica isn't here", async ({ page }) => {
-  await stand(page, { lat: 25.76, lng: -80.19 }); await page.goto("/"); await btn(page, "Start").click(); await expect(page.getByText("Roam Plug isn't in this country yet")).toBeVisible(); await expect(btn(page, "Tell me when it is")).toHaveCount(0); await expect(btn(page, "Look around Jamaica")).toBeVisible();
+  await stand(page, { lat: 25.76, lng: -80.19 }); await page.goto("/"); await btn(page, "Pedestrian").click(); await expect(page.getByText("Roam Plug isn't in this country yet")).toBeVisible(); await expect(btn(page, "Tell me when it is")).toHaveCount(0); await expect(btn(page, "Look around Jamaica")).toBeVisible();
 });
 
 test("the list follows a finger up and down, and stays there", async ({ page }) => {
@@ -144,7 +144,7 @@ test("look: save while signed out: sign in, saved by itself, back on the same pa
 test("a new account by email, and the way back from each step", async ({ page }) => {
   const email = `ui-${randomUUID().slice(0, 8)}@local.test`; await stand(page, spot()); await go(page, "/signin"); await btn(page, "Create account").click(); await expect(page.getByRole("heading", { level: 1 })).toHaveText("Create account"); await look(page, "r-create"); await page.locator("form").getByRole("button", { name: "Create account" }).click(); await expect(page.getByRole("alert")).toContainText("Type your name");
   await page.getByRole("textbox", { name: "Name" }).fill("Nia New"); await page.getByRole("textbox", { name: "Email" }).fill(email); await page.getByLabel("Password", { exact: true }).fill("short"); await page.locator("form").getByRole("button", { name: "Create account" }).click(); await expect(page.getByRole("alert")).toContainText("at least 8"); await page.getByLabel("Password", { exact: true }).fill(`Aa1${randomUUID()}`); await page.getByRole("checkbox").click(); await page.locator("form").getByRole("button", { name: "Create account" }).click();
-  await expect.poll(() => sql(`select coalesce(max(p.display_name), '') from explorer.profile p join auth.users u on u.id = p.user_id where u.email = ${lit(email)}`)).toBe("Nia New"); await expect(page).toHaveURL(/nearby/);
+  await expect.poll(() => sql(`select coalesce(max(p.display_name), '') from explorer.profile p join auth.users u on u.id = p.user_id where u.email = ${lit(email)}`)).toBe("Nia New"); await btn(page, "Pedestrian").click(); await expect(page).toHaveURL(/nearby/);
   await page.goto("/#/me"); await btn(page, "Sign out").click(); await btn(page, "Sign in").click(); await btn(page, "Forgot password").click(); await expect(page.getByRole("heading", { level: 1 })).toHaveText("Forgot password"); await look(page, "r-forgot"); await page.getByRole("textbox", { name: "Email" }).fill(email); await page.route("**/auth/v1/recover**", (r) => r.fulfill({ json: {} })); /* the test copy has no email */ await btn(page, "Send the link").click(); await expect(page.getByText("Check your email")).toBeVisible(); await btn(page, "Go back").click(); await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sign in");
 });
 
@@ -188,13 +188,24 @@ test("old links still open the right page, and the bar goes everywhere", async (
 
 test("look: dark", async ({ page }) => {
   const at = spot(), w = randomUUID().slice(0, 4); await page.addInitScript(() => localStorage.setItem("plug-theme", "dark")); await stand(page, at); const id = place(at, 200, "gas_station", `Night ${w}`, { prices: { e10_87: 178.4, e10_90: 185.2 }, opening: always, has: ["restroom", "atm"] });
-  await page.goto("/"); await expect(btn(page, "Start")).toBeVisible(); await expect(page.locator("html")).toHaveClass(/dark/); await look(page, "d-welcome"); await btn(page, "Start").click(); await expect(row(page, `Night ${w}`)).toBeVisible(); await look(page, "d-nearby"); await btn(page, "More").click(); await look(page, "d-filter"); await page.goBack(); await go(page, `/places/${id}`); await expect(page.getByText("J$178.40")).toBeVisible(); await look(page, "d-place"); await go(page, "/signin"); await expect(page.getByRole("checkbox")).toBeVisible(); await look(page, "d-signin"); await go(page, "/me"); await look(page, "d-me"); await go(page, "/add"); await look(page, "d-add");
+  await page.goto("/"); await expect(btn(page, "Pedestrian")).toBeVisible(); await expect(page.locator("html")).toHaveClass(/dark/); await look(page, "d-welcome"); await btn(page, "Pedestrian").click(); await expect(row(page, `Night ${w}`)).toBeVisible(); await look(page, "d-nearby"); await btn(page, "More").click(); await look(page, "d-filter"); await page.goBack(); await go(page, `/places/${id}`); await expect(page.getByText("J$178.40")).toBeVisible(); await look(page, "d-place"); await go(page, "/signin"); await expect(page.getByRole("checkbox")).toBeVisible(); await look(page, "d-signin"); await go(page, "/me"); await look(page, "d-me"); await go(page, "/add"); await look(page, "d-add");
 });
 test("abroad and only looking around: opened again, it doesn't ask again", async ({ page }) => {
-  await stand(page, { lat: 25.76, lng: -80.19 }); await page.goto("/"); await btn(page, "Start").click(); await btn(page, "Look around Jamaica").click(); await expect(page.getByText("Where in Jamaica?")).toBeVisible();
+  await stand(page, { lat: 25.76, lng: -80.19 }); await page.goto("/"); await btn(page, "Pedestrian").click(); await btn(page, "Look around Jamaica").click(); await expect(page.getByText("Where in Jamaica?")).toBeVisible();
   await page.goto("about:blank"); await page.goto("/"); await expect(page.getByText("Where in Jamaica?")).toBeVisible(); await page.waitForTimeout(1500); await expect(page).toHaveURL(/nearby/);
 });
 test("one person's tick isn't the next one's: signed out, the box is asked again", async ({ page }) => {
   const who = await person("First Test"); await page.goto("/#/signin"); await signIn(page, who); await expect.poll(() => sql(`select (consent_at is not null)::text from explorer.profile where user_id = ${lit(who.id)}`)).toBe("true");
   await page.goto("/#/me"); await btn(page, "Sign out").click(); await expect(btn(page, "Sign in")).toBeVisible(); await page.goto("/#/signin"); await expect(page.getByRole("checkbox")).toHaveAttribute("aria-checked", "false");
+});
+test("look: driver or pedestrian: neither is chosen, a driver opens on Driving, and it's asked once", async ({ page }) => {
+  const at = spot(), w = randomUUID().slice(0, 4); await stand(page, at); place(at, 180, "taxi_stand", `Stand ${w}`, { opening: always }); place(at, 700, "gas_station", `Fuel ${w}`, { has: ["fuel_pump"], opening: always });
+  await page.goto("/"); await expect(page.getByRole("heading", { name: "Are you a driver or a pedestrian?" })).toBeVisible(); for (const b of ["Driver", "Pedestrian"]) await expect(btn(page, b)).toHaveAttribute("aria-pressed", "false");
+  const [a, b] = await Promise.all(["Driver", "Pedestrian"].map((n) => btn(page, n).boundingBox())); expect([a!.width, a!.height, a!.y]).toEqual([b!.width, b!.height, b!.y]); await look(page, "r-who");
+  await btn(page, "Driver").click(); await expect(page).toHaveURL(/nearby/); await expect(btn(page, "Driving")).toHaveAttribute("aria-pressed", "true"); await expect.poll(() => rows(page)).toEqual([`Fuel ${w}`]);
+  await page.goto("about:blank"); await page.goto("/"); await expect(page).toHaveURL(/nearby/); await expect(btn(page, "Driving")).toHaveAttribute("aria-pressed", "true");
+});
+test("signed in from the first page: still asked, with no Sign in button; opened before the question existed: asked once", async ({ page }) => {
+  const who = await person("New Test"); await page.goto("/"); await btn(page, "Sign in").click(); await signIn(page, who); await expect(btn(page, "Driver")).toBeVisible(); await expect(btn(page, "Sign in")).toHaveCount(0); await btn(page, "Driver").click(); await expect(page).toHaveURL(/nearby|country/);
+  await page.evaluate(() => localStorage.removeItem("plug-driving")); await page.goto("about:blank"); await page.goto("/"); await expect(btn(page, "Pedestrian")).toBeVisible(); await btn(page, "Pedestrian").click(); await expect(page).toHaveURL(/nearby|country/);
 });

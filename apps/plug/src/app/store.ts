@@ -42,6 +42,8 @@ export const currentPack = () => state.pack;
 /** Only for tests. */
 export const setPack = (pack: Pack | null) => set({ pack, code: pack?.code ?? null });
 
+/** Whether they've ever said if they're a driver or a pedestrian. */
+export const saidHow = () => read<boolean>(K.mode) !== null;
 export function setDriving(driving: boolean) { keep(K.mode, driving); set({ driving }); }
 /** The point to look from: the phone, unless a town was picked. A phone in another country is no place to look from. */
 export const centreOf = (s: Pick<State, 'town' | 'fix' | 'pack'>): Pin | null => s.town || (s.fix && (!s.pack || inBox(s.fix, s.pack)) ? s.fix : null);

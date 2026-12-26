@@ -104,6 +104,7 @@
 .rp-grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .rp-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .rp .rp-pick { position: relative; border: 1.5px solid var(--app-border); border-radius: 18px; background: var(--app-surface); color: var(--app-text); min-height: 100px; padding: 12px 6px; font: 600 15px/1.2 var(--app-font-body); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; }
+.rp .rp-pick.rp-who { min-height: 136px; font-size: 18px; font-weight: 700; } .rp-who[aria-busy="true"] { opacity: .7; }
 .rp .rp-pick.flat { align-items: flex-start; padding: 14px; min-height: 84px; text-align: left; }
 .rp .rp-pick.flat > .material-symbols-outlined:first-child { font-size: 24px; }
 .rp-pick .rp-tick { top: 6px; }

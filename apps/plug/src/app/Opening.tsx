@@ -7,11 +7,12 @@ import { appleSignInEnabled, clearNewPassword, hasSavedSignIn, plugAuthReturn, s
 import { errText, forget, useSend, wanted } from './account';
 import { Btn, Failed, Field, Icon, LinkBtn, Marked, Say, Screen, SearchField, Tile, toast, useBack, Waiting } from './parts';
 import { useServer } from './spots';
-import { chooseCountry, keep, loadCountries, locate, read, setTown, useRoad, type Town } from './store';
+import { chooseCountry, keep, loadCountries, locate, read, saidHow, setDriving, setTown, useRoad, type Town } from './store';
 
 const GLOBE = { icon: 'globe-with-meridians', tint: 'blue' } as const;
 export const started = () => read<boolean>('plug-started') === true || hasSavedSignIn();
-export const Door = () => <Navigate to={started() ? '/nearby' : '/welcome'} replace />;
+/** The first time in, it asks: driver or pedestrian. Neither is chosen for them. */
+export const Door = () => <Navigate to={started() && saidHow() ? '/nearby' : '/welcome'} replace />;
 
 /** Lines of a made-up network, with a few of the things the app finds as stops. */
 function Lines() {
@@ -28,15 +29,16 @@ function Lines() {
   );
 }
 export function WelcomeScreen() {
-  const navigate = useNavigate(); const { cutOff, retry, retrying } = useAuth(); const [busy, setBusy] = useState(false);
-  const start = async () => { setBusy(true); keep('plug-started', true); await locate(); navigate('/nearby', { replace: true }); };
+  const navigate = useNavigate(); const { cutOff, retry, retrying, signedIn } = useAuth(); const [busy, setBusy] = useState<boolean | null>(null);
+  const start = async (driving: boolean) => { if (busy !== null) return; setBusy(driving); setDriving(driving); keep('plug-started', true); await locate(); navigate('/nearby', { replace: true }); };
   return (
     <div className="rp-screen" data-plug-screen="welcome" data-filled="1">
       <Lines />
       <main style={{ flex: 'none', padding: '20px 16px calc(16px + var(--safe-bottom))', display: 'grid', gap: 12 }}>
         <div style={{ marginBottom: 8 }}><h1 style={{ fontSize: 34 }}>Roam Plug</h1><p style={{ color: 'var(--app-muted)', marginTop: 6 }}>Find your way on any road</p></div>
-        <Btn busy={busy} onClick={() => { void start(); }}>Start</Btn>
-        <Btn kind="second" busy={retrying} onClick={() => { if (cutOff) retry(); else navigate('/signin'); }}>Sign in</Btn>
+        <h2 id="rp-who" style={{ margin: 0 }}>Are you a driver or a pedestrian?</h2>
+        <div className="rp-grid2" role="group" aria-labelledby="rp-who">{([[true, 'Driver', 'automobile'], [false, 'Pedestrian', 'running-shoe']] as const).map(([driving, label, icon]) => <button key={label} type="button" className="rp-pick rp-who" aria-pressed={busy === driving} aria-busy={busy === driving} onClick={() => { void start(driving); }}><Tile look={{ icon, tint: 'blue' }} size="s64" />{label}</button>)}</div>
+        {signedIn && !cutOff ? null : <Btn kind="second" busy={retrying} onClick={() => { if (cutOff) retry(); else navigate('/signin'); }}>Sign in</Btn>}
       </main>
     </div>
   );
@@ -182,7 +184,7 @@ export function ResetScreen() {
   const save = async () => {
     if (password.length < 8) return setError('Use at least 8 characters');
     setBusy(true); setError('');
-    try { await auth.setPassword(password); clearNewPassword(); toast('Password saved'); navigate('/nearby', { replace: true }); } catch (err) { setError(errText(err)); } finally { setBusy(false); }
+    try { await auth.setPassword(password); clearNewPassword(); toast('Password saved'); navigate('/', { replace: true }); } catch (err) { setError(errText(err)); } finally { setBusy(false); }
     return undefined;
   };
   return (
