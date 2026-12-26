@@ -502,4 +502,61 @@ begin
   perform set_config('partners.place_write', was, true);
 end $$;
 
+-- Every saved place counts all the places again. Two saves at the same moment ran into each other, and one was lost.
+create or replace function places.refresh_coverage()
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'places', 'public'
+AS $function$
+begin
+  -- One at a time: the second one waits, then counts again with the first one's change in it.
+  lock table places.coverage_count in share row exclusive mode;
+  delete from places.coverage_count where true;
+  insert into places.coverage_count (pcode, kind, verified_count, pending_count)
+  select pcode, kind, sum(verified_count)::integer, sum(pending_count)::integer
+  from (
+    select pcode,
+      case place_type
+        when 'gas_station' then 'fuel'
+        when 'mechanic_garage' then 'mechanic'
+        when 'parts_store' then 'parts_store'
+        when 'tyre_shop' then 'tyre_air'
+        when 'car_wash' then 'car_wash'
+        when 'public_restroom' then 'restroom'
+        when 'toll_plaza' then 'toll'
+        when 'roadside_assistance' then 'roadside'
+        else coalesce(place_type, 'mechanic')
+      end as kind,
+      count(*)::integer as verified_count,
+      0 as pending_count
+    from places.public_place
+    where pcode is not null and btrim(pcode) <> ''
+    group by pcode, place_type
+    union all
+    select pcode, kind, 0, count(*)::integer
+    from (
+      select p.pcode,
+        case p.place_type
+          when 'gas_station' then 'fuel'
+          when 'mechanic_garage' then 'mechanic'
+          when 'parts_store' then 'parts_store'
+          when 'tyre_shop' then 'tyre_air'
+          when 'car_wash' then 'car_wash'
+          when 'public_restroom' then 'restroom'
+          when 'toll_plaza' then 'toll'
+          when 'roadside_assistance' then 'roadside'
+          else coalesce(p.place_type, 'mechanic')
+        end as kind
+      from places.place p
+      where p.status = 'pending'
+        and p.pcode is not null
+        and btrim(p.pcode) <> ''
+    ) pending
+    group by pcode, kind
+  ) rows
+  group by pcode, kind;
+end;
+$function$;
+
 notify pgrst, 'reload schema';

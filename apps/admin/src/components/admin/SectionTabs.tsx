@@ -16,8 +16,11 @@ export function SectionTabs({ label, tabs, open, onOpen }: { label: string; tabs
       if (nav && on) nav.scrollLeft = on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2;
     };
     show();
-    // The letters are wider once the font has arrived, which would leave the last tab cut off.
-    void document.fonts?.ready.then(show);
+    // The tabs grow when the font arrives, which would leave the last one cut off.
+    if (!row.current || typeof ResizeObserver === "undefined") return;
+    const sizes = new ResizeObserver(show);
+    for (const tab of row.current.children) sizes.observe(tab);
+    return () => sizes.disconnect();
   }, [open, counts]);
   return (
     <nav ref={row} className="pm-nav" aria-label={label}>
