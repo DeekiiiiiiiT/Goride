@@ -3,7 +3,7 @@
 Size: **Full** (money + bank details). Apps: Roam Fleet, Roam Driver, shared server and database.
 
 ## Where we stopped (26 Dec 2026)
-All four slices are built, reviewed and tested on the test copy (slot b). Nothing is live and nothing is pushed. Next: the owner tries it, then the go-live order below.
+**LIVE on 26 Dec 2026** (PR #225): all six database files, the server and the web, together with the week calculator fix and the calculator lock. Left: the owner uploads Roam Driver 42 (1.0.41) to Play, sets the account drivers pay into, and a new Roam Fleet phone version is still to be built. The go-live order below is kept as the record.
 
 - **Database files:** `20261226024347_driver_bank_payments.sql` (slices 1 and 2) and `20261226105822_driver_own_bank_account.sql` (slice 3), then `20261226115411_bank_payments_not_seen.sql` (slice 4, read only), `20261226124232_week_calc_change_during_calculation.sql` and `20261226131531_recon_functions_server_only.sql` go first. Live order: those five, then server, then web, then a Driver phone release (D1 to D5 are only in the Driver app). **`20261226105823_remove_old_driver_bank_copies.sql` goes last**, once the server and web are live.
 - **Decided in slice 3:** the first account a driver ever adds also needs "I checked this with the driver"; accounts copied from the old records don't. The server refuses a bank payout to an account nobody checked, for one driver, for several at once and from Log cash. Fleet drivers lose the old Bank tab (its save was always refused for them); independent drivers keep it.
