@@ -113,7 +113,6 @@ function normalizeDriverProfile(driver: Partial<DriverProfile> & { id: string })
     createdAt: driver.createdAt,
     licenseExpiry: driver.licenseExpiry,
     licenseNumber: driver.licenseNumber,
-    bankInfo: driver.bankInfo,
     organizationId: driver.organizationId,
     dispatchBlocked: Boolean(driver.dispatchBlocked),
     dispatchBlockReason: driver.dispatchBlockReason,
@@ -164,7 +163,6 @@ interface DriverProfile {
   createdAt?: string;
   licenseExpiry?: string;
   licenseNumber?: string;
-  bankInfo?: unknown;
   organizationId?: string;
   dispatchBlocked?: boolean;
   dispatchBlockReason?: string;
@@ -387,7 +385,7 @@ export function DriversPage({
   // List enrich only — vehicle-metrics lives in DriverDetail (ops tabs).
   const listEnrichOk = enrichEnabled && (!onMoneyDeepLink || moneyTabSettled);
 
-  // Keep getDrivers for mutations / detail profile merge (bankInfo, etc.).
+  // Keep getDrivers for mutations / detail profile merge (licence, documents, etc.).
   // Skip while money deep-link is loading so ledger APIs own the HTTP/1.1 slots.
   const {
     data: manualDrivers = [],
@@ -630,7 +628,6 @@ export function DriversPage({
           monthlyEarnings,
           acceptanceRate,
           tier,
-          bankInfo: (row as any).bankInfo ?? (profile as any)?.bankInfo,
           createdAt: (row as any).createdAt ?? (profile as any)?.createdAt,
           licenseExpiry: (row as any).licenseExpiry ?? (profile as any)?.licenseExpiry,
           licenseNumber: (row as any).licenseNumber ?? (profile as any)?.licenseNumber,

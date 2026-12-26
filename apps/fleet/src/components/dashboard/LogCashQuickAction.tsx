@@ -10,6 +10,7 @@ import {
   useCashCollection,
   type CashDriver,
 } from '../../hooks/useCashCollection';
+import { NoticeStop } from '../../services/driverNotices';
 import { usePermissions } from '../../hooks/usePermissions';
 import { isSettlementCommandUnavailable } from '../../services/settlementCommandsApi';
 import { formatJMD } from '../../utils/formatJMD';
@@ -290,6 +291,10 @@ export function LogCashQuickActionHost({
       );
       savedThisOpen.current = true;
     } catch (err) {
+      if (err instanceof NoticeStop) {
+        if (err.closeForm) savedThisOpen.current = true;
+        throw err;
+      }
       if (err instanceof CashGateError) {
         savedThisOpen.current = false;
         if (err.code === 'PERIOD_FROZEN') {

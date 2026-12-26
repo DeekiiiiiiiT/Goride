@@ -14,6 +14,7 @@ import type {
   PayoutModalState,
 } from './DriverDetailModals';
 import { api } from '../../services/api';
+import { NoticeStop, saveDriverPayment } from '../../services/driverNotices';
 import { trackDriverOpsEvent } from '../../utils/driverOpsEvents';
 import { isCashWriteOffTransaction } from '../../utils/driverCashPayment';
 import {
@@ -108,12 +109,18 @@ export function useDriverDetailMutations({
 
     if (payment.id) {
       const updatedTx = { ...newTx, id: payment.id };
-      await api.saveTransaction(updatedTx);
+      await saveDriverPayment(updatedTx);
       patchTransactionsCache((prev) =>
         prev.map((t) => (t.id === payment.id ? ({ ...t, ...updatedTx } as FinancialTransaction) : t)),
       );
     } else {
-      const saved = await api.saveTransaction(newTx);
+      const saved = await saveDriverPayment(newTx).catch((e) => {
+        if (e instanceof NoticeStop && e.closeForm) {
+          void queryClient.invalidateQueries({ queryKey: txQueryKey });
+          void invalidateFinancialPeriods(driverId);
+        }
+        throw e;
+      });
       const savedTx = saved?.data || saved;
       patchTransactionsCache((prev) => [savedTx, ...prev].filter(Boolean));
     }

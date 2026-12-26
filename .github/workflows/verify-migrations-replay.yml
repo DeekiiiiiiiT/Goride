@@ -13,6 +13,7 @@ on:
       - 'supabase/migrations/**'
       - 'supabase/seeds/**'
       - 'supabase/seed.sql'
+      - 'supabase/tests/recon_functions_server_only_checks.sql'
       - '.github/workflows/verify-migrations-replay.yml'
   workflow_dispatch:
 
@@ -53,7 +54,7 @@ jobs:
           set -euo pipefail
           supabase migration list
 
-      - name: Parts sourcing SQL checks
+      - name: Parts sourcing and week reconciliation SQL checks
         run: |
           set -euo pipefail
           # psql, not `supabase db query`: the check files hold many statements, which
@@ -61,7 +62,7 @@ jobs:
           # Same way parts-sql-checks.yml runs them.
           db_container="$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -n 1)"
           test -n "$db_container"
-          for f in parts_rev2_checks vehicle_database_rebuild_checks places_checks price_engine_checks catalog_research_claim_checks research_engine_checks saved_page_parts_checks part_pictures_checks part_type_learning_checks part_type_auto_sort_checks find_parts_car_lines_checks; do
+          for f in parts_rev2_checks vehicle_database_rebuild_checks places_checks price_engine_checks catalog_research_claim_checks research_engine_checks saved_page_parts_checks part_pictures_checks part_type_learning_checks part_type_auto_sort_checks find_parts_car_lines_checks recon_functions_server_only_checks; do
             docker cp "supabase/tests/${f}.sql" "$db_container":"/tmp/${f}.sql"
             docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f "/tmp/${f}.sql"
           done

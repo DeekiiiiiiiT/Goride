@@ -120,6 +120,11 @@ function localCronSecretLine() {
   }
 }
 
+/** Signs links to private files on this computer only, so a receipt link can be checked. Uploads stay off without the storage keys. */
+function localFileLinkLine() {
+  return `FILE_LINK_SECRET=testcopy-${randomBytes(16).toString('hex')}`;
+}
+
 const children = [];
 
 function fail(message) {
@@ -264,6 +269,7 @@ async function main() {
       // seals made on an earlier start still check out. Never the live key.
       'AUDIT_HMAC_SECRET=testcopy-only-audit-key-not-a-real-secret',
       ...localCronSecretLine(),
+      localFileLinkLine(),
       // Roam Plug Partners' photos go to this slot's own file store, never the live one.
       `PARTNERS_LOCAL_FILES=http://host.docker.internal:${SLOT.filesPort}`,
       ...ownerKeys,

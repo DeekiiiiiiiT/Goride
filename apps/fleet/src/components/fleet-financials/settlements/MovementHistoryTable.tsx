@@ -381,6 +381,9 @@ export function MovementHistoryTable({
                     <td className={cn(tableCls.td, 'whitespace-nowrap text-[#475569] dark:text-slate-300')}>{row.method || '—'}</td>
                     <td className={tableCls.td}>
                       <MovementStatusChip status={row.status} />
+                      {onVerify && st === 'pending' ? (
+                        <p className="mt-1 text-[13px] leading-[18px] text-[#64748b] dark:text-slate-400">The statement clears this too</p>
+                      ) : null}
                     </td>
                     <td className={cn(tableCls.td, 'text-right')}>
                       <div className="flex flex-nowrap justify-end gap-2">

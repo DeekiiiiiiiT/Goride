@@ -63,9 +63,12 @@ export function BellContent({
   title,
   className,
   children,
+  ownClose = false,
   ...rest
 }: {
   title: string;
+  /** The content has its own Close button, so the pop-up adds none. */
+  ownClose?: boolean;
   className?: string;
   children: ReactNode;
   'data-testid'?: string;
@@ -80,7 +83,7 @@ export function BellContent({
   }
   return (
     <ResponsiveDialog open={open} onOpenChange={setOpen}>
-      <ResponsiveDialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-md" {...rest}>
+      <ResponsiveDialogContent hideCloseButton={ownClose} className="max-h-[85vh] overflow-y-auto sm:max-w-md" {...rest}>
         <ResponsiveDialogTitle className="sr-only">{title}</ResponsiveDialogTitle>
         <ResponsiveDialogDescription className="sr-only">{title}</ResponsiveDialogDescription>
         <div className="space-y-1 pb-3">{children}</div>

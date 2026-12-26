@@ -17,6 +17,8 @@ import {
   ChevronLeft,
   FileClock,
   MoreHorizontal,
+  PiggyBank,
+  Send,
   Scale,
   Search,
   SlidersHorizontal,
@@ -104,7 +106,11 @@ import {
   type HubTabItem,
 } from './settlements/settlementsLook';
 import { PhoneActionSheet, type PhoneSheetAction } from '../drivers/look/PhoneActionSheet';
-import { settlementCommandsApi, isSettlementCommandUnavailable, isPeriodFrozenError, isMoneyLockedError } from '../../services/settlementCommandsApi';
+import { NoticeCard, NoticeList, useDriverNotices } from './settlements/DriverNotices';
+import { NoticeStop, saveDriverPayment, withNoticeCheck } from '../../services/driverNotices';
+import { KeptMoneyCard, KeptMoneyList, KeptMoneyPopup, useKeptMoney, type KeptAction } from './settlements/KeptMoney';
+import { usePermissions } from '../../hooks/usePermissions';
+import { settlementCommandsApi, SettlementCommandApiError, type DriverTransferInfo, isSettlementCommandUnavailable, isPeriodFrozenError, isMoneyLockedError } from '../../services/settlementCommandsApi';
 import { useSettlementCommands, newIdempotencyKey } from '../../hooks/useSettlementCommands';
 import {
   CashGateError,
@@ -117,6 +123,7 @@ import {
   RecordPayoutModal,
   type RecordPayoutSavePayload,
 } from '../drivers/RecordPayoutModal';
+import { DriverPayTo, useDriverPayTo } from '../drivers/DriverPayTo';
 import { LogCashPaymentModal } from '../drivers/LogCashPaymentModal';
 import {
   CashWriteOffModal,
@@ -152,6 +159,7 @@ import {
   MoneyLockedDialog,
   type MoneyLockedDialogState,
 } from './settlements/MoneyLockedDialog';
+import { formatWeekRange } from './recon/weekListFormat';
 import { computeSettlementLaneMetrics } from '../../utils/settlementLaneMetrics';
 import { BarIcon, OnPhone, PhoneActions, PhoneAlert, PhoneFixed, PhoneSearch, PhoneTitle, usePhoneFrame } from '../phone/PhoneFrame';
 
@@ -638,6 +646,16 @@ export function DriverSettlementsPage({
   const [txToReverse, setTxToReverse] = useState<ReverseTarget | null>(null);
   const [reverseReason, setReverseReason] = useState('');
   const [reverseBusy, setReverseBusy] = useState(false);
+  /** The payment is one week of a bank transfer: the whole transfer is taken back together. */
+  const [wholeTransfer, setWholeTransfer] = useState<DriverTransferInfo | null>(null);
+  const { can } = usePermissions();
+  const keptQuery = useKeptMoney();
+  const [keptAction, setKeptAction] = useState<KeptAction | null>(null);
+  const [keptOpen, setKeptOpen] = useState(false);
+  const keptItems = keptQuery.data || [];
+  /** Drivers who say they sent money, waiting for an answer. */
+  const notices = useDriverNotices();
+  const [noticesOpen, setNoticesOpen] = useState(false);
   const [logCashDriverId, setLogCashDriverId] = useState('');
   const [logCashPickerOpen, setLogCashPickerOpen] = useState(false);
   const [logCashSearch, setLogCashSearch] = useState('');
@@ -1394,7 +1412,7 @@ export function DriverSettlementsPage({
         },
         { driverId: collectModal.driverId, driverName: collectModal.driverName },
       );
-      await api.saveTransaction(newTx);
+      await saveDriverPayment(newTx);
     } else {
       try {
         const res = await collectCashPayment(qc, {
@@ -1412,6 +1430,10 @@ export function DriverSettlementsPage({
         serverHeld =
           res.cashStillHeld != null && Number.isFinite(res.cashStillHeld) ? res.cashStillHeld : null;
       } catch (err) {
+        if (err instanceof NoticeStop) {
+          if (err.closeForm) refreshAll();
+          throw err;
+        }
         if (err instanceof CashGateError) {
           if (err.code === 'PERIOD_FROZEN') {
             setCollectModal((m) => ({ ...m, isOpen: false }));
@@ -1513,6 +1535,15 @@ export function DriverSettlementsPage({
     }
     setReverseBusy(true);
     try {
+      if (wholeTransfer) {
+        await settlementCommandsApi.reverseTransfer(wholeTransfer.id, reason);
+        toast.success('Whole transfer reversed');
+        setTxToReverse(null);
+        setWholeTransfer(null);
+        setReverseReason('');
+        await refreshAll();
+        return;
+      }
       const id = String(txToReverse.id);
       const sourceTransactionId = txToReverse.sourceTransactionId || id;
       const fromMovementsTable =
@@ -1532,11 +1563,18 @@ export function DriverSettlementsPage({
       setReverseReason('');
       await refreshAll();
     } catch (e: any) {
-      toast.error(e?.message || 'Failed to reverse');
+      const transfer = e instanceof SettlementCommandApiError && e.code === 'IN_TRANSFER' ? (e.payload.transfer as DriverTransferInfo | undefined) : undefined;
+      // Shown in the pop-up with every week it covers; the person confirms again.
+      if (transfer?.id && Array.isArray(transfer.weeks)) setWholeTransfer(transfer);
+      else toast.error(e?.message || 'Failed to reverse');
     } finally {
       setReverseBusy(false);
     }
   };
+
+  // Paying several by bank: every driver's own account, with the same tick after a change.
+  const batchDrivers = [...new Map(selectedRows.map((r) => [r.driverId, r.driverName || 'Driver'])).entries()];
+  const batchPayTo = useDriverPayTo(batchDrivers.map(([id]) => id), batchOpen && direction === 'pay' && batchMethod === 'Bank Transfer');
 
   const runBatch = async () => {
     if (selected.size === 0 && batchSelectedKeys.length === 0) return;
@@ -1583,8 +1621,13 @@ export function DriverSettlementsPage({
       toast.error('Reference number is required for bank / mobile transfers');
       return;
     }
+    if (batchPayTo.unchecked.length) {
+      toast.error('Check each new account with the driver, then tick the box');
+      return;
+    }
     setBatchBusy(true);
     try {
+      await batchPayTo.confirm();
       const rows = selectedRows.map((r) => {
         const amount = Math.round(queueOwedMajor(r, direction) * 100) / 100;
         return {
@@ -1595,15 +1638,16 @@ export function DriverSettlementsPage({
         };
       });
       const expectedOutstanding = rows.reduce((s, r) => s + r.amount, 0);
-      const res = await settlementCommandsApi.createRun({
+      const run = {
         rows,
         method: batchMethod,
         effectiveDate: batchDate,
-        kind: direction === 'pay' ? 'pay' : 'collect',
+        kind: direction === 'pay' ? ('pay' as const) : ('collect' as const),
         reference: batchRef.trim() || undefined,
         idempotencyKey: newIdempotencyKey(),
         expectedOutstanding,
-      });
+      };
+      const res = await withNoticeCheck((otherMoney) => settlementCommandsApi.createRun({ ...run, otherMoney }));
       const posted = res.summary?.posted ?? rows.length;
       const failed = res.summary?.failed ?? 0;
       if (posted > 0) {
@@ -1643,7 +1687,15 @@ export function DriverSettlementsPage({
       setBatchSelectedKeys([]);
       refreshAll();
     } catch (e: any) {
-      if (isPeriodFrozenError(e)) {
+      if (e instanceof NoticeStop) {
+        if (!e.closeForm) return;
+        // Only that driver's money is logged. What the others owe is picked again from fresh numbers.
+        if (selectedRows.length > 1) toast.info('Only that payment was logged. Pick the others again.');
+        setBatchOpen(false);
+        setSelected(new Set());
+        setBatchSelectedKeys([]);
+        refreshAll();
+      } else if (isPeriodFrozenError(e)) {
         showPeriodFrozen(selectedRows[0]?.periodAnchor || '', selectedRows[0]?.driverName);
       } else if (isMoneyLockedError(e)) {
         if (direction === 'collect') {
@@ -1794,6 +1846,7 @@ export function DriverSettlementsPage({
       driverName: row.driverName,
       sourceTransactionId: row.sourceTransactionId,
     });
+    setWholeTransfer(null);
     setReverseReason('');
   };
   const openBatch = () => {
@@ -1831,6 +1884,12 @@ export function DriverSettlementsPage({
     ...(deskMode !== 'reconciled'
       ? [{ key: 'reconciled', label: 'Reconciled weeks', icon: <CheckCircle2 className="h-5 w-5" />, tint: 'bg-[#e0e7ff] text-[#4f46e5]', onSelect: () => setDeskMode('reconciled') }]
       : [{ key: 'desk', label: 'Collect and pay', icon: <ArrowDownLeft className="h-5 w-5" />, tint: 'bg-[#e0e7ff] text-[#4f46e5]', onSelect: () => setDeskMode('collect') }]),
+    ...(notices.items.length
+      ? [{ key: 'notices', label: `Drivers say they sent (${notices.items.length})`, icon: <Send className="h-5 w-5" />, tint: 'bg-[#e0f2fe] text-[#0284c7]', onSelect: () => setNoticesOpen(true) }]
+      : []),
+    ...(keptItems.length
+      ? [{ key: 'kept', label: `Kept for drivers (${keptItems.length})`, icon: <PiggyBank className="h-5 w-5" />, tint: 'bg-[#e0f2fe] text-[#0284c7]', onSelect: () => setKeptOpen(true) }]
+      : []),
     { key: 'log', label: 'Log cash', icon: <Banknote className="h-5 w-5" />, tint: 'bg-[#d1fae5] text-[#059669]', onSelect: () => setLogCashPickerOpen(true) },
     {
       key: 'close',
@@ -1860,8 +1919,28 @@ export function DriverSettlementsPage({
       : []),
   ];
 
+  const keptList = (
+    <KeptMoneyList
+      items={keptItems}
+      canUse={can('settlements.collect')}
+      canGiveBack={can('settlements.pay')}
+      onPick={(a) => {
+        setKeptOpen(false);
+        setKeptAction(a);
+      }}
+    />
+  );
+
   const outstandingView = (
     <>
+      {direction === 'collect' && !onPhone ? (
+        <div className="mb-4 hidden space-y-4 md:block">
+          <NoticeCard items={notices.items} failed={notices.isError} onRetry={() => void notices.refetch()} />
+          <KeptMoneyCard count={keptItems.length} failed={keptQuery.isError} onRetry={() => void keptQuery.refetch()}>
+            {keptList}
+          </KeptMoneyCard>
+        </div>
+      ) : null}
       <div className="hidden md:block">
         <SettlementQueueTable
           rows={outstandingQueueRows}
@@ -1910,7 +1989,7 @@ export function DriverSettlementsPage({
     <>
       <Hint className="mb-4 max-md:hidden">
         {direction === 'pay'
-          ? 'Payouts you recorded, waiting for the bank to confirm they cleared.'
+          ? 'Payouts you recorded, waiting for the bank to confirm they cleared. The bank statement clears these too.'
           : 'Money logged as collected, waiting for the bank to confirm it cleared.'}
       </Hint>
       <div className="hidden md:block">
@@ -2110,7 +2189,7 @@ export function DriverSettlementsPage({
               onClick={() => setMobileFiltersOpen(true)}
             />
             ) : (
-              <BarIcon label="More actions" icon={MoreHorizontal} dot={allOpen} data-testid="settlements-more" onClick={() => setPhoneMenuOpen(true)} />
+              <BarIcon label="More actions" icon={MoreHorizontal} dot={allOpen || keptItems.length > 0} data-testid="settlements-more" onClick={() => setPhoneMenuOpen(true)} />
             )}
           </PhoneActions>
 
@@ -2383,6 +2462,7 @@ export function DriverSettlementsPage({
         isOpen={payoutModal.isOpen}
         onClose={() => setPayoutModal((s) => ({ ...s, isOpen: false }))}
         onSave={saveSinglePayout}
+        driverId={payoutModal.driverId}
         driverName={payoutModal.driverName}
         maxAmount={payoutModal.maxAmount}
         workPeriodStart={payoutModal.workPeriodStart}
@@ -2455,16 +2535,30 @@ export function DriverSettlementsPage({
         onViewWeek={(weekKey) => onNavigate?.('week-reconciliation', { weekKey, step: 'fuel' })}
       />
 
+      <SettlePopup
+        open={keptOpen}
+        onOpenChange={setKeptOpen}
+        title={`Kept for drivers (${keptItems.length})`}
+        description="Money drivers sent that no open week needed. You are holding it for them."
+      >
+        {keptList}
+      </SettlePopup>
+      <SettlePopup open={noticesOpen && notices.items.length > 0} onOpenChange={setNoticesOpen} title="Drivers say they sent">
+        <NoticeList items={notices.items} onOpen={() => setNoticesOpen(false)} />
+      </SettlePopup>
+      {keptAction ? <KeptMoneyPopup action={keptAction} onClose={() => setKeptAction(null)} onSaved={() => void refreshAll()} /> : null}
+
       <ConfirmPopup
         open={!!txToReverse}
         onOpenChange={(open) => {
           if (!open && !reverseBusy) {
             setTxToReverse(null);
+            setWholeTransfer(null);
             setReverseReason('');
           }
         }}
-        title={undoIsPayout ? 'Undo payout' : 'Undo cash receipt'}
-        confirmLabel={undoIsPayout ? 'Undo payout' : 'Undo cash receipt'}
+        title={wholeTransfer ? 'Undo the whole transfer' : undoIsPayout ? 'Undo payout' : 'Undo cash receipt'}
+        confirmLabel={wholeTransfer ? 'Undo whole transfer' : undoIsPayout ? 'Undo payout' : 'Undo cash receipt'}
         onConfirm={() => void confirmReverseTx()}
         busy={reverseBusy}
         danger
@@ -2472,11 +2566,41 @@ export function DriverSettlementsPage({
         testId="undo-confirm"
       >
         <p>
-          {undoIsPayout
-            ? 'The fleet will owe this driver again for that pay week.'
-            : 'The driver will owe this cash again for that pay week.'}
+          {wholeTransfer
+            ? 'This money came in one bank transfer, so all of it is undone together. The driver will owe these weeks again.'
+            : undoIsPayout
+              ? 'The fleet will owe this driver again for that pay week.'
+              : 'The driver will owe this cash again for that pay week.'}
         </p>
-        {txToReverse ? (
+        {txToReverse && wholeTransfer ? (
+          <Panel className="px-4 py-3">
+            <p className="font-semibold text-[#0b1026] dark:text-slate-100">{txToReverse.driverName || 'Driver'}</p>
+            <ul className="mt-1 space-y-1">
+              {wholeTransfer.weeks.map((w) => (
+                <li key={w.week} className="flex justify-between gap-3">
+                  <span>{formatWeekRange(w.week)}</span>
+                  <Money n={w.amount} />
+                </li>
+              ))}
+              {wholeTransfer.keptMinor > 0 ? (
+                <li className="flex justify-between gap-3">
+                  <span>Kept for the next week</span>
+                  <Money n={wholeTransfer.keptMinor / 100} />
+                </li>
+              ) : null}
+              {wholeTransfer.returnedMinor > 0 ? (
+                <li className="flex justify-between gap-3">
+                  <span>Given back</span>
+                  <Money n={wholeTransfer.returnedMinor / 100} />
+                </li>
+              ) : null}
+            </ul>
+            <p className="mt-2 flex justify-between gap-3 border-t border-[#d5daee] pt-2 font-bold text-[#0b1026] dark:text-slate-100">
+              <span>Total</span>
+              <Money n={wholeTransfer.amount} />
+            </p>
+          </Panel>
+        ) : txToReverse ? (
           <Panel className="flex items-center justify-between gap-3 px-4 py-3">
             <span className="min-w-0 truncate font-semibold text-[#0b1026] dark:text-slate-100">{txToReverse.driverName || 'Driver'}</span>
             <Money n={txToReverse.amount} className="font-bold" />
@@ -2514,7 +2638,7 @@ export function DriverSettlementsPage({
             <button type="button" className={btn.secondary} onClick={() => setBatchOpen(false)} disabled={batchBusy}>
               Cancel
             </button>
-            <button type="button" className={btn.primary} onClick={runBatch} disabled={batchBusy || selectedRows.length === 0} data-testid="batch-confirm">
+            <button type="button" className={btn.primary} onClick={runBatch} disabled={batchBusy || batchPayTo.loading || selectedRows.length === 0} data-testid="batch-confirm">
               <BusyLabel busy={batchBusy}>
                 {direction === 'collect'
                   ? `Log ${selectedRows.length} collection${selectedRows.length !== 1 ? 's' : ''}`
@@ -2553,6 +2677,13 @@ export function DriverSettlementsPage({
               </SelectContent>
             </Select>
           </div>
+          {direction === 'pay' && batchMethod === 'Bank Transfer' ? (
+            <div className="rfd rfd-skin space-y-2" data-testid="batch-pay-to">
+              {batchDrivers.map(([id, name]) => (
+                <DriverPayTo key={id} driverId={id} driverName={name} pay={batchPayTo} compact />
+              ))}
+            </div>
+          ) : null}
           {batchMethod === 'Bank Transfer' || batchMethod === 'Mobile Money' || batchMethod === 'Check' ? (
             <div>
               <label htmlFor="batch-ref" className={labelCls}>
