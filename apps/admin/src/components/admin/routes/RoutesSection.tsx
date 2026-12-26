@@ -12,6 +12,8 @@ import { RoutesHome } from "./RoutesHome";
 import { RoutesList } from "./RoutesList";
 import { RoutePage } from "./RoutePage";
 import { StandPage } from "./StandPage";
+import { PinStand } from "./PinStand";
+import { loadPins, saidIt, sendPins, usePins } from "./pins";
 import { UploadRoutes } from "./UploadRoutes";
 import { FaresToCheck, PlaceReports, RouteIdeas } from "./SentIn";
 
@@ -27,12 +29,22 @@ export function RoutesSection({ role }: { role: string | null | undefined }) {
   const [code, setCode] = useState(() => { try { return localStorage.getItem(KEY) || "JM"; } catch { return "JM"; } }), [note, setNote] = useState("");
   const inside = useRef(0);
   useEffect(() => { const popped = () => { inside.current = Math.max(0, inside.current - 1); }; window.addEventListener("popstate", popped); return () => window.removeEventListener("popstate", popped); }, []);
-  useEffect(() => { window.scrollTo(0, 0); }, [filters.view, filters.id, filters.stand]);
+  useEffect(() => { window.scrollTo(0, 0); }, [filters.view, filters.id, filters.stand, filters.view === "pin" ? filters.p : ""]);
   const open = useCallback((next: Record<string, string>) => leave(() => { inside.current += 1; go({ ...EMPTY, ...next }, true); }), [go]);
   const change = useCallback((next: Record<string, string>) => go({ p: "1", ...next }), [go]);
-  const back = useCallback(() => { if (inside.current > 0) window.history.back(); else go({ ...EMPTY, view: filters.view === "route" ? "list" : "" }); }, [filters.view, go]);
+  const back = useCallback(() => { if (inside.current > 0) window.history.back(); else go({ ...EMPTY, view: filters.view === "route" ? "list" : filters.view === "pin" && filters.id ? "pin" : "" }); }, [filters.view, go]);
   const fresh = useCallback(async () => { await client.invalidateQueries({ queryKey: ["road"] }); }, [client]);
   const quiet = useCallback(() => setNote(""), []);
+  const { pins, last } = usePins(), waiting = pins?.some((p) => p.state === "waiting") ?? false;
+  useEffect(() => { void loadPins(); }, []);
+  useEffect(() => { if (last) { setNote(last); saidIt(); } }, [last]);
+  // Stands kept on this phone go by themselves: when the signal is back, and every half minute while one waits.
+  useEffect(() => {
+    if (!waiting) return;
+    const send = () => { void sendPins(fresh); }, every = window.setInterval(send, 30_000);
+    send(); window.addEventListener("online", send);
+    return () => { window.clearInterval(every); window.removeEventListener("online", send); };
+  }, [waiting, fresh]);
   const country = all.countries?.find((c) => c.code === code) || all.countries?.[0];
   return (
     <>
@@ -43,6 +55,7 @@ export function RoutesSection({ role }: { role: string | null | undefined }) {
             case "list": return <RoutesList {...page} />;
             case "route": return <RoutePage key={filters.id} {...page} countries={all.countries!} />;
             case "stand": return <StandPage key={filters.stand} {...page} />;
+            case "pin": return <PinStand {...page} />;
             case "upload": return <UploadRoutes {...page} />;
             case "fares": return <FaresToCheck {...page} />;
             case "reports": return <PlaceReports {...page} />;

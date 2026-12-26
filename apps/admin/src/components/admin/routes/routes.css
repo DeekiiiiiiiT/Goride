@@ -231,3 +231,23 @@ button.pr-number:hover { background: var(--pm-raised); }
   .pr-countrypage[data-tab="ready"] .pr-detailcard, .pr-countrypage[data-tab="details"] .pr-readycard { display: none; }
   .pr-savebar .pm-btn { width: 100%; }
 }
+
+/* Pin a stand: made for a phone in one hand. */
+.pr-pin { max-width: 640px; }
+.pr-pin .pm-block { gap: 14px; }
+.pr-open1 { position: relative; width: 100%; }
+.pr-open1 svg { position: absolute; top: 50%; right: 16px; margin-top: -10px; }
+.pr-thumb { flex: none; width: 48px; height: 48px; border-radius: 12px; object-fit: cover; }
+.pr-names .pr-why { color: var(--pm-stop); }
+.pr-shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+.pr-shot { position: relative; display: grid; align-content: end; gap: 8px; }
+.pr-shot > img { width: 100%; aspect-ratio: 4 / 3; border-radius: 14px; object-fit: cover; }
+.pr-shot > .pm-iconbtn { position: absolute; top: 8px; right: 8px; background: var(--pm-card); }
+.pr-near { display: grid; gap: 12px; }
+.pr-near li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; background: var(--pm-raised); }
+.pr-near li > img { flex-basis: 100%; width: 100%; max-height: 180px; border-radius: 12px; object-fit: cover; }
+.pr-near .pm-itemtext { flex: 1 1 160px; }
+.pr-backrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; font-weight: 600; }
+.pr-lead { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 8px 4px; }
+.pr-photo + .pr-photo { margin-top: 12px; }
+@media (max-width: 767px) { .pr-pin .pm-map { height: 250px !important; } }
