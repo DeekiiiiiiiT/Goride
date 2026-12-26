@@ -16,7 +16,7 @@
 .rp-svg { display: inline-block; vertical-align: -0.15em; }
 
 /* Fixed top */
-.rp .rp-top { flex: none; display: flex; align-items: center; gap: 4px; min-height: 60px; padding: calc(var(--safe-top) + 6px) 8px 6px 16px; background: var(--app-surface); border-bottom: 1px solid var(--app-border); position: relative; z-index: 5; }
+.rp .rp-top { flex: none; display: flex; align-items: center; gap: 4px; min-height: calc(60px + var(--safe-top, 0px)); padding: calc(var(--safe-top) + 6px) 8px 6px 16px; background: var(--app-surface); border-bottom: 1px solid var(--app-border); position: relative; z-index: 5; }
 .rp .rp-top.back { padding-left: 4px; }
 .rp-top h1 { flex: 1; min-width: 0; font-size: 22px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .rp-top h1.long { font-size: 18px; }

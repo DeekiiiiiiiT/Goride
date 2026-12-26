@@ -33,7 +33,7 @@ export function TestCopyBar() {
           fontSize: '0.875rem',
           fontWeight: 600,
           letterSpacing: '0.02em',
-          padding: '0.35rem 0.75rem',
+          padding: 'calc(max(env(safe-area-inset-top, 0px), var(--android-safe-t, 0px)) + 0.35rem) 0.75rem 0.35rem',
           boxShadow: '0 1px 4px rgba(0,0,0,0.15)',
         }}
       >

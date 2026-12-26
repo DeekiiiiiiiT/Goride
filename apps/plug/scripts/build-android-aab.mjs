@@ -31,6 +31,11 @@ if (!existsSync(join(androidDir, 'keystore.properties'))) {
   process.exit(1);
 }
 
+if (existsSync(join(androidDir, 'app', 'src', 'main', 'assets', 'public', 'roam-testcopy-build.txt'))) {
+  console.error('These web files are the test copy. Run: pnpm cap:plug:release');
+  process.exit(1);
+}
+
 const javaHome = findJavaHome();
 
 // local.properties (sdk.dir) is gitignored, so a fresh folder has none: fall back to Android Studio's usual SDK folder.

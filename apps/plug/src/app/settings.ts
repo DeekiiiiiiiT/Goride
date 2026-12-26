@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import type { Pack, Pin } from './country';
 
 /** What someone chose under Settings. Kept on this phone only. */
@@ -18,9 +19,14 @@ export function choose(next: Partial<Chosen>) {
   for (const [key, value] of Object.entries(next)) { try { if (value) localStorage.setItem(KEYS[key as keyof Chosen], value); } catch { /* private mode */ } }
   dress(); heard.forEach((tell) => tell());
 }
+const PhoneBars = registerPlugin<{ setLook(o: { lightPage: boolean }): Promise<void> }>('PhoneBars'); // android/.../PhoneBarsPlugin.java
 const night = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 /** Light or dark, now and when the phone itself changes. */
-export function dress() { document.documentElement.classList.toggle('dark', chosen.theme === 'dark' || (chosen.theme === 'phone' && Boolean(night?.matches))); }
+export function dress() {
+  const dark = chosen.theme === 'dark' || (chosen.theme === 'phone' && Boolean(night?.matches));
+  document.documentElement.classList.toggle('dark', dark);
+  if (Capacitor.isPluginAvailable('PhoneBars')) void PhoneBars.setLook({ lightPage: !dark }).catch(() => undefined);
+}
 night?.addEventListener?.('change', dress);
 
 /** The way there, in the app they chose. Waze only knows driving. */
