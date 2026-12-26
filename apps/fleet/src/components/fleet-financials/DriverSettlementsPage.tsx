@@ -17,6 +17,7 @@ import {
   ChevronLeft,
   FileClock,
   MoreHorizontal,
+  PiggyBank,
   Scale,
   Search,
   SlidersHorizontal,
@@ -104,7 +105,9 @@ import {
   type HubTabItem,
 } from './settlements/settlementsLook';
 import { PhoneActionSheet, type PhoneSheetAction } from '../drivers/look/PhoneActionSheet';
-import { settlementCommandsApi, isSettlementCommandUnavailable, isPeriodFrozenError, isMoneyLockedError } from '../../services/settlementCommandsApi';
+import { KeptMoneyCard, KeptMoneyList, KeptMoneyPopup, useKeptMoney, type KeptAction } from './settlements/KeptMoney';
+import { usePermissions } from '../../hooks/usePermissions';
+import { settlementCommandsApi, SettlementCommandApiError, type DriverTransferInfo, isSettlementCommandUnavailable, isPeriodFrozenError, isMoneyLockedError } from '../../services/settlementCommandsApi';
 import { useSettlementCommands, newIdempotencyKey } from '../../hooks/useSettlementCommands';
 import {
   CashGateError,
@@ -152,6 +155,7 @@ import {
   MoneyLockedDialog,
   type MoneyLockedDialogState,
 } from './settlements/MoneyLockedDialog';
+import { formatWeekRange } from './recon/weekListFormat';
 import { computeSettlementLaneMetrics } from '../../utils/settlementLaneMetrics';
 import { BarIcon, OnPhone, PhoneActions, PhoneAlert, PhoneFixed, PhoneSearch, PhoneTitle, usePhoneFrame } from '../phone/PhoneFrame';
 
@@ -638,6 +642,13 @@ export function DriverSettlementsPage({
   const [txToReverse, setTxToReverse] = useState<ReverseTarget | null>(null);
   const [reverseReason, setReverseReason] = useState('');
   const [reverseBusy, setReverseBusy] = useState(false);
+  /** The payment is one week of a bank transfer: the whole transfer is taken back together. */
+  const [wholeTransfer, setWholeTransfer] = useState<DriverTransferInfo | null>(null);
+  const { can } = usePermissions();
+  const keptQuery = useKeptMoney();
+  const [keptAction, setKeptAction] = useState<KeptAction | null>(null);
+  const [keptOpen, setKeptOpen] = useState(false);
+  const keptItems = keptQuery.data || [];
   const [logCashDriverId, setLogCashDriverId] = useState('');
   const [logCashPickerOpen, setLogCashPickerOpen] = useState(false);
   const [logCashSearch, setLogCashSearch] = useState('');
@@ -1513,6 +1524,15 @@ export function DriverSettlementsPage({
     }
     setReverseBusy(true);
     try {
+      if (wholeTransfer) {
+        await settlementCommandsApi.reverseTransfer(wholeTransfer.id, reason);
+        toast.success('Whole transfer reversed');
+        setTxToReverse(null);
+        setWholeTransfer(null);
+        setReverseReason('');
+        await refreshAll();
+        return;
+      }
       const id = String(txToReverse.id);
       const sourceTransactionId = txToReverse.sourceTransactionId || id;
       const fromMovementsTable =
@@ -1532,7 +1552,10 @@ export function DriverSettlementsPage({
       setReverseReason('');
       await refreshAll();
     } catch (e: any) {
-      toast.error(e?.message || 'Failed to reverse');
+      const transfer = e instanceof SettlementCommandApiError && e.code === 'IN_TRANSFER' ? (e.payload.transfer as DriverTransferInfo | undefined) : undefined;
+      // Shown in the pop-up with every week it covers; the person confirms again.
+      if (transfer?.id && Array.isArray(transfer.weeks)) setWholeTransfer(transfer);
+      else toast.error(e?.message || 'Failed to reverse');
     } finally {
       setReverseBusy(false);
     }
@@ -1794,6 +1817,7 @@ export function DriverSettlementsPage({
       driverName: row.driverName,
       sourceTransactionId: row.sourceTransactionId,
     });
+    setWholeTransfer(null);
     setReverseReason('');
   };
   const openBatch = () => {
@@ -1831,6 +1855,9 @@ export function DriverSettlementsPage({
     ...(deskMode !== 'reconciled'
       ? [{ key: 'reconciled', label: 'Reconciled weeks', icon: <CheckCircle2 className="h-5 w-5" />, tint: 'bg-[#e0e7ff] text-[#4f46e5]', onSelect: () => setDeskMode('reconciled') }]
       : [{ key: 'desk', label: 'Collect and pay', icon: <ArrowDownLeft className="h-5 w-5" />, tint: 'bg-[#e0e7ff] text-[#4f46e5]', onSelect: () => setDeskMode('collect') }]),
+    ...(keptItems.length
+      ? [{ key: 'kept', label: `Kept for drivers (${keptItems.length})`, icon: <PiggyBank className="h-5 w-5" />, tint: 'bg-[#e0f2fe] text-[#0284c7]', onSelect: () => setKeptOpen(true) }]
+      : []),
     { key: 'log', label: 'Log cash', icon: <Banknote className="h-5 w-5" />, tint: 'bg-[#d1fae5] text-[#059669]', onSelect: () => setLogCashPickerOpen(true) },
     {
       key: 'close',
@@ -1860,8 +1887,27 @@ export function DriverSettlementsPage({
       : []),
   ];
 
+  const keptList = (
+    <KeptMoneyList
+      items={keptItems}
+      canUse={can('settlements.collect')}
+      canGiveBack={can('settlements.pay')}
+      onPick={(a) => {
+        setKeptOpen(false);
+        setKeptAction(a);
+      }}
+    />
+  );
+
   const outstandingView = (
     <>
+      {direction === 'collect' && !onPhone ? (
+        <div className="mb-4 hidden md:block">
+          <KeptMoneyCard count={keptItems.length} failed={keptQuery.isError} onRetry={() => void keptQuery.refetch()}>
+            {keptList}
+          </KeptMoneyCard>
+        </div>
+      ) : null}
       <div className="hidden md:block">
         <SettlementQueueTable
           rows={outstandingQueueRows}
@@ -2110,7 +2156,7 @@ export function DriverSettlementsPage({
               onClick={() => setMobileFiltersOpen(true)}
             />
             ) : (
-              <BarIcon label="More actions" icon={MoreHorizontal} dot={allOpen} data-testid="settlements-more" onClick={() => setPhoneMenuOpen(true)} />
+              <BarIcon label="More actions" icon={MoreHorizontal} dot={allOpen || keptItems.length > 0} data-testid="settlements-more" onClick={() => setPhoneMenuOpen(true)} />
             )}
           </PhoneActions>
 
@@ -2455,16 +2501,27 @@ export function DriverSettlementsPage({
         onViewWeek={(weekKey) => onNavigate?.('week-reconciliation', { weekKey, step: 'fuel' })}
       />
 
+      <SettlePopup
+        open={keptOpen}
+        onOpenChange={setKeptOpen}
+        title={`Kept for drivers (${keptItems.length})`}
+        description="Money drivers sent that no open week needed. You are holding it for them."
+      >
+        {keptList}
+      </SettlePopup>
+      {keptAction ? <KeptMoneyPopup action={keptAction} onClose={() => setKeptAction(null)} onSaved={() => void refreshAll()} /> : null}
+
       <ConfirmPopup
         open={!!txToReverse}
         onOpenChange={(open) => {
           if (!open && !reverseBusy) {
             setTxToReverse(null);
+            setWholeTransfer(null);
             setReverseReason('');
           }
         }}
-        title={undoIsPayout ? 'Undo payout' : 'Undo cash receipt'}
-        confirmLabel={undoIsPayout ? 'Undo payout' : 'Undo cash receipt'}
+        title={wholeTransfer ? 'Undo the whole transfer' : undoIsPayout ? 'Undo payout' : 'Undo cash receipt'}
+        confirmLabel={wholeTransfer ? 'Undo whole transfer' : undoIsPayout ? 'Undo payout' : 'Undo cash receipt'}
         onConfirm={() => void confirmReverseTx()}
         busy={reverseBusy}
         danger
@@ -2472,11 +2529,41 @@ export function DriverSettlementsPage({
         testId="undo-confirm"
       >
         <p>
-          {undoIsPayout
-            ? 'The fleet will owe this driver again for that pay week.'
-            : 'The driver will owe this cash again for that pay week.'}
+          {wholeTransfer
+            ? 'This money came in one bank transfer, so all of it is undone together. The driver will owe these weeks again.'
+            : undoIsPayout
+              ? 'The fleet will owe this driver again for that pay week.'
+              : 'The driver will owe this cash again for that pay week.'}
         </p>
-        {txToReverse ? (
+        {txToReverse && wholeTransfer ? (
+          <Panel className="px-4 py-3">
+            <p className="font-semibold text-[#0b1026] dark:text-slate-100">{txToReverse.driverName || 'Driver'}</p>
+            <ul className="mt-1 space-y-1">
+              {wholeTransfer.weeks.map((w) => (
+                <li key={w.week} className="flex justify-between gap-3">
+                  <span>{formatWeekRange(w.week)}</span>
+                  <Money n={w.amount} />
+                </li>
+              ))}
+              {wholeTransfer.keptMinor > 0 ? (
+                <li className="flex justify-between gap-3">
+                  <span>Kept for the next week</span>
+                  <Money n={wholeTransfer.keptMinor / 100} />
+                </li>
+              ) : null}
+              {wholeTransfer.returnedMinor > 0 ? (
+                <li className="flex justify-between gap-3">
+                  <span>Given back</span>
+                  <Money n={wholeTransfer.returnedMinor / 100} />
+                </li>
+              ) : null}
+            </ul>
+            <p className="mt-2 flex justify-between gap-3 border-t border-[#d5daee] pt-2 font-bold text-[#0b1026] dark:text-slate-100">
+              <span>Total</span>
+              <Money n={wholeTransfer.amount} />
+            </p>
+          </Panel>
+        ) : txToReverse ? (
           <Panel className="flex items-center justify-between gap-3 px-4 py-3">
             <span className="min-w-0 truncate font-semibold text-[#0b1026] dark:text-slate-100">{txToReverse.driverName || 'Driver'}</span>
             <Money n={txToReverse.amount} className="font-bold" />

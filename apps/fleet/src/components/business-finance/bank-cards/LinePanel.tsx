@@ -6,8 +6,15 @@
  */
 import React from 'react';
 import { toast } from 'sonner';
-import { Check, Sparkles } from 'lucide-react';
-import { BankCardsError, bankCardsService, type MoneyAccount, type StatementLine } from '../../../services/bankCardsService';
+import { Check, CheckCircle2, Sparkles } from 'lucide-react';
+import {
+  BankCardsError,
+  bankCardsService,
+  type DriverAlsoFits,
+  type DriverChoice,
+  type MoneyAccount,
+  type StatementLine,
+} from '../../../services/bankCardsService';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { useExpenseHubCategories } from '../../../hooks/useExpenseHub';
 import { cn } from '../../ui/utils';
@@ -19,11 +26,29 @@ import { jd } from '../bfLook';
 import { useLine } from './bankCardsData';
 import { LinePill, SidePanel, SignedMoney, Tick, accountLong, errText } from './bcParts';
 import { BcSheet, InfoPanel, LoadError, SelectBox, bc, btn, choiceCls, headingFont, helpCls, inputCls, labelCls, rowBtn } from './bcLook';
+import { Initials } from '../../finance/ledgerPhone';
+import { useQueryClient } from '@tanstack/react-query';
+import { invalidateSettlementQueries } from '../../../hooks/useSettlementCommands';
+import { jamaicaDay } from '../../toll-tags/tagDetail/tagActivityModel';
 import { DriverPaidDialog } from './DriverPaidDialog';
+import { DriverPayoutDialog } from './DriverPayoutDialog';
+import {
+  DifferenceFields,
+  DriverChoiceCard,
+  KeptRow,
+  ReasonChips,
+  choiceKey,
+  choiceLine,
+  choiceRight,
+  driverMoneyError,
+  weekWords,
+} from './driverMoney';
 
 export type LinePanelNav = {
   openBill: (docId: string) => void;
   openWeek: (weekYmd: string) => void;
+  /** Week Reconciliation, at the step that settles with drivers. */
+  openDriverWeek: (weekYmd: string) => void;
   goTo: (page: string) => void;
 };
 
@@ -61,7 +86,12 @@ export function LinePanel({
   const line = q.data;
   const account = accounts.find((a) => a.id === line?.accountId);
   const [busy, setBusy] = React.useState(false);
-  const [ask, setAsk] = React.useState<null | 'ignore' | 'transfer' | 'driver'>(null);
+  const [ask, setAsk] = React.useState<null | 'ignore' | 'transfer' | 'driver' | 'payout'>(null);
+  const qc = useQueryClient();
+  /** Where "A driver paid me" starts when it opens from a suggestion. */
+  const [driverStart, setDriverStart] = React.useState<{ driverId: string; weeks: Array<{ week: string; amount: number }> } | undefined>();
+  /** The suggestion was driver money, but the person says it is an expense (a saved rule also fits). */
+  const [asExpense, setAsExpense] = React.useState(false);
   /** The amounts differ: ask why before linking (RECON-06). */
   const [diffAsk, setDiffAsk] = React.useState<null | { linkType: string; linkId: string; difference: number }>(null);
   const linkWithCheck = async (linkType: string, linkId: string, diff?: { differenceLabel: string; differenceNote: string }) => {
@@ -93,10 +123,36 @@ export function LinePanel({
       if (close) onClose();
       else void q.refetch();
     } catch (e) {
-      toast.error(errText(e, 'That did not work. Try again.'));
+      toast.error(driverMoneyError(e));
+      // It may have been settled or changed by someone else: show it as it is now.
+      if (close) void q.refetch();
     } finally {
       setBusy(false);
     }
+  };
+
+  const acceptDriver = (choice: DriverChoice) => {
+    if (!line) return;
+    const id = line.id;
+    void run(async () => {
+      if (choice.kind === 'payout') {
+        await bankCardsService.driverPayout(id, choice.movementId);
+      } else if (choice.kind === 'logged') {
+        await bankCardsService.driverTransfer(id, choice.paymentId ? { paymentId: choice.paymentId } : { movementIds: choice.movementIds });
+      } else {
+        const r = await bankCardsService.driverTransfer(id, {
+          driverId: choice.driverId,
+          weeks: choice.weeks.map((w) => ({ week: w.week, amount: w.amount, owed: w.owed ?? w.amount })),
+          kept: choice.kept,
+        });
+        if (r.updating) toast.message('Saved. The week is still updating.');
+      }
+      invalidateSettlementQueries(qc);
+    }, choice.kind === 'payout' ? (choice.waiting ? 'Linked and marked cleared' : 'Linked') : choice.kind === 'log' ? 'Logged and linked' : 'Linked');
+  };
+  const openDriver = (choice?: DriverChoice) => {
+    setDriverStart(choice?.kind === 'log' ? { driverId: choice.driverId, weeks: choice.weeks } : undefined);
+    setAsk('driver');
   };
 
   const closeBtn = (
@@ -176,9 +232,25 @@ export function LinePanel({
                 }}
                 onNotThis={() => run(() => bankCardsService.restore(line.id), 'Moved to To review', false)}
               />
+            ) : line.status === 'suggested' && line.suggestion?.type === 'driver' && !asExpense ? (
+              <SuggestedDriver
+                suggestion={line.suggestion}
+                busy={busy}
+                canEdit={canEdit}
+                onAccept={acceptDriver}
+                onChangeWeeks={openDriver}
+                onAlso={(a) => {
+                  if (a.type === 'link') void linkWithCheck(a.linkType, a.linkId);
+                  else if (a.action === 'record') setAsExpense(true);
+                  else setAsk(a.action === 'transfer' ? 'transfer' : 'ignore');
+                }}
+                onNotThis={() => run(() => bankCardsService.restore(line.id), 'Moved to To review', false)}
+              />
             ) : line.status === 'to_review' || line.status === 'suggested' ? (
               <RecordForm
                 line={line}
+                fromBank={account?.kind === 'bank'}
+                onDriverPayout={() => setAsk('payout')}
                 accounts={accounts}
                 busy={busy}
                 canEdit={canEdit}
@@ -192,7 +264,7 @@ export function LinePanel({
                 onTransfer={() => setAsk('transfer')}
                 onIgnore={() => setAsk('ignore')}
                 onIncome={() => run(() => bankCardsService.income(line.id), 'Marked as business income')}
-                onDriverPaid={() => setAsk('driver')}
+                onDriverPaid={() => openDriver()}
                 onCashLodged={() => run(() => bankCardsService.cashLodged(line.id), 'Saved as cash you lodged')}
                 onGasTopup={() =>
                   run(async () => {
@@ -202,7 +274,16 @@ export function LinePanel({
                 }
               />
             ) : (
-              <Settled line={line} busy={busy} canEdit={canEdit} nav={nav} onRestore={() => run(() => bankCardsService.restore(line.id), 'Moved back to To review', false)} />
+              <Settled line={line} busy={busy} canEdit={canEdit} nav={nav} onRestore={() =>
+                  run(
+                    async () => {
+                      await bankCardsService.restore(line.id);
+                      if (line.driver) invalidateSettlementQueries(qc);
+                    },
+                    'Moved back to To review',
+                    false,
+                  )
+                } />
             )}
           </div>
         </>
@@ -224,7 +305,21 @@ export function LinePanel({
       {ask === 'driver' && line ? (
         <DriverPaidDialog
           line={line}
+          start={driverStart}
           onClose={() => setAsk(null)}
+          onDone={(message) => {
+            setAsk(null);
+            toast.success(message);
+            onChanged();
+            onClose();
+          }}
+        />
+      ) : null}
+      {ask === 'payout' && line ? (
+        <DriverPayoutDialog
+          line={line}
+          onClose={() => setAsk(null)}
+          onOpenSettlements={() => nav.goTo('driver-settlements')}
           onDone={(message) => {
             setAsk(null);
             toast.success(message);
@@ -259,6 +354,8 @@ const VIEW_ONLY = 'You can look at this payment. Someone with edit rights decide
 
 function RecordForm({
   line,
+  fromBank,
+  onDriverPayout,
   accounts,
   busy,
   canEdit,
@@ -271,6 +368,9 @@ function RecordForm({
   onGasTopup,
 }: {
   line: StatementLine;
+  /** Drivers are paid from a bank account, never a card. */
+  fromBank: boolean;
+  onDriverPayout: () => void;
   accounts: MoneyAccount[];
   busy: boolean;
   canEdit: boolean;
@@ -403,6 +503,11 @@ function RecordForm({
       ) : (
         <InfoPanel tone="rose">Roam couldn't find this payment in your books. Record it as a paid expense, or tell Roam what it is.</InfoPanel>
       )}
+      {canEdit && fromBank ? (
+        <button type="button" className={cn(btn.secondary, 'w-full')} disabled={busy} onClick={onDriverPayout}>
+          I paid a driver
+        </button>
+      ) : null}
 
       {!canRecord ? (
         <p className={cn(bc.text, bc.body)}>
@@ -541,25 +646,7 @@ function DifferenceForm({
   const ready = Boolean(label) && note.trim().length >= 3;
   return (
     <div className="flex flex-1 flex-col gap-5" data-testid="bank-difference-form">
-      <div className={cn(bc.card, 'space-y-4 p-5')}>
-        <p className={cn('text-[17px] font-semibold', bc.ink)}>The amounts are {jd(Math.abs(difference))} apart. Why?</p>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Why the amounts differ">
-          {[
-            ['timing', 'Timing'],
-            ['correction', 'Correction'],
-            ['look_into', 'Look into it'],
-          ].map(([v, l]) => (
-            <button key={v} type="button" role="radio" aria-checked={label === v} className={choiceCls(label === v)} onClick={() => setLabel(v)}>
-              {l}
-            </button>
-          ))}
-        </div>
-        <div>
-          <label htmlFor="bc-diff-note" className={labelCls}>A few words</label>
-          <input id="bc-diff-note" className={inputCls} value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} />
-          {!ready ? <p className={helpCls}>{!label ? 'Pick a reason, then say a few words.' : 'A few words, at least 3 letters.'}</p> : null}
-        </div>
-      </div>
+      <DifferenceFields difference={difference} label={label} note={note} onLabel={setLabel} onNote={setNote} />
       <div className="flex-1" />
       <Actions className="md:flex-row">
         <button type="button" className={cn(btn.primary, 'md:flex-1')} disabled={busy || !ready} onClick={() => onSave(label, note.trim())}>
@@ -648,6 +735,120 @@ function SuggestedLink({
   );
 }
 
+/* ───────────────────────────── driver money (F3) ───────────────────────────── */
+
+function alsoWords(a: DriverAlsoFits): { title: string; detail: string; button: string } {
+  if (a.type === 'link') return { title: a.title, detail: a.detail, button: 'Link this' };
+  const what = a.action === 'ignore' ? 'Not business' : a.action === 'transfer' ? "It's a transfer" : 'Record expense';
+  return { title: `Your rule for "${a.matchWords}"`, detail: a.action === 'record' && a.category ? a.category : what, button: what };
+}
+
+function SuggestedDriver({
+  suggestion,
+  busy,
+  canEdit,
+  onAccept,
+  onChangeWeeks,
+  onAlso,
+  onNotThis,
+}: {
+  suggestion: Extract<NonNullable<StatementLine['suggestion']>, { type: 'driver' }>;
+  busy: boolean;
+  canEdit: boolean;
+  onAccept: (choice: DriverChoice) => void;
+  onChangeWeeks: (choice: DriverChoice) => void;
+  onAlso: (a: DriverAlsoFits) => void;
+  onNotThis: () => void;
+}) {
+  const { can } = usePermissions();
+  const { choice, others, also, note } = suggestion;
+  const allowed = canEdit && can(choiceRight(choice));
+  const clears = choice.kind === 'payout' && choice.waiting;
+  return (
+    <div className="flex flex-1 flex-col gap-5" data-testid="bank-suggest-driver">
+      {note ? <InfoPanel tone="amber">{note}</InfoPanel> : null}
+      <DriverChoiceCard choice={choice} />
+      {clears ? (
+        <InfoPanel tone="emerald" icon={<CheckCircle2 className="h-[18px] w-[18px]" />}>
+          Confirming also marks this payout cleared.
+        </InfoPanel>
+      ) : choice.kind === 'logged' ? (
+        <p className={cn(bc.small, bc.muted)}>This payment is already counted. Linking only shows it on the bank statement.</p>
+      ) : null}
+      {!allowed ? (
+        <p className={cn(bc.text, bc.body)}>
+          {canEdit ? `Confirming this needs the right to ${choice.kind === 'payout' ? 'pay' : 'collect from'} drivers.` : VIEW_ONLY}
+        </p>
+      ) : null}
+      {others.length || also.length ? (
+        <section className="pb-5" data-testid="bank-suggest-driver-others">
+          <h3 className={cn('mb-3 text-[15px] font-semibold', bc.body)}>Also matches</h3>
+          <ul className="space-y-3">
+            {others.map((o) => (
+              <li key={choiceKey(o)} className={cn(bc.card, 'flex items-start gap-3 p-4')}>
+                <Initials name={o.driverName} size={40} />
+                <div className="min-w-0 flex-1 space-y-2">
+                  <p className={cn('text-[15px] font-semibold', bc.ink)}>{o.driverName}</p>
+                  <p className={cn(bc.small, bc.muted)}>{choiceLine(o)}</p>
+                  <ReasonChips reasons={o.reasons} />
+                </div>
+                {canEdit && can(choiceRight(o)) ? (
+                  <button
+                    type="button"
+                    className={cn(rowBtn.secondary, 'shrink-0 !px-4')}
+                    disabled={busy}
+                    aria-label={`Link this: ${o.driverName}`}
+                    // New money is always seen week by week before it is logged.
+                    onClick={() => (o.kind === 'log' ? onChangeWeeks(o) : onAccept(o))}
+                  >
+                    Link this
+                  </button>
+                ) : null}
+              </li>
+            ))}
+            {also.map((a) => {
+              const w = alsoWords(a);
+              return (
+                <li key={a.type === 'link' ? a.linkId : a.ruleId} className={cn(bc.card, 'flex items-start gap-3 p-4')}>
+                  <div className="min-w-0 flex-1">
+                    <p className={cn('text-[15px] font-semibold', bc.ink)}>{w.title}</p>
+                    {w.detail ? <p className={cn(bc.small, bc.muted, 'mt-0.5')}>{w.detail}</p> : null}
+                  </div>
+                  {canEdit ? (
+                    <button type="button" className={cn(rowBtn.secondary, 'shrink-0 !px-4')} disabled={busy} onClick={() => onAlso(a)}>
+                      {w.button}
+                    </button>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
+      <div className="flex-1 md:hidden" />
+      {canEdit ? (
+        <Actions>
+          {allowed ? (
+            <button type="button" className={btn.primary} disabled={busy} onClick={() => onAccept(choice)}>
+              {busy ? 'Saving…' : clears ? 'Link and mark cleared' : 'Confirm'}
+            </button>
+          ) : null}
+          <div className={cn('grid gap-3', choice.kind === 'log' && allowed ? 'grid-cols-2' : 'grid-cols-1')}>
+            {choice.kind === 'log' && allowed ? (
+              <button type="button" className={btn.secondary} disabled={busy} onClick={() => onChangeWeeks(choice)}>
+                Change weeks
+              </button>
+            ) : null}
+            <button type="button" className={btn.secondary} disabled={busy} onClick={onNotThis}>
+              Not this one
+            </button>
+          </div>
+        </Actions>
+      ) : null}
+    </div>
+  );
+}
+
 /* ───────────────────────────── linked / done (screen 48) ───────────────────────────── */
 
 function Settled({
@@ -676,8 +877,12 @@ function Settled({
   const heading =
     line.linkType === 'cash_lodged'
       ? 'Cash you lodged'
-      : line.linkType === 'driver_payment'
+      : line.linkType === 'driver_transfer'
         ? 'Driver payment'
+        : line.linkType === 'driver_payout'
+          ? 'Driver payout'
+          : line.linkType === 'driver_return'
+            ? 'Kept money given back'
         : line.status === 'not_business'
           ? 'Not business'
           : line.status === 'transfer'
@@ -690,8 +895,12 @@ function Settled({
   const restoreLabel = line.status === 'linked' ? 'Unlink' : 'Put back to review';
   const restoreHint = recorded
     ? 'To undo this, void the bill in Expense Hub first.'
-    : line.linkType === 'driver_payment'
-      ? "The payment goes back to To review. The driver's logged payment stays; reverse it in the driver's cash wallet if it was wrong."
+    : line.linkType === 'driver_transfer'
+      ? 'The payment goes back to To review. The logged payment stays; reverse it in Driver Settlements if it was wrong.'
+      : line.linkType === 'driver_payout'
+        ? 'The payment goes back to To review. The payout stays cleared; reverse it in Driver Settlements if it was wrong.'
+        : line.linkType === 'driver_return'
+          ? 'The payment goes back to To review, and the money is kept for the driver again.'
       : line.status === 'linked'
         ? 'The payment goes back to To review. The linked item is not changed.'
         : 'The payment goes back to To review.';
@@ -701,7 +910,37 @@ function Settled({
         <p className={cn(bc.section)} style={headingFont}>
           {heading}
         </p>
-        {line.linkLabel ? <p className={cn('mt-2 text-[16px] font-semibold', bc.ink)}>{line.linkLabel}</p> : null}
+        {line.driver ? (
+          <div className="mt-2" data-testid="bank-line-driver">
+            <p className={cn('text-[16px] font-semibold', bc.ink)}>{line.driver.driverName}</p>
+            {line.driver.weeks.length ? (
+              <ul className="mt-2 divide-y divide-[#eef0f6] dark:divide-slate-800">
+                {line.driver.weeks.map((w) => (
+                  <li key={w.week} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                    <span className="min-w-0">
+                      <span className={cn('block', bc.text, bc.ink)}>{weekWords(w.week)}</span>
+                      <span className={cn('block text-[15px] font-semibold tabular-nums', bc.ink)}>{jd(w.amount)}</span>
+                    </span>
+                    <button
+                      type="button"
+                      className={rowBtn.secondary}
+                      aria-label={`Open week ${weekWords(w.week)}`}
+                      onClick={() => nav.openDriverWeek(w.week)}
+                    >
+                      Open week
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {line.driver.kept > 0 ? <KeptRow amount={line.driver.kept} className="mt-3" /> : null}
+            {line.driver.givenBack > 0 ? (
+              <p className={cn('mt-3', bc.text, bc.body)}>{jd(line.driver.givenBack)} given back</p>
+            ) : null}
+          </div>
+        ) : line.linkLabel ? (
+          <p className={cn('mt-2 text-[16px] font-semibold', bc.ink)}>{line.linkLabel}</p>
+        ) : null}
         {line.status === 'not_business' && line.ignoreReason ? <p className={cn('mt-2', bc.text, bc.ink)}>"{line.ignoreReason}"</p> : null}
         {line.billStatus ? <p className={cn('mt-1', bc.small, bc.muted)}>Bill status: {line.billStatus}</p> : null}
         {open ? (
@@ -712,7 +951,7 @@ function Settled({
       </div>
       {line.decidedAt ? (
         <p className={cn(bc.small, bc.muted)}>
-          {line.decidedBy === 'roam' ? 'Linked by Roam' : 'Decided'} on {dayLabel(line.decidedAt.slice(0, 10))}.
+          {line.decidedBy === 'roam' ? 'Linked by Roam' : 'Decided'} on {dayLabel(jamaicaDay(line.decidedAt))}.
         </p>
       ) : (
         <p className={cn(bc.small, bc.muted)}>Linked by Roam when the statement was saved.</p>

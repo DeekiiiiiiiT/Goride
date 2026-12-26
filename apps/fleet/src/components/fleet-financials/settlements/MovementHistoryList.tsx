@@ -122,6 +122,9 @@ export function MovementHistoryList({
                   <MovementStatusChip status={row.status || 'Pending'} />
                 </span>
               </div>
+              {String(row.status || '').toLowerCase() === 'pending' ? (
+                <p className="mt-1 text-[13px] leading-[18px] text-[#64748b]">The statement clears this too</p>
+              ) : null}
               <div className="mt-2 grid grid-cols-2 gap-3">
                 {String(row.status || '').toLowerCase() === 'pending' ? (
                   <button type="button" className={cn(rowBtn.soft, '!h-12 w-full')} onClick={() => onVerify?.(row)}>

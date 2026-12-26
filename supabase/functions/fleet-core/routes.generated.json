@@ -1,7 +1,7 @@
 {
   "slug": "fleet-core",
-  "generatedAt": "2026-12-24T21:05:14.843Z",
-  "routeCount": 853,
+  "generatedAt": "2026-12-26T03:44:47.728Z",
+  "routeCount": 854,
   "routes": [
     "ALL /make-server-37f42386/webhooks/wipay-fleet-modules",
     "DELETE ${ADMIN_CAT}/:id",
@@ -335,6 +335,7 @@
     "GET /make-server-37f42386/diagnostic/unresolvable-driver-map",
     "GET /make-server-37f42386/driver-metrics",
     "GET /make-server-37f42386/drivers",
+    "GET /make-server-37f42386/drivers/:id/bank-account",
     "GET /make-server-37f42386/earnings-policies",
     "GET /make-server-37f42386/enterprise/me/modules",
     "GET /make-server-37f42386/equipment",

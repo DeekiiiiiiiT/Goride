@@ -52,11 +52,24 @@ export function accountLong(a: MoneyAccount | undefined): string {
 export function lineHint(line: StatementLine): string {
   if (line.status === 'suggested' && line.suggestion) {
     if (line.suggestion.type === 'link') return line.suggestion.title;
+    if (line.suggestion.type === 'driver') {
+      const c = line.suggestion.choice;
+      return c.kind === 'payout' ? `Payout to ${c.driverName}` : `Payment from ${c.driverName}`;
+    }
     return [line.suggestion.category, line.suggestion.vendorName].filter(Boolean).join(' · ');
   }
   if (line.status === 'not_business') return line.ignoreReason || '';
   if (line.status === 'income') return 'Business income';
   return line.linkLabel || '';
+}
+
+export const ONE_BY_ONE = 'Open these one by one: they log a driver payment or have more than one match.';
+
+/** These log a driver payment, clear a payout, or need a pick, so each one is looked at on its own (F8). */
+export function needsOwnLook(line: StatementLine): boolean {
+  const s = line.suggestion?.type === 'driver' ? line.suggestion : null;
+  if (!s) return false;
+  return s.choice.kind === 'log' || (s.choice.kind === 'payout' && s.choice.waiting) || s.others.length > 0 || s.also.length > 0;
 }
 
 /** One button per row, named for what it does. */

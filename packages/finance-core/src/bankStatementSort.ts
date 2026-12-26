@@ -5,8 +5,10 @@
  * It links on its own only when the match is exact and safe:
  *   - a payout whose week is already confirmed with the same amount and bank date,
  *   - a company-paid fuel fill or a toll top-up with the same amount on the same day,
- *   - the two sides of a card payment (bank "payment to card" + card "payment received").
+ *   - the two sides of a card payment (bank "payment to card" + card "payment received"),
+ *   - driver money the line itself names (bankDriverMatch.ts), when nothing else fits.
  */
+import { matchDriverMoney, type DriverChoice, type DriverFit, type DriverPool } from './bankDriverMatch.ts';
 import {
   friendlyDescription,
   guessKind,
@@ -70,7 +72,21 @@ export type OtherLine = SortLine & { status: StatementLineStatus };
 
 export type LinkType = 'expense_doc' | 'fuel_entry' | 'toll_topup' | 'fuel_topup' | 'deposit_week' | 'transfer_line';
 
+/** Something else that also fits a line with driver money (rules 18 and 19). */
+export type AlsoFits =
+  | { type: 'link'; linkType: LinkType; linkId: string; title: string; detail: string }
+  | { type: 'rule'; ruleId: string; action: SortRule['action']; matchWords: string; category: string | null };
+
 export type Suggestion =
+  | {
+      /** Driver money: the best fit, the other drivers' records that fit, and anything else that fits. */
+      type: 'driver';
+      choice: DriverChoice;
+      others: DriverChoice[];
+      also: AlsoFits[];
+      /** Set when Roam tried it by itself and was refused. */
+      note?: string;
+    }
   | {
       type: 'link';
       linkType: LinkType;
@@ -104,6 +120,8 @@ export type SortResult = {
   decidedByRoam: boolean;
   /** Why it is not business, when Roam decided that itself. */
   reason?: string;
+  /** Driver money Roam links by itself once the line is saved (one database save). */
+  driverAuto?: DriverChoice;
 };
 
 export type SortInput = {
@@ -115,6 +133,10 @@ export type SortInput = {
   gasTopups?: GasTopupCandidate[];
   confirmedWeeks: ConfirmedWeek[];
   otherLines: OtherLine[];
+  /** Driver payments and payouts; left out = no driver matching. */
+  drivers?: DriverPool;
+  /** Waiting bank lines already saved, so one record is never sure of two lines. */
+  openLines?: SortLine[];
 };
 
 export function daysApart(a: string, b: string): number {
@@ -189,9 +211,54 @@ export function sortStatementLines(lines: SortLine[], input: SortInput): Map<str
     return true;
   };
 
+  // Driver money moves through a bank account, never a card, and a line that says it is a platform
+  // payout, a card payment or interest is that.
+  const couldBeDriver = (l: SortLine) => {
+    const k = guessKind(l);
+    return accountById.get(l.accountId)?.kind === 'bank' && k !== 'payout' && k !== 'card_payment' && !(l.amount > 0 && friendlyDescription(l.description) === 'Interest');
+  };
+  const driverFits: Map<string, DriverFit> = input.drivers
+    ? matchDriverMoney(lines.filter(couldBeDriver), input.drivers, (input.openLines || []).filter(couldBeDriver))
+    : new Map();
+
   for (const line of lines) {
     const kind = guessKind(line);
     const account = accountById.get(line.accountId);
+    const fit = driverFits.get(line.id);
+    if (fit && (kind !== 'bank_fee' || fit.signed)) {
+      const also: AlsoFits[] = [];
+      const add = (linkType: LinkType, key: string, linkId: string, title: string, detail: string) => {
+        if (!used.has(key)) also.push({ type: 'link', linkType, linkId, title, detail });
+      };
+      if (line.amount < 0) {
+        const spend = Math.abs(line.amount);
+        for (const f of input.fuel) {
+          if (sameMoney(f.amount, spend) && daysApart(f.date, line.postedOn) <= 1) add('fuel_entry', `fuel:${f.id}`, f.id, `Fuel fill ${f.date}`, f.plate);
+        }
+        for (const t of input.tolls) {
+          if (sameMoney(t.amount, spend) && daysApart(t.date, line.postedOn) <= 3) add('toll_topup', `toll:${t.id}`, t.id, `Toll tag top-up ${t.date}`, '');
+        }
+        if (isGasCardTopupText(line.description)) {
+          for (const g of input.gasTopups || []) {
+            if (sameMoney(g.amount, spend) && daysApart(g.date, line.postedOn) <= 3) add('fuel_topup', `gas:${g.id}`, g.id, `Gas card top-up ${g.date}`, '');
+          }
+        }
+        for (const b of input.bills) {
+          if (sameMoney(b.amount, spend) && daysApart(b.date, line.postedOn) <= 5) add('expense_doc', `bill:${b.id}`, b.id, b.description || b.vendorName || 'Bill', b.vendorName);
+        }
+      }
+      const taught = input.rules.find((r) => ruleMatches(r, line.description));
+      if (taught && (taught.action !== 'record' || line.amount < 0)) {
+        also.push({ type: 'rule', ruleId: taught.id, action: taught.action, matchWords: taught.matchWords, category: taught.category });
+      }
+      const [choice, ...others] = fit.choices;
+      out.set(line.id, {
+        ...plain(kind, 'suggested'),
+        suggestion: { type: 'driver', choice, others, also: also.slice(0, 10) },
+        ...(fit.auto && !also.length ? { driverAuto: choice } : {}),
+      });
+      continue;
+    }
 
     // 1. Rules the owner taught Roam (transfer / not business act at once; record only suggests).
     const rule = input.rules.find((r) => ruleMatches(r, line.description));

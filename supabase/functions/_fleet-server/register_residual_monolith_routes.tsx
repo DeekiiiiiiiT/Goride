@@ -322,6 +322,14 @@ import { registerPartSourcingRoutes } from "./part_sourcing_routes.ts";
 import { registerDriversRosterRoutes } from "./drivers_roster.ts";
 import { registerDriversComplianceRoutes } from "./drivers_compliance.ts";
 import { registerDriversNotesRoutes } from "./drivers_notes.ts";
+import { registerDriversBankAccountRoutes, withoutBankInfo } from "./drivers_bank_account.ts";
+import {
+  assertWalletRecordDeletable,
+  saveDriverMoneyRecord,
+  voidMovementOfDeletedRecord,
+} from "./settlement_wallet_save.ts";
+import { SettlementCommandError } from "./settlement_commands.ts";
+import { rematchBankLines } from "./settlement_money_actions.ts";
 import { registerDriversReconciliationRoutes } from "./drivers_reconciliation.ts";
 import { registerDriversAuditRoutes } from "./drivers_audit.ts";
 import { registerDriverActivityRoutes } from "./driver_activity_routes.ts";
@@ -630,6 +638,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
   registerDriversRosterRoutes(app);
   registerDriversComplianceRoutes(app);
   registerDriversNotesRoutes(app);
+  registerDriversBankAccountRoutes(app);
   registerDriversReconciliationRoutes(app);
   registerDriversAuditRoutes(app);
   registerDriverActivityRoutes(app);
@@ -2449,10 +2458,12 @@ export function registerResidualMonolithRoutes(app: Hono) {
       }
 
       // Sanitize control chars in string fields to prevent JSON parse errors
+      // Bank details never travel with the list (F-01): only a driver's own record keeps them.
+      const viewerId = (c.get("rbacUser") as RbacUser | undefined)?.userId;
       const sanitizedDrivers = drivers.map((d: any) => {
         if (!d || typeof d !== 'object') return d;
         const s: Record<string, any> = {};
-        for (const [k, val] of Object.entries(d)) {
+        for (const [k, val] of Object.entries(withoutBankInfo(d, viewerId))) {
           s[k] = typeof val === 'string' ? val.replace(/[\x00-\x1F\x7F]/g, ' ') : val;
         }
         return s;
@@ -2513,6 +2524,13 @@ export function registerResidualMonolithRoutes(app: Hono) {
       if (otherTenantRecord(existingDriver, getOrgId(c))) {
         return c.json({ error: "Forbidden" }, 403);
       }
+      // Only the driver changes their own bank details; anyone else's save keeps what is there.
+      const saverId = (c.get("rbacUser") as RbacUser | undefined)?.userId;
+      if (saverId !== finalId) {
+        const kept = (existingDriver as Record<string, unknown> | null)?.bankInfo;
+        if (kept === undefined) delete newDriver.bankInfo;
+        else newDriver.bankInfo = kept;
+      }
       await stampDriverHomePin(newDriver);
 
       // Phase 4: Use stampRecord to include productLine for data isolation
@@ -2535,7 +2553,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
           markFleetJoined: !!orgId,
         });
       }
-      return c.json({ success: true, data: newDriver });
+      return c.json({ success: true, data: withoutBankInfo(newDriver, saverId) });
     } catch (e: any) {
       return c.json({ error: e.message }, 500);
     }
@@ -3213,6 +3231,24 @@ export function registerResidualMonolithRoutes(app: Hono) {
           }
       }
 
+      // Driver payments and payouts take the same steps as the settlement desk: a closed week, a
+      // waiting payout, the approval limit and bank transfers are checked before anything is saved.
+      const moneyOrg = getOrgId(c);
+      if (moneyOrg) {
+        const rbacUser = c.get("rbacUser") as RbacUser | undefined;
+        const saved = await saveDriverMoneyRecord(
+          {
+            organizationId: moneyOrg,
+            actorId: String(rbacUser?.userId || ""),
+            actorName: String(rbacUser?.email || rbacUser?.userId || ""),
+            authHeader: c.req.header("Authorization") ?? null,
+          },
+          transaction as Record<string, unknown>,
+          previousTransaction && typeof previousTransaction === "object" ? previousTransaction as Record<string, unknown> : null,
+        );
+        if (saved) return c.json({ success: true, data: saved });
+      }
+
       // ── InDrive Wallet Credit (Phase 3) — fleet top-up to driver InDrive digital wallet
       // Ledger: wallet_credit inflow; platform InDrive; see generateTransactionLedgerEntry.
       // Phase 8: same permission as other transaction writes (Phase 1.5 ADR: transactions.edit).
@@ -3796,16 +3832,17 @@ export function registerResidualMonolithRoutes(app: Hono) {
       try {
         const { syncSettlementMovementFromCashTx } = await import("./settlement_cash_mirror.ts");
         const orgId = getOrgId(c) || String(transaction.organizationId || transaction.orgId || "") || null;
-        await syncSettlementMovementFromCashTx(transaction, orgId);
-        if (previousTransaction && typeof previousTransaction === "object") {
-          await syncSettlementMovementFromCashTx(previousTransaction, orgId);
-        }
+        const corrected = await syncSettlementMovementFromCashTx(transaction, orgId);
+        if (corrected && orgId) await rematchBankLines(orgId, [corrected]);
       } catch (mirrorErr) {
         console.warn("[transactions] settlement_movements mirror failed (non-fatal)", mirrorErr);
       }
 
       return c.json({ success: true, data: transaction });
     } catch (e: any) {
+      if (e instanceof SettlementCommandError) {
+        return c.json({ error: e.message, code: e.code, message: e.message }, e.status as 409);
+      }
       return c.json({ error: e.message }, 500);
     }
   });
@@ -3879,7 +3916,16 @@ export function registerResidualMonolithRoutes(app: Hono) {
       const deletedTransactionIds: string[] = [];
       let deletedFuelEntryId: string | undefined;
 
+      if (callerOrgId) await assertWalletRecordDeletable(callerOrgId, primaryTx);
+
       const deleteOneTxRow = async (rowId: string, row: unknown) => {
+        // The payment stops counting first; if that fails the record stays too.
+        if (callerOrgId && row && typeof row === "object") {
+          await voidMovementOfDeletedRecord(
+            { organizationId: callerOrgId, actorId: String((c.get("rbacUser") as RbacUser | undefined)?.userId || "") },
+            row as Record<string, unknown>,
+          );
+        }
         if (isEvidenceTtlEnabled() && row) {
           const urls = extractEvidenceUrlsFromRecord(row);
           await cleanupEphemeralPathsOnDelete(supabase, urls);
@@ -4000,6 +4046,9 @@ export function registerResidualMonolithRoutes(app: Hono) {
         cascaded: false,
       });
     } catch (e: any) {
+      if (e instanceof SettlementCommandError) {
+        return c.json({ error: e.message, code: e.code, message: e.message }, e.status as 409);
+      }
       return c.json({ error: e.message }, 500);
     }
   });

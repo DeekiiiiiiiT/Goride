@@ -516,6 +516,7 @@ export { buildBusinessFinanceSummary, bankPlatform } from './businessFinanceSumm
 export type { BusinessFinanceSummary, FinanceTotals } from './businessFinanceSummary.ts';
 export * from './bankStatementLines.ts';
 export * from './bankStatementSort.ts';
+export * from './bankDriverMatch.ts';
 export * from './bankOlderUploads.ts';
 export * from './reportPeriods.ts';
 export * from './reportModel.ts';

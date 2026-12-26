@@ -577,6 +577,7 @@ function CheckStep({
     [`${f.transfers} transfer${f.transfers === 1 ? '' : 's'}`, 'Card payments'],
     [`${f.toReview} to review`, 'Needs category'],
   ];
+  if (f.driverLinked || f.driverToConfirm) rows.push(['Driver payments', `${f.driverLinked || 0} linked, ${f.driverToConfirm || 0} to confirm`]);
   if (f.notBusiness) rows.push([`${f.notBusiness} not business`, 'From your rules']);
   if (f.income) rows.push([`${f.income} other business income`, 'Marked by you (bank interest is not business)']);
   return (

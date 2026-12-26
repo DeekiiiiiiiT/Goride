@@ -12,19 +12,47 @@ import type {
 } from '../hooks/useSettlementQueue';
 
 const BASE = `${API_ENDPOINTS.fleetPay}/settlements`;
+const TRANSFERS = `${API_ENDPOINTS.fleetPay}/driver-payments`;
 
 /** Thrown by settlement command POSTs so callers can distinguish business vs cutover. */
 export class SettlementCommandApiError extends Error {
   readonly status: number;
   readonly code?: string;
+  /** Whatever else the server said, e.g. the whole transfer behind one of its weeks. */
+  readonly payload: Record<string, unknown>;
 
-  constructor(message: string, status: number, code?: string) {
+  constructor(message: string, status: number, code?: string, payload: Record<string, unknown> = {}) {
     super(message);
     this.name = 'SettlementCommandApiError';
     this.status = status;
     this.code = code;
+    this.payload = payload;
   }
 }
+
+/** Money the company holds for a driver: the part of a bank transfer no week needed. */
+export type KeptMoney = {
+  paymentId: string;
+  driverId: string;
+  /** Every id this driver's weeks can be saved under. */
+  driverIds?: string[];
+  driverName: string;
+  kept: number;
+  paidOn: string;
+  /** The oldest open week the driver still owes on, or null. */
+  owes: { week: string; owed: number } | null;
+};
+
+/** One bank transfer from a driver, as the server describes it when it must be reversed whole. */
+export type DriverTransferInfo = {
+  id: string;
+  driverId: string;
+  amount: number;
+  keptMinor: number;
+  returnedMinor: number;
+  paidOn: string;
+  weeks: Array<{ week: string; amount: number }>;
+};
 
 /**
  * True only when the command endpoint is genuinely absent / unreachable.
@@ -148,14 +176,14 @@ export type SettlementApproveBody = {
 async function parseErrorBody(
   response: Response,
   fallback: string,
-): Promise<{ message: string; code?: string }> {
+): Promise<{ message: string; code?: string; payload?: Record<string, unknown> }> {
   try {
     const j = await response.json();
     if (j && typeof j === 'object') {
       const code = typeof (j as { code?: string }).code === 'string' ? (j as { code: string }).code : undefined;
       const message = typeof (j as { message?: string }).message === 'string' ? (j as { message: string }).message : '';
       const error = typeof (j as { error?: string }).error === 'string' ? (j as { error: string }).error : '';
-      if (message || error) return { message: message || error, code };
+      if (message || error) return { message: message || error, code, payload: j as Record<string, unknown> };
     }
   } catch {
     /* ignore */
@@ -167,15 +195,15 @@ async function parseError(response: Response, fallback: string): Promise<string>
   return (await parseErrorBody(response, fallback)).message;
 }
 
-async function postJson<T>(path: string, body: unknown, fallback: string): Promise<T> {
-  const response = await fetchWithRetry(`${BASE}${path}`, {
+async function postJson<T>(path: string, body: unknown, fallback: string, base = BASE): Promise<T> {
+  const response = await fetchWithRetry(`${base}${path}`, {
     method: 'POST',
     headers: await requireAuthHeaders(),
     body: JSON.stringify(body),
   });
   if (!response.ok) {
-    const { message, code } = await parseErrorBody(response, fallback);
-    throw new SettlementCommandApiError(message, response.status, code);
+    const { message, code, payload } = await parseErrorBody(response, fallback);
+    throw new SettlementCommandApiError(message, response.status, code, payload);
   }
   return response.json() as Promise<T>;
 }
@@ -497,6 +525,29 @@ export const settlementCommandsApi = {
         movement_id?: string | null;
       }>;
     }>('/runs', body, 'Payment run failed');
+  },
+
+  async keptMoney(driverId?: string): Promise<KeptMoney[]> {
+    const response = await fetchWithRetry(`${TRANSFERS}/kept${driverId ? `?driverId=${encodeURIComponent(driverId)}` : ''}`, {
+      headers: await requireAuthHeaders(null),
+    });
+    if (!response.ok) {
+      const { message, code } = await parseErrorBody(response, "Couldn't load the money kept for drivers");
+      throw new SettlementCommandApiError(message, response.status, code);
+    }
+    return ((await response.json()) as { items?: KeptMoney[] }).items || [];
+  },
+
+  async useKept(paymentId: string, body: { weekAnchor: string; amount: number; seenKept: number; expectedOutstanding: number }) {
+    return postJson(`/${encodeURIComponent(paymentId)}/use-kept`, body, "Couldn't use the money", TRANSFERS);
+  },
+
+  async giveBackKept(paymentId: string, body: { amount: number; seenKept: number; reason: string }) {
+    return postJson(`/${encodeURIComponent(paymentId)}/given-back`, body, "Couldn't save", TRANSFERS);
+  },
+
+  async reverseTransfer(paymentId: string, reason: string) {
+    return postJson(`/${encodeURIComponent(paymentId)}/reverse`, { reason }, "Couldn't reverse the transfer", TRANSFERS);
   },
 
   async getRun(id: string) {

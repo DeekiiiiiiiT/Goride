@@ -1095,7 +1095,7 @@ function AppContent() {
                 initialWeekTo={financePeriodHint?.endYmd}
                 onBackToBusinessFinance={() => handleNavigate('business-finance')}
                 onPeriodHintConsumed={() => setFinancePeriodHint(null)}
-                onNavigate={(page) => handleNavigate(page)}
+                onNavigate={(page, opts) => handleNavigate(page, opts)}
               />
             </Suspense>
           </PermissionGate>

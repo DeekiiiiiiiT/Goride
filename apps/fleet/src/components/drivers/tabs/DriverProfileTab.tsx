@@ -2,7 +2,7 @@
  * Driver Profile tab — documents, personal info, notes, compliance verify, audit trail.
  */
 import { NoteAssignSelect, useNoteTeam } from '../AddDriverNoteDialog';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { useEffect, useMemo, useState } from 'react';
 import { format, differenceInCalendarDays, isValid } from 'date-fns';
 import { CheckCircle2, Clock, ExternalLink, Eye, FileText, Loader2, MapPin, Pencil, Plus } from 'lucide-react';
@@ -192,14 +192,6 @@ export type DriverProfileTabProps = {
   initialSubTab?: 'documents' | 'personal-info' | 'notes';
 };
 
-function maskAccountNumber(raw: string, canEdit: boolean): string {
-  if (!raw) return '';
-  if (canEdit) return raw;
-  const digits = raw.replace(/\s+/g, '');
-  if (digits.length <= 4) return '••••';
-  return `••••${digits.slice(-4)}`;
-}
-
 /** 'you' for the signed-in user, 'a team member' for a bare account id, otherwise the stored name. */
 function actorLabel(actorId: string, currentUserId: string | undefined): string {
   if (currentUserId && actorId === currentUserId) return 'you';
@@ -220,6 +212,16 @@ export function DriverProfileTab({
   const complianceQuery = useDriverCompliance(driverId, fallbackDocs);
   const notesQuery = useDriverNotes(driverId);
   const auditQuery = useDriverAudit(driverId);
+  // Never kept after the page closes: it can hold the full account number.
+  const bankQuery = useQuery({
+    queryKey: ['driver-bank-account', driverId],
+    queryFn: async () => (await api.getDriverBankAccount(driverId)).data,
+    enabled: Boolean(driverId),
+    staleTime: 0,
+    gcTime: 0,
+    meta: { persist: false },
+  });
+  const bank = bankQuery.data;
   const { invalidateCompliance, invalidateNotes, invalidateAudit } =
     useInvalidateDriverProfileQueries();
 
@@ -452,19 +454,29 @@ export function DriverProfileTab({
       </ul>
     )
   );
-  const bankLines = (
-    <dl className="rff-dl mt-4">
-      <div><dt>Name on account</dt><dd>{driver?.bankInfo?.accountName || 'Not set'}</dd></div>
-      <div><dt>Bank</dt><dd>{driver?.bankInfo?.bankName || 'Not set'}</dd></div>
-      <div><dt>Branch</dt><dd>{driver?.bankInfo?.branch || 'Not set'}</dd></div>
-      <div>
-        <dt>Account number</dt>
-        <dd className="tabular-nums">
-          {maskAccountNumber(String(driver?.bankInfo?.accountNumber || ''), canEditDrivers) || 'Not set'}
-        </dd>
-      </div>
-      <div><dt>Type</dt><dd>{driver?.bankInfo?.accountType || 'Not set'}</dd></div>
-    </dl>
+  const bankChanged = bank?.changedAt ? parseDisplayDate(bank.changedAt) : null;
+  const bankLines = bankQuery.isLoading ? (
+    <StateBox kind="loading" rows={2} text="Loading bank account" />
+  ) : bankQuery.isError ? (
+    <DriverLoadError what="the bank account" onRetry={() => void bankQuery.refetch()} />
+  ) : !bank ? (
+    <p className="mt-4 text-[15px] text-[var(--rfd-body)]" data-testid="profile-bank-none">
+      No bank account on file. The driver adds it in their app.
+    </p>
+  ) : (
+    <>
+      <dl className="rff-dl mt-4" data-testid="profile-bank">
+        <div><dt>Name on account</dt><dd>{bank.accountName || 'Not set'}</dd></div>
+        <div><dt>Bank</dt><dd>{bank.bankName || 'Not set'}</dd></div>
+        <div><dt>Branch</dt><dd>{bank.branch || 'Not set'}</dd></div>
+        <div>
+          <dt>Account number</dt>
+          <dd className="tabular-nums">{bank.accountNumber || (bank.last4 ? `••••${bank.last4}` : 'Not set')}</dd>
+        </div>
+        <div><dt>Type</dt><dd>{bank.accountType ? bank.accountType.charAt(0).toUpperCase() + bank.accountType.slice(1) : 'Not set'}</dd></div>
+      </dl>
+      {bankChanged ? <p className="mt-3 text-[13px] text-[var(--rfd-muted)]">Changed on {format(bankChanged, 'EEE d MMM yyyy')}</p> : null}
+    </>
   );
   const noteForm = (
     <>
@@ -644,7 +656,7 @@ export function DriverProfileTab({
                   <p className="text-[14px] leading-5 text-[#64748b]">Used to explain the drive to and from home. Until it is set, those kilometres show as unexplained.</p>
                 </div>
               </PhoneSheetRow>
-              <PhoneSheetRow title="Bank account" sub={driver?.bankInfo?.bankName || 'Not set'} sheetTitle="Bank account">
+              <PhoneSheetRow title="Bank account" sub={bankQuery.isLoading ? 'Loading…' : bankQuery.isError ? "Couldn't load" : bank?.bankName || 'Not set'} sheetTitle="Bank account">
                 <div className="rfd rfd-skin">{bankLines}</div>
               </PhoneSheetRow>
             </PhoneRowList>
@@ -845,7 +857,7 @@ export function DriverProfileTab({
               <div><dt>Full name</dt><dd>{driverName || 'Not set'}</dd></div>
               <div><dt>Email</dt><dd>{driver?.email || 'Not set'}</dd></div>
               <div><dt>Phone</dt><dd>{driver?.phone || 'Not set'}</dd></div>
-              <div><dt>Driver ID</dt><dd className="font-mono text-[14px]">{driverId}</dd></div>
+              <div><dt>Driver ID</dt><dd className="text-[14px] tabular-nums">{driverId}</dd></div>
               <div><dt>Licence number</dt><dd>{driver?.licenseNumber || '—'}</dd></div>
               <div>
                 <dt>Licence expiry</dt>

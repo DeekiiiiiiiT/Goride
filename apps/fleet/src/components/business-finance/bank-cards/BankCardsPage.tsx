@@ -35,7 +35,7 @@ export function BankCardsPage({
   initialWeekTo?: string;
   onBackToBusinessFinance?: () => void;
   onPeriodHintConsumed?: () => void;
-  onNavigate?: (page: string) => void;
+  onNavigate?: (page: string, opts?: { weekKey: string; step: string; line: 'rideshare' }) => void;
 }) {
   const { can } = usePermissions();
   const onPhone = usePhoneFrame() !== null;
@@ -100,6 +100,7 @@ export function BankCardsPage({
   ];
 
   const openUpload = (accountId?: string) => {
+    if (accountsQ.isLoading) return; // not known yet whether there is an account
     if (!accounts.some((a) => a.isActive)) setAccountDialog({ editing: null });
     else setUpload({ accountId });
   };
@@ -169,7 +170,7 @@ export function BankCardsPage({
               <span>Refresh</span>
             </button>
             {canEdit && !(tab === 'transactions' && firstVisit) ? (
-              <button type="button" className={cn(btn.primary, 'hidden lg:inline-flex')} onClick={() => openUpload()}>
+              <button type="button" className={cn(btn.primary, 'hidden lg:inline-flex')} disabled={accountsQ.isLoading} onClick={() => openUpload()}>
                 <Upload className="h-[18px] w-[18px]" aria-hidden />
                 Upload statement
               </button>
@@ -268,6 +269,7 @@ export function BankCardsPage({
         <PhoneFooter>
         <button
           type="button"
+          disabled={accountsQ.isLoading}
           onClick={() => (onPhone && tab === 'accounts' ? setAccountDialog({ editing: null }) : openUpload())}
           style={{ bottom: 'calc(var(--safe-b) + 92px)' }}
           className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-full max-md:min-h-[52px] max-md:w-full max-md:rounded-2xl md:fixed md:right-4 md:z-40 bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] px-6 text-[16px] font-semibold text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.55)] active:scale-[0.98] lg:hidden"
@@ -331,6 +333,7 @@ export function BankCardsPage({
               setFocusWeek(week);
               setTab('deposits');
             },
+            openDriverWeek: (week) => onNavigate?.('week-reconciliation', { weekKey: week, step: 'settlement_preview', line: 'rideshare' }),
             goTo: (page) => onNavigate?.(page),
           }}
         />

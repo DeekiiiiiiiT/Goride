@@ -1340,7 +1340,6 @@ export const api = {
       avatarUrl?: string;
       organizationId?: string;
       tier?: string;
-      bankInfo?: unknown;
       serviceLines?: Array<'rideshare' | 'rush_delivery'>;
       dispatchBlocked?: boolean;
       dispatchBlockReason?: string;
@@ -1366,6 +1365,27 @@ export const api = {
       return { data: json.data, meta: json.meta || {} };
     }
     throw new Error(json?.error || 'Drivers roster returned unexpected shape');
+  },
+
+  /** The driver's own bank account. The full number comes only to people who can edit drivers. */
+  async getDriverBankAccount(driverId: string) {
+    const response = await fetchWithRetry(`${API_ENDPOINTS.fleetCore}/drivers/${encodeURIComponent(driverId)}/bank-account`, {
+      headers: await requireAuthHeaders(null),
+      cache: 'no-store',
+    });
+    const json = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(json.error || "Couldn't load the bank account");
+    return json as {
+      data: null | {
+        accountName: string | null;
+        bankName: string | null;
+        branch: string | null;
+        accountType: string | null;
+        last4: string | null;
+        accountNumber: string | null;
+        changedAt: string | null;
+      };
+    };
   },
 
   async getDriverCompliance(driverId: string) {

@@ -41,7 +41,94 @@ export type LineSuggestion =
       vendorId: string | null;
       vendorName: string | null;
       vehicleIds: string[];
+    }
+  | {
+      /** Driver money: the best fit, other records that fit, and anything else that fits. */
+      type: 'driver';
+      choice: DriverChoice;
+      others: DriverChoice[];
+      also: DriverAlsoFits[];
+      /** Roam tried it by itself and was refused: why. */
+      note?: string;
     };
+
+export type DriverWeekPart = { week: string; amount: number };
+
+/** What a bank line could be (docs/plans/driver-bank-payments.md rules 10 to 19). */
+export type DriverChoice =
+  | {
+      /** Already logged in Roam: linking changes no balance. */
+      kind: 'logged';
+      driverId: string;
+      driverName: string;
+      movementIds: string[];
+      paymentId: string | null;
+      weeks: DriverWeekPart[];
+      paidOn: string;
+      reasons: string[];
+    }
+  | {
+      /** Not logged yet: confirming logs it over these weeks. */
+      kind: 'log';
+      driverId: string;
+      driverName: string;
+      weeks: Array<DriverWeekPart & { owed?: number }>;
+      kept: number;
+      reasons: string[];
+    }
+  | {
+      kind: 'payout';
+      driverId: string;
+      driverName: string;
+      movementId: string;
+      week: string;
+      amount: number;
+      paidOn: string;
+      /** Still waiting for the bank: linking also marks it cleared. */
+      waiting: boolean;
+      reference: string | null;
+      reasons: string[];
+    };
+
+export type DriverAlsoFits =
+  | { type: 'link'; linkType: string; linkId: string; title: string; detail: string }
+  | { type: 'rule'; ruleId: string; action: 'record' | 'transfer' | 'ignore'; matchWords: string; category: string | null };
+
+export type DriverOwingWeek = { week: string; owed: number; rowVersion?: number };
+
+export type DriverPayoutOption = {
+  movementId: string;
+  driverName: string;
+  week: string;
+  amount: number;
+  paidOn: string;
+  waiting: boolean;
+  reference: string | null;
+  /** Bank amount less the payout: 0 = the same. */
+  gap: number;
+  reasons: string[];
+};
+
+/** Everything "A driver paid me" / "I paid a driver" list for one bank line. */
+export type DriverOptions =
+  | {
+      direction: 'in';
+      amount: number;
+      logged: Array<Extract<DriverChoice, { kind: 'logged' }>>;
+      suggestedDriverId: string | null;
+      drivers: Array<{ id: string; name: string; weeks: DriverOwingWeek[] }>;
+    }
+  | {
+      direction: 'out';
+      amount: number;
+      payouts: DriverPayoutOption[];
+      kept: Array<{ paymentId: string; driverName: string; kept: number; paidOn: string }>;
+    };
+
+export type DriverTransferBody =
+  | { paymentId: string }
+  | { movementIds: string[] }
+  | { driverId: string; weeks: Array<{ week: string; amount: number; owed: number; rowVersion?: number }>; kept: number };
 
 export type StatementLine = {
   id: string;
@@ -57,6 +144,8 @@ export type StatementLine = {
   linkType: string | null;
   linkId: string | null;
   linkLabel: string | null;
+  /** Settled lines of driver money: who, which weeks, and what was kept or given back. */
+  driver?: { driverId: string; driverName: string; weeks: DriverWeekPart[]; kept: number; givenBack: number } | null;
   billStatus: string | null;
   ruleId: string | null;
   /** Words a "Remember this" rule would keep (payee, no reference codes). */
@@ -97,7 +186,7 @@ export type StatementPreview = {
   openingBalance: number | null;
   closingBalance: number | null;
   balance: { state: 'ok' | 'off_by' | 'not_printed'; offBy: number };
-  found: { payouts: number; linked: number; suggested: number; transfers: number; toReview: number; notBusiness: number; income: number };
+  found: { payouts: number; linked: number; suggested: number; transfers: number; toReview: number; notBusiness: number; income: number; driverLinked?: number; driverToConfirm?: number };
 };
 
 export type StatementUpload = {
@@ -179,24 +268,13 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
       ALREADY_UPLOADED: 'This file was uploaded before. Nothing new to add.',
       OFF_BY: "The payments don't add up to the closing balance.",
     };
-    throw new BankCardsError(friendly[code] || code || `Bank & Cards request failed (${response.status})`, response.status, payload);
+    const message = typeof payload.message === 'string' ? payload.message : '';
+    throw new BankCardsError(friendly[code] || message || code || `Bank & Cards request failed (${response.status})`, response.status, payload);
   }
   return payload as T;
 }
 
 const post = <T>(path: string, body: unknown) => call<T>(path, { method: 'POST', body: JSON.stringify(body) });
-
-/** A driver payment logged in Roam (the driver's cash wallet), that a bank deposit can link to. */
-export type DriverPaymentMatch = {
-  id: string;
-  driverId: string;
-  driverName: string;
-  weekAnchor: string;
-  amount: number;
-  method: string;
-  reference: string;
-  loggedOn: string;
-};
 
 export const bankCardsService = {
   accounts: () => call<{ items: MoneyAccount[] }>('/accounts'),
@@ -242,9 +320,16 @@ export const bankCardsService = {
   gasTopup: (id: string) =>
     post<{ success: true; created: boolean; topupId: string }>(`/lines/${encodeURIComponent(id)}/gas-topup`, {}),
   income: (id: string) => post<{ success: true }>(`/lines/${encodeURIComponent(id)}/income`, {}),
-  driverPayments: (id: string) => call<{ data: DriverPaymentMatch[] }>(`/lines/${encodeURIComponent(id)}/driver-payments`),
-  driverPayment: (id: string, movementId: string) =>
-    post<{ success: true; label: string }>(`/lines/${encodeURIComponent(id)}/driver-payment`, { movementId }),
+  driverOptions: (id: string) => call<{ data: DriverOptions }>(`/lines/${encodeURIComponent(id)}/driver-options`),
+  /** Links payments already logged, or logs this line over the weeks given and links it. One save. */
+  driverTransfer: (id: string, body: DriverTransferBody) =>
+    post<{ success: true; updating?: boolean }>(`/lines/${encodeURIComponent(id)}/driver-transfer`, body),
+  /** Links a payout, and marks it cleared when it was waiting for the bank. */
+  driverPayout: (id: string, movementId: string, diff?: { differenceLabel: string; differenceNote: string }) =>
+    post<{ success: true }>(`/lines/${encodeURIComponent(id)}/driver-payout`, { movementId, ...(diff || {}) }),
+  /** Money kept for a driver, sent back to them on this line. */
+  driverReturn: (id: string, paymentId: string, seenKept: number) =>
+    post<{ success: true }>(`/lines/${encodeURIComponent(id)}/driver-return`, { paymentId, seenKept }),
   cashLodged: (id: string) => post<{ success: true }>(`/lines/${encodeURIComponent(id)}/cash-lodged`, {}),
   restore: (id: string) => post<{ success: true }>(`/lines/${encodeURIComponent(id)}/restore`, {}),
   acceptSuggested: (ids: string[]) =>
