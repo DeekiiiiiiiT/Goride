@@ -6,7 +6,7 @@ import { wantsNewPassword } from '../authClient';
 import { finishWanted } from './account';
 import { useKeyboardInset } from './keyboard';
 import { Btn, Say, Toasts } from './parts';
-import { keep } from './store';
+import { keep, saidHow } from './store';
 import './tokens.css';
 import './look.css';
 
@@ -31,7 +31,7 @@ export function AfterSignIn() {
     keep('plug-started', true);
     if (wantsNewPassword()) { if (here.current !== '/reset') navigate('/reset'); return; }
     void finishWanted().then((next) => {
-      if (!next) { if (DOORS.includes(here.current)) navigate('/nearby', { replace: true }); return; }
+      if (!next) { if (DOORS.includes(here.current)) navigate(saidHow() ? '/nearby' : '/welcome', { replace: true }); return; }
       if (here.current !== '/signin') { if (DOORS.includes(here.current)) navigate(next.at, { replace: true }); return; }
       if (next.back && Number(window.history.state?.idx) > 0) navigate(-1); else navigate(next.at, { replace: true });
     });

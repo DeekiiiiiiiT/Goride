@@ -55,6 +55,7 @@ test("signal comes back: opens by itself", async ({ page }) => {
 });
 
 test("from the opening page: straight to what's near, signal or not", async ({ page }) => {
+  await page.addInitScript(() => { if (localStorage.getItem("plug-driving") === null) localStorage.setItem("plug-driving", "false"); }); // said Pedestrian before
   await standIn(page, { persist: true });
   await page.route(JOIN, drop);
   await page.goto("/");
@@ -115,6 +116,7 @@ test("a day-old sign-in with no signal: still signed in, and opens when connecte
 });
 
 test("a day-old sign-in, phone says it's offline: No connection within seconds, not the welcome page", async ({ page }) => {
+  await page.addInitScript(() => { if (localStorage.getItem("plug-driving") === null) localStorage.setItem("plug-driving", "false"); }); // said Pedestrian before
   await standIn(page, { persist: true });
   await oldSignIn(page);
   await page.addInitScript(() => Object.defineProperty(navigator, "onLine", { configurable: true, get: () => false }));

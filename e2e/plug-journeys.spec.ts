@@ -35,6 +35,7 @@ async function signIn(page: Page) {
 }
 
 test('eight Plug journeys', async ({ page }) => {
+  await page.addInitScript(() => { if (localStorage.getItem('plug-driving') === null) localStorage.setItem('plug-driving', 'false'); }); // said Pedestrian before
   await page.goto('/#/me');
   await page.getByRole('button', { name: /Add a vehicle/ }).click();
   await signIn(page);
@@ -137,6 +138,7 @@ const SAMPLE_COPY = [
 ];
 
 test('a passenger account reaches Nearby', async ({ page }) => {
+  await page.addInitScript(() => { if (localStorage.getItem('plug-driving') === null) localStorage.setItem('plug-driving', 'false'); }); // said Pedestrian before
   await standIn(page, { role: 'passenger', persist: true });
   await page.goto('/#/');
   await expect(page).toHaveURL(/#\/nearby/, { timeout: 20_000 });

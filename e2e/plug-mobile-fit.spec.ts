@@ -78,9 +78,9 @@ test.beforeEach(async ({ page }) => {
 test('360px welcome, nearby, and sign-in fit', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto('/#/welcome');
-  await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Pedestrian' })).toBeVisible();
   await noSideScroll(page);
-  await page.getByRole('button', { name: 'Start' }).click();
+  await page.getByRole('button', { name: 'Pedestrian' }).click();
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
   await noSideScroll(page);
   await tapTargets(page, '/nearby');
@@ -120,7 +120,7 @@ test('mobile screenshots', async ({ page }) => {
   for (const [name, width, height] of SHOTS) {
     await page.setViewportSize({ width, height });
     await page.goto('/#/welcome');
-    await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Pedestrian' })).toBeVisible();
     await noSideScroll(page);
     await page.screenshot({ path: `test-results/plug-mobile/${name}-welcome.png`, fullPage: false });
     await page.goto('/#/nearby');
