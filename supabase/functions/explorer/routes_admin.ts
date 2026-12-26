@@ -8,6 +8,7 @@ import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import type { DominionAction } from "../../../packages/auth-client/src/dominionPermissions.ts";
 import type { FuelCan, FuelUser } from "./fuel_guard.ts";
 import type { Tell } from "./my_vehicle.ts";
+import { readOpening } from "./plug_things.ts";
 import { type Answers, type Book, type FileRow, lookAtFile, MAX_ROWS } from "./route_file.ts";
 
 type Row = Record<string, unknown>;
@@ -17,7 +18,9 @@ export type RoutesDeps = {
   tell: Tell;
   nameOf: (id: string) => Promise<string | null>;
   /** Keeps a stand's photo (hidden place and time already taken out). Gives back its key. */
-  keepPhoto: (sb: SupabaseClient, place: string, raw: unknown) => Promise<string>;
+  keepPhoto: (sb: SupabaseClient, place: string, raw: unknown, second?: boolean) => Promise<string>;
+  /** Photos of a stand that isn't saved yet: kept, or taken away again when the stand wasn't. */
+  photos: { keep: (raw: unknown) => Promise<string>; drop: (keys: string[]) => Promise<void> };
 };
 
 /** Something the person can fix, in plain words. */
@@ -104,6 +107,33 @@ export function readChange(body: Row): Row {
   return out;
 }
 
+const real = (v: unknown, least: number, most: number, sorry: string) => { const n = typeof v === "number" ? v : NaN; if (!(n >= least && n <= most)) throw new Say(sorry); return n; };
+/** A stand pinned on the street: where it is, how to find it, and where its taxis go. */
+export function readStand(body: Row) {
+  const key = String(body.key || ""), name = words(body.name, 80), goes = body.goes === undefined ? [] : body.goes, different = body.different === undefined ? [] : body.different, seen = new Set<string>();
+  if (!UUID.test(key)) throw new Say("Try again");
+  if (name.length < 3) throw new Say("Give the stand a name");
+  if (!Array.isArray(goes) || goes.length > 60) throw new Say("That's too many places for one stand");
+  if (!Array.isArray(different) || different.length > 60 || different.some((d) => typeof d !== "string" || d.length > 80)) throw new Say("Try again");
+  const accuracy = Number(body.accuracy);
+  return {
+    country: readCountry(body.country), key,
+    stand: {
+      town: words(body.town, 40), name, lat: real(body.lat, -90, 90, "Put the pin on the map"), lng: real(body.lng, -180, 180, "Put the pin on the map"), accuracy: accuracy > 0 && accuracy < 100_000 ? Math.round(accuracy * 10) / 10 : null,
+      how: words(body.how, 160) || null, park: words(body.park, 80) || null, opening: readOpening(body.opening), different, into: typeof body.into === "string" ? words(body.into, 80) || null : null,
+      goes: goes.map((g) => {
+        const x = (g && typeof g === "object" ? g : {}) as Row, town = words(x.town, 40) || null, to = words(x.name, 80), type = words(x.type, 40);
+        if (!town && to.length < 2) throw new Say("Say where the taxis go");
+        if (!type) throw new Say("Choose the kind of taxi");
+        const same = town ? `${town}|${type}|${x.route ?? ""}` : to.toLowerCase();
+        if (seen.has(same)) throw new Say("One of the places is there twice");
+        seen.add(same);
+        return { town, name: to, type, route: typeof x.route === "string" && UUID.test(x.route) ? x.route : null, fare: readMoney(x.fare), back: x.back === true };
+      }),
+    },
+  };
+}
+
 type Idea = { id: string; user_id: string; from_name: string; to_name: string; type: string | null; fare: number | string | null; stand_note: string | null; created_at: string };
 /** The same route asked for by several people is one card. */
 export function groupIdeas(rows: Idea[]) {
@@ -181,8 +211,40 @@ export function registerRoutesAdmin(app: Hono, deps: RoutesDeps) {
 
   app.get("/admin/towns", on("fuel.view", "Couldn't load the towns", async (c, sb) => ({ towns: await ask(sb, "geo", "plug_towns", { p_country: readCountry(c.req.query("country")), p_words: words(c.req.query("q"), 80), p_limit: 30 }) })));
   app.get("/admin/stands", on("fuel.view", "Couldn't load the stands", async (c, sb) => ({ stands: await ask(sb, "places", "desk_stands", { p_country: readCountry(c.req.query("country")), p_town: words(c.req.query("town"), 40) || null, p_words: words(c.req.query("q"), 80) }) })));
-  app.get("/admin/stands/:id/ways", on("fuel.view", "Couldn't load this stand", async (c, sb) => ({ ways: await ask(sb, "places", "desk_stand_ways", { p_place: words(c.req.param("id"), 80) }) })));
-  app.post("/admin/stands/:id/photo", on("stations.edit", "Couldn't save the photo", async (c, sb) => ({ photo: await deps.keepPhoto(sb, words(c.req.param("id"), 80), (await bodyOf(c)).photo) })));
+  app.get("/admin/stands/:id/ways", on("fuel.view", "Couldn't load this stand", async (c, sb) => {
+    const p_place = words(c.req.param("id"), 80);
+    const [ways, leads] = await Promise.all([ask(sb, "places", "desk_stand_ways", { p_place }), ask(sb, "places", "stand_leads", { p_place })]);
+    return { ways, leads };
+  }));
+  app.get("/admin/stand-kit", on("stations.edit", "Couldn't load the towns", async (c, sb) => ({ kit: await ask(sb, "places", "stand_kit", { p_country: readCountry(c.req.query("country")) }) })));
+  // Pinned on the street, sent when there is signal. Another stand close by is asked about, never joined.
+  app.post("/admin/stands/pin", on("stations.edit", "Couldn't save the stand", async (c, sb, who) => {
+    const body = await bodyOf(c), { country, key, stand } = readStand(body);
+    const { data: had, error } = await sb.schema("places").from("stand_survey").select("place_id").eq("key", key).maybeSingle();
+    if (error) throw error;
+    if (had) return { id: had.place_id, already: true };
+    const CLOSE = "There is a stand close by";
+    if (!stand.into) {
+      const near = await ask<Row[]>(sb, "places", "near_stands", { p_country: country, p_lat: stand.lat, p_lng: stand.lng, p_not: stand.different });
+      if (near.length) throw new Say(CLOSE, 409, { near });
+    }
+    const kept: string[] = [];
+    try {
+      for (const raw of [body.photo, body.photo2]) if (raw) kept.push(await deps.photos.keep(raw));
+      const out = await ask<{ id?: string; near?: Row[]; already?: boolean }>(sb, "places", "save_stand", { p_country: country, p_key: key, p_actor: who.id, p_owner: isOwner(who), p_stand: { ...stand, photo_key: kept[0] ?? null, photo2_key: kept[1] ?? null } });
+      if (out.near) throw new Say(CLOSE, 409, { near: out.near });
+      // The stand it was joined to may have its own photos: the ones nobody uses go.
+      const { data: now } = await sb.schema("places").from("place").select("attributes").eq("id", out.id!).maybeSingle();
+      const used = Object.values((now?.attributes || {}) as Row);
+      if (now) await deps.photos.drop(kept.filter((k) => !used.includes(k)));
+      return out;
+    } catch (err) {
+      // Only a refusal says for sure that nothing was saved. After a lost connection the photos may be in use.
+      if (err instanceof Say || /^PT4/.test((err as { code?: string })?.code || "")) await deps.photos.drop(kept);
+      throw err;
+    }
+  }));
+  app.post("/admin/stands/:id/photo", on("stations.edit", "Couldn't save the photo", async (c, sb) => { const body = await bodyOf(c); return { photo: await deps.keepPhoto(sb, words(c.req.param("id"), 80), body.photo, body.second === true) }; }));
 
   app.get("/admin/fares-to-check", on("fuel.view", "Couldn't load the fares", async (c, sb) => ({ fares: await ask(sb, "places", "desk_fares", { p_country: readCountry(c.req.query("country")) }) })));
   app.post("/admin/fares-to-check/:id/:way", on("stations.edit", "Couldn't save that decision", async (c, sb, who) => {

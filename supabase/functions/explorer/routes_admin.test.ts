@@ -1,6 +1,6 @@
 import { assertEquals, assertThrows } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { Hono } from "npm:hono@4.3.11";
-import { groupIdeas, readChange, readFile, registerRoutesAdmin, Say } from "./routes_admin.ts";
+import { groupIdeas, readChange, readFile, readStand, registerRoutesAdmin, Say } from "./routes_admin.ts";
 import { readCountryFields, registerCountriesAdmin } from "./countries_admin.ts";
 
 const R = "00000000-0000-4000-8000-000000000001", SEEN = "2026-12-25T10:00:00.123456+00:00";
@@ -9,7 +9,7 @@ function setup(role: string, answer: unknown = {}) {
   // deno-lint-ignore no-explicit-any
   const sb: any = { schema: () => ({ rpc: (fn: string, args: Record<string, unknown>) => { asked.push(`${fn} ${args.p_owner ?? ""}`.trim()); return Promise.resolve(answer instanceof Error ? { data: null, error: Object.assign({}, answer, { message: answer.message }) } : { data: answer, error: null }); } }) };
   const can = (c: { json: (b: unknown, s?: number) => Response }, right: string) => Promise.resolve(role === "platform_owner" || right === "fuel.view" || (role === "platform_support" && right === "stations.edit") ? { id: "me", email: "", role } : c.json({ error: "Your role can't do this." }, 403));
-  const app = new Hono(), deps = { admin: () => sb, can: can as never, tell: () => Promise.resolve(), nameOf: () => Promise.resolve(null), keepPhoto: () => Promise.resolve("k"), email: () => Promise.resolve("sent" as const), later: () => {} };
+  const app = new Hono(), deps = { admin: () => sb, can: can as never, tell: () => Promise.resolve(), nameOf: () => Promise.resolve(null), keepPhoto: () => Promise.resolve("k"), photos: { keep: () => Promise.resolve("k"), drop: () => Promise.resolve() }, email: () => Promise.resolve("sent" as const), later: () => {} };
   registerRoutesAdmin(app, deps);
   registerCountriesAdmin(app, deps);
   const send = async (method: string, path: string, body?: unknown) => { const r = await app.request(path, { method, body: body === undefined ? undefined : JSON.stringify(body) }); return [r.status, await r.json()] as const; };
@@ -51,4 +51,38 @@ Deno.test("a country's fields", () => {
   assertEquals("phone_pattern" in readCountryFields({ phone_example: "876-555-0100" }, { phone_pattern: "^(876|658)[2-9][0-9]{6}$" }), false);
   assertEquals(readCountryFields({ emergency: [{ kind: "police", number: "211" }, { kind: "fire", number: "" }], areas: ["A", "A", " "] }, {}), { emergency: [{ kind: "police", number: "211" }], areas: ["A"] });
   for (const bad of [{ box: { min_lat: 14, max_lat: 13, min_lng: 1, max_lng: 2 } }, { box: { min_lat: 14 } }, { time_zone: "Mars/One" }, { currency: "B1" }, { emergency: [{ kind: "army", number: "123" }] }, { papers: ["birth"] }, { week_starts_on: 9 }]) assertThrows(() => readCountryFields(bad, {}), Say);
+});
+
+const PIN = { country: "jm", key: R, town: "JM1", name: " Main  Stand ", lat: 17.99, lng: -76.95, accuracy: 8.44, goes: [{ town: "JM2", type: "route_taxi", fare: "150", back: true }, { name: "Ensom City", type: "route_taxi", fare: "" }] };
+Deno.test("a pinned stand: only what is known gets through", () => {
+  const got = readStand({ ...PIN, status: "published", opening: { mon: ["05:00", "22:00"] } });
+  assertEquals([got.country, got.stand.name, got.stand.accuracy, got.stand.into, "status" in got.stand], ["JM", "Main Stand", 8.4, null, false]);
+  assertEquals(got.stand.goes, [{ town: "JM2", name: "", type: "route_taxi", route: null, fare: 150, back: true }, { town: null, name: "Ensom City", type: "route_taxi", route: null, fare: null, back: false }]);
+  for (const bad of [{ key: "x" }, { name: "A" }, { lat: null }, { lat: 91 }, { lng: "x" }, { goes: {} }, { goes: [{ type: "route_taxi" }] }, { goes: [{ town: "JM2" }] }, { goes: [PIN.goes[0], PIN.goes[0]] }, { goes: [{ ...PIN.goes[0], fare: -1 }] }, { different: [1] }]) assertThrows(() => readStand({ ...PIN, ...bad }), Say);
+});
+Deno.test("a stand close by is asked about, and its photos aren't left behind", async () => {
+  const run = async (body: Record<string, unknown>, answers: Record<string, unknown>, role = "platform_support") => {
+    const asked: string[] = [], dropped: string[] = []; let n = 0;
+    // deno-lint-ignore no-explicit-any
+    const q: any = { select: () => q, eq: () => q, maybeSingle: () => Promise.resolve({ data: answers[asked.at(-1) ?? "had"] ?? null, error: null }) };
+    // deno-lint-ignore no-explicit-any
+    const sb: any = { schema: () => ({ from: (t: string) => { asked.push(t); return q; }, rpc: (fn: string) => { asked.push(fn); const a = answers[fn]; return Promise.resolve(a instanceof Error ? { data: null, error: a } : { data: a, error: null }); } }) };
+    const app = new Hono();
+    // deno-lint-ignore no-explicit-any
+    registerRoutesAdmin(app, { admin: () => sb, can: ((c: any) => Promise.resolve(role === "platform_analyst" ? c.json({}, 403) : { id: "me", email: "", role })) as never, tell: () => Promise.resolve(), nameOf: () => Promise.resolve(null), keepPhoto: () => Promise.resolve("k"), photos: { keep: () => Promise.resolve("k" + ++n), drop: (k) => { dropped.push(...k); return Promise.resolve(); } } });
+    const r = await app.request("/admin/stands/pin", { method: "POST", body: JSON.stringify(body) });
+    return { status: r.status, body: await r.json(), asked, dropped, kept: n };
+  };
+  const near = [{ id: "s1" }], photos = { ...PIN, photo: "a", photo2: "b" };
+  let got = await run(photos, { near_stands: near });
+  assertEquals([got.status, got.body.near, got.kept], [409, near, 0]);
+  got = await run(photos, { near_stands: [], save_stand: { near } });
+  assertEquals([got.status, got.dropped], [409, ["k1", "k2"]]);
+  got = await run({ ...photos, into: "s1" }, { save_stand: { id: "s1" }, place: { attributes: { photo_key: "own", photo2_key: "k2" } } });
+  assertEquals([got.status, got.body.id, got.dropped, got.asked.includes("near_stands")], [200, "s1", ["k1"], false]);
+  got = await run(photos, { stand_survey: { place_id: "s9" } });
+  assertEquals([got.body, got.kept], [{ id: "s9", already: true }, 0]);
+  got = await run(photos, { near_stands: [], save_stand: Object.assign(new Error("gone"), { code: "08006" }) });
+  assertEquals([got.status, got.dropped], [500, []]);
+  assertEquals((await run(photos, {}, "platform_analyst")).status, 403);
 });

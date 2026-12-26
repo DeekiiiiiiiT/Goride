@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronRight, Lock, MoreHorizontal, Plus, Upload } from "lucide-react";
+import { ChevronRight, Lock, MapPin, MoreHorizontal, Plus, Upload } from "lucide-react";
 import { PlaceIcon, Popup } from "@roam/platform-ops-ui";
 import { AddRoute } from "./AddRoute";
 import { useRoadQuery, type Country, type Home } from "./roadApi";
@@ -14,7 +14,7 @@ export function RoutesHome({ country, countries, onCountry, open, canEdit, owner
     <>
       <Head title="Routes and fares" chips={canEdit ? null : <span className="pm-chip"><Lock size={14} aria-hidden="true" />View only</span>} side={<>
         {countries.length > 1 ? <select className="pr-select" aria-label="Country" value={country.code} onChange={(e) => onCountry(e.target.value)}>{countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}</select> : null}
-        {canEdit ? <><Btn className="pm-notphone" icon={<Upload size={18} aria-hidden="true" />} onClick={() => open({ view: "upload" })}>Upload a file</Btn><Btn kind="main" className="pm-notphone" icon={<Plus size={18} aria-hidden="true" />} onClick={() => setAdding(true)}>Add a route</Btn>
+        {canEdit ? <><Btn className="pm-notphone" icon={<MapPin size={18} aria-hidden="true" />} onClick={() => open({ view: "pin" })}>Pin a stand</Btn><Btn className="pm-notphone" icon={<Upload size={18} aria-hidden="true" />} onClick={() => open({ view: "upload" })}>Upload a file</Btn><Btn kind="main" className="pm-notphone" icon={<Plus size={18} aria-hidden="true" />} onClick={() => setAdding(true)}>Add a route</Btn>
           <button type="button" className="pm-iconbtn pm-round pr-onlyphone" aria-label="More" onClick={() => setMore(true)}><MoreHorizontal size={20} /></button></> : null}
       </>} />
       <Shown query={home}>{d ? <>
@@ -30,8 +30,8 @@ export function RoutesHome({ country, countries, onCountry, open, canEdit, owner
           </section>
         </div>
       </> : null}</Shown>
-      {canEdit ? <Foot><Btn kind="main" icon={<Plus size={18} aria-hidden="true" />} onClick={() => setAdding(true)}>Add a route</Btn></Foot> : null}
-      {more ? <Popup title="More" onClose={() => setMore(false)}><Btn icon={<Upload size={18} aria-hidden="true" />} onClick={() => { setMore(false); open({ view: "upload" }); }}>Upload a file</Btn></Popup> : null}
+      {canEdit ? <Foot><Btn kind="main" icon={<MapPin size={18} aria-hidden="true" />} onClick={() => open({ view: "pin" })}>Pin a stand</Btn></Foot> : null}
+      {more ? <Popup title="More" onClose={() => setMore(false)}><Btn icon={<Plus size={18} aria-hidden="true" />} onClick={() => { setMore(false); setAdding(true); }}>Add a route</Btn><Btn icon={<Upload size={18} aria-hidden="true" />} onClick={() => { setMore(false); open({ view: "upload" }); }}>Upload a file</Btn></Popup> : null}
       {adding ? <AddRoute country={country} onClose={() => setAdding(false)} onAdded={(id, already) => { setAdding(false); void fresh(); say(already ? "That route was already here" : "Added"); window.setTimeout(() => open({ view: "route", id })); }} /> : null}
     </>
   );

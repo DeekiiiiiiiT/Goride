@@ -1,4 +1,4 @@
-import { contrast, expect, go, healthy, isPhone, json, main, pop, setDark, shot, sql, test } from "./roadHelpers";
+import { addRoute, contrast, expect, go, healthy, isPhone, json, main, pop, setDark, shot, sql, test } from "./roadHelpers";
 import { STATE } from "./dominionRoadsSetup";
 
 /** Dominion → Routes: how the pages look, the lists, and who may do what (docs/plans/roam-plug-revamp.md §23). */
@@ -27,7 +27,7 @@ for (const dark of [false, true]) {
     await expect(page.getByRole("region", { name: "Leaves from here" })).toContainText(b.name);
     await see("stand");
     await go(page);
-    await main(page, "Add a route").click();
+    await addRoute(page);
     await see("add");
     await page.goto("/?page=places-countries");
     await expect(page.getByRole("list", { name: "Countries" })).toContainText("Jamaica");
@@ -126,7 +126,10 @@ test.describe("an analyst", () => {
     await go(page);
     await expect(page.getByText("View only")).toBeVisible();
     await expect(page.getByRole("button", { name: "Add a route" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Pin a stand" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Upload a file" })).toHaveCount(0);
+    await go(page, "&view=pin");
+    await expect(page.getByText("Your role can't pin stands")).toBeVisible();
     await go(page, `&view=route&id=${live.id}`);
     await expect(page.getByRole("region", { name: `${a.name} → ${b.name}` })).toContainText("J$260");
     for (const name of ["Edit", "Publish", "More", "It goes this way"]) await expect(page.getByRole("button", { name, exact: true })).toHaveCount(0);
