@@ -27,6 +27,8 @@ export interface PayoutPeriodRow {
   expenseDeductions: number;
   netPayout: number;
   isFinalized: boolean;
+  /** The fleet closed this week: nothing can be paid on it any more. */
+  isClosed?: boolean;
   isEstimate?: boolean;
   tripCount: number;
   tierName: string;

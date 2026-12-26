@@ -5,6 +5,7 @@
  */
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
+import { TC } from './support/accounts';
 import { Net } from './support/net';
 import { button, expectLastUpdatedOnce, expectOffline, expectOnline, openCarKit, serviceTab, shot } from './support/phone';
 
@@ -193,17 +194,45 @@ test.describe('L4 saved kit, reports and service', () => {
     await shot(driver, 'car kit offline', info);
   });
 
-  test('My car kit: no saved kit and no signal → the no-copy words; the service card never says "Nothing due"', async ({ driver, net }, info) => {
+  test('My car kit: no saved kit and no signal → the no-copy words; the service card never says "No service to do"', async ({ driver, net }, info) => {
     await openCarKit(driver);
     await kitLoaded(driver);
-    await offlineWithout(driver, net, ['car-kit', 'car-service'], 'delete');
+    await offlineWithout(driver, net, ['car-kit', 'car-service', 'work-order'], 'delete');
     await openCarKit(driver);
     await expect(driver.getByText(NO_COPY).first()).toBeVisible({ timeout: 10_000 });
     await serviceTab(driver);
     await expect(driver.getByTestId('service-card')).toContainText(NO_COPY);
-    await expect(driver.getByText('Nothing due right now')).toHaveCount(0);
+    await expect(driver.getByText('No service to do')).toHaveCount(0);
     await expect(driver.getByText('Required Inventory')).toHaveCount(0);
     await shot(driver, 'car kit offline no copy', info);
+  });
+
+  test('Service tab: only what the fleet sent; never what is coming up or booked', async ({ driver, net }) => {
+    const car = { vehicle: { id: TC.ownCar, plate: TC.ownPlate, make: null, model: null, year: null }, doNotDrive: false, due: [
+      { name: 'Tire Change', line: 'The fleet has been told', chip: 'overdue' }, { name: 'Brake Fluid', line: 'at the next service', chip: 'next_visit' },
+    ], nextLine: 'Next: Oil change', workOrder: { stage: 'waiting', garage: 'Planned Garage' } };
+    await driver.route(/\/maintenance-driver-car(\?.*)?$/, (r) => (r.request().method() === 'GET' ? r.fulfill({ status: 200, headers: JSON_HEADERS, body: JSON.stringify(car) }) : r.fallback()));
+    const hidden = /Tire Change|Brake Fluid|coming up|Next: Oil|Planned Garage|Overdue|Next visit/;
+    const section = driver.getByTestId('car-service-section');
+    let sent = false;
+    await driver.route(/\/service-work-orders\/mine(\?.*)?$/, (r) => (r.request().method() === 'GET' ? r.fulfill({ status: 200, headers: JSON_HEADERS, body: JSON.stringify({ workOrder: sent ? { ...WORK_ORDER, status: 'sent', money: null } : null }) }) : r.fallback()));
+    await driver.reload();
+    await openCarKit(driver);
+    await serviceTab(driver);
+    await expect(driver.getByTestId('no-service')).toHaveText('No service to do', { timeout: 30_000 });
+    await expect(section).not.toContainText(hidden);
+    await expect(driver.getByTestId('wo-card')).toHaveCount(0);
+    await expect(driver.getByTestId('scan-papers')).toBeVisible();
+    await expect(driver.getByTestId('report-problem')).toBeVisible();
+    if (process.env.SHOTS_DIR) await driver.screenshot({ path: `${process.env.SHOTS_DIR}/service-none.png` });
+    // The fleet sends one: it shows by itself.
+    sent = true;
+    await driver.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await expect(driver.getByTestId('wo-card')).toContainText('The fleet sent you a work order');
+    await expect(driver.getByTestId('no-service')).toHaveCount(0);
+    await expect(section).not.toContainText(hidden);
+    if (process.env.SHOTS_DIR) await driver.screenshot({ path: `${process.env.SHOTS_DIR}/service-sent.png` });
+    void net;
   });
 
   test('My car kit: a copy older than 14 days says it is too old', async ({ driver, net }) => {

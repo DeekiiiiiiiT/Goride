@@ -285,7 +285,12 @@ export function DriverShell() {
     switch (currentPage) {
       case 'dashboard':
         return (
-          <DriverMintHome />
+          <DriverMintHome
+            onPayFleet={() => {
+              setSettlementTarget({ pay: true });
+              setCurrentPage('fleet-settlement');
+            }}
+          />
         );
       case 'earnings':
         return (

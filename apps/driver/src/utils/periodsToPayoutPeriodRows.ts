@@ -63,6 +63,7 @@ export function periodsToPayoutPeriodRows(
         expenseDeductions,
         netPayout,
         isFinalized: periodMoneyUnlocked(p),
+        isClosed: p.status === 'closed',
         isEstimate: !periodMoneyUnlocked(p),
         tripCount: Number(p.tripCount) || 0,
         tierName: p.tierName || 'Default',

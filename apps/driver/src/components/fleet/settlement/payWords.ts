@@ -15,6 +15,3 @@ export const jamaicaDay = (back = 0, now = Date.now()) => new Date(now - back * 
 
 /** A time from the server as its day in Jamaica. */
 export const dayOf = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Jamaica' });
-
-/** "0012 3448 21": easier to read out and to check against the bank app. */
-export const groupDigits = (n: string) => n.replace(/(.{4})(?=.)/g, '$1 ');
