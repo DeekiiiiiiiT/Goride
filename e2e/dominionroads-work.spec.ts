@@ -1,4 +1,4 @@
-import { expect, go, isPhone, main, pickTown, plug, pop, shot, sql, test, word } from "./roadHelpers";
+import { addRoute, expect, go, isPhone, main, pickTown, plug, pop, shot, sql, test, word } from "./roadHelpers";
 
 /** Dominion → Routes: adding, checking, publishing, taking down, stands. */
 type Ways = { ways: { legs: { fare: number | null; from: { name: string } }[] }[] };
@@ -7,7 +7,7 @@ const seenBy = (a: string, b: string) => plug<Ways>(`/v1/ways?country=JM&from=${
 test("10. Add a route, check it, publish it, and Roam Plug has it", async ({ page, road }, info) => {
   const a = road.town(), b = road.town(), s = road.stand(a), back = road.stand(b);
   await go(page);
-  await main(page, "Add a route").click();
+  await addRoute(page);
   const add = pop(page, "Add a route");
   await pickTown(page, add.getByRole("button", { name: /^From/ }), a, "From");
   await pickTown(page, add.getByRole("button", { name: /^To/ }), a, "To");
@@ -29,7 +29,7 @@ test("10. Add a route, check it, publish it, and Roam Plug has it", async ({ pag
   await panel.getByRole("button", { name: "Choose a stand" }).click();
   await pop(page, `Stands in ${a.name}`).getByRole("button", { name: new RegExp(s.name) }).click();
   await panel.getByRole("switch", { name: "It goes back too" }).click();
-  await expect(panel.getByLabel(`Fare from ${b.name}`)).toHaveValue("260");
+  await expect(panel.getByLabel(`Fare from ${b.name}`)).toHaveValue("");
   await panel.getByLabel(`Fare from ${b.name}`).fill("280");
   await shot(page, "ready", info);
   await panel.getByRole("button", { name: "Ready to publish" }).click();

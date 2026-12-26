@@ -110,8 +110,8 @@ function WayPanel({ page, country, r, way, onClose, onStand }: { page: Page; cou
           {amount === null ? <p className="pm-error" role="alert">Type the fare as a number</p> : typed && !changed && !(i.fare_next !== null && i.fare_checked) ? <button type="button" className="pm-pickchip" aria-pressed={v.right} onClick={() => set({ right: !v.right })}><Check size={16} aria-hidden="true" />{live && i.fare_next === null ? "Still right today" : "It's right"}</button> : null}
         </Block>
         {locked ? null : <Block title="Via (if any)" done><label className="pm-field"><span className="sr-only">Via</span><input value={v.via} maxLength={80} onChange={(e) => set({ via: e.target.value })} /></label></Block>}
-        <Block title="It goes back too" done={v.back} side={<button type="button" role="switch" aria-checked={v.back} aria-label="It goes back too" className="pr-switch" disabled={o.state === "published"} onClick={() => set({ back: !v.back, backFare: !v.back && typed ? String(amount) : "" })}><i /></button>}>
-          {v.back && turned ? <MoneyBox label={`Fare from ${to.name}`} sign={sign} value={v.backFare} onChange={(backFare) => set({ backFare })} note="The same as this way. Change it if it isn't" /> : null}
+        <Block title="It goes back too" done={v.back} side={<button type="button" role="switch" aria-checked={v.back} aria-label="It goes back too" className="pr-switch" disabled={o.state === "published"} onClick={() => set({ back: !v.back, backFare: "" })}><i /></button>}>
+          {v.back && turned ? <MoneyBox label={`Fare from ${to.name}`} sign={sign} value={v.backFare} onChange={(backFare) => set({ backFare })} note="Leave it empty if you don't know" /> : null}
         </Block>
         {error ? <p className="pm-error" role="alert">{error}</p> : null}
       </Popup>

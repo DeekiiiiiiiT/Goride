@@ -27,6 +27,7 @@ import { registerPlacesCoverage, registerPlacesReview } from "./places_review_ad
 import { registerRoutesAdmin, Say } from "./routes_admin.ts";
 import { registerCountriesAdmin } from "./countries_admin.ts";
 import { photoFiles } from "../partners/photos.ts";
+import { R2Client, r2ConfigFromEnv } from "../_shared/objectStorage/r2Client.ts";
 import { sendMail } from "../partners/email.ts";
 import { attachStationToolsRoutes } from "./station_tools_admin.ts";
 import { fuelCanFrom } from "./fuel_guard.ts";
@@ -559,6 +560,7 @@ function jpegBytes(value: unknown): { bytes: Uint8Array } | { error: string } | 
   return clean ? { bytes: clean } : { error: "That photo could not be saved." };
 }
 
+const ONE_BY_ONE = new Set(["taxi_stand", "bus_stop", "bus_terminal"]);
 app.post("/pins", async (c) => {
   try {
     const user = await requireExplorer(c);
@@ -618,7 +620,8 @@ app.post("/pins", async (c) => {
       p_statuses: ["verified"],
     });
     if (nearbyError) throw nearbyError;
-    const hit = (nearby || []).find((place: { place_type?: string; distance_m?: number; effective_geofence_m?: number }) =>
+    // Taxi and bus stands sit close together: another one is never the same one just because it is near. Staff decide.
+    const hit = ONE_BY_ONE.has(placeType) ? undefined : (nearby || []).find((place: { place_type?: string; distance_m?: number; effective_geofence_m?: number }) =>
       place.place_type === placeType && Number(place.distance_m) <= Number(place.effective_geofence_m || 50)
     );
     let placeId = hit?.id as string | undefined;
@@ -937,7 +940,18 @@ const fuelCan = fuelCanFrom({ requirePlatformAdmin, roleNames: fetchUserRoleName
 
 // The old photo bucket was deleted (M7, Dec 2026): only roam-private keys can open.
 const reviewPhoto = async (path: string) => (isExplorerPhotoOnR2(path) ? await signExplorerPhotoUrl(path, 600) : null);
-registerPlacesReview(app, { admin, can: fuelCan, verify: verifyPlace, photoUrl: reviewPhoto, notify: notifyPlugUser });
+/** A photo somebody sent, made the stand's own. */
+const shareSentPhoto = async (path: string) => {
+  if (!isExplorerPhotoOnR2(path) || !isR2ExplorerPhotosEnabled()) return null;
+  const r2 = new R2Client(r2ConfigFromEnv());
+  // The person may have deleted their account, and the photo with it.
+  const clean = (await r2.head("private", path)) ? cleanJpeg(await r2.read("private", path)) : null;
+  if (!clean) return null;
+  const key = `plug/stands/${crypto.randomUUID()}.jpg`;
+  await photoFiles().put(key, clean, "image/jpeg");
+  return key;
+};
+registerPlacesReview(app, { admin, can: fuelCan, verify: verifyPlace, photoUrl: reviewPhoto, sharePhoto: shareSentPhoto, notify: notifyPlugUser });
 
 app.get("/admin/coverage", async (c) => {
   try {
@@ -1016,23 +1030,33 @@ const staffName = async (id: string) => {
   return typeof name === "string" && name.trim() ? name.trim() : null;
 };
 /** The old photo goes once the new one is saved. */
-async function keepStandPhoto(sb: SupabaseClient, place: string, raw: unknown): Promise<string> {
+async function keepStandPhoto(sb: SupabaseClient, place: string, raw: unknown, second = false): Promise<string> {
+  const slot = second ? "photo2_key" : "photo_key";
   const photo = jpegBytes(raw);
   if (!photo || "error" in photo) throw new Say(photo?.error || "Choose a photo", 422);
   const db = sb.schema("places");
   const { data: stand, error } = await db.from("place").select("attributes,place_type,origin_app").eq("id", place).maybeSingle();
   if (error) throw error;
   if (!stand || !["taxi_stand", "bus_terminal", "bus_stop"].includes(stand.place_type)) throw new Say("That stand is gone", 404);
-  const files = photoFiles(), key = `plug/stands/${crypto.randomUUID()}.jpg`, before = (stand.attributes as { photo_key?: string } | null)?.photo_key;
+  const files = photoFiles(), key = `plug/stands/${crypto.randomUUID()}.jpg`, before = (stand.attributes as Record<string, string> | null)?.[slot];
   await files.put(key, photo.bytes, "image/jpeg");
-  const { error: saveError } = await db.from("place").update({ attributes: { ...(stand.attributes || {}), photo_key: key } }).eq("id", place);
+  const { error: saveError } = await db.from("place").update({ attributes: { ...(stand.attributes || {}), [slot]: key } }).eq("id", place);
   if (saveError) throw saveError;
   const { error: showError } = await db.rpc("refresh_public_place", { p_place_id: place });
   if (showError) throw showError;
   if (before?.startsWith("plug/stands/")) await files.remove([before]).catch(() => console.warn("[stands] old photo not removed"));
   return key;
 }
-registerRoutesAdmin(app, { admin, can: fuelCan, tell: notifyPlugUser, nameOf: staffName, keepPhoto: keepStandPhoto });
+registerRoutesAdmin(app, { admin, can: fuelCan, tell: notifyPlugUser, nameOf: staffName, keepPhoto: keepStandPhoto, photos: {
+  keep: async (raw) => {
+    const photo = jpegBytes(raw);
+    if (!photo || "error" in photo) throw new Say(photo?.error || "Choose a photo", 422);
+    const key = `plug/stands/${crypto.randomUUID()}.jpg`;
+    await photoFiles().put(key, photo.bytes, "image/jpeg");
+    return key;
+  },
+  drop: async (keys) => { if (keys.length) await photoFiles().remove(keys).catch(() => console.warn("[stands] unused photo not removed")); },
+} });
 registerCountriesAdmin(app, {
   admin,
   can: fuelCan,

@@ -299,3 +299,8 @@
 @media (max-width: 359px) { .rp-line4 li { font-size: 11px; } .rp-next { flex-direction: column; gap: 4px; } .rp-next li { padding: 0 0 0 26px; } .rp-next i { top: 8px; } .rp-next li:not(:last-child)::before { left: 6px; top: 14px; width: 4px; height: 100%; } .rp-huge { font-size: 32px; } }
 .rp .rp-foot.over { padding-bottom: 12px; }
 .rp:has(.rp-foot.over) .rp-toast { bottom: calc(var(--bar) + var(--safe-bottom) + 92px); }
+
+/* The stand itself: what it looks like and what it is by. */
+.rp-standcard h2 { margin-bottom: 10px; } .rp-standphotos { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; } .rp-standphotos img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; background: var(--photo); }
+.rp-standcard + .rp-stack { margin-top: 12px; }
+.rp .rp-standpick { border: 1.5px solid var(--app-border); border-radius: 16px; padding: 10px 12px; } .rp .rp-standpick[aria-checked="true"] { border-color: var(--app-primary); background: var(--soft); } .rp-standpick > img { flex: none; width: 56px; height: 56px; border-radius: 12px; object-fit: cover; }

@@ -7,7 +7,7 @@ import { FIRST, kindOf, type Kind } from './kinds';
 import { keep, read } from './store';
 import type { Trip } from './trips';
 
-export type Spot = Pin & { id: string; name: string; type: string; address: string | null; area: string | null; country: string | null; phone: string | null; shop: boolean; hours: Hours | null; has: string[]; prices: Record<string, unknown>; price_updated_at: string | null; jaa_prices?: JaaPrices; /** The taxis that leave from this stand. */ routes?: Trip[]; /** The front of the stand. */ photo?: string | null };
+export type Spot = Pin & { id: string; name: string; type: string; address: string | null; area: string | null; country: string | null; phone: string | null; shop: boolean; hours: Hours | null; has: string[]; prices: Record<string, unknown>; price_updated_at: string | null; jaa_prices?: JaaPrices; /** The taxis that leave from this stand. */ routes?: Trip[]; /** The front of the stand, and its sign or landmark. */ photo?: string | null; photo2?: string | null; /** The taxi park it's in. */ park?: string | null };
 export type Seen = Spot & { metres: number; open: { open: boolean; more: string } | null };
 export type Find = { show: string[]; open: boolean; far: number; must: string[] };
 

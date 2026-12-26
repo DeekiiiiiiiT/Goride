@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { TabPage } from './BottomBar';
 import { farLabel, metresTo, money, type Pack, type Pin } from './country';
@@ -11,7 +11,8 @@ import { shareLink } from './share';
 import { agoLabel, useServer } from './spots';
 import { wayTo } from './settings';
 import { centreOf, keep, locate, read, usePackOf, useRoad, type Town } from './store';
-import { checkedOn, ends, FareWrong, lineOf, nearest, Stops, SuggestRoute, TaxiTile, TripRow, tripPath, type Stop, type Trip } from './trips';
+import { byDistance, checkedOn, ends, FareWrong, lineOf, onlyOne, standLine, StandPhotos, Stops, SuggestRoute, TaxiTile, TripRow, tripPath, type Stop, type Trip } from './trips';
+import { photoUrl } from '../live/photo';
 
 /** Go: where to, which taxi, where to get it and the usual fare. */
 type Fared = Town & { fare: number | null };
@@ -96,11 +97,11 @@ const farTo = (stand: Pin | null, fix: Pin | null, pack: Pack | null) => (stand 
 function stopsOf(trip: Trip, fix: Pin | null, pack: Pack | null, full: boolean): Stop[] {
   const stops: Stop[] = []; const two = trip.legs.length > 1; const last = trip.legs[trip.legs.length - 1];
   trip.legs.forEach((leg, n) => {
-    const stand = nearest(leg.stands, n ? null : fix); const at = stand?.name || 'Stand is being checked'; const line = lineOf(leg.route);
+    const stand = onlyOne(leg.stands); const at = stand?.name || (leg.stands.length ? `${leg.stands.length} stands` : 'Stand is being checked'); const line = lineOf(leg.route);
     stops.push({ name: n ? `Change in ${leg.from.name}` : full || two ? leg.from.name : at, sub: [n || full || two ? at : null, n ? null : farTo(stand, fix, pack), two ? leg.type : null].filter(Boolean).join(' · ') || null, line, kind: n ? 'change' : undefined, right: two ? money(leg.fare, pack) : undefined });
     if (leg.via && full) stops.push({ name: `Via ${leg.via}`, line, kind: 'small' });
   });
-  return [...stops, { name: last.to.name, sub: full ? last.arrives[0]?.name : null, kind: 'end' }];
+  return [...stops, { name: last.to.name, sub: full ? onlyOne(last.arrives)?.name : null, kind: 'end' }];
 }
 
 export function WaysScreen() {
@@ -136,12 +137,12 @@ export function WaysScreen() {
 }
 
 export function RouteScreen() {
-  const id = useParams().id || ''; const { fix } = useRoad(); const navigate = useNavigate(); const sheet = useSheet<'fare'>();
+  const id = useParams().id || ''; const { fix } = useRoad(); const navigate = useNavigate(); const sheet = useSheet<'fare'>(); const [chosen, setChosen] = useState('');
   const ask = useServer<{ route: Trip | null }>(`/routes/${encodeURIComponent(id)}`, 'plug-route-last');
   const trip = ask.data?.route || null; const pack = usePackOf(trip?.country);
   const item = useMemo(() => (trip ? { ...trip, name: `${ends(trip).from.name} – ${ends(trip).to.name}` } : null), [trip]); const saved = useSaved('route', item);
   if (!trip || !item) return <Screen name="route" title="Route" back="/go" ready={Boolean(ask.data || ask.failed)}>{ask.data ? <Say look={kindOf('taxi')} title="We couldn't find that route"><Btn icon="route" onClick={() => navigate('/go')}>Find another</Btn></Say> : ask.failed ? <Failed title={ask.status === 429 ? 'Wait a minute, then try again' : "Couldn't load this route"} again={ask.again} /> : <Waiting rows={3} tall={110} label="Loading the route" />}</Screen>;
-  const first = trip.legs[0]; const two = trip.legs.length > 1; const stand = nearest(first.stands, fix); const metres = stand && fix ? metresTo(fix, stand) : null; const walk = metres == null || metres <= 3000;
+  const first = trip.legs[0]; const two = trip.legs.length > 1; const stands = byDistance(first.stands, fix); const stand = onlyOne(stands) || stands.find((s) => s.id === chosen) || null; const line = stand ? standLine(stand) : null; const metres = stand && fix ? metresTo(fix, stand) : null; const walk = metres == null || metres <= 3000;
   return (
     <>
       <Screen name="route" title={`To ${ends(trip).to.name}`} back="/go"
@@ -149,6 +150,8 @@ export function RouteScreen() {
         foot={stand ? <LinkBtn icon="directions" href={`https://www.google.com/maps/dir/?api=1&destination=${stand.lat},${stand.lng}${walk ? '&travelmode=walking' : ''}`}>{walk ? 'Walk to the stand' : 'Directions to the stand'}</LinkBtn> : null}>
         <section className="rp-card rp-fareticket" aria-label="Fare" data-live-row="route" data-live-name={item.name}><span><b>{money(trip.total, pack)}</b><small>{two ? 'Usual fare, both taxis' : 'Usual fare'}</small></span><i aria-hidden="true" /><span><TaxiTile icon={first.icon} /><strong>{two ? '2 taxis' : first.type}</strong><small>Checked {checkedOn(trip)}</small></span></section>
         <section className="rp-card" aria-label="The route"><Stops stops={stopsOf(trip, fix, pack, true)} /></section>
+        {stands.length > 1 ? <section className="rp-card" aria-label="Which stand"><h2>{stands.length} stands have this taxi</h2><div className="rp-stack" role="radiogroup" aria-label="Which stand">{stands.map((s) => <button key={s.id} type="button" role="radio" aria-checked={stand?.id === s.id} className="rp-row rp-standpick" onClick={() => setChosen(s.id)}>{s.photo ? <img src={photoUrl(s.photo)} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.display = 'none'; }} /> : <TaxiTile icon={first.icon} />}<span className="mid"><span className="rp-name">{s.name}</span>{standLine(s) ? <span className="rp-sub">{standLine(s)}</span> : null}</span>{fix ? <b className="rp-far">{farLabel(metresTo(fix, s), pack?.distanceUnit)}</b> : null}</button>)}</div></section> : null}
+        {stand && (stand.photo || line) ? <section className="rp-card rp-standcard" aria-label="The stand"><h2>{stand.name}</h2>{stand.photo ? <StandPhotos stand={stand} /> : null}{line ? <p className="rp-line" style={{ paddingBottom: 0 }}><Icon name="location_on" /><span>{line}</span></p> : null}</section> : null}
         {stand ? <div style={{ position: 'relative' }}><MiniMap at={stand} type={stand.type} name={stand.name} />{metres != null ? <span className="rp-mappill">{farLabel(metres, pack?.distanceUnit)} away</span> : null}</div> : null}
         <div className={trip.back ? 'rp-grid2' : ''} style={{ marginTop: 12 }}>{trip.back ? <Btn kind="second" icon="swap_horiz" onClick={() => navigate(`/routes/${encodeURIComponent(trip.back!)}`, { replace: true })}>Other way</Btn> : null}<Btn kind="second wide" icon="flag" onClick={() => sheet.show('fare')}>Fare is wrong</Btn></div>
       </Screen>

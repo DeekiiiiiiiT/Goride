@@ -4,9 +4,10 @@ import { errText, useSend } from './account';
 import { metresTo, money, type Pack, type Pin } from './country';
 import { Btn, Field, Icon, Pill, Round, Sheet, Tile } from './parts';
 import { type Town } from './store';
+import { photoUrl } from '../live/photo';
 
 /** Taxi routes: what the server gives, how one looks everywhere, and the two things people send about them. */
-export type Stand = Pin & { id: string; name: string; type: string };
+export type Stand = Pin & { id: string; name: string; type: string; /** How to find it. */ how?: string | null; /** The taxi park it's in. */ park?: string | null; photo?: string | null; photo2?: string | null };
 export type Leg = { route: string; way: 'ab' | 'ba'; type: string; icon: string; via: string | null; fare: number; checked: string; from: Town; to: Town; stands: Stand[]; arrives: Stand[] };
 /** One taxi, or two with one change. */
 export type Trip = { id: string; country: string; total: number; currency: string; /** The same trip the other way, when people said it goes back too. */ back: string | null; legs: Leg[] };
@@ -15,7 +16,10 @@ export type Trip = { id: string; country: string; total: number; currency: strin
 export const lineOf = (route: string) => `var(--app-chart-${([...route].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7) % 6) + 1})`;
 export const tripPath = (t: Pick<Trip, 'id'>) => `/routes/${encodeURIComponent(t.id)}`;
 export const ends = (t: Trip) => ({ from: t.legs[0].from, to: t.legs[t.legs.length - 1].to });
-export const nearest = (stands: Stand[], fix: Pin | null) => (fix ? [...stands].sort((a, b) => metresTo(fix, a) - metresTo(fix, b)) : stands)[0] || null;
+/** The only stand. With several, nobody but the person can say which one: null. */
+export const onlyOne = (stands: Stand[]) => (stands.length === 1 ? stands[0] : null);
+export const byDistance = (stands: Stand[], fix: Pin | null) => (fix ? [...stands].sort((a, b) => metresTo(fix, a) - metresTo(fix, b)) : stands);
+export const standLine = (s: Pick<Stand, 'how' | 'park'>) => [s.how, s.park ? `In ${s.park}` : null].filter(Boolean).join(' · ') || null;
 /** The oldest check on any part: "12 Dec 2026". */
 export const checkedOn = (t: Trip) => { const [y, m, d] = t.legs.map((l) => l.checked).sort()[0].split('-').map(Number); return `${d} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1]} ${y}`; };
 /** A step that makes sense for a fare that size, in any money. */
@@ -94,4 +98,5 @@ export function SuggestRoute({ from, to, stand = '', pack, onClose }: { from: st
     </Sheet>
   );
 }
+export const StandPhotos = ({ stand }: { stand: Pick<Stand, 'name' | 'photo' | 'photo2'> }) => <div className="rp-standphotos">{[stand.photo, stand.photo2].map((key, n) => (key ? <img key={key} src={photoUrl(key)} alt={n ? `Sign or landmark at ${stand.name}` : `The stand at ${stand.name}`} decoding="async" onError={(e) => { e.currentTarget.style.display = 'none'; }} /> : null))}</div>;
 export const TaxiTile = ({ icon, size }: { icon: string; size?: 's28' }) => <Tile look={{ icon, tint: 'amber' }} size={size} />;

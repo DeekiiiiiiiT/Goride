@@ -17,10 +17,30 @@ export type ReviewDeps = {
   /** The one verify gate. Returns what is still missing. */
   verify: (sb: SupabaseClient, id: string, actor: string, reason: string) => Promise<string[]>;
   photoUrl: (path: string) => Promise<string | null>;
+  /** Copies a sent photo to where Roam Plug can show it. Gives back its key. */
+  sharePhoto: (path: string) => Promise<string | null>;
   notify: (sb: SupabaseClient, userId: string, title: string, body: string, about: { kind: "reports"; link: string }) => Promise<void>;
 };
 
 const FOUND = "place:";
+const STANDS = new Set(["taxi_stand", "bus_stop", "bus_terminal"]);
+
+/** The photo and the words sent with a stand become the stand's own, where it has none. */
+export async function keepWhatWasSent(sb: SupabaseClient, placeId: string, payload: Rec, sharePhoto: ReviewDeps["sharePhoto"]) {
+  const db = sb.schema("places");
+  const { data: place, error } = await db.from("place").select("address,attributes,place_type").eq("id", placeId).maybeSingle();
+  if (error) throw error;
+  if (!place || !STANDS.has(String(place.place_type))) return;
+  const change: Rec = {}, attributes = (place.attributes || {}) as Rec;
+  if (!String(place.address || "").trim() && typeof payload.note === "string" && payload.note.trim()) change.address = payload.note.trim().slice(0, 160);
+  if (!attributes.photo_key && typeof payload.photoPath === "string" && payload.photoPath) {
+    const key = await sharePhoto(payload.photoPath);
+    if (key) change.attributes = { ...attributes, photo_key: key };
+  }
+  if (!Object.keys(change).length) return;
+  const saved = await db.from("place").update(change).eq("id", placeId);
+  if (saved.error) throw saved.error;
+}
 const PLACE_COLUMNS = "id,name,place_type,type_label,match_profile,category_code,group_code,status,pin_state,address,phone,lat,lng,geofence_display,parish_name,town_name";
 const isFacility = (kind: string) => kind === "facility_add" || kind === "facility_remove";
 
@@ -174,6 +194,7 @@ export function registerPlacesReview(app: Hono, deps: ReviewDeps) {
         };
         let missing: string[];
         try {
+          await keepWhatWasSent(sb, placeId, payload, deps.sharePhoto);
           missing = await deps.verify(sb, placeId, who.id, kind === "learnt" ? "Found by the apps, approved" : "Plug pin approved");
         } catch (err) {
           await undo();
@@ -192,6 +213,8 @@ export function registerPlacesReview(app: Hono, deps: ReviewDeps) {
       } else {
         const into = String(body.intoId || "");
         if (!into || into === placeId) return c.json({ error: "Choose the place it is the same as" }, 400);
+        // On the pin first: joining hands the kept stand what it doesn't have.
+        await keepWhatWasSent(sb, placeId, payload, deps.sharePhoto);
         const moved = await db.from("place_evidence").update({ place_id: into }).eq("place_id", placeId);
         if (moved.error) throw moved.error;
         // A real merge: other names, facilities, price reports and checks move too.

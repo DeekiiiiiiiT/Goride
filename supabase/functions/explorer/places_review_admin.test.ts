@@ -40,6 +40,7 @@ function setup(tables: Record<string, Rec[]>, options: { missing?: string[]; rig
     can: (c, right) => Promise.resolve(options.right === false && right === "stations.verify" ? c.json({ error: "Your role can't do this." }, 403) : { id: "me", email: "", role: "platform_owner" }),
     verify: (_sb, id) => { if (!options.missing?.length) tables.place.find((row) => row.id === id)!.status = "verified"; return Promise.resolve(options.missing || []); },
     photoUrl: () => Promise.resolve("https://photo"),
+    sharePhoto: (path) => Promise.resolve(`plug/stands/${path}`),
     notify: options.notify || ((_sb, _user, title) => { told.push(title); return Promise.resolve(); }),
   });
   const decide = (id: string, body: Rec) => app.request(`/admin/places/${encodeURIComponent(id)}`, { method: "POST", body: JSON.stringify(body) });
@@ -124,4 +125,17 @@ Deno.test("coverage counts by parish and type, most first", () => {
   const out = coverageByParish([row("Hanover", "beach", "pending"), row("Kingston", "bank", "verified"), row("Kingston", "bank", "pending"), row("Kingston", "bank", "rejected"), { place_type: "bank", status: "verified" }]);
   assertEquals(out.map((one) => [one.parish, one.verified, one.waiting]), [["Kingston", 1, 1], ["Hanover", 0, 1]]);
   assertEquals(reviewNote("reject", "new").title, "Place not added");
+});
+
+Deno.test("a stand sent from Roam Plug keeps its photo and note; other places don't change", async () => {
+  const sent = (type: string, place: Rec = {}) => ({ place: [{ id: "s", name: "Stand", place_type: type, status: "pending", pin_state: "unchecked", ...place }], place_change_proposal: [{ id: "p", place_id: "s", kind: "new", status: "pending", payload: { note: " By the big tree ", photoPath: "x.jpg" } }] });
+  const one = sent("taxi_stand", { attributes: { park: "Main" } });
+  assertEquals((await setup(one).decide("p", { action: "approve" })).status, 200);
+  assertEquals([(one.place[0] as Rec).address, (one.place[0] as Rec).attributes], ["By the big tree", { park: "Main", photo_key: "plug/stands/x.jpg" }]);
+  const has = sent("taxi_stand", { address: "Its own words", attributes: { photo_key: "own" } });
+  await setup(has).decide("p", { action: "approve" });
+  assertEquals([(has.place[0] as Rec).address, (has.place[0] as Rec).attributes], ["Its own words", { photo_key: "own" }]);
+  const beach = sent("beach");
+  await setup(beach).decide("p", { action: "approve" });
+  assertEquals((beach.place[0] as Rec).address, undefined);
 });
