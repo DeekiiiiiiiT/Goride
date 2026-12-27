@@ -197,13 +197,13 @@ describe('fleetBankReceive', () => {
       {
         eventType: 'payout_bank',
         date: '2026-06-08',
-        netAmount: 13689.21,
+        netAmount: 15405.65,
         metadata: { source: 'payments_organization', recipient: 'org' },
       },
       {
         eventType: 'payout_bank',
         date: '2026-06-15',
-        netAmount: 35957.56,
+        netAmount: 22104.15,
         metadata: { source: 'payments_organization', recipient: 'org' },
       },
     ]);
@@ -246,9 +246,9 @@ describe('fleetBankReceive', () => {
       merged.map((r) => [r.weekStartYmd, r.platform, r.expected]),
     ).toEqual([
       ['2026-06-15', 'roam', 4021.67],
-      ['2026-06-15', 'uber', 35957.56],
+      ['2026-06-15', 'uber', 22104.15],
       ['2026-06-08', 'roam', 1248.98],
-      ['2026-06-08', 'uber', 13689.21],
+      ['2026-06-08', 'uber', 15405.65],
     ]);
 
     const withConfirms = mergeBankReceiveConfirms(
@@ -258,7 +258,7 @@ describe('fleetBankReceive', () => {
           organizationId: 'roam-org-1',
           weekStartYmd: '2026-06-08',
           status: 'confirmed',
-          amountReceived: 13689.21,
+          amountReceived: 15405.65,
           recipient: 'org',
           platform: 'uber',
           confirmMethod: 'statement',

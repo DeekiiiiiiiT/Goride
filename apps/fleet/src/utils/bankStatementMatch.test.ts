@@ -76,17 +76,17 @@ describe('bankStatementMatch', () => {
   it('flags June statement lines already confirmed (duplicate guard)', () => {
     // Real june.PDF Uber credits vs fleet_bank_confirmations already accepted
     const lines = [
-      { lineIndex: 0, dateYmd: '2026-06-02', amount: 50285.05, description: 'UBER BV', raw: [] },
-      { lineIndex: 1, dateYmd: '2026-06-09', amount: 40192.89, description: 'UBER BV', raw: [] },
-      { lineIndex: 2, dateYmd: '2026-06-16', amount: 13689.21, description: 'UBER BV', raw: [] },
-      { lineIndex: 3, dateYmd: '2026-06-25', amount: 35957.56, description: 'UBER BV', raw: [] },
-      { lineIndex: 4, dateYmd: '2026-06-30', amount: 22710.94, description: 'UBER BV', raw: [] },
+      { lineIndex: 0, dateYmd: '2026-06-02', amount: 31150.2, description: 'UBER BV', raw: [] },
+      { lineIndex: 1, dateYmd: '2026-06-09', amount: 27880.35, description: 'UBER BV', raw: [] },
+      { lineIndex: 2, dateYmd: '2026-06-16', amount: 15405.65, description: 'UBER BV', raw: [] },
+      { lineIndex: 3, dateYmd: '2026-06-25', amount: 22104.15, description: 'UBER BV', raw: [] },
+      { lineIndex: 4, dateYmd: '2026-06-30', amount: 19650.9, description: 'UBER BV', raw: [] },
     ];
     const expected: FleetBankReceiveRow[] = [
       row({
         weekStartYmd: '2026-05-25',
-        expected: 50285.05,
-        amountReceived: 50285.05,
+        expected: 31150.2,
+        amountReceived: 31150.2,
         variance: 0,
         status: 'confirmed',
         confirmMethod: 'statement',
@@ -95,8 +95,8 @@ describe('bankStatementMatch', () => {
       }),
       row({
         weekStartYmd: '2026-06-01',
-        expected: 40192.89,
-        amountReceived: 40192.89,
+        expected: 27880.35,
+        amountReceived: 27880.35,
         variance: 0,
         status: 'confirmed',
         confirmMethod: 'statement',
@@ -105,8 +105,8 @@ describe('bankStatementMatch', () => {
       }),
       row({
         weekStartYmd: '2026-06-22',
-        expected: 22710.94,
-        amountReceived: 22710.94,
+        expected: 19650.9,
+        amountReceived: 19650.9,
         variance: 0,
         status: 'confirmed',
         confirmMethod: 'statement',
@@ -116,7 +116,7 @@ describe('bankStatementMatch', () => {
       // Unmixed Uber expected (Roam card is a separate row — not summed here)
       row({
         weekStartYmd: '2026-06-08',
-        expected: 13689.21,
+        expected: 15405.65,
         status: 'unconfirmed',
       }),
       row({
@@ -127,7 +127,7 @@ describe('bankStatementMatch', () => {
       }),
       row({
         weekStartYmd: '2026-06-15',
-        expected: 35957.56,
+        expected: 22104.15,
         status: 'unconfirmed',
       }),
       row({
@@ -140,17 +140,17 @@ describe('bankStatementMatch', () => {
 
     const already = findAlreadyConfirmedBankLines(lines, expected);
     expect(already.map((h) => [h.line.dateYmd, h.line.amount])).toEqual([
-      ['2026-06-02', 50285.05],
-      ['2026-06-09', 40192.89],
-      ['2026-06-30', 22710.94],
+      ['2026-06-02', 31150.2],
+      ['2026-06-09', 27880.35],
+      ['2026-06-30', 19650.9],
     ]);
 
     const alreadyIdx = new Set(already.map((h) => h.line.lineIndex));
     const open = lines.filter((l) => !alreadyIdx.has(l.lineIndex));
     const suggestions = suggestBankMatches(open, expected);
     expect(suggestions.map((s) => [s.line.amount, s.target.weekStartYmd, s.target.platform])).toEqual([
-      [13689.21, '2026-06-08', 'uber'],
-      [35957.56, '2026-06-15', 'uber'],
+      [15405.65, '2026-06-08', 'uber'],
+      [22104.15, '2026-06-15', 'uber'],
     ]);
   });
 });
