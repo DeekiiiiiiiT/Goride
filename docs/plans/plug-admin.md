@@ -2,7 +2,7 @@
 
 ## Where we stopped
 
-- **START HERE (26 Dec 2026): plan, Rev 2. Nothing built.** DSH's second opinion ([plug-admin-second-opinion.md](plug-admin-second-opinion.md)) is answered in §14, and this plan holds the changes. Waiting on: the theme (§11). Then the drawing prompts are written, and the store stock slice 3 server work starts while the owner draws (§12).
+- **START HERE (26 Dec 2026): plan, Rev 2. Nothing built. The look is chosen: Control Tower.** The theme is made and passes the colour check (`docs/app-pack/themes/control-tower/`). The drawing prompts are ready: `docs/stitch/plug-admin-web-prompt.txt` (34) and `docs/stitch/plug-admin-phone-prompt.txt` (36). Waiting on: the owner's drawings, and their yes to building slice 3 of [plug-store-stock.md](plug-store-stock.md) §16. DSH's second opinion ([plug-admin-second-opinion.md](plug-admin-second-opinion.md)) is answered in §14.
 - The apps are still being built. There are no real stores or customers, and nothing here waits for one.
 - Size: **Full** (sign-in, permissions, personal data).
 
@@ -195,7 +195,7 @@ Search at the top finds people, businesses and parts. A bell opens "Needs you".
 | **K1** | More (phone) | The rest of the menu |
 | **S** | Shared states | Loading, nothing here, couldn't load, no match, offline, no longer staff |
 
-**Drawings: 43 on the phone, 41 on desktop** (no D12 or K1), the shared states counted as one. Partners also gets a notice card on Home, from parts it already has. E1 and E2 are drawn now, so the look matches.
+**Screens: 43 on the phone, 41 on desktop** (no D12 or K1), the shared states counted as one. **Drawings: 36 on the phone, 34 on desktop.** A5, D6, D7, D10, E2, H4 and J3 are built from a drawing that looks the same; the prompts say which. Partners also gets a notice card on Home, from parts it already has. E1 and E2 are drawn now, so the look matches.
 
 ### Removed, merged and why
 
@@ -244,7 +244,7 @@ P = phone, D = desktop, A = server checks. All on the test copy.
 
 | Idea | What it is | Overview | Lists | Forms |
 |---|---|---|---|---|
-| **1. Control Tower** (recommended) | The control room behind Roam Plug's transit signs. Deep indigo wall, signal yellow, each section a coloured line | A live line map: each section a station, lit green, amber or red | Departure boards | Tickets |
+| **1. Control Tower** (chosen 26 Dec 2026) | The control room behind Roam Plug's transit signs. Deep indigo wall, signal yellow, each section a coloured line | A live line map: each section a station, lit green, amber or red | Departure boards | Tickets |
 | **2. Night Roads** | A city from above after dark. Black asphalt, amber street light, lime for go | The city, with what needs you glowing | Lanes | Dashboard panels |
 | **3. Road Atlas** | A beautiful printed road map. Warm paper, forest green, coral pins | A map page with pins | Index pages | Folded map panels |
 
