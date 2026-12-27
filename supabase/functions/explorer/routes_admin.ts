@@ -97,6 +97,7 @@ export function readChange(body: Row): Row {
   if (body.fare !== undefined) {
     out.fare = readMoney(body.fare);
     if (out.fare === null) throw new Say("Type the usual fare");
+    if (body.asked === true) out.asked = true;
   }
   if (typeof body.back === "boolean") {
     out.back = body.back;

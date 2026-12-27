@@ -22,8 +22,14 @@ function people() {
 export default async function setup(config: FullConfig) {
   sql(`delete from places.route where town_a like 'JM95%' or town_b like 'JM95%'; delete from places.place where name like 'Zz%' and origin_app = 'manual' or id like 'e2eroad-%'; delete from geo.town_name where pcode like 'JM95%'; delete from geo.boundaries where pcode like 'JM95%';
     delete from places.route_file where name like 'e2e-%'; delete from places.transport_type where country in ('BB','GY','TT','SR'); delete from places.place where country in ('BB','GY','TT','SR'); delete from geo.country where code in ('BB','GY','TT','SR');`);
+  // A test copy without the map loaded has no parish for the made-up towns to be in.
+  sql(`insert into geo.boundaries (pcode, admin_level, name, slug, parent_pcode) values ('JM91', 1, 'Manchester', 'e2e-parish', null) on conflict (pcode) do nothing; insert into geo.boundaries (pcode, admin_level, name, slug, parent_pcode) values ('JM9101', 2, 'Mandeville area', 'e2e-area', 'JM91') on conflict (pcode) do nothing;`);
   const url = String(config.projects[0]?.use.baseURL ?? "");
   people();
   await signInAs("dominionAnalyst", url, STATE.analyst);
   await signInAs("dominionAnalyst", url, STATE.support, PEOPLE[1][1]);
+  // The door to every Dominion server function wants level 900, and an analyst is 500, so today they are turned away before any page.
+  // Let in for the whole run, to check what these pages do: a test that did it by itself would shut out the ones beside it.
+  sql("update platform.roles set level = 900 where name = 'platform_analyst'");
+  return () => { sql("update platform.roles set level = 500 where name = 'platform_analyst'"); };
 }

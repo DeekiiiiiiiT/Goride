@@ -8,7 +8,7 @@ import { photoUrl } from '../live/photo';
 
 /** Taxi routes: what the server gives, how one looks everywhere, and the two things people send about them. */
 export type Stand = Pin & { id: string; name: string; type: string; /** How to find it. */ how?: string | null; /** The taxi park it's in. */ park?: string | null; photo?: string | null; photo2?: string | null };
-export type Leg = { route: string; way: 'ab' | 'ba'; type: string; icon: string; via: string | null; fare: number; checked: string; from: Town; to: Town; stands: Stand[]; arrives: Stand[] };
+export type Leg = { route: string; way: 'ab' | 'ba'; type: string; icon: string; via: string | null; fare: number; checked: string; /** The day the Transport Authority's own fare began, when the fare people see is theirs. */ official?: string | null; from: Town; to: Town; stands: Stand[]; arrives: Stand[] };
 /** One taxi, or two with one change. */
 export type Trip = { id: string; country: string; total: number; currency: string; /** The same trip the other way, when people said it goes back too. */ back: string | null; legs: Leg[] };
 
@@ -21,6 +21,8 @@ export const onlyOne = (stands: Stand[]) => (stands.length === 1 ? stands[0] : n
 export const byDistance = (stands: Stand[], fix: Pin | null) => (fix ? [...stands].sort((a, b) => metresTo(fix, a) - metresTo(fix, b)) : stands);
 export const standLine = (s: Pick<Stand, 'how' | 'park'>) => [s.how, s.park ? `In ${s.park}` : null].filter(Boolean).join(' · ') || null;
 /** The oldest check on any part: "12 Dec 2026". */
+/** "Fare: Transport Authority, July 2026", only when every taxi on the way charges their fare. */
+export const fareCredit = (t: Trip) => { const days = t.legs.map((l) => l.official || ''); if (!days.length || days.some((d) => !d)) return null; const months = [...new Set(days.map((d) => { const [y, m] = d.split('-').map(Number); return `${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1]} ${y}`; }))]; return `Fare: Transport Authority${months.length === 1 ? `, ${months[0]}` : ''}`; };
 export const checkedOn = (t: Trip) => { const [y, m, d] = t.legs.map((l) => l.checked).sort()[0].split('-').map(Number); return `${d} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1]} ${y}`; };
 /** A step that makes sense for a fare that size, in any money. */
 export const stepFor = (fare: number) => (fare >= 100 ? 10 : fare >= 10 ? 1 : 0.1);

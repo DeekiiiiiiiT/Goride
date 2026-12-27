@@ -118,9 +118,25 @@ test("5. A route that isn't there says so", async ({ page }) => {
 
 test.describe("an analyst", () => {
   test.use({ storageState: STATE.analyst });
-  // The door to every Dominion server function wants level 900, and an analyst is 500, so today they are turned away before any page. Let in here, to check what these pages do.
-  test.beforeAll(() => { sql("update platform.roles set level = 900 where name = 'platform_analyst'"); });
-  test.afterAll(() => { sql("update platform.roles set level = 500 where name = 'platform_analyst'"); });
+  test("An analyst sees what the Transport Authority changed, and presses nothing", async ({ page, road }) => {
+    const a = road.town(), b = road.town(), id = road.route(a, b, { fare: 140 }), area = `Zz ${a.name}`;
+    const put = (kind: string, why: string) => sql(`insert into places.ta_item (key, kind, why, print, route_id, way, type, area, from_name, to_name, was, amount, start) values ('${kind}|' || gen_random_uuid(), '${kind}', ${why}, 'x', '${id}', 'ab', 'route_taxi', '${area}', '${a.name}', '${b.name}', 140, 210, '2026-07-01')`);
+    put("price", "null"); put("price", "'odd'");
+    try {
+      await go(page, `&view=authority&town=${encodeURIComponent(area)}`);
+      await page.getByRole("list", { name: "Prices" }).getByRole("button").click();
+      await expect(pop(page, `${a.name} → ${b.name}`)).toContainText("J$210");
+      for (const name of [/^Use/, "Not now"]) await expect(page.getByRole("button", { name })).toHaveCount(0);
+      await page.keyboard.press("Escape");
+      await page.getByRole("tab", { name: /^Needs a look/ }).click();
+      await expect(page.getByRole("button", { name: "Open route" })).toBeVisible();
+      for (const name of [/^Use/, /^Keep/, "Select", "Check now"]) await expect(page.getByRole("button", { name })).toHaveCount(0);
+      await page.getByRole("button", { name: "About checks" }).click();
+      await expect(pop(page, "About checks")).toBeVisible();
+      await expect(page.getByRole("switch")).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Check now" })).toHaveCount(0);
+    } finally { sql(`delete from places.ta_item where area = '${area}'`); }
+  });
   test("6. An analyst looks and changes nothing", async ({ page, road }) => {
     const a = road.town(), b = road.town(), c = road.town(), live = road.live(a, b, 260); road.route(a, c, { fare: 100 });
     await go(page);

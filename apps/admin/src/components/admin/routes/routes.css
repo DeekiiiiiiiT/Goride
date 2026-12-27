@@ -251,3 +251,33 @@ button.pr-number:hover { background: var(--pm-raised); }
 .pr-lead { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 8px 4px; }
 .pr-photo + .pr-photo { margin-top: 12px; }
 @media (max-width: 767px) { .pr-pin .pm-map { height: 250px !important; } }
+
+/* The Transport Authority */
+.pr-tabar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.pr-tabar > .pm-headside { margin-left: auto; }
+.pr-groupbtns, .pr-footpair { display: flex; gap: 10px; }
+.pr-footpair .pm-btn { flex: 1; }
+.pr-checked { display: inline-flex; align-items: center; gap: 8px; color: var(--pm-muted); font-size: 14px; }
+.pr-checked[data-bad] { color: var(--pm-stop); font-weight: 600; }
+.pr-side s { color: var(--pm-muted); font-weight: 500; }
+.pr-side i { font-style: normal; font-weight: 500; }
+.pr-side [data-none] { color: var(--pm-muted); font-size: 14px; font-weight: 600; }
+.pr-pickbox { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 24px; height: 24px; border: 2px solid var(--pm-control); border-radius: 8px; color: transparent; }
+.pr-pickbox[data-on] { border-color: var(--pm-main); background: var(--pm-main); color: var(--pm-on-main); }
+.pr-list button[aria-checked="true"] { background: var(--pm-soft); }
+.pr-parthead { margin-top: 8px; font-size: 17px; font-weight: 800; }
+.pr-notices li { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
+.pr-notices li + li { border-top: 1px solid var(--pm-line); }
+.pr-notices strong { overflow-wrap: anywhere; }
+.pr-wide .pm-btn { width: 100%; }
+.pm .pr-narrowonly { display: none; }
+@media (max-width: 1099px) { .pm .pr-headwide { display: none; } .pm .pr-narrowonly { display: grid; } }
+@media (max-width: 767px) {
+  .pr-tabar { gap: 8px 12px; }
+  .pr-tabar .pm-tabs { justify-content: space-between; }
+  .pr-tabar .pm-tabs { gap: 2px; padding: 3px; }
+  .pr-tabar .pm-tab { flex: 1 1 auto; gap: 4px; padding: 0 4px; font-size: 13px; white-space: nowrap; }
+  .pr-tabar .pm-tabcount { padding: 0 5px; }
+  .pr-checked { flex: 1; font-size: 13px; }
+}
+.pr-card[data-kind] > header { min-height: 0; }

@@ -42,7 +42,7 @@ export function readFare(v: unknown): number | null {
   const n = typeof v === "number" ? v : Number(String(v ?? "").replace(/[^0-9.]/g, "") || NaN);
   return Number.isFinite(n) && n > 0 && n < 1_000_000 ? Math.round(n * 100) / 100 : null;
 }
-const words = (v: unknown) => text(v).toLowerCase().replace(/[^a-z ]/g, "").replace(/ies\b/g, "y").replace(/s\b/g, "").trim();
+export const words = (v: unknown) => text(v).toLowerCase().replace(/[^a-z ]/g, "").replace(/ies\b/g, "y").replace(/s\b/g, "").trim();
 
 function km(a: Town, b: Town) {
   const r = Math.PI / 180, x = (b.lng - a.lng) * r * Math.cos(((a.lat + b.lat) / 2) * r), y = (b.lat - a.lat) * r;
@@ -61,7 +61,9 @@ export function apart(a: string, b: string, most = 2): number {
   return row[b.length];
 }
 
-export function lookAtFile(file: FileRow[], book: Book, answers: Answers = {}): Look {
+type Found = { sure?: Town; far?: Town[] };
+/** Which town a written name means. An uploaded file and the Transport Authority's website both use this, so they always agree. */
+export function townFinder(book: Book, answers: Answers = {}) {
   const town = new Map(book.towns.map((t) => [t.id, t]));
   const byKey = new Map<string, Town[]>();
   for (const t of book.towns) for (const k of new Set([t.name, ...t.name.split("/")].map(townKey))) byKey.set(k, [...(byKey.get(k) || []), t]);
@@ -69,7 +71,7 @@ export function lookAtFile(file: FileRow[], book: Book, answers: Answers = {}): 
   const inArea = (t: Town, area: string) => { const k = areaKey(t.area); return area === k || (k.length > 4 && area.includes(k)); };
 
   /** The town when it is sure, or the ones it may be. */
-  const find = (name: string, area: string): { sure?: Town; far?: Town[] } => {
+  const find = (name: string, area: string): Found => {
     const key = townKey(name), told = answers.names?.[`${area}|${key}`];
     if (told) { const t = town.get(told); if (t) return { sure: t }; }
     const known = town.get(spelled.get(`${area}|${key}`) || spelled.get(`|${key}`) || "");
@@ -87,6 +89,13 @@ export function lookAtFile(file: FileRow[], book: Book, answers: Answers = {}): 
     return [...score].sort((x, y) => Number(inArea(y[0], area)) - Number(inArea(x[0], area)) || x[1] - y[1] || x[0].name.localeCompare(y[0].name)).slice(0, 3).map(([t]) => ({ id: t.id, name: t.name, area: t.area }));
   };
 
+  // In another parish, but close to the other end: that is the one.
+  const settle = (one: Found, other: Found) => { if (one.sure || !one.far?.length || !other.sure) return; const near = one.far.filter((x) => km(x, other.sure!) <= NEAR_KM); if (near.length === 1) one.sure = near[0]; };
+  return { town, find, maybeOf, settle };
+}
+
+export function lookAtFile(file: FileRow[], book: Book, answers: Answers = {}): Look {
+  const { town, find, maybeOf, settle } = townFinder(book, answers);
   const names = new Map<string, Extract<Ask, { kind: "name" }>>(), used = new Map<string, Look["names"][number]>();
   const asks: Ask[] = [], rows: Look["rows"] = [], plans = new Map<string, Plan>(), seen = new Set<string>();
   const live = new Map<string, { plan: Plan; fare: Partial<Record<Way, number | null>>; live: Partial<Record<Way, boolean>>; from: Known | null }>();
@@ -117,8 +126,6 @@ export function lookAtFile(file: FileRow[], book: Book, answers: Answers = {}): 
       continue;
     }
     const f = find(from.town, area), t = find(to.town, area);
-    // In another parish, but close to the other end: that is the one.
-    const settle = (one: typeof f, other: typeof f) => { if (one.sure || !one.far?.length || !other.sure) return; const near = one.far.filter((x) => km(x, other.sure!) <= NEAR_KM); if (near.length === 1) one.sure = near[0]; };
     settle(f, t); settle(t, f);
     const lost = ([[from.town, f], [to.town, t]] as const).filter(([, x]) => !x.sure);
     if (lost.length) {

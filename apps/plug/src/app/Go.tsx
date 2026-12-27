@@ -11,7 +11,7 @@ import { shareLink } from './share';
 import { agoLabel, useServer } from './spots';
 import { wayTo } from './settings';
 import { centreOf, keep, locate, read, usePackOf, useRoad, type Town } from './store';
-import { byDistance, checkedOn, ends, FareWrong, lineOf, onlyOne, standLine, StandPhotos, Stops, SuggestRoute, TaxiTile, TripRow, tripPath, type Stop, type Trip } from './trips';
+import { byDistance, checkedOn, ends, fareCredit, FareWrong, lineOf, onlyOne, standLine, StandPhotos, Stops, SuggestRoute, TaxiTile, TripRow, tripPath, type Stop, type Trip } from './trips';
 import { photoUrl } from '../live/photo';
 
 /** Go: where to, which taxi, where to get it and the usual fare. */
@@ -149,6 +149,7 @@ export function RouteScreen() {
         right={<><Round icon="bookmark" fill={saved.on} pressed={saved.on} label={saved.on ? 'Remove from Saved' : 'Save'} onClick={() => { void saved.flip(); }} /><Round icon="share" label="Share" onClick={() => { void shareLink(item.name, tripPath(trip)); }} /></>}
         foot={stand ? <LinkBtn icon="directions" href={`https://www.google.com/maps/dir/?api=1&destination=${stand.lat},${stand.lng}${walk ? '&travelmode=walking' : ''}`}>{walk ? 'Walk to the stand' : 'Directions to the stand'}</LinkBtn> : null}>
         <section className="rp-card rp-fareticket" aria-label="Fare" data-live-row="route" data-live-name={item.name}><span><b>{money(trip.total, pack)}</b><small>{two ? 'Usual fare, both taxis' : 'Usual fare'}</small></span><i aria-hidden="true" /><span><TaxiTile icon={first.icon} /><strong>{two ? '2 taxis' : first.type}</strong><small>Checked {checkedOn(trip)}</small></span></section>
+        {fareCredit(trip) ? <p className="rp-credit">{fareCredit(trip)}</p> : null}
         <section className="rp-card" aria-label="The route"><Stops stops={stopsOf(trip, fix, pack, true)} /></section>
         {stands.length > 1 ? <section className="rp-card" aria-label="Which stand"><h2>{stands.length} stands have this taxi</h2><div className="rp-stack" role="radiogroup" aria-label="Which stand">{stands.map((s) => <button key={s.id} type="button" role="radio" aria-checked={stand?.id === s.id} className="rp-row rp-standpick" onClick={() => setChosen(s.id)}>{s.photo ? <img src={photoUrl(s.photo)} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.display = 'none'; }} /> : <TaxiTile icon={first.icon} />}<span className="mid"><span className="rp-name">{s.name}</span>{standLine(s) ? <span className="rp-sub">{standLine(s)}</span> : null}</span>{fix ? <b className="rp-far">{farLabel(metresTo(fix, s), pack?.distanceUnit)}</b> : null}</button>)}</div></section> : null}
         {stand && (stand.photo || line) ? <section className="rp-card rp-standcard" aria-label="The stand"><h2>{stand.name}</h2>{stand.photo ? <StandPhotos stand={stand} /> : null}{line ? <p className="rp-line" style={{ paddingBottom: 0 }}><Icon name="location_on" /><span>{line}</span></p> : null}</section> : null}

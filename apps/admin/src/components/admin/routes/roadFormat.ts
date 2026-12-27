@@ -8,7 +8,9 @@ export const money = (n: number | string | null | undefined, country?: Pick<Coun
 export const isBus = (type: string, taxis?: Taxi[]) => type === "rural_stage" || taxis?.find((t) => t.slug === type)?.icon === "bus";
 export const kindName = (type: string, taxis?: Taxi[]) => taxis?.find((t) => t.slug === type)?.name ?? "Taxi";
 export const STATE = { published: ["Published", "pm-chip-used"], ready: ["Ready", "pm-chip-plug"], to_check: ["To check", "pm-chip-wait"], unknown: ["Not known", ""], taken_down: ["Taken down", ""] } as const;
-export const dayMonth = (at: string) => new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(new Date(at).getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }) });
+/** A plain day ("2026-07-01") stays that day, wherever the computer is. */
+const moment = (at: string) => new Date(at.length === 10 ? `${at}T12:00:00` : at);
+export const dayMonth = (at: string) => moment(at).toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(moment(at).getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }) });
 /** "7 people this week" */
 export function peopleLine(people: number, firstAt: string, now = Date.now()) {
   const days = (now - Date.parse(firstAt)) / 86_400_000;
@@ -22,6 +24,7 @@ export function changeLine(c: Change, country: Country | undefined, names: { ab:
     case "published": return `Published${c.now ? ` at ${m(c.now)}` : ""}`;
     case "taken_down": return "Taken down";
     case "fare": return c.was ? `Fare ${m(c.was)} → ${m(c.now)}` : `Fare ${m(c.now)}`;
+    case "official": return c.was ? `Transport Authority fare ${m(c.was)} → ${m(c.now)}` : `Transport Authority fare ${m(c.now)}`;
     case "stand": return c.now ? `Leaves from ${c.now}` : "Stand taken off";
     case "kind": return `${kind(c.was)} → ${kind(c.now)}`;
     case "via": return c.now ? `Passes ${c.now}` : "Via taken off";
