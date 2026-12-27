@@ -7,7 +7,7 @@
  */
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Loader2, ReceiptText } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, type HeldDriverToll } from '../../../services/api';
 import {
@@ -21,7 +21,6 @@ import {
 import { PhoneAlert } from '../../phone/PhoneFrame';
 import { PhoneAlertSheet } from '../../phone/PhoneAlertSheet';
 
-const CARD = 'rounded-[20px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(15,23,42,0.06)] dark:bg-zinc-900';
 
 export const HELD_TOLL_REASON_TEXT: Record<HeldDriverToll['reason'], string> = {
   CLOSED_WEEK: 'Its week was already closed',
@@ -103,35 +102,15 @@ export function HeldDriverTollsCard() {
 
   if (query.isError) {
     return (
-      <PhoneAlert id="held-tolls" tone="warning" title="Couldn't load driver cash tolls needing review." actionLabel="Try again" onAction={() => void query.refetch()}>
-      <section className={`${CARD} p-5`} data-testid="held-driver-tolls">
-        <p className="text-sm text-[#47464c]">Couldn&apos;t load driver cash tolls needing review.</p>
-        <button
-          type="button"
-          onClick={() => void query.refetch()}
-          className="mt-3 h-11 rounded-xl bg-white px-4 text-sm font-semibold text-[#0b1c30] ring-1 ring-[#cbd5e1]"
-        >
-          Try again
-        </button>
-      </section>
-      </PhoneAlert>
+      <PhoneAlert id="held-tolls" tone="warning" title="Couldn't load driver cash tolls needing review." actionLabel="Try again" onAction={() => void query.refetch()} wide="header" />
     );
   }
   const items = query.data ?? [];
   if (query.isLoading || items.length === 0) return null;
 
   return (
-    <PhoneAlertSheet id="held-tolls" tone="warning" title={`Driver cash tolls needing review (${items.length})`}>
-    <section className={`${CARD} p-5 max-md:border-0 max-md:p-0 max-md:shadow-none max-md:ring-0 sm:p-6`} data-testid="held-driver-tolls">
-      <div className="mb-4 flex items-center gap-3 max-md:hidden">
-        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-50 text-amber-700">
-          <ReceiptText className="h-5 w-5" aria-hidden />
-        </span>
-        <div>
-          <h2 className="text-[17px] font-semibold text-[#0b1c30] dark:text-zinc-50">Driver cash tolls needing review ({items.length})</h2>
-          <p className="text-sm text-[#47464c] dark:text-zinc-400">Sent from drivers&apos; phones. Pick what to do with each one.</p>
-        </div>
-      </div>
+    <PhoneAlertSheet id="held-tolls" tone="warning" wide="header" title={`Driver cash tolls needing review (${items.length})`}>
+    <section data-testid="held-driver-tolls">
       <ul className="flex flex-col gap-3">
         {items.map((t) => (
           <li key={t.id} className="flex flex-col gap-3 rounded-2xl bg-[#f8f9ff] p-4 dark:bg-zinc-800/60 lg:flex-row lg:items-center lg:justify-between">

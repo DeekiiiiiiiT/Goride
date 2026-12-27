@@ -326,9 +326,6 @@ export function FinancialSubTabs({
               { value: 'all', label: 'All time' },
             ]}
           />
-          <p className="rff-sub sm:text-right">
-            Checks that the money from trips and our records agree.
-          </p>
         </div>
 
         {/* Shared weekly period SSOT — same projection as Expenses / Settlement / Payout. */}

@@ -9,7 +9,6 @@ export type MaintenanceHubKpiProps = {
   telemetryMissingCount: number;
   fleetTotal: number;
   nextScheduledWindow?: { date: string; site: string } | null;
-  nextScheduledDateLine?: string | null;
   partsRequisition?: { status: string; detail: string } | null;
   costPerKmApprox?: number;
   pmOnTimePct?: number;
@@ -17,9 +16,8 @@ export type MaintenanceHubKpiProps = {
   foundByInspection?: { total: number; cars: number; oldestDays: number | null } | null;
   /** Opens the Not done yet tab. */
   onOpenFound?: () => void;
-  /** Step 7: parts nobody has dated, and on how many cars. Undefined = the server did not send it (no card). */
+  /** Step 7: parts nobody has dated. Undefined = the server did not send it (no card). */
   historyUnknownParts?: number;
-  historyUnknownCars?: number;
 };
 
 function Sym({ name }: { name: string }) {
@@ -41,14 +39,12 @@ export function MaintenanceHubKpiCards({
   overdueCount,
   telemetryMissingCount,
   nextScheduledWindow,
-  nextScheduledDateLine,
   partsRequisition,
   costPerKmApprox,
   pmOnTimePct,
   foundByInspection,
   onOpenFound,
   historyUnknownParts,
-  historyUnknownCars,
 }: MaintenanceHubKpiProps) {
   const showHistory = historyUnknownParts != null;
   // Removed by the owner 16 Nov: cost / km, PM on-time % and parts requisition cards.
@@ -56,9 +52,6 @@ export function MaintenanceHubKpiCards({
   void costPerKmApprox;
   void pmOnTimePct;
   const nextLabel = nextScheduledWindow?.date ? formatMaintenanceScheduledDate(nextScheduledWindow.date) : "None yet";
-  const nextHelper =
-    [nextScheduledWindow?.site?.trim(), nextScheduledDateLine?.trim()].filter(Boolean).join(" · ") ||
-    "No shop visit booked";
   const count = 3 + (foundByInspection ? 1 : 0) + (showHistory ? 1 : 0);
 
   return (
@@ -68,7 +61,6 @@ export function MaintenanceHubKpiCards({
         icon={<Sym name="warning" />}
         value={overdueCount}
         label="Overdue service"
-        helper="Cars with work past due"
       />
       {showHistory ? (
         <StatCard
@@ -76,7 +68,6 @@ export function MaintenanceHubKpiCards({
           icon={<Sym name="help" />}
           value={historyUnknownParts}
           label="Last done unknown"
-          helper={`Parts${historyUnknownCars ? ` on ${historyUnknownCars} car${historyUnknownCars === 1 ? "" : "s"}` : ""} · check at next service`}
           testId="mm-kpi-history-unknown"
         />
       ) : null}
@@ -85,20 +76,16 @@ export function MaintenanceHubKpiCards({
         icon={<Sym name="speed" />}
         value={telemetryMissingCount}
         label="No odometer reading"
-        helper="Vehicles without a recent reading"
       />
       <StatCard
         tone="indigo"
         icon={<Sym name="calendar_month" />}
         value={nextLabel}
-        label="Next scheduled window"
-        helper={nextHelper}
+        label="Next service due"
       />
       {foundByInspection ? (
         <FoundByInspectionKpiCard
           total={foundByInspection.total}
-          cars={foundByInspection.cars}
-          oldestDays={foundByInspection.oldestDays}
           onOpen={onOpenFound}
         />
       ) : null}

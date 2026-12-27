@@ -15,11 +15,6 @@ import {
   settleEnterpriseFuelFromSnapshot,
 } from "./fuel_enterprise_settlement.ts";
 import { buildFuelPeriodSnapshots } from "./fuel_period_build_snapshots.ts";
-import {
-  fuelAutoCloseApproverId,
-  fuelAutoCloseFinalizerId,
-  loadFuelDualApproval,
-} from "./fuel_org_preferences.ts";
 import { sealFuelWeek } from "./fuel_week_seal.ts";
 import { decideMaterializeWrite } from "./fuel_materialize_write.ts";
 import { runFuelSpendShadow } from "./fuel_week_category_loader.ts";
@@ -863,52 +858,6 @@ async function processJobRow(job: Record<string, unknown>) {
       return { ok: true, version: Number(period.version) || nextVersion, alreadyLocked: true };
     }
 
-    const threshold = Number(cursor.secondApproverThreshold) || 0;
-    const totalSpend = Number(cursor.totalSpend) || Number(period.total_spend) || 0;
-    if (threshold > 0 && totalSpend > threshold && cursor.soleApprover === true) {
-      try {
-        await insertAudit(
-          orgId,
-          periodId,
-          "sole_approver_ack",
-          { totalSpend, secondApproverThreshold: threshold, note: "Only one approver." },
-          actor,
-        );
-      } catch (ackErr) {
-        console.warn("[fuel finalize] sole approver note failed", ackErr);
-      }
-    } else if (threshold > 0 && totalSpend > threshold) {
-      const periodVersion = Number(period.version) || 1;
-      const { data: approvals } = await sb
-        .from("fuel_period_audit")
-        .select("actor_id,action,payload,at")
-        .eq("period_id", periodId)
-        .eq("org_id", orgId)
-        .eq("action", "second_approve")
-        .order("at", { ascending: false })
-        .limit(20);
-      // H-6: approval must match current period version (stamped on insert).
-      const other = (approvals || []).find((a: any) => {
-        if (!a.actor_id || !actor || String(a.actor_id) === String(actor)) return false;
-        const pv = Number(a.payload?.periodVersion);
-        if (Number.isFinite(pv)) return pv === periodVersion;
-        // Legacy rows without periodVersion: only accept if they post-date a reopen/lock bump
-        // is unknowable — fail closed for spend above threshold when version missing.
-        return false;
-      });
-      if (!other) {
-        await sb
-          .from("fuel_period_job")
-          .update({
-            state: "failed",
-            failures: [{ error: "second_approver_required" }],
-            updated_at: now,
-          })
-          .eq("id", job.id);
-        return { ok: false, error: "second_approver_required" };
-      }
-    }
-
     // Hard refuse before any snapshot/money/lock — covers HTTP finalize TOCTOU + auto-close jobs.
     const unapprovedFuel = await assertNoUnapprovedFuelTxInWindow(
       orgId,
@@ -1549,7 +1498,6 @@ export function registerFuelPeriodRoutes(app: Hono) {
     >;
     const countsEvaluated = Object.keys(counts).length > 0;
     let stepNotes: Array<{ step: string; note: string; at: string }> = [];
-    let secondApproveActorIds: string[] = [];
     if (period?.id) {
       const sb = getServiceClient();
       const { data: audit } = await sb
@@ -1560,11 +1508,6 @@ export function registerFuelPeriodRoutes(app: Hono) {
         .order("at", { ascending: true });
       for (const a of audit || []) {
         const action = String((a as any).action || "");
-        if (action === "second_approve") {
-          const actor = String((a as any).actor_id || "");
-          if (actor) secondApproveActorIds.push(actor);
-          continue;
-        }
         if (action !== "step") continue;
         const payload =
           (a as any).payload && typeof (a as any).payload === "object"
@@ -1598,7 +1541,6 @@ export function registerFuelPeriodRoutes(app: Hono) {
       snapshotCount: snaps.length,
       snapshotSummaries,
       stepNotes,
-      secondApproveActorIds,
       provenance: {
         source: "fuel_week_bundle",
         generatedAt: new Date().toISOString(),
@@ -2021,17 +1963,7 @@ export function registerFuelPeriodRoutes(app: Hono) {
         `finalize:${periodId}:v${Number(period.version) || 1}`;
       const sb = getServiceClient();
       const actor = actorId(c);
-      // Program 4: UI service_only — record system second_approve before finalize if needed.
-      // Bulk finalize with explicit ack may also request service second_approve (high-spend weeks).
-      const dual = await loadFuelDualApproval(orgId);
-      const thr = dual.threshold;
       const serverSpend = Number(period.total_spend) || 0;
-      const { anotherApproverExists } = await import("./settlement_approval_settings.ts");
-      const soleApprover = !(await anotherApproverExists(orgId));
-      // A one-person company is not given a fake second approver.
-      const stampServiceSecondApproveIfNeeded = async (_cursorSpend?: number) => {
-        if (soleApprover || dual.uiMode !== "service_only") return;
-      };
 
       const { data: existing } = await sb
         .from("fuel_period_job")
@@ -2045,12 +1977,6 @@ export function registerFuelPeriodRoutes(app: Hono) {
           existing.state === "running" ||
           existing.state === "failed"
         ) {
-          const cursorSpend = Number(
-            (existing.cursor && typeof existing.cursor === "object"
-              ? (existing.cursor as Record<string, unknown>).totalSpend
-              : 0) as number,
-          );
-          await stampServiceSecondApproveIfNeeded(cursorSpend);
           if (existing.state === "failed") {
             await sb
               .from("fuel_period_job")
@@ -2075,7 +2001,6 @@ export function registerFuelPeriodRoutes(app: Hono) {
         );
       }
 
-      await stampServiceSecondApproveIfNeeded();
       const { data: job, error } = await sb
         .from("fuel_period_job")
         .insert({
@@ -2090,8 +2015,6 @@ export function registerFuelPeriodRoutes(app: Hono) {
             completedDriverIds: [],
             failures: [],
             totalSpend: serverSpend,
-            secondApproverThreshold: thr,
-            soleApprover,
             step: "stage",
             snapshotVersion: snapshotVersionForJob,
             forceReason: body.forceReason || null,
@@ -2902,28 +2825,6 @@ export function registerFuelPeriodRoutes(app: Hono) {
     },
   );
 
-  app.post(
-    `${BASE}/fuel/periods/:id/second-approve`,
-    requirePermission("fuel.second_approve"),
-    async (c: Context) => {
-      const orgId = getOrgId(c);
-      if (!orgId) return c.json({ error: "org required" }, 400);
-      const periodId = periodIdParam(c);
-      if (!periodId) return c.json({ error: "period id required" }, 400);
-      const period = await loadPeriod(orgId, periodId);
-      if (!period) return c.json({ error: "Not found" }, 404);
-      const actor = actorId(c);
-      if (!actor) return c.json({ error: "actor required" }, 401);
-      const body = await c.req.json().catch(() => ({}));
-      await insertAudit(orgId, periodId, "second_approve", {
-        note: body.note || null,
-        periodVersion: Number(period.version) || 1,
-      }, actor);
-      // Distinct identity is enforced at finalize time vs job created_by.
-      return c.json({ ok: true, actorId: actor });
-    },
-  );
-
   app.get(
     `${BASE}/fuel/periods/:id/evidence-pack`,
     requirePermission("fuel.view"),
@@ -3485,15 +3386,7 @@ export function registerFuelPeriodRoutes(app: Hono) {
       details.push({ orgId, periodId, result });
     };
 
-    // Prefs loaded per org inside the loop (org-scoped + general fallback).
-
     for (const orgId of orgIds) {
-      const dual = await loadFuelDualApproval(orgId);
-      const secondApproverThreshold = dual.threshold;
-      const dualMode = dual.autoCloseMode;
-      const { anotherApproverExists } = await import("./settlement_approval_settings.ts");
-      const soleApprover = !(await anotherApproverExists(orgId));
-
       const { data: rows } = await sb
         .from("fuel_reconciliation_period")
         .select("*")
@@ -3600,30 +3493,6 @@ export function registerFuelPeriodRoutes(app: Hono) {
           continue;
         }
 
-        const needsDual =
-          secondApproverThreshold > 0 && totalSpend > secondApproverThreshold;
-        let createdBy: string | null = null;
-        if (needsDual && !soleApprover) {
-          if (dualMode === "skip") {
-            bumpSkip(orgId, periodId, "skip_needs_approval");
-            continue;
-          }
-          // service_approve: system approver ≠ system finalizer (SoD)
-          const approver = fuelAutoCloseApproverId();
-          createdBy = fuelAutoCloseFinalizerId();
-          if (approver === createdBy) {
-            bumpSkip(orgId, periodId, "skip_service_actor_misconfigured");
-            continue;
-          }
-          await insertAudit(
-            orgId,
-            periodId,
-            "second_approve",
-            { source: "auto_close_service", totalSpend, secondApproverThreshold },
-            approver,
-          );
-        }
-
         const { data: job } = await sb
           .from("fuel_period_job")
           .insert({
@@ -3639,11 +3508,9 @@ export function registerFuelPeriodRoutes(app: Hono) {
               failures: [],
               autoClose: true,
               totalSpend,
-              secondApproverThreshold,
-              soleApprover,
             },
             progress_total: Math.max(snaps.length, 1),
-            created_by: createdBy,
+            created_by: null,
           })
           .select("*")
           .single();
@@ -3660,10 +3527,8 @@ export function registerFuelPeriodRoutes(app: Hono) {
           {
             queued: true,
             jobId: job.id,
-            secondApproverThreshold,
-            dualMode,
           },
-          createdBy,
+          null,
         );
         // In-app alert for operators (same pattern as maintenance digest — pull-based).
         try {

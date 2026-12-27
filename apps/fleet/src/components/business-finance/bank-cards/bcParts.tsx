@@ -58,7 +58,6 @@ export function lineHint(line: StatementLine): string {
     }
     return [line.suggestion.category, line.suggestion.vendorName].filter(Boolean).join(' · ');
   }
-  if (line.status === 'not_business') return line.ignoreReason || '';
   if (line.status === 'income') return 'Business income';
   return line.linkLabel || '';
 }

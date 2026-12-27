@@ -693,7 +693,6 @@ export function BusinessFinanceOverview({ onNavigate }: { onNavigate?: Nav }) {
         <h1 className={cn('text-[28px] font-extrabold leading-9 tracking-[-0.02em] lg:text-[36px] lg:leading-[44px]', ink)} style={headingFont}>
           Business Finance
         </h1>
-        <p className={cn('mt-0.5 text-[15px] leading-[22px]', muted)}>How your business did for the dates you picked.</p>
       </div>
     </div>
   );

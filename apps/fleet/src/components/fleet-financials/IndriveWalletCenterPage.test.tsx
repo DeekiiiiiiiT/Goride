@@ -120,7 +120,7 @@ describe('InDrive Wallet — redesign', () => {
     expect(screen.getByText('Drivers short')).toBeTruthy();
     expect(screen.queryByText("This week's top-ups and bonuses")).toBeNull();
     expect(screen.getByRole('button', { name: 'View transactions for Kenny' })).toBeTruthy();
-    expect(screen.getByText(/Check balance to match what each driver's InDrive app shows/i)).toBeTruthy();
+    expect(screen.queryByText(/Check balance to match/i)).toBeNull();
     expect(screen.getByText('Never checked')).toBeTruthy();
     expect(screen.queryByTestId('indrive-wallet-hero')).toBeNull();
   });

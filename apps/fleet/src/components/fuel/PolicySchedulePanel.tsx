@@ -1,3 +1,4 @@
+import { InfoTip } from '../phone/InfoTip';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Button } from '../ui/button';
 import { Badge } from '../ui/badge';
@@ -267,18 +268,14 @@ export function PolicySchedulePanel({
   };
 
   const howScheduleWorks = (
-    <Alert className="bg-slate-50 border-slate-200">
-      <Info className="h-4 w-4 text-indigo-600" />
-      <AlertTitle>How schedule works</AlertTitle>
-      <AlertDescription className="text-slate-700">
+    <InfoTip label="How schedule works">
         Each version is a Monday period plus drivers. Splits come from Rules (frozen when the
         version is created). The same dates can cover different drivers; one driver cannot
         overlap two versions. Drivers with no version assignment use Default.
         {policyLens !== 'all'
           ? ` Viewing ${fuelServiceLineUiLabel(policyLens)} — customize to edit a line override.`
           : ''}
-      </AlertDescription>
-    </Alert>
+    </InfoTip>
   );
 
   if (phone && loading) return <ListSkeleton rows={4} itemClassName="h-20 rounded-[20px]" className="space-y-2.5" />;

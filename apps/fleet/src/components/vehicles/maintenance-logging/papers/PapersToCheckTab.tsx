@@ -25,6 +25,7 @@ import { PaperRejectBox } from "./PaperCheckParts";
 import { StatCard, StateEmpty, StateError, btn } from "../maintLook";
 import { useIsMobile } from "../../../ui/use-mobile";
 import { PhoneActionSheet } from "../../../drivers/look/PhoneActionSheet";
+import { NotOnPhone, PhoneAlert } from "../../../phone/PhoneFrame";
 import { PhoneStats } from "../../../phone/PhoneStats";
 import { PhoneRow } from "../../../settings/PhoneRow";
 
@@ -42,13 +43,11 @@ function Chip({ tone, children }: { tone: Tone; children: React.ReactNode }) {
 function Tile({
   label,
   count,
-  line,
   icon,
   alert,
 }: {
   label: string;
   count: number;
-  line: string;
   icon: React.ReactNode;
   alert?: boolean;
 }) {
@@ -60,7 +59,6 @@ function Tile({
       icon={icon}
       value={count}
       label={label}
-      helper={phone ? undefined : line}
       compact={phone}
     />
   );
@@ -170,9 +168,9 @@ export function PapersToCheckTab({
         ]}
       >
       <section className="grid grid-cols-3 gap-3 md:gap-4">
-        <Tile label="Waiting to be read" count={tiles.waiting} line="The app is reading the papers" icon={<CloudUpload className="h-6 w-6" aria-hidden />} />
-        <Tile label="Needs a look" count={tiles.needsLook} line="Photos it couldn't read" icon={<AlertTriangle className="h-6 w-6" aria-hidden />} alert />
-        <Tile label="Ready to check" count={tiles.ready} line="Open one, fix it, save" icon={<BadgeCheck className="h-6 w-6" aria-hidden />} />
+        <Tile label="Waiting to be read" count={tiles.waiting} icon={<CloudUpload className="h-6 w-6" aria-hidden />} />
+        <Tile label="Needs a look" count={tiles.needsLook} icon={<AlertTriangle className="h-6 w-6" aria-hidden />} alert />
+        <Tile label="Ready to check" count={tiles.ready} icon={<BadgeCheck className="h-6 w-6" aria-hidden />} />
       </section>
       </PhoneStats>
 
@@ -191,7 +189,7 @@ export function PapersToCheckTab({
         </div>
       ) : (
         <>
-          <p className="text-sm text-[#475569] max-md:hidden">Showing the newest papers only. Older ones are not in this list.</p>
+          <NotOnPhone><PhoneAlert id="papers-newest-only" title="Showing the newest papers only" body="Older ones are not in this list." count={false} wide="bell" /></NotOnPhone>
           <ul className="space-y-4 max-md:space-y-2.5">
             {rows.map((r) => {
               const total = paperMoney(r.total, r.currency);

@@ -50,7 +50,7 @@ import type { DriverDetailTab } from '../../../navigation/pageRegistry';
 import type { DriverSavedView } from '../driverSavedViews';
 import { DriverAvatar, Plate, StatusChip, TierChip } from '../look/lookPieces';
 import '../look/driversLook.css';
-import { OnPhone, PhoneFixed, PhoneSearch, PhoneTotals, usePhoneFrame } from '../../phone/PhoneFrame';
+import { OnPhone, PageAlerts, PhoneFixed, PhoneSearch, PhoneTotals, usePhoneFrame } from '../../phone/PhoneFrame';
 import { PhoneStats } from '../../phone/PhoneStats';
 import { PhoneActions, PhoneFilterChips, PhoneFilterSheet, PhoneSelectBar } from './PhoneListParts';
 
@@ -727,10 +727,12 @@ export function DriversListView(p: DriversListViewProps) {
       {/* Title + header buttons (Stitch: buttons sit under the line, left aligned). */}
       {/* Drivers | Couriers comes first: it picks what the rest of the page is about. */}
       {p.workforceSwitch ? <PhoneFixed>{p.workforceSwitch}</PhoneFixed> : null}
-      {/* Tablet and up: title, sentence and the header buttons. The phone's top bar already says "Drivers". */}
+      {/* Tablet and up: title, alert and the header buttons. The phone's top bar already says "Drivers". */}
       <div className="hidden md:block">
-        <h1 className="rfd-h1">Drivers</h1>
-        <p className="mt-1 text-[15px]">Everyone on your roster, how they&apos;re doing, and who needs you.</p>
+        <div className="flex min-h-11 items-center justify-between gap-3">
+          <h1 className="rfd-h1">Drivers</h1>
+          <PageAlerts />
+        </div>
         <div className="mt-4 flex flex-wrap items-center gap-3">{p.headerActions}</div>
       </div>
 

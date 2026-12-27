@@ -335,7 +335,7 @@ export function DashboardDriverTable({
                         aria-hidden
                       >
                         {row.vehicleImage ? (
-                          <img src={row.vehicleImage} alt="" className="h-full w-full object-cover" loading="lazy" />
+                          <img src={row.vehicleImage} alt="" className="h-full w-full bg-white object-contain" loading="lazy" />
                         ) : (
                           <Car className="h-5 w-5" />
                         )}

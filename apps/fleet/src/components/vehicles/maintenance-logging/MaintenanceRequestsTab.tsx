@@ -278,9 +278,6 @@ export function MaintenanceRequestsTab({
           })}
         </ul>
       )}
-      {!loading && !error && rows.length ? (
-        <p className="max-md:hidden text-[13px] text-[#64748b]">Requests leave this list when you approve or decline them.</p>
-      ) : null}
 
       <PhoneActionSheet
         open={moreFor !== null}

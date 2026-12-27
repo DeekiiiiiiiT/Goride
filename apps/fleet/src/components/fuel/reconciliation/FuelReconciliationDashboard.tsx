@@ -20,7 +20,6 @@ import type { FinancialTransaction, Trip } from '../../../types/data';
 import type { Vehicle } from '../../../types/vehicle';
 import { ymdToLocalDate } from '../../../utils/timezoneDisplay';
 import type { DateRange } from 'react-day-picker';
-import type { FuelAutoCloseDualApprovalMode } from '../../../utils/fuelDualApproval';
 import { isReconWeekNotYetOpen, reconWeekSealMessage } from '../../../utils/reconWeekSeal';
 import { useFuelWeekDataset } from '../../../hooks/useFuelWeekDataset';
 
@@ -224,8 +223,6 @@ export function FuelReconciliationDashboard({
   onAcceptFuelException,
   onEditFuelEntry,
   dataTruncated,
-  secondApproverThreshold,
-  autoCloseDualApprovalMode,
   initialWeekStart,
   hideLanding = false,
   dispositions,
@@ -276,8 +273,6 @@ export function FuelReconciliationDashboard({
   ) => Promise<boolean | void> | boolean | void;
   onEditFuelEntry?: (entryId: string) => void;
   dataTruncated?: boolean;
-  secondApproverThreshold?: number;
-  autoCloseDualApprovalMode?: FuelAutoCloseDualApprovalMode;
   /** Monday week start from Close Week Review / Week Reconciliation hub. */
   initialWeekStart?: string;
   /** When true with initialWeekStart, skip period landing (embedded in recon run). */
@@ -485,8 +480,6 @@ export function FuelReconciliationDashboard({
         onOpenArchive={() => setView({ kind: 'archive' })}
         onBulkFinalize={() => setBulkFinalizeOpen(true)}
         dataTruncated={dataTruncated}
-        secondApproverThreshold={secondApproverThreshold}
-        autoCloseDualApprovalMode={autoCloseDualApprovalMode}
         weeksWithSnapshots={weeksWithSnapshots}
       />
       <FuelBulkFinalizeDialog

@@ -42,7 +42,6 @@ const {
   NotebookPen,
   Trash2,
   Stethoscope,
-  Info,
   Loader2,
 } = Lucide;
 
@@ -215,6 +214,16 @@ export function DriverDetailHeader({
     ...(onRemove ? [{ key: 'remove', label: 'Remove from fleet', icon: <Trash2 className="h-5 w-5" />, danger: true, groupStart: true as const, onSelect: onRemove }] : []),
   ];
 
+  const inactiveAlert = inactive ? (
+    <PhoneAlert
+      id="driver-inactive"
+      wide="header"
+      tone="danger"
+      title="This driver is inactive"
+      body="Collect and switch off their fuel card. Any cash they still hold can still be logged and settled here."
+    />
+  ) : null;
+
   if (phone) {
     const expiredText = expiredDays == null ? null : expiredDays === 1 ? 'Licence expired yesterday' : `Licence expired ${expiredDays} days ago`;
     const blockedText = expiredDays != null || !driver?.dispatchBlockReason ? 'Licence expired' : String(driver.dispatchBlockReason);
@@ -235,14 +244,7 @@ export function DriverDetailHeader({
             onAction={onUpdateLicence}
           />
         ) : null}
-        {inactive ? (
-          <PhoneAlert
-            id="driver-inactive"
-            tone="danger"
-            title="This driver is inactive"
-            body="Collect and switch off their fuel card. Any cash they still hold can still be logged and settled here."
-          />
-        ) : null}
+        {inactiveAlert}
         <PhoneRowList label="Driver">
           <PhoneRow
             lead={<DriverAvatar id={driverId} name={driverName} avatarUrl={driver?.avatarUrl} size={44} />}
@@ -485,16 +487,7 @@ export function DriverDetailHeader({
         </div>
       </section>
 
-      {inactive ? (
-        <div
-          role="status"
-          className="flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-[15px] leading-6 text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200"
-        >
-          <Info className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-          This driver is inactive. Collect and switch off their fuel card. Any cash they still hold can still be logged and
-          settled here.
-        </div>
-      ) : null}
+      {inactiveAlert}
     </div>
   );
 }

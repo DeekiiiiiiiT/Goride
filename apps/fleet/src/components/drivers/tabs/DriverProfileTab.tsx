@@ -755,7 +755,6 @@ export function DriverProfileTab({
           <section className="rff-card space-y-4" aria-labelledby="rff-docs">
             <div>
               <h3 id="rff-docs" className="rfd-h3">Documents</h3>
-              <p className="rff-sub mt-1">Uploaded at onboarding. People who can edit drivers can mark documents verified.</p>
             </div>
             {localDocs.length === 0 ? (
               complianceQuery.isLoading ? (
@@ -835,7 +834,6 @@ export function DriverProfileTab({
 
           <section className="rounded-[24px] border border-[var(--rfd-line)] bg-[var(--rfd-panel)] p-5 md:p-7" aria-labelledby="rff-audit">
             <h3 id="rff-audit" className="rfd-h3">Change history</h3>
-            <p className="rff-sub mt-1">What your team did for this driver: checks, write-offs, payouts.</p>
             <div className="mt-4">
               {auditList}
             </div>
@@ -845,7 +843,6 @@ export function DriverProfileTab({
         <TabsContent value="personal-info" className="space-y-6">
           <section className="rff-card" aria-labelledby="rff-personal">
             <h3 id="rff-personal" className="rfd-h2">Personal information</h3>
-            <p className="rff-sub mt-1">Read-only. The licence is changed with Update licence.</p>
             <dl className="rff-dl mt-4">
               <div><dt>Full name</dt><dd>{driverName || 'Not set'}</dd></div>
               <div><dt>Email</dt><dd>{driver?.email || 'Not set'}</dd></div>

@@ -115,7 +115,6 @@ export function BalancesTab({ period, onPeriodChange, onNavigate, onOpenDriver, 
               <p className="text-[13px] text-[#475569] dark:text-slate-400">{'Expected by platform (Bank & Cards)'}</p>
               <p className="mt-1 text-[14px] text-[#0F172A] dark:text-slate-100">{platformLine}</p>
             </Panel>
-            <p className="mt-4 text-[13px] text-[#475569] dark:text-slate-400">Money coming in to the bank for this period.</p>
           </>
       ) : null}
     </Tile>
@@ -125,7 +124,6 @@ export function BalancesTab({ period, onPeriodChange, onNavigate, onOpenDriver, 
     <Tile tone="indigo" label="Roam Cash" icon={<Wallet className="h-5 w-5" />} noEdge testId="wallet-roam-cash">
       <p className="text-[36px] font-extrabold leading-[44px] text-[#0F172A] dark:text-slate-100" aria-label="No amount yet">—</p>
       <p className="mt-1 text-[14px] text-[#475569] dark:text-slate-400">Coming soon</p>
-      <p className="mt-4 text-[13px] text-[#475569] dark:text-slate-400">Roam Cash isn&apos;t switched on yet.</p>
     </Tile>
   );
 
@@ -167,7 +165,6 @@ export function BalancesTab({ period, onPeriodChange, onNavigate, onOpenDriver, 
               ? ` · ${snapshot!.debt.driverCount} driver${snapshot!.debt.driverCount === 1 ? '' : 's'}`
               : ''}
           </p>
-          <p className="text-[14px] text-[#475569] dark:text-slate-400">Money drivers owe for rider change on Roam trips.</p>
           <DriverRows rows={debtRows} loading={loading} empty="No rider change debt this period." />
         </>
       )}

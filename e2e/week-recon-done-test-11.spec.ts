@@ -24,7 +24,7 @@ test('done-test 11: paused over an hour → approver alert in the bell, banner, 
 
     const mgr = await pageAs(browser, 'manager', live);
     await openWeekStep(mgr.page, plan.paused, 'close');
-    await expect(mgr.page.getByTestId('recon-calculator-banner')).toHaveAttribute('data-state', 'paused');
+    await expect(mgr.page.getByTestId('page-alert')).toContainText(/calculator paused/i);
     await expect(mgr.page.locator('[data-testid="recon-close-week"]:enabled')).toHaveCount(0);
 
     await mgr.page.getByTestId('recon-bell').click();

@@ -165,7 +165,7 @@ export function DashboardCourierTable({
                           <img
                             src={row.vehicleImage}
                             alt=""
-                            className="h-full w-full object-cover object-center"
+                            className="h-full w-full bg-white object-contain"
                           />
                         ) : (
                           <Car className="h-5 w-5 text-slate-400" aria-hidden />
@@ -334,7 +334,7 @@ export function DashboardCourierTable({
                                   <img
                                     src={row.vehicleImage}
                                     alt=""
-                                    className="h-full w-full object-cover"
+                                    className="h-full w-full bg-white object-contain"
                                   />
                                 </div>
                               ) : (

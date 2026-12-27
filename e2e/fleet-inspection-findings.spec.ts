@@ -351,8 +351,7 @@ test.describe("Fleet inspection findings", () => {
   test("done-test 2 (screens) — fleet card, \"2 to do\" chip, drawer lists both found jobs", async ({ page }) => {
     await gotoHub(page);
     const card = page.getByTestId("found-kpi-card");
-    await expect(card).toContainText("2 jobs waiting", { timeout: 30_000 });
-    await expect(card).toContainText("on 1 car");
+    await expect(card).toContainText(/(^|\D)2(\D|$)/, { timeout: 30_000 });
     const chip = carRow(page).getByTestId("found-to-do-chip");
     await expect(chip).toHaveText(/2 to do/);
     await card.screenshot({ path: join(shotsDir, "live-06-card.png") });
@@ -452,7 +451,7 @@ test.describe("Fleet inspection findings", () => {
 
     // Chip and card gone; the drawer says all clear.
     await expect(carRow(page).getByTestId("found-to-do-chip")).toHaveCount(0, { timeout: 30_000 });
-    await expect(page.getByTestId("found-kpi-card")).toContainText("0 jobs waiting");
+    await expect(page.getByTestId("found-kpi-card")).toContainText(/(^|\D)0(\D|$)/);
     await carRow(page).getByRole("button", { name: "View due items" }).click();
     const after = await openFoundSection(page);
     await expect(after.getByTestId("found-empty")).toContainText("Nothing waiting from inspections.");

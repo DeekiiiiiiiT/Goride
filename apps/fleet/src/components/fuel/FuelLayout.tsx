@@ -3,7 +3,7 @@ import { cn } from '../ui/utils';
 import { FuelServiceLineTabs } from './FuelServiceLineTabs';
 import { FuelDriftBanner } from './FuelDriftBanner';
 import { usePermissions } from '../../hooks/usePermissions';
-import { NotOnPhone, PhoneFixed, PhonePages } from '../phone/PhoneFrame';
+import { NotOnPhone, PageAlerts, PhonePages } from '../phone/PhoneFrame';
 import './fuelLook.css';
 
 /** The 5 Fuel pages, in the Stitch phone pill order. Tab id → App page id `fuel-<tab>`. */
@@ -18,7 +18,6 @@ const FUEL_PAGES: { tab: string; label: string }[] = [
 interface FuelLayoutProps {
   children: React.ReactNode;
   title?: string;
-  description?: string;
   /** When true, omit page H1 — Week Reconciliation hub owns chrome. */
   embedded?: boolean;
   /** Extra classes for the page title. */
@@ -43,7 +42,6 @@ function FuelPageStrip({ activeTab, onSelectTab }: { activeTab: string; onSelect
 export function FuelLayout({
   children,
   title = 'Fuel Management',
-  description = 'Track consumption, reconcile expenses, and manage gas cards.',
   embedded = false,
   headerActions,
   serviceLineCounts,
@@ -51,6 +49,8 @@ export function FuelLayout({
   activeTab,
   onSelectTab,
 }: FuelLayoutProps) {
+  // Fuel Integrity's two header buttons are wide: on a tablet they take their own row, so an alert keeps its words.
+  const wideActions = activeTab === 'integrity';
   return (
     <div className={cn('rfu', embedded ? 'space-y-4' : 'space-y-6 max-md:space-y-4')}>
       {!embedded && activeTab && onSelectTab ? (
@@ -60,8 +60,7 @@ export function FuelLayout({
       {/* Desktop: title row. Phone: the top bar shows the title. */}
       {!embedded ? (
         <>
-          <div className="hidden md:flex flex-row justify-between items-center gap-4">
-            <div className="min-w-0">
+          <div className={cn('hidden md:flex flex-row justify-between items-center gap-4', wideActions && 'max-lg:flex-wrap')}>
               <h1
                 className={cn(
                   'text-[36px] leading-[44px] font-extrabold tracking-[-0.02em] text-slate-900 dark:text-slate-50',
@@ -70,13 +69,13 @@ export function FuelLayout({
               >
                 {title}
               </h1>
-              {description ? (
-                <p className="text-[15px] leading-[22px] text-slate-500 mt-1 dark:text-slate-400">{description}</p>
-              ) : null}
-            </div>
-            {headerActions ? (
-              <NotOnPhone><div className="flex flex-wrap items-center gap-3 shrink-0">{headerActions}</div></NotOnPhone>
-            ) : null}
+              <NotOnPhone>
+                <div className="flex min-h-12 min-w-0 items-center justify-end gap-3">
+                  <PageAlerts />
+                  {headerActions ? <div className={cn('flex shrink-0 items-center gap-3', wideActions && 'max-lg:hidden')}>{headerActions}</div> : null}
+                </div>
+                {wideActions && headerActions ? <div className="flex w-full items-center gap-3 lg:hidden">{headerActions}</div> : null}
+              </NotOnPhone>
           </div>
         </>
       ) : null}

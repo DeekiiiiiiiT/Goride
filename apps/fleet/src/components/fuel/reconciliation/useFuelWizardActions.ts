@@ -1,5 +1,5 @@
 /**
- * Leakage review, second approve, evidence pack — extracted from FuelPeriodWizard.
+ * Leakage review, evidence pack — extracted from FuelPeriodWizard.
  */
 import { toast } from 'sonner';
 import { api } from '../../../services/api';
@@ -88,14 +88,6 @@ export async function materializeWizardPeriodCounts(input: {
   }
 }
 
-export async function refreshSecondApproveActors(periodId: string): Promise<string[]> {
-  const pack = await api.getFuelPeriodEvidencePack(periodId);
-  return ((pack?.audit || []) as Array<{ action?: string; actor_id?: string }>)
-    .filter((a) => a.action === 'second_approve')
-    .map((a) => String(a.actor_id || ''))
-    .filter(Boolean);
-}
-
 /** U-10: rehydrate durable step notes from period audit (action=step). */
 export function stepNotesFromEvidenceAudit(
   audit: Array<{ action?: string; at?: string; payload?: unknown }> | null | undefined,
@@ -115,38 +107,14 @@ export function stepNotesFromEvidenceAudit(
 
 export async function loadWizardStepNotes(periodId: string): Promise<{
   notes: Array<{ step: string; note: string; at: string }>;
-  actors: string[];
 }> {
   const pack = await api.getFuelPeriodEvidencePack(periodId);
   const audit = (pack?.audit || []) as Array<{
     action?: string;
     at?: string;
-    actor_id?: string;
     payload?: unknown;
   }>;
-  const actors = audit
-    .filter((a) => a.action === 'second_approve')
-    .map((a) => String(a.actor_id || ''))
-    .filter(Boolean);
-  return { notes: stepNotesFromEvidenceAudit(audit), actors };
-}
-
-export async function recordWizardSecondApproval(input: {
-  serverPeriodId: string | null;
-  weekStart: string;
-  weekEnd: string;
-  setServerPeriodId: (id: string) => void;
-  note?: string;
-  setActors: (actors: string[]) => void;
-}) {
-  const pid = await ensureWizardPeriodId(input);
-  if (!pid) throw new Error('Period missing');
-  await api.secondApproveFuelPeriod({
-    periodId: pid,
-    note: input.note || undefined,
-  });
-  input.setActors(await refreshSecondApproveActors(pid));
-  toast.success('Second approval recorded for your identity.');
+  return { notes: stepNotesFromEvidenceAudit(audit) };
 }
 
 export async function downloadWizardEvidencePack(input: {
@@ -166,7 +134,6 @@ export async function downloadWizardEvidencePack(input: {
   openDisputeCount: number;
   leakageReviewed: boolean;
   stepNotes: Array<{ step: string; note: string; at: string }>;
-  secondApproverConfirmed: boolean;
 }) {
   try {
     const pid = await ensureWizardPeriodId(input);
@@ -178,7 +145,6 @@ export async function downloadWizardEvidencePack(input: {
         weekEnd: input.weekEnd,
         pack,
         fallbackStrip: input.strip,
-        secondApproverConfirmed: input.secondApproverConfirmed,
       });
       return;
     }
@@ -194,7 +160,6 @@ export async function downloadWizardEvidencePack(input: {
     openDisputeCount: input.openDisputeCount,
     leakageReviewed: input.leakageReviewed,
     stepNotes: input.stepNotes,
-    secondApproverConfirmed: input.secondApproverConfirmed,
   });
 }
 

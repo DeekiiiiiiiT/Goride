@@ -754,30 +754,8 @@ export function FuelReimbursementTable({
                         body={staleAwaitingCount > 0 ? `${staleAwaitingCount} fill${staleAwaitingCount === 1 ? ' has' : 's have'} waited 14 days or more for the statement.` : undefined}
                         actionLabel="Open Awaiting statement"
                         onAction={onOpenAwaitingStatement}
-                    >
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#ffdad6] px-5 py-4 dark:bg-[#450a0a]">
-                        <p className="flex items-center gap-3 text-[17px] font-medium text-[#ba1a1a] dark:text-[#f87171]">
-                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white"><span className="material-symbols-outlined text-[18px] leading-none">credit_card_off</span></span>
-                            {[
-                                splitMismatchTxs.length > 0
-                                    ? `${splitMismatchTxs.length} card and pump mismatch${splitMismatchTxs.length === 1 ? '' : 'es'} need${splitMismatchTxs.length === 1 ? 's' : ''} a pay decision`
-                                    : '',
-                                staleAwaitingCount > 0
-                                    ? `${staleAwaitingCount} fill${staleAwaitingCount === 1 ? ' has' : 's have'} waited 14+ days for the statement`
-                                    : '',
-                            ]
-                                .filter(Boolean)
-                                .join(' · ')}
-                        </p>
-                        <button
-                            type="button"
-                            onClick={onOpenAwaitingStatement}
-                            className="h-11 rounded-xl bg-white px-4 text-[13px] font-medium text-slate-900 shadow-sm ring-1 ring-[#c9c5cd] hover:bg-slate-50"
-                        >
-                            Open Awaiting statement
-                        </button>
-                    </div>
-                    </PhoneAlert>
+                        wide="header"
+                    />
                 ) : null}
 
             {/* The tile above already says when nothing is ready — the list only shows when it has fills. */}
@@ -786,9 +764,8 @@ export function FuelReimbursementTable({
                 <div className="flex flex-wrap items-end justify-between gap-3 max-md:sr-only">
                     <div>
                         <h2 className="text-[17px] font-semibold leading-6 tracking-tight text-slate-900 dark:text-zinc-50">
-                            Ready to approve ({pendingReadyForReview.length})
+                            {pendingReadyForReview.length > 0 ? `Ready to approve (${pendingReadyForReview.length})` : 'Waiting for the station check'}
                         </h2>
-                        <p className="text-[15px] text-slate-500 dark:text-zinc-400">Check each fill, then approve or reject it.</p>
                     </div>
                     {pendingStationHoldCount > 0 && (
                         <div className="flex items-center gap-2 rounded-md border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs text-sky-900">

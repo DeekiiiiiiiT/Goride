@@ -188,7 +188,6 @@ export function EarningsPolicyList({
           <h2 className="text-[22px] font-bold text-[#0b1026] dark:text-slate-50" style={headingFont}>
             Rules
           </h2>
-          <p className="mt-1 text-[14px] text-[#475569] dark:text-slate-400">Tier ladder, quotas, and personal allowance. Add periods and drivers on the Schedule tab.</p>
         </div>
         {!phone ? newPolicy : null}
       </div>

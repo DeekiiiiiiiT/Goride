@@ -56,8 +56,6 @@ const longDay = (d: string) => `${dayLabel(d)} ${d.slice(0, 4)}`;
 type BankRead = {
   statements: BankStatementLike[];
   lines: BankLineLike[];
-  /** Lines marked Not business between from and to, one by one (owner money matching). */
-  notBusiness: Array<{ postedOn: string; amount: number }>;
   truncated: boolean;
 };
 
@@ -67,9 +65,7 @@ function toStatement(u: Row): BankStatementLike {
     accountId: String(u.account_id || ""),
     periodFrom: String(u.period_from).slice(0, 10),
     periodTo: String(u.period_to).slice(0, 10),
-    openingBalance: n(u.opening_balance),
-    closingBalance: n(u.closing_balance),
-    linesTotal: u.lines_total == null ? null : n(u.lines_total),
+    offBy: u.balance_check && u.balance_check !== "off_by" ? 0 : n(u.off_by),
   };
 }
 
@@ -82,8 +78,7 @@ function toStatement(u: Row): BankStatementLike {
 export async function loadBank(orgId: string, from: string, to: string): Promise<BankRead> {
   const { data, error } = await getServiceClient().rpc("svc_fs_bank_summary", { p_org: orgId, p_from: from, p_to: to });
   if (!error && data) {
-    const d = data as { statements?: Row[]; lines?: Row[]; notBusiness?: Row[] };
-    const nb = d.notBusiness || [];
+    const d = data as { statements?: Row[]; lines?: Row[] };
     return {
       statements: (d.statements || []).filter((u) => u.period_from && u.period_to).map(toStatement),
       lines: (d.lines || []).map((l) => ({
@@ -97,8 +92,7 @@ export async function loadBank(orgId: string, from: string, to: string): Promise
         category: l.category ? String(l.category) : null,
         count: n(l.n) || 1,
       })),
-      notBusiness: nb.map((l) => ({ postedOn: String(l.posted_on).slice(0, 10), amount: n(l.amount) })),
-      truncated: nb.length >= 2000,
+      truncated: false,
     };
   }
   if (error && !/svc_fs_bank_summary|PGRST202|does not exist/i.test(`${error.code ?? ""} ${error.message}`)) {
@@ -111,7 +105,7 @@ async function loadBankLines(orgId: string, from: string, to: string): Promise<B
   const sb = getServiceClient();
   const { data: ups, error } = await sb
     .from("fleet_statement_uploads")
-    .select("id, account_id, period_from, period_to, opening_balance, closing_balance")
+    .select("id, account_id, period_from, period_to, balance_check, off_by")
     .eq("organization_id", orgId)
     .lte("period_from", to)
     .order("period_from", { ascending: true })
@@ -125,6 +119,7 @@ async function loadBankLines(orgId: string, from: string, to: string): Promise<B
     .from("fleet_statement_lines")
     .select("upload_id, account_id, posted_on, amount, kind, status, link_type")
     .eq("organization_id", orgId)
+    .neq("status", "not_business")
     .gte("posted_on", lo)
     .lte("posted_on", hi)
     .order("posted_on", { ascending: true })
@@ -139,10 +134,7 @@ async function loadBankLines(orgId: string, from: string, to: string): Promise<B
     status: String(l.status || ""),
     linkType: l.link_type ? String(l.link_type) : null,
   }));
-  const notBusiness = lines
-    .filter((l) => l.status === "not_business" && l.postedOn >= from && l.postedOn <= to)
-    .map((l) => ({ postedOn: l.postedOn, amount: l.amount }));
-  return { statements, lines, notBusiness, truncated: (rows || []).length >= LINE_LIMIT };
+  return { statements, lines, truncated: (rows || []).length >= LINE_LIMIT };
 }
 
 /** Latest balance on each toll tag; null when no tag has one. */
@@ -455,8 +447,6 @@ export type AccountantPack = {
     purchaseDate: string | null;
     purchasePapers: boolean;
   }>;
-  notBusiness: Array<{ postedOn: string; text: string; amount: number; reason: string | null }>;
-  notBusinessTotal: number;
 };
 
 export async function loadAccountantPack(orgId: string, from: string, to: string): Promise<AccountantPack> {
@@ -467,8 +457,6 @@ export async function loadAccountantPack(orgId: string, from: string, to: string
     driverPay: (j.driverPay || []).map((d) => ({ ...d, pay: Number(d.pay) || 0, weeks: Number(d.weeks) || 0 })),
     costs: (j.costs || []).map((x) => ({ ...x, count: Number(x.count) || 0, missingReceipt: Number(x.missingReceipt) || 0, amount: Number(x.amount) || 0 })),
     cars: j.cars || [],
-    notBusiness: (j.notBusiness || []).map((x) => ({ ...x, amount: Number(x.amount) || 0 })),
-    notBusinessTotal: Number(j.notBusinessTotal) || 0,
   };
 }
 
@@ -574,10 +562,6 @@ export function buildStatementsCsv(b: Bundle): string {
         c.addedOn || "", c.purchasePrice || "", c.purchaseDate || "", c.purchasePapers ? "Yes" : "Not uploaded",
       ]);
     }
-    rows.push([]);
-    rows.push(["Accountant's pack", "Not business (left out of the books)", "Day", "Bank line", "Amount", "Why"]);
-    for (const n of a.notBusiness) rows.push(["Accountant's pack", "Not business (left out of the books)", n.postedOn, n.text, n.amount, n.reason || ""]);
-    rows.push(["Accountant's pack", "Not business (left out of the books)", "Total", "", a.notBusinessTotal, ""]);
   }
   return rows.map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
 }
@@ -691,12 +675,6 @@ export async function buildStatementsPdf(b: Bundle): Promise<Uint8Array> {
     d.table(
       [{ label: "Plate", width: 0.9 }, { label: "Car", width: 1.8 }, { label: "Added", width: 0.9 }, { label: "Price", width: 0.8, align: "right" }, { label: "Papers", width: 0.8 }],
       a.cars.map((c) => [c.plate || "", [c.make, c.model, c.year].filter(Boolean).join(" "), c.addedOn || "", c.purchasePrice || "-", c.purchasePapers ? "Yes" : "Missing"]),
-    );
-    d.title("Not business", "Bank lines left out of the books, with the reason given.");
-    d.table(
-      [{ label: "Day", width: 0.8 }, { label: "Bank line", width: 2.2 }, { label: "Why", width: 1.2 }, { label: "Amount", width: 0.9, align: "right" }],
-      [...a.notBusiness.map((n) => [n.postedOn, n.text, n.reason || "", money(n.amount)]), ["Total", "", "", money(a.notBusinessTotal)]],
-      true,
     );
   }
   return await d.finish();

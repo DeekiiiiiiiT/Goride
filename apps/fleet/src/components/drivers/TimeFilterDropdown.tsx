@@ -138,7 +138,6 @@ export function TimeFilterDropdown({ value, onChange, inactive, className }: Tim
       >
         <div className="px-3 pb-2 pt-2">
           <p className="text-[14px] font-semibold text-[var(--rfd-ink)]">Time of day</p>
-          <p className="text-[13px] text-[var(--rfd-muted)]">Only show trips from this part of the day.</p>
         </div>
         <div role="listbox" aria-label="Time of day" className="space-y-0.5">
           {PRESETS.map((preset) => {

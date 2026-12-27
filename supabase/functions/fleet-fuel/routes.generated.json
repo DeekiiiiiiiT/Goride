@@ -1,7 +1,7 @@
 {
   "slug": "fleet-fuel",
-  "generatedAt": "2026-12-26T14:00:20.943Z",
-  "routeCount": 170,
+  "generatedAt": "2026-12-27T00:31:20.816Z",
+  "routeCount": 169,
   "routes": [
     "DELETE ${BASE_PATH}/fuel-cards/:id",
     "DELETE ${BASE_PATH}/fuel-entries/:id",
@@ -139,7 +139,6 @@
     "POST ${BASE}/fuel/periods/:id/materialize",
     "POST ${BASE}/fuel/periods/:id/odometer-chain-review",
     "POST ${BASE}/fuel/periods/:id/reopen",
-    "POST ${BASE}/fuel/periods/:id/second-approve",
     "POST ${BASE}/fuel/periods/:id/stop-to-stop-gap-accept",
     "POST ${BASE}/fuel/periods/:id/stop-to-stop-gap-accept/revoke",
     "POST ${BASE}/fuel/periods/:id/unattributed-review",

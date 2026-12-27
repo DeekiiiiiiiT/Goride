@@ -457,6 +457,10 @@ export async function appendCanonicalFuelExpenseIfEligible(
 ): Promise<void> {
   const ev = buildCanonicalFuelExpenseEvent(entry);
   if (!ev) return;
+  // The automatic gas card update has nobody signed in, so the company comes from the fill
+  // (24 Dec: a J$6,629.50 card fill was saved but never booked). A signed-in person's company still wins.
+  const company = String(entry.organizationId ?? "").trim();
+  if (company) ev.organizationId = company;
   try {
     await appendCanonicalLedgerEvents([ev], c);
   } catch (e) {

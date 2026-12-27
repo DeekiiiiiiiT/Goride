@@ -1,7 +1,7 @@
 /** Statements → Profit & Loss (Stitch Screens 1, 18, 20). */
 import { useState } from 'react';
 import type { UseQueryResult } from '@tanstack/react-query';
-import { CalendarDays, CheckCircle2, ChevronRight, TrendingUp, Wallet, Banknote } from 'lucide-react';
+import { CheckCircle2, ChevronRight, TrendingUp, Wallet, Banknote } from 'lucide-react';
 import { dayLabel, type PnlLine, type PnlSection } from '@roam/finance-core';
 import { CardError, CardSkeleton, Chip, cx, jmd, r, StatTile } from './stLook';
 import { useIsCompact } from '../../ui/use-mobile';
@@ -33,25 +33,12 @@ export function DraftBanner({ status, onNavigate }: { status: StatementStatus; o
     <PhoneAlert
       id="statements-draft"
       tone="warning"
-      title={`Draft · ${text}`}
+      title={`Draft: ${status.state === 'draft' ? `${status.openWeeks.length} ${status.openWeeks.length === 1 ? 'week' : 'weeks'} not closed yet` : 'period not over yet'}`}
+      body={text}
       actionLabel={status.state === 'draft' ? 'Open Week Reconciliation' : undefined}
       onAction={status.state === 'draft' ? () => onNavigate?.('week-reconciliation') : undefined}
-    >
-    <div
-      className={cx(r.warn, 'flex flex-col sm:flex-row sm:items-center justify-between gap-3')}
-      data-testid="statements-draft-banner"
-    >
-      <p className={cx(r.body, r.amber, 'flex items-center gap-2')}>
-        <CalendarDays className="w-4 h-4 shrink-0" />
-        <span><strong>Draft</strong> · {text}</span>
-      </p>
-      {status.state === 'draft' ? (
-        <button type="button" className={r.btn} onClick={() => onNavigate?.('week-reconciliation')}>
-          Open Week Reconciliation
-        </button>
-      ) : null}
-    </div>
-    </PhoneAlert>
+      wide="header"
+    />
   );
 }
 
@@ -307,7 +294,7 @@ export function ProfitLossTab({ query, onNavigate, onOpenNotes }: {
         <StatCard
           label="Profit before depreciation"
           value={jmd(s.beforeDepreciation)}
-          sub="What the Overview shows as profit"
+          sub={null}
           icon={<TrendingUp className="w-4 h-4" />}
           tone="grey"
           draft={draft}

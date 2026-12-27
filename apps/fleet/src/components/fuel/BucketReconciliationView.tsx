@@ -673,7 +673,6 @@ export function BucketReconciliationView({
                 <p className="text-sm text-slate-500 max-w-xs mt-2">
                     No stop-to-stop fills closed in the selected week. Try another week.
                 </p>
-                <p className="text-xs text-slate-400 mt-2">{buckets.length} total bucket{buckets.length !== 1 ? 's' : ''} exist across all time.</p>
             </div>
         );
     }

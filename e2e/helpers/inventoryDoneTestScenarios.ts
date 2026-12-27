@@ -440,7 +440,12 @@ export async function runDoneTest14(page: Page) {
 export async function runDoneTest15(page: Page) {
   await seedInventoryFleetSession(page, INV_DONE_VIEWER_EMAIL);
   await gotoFleetInventory(page);
-  await expect(page.getByText(/Read-only mode/i)).toBeVisible({ timeout: 60_000 });
+  // For information only, so it is behind the bell.
+  const bell = page.getByRole('button', { name: 'Alerts', exact: true });
+  await expect(bell).toBeVisible({ timeout: 60_000 });
+  await bell.click();
+  await expect(page.getByText(/Read-only mode/i)).toBeVisible();
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('button', { name: /^Receive$/i })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^Issue$/i })).toHaveCount(0);
   await saveLiveScreenshot(page, 'inventory_asset_management_states_edge_cases');
@@ -509,7 +514,9 @@ export async function runDoneTest18(page: Page) {
   await seedInventoryFleetSession(page);
   await gotoFleetInventory(page);
   // The nightly line names the failure; snoozing is refused by the server (checked below).
-  await expect(page.getByTestId('nightly-check-line')).toContainText(/do not add up/i, { timeout: 60_000 });
+  await page.getByTestId('page-alert').click({ timeout: 60_000 });
+  await expect(page.getByTestId('page-alert-list')).toContainText(/do not add up/i, { timeout: 60_000 });
+  await page.keyboard.press('Escape');
   const alertId = latestIntegrityAlertId(INV_DONE_ORG);
   expect(alertId).not.toBe('');
   const snooze = await inventoryDoneTestFetch(`/alerts/${alertId}/snooze`, {

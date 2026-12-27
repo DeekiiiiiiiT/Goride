@@ -19,13 +19,16 @@ import { jd } from '../bfLook';
 import { TapCheckbox } from '../../fleet-financials/settlements/settlementsLook';
 import type { SimplePeriod } from '../simple/DateFilter';
 import { PAGE_SIZE, useLines, useSummary } from './bankCardsData';
-import { LinePill, ONE_BY_ONE, SignedMoney, accountKindLabel, accountShort, errText, lineHint, needsOwnLook, rowButtonLabel } from './bcParts';
+import { LinePill, ONE_BY_ONE, SignedMoney, accountShort, errText, lineHint, needsOwnLook, rowButtonLabel } from './bcParts';
 import { BcSheet, BcStep, InfoPanel, LoadError, NumberCard, SelectBox, SkeletonRows, bc, btn, inputCls, labelCls, rowBtn } from './bcLook';
-import { BarIcon, NotOnPhone, PhoneActions, PhoneAlert, PhoneFooter, PhoneSearch, usePhoneFrame } from '../../phone/PhoneFrame';
+import { BarIcon, OnPhone, PhoneActions, PhoneAlert, PhoneFooter, PhoneSearch, usePhoneFrame } from '../../phone/PhoneFrame';
 import { PhoneStats } from '../../phone/PhoneStats';
 import { PhoneRow, PhoneRowCard } from '../PhoneRow';
 
 type Filter = '' | LineStatus;
+
+/** Payments that are not the fleet's are never shown (ones marked before they were removed at once). */
+const KEPT = 'to_review,suggested,linked,recorded,transfer,income';
 
 const FILTERS: Array<[Filter, string]> = [
   ['', 'All'],
@@ -34,7 +37,6 @@ const FILTERS: Array<[Filter, string]> = [
   ['linked', 'Linked'],
   ['recorded', 'Recorded'],
   ['transfer', 'Transfers'],
-  ['not_business', 'Not business'],
   ['income', 'Income'],
 ];
 
@@ -44,7 +46,6 @@ export function TransactionsTab({
   canEdit,
   canRecord,
   onOpenLine,
-  onUpload,
   refreshKey,
   onSelectingChange,
   onSuggested,
@@ -56,7 +57,6 @@ export function TransactionsTab({
   canEdit: boolean;
   canRecord: boolean;
   onOpenLine: (id: string) => void;
-  onUpload: (accountId?: string) => void;
   refreshKey: number;
   /** Phone: true while picking payments (the page hides its Upload pill). */
   onSelectingChange?: (selecting: boolean) => void;
@@ -88,7 +88,7 @@ export function TransactionsTab({
   React.useEffect(() => setPage(0), [period.from, period.to, account, filter, q]);
 
   const summary = useSummary(period.from, period.to, account);
-  const lines = useLines({ from: period.from, to: period.to, status: filter, account, q, page });
+  const lines = useLines({ from: period.from, to: period.to, status: filter || KEPT, account, q, page });
   React.useEffect(() => {
     if (refreshKey) {
       void summary.refetch();
@@ -99,7 +99,8 @@ export function TransactionsTab({
 
   const s = summary.data;
   const counts = s?.counts;
-  const total = filter ? counts?.[filter] ?? 0 : s?.total ?? 0;
+  const all = s ? s.total - (s.counts.not_business || 0) : undefined;
+  const total = filter ? counts?.[filter] ?? 0 : all ?? 0;
   const items = lines.data || [];
   const byId = new Map(accounts.map((a) => [a.id, a]));
   const suggestedCount = counts?.suggested ?? 0;
@@ -152,6 +153,8 @@ export function TransactionsTab({
 
   return (
     <div className="space-y-6">
+      {/* On a bigger screen these two are the To review card and a filter in the row. */}
+      <OnPhone>
       {waitedLong ? (
         <PhoneAlert
           id="bank-old-payments"
@@ -170,36 +173,7 @@ export function TransactionsTab({
           onAction={notSeen.open}
         />
       ) : null}
-      {/* Account cards: slide sideways on a tablet, a grid on desktop. On a phone they are the Accounts tab. */}
-      <NotOnPhone>
-      <section
-        className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-8 sm:px-8 lg:mx-0 lg:grid lg:grid-cols-3 lg:gap-4 lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden"
-        aria-label="Your accounts"
-      >
-        {accounts
-          .filter((a) => a.isActive)
-          .map((a) => (
-            <article key={a.id} className={cn(bc.card, 'flex w-[260px] shrink-0 flex-col gap-3 p-4 lg:w-auto lg:flex-row lg:items-center lg:justify-between')}>
-              <div className="min-w-0">
-                <p className={cn('truncate text-[15px] font-semibold', bc.ink)}>{a.nickname}</p>
-                <p className={cn(bc.small, bc.muted)}>
-                  {accountKindLabel(a)}
-                  {a.last4 ? ` · ••${a.last4}` : ''}
-                </p>
-                <p className={cn(bc.small, bc.muted, 'mt-1')}>
-                  {a.statementUpTo ? `Statement up to ${dayLabel(a.statementUpTo)}` : 'No statement yet'}
-                </p>
-              </div>
-              {canEdit ? (
-                <button type="button" className={cn(btn.secondary, '!h-11 w-full shrink-0 !text-[14px] lg:w-auto')} onClick={() => onUpload(a.id)}>
-                  Upload
-                </button>
-              ) : null}
-            </article>
-          ))}
-      </section>
-      </NotOnPhone>
-
+      </OnPhone>
       {/* Number cards: one slim card on a phone, 3 on a tablet, 4 on desktop (Suggested + Accept all; elsewhere that's in the ⋯ sheet). */}
       <PhoneStats
         items={[
@@ -215,7 +189,6 @@ export function TransactionsTab({
           label="Money in"
           icon={<ArrowDownLeft className="h-5 w-5" />}
           value={s ? jd(s.moneyIn) : null}
-          hint={s ? `${s.payoutCount} platform payout${s.payoutCount === 1 ? '' : 's'}` : ''}
           loading={summary.isLoading}
           error={summary.isError}
           onRetry={() => void summary.refetch()}
@@ -225,7 +198,6 @@ export function TransactionsTab({
           label="Money out"
           icon={<ArrowUpRight className="h-5 w-5" />}
           value={s ? jd(s.moneyOut) : null}
-          hint={s ? `Spending on ${s.accountsWithSpending} account${s.accountsWithSpending === 1 ? '' : 's'}, transfers left out` : ''}
           loading={summary.isLoading}
           error={summary.isError}
           onRetry={() => void summary.refetch()}
@@ -238,7 +210,7 @@ export function TransactionsTab({
           valueClass={bc.indigo}
           hint={
             s
-              ? `${jd(s.toReviewAmount)} not in your books yet${
+              ? `${jd(s.toReviewAmount)} not in your books${
                   s.openAge?.over90
                     ? ` · ${s.openAge.over90} over 90 days old`
                     : s.openAge?.over60
@@ -259,7 +231,6 @@ export function TransactionsTab({
           label="Suggested"
           icon={<Sparkles className="h-5 w-5" />}
           value={counts ? String(suggestedCount) : null}
-          hint="Roam knows what these are"
           loading={summary.isLoading}
           error={summary.isError}
           onRetry={() => void summary.refetch()}
@@ -332,15 +303,9 @@ export function TransactionsTab({
               </button>
             ) : null}
           </div>
-          {notSeen ? (
-            <button type="button" className={cn(btn.secondary, 'w-full sm:w-auto')} onClick={notSeen.open} data-testid="bc-not-seen-open">
-              <SearchX className="h-[18px] w-[18px] text-[#b45309] dark:text-amber-300" aria-hidden />
-              {notSeen.label}
-            </button>
-          ) : null}
           <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-8 sm:px-8 lg:mx-0 lg:px-0 [&::-webkit-scrollbar]:hidden" role="group" aria-label="Show">
             {FILTERS.map(([id, label]) => {
-              const n = id ? counts?.[id] : s?.total;
+              const n = id ? counts?.[id] : all;
               if (id === 'income' && !n) return null;
               const on = filter === id;
               return (
@@ -361,6 +326,19 @@ export function TransactionsTab({
                 </button>
               );
             })}
+            {notSeen ? (
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                onClick={notSeen.open}
+                data-testid="bc-not-seen-open"
+                className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border border-[#fde68a] bg-[#fffbeb] px-4 text-[14px] font-semibold text-[#92400e] transition hover:bg-[#fef3c7] active:scale-95 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
+              >
+                <SearchX className="h-4 w-4" aria-hidden />
+                Not seen in the bank
+                {notSeen.count ? <span className="ml-0.5 tabular-nums opacity-80">{notSeen.count}</span> : null}
+              </button>
+            ) : null}
           </div>
         </div>
 
@@ -470,7 +448,7 @@ export function TransactionsTab({
           filter={filter}
           account={account}
           counts={counts}
-          all={s?.total}
+          all={all}
           onClose={() => setFiltersOpen(false)}
           onApply={(f, a) => {
             setFilter(f);
@@ -801,7 +779,7 @@ function BulkBar({
   onDone: () => void;
 }) {
   const [busy, setBusy] = React.useState(false);
-  const [askReason, setAskReason] = React.useState(false);
+  const [askRemove, setAskRemove] = React.useState(false);
   const open = picked.filter(isOpen);
   const moneyIn = open.filter((l) => l.amount > 0);
   const gas = open.filter((l) => l.looksLikeGasTopup);
@@ -864,7 +842,7 @@ function BulkBar({
             Gas card top-up ({gas.length})
           </button>
         ) : null}
-        <button type="button" className={barBtn} disabled={busy || !open.length} onClick={() => setAskReason(true)}>
+        <button type="button" className={barBtn} disabled={busy || !open.length} onClick={() => setAskRemove(true)}>
           Not business ({open.length})
         </button>
         <button
@@ -890,14 +868,14 @@ function BulkBar({
         </button>
       </div>
 
-      {askReason ? (
-        <ReasonDialog
+      {askRemove ? (
+        <RemoveDialog
           count={open.length}
           busy={busy}
-          onClose={() => setAskReason(false)}
-          onSave={(reason) => {
-            setAskReason(false);
-            void go(open, (l) => bankCardsService.ignore(l.id, reason), 'marked not business');
+          onClose={() => setAskRemove(false)}
+          onSave={() => {
+            setAskRemove(false);
+            void go(open, (l) => bankCardsService.ignore(l.id), 'removed');
           }}
         />
       ) : null}
@@ -906,7 +884,7 @@ function BulkBar({
   );
 }
 
-function ReasonDialog({
+function RemoveDialog({
   count,
   busy,
   onClose,
@@ -915,36 +893,22 @@ function ReasonDialog({
   count: number;
   busy: boolean;
   onClose: () => void;
-  onSave: (reason: string) => void;
+  onSave: () => void;
 }) {
-  const [reason, setReason] = React.useState('');
-  const ok = reason.trim().length >= 3;
   return (
     <BcSheet
       onClose={onClose}
       busy={busy}
       title={`${count} payment${count === 1 ? '' : 's'} not business`}
-      description="They stay out of your books. Say why once, for all of them."
+      description={`${count === 1 ? 'It is' : 'They are'} removed from Roam. To see ${count === 1 ? 'it' : 'them'} again, upload the statement again.`}
       footer={
         <>
           <button type="button" className={btn.secondary} onClick={onClose} disabled={busy}>Cancel</button>
-          <button type="button" className={btn.primary} disabled={busy || !ok} onClick={() => onSave(reason.trim())}>
-            Mark {count} not business
+          <button type="button" className={btn.primary} disabled={busy} onClick={onSave}>
+            Remove {count}
           </button>
         </>
       }
-    >
-      <label htmlFor="bc-bulk-reason-input" className={labelCls}>Why</label>
-      <input
-        id="bc-bulk-reason-input"
-        autoFocus
-        value={reason}
-        onChange={(e) => setReason(e.target.value)}
-        onKeyDown={(e) => e.key === 'Enter' && ok && onSave(reason.trim())}
-        placeholder="e.g. personal transfer"
-        className={inputCls}
-      />
-      {!ok ? <p className={cn(bc.small, bc.muted, 'mt-2')}>A few words, at least 3 letters.</p> : null}
-    </BcSheet>
+    />
   );
 }

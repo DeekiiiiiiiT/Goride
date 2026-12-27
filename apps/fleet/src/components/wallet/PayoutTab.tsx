@@ -125,7 +125,6 @@ export function PayoutTab() {
       <WalletNote>Roam will deposit period payouts here once org payout is live. Deposits are not enabled yet.</WalletNote>
 
       <div className="flex flex-col gap-3 max-md:empty:hidden md:flex-row md:items-center md:justify-between">
-        {!phone ? <p className="text-[15px] text-[#475569] dark:text-slate-400">Bank accounts for Roam period deposits (JMD).</p> : null}
         <PhoneFooter>
         <button type="button" className={cn(btn.primary, phone && 'w-full')} onClick={openAdd} data-testid="add-bank">
           <Plus className="h-4 w-4" aria-hidden />

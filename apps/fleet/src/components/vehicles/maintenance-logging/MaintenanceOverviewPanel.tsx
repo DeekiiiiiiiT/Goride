@@ -351,10 +351,6 @@ export function MaintenanceOverviewPanel({
               <h2 className="text-[22px] font-bold text-[#0b1026] dark:text-slate-50" style={headingFont}>
                 All vehicles
               </h2>
-              <MChip tone="neutral">
-                {items.length} car{items.length === 1 ? "" : "s"}
-              </MChip>
-              <span className="text-[13px] text-[#64748b]">Sorted by urgency</span>
             </div>
             {searchBox}
           </div>
@@ -501,11 +497,7 @@ export function MaintenanceOverviewPanel({
       )}
 
       {onGoToVehicles && !phone ? (
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <span className="flex items-center gap-2 text-[13px] text-[#475569] dark:text-slate-400">
-            <span aria-hidden className="h-2 w-2 rounded-full bg-[#059669]" />
-            Fleet register in step with Vehicles
-          </span>
+        <div className="flex justify-end">
           <button type="button" className={cn(btn.secondary, "max-sm:w-full")} onClick={onGoToVehicles}>
             Go to Vehicles
             <ChevronRight className="h-4 w-4" aria-hidden />

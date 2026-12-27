@@ -1,10 +1,9 @@
 /** "T-Tag pulled up to …" strip with the (i) tip. Phone: behind the bell and the screen's name. */
 import React, { useState } from 'react';
-import { Info, RefreshCw } from 'lucide-react';
+import { Info } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '../../ui/popover';
 import { cn } from '../../ui/utils';
 import { PhoneAlert, PhoneHelp } from '../../phone/PhoneFrame';
-import { btn } from '../tollLook';
 import type { TtagPullController } from './useTtagPull';
 import { statusSentence, TTAG_INFO_TIP } from './ttagPullFormat';
 
@@ -43,39 +42,21 @@ export function TtagStatusStrip({ ctl, phone }: { ctl: TtagPullController; phone
       </>
     ) : null;
   }
+  if (ctl.statusError) return <PhoneAlert id="ttag-status" wide="header" tone="warning" title="Couldn't load T-Tag status" actionLabel="Try again" onAction={() => void ctl.loadStatus()} />;
+  // One quiet line under the page's title: how far the tag account is pulled.
   return (
-    <div
-      role="status"
-      aria-busy={loading || undefined}
-      className={cn(
-        'flex items-center gap-3 border border-[#eef0f6] bg-white shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] dark:border-slate-800 dark:bg-slate-900',
-        'rounded-[24px] px-6 py-4',
-      )}
-    >
-      <span aria-hidden className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#e0e7ff] text-[#4f46e5]">
-        <RefreshCw className="h-4 w-4" />
-      </span>
-      <div className={cn('min-w-0 flex-1 text-[15px] text-[#0b1026] dark:text-slate-100')}>
-        {loading ? (
-          <span aria-label="Loading T-Tag status" className="block h-4 w-[320px] max-w-full animate-pulse rounded-full bg-[#e9ecf5] dark:bg-slate-800" />
-        ) : ctl.statusError ? (
-          <span className="flex flex-wrap items-center gap-3">
-            Couldn&apos;t load T-Tag status
-            <button type="button" className={cn(btn.secondary, 'h-11 md:h-11')} onClick={() => void ctl.loadStatus()}>Try again</button>
-          </span>
-        ) : sentence ? (
-          <>
+    <div role="status" aria-busy={loading || undefined} className="flex min-h-11 items-center gap-1 text-[15px] text-[#475569] dark:text-slate-300">
+      {loading ? (
+        <span aria-label="Loading T-Tag status" className="block h-4 w-[240px] max-w-full animate-pulse rounded-full bg-[#e9ecf5] dark:bg-slate-800" />
+      ) : sentence ? (
+        <>
+          <span>
             {sentence.lead}
-            {sentence.ready ? (
-              <>
-                {' '}
-                <strong className="font-semibold text-[#4f46e5] dark:text-indigo-300">Last week is ready to pull.</strong>
-              </>
-            ) : null}
-          </>
-        ) : null}
-      </div>
-      <TtagInfoButton />
+            {sentence.ready ? <strong className="font-semibold text-[#4f46e5] dark:text-indigo-300"> Last week is ready to pull.</strong> : null}
+          </span>
+          <TtagInfoButton />
+        </>
+      ) : null}
     </div>
   );
 }

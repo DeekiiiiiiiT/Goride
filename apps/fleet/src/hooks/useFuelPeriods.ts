@@ -93,7 +93,6 @@ export function useFuelPeriodMutations() {
       idempotencyKey: string;
       snapshots?: any[];
       totalSpend?: number;
-      secondApproverThreshold?: number;
     }) => api.enqueueFuelPeriodFinalize(args),
     onSuccess: invalidate,
   });

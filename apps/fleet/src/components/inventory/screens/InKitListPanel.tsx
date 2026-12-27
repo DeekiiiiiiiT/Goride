@@ -75,9 +75,6 @@ export function InKitListPanel() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm">
         <div className="flex flex-col gap-1 max-md:hidden">
           <h2 className="font-headline-md text-headline-md text-on-surface">Your kits</h2>
-          <p className="text-[14px] text-on-surface-variant">
-            Make a kit, add items from your stock, then pick it for each car below.
-          </p>
         </div>
         {!shell.readOnly && !creating ? (
           <button

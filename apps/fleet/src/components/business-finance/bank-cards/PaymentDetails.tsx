@@ -6,11 +6,12 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { CheckCircle2, Eye, Landmark, Lock } from 'lucide-react';
+import { CheckCircle2, Eye, Lock } from 'lucide-react';
 import { BankCardsError, bankCardsService, type MoneyAccount, type PayAccount } from '../../../services/bankCardsService';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { supabase } from '../../../utils/supabase/client';
 import { useAuth } from '../../auth/AuthContext';
+import { PhoneAlert } from '../../phone/PhoneFrame';
 import { cn } from '../../ui/utils';
 import { useIsMobile } from '../../ui/use-mobile';
 import { DiscardChangesPopup } from '../bfLook';
@@ -347,19 +348,20 @@ export function PaymentDetails({ account, onClose, onSaved }: { account: MoneyAc
   );
 }
 
-/** Over the accounts until drivers can see one. The owner can fix it from here. */
+/** An alert until drivers can see one. The owner can fix it from here. */
 export function NoPayAccount({ accounts, onOpen, onAdd }: { accounts: MoneyAccount[]; onOpen: (a: MoneyAccount) => void; onAdd: () => void }) {
   const { can } = usePermissions();
   if (!can('settings.edit') || accounts.some((a) => a.driversPayHere)) return null;
   const bank = accounts.filter((a) => a.kind === 'bank' && a.isActive);
   const first = bank.find((a) => a.detailsSet) ?? bank[0];
   return (
-    <div className="flex flex-col gap-3 rounded-[20px] bg-[#fef3c7] p-4 text-[#78350f] sm:flex-row sm:items-center dark:bg-amber-950/40 dark:text-amber-100" data-testid="no-pay-account">
-      <Landmark className="h-5 w-5 shrink-0 max-sm:hidden" aria-hidden />
-      <p className="min-w-0 flex-1 text-[15px] font-semibold">Drivers can't see where to send money yet</p>
-      <button type="button" className={cn(btn.secondary, '!h-12 max-sm:w-full')} onClick={() => (first ? onOpen(first) : onAdd())}>
-        {first ? 'Add payment details' : 'Add a bank account'}
-      </button>
-    </div>
+    <PhoneAlert
+      id="no-pay-account"
+      wide="header"
+      tone="warning"
+      title="Drivers can't see where to send money"
+      actionLabel={first ? 'Add payment details' : 'Add a bank account'}
+      onAction={() => (first ? onOpen(first) : onAdd())}
+    />
   );
 }

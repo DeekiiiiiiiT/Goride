@@ -231,6 +231,8 @@ export type StatementPreview = {
   periodTo: string;
   lineCount: number;
   skipped: number;
+  /** Payments in this file that were marked Not business before. */
+  leftOut?: number;
   moneyIn: number;
   moneyOut: number;
   openingBalance: number | null;
@@ -242,7 +244,6 @@ export type StatementPreview = {
 export type StatementUpload = {
   id: string;
   accountId: string;
-  fileUrl: string | null;
   fileName: string;
   format: string;
   periodFrom: string | null;
@@ -251,8 +252,9 @@ export type StatementUpload = {
   offBy: number;
   lineCount: number;
   linesSkipped: number;
-  moneyIn: number;
-  moneyOut: number;
+  /** Added up from the payments kept for the fleet. Missing until the server that adds them is live. */
+  fleetIn?: number;
+  fleetOut?: number;
   uploadedBy: string | null;
   uploadedAt: string;
 };
@@ -282,7 +284,6 @@ export type SaveStatementBody = {
   accountId: string;
   fileName: string;
   fileSha256: string;
-  fileUrl?: string | null;
   format: string;
   periodFrom: string | null;
   periodTo: string | null;
@@ -291,6 +292,8 @@ export type SaveStatementBody = {
   lines: Array<{ postedOn: string; description: string; amount: number; runningBalance: number | null }>;
   dryRun?: boolean;
   saveAnyway?: boolean;
+  /** Bring back the payments of this file that were left out before. */
+  includeLeftOut?: boolean;
 };
 
 export class BankCardsError extends Error {
@@ -369,8 +372,9 @@ export const bankCardsService = {
     post<{ success: true }>(`/lines/${encodeURIComponent(id)}/link`, { linkType, linkId, ...(diff || {}) }),
   transfer: (id: string, remember = false, otherAccountId?: string | null) =>
     post<{ success: true; alsoChanged: number }>(`/lines/${encodeURIComponent(id)}/transfer`, { remember, otherAccountId: otherAccountId || null }),
-  ignore: (id: string, reason: string, remember = false) =>
-    post<{ success: true; alsoChanged: number }>(`/lines/${encodeURIComponent(id)}/ignore`, { reason, remember }),
+  /** Not for the fleet: the payment is removed from Roam. */
+  ignore: (id: string, remember = false) =>
+    post<{ success: true; alsoChanged: number }>(`/lines/${encodeURIComponent(id)}/ignore`, { reason: 'Not business', remember }),
   gasTopup: (id: string) =>
     post<{ success: true; created: boolean; topupId: string }>(`/lines/${encodeURIComponent(id)}/gas-topup`, {}),
   income: (id: string) => post<{ success: true }>(`/lines/${encodeURIComponent(id)}/income`, {}),

@@ -255,9 +255,9 @@ export function In6VehicleKits() {
             </div>
 
             {!readOnly ? (
-              <p className="rounded-[16px] border border-[#e2e0ff] bg-[rgba(226,223,255,0.3)] px-4 py-3 text-[14px] text-on-surface flex items-center gap-3">
+              <p className="text-[14px] text-on-surface-variant flex items-center gap-2">
                 <span aria-hidden="true" className="material-symbols-outlined text-[20px] text-[#4f46e5]">info</span>
-                Tap any Missing or Short cell to issue that item for that car. Fuel card and toll tag cells open their own page.
+                Tap Missing or Short to issue the item
               </p>
             ) : null}
 

@@ -2,7 +2,7 @@ import React from "react";
 import { ChevronRight, Loader2, RefreshCw, SearchX } from "lucide-react";
 import { cn } from "../../ui/utils";
 import { btn, headingFont } from "../../settings/settingsLook";
-import { PhoneFooter, PhoneTitle } from '../../phone/PhoneFrame';
+import { PageAlerts, PhoneFooter, PhoneTitle } from '../../phone/PhoneFrame';
 import "./maintLook.css";
 
 /**
@@ -146,21 +146,23 @@ export function StatCard({
 }
 
 /** Page header: title + one quiet line on the left, buttons on the right. */
-export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: React.ReactNode }) {
+export function PageHeader({ title, actions }: { title: string; actions?: React.ReactNode }) {
   // Phone: the name is in the top bar and the buttons are fixed at the bottom.
   return (
-    <div className="flex flex-col gap-4 max-md:hidden lg:flex-row lg:items-start lg:justify-between">
+    <div className="flex flex-col gap-4 max-md:hidden md:flex-row md:items-center md:justify-between">
       <div className="min-w-0">
         <h1 className="text-[32px] font-extrabold leading-10 tracking-[-0.02em] text-[#0b1026] dark:text-slate-50 md:text-[36px] md:leading-[44px]" style={headingFont}>
           {title}
         </h1>
-        {subtitle ? <p className="mt-1 text-[15px] leading-[22px] text-[#475569] dark:text-slate-400">{subtitle}</p> : null}
       </div>
-      {actions ? (
-        <PhoneFooter>
-          <div className="grid grid-cols-2 gap-3 md:flex md:shrink-0">{actions}</div>
-        </PhoneFooter>
-      ) : null}
+      <div className="flex min-w-0 items-center gap-3 md:flex-1 md:justify-end">
+        <PageAlerts />
+        {actions ? (
+          <PhoneFooter>
+            <div className="grid grid-cols-2 gap-3 md:flex md:shrink-0">{actions}</div>
+          </PhoneFooter>
+        ) : null}
+      </div>
     </div>
   );
 }
