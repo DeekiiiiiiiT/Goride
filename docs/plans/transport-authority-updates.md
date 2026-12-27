@@ -255,18 +255,18 @@ Checked against the code and the notices. All 16 points were right except one pa
 
 ## The missing places (27 Dec 2026)
 
-558 names on the Authority's lists weren't on our town list. `20261227201443_plug_small_places.sql` settles 343 of them:
+558 names on the Authority's lists weren't on our town list. `20261227201443_plug_small_places.sql` settles 356 of them:
 
 - **235 new small places** (housing schemes, districts, malls). A small place is level 4 in `geo.boundaries`: a name and one point inside one of the 775 communities, with no border. Roam Plug's search and Go, Pin a stand, uploaded files and this check read levels 3 and 4. Stations, borders and the map pages read 0 to 3.
 - **The rest are other spellings** of towns we have ("Cross Road", "Savanna La Mar"), kept per parish in `geo.town_name`.
 - **Where the points come from:** OpenStreetMap, 27 Dec 2026. Each was checked against the distance printed in the notices: 196 agree, 39 have no distance to check. Any that didn't fit were left out.
 - **Two routes moved:** Prospect to Linstead and Orange Hill to Browns Town were on a place of the same name in another parish.
 
-**After it:** 504 new routes to add instead of 124, 329 with a price, 37 of them from Spanish Town.
+**After it:** about 560 new routes to add instead of 124, about 333 with a price, 37 of them from Spanish Town.
 
 **Left for the owner**
 
-1. "Kingston" (13 parishes, 54 trips): which part it means. The notices' distances don't settle it.
+1. Done: "Kingston" alone (54 trips) means Downtown, the owner's choice on 27 Dec. It can be changed later.
 2. Springfield to Montego Bay (16 km) and Pleasant Hill to Port Antonio (4 km) are on the wrong Springfield and Pleasant Hill. Keep them unpublished.
 3. 201 places we couldn't find, or found in two spots. They stay under **Places to add**:
    - St. Catherine (49): Polly Ground, Bannister, Giblatore, Kentish, Mount View Estate, Avairy, Avon Park, Banbury, Bayside, Bellfield, Bois Content, Bungo Town, Cherry, Claremont, Content, Crescent District, Cromarty Grove, Dam Head, Dover, Frazers Content, Grant Land, Hommily, Innswood Village, Jew Pen, Jews Pen, John Crow Spring, Mandela Highway, Marlie Hill, Moreland, Mount Pleasant, Mount Rosser, New Causeway Fishing Village, New Works, Nutshell, Orangefield, Pusey, Queens Hill (Old Works), Red Ground, Seville Meadows 1, Seville Meadows 2, Seville Meadows 3 (Spanish Village), Simon/kensington Village, St. John's Heights, Tredegar Park, Vineyards, Waterloo Gardens, West Queens Park, White House, York Street

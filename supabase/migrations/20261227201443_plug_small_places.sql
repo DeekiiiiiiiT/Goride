@@ -371,7 +371,7 @@ select v.pcode, 4, v.parent, v.name, v.slug, v.lat, v.lng from (values
   ('JM14P013', 'JM141404', 'Cave Mountain', 'cave-mountain', 18.21022::float8, -78.04709::float8)
 ) v (pcode, parent, name, slug, lat, lng) join geo.boundaries p on p.pcode = v.parent on conflict (pcode) do nothing;
 
--- 3. What the Transport Authority calls them, parish by parish. A choice a person already made stays --------------------
+-- 3. What the Transport Authority calls them, parish by parish. A choice a person already made stays. "Kingston" alone is Downtown: the owner's choice, 27 Dec --------------------
 insert into geo.town_name (country, area, spelling, key, pcode)
 select 'JM', v.area, v.spelling, v.key, v.pcode from (values
   ('saintcatherine', 'Portmore Mall', 'portmoremall', 'JM08P025'),
@@ -719,7 +719,20 @@ select 'JM', v.area, v.spelling, v.key, v.pcode from (values
   ('saintcatherine', 'Kingsweston', 'kingsweston', 'JM06P012'),
   ('kingstonandsaintandrew', 'Kingsweston', 'kingsweston', 'JM06P012'),
   ('kingstonandsaintandrew', 'Winward Road', 'winwardroad', 'JM03P003'),
-  ('saintann', 'Beverley/mount Ararat', 'beverleymountararat', 'JM07P008')
+  ('saintann', 'Beverley/mount Ararat', 'beverleymountararat', 'JM07P008'),
+  ('saintcatherine', 'Kingston', 'kingston', 'JM030102'),
+  ('clarendon', 'Kingston', 'kingston', 'JM030102'),
+  ('hanover', 'Kingston', 'kingston', 'JM030102'),
+  ('kingstonandsaintandrew', 'Kingston', 'kingston', 'JM030102'),
+  ('manchester', 'Kingston', 'kingston', 'JM030102'),
+  ('portland', 'Kingston', 'kingston', 'JM030102'),
+  ('saintann', 'Kingston', 'kingston', 'JM030102'),
+  ('saintelizabeth', 'Kingston', 'kingston', 'JM030102'),
+  ('saintelizabeth', 'Kingtston', 'kingtston', 'JM030102'),
+  ('saintjames', 'Kingston', 'kingston', 'JM030102'),
+  ('saintthomas', 'Kingston', 'kingston', 'JM030102'),
+  ('trelawny', 'Kingston', 'kingston', 'JM030102'),
+  ('westmoreland', 'Kingston', 'kingston', 'JM030102')
 ) v (area, spelling, key, pcode) join geo.boundaries b on b.pcode = v.pcode on conflict (country, area, key) do nothing;
 
 -- 4. Two routes were on the wrong place of the same name: their fares are for 9.5 km and 2.6 km, not 33 and 29. Neither is public.
