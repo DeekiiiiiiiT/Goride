@@ -95,9 +95,9 @@ function useNow() {
 /** Everything they asked for. While something is open it asks again by itself, so the shop's answer just appears. */
 function useHolds() {
   const mine = useMine<{ rows: Hold[] }>('/holds', 'holds'); const now = useNow(); const rows = mine.data?.rows; const { again } = mine; const old = mine.saved != null;
-  const every = rows?.some((h) => stateNow(h, now, old) === 'waiting') ? 15_000 : rows?.some((h) => h.state === 'held') ? 60_000 : 0;
-  const look = useCallback(() => { if (document.visibilityState === 'visible' && navigator.onLine) again(); }, [again]);
-  useEffect(() => { document.addEventListener('visibilitychange', look); const t = every ? window.setInterval(look, every) : 0; return () => { document.removeEventListener('visibilitychange', look); window.clearInterval(t); }; }, [every, look]);
+  const every = rows?.some((h) => h.state === 'waiting') ? 15_000 : rows?.some((h) => h.state === 'held') ? 60_000 : 0;
+  const look = useCallback(() => { if (document.visibilityState === 'visible') again(); }, [again]);
+  useEffect(() => { document.addEventListener('visibilitychange', look); window.addEventListener('offline', look); const t = every ? window.setInterval(look, every) : 0; return () => { document.removeEventListener('visibilitychange', look); window.removeEventListener('offline', look); window.clearInterval(t); }; }, [every, look]);
   return { ...mine, rows, now, old };
 }
 const NoSignal = ({ saved }: { saved: number | null }) => (saved ? <Round icon="cloud_off" label="No signal" onClick={() => toast(`No signal. Saved ${agoLabel(saved)}`)} /> : null);
@@ -108,8 +108,8 @@ function OneHold({ id }: { id: string }) {
   const navigate = useNavigate(); const { fix, driving } = useRoad(); const { cutOff } = useAuth(); const mine = useHolds(); const sheet = useSheet<'cancel'>(); const [busy, setBusy] = useState(false); const [key] = useState(() => crypto.randomUUID());
   const h = mine.rows?.find((x) => x.id === id); const pack = usePackOf(h?.shop.country);
   const bar = { name: 'hold', back: '/me/holds', ready: Boolean(mine.rows || mine.failed || mine.out) };
-  if (!h) return <Screen {...bar} title="Your hold">{mine.out ? <NeedsAccount at={`/me/holds/${id}`} title="Sign in to see your hold" icon="receipt_long" /> : mine.failed ? <Failed title="Couldn't load your hold" again={mine.again} /> : !mine.rows ? <Waiting rows={2} tall={180} label="Loading your hold" /> : <Say icon="search_off" title="We couldn't find that hold"><Btn kind="second" onClick={() => navigate('/me/holds', { replace: true })}>My holds</Btn></Say>}</Screen>;
-  const { shop } = h; const state = stateNow(h, mine.now, mine.old); const live = isOpen(state); const call = telLink(shop.phone, pack); const chat = whatsappLink(shop.whatsapp, pack); const open = openLine(shop.hours, shop.timeZone, mine.now);
+  if (!h) return <Screen {...bar} title="Your hold">{mine.out ? <NeedsAccount at={`/me/holds/${id}`} title="Sign in to see your hold" icon="receipt_long" /> : mine.failed || mine.old ? <Failed title="Couldn't load your hold" again={mine.again} /> : !mine.rows ? <Waiting rows={2} tall={180} label="Loading your hold" /> : <Say icon="search_off" title="We couldn't find that hold"><Btn kind="second" onClick={() => navigate('/me/holds', { replace: true })}>My holds</Btn></Say>}</Screen>;
+  const { shop } = h; const state = stateNow(h, mine.now); const live = isOpen(state); const call = telLink(shop.phone, pack); const chat = whatsappLink(shop.whatsapp, pack); const open = openLine(shop.hours, shop.timeZone, mine.now);
   const others = state === 'no' || state === 'let_go' || state === 'shop_left' || state === 'no_answer';
   const small = state === 'waiting' ? (mine.old ? 'No signal to see their answer' : `${minutesLeft(h, mine.now)} min left to answer`) : state === 'held' ? `Until ${untilWords(h, mine.now)}` : state === 'no' && h.reason ? REASON[h.reason] : state === 'ran_out' ? 'Call to see if they still have it' : state === 'no_answer' ? 'Try calling them' : dayMonth(h.at);
   const cancel = async () => {
@@ -147,7 +147,7 @@ function OneHold({ id }: { id: string }) {
 }
 
 export function MyHoldsScreen() {
-  const navigate = useNavigate(); const mine = useHolds(); const all = mine.rows?.map((h) => ({ h, state: stateNow(h, mine.now, mine.old) }));
+  const navigate = useNavigate(); const mine = useHolds(); const all = mine.rows?.map((h) => ({ h, state: stateNow(h, mine.now) }));
   const now = all?.filter((x) => isOpen(x.state)) || [], before = all?.filter((x) => !isOpen(x.state)) || []; const [shown, setShown] = useState(20);
   const open = (h: Hold) => navigate(`/me/holds/${h.id}`);
   return (

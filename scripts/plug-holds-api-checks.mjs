@@ -9,7 +9,8 @@ import { spawn, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DB_CONTAINER, LOCAL_API_URL, SLOT, localSql } from './lib/testcopyLocal.mjs';
+import { DB_CONTAINER, LOCAL_API_URL, SLOT, localSql, countsWatch } from './lib/testcopyLocal.mjs';
+const offNow = countsWatch();
 import { guardSlot } from './lib/testcopySlots.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -181,7 +182,7 @@ try {
     (await fetch(`${LOCAL_API_URL}/rest/v1/${path}`, { method: body ? 'POST' : 'GET', headers: { apikey: ANON, Authorization: `Bearer ${ann.token}`, 'Accept-Profile': 'partners', 'Content-Profile': 'partners', 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) })).status));
   check('s33: going around the server: refused', direct.every((s) => [401, 403, 404, 406].includes(s)), direct);
   check('s34: no name or phone in alerts, requests or emails', localSql(`select count(*) from (select row_to_json(n)::text t from partners.ask_notice n union all select row_to_json(r)::text from partners.request_log r union all select row_to_json(x)::text from explorer.notification x) z where t ilike '%apitest%' or t like '%5550142%'`) === '0');
-  check('every count equals its moves', localSql('select count(*) from partners.check_on_hand()') === '0');
+  check('every count equals its moves', offNow().length === 0, offNow().join(', '));
 } finally {
   localSql(`
     update partners.business set status = 'closed', closed_at = now() - interval '13 months', cleanup_started_at = now() where id in (${q(B)}, ${q(B2)});

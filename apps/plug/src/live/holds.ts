@@ -19,9 +19,8 @@ export const TITLE: Record<HoldState, string> = {
 export const SHORT: Record<Exclude<HoldState, 'waiting' | 'held'>, [icon: string, words: string]> = { no: ['close', 'They said no'], no_answer: ['schedule', 'No answer'], shop_left: ['close', 'Ended'], cancelled: ['close', 'Cancelled'], let_go: ['close', 'Let go'], picked_up: ['check', 'Picked up'], ran_out: ['schedule', 'Ran out'] };
 export const isOpen = (state: HoldState) => state === 'waiting' || state === 'held';
 
-/** The state by the clock now: 30 minutes or an end can pass while the page is open. A copy from before a lost signal can't know what the shop said since. */
-export function stateNow(h: Pick<Hold, 'state' | 'answerBy' | 'until'>, now: number, old = false): HoldState {
-  if (h.state === 'waiting' && !old && h.answerBy && Date.parse(h.answerBy) <= now) return 'no_answer';
+/** The state now: a hold's end can pass while the page is open. "The shop didn't answer" only ever comes from the server: a yes can land in the last second, and a phone's clock can be fast. */
+export function stateNow(h: Pick<Hold, 'state' | 'until'>, now: number): HoldState {
   if (h.state === 'held' && h.until && Date.parse(h.until) <= now) return 'ran_out';
   return h.state;
 }

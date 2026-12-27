@@ -1,9 +1,10 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useActions } from '../lib/actions';
-import { useOnline, usePhone } from '../lib/device';
+import { useNow, useOnline, usePhone } from '../lib/device';
 import { count, day, plural, time, when } from '../lib/format';
+import { stillAsking } from '../lib/holdAsks';
 import { useCanSell, useKept, useWaiting } from '../lib/offline';
-import { pages, useHome, useMoves, useReorder, useStock } from '../lib/queries';
+import { pages, useHolds, useHome, useMoves, useReorder, useStock } from '../lib/queries';
 import { useBusiness } from '../lib/session';
 import { Page } from '../shell/frame';
 import { Badge, Button, Icon, PartTile, Ring, type RingColour } from '../ui/kit';
@@ -16,6 +17,8 @@ import { isOnline } from '../lib/link';
 export function Home() {
   const { business, shop, isManager, canSave, openShops } = useBusiness(); const phone = usePhone(); const nav = useNavigate(); const { open } = useActions(); const online = useOnline(); const canSell = useCanSell(); const waiting = useWaiting().length;
   const totals = useHome(shop?.id ?? null); const feed = useMoves({ shop: shop?.id, limit: 10 });
+  // From the list that keeps itself current, so it comes and goes with each ask.
+  const list = useHolds(); const now = useNow(); const asking = list.data ? stillAsking(list.data.asks, now).filter((a) => a.shopId === shop?.id).length : totals.data?.holds?.asking ?? 0;
   const t = totals.data; const moves = pages(feed.data, (p) => p.moves).slice(0, phone ? 6 : 8);
   const more = <Menu items={[
     { label: 'Customer return', icon: 'undo', disabled: !canSave, onPick: () => open({ do: 'return' }) },
@@ -46,7 +49,7 @@ export function Home() {
       </section>
       {totals.dataUpdatedAt && !isOnline() ? <p className="text-[13px] text-muted">Last updated {time(new Date(totals.dataUpdatedAt))}</p> : null}
       {t.late || waiting ? <OfflineRow late={t.late ?? 0} waiting={waiting} /> : null}
-      {t.holds?.asking ? <Link to="/holds" className="card flex min-h-14 items-center gap-3 !border-warning/60 px-4 py-2 hover:!border-warning"><Icon name="hourglass_top" className="text-warning" /><span className="flex-1 text-[14px] font-medium text-warning">{count(t.holds.asking)} asking to hold</span><Icon name="chevron_right" className="text-warning" /></Link> : null}
+      {asking ? <Link to="/holds" className="card flex min-h-14 items-center gap-3 !border-warning/60 px-4 py-2 hover:!border-warning"><Icon name="hourglass_top" className="text-warning" /><span className="flex-1 text-[14px] font-medium text-warning">{count(asking)} asking to hold</span><Icon name="chevron_right" className="text-warning" /></Link> : null}
       {t.count ? <Link to="/counts" className="card flex min-h-14 items-center gap-3 px-4 py-2 hover:border-primary"><Icon name="fact_check" className="text-primary" /><span className="flex-1 text-[14px]"><span className="font-medium">Shelf count</span> · {count(t.count.counted)} of {plural(t.count.parts, 'part')}</span><Icon name="chevron_right" className="text-muted" /></Link> : null}
       {t.holds && t.holds.held + t.holds.ranOut > 0 ? <Link to="/holds" className="card flex min-h-14 items-center gap-3 px-4 py-2 hover:border-primary"><Icon name="bookmark" className="text-primary" /><span className="flex-1 text-[14px]"><span className="font-medium">Held for customers</span> · {count(t.holds.held)}</span>{t.holds.missing ? <Badge look="out">{count(t.holds.missing)} missing</Badge> : t.holds.ranOut ? <Badge>{count(t.holds.ranOut)} ran out</Badge> : null}<Icon name="chevron_right" className="text-muted" /></Link> : null}
       {isManager && t.added ? <Link to="/asked" className="card flex min-h-14 items-center gap-3 px-4 py-2 hover:border-primary"><Icon name="link" className="text-success" /><span className="flex-1 text-[14px]"><span className="font-medium">Roam added {plural(t.added, 'part')}</span> you asked for</span><Badge look="ok">Link</Badge><Icon name="chevron_right" className="text-muted" /></Link> : null}

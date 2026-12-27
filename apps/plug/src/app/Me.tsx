@@ -208,7 +208,7 @@ const HELP: { id: string; label: string; look: Pic; asked: [string, ReactNode, s
   { id: 'parts', label: 'Parts', look: pic('nut-and-bolt', 'slate'), asked: [
     ['How do I find a part?', <>Open <Link to="/parts/find">Find a part</Link> and type its name or number. Call the shop before you drive.</>, 'shop store search'],
     ['How do I know it fits?', "Add your vehicle. Parts that fit it say Fits your car.", 'compatible'],
-    ['How do I get a shop to hold a part?', 'Open the part or the shop and tap Ask to hold. The shop has 30 minutes to answer. It sees your name and number.', 'reserve keep'],
+    ['How do I get a shop to hold a part?', 'Open the shop and tap Ask to hold beside the part. The shop has 30 minutes to answer. It sees your name and number.', 'reserve keep'],
     ['Can I buy in the app?', 'No. You call the shop or go there.', 'order pay'] ] },
   { id: 'account', label: 'My account', look: pic('locked', 'orange'), asked: [
     ['How do I change my name?', <>On <Link to="/me">Me</Link>, tap the pencil beside your name.</>, 'profile'],

@@ -153,6 +153,19 @@ test("look s25: an ask during a sale slides over; nothing moves or is lost", asy
   await bar.getByRole("button", { name: "Hide" }).click(); await expect(bar).toHaveCount(0); await expect(field).toHaveValue("1400"); await ask(c, s, s.oil); await expect(bar).toBeVisible({ timeout: 40_000 }); await bar.getByRole("button", { name: "See it" }).click(); await expect(w).toHaveURL(/\/holds$/); await expect(btn(w, "Yes to Andre Brown")).toHaveCount(2); await expect(bar).toHaveCount(0); await w.goBack(); await expect(field).toHaveValue("1400"); await w.context().close();
 });
 
+test("a yes in the last seconds, on a phone whose clock is fast: Held for you, not 'no answer'", async ({ page }) => {
+  only("phone"); const s = await shop(), c = await customer(); const id = await ask(c, s); await page.clock.install({ time: Date.now() + 40 * 60_000 }); await plug(page, c, `/me/holds/${id}`); await expect(state(page)).toContainText("Waiting"); await answer(s, id, "yes"); await page.clock.runFor(16_000); await expect(state(page)).toContainText("Held for you");
+});
+
+test("signal lost with the page open: says so, and never 'no answer'; a new hold that can't load says try again", async ({ page }) => {
+  only("phone"); const s = await shop(), c = await customer(); const id = await ask(c, s); await plug(page, c, `/me/holds/${id}`); await expect(state(page)).toContainText("Waiting"); await page.context().setOffline(true); await expect(btn(page, "No signal")).toBeVisible({ timeout: 20_000 }); await expect(state(page)).toContainText("Waiting");
+  await page.evaluate(() => { window.location.hash = "/me/holds/00000000-0000-4000-8000-000000000009"; }); await expect(page.getByText("Couldn't load your hold")).toBeVisible({ timeout: 20_000 }); await page.context().setOffline(false);
+});
+
+test("Partners: a till an hour fast still shows the ask; Home's row comes and goes by itself", async ({ page }) => {
+  only("phone"); const s = await shop(), c = await customer(); const w = await partners(page, s.owner); await expect(w.getByRole("link", { name: /asking to hold/ })).toHaveCount(0); await w.clock.install({ time: Date.now() + 60 * 60_000 }); const id = await ask(c, s); await w.goto("/"); const row = w.getByRole("link", { name: "1 asking to hold" }); await expect(row).toBeVisible(); await answer(s, id, "yes"); await w.clock.runFor(31_000); await expect(row).toHaveCount(0); await w.context().close();
+});
+
 test("two shops: an ask at the one that isn't picked is told on Home and on Holds", async ({ page }) => {
   only("phone"); const s = await shop(), c = await customer(); const two = await s.addShop("Second shop"); await ask(c, s); const w = await partners(page, s.owner); await expect(w.getByRole("link", { name: "1 asking to hold" })).toBeVisible(); await expect(w.locator("[data-over]")).toHaveCount(0);
   await w.evaluate(([k, id]) => localStorage.setItem(k, id), [`partners-shop:${s.owner.id}:${s.id}`, two]); await w.goto("/"); const bar = w.locator("[data-over]"); await expect(bar).toContainText("Asking to hold"); await expect(w.getByRole("link", { name: /asking to hold/ })).toHaveCount(0);

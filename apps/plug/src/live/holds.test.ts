@@ -6,9 +6,9 @@ const shop = (hours: Hold['shop']['hours'], timeZone = JM) => ({ hours, timeZone
 const week = (h: [string, string] | null) => Object.fromEntries(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((d) => [d, h]));
 
 describe('holds', () => {
-  it('goes by the clock: 30 minutes for the shop, and the end of a hold', () => {
+  it('no answer comes only from the server; the end of a hold goes by the clock', () => {
     const w = { state: 'waiting' as const, answerBy: '2026-12-28T15:30:00Z', until: null };
-    expect([stateNow(w, at('2026-12-28T15:29:59Z')), stateNow(w, at('2026-12-28T15:30:00Z')), stateNow(w, at('2026-12-28T16:00:00Z'), true)]).toEqual(['waiting', 'no_answer', 'waiting']);
+    expect([stateNow(w, at('2026-12-28T15:29:59Z')), stateNow(w, at('2026-12-28T16:00:00Z'))]).toEqual(['waiting', 'waiting']);
     const h = { state: 'held' as const, answerBy: null, until: '2026-12-29T05:00:00Z' };
     expect([stateNow(h, at('2026-12-29T04:59:59Z')), stateNow(h, at('2026-12-29T05:00:00Z'))]).toEqual(['held', 'ran_out']);
     expect([minutesLeft(w, at('2026-12-28T15:00:00Z')), minutesLeft(w, at('2026-12-28T15:29:50Z'))]).toEqual([30, 1]);

@@ -302,3 +302,13 @@ export function printLogins(file, data) {
   for (const a of TESTCOPY_ACCOUNTS) console.log(`  ${a.app.padEnd(12)} ${a.email.padEnd(36)} ${a.what}`);
   console.log(`\nDominion 6-digit code: ${slotCmd('testcopy:code')}\n`);
 }
+
+/**
+ * Parts whose count doesn't equal their stock history, made wrong since this was called. Screen checks set some counts by hand
+ * to stage a scenario, so what was already off when a check starts says nothing about the server.
+ */
+export function countsWatch() {
+  const off = () => localSql('select item_id from partners.check_on_hand()').split('\n').filter(Boolean);
+  const before = new Set(off());
+  return () => off().filter((id) => !before.has(id));
+}

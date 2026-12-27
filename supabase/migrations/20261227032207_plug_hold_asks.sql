@@ -495,7 +495,7 @@ AS $function$
 begin
   perform partners.read_role(p_actor, p_business);
   -- askable: a customer could ask right now, so an open app looks often.
-  return jsonb_build_object('askable', exists (select 1 from partners.location l join partners.business b on b.id = l.business_id where l.business_id = p_business and b.status = 'approved' and l.status = 'open' and l.on_plug and l.place_id is not null and l.asks_on and (partners.ask_times(l) ->> 'now')::boolean),
+  return jsonb_build_object('now', now(), 'askable', exists (select 1 from partners.location l join partners.business b on b.id = l.business_id where l.business_id = p_business and b.status = 'approved' and l.status = 'open' and l.on_plug and l.place_id is not null and l.asks_on and (partners.ask_times(l) ->> 'now')::boolean),
     'asks', (select coalesce(jsonb_agg(jsonb_build_object('id', a.id, 'itemId', i.id, 'name', i.name, 'brand', i.brand, 'partNumber', i.part_number, 'photo', partners.item_picture(i.id, i.part_master_id),
       'shopId', a.location_id, 'qty', a.qty, 'price', a.price_jmd, 'priceNow', i.price_jmd, 'customer', a.customer_name, 'phone', a.customer_phone, 'day', a.come_on, 'tomorrow', a.come_on > partners.today(p_business),
       'answerBy', a.answer_by, 'at', a.created_at, 'free', greatest(0, i.on_hand - partners.held_qty(i.id))) order by a.answer_by, a.id), '[]')
