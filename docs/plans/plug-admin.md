@@ -274,7 +274,7 @@ P = phone, D = desktop, A = server checks. All on the test copy.
 | 8 | Review, all scenarios, live on the owner's word | Claude |
 
 **Go-live, first round (only adds):** the privacy page, the migration, `explorer`, `partners` and `platform-catalog`, Roam Plug's web, then Partners (the redirect) and Dominion (no scan limit).
-**Second round, done 27 Dec at the owner's word (no real users yet):** the old scan-limit and switch calls and `plug.tolls` are removed. `plug.explore` does nothing either, but older phone apps ask for it, so it stays until the next phone release. `explorer.flag_allowlist` still lets one account past the switches; nothing writes to it any more.
+**Second round, done 27 Dec at the owner's word (no real users yet):** the old scan-limit and switch calls and `plug.tolls` are removed. `plug.explore` does nothing either, but older phone apps ask for it, so it stays until the next phone release. The one account that got past the switches (`explorer.flag_allowlist`) was removed the same day. That table is empty and nothing writes to it.
 
 ## 13. Biggest risks
 
