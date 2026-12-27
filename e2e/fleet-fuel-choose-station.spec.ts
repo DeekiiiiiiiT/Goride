@@ -88,12 +88,14 @@ test("1. Pick a station: the closest names come first, both sides are saved, the
   await expectGoodLook(page, ti, "after-save");
 });
 
-test("2. A wrong pick can be changed, and the name follows", async ({ page }) => {
+test("2. A wrong pick can be changed, and the name and the other fills follow", async ({ page }) => {
+  addPair("tc-zed-2", {}, {}, new Date(Date.parse(today) - 86_400_000).toISOString().slice(0, 10));
   await openWindow(page);
   await option(page, "Zed Pump South").click();
   await save(page).click();
   await expect(popup(page)).toHaveCount(0);
   await expect(row(page).first()).toContainText("Zed Pump South");
+  expect(stationOf("tc-zed-2")[0]).toBe("tc-zed-south");
   await row(page).first().getByRole("button", { name: /^(More actions for|Row actions)/ }).click();
   await pickMenu(page, "Change station");
   await expect(openDialog(page)).toContainText("Change station");
@@ -103,6 +105,7 @@ test("2. A wrong pick can be changed, and the name follows", async ({ page }) =>
   await save(page).click();
   await expect(popup(page)).toHaveCount(0);
   expect([stationOf("tc-zed-1"), stationOf("tc-zed-1-card"), alias()]).toEqual([NORTH, NORTH, "tc-zed-north heal_auto"]);
+  expect([stationOf("tc-zed-2")[0], stationOf("tc-zed-2-card")[0]]).toEqual(["tc-zed-north", "tc-zed-north"]);
 });
 
 test("3. Nothing found, a save that fails, and closing without saving", async ({ page }, ti) => {
@@ -172,5 +175,7 @@ test("5. The server decides: who may, which fills, which stations; a closed week
   expect(await ask(manager, "tc-zed-closed"), "twice is still once").toBe(200);
   // The fills that were refused stay as they were, though the card's name is now known.
   expect(stationOf("tc-zed-review")[0]).toBeNull();
+  expect(stationOf("tc-zed-1")[0], "a plain fill with the name is matched").toBe("tc-zed-north");
+  for (const id of ["tc-zed-expense", "tc-zed-expense-card"]) expect(stationOf(id)[0], "a station would approve its expense").toBeNull();
   expect(stationOf("tc-zed-gps")[0]).toBe("tc-zed-south");
 });

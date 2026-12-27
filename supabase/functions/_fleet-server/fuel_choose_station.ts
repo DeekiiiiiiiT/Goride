@@ -7,7 +7,7 @@ import { recordBelongsToOrg } from "../_shared/orgRecordScope.ts";
 import { resolveLinkedFuelEntryIds } from "./fuel_entry_pair.ts";
 import { stampEntryToVerifiedStation, type VerifiedStation } from "./station_attach.ts";
 import { isAttachProtected } from "./station_attach_meta.ts";
-import { lookupStationMerchantAlias, upsertStationMerchantAlias } from "./station_merchant_aliases.ts";
+import { linkedExpenseId, lookupStationMerchantAlias, upsertStationMerchantAlias } from "./station_merchant_aliases.ts";
 
 type Rec = Record<string, unknown>;
 type Answer = { ok: true; stationId: string; remembered: boolean } | { ok: false; status: 400 | 404 | 409; error: string };
@@ -26,7 +26,7 @@ export function chooseStationProblem(entry: Rec): string | null {
   const m = metaOf(entry);
   if (!text(m.jaaMatchedStatementId)) return "Only a gas card fill matched to its card charge can be given a station here.";
   // An expense waiting for its station is approved once it has one: that is Roam's check, not a label.
-  if (text(entry.transactionId || m.originalTransactionId || m.transactionId)) return "This fill is part of an expense. Roam checks its station.";
+  if (linkedExpenseId(entry)) return "This fill is part of an expense. Roam checks its station.";
   if (isAttachProtected(entry)) return "Roam checks this fill's station.";
   if ((m.locationStatus === "verified" || text(entry.matchedStationId || m.matchedStationId)) && !chosenStation(entry)) {
     return "This fill already has its station.";
@@ -70,7 +70,7 @@ export async function chooseFillStation(input: { entryId: string; stationId: str
     const known = merchant ? await lookupStationMerchantAlias({ organizationId: org, issuer: "jaa", rawName: merchant }) : null;
     if (known?.station_id === stationId) remembered = true;
     else if (merchant && (!known || (known.source === "heal_auto" && before && known.station_id === before))) {
-      const saved = await upsertStationMerchantAlias({ organizationId: org, issuer: "jaa", rawName: merchant, stationId, source: "heal_auto", confirmedBy: input.actorId });
+      const saved = await upsertStationMerchantAlias({ organizationId: org, issuer: "jaa", rawName: merchant, stationId, source: "heal_auto", confirmedBy: input.actorId, leaveExpenses: true });
       remembered = saved?.station_id === stationId;
     }
   } catch (e) {
