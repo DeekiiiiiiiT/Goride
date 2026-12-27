@@ -40,10 +40,10 @@ BRAND IDENTITY:
   - Never underlined text links, never grey text-only buttons.
 - Status chips (fully rounded, icon + word) used everywhere for a source or step: "Received" (green check), "Needed" (amber upload icon), "Partial" (amber half circle), "No activity" (slate dash), "Waived" (slate flag), "Waiting on Roam" (amber clock), "Complete" (green check), "In progress" (blue dot), "Locked" (slate padlock), "Blocks closing" (red).
 - Sample data (real, from Roam's database):
-  - **Drivers:** Kenny Gregory Rattray, Phillip Bailey, Sadiki Abayomi Thomas.
-  - **Car:** Toyota Roomy · 5179KZ.
+  - **Drivers:** Keron Gabriel Rowland, Patrick Bowen, Shamar Anthony Thomas.
+  - **Car:** Toyota Roomy · 5138KT.
   - **Weeks:** Rideshare weeks of 2 Nov, 26 Oct, 19 Oct, 5 Oct, 28 Sep, 21 Sep 2026 are open. 12 Oct, 14 Sep and 7 Sep 2026 are closed. The oldest open week is 8 Dec 2025.
-  - **A real paid amount:** Kenny Gregory Rattray, week of 12 Oct 2026, fleet paid J$17,183.53.
+  - **A real paid amount:** Keron Gabriel Rowland, week of 12 Oct 2026, fleet paid J$17,183.53.
   - **Sources for a Rideshare week:** Uber weekly reports, InDrive trip export, Roam app trips, Tag account usage statement, Tag account top-ups, Cash tolls (optional), Roam fuel card statement, Cash fuel / receipts (optional).
   - All other money amounts on the screens are layout samples only.
 
@@ -117,7 +117,7 @@ SCREEN 3: WEEK DESK — STEP 1 UPLOAD INPUTS
 SCREEN 4: STEP 2 ASSIGN SERVICE LINES
 - Same desk layout, step 2 active.
 - Question: "Which business does each shared cost belong to?"
-- A table of 3 shared rows: date, description ("Highway 2000 toll · 5179KZ", "Fuel · Total Constant Spring"), amount, and two choice buttons per row, "Rideshare" and "Delivery". One row is assigned (green chip "Rideshare").
+- A table of 3 shared rows: date, description ("Highway 2000 toll · 5138KT", "Fuel · Total Constant Spring"), amount, and two choice buttons per row, "Rideshare" and "Delivery". One row is assigned (green chip "Rideshare").
 - Above the table: secondary buttons "Assign all to Rideshare" and "Assign all to Delivery".
 - Footer: "Continue to Tolls".
 - Also show a small empty-state version: "Nothing to assign this week" with a green check (the step skips itself).
@@ -134,7 +134,7 @@ SCREEN 5: STEP 3 TOLLS — WHO PAYS EACH TOLL?
   5. "Needs review" — no clear trip. Row buttons "Match to trip", "Personal", "Deadhead".
   6. "Dispute refunds" — support refunds from the platform. Row buttons "Match" and "Leave unlinked".
   7. "Unlinked refunds" — a toll credit with no matching toll yet. Row buttons "Link to toll" and "Park".
-- Each row: date and time, plaza name ("Spanish Town plaza"), car "5179KZ", driver "Kenny Gregory Rattray", amount, and payment method chip ("Tag" or "Cash").
+- Each row: date and time, plaza name ("Spanish Town plaza"), car "5138KT", driver "Keron Gabriel Rowland", amount, and payment method chip ("Tag" or "Cash").
 - At the bottom, a "Toll seal" box: the sum "Spend − Paid back − Charged − Fleet cost = J$0.00" with a green check, and the primary button "Seal tolls".
 - A small muted footnote: "On a trip = pickup to drop-off. Deadhead = up to about 45 minutes before a pickup. After a trip or no trip = personal."
 - There is NO second stepper, NO "Close Week" button and NO "Finish" inside this step.
@@ -168,7 +168,7 @@ SCREEN 8: STEP 6 TRIPS & EARNINGS — DO TRIPS, EARNINGS AND CASH AGREE?
 - Same desk, step 6 active.
 - A status card "Earnings sealed" with a green check, "Sealed 21 Oct 2026", and a secondary button "Reseal".
 - A line "Gross = driver share + company share + tips" with a green check.
-- A table "Cash mismatches": Driver · Statement cash · Trip cash · Difference · button. One row: "Phillip Bailey · J$6,200.00 · J$5,900.00 · J$300.00" with the secondary button "Accept statement cash", which opens a small dialog asking for a reason.
+- A table "Cash mismatches": Driver · Statement cash · Trip cash · Difference · button. One row: "Patrick Bowen · J$6,200.00 · J$5,900.00 · J$300.00" with the secondary button "Accept statement cash", which opens a small dialog asking for a reason.
 - A small card "Activity vs trips" per driver: "Online 31 h · On trips 24 h", read-only.
 
 
@@ -176,9 +176,9 @@ SCREEN 9: STEP 7 SETTLEMENT PREVIEW — WHO OWES WHOM?
 - Same desk, step 7 active.
 - Three money tiles: "Fleet owes drivers J$17,183.53", "Drivers owe fleet J$2,450.00", "Cash still held J$800.00".
 - A driver table: Driver · Driver owes · Fleet owes · Cash held · Actions.
-  - Row 1, Kenny Gregory Rattray: fleet owes J$17,183.53; primary button "Pay".
-  - Row 2, Phillip Bailey: driver owes J$2,450.00; secondary button "Collect".
-  - Row 3, Sadiki Abayomi Thomas: cash held J$800.00; secondary button "Settle from balance" and red button "Write off".
+  - Row 1, Keron Gabriel Rowland: fleet owes J$17,183.53; primary button "Pay".
+  - Row 2, Patrick Bowen: driver owes J$2,450.00; secondary button "Collect".
+  - Row 3, Shamar Anthony Thomas: cash held J$800.00; secondary button "Settle from balance" and red button "Write off".
 - An empty-state version: "Nothing left to pay or collect for this week."
 
 
@@ -187,7 +187,7 @@ SCREEN 10: STEP 8 CLOSE WEEK — OPEN WEEK
 - An "Evidence" card: each source with its status ("Uber weekly reports · Received", "Cash tolls · No activity — confirmed by Deeki T").
 - A "Fix before closing" card: two red rows, each with the step name, a plain description and the amount, and a secondary button "Go to step":
   - "Tolls · 1 toll needs a decision · J$320.00"
-  - "Settlement · Fleet still owes Kenny Gregory Rattray · J$17,183.53"
+  - "Settlement · Fleet still owes Keron Gabriel Rowland · J$17,183.53"
 - A disabled primary button "Close week" with the line "Fix 2 items to close".
 - A second version where the list says "Nothing blocks closing" with a green check and an active primary button "Close week".
 
@@ -201,7 +201,7 @@ SCREEN 11: STEP 8 — CLOSED WEEK, CORRECTIONS AND HISTORY
 - A red-outlined button "Reopen week" (approver only).
 - A "History" card: a timeline of entries, each with an icon, who, when, what and why:
   - "Deeki T closed the week · 27 Oct 2026 17:16"
-  - "Phillip Bailey sent 'Close week' for approval · Approved by Deeki T"
+  - "Patrick Bowen sent 'Close week' for approval · Approved by Deeki T"
   - "Deeki T waived Tag account top-ups · Self-approved · Reason: no top-ups this week"
   - "Raised automatically — Uber weekly reports uploaded 3 Nov 2026"
 - A filter chip at the top of History: "Show self-approved".
@@ -216,8 +216,8 @@ SCREEN 12: APPROVALS
     - "Send for approval" — "Another approver reviews and approves it."
     - "Approve it myself" — "This is logged as self-approved." When chosen, a required text box "Why are you approving your own change?" appears.
   - Buttons "Send" / "Approve" (primary) and "Cancel" (red).
-- The week card and step rail while waiting: an amber banner "Waiting for approval: Close week · sent by Phillip Bailey 10 Nov 2026 09:12", with "Approve" (primary) and "Reject" (red) for other approvers, and "Withdraw" (red) for the sender.
-- An out-of-date version: a grey banner "This request is out of date — the week changed after it was sent. Ask Phillip Bailey to prepare it again."
+- The week card and step rail while waiting: an amber banner "Waiting for approval: Close week · sent by Patrick Bowen 10 Nov 2026 09:12", with "Approve" (primary) and "Reject" (red) for other approvers, and "Withdraw" (red) for the sender.
+- An out-of-date version: a grey banner "This request is out of date — the week changed after it was sent. Ask Patrick Bowen to prepare it again."
 - The bell dropdown with five item types:
   - "Week of 2 Nov: Close week waiting for your approval" (Approve / Reject);
   - "Your Close week request was approved by Deeki T";
@@ -228,9 +228,9 @@ SCREEN 12: APPROVALS
 
 SCREEN 13: STATES
 - **Calculator paused** (red banner across the top of the desk): "Calculator paused since 27 Oct 2026 — numbers last updated 27 Oct 2026. 20 changes waiting." The Close week button is disabled with the same reason.
-- **Updating** (blue banner): "Updating — Kenny Gregory Rattray · week of 12 Oct. Numbers as of 09:10."
+- **Updating** (blue banner): "Updating — Keron Gabriel Rowland · week of 12 Oct. Numbers as of 09:10."
 - **Recalculation delayed** (amber): "Recalculation delayed — the nightly run will pick it up" with a secondary button "Retry now".
-- **Calculation failed** (red): "Calculation failed for Phillip Bailey · week of 5 Oct" with a primary button "Retry".
+- **Calculation failed** (red): "Calculation failed for Patrick Bowen · week of 5 Oct" with a primary button "Retry".
 - **Service unavailable inside one step:** the Fuel step body shows "Fuel service unavailable" with a "Retry" button, while the other steps stay normal.
 - **Week changed while you were working** (amber toast-style card): "This week changed while you were working" with the primary button "Reload week". The text the user typed stays in the box.
 - **Locked step opened read-only:** the Trips & earnings step greyed with a padlock, "Waiting on Uber weekly reports", and the primary button "Go to Upload inputs".

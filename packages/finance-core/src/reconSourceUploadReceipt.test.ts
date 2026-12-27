@@ -14,7 +14,7 @@ describe('formatUploadReceiptLine', () => {
     const line = formatUploadReceiptLine(
       {
         uploadedAt: '2026-11-17T19:36:44.000Z',
-        fileName: 'kenny-timeline.csv',
+        fileName: 'keron-timeline.csv',
         rowCount: 550,
         coverageStart: '2026-11-09',
         coverageEnd: '2026-11-15',
@@ -22,7 +22,7 @@ describe('formatUploadReceiptLine', () => {
       'America/Jamaica',
     );
     expect(line).toContain('Uploaded');
-    expect(line).toContain('kenny-timeline.csv');
+    expect(line).toContain('keron-timeline.csv');
     expect(line).toContain('550 rows');
     expect(line).toContain('9–15 Nov');
   });

@@ -8,7 +8,7 @@ function entry(partial: Partial<FuelEntry> & { id: string }): FuelEntry {
     date: '2026-08-04',
     amount: 2000,
     liters: 10,
-    vehicleId: '5179KZ',
+    vehicleId: '5138KT',
     paymentSource: 'RideShare_Cash',
     entrySource: 'driver-portal',
     type: 'Card_Transaction',
@@ -17,7 +17,7 @@ function entry(partial: Partial<FuelEntry> & { id: string }): FuelEntry {
 }
 
 const vehicle = {
-  id: '5179KZ',
+  id: '5138KT',
   specifications: { tankCapacity: 36 },
 } as Vehicle;
 
@@ -196,7 +196,7 @@ describe('calculateFuelCycles — unset close mode defaults to cumulative_98', (
 
   it('does not stack-close when vehicle opts into rideshare', () => {
     const rsVehicle = {
-      id: '5179KZ',
+      id: '5138KT',
       specifications: { tankCapacity: 36 },
       fuelSettings: { cycleCloseMode: 'rideshare' },
     } as Vehicle;
@@ -211,7 +211,7 @@ describe('calculateFuelCycles — unset close mode defaults to cumulative_98', (
 
   it('still stacks closes when vehicle opts into cumulative_98', () => {
     const cumVehicle = {
-      id: '5179KZ',
+      id: '5138KT',
       specifications: { tankCapacity: 36 },
       fuelSettings: { cycleCloseMode: 'cumulative_98' },
     } as Vehicle;

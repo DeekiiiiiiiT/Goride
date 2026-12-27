@@ -25,7 +25,7 @@ export function MaskedTag({ tagNumber, className }: { tagNumber: string; classNa
   );
 }
 
-/** "5179KZ — Toyota Roomy 2019" → plate + car. A name without a plate keeps it all as the car. */
+/** "5138KT — Toyota Roomy 2019" → plate + car. A name without a plate keeps it all as the car. */
 export function splitCarName(name?: string | null): { plate: string | null; car: string } {
   const n = (name || '').trim();
   if (/^[A-Z0-9-]{4,9}$/i.test(n) && /\d/.test(n) && /[A-Z]/i.test(n)) return { plate: n.toUpperCase(), car: '' };

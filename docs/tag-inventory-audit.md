@@ -19,13 +19,13 @@
 | 13 | Full-card skeleton on date click | Done — period summary only pulses; balance stays |
 | 14 | Different Tag unexplained | Done — banner + toggle + row badge |
 
-**Data recovery:** Live `fleet.toll_ledger` was empty because `saveTollLedgerEntry` skipped `kv.set` (and fleet dual-write) when legacy money KV writes were off. Imports now always persist via `kv.set`. Restored **227** historical rows from `ledger.kv_money_backup_20260811`. Kenny Aug 10–16 still has **2 tag charges vs 13 Uber trips with tolls** — re-import Aug 11–16 to clear remaining Unlinked Refunds.
+**Data recovery:** Live `fleet.toll_ledger` was empty because `saveTollLedgerEntry` skipped `kv.set` (and fleet dual-write) when legacy money KV writes were off. Imports now always persist via `kv.set`. Restored **227** historical rows from `ledger.kv_money_backup_20260811`. Keron Aug 10–16 still has **2 tag charges vs 13 Uber trips with tolls** — re-import Aug 11–16 to clear remaining Unlinked Refunds.
 
 ---
 
 **Scope:** `apps/fleet/src/pages/TagInventory.tsx`, `TollTagDetail.tsx`, `TollTagList.tsx`, `TollTopupHistory.tsx`, `AssignTagModal.tsx`, `utils/tollTagLedger.ts`, `utils/tollReconciliation.ts`, and the backend `GET /toll-logs` handler in `supabase/functions/_fleet-server/toll_controller.tsx`.
 
-**Method:** Static read-through of the actual wiring — component → API client → edge function → KV store — cross-checked against the two screenshots supplied (T-Tag `212100286450` detail view). No code was modified; this is audit-only, as requested.
+**Method:** Static read-through of the actual wiring — component → API client → edge function → KV store — cross-checked against the two screenshots supplied (T-Tag `212100200451` detail view). No code was modified; this is audit-only, as requested.
 
 **Verdict up front:** the balance math (top-ups minus tag usage) is solid and correctly excludes cash/card/fleet-account tolls. But the **Recovered / Net Loss figures on this page are computed with a different, simpler code path than the rest of the reconciliation product**, and that path is missing pieces the rest of the app treats as mandatory. That's the headline finding below. There's also one confirmed dead link and a couple of non-atomic writes worth knowing about.
 
@@ -74,7 +74,7 @@ onNavigateToReconciliation={onNavigate ? (_vehicleId: string) => {
 
 The callback receives `vehicleId` (note the `_` prefix — TypeScript is telling you it's unused) and **discards it**, always routing to the generic `toll-tags` page. Checking `App.tsx:474-478` confirms `toll-tags` renders `<TollReconciliation />` with **no props at all** — there's no mechanism today for a vehicle/tag to be carried across this navigation, even if the callback did forward it.
 
-**User impact:** clicking "View in Reconciliation" from `T-Tag / 212100286450` drops you on the unfiltered Reconciliation screen with no indication of which vehicle to look for. The button visually promises continuity it doesn't deliver.
+**User impact:** clicking "View in Reconciliation" from `T-Tag / 212100200451` drops you on the unfiltered Reconciliation screen with no indication of which vehicle to look for. The button visually promises continuity it doesn't deliver.
 
 ---
 
@@ -179,7 +179,7 @@ The bones are good — clear balance, clear top-up/usage split, a real low-balan
 
 ```
 ┌─────────────────────────────────────────────────────────┐
-│ ← T-Tag / 212100286450          [Active] 5179KZ  Added…  │  ← sticky on scroll
+│ ← T-Tag / 212100200451          [Active] 5138KT  Added…  │  ← sticky on scroll
 │ Balance: $655.00  ▲ trend  ⚠ (if low)   [Verify][Export] │
 ├─────────────────────────────────────────────────────────┤
 │ Overview │ Transactions (28) │ Assignment History        │  ← tabs

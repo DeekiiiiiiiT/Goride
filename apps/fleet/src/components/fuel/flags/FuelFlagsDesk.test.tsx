@@ -26,7 +26,7 @@ function makeRow(overrides: {
   const dateYmd = overrides.dateYmd || '2026-09-08';
   const entry = {
     id: overrides.entryId,
-    vehicleId: overrides.plate || '5179KZ',
+    vehicleId: overrides.plate || '5138KT',
     amount: 40,
     liters: 20,
     date: `${dateYmd}T12:00:00.000Z`,
@@ -51,7 +51,7 @@ function makeRow(overrides: {
     hasOpenCritical: false,
     cleared: false,
     status: 'open',
-    plate: overrides.plate || '5179KZ',
+    plate: overrides.plate || '5138KT',
     driverName: 'Test Driver',
     entry,
   };
@@ -162,8 +162,8 @@ describe('FuelFlagsDesk bulk disposition (R5-3)', () => {
       expect(onAcceptFlag).toHaveBeenCalledTimes(2);
     });
 
-    const labelA = `Select 5179KZ ${formatFuelLogDate('2026-09-08')}`;
-    const labelB = `Select 5179KZ ${formatFuelLogDate('2026-09-09')}`;
+    const labelA = `Select 5138KT ${formatFuelLogDate('2026-09-08')}`;
+    const labelB = `Select 5138KT ${formatFuelLogDate('2026-09-09')}`;
     expect(screen.getByRole('checkbox', { name: labelA })).toHaveAttribute(
       'aria-checked',
       'false',

@@ -1,7 +1,7 @@
 -- Narrows the step-16b resolver rule (20261128005456, section 0b). A car maker's rule still waiting for a
 -- document (needs_checking) now wins only over Roam's own default (an "everyone" rule). It never beats another
 -- active car-maker rule, whatever its level. This keeps check TT10 (active platform beats needs_checking car)
--- and TT8 (active wins a tie), and still keeps 5179KZ (Roomy 2019) on Toyota's numbers rather than Roam's
+-- and TT8 (active wins a tie), and still keeps 5138KT (Roomy 2019) on Toyota's numbers rather than Roam's
 -- 5,000 km oil. On live today nothing changes: the only needs_checking rules are the 8 Roomy 2016-2020 copies,
 -- and they only compete with Roam defaults.
 

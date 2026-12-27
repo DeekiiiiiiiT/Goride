@@ -9,7 +9,7 @@ import {
 describe('fleetOrgIdentity', () => {
   it('never treats the Uber fleet org UUID as a driver', () => {
     expect(isFleetOrgUuid(FLEET_ORG_UUID)).toBe(true);
-    expect(isFleetOrgUuid('kenny-driver-uuid')).toBe(false);
+    expect(isFleetOrgUuid('keron-driver-uuid')).toBe(false);
   });
 
   it('includes configured platform org UUIDs', () => {

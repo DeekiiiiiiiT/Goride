@@ -4,10 +4,10 @@ param(
 )
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot\..
-$raw = npx supabase db query --remote --read-only -o json -f scripts/watch-kenny-oct19.sql
+$raw = npx supabase db query --remote --read-only -o json -f scripts/watch-keron-oct19.sql
 $parsed = $raw | ConvertFrom-Json
 $row = $parsed.rows[0]
-if (-not $row) { throw "No Kenny Oct 19 period row" }
+if (-not $row) { throw "No Keron Oct 19 period row" }
 $amount = [double]$row.settlement_amount
 $ok = [math]::Abs($amount - $Expected) -lt 0.005
 Write-Output (@{

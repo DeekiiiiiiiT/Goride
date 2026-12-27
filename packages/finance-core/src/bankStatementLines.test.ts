@@ -25,17 +25,17 @@ describe('Sagicor online history keeps every line, signed', () => {
     expect(s.format).toBe('sagicor_online');
     expect(s.periodFrom).toBe('2026-06-01');
     expect(s.periodTo).toBe('2026-06-30');
-    expect(s.openingBalance).toBe(458794.38);
-    expect(s.closingBalance).toBe(485236.76);
-    expect(s.accountLast4).toBe('3912');
+    expect(s.openingBalance).toBe(173251.85);
+    expect(s.closingBalance).toBe(260222.85);
+    expect(s.accountLast4).toBe('4321');
   });
 
   it('reads all 15 lines, money out negative', () => {
     expect(s.lines).toHaveLength(15);
-    expect(s.lines[0]).toMatchObject({ postedOn: '2026-06-02', amount: 50285.05, runningBalance: 509079.43 });
-    expect(s.lines[1]).toMatchObject({ postedOn: '2026-06-05', amount: -50000 });
-    expect(s.lines.find((l) => /RTGS Charge/.test(l.description))?.amount).toBe(-197.42);
-    expect(s.lines[s.lines.length - 1]).toMatchObject({ postedOn: '2026-06-30', amount: 387.25 });
+    expect(s.lines[0]).toMatchObject({ postedOn: '2026-06-02', amount: 31150.2, runningBalance: 204402.05 });
+    expect(s.lines[1]).toMatchObject({ postedOn: '2026-06-05', amount: -25000 });
+    expect(s.lines.find((l) => /RTGS Charge/.test(l.description))?.amount).toBe(-175.25);
+    expect(s.lines[s.lines.length - 1]).toMatchObject({ postedOn: '2026-06-30', amount: 180.3 });
   });
 
   it('adds up to the closing balance', () => {
@@ -50,13 +50,13 @@ describe('Sagicor official statement keeps every line, signed', () => {
     expect(s.format).toBe('sagicor_official');
     expect(s.periodFrom).toBe('2026-04-30');
     expect(s.periodTo).toBe('2026-05-31');
-    expect(s.openingBalance).toBe(508135.58);
-    expect(s.closingBalance).toBe(458794.38);
+    expect(s.openingBalance).toBe(210400.25);
+    expect(s.closingBalance).toBe(173251.85);
     expect(s.lines).toHaveLength(15);
-    expect(s.lines[0]).toMatchObject({ postedOn: '2026-05-13', amount: 32803.46 });
-    expect(s.lines.find((l) => l.amount === -554000)?.postedOn).toBe('2026-05-26');
-    expect(s.lines.find((l) => l.postedOn === '2026-05-28' && l.amount === -274000)).toBeTruthy();
-    expect(s.lines[s.lines.length - 1]).toMatchObject({ postedOn: '2026-05-29', amount: 475.5 });
+    expect(s.lines[0]).toMatchObject({ postedOn: '2026-05-13', amount: 21450.1 });
+    expect(s.lines.find((l) => l.amount === -260000)?.postedOn).toBe('2026-05-26');
+    expect(s.lines.find((l) => l.postedOn === '2026-05-28' && l.amount === -80000)).toBeTruthy();
+    expect(s.lines[s.lines.length - 1]).toMatchObject({ postedOn: '2026-05-29', amount: 310.5 });
   });
 
   it('adds up to the closing balance', () => {
@@ -65,7 +65,7 @@ describe('Sagicor official statement keeps every line, signed', () => {
 
   it('a missing line shows as "off by"', () => {
     const missing = { ...s, lines: s.lines.slice(1) };
-    expect(checkBalance(missing)).toEqual({ state: 'off_by', offBy: 32803.46 });
+    expect(checkBalance(missing)).toEqual({ state: 'off_by', offBy: 21450.1 });
   });
 });
 
@@ -131,8 +131,8 @@ describe('small readers', () => {
   });
 
   it('guesses the kind', () => {
-    expect(guessKind({ amount: 50285.05, description: 'ACH Clearing Deposit VISA PAYMENTS LI 2683 U BER BV CREDIT' })).toBe('payout');
-    expect(guessKind({ amount: -197.42, description: 'Outgoing RTGS Charge AC-5505833912' })).toBe('bank_fee');
+    expect(guessKind({ amount: 31150.2, description: 'ACH Clearing Deposit VISA PAYMENTS LI 2683 U BER BV CREDIT' })).toBe('payout');
+    expect(guessKind({ amount: -175.25, description: 'Outgoing RTGS Charge AC-5500004321' })).toBe('bank_fee');
     expect(guessKind({ amount: -40000, description: 'PAYMENT TO CARD ****1234' })).toBe('card_payment');
     expect(guessKind({ amount: 40000, description: 'PAYMENT RECEIVED - THANK YOU' })).toBe('card_payment');
     expect(guessKind({ amount: -3500, description: 'DIGICEL TOPUP' })).toBe('spending');
@@ -140,39 +140,39 @@ describe('small readers', () => {
   });
 
   it('friendly words', () => {
-    expect(friendlyDescription('ACH Clearing Deposit VISA PAYMENTS LI 075DCOO26153 2683 U BER BV CREDIT')).toBe('Uber BV payout');
-    expect(friendlyDescription('Outgoing RTGS Charge AC-5505833912')).toBe('RTGS transfer charge');
+    expect(friendlyDescription('ACH Clearing Deposit VISA PAYMENTS LI 075DCOO26153 5379 U BER BV CREDIT')).toBe('Uber BV payout');
+    expect(friendlyDescription('Outgoing RTGS Charge AC-5500004321')).toBe('RTGS transfer charge');
     expect(friendlyDescription('POS PURCHASE DIGICEL TOPUP 4421990 KINGSTON')).toBe('Digicel Topup Kingston');
   });
 });
 
 describe('friendlyDescription with Sagicor reference codes', () => {
   it('skips the reference codes Sagicor puts first', () => {
-    expect(friendlyDescription('AAACT26334V2 9Y6KY3 Interest Gross Int: 713.79 / Tax: 178.45')).toBe('Interest');
-    expect(friendlyDescription('ACH2IN-11-27- 202647983370 ACH Clearing Deposit JMMB S. Thomas/ ADMIN')).toBe('Deposit · JMMB S. Thomas/ Admin');
-    expect(friendlyDescription('ACH2IN-11-03- 202606633540 ACH Clearing Deposit VISA PAYMENTS LI 075DC')).not.toMatch(/^Ach2in/);
+    expect(friendlyDescription('AAACT26334D2 0B0NW2 Interest Gross Int: 480.6 / Tax: 120.15')).toBe('Interest');
+    expect(friendlyDescription('ACH2IN-11-27- 202619313195 ACH Clearing Deposit JMMB S. Tester/ ADMIN')).toBe('Deposit · JMMB S. Tester/ Admin');
+    expect(friendlyDescription('ACH2IN-11-03- 202698887000 ACH Clearing Deposit VISA PAYMENTS LI 075DC')).not.toMatch(/^Ach2in/);
     expect(friendlyDescription('7ELEVEN KINGSTON')).toBe('7eleven Kingston');
   });
   it('says who money went to or came from', () => {
-    const out = 'FT2630742FY4\\ SBJ Outgoing RTGS via e-bank The Jamaica Automobile Association';
+    const out = 'FT2630717TK0\\ SBJ Outgoing RTGS via e-bank The Jamaica Automobile Association';
     expect(friendlyDescription(out, -20000)).toBe('Sent to The Jamaica Automobile Association');
-    const inn = 'FT26331LVHJP\\ SBJ Funds Transfer via e-bank PHILLIP BAILEY T/A PREMIER';
-    expect(friendlyDescription(inn, 272000)).toBe('Received from Phillip Bailey T/A Premier');
+    const inn = 'FT26331SJMSZ\\ SBJ Funds Transfer via e-bank WINSTON SAMPLE T/A PREMIER';
+    expect(friendlyDescription(inn, 62000)).toBe('Received from Winston Sample T/A Premier');
     expect(friendlyDescription(out)).toBe('Transfer · The Jamaica Automobile Association');
   });
 });
 
 describe('friendlyDescription keeps the transfer note', () => {
   it('adds the words typed after the SWIFT code', () => {
-    expect(friendlyDescription('FT2630742FY4\\ SBJ Outgoing RTGS via e-bank The Jamaica Automobile Association 301067259 SW- JNCBJMKX fuel', -20000))
+    expect(friendlyDescription('FT2630717TK0\\ SBJ Outgoing RTGS via e-bank The Jamaica Automobile Association 300000777 SW- JNCBJMKX fuel', -20000))
       .toBe('Sent to The Jamaica Automobile Association · fuel');
-    expect(friendlyDescription('FT26334L4DBF\\ SBJ Outgoing RTGS via e-bank Clifton Thomas 1001707843 SW-FCIBJMKN build', -544766.02))
-      .toBe('Sent to Clifton Thomas · build');
+    expect(friendlyDescription('FT26334Q9RGD\\ SBJ Outgoing RTGS via e-bank Marlon Tester 1000005555 SW-FCIBJMKN build', -145000.25))
+      .toBe('Sent to Marlon Tester · build');
   });
 });
 
 describe('friendlyDescription interest with a short code first', () => {
   it('reads Sagicor interest even when the code has few digits', () => {
-    expect(friendlyDescription('AAACT26303X1 P8WRQ1 Interest Gross Int: 864.3 / Tax: 216.08')).toBe('Interest');
+    expect(friendlyDescription('AAACT26303F8 C9FGN2 Interest Gross Int: 590.4 / Tax: 147.6')).toBe('Interest');
   });
 });

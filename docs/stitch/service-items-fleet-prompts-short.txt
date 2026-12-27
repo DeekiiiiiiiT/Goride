@@ -43,7 +43,7 @@ DESIGN PRINCIPLES:
 SCREEN 1: LOG SERVICE — STEP 3 DETAILS WITH ITEMS USED
 - A large white dialog (760px wide) over the dimmed page
 - Header: wrench icon on a soft round tile, title "Log service", round outlined close button
-- Car strip: a soft dark rounded card with a car icon, "Toyota Roomy (2019)" and a small pill "5179KZ"; on the right "197,486 km · 12 Nov 2026"
+- Car strip: a soft dark rounded card with a car icon, "Toyota Roomy (2019)" and a small pill "5138KT"; on the right "197,486 km · 12 Nov 2026"
 - Progress: four steps with small numbered circles — "Date & mileage" ✓, "Work done" ✓, "Details" (current, highlighted), "Review"
 - Job card "Throttle Body Cleaning" with a pill "Clean":
   - "Service charge" with helper "Not counting the items below"; a pill switch "Total cost | Per wheel" (Total cost on); money input "J$ 3,000"; checkbox "No charge (free)"
@@ -74,7 +74,7 @@ SCREEN 3: STEP 3 — OTHER ITEM, DECLINED JOB, VOIDED JOB
 SCREEN 4: STEP 4 REVIEW
 - The same dialog on "Review"
 - Title "Review and save", sub-line "Check everything before it's saved to the car's history."
-- A soft summary card with four labelled values: Car "Toyota Roomy (2019) · 5179KZ", Date "12 Nov 2026", Mileage "197,486 km", Garage "Kingston Auto Care"
+- A soft summary card with four labelled values: Car "Toyota Roomy (2019) · 5138KT", Date "12 Nov 2026", Mileage "197,486 km", Garage "Kingston Auto Care"
 - Job list:
   - "Throttle Body Cleaning" with pill "Clean" and "J$ 5,000" on the right; indented helper lines under it: "Service charge · J$ 3,000", "Throttle body cleaner · 1 can · J$ 1,200", "Throttle Body Gasket · 1 · J$ 800"
   - "Throttle Body Relearn" with pill "Adjust" and "J$ 1,500"
@@ -84,7 +84,7 @@ SCREEN 4: STEP 4 REVIEW
 
 SCREEN 5: SERVICE HISTORY WITH "NOT FINISHED SAVING"
 - Full page (not a dialog): title "Fleet maintenance" with the orange wrench icon; pill tabs "Overview", "Service history" (selected), "Find parts"
-- Rounded service cards for "Toyota Roomy (2019) · 5179KZ":
+- Rounded service cards for "Toyota Roomy (2019) · 5138KT":
   - "12 Nov 2026 · 197,486 km · Kingston Auto Care", total "J$ 6,500" on the right; lines "Throttle Body Cleaning — J$ 5,000" with helper line "Items used: Throttle body cleaner (1 can, J$ 1,200), Throttle Body Gasket (1, J$ 800)" and "Throttle Body Relearn — J$ 1,500"; outline button "View"
   - "10 Nov 2026 · 196,900 km · Kingston Auto Care" with a soft amber pill and clock icon "Not finished saving", total "J$ 3,200"; line "Oil & filter — J$ 3,200"; helper "This service saved but didn't finish. Nothing is lost."; solid black button "Finish saving"
   - "23 Aug 2026 · 180,300 km · Whole-Heated Car Service LTD", total "J$ 16,800", outline "View"

@@ -9,7 +9,7 @@ const rule = {
 } as unknown as FuelV3Input['rule'];
 const leftover = { mode: 'percentage', driverPct: 50 } as unknown as FuelV3Input['leftover'];
 
-// The Stitch sample week: J$24,500 bought, 1,503 odometer km, Kenny's rule.
+// The Stitch sample week: J$24,500 bought, 1,503 odometer km, Keron's rule.
 const input: FuelV3Input = {
   spendWithOdometer: 24_500,
   spendNoOdometer: 0,
@@ -24,11 +24,11 @@ const v3 = priceFuelWeekV3(input);
 
 function report(meta: Record<string, unknown>, extra: Partial<WeeklyFuelReport> = {}): WeeklyFuelReport {
   return {
-    id: 'kenny_2026-11-16',
+    id: 'keron_2026-11-16',
     weekStart: '2026-11-16',
     weekEnd: '2026-11-22',
     vehicleId: 'v1',
-    driverId: 'kenny',
+    driverId: 'keron',
     totalGasCardCost: 24_500,
     totalTripDistance: 1_320,
     rideShareCost: 23_621.4,
@@ -57,18 +57,18 @@ function report(meta: Record<string, unknown>, extra: Partial<WeeklyFuelReport> 
   } as WeeklyFuelReport;
 }
 
-const vehicles = [{ id: 'v1', licensePlate: '5179KZ', make: 'Toyota', model: 'Roomy' }];
+const vehicles = [{ id: 'v1', licensePlate: '5138KT', make: 'Toyota', model: 'Roomy' }];
 const fills = [
-  { vehicleId: 'v1', driverId: 'kenny', amount: 14_500, gasCard: false },
-  { vehicleId: 'v1', driverId: 'kenny', amount: 10_000, gasCard: true },
+  { vehicleId: 'v1', driverId: 'keron', amount: 14_500, gasCard: false },
+  { vehicleId: 'v1', driverId: 'keron', amount: 10_000, gasCard: true },
 ];
 
 describe('buildWhoPaysWeek', () => {
   it('a preview week: real lines, muted 0 km rows, the old/new comparison', () => {
-    const week = buildWhoPaysWeek({ report: report({ fuelV3: v3 }), vehicles, fills, driverName: 'Kenny Gregory Rattray' });
+    const week = buildWhoPaysWeek({ report: report({ fuelV3: v3 }), vehicles, fills, driverName: 'Keron Gabriel Rowland' });
     expect(week.state).toBe('preview');
     const car = week.cars[0];
-    expect(car.plate).toBe('5179KZ');
+    expect(car.plate).toBe('5138KT');
     expect(car.makeModel).toBe('Toyota Roomy');
     expect(car.ruleFrom).toBe('3 Aug 2026');
     expect(car.gasCard).toBe(10_000);
@@ -137,7 +137,7 @@ describe('buildWhoPaysWeek', () => {
 describe('old way km', () => {
   it('falls back to odometer end − start when the saved week has no span km', () => {
     const r = {
-      id: 'x', weekStart: '2026-11-09', weekEnd: '2026-11-15', vehicleId: 'v1', driverId: 'kenny',
+      id: 'x', weekStart: '2026-11-09', weekEnd: '2026-11-15', vehicleId: 'v1', driverId: 'keron',
       totalGasCardCost: 28_800, driverShare: 4_081.36, companyShare: 27_430.7,
       metadata: { spanStartOdometer: 196_000, spanEndOdometer: 197_821 },
     } as unknown as WeeklyFuelReport;

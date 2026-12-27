@@ -94,4 +94,4 @@ No change. After the migration, the owner adds the job in Dominion:
 | Fee job added in Dominion | **Done 13 Nov** — live row: `Inspection / diagnostic fee`, op code `SHOP-I/DF`, not a part, quick job, active, inspect, group Shop fees (done-test 2 passed; see SF-03) |
 | SF-04 Name box | Built 13 Nov (local only) |
 | SF-02 package renamed to `Oil & safety check` | Not done — owner renames using the new Name box |
-| Done-tests 1–6 | 1, 2, 3, 6 **passed 13 Nov**. Real service logged: 5179KZ, 20 May 2026, line "Inspection / diagnostic fee" under Shop fees, labor 3,000 (with a 1,900 discount, total 1,100 — ties). Open: 4 (Service history + Business Finance on screen), 5 (Find parts shows no Shop fees). |
+| Done-tests 1–6 | 1, 2, 3, 6 **passed 13 Nov**. Real service logged: 5138KT, 20 May 2026, line "Inspection / diagnostic fee" under Shop fees, labor 3,000 (with a 1,900 discount, total 1,100 — ties). Open: 4 (Service history + Business Finance on screen), 5 (Find parts shows no Shop fees). |

@@ -1,5 +1,5 @@
 /**
- * Pump check map (Stitch: pump_check_map_overlay_5179kz): an in-app window with the station and its 150 m circle,
+ * Pump check map (Stitch: pump_check_map_overlay_5138kt): an in-app window with the station and its 150 m circle,
  * the car's path around the fill, and the closest point. The path is read live when it opens; never stored.
  */
 import React, { useEffect, useRef, useState } from 'react';

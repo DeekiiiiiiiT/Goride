@@ -25,7 +25,7 @@ describe('reconDriverSettlementBreakdown', () => {
     expect(reconDriverSettlementBreakdown({ settlementAmount: 100, metadata: {} })).toBeNull();
   });
 
-  it('splits driver-owes landing week (WRA-62 Kenny after carry)', () => {
+  it('splits driver-owes landing week (WRA-62 Keron after carry)', () => {
     const b = reconDriverSettlementBreakdown({
       settlementAmount: -1_623.9,
       metadata: {

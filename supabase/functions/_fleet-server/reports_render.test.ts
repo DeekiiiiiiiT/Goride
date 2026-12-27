@@ -18,12 +18,12 @@ function slice(moneyIn: number, out: number): ReportBusinessSlice {
 function bundle(tabs: ReportBundle["tabs"]): ReportBundle {
   const ops = emptyOps("2026-11-01", "2026-11-30");
   ops.vehicles = [
-    { id: "5404LK", plate: "5404LK", name: "Toyota C-HR 2019", driverId: "d1", trips: 412, moneyIn: 158900, km: 4820, fuelSpend: 39000, litres: 640, tollPasses: 71, tollPaid: 6100, tollRefunded: 2900, maintenance: 8200, jobs: 2, offRoadDays: 0 },
+    { id: "5462LB", plate: "5462LB", name: "Toyota C-HR 2019", driverId: "d1", trips: 412, moneyIn: 158900, km: 4820, fuelSpend: 39000, litres: 640, tollPasses: 71, tollPaid: 6100, tollRefunded: 2900, maintenance: 8200, jobs: 2, offRoadDays: 0 },
   ];
   ops.drivers = [
-    { id: "d1", name: "Andre Clarke", vehicleId: "5404LK", trips: 412, moneyIn: 158900, driverShare: 41500, cashHandedIn: 62400, stillOwed: 0, fuel: 39000, tolls: 3200, weeksSettled: 4, weeks: 4 },
+    { id: "d1", name: "Andre Clarke", vehicleId: "5462LB", trips: 412, moneyIn: 158900, driverShare: 41500, cashHandedIn: 62400, stillOwed: 0, fuel: 39000, tolls: 3200, weeksSettled: 4, weeks: 4 },
   ];
-  ops.maintenance.jobs = [{ id: "w1", date: "2026-11-03", vehicleId: "5404LK", title: "Oil and filter change", cost: 3900, offRoadDays: 0 }];
+  ops.maintenance.jobs = [{ id: "w1", date: "2026-11-03", vehicleId: "5462LB", title: "Oil and filter change", cost: 3900, offRoadDays: 0 }];
   const cur = slice(402600, 171900);
   return {
     fleetName: "Deeki T Fleet",
@@ -65,7 +65,7 @@ Deno.test("CSV: has every asked tab and money as plain numbers", () => {
   assertStringIncludes(csv, "BUSINESS");
   assertStringIncludes(csv, "CARS");
   assertStringIncludes(csv, "Money in,402600,371200,+8%");
-  assertStringIncludes(csv, "5404LK,Toyota C-HR 2019,Andre Clarke,412,158900");
+  assertStringIncludes(csv, "5462LB,Toyota C-HR 2019,Andre Clarke,412,158900");
   assertStringIncludes(csv, "DRAFT - 1 week(s) not closed");
 });
 

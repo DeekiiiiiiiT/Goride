@@ -23,7 +23,7 @@ APP FRAME — THE SAME IN EVERY FILE:
 - Every picture spot is a plain light-grey #e7ecea rounded box with a centred outline icon, never a photo. No people, no faces, no hands, no car photos and no other logos anywhere. The only mark is the Roam Driver flowing "R" road ribbon.
 - Shared status look: every chip is fully rounded with an icon and words. Emerald/mint = done or active; warm amber = waiting; soft red = needs a look or error. Colour never carries the meaning alone.
 
-Sample driver for every file: Andre Campbell, Island Movers; 2019 Toyota Roomy, Silver, plate 5179KZ, 200,412 km. Today is Friday 18 December 2026. This work week is Monday 14 to Sunday 20 December 2026. Phone +1 876 555 0142; email andre.campbell@gmail.com. Money always uses J$, with thousands separators and two decimals. Dates are plain: "Friday 18 December 2026".
+Sample driver for every file: Andre Campbell, Island Movers; 2019 Toyota Roomy, Silver, plate 5138KT, 200,412 km. Today is Friday 18 December 2026. This work week is Monday 14 to Sunday 20 December 2026. Phone +1 876 555 0142; email andre.campbell@gmail.com. Money always uses J$, with thousands separators and two decimals. Dates are plain: "Friday 18 December 2026".
 
 
 BRAND IDENTITY:
@@ -103,7 +103,7 @@ Same Roam Driver phone frame, colours, cards and style as the earlier screens in
 - Instrument cluster, the hero: two luminous arc gauges side by side in one 16px glass panel. Left gauge: 240° arc filled 72%, label "Today's earnings", big tabular "J$4,820.00", small "6 trips". Right gauge: 240° arc filled 41%, label "Online time", big "3h 12m", small "0m idle".
 - Ignition rail directly under the cluster: a wide glass track with a 56px round emerald start knob at left, arrow-right icon, label "Slide to go online"; faint mint light line fills to the left of the knob. No helper sentence.
 - Two slim read-out cells in one rail: "Accepted 6" and "Rating 4.92". Tiny tick marks as decoration only.
-- "Your car" status panel: plain light-grey rounded vehicle box with car outline icon, "Toyota Roomy 2019", plate chip "5179KZ", "200,412 km", chevron-right.
+- "Your car" status panel: plain light-grey rounded vehicle box with car outline icon, "Toyota Roomy 2019", plate chip "5138KT", "200,412 km", chevron-right.
 - Secondary outlined button "Start Trip" with play-circle icon and a small (i) icon at right. No helper line.
 
 SCREEN 2: HOME — WORK WEEK INSTRUMENT CLUSTER
@@ -113,7 +113,7 @@ Same Roam Driver phone frame, colours, cards and style as the earlier screens in
 - Same dual arc cluster: left gauge label "Work week earnings", arc filled 78%, "J$28,420.00", small "34 trips"; right gauge label "Online time", arc filled 64%, "18h 25m", small "this week".
 - Same ignition rail: "Slide to go online" with the 56px round start knob at left.
 - Read-out rail: "Accepted 34" and "Rating 4.92".
-- Same "Your car" status panel: grey vehicle box with car outline icon, "Toyota Roomy 2019", "5179KZ", "200,412 km", chevron.
+- Same "Your car" status panel: grey vehicle box with car outline icon, "Toyota Roomy 2019", "5138KT", "200,412 km", chevron.
 - Secondary "Start Trip" button with play-circle icon and (i) icon.
 
 END OF FIRST PASTE
@@ -124,7 +124,7 @@ Same Roam Driver phone frame, colours, cards and style as the earlier screens in
 - Today / Work week capsule with "Today" selected.
 - Dual arc cluster: left gauge "Today's earnings", "J$4,820.00", "6 trips"; right gauge "Online time", "0m", "not online". Same accepted/rating read-out: "Accepted 6" and "Rating 4.92".
 - In place of the ignition rail, an amber-edged glass warning panel: 48px mint circle with a pause/radio outline icon and title "Passenger trips unavailable"; secondary quiet button "Get help" with chevron-right and a small (i) icon. No explanatory body.
-- Same "Your car" status panel with grey vehicle box, "Toyota Roomy 2019", "5179KZ", "200,412 km", chevron. Same secondary "Start Trip" button with play-circle icon and (i). No disabled slider.
+- Same "Your car" status panel with grey vehicle box, "Toyota Roomy 2019", "5138KT", "200,412 km", chevron. Same secondary "Start Trip" button with play-circle icon and (i). No disabled slider.
 
 SCREEN 4: MENU — COMMAND RAIL
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode. The Home cluster stays behind a 55% dark scrim, dimmed and not interactive.
@@ -163,7 +163,7 @@ Same Roam Driver phone frame, colours, cards and style as the earlier screens in
 SCREEN 10: HOME — ANNOUNCEMENT LIGHT RAIL
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
 - Above the 64px app top bar, a slim full-width amber-glass announcement light rail with alert-triangle icon at left, message "Toll receipts now read from photos." and a 48×48px dismiss X at right. It is the topmost light strip; the app bar, cluster and bottom bar sit below it. No paragraph under the strip.
-- Glass app frame: Menu left, "Roam Driver" centred, theme and saved-items right; bottom bar Home selected. Title "Home" 28px ExtraBold; "Updated just now" at right. Today / Work week capsule with "Today" selected and mint check. Dual arc cluster: left gauge "Today's earnings", "J$4,820.00", "6 trips"; right gauge "Online time", "3h 12m". "Slide to go online" ignition rail with 56px round start knob at left. Read-out rail "Accepted 6" and "Rating 4.92". "Your car" panel with grey vehicle box, "Toyota Roomy 2019", "5179KZ", "200,412 km", chevron. Secondary "Start Trip" button with play-circle icon and (i). Bottom bar stays at bottom.
+- Glass app frame: Menu left, "Roam Driver" centred, theme and saved-items right; bottom bar Home selected. Title "Home" 28px ExtraBold; "Updated just now" at right. Today / Work week capsule with "Today" selected and mint check. Dual arc cluster: left gauge "Today's earnings", "J$4,820.00", "6 trips"; right gauge "Online time", "3h 12m". "Slide to go online" ignition rail with 56px round start knob at left. Read-out rail "Accepted 6" and "Rating 4.92". "Your car" panel with grey vehicle box, "Toyota Roomy 2019", "5138KT", "200,412 km", chevron. Secondary "Start Trip" button with play-circle icon and (i). Bottom bar stays at bottom.
 
 ==================== FOR CLAUDE — DO NOT PASTE ====================
 

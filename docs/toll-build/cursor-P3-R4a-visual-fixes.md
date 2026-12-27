@@ -27,7 +27,7 @@ Fix these 11. Do not change any migration. Do not commit, branch or push. Don't 
 
 **5. The step question.** For a company on the new system, the step's question is **"Who pays each toll this week?"** (Stitch Screen 2). Today it still shows the old "Does every toll match a trip, a refund or a dispute?" (from `ReconRunPage.tsx`'s step questions). Use the new question only when `tollsV2On`.
 
-**6. "Driver toll charges" shows a driver code.** The right column shows "testcopy-driver-fleet-row" (the driver id) instead of "Kenny Gregory Rattray".
+**6. "Driver toll charges" shows a driver code.** The right column shows "testcopy-driver-fleet-row" (the driver id) instead of "Keron Gabriel Rowland".
 - **Fix:** use the name: take `driverName` from the desk's charges for that `driverId`. If there's none, use the Fleet drivers list the page already has. Never show an id.
 
 **7. The Tag account card is cut down.** Stitch's right-column card has four lines: "Opening J$0.00", "+ Top-ups J$5,000.00", "− Usage J$4,250.00", "= Closing J$750.00", from `result.tagAccount` (`openingMinor`, `topUpsMinor`, `usageMinor`, `closingMinor`). Today it shows only "Week usage" and "Closing balance".

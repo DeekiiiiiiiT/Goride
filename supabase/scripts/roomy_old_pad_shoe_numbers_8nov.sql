@@ -2,7 +2,7 @@
 -- Source: Toyota's catalogue on Partsouq.
 --   Frame M900A-0049265 (built 2017): pad kit 04491-B1190 (earlier 04491-B1032), 2016-11 to 2019-01;
 --                                     shoe kit 04495-B1310 (earlier 04495-B2400), 2016-11 to 2019-05.
---   Frame M900A-0344862 (built 2019): pad kit 04491-B1190 from 2019-01; shoe kit 04495-B2430.
+--   Frame M900A-0300001 (built 2019): pad kit 04491-B1190 from 2019-01; shoe kit 04495-B2430.
 -- What this does:
 --   1. Pads: 04491-B1190 records that it replaces Toyota 04491-B1032 (04465-B1190 is untouched; it stays Needs checking).
 --   2. Shoes: adds Toyota 04495-B1310 to the same card as 04495-B2400, makes both Confirmed for 2016–2019,

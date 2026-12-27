@@ -525,12 +525,12 @@ describe('matcher golden', () => {
         tripActivity: readFileSync(join(FIXTURES, 'trip_activity_golden.csv'), 'utf8'),
       },
       {
-        driverByUberUuid: { '52ff47da-ef48-41b8-93d5-80a09b85ce5b': 'driver-kenny' },
-        vehicleByPlate: { '5179KZ': 'vehicle-5179' },
+        driverByUberUuid: { '52ff47da-ef48-41b8-93d5-80a09b85ce5b': 'driver-keron' },
+        vehicleByPlate: { '5138KT': 'vehicle-5179' },
       },
     );
     const uberTrip = uberOut.rows.find(
-      (r) => r.row_type === 'trip' && r.platform_trip_id === '789d19f5-4ef6-4f08-88de-b330f424c989',
+      (r) => r.row_type === 'trip' && r.platform_trip_id === '55596c65-5670-4b3e-8fb4-e9e29911b019',
     );
     if (!uberTrip || uberTrip.row_type !== 'trip') throw new Error('missing uber trip');
 

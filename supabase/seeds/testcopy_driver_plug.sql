@@ -11,7 +11,7 @@ DECLARE
   v_plug_user uuid := '10300002-0000-4000-8000-000000000002'::uuid;
   v_driver_pw text := crypt('TestCopyDriver2026!', gen_salt('bf'));
   v_plug_pw text := crypt('TestCopyPlug2026!', gen_salt('bf'));
-  v_vehicle text := 'mm_f01_5179kz';
+  v_vehicle text := 'mm_f01_5138kt';
   v_profile uuid := '10300001-0000-4000-8000-000000000010'::uuid;
 BEGIN
   INSERT INTO auth.users (

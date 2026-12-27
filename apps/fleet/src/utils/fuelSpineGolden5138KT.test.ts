@@ -1,5 +1,5 @@
 /**
- * Golden fixture: 5179KZ (Roomy) Jun 15–21 2026 fills from live DB snapshot.
+ * Golden fixture: 5138KT (Roomy) Jun 15–21 2026 fills from live DB snapshot.
  * Pins cycle-health spine: top-up variance must NOT force Anomaly buckets;
  * cycles form from soft/hard anchors; week health is not Amber solely from ±20% variance.
  */
@@ -11,8 +11,8 @@ import type { Vehicle } from '../types/vehicle';
 import { classifyFuelWeek } from './fuelBrainClassify';
 
 const vehicle: Vehicle = {
-  id: '5179KZ',
-  licensePlate: '5179KZ',
+  id: '5138KT',
+  licensePlate: '5138KT',
   specifications: { tankCapacity: 36 },
   // Soft-cap stacking for this golden requires cumulative_98 — rideshare is the
   // engine default when unset (see fuelCycleEngine + fuel-brain-spine.md).
@@ -41,7 +41,7 @@ const weekFills: Array<{ date: string; odometer: number; liters: number; amount:
 function toEntries(): FuelEntry[] {
   return weekFills.map((f, i) => ({
     id: `fe-5179-${i}`,
-    vehicleId: '5179KZ',
+    vehicleId: '5138KT',
     date: f.date,
     liters: f.liters,
     amount: f.amount,
@@ -52,7 +52,7 @@ function toEntries(): FuelEntry[] {
   })) as FuelEntry[];
 }
 
-describe('5179KZ Jun 15–21 golden spine', () => {
+describe('5138KT Jun 15–21 golden spine', () => {
   it('forms closed tank cycles via soft-cap (not one cycle per top-up)', () => {
     const cycles = calculateFuelCycles(toEntries(), [vehicle]);
     const closed = cycles.filter((c) => c.status === 'Complete' || c.status === 'Anomaly');
@@ -149,11 +149,11 @@ describe('5179KZ Jun 15–21 golden spine', () => {
   });
 });
 
-describe('5179KZ Aug 10–16 golden — lane split + frequency suppress', () => {
-  const vehicleId = '5179KZ-uuid';
+describe('5138KT Aug 10–16 golden — lane split + frequency suppress', () => {
+  const vehicleId = '5138KT-uuid';
   const augVehicle: Vehicle = {
     id: vehicleId,
-    licensePlate: '5179KZ',
+    licensePlate: '5138KT',
     specifications: { tankCapacity: 36 },
     fuelSettings: { tankCapacity: 36, efficiencyCity: 7.3, cycleCloseMode: 'rideshare' },
   } as Vehicle;

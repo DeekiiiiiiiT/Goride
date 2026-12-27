@@ -1,6 +1,6 @@
 export const FIND_PARTS_FORBIDDEN_SAMPLES = [
-  "1505LM",
-  "5179KZ",
+  "1482PA",
+  "5138KT",
   "Honda Fit 2018",
   "Kingston",
   "J$ 1,850",

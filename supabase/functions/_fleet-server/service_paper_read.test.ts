@@ -21,7 +21,7 @@ const BIG_SHOP = {
   discount: { value: null, sure: false },
   total: { value: "J$14,500.00", sure: true },
   credits: [],
-  plates: ["5179 KZ"],
+  plates: ["5138 KT"],
   lines: [
     { kind: "part", rawText: "BATTERY 70B24L EFB", description: "Battery", sizeText: "70B24L", qty: 1, amount: 11500 },
     { kind: "part", rawText: "BRAKE PADS FRONT", description: "Brake pads (front)", qty: 1, amount: 2500 },
@@ -39,13 +39,13 @@ Deno.test("parsePaperRead: a clean bill reads every field", () => {
   assertEquals(r.odometer, 201480);
   assertEquals(r.currency, "JMD");
   assertEquals(r.total, 14500);
-  assertEquals(r.plates, ["5179KZ"]);
+  assertEquals(r.plates, ["5138KT"]);
   assertEquals(r.lines.length, 3);
   assertEquals(r.lines[0].sizeText, "70B24L");
   assertEquals(r.confidence.total, "read");
   assertEquals(r.confidence.tax, "not_sure");
   assertEquals(r.confidence.discount, "not_read");
-  assertEquals(readFlags(r, { carPlate: "5179KZ" }), []);
+  assertEquals(readFlags(r, { carPlate: "5138KT" }), []);
 });
 
 Deno.test("parsePaperRead: unreadable values are blank, never guessed", () => {
@@ -106,9 +106,9 @@ Deno.test("readFlags: quote, US$, two cars, wrong car, driver paid more", () => 
   assertEquals(quote.total, null); // a quote is not a bill: no total, no fingerprint
   assertEquals(paperFingerprint(quote), null);
   assertEquals(readFlags(parsePaperRead(JSON.stringify({ ...BIG_SHOP, currency: { value: "US$" } }))), ["not_jmd"]);
-  const two = parsePaperRead(JSON.stringify({ ...BIG_SHOP, plates: ["5179KZ", "5404LK"] }));
+  const two = parsePaperRead(JSON.stringify({ ...BIG_SHOP, plates: ["5138KT", "5462LB"] }));
   assertEquals(readFlags(two), ["two_cars"]);
-  assertEquals(readFlags(parsePaperRead(JSON.stringify(BIG_SHOP)), { carPlate: "1505LM" }), ["not_drivers_car"]);
+  assertEquals(readFlags(parsePaperRead(JSON.stringify(BIG_SHOP)), { carPlate: "1482PA" }), ["not_drivers_car"]);
   assertEquals(readFlags(parsePaperRead(JSON.stringify(BIG_SHOP)), { driverPaid: 20000 }), ["paid_more_than_bill"]);
 });
 

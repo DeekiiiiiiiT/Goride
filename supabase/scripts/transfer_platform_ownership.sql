@@ -19,8 +19,9 @@ BEGIN
     RAISE EXCEPTION 'Set v_new_email and v_old_email before running transfer_platform_ownership.sql';
   END IF;
 
-  IF lower(v_new_email) = 'prodigiousinvestments101@gmail.com' THEN
-    RAISE EXCEPTION 'prodigiousinvestments101@gmail.com must not become the platform owner';
+  -- The product admin account, kept as a fingerprint so its email is not published.
+  IF encode(sha256(convert_to(lower(btrim(v_new_email)), 'UTF8')), 'hex') = '2fe8696a23191e8d4cdfccda9dc3cf86c3f4203bb2e5ee062d73cb8f6c57ffbf' THEN
+    RAISE EXCEPTION 'The product admin account must not become the platform owner';
   END IF;
 
   SELECT id INTO v_new_id FROM auth.users WHERE lower(email) = lower(v_new_email);

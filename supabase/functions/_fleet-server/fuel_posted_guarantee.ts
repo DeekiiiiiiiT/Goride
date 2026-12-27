@@ -67,7 +67,7 @@ export async function resolveCanonicalVehicleForFuel(
     }
   }
 
-  // Plate-like hint (e.g. 5179KZ) — find unique vehicle by plate
+  // Plate-like hint (e.g. 5138KT) — find unique vehicle by plate
   if (hint && !isLikelyUuid(hint)) {
     const plateNorm = hint.replace(/\s+/g, "").toUpperCase();
     const { data } = await fromKvStore()
@@ -252,7 +252,7 @@ export async function ensureFuelEntryForApprovedTx(
     return { fuelEntry: null, created: false, blockedNoVehicle: false };
   }
   // Week-close money (driver fuel credit, share deduction, or an undo of either) is never a fill:
-  // 25 Nov 16 fake fills from undo records, 12 Dec 17 fake fills from cancelled credits (5179KZ).
+  // 25 Nov 16 fake fills from undo records, 12 Dec 17 fake fills from cancelled credits (5138KT).
   if (isFuelSettlementMoneyTx(tx)) {
     return { fuelEntry: null, created: false, blockedNoVehicle: false };
   }

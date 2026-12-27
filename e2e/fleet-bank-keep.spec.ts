@@ -104,7 +104,7 @@ test("old Not business payments never show, before they are cleaned up", async (
   const up = randomUUID();
   sql(`insert into fleet.statement_uploads (id, organization_id, account_id, file_name, file_sha256, format, period_from, period_to) values (${q(up)}, ${q(ORG)}, ${q(acct)}, 'k.csv', ${q(up)}, 'csv', ${q(today)}, ${q(today)});
     insert into fleet.statement_lines (organization_id, account_id, upload_id, posted_on, description, display_text, amount, fingerprint, kind, status, ignore_reason) values
-    (${q(ORG)}, ${q(acct)}, ${q(up)}, ${q(today)}, 'OLD ${tag}', 'Old private ${tag}', -544766.02, ${q(up)}, 'spending', 'not_business', 'private'),
+    (${q(ORG)}, ${q(acct)}, ${q(up)}, ${q(today)}, 'OLD ${tag}', 'Old private ${tag}', -145000.25, ${q(up)}, 'spending', 'not_business', 'private'),
     (${q(ORG)}, ${q(acct)}, ${q(up)}, ${q(today)}, 'FLEET ${tag}', 'Fleet part ${tag}', -20.5, ${q(up + "b")}, 'spending', 'to_review', null);`);
   await page.goto("/bank-cards");
   await expect(page.getByText(`Fleet part ${tag}`).filter({ visible: true }).first()).toBeVisible();

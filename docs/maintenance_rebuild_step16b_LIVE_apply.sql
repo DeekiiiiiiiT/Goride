@@ -14,7 +14,7 @@
 
 -- ---------------------------------------------------------------------------
 -- 0. Fix found while testing (step 6b, DOC-05): the "likely, 2016-2020" Roomy copies were saved as
---    draft, and the rule picker skips drafts. So any recompute moved 5179KZ (2019) off the car maker's
+--    draft, and the rule picker skips drafts. So any recompute moved 5138KT (2019) off the car maker's
 --    rules onto Roam's defaults (engine oil 15,000 km -> Roam 5,000 km). needs_checking is the picker's
 --    fallback tier: the cars use the numbers, and Dominion still shows them as waiting for a
 --    2016-2020 document.
@@ -32,7 +32,7 @@ WHERE template_scope = 'platform'
 -- ---------------------------------------------------------------------------
 -- 0b. The resolver: a car maker's rule still waiting for a document (needs_checking) beats Roam's
 --     default when it is more specific to the car (Toyota Roomy beats every car). Before this, any
---     active rule won, so Roam's 5,000 km oil beat Toyota's 15,000 / 7,500 km on 5179KZ.
+--     active rule won, so Roam's 5,000 km oil beat Toyota's 15,000 / 7,500 km on 5138KT.
 --     Only the rule-picking block changes; the rest is the 20261127114220 version.
 -- ---------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.schedule_rule_for_part(

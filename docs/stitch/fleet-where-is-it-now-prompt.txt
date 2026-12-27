@@ -35,7 +35,7 @@ BRAND IDENTITY:
   - The map uses a dark street style in dark mode.
 - Shapes: cards 16px corners, buttons 12px, chips fully rounded. All buttons at least 44px tall.
 - Typography: Inter. Page title 28px bold, card title 18px semibold, body 15px, helper text 13px. Numbers (speed, kilometres) use tabular figures: "42 km/h".
-- Car plates are always in a small grey rounded box: "5404LK", followed by the car in plain words "Toyota C-HR 2019".
+- Car plates are always in a small grey rounded box: "5462LB", followed by the car in plain words "Toyota C-HR 2019".
 - Times in plain words: "Updated 1:42 PM", "Last seen 25 min ago", "Offline since Fri 4 Dec". Never coordinates, never tracker codes on the card, never "GPS fix", "telemetry" or "ignition".
 - Buttons always look like buttons:
   - Primary = solid near-black with white text.
@@ -43,14 +43,14 @@ BRAND IDENTITY:
   - Never underlined text links, never icon-only buttons without a label. Overlays open inside the app, never in a new browser window.
 - The pieces used across these screens (draw them the same way every time):
   - State chip: a rounded pill with a small filled dot and a word — "Online" (emerald), "Last seen 25 min ago" (amber), "Offline 3 days" (slate).
-  - Map: a real street map of Kingston, Jamaica (OpenStreetMap style, soft colours), rounded 12px corners inside the card. The car is a round near-black marker with a small white car icon and a soft pulsing ring when Online; a plain grey marker when not Online. A small white label above the marker with the plate "5404LK".
+  - Map: a real street map of Kingston, Jamaica (OpenStreetMap style, soft colours), rounded 12px corners inside the card. The car is a round near-black marker with a small white car icon and a soft pulsing ring when Online; a plain grey marker when not Online. A small white label above the marker with the plate "5462LB".
   - Fact tiles: three small tiles in a row under the map on a #f8fafc panel — "Speed" with "42 km/h", "Engine" with "On" (or "Off", or "—" when the tracker can't tell), "Last report" with "1:42 PM".
   - Card header: "Where is it now" on the left with a small location-pin icon, the state chip next to it, and on the right two buttons: secondary "Bigger map" and secondary "Refresh" with a circular-arrow icon.
 - No gradients, glassmorphism or 3D. No AI badges, no sparkles.
 - Sample data (REAL):
-  - Vehicle: 5404LK · Toyota C-HR 2019 · Rideshare · driver Deeki T.
+  - Vehicle: 5462LB · Toyota C-HR 2019 · Rideshare · driver Deeki T.
   - Online now: on Constant Spring Road, Kingston, near Manor Park · 42 km/h · engine On · updated 1:42 PM, Mon 7 Dec.
-  - Other cars in the list: 5179KZ Toyota Roomy 2019 (tracker, last seen 25 min ago), 1505LM Honda Fit 2018 (tracker, offline since Fri 4 Dec), 3021KX Toyota Probox 2017 (no tracker).
+  - Other cars in the list: 5138KT Toyota Roomy 2019 (tracker, last seen 25 min ago), 1482PA Honda Fit 2018 (tracker, offline since Fri 4 Dec), 3021KX Toyota Probox 2017 (no tracker).
 
 
 DESIGN PRINCIPLES:
@@ -61,19 +61,19 @@ DESIGN PRINCIPLES:
 
 
 SCREEN 1 — Vehicle page, car Online (light mode):
-- The existing vehicle page for 5404LK Toyota C-HR 2019. At the top, the vehicle header as it is today: a photo of a white Toyota C-HR on the left, the title "Toyota C-HR 2019", the plate box "5404LK", the chip "Active", "Driver: Deeki T", and secondary buttons "Assign driver" and "Edit".
+- The existing vehicle page for 5462LB Toyota C-HR 2019. At the top, the vehicle header as it is today: a photo of a white Toyota C-HR on the left, the title "Toyota C-HR 2019", the plate box "5462LB", the chip "Active", "Driver: Deeki T", and secondary buttons "Assign driver" and "Edit".
 - Directly under the header, full page width, the "Where is it now" card:
   - Header: "Where is it now", the chip "● Online" (emerald), and on the right secondary buttons "Bigger map" and "Refresh".
-  - Map, about 360px tall, centred on Constant Spring Road near Manor Park, Kingston. The near-black car marker with a pulsing ring and the label "5404LK".
+  - Map, about 360px tall, centred on Constant Spring Road near Manor Park, Kingston. The near-black car marker with a pulsing ring and the label "5462LB".
   - Under the map, the three fact tiles: Speed "42 km/h" · Engine "On" · Last report "1:42 PM".
   - Under the tiles, one muted line: "Updated 1:42 PM · Location comes from the tracker in this vehicle."
 - Below the card, the existing tab row: Performance (active), Vehicle Expenses, Odometer, Km Tracking, Profile, with the top of the Performance tab showing (two small summary cards).
 
 SCREEN 2 — Vehicle page, car Last seen 25 min ago (light mode):
-- The same vehicle page and header, for 5179KZ Toyota Roomy 2019 (photo of a silver Toyota Roomy), driver "Kenny Rattray".
+- The same vehicle page and header, for 5138KT Toyota Roomy 2019 (photo of a silver Toyota Roomy), driver "Keron Rowland".
 - The "Where is it now" card:
   - Header: "Where is it now", the chip "● Last seen 25 min ago" (amber), secondary "Bigger map" and "Refresh".
-  - Map, about 360px tall, centred on Half Way Tree, Kingston, with a plain grey car marker and the label "5179KZ".
+  - Map, about 360px tall, centred on Half Way Tree, Kingston, with a plain grey car marker and the label "5138KT".
   - Fact tiles: Speed "0 km/h" · Engine "Off" · Last report "1:17 PM".
   - Under the tiles, an amber soft panel with one line: "This tracker hasn't reported for 25 minutes. The car is shown where it last was. It may be parked somewhere with no signal."
 - Below the card, the tab row as in the existing page.
@@ -87,19 +87,19 @@ END OF FIRST PASTE
 SCREEN 3 — Vehicle page, the card's other states (light mode):
 Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
 - Draw one tall page with four "Where is it now" cards stacked one under another, each with a small grey caption above it naming the car, so the four states can be compared:
-  1. Caption "1505LM Honda Fit 2018". Card header "Where is it now" with the slate chip "● Offline since Fri 4 Dec" and secondary "Bigger map" and "Refresh". A smaller map (240px) of Portmore, St Catherine with a grey marker labelled "1505LM". A slate soft panel: "This tracker has been quiet for 3 days. Check it still has power and its SIM has data." Fact tiles: Speed "—" · Engine "—" · Last report "Fri 4 Dec, 6:10 PM".
+  1. Caption "1482PA Honda Fit 2018". Card header "Where is it now" with the slate chip "● Offline since Fri 4 Dec" and secondary "Bigger map" and "Refresh". A smaller map (240px) of Portmore, St Catherine with a grey marker labelled "1482PA". A slate soft panel: "This tracker has been quiet for 3 days. Check it still has power and its SIM has data." Fact tiles: Speed "—" · Engine "—" · Last report "Fri 4 Dec, 6:10 PM".
   2. Caption "3021KX Toyota Probox 2017". Card header "Where is it now" with the slate chip "No tracker". No map: a soft #f8fafc box 160px tall with a small location-pin-off icon, the line "No tracker on this vehicle", the muted line "Add the tracker's ID to see where this car is.", and a primary button "Add a tracker".
   3. Caption "6610LP Nissan Note 2018". Card header "Where is it now" with the slate chip "Not reporting yet". No map: a soft box with the line "This tracker hasn't sent anything yet." and the muted line "Check it has power and signal. It shows here within a few minutes of its first report." and a secondary button "Refresh".
-  4. Caption "5404LK Toyota C-HR 2019". Card header "Where is it now" with the red chip "Can't load". No map: a soft red box with the line "The tracking server isn't answering right now." and the muted line "The rest of this page still works. Try again in a minute." and a secondary button "Try again".
+  4. Caption "5462LB Toyota C-HR 2019". Card header "Where is it now" with the red chip "Can't load". No map: a soft red box with the line "The tracking server isn't answering right now." and the muted line "The rest of this page still works. Try again in a minute." and a secondary button "Try again".
 
 ==================== SCREEN 4 ====================
 
 SCREEN 4 — Bigger map overlay (light mode):
 Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
-- Background: the Roam Fleet vehicle page for 5404LK Toyota C-HR 2019, dimmed behind a dark scrim.
+- Background: the Roam Fleet vehicle page for 5462LB Toyota C-HR 2019, dimmed behind a dark scrim.
 - In front, a large in-app window, about 1100px wide and 760px tall, white, 16px corners:
-  - Header row: plate box "5404LK", the title "Toyota C-HR 2019", the chip "● Online", and on the right a secondary "Refresh" button and a secondary "Close" button.
-  - The map fills almost the whole window: Kingston, zoomed so streets and names read clearly, centred on Constant Spring Road near Manor Park. The near-black car marker with a pulsing ring and a white label above it: "5404LK · 42 km/h". Simple "+" and "−" zoom buttons in the map's top-right, white rounded squares.
+  - Header row: plate box "5462LB", the title "Toyota C-HR 2019", the chip "● Online", and on the right a secondary "Refresh" button and a secondary "Close" button.
+  - The map fills almost the whole window: Kingston, zoomed so streets and names read clearly, centred on Constant Spring Road near Manor Park. The near-black car marker with a pulsing ring and a white label above it: "5462LB · 42 km/h". Simple "+" and "−" zoom buttons in the map's top-right, white rounded squares.
   - A slim footer bar under the map with the fact tiles in one row: Speed "42 km/h" · Engine "On" · Last report "1:42 PM" · Driver "Deeki T".
 
 ==================== SCREEN 5 ====================
@@ -109,12 +109,12 @@ Same Roam Fleet app frame, colours, cards and style as the earlier screens in th
 - The existing Roam Fleet "Vehicles" page: title "Vehicles", a search box "Search by plate or model", a status filter "All statuses", and a primary button "Add vehicle".
 - A white card with the vehicle list table. Columns: Vehicle (photo thumbnail, make/model/year in bold, plate box under it), Status (dot and word "Active"), Driver, This week (earnings "J$ 48,200.00"), and Actions (secondary "Open").
 - Next to each tracked car's plate box, a small tracker chip:
-  - 5404LK Toyota C-HR 2019 — "● Online" (emerald), driver Deeki T.
-  - 5179KZ Toyota Roomy 2019 — "● 25 min ago" (amber), driver Kenny Rattray.
-  - 1505LM Honda Fit 2018 — "● Offline 3 days" (slate), driver Marlon Brown.
+  - 5462LB Toyota C-HR 2019 — "● Online" (emerald), driver Deeki T.
+  - 5138KT Toyota Roomy 2019 — "● 25 min ago" (amber), driver Keron Rowland.
+  - 1482PA Honda Fit 2018 — "● Offline 3 days" (slate), driver Marlon Brown.
   - 3021KX Toyota Probox 2017 — no tracker chip at all, driver "No driver".
   - 6610LP Nissan Note 2018 — "● Not reporting yet" (slate), driver Andre Campbell.
-- Show a small tooltip open over the 5179KZ chip: "Tracker last reported at 1:17 PM, Half Way Tree".
+- Show a small tooltip open over the 5138KT chip: "Tracker last reported at 1:17 PM, Half Way Tree".
 
 
 

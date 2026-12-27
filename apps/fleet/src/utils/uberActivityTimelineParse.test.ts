@@ -19,12 +19,12 @@ import {
 } from './uberActivityTimelineParse';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const KENNY_PASTE = readFileSync(
-  join(__dirname, '../fixtures/uber-activity-timeline/kenny-oct12-19-paste.txt'),
+const KERON_PASTE = readFileSync(
+  join(__dirname, '../fixtures/uber-activity-timeline/keron-oct12-19-paste.txt'),
   'utf8',
 );
 
-const KENNY_ID = '73e5b1dc-01b4-45ee-a34a-25a3256b9841';
+const KERON_ID = '73e5b1dc-01b4-45ee-a34a-25a3256b9841';
 const TZ = 'America/Jamaica';
 
 describe('parseUberActivityDuration', () => {
@@ -74,7 +74,7 @@ Offer accepted
 `.trim();
 
   it('maps labels to canonical verbs and synthesizes offer_received', () => {
-    const result = parseUberActivityTimelineText(sample, { timeZone: TZ, driverId: KENNY_ID });
+    const result = parseUberActivityTimelineText(sample, { timeZone: TZ, driverId: KERON_ID });
     expect(canCommitUberActivityTimeline(result)).toBe(true);
     expect(result.stats.days).toBe(1);
     expect(result.stats.onlineEvents).toBe(1);
@@ -97,19 +97,19 @@ Offer accepted
   });
 
   it('is idempotent for source_event_id on re-parse', () => {
-    const a = parseUberActivityTimelineText(sample, { timeZone: TZ, driverId: KENNY_ID });
-    const b = parseUberActivityTimelineText(sample, { timeZone: TZ, driverId: KENNY_ID });
+    const a = parseUberActivityTimelineText(sample, { timeZone: TZ, driverId: KERON_ID });
+    const b = parseUberActivityTimelineText(sample, { timeZone: TZ, driverId: KERON_ID });
     expect(a.events.map((e) => e.source_event_id)).toEqual(b.events.map((e) => e.source_event_id));
   });
 });
 
-describe('Kenny Oct 12–19 golden paste', () => {
+describe('Keron Oct 12–19 golden paste', () => {
   it('parses multi-day timeline with offers, completes, and cancels', () => {
-    expect(looksLikeUberActivityTimeline(KENNY_PASTE)).toBe(true);
+    expect(looksLikeUberActivityTimeline(KERON_PASTE)).toBe(true);
 
-    const result = parseUberActivityTimelineText(KENNY_PASTE, {
+    const result = parseUberActivityTimelineText(KERON_PASTE, {
       timeZone: TZ,
-      driverId: KENNY_ID,
+      driverId: KERON_ID,
     });
 
     expect(result.stats.days).toBeGreaterThanOrEqual(4);
@@ -129,9 +129,9 @@ describe('Kenny Oct 12–19 golden paste', () => {
     expect(first.occurred_at <= last.occurred_at).toBe(true);
 
     // Re-parse stable
-    const again = parseUberActivityTimelineText(KENNY_PASTE, {
+    const again = parseUberActivityTimelineText(KERON_PASTE, {
       timeZone: TZ,
-      driverId: KENNY_ID,
+      driverId: KERON_ID,
     });
     expect(again.events.length).toBe(result.events.length);
     expect(again.stats).toEqual(result.stats);
@@ -145,7 +145,7 @@ describe('structured rows + table helpers', () => {
         { date: '2026-10-18', event: 'Online', time: '10:15 AM', duration: '37m' },
         { date: '2026-10-18', event: 'Offline', time: '10:57 AM', duration: '42m' },
       ],
-      { timeZone: TZ, driverId: KENNY_ID },
+      { timeZone: TZ, driverId: KERON_ID },
     );
     expect(result.stats.onlineEvents).toBe(1);
     expect(result.stats.offlineEvents).toBe(1);
@@ -165,8 +165,8 @@ describe('structured rows + table helpers', () => {
       [
         {
           'Driver UUID': '52ff47da-ef48-41b8-93d5-80a09b85ce5b',
-          'Driver first name': 'KENNY GREGORY',
-          'Driver last name': 'RATTRAYCAS',
+          'Driver first name': 'KERON GABRIEL',
+          'Driver last name': 'ROWLANDCAS',
           Date: '13/10/2026',
           Time: '7:14 am',
           'Activity / Event': 'Online',
@@ -184,7 +184,7 @@ describe('structured rows + table helpers', () => {
       ],
     );
     expect(identity.uberUuid).toBe('52ff47da-ef48-41b8-93d5-80a09b85ce5b');
-    expect(identity.displayName).toBe('KENNY GREGORY RATTRAYCAS');
+    expect(identity.displayName).toBe('KERON GABRIEL ROWLANDCAS');
   });
 
   it('accepts DD/MM/YYYY dates and lowercase am/pm (fleet CSV export)', () => {
@@ -201,8 +201,8 @@ describe('structured rows + table helpers', () => {
       [
         {
           'Driver UUID': '52ff47da-ef48-41b8-93d5-80a09b85ce5b',
-          'Driver first name': 'KENNY',
-          'Driver last name': 'RATTRAY',
+          'Driver first name': 'KERON',
+          'Driver last name': 'ROWLAND',
           Date: '13/10/2026',
           Time: '7:14 am',
           'Activity / Event': 'Online',
@@ -218,7 +218,7 @@ describe('structured rows + table helpers', () => {
           'Duration / Status': '1h 17m',
         },
       ],
-      { timeZone: TZ, driverId: KENNY_ID, assumeChronological: true },
+      { timeZone: TZ, driverId: KERON_ID, assumeChronological: true },
     );
     expect(result.stats.onlineEvents).toBe(1);
     expect(result.stats.offlineEvents).toBe(1);
@@ -246,7 +246,7 @@ describe('structured rows + table helpers', () => {
     ];
     const result = parseUberActivityTimelineMatrix(matrix, {
       timeZone: TZ,
-      driverId: KENNY_ID,
+      driverId: KERON_ID,
       assumeChronological: true,
     });
     expect(result.stats.onlineEvents).toBe(1);
@@ -260,7 +260,7 @@ describe('structured rows + table helpers', () => {
     const result = parseUberActivityTimelineFromTable(
       ['col'],
       [{ col: 'October 18 2026' }, { col: 'Online' }, { col: '10:15 AM' }, { col: '37m' }],
-      { timeZone: TZ, driverId: KENNY_ID },
+      { timeZone: TZ, driverId: KERON_ID },
     );
     expect(result.stats.onlineEvents).toBe(1);
   });
@@ -283,7 +283,7 @@ describe('structured rows + table helpers', () => {
 describe('Uber paste with driver columns in front', () => {
   const CSV = [
     '\uFEFFDriver UUID,Driver first name,Driver last name,Activity',
-    '52FF47DA-ef48-41b8-93d5-80a09b85ce5b,KENNY GREGORY,RATTRAYCAS,October 31 2026',
+    '52FF47DA-ef48-41b8-93d5-80a09b85ce5b,KERON GABRIEL,ROWLANDCAS,October 31 2026',
     ',,,Offline',
     ',,,8:16 pm',
     ',,,3m',

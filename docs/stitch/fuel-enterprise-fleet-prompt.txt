@@ -41,7 +41,7 @@ BRAND IDENTITY:
   - Green #34d399 on #064e3b; amber #fbbf24 on #451a03; red #f87171 on #450a0a; blue #60a5fa on #172554; slate #cbd5e1 on #334155
 - Shapes: cards 20px corner radius, buttons and inputs 12px, chips and pills fully rounded.
 - Typography: Inter. Card title 22px semibold, subtitle 15px muted, body 15px, helper text 13px. Money and km use tabular figures, right-aligned, always "J$" with 2 decimals (J$5,648.20). Km with a thousands comma (1,503 km).
-- Car plates are always in a small grey rounded box: "5179KZ".
+- Car plates are always in a small grey rounded box: "5138KT".
 - Dates in plain words: "Wed 18 Nov", "Week of 16 Nov 2026", "from 23 Nov 2026". Never "2026-11-16", never codes, ids or internal words.
 - Buttons always look like buttons:
   - Primary = solid near-black with white text.
@@ -56,11 +56,11 @@ BRAND IDENTITY:
   - Status chips: "Charged" (green), "Preview — not charged" (slate), "Waiting for card statement" (amber), "Blocks Finalize" (red).
   - Centered in-app dialog: title, a soft grey summary box, a plain body sentence, buttons bottom right.
   - Right side panel: 480px wide, full height, white, title with a close (X) button.
-- Sample data (REAL fills from Roam's week of 16 Nov 2026, Rideshare, car Toyota Roomy · 5179KZ, driver Kenny Gregory Rattray):
+- Sample data (REAL fills from Roam's week of 16 Nov 2026, Rideshare, car Toyota Roomy · 5138KT, driver Keron Gabriel Rowland):
   - Fills this week: Mon 16 Nov J$1,500.00 at 198,437 km · Tue 17 Nov J$3,500.00 at 198,577 km · Tue 17 Nov J$1,500.00 at 198,807 km · Wed 18 Nov J$1,000.00 at 198,849 km · Wed 18 Nov gas card at 198,973 km · Thu 19 Nov gas card at 199,231 km · Fri 20 Nov J$4,000.00 at 199,538 km · Sat 21 Nov J$3,000.00 at 199,753 km. The fill before the week: Sun 15 Nov at 198,250 km.
   - Cash from earnings J$14,500.00. The two gas-card fills are J$5,000.00 each once the card statement arrives, so the week's fuel bought is J$24,500.00 (gas card J$10,000.00 + cash from earnings J$14,500.00).
   - Odometer: 198,250 → 199,753 = 1,503 km. Cost per km J$16.30.
-  - Kenny's fuel rule "Standard Fleet Rule": the company pays 80% of Uber trips, 50% of driving to pickups, 100% of commute, 100% of company errands, 0% of personal driving, and 50% of km nobody can explain.
+  - Keron's fuel rule "Standard Fleet Rule": the company pays 80% of Uber trips, 50% of driving to pickups, 100% of commute, 100% of company errands, 0% of personal driving, and 50% of km nobody can explain.
   - Week split: Uber trips 1,320 km = J$21,516.97 (driver 20% J$4,303.39 · company J$17,213.58); To pickups 150 km = J$2,445.11 (driver 50% J$1,222.55 · company J$1,222.56); Commute 18 km = J$293.41 (company pays all); Unexplained km 15 km = J$244.51 (driver 50% J$122.26 · company J$122.25). Driver pays J$5,648.20 · Company keeps J$18,851.80 · total J$24,500.00.
 
 
@@ -76,7 +76,7 @@ DESIGN PRINCIPLES:
 SCREEN 1: PART 4 OF 5 — DISTANCE AND WHO PAYS (PRICED AND CHARGED)
 - The full desk as in Brand Identity. Progress row: "1 Fuel checks" Done, "2 Disputes" Nothing to do, "3 Fuel policy" Done, "4 Distance and who pays" current, "5 Finalize" Not ready; bar 4/5.
 - The card: title "Distance and who pays", subtitle "How the car was driven this week, and how the fuel cost is split.", green chip "Charged" on the right.
-- One car section: header "Toyota Roomy" with the plate box "5179KZ" and "Kenny Gregory Rattray", and a small grey chip "Standard Fleet Rule · from 3 Aug 2026".
+- One car section: header "Toyota Roomy" with the plate box "5138KT" and "Keron Gabriel Rowland", and a small grey chip "Standard Fleet Rule · from 3 Aug 2026".
 - Three tiles in a row:
   - "FUEL BOUGHT J$24,500.00" with "Gas card J$10,000.00 · Cash J$14,500.00"
   - "KILOMETRES 1,503 km" with "Odometer 198,250 → 199,753"
@@ -89,14 +89,14 @@ SCREEN 1: PART 4 OF 5 — DISTANCE AND WHO PAYS (PRICED AND CHARGED)
   - muted lines: "Company errands · 0 km · nothing to split" and "Personal · 0 km · nothing to split"
 - Under the rows, a soft totals strip: "Driver pays J$5,648.20" (blue, large) and "Company keeps J$18,851.80" (dark, large), then the green adds-up line "Driver J$5,648.20 + company J$18,851.80 = J$24,500.00 fuel bought".
 - On the right of the car header, a secondary button "Why this charge".
-- A slim box "Stop-to-stop gaps" with a green check: "All fill windows on 5179KZ add up."
+- A slim box "Stop-to-stop gaps" with a green check: "All fill windows on 5138KT add up."
 - A primary button "Mark reviewed" at the bottom of the card content.
 - Footer: secondary "← Back", "Part 4 of 5", primary "Next: Finalize →".
 - Right column "Money Check": Total fuel bought J$24,500.00 · Driver charge J$5,648.20 · Company keeps J$18,851.80 · Payment Sources Breakdown: Gas card J$10,000.00, Cash from earnings J$14,500.00.
 
 SCREEN 2: WHY THIS CHARGE — SIDE PANEL FOR ONE CAR
 - Behind, dimmed: the desk on part 4 "Distance and who pays" for the week of 16 Nov 2026.
-- On the right, the white side panel, title "Why Kenny pays J$5,648.20" with a close (X) button, and under it the plate box "5179KZ" and "Week of 16 Nov 2026".
+- On the right, the white side panel, title "Why Keron pays J$5,648.20" with a close (X) button, and under it the plate box "5138KT" and "Week of 16 Nov 2026".
 - Step 1 (a numbered circle "1"), "What the car cost to run": "J$24,500.00 fuel bought ÷ 1,503 km on the odometer = J$16.30 per km".
 - Step 2, "How the km were used": a horizontal stacked bar in four colours with a legend under it: "Uber trips 1,320 km", "To pickups 150 km", "Commute 18 km", "Unexplained 15 km" — and the muted line "Adds up to 1,503 km, the same as the odometer."
 - Step 3, "What the rule says the driver pays", three short lines:
@@ -104,7 +104,7 @@ SCREEN 2: WHY THIS CHARGE — SIDE PANEL FOR ONE CAR
   - "To pickups: J$2,445.11 × 50% = J$1,222.55"
   - "Unexplained km: J$244.51 × 50% = J$122.26"
   - and a muted line "Commute: the company pays all of it."
-- Step 4, a highlighted blue box: "Kenny pays J$5,648.20", with "J$4,303.39 + J$1,222.55 + J$122.26".
+- Step 4, a highlighted blue box: "Keron pays J$5,648.20", with "J$4,303.39 + J$1,222.55 + J$122.26".
 - A muted footer line: "Rule: Standard Fleet Rule, from 3 Aug 2026."
 - One secondary button at the bottom: "Close".
 
@@ -117,7 +117,7 @@ Same Roam Fleet app frame, colours, cards and style as the earlier screens in th
 - The desk: left step rail with step 5 Fuel in progress; middle card "Week of 16 Nov 2026 · Rideshare · 16–22 Nov 2026", title "Fuel"; progress row with "4 Distance and who pays" current, bar 4/5.
 - The card: title "Distance and who pays", subtitle "How the car was driven this week, and how the fuel cost is split.", a slate chip "Preview — not charged" on the right.
 - A soft slate info box across the top of the card: title "New pricing preview", line "This week is still charged the old way. Here is what the new way would charge, so you can compare before it is switched on."
-- A comparison card for "Toyota Roomy · 5179KZ · Kenny Gregory Rattray", two columns side by side:
+- A comparison card for "Toyota Roomy · 5138KT · Keron Gabriel Rowland", two columns side by side:
   - left, muted, "Charged now (old way)": "Driver pays J$6,066.41", "Priced at the car's usual 12.0 km per litre"
   - right, highlighted, "New way": "Driver pays J$5,648.20", "Priced at J$16.30 per km from the fuel bought"
   - under both, a green chip "J$418.21 less for the driver" and the line "Uber trips moved most: J$23,621.40 → J$21,516.97".
@@ -130,13 +130,13 @@ SCREEN 4: PART 1 OF 5 — FUEL CHECKS (TWO CARD FILLS WAITING FOR THE STATEMENT)
 Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Desktop, tall enough to show everything, no inner scrolling.
 - The desk: middle card "Week of 16 Nov 2026 · Rideshare · 16–22 Nov 2026", title "Fuel"; progress row with "1 Fuel checks" current and an amber "2 waiting", the other pills "Nothing to do", "Check", "Review", "Not ready"; bar 1/5.
 - The card: title "Fuel checks", subtitle "Fills that need a look before the week can lock.", amber chip "2 waiting".
-- An amber check card titled "2 gas-card fills are waiting for the card statement", with the muted line "Kenny scanned these at the pump. Their amount comes from the gas card statement." Inside it, two rows:
-  - "Wed 18 Nov · 5179KZ · odometer 198,973 km" with "J$0.00 so far", an amber chip "Waiting for card statement" and muted "4 days waiting"
-  - "Thu 19 Nov · 5179KZ · odometer 199,231 km" with "J$0.00 so far", an amber chip "Waiting for card statement" and muted "3 days waiting"
+- An amber check card titled "2 gas-card fills are waiting for the card statement", with the muted line "Keron scanned these at the pump. Their amount comes from the gas card statement." Inside it, two rows:
+  - "Wed 18 Nov · 5138KT · odometer 198,973 km" with "J$0.00 so far", an amber chip "Waiting for card statement" and muted "4 days waiting"
+  - "Thu 19 Nov · 5138KT · odometer 199,231 km" with "J$0.00 so far", an amber chip "Waiting for card statement" and muted "3 days waiting"
   - On the right of the check card, a primary button "Upload card statement".
   - Under the rows, a small red line: "The week can't lock until these are priced."
 - Below, a calm green row: "Other fills · 6 fills · J$14,500.00 · all checked", with a green tick.
-- A section "Car economy" with one compact row: "5179KZ · this week —" and a muted "Shown once the two card fills are priced", with a secondary button "See 8 weeks".
+- A section "Car economy" with one compact row: "5138KT · this week —" and a muted "Shown once the two card fills are priced", with a secondary button "See 8 weeks".
 - Footer: disabled-looking secondary "Back", "Part 1 of 5", primary "Next: Disputes →".
 - Right column "Money Check": Total fuel bought "J$14,500.00 so far" with an amber "2 fills waiting" chip; Driver charge "—"; Company keeps "—".
 
@@ -144,7 +144,7 @@ SCREEN 5: PART 1 OF 5 — FUEL CHECKS (POSSIBLE FILL NOT SCANNED)
 Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Desktop, tall enough to show everything, no inner scrolling.
 - The desk: middle card "Week of 9 Nov 2026 · Rideshare · 9–15 Nov 2026", title "Fuel"; progress row with "1 Fuel checks" current and a red "1 to fix"; bar 1/5.
 - The card: title "Fuel checks", subtitle "Fills that need a look before the week can lock.", red chip "1 to fix".
-- A red check card titled "Possible fill not scanned", with the plate box "5179KZ" and "Kenny Gregory Rattray":
+- A red check card titled "Possible fill not scanned", with the plate box "5138KT" and "Keron Gabriel Rowland":
   - line 1: "Sun 8 Nov at 196,429 km → Tue 10 Nov at 196,858 km · 429 km with no fill"
   - line 2, muted: "That is much longer than this car usually goes between fills (usually up to 339 km)."
   - line 3, small: "Nothing is charged for it. Add the fill if one was missed, or close this with a note."
@@ -156,13 +156,13 @@ SCREEN 6: ADD A MISSED FILL — SIDE PANEL
 Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Desktop, tall enough to show everything, no inner scrolling.
 - Behind, dimmed: the Fuel step, part 1 "Fuel checks", for the week of 9 Nov 2026.
 - On the right, the white side panel, title "Add a missed fill" with a close (X) button.
-- A soft grey summary box: plate box "5179KZ", "Between Sun 8 Nov (196,429 km) and Tue 10 Nov (196,858 km)".
+- A soft grey summary box: plate box "5138KT", "Between Sun 8 Nov (196,429 km) and Tue 10 Nov (196,858 km)".
 - Fields:
   - "Date" — date picker showing "Mon 9 Nov"
   - "Amount" — input showing "J$ 4,000.00"
   - "Odometer" — input showing "196,640 km", with the helper "Must be between 196,429 and 196,858 km"
   - "Paid with" — a two-option segmented control "Gas card" / "Cash from earnings" (selected)
-  - "Note" — 2-line text box showing "Kenny forgot to scan at Total, Spanish Town"
+  - "Note" — 2-line text box showing "Keron forgot to scan at Total, Spanish Town"
 - A soft blue info box: "The week is worked out again with this fill."
 - Buttons at the bottom: white bordered "Cancel", solid near-black "Add fill".
 
@@ -171,16 +171,16 @@ Same Roam Fleet app frame, colours, cards and style as the earlier screens in th
 - Behind, dimmed: the Fuel step, part 1 "Fuel checks", with a red check card "Possible fill not scanned".
 - In front, a centered white in-app dialog, 16px corners:
   - Title "Close this without adding a fill?"
-  - Soft grey summary box: plate box "5179KZ", "Sun 8 Nov → Tue 10 Nov · 429 km with no fill"
+  - Soft grey summary box: plate box "5138KT", "Sun 8 Nov → Tue 10 Nov · 429 km with no fill"
   - Body: "Nothing is charged for it either way. Your note is kept with the week."
-  - A text box labelled "Why", 3 lines tall, filled with "Long trip to Negril on Uber, Kenny filled up on Tuesday"; small muted helper "At least 10 characters"
+  - A text box labelled "Why", 3 lines tall, filled with "Long trip to Negril on Uber, Keron filled up on Tuesday"; small muted helper "At least 10 characters"
   - Buttons bottom right: white bordered "Cancel", solid near-black "Close with note"
 - (After closing, the card becomes one grey row: "Closed by Deeki T, Sun 22 Nov: Long trip to Negril on Uber…" with a secondary "Reopen" button.)
 
 SCREEN 8: CAR ECONOMY — LAST 8 WEEKS, SIDE PANEL
 Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Desktop, tall enough to show everything, no inner scrolling.
 - Behind, dimmed: the Fuel step, part 1 "Fuel checks".
-- On the right, the white side panel, title "Car economy" with a close (X) button, the plate box "5179KZ" and "Toyota Roomy".
+- On the right, the white side panel, title "Car economy" with a close (X) button, the plate box "5138KT" and "Toyota Roomy".
 - A small line chart across the top: 8 weekly points of km per litre, with a dashed grey line for the car's usual 12.0 km per litre and a light grey band from 10.2 to 13.8.
 - A clean list, newest first, columns "Week", "Km per litre", "Usual", "Difference", and a chip:
   - "Week of 9 Nov · 13.7 · 12.0 · 14% better" — amber chip "Check"
@@ -212,8 +212,8 @@ Same Roam Fleet app frame, colours, cards and style as the earlier screens in th
 - The desk: middle card "Week of 16 Nov 2026 · Rideshare · 16–22 Nov 2026", title "Fuel"; progress row with part 1 showing amber "2 waiting", part 4 showing amber "Review", "5 Finalize" current; bar 5/5.
 - The card: title "Finalize fuel", subtitle "Lock this week's fuel so pay can be worked out.", grey chip "Not ready".
 - A "Still open" list, each row with a red or amber dot, a plain sentence naming the car and the date, and a jump button:
-  - red dot "2 gas-card fills waiting for the card statement · 5179KZ · Wed 18 Nov, Thu 19 Nov" — secondary "Go to Fuel checks"
-  - red dot "1 stop-to-stop gap not reviewed · 5179KZ · Thu 19 Nov → Fri 20 Nov" — secondary "Go to Distance and who pays"
+  - red dot "2 gas-card fills waiting for the card statement · 5138KT · Wed 18 Nov, Thu 19 Nov" — secondary "Go to Fuel checks"
+  - red dot "1 stop-to-stop gap not reviewed · 5138KT · Thu 19 Nov → Fri 20 Nov" — secondary "Go to Distance and who pays"
   - amber dot "Distance and who pays not reviewed yet" — secondary "Go to Distance and who pays"
 - The checkbox row "I checked the warnings for this week." (unticked).
 - At the bottom, the Fuel seal bar: padlock icon, "Fuel seal", grey chip "Not ready", muted "3 things still open", and a disabled primary "Finalize fuel" button.
@@ -223,7 +223,7 @@ SCREEN 11: PART 5 OF 5 — FINALIZE REFUSED, NOTHING LOCKED
 Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Desktop, tall enough to show everything, no inner scrolling.
 - The desk: middle card "Week of 16 Nov 2026 · Rideshare · 16–22 Nov 2026", title "Fuel"; all five pills green "Done"; bar full.
 - The card: title "Finalize fuel", red chip "Not locked".
-- A red-tinted box: icon, title "Not locked — Kenny's fuel statement could not be written", line "Nothing was locked and nothing was charged. The week is still open, so you can try again.", and a primary button "Try again" on the right.
+- A red-tinted box: icon, title "Not locked — Keron's fuel statement could not be written", line "Nothing was locked and nothing was charged. The week is still open, so you can try again.", and a primary button "Try again" on the right.
 - The totals line under it, muted: "Fuel bought J$24,500.00 · Driver pays J$5,648.20 · Company keeps J$18,851.80".
 - The Fuel seal bar: "Fuel seal", red chip "Not locked", enabled primary "Finalize fuel".
 - Footer: secondary "← Back", "Part 5 of 5".
@@ -238,15 +238,15 @@ Same Roam Fleet app frame, colours, cards and style as the earlier screens in th
 - No purpose rows, no buttons inside the card. (No adds-up line on an old-way week.)
 - Footer: secondary "← Back", "Part 4 of 5", primary "Next: Finalize →".
 
-SCREEN 13: DRIVER SETTLEMENTS — KENNY'S WEEK, FUEL LINES
+SCREEN 13: DRIVER SETTLEMENTS — KERON'S WEEK, FUEL LINES
 Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Desktop, tall enough to show everything, no inner scrolling.
 - Behind, dimmed: Driver Settlements with the tab row "Cash desk · Close Week · Restatements · Disputes", "Cash desk" active.
-- On the right, the white side panel, title "Kenny Gregory Rattray · Week of 16 Nov 2026" with a close (X) button.
+- On the right, the white side panel, title "Keron Gabriel Rowland · Week of 16 Nov 2026" with a close (X) button.
 - The existing summary rows of the week: "Driver share", "Charged to driver", "Personal toll charged", "Net payout" (keep them as they look today).
 - A card "Fuel" that replaces the single "Fuel deduction" row. A clean table with the columns "Car", "Kind of driving", "Km", "Cost per km", "Driver %", "Driver pays":
-  - "5179KZ · Uber trips · 1,320 km · J$16.30 · 20% · J$4,303.39"
-  - "5179KZ · To pickups · 150 km · J$16.30 · 50% · J$1,222.55"
-  - "5179KZ · Unexplained km · 15 km · J$16.30 · 50% · J$122.26"
+  - "5138KT · Uber trips · 1,320 km · J$16.30 · 20% · J$4,303.39"
+  - "5138KT · To pickups · 150 km · J$16.30 · 50% · J$1,222.55"
+  - "5138KT · Unexplained km · 15 km · J$16.30 · 50% · J$122.26"
   - a total row in bold: "Fuel · J$5,648.20"
   - a small green line under the table: "Matches the fuel statement for this week."
 - A secondary button under the card: "View week".
@@ -254,12 +254,12 @@ Same Roam Fleet app frame, colours, cards and style as the earlier screens in th
 SCREEN 14: DRIVER SETTLEMENTS — FUEL LINES AFTER THE WEEK WAS REOPENED
 Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Desktop, tall enough to show everything, no inner scrolling.
 - Behind, dimmed: Driver Settlements with "Cash desk" active.
-- On the right, the white side panel, title "Kenny Gregory Rattray · Week of 16 Nov 2026" with a close (X) button.
+- On the right, the white side panel, title "Keron Gabriel Rowland · Week of 16 Nov 2026" with a close (X) button.
 - The card "Fuel" with the same columns as before ("Car", "Kind of driving", "Km", "Cost per km", "Driver %", "Driver pays", and a last column "Status"):
-  - greyed and struck through: "5179KZ · Uber trips · 1,320 km · J$16.30 · 20% · J$4,303.39", status chip "Reversed Tue 24 Nov (week reopened)"
-  - right under it, normal: "5179KZ · Uber trips · 1,300 km · J$16.30 · 20% · J$4,238.19", status chip "Current"
-  - "5179KZ · To pickups · 150 km · J$16.30 · 50% · J$1,222.55", status "Current"
-  - "5179KZ · Unexplained km · 35 km · J$16.30 · 50% · J$285.26", status "Current"
+  - greyed and struck through: "5138KT · Uber trips · 1,320 km · J$16.30 · 20% · J$4,303.39", status chip "Reversed Tue 24 Nov (week reopened)"
+  - right under it, normal: "5138KT · Uber trips · 1,300 km · J$16.30 · 20% · J$4,238.19", status chip "Current"
+  - "5138KT · To pickups · 150 km · J$16.30 · 50% · J$1,222.55", status "Current"
+  - "5138KT · Unexplained km · 35 km · J$16.30 · 50% · J$285.26", status "Current"
   - a total row in bold: "Fuel · J$5,746.00"
 - A muted line: "Reopened lines are kept, never edited."
 - A secondary button "View week".
@@ -291,7 +291,7 @@ Same Roam Fleet app, colours, cards and style as the earlier screens in this pro
 - The progress row as five small numbered circles with the current label under them: "4 · Distance and who pays".
 - A single line above the card: "Fuel J$24,500.00 · Driver J$5,648.20".
 - The card fills the width: title "Distance and who pays", green chip "Charged".
-- Car header: plate box "5179KZ", "Kenny Gregory Rattray".
+- Car header: plate box "5138KT", "Keron Gabriel Rowland".
 - The cost per km tile full width: "COST PER KM J$16.30", "J$24,500.00 ÷ 1,503 km".
 - Purpose rows stacked as small cards, each two lines: "Uber trips · 1,320 km × J$16.30" / "Driver 20% · J$4,303.39"; "To pickups · 150 km × J$16.30" / "Driver 50% · J$1,222.55"; "Commute · 18 km × J$16.30" / "Company pays all · J$0.00"; "Unexplained km · 15 km × J$16.30" / "Driver 50% · J$122.26".
 - The green adds-up line, wrapped on two lines.
@@ -305,8 +305,8 @@ Same Roam Fleet app, colours, cards and style as the earlier screens in this pro
 SOURCE: docs/fuel-enterprise-audit.md Rev 3.4, Part E (screens 1–6) and F-01, F-03, F-04, F-05, F-06, F-08, F-09, F-11, F-13, F-22, F-23. Stitch decides the look; the audit decides the content. Every Stitch screen gets a Keep / Drop / Add list in the audit before porting.
 
 SAMPLE DATA — WHAT IS REAL AND WHAT IS NOT:
-- Real (prod, read 22 Nov 2026): every fill date, amount and odometer of the week of 16 Nov; odometer 198,250 → 199,753; the two J$0.00 gas-card fills on 18 and 19 Nov; Kenny's rule percentages; the 9 Nov totals (J$28,800.00 / J$4,081.36 / J$27,430.70, 1,821 km, trips 1,617, pickups 212); the 8 → 10 Nov 429 km stretch; the 8 weekly km/L figures (audit A2).
-- Assumed: the two card fills at J$5,000.00 each (Kenny's card fills on 5, 10 and 11 Nov were all J$5,000.00); the purpose km split 1,320 / 150 / 18 / 15 (makes 1,503); the usual 12.0 km/L; the old-way J$6,066.41 (J$214.74/L ÷ 12.0 km/L on the same km); "Version 2" and its 75%; the reopened-week lines; the 8421LA / Marlon Andre Sterling car on Screen 9; the 15 weeks under Version 1.
+- Real (prod, read 22 Nov 2026): every fill date, amount and odometer of the week of 16 Nov; odometer 198,250 → 199,753; the two J$0.00 gas-card fills on 18 and 19 Nov; Keron's rule percentages; the 9 Nov totals (J$28,800.00 / J$4,081.36 / J$27,430.70, 1,821 km, trips 1,617, pickups 212); the 8 → 10 Nov 429 km stretch; the 8 weekly km/L figures (audit A2).
+- Assumed: the two card fills at J$5,000.00 each (Keron's card fills on 5, 10 and 11 Nov were all J$5,000.00); the purpose km split 1,320 / 150 / 18 / 15 (makes 1,503); the usual 12.0 km/L; the old-way J$6,066.41 (J$214.74/L ÷ 12.0 km/L on the same km); "Version 2" and its 75%; the reopened-week lines; the 8421LA / Marlon Andre Sterling car on Screen 9; the 15 weeks under Version 1.
 - Arithmetic checks (per line, half up): J$24,500.00 ÷ 1,503 = J$16.300732/km. 1,320 → 21,516.97; 150 → 2,445.11; 18 → 293.41; 15 → 244.51; total 24,500.00. Driver 4,303.39 + 1,222.55 (2,445.11 × 50% = 1,222.5549) + 122.26 = 5,648.20; company 18,851.80. Old way: J$214.74/L ÷ 12.0 = J$17.895/km → trips 23,621.40 × 20% + pickups 2,684.25 × 50% = 6,066.41; difference 418.21. Screen 9: 9,000 ÷ 670 = 13.432836 → 8,194.03 + 805.97 = 9,000.00; driver 1,638.81 + 402.99 = 2,041.80; company 6,958.20. Screen 14: 1,300 → 21,190.95 × 20% = 4,238.19; 35 → 570.53 × 50% = 285.26; driver 4,238.19 + 1,222.55 + 285.26 = 5,746.00.
 - The cost per km is shown at 2 decimals (J$16.30) but every line is computed from the full value; the tile's helper line shows the division so the 2-decimal display never looks wrong.
 
@@ -334,7 +334,7 @@ INTERACTIONS:
 
 OPEN POINTS FOUND WHILE WRITING THIS (for the audit, not for Stitch):
 - F-07: resolved in audit Rev 4.1. One row per fill from the next open week; the statement match (fuel_jaa_match.ts) attaches instead of keeping two rows. Screen 4 is unaffected.
-- F-08: resolved in audit Rev 4.1. The rule is 1.2 × the car's 90th-percentile stretch over the previous 8 weeks (Kenny: 339 km, so the trigger is 406.8 km). Screen 5 line 2 is worded to match. No tank size is needed.
+- F-08: resolved in audit Rev 4.1. The rule is 1.2 × the car's 90th-percentile stretch over the previous 8 weeks (Keron: 339 km, so the trigger is 406.8 km). Screen 5 line 2 is worded to match. No tank size is needed.
 
 Spec screens / Area
 | Screen | Area |
@@ -350,7 +350,7 @@ Spec screens / Area
 | 10 | Part 5 Finalize — blocked by the new checks |
 | 11 | Part 5 Finalize — refused, nothing locked |
 | 12 | A week locked before the new pricing — read-only |
-| 13 | Driver Settlements — Kenny's week, fuel lines |
+| 13 | Driver Settlements — Keron's week, fuel lines |
 | 14 | Driver Settlements — fuel lines after a reopen |
 | 15 | Fleet Policy — Rules tab, versions with applies from |
 | 16 | Add a version — applies-from dialog, locked week refused |

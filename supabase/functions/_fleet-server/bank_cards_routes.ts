@@ -453,7 +453,7 @@ async function linkLine(orgId: string, c: Context, line: Row, linkType: string, 
 
 type LineLabel = { label: string; billStatus?: string; driver?: DriverLinkInfo };
 
-/** Words for the row: "Fuel fill · 5404LK", "Uber · week of Mon 30 Nov", "Bill: Brake pads". */
+/** Words for the row: "Fuel fill · 5462LB", "Uber · week of Mon 30 Nov", "Bill: Brake pads". */
 async function linkLabels(orgId: string, rows: Row[]): Promise<Map<string, LineLabel>> {
   const out = new Map<string, LineLabel>(await driverLinkInfo(orgId, rows));
   const fuelIds = rows.filter((r) => r.link_type === "fuel_entry").map((r) => String(r.link_id));

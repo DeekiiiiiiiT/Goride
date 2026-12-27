@@ -1,4 +1,4 @@
--- R10-02: Void duplicate legacy-import work orders on 5179KZ (audit Rev 10).
+-- R10-02: Void duplicate legacy-import work orders on 5138KT (audit Rev 10).
 
 DO $$
 DECLARE

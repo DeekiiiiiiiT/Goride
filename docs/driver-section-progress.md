@@ -88,7 +88,7 @@ Checked side by side with Stitch's desktop screens: the list, the driver header 
 - Cash Wallet: the side cards sit under the weeks.
 
 **Earlier the same day**
-- Acceptance read as 0.001 turned active drivers into "Needs attention". Fixed: Kenny now shows Active.
+- Acceptance read as 0.001 turned active drivers into "Needs attention". Fixed: Keron now shows Active.
 - Drivers list:
   - "Some numbers didn't load — Try again" line when part of the data fails;
   - round loading avatars.
@@ -105,7 +105,7 @@ Checked side by side with Stitch's desktop screens: the list, the driver header 
 - **Total trips disagree.** The driver page shows 2,999 (saved pay weeks). The Drivers list shows 4,230 (it also counts cancelled trips). The fix is on the server (`_fleet-server/drivers_roster.ts`), so it is not done.
 - ~~Overview and Cash Wallet have no "couldn't load" state.~~ Checked 14 Dec: both show the "couldn't load" box with Try again (DriverDetailTabs loadErrors).
 - **Acceptance and offers numbers** aren't in the imported data, so those cards show "—".
-- **Pay driver** matches Stitch in the code but couldn't be opened on screen. Kenny has no week where money is owed.
+- **Pay driver** matches Stitch in the code but couldn't be opened on screen. Keron has no week where money is owed.
 
 ## Still to compare (45)
 
@@ -142,9 +142,9 @@ Only when the owner says so: save to GitHub, run a code review, put it live, the
 ## 14 Dec — follow-ups ("do all of it")
 
 1. **Couriers list** in the new look: cards on phone, table on tablet/desktop, loading / couldn't load / empty / no match states. Drivers/Couriers switch now shows which side is picked.
-2. **Total trips** now means completed trips on both the list and the driver page (Kenny: 3,529 completed; the list said 4,230 because it counted 697 cancelled + 4 processing). Server file `_fleet-server/drivers_roster.ts` changed; **fleet-core deployed 14 Dec (owner yes) from this branch with latest main merged — deployed but NOT on main**. List and driver page both show 3,529.
+2. **Total trips** now means completed trips on both the list and the driver page (Keron: 3,529 completed; the list said 4,230 because it counted 697 cancelled + 4 processing). Server file `_fleet-server/drivers_roster.ts` changed; **fleet-core deployed 14 Dec (owner yes) from this branch with latest main merged — deployed but NOT on main**. List and driver page both show 3,529.
 3. **Licence picture:** the files were lost in the August bulk import (they never reached the new file store; see `docs/cloudflare-r2-storage-migration-audit.md` "Dead links"). Can't be recovered. The pop-up now says "This picture is missing" with **Upload again** (opens Update licence).
-4. **Pay driver:** greyed out correctly when the fleet owes nothing (Kenny holds J$5,800 cash). Added a line saying why.
+4. **Pay driver:** greyed out correctly when the fleet owes nothing (Keron holds J$5,800 cash). Added a line saying why.
 5. ~~Desktop left menu~~ **dropped (owner: the desktop top bar stays as it is).** Layout files back to main.
 6. **Code review:** done. Today's trips now counts completed trips only (DB function changed on prod 14 Dec + migration 20261214122659, server fallback same rule). A missing PDF now shows the missing-file state (link checked first).
 

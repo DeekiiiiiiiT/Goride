@@ -14,12 +14,12 @@
 
 **Where we are (24 Nov 2026, checked on production):**
 - **Everything is live and working.** All fixes are on `main`: `d1653e0d` (CI test fix), `34a2abdb` (server-only public views for certificate checks, card delete button, `parseDocument` type), `0e801082` (`fleet-picture-cron` relay). Both fix migrations (`20261117041027`, `20261117050423`) are applied on production.
-- **Production (24 Nov):** AI pictures **on**. 3 cars, 3 pictures, all `ready`: 5404LK red C-HR (17 Nov), 5179KZ white Roomy (20 Nov), 1505LM grey Fit (21 Nov). Every car has `color_standard`. No car still carries the old `image` / certificate URLs in `payload_json` (the §8 data step is done).
+- **Production (24 Nov):** AI pictures **on**. 3 cars, 3 pictures, all `ready`: 5462LB red C-HR (17 Nov), 5138KT white Roomy (20 Nov), 1482PA grey Fit (21 Nov). Every car has `color_standard`. No car still carries the old `image` / certificate URLs in `payload_json` (the §8 data step is done).
 - **Gemini spending cap set (24 Nov, 22:45 UTC):** `api_budget:gemini` = US$80/month, US$15/day, hard stop. It covers **all** Gemini use (reader, pictures, research engine). All Gemini use in November so far is US$0.14, so it blocks nothing normal. Change it in Dominion **API center → Budgets**.
 
 **What was left on 24 Nov (all closed):**
 1. ~~Reuse check~~ **CLOSED 24 Nov (owner has no second matching car to add):** reuse is covered by the Deno test T3 "ready look links without kick" (`vehicle_picture_lookup.test.ts`). The first real case will happen on its own the next time a fleet adds a car whose make, model and colour already have a picture; it should show at once, with no `vehicle_picture` row added.
-2. ~~4 old photo files~~ **DONE 24 Nov:** the owner deleted `1505LM.png`, `5179KZ.png`, `5179MKZ.png`, `5404LK.png` from `make-37f42386-vehicles` (only Supabase's `.emptyFolderPlaceholder` is left).
+2. ~~4 old photo files~~ **DONE 24 Nov:** the owner deleted `1482PA.png`, `5138KT.png`, `5179MKZ.png`, `5462LB.png` from `make-37f42386-vehicles` (only Supabase's `.emptyFolderPlaceholder` is left).
 3. ~~Cloudflare scratch bucket~~ **DONE 24 Nov:** the owner emptied `roam-scratch` (3 test files from 16 Nov), Claude deleted the bucket with the Cloudflare connector, and the owner deleted the `roam-scratch-c4` token. Left in R2: `roam-public`, `roam-private`; tokens `roam-app`, `roam-server`.
 4. ~~Supabase DPA~~ **CLOSED 24 Nov:** Supabase → organisation → Legal Documents says the DPA is part of the Terms of Service for every organisation; no separate signed DPA is needed. The analytics token (§10 item 5) was dropped: no code uses it.
 
@@ -233,7 +233,7 @@ There is **no** `new_add_vehicle_flow` flag: the new add flow simply replaces th
 1. Back up and list every object in the `make-37f42386-vehicles` bucket, plus the certificate files linked from `payload_json`.
 2. With `--apply`: delete those objects and strip `image`, `fitnessCertificateUrl` and `registrationCertificateUrl` from `payload_json`.
 3. Set `color_standard = mapVehicleColor(color)` where it's null.
-4. Report any `UNKNOWN-` ids. On 16 Nov there were none; the only live vehicles are 5179KZ and 1505LM.
+4. Report any `UNKNOWN-` ids. On 16 Nov there were none; the only live vehicles are 5138KT and 1482PA.
 5. Run the fill once. On production that's expected to make 2 pictures (White Roomy, Grey Fit), about US$0.08.
 
 It only touches rows still in the old shape, so running it twice changes nothing (T22).

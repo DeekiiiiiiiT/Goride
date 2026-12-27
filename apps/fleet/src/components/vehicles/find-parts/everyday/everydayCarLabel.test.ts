@@ -7,6 +7,6 @@ describe("formatEverydayCarLabel", () => {
   });
 
   it("falls back to Roomy capture plate", () => {
-    expect(formatEverydayCarLabel({ plate: "5179KZ" })).toBe(ROOMY_DISPLAY_LABEL);
+    expect(formatEverydayCarLabel({ plate: "5138KT" })).toBe(ROOMY_DISPLAY_LABEL);
   });
 });

@@ -5,7 +5,7 @@
 
 **Scope:** Every screen in `apps/fleet` that displays money, and the server code that produces those numbers.
 **Perspective:** Senior accountant + systems engineer. Read-only audit. **No code was changed.**
-**Trigger:** Driver Settlements shows Kenny Gregory Rattray owing $18,867.05 for Aug 3–9 2026, which the owner believes is wrong; and the Driver Overview cards show figures whose origin is unclear.
+**Trigger:** Driver Settlements shows Keron Gabriel Rowland owing $18,867.05 for Aug 3–9 2026, which the owner believes is wrong; and the Driver Overview cards show figures whose origin is unclear.
 
 ---
 
@@ -79,7 +79,7 @@ if (t === 'payout_cash' || t === 'driver_payout') {
 
 The P&L is the only consumer that reads it as an expense.
 
-**Accounting impact:** operating profit is understated by the full amount of passenger cash collected in the period. For Kenny's week alone that is on the order of **$30,927** of Uber cash being booked as an expense that never occurred. Across the fleet this is the largest single distortion in the app.
+**Accounting impact:** operating profit is understated by the full amount of passenger cash collected in the period. For Keron's week alone that is on the order of **$30,927** of Uber cash being booked as an expense that never occurred. Across the fleet this is the largest single distortion in the app.
 
 **Compounding issue:** the driver's **commission share** — the actual, real cost of revenue, typically 25–33% of gross — is **never expensed anywhere in the P&L**. The P&L goes gross → less platform fees → less fuel/tolls/maintenance/overhead → less "driver payouts". There is no `driverShare` line. So the P&L simultaneously books a phantom expense and omits the single largest real one.
 
@@ -167,7 +167,7 @@ The Collect queue merges rows from two different endpoints:
 
 These are then summed into one "Driver owes" figure. That total is neither a receivable nor a cash-on-hand balance; it is a mixture. A single driver could appear with a $5,000 *settled debt* and another driver with $40,000 of *unfinalized float*, and the KPI presents $45,000 as one comparable number.
 
-For Kenny's Aug 3–9 row the status chip reads "Driver owes", so his $18,867.05 comes from the `driver_owes` branch (`|settlementAmount|`) — a real settled position. But the KPI it rolls into is not a clean receivable.
+For Keron's Aug 3–9 row the status chip reads "Driver owes", so his $18,867.05 comes from the `driver_owes` branch (`|settlementAmount|`) — a real settled position. But the KPI it rolls into is not a clean receivable.
 
 ---
 
@@ -504,7 +504,7 @@ Before touching anything, capture what the app says *today*, so every later chan
 
 | Task | Detail |
 |---|---|
-| 0.1 Characterization goldens | Extend the [`kennyWeekSettlement.golden.test.ts`](apps/fleet/src/utils/kennyWeekSettlement.golden.test.ts) pattern: snapshot the **current outputs** of Engines A, B, C and D for three real weeks — Kenny Aug 3–9 (the disputed week), Kenny Jun 29–Jul 5 (already golden), and one quiet low-activity week. These are *characterization* tests: they pin current behaviour, right or wrong, so unintended drift fails CI. |
+| 0.1 Characterization goldens | Extend the [`keronWeekSettlement.golden.test.ts`](apps/fleet/src/utils/keronWeekSettlement.golden.test.ts) pattern: snapshot the **current outputs** of Engines A, B, C and D for three real weeks — Keron Aug 3–9 (the disputed week), Keron Jun 29–Jul 5 (already golden), and one quiet low-activity week. These are *characterization* tests: they pin current behaviour, right or wrong, so unintended drift fails CI. |
 | 0.2 Reconciliation report script | A read-only script/endpoint that, for a given week, prints per driver: Overview cash & earnings (Engine C), Settlement desk passenger cash / still-held / settlement (Engine A), Cash Wallet owed/paid (Engine D), and the raw posting sums. Run it for the last 8 weeks and save the output — this is your **discrepancy inventory** and the baseline every later phase is measured against. |
 | 0.3 Engine freeze | CI rule (or team rule): the seven engine files in §2 may not be edited unless the goldens pass and the edit references a finding number from this audit. Stops the jungle growing while you drain it. |
 
@@ -515,7 +515,7 @@ Before touching anything, capture what the app says *today*, so every later chan
 
 ### Phase 1 — Decide the truth (owner decision gate) · ~1–2 days, mostly your time — **Done 2026-08-18**
 
-Most of the divergence is **undecided policy**, not bugs. Code cannot fix an ambiguity you haven't resolved. Work the §6 worksheet for Kenny Aug 3–9 by hand, then lock the following decisions as short ADRs in `docs/adr/` (same format as your ledger ADRs):
+Most of the divergence is **undecided policy**, not bugs. Code cannot fix an ambiguity you haven't resolved. Work the §6 worksheet for Keron Aug 3–9 by hand, then lock the following decisions as short ADRs in `docs/adr/` (same format as your ledger ADRs):
 
 | Decision | Options | Currently the app does… |
 |---|---|---|
@@ -665,7 +665,7 @@ Roughly **6–8 working weeks end to end**, of which the majority is soak time w
 
 ## 6. Reconciliation worksheet — start here
 
-Pick Kenny, Aug 3–9 2026, and fill this in by hand from the raw data. Do not proceed to any code change until every row ties.
+Pick Keron, Aug 3–9 2026, and fill this in by hand from the raw data. Do not proceed to any code change until every row ties.
 
 | Line | Source of truth | Value | Screen A | Screen B | Ties? |
 |---|---|---|---|---|---|
@@ -694,7 +694,7 @@ The $29,025.47 cash gap on row 6 is the thread to pull. Everything below it inhe
 
 The plan in §5 is the map; this is Monday morning.
 
-1. **Run the §6 worksheet for Kenny Aug 3–9 by hand.** (Phase 1 / D1.) The $29,025 passenger-cash gap decides which source is truth for Uber cash; every settlement number inherits it.
+1. **Run the §6 worksheet for Keron Aug 3–9 by hand.** (Phase 1 / D1.) The $29,025 passenger-cash gap decides which source is truth for Uber cash; every settlement number inherits it.
 2. **Write the Phase 0 characterization goldens and the recon script.** Nothing else may ship before this exists — it is what makes every later change provable.
 3. **Fix the P&L `payout_cash` expensing and add the commission COGS line** (2.1). This is the one change that materially corrects how you judge business health today.
 4. **Delete the admin `driverSettlementMath` copy** (2.8) — thirty seconds, defuses the sign-inverted landmine.
@@ -709,7 +709,7 @@ Everything else follows the phase order. Resist fixing display bugs (tips double
 Worth stating plainly, because the situation is better than it feels:
 
 - **`computePeriodSettlement` is correct, documented, and well tested.** The sign convention is explicit, rounding is consistent at 2dp, and the guard that payouts can never flip a `driver_owes` week into `company_owes` is genuinely thoughtful accounting.
-- **`kennyWeekSettlement.golden.test.ts` is exactly the right pattern** — a real production week with hand-verified values. It just needs to cover all engines instead of one.
+- **`keronWeekSettlement.golden.test.ts` is exactly the right pattern** — a real production week with hand-verified values. It just needs to cover all engines instead of one.
 - **`driver_financial_periods` is the right shape for a projection**: versioned, hash-stamped, timezone-aware, with a line-level drill-down table and an outbox for rebuilds. This is the foundation the rest should be rebuilt onto, not replaced.
 - **The `ledger.entries` unification is largely done.** `docs/LEDGER_UNIFICATION_PLAN.md` shows Phases 0–16 complete with real cutover flags and a documented rollback. The hard migration work is behind you.
 - **The Deno re-export trick** that lets the edge function share the frontend's settlement formula is the single reason Engines A and B haven't diverged completely. It needs to move to `packages/`, but the instinct was right.
@@ -722,25 +722,25 @@ You did not build a jungle. You built seven correct answers to seven slightly di
 
 Phases 0–7 were landed in a single commit on 2026-08-18. This section is the independent check of that implementation, including **live database queries** against `ledger.entries` and `ledger.driver_financial_periods`. Verdict up front:
 
-> **The code implementation is ~80% faithful and includes genuinely good work — the Kenny worksheet found the true root cause of the $18,867.05. But the process gates were skipped, the stored projections were never rebuilt, the projection overlay is not actually live, and the inflated Toll Refunded card is caused by two pre-existing data bugs that the plan's Phase 0 goldens would have caught if they had been run before the cutover instead of alongside it.**
+> **The code implementation is ~80% faithful and includes genuinely good work — the Keron worksheet found the true root cause of the $18,867.05. But the process gates were skipped, the stored projections were never rebuilt, the projection overlay is not actually live, and the inflated Toll Refunded card is caused by two pre-existing data bugs that the plan's Phase 0 goldens would have caught if they had been run before the cutover instead of alongside it.**
 
 ### 9.1 The $18,867.05 mystery is solved — and the true number has the opposite sign
 
-The implementation's worksheet (`docs/finance-recon/kenny-aug-3-worksheet.md`) found it: **two `payout_cash` rows for the same $29,976.26**, one tagged to Kenny's Uber UUID, one untagged, both dated 2026-08-04. The rebuild summed both:
+The implementation's worksheet (`docs/finance-recon/keron-aug-3-worksheet.md`) found it: **two `payout_cash` rows for the same $29,976.26**, one tagged to Keron's Uber UUID, one untagged, both dated 2026-08-04. The rebuild summed both:
 
 ```
 29,976.26 × 2 + 13,720 (InDrive) + 10,500 (Roam) = 84,172.52   ← stored cash_collected
 ```
 
-With the duplicate removed, Kenny's Aug 3–9 settlement is **+$11,109.21 — the fleet owes Kenny**, not Kenny owing $18,867.05. The sign flips.
+With the duplicate removed, Keron's Aug 3–9 settlement is **+$11,109.21 — the fleet owes Keron**, not Keron owing $18,867.05. The sign flips.
 
 **But the stored row was never rebuilt.** The baseline dump shows `2026-08-03 · cash 84,172.52 · settlement −18,867.05 · driver_owes` still persisted. The de-dupe (`foldPayoutCashByWeek`) only takes effect when `rebuildDriverFinancialPeriod` re-runs — and nothing triggered a rebuild. Worse, the new client-side overlays (§9.4) now push this stale wrong row onto **more** screens than before.
 
-> ⚠️ **Do not collect $18,867.05 from Kenny.** The correct position per the implementation's own worksheet is the fleet owing him $11,109.21 (before the tips-quota question in §9.5).
+> ⚠️ **Do not collect $18,867.05 from Keron.** The correct position per the implementation's own worksheet is the fleet owing him $11,109.21 (before the tips-quota question in §9.5).
 
 ### 9.2 The Toll Refunded card ($29,904.89) — live-data decomposition
 
-Queried `ledger.entries` for Kenny, Aug 10–16, event types `toll_charge` / `toll_support_adjustment` / `dispute_refund`:
+Queried `ledger.entries` for Keron, Aug 10–16, event types `toll_charge` / `toll_support_adjustment` / `dispute_refund`:
 
 | Component | Rows | Amount | What it actually is |
 |---|---|---|---|
@@ -789,15 +789,15 @@ Neither bug was *introduced* by the implementation — but the implementation's 
 
 ADRs 0006–0012 were machine-authored and self-accepted. Most are reasonable codifications, but two **change real money policy** and must be explicitly confirmed or reverted by you:
 
-- **ADR 0008 (tips quota):** "Driver receives 100% of tips only if the $100,000 weekly quota is met; otherwise the fleet keeps them." This is now live math in `computeWeekCommissionShare` → `computePeriodSettlement`. If this is not your actual policy, drivers' balances will be wrong in a direction that hurts them. Kenny's corrected Aug 3–9 (+$11,109.21) currently *excludes* his $580 of tips on this rule.
-- **ADR 0006 (Uber cash source):** ledger `payout_cash` wins; CSV disagreements ($950.79 for Kenny's week) only warn. Reasonable — but it's your call which source is the auditable truth.
+- **ADR 0008 (tips quota):** "Driver receives 100% of tips only if the $100,000 weekly quota is met; otherwise the fleet keeps them." This is now live math in `computeWeekCommissionShare` → `computePeriodSettlement`. If this is not your actual policy, drivers' balances will be wrong in a direction that hurts them. Keron's corrected Aug 3–9 (+$11,109.21) currently *excludes* his $580 of tips on this rule.
+- **ADR 0006 (Uber cash source):** ledger `payout_cash` wins; CSV disagreements ($950.79 for Keron's week) only warn. Reasonable — but it's your call which source is the auditable truth.
 
 ### 9.6 Ordered repair list
 
 1. **Data first — reverse the fake toll rows.** Delete or post reversals for the 13 `toll_support_adjustment` "trip completed order" rows (full-fare amounts, created 2026-08-17, `reference_id` = trip UUIDs) and one of the two duplicate $15.00 case-91bae090 rows. Fix `mapDescriptionToEventType` / `primaryAmount` so a toll-refund promotion posts the **toll-refund component**, never `earningsGross`.
 2. **Stop the toll double-count in Engine C**: either apply the same trip-offset netting Business Finance uses to the driver-overview toll aggregation, or stop emitting `trip:*` `toll_charge` rows where a `toll_ledger:*` row exists for the same passage.
 3. **Ratify or reject ADRs 0006–0012** — especially 0008 (tips). Ten minutes of your time; everything downstream depends on it.
-4. **Rebuild all `driver_financial_periods`** (after 1–3), then re-verify Kenny Aug 3–9 lands at the worksheet's +$11,109.21 (± the tips decision). Update the Settlements desk expectations — the desk will flip that week from Collect to Pay.
+4. **Rebuild all `driver_financial_periods`** (after 1–3), then re-verify Keron Aug 3–9 lands at the worksheet's +$11,109.21 (± the tips decision). Update the Settlements desk expectations — the desk will flip that week from Collect to Pay.
 5. **Fix the recon identity** to the full formula (`collected + tollPersonal − returned − tollWash − fuelCredits − writtenOff`) and re-run; it should go green on real weeks before you trust it.
 6. **Restore a rollback path**: put the client overlays behind the flags that already exist for them, default OFF, and go through the shadow-soak week per screen as originally specified. Redeploy the edge functions and confirm the overview overlay actually activates (headline should change basis — fix the prev-period/platform-row mismatch first).
 7. **Build statement splitting at import** (the missing half of the one-week rule), then keep the strict window. Until then, expect misweeked legacy Uber rows on the Overview.
@@ -845,7 +845,7 @@ The honest answer to the second question was **no — until this section**. Sect
 | **C1** | `payout_cash` duplicates (same day+amount posted twice) | 2 clusters (4 rows) | **$80,944.06** posted vs $40,472.03 real *(corrected 2026-08-18; first version halved both figures)* | May 18 + Aug 4 2026 | Enumerated — reverse one copy of each. **Root mechanism (verified): idempotency keys embed the batch id, so re-importing the same statement under a new batch always creates a fresh copy.** Aug 4 pair = same per-driver door, two batches; May 18 pair = per-driver door + org-fallback door |
 | **C2** | Trip-sourced `toll_charge` shadowing plaza `toll_ledger` rows | 194 rows | **$72,710.00** | Dec 2025 – Aug 2026 | Every overview toll figure since inception is inflated. **Correction (owner, 2026-08-18): these are Uber toll reimbursements, not junk — reclassify/offset them (plaza charge minus Uber credit), do NOT reverse.** Reversing would erase real reimbursements and overstate toll cost by ~$72k. The original R2 advice to reverse them was wrong |
 | **C3** | Full fares mislabeled `toll_support_adjustment` ("trip completed order") | 22 rows | **$35,023.96** | Aug 4 – 15 2026 | Fake "Dispute Recoveries" on BOTH screenshots ($14,404.07 and $20,664.89 were both this) — reverse all 22 |
-| **C4** | Blank/unknown-platform money rows (the "Other" bucket) | **5 rows total** | $73,327.12 | — | Fully enumerable: untagged `payout_bank` $37,838.90; untagged `payout_cash` $29,976.26 (C1's Kenny duplicate); `statement_line` $3,660.00; `fare_earning` $1,756.20 (this week's "Other"); `promotion` $95.76 (the original "Other") — tag or reverse each |
+| **C4** | Blank/unknown-platform money rows (the "Other" bucket) | **5 rows total** | $73,327.12 | — | Fully enumerable: untagged `payout_bank` $37,838.90; untagged `payout_cash` $29,976.26 (C1's Keron duplicate); `statement_line` $3,660.00; `fare_earning` $1,756.20 (this week's "Other"); `promotion` $95.76 (the original "Other") — tag or reverse each |
 | **C5** | Uber statement + per-trip fare rows in the same week (double basis) | **0 weeks** | $0 | — | ✅ Clean — the read-side switching logic never actually had duplicated data to fight |
 | **C6** | Duplicate support-adjustment writers (same case, two doors) | 2 rows | $30.00 | Aug 10 | Reverse one |
 
@@ -928,7 +928,7 @@ Safe to execute **after** amending the items below.
 - Run finance-doctor once **before** Phase 0 as the frozen baseline.
 - Keep C5 as a permanent doctor check even though it is clean today.
 - Engine A settlements never double-counted tolls — the rebuild reads the KV toll store with its own wash logic, not `ledger.entries` toll rows. C2's blast radius is Overview / BF / Expense Hub only; do not "fix" rebuild toll logic in this pass.
-- Tips: quota-missed weeks withhold tips ($580 for Kenny Aug 3–9). The **driver app** must show that line explicitly — a withheld amount invisible to the driver is a dispute waiting to happen.
+- Tips: quota-missed weeks withhold tips ($580 for Keron Aug 3–9). The **driver app** must show that line explicitly — a withheld amount invisible to the driver is a dispute waiting to happen.
 
 With A, D, and G folded in, the plan is fit to execute in its stated order.
 
@@ -951,8 +951,8 @@ Independent check of the completed implementation: code diffs reviewed, **live l
 
 ### 12.2 Restatement — verified in `ledger.driver_financial_periods`
 
-- Kenny **Aug 3–9**: cash $84,172.52 → **$54,196.26**; `driver_owes $18,867.05` → **`company_owes $5,808.10`** (gross ~$11,109 less $5,301 already paid). Matches the worksheet.
-- Kenny **May 18**: cash → $31,535.77; settled → **`company_owes $8,011.87`** — the fleet owes money back on a previously settled week, exactly the liability §11.4-G predicted.
+- Keron **Aug 3–9**: cash $84,172.52 → **$54,196.26**; `driver_owes $18,867.05` → **`company_owes $5,808.10`** (gross ~$11,109 less $5,301 already paid). Matches the worksheet.
+- Keron **May 18**: cash → $31,535.77; settled → **`company_owes $8,011.87`** — the fleet owes money back on a previously settled week, exactly the liability §11.4-G predicted.
 - `ledger.driver_financial_periods_backup_20260818` exists; `docs/finance-recon/2026-08-18-rebuild-delta.md` attributes every changed week to **cleanup / tips / tier** — item G delivered in full.
 
 ### 12.3 §11 amendment scorecard
@@ -980,8 +980,8 @@ Everything below is what stands between the current state and "done". Items 1–
 - [x] **2. Backfill `sourceFileHash` onto historical import rows.** 283 of 286 stamped from `fleet.import_batches.contentFingerprint`. 3 leftover KV-era rows have no batch record (promotion / org bank / statement line) — not cash, so they cannot recreate C1.
 - [x] **3. Broaden the doctor's C1 check.** Flags any same-driver / same-day / same-amount `payout_cash` pair from different idempotency keys. Live scan: **0 clusters**.
 - [x] **4. Nightly schedule fires.** `fleet-finance-recon-nightly` at 04:00 UTC and `fleet-finance-doctor-nightly` at 04:10 UTC. Confirmed run 2026-08-18: recon ok (0 drift), doctor ok (not blocking, C1=0) in `ledger.finance_recon_runs` / `ledger.finance_doctor_runs`.
-- [x] **5. Deploy check.** `_fleet-server`, `finance-doctor`, and `finance-recon` redeployed. Kenny Aug 3–9 saved week still **cash $54,196.26**, fleet owes **$5,808.10**.
-- [ ] **6. Settle the two restated driver liabilities.** May 18: fleet owes Kenny **$8,011.87** (previously marked settled). Aug 3–9: fleet owes Kenny **$5,808.10**. Both now appear on the Pay side of the Settlements desk — pay or formally acknowledge them so the books and reality match.
+- [x] **5. Deploy check.** `_fleet-server`, `finance-doctor`, and `finance-recon` redeployed. Keron Aug 3–9 saved week still **cash $54,196.26**, fleet owes **$5,808.10**.
+- [ ] **6. Settle the two restated driver liabilities.** May 18: fleet owes Keron **$8,011.87** (previously marked settled). Aug 3–9: fleet owes Keron **$5,808.10**. Both now appear on the Pay side of the Settlements desk — pay or formally acknowledge them so the books and reality match.
 - [ ] **7. Re-import drill (final acceptance test).** After items 1–5: re-import one already-posted CSV end-to-end and confirm zero new rows appear and the doctor stays green. That drill passing is the "permanent" in Permanent financial lock.
 
 ### 12.5 Verdict

@@ -2,10 +2,10 @@
 
 **Status:** Historical audit — **superseded** by [`MONEY_LEDGER_RULES.md`](MONEY_LEDGER_RULES.md) and the Wallet Architecture implementation plan. Do not use this doc to decide merges of Fleet Cash Wallet into Roam Cash/Digital/Debt.
 **Date:** 2026-07-26 (audit); rules locked 2026-07-26
-**Trigger:** Fleet Ops Trip Analytics (roamfleet.co) shows driver Kenny Gregory Rattray with `$6,500` total earnings / cash for the week (4 completed trips, 3 tagged "Manual Entry"). The driver app's Earnings screen (roamdriver.co) shows `JMD 0.00` everywhere — Total Earnings, Cash in Hand, Cash wallet chip, Card trips.
+**Trigger:** Fleet Ops Trip Analytics (roamfleet.co) shows driver Keron Gabriel Rowland with `$6,500` total earnings / cash for the week (4 completed trips, 3 tagged "Manual Entry"). The driver app's Earnings screen (roamdriver.co) shows `JMD 0.00` everywhere — Total Earnings, Cash in Hand, Cash wallet chip, Card trips.
 **Relationship to prior audits:** Builds directly on [`FLEET_DRIVER_MIGRATION_AUDIT.md`](FLEET_DRIVER_MIGRATION_AUDIT.md) (dispatch eligibility / UI unification) and [`../../FLEET_INDEPENDENT_UI_AUDIT.md`](../../FLEET_INDEPENDENT_UI_AUDIT.md) (screen-by-screen fleet vs. independent UI diff). Those docs flagged the earnings data-layer split as the highest-effort open item and as a "no fleet payout/ledger attribution" gap (§3.3/§4.6 of the migration audit) — this doc is the deep-dive on exactly what that means for wallets specifically, now that the UI side of that migration has already landed.
 
-**Resolution direction (locked):** Two desks stay separate (Roam platform vs fleet ops). Kenny’s $0 Roam wallet with $6,500 fleet books is correct for manual-only weeks. See [`MONEY_LEDGER_RULES.md`](MONEY_LEDGER_RULES.md).
+**Resolution direction (locked):** Two desks stay separate (Roam platform vs fleet ops). Keron’s $0 Roam wallet with $6,500 fleet books is correct for manual-only weeks. See [`MONEY_LEDGER_RULES.md`](MONEY_LEDGER_RULES.md).
 
 ---
 
@@ -68,7 +68,7 @@ A per-driver staged-rollout gate has also been added (`driver_profiles.dispatch_
 **Everything the new wallet UI shows is scoped to `rides.ride_requests` + the `rides` schema payment ledger.** Nothing else.
 
 ### 2.2 What Fleet Ops Trip Analytics reads
-The 4 trips shown for Kenny (3 tagged "Manual Entry") come from the Fleet dashboard's **"Log Manual Trip"** feature:
+The 4 trips shown for Keron (3 tagged "Manual Entry") come from the Fleet dashboard's **"Log Manual Trip"** feature:
 
 - `apps/fleet/src/components/trips/ManualTripForm.tsx` → submit handler (`handleManualTripSubmit` in `apps/fleet/src/components/trips/TripLogsPage.tsx:319`) → `api.saveTrips([newTrip])`.
 - `apps/fleet/src/services/api.ts:253-259`:
@@ -101,7 +101,7 @@ The 4 trips shown for Kenny (3 tagged "Manual Entry") come from the Fleet dashbo
 | Fleet admin "Log Manual Trip" | ❌ | ✅ | ❌ | ✅ |
 | Driver's own "Start Trip" | ❌ | ✅ | ❌ | ✅ |
 
-Kenny's 4 trips are all manual-track trips (or a mix that happens to route entirely through the manual track this week), so they only populate the right-hand column — hence Fleet Ops shows $6,500 and the driver app shows $0.00. This is not a bug in either individual system; it's a missing link between them.
+Keron's 4 trips are all manual-track trips (or a mix that happens to route entirely through the manual track this week), so they only populate the right-hand column — hence Fleet Ops shows $6,500 and the driver app shows $0.00. This is not a bug in either individual system; it's a missing link between them.
 
 ### 2.4 Independent drivers never hit this gap today
 Independent drivers have no manual-trip entry point at all in the current UI — every trip of theirs originates as a Roam dispatch, so 100% of their trips take the left-hand path above. That's why "it works for independent drivers" — there's no manual track for them to fall into.
@@ -118,7 +118,7 @@ Before the earnings-page unification (§1), `case 'earnings'` rendered `fleet/Dr
 
 `fleet/DriverEarnings.tsx` is **no longer referenced anywhere in `DriverShell.tsx`** — confirmed via grep, zero matches. It is now orphaned, along with its driver-app-side sub-components (`apps/driver/src/components/drivers/WeeklySettlementView.tsx`, `FuelWalletView.tsx`, `TransactionLedgerView.tsx` — all zero importers).
 
-**Consequence:** Kenny has no in-app way to see a weekly settlement summary, a raw transaction ledger, or a fuel-wallet balance anymore. This data still exists and is still visible to fleet admins on roamfleet.co (`apps/fleet/src/components/drivers/DriverDetail.tsx`, "Cash Wallet" tab — same `WeeklySettlementView`/`FuelWalletView`/`TransactionLedgerView` components, fleet-app copies), just not to the driver themselves. This looks like an unintentional regression from the UI-unification work, not a deliberate product decision — worth confirming which it is before planning a fix.
+**Consequence:** Keron has no in-app way to see a weekly settlement summary, a raw transaction ledger, or a fuel-wallet balance anymore. This data still exists and is still visible to fleet admins on roamfleet.co (`apps/fleet/src/components/drivers/DriverDetail.tsx`, "Cash Wallet" tab — same `WeeklySettlementView`/`FuelWalletView`/`TransactionLedgerView` components, fleet-app copies), just not to the driver themselves. This looks like an unintentional regression from the UI-unification work, not a deliberate product decision — worth confirming which it is before planning a fix.
 
 ### 3.2 Two different "cash" liabilities, same word, opposite direction, no reconciliation
 This is the most important conceptual gap to resolve before wiring anything further:
@@ -126,7 +126,7 @@ This is the most important conceptual gap to resolve before wiring anything furt
 - **Fleet Ops "Cash Wallet"** (`apps/fleet/src/components/drivers/DriverDetail.tsx:3881`, comment in code): *"Cash Wallet tracks cash only — how much cash the fleet is still owed after returns, fuel, and tolls (same as Settlement)."* This is a **driver → fleet** liability: money the driver collected on behalf of the fleet business and hasn't yet handed over. Computed entirely from the legacy KV trips/transactions/fuel-entry data.
 - **Driver app "Cash" / "Debt" wallet chips** (`IndependentEarningsPage`, `DriverWalletsPage`): a **driver ↔ Roam platform** liability — cash the driver is physically holding from a cash-paying rider, and a separate "Debt" balance representing rider-change float the driver owes back to the platform's digital wallet system, auto-repaid from card-trip earnings. Computed entirely from the `rides` schema ledger (`submitCashSettlement`, `cash_trip_collection` journal entries).
 
-These are two independent debts, in different directions, to different parties, currently tracked in two systems that don't talk to each other. Making manual trips flow into `rides.ride_requests` (the fix implied by §2) would correct the **second** number only. It would do nothing for the first — Fleet Ops' "how much does Kenny owe the fleet this week" figure would still need its own settlement math, and nothing today keeps the two numbers consistent with each other (e.g., a driver settling cash with Roam doesn't reduce what they owe the fleet, and vice versa). Any future plan needs to explicitly decide: should these merge into one ledger, stay separate but cross-reference each other, or stay fully separate by design (fleet-internal accounting vs. platform accounting)?
+These are two independent debts, in different directions, to different parties, currently tracked in two systems that don't talk to each other. Making manual trips flow into `rides.ride_requests` (the fix implied by §2) would correct the **second** number only. It would do nothing for the first — Fleet Ops' "how much does Keron owe the fleet this week" figure would still need its own settlement math, and nothing today keeps the two numbers consistent with each other (e.g., a driver settling cash with Roam doesn't reduce what they owe the fleet, and vice versa). Any future plan needs to explicitly decide: should these merge into one ledger, stay separate but cross-reference each other, or stay fully separate by design (fleet-internal accounting vs. platform accounting)?
 
 ### 3.3 Expense/fuel reimbursements don't touch the new wallet at all
 `DriverExpenses.tsx` (`apps/driver/src/components/fleet/DriverExpenses.tsx`) — the real, fully-built fuel/toll logging feature that both the migration audit and the UI audit flagged as "must be preserved" — posts through `settlementService.processFuelSettlement()` (`apps/driver/src/services/settlementService.ts:257`). That function feeds fleet-side settlement math (`cashReceived`, `floatHeld`, `pendingClearance`, `approvedFuelCredits` — all fleet-liability concepts, see §3.2) — **not** the `rides` schema.
@@ -176,6 +176,6 @@ These are two independent debts, in different directions, to different parties, 
 2. **Fleet "cash owed" vs. platform "cash in hand" (§3.2):** should these become one ledger, stay two ledgers that reference each other, or remain intentionally separate (fleet-internal accounting vs. Roam-platform accounting)? This is a product/business decision, not just an engineering one — it determines the scope of everything else.
 3. **Weekly Settlement / Fuel Wallet / Transaction Ledger (§3.1):** was dropping these from the driver-facing app intentional (moved to fleet-admin-only visibility) or an unintended regression from the earnings-page unification? If drivers need to see them, where do they live in the new unified UI — folded into the existing Cash/Digital/Debt tabs, or restored as a separate screen?
 4. **Fuel/expense reimbursement (§3.3):** once the ledger question (#2) is answered, does a fuel expense need to post an offsetting entry into whichever ledger(s) track "cash owed," so the driver's wallet reflects reimbursements in real time?
-5. **Scope of the fix:** does this need to work retroactively (backfill Kenny's existing $6,500 of manually-logged trips into the `rides` ledger) or only prospectively (new manual trips going forward)?
+5. **Scope of the fix:** does this need to work retroactively (backfill Keron's existing $6,500 of manually-logged trips into the `rides` ledger) or only prospectively (new manual trips going forward)?
 
 This document is descriptive only — no implementation plan or code changes are included. Use it as the reference point when scoping the actual fix.

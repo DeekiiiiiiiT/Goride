@@ -16,7 +16,7 @@ const rule = (p: Partial<FuelRule> = {}): FuelRule => ({
 });
 const policy = {
   id: 'p1', name: 'Standard Fleet Rule', isDefault: true, rules: [rule()],
-  versions: [{ id: 'v1-uuid', effectiveFrom: '2026-08-03', rules: [rule()], driverIds: ['kenny'], createdAt: '2026-08-01T00:00:00Z' }],
+  versions: [{ id: 'v1-uuid', effectiveFrom: '2026-08-03', rules: [rule()], driverIds: ['keron'], createdAt: '2026-08-01T00:00:00Z' }],
 } as FuelScenario;
 const frozen = ['2026-11-02', '2026-11-09', '2026-11-16'];
 const weeks = ['2026-11-02', '2026-11-09', '2026-11-16', '2026-11-23', '2026-11-30'];

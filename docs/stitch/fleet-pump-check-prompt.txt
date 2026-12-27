@@ -39,7 +39,7 @@ BRAND IDENTITY:
   - Maps use a dark street style in dark mode.
 - Shapes: cards 16px corners, buttons 12px, chips fully rounded. All buttons at least 44px tall.
 - Typography: Inter. Page title 28px bold, card title 18px semibold, body 15px, helper text 13px. Money and distances use tabular figures: "$6,000.00", "2.4 km".
-- Car plates are always in a small grey rounded box: "5404LK", followed by the car in plain words "Toyota C-HR 2019".
+- Car plates are always in a small grey rounded box: "5462LB", followed by the car in plain words "Toyota C-HR 2019".
 - Times and places in plain words: "Car was there 4:12–4:21 PM", "Car was 2.4 km away at 4:15 PM". Never coordinates, never tracker codes, never "GPS fix", "geofence", "telemetry" or "ping".
 - Buttons always look like buttons:
   - Primary = solid near-black with white text.
@@ -52,14 +52,14 @@ BRAND IDENTITY:
 - No gradients, glassmorphism or 3D. No AI badges, no sparkles.
 - Sample data (REAL):
   - Week: Mon 30 Nov – Sun 6 Dec 2026.
-  - Cars with trackers: 5404LK Toyota C-HR 2019 (driver Deeki T), 5179KZ Toyota Roomy 2019 (driver Kenny Rattray).
-  - Car without a tracker: 1505LM Honda Fit 2018.
+  - Cars with trackers: 5462LB Toyota C-HR 2019 (driver Deeki T), 5138KT Toyota Roomy 2019 (driver Keron Rowland).
+  - Car without a tracker: 1482PA Honda Fit 2018.
   - Fills on tracked cars this week:
-    - Sat 5 Dec, 4:15 PM · 5179KZ · RUBIS Old Harbour Road · $6,000.00 · Car not at the pump — car was 2.4 km away at 4:15 PM
-    - Thu 3 Dec, 7:57 AM · 5404LK · FESCO Beechwood · $5,500.00 · At the pump — car was there 7:52–8:03 AM
-    - Wed 2 Dec, 1:12 PM · 5179KZ · FESCO Spanish Town Road · $4,000.00 · At the pump — car was there 1:08–1:16 PM
-    - Tue 1 Dec · 5404LK · Jampet, Willowdene · $3,200.00 · No tracker data — the tracker sent nothing that day
-    - Mon 30 Nov, 9:06 AM · 5179KZ · Blaize Old Harbour Road · $2,500.00 · Can't check — station location unknown
+    - Sat 5 Dec, 4:15 PM · 5138KT · RUBIS Old Harbour Road · $6,000.00 · Car not at the pump — car was 2.4 km away at 4:15 PM
+    - Thu 3 Dec, 7:57 AM · 5462LB · FESCO Beechwood · $5,500.00 · At the pump — car was there 7:52–8:03 AM
+    - Wed 2 Dec, 1:12 PM · 5138KT · FESCO Spanish Town Road · $4,000.00 · At the pump — car was there 1:08–1:16 PM
+    - Tue 1 Dec · 5462LB · Jampet, Willowdene · $3,200.00 · No tracker data — the tracker sent nothing that day
+    - Mon 30 Nov, 9:06 AM · 5138KT · Blaize Old Harbour Road · $2,500.00 · Can't check — station location unknown
 
 
 DESIGN PRINCIPLES:
@@ -73,7 +73,7 @@ SCREEN 1 — Fuel Integrity, GPS km tab, with the new "Fills this week" card (li
 - The existing Fuel Integrity page, drawn plainly as it is: title "Fuel Integrity", the week picker "Mon 30 Nov – Sun 6 Dec 2026", the tab row "Fill flags · Stop to stop · GPS km" with "GPS km" active, and the existing "GPS km this week" card (a simple table: car, GPS km, odometer km, difference). Keep it short.
 - NEW, under it, full width: a card "Fills this week" with a small fuel-pump icon and a muted line "Checked against the tracker in each car."
   - A clean list, one row per fill, using the five sample fills, red row first:
-    - Left: the date and time "Sat 5 Dec · 4:15 PM", then the plate box "5179KZ" and "Toyota Roomy", then the station "RUBIS Old Harbour Road".
+    - Left: the date and time "Sat 5 Dec · 4:15 PM", then the plate box "5138KT" and "Toyota Roomy", then the station "RUBIS Old Harbour Road".
     - Middle: the amount "$6,000.00" right-aligned.
     - Right: the pump chip, the pump sentence under it, and a secondary "See on map" button.
   - The red row has a very soft red left edge (4px #fecaca); other rows have none.
@@ -82,7 +82,7 @@ SCREEN 1 — Fuel Integrity, GPS km tab, with the new "Fills this week" card (li
 
 SCREEN 2 — Pump check map overlay (light mode):
 - An in-app overlay over a dimmed Fuel Integrity page, about 960px wide, 16px corners.
-- Header: the plate box "5179KZ", "Toyota Roomy 2019", the chip "⚠ Car not at the pump", and on the right a secondary "Close" button with an ✕.
+- Header: the plate box "5138KT", "Toyota Roomy 2019", the chip "⚠ Car not at the pump", and on the right a secondary "Close" button with an ✕.
 - Second line under the header, muted: "RUBIS Old Harbour Road · Sat 5 Dec · 4:15 PM · $6,000.00".
 - Map, about 480px tall, a real street map of Old Harbour Road, Saint Catherine, Jamaica:
   - The station: a near-black fuel-pump pin with the label "RUBIS", inside a soft emerald circle (the 150 m zone).
@@ -92,12 +92,12 @@ SCREEN 2 — Pump check map overlay (light mode):
 - Under the tiles, one muted line: "Location comes from the tracker in this vehicle."
 
 SCREEN 3 — Fuel log, one fill opened, with the new Tracker line (light mode):
-- The existing Fuel log page under Money › Fuel, drawn plainly as it is: a table of fills (date, car, driver, station, amount, litres). One row, "Thu 3 Dec · 5404LK Toyota C-HR · Deeki T · FESCO Beechwood · $5,500.00", is opened, showing its existing detail block with the receipt, odometer and location sections.
+- The existing Fuel log page under Money › Fuel, drawn plainly as it is: a table of fills (date, car, driver, station, amount, litres). One row, "Thu 3 Dec · 5462LB Toyota C-HR · Deeki T · FESCO Beechwood · $5,500.00", is opened, showing its existing detail block with the receipt, odometer and location sections.
 - NEW, inside the opened row, under the existing location section: a "Tracker" section with a small location-pin icon:
   - The chip "⛽ At the pump" and the sentence "Car was there 7:52–8:03 AM".
   - A secondary "See on map" button.
-- Show a second, closed row for 5179KZ on Sat 5 Dec whose amount cell has a small red chip "Car not at the pump" next to it.
-- Show a third, closed row for 1505LM Honda Fit with no chip at all (no tracker).
+- Show a second, closed row for 5138KT on Sat 5 Dec whose amount cell has a small red chip "Car not at the pump" next to it.
+- Show a third, closed row for 1482PA Honda Fit with no chip at all (no tracker).
 
 SCREEN 4 — The other states, side by side (light mode):
 - A neat board of four small cards, each showing just the "Tracker" section from SCREEN 3 in one state:

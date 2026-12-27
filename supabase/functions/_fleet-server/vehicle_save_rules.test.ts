@@ -91,13 +91,13 @@ Deno.test("T17: no plate → 400", async () => {
 Deno.test("T17: same plate twice same org → one vehicle", async () => {
   const { store, vehicles } = makeStore();
   const d = deps(store);
-  const body = { id: "5179KZ", licensePlate: "5179KZ", make: "Toyota" };
+  const body = { id: "5138KT", licensePlate: "5138KT", make: "Toyota" };
   const r1 = await applyVehiclePictureSaveRules(d, { vehicle: body, organizationId: ORG_A, userId: USER });
   const r2 = await applyVehiclePictureSaveRules(d, { vehicle: { ...body, model: "Roomy" }, organizationId: ORG_A, userId: USER });
   assertEquals(r1.ok, true);
   assertEquals(r2.ok, true);
   assertEquals(vehicles.size, 1);
-  assertEquals(vehicles.get("5179KZ")?.model, "Roomy");
+  assertEquals(vehicles.get("5138KT")?.model, "Roomy");
 });
 
 Deno.test("T17a: other org cannot claim existing plate → 409", async () => {
@@ -212,10 +212,10 @@ Deno.test("validate then aborted commit leaves no fleet rows (catalog gate path)
 
 Deno.test("T30: registration update wrong plate → PLATE_MISMATCH", async () => {
   const { store } = makeStore([
-    { id: "5179KZ", organization_id: ORG_A, license_plate: "5179KZ" },
+    { id: "5138KT", organization_id: ORG_A, license_plate: "5138KT" },
   ]);
   const r = await applyVehiclePictureSaveRules(deps(store), {
-    vehicle: { id: "5179KZ", licensePlate: "5179KZ" },
+    vehicle: { id: "5138KT", licensePlate: "5138KT" },
     organizationId: ORG_A,
     userId: USER,
     updateDocumentsOnly: true,
@@ -227,7 +227,7 @@ Deno.test("T30: registration update wrong plate → PLATE_MISMATCH", async () =>
   });
   assertEquals(r.ok, false);
   if (!r.ok) assertEquals(r.code, "PLATE_MISMATCH");
-  assertEquals((await store.getVehicle("5179KZ"))?.license_plate, "5179KZ");
+  assertEquals((await store.getVehicle("5138KT"))?.license_plate, "5138KT");
 });
 
 Deno.test("T36: TMP fitness + reg same chassis saves; mismatch 409", async () => {
@@ -236,27 +236,27 @@ Deno.test("T36: TMP fitness + reg same chassis saves; mismatch 409", async () =>
   const fitness = {
     docType: "fitness" as const,
     fileSha256: "f".repeat(64),
-    fields: { plate: "TMP4862", chassis: "M900A0344862", colorAsWritten: "WHITE" },
+    fields: { plate: "TMP4862", chassis: "M900A0300001", colorAsWritten: "WHITE" },
   };
   const registration = {
     docType: "registration" as const,
     fileSha256: "r".repeat(64),
-    fields: { plate: "5179KZ", chassis: "M900A-0344862", colorAsWritten: "WHITE" },
+    fields: { plate: "5138KT", chassis: "M900A-0300001", colorAsWritten: "WHITE" },
   };
 
   const ok = await applyVehiclePictureSaveRules(d, {
-    vehicle: { licensePlate: "5179KZ", make: "Toyota", color: "WHITE" },
+    vehicle: { licensePlate: "5138KT", make: "Toyota", color: "WHITE" },
     organizationId: ORG_A,
     userId: USER,
     documentChecks: [fitness, registration],
   });
   assertEquals(ok.ok, true);
-  assertEquals(vehicles.get("5179KZ")?.id, "5179KZ");
+  assertEquals(vehicles.get("5138KT")?.id, "5138KT");
   const fitRow = checks.find((c) => c.doc_type === "fitness");
   assertEquals(fitRow?.fields_json.plate, "TMP4862");
 
   const bad = await applyVehiclePictureSaveRules(d, {
-    vehicle: { licensePlate: "5179KZ" },
+    vehicle: { licensePlate: "5138KT" },
     organizationId: ORG_A,
     userId: USER,
     documentChecks: [
@@ -271,7 +271,7 @@ Deno.test("T36: TMP fitness + reg same chassis saves; mismatch 409", async () =>
   if (!bad.ok) assertEquals(bad.code, "CHASSIS_MISMATCH");
 
   await applyVehiclePictureSaveRules(d, {
-    vehicle: { id: "5179KZ", licensePlate: "5179KZ" },
+    vehicle: { id: "5138KT", licensePlate: "5138KT" },
     organizationId: ORG_A,
     userId: USER,
     updateDocumentsOnly: true,
@@ -302,19 +302,19 @@ Deno.test("colour change sets picture_id null", async () => {
   const picId = crypto.randomUUID();
   const { store, vehicles } = makeStore([
     {
-      id: "5179KZ",
+      id: "5138KT",
       organization_id: ORG_A,
-      license_plate: "5179KZ",
+      license_plate: "5138KT",
       color_standard: "white",
       picture_id: picId,
     },
   ]);
   await applyVehiclePictureSaveRules(deps(store), {
-    vehicle: { id: "5179KZ", licensePlate: "5179KZ", color: "BLACK" },
+    vehicle: { id: "5138KT", licensePlate: "5138KT", color: "BLACK" },
     organizationId: ORG_A,
     userId: USER,
     colorStandard: "black",
   });
-  assertEquals(vehicles.get("5179KZ")?.picture_id, null);
-  assertEquals(vehicles.get("5179KZ")?.color_standard, "black");
+  assertEquals(vehicles.get("5138KT")?.picture_id, null);
+  assertEquals(vehicles.get("5138KT")?.color_standard, "black");
 });

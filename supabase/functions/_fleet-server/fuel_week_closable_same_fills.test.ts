@@ -2,7 +2,7 @@ import { assertEquals } from "jsr:@std/assert@1.0.13";
 import { possibleFillFlagsForGate } from "./fuel_week_closable_gate.ts";
 import { buildFuelWeekChecks } from "../../../packages/fuel-core/src/fuelWeekChecks.ts";
 
-const V = "5179KZ";
+const V = "5138KT";
 const day = (n: number) => new Date(Date.UTC(2026, 10, 20 + n)).toISOString().slice(0, 10);
 
 Deno.test("Finalize and Fuel checks name the same stretch, card charges or not", () => {
@@ -20,6 +20,6 @@ Deno.test("Finalize and Fuel checks name the same stretch, card charges or not",
     .possibleFills.map((f) => f.flagId);
   const gate = possibleFillFlagsForGate(fills, week.weekStart, week.weekEnd).map((f) => f.flagId);
   assertEquals(gate, screen);
-  assertEquals(gate.includes("stretch:5179KZ:2026-12-14:2026-12-16"), true);
-  assertEquals(gate.includes("stretch:5179KZ:2026-12-14:2026-12-15"), false);
+  assertEquals(gate.includes("stretch:5138KT:2026-12-14:2026-12-16"), true);
+  assertEquals(gate.includes("stretch:5138KT:2026-12-14:2026-12-15"), false);
 });

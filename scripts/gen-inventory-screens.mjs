@@ -222,7 +222,7 @@ const screens = {
       "Dash camera",
       "DC-70A-0042118",
       "Installed on",
-      "5179KZ",
+      "5138KT",
       "Component Class: Telematics In-Cabin Optical Unit",
       "Batch: ROAM-JAM-2026-Q1",
       "Move",
@@ -339,7 +339,7 @@ const screens = {
   },
   In15VehicleKitCard: {
     title: "Kit & equipment",
-    subtitle: "5179KZ · Toyota Roomy 2019",
+    subtitle: "5138KT · Toyota Roomy 2019",
     labels: [
       "Back to Vehicles",
       "70% · 7 of 10 items",
@@ -348,7 +348,7 @@ const screens = {
       "3 missing items",
       "Missing (3 items)",
       "Road Clearance Blocked",
-      "Issue to 5179KZ",
+      "Issue to 5138KT",
       "Storeroom stock: 14 available in Main store",
       "Tyres and wheels fitted to the car are in Maintenance → Parts of the car",
       "Report",

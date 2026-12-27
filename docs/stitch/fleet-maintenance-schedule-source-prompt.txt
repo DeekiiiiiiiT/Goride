@@ -38,13 +38,13 @@ BRAND IDENTITY:
   - Due status: "Overdue" red · "Due soon" amber · "OK" emerald
 - Typography: Inter; plates, odometer readings, distances, dates and counts in mono with tabular numerals. Distances are km.
 - Sample data (real):
-  - Cars: 5179KZ (odometer about 195,400 km) and 1505LM (no reading yet)
-  - 5179KZ due lines: Tyre change LF / RF overdue by 32,432 km · Cabin A/C filter overdue by 63,480 km · Engine oil overdue · Brake fluid due at 161,952 km or Oct 2028 (newly added, "Updated by Roam · 4 Nov") · Coolant flush due at 221,952 km or Oct 2031
+  - Cars: 5138KT (odometer about 195,400 km) and 1482PA (no reading yet)
+  - 5138KT due lines: Tyre change LF / RF overdue by 32,432 km · Cabin A/C filter overdue by 63,480 km · Engine oil overdue · Brake fluid due at 161,952 km or Oct 2028 (newly added, "Updated by Roam · 4 Nov") · Coolant flush due at 221,952 km or Oct 2031
   - Every line at launch shows "Roam policy"
   - Schedules: Engine oil every 5,000 km or 3 months · Brake fluid every 40,000 km or 24 months · Tyre change every 40,000 km or 36 months
 
 SCREEN 1: DUE ITEMS FOR ONE CAR (RIGHT DRAWER) — UPDATED
-- Header: plate "5179KZ" in mono, car name "Toyota Roomy · M900A", current odometer "195,432 km · read 2 Nov", chip "Hard use" (or a small link "Mark as hard use")
+- Header: plate "5138KT" in mono, car name "Toyota Roomy · M900A", current odometer "195,432 km · read 2 Nov", chip "Hard use" (or a small link "Mark as hard use")
 - Grouped list: Overdue, Due soon, OK
 - Each line:
   - part icon + plain name (+ position chip LF / RF / LR / RR for tyres)
@@ -55,21 +55,21 @@ SCREEN 1: DUE ITEMS FOR ONE CAR (RIGHT DRAWER) — UPDATED
 - Footer buttons: secondary "Log odometer", primary "Log service"
 
 SCREEN 2: "WHY THIS SCHEDULE?" (POPOVER FROM A DUE LINE)
-- Title "Brake fluid · 5179KZ"
+- Title "Brake fluid · 5138KT"
 - Plain sentence: "Roam's schedule for everyone: every 40,000 km or 24 months, whichever comes first."
 - Rows: "Comes from" Everyone · "Source" Roam policy · "Last changed by Roam" 4 Nov 2026 · "Counting from" last done 121,952 km on 14 Oct 2026 (or "first odometer reading" / "when the car was added")
 - If custom: "Your fleet's custom schedule: every 30,000 km or 18 months · reason: heavy airport runs · set by Deeki T, 4 Nov"
 - Link "Set custom schedule"
 
 SCREEN 3: SET CUSTOM SCHEDULE (SMALL DIALOG)
-- Title "Custom schedule · Brake fluid · 5179KZ"
+- Title "Custom schedule · Brake fluid · 5138KT"
 - Shows Roam's schedule read-only on top
 - Fields "Every [ ] km" and "or every [ ] months"; required "Reason" text field
 - Note: "Roam's future changes won't change this part on this car until you remove the custom schedule."
 - Buttons: "Cancel", primary "Save custom schedule"; when one exists, a text button "Go back to Roam's schedule"
 
 SCREEN 4: CAR WAITING FOR AN ODOMETER READING (DRAWER STATE)
-- Car 1505LM: banner slate "We need a first odometer reading to work out distance-based due dates. Date-based dates are shown below."
+- Car 1482PA: banner slate "We need a first odometer reading to work out distance-based due dates. Date-based dates are shown below."
 - Primary button in the banner "Log odometer"
 - Each line shows only a date due ("Due by 27 Feb 2027") with chip "Waiting for odometer"
 - After a reading is logged: toast "Due dates worked out from [reading] km" (example value only)
@@ -86,7 +86,7 @@ SCREEN 6: OVERVIEW TAB — UPDATED CAR ROWS
 - Top info strip (dismissible, once): "Service schedules now come from Roam. Each line shows where its schedule came from."
 
 SCREEN 7: MARK AS HARD USE (SMALL DIALOG)
-- Title "Hard use · 5179KZ"
+- Title "Hard use · 5138KT"
 - Explanation: "Taxi, delivery and heavy-traffic cars wear faster. Car makers give shorter 'severe duty' schedules for them."
 - Switch "This car is in hard use" (on by default for rideshare and delivery cars, with that reason shown)
 - Preview list: "Engine oil 5,000 km → 5,000 km (no severe schedule yet)", "Air filter 10,000 km → 10,000 km"

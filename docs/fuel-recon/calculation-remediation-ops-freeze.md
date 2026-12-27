@@ -11,7 +11,7 @@ Code for Phases 0–4 is in-repo. Until it is **deployed** and soak-verified:
 
 - Perfect synthetic week reports true unexplained ≈ $0 (timing carved out).
 - Drivers are not charged residual via Percentage / Fixed_Amount.
-- Reference week Sep 7–13 / 5179KZ decomposed and accepted by finance.
+- Reference week Sep 7–13 / 5138KT decomposed and accepted by finance.
 
 ## Soak checklist addendum
 
@@ -21,5 +21,5 @@ Code for Phases 0–4 is in-repo. Until it is **deployed** and soak-verified:
 - [ ] Percentage / Fixed_Amount: driver not charged unexplained plug
 - [ ] Money strip: 2 payer tiles + subordinate timing/unexplained
 - [ ] `degraded_inputs` on period when wizard soft-timeouts fire
-- [ ] Reference week 5179KZ Sep 7–13 decomposed (timing vs true) — finance sign-off
+- [ ] Reference week 5138KT Sep 7–13 decomposed (timing vs true) — finance sign-off
 - [ ] Shadow soak ≥2 close cycles before any enforce discussion

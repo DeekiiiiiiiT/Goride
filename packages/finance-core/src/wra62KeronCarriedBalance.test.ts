@@ -8,7 +8,7 @@ import {
 } from './fuelShareCorrection';
 import { deriveDirectionalSettlementStatus } from './settlementStatusRepair';
 
-const KENNY_OWED_WEEKS: Array<{ week: string; sealed: number; fuelShare: number }> = [
+const KERON_OWED_WEEKS: Array<{ week: string; sealed: number; fuelShare: number }> = [
   { week: '2026-02-02', sealed: -10_640.43, fuelShare: 7_316.23 },
   { week: '2026-02-09', sealed: -17_961.09, fuelShare: 7_316.23 },
   { week: '2026-02-23', sealed: -14_690.46, fuelShare: 7_316.23 },
@@ -26,7 +26,7 @@ const DRIFT_RESTORE_WEEKS = [
   '2026-08-24',
 ];
 
-describe('WRA-62 Kenny carried balance (live audited numbers)', () => {
+describe('WRA-62 Keron carried balance (live audited numbers)', () => {
   it('server shape: no revision comes back as null, not 0 (live Feb 2)', () => {
     expect(
       resolveSealedResidualSettlement({
@@ -53,7 +53,7 @@ describe('WRA-62 Kenny carried balance (live audited numbers)', () => {
   });
 
   it('resolves sealed residual from pre-fuel projected rows without snapshot', () => {
-    for (const { week, sealed } of KENNY_OWED_WEEKS) {
+    for (const { week, sealed } of KERON_OWED_WEEKS) {
       const v = resolveSealedResidualSettlement({
         metadata: {},
         liveSettlementAmount: sealed,
@@ -65,14 +65,14 @@ describe('WRA-62 Kenny carried balance (live audited numbers)', () => {
   });
 
   it('posts carried_balance lines only for the four owed weeks', () => {
-    const openFuelLines: CorrectionLine[] = KENNY_OWED_WEEKS.map(({ week, fuelShare }) => ({
+    const openFuelLines: CorrectionLine[] = KERON_OWED_WEEKS.map(({ week, fuelShare }) => ({
       sourceWeek: week,
       amount: fuelShare,
       sentence: '',
       kind: 'fuel_share',
     }));
     const carried: CorrectionLine[] = [];
-    for (const { week, sealed, fuelShare } of KENNY_OWED_WEEKS) {
+    for (const { week, sealed, fuelShare } of KERON_OWED_WEEKS) {
       const amount = carriedBalanceCorrectionAmount(
         sealed,
         fuelShare,
@@ -145,7 +145,7 @@ describe('WRA-62 Kenny carried balance (live audited numbers)', () => {
   });
 
   it('sumCorrectionLines on merged fuel + carried matches audited posted total', () => {
-    const carried: CorrectionLine[] = KENNY_OWED_WEEKS.map(({ week, sealed }) => ({
+    const carried: CorrectionLine[] = KERON_OWED_WEEKS.map(({ week, sealed }) => ({
       sourceWeek: week,
       amount: sealed,
       sentence: '',

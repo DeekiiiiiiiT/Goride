@@ -10,7 +10,7 @@ import {
 } from "./fuel_driver_claim_backfill.ts";
 
 /**
- * The real incident row (approved Fri 27 Nov 2026, J$5,000, 5179KZ, Kenny):
+ * The real incident row (approved Fri 27 Nov 2026, J$5,000, 5138KT, Keron):
  * transaction 5130cded… with fuel_entry 80f1a080…, phone claim Michaels Service Station
  * (3282e704…). The first --apply wrote only the transaction; this repair must fix the entry.
  */
@@ -29,8 +29,8 @@ const incidentTx: AnyRecord = {
   status: "Approved",
   amount: -5000,
   organizationId: ORG,
-  driverName: "Kenny Gregory Rattray",
-  vehiclePlate: "5179KZ",
+  driverName: "Keron Gabriel Rowland",
+  vehiclePlate: "5138KT",
   metadata: {
     captureId: TX_ID,
     driverClaim: {

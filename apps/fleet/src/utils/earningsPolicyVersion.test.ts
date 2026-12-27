@@ -39,12 +39,12 @@ describe('earningsPolicyVersion per-driver assignments', () => {
     it('converts legacy driverIds + version window into assignments', () => {
       const legacy = makeVersion({
         effectiveFrom: '2026-04-06',
-        driverIds: ['kenny'],
+        driverIds: ['keron'],
         assignments: [],
       });
       const migrated = migrateVersionToAssignments(legacy);
       expect(migrated.assignments).toEqual([
-        { driverId: 'kenny', effectiveFrom: '2026-04-06' },
+        { driverId: 'keron', effectiveFrom: '2026-04-06' },
       ]);
     });
 
@@ -173,11 +173,11 @@ describe('earningsPolicyVersion per-driver assignments', () => {
         policy,
         allPolicies: [policy],
         versionId: 'v1',
-        driverId: 'kenny',
+        driverId: 'keron',
         effectiveFromMonday: '2026-04-06',
       });
       expect(result.versions![0].assignments).toEqual([
-        { driverId: 'kenny', effectiveFrom: '2026-04-06' },
+        { driverId: 'keron', effectiveFrom: '2026-04-06' },
       ]);
     });
 

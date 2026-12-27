@@ -5,12 +5,12 @@ import {
   buildFillToFillStretches,
 } from "../../../packages/fuel-core/src/possibleFillNotScanned.ts";
 
-function kennyPriorStretches(): number[] {
+function keronPriorStretches(): number[] {
   return [...Array.from({ length: 40 }, () => 200), ...Array.from({ length: 11 }, () => 339)];
 }
 
 Deno.test("done-test 2: p90 339 → threshold 406.8; 400 no flag, 410 flags", () => {
-  const p90 = percentile90(kennyPriorStretches());
+  const p90 = percentile90(keronPriorStretches());
   assertEquals(p90, 339);
   const threshold = (p90 ?? 0) * 1.2;
   assertEquals(Math.round(threshold * 10) / 10, 406.8);
@@ -32,7 +32,7 @@ Deno.test("done-test 2: fewer than 10 prior stretches → no flag", () => {
 Deno.test("done-test 3: 429 km stretch flags when enough history", () => {
   let odo = 196_000;
   const anchors: { date: string; odometer: number }[] = [];
-  const hist = kennyPriorStretches();
+  const hist = keronPriorStretches();
   for (let i = 0; i < 38; i++) {
     odo += hist[i % hist.length]!;
     anchors.push({
@@ -42,7 +42,7 @@ Deno.test("done-test 3: 429 km stretch flags when enough history", () => {
   }
   anchors.push({ date: "2026-11-10", odometer: odo + 429 });
   const flags = detectPossibleFillNotScannedFlags({
-    vehicleId: "5179KZ",
+    vehicleId: "5138KT",
     anchors,
     weekStart: "2026-11-08",
     weekEnd: "2026-11-14",

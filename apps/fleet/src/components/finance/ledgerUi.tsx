@@ -241,7 +241,7 @@ export function initialsOf(name: string): string {
   return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
 }
 
-/** Title-case names typed in capitals ("KENNY GREGORY RATTRAY" → "Kenny Gregory Rattray"). */
+/** Title-case names typed in capitals ("KERON GABRIEL ROWLAND" → "Keron Gabriel Rowland"). */
 export function niceName(name: string | undefined | null): string {
   const n = String(name || '').trim();
   if (!n) return '';

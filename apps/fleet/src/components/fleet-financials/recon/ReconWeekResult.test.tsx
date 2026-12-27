@@ -41,7 +41,7 @@ describe('Week result (Stitch screens 1–3)', () => {
     expect(screen.getByTestId('week-result-split-bar')).toBeTruthy();
     expect(screen.getByTestId('week-result-profit').querySelector('[title]')?.getAttribute('title')).toBe('J$64,021.20');
     // No driver names, no evidence list, no history.
-    expect(screen.queryByText(/Kenny/)).toBeNull();
+    expect(screen.queryByText(/Keron/)).toBeNull();
     expect(screen.queryByText('Evidence')).toBeNull();
   });
 

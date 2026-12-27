@@ -31,9 +31,9 @@ On 5 Nov the owner cut the extras (purchasing, counts, device tracking). Per-uni
 - **Added:** "Which kit each car carries" on Vehicle kits (`InKitAssignPanel.tsx`, `GET /kits/vehicles`, `PUT /kits/vehicles/:vehicleId`, `fleet.inv_set_vehicle_kit`); new cars join the `is_default` kit by trigger `vehicles_join_default_kit`; Add item on Stock; blank item code is made from the name (`suggestSku`).
 - **Removed:** Kit compare (`GapKitCompare`), Export Spec (PDF) button, "Assigned to me" in All alerts. The server routes `/kits/compare` and `/kits/spec.pdf` are still there, unused.
 - **Fixed:** phone tabs switch the view and show real cars (no typed-in plates or "1 unit"); "Recently done" date reads "3 Dec, 2:30 PM"; New item has no Archive button.
-- **Server LIVE 3 Dec ~19:55 UTC:** fleet-core deployed from `C:/Roam/Goride-bu25-deploy` (the copy that matched live fleet-core v390) plus only `inventory_controller_extended.ts`. Smoke passed; the panel lists 3 cars (5404LK has no kit).
+- **Server LIVE 3 Dec ~19:55 UTC:** fleet-core deployed from `C:/Roam/Goride-bu25-deploy` (the copy that matched live fleet-core v390) plus only `inventory_controller_extended.ts`. Smoke passed; the panel lists 3 cars (5462LB has no kit).
 - **Deployed but NOT on main:** `supabase/functions/_fleet-server/inventory_controller_extended.ts` (kit routes). A deploy of fleet-core from main undoes it.
-- **SQL LIVE 3 Dec ~20:00 UTC:** owner pasted `docs/inventory_vehicle_kit_assign_LIVE_apply.sql` (migration `20261203194019`, logbook row in). Tested: 5404LK put on "Rideshare car kit" from the panel → 3 rows in `fleet.vehicle_kit`, Overview → Needs action shows "5404LK is missing its whole kit" with Issue kit. The Fleet screens are on the local branch only (not on roamfleet.co).
+- **SQL LIVE 3 Dec ~20:00 UTC:** owner pasted `docs/inventory_vehicle_kit_assign_LIVE_apply.sql` (migration `20261203194019`, logbook row in). Tested: 5462LB put on "Rideshare car kit" from the panel → 3 rows in `fleet.vehicle_kit`, Overview → Needs action shows "5462LB is missing its whole kit" with Issue kit. The Fleet screens are on the local branch only (not on roamfleet.co).
 
 ## 3 Dec 2026 — owner builds and deletes own kits (Rev 58)
 
@@ -78,10 +78,10 @@ The owner tries the done-tests below by hand once it's live.
 
 1. **Tabs:** the tabs are exactly Overview, Stock, Vehicle kits, Assets, Movements and Alerts. There's no grey "not switched on" banner anywhere.
 2. **Receive:** receive 2 Tyre pumps at J$ 6,500 → the store shows 2, worth J$ 13,000, and Movements shows RECEIVE +2.
-3. **Issue:** click 5179KZ's red Tyre pump cell → Issue → the cell turns ✓, the store goes 2 → 1, and Movements shows ISSUE −1.
+3. **Issue:** click 5138KT's red Tyre pump cell → Issue → the cell turns ✓, the store goes 2 → 1, and Movements shows ISSUE −1.
 4. **Reverse:** reverse that issue with a reason → a REVERSAL row appears, the numbers go back, and nothing is deleted.
-5. **Register:** register a Car Jack unit with serial "JACK-01" into 5179KZ → it shows on the Assets tab and in 5179KZ's kit, and its history starts with "Installed in 5179KZ".
-6. **Move:** move JACK-01 to 1505LM → its history shows "Moved from 5179KZ to 1505LM by <your name>", Movements shows the move, and 5179KZ's jack cell turns red.
+5. **Register:** register a Car Jack unit with serial "JACK-01" into 5138KT → it shows on the Assets tab and in 5138KT's kit, and its history starts with "Installed in 5138KT".
+6. **Move:** move JACK-01 to 1482PA → its history shows "Moved from 5138KT to 1482PA by <your name>", Movements shows the move, and 5138KT's jack cell turns red.
 7. **Who has it:** give JACK-01 to a driver → the unit shows that driver, and the history records it.
 8. **Condition and repair:** mark JACK-01 Faulty with a note and photo → Overview and Alerts show it. Log a repair (J$ 2,000) and set it back to In a car → both are in the history.
 9. **Write off:** write off one item with a reason → the stock drops and Movements shows WRITE_OFF. There's no approval step.
@@ -99,7 +99,7 @@ The owner tries the done-tests below by hand once it's live.
 | # | Step |
 |---|---|
 | G1 | Done 5 Nov: `inv_road_clearance_gate` is off. |
-| G2 | Check both cars in person. Record what's really in 5179KZ and 1505LM using Opening balances. |
+| G2 | Check both cars in person. Record what's really in 5138KT and 1482PA using Opening balances. |
 | G3 | Enter real costs for Tyre pump, First-aid kit, Warning triangle and Fire extinguisher. Rename Phone Holder Mount's code `LEG-86736967-a32` to a real one. |
 | G4 | The planner runs the integrity checks: all 0, and the missing items match G2. |
 

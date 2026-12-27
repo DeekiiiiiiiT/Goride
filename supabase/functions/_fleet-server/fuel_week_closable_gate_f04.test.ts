@@ -5,20 +5,20 @@ import { evaluateFuelWeekClosable } from "../../../packages/fuel-core/src/evalua
 Deno.test("F-04: recommended gap charge blocks close with car and stretch", () => {
   const blockers = evaluateFuelWeekClosable({
     gapChargesPendingApproval: [
-      { vehicleLabel: "5179KZ", startYmd: "2026-11-10", endYmd: "2026-11-11" },
+      { vehicleLabel: "5138KT", startYmd: "2026-11-10", endYmd: "2026-11-11" },
     ],
   });
   assertEquals(blockers.length, 1);
   assertEquals(blockers[0]?.code, "gap_charge_recommended");
   assertEquals(
-    blockers[0]?.message.includes("5179KZ"),
+    blockers[0]?.message.includes("5138KT"),
     true,
   );
 });
 
 Deno.test("F-09: awaiting card statement fill blocks close", () => {
   const blockers = evaluateFuelWeekClosable({
-    awaitingCardStatementFills: [{ vehicleLabel: "5179KZ", dateYmd: "2026-11-18" }],
+    awaitingCardStatementFills: [{ vehicleLabel: "5138KT", dateYmd: "2026-11-18" }],
   });
   assertEquals(blockers[0]?.code, "awaiting_card_statement");
 });
@@ -33,11 +33,11 @@ Deno.test("listAwaitingCardStatementFills names car and date", () => {
         odometer: 197000,
       },
     ],
-    [{ vehicleId: "v-5179", vehiclePlate: "5179KZ" }],
+    [{ vehicleId: "v-5179", vehiclePlate: "5138KT" }],
     "2026-11-16",
     "2026-11-22",
   );
-  assertEquals(rows, [{ vehicleLabel: "5179KZ", dateYmd: "2026-11-18" }]);
+  assertEquals(rows, [{ vehicleLabel: "5138KT", dateYmd: "2026-11-18" }]);
 });
 
 Deno.test("F-04: approved gap charge does not block close", () => {

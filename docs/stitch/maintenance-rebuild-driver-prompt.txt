@@ -30,7 +30,7 @@ BRAND IDENTITY:
   - Amber #fbbf24 on #451a03; red #f87171 on #450a0a; blue #60a5fa on #172554
 - Shapes: cards 16px corner radius, buttons 12px, chips fully rounded.
 - Typography: Inter. Card title 17px semibold, body 15px, helper text 13px. Km in tabular figures with commas (200,932 km).
-- The car plate is always shown in a small grey rounded box: "5179KZ". The car is named in plain words: "Toyota Roomy".
+- The car plate is always shown in a small grey rounded box: "5138KT". The car is named in plain words: "Toyota Roomy".
 - Dates in plain words: "26 Nov", "by 1 May". Never "2026-11-26", never codes or ids.
 - Status chips (small, fully rounded, always words): "Soon" amber; "Overdue" red; "Booked" blue; "All good" green.
 - Buttons always look like buttons:
@@ -44,7 +44,7 @@ BRAND IDENTITY:
   - Checklist item card: item name, a small "Safety" tag when it matters for safety, three large segmented buttons "Pass" (green when chosen), "Attention" (amber), "Fail" (red).
 - No gradients, glassmorphism or 3D. No AI badges. No costs, prices, garages' bills or other drivers anywhere.
 - Sample data (REAL car and driver; due items worked out from the car's last reading):
-  - Driver Kenny Gregory Rattray, car "Toyota Roomy" plate "5179KZ", last reading 200,932 km on 26 Nov.
+  - Driver Keron Gabriel Rowland, car "Toyota Roomy" plate "5138KT", last reading 200,932 km on 26 Nov.
   - Coming up: "Tire rotation" overdue; "Oil change" in about 870 km; "Brake fluid check" at the next service.
   - Booked: "At Whol-Hearted Car Service on 2 Dec".
   - Pre-shift checklist (cars): Tires and tire pressure (Safety), Brakes (Safety), Lights and indicators (Safety), Windscreen and wipers (Safety), Mirrors, Horn, Seat belts (Safety), Fluid leaks under the car, Dashboard warning lights (Safety), Inside clean and tidy.
@@ -60,7 +60,7 @@ DESIGN PRINCIPLES:
 
 SCREEN 1: MY CAR KIT — SERVICE DUE CARD
 Draw tall enough to show everything, no inner scrolling.
-- Top bar as in BRAND IDENTITY. Under it a back button "Back to Vehicle" and the title "My car kit", plate box "5179KZ", muted "Toyota Roomy".
+- Top bar as in BRAND IDENTITY. Under it a back button "Back to Vehicle" and the title "My car kit", plate box "5138KT", muted "Toyota Roomy".
 - Primary emerald button, full width: "Start pre-shift check" with a clipboard icon.
 - Card "Service coming up" with a wrench icon:
   - Row: tire icon — "Tire rotation" — "The fleet has been told" — red chip "Overdue".
@@ -73,7 +73,7 @@ Draw tall enough to show everything, no inner scrolling.
 
 SCREEN 2: MY CAR KIT — DON'T DRIVE THIS CAR
 Draw tall enough to show everything, no inner scrolling.
-- Same top bar, "Back to Vehicle", title "My car kit", plate box "5179KZ", "Toyota Roomy".
+- Same top bar, "Back to Vehicle", title "My car kit", plate box "5138KT", "Toyota Roomy".
 - Do-not-drive banner at the very top: block icon, title "Don't drive this car", reason "Brakes failed on today's pre-shift check.", muted "Stopped by Roam at 6:42 AM, 27 Nov", solid red button "Call the fleet", secondary button "See my check".
 - The "Start pre-shift check" button is greyed (50%) with a muted line under it: "The fleet will tell you when the car is cleared."
 - Card "Service coming up" as in the earlier screen, with the rows "Brakes — Fleet is booking it — red chip 'Overdue'", "Oil change — in about 870 km — amber 'Soon'".
@@ -83,15 +83,15 @@ END OF FIRST PASTE
 
 
 SCREEN 3: MY CAR KIT — ALL GOOD
-Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Kenny Gregory Rattray, "Toyota Roomy" plate "5179KZ". Draw tall enough to show everything, no inner scrolling.
+Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Keron Gabriel Rowland, "Toyota Roomy" plate "5138KT". Draw tall enough to show everything, no inner scrolling.
 - Top bar, "Back to Vehicle", title "My car kit", plate box, "Toyota Roomy".
 - Primary emerald button, full width: "Start pre-shift check".
 - Card "Service coming up" in its calm state: a 56px soft green circle with a check icon; title "Nothing due right now"; muted "Next: oil change in about 4,200 km". Secondary button "Report a problem".
 - The car kit content below (progress ring "10 of 10 items in the car", "Weekly check-in done 24 Nov").
 
 SCREEN 4: REPORT A PROBLEM — BOTTOM SHEET
-Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Behind the sheet, dimmed 40%: My car kit for "Toyota Roomy · 5179KZ". Draw tall enough to show everything, no inner scrolling.
-- Bottom sheet with a grab handle. Title "Report a problem", plate box "5179KZ".
+Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Behind the sheet, dimmed 40%: My car kit for "Toyota Roomy · 5138KT". Draw tall enough to show everything, no inner scrolling.
+- Bottom sheet with a grab handle. Title "Report a problem", plate box "5138KT".
 - "What's wrong?" as large chips in a wrap: "Brakes" (selected, emerald border and tick), "Tires", "Engine or warning light", "Lights", "Noise", "Air conditioning", "Something else".
 - "How soon?" segmented buttons: "Can wait", "Soon" (selected), "Can't drive it".
 - Text box "Tell the fleet more (optional)" filled: "Squeak from the front when braking".
@@ -105,8 +105,8 @@ Same Roam Driver app frame, colours, cards and style as the earlier screens in t
 - Primary emerald button "Back to My car kit"; secondary "See my reports".
 
 SCREEN 6: PRE-SHIFT CHECK — ODOMETER FILLED IN
-Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Kenny Gregory Rattray, "Toyota Roomy" plate "5179KZ". Draw tall enough to show everything, no inner scrolling.
-- Top: back arrow, title "Pre-shift check", plate box "5179KZ", muted "Cars checklist · 10 items".
+Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Keron Gabriel Rowland, "Toyota Roomy" plate "5138KT". Draw tall enough to show everything, no inner scrolling.
+- Top: back arrow, title "Pre-shift check", plate box "5138KT", muted "Cars checklist · 10 items".
 - Card "Odometer": big number box filled "200,932 km" with a small grey line "Last reading 26 Nov. Change it if the dashboard shows more."; secondary button with a camera icon "Photo of the dashboard".
 - Progress strip: "3 of 10 done".
 - Checklist item cards:
@@ -119,8 +119,8 @@ Same Roam Driver app frame, colours, cards and style as the earlier screens in t
 - Primary emerald button full width at the bottom, disabled at 50% with a muted line: "Answer all 10 items to send".
 
 SCREEN 7: PRE-SHIFT CHECK — A SAFETY ITEM FAILED
-Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Kenny Gregory Rattray, "Toyota Roomy" plate "5179KZ". Draw tall enough to show everything, no inner scrolling.
-- Top: back arrow, title "Pre-shift check", plate box "5179KZ", progress strip "10 of 10 done".
+Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Keron Gabriel Rowland, "Toyota Roomy" plate "5138KT". Draw tall enough to show everything, no inner scrolling.
+- Top: back arrow, title "Pre-shift check", plate box "5138KT", progress strip "10 of 10 done".
 - Checklist item card "Brakes" · Safety tag · Fail selected (solid red). Under it, expanded:
   - "Add a photo (needed)" with one photo thumbnail added and a green tick.
   - Text box filled "Pedal goes soft and the car pulls left."
@@ -131,17 +131,17 @@ Same Roam Driver app frame, colours, cards and style as the earlier screens in t
 SCREEN 8: CHECK SENT — CAR STOPPED
 Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Draw tall enough to show everything, no inner scrolling.
 - Centred: a 72px soft red circle with a block icon; title "Don't drive this car"; body "Brakes failed on your check. The fleet has been told."
-- A white card: "Toyota Roomy" plate box "5179KZ"; "Stopped at 6:42 AM, 27 Nov"; "Odometer 200,964 km".
+- A white card: "Toyota Roomy" plate box "5138KT"; "Stopped at 6:42 AM, 27 Nov"; "Odometer 200,964 km".
 - Solid red button full width "Call the fleet"; secondary "Back to My car kit".
 
 SCREEN 9: NOTIFICATIONS — CAR SERVICE
-Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Kenny Gregory Rattray. Draw tall enough to show everything, no inner scrolling.
+Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Keron Gabriel Rowland. Draw tall enough to show everything, no inner scrolling.
 - Title "Notifications", chips "All" (selected), "Car", "Money".
 - Notification cards, newest first, each with an icon square, title, one line and a time:
-  - green check — "Car cleared to drive" — "5179KZ · Brakes fixed at Whol-Hearted Car Service" — "Today, 3:15 PM".
-  - calendar — "Service booked" — "5179KZ · Whol-Hearted Car Service on 2 Dec" — "Yesterday".
+  - green check — "Car cleared to drive" — "5138KT · Brakes fixed at Whol-Hearted Car Service" — "Today, 3:15 PM".
+  - calendar — "Service booked" — "5138KT · Whol-Hearted Car Service on 2 Dec" — "Yesterday".
   - blue — "Your report was seen" — "Brakes · the fleet is booking it" — "26 Nov".
-  - amber oil-drop — "Oil change coming up" — "5179KZ · in about 870 km" — "26 Nov".
+  - amber oil-drop — "Oil change coming up" — "5138KT · in about 870 km" — "26 Nov".
 - Unread cards have a small emerald dot on the left.
 
 

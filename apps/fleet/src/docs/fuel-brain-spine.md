@@ -50,7 +50,7 @@ Card ops log      ──► after CSV match: liters count on the Gas Card ops ro
 
 **Matched pairs** (`jaaMatchedStatementId` ↔ `jaaMatchedDriverEntryId`) count as **one** swipe for frequency; frequency flags suppressed. Awaiting (pre-match) Gas Card anchors contribute **0** liters until statement liters land.
 
-**5179KZ / fleets that expect “every full tank ≈ tank capacity liters”:** unset mode already uses `cumulative_98`; set `vehicle.fuelSettings.cycleCloseMode = rideshare` only when single-fill closes are required.
+**5138KT / fleets that expect “every full tank ≈ tank capacity liters”:** unset mode already uses `cumulative_98`; set `vehicle.fuelSettings.cycleCloseMode = rideshare` only when single-fill closes are required.
 
 ## Close modes
 

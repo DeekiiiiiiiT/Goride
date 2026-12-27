@@ -88,7 +88,7 @@ describe('FuelPeriodReopenDialog', () => {
     const user = userEvent.setup();
     const onComplete = vi.fn();
     wrap(<FuelPeriodReopenDialog open onOpenChange={() => undefined} period={period} onComplete={onComplete} />);
-    await user.type(screen.getByLabelText(/Why are you reopening/), 'Corrected odometer gap 5179KZ');
+    await user.type(screen.getByLabelText(/Why are you reopening/), 'Corrected odometer gap 5138KT');
     await user.click(screen.getByRole('button', { name: 'Fill' }));
     await user.click(screen.getByRole('button', { name: 'Reopen week' }));
     await waitFor(() => expect(onComplete).toHaveBeenCalled());
@@ -96,7 +96,7 @@ describe('FuelPeriodReopenDialog', () => {
     expect(reopen).toHaveBeenCalledWith({
       periodId: 'period-uuid-1',
       version: 4,
-      reason: 'Corrected odometer gap 5179KZ',
+      reason: 'Corrected odometer gap 5138KT',
       idempotencyKey: 'reopen:period-uuid-1:v4',
     });
   });
@@ -106,7 +106,7 @@ describe('FuelPeriodReopenDialog', () => {
     const user = userEvent.setup();
     const onComplete = vi.fn();
     wrap(<FuelPeriodReopenDialog open onOpenChange={() => undefined} period={period} onComplete={onComplete} />);
-    await user.type(screen.getByLabelText(/Why are you reopening/), 'Corrected odometer gap 5179KZ');
+    await user.type(screen.getByLabelText(/Why are you reopening/), 'Corrected odometer gap 5138KT');
     await user.click(screen.getByRole('button', { name: 'Fill' }));
     await user.click(screen.getByRole('button', { name: 'Reopen week' }));
     await waitFor(() => expect(toastError).toHaveBeenCalled());

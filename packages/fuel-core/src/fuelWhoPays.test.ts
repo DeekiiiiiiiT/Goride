@@ -20,7 +20,7 @@ describe('who pays', () => {
   it('prices a continuous chain with no timing carve and about 4,500 JMD for 20 extra litres', () => {
     const vehicle = {
       id: 'v1',
-      licensePlate: '5179KZ',
+      licensePlate: '5138KT',
       currentDriverId: 'd1',
       fuelSettings: { efficiencyCity: 10, tankCapacity: 36 },
     } as Vehicle;
@@ -103,7 +103,7 @@ describe('who pays', () => {
   it('prices a logged personal trip with the reference economy, and company plus driver equals the fuel bought', () => {
     const vehicle = {
       id: 'v1',
-      licensePlate: '5179KZ',
+      licensePlate: '5138KT',
       currentDriverId: 'd1',
       fuelSettings: { efficiencyCity: 10, tankCapacity: 36 },
     } as Vehicle;

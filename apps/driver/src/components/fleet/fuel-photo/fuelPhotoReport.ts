@@ -1,6 +1,6 @@
 /**
  * FO-15: problems in the fuel flow report themselves, tagged with the step, so a hang like
- * 25 Nov (Kenny's phone) shows up the first time it happens. Warnings only, never blocking.
+ * 25 Nov (Keron's phone) shows up the first time it happens. Warnings only, never blocking.
  */
 import * as Sentry from '@sentry/capacitor';
 

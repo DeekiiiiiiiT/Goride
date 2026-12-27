@@ -3,7 +3,7 @@ import { TierCalculations } from './tierCalculations';
 import { computeWeekCommissionShare, periodEndForAnchor } from '@roam/finance-core';
 import type { Trip, TierConfig } from '../types/data';
 
-const KENNY_HIGH_PERFORMER_TIERS: TierConfig[] = [
+const KERON_HIGH_PERFORMER_TIERS: TierConfig[] = [
   { id: 'bronze', name: 'Bronze', minEarnings: 0, maxEarnings: 75000, sharePercentage: 25, color: '#a' },
   { id: 'silver', name: 'Silver', minEarnings: 75001, maxEarnings: 150000, sharePercentage: 27, color: '#b' },
   { id: 'gold', name: 'Gold', minEarnings: 150001, maxEarnings: 225000, sharePercentage: 29, color: '#c' },
@@ -47,7 +47,7 @@ describe('WRA-66 fleet tier display matches paid tier (26 Oct)', () => {
     const trips = tripsFromOctoberWeeks();
     const ref = new Date('2026-10-28T12:00:00');
     const mEarnings = TierCalculations.calculateMonthlyEarnings(trips, ref);
-    const displayTier = TierCalculations.getTierForEarnings(mEarnings, KENNY_HIGH_PERFORMER_TIERS);
+    const displayTier = TierCalculations.getTierForEarnings(mEarnings, KERON_HIGH_PERFORMER_TIERS);
 
     const fareEntries = trips.map((t) => ({
       date: typeof t.date === 'string' ? t.date : undefined,
@@ -59,7 +59,7 @@ describe('WRA-66 fleet tier display matches paid tier (26 Oct)', () => {
       fareEntries,
       periodAnchor: anchor,
       periodEnd: periodEndForAnchor(anchor),
-      tiers: KENNY_HIGH_PERFORMER_TIERS,
+      tiers: KERON_HIGH_PERFORMER_TIERS,
     });
 
     expect(displayTier.sharePercentage).toBe(paid.driverSharePercent);

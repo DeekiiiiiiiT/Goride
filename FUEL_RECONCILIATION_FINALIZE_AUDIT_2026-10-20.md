@@ -24,7 +24,7 @@ Rev 12's claims are verified in code:
 4. **Lock in order:** 7 Sep (still `reopened`) → 14 Sep → 21 Sep → 28 Sep → 5 Oct. Prepare each week again **after** the one before it locks, so the credit uses locked numbers.
 5. **Shadow before the first lock:** run `GET /fuel/engine-shadow?weeks=8&status=locked` and review the driver-share differences. Don't reopen locked weeks from it.
 
-Kenny (5179KZ) is the only active driver. Driver `5ec79f6c` (1505LM) is not a real driver, so no home address is needed.
+Keron (5138KT) is the only active driver. Driver `5ec79f6c` (1482PA) is not a real driver, so no home address is needed.
 
 ## Check
 

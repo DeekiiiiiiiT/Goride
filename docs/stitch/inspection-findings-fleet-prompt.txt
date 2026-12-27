@@ -13,7 +13,7 @@ BRAND IDENTITY:
   - Top: a white nav row with the black "Roam Fleet" app tile, then: Dashboard, Fleet Operations, Driver Operations, Money, Vehicle Operations (active, underlined), Delivery Operations, Analytics, Reports, Business Finance, a bell with a red count, the avatar.
   - Dark navy sub-bar below it: "Switch vehicle or search hub…" on the left; "07:02:14 PM EST · America/Jamaica · JM (JMD)" and an org chip "DE · Deeki T · platform_owner" on the right.
   - Page "Fleet maintenance" with the orange wrench icon, a secondary "Refresh" button and a black primary "+ Log service" button on the right.
-  - Log service dialog: white, 720px wide, title "Log service" with a wrench icon in a round grey tile, subtitle "Vehicle maintenance & repair ledger entry", and a close X. Under the title, a black car bar: car icon, "Toyota Roomy (2019)", a grey plate chip "5179KZ", a green chip "Petrol"; on the right "198,807 km · 17 Nov 2026" and a small dark chip "fuel fill log".
+  - Log service dialog: white, 720px wide, title "Log service" with a wrench icon in a round grey tile, subtitle "Vehicle maintenance & repair ledger entry", and a close X. Under the title, a black car bar: car icon, "Toyota Roomy (2019)", a grey plate chip "5138KT", a green chip "Petrol"; on the right "198,807 km · 17 Nov 2026" and a small dark chip "fuel fill log".
   - Step bar on a pale lavender strip: "✓ Date & mileage · ✓ Work done · 3 Details · 4 Review", done steps with green round checks, the current step with a black round number.
   - Footer: a red "Cancel" button on the left; on the right a grey "← Back" and the black primary button.
 - LIGHT MODE (default):
@@ -44,14 +44,14 @@ BRAND IDENTITY:
   - Icon buttons are 32px with a visible border.
   - Never underlined text links, never grey text-only buttons. Every confirm is an in-app overlay, never a browser pop-up.
 - Sample data (REAL jobs from Roam's job list):
-  - Car: Toyota Roomy (2019) · 5179KZ · Petrol · 198,807 km. Other cars: Honda Fit (2018) · 1505LM; Toyota C-HR (2018) · 5404LK.
+  - Car: Toyota Roomy (2019) · 5138KT · Petrol · 198,807 km. Other cars: Honda Fit (2018) · 1482PA; Toyota C-HR (2018) · 5462LB.
   - Service on 17 Nov 2026 at "Northside Auto, Spanish Town": "Inspection / diagnostic fee" J$ 8,000.
   - Found by the inspection:
     - "Wiper Blades" — Done today — job J$ 1,500 + item "Wiper blade 22 in" ×2 J$ 1,800 = J$ 3,300
     - "Brake rotor" — Not done yet — note "Front rotors worn, replace within 2 weeks"
     - "Shock absorber" — Not done yet — note "Rear left leaking"
   - Bill for 17 Nov: inspection J$ 8,000 + Wiper Blades J$ 3,300 = J$ 11,300. Not done yet: 2 jobs, J$ 0.
-  - Earlier waiting job on Honda Fit 1505LM: "Cabin Air Filter", found 3 Nov 2026, 14 days waiting.
+  - Earlier waiting job on Honda Fit 1482PA: "Cabin Air Filter", found 3 Nov 2026, 14 days waiting.
   - The person: "Deeki T".
 
 
@@ -126,7 +126,7 @@ SCREEN 6: FLEET MAINTENANCE PAGE — FOUND JOBS WAITING
 - KPI cards row, as today, with one new card added at the end:
   - "OVERDUE SERVICE" — "1 unit (critical)" with the red bar
   - "NO ODOMETER READING" — "0"
-  - "NEXT SCHEDULED WINDOW" — "1505LM · 10 days"
+  - "NEXT SCHEDULED WINDOW" — "1482PA · 10 days"
   - NEW "FOUND BY INSPECTION" — "3 jobs waiting" in amber, muted line "on 2 cars · oldest 14 days", an amber bar.
 - Tabs as today: "Overview 1", "Service history", and the rest.
 - "Vehicle Service Ledger" card, "Sorted by urgency", filter chips "All · Roam policy · Car maker · Needs checking · Waiting for odometer", a "Filter plate or model…" box.
@@ -138,7 +138,7 @@ SCREEN 6: FLEET MAINTENANCE PAGE — FOUND JOBS WAITING
 
 SCREEN 7: DUE ITEMS DRAWER — FOUND BY INSPECTION
 - A right-side drawer over the dimmed Fleet maintenance page, 480px wide, with a close X.
-- Header as today: "Toyota Roomy (2019)", plate chip "5179KZ", "198,807 km", and the "Hard use" chip.
+- Header as today: "Toyota Roomy (2019)", plate chip "5138KT", "198,807 km", and the "Hard use" chip.
 - NEW first section "Found by inspection" with an amber clock icon and a count chip "2", muted helper "Jobs a garage found that weren't done yet."
 - Two found-job cards, each with:
   - Job name in semibold ("Brake rotor") with the amber "Waiting" chip
@@ -150,7 +150,7 @@ SCREEN 7: DUE ITEMS DRAWER — FOUND BY INSPECTION
 
 
 SCREEN 8: DUE ITEMS DRAWER — NOTHING WAITING
-- The same drawer for the Toyota C-HR (2018) · 5404LK.
+- The same drawer for the Toyota C-HR (2018) · 5462LB.
 - The "Found by inspection" section stays visible with a green check and the line "Nothing waiting from inspections." — the same height as one row.
 - Below, the existing "Due soon" section with one item "Tyre Rotation · in 1,200 km".
 
@@ -164,7 +164,7 @@ SCREEN 9: "NOT NEEDED" CONFIRM OVERLAY
 
 
 SCREEN 10: LOG SERVICE OPENED FROM "LOG IT NOW"
-- The Log service dialog on step 3 "Details" for the Toyota Roomy 5179KZ, date 1 Dec 2026, odometer 200,140 km.
+- The Log service dialog on step 3 "Details" for the Toyota Roomy 5138KT, date 1 Dec 2026, odometer 200,140 km.
 - At the top of the step, an indigo-outlined banner with the magnifying-glass icon: "From inspection on 17 Nov 2026 · Inspection / diagnostic fee at Northside Auto", and below it the note "Front rotors worn, replace within 2 weeks".
 - The job card "Brake rotor", already picked, with the "From inspection" chip, the "Service charge" input "J$ 6000", "Items used" with a ticked row "Brake rotor (front)" ×2 at "J$ 7,500" each, and a secondary "+ Other item" button.
 - Job total pill "Job J$ 6,000 + items J$ 15,000 = J$ 21,000" and the black "Save line →" button.
@@ -172,7 +172,7 @@ SCREEN 10: LOG SERVICE OPENED FROM "LOG IT NOW"
 
 
 SCREEN 11: SERVICE HISTORY — THE INSPECTION AND WHAT IT FOUND
-- The Fleet maintenance page on the "Service history" tab, with a service detail panel open for "17 Nov 2026 · Toyota Roomy 5179KZ · Northside Auto, Spanish Town", total "J$ 11,300".
+- The Fleet maintenance page on the "Service history" tab, with a service detail panel open for "17 Nov 2026 · Toyota Roomy 5138KT · Northside Auto, Spanish Town", total "J$ 11,300".
 - Section "Work done": "Inspection / diagnostic fee J$ 8,000"; "Wiper Blades J$ 3,300" with the "From inspection" chip and its item line "Wiper blade 22 in ×2 · J$ 1,800".
 - Section "What the inspection found", three rows, each with the job name, its note in muted text and a status chip:
   - "Wiper Blades" — green "Done" chip — muted "Done the same day".
@@ -191,7 +191,7 @@ SCREEN 12: STATES
 
 SCREEN 13: PHONE 390px — FOUND BY INSPECTION
 - The Due items drawer of Screen 7 as a full-screen sheet on a 390px phone.
-- A compact header: back arrow, "Toyota Roomy · 5179KZ", "198,807 km".
+- A compact header: back arrow, "Toyota Roomy · 5138KT", "198,807 km".
 - Section "Found by inspection (2)" with the two found-job cards stacked; each card has the name, the "Waiting" chip, the note, the "Found 17 Nov 2026 · Inspection / diagnostic fee" line, and two full-width buttons stacked: black "Log it now" and secondary "Not needed".
 - Below, the existing "Overdue" and "Due soon" sections.
 

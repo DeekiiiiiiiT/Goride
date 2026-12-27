@@ -49,7 +49,7 @@ describe('buildIndriveWalletLoadTransaction', () => {
 describe('buildIndriveWalletBonusTransaction', () => {
   it('builds an InDrive-paid bonus, never a fleet load', () => {
     const tx = buildIndriveWalletBonusTransaction({
-      driverId: 'kenny',
+      driverId: 'keron',
       amount: 1000,
       date: '2026-11-24',
       description: 'weekly bonus',
@@ -57,7 +57,7 @@ describe('buildIndriveWalletBonusTransaction', () => {
     });
     expect(tx).toMatchObject({
       id: 'bonus-id',
-      driverId: 'kenny',
+      driverId: 'keron',
       amount: 1000,
       date: '2026-11-24',
       category: INDRIVE_WALLET_BONUS_CATEGORY,
@@ -74,7 +74,7 @@ describe('buildIndriveWalletBonusTransaction', () => {
 
   it('defaults description and payment method', () => {
     const tx = buildIndriveWalletBonusTransaction({
-      driverId: 'kenny',
+      driverId: 'keron',
       amount: 1000,
       date: '2026-11-24',
     });

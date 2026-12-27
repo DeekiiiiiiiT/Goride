@@ -45,7 +45,7 @@ describe("Hard use (maintenance step 16d)", () => {
   it("keeping normal schedules needs a reason of 10 characters, and sends it", async () => {
     const saved = vi.fn();
     render(
-      <MmHardUseDialog open onOpenChange={() => {}} vehicleId="5179KZ" plate="5179KZ" carName="Toyota Roomy · 2019" current={AUTO_ON} onSaved={saved} />,
+      <MmHardUseDialog open onOpenChange={() => {}} vehicleId="5138KT" plate="5138KT" carName="Toyota Roomy · 2019" current={AUTO_ON} onSaved={saved} />,
     );
     expect(screen.getByText("Change for this car")).toBeTruthy();
     expect(screen.getByTestId("mm-hard-use-now").textContent).toContain("8.0× the normal 10,000 km a year");
@@ -58,7 +58,7 @@ describe("Hard use (maintenance step 16d)", () => {
     expect(btn.disabled).toBe(false);
     fireEvent.click(btn);
     await waitFor(() => expect(saved).toHaveBeenCalled());
-    expect(patchVehicleHardUse).toHaveBeenCalledWith("5179KZ", { mode: "keep_normal", reason: "Car moved to private use" });
+    expect(patchVehicleHardUse).toHaveBeenCalledWith("5138KT", { mode: "keep_normal", reason: "Car moved to private use" });
   });
 
   it("Let Roam decide asks no reason", () => {
@@ -66,8 +66,8 @@ describe("Hard use (maintenance step 16d)", () => {
       <MmHardUseDialog
         open
         onOpenChange={() => {}}
-        vehicleId="1505LM"
-        plate="1505LM"
+        vehicleId="1482PA"
+        plate="1482PA"
         current={{ ...AUTO_ON, source: "fleet_kept_hard" }}
         onSaved={() => {}}
       />,

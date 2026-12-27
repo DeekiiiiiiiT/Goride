@@ -152,7 +152,7 @@ describe("LogServiceReviewStep items (plan screen 4)", () => {
         {...baseProps}
         lines={withItems}
         itemsEnabled
-        vehicleLabel="Toyota Roomy 5179KZ"
+        vehicleLabel="Toyota Roomy 5138KT"
         lineTotalPreview={(l) => (l.declined ? 9600 : 4200)}
         subtotal={4200}
         netTotal={4200}

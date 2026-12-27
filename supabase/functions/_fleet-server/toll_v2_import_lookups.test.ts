@@ -6,11 +6,11 @@ import {
 } from "./toll_v2_import_lookups.ts";
 
 Deno.test("buildVehicleByPlate: a car's own plate beats another car's alias, whatever the row order", () => {
-  const a = { id: "car-a", license_plate: "5179KZ" };
-  const b = { id: "car-b", license_plate: "9042PX", plate_aliases: ["5179KZ", "1111AA"] };
+  const a = { id: "car-a", license_plate: "5138KT" };
+  const b = { id: "car-b", license_plate: "9042PX", plate_aliases: ["5138KT", "1111AA"] };
   for (const rows of [[a, b], [b, a]]) {
     const map = buildVehicleByPlate(rows);
-    assertEquals(map["5179KZ"], "car-a");
+    assertEquals(map["5138KT"], "car-a");
     assertEquals(map["9042PX"], "car-b");
     assertEquals(map["1111AA"], "car-b");
   }
@@ -44,8 +44,8 @@ Deno.test("vehiclePlatesForLookup includes primary plate and plate_aliases", () 
   assertEquals(
     vehiclePlatesForLookup({
       license_plate: "9042 PX",
-      plate_aliases: ["5179KZ", "9042PX"],
+      plate_aliases: ["5138KT", "9042PX"],
     }),
-    ["9042PX", "5179KZ"],
+    ["9042PX", "5138KT"],
   );
 });

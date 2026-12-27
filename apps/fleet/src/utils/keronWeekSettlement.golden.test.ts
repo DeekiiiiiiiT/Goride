@@ -5,12 +5,12 @@ import { computePeriodSettlement } from './driverPeriodSettlement';
 import type { CashWeekData } from './cashSettlementCalc';
 
 /**
- * Kenny Jun 29–Jul 5 2026 — live production path:
+ * Keron Jun 29–Jul 5 2026 — live production path:
  * Cash Returned $7,500 · Fleet Fuel $21,415.26 · Cash Toll Credit $1,710 (disposition)
  * Still Held $31,872.19 · Settlement −$2,198.81
  * (Passenger only — never float)
  */
-describe('Kenny Jun 29 week settlement golden', () => {
+describe('Keron Jun 29 week settlement golden', () => {
   const weekStart = new Date('2026-06-29T00:00:00');
   const weekEnd = new Date('2026-07-05T23:59:59');
 
@@ -95,7 +95,7 @@ describe('Kenny Jun 29 week settlement golden', () => {
 });
 
 /**
- * Golden B — audit fields that Kenny A zeroes: tips, wash already netted once,
+ * Golden B — audit fields that Keron A zeroes: tips, wash already netted once,
  * write-off, prior settlement paid, overpay, tolls not clear → not finalized for pay.
  */
 describe('Settlement audit golden B — tips / overpay / write-off', () => {

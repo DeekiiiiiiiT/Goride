@@ -13,7 +13,7 @@ describe('claimHistoryDisplay', () => {
     platform: 'Uber',
     date: '2026-06-29',
     tollCharges: 275,
-    pickupLocation: 'Emerald Cres, Portmore, Jamaica',
+    pickupLocation: '1 Test Lime Ave, Portmore, Jamaica',
   };
   const tripById = new Map([['t1', uberTrip]]);
 
@@ -98,7 +98,7 @@ describe('claimHistoryDisplay', () => {
       platform: 'Uber',
       date: '2026-02-23',
       tollCharges: 370,
-      pickupLocation: 'Walkway 36, Tuna Ave, Portmore, Jamaica',
+      pickupLocation: '2 Sample Palm Rd, Portmore, Jamaica',
     };
     const claimWithUuid: Claim = {
       ...claim,
@@ -108,7 +108,7 @@ describe('claimHistoryDisplay', () => {
     expect(extractClaimLinkedTripId(claimWithUuid)).toBe(uuid);
     expect(getClaimPlatformDisplay(claimWithUuid, null, map).platform).toBe('Uber');
     expect(getClaimLocationDisplay(claimWithUuid, null, map)).toBe(
-      'Walkway 36, Tuna Ave, Portmore, Jamaica',
+      '2 Sample Palm Rd, Portmore, Jamaica',
     );
   });
 

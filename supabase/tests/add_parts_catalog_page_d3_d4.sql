@@ -30,7 +30,7 @@ BEGIN
 
   -- Amayama's regional catalogue path (/toyota-japan/) still means Toyota (20261119155611).
   v_hints := public.self_serve_link_hints(
-    'https://www.amayama.com/en/genuine-catalogs/epc/toyota-japan/tank-roomy/m900a/147983/electric/8401?frame_no=M900A0344862'
+    'https://www.amayama.com/en/genuine-catalogs/epc/toyota-japan/tank-roomy/m900a/147983/electric/8401?frame_no=M900A0300001'
   );
   IF coalesce(v_hints->>'catalogMaker', '') <> 'Toyota' OR NOT ('M900A' = ANY (ARRAY(SELECT jsonb_array_elements_text(v_hints->'frameCodes')))) THEN
     RAISE EXCEPTION 'D3 amayama regional path failed: %', v_hints;

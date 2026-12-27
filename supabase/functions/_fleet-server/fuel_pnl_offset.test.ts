@@ -37,10 +37,10 @@ Deno.test("reinstate undoes the offset row's own amount, not the fill", async ()
 
 Deno.test("driver's gas-card log is charged via its statement line twin", async () => {
   const { resolveLedgerChargeEntryId, fuelPnlOffsetTestHooks, pickChargeTwin } = await import("./fuel_pnl_offset.ts");
-  const log = { id: "log1", type: "Manual_Entry", vehicle_id: "5179KZ", driver_id: "d1", date: "2026-08-11", amount: 6045 };
-  const card = { id: "card1", type: "Card_Transaction", vehicle_id: "5179KZ", driver_id: "d1", date: "2026-08-11", amount: 6045 };
+  const log = { id: "log1", type: "Manual_Entry", vehicle_id: "5138KT", driver_id: "d1", date: "2026-08-11", amount: 6045 };
+  const card = { id: "card1", type: "Card_Transaction", vehicle_id: "5138KT", driver_id: "d1", date: "2026-08-11", amount: 6045 };
   const otherCar = { id: "card2", type: "Card_Transaction", vehicle_id: "9999AA", driver_id: "d1", date: "2026-08-11", amount: 6045 };
-  const farDay = { id: "card3", type: "Card_Transaction", vehicle_id: "5179KZ", driver_id: "d1", date: "2026-08-20", amount: 6045 };
+  const farDay = { id: "card3", type: "Card_Transaction", vehicle_id: "5138KT", driver_id: "d1", date: "2026-08-20", amount: 6045 };
   ledgerCanonicalTestHooks.getCanonicalEventByIdemKeyOverride = (k: string) =>
     Promise.resolve(k.startsWith("fuel_entry:card") ? { netAmount: 6045 } : null);
   fuelPnlOffsetTestHooks.loadFillOverride = (id: string) => Promise.resolve(id === "log1" ? log : null);

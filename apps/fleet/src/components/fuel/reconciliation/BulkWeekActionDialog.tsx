@@ -234,7 +234,7 @@ export function BulkWeekActionDialog<T extends { id: string; label: string }>({
                   value={reason}
                   disabled={executing}
                   onChange={(e) => setReason(e.target.value)}
-                  placeholder="e.g. Corrected odometer gap for plate 5179KZ"
+                  placeholder="e.g. Corrected odometer gap for plate 5138KT"
                   className="min-h-[64px]"
                 />
                 <p className="text-xs text-slate-500">At least {reasonMinLength} characters. Saved on every week.</p>

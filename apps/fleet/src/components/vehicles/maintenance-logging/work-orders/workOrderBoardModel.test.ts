@@ -7,8 +7,8 @@ const card = (over: Partial<WorkOrderBoardCard> = {}): WorkOrderBoardCard => ({
   status: "in_shop",
   stage: "garage",
   stageLabel: "At the garage",
-  vehicleId: "5179KZ",
-  plate: "5179KZ",
+  vehicleId: "5138KT",
+  plate: "5138KT",
   make: "Toyota",
   model: "Roomy",
   year: "2019",
@@ -29,7 +29,7 @@ const card = (over: Partial<WorkOrderBoardCard> = {}): WorkOrderBoardCard => ({
 
 describe("Work orders tab (maintenance step 11)", () => {
   it("search finds a work order by plate, garage, job or the driver's words", () => {
-    expect(matchesSearch(card(), "5179")).toBe(true);
+    expect(matchesSearch(card(), "5138")).toBe(true);
     expect(matchesSearch(card(), "whol-hearted")).toBe(true);
     expect(matchesSearch(card(), "engine oil")).toBe(true);
     expect(matchesSearch(card(), "squeak")).toBe(true);

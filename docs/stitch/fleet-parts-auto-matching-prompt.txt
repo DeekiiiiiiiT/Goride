@@ -40,7 +40,7 @@ BRAND IDENTITY:
 - Typography: Inter. Part numbers, plates, counts and years use a mono font with tabular numerals.
 - No prices, no currency, no suppliers, no stock, no quotes, no maintenance schedules, no odometers, anywhere. No gradients, glassmorphism or 3D. No AI badges, no confidence percentages.
 - Jamaica sample data:
-  - **Fleet car:** "Toyota Roomy 2019 · 5179KZ" (version "Pre-Facelift · 1KR-FE · 2WD", chassis M900A, front disc brakes, rear drum brakes).
+  - **Fleet car:** "Toyota Roomy 2019 · 5138KT" (version "Pre-Facelift · 1KR-FE · 2WD", chassis M900A, front disc brakes, rear drum brakes).
   - **Parts for "Front brake pad set":**
     - "Toyota 04465-B1191" (Made for your car), why: "Factory number for your Roomy (04465-B1190, now 04465-B1191)"
     - "Daihatsu 04465-B1191" (Same car, different badge), why: "Same part as the Daihatsu Thor, the sister of your Roomy"
@@ -58,7 +58,7 @@ DESIGN PRINCIPLES:
 
 
 SCREEN AM-S4F: FIND PARTS — RESULT ROW WITH "WHY IT FITS"
-- The existing Find parts results for "Toyota Roomy 2019 · 5179KZ · Front brake pad set · Front". Keep the car summary card, the part summary, the five sections and their order, and the per-row "View details" link exactly as today.
+- The existing Find parts results for "Toyota Roomy 2019 · 5138KT · Front brake pad set · Front". Keep the car summary card, the part summary, the five sections and their order, and the per-row "View details" link exactly as today.
 - Each result row:
   - **Line 1 (unchanged):** part name, brand + part number (mono), the match type tag, side chip.
   - **Line 2 (new):** the "why" sentence in muted text with a small link icon (examples in the sample data).

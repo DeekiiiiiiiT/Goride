@@ -5,7 +5,7 @@
 | Account type | Email example | Roles |
 |--------------|---------------|-------|
 | Platform Super Admin | Dedicated super-admin email only | `platform_owner` |
-| Product Admin | `prodigiousinvestments101@gmail.com` | `{product}_admin` per portal |
+| Product Admin | `product-admin@example.com` | `{product}_admin` per portal |
 
 **Never mix** platform and product roles on the same account.
 

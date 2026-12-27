@@ -160,7 +160,7 @@ describe('buildCanonicalImportEvents', () => {
       totalCashExposure: 99999,
       bankTransfer: 88888,
       organizationUuid: orgUuid,
-      organizationName: 'SADIKI ABAYOMI THOMAS',
+      organizationName: 'SHAMAR ANTHONY THOMAS',
     };
     const events = buildCanonicalImportEvents({
       batchId,

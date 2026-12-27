@@ -12,7 +12,7 @@ import type { FuelEntry } from '../../../types/fuel';
 function snap(partial: Partial<EnrichedVehicleSnap> = {}): EnrichedVehicleSnap {
   return {
     vehicleId: 'v1',
-    plate: '5179KZ',
+    plate: '5138KT',
     totalSpend: 30_300,
     companyShare: 0,
     driverShare: 0,
@@ -51,8 +51,8 @@ describe('toFuelQualityRow subtitle', () => {
 describe('plainIssue', () => {
   const base: FuelQualityRow = {
     id: 'v1',
-    plate: '5179KZ',
-    driverName: 'Kenny',
+    plate: '5138KT',
+    driverName: 'Keron',
     healthStatus: 'Red',
     pendingCount: 7,
     totalSpend: 30_300,
@@ -89,8 +89,8 @@ describe('FuelVehicleEvidenceSheet', () => {
         entryId: 'e1',
         entry,
         dateYmd: '2026-09-11',
-        plate: '5179KZ',
-        driverName: 'Kenny',
+        plate: '5138KT',
+        driverName: 'Keron',
         categories: ['Integrity'],
         reasons: [
           {
@@ -113,8 +113,8 @@ describe('FuelVehicleEvidenceSheet', () => {
       <FuelVehicleEvidenceSheet
         open
         onOpenChange={() => undefined}
-        plate="5179KZ"
-        driverName="Kenny"
+        plate="5138KT"
+        driverName="Keron"
         flaggedRows={flaggedRows}
       />,
     );

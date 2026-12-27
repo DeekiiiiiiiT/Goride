@@ -33,7 +33,7 @@ Related: [`tag-inventory-audit.md`](./tag-inventory-audit.md) (Tag *Detail* page
 | Tests | ✅ `toll_route_auth.test.ts` 6/6 (new mutating routes added to the inventory and forced through `toll.manage`), fleet toll tests 15/15 (incl. new `tollLoadFailure.test.tsx`), `toll-core/tollTagWrite.test.ts` 4/4. |
 | Fleet `tsc` | ✅ No new errors in any touched toll file. Total is 504 against the recorded 500 baseline; the +4 come from other uncommitted work (the `api.ts:4755` error is fuel code, and the `useTollLogs.ts:43` error predates this change). |
 | Migration in production | ✅ `20261005180000_toll_tag_inventory_hardening` is applied: 5 RPCs, `fleet.toll_tag_assignments` with both no-overlap exclusion constraints, unique `(organization_id, lower(tag_number))` index, `fleet-toll-low-balance` cron job. |
-| Balance correctness (B1) | ✅ Verified on real data for tag `212100286450`: top-ups **J$25,000** − tag usage **J$23,030** = **J$1,970**, matching the server RPC. The 200+ cash tolls on the same vehicle are correctly excluded. The old J$550 figure was just a stale browser cache. Tag, vehicle and assignment rows agree (`vehicle_id = 5179KZ`, 1 open assignment window). |
+| Balance correctness (B1) | ✅ Verified on real data for tag `212100200451`: top-ups **J$25,000** − tag usage **J$23,030** = **J$1,970**, matching the server RPC. The 200+ cash tolls on the same vehicle are correctly excluded. The old J$550 figure was just a stale browser cache. Tag, vehicle and assignment rows agree (`vehicle_id = 5138KT`, 1 open assignment window). |
 | Error states (F1–F3) | ✅ Both pages show a `TollLoadError` panel with Retry; KPIs show "—" on failure; the all-clear text only renders after a successful load. Errors keep status, server message and request ID (`X-Request-Id` is in `CORS_EXPOSE_HEADERS`, so the browser can read it). |
 | Security (S1–S6) | ✅ Org checks on every tag/plaza write (`belongsToOrgStrict`), field allow-list (`packages/toll-core/src/tollTagWrite.ts`), client ID honoured only for new records, soft retire with reason + audit log + "unassign first" rule, `toll.view` on reads, SQL-side org filter, concurrency token required on PATCH/DELETE/top-up-requested. |
 
@@ -106,7 +106,7 @@ Legend: ✅ closed and verified · ⚠️ closed with a residual note · ❌ ope
 
 | # | Finding | Status | Notes |
 |---|---|---|---|
-| D1 | `fleet.toll_tags.vehicle_id` always NULL | ✅ | Mapper fixed (`fleet_domains.ts:232`) and backfilled; production row shows `5179KZ` |
+| D1 | `fleet.toll_tags.vehicle_id` always NULL | ✅ | Mapper fixed (`fleet_domains.ts:232`) and backfilled; production row shows `5138KT` |
 | D2 | "Atomic" assign was 4 KV writes | ✅ | `fleet_assign_toll_tag` / `fleet_unassign_toll_tag`: one transaction, `FOR UPDATE` locks |
 | D3 | Assignment history only in JSON | ✅ | `fleet.toll_tag_assignments` with tag and vehicle no-overlap exclusion constraints, backfilled |
 | D4 | Low-balance computed client-side from the full list | ✅ | `GET /toll-tags/low-balance` |
@@ -165,7 +165,7 @@ from logs where source='function_edge_logs'
 group by 1,2;
 ```
 
-- **Tag Inventory:** lists `212100286450 · T-Tag · Active · 5179KZ` with balance **J$1,970**.
+- **Tag Inventory:** lists `212100200451 · T-Tag · Active · 5138KT` with balance **J$1,970**.
 - **Low balance:** Needs attention **0**. J$1,970 is above 2 × J$500, so the tag is "healthy" and correctly not queued.
 - **Failure path:** block `fleet-toll` in DevTools. Both pages must show the error panel with Retry and a `ref` ID, never "No tags found" or the all-clear text.
 - **Admin:** after R2, Toll Settings and Toll Live Monitor show plazas.

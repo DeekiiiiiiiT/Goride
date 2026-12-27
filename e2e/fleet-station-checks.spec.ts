@@ -112,13 +112,13 @@ test("6. A held fill that needs a look: numbers can be fixed, but no Approve unt
 
 const PIXEL = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
 
-/** Kenny's case: a driver's fill that was waiting before Station checks existed, so nothing holds it. */
+/** Keron's case: a driver's fill that was waiting before Station checks existed, so nothing holds it. */
 function makeUnheld(id: string, extra: Record<string, unknown> = {}, drop: string[] = []) {
   sql(`delete from places.station_check c where exists (select 1 from places.station_check_item i where i.check_id = c.id and i.ref_id = '${id}')`);
   const minus = ["stationGateHold", "stationCheckId", "holdReason", "holdTimestamp", "gateReason", ...drop].map((k) => `- '${k}'::text`).join(" ");
   sql(`update fleet.transactions set payload_json = jsonb_set(payload_json, '{metadata}', ((payload_json->'metadata') ${minus}) || '${JSON.stringify(extra)}'::jsonb) where id = '${id}'`);
 }
-/** Kenny's fill had its odometer read, so it sits in "Ready to approve", not "needing a look". */
+/** Keron's fill had its odometer read, so it sits in "Ready to approve", not "needing a look". */
 function withOdometer(id: string) {
   sql(`update fleet.transactions set payload_json = jsonb_set(payload_json, '{metadata,odometerMethod}', '"photo_read"') || '{"odometer":204681}'::jsonb where id = '${id}'`);
 }

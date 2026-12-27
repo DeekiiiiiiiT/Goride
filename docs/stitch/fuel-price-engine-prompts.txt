@@ -85,7 +85,7 @@ SCREEN P2: PRICE ENGINE - REVIEW QUEUE
   - Petrojam wholesale beside it in muted text: "Petrojam J$201.81"
   - Difference badge: "−81% vs Petrojam" (red text)
   - Reason pills: "Out of bounds" (amber)
-  - Reporter: "Driver: Kenny R." or "Plug user #4F2A"
+  - Reporter: "Driver: Keron R." or "Plug user #4F2A"
   - Reported: "27 Oct, 10:22"
   - Quick buttons at row end: ✓ Approve (green outline) | ✕ Reject (red outline)
 - Example second row: Fleet, "TotalEnergies, Half Way Tree", Diesel, "J$250.10 / L", Petrojam J$246.91, "+1.3%", reason "Grade unknown"

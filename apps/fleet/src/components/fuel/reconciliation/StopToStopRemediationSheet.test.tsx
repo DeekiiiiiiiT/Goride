@@ -59,7 +59,7 @@ describe('StopToStopRemediationSheet', () => {
       <StopToStopRemediationSheet
         open
         onOpenChange={() => undefined}
-        vehicleLabel="5179KZ"
+        vehicleLabel="5138KT"
         vehicleId="v1"
         buckets={[
           makeBucket({ id: 'b1' }),
@@ -88,7 +88,7 @@ describe('StopToStopRemediationSheet', () => {
       />,
     );
 
-    expect(screen.getByText(/Fix stop-to-stop — 5179KZ/i)).toBeTruthy();
+    expect(screen.getByText(/Fix stop-to-stop — 5138KT/i)).toBeTruthy();
     expect(screen.getByText(/2 windows still blocking on this vehicle/i)).toBeTruthy();
 
     await user.click(screen.getAllByRole('button', { name: /Fix end odometer/i })[0]);
@@ -125,7 +125,7 @@ describe('StopToStopRemediationSheet', () => {
       <StopToStopRemediationSheet
         open
         onOpenChange={() => undefined}
-        vehicleLabel="5179KZ"
+        vehicleLabel="5138KT"
         vehicleId="v1"
         periodId="period-1"
         periodVersion={1}

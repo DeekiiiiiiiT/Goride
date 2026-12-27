@@ -63,7 +63,7 @@ describe('sortStatementLines', () => {
   it('links a company-paid fuel fill on the same day', () => {
     const r = sortStatementLines([line('f', 'visa', '2026-12-09', -8200, 'TOTAL HALF WAY TREE')], {
       ...empty,
-      fuel: [{ id: 'fuel-1', date: '2026-12-09', amount: 8200, plate: '5404LK' }],
+      fuel: [{ id: 'fuel-1', date: '2026-12-09', amount: 8200, plate: '5462LB' }],
     });
     expect(r.get('f')).toMatchObject({ status: 'linked', linkType: 'fuel_entry', linkId: 'fuel-1' });
   });
@@ -71,7 +71,7 @@ describe('sortStatementLines', () => {
   it('one fuel fill is never linked to two payments', () => {
     const r = sortStatementLines(
       [line('f1', 'visa', '2026-12-09', -8200, 'TOTAL'), line('f2', 'visa', '2026-12-09', -8200, 'TOTAL')],
-      { ...empty, fuel: [{ id: 'fuel-1', date: '2026-12-09', amount: 8200, plate: '5404LK' }] },
+      { ...empty, fuel: [{ id: 'fuel-1', date: '2026-12-09', amount: 8200, plate: '5462LB' }] },
     );
     expect(r.get('f1')?.status).toBe('linked');
     expect(r.get('f2')?.status).toBe('to_review');
@@ -95,7 +95,7 @@ describe('sortStatementLines', () => {
 
   it('interest is not fleet income; other money in waits for review', () => {
     const r = sortStatementLines(
-      [line('i', 'bank', '2026-06-30', 387.25, 'Interest Gross Int: 516.34'), line('j', 'bank', '2026-06-25', 328326.64, 'ACH Clearing Deposit JMMB ADMIN')],
+      [line('i', 'bank', '2026-06-30', 180.3, 'Interest Gross Int: 240.40'), line('j', 'bank', '2026-06-25', 101200.5, 'ACH Clearing Deposit JMMB ADMIN')],
       empty,
     );
     expect(r.get('i')).toMatchObject({ status: 'not_business', reason: 'Bank interest, not fleet income', decidedByRoam: true });
@@ -109,7 +109,7 @@ describe('sortStatementLines', () => {
 });
 
 describe('gas card (JAA) top-ups', () => {
-  const jaa = 'FT2630742FY4\\ SBJ Outgoing RTGS via e-bank The Jamaica Automobile Association 301067259 SW- JNCBJMKX fuel';
+  const jaa = 'FT2630717TK0\\ SBJ Outgoing RTGS via e-bank The Jamaica Automobile Association 300000777 SW- JNCBJMKX fuel';
 
   it('links to a saved top-up with the same money within 3 days', () => {
     const r = sortStatementLines([line('j', 'bank', '2026-11-03', -20000, jaa)], {
@@ -124,7 +124,7 @@ describe('gas card (JAA) top-ups', () => {
       ...empty,
       fuel: [
         { id: 'fuel-far', date: '2026-12-10', amount: 8200, plate: '1111AA' },
-        { id: 'fuel-near', date: '2026-12-09', amount: 8200, plate: '5404LK' },
+        { id: 'fuel-near', date: '2026-12-09', amount: 8200, plate: '5462LB' },
       ],
     });
     expect(r.get('f')).toMatchObject({
@@ -163,15 +163,15 @@ describe('gas card (JAA) top-ups', () => {
   });
 
   it('Sagicor interest with reference codes first is not fleet income', () => {
-    const r = sortStatementLines([line('i', 'bank', '2026-11-30', 535.34, 'AAACT26334V2 9Y6KY3 Interest Gross Int: 713.79 / Tax: 178.45')], empty);
+    const r = sortStatementLines([line('i', 'bank', '2026-11-30', 360.45, 'AAACT26334D2 0B0NW2 Interest Gross Int: 480.6 / Tax: 120.15')], empty);
     expect(r.get('i')).toMatchObject({ status: 'not_business' });
   });
 });
 
 describe('rules use the payee, not the reference code', () => {
   it('a rule saved from one JAA transfer matches the next one', () => {
-    const first = 'FT2630742FY4\\ SBJ Outgoing RTGS via e-bank The Jamaica Automobile Association 301067259 SW- JNCBJMKX fuel';
-    const next = 'FT26321PY3XM\\ SBJ Outgoing RTGS via e-bank The Jamaica Automobile Association 301067259 SW- JNCBJMKX fuel';
+    const first = 'FT2630717TK0\\ SBJ Outgoing RTGS via e-bank The Jamaica Automobile Association 300000777 SW- JNCBJMKX fuel';
+    const next = 'FT26321VC9KN\\ SBJ Outgoing RTGS via e-bank The Jamaica Automobile Association 300000777 SW- JNCBJMKX fuel';
     expect(ruleMatches({ matchWords: ruleWords(first) }, next)).toBe(true);
     expect(ruleWords(first)).toBe('SBJ OUTGOING RTGS VIA BANK JAMAICA AUTOMOBILE ASSOCIATION');
   });

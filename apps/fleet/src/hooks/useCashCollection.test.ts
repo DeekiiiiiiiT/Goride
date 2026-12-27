@@ -106,16 +106,16 @@ describe('groupCashDrivers', () => {
   it('includes unlocked=false weeks and excludes only frozen/seal-broken', () => {
     const rows: SettlementQueueRow[] = [
       row({
-        driverId: 'kenny',
-        driverName: 'Kenny',
+        driverId: 'keron',
+        driverName: 'Keron',
         periodAnchor: '2026-09-01',
         periodEnd: '2026-09-07',
         amountOwed: 100,
         moneyUnlocked: false,
       }),
       row({
-        driverId: 'kenny',
-        driverName: 'Kenny',
+        driverId: 'keron',
+        driverName: 'Keron',
         periodAnchor: '2026-09-08',
         periodEnd: '2026-09-14',
         amountOwed: 50,
@@ -142,14 +142,14 @@ describe('groupCashDrivers', () => {
 
     const drivers = groupCashDrivers(rows);
     expect(drivers.map((d: CashDriver) => d.driverId).sort()).toEqual([
-      'kenny',
+      'keron',
       'locked',
       'open-only',
     ]);
-    const kenny = drivers.find((d) => d.driverId === 'kenny')!;
-    expect(kenny.totalOwed).toBe(100);
-    expect(kenny.weeks).toHaveLength(1);
-    expect(kenny.blockedCount).toBe(1);
+    const keron = drivers.find((d) => d.driverId === 'keron')!;
+    expect(keron.totalOwed).toBe(100);
+    expect(keron.weeks).toHaveLength(1);
+    expect(keron.blockedCount).toBe(1);
     expect(drivers.find((d) => d.driverId === 'locked')!.totalOwed).toBe(80);
   });
 

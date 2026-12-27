@@ -22,7 +22,7 @@ const policy = (): FuelScenario =>
     name: 'Standard Fleet Rule',
     isDefault: true,
     rules: [rule()],
-    versions: [{ id: 'v1', effectiveFrom: '2026-08-03', rules: [rule()], driverIds: ['kenny'], createdAt: '2026-08-01T00:00:00Z' }],
+    versions: [{ id: 'v1', effectiveFrom: '2026-08-03', rules: [rule()], driverIds: ['keron'], createdAt: '2026-08-01T00:00:00Z' }],
   }) as FuelScenario;
 
 const frozen = ['2026-11-02', '2026-11-09', '2026-11-16'];
@@ -68,7 +68,7 @@ describe('fuelPolicyRulesModel', () => {
     expect(v1.rules[0].rideShareCoverage).toBe(80);
     expect(v2.effectiveFrom).toBe('2026-11-23');
     expect(v2.effectiveUntil).toBeUndefined();
-    expect(v2.driverIds).toEqual(['kenny']);
+    expect(v2.driverIds).toEqual(['keron']);
     expect(v2.rules[0].rideShareCoverage).toBe(75);
     // The template (Rules) is untouched.
     expect(r.scenario.rules[0].rideShareCoverage).toBe(80);

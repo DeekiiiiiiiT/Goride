@@ -40,10 +40,10 @@ DESIGN PRINCIPLES:
 - No KPI cards behind the drawer or dialog — the background is the plain Overview table, dimmed
 - Use only the real data listed under each screen
 
-SCREEN 1: CAR WAITING FOR AN ODOMETER READING — DUE ITEMS DRAWER (1505LM)
-- Behind: the Overview tab's car table, dimmed (rows: 5179KZ Toyota Roomy, 1505LM Honda Fit); no KPI cards
+SCREEN 1: CAR WAITING FOR AN ODOMETER READING — DUE ITEMS DRAWER (1482PA)
+- Behind: the Overview tab's car table, dimmed (rows: 5138KT Toyota Roomy, 1482PA Honda Fit); no KPI cards
 - Right-side drawer 560px wide, FULL height of the window, all content visible, no toast on top
-- Drawer header: plate "1505LM" in a mono box, title "Due items · Honda Fit", muted "GP5 · added 27 Aug 2026"; close X
+- Drawer header: plate "1482PA" in a mono box, title "Due items · Honda Fit", muted "GP5 · added 27 Aug 2026"; close X
 - Odometer line: speed icon + "No odometer reading yet" + chip "Waiting for odometer"
 - Slate banner (full width inside the drawer): info icon, bold "We need a first odometer reading", text "Distance-based due dates are worked out from it. Until then, due dates are by date only." Primary button inside the banner "Log odometer"
 - Group header "DUE BY DATE (4 ITEMS)"
@@ -58,10 +58,10 @@ SCREEN 1B: AFTER THE FIRST READING (SMALL SEPARATE FRAME)
 - A small frame showing only the toast on its own (not over the drawer): dark toast, check icon, "Odometer logged · [reading] km", second line "Distance due dates worked out from it", close X
 - Next to it, one updated due line from the same drawer: "Engine oil — Due at [reading + 5,000] km or 27 Nov 2026 · whichever first", chip "Due soon" amber, "Roam policy" chip (the "Waiting for odometer" chip is gone)
 
-SCREEN 2: MARK AS HARD USE — DIALOG (5179KZ), WHOLE DIALOG VISIBLE
+SCREEN 2: MARK AS HARD USE — DIALOG (5138KT), WHOLE DIALOG VISIBLE
 - Behind: the Overview tab's car table, dimmed; no KPI cards
 - Centred dialog 600px wide with comfortable margin above and below so the title and footer are fully visible
-- Title "Hard use · 5179KZ" (plate in a mono box), muted subtitle "Toyota Roomy · M900A"; close X
+- Title "Hard use · 5138KT" (plate in a mono box), muted subtitle "Toyota Roomy · M900A"; close X
 - Explanation box (Slate 100 fill, car icon): "Taxi, delivery and heavy-traffic cars wear faster. Car makers give shorter 'severe duty' schedules for them."
 - Switch row: bold "This car is in hard use", muted "On by default for rideshare and delivery cars — this car is in Rideshare." Switch ON
 - Section "What changes for this car" — muted "Roam doesn't have hard-use schedules for these parts yet, so nothing changes today." — list of 4 rows, each: part name, current schedule in mono, arrow, schedule with hard use in mono, chip:
@@ -92,7 +92,7 @@ INTERACTIONS:
 Spec screens / Area
 | Screen | Area |
 |---|---|
-| 1 | Due items drawer for 1505LM waiting for an odometer reading, full height |
+| 1 | Due items drawer for 1482PA waiting for an odometer reading, full height |
 | 1B | Toast and one updated due line after the first reading |
-| 2 | Mark as hard use dialog for 5179KZ, whole dialog visible, no severe schedules yet |
+| 2 | Mark as hard use dialog for 5138KT, whole dialog visible, no severe schedules yet |
 | 2B | Same dialog, example with a shorter hard-use schedule |

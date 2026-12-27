@@ -75,8 +75,8 @@ describe('jaaRawFuelCsvParser', () => {
           DISPLAY_FUEL_AMOUNT: '4500.0000',
           DISPLAY_FUEL_QUANTITY: '19.57',
           VENDOR_NAME: 'SUPER LUBE SERVICE CENTRE',
-          DRIVER_NAME: 'KENNY RATTRAY',
-          LICENSE_NUMBER: '5179KZ',
+          DRIVER_NAME: 'KERON ROWLAND',
+          LICENSE_NUMBER: '5138KT',
           DRIVER_REFERENCE_NUMBER: '00000259',
           RESPONSE: 'APPR-NEAR COMPANY CREDIT LIMIT',
           RECEIPT_NUMBER: 'ZZ0028966858',
@@ -93,7 +93,7 @@ describe('jaaRawFuelCsvParser', () => {
     expect(entries[0].odometer).toBeNull();
     expect(entries[0].amount).toBe(4500);
     expect(entries[0].liters).toBeCloseTo(19.57);
-    expect((entries[0].metadata as any).jaaDriverName).toBe('KENNY RATTRAY');
+    expect((entries[0].metadata as any).jaaDriverName).toBe('KERON ROWLAND');
     expect((entries[0].metadata as any).jaaMileage).toBe(175238);
     expect((entries[0].metadata as any).jaaRowKind).toBe('approved_fuel');
   });

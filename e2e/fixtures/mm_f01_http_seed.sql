@@ -14,10 +14,10 @@ DECLARE
   v_eng uuid := 'e2000001-0000-4000-8000-000000000001'::uuid;
   v_plat uuid := 'e2000002-0000-4000-8000-000000000010'::uuid;
   v_car uuid := 'e2000005-0000-4000-8000-000000000010'::uuid;
-  v_5179 text := 'mm_f01_5179kz';
-  v_1505 text := 'mm_f01_1505lm';
-  v_kv5179 text := 'mm_kv_5179kz';
-  v_kv1505 text := 'mm_kv_1505lm';
+  v_5179 text := 'mm_f01_5138kt';
+  v_1505 text := 'mm_f01_1482pa';
+  v_kv5179 text := 'mm_kv_5138kt';
+  v_kv1505 text := 'mm_kv_1482pa';
   v_cat_tire uuid;
   v_cat_cabin uuid;
   v_cat_oil uuid;
@@ -106,8 +106,8 @@ BEGIN
   INSERT INTO fleet.vehicles (
     id, organization_id, license_plate, legacy_kv_id, vehicle_catalog_id, year, make, model, status, severe_duty
   ) VALUES
-    (v_5179, v_org, '5179KZ', v_kv5179, v_car::text, 2018, 'Toyota', 'Roomy', 'Active', true),
-    (v_1505, v_org, '1505LM', v_kv1505, v_car::text, 2019, 'Toyota', 'Roomy', 'Active', false)
+    (v_5179, v_org, '5138KT', v_kv5179, v_car::text, 2018, 'Toyota', 'Roomy', 'Active', true),
+    (v_1505, v_org, '1482PA', v_kv1505, v_car::text, 2019, 'Toyota', 'Roomy', 'Active', false)
   ON CONFLICT (id) DO UPDATE SET
     organization_id = EXCLUDED.organization_id,
     license_plate = EXCLUDED.license_plate,
@@ -116,17 +116,17 @@ BEGIN
 
   UPDATE fleet.vehicles SET payload_json = jsonb_build_object(
     'vehicle_catalog_id', v_car::text, 'catalogStatus', 'matched',
-    'licensePlate', '5179KZ', 'make', 'Toyota', 'model', 'Roomy', 'year', 2018, 'status', 'Active'
+    'licensePlate', '5138KT', 'make', 'Toyota', 'model', 'Roomy', 'year', 2018, 'status', 'Active'
   ) WHERE id = v_5179;
 
   UPDATE fleet.vehicles SET payload_json = jsonb_build_object(
     'vehicle_catalog_id', v_car::text, 'catalogStatus', 'matched',
-    'licensePlate', '1505LM', 'make', 'Toyota', 'model', 'Roomy', 'year', 2019, 'status', 'Active'
+    'licensePlate', '1482PA', 'make', 'Toyota', 'model', 'Roomy', 'year', 2019, 'status', 'Active'
   ) WHERE id = v_1505;
 
   INSERT INTO public.kv_store_37f42386 (key, value) VALUES
-    ('vehicle:' || v_5179, jsonb_build_object('id', v_5179, 'organizationId', v_org, 'licensePlate', '5179KZ', 'make', 'Toyota', 'model', 'Roomy', 'year', 2018, 'status', 'Active', 'vehicle_catalog_id', v_car::text)),
-    ('vehicle:' || v_1505, jsonb_build_object('id', v_1505, 'organizationId', v_org, 'licensePlate', '1505LM', 'make', 'Toyota', 'model', 'Roomy', 'year', 2019, 'status', 'Active', 'vehicle_catalog_id', v_car::text))
+    ('vehicle:' || v_5179, jsonb_build_object('id', v_5179, 'organizationId', v_org, 'licensePlate', '5138KT', 'make', 'Toyota', 'model', 'Roomy', 'year', 2018, 'status', 'Active', 'vehicle_catalog_id', v_car::text)),
+    ('vehicle:' || v_1505, jsonb_build_object('id', v_1505, 'organizationId', v_org, 'licensePlate', '1482PA', 'make', 'Toyota', 'model', 'Roomy', 'year', 2019, 'status', 'Active', 'vehicle_catalog_id', v_car::text))
   ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value;
 
   INSERT INTO fleet.odometer_readings (

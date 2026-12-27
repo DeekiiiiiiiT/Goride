@@ -5,25 +5,25 @@ vi.mock('./supabase/client', () => ({ supabase: { auth: { getSession: async () =
 
 const { movedForwardMessage, shortDay, summariseMovedForward } = await import('./commitUberImportFromFiles');
 
-const KENNY = 'd-kenny';
-const lines = [{ driverId: KENNY, driverFirstName: 'Kenny', driverLastName: 'Brown' }];
+const KERON = 'd-keron';
+const lines = [{ driverId: KERON, driverFirstName: 'Keron', driverLastName: 'Brown' }];
 
 describe('Uber money from a closed week', () => {
   it('names the driver and the weeks in plain words', () => {
     const [m] = summariseMovedForward(
-      [{ driverId: KENNY, fromWeek: '2026-11-30', toWeek: '2026-12-07', rows: 1, amount: -1190.15 }],
+      [{ driverId: KERON, fromWeek: '2026-11-30', toWeek: '2026-12-07', rows: 1, amount: -1190.15 }],
       lines,
     );
     expect(movedForwardMessage(m)).toBe(
-      '1 Uber adjustment from the closed week of 30 Nov was added to the week of 7 Dec: −J$1,190.15 (Kenny Brown).',
+      '1 Uber adjustment from the closed week of 30 Nov was added to the week of 7 Dec: −J$1,190.15 (Keron Brown).',
     );
   });
 
   it('adds up the same driver and week across upload chunks, exact to the cent', () => {
     const out = summariseMovedForward(
       [
-        { driverId: KENNY, fromWeek: '2026-11-30', toWeek: '2026-12-07', rows: 1, amount: 0.1 },
-        { driverId: KENNY, fromWeek: '2026-11-30', toWeek: '2026-12-07', rows: 2, amount: 0.2 },
+        { driverId: KERON, fromWeek: '2026-11-30', toWeek: '2026-12-07', rows: 1, amount: 0.1 },
+        { driverId: KERON, fromWeek: '2026-11-30', toWeek: '2026-12-07', rows: 2, amount: 0.2 },
       ],
       lines,
     );
@@ -31,7 +31,7 @@ describe('Uber money from a closed week', () => {
     expect(out[0].rows).toBe(3);
     expect(out[0].amount).toBe(0.3);
     expect(movedForwardMessage(out[0])).toBe(
-      '3 Uber adjustments from the closed week of 30 Nov were added to the week of 7 Dec: J$0.30 (Kenny Brown).',
+      '3 Uber adjustments from the closed week of 30 Nov were added to the week of 7 Dec: J$0.30 (Keron Brown).',
     );
   });
 

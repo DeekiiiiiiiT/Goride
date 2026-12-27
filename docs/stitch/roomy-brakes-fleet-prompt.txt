@@ -35,7 +35,7 @@ BRAND IDENTITY:
 - Buttons always look like buttons (filled or outlined boxes), never like underlined text links. Cancel / remove buttons are red.
 - No prices, no currency, no suppliers, no stock, no quotes, no maintenance schedules, no odometers, no "last replaced", anywhere. No gradients, glassmorphism or 3D. No AI badges, no confidence percentages.
 - Jamaica sample data:
-  - **Fleet car:** "Toyota Roomy 2019 · 5179KZ" (version "Custom G · 1KR-FE · 2WD", chassis M900A, front ventilated disc 255 mm, rear drum).
+  - **Fleet car:** "Toyota Roomy 2019 · 5138KT" (version "Custom G · 1KR-FE · 2WD", chassis M900A, front ventilated disc 255 mm, rear drum).
   - **Front brake pad set — one card:** reference "Daihatsu 04465-B1190"; same part as: Toyota 04465-B1190, Daihatsu 04465-B1320, NiBK PN5562, SB BP25562, Brembo P 16 013, Akebono AN-754WK. Size 125.7 × 51.7 mm, 4 pads per set.
   - **Rear brake shoe kit — one card:** reference "Toyota 04495-B2400"; same part as: Blue Print ADT34155.
   - **Also fits (front pad):**
@@ -58,7 +58,7 @@ DESIGN PRINCIPLES:
 
 
 SCREEN 1: BRAKES — EVERY BRAKE PART FOR YOUR CAR
-- Header row: back arrow, then "Brakes for Toyota Roomy 2019 · 5179KZ" and a small muted line "Front: ventilated disc 255 mm · Rear: drum".
+- Header row: back arrow, then "Brakes for Toyota Roomy 2019 · 5138KT" and a small muted line "Front: ventilated disc 255 mm · Rear: drum".
 - Two groups, each a white card with a small heading: "Front brakes" and "Rear brakes", plus a third "Whole system" for brake fluid, master cylinder, brake hoses and ABS sensors.
 - Each group lists its part types as rows:
   - Icon on the left (simple line icon of the part), plain name ("Front brake pads"), and a one-line plain description in muted text ("The pads that squeeze the disc to stop the front wheels").
@@ -69,7 +69,7 @@ SCREEN 1: BRAKES — EVERY BRAKE PART FOR YOUR CAR
 
 
 SCREEN 2: FRONT BRAKE PADS — ONE CARD PER PART
-- Header row: back arrow, "Front brake pads · Toyota Roomy 2019 · 5179KZ", position chip "Front".
+- Header row: back arrow, "Front brake pads · Toyota Roomy 2019 · 5138KT", position chip "Front".
 - Muted line under the header: "1 part fits your car. It is sold under 7 brand numbers."
 - One large part card:
   - **Top line:** "Front brake pad set" in bold, the "Confirmed" chip, the "Front" position chip.
@@ -84,7 +84,7 @@ SCREEN 2: FRONT BRAKE PADS — ONE CARD PER PART
 SCREEN 3: PART DETAIL — ALSO FITS
 - Opens from "View details" as a full-width panel in the Find parts tab (same panel style Fleet uses today), with a close X at the top right and a back arrow at the top left.
 - **Header:** "Front brake pad set", "Daihatsu 04465-B1190" in mono with copy button, chips "Confirmed" and "Front".
-- **Section "Fits your car":** one row — car icon, "Toyota Roomy 2019 · 5179KZ", muted "M900A · 1KR-FE · Custom G", green "Your car" chip.
+- **Section "Fits your car":** one row — car icon, "Toyota Roomy 2019 · 5138KT", muted "M900A · 1KR-FE · Custom G", green "Your car" chip.
 - **Section "Same part, other brands":** the brand number list from Screen 2.
 - **Section "Also fits" (the new part of this screen):**
   - Muted note at the top: "These cars use the same front brake pads. Handy when you shop — ask for any of these cars and you get the same part."
@@ -98,7 +98,7 @@ SCREEN 3: PART DETAIL — ALSO FITS
 
 SCREEN 4: A BRAKE PART WE DON'T HAVE YET
 - Opens when a "Not on file yet" row from Screen 1 is clicked (sample: "Brake rotor · Front").
-- Header row: back arrow, "Brake rotor · Toyota Roomy 2019 · 5179KZ", position chip "Front".
+- Header row: back arrow, "Brake rotor · Toyota Roomy 2019 · 5138KT", position chip "Front".
 - One calm empty card in the middle:
   - Simple line icon of a brake disc.
   - Title: "Not in our database yet".

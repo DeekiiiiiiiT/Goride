@@ -27,7 +27,7 @@ describe('evaluateFuelPolicyDeleteGuard', () => {
     const r = evaluateFuelPolicyDeleteGuard({
       policyId: 'quota',
       scenarios: [quotaPolicy],
-      drivers: [{ id: 'd1', name: 'Kenny' }],
+      drivers: [{ id: 'd1', name: 'Keron' }],
       fuelEntries: [],
       finalizedReports: [],
       weekOptions: weeks,
@@ -53,7 +53,7 @@ describe('evaluateFuelPolicyDeleteGuard', () => {
     const r = evaluateFuelPolicyDeleteGuard({
       policyId: 'quota',
       scenarios: [quotaPolicy],
-      drivers: [{ id: 'd1', name: 'Kenny' }],
+      drivers: [{ id: 'd1', name: 'Keron' }],
       fuelEntries: entries,
       finalizedReports: [],
       weekOptions: weeks,
@@ -103,7 +103,7 @@ describe('evaluateFuelPolicyDeleteGuard', () => {
     const r = evaluateFuelPolicyDeleteGuard({
       policyId: 'quota',
       scenarios: [quotaPolicy],
-      drivers: [{ id: 'd1', name: 'Kenny' }],
+      drivers: [{ id: 'd1', name: 'Keron' }],
       fuelEntries: entries,
       finalizedReports: finalized,
       weekOptions: weeks,
@@ -146,7 +146,7 @@ describe('evaluateFuelPolicyDeleteGuard', () => {
     const r = evaluateFuelPolicyDeleteGuard({
       policyId: 'quota',
       scenarios: [emptyQuota],
-      drivers: [{ id: 'd1', name: 'Kenny' }],
+      drivers: [{ id: 'd1', name: 'Keron' }],
       fuelEntries: [],
       finalizedReports: finalized,
       weekOptions: weeks,

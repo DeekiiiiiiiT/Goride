@@ -26,7 +26,7 @@ BRAND IDENTITY
 - Bottom sheets: 28px top corners, grab handle, 20px padding, title 20px bold, X in a 48px tap area, 55% dim ink scrim. Long detail is a full-screen page with a sticky bottom action, not a cramped modal. 
 - Photo spots are always plain light-grey #eef0f5 rounded boxes with a small outline image/camera icon and a short label. Never generate a photo of people, receipts, cars, faces or hands. If a type has no photo, the same neutral box says "No photo".
 - Icons: Material Symbols Rounded outline, 20–24px, often in a 40px soft-tinted circle. No other brand logos. Jamaica only. Money always J$ with commas and two decimals; dates like "Thu 17 Dec, 2:05 PM"; weeks like "Dec 7 – Dec 13, 2026".
-- Sample fleet: Roam Jamaica Ltd, owner Marcia Bennett ("MB"). Today is Thursday 17 December 2026. Drivers: Andre Campbell (AC), Everton Grant (EG), Samuel Reid (SR). Cars: Toyota Roomy 2019 · 5179KZ; Toyota Axio 2019 · 1505LM; Toyota Probox 2018 · 2841GH.
+- Sample fleet: Roam Jamaica Ltd, owner Marcia Bennett ("MB"). Today is Thursday 17 December 2026. Drivers: Andre Campbell (AC), Everton Grant (EG), Samuel Reid (SR). Cars: Toyota Roomy 2019 · 5138KT; Toyota Axio 2019 · 1482PA; Toyota Probox 2018 · 2841GH.
 
 
 DESIGN PRINCIPLES (only what changes the drawing)
@@ -52,10 +52,10 @@ A horizontally scrollable pill row inside its own track: "All 5" selected gradie
 
 Grouped list:
 - Section heading "Saved trips · 2". Two cards:
-  1. AC avatar, "Andre Campbell" bold, "Island Movers" muted; "Toyota Roomy 2019 · 5179KZ"; "Sat 12 Dec, 7:03 AM"; amber chip "Closed pay week"; a 56px light-grey photo spot with route icon and "No photo"; full-width secondary "Open".
-  2. AC avatar; "Toyota Roomy 2019 · 5179KZ"; "Sun 13 Dec, 8:20 AM"; amber chip "Closed pay week"; 56px photo spot "No photo"; "Open".
-- Section "Hand-overs · 1": one card EG avatar, "Everton Grant", "Island Movers"; "Toyota Axio 2019 · 1505LM"; "Tue 15 Dec, 5:40 PM"; amber chip "Car not his at capture"; 56px light-grey photo spot with clipboard icon and "Odometer"; "Open".
-- Section "Kit checks · 2": one card SR avatar "Samuel Reid"; "Toyota Axio 2019 · 1505LM"; "Wed 16 Dec, 8:10 AM"; amber chip "Feature was off"; 56px photo spot "No photo"; "Open". One card AC avatar; "Toyota Roomy 2019 · 5179KZ"; "Thu 17 Dec, 8:35 AM"; amber chip "Feature was off"; 56px "No photo"; "Open".
+  1. AC avatar, "Andre Campbell" bold, "Island Movers" muted; "Toyota Roomy 2019 · 5138KT"; "Sat 12 Dec, 7:03 AM"; amber chip "Closed pay week"; a 56px light-grey photo spot with route icon and "No photo"; full-width secondary "Open".
+  2. AC avatar; "Toyota Roomy 2019 · 5138KT"; "Sun 13 Dec, 8:20 AM"; amber chip "Closed pay week"; 56px photo spot "No photo"; "Open".
+- Section "Hand-overs · 1": one card EG avatar, "Everton Grant", "Island Movers"; "Toyota Axio 2019 · 1482PA"; "Tue 15 Dec, 5:40 PM"; amber chip "Car not his at capture"; 56px light-grey photo spot with clipboard icon and "Odometer"; "Open".
+- Section "Kit checks · 2": one card SR avatar "Samuel Reid"; "Toyota Axio 2019 · 1482PA"; "Wed 16 Dec, 8:10 AM"; amber chip "Feature was off"; 56px photo spot "No photo"; "Open". One card AC avatar; "Toyota Roomy 2019 · 5138KT"; "Thu 17 Dec, 8:35 AM"; amber chip "Feature was off"; 56px "No photo"; "Open".
 
 A quiet note above the bottom bar: "Nothing is deleted here." No delete, bin or remove.
 
@@ -63,9 +63,9 @@ A quiet note above the bottom bar: "Nothing is deleted here." No delete, bin or 
 SCREEN 2: SAVED TRIP DETAIL — CLOSED PAY WEEK (390 wide)
 Same Roam Fleet phone frame, canvas, colours, cards and style as the earlier screens in this project. Top bar: 44px round back button at left, title "Saved trip" 20px; bottom bar Drivers selected.
 
-Content heading: "Saved trip" 28px extra bold; under it "Andre Campbell · Toyota Roomy 2019 · 5179KZ"; amber chip "Closed pay week".
+Content heading: "Saved trip" 28px extra bold; under it "Andre Campbell · Toyota Roomy 2019 · 5138KT"; amber chip "Closed pay week".
 
-Card 1 "What the driver saved": AC avatar "Andre Campbell"; plate box 5179KZ + "Toyota Roomy 2019"; a 2-column detail grid — "Captured" "Sat 12 Dec, 7:03 AM"; "Pickup" "Old Harbour"; "Drop-off" "Half Way Tree"; "Fare" "J$1,250.00"; "Distance" "14.8 km". A 64px light-grey photo spot with a route outline icon and "No photo" at the top right. No editable fields.
+Card 1 "What the driver saved": AC avatar "Andre Campbell"; plate box 5138KT + "Toyota Roomy 2019"; a 2-column detail grid — "Captured" "Sat 12 Dec, 7:03 AM"; "Pickup" "Old Harbour"; "Drop-off" "Half Way Tree"; "Fare" "J$1,250.00"; "Distance" "14.8 km". A 64px light-grey photo spot with a route outline icon and "No photo" at the top right. No editable fields.
 
 Card 2 "What happened" with an amber left edge: "This was for the week that is now closed." Body "It has not been posted into Dec 7 – Dec 13, 2026."
 
@@ -80,25 +80,25 @@ END OF FIRST PASTE
 SCREEN 3: HAND-OVER DETAIL — CAR NOT HIS AT CAPTURE (390 wide)
 Same Roam Fleet phone frame, canvas, colours, cards and style as the earlier screens in this project. Back button + top bar "Vehicle hand-over"; Drivers selected.
 
-Content heading "Vehicle hand-over" 28px; "Everton Grant · captured for Toyota Axio 2019 · 1505LM"; amber chip "Car not his at capture".
+Content heading "Vehicle hand-over" 28px; "Everton Grant · captured for Toyota Axio 2019 · 1482PA"; amber chip "Car not his at capture".
 
-Card "Driver and car": EG avatar "Everton Grant", "Island Movers"; plate 1505LM + "Toyota Axio 2019"; "Captured Tue 15 Dec, 5:40 PM"; separated by a faint line, "Current car on his profile" plate 2841GH + "Toyota Probox 2018".
+Card "Driver and car": EG avatar "Everton Grant", "Island Movers"; plate 1482PA + "Toyota Axio 2019"; "Captured Tue 15 Dec, 5:40 PM"; separated by a faint line, "Current car on his profile" plate 2841GH + "Toyota Probox 2018".
 
 A 180px light-grey photo spot with camera outline icon and label "Odometer photo on the driver’s phone".
 
 Card "What the driver saved": "Odometer photo — saved on the phone"; "Kit check — all 7 items there"; "Captured location — Portmore"; "Staff note — none".
 
-Warm explanation panel: "This will not move to his current car." Body "The hand-over is for 1505LM, the car he used at capture. 1505LM is still in this company, so it can be added to that car only."
+Warm explanation panel: "This will not move to his current car." Body "The hand-over is for 1482PA, the car he used at capture. 1482PA is still in this company, so it can be added to that car only."
 
-Sticky bottom: primary gradient "Add to the car he used" with a car-plus icon; secondary full-width "Don’t add". Quiet line "Adds to 1505LM · Toyota Axio 2019." No delete.
+Sticky bottom: primary gradient "Add to the car he used" with a car-plus icon; secondary full-width "Don’t add". Quiet line "Adds to 1482PA · Toyota Axio 2019." No delete.
 
 
 SCREEN 4: KIT CHECK DETAIL — FEATURE WAS TURNED OFF (390 wide)
 Same Roam Fleet phone frame, canvas, colours, cards and style as the earlier screens in this project. Back button + top bar "Kit check"; Drivers selected.
 
-Content heading "Kit check" 28px; "Samuel Reid · Toyota Axio 2019 · 1505LM"; amber chip "Feature was off".
+Content heading "Kit check" 28px; "Samuel Reid · Toyota Axio 2019 · 1482PA"; amber chip "Feature was off".
 
-Card "Driver and car": SR avatar "Samuel Reid", "Island Movers"; plate 1505LM + "Toyota Axio 2019"; "Captured Wed 16 Dec, 8:10 AM"; small 64px light-grey photo spot with clipboard icon and "No photo".
+Card "Driver and car": SR avatar "Samuel Reid", "Island Movers"; plate 1482PA + "Toyota Axio 2019"; "Captured Wed 16 Dec, 8:10 AM"; small 64px light-grey photo spot with clipboard icon and "No photo".
 
 Card "What he found": quiet line "2 items missing or broken"; two rows with small amber alert chips: "Warning triangle — missing"; "Hi-vis vest — broken"; a note row "Note" "Vest zip is broken. Triangle is not in the boot." A 13px helper "This is the check the driver saved on his phone."
 
@@ -110,7 +110,7 @@ Sticky bottom: primary gradient "Add anyway" with check-plus icon; secondary ful
 SCREEN 5: REPORT DETAIL — UPDATES NEEDING REVIEW ON A CLOSED REPORT (390 wide)
 Same Roam Fleet phone frame, canvas, colours, cards and style as the earlier screens in this project. Back button + top bar "Report"; bottom bar Vehicles selected.
 
-Content heading "Brakes grinding · 5179KZ" 28px; "Reported by Andre Campbell · Toyota Roomy 2019"; neutral rose-tinted chip "Closed" with a lock icon.
+Content heading "Brakes grinding · 5138KT" 28px; "Reported by Andre Campbell · Toyota Roomy 2019"; neutral rose-tinted chip "Closed" with a lock icon.
 
 Card "Report": "Reported Sun 13 Dec, 9:20 AM"; "Closed Mon 14 Dec, 4:05 PM"; "Fleet reply" "Brake pads replaced and road-tested." Quiet 13px helper "The report is closed. A new driver update is waiting for a decision."
 
@@ -128,7 +128,7 @@ Same Roam Fleet phone frame, canvas, colours, cards and style as the earlier scr
 
 Bottom sheet: 28px top corners, grab handle, warm-tinted 48px icon circle with dash-in-circle icon at left, title "Don’t add this item?" 20px bold, X at top right. Body: "It stays in the history with your reason. Nothing is deleted."
 
-Soft lavender summary panel: "Saved trip · Andre Campbell" bold; "Toyota Roomy 2019 · 5179KZ · J$1,250.00" muted; amber chip "Closed pay week".
+Soft lavender summary panel: "Saved trip · Andre Campbell" bold; "Toyota Roomy 2019 · 5138KT · J$1,250.00" muted; amber chip "Closed pay week".
 
 Field label "Reason (required)" 14px semibold; 140px textarea with placeholder "Tell us why this shouldn’t be added." Helper "This reason stays with the item and the driver can see it the next time he opens the app."
 
@@ -143,7 +143,7 @@ Content heading "Driver cash tolls" 28px extra bold; a quiet line "Cash tolls sa
 Summary cards: "1" "Driver toll needing review"; "J$350.00" "Cash toll waiting"; "2 days" "Oldest". 
 
 One white toll card, 20px padding:
-- AC avatar "Andre Campbell", "Island Movers" muted; plate box 5179KZ + "Toyota Roomy 2019"; "Captured Tue 15 Dec, 2:04 PM"; "J$350.00" big right aligned; amber chip "Car not his at capture"; 64px light-grey photo spot with receipt outline icon and "Receipt"; full-width secondary "Open".
+- AC avatar "Andre Campbell", "Island Movers" muted; plate box 5138KT + "Toyota Roomy 2019"; "Captured Tue 15 Dec, 2:04 PM"; "J$350.00" big right aligned; amber chip "Car not his at capture"; 64px light-grey photo spot with receipt outline icon and "Receipt"; full-width secondary "Open".
 
 Quiet line under the card: "No toll money is posted until Fleet chooses an action." No delete.
 
@@ -151,7 +151,7 @@ Quiet line under the card: "No toll money is posted until Fleet chooses an actio
 SCREEN 8: DRIVER DETAIL — ITEMS ON THIS PHONE (390 wide)
 Same Roam Fleet phone frame, canvas, colours, cards and style as the earlier screens in this project. Top bar back button, title "Driver"; bottom bar Drivers selected.
 
-Driver header card: 64px AC gradient avatar "AC"; "Andre Campbell" 24px extra bold; "Island Movers · Driver" muted; emerald chip "Active"; plate 5179KZ + "Toyota Roomy 2019"; a secondary "Message driver" and a 44px round "⋯" button. No people photo.
+Driver header card: 64px AC gradient avatar "AC"; "Andre Campbell" 24px extra bold; "Island Movers · Driver" muted; emerald chip "Active"; plate 5138KT + "Toyota Roomy 2019"; a secondary "Message driver" and a 44px round "⋯" button. No people photo.
 
 Pill tab row: "Overview" selected gradient; "Financial", "Activity", "Quality", "Wallet", "Profile" as quiet scrollable text tabs. 
 

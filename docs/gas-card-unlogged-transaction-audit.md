@@ -13,7 +13,7 @@
 
 | | |
 |---|---|
-| Card statement, card `00002920RN2783`, week Sep 14–20 | `2026-09-16 20:41:45` · **Fuel** · **$4,000.00** · APPR-NEAR COMPANY C… · SUPER LUBE SERVICE CE… · E10-87 · 17.29 L · receipt `ZZ0029119109` · assigned Kenny Gregory Rattray · **no `Matched` badge** |
+| Card statement, card `00002920RN2783`, week Sep 14–20 | `2026-09-16 20:41:45` · **Fuel** · **$4,000.00** · APPR-NEAR COMPANY C… · SUPER LUBE SERVICE CE… · E10-87 · 17.29 L · receipt `ZZ0029119109` · assigned Keron Gabriel Rowland · **no `Matched` badge** |
 | Transaction Logs, same week | No 9/16 gas-card row at all. 9/16 shows only a **Cash $3,000** Jampet fill. |
 | Card statement totals | Rows 4 · Fuel spend **$9,344** · 40.4 L (= $4,000 + $5,343.70) |
 | Transaction Logs totals | Fills 7 · Spend **$26,344** · Imbalanced 0 · "Ledger healthy" |
@@ -182,7 +182,7 @@ The flag being OFF means none of this is live, so nothing here is an incident �
 
 ### 0.7 Rev 4 — sealed-week check found a live double deduction (V7)
 
-The §9 Q5 check ran read-only against production (32 sealed driver-weeks, Jan 12 – Sep 7). **28 are clean. 4 — all Kenny Rattray, Aug 3 / 10 / 17 / 24 — have card-statement rows inside their frozen money.** All 4 were sealed by the **client** finalize path (`fuel_finalize_client`), which §5 F2 assumed was safe.
+The §9 Q5 check ran read-only against production (32 sealed driver-weeks, Jan 12 – Sep 7). **28 are clean. 4 — all Keron Rowland, Aug 3 / 10 / 17 / 24 — have card-statement rows inside their frozen money.** All 4 were sealed by the **client** finalize path (`fuel_finalize_client`), which §5 F2 assumed was safe.
 
 | week | frozen total | statement rows inside it | ops-only total |
 |---|---|---|---|
@@ -191,7 +191,7 @@ The §9 Q5 check ran read-only against production (32 sealed driver-weeks, Jan 1
 | Aug 17 | $56,500.00 | $5,000 declined · $15,000 duplicates of matched logs | $36,500.00 |
 | Aug 24 | $34,996.60 | $5,000 declined in the settled list; total came from the report, not the list | not determinable from the list |
 
-**Money actually posted to Kenny:** 6 duplicate `Fuel Deduction` transactions (Aug 11–19, **$9,135.19**), where each matched fill was deducted once via its ops log and again via its statement row (distinct transactions, distinct `sourceId`). Plus 1 × $749.64 (Aug 5) against an approved card fill with no log — probably real fuel, never reviewed. Declined / fee rows produced **no** deductions (`countsInGasCardSpend` blocked them). None of these reached `ledger.entries`.
+**Money actually posted to Keron:** 6 duplicate `Fuel Deduction` transactions (Aug 11–19, **$9,135.19**), where each matched fill was deducted once via its ops log and again via its statement row (distinct transactions, distinct `sourceId`). Plus 1 × $749.64 (Aug 5) against an approved card fill with no log — probably real fuel, never reviewed. Declined / fee rows produced **no** deductions (`countsInGasCardSpend` blocked them). None of these reached `ledger.entries`.
 
 The closed settlements used the frozen driver share, which was computed on the inflated totals: Aug 10 `fuel_deduction` $17,942.61, Aug 17 $18,082.63, against roughly $5–8k in normal weeks. All 4 periods are `closed` (Aug 3 and 17 settled, Aug 10 and 24 driver_owes).
 
@@ -327,7 +327,7 @@ Matcher skips any log that already has `jaaMatchedStatementId`, so after CSV pur
 
 **Sep 14–20 $4,000** (`ZZ0029119109` / `d1e8f425-…`): still Unmatched, **no ops log**, week `open`. After deploy + re-arm: Accept (Adopt) from Transaction Logs, then close.
 
-#### Kenny sealed-week remediation (still operator-driven)
+#### Keron sealed-week remediation (still operator-driven)
 
 Periods `2026-08-03` / `08-10` / `08-17` / `08-24` remain `locked`. App path only:
 
@@ -389,7 +389,7 @@ Measured by joining each deduction to the row that sourced it (pre-remediation):
 | ops row (correct) | 41 | $28,161.09 |
 | **statement row — should never move driver money** | **7** | **$9,884.82** |
 
-Zero reversals exist — every August `Fuel Deduction` has `reversesTransactionId = null`. This reconciles with §0.7 ($9,135.19 duplicates + $749.64 Aug 5 = $9,884.83), confirming Rev 4's arithmetic. **The money is still wrongly deducted from Kenny.**
+Zero reversals exist — every August `Fuel Deduction` has `reversesTransactionId = null`. This reconciles with §0.7 ($9,135.19 duplicates + $749.64 Aug 5 = $9,884.83), confirming Rev 4's arithmetic. **The money is still wrongly deducted from Keron.**
 
 ---
 
@@ -696,7 +696,7 @@ Two consequences:
 
 **(a) Double count on every matched pair.** After a match, the statement row *and* the driver log both hold the same `amount`, both are `Verified`, both have `countsInFuelSpend: true`. `loadWeekFuelEntries` returns both. The 9/15 `$5,343.70` fill can be counted as $10,687.40 of gas-card spend in the server-built snapshot.
 
-**(b) Silent settlement of unmatched rows.** The $4,000 settles against Kenny with no odometer, no station verification, no review, and no UI trace.
+**(b) Silent settlement of unmatched rows.** The $4,000 settles against Keron with no odometer, no station verification, no review, and no UI trace.
 
 Reached by `buildFuelPeriodSnapshotsFull` ([fuel_week_engine.ts:199](supabase/functions/_fleet-server/fuel_week_engine.ts#L199)), whose engine mode defaults to `"full"` ([:33-36](supabase/functions/_fleet-server/fuel_week_engine.ts#L33-L36)), called from [fuel_week_seal.ts:54](supabase/functions/_fleet-server/fuel_week_seal.ts#L54) and [fuel_period_routes.ts:2439](supabase/functions/_fleet-server/fuel_period_routes.ts#L2439), [:2552](supabase/functions/_fleet-server/fuel_period_routes.ts#L2552).
 
@@ -744,7 +744,7 @@ With the Rideshare/Delivery service-line split now live, any adopted row inherit
 
 ### F7 — Medium · The matcher's loose signals can mis-link, and ambiguity is invisible
 
-- `vehicleIdsMatch` accepts `endsWith` in either direction ([:159-164](packages/roam-shared/src/fuel/jaaFuelStatementMatcher.ts#L159-L164)) — `5179KZ` matches `179KZ`.
+- `vehicleIdsMatch` accepts `endsWith` in either direction ([:159-164](packages/roam-shared/src/fuel/jaaFuelStatementMatcher.ts#L159-L164)) — `5138KT` matches `138KT`.
 - Card match (+50) alone clears the 55 threshold when combined with any in-window date (+15), so a statement row can link to a driver log **35 hours away** with no vehicle agreement.
 - `ambiguous` pairs are computed and then discarded — same fate as `unmatched_statement` (F1). Nobody ever sees them.
 

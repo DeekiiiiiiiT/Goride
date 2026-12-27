@@ -25,11 +25,11 @@ Deno.test("a driver with toll money and no week gets one", async () => {
     "2026-11-30",
     deps({
       made,
-      weekTollLines: async () => [{ driverId: "kenny", spendMinor: 50000, owesFleetMinor: 50000 }],
+      weekTollLines: async () => [{ driverId: "keron", spendMinor: 50000, owesFleetMinor: 50000 }],
     }),
   );
-  assertEquals(made, ["kenny"]);
-  assertEquals(r.created, ["kenny"]);
+  assertEquals(made, ["keron"]);
+  assertEquals(r.created, ["keron"]);
 });
 
 Deno.test("a driver who already has the week is left alone", async () => {
@@ -39,8 +39,8 @@ Deno.test("a driver who already has the week is left alone", async () => {
     "2026-11-30",
     deps({
       made,
-      weekTollLines: async () => [{ driverId: "kenny", spendMinor: 50000 }],
-      driversWithWeek: async () => new Set(["kenny"]),
+      weekTollLines: async () => [{ driverId: "keron", spendMinor: 50000 }],
+      driversWithWeek: async () => new Set(["keron"]),
     }),
   );
   assertEquals(made, []);
@@ -68,7 +68,7 @@ Deno.test("companies not on the new toll system are skipped", async () => {
     deps({
       made,
       isTollsV2On: async () => false,
-      weekTollLines: async () => [{ driverId: "kenny", spendMinor: 50000 }],
+      weekTollLines: async () => [{ driverId: "keron", spendMinor: 50000 }],
     }),
   );
   assertEquals(made, []);

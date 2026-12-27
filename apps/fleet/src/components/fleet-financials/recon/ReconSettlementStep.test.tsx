@@ -8,12 +8,12 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const WEEK = '2026-10-19';
-const DRIVER = 'drv-kenny';
+const DRIVER = 'drv-keron';
 
 const collectRows = [
   {
     driverId: DRIVER,
-    driverName: 'Kenny Gregory Rattray',
+    driverName: 'Keron Gabriel Rowland',
     periodAnchor: WEEK,
     amountOwed: 1_623.9,
     collectKind: 'driver_owes',

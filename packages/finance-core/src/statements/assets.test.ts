@@ -14,7 +14,7 @@ import {
   type Loan,
 } from './assets.ts';
 
-const car: FixedAsset = { id: 'a', label: '5404LK', price: 3_000_000, boughtOn: '2026-01-01', lifeYears: 5, salvagePercent: 20 };
+const car: FixedAsset = { id: 'a', label: '5462LB', price: 3_000_000, boughtOn: '2026-01-01', lifeYears: 5, salvagePercent: 20 };
 
 describe('Car depreciation (FS-01)', () => {
   it('keeps a car for months, not only years', () => {

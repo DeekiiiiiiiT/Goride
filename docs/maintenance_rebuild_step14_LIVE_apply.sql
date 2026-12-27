@@ -2,7 +2,7 @@
 
 -- Maintenance rebuild step 14 (MER-20, MER-14): merge duplicate part types; rows with no rule stop counting as OK.
 --
--- MER-20. "Cabin Air Filter" (no schedule) is a twin of "Cabin A/C Filter" (has the schedule). 5179KZ's cabin
+-- MER-20. "Cabin Air Filter" (no schedule) is a twin of "Cabin A/C Filter" (has the schedule). 5138KT's cabin
 -- filter was logged under the twin on 20 May 2026 at 156,649 km, so the scheduled part never saw it and read
 -- 68,980 km overdue (from 30 Oct 2025 at 121,952 km). public.mm_merge_part_type(from, into, reason) moves
 -- everything maintenance keeps on the twin onto the part that stays, keeps the LATER last-done point on each car,

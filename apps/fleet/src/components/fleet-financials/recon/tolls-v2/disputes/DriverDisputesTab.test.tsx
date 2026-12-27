@@ -62,7 +62,7 @@ describe('Driver Settlements — Disputes tab (UI2)', () => {
       data: {
         active: ROWS,
         byDriver: [
-          { driverId: 'd1', driverName: 'Kenny G. Rattray', toSend: 2, sent: 0, late: 1, leftMinor: 4000 },
+          { driverId: 'd1', driverName: 'Keron G. Rowland', toSend: 2, sent: 0, late: 1, leftMinor: 4000 },
           { driverId: 'd2', driverName: 'Marlon Andre Sterling', toSend: 0, sent: 1, late: 0, leftMinor: 2000 },
         ],
       },

@@ -33,7 +33,7 @@ BRAND IDENTITY
 - Bottom sheets: 55% dark scrim over the dimmed page, #0b2019, 24px top corners, a 36×4px grab handle, 24px padding, title 20px bold, a 48×48 close X. Short phone actions stack full width; the main action sits in the sticky bottom bar.
 - Photo places are always plain light-grey #e7ecea rounded boxes (never generated photos, never people, faces or hands) with a small outline camera icon and a short label. A plain photo tile has 12px corners and a small secondary "Retake" button. Keep every picture spot a neutral placeholder; do not ask Stitch to draw a real photo.
 - Icons: simple rounded line icons, 20–24px, semantic icons with text. No internal codes, file names, status dots, version labels or technical words on any pasted screen.
-- Sample driver for every screen: Andre Campbell, fleet Island Movers, car Toyota Roomy 2019, plate 5179KZ. Today is Thursday 17 December 2026. Money always uses J$, for example J$4,820.00 and J$350.00. Dates are plain: "Thu 17 Dec, 2:05 PM". The signed-in phone belongs to Andre. Other drivers use different cars and money; never show another driver’s data to Andre.
+- Sample driver for every screen: Andre Campbell, fleet Island Movers, car Toyota Roomy 2019, plate 5138KT. Today is Thursday 17 December 2026. Money always uses J$, for example J$4,820.00 and J$350.00. Dates are plain: "Thu 17 Dec, 2:05 PM". The signed-in phone belongs to Andre. Other drivers use different cars and money; never show another driver’s data to Andre.
 
 
 DESIGN PRINCIPLES (only what changes the drawing)
@@ -64,7 +64,7 @@ Two short number cards side by side, 12px apart, #0b2019, 16px corners:
 
 One full-width short card: "Accepted" label; "6" big; helper "Today" muted. No spinning loader.
 
-A quiet section heading "Your car" and a small car summary card: plain light-grey rounded vehicle spot with a car outline icon, "Toyota Roomy 2019", plate 5179KZ in a small rounded plate box, and a chevron.
+A quiet section heading "Your car" and a small car summary card: plain light-grey rounded vehicle spot with a car outline icon, "Toyota Roomy 2019", plate 5138KT in a small rounded plate box, and a chevron.
 
 Primary full-width button "Start Trip" with a play icon. Under it one quiet line "Offline / walk-up — Fleet Settlement only, not Roam Earnings." no link styling.
 
@@ -86,7 +86,7 @@ Two short number cards side by side, 12px apart, #0b2019, 16px corners:
 
 One full-width short card: "Accepted" label; "6" big; helper "Today" muted.
 
-A quiet section heading "Your car" and a small car summary card: plain light-grey rounded vehicle spot with a car outline icon, "Toyota Roomy 2019", plate 5179KZ in a small rounded plate box, and a chevron.
+A quiet section heading "Your car" and a small car summary card: plain light-grey rounded vehicle spot with a car outline icon, "Toyota Roomy 2019", plate 5138KT in a small rounded plate box, and a chevron.
 
 Primary full-width button "Start Trip" with a play icon. Under it one quiet line "Offline / walk-up — Fleet Settlement only, not Roam Earnings."
 
@@ -153,7 +153,7 @@ Top bar: back button, title "Needs a look" 24px ExtraBold. Page heading "Fuel ·
 
 An error-tinted inner panel with an alert icon and body exactly: "This saved item changed after it was first sent. It was not sent twice." Under it, quiet line "The first version is safe."
 
-A summary card: "Captured — Wed 16 Dec, 7:03 AM", plate box 5179KZ, "Toyota Roomy 2019"; a small read-only photo spot with a camera outline icon labelled "Odometer". A greyed read-only field-like row "Amount — J$3,500.00" with a small lock icon, and "Changed after send — not sent".
+A summary card: "Captured — Wed 16 Dec, 7:03 AM", plate box 5138KT, "Toyota Roomy 2019"; a small read-only photo spot with a camera outline icon labelled "Odometer". A greyed read-only field-like row "Amount — J$3,500.00" with a small lock icon, and "Changed after send — not sent".
 
 Sticky bottom: primary "Save as a new item" with a plus icon; secondary full-width "Back to my items". No Delete, Remove or Clear. A quiet line: "The original stays where it is."
 
@@ -211,7 +211,7 @@ A compact row inside the sheet: receipt outline icon, "Cash toll · Thu 17 Dec, 
 SCREEN 12: FUEL ODOMETER — PHOTO SAVED, NO SIGNAL, NO TYPING
 Same Roam Driver phone frame, dark emerald colours, cards and style as the earlier screens in this project. 390 wide.
 
-Top bar: back button, title "Odometer" 24px, step line "Step 1 of 3". Header row: Offline chip and "Last updated Today, 2:05 PM" at right. A quiet car line above the photo: "Toyota Roomy · 5179KZ".
+Top bar: back button, title "Odometer" 24px, step line "Step 1 of 3". Header row: Offline chip and "Last updated Today, 2:05 PM" at right. A quiet car line above the photo: "Toyota Roomy · 5138KT".
 
 A large photo tile with a light-grey rounded odometer placeholder and a camera outline icon, label "Odometer photo saved", and a small secondary "Retake" button. Do not draw a number box or keyboard. Under it a mint-tinted info row with an info icon and exactly: "We'll read the kilometres from the photo when you're back online."
 
@@ -221,7 +221,7 @@ Sticky bottom: primary "Next"; quiet secondary text "Cancel this fill" in error 
 SCREEN 13: CASH PUMP PHOTO — SAVED OFFLINE, NUMBERS STILL WAITING
 Same Roam Driver phone frame, dark emerald colours, cards and style as the earlier screens in this project. 390 wide.
 
-Top bar: back button, title "Pump or receipt" 24px, step line "Step 3 of 3". Header row: Offline chip and "Last updated Today, 2:05 PM" at right. The car line "Toyota Roomy · 5179KZ" sits under the step line.
+Top bar: back button, title "Pump or receipt" 24px, step line "Step 3 of 3". Header row: Offline chip and "Last updated Today, 2:05 PM" at right. The car line "Toyota Roomy · 5138KT" sits under the step line.
 
 A large photo tile: light-grey pump-display placeholder with a camera outline icon, label "Pump photo saved", small secondary "Retake" button.
 
@@ -235,7 +235,7 @@ Same Roam Driver phone frame, dark emerald colours, cards and style as the earli
 
 Top bar: back button, title "Gas Card + Cash" 24px, step line "Step 3 of 3". Header row: Offline chip and "Last updated Today, 2:05 PM".
 
-At the top, a small summary card: car plate box 5179KZ, "Toyota Roomy 2019"; a chip "Gas Card + Cash" with a card-and-cash icon; and a line "One fill, two payments."
+At the top, a small summary card: car plate box 5138KT, "Toyota Roomy 2019"; a chip "Gas Card + Cash" with a card-and-cash icon; and a line "One fill, two payments."
 
 A large light-grey pump-photo placeholder with a camera outline icon, label "Pump photo saved", small "Retake". Under it a mint info row: "We'll read the total and litres when you have signal." A quiet row below: "The card half comes from your card statement. The cash part is worked out after the pump photo is read." No amount entered by the driver.
 
@@ -245,7 +245,7 @@ Sticky bottom: primary "Save"; secondary "Change how I paid". No spinner.
 SCREEN 15: VEHICLE HANDOVER — ODOMETER PHOTO SAVED OFFLINE
 Same Roam Driver phone frame, dark emerald colours, cards and style as the earlier screens in this project. 390 wide.
 
-Top bar: back button, title "Vehicle Handover" 24px, step line "Step 1 of 5". Header row: Offline chip and "Last updated Today, 2:05 PM". A quiet line under it: "Toyota Roomy 2019 · 5179KZ".
+Top bar: back button, title "Vehicle Handover" 24px, step line "Step 1 of 5". Header row: Offline chip and "Last updated Today, 2:05 PM". A quiet line under it: "Toyota Roomy 2019 · 5138KT".
 
 A large photo tile: light-grey dashboard/odometer placeholder with a camera outline icon, label "Odometer photo saved", small "Retake". Under it a mint info card with an info icon and exactly: "Photo saved. We'll read the odometer when you have signal." Under the info card, muted 13px: "You don't need to type a number."
 
@@ -273,13 +273,13 @@ Same Roam Driver phone frame, dark emerald colours, cards and style as the earli
 
 Sheet: grab handle, 64px mint circle with a check icon, title "Saved on this phone" 22px bold. Body "Your vehicle hand-over will go when you have signal."
 
-A summary card inside: "Toyota Roomy · 5179KZ", "Thu 17 Dec, 2:05 PM", amber chip "Waiting to send", and "Kit checked — all there" with a small check. Primary "Done". Quiet "View my items". No delete.
+A summary card inside: "Toyota Roomy · 5138KT", "Thu 17 Dec, 2:05 PM", amber chip "Waiting to send", and "Kit checked — all there" with a small check. Primary "Done". Quiet "View my items". No delete.
 
 
 SCREEN 18: MY VEHICLE — NEW VEHICLE HAND-OVER ROW
 Same Roam Driver phone frame, dark emerald colours, cards and style as the earlier screens in this project. 390 wide.
 
-Top bar: menu button, centered "Roam Driver". Page title "My Vehicle" 28px. Under it the car card: light-grey rounded vehicle spot with a car outline icon, "Toyota Roomy 2019", plate 5179KZ, "Color — Silver", "Mileage — 200,412 km". No photo download.
+Top bar: menu button, centered "Roam Driver". Page title "My Vehicle" 28px. Under it the car card: light-grey rounded vehicle spot with a car outline icon, "Toyota Roomy 2019", plate 5138KT, "Color — Silver", "Mileage — 200,412 km". No photo download.
 
 A new full-width card, separated by 16px: mint-tinted icon circle with a clipboard/check icon; title "Vehicle hand-over" 17px bold; subline "Photo, odometer and kit check"; at right a chevron. Under the subline an amber "Waiting to send" chip. Primary small "Start hand-over" button? The card itself opens it; put a secondary "Start hand-over" button in the card if there is no saved item. For this screen, show the row with chip "Saved on this phone" in mint and the button "Continue hand-over" secondary. 
 
@@ -289,7 +289,7 @@ Below, the existing "My car kit" full-width secondary button. Bottom nav: Profil
 SCREEN 19: CHECK MY KIT — THE QUESTION
 Same Roam Driver phone frame, dark emerald colours, cards and style as the earlier screens in this project. 390 wide.
 
-Top bar: back button, title "Check my kit" 24px, no count. A quiet car line "Toyota Roomy 2019 · 5179KZ". Section heading "Is everything in your kit?" 24px ExtraBold. Body muted: "A quick look now helps the fleet. You can save even with no signal."
+Top bar: back button, title "Check my kit" 24px, no count. A quiet car line "Toyota Roomy 2019 · 5138KT". Section heading "Is everything in your kit?" 24px ExtraBold. Body muted: "A quick look now helps the fleet. You can save even with no signal."
 
 Two large stacked choice cards, 52px+:
 - "Yes, it's all there" with a check icon, secondary card.
@@ -301,7 +301,7 @@ Under the choices a small mint info row: "Saved on this phone. Your fleet will c
 SCREEN 20: CHECK MY KIT — TICK MISSING ITEMS AND ADD A NOTE
 Same Roam Driver phone frame, dark emerald colours, cards and style as the earlier screens in this project. 390 wide.
 
-Top bar: back button, title "Check my kit" 24px. A step line "Missing or broken" under the title. A quiet line "Toyota Roomy 2019 · 5179KZ".
+Top bar: back button, title "Check my kit" 24px. A step line "Missing or broken" under the title. A quiet line "Toyota Roomy 2019 · 5138KT".
 
 A list card with 5 rows, each 56px tall, checkbox at left, item name and one exact helper under the name:
 - "Hi-vis vest" — unchecked; helper "Reported before"
@@ -321,7 +321,7 @@ Same Roam Driver phone frame, dark emerald colours, cards and style as the earli
 
 Grab handle, 64px mint circle with check, title "Kit check saved on this phone" 22px bold. Body "It will go when you have signal. Your fleet will check it."
 
-A compact summary card: "Toyota Roomy · 5179KZ", "Thu 17 Dec, 2:12 PM", "2 items need reporting", amber chip "Waiting to send". Primary "Done". Quiet "View my items". No delete.
+A compact summary card: "Toyota Roomy · 5138KT", "Thu 17 Dec, 2:12 PM", "2 items need reporting", amber chip "Waiting to send". Primary "Done". Quiet "View my items". No delete.
 
 
 SCREEN 22: CHECK MY KIT — NO KIT LIST SAVED
@@ -389,7 +389,7 @@ At the bottom of the content, a full-width secondary button "Refresh earnings" s
 SCREEN 28: TOLL DISPUTES — READ-ONLY SAVED COPY, ACTIONS NEED SIGNAL
 Same Roam Driver phone frame, dark emerald colours, cards and style as the earlier screens in this project. 390 wide.
 
-Top bar: back button, title "One toll" 24px, shared indicator no badge. Header row: Offline chip and "Last updated Today, 2:05 PM". Page title "Portmore Toll Plaza" 22px bold; plate box 5179KZ; chip "Not sent yet" in amber.
+Top bar: back button, title "One toll" 24px, shared indicator no badge. Header row: Offline chip and "Last updated Today, 2:05 PM". Page title "Portmore Toll Plaza" 22px bold; plate box 5138KT; chip "Not sent yet" in amber.
 
 A summary card: "Toll J$350.00 · Uber paid back J$0.00" in plain rows; "J$350.00 still owed"; "Send by 19 Dec" with a small clock icon; and a quiet line "This is a saved copy. Check the deadline when you're online."
 

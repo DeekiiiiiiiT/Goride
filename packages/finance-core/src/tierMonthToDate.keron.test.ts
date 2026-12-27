@@ -4,8 +4,8 @@ import { previewTierMonthToDateCorrections } from './tierMonthToDateCorrectionPr
 import { periodEndForAnchor } from './periodKey.ts';
 import type { LedgerFareLike } from './periodShareCash.ts';
 
-/** Live High Performer bands (Kenny Gregory Rattray). */
-const KENNY_HIGH_PERFORMER_TIERS = [
+/** Live High Performer bands (Keron Gabriel Rowland). */
+const KERON_HIGH_PERFORMER_TIERS = [
   { id: 'bronze', name: 'Bronze', minEarnings: 0, maxEarnings: 75000, sharePercentage: 25 },
   { id: 'silver', name: 'Silver', minEarnings: 75001, maxEarnings: 150000, sharePercentage: 27 },
   { id: 'gold', name: 'Gold', minEarnings: 150001, maxEarnings: 225000, sharePercentage: 29 },
@@ -34,7 +34,7 @@ function midWeekDay(anchor: string): string {
   return `${yy}-${mm}-${dd}`;
 }
 
-function buildKennyOctoberLedger(): LedgerFareLike[] {
+function buildKeronOctoberLedger(): LedgerFareLike[] {
   const entries: LedgerFareLike[] = [];
   for (const [anchor, gross] of Object.entries(OCT_WEEK_GROSS)) {
     entries.push({ date: midWeekDay(anchor), eventType: 'fare_earning', grossAmount: gross });
@@ -49,13 +49,13 @@ function shareForWeek(anchor: string, fareEntries: LedgerFareLike[]) {
     fareEntries,
     periodAnchor: anchor,
     periodEnd,
-    tiers: KENNY_HIGH_PERFORMER_TIERS,
+    tiers: KERON_HIGH_PERFORMER_TIERS,
     timezone: 'America/Jamaica',
   });
 }
 
-describe('WRA-66 Kenny October 2026 tier MTD (live grosses)', () => {
-  const ledger = buildKennyOctoberLedger();
+describe('WRA-66 Keron October 2026 tier MTD (live grosses)', () => {
+  const ledger = buildKeronOctoberLedger();
 
   it('5 Oct → 27%', () => {
     const r = shareForWeek('2026-10-05', ledger);
@@ -92,9 +92,9 @@ describe('WRA-66 Kenny October 2026 tier MTD (live grosses)', () => {
 });
 
 describe('WRA-66 tier correction preview', () => {
-  const ledger = buildKennyOctoberLedger();
+  const ledger = buildKeronOctoberLedger();
 
-  it('12 Oct closed week: Kenny overpaid 1,087.62 at 29% vs 27%', () => {
+  it('12 Oct closed week: Keron overpaid 1,087.62 at 29% vs 27%', () => {
     const anchor = '2026-10-12';
     const gross = OCT_WEEK_GROSS[anchor];
     const paidShare = gross * 0.29;
@@ -110,7 +110,7 @@ describe('WRA-66 tier correction preview', () => {
           closed: true,
         },
       ],
-      KENNY_HIGH_PERFORMER_TIERS,
+      KERON_HIGH_PERFORMER_TIERS,
     );
     expect(rows).toHaveLength(1);
     expect(rows[0].periodAnchor).toBe(anchor);

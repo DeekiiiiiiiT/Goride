@@ -13,7 +13,7 @@ BRAND IDENTITY:
   - Top: a white nav row with the black "Roam Fleet" app tile, then: Dashboard, Fleet Operations, Driver Operations, Money, Vehicle Operations (active, underlined), Delivery Operations, Analytics, Reports, Business Finance, a bell with a red count, the avatar.
   - Dark navy sub-bar below it: "Switch vehicle or search hub…" on the left; "07:48:21 AM EST · America/Jamaica · JM (JMD)" and an org chip "DE · Deeki T · platform_owner" on the right.
   - Page "Fleet maintenance" with the orange wrench icon, a secondary "Refresh" button and a black primary "+ Log service" button on the right.
-  - Log service dialog: white, 720px wide, title "Log service" with a wrench icon in a round grey tile, subtitle "Vehicle maintenance & repair ledger entry", and a close X. Under the title, a black car bar: car icon, "Toyota Roomy (2019)", a grey plate chip "5179KZ", a green chip "Petrol"; on the right "198,973 km · 18 Nov 2026".
+  - Log service dialog: white, 720px wide, title "Log service" with a wrench icon in a round grey tile, subtitle "Vehicle maintenance & repair ledger entry", and a close X. Under the title, a black car bar: car icon, "Toyota Roomy (2019)", a grey plate chip "5138KT", a green chip "Petrol"; on the right "198,973 km · 18 Nov 2026".
   - Step bar on a pale lavender strip: "✓ Date & mileage · ✓ Work done · 3 Details · 4 Review", done steps with green round checks, the current step with a black round number.
   - The job card: job icon, "Oxygen sensor", a grey pill "Replace"; under it today's "Where on the car" chips ("Front (before converter)", "Rear (after converter)", "Not sure"), then the new panel, then today's "Service charge" row and "Items used" list.
   - Footer: a red "Cancel" button on the left; on the right a grey "← Back" and the black primary button.
@@ -50,7 +50,7 @@ BRAND IDENTITY:
   - A disabled button is a pale grey fill with grey text and a muted reason line next to it.
   - Never underlined text links, never grey text-only buttons. Every confirm is an in-app overlay, never a browser pop-up.
 - Sample data (design samples only):
-  - Car: Toyota Roomy (2019) · 5179KZ · Petrol · 198,973 km. Service on 18 Nov 2026 at "Northside Auto, Spanish Town".
+  - Car: Toyota Roomy (2019) · 5138KT · Petrol · 198,973 km. Service on 18 Nov 2026 at "Northside Auto, Spanish Town".
   - Job: "Oxygen sensor" · Replace. Where on the car: "Front (before converter)" or "Rear (after converter)".
   - Front options: "Front oxygen sensor · Toyota (genuine) · 89467-B1040 · Made for your car"; "Front oxygen sensor · Denso · 234-9119 · Also fits"; "Front oxygen sensor · NGK · 24341 · Check before buying".
   - Rear: Roam has nothing yet.
@@ -106,8 +106,8 @@ SCREEN 5: PLAN IT — IN-APP OVERLAY
 - Buttons: secondary "Cancel", primary "Add to Not done yet".
 
 SCREEN 6: NOT DONE YET LIST — THE PLANNED JOB
-- Fleet maintenance page, the existing "Found by inspection / Not done yet" drawer for Toyota Roomy 5179KZ (match today's drawer style).
-- Drawer title "Not done yet · Toyota Roomy (2019) 5179KZ", subtitle "Jobs to do on this car".
+- Fleet maintenance page, the existing "Found by inspection / Not done yet" drawer for Toyota Roomy 5138KT (match today's drawer style).
+- Drawer title "Not done yet · Toyota Roomy (2019) 5138KT", subtitle "Jobs to do on this car".
 - A card: "Oxygen sensor · Front (before converter)", a small amber chip "Not done yet", "Planned 18 Nov 2026 by Deeki T", the part line with Toyota logo "Toyota (genuine) · 89467-B1040" and its "Copy" button, the note "buy at Northside Auto on Friday".
 - Buttons on the card: primary "Log it now", secondary "Not needed".
 - A second card below from an inspection, to show both kinds live in one list: "Wiper Blades · Driver" "Found 12 Oct 2026 by inspection", no part.

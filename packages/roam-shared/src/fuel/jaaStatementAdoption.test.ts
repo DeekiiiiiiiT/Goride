@@ -23,7 +23,7 @@ function statement(overrides: Record<string, unknown> = {}): Record<string, unkn
     liters: 17.29,
     cardId: 'card-2783',
     vehicleId: 'veh-1',
-    driverId: 'drv-kenny',
+    driverId: 'drv-keron',
     organizationId: 'org-1',
     type: 'Card_Transaction',
     entryMode: 'Floating',
@@ -46,7 +46,7 @@ function statement(overrides: Record<string, unknown> = {}): Record<string, unkn
 function adopt(stmt = statement(), odometer: number | null = null) {
   return buildAdoptedOpsEntry({
     statement: stmt,
-    driverId: 'drv-kenny',
+    driverId: 'drv-keron',
     vehicleId: 'veh-1',
     odometer,
     reason: 'Driver confirmed fill, forgot to log',
@@ -89,7 +89,7 @@ describe('planStatementPurge (F4 rollback safety)', () => {
       liters: undefined,
       cardId: 'card-2783',
       vehicleId: 'veh-1',
-      driverId: 'drv-kenny',
+      driverId: 'drv-keron',
       type: 'Manual_Entry',
       entryMode: 'Anchor',
       odometer: 120500,
@@ -288,7 +288,7 @@ describe('buildAdoptedOpsEntry', () => {
     });
     const kept = buildAdoptedOpsEntry({
       statement: stmt,
-      driverId: 'drv-kenny',
+      driverId: 'drv-keron',
       vehicleId: 'veh-1',
       odometer: 186284,
       reason: 'Confirmed',
@@ -306,7 +306,7 @@ describe('buildAdoptedOpsEntry', () => {
 
     const edited = buildAdoptedOpsEntry({
       statement: stmt,
-      driverId: 'drv-kenny',
+      driverId: 'drv-keron',
       vehicleId: 'veh-1',
       odometer: 186300,
       reason: 'Confirmed',

@@ -19,7 +19,7 @@ import { VehicleListCard, vehicleCardSubtitle } from "./VehicleListCard";
 afterEach(cleanup);
 
 const roomy = {
-  id: "5179KZ", licensePlate: "5179KZ", make: "Toyota", model: "Roomy", year: "2019", bodyType: "Hatchback",
+  id: "5138KT", licensePlate: "5138KT", make: "Toyota", model: "Roomy", year: "2019", bodyType: "Hatchback",
   status: "Active", colorStandard: "white", picture: { status: "ready", url: "https://media.roamfleet.co/a.png" },
 } as never;
 
@@ -29,11 +29,11 @@ describe("VehicleListCard", () => {
     render(<VehicleListCard vehicle={roomy} onOpen={onOpen} />);
     expect((screen.getByAltText("White Toyota Roomy") as HTMLImageElement).src).toContain("?w=480");
     expect(screen.getByText("Picture ready")).toBeTruthy();
-    expect(screen.getByText("5179KZ")).toBeTruthy();
+    expect(screen.getByText("5138KT")).toBeTruthy();
     expect(screen.getByText("White")).toBeTruthy();
     expect(screen.getByText("Active")).toBeTruthy();
     fireEvent.click(screen.getByTestId("vehicle-list-card"));
-    expect(onOpen).toHaveBeenCalledWith("5179KZ");
+    expect(onOpen).toHaveBeenCalledWith("5138KT");
   });
   it.each([
     ["queued", "Picture coming"],

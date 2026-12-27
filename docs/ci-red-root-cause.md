@@ -80,7 +80,7 @@ Each item below was checked against the real v3.0.0 binary. The new `config.toml
   - `smoke/_shared.mjs`, `smoke-e2e-delivery.mjs`
 - `db query` against production must also get `--read-only`, or v3 asks for consent and fails when unattended:
   - `check-fuel-stop-location-health.mjs` line 159: `db query --linked` → `db query --remote --read-only`. Its `supabase link --project-ref` on line 139 stays; it's still valid in v3.
-  - `watch-kenny-oct19.ps1` line 7: `--linked` → `--remote --read-only`.
+  - `watch-keron-oct19.ps1` line 7: `--linked` → `--remote --read-only`.
 
 **Local-only commands: drop `--local`** (v3 targets local by default and warns on `--local`).
 - `ci.yml` line 276: `supabase db reset --local` → `supabase db reset`.

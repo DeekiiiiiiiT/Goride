@@ -23,7 +23,7 @@ APP FRAME — THE SAME IN EVERY FILE:
 - Every picture spot is a plain light-grey #e7ecea rounded box with a centred outline icon, never a photo. No people, no faces, no hands, no car photos and no other logos anywhere. The only mark is the Roam Driver flowing "R" road ribbon.
 - Shared status look: every chip is fully rounded with an icon and words. Emerald/mint = done or active; warm amber = waiting; soft red = needs a look or error. Colour never carries the meaning alone.
 
-Sample driver for every file: Andre Campbell, Island Movers; 2019 Toyota Roomy, Silver, plate 5179KZ, 200,412 km. Today is Friday 18 December 2026. This work week is Monday 14 to Sunday 20 December 2026. Phone +1 876 555 0142; email andre.campbell@gmail.com. Money always uses J$, with thousands separators and two decimals. Dates are plain: "Friday 18 December 2026".
+Sample driver for every file: Andre Campbell, Island Movers; 2019 Toyota Roomy, Silver, plate 5138KT, 200,412 km. Today is Friday 18 December 2026. This work week is Monday 14 to Sunday 20 December 2026. Phone +1 876 555 0142; email andre.campbell@gmail.com. Money always uses J$, with thousands separators and two decimals. Dates are plain: "Friday 18 December 2026".
 
 
 BRAND IDENTITY:
@@ -119,7 +119,7 @@ SCREEN 3: TRIP DETAILS — FARE READ-OUT SHEET
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode. Trip history stays behind a 55% dark scrim.
 - Full-height bottom glass sheet, 24px top corners, grab handle, 24px padding. Header "Trip details" 24px ExtraBold and 48×48px close X.
 - Route read-out: wide light-grey rounded map box with route-pin outline icon; below it a mint dot + "Half Way Tree" and emerald dot + "Spanish Town" on a thin connecting light line; "Friday 18 December 2026 · 9:42 AM"; "24 min · 13.8 km".
-- Fare read-out panel: section title "Fare breakdown" 18px Bold; rows with label left and tabular amount right: "Base fare" J$900.00, "Distance" J$650.00, "Time" J$200.00, "Waiting" J$100.00; hairline; "Total fare" J$1,850.00 bold. Payment row: card icon, "Cash", chip "Completed". Footer chip "Toyota Roomy · 5179KZ". No explanatory rows.
+- Fare read-out panel: section title "Fare breakdown" 18px Bold; rows with label left and tabular amount right: "Base fare" J$900.00, "Distance" J$650.00, "Time" J$200.00, "Waiting" J$100.00; hairline; "Total fare" J$1,850.00 bold. Payment row: card icon, "Cash", chip "Completed". Footer chip "Toyota Roomy · 5138KT". No explanatory rows.
 - Sticky bottom: secondary outlined "Get help with this trip" with help-circle icon; quiet "Close" 48px.
 
 SCREEN 4: NEW RIDE REQUEST — OFFER HUD
@@ -169,7 +169,7 @@ Same Roam Driver phone frame, colours, cards and style as the earlier screens in
 
 SCREEN 11: COLLECT CASH — PAYMENT HUD
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode. Full-screen glass HUD, no bottom nav and no back.
-- Header "Collect cash" 24px ExtraBold with a mint banknote icon tile. Fare read-out: large mint arc glow behind "J$1,850.00" 36px ExtraBold; label "Fare due"; destination "Spanish Town, Burke Road"; car chip "Toyota Roomy · 5179KZ".
+- Header "Collect cash" 24px ExtraBold with a mint banknote icon tile. Fare read-out: large mint arc glow behind "J$1,850.00" 36px ExtraBold; label "Fare due"; destination "Spanish Town, Burke Road"; car chip "Toyota Roomy · 5138KT".
 - Field "Total cash received" with J$ prefix, 52px tall, filled "J$2,000.00", numeric keyboard. Two equal 48px secondary buttons: "Full fare received" and "No cash received". No helper sentence.
 - Sticky bottom: primary "Confirm payment" 52px. No Back, close or cancel.
 
@@ -188,7 +188,7 @@ Same Roam Driver phone frame, colours, cards and style as the earlier screens in
 SCREEN 14: START TRIP — MANUAL TRIP SHEET
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode. Home or Trips stays behind a 55% dark scrim.
 - Bottom glass sheet, 24px top corners, grab handle, 24px padding, 48×48px close X. 56px mint glass tile with flag/play outline icon. Title "Start Trip" 24px ExtraBold; chip "Manual trip" with flag icon and a small (i) icon.
-- Glass car read-out: "Toyota Roomy 2019 · 5179KZ" with car outline icon; small end-of-trip target rows "0 stops" and "Timer ready". No explanatory body.
+- Glass car read-out: "Toyota Roomy 2019 · 5138KT" with car outline icon; small end-of-trip target rows "0 stops" and "Timer ready". No explanatory body.
 - Sticky bottom: primary "Start trip" 52px; quiet "Not now" 48px. No request countdown or route preview.
 
 SCREEN 15: MANUAL TRIP IN PROGRESS — TIMING HUD
@@ -201,7 +201,7 @@ Same Roam Driver phone frame, colours, cards and style as the earlier screens in
 SCREEN 16: ENTER FARE RECEIVED — FARE SHEET
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode. The manual timer HUD stays behind a 55% dark scrim.
 - Bottom glass sheet, 24px top corners, grab handle, 24px padding. Title "Enter fare received" 24px ExtraBold.
-- Field "Fare received" with J$ prefix, 56px tall, filled "J$1,200.00", numeric keyboard. Glass read-out rows: "Started 9:42 AM", "Ended 10:24 AM", "Toyota Roomy · 5179KZ". No helper sentence.
+- Field "Fare received" with J$ prefix, 56px tall, filled "J$1,200.00", numeric keyboard. Glass read-out rows: "Started 9:42 AM", "Ended 10:24 AM", "Toyota Roomy · 5138KT". No helper sentence.
 - Sticky bottom: primary "Save trip" 52px; secondary "Back to trip" 52px above. No close X.
 
 SCREEN 17: CANCEL CURRENT TRIP? — DISCARD CONFIRM

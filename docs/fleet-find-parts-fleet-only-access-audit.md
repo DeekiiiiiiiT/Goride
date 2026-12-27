@@ -4,7 +4,7 @@
 
 ## Status (Rev 4)
 - **fleet-core deployed 9 Nov 2026** with T0–T10 (`npm run deploy:fleet-core`, smoke test: health, auth 401/404, CORS, manifest all ok).
-- **Owner browser check passed 9 Nov** (localhost:3000 → live fleet-core): only Roomy 5179KZ and Fit 1505LM, no "Another car", both cars verified, Roomy opens its parts. Done-tests 1, 2 pass. The Rev 3 "Not verified yet" on both cars was the old server's T9 bug, gone after the deploy.
+- **Owner browser check passed 9 Nov** (localhost:3000 → live fleet-core): only Roomy 5138KT and Fit 1482PA, no "Another car", both cars verified, Roomy opens its parts. Done-tests 1, 2 pass. The Rev 3 "Not verified yet" on both cars was the old server's T9 bug, gone after the deploy.
 - **Open — O-02 live Fleet website runs the old screens.** Until the Fleet site is rebuilt from this code, its car-home search (no `vehicleId` → 400) and the old "Another car" picker (`/find` by make/model/year → 400) fail with an error instead of showing other cars. Nothing leaks; those screens just stop working. Fix: build and deploy the Fleet site from this code.
 - **Open — O-01** stale capture spec (unchanged, see Rev 3).
 - Done-tests 4–10 are covered by the Deno route tests; not re-run by hand against the live server.
@@ -32,8 +32,8 @@ A fleet user can only see parts information for the cars in their own fleet that
 ## Live data (checked 9 Nov 2026, read-only)
 | Plate | Car | Catalog link | Chassis · Engine · Drive |
 |---|---|---|---|
-| 5179KZ | Toyota Roomy 2019 | `3cd9cbf3…` (explicit) | M900A · 1KR-FE · 2WD |
-| 1505LM | Honda Fit 2018 | `820a0e11…` (explicit) | GP5 · LEB · 2WD |
+| 5138KT | Toyota Roomy 2019 | `3cd9cbf3…` (explicit) | M900A · 1KR-FE · 2WD |
+| 1482PA | Honda Fit 2018 | `820a0e11…` (explicit) | GP5 · LEB · 2WD |
 
 The org has 2 cars; both are verified. No other org has cars. Only the Fleet app calls the `/parts/*` fleet-core routes (admin uses its own `/admin/catalog/*` routes), so locking them breaks nothing else.
 
@@ -113,7 +113,7 @@ Fix: return `variantId` only for the explicit link; otherwise `null` plus `verif
 | Requests / Request a part | unchanged | Request always tied to one of your cars. |
 
 ## Done-tests (write before building)
-1. Open Find parts → only Toyota Roomy (5179KZ) and Honda Fit (1505LM). No "Another car", no maker logos, no "Pick another car" screen anywhere.
+1. Open Find parts → only Toyota Roomy (5138KT) and Honda Fit (1482PA). No "Another car", no maker logos, no "Pick another car" screen anywhere.
 2. Roomy → brakes → front pads → 04465-B1320 shows as today; "See every car" opens.
 3. Search "pads" on the Fit → only Fit parts; no Roomy number 04465-B1320 unless that pad is listed for the Fit.
 4. Call `/parts/find?make=Mazda&model=Demio&year=2010` → 400.

@@ -49,7 +49,7 @@ BRAND IDENTITY:
   - Text #fafafa, muted #a1a1aa; primary buttons white #fafafa with near-black text
   - Green #34d399 on #064e3b; amber #fbbf24 on #451a03; red #f87171 on #450a0a; blue #60a5fa on #172554
 - Shapes: cards 20px corner radius, buttons and inputs 12px, chips and badges fully rounded, picture frames 16px.
-- Typography: Inter. Step titles 26px semibold, card titles 18px semibold, body 16px, helper text 13px muted. Plates in a slightly wider, letter-spaced style (5179KZ).
+- Typography: Inter. Step titles 26px semibold, card titles 18px semibold, body 16px, helper text 13px muted. Plates in a slightly wider, letter-spaced style (5138KT).
 - Dates in plain words: "12 Mar 2026", never "2026-03-12". No codes, ids or internal words on screen (never "look_key", "queued", "R2", "catalog id").
 - The car picture is always shown the same way:
   - a studio photo of the car facing right, front three-quarter view, on a pure white background with a soft shadow under the tyres, sitting in a white rounded frame
@@ -64,10 +64,10 @@ BRAND IDENTITY:
   - Never underlined text links, never grey text-only buttons. Every confirm is an in-app dialog, never a browser pop-up.
 - The privacy line on every scan screen: a small lock icon + "We read your certificate and keep the details — not the file." (muted, 13px).
 - Sample data (REAL, from Roam's own fleet):
-  - Vehicle 1: Toyota Roomy, 1st generation, 2016–2020, Hatchback, colour White, plate 5179KZ.
+  - Vehicle 1: Toyota Roomy, 1st generation, 2016–2020, Hatchback, colour White, plate 5138KT.
     - Certificate of Fitness says colour "WHITE"; year of manufacture 2019; engine no. 1KR-H123456; CC 996; fitness issued 12 Mar 2026, expires 11 Mar 2027.
-    - Registration: plate 5179KZ; chassis M900A-0412345; control no. 0458812; registration issued 12 Mar 2026, expires 11 Mar 2027.
-  - Vehicle 2: Honda Fit, 3rd generation, 2013–2020, Hatchback, colour Grey, plate 1505LM; Certificate of Fitness says colour "SILVER GREY".
+    - Registration: plate 5138KT; chassis M900A-0412345; control no. 0458812; registration issued 12 Mar 2026, expires 11 Mar 2027.
+  - Vehicle 2: Honda Fit, 3rd generation, 2013–2020, Hatchback, colour Grey, plate 1482PA; Certificate of Fitness says colour "SILVER GREY".
   - Fleet: "Deeki T" fleet.
 
 
@@ -94,7 +94,7 @@ SCREEN 1: ADD A VEHICLE — CERTIFICATE OF FITNESS
 SCREEN 2: READING YOUR CERTIFICATE
 - Step bar: "1 Fitness" active.
 - Title "Reading your certificate…".
-- A file row: a small document thumbnail, "fitness-5179KZ.jpg", "2.1 MB".
+- A file row: a small document thumbnail, "fitness-5138KT.jpg", "2.1 MB".
 - A soft animated progress line under the file row.
 - A checklist that fills in as Roam reads, each with a green check or a small spinner: "Make and model" ✓, "Year of manufacture" ✓, "Colour" ✓, "Engine number and CC" (spinner), "Issue and expiry dates" (waiting).
 - The privacy line.
@@ -127,7 +127,7 @@ SCREEN 4: ADD THE REGISTRATION
 SCREEN 5: CHECK THE REGISTRATION DETAILS
 - Step bar: "2 Registration" active.
 - Title "Check the registration details".
-- A large plate field at the top, shown like a number plate (letter-spaced, bold): "5179KZ", labelled "Plate (required)".
+- A large plate field at the top, shown like a number plate (letter-spaced, bold): "5138KT", labelled "Plate (required)".
 - A two-column form with "Read by Roam" ticks:
   - Chassis / VIN: M900A-0412345
   - Control number: 0458812
@@ -144,7 +144,7 @@ SCREEN 6: CONFIRM YOUR CAR
 - One large car card, centred:
   - the Toyota maker logo in a round tile, "Toyota Roomy" in 24px semibold
   - "1st generation · 2016–2020 · Hatchback" muted
-  - the colour chip "● White" and the plate "5179KZ"
+  - the colour chip "● White" and the plate "5138KT"
   - a soft grey car outline in a white frame on the right (the picture comes after saving)
 - Under it, a muted line "Not right? Pick a different car."
 - Bottom: "Cancel" (red outline) on the left; on the right "Back" (secondary), "Pick a different car" (secondary) and "This is my car" (primary).
@@ -154,7 +154,7 @@ SCREEN 7: SAVED — MAKING YOUR PICTURE
 - A big friendly title "Vehicle added" with a green check.
 - The vehicle card, wide:
   - left: the picture frame showing the grey car outline with a soft shimmer and the label "Making your picture — this takes a few seconds"
-  - right: the Toyota logo, "Toyota Roomy", "1st generation · 2016–2020", "● White", the plate "5179KZ"
+  - right: the Toyota logo, "Toyota Roomy", "1st generation · 2016–2020", "● White", the plate "5138KT"
   - a green chip "Matched to Roam's car list"
 - Bottom: "Add another" (secondary) and "Go to vehicle" (primary) on the right.
 
@@ -167,7 +167,7 @@ SCREEN 8: SAVED — PICTURE READY
 SCREEN 9: SAVED — WAITING FOR ROAM TO CHECK THIS CAR
 - Step bar: "4 Done" active.
 - Title "Vehicle added".
-- The vehicle card with the grey outline picture, the details as typed ("Toyota Roomy", "2019", "● White", "5179KZ").
+- The vehicle card with the grey outline picture, the details as typed ("Toyota Roomy", "2019", "● White", "5138KT").
 - An amber card under it: an hourglass icon, "Waiting for Roam to check this car", and "We don't have this exact car in our list yet. We'll check it and let you know — you can't assign it to a driver until then."
 - Bottom: "Add another" (secondary) and "Go to vehicle" (primary).
 
@@ -201,11 +201,11 @@ SCREEN 13: PHONE — CHECK THE FITNESS DETAILS (390px)
 - Full-width "Looks right — next" (primary), then "Scan again" (secondary), then "Cancel" (red outline).
 
 SCREEN 14: VEHICLE PAGE — TOP OF THE PAGE
-- Breadcrumb "Vehicle Operations › Vehicles › 5179KZ".
+- Breadcrumb "Vehicle Operations › Vehicles › 5138KT".
 - A hero card across the page:
   - left, large: the studio picture of the white Toyota Roomy in its white rounded frame
   - under the picture, muted 12px: "Studio picture of this model — your vehicle may look different."
-  - right: the Toyota logo, "Toyota Roomy", "1st generation · 2016–2020 · Hatchback", the plate "5179KZ", the status chip "Active"
+  - right: the Toyota logo, "Toyota Roomy", "1st generation · 2016–2020 · Hatchback", the plate "5138KT", the status chip "Active"
   - a "Colour" row: the chip "● White" and a "Change colour" button (secondary)
 - The existing vehicle tabs under the hero (Overview, Trips, Fuel, Maintenance, Documents, …) unchanged.
 
@@ -220,8 +220,8 @@ SCREEN 15: VEHICLE PAGE — DOCUMENTS TAB
 
 SCREEN 16: VEHICLES LIST WITH PICTURES
 - The Vehicles page with a grid of vehicle cards (3 per row). Each card: the picture frame on top, then the maker logo, model, plate, colour chip and status chip.
-  - Card 1: studio picture of the white Toyota Roomy, "Toyota Roomy · 5179KZ", "● White", "Active".
-  - Card 2: studio picture of a grey Honda Fit facing right, "Honda Fit · 1505LM", "● Grey", "Active".
+  - Card 1: studio picture of the white Toyota Roomy, "Toyota Roomy · 5138KT", "● White", "Active".
+  - Card 2: studio picture of a grey Honda Fit facing right, "Honda Fit · 1482PA", "● Grey", "Active".
   - Card 3: grey outline with "Picture coming", "Toyota Vitz · 7712LM", "● Red", "Inactive".
   - Card 4: grey outline with "Picture will be added tomorrow", "Nissan Note · 3390KX", "● Blue", "Active".
   - Card 5: grey outline with "Pictures are paused for now — Roam will add yours shortly", "Mazda Demio · 6021LP", "● Silver", "Active".

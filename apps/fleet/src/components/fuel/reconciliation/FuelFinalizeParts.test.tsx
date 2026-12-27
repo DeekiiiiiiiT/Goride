@@ -14,7 +14,7 @@ describe('Finalize fuel (Part J screens 10, 11)', () => {
     render(
       <FuelFinalizeStillOpen
         rows={[
-          { key: 'a', tone: 'red', title: '2 gas-card fills waiting for the card statement', plate: '5179KZ', detail: 'Wed 18 Nov, Thu 19 Nov', part: 'checks' },
+          { key: 'a', tone: 'red', title: '2 gas-card fills waiting for the card statement', plate: '5138KT', detail: 'Wed 18 Nov, Thu 19 Nov', part: 'checks' },
           { key: 'b', tone: 'amber', title: 'Distance and who pays not reviewed yet', part: 'distance' },
           { key: 'c', tone: 'red', title: 'The week of 9 Nov is still open.', part: null },
         ]}
@@ -24,7 +24,7 @@ describe('Finalize fuel (Part J screens 10, 11)', () => {
     const list = screen.getByTestId('recon-fuel-still-open');
     expect(list.textContent).toContain('3 to fix');
     const rows = within(list).getAllByTestId('recon-fuel-still-open-row');
-    expect(rows[0].textContent).toContain('5179KZ');
+    expect(rows[0].textContent).toContain('5138KT');
     expect(rows[0].textContent).toContain('Wed 18 Nov, Thu 19 Nov');
     fireEvent.click(within(rows[0]).getByRole('button', { name: /Go to Fuel checks/ }));
     expect(onGo).toHaveBeenCalledWith('checks');
@@ -45,8 +45,8 @@ describe('Finalize fuel (Part J screens 10, 11)', () => {
     render(
       <>
         <FuelSealRefusedBox
-          title="Not locked — Kenny's fuel statement could not be written"
-          driverLines={['Kenny Gregory Rattray: the fuel statement was not written']}
+          title="Not locked — Keron's fuel statement could not be written"
+          driverLines={['Keron Gabriel Rowland: the fuel statement was not written']}
           totals={{ fuelBought: 24_500, driverPays: 5_648.2, companyKeeps: 18_851.8 }}
           canRetry
           retrying={false}
@@ -56,9 +56,9 @@ describe('Finalize fuel (Part J screens 10, 11)', () => {
       </>,
     );
     const box = screen.getByTestId('recon-fuel-refused');
-    expect(box.textContent).toContain("Not locked — Kenny's fuel statement could not be written");
+    expect(box.textContent).toContain("Not locked — Keron's fuel statement could not be written");
     expect(box.textContent).toContain('Nothing was locked and nothing was charged.');
-    expect(within(box).getByTestId('recon-fuel-refused-drivers').textContent).toContain('Kenny Gregory Rattray');
+    expect(within(box).getByTestId('recon-fuel-refused-drivers').textContent).toContain('Keron Gabriel Rowland');
     expect(box.textContent).toMatch(/Fuel bought\s*J\$24,500\.00/);
     expect(box.textContent).toMatch(/Driver pays\s*J\$5,648\.20/);
     expect(box.textContent).toMatch(/Company keeps\s*J\$18,851\.80/);

@@ -23,7 +23,7 @@ APP FRAME — THE SAME IN EVERY FILE:
 - Every picture spot is a plain light-grey #e7ecea rounded box with a centred outline icon, never a photo. No people, no faces, no hands, no car photos and no other logos anywhere. The only mark is the Roam Driver flowing "R" road ribbon.
 - Shared status look: every chip is fully rounded with an icon and words. Emerald/mint = done or active; warm amber = waiting; soft red = needs a look or error. Colour never carries the meaning alone.
 
-Sample driver for every file: Andre Campbell, Island Movers; 2019 Toyota Roomy, Silver, plate 5179KZ, 200,412 km. Today is Friday 18 December 2026. This work week is Monday 14 to Sunday 20 December 2026. Phone +1 876 555 0142; email andre.campbell@gmail.com. Money always uses J$, with thousands separators and two decimals. Dates are plain: "Friday 18 December 2026".
+Sample driver for every file: Andre Campbell, Island Movers; 2019 Toyota Roomy, Silver, plate 5138KT, 200,412 km. Today is Friday 18 December 2026. This work week is Monday 14 to Sunday 20 December 2026. Phone +1 876 555 0142; email andre.campbell@gmail.com. Money always uses J$, with thousands separators and two decimals. Dates are plain: "Friday 18 December 2026".
 
 
 BRAND IDENTITY:
@@ -118,7 +118,7 @@ END OF FIRST PASTE
 
 SCREEN 3: REPORT A KIT PROBLEM — SERVICE-LIGHT SHEET
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode. My car kit stays behind a 55% dark scrim.
-- Bottom glass sheet, 24px top corners, grab handle, 24px padding, 48×48px close X. Title "Report a kit problem" 22px Bold; item read-out "Wheel brace" 15px, car chip "Toyota Roomy 2019 · 5179KZ".
+- Bottom glass sheet, 24px top corners, grab handle, 24px padding, 48×48px close X. Title "Report a kit problem" 22px Bold; item read-out "Wheel brace" 15px, car chip "Toyota Roomy 2019 · 5138KT".
 - Label "What's wrong?" with three 48px chips: "Missing" selected with check, "Damaged", "Not working". Field "What happened? (optional)" 80px, placeholder "Add a note". Photo row: light-grey thumbnail with camera icon, label "Attach a photo (optional)" 15px, 56px tall. Small (i) icon beside the status chips.
 - Sticky bottom: primary "Send report" 52px; secondary "Close" 52px above. While saving the primary shows "Saving…" and is disabled. No helper sentence, no delete.
 
@@ -136,14 +136,14 @@ Same Roam Driver phone frame, colours, cards and style as the earlier screens in
 
 SCREEN 6: REPORT A CAR PROBLEM — SERVICE-LIGHT SHEET
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode. My car kit stays behind a 55% dark scrim.
-- Bottom glass sheet, 24px top corners, grab handle, 24px padding, close X. Title "Report a car problem" 22px Bold; car chip "Toyota Roomy 2019 · 5179KZ".
+- Bottom glass sheet, 24px top corners, grab handle, 24px padding, close X. Title "Report a car problem" 22px Bold; car chip "Toyota Roomy 2019 · 5138KT".
 - Label "What's wrong?" with 48px chips: "Brakes" selected with mint check; "Tyres", "Engine or warning light", "Lights", "Noise", "Air conditioning", "Something else". Label "How soon?" with chips: "Can wait", "Soon" selected, "Can't drive it".
 - Fields: "Note (optional)" placeholder "Add a note"; photo row with light-grey camera tile and label "Add a photo (optional)" 56px.
 - Sticky bottom: primary "Send to fleet" 52px; secondary "Close" 52px above. No helper sentence; inline error above buttons on failure, keep chips/note/photo.
 
 SCREEN 7: SCAN SERVICE PAPERS — MAINTENANCE LOG SCANNER
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
-- Full-screen glass form shell: 48×48px Back; title "Scan service papers" 24px ExtraBold; car chip "Toyota Roomy 2019 · 5179KZ". No helper sentence.
+- Full-screen glass form shell: 48×48px Back; title "Scan service papers" 24px ExtraBold; car chip "Toyota Roomy 2019 · 5138KT". No helper sentence.
 - Two light-grey page tiles side by side with document outline icons; captions "Page 1" and "Page 2"; small secondary "Retake" 44px under each. Secondary outlined row with camera icon "Add another page" 56px. Quiet row with plus icon "Add odometer photo (optional)" 48px.
 - Field "Note (optional)" 52px, placeholder "Add a note". Summary row button "Who paid the shop?" 56px with value "I paid part of it" and chevron-right.
 - Sticky bottom: primary "Send to fleet" 52px; quiet destructive "Cancel scan" 48px. No amount fields here.
@@ -165,20 +165,20 @@ Same Roam Driver phone frame, colours, cards and style as the earlier screens in
 
 SCREEN 10: SERVICE PAPER DETAILS — MAINTENANCE LOG ENTRY
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
-- Full-screen glass detail shell: 48×48px Back; title "Service paper" 24px ExtraBold; car chip "Toyota Roomy 2019 · 5179KZ".
+- Full-screen glass detail shell: 48×48px Back; title "Service paper" 24px ExtraBold; car chip "Toyota Roomy 2019 · 5138KT".
 - Log read-out panel: "Bryce's Auto Repair" 20px Bold; "Wed 16 Dec 2026 · 2 pages"; "J$3,000.00" 26px ExtraBold; chip "Fleet is checking" with eye; two light-grey page tiles with document icons "Page 1"/"Page 2".
 - Paid read-out row: "You paid J$3,000.00" + quiet text button "Open my settlement" 48px. Status rail: "Fleet is checking this bill."; if more is needed, warm chip "More pages needed" + secondary 48px "Add another page". Quiet "Fix what I paid" 48px (opens cost split panel).
 - Sticky bottom: primary "Back to my papers" 52px. No delete, no paragraphs.
 
 SCREEN 11: WORK ORDER — YOUR WORK ORDER
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
-- Glass app frame; Back arrow; title "Your work order" 24px ExtraBold; bottom bar Profile selected. Car/garage chip "Harbour View Auto · Toyota Roomy · 5179KZ".
+- Glass app frame; Back arrow; title "Your work order" 24px ExtraBold; bottom bar Profile selected. Car/garage chip "Harbour View Auto · Toyota Roomy · 5138KT".
 - Four-segment progress rail labelled "At the shop", "Prices sent", "Approved", "Done": first filled mint, others quiet. Maintenance log panel: "Front brake pads" and "Labour"; small chip "Brake work only". No sentence.
 - Sticky bottom: primary "I'm at the shop" 52px; secondary "Back to My car kit" 52px above.
 
 SCREEN 12: WORK ORDER — AT THE SHOP
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
-- Same glass app frame; progress rail first segment lit. Title "At the shop" 24px ExtraBold; car/garage chip "Harbour View Auto · Toyota Roomy · 5179KZ".
+- Same glass app frame; progress rail first segment lit. Title "At the shop" 24px ExtraBold; car/garage chip "Harbour View Auto · Toyota Roomy · 5138KT".
 - Same log panel "Front brake pads", "Labour", chip "Brake work only". If a revised quote was requested, show amber chip "New price requested" with small (i) icon. No sentence.
 - Sticky bottom: primary "Send the prices" 52px; secondary "Back to My car kit" 52px above.
 

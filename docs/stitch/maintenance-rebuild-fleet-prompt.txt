@@ -33,7 +33,7 @@ BRAND IDENTITY:
   - Green #34d399 on #064e3b; amber #fbbf24 on #451a03; red #f87171 on #450a0a; violet #a78bfa on #2e1065; slate #94a3b8 on #1e293b; indigo #818cf8 on #1e1b4b
 - Shapes: cards 16px corner radius, buttons and inputs 12px, chips fully rounded.
 - Typography: Inter. Card title 20px semibold, subtitle 15px muted, body 15px, helper text 13px. Km, dates and money in tabular figures. Distances always "km" with commas (200,932 km). Money "J$" with 2 decimals (J$8,000.00).
-- Car plates are always in a small grey rounded box: "5179KZ". Cars are named in plain words: "Toyota Roomy 2018". Never chassis codes, part numbers or VINs.
+- Car plates are always in a small grey rounded box: "5138KT". Cars are named in plain words: "Toyota Roomy 2018". Never chassis codes, part numbers or VINs.
 - Dates in plain words: "26 Nov 2026", "22 Aug 2026". Never "2026-11-26".
 - Status chips (fully rounded, icon + word, never colour alone): "Overdue" red · "Due soon" amber · "OK" green · "History unknown" violet with a help icon · "Waiting for odometer" slate with a speed icon · "Hard use" slate outline with a local_taxi icon · "Custom" indigo.
 - Where-the-schedule-comes-from line, one look everywhere: a small icon + muted 13px words under the part name: "Car maker · owner's manual" (menu_book icon) or "Roam policy" (shield icon) or "Your own: every 4,000 km — 'Kingston traffic'" (indigo, person icon).
@@ -49,9 +49,9 @@ BRAND IDENTITY:
   - Work order card: plate box, car name, status chip, garage name, "At the garage since 26 Nov, 9:30 AM", job chips, one button.
 - No gradients, glassmorphism or 3D. No AI badges. No telematics, sensors, "telemetry", health scores or percentages.
 - Sample data (cars, plates, readings, garages and past services are REAL from Roam's database; future due numbers are worked out from them):
-  - Cars: "Toyota Roomy 2018 · 5179KZ" (driver Kenny Gregory Rattray), last reading 200,932 km on 26 Nov 2026; "Honda Fit 2015 · 1505LM", no reading yet; "Toyota C-HR 2019 · 5404LK", no reading yet.
-  - Past services on 5179KZ: 22 Aug 2026 at 180,088 km, Whol-Hearted Car Service Ltd, J$8,000.00 (tires rotated); 10 Mar 2026 at 145,651 km, Amigo Auto Parts, J$12,000.00.
-  - Due on 5179KZ after history is filled in: Rotate tires — last 22 Aug 2026 at 180,088 km, every 10,000 km → 10,844 km overdue. Engine oil — last 1 Nov 2026 at 196,800 km, every 5,000 km (hard use) → 868 km left. Air filter — last 1 Nov 2026 at 196,800 km, every 20,000 km → 15,868 km left. Brake fluid — history unknown. Coolant — history unknown. Spark plugs — history unknown.
+  - Cars: "Toyota Roomy 2018 · 5138KT" (driver Keron Gabriel Rowland), last reading 200,932 km on 26 Nov 2026; "Honda Fit 2015 · 1482PA", no reading yet; "Toyota C-HR 2019 · 5462LB", no reading yet.
+  - Past services on 5138KT: 22 Aug 2026 at 180,088 km, Whol-Hearted Car Service Ltd, J$8,000.00 (tires rotated); 10 Mar 2026 at 145,651 km, Amigo Auto Parts, J$12,000.00.
+  - Due on 5138KT after history is filled in: Rotate tires — last 22 Aug 2026 at 180,088 km, every 10,000 km → 10,844 km overdue. Engine oil — last 1 Nov 2026 at 196,800 km, every 5,000 km (hard use) → 868 km left. Air filter — last 1 Nov 2026 at 196,800 km, every 20,000 km → 15,868 km left. Brake fluid — history unknown. Coolant — history unknown. Spark plugs — history unknown.
 
 
 DESIGN PRINCIPLES:
@@ -65,7 +65,7 @@ DESIGN PRINCIPLES:
 
 SCREEN 1: DUE ITEMS DRAWER — ONE CAR, ALL SECTIONS
 Same Roam Fleet app frame. Behind the drawer, dimmed 40%: the Maintenance Overview table of cars. Draw tall enough to show everything, no inner scrolling.
-- 600px right-hand drawer. Header card: car icon, "Toyota Roomy 2018", plate box "5179KZ", muted "Kenny Gregory Rattray"; on the right "200,932 km", muted "read 26 Nov 2026"; chip "Hard use". Close button (32px with a visible border).
+- 600px right-hand drawer. Header card: car icon, "Toyota Roomy 2018", plate box "5138KT", muted "Keron Gabriel Rowland"; on the right "200,932 km", muted "read 26 Nov 2026"; chip "Hard use". Close button (32px with a visible border).
 - A soft violet card with a help icon: "3 parts have no known history." Muted "Tell us when they were last done, or check them at the next service." Secondary button "Fill in history".
 - Section "OVERDUE · 1":
   - Rotate tires — "Roam policy" — "Counted from your service on 22 Aug 2026 at 180,088 km" — red chip "Overdue" — big "10,844 km overdue" — button "Log this".
@@ -81,7 +81,7 @@ Same Roam Fleet app frame. Behind the drawer, dimmed 40%: the Maintenance Overvi
 
 SCREEN 2: FILL IN SERVICE HISTORY — ONE CAR
 Same Roam Fleet app frame. Behind the overlay, dimmed 40%: the Maintenance Overview. Draw tall enough to show everything, no inner scrolling.
-- Centred white dialog, 760px wide. Title "Fill in service history". Muted line "Toyota Roomy 2018 · 5179KZ · now at 200,932 km".
+- Centred white dialog, 760px wide. Title "Fill in service history". Muted line "Toyota Roomy 2018 · 5138KT · now at 200,932 km".
 - One short line under it: "Type the last km and date each part was done. Not sure? Tick Check at next service."
 - A table-like list, one row per part, with a part icon square on the left:
   - Engine oil — box "Last done at [196,800] km" — date box "[1 Nov 2026]" — tick box "Check at next service" (not ticked) — small green check at the end.
@@ -100,13 +100,13 @@ SCREEN 3: MAINTENANCE OVERVIEW — WITH TASKS TO DO
 Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Page header with the "Overview" tab selected. Draw tall enough to show everything, no inner scrolling.
 - Row of four summary tiles: "OVERDUE" 1 (red tint); "DUE SOON" 1 (amber tint); "HISTORY UNKNOWN" 3 (violet tint); "WAITING FOR ODOMETER" 2 (slate tint).
 - A white card "To do" with two rows, each with an icon, one sentence and one button:
-  - speed icon: "2 cars have no odometer reading yet: 1505LM, 5404LK." — primary "Log odometer".
-  - history icon: "Fill in service history for 1505LM and 5404LK." — secondary "Fill in history".
+  - speed icon: "2 cars have no odometer reading yet: 1482PA, 5462LB." — primary "Log odometer".
+  - history icon: "Fill in service history for 1482PA and 5462LB." — secondary "Fill in history".
 - Search "Search plate or model…" and chips "All cars", "Overdue", "Due soon", "History unknown", "Waiting for odometer".
 - Table of cars, columns: Car · Odometer · Status · Next due · Last service · (buttons):
-  - "Toyota Roomy 2018" plate "5179KZ" · "200,932 km" · red "Overdue" · "Rotate tires · 10,844 km overdue" · "22 Aug 2026" · secondary "View due items", secondary "Log service".
-  - "Honda Fit 2015" plate "1505LM" · "—" · slate "Waiting for odometer" · "Dates only until a reading is logged" · "—" · primary "Log odometer".
-  - "Toyota C-HR 2019" plate "5404LK" · "—" · slate "Waiting for odometer" · "Dates only until a reading is logged" · "—" · primary "Log odometer".
+  - "Toyota Roomy 2018" plate "5138KT" · "200,932 km" · red "Overdue" · "Rotate tires · 10,844 km overdue" · "22 Aug 2026" · secondary "View due items", secondary "Log service".
+  - "Honda Fit 2015" plate "1482PA" · "—" · slate "Waiting for odometer" · "Dates only until a reading is logged" · "—" · primary "Log odometer".
+  - "Toyota C-HR 2019" plate "5462LB" · "—" · slate "Waiting for odometer" · "Dates only until a reading is logged" · "—" · primary "Log odometer".
 - Footer "Showing 3 of 3 cars".
 
 SCREEN 4: WORK ORDERS TAB — OPEN AND RECENT
@@ -114,17 +114,17 @@ Same Roam Fleet app frame, colours, cards and style as the earlier screens in th
 - Row of three summary tiles: "AT THE GARAGE" 1 (amber tint), "WAITING TO GO IN" 1 (blue tint #eff6ff / #1d4ed8), "DONE THIS MONTH" 2 (green tint).
 - Chips "Open" (selected, solid near-black), "Done", "Cancelled", "All"; search "Search plate, garage or job…"; primary "New work order".
 - Section "OPEN · 2":
-  - Work order card: plate "5179KZ", "Toyota Roomy 2018", amber chip "At the garage", garage "Whol-Hearted Car Service Ltd", "At the garage since 26 Nov, 9:30 AM · 1 day off the road", job chips "Rotate tires", "Engine oil", "Brake fluid check"; muted "From Kenny's request: 'Squeak from the front when braking'"; buttons secondary "Open", primary "Mark done".
-  - Work order card: plate "1505LM", "Honda Fit 2015", blue chip "Waiting to go in", garage "Amigo Auto Parts", "Booked for 2 Dec 2026", job chip "Air filter"; buttons secondary "Open", danger "Cancel".
+  - Work order card: plate "5138KT", "Toyota Roomy 2018", amber chip "At the garage", garage "Whol-Hearted Car Service Ltd", "At the garage since 26 Nov, 9:30 AM · 1 day off the road", job chips "Rotate tires", "Engine oil", "Brake fluid check"; muted "From Keron's request: 'Squeak from the front when braking'"; buttons secondary "Open", primary "Mark done".
+  - Work order card: plate "1482PA", "Honda Fit 2015", blue chip "Waiting to go in", garage "Amigo Auto Parts", "Booked for 2 Dec 2026", job chip "Air filter"; buttons secondary "Open", danger "Cancel".
 - Section "DONE RECENTLY":
-  - "5179KZ · Toyota Roomy 2018 · Whol-Hearted Car Service Ltd · 22 Aug 2026 · 180,088 km · J$8,000.00" — green chip "Done" — secondary "View service".
-  - "5179KZ · Toyota Roomy 2018 · Amigo Auto Parts · 10 Mar 2026 · 145,651 km · J$12,000.00" — green "Done" — "View service".
+  - "5138KT · Toyota Roomy 2018 · Whol-Hearted Car Service Ltd · 22 Aug 2026 · 180,088 km · J$8,000.00" — green chip "Done" — secondary "View service".
+  - "5138KT · Toyota Roomy 2018 · Amigo Auto Parts · 10 Mar 2026 · 145,651 km · J$12,000.00" — green "Done" — "View service".
 
 SCREEN 5: ONE WORK ORDER — PANEL
 Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Behind the drawer, dimmed 40%: the Work orders tab list. Draw tall enough to show everything, no inner scrolling.
-- 600px right-hand drawer. Header: "Work order", plate "5179KZ", "Toyota Roomy 2018", amber chip "At the garage". Close button.
+- 600px right-hand drawer. Header: "Work order", plate "5138KT", "Toyota Roomy 2018", amber chip "At the garage". Close button.
 - Card "Where and when": garage "Whol-Hearted Car Service Ltd"; "Went in 26 Nov 2026, 9:30 AM at 200,932 km"; "1 day off the road"; priority chip "Soon" (amber outline).
-- Card "Came from": driver request card — "Kenny Gregory Rattray · 25 Nov, 6:10 PM" — "Squeak from the front when braking" — a small photo thumbnail — green chip "Approved by Deeki T".
+- Card "Came from": driver request card — "Keron Gabriel Rowland · 25 Nov, 6:10 PM" — "Squeak from the front when braking" — a small photo thumbnail — green chip "Approved by Deeki T".
 - Card "Jobs": three rows, each a part icon, name, source line, a status chip:
   - Rotate tires — "Overdue on the due list" — slate chip "Not done yet".
   - Engine oil — "Due soon on the due list" — slate "Not done yet".
@@ -144,8 +144,8 @@ Same Roam Fleet app frame, colours, cards and style as the earlier screens in th
 - Footer: secondary "Back"; primary "Continue".
 
 SCREEN 7: TURN OFF HARD USE — REASON
-Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Behind the dialog, dimmed 40%: the due items drawer of "Toyota Roomy 2018 · 5179KZ". Draw tall enough to show everything, no inner scrolling.
-- Centred white dialog, 520px. Title "Turn off hard use?". Plate "5179KZ" and "Toyota Roomy 2018".
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Behind the dialog, dimmed 40%: the due items drawer of "Toyota Roomy 2018 · 5138KT". Draw tall enough to show everything, no inner scrolling.
+- Centred white dialog, 520px. Title "Turn off hard use?". Plate "5138KT" and "Toyota Roomy 2018".
 - Body: "This car will use the normal schedules. Some parts will come due later."
 - A small soft grey box with two lines: "Engine oil: every 5,000 km → every 10,000 km" · "Air filter: every 20,000 km → every 40,000 km".
 - Field "Why?" (required) text box with placeholder "For example: car moved to private use", muted "At least 10 characters".
@@ -153,7 +153,7 @@ Same Roam Fleet app frame, colours, cards and style as the earlier screens in th
 - Footer: secondary "Keep hard use"; solid red "Turn off".
 
 SCREEN 8: WHY THIS SCHEDULE — POPOVER
-Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Behind the popover: the due items drawer of "Toyota Roomy 2018 · 5179KZ", with the Engine oil line highlighted. Draw tall enough to show everything, no inner scrolling.
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Behind the popover: the due items drawer of "Toyota Roomy 2018 · 5138KT", with the Engine oil line highlighted. Draw tall enough to show everything, no inner scrolling.
 - White popover card (380px, 16px radius, soft shadow) anchored to the Engine oil line. Title "Engine oil".
 - Rows with icons:
   - "Every 5,000 km or 6 months" — muted "Hard use schedule. Normal use is every 10,000 km or 12 months."

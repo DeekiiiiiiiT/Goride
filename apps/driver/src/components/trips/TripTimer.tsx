@@ -31,7 +31,7 @@ interface TripTimerProps {
   }) => void;
   /** The driver's car when the trip starts (saved with the trip). */
   vehicleId?: string | null;
-  /** "Toyota Roomy 2019 · 5179KZ" for the Start Trip sheet (saved copy; hidden when unknown). */
+  /** "Toyota Roomy 2019 · 5138KT" for the Start Trip sheet (saved copy; hidden when unknown). */
   carLabel?: string | null;
   /** Closes the Start Trip sheet (only before the trip starts). */
   onClose?: () => void;

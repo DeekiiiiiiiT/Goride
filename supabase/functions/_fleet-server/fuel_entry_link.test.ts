@@ -55,7 +55,7 @@ Deno.test("unlinked row is never reused (prevents first-row false match)", () =>
   assertEquals(canReuseLinkedFuelEntry(null, NEW_TX), false);
 });
 
-Deno.test("week-close credit is money, never a fill (12 Dec: 17 fake 5179KZ fills)", () => {
+Deno.test("week-close credit is money, never a fill (12 Dec: 17 fake 5138KT fills)", () => {
   // The live shape of a cancelled credit the heal step turned into a 0 L fill.
   const credit = {
     id: "c13e127c-22db-40ad-92f8-25e06d0ce0c1",

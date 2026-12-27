@@ -13,7 +13,7 @@
 
 ## In one minute
 
-- **Ten numbers are wrong or missing on live for the Roomy, and one car in the fleet is getting them today.** `5179KZ` (a 2019 Roomy, 37 schedule lines) is asked for **engine oil every 5,000 km / 3 months**; Toyota's sheet says **15,000 km / 1 year** (7,500 if the car works hard). It is asked to **rotate tyres every 10,000 km**; the owner's manual says **5,000 km**. Its **coolant** is planned at 100,000 km; Toyota says 80,000 km, and the **first** change at 160,000 km — Roam's plan is 20,000–60,000 km late.
+- **Ten numbers are wrong or missing on live for the Roomy, and one car in the fleet is getting them today.** `5138KT` (a 2019 Roomy, 37 schedule lines) is asked for **engine oil every 5,000 km / 3 months**; Toyota's sheet says **15,000 km / 1 year** (7,500 if the car works hard). It is asked to **rotate tyres every 10,000 km**; the owner's manual says **5,000 km**. Its **coolant** is planned at 100,000 km; Toyota says 80,000 km, and the **first** change at 160,000 km — Roam's plan is 20,000–60,000 km late.
 - **The two files are the cheapest good data Roam can buy for a Japanese import.** They carry **61 facts** (listed in section A): fuel, oil, coolant, CVT/transfer/differential fluid, tyres and pressures, spare, wheel sizes, battery, 8 bulb positions, the whole replacement schedule with "hard use" and first-replacement figures, and four workshop checklists. Neither file carries a single part number, so they cannot fill `part_fitment`.
 - **The reports about these files were partly wrong.** The replacement schedule is **sheet page 5**, not page 4 (page 4 is the last checklist page). The owner's manual **does have a text layer on 565 of its 568 pages** — it is not "drawn Japanese text" — which changes how the reader should be paid for (see section D). Claude also under-read the spec block (it is PDF 524–530, not 524–525), and said the turbo, differential and transfer rows "may not apply" when all three do (the Roomy is sold with the 1KR-VET turbo, and the 4WD car has a transfer box and a rear differential).
 - **Five gaps need a schema change, and each has one fix** (section B): a tyre table, a bulb table, six fluid-capacity keys, car scope on inspection checklists, and pass/fail limits on inspection items.
@@ -183,7 +183,7 @@ Not gaps, though they look like it: hard-use definitions and the "whichever come
 
 ## C. What is already wrong or missing on live for the Roomy
 
-Live has **five** Roomy rows (`vehicle_catalog`), **35** spec rows (`catalog_spec_value`), **no** manufacturer maintenance rule, and **one car in the fleet**: `5179KZ`, a 2019 Roomy on the Pre-Facelift 2WD row, with **37 schedule lines** built entirely from Roam's global policy.
+Live has **five** Roomy rows (`vehicle_catalog`), **35** spec rows (`catalog_spec_value`), **no** manufacturer maintenance rule, and **one car in the fleet**: `5138KT`, a 2019 Roomy on the Pre-Facelift 2WD row, with **37 schedule lines** built entirely from Roam's global policy.
 
 **C1 — Ten figures are wrong.** (Section A: **#3, #5, #8 are outright wrong**; #19, #39, #41, #43, #44, #45, #48, #49 differ from the manufacturer.)
 
@@ -192,13 +192,13 @@ Live has **five** Roomy rows (`vehicle_catalog`), **35** spec rows (`catalog_spe
 | 4WD fuel tank | 36 L | **38 L** (OM 520) | — |
 | Engine oil capacity | 3.2 L | **2.9 L** oil only, **3.1 L** with filter (OM 521) | any oil order |
 | Coolant capacity | 4.5 L | **4.4 L** (1KR-FE) / **5.0 L** (1KR-VET) (OM 523) | any coolant order |
-| Engine oil interval | 5,000 km / 3 months | **15,000 km / 1 year**, 7,500 hard use (ML 5) | 5179KZ, due 161,649 km |
-| Oil filter | no interval | **15,000 km**, 7,500 hard use (ML 5) | 5179KZ has no due date |
-| Air filter | 10,000 km / 6 months | **50,000 km**, 25,000 hard use (ML 5) | 5179KZ, due 166,649 km |
-| Cabin filter | 10,000 km / 6 months | **20,000 km**, 10,000 in dusty/cold heavy-traffic areas (OM 413) | 5179KZ, due 131,952 km |
-| Tyre rotation | 10,000 km / 6 months | **5,000 km** (OM 406) | 5179KZ, due 131,952 km |
-| Coolant renewal | 100,000 km / 60 months | **80,000 km / 4 years, first at 160,000 / 7 years** (ML 5) | 5179KZ, due 221,952 km |
-| Spark plugs | 100,000 km / 60 months | **200,000 km** (ML 5) | 5179KZ, due 257,253 km |
+| Engine oil interval | 5,000 km / 3 months | **15,000 km / 1 year**, 7,500 hard use (ML 5) | 5138KT, due 161,649 km |
+| Oil filter | no interval | **15,000 km**, 7,500 hard use (ML 5) | 5138KT has no due date |
+| Air filter | 10,000 km / 6 months | **50,000 km**, 25,000 hard use (ML 5) | 5138KT, due 166,649 km |
+| Cabin filter | 10,000 km / 6 months | **20,000 km**, 10,000 in dusty/cold heavy-traffic areas (OM 413) | 5138KT, due 131,952 km |
+| Tyre rotation | 10,000 km / 6 months | **5,000 km** (OM 406) | 5138KT, due 131,952 km |
+| Coolant renewal | 100,000 km / 60 months | **80,000 km / 4 years, first at 160,000 / 7 years** (ML 5) | 5138KT, due 221,952 km |
+| Spark plugs | 100,000 km / 60 months | **200,000 km** (ML 5) | 5138KT, due 257,253 km |
 
 **C2 — Ten things are missing entirely**: tyre pressures, spare tyre and its pressure, wheel sizes, the 175/55R15 option, the load/speed indices, engine-oil grade, oil-with-filter capacity, CVT/transfer/differential/washer capacities, every bulb, and the battery for the Facelift rows (N-55 on electric-parking-brake cars, M-42 otherwise).
 
@@ -208,7 +208,7 @@ Live has **five** Roomy rows (`vehicle_catalog`), **35** spec rows (`catalog_spe
 
 **C5 — Nothing shows where the numbers came from.** `maintenance_manual` is empty, so not one Roomy rule can be entered as `source_type = 'maker_manual'`: the table's own constraint requires `manual_id` **and** `evidence_page` for a maker-sourced rule. Uploading the two files is a prerequisite for every interval above, not a nicety.
 
-**C6 — The car is not a museum piece.** `5179KZ` carries 37 schedule lines built from Roam's policy: an oil change due at 161,649 km under a 5,000 km rule, where Toyota's sheet allows 15,000 km between oil changes. One of those two numbers is wrong for this car today.
+**C6 — The car is not a museum piece.** `5138KT` carries 37 schedule lines built from Roam's policy: an oil change due at 161,649 km under a 5,000 km rule, where Toyota's sheet allows 15,000 km between oil changes. One of those two numbers is wrong for this car today.
 
 ---
 
@@ -289,7 +289,7 @@ Each is a plain instruction with one fix. Nothing here needs a decision from the
 | **MDV-10** | Tyre rotation is planned at 10,000 km; the book says 5,000 km. | `maintenance_task_templates` `rotate_tires` | Add a market-JP row at **5,000 km**, and a `tire_pressure` market-JP row at **1 month** from OM printed 406–407. Note on the rotation rule: "no spare on puncture-repair-kit cars". |
 | **MDV-11** | Cabin filter is planned at 10,000 km / 6 months; the book says 20,000 km. | `maintenance_task_templates` `cabin_filter` | Add a market-JP row at **20,000 km**, `severe_interval_km = 10,000`, note "dusty, cold or heavy-traffic areas"; OM printed 413. |
 | **MDV-12** | There is no component for differential oil or transfer oil, so the 4WD rules cannot be created. | `maintenance_service_categories` | Add **Differential oil** and **Transfer oil** under the driveline parent, then add the two market-JP rules (differential 40,000/24 with first 36 months; transfer 100,000); ML page 5. |
-| **MDV-13** | `5179KZ` is a 2019 car; both files are 2021 documents, so its rules must not be silently rewritten as confirmed. | `maintenance_task_templates.market` copies for the Pre-Facelift rows | Load the same numbers on the Pre-Facelift row with `confidence = 'likely'` and `draft_note` = "read from the 2021 sheet; confirm against the 2016–2020 sheet". The car stops being asked for oil every 5,000 km now, and the number cannot masquerade as confirmed. |
+| **MDV-13** | `5138KT` is a 2019 car; both files are 2021 documents, so its rules must not be silently rewritten as confirmed. | `maintenance_task_templates.market` copies for the Pre-Facelift rows | Load the same numbers on the Pre-Facelift row with `confidence = 'likely'` and `draft_note` = "read from the 2021 sheet; confirm against the 2016–2020 sheet". The car stops being asked for oil every 5,000 km now, and the number cannot masquerade as confirmed. |
 | **MDV-14** | 30 of 35 Roomy spec rows are `needs_checking` CSV imports. | `catalog_spec_value.trust` for the five Roomy rows | Mark **`confirmed`** only the rows these files actually support (oil capacity, coolant capacity, tyre size, brake fluid), recorded with OM/ML page in `source_note` and `trust_route = 'maker_document'`, and write the corrected values (oil 2.9, coolant 4.4/5.0). Leave bolt pattern and both brake types `needs_checking` — neither file states them. |
 | **MDV-15** | Inspection checklists have no car and items have no pass limits. | `maintenance_inspection_templates`, `maintenance_inspection_items` (G4, G5) | Add the columns and keys from G4/G5, then create the Roomy's **12-month** template (≈34 items from ML 2–4) and the **daily DVIR** template (≈16 items from ML 2–4), with the EPB/sealed-battery/electric-steering notes as item text and 0.5–3 mm / ≥80 mm / 5–7 notches as pass limits (OM printed 524). |
 | **MDV-16** | No manual is on file, so no rule can cite one. | `maintenance_manual` | Upload both files with their page window: OM PDF **406–411**, **416–417**, **524–530** and PDF 3, market JP; ML all 5 pages. Nothing else is needed — `page_from`/`page_to` already exist. |
@@ -306,12 +306,12 @@ All read-only; nothing written to the project, no deploy, no git history touched
 - **Rendered 12 pages to pictures** with PyMuPDF and read them: OM printed 406 (rotation), 407 (pressures + spare), 413 (cabin filter), 520 (fuel), 521 (oil), 522 (oil viscosity), 524 (brake fluid/pedal/battery/washer), 525 (tyres + the bulb table), PDF 2 (blank), PDF 3 (engine memo); ML page 4 (checklist tail) and page 5 (replacement schedule + a 330 dpi crop of the table to read 〔〕 vs 「」).
 - **Text-extracted all 568 + 5 pages** and searched for 40+ Japanese keywords to prove what is absent (`全幅`, `車両重量`, `最小回転半径`, `最高出力`, `燃料消費率`, `7,500`, `15,000` → no hits; `5,000` → 1 page; `20,000` → 1 page).
 - **Counted checklist rows per interval column** from glyph coordinates on ML pages 2–4 (mark columns at x = 254/269/284/298 and 631/646/661/675), giving ≈16 / 4 / 34 / 58.
-- **Live reads** (`SELECT` only): `vehicle_catalog` (5 Roomy rows, all fields above); `catalog_spec_value` (35 rows, trust split, missing keys); `spec_key` (25 keys); `maintenance_task_templates` (68 rows; 0 with a hard-use figure, a first figure, a market, a manual page, or an inspection `due_kind`); `maintenance_inspection_templates` (11) and `_items` (17); `maintenance_service_categories` (no differential or transfer oil); constraint definitions on `maintenance_task_templates` (the `maker_manual` rule needs a manual + page; `market` ∈ JM/GEN/JP/OTHER); `mm_market_rank` (JM 1, GEN 2, JP 3, OTHER 4, none 9); `fleet.vehicles` (`5179KZ`, 2019, severe_duty false) and its 37 `vehicle_component_schedule` lines (the intervals quoted in C1).
+- **Live reads** (`SELECT` only): `vehicle_catalog` (5 Roomy rows, all fields above); `catalog_spec_value` (35 rows, trust split, missing keys); `spec_key` (25 keys); `maintenance_task_templates` (68 rows; 0 with a hard-use figure, a first figure, a market, a manual page, or an inspection `due_kind`); `maintenance_inspection_templates` (11) and `_items` (17); `maintenance_service_categories` (no differential or transfer oil); constraint definitions on `maintenance_task_templates` (the `maker_manual` rule needs a manual + page; `market` ∈ JM/GEN/JP/OTHER); `mm_market_rank` (JM 1, GEN 2, JP 3, OTHER 4, none 9); `fleet.vehicles` (`5138KT`, 2019, severe_duty false) and its 37 `vehicle_component_schedule` lines (the intervals quoted in C1).
 - **Code read only** (to describe behaviour, not to change it): `supabase/functions/_fleet-server/maintenance_manual_reader.ts`, `maintenance_manual_routes.ts` (page window), `maintenance/routes_inspections.ts` (DVIR), `MmCarPicker.tsx` (years come from `production_start_year`, so `vehicle_catalog.year` being null is by design, not a defect).
 - **Markdown check**: the file parses with no broken table (each row has the same pipe count as its header).
 
 ## 8. Outside this review
 
 - **One security note from the live project, unrelated to this review:** four `public` tables have RLS switched off — `spatial_ref_sys`, `part_type_spec_field`, `part_type_request`, `catalog_maker` — so the anon key can read and write them. Fixing it needs a decision on policies, so nothing was changed. The safe sequence is `alter table ... enable row level security` followed by the policies that match how those tables are used; enabling alone would lock out the screens that read them.
-- **Follow-up worth one page:** the 2016–2020 Roomy's own 点検整備方式 sheet (a 2019-dated one) would let `5179KZ`'s rules move from `likely` to `confirmed`, and would answer whether the 2021 figures hold for the pre-facelift car.
+- **Follow-up worth one page:** the 2016–2020 Roomy's own 点検整備方式 sheet (a 2019-dated one) would let `5138KT`'s rules move from `likely` to `confirmed`, and would answer whether the 2021 figures hold for the pre-facelift car.
 - Not examined: the fuse tables (OM printed 420–438) — real data, but Roam has no fuse table and no screen that would use one.

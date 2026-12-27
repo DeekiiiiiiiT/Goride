@@ -35,7 +35,7 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 import { FuelChecksSection } from './FuelChecks';
 
-const CAR = { vehicleId: 'v1', plate: '5179KZ', makeModel: 'Toyota Roomy', driverId: 'd1', driverName: 'Kenny Gregory Rattray' };
+const CAR = { vehicleId: 'v1', plate: '5138KT', makeModel: 'Toyota Roomy', driverId: 'd1', driverName: 'Keron Gabriel Rowland' };
 const CARD = { id: 'card-1', status: 'Active', assignedVehicleId: 'v1' };
 
 const base: FuelWeekChecksResponse = {
@@ -108,7 +108,7 @@ describe('Fuel checks (Part J screens 4–8)', () => {
     renderPart({ ...base, awaiting: waiting(2) }, { onUploadCardStatement: onUpload });
     const card = await screen.findByTestId('checks-awaiting');
     expect(within(card).getByText('2 gas-card fills are waiting for the card statement')).toBeTruthy();
-    expect(within(card).getByText(/Kenny scanned these at the pump/)).toBeTruthy();
+    expect(within(card).getByText(/Keron scanned these at the pump/)).toBeTruthy();
     const rows = within(card).getAllByTestId('checks-awaiting-row');
     expect(rows).toHaveLength(2);
     expect(rows[0].textContent).toContain('Wed 18 Nov');

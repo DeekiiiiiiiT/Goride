@@ -407,7 +407,7 @@ export const fuelService = {
   /**
    * Heal Approved fuel expenses missing fuel_entry (Posted guarantee).
    * One run at a time: the page, the awaiting-statement panel and actions all call this, and two
-   * runs at once each created the same missing log line (25 Nov: every 5179KZ row made twice).
+   * runs at once each created the same missing log line (25 Nov: every 5138KT row made twice).
    * Single try (no automatic re-send) for the same reason; the next refresh runs it again.
    */
   ensurePostedEntries(limit = 40): Promise<{ healed: number; blocked: number }> {

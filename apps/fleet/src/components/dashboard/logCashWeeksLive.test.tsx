@@ -49,17 +49,17 @@ import { LogCashQuickActionHost } from './LogCashQuickAction';
 
 describe('Log cash amount screen reads weeks live', () => {
   it('shows earlier weeks once they load, even if the driver was picked first', () => {
-    const roster = [{ id: 'kenny', name: 'Kenny Gregory Rattray' }];
+    const roster = [{ id: 'keron', name: 'Keron Gabriel Rowland' }];
     const props = { pickerOpen: true, onPickerOpenChange: () => {}, roster };
     const { rerender } = render(<LogCashQuickActionHost {...props} />);
 
-    fireEvent.click(screen.getByText('Kenny Gregory Rattray'));
+    fireEvent.click(screen.getByText('Keron Gabriel Rowland'));
     expect(screen.getByTestId('amount-screen').textContent).toBe('weeks:0 loading:true owed:0');
 
     cashState.drivers = [
       {
-        driverId: 'kenny',
-        driverName: 'Kenny Gregory Rattray',
+        driverId: 'keron',
+        driverName: 'Keron Gabriel Rowland',
         totalOwed: 7600,
         weeks: [{ periodAnchor: '2026-11-02' }],
         blockedCount: 0,

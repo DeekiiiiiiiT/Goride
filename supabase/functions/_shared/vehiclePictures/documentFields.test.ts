@@ -8,7 +8,7 @@ import {
 
 Deno.test("whitelist drops owner PII and extra keys", () => {
   const out = whitelistDocumentFields({
-    plate: "5179KZ",
+    plate: "5138KT",
     ownerName: "Secret",
     ownerAddress: "123 Road",
     trn: "999",
@@ -42,10 +42,10 @@ Deno.test("checkDocumentDates flags bad year and expiry before issue", () => {
 
 Deno.test("compareDocuments: TMP fitness plate, reg plate wins; chassis normalised", () => {
   const r = compareDocuments(
-    { plate: "TMP4862", chassis: "M900A0344862", colorAsWritten: "WHITE" },
-    { plate: "5179KZ", chassis: "M900A-0344862", colorAsWritten: "WHITE" },
+    { plate: "TMP4862", chassis: "M900A0300001", colorAsWritten: "WHITE" },
+    { plate: "5138KT", chassis: "M900A-0300001", colorAsWritten: "WHITE" },
   );
-  assertEquals(r.plate, "5179KZ");
+  assertEquals(r.plate, "5138KT");
   assertEquals(r.chassisMismatch, false);
   assertEquals(r.colorConflict, false);
 });
@@ -60,6 +60,6 @@ Deno.test("compareDocuments: different chassis → mismatch; colour conflict", (
   assertEquals(m.defaultColor, "white");
 });
 Deno.test("a chassis missing from one document is not a mismatch", () => {
-  assertEquals(compareDocuments({ chassis: "" }, { chassis: "M900A0344862" }).chassisMismatch, false);
-  assertEquals(compareDocuments({ chassis: null }, { chassis: "M900A0344862" }).chassisMismatch, false);
+  assertEquals(compareDocuments({ chassis: "" }, { chassis: "M900A0300001" }).chassisMismatch, false);
+  assertEquals(compareDocuments({ chassis: null }, { chassis: "M900A0300001" }).chassisMismatch, false);
 });

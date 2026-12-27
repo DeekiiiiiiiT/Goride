@@ -425,7 +425,7 @@ app.get(`${BASE}/reconciled`, requirePermission('transactions.view'), async (c) 
 
 /**
  * Shadow-compare regression fixtures for the three known Expenses vs Toll Recon bugs.
- * Query: driverId (optional, defaults to Kenny screenshot driver).
+ * Query: driverId (optional, defaults to Keron screenshot driver).
  */
 app.get(`${BASE}/verify-parity`, requirePermission('transactions.view'), async (c) => {
   try {

@@ -525,7 +525,7 @@ const extractDriverName = (row: ParsedRow, schema: any = {}): string => {
     
     // 3. Clean and Normalize
     if (name) {
-        // Fix known issue: "CAS" suffix on names (e.g. RATTRAYCAS -> RATTRAY)
+        // Fix known issue: "CAS" suffix on names (e.g. ROWLANDCAS -> ROWLAND)
         // Only apply if name is uppercase (typical of raw Uber exports) to avoid false positives
         if (name === name.toUpperCase() && name.endsWith('CAS') && name.length > 5) {
              name = name.substring(0, name.length - 3).trim();

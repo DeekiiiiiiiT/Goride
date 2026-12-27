@@ -11,7 +11,7 @@ import {
 } from "./fuel_auto_approve.ts";
 import { runFuelPhotoReader, type PhotoReaderDeps } from "./fuel_photo_reader.ts";
 
-// Numbers from a real 5179KZ fill (30 Nov: J$500 · 2.328 L · 201,924 km); made-up ids.
+// Numbers from a real 5138KT fill (30 Nov: J$500 · 2.328 L · 201,924 km); made-up ids.
 const CAPTURE = "1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f";
 const STATION = "zz-station-verified";
 
@@ -56,7 +56,7 @@ const ctx = (over: Partial<CleanCheckContext> = {}): CleanCheckContext => ({
   ...over,
 });
 
-Deno.test("clean: Kenny's 30 Nov fill passes every check", () => {
+Deno.test("clean: Keron's 30 Nov fill passes every check", () => {
   assertEquals(cleanFillProblems(readFill(), ctx()), []);
 });
 
@@ -229,7 +229,7 @@ Deno.test("auto: the claim stamp alone does not count as an edit", async () => {
   assertEquals("reviewClaim" in store["zz-fill-1"], false);
 });
 
-// 10 Dec: 5179KZ photo read as 20,252 km; the car's last fill was 202,199 km (a dropped digit).
+// 10 Dec: 5138KT photo read as 20,252 km; the car's last fill was 202,199 km (a dropped digit).
 Deno.test("odometer: a reading below the last fill is out of line, with a plain reason", () => {
   const hist: RecentFill[] = [{ date: "2026-12-08", amount: 2000, liters: 9.4, odometer: 202199 }];
   const r = odometerOutOfLine({ date: "2026-12-10", odometer: 20252 }, hist);

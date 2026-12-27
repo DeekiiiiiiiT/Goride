@@ -41,7 +41,7 @@ BRAND IDENTITY:
 - Shapes: cards 16px corner radius, buttons 12px, photo tiles 12px, chips fully rounded, inputs 12px.
 - Typography: Inter throughout. Page title 30px/600. Card title 18px/600. Body 14px. Helper text 13px. Small labels 11px/500 with slight letter spacing. The approved total is 32px/600.
 - Money and mileage use tabular figures: "J$19,300.00", "J$6,800.00", "201,480 km".
-- The car plate is always in a small grey rounded box in the mono face: "5179KZ".
+- The car plate is always in a small grey rounded box in the mono face: "5138KT".
 - Dates and times in plain words: "Mon 14 Dec", "Tue 15 Dec · 10:42 AM", "Fri 18 Dec". Never "2026-12-14", never codes, ids or work order numbers.
 - Work order step chips (small, fully rounded, icon + words, never colour alone):
   - "Sent by the fleet" — blue, a paper-plane icon
@@ -72,7 +72,7 @@ BRAND IDENTITY:
   - Green strip: emerald on #ecfdf5, no border, a tick in a circle, one bold line.
 - No gradients, glassmorphism or 3D. No AI badges, no sparkles, no confidence percentages. The driver never types a price, except "I paid a different amount" on the final bill.
 - Sample data (the same driver, car, shop and work order throughout):
-  - Driver Kenny Gregory Rattray. Car Toyota Roomy 2018, plate 5179KZ, last reading 200,932 km on Thu 26 Nov 2026.
+  - Driver Keron Gabriel Rowland. Car Toyota Roomy 2018, plate 5138KT, last reading 200,932 km on Thu 26 Nov 2026.
   - Work order sent by the fleet on Mon 14 Dec 2026. Shop named by the fleet: Whol-Hearted Car Service Ltd, Kingston.
   - Jobs on the work order: Engine oil and filter (Overdue — maker's book) · Front brake pads (Due in about 600 km) · Air filter (At this service) · Full inspection.
   - Fleet's note to the mechanic: "Please check the rear — the driver says it knocks over bumps."
@@ -107,12 +107,12 @@ Draw the My car kit screen tall enough to show everything, no inner scrolling.
   - Secondary full-width button with a camera icon: "Scan service papers".
   - A muted helper line directly under it: "A repair that couldn't wait? Photograph the bill."
   - Secondary full-width button: "Report a car problem".
-- Under the card, the car kit exactly as it is today: the "← Back to Vehicle" link, "My car kit" in 26px and the plate box "5179KZ"; a white card with an 80px progress ring "10/10" and the line "All kit items are in the car"; a soft grey row with a green verified icon and "Weekly check-in completed 26 Nov 2026"; a card headed "REQUIRED INVENTORY" with "10/10 present" in emerald and two item rows ("Spare tire" and "Jack", each with a green "In the car" pill and a red plain "Report a problem" action); a full-width white button with a plus icon "Report something else"; a centred footer line "Need depot assistance? Call Fleet Support 24/7".
+- Under the card, the car kit exactly as it is today: the "← Back to Vehicle" link, "My car kit" in 26px and the plate box "5138KT"; a white card with an 80px progress ring "10/10" and the line "All kit items are in the car"; a soft grey row with a green verified icon and "Weekly check-in completed 26 Nov 2026"; a card headed "REQUIRED INVENTORY" with "10/10 present" in emerald and two item rows ("Spare tire" and "Jack", each with a green "In the car" pill and a red plain "Report a problem" action); a full-width white button with a plus icon "Report something else"; a centred footer line "Need depot assistance? Call Fleet Support 24/7".
 - KEPT: everything the screen shows today. CHANGED: "Scan service papers" is now a secondary button and its helper line is new words. ADDED: the work order card.
 
 SCREEN 2: WORK ORDER — BEFORE THE SHOP (NEW)
-Same Roam Driver app frame and style. Driver Kenny Gregory Rattray, car Toyota Roomy · 5179KZ. Phone, 390px, tall enough to show everything, no inner scrolling.
-- Page header: back arrow, title "Work order", the plate box "5179KZ" beside the title, muted line "Sent by the fleet · Mon 14 Dec". Blue chip "Sent by the fleet" under the line.
+Same Roam Driver app frame and style. Driver Keron Gabriel Rowland, car Toyota Roomy · 5138KT. Phone, 390px, tall enough to show everything, no inner scrolling.
+- Page header: back arrow, title "Work order", the plate box "5138KT" beside the title, muted line "Sent by the fleet · Mon 14 Dec". Blue chip "Sent by the fleet" under the line.
 - Card "SHOW THE MECHANIC" (small uppercase label), holding the job rows:
   - oil-drop icon · "Engine oil and filter" · muted "Overdue — maker's book" · red chip "Overdue".
   - brake icon · "Front brake pads" · muted "Due in about 600 km" · amber chip "Soon".
@@ -128,8 +128,8 @@ Same Roam Driver app frame and style. Driver Kenny Gregory Rattray, car Toyota R
 
 
 SCREEN 3: WORK ORDER — AT THE SHOP
-Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Kenny Gregory Rattray, car Toyota Roomy · 5179KZ. Phone, 390px, tall enough to show everything, no inner scrolling.
-- Page header: back arrow, title "Work order", the plate box "5179KZ", muted line "At the shop since 9:10 AM". Amber chip "At the shop" with a wrench icon.
+Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Keron Gabriel Rowland, car Toyota Roomy · 5138KT. Phone, 390px, tall enough to show everything, no inner scrolling.
+- Page header: back arrow, title "Work order", the plate box "5138KT", muted line "At the shop since 9:10 AM". Amber chip "At the shop" with a wrench icon.
 - A thin progress line across the top of the content in mint, about one third filled, with four tiny labels under it: "At the shop" (bold), "Prices", "Approved", "Done".
 - Card "SHOW THE MECHANIC" with the same four rows: "Engine oil and filter" (red "Overdue"), "Front brake pads" (amber "Soon"), "Air filter" (grey "At this service"), and the blue-tinted "Full inspection" row with "Ask the mechanic to check the whole car and price anything he finds."
 - Card "NOTE FOR THE MECHANIC": "Please check the rear — the driver says it knocks over bumps."
@@ -137,8 +137,8 @@ Same Roam Driver app frame, colours, cards and style as the earlier screens in t
 - Primary emerald button at the bottom with a camera icon: "Scan the shop's prices".
 
 SCREEN 4: SCAN THE SHOP'S PRICES — TWO PAGES READY
-Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Kenny Gregory Rattray, car Toyota Roomy · 5179KZ. Phone, 390px, tall enough to show everything, no inner scrolling.
-- Page header: back arrow, title "Scan the shop's prices", the plate box "5179KZ", muted line "Photograph the quote before any work starts."
+Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Keron Gabriel Rowland, car Toyota Roomy · 5138KT. Phone, 390px, tall enough to show everything, no inner scrolling.
+- Page header: back arrow, title "Scan the shop's prices", the plate box "5138KT", muted line "Photograph the quote before any work starts."
 - Page tile 1: a photo of a printed quote on white paper headed "Whol-Hearted Car Service Ltd — ESTIMATE", the dark pill "1" top-left, buttons "Retake" (secondary) and "Remove" (red) in the tile's bottom row.
 - Page tile 2: a photo of a handwritten inspection sheet, the pill "2", the same two buttons. Under this tile, inside the tile, an amber strip: "This page looks blurry — retake it?" and on this tile the "Retake" button is solid emerald with white text instead of secondary.
 - Dashed empty tile, full width: camera icon, "＋ Take a photo of another page".
@@ -147,8 +147,8 @@ Same Roam Driver app frame, colours, cards and style as the earlier screens in t
 - Primary emerald button at the bottom with a paper-plane icon: "Send to the fleet".
 
 SCREEN 5: WAITING FOR THE FLEET
-Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Kenny Gregory Rattray, car Toyota Roomy · 5179KZ. Phone, 390px, tall enough to show everything, no inner scrolling.
-- Page header: back arrow, title "Work order", the plate box "5179KZ", muted line "Prices sent · Tue 15 Dec · 10:42 AM". Amber chip "Waiting for the fleet" with an hourglass icon.
+Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Keron Gabriel Rowland, car Toyota Roomy · 5138KT. Phone, 390px, tall enough to show everything, no inner scrolling.
+- Page header: back arrow, title "Work order", the plate box "5138KT", muted line "Prices sent · Tue 15 Dec · 10:42 AM". Amber chip "Waiting for the fleet" with an hourglass icon.
 - The mint progress line about half filled, labels "At the shop", "Prices" (bold), "Approved", "Done".
 - A large calm centre block: a soft amber circle with an hourglass icon, the bold line "The fleet is looking at the prices", and the muted line "You'll get a message here as soon as they answer. It usually takes a few minutes."
 - A soft warning strip under it: "Ask the shop to wait. Don't start any work yet."
@@ -157,8 +157,8 @@ Same Roam Driver app frame, colours, cards and style as the earlier screens in t
 - No primary button on this screen.
 
 SCREEN 6: APPROVED — TELL THE SHOP (DRIVER PAYS, FLEET PAYS BACK)
-Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Kenny Gregory Rattray, car Toyota Roomy · 5179KZ. Phone, 390px, tall enough to show everything, no inner scrolling.
-- Page header: back arrow, title "Work order", the plate box "5179KZ", muted line "Answered · Tue 15 Dec · 11:05 AM". Green chip "Approved" with a tick.
+Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Keron Gabriel Rowland, car Toyota Roomy · 5138KT. Phone, 390px, tall enough to show everything, no inner scrolling.
+- Page header: back arrow, title "Work order", the plate box "5138KT", muted line "Answered · Tue 15 Dec · 11:05 AM". Green chip "Approved" with a tick.
 - The mint progress line three quarters filled, labels "At the shop", "Prices", "Approved" (bold), "Done".
 - Green strip at the top: "The fleet approved the work".
 - Card "DO THESE" (small uppercase label) with approved lines, each a green tick in a mint tile, the job name and the amount right-aligned:
@@ -174,8 +174,8 @@ Same Roam Driver app frame, colours, cards and style as the earlier screens in t
 - Primary emerald button at the bottom: "Work is done — scan the final bill".
 
 SCREEN 7: APPROVED — MONEY IS COMING TO YOU
-Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Kenny Gregory Rattray, car Toyota Roomy · 5179KZ. Phone, 390px, tall enough to show everything, no inner scrolling.
-- Page header: back arrow, title "Work order", the plate box "5179KZ", muted line "Answered · Tue 15 Dec · 11:05 AM". Green chip "Approved".
+Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Keron Gabriel Rowland, car Toyota Roomy · 5138KT. Phone, 390px, tall enough to show everything, no inner scrolling.
+- Page header: back arrow, title "Work order", the plate box "5138KT", muted line "Answered · Tue 15 Dec · 11:05 AM". Green chip "Approved".
 - Green strip: "The fleet approved the work".
 - A big centred money block on a white card: a wallet icon in a mint circle, the small label "COMING TO YOU", the amount "J$19,300.00" in 32px/600, and the muted line "Sent to your bank by the fleet · Tue 15 Dec · 11:20 AM".
 - A muted helper under the block: "When it's in your account, tap Money received, then pay the shop."
@@ -184,8 +184,8 @@ Same Roam Driver app frame, colours, cards and style as the earlier screens in t
 - Two buttons at the bottom, stacked: primary emerald "Money received", secondary "Not received yet".
 
 SCREEN 8: SCAN THE FINAL BILL
-Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Kenny Gregory Rattray, car Toyota Roomy · 5179KZ. Phone, 390px, tall enough to show everything, no inner scrolling.
-- Page header: back arrow, title "Scan the final bill", the plate box "5179KZ", muted line "Work order from Mon 14 Dec · Approved J$19,300.00".
+Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Keron Gabriel Rowland, car Toyota Roomy · 5138KT. Phone, 390px, tall enough to show everything, no inner scrolling.
+- Page header: back arrow, title "Scan the final bill", the plate box "5138KT", muted line "Work order from Mon 14 Dec · Approved J$19,300.00".
 - Page tile 1: a photo of a printed invoice headed "Whol-Hearted Car Service Ltd — INVOICE", the pill "1", "Retake" (secondary) and "Remove" (red).
 - Dashed empty tile: camera icon, "＋ Take a photo of another page".
 - A second dashed tile: speedometer icon, "Photo of the mileage", muted helper "The number on the dashboard. It keeps the service history right."
@@ -195,8 +195,8 @@ Same Roam Driver app frame, colours, cards and style as the earlier screens in t
 - Primary emerald button at the bottom with a paper-plane icon: "Send to the fleet".
 
 SCREEN 9: WORK ORDER DONE
-Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Kenny Gregory Rattray, car Toyota Roomy · 5179KZ. Phone, 390px, tall enough to show everything, no inner scrolling.
-- Page header: back arrow, title "Work order", the plate box "5179KZ", muted line "Done · Tue 15 Dec". Green chip "Done" with a double tick.
+Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Keron Gabriel Rowland, car Toyota Roomy · 5138KT. Phone, 390px, tall enough to show everything, no inner scrolling.
+- Page header: back arrow, title "Work order", the plate box "5138KT", muted line "Done · Tue 15 Dec". Green chip "Done" with a double tick.
 - The mint progress line fully filled, all four labels with small ticks: "At the shop", "Prices", "Approved", "Done".
 - A calm centre block: a mint circle with a large tick, bold "Logged by the fleet", muted "Thanks — the car's service history is up to date."
 - Card "WHAT WAS DONE": six compact rows with small green ticks ("Engine oil 5W-30 (4 L)", "Oil filter", "Front brake pads", "Air filter", "Wiper blades (pair)", "Labour") and "Total J$19,300.00" under a divider. Muted line "Mileage 201,480 km".
@@ -204,8 +204,8 @@ Same Roam Driver app frame, colours, cards and style as the earlier screens in t
 - Primary emerald button at the bottom: "Back to my car kit".
 
 SCREEN 10: WORK ORDER CANCELLED BY THE FLEET
-Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Kenny Gregory Rattray, car Toyota Roomy · 5179KZ. Phone, 390px, tall enough to show everything, no inner scrolling.
-- Page header: back arrow, title "Work order", the plate box "5179KZ", muted line "Cancelled · Tue 15 Dec · 11:05 AM". Red chip "Cancelled by the fleet".
+Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Keron Gabriel Rowland, car Toyota Roomy · 5138KT. Phone, 390px, tall enough to show everything, no inner scrolling.
+- Page header: back arrow, title "Work order", the plate box "5138KT", muted line "Cancelled · Tue 15 Dec · 11:05 AM". Red chip "Cancelled by the fleet".
 - A calm centre block: a soft red circle with a block icon, bold "The fleet cancelled this work order", and the fleet's reason in a quote card: "We'll book the car at the dealer next week instead."
 - A soft warning strip: "Don't have any work done on this work order."
 - Card "WHAT IT WAS FOR": three compact rows "Engine oil and filter", "Front brake pads", "Air filter", and "+ Full inspection".

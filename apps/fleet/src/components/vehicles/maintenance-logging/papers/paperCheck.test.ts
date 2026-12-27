@@ -151,35 +151,35 @@ describe("Pay-back rows", () => {
 
 describe("Which car is this for?", () => {
   const cars = [
-    { id: "A", plate: "5179KZ", name: "Toyota Roomy 2018", driverName: "Kenny" },
-    { id: "B", plate: "5404LK", name: "Toyota C-HR 2019", driverName: "Anthony" },
+    { id: "A", plate: "5138KT", name: "Toyota Roomy 2018", driverName: "Keron" },
+    { id: "B", plate: "5462LB", name: "Toyota C-HR 2019", driverName: "Anthony" },
   ];
   const twoCar = detail(
     { vehicle_id: null },
     {
-      plates: ["5179KZ", "5404 LK"],
+      plates: ["5138KT", "5462 LB"],
       cars,
       lines: [
-        { id: "l1", line_no: 1, kind: "part", raw_text: "BATTERY", amount: 11500, plate: "5179KZ" },
-        { id: "l2", line_no: 2, kind: "part", raw_text: "BRAKE PADS FRONT", amount: 2500, plate: "5404LK" },
+        { id: "l1", line_no: 1, kind: "part", raw_text: "BATTERY", amount: 11500, plate: "5138KT" },
+        { id: "l2", line_no: 2, kind: "part", raw_text: "BRAKE PADS FRONT", amount: 2500, plate: "5462LB" },
         { id: "l3", line_no: 3, kind: "labour", raw_text: "LABOUR", amount: 500, plate: null },
       ],
     },
   );
 
   it("picks the car whose plate is on the paper, and says what the paper says", () => {
-    expect(startingCar({ ...twoCar, plates: ["5179 KZ"] })).toBe("A");
-    expect(paperSaysLine(["5179KZ"])).toBe("The paper says 5179KZ.");
-    expect(paperSaysLine(["5179KZ", "5404LK"])).toBe("The paper says two cars.");
+    expect(startingCar({ ...twoCar, plates: ["5138 KT"] })).toBe("A");
+    expect(paperSaysLine(["5138KT"])).toBe("The paper says 5138KT.");
+    expect(paperSaysLine(["5138KT", "5462LB"])).toBe("The paper says two cars.");
     expect(unknownPlate(["9999XX"], cars)).toBe("9999XX");
     expect(filterCars(cars, "c-hr").map((c) => c.id)).toEqual(["B"]);
-    expect(filterCars(cars, "5179 kz").map((c) => c.id)).toEqual(["A"]);
+    expect(filterCars(cars, "5138 kt").map((c) => c.id)).toEqual(["A"]);
   });
 
   it("groups the lines by plate; a line with no plate goes with the first car", () => {
     expect(splitDraft(twoCar)).toEqual([
-      { plate: "5179KZ", vehicleId: "A", lineIds: ["l1", "l3"] },
-      { plate: "5404 LK", vehicleId: "B", lineIds: ["l2"] },
+      { plate: "5138KT", vehicleId: "A", lineIds: ["l1", "l3"] },
+      { plate: "5462 LB", vehicleId: "B", lineIds: ["l2"] },
     ]);
   });
 

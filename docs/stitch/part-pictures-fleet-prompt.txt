@@ -32,7 +32,7 @@ BRAND IDENTITY:
 - Never on any screen: chassis codes, engine codes, "OEM", "interchange", "fitment", "AI sparkles", percentages, prices, J$, shops, stock.
 - Every overlay is in-app: a centred white card over the page dimmed 40%, 24px radius. Never a browser pop-up.
 - Sample data (real, from Roam's database):
-  - Car: "Toyota Roomy · 2019 · 5179KZ".
+  - Car: "Toyota Roomy · 2019 · 5138KT".
   - Front brake pads — give the store 04465-B1190 (Verified, genuine Toyota, set of 4 pads). Photo: four grey brake pads on steel backing plates with small metal wear clips. Other numbers stores may use: Daihatsu 04465-B1320, NiBK PN5562, SB BP25562, Brembo P 16 013, Akebono AN-754WK. Also fits 33 other cars.
   - Front brake calipers — Right front 47730-B1021, Left front 47750-B1021 (both Verified). Photo: a cast-iron caliper body with a silver piston boot and two slide pins (left one mirrored).
   - Handbrake cables — Front cable (cable 1) 46410-B1011, Rear cable 2 46420-B1090, Rear cable 3 46430-B1090 (all Verified). Photo of the front cable: a long black-sheathed steel cable with metal end fittings, coiled loosely. No photo yet for the two rear cables.
@@ -49,7 +49,7 @@ DESIGN PRINCIPLES (only what changes the drawing):
 
 SCREEN 1: FRONT BRAKE PADS — THE ANSWER, WITH A PHOTO
 Same Roam Fleet app frame. Draw tall enough to show everything, no inner scrolling.
-- Header: back arrow "Back to Brakes", title "Front brake pads", muted "for your Toyota Roomy 2019 · 5179KZ".
+- Header: back arrow "Back to Brakes", title "Front brake pads", muted "for your Toyota Roomy 2019 · 5138KT".
 - One big part card:
   - Left column: the picture tile with the realistic photo of four grey brake pads on steel backing plates; under it the caption "Picture made by AI from the maker's diagram — the real part may look different."; under that the tiny car drawing with both front wheels highlighted and the label "Both front wheels".
   - Right column: title "Front brake pads" (20px) with the green "Verified" pill and a muted line "Genuine Toyota part · set of 4 pads".
@@ -69,16 +69,16 @@ END OF FIRST PASTE
 
 
 SCREEN 3: FRONT BRAKE CALIPERS — TWO ANSWERS, EACH WITH A PHOTO
-Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Car "Toyota Roomy · 2019 · 5179KZ". Draw tall enough to show everything, no inner scrolling.
-- Header: back arrow "Back to Brakes", title "Front brake calipers", muted "for your Toyota Roomy 2019 · 5179KZ".
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Car "Toyota Roomy · 2019 · 5138KT". Draw tall enough to show everything, no inner scrolling.
+- Header: back arrow "Back to Brakes", title "Front brake calipers", muted "for your Toyota Roomy 2019 · 5138KT".
 - Muted line on top: "Your Roomy has two — one for each front wheel."
 - Two side-by-side part cards. Each card: the picture tile on top with a realistic photo of a cast-iron caliper body with a silver piston boot (the left one mirrored), the caption under it, the tiny car drawing highlighting one wheel, then the name with the green "Verified" pill, the number box and primary "Copy number":
   - "Right front" · 47730-B1021
   - "Left front" · 47750-B1021
 
 SCREEN 4: HANDBRAKE CABLES — ONE PHOTO, TWO DRAWINGS
-Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Car "Toyota Roomy · 2019 · 5179KZ". Draw tall enough to show everything, no inner scrolling.
-- Header: back arrow "Back to Brakes", title "Handbrake cables", muted "for your Toyota Roomy 2019 · 5179KZ".
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Car "Toyota Roomy · 2019 · 5138KT". Draw tall enough to show everything, no inner scrolling.
+- Header: back arrow "Back to Brakes", title "Handbrake cables", muted "for your Toyota Roomy 2019 · 5138KT".
 - A simple drawing of the cable path under the car (lever → front cable → two rear cables) and the muted line "Your Roomy has three handbrake cables."
 - Three part cards in a row. Each has its picture tile on top, then the name, the green "Verified" pill, the number in mono and primary "Copy number":
   - "Front cable (cable 1)" · 46410-B1011 — realistic photo of a long black-sheathed steel cable with metal end fittings, loosely coiled; caption under it.
@@ -86,18 +86,18 @@ Same Roam Fleet app frame, colours, cards and style as the earlier screens in th
   - "Rear cable 3" · 46430-B1090 — the simple flat line drawing of a cable; no caption.
 
 SCREEN 5: REAR BRAKE SHOES — VERIFIED WITH A PHOTO, OLDER NUMBER WITHOUT
-Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Car "Toyota Roomy · 2019 · 5179KZ". Draw tall enough to show everything, no inner scrolling.
-- Header: back arrow "Back to Brakes", title "Rear brake shoes", muted "for your Toyota Roomy 2019 · 5179KZ".
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Car "Toyota Roomy · 2019 · 5138KT". Draw tall enough to show everything, no inner scrolling.
+- Header: back arrow "Back to Brakes", title "Rear brake shoes", muted "for your Toyota Roomy 2019 · 5138KT".
 - First card (full answer card): picture tile with a realistic photo of a pair of curved steel brake shoes with dark friction lining and the caption; tiny car drawing with both rear wheels highlighted; "Rear brake shoes" with the green "Verified" pill; muted "Genuine Toyota part"; number box "04495-B2430" with primary "Copy number".
 - Under it, a lighter card: the simple flat line drawing of a brake shoe in a smaller tile (no caption), the amber "Check before buying" pill, "04495-B2400" in mono, a muted line "An older number some stores still use.", secondary "Copy number".
 
 SCREEN 6: FRONT BRAKE PADS — DARK MODE
-Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project, in DARK MODE (page #1c1c1e, cards #2a2a2d). Car "Toyota Roomy · 2019 · 5179KZ". Draw tall enough to show everything, no inner scrolling.
-- Exactly the content of the front brake pads answer: header "Front brake pads", muted "for your Toyota Roomy 2019 · 5179KZ"; the picture tile (soft dark tile #3a3a3d) with the realistic photo of four grey brake pads and the caption "Picture made by AI from the maker's diagram — the real part may look different." in muted #a1a1aa; "Both front wheels" car drawing; "Front brake pads" with the green "Verified" pill; "Give the store this number" box with "04465-B1190" and a white "Copy number" button; folded "Other numbers stores may use (5)"; "Also fits 33 other cars" with "See every car"; "Use in a service log".
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project, in DARK MODE (page #1c1c1e, cards #2a2a2d). Car "Toyota Roomy · 2019 · 5138KT". Draw tall enough to show everything, no inner scrolling.
+- Exactly the content of the front brake pads answer: header "Front brake pads", muted "for your Toyota Roomy 2019 · 5138KT"; the picture tile (soft dark tile #3a3a3d) with the realistic photo of four grey brake pads and the caption "Picture made by AI from the maker's diagram — the real part may look different." in muted #a1a1aa; "Both front wheels" car drawing; "Front brake pads" with the green "Verified" pill; "Give the store this number" box with "04465-B1190" and a white "Copy number" button; folded "Other numbers stores may use (5)"; "Also fits 33 other cars" with "See every car"; "Use in a service log".
 
 SCREEN 7: PHONE — FRONT BRAKE PADS (390px)
-Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project, on a 390px phone. Car "Toyota Roomy · 2019 · 5179KZ". Draw tall enough to show everything, no inner scrolling.
-- Header: back arrow, "Front brake pads", muted "Toyota Roomy 2019 · 5179KZ".
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project, on a 390px phone. Car "Toyota Roomy · 2019 · 5138KT". Draw tall enough to show everything, no inner scrolling.
+- Header: back arrow, "Front brake pads", muted "Toyota Roomy 2019 · 5138KT".
 - The picture tile full width at the top of the card (square), with the realistic photo of four grey brake pads; the caption under it.
 - Then "Front brake pads" with the green "Verified" pill, "Genuine Toyota part · set of 4 pads", the number box "04465-B1190" with a full-width primary "Copy number", the folded "Other numbers stores may use (5)" row, "Also fits 33 other cars" with a full-width secondary "See every car", and a full-width secondary "Use in a service log".
 

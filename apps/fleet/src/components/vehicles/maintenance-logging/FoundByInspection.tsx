@@ -206,7 +206,7 @@ export function FoundByInspectionSection({
   startOpen?: boolean;
   /** One car (Due items drawer); left out = every car (the hub's Not done yet tab, LC-11). */
   vehicleId?: string;
-  /** Every-car list: the car's name on each card ("Toyota Roomy · 5179KZ"). */
+  /** Every-car list: the car's name on each card ("Toyota Roomy · 5138KT"). */
   carLabel?: (vehicleId: string) => string | null;
   /** The car's last odometer reading (Done overlay: hint + "lower than last reading" check). */
   lastOdometer?: (vehicleId: string) => number | null;

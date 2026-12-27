@@ -4,7 +4,7 @@ import { computeWeeklyCashSettlement } from './cashSettlementCalc';
 import type { DriverMetrics, Trip } from '../types/data';
 
 /**
- * Kenny-style week: Uber statement cash + InDrive trip cash + bank settled.
+ * Keron-style week: Uber statement cash + InDrive trip cash + bank settled.
  * Cash risk must NOT include bank or inflate to gross trip amounts when statement cash exists.
  */
 describe('buildWeeklyCashRisk', () => {
@@ -14,7 +14,7 @@ describe('buildWeeklyCashRisk', () => {
   const metrics: DriverMetrics[] = [
     {
       id: 'dm1',
-      driverId: 'kenny',
+      driverId: 'keron',
       periodStart: '2026-06-29',
       periodEnd: '2026-07-05',
       cashCollected: 34051.85,
@@ -32,7 +32,7 @@ describe('buildWeeklyCashRisk', () => {
       amount: 500,
       cashCollected: 500,
       paymentMethod: 'Cash',
-      driverId: 'kenny',
+      driverId: 'keron',
     } as Trip,
     {
       id: 'i1',
@@ -42,7 +42,7 @@ describe('buildWeeklyCashRisk', () => {
       amount: 15350,
       paymentMethod: 'Cash',
       cashCollected: 15350,
-      driverId: 'kenny',
+      driverId: 'keron',
     } as Trip,
   ];
 
@@ -92,7 +92,7 @@ describe('buildWeeklyCashRisk', () => {
     const metricsNoBank: DriverMetrics[] = [
       {
         id: 'dm1',
-        driverId: 'kenny',
+        driverId: 'keron',
         periodStart: '2026-06-29',
         periodEnd: '2026-07-05',
         cashCollected: 34051.85,

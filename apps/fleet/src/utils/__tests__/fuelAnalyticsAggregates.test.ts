@@ -19,14 +19,14 @@ import type { Vehicle } from '../../types/vehicle';
 const vehicles: Vehicle[] = [
   {
     id: 'v1',
-    licensePlate: '5179KZ',
+    licensePlate: '5138KT',
     model: 'Corolla',
     status: 'Active',
     fuelSettings: { fuelType: 'Gasoline_87', efficiencyCity: 8, efficiencyHighway: 6, tankCapacity: 50 },
   } as Vehicle,
   {
     id: 'v2',
-    licensePlate: '1505LM',
+    licensePlate: '1482PA',
     model: 'Hilux',
     status: 'Active',
     fuelSettings: { fuelType: 'Diesel', efficiencyCity: 10, efficiencyHighway: 8, tankCapacity: 80 },
@@ -61,7 +61,7 @@ describe('fuelAnalyticsAggregates', () => {
     expect(v1.distanceKm).toBe(500);
     expect(v1.totalLiters).toBe(80);
     expect(v1.efficiencyKmL).toBeCloseTo(6.25);
-    expect(v1.label).toBe('5179KZ');
+    expect(v1.label).toBe('5138KT');
   });
 
   it('composition groups petrol vs diesel', () => {

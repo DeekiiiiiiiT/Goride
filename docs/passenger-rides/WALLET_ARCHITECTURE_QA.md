@@ -10,7 +10,7 @@ Companion to [`MONEY_LEDGER_RULES.md`](MONEY_LEDGER_RULES.md).
 | Fleet Start Trip only | Fleet Settlement / analytics only; Roam wallets $0 |
 | `manual_start_trip_enabled=false` | Start Trip hidden |
 | Fleet expenses / fuel | Still works; visible under Fleet Settlement |
-| Kenny historical week | Fleet periods match Trip Analytics; Roam wallet not backfilled |
+| Keron historical week | Fleet periods match Trip Analytics; Roam wallet not backfilled |
 | Fee 0% (prod default) | Balances unchanged vs pre-deploy |
 | Fee > 0 staging (`ROAM_PLATFORM_FEE_BPS` or dispatch setting) | `platform_fee_minor` set; `driver_net` reduced; tips excluded from fee base |
 
@@ -27,7 +27,7 @@ Companion to [`MONEY_LEDGER_RULES.md`](MONEY_LEDGER_RULES.md).
 
 1. Apply migration `20260726120000_wallet_architecture_layers.sql`.
 2. Redeploy `rides` + `_fleet-server` edge functions.
-3. Rebuild Kenny periods per [`FLEET_PERIOD_REBUILD.md`](FLEET_PERIOD_REBUILD.md).
+3. Rebuild Keron periods per [`FLEET_PERIOD_REBUILD.md`](FLEET_PERIOD_REBUILD.md).
 4. Pilot `fleet_org_payout_enabled` on one org before global.
 5. Set real Roam fee bps when product ready.
 6. After App Store: set `manual_start_trip_enabled=false` per fleet drivers / org policy.

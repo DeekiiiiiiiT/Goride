@@ -13,7 +13,7 @@ describe('tripPhysicalCash', () => {
   });
 
   it('does not invent fare when Cash trip has explicit cashCollected 0', () => {
-    // Kenny Jan 19 pattern — Uber Cash + cashCollected: 0 must not use amount.
+    // Keron Jan 19 pattern — Uber Cash + cashCollected: 0 must not use amount.
     expect(
       getTripPhysicalCashCollected({
         platform: 'Uber',

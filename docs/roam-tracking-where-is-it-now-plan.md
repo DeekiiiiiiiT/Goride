@@ -77,7 +77,7 @@ Stitch export: `Downloads/stitch_roam_fleet_live_vehicle_location` (5 screens). 
 
 ## Done-tests (written first, all must pass)
 
-1. **Online car:** the test phone on 5404LK, phone on. The card shows Online, and the marker is within 100 m of where the phone really is.
+1. **Online car:** the test phone on 5462LB, phone on. The card shows Online, and the marker is within 100 m of where the phone really is.
 2. **Last seen:** phone off for 20 minutes. The card shows amber "Last seen 20 min ago" at the last spot.
 3. **Other company:** a server test with two companies. Company B's tracker never appears in company A's answer.
 4. **No tracker:** the card shows "No tracker on this vehicle"; Add a tracker opens Profile.
@@ -85,7 +85,7 @@ Stitch export: `Downloads/stitch_roam_fleet_live_vehicle_location` (5 screens). 
 6. **Server down:** with the tracking server address wrong, the card shows "Tracking server isn't answering" and the rest of the page works.
 7. **No secret:** "Tracking isn't set up yet" (503), nothing breaks.
 8. **Maths:** knots → km/h, and Online / Last seen / Offline cut-offs (unit tests).
-9. **List:** the vehicles list shows the green dot on 5404LK and nothing on cars without a tracker.
+9. **List:** the vehicles list shows the green dot on 5462LB and nothing on cars without a tracker.
 10. **Cost:** ten page opens in 30 seconds make one call to the tracking server (server log).
 
 ## Order
