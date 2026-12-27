@@ -77,7 +77,7 @@ function tokenSubsetScore(a: string, b: string): number {
   return 0;
 }
 
-function scoreVendorAgainstStation(vendorName: string, station: StationProfile): number {
+export function scoreVendorAgainstStation(vendorName: string, station: StationProfile): number {
   let score = Math.max(
     calculateSimilarity(vendorName, station.name || ''),
     calculateSimilarity(vendorName, station.brand || ''),

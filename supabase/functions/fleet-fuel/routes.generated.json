@@ -1,7 +1,7 @@
 {
   "slug": "fleet-fuel",
-  "generatedAt": "2026-12-27T00:31:20.816Z",
-  "routeCount": 169,
+  "generatedAt": "2026-12-27T14:04:58.240Z",
+  "routeCount": 170,
   "routes": [
     "DELETE ${BASE_PATH}/fuel-cards/:id",
     "DELETE ${BASE_PATH}/fuel-entries/:id",
@@ -114,6 +114,7 @@
     "POST ${BASE_PATH}/jaa-unmatched",
     "POST ${BASE_PATH}/jaa/adopt-statement",
     "POST ${BASE_PATH}/jaa/apply-matches",
+    "POST ${BASE_PATH}/jaa/choose-station",
     "POST ${BASE_PATH}/jaa/dismiss-statement",
     "POST ${BASE_PATH}/jaa/link-statement",
     "POST ${BASE_PATH}/jaa/request-driver-log",

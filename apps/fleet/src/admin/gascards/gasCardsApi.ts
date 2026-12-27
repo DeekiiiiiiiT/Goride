@@ -193,6 +193,8 @@ export type JaaAuto = {
   waitMinutes: number;
   running: boolean;
   nextAllowedAt: string | null;
+  /** Roam tries the newest failed update again by itself at this time. */
+  retryAt?: string | null;
   companyCode: string | null;
   check: null | {
     at: string | null; jaaBalance: number | null; jaaWarnAt: number | null; fleetsTotal: number; waiting: number; waitingCount: number;

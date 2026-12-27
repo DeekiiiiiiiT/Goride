@@ -100,6 +100,12 @@ export const FAIL_TEXT: Record<string, string> = {
   server_error: "Roam couldn't finish the update. Try again.",
 };
 
+/** Why an update failed; `retryAt` when Roam tries it again by itself. */
+export function failText(reason: string | null, retryAt?: string | null): string {
+  const text = FAIL_TEXT[reason ?? ''] ?? FAIL_TEXT.server_error;
+  return retryAt ? text.replace('Try again later.', `Roam tries again at ${timeOnly(retryAt)}.`) : text;
+}
+
 /** Why a line waits for staff. */
 export const HELD_TEXT: Record<string, string> = {
   refund: 'Money back from JAA',

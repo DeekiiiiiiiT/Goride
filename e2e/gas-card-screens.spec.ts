@@ -111,6 +111,24 @@ test("S2. A failed update warns on the page, keeps the last numbers, and can be 
   await expect(page.getByTestId("gc-failed")).toHaveCount(0);
 });
 
+test("S2b. A failed update Roam will try again says when, on the page, in History and on a phone", async ({}, ti) => {
+  await signIn(); await update();
+  site.jaa.breaks = { "Company Balance": "down" };
+  await update();
+  sql("update fleet.jaa_auto set retry_at = date_trunc('minute', now()) + interval '20 minutes' where id");
+  const words = /JAA's website isn't answering\. Roam tries again at \d+:\d\d [AP]M\./;
+  const page = await staff();
+  await expect(page.getByTestId("gc-failed")).toContainText(words);
+  await expect(page.getByTestId("gc-failed")).not.toContainText("Try again later");
+  await tab(page, "History");
+  await expect(page.getByTestId("gc-update-row").first()).toContainText(words);
+  await look(page, ti, "gc-admin-retry-history");
+  await page.setViewportSize({ width: 393, height: 852 });
+  await page.reload();
+  await expect(page.getByTestId("gc-update-row").first()).toContainText(words);
+  await look(page, ti, "gc-admin-retry-phone");
+});
+
 test("S3. JAA refuses the login: says so and asks for it again", async () => {
   await apiJson("/jaa-auto/login", { method: "PUT", body: { ...LOGIN, password: "wrong" } });
   await update();
