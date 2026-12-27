@@ -2,7 +2,7 @@
 
 ## Where we stopped
 
-- **START HERE (26 Dec 2026): slice 3 (ask a shop to hold a part) is built, screens and server, and tested on the test copy. Nothing is live or pushed.** Results: §16.12. Next: the owner tries it, then Roam Plug Admin ([plug-admin.md](plug-admin.md) §12). Going live follows §16.8.
+- **Slice 3, ask a shop to hold a part, is LIVE since 27 Dec 2026 (DeekiiiiiiiT/Goride#232), together with Roam Plug Admin ([plug-admin.md](plug-admin.md)).** Results: §16.12. No shop is approved on live yet, so nobody sees **Ask to hold**.
 
 - **Slice 1, "Find it in a shop", is LIVE since 24 Dec 2026 (DeekiiiiiiiT/Goride#209), together with Partners slice 11 (swaps and the 12-month clean-up).** Results in §13. No shop shows yet: live has no approved store with stock. When the first real store is ready: try Call, WhatsApp and "near me" on a real phone before its shop is checked.
 - **Slice 2, photos and results, is LIVE since 25 Dec 2026 (DeekiiiiiiiT/Goride#213).** Results and go-live notes in §15.11. No store is approved on live yet, so there are no photos to check.

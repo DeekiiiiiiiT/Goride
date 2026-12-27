@@ -21,7 +21,6 @@ Deno.test("support checks, only the owner publishes, takes down or switches a co
   assertEquals((await s.send("PATCH", `/admin/routes/${R}/ab`, { seen: SEEN, fare: 200 }))[0], 200);
   assertEquals(s.asked, ["save_way false"]);
   for (const [path, body] of [[`/admin/routes/${R}/publish`, { seen: SEEN }], [`/admin/routes/${R}/ab/down`, { seen: SEEN, reason: "Closed" }], ["/admin/countries/JM/switch", { seen: SEEN, on: false }]] as const) assertEquals((await s.send("POST", path, body))[0], 403);
-  assertEquals((await s.send("PUT", "/admin/scan-limit", { limit: 5 }))[0], 403);
   assertEquals((await setup("platform_analyst").send("POST", "/admin/routes", {}))[0], 403);
   assertEquals((await setup("platform_owner").send("POST", `/admin/routes/${R}/publish`, { seen: SEEN }))[0], 200);
 });

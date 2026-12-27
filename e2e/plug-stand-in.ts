@@ -6,7 +6,6 @@ const FLAGS = {
   'plug.garage': true,
   'plug.parts': true,
   'plug.map_it': true,
-  'plug.tolls': true,
   'plug.documents': true,
 };
 
