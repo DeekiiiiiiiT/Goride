@@ -159,7 +159,7 @@ test("a yes in the last seconds, on a phone whose clock is fast: Held for you, n
 
 test("signal lost with the page open: says so, and never 'no answer'; a new hold that can't load says try again", async ({ page }) => {
   only("phone"); const s = await shop(), c = await customer(); const id = await ask(c, s); await plug(page, c, `/me/holds/${id}`); await expect(state(page)).toContainText("Waiting"); await page.context().setOffline(true); await expect(btn(page, "No signal")).toBeVisible({ timeout: 20_000 }); await expect(state(page)).toContainText("Waiting");
-  await page.evaluate(() => { window.location.hash = "/me/holds/00000000-0000-4000-8000-000000000009"; }); await expect(page.getByText("Couldn't load your hold")).toBeVisible({ timeout: 20_000 }); await page.context().setOffline(false);
+  await page.evaluate(() => { window.location.hash = "/me/holds/00000000-0000-4000-8000-000000000009"; }); await expect(page.getByRole("heading", { name: "No signal" })).toBeVisible({ timeout: 20_000 }); await expect(btn(page, "Try again")).toBeVisible(); await expect(page.getByText("We couldn't find that hold")).toHaveCount(0); await page.context().setOffline(false);
 });
 
 test("Partners: a till an hour fast still shows the ask; Home's row comes and goes by itself", async ({ page }) => {

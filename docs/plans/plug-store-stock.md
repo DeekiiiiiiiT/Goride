@@ -2,7 +2,7 @@
 
 ## Where we stopped
 
-- **START HERE (26 Dec 2026): slice 3 (ask a shop to hold a part): the data and the server are built and tested on the test copy. Nothing is live or pushed.** Next: its 8 drawings (prompts written: `docs/stitch/plug-holds-roam-plug-prompt.txt` and `plug-holds-partners-prompt.txt`), then screens K1 to K5. What was built and decided: §16.11.
+- **START HERE (26 Dec 2026): slice 3 (ask a shop to hold a part) is built, screens and server, and tested on the test copy. Nothing is live or pushed.** Results: §16.12. Next: the owner tries it, then Roam Plug Admin ([plug-admin.md](plug-admin.md) §12). Going live follows §16.8.
 
 - **Slice 1, "Find it in a shop", is LIVE since 24 Dec 2026 (DeekiiiiiiiT/Goride#209), together with Partners slice 11 (swaps and the 12-month clean-up).** Results in §13. No shop shows yet: live has no approved store with stock. When the first real store is ready: try Call, WhatsApp and "near me" on a real phone before its shop is checked.
 - **Slice 2, photos and results, is LIVE since 25 Dec 2026 (DeekiiiiiiiT/Goride#213).** Results and go-live notes in §15.11. No store is approved on live yet, so there are no photos to check.
@@ -552,7 +552,7 @@ For test 3, the test copy's catalogue needs "catalytic converter" in it: add it 
 
 **Go-live, 25 Dec 2026 (morning, Jamaica time):** privacy page, database file, then the server and both sites. On live: 62 gas stations and 12 tolls as before; outsiders can't call the new functions or read the new tables; the open `/demand` call answers 404; staff and store calls ask for sign-in; the sites open without errors. Our own test search ("brake pads", from 24 Dec) was deleted the same day, on the owner's yes. The Enterprise website still runs its 28 Nov version plus the privacy page only. The Roam Plug phone app gets this only with its next store version.
 
-## 16. Slice 3: Ask the shop to hold it (planned 25 Dec 2026, fitted to the revamped Roam Plug and server built 26 Dec 2026; no screens yet, not live)
+## 16. Slice 3: Ask the shop to hold it (planned 25 Dec 2026, fitted to the revamped Roam Plug and built 26 Dec 2026, not live)
 
 **Goal:** a customer asks a shop to put a part aside, and knows the answer before driving there.
 
@@ -788,3 +788,32 @@ Files: `supabase/migrations/20261227032207_plug_hold_asks.sql`, `supabase/functi
 **Not tested yet:** everything marked P, T or D (no screens yet); 32 (the suspended mark comes with Roam Plug Admin); a real email or phone alert (the test copy sends none); 27 through the app; 31 with 100,000 parts.
 
 **When it goes live:** the database file first, then the server functions. Until it's in, "Download my data" would fail with the new server.
+
+### 16.12 Built: the screens (26 Dec 2026, test copy only)
+
+Roam Plug: `apps/plug/src/app/Holds.tsx` (K1 to K3), `src/live/holds.ts` (the rules), the button in `src/app/Shop.tsx`. Partners: `apps/partners/src/sheets/holdAsks.tsx` (K4, K5 and one ask opened), `src/shell/askBar.tsx` (the bar), `src/screens/holds.tsx`, `home.tsx` and `plug.tsx`. Looks: the owner's phone drawings. The three desktop drawings never came, so desktop follows the phone ones and the desktop look Partners has.
+
+**Decided while building**
+
+- The time to be there by is when the shop closes ("Held until 5 PM today"), not midnight when the hold ends.
+- An open Partners app asks the server every 30 seconds only while one of its shops can be asked, else every 5 minutes.
+- The list the shop gets has `askable`; a customer's hold has its shop's `country`, for the right money and phone rule.
+- Alerts about a hold can't be switched off in Alert settings: they answer something the person asked.
+- Parts turned off in Settings: no **Ask to hold**; My holds still works.
+- The shop's hours must close later the same day than they open. A shop open past midnight can't be asked after midnight.
+
+**Scenarios (§16.7): 33 of 35 pass.** Not run in full: 31 (tried with 10,000 parts and 10,000 asks, not 100,000 parts) and 32 (the suspended mark comes with Roam Plug Admin). A real email and a real phone alert can't be sent from the test copy.
+
+| Check | Result |
+|---|---|
+| Hold screens on a phone: `e2e/plugstock-holds.spec.ts` | 37 of 37 (s34 on its own, with `HOLDS_ALONE=1`) |
+| Hold screens on a small phone, tablet and desktop | 20 of 20 |
+| Hold server checks: `pnpm check:plug:holds --slot=b` | 66 of 66 |
+| Partners server checks, and two people at once | 1,105 of 1,105; all pass |
+| Hold database checks | all pass |
+| Roam Plug's other phone screens, repeated after the review | 72 of 72 |
+| Partners' Home, Holds, Sales and offline screens, repeated after the review | 121 of 121 |
+
+**The review found 9 faults, all fixed.** The main ones: a yes in the last seconds could show as "The shop didn't answer"; Ask to hold still showed with Parts turned off; a shop computer with a wrong clock hid asks; with two shops, an ask at the other one wasn't announced.
+
+**When running the checks:** the hold checks can't run from 11:30 PM to midnight in Jamaica, because asking stops 30 minutes before a shop closes.
