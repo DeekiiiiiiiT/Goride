@@ -80,6 +80,7 @@ export function registerGeoRoutes(app: Hono) {
     let query = geoDb()
       .from("boundaries")
       .select("pcode, admin_level, parent_pcode, name, slug, status, center_lat, center_lng, current_version_id")
+      .lt("admin_level", 4)
       .order("name", { ascending: true })
       .limit(2000);
     if (level != null && level !== "") query = query.eq("admin_level", Number(level));
