@@ -243,7 +243,6 @@ export function BankCardsPage({
               canEdit={canEdit}
               canRecord={canRecord}
               onOpenLine={setLineId}
-              onUpload={openUpload}
               refreshKey={refreshKey}
               onSelectingChange={setSelecting}
               onSuggested={setSuggested}
@@ -419,10 +418,10 @@ function FirstVisit({ canEdit, onAdd, onUpload }: { canEdit: boolean; onAdd: () 
         <Landmark className="h-7 w-7" />
       </span>
       <h2 className={cn('mt-4', bc.h2)} style={headingFont}>
-        See every payment in one place
+        See your fleet's bank payments in one place
       </h2>
       <p className={cn('mx-auto mt-2 max-w-[460px]', bc.text, bc.body)}>
-        {onPhone ? 'Roam sorts every payment for you.' : 'Add your bank account and business cards, then upload a statement. Roam sorts every payment for you.'}
+        {onPhone ? 'Roam keeps only the payments for your fleet.' : 'Add your bank account and business cards, then upload a statement. Roam keeps only the payments for your fleet, never the file.'}
       </p>
       {canEdit ? (
         <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">

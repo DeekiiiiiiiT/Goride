@@ -26,10 +26,8 @@ export type BankStatementLike = {
   accountId: string;
   periodFrom: string;
   periodTo: string;
-  openingBalance: number;
-  closingBalance: number;
-  /** Total of every line on this statement (any status). When given, the statement must tie. */
-  linesTotal?: number | null;
+  /** What the upload was off by when its lines were added up (0 = it adds up). */
+  offBy?: number | null;
 };
 
 export type CashFlowGroupKey = 'running' | 'equipment' | 'loans' | 'tax' | 'loanYou' | 'unsorted';
@@ -211,15 +209,10 @@ export function buildCashFlow(input: {
     missing.push({ from, to: until });
   }
 
-  // A statement ties when its opening balance plus all its lines equals its closing balance (FS-02).
+  // Whether a statement added up (opening + all its lines = closing) was worked out when it was
+  // uploaded: only the fleet's own lines are kept after that (FS-02).
   const untied = chains.flat()
-    .filter((s) => s.linesTotal != null)
-    .map((s) => ({
-      accountId: s.accountId,
-      periodFrom: s.periodFrom,
-      periodTo: s.periodTo,
-      off: r2(n(s.closingBalance) - n(s.openingBalance) - n(s.linesTotal)),
-    }))
+    .map((s) => ({ accountId: s.accountId, periodFrom: s.periodFrom, periodTo: s.periodTo, off: r2(n(s.offBy)) }))
     .filter((s) => Math.abs(s.off) > 0.01);
 
   const openingCash = keptCashOn(input.lines, booksStart, input.openingAtStart, addDays(from, -1));
