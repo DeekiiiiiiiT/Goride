@@ -2,7 +2,7 @@
 
 ## Where we stopped
 
-- **START HERE (26 Dec 2026): first draft. Nothing built.** The owner said yes to one admin for Roam Plug and Partners. Waiting on: the theme (§11). Then the drawing prompts are written, and the store stock slice 3 server work starts while the owner draws (§12).
+- **START HERE (26 Dec 2026): plan, Rev 2. Nothing built.** DSH's second opinion ([plug-admin-second-opinion.md](plug-admin-second-opinion.md)) is answered in §14, and this plan holds the changes. Waiting on: the theme (§11). Then the drawing prompts are written, and the store stock slice 3 server work starts while the owner draws (§12).
 - The apps are still being built. There are no real stores or customers, and nothing here waits for one.
 - Size: **Full** (sign-in, permissions, personal data).
 
@@ -42,14 +42,14 @@
 | 2 | Its server calls (`partners` `/admin/*`) check the role and the second sign-in step on every call | Kept as they are. The new calls use the same rule |
 | 3 | `explorer.profile` holds accounts. No screen lists them. Nothing can suspend one | People, and a suspended mark the server checks (§7) |
 | 4 | Seven switches exist (`platform_feature_flags`), and only an unused server call changes them. Six work; `plug.tolls` does nothing. Go, Help and Shops have none | Settings → Sections. Drop `plug.tolls`; add Go. **Help never gets a switch** |
-| 5 | The switches only hide pages in the app. The server still answers | The matching saves are refused too, with "Paused for now". What a person saved can still be read |
+| 5 | Switches are half enforced: the server refuses fuel fills, new places and adding a car. Papers and the rest only hide in the app | One list of which saves belong to which switch (§8), checked in one way |
 | 6 | Support WhatsApp and email are typed in the code (`Me.tsx`), and are placeholders | Kept in the database, per country, edited in Settings. A missing one hides its button |
 | 7 | People can turn news alerts on or off, but nothing sends news, except "Roam Plug is in {country}" | Messages |
-| 8 | `places.demand_search` keeps searches no shop could answer, for 12 months. Nothing reads it | Wanted |
+| 8 | `places.demand_search` keeps searches no shop could answer, for 12 months. Stores already see a cleaned version (`partners.plug_results`); Roam's staff see nothing | Wanted, built from the same cleaned words, never the raw ones |
 | 9 | Nine background jobs serve Plug and Partners. A failure shows nowhere | Health |
 | 10 | Two logs: `partners.admin_action` and `platform.admin_audit_log` (used by Fleet Admin, has a `product` column) | One Log page reads both. New actions go to `platform.admin_audit_log` with product `plug`. Fleet Admin's list leaves out only `enterprise` today, so `plug` is added to that rule (`fleet_admin_audit_page`) |
 | 11 | Only platform roles exist for Plug. A role kept on the login once locked people out of other Roam apps | Plug staff are rows in their own table, never a login role. The shared `platform.user_roles` isn't used: its rows are tied to the login, and its separation rule may refuse some mixes |
-| 12 | On the web, roamplug.app is a phone-layout app that finds its pages after a `#` | Admin is a separate part at `/admin`, loaded only there, with its own sign-in kept apart. It's never in the phone app |
+| 12 | roamplug.app finds its pages after a `#` and turns `/admin` into Nearby. Google and password emails come back to `/`, and signing out ends every session of the account | A split made before the app starts (§8, Sign-in). Admin is never in the phone app |
 
 ## 4. Who can do what
 
@@ -66,47 +66,50 @@
 
 - `platform_owner` and `superadmin` are Owners here. `platform_support` is Support, `platform_analyst` is Viewer. They're shown in Staff but changed only in Dominion.
 - Everyone needs the second sign-in step. The server checks both on every call.
-- The last Owner can't be removed, and nobody can change their own access.
+- The last Owner can't be removed, can't delete their account, and nobody can change their own access. The database checks this under one lock, so two Owners can't remove each other at once.
+- **One database function decides access:** `explorer.staff_access(user)`. An active platform role wins; if there is none, the active `explorer.staff` row counts. It never reads the role inside a login. It answers in the words the store calls already check (`platform_owner`, `platform_support`, `platform_analyst`), so a Viewer is refused everywhere. `partners.roam_role` calls it.
 
 ## 5. What's in
 
 **First build (P0):** sign-in, Overview, People, Businesses with everything Partners Admin does now, Wanted, Messages, Settings, Health, Staff, Log.
 **With store stock slice 3:** Holds.
-**Later:** Mechanics, Facilities and Online services as new kinds of business; messages sent at a set time; showing Wanted parts to stores; reviews; payments.
+**Later:** Mechanics, Facilities and Online services as new kinds of business; messages sent at a set time; reviews; payments.
 **Not doing:** seeing a person's car, fuel, papers or place; signing in as someone; editing a store's stock; an in-app support inbox (support is WhatsApp and email).
 
 ## 6. Rules
 
 1. **People shows only:** name, email, joined, last sign-in, state, how many places and reports they sent and how many were used, and any business they belong to. Never car, fuel, papers, saved places, searches or location.
-2. **Opening a person is logged:** who looked, whom, when. Searching needs 3 or more letters.
-3. **Suspending a person stops saving, sending, asking and alerts in Roam Plug.** They can still look around, download their data and delete their account. Other Roam apps and their business are untouched. A reason is needed, picked from a list, and they see it.
+2. **Looking is logged:** each search of People (who, the words, how many came back) and each person opened. A search needs 3 or more letters.
+3. **Suspending a person stops what they save and send with their account:** places, reports, saved items, vehicle, fuel, service, papers, asks. They can still look around, download their data, turn alerts off, take back what they sent and delete their account. Other Roam apps and their business are untouched. A reason is needed, picked from a list, and they see it. The two counts sent without a name (a shop was looked at, nobody had it) carry on: we don't know who sent them.
 4. **"Sign out everywhere" signs them out of every Roam app,** and the button's question says so.
 5. **Roam staff can't be suspended here.**
 6. **A message has** a title (60 letters), words (160), who gets it, and an optional page to open, picked from a list. No web addresses.
-7. **Who gets it:** everyone on Roam Plug in a country, or every open business. People who turned news off don't get it, and the count on screen leaves them out.
-8. **A message is sent to yourself first.** Only then can it go to everyone, after a question that shows the count. One a day for each group.
-9. **Sending is kept in a list and goes in small groups,** so a retry never sends twice. **Stop** ends what's left and takes it out of people's Alerts. It can't take back one already shown on a phone.
+7. **Who gets it:** everyone on Roam Plug in a country, or the owners and managers of every approved business. The list is fixed at the moment of sending. People who turned news off don't get it, and the count on screen leaves them out. A person gets it in Alerts, and on the phone if alerts are set up. A business gets it as a notice on its Partners Home and by email.
+8. **A message is sent to yourself first.** Changing it after that means testing again. Then it goes to everyone, after a question that shows the count. One a day for each group and country, held by the database.
+9. **Sending is kept in a list and goes in small groups,** so a retry never sends twice. **Stop** ends what's left and takes unread ones out of Alerts and Partners. It can't take back a phone alert or an email.
 10. **Turning a section off asks first,** needs a reason, and says what stops. Waiting fills on phones stay there and send later.
-11. **Wanted counts searches, never people,** and never says who. Typed words with an email or a long number in them are left out.
+11. **Wanted counts searches, never people.** It shows only parts Roam knows and words from the catalogue, by the same filter stores have. Anything else typed is never shown. The make and model show only when 5 or more searches asked for that part on that car; never the exact version. A part asked for less than 5 times says "fewer than 5".
 12. **A store's staff names, cost prices and customers are never shown.** Same as today.
 13. **Every change is logged** with who, what, when and why. The log can't be edited.
-14. **Two people on one item:** the second is told what was already decided.
+14. **Limits:** password emails 3 an hour for a person and 20 an hour for a staff member; invites 20 a day; tests 10 an hour.
+15. **Two people on one item:** the second is told what was already decided.
 
 ## 7. Data
 
-One migration, added to in safe order. All new tables: row security on, no direct access, server only.
+Added first, taken away later: the first migration only adds. Removing waits for a second one, once every app has stopped using the old way. All new tables: row security on, no direct access, server only.
 
 | Change | Detail |
 |---|---|
 | **New `explorer.staff`** | `user_id` (key), `access` (owner, support, viewer), `added_by`, `created_at`, `removed_at` |
-| **New `explorer.staff_invite`** | `email`, `access`, `token_hash`, `expires_at` (7 days), `accepted_at`, `cancelled_at`, `created_by`. One open invite per email |
-| `explorer.profile` | gains `suspended_at`, `suspended_by`, `suspended_reason`. All three or none |
-| **New `explorer.message`** | `title`, `body`, `link`, `audience` (people, businesses), `country`, `status` (draft, sending, sent, stopped), `created_by`, `tested_at`, `sent_at`, `request_key` (unique) |
-| **New `explorer.message_send`** | one row for each person and message (unique), `state`, `tries`. Emptied 30 days after sending; the totals stay on the message |
+| **New `explorer.staff_invite`** | `id`, `email`, `access`, `token_hash`, `expires_at` (7 days), `accepted_at`, `cancelled_at`, `created_by`. One open invite per email (unique index, small letters) |
+| `explorer.profile` | gains `suspended_at`, `suspended_by`, `suspended_reason` (all three or none), and `country`, saved when a signed-in person chooses one. Today's accounts get Jamaica, the only live country. The privacy page says so |
+| **New `explorer.message`** | `title`, `body`, `link`, `audience` (people, businesses), `country`, `status` (draft, sending, sent, stopped), `created_by`, `tested_print` (what was tested), `sent_on`, `total`, `sent`, `gave_up`, `request_key` (unique). One for each audience, country and day (unique) |
+| **New `explorer.message_send`** | one row for each person and message (unique), written when it's sent: `state`, `tries`, `next_try_at`, `taken_until`. Emptied after 30 days; the totals stay on the message |
+| `explorer.notification` | gains `message_id`, so Stop finds them |
 | **New `explorer.contact`** | `country` (key), `whatsapp`, `email`. WhatsApp follows the country's phone format |
-| `platform_feature_flags` | `plug.go` added; `plug.tolls` removed after the app stops reading it |
+| `platform_feature_flags` | `plug.go` added. `plug.tolls` goes in the second migration |
 | `explorer.app_setting` | unchanged; edited here instead of in Dominion |
-| **New job `plug-messages`** | every minute, does nothing when there's nothing to send. Added to `scripts/lib/testcopyJobs.mjs`, so the test copy never calls live |
+| **New job `plug-messages`** | every minute, does nothing when there's nothing to send. Takes up to 200 at a time with a lock, so two runs never take the same one; waits longer after each failure; gives up after 5. Several groups a run, so 50,000 people take about an hour at most. Made with `private.invoke_plug_messages()`, the way that keeps the test copy's jobs at home, and checked there |
 
 - Every list is paged by its last row, never by skipping rows. Counts come from the database.
 - Deleting an account also deletes its staff row, its sends and its invites. An Owner who is the last one can't delete theirs until there's another.
@@ -122,22 +125,27 @@ New calls live in the `explorer` function, under `/plug-admin/*`. The business c
 | `GET /people?q&state&after` · `GET /people/:id` | all | list; one person (logged) |
 | `POST /people/:id/suspend` · `/reopen` | support | `{ reason }` |
 | `POST /people/:id/password-email` · `/sign-out` | support | the email link goes back to Roam Plug |
-| `GET /wanted?days&after` · `GET /wanted/:id` | all | grouped by part, or by words; cars asked for; how often |
+| `GET /wanted?days&after` · `GET /wanted/:id` | all | grouped by part, or by known words; how often; make and model by rule 11 |
 | `GET/POST /messages` · `PUT /messages/:id` | all / owner | list, write, change a draft |
 | `POST /messages/:id/test` · `/send` · `/stop` | owner | rules 8 and 9. 409 `test_first`, `one_a_day` |
 | `GET /settings` · `PUT /settings/sections/:name` · `/contacts/:country` · `/scan-limit` | all / owner | – |
 | `GET /health` | all | each job's last run, emails and alerts that gave up, paper scans today against the limit |
 | `GET /staff` · `POST /staff/invite` · `PATCH/DELETE /staff/:id` · `DELETE /staff/invites/:id` | all / owner | – |
+| `POST /staff/accept` | the invited person | needs a sign-in whose confirmed email is the invited one, and the second step. The only call open to someone who isn't staff yet |
 | `GET /log?who&kind&days&after` | all | both logs as one list |
 
 - Every change carries a key, so a repeat does it once. Errors have a code and plain words.
-- The suspended check sits in the one place every signed-in `explorer` call passes, and refuses changes only: reading, download, delete my account and turning alerts off still work. It also covers logins let in by role. `POST /join`, the hold asks and the alert sender check it too.
-- Dominion's `/admin/scan-limit` calls and its button go once this is live.
+- **Suspended:** the check sits in `requireExplorer`, which Dominion's `/admin/*` and the jobs don't use. It refuses every change unless the call is on a short list that stays open (rule 3). A new call is refused until someone adds it, so none is forgotten. `POST /join` isn't refused: it answers that the person is suspended, and why. The alert sender skips them.
+- **Sign-in:** the page address is read before Roam Plug starts. `/admin` loads Admin, with its own saved sign-in and normal addresses with no `#`. Google, password and invite links come back to `/admin`. Signing out ends this browser's sign-in only, in Admin **and in Roam Plug, where it ends all of them today.**
+- **Switches:** Explore: none (looking is never refused) · Map it: new places, services on a place · Fuel: fills · Garage: vehicle, odometer, service · Papers: papers and their reminders · Parts: asks · Go: fare reports, suggested routes. Never behind a switch: name, consent, alert settings, saved items, place reports, taking back, deleting, download, delete my account.
+- **The Log has its own query:** `partners.admin_action`, and `platform.admin_audit_log` where the product is `plug`. Nothing from another app.
+- **Checking a shop** still puts it on the map when it's approved, as today. The writing moves into one function in `places`, with the same checks as Dominion's, so a place is only ever written one way.
+- Dominion's `/admin/scan-limit` calls stay until its button is gone from live, then go in the second round.
 - `partners.roamplug.app/admin` sends people to `roamplug.app/admin`. A store signed in there goes to its own Home.
 
 ## 9. Screens
 
-**Menu, desktop:** Overview · People · Businesses · Find stock · Not linked · Wanted · Messages · Health · Log · Staff · Settings.
+**Menu, desktop:** Overview · People · Businesses · Find stock · Not linked · Holds · Wanted · Messages · Health · Log · Staff · Settings. Holds shows once slice 3 is live.
 **Phone:** Overview, People, Businesses, Wanted, and **More** for the rest.
 Search at the top finds people, businesses and parts. A bell opens "Needs you".
 
@@ -147,12 +155,14 @@ Search at the top finds people, businesses and parts. A bell opens "Needs you".
 | **A2** | Set up the second step | Picture to scan, the code, **Turn on** |
 | **A3** | Enter your code | 6 boxes |
 | **A4** | No access | "This page is for Roam staff." **Use another account** · **Open Roam Plug** |
+| **A5** | Set a new password | From the email. New password, **Save** |
+| **A6** | Accept an invite | "You're invited as Support." **Accept**. Expired, cancelled, used, or for another email: each says so |
 | **B1** | Overview | **Needs you:** businesses to approve, shops to check, photos to check, parts not linked, anything unhealthy. Then people, new this week, businesses, parts in stock, top 3 wanted |
 | **C1** | People | Search; All, Suspended; name, email, joined, state |
 | **C2** | One person | Rule 1's facts. **Suspend** or **Reopen**; behind ⋯: Send password email, Sign out everywhere |
 | **C3** | Suspend (sheet) | Reasons: Fake places · Rude or harmful · Too many wrong reports · Asked us to. **Suspend** |
-| **D1** | Businesses | Waiting, Approved, Suspended, Closed, with counts; search; kind and area |
-| **D2** | Business: About | Details, staff count, sections. **Approve**, **Suspend**, **Reopen** |
+| **D1** | Businesses | Waiting, Approved, Suspended, Closed, with counts; search; kind and area. A closed one says when it will be deleted, or that deleting didn't finish |
+| **D2** | Business: About | Details, staff count, sections, the deleting date. **Approve**, **Suspend**, **Reopen**. **The tabs come from the sections the business has on:** Stock shows only for Auto parts. About, Shops, Photos and History are for every kind |
 | **D3** | Business: Shops | Each shop, its map pin, hours, whether it's on Roam Plug and takes asks |
 | **D4** | Business: Stock | In stock, low, out, not linked. **See its stock** |
 | **D5** | Business: Photos | Checked and refused photos |
@@ -160,16 +170,16 @@ Search at the top finds people, businesses and parts. A bell opens "Needs you".
 | **D7** | Approve, suspend or reopen (sheet) | What will happen, the reason, the button |
 | **D8** | Check a shop | Its pin on a map with stores within 60 metres. **Same shop**, **Different shop**, **Refuse** |
 | **D9** | Photos to check | Grid; tap to see big. **Good**, **Refuse**, and Select for many |
-| **D10** | Refuse (sheet) | The reasons as buttons |
+| **D10** | Refuse a shop or a photo (sheet) | The reasons as buttons, and for a shop also your own words. The store sees it |
 | **D11** | Find stock | By name or number, or by car. Part, shop, area, price, fresh |
-| **D12** | Filters (sheet, phone) | Area, new or used, genuine or not, in stock only |
+| **D12** | Filters (sheet, phone) | Area; new, used or rebuilt; genuine or not; in stock only |
 | **D13** | Not linked | Parts no car can find. **Link** |
 | **D14** | Link to a part | Pick the part, tick the matching items, **Link 4 items** |
 | **E1** | Holds *(with slice 3)* | Asked, yes, no, not answered, by shop. Shops with asking off. No customers |
 | **E2** | Turn asking on (sheet) *(with slice 3)* | What happened, **Turn on** |
-| **F1** | Wanted | 7, 30 or 90 days. Part or words, times asked, cars |
-| **F2** | One wanted part | Which cars, by week, **Find stock** |
-| **G1** | Messages | Drafts, sending, sent, stopped, with how many got it |
+| **F1** | Wanted | 7, 30 or 90 days. Part or words, times asked, make and model when enough asked (rule 11) |
+| **F2** | One wanted part | Makes and models, by week, **Find stock** |
+| **G1** | Messages | Drafts, sending, sent, stopped, with how many got it and how many couldn't. **Stop** while sending |
 | **G2** | Write a message | Who, title, words, page to open, and how it will look on a phone |
 | **G3** | Send (sheet) | "Send to 214 people?" after the test. **Send to me first**, then **Send** |
 | **H1** | Settings: Sections | A switch for each, with what it covers |
@@ -185,7 +195,7 @@ Search at the top finds people, businesses and parts. A bell opens "Needs you".
 | **K1** | More (phone) | The rest of the menu |
 | **S** | Shared states | Loading, nothing here, couldn't load, no match, offline, no longer staff |
 
-**Drawings: 41 on the phone, 39 on desktop** (no D12 or K1). E1 and E2 are drawn now, so the look matches.
+**Drawings: 43 on the phone, 41 on desktop** (no D12 or K1), the shared states counted as one. Partners also gets a notice card on Home, from parts it already has. E1 and E2 are drawn now, so the look matches.
 
 ### Removed, merged and why
 
@@ -207,25 +217,26 @@ P = phone, D = desktop, A = server checks. All on the test copy.
 | 2 | A customer, a store and a removed staff member open `/admin`: no access, and every call refused | P D A |
 | 3 | Without the second step, every call is refused | A |
 | 4 | Viewer opens every page; every change is refused by the server. Support can't message, set or add staff | D A |
-| 5 | Signing out of Admin leaves the same browser's Roam Plug signed in, and the other way round | D |
-| 6 | Suspend a person: saving, sending and alerts stop; looking, download and delete work; Roam Fleet still works; reopen | P D A |
+| 5 | Signing out of Admin leaves Roam Plug signed in, in the same browser and on another phone, and the other way round. Google, password email and invite each come back to the right side | P D |
+| 6 | Suspend a person: every save and send is refused, one by one from the list of calls; a waiting fill says why. Looking, download, alerts off, taking back and delete work after a reload. Roam Fleet, Partners and Dominion still work. Reopen | P D A |
 | 7 | No people call returns car, fuel, papers, place or saved items: checked field by field | A |
-| 8 | Opening a person writes one log line | A |
-| 9 | Everything Partners Admin does today, in the new screens: approve, suspend, reopen, check a shop, check photos, find stock, link | P D |
+| 8 | Searching People and opening a person each write one log line | A |
+| 9 | Everything Partners Admin does today, in the new screens, checked against a list made from the old code first: approve, suspend, reopen, check and refuse a shop, check photos, find stock (rebuilt too), link, deleting dates | P D |
 | 10 | Two staff decide the same shop, photo or business | A |
-| 11 | A message: test, send, one person has news off, one has two phones, one deletes their account halfway | P D A |
-| 12 | The sender stops halfway and starts again: nobody gets it twice. Stop works | A |
-| 13 | A second message the same day is refused | D A |
+| 11 | A message to people and one to businesses: test, change it (must test again), send. One has news off, one has two phones, one has no phone alerts, one deletes their account halfway, one joins halfway | P D A |
+| 12 | The sender stops halfway, and two run at once: nobody gets it twice. Stop in the middle of a group: nothing more goes, unread ones leave Alerts. 50,000 made-up people finish in time | A |
+| 13 | A second message the same day is refused, also when two are sent at the same moment. Every limit in rule 14 | D A |
 | 14 | Each section off and on: the page says "Paused for now", its saves are refused, a waiting fill survives. Help stays | P D A |
 | 15 | Support contacts change in the app without a new version; a missing one hides its button | P |
-| 16 | Wanted: a search with no shop appears; one with an email in it doesn't | D A |
+| 16 | Wanted: a known part appears; a name, address, plate or email never does; 4 searches show no car, 5 do | D A |
 | 17 | A failed job, a failed email and a full scan limit show on Health and Overview | D A |
-| 18 | Invite: accept, expired, cancelled, wrong account, used twice | P D A |
-| 19 | The last Owner can't be removed; nobody changes their own access | A |
-| 20 | The log shows old and new actions in one list, in order. Fleet Admin's log shows none of them | D A |
+| 18 | Invite: accept, expired, cancelled, wrong email, unconfirmed email, used twice, no second step | P D A |
+| 19 | The last Owner can't be removed or delete their account; two Owners remove each other at once; nobody changes their own access; someone removed or made Viewer is stopped at once, with their old sign-in still open | A |
+| 20 | The log shows old and new actions in order, and nothing from another app. Fleet Admin's log shows none of these | D A |
 | 21 | The old Partners Admin address opens the new one | D |
 | 22 | The phone app and roamplug.app download nothing of Admin | A |
-| 23 | Every page: loading, empty, couldn't load, no match, offline, Back, Refresh, light and dark, four sizes | P D |
+| 23 | During the switch-over: today's Dominion, Roam Plug and Partners all work with the new server | D A |
+| 24 | Every page: loading, empty, couldn't load, no match, offline, Back, Refresh, light and dark, four sizes | P D |
 
 ## 11. The look
 
@@ -252,7 +263,8 @@ P = phone, D = desktop, A = server checks. All on the test copy.
 | 7 | Admin C: Messages, Settings. The scan limit leaves Dominion | Claude |
 | 8 | Review, all scenarios, live on the owner's word | Claude |
 
-**Go-live order:** the migration, then `explorer` and `partners`, then Roam Plug's web, then Partners (the redirect), then Dominion. The privacy page first says that Roam's staff can see a name, email and account state.
+**Go-live, first round (only adds):** the privacy page, the migration, `explorer` and `partners`, Roam Plug's web, then Partners (the redirect) and Dominion (no scan limit).
+**Second round, once all of those have been live for a week:** remove the old scan-limit and switch calls, and `plug.tolls`.
 
 ## 13. Biggest risks
 
@@ -260,3 +272,33 @@ P = phone, D = desktop, A = server checks. All on the test copy.
 2. **A message to everyone can't be fully taken back.** Hence test first, one a day, owner only.
 3. **`explorer` also serves Dominion.** The suspended check must not touch its `/admin/*` calls.
 4. **Every deploy sends all server functions.** Go live when no other session has server work waiting.
+
+## 14. The second opinion, answered (DSH, 26 Dec 2026)
+
+21 findings, checked against the code. 15 taken as written, 6 in part, none refused.
+
+| # | Finding | Answer |
+|---|---|---|
+| M1 | Sign-ins can't stay apart | Taken: §8 Sign-in. It also fixes Roam Plug, where signing out ends every phone's session |
+| M2 | The suspended check would lock out reading and deleting | In part. It stays in `requireExplorer` but only refuses changes, with a short open list. Adding it call by call, as suggested, would miss the next new call |
+| M3 | Two sends carry no name | Taken: rule 3 says so |
+| M4 | A Viewer could slip past the store checks | Taken: one function decides, §4 |
+| M5 | No way to accept an invite | Taken: A6, `/staff/accept` |
+| M6 | The last Owner could delete their account | Taken: §4 |
+| M7 | Wanted shows raw words and tiny counts | In part. Known words only, and no car under 5. A known part with a small count stays, as "fewer than 5": "brake pads" says nothing about a person |
+| M8 | The Log could show other apps | Taken: §8 |
+| M9 | Who gets a message can't be worked out | Taken: country on the account, a fixed list, a Partners notice and email |
+| M10 | Test and Stop aren't tied to the message | Taken: rules 8 and 9 |
+| S1 | Three of today's controls missing | In part. Deleting dates and Rebuilt added. The refuse sheet was there (D10), now with own words |
+| S2 | Switches half enforced | Taken: the list in §8 |
+| S3 | Searching People isn't logged | Taken: rule 2 |
+| S4 | The sending list needs locks and retries | Taken: §7 |
+| S5 | No limits on new calls | Taken: rule 14 |
+| S6 | Old calls removed too soon | Taken: two rounds, §12 |
+| S7 | Checking a shop writes to Dominion's places | In part. Roam's staff still approve once, here. The writing moves into one function in `places` |
+| S8 | Later kinds of business | In part. A business already has sections, and one can have several, so no new "kind". The tabs follow the sections |
+| T1 | Screen count | In part. Two screens added. A2 and A3 stay apart: they look different |
+| T2 | The test copy's job list | Taken: §7 |
+| T3 | One migration can't also remove | Taken: §7 |
+
+Its last note, that Holds wasn't in the menu, is fixed too.
