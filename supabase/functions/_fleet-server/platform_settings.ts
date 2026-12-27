@@ -285,12 +285,17 @@ export async function getPlatformSettingsCached(
   const cacheKey = platformSettingsKvKey(segment);
   const cached = memCache.platformSettingsCache.get(cacheKey);
   if (cached) return cached;
+  return getPlatformSettingsFresh(segment);
+}
 
+/**
+ * What is saved right now. The settings page reads this: each server copy keeps its own cache, and a save only
+ * clears the one that took it, so a cached read could show (and then re-save) the values from before.
+ */
+export async function getPlatformSettingsFresh(segment: SettingsSegment): Promise<Record<string, unknown>> {
   const raw = await readRawSettings(segment);
-  const defaults = defaultSettingsForSegment(segment);
-  const merged = mergeSettings(defaults, raw ?? undefined);
-
-  memCache.platformSettingsCache.set(cacheKey, merged);
+  const merged = mergeSettings(defaultSettingsForSegment(segment), raw ?? undefined);
+  memCache.platformSettingsCache.set(platformSettingsKvKey(segment), merged);
   return merged;
 }
 

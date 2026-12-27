@@ -142,6 +142,7 @@ import {
 import {
   resolveSettingsSegment,
   getPlatformSettingsCached,
+  getPlatformSettingsFresh,
   invalidatePlatformSettingsCache,
   cleanAppUpdateRules,
   HAS_APP_UPDATE,
@@ -13963,7 +13964,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
       if (auth instanceof Response) return auth;
 
       const segment = resolveSettingsSegment(c);
-      const settings = await getPlatformSettingsCached(segment);
+      const settings = await getPlatformSettingsFresh(segment);
       const productLine = segmentToProductLine(segment);
       return c.json({ settings: settings || null, segment, productLine });
     } catch (e: any) {
