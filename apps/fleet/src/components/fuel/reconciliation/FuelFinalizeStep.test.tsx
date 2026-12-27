@@ -28,13 +28,13 @@ describe('FuelFinalizeStep render', () => {
           'Blocked — trip/adjustment km exceed odometer movement (OVER-LOG)',
           'Blocked — odometer readings between fills look wrong or out of order',
         ]}
-        stopToStopSummary="3 fill windows on 5179KZ have trip/adjustment km larger than the odometer moved."
+        stopToStopSummary="3 fill windows on 5138KT have trip/adjustment km larger than the odometer moved."
         onFixStopToStop={onFix}
         onOpenIntegrityStopToStop={onIntegrity}
       />,
     );
 
-    expect(screen.getByText(/3 fill windows on 5179KZ/i)).toBeTruthy();
+    expect(screen.getByText(/3 fill windows on 5138KT/i)).toBeTruthy();
     await user.click(screen.getByRole('button', { name: /Fix stop-to-stop blockers/i }));
     expect(onFix).toHaveBeenCalledTimes(1);
     expect(

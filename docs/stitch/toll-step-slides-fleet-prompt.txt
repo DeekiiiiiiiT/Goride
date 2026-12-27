@@ -14,7 +14,7 @@ BRAND IDENTITY:
   - Dark bar below it: a dark navy strip with a search box "Switch vehicle or search hub…" on the left, and on the right "06:11:49 PM EST" and "America/Jamaica".
 - Keep the existing Week Reconciliation desk layout: the "All weeks" button and the left step rail card "WEEK STEPS" with "Step 3 of 8" (1 Upload inputs Complete, 2 Assign service lines Complete, 3 Tolls "In progress" highlighted, then 4 Tag account, 5 Fuel, 6 Trips & earnings, 7 Settlement preview, 8 Close week — greyed with a padlock and "Waiting on Tolls"), and under it a dashed card "Telematics · Coming soon".
 - Keep the middle white card top as it is: "Week of 9 Nov 2026 · Rideshare · 9–15 Nov 2026", the green dot chip "Numbers updated 2 min ago", the title "Tolls", the question "Who pays each toll this week?", and five money tiles: "TOLL SPEND J$5,410.00 · 15 total transactions", "PAID BACK BY PLATFORMS J$5,170.00", "DRIVER PAYS J$0.00", "FLEET PAYS J$0.00", "STILL TO DECIDE J$240.00". The new design goes inside the middle card, below the tiles.
-- Keep the right column as it is: "SOURCES 5 / 5 required received" with a full bar; "SERVICE LINE SPLIT" (Unattributed rows 0, Unattributed $ —); "DRIVER TOLL CHARGES" (Kenny Gregory Rattray J$0.00); "TAG ACCOUNT" (Opening J$1,279.00, + Top-ups J$5,000.00, − Usage J$5,410.00, = Closing J$869.00) with a secondary "Go to Tag account" button.
+- Keep the right column as it is: "SOURCES 5 / 5 required received" with a full bar; "SERVICE LINE SPLIT" (Unattributed rows 0, Unattributed $ —); "DRIVER TOLL CHARGES" (Keron Gabriel Rowland J$0.00); "TAG ACCOUNT" (Opening J$1,279.00, + Top-ups J$5,000.00, − Usage J$5,410.00, = Closing J$869.00) with a secondary "Go to Tag account" button.
 - Theme: "Calm finance desk" — clear, trustworthy, quiet and modern. Not a spreadsheet, not a developer tool.
 - LIGHT MODE (default):
   - Primary: near-black #030213 — Next, Seal tolls, Confirm all, the current part in the progress row
@@ -38,7 +38,7 @@ BRAND IDENTITY:
   - Secondary = white with a visible #cbd5e1 border and dark text ("Back", "Driver pays", "Fleet pays", "Mark as sent").
   - Danger ("Undo", "Lost") = red border and red text.
   - Never underlined text links, never grey text-only buttons. Every confirm is an in-app dialog, never a browser pop-up.
-- Sample data (REAL, from Roam's week of 9 Nov 2026, Rideshare, car Toyota Roomy · 5179KZ, driver Kenny Gregory Rattray):
+- Sample data (REAL, from Roam's week of 9 Nov 2026, Rideshare, car Toyota Roomy · 5138KT, driver Keron Gabriel Rowland):
   - 15 tag tolls, J$5,410.00. Uber paid back J$5,170.00.
   - 3 tolls Uber paid back in full (already confirmed).
   - 12 tolls Uber paid J$20.00 short each, J$240.00 in all. Rows include: "9 Nov, 7:15 AM · Portmore · J$390.00 · Uber paid J$370.00 · J$20.00 to dispute", "9 Nov, 12:24 PM · Portmore · J$390.00", "10 Nov, 12:55 PM · Spanish Town · J$280.00 · Uber paid J$260.00", "11 Nov, 7:11 AM · Portmore · J$390.00", "12 Nov, 7:54 AM · Portmore · J$390.00".
@@ -63,8 +63,8 @@ SCREEN 1: PART 1 OF 6 — MATCHES
 - The full desk as described in Brand Identity, with the new area inside the middle card.
 - Progress row across the top of the area: six rounded pills joined by a thin line — "1 Matches" (current: near-black pill, white text, small blue dot and "4 to confirm"), "2 Pick a trip" (slate "Nothing to do"), "3 Disputes" (amber "12 to send"), "4 No trip" (slate "Nothing to do"), "5 Other checks" (slate "Nothing to do"), "6 Seal" (grey padlock "Not ready"). Under the pills a thin bar 1/6 filled.
 - The card: title "Matches", subtitle "Tolls that happened during a trip. Roam lined them up for you.", status chip on the right "4 to confirm" (blue).
-- First block "Uber paid it back" with a primary "Confirm all (3)" button on the right of the block heading. Three rows; each row: a tag icon, "9 Nov, 4:02 PM · Portmore", plate chip "5179KZ", "Kenny Gregory Rattray", "J$390.00", chip "Tag", then a grey-outline trip pill "Uber trip 3:40 PM–4:20 PM · card · paid back J$390.00", a green chip "Sure match", a primary "Confirm" button and a secondary "Pick another trip" button.
-- Second block "InDrive: the rider pays the driver" with a muted line "On an InDrive cash trip the rider owes the toll and the driver collects it. Usually the driver pays it to the fleet." and a primary "Confirm all Driver pays (1)" button on the block heading. One row: tag icon, "13 Nov, 5:40 PM · Spanish Town", "5179KZ", "Kenny Gregory Rattray", "J$280.00", chip "Tag", a trip pill "InDrive trip 5:12 PM–6:05 PM · cash", a muted reason "Rider owed it, driver collects in cash", a primary "Confirm Driver pays" button and a secondary "Fleet pays" button. No score and no payback on this row.
+- First block "Uber paid it back" with a primary "Confirm all (3)" button on the right of the block heading. Three rows; each row: a tag icon, "9 Nov, 4:02 PM · Portmore", plate chip "5138KT", "Keron Gabriel Rowland", "J$390.00", chip "Tag", then a grey-outline trip pill "Uber trip 3:40 PM–4:20 PM · card · paid back J$390.00", a green chip "Sure match", a primary "Confirm" button and a secondary "Pick another trip" button.
+- Second block "InDrive: the rider pays the driver" with a muted line "On an InDrive cash trip the rider owes the toll and the driver collects it. Usually the driver pays it to the fleet." and a primary "Confirm all Driver pays (1)" button on the block heading. One row: tag icon, "13 Nov, 5:40 PM · Spanish Town", "5138KT", "Keron Gabriel Rowland", "J$280.00", chip "Tag", a trip pill "InDrive trip 5:12 PM–6:05 PM · cash", a muted reason "Rider owed it, driver collects in cash", a primary "Confirm Driver pays" button and a secondary "Fleet pays" button. No score and no payback on this row.
 - Card footer: on the left a disabled-looking secondary "Back" (first part), in the middle small muted text "Part 1 of 6", on the right a primary "Next: Pick a trip →".
 
 
@@ -80,7 +80,7 @@ SCREEN 3: PART 3 OF 6 — DISPUTES WITH UBER (12 TO SEND)
 - The card: title "Disputes with Uber", subtitle "Uber paid less than the toll. The driver asks Uber for the rest from the driver app.", amber chip "12 to send".
 - A blue info box: "J$240.00 is waiting on Uber. It doesn't stop you sealing this week. Refunds usually arrive in the next pay period or the one after."
 - A small summary row of three tiles: "To send 12 · J$240.00", "Sent, waiting on Uber 0 · J$0.00", "Overdue 0".
-- Rows (show five, then a secondary "Show all 12" button). Each row: a tag icon, "9 Nov, 7:15 AM · Portmore", "5179KZ · Kenny Gregory Rattray", the money line "Toll J$390.00 · Uber paid J$370.00 · J$20.00 to dispute", the trip pill "Uber trip 6:55 AM–7:40 AM", an amber chip "Not sent yet", a small days-left text "8 of 9 days left", and the buttons secondary "Mark as sent" and secondary "Open trip". Rows: 9 Nov 7:15 AM Portmore; 9 Nov 12:24 PM Portmore; 10 Nov 12:55 PM Spanish Town (Toll J$280.00 · Uber paid J$260.00 · J$20.00); 11 Nov 7:11 AM Portmore; 12 Nov 7:54 AM Portmore.
+- Rows (show five, then a secondary "Show all 12" button). Each row: a tag icon, "9 Nov, 7:15 AM · Portmore", "5138KT · Keron Gabriel Rowland", the money line "Toll J$390.00 · Uber paid J$370.00 · J$20.00 to dispute", the trip pill "Uber trip 6:55 AM–7:40 AM", an amber chip "Not sent yet", a small days-left text "8 of 9 days left", and the buttons secondary "Mark as sent" and secondary "Open trip". Rows: 9 Nov 7:15 AM Portmore; 9 Nov 12:24 PM Portmore; 10 Nov 12:55 PM Spanish Town (Toll J$280.00 · Uber paid J$260.00 · J$20.00); 11 Nov 7:11 AM Portmore; 12 Nov 7:54 AM Portmore.
 - A muted helper line under the list: "The driver sees each dispute in the Roam driver app with the text to copy into Uber."
 - Footer: secondary "← Back", "Part 3 of 6", primary "Next: Tolls with no trip →".
 
@@ -99,7 +99,7 @@ SCREEN 4: PART 3 OF 6 — DISPUTES, A FEW WEEKS LATER (SENT, WON, LOST)
 SCREEN 5: PART 4 OF 6 — TOLLS WITH NO TRIP
 - Progress row with parts 1–3 done, "4 No trip" current (amber "1 to decide"), bar 4/6.
 - The card: title "Tolls with no trip", subtitle "No trip at this time, so no passenger owes it. Who pays?", amber chip "1 to decide".
-- One row: tag icon, "14 Nov, 9:30 PM · Spanish Town", "5179KZ · Kenny Gregory Rattray", "J$280.00", chip "Tag", secondary buttons "Driver pays" and "Fleet pays", and a muted hint "Personal driving is usually paid by the driver."
+- One row: tag icon, "14 Nov, 9:30 PM · Spanish Town", "5138KT · Keron Gabriel Rowland", "J$280.00", chip "Tag", secondary buttons "Driver pays" and "Fleet pays", and a muted hint "Personal driving is usually paid by the driver."
 - Footer: secondary "← Back", "Part 4 of 6", primary "Next: Other checks →".
 
 
@@ -107,7 +107,7 @@ SCREEN 6: PART 5 OF 6 — OTHER CHECKS
 - Progress row with parts 1–4 done, "5 Other checks" current (amber "1 to check"), bar 5/6.
 - The card: title "Other checks", subtitle "Cash receipts, possible duplicates and Uber paybacks with no toll.", amber chip "1 to check".
 - Three small blocks, one under the other, each with a title and a count:
-  - "Cash receipts to check · 1" — one row: a 48px receipt photo thumbnail with a camera badge, "13 Nov, 4:10 PM · Portmore · J$390.00 · Kenny Gregory Rattray", amber chip "Photo to check", primary "Check receipt".
+  - "Cash receipts to check · 1" — one row: a 48px receipt photo thumbnail with a camera badge, "13 Nov, 4:10 PM · Portmore · J$390.00 · Keron Gabriel Rowland", amber chip "Photo to check", primary "Check receipt".
   - "Possible duplicates · 0" — green check "Nothing to review".
   - "Uber paybacks with no toll · 0" — green check "Nothing to review".
 - Footer: secondary "← Back", "Part 5 of 6", primary "Next: Seal tolls →".

@@ -8,7 +8,7 @@
 import { expect, test } from '@playwright/test';
 import { importTolls, openWeekStep, pageAs, requireLocalRun, seedPlan, walkWeekToTolls } from './helpers/weekReconDoneTest';
 
-const KENNY = { vehicleId: '5179KZ', driverId: '52ff47da-ef48-41b8-93d5-80a09b85ce5b', driverName: 'Kenny Gregory Rattray' };
+const KERON = { vehicleId: '5138KT', driverId: '52ff47da-ef48-41b8-93d5-80a09b85ce5b', driverName: 'Keron Gabriel Rowland' };
 
 test('done-test 5: decide a Deadhead and a Personal toll, clear refunds, Seal tolls → Tolls complete', async ({ browser }) => {
   requireLocalRun();
@@ -20,8 +20,8 @@ test('done-test 5: decide a Deadhead and a Personal toll, clear refunds, Seal to
   // Uber trip times are UTC; toll times are Jamaica wall clock (UTC−5).
   // Pickup 2026-03-18 14:55 UTC = 09:55 in Jamaica → a 09:35 toll is Deadhead.
   await importTolls('uploader', week, [
-    { date: '2026-03-18', time: '09:35:00', ref: 'WR5-DEADHEAD', ...KENNY },
-    { date: '2026-03-19', time: '04:10:00', ref: 'WR5-PERSONAL', ...KENNY },
+    { date: '2026-03-18', time: '09:35:00', ref: 'WR5-DEADHEAD', ...KERON },
+    { date: '2026-03-19', time: '04:10:00', ref: 'WR5-PERSONAL', ...KERON },
   ]);
 
   const up = await pageAs(browser, 'uploader', live);

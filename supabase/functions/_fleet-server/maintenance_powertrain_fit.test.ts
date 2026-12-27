@@ -11,7 +11,7 @@ import { featureFlagCache } from "./memory_cache.ts";
 const ORG = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const OTHER_ORG = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const USER = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
-const PLATE = "5179KZ";
+const PLATE = "5138KT";
 const CATALOG = "11111111-1111-4111-8111-111111111101";
 const SYS = "22222222-2222-4222-8222-222222222201";
 const SG = "33333333-3333-4333-8333-333333333301";

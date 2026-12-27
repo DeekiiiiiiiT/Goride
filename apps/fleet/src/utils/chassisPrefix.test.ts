@@ -3,7 +3,7 @@ import { extractChassisPrefix } from "./chassisPrefix";
 
 describe("extractChassisPrefix", () => {
   it("strips a >=5 digit unit serial from a single-token chassis", () => {
-    expect(extractChassisPrefix("M900A0344862")).toBe("M900A");
+    expect(extractChassisPrefix("M900A0300001")).toBe("M900A");
   });
 
   it("returns the middle segment of a dash-separated full model code", () => {
@@ -15,7 +15,7 @@ describe("extractChassisPrefix", () => {
   });
 
   it("uppercases and trims whitespace", () => {
-    expect(extractChassisPrefix("  m900a0344862  ")).toBe("M900A");
+    expect(extractChassisPrefix("  m900a0300001  ")).toBe("M900A");
   });
 
   it("collapses internal whitespace inside the chassis token", () => {

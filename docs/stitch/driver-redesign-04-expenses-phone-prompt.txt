@@ -23,7 +23,7 @@ APP FRAME — THE SAME IN EVERY FILE:
 - Every picture spot is a plain light-grey #e7ecea rounded box with a centred outline icon, never a photo. No people, no faces, no hands, no car photos and no other logos anywhere. The only mark is the Roam Driver flowing "R" road ribbon.
 - Shared status look: every chip is fully rounded with an icon and words. Emerald/mint = done or active; warm amber = waiting; soft red = needs a look or error. Colour never carries the meaning alone.
 
-Sample driver for every file: Andre Campbell, Island Movers; 2019 Toyota Roomy, Silver, plate 5179KZ, 200,412 km. Today is Friday 18 December 2026. This work week is Monday 14 to Sunday 20 December 2026. Phone +1 876 555 0142; email andre.campbell@gmail.com. Money always uses J$, with thousands separators and two decimals. Dates are plain: "Friday 18 December 2026".
+Sample driver for every file: Andre Campbell, Island Movers; 2019 Toyota Roomy, Silver, plate 5138KT, 200,412 km. Today is Friday 18 December 2026. This work week is Monday 14 to Sunday 20 December 2026. Phone +1 876 555 0142; email andre.campbell@gmail.com. Money always uses J$, with thousands separators and two decimals. Dates are plain: "Friday 18 December 2026".
 
 
 BRAND IDENTITY:
@@ -151,7 +151,7 @@ Same Roam Driver phone frame, colours, cards and style as the earlier screens in
 
 SCREEN 7: FUEL — ODOMETER CAPTURE
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
-- Full-screen glass form shell: 48×48px Back; title "Odometer" 24px ExtraBold; "Step 1 of 3"; car chip "Toyota Roomy 2019 · 5179KZ".
+- Full-screen glass form shell: 48×48px Back; title "Odometer" 24px ExtraBold; "Step 1 of 3"; car chip "Toyota Roomy 2019 · 5138KT".
 - Large light-grey photo box with camera outline icon and label "Odometer photo" 17px SemiBold. Read-only glass cell "Kilometres" with "From photo" 18px and a small (i) icon. No number box.
 - Sticky bottom: primary "Take odometer photo" 52px with camera icon; quiet destructive "Cancel this fill" 48px. After capture the same screen swaps the box for a captured-photo placeholder and the primary changes to "Next" (no new screen). No instruction sentence.
 
@@ -181,20 +181,20 @@ Same Roam Driver phone frame, colours, cards and style as the earlier screens in
 
 SCREEN 12: TOLL — SCAN RECEIPT
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
-- Full-screen glass form shell: 48×48px Back; title "Scan toll receipt" 24px ExtraBold; "Step 1 of 2"; car chip "Toyota Roomy 2019 · 5179KZ".
+- Full-screen glass form shell: 48×48px Back; title "Scan toll receipt" 24px ExtraBold; "Step 1 of 2"; car chip "Toyota Roomy 2019 · 5138KT".
 - Large light-grey photo box with receipt outline icon and label "Toll receipt photo" 18px SemiBold; a small (i) icon on its rail. No amount box.
 - Sticky bottom: primary "Take photo" 52px with camera icon; quiet destructive "Cancel" 48px. No info paragraph, no helper.
 
 SCREEN 13: TOLL — REVIEW DETAILS
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
-- Full-screen glass form shell: Back; title "Review toll details" 24px ExtraBold; "Step 2 of 2"; car chip "Toyota Roomy 2019 · 5179KZ".
+- Full-screen glass form shell: Back; title "Review toll details" 24px ExtraBold; "Step 2 of 2"; car chip "Toyota Roomy 2019 · 5138KT".
 - Top receipt read-out card: light-grey receipt thumbnail with receipt icon, label "Receipt photo", small secondary "Re-scan" 44px. Only one re-scan action; do not repeat it in the footer.
 - Fields: "Date" 52px select "Friday 18 December 2026" with calendar icon; "Time" 52px select "10:24 AM" with clock icon; "Plaza (optional)" 52px field placeholder "e.g. Portmore". Read-only glass amount cell: "Amount (J$)", "J$350.00" 26px ExtraBold, chip "From receipt".
 - Sticky bottom: primary "Accept and save" 52px; quiet destructive "Cancel" 48px. No helper sentence; no numeric amount box.
 
 SCREEN 14: RECEIPT DETAILS — MAINTENANCE OR OTHER
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
-- Full-screen glass form shell: Back; title "Receipt details" 24px ExtraBold; chip "Maintenance" with wrench icon and a small (i) icon; "Step 2 of 2"; car chip "Toyota Roomy 2019 · 5179KZ".
+- Full-screen glass form shell: Back; title "Receipt details" 24px ExtraBold; chip "Maintenance" with wrench icon and a small (i) icon; "Step 2 of 2"; car chip "Toyota Roomy 2019 · 5138KT".
 - Top light-grey receipt box with receipt outline icon; label "Receipt photo"; small secondary "Retake" 44px.
 - Fields: "Merchant or vendor" 52px filled "Bryce's Auto Repair"; "Date" select "Wednesday 16 December 2026"; "Time" select "11:40 AM"; read-only glass cell "Amount (J$)" "J$3,000.00" + chip "From receipt"; "Notes (optional)" 72px field filled "Front brake pads and labour".
 - Sticky bottom: primary "Save expense" 52px; quiet destructive "Cancel" 48px. No amount input, no notice paragraph. In Other the chip reads "Other" and the layout stays the same.

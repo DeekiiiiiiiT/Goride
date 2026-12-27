@@ -135,7 +135,7 @@ describe("Done overlay", () => {
         : { expected: 85000, before: null, after: null, isAnomaly: false, anomalyReason: null },
     );
     render(
-      <DoneJobDialog item={egr} lastOdometer={84200} onClose={onClose} onSaved={onSaved} onConflict={vi.fn()} carName="Toyota Roomy · 5179KZ" />,
+      <DoneJobDialog item={egr} lastOdometer={84200} onClose={onClose} onSaved={onSaved} onConflict={vi.fn()} carName="Toyota Roomy · 5138KT" />,
     );
     const dialog = screen.getByTestId("found-done-dialog");
     expect(dialog).toHaveTextContent("Confirm EGR Valve Cleaning is done");

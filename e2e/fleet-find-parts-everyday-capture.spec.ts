@@ -102,7 +102,7 @@ async function assertCaptureReady(page: Page, folder: string, extra?: Record<str
     return;
   }
   if (folder === "find_parts_which_car_is_it_for") {
-    await expect(page.getByText("5179KZ").first()).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByText("5138KT").first()).toBeVisible({ timeout: 60_000 });
     return;
   }
   if (folder === "which_roomy_2019_is_yours_2wd_or_4wd") {

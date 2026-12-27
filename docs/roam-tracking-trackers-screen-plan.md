@@ -23,7 +23,7 @@ One row per tracker, across every company:
 
 - tracker ID, with its name on the tracking server (for example "Test phone") under it
 - type: "Hardware tracker" or "Phone app"
-- company, plate and car ("5404LK Toyota C-HR 2019"), or "Not on a car"
+- company, plate and car ("5462LB Toyota C-HR 2019"), or "Not on a car"
 - state chip: Online, Last seen, Offline or "Never sent anything". These follow the same rules as "Where is it now": Online means a report in the last 10 minutes, Last seen means 10 minutes to 24 hours ago, and Offline means more than 24 hours ago.
 - last report, as "4 min ago" or "Sat 5 Dec · 4:15 PM"
 - buttons: "Move to another car" and "Take off car", for trackers that are on a car; "Put on a car", for trackers that aren't
@@ -56,14 +56,14 @@ The overlay opens inside the app.
 If step 3 fails after step 1 worked, the tracker is left on the tracking server and shows as "Not on a car", so nothing is lost and Save can simply be pressed again.
 
 **Errors:**
-- "This tracker is already on 5179KZ (Deeki T Fleet)."
+- "This tracker is already on 5138KT (Deeki T Fleet)."
 - "Tracker ID must be 6 to 20 letters or digits."
 - "The tracking server isn't answering right now."
 
 ### 4. Move and Take off
 
 - **"Move to another car"** uses the same overlay with the tracker ID fixed. The tracker ID moves from the old car to the new one in a single database step.
-- **"Take off car"** asks first, in an in-app dialog: "Take tracker 60918244 off 5404LK? Its trips so far stay." Then it clears the car's tracker ID. The tracker stays on the tracking server and shows as "Not on a car".
+- **"Take off car"** asks first, in an in-app dialog: "Take tracker 60918244 off 5462LB? Its trips so far stay." Then it clears the car's tracker ID. The tracker stays on the tracking server and shows as "Not on a car".
 - Nothing is ever deleted from the tracking server through this screen. Past day totals (`fleet.vehicle_telematics_day`) and pump checks stay on the old car.
 
 ### 5. States
@@ -161,7 +161,7 @@ Screens are in `Downloads/stitch_roam_fleet_live_vehicle_location -  9s8dfs9f8sd
 7. A Fleet customer account, without Fleet Admin, gets 403 on every `/fleet-admin/trackers` route.
 8. If the tracking server is down, the list still shows Roam's cars with "Can't reach the tracking server", and Add returns 503 with a plain message.
 9. Screen: the tiles count right and filter the list, the problem rows come first, the Car picker only lists cars with no tracker, and all three overlays open inside the app.
-10. Live: the test phone (60918244) shows Online on 5404LK. Taking it off and putting it back keeps "Where is it now" working.
+10. Live: the test phone (60918244) shows Online on 5462LB. Taking it off and putting it back keeps "Where is it now" working.
 
 ## Order
 

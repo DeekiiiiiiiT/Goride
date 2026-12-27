@@ -9,7 +9,7 @@ vi.mock('../../services/api', () => ({
   api: {
     getDriversRoster: vi.fn().mockResolvedValue({
       data: [
-        { id: 'drv-kenny', name: 'Kenny Gregory Rattray', uberDriverId: '52ff47da-ef48-41b8-93d5-80a09b85ce5b' },
+        { id: 'drv-keron', name: 'Keron Gabriel Rowland', uberDriverId: '52ff47da-ef48-41b8-93d5-80a09b85ce5b' },
         { id: 'drv-other', name: 'Second Driver', uberDriverId: '11111111-2222-3333-4444-555555555555' },
       ],
     }),
@@ -50,7 +50,7 @@ const PASTE_LINES = [
 function withDriverColumns(uuid: string): string {
   return [
     '﻿Driver UUID,Driver first name,Driver last name,Activity',
-    `${uuid},KENNY GREGORY,RATTRAYCAS,${PASTE_LINES[0]}`,
+    `${uuid},KERON GABRIEL,ROWLANDCAS,${PASTE_LINES[0]}`,
     ...PASTE_LINES.slice(1).map((l) => `,,,${l}`),
   ].join('\r\n');
 }
@@ -75,7 +75,7 @@ async function upload(text: string) {
 describe('Activity timeline upload — driver comes from the file only', () => {
   it('matches the driver from the Uber ID column and enables Import', async () => {
     await upload(withDriverColumns('52ff47da-ef48-41b8-93d5-80a09b85ce5b'));
-    await waitFor(() => expect(screen.getByText('Kenny Gregory Rattray')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Keron Gabriel Rowland')).toBeTruthy());
     expect(screen.getByText(/Found from the Uber ID in the file/)).toBeTruthy();
     expect(screen.queryByRole('combobox')).toBeNull();
     expect(

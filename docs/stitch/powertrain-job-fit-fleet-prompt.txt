@@ -38,7 +38,7 @@ DESIGN PRINCIPLES:
 SCREEN 1: STEP 2 WORK DONE — PETROL CAR (ROOMY)
 - A large white dialog (760px wide) over the dimmed page
 - Header: wrench icon on a soft round tile, title "Log service", round outlined close button
-- Car strip: a soft dark rounded card with a car icon, "Toyota Roomy (2019)", a small pill "5179KZ" and a powertrain pill "Petrol"; on the right "198,250 km · 15 Nov 2026"
+- Car strip: a soft dark rounded card with a car icon, "Toyota Roomy (2019)", a small pill "5138KT" and a powertrain pill "Petrol"; on the right "198,250 km · 15 Nov 2026"
 - Progress: four steps — "Date & mileage" ✓, "Work done" (current), "Details", "Review"
 - A soft line under the progress: "Showing jobs that fit a petrol car."
 - A grid of group tiles (3 per row), each a white rounded card with an icon tile, the group name and a count: "Engine · 38 jobs", "Filters", "Tires & wheels", "Brakes", "Fluids", "Belts & hoses", "Lighting & visibility", "Suspension & steering", "Transmission", "HVAC", "Battery & electrical", "Exhaust & emissions · 13 jobs", "Shop fees". There is no "Hybrid & electric" tile, and the grid has no gap where it would have been
@@ -61,7 +61,7 @@ SCREEN 3: STEP 2 — SHOW ALL JOBS OPENED
 - Footer: red outline "Cancel"; outline "Back"; solid black "Continue with 2 jobs"
 
 SCREEN 4: STEP 2 — HYBRID CAR (HONDA FIT)
-- Car strip: "Honda Fit (2021)", pill "1505LM", powertrain pill "Hybrid"
+- Car strip: "Honda Fit (2021)", pill "1482PA", powertrain pill "Hybrid"
 - A soft line: "Showing jobs that fit a hybrid car."
 - Group tiles as in Screen 1, plus "Hybrid & electric · 11 jobs", shown with a soft teal battery icon tile
 - Opened below (or as the selected tile's preview): the Hybrid & electric jobs that fit, as job cards: HV Battery Health Check, HV Battery Cooling Fan Filter, HV Battery Cooling Fan & Duct Cleaning, Inverter Coolant Service, Inverter Coolant Pump, HV Battery Module Replacement, HV Battery Pack Replacement, HV Cable & Insulation Resistance Inspection, HV Cable / Connector Replacement, DC-DC Converter, Traction Motor

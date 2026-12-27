@@ -10,7 +10,7 @@ describe('weekHasUnreviewedImplausibleFills', () => {
     const blocked = weekHasUnreviewedImplausibleFills([
       {
         id: 'card',
-        vehicleId: '5179KZ',
+        vehicleId: '5138KT',
         date: '2026-09-11',
         amount: 1500,
         liters: 6.63,
@@ -18,7 +18,7 @@ describe('weekHasUnreviewedImplausibleFills', () => {
       },
       {
         id: 'cash',
-        vehicleId: '5179KZ',
+        vehicleId: '5138KT',
         date: '2026-09-11',
         amount: 3500,
         liters: 15.432,
@@ -26,7 +26,7 @@ describe('weekHasUnreviewedImplausibleFills', () => {
       },
       {
         id: 'next',
-        vehicleId: '5179KZ',
+        vehicleId: '5138KT',
         date: '2026-09-13',
         amount: 3000,
         liters: 13.268,
@@ -40,7 +40,7 @@ describe('weekHasUnreviewedImplausibleFills', () => {
     const blocked = weekHasUnreviewedImplausibleFills([
       {
         id: 'a',
-        vehicleId: '5179KZ',
+        vehicleId: '5138KT',
         date: '2026-09-11',
         amount: 3000,
         liters: 13,
@@ -48,7 +48,7 @@ describe('weekHasUnreviewedImplausibleFills', () => {
       },
       {
         id: 'b',
-        vehicleId: '5179KZ',
+        vehicleId: '5138KT',
         date: '2026-09-13',
         amount: 3000,
         liters: 13,
@@ -62,7 +62,7 @@ describe('weekHasUnreviewedImplausibleFills', () => {
     const blocked = weekHasUnreviewedImplausibleFills([
       {
         id: '425cc129',
-        vehicleId: '5179KZ',
+        vehicleId: '5138KT',
         date: '2026-09-16',
         amount: 7001.7,
         liters: undefined,
@@ -76,7 +76,7 @@ describe('weekHasUnreviewedImplausibleFills', () => {
     const blocked = weekHasUnreviewedImplausibleFills([
       {
         id: 'real-zero-liters',
-        vehicleId: '5179KZ',
+        vehicleId: '5138KT',
         date: '2026-09-16',
         amount: 7001.7,
         liters: undefined,
@@ -89,7 +89,7 @@ describe('weekHasUnreviewedImplausibleFills', () => {
     const blocked = weekHasUnreviewedImplausibleFills([
       {
         id: '47dab7e8',
-        vehicleId: '5179KZ',
+        vehicleId: '5138KT',
         date: '2026-09-24',
         amount: 6000,
         liters: 25.5,
@@ -98,7 +98,7 @@ describe('weekHasUnreviewedImplausibleFills', () => {
       },
       {
         id: '7d1663d1',
-        vehicleId: '5179KZ',
+        vehicleId: '5138KT',
         date: '2026-09-25',
         amount: 6000,
         liters: 25.5,
@@ -113,7 +113,7 @@ describe('weekHasUnreviewedImplausibleFills', () => {
     const blocked = weekHasUnreviewedImplausibleFills([
       {
         id: '8e4584ba',
-        vehicleId: '5179KZ',
+        vehicleId: '5138KT',
         date: '2026-09-26',
         amount: 5000,
         liters: 0,
@@ -126,7 +126,7 @@ describe('weekHasUnreviewedImplausibleFills', () => {
       },
       {
         id: '92a27a72',
-        vehicleId: '5179KZ',
+        vehicleId: '5138KT',
         date: '2026-09-26',
         amount: 1000,
         liters: 25.597,
@@ -145,7 +145,7 @@ describe('weekHasUnreviewedImplausibleFills', () => {
     const blocked = weekHasUnreviewedImplausibleFills([
       {
         id: 'c12c265e',
-        vehicleId: '5179KZ',
+        vehicleId: '5138KT',
         date: '2026-09-25',
         amount: 5000,
         liters: 0,
@@ -159,7 +159,7 @@ describe('weekHasUnreviewedImplausibleFills', () => {
       },
       {
         id: '8e4584ba',
-        vehicleId: '5179KZ',
+        vehicleId: '5138KT',
         date: '2026-09-26',
         amount: 5000,
         liters: 0,
@@ -179,7 +179,7 @@ describe('weekHasUnreviewedImplausibleFills', () => {
     const flagged = listUnreviewedImplausibleFills([
       {
         id: 'prior',
-        vehicleId: '5179KZ',
+        vehicleId: '5138KT',
         date: '2026-09-25',
         amount: 6000,
         liters: 25.597,
@@ -188,7 +188,7 @@ describe('weekHasUnreviewedImplausibleFills', () => {
       },
       {
         id: 'a76bce76',
-        vehicleId: '5179KZ',
+        vehicleId: '5138KT',
         date: '2026-09-26',
         amount: 4000,
         liters: 17.1,
@@ -197,7 +197,7 @@ describe('weekHasUnreviewedImplausibleFills', () => {
       },
       {
         id: '01e6ee58',
-        vehicleId: '5179KZ',
+        vehicleId: '5138KT',
         date: '2026-09-26',
         amount: 4000,
         liters: 17.1,

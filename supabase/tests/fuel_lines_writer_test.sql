@@ -24,13 +24,13 @@ DECLARE
   v_org uuid := 'f7111111-1111-4111-8111-111111111101';
   v_week date := '2026-11-16';
   v_lines jsonb := jsonb_build_array(
-    jsonb_build_object('vehicle_id', '5179KZ', 'driver_id', 'kenny', 'purpose', 'uber_trips', 'km', 1320,
+    jsonb_build_object('vehicle_id', '5138KT', 'driver_id', 'keron', 'purpose', 'uber_trips', 'km', 1320,
       'cost_per_km_minor', 1630.0732, 'driver_pct', 20, 'driver_amount_minor', 430339,
       'company_amount_minor', 1721358, 'engine_version', 'fuel-chain-v3'),
-    jsonb_build_object('vehicle_id', '5179KZ', 'driver_id', 'kenny', 'purpose', 'commute', 'km', 18,
+    jsonb_build_object('vehicle_id', '5138KT', 'driver_id', 'keron', 'purpose', 'commute', 'km', 18,
       'cost_per_km_minor', 1630.0732, 'driver_pct', 0, 'driver_amount_minor', 0,
       'company_amount_minor', 29341, 'engine_version', 'fuel-chain-v3'),
-    jsonb_build_object('vehicle_id', '5179KZ', 'driver_id', 'kenny', 'purpose', 'no_odometer_fills', 'km', 0,
+    jsonb_build_object('vehicle_id', '5138KT', 'driver_id', 'keron', 'purpose', 'no_odometer_fills', 'km', 0,
       'cost_per_km_minor', NULL, 'driver_pct', 50, 'driver_amount_minor', 50000,
       'company_amount_minor', 50000, 'engine_version', 'fuel-chain-v3')
   );
@@ -68,7 +68,7 @@ BEGIN
   SELECT count(*) INTO n FROM fuel.week_lines WHERE period_id = 'period-lw';
   IF n <> 5 THEN RAISE EXCEPTION 'expected 3 reversed + 2 new lines, got %', n; END IF;
 
-  v_list := public.fuel_week_lines_list(v_org::text, 'period-lw', 'kenny');
+  v_list := public.fuel_week_lines_list(v_org::text, 'period-lw', 'keron');
   IF jsonb_array_length(v_list) <> 5 THEN RAISE EXCEPTION 'list should return 5 lines'; END IF;
   IF (v_list -> 0 ->> 'reversed_at') IS NOT NULL THEN
     RAISE EXCEPTION 'current lines come first in the list';

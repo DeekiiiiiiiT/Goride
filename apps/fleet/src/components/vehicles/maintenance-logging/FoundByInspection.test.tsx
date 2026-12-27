@@ -413,16 +413,16 @@ describe("LC-10 Parts to buy on an inspection's not-done-yet job", () => {
 describe("LC-11 Not done yet tab (every car)", () => {
   it("no car: loads every car's jobs, names each card's car, own title and empty line", async () => {
     apiMock.listFoundWork.mockResolvedValue({ items: [rotor], partsGapsEnabled: false });
-    render(<FoundByInspectionSection startOpen canEdit carLabel={(id) => (id === "car-1" ? "Toyota Roomy · 5179KZ" : null)} />);
+    render(<FoundByInspectionSection startOpen canEdit carLabel={(id) => (id === "car-1" ? "Toyota Roomy · 5138KT" : null)} />);
     await waitFor(() => expect(screen.getByTestId("found-card")).toBeTruthy());
     expect(apiMock.listFoundWork).toHaveBeenCalledWith(undefined);
     expect(screen.getByText("Not done yet")).toBeTruthy();
-    expect(screen.getByTestId("found-group-summary").textContent).toContain("Toyota Roomy · 5179KZ");
+    expect(screen.getByTestId("found-group-summary").textContent).toContain("Toyota Roomy · 5138KT");
   });
 
   it("one car (the drawer): no car line", async () => {
     apiMock.listFoundWork.mockResolvedValue({ items: [rotor] });
-    render(<FoundByInspectionSection startOpen vehicleId="car-1" canEdit carLabel={() => "Toyota Roomy · 5179KZ"} />);
+    render(<FoundByInspectionSection startOpen vehicleId="car-1" canEdit carLabel={() => "Toyota Roomy · 5138KT"} />);
     await waitFor(() => expect(screen.getByTestId("found-card")).toBeTruthy());
     expect(screen.getByTestId("found-group-summary").textContent).not.toContain("Toyota Roomy");
   });
@@ -439,7 +439,7 @@ describe("LC-13 the inspection a found job came from", () => {
   it("From inspection box names it; View inspection opens that service", async () => {
     apiMock.listFoundWork.mockResolvedValue({ items: [rotor] });
     apiMock.getWorkOrder.mockResolvedValue({ item: { id: "wo-1", lines: [], performedAtDate: "2026-11-17" } });
-    render(<FoundByInspectionSection startOpen canEdit carLabel={() => "Toyota Roomy · 5179KZ"} />);
+    render(<FoundByInspectionSection startOpen canEdit carLabel={() => "Toyota Roomy · 5138KT"} />);
     await waitFor(() => expect(screen.getByTestId("found-group-title")).toBeTruthy());
     expect(screen.getByTestId("found-group-title").textContent).toContain("Inspection / diagnostic fee · 17 Nov 2026 · Northside Auto");
     fireEvent.click(screen.getByTestId("found-view-inspection"));
@@ -451,7 +451,7 @@ describe("LC-14 Add a job on the inspection a found job came from", () => {
   it("the From inspection box has Add a job; it asks the host to open Log service for that inspection", async () => {
     apiMock.listFoundWork.mockResolvedValue({ items: [rotor] });
     const onAddToInspection = vi.fn();
-    render(<FoundByInspectionSection startOpen canEdit carLabel={() => "Toyota Roomy · 5179KZ"} onAddToInspection={onAddToInspection} />);
+    render(<FoundByInspectionSection startOpen canEdit carLabel={() => "Toyota Roomy · 5138KT"} onAddToInspection={onAddToInspection} />);
     await waitFor(() => expect(screen.getByTestId("found-add-to-inspection")).toBeTruthy());
     fireEvent.click(screen.getByTestId("found-add-to-inspection"));
     expect(onAddToInspection).toHaveBeenCalledWith({
@@ -543,11 +543,11 @@ describe("LC-18 one block per inspection, folded until tapped", () => {
     const other: FoundWorkItem = { ...rotor, lineId: "line-other", workOrderId: "wo-2", jobName: "Spark plugs", quoteAmount: 3000 };
     const planned: FoundWorkItem = { ...rotor, lineId: "line-planned", workOrderId: "wo-p", jobName: "Wiper Blades", source: "planned" };
     apiMock.listFoundWork.mockResolvedValue({ items: [rotor, { ...shock, quoteAmount: 12000 }, other, planned] });
-    render(<FoundByInspectionSection canEdit onLogItNow={vi.fn()} onAddToInspection={vi.fn()} carLabel={() => "Toyota Roomy · 5179KZ"} />);
+    render(<FoundByInspectionSection canEdit onLogItNow={vi.fn()} onAddToInspection={vi.fn()} carLabel={() => "Toyota Roomy · 5138KT"} />);
     await waitFor(() => expect(screen.getAllByTestId("found-group")).toHaveLength(3));
     const groups = screen.getAllByTestId("found-group");
     expect(groups.map((g) => g.getAttribute("data-group-kind"))).toEqual(["inspection", "inspection", "planned"]);
-    expect(within(groups[0]).getByTestId("found-group-summary")).toHaveTextContent("Toyota Roomy · 5179KZ · 2 jobs waiting · J$12,000.00 quoted · 3 days");
+    expect(within(groups[0]).getByTestId("found-group-summary")).toHaveTextContent("Toyota Roomy · 5138KT · 2 jobs waiting · J$12,000.00 quoted · 3 days");
     expect(within(groups[2]).getByTestId("found-group-title")).toHaveTextContent("Planned by you");
     expect(screen.getAllByTestId("found-add-to-inspection")).toHaveLength(2); // once per inspection, none on Planned
     expect(screen.getAllByTestId("found-view-inspection")).toHaveLength(2);

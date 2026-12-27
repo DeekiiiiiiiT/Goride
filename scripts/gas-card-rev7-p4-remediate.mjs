@@ -1,5 +1,5 @@
 /**
- * P4 remedi: reverse statement-sourced Fuel Deduction txs for Kenny Aug weeks.
+ * P4 remedi: reverse statement-sourced Fuel Deduction txs for Keron Aug weeks.
  * Append-only reversals (same pattern as reverseEnterpriseFuelSyncForSnapshot).
  */
 import { createClient } from "@supabase/supabase-js";

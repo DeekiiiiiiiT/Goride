@@ -44,7 +44,7 @@ export const LT = {
   labelSm: "text-[12px] leading-4 font-semibold",
 } as const;
 
-/** "Toyota Roomy (2019) 5179KZ" → name + plate, so the plate gets its own chip as in Stitch. */
+/** "Toyota Roomy (2019) 5138KT" → name + plate, so the plate gets its own chip as in Stitch. */
 export function splitPlate(label: string): { name: string; plate: string | null } {
   const m = /^(.*?)[\s·]+([A-Z0-9-]{4,9})$/.exec(label.trim());
   return m && /\d/.test(m[2]) ? { name: m[1].trim(), plate: m[2] } : { name: label, plate: null };

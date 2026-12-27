@@ -170,13 +170,13 @@ describe('buildFuelFlagDeskRows', () => {
       weekStartYmd: '2026-09-07',
       weekEndYmd: '2026-09-13',
       weekLocked: true,
-      plateByVehicleId: new Map([['v1', '5179KZ']]),
-      driverNameById: new Map([['d1', 'Kenny']]),
+      plateByVehicleId: new Map([['v1', '5138KT']]),
+      driverNameById: new Map([['d1', 'Keron']]),
     });
     expect(rows).toHaveLength(1);
     expect(rows[0].entryId).toBe('c');
     expect(rows[0].cleared).toBe(true);
-    expect(rows[0].plate).toBe('5179KZ');
+    expect(rows[0].plate).toBe('5138KT');
     expect(rows[0].categories).toContain('Integrity');
   });
 

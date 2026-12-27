@@ -11,16 +11,16 @@ describe('live T-Tag layouts', () => {
       'Hi test user', 'Logout', 'Dashboard', 't-Tag', 'Version : 2.3.0',
       'List of Products and Swipe Cards',
       'Toyota CHR 2018', 'Preloaded Tag', 'ACTIVE', 'Last Updated', '20 Dec 2026 08:01 PM',
-      'Balance', 'JMD 830.00', 'Product A/C No: 212100236430',
-      'Toyota Roomy - 5179KZ', 'Preloaded Tag', 'ACTIVE', 'Last Updated', '20 Dec 2026 08:01 PM',
-      'Balance', 'JMD 2,179.00', 'Product A/C No: 212100286450',
+      'Balance', 'JMD 830.00', 'Product A/C No: 212100200431',
+      'Toyota Roomy - 5138KT', 'Preloaded Tag', 'ACTIVE', 'Last Updated', '20 Dec 2026 08:01 PM',
+      'Balance', 'JMD 2,179.00', 'Product A/C No: 212100200451',
       'Quick Action', 'Auto Topup', '2 Swipe Cards', 'Swipe Card Number',
     ].join('\n');
     const out = P.parseTagCardsText(page);
     expect(out.ok).toBe(true);
     expect(out.tags).toEqual([
-      { tagNumber: '212100236430', tagName: 'Toyota CHR 2018', status: 'ACTIVE', balanceMinor: 83000, balanceAt: '2026-12-20T20:01:00-05:00' },
-      { tagNumber: '212100286450', tagName: 'Toyota Roomy - 5179KZ', status: 'ACTIVE', balanceMinor: 217900, balanceAt: '2026-12-20T20:01:00-05:00' },
+      { tagNumber: '212100200431', tagName: 'Toyota CHR 2018', status: 'ACTIVE', balanceMinor: 83000, balanceAt: '2026-12-20T20:01:00-05:00' },
+      { tagNumber: '212100200451', tagName: 'Toyota Roomy - 5138KT', status: 'ACTIVE', balanceMinor: 217900, balanceAt: '2026-12-20T20:01:00-05:00' },
     ]);
   });
 
@@ -42,15 +42,15 @@ describe('live T-Tag layouts', () => {
     const head = ['Product Account Number', 'Transactions ID', 'Payment', 'Top Up Status', 'Top Up Type',
       'Date & Time', 'Discount / Bonus', 'Payment After Discount / Bonus', 'Topup Amount'];
     expect(P.parseTopupsTable([head, ['No records found !']])).toEqual({ ok: true, topups: [], noRecords: true });
-    const out = P.parseTopupsTable([head, ['212100286450', 'TX123', 'JMD 2,000.00', 'Success', 'Online',
+    const out = P.parseTopupsTable([head, ['212100200451', 'TX123', 'JMD 2,000.00', 'Success', 'Online',
       '18 Dec 2026 09:30 AM', 'JMD 0.00', 'JMD 2,000.00', 'JMD 2,000.00']]);
     expect(out.ok).toBe(true);
-    expect(out.topups[0]).toEqual({ transactionId: 'TX123', tagNumber: '212100286450', occurredAt: '2026-12-18T09:30:00-05:00', amountMinor: 200000, status: 'Success' });
+    expect(out.topups[0]).toEqual({ transactionId: 'TX123', tagNumber: '212100200451', occurredAt: '2026-12-18T09:30:00-05:00', amountMinor: 200000, status: 'Success' });
   });
 
-  it('finds the tag in the live history drop-down ("212100286450 : Active")', () => {
-    const options = [{ value: '11', text: '212100236430 : Active' }, { value: '22', text: '212100286450 : Active' }];
-    expect(optionForTag(options, '212100286450')).toBe('22');
+  it('finds the tag in the live history drop-down ("212100200451 : Active")', () => {
+    const options = [{ value: '11', text: '212100200431 : Active' }, { value: '22', text: '212100200451 : Active' }];
+    expect(optionForTag(options, '212100200451')).toBe('22');
   });
 
   it('reads top-ups exactly as the live page gives them (two-line heading and date, "-" bonus)', () => {
@@ -58,8 +58,8 @@ describe('live T-Tag layouts', () => {
       'Date & Time', 'Discount / Bonus', 'Payment After\nDiscount / Bonus', 'Topup Amount'];
     const out = P.parseTopupsTable([
       head,
-      ['212100286450', 'B6A0FC79F7', 'Success', 'Success', '', '14 Dec 2026\n10:58 AM', '-', ' JMD 0.00', ' JMD 5,000.00'],
-      ['212100286450', 'FD6175576F', 'Failure', 'Failure', '', '14 Dec 2026\n10:57 AM', '-', ' JMD 0.00', ' JMD 5,000.00'],
+      ['212100200451', 'B6A0FC79F7', 'Success', 'Success', '', '14 Dec 2026\n10:58 AM', '-', ' JMD 0.00', ' JMD 5,000.00'],
+      ['212100200451', 'FD6175576F', 'Failure', 'Failure', '', '14 Dec 2026\n10:57 AM', '-', ' JMD 0.00', ' JMD 5,000.00'],
     ]);
     expect(out.ok).toBe(true);
     expect(out.topups.map((t) => [t.transactionId, t.status, t.amountMinor, t.occurredAt])).toEqual([
@@ -82,12 +82,12 @@ describe('live T-Tag layouts', () => {
     const head = ['Product\nAccount Number', 'Plaza Name', 'Rebate Amount', 'Rebate Date & Time'];
     const out = P.parseRebatesTable([
       head,
-      ['212100286450', 'Virtual plaza', 'JMD 39.00', '18 Dec 2026 01:45 PM'],
+      ['212100200451', 'Virtual plaza', 'JMD 39.00', '18 Dec 2026 01:45 PM'],
     ]);
     expect(out).toEqual({
       ok: true,
       rebates: [{
-        tagNumber: '212100286450',
+        tagNumber: '212100200451',
         plazaName: 'Virtual plaza',
         occurredAt: '2026-12-18T13:45:00-05:00',
         amountMinor: 3900,

@@ -97,7 +97,7 @@ Shown when Pull is pressed and the extension isn't found.
 Shown on the Roam tab while the pull runs. It shows three steps with ticks:
 
 1. "Sign in to T-Tag in the tab we opened." This has a **Open T-Tag again** button in case they closed it. The extension opens `https://atopup.h2k-jio.com/sign-in` in a new tab (a normal browser tab, not a pop-up window).
-2. "Reading your tags": "5179KZ: day 3 of 8". This has a progress bar.
+2. "Reading your tags": "5138KT: day 3 of 8". This has a progress bar.
 3. "Saving to Roam."
 
 Buttons and limits:
@@ -109,14 +109,14 @@ Buttons and limits:
 
 - A slim Roam bar at the top of the T-Tag page:
   - **Before sign-in:** "Roam is waiting for you to sign in."
-  - **During the pull:** "Roam is reading 5179KZ… please keep this tab open."
+  - **During the pull:** "Roam is reading 5138KT… please keep this tab open."
   - **When done:** "Done. You can close this tab." The extension then brings the Roam tab back to the front.
 - The bar has a **Stop** button (same as Cancel).
 - The extension never clicks anything on T-Tag, never fills the password and never ticks the box.
 
 ### Screen 5: Pull summary (in-app overlay, then the strip updates)
 
-- **One block per tag pulled:** "5179KZ (••••6450): 23 new tolls · 1 top-up · 4 already in Roam · balance J$2,179." If T-Tag shows a tag name, it's added, e.g. "(Toyota Roomy)".
+- **One block per tag pulled:** "5138KT (••••6450): 23 new tolls · 1 top-up · 4 already in Roam · balance J$2,179." If T-Tag shows a tag name, it's added, e.g. "(Toyota Roomy)".
 - **"On your T-Tag account but not in Roam"**: e.g. "••••6430, Toyota CHR 2018". Each has an **Add** button, which opens the existing Add tag form filled with provider T-Tag and the tag number. Nothing is read for these tags.
 - **"In Roam but not on this T-Tag account"**: e.g. "••••1234". The note reads "Signed in to a different T-Tag account? Pull again with that account."
 - **Days not finished** (when it stopped early): "Not finished: 15–16 Dec. Pull again to finish." The days that were finished are kept.

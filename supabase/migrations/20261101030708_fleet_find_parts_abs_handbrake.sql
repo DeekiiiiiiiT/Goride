@@ -7,7 +7,7 @@ alter table public.vehicle_catalog
 comment on column public.vehicle_catalog.abs_channels is 'Shown on Fleet Find parts FP4 chassis profile (e.g. 4-wheel Bosch).';
 comment on column public.vehicle_catalog.handbrake_type is 'Shown on Fleet Find parts FP4 chassis profile (e.g. rear drum cable).';
 
--- Live Roomy 5179KZ → vehicle_catalog 3cd9cbf3-a804-4817-82db-400cf6abf13a (M900A, 2016 MY row)
+-- Live Roomy 5138KT → vehicle_catalog 3cd9cbf3-a804-4817-82db-400cf6abf13a (M900A, 2016 MY row)
 update public.vehicle_catalog
 set
   abs_channels = coalesce(nullif(trim(abs_channels), ''), '4-wheel Bosch'),

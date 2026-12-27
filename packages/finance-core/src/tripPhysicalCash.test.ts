@@ -25,7 +25,7 @@ describe('getTripPhysicalCashCollected', () => {
   });
 });
 
-describe('computeWeekCashBase — Kenny-shaped CSV vs ledger', () => {
+describe('computeWeekCashBase — Keron-shaped CSV vs ledger', () => {
   it('mismatch is 0 when trip Uber cash matches payout_cash', () => {
     const r = computeWeekCashBase({
       periodAnchor: '2026-01-19',

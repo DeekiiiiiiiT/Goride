@@ -64,7 +64,7 @@ BRAND IDENTITY:
   - Labels 15px medium above every input; helper text 13px muted under it.
 - Money always shows "J$", never "$". Table and cards show no decimals (J$1,860). Inside a trip's money breakdown, 2 decimals (J$1,860.00).
 - Dates and times are in plain words: "Sun 6 Dec · 9:42 PM", "Mon 30 Nov – Sun 6 Dec 2026". Never "2026-12-06", never trip ids up front (a short id appears only inside the trip side panel, small and muted, with a "Copy" button).
-- Car plates sit in a small rounded plate box (white, 1px #cbd5e1 border, 13px bold text), e.g. "5404LK", followed by the car in plain words "Toyota C-HR 2019" where there is room.
+- Car plates sit in a small rounded plate box (white, 1px #cbd5e1 border, 13px bold text), e.g. "5462LB", followed by the car in plain words "Toyota C-HR 2019" where there is room.
 - Drivers show a 32px round avatar with initials on a soft tint, then the name.
 - Buttons always look like buttons, never underlined text links and never icon-only:
   - Main button: indigo with white text, e.g. "Log trips", "Save 6 trips".
@@ -83,16 +83,16 @@ BRAND IDENTITY:
   - Toast: a small dark rounded card bottom-right with a green tick, one sentence and an optional secondary button.
 - Sample data (use exactly):
   - Today is Thu 10 Dec 2026. The fleet: "Deeki T Fleet", 3 cars, 3 drivers.
-  - Cars and drivers: 5404LK Toyota C-HR 2019 (Andre Clarke) · PK1234 Toyota Axio 2016 (Shanice Brown) · 9182HW Nissan Note 2017 (Marlon Reid).
+  - Cars and drivers: 5462LB Toyota C-HR 2019 (Andre Clarke) · PK1234 Toyota Axio 2016 (Shanice Brown) · 9182HW Nissan Note 2017 (Marlon Reid).
   - Week Mon 30 Nov – Sun 6 Dec 2026: 142 trips (Uber 118 from the upload, InDrive 22 typed in, Roam 2 typed in), money in J$158,400, average trip J$1,115, average distance 8.2 km, completed 131 of 142 (92%), cash collected by drivers J$41,900.
   - Rows on the first page of that week (newest first):
-    1. Sun 6 Dec · 9:42 PM · Andre Clarke · 5404LK · Uber · Completed · 12.4 km · 24 min · Fare J$1,860 · Net J$1,395 · Card · Cash J$0 · Matches
+    1. Sun 6 Dec · 9:42 PM · Andre Clarke · 5462LB · Uber · Completed · 12.4 km · 24 min · Fare J$1,860 · Net J$1,395 · Card · Cash J$0 · Matches
     2. Sun 6 Dec · 8:05 PM · Marlon Reid · 9182HW · InDrive · Completed · 6.1 km · 15 min · Fare J$950 · Net J$855 · Cash · Cash J$950 · — · Typed in
     3. Sun 6 Dec · 6:30 PM · Shanice Brown · PK1234 · Uber · Cancelled by rider · 0 km · — · Fare J$300 (cancellation fee) · Net J$225 · Card · Cash J$0 · Matches
-    4. Sat 5 Dec · 11:15 PM · Andre Clarke · 5404LK · Uber · Completed · 18.9 km · 31 min · Fare J$2,740 · Net J$2,055 · Cash · Cash J$2,740 · Off by J$40
+    4. Sat 5 Dec · 11:15 PM · Andre Clarke · 5462LB · Uber · Completed · 18.9 km · 31 min · Fare J$2,740 · Net J$2,055 · Cash · Cash J$2,740 · Off by J$40
     5. Sat 5 Dec · 7:20 PM · Marlon Reid · 9182HW · InDrive + Courier · Completed · 4.3 km · 12 min · Fare J$600 · Net J$540 · Cash · Cash J$600 · — · Typed in
     6. Sat 5 Dec · 2:10 PM · Shanice Brown · PK1234 · Roam · Completed · 9.7 km · 22 min · Fare J$1,500 · Net J$1,500 · Cash · Cash J$1,500 · — · Typed in
-    7. Fri 4 Dec · 5:45 PM · Andre Clarke · 5404LK · Uber · Completed · 7.8 km · 16 min · Fare J$1,210 · Net J$905 · Card · Cash J$0 · Matches
+    7. Fri 4 Dec · 5:45 PM · Andre Clarke · 5462LB · Uber · Completed · 7.8 km · 16 min · Fare J$1,210 · Net J$905 · Card · Cash J$0 · Matches
   - A day of InDrive trips to log for Marlon Reid (9182HW), Wed 9 Dec 2026, all cash:
     - 7:15 AM · Ride · fare J$1,200 · InDrive kept J$1,080 · fee J$120 (10%) · 8.5 km
     - 8:40 AM · Ride · fare J$850 · kept J$765 · fee J$85 (10%) · 5.2 km
@@ -218,7 +218,7 @@ SCREEN 6: TRIPS TAB RIGHT AFTER SAVING (WEEK MON 7 DEC – SUN 13 DEC 2026)
   4. Wed 9 Dec · 11:05 AM · Marlon Reid · 9182HW · InDrive + Courier · Completed · 3.9 km · — · J$600 · J$540 · Cash · J$600 · —
   5. Wed 9 Dec · 8:40 AM · Marlon Reid · 9182HW · InDrive · Completed · 5.2 km · 22 min · J$850 · J$765 · Cash · J$850 · —
   6. Wed 9 Dec · 7:15 AM · Marlon Reid · 9182HW · InDrive · Completed · 8.5 km · — · J$1,200 · J$1,080 · Cash · J$1,200 · —
-- Then four normal rows (white): Tue 8 Dec · 2:15 PM · Shanice Brown · PK1234 · InDrive · Completed · 9.1 km · J$1,450 · J$1,305 · Cash · J$1,450 · Typed in; Tue 8 Dec · 10:30 AM · Andre Clarke · 5404LK · InDrive · Completed · 6.2 km · J$900 · J$810 · Cash · J$900 · Typed in; Mon 7 Dec · 5:20 PM · Shanice Brown · PK1234 · InDrive · Completed · 8.7 km · J$1,300 · J$1,170 · Cash · J$1,300 · Typed in; Mon 7 Dec · 9:10 AM · Andre Clarke · 5404LK · InDrive · Completed · 7.0 km · J$1,100 · J$990 · Cash · J$1,100 · Typed in.
+- Then four normal rows (white): Tue 8 Dec · 2:15 PM · Shanice Brown · PK1234 · InDrive · Completed · 9.1 km · J$1,450 · J$1,305 · Cash · J$1,450 · Typed in; Tue 8 Dec · 10:30 AM · Andre Clarke · 5462LB · InDrive · Completed · 6.2 km · J$900 · J$810 · Cash · J$900 · Typed in; Mon 7 Dec · 5:20 PM · Shanice Brown · PK1234 · InDrive · Completed · 8.7 km · J$1,300 · J$1,170 · Cash · J$1,300 · Typed in; Mon 7 Dec · 9:10 AM · Andre Clarke · 5462LB · InDrive · Completed · 7.0 km · J$1,100 · J$990 · Cash · J$1,100 · Typed in.
 - Paging bar: "Showing 1–10 of 10 trips", "Rows 50", "Page 1 of 1".
 - Toast bottom-right: green tick, "6 trips saved for Marlon Reid · Wed 9 Dec", and a small secondary button "Log more".
 
@@ -255,7 +255,7 @@ SCREEN 8: LOG TRIPS — ONE CANCELLED TRIP
 - Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
 - Background: the Trips tab of the Ledgers page, dimmed.
 - A dialog 640px wide, title "Log trips", muted line "Type the trips from the driver's InDrive or Roam screen. Uber trips come from your Uber upload." Segmented control: "Several trips" and "One trip with route" (active).
-- Section "Who and when": Driver "Andre Clarke" with "Car: [5404LK] Toyota C-HR 2019 · their assigned car" and a small secondary "Change car" button; Day "Wed 9 Dec 2026" (helper "Pay week Mon 7 – Sun 13 Dec · open"); "Pickup time" "3:20 PM"; "Dropoff time" left empty with helper "Not needed for a cancelled trip".
+- Section "Who and when": Driver "Andre Clarke" with "Car: [5462LB] Toyota C-HR 2019 · their assigned car" and a small secondary "Change car" button; Day "Wed 9 Dec 2026" (helper "Pay week Mon 7 – Sun 13 Dec · open"); "Pickup time" "3:20 PM"; "Dropoff time" left empty with helper "Not needed for a cancelled trip".
 - Section "Trip": Platform "InDrive" (active); Type "Cancelled" (active, red); Payment "Cash" (active).
 - A soft red-tinted section "Cancellation" with a cancel icon:
   - "Who cancelled": segmented control "Rider" (active) and "Driver".
@@ -281,7 +281,7 @@ SCREEN 10: TRIP SIDE PANEL — AN UPLOADED UBER TRIP WITH STATEMENT LINES
 - Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
 - Background: the Trips tab of the Ledgers page for Mon 30 Nov – Sun 6 Dec 2026, dimmed; the clicked row is outlined in indigo.
 - A side panel 560px wide from the right. Top: "Trip", chips "Uber", "Completed" (green), "From Uber file" (slate); muted line "Sat 5 Dec 2026 · 11:15 PM"; Close button "×".
-- Block "Who": avatar "AC" "Andre Clarke", plate box "5404LK" "Toyota C-HR 2019". Muted line "Pay week Mon 30 Nov – Sun 6 Dec · open".
+- Block "Who": avatar "AC" "Andre Clarke", plate box "5462LB" "Toyota C-HR 2019". Muted line "Pay week Mon 30 Nov – Sun 6 Dec · open".
 - Block "Money": "Fare J$2,740.00", "Uber fee −J$685.00", "Net J$2,055.00" (bold), "Payment Cash", "Cash Andre collected J$2,740.00" (blue).
 - Block "Statement check": the amber chip "Off by J$40" and the sentence "The Uber statement lines add up to J$2,015.00, J$40.00 less than this trip's net." Then a compact table of the lines with columns "Line", "Paid to you", "Cash", "Fare", "Surge", "Tip": row "Trip fare" · J$2,015.00 · J$2,740.00 · J$2,380.00 · J$360.00 · J$0.00. Muted note under it: "Uber files sometimes split a trip's money across lines. Check this trip in the Uber driver app if it matters."
 - Block "Trip": "Km 18.9", "Time 31 min", "Pickup Norman Manley International Airport", "Dropoff Barbican Road, Kingston".

@@ -6,8 +6,8 @@ describe("Report a problem (maintenance step 13)", () => {
     expect(reportProblem({ category: "", urgency: "Soon", text: "", photoUrl: null })).toBe("Pick what's wrong.");
     const d = { category: "Brakes", urgency: "Soon", text: " Squeak from the front when braking ", photoUrl: "https://x/p.jpg" };
     expect(reportProblem(d)).toBeNull();
-    expect(reportPayload(d, "5179KZ", 200932)).toEqual({
-      vehicleId: "5179KZ", type: "Brakes", category: "Brakes", priority: "Medium",
+    expect(reportPayload(d, "5138KT", 200932)).toEqual({
+      vehicleId: "5138KT", type: "Brakes", category: "Brakes", priority: "Medium",
       description: "Squeak from the front when braking", photoUrl: "https://x/p.jpg", odometer: 200932,
     });
     expect(reportPayload({ ...d, urgency: "Can't drive it" }, null, null).priority).toBe("Urgent");

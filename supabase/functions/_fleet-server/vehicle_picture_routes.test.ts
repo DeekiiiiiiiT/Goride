@@ -204,7 +204,7 @@ Deno.test("document checks: newest per type, names resolved, no file or fields r
     },
     auth: { admin: { getUserById: (id: string) => Promise.resolve({ data: { user: { user_metadata: { full_name: id === "u1" ? "Deeki T" : "Other" } } } }) } },
   };
-  const out = await loadLatestDocumentChecks(fake as never, "5179KZ", "org-1");
+  const out = await loadLatestDocumentChecks(fake as never, "5138KT", "org-1");
   assertEquals(out.map((c) => c.docType), ["fitness", "registration"]);
   assertEquals(out[0].expiryDate, "2028-08-24");
   assertEquals(out[0].readByName, "Deeki T");

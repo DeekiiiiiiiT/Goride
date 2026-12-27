@@ -72,7 +72,7 @@ Fuel leftovers, not blocking: Review Queue with items not seen yet (only Driver-
   - Cut-off text, build without clipping: car name (Log odometer), part name (Plan for later), search placeholder (Service ledger), invoice title (Check final bill), driver names (Requests, Which car is this for ×3), "Final bill in" chip + "Ask for another page" button wrapping (Still reading).
   - Service details sheet: footer hides Total, notes, Open invoice, "Add a job to this inspection" → body scrolls, footer stays.
   - Counts must agree: Home "6 open" vs 8 work orders drawn; Car home Brakes "6 parts" vs 8 listed; Fill in history "1 of 6 unknown" while all dated. The app shows real counts.
-  - States must match: Filter sheet ticks "All" while page shows a filter on; car ⋯ sheet offers "Clear do not drive" on 5179KZ (only 6218FY has the hold) → show only on held cars; Why this schedule title vs Source line → one source; Total doesn't add up still shows "Ready to log" → hide when there is an error; Handbrake cables "Unverified" → "Not on file yet — ask Roam".
+  - States must match: Filter sheet ticks "All" while page shows a filter on; car ⋯ sheet offers "Clear do not drive" on 5138KT (only 6218FY has the hold) → show only on held cars; Why this schedule title vs Source line → one source; Total doesn't add up still shows "Ready to log" → hide when there is an error; Handbrake cables "Unverified" → "Not on file yet — ask Roam".
   - Pages behind sheets drawn wrong (UK plates, Ford Transit, "Fleet health 92%", desktop tab strip, `#WO-409` codes, other shop names, 2025 dates): ignore, the real page is behind.
   - Words: work-order step "Sent to the driver" everywhere (Done/Cancelled say "Sent"); FRONT/REAR labels in normal case; no order codes shown.
 

@@ -182,7 +182,7 @@
 
   /**
    * Live /etc-tag shows one card per tag, read as page text:
-   *   <name> [Preloaded Tag] ACTIVE / Last Updated / <date> / Balance / JMD 2,179.00 / Product A/C No: 212100286450
+   *   <name> [Preloaded Tag] ACTIVE / Last Updated / <date> / Balance / JMD 2,179.00 / Product A/C No: 212100200451
    */
   function parseTagCardsText(pageText) {
     const lines = String(pageText == null ? '' : pageText).split(/\n+/).map(text).filter(Boolean);

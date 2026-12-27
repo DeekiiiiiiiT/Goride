@@ -2,7 +2,7 @@
 
 -- Maintenance rebuild step 8 (MER-13): one "Odometer needed" alert per car with no reading.
 --
--- 1505LM and 5404LK have no odometer reading at all, so 50 schedule rows can never date anything, and nothing
+-- 1482PA and 5462LB have no odometer reading at all, so 50 schedule rows can never date anything, and nothing
 -- asked for a reading unless someone opened that car. Now:
 --   * fleet.mm_sync_odometer_needed_alerts(org) keeps exactly one open alert (severity 'odometer_needed', no
 --     part) per car with no valid reading, and resolves it when the car has one.

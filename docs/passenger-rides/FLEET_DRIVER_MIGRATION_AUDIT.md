@@ -115,7 +115,7 @@ Important detail: **fleet drivers already see "Ride offers" in their nav menu to
 - Early-returns `<DriverMintHome />` when `isIndependentDriver` (line ~479-481) — so this file is already a hybrid; it's the fleet-mode implementation in practice.
 - `handleAction('start_trip')` (line ~277-279) opens `ManualTripForm`.
 - `TripTimer` component (rendered at line ~515) lets a driver time a trip live, then hands off to `TripFareDialog` → `handleTripComplete` → `handleManualTripSubmit` → `createManualTrip` → `api.saveTrips([trip])`.
-- This manual flow is **completely independent of the Roam dispatch/rides system** — it writes to the legacy trips table via `api.saveTrips`, not `rides.ride_requests`. This is exactly the mechanism your driver Kenny uses today to log a trip by tapping "Start Trip."
+- This manual flow is **completely independent of the Roam dispatch/rides system** — it writes to the legacy trips table via `api.saveTrips`, not `rides.ride_requests`. This is exactly the mechanism your driver Keron uses today to log a trip by tapping "Start Trip."
 - **This flow is not going away** — it needs to be preserved and re-exposed inside the new UI, not deleted. It's how fleet drivers will keep logging trips that don't come through roam-s.co (walk-ups, phone bookings, Uber/InDrive trips they also log here for fleet accounting).
 
 ### 1.5 New mint UI — independent drivers today
@@ -140,7 +140,7 @@ COMMENT ON COLUMN rides.dispatch_settings.independent_only_matching IS
   'When true, only independent drivers receive offers and can go online for Roam passenger dispatch.';
 ```
 
-**This is a single global boolean on what looks like a singleton settings row — not per-driver, not per-fleet.** Flipping it affects every fleet driver on the platform simultaneously. There is no scoping mechanism today to roll it out to just one driver (e.g. Kenny) while keeping it off for other fleet drivers, if you have any.
+**This is a single global boolean on what looks like a singleton settings row — not per-driver, not per-fleet.** Flipping it affects every fleet driver on the platform simultaneously. There is no scoping mechanism today to roll it out to just one driver (e.g. Keron) while keeping it off for other fleet drivers, if you have any.
 
 ### 2.2 Where it's enforced
 [`supabase/functions/_shared/driverModeFilter.ts`](../../supabase/functions/_shared/driverModeFilter.ts):
@@ -271,16 +271,16 @@ await settlementService.processFuelSettlement(savedEntry, scenarios);
 ```
 and the wider `business-finance`/expense-hub system you're actively building out (`apps/fleet/src/components/business-finance/*`, `expense-hub/*`) tracks cash liability and settlement per vehicle/fleet.
 
-**Open question you need to answer before flipping the dispatch flag:** when Kenny (a fleet driver, fleet-owned vehicle) completes a roam-s.co-sourced ride, does that revenue need to:
+**Open question you need to answer before flipping the dispatch flag:** when Keron (a fleet driver, fleet-owned vehicle) completes a roam-s.co-sourced ride, does that revenue need to:
 - (a) flow into the fleet's existing ledger/liability system the same way a manually-logged trip does, or
-- (b) pay out directly to Kenny personally, same as an independent driver, with the fleet getting nothing automatically?
+- (b) pay out directly to Keron personally, same as an independent driver, with the fleet getting nothing automatically?
 
 Right now the code only supports (b), silently, because no fleet-aware branching exists in the rides payment path. If the business model requires (a), that's new backend work — a fleet revenue-share/attribution step needs to be designed and built into the ride-completion path (`advance()`/`submitCashSettlement()` in `useRideDispatch.ts`, and the corresponding edge function in `rides/index.ts`) before opening dispatch to fleet drivers. This is a product decision first, engineering task second.
 
 ### 3.4 Global flag = all-or-nothing rollout
-Because `independent_only_matching` is a single boolean on one settings row (§2.1), there is no way today to roll this out to one driver at a time. If you want to test with just Kenny before opening it to any other fleet drivers you might onboard later, you have two options:
+Because `independent_only_matching` is a single boolean on one settings row (§2.1), there is no way today to roll this out to one driver at a time. If you want to test with just Keron before opening it to any other fleet drivers you might onboard later, you have two options:
 1. Add a narrower gate — e.g. a per-driver allowlist column on `driver_profiles`, or a per-fleet override on the `organizations` row referenced by `fleet_id` — checked in `isDriverEligibleForDispatch` before falling back to the global flag.
-2. Or, as a zero-code stopgap: temporarily set Kenny's `driver_profiles.mode` to `'independent'` to test the dispatch path end-to-end, accepting that he'll also pick up the independent-only back-office permissions in the interim (loses fleet-only equipment/fuel-card/checkin access unless you also patch those permissions to check something other than `mode`). This is a real shortcut but muddies the data model — treat it as throwaway testing, not a real rollout mechanism.
+2. Or, as a zero-code stopgap: temporarily set Keron's `driver_profiles.mode` to `'independent'` to test the dispatch path end-to-end, accepting that he'll also pick up the independent-only back-office permissions in the interim (loses fleet-only equipment/fuel-card/checkin access unless you also patch those permissions to check something other than `mode`). This is a real shortcut but muddies the data model — treat it as throwaway testing, not a real rollout mechanism.
 
 ---
 
@@ -297,7 +297,7 @@ Before writing any code, decide whether fleet-owned vehicles' Roam-sourced trip 
 ### 4.3 Add a manual "Start Trip" entry point to the new mint UI
 - Reuse `ManualTripForm`, `TripFareDialog`, and (if you want live timing, not just after-the-fact entry) `TripTimer` — all already exist and are UI-framework-agnostic (they don't depend on legacy-only context).
 - Surface this as a button/card on `DriverHomeDashboard` (rendered inside `DriverMintHome`), visible when `isFleetDriver` (or make it available to everyone — doesn't hurt independent drivers to have a manual-entry fallback too, your call).
-- This satisfies your original ask directly: Kenny keeps a "Start Trip" button for trips that don't come through roam-s.co, while also being able to go online for roam-s.co bookings via the same screen.
+- This satisfies your original ask directly: Keron keeps a "Start Trip" button for trips that don't come through roam-s.co, while also being able to go online for roam-s.co bookings via the same screen.
 - Wire it to the same `createManualTrip`/`api.saveTrips` path the legacy dashboard already uses — no backend changes needed here, this part is pure UI relocation.
 
 ### 4.4 Fix the `RideDispatchProvider` gap (§3.1)
@@ -307,7 +307,7 @@ Before writing any code, decide whether fleet-owned vehicles' Roam-sourced trip 
 
 ### 4.5 Flip the dispatch eligibility flag
 - Once 4.2–4.4 are shipped and tested, flip `independent_only_matching` to `false` in Control Panel → Matching Brain → Driver Rollout.
-- Per §3.4, this is global. If you want a staged rollout (Kenny first), build the narrower gate described in §3.4 option 1 before flipping the global flag, rather than flipping it platform-wide on day one.
+- Per §3.4, this is global. If you want a staged rollout (Keron first), build the narrower gate described in §3.4 option 1 before flipping the global flag, rather than flipping it platform-wide on day one.
 
 ### 4.6 (Conditional on §4.1) Build fleet revenue attribution for Roam-sourced rides
 Only needed if you decided fleet-owned-vehicle trips must reconcile through the fleet ledger. Scope:
@@ -329,7 +329,7 @@ Once fleet drivers are confirmed working end-to-end on the new home + manual Sta
 - [ ] Decide on staged vs. global rollout; build per-driver/per-fleet gate if staged (§3.4)
 - [ ] Flip `rides.dispatch_settings.independent_only_matching` off (§4.5)
 - [ ] If required by §4.1: build fleet revenue attribution into ride completion (§4.6)
-- [ ] Soak test with Kenny, then delete `apps/driver/src/components/legacy/*` (§4.7)
+- [ ] Soak test with Keron, then delete `apps/driver/src/components/legacy/*` (§4.7)
 
 ## 6. Key files referenced
 

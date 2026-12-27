@@ -1,4 +1,4 @@
--- Three check-in readings name plate 5404LK and a driver with no company.
+-- Three check-in readings name plate 5462LB and a driver with no company.
 -- No vehicle row exists, so there is no company to attach. Remove only these orphans.
 
 delete from fleet.odometer_readings

@@ -1,4 +1,4 @@
--- Legacy write-off record for Kenny Gregory Rattray.
+-- Legacy write-off record for Keron Gabriel Rowland.
 -- Rebuilt from the rows inserted 2026-10-25 22:34:11 UTC.
 -- Dec 29 and Jan 12 store only the forgiven or dropped half.
 -- The kept halves are the legacy-balance rows on 2026-10-19 and are not in this file.
@@ -41,42 +41,42 @@ FROM (
       '2025-12-08',
       558673::bigint,
       'dropped',
-      'Week of 2025-12-08: the company owed Kenny Gregory Rattray $5586.73. That amount was dropped.'
+      'Week of 2025-12-08: the company owed Keron Gabriel Rowland $5586.73. That amount was dropped.'
     ),
     (
       'legacy-write-off:73e5b1dc-01b4-45ee-a34a-25a3256b9841:2025-12-15',
       '2025-12-15',
       -1362348::bigint,
       'forgiven',
-      'Week of 2025-12-15: Kenny Gregory Rattray owed $13623.48. That debt was forgiven.'
+      'Week of 2025-12-15: Keron Gabriel Rowland owed $13623.48. That debt was forgiven.'
     ),
     (
       'legacy-write-off:73e5b1dc-01b4-45ee-a34a-25a3256b9841:2025-12-22',
       '2025-12-22',
       -2422101::bigint,
       'forgiven',
-      'Week of 2025-12-22: Kenny Gregory Rattray owed $24221.01. That debt was forgiven.'
+      'Week of 2025-12-22: Keron Gabriel Rowland owed $24221.01. That debt was forgiven.'
     ),
     (
       'legacy-write-off:73e5b1dc-01b4-45ee-a34a-25a3256b9841:2025-12-29',
       '2025-12-29',
       -1171474::bigint,
       'forgiven',
-      'Week of 2025-12-29: Kenny Gregory Rattray owed $11714.74. That debt was forgiven.'
+      'Week of 2025-12-29: Keron Gabriel Rowland owed $11714.74. That debt was forgiven.'
     ),
     (
       'legacy-write-off:73e5b1dc-01b4-45ee-a34a-25a3256b9841:2026-01-05',
       '2026-01-05',
       -1616256::bigint,
       'forgiven',
-      'Week of 2026-01-05: Kenny Gregory Rattray owed $16162.56. That debt was forgiven.'
+      'Week of 2026-01-05: Keron Gabriel Rowland owed $16162.56. That debt was forgiven.'
     ),
     (
       'legacy-write-off:73e5b1dc-01b4-45ee-a34a-25a3256b9841:2026-01-12',
       '2026-01-12',
       260161::bigint,
       'dropped',
-      'Week of 2026-01-12: the company owed Kenny Gregory Rattray $2601.61. That amount was dropped.'
+      'Week of 2026-01-12: the company owed Keron Gabriel Rowland $2601.61. That amount was dropped.'
     )
 ) AS v(idempotency_key, period_anchor, amount_minor, bucket, reason)
 ON CONFLICT (organization_id, idempotency_key) DO UPDATE

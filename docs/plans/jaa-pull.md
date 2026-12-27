@@ -36,7 +36,7 @@ Roam staff press **Pull from Advance Fleet Card** in Fleet Admin and sign in to 
     - they're matched to drivers' fuel logs (closed weeks skipped);
     - each week is marked "Roam statement received" for every card-holding fleet;
     - an upload history allows removing a wrong file.
-- **Live today:** one Roam-managed JAA program (company 00002920) and one card in Roam (`00002920RN2783`, 5179KZ).
+- **Live today:** one Roam-managed JAA program (company 00002920) and one card in Roam (`00002920RN2783`, 5138KT).
 - **The T-Tag pull** (live 21 Dec) is the pattern to copy: a run ticket, the extension reading the signed-in site in the person's own browser, saves in small parts, a pull log, limits in Fleet Admin, and nothing stored in the extension.
 
 ## 3. Decisions
@@ -134,7 +134,7 @@ Make a **"Roam staff reader"** extension (`apps/roam-staff-extension`), not a se
    3. "Saving".
    - **Cancel** button. The pull stops after 10 minutes with no sign-in.
 3. **Summary**
-   - A line per fleet: "Kenny's Fleet: 14 new fills · J$62,400 · 2 declined · 1 already in Roam."
+   - A line per fleet: "Keron's Fleet: 14 new fills · J$62,400 · 2 declined · 1 already in Roam."
    - Card fees (Roam's cost).
    - **Cards not in Roam**, each with **Add card**.
    - Fills in closed weeks: "waiting in week recon".

@@ -3,8 +3,8 @@ import { countOtherApprovers, deskCashMismatches, historyItem, rememberName, nam
 
 Deno.test("cash check: only drivers with a difference or an acceptance, biggest first; acceptance must still match", () => {
   const rows = [
-    { driver_id: "a", driver_name: "Kenny", metadata: { financeCore: { cashSourceMismatch: 0, uberCash: 100, uberTripCash: 100 } } },
-    { driver_id: "b", driver_name: "Phillip", metadata: { financeCore: { cashSourceMismatch: -12.5, uberCash: 87.5, uberTripCash: 100 } } },
+    { driver_id: "a", driver_name: "Keron", metadata: { financeCore: { cashSourceMismatch: 0, uberCash: 100, uberTripCash: 100 } } },
+    { driver_id: "b", driver_name: "Patrick", metadata: { financeCore: { cashSourceMismatch: -12.5, uberCash: 87.5, uberTripCash: 100 } } },
     {
       driver_id: "c",
       driver_name: null,
@@ -72,8 +72,8 @@ Deno.test("other approvers: roles with recon.approve plus the owner, never me", 
 Deno.test("step 6 money read: names come from the driver records (driver_financial_periods has no name column)", async () => {
   const { withDriverNames } = await import("./recon_desk_reads.ts");
   const kv: Record<string, unknown> = {
-    "driver:d1": { name: "Kenny Gregory Rattray" },
-    "driver:d2": { driverName: "Phillip Bailey" },
+    "driver:d1": { name: "Keron Gabriel Rowland" },
+    "driver:d2": { driverName: "Patrick Bowen" },
   };
   const rows = await withDriverNames(
     [{ driver_id: "d1", metadata: null }, { driver_id: "d2", metadata: null }, { driver_id: "d3", metadata: null }],
@@ -82,7 +82,7 @@ Deno.test("step 6 money read: names come from the driver records (driver_financi
       return kv[key] ?? null;
     },
   );
-  assertEquals(rows.map((r) => r.driver_name), ["Kenny Gregory Rattray", "Phillip Bailey", null]);
+  assertEquals(rows.map((r) => r.driver_name), ["Keron Gabriel Rowland", "Patrick Bowen", null]);
 });
 
 Deno.test("step 6 money read never asks for a driver_name column", async () => {

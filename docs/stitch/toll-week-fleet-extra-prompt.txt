@@ -28,7 +28,7 @@ BRAND IDENTITY:
   - Secondary = white with a visible #cbd5e1 border and dark text.
   - Cancel = red border and red text.
   - Never underlined links, never grey text-only buttons.
-- Sample data (real): drivers Kenny Gregory Rattray, Phillip Bailey, Sadiki Abayomi Thomas; cars Toyota Roomy 5179KZ, Toyota Sienta 8834HB, Suzuki Swift 9042PX; the Uber file "payments and trip activity" for 24–30 Aug 2026.
+- Sample data (real): drivers Keron Gabriel Rowland, Patrick Bowen, Shamar Anthony Thomas; cars Toyota Roomy 5138KT, Toyota Sienta 8834HB, Suzuki Swift 9042PX; the Uber file "payments and trip activity" for 24–30 Aug 2026.
 
 
 DESIGN PRINCIPLES:
@@ -44,7 +44,7 @@ SCREEN 1: FIX DRIVER — DIALOG
 - Title "Who is this Uber driver?", close X.
 - A grey card "From the Uber file": name "J. CAMPBELL", "Uber driver", "Seen on 6 trips this week".
 - A search box "Search your drivers".
-- A list of the fleet's drivers as radio rows, each with initials in a circle, the full name and their car: "Kenny Gregory Rattray · 5179KZ", "Phillip Bailey · 8834HB" (selected), "Sadiki Abayomi Thomas · 9042PX".
+- A list of the fleet's drivers as radio rows, each with initials in a circle, the full name and their car: "Keron Gabriel Rowland · 5138KT", "Patrick Bowen · 8834HB" (selected), "Shamar Anthony Thomas · 9042PX".
 - A muted line: "Roam will remember this, so next week's file is read without asking."
 - Footer: red-outline "Cancel", primary "This is the driver".
 
@@ -53,7 +53,7 @@ SCREEN 2: WHICH CAR IS THIS? — DIALOG
 - The Upload inputs step dimmed behind a centred white dialog, 560px wide.
 - Title "Which car is this?", close X.
 - A grey card "From the Uber file": plate "9042 PX", "Seen on 3 trips this week".
-- A list of the fleet's cars as radio rows, each with a small car icon, make and model, and the plate in a chip: "Toyota Roomy · 5179KZ", "Toyota Sienta · 8834HB", "Suzuki Swift · 9042PX" (selected).
+- A list of the fleet's cars as radio rows, each with a small car icon, make and model, and the plate in a chip: "Toyota Roomy · 5138KT", "Toyota Sienta · 8834HB", "Suzuki Swift · 9042PX" (selected).
 - A muted line: "Roam will remember this plate for this car."
 - Footer: red-outline "Cancel", primary "Use this car".
 

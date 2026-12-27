@@ -49,11 +49,11 @@ describe('evaluateFuelWeekClosable', () => {
   it('blocks F-04 gap charge recommended, F-09 awaiting statement, F-08 stretch flag', () => {
     const b = evaluateFuelWeekClosable({
       gapChargesPendingApproval: [
-        { vehicleLabel: '5179KZ', startYmd: '2026-11-10', endYmd: '2026-11-11' },
+        { vehicleLabel: '5138KT', startYmd: '2026-11-10', endYmd: '2026-11-11' },
       ],
-      awaitingCardStatementFills: [{ vehicleLabel: '5179KZ', dateYmd: '2026-11-18' }],
+      awaitingCardStatementFills: [{ vehicleLabel: '5138KT', dateYmd: '2026-11-18' }],
       openPossibleFillNotScanned: [
-        { vehicleLabel: '5179KZ', startYmd: '2026-11-08', endYmd: '2026-11-10' },
+        { vehicleLabel: '5138KT', startYmd: '2026-11-08', endYmd: '2026-11-10' },
       ],
     });
     expect(b.map((x) => x.code)).toEqual([

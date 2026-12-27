@@ -82,7 +82,7 @@ Deno, in `supabase/functions/_fleet-server/`:
   - **T17**: no plate → 400; same plate saved twice by the same org → one vehicle
   - **T17a**: two orgs saving the same new plate at once (two parallel calls against a fake store that throws a PK conflict for the second) → one vehicle; the other gets 409
   - **T30**: registration update with another plate → 409 `PLATE_MISMATCH`, no change
-  - **T36**: fitness plate `TMP4862` + registration plate `5179KZ`, same chassis → saved as `5179KZ`, no warning, the fitness check keeps `TMP4862`; different chassis → 409 `CHASSIS_MISMATCH`; a fitness update with the same chassis but plate `TMP4862` → accepted
+  - **T36**: fitness plate `TMP4862` + registration plate `5138KT`, same chassis → saved as `5138KT`, no warning, the fitness check keeps `TMP4862`; different chassis → 409 `CHASSIS_MISMATCH`; a fitness update with the same chassis but plate `TMP4862` → accepted
   - document check rows written with whitelisted fields
   - a colour change sets `picture_id` to null in the same write
 

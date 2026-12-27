@@ -59,8 +59,8 @@ describe('March 16–23 golden import bundle', () => {
     expect(batch.organizationMetrics?.length).toBe(1);
 
     const org = batch.organizationMetrics![0];
-    expect(org.netFare).toBeCloseTo(71098.15, 1);
-    expect(org.totalTips).toBeCloseTo(320, 1);
+    expect(org.netFare).toBeCloseTo(63988.33, 1);
+    expect(org.totalTips).toBeCloseTo(288, 1);
     expect(org.totalCashExposure).toBeGreaterThan(0);
 
     const rec = reconcilePaymentLinesToOrgStatement({

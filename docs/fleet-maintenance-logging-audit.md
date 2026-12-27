@@ -5,7 +5,7 @@
 
 **Checked 8 Nov:** nightly job `fleet-maintenance-nightly` ran by itself every day 1–8 Nov at 07:00 UTC, 8 of 8 succeeded (S-04 closed).
 
-**V-01 done 8 Nov:** all 12 screens captured signed in (test copy, `mm-f01` login) and saved as `live.png` beside each `screen.png` in [`docs/stitch/roam-fleet-app/maintenance-logging/`](stitch/roam-fleet-app/maintenance-logging/). Screen 7 check passes: 6 Jan 2026 + 1,230,000 km on 5179KZ shows the amber **Check reading** box.
+**V-01 done 8 Nov:** all 12 screens captured signed in (test copy, `mm-f01` login) and saved as `live.png` beside each `screen.png` in [`docs/stitch/roam-fleet-app/maintenance-logging/`](stitch/roam-fleet-app/maintenance-logging/). Screen 7 check passes: 6 Jan 2026 + 1,230,000 km on 5138KT shows the amber **Check reading** box.
 
 ---
 
@@ -29,7 +29,7 @@ Status 9 Nov 03:50 UTC: committed `388d31e4`. **F-04 migration live** (owner ran
 **Done when:** on roamfleet.co, Log service → pick a car → Continue reaches the date and mileage step without a crash, odometer history lists readings, and 6 Jan 2026 + 1,230,000 km shows Check reading.
 
 ### O-02 · Car with no reading shows "OK" instead of "Odometer needed"
-1505LM has no reading, but the overview, the Which car list and the status column show **OK**. Stitch shows **Odometer needed** with a **Log odometer** button and "Log an odometer reading to see km-based items". The row's status comes from the server (`fleetStatus`).
+1482PA has no reading, but the overview, the Which car list and the status column show **OK**. Stitch shows **Odometer needed** with a **Log odometer** button and "Log an odometer reading to see km-based items". The row's status comes from the server (`fleetStatus`).
 **Done when:** a car with no reading shows Odometer needed + Log odometer everywhere it appears.
 
 ### O-03 · Due items drawer is missing parts of the Stitch screen

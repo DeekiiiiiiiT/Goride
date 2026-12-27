@@ -5700,7 +5700,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
           - Example:
             NAME
             THOMAS           -> lastName: "THOMAS"
-            SADIKI ABAYOMI   -> firstName: "SADIKI", middleName: "ABAYOMI"
+            SHAMAR ANTHONY   -> firstName: "SHAMAR", middleName: "ANTHONY"
           - Do NOT assign Line 1 to firstName. Line 1 is ALWAYS the Last Name.
           `;
       } else if (type === 'vehicle_registration') {
@@ -7938,7 +7938,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
         4. If the row indicates "Failure" or "Failed", ignore it or mark status as Failure.
         5. If "Top Up Amount" is present (e.g. "JMD 2,000.00"), it is a positive amount (Top-up).
         6. If "Usage" or toll charges are shown, they are negative amounts.
-        7. Extract Tag ID (e.g. "212100286450") if visible in the header or rows.
+        7. Extract Tag ID (e.g. "212100200451") if visible in the header or rows.
         8. Return ONLY the valid JSON object with the "transactions" key.
         9. If multiple amounts are shown (e.g. "Payment After Discount" and "Topup Amount"), use the "Topup Amount" for the main 'amount' field.
         10. Extract "Discount / Bonus" if present.

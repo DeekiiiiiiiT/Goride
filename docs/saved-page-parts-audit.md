@@ -224,7 +224,7 @@ style of `research_engine_checks.sql`), added to the SQL checks step of `.github
 
 **R4. This car (`wrong_car` otherwise, nothing saved).**
 - The version is read only from the page title and the lines above the first part row. Codes whose ending is all
-  digits (frame numbers like M900A-0344862) are skipped (SP-12).
+  digits (frame numbers like M900A-0300001) are skipped (SP-12).
 - It must match the version remembered for this car **on this domain** (`research_car_site_version` by car + domain,
   SP-14). With none remembered, `versionCodeOnLine` with the car's frame code must find exactly one version.
 - The page's own version dates (title or heading) must hold the car's whole build. A car with no end date needs a
@@ -528,7 +528,7 @@ lists Engine 1KRFE, Grade CTMG, Transmission CVT and Options ROOMY / 5D / NTBO.
 **Is it the right car (R4)**
 
 - **SP-12. The version check fails on the owner's own correct page.** `versionCodeOnLine` run on the whole sample
-  finds two codes: M900A-AGBVE, and M900A-0344862 (a frame number in a help link). Two codes means it returns
+  finds two codes: M900A-AGBVE, and M900A-0300001 (a frame number in a help link). Two codes means it returns
   nothing, so R4 would stop with `wrong_car`. **Fix:** R4 reads the version only from the page title and the lines
   above the first part row, and skips codes whose ending is all digits (frame numbers).
 - **SP-13. The same frame from a later build passes as this car.** Live has Roomy M900A 1KR-FE twice: 11.2016–08.2020
@@ -626,7 +626,7 @@ of a real site's page. Server tests are deno tests with a fake AI; nothing else 
 2. **List layout:** the same parts written as a list with "Front Right" / "Front Left" group items and
    `2016/11–2018/11` dates → the same 4 saved.
 3. **Wrong car:** a page for another model → stops with `wrong_car`, 0 rows written anywhere.
-4. **Frame number in a link:** the table fixture plus a help link naming "M900A-0344862" → still passes R4 (SP-12).
+4. **Frame number in a link:** the table fixture plus a help link naming "M900A-0300001" → still passes R4 (SP-12).
 5. **Later build, same frame:** the table fixture uploaded on a car built 09.2020 onward → `wrong_car` (SP-13).
 6. **Untrusted site:** stops with `untrusted_site`, and nothing is saved.
 7. **Missing dates:** right side covers only to 2018 → front right is held with "missing 2019–2020", front left is

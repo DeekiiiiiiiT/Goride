@@ -29,7 +29,7 @@ function row(over: Partial<DriverTollDispute> & { id: string }): DriverTollDispu
     state: 'to_send',
     occurredAt: '2026-11-09T07:15:00-05:00',
     plazaName: 'Portmore',
-    plate: '5179KZ',
+    plate: '5138KT',
     tollMinor: 39000,
     paidMinor: 37000,
     leftMinor: 2000,

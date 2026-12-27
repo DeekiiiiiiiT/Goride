@@ -34,10 +34,10 @@ Deno.test("postgrestOrColRef never quotes JSON paths", () => {
 
 Deno.test("resolveMappedOrFilter emits unquoted search + rideshare filters (N-13)", () => {
   const search = resolveMappedOrFilter(
-    "value->>driverName.ilike.%Kenny%,value->>id.ilike.%Kenny%,legacy_kv_id.ilike.%Kenny%",
+    "value->>driverName.ilike.%Keron%,value->>id.ilike.%Keron%,legacy_kv_id.ilike.%Keron%",
   );
   assertEquals(search?.op, "or");
-  assertEquals(String(search?.value).includes("payload_json->>driverName.ilike.%Kenny%"), true);
+  assertEquals(String(search?.value).includes("payload_json->>driverName.ilike.%Keron%"), true);
   assertEquals(String(search?.value).includes('"payload_json'), false);
 
   const rideshare = resolveMappedOrFilter(

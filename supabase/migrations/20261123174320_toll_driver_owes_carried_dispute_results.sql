@@ -2,7 +2,7 @@
 -- ran out) is posted into the open week as a carried "dispute_result" (P23 / P24 ledger legs with carried_fact_id).
 -- week_result_live never counted those legs in a driver's owesFleetMinor, so the driver toll box, the driver toll
 -- statement and Driver Settlements showed J$0 while the ledger already said the driver owed it
--- (16-22 Nov 2026: Kenny, 5 expired disputes, J$120).
+-- (16-22 Nov 2026: Keron, 5 expired disputes, J$120).
 -- Fix: owesFleetMinor += P23_dispute_to_driver - P24_expired_refund_driver legs posted into this week from a
 -- carried fact (reversals subtract). Only weeks with such legs change; sealed weeks keep their stored result.
 

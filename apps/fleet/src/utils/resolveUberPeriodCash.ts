@@ -117,7 +117,7 @@ export function computeUberCsvCashMagnitudeFromMetrics(
 
   // Prefer payments_driver Cash Collected — same figure PERIOD / payout_cash uses.
   // payments_transaction column sum can be larger and, when stacked with InDrive
-  // trip cash, inflates Settlement Cash Still Held (~$64k vs ~$49k for Kenny).
+  // trip cash, inflates Settlement Cash Still Held (~$64k vs ~$49k for Keron).
   let sumDriver = 0;
   let hasDriver = false;
   for (const m of metrics) {

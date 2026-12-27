@@ -104,7 +104,7 @@ const pendingEntry = {
   reconciliationStatus: 'Pending',
 } as FuelEntry;
 
-const vehicle = { id: 'v1', licensePlate: '5179KZ', currentDriverId: 'd1' } as Vehicle;
+const vehicle = { id: 'v1', licensePlate: '5138KT', currentDriverId: 'd1' } as Vehicle;
 
 describe('fuel finalize golden week', () => {
   beforeEach(() => {

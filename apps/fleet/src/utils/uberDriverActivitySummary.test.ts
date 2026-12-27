@@ -28,7 +28,7 @@ describe('WRA-21 Uber driver activity per week', () => {
     expect(uberDriverActivityFromFiles([fixtureFile()])).toEqual([
       {
         driverId: '52ff47da-ef48-41b8-93d5-80a09b85ce5b',
-        name: 'KENNY GREGORY RATTRAYCAS',
+        name: 'KERON GABRIEL ROWLANDCAS',
         tripsCompleted: 70,
         onlineHours: 56.7,
         onTripHours: 32.98,

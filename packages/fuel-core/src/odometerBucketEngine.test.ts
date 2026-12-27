@@ -12,7 +12,7 @@ import type { FuelEntry, MileageAdjustment, Vehicle } from './fuelTypes.ts';
 
 const vehicle = {
   id: 'v5179',
-  licensePlate: '5179KZ',
+  licensePlate: '5138KT',
   fuelSettings: { tankCapacity: 45, efficiencyCity: 10 },
 } as Vehicle;
 
@@ -457,7 +457,7 @@ describe('stop-to-stop half-open floating receipts (H-6)', () => {
 });
 
 describe('stop-to-stop dual-pay same odometer', () => {
-  it('collapses same-odo boundaries and sums both closing fills (5179KZ pattern)', () => {
+  it('collapses same-odo boundaries and sums both closing fills (5138KT pattern)', () => {
     const entries: FuelEntry[] = [
       fill('open', '2026-09-10', 184000, 0, 0),
       {

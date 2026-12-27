@@ -27,7 +27,7 @@ Deno.test("stripPii removes org plate and user fields", () => {
     groupId: "a:b:",
     fleetCount: 2,
     organization_id: "org-secret",
-    plate: "5179KZ",
+    plate: "5138KT",
     email: "fleet@example.com",
     fleet_count: 9,
   });

@@ -111,7 +111,7 @@ export function registerFuelAuditRoutes(app: Hono) {
           });
           console.log(`[Recalculate] Loaded ${vehicleMap.size} vehicles.`);
 
-          // Optional scope: UUID or license plate (e.g. 5179KZ)
+          // Optional scope: UUID or license plate (e.g. 5138KT)
           let filterVehicleId: string | null = null;
           if (vehicleFilterRaw) {
               const normalized = vehicleFilterRaw.toUpperCase().replace(/\s+/g, "");

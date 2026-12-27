@@ -48,7 +48,7 @@ BRAND IDENTITY:
 - No gradients, glassmorphism or 3D. No AI badges, no confidence percentages.
 - Typography: Inter. Plates, SKUs, serial numbers, quantities, money and PO numbers use a mono font with tabular numerals.
 - Jamaica context:
-  - fleet cars: "Toyota Roomy 2019 · 5179KZ" (Rideshare), "Honda Fit 2018 · 1505LM" (Rideshare)
+  - fleet cars: "Toyota Roomy 2019 · 5138KT" (Rideshare), "Honda Fit 2018 · 1482PA" (Rideshare)
   - storage location: "Main store — Kingston"
   - vendors: "Kingston Auto Supplies", "Amazon (via shipping agent)", "Car Toys Jamaica"
   - items with real numbers: Phone Holder Mount J$ 5,400.00 · Dash camera J$ 45,998.85 · Spare tyre J$ 20,000.00 · Car jack J$ 5,600.00 · Lug wrench J$ 2,805.00 · Car mats J$ 8,000.00 · Tyre pump J$ 6,500.00 · First-aid kit J$ 3,200.00 · Warning triangle J$ 2,100.00 · Fire extinguisher J$ 7,800.00
@@ -85,12 +85,12 @@ SCREEN 1: OVERVIEW TAB
   - "Devices needing attention" — "1" — "Dash camera has no serial number"
   - "Open purchase orders" — "0" — "Nothing on order"
 - Left (two-thirds): card "Needs action" — a list of the top alerts, each with an icon, a plain sentence and one action button:
-  - "Honda Fit 2018 · 1505LM is missing its whole kit (10 items)" — black "Issue kit"
-  - "Toyota Roomy 2019 · 5179KZ is missing 3 items — Tyre pump, First-aid kit, Warning triangle" — "Issue missing"
+  - "Honda Fit 2018 · 1482PA is missing its whole kit (10 items)" — black "Issue kit"
+  - "Toyota Roomy 2019 · 5138KT is missing 3 items — Tyre pump, First-aid kit, Warning triangle" — "Issue missing"
   - "Phone Holder Mount is low — 1 in store, reorder at 3" — "Reorder"
-  - "Dash camera on 5179KZ has no serial number" — "Add serial"
-  - "Confirm the second spare tyre found on 5179KZ" — "Count now"
-- Right (one-third): card "Kit completeness" — one horizontal bar per car with name, mono plate and percentage: "5179KZ — 70% (7 of 10)" amber bar; "1505LM — 0% (0 of 10)" red bar; link "Open Vehicle kits"
+  - "Dash camera on 5138KT has no serial number" — "Add serial"
+  - "Confirm the second spare tyre found on 5138KT" — "Count now"
+- Right (one-third): card "Kit completeness" — one horizontal bar per car with name, mono plate and percentage: "5138KT — 70% (7 of 10)" amber bar; "1482PA — 0% (0 of 10)" red bar; link "Open Vehicle kits"
 - Under it: card "Suggested to buy" — "Phone Holder Mount · buy 5 · Car Toys Jamaica · 7 days" with an outline "Create draft order" button
 
 SCREEN 2: STOCK TAB
@@ -108,7 +108,7 @@ SCREEN 2: STOCK TAB
   - Value: mono "J$ 5,400.00"
   - Status: amber "Low"
   - Actions: pencil (edit details), "⋯" (Receive, Issue, Transfer, Count, Archive)
-- More rows (location "On cars"): "Dash camera · ELC-DCM-01 · Tracked by serial · 1 · Installed" ; "Spare tyre · TYR-SPR-01 · 1 · On 5179KZ" ; "Car jack · TLS-JCK-01 · 1 · On 5179KZ"
+- More rows (location "On cars"): "Dash camera · ELC-DCM-01 · Tracked by serial · 1 · Installed" ; "Spare tyre · TYR-SPR-01 · 1 · On 5138KT" ; "Car jack · TLS-JCK-01 · 1 · On 5138KT"
 - Rows where on hand is 0 show red "Out" and the row has a faint red left border
 - Hovering "Archive" on an item that still has stock shows a tooltip: "Move or write off the 1 in stock before archiving."
 - Footer: "Showing 1–10 of 10" with pagination, and "Total value J$ 90,278.85" right-aligned in mono
@@ -117,8 +117,8 @@ SCREEN 3: ITEM DETAILS (RIGHT DRAWER)
 - Opens from a Stock row
 - Header: "Phone Holder Mount", grey mono "ACC-PHM-01", chips "Counted by quantity" and amber "Low"
 - Top tiles: "On hand 1" · "Reserved 0" · "Avg cost J$ 5,400.00" · "Value J$ 5,400.00"
-- Section "Where it is": table Location · On hand · Reserved — "Main store — Kingston · 1 · 0"; "5179KZ (on car) · 1 · 0"
-- Section "Used in": "Rideshare car kit — 1 per car" and "On 1 car: 5179KZ"
+- Section "Where it is": table Location · On hand · Reserved — "Main store — Kingston · 1 · 0"; "5138KT (on car) · 1 · 0"
+- Section "Used in": "Rideshare car kit — 1 per car" and "On 1 car: 5138KT"
 - Section "Reorder rule": "Reorder at 3 · buy 5 · from Car Toys Jamaica · 7 days" with an "Edit" link
 - Section "Recent history": last 5 movements with date, type tag, quantity (+/− in mono, green/red), location, person — "11 Jan 2026 · RECEIVE · +1 · Main store · Deeki T · Opening balance"
 - Footer: outline "Receive", outline "Transfer", black "Issue"
@@ -145,12 +145,12 @@ SCREEN 5: ISSUE DIALOG (REPLACES BULK ASSIGNMENT)
 - Title: "Issue to cars"
 - Step bar: "What · Which cars · Check · Done"
 - Step "What": two big choice cards — "A whole kit" (selected, shows "Rideshare car kit · 10 items") and "Single items"; below it "Take from: Main store — Kingston"
-- Step "Which cars": checklist of cars with plate, model, kit percentage: "☑ 1505LM Honda Fit 2018 — 0%", "☑ 5179KZ Toyota Roomy 2019 — 70% (only missing items will be issued)"
+- Step "Which cars": checklist of cars with plate, model, kit percentage: "☑ 1482PA Honda Fit 2018 — 0%", "☑ 5138KT Toyota Roomy 2019 — 70% (only missing items will be issued)"
 - Step "Check" — the preview table, one row per car per item:
   - Columns: Car · Item · Needs · In store · Will issue · Result
-  - "1505LM · Spare tyre · 1 · 0 · 0 · red 'Short 1'"
-  - "1505LM · Phone holder · 1 · 6 · 1 · emerald 'OK'"
-  - "5179KZ · Tyre pump · 1 · 0 · 0 · red 'Short 1'"
+  - "1482PA · Spare tyre · 1 · 0 · 0 · red 'Short 1'"
+  - "1482PA · Phone holder · 1 · 6 · 1 · emerald 'OK'"
+  - "5138KT · Tyre pump · 1 · 0 · 0 · red 'Short 1'"
   - Toll tag and Fuel card lines show slate "Linked — managed in Toll tags / Fuel cards"
   - Summary line above the table: "Can issue 1 of 11 items now. 10 are short in store."
   - Checkbox: "☑ Issue what's available now and leave the rest as missing"
@@ -161,9 +161,9 @@ SCREEN 5: ISSUE DIALOG (REPLACES BULK ASSIGNMENT)
 SCREEN 6: VEHICLE KITS TAB
 - Header row: "Vehicle kits"; toggle "Matrix | Cards" (Matrix active); sub-tab pills "Cars" (active) | "Kit templates"
 - Matrix (white card): rows are cars, columns are kit lines (column headers rotated or short: Spare tyre, Jack, Lug wrench, Pump, Phone holder, First aid, Triangle, Dash cam, Toll tag, Fuel card, Fire ext. (optional, grey header))
-  - First column: "Toyota Roomy 2019" bold, mono "5179KZ", "Rideshare car kit", amber "70% · 7 of 10"
+  - First column: "Toyota Roomy 2019" bold, mono "5138KT", "Rideshare car kit", amber "70% · 7 of 10"
     - cells, in column order: ✓ ✓ ✓ Missing ✓ Missing Missing ✓ Linked Linked "—"
-  - Row 2: "Honda Fit 2018", mono "1505LM", red "0% · 0 of 10" — all required cells "Missing"
+  - Row 2: "Honda Fit 2018", mono "1482PA", red "0% · 0 of 10" — all required cells "Missing"
 - Clicking a red cell opens the Issue dialog for that car and item
 - Extra items on a car that aren't in the kit appear in a grey "Also on this car" line under the row: "Car mats × 1"
 - Cards view: one card per car (like today's Assignments tab) with the percentage bar, missing items in red, present items in a list, and buttons "Issue missing" and "Report"
@@ -180,16 +180,16 @@ SCREEN 7: KIT TEMPLATE EDITOR
 SCREEN 8: ASSETS TAB
 - Header: "Assets — items tracked by serial number"; filter chips: "All 1" | "Installed 1" | "In store 0" | "In repair 0" | "Faulty 0" | "Warranty ending 0"
 - Table: Serial (mono) · Item · Status · Where · Installed · Warranty ends · Next inspection · Device health
-  - "No serial yet" (amber, with an "Add serial" link) · "Dash camera" · emerald "Installed" · "5179KZ" · "6 Jan 2026" · "—" · "—" · grey "Not connected"
+  - "No serial yet" (amber, with an "Add serial" link) · "Dash camera" · emerald "Installed" · "5138KT" · "6 Jan 2026" · "—" · "—" · grey "Not connected"
 - Hint card at the top, dismissible: "Fire extinguishers need a yearly check. Track them by serial to get reminders."
 
 SCREEN 9: ASSET PAGE
-- Header: "Dash camera", mono serial "DC-70A-0042118", chip "Installed on 5179KZ"
+- Header: "Dash camera", mono serial "DC-70A-0042118", chip "Installed on 5138KT"
 - Facts grid: Bought "6 Jan 2026" · Cost "J$ 45,998.85" · Vendor "Amazon (via shipping agent)" · Warranty ends "6 Jan 2027" (with "in 66 days" in grey) · Next inspection "—" · Device "Not connected"
 - Timeline (newest first), each with an icon, date, person and short text:
   - "1 Nov 2026 · Serial number added · Deeki T"
-  - "12 Mar 2026 · Driver report: 'Screen flickers' · photo thumbnail · Driver of 5179KZ"
-  - "6 Jan 2026 · Installed on 5179KZ · Deeki T"
+  - "12 Mar 2026 · Driver report: 'Screen flickers' · photo thumbnail · Driver of 5138KT"
+  - "6 Jan 2026 · Installed on 5138KT · Deeki T"
   - "6 Jan 2026 · Received into Main store · J$ 45,998.85"
 - Documents strip: "Invoice.pdf", "Warranty.jpg" with upload "+"
 - Buttons: "Move", "Send to repair", "Mark faulty", "Retire", "Print QR label"
@@ -198,7 +198,7 @@ SCREEN 10: MOVEMENTS TAB
 - Header: "Movements — every stock change, kept forever"
 - Filter bar: date range "Last 30 days", Type select, Item search, Location select, Person select, outline "Export CSV"
 - Table: Date & time · Type tag · Item · Qty (mono, green "+1", red "−1") · From → To · Reference · By · Reason
-  - "1 Nov 2026 08:31 · ISSUE · Phone holder · −1 · Main store → 1505LM · Kit: Rideshare car kit · Deeki T · —"
+  - "1 Nov 2026 08:31 · ISSUE · Phone holder · −1 · Main store → 1482PA · Kit: Rideshare car kit · Deeki T · —"
   - "1 Nov 2026 08:10 · RECEIVE · Phone Holder Mount · +5 · Car Toys Jamaica → Main store · PO-0001 · Deeki T · —"
   - "11 Jan 2026 · RECEIVE · Phone Holder Mount · +1 · Opening balance → Main store · Moved from old system · System · —"
 - Row "⋯" menu: "Reverse" — opens a box "Reverse this movement? A new REVERSAL line will undo it. Reason (required)."
@@ -222,16 +222,16 @@ SCREEN 13: ALERTS TAB
 - Inventory alerts only (car service and document alerts live in Vehicles and Maintenance; a grey link at the bottom says "Car service and document alerts are in Vehicles")
 - Filter chips: "Open 5" | "Assigned to me" | "Snoozed" | "Done"
 - Each alert row: severity icon, sentence, age, assignee avatar, action button, and "⋯" (Assign, Snooze 7 days, Mark done)
-  - red "1505LM is missing its whole kit" · "Issue kit"
+  - red "1482PA is missing its whole kit" · "Issue kit"
   - amber "Phone Holder Mount is low (1 of 3)" · "Reorder"
-  - amber "Dash camera on 5179KZ has no serial number" · "Add serial"
-  - amber "Driver report: Warning triangle missing — 5179KZ · photo" · "Review"
+  - amber "Dash camera on 5138KT has no serial number" · "Add serial"
+  - amber "Driver report: Warning triangle missing — 5138KT · photo" · "Review"
   - red "Nightly check found a stock number that doesn't add up — Main store, Car jack" · "Open"
 
 SCREEN 14: TRANSFER / RETURN / WRITE-OFF DIALOG
 - One dialog shape for the three actions, title changes: "Move stock", "Return from car", "Write off"
 - Fields: Item, Qty, From, To (hidden for write-off), Reason select (required for write-off: Damaged, Lost, Stolen, Expired, Other) and a note
-- "What will change" box: "5179KZ: Spare tyre 2 → 1 · Main store: 0 → 1"
+- "What will change" box: "5138KT: Spare tyre 2 → 1 · Main store: 0 → 1"
 - When the write-off value is above J$ 20,000.00: amber box "This needs approval by a second person. It will wait in Alerts until approved." and the button reads "Send for approval"
 - Footer: "Cancel" | black action button
 

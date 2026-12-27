@@ -86,7 +86,7 @@ const quotaPolicy: FuelScenario = {
 describe('generateDriverFleetReport shared car', () => {
   const vehicle = {
     id: 'v1',
-    licensePlate: '5179KZ',
+    licensePlate: '5138KT',
     currentDriverId: 'd2',
     fuelSettings: { fuelType: 'Gasoline_87', efficiencyCity: 10, efficiencyHighway: 8, tankCapacity: 40 },
   } as Vehicle;

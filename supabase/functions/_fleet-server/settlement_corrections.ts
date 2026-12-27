@@ -776,14 +776,14 @@ export function maintenancePaybackKey(paperId: string): string {
   return `maintenance-payback:${paperId}`;
 }
 
-/** "Paid back for service — 5179KZ · Big Shop · 3 Dec" (what the driver sees on the week). */
+/** "Paid back for service — 5138KT · Big Shop · 3 Dec" (what the driver sees on the week). */
 export function maintenancePaybackSentence(input: { plate?: string | null; shop?: string | null; day?: string | null }): string {
   const parts = [input.plate, input.shop, input.day].map((s) => String(s ?? "").trim()).filter(Boolean);
   return parts.length ? `Paid back for service — ${parts.join(" · ")}` : "Paid back for service";
 }
 
 /**
- * "Service money given back: J$345.00 — 5404LK · Big Shop · 3 Dec" (money the driver returns, taken off the week).
+ * "Service money given back: J$345.00 — 5462LB · Big Shop · 3 Dec" (money the driver returns, taken off the week).
  * The amount is in the words: the driver's week shows only the sentence.
  */
 export function maintenanceReturnSentence(input: {

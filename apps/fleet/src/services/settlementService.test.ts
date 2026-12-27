@@ -29,7 +29,7 @@ vi.mock('../utils/authHeaders', () => ({
 
 import { enterpriseFuelSyncIdempotencyKey, settlementService } from './settlementService';
 
-const vehicle = { id: 'v1', licensePlate: '5179KZ', currentDriverId: 'd1' } as Vehicle;
+const vehicle = { id: 'v1', licensePlate: '5138KT', currentDriverId: 'd1' } as Vehicle;
 
 const scenario: FuelScenario = {
   id: 'sc1',

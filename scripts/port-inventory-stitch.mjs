@@ -24,7 +24,7 @@ const FLEET_SCREENS = {
   In12Counts: "inventory_asset_management_counts_tab",
   In13Alerts: "inventory_asset_management_alerts_tab",
   In14CustodyDialog: "inventory_asset_management_transfer_return_write_off_dialog",
-  In15VehicleKitCard: "vehicle_detail_kit_equipment_panel_5179kz",
+  In15VehicleKitCard: "vehicle_detail_kit_equipment_panel_5138kt",
   In16FirstTimeSetup: "inventory_asset_management_first_time_setup",
   In17States: "inventory_asset_management_states_edge_cases",
   In18Phone: "inventory_asset_management_phone_390px_mobile_view",

@@ -1,5 +1,5 @@
 /**
- * The week of 14 Dec 2026 (car 5179KZ) that could not be locked: the 15 Dec fill was deleted but
+ * The week of 14 Dec 2026 (car 5138KT) that could not be locked: the 15 Dec fill was deleted but
  * its odometer reading stayed, so the km chain kept a stop no fill closes.
  */
 import { describe, expect, it } from 'vitest';
@@ -7,7 +7,7 @@ import { calculateOdometerBuckets, type OdometerBucketAnchor } from './odometerB
 import { evaluateStopToStopFromSnapshots } from './stopToStopConservation';
 import type { FuelEntry } from './fuelTypes';
 
-const V = '5179KZ';
+const V = '5138KT';
 const fill = (id: string, date: string, odometer: number, liters: number, amount: number) =>
   ({ id, date, odometer, liters, amount, vehicleId: V, driverId: 'd', type: 'Reimbursement', paymentSource: 'RideShare_Cash' }) as unknown as FuelEntry;
 const stop = (id: string, date: string, odometer: number): OdometerBucketAnchor =>

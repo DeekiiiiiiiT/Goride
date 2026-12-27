@@ -179,7 +179,7 @@ function vehicleIdsMatch(a?: string, b?: string): boolean {
   const na = normId(a);
   const nb = normId(b);
   if (!na || !nb) return false;
-  // Exact match only — endsWith fuzz allowed false positives (F7: 5179KZ ≈ 179KZ).
+  // Exact match only — endsWith fuzz allowed false positives (F7: 5138KT ≈ 138KT).
   return na === nb;
 }
 

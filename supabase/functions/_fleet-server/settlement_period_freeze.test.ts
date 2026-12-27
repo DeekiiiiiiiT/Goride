@@ -50,7 +50,7 @@ Deno.test("assertMovementAllowed fails closed when moneyUnlocked missing", async
 
 Deno.test("assertMovementAllowed cash receipt allows unlocked=false", async () => {
   const { assertMovementAllowed } = await import("./settlement_period_freeze.ts");
-  // Log Cash: receipt skips unlock + period-ended; Kenny Sep-shaped locked week must pass.
+  // Log Cash: receipt skips unlock + period-ended; Keron Sep-shaped locked week must pass.
   assertMovementAllowed({
     weekAnchor: "2026-09-07",
     period: { metadata: { financeCore: { moneyUnlocked: false } } },

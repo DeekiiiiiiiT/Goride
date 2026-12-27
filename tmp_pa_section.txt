@@ -18,7 +18,7 @@ Fleet managers set weekly earnings-quota milestone bands under Driver Operations
 2. **Types / prefs / pure engine** — `personalAllowance` on preferences; pure helper + vitests; bonus KV shape; recon money **unchanged**.
 3. **Settings UI** — Port Stitch → `PersonalAllowanceConfigTab`; 3rd tab; save/load only.
 4. **Recon money path** — Inject earned/overage in `calculateReconciliation` after personal \$ / before category cost split; metadata; dashboard/table insight; finalize commit **untouched**.
-5. **Harden / docs / rollout** — Keep default off; docs; Kenny-week-style manual checklist.
+5. **Harden / docs / rollout** — Keep default off; docs; Keron-week-style manual checklist.
 6. **Cleanup** — Single helper, no misleading consumers, focused vitest; no drive-by refactors.
 ### Money injection rule (Phase 4)
 When enabled: feed **only overage Personal \$** into existing personal coverage split; add **earned Personal \$ fully to company share**; keep displayed measured Personal cost auditable via explicit earned/overage fields + `metadata.personalAllowance`.

@@ -6,7 +6,7 @@ import {
   resolveStoredSettlePair,
 } from "./settlement_settle_from_balance.ts";
 
-Deno.test("validateSettleFromBalanceAmount accepts Kenny Sep 14 against Oct 19", () => {
+Deno.test("validateSettleFromBalanceAmount accepts Keron Sep 14 against Oct 19", () => {
   const result = validateSettleFromBalanceAmount({
     amount: 8102.23,
     owingSettlement: -8102.23,
@@ -46,7 +46,7 @@ Deno.test("validateSettleFromBalanceAmount refuses zero", () => {
   if (!result.ok) assertEquals(result.code, "INVALID_AMOUNT");
 });
 
-Deno.test("Kenny full net leaves 11084.45 on Oct 19", () => {
+Deno.test("Keron full net leaves 11084.45 on Oct 19", () => {
   const weeks = [
     { owing: -8102.23 },
     { owing: -9480.81 },

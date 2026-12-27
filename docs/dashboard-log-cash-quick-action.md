@@ -372,7 +372,7 @@ Internals:
    Richer version: import `PeriodFrozenDialog` / `MoneyLockedDialog` from
    `components/fleet-financials/settlements/` — allowed (the S-6 ban is on *remittance* code
    importing fleet-financials), but it pulls desk chrome onto the landing page. Start with toasts.
-6. Success toast: `Collected $X — Kenny now owes $Y` (compute from the command response's
+6. Success toast: `Collected $X — Keron now owes $Y` (compute from the command response's
    `period`, same as `DriverSettlementsPage.tsx:1322-1335`).
 
 ### 5.3 Dashboard wiring

@@ -48,7 +48,7 @@ BRAND IDENTITY:
 - No gradients, glassmorphism or 3D. No AI badges, no confidence percentages.
 - Typography: Inter. Plates, SKUs, serial numbers, quantities, money and PO numbers use a mono font with tabular numerals.
 - Jamaica context:
-  - fleet cars: "Toyota Roomy 2019 · 5179KZ" (Rideshare), "Honda Fit 2018 · 1505LM" (Rideshare)
+  - fleet cars: "Toyota Roomy 2019 · 5138KT" (Rideshare), "Honda Fit 2018 · 1482PA" (Rideshare)
   - storage location: "Main store — Kingston"
   - vendors: "Kingston Auto Supplies", "Amazon (via shipping agent)", "Car Toys Jamaica"
   - items with real numbers: Phone Holder Mount J$ 5,400.00 · Dash camera J$ 45,998.85 · Spare tyre J$ 20,000.00 · Car jack J$ 5,600.00 · Lug wrench J$ 2,805.00 · Car mats J$ 8,000.00 · Tyre pump J$ 6,500.00 · First-aid kit J$ 3,200.00 · Warning triangle J$ 2,100.00 · Fire extinguisher J$ 7,800.00
@@ -80,7 +80,7 @@ DESIGN PRINCIPLES:
 SCREEN 1: OPENING BALANCES (FULL PAGE)
 - Opens from: Overview "Set up inventory" checklist step "Enter what you already have", and Settings → "Opening balances"
 - Header: back link "Inventory", title "Opening balances", sub-line "Enter the stock you already have before you start using Receive and Issue. Do this once per location."
-- Location picker at the top: "Main store — Kingston" (selected) · "Vehicle — 5179KZ" · "Vehicle — 1505LM"
+- Location picker at the top: "Main store — Kingston" (selected) · "Vehicle — 5138KT" · "Vehicle — 1482PA"
 - Table, one row per item, columns: Item (icon + name + SKU in mono) · Bin (picker, e.g. "A-01") · Quantity (number box) · Unit cost (J$ box, prefilled from the item's default cost, editable) · Line value (read-only, mono) · remove "×"
   - Rows: Spare tyre · 1 · J$ 15,000.00 · J$ 15,000.00 / Phone Holder Mount · 1 · J$ 5,400.00 · J$ 5,400.00
   - "+ Add item" row at the bottom with a search box
@@ -99,13 +99,13 @@ SCREEN 2: REGISTER ASSET (DIALOG)
   - Serial number (mono, required): "DC70-88412118"
   - IMEI (optional, mono)
   - Purchase cost (J$): "J$ 45,998.85"
-  - Where is it now: "In store — Main store — Kingston" or "Installed — Vehicle 5179KZ" (radio + picker); Bin (optional)
+  - Where is it now: "In store — Main store — Kingston" or "Installed — Vehicle 5138KT" (radio + picker); Bin (optional)
   - Warranty ends: "1 Nov 2027" (with helper "12 months from purchase")
   - Next inspection due: "1 Feb 2027" (helper "every 90 days")
   - Insurance: insurer name + policy number (optional, collapsed section "Insurance")
   - Device connection (optional, collapsed section "Connected device"): provider "70mai", device id, firmware
 - Photo + documents drop zone: "Add receipt or photo"
-- Duplicate check: if the serial already exists, red message under the field "This serial is already registered as AST-0001 on 5179KZ." and the confirm button stays disabled
+- Duplicate check: if the serial already exists, red message under the field "This serial is already registered as AST-0001 on 5138KT." and the confirm button stays disabled
 - "What will change" box: "Dash camera DC70-88412118 is added as AST-0002, In store at Main store."
 - Buttons: "Cancel" · black "Register asset"
 
@@ -127,7 +127,7 @@ SCREEN 4: APPROVAL REVIEW (DRAWER)
 - Opens from: Alerts "Needs approval" chip; Overview "2 waiting for approval"; any row marked "Needs approval"
 - Title "Approval needed · Write-off", amber "Needs approval" chip
 - Who and what: "Requested by Deeki T · 1 Nov 2026 08:20 AM", rule line "Rule: write-offs over J$ 5,000 need a second person"
-- Summary card: item "Dash camera AST-0001 · DC70-88412118", location "Vehicle — 5179KZ", quantity "1", value "J$ 45,998.85" (mono), reason "Damaged beyond repair", note from requester, attached photos (thumbnails)
+- Summary card: item "Dash camera AST-0001 · DC70-88412118", location "Vehicle — 5138KT", quantity "1", value "J$ 45,998.85" (mono), reason "Damaged beyond repair", note from requester, attached photos (thumbnails)
 - Types to show as variants in the same layout: Write-off · Adjustment · Count with differences (show the 3 biggest lines with "+1 / −2" and J$ values) · Purchase order (vendor, lines, total)
 - "What will change if approved" box: "AST-0001 moves to Disposed. Stock value drops by J$ 45,998.85. Recorded as WO-0003."
 - Decision area: comment box "Comment (required if rejecting)", buttons outline red "Reject" · black "Approve"
@@ -209,14 +209,14 @@ SCREEN 12: KIT VERSION COMPARE (FULL PAGE)
 - Opens from: Kit template editor "Version history → Compare"
 - Header: "Rideshare car kit", two pickers "Version 3 (1 Nov 2026)" vs "Version 4 (draft)"
 - Side-by-side list of lines; added lines green with "+ Added", removed red with "− Removed", changed amber with "1 → 2"; e.g. "+ Fire extinguisher (optional)", "Warning triangle 1 → 2"
-- Impact card: "Applying version 4 affects 2 cars. 5179KZ will need 2 more items; 1505LM will need 9 more items. Estimated cost J$ 34,700.00."
+- Impact card: "Applying version 4 affects 2 cars. 5138KT will need 2 more items; 1482PA will need 9 more items. Estimated cost J$ 34,700.00."
 - Buttons: "Back" · outline "Keep editing" · black "Apply version 4 to 2 cars"
 
 === ALSO IN THE BACKLOG ===
 
 SCREEN 13: UPDATE REPORTED ITEM — FLEET SIDE (DRAWER)
 - Opens from: Alerts "Driver report" row; asset or vehicle kit cell with a "Reported" chip
-- Header: "Report R-0012 · Warning triangle · Missing", vehicle "5179KZ", driver name, "1 Nov 2026 08:20 AM", status chip "Sent" / "Seen" / "Fixed"
+- Header: "Report R-0012 · Warning triangle · Missing", vehicle "5138KT", driver name, "1 Nov 2026 08:20 AM", status chip "Sent" / "Seen" / "Fixed"
 - Driver's note and photo, small map pin of where it was reported
 - Timeline of updates from both sides: "Driver: Still missing · 2 Nov", "Fleet: Replacement on the way · 2 Nov"
 - Fleet update choices (chips): "Replacement on the way" · "Ready to collect at the hub" · "Urgent safety item"
@@ -226,7 +226,7 @@ SCREEN 13: UPDATE REPORTED ITEM — FLEET SIDE (DRAWER)
 
 SCREEN 14: LOCATIONS & BINS (FULL PAGE)
 - Opens from: Settings → Locations & bins; Stock tab location filter "Manage locations"
-- Left: list of locations grouped Warehouse / Vehicles / People, each with code, name, item count and value: "MAIN · Main store — Kingston · 2 items · J$ 20,400.00", "VEH-5179KZ · Vehicle — 5179KZ · 6 items · J$ 48,980.00"
+- Left: list of locations grouped Warehouse / Vehicles / People, each with code, name, item count and value: "MAIN · Main store — Kingston · 2 items · J$ 20,400.00", "VEH-5138KT · Vehicle — 5138KT · 6 items · J$ 48,980.00"
 - Right: selected location details: name, code, type, address + small map, photo, "Default location" and "Locked store" switches, Active switch
 - Bins table under it: Code "A-01" · Zone "Tyres" · Capacity "4" · Items in it · archive
 - "+ New location" and "+ New bin" open small dialogs; vehicle locations are created automatically per car and can't be renamed
@@ -234,8 +234,8 @@ SCREEN 14: LOCATIONS & BINS (FULL PAGE)
 
 SCREEN 15: REQUISITIONS — NEW REQUEST (DIALOG) + LIST
 - List opens from: Purchasing or Stock tab "Requests"; columns Ref "RQ-0004" · For (car or person) · Items · Requested by · Status chip (Open / Approved / Issued / Rejected) · Date
-- New request dialog: For "Vehicle 5179KZ" or a staff member; lines Item · Qty (with "2 in stock" hint per item); note
-- "What will change": "2 items are held for 5179KZ until issued. Nothing leaves the store yet."
+- New request dialog: For "Vehicle 5138KT" or a staff member; lines Item · Qty (with "2 in stock" hint per item); note
+- "What will change": "2 items are held for 5138KT until issued. Nothing leaves the store yet."
 - Approved request shows black "Issue now" that opens the existing Issue dialog prefilled
 - Buttons: "Cancel" · black "Send request"
 

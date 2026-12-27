@@ -10,7 +10,7 @@ describe("settlementEnterprise (Phase 6)", () => {
   it("builds remittance advice with net", () => {
     const a = buildRemittanceAdvice({
       driverId: "d1",
-      driverName: "Kenny",
+      driverName: "Keron",
       organizationName: "GoRide",
       lines: [
         { periodAnchor: "2026-08-31", periodEnd: "2026-09-06", description: "Payout", amountMinor: 150000 },
@@ -18,7 +18,7 @@ describe("settlementEnterprise (Phase 6)", () => {
       ],
     });
     expect(a.netMinor).toBe(145000);
-    expect(remittanceAdvicePlainText(a)).toContain("Kenny");
+    expect(remittanceAdvicePlainText(a)).toContain("Keron");
     expect(remittanceAdvicePlainText(a)).toContain("1450.00");
   });
 
@@ -26,7 +26,7 @@ describe("settlementEnterprise (Phase 6)", () => {
     const file = buildBankFile([
       {
         accountNumber: "123",
-        accountName: "Kenny G",
+        accountName: "Keron G",
         amountMinor: 10000,
         currency: "JMD",
         reference: "PAY-1",

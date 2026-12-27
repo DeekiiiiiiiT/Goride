@@ -989,7 +989,7 @@ Design tokens for every screen: Inter; slate surfaces; indigo-600 primary with w
 
 **Test copy:** http://127.0.0.1:5181 — **never rebuild, reset or restart it.** If it is not running, stop and ask the owner; do not start, rebuild or reset it as part of this test run.
 **Sign in:** `mm-f01-fleet@local.test` / `MmF01Local2026!` (fleet owner, full rights). For the permissions test only: `mm-f01-viewer@local.test` / `MmF01Local2026!`. (These are the RoamFleet test-copy logins from `docs/test-copy-guide.md`; there is no `docs/test-copy-agents.md` in this copy, so that guide is the source.)
-**Fleet:** MM F01 — vehicles **5179KZ** and **1505LM**.
+**Fleet:** MM F01 — vehicles **5138KT** and **1482PA**.
 **Check each at 1440 px, 768 px and 390 px, in light and dark, with the browser zoom at 100 % and at 200 %.**
 
 A test passes only when the expected result is seen **and** nothing else on the screen regressed. Where the test copy has no data for a case (no money owed, no documents, no pending invite), the pass condition is the designed empty or disabled state, and the tester writes "no data on the test copy" next to it.

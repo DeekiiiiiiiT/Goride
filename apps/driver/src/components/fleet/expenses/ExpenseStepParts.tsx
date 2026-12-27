@@ -7,7 +7,7 @@ import React from 'react';
 import { CalendarDays, Car, ChevronDown, Clock } from 'lucide-react';
 import { format, isValid } from 'date-fns';
 
-/** "Toyota Roomy 2019 · 5179KZ" (only what we know; nothing when neither is known). */
+/** "Toyota Roomy 2019 · 5138KT" (only what we know; nothing when neither is known). */
 export function VehicleChip({ name, plate }: { name?: string; plate?: string }) {
   const text = [name, plate].filter(Boolean).join(' · ');
   if (!text) return null;

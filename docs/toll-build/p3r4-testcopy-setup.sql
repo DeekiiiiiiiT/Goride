@@ -10,7 +10,7 @@ DECLARE
   v_org text := 'cccccccc-cccc-4ccc-8ccc-0000000000f1';
   v_drv text := 'd1f01000-0000-4000-8000-000000000001';   -- a uuid driver, like live
   v_login text := '10300001-0000-4000-8000-000000000001'; -- testcopy-driver@local.test
-  v_veh text := 'mm_f01_5179kz';
+  v_veh text := 'mm_f01_5138kt';
 BEGIN
   IF inet_server_port() <> 5432 OR current_database() <> 'postgres' THEN
     RAISE EXCEPTION 'local test copy only';
@@ -28,18 +28,18 @@ BEGIN
   ON CONFLICT (organization_id) DO UPDATE SET tolls_v2 = true;
   PERFORM toll_system.ensure_accounts(v_org::uuid);
 
-  -- The seeded text-id driver moves to the other car; the uuid driver drives 5179KZ and owns the driver login.
-  UPDATE fleet.drivers SET assigned_vehicle_id = 'mm_f01_1505lm', user_id = NULL WHERE id = 'testcopy-driver-fleet-row';
+  -- The seeded text-id driver moves to the other car; the uuid driver drives 5138KT and owns the driver login.
+  UPDATE fleet.drivers SET assigned_vehicle_id = 'mm_f01_1482pa', user_id = NULL WHERE id = 'testcopy-driver-fleet-row';
   INSERT INTO fleet.drivers (id, legacy_kv_id, organization_id, name, status, assigned_vehicle_id, uber_driver_id,
                              service_lines, user_id, payload_json)
-  VALUES (v_drv, 'driver:' || v_drv, v_org, 'Kenny Gregory Rattray', 'active', v_veh, '52ff47da-ef48-41b8-93d5-80a09b85ce5b',
+  VALUES (v_drv, 'driver:' || v_drv, v_org, 'Keron Gabriel Rowland', 'active', v_veh, '52ff47da-ef48-41b8-93d5-80a09b85ce5b',
           ARRAY['rideshare'], v_login,
-          jsonb_build_object('id', v_drv, 'name', 'Kenny Gregory Rattray', 'uberDriverId', '52ff47da-ef48-41b8-93d5-80a09b85ce5b',
+          jsonb_build_object('id', v_drv, 'name', 'Keron Gabriel Rowland', 'uberDriverId', '52ff47da-ef48-41b8-93d5-80a09b85ce5b',
                              'assignedVehicleId', v_veh, 'organizationId', v_org, 'status', 'active', 'userId', v_login))
   ON CONFLICT (id) DO NOTHING;
   UPDATE fleet.vehicles
      SET current_driver_id = v_drv,
-         payload_json = coalesce(payload_json, '{}'::jsonb) || jsonb_build_object('currentDriverId', v_drv, 'tollTagId', '212100286450')
+         payload_json = coalesce(payload_json, '{}'::jsonb) || jsonb_build_object('currentDriverId', v_drv, 'tollTagId', '212100200451')
    WHERE id = v_veh;
 
   -- Driver app context (cash receipts): the older key-value records it reads.
@@ -47,14 +47,14 @@ BEGIN
     ('driver:' || v_login, jsonb_build_object('id', v_drv, 'organizationId', v_org, 'assignedVehicleId', v_veh))
   ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value;
   INSERT INTO kv_store_37f42386 (key, value)
-  SELECT 'vehicle:' || v_veh, payload_json || jsonb_build_object('id', v_veh, 'licensePlate', '5179KZ', 'status', 'Active')
+  SELECT 'vehicle:' || v_veh, payload_json || jsonb_build_object('id', v_veh, 'licensePlate', '5138KT', 'status', 'Active')
   FROM fleet.vehicles WHERE id = v_veh
   ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value;
 
   INSERT INTO fleet.toll_tags (id, organization_id, tag_number, vehicle_id, legacy_kv_id, payload_json)
-  VALUES ('mm_f01_tag_5179kz', v_org, '212100286450', v_veh, 'toll_tag:mm_f01_tag_5179kz',
-          jsonb_build_object('id', 'mm_f01_tag_5179kz', 'tagNumber', '212100286450', 'provider', 'T-Tag',
-                             'assignedVehicleId', v_veh, 'assignedVehicleName', '5179KZ', 'status', 'active', 'organizationId', v_org))
+  VALUES ('mm_f01_tag_5138kt', v_org, '212100200451', v_veh, 'toll_tag:mm_f01_tag_5138kt',
+          jsonb_build_object('id', 'mm_f01_tag_5138kt', 'tagNumber', '212100200451', 'provider', 'T-Tag',
+                             'assignedVehicleId', v_veh, 'assignedVehicleName', '5138KT', 'status', 'active', 'organizationId', v_org))
   ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO places.place (id, place_type, name, lat, lng, status, pin_state, origin_app, attributes, parish) VALUES

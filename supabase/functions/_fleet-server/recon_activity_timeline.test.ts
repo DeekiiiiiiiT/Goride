@@ -4,14 +4,14 @@ import { parseUberActivityTimelineText } from "./uber_activity_timeline_parse.ts
 import { shapeWeekTimeline, type TimelineEventRow } from "./recon_activity_timeline.ts";
 
 const here = dirname(fromFileUrl(import.meta.url));
-const DRIVER = "drv-kenny";
+const DRIVER = "drv-keron";
 
 function ev(event_type: string, occurred_at: string, service_line = "uber"): TimelineEventRow {
   return { driver_id: DRIVER, service_line, source: "uber_app_activity", event_type, occurred_at };
 }
 
 /**
- * Real week of 26 Oct 2026 (Kenny, Uber copy as the owner gets it, ID columns removed).
+ * Real week of 26 Oct 2026 (Keron, Uber copy as the owner gets it, ID columns removed).
  * Uber's own reports for the same week: trip file 60 completed (7/12/4/13/12/12);
  * vehicle_performance Hours Online 54.87, On Trip 32.60, On Job 45.11 (→ driving to pickup 12.51);
  * driver_time_and_distance Open 9:39 (9.65 h).
@@ -105,10 +105,10 @@ Deno.test("Uber trip-file count, Roam online hours, and no timeline in the week"
     { driver_id: DRIVER, date: "2026-10-27", platform: "Uber", status: "Cancelled" },
     { driver_id: DRIVER, date: "2026-10-27", platform: "InDrive", status: "Completed" },
     { driver_id: "someone-else", date: "2026-10-27", platform: "Uber", status: "Completed" },
-  ], "2026-10-26", new Map([[DRIVER, "Kenny Gregory Rattray"]]));
+  ], "2026-10-26", new Map([[DRIVER, "Keron Gabriel Rowland"]]));
   assert(week.status === "ok");
   const k = week.drivers[0];
-  assertEquals(k.name, "Kenny Gregory Rattray");
+  assertEquals(k.name, "Keron Gabriel Rowland");
   const d = k.days.find((x) => x.day === "2026-10-27")!;
   assertEquals(d.tripsInUberFile, 1);
   assertEquals(d.roamOnlineHours, 0.5);

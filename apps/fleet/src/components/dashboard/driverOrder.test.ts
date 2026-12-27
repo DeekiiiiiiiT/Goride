@@ -4,23 +4,23 @@ import { orderDrivers } from './driverOrder';
 const d = (id: string, name: string, status = 'Active', vehicleId?: string) => ({ id, name, status, vehicleId });
 
 describe('orderDrivers', () => {
-  const sadiki = d('s', 'Sadiki Thomas');
+  const shamar = d('s', 'Shamar Thomas');
   const indep = d('i', 'Indep Test Driver 2', 'Active', 'car-2');
-  const kenny = d('k', 'Kenny Rattray', 'Active', 'car-1');
+  const keron = d('k', 'Keron Rowland', 'Active', 'car-1');
   const old = d('o', 'Aaron Old', 'Inactive', 'car-3');
 
   it('puts working drivers with trips first, then car, then no car, then inactive', () => {
-    const out = orderDrivers([sadiki, old, indep, kenny], { tripsToday: { k: 4 } });
+    const out = orderDrivers([shamar, old, indep, keron], { tripsToday: { k: 4 } });
     expect(out.map((r) => r.id)).toEqual(['k', 'i', 's', 'o']);
   });
 
   it('more trips today goes higher', () => {
-    const out = orderDrivers([kenny, indep], { tripsToday: { k: 2, i: 6 } });
+    const out = orderDrivers([keron, indep], { tripsToday: { k: 2, i: 6 } });
     expect(out.map((r) => r.id)).toEqual(['i', 'k']);
   });
 
   it('cash owed or a car waiting for hand-over jumps to the top, even if inactive', () => {
-    const out = orderDrivers([kenny, sadiki, old], {
+    const out = orderDrivers([keron, shamar, old], {
       tripsToday: { k: 9 },
       cashOwed: { o: 2500 },
       awaitingHandover: new Set(['s']),

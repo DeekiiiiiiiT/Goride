@@ -2,7 +2,7 @@
 
 export const STITCH_VISUAL_VEHICLE_ID = "veh-stitch-visual";
 export const STITCH_VISUAL_VARIANT_ID = "3cd9cbf3-0000-4000-8000-stitch00001";
-export const STITCH_VISUAL_PLATE = "5179KZ";
+export const STITCH_VISUAL_PLATE = "5138KT";
 export const STITCH_VISUAL_LABEL = "2019 Toyota Roomy";
 export const STITCH_VISUAL_COMPONENT_ID = "cmp-brake-pad";
 

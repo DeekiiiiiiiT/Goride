@@ -7,7 +7,7 @@ import type { FuelCycle } from '../types/fuel';
 
 function cycle(partial: Partial<FuelCycle> & { id: string }): FuelCycle {
   return {
-    vehicleId: '5179KZ',
+    vehicleId: '5138KT',
     startDate: '2026-08-19',
     endDate: '2026-09-01',
     totalLiters: 242.7,

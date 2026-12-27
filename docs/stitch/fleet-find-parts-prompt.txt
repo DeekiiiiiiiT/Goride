@@ -49,7 +49,7 @@ BRAND IDENTITY:
 - No gradients, glassmorphism or 3D. No AI badges, no confidence percentages.
 - Typography: Inter. Part numbers, plates, prices, counts and years use a mono font with tabular numerals.
 - Jamaica context:
-  - fleet cars: "Honda Fit 2018 · 1505LM", "Toyota Roomy 2019 · 5179KZ"
+  - fleet cars: "Honda Fit 2018 · 1482PA", "Toyota Roomy 2019 · 5138KT"
   - suppliers: "Kingston Auto Parts", "Mandeville Motor Spares", "JDM Direct (Japan)"
   - brands: Toyota, MANN-FILTER, NGK, Denso, NWB
 
@@ -78,8 +78,8 @@ SCREEN 1: FIND PARTS TAB — PICK THE CAR
 - Two columns:
   - LEFT (8/12) — card "Which car is it?":
     - Section "My vehicles": two large cards, each with a car icon, name and plate in mono
-      - "Honda Fit 2018" / "1505LM" / grey "1.5 hybrid"
-      - "Toyota Roomy 2019" / "5179KZ" / grey "1.0 petrol · 2WD"
+      - "Honda Fit 2018" / "1482PA" / grey "1.5 hybrid"
+      - "Toyota Roomy 2019" / "5138KT" / grey "1.0 petrol · 2WD"
     - A divider with the text "or another car"
     - Three selects in a row: Make "Toyota", Model "Probox", Year "2016"
     - Under them: "Or type it:" with an input "Toyota Probox 2016"
@@ -106,7 +106,7 @@ SCREEN 2: WHICH ONE IS YOURS?
 - Footer: "Back" | "Continue" (black)
 
 SCREEN 3: WHAT PART? (GUIDED BROWSER)
-- Choice trail: "Honda Fit 2018 · 1505LM ✎"
+- Choice trail: "Honda Fit 2018 · 1482PA ✎"
 - Title: "What part do you need?"
 - Sub-line: "Search, pick from a list, or tell us what's wrong. You can also skip this."
 - Large search input: "Try 'brake pads', 'o2 sensor' or a part number"
@@ -139,7 +139,7 @@ SCREEN 4: FRONT OR BACK?
 - Footer: "Back" | "Show parts" (black)
 
 SCREEN 5: RESULTS IN FIVE MATCH TYPES
-- Choice trail: "Honda Fit 2018 · 1505LM" › "Oil filter"
+- Choice trail: "Honda Fit 2018 · 1482PA" › "Oil filter"
 - Title: "Oil filter for your Honda Fit 2018 (1.5 hybrid)"
 - "Best match" card (larger, black outline):
   - "Toyota 04152-40060 — Oil filter"
@@ -182,11 +182,11 @@ SCREEN 6: PART DETAIL DRAWER
 
 SCREEN 7: REQUEST A QUOTE (DIALOG, 520px)
 - Title: "Request a quote"
-- Read-only summary card: "Toyota 04152-40060 · Oil filter · for Honda Fit 2018 · 1505LM"
+- Read-only summary card: "Toyota 04152-40060 · Oil filter · for Honda Fit 2018 · 1482PA"
 - Fields:
   - Quantity: stepper set to "2"
   - Urgency: segmented "Low | Normal | Urgent"
-  - For vehicle: select "Honda Fit 2018 · 1505LM" (with the option "Not for a specific car")
+  - For vehicle: select "Honda Fit 2018 · 1482PA" (with the option "Not for a specific car")
   - Note (optional): "Need before Friday's service"
 - Footer: "Cancel" | "Send request" (black)
 - Inset, after sending: a green check, "Quote requested. We'll show the reply in Your parts activity.", and the button "Done"
@@ -197,7 +197,7 @@ SCREEN 8: NOT FOUND → ASK ROAM TO FIND IT
   - Title: "We don't have front brake pads for this car on file yet."
   - Sub-line: "Send a request and the Roam parts team will find the right part and a price."
 - Pre-filled request card:
-  - Read-only chips: "Honda Fit 2018 (GP5, 1.5 hybrid)" · "Brake pads" · "Front" · "1505LM"
+  - Read-only chips: "Honda Fit 2018 (GP5, 1.5 hybrid)" · "Brake pads" · "Front" · "1482PA"
   - Quantity stepper "1"
   - Urgency segmented "Low | Normal | Urgent"
   - Note (optional)

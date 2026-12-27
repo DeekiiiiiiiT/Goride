@@ -33,7 +33,7 @@ node scripts/verify_settlement_tx_parity.mjs   # requires Supabase env
 
 - [ ] `node scripts/report_fare_events_parity.mjs` reviewed
 - [ ] `PROJECTION_EVENTS_FARES=true` in staging
-- [ ] Kenny Gregory weeks unchanged on settlement desk
+- [ ] Keron Gabriel weeks unchanged on settlement desk
 
 ## Phase 3B — Tolls events
 
@@ -59,6 +59,6 @@ node scripts/verify_settlement_tx_parity.mjs   # requires Supabase env
 
 ## Phase 6 — Sign-off
 
-- [ ] Collect $10,819.39 / Pay $9,947.32 unchanged (Kenny Gregory)
+- [ ] Collect $10,819.39 / Pay $9,947.32 unchanged (Keron Gabriel)
 - [ ] Cash Write Off + Toll Charge week has mirror rows
 - [ ] Notion Audit Tracker updated

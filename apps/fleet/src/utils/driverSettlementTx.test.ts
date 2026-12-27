@@ -13,7 +13,7 @@ describe('buildCashCollectionTx', () => {
         workPeriodEnd: '2026-07-26T12:00:00.000Z',
         notes: 'Test',
       },
-      { driverId: 'd1', driverName: 'Kenny' },
+      { driverId: 'd1', driverName: 'Keron' },
     );
     expect(tx.type).toBe('Payment_Received');
     expect(tx.category).toBe('Cash Collection');
@@ -32,7 +32,7 @@ describe('buildCashCollectionTx', () => {
         workPeriodStart: '2026-07-20',
         workPeriodEnd: '2026-07-26',
       },
-      { driverId: 'd1', driverName: 'Kenny' },
+      { driverId: 'd1', driverName: 'Keron' },
     );
     expect(tx.status).toBe('Pending');
     expect(tx.isReconciled).toBe(false);
@@ -48,7 +48,7 @@ describe('buildCashCollectionTx', () => {
         workPeriodStart: '2026-07-20',
         workPeriodEnd: '2026-07-26',
       },
-      { driverId: 'd1', driverName: 'Kenny' },
+      { driverId: 'd1', driverName: 'Keron' },
     );
     expect(tx.type).not.toBe('Payout');
     expect(tx.category).not.toBe('Driver Payouts');
@@ -65,7 +65,7 @@ describe('buildDriverPayoutTx', () => {
         workPeriodStart: '2026-07-20',
         workPeriodEnd: '2026-07-26',
       },
-      { driverId: 'd1', driverName: 'Kenny' },
+      { driverId: 'd1', driverName: 'Keron' },
     );
     expect(tx.type).toBe('Payout');
     expect(tx.category).toBe('Driver Payouts');
@@ -81,7 +81,7 @@ describe('buildDriverPayoutTx', () => {
         workPeriodStart: '2026-07-20',
         workPeriodEnd: '2026-07-26',
       },
-      { driverId: 'd1', driverName: 'Kenny' },
+      { driverId: 'd1', driverName: 'Keron' },
     );
     expect(tx.type).not.toBe('Payment_Received');
     expect(tx.category).not.toBe('Cash Collection');

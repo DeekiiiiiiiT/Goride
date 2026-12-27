@@ -16,7 +16,7 @@ describe('tollPeriodReadinessScope', () => {
     expect(dateBelongsToWeek('2026-10-19', WEEK, TZ)).toBe(false);
   });
 
-  it('excludes prior-week unmatched dispute (Kenny $70 Oct 11 shape)', () => {
+  it('excludes prior-week unmatched dispute (Keron $70 Oct 11 shape)', () => {
     const scoped = scopeTollReadinessWeekInputs({
       weekKey: WEEK,
       fleetTz: TZ,

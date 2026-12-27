@@ -36,7 +36,7 @@ BRAND IDENTITY:
   - Not connected: #a1a1aa on #27272a
 - Shapes: cards 16px corners, buttons 12px, chips fully rounded. All buttons at least 44px tall.
 - Typography: Inter. Page title 28px bold, card title 18px semibold, body 15px, helper text 13px. Tracker IDs and times use tabular figures.
-- Car plates are always in a small rounded box (#1e293b background, #e2e8f0 text): "5404LK", followed by the car in plain words "Toyota C-HR 2019".
+- Car plates are always in a small rounded box (#1e293b background, #e2e8f0 text): "5462LB", followed by the car in plain words "Toyota C-HR 2019".
 - Times in plain words: "2 min ago", "3 h ago", "Thu 3 Dec · 8:40 AM". Never coordinates, never "device", "IMEI number field", "protocol", "ping", "telemetry" or "GPS fix".
 - Buttons always look like buttons. Never underlined text links, never icon-only buttons without a label. Overlays open inside the app, never in a new browser window.
 - The pieces used across these screens (draw them the same way every time):
@@ -49,8 +49,8 @@ BRAND IDENTITY:
     - 864636060398211 · "7731KX box" · Hardware tracker · Kingston Rides Ltd · 7731KX Nissan Note 2017 · Offline · Thu 3 Dec · 8:40 AM
     - 352093081234567 · "2210LM box" · Hardware tracker · Kingston Rides Ltd · 2210LM Toyota Axio 2016 · Not connected · —
     - 864636060455102 · "Spare box 1" · Hardware tracker · Not on a car · Online · 1 min ago
-    - 864636060412875 · "5179KZ box" · Hardware tracker · Deeki T Fleet · 5179KZ Toyota Roomy 2019 · Last seen · 3 h ago
-    - 60918244 · "Test phone" · Phone app · Deeki T Fleet · 5404LK Toyota C-HR 2019 · Online · 2 min ago
+    - 864636060412875 · "5138KT box" · Hardware tracker · Deeki T Fleet · 5138KT Toyota Roomy 2019 · Last seen · 3 h ago
+    - 60918244 · "Test phone" · Phone app · Deeki T Fleet · 5462LB Toyota C-HR 2019 · Online · 2 min ago
   - Counts: Online 2 · Last seen 1 · Offline 1 · Not on a car 1.
   - Today: Sun 6 Dec 2026.
 
@@ -71,7 +71,7 @@ SCREEN 1 — Trackers page:
 - One card holding the list:
   - Top of the card: a search box "Search tracker ID, plate or company" (48px, with a search icon) on the left, and filter chips on the right: "All" (selected, white with dark text), "Online", "Last seen", "Offline", "Not on a car" (unselected: transparent with a #334155 border).
   - Column labels in muted 13px: Tracker · Type · Company · Car · State · Last report · (actions).
-  - The five sample trackers in this order: 7731KX (Offline), 2210LM (Not connected), Spare box 1 (Not on a car), 5179KZ (Last seen), Test phone (Online).
+  - The five sample trackers in this order: 7731KX (Offline), 2210LM (Not connected), Spare box 1 (Not on a car), 5138KT (Last seen), Test phone (Online).
   - Row buttons (secondary, on the right):
     - On a car: "Move to another car" and "Take off car".
     - Not on a car: one button "Put on a car".
@@ -102,11 +102,11 @@ SCREEN 3 — "Move to another car" overlay:
 Same Roam Fleet Admin dark frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
 - Background: the Trackers list page ("Trackers" title, four count tiles, the tracker list), dimmed behind a dark scrim.
 - Centred overlay card 560px wide, title "Move tracker", "Close" button top right.
-- A read-only summary box at the top: tracker ID "864636060412875" (15px tabular white), muted "Hardware tracker · 5179KZ box", and a line "Now on" with the plate box "5179KZ" and "Toyota Roomy 2019 · Deeki T Fleet", plus an amber "Last seen" chip (#fbbf24 on #451a03) and muted "3 h ago".
+- A read-only summary box at the top: tracker ID "864636060412875" (15px tabular white), muted "Hardware tracker · 5138KT box", and a line "Now on" with the plate box "5138KT" and "Toyota Roomy 2019 · Deeki T Fleet", plus an amber "Last seen" chip (#fbbf24 on #451a03) and muted "3 h ago".
 - Fields:
   - "Company": a select showing "Deeki T Fleet".
-  - "New car": a select showing "1505LM · Honda Fit 2018", helper "Only cars without a tracker are listed."
-- A muted note: "5179KZ keeps its past trips and pump checks. New trips go to 1505LM from now on."
+  - "New car": a select showing "1482PA · Honda Fit 2018", helper "Only cars without a tracker are listed."
+- A muted note: "5138KT keeps its past trips and pump checks. New trips go to 1482PA from now on."
 - Bottom right: secondary "Cancel", primary "Move tracker".
 
 
@@ -115,7 +115,7 @@ Same Roam Fleet Admin dark frame, colours, cards and style as the earlier screen
 - Background: the Trackers list page ("Trackers" title, four count tiles, the tracker list), dimmed behind a dark scrim.
 - A smaller centred dialog card 480px wide:
   - Title "Take tracker off this car?"
-  - Body: "Tracker 60918244 (Test phone) comes off 5404LK Toyota C-HR 2019. The car keeps its past trips and pump checks. The tracker stays in the list as Not on a car."
+  - Body: "Tracker 60918244 (Test phone) comes off 5462LB Toyota C-HR 2019. The car keeps its past trips and pump checks. The tracker stays in the list as Not on a car."
   - Bottom right: secondary "Keep it on", red danger button "Take off car".
 
 
@@ -125,7 +125,7 @@ Same Roam Fleet Admin dark frame, colours, cards and style as the earlier screen
   1. Caption "Loading": the list card with three grey shimmer rows and the words "Loading trackers…".
   2. Caption "No trackers yet": the list card empty, a small satellite-signal icon, "No trackers yet.", muted "Add the first one and it shows here as soon as it reports.", and a primary "+ Add tracker" button.
   3. Caption "Error": the list card with a soft red box (#450a0a background, #f87171 text) "Couldn't load trackers: The server isn't answering right now." and a secondary "Try again" button.
-  4. Caption "Tracking server down": a soft amber banner across the top of the list (#451a03 background, #fbbf24 text) "Can't reach the tracking server. Showing the cars Roam knows about; Add and Move are off until it answers." Under it two rows (5404LK Test phone, 5179KZ 5179KZ box) whose state chip reads "Can't reach" in grey (#a1a1aa on #27272a), last report "—", and the "Move to another car" buttons drawn disabled (40% opacity). The "+ Add tracker" button in the header is also drawn disabled.
+  4. Caption "Tracking server down": a soft amber banner across the top of the list (#451a03 background, #fbbf24 text) "Can't reach the tracking server. Showing the cars Roam knows about; Add and Move are off until it answers." Under it two rows (5462LB Test phone, 5138KT 5138KT box) whose state chip reads "Can't reach" in grey (#a1a1aa on #27272a), last report "—", and the "Move to another car" buttons drawn disabled (40% opacity). The "+ Add tracker" button in the header is also drawn disabled.
 
 
 
@@ -141,7 +141,7 @@ INTERACTIONS
 - Load: GET /fleet-admin/trackers → {rows, counts, trackingServerUp}.
 - Add: POST /fleet-admin/trackers {trackerId, name, kind, vehicleId} → create on tracking server (roam-manager) → link to roam-reader → telematics_admin_set_tracker.
 - Move: POST /fleet-admin/trackers/:id/move {vehicleId}. Take off: POST /fleet-admin/trackers/:id/take-off. Connect: POST /fleet-admin/trackers/:id/connect.
-- Errors shown in the overlay: TRACKER_IN_USE ("already on 5179KZ (Deeki T Fleet)"), TRACKER_ID_INVALID, 503 tracking server.
+- Errors shown in the overlay: TRACKER_IN_USE ("already on 5138KT (Deeki T Fleet)"), TRACKER_ID_INVALID, 503 tracking server.
 - trackingServerUp=false: Add/Move/Connect disabled, chips "Can't reach".
 
 Spec screens / Area

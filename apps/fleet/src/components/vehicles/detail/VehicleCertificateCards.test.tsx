@@ -35,7 +35,7 @@ describe("VehicleCertificateCards", () => {
     ]);
     const onUpdate = vi.fn();
     const vehicle = {
-      id: "5179KZ",
+      id: "5138KT",
       registrationIssueDate: "2026-10-01",
       registrationExpiry: "2027-09-30",
     } as never;

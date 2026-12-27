@@ -21,4 +21,4 @@ SET raw_app_meta_data = jsonb_set(
   to_jsonb(COALESCE(raw_app_meta_data->>'role', 'courier_admin')),
   true
 )
-WHERE email = 'prodigiousinvestments101@gmail.com';
+WHERE email = 'product-admin@example.com';

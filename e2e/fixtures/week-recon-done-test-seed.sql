@@ -142,36 +142,36 @@ BEGIN
           'completed', 0, 'merged_import', '{}'::jsonb)
   ON CONFLICT (id) DO NOTHING;
 
-  -- Upload Co: uses Uber (one old upload) and has one open driver week, 16 Mar 2026 (Kenny, the sample files' driver).
+  -- Upload Co: uses Uber (one old upload) and has one open driver week, 16 Mar 2026 (Keron, the sample files' driver).
   INSERT INTO fleet.import_batches (id, organization_id, legacy_kv_id, file_name, upload_date, status, record_count, type, payload_json)
   VALUES ('wr-up-old-uber', v_up_org, 'batch:wr-up-old-uber', 'old_uber_upload.csv', now() - interval '400 days',
           'completed', 0, 'merged_import', '{}'::jsonb)
   ON CONFLICT (id) DO NOTHING;
   INSERT INTO public.kv_store_37f42386 (key, value) VALUES
-    ('driver:52ff47da-ef48-41b8-93d5-80a09b85ce5b', jsonb_build_object('id', '52ff47da-ef48-41b8-93d5-80a09b85ce5b', 'name', 'Kenny Gregory Rattray', 'organizationId', v_up_org, 'uberDriverId', '52ff47da-ef48-41b8-93d5-80a09b85ce5b'))
+    ('driver:52ff47da-ef48-41b8-93d5-80a09b85ce5b', jsonb_build_object('id', '52ff47da-ef48-41b8-93d5-80a09b85ce5b', 'name', 'Keron Gabriel Rowland', 'organizationId', v_up_org, 'uberDriverId', '52ff47da-ef48-41b8-93d5-80a09b85ce5b'))
   ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value;
   INSERT INTO public.driver_financial_periods (id, organization_id, driver_id, period_anchor, period_end, status, metadata)
   VALUES (gen_random_uuid(), v_up_org_uuid, '52ff47da-ef48-41b8-93d5-80a09b85ce5b', DATE '2026-03-16', DATE '2026-03-22', 'open', jsonb_build_object('rideshareTripCount', 5));
-  -- The sample trips' car and driver, stored like live: the car's id IS its plate (5179KZ),
+  -- The sample trips' car and driver, stored like live: the car's id IS its plate (5138KT),
   -- matched to a catalog row (trip saves refuse unmatched cars); the driver has a company.
   INSERT INTO public.vehicle_catalog (id, make, model, year)
   VALUES ('c6020000-0000-4000-8000-000000000001', 'Toyota', 'Sienta', 2016)
   ON CONFLICT (id) DO NOTHING;
   INSERT INTO fleet.vehicles (id, organization_id, license_plate, make, model, year, status, current_driver_id, vehicle_catalog_id, legacy_kv_id, payload_json, service_lines)
-  VALUES ('5179KZ', v_up_org, '5179KZ', 'Toyota', 'Sienta', 2016, 'Active', '52ff47da-ef48-41b8-93d5-80a09b85ce5b',
-    'c6020000-0000-4000-8000-000000000001', 'vehicle:5179KZ',
-    jsonb_build_object('id', '5179KZ', 'organizationId', v_up_org, 'licensePlate', '5179KZ', 'make', 'Toyota', 'model', 'Sienta',
+  VALUES ('5138KT', v_up_org, '5138KT', 'Toyota', 'Sienta', 2016, 'Active', '52ff47da-ef48-41b8-93d5-80a09b85ce5b',
+    'c6020000-0000-4000-8000-000000000001', 'vehicle:5138KT',
+    jsonb_build_object('id', '5138KT', 'organizationId', v_up_org, 'licensePlate', '5138KT', 'make', 'Toyota', 'model', 'Sienta',
       'year', 2016, 'status', 'Active', 'currentDriverId', '52ff47da-ef48-41b8-93d5-80a09b85ce5b',
       'vehicle_catalog_id', 'c6020000-0000-4000-8000-000000000001', 'catalogStatus', 'matched', 'serviceLines', jsonb_build_array('rideshare')),
     ARRAY['rideshare'])
   ON CONFLICT (id) DO NOTHING;
   INSERT INTO public.kv_store_37f42386 (key, value)
-  SELECT 'vehicle:5179KZ', payload_json FROM fleet.vehicles WHERE id = '5179KZ'
+  SELECT 'vehicle:5138KT', payload_json FROM fleet.vehicles WHERE id = '5138KT'
   ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value;
   INSERT INTO fleet.drivers (id, organization_id, name, uber_driver_id, legacy_kv_id, payload_json)
-  VALUES ('52ff47da-ef48-41b8-93d5-80a09b85ce5b', v_up_org, 'Kenny Gregory Rattray', '52ff47da-ef48-41b8-93d5-80a09b85ce5b',
+  VALUES ('52ff47da-ef48-41b8-93d5-80a09b85ce5b', v_up_org, 'Keron Gabriel Rowland', '52ff47da-ef48-41b8-93d5-80a09b85ce5b',
     'driver:52ff47da-ef48-41b8-93d5-80a09b85ce5b',
-    jsonb_build_object('id', '52ff47da-ef48-41b8-93d5-80a09b85ce5b', 'organizationId', v_up_org, 'name', 'Kenny Gregory Rattray',
+    jsonb_build_object('id', '52ff47da-ef48-41b8-93d5-80a09b85ce5b', 'organizationId', v_up_org, 'name', 'Keron Gabriel Rowland',
       'uberDriverId', '52ff47da-ef48-41b8-93d5-80a09b85ce5b'))
   ON CONFLICT (id) DO NOTHING;
 

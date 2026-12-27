@@ -883,7 +883,7 @@ export function AddVehicleFlow({
               data-testid="plate-input"
               value={form.licensePlate}
               onChange={(e) => setField("licensePlate", e.target.value.toUpperCase())}
-              placeholder="5179KZ"
+              placeholder="5138KT"
               className="h-full min-w-0 flex-1 bg-transparent font-mono text-2xl font-bold tracking-[0.2em] text-[#0a0a0a] focus:outline-none dark:text-[#fafafa]"
             />
           </div>

@@ -102,7 +102,7 @@ test.describe("Fleet maintenance master (real stack)", () => {
     await seedMmF01Session(page);
   });
 
-  test("F1 due drawer 5179KZ", async ({ page }) => {
+  test("F1 due drawer 5138KT", async ({ page }) => {
     await openDueDrawer5179(page);
     await waitForDrawerSettled(page);
     const drawer = page.getByTestId("mm-due-drawer");
@@ -162,7 +162,7 @@ test.describe("Fleet maintenance master (real stack)", () => {
     await page.screenshot({ path: join(shotsDir, "live-F3.png"), fullPage: true });
   });
 
-  test("F4 waiting for odometer 1505LM", async ({ page }) => {
+  test("F4 waiting for odometer 1482PA", async ({ page }) => {
     resetMmF01Vehicle1505OdometerFixture();
     await openDueDrawer1505(page);
     await expect(page.getByTestId("mm-odometer-banner")).toBeVisible();

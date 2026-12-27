@@ -1,5 +1,5 @@
 /**
- * Receipt-first Log Cash — Kenny Sep 7–13 shaped week.
+ * Receipt-first Log Cash — Keron Sep 7–13 shaped week.
  * Logging cash updates Cash Returned / still held immediately; residual recomputes
  * without requiring moneyUnlocked. Later fuel/toll finalize changes residual only.
  */
@@ -15,7 +15,7 @@ const PASSENGER = 52575.61;
 const DRIVER_SHARE = 28740.0;
 const FUEL_DED = 0;
 
-describe('Log Cash receipt — Kenny Sep 7 golden', () => {
+describe('Log Cash receipt — Keron Sep 7 golden', () => {
   it('logging $5000 raises Cash Returned and lowers still held without unlock', () => {
     const before = computeWeekCashBase({
       periodAnchor: ANCHOR,

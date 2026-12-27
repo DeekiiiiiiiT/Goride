@@ -90,14 +90,14 @@ describe('Activity vs trips (WRA-21)', () => {
         status: 'ok',
         uploadedAt: null,
         drivers: [
-          { driverId: 'a', name: 'KENNY GREGORY RATTRAYCAS', tripsCompleted: 70, onlineHours: 56.7, onTripHours: 32.98, onTripPct: 58 },
+          { driverId: 'a', name: 'KERON GABRIEL ROWLANDCAS', tripsCompleted: 70, onlineHours: 56.7, onTripHours: 32.98, onTripPct: 58 },
           { driverId: 'b', name: 'UNKNOWN UBER', tripsCompleted: 0, onlineHours: 0, onTripHours: 0, onTripPct: null },
         ],
       },
-      new Map([['a', 'Kenny Gregory Rattray']]),
+      new Map([['a', 'Keron Gabriel Rowland']]),
     );
     expect(rows).toEqual([
-      { driverId: 'a', name: 'Kenny Gregory Rattray', online: '56.7 h', onTrip: '33.0 h', share: '58%', trips: 70 },
+      { driverId: 'a', name: 'Keron Gabriel Rowland', online: '56.7 h', onTrip: '33.0 h', share: '58%', trips: 70 },
       { driverId: 'b', name: 'UNKNOWN UBER', online: '0.0 h', onTrip: '0.0 h', share: '—', trips: 0 },
     ]);
   });

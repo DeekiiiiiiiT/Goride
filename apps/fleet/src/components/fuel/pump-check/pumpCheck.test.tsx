@@ -81,15 +81,15 @@ describe('Tracker line', () => {
 
 describe('Fills this week', () => {
   const vehicles = [
-    { id: '5404LK', licensePlate: '5404LK', make: 'Toyota', model: 'C-HR', gpsTrackerId: '60918244' },
-    { id: '5179KZ', licensePlate: '5179KZ', make: 'Toyota', model: 'Roomy', gpsTrackerId: '111' },
-    { id: '1505LM', licensePlate: '1505LM', make: 'Honda', model: 'Fit' },
+    { id: '5462LB', licensePlate: '5462LB', make: 'Toyota', model: 'C-HR', gpsTrackerId: '60918244' },
+    { id: '5138KT', licensePlate: '5138KT', make: 'Toyota', model: 'Roomy', gpsTrackerId: '111' },
+    { id: '1482PA', licensePlate: '1482PA', make: 'Honda', model: 'Fit' },
   ] as never[];
   const fuelEntries = [
-    { id: 'a', date: '2026-12-03', time: '07:57:00', vehicleId: '5404LK', amount: 5500, vendor: 'FESCO Beechwood' },
-    { id: 'b', date: '2026-12-05', time: '16:15:00', vehicleId: '5179KZ', amount: 6000, vendor: 'RUBIS Old Harbour Road' },
-    { id: 'c', date: '2026-12-01', vehicleId: '1505LM', amount: 3800, vendor: 'Total Half Way Tree' },
-    { id: 'd', date: '2026-11-20', vehicleId: '5404LK', amount: 100, vendor: 'Old week' },
+    { id: 'a', date: '2026-12-03', time: '07:57:00', vehicleId: '5462LB', amount: 5500, vendor: 'FESCO Beechwood' },
+    { id: 'b', date: '2026-12-05', time: '16:15:00', vehicleId: '5138KT', amount: 6000, vendor: 'RUBIS Old Harbour Road' },
+    { id: 'c', date: '2026-12-01', vehicleId: '1482PA', amount: 3800, vendor: 'Total Half Way Tree' },
+    { id: 'd', date: '2026-11-20', vehicleId: '5462LB', amount: 100, vendor: 'Old week' },
   ] as never[];
 
   beforeEach(() => {

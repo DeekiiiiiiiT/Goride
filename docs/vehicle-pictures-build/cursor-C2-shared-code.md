@@ -64,7 +64,7 @@ Plain TypeScript, no npm imports, so Deno tests stay fast.
   - registration issue `2026-10-01` → `2026-10-01`
   - registration expiry `2027/Sep` → `2027-09-30`; `2028/Feb` → `2028-02-29`
   - expiry before issue → empty + flagged; year 1975 → flagged
-  - fitness plate `TMP4862` + registration plate `5179KZ` with the same chassis `M900A0344862` vs `M900A-0344862` → no mismatch, plate `5179KZ`
+  - fitness plate `TMP4862` + registration plate `5138KT` with the same chassis `M900A0300001` vs `M900A-0300001` → no mismatch, plate `5138KT`
   - different chassis → `chassisMismatch`
   - WHITE vs SILVER → `colorConflict`, white kept as the default
 - Add to `objectStorage/r2Client.test.ts` (**T12**): `put` sends `x-amz-content-sha256` = the body hash, `content-type`, `cache-control`, and an authorization header listing them; `R2_BUCKET_PUBLIC=roam-scratch` changes the URL path.

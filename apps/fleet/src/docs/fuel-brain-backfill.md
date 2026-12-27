@@ -6,7 +6,7 @@ After deploying capacity-cycle unification:
 
 1. Deploy edge functions (`fleet-server` / `_fleet-server`).
 2. Open **Fuel Audit → Recalculate All**, or Logs → **Recalculate** (now calls the same endpoint).
-3. Optional body / vehicle filter: `{ "vehicleId": "5179KZ" }` (plate or UUID) to rescore one car.
+3. Optional body / vehicle filter: `{ "vehicleId": "5138KT" }` (plate or UUID) to rescore one car.
 4. Confirm each fill gets:
    - `isCapacityClose` / `isSoftAnchor` / `volumeContributed` / `excessVolume` under the **98%** rule
    - a **stable UUID** `metadata.cycleId` shared by fills in the same tank cycle
@@ -29,7 +29,7 @@ After deploying capacity-cycle unification:
 | `VITE_FLEET_CYCLE_HEALTH=0` | — | Legacy Amber-from-bucket (rollback) |
 | `VITE_FLEET_USE_FUEL_BRAIN` | ON | Km attribution brain (unchanged) |
 
-## 4. PO acceptance checklist (5179KZ)
+## 4. PO acceptance checklist (5138KT)
 
 - [ ] Capacity closes when cumulative ≥ ~35.3 L on 36 L tank
 - [ ] Recent fills have `cycleId`; spillover on next cycle when a fill overshoots

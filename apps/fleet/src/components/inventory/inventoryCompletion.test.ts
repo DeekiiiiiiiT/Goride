@@ -18,14 +18,14 @@ const line = (vehicle: string, kitLineId: string, label: string, status: string,
 
 describe('kit grid (IV-04, IV-08)', () => {
   const rows = [
-    line('5179KZ', 'l1', 'Car Jack', 'ok'),
-    line('5179KZ', 'l2', 'Tyre pump', 'missing'),
-    line('5179KZ', 'l3', 'Fire extinguisher', 'missing', { required: false }),
-    line('5179KZ', 'tag4', 'Toll tag', 'ok'),
-    line('1505LM', 'l1', 'Car Jack', 'missing'),
-    line('1505LM', 'l2', 'Tyre pump', 'missing'),
-    line('1505LM', 'l3', 'Fire extinguisher', 'missing', { required: false }),
-    line('1505LM', 'tag4', 'Toll tag', 'missing'),
+    line('5138KT', 'l1', 'Car Jack', 'ok'),
+    line('5138KT', 'l2', 'Tyre pump', 'missing'),
+    line('5138KT', 'l3', 'Fire extinguisher', 'missing', { required: false }),
+    line('5138KT', 'tag4', 'Toll tag', 'ok'),
+    line('1482PA', 'l1', 'Car Jack', 'missing'),
+    line('1482PA', 'l2', 'Tyre pump', 'missing'),
+    line('1482PA', 'l3', 'Fire extinguisher', 'missing', { required: false }),
+    line('1482PA', 'tag4', 'Toll tag', 'missing'),
   ];
 
   it('builds columns from the kit lines in sort order', () => {
@@ -34,7 +34,7 @@ describe('kit grid (IV-04, IV-08)', () => {
 
   it('never counts optional lines as missing', () => {
     const cars = aggregateKitVehicles(rows);
-    const a = cars.find((c) => c.vehicleId === '5179KZ')!;
+    const a = cars.find((c) => c.vehicleId === '5138KT')!;
     expect(a.requiredLines).toBe(3);
     expect(a.missingLines).toBe(1);
     expect(a.missingLabels).toEqual(['Tyre pump']);

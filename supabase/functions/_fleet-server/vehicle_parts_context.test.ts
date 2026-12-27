@@ -68,7 +68,7 @@ Deno.test("loadVehiclePartsContextExtras uses open alert when ledger has no note
     supabase as never,
     "org-1",
     "veh-roomy",
-    { year: 2019, make: "Toyota", model: "Roomy", licensePlate: "5179KZ" },
+    { year: 2019, make: "Toyota", model: "Roomy", licensePlate: "5138KT" },
   );
 
   assertEquals(alertSelects.length, 1);

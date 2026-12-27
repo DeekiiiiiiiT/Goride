@@ -141,7 +141,7 @@ The palette balances intense outdoor ambient light with strict operational feedb
 The type system pairs **Inter** for conversational clarity with **Space Mono** for alphanumeric technical data. 
 
 - **Inter:** Chosen for neutral, robust counters and open letterforms that resist optical blur at wide viewing angles. Headlines and body copy use heavier baseline weights (`600` and `700`) to guarantee crisp edge definition through polarizing sunglasses.
-- **Space Mono:** Applied exclusively to vehicle registration identifiers (e.g., `5179KZ`), equipment serial tags, tire pressures, and batch verification numbers. Fixed character widths eliminate ambiguity between `0` and `O`, `1` and `I`.
+- **Space Mono:** Applied exclusively to vehicle registration identifiers (e.g., `5138KT`), equipment serial tags, tire pressures, and batch verification numbers. Fixed character widths eliminate ambiguity between `0` and `O`, `1` and `I`.
 - **Sizing Strategy:** Base body text does not drop below 16px for interactive checks. Minimum legible badge sizes are locked to 13px at bold weight.
 
 ## Layout & Spacing
@@ -195,4 +195,4 @@ The geometric framework balances approachable handling with structured field dis
 - **Text Inputs (Odometer / Defect Notes):** 52px height, 1.5px border `#cbd5e1`, `#ffffff` fill, `#0f172a` text. Focus state switches border to 2px `#059669` without ambient glow.
 
 ### Vehicle Registration Plate Plaque
-- Prominent module displaying the assigned vehicle identifier (e.g., `5179KZ`). Formatted in Space Mono (`label-plate`), bold 20px, uppercase, enclosed within a high-contrast `#ffffff` badge bordered by a 2px `#0f172a` perimeter with 8px radius.
+- Prominent module displaying the assigned vehicle identifier (e.g., `5138KT`). Formatted in Space Mono (`label-plate`), bold 20px, uppercase, enclosed within a high-contrast `#ffffff` badge bordered by a 2px `#0f172a` perimeter with 8px radius.

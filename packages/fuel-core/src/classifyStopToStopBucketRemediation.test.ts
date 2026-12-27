@@ -101,9 +101,9 @@ describe('classifyStopToStopBucketRemediation', () => {
         bucket({ unaccountedDistance: 80, rideShareDistance: 180 }),
         bucket({ unaccountedDistance: 40, rideShareDistance: 140 }),
       ],
-      '5179KZ',
+      '5138KT',
     );
-    expect(s).toMatch(/2 fill windows on 5179KZ/);
+    expect(s).toMatch(/2 fill windows on 5138KT/);
     expect(s).toMatch(/odometer/);
   });
 });

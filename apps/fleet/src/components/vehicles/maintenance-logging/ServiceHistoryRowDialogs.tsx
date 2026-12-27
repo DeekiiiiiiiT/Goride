@@ -295,7 +295,7 @@ export type DeleteJobTarget = {
   jobName: string;
   /** e.g. "J$ 3,000" */
   costLabel: string;
-  /** e.g. "22 Aug 2026 · Toyota Roomy 5179KZ" */
+  /** e.g. "22 Aug 2026 · Toyota Roomy 5138KT" */
   summary: string;
 };
 

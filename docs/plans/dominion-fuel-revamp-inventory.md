@@ -290,7 +290,7 @@ Read-only map of everything in Dominion's Fuel section as of 21 Dec 2026 (origin
   - 10 stations have an E10-87 price, and all 10 are out of date. Station database counts them as "live".
   - `published_fuel_price` has 22 rows. The newest is 4 Dec and expired 11 Dec. Fuel home's "0 live" is correct.
   - 146 fleet price reports: 131 at verified stations, 15 with no station. There are 2 reporters, and 0 Plug reports.
-- **Kenny Rattray's fill** (Sat 19 Dec, J$3,500):
+- **Keron Rowland's fill** (Sat 19 Dec, J$3,500):
   - Pending in Fleet, with the problem "Not at a verified station".
   - It has **no driverClaim, no station match, no learnt location and no hold**, but it does have GPS (8 m accuracy).
   - The nearest station is *Buds Service Station* (verified), 252 m away, and its pin is unchecked.

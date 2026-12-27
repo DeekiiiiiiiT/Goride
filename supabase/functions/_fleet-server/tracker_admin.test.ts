@@ -16,10 +16,10 @@ const car = (trackerId: string, plate: string, company = "Deeki T Fleet"): RoamT
 
 Deno.test("tracker on a car: company, plate, car and the 10 min / 24 h state rules", () => {
   const { rows } = buildTrackerRows(
-    [car("60918244", "5404LK"), car("864636060412875", "5179KZ"), car("864636060398211", "7731KX")],
+    [car("60918244", "5462LB"), car("864636060412875", "5138KT"), car("864636060398211", "7731KX")],
     [
       { id: 1, uniqueId: "60918244", name: "Test phone" },
-      { id: 2, uniqueId: "864636060412875", name: "5179KZ box" },
+      { id: 2, uniqueId: "864636060412875", name: "5138KT box" },
       { id: 3, uniqueId: "864636060398211", name: "7731KX box" },
     ],
     [
@@ -56,7 +56,7 @@ Deno.test("on the tracking server but on no car = Not on a car; on a car but not
 
 Deno.test("never reported = never; problems first, then by plate", () => {
   const { rows } = buildTrackerRows(
-    [car("60918244", "5404LK"), car("864636060398211", "7731KX"), car("111111111111111", "1000AA")],
+    [car("60918244", "5462LB"), car("864636060398211", "7731KX"), car("111111111111111", "1000AA")],
     [
       { id: 1, uniqueId: "60918244" },
       { id: 3, uniqueId: "864636060398211" },
@@ -71,7 +71,7 @@ Deno.test("never reported = never; problems first, then by plate", () => {
 });
 
 Deno.test("tracking server down: Roam's cars still listed as Can't reach", () => {
-  const { rows, counts } = buildTrackerRows([car("60918244", "5404LK")], null, null, NOW);
+  const { rows, counts } = buildTrackerRows([car("60918244", "5462LB")], null, null, NOW);
   assertEquals(rows.length, 1);
   assertEquals(rows[0].state, "cant_reach");
   assertEquals(counts, { online: 0, lastSeen: 0, offline: 0, notOnCar: 0 });
@@ -124,7 +124,7 @@ Deno.test("review 5: platform_analyst can look but not change; fleet_ops can cha
   const a = routeApp("platform_analyst");
   const read = await (await a.app.request(BASE)).json();
   assertEquals(read.canEdit, false);
-  for (const [path, body] of [["", { trackerId: "60918244", vehicleId: "5404LK" }], ["/60918244/move", { vehicleId: "5404LK" }], ["/60918244/take-off", {}], ["/60918244/connect", {}]]) {
+  for (const [path, body] of [["", { trackerId: "60918244", vehicleId: "5462LB" }], ["/60918244/move", { vehicleId: "5462LB" }], ["/60918244/take-off", {}], ["/60918244/connect", {}]]) {
     const res = await a.post(path as string, body);
     assertEquals(res.status, 403);
   }
@@ -136,11 +136,11 @@ Deno.test("review 5: platform_analyst can look but not change; fleet_ops can cha
 });
 
 Deno.test("review 6: adding a tracker again to the car it is already on reconnects it, no error", async () => {
-  const car: RoamTrackerCar = { trackerId: "60918244", vehicleId: "5404LK", orgId: "o1", company: "Deeki T Fleet", plate: "5404LK", make: null, model: null, year: null };
+  const car: RoamTrackerCar = { trackerId: "60918244", vehicleId: "5462LB", orgId: "o1", company: "Deeki T Fleet", plate: "5462LB", make: null, model: null, year: null };
   const { post, calls } = routeApp("fleet_admin", { cars: [car] });
-  const res = await post("", { trackerId: "60918244", vehicleId: "5404LK", kind: "phone" });
+  const res = await post("", { trackerId: "60918244", vehicleId: "5462LB", kind: "phone" });
   assertEquals(res.status, 200);
-  assertEquals(calls.ensure, [["60918244", "5404LK", "phone"]]);
+  assertEquals(calls.ensure, [["60918244", "5462LB", "phone"]]);
   assertEquals(calls.set.length, 0);
 });
 

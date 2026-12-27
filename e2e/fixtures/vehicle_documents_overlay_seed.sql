@@ -1,8 +1,8 @@
--- Vehicle document overlay e2e — mm_f01_5179kz (four doc types, expired + soon + duplicate insurance).
+-- Vehicle document overlay e2e — mm_f01_5138kt (four doc types, expired + soon + duplicate insurance).
 DO $$
 DECLARE
   v_org text := 'cccccccc-cccc-4ccc-8ccc-0000000000f1';
-  v_5179 text := 'mm_f01_5179kz';
+  v_5179 text := 'mm_f01_5138kt';
   v_docs jsonb;
   v_patch jsonb;
 BEGIN
@@ -16,7 +16,7 @@ BEGIN
       'uploadDate', '2026-01-10T12:00:00.000Z',
       'url', 'https://example.com/e2e/reg-cert.pdf',
       'metadata', jsonb_build_object(
-        'plateNumber', '5179KZ',
+        'plateNumber', '5138KT',
         'laNumber', 'LA-5179-TEST',
         'mvid', 'MVID-E2E-5179',
         'controlNumber', 'CTRL-E2E-99',

@@ -624,7 +624,7 @@ Settings{ pays_tolls_back, payback_mode, matching_window_seconds, timezone }
 - **Database:** Phase 0 and Phase 1 are live (`docs/toll-build/toll_v2_phase0_LIVE_apply.sql`, `toll_v2_phase1_LIVE_apply.sql`).
 - **Server code:** deployed from `main` (`512492ff`, CI green).
 - **Switches:** `tolls_v2` **off** for every company. `toll_seal_before_pay` **on** for deekiiiiiii's Fleet (undo: `docs/toll-build/toll_seal_before_pay_OFF.sql`).
-- **Still to see live (Phase 0 done-test 6):** the first real payout for a week after 14 Sep must be refused with "Tolls for this week aren't sealed yet"; the owner sends a screenshot. Nothing is payable today: the 5 fleet-owes weeks are Kenny Gregory Rattray's clean-up weeks, which the Pay list hides on purpose.
+- **Still to see live (Phase 0 done-test 6):** the first real payout for a week after 14 Sep must be refused with "Tolls for this week aren't sealed yet"; the owner sends a screenshot. Nothing is payable today: the 5 fleet-owes weeks are Keron Gabriel Rowland's clean-up weeks, which the Pay list hides on purpose.
 - **Small separate item (not toll):** the Pay list header says "showing 0 of 5", because its total still counts the hidden clean-up weeks (`sum_settlement_queue_totals`).
 
 ## Build facts to remember

@@ -36,8 +36,8 @@ Deno.test("grantor cannot grant their own level or owner", () => {
 });
 
 Deno.test("typed confirmation matches the person's name", () => {
-  assertEquals(namesMatch("  Kenny Rattray ", "kenny rattray"), true);
-  assertEquals(namesMatch("Ken", "Kenny"), false);
+  assertEquals(namesMatch("  Keron Rowland ", "keron rowland"), true);
+  assertEquals(namesMatch("Ken", "Keron"), false);
 });
 
 Deno.test("fleet owner cannot set a role or delete an account", () => {

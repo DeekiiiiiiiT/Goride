@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { kindOf, renewalStates, yearLater, type Renewal } from './RenewalsTab';
 
-const r = (id: string, name: string, category: string, from: string, to: string, car = '5179KZ'): Renewal =>
+const r = (id: string, name: string, category: string, from: string, to: string, car = '5138KT'): Renewal =>
   ({ id, name, category, startDate: from, endDate: to, coverFrom: from, coverTo: to, vehicleIds: [car], amount: 1, status: 'active' }) as unknown as Renewal;
 
 describe('Renewals', () => {

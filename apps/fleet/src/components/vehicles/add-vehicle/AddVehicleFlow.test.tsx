@@ -56,7 +56,7 @@ const fitnessReply = (over: Record<string, unknown> = {}) => ({
   flags: [],
   fields: {
     make: "Toyota", model: "Roomy", year: 2019, colorAsWritten: "WHITE", bodyAsWritten: "Stn/Waggon",
-    engineNumber: "1KR2423957", cc: 990, chassis: "M900A0344862", plate: "TMP4862",
+    engineNumber: "1KR2423957", cc: 990, chassis: "M900A0300001", plate: "TMP4862",
     issueDate: "2025-08-25", expiryDate: "2028-08-24",
   },
   ...over,
@@ -68,7 +68,7 @@ const registrationReply = (over: Record<string, unknown> = {}) => ({
   colorStandard: "white",
   flags: [],
   fields: {
-    plate: "5179KZ", chassis: "M900A0344862", make: "Toyota", model: "Roomy", colorAsWritten: "WHITE",
+    plate: "5138KT", chassis: "M900A0300001", make: "Toyota", model: "Roomy", colorAsWritten: "WHITE",
     mvid: "12174877", laNumber: "2141070747", controlNumber: "1141062812",
     issueDate: "2026-10-01", expiryDate: "2027-09-30",
   },
@@ -111,8 +111,8 @@ describe("AddVehicleFlow", () => {
     chooseFile();
     await screen.findByText("Check the registration details");
     expect((screen.getByTestId("registration-next") as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.change(screen.getByTestId("plate-input"), { target: { value: "5179kz" } });
-    expect((screen.getByTestId("plate-input") as HTMLInputElement).value).toBe("5179KZ");
+    fireEvent.change(screen.getByTestId("plate-input"), { target: { value: "5138kt" } });
+    expect((screen.getByTestId("plate-input") as HTMLInputElement).value).toBe("5138KT");
     expect((screen.getByTestId("registration-next") as HTMLButtonElement).disabled).toBe(false);
   });
 
@@ -155,7 +155,7 @@ describe("AddVehicleFlow", () => {
     fireEvent.click(await screen.findByTestId("fitness-next"));
     chooseFile();
     fireEvent.click(await screen.findByTestId("registration-next"));
-    // Owner, 17 Nov: vehicle use is its own step, filled in from the documents (5179KZ = private, white plate).
+    // Owner, 17 Nov: vehicle use is its own step, filled in from the documents (5138KT = private, white plate).
     await screen.findByText("How you use this vehicle");
     expect(screen.getByTestId("use-usage").textContent).toContain("Private");
     expect(screen.getByTestId("use-plate").textContent).toContain("White");
@@ -178,11 +178,11 @@ describe("AddVehicleFlow", () => {
     const body = saveVehicle.mock.calls[0][0];
     expect(body.documentChecks).toHaveLength(2);
     expect(body.colorStandard).toBe("white");
-    expect(body.id).toBe("5179KZ");
+    expect(body.id).toBe("5138KT");
     expect(JSON.stringify(body)).not.toMatch(/CertificateUrl|"image"/);
     expect(added).toHaveBeenCalled();
     expect(screen.getByText("Picture will be added tomorrow")).toBeTruthy();
-    expect(addOdometerReading).toHaveBeenCalledWith(expect.objectContaining({ vehicleId: "5179KZ", odometer: 143220, source: "manual" }));
+    expect(addOdometerReading).toHaveBeenCalledWith(expect.objectContaining({ vehicleId: "5138KT", odometer: 143220, source: "manual" }));
     // Step 16: no hard-use choice when adding a car; Roam decides it from the distance driven.
     expect(screen.queryByTestId("use-hard")).toBeNull();
   });
@@ -217,7 +217,7 @@ describe("AddVehicleFlow update mode (Documents → Update)", () => {
     parseDocument.mockResolvedValueOnce(registrationReply());
     saveVehicle.mockResolvedValueOnce({ success: true });
     const onClose = vi.fn();
-    const vehicle = { id: "5179KZ", licensePlate: "5179KZ", registrationExpiry: "2026-12-01" } as never;
+    const vehicle = { id: "5138KT", licensePlate: "5138KT", registrationExpiry: "2026-12-01" } as never;
     render(<AddVehicleFlow update={{ vehicle, doc: "registration" }} onClose={onClose} onVehicleAdded={vi.fn()} />);
     expect(screen.getByText("Update the registration")).toBeTruthy();
     expect(screen.queryByText("Fitness")).toBeNull(); // no step bar
@@ -252,7 +252,7 @@ describe("snapModelToCatalog", () => {
 
 describe("inferVehicleUse", () => {
   it("fills usage and plate class from the plate and body type", () => {
-    expect(inferVehicleUse("5404LK", "Stn/Waggon")).toEqual({ usageCategory: "Private", plateClass: "White" });
+    expect(inferVehicleUse("5462LB", "Stn/Waggon")).toEqual({ usageCategory: "Private", plateClass: "White" });
     expect(inferVehicleUse("PP 1234", "Sedan")).toEqual({ usageCategory: "PPV", plateClass: "Red" });
     expect(inferVehicleUse("CB-1234", "Pick-up")).toEqual({ usageCategory: "Commercial", plateClass: "Green" });
     expect(inferVehicleUse("1234AB", "Motor Cycle")).toEqual({ usageCategory: "Motorcycle", plateClass: "White" });

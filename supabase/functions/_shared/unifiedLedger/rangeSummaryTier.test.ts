@@ -2,7 +2,7 @@
  * WRA-51: the pay tier adds fares from the 1st of the month. Fares must be
  * dated on their real (Jamaica) day — a week that starts in August must still
  * count its September days in September.
- * Real case: Kenny, week of 21 Sep 2026, High Performer policy.
+ * Real case: Keron, week of 21 Sep 2026, High Performer policy.
  */
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { computeWeekCommissionShare } from "../../../../packages/finance-core/src/periodShareCash.ts";

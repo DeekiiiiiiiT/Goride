@@ -34,7 +34,7 @@ BRAND IDENTITY:
   - Amber #fbbf24 on #451a03; blue #60a5fa on #172554; green #34d399 on #064e3b; red #f87171 on #450a0a
 - Shapes: cards 16px corner radius, buttons 12px, photo tiles 12px, chips fully rounded.
 - Typography: Inter. Page title 22px bold, card title 17px semibold, body 15px, helper text 13px. Money and km use tabular figures: "J$4,000.00", "18.70 L", "200,247 km".
-- The car plate is always shown in a small grey rounded box: "5179KZ".
+- The car plate is always shown in a small grey rounded box: "5138KT".
 - Dates and times in plain words: "Tue 24 Nov, 7:03 AM". Never "2026-11-24", never codes or ids.
 - Status chips (small, fully rounded, icon + words):
   - "On this phone" amber with a phone icon
@@ -55,7 +55,7 @@ BRAND IDENTITY:
   - Fill card in the list: line 1 date and time with the plate box; line 2 the amount big (or "Amount coming" in muted text when not read yet) and the litres beside it; line 3 the status chip and the payment ("Cash", "Gas Card", "Gas Card + Cash"); a chevron on the right.
   - Toast: dark, rounded, bottom of the screen, a white tick, 2 seconds.
 - No gradients, glassmorphism or 3D. No AI badges, no sparkles.
-- Sample data (REAL, driver Kenny Gregory Rattray, car Toyota Roomy · 5179KZ):
+- Sample data (REAL, driver Keron Gabriel Rowland, car Toyota Roomy · 5138KT):
   - "Tue 24 Nov, 7:42 PM · Blaize Old Harbour Road · Cash · J$4,000.00 · 18.70 L · 200,247 km" — Read
   - "Tue 24 Nov, 10:15 PM · TotalEnergies, Old Hope Road · Cash · J$1,500.00 · 6.99 L · 200,558 km" — Read
   - "Thu 19 Nov, 11:40 AM · FESCO Beechwood · Gas Card · J$5,000.00 · 23.69 L · 199,231 km" — Read
@@ -76,7 +76,7 @@ SCREEN 1: LOG NEW EXPENSE — PICK FUEL
 - Page header: back arrow, title "Log New Expense", step line "Step 1 of 3".
 - Four large choice cards in a 2×2 grid, each with an icon and a word: "Fuel" (fuel pump icon), "Tolls" (ticket icon), "Maintenance" (wrench icon), "Other" (receipt icon).
 - "Fuel" is drawn pressed: emerald border and a soft emerald wash.
-- Under the grid, the car line: "Toyota Roomy" and the plate box "5179KZ".
+- Under the grid, the car line: "Toyota Roomy" and the plate box "5138KT".
 - No other buttons.
 
 SCREEN 2: ODOMETER PHOTO — BEFORE THE PHOTO
@@ -92,7 +92,7 @@ SCREEN 2: ODOMETER PHOTO — BEFORE THE PHOTO
 
 
 SCREEN 3: ODOMETER PHOTO — PHOTO TAKEN, NUMBER READ
-Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Kenny Gregory Rattray, car Toyota Roomy · 5179KZ. Phone, 390px, tall enough to show everything, no inner scrolling.
+Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Keron Gabriel Rowland, car Toyota Roomy · 5138KT. Phone, 390px, tall enough to show everything, no inner scrolling.
 - Page header: back arrow, title "Odometer", step line "Step 1 of 3".
 - Photo tile showing a car's digital odometer reading 200412 km, with a "Retake" secondary button in its corner.
 - Optional number box: label "Kilometres" with the "Optional" tag, value "200,412", with a small green tick at the right end of the input and a muted line under it: "Read from your photo. Change it if it's wrong."
@@ -100,7 +100,7 @@ Same Roam Driver app frame, colours, cards and style as the earlier screens in t
 - Secondary danger button: "Cancel this fill".
 
 SCREEN 4: ODOMETER PHOTO — PHOTO TAKEN, NO SIGNAL
-Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Kenny Gregory Rattray, car Toyota Roomy · 5179KZ. Phone, 390px, tall enough to show everything, no inner scrolling.
+Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Keron Gabriel Rowland, car Toyota Roomy · 5138KT. Phone, 390px, tall enough to show everything, no inner scrolling.
 - Page header: back arrow, title "Odometer", step line "Step 1 of 3".
 - Directly under the header, the amber signal pill: cloud-off icon, "No signal — saving on this phone".
 - Photo tile showing a car's odometer, with a "Retake" button.
@@ -110,7 +110,7 @@ Same Roam Driver app frame, colours, cards and style as the earlier screens in t
 - Secondary danger button: "Cancel this fill".
 
 SCREEN 5: HOW DID YOU PAY?
-Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Kenny Gregory Rattray, car Toyota Roomy · 5179KZ. Phone, 390px, tall enough to show everything, no inner scrolling.
+Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Keron Gabriel Rowland, car Toyota Roomy · 5138KT. Phone, 390px, tall enough to show everything, no inner scrolling.
 - Page header: back arrow, title "How did you pay?", step line "Step 2 of 3".
 - A small summary row at the top: a tiny thumbnail of the odometer photo, "200,412 km", and a green tick.
 - Three payment choice cards, stacked:
@@ -121,7 +121,7 @@ Same Roam Driver app frame, colours, cards and style as the earlier screens in t
 - Secondary danger button: "Cancel this fill".
 
 SCREEN 6: PUMP PHOTO — BEFORE THE PHOTO (CASH)
-Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Kenny Gregory Rattray, car Toyota Roomy · 5179KZ. Phone, 390px, tall enough to show everything, no inner scrolling.
+Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Keron Gabriel Rowland, car Toyota Roomy · 5138KT. Phone, 390px, tall enough to show everything, no inner scrolling.
 - Page header: back arrow, title "Pump or receipt", step line "Step 3 of 3".
 - Big photo button: camera icon, "Take a photo", helper line "The pump screen or the receipt. Total and litres must show."
 - Two optional number boxes side by side: "Total (J$)" with the "Optional" tag (placeholder "4,000.00") and "Litres" with the "Optional" tag (placeholder "18.70").
@@ -129,7 +129,7 @@ Same Roam Driver app frame, colours, cards and style as the earlier screens in t
 - Secondary danger button: "Cancel this fill".
 
 SCREEN 7: PUMP PHOTO — PHOTO TAKEN, READY TO SAVE
-Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Kenny Gregory Rattray, car Toyota Roomy · 5179KZ. Phone, 390px, tall enough to show everything, no inner scrolling.
+Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Keron Gabriel Rowland, car Toyota Roomy · 5138KT. Phone, 390px, tall enough to show everything, no inner scrolling.
 - Page header: back arrow, title "Pump or receipt", step line "Step 3 of 3".
 - Photo tile showing a fuel pump display with "4000.00" and "18.70", with a "Retake" button.
 - Two optional number boxes side by side: "Total (J$)" value "4,000.00" and "Litres" value "18.70", each with a small green tick at the right end. Muted line under them: "Read from your photo. Change them if they're wrong."
@@ -138,29 +138,29 @@ Same Roam Driver app frame, colours, cards and style as the earlier screens in t
 - Secondary danger button: "Cancel this fill".
 
 SCREEN 8: SAVED — FUEL LIST
-Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Kenny Gregory Rattray, car Toyota Roomy · 5179KZ. Phone, 390px, tall enough to show everything, no inner scrolling.
+Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Keron Gabriel Rowland, car Toyota Roomy · 5138KT. Phone, 390px, tall enough to show everything, no inner scrolling.
 - Page header: back arrow, title "Fuel", no step line.
 - Top: primary button "Log fuel" with a plus icon.
 - A soft amber card under it: phone icon, "1 fill on this phone", "It sends by itself when you have signal.", and a secondary button on the right "Send now".
 - The list of fill cards, newest first:
-  - "Wed 25 Nov, 7:03 AM" plate box 5179KZ · "Amount coming" (muted) · chip "On this phone" (amber) · "Cash"
+  - "Wed 25 Nov, 7:03 AM" plate box 5138KT · "Amount coming" (muted) · chip "On this phone" (amber) · "Cash"
   - "Tue 24 Nov, 10:15 PM" · "J$1,500.00 · 6.99 L" · chip "Read" (green) · "Cash"
   - "Tue 24 Nov, 7:42 PM" · "J$4,000.00 · 18.70 L" · chip "Read" (green) · "Cash"
   - "Thu 19 Nov, 11:40 AM" · "J$5,000.00 · 23.69 L" · chip "Read" (green) · "Gas Card"
 - At the bottom, the toast: white tick, "Saved on this phone".
 
 SCREEN 9: ONE FILL — ON THIS PHONE
-Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Kenny Gregory Rattray, car Toyota Roomy · 5179KZ. Phone, 390px, tall enough to show everything, no inner scrolling.
+Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Keron Gabriel Rowland, car Toyota Roomy · 5138KT. Phone, 390px, tall enough to show everything, no inner scrolling.
 - Page header: back arrow, title "Fuel · Wed 25 Nov".
-- Header card: "Wed 25 Nov, 7:03 AM", the plate box 5179KZ, the chip "On this phone" (amber), and the line "Waiting for signal. It sends by itself."
+- Header card: "Wed 25 Nov, 7:03 AM", the plate box 5138KT, the chip "On this phone" (amber), and the line "Waiting for signal. It sends by itself."
 - Two photo tiles side by side, 120px tall: "Odometer" and "Pump", each with its label under it.
 - Detail rows (label left, value right): "Odometer — 200,412 km", "Paid with — Cash", "Total — Coming from your photo" (muted), "Litres — Coming from your photo" (muted), "Location — Saved" with a small green pin.
 - Bottom: primary button "Send now". No remove or delete button.
 
 SCREEN 10: ONE FILL — NEEDS A LOOK
-Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Kenny Gregory Rattray, car Toyota Roomy · 5179KZ. Phone, 390px, tall enough to show everything, no inner scrolling.
+Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Keron Gabriel Rowland, car Toyota Roomy · 5138KT. Phone, 390px, tall enough to show everything, no inner scrolling.
 - Page header: back arrow, title "Fuel · Mon 23 Nov".
-- Header card: "Mon 23 Nov, 6:20 PM", the plate box 5179KZ, the chip "Needs a look" (red), and the line "We couldn't read the total from the pump photo. Your fleet will check it."
+- Header card: "Mon 23 Nov, 6:20 PM", the plate box 5138KT, the chip "Needs a look" (red), and the line "We couldn't read the total from the pump photo. Your fleet will check it."
 - Two photo tiles side by side: "Odometer" and "Pump" (the pump photo is drawn a little blurry).
 - Detail rows: "Odometer — 200,243 km", "Paid with — Cash", "Total — Not read", "Litres — Not read".
 - Optional number boxes under the rows: "Total (J$)" and "Litres", both empty, with the line "Know the numbers? Add them here."
@@ -168,7 +168,7 @@ Same Roam Driver app frame, colours, cards and style as the earlier screens in t
 - Secondary button: "Retake pump photo".
 
 SCREEN 11: PICK UP WHERE YOU LEFT OFF
-Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Kenny Gregory Rattray, car Toyota Roomy · 5179KZ. Phone, 390px, tall enough to show everything, no inner scrolling.
+Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Keron Gabriel Rowland, car Toyota Roomy · 5138KT. Phone, 390px, tall enough to show everything, no inner scrolling.
 - The app has just reopened after it closed in the middle of a fill.
 - Page header: back arrow, title "Fuel".
 - A white card with an emerald left edge at the top:
@@ -180,7 +180,7 @@ Same Roam Driver app frame, colours, cards and style as the earlier screens in t
 - Under it, the normal fill list starting with "Tue 24 Nov, 10:15 PM · J$1,500.00 · 6.99 L · Read".
 
 SCREEN 12: WHERE DID YOU FUEL? (OPTIONAL, AFTER SAVE)
-Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Kenny Gregory Rattray, car Toyota Roomy · 5179KZ. Phone, 390px, tall enough to show everything, no inner scrolling.
+Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Keron Gabriel Rowland, car Toyota Roomy · 5138KT. Phone, 390px, tall enough to show everything, no inner scrolling.
 - Background page: the Fuel list with today's fill at the top.
 - A bottom sheet over it: grab handle, title "Where did you fuel?", line "One tap helps your fleet. You can skip it."
 - Three large station rows, each with a pin icon and a radio circle: "Blaize Old Harbour Road" (selected), "RUBIS Old Harbour Road", "TotalEnergies, Old Hope Road".
@@ -188,7 +188,7 @@ Same Roam Driver app frame, colours, cards and style as the earlier screens in t
 - Buttons stacked full width: primary "Done", secondary "Skip".
 
 SCREEN 13: GAS CARD — READY TO SAVE
-Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Kenny Gregory Rattray, car Toyota Roomy · 5179KZ. Phone, 390px, tall enough to show everything, no inner scrolling.
+Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Keron Gabriel Rowland, car Toyota Roomy · 5138KT. Phone, 390px, tall enough to show everything, no inner scrolling.
 - Page header: back arrow, title "Gas Card fill", step line "Step 3 of 3".
 - Summary card: tiny odometer photo thumbnail, "200,412 km", and "Paid with Gas Card".
 - Line: "No pump photo needed. The amount comes from the card statement."
@@ -197,7 +197,7 @@ Same Roam Driver app frame, colours, cards and style as the earlier screens in t
 - Secondary danger button: "Cancel this fill".
 
 SCREEN 14: GAS CARD + CASH — PUMP PHOTO TAKEN
-Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Kenny Gregory Rattray, car Toyota Roomy · 5179KZ. Phone, 390px, tall enough to show everything, no inner scrolling.
+Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Keron Gabriel Rowland, car Toyota Roomy · 5138KT. Phone, 390px, tall enough to show everything, no inner scrolling.
 - Page header: back arrow, title "Pump or receipt", step line "Step 3 of 3".
 - Photo tile showing a pump display "6000.00" and "28.05", with a "Retake" button.
 - Optional boxes: "Total (J$)" value "6,000.00", "Litres" value "28.05", both with green ticks.
@@ -206,7 +206,7 @@ Same Roam Driver app frame, colours, cards and style as the earlier screens in t
 - Secondary danger button: "Cancel this fill".
 
 SCREEN 15: WAITING TO SEND — LIST
-Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Kenny Gregory Rattray, car Toyota Roomy · 5179KZ. Phone, 390px, tall enough to show everything, no inner scrolling.
+Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Keron Gabriel Rowland, car Toyota Roomy · 5138KT. Phone, 390px, tall enough to show everything, no inner scrolling.
 - Page header: back arrow, title "Waiting to send".
 - The amber signal pill under the header: "No signal — saving on this phone".
 - Summary line: "2 items on this phone".

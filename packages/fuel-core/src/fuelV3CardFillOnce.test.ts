@@ -11,7 +11,7 @@ import type { FuelEntry, Vehicle } from './fuelTypes.ts';
 
 const vehicle = {
   id: 'v1',
-  licensePlate: '5179KZ',
+  licensePlate: '5138KT',
   currentDriverId: 'd1',
   fuelSettings: { efficiencyCity: 12, tankCapacity: 36 },
 } as Vehicle;

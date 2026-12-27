@@ -1,11 +1,11 @@
 /**
- * Roomy 5179KZ everyday Find parts capture — values from find-parts-everyday-fleet-prompt.txt only.
+ * Roomy 5138KT everyday Find parts capture — values from find-parts-everyday-fleet-prompt.txt only.
  */
 import type { FleetCar } from "../apps/fleet/src/components/vehicles/find-parts/fleetCar";
 
 export const EVERYDAY_VEHICLE_ID = "veh-roomy-5179";
 export const EVERYDAY_VARIANT_ID = "3cd9cbf3-0000-4000-8000-000000000001";
-export const EVERYDAY_PLATE = "5179KZ";
+export const EVERYDAY_PLATE = "5138KT";
 export const EVERYDAY_LABEL = "2019 Toyota Roomy";
 
 export const EVERYDAY_CAPTURE_FOLDERS = [

@@ -7,8 +7,8 @@ import { uber } from './uber.ts';
 const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), '__fixtures__');
 
 const ctx = {
-  driverByUberUuid: { '52ff47da-ef48-41b8-93d5-80a09b85ce5b': 'driver-kenny' },
-  vehicleByPlate: { '5179KZ': 'vehicle-5179' },
+  driverByUberUuid: { '52ff47da-ef48-41b8-93d5-80a09b85ce5b': 'driver-keron' },
+  vehicleByPlate: { '5138KT': 'vehicle-5179' },
 };
 
 function loadGolden() {
@@ -21,8 +21,8 @@ function loadGolden() {
 const goldenCashTrips = [
   {
     row_type: 'trip' as const,
-    platform_trip_id: '789d19f5-4ef6-4f08-88de-b330f424c989',
-    driver_id: 'driver-kenny',
+    platform_trip_id: '55596c65-5670-4b3e-8fb4-e9e29911b019',
+    driver_id: 'driver-keron',
     vehicle_id: 'vehicle-5179',
     request_at: '2026-01-12T05:58:00-05:00',
     time_precision: 'minute' as const,
@@ -32,8 +32,8 @@ const goldenCashTrips = [
   },
   {
     row_type: 'trip' as const,
-    platform_trip_id: 'e5719781-187c-4a7e-9b87-861c80f3fd88',
-    driver_id: 'driver-kenny',
+    platform_trip_id: 'da68d015-3fab-473f-881c-b6b90742c868',
+    driver_id: 'driver-keron',
     vehicle_id: 'vehicle-5179',
     request_at: '2026-01-12T16:57:00-05:00',
     time_precision: 'minute' as const,
@@ -43,8 +43,8 @@ const goldenCashTrips = [
   },
   {
     row_type: 'trip' as const,
-    platform_trip_id: '5c9e972d-3eb2-482e-ab58-95168de18bb8',
-    driver_id: 'driver-kenny',
+    platform_trip_id: '2b94f7f7-9126-4a68-86b5-8af16551551f',
+    driver_id: 'driver-keron',
     vehicle_id: 'vehicle-5179',
     request_at: '2026-01-15T06:12:00-05:00',
     time_precision: 'minute' as const,
@@ -57,22 +57,22 @@ const goldenCashTrips = [
 const goldenAdjustments = [
   {
     row_type: 'adjustment' as const,
-    reference: '86927f2b-762d-45b0-8723-2fe2706bfc25',
-    driver_id: 'driver-kenny',
+    reference: 'db3a0946-09cb-45c4-85f8-5db158d39b57',
+    driver_id: 'driver-keron',
     paid_on: '2026-01-12',
     amount_minor: 1000,
   },
   {
     row_type: 'adjustment' as const,
-    reference: '7017737d-6e2a-446b-ad74-db4ac8fcb7e7',
-    driver_id: 'driver-kenny',
+    reference: 'a6d1df71-cdf8-4b9a-81b6-c240000b74a5',
+    driver_id: 'driver-keron',
     paid_on: '2026-01-16',
     amount_minor: 1000,
   },
   {
     row_type: 'adjustment' as const,
     reference: 'aaaa0000-0000-4000-8000-000000000099',
-    driver_id: 'driver-kenny',
+    driver_id: 'driver-keron',
     paid_on: '2026-01-16',
     amount_minor: -1050,
   },
@@ -104,7 +104,7 @@ describe('uber adapter (golden sample from uber-csv-analysis)', () => {
     const extra =
       `sync-uuid\t52ff47da-ef48-41b8-93d5-80a09b85ce5b\tX\tY\t${tripId}\tSupport Adjustment:  adj-with-trip-uuid\tOrg\talias\t2026-01-20 12:00:00.000 -0500 EST\t0\t0\t0\t0\t0\t0\t0\t0\t5\t0\t0\t0\t0\t0\n`;
     const tripActivity = readFileSync(join(FIXTURES, 'trip_activity_golden.csv'), 'utf8');
-    const actExtra = `${tripId}\t52ff47da-ef48-41b8-93d5-80a09b85ce5b\tK\tR\tv\t5179KZ\tsvc\t1/20/2026 8:00\t1/20/2026 9:00\tp\td\t1\tcompleted\tUberX\n`;
+    const actExtra = `${tripId}\t52ff47da-ef48-41b8-93d5-80a09b85ce5b\tK\tR\tv\t5138KT\tsvc\t1/20/2026 8:00\t1/20/2026 9:00\tp\td\t1\tcompleted\tUberX\n`;
     const out = uber({ payments: payments + extra, tripActivity: tripActivity + actExtra }, ctx);
     const trip = out.rows.find(
       (r) => r.row_type === 'trip' && r.platform_trip_id === tripId,
@@ -126,7 +126,7 @@ x\t52ff47da-ef48-41b8-93d5-80a09b85ce5b\tK\tR\t\tSupport Adjustment:  bad-date-c
   it('emits activity-only trips as card with no toll', () => {
     const activityOnlyId = '22222222-2222-2222-2222-222222222222';
     const tripActivity = readFileSync(join(FIXTURES, 'trip_activity_golden.csv'), 'utf8');
-    const actExtra = `${activityOnlyId}\t52ff47da-ef48-41b8-93d5-80a09b85ce5b\tK\tR\tv\t5179KZ\tsvc\t21/1/2026 8:00\t21/1/2026 9:00\tp\td\t1\tcompleted\tUberX\n`;
+    const actExtra = `${activityOnlyId}\t52ff47da-ef48-41b8-93d5-80a09b85ce5b\tK\tR\tv\t5138KT\tsvc\t21/1/2026 8:00\t21/1/2026 9:00\tp\td\t1\tcompleted\tUberX\n`;
     const out = uber(
       {
         payments: readFileSync(join(FIXTURES, 'payments_transaction_golden.csv'), 'utf8'),
@@ -141,7 +141,7 @@ x\t52ff47da-ef48-41b8-93d5-80a09b85ce5b\tK\tR\t\tSupport Adjustment:  bad-date-c
     ).toEqual({
       row_type: 'trip',
       platform_trip_id: activityOnlyId,
-      driver_id: 'driver-kenny',
+      driver_id: 'driver-keron',
       vehicle_id: 'vehicle-5179',
       request_at: '2026-01-21T08:00:00-05:00',
       time_precision: 'minute',
@@ -189,8 +189,8 @@ x\t${badDriver}\tSupport Adjustment:  adj-missing-driver\t2026-01-20\t10`;
     const t1 = '55555555-5555-5555-5555-555555555555';
     const t2 = '66666666-6666-6666-6666-666666666666';
     const tripActivity = `Trip UUID\tDriver UUID\tDriver first name\tDriver last name\tLicense plate\tTrip request time\tTrip drop off time
-${t1}\t${badDriver}\tJAMAL\tCAMPBELL\t5179KZ\t1/22/2026 8:00\t1/22/2026 9:00
-${t2}\t52ff47da-ef48-41b8-93d5-80a09b85ce5b\tKENNY\tRATTRAY\t9042PX\t1/22/2026 10:00\t1/22/2026 11:00`;
+${t1}\t${badDriver}\tJAMAL\tCAMPBELL\t5138KT\t1/22/2026 8:00\t1/22/2026 9:00
+${t2}\t52ff47da-ef48-41b8-93d5-80a09b85ce5b\tKERON\tROWLAND\t9042PX\t1/22/2026 10:00\t1/22/2026 11:00`;
     const payments = `transaction UUID\tDriver UUID\tTrip UUID\tPaid to you:Trip balance:Refunds:Toll
 x\t${badDriver}\t${t1}\t370
 y\t52ff47da-ef48-41b8-93d5-80a09b85ce5b\t${t2}\t370`;

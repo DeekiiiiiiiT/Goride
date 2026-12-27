@@ -13,8 +13,8 @@
 
 **What I checked live myself (5 Nov):**
 - the switch `maintenance_master_governance` is on, and `inv_road_clearance_gate` is still off;
-- 5179KZ: all 25 schedule rows have dues (after L-01);
-- 1505LM correctly waits for its first odometer reading (25 rows `odometer_needed`, no reading on file).
+- 5138KT: all 25 schedule rows have dues (after L-01);
+- 1482PA correctly waits for its first odometer reading (25 rows `odometer_needed`, no reading on file).
 
 **Cursor's live checks:**
 - **passed:** checks 1–10 = 0, 16 rules, alerts ≤ 1 per part, `severe_duty` readable, purge route 404;
@@ -24,8 +24,8 @@
 
 **L-01 (fixed and verified live):**
 - migration `20261106132200` is applied;
-- 5179KZ has 25 of 25 parts with dues: brake fluid at 161,952 km or 30 Oct 2027, coolant flush at 221,952 km or 30 Oct 2030;
-- 1505LM still correctly waits for its first odometer reading;
+- 5138KT has 25 of 25 parts with dues: brake fluid at 161,952 km or 30 Oct 2027, coolant flush at 221,952 km or 30 Oct 2030;
+- 1482PA still correctly waits for its first odometer reading;
 - new check 11 = 0.
 
 **Only thing left for you to look at:** open Dominion → Vehicles. "Maintenance templates" should be there, and RoamFleet should show the new due-items drawer.

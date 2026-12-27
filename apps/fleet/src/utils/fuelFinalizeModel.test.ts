@@ -20,16 +20,16 @@ const checks: FuelWeekChecksResponse = {
   stretches: [],
   actorNames: {},
 };
-const plateOf = (id: string) => (id === 'v1' ? '5179KZ' : id);
+const plateOf = (id: string) => (id === 'v1' ? '5138KT' : id);
 
 describe('fuelFinalizeModel', () => {
   it('turns the lock check into plain rows with car, dates and the part that fixes each', () => {
     const rows = stillOpenRows(
       [
-        { code: 'awaiting_card_statement', message: '5179KZ on 2026-11-18 is waiting for the card statement.' },
-        { code: 'awaiting_card_statement', message: '5179KZ on 2026-11-19 is waiting for the card statement.' },
-        { code: 'possible_fill_not_scanned', message: 'Possible fill not scanned for 5179KZ (2026-11-16 → 2026-11-18).' },
-        { code: 'gap_charge_recommended', message: 'Gap charge for 5179KZ (2026-11-19 → 2026-11-20) is recommended but not approved.' },
+        { code: 'awaiting_card_statement', message: '5138KT on 2026-11-18 is waiting for the card statement.' },
+        { code: 'awaiting_card_statement', message: '5138KT on 2026-11-19 is waiting for the card statement.' },
+        { code: 'possible_fill_not_scanned', message: 'Possible fill not scanned for 5138KT (2026-11-16 → 2026-11-18).' },
+        { code: 'gap_charge_recommended', message: 'Gap charge for 5138KT (2026-11-19 → 2026-11-20) is recommended but not approved.' },
         { code: 'under_explained_unreviewed', message: 'Under-explained residual not reviewed' },
         { code: 'stop_to_stop_volume', message: 'Stop-to-stop volume conservation failed (bucket litres ≠ week ops litres)' },
         { code: 'stop_to_stop_chain', message: 'Stop-to-stop odometer chain has anomalies' },
@@ -39,9 +39,9 @@ describe('fuelFinalizeModel', () => {
       { checks, plateOf },
     );
     expect(rows.map((r) => [r.title, r.plate, r.detail, r.part])).toEqual([
-      ['2 gas-card fills waiting for the card statement', '5179KZ', 'Wed 18 Nov, Thu 19 Nov', 'checks'],
-      ['Possible fill not scanned', '5179KZ', 'Mon 16 Nov → Wed 18 Nov · 473 km with no fill', 'checks'],
-      ['Gap charge not approved yet', '5179KZ', '19 Nov → 20 Nov', 'distance'],
+      ['2 gas-card fills waiting for the card statement', '5138KT', 'Wed 18 Nov, Thu 19 Nov', 'checks'],
+      ['Possible fill not scanned', '5138KT', 'Mon 16 Nov → Wed 18 Nov · 473 km with no fill', 'checks'],
+      ['Gap charge not approved yet', '5138KT', '19 Nov → 20 Nov', 'distance'],
       ['Distance and who pays not reviewed yet', undefined, undefined, 'distance'],
       ["A fill window's km don't add up", undefined, undefined, 'distance'],
       ["We couldn't load everything needed to lock this week. Refresh fuel and try again.", undefined, undefined, null],
@@ -65,10 +65,10 @@ describe('fuelFinalizeModel', () => {
     expect(parseSealRefusal('fuel_lines_failed')).toEqual({ phase: 'lines', driverIds: [] });
     expect(parseSealRefusal('seal missing')).toBeNull();
     expect(parseSealRefusal(null)).toBeNull();
-    expect(sealRefusalTitle({ phase: 'statement', driverIds: ['d1'] }, ['Kenny'])).toBe(
-      "Not locked — Kenny's fuel statement could not be written",
+    expect(sealRefusalTitle({ phase: 'statement', driverIds: ['d1'] }, ['Keron'])).toBe(
+      "Not locked — Keron's fuel statement could not be written",
     );
-    expect(sealRefusalTitle({ phase: 'statement', driverIds: ['d1', 'd2'] }, ['Kenny', 'Mark'])).toBe(
+    expect(sealRefusalTitle({ phase: 'statement', driverIds: ['d1', 'd2'] }, ['Keron', 'Mark'])).toBe(
       "Not locked — 2 drivers' fuel statements could not be written",
     );
     expect(stillOpenText(3)).toBe('3 things still open');

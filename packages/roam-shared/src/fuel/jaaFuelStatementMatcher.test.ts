@@ -211,13 +211,13 @@ describe('matchJaaStatementToDriverLogs', () => {
       amount: 4500,
       liters: 19.56,
       cardId: undefined,
-      vehicleId: '5179KZ',
+      vehicleId: '5138KT',
       date: '2026-08-05T20:25:00',
       entrySource: 'driver-portal',
       paymentSource: 'Gas_Card',
       location: 'Jampet Service Station',
     });
-    const cards = [{ id: 'card-1', assignedVehicleId: '5179KZ' }];
+    const cards = [{ id: 'card-1', assignedVehicleId: '5138KT' }];
     const { updates, summary } = buildJaaMatchUpdates([statement], [driver, statement], cards);
     expect(summary.matched).toBe(1);
     expect(updates.some((u) => u.id === 'drv-1' && u.metadata?.jaaMatchedStatementId === 'stmt-1')).toBe(
@@ -228,9 +228,9 @@ describe('matchJaaStatementToDriverLogs', () => {
     );
   });
 
-  it('does not treat statement/declined rows as driver logs (5179KZ Aug 11–14)', () => {
+  it('does not treat statement/declined rows as driver logs (5138KT Aug 11–14)', () => {
     const cardId = '0e012bd9-dffd-4638-82ea-41a2df2f0aad';
-    const vehicleId = '5179KZ';
+    const vehicleId = '5138KT';
     const stmt = (id: string, date: string, time: string, kind: string, amount: number, liters: number | null) =>
       entry({
         id,
@@ -569,8 +569,8 @@ describe('hydrateStatementsFromCards', () => {
   });
 });
 
-describe('a card charge only pairs with the same stop (5179KZ 15-16 Dec)', () => {
-  const card = { cardId: 'card-1', vehicleId: '5179KZ' };
+describe('a card charge only pairs with the same stop (5138KT 15-16 Dec)', () => {
+  const card = { cardId: 'card-1', vehicleId: '5138KT' };
   const charge = (id: string, date: string, time: string | undefined) =>
     entry({ id, date, time, amount: 5000, liters: 22, ...card, entrySource: 'fuel-card', paymentSource: 'Gas_Card', metadata: { importSource: 'jaa_raw', jaaRowKind: 'approved_fuel' } });
   const photo = (id: string, date: string, time: string | undefined) =>

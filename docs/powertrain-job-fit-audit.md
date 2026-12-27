@@ -55,7 +55,7 @@ Method: `docs/how-we-build-playbook.md`. All facts were checked in the code and 
   - `vehicle_catalog_engine_listings_sync`: fires only on an `engine_family_id` change.
   - `vehicle_catalog_one_maker_per_platform`.
   - `maintenance_service_categories` has `mm_master_revision_service_categories` (same revision writer) and `trg_msc_default_action_fill`.
-- Fleet cars link to a model through `fleet.vehicles.vehicle_catalog_id` (text). Today: **2 cars, both linked**. 5179KZ Toyota Roomy = Petrol; 1505LM Honda Fit = Hybrid(petrol) / Hybrid.
+- Fleet cars link to a model through `fleet.vehicles.vehicle_catalog_id` (text). Today: **2 cars, both linked**. 5138KT Toyota Roomy = Petrol; 1482PA Honda Fit = Hybrid(petrol) / Hybrid.
 
 **Jobs**
 - `maintenance_service_categories` has 14 groups and 128 active jobs. **No column says which cars a job fits.**

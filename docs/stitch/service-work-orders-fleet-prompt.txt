@@ -38,7 +38,7 @@ BRAND IDENTITY:
 - Shapes: cards 16px corner radius, buttons and inputs 12px, chips fully rounded, side panels 20px on the open edge.
 - Typography: Inter. Page title 24px/600, card title 20px/600, body 14px, helper 13px, small uppercase labels 12px/600 with wide letter spacing. Money, mileage and counts use tabular figures; plates and money also use the mono face. A running total is 32px/600.
 - Money is Jamaican dollars, two decimals: "J$19,300.00". Mileage: "201,480 km". Dates in plain words: "Mon 14 Dec", "Tue 15 Dec · 10:42 AM", "Fri 18 Dec". Never "2026-12-14", never work order numbers or ids.
-- The car plate is always in a small grey rounded box in mono: "5179KZ". Cars are named in plain words: "Toyota Roomy 2018".
+- The car plate is always in a small grey rounded box in mono: "5138KT". Cars are named in plain words: "Toyota Roomy 2018".
 - Work order stage chips (fully rounded, icon + words, never colour alone):
   - "Draft" — slate, a pencil icon
   - "Sent to driver" — blue, a paper-plane icon
@@ -65,13 +65,13 @@ BRAND IDENTITY:
   - Side panel: a white panel 560px wide sliding in from the right over a dimmed page, a title row with a close X, content, and a sticky footer with the buttons.
 - No gradients, glassmorphism or 3D. No AI badges, no sparkles, no confidence percentages.
 - Sample data (the same car, driver, shop and work order throughout):
-  - Car Toyota Roomy 2018, plate 5179KZ, driver Kenny Gregory Rattray, last reading 200,932 km on 26 Nov 2026.
+  - Car Toyota Roomy 2018, plate 5138KT, driver Keron Gabriel Rowland, last reading 200,932 km on 26 Nov 2026.
   - Work order sent Mon 14 Dec 2026 with: Engine oil and filter (Overdue — maker's book) · Front brake pads (Due soon — in about 600 km) · Air filter (At this service) · Full inspection on. Note to the mechanic: "Please check the rear — the driver says it knocks over bumps." Shop: Whol-Hearted Car Service Ltd, Kingston.
   - Driver at the shop Tue 15 Dec 9:10 AM. Prices sent 10:42 AM, two pages.
   - The quote's lines: Engine oil 5W-30 (4 L) ×1 J$6,800.00 (On the work order) · Oil filter ×1 J$1,200.00 (On the work order) · Front brake pads ×1 set J$4,500.00 (On the work order) · Air filter ×1 J$2,200.00 (On the work order) · Rear shock absorbers ×2 J$18,000.00 (Found by the mechanic) · Wiper blades ×2 J$1,600.00 (Found by the mechanic) · Labour J$3,000.00 (On the work order). Quote total J$37,300.00.
   - The fleet approves everything except the rear shock absorbers: approved J$19,300.00 of J$37,300.00.
   - The driver's next settlement is Fri 18 Dec.
-  - Other work orders on the board: Toyota Axio 2017 · 7731KL · Marlon Campbell (At the shop); Toyota C-HR 2019 · 5404LK · Shane Williams (Sent to driver); Nissan Note 2016 · 9120HT · Andre Grant (Final bill in).
+  - Other work orders on the board: Toyota Axio 2017 · 7731KL · Marlon Campbell (At the shop); Toyota C-HR 2019 · 5462LB · Shane Williams (Sent to driver); Nissan Note 2016 · 9120HT · Andre Grant (Final bill in).
 
 
 DESIGN PRINCIPLES:
@@ -92,19 +92,19 @@ Draw the Fleet Maintenance page with the "Work orders" tab active, tall enough t
   - "OWED TO DRIVERS" · "J$27,600.00" in mono · "1 late" in red
 - A toolbar row: a search box "Search plate, driver or job…", filter chips "All" (selected), "Needs your OK", "At the shop", "Sent", "Done", and on the right a primary button with a plus icon "New work order".
 - A card "NEEDS YOUR OK" holding two work order rows:
-  - 5179KZ Toyota Roomy 2018 · Kenny Gregory Rattray — "Engine oil and filter, Front brake pads, Air filter + inspection" — amber chip "Prices in — needs your OK" — "Tue 15 Dec · 10:42 AM" — primary button "Approve prices".
+  - 5138KT Toyota Roomy 2018 · Keron Gabriel Rowland — "Engine oil and filter, Front brake pads, Air filter + inspection" — amber chip "Prices in — needs your OK" — "Tue 15 Dec · 10:42 AM" — primary button "Approve prices".
   - 9120HT Nissan Note 2016 · Andre Grant — "Tyres (front pair), Wheel alignment" — amber chip "Final bill in" — "Tue 15 Dec · 9:30 AM" — primary button "Check final bill".
 - A card "IN PROGRESS" holding two rows:
   - 7731KL Toyota Axio 2017 · Marlon Campbell — "Brake pads (rear), Brake fluid" — blue chip "At the shop" — "Since Tue 15 Dec · 8:15 AM" — chevron.
-  - 5404LK Toyota C-HR 2019 · Shane Williams — "Engine oil and filter" — blue chip "Sent to driver" — "Mon 14 Dec" — chevron.
+  - 5462LB Toyota C-HR 2019 · Shane Williams — "Engine oil and filter" — blue chip "Sent to driver" — "Mon 14 Dec" — chevron.
 - A card "DONE THIS WEEK" with one row: 6650JM Suzuki Swift 2019 · Devon Reid — "Tyre rotation" — green chip "Done" — "Fri 11 Dec" — chevron.
 - KEPT: the app frame, page header with "Refresh" and "Log service", the tabs. CHANGED: the Work orders tab now shows these stages, cards and the "New work order" button.
 
 SCREEN 2: NEW WORK ORDER — SIDE PANEL
 Draw the Work orders tab dimmed in the background with a 560px side panel open on the right, tall enough to show everything, no inner scrolling.
 - Panel title "New work order", close X.
-- Field "Car": a selected car box showing the plate box "5179KZ", "Toyota Roomy 2018", and the muted line "Last reading 200,932 km · 26 Nov 2026"; a small secondary "Change".
-- Field "Send to": a selected driver box with a round avatar "KR", "Kenny Gregory Rattray", muted "The car's driver"; a small secondary "Change".
+- Field "Car": a selected car box showing the plate box "5138KT", "Toyota Roomy 2018", and the muted line "Last reading 200,932 km · 26 Nov 2026"; a small secondary "Change".
+- Field "Send to": a selected driver box with a round avatar "KR", "Keron Gabriel Rowland", muted "The car's driver"; a small secondary "Change".
 - Section "JOBS" with the muted line "Filled in from what's due. Untick anything you don't want done now." Rows with tick boxes, all ticked:
   - "Engine oil and filter" · red chip "Overdue" · muted "Maker's book: every 5,000 km"
   - "Front brake pads" · amber chip "Due soon" · muted "In about 600 km"
@@ -120,8 +120,8 @@ Draw the Work orders tab dimmed in the background with a 560px side panel open o
 
 
 SCREEN 3: APPROVE THE PRICES
-Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Car Toyota Roomy 2018 · 5179KZ, driver Kenny Gregory Rattray. Desktop, 1280px and up, tall enough to show everything, no inner scrolling.
-- A full page (not a panel). Header row: a secondary back button "← Work orders", the title "Approve the prices", the plate box "5179KZ", "Toyota Roomy 2018 · Kenny Gregory Rattray", and the amber chip "Prices in — needs your OK". Muted line: "Whol-Hearted Car Service Ltd · sent Tue 15 Dec · 10:42 AM · 2 pages".
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Car Toyota Roomy 2018 · 5138KT, driver Keron Gabriel Rowland. Desktop, 1280px and up, tall enough to show everything, no inner scrolling.
+- A full page (not a panel). Header row: a secondary back button "← Work orders", the title "Approve the prices", the plate box "5138KT", "Toyota Roomy 2018 · Keron Gabriel Rowland", and the amber chip "Prices in — needs your OK". Muted line: "Whol-Hearted Car Service Ltd · sent Tue 15 Dec · 10:42 AM · 2 pages".
 - Two columns.
 - Left column (40%): the photo viewer showing a printed quote headed "Whol-Hearted Car Service Ltd — ESTIMATE" with its lines; two thumbnails under it (page 1 active, page 2 a handwritten inspection sheet). Under the viewer, a soft grey card "Driver's note": "He says the rear shocks are worn."
 - Right column (60%):
@@ -137,25 +137,25 @@ Same Roam Fleet app frame, colours, cards and style as the earlier screens in th
   - A sticky total bar (white, soft shadow, 16px corners): label "APPROVED", "J$19,300.00" in 32px mono, the muted line "of J$37,300.00 · 1 line planned for later".
   - Card "HOW WILL THE SHOP BE PAID?" with four choice rows:
     - "We pay the shop" — "You pay Whol-Hearted directly. The driver pays nothing."
-    - "We send money to the driver" — "You send J$19,300.00 to Kenny. He pays the shop."
-    - SELECTED: "Kenny pays now, we pay him back" — "For when funds are short. He pays the shop; it goes on Owed to drivers."
-    - "Split" — "You pay part, Kenny pays the rest and is paid back."
+    - "We send money to the driver" — "You send J$19,300.00 to Keron. He pays the shop."
+    - SELECTED: "Keron pays now, we pay him back" — "For when funds are short. He pays the shop; it goes on Owed to drivers."
+    - "Split" — "You pay part, Keron pays the rest and is paid back."
     - Under the selected row, indented, a small sub-choice with two radio pills: "On his next settlement · Fri 18 Dec" (selected) and "By a date".
 - Footer row across the page: danger "Cancel work order" on the far left; secondary "Ask for a new quote" and primary "Approve and tell the driver" on the right.
 
 SCREEN 4: MARK MONEY SENT TO THE DRIVER
 Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Desktop, 1280px and up, tall enough to show everything, no inner scrolling.
 - Background: the Work orders tab, dimmed. In the centre, an in-app dialog 480px wide with 16px corners.
-- Dialog title "Money sent to Kenny", close X. Muted line: "Work order for Toyota Roomy 2018 · 5179KZ · approved J$19,300.00".
+- Dialog title "Money sent to Keron", close X. Muted line: "Work order for Toyota Roomy 2018 · 5138KT · approved J$19,300.00".
 - Field "Amount": a box showing "J$19,300.00" in mono.
 - Field "From": a selected box with a bank icon, "NCB Business ••4821", muted "Bank & Cards"; a small secondary "Change". (Other choices in its list would be "Scotiabank ••0377" and "Cash".)
 - Field "Date": "Tue 15 Dec 2026".
-- A soft blue note: "Kenny will see the money is coming and tap Money received when it's in his account."
+- A soft blue note: "Keron will see the money is coming and tap Money received when it's in his account."
 - Buttons: secondary "Cancel", primary "Mark money sent".
 
 SCREEN 5: CHECK THE FINAL BILL — IT MATCHES
-Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Car Toyota Roomy 2018 · 5179KZ, driver Kenny Gregory Rattray. Desktop, 1280px and up, tall enough to show everything, no inner scrolling.
-- Full page. Header row: secondary "← Work orders", title "Check the final bill", the plate box "5179KZ", "Toyota Roomy 2018 · Kenny Gregory Rattray", amber chip "Final bill in". Muted line: "Whol-Hearted Car Service Ltd · invoice 00881 · Tue 15 Dec · mileage 201,480 km".
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Car Toyota Roomy 2018 · 5138KT, driver Keron Gabriel Rowland. Desktop, 1280px and up, tall enough to show everything, no inner scrolling.
+- Full page. Header row: secondary "← Work orders", title "Check the final bill", the plate box "5138KT", "Toyota Roomy 2018 · Keron Gabriel Rowland", amber chip "Final bill in". Muted line: "Whol-Hearted Car Service Ltd · invoice 00881 · Tue 15 Dec · mileage 201,480 km".
 - Left column (40%): the photo viewer showing a printed invoice headed "Whol-Hearted Car Service Ltd — INVOICE"; one thumbnail; a second small thumbnail of the dashboard mileage.
 - Right column (60%):
   - A green strip: "The bill matches what you approved."
@@ -167,12 +167,12 @@ Same Roam Fleet app frame, colours, cards and style as the earlier screens in th
     - Wiper blades (pair) · J$1,600.00 · J$1,600.00 · green "Same"
     - Labour · J$3,000.00 · J$3,000.00 · green "Same"
     - Totals row in bold: "Total · J$19,300.00 · J$19,300.00 · Difference J$0.00".
-  - Card "PAYMENT": wallet icon, "Kenny paid the shop J$19,300.00 (he confirmed).", muted "Paid back on his settlement of Fri 18 Dec."
+  - Card "PAYMENT": wallet icon, "Keron paid the shop J$19,300.00 (he confirmed).", muted "Paid back on his settlement of Fri 18 Dec."
 - Footer row: secondary "Ask for another page" on the left; primary "Log the service" on the right.
 
 SCREEN 6: CHECK THE FINAL BILL — EXTRA ON THE BILL
-Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Car Toyota Roomy 2018 · 5179KZ, driver Kenny Gregory Rattray. Desktop, 1280px and up, tall enough to show everything, no inner scrolling.
-- Full page with the same header as a final-bill check: secondary "← Work orders", title "Check the final bill", the plate box "5179KZ", "Toyota Roomy 2018 · Kenny Gregory Rattray", amber chip "Final bill in". Muted line: "Whol-Hearted Car Service Ltd · invoice 00881 · Tue 15 Dec · mileage 201,480 km".
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Car Toyota Roomy 2018 · 5138KT, driver Keron Gabriel Rowland. Desktop, 1280px and up, tall enough to show everything, no inner scrolling.
+- Full page with the same header as a final-bill check: secondary "← Work orders", title "Check the final bill", the plate box "5138KT", "Toyota Roomy 2018 · Keron Gabriel Rowland", amber chip "Final bill in". Muted line: "Whol-Hearted Car Service Ltd · invoice 00881 · Tue 15 Dec · mileage 201,480 km".
 - Left column (40%): the photo viewer with the printed invoice.
 - Right column (60%):
   - A red-tinted strip: "The bill is J$1,800.00 more than you approved."
@@ -185,7 +185,7 @@ Same Roam Fleet app frame, colours, cards and style as the earlier screens in th
     - Brake fluid flush · — · J$1,800.00 · red "Not approved", with two small buttons on the row: secondary "Accept" and secondary "Question"
     - Labour · J$3,000.00 · J$5,200.00 · red "Higher", with the same two small buttons "Accept" and "Question"
     - Totals row in bold: "Total · J$19,300.00 · J$21,100.00 · Difference +J$1,800.00" with the difference in red.
-  - Card "PAYMENT": "Kenny says he paid the shop J$21,100.00.", muted "Only what you accept is paid back to him."
+  - Card "PAYMENT": "Keron says he paid the shop J$21,100.00.", muted "Only what you accept is paid back to him."
 - Footer row: secondary "Ask for another page" on the left; the primary "Log the service" on the right is disabled (near-black at 40%) with the muted helper beside it "Accept or question the red lines first".
 
 SCREEN 7: OWED TO DRIVERS
@@ -193,9 +193,9 @@ Same Roam Fleet app frame, colours, cards and style as the earlier screens in th
 - The nav item "Money" is active (underlined) instead of Vehicle Operations. Page header: a green wallet tile and the title "Owed to drivers", muted line "Repairs drivers paid for, and money a driver needs to return."
 - Three stat tiles: "OWED TO DRIVERS" · "J$27,600.00" · "2 drivers"; "LATE" · "1" · "J$8,300.00" in red; "DRIVERS TO RETURN" · "J$1,200.00" · "1 driver".
 - Card "OWED TO DRIVERS" with rows (72px each): driver name in bold, the plate box and car, "Work order Mon 14 Dec", the amount in mono on the right, a due chip, and two buttons at the far right — secondary "Paid by bank" and primary "Paid on settlement":
-  - Kenny Gregory Rattray · 5179KZ Toyota Roomy 2018 · J$19,300.00 · blue chip "On settlement Fri 18 Dec".
+  - Keron Gabriel Rowland · 5138KT Toyota Roomy 2018 · J$19,300.00 · blue chip "On settlement Fri 18 Dec".
   - Marlon Campbell · 7731KL Toyota Axio 2017 · J$8,300.00 · red chip "Late — due Thu 10 Dec".
-- Card "DRIVERS TO RETURN" with one row: Shane Williams · 5404LK Toyota C-HR 2019 · "Sent J$9,500.00, bill J$8,300.00" in muted words · J$1,200.00 · slate chip "From his next settlement" · buttons secondary "Write off" and primary "Take from settlement".
+- Card "DRIVERS TO RETURN" with one row: Shane Williams · 5462LB Toyota C-HR 2019 · "Sent J$9,500.00, bill J$8,300.00" in muted words · J$1,200.00 · slate chip "From his next settlement" · buttons secondary "Write off" and primary "Take from settlement".
 - Card "PAID THIS MONTH" with one muted row: Andre Grant · 9120HT Nissan Note 2016 · J$24,000.00 · green chip "Paid by bank · Wed 9 Dec".
 
 SCREEN 8: WORK ORDER SETTINGS

@@ -7,12 +7,12 @@ describe('resolveLeakageStepHero', () => {
       leakage: 0,
       leakageReviewed: false,
       stopToStopBlocking: true,
-      stopToStopSummary: '3 fill windows on 5179KZ have trip/adjustment km larger than the odometer moved.',
+      stopToStopSummary: '3 fill windows on 5138KT have trip/adjustment km larger than the odometer moved.',
     });
     expect(h.title).toMatch(/Mileage still blocks Finalize/i);
     expect(h.action).toBe('fix_stop_to_stop');
     expect(h.showDispositionForm).toBe(false);
-    expect(h.body).toMatch(/5179KZ/);
+    expect(h.body).toMatch(/5138KT/);
   });
 
   it('money only: Mark reviewed + disposition', () => {

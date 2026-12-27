@@ -3,7 +3,7 @@
 // certificate.
 //
 // Examples:
-//   - "M900A0344862"      -> "M900A"   (single token, trailing serial)
+//   - "M900A0300001"      -> "M900A"   (single token, trailing serial)
 //   - "DBA-M900A-GBME"    -> "M900A"   (dash-separated full model code)
 //   - "JTDBR32E430123456" -> "JTDBR32E43"
 //   - " m900a 0344862 "   -> "M900A"   (whitespace tolerated)
@@ -30,7 +30,7 @@ export function extractChassisPrefix(vin: string | null | undefined): string {
   }
 
   // Single-token VIN: strip a trailing 7-digit unit serial. This covers both
-  // 12-char Jamaican chassis numbers (M900A0344862 -> M900A) and 17-char
+  // 12-char Jamaican chassis numbers (M900A0300001 -> M900A) and 17-char
   // global VINs (JTDBR32E430123456 -> JTDBR32E43, where the last 7 chars are
   // the plant + serial portion of the VIS).
   const seven = cleaned.match(/^([A-Z0-9]+?)\d{7}$/);

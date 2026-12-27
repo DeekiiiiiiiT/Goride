@@ -30,7 +30,7 @@ const car = (over: Partial<VehicleNow>): VehicleNow => ({
 
 function show(over: Partial<WhereIsItNowCardProps>) {
   const props: WhereIsItNowCardProps = {
-    plate: '5404LK',
+    plate: '5462LB',
     title: 'Toyota C-HR 2019',
     driverName: 'Deeki T',
     hasTracker: true,
@@ -53,7 +53,7 @@ describe('WhereIsItNowCard', () => {
   it('Online: chip, live map, speed, engine and last report', () => {
     show({});
     expect(screen.getByText('Online')).toBeTruthy();
-    expect(screen.getByTestId('map').textContent).toBe('5404LK live');
+    expect(screen.getByTestId('map').textContent).toBe('5462LB live');
     expect(screen.getByText('42 km/h')).toBeTruthy();
     expect(screen.getByText('On')).toBeTruthy();
     expect(screen.getAllByText(/1:42 PM/).length).toBeGreaterThan(0);
@@ -63,7 +63,7 @@ describe('WhereIsItNowCard', () => {
   it('Last seen 25 min ago: amber chip and the no-signal note', () => {
     show({ now: car({ state: 'last_seen', lastFixAt: ago(25), speedKmh: 0, engineOn: false }) });
     expect(screen.getByText('Last seen 25 min ago')).toBeTruthy();
-    expect(screen.getByTestId('map').textContent).toBe('5404LK');
+    expect(screen.getByTestId('map').textContent).toBe('5462LB');
     expect(screen.getByText(/hasn’t reported for 25 min/)).toBeTruthy();
     expect(screen.getByText('Off')).toBeTruthy();
   });

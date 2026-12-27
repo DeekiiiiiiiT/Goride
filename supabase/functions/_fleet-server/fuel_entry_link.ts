@@ -44,7 +44,7 @@ export function canReuseLinkedFuelEntry(
 
 /**
  * An undo record (reversal) of an earlier fuel payment: it cancels money and is never a fill, so it must
- * never get its own fuel log line (25 Nov 2026: the heal step made 16 fake fills for 5179KZ from 8 reversals).
+ * never get its own fuel log line (25 Nov 2026: the heal step made 16 fake fills for 5138KT from 8 reversals).
  * Only the reversal marker counts: ordinary fuel expenses are saved as minus amounts too.
  */
 export function isFuelReversalTx(tx: Record<string, unknown> | null | undefined): boolean {
@@ -59,7 +59,7 @@ export function isFuelReversalTx(tx: Record<string, unknown> | null | undefined)
  * Money the week close moves for a fill (the driver's "Fuel Credit: Spent cash on …" payback, its
  * driver-share deduction, or the undo of either). It shares the "Fuel Reimbursement" category with
  * real fuel expenses but is never a fill itself: the fill it pays for already has its own log line.
- * (12 Dec 2026: the heal step turned 17 cancelled credits for 5179KZ into fake 0 L fills, J$43,500.)
+ * (12 Dec 2026: the heal step turned 17 cancelled credits for 5138KT into fake 0 L fills, J$43,500.)
  */
 export function isFuelSettlementMoneyTx(tx: Record<string, unknown> | null | undefined): boolean {
   if (!tx) return false;

@@ -34,7 +34,7 @@ BRAND IDENTITY:
 - Typography: Inter for text; a mono font with tabular numerals for counts, plates, dates and part numbers.
 - No prices, suppliers, stock, quotes or maintenance schedules anywhere. No AI badges or confidence percentages.
 - No gradients, glassmorphism or 3D.
-- Sample data (Toyota Roomy 2019 · 5179KZ, version "Pre-Facelift · 1KR-FE · 2WD"; Honda Fit 2018 · 1505LM, version "Hybrid · LEB · GP5"):
+- Sample data (Toyota Roomy 2019 · 5138KT, version "Pre-Facelift · 1KR-FE · 2WD"; Honda Fit 2018 · 1482PA, version "Hybrid · LEB · GP5"):
   - "Drive belt · Toyota Roomy 2019" — Added — "Toyota 90916-02729"
   - "Air filter · Toyota Roomy 2019" — Roam is looking
   - "Brake pads · Front · Sister option · Honda Fit 2018" — Sent

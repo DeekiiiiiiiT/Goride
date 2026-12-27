@@ -64,7 +64,7 @@ HTML under `docs/stitch/roam-fleet-app/inventory/<folder>/code.html`. Design sys
 | IN12 | Counts | `inventory_asset_management_counts_tab` | `apps/fleet/src/components/inventory/screens/In12Counts.tsx` | Ported |
 | IN13 | Alerts | `inventory_asset_management_alerts_tab` | `apps/fleet/src/components/inventory/screens/In13Alerts.tsx` | Ported |
 | IN14 | Move / Return / Write off | `inventory_asset_management_transfer_return_write_off_dialog` | `apps/fleet/src/components/inventory/screens/In14CustodyDialog.tsx` | Ported |
-| IN15 | Vehicle Detail — Kit & equipment card | `vehicle_detail_kit_equipment_panel_5179kz` | `apps/fleet/src/components/inventory/screens/In15VehicleKitCard.tsx + apps/fleet/src/components/vehicles/detail/VehicleDetailProfileTab.tsx` | Ported |
+| IN15 | Vehicle Detail — Kit & equipment card | `vehicle_detail_kit_equipment_panel_5138kt` | `apps/fleet/src/components/inventory/screens/In15VehicleKitCard.tsx + apps/fleet/src/components/vehicles/detail/VehicleDetailProfileTab.tsx` | Ported |
 | IN16 | First-time setup | `inventory_asset_management_first_time_setup` | `apps/fleet/src/components/inventory/screens/In16FirstTimeSetup.tsx` | Ported |
 | IN17 | States | `inventory_asset_management_states_edge_cases` | `apps/fleet/src/components/inventory/screens/In17States.tsx` | Ported |
 | IN18 | Phone (390px) | `inventory_asset_management_phone_390px_mobile_view` | `apps/fleet/src/components/inventory/screens/In18Phone.tsx` | Ported |

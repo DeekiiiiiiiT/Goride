@@ -12,7 +12,7 @@ describe('pickSpot', () => {
     expect(pickSpot([], T, T)).toBeUndefined();
     expect(pickSpot([r(-60), r(90)], T, T + 5000)).toBeUndefined();
   });
-  it("Kenny's fill: the reading from 198 m back is too old for the pump photo", () => {
+  it("Keron's fill: the reading from 198 m back is too old for the pump photo", () => {
     const s = pickSpot([r(-120, -198), r(-2), r(1, 3), r(8, 2)], T, T + 6000)!;
     expect(metresBetween(s, r(0))).toBeLessThan(5);
     expect(s).toMatchObject({ readings: 3, agree: 3 });

@@ -333,7 +333,7 @@ export function FuelCardModal({
                                             <Label htmlFor="jaaRegNumber">Reg #</Label>
                                             <Input
                                                 id="jaaRegNumber"
-                                                placeholder="RN2783 or 5179KZ"
+                                                placeholder="RN2783 or 5138KT"
                                                 value={jaaRegNumber}
                                                 onChange={(e) =>
                                                     applyPhysicalFields(jaaCompanyNumber, e.target.value)

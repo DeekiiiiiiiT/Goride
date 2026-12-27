@@ -22,7 +22,7 @@ describe("settlement desk safety net (Phase 2)", () => {
 
   it("CSV export neutralises formula names", () => {
     expect(csvSafeCell("=cmd|'/c calc'!A1")).toMatch(/^"'=/);
-    expect(csvRow(["id", "=evil", "Kenny"])).toContain("\"'=evil\"");
+    expect(csvRow(["id", "=evil", "Keron"])).toContain("\"'=evil\"");
     expect(CSV_UTF8_BOM).toBe("\uFEFF");
   });
 });

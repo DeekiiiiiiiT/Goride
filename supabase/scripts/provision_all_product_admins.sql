@@ -4,7 +4,7 @@
 
 DO $$
 DECLARE
-  v_email TEXT := 'prodigiousinvestments101@gmail.com';
+  v_email TEXT := 'product-admin@example.com';
   v_user_id UUID;
   v_role_name TEXT;
   v_role_id UUID;

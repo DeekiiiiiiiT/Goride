@@ -137,7 +137,7 @@ describe('FuelBulkFinalizeDialog', () => {
   it('hard-gates open disputes with a named Blocked message', () => {
     const vehicle = {
       id: 'v1',
-      licensePlate: '5179KZ',
+      licensePlate: '5138KT',
       make: 'Toyota',
       model: 'Corolla',
     } as Vehicle;
@@ -178,7 +178,7 @@ describe('FuelBulkFinalizeDialog', () => {
   it('does not hard-gate unexplained when the period already accepted leakage', () => {
     const vehicle = {
       id: 'v1',
-      licensePlate: '5179KZ',
+      licensePlate: '5138KT',
       make: 'Toyota',
       model: 'Corolla',
     } as Vehicle;
@@ -227,7 +227,7 @@ describe('FuelBulkFinalizeDialog', () => {
           open
           onOpenChange={() => undefined}
           periods={[p]}
-          vehicles={[{ id: 'v1', licensePlate: '5179KZ' } as Vehicle]}
+          vehicles={[{ id: 'v1', licensePlate: '5138KT' } as Vehicle]}
           drivers={[{ id: 'd1', name: 'Driver' }]}
           fuelEntries={[]}
           adjustments={[]}
@@ -301,7 +301,7 @@ describe('FuelBulkFinalizeDialog', () => {
           open
           onOpenChange={() => undefined}
           periods={[weekA, weekB]}
-          vehicles={[{ id: 'v1', licensePlate: '5179KZ' } as Vehicle]}
+          vehicles={[{ id: 'v1', licensePlate: '5138KT' } as Vehicle]}
           drivers={[{ id: 'd1', name: 'Driver' }]}
           fuelEntries={[]}
           adjustments={[]}
@@ -339,7 +339,7 @@ describe('FuelBulkFinalizeDialog', () => {
           open
           onOpenChange={() => undefined}
           periods={[p]}
-          vehicles={[{ id: 'v1', licensePlate: '5179KZ' } as Vehicle]}
+          vehicles={[{ id: 'v1', licensePlate: '5138KT' } as Vehicle]}
           drivers={[{ id: 'd1', name: 'Driver' }]}
           fuelEntries={[]}
           adjustments={[]}

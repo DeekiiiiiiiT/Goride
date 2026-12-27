@@ -72,12 +72,12 @@ Deno.test("path: thinned to the limit, keeps the closest point", () => {
 
 // ---- the route's logic, with the database and tracking server stood in ----
 const FILLS = [
-  { id: "f0", vehicle_id: "5179KZ", date: "2026-12-04", time: "10:00:00", station_id: "st1" },
-  { id: "f1", vehicle_id: "5179KZ", date: "2026-12-05", time: "16:15:00", station_id: "st1" },
+  { id: "f0", vehicle_id: "5138KT", date: "2026-12-04", time: "10:00:00", station_id: "st1" },
+  { id: "f1", vehicle_id: "5138KT", date: "2026-12-05", time: "16:15:00", station_id: "st1" },
 ];
 const savedRow = (over: Record<string, unknown> = {}) => ({
   fuel_entry_id: "f1",
-  vehicle_id: "5179KZ",
+  vehicle_id: "5138KT",
   tracker_id: "60918244",
   station_id: "st1",
   result: "at_pump",
@@ -92,7 +92,7 @@ function fakeDeps(
   const deps: PumpDeps = {
     savedChecks: async () => over.saved ?? [],
     fills: async (org, ids) => (org === "org-a" ? FILLS.filter((f) => ids.includes(f.id)) : []),
-    trackers: async () => new Map([["5179KZ", { tracker: "60918244", sinceMs: over.sinceMs ?? null }]]),
+    trackers: async () => new Map([["5138KT", { tracker: "60918244", sinceMs: over.sinceMs ?? null }]]),
     stations: async () => [{ id: "st1", name: "RUBIS Old Harbour Road", lat: ST.lat, lng: ST.lng }],
     // The server's latest position for the device: by default well after every window.
     devices: async () => ({
@@ -169,7 +169,7 @@ Deno.test("review 1: positions from before the tracker went on this car are not 
 });
 
 Deno.test("review 2: a saved result is redone when the fill's station, time or car changed", async () => {
-  for (const stale of [savedRow({ station_id: "st9" }), savedRow({ window_from: at("14:30") }), savedRow({ vehicle_id: "1505LM" })]) {
+  for (const stale of [savedRow({ station_id: "st9" }), savedRow({ window_from: at("14:30") }), savedRow({ vehicle_id: "1482PA" })]) {
     const { deps, calls } = fakeDeps({ saved: [stale] });
     const r = await runPumpChecks(deps, "org-a", ["f1"], LATER);
     assertEquals(r.checks.f1.result, "at_pump");

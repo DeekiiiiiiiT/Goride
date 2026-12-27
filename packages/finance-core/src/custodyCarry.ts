@@ -89,7 +89,7 @@ const DIRECTIONAL_SETTLEMENT_STATUSES = new Set(['settled', 'driver_owes', 'comp
  *
  * cash_still_held is pocket cash BEFORE driver share, and settlement_amount already
  * nets it against the share. Carrying cash_still_held double-bills the driver for
- * their own pay (Rattray 2026-09-07: 27 settled weeks → $513,466.69 phantom custody).
+ * their own pay (Rowland 2026-09-07: 27 settled weeks → $513,466.69 phantom custody).
  * Only an after-share debt (−settlement_amount) on a week with no directional
  * status is undischarged and reachable nowhere else, so only that is carried.
  */

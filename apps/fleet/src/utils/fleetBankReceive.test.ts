@@ -24,7 +24,7 @@ describe('fleetBankReceive', () => {
       },
       {
         eventType: 'payout_bank',
-        driverId: 'kenny',
+        driverId: 'keron',
         date: '2026-07-01',
         periodStart: '2026-06-29',
         periodEnd: '2026-07-05',
@@ -42,7 +42,7 @@ describe('fleetBankReceive', () => {
     const rows = aggregateExpectedBankByWeek([
       {
         eventType: 'payout_bank',
-        driverId: 'kenny',
+        driverId: 'keron',
         date: '2026-07-01',
         periodStart: '2026-06-29',
         periodEnd: '2026-07-05',
@@ -65,7 +65,7 @@ describe('fleetBankReceive', () => {
       [
         {
           eventType: 'payout_bank',
-          driverId: 'kenny',
+          driverId: 'keron',
           date: '2026-07-01',
           periodStart: '2026-06-29',
           periodEnd: '2026-07-05',
@@ -81,10 +81,10 @@ describe('fleetBankReceive', () => {
           metadata: { recipient: 'org' },
         },
       ],
-      { kenny: 'Kenny' },
+      { keron: 'Keron' },
     );
     expect(rows).toHaveLength(1);
-    expect(rows[0].driverId).toBe('kenny');
+    expect(rows[0].driverId).toBe('keron');
     expect(rows[0].expected).toBeCloseTo(1000, 2);
   });
 
@@ -133,7 +133,7 @@ describe('fleetBankReceive', () => {
       expected,
       [
         {
-          driverId: 'kenny-uuid',
+          driverId: 'keron-uuid',
           weekStartYmd: '2026-06-29',
           status: 'confirmed',
           amountReceived: 480,
@@ -150,7 +150,7 @@ describe('fleetBankReceive', () => {
   it('gates Settlement Bank Settled on org-week confirm but shows driver share amount', () => {
     expect(
       resolveBankSettledDisplay({
-        driverId: 'kenny',
+        driverId: 'keron',
         weekStartYmd: '2026-06-29',
         ledgerBankSettled: 12000,
         organizationId: 'roam-org-1',
@@ -168,7 +168,7 @@ describe('fleetBankReceive', () => {
 
     expect(
       resolveBankSettledDisplay({
-        driverId: 'kenny',
+        driverId: 'keron',
         weekStartYmd: '2026-07-06',
         ledgerBankSettled: 1200,
         organizationId: 'roam-org-1',

@@ -45,7 +45,7 @@ describe('save payload', () => {
   it('builds documentChecks without upload URLs', () => {
     const checks = buildDocumentChecksPayload(
       { fileSha256: 'f'.repeat(64), fields: { plate: 'TMP1' } },
-      { fileSha256: 'r'.repeat(64), fields: { plate: '5179KZ' } },
+      { fileSha256: 'r'.repeat(64), fields: { plate: '5138KT' } },
     );
     expect(checks).toHaveLength(2);
     expect(checks[0].docType).toBe('fitness');
@@ -68,7 +68,7 @@ describe('isAddVehicleSaveDisabled', () => {
       isAddVehicleSaveDisabled({ licensePlate: '', catalogSaveBlocked: false, isLoading: false }),
     ).toBe(true);
     expect(
-      isAddVehicleSaveDisabled({ licensePlate: '5179KZ', catalogSaveBlocked: false, isLoading: false }),
+      isAddVehicleSaveDisabled({ licensePlate: '5138KT', catalogSaveBlocked: false, isLoading: false }),
     ).toBe(false);
   });
 });

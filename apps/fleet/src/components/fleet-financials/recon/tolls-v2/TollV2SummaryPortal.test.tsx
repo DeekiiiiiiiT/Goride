@@ -21,7 +21,7 @@ describe('TollV2SummaryPortal', () => {
         amountMinor: 100,
         openMinor: 100,
         driverId: 'testcopy-driver-fleet-row',
-        driverName: 'Kenny Gregory Rattray',
+        driverName: 'Keron Gabriel Rowland',
       },
     ];
     render(
@@ -44,7 +44,7 @@ describe('TollV2SummaryPortal', () => {
     );
     const view = within(target);
     expect(view.getByTestId('toll-driver-name-testcopy-driver-fleet-row').textContent).toBe(
-      'Kenny Gregory Rattray',
+      'Keron Gabriel Rowland',
     );
     expect(view.getByText('Opening')).toBeTruthy();
     expect(view.getByText('+ Top-ups')).toBeTruthy();

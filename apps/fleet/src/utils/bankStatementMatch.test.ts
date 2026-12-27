@@ -26,15 +26,15 @@ function row(
 
 describe('bankStatementMatch', () => {
   it('parses CSV with quoted commas', () => {
-    const rows = parseCsvText('Date,Amount,Description\n2026-07-01,1000.50,"Pay, Kenny"\n');
-    expect(rows[1][2]).toBe('Pay, Kenny');
+    const rows = parseCsvText('Date,Amount,Description\n2026-07-01,1000.50,"Pay, Keron"\n');
+    expect(rows[1][2]).toBe('Pay, Keron');
     expect(parseLooseAmount('1,000.50')).toBe(1000.5);
     expect(parseLooseDateToYmd('07/01/2026')).toBe('2026-07-01');
   });
 
   it('maps columns and suggests match without confirming', () => {
     const csv = parseCsvText(
-      'Posted,Credit,Narrative\n2026-07-01,48168.32,UBER KENNY\n2026-07-02,50.00,COFFEE\n',
+      'Posted,Credit,Narrative\n2026-07-01,48168.32,UBER KERON\n2026-07-02,50.00,COFFEE\n',
     );
     const map = guessColumnMap(csv[0]);
     const lines = mapCsvRowsToLines(csv, map, true);

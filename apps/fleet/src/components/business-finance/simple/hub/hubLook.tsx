@@ -90,7 +90,7 @@ export function IconBtn({
   );
 }
 
-/** 44px soft indigo chip with a remove ×, e.g. "Car: 5179KZ". */
+/** 44px soft indigo chip with a remove ×, e.g. "Car: 5138KT". */
 export function RemoveChip({ children, onRemove, label }: { children: React.ReactNode; onRemove: () => void; label: string }) {
   return (
     <span className="inline-flex min-h-[44px] items-center gap-1 rounded-full bg-[#e0e7ff] pl-4 pr-1 text-[14px] font-semibold text-[#4338ca] dark:bg-indigo-950/60 dark:text-indigo-200">

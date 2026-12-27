@@ -13,7 +13,7 @@ Roam Fleet is the web app a Jamaican car-fleet owner and their managers use ever
 
 This is a COMPLETELY NEW LOOK for Roam Fleet. Do not copy any older Roam Fleet screen, colour, font or style. Design it as a bright, colourful, premium consumer-grade app in the spirit of the newest Linear, Stripe, Revolut and Airbnb designs: an airy canvas with soft colour washes, crisp white cards with soft colourful depth, every driver with their own colour, friendly illustrations, big confident type, big obvious buttons, generous white space. It must feel effortless, warm and alive, never like an old admin table or a spreadsheet.
 
-The fleet in every screen is Roam Jamaica Ltd: 42 drivers, cars with Jamaican plates (5179KZ, 1505LM, 2841GH), money in Jamaican dollars always written like J$93,462.40, and weeks always written like Nov 2 – Nov 8, 2026. Today is Monday 9 November 2026. This project is the desktop and tablet design: draw each screen at the size it names, desktop 1440 × 900 or tablet 768 × 1024. The phone screens are a separate project. Make each screen tall enough to show everything, with no inner scrolling and nothing cut off. Light mode only. Draw only the screens asked for in this message.
+The fleet in every screen is Roam Jamaica Ltd: 42 drivers, cars with Jamaican plates (5138KT, 1482PA, 2841GH), money in Jamaican dollars always written like J$93,462.40, and weeks always written like Nov 2 – Nov 8, 2026. Today is Monday 9 November 2026. This project is the desktop and tablet design: draw each screen at the size it names, desktop 1440 × 900 or tablet 768 × 1024. The phone screens are a separate project. Make each screen tall enough to show everything, with no inner scrolling and nothing cut off. Light mode only. Draw only the screens asked for in this message.
 
 BRAND IDENTITY
 
@@ -93,8 +93,8 @@ The list card, one white card:
 - Top of the card: a 48px rounded search box on the left with a magnifier and the placeholder "Search by name, phone or email"; on the right, filter pills in one row: "All statuses" (a pill with a caret), "All tiers", "All performance", "Follow-ups due (3)" with a clock icon, "Saved views" with a bookmark icon, and a secondary "Export" button with a download icon. Nothing selected yet, so all pills are white with a light border.
 - Column labels in 13px slate: a tick-box, "Driver", "Status", "Tier", "Car", "Earned this week", "Trips", "Accepted", and an unlabelled actions column at the right edge. The Driver column is wide (about 340px) so names and their second line never wrap.
 - Ten rows, 76px tall. Each Driver cell is two lines beside a 44px gradient avatar: line 1 the name in 15px bold ink; line 2 in 13px slate, "+1 876 555 0148 · Licence to 30 Mar 2027". Small problem badges sit right after the name on line 1 when needed. The Car cell is the plate box and the car in plain words on one line. Money is right-aligned and bold.
-1. Andre Campbell (AC) — Active — Gold — plate 5179KZ, Toyota Roomy 2019 — J$93,462.40 — 92 — 88%
-2. Samuel Reid (SR) — "+1 876 555 0117 · Licence to 12 Aug 2027" — Active — Platinum — 1505LM, Toyota Probox 2020 — J$88,120.00 — 86 — 96%
+1. Andre Campbell (AC) — Active — Gold — plate 5138KT, Toyota Roomy 2019 — J$93,462.40 — 92 — 88%
+2. Samuel Reid (SR) — "+1 876 555 0117 · Licence to 12 Aug 2027" — Active — Platinum — 1482PA, Toyota Probox 2020 — J$88,120.00 — 86 — 96%
 3. Nadia Whyte (NW) — "+1 876 555 0189 · Licence to 18 Jan 2027" — Active — Silver — 2841GH, Nissan Note 2018 — J$61,940.50 — 61 — 90%
 4. Everton Grant (EG) — line 2 "+1 876 555 0132 · Licence expired 1 Nov 2026" with the date part in rose — Needs attention — Bronze — "Unassigned" neutral chip — J$11,380.00 — 12 — "—". After his name, two small round badges: a rose triangle (meaning "Can't take trips — licence expired") and an amber clock with "2" (meaning "2 follow-ups due").
 5. Devon Williams (DW) — "+1 876 555 0164 · Licence to 9 Sep 2027" — Active — Gold — 4023CD, Toyota Axio 2019 — J$74,318.20 — 74 — 93%
@@ -136,7 +136,7 @@ A bulk bar has slid in directly above the table, 48px tall, on a soft indigo sof
 The confirm dialog, centred, 480px wide, white, 24px corners, soft shadow:
 - Title "Set 3 drivers to Inactive?"
 - One sentence: "They stop getting trips."
-- A quiet list of the three names with their plates: "Andre Campbell · 5179KZ", "Everton Grant · Unassigned", "Oshane Thomas · 8852BN".
+- A quiet list of the three names with their plates: "Andre Campbell · 5138KT", "Everton Grant · Unassigned", "Oshane Thomas · 8852BN".
 - Footer: "Cancel" (secondary, on the left) and "Set inactive" (rose outline with rose text, on the right).
 
 SCREEN 4: DRIVERS LIST — DESKTOP, SAVE VIEW DIALOG (1440 × 900)
@@ -183,7 +183,7 @@ Same Roam Fleet frame, colours, cards and style as the earlier screens in this p
 - The same page header, but "Pending invites (2)", "Invite driver" and "Add driver" wrap onto their own line under the title.
 - The filter bar becomes two lines: line one has "All statuses", "All tiers", "All performance", "Follow-ups due (3)", "Saved views"; line two holds the search box (full width) and the "Export" button on its right.
 - The table is condensed: Driver, Status, Tier, Vehicle, Earnings (this period), and the pinned actions column. Trips and acceptance are gone from their own columns and now sit on one small line under the driver's phone number, like this for the first row: "92 trips · 88% accepted".
-- The same ten drivers as the desktop list, in the same order with the same numbers (Andre Campbell first: Gold, 5179KZ, J$93,462.40), the same chips on Everton Grant, Taneisha Scott and Oshane Thomas.
+- The same ten drivers as the desktop list, in the same order with the same numbers (Andre Campbell first: Gold, 5138KT, J$93,462.40), the same chips on Everton Grant, Taneisha Scott and Oshane Thomas.
 - The actions column stays visible at the right edge with the eye, note and three-dot buttons, 44px apart.
 - The pager wraps onto two lines if it needs to: "Showing 1–10 of 42 drivers" then "Rows per page 10 · Page 1 of 5 · Previous · Next".
 
@@ -206,7 +206,7 @@ Toolbar, one wrapping row under the app top bar, every control 48px tall and in 
 All four controls are enabled here because Overview is the tab that uses the platform and time filters.
 The driver header card, full width, white, 24px corners, 24px padding, three columns (the third column starts at two-thirds width):
 - Left, spanning two columns: a 72px round avatar tile in soft indigo with "AC"; beside it the name "Andre Campbell" (24px bold), the green "Active" chip next to it, and, under the name, a small quiet line "Account ID …900003" with a copy icon button at the end of the line.
-- Under that, three short lines, each with a small grey icon: "Vehicle 5179KZ" where 5179KZ is a secondary button and "Toyota Roomy 2019" follows in quiet text; "Member since 12 Mar 2024"; "Licence TC000107919 · Expires 30 Mar 2027".
+- Under that, three short lines, each with a small grey icon: "Vehicle 5138KT" where 5138KT is a secondary button and "Toyota Roomy 2019" follows in quiet text; "Member since 12 Mar 2024"; "Licence TC000107919 · Expires 30 Mar 2027".
 - Right column, a light lavender inset panel with five rows, each a label on the left and a value on the right: "Fuel policy" with a small select reading "Fuel paid by fleet card"; "Tier" with the Gold chip; "Total trips" with "1,486"; "Trips this period" with "92"; "Rating" with "4.7" in amber amber and a bright amber star beside it.
 - At the right end of the header's top line, a three-dot button, 44px, named for a screen reader "More actions for Andre Campbell".
 The tab strip under the header: "Overview" (selected, indigo fill with white text), "Financials", "Activity", "Service Quality", "Cash Wallet", "Profile" — a pill strip, 44px tall pills, 8px apart, the unselected ones white with a border.
@@ -588,10 +588,10 @@ Same Roam Fleet frame, colours, cards and style as the earlier screens in this p
 SCREEN 45: ASSIGN CAR (two dialogs side by side: the picker 560 × 700, and the nothing-available message 480 × 330)
 Same Roam Fleet frame, colours, cards and style as the earlier screens in this project.
 Left dialog, "Choose a car": title "Assign car", × at the right; one sentence "Choose a car for Andre Campbell."; a search field with the placeholder "Search plate, make or model…" and a magnifier; then five selectable rows, each 64px with a 48 × 36 car picture on the left, then the car's name and plate, then the status word on the right:
-1. "Toyota Roomy 2019 · 5179KZ" — "Currently assigned" as the neutral chip, greyed, not selectable
+1. "Toyota Roomy 2019 · 5138KT" — "Currently assigned" as the neutral chip, greyed, not selectable
 2. "Nissan Note 2018 · 2841GH" — "Available", selected (indigo radio dot, soft indigo row)
 3. "Toyota Axio 2019 · 4023CD" — "Available"
-4. "Toyota Probox 2020 · 1505LM" — "Currently: Samuel Reid", greyed
+4. "Toyota Probox 2020 · 1482PA" — "Currently: Samuel Reid", greyed
 5. "Toyota Voxy 2017 · 6218FY" — "Approval pending", greyed with a small clock icon
 Footer: "Cancel" (secondary, left) and "Assign" (primary, right, enabled for the selected car).
 Right dialog, "Nothing can be picked yet": title "Assign car"; one centred message with a car icon in a soft circle: "No car can be assigned yet. Cars need their catalogue approval first." and an indigo text button "Open Vehicles" under it; footer: "Cancel" and "Assign" (disabled, with the quiet reason "Pick a car first" under the button).
@@ -698,7 +698,7 @@ Frame 6, "A block that is really empty": one card showing a green tick in a soft
 SCREEN 56: DRIVER PAGE — HEADER, TOOLBAR AND OVERVIEW, TABLET (768 × 1024)
 Same Roam Fleet frame, colours, cards and style as the earlier screens in this project, at 768px wide: the left menu is a narrow 72px icon rail with the Drivers icon in indigo, and the content has 24px padding. Andre Campbell's driver page, Overview tab.
 - Toolbar, two rows, every control 48px tall. Row one: "← Back to drivers" as a quiet secondary button on the left and "Add note" as a secondary button with a note icon on the right. Row two, three filters of equal width side by side, each with its small 13px label above: "Platform — All platforms" (funnel icon, caret), "Time — All day" (clock icon, caret), "Settlement week — Nov 2 – Nov 8, 2026" (calendar icon, caret). Every filter keeps its words; none shrinks to an icon.
-- The driver header card, full width, 24px padding, two columns. Left column: a 64px round avatar tile in soft indigo with "AC", the name "Andre Campbell" (24px bold), the green "Active" chip beside it, then "Account ID …900003" with a small copy icon button, then three lines with small grey icons: "Vehicle 5179KZ" (the plate a secondary button) with "Toyota Roomy 2019" in quiet text; "Member since 12 Mar 2024" on one line; "Licence TC000107919 · Expires 30 Mar 2027". Right column, at least 280px wide, a light lavender inset panel with five rows, label left and value right: "Fuel policy" with a small select "Fuel paid by fleet card"; "Tier" with the Gold chip (soft amber fill, amber text); "Total trips 1,486"; "Trips this period 92"; "Rating 4.7" in amber amber with a bright amber star. A 40px three-dot button sits at the top right of the card.
+- The driver header card, full width, 24px padding, two columns. Left column: a 64px round avatar tile in soft indigo with "AC", the name "Andre Campbell" (24px bold), the green "Active" chip beside it, then "Account ID …900003" with a small copy icon button, then three lines with small grey icons: "Vehicle 5138KT" (the plate a secondary button) with "Toyota Roomy 2019" in quiet text; "Member since 12 Mar 2024" on one line; "Licence TC000107919 · Expires 30 Mar 2027". Right column, at least 280px wide, a light lavender inset panel with five rows, label left and value right: "Fuel policy" with a small select "Fuel paid by fleet card"; "Tier" with the Gold chip (soft amber fill, amber text); "Total trips 1,486"; "Trips this period 92"; "Rating 4.7" in amber amber with a bright amber star. A 40px three-dot button sits at the top right of the card.
 - The tab strip: "Overview" (selected, indigo fill, white text), "Financials", "Activity", "Service Quality", "Cash Wallet", "Profile" as 44px pills. All six fit on one row at this width; if they do not, the strip scrolls inside its own box with a soft fade at the right, and the page never scrolls sideways.
 - A soft amber banner, full width, with a warning triangle: "8 completed trips have no money recorded", a secondary "Details" button and an primary "Repair" button on its right.
 - The five cards on a two-column grid, 16px apart, no empty cell: "Period earnings" spans both columns (title with a small ⓘ button at its right end, "J$93,462.40" right-aligned in 28px, the green chip "+6.1% vs the week before", the sentence "Fare from completed trips in this period." and a quiet link "Open breakdown"); then "Cash collected J$21,480.00" with "Cash the passengers paid on these trips." and "Open cash detail"; "Km driven 412.6 km" with "Distance on this driver's trips."; "Time metrics" with a 110px donut showing "68.50" and "Hours online", and four legend rows "Waiting 21.25", "To pickup 14.75", "On trip 27.50", "Unavailable 5.00"; "Tolls J$1,240.00" with "Tolls charged to the driver this settlement week." and four quiet rows "Toll paid by tag J$600.00", "Toll credited J$640.00", "Toll paid in cash J$640.00", "Driver's own tolls J$0.00". The Tolls card spans both columns so the grid has no hole.
@@ -866,7 +866,7 @@ ROUTES, DATA AND PERMISSIONS (never shown on screen)
 
 SAMPLE DATA — THE ONE SET EVERY SCREEN DRAWS (Nov 2 – Nov 8, 2026, today Monday 9 Nov 2026)
 - Fleet: Roam Jamaica Ltd, 42 drivers, 5 pages at 10 rows. Signed-in person: Marcia Bennett, fleet owner. Managers: Sandra Blake.
-- Driver: Andre Campbell, phone +1 876 555 0148, andre.campbell@gmail.com, account …900003, member since 12 Mar 2024, licence TC000107919 expiring 30 Mar 2027, tier Gold, rating 4.7, car 5179KZ (Toyota Roomy 2019), lifetime trips 1,486.
+- Driver: Andre Campbell, phone +1 876 555 0148, andre.campbell@gmail.com, account …900003, member since 12 Mar 2024, licence TC000107919 expiring 30 Mar 2027, tier Gold, rating 4.7, car 5138KT (Toyota Roomy 2019), lifetime trips 1,486.
 - Week Nov 2 – Nov 8, 2026: 92 completed trips, 100 accepted, 8 cancelled, 114 offers (88% acceptance, 92% completion, 8% cancellations), 24 cash trips, 412.6 km, 68.50 hours online (21.25 waiting + 14.75 to pickup + 27.50 on trip + 5.00 unavailable).
 - Money: fare 93,462.40 + tips 2,180.00 = 95,642.40. Driver's share 65,042.40, fleet's share 30,600.00. Fuel 8,140.00. Gross claim 56,902.40, paid 26,902.40 on 9 Nov, so **Fleet owes 30,000.00**. Cash from trips 21,480.00 + tolls charged 1,240.00 − cash returned 12,400.00 − fuel credit 3,900.00 − toll credit 640.00 − written off 2,000.00 = **Cash still held 3,780.00**. **Who owes whom −26,220.00** (fleet pays the driver). Payout progress 47% (26,902.40 ÷ 56,902.40).
 - Platforms: Uber fare 58,227.00 (62.3%), InDrive 25,141.40 (26.9%), Roam 10,094.00 (10.8%); fees 7,940 / 3,410 / 1,400 = 12,750.00; tips 1,420 / 640 / 120; adjustments 420 / 160 / 60 = 640.00; breakdown total 83,532.40. Cash by platform 13,120.00 / 6,760.00 / 1,600.00. Trips 54 / 28 / 10. Total km 286.4 + 96.8 + 29.4 = 412.6.

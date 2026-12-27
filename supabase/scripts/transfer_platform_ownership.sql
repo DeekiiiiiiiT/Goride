@@ -19,8 +19,8 @@ BEGIN
     RAISE EXCEPTION 'Set v_new_email and v_old_email before running transfer_platform_ownership.sql';
   END IF;
 
-  IF lower(v_new_email) = 'prodigiousinvestments101@gmail.com' THEN
-    RAISE EXCEPTION 'prodigiousinvestments101@gmail.com must not become the platform owner';
+  IF lower(v_new_email) = 'product-admin@example.com' THEN
+    RAISE EXCEPTION 'product-admin@example.com must not become the platform owner';
   END IF;
 
   SELECT id INTO v_new_id FROM auth.users WHERE lower(email) = lower(v_new_email);

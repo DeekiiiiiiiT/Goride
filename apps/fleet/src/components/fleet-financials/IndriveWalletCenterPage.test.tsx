@@ -11,7 +11,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const mocks = vi.hoisted(() => {
   const fleetRow = {
-    driverId: 'kenny',
+    driverId: 'keron',
     periodLoads: 0,
     periodBonuses: 0,
     periodFees: 0,
@@ -82,7 +82,7 @@ describe('InDrive Wallet — redesign', () => {
   beforeEach(() => {
     mocks.saveTransaction.mockReset().mockResolvedValue({ success: true });
     mocks.deleteTransaction.mockReset().mockResolvedValue({ success: true });
-    mocks.getDrivers.mockReset().mockResolvedValue([{ id: 'kenny', name: 'Kenny' }]);
+    mocks.getDrivers.mockReset().mockResolvedValue([{ id: 'keron', name: 'Keron' }]);
     mocks.getIndriveWalletFleet.mockReset().mockResolvedValue({
       success: true,
       totals: { periodLoads: 0, periodBonuses: 0, periodFees: 0, shortDriverCount: 0 },
@@ -113,13 +113,13 @@ describe('InDrive Wallet — redesign', () => {
 
   it('shows the four cards and the driver card with View transactions', async () => {
     renderPage();
-    await screen.findByRole('button', { name: 'Open Kenny' });
+    await screen.findByRole('button', { name: 'Open Keron' });
     expect(screen.getByText('Top-ups')).toBeTruthy();
     expect(screen.getByText('Bonuses')).toBeTruthy();
     expect(screen.getByText('InDrive fees')).toBeTruthy();
     expect(screen.getByText('Drivers short')).toBeTruthy();
     expect(screen.queryByText("This week's top-ups and bonuses")).toBeNull();
-    expect(screen.getByRole('button', { name: 'View transactions for Kenny' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'View transactions for Keron' })).toBeTruthy();
     expect(screen.queryByText(/Check balance to match/i)).toBeNull();
     expect(screen.getByText('Never checked')).toBeTruthy();
     expect(screen.queryByTestId('indrive-wallet-hero')).toBeNull();
@@ -140,7 +140,7 @@ describe('InDrive Wallet — redesign', () => {
       }],
     });
     renderPage();
-    await screen.findByRole('button', { name: 'Open Kenny' });
+    await screen.findByRole('button', { name: 'Open Keron' });
     const card = screen.getByTestId('indrive-wallet-driver-card');
     expect(within(card).getByText('−J$2,616.46')).toBeTruthy();
     expect(within(card).getByText('J$755.22')).toBeTruthy();
@@ -153,7 +153,7 @@ describe('InDrive Wallet — redesign', () => {
 
   it('leaves Roam Rush couriers out (InDrive is rideshare only)', async () => {
     mocks.getDrivers.mockResolvedValue([
-      { id: 'kenny', name: 'Kenny', serviceLines: ['rideshare'] },
+      { id: 'keron', name: 'Keron', serviceLines: ['rideshare'] },
       { id: 'courier1', name: 'Rush Courier', serviceLines: ['rush_delivery'] },
     ]);
     // The server's wallet list still names the courier; the page must leave it out.
@@ -163,7 +163,7 @@ describe('InDrive Wallet — redesign', () => {
       drivers: [mocks.fleetRow, { ...mocks.fleetRow, driverId: 'courier1' }],
     });
     renderPage();
-    await screen.findByRole('button', { name: 'Open Kenny' });
+    await screen.findByRole('button', { name: 'Open Keron' });
     expect(screen.queryByText('Rush Courier')).toBeNull();
     expect(screen.queryByText('courier1')).toBeNull();
     expect(screen.getAllByTestId('indrive-wallet-driver-card')).toHaveLength(1);
@@ -187,7 +187,7 @@ describe('InDrive Wallet — redesign', () => {
       }],
     });
     renderPage();
-    fireEvent.click(await screen.findByRole('button', { name: 'Open Kenny' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Open Keron' }));
     const panel = await screen.findByTestId('indrive-wallet-driver-panel');
     expect(within(panel).getByText('How Roam got here')).toBeTruthy();
     expect(within(panel).getByText('Your check · Tue 8 Dec 2026')).toBeTruthy();
@@ -202,11 +202,11 @@ describe('InDrive Wallet — redesign', () => {
 
   it('Check balance saves what the InDrive app shows', async () => {
     renderPage();
-    await screen.findByRole('button', { name: 'Open Kenny' });
+    await screen.findByRole('button', { name: 'Open Keron' });
     fireEvent.click(screen.getByRole('button', { name: 'Check balance' }));
 
     const dialog = await screen.findByRole('dialog');
-    expect(await within(dialog).findByText('None yet for Kenny.')).toBeTruthy();
+    expect(await within(dialog).findByText('None yet for Keron.')).toBeTruthy();
     fireEvent.change(within(dialog).getByLabelText('Balance in InDrive'), { target: { value: '-1,250.50' } });
     fireEvent.change(within(dialog).getByLabelText('Bonus balance'), { target: { value: '300' } });
     expect(within(dialog).getByTestId('indrive-balance-check-diff').textContent).toMatch(
@@ -216,7 +216,7 @@ describe('InDrive Wallet — redesign', () => {
 
     await waitFor(() => expect(mocks.addIndriveWalletCheck).toHaveBeenCalledTimes(1));
     expect(mocks.addIndriveWalletCheck.mock.calls[0][0]).toMatchObject({
-      driverId: 'kenny',
+      driverId: 'keron',
       balance: -1250.5,
       bonusBalance: 300,
     });
@@ -224,12 +224,12 @@ describe('InDrive Wallet — redesign', () => {
 
   it('Add bonus opens the dialog with bonus picked and saves the bonus category', async () => {
     renderPage();
-    await screen.findByRole('button', { name: 'Open Kenny' });
+    await screen.findByRole('button', { name: 'Open Keron' });
 
     fireEvent.click(screen.getByRole('button', { name: 'Add bonus' }));
 
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText('Add bonus for Kenny')).toBeTruthy();
+    expect(within(dialog).getByText('Add bonus for Keron')).toBeTruthy();
     expect(within(dialog).getByRole('button', { name: 'Save bonus' })).toBeTruthy();
 
     fireEvent.change(within(dialog).getByLabelText('Amount'), { target: { value: '1000' } });
@@ -238,7 +238,7 @@ describe('InDrive Wallet — redesign', () => {
 
     await waitFor(() => expect(mocks.saveTransaction).toHaveBeenCalledTimes(1));
     expect(mocks.saveTransaction.mock.calls[0][0]).toMatchObject({
-      driverId: 'kenny',
+      driverId: 'keron',
       amount: 1000,
       category: 'InDrive Wallet Bonus',
       platform: 'InDrive',
@@ -249,19 +249,19 @@ describe('InDrive Wallet — redesign', () => {
 
   it('Top up saves a fleet load (normal top-ups unchanged)', async () => {
     renderPage();
-    await screen.findByRole('button', { name: 'Open Kenny' });
+    await screen.findByRole('button', { name: 'Open Keron' });
 
     fireEvent.click(screen.getByRole('button', { name: 'Top up' }));
 
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText('Top up Kenny')).toBeTruthy();
+    expect(within(dialog).getByText('Top up Keron')).toBeTruthy();
 
     fireEvent.change(within(dialog).getByLabelText('Amount'), { target: { value: '500' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save top-up' }));
 
     await waitFor(() => expect(mocks.saveTransaction).toHaveBeenCalledTimes(1));
     expect(mocks.saveTransaction.mock.calls[0][0]).toMatchObject({
-      driverId: 'kenny',
+      driverId: 'keron',
       amount: 500,
       category: 'InDrive Wallet Credit',
       paymentMethod: 'Digital Wallet',
@@ -270,7 +270,7 @@ describe('InDrive Wallet — redesign', () => {
 
   it('switching the dialog to Bonus saves the bonus category', async () => {
     renderPage();
-    await screen.findByRole('button', { name: 'Open Kenny' });
+    await screen.findByRole('button', { name: 'Open Keron' });
 
     fireEvent.click(screen.getByRole('button', { name: 'Top up' }));
     const dialog = await screen.findByRole('dialog');
@@ -294,7 +294,7 @@ describe('InDrive Wallet — redesign', () => {
         id: 'e1',
         eventType: 'wallet_credit',
         date: '2026-12-09T12:00:00Z',
-        driverId: 'kenny',
+        driverId: 'keron',
         netAmount: 3000,
         grossAmount: 3000,
         description: 'batch 12',
@@ -305,13 +305,13 @@ describe('InDrive Wallet — redesign', () => {
       nextCursor: null,
     });
     renderPage();
-    fireEvent.click(await screen.findByRole('button', { name: 'View transactions for Kenny' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'View transactions for Keron' }));
     const list = await screen.findByTestId('indrive-wallet-transactions');
     fireEvent.click(await within(list).findByRole('button', { name: 'Delete top-up' }));
 
     const dialog = await screen.findByTestId('indrive-wallet-delete-dialog');
-    expect(within(dialog).getByText('Wed 9 Dec 2026 · Kenny · Top-up J$3,000.00 · batch 12')).toBeTruthy();
-    expect(within(dialog).getByText(/Kenny's InDrive balance will go down by J\$3,000/)).toBeTruthy();
+    expect(within(dialog).getByText('Wed 9 Dec 2026 · Keron · Top-up J$3,000.00 · batch 12')).toBeTruthy();
+    expect(within(dialog).getByText(/Keron's InDrive balance will go down by J\$3,000/)).toBeTruthy();
     expect(mocks.deleteTransaction).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete top-up' }));
     await waitFor(() => expect(mocks.deleteTransaction).toHaveBeenCalledWith('tx1'));
@@ -324,7 +324,7 @@ describe('InDrive Wallet — redesign', () => {
             id: 'f1',
             eventType: 'fare_earning',
             date: '2026-12-09T12:00:00Z',
-            driverId: 'kenny',
+            driverId: 'keron',
             grossAmount: 2500,
             netAmount: 2399.01,
             paymentMethod: 'Cash',
@@ -333,20 +333,20 @@ describe('InDrive Wallet — redesign', () => {
             id: 'f2',
             eventType: 'fare_earning',
             date: '2026-12-08T12:00:00Z',
-            driverId: 'kenny',
+            driverId: 'keron',
             grossAmount: 1000,
             netAmount: 1000,
             paymentMethod: 'Card',
           }]
         : [{
-            id: 'e1', eventType: 'wallet_credit', date: '2026-12-10T12:00:00Z', driverId: 'kenny',
+            id: 'e1', eventType: 'wallet_credit', date: '2026-12-10T12:00:00Z', driverId: 'keron',
             netAmount: 3000, grossAmount: 3000, description: 'batch 12', sourceType: 'transaction', sourceId: 'tx1',
           }],
       hasMore: false,
       nextCursor: null,
     }));
     renderPage();
-    fireEvent.click(await screen.findByRole('button', { name: 'View transactions for Kenny' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'View transactions for Keron' }));
     const box = await screen.findByTestId('indrive-wallet-transactions');
     await within(box).findByText('Trip fare J$2,500.00 · fee J$304.75 (12.19%)');
     expect(within(box).getAllByTestId('indrive-wallet-tx-row')).toHaveLength(2);
@@ -356,7 +356,7 @@ describe('InDrive Wallet — redesign', () => {
 
   it('Check balance starts empty every time it opens', async () => {
     renderPage();
-    await screen.findByRole('button', { name: 'Open Kenny' });
+    await screen.findByRole('button', { name: 'Open Keron' });
     fireEvent.click(screen.getByRole('button', { name: 'Check balance' }));
     let dialog = await screen.findByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText('Balance in InDrive'), { target: { value: '-2400' } });
@@ -370,7 +370,7 @@ describe('InDrive Wallet — redesign', () => {
 
   it('Tab stays inside an open dialog', async () => {
     renderPage();
-    await screen.findByRole('button', { name: 'Open Kenny' });
+    await screen.findByRole('button', { name: 'Open Keron' });
     fireEvent.click(screen.getByRole('button', { name: 'Check balance' }));
     const dialog = await screen.findByRole('dialog');
     const close = within(dialog).getByRole('button', { name: /Close/ });
@@ -397,7 +397,7 @@ describe('InDrive Wallet — phone (Stitch screens 64–71)', () => {
       dispatchEvent: () => false,
     })) as unknown as typeof window.matchMedia;
     mocks.saveTransaction.mockReset().mockResolvedValue({ success: true });
-    mocks.getDrivers.mockReset().mockResolvedValue([{ id: 'kenny', name: 'Kenny' }, { id: 'marsha', name: 'Marsha Lee' }]);
+    mocks.getDrivers.mockReset().mockResolvedValue([{ id: 'keron', name: 'Keron' }, { id: 'marsha', name: 'Marsha Lee' }]);
     mocks.getIndriveWalletFleet.mockReset().mockResolvedValue({
       success: true,
       totals: { periodLoads: 14500, periodBonuses: 2500, periodFees: 2842, shortDriverCount: 1 },
@@ -417,7 +417,7 @@ describe('InDrive Wallet — phone (Stitch screens 64–71)', () => {
 
   it('shows three number cards, driver cards with Top up and ⋯, and Bonuses in the ⋯ sheet', async () => {
     renderPage();
-    await screen.findByRole('button', { name: 'Open Kenny' });
+    await screen.findByRole('button', { name: 'Open Keron' });
     expect(screen.getByText('Top-ups')).toBeTruthy();
     expect(screen.getByText('J$14,500.00')).toBeTruthy();
     expect(screen.getByText('InDrive fees')).toBeTruthy();
@@ -425,7 +425,7 @@ describe('InDrive Wallet — phone (Stitch screens 64–71)', () => {
     expect(screen.queryByText('Bonuses')).toBeNull();
     expect(screen.getAllByTestId('indrive-wallet-driver-card')).toHaveLength(2);
     expect(screen.getAllByRole('button', { name: 'Top up' })).toHaveLength(2);
-    // Kenny is short, so he is first (lowest total first).
+    // Keron is short, so he is first (lowest total first).
     expect(screen.getAllByTestId('indrive-wallet-total')[0].textContent).toBe('−J$3,860.00');
 
     fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
@@ -454,7 +454,7 @@ describe('InDrive Wallet — phone (Stitch screens 64–71)', () => {
 
   it('search narrows the cards and says when nothing matches', async () => {
     renderPage();
-    await screen.findByRole('button', { name: 'Open Kenny' });
+    await screen.findByRole('button', { name: 'Open Keron' });
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search driver' }), { target: { value: 'mar' } });
     expect(screen.getAllByTestId('indrive-wallet-driver-card')).toHaveLength(1);
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search driver' }), { target: { value: 'zzz' } });

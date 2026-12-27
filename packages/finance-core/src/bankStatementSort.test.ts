@@ -63,7 +63,7 @@ describe('sortStatementLines', () => {
   it('links a company-paid fuel fill on the same day', () => {
     const r = sortStatementLines([line('f', 'visa', '2026-12-09', -8200, 'TOTAL HALF WAY TREE')], {
       ...empty,
-      fuel: [{ id: 'fuel-1', date: '2026-12-09', amount: 8200, plate: '5404LK' }],
+      fuel: [{ id: 'fuel-1', date: '2026-12-09', amount: 8200, plate: '5462LB' }],
     });
     expect(r.get('f')).toMatchObject({ status: 'linked', linkType: 'fuel_entry', linkId: 'fuel-1' });
   });
@@ -71,7 +71,7 @@ describe('sortStatementLines', () => {
   it('one fuel fill is never linked to two payments', () => {
     const r = sortStatementLines(
       [line('f1', 'visa', '2026-12-09', -8200, 'TOTAL'), line('f2', 'visa', '2026-12-09', -8200, 'TOTAL')],
-      { ...empty, fuel: [{ id: 'fuel-1', date: '2026-12-09', amount: 8200, plate: '5404LK' }] },
+      { ...empty, fuel: [{ id: 'fuel-1', date: '2026-12-09', amount: 8200, plate: '5462LB' }] },
     );
     expect(r.get('f1')?.status).toBe('linked');
     expect(r.get('f2')?.status).toBe('to_review');
@@ -124,7 +124,7 @@ describe('gas card (JAA) top-ups', () => {
       ...empty,
       fuel: [
         { id: 'fuel-far', date: '2026-12-10', amount: 8200, plate: '1111AA' },
-        { id: 'fuel-near', date: '2026-12-09', amount: 8200, plate: '5404LK' },
+        { id: 'fuel-near', date: '2026-12-09', amount: 8200, plate: '5462LB' },
       ],
     });
     expect(r.get('f')).toMatchObject({

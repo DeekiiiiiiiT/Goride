@@ -12,7 +12,7 @@ const rule = (pct: number) => [
 ] as unknown as FuelScenario['rules'];
 
 // Shapes copied from production (22 Nov 2026): a default rule with one open window, and a
-// rule whose window names Kenny from 6 Apr.
+// rule whose window names Keron from 6 Apr.
 const standard: FuelScenario = {
   id: 'std',
   name: 'Standard Fleet Rule',
@@ -27,14 +27,14 @@ const high: FuelScenario = {
   rules: rule(90),
   versions: [{
     id: '24299961-554f-45a0-bba9-f4ac52f1a701', effectiveFrom: '2026-04-06', rules: rule(90),
-    driverIds: ['kenny'], createdAt: '2026-04-01',
+    driverIds: ['keron'], createdAt: '2026-04-01',
   }],
 } as FuelScenario;
 const noSchedule: FuelScenario = { id: 'plain', name: 'Plain', isDefault: true, rules: rule(70), versions: [] } as FuelScenario;
 
 describe('resolveAppliedFuelPolicyVersion', () => {
   it("a driver's version assignment wins", () => {
-    expect(resolveAppliedFuelPolicyVersion([standard, high], 'kenny', undefined, '2026-11-16')).toEqual({
+    expect(resolveAppliedFuelPolicyVersion([standard, high], 'keron', undefined, '2026-11-16')).toEqual({
       scenarioId: 'high',
       versionId: '24299961-554f-45a0-bba9-f4ac52f1a701',
       effectiveFrom: '2026-04-06',
@@ -42,7 +42,7 @@ describe('resolveAppliedFuelPolicyVersion', () => {
   });
 
   it('a driver with no assignment that week falls back to the default rule, as the engine does', () => {
-    expect(resolveAppliedFuelPolicyVersion([standard, high], 'kenny', undefined, '2026-03-30')).toEqual({
+    expect(resolveAppliedFuelPolicyVersion([standard, high], 'keron', undefined, '2026-03-30')).toEqual({
       scenarioId: 'std',
       versionId: 'ca2be8ca-e406-4198-b02d-4052acee178b',
       effectiveFrom: '2000-01-03',
@@ -60,14 +60,14 @@ describe('resolveAppliedFuelPolicyVersion', () => {
   });
 
   it('the week report carries the stamp', () => {
-    const vehicle = { id: 'v1', licensePlate: '5179KZ', currentDriverId: 'kenny', fuelSettings: { efficiencyCity: 12, tankCapacity: 36 } } as Vehicle;
+    const vehicle = { id: 'v1', licensePlate: '5138KT', currentDriverId: 'keron', fuelSettings: { efficiencyCity: 12, tankCapacity: 36 } } as Vehicle;
     const entries = [
-      { id: 'a', vehicleId: 'v1', driverId: 'kenny', date: '2026-11-17T08:00:00', amount: 5000, liters: 22, odometer: 197250, type: 'Fuel_Manual_Entry', paymentSource: 'Personal' },
-      { id: 'b', vehicleId: 'v1', driverId: 'kenny', date: '2026-11-19T08:00:00', amount: 5000, liters: 22, odometer: 197500, type: 'Fuel_Manual_Entry', paymentSource: 'Personal' },
+      { id: 'a', vehicleId: 'v1', driverId: 'keron', date: '2026-11-17T08:00:00', amount: 5000, liters: 22, odometer: 197250, type: 'Fuel_Manual_Entry', paymentSource: 'Personal' },
+      { id: 'b', vehicleId: 'v1', driverId: 'keron', date: '2026-11-19T08:00:00', amount: 5000, liters: 22, odometer: 197500, type: 'Fuel_Manual_Entry', paymentSource: 'Personal' },
     ] as FuelEntry[];
     const report = FuelCalculationService.calculateReconciliation(
       vehicle, new Date(2026, 10, 16), new Date(2026, 10, 22), [], entries, [], [standard, high], undefined,
-      { priorFill: { odometer: 197000, at: '2026-11-15T08:00:00' }, referenceKmPerLiter: 12, referenceDegraded: false, driverId: 'kenny' } as never,
+      { priorFill: { odometer: 197000, at: '2026-11-15T08:00:00' }, referenceKmPerLiter: 12, referenceDegraded: false, driverId: 'keron' } as never,
     );
     expect((report.metadata as Record<string, unknown>)?.fuelPolicyVersion).toEqual({
       scenarioId: 'high',

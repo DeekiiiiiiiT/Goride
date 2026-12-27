@@ -59,7 +59,7 @@ Deno.test("isGasCardCsvFuelEntry is true for jaa_raw statement rows", () => {
 Deno.test("soft-dedup does NOT collapse Gas Card Known fill onto RideShare Cash at same odo", () => {
   const knownFill = {
     id: "new",
-    vehicleId: "5179KZ",
+    vehicleId: "5138KT",
     odometer: 184476,
     date: "2026-09-11T11:01:00",
     time: "11:01:00",
@@ -71,7 +71,7 @@ Deno.test("soft-dedup does NOT collapse Gas Card Known fill onto RideShare Cash 
   };
   const cashFill = {
     id: "cash",
-    vehicleId: "5179KZ",
+    vehicleId: "5138KT",
     odometer: 184476,
     date: "2026-09-11T11:03:00",
     paymentSource: "RideShare_Cash",
@@ -86,7 +86,7 @@ Deno.test("soft-dedup does NOT collapse Gas Card Known fill onto RideShare Cash 
 Deno.test("soft-dedup collapses true re-submit of same Gas Card Known fill", () => {
   const first = {
     id: "a",
-    vehicleId: "5179KZ",
+    vehicleId: "5138KT",
     odometer: 184476,
     date: "2026-09-11T11:01:00",
     paymentSource: "Gas_Card",
@@ -95,7 +95,7 @@ Deno.test("soft-dedup collapses true re-submit of same Gas Card Known fill", () 
   };
   const second = {
     id: "b",
-    vehicleId: "5179KZ",
+    vehicleId: "5138KT",
     odometer: 184476,
     date: "2026-09-11T11:02:00",
     paymentSource: "Gas_Card",
@@ -108,7 +108,7 @@ Deno.test("soft-dedup collapses true re-submit of same Gas Card Known fill", () 
 Deno.test("admin-manual soft-dedup ignores clock across same day", () => {
   const morning = {
     id: "a",
-    vehicleId: "5179KZ",
+    vehicleId: "5138KT",
     odometer: 184476,
     date: "2026-09-11",
     time: "08:15:00",
@@ -118,7 +118,7 @@ Deno.test("admin-manual soft-dedup ignores clock across same day", () => {
   };
   const midnightBackfill = {
     id: "b",
-    vehicleId: "5179KZ",
+    vehicleId: "5138KT",
     odometer: 184476,
     date: "2026-09-11",
     time: "",
@@ -132,7 +132,7 @@ Deno.test("admin-manual soft-dedup ignores clock across same day", () => {
 Deno.test("driver-portal soft-dedup still requires 15-minute window", () => {
   const first = {
     id: "a",
-    vehicleId: "5179KZ",
+    vehicleId: "5138KT",
     odometer: 184476,
     date: "2026-09-11T08:15:00",
     time: "08:15:00",
@@ -142,7 +142,7 @@ Deno.test("driver-portal soft-dedup still requires 15-minute window", () => {
   };
   const later = {
     id: "b",
-    vehicleId: "5179KZ",
+    vehicleId: "5138KT",
     odometer: 184476,
     date: "2026-09-11T08:40:00",
     time: "08:40:00",
@@ -156,7 +156,7 @@ Deno.test("driver-portal soft-dedup still requires 15-minute window", () => {
 Deno.test("CSV statement candidate reuses real Gas Card driver fill", () => {
   const csv = {
     id: "csv",
-    vehicleId: "5179KZ",
+    vehicleId: "5138KT",
     odometer: 184197,
     date: "2026-09-10T10:00:51",
     paymentSource: "Gas_Card",
@@ -165,7 +165,7 @@ Deno.test("CSV statement candidate reuses real Gas Card driver fill", () => {
   };
   const driver = {
     id: "drv",
-    vehicleId: "5179KZ",
+    vehicleId: "5138KT",
     odometer: 184197,
     date: "2026-09-10T10:01:00",
     paymentSource: "Gas_Card",

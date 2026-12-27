@@ -200,8 +200,8 @@ This will:
 
 The rollout is successful when:
 
-1. ✅ Kenny's fleet portal shows ONLY Kenny (no other drivers)
-2. ✅ Independent drivers (Phillip, SADIKI) appear ONLY in Platform Admin
+1. ✅ Keron's fleet portal shows ONLY Keron (no other drivers)
+2. ✅ Independent drivers (Patrick, SHAMAR) appear ONLY in Platform Admin
 3. ✅ "Unknown Driver" synthetic entries no longer appear
 4. ✅ Roam Enterprise customers see zero Roam Fleet data
 5. ✅ New fleet signups are isolated from day one

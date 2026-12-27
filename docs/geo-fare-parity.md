@@ -1,6 +1,6 @@
 # Fare parity before Rides uses Dominion borders
 
-Status: **signed** by Sadiki on 24 Oct 2026. Rides may use Dominion borders.
+Status: **signed** by Shamar on 24 Oct 2026. Rides may use Dominion borders.
 
 The old handwritten boxes lived in `packages/business-config/src/jamaicaLocations.ts` and `supabase/functions/rides/fare/jamaicaLocations.ts`. Those coordinate lists are gone from the working tree. The fare key shape is unchanged: `jamaica / county / parish / locality`. Counties stay aliases, not official borders.
 
@@ -19,6 +19,6 @@ Checked on 24 Oct 2026 against production, without changing live fares:
 
 Sign-off
 
-- Name: Sadiki
+- Name: Shamar
 - Date: 24 Oct 2026
 - I accept the switch to Dominion borders.

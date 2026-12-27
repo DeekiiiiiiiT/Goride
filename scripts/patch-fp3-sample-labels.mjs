@@ -23,12 +23,12 @@ function add(key, text) {
 
 add(
   "FP3",
-  "roomy|pre-facelift|1kr-fe|5179 kz|m900a|staging bay #03|chassis: m900a-012948 · front solid disc / rear drum setup confirmed",
+  "roomy|pre-facelift|1kr-fe|5138 kt|m900a|staging bay #03|chassis: m900a-012948 · front solid disc / rear drum setup confirmed",
 );
 
 add(
   "FP3d",
-  "5179 kz|fleet-root|jamaica-dispatch|m-spec-v4|sys-latency: 14ms|specimen dual-view|tier-1 ingest|996cc|jm-04|m900a-0182741",
+  "5138 kt|fleet-root|jamaica-dispatch|m-spec-v4|sys-latency: 14ms|specimen dual-view|tier-1 ingest|996cc|jm-04|m900a-0182741",
 );
 
 writeFileSync(path, `${JSON.stringify(j, null, 2)}\n`);

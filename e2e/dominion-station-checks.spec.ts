@@ -3,7 +3,7 @@ import { CUSTOMER_WORDS, checkIdFor, fill, resetStationChecks, runJob, sql } fro
 
 /**
  * Dominion Fuel S1 — Station checks, on the TEST COPY (fake data), phone 393×852 and desktop 1440×900.
- * Every scenario starts from the three fake held fills (Kenny-style outside fence, pending station, no station).
+ * Every scenario starts from the three fake held fills (Keron-style outside fence, pending station, no station).
  * Run: pnpm check:station-checks
  */
 test.describe.configure({ mode: "serial" });
@@ -47,10 +47,10 @@ test("1. Menu: Fuel → Station checks opens the inbox with the right counts", a
 
 test("2. Rows show why, nearest station and distance, never a driver, car or amount", async ({ page }) => {
   await openChecks(page);
-  const kenny = rowFor(page, /Outside a station's fence/);
-  await expect(kenny).toContainText("TC Buds Old Harbour Road");
-  await expect(kenny).toContainText(/2\d\d m/);
-  await expect(kenny).toContainText("1 fill");
+  const keron = rowFor(page, /Outside a station's fence/);
+  await expect(keron).toContainText("TC Buds Old Harbour Road");
+  await expect(keron).toContainText(/2\d\d m/);
+  await expect(keron).toContainText("1 fill");
   await expect(rowFor(page, /At a pending station/)).toContainText("TC Total Spanish Town");
   await expect(rowFor(page, /No station near/)).toContainText("No station within 1 km");
   await noCustomerData(page);
@@ -339,7 +339,7 @@ async function finishAdd(page: Page, name: string) {
 
 test("21. The phone was somewhere else: the reason shows, and the station is added where its plus code is", async ({ page }) => {
   const id = checkIdFor("tc-fuel-held-3");
-  // Kenny's case, moved to a clear area: the phone said one place, the station is 198 m away.
+  // Keron's case, moved to a clear area: the phone said one place, the station is 198 m away.
   sql(`update places.station_check set lat = 17.9451875, lng = -77.0714531, why = 'gps_unclear', gps_doubt = 'apart' where id = '${id}'`);
   sql(`update places.place set lat = 17.9900, lng = -77.1500 where id = 'tc-station-buds'`);
   await openChecks(page, `&check=${id}`);

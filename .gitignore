@@ -135,3 +135,6 @@ tmp_secrets*.txt
 build-testcopy/
 build-standin-*/
 build-testcopy-*/
+
+# Debug logs hold live data: never commit them
+.cursor/debug-*.log

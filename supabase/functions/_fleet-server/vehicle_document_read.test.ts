@@ -197,7 +197,7 @@ Deno.test("T13: date normalization shapes", () => {
 Deno.test("T27: reader PII stripped from reply", async () => {
   const deps = makeDeps({
     reader: {
-      plate: "5179KZ",
+      plate: "5138KT",
       ownerName: "Secret Person",
       ownerAddress: "1 Main St",
       trn: "123456789",
@@ -237,7 +237,7 @@ Deno.test("T14: parse does not log field values or file bytes", async () => {
     };
   }
   try {
-    const secretPlate = "5179KZ-SECRET"; // gitleaks:allow (fake test plate)
+    const secretPlate = "5138KT-SECRET"; // gitleaks:allow (fake test plate)
     const deps = makeDeps({
       reader: { plate: secretPlate, colorAsWritten: "WHITE", make: "Honda" },
     });

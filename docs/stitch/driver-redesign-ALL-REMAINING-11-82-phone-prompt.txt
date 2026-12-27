@@ -28,7 +28,7 @@ SCREEN 13: TRIP DETAILS — FARE READ-OUT SHEET
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode. Trip history stays behind a 55% dark scrim.
 - Full-height bottom glass sheet, 24px top corners, grab handle, 24px padding. Header "Trip details" 24px ExtraBold and 48×48px close X.
 - Route read-out: wide light-grey rounded map box with route-pin outline icon; below it a mint dot + "Half Way Tree" and emerald dot + "Spanish Town" on a thin connecting light line; "Friday 18 December 2026 · 9:42 AM"; "24 min · 13.8 km".
-- Fare read-out panel: section title "Fare breakdown" 18px Bold; rows with label left and tabular amount right: "Base fare" J$900.00, "Distance" J$650.00, "Time" J$200.00, "Waiting" J$100.00; hairline; "Total fare" J$1,850.00 bold. Payment row: card icon, "Cash", chip "Completed". Footer chip "Toyota Roomy · 5179KZ". No explanatory rows.
+- Fare read-out panel: section title "Fare breakdown" 18px Bold; rows with label left and tabular amount right: "Base fare" J$900.00, "Distance" J$650.00, "Time" J$200.00, "Waiting" J$100.00; hairline; "Total fare" J$1,850.00 bold. Payment row: card icon, "Cash", chip "Completed". Footer chip "Toyota Roomy · 5138KT". No explanatory rows.
 - Sticky bottom: secondary outlined "Get help with this trip" with help-circle icon; quiet "Close" 48px.
 
 SCREEN 14: NEW RIDE REQUEST — OFFER HUD
@@ -78,7 +78,7 @@ Same Roam Driver phone frame, colours, cards and style as the earlier screens in
 
 SCREEN 21: COLLECT CASH — PAYMENT HUD
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode. Full-screen glass HUD, no bottom nav and no back.
-- Header "Collect cash" 24px ExtraBold with a mint banknote icon tile. Fare read-out: large mint arc glow behind "J$1,850.00" 36px ExtraBold; label "Fare due"; destination "Spanish Town, Burke Road"; car chip "Toyota Roomy · 5179KZ".
+- Header "Collect cash" 24px ExtraBold with a mint banknote icon tile. Fare read-out: large mint arc glow behind "J$1,850.00" 36px ExtraBold; label "Fare due"; destination "Spanish Town, Burke Road"; car chip "Toyota Roomy · 5138KT".
 - Field "Total cash received" with J$ prefix, 52px tall, filled "J$2,000.00", numeric keyboard. Two equal 48px secondary buttons: "Full fare received" and "No cash received". No helper sentence.
 - Sticky bottom: primary "Confirm payment" 52px. No Back, close or cancel.
 
@@ -97,7 +97,7 @@ Same Roam Driver phone frame, colours, cards and style as the earlier screens in
 SCREEN 24: START TRIP — MANUAL TRIP SHEET
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode. Home or Trips stays behind a 55% dark scrim.
 - Bottom glass sheet, 24px top corners, grab handle, 24px padding, 48×48px close X. 56px mint glass tile with flag/play outline icon. Title "Start Trip" 24px ExtraBold; chip "Manual trip" with flag icon and a small (i) icon.
-- Glass car read-out: "Toyota Roomy 2019 · 5179KZ" with car outline icon; small end-of-trip target rows "0 stops" and "Timer ready". No explanatory body.
+- Glass car read-out: "Toyota Roomy 2019 · 5138KT" with car outline icon; small end-of-trip target rows "0 stops" and "Timer ready". No explanatory body.
 - Sticky bottom: primary "Start trip" 52px; quiet "Not now" 48px. No request countdown or route preview.
 
 SCREEN 25: MANUAL TRIP IN PROGRESS — TIMING HUD
@@ -110,7 +110,7 @@ Same Roam Driver phone frame, colours, cards and style as the earlier screens in
 SCREEN 26: ENTER FARE RECEIVED — FARE SHEET
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode. The manual timer HUD stays behind a 55% dark scrim.
 - Bottom glass sheet, 24px top corners, grab handle, 24px padding. Title "Enter fare received" 24px ExtraBold.
-- Field "Fare received" with J$ prefix, 56px tall, filled "J$1,200.00", numeric keyboard. Glass read-out rows: "Started 9:42 AM", "Ended 10:24 AM", "Toyota Roomy · 5179KZ". No helper sentence.
+- Field "Fare received" with J$ prefix, 56px tall, filled "J$1,200.00", numeric keyboard. Glass read-out rows: "Started 9:42 AM", "Ended 10:24 AM", "Toyota Roomy · 5138KT". No helper sentence.
 - Sticky bottom: primary "Save trip" 52px; secondary "Back to trip" 52px above. No close X.
 
 SCREEN 27: CANCEL CURRENT TRIP? — DISCARD CONFIRM
@@ -216,7 +216,7 @@ Same Roam Driver phone frame, colours, cards and style as the earlier screens in
 
 SCREEN 40: FUEL — ODOMETER CAPTURE
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
-- Full-screen glass form shell: 48×48px Back; title "Odometer" 24px ExtraBold; "Step 1 of 3"; car chip "Toyota Roomy 2019 · 5179KZ".
+- Full-screen glass form shell: 48×48px Back; title "Odometer" 24px ExtraBold; "Step 1 of 3"; car chip "Toyota Roomy 2019 · 5138KT".
 - Large light-grey photo box with camera outline icon and label "Odometer photo" 17px SemiBold. Read-only glass cell "Kilometres" with "From photo" 18px and a small (i) icon. No number box.
 - Sticky bottom: primary "Take odometer photo" 52px with camera icon; quiet destructive "Cancel this fill" 48px. After capture the same screen swaps the box for a captured-photo placeholder and the primary changes to "Next" (no new screen). No instruction sentence.
 
@@ -246,20 +246,20 @@ Same Roam Driver phone frame, colours, cards and style as the earlier screens in
 
 SCREEN 45: TOLL — SCAN RECEIPT
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
-- Full-screen glass form shell: 48×48px Back; title "Scan toll receipt" 24px ExtraBold; "Step 1 of 2"; car chip "Toyota Roomy 2019 · 5179KZ".
+- Full-screen glass form shell: 48×48px Back; title "Scan toll receipt" 24px ExtraBold; "Step 1 of 2"; car chip "Toyota Roomy 2019 · 5138KT".
 - Large light-grey photo box with receipt outline icon and label "Toll receipt photo" 18px SemiBold; a small (i) icon on its rail. No amount box.
 - Sticky bottom: primary "Take photo" 52px with camera icon; quiet destructive "Cancel" 48px. No info paragraph, no helper.
 
 SCREEN 46: TOLL — REVIEW DETAILS
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
-- Full-screen glass form shell: Back; title "Review toll details" 24px ExtraBold; "Step 2 of 2"; car chip "Toyota Roomy 2019 · 5179KZ".
+- Full-screen glass form shell: Back; title "Review toll details" 24px ExtraBold; "Step 2 of 2"; car chip "Toyota Roomy 2019 · 5138KT".
 - Top receipt read-out card: light-grey receipt thumbnail with receipt icon, label "Receipt photo", small secondary "Re-scan" 44px. Only one re-scan action; do not repeat it in the footer.
 - Fields: "Date" 52px select "Friday 18 December 2026" with calendar icon; "Time" 52px select "10:24 AM" with clock icon; "Plaza (optional)" 52px field placeholder "e.g. Portmore". Read-only glass amount cell: "Amount (J$)", "J$350.00" 26px ExtraBold, chip "From receipt".
 - Sticky bottom: primary "Accept and save" 52px; quiet destructive "Cancel" 48px. No helper sentence; no numeric amount box.
 
 SCREEN 47: RECEIPT DETAILS — MAINTENANCE OR OTHER
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
-- Full-screen glass form shell: Back; title "Receipt details" 24px ExtraBold; chip "Maintenance" with wrench icon and a small (i) icon; "Step 2 of 2"; car chip "Toyota Roomy 2019 · 5179KZ".
+- Full-screen glass form shell: Back; title "Receipt details" 24px ExtraBold; chip "Maintenance" with wrench icon and a small (i) icon; "Step 2 of 2"; car chip "Toyota Roomy 2019 · 5138KT".
 - Top light-grey receipt box with receipt outline icon; label "Receipt photo"; small secondary "Retake" 44px.
 - Fields: "Merchant or vendor" 52px filled "Bryce's Auto Repair"; "Date" select "Wednesday 16 December 2026"; "Time" select "11:40 AM"; read-only glass cell "Amount (J$)" "J$3,000.00" + chip "From receipt"; "Notes (optional)" 72px field filled "Front brake pads and labour".
 - Sticky bottom: primary "Save expense" 52px; quiet destructive "Cancel" 48px. No amount input, no notice paragraph. In Other the chip reads "Other" and the layout stays the same.
@@ -267,13 +267,13 @@ Same Roam Driver phone frame, colours, cards and style as the earlier screens in
 SCREEN 48: MY VEHICLE — VEHICLE STATUS PANEL
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
 - Glass app frame; bottom bar Profile selected. Title "My Vehicle" 28px ExtraBold; mint chip "Assigned" with check icon at right.
-- Vehicle status panel, 16px corners, 20px padding: wide light-grey rounded vehicle box with a large car outline icon (never a car photo); "Toyota Roomy 2019" 24px ExtraBold; plate chip "5179KZ"; two read-out cells "Colour — Silver" and "Odometer — 200,412 km". A thin mint light rail under the panel; no fake fuel/speed gauges.
+- Vehicle status panel, 16px corners, 20px padding: wide light-grey rounded vehicle box with a large car outline icon (never a car photo); "Toyota Roomy 2019" 24px ExtraBold; plate chip "5138KT"; two read-out cells "Colour — Silver" and "Odometer — 200,412 km". A thin mint light rail under the panel; no fake fuel/speed gauges.
 - Secondary outlined button "My car kit" 52px with toolbox outline icon and chevron-right. No hand-over card in this normal loaded state. (When a hand-over is due, saved, waiting or sent, reuse the offline hand-over card between the status panel and My car kit.)
 - Secondary text action "Report a car problem" 48px with alert-triangle icon (goes to section 06). No subtitle, no helper sentence, no delete/edit/photo upload.
 
 SCREEN 49: VEHICLE HANDOVER — ODOMETER SENSOR
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
-- Full-screen glass form shell: 48×48px Back at left; title "Vehicle Handover" 24px ExtraBold; "Step 1 of 3"; car chip "Toyota Roomy 2019 · 5179KZ".
+- Full-screen glass form shell: 48×48px Back at left; title "Vehicle Handover" 24px ExtraBold; "Step 1 of 3"; car chip "Toyota Roomy 2019 · 5138KT".
 - Large light-grey photo box with odometer outline icon and label "Odometer photo" 17px SemiBold. Glass read-out cell "Kilometres — From photo" with small gauge icon and a small (i) icon. A faint arc track sits around the photo box; while the reader runs it fills with a mint sweep and the label becomes "Reading odometer…".
 - Sticky bottom: primary "Take odometer photo" 52px with camera icon; quiet destructive "Cancel this hand-over" 48px. After capture the same screen shows the photo placeholder, the arc completes and the primary becomes "Next". No separate reading screen, no helper sentence, no number box.
 
@@ -281,13 +281,13 @@ END OF FIRST PASTE
 
 SCREEN 50: VEHICLE HANDOVER — CHECK THE READING
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
-- Full-screen glass form shell: 48×48px Back; title "Check the reading" 24px ExtraBold; "Step 2 of 3"; car chip "Toyota Roomy 2019 · 5179KZ".
+- Full-screen glass form shell: 48×48px Back; title "Check the reading" 24px ExtraBold; "Step 2 of 3"; car chip "Toyota Roomy 2019 · 5138KT".
 - Photo read-out card: light-grey odometer thumbnail with gauge icon, small mint chip "Photo looks right"; big glass odometer read-out: label "Odometer reading", "200,412 km" 36px ExtraBold in mint, small chip "From photo".
 - Short label "Is this right?" 20px Bold; no sentence. Sticky bottom: primary "Yes, that's right" 52px; secondary outlined "No, it's wrong" 52px above; quiet text button "Retake photo" 48px.
 
 SCREEN 51: VEHICLE HANDOVER — MANUAL ODOMETER PANEL
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
-- Full-screen glass form shell: Back; title "Enter the odometer" 24px ExtraBold; "Step 2 of 3"; car chip "Toyota Roomy 2019 · 5179KZ".
+- Full-screen glass form shell: Back; title "Enter the odometer" 24px ExtraBold; "Step 2 of 3"; car chip "Toyota Roomy 2019 · 5138KT".
 - Small glass photo read-out: light-grey odometer thumb, "Photo saved", small "Retake" 44px. Fields: "Odometer (km)" 52px numeric filled "200,412"; "Why is this different?" 52px text filled "Photo was blurry." Small (i) icon beside the odometer label. No helper sentences.
 - Sticky bottom: primary "Next" 52px; secondary outlined "Let my fleet read it from the photo" 52px above; quiet text "Retake photo" 48px. Inline short error "Enter the odometer." under the field if blank/invalid; keep typed values.
 
@@ -313,7 +313,7 @@ END OF FIRST PASTE
 
 SCREEN 54: REPORT A KIT PROBLEM — SERVICE-LIGHT SHEET
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode. My car kit stays behind a 55% dark scrim.
-- Bottom glass sheet, 24px top corners, grab handle, 24px padding, 48×48px close X. Title "Report a kit problem" 22px Bold; item read-out "Wheel brace" 15px, car chip "Toyota Roomy 2019 · 5179KZ".
+- Bottom glass sheet, 24px top corners, grab handle, 24px padding, 48×48px close X. Title "Report a kit problem" 22px Bold; item read-out "Wheel brace" 15px, car chip "Toyota Roomy 2019 · 5138KT".
 - Label "What's wrong?" with three 48px chips: "Missing" selected with check, "Damaged", "Not working". Field "What happened? (optional)" 80px, placeholder "Add a note". Photo row: light-grey thumbnail with camera icon, label "Attach a photo (optional)" 15px, 56px tall. Small (i) icon beside the status chips.
 - Sticky bottom: primary "Send report" 52px; secondary "Close" 52px above. While saving the primary shows "Saving…" and is disabled. No helper sentence, no delete.
 
@@ -331,14 +331,14 @@ Same Roam Driver phone frame, colours, cards and style as the earlier screens in
 
 SCREEN 57: REPORT A CAR PROBLEM — SERVICE-LIGHT SHEET
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode. My car kit stays behind a 55% dark scrim.
-- Bottom glass sheet, 24px top corners, grab handle, 24px padding, close X. Title "Report a car problem" 22px Bold; car chip "Toyota Roomy 2019 · 5179KZ".
+- Bottom glass sheet, 24px top corners, grab handle, 24px padding, close X. Title "Report a car problem" 22px Bold; car chip "Toyota Roomy 2019 · 5138KT".
 - Label "What's wrong?" with 48px chips: "Brakes" selected with mint check; "Tyres", "Engine or warning light", "Lights", "Noise", "Air conditioning", "Something else". Label "How soon?" with chips: "Can wait", "Soon" selected, "Can't drive it".
 - Fields: "Note (optional)" placeholder "Add a note"; photo row with light-grey camera tile and label "Add a photo (optional)" 56px.
 - Sticky bottom: primary "Send to fleet" 52px; secondary "Close" 52px above. No helper sentence; inline error above buttons on failure, keep chips/note/photo.
 
 SCREEN 58: SCAN SERVICE PAPERS — MAINTENANCE LOG SCANNER
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
-- Full-screen glass form shell: 48×48px Back; title "Scan service papers" 24px ExtraBold; car chip "Toyota Roomy 2019 · 5179KZ". No helper sentence.
+- Full-screen glass form shell: 48×48px Back; title "Scan service papers" 24px ExtraBold; car chip "Toyota Roomy 2019 · 5138KT". No helper sentence.
 - Two light-grey page tiles side by side with document outline icons; captions "Page 1" and "Page 2"; small secondary "Retake" 44px under each. Secondary outlined row with camera icon "Add another page" 56px. Quiet row with plus icon "Add odometer photo (optional)" 48px.
 - Field "Note (optional)" 52px, placeholder "Add a note". Summary row button "Who paid the shop?" 56px with value "I paid part of it" and chevron-right.
 - Sticky bottom: primary "Send to fleet" 52px; quiet destructive "Cancel scan" 48px. No amount fields here.
@@ -360,20 +360,20 @@ Same Roam Driver phone frame, colours, cards and style as the earlier screens in
 
 SCREEN 61: SERVICE PAPER DETAILS — MAINTENANCE LOG ENTRY
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
-- Full-screen glass detail shell: 48×48px Back; title "Service paper" 24px ExtraBold; car chip "Toyota Roomy 2019 · 5179KZ".
+- Full-screen glass detail shell: 48×48px Back; title "Service paper" 24px ExtraBold; car chip "Toyota Roomy 2019 · 5138KT".
 - Log read-out panel: "Bryce's Auto Repair" 20px Bold; "Wed 16 Dec 2026 · 2 pages"; "J$3,000.00" 26px ExtraBold; chip "Fleet is checking" with eye; two light-grey page tiles with document icons "Page 1"/"Page 2".
 - Paid read-out row: "You paid J$3,000.00" + quiet text button "Open my settlement" 48px. Status rail: "Fleet is checking this bill."; if more is needed, warm chip "More pages needed" + secondary 48px "Add another page". Quiet "Fix what I paid" 48px (opens cost split panel).
 - Sticky bottom: primary "Back to my papers" 52px. No delete, no paragraphs.
 
 SCREEN 62: WORK ORDER — YOUR WORK ORDER
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
-- Glass app frame; Back arrow; title "Your work order" 24px ExtraBold; bottom bar Profile selected. Car/garage chip "Harbour View Auto · Toyota Roomy · 5179KZ".
+- Glass app frame; Back arrow; title "Your work order" 24px ExtraBold; bottom bar Profile selected. Car/garage chip "Harbour View Auto · Toyota Roomy · 5138KT".
 - Four-segment progress rail labelled "At the shop", "Prices sent", "Approved", "Done": first filled mint, others quiet. Maintenance log panel: "Front brake pads" and "Labour"; small chip "Brake work only". No sentence.
 - Sticky bottom: primary "I'm at the shop" 52px; secondary "Back to My car kit" 52px above.
 
 SCREEN 63: WORK ORDER — AT THE SHOP
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
-- Same glass app frame; progress rail first segment lit. Title "At the shop" 24px ExtraBold; car/garage chip "Harbour View Auto · Toyota Roomy · 5179KZ".
+- Same glass app frame; progress rail first segment lit. Title "At the shop" 24px ExtraBold; car/garage chip "Harbour View Auto · Toyota Roomy · 5138KT".
 - Same log panel "Front brake pads", "Labour", chip "Brake work only". If a revised quote was requested, show amber chip "New price requested" with small (i) icon. No sentence.
 - Sticky bottom: primary "Send the prices" 52px; secondary "Back to My car kit" 52px above.
 
@@ -412,14 +412,14 @@ Same Roam Driver phone frame, colours, cards and style as the earlier screens in
 - Glass app frame; bottom bar Profile selected. Title "Profile" 28px ExtraBold; at right a small seat-memory outline icon in a 48px round button (accessible name "Seat memory").
 - Driver seat panel: 64px mint glass initial disc "AC" (never a face); "Andre Campbell" 22px ExtraBold; chip "Island Movers" with building icon; two read-out chips "4.92 rating" with star and "Active" with check. No ID, no uppercase.
 - Roam Tag read-out: label "Roam Tag", "@andre.campbell" 20px ExtraBold in mint; 48×48px copy button; small (i) icon. No helper sentence.
-- "Fleet" glass rail: "Fleet invites" row with amber chip "1 waiting" + clock and chevron; "Documents" row with "Next expiry Mar 2027" and chevron; "My Vehicle" row with "Toyota Roomy 2019 · 5179KZ" and chevron.
+- "Fleet" glass rail: "Fleet invites" row with amber chip "1 waiting" + clock and chevron; "Documents" row with "Next expiry Mar 2027" and chevron; "My Vehicle" row with "Toyota Roomy 2019 · 5138KT" and chevron.
 - "Account" glass rail: "Personal information" row with user outline icon and chevron. No subtitle, no duplicates, no bell.
 
 SCREEN 70: PROFILE — CHOOSE ROAM TAG
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
 - Same glass app frame; bottom bar Profile selected. Title "Profile" 28px ExtraBold; same driver seat panel: "AC" disc, "Andre Campbell", "Island Movers", chips "4.92 rating" and "Active".
 - Roam Tag glass form: label "Choose your Roam Tag" 18px Bold with small (i) icon; 52px input with "@" prefix, placeholder "your_tag"; primary "Save Roam Tag" 52px; quiet text button "Check if it's free" 48px with chevron-right. No helper line.
-- Below, same "Fleet" rail: "Fleet invites" with "No requests waiting"; "Documents" with "Next expiry Mar 2027"; "My Vehicle" with "Toyota Roomy 2019 · 5179KZ"; "Account" rail: "Personal information". No saved tag chip, no destructive action.
+- Below, same "Fleet" rail: "Fleet invites" with "No requests waiting"; "Documents" with "Next expiry Mar 2027"; "My Vehicle" with "Toyota Roomy 2019 · 5138KT"; "Account" rail: "Personal information". No saved tag chip, no destructive action.
 
 END OF FIRST PASTE
 
@@ -464,7 +464,7 @@ SCREEN 76: TOLLS TO DISPUTE — RECOVERY READ-OUT
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
 - Glass app frame; Back to Home at left; title "Tolls to dispute" 24px ExtraBold; bottom bar Home selected.
 - Recovery gauge panel: 240° arc filled 43% behind "J$210.00" 34px ExtraBold and label "To recover"; chip "2 tolls" with road-sign icon; right read-out "J$80.00 sent" with paper-plane. No subtitle or paragraph.
-- Section "Ready to send" 18px Bold. Two glass toll recovery cards, 12px apart, 20px padding: road-sign glass icon tile left; place 18px ExtraBold; plate chip "5179KZ"; right tabular "J$60.00" / "J$150.00"; chip "7 days left" / "9 days left" with clock; small deadline label "By Fri 25 Dec 2026" / "By Sun 27 Dec 2026". Tapping opens the recovery console.
+- Section "Ready to send" 18px Bold. Two glass toll recovery cards, 12px apart, 20px padding: road-sign glass icon tile left; place 18px ExtraBold; plate chip "5138KT"; right tabular "J$60.00" / "J$150.00"; chip "7 days left" / "9 days left" with clock; small deadline label "By Fri 25 Dec 2026" / "By Sun 27 Dec 2026". Tapping opens the recovery console.
   1. "Spanish Town" — "J$60.00 still owed" — "7 days left".
   2. "Portmore" — "J$150.00 still owed" — "9 days left".
 - Section "Sent and waiting on Uber" 18px Bold. One compact glass row: "Caymanas" — "J$80.00" — chip "Sent" with paper-plane. No helper. No delete.
@@ -472,7 +472,7 @@ Same Roam Driver phone frame, colours, cards and style as the earlier screens in
 SCREEN 77: DISPUTE THIS TOLL WITH UBER — RECOVERY CONSOLE
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
 - Full-screen glass detail shell: 48×48px Back to Tolls to dispute; title "Dispute this toll with Uber" 24px ExtraBold; no bottom nav.
-- Recovery gauge panel: "Spanish Town" 22px ExtraBold with plate chip "5179KZ"; date read-out "Thu 17 Dec 2026 · 7:15 AM"; three rows "Toll J$350.00", "Uber paid back J$290.00", bold mint "Still owed J$60.00" 22px ExtraBold; chip "7 days left"; deadline label "By Fri 25 Dec 2026".
+- Recovery gauge panel: "Spanish Town" 22px ExtraBold with plate chip "5138KT"; date read-out "Thu 17 Dec 2026 · 7:15 AM"; three rows "Toll J$350.00", "Uber paid back J$290.00", bold mint "Still owed J$60.00" 22px ExtraBold; chip "7 days left"; deadline label "By Fri 25 Dec 2026".
 - Three numbered glass action rails, 32px step circles, titles 17px Bold: Step 1 "Copy message" with a glass message preview reading "Hi Uber, please check the toll on my trip on Thursday 17 December 2026 from Half Way Tree to Spanish Town. The toll was J$350.00 and you paid back J$290.00. J$60.00 is still owed. Please review this trip." and secondary 48px "Copy message" (copied state swaps to a mint check chip "Message copied" + quiet "Copy again"); Step 2 "Open Uber and paste" with primary 52px "Open Uber app" + external-link icon; Step 3 "Mark as sent" with secondary outlined 48px "Mark as sent". No helper paragraphs; the message preview is the only long text.
 - Sticky bottom quiet chip "9-day window" with small (i) icon. No typed amount box.
 
@@ -488,7 +488,7 @@ SCREEN 79: TOLL DISPUTE — SENT READ-OUT
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
 - Full-screen glass detail shell: 48×48px Back arrow at left (to Tolls to dispute); title "Dispute this toll with Uber" 24px ExtraBold; no bottom nav.
 - Mint success rail: 64px mint ring with check, title "Sent" 24px ExtraBold, chip "Waiting on Uber" with paper-plane; small (i) icon. No sentence.
-- Recovery read-out panel: "Spanish Town" 22px ExtraBold with plate chip "5179KZ"; "Thu 17 Dec 2026 · 7:15 AM"; "Toll J$350.00", "Uber paid back J$290.00", bold mint "Still owed J$60.00"; chip "Sent" (or "Waiting on Uber") and "Sent Fri 18 Dec 2026". No copy/open/mark buttons.
+- Recovery read-out panel: "Spanish Town" 22px ExtraBold with plate chip "5138KT"; "Thu 17 Dec 2026 · 7:15 AM"; "Toll J$350.00", "Uber paid back J$290.00", bold mint "Still owed J$60.00"; chip "Sent" (or "Waiting on Uber") and "Sent Fri 18 Dec 2026". No copy/open/mark buttons.
 - Sticky bottom: secondary outlined "Back to tolls" 52px. No helper paragraph.
 
 SCREEN 80: SETTINGS — SEAT CONTROLS

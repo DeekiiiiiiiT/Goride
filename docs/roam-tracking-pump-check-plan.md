@@ -103,7 +103,7 @@ The path is shown only for a fill's window (90 min, or one day), only to people 
 8. With the tracking server down, saved results still come back; unsaved ones show the error message.
 9. Screen: the GPS km tab lists "Car not at the pump" first, and "See on map" opens the in-app overlay with the station circle and the path.
 10. Screen: a car without a tracker shows no Tracker line in the Fuel log and doesn't appear in "Fills this week".
-11. Live: a real fill logged on 5404LK at a real station, with the phone tracker on, shows "At the pump". A fill logged for a station the car never visited shows "Car not at the pump".
+11. Live: a real fill logged on 5462LB at a real station, with the phone tracker on, shows "At the pump". A fill logged for a station the car never visited shows "Car not at the pump".
 
 ## Order
 

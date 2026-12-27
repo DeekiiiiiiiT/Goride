@@ -17,31 +17,31 @@ const v3 = priceFuelWeekV3({
   commuteCompanyPct: 100,
   leftover: { mode: "percentage", driverPercent: 50, appliesTo: ["unattributedKm", "noOdometerFills"] },
 });
-for (const l of v3.lines) l.vehicleId = "5179KZ";
+for (const l of v3.lines) l.vehicleId = "5138KT";
 
-const kenny = {
-  driverId: "kenny",
-  vehicleId: "5179KZ",
+const keron = {
+  driverId: "keron",
+  vehicleId: "5138KT",
   driverShare: v3.driverShare,
   companyShare: v3.companyShare,
   metadata: { chargedBy: "fuel-chain-v3", fuelV3: v3 },
 };
 
 Deno.test("lines come only from v3-charged reports", () => {
-  assert(snapshotsChargedByV3([kenny]));
-  const old = { ...kenny, metadata: { fuelV3: v3, engineVersion: "fuel-chain-v2.2" } };
+  assert(snapshotsChargedByV3([keron]));
+  const old = { ...keron, metadata: { fuelV3: v3, engineVersion: "fuel-chain-v2.2" } };
   assert(!snapshotsChargedByV3([old]));
   assertEquals(buildFuelWeekLineRows([old]), []);
 });
 
 Deno.test("one line per car × kind of driving, adding up to the driver's charge to the cent", () => {
-  const rows = buildFuelWeekLineRows([kenny]);
+  const rows = buildFuelWeekLineRows([keron]);
   assertEquals(rows.map((r) => r.purpose), ["uber_trips", "to_pickups", "commute", "unexplained_km", "no_odometer_fills"]);
-  assertEquals(rows.reduce((s, r) => s + r.driver_amount_minor, 0), Math.round(kenny.driverShare * 100));
-  assertEquals(rows.reduce((s, r) => s + r.company_amount_minor, 0), Math.round(kenny.companyShare * 100));
+  assertEquals(rows.reduce((s, r) => s + r.driver_amount_minor, 0), Math.round(keron.driverShare * 100));
+  assertEquals(rows.reduce((s, r) => s + r.company_amount_minor, 0), Math.round(keron.companyShare * 100));
   for (const r of rows) {
-    assertEquals(r.driver_id, "kenny");
-    assertEquals(r.vehicle_id, "5179KZ");
+    assertEquals(r.driver_id, "keron");
+    assertEquals(r.vehicle_id, "5138KT");
     assert(r.driver_amount_minor + r.company_amount_minor > 0);
   }
   const noOdo = rows.find((r) => r.purpose === "no_odometer_fills")!;
@@ -52,10 +52,10 @@ Deno.test("one line per car × kind of driving, adding up to the driver's charge
 });
 
 Deno.test("lines that don't match the driver's statement amount refuse the lock, naming the driver", () => {
-  const off = { ...kenny, driverShare: kenny.driverShare + 0.01 };
+  const off = { ...keron, driverShare: keron.driverShare + 0.01 };
   const err = assertThrows(() => buildFuelWeekLineRows([off]));
   assert(String((err as Error).message).startsWith("FUEL_LINES_MISMATCH"));
-  assertEquals((err as Error & { driverId?: string }).driverId, "kenny");
+  assertEquals((err as Error & { driverId?: string }).driverId, "keron");
 });
 
 const routes = Deno.readTextFileSync(new URL("./fuel_period_routes.ts", import.meta.url)).replace(/\r\n/g, "\n");

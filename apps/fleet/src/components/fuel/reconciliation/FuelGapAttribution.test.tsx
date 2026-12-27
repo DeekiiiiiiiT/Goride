@@ -11,7 +11,7 @@ describe('FuelGapAttribution', () => {
     render(
       <FuelGapAttribution
         vehicleId="v1"
-        plate="5179KZ"
+        plate="5138KT"
         misc={3625.06}
         weekStart="2026-09-14"
         weekEnd="2026-09-20"
@@ -49,7 +49,7 @@ describe('FuelGapAttribution', () => {
     );
 
     expect(screen.queryByText(/fill\(s\) missing odometer/i)).toBeNull();
-    expect(screen.getByText(/5179KZ/)).toBeTruthy();
+    expect(screen.getByText(/5138KT/)).toBeTruthy();
   });
 
   it('counts approved fills missing odometer', () => {

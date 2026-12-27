@@ -5,7 +5,7 @@ import { classifyStatementControl, KNOWN_FARE_DRIFT_WEEKS } from './statementCon
 
 /** Uber Fleet screenshots. The card must match these lines. */
 const OCT_12: StatementTripRollup = {
-  driverId: 'kenny',
+  driverId: 'keron',
   platform: 'Uber',
   totalEarnings: 53693.27,
   fare: 48517.41,
@@ -22,7 +22,7 @@ const OCT_12: StatementTripRollup = {
 };
 
 const OCT_5: StatementTripRollup = {
-  driverId: 'kenny',
+  driverId: 'keron',
   platform: 'Uber',
   totalEarnings: 81613.19,
   fare: 76784.71,
@@ -55,13 +55,13 @@ function doubledWeek(args: {
     {
       eventType: 'payout_cash',
       netAmount: args.cash,
-      driverId: 'kenny',
+      driverId: 'keron',
       metadata: { platform: 'Uber' },
     },
     {
       eventType: 'fare_earning',
       netAmount: args.cash,
-      driverId: 'kenny',
+      driverId: 'keron',
       paymentMethod: 'Cash',
       metadata: { cashCollected: args.cash, tripId: 'should-not-add' },
     },
@@ -96,13 +96,13 @@ function doubledWeek(args: {
     {
       eventType: 'statement_line',
       netAmount: args.tollStatement,
-      driverId: 'kenny',
+      driverId: 'keron',
       metadata: { lineCode: 'REFUNDS_TOLL' },
     },
     {
       eventType: 'promotion',
       netAmount: 171.34,
-      driverId: 'kenny',
+      driverId: 'keron',
       metadata: { source: 'payments_driver' },
     },
   );
@@ -110,7 +110,7 @@ function doubledWeek(args: {
     events.push({
       eventType: 'fare_earning',
       netAmount: 1,
-      driverId: 'kenny',
+      driverId: 'keron',
       metadata: {},
     });
   }
@@ -286,7 +286,7 @@ describe('Uber statement golden weeks', () => {
       periodEnd: '2026-10-18',
       scope: 'driver',
       driverIds: ['73e5b1dc-roam', '52ff47da-uber'],
-      driverName: 'Kenny',
+      driverName: 'Keron',
       rollup: { ...OCT_12, driverId: '73e5b1dc-roam' },
       events: [
         {
@@ -306,7 +306,7 @@ describe('Uber statement golden weeks', () => {
     expect(card.cashCollected).toBe(22470.65);
     expect(card.cashSource).toBe('payout_cash');
     expect(card.tieState).toBe('ties');
-    expect(card.driverName).toBe('Kenny');
+    expect(card.driverName).toBe('Keron');
   });
 
   it('ignores an organisation id that has no bank role', () => {

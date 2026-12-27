@@ -8,7 +8,7 @@ ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO places.place (id, place_type, name, brand_id, lat, lng, status, pin_state, geofence_m)
 VALUES
-  -- A verified station 252 m from the fill spot (Kenny's case: outside its 150 m fence).
+  -- A verified station 252 m from the fill spot (Keron's case: outside its 150 m fence).
   ('sc-buds', 'gas_station', 'SC Buds', '5c000000-0000-4000-8000-000000000001', 17.9474, -77.0712, 'verified', 'confirmed', 150),
   -- A pending station with no brand and an unchecked pin.
   ('sc-total', 'gas_station', 'SC Total', null, 17.9800, -77.1000, 'pending', 'unchecked', 150);

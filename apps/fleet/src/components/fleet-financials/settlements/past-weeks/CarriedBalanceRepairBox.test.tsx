@@ -8,10 +8,10 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { CarriedBalanceRepairBox, type CarriedBalancePreview } from './CarriedBalanceRepairBox';
 
-const DRIVER_ID = 'kenny-id';
-const DRIVER_NAME = 'Kenny Gregory Rattray';
+const DRIVER_ID = 'keron-id';
+const DRIVER_NAME = 'Keron Gabriel Rowland';
 
-const kennyPreview = (): CarriedBalancePreview => ({
+const keronPreview = (): CarriedBalancePreview => ({
   lines: [
     {
       sourceWeek: '2026-02-02',
@@ -70,12 +70,12 @@ afterEach(() => {
   carriedMock.mockReset();
 });
 
-describe('CarriedBalanceRepairBox (Kenny preview)', () => {
+describe('CarriedBalanceRepairBox (Keron preview)', () => {
   it('shows owes copy and four lines', () => {
     render(
       <CarriedBalanceRepairBox
         driverName={DRIVER_NAME}
-        preview={kennyPreview()}
+        preview={keronPreview()}
         busy={false}
         applyError={null}
         onApply={vi.fn()}
@@ -83,7 +83,7 @@ describe('CarriedBalanceRepairBox (Kenny preview)', () => {
     );
     expect(screen.getByText(/Some old weeks were moved to the week of 19 Oct/)).toBeTruthy();
     expect(screen.getByText(/Closed weeks put back to their signed amount: 8/)).toBeTruthy();
-    expect(screen.getByText(/Kenny Gregory Rattray owes J\$1,623.90/)).toBeTruthy();
+    expect(screen.getByText(/Keron Gabriel Rowland owes J\$1,623.90/)).toBeTruthy();
     expect(screen.getByText(/Fleet owes J\$53,697.75/)).toBeTruthy();
   });
 
@@ -93,7 +93,7 @@ describe('CarriedBalanceRepairBox (Kenny preview)', () => {
     render(
       <CarriedBalanceRepairBox
         driverName={DRIVER_NAME}
-        preview={kennyPreview()}
+        preview={keronPreview()}
         busy={false}
         applyError={null}
         onApply={onApply}
@@ -119,7 +119,7 @@ describe('CarriedBalanceRepairBox (Kenny preview)', () => {
 
 describe('PastWeeksBanner carried apply flow', () => {
   function Harness() {
-    const [preview, setPreview] = useState<CarriedBalancePreview>(kennyPreview());
+    const [preview, setPreview] = useState<CarriedBalancePreview>(keronPreview());
     const [busy, setBusy] = useState(false);
     const [err, setErr] = useState<string | null>(null);
 
@@ -157,7 +157,7 @@ describe('PastWeeksBanner carried apply flow', () => {
   });
 
   it('loads preview from API on the banner when driver is set', async () => {
-    carriedMock.mockResolvedValue(kennyPreview());
+    carriedMock.mockResolvedValue(keronPreview());
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={qc}>
@@ -170,7 +170,7 @@ describe('PastWeeksBanner carried apply flow', () => {
     );
     // It opens over the page from the header's alert button.
     await userEvent.click(await screen.findByTestId('page-alert'));
-    expect(await screen.findByText(/Kenny Gregory Rattray owes J\$1,623.90/)).toBeTruthy();
+    expect(await screen.findByText(/Keron Gabriel Rowland owes J\$1,623.90/)).toBeTruthy();
     expect(carriedMock).toHaveBeenCalledWith({ confirm: false, driverId: DRIVER_ID });
   });
 });

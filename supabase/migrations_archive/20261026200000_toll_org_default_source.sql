@@ -13,7 +13,7 @@ ALTER TABLE fleet.toll_ledger
 COMMENT ON COLUMN fleet.toll_ledger.service_line_source IS
   'How service_line was resolved: program|explicit|trip|vehicle|driver|unattributed|org (tag top-ups)|org_default (single-line fleet fallback). explicit is sticky.';
 
--- Kenny Sep 11 personal toll: typed source was org, payload still said unattributed.
+-- Keron Sep 11 personal toll: typed source was org, payload still said unattributed.
 -- Amount, claim, and charge stay as they are.
 UPDATE fleet.toll_ledger
 SET

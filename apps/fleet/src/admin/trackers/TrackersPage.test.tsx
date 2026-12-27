@@ -27,8 +27,8 @@ const DATA: TrackersRead = {
     { trackerId: '864636060398211', name: '7731KX box', kind: 'hardware', vehicleId: '7731KX', orgId: 'o2', company: 'Kingston Rides Ltd', plate: '7731KX', car: 'Nissan Note 2017', state: 'offline', lastReportAt: ago(60 * 80) },
     { trackerId: '352093081234567', name: '2210LM box', kind: 'hardware', vehicleId: '2210LM', orgId: 'o2', company: 'Kingston Rides Ltd', plate: '2210LM', car: 'Toyota Axio 2016', state: 'not_connected', lastReportAt: null },
     { trackerId: '864636060455102', name: 'Spare box 1', kind: 'hardware', vehicleId: null, orgId: null, company: null, plate: null, car: null, state: 'online', lastReportAt: ago(1) },
-    { trackerId: '864636060412875', name: '5179KZ box', kind: 'hardware', vehicleId: '5179KZ', orgId: 'o1', company: 'Deeki T Fleet', plate: '5179KZ', car: 'Toyota Roomy 2019', state: 'last_seen', lastReportAt: ago(180) },
-    { trackerId: '60918244', name: 'Test phone', kind: 'phone', vehicleId: '5404LK', orgId: 'o1', company: 'Deeki T Fleet', plate: '5404LK', car: 'Toyota C-HR 2019', state: 'online', lastReportAt: ago(2) },
+    { trackerId: '864636060412875', name: '5138KT box', kind: 'hardware', vehicleId: '5138KT', orgId: 'o1', company: 'Deeki T Fleet', plate: '5138KT', car: 'Toyota Roomy 2019', state: 'last_seen', lastReportAt: ago(180) },
+    { trackerId: '60918244', name: 'Test phone', kind: 'phone', vehicleId: '5462LB', orgId: 'o1', company: 'Deeki T Fleet', plate: '5462LB', car: 'Toyota C-HR 2019', state: 'online', lastReportAt: ago(2) },
   ],
 };
 
@@ -39,7 +39,7 @@ beforeEach(() => {
     { id: 'o1', name: 'Deeki T Fleet' },
     { id: 'o2', name: 'Kingston Rides Ltd' },
   ]);
-  svc.fetchFreeVehicles.mockResolvedValue([{ vehicleId: '1505LM', plate: '1505LM', make: 'Honda', model: 'Fit', year: 2018 }]);
+  svc.fetchFreeVehicles.mockResolvedValue([{ vehicleId: '1482PA', plate: '1482PA', make: 'Honda', model: 'Fit', year: 2018 }]);
 });
 afterEach(cleanup);
 
@@ -86,24 +86,24 @@ describe('Trackers page', () => {
     await waitFor(() => expect(screen.getByText('864636060412875')).toBeTruthy());
     fireEvent.click(within(rowOf('864636060412875')).getByRole('button', { name: 'Move to another car' }));
     const dialog = await screen.findByRole('dialog');
-    await waitFor(() => expect(within(dialog).getByRole('option', { name: '1505LM · Honda Fit 2018' })).toBeTruthy());
+    await waitFor(() => expect(within(dialog).getByRole('option', { name: '1482PA · Honda Fit 2018' })).toBeTruthy());
     expect(svc.fetchFreeVehicles).toHaveBeenCalledWith('t', 'o1');
-    expect(within(dialog).getByText(/5179KZ keeps its past trips/)).toBeTruthy();
+    expect(within(dialog).getByText(/5138KT keeps its past trips/)).toBeTruthy();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Move tracker' }));
-    await waitFor(() => expect(svc.moveTracker).toHaveBeenCalledWith('t', '864636060412875', '1505LM'));
+    await waitFor(() => expect(svc.moveTracker).toHaveBeenCalledWith('t', '864636060412875', '1482PA'));
   });
 
   it('Add shows the server error inside the overlay', async () => {
-    svc.addTracker.mockRejectedValue(new Error('This tracker is already on 5179KZ (Deeki T Fleet).'));
+    svc.addTracker.mockRejectedValue(new Error('This tracker is already on 5138KT (Deeki T Fleet).'));
     render(<TrackersPage accessToken="t" />);
     await waitFor(() => expect(screen.getByText('60918244')).toBeTruthy());
     fireEvent.click(screen.getByRole('button', { name: 'Add tracker' }));
     const dialog = await screen.findByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText('Tracker ID'), { target: { value: '864636060412875' } });
-    await waitFor(() => expect(within(dialog).getByRole('option', { name: '1505LM · Honda Fit 2018' })).toBeTruthy());
+    await waitFor(() => expect(within(dialog).getByRole('option', { name: '1482PA · Honda Fit 2018' })).toBeTruthy());
     expect(within(dialog).getByText('track.roamfleet.co')).toBeTruthy();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add tracker' }));
-    await waitFor(() => expect(within(dialog).getByRole('alert').textContent).toContain('already on 5179KZ'));
+    await waitFor(() => expect(within(dialog).getByRole('alert').textContent).toContain('already on 5138KT'));
   });
 
   it('tracking server down: banner, Add and Move off; error state offers Try again', async () => {
@@ -149,10 +149,10 @@ describe('Trackers page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add tracker' }));
     const dialog = await screen.findByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText('Tracker ID'), { target: { value: '864636060499999' } });
-    await waitFor(() => expect(within(dialog).getByRole('option', { name: '1505LM · Honda Fit 2018' })).toBeTruthy());
+    await waitFor(() => expect(within(dialog).getByRole('option', { name: '1482PA · Honda Fit 2018' })).toBeTruthy());
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add tracker' }));
     await waitFor(() =>
-      expect(svc.addTracker).toHaveBeenCalledWith('t', { trackerId: '864636060499999', name: '1505LM', kind: 'hardware', vehicleId: '1505LM' }),
+      expect(svc.addTracker).toHaveBeenCalledWith('t', { trackerId: '864636060499999', name: '1482PA', kind: 'hardware', vehicleId: '1482PA' }),
     );
   });
 });

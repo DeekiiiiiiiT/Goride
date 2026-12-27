@@ -23,7 +23,7 @@ APP FRAME — THE SAME IN EVERY FILE:
 - Every picture spot is a plain light-grey #e7ecea rounded box with a centred outline icon, never a photo. No people, no faces, no hands, no car photos and no other logos anywhere. The only mark is the Roam Driver flowing "R" road ribbon.
 - Shared status look: every chip is fully rounded with an icon and words. Emerald/mint = done or active; warm amber = waiting; soft red = needs a look or error. Colour never carries the meaning alone.
 
-Sample driver for every file: Andre Campbell, Island Movers; 2019 Toyota Roomy, Silver, plate 5179KZ, 200,412 km. Today is Friday 18 December 2026. This work week is Monday 14 to Sunday 20 December 2026. Phone +1 876 555 0142; email andre.campbell@gmail.com. Money always uses J$, with thousands separators and two decimals. Dates are plain: "Friday 18 December 2026".
+Sample driver for every file: Andre Campbell, Island Movers; 2019 Toyota Roomy, Silver, plate 5138KT, 200,412 km. Today is Friday 18 December 2026. This work week is Monday 14 to Sunday 20 December 2026. Phone +1 876 555 0142; email andre.campbell@gmail.com. Money always uses J$, with thousands separators and two decimals. Dates are plain: "Friday 18 December 2026".
 
 
 BRAND IDENTITY:
@@ -100,7 +100,7 @@ SCREEN 1: TOLLS TO DISPUTE — RECOVERY READ-OUT
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
 - Glass app frame; Back to Home at left; title "Tolls to dispute" 24px ExtraBold; bottom bar Home selected.
 - Recovery gauge panel: 240° arc filled 43% behind "J$210.00" 34px ExtraBold and label "To recover"; chip "2 tolls" with road-sign icon; right read-out "J$80.00 sent" with paper-plane. No subtitle or paragraph.
-- Section "Ready to send" 18px Bold. Two glass toll recovery cards, 12px apart, 20px padding: road-sign glass icon tile left; place 18px ExtraBold; plate chip "5179KZ"; right tabular "J$60.00" / "J$150.00"; chip "7 days left" / "9 days left" with clock; small deadline label "By Fri 25 Dec 2026" / "By Sun 27 Dec 2026". Tapping opens the recovery console.
+- Section "Ready to send" 18px Bold. Two glass toll recovery cards, 12px apart, 20px padding: road-sign glass icon tile left; place 18px ExtraBold; plate chip "5138KT"; right tabular "J$60.00" / "J$150.00"; chip "7 days left" / "9 days left" with clock; small deadline label "By Fri 25 Dec 2026" / "By Sun 27 Dec 2026". Tapping opens the recovery console.
   1. "Spanish Town" — "J$60.00 still owed" — "7 days left".
   2. "Portmore" — "J$150.00 still owed" — "9 days left".
 - Section "Sent and waiting on Uber" 18px Bold. One compact glass row: "Caymanas" — "J$80.00" — chip "Sent" with paper-plane. No helper. No delete.
@@ -108,7 +108,7 @@ Same Roam Driver phone frame, colours, cards and style as the earlier screens in
 SCREEN 2: DISPUTE THIS TOLL WITH UBER — RECOVERY CONSOLE
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
 - Full-screen glass detail shell: 48×48px Back to Tolls to dispute; title "Dispute this toll with Uber" 24px ExtraBold; no bottom nav.
-- Recovery gauge panel: "Spanish Town" 22px ExtraBold with plate chip "5179KZ"; date read-out "Thu 17 Dec 2026 · 7:15 AM"; three rows "Toll J$350.00", "Uber paid back J$290.00", bold mint "Still owed J$60.00" 22px ExtraBold; chip "7 days left"; deadline label "By Fri 25 Dec 2026".
+- Recovery gauge panel: "Spanish Town" 22px ExtraBold with plate chip "5138KT"; date read-out "Thu 17 Dec 2026 · 7:15 AM"; three rows "Toll J$350.00", "Uber paid back J$290.00", bold mint "Still owed J$60.00" 22px ExtraBold; chip "7 days left"; deadline label "By Fri 25 Dec 2026".
 - Three numbered glass action rails, 32px step circles, titles 17px Bold: Step 1 "Copy message" with a glass message preview reading "Hi Uber, please check the toll on my trip on Thursday 17 December 2026 from Half Way Tree to Spanish Town. The toll was J$350.00 and you paid back J$290.00. J$60.00 is still owed. Please review this trip." and secondary 48px "Copy message" (copied state swaps to a mint check chip "Message copied" + quiet "Copy again"); Step 2 "Open Uber and paste" with primary 52px "Open Uber app" + external-link icon; Step 3 "Mark as sent" with secondary outlined 48px "Mark as sent". No helper paragraphs; the message preview is the only long text.
 - Sticky bottom quiet chip "9-day window" with small (i) icon. No typed amount box.
 
@@ -124,7 +124,7 @@ SCREEN 4: TOLL DISPUTE — SENT READ-OUT
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
 - Full-screen glass detail shell: 48×48px Back arrow at left (to Tolls to dispute); title "Dispute this toll with Uber" 24px ExtraBold; no bottom nav.
 - Mint success rail: 64px mint ring with check, title "Sent" 24px ExtraBold, chip "Waiting on Uber" with paper-plane; small (i) icon. No sentence.
-- Recovery read-out panel: "Spanish Town" 22px ExtraBold with plate chip "5179KZ"; "Thu 17 Dec 2026 · 7:15 AM"; "Toll J$350.00", "Uber paid back J$290.00", bold mint "Still owed J$60.00"; chip "Sent" (or "Waiting on Uber") and "Sent Fri 18 Dec 2026". No copy/open/mark buttons.
+- Recovery read-out panel: "Spanish Town" 22px ExtraBold with plate chip "5138KT"; "Thu 17 Dec 2026 · 7:15 AM"; "Toll J$350.00", "Uber paid back J$290.00", bold mint "Still owed J$60.00"; chip "Sent" (or "Waiting on Uber") and "Sent Fri 18 Dec 2026". No copy/open/mark buttons.
 - Sticky bottom: secondary outlined "Back to tolls" 52px. No helper paragraph.
 
 ==================== FOR CLAUDE — DO NOT PASTE ====================

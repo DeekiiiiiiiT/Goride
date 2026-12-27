@@ -50,12 +50,12 @@ describe("VehicleColorRow", () => {
   it("Change colour saves the new colour and passes the new picture status up", async () => {
     setVehicleColor.mockResolvedValueOnce({ status: "queued", url: null });
     const onUpdated = vi.fn();
-    render(<VehicleColorRow vehicle={{ id: "5179KZ", colorStandard: "grey" } as never} onUpdated={onUpdated} />);
+    render(<VehicleColorRow vehicle={{ id: "5138KT", colorStandard: "grey" } as never} onUpdated={onUpdated} />);
     expect(screen.getByText("Grey")).toBeTruthy();
     fireEvent.click(screen.getByText("Change colour"));
     fireEvent.click(screen.getByRole("option", { name: /^White$/ }));
     fireEvent.click(screen.getByText("Save"));
-    await waitFor(() => expect(setVehicleColor).toHaveBeenCalledWith("5179KZ", "white"));
+    await waitFor(() => expect(setVehicleColor).toHaveBeenCalledWith("5138KT", "white"));
     await waitFor(() =>
       expect(onUpdated).toHaveBeenCalledWith(expect.objectContaining({ colorStandard: "white", picture: { status: "queued", url: null } })),
     );
@@ -71,13 +71,13 @@ describe("VehiclePicture refresh while being made", () => {
     vi.useFakeTimers();
     getVehiclePicture.mockResolvedValueOnce({ status: "generating", url: null })
       .mockResolvedValueOnce({ status: "ready", url: "https://media.roamfleet.co/b.jpg" });
-    render(<VehiclePicture picture={{ status: "queued", url: null }} vehicleId="5404LK" slot="detail" />);
+    render(<VehiclePicture picture={{ status: "queued", url: null }} vehicleId="5462LB" slot="detail" />);
     expect(screen.getByText("Picture coming")).toBeTruthy();
     await vi.advanceTimersByTimeAsync(5_000);
     await vi.advanceTimersByTimeAsync(5_000);
     vi.useRealTimers();
     await waitFor(() => expect(screen.getByAltText("Studio picture of this car")).toBeTruthy());
-    expect(getVehiclePicture).toHaveBeenCalledWith("5404LK");
+    expect(getVehiclePicture).toHaveBeenCalledWith("5462LB");
   });
   it("does not poll without a vehicle id or once ready", async () => {
     getVehiclePicture.mockClear();
