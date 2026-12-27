@@ -29,6 +29,7 @@ export function attachBoundaryAdminRoutes(admin: Hono) {
     let query = geoDb()
       .from("boundaries")
       .select("admin_level, pcode, parent_pcode, name, slug, center_lat, center_lng")
+      .lt("admin_level", 4)
       .eq("status", "active")
       .order("admin_level", { ascending: true })
       .order("name", { ascending: true })

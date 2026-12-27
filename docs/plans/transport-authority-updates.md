@@ -252,3 +252,33 @@ Checked against the code and the notices. All 16 points were right except one pa
 - **Changed as advised:** owner check on the server; a separate record for fares asked at the stand; odd single prices pulled out; health told how each check really ended; reading by bands; one PDF per run; paging; no settings table; a much simpler page; more tests; retries with waits; 12-month clean-up; four facts corrected in §2.
 - **Done differently, M1:** the advice was to stop **Publish** from putting fares live. Then a route could never go live the first time, and staff fares would have no way out. Instead, a future price never sits on the route before its day, so Publish can't release it, and an official approval touches one way only.
 - **Done differently, M4:** the advice was a fixed 30% limit. A real 35% rise everywhere would then put every route on the "look at this one" list. Comparing each price with the rest of its notice catches Padmore and lets a normal rise through.
+
+## The missing places (27 Dec 2026)
+
+558 names on the Authority's lists weren't on our town list. `20261227201443_plug_small_places.sql` settles 356 of them:
+
+- **235 new small places** (housing schemes, districts, malls). A small place is level 4 in `geo.boundaries`: a name and one point inside one of the 775 communities, with no border. Roam Plug's search and Go, Pin a stand, uploaded files and this check read levels 3 and 4. Stations, borders and the map pages read 0 to 3.
+- **The rest are other spellings** of towns we have ("Cross Road", "Savanna La Mar"), kept per parish in `geo.town_name`.
+- **Where the points come from:** OpenStreetMap, 27 Dec 2026. Each was checked against the distance printed in the notices: 196 agree, 39 have no distance to check. Any that didn't fit were left out.
+- **Two routes moved:** Prospect to Linstead and Orange Hill to Browns Town were on a place of the same name in another parish.
+
+**After it:** about 560 new routes to add instead of 124, about 333 with a price, 37 of them from Spanish Town.
+
+**Left for the owner**
+
+1. Done: "Kingston" alone (54 trips) means Downtown, the owner's choice on 27 Dec. It can be changed later.
+2. Springfield to Montego Bay (16 km) and Pleasant Hill to Port Antonio (4 km) are on the wrong Springfield and Pleasant Hill. Keep them unpublished.
+3. 201 places we couldn't find, or found in two spots. They stay under **Places to add**:
+   - St. Catherine (49): Polly Ground, Bannister, Giblatore, Kentish, Mount View Estate, Avairy, Avon Park, Banbury, Bayside, Bellfield, Bois Content, Bungo Town, Cherry, Claremont, Content, Crescent District, Cromarty Grove, Dam Head, Dover, Frazers Content, Grant Land, Hommily, Innswood Village, Jew Pen, Jews Pen, John Crow Spring, Mandela Highway, Marlie Hill, Moreland, Mount Pleasant, Mount Rosser, New Causeway Fishing Village, New Works, Nutshell, Orangefield, Pusey, Queens Hill (Old Works), Red Ground, Seville Meadows 1, Seville Meadows 2, Seville Meadows 3 (Spanish Village), Simon/kensington Village, St. John's Heights, Tredegar Park, Vineyards, Waterloo Gardens, West Queens Park, White House, York Street
+   - Clarendon (28): Spalding Hill, Mocho, Victoria, Allison, Banks, Belcarres, Blackwoods, Comfort Village, Ebony Park, Folly, Glenwood, Kemps Hill, Kennedy Grove, Leicesterfield, Long Look, Longsville, Malton, Mitchells Hill, Mizpah, Mount Providence, New Ground, Sedge Pond, Sevens Heights, Simon, Springfield, Stewarton, Sunberry, Wildcane
+   - Hanover (4): Bamboo, Claremont, Haughton Court, Saint Simon
+   - Kingston and St. Andrew (7): White Hall, Free Town, Mahoney District, Nine Miles, Padmore, Tavern/ Kintyre, Unit
+   - Manchester (22): Mizpah, Allison, Bath, Caenwood, Cheapside, Farm, Grove Place (bottom), Heathfield, Land Settlement, Malton, Mannings Field, Morelands, Morningside, Mount Prospect, Nomprel, Over River, Providence, Resource, Shirehampton, Spalding Hill, Three Chain Road, Warwick
+   - Portland (6): Drapers Heights, Flat Grass, Industry, Rio Grande Valley, Scotts Run, Shantamee
+   - St. Ann (23): Lewis, Camperdown, Clapham, Farm Town, Grants Bailey, Grants Mountain, Muir House, Bamboo Walk, Coultart Grove, Days Mountain, Dressikie, Dunnsville, Hermitage, Irons Mountain, Mile End, Petersfield, Race Course, Retirement, Rising Sun, Three Hills, Tryall Heights, Valley Bush, Wellington
+   - St. Elizabeth (22): Burnt Ground, New Holland, Barton, Bartons, Brinkley, Buena Vista, Fort Charles, Fyffes Pen, Genus, Happy Grove, Lower Works, Marlborough, Morningside, Northampton, Northhampton, Park Mountain, Rock Hall, Rocky Hill, Round Hill, Russell Hill, Scholefield, Vineyards
+   - St. James (18): Bouge, Cambridge Meadows, Chatham, Clock, Estuary, Guilsbro, Gutters, Hendon, Hendon Norwood, Lethe, Meadows Of Irwin, Melbourne, Montpelier (hanover), Moore Park, Sign, Spring Mount, Sunvalley, The Estuary (Lagoon Circle)
+   - St. Mary (11): Cox Piece, John Crow Spring, Marlborough, Oxford, Rose Hill, Stewart Town, Stewart Town (big Gate), Tryall Heights, Wakefield, Windsor Castle, Zion Hill
+   - St. Thomas (4): Ness Castle, Pomfret, Richmond, Swamp Road
+   - Trelawny (3): Coral Spring Village, Davis Pen, Zion
+   - Westmoreland (4): Chichester, Gordon, Grove, Shrewsbury Logwood

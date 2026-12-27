@@ -3408,7 +3408,7 @@ app.post("/internal/geo/reconcile", async (c) => {
       { db: { schema: "geo" } },
     );
     const db = getServiceSupabase();
-    const { data: places } = await geo.from("boundaries").select("pcode, admin_level, current_version_id");
+    const { data: places } = await geo.from("boundaries").select("pcode, admin_level, current_version_id").lt("admin_level", 4);
     const currentByPcode = new Map(
       (places ?? []).map((place) => [String(place.pcode), String(place.current_version_id || "")]),
     );
