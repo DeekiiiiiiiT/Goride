@@ -1,4 +1,5 @@
 import { Hono } from "npm:hono@4.3.11";
+import { driverFuelRows } from "./driver_fuel_list.ts";
 import type { Context } from "npm:hono@4.3.11";
 import { releaseBankLinks } from "./bank_line_release.ts";
 import {
@@ -2756,8 +2757,10 @@ app.get(`${BASE_PATH}/fuel-entries`, async (c) => {
 
     const entries = res.data as Record<string, unknown>[];
     const scoped = filterByOrg(entries, c, { endpoint: "/fuel-entries" });
-    const narrowed = narrowPlatformOrg(scoped, c);
-    const total = res.count ?? narrowed.length;
+    const everyRow = narrowPlatformOrg(scoped, c);
+    const reader = c.get("rbacUser") as RbacUser | undefined;
+    const narrowed = reader?.resolvedRole === "driver" || reader?.rawRole === "driver" ? driverFuelRows(everyRow) : everyRow;
+    const total = (res.count ?? everyRow.length) - (everyRow.length - narrowed.length);
 
     c.header("X-Total-Count", String(total));
     // V-01: default bare array for legacy consumers; opt-in envelope via ?shape=envelope
