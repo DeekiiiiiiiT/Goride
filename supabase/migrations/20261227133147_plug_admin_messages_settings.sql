@@ -267,31 +267,20 @@ create function explorer.messages_due() returns boolean language sql stable secu
   select exists (select 1 from explorer.message m where m.status = 'sending' and (not exists (select 1 from explorer.message_send s where s.message_id = m.id and s.state in ('waiting', 'sending'))
     or exists (select 1 from explorer.message_send s where s.message_id = m.id and ((s.state = 'waiting' and s.next_try_at <= now()) or (s.state = 'sending' and s.taken_until < now())))));
 $$;
-do $do$
-declare
-  v_base text := case
-    when (select system_identifier from pg_catalog.pg_control_system()) = 7630662454903312404
-      then 'https://csfllzzastacofsvcdsc.supabase.co'
-    else 'http://kong:8000'
-  end;
-begin
-  execute replace($fn$
-create function private.invoke_plug_messages() returns bigint language plpgsql security definer set search_path = '' as $f$
+create function private.invoke_plug_messages() returns bigint language plpgsql security definer set search_path = '' as $$
 declare secret text; req_id bigint;
 begin
   if not explorer.messages_due() then return null; end if;
   select value into secret from private.fleet_ops_secrets where name = 'fleet_cron_secret';
   if secret is null or length(secret) < 8 then raise exception 'fleet_cron_secret missing'; end if;
   select net.http_post(
-    url := '__BASE__/functions/v1/explorer/jobs/messages',
+    url := 'https://csfllzzastacofsvcdsc.supabase.co/functions/v1/explorer/jobs/messages',
     headers := jsonb_build_object('Content-Type', 'application/json', 'X-Fleet-Cron-Secret', secret),
     body := '{}'::jsonb,
     timeout_milliseconds := 90000
   ) into req_id;
   return req_id;
-end $f$;
-$fn$, '__BASE__', v_base);
-end $do$;
+end $$;
 revoke all on function private.invoke_plug_messages() from public, anon, authenticated, service_role;
 select cron.schedule('plug-messages', '* * * * *', 'select private.invoke_plug_messages()');
 -- The list of who goes after 30 days. The totals stay on the message.
