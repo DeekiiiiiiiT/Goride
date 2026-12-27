@@ -613,17 +613,18 @@ export function createApp(deps: Deps) {
   app.use("/admin/*", async (c, next) => {
     const role = await call<string | null>("roam_role", { p_actor: c.get("me").id });
     if (!role) throw new Refused(403, { code: "not_roam_staff", message: "This page is for Roam staff." });
-    if (jwtAssuranceLevel(c.get("auth")) !== "aal2") throw new Refused(403, { code: "mfa_required", message: "Enter your 6-digit code first." });
-    if (c.req.method !== "GET" && role === "platform_analyst") throw new Refused(403, { code: "not_allowed", message: "Analysts can look, but not change anything." });
+    if (jwtAssuranceLevel(c.get("auth")) !== "aal2") throw new Refused(403, { code: "mfa_required", message: "Type the 6 numbers first." });
+    if (c.req.method !== "GET" && role === "platform_analyst") throw new Refused(403, { code: "not_allowed", message: "Viewers can look, but not change anything." });
     await next();
   });
   const after = (f: { afterName?: string; afterId?: string; limit?: number }) => ({ p_after_name: f.afterName ?? null, p_after_id: f.afterId ?? null, p_limit: f.limit ?? null });
 
   app.get("/admin/businesses", async (c) => {
     const f = readQuery(c, query.adminBusinesses);
-    return c.json(await call("admin_businesses", { p_actor: c.get("me").id, p_status: f.status ?? null, p_query: f.q ?? null, ...after(f) }));
+    return c.json(await call("admin_businesses", { p_actor: c.get("me").id, p_status: f.status ?? null, p_query: f.q ?? null, p_parish: f.parish ?? null, ...after(f) }));
   });
   app.get("/admin/businesses/:business", async (c) => c.json(await call("admin_business", who(c))));
+  app.get("/admin/businesses/:business/photo-counts", async (c) => c.json(await call("admin_photo_counts", who(c))));
   for (const what of ["approve", "suspend", "reopen"] as const) {
     app.post(`/admin/businesses/:business/${what}`, async (c) => {
       const b = what === "approve" ? await readBody(c, body.none) : await readBody(c, body.roamReason);

@@ -37,6 +37,7 @@ import { NOT_YOURS, ownVehicle, removeVehicle, splitVehicles } from "./garage_ve
 import { isId, registerMyVehicle, type Tell, tellService } from "./my_vehicle.ts";
 import { registerMyAccount } from "./my_account.ts";
 import { registerHolds } from "./holds.ts";
+import { registerPlugAdmin } from "./plug_admin.ts";
 import { pushToPlug } from "../_shared/plugPush.ts";
 import { plugReader } from "./vehicle_papers.ts";
 import { buildProductionDocumentReadDeps } from "../_fleet-server/vehicle_document_read_runtime.ts";
@@ -728,6 +729,7 @@ registerMyVehicle(app, {
 });
 registerMyAccount(app, { admin, who: requireExplorer, takeBackPin });
 registerHolds(app, { admin, who: requireExplorer, allowed: allow, hit: hitLimit, profile: ensureProfile });
+registerPlugAdmin(app, { admin, who: userFrom, sendMail, appUrl: Deno.env.get("PLUG_ADMIN_URL")?.trim() });
 
 app.get("/me/export", async (c) => {
   try {
