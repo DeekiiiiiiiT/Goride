@@ -52,7 +52,7 @@ export function useSavedWorkOrder(vehicleId?: string | null): SavedBlock<{ workO
   });
 }
 
-/** The car's service card (do-not-drive, what's due) on My car kit. */
+/** The car's service card (do-not-drive) on My car kit. */
 export function useSavedCarService(vehicleId?: string | null): SavedBlock<{ service: DriverCarService | null }> {
   return useSavedBlock<{ service: DriverCarService | null }>({
     screen: 'car-service',

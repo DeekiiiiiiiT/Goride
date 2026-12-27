@@ -46,12 +46,11 @@ export function CarKitPage({
     if (flow.kit?.vehicleId) void saveKitList(flow.kit);
   }, [flow.kit]);
   const [activeReport, setActiveReport] = useState<DriverReportRow | null>(null);
-  // Maintenance step 13: the car's service state (do-not-drive, what's due) and the Report a problem sheet.
+  // Maintenance step 13: the car's service state (do-not-drive) and the Report a problem sheet.
   // Driver offline L4: the service card, the work order and the papers each keep a saved copy.
   const offline = useSignalStatus() === 'offline';
   const serviceBlock = useSavedCarService(vehicleId);
   const service = serviceBlock.data?.service ?? null;
-  const serviceLoading = serviceBlock.state === 'loading';
   const [reportOpen, setReportOpen] = useState(false);
   // Scan service papers (D1–D5).
   const [papersView, setPapersView] = useState<null | 'scan' | 'mine' | 'wo' | 'wo-quote' | 'wo-final'>(null);
@@ -334,8 +333,8 @@ export function CarKitPage({
         ) : (
           <CarServiceSection
             service={service}
-            loading={serviceLoading}
-            unknown={!hasFigures(serviceBlock)}
+            loading={serviceBlock.state === 'loading' || woBlock.state === 'loading'}
+            unknown={!hasFigures(serviceBlock) || !hasFigures(woBlock)}
             fleetSupportPhone={flow.kit?.fleetSupportPhone}
             onScanPapers={() => setPapersView('scan')}
             onOpenPapers={() => setPapersView('mine')}

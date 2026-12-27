@@ -31,9 +31,11 @@ type Props = {
   startTripSlot?: React.ReactNode;
   /** Fleet-only: the gas card and toll tag balances, right under the gauges. */
   balancesSlot?: React.ReactNode;
+  /** Fleet-only: money still to pay, floating over the page. */
+  bubble?: React.ReactNode;
 };
 
-export function DriverHomeDashboard({ tripFlowActive, startTripSlot, balancesSlot }: Props) {
+export function DriverHomeDashboard({ tripFlowActive, startTripSlot, balancesSlot, bubble }: Props) {
   const [period, setPeriod] = useState<HomePeriod>('today');
   // L1 (plan G2-01): the saved copy shows at once; no spinner and no 0 when there is no signal.
   const earnings = useSavedEarnings(period, { screen: 'home-earnings', maxAgeMs: 48 * HOURS });
@@ -123,6 +125,8 @@ export function DriverHomeDashboard({ tripFlowActive, startTripSlot, balancesSlo
       </div>
 
       {startTripSlot}
+
+      {bubble}
     </Screen>
   );
 }

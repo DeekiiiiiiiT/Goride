@@ -78,22 +78,24 @@ for (const theme of ['light', 'dark'] as const) {
     }, theme);
     await openSettlement(driver);
     await driver.evaluate((t) => document.documentElement.classList.toggle('dark', t === 'dark'), theme);
-    await expect(driver.getByTestId('pay-all')).toHaveText(`Pay ${jd(owed)}`);
-    await expect(driver.getByTestId('pay-for')).toHaveText('For 14 – 20 Dec');
-    await driver.getByTestId('pay-all').scrollIntoViewIfNeeded();
+    await expect(driver.getByTestId('pay-card')).toHaveText(`Pay ${jd(owed)}`);
+    await expect(driver.getByTestId('pay-card'), 'one Pay, on its own week').toHaveCount(1);
+    await expect(card(driver).getByTestId('pay-card')).toBeVisible();
+    await driver.getByTestId('pay-card').scrollIntoViewIfNeeded();
     await shot(driver, `d1-${theme}`);
-    await driver.getByTestId('pay-all').click();
+    await driver.getByTestId('pay-card').click();
 
     const page = driver.getByTestId('pay-fleet');
     await expect(page.getByTestId('pay-total')).toHaveText(jd(owed));
-    await expect(page.getByTestId('pay-number')).toHaveText('0012 3448 21');
-    await expect(page).toContainText('Island Star Fleet Ltd');
-    await expect(page).toContainText('Sagicor Bank, Half Way Tree');
-    await expect(page).toContainText('Chequing');
+    await expect(page.getByTestId('pay-number')).toHaveText(NUMBER);
     await shot(driver, `d2-${theme}`);
-    await page.getByRole('button', { name: 'Copy account number' }).click();
-    await expect(driver.getByText('Account number copied').first()).toBeVisible();
-    expect(await driver.evaluate(() => navigator.clipboard.readText()), 'only the digits').toBe(NUMBER);
+    const code = (await page.getByRole('region', { name: 'Reference' }).locator('p').last().innerText()).trim();
+    for (const [label, value] of [['Name', 'Island Star Fleet Ltd'], ['Bank', 'Sagicor Bank'], ['Branch', 'Half Way Tree'], ['Account number', NUMBER], ['Type', 'Chequing'], ['Reference', code]]) {
+      if (label !== 'Reference') await expect(page.getByTestId('pay-account').locator('dl > div').filter({ hasText: label })).toContainText(value);
+      await page.getByRole('button', { name: `Copy ${label.toLowerCase()}`, exact: true }).click();
+      await expect(driver.getByText(`${label} copied`).first()).toBeVisible();
+      expect(await driver.evaluate(() => navigator.clipboard.readText()), `copies only the ${label}`).toBe(value);
+    }
 
     await page.getByRole('button', { name: 'I sent it' }).click();
     const s = sheet(driver, 'I sent it');
@@ -108,7 +110,7 @@ for (const theme of ['light', 'dark'] as const) {
     expect(balance(TC.driverId), '29 the balance has not moved').toBeCloseTo(-owed, 2);
 
     await expect(card(driver)).toContainText('Sent, waiting');
-    await expect(driver.getByTestId('pay-all')).toHaveCount(0);
+    await expect(driver.getByTestId('pay-card')).toHaveCount(0);
     await card(driver).getByRole('button', { name: 'Details' }).click();
     await expect(driver.getByTestId('sent-sent')).toContainText(jd(owed));
     await expect(driver.getByTestId('sent-sent')).toContainText('Waiting');
@@ -186,7 +188,7 @@ test('30 another amount needs the photo; a day outside 14 days is refused; a fai
 
 test('28 no signal: no number on the screen or in the phone; back when signal is', async ({ driver, net }) => {
   await openSettlement(driver);
-  await driver.getByTestId('pay-all').click();
+  await driver.getByTestId('pay-card').click();
   await expect(driver.getByTestId('pay-number')).toBeVisible();
   await net.off(driver);
   await expect(driver.getByText('You need signal to see the account')).toBeVisible({ timeout: 60_000 });
@@ -215,10 +217,10 @@ test('28 no signal: no number on the screen or in the phone; back when signal is
 
 test('the account could not load, then does; no account yet; it changed', async ({ driver }) => {
   await openSettlement(driver);
-  await expect(driver.getByTestId('pay-all')).toBeVisible();
+  await expect(driver.getByTestId('pay-card')).toBeVisible();
   let fail = true;
   await driver.route('**/driver-pay-info', (r) => (fail ? r.fulfill({ status: 400, headers: { 'access-control-allow-origin': '*' }, json: { error: 'x' } }) : r.fallback()));
-  await driver.getByTestId('pay-all').click();
+  await driver.getByTestId('pay-card').click();
   await expect(driver.getByText("Couldn't load the account")).toBeVisible({ timeout: 30_000 });
   await shot(driver, 'd2-failed');
   fail = false;
@@ -231,7 +233,7 @@ test('the account could not load, then does; no account yet; it changed', async 
   const list = await openAlerts(driver);
   await expect(list.getByTestId('bell-account')).toBeVisible();
   await list.getByRole('button', { name: 'See account' }).click();
-  await expect(driver.getByTestId('pay-number')).toHaveText('9988 7766 55');
+  await expect(driver.getByTestId('pay-number')).toHaveText('9988776655');
   await expect(driver.getByTestId('account-changed')).toContainText('Use this one.');
   await shot(driver, 'd2-changed');
   await expect.poll(() => sql(`select version from fleet.driver_account_seen where organization_id=${q(ORG)}`)).toBe('2');
@@ -241,7 +243,7 @@ test('the account could not load, then does; no account yet; it changed', async 
 
   clearAccount();
   await openSettlement(driver);
-  await driver.getByTestId('pay-all').click();
+  await driver.getByTestId('pay-card').click();
   await expect(driver.getByText("Your fleet hasn't added its account yet. Ask them to.")).toBeVisible();
   await expect(driver.getByRole('button', { name: 'I sent it' })).toHaveCount(0);
   await shot(driver, 'd2-no-account');
@@ -249,7 +251,7 @@ test('the account could not load, then does; no account yet; it changed', async 
 
 test('already told from another phone: says so, sends nothing twice', async ({ driver }) => {
   await openSettlement(driver);
-  await driver.getByTestId('pay-all').click();
+  await driver.getByTestId('pay-card').click();
   await driver.getByRole('button', { name: 'I sent it' }).click();
   notice(TC.driverId, owed, owed);
   await sheet(driver, 'I sent it').getByRole('button', { name: 'Tell my fleet' }).click();
@@ -262,7 +264,7 @@ test('already told from another phone: says so, sends nothing twice', async ({ d
 
 test('what they owe changed while the sheet was open: the new amount shows before it can be sent', async ({ driver }) => {
   await openSettlement(driver);
-  await driver.getByTestId('pay-all').click();
+  await driver.getByTestId('pay-card').click();
   await driver.getByRole('button', { name: 'I sent it' }).click();
   await owner('POST', '/fleet-pay/settlements/collect', { driverId: TC.driverId, weekAnchor: WEEK, amount: 30, method: 'Cash', idempotencyKey: crypto.randomUUID() });
   const s = sheet(driver, 'I sent it');
@@ -272,4 +274,90 @@ test('what they owe changed while the sheet was open: the new amount shows befor
   await s.getByRole('button', { name: 'Tell my fleet' }).click();
   await expect(driver.getByText('Sent. Your fleet will check their bank.').first()).toBeVisible();
   expect(noticeStatus(sql(`select id from fleet.driver_payment_notices where organization_id=${q(ORG)} and driver_id=${q(TC.driverId)}`))).toBe('sent');
+});
+
+const twoWeeks = (page: Page) =>
+  page.route('**/driver-pay-info', async (r) => {
+    if (r.request().method() !== 'GET') return r.fallback();
+    const res = await r.fetch();
+    const j = await res.json();
+    const info = j.info ?? j;
+    info.weeks = [...info.weeks, { week: '2026-12-07', owed: 1200 }];
+    await r.fulfill({ response: res, json: j });
+  });
+const bubble = (page: Page) => page.getByTestId('pay-bubble');
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`Home bubble ${theme}: shows what is owed, opens the account, goes once sent`, async ({ driver }) => {
+    await driver.evaluate((t) => document.documentElement.classList.toggle('dark', t === 'dark'), theme);
+    await expect(bubble(driver)).toContainText(jd(owed));
+    await expect(bubble(driver)).toContainText('14 – 20 Dec');
+    await shot(driver, `home-bubble-${theme}`);
+    // Scrolled to the end, nothing is left under it.
+    const covered = await driver.evaluate(() => {
+      const s = document.querySelector('[data-frame="scroll"]')!;
+      s.scrollTop = s.scrollHeight;
+      const b = document.querySelector('[data-testid="pay-bubble"]')!;
+      const top = b.getBoundingClientRect().top;
+      return [...s.querySelectorAll<HTMLElement>('button')].filter((e) => e !== b && e.getBoundingClientRect().bottom > top + 1).map((e) => e.innerText);
+    });
+    expect(covered).toEqual([]);
+    await shot(driver, `home-bubble-end-${theme}`);
+    await bubble(driver).click();
+    await expect(driver.getByTestId('pay-total')).toHaveText(jd(owed));
+    await driver.getByRole('button', { name: 'I sent it' }).click();
+    await sheet(driver, 'I sent it').getByRole('button', { name: 'Tell my fleet' }).click();
+    await expect(driver.getByText('Sent. Your fleet will check their bank.').first()).toBeVisible();
+    await driver.reload();
+    await expect(driver.getByRole('button', { name: 'Earnings' }).first()).toBeVisible({ timeout: 60_000 });
+    await driver.waitForResponse((r) => r.url().endsWith('/driver-pay-info') && r.request().method() === 'GET').catch(() => null);
+    await expect(bubble(driver)).toHaveCount(0);
+  });
+}
+
+test('small phone: the bubble never hides the end of Home; a long name and account number are not cut', async ({ driver }) => {
+  expect((await details({ version: 1, accountName: 'Island Star Transport and Logistics Company Limited', accountNumber: '00123448219988776', accountNumberAgain: '00123448219988776' })).status).toBe(200);
+  await driver.setViewportSize({ width: 360, height: 640 });
+  await driver.reload();
+  await expect(bubble(driver)).toBeVisible({ timeout: 60_000 });
+  await shot(driver, 'small-home');
+  const gap = await driver.evaluate(() => {
+    const s = document.querySelector('[data-frame="scroll"]')!;
+    s.scrollTop = s.scrollHeight;
+    const b = document.querySelector('[data-testid="pay-bubble"]')!;
+    const others = [...s.querySelectorAll<HTMLElement>('button')].filter((e) => e !== b).map((e) => e.getBoundingClientRect().bottom);
+    return b.getBoundingClientRect().top - Math.max(...others);
+  });
+  expect(gap).toBeGreaterThanOrEqual(0);
+  await shot(driver, 'small-home-end');
+  await bubble(driver).click();
+  await expect(driver.getByTestId('pay-number')).toHaveText('00123448219988776');
+  const cut = await driver.getByTestId('pay-account').evaluate((e) => [...e.querySelectorAll('dd')].filter((d) => d.scrollWidth > d.clientWidth + 1).length);
+  expect(cut).toBe(0);
+  await shot(driver, 'small-account');
+});
+
+test('two weeks owed: each week has its own Pay, the bubble pays both', async ({ driver }) => {
+  await twoWeeks(driver);
+  await driver.reload();
+  await expect(bubble(driver)).toContainText(jd(owed + 1200), { timeout: 60_000 });
+  await expect(bubble(driver)).toContainText('2 weeks');
+  await bubble(driver).click();
+  await expect(driver.getByTestId('pay-total')).toHaveText(jd(owed + 1200));
+  await driver.getByRole('button', { name: 'Back' }).click();
+  await expect(driver.getByTestId('pay-card')).toHaveCount(2);
+  await expect(card(driver).getByTestId('pay-card')).toHaveText(`Pay ${jd(owed)}`);
+  const older = driver.getByTestId('fleet-settlement').getByRole('region', { name: /Mon 7 – Sun 13 Dec/ });
+  await expect(older.getByTestId('pay-card')).toHaveText(`Pay ${jd(1200)}`);
+  await shot(driver, 'd1-two-weeks');
+  await older.getByTestId('pay-card').click();
+  await expect(driver.getByTestId('pay-total'), 'only that week').toHaveText(jd(1200));
+});
+
+test('amounts could not be read: Pay is only on finished weeks that owe', async ({ driver }) => {
+  await driver.route('**/driver-pay-info', (r) => r.fulfill({ status: 400, headers: { 'access-control-allow-origin': '*' }, json: { error: 'x' } }));
+  await openSettlement(driver);
+  await expect(card(driver).getByTestId('pay-card')).toHaveText('Pay your fleet', { timeout: 30_000 });
+  await expect(driver.getByTestId('fleet-settlement').getByRole('region', { name: /Mon 21 – Sun 27 Dec/ }).getByTestId('pay-card'), 'still running').toHaveCount(0);
+  await expect(driver.getByTestId('pay-card'), 'not on the closed week that still shows an amount').toHaveCount(1);
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupDigits, jamaicaDay, shortDay, shortWeek } from './payWords';
+import { jamaicaDay, shortDay, shortWeek } from './payWords';
 
 describe('pay your fleet words', () => {
   it('weeks and days', () => {
@@ -11,9 +11,5 @@ describe('pay your fleet words', () => {
     const late = Date.parse('2026-12-22T03:00:00Z'); // 10 pm on the 21st in Kingston
     expect(jamaicaDay(0, late)).toBe('2026-12-21');
     expect(jamaicaDay(1, late)).toBe('2026-12-20');
-  });
-  it('groups the account number', () => {
-    expect(groupDigits('0012344821')).toBe('0012 3448 21');
-    expect(groupDigits('12345678')).toBe('1234 5678');
   });
 });
