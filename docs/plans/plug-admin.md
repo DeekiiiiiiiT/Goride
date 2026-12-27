@@ -47,8 +47,8 @@
 | 7 | People can turn news alerts on or off, but nothing sends news, except "Roam Plug is in {country}" | Messages |
 | 8 | `places.demand_search` keeps searches no shop could answer, for 12 months. Nothing reads it | Wanted |
 | 9 | Nine background jobs serve Plug and Partners. A failure shows nowhere | Health |
-| 10 | Two logs: `partners.admin_action` and `platform.admin_audit_log` (used by Fleet Admin, has a `product` column) | One Log page reads both. New actions go to `platform.admin_audit_log` with product `plug`. Fleet Admin's list must leave those out |
-| 11 | Only platform roles exist for Plug. A role kept on the login once locked people out of other Roam apps | Plug staff are rows in their own table, never a login role |
+| 10 | Two logs: `partners.admin_action` and `platform.admin_audit_log` (used by Fleet Admin, has a `product` column) | One Log page reads both. New actions go to `platform.admin_audit_log` with product `plug`. Fleet Admin's list leaves out only `enterprise` today, so `plug` is added to that rule (`fleet_admin_audit_page`) |
+| 11 | Only platform roles exist for Plug. A role kept on the login once locked people out of other Roam apps | Plug staff are rows in their own table, never a login role. The shared `platform.user_roles` isn't used: its rows are tied to the login, and its separation rule may refuse some mixes |
 | 12 | On the web, roamplug.app is a phone-layout app that finds its pages after a `#` | Admin is a separate part at `/admin`, loaded only there, with its own sign-in kept apart. It's never in the phone app |
 
 ## 4. Who can do what
@@ -131,7 +131,7 @@ New calls live in the `explorer` function, under `/plug-admin/*`. The business c
 | `GET /log?who&kind&days&after` | all | both logs as one list |
 
 - Every change carries a key, so a repeat does it once. Errors have a code and plain words.
-- The suspended check sits in the one place every signed-in `explorer` call passes, with download and delete let through. It also covers logins let in by role.
+- The suspended check sits in the one place every signed-in `explorer` call passes, and refuses changes only: reading, download, delete my account and turning alerts off still work. It also covers logins let in by role. `POST /join`, the hold asks and the alert sender check it too.
 - Dominion's `/admin/scan-limit` calls and its button go once this is live.
 - `partners.roamplug.app/admin` sends people to `roamplug.app/admin`. A store signed in there goes to its own Home.
 

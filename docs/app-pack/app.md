@@ -78,6 +78,7 @@ Where each app lists its screens (read the file; it's the source of truth):
 
 ## Active jobs
 Who is working on what right now (factory playbook Phase 0, step 5). Each line: job · worktree / branch · what it touches.
+- plug-admin · `.claude/worktrees/vigorous-kapitsa-55c4c6` / `claude/vigorous-kapitsa-55c4c6` · one admin for Roam Plug and Partners, and asking a shop to hold a part (`apps/plug`, `apps/partners`, `explorer`, `partners`). Plan only so far (26 Dec 2026)
 - plug-revamp-plan · `C:/Roam/goride-plug-revamp-plan` / `plug-revamp-plan` · the full Roam Plug revamp (all of `apps/plug`, later the `explorer` and `platform-catalog` calls, places gaining a country, and Dominion routes and fares). Plan and drawings only so far (25 Dec 2026)
 - part-schedules-revamp · `C:/Roam/goride-part-schedules` / `part-schedules-revamp` · Dominion Service schedules (page maintenance-templates), the maintenance master server routes, the tab row on Manuals, Jobs and Supplies (25 Dec 2026)
 - plug-partners-plan · `C:/Roam/goride-plug-partners-plan` / `plug-partners-plan` · the new Roam Plug Partners app (Auto Parts): database, server and screens built on test copy slot C, not live (22 Dec 2026)

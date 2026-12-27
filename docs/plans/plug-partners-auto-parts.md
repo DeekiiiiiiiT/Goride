@@ -2,7 +2,8 @@
 
 ## Where we stopped
 
-- **START HERE (25 Dec 2026): auto parts is built and live. Waiting for two things: the owner's Roam Plug revamp (another session), then the first real store.**
+- **START HERE (26 Dec 2026): the revamp is live. We're still building: nothing waits for a real store. Partners Admin becomes part of one Roam Plug Admin. What comes next is in [plug-admin.md](plug-admin.md) §12, which replaces the "Next, in this order" below.**
+- **25 Dec 2026: auto parts is built and live. Waiting for two things: the owner's Roam Plug revamp (another session), then the first real store.**
 
   | Part | State |
   |---|---|
