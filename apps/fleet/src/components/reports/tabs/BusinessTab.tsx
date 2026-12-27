@@ -1,5 +1,5 @@
 /** Reports — Business tab (Stitch Screen 1 + review fixes). */
-import { ArrowDownLeft, ArrowUpRight, CalendarDays, TrendingUp, Wallet } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, TrendingUp, Wallet } from 'lucide-react';
 import { carRows, moneyInParts, moneyOutParts, sharePct } from '@roam/finance-core';
 import { useBusinessReport, useCarOps } from '../reportsApi';
 import type { ReportCtx } from '../reportsContext';
@@ -14,7 +14,6 @@ import {
   Donut,
   HeroCard,
   HeroSkeleton,
-  IconCircle,
   jmd,
   Legend,
   LineChart,
@@ -97,7 +96,6 @@ export function BusinessTab({ ctx }: { ctx: ReportCtx }) {
                 Drivers {jmd(drivers)} ({whole ? `${100 - fp}%` : '—'})
               </div>
             </div>
-            <p className={cx(r.small, r.muted, 'mt-3')}>Profit before driver pay, split between the fleet and the drivers' share.</p>
           </>
         );
       }}
@@ -164,29 +162,9 @@ export function BusinessTab({ ctx }: { ctx: ReportCtx }) {
 
   return (
     <div className="space-y-6 sm:space-y-8">
-      {b && b.attention.length > 0 ? (
-        <section
-          className="rounded-[20px] bg-[#fffbeb] border border-[#fde68a] border-l-4 border-l-[#d97706] p-5 sm:p-6 dark:bg-[#2a1f06] dark:border-[#5c4210]"
-          data-testid="reports-attention"
-        >
-          <h2 className={cx(r.h2, 'mb-4')}>Before this report is final</h2>
-          <div className="divide-y divide-[#fde68a]/70 dark:divide-[#5c4210]">
-            {b.attention.map((a) => (
-              <div key={a.key} className="py-3 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <IconCircle tone={a.tone === 'blue' ? 'blue' : 'amber'} size={36}>
-                    {a.icon === 'wallet' ? <Wallet className="w-4 h-4" /> : <CalendarDays className="w-4 h-4" />}
-                  </IconCircle>
-                  <span className={r.body}>{a.text}</span>
-                </div>
-                <button type="button" className={cx(r.btn, 'shrink-0 w-full sm:w-auto')} onClick={() => ctx.onNavigate(a.page)}>
-                  {a.button}
-                </button>
-              </div>
-            ))}
-          </div>
-        </section>
-      ) : null}
+      {b?.attention.map((x) => (
+        <PhoneAlert key={x.key} id={`report-${x.key}`} wide="header" title={x.text} tone={x.tone === 'blue' ? 'info' : 'warning'} actionLabel={x.button} onAction={() => ctx.onNavigate(x.page)} />
+      ))}
 
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
         {q.isLoading ? (

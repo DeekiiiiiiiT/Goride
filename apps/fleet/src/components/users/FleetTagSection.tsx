@@ -359,9 +359,6 @@ export function FleetTagSection({ mode = 'all' }: { mode?: 'all' | 'tag' | 'requ
       <Card>
         <CardHeader>
           <CardTitle>Join Requests</CardTitle>
-          <CardDescription>
-            Drivers and couriers who entered your Fleet Tag. Approve to add them to the fleet, or deny.
-          </CardDescription>
         </CardHeader>
         <CardContent>
           {requestsLoading ? (

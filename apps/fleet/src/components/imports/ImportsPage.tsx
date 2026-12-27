@@ -1527,9 +1527,6 @@ function ImportsPageInner({ onNavigate }: ImportsPageProps) {
       <div className="flex flex-col max-md:[&:not(:has(button:not(.max-md\\:hidden)))]:hidden md:flex-row md:items-center justify-between gap-4">
         <div className="hidden md:block">
           <h2 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Data Center</h2>
-          <p className="text-slate-500 dark:text-slate-400">
-            Import and export your fleet data
-          </p>
         </div>
         <div className="flex gap-2">
            {activeTab === 'import' && (
@@ -1785,7 +1782,6 @@ function ImportsPageInner({ onNavigate }: ImportsPageProps) {
               {/* GROUP OVERVIEW */}
               <div className="text-center space-y-2 max-md:hidden">
                 <h3 className="text-lg font-medium text-slate-900">Import Data</h3>
-                <p className="text-slate-500">Select a category to see available import options.</p>
               </div>
               {filteredGroups.length > 0 ? (
                 <div role={phone ? 'list' : undefined} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 max-md:list-none max-md:gap-2.5">
@@ -1810,9 +1806,7 @@ function ImportsPageInner({ onNavigate }: ImportsPageProps) {
                   <ArrowLeft className="h-4 w-4 mr-1" /> Back
                 </Button>
                 <div>
-                  <p className="text-xs text-slate-400 mb-0.5">Import Data &rsaquo; {activeGroupMeta?.title}</p>
                   <h3 className="text-lg font-medium text-slate-900 leading-tight max-md:hidden">{activeGroupMeta?.title}</h3>
-                  <p className="text-sm text-slate-500">{activeGroupMeta?.description}</p>
                 </div>
               </div>
             
@@ -1838,7 +1832,7 @@ function ImportsPageInner({ onNavigate }: ImportsPageProps) {
                       <div className="text-center">
                         <h4 className="font-semibold">{card.id}</h4>
                         <p className="text-xs text-slate-500 mt-1">{card.subtext || 'CSV Import'}</p>
-                        <p className="text-[11px] text-slate-400 mt-1.5 line-clamp-2 max-w-[180px] mx-auto">{card.description}</p>
+                        {['platform', 'fuel', 'toll'].includes(importGroup ?? '') ? <p className="text-[12px] text-slate-500 mt-1.5 line-clamp-2 max-w-[180px] mx-auto">{card.description}</p> : null}
                       </div>
                     </CardContent>
                   </Card>

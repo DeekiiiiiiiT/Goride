@@ -5,7 +5,7 @@ import { normaliseSetup } from './setup.ts';
 import { billDueDates, buildProjection, monthlyFromWeeks } from './projection.ts';
 
 const statements: BankStatementLike[] = [
-  { accountId: 'a', periodFrom: '2026-10-01', periodTo: '2026-10-31', openingBalance: 380000, closingBalance: 412300 },
+  { accountId: 'a', periodFrom: '2026-10-01', periodTo: '2026-10-31' },
 ];
 const line = (postedOn: string, amount: number, kind: string, status: string, linkType: string | null = null): BankLineLike => ({
   accountId: 'a', postedOn, amount, kind, status, linkType,
@@ -39,11 +39,11 @@ describe('Cash Flow (done-test 3)', () => {
     expect(keptCashOn(lines, '2026-10-01', 50000, '2026-10-31')).toBe(cf.closingCash);
   });
 
-  it('Complete only when each statement adds up: opening + its lines = closing (FS-02)', () => {
-    const tied = buildCashFlow({ from: '2026-10-01', to: '2026-10-31', ...base, statements: [{ ...statements[0], linesTotal: 32300 }] });
+  it('Complete only when each statement added up at upload (FS-02)', () => {
+    const tied = buildCashFlow({ from: '2026-10-01', to: '2026-10-31', ...base, statements: [{ ...statements[0], offBy: 0 }] });
     expect(tied.untied).toEqual([]);
     expect(tied.matchesBank).toBe(true);
-    const short = buildCashFlow({ from: '2026-10-01', to: '2026-10-31', ...base, statements: [{ ...statements[0], linesTotal: 30000 }] });
+    const short = buildCashFlow({ from: '2026-10-01', to: '2026-10-31', ...base, statements: [{ ...statements[0], offBy: 2300 }] });
     expect(short.untied).toEqual([{ accountId: 'a', periodFrom: '2026-10-01', periodTo: '2026-10-31', off: 2300 }]);
     expect(short.matchesBank).toBe(false);
   });

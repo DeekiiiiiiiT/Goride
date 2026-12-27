@@ -8,6 +8,7 @@
 import type { Context, Hono } from "npm:hono@4.3.11";
 import { requireInternalSecret } from "../_shared/requireInternalSecret.ts";
 import { logAdminAction } from "./audit_log.ts";
+import { appendCanonicalFuelExpenseForOrg } from "./canonical_from_ops.ts";
 import * as kv from "./kv_store.tsx";
 import { allowedCodes, importCsv, type ImportResult, innerWith, type LateLine, matchUnlinked, saveImportRecord, summaryText } from "./jaa_pull_routes.ts";
 import { buildJaaLines, finishedWeeksIn, normalizeFuelCardCode, parseCsv, parseJaaCsv, parseJaaTransDate } from "./jaa_raw_parser.ts";
@@ -95,6 +96,23 @@ export function readLimits(csv: string) {
 
 // ---- One update ------------------------------------------------------------------------------------------
 
+/**
+ * A card fill that was saved but whose cost never reached the books (the save doesn't stop for that) is booked here.
+ * Booking is keyed by the fill, so one already booked is left alone.
+ */
+export async function bookMissedCardFills(days = 30): Promise<void> {
+  const since = new Date(Date.now() - days * 86_400_000).toISOString();
+  const { data, error } = await getServiceClient().from("fleet_fuel_entries")
+    .select("id, organization_id, payload_json").eq("type", "Card_Transaction").gte("created_at", since)
+    .order("created_at", { ascending: false }).limit(1000);
+  if (error) throw new Error(`fuel_entries: ${error.code}`);
+  const rows = (data ?? []) as Array<{ id: string; organization_id: string; payload_json: Rec }>;
+  for (let i = 0; i < rows.length; i += 8) {
+    await Promise.all(rows.slice(i, i + 8).map((r) =>
+      appendCanonicalFuelExpenseForOrg({ ...r.payload_json, id: r.id }, r.organization_id)));
+  }
+}
+
 async function work(app: Hono, run: Run, startedBy: string): Promise<void> {
   // Nobody is signed in when the schedule runs, so an update always calls the import as Roam itself.
   const inner = innerWith(app, {}, systemCallEnv());
@@ -135,6 +153,7 @@ async function work(app: Hono, run: Run, startedBy: string): Promise<void> {
       p_result: { rows: res.rows, saved: res.saved, declined: res.declined, fees: res.fees, already: res.duplicates, notInRoam: res.unmatched.length, held: res.held, paymentsNotReady: payments.notReady, late, matched },
     });
     done = true;
+    try { await bookMissedCardFills(); } catch (e) { console.error("[jaa-auto] booking missed fills", (e as Error)?.message); }
 
     // Finished weeks are marked received only now, once each.
     const known = new Set(((await kv.getByPrefix("jaa_csv_import:")) || []).filter((r: Rec) => r?.status === "completed").flatMap((r: Rec) => (r.statementWeeks as string[]) || []));

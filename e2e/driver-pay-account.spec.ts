@@ -27,6 +27,14 @@ test.afterAll(async () => {
   for (const x of [a, b]) if (x.id) await call("PATCH", `/fleet-ops/bank-cards/accounts/${x.id}`, { isActive: false });
 });
 
+const NO_ACCOUNT = "Drivers can't see where to send money";
+/** The alert: a button in the page's header, or behind the bell on a phone. Opens its list. */
+async function openAlert(page: Page) {
+  await page.getByTestId(isPhone(page) ? "alerts-bell" : "page-alert").click();
+  const list = page.getByTestId(isPhone(page) ? "alerts-list" : "page-alert-list");
+  await expect(list).toContainText(NO_ACCOUNT);
+  return list;
+}
 async function openAccounts(page: Page) {
   await openBf(page, "bank");
   await tab(page, "Accounts").click();
@@ -53,9 +61,10 @@ async function fill(page: Page, number: string, again = number) {
 
 test("F1 F2 first time: the reminder, the mistakes, the preview, saved, the chip", async ({ page }) => {
   await openAccounts(page);
-  const remind = page.getByTestId("no-pay-account");
-  await expect(remind).toContainText("Drivers can't see where to send money yet");
+  await openAlert(page);
   await look(page, "f1-none");
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(500);
   await openDetails(page, a.nickname);
   await expect(page.getByTestId("pay-here-switch")).toHaveAttribute("aria-checked", "true");
   await fill(page, "12", "12");
@@ -76,7 +85,7 @@ test("F1 F2 first time: the reminder, the mistakes, the preview, saved, the chip
   await expect(page.getByText("Saved. Drivers see this account now.").first()).toBeVisible();
   expect(saved(a.id)).toBe("0012344821|true");
   await expect(row(page, a.nickname).getByTestId("pay-here-chip")).toBeVisible();
-  await expect(remind).toHaveCount(0);
+  await expect(page.getByText(NO_ACCOUNT)).toHaveCount(0);
   await look(page, "f1-chip");
 });
 
@@ -147,8 +156,7 @@ test("F2 could not load; a manager can look but not change", async ({ page, brow
   let fail = true;
   await page.route("**/details", (r) => (fail ? r.fulfill({ status: 400, json: { error: "Down for a minute" } }) : r.continue()));
   await openAccounts(page);
-  const open = page.getByTestId("no-pay-account").getByRole("button");
-  await open.click();
+  await (await openAlert(page)).getByRole("button", { name: "Add payment details" }).click();
   await expect(button(page, "Try again")).toBeVisible();
   await look(page, "f2-failed");
   fail = false;

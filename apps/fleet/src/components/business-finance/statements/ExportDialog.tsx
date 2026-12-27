@@ -44,7 +44,7 @@ export function ExportDialog({ period, today, onClose }: { period: ReportPeriod;
     { k: 'cf', title: 'Cash Flow', sub: 'From your bank statements' },
     { k: 'notes', title: 'Notes', sub: 'What the numbers mean' },
     { k: 'proj', title: 'Projection (next 12 months)', sub: 'If the next 12 months are like the last 12 weeks' },
-    { k: 'acct', title: "Accountant's pack", sub: 'Costs by category, pay per driver, cars, Not business lines' },
+    { k: 'acct', title: "Accountant's pack", sub: 'Costs by category, pay per driver, cars' },
   ];
   const compares: Array<{ k: ExportCompare; title: string; sub: string }> = [
     { k: 'before', title: 'The period before', sub: periodTitle(before).replace(' so far', '') },

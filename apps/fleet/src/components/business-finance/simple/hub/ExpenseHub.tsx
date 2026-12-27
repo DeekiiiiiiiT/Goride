@@ -6,7 +6,7 @@
  * Data: fleet-ops /expense-hub/* (expenseHubService). Permissions + expense_hub_v1 flag kept.
  */
 import React from 'react';
-import { CalendarDays, ChevronDown, Info, PieChart, Plus, ReceiptText, RefreshCw, MoreHorizontal } from 'lucide-react';
+import { CalendarDays, ChevronDown, PieChart, Plus, ReceiptText, RefreshCw, MoreHorizontal } from 'lucide-react';
 import { usePermissions } from '../../../../hooks/usePermissions';
 import { useExpenseHubFlag } from '../../../../hooks/useExpenseHub';
 import { HubDenied } from '../../expense-hub/HubStates';
@@ -24,7 +24,7 @@ import { ApprovalsTab } from './ApprovalsTab';
 import { RenewalForm, RenewalsTab } from './RenewalsTab';
 import { ExpenseDetailPanel } from './ExpenseDetailPanel';
 import { NewExpenseWizard } from './NewExpenseWizard';
-import { BarIcon, NotOnPhone, PhoneActions, PhoneAlert, PhoneFixed, usePhoneFrame } from '../../../phone/PhoneFrame';
+import { BarIcon, NotOnPhone, PageAlerts, PhoneActions, PhoneAlert, PhoneFixed, usePhoneFrame } from '../../../phone/PhoneFrame';
 
 export type HubTab = 'expenses' | 'approvals' | 'recurring';
 type Nav = (page: string, periodHint?: { startYmd: string; endYmd: string }) => void;
@@ -139,7 +139,7 @@ export function ExpenseHub({
 
         <section className="flex flex-col gap-4 max-md:hidden lg:flex-row lg:items-start lg:justify-between">
           <NotOnPhone>
-          <div className="flex items-start gap-3.5">
+          <div className="flex min-w-0 items-start gap-3.5 lg:flex-1">
             <span aria-hidden className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[#e0e7ff] text-[#4f46e5] dark:bg-indigo-950/60 dark:text-indigo-300">
               <ReceiptText className="h-6 w-6" />
             </span>
@@ -147,8 +147,8 @@ export function ExpenseHub({
               <h1 className="text-[28px] font-extrabold leading-9 tracking-[-0.02em] text-[#0b1026] lg:text-[36px] lg:leading-[44px] dark:text-slate-50" style={headingFont}>
                 Expense Hub
               </h1>
-              <p className="mt-0.5 text-[15px] leading-[22px] text-[#475569] dark:text-slate-300">Add, approve and pay your business bills.</p>
             </div>
+            <div className="ml-auto min-w-0 lg:hidden"><PageAlerts /></div>
           </div>
           </NotOnPhone>
 
@@ -193,17 +193,15 @@ export function ExpenseHub({
                 </button>
               ) : null}
             </div>
-            {tab !== 'recurring' ? <span className={cn('text-[13px]', quiet)}>{rangeLabel(period.from, period.to)}</span> : null}
+            <div className="flex min-h-11 items-center gap-3">
+              <PageAlerts />
+              {tab !== 'recurring' ? <span className={cn('text-[13px]', quiet)}>{rangeLabel(period.from, period.to)}</span> : null}
+            </div>
           </div>
         </section>
 
         {!flag.isLoading && !hubEnabled ? (
-          <PhoneAlert id="expense-hub-off" tone="warning" title="Adding, approving and paying bills is switched off for your company." body="You can still look at everything here.">
-          <p className="flex items-start gap-2 rounded-2xl bg-[#fef3c7] px-4 py-3 text-[14px] text-[#92400e] dark:bg-amber-950/40 dark:text-amber-200">
-            <Info className="mt-0.5 h-[18px] w-[18px] shrink-0" aria-hidden />
-            Adding, approving and paying bills is switched off for your company. You can still look at everything here.
-          </p>
-          </PhoneAlert>
+          <PhoneAlert id="expense-hub-off" tone="warning" title="Adding bills is switched off" body="Adding, approving and paying bills is switched off for your company. You can still look at everything here." wide="header" />
         ) : null}
 
         <nav aria-label="Expense Hub sections" className="max-md:hidden">

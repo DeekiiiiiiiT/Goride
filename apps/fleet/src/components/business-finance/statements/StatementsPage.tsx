@@ -20,7 +20,7 @@ import { BalanceSheetTab } from './BalanceSheetTab';
 import { CashFlowTab } from './CashFlowTab';
 import { ProjectionsTab } from './ProjectionsTab';
 import { ExportDialog } from './ExportDialog';
-import { BarIcon, NotOnPhone, PhoneActions, PhoneFixed, PhoneHelp } from '../../phone/PhoneFrame';
+import { BarIcon, NotOnPhone, PageAlerts, PhoneActions, PhoneFixed, PhoneHelp } from '../../phone/PhoneFrame';
 import { useChosenTabInView } from '../PhoneRow';
 
 
@@ -131,9 +131,9 @@ export function StatementsPage({ onNavigate }: { onNavigate?: (page: string) => 
               <span className={cx('w-11 h-11 rounded-xl inline-flex items-center justify-center shrink-0', r.tone.indigo)}>
                 <FileBarChart className="w-6 h-6" />
               </span>
-              <div className="min-w-0">
+              <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-3">
                 <h1 className={r.h1}>Statements</h1>
-                <p className={cx(r.body, r.muted, 'mt-0.5')}>Your business in the reports a bank or accountant asks for.</p>
+                <PageAlerts />
               </div>
             </div></NotOnPhone>
             <PhoneActions>
@@ -165,12 +165,16 @@ export function StatementsPage({ onNavigate }: { onNavigate?: (page: string) => 
           </section>
         ) : (
           <section className="space-y-5">
+            {/* The alert sits at the end of this line: beside the period buttons it would push them onto a second row. */}
+            <div className="flex min-h-11 items-center justify-between gap-3">
             <nav className="flex items-center gap-2">
               <button type="button" className={r.btnSmall} onClick={() => onNavigate?.('business-finance')}>
                 <ArrowLeft className="w-4 h-4" /> Business Finance
               </button>
               <span className={cx(r.small, r.muted)}>› Statements</span>
             </nav>
+            <PageAlerts />
+            </div>
 
             <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
               <div className="flex items-start gap-4">
@@ -179,11 +183,10 @@ export function StatementsPage({ onNavigate }: { onNavigate?: (page: string) => 
                 </span>
                 <div>
                   <h1 className={r.h1}>Statements</h1>
-                  <p className={cx(r.body, r.muted)}>Your business in the reports a bank or accountant asks for.</p>
                 </div>
               </div>
 
-              <div className="flex flex-col items-start lg:items-end gap-2">
+              <div className="flex min-w-0 flex-col items-start lg:items-end gap-2">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <PeriodPicker period={period} today={today} onChange={setPeriod} testId="statements-period" />
                   <button type="button" className={r.btn} onClick={refresh} disabled={refreshing}>

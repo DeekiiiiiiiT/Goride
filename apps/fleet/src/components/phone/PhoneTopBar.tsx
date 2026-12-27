@@ -1,12 +1,14 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { AlertTriangle, Bell, Check, ChevronDown, CircleCheck, Info, WifiOff, X } from 'lucide-react';
+import { Bell, Check, ChevronDown, CircleCheck, Info, WifiOff, X } from 'lucide-react';
 import { BellContent, BellMenu, BellTrigger, useBellClose } from '../layout/BellMenu';
 import { useAnnouncement } from '../layout/AnnouncementBanner';
 import { MaintenanceBellList, useMaintenanceBell } from '../layout/FleetMaintenanceAlertsMenu';
 import { ReconBellList, useCanSeeReconAlerts, useReconBell } from '../layout/ReconAlertsMenu';
 import { useOffline } from '../providers/OfflineProvider';
 import { MoneyPopup } from '../money/moneyLook';
+import { useIsMobile } from '../ui/use-mobile';
 import { cn } from '../ui/utils';
+import { AlertNotice } from './AlertButton';
 import { BackIcon, usePhoneShell, type PageAlert } from './PhoneFrame';
 
 /** Phone and tablet top bar: Back when there is one, the screen's name, its small icons, the bell. */
@@ -109,10 +111,15 @@ function WithRecon({ onNavigate }: { onNavigate?: (page: string) => void }) {
 function OneBell({ onNavigate, recon }: { onNavigate?: (page: string) => void; recon?: ReturnType<typeof useReconBell> }) {
   const maintenance = useMaintenanceBell(() => onNavigate?.('maintenance-hub'));
   const { announcement, dismiss } = useAnnouncement();
-  const { alerts } = usePhoneShell();
+  const phone = useIsMobile();
+  const shell = usePhoneShell();
+  // Tablet: the important ones are in the page's own header.
+  const alerts = phone ? shell.alerts : shell.alerts.filter((a) => a.wide !== 'header');
   const { isOnline } = useOffline();
   const count = (recon?.count ?? 0) + maintenance.badgeCount + (announcement ? 1 : 0) + alerts.filter((a) => a.count !== false).length;
   const Icon = isOnline ? Bell : WifiOff;
+  // An important alert colours the bell, so it can't be taken for one more message.
+  const loud = alerts.some((a) => a.tone === 'danger') || announcement?.type === 'critical' ? 'danger' : alerts.some((a) => a.tone === 'warning') ? 'warning' : undefined;
   const nothing = !announcement && !alerts.length && !recon?.hasAny && !maintenance.hasAny;
   return (
     <>
@@ -121,8 +128,12 @@ function OneBell({ onNavigate, recon }: { onNavigate?: (page: string) => void; r
           <button
             type="button"
             data-testid="alerts-bell"
-            aria-label={['Alerts', count ? `${count} new` : null, isOnline ? null : 'no signal'].filter(Boolean).join(', ')}
-            className="flex h-12 min-w-12 shrink-0 items-center justify-center gap-1 rounded-full px-2 text-slate-800 hover:bg-slate-100"
+            data-tone={loud}
+            aria-label={['Alerts', count ? `${count} new` : null, loud ? 'important' : null, isOnline ? null : 'no signal'].filter(Boolean).join(', ')}
+            className={cn(
+              'flex h-12 min-w-12 shrink-0 items-center justify-center gap-1 rounded-full px-2',
+              loud === 'danger' ? 'bg-rose-100 text-rose-800' : loud === 'warning' ? 'bg-amber-100 text-amber-900' : 'text-slate-800 hover:bg-slate-100',
+            )}
           >
             <Icon className={cn('h-[22px] w-[22px] shrink-0', !isOnline && 'text-amber-600')} aria-hidden />
             {count ? (
@@ -175,39 +186,8 @@ function SheetHead() {
   );
 }
 
-const LOOK = { info: 'bg-indigo-50 text-indigo-900', warning: 'bg-amber-50 text-amber-900', danger: 'bg-rose-50 text-rose-900' } as const;
-
 function Notice({ alert, onDismiss }: { alert: PageAlert; onDismiss?: () => void }) {
-  const close = useBellClose();
-  const Icon = alert.tone === 'info' || !alert.tone ? Info : AlertTriangle;
-  return (
-    <div className={cn('rounded-2xl p-4', LOOK[alert.tone ?? 'info'])}>
-      <div className="flex items-start gap-3">
-        <Icon className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
-        <div className="min-w-0 flex-1 text-[15px]">
-          <p className="font-semibold">{alert.title}</p>
-          {alert.body ? <div className="mt-1 text-[14px]">{alert.body}</div> : null}
-        </div>
-        {onDismiss ? (
-          <button type="button" aria-label="Dismiss announcement" onClick={onDismiss} className="-mr-3 -mt-3 flex h-12 w-12 shrink-0 items-center justify-center">
-            <X className="h-5 w-5" aria-hidden />
-          </button>
-        ) : null}
-      </div>
-      {alert.onAction && alert.actionLabel ? (
-        <button
-          type="button"
-          onClick={() => {
-            close();
-            alert.onAction?.();
-          }}
-          className="mt-3 min-h-12 w-full rounded-xl border-[1.5px] border-[#d7dbe8] bg-white px-4 text-[15px] font-semibold text-slate-900"
-        >
-          {alert.actionLabel}
-        </button>
-      ) : null}
-    </div>
-  );
+  return <AlertNotice alert={alert} onClose={useBellClose()} onDismiss={onDismiss} />;
 }
 
 /** Says a new alert or lost signal to screen readers, since nothing changes on the page. */

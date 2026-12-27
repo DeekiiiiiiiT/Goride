@@ -467,9 +467,9 @@ export function ScenarioList({
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h3 className="text-lg font-medium text-slate-900">Rules</h3>
-                    <p className="text-sm text-slate-500">
+                    <p className="text-sm text-slate-500 empty:hidden">
                         {policyLens === 'all'
-                          ? 'Split percentages only. Add periods and drivers on the Schedule tab.'
+                          ? null
                           : `Showing effective policies for ${fuelServiceLineUiLabel(policyLens)}. Inherited rows use the org default until you customize.`}
                     </p>
                 </div>

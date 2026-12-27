@@ -16,7 +16,6 @@ import {
 } from "../../../packages/fuel-core/src/fuelPolicyVersion.ts";
 import type { FuelScenario } from "../../../packages/fuel-core/src/fuelTypes.ts";
 import { getServiceClient } from "./service_client.ts";
-import { loadFuelDualApproval, saveFuelDualApproval } from "./fuel_org_preferences.ts";
 
 function readRbacUser(c: { get: (key: string) => unknown }): RbacUser | undefined {
   return c.get("rbacUser") as RbacUser | undefined;
@@ -179,34 +178,6 @@ export function registerFuelScenarioRoutes(app: Hono) {
       } catch (e: any) {
         return c.json({ error: e.message }, 500);
       }
-    },
-  );
-
-  app.get("/make-server-37f42386/fuel/dual-approval", requireAuth(), async (c) => {
-    const orgId = getOrgId(c);
-    if (!orgId) return c.json({ error: "ORG_REQUIRED" }, 400);
-    return c.json(await loadFuelDualApproval(orgId));
-  });
-
-  app.post(
-    "/make-server-37f42386/fuel/dual-approval",
-    requireAuth(),
-    requirePermission("fuel.configure"),
-    async (c) => {
-      const orgId = getOrgId(c);
-      if (!orgId) return c.json({ error: "ORG_REQUIRED" }, 400);
-      const user = readRbacUser(c);
-      const body = await c.req.json().catch(() => ({}));
-      const saved = await saveFuelDualApproval(
-        orgId,
-        {
-          threshold: Number(body.threshold),
-          autoCloseMode: body.autoCloseMode,
-          uiMode: body.uiMode,
-        },
-        user?.userId || null,
-      );
-      return c.json({ success: true, ...saved });
     },
   );
 }

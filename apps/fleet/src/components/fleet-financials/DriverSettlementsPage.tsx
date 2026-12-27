@@ -85,11 +85,9 @@ import {
   CountPill,
   DriverAvatar,
   FailStrip,
-  Hint,
   HubTabs,
   MCard,
   Money,
-  Notice,
   Panel,
   SelectBar,
   SettlePopup,
@@ -161,7 +159,7 @@ import {
 } from './settlements/MoneyLockedDialog';
 import { formatWeekRange } from './recon/weekListFormat';
 import { computeSettlementLaneMetrics } from '../../utils/settlementLaneMetrics';
-import { BarIcon, OnPhone, PhoneActions, PhoneAlert, PhoneFixed, PhoneSearch, PhoneTitle, usePhoneFrame } from '../phone/PhoneFrame';
+import { BarIcon, OnPhone, PageAlerts, PhoneActions, PhoneAlert, PhoneFixed, PhoneSearch, PhoneTitle, usePhoneFrame } from '../phone/PhoneFrame';
 
 const CloseWeekPageLazy = lazy(() =>
   import('../../pages/CloseWeekPage').then((m) => ({ default: m.CloseWeekPage })),
@@ -593,7 +591,6 @@ export function DriverSettlementsPage({
 
   const rangeWeekFrom = allOpen ? undefined : weekFrom;
   const rangeWeekTo = allOpen ? undefined : weekTo;
-  const rangeScopeLabel = allOpen ? 'all open' : 'in selected range';
 
   const [payoutModal, setPayoutModal] = useState<{
     isOpen: boolean;
@@ -1987,11 +1984,6 @@ export function DriverSettlementsPage({
 
   const awaitingView = (
     <>
-      <Hint className="mb-4 max-md:hidden">
-        {direction === 'pay'
-          ? 'Payouts you recorded, waiting for the bank to confirm they cleared. The bank statement clears these too.'
-          : 'Money logged as collected, waiting for the bank to confirm it cleared.'}
-      </Hint>
       <div className="hidden md:block">
         <MovementHistoryTable
           rows={awaitingRows}
@@ -2020,11 +2012,6 @@ export function DriverSettlementsPage({
 
   const doneView = (
     <>
-      <Hint className="mb-4 max-md:hidden">
-        {direction === 'pay'
-          ? 'Payouts that cleared, by pay week.'
-          : 'Cash receipts by pay week. Open a week for each receipt.'}
-      </Hint>
       <div className="hidden md:block">
         <MovementHistoryTable
           rows={doneMovementRows}
@@ -2053,8 +2040,6 @@ export function DriverSettlementsPage({
 
   const reconciledView = (
     <div className="space-y-4">
-      <Hint className="hidden md:block">Tap a closed week to see Fleet vs Driver. Weeks are closed in Week Reconciliation.</Hint>
-
       <div className="hidden md:block">
         <ReconciledTable
           rows={reconciledRows}
@@ -2088,16 +2073,16 @@ export function DriverSettlementsPage({
             <h1 className="text-[36px] font-extrabold leading-[44px] tracking-[-0.02em] text-[#0b1026] dark:text-slate-50" style={headingFont}>
               Driver Settlements
             </h1>
-            <p className="mt-1 text-[15px] leading-[22px] text-[#475569] dark:text-slate-400">
-              Collect cash drivers owe, pay drivers what the fleet owes, and keep every week adding up.
-            </p>
           </div>
+          <div className="flex min-w-0 flex-wrap items-center gap-3">
+          <PageAlerts />
           {wizardEnabled ? (
             <button type="button" className={btn.secondary} onClick={openCloseWeekInRecon} data-testid="close-a-week">
               <CalendarCheck className="h-4 w-4" aria-hidden />
               Close a week
             </button>
           ) : null}
+          </div>
         </div>
       </div>
 
@@ -2222,11 +2207,8 @@ export function DriverSettlementsPage({
               tone="warning"
               title={`${nullOrgPeriodCount} pay week${nullOrgPeriodCount === 1 ? ' is' : 's are'} missing a company tag and left out of the totals.`}
               body="Refresh after it's repaired."
-            >
-              <Notice>
-                {nullOrgPeriodCount} pay week{nullOrgPeriodCount === 1 ? ' is' : 's are'} missing a company tag and left out of the totals. Refresh after it's repaired.
-              </Notice>
-            </PhoneAlert>
+              wide="header"
+            />
           ) : null}
 
           <OnPhone>
@@ -2264,22 +2246,20 @@ export function DriverSettlementsPage({
               fleetOwesError={payQueueQuery.isError}
               awaitingError={txKpiError}
               clearedError={txKpiError}
-              settledOwesSub={`${settledOwesWeekCount} week${settledOwesWeekCount === 1 ? '' : 's'} · ${rangeScopeLabel}`}
-              cashHeldSub={`${cashHeldWeekCount} week${cashHeldWeekCount === 1 ? '' : 's'} · ${rangeScopeLabel}`}
-              fleetOwesSub={`${fleetOwesWeekCount} week${fleetOwesWeekCount === 1 ? '' : 's'} · ${rangeScopeLabel}`}
-              awaitingSub={`${awaitingRows.length} ${direction === 'pay' ? 'payout' : 'collection'}${awaitingRows.length === 1 ? '' : 's'} waiting for the bank`}
+              settledOwesSub={`${settledOwesWeekCount} week${settledOwesWeekCount === 1 ? '' : 's'}${allOpen ? ' · all open' : ''}`}
+              cashHeldSub={`${cashHeldWeekCount} week${cashHeldWeekCount === 1 ? '' : 's'}${allOpen ? ' · all open' : ''}`}
+              fleetOwesSub={`${fleetOwesWeekCount} week${fleetOwesWeekCount === 1 ? '' : 's'}${allOpen ? ' · all open' : ''}`}
+              awaitingSub={`${awaitingRows.length} ${direction === 'pay' ? 'payout' : 'collection'}${awaitingRows.length === 1 ? '' : 's'}`}
               clearedSub={
                 direction === 'pay'
-                  ? 'Payouts since Monday · ignores the period filter'
-                  : 'Collections since Monday · ignores the period filter'
+                  ? 'Ignores the period filter'
+                  : 'Ignores the period filter'
               }
             />
           </div>
 
           {kpiTotalsPossiblyIncomplete ? (
-            <PhoneAlert id="settlements-totals" tone="warning" title="Totals may be incomplete." body="Pick fewer weeks for exact numbers.">
-              <Notice>Totals may be incomplete. Pick fewer weeks for exact numbers.</Notice>
-            </PhoneAlert>
+            <PhoneAlert id="settlements-totals" tone="warning" title="Totals may be incomplete." body="Pick fewer weeks for exact numbers." wide="header" />
           ) : null}
 
           {collectKpiError || payKpiError || txKpiError || reconciledQueueQuery.isError ? (

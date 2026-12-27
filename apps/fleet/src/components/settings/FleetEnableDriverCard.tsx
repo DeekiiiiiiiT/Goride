@@ -70,7 +70,7 @@ export function FleetEnableDriverCard({ onDone }: { onDone?: () => void }) {
           </IconCircle>
         }
       >
-        Fleet owners can also take trips in the driver app using the same email or phone — like Uber Fleet partners who drive.
+        Take trips yourself with the same email or phone.
       </SettingsHead>
       {/* Phone: gradient main button + full-width second button. Desktop: two quiet buttons side by side. */}
       <div className="flex flex-col gap-3 md:flex-row md:pl-[60px]">

@@ -305,6 +305,9 @@ test.describe("Configuration", () => {
     await openFuel(page, "config");
     await expect(page.getByRole("tab", { name: "Rules" })).toHaveAttribute("aria-selected", "true");
     await expect(page.getByRole("button", { name: "New Policy" })).toBeVisible();
+    // Second approval was removed (26 Dec 2026), box on the computer and tab on the phone.
+    await expect(page.getByText(/Second approval|Threshold \(JMD\)/)).toHaveCount(0);
+    await expect(page.getByRole("tab", { name: "Approval" })).toHaveCount(0);
     await expectGoodLook(page, ti, "rules");
   });
 

@@ -142,7 +142,6 @@ export function In1Overview() {
             <div className="flex items-start justify-between gap-4 mb-4 max-md:hidden">
               <div className="min-w-0">
                 <h2 className="font-headline-md text-headline-md text-on-surface">Needs action</h2>
-                <p className="text-[13px] leading-[18px] text-on-surface-variant mt-1">Alerts, driver reports and missing kit items</p>
               </div>
               <button type="button" onClick={() => shell.setTab('alerts')} className="shrink-0 self-start h-11 px-4 rounded-[14px] bg-surface-container-lowest text-[13px] font-semibold flex items-center gap-2" data-testid="overview-all-alerts">
                 <span aria-hidden="true" className="material-symbols-outlined text-[18px]">notifications</span>

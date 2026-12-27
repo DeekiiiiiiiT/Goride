@@ -1,27 +1,27 @@
 /**
- * Bank & Cards → Statements (Stitch phone screens 16, 60, 61) with an in-app file viewer (plan §10 Add).
- * Phone: one card per statement; the file opens as a full-screen step (PDF frame, CSV as stacked rows).
+ * Bank & Cards → Statements (Stitch phone screens 16, 60, 61). The file itself is never kept:
+ * a row says which dates are in, and what of them is kept for the fleet.
  */
 import React from 'react';
 import { FileText } from 'lucide-react';
-import { splitCsv } from '@roam/finance-core';
 import type { MoneyAccount, StatementUpload } from '../../../services/bankCardsService';
-import { useIsMobile } from '../../ui/use-mobile';
 import { cn } from '../../ui/utils';
 import { dayLabel, rangeLabel } from '../simple/bfUi';
 import { jd } from '../bfLook';
 import { useStatements } from './bankCardsData';
 import { accountLong, errText } from './bcParts';
-import { BcChip, BcStep, LoadError, SelectBox, SkeletonRows, bc, headingFont, rowBtn } from './bcLook';
+import { jamaicaDay } from '../../toll-tags/tagDetail/tagActivityModel';
+import { BcChip, LoadError, SelectBox, SkeletonRows, bc, headingFont, rowBtn } from './bcLook';
 import { NotOnPhone, PhoneHelp, usePhoneFrame } from '../../phone/PhoneFrame';
 import { PhoneFilters } from '../../phone/PhoneStats';
 import { usePhoneSections } from '../../phone/PhoneSections';
 import { PhoneRow, PhoneRowCard } from '../PhoneRow';
 
+const kept = (u: StatementUpload) => (u.fleetIn == null ? '' : ` · ${u.lineCount} payment${u.lineCount === 1 ? '' : 's'} kept`);
+
 export function StatementsTab({ accounts, canEdit, onUpload }: { accounts: MoneyAccount[]; canEdit: boolean; onUpload: () => void }) {
   const q = useStatements();
   const [account, setAccount] = React.useState('');
-  const [viewing, setViewing] = React.useState<StatementUpload | null>(null);
   const byId = new Map(accounts.map((a) => [a.id, a]));
   const items = (q.data?.items || []).filter((u) => !account || u.accountId === account);
   const older = q.data?.older || [];
@@ -78,13 +78,16 @@ export function StatementsTab({ accounts, canEdit, onUpload }: { accounts: Money
                 title={accountLong(byId.get(u.accountId))}
                 sub={
                   <>
-                    {u.periodFrom && u.periodTo ? rangeLabel(u.periodFrom, u.periodTo) : u.fileName} · {u.lineCount} payment{u.lineCount === 1 ? '' : 's'}
+                    {u.periodFrom && u.periodTo ? rangeLabel(u.periodFrom, u.periodTo) : u.fileName}{kept(u)}
                     {u.linesSkipped ? ` · ${u.linesSkipped} already saved` : ''}
+                    {u.fleetIn != null ? (
+                      <>
+                        <br />
+                        <span className="tabular-nums">In {jd(u.fleetIn)} · Out {jd(u.fleetOut ?? 0)}</span>
+                      </>
+                    ) : null}
                     <br />
-                    <span className="tabular-nums">In {jd(u.moneyIn)} · Out {jd(u.moneyOut)}</span>
-                    <br />
-                    Uploaded {dayLabel(u.uploadedAt.slice(0, 10))}
-                    {u.fileUrl ? '' : ' · the file itself was not kept'}
+                    Uploaded {dayLabel(jamaicaDay(u.uploadedAt))}
                   </>
                 }
                 under={
@@ -92,8 +95,6 @@ export function StatementsTab({ accounts, canEdit, onUpload }: { accounts: Money
                     {u.balanceCheck === 'ok' ? 'Adds up' : u.balanceCheck === 'off_by' ? `Off by ${jd(u.offBy)}` : 'No balance'}
                   </BcChip>
                 }
-                openLabel="View file"
-                onOpen={u.fileUrl ? () => setViewing(u) : undefined}
               />
             ))}
           </PhoneRowCard>
@@ -107,30 +108,22 @@ export function StatementsTab({ accounts, canEdit, onUpload }: { accounts: Money
                 <div className="min-w-0 flex-1">
                   <p className={cn('text-[16px] font-semibold lg:text-[15px]', bc.ink)}>{accountLong(byId.get(u.accountId))}</p>
                   <p className={cn(bc.small, bc.muted)}>
-                    {u.periodFrom && u.periodTo ? rangeLabel(u.periodFrom, u.periodTo) : u.fileName} · {u.lineCount} payment{u.lineCount === 1 ? '' : 's'}
+                    {u.periodFrom && u.periodTo ? rangeLabel(u.periodFrom, u.periodTo) : u.fileName}{kept(u)}
                     {u.linesSkipped ? ` · ${u.linesSkipped} already saved` : ''}
                   </p>
                 </div>
-                <div className={cn(bc.small, 'flex gap-4 tabular-nums')}>
-                  <span className={bc.indigo}>in {jd(u.moneyIn)}</span>
-                  <span className={bc.ink}>out {jd(u.moneyOut)}</span>
-                </div>
+                {u.fleetIn != null ? (
+                  <div className={cn(bc.small, 'flex gap-4 tabular-nums')}>
+                    <span className={bc.indigo}>in {jd(u.fleetIn)}</span>
+                    <span className={bc.ink}>out {jd(u.fleetOut ?? 0)}</span>
+                  </div>
+                ) : null}
                 <div className="flex flex-wrap items-center gap-2 lg:contents">
                   <BcChip tone={u.balanceCheck === 'ok' ? 'emerald' : u.balanceCheck === 'off_by' ? 'amber' : 'neutral'}>
                     {u.balanceCheck === 'ok' ? 'Adds up' : u.balanceCheck === 'off_by' ? `Off by ${jd(u.offBy)}` : 'No balance printed'}
                   </BcChip>
-                  <span className={cn(bc.small, bc.muted, 'whitespace-nowrap')}>Uploaded {dayLabel(u.uploadedAt.slice(0, 10))}</span>
+                  <span className={cn(bc.small, bc.muted, 'whitespace-nowrap')}>Uploaded {dayLabel(jamaicaDay(u.uploadedAt))}</span>
                 </div>
-                <button
-                  type="button"
-                  className={cn(rowBtn.secondary, 'mt-1 w-full shrink-0 lg:mt-0 lg:w-auto')}
-                  disabled={!u.fileUrl}
-                  title={u.fileUrl ? undefined : 'The file itself was not kept'}
-                  onClick={() => setViewing(u)}
-                >
-                  View file
-                </button>
-                {!u.fileUrl ? <p className={cn(bc.small, bc.muted, 'lg:hidden')}>The file itself was not kept.</p> : null}
               </li>
             ))}
           </ul>
@@ -171,8 +164,6 @@ export function StatementsTab({ accounts, canEdit, onUpload }: { accounts: Money
           </ul>
         </section>
       ) : null}
-
-      {viewing?.fileUrl && /^https:\/\//i.test(viewing.fileUrl) ? <FileViewer name={viewing.fileName} url={viewing.fileUrl} onClose={() => setViewing(null)} /> : null}
     </div>
   );
 }
@@ -182,61 +173,4 @@ function monthName(ymd: string): string {
   const [y, m] = ymd.split('-').map(Number);
   const names = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   return names[m - 1] ? `${names[m - 1]} ${y}` : ymd;
-}
-
-/** In-app viewer: PDFs in a frame, CSV files as a table (stacked rows on a phone). Never a browser pop-up. */
-function FileViewer({ name, url, onClose }: { name: string; url: string; onClose: () => void }) {
-  const phone = useIsMobile();
-  const isCsv = /\.csv$/i.test(name);
-  const [rows, setRows] = React.useState<string[][] | null>(null);
-  const [error, setError] = React.useState('');
-  const [attempt, setAttempt] = React.useState(0);
-  React.useEffect(() => {
-    if (!isCsv) return;
-    let live = true;
-    setError('');
-    setRows(null);
-    fetch(url)
-      .then((r) => (r.ok ? r.text() : Promise.reject(new Error(`Could not open the file (${r.status})`))))
-      .then((t) => live && setRows(splitCsv(t).slice(0, 500)))
-      .catch((e) => live && setError(errText(e, 'Could not open the file.')));
-    return () => {
-      live = false;
-    };
-  }, [isCsv, url, attempt]);
-  return (
-    <BcStep title={name} titleId="bc-file-title" onClose={onClose} size="xl" testId="bc-file-viewer">
-      <div className="-mx-5 -mt-5 h-[calc(100dvh-96px)] overflow-auto md:-mx-7 md:h-[70vh]">
-        {!isCsv ? (
-          <iframe title={name} src={url} className="h-full w-full border-0" />
-        ) : error ? (
-          <LoadError message={error} onRetry={() => setAttempt((n) => n + 1)} />
-        ) : !rows ? (
-          <SkeletonRows rows={6} label="Opening the file…" />
-        ) : phone ? (
-          <ul className={cn(bc.rows, 'px-5')}>
-            {rows.map((r, i) => (
-              <li key={i} className={cn('py-3 text-[14px] leading-5', bc.ink, i === 0 && 'font-semibold')}>
-                {r.filter((c) => c.trim() !== '').join(' · ')}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <table className="w-full text-[13px]">
-            <tbody className={bc.rows}>
-              {rows.map((r, i) => (
-                <tr key={i} className={i === 0 ? 'bg-[#f8f9fe] font-semibold dark:bg-slate-800/60' : ''}>
-                  {r.map((c, j) => (
-                    <td key={j} className={cn('whitespace-nowrap px-3 py-2', bc.ink)}>
-                      {c}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
-    </BcStep>
-  );
 }

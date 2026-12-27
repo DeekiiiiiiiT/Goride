@@ -643,10 +643,7 @@ export function FuelFlagsDesk({
       <div className="rounded-[24px] border border-[#e9ecf5] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900 p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h3 className="text-sm font-semibold text-slate-900">What we monitor</h3>
-            <p className="mt-0.5 text-xs text-slate-500">
-              Standing fill triage. Open a row to accept, edit, or escalate.
-            </p>
+            <h3 className="text-sm font-semibold text-slate-900">What the flags mean</h3>
           </div>
           <Button
             type="button"
@@ -654,8 +651,9 @@ export function FuelFlagsDesk({
             size="sm"
             className="min-h-9"
             onClick={() => setLegendOpen((v) => !v)}
+            aria-label={`${legendOpen ? 'Hide' : 'Show'} legend`}
           >
-            {legendOpen ? 'Hide' : 'Show'} legend
+            {legendOpen ? 'Hide' : 'Show'}
           </Button>
         </div>
         {legendOpen && (
@@ -679,7 +677,6 @@ export function FuelFlagsDesk({
                 </li>
               ))}
             </ul>
-            <p className="mt-3 text-xs text-slate-500">{FUEL_FLAG_RECON_NOTE}</p>
           </>
         )}
       </div>

@@ -1336,7 +1336,6 @@ export function DriversPage({
           <div className="rfd flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div className="hidden md:block">
               <h2 className="rfd-h1">Couriers</h2>
-              <p className="mt-1 text-[15px] text-[var(--rfd-body)]">Your delivery couriers for Roam Rush.</p>
             </div>
             <PhoneFooter className="rfd">{headerActions}</PhoneFooter>
           </div>

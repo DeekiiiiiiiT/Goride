@@ -13,7 +13,7 @@ describe('Bank & Cards UI contract (docs/bank-and-cards-plan.md §6, §10)', () 
     }
     expect(page).toMatch(/min-h-\[44px\]/);
     expect(page).toContain('Upload statement');
-    expect(page).toContain('See every payment in one place');
+    expect(page).toContain("See your fleet's bank payments in one place");
   });
 
   it('keeps every old Bank Deposits action', () => {

@@ -477,17 +477,16 @@ export function DriverPayoutHistory({
           label="Fleet owes"
           value={money(summaryTotals.netTakeHome)}
           sentence={
-            summaryTotals.fuelLockedCount > 0
-              ? `What the driver keeps after fuel. ${summaryTotals.fuelLockedCount} of ${summaryTotals.totalPeriods} weeks with fuel confirmed${
-                  summaryTotals.awaitingCashCount > 0 ? ` (${summaryTotals.awaitingCashCount} still need cash)` : ''
-                }.`
-              : 'What the driver keeps after fuel. No weeks with fuel confirmed yet.'
+            summaryTotals.fuelLockedCount < summaryTotals.totalPeriods || summaryTotals.awaitingCashCount > 0
+              ? `${summaryTotals.fuelLockedCount} of ${summaryTotals.totalPeriods} weeks with fuel confirmed${
+                  summaryTotals.awaitingCashCount > 0 ? ` · ${summaryTotals.awaitingCashCount} still need cash` : ''
+                }`
+              : undefined
           }
         />
         <StatCard
           label="Fuel"
           value={money(summaryTotals.fuelDeducted)}
-          sentence="Fuel taken off the driver's share, in weeks with fuel confirmed."
         />
         <StatCard
           label="Who owes whom"
@@ -501,7 +500,6 @@ export function DriverPayoutHistory({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 id="rff-payout-title" className="rfd-h3">Payout history</h2>
-            <p className="rff-sub mt-1">What the driver keeps after fuel, then what&apos;s left after the cash they still have.</p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             {periodSeg}

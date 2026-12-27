@@ -27,7 +27,6 @@ export type FuelEvidencePackInput = {
   openDisputeCount: number;
   leakageReviewed: boolean;
   stepNotes?: Array<{ step: string; note: string; at: string }>;
-  secondApproverConfirmed?: boolean;
 };
 
 export function buildFuelEvidenceCsvRows(
@@ -47,7 +46,6 @@ export function buildFuelEvidenceCsvRows(
       unexplained: formatFuelMoney(input.strip.leakage),
       openDisputes: input.openDisputeCount,
       unexplainedReviewed: input.leakageReviewed ? 'yes' : 'no',
-      secondApprover: input.secondApproverConfirmed ? 'yes' : 'n/a',
     },
   ];
   for (const r of input.settlementRows) {
@@ -86,7 +84,6 @@ export function downloadFuelEvidencePackFromServer(args: {
     snapshots?: Array<Record<string, unknown>>;
   };
   fallbackStrip?: FuelEvidencePackInput['strip'];
-  secondApproverConfirmed?: boolean;
 }): void {
   const p = args.pack.period || {};
   const snaps = Array.isArray(args.pack.snapshots) ? args.pack.snapshots : [];
@@ -163,6 +160,5 @@ export function downloadFuelEvidencePackFromServer(args: {
     openDisputeCount: 0,
     leakageReviewed: Boolean(p.leakageReviewedAt),
     stepNotes,
-    secondApproverConfirmed: args.secondApproverConfirmed,
   });
 }

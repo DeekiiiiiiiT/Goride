@@ -22,7 +22,7 @@ import { LinePanel } from './LinePanel';
 import { NotSeenPanel } from './NotSeenPanel';
 import { UploadWizard } from './UploadWizard';
 import { BcSheet, bc, btn, headingFont } from './bcLook';
-import { BarIcon, NotOnPhone, PhoneActions, PhoneFixed, PhoneFooter, PhonePartsOff, usePhoneFrame } from '../../phone/PhoneFrame';
+import { BarIcon, NotOnPhone, PageAlerts, PhoneActions, PhoneFixed, PhoneFooter, PhonePartsOff, usePhoneFrame } from '../../phone/PhoneFrame';
 
 type Tab = 'transactions' | 'deposits' | 'statements' | 'accounts';
 
@@ -124,9 +124,9 @@ export function BankCardsPage({
       <main className={cn(bc.main, 'pb-40 lg:pb-8')}>
         <BusinessFinanceStrip current="fleet-financials" onNavigate={onNavigate ? (p) => onNavigate(p) : undefined} />
 
-        <section className="flex flex-col gap-4 max-md:hidden lg:flex-row lg:items-start lg:justify-between">
+        <section className="flex flex-col gap-4 max-md:hidden lg:flex-row lg:items-center lg:justify-between">
           <NotOnPhone>
-          <div className="flex items-start gap-4">
+          <div className="flex items-center gap-4">
             <span
               aria-hidden
               className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[#e0e7ff] text-[#4f46e5] dark:bg-indigo-950/60 dark:text-indigo-300"
@@ -140,11 +140,13 @@ export function BankCardsPage({
               >
                 Bank &amp; Cards
               </h1>
-              <p className={cn(bc.text, bc.body, 'mt-0.5')}>Every payment in and out of your bank account and business cards.</p>
+            </div>
+            <div className="min-w-0 max-lg:ml-auto">
+              <PageAlerts />
             </div>
           </div>
           </NotOnPhone>
-          <div className="flex items-start gap-3 lg:flex-wrap">
+          <div className="flex min-w-0 items-center gap-3 lg:justify-end">
             {tab === 'transactions' && !firstVisit ? (
               // Same week/period picker as the rest of Roam Fleet; Custom range picks a whole month.
               <PhoneFixed>
@@ -241,7 +243,6 @@ export function BankCardsPage({
               canEdit={canEdit}
               canRecord={canRecord}
               onOpenLine={setLineId}
-              onUpload={openUpload}
               refreshKey={refreshKey}
               onSelectingChange={setSelecting}
               onSuggested={setSuggested}
@@ -417,10 +418,10 @@ function FirstVisit({ canEdit, onAdd, onUpload }: { canEdit: boolean; onAdd: () 
         <Landmark className="h-7 w-7" />
       </span>
       <h2 className={cn('mt-4', bc.h2)} style={headingFont}>
-        See every payment in one place
+        See your fleet's bank payments in one place
       </h2>
       <p className={cn('mx-auto mt-2 max-w-[460px]', bc.text, bc.body)}>
-        {onPhone ? 'Roam sorts every payment for you.' : 'Add your bank account and business cards, then upload a statement. Roam sorts every payment for you.'}
+        {onPhone ? 'Roam keeps only the payments for your fleet.' : 'Add your bank account and business cards, then upload a statement. Roam keeps only the payments for your fleet, never the file.'}
       </p>
       {canEdit ? (
         <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">

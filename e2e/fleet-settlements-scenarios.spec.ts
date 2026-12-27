@@ -65,12 +65,13 @@ test.describe("Cash desk", () => {
     await page.getByTestId("status-awaiting").click();
     await page.waitForTimeout(900);
     await expect(page).toHaveURL(/status=awaiting/);
-    await expect(page.getByText(/waiting for the bank/).filter({ visible: true }).first()).toBeVisible();
+    // On a computer the list itself: its explaining sentence is gone.
+    await expect(isPhone(page) ? page.getByText(/waiting for the bank/).filter({ visible: true }).first() : page.locator("main table tbody tr").or(page.locator("main").getByText(/^(Nothing|No )/)).filter({ visible: true }).first()).toBeVisible();
     await expectGoodLook(page, ti, "awaiting");
     await page.getByTestId("status-done").click();
     await page.waitForTimeout(900);
     await expect(page).toHaveURL(/status=done/);
-    await expect(page.getByText(isPhone(page) ? /\d+ receipts? · J\$|Nothing|No cash/ : /Cash receipts by pay week|Nothing|No cash/).filter({ visible: true }).first()).toBeVisible();
+    await expect(isPhone(page) ? page.getByText(/\d+ receipts? · J\$|Nothing|No cash/).filter({ visible: true }).first() : page.locator("main table tbody tr").or(page.locator("main").getByText(/^(Nothing|No )/)).filter({ visible: true }).first()).toBeVisible();
     await expectOnlyJd(page);
     await expectGoodLook(page, ti, "cash-logged");
     await page.reload();
@@ -82,7 +83,7 @@ test.describe("Cash desk", () => {
     await openSettlements(page);
     await chooseLane(page, "reconciled");
     await expect(page).toHaveURL(/desk=reconciled/);
-    await expect(page.getByText(/Fleet vs Driver/).filter({ visible: true }).first()).toBeVisible();
+    await expect(isPhone(page) ? page.getByText(/Fleet vs Driver/).filter({ visible: true }).first() : page.locator("main table tbody tr").or(page.locator("main").getByText(/^(Nothing|No )/)).filter({ visible: true }).first()).toBeVisible();
     await expectOnlyJd(page);
     await expectGoodLook(page, ti, "reconciled");
     if (isPhone(page)) await topBarBack(page).click();

@@ -295,28 +295,24 @@ export function DriverCashWalletTab({
           icon={<ArrowDown className="h-4 w-4" />}
           tone={driverOwes > 0.005 ? 'bad' : 'good'}
           value={formatJMD(driverOwes, 2)}
-          sentence="Cash still held on the open weeks."
         />
         <WalletTile
           label="Fleet owes"
           icon={<ArrowUp className="h-4 w-4" />}
           tone={fleetOwes > 0.005 ? 'info' : 'neutral'}
           value={formatJMD(fleetOwes, 2)}
-          sentence="Money to pay the driver for the open weeks."
         />
         <WalletTile
           label="Cash returned"
           icon={<Banknote className="h-4 w-4" />}
           tone="neutral"
           value={formatJMD(walletCollectionTotals.cashReturned, 2)}
-          sentence="Cash the driver has handed in and we have checked."
         />
         <WalletTile
           label="Awaiting bank clear"
           icon={<Hourglass className="h-4 w-4" />}
           tone="neutral"
           value={formatJMD(pendingClearance, 2)}
-          sentence="Bank and mobile transfers we haven't checked yet."
         />
       </div>
 
@@ -375,7 +371,6 @@ export function DriverCashWalletTab({
                 <p className={cn('rff-stat-value mt-1 !text-[22px]', fleetOwes > 0.005 && 'rff-info')}>
                   {formatJMD(fleetOwes, 2)}
                 </p>
-                <p className="mt-1 text-[13px] text-[var(--rfd-muted)]">After cash still held, fuel and tolls.</p>
               </div>
               {canEditTransactions ? (
                 <button
@@ -744,13 +739,11 @@ function WalletTile({
   icon,
   tone,
   value,
-  sentence,
 }: {
   label: string;
   icon: React.ReactNode;
   tone: 'good' | 'bad' | 'info' | 'neutral';
   value: string;
-  sentence: string;
 }) {
   const ink = tone === 'bad' ? 'rff-bad' : tone === 'good' ? 'rff-good' : tone === 'info' ? 'rff-info' : '';
   const wash =
@@ -770,7 +763,6 @@ function WalletTile({
         </span>
       </div>
       <p className={cn('rff-stat-value mt-2 !text-[18px] md:mt-3 md:!text-[26px]', ink)}>{value}</p>
-      <p className="mt-1 hidden text-[13px] text-[var(--rfd-muted)] md:block">{sentence}</p>
     </section>
   );
 }

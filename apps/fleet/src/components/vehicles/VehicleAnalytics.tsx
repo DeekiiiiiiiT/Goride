@@ -11,7 +11,7 @@ import { AnalyticsUtilizationSection } from './analytics/AnalyticsUtilizationSec
 import { AnalyticsVehicleHealthPanel } from './analytics/AnalyticsVehicleHealthPanel';
 import { AnalyticsMaintenanceSection } from './analytics/AnalyticsMaintenanceSection';
 import { VehicleTcoPanel } from './analytics/VehicleTcoPanel';
-import { BarIcon, NotOnPhone, PhoneActions, PhoneAlert } from '../phone/PhoneFrame';
+import { BarIcon, NotOnPhone, PageAlerts, PhoneActions, PhoneAlert } from '../phone/PhoneFrame';
 import { usePhoneSections } from '../phone/PhoneSections';
 import { PhoneAlertSheet } from '../phone/PhoneAlertSheet';
 
@@ -119,14 +119,10 @@ export function VehicleAnalytics({ onNavigate }: { onNavigate?: (page: string) =
   return (
     <div className="pan space-y-4 max-md:space-y-3 md:space-y-6">
       {vehiclesTruncated && (
-        <PhoneAlert id="vehicle-analytics-part" tone="warning" title="Showing the first 20,000 vehicles" body="Contact support if your fleet exceeds this limit.">
-        <div className="rounded-lg border border-amber-200 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800 px-4 py-3 text-sm text-amber-900 dark:text-amber-100">
-          Showing the first 20,000 vehicles — contact support if your fleet exceeds this limit.
-        </div>
-        </PhoneAlert>
+        <PhoneAlert id="vehicle-analytics-part" tone="warning" title="Showing the first 20,000 vehicles" body="Contact support if your fleet exceeds this limit." wide="bell" />
       )}
       {incompleteSources.length > 0 && (
-        <PhoneAlertSheet id="vehicle-analytics-incomplete" tone="warning" title="Some numbers are incomplete">
+        <PhoneAlertSheet id="vehicle-analytics-incomplete" wide="header" tone="warning" title="Some numbers are incomplete">
           <IncompleteDataBanner sources={incompleteSources} />
         </PhoneAlertSheet>
       )}
@@ -137,16 +133,15 @@ export function VehicleAnalytics({ onNavigate }: { onNavigate?: (page: string) =
           </div>
           <div>
             <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Vehicle Analytics</h1>
-            <p className="text-sm text-slate-500 dark:text-slate-400">
-              Fleet performance hub — revenue, costs, utilization, and health
-            </p>
           </div>
         </div>
         <NotOnPhone>
+        <div className="flex min-w-0 items-center gap-3"><PageAlerts />
         <Button variant="outline" className="min-h-11 w-full sm:w-auto" onClick={refresh}>
           <RefreshCw className="h-4 w-4 mr-2" />
           Refresh
         </Button>
+        </div>
         </NotOnPhone>
       </div>
       <PhoneActions><BarIcon label="Refresh" icon={RefreshCw} onClick={refresh} /></PhoneActions>

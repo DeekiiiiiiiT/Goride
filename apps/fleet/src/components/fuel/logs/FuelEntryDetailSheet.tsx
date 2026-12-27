@@ -123,6 +123,8 @@ export function FuelEntryDetailSheet({
   const locationStatus = entry.metadata?.locationStatus || entry.locationStatus;
   const src = resolveFuelEntrySource(entry);
   const srcLabel = entrySourceLabel(src);
+  // "Manual Entry" is the old saved name for every logged fill, so it says nothing "Logged as" doesn't.
+  const kind = humanizeEntryType(entry.type);
   const curOdo = Number(entry.odometer) || 0;
   const delta = prevOdometer != null ? Math.abs(curOdo - prevOdometer) : null;
   const isRegression = prevOdometer != null ? curOdo < prevOdometer : false;
@@ -157,7 +159,8 @@ export function FuelEntryDetailSheet({
 
   const notes = (
     <>
-          {editGate.kind === 'awaiting_card_readonly' || editGate.kind === 'awaiting_cash_readonly' ? (
+          {/* On a bigger screen the box with the numbers says this itself when the fill is the waiting one. */}
+          {(phone || !awaitingCard) && (editGate.kind === 'awaiting_card_readonly' || editGate.kind === 'awaiting_cash_readonly') ? (
             <div className="rounded-xl bg-[#fffbeb] px-4 py-3 text-[13px] text-[#92400e]">{editGate.reason}</div>
           ) : null}
           {editGate.kind === 'resolve_split_cash' ? (
@@ -165,7 +168,7 @@ export function FuelEntryDetailSheet({
               The cash part waits for the gas card statement. Use Decide pay to set it — changes here would not apply.
             </div>
           ) : null}
-          {lockMessage ? (
+          {editRight === 'locked_week_closed' ? (
             <div className="flex items-center gap-2 text-[13px] text-slate-500 dark:text-zinc-400">
               <span className="material-symbols-outlined text-[18px]">lock</span>
               {lockMessage}
@@ -215,8 +218,8 @@ export function FuelEntryDetailSheet({
           {phone ? notes : null}
           {/* Big numbers */}
           <div className="rounded-2xl bg-slate-50 p-5 dark:bg-zinc-900/50">
-            <div className="grid grid-cols-3 gap-3">
-              <div className="col-span-3 sm:col-span-1">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="col-span-2">
                 <div className={bigLabel}>{isSplitFill ? 'Pump total' : 'Total'}</div>
                 <div className={bigValue}>{pumpTotal || awaitingCard ? (awaitingCard && !pumpTotal ? '—' : formatFuelMoney(pumpTotal)) : '—'}</div>
               </div>
@@ -353,11 +356,9 @@ export function FuelEntryDetailSheet({
           </Section>
 
           <Section icon="description" title="How it was logged">
-            <Row label="Driver">{driverLabel || entry.driverId || '—'}</Row>
-            <Row label="Car">{vehicleLabel || entry.vehicleId || '—'}</Row>
             <Row label="Paid with">{paidBy}</Row>
             <Row label="Logged as">{loggedAsLabel(src)}</Row>
-            <Row label="Kind of fill">{humanizeEntryType(entry.type) || entry.type || '—'}</Row>
+            {kind !== 'Manual Entry' ? <Row label="Kind of fill">{kind}</Row> : null}
             {entry.entryMode ? <Row label="Entry">{entry.entryMode === 'Anchor' ? 'Gas card odometer reading' : String(entry.entryMode)}</Row> : null}
             {fuelType ? <Row label="Fuel">{String(fuelType)}</Row> : null}
           </Section>
@@ -386,17 +387,9 @@ export function FuelEntryDetailSheet({
               >
                 <span className="material-symbols-outlined text-[18px]">price_check</span> Decide pay
               </button>
-            ) : canEdit && onEdit ? (
+            ) : canEdit && onEdit && !editBlocked ? (
               <button
                 type="button"
-                disabled={editBlocked}
-                title={
-                  editGate.kind === 'awaiting_card_readonly' || editGate.kind === 'awaiting_cash_readonly'
-                    ? editGate.reason
-                    : editBlocked
-                      ? lockMessage || "This fill can't be changed."
-                      : undefined
-                }
                 onClick={() => {
                   close();
                   onEdit(entry);

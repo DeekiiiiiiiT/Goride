@@ -432,14 +432,13 @@ export function OverviewCard({
   value,
   trend,
   trendUp,
-  sentence,
   tooltip,
   sourceLine,
+  warning,
   breakdown,
   loading,
   onOpen,
   openLabel,
-  warn = false,
   quietRows = false,
   className,
   valueClassName,
@@ -449,7 +448,8 @@ export function OverviewCard({
   value: React.ReactNode;
   trend?: string;
   trendUp?: boolean;
-  sentence?: string;
+  /** Something is wrong with this number. */
+  warning?: string;
   /** Plain explanation shown in the "How this is worked out" pop-up (the ⓘ button). */
   tooltip?: string;
   /** One plain line naming where the number comes from and its dates. */
@@ -458,7 +458,6 @@ export function OverviewCard({
   loading?: boolean;
   onOpen?: () => void;
   openLabel?: string;
-  warn?: boolean;
   quietRows?: boolean;
   className?: string;
   /** e.g. the amber rating. */
@@ -556,21 +555,16 @@ export function OverviewCard({
               ))}
         </ul>
       ) : null}
-      {/* Phone keeps the card short: the sentence (it is also in the ⓘ pop-up) and the open button
-          only show from tablet up. A warning sentence still shows on phone. */}
-      {sentence || onOpen ? (
+      {/* Phone: the whole card opens with a tap, so only a warning shows here. */}
+      {warning || onOpen ? (
         <div
           className={cn(
             'flex-col gap-3 pt-4 md:flex md:flex-row md:flex-wrap md:items-end md:justify-between',
-            warn && sentence ? 'flex' : 'hidden',
+            warning ? 'flex' : 'hidden',
             !quietRows && 'border-t border-[var(--rfd-line)]',
           )}
         >
-          {sentence ? (
-            <p className={cn('min-w-0 flex-1 text-[15px] leading-6', warn && 'font-medium text-amber-700')}>
-              {loading ? ' ' : sentence}
-            </p>
-          ) : null}
+          {warning ? <p className="min-w-0 flex-1 text-[15px] font-medium leading-6 text-amber-700">{loading ? ' ' : warning}</p> : null}
           {onOpen ? (
             <button
               type="button"
@@ -1388,8 +1382,7 @@ export function OverviewMetricsGrid({
           value={showFinancialValues ? formatJMD(resolvedFinancials.periodEarnings, 2) : '—'}
           trend={showFinancialValues ? trendLabel(resolvedFinancials.trendPercent, resolvedFinancials.trendUp) : undefined}
           trendUp={resolvedFinancials.trendUp}
-          sentence={periodEarningsSentence(resolvedFinancials)}
-          warn={resolvedFinancials.dataIncomplete === true}
+          warning={resolvedFinancials.dataIncomplete === true ? periodEarningsSentence(resolvedFinancials) : undefined}
           loading={earningsBusy}
           onOpen={() => setPeriodEarningsOpen(true)}
           openLabel="Open breakdown"
@@ -1402,7 +1395,6 @@ export function OverviewMetricsGrid({
           tooltip="Passenger cash on the saved pay week — the same number as Settlements."
           sourceLine={datesLabel ? `Cash passengers paid on completed trips, ${datesLabel}.` : undefined}
           value={showFinancialValues ? formatJMD(resolvedFinancials.cashCollected, 2) : '—'}
-          sentence="Cash the passengers paid on these trips."
           loading={earningsBusy}
           onOpen={() => setCashCollectedOpen(true)}
           openLabel="Open cash detail"
@@ -1413,7 +1405,6 @@ export function OverviewMetricsGrid({
           className="xl:col-span-4"
           title="Km driven"
           value={`${metrics.totalDistance.toFixed(1)} km`}
-          sentence="Distance on this driver's trips."
           loading={tripsBusy}
         />
 
@@ -1487,24 +1478,18 @@ export function OverviewMetricsGrid({
               </ul>
             </TooltipProvider>
           </div>
-          <p className="mt-6 hidden border-t border-[var(--rfd-line)] pt-4 text-[15px] leading-6 md:block">How the driver&apos;s online time was spent.</p>
         </section>
 
         {/* Card 5: pay-week toll snapshot (tag / cash / charged) + Uber/support cash-risk. */}
         <OverviewCard
           className="md:col-span-2 xl:col-span-4"
-          title="Tolls"
+          title={weekPeriod ? 'Tolls charged to driver' : 'Toll refunds the driver may owe'}
           value={
             showFinancialValues
               ? weekPeriod
                 ? fmtMoney(Number(weekPeriod.tollChargedToDriver) || 0)
                 : formatJMD((resolvedFinancials.disputeRefunds || 0), 2)
               : '—'
-          }
-          sentence={
-            weekPeriod
-              ? 'Tolls charged to the driver this settlement week.'
-              : 'Uber or support refunds the driver may owe back.'
           }
           tooltip="Tag spend against what Uber credited, cash plaza tolls and washes, and personal tolls billed to the driver. Uber/support refunds are only a cash risk here — plaza totals live on Business Finance."
           sourceLine={

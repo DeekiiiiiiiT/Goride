@@ -8,6 +8,14 @@ Status: **Round 1 done** → Stitch prompt written: `docs/stitch/bank-and-cards-
 
 ---
 
+
+> **Changed 26 Dec 2026 (owner): only what is for the fleet is kept.** This wins over anything below.
+> - The statement file is read in the browser and never stored. No View file, and it is not used as a receipt.
+> - "Not business" deletes the payment. Only a coded mark stays (`fleet.statement_left_out`) so an overlapping statement doesn't bring it back. Uploading the same file again offers "Bring back".
+> - Account balances and account totals are not stored, only whether the statement added up.
+> - The account card is gone from Transactions; accounts live on the Accounts tab.
+> - Old data: `scripts/bank-keep-fleet-only-cleanup.sql`, run once at go-live after the owner's yes.
+
 ## 1. What exists today (read 10 Dec, code + live database)
 
 **Page** — `apps/fleet/src/components/fleet-financials/FleetFinancialsPage.tsx`, `BankDepositsSummaryCards.tsx`, `BankStatementImport.tsx`.

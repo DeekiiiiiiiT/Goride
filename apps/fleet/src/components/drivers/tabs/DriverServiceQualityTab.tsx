@@ -210,11 +210,7 @@ export function DriverServiceQualityTab({
           note="Last 4 weeks"
           loading={loading}
         >
-          {ratingBreakdown.length ? (
-            <PlatformRows rows={ratingBreakdown} />
-          ) : (
-            <p className="hidden text-[14px] text-[var(--rfd-muted)] md:block">No rating by platform in the imported data yet.</p>
-          )}
+          {ratingBreakdown.length ? <PlatformRows rows={ratingBreakdown} /> : null}
         </QualityCard>
         <QualityCard
           title="Trips completed"
@@ -229,11 +225,6 @@ export function DriverServiceQualityTab({
         <QualityCard
           title="Trips accepted"
           value={metrics.acceptanceRate !== null && metrics.acceptanceRate > 0 ? `${metrics.acceptanceRate}%` : '—'}
-          note={
-            metrics.acceptanceRate !== null && metrics.acceptanceRate > 0
-              ? `Accepted ${metrics.acceptanceRate}% of offers`
-              : undefined
-          }
           loading={loading}
         >
           {metrics.acceptanceRate !== null && metrics.acceptanceRate > 0 ? (
@@ -247,7 +238,7 @@ export function DriverServiceQualityTab({
             </>
           ) : (
             <p className="text-[14px] text-[var(--rfd-muted)]">
-              Not in the imported data yet, so there&apos;s nothing to show.
+              Not imported yet
             </p>
           )}
         </QualityCard>

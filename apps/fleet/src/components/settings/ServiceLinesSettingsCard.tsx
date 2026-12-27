@@ -6,16 +6,14 @@ import { useBusinessConfig } from '../auth/BusinessConfigContext';
 
 type ServiceLine = 'rideshare' | 'rush_delivery';
 
-const LINE_META: Record<ServiceLine, { label: string; description: string; icon: typeof Car; tone: 'indigo' | 'violet' }> = {
+const LINE_META: Record<ServiceLine, { label: string; icon: typeof Car; tone: 'indigo' | 'violet' }> = {
   rideshare: {
     label: 'Rideshare',
-    description: 'Uber-style driver trips, imports, and settlements.',
     icon: Car,
     tone: 'indigo',
   },
   rush_delivery: {
     label: 'Deliveries',
-    description: 'Couriers, live delivery revenue, and weekly settlement.',
     icon: Package,
     tone: 'violet',
   },
@@ -28,7 +26,7 @@ export function ServiceLinesSettingsCard() {
   return (
     <SCard>
       <SettingsHead title="Your platforms">
-        Platforms enabled for this fleet. Contact Roam to add or remove Rideshare or Deliveries.
+        Contact Roam to add or remove one.
       </SettingsHead>
       <div className="space-y-3">
         {(Object.keys(LINE_META) as ServiceLine[]).map((line) => {
@@ -45,7 +43,6 @@ export function ServiceLinesSettingsCard() {
                   <p className="text-[15px] font-bold text-[#0b1026] dark:text-slate-100">{meta.label}</p>
                   <Chip tone={enabled ? 'emerald' : 'neutral'}>{enabled ? 'Enabled' : 'Not enabled'}</Chip>
                 </div>
-                <p className="mt-1 text-[13px] leading-5 text-[#64748b] dark:text-slate-400">{meta.description}</p>
               </div>
             </Panel>
           );

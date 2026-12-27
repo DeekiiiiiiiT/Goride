@@ -1,7 +1,8 @@
 /**
  * Bank & Cards (docs/bank-and-cards-plan.md §5) — fleet-ops.
  *
- * Every line of a bank or card statement is saved and sorted. A line is proof, never a second
+ * Only the lines that are for the fleet are saved and sorted: the file itself, the account's
+ * balances and payments left out as "Not business" are never kept. A line is proof, never a second
  * set of books: spending only counts once it is a bill, fuel fill or toll. "Record expense"
  * goes through the Expense Hub create route itself, so approvals, journals and the ledger stay
  * exactly as they are for a bill typed by hand.
@@ -191,6 +192,20 @@ async function bumpRule(ruleId: string | null | undefined) {
   await fleet().from("fleet_statement_rules").update({ times_used: (Number(data.times_used) || 0) + 1 }).eq("id", ruleId);
 }
 
+/** Coded mark of a payment left out: the same as svc_bank_leave_out, so it is recognised but never readable. */
+async function leftOutMark(fingerprint: string): Promise<string> {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(fingerprint));
+  return Array.from(new Uint8Array(d)).map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+
+/** Not for the fleet: the open payments are deleted and only their coded marks stay. Says how many went. */
+async function leaveOut(orgId: string, ids: string[]): Promise<number> {
+  if (!ids.length) return 0;
+  const { data, error } = await getServiceClient().rpc("svc_bank_leave_out", { p_org: orgId, p_ids: ids });
+  if (error) throw new Error(`leave out: ${error.message}`);
+  return Number(data) || 0;
+}
+
 /** A new rule reaches lines that are still waiting: record → suggested, others act at once. */
 async function applyRuleToWaiting(orgId: string, ruleId: string) {
   const rules = await loadRules(orgId);
@@ -202,16 +217,17 @@ async function applyRuleToWaiting(orgId: string, ruleId: string) {
     .eq("organization_id", orgId)
     .eq("status", "to_review")
     .limit(2000);
+  if (rule.action === "ignore") {
+    return leaveOut(orgId, ((data || []) as Row[]).filter((l) => ruleMatches(rule, String(l.description || ""))).map((l) => String(l.id)));
+  }
   let changed = 0;
   for (const l of (data || []) as Row[]) {
     if (!ruleMatches(rule, String(l.description || ""))) continue;
     if (rule.action === "record" && Number(l.amount) >= 0) continue;
     const patch: Row =
-      rule.action === "ignore"
-        ? { status: "not_business", rule_id: rule.id, ignore_reason: "Rule", decided_by: "roam", decided_at: new Date().toISOString() }
-        : rule.action === "transfer"
-          ? { status: "transfer", rule_id: rule.id, decided_by: "roam", decided_at: new Date().toISOString() }
-          : {
+      rule.action === "transfer"
+        ? { status: "transfer", rule_id: rule.id, decided_by: "roam", decided_at: new Date().toISOString() }
+        : {
               status: "suggested",
               rule_id: rule.id,
               suggestion: {
@@ -308,10 +324,7 @@ async function recordLine(app: Hono, c: Context, orgId: string, line: Row, input
     }
     if (existing) docId = `stmt-${line.id}-${Date.now()}`;
 
-    const [{ data: account }, { data: upload }] = await Promise.all([
-      fleet().from("fleet_money_accounts").select("kind, nickname, last4").eq("id", String(line.account_id)).maybeSingle(),
-      fleet().from("fleet_statement_uploads").select("file_key, file_name, uploaded_at").eq("id", String(line.upload_id)).maybeSingle(),
-    ]);
+    const { data: account } = await fleet().from("fleet_money_accounts").select("kind, nickname, last4").eq("id", String(line.account_id)).maybeSingle();
     const paidBy = account ? `${account.nickname}${account.last4 ? ` ••${account.last4}` : ""}` : "Bank statement";
     const canPay = may(c, "expenses.pay");
     const body = {
@@ -329,9 +342,7 @@ async function recordLine(app: Hono, c: Context, orgId: string, line: Row, input
       paymentMethod: account?.kind === "card" ? "Credit Card" : "Bank Transfer",
       reference: paidBy,
       paymentDate: String(line.posted_on),
-      receipts: upload?.file_key
-        ? [{ url: String(upload.file_key), fileName: String(upload.file_name || "Statement"), uploadedAt: String(upload.uploaded_at || new Date().toISOString()) }]
-        : [],
+      receipts: [],
       notes: [input.note?.trim(), `From statement: ${line.description} (${paidBy})`].filter(Boolean).join("\n"),
       paidNow: canPay,
       submit: !canPay,
@@ -653,11 +664,14 @@ export function registerBankCardsRoutes(app: Hono) {
   app.get(`${PREFIX}/statements`, ...view, guard(async (c, orgId) => {
     const { data, error } = await fleet()
       .from("fleet_statement_uploads")
-      .select("id, account_id, file_key, file_name, format, period_from, period_to, balance_check, off_by, line_count, lines_skipped, money_in, money_out, uploaded_by, uploaded_at")
+      .select("id, account_id, file_name, format, period_from, period_to, balance_check, off_by, lines_skipped, uploaded_by, uploaded_at")
       .eq("organization_id", orgId)
       .order("uploaded_at", { ascending: false })
       .limit(200);
     if (error) throw new Error(error.message);
+    const { data: sums, error: sumErr } = await getServiceClient().rpc("svc_bank_statement_totals", { p_org: orgId });
+    if (sumErr) throw new Error(`statement totals: ${sumErr.message}`);
+    const kept = new Map(((sums || []) as Row[]).map((t) => [String(t.upload_id), t]));
     const bankIds = new Set((await loadAccounts(orgId)).filter((a) => a.kind === "bank").map((a) => String(a.id)));
     // Older uploads (before Bank & Cards): only the Uber payouts were kept.
     const { data: older } = await fleet()
@@ -670,17 +684,17 @@ export function registerBankCardsRoutes(app: Hono) {
       items: (data || []).map((u: Row) => ({
         id: u.id,
         accountId: u.account_id,
-        fileUrl: u.file_key ?? null,
         fileName: u.file_name,
         format: u.format,
         periodFrom: u.period_from,
         periodTo: u.period_to,
         balanceCheck: u.balance_check,
         offBy: Number(u.off_by) || 0,
-        lineCount: u.line_count,
+        lineCount: Number(kept.get(String(u.id))?.kept) || 0,
         linesSkipped: u.lines_skipped,
-        moneyIn: Number(u.money_in) || 0,
-        moneyOut: Number(u.money_out) || 0,
+        // Only what is kept for the fleet.
+        fleetIn: Number(kept.get(String(u.id))?.money_in) || 0,
+        fleetOut: Number(kept.get(String(u.id))?.money_out) || 0,
         uploadedBy: u.uploaded_by,
         uploadedAt: u.uploaded_at,
       })),
@@ -706,7 +720,8 @@ export function registerBankCardsRoutes(app: Hono) {
     });
   }));
 
-  /** Preview (dryRun) or save a statement. Lines were read in the browser; the server checks them. */
+  /** Preview (dryRun) or save a statement. Lines were read in the browser; the server checks them,
+   *  saves the ones for the fleet and lets the rest go. The file itself is never sent here. */
   app.post(`${PREFIX}/statements`, ...edit, guard(async (c, orgId) => {
     const b = (await c.req.json().catch(() => ({}))) as Row;
     const dryRun = Boolean(b.dryRun);
@@ -743,11 +758,11 @@ export function registerBankCardsRoutes(app: Hono) {
 
     const { data: dupe } = await fleet()
       .from("fleet_statement_uploads")
-      .select("uploaded_at")
+      .select("id, account_id, uploaded_at")
       .eq("organization_id", orgId)
       .eq("file_sha256", sha)
       .maybeSingle();
-    if (dupe) return c.json({ error: "ALREADY_UPLOADED", uploadedAt: dupe.uploaded_at }, 409);
+    const again = b.includeLeftOut === true;
 
     const prints = fingerprintAll(lines);
     const already = new Set<string>();
@@ -760,10 +775,33 @@ export function registerBankCardsRoutes(app: Hono) {
         .in("fingerprint", prints.slice(i, i + 500));
       for (const r of (data || []) as Row[]) already.add(String(r.fingerprint));
     }
-    const fresh = lines
-      .map((l, i) => ({ ...l, id: crypto.randomUUID(), fingerprint: prints[i], accountId }))
+    // Payments left out before stay out, unless they are asked for again.
+    const marks = await Promise.all(prints.map(leftOutMark));
+    const leftBefore = new Set<string>();
+    for (let i = 0; i < marks.length; i += 200) {
+      const { data, error } = await fleet()
+        .from("fleet_statement_left_out")
+        .select("mark")
+        .eq("organization_id", orgId)
+        .eq("account_id", accountId)
+        .in("mark", marks.slice(i, i + 200));
+      if (error) throw new Error(`left out: ${error.message}`);
+      for (const r of (data || []) as Row[]) leftBefore.add(String(r.mark));
+    }
+    // The same file again only makes sense to get back what was left out of it.
+    if (dupe && (dupe.account_id !== accountId || !leftBefore.size || (!dryRun && !again))) {
+      return c.json({ error: "ALREADY_UPLOADED", uploadedAt: dupe.uploaded_at }, 409);
+    }
+    const unsaved = lines
+      .map((l, i) => ({ ...l, id: crypto.randomUUID(), fingerprint: prints[i], mark: marks[i], accountId }))
       .filter((l) => !already.has(l.fingerprint));
+    const fresh = again ? unsaved : unsaved.filter((l) => !leftBefore.has(l.mark));
     const sorted = await sortLines(orgId, fresh, resolveCategory);
+    // Asked for again: the owner decides, not the rule that left it out.
+    for (const l of fresh) {
+      const r = sorted.get(l.id);
+      if (r?.status === "not_business" && leftBefore.has(l.mark)) sorted.set(l.id, { ...r, status: "to_review", ruleId: null, decidedByRoam: false });
+    }
 
     const found = { payouts: 0, linked: 0, suggested: 0, transfers: 0, toReview: 0, notBusiness: 0, income: 0, driverLinked: 0, driverToConfirm: 0 };
     for (const l of fresh) {
@@ -788,7 +826,8 @@ export function registerBankCardsRoutes(app: Hono) {
       periodFrom,
       periodTo,
       lineCount: lines.length,
-      skipped: lines.length - fresh.length,
+      skipped: lines.length - unsaved.length,
+      leftOut: unsaved.filter((l) => leftBefore.has(l.mark)).length,
       moneyIn,
       moneyOut,
       openingBalance: opening,
@@ -797,30 +836,27 @@ export function registerBankCardsRoutes(app: Hono) {
       found,
     };
     if (dryRun) return c.json({ success: true, preview });
-    if (!fresh.length) return bad(c, "Every payment in this file is already saved. Nothing new to add.", 409);
+    if (!fresh.length) return bad(c, "Every payment in this file is already saved or was left out. Nothing new to add.", 409);
     if (balance.state === "off_by" && !b.saveAnyway) {
       return c.json({ error: "OFF_BY", preview }, 409);
     }
 
-    const { data: upload, error: upErr } = await fleet()
+    const keep = fresh.filter((l) => sorted.get(l.id)?.status !== "not_business");
+    // No file, no balances and no account totals: only whether it added up.
+    const { data: made, error: upErr } = dupe ? { data: null, error: null } : await fleet()
       .from("fleet_statement_uploads")
       .insert({
         organization_id: orgId,
         account_id: accountId,
-        file_key: /^https:\/\/[^\s]+$/i.test(String(b.fileUrl || "")) ? String(b.fileUrl).slice(0, 2000) : null,
         file_name: fileName,
         file_sha256: sha,
         format: String(b.format || "unknown").slice(0, 40),
         period_from: periodFrom,
         period_to: periodTo,
-        opening_balance: opening,
-        closing_balance: closing,
         balance_check: balance.state,
         off_by: balance.offBy,
-        line_count: fresh.length,
-        lines_skipped: lines.length - fresh.length,
-        money_in: moneyIn,
-        money_out: moneyOut,
+        line_count: keep.length,
+        lines_skipped: lines.length - unsaved.length,
         uploaded_by: actor(c),
       })
       .select("id")
@@ -829,19 +865,22 @@ export function registerBankCardsRoutes(app: Hono) {
       if (/duplicate key/i.test(upErr.message)) return c.json({ error: "ALREADY_UPLOADED" }, 409);
       throw new Error(upErr.message);
     }
+    const uploadId = String((made ?? dupe)!.id);
+    const undoUpload = async () => {
+      if (made) await fleet().from("fleet_statement_uploads").delete().eq("organization_id", orgId).eq("id", uploadId);
+    };
     const now = new Date().toISOString();
-    const rows = fresh.map((l) => {
+    const rows = keep.map((l) => {
       const r = sorted.get(l.id);
       return {
         id: l.id,
         organization_id: orgId,
         account_id: accountId,
-        upload_id: upload.id,
+        upload_id: uploadId,
         posted_on: l.postedOn,
         description: l.description,
         display_text: friendlyDescription(l.description, l.amount),
         amount: l.amount,
-        running_balance: l.runningBalance,
         fingerprint: l.fingerprint,
         kind: r?.kind ?? guessKind(l),
         status: r?.status ?? "to_review",
@@ -849,7 +888,6 @@ export function registerBankCardsRoutes(app: Hono) {
         link_id: r?.linkId ?? null,
         rule_id: r?.ruleId ?? null,
         suggestion: r?.suggestion ?? null,
-        ignore_reason: r?.status === "not_business" ? r.reason || "Rule" : null,
         decided_by: r?.decidedByRoam ? "roam" : null,
         decided_at: r?.decidedByRoam ? now : null,
       };
@@ -859,9 +897,29 @@ export function registerBankCardsRoutes(app: Hono) {
         .from("fleet_statement_lines")
         .upsert(rows.slice(i, i + 500), { onConflict: "organization_id,account_id,fingerprint", ignoreDuplicates: true });
       if (error) {
-        await fleet().from("fleet_statement_uploads").delete().eq("id", upload.id);
+        await undoUpload();
         throw new Error(`lines: ${error.message}`);
       }
+    }
+    // Left out by a rule: only the coded mark is saved. Asked for again and saved: its mark goes.
+    const out = fresh.filter((l) => sorted.get(l.id)?.status === "not_business");
+    for (let i = 0; i < out.length; i += 500) {
+      const { error } = await fleet()
+        .from("fleet_statement_left_out")
+        .upsert(out.slice(i, i + 500).map((l) => ({ organization_id: orgId, account_id: accountId, upload_id: uploadId, mark: l.mark })), {
+          onConflict: "organization_id,account_id,mark",
+          ignoreDuplicates: true,
+        });
+      if (error) {
+        await undoUpload();
+        throw new Error(`left out: ${error.message}`);
+      }
+    }
+    const back = keep.filter((l) => leftBefore.has(l.mark)).map((l) => l.mark);
+    for (let i = 0; i < back.length; i += 200) {
+      const { error } = await fleet().from("fleet_statement_left_out").delete().eq("organization_id", orgId).eq("account_id", accountId).in("mark", back.slice(i, i + 200));
+      // The payment is saved: a mark left behind does no harm, so the rest still has to run.
+      if (error) console.error(`[bank-cards] left-out mark not removed: ${error.message}`);
     }
     // The other side of a paired card payment becomes a transfer too.
     for (const row of rows) {
@@ -870,7 +928,7 @@ export function registerBankCardsRoutes(app: Hono) {
       }
     }
     // Driver money Roam is sure of: linked, and a waiting payout cleared, one save each.
-    for (const l of fresh) {
+    for (const l of keep) {
       const r = sorted.get(l.id);
       if (!r?.driverAuto || (await applyAuto(orgId, l.id, r))) continue;
       found.driverLinked--;
@@ -878,7 +936,7 @@ export function registerBankCardsRoutes(app: Hono) {
       found.driverToConfirm++;
       found.suggested++;
     }
-    return c.json({ success: true, uploadId: upload.id, preview });
+    return c.json({ success: true, uploadId, preview });
   }));
 
   /* Lines */
@@ -897,7 +955,7 @@ export function registerBankCardsRoutes(app: Hono) {
     const account = c.req.query("account");
     if (account) q = q.eq("account_id", account);
     const status = c.req.query("status");
-    if (status) q = q.in("status", status.split(",").slice(0, 7));
+    q = status ? q.in("status", status.split(",").slice(0, 7)) : q.neq("status", "not_business");
     const text = String(c.req.query("q") || "").replace(/[%_,()*\\]/g, " ").trim().slice(0, 60);
     if (text) q = q.or(`description.ilike.*${text}*,display_text.ilike.*${text}*`);
     const { data, error } = await q
@@ -1031,15 +1089,17 @@ export function registerBankCardsRoutes(app: Hono) {
   }));
 
   app.post(`${PREFIX}/lines/:id/ignore`, ...edit, lineAction(async (c, orgId, line, b) => {
-    const reason = String(b.reason || "").trim();
-    if (reason.length < 3) return bad(c, "Say why (a few words).");
-    const ok = await setLine(
-      orgId,
-      String(line.id),
-      { status: "not_business", ignore_reason: reason.slice(0, 300), suggestion: null, link_type: null, link_id: null, decided_by: actor(c), decided_at: new Date().toISOString() },
-      { statuses: ["to_review", "suggested"] },
-    );
-    if (!ok) return bad(c, "This payment was already handled.", 409);
+    // Not for the fleet: it is removed, and the log says so without saying what it was.
+    if (!(await leaveOut(orgId, [String(line.id)]))) return bad(c, "This payment was already handled.", 409);
+    const u = c.get("rbacUser") as RbacUser | undefined;
+    await logAdminAction({
+      actorId: actor(c),
+      actorName: String(u?.email || actor(c)),
+      action: "bank_line_left_out",
+      targetId: orgId,
+      targetEmail: "N/A",
+      details: "A bank payment that is not for the fleet was removed.",
+    }).catch(() => {});
     let alsoChanged = 0;
     if (b.remember) {
       const ruleId = await saveRule(orgId, c, String(line.description), { action: "ignore" });

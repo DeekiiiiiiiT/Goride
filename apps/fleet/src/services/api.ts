@@ -5460,9 +5460,6 @@ export const api = {
     idempotencyKey: string;
     snapshots?: any[];
     totalSpend?: number;
-    secondApproverThreshold?: number;
-    /** Bulk finalize ack — server may stamp system second_approve for high-spend weeks. */
-    allowServiceSecondApprove?: boolean;
     /** Rev6 break-glass: force client money despite SNAPSHOT_MISMATCH (reason ≥8). */
     snapshotVersion?: number | null;
     forceReason?: string;
@@ -5482,8 +5479,6 @@ export const api = {
         body: JSON.stringify({
           snapshots: args.snapshots || [],
           totalSpend: args.totalSpend,
-          secondApproverThreshold: args.secondApproverThreshold,
-          allowServiceSecondApprove: args.allowServiceSecondApprove === true,
           ...(args.snapshotVersion ? { snapshotVersion: args.snapshotVersion } : {}),
           ...(force ? { forceReason } : {}),
         }),
@@ -5547,22 +5542,6 @@ export const api = {
     if (!response.ok) {
       const errText = await response.text().catch(() => '');
       throw new Error(errText || 'Ensure period failed');
-    }
-    return response.json();
-  },
-
-  async secondApproveFuelPeriod(args: { periodId: string; note?: string }) {
-    const response = await fetchWithRetry(
-      `${API_ENDPOINTS.fuel}/fuel/periods/${encodeURIComponent(args.periodId)}/second-approve`,
-      {
-        method: 'POST',
-        headers: await requireAuthHeaders(),
-        body: JSON.stringify({ note: args.note }),
-      },
-    );
-    if (!response.ok) {
-      const errText = await response.text().catch(() => '');
-      throw new Error(errText || 'Second approve failed');
     }
     return response.json();
   },
@@ -5694,7 +5673,6 @@ export const api = {
       snapshotCount: number;
       snapshotSummaries?: Array<Record<string, unknown>>;
       stepNotes?: Array<{ step: string; note: string; at: string }>;
-      secondApproveActorIds?: string[];
       provenance?: { source?: string; generatedAt?: string; note?: string };
     }>;
   },

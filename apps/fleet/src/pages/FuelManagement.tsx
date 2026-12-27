@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { FuelLayout } from '../components/fuel/FuelLayout';
 import { distanceLabel, usePumpChecks } from '../components/fuel/pump-check/pumpCheck';
 import { Button } from '../components/ui/button';
-import { Plus, RefreshCw, History, Loader2 } from 'lucide-react';
+import { Plus, RefreshCw, History } from 'lucide-react';
 import { FuelCardList } from '../components/fuel/FuelCardList';
 import { FuelCardModal } from '../components/fuel/FuelCardModal';
 import { FuelCardAssignModal } from '../components/fuel/FuelCardAssignModal';
@@ -75,14 +75,6 @@ import { fuelPeriodFinalizeIdempotencyKey } from '../utils/fuelPeriodIdempotency
 import { fuelFinalizeProgressLabel, interpretFuelFinalizeJobResult } from '../utils/fuelFinalizeJobResult';
 import { currentFuelSnapshotVersion } from '../utils/fuelPreparedSnapshot';
 import {
-  hasDistinctSecondApprove,
-  needsHumanSecondApprover,
-  resolveFuelAutoCloseDualApprovalMode,
-  resolveFuelDualApprovalUiMode,
-  resolveFuelSecondApproverThreshold,
-  FUEL_SECOND_APPROVER_THRESHOLD,
-} from '../utils/fuelDualApproval';
-import {
   buildFuelFlagDeskRows,
   isFuelFillFlagWeekCleared,
   resolveOpenFlagCodeForAccept,
@@ -133,7 +125,7 @@ import {
   isPhoneFillBeingRead,
   isPhoneFillNeedingLook,
 } from '../components/fuel/phone-fills/FuelNeedsLookPanel';
-import { BarIcon, PhoneActions, PhoneAlert, PhoneFooter, PhoneHelp, usePhoneFrame } from '../components/phone/PhoneFrame';
+import { BarIcon, NotOnPhone, PhoneActions, PhoneAlert, PhoneFooter, PhoneHelp, usePhoneFrame } from '../components/phone/PhoneFrame';
 
 export function FuelManagement(props: {
   defaultTab?: string;
@@ -431,13 +423,6 @@ function FuelManagementInner({
   /** First fuel-logs fetch finished (even if empty) — avoids empty-state flash on recon. */
   const [fuelLogsHydrated, setFuelLogsHydrated] = useState(false);
   const [fuelLogsLoadError, setFuelLogsLoadError] = useState<string | null>(null);
-  const [secondApproverThreshold, setSecondApproverThreshold] = useState(
-    FUEL_SECOND_APPROVER_THRESHOLD,
-  );
-  const [autoCloseDualApprovalMode, setAutoCloseDualApprovalMode] = useState<
-    'skip' | 'service_approve'
-  >('skip');
-  const [dualApprovalUiMode, setDualApprovalUiMode] = useState<'human' | 'service_only'>('human');
 
 
   // Assignment Data
@@ -776,33 +761,6 @@ function FuelManagementInner({
     reconciliationPeriodEnd,
     logs,
   ]);
-
-  // Dual-approval prefs for landing badges + finalize gate (org-scoped)
-  useEffect(() => {
-    if (activeTab !== 'reconciliation') return;
-    let cancelled = false;
-    void api
-      .getPreferences()
-      .then((prefs) => {
-        if (cancelled) return;
-        const p = prefs as {
-          fuelSecondApproverThreshold?: number;
-          fuelAutoCloseDualApprovalMode?: string;
-          fuelDualApprovalUiMode?: string;
-        };
-        setSecondApproverThreshold(
-          resolveFuelSecondApproverThreshold(p?.fuelSecondApproverThreshold),
-        );
-        setAutoCloseDualApprovalMode(
-          resolveFuelAutoCloseDualApprovalMode(p?.fuelAutoCloseDualApprovalMode),
-        );
-        setDualApprovalUiMode(resolveFuelDualApprovalUiMode(p?.fuelDualApprovalUiMode));
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [activeTab]);
 
   // If selection falls outside activity-based options (e.g. old Dec weeks), snap to current week
   useEffect(() => {
@@ -2140,47 +2098,19 @@ function FuelManagementInner({
       }
 
       const result = await runExclusive('Finalizing week…', async () => {
+      let recoverIfAlreadyLocked = async (): Promise<boolean> => false;
       try {
           setIsRefreshing(true);
           setMessage('Finalizing week…');
 
           const weekStart = String(reports[0]?.weekStart || '').split('T')[0];
           const weekEnd = String(reports[0]?.weekEnd || weekStart).split('T')[0];
-          const spendEstimate = reports.reduce(
-            (s, r) => s + (Number(r.totalGasCardCost) || 0),
-            0,
-          );
-
-          // Ensure period + dual-approval BEFORE settlement (avoid orphan money)
+          // Ensure period BEFORE settlement (avoid orphan money)
           setMessage('Preparing period lock…');
           const periodRow = await api.ensureFuelReconciliationPeriod({
             weekStart,
             weekEnd,
           });
-          let threshold = FUEL_SECOND_APPROVER_THRESHOLD;
-          let uiMode: 'human' | 'service_only' = dualApprovalUiMode;
-          try {
-            const prefs = await api.getPreferences();
-            threshold = resolveFuelSecondApproverThreshold(
-              (prefs as any)?.fuelSecondApproverThreshold,
-            );
-            uiMode = resolveFuelDualApprovalUiMode((prefs as any)?.fuelDualApprovalUiMode);
-          } catch {
-            /* default */
-          }
-          if (needsHumanSecondApprover(spendEstimate, threshold, uiMode)) {
-            const pack = await api.getFuelPeriodEvidencePack(periodRow.id);
-            const actors = ((pack?.audit || []) as Array<{ action?: string; actor_id?: string }>)
-              .filter((a) => a.action === 'second_approve')
-              .map((a) => String(a.actor_id || ''));
-            const { data: sessionData } = await supabase.auth.getSession();
-            const me = sessionData?.session?.user?.id;
-            if (!hasDistinctSecondApprove(actors, me)) {
-              throw new Error(
-                'A different admin must record second approval before this week can lock.',
-              );
-            }
-          }
 
           const snapshotVersion = currentFuelSnapshotVersion(periodRow.id);
           if (!snapshotVersion) {
@@ -2193,7 +2123,7 @@ function FuelManagementInner({
             (s, r) => s + (Number(r.totalGasCardCost) || 0),
             0,
           );
-          const recoverIfAlreadyLocked = async (): Promise<boolean> => {
+          recoverIfAlreadyLocked = async (): Promise<boolean> => {
             const fresh = await api.getFuelReconciliationPeriod(periodRow.id).catch(() => null);
             const locked =
               fresh &&
@@ -2216,7 +2146,6 @@ function FuelManagementInner({
             ),
             snapshots: [],
             totalSpend,
-            secondApproverThreshold: threshold,
             snapshotVersion,
           };
           try {
@@ -2307,7 +2236,7 @@ function FuelManagementInner({
       return result;
   };
 
-  // Determine Page Title and Description based on activeTab
+  // Page title, based on activeTab
   const reconcileFlagsWeek = (weekStart: string) => {
     const hit = flagsPeriodOptions.find((p) => p.weekStart === weekStart);
     if (!hit) return;
@@ -2322,33 +2251,52 @@ function FuelManagementInner({
   };
 
   let pageTitle = "Fleet Integrity Management";
-  let pageDescription = "Audit fleet integrity, reconcile fuel consumption, and manage gas cards.";
 
   if (activeTab === 'reconciliation') {
       pageTitle = "Consumption Reconciliation";
-      pageDescription = "Close each Monday–Sunday week, step by step.";
   } else if (activeTab === 'reimbursements') {
       pageTitle = "Review Queue";
-      pageDescription = "Approve or reject driver fuel receipts. Create fill-ups from Transaction Logs.";
   } else if (activeTab === 'cards') {
       pageTitle = "Fuel Cards";
-      pageDescription = "Manage gas cards and their assignments.";
   } else if (activeTab === 'logs') {
       pageTitle = "Transaction Logs";
-      pageDescription = "Every saved fuel fill. Add fuel to log one yourself.";
   } else if (activeTab === 'integrity') {
       pageTitle = "Fuel Integrity";
-      // Stitch fuel_integrity_fills_this_week_gps_km: title and week picker on one row, no subtitle.
-      pageDescription = "";
   } else if (activeTab === 'configuration') {
       pageTitle = "Configuration";
-      pageDescription = "Manage company and driver expense splits for fuel.";
   }
+
+  const canRefresh = activeTab !== 'configuration' && activeTab !== 'cards' && activeTab !== 'integrity';
+  const busy = isRefreshing || isSyncing;
+  const refreshButton = (
+    <Button
+      variant="outline"
+      onClick={() => {
+        void loadData();
+        void loadLogsAndTransactions();
+      }}
+      disabled={busy}
+      aria-label="Refresh Data"
+      className="h-12 rounded-[14px] border-[1.5px] border-[#d7dbe8] bg-white px-5 font-semibold text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+    >
+      <RefreshCw className={`mr-2 h-4 w-4 ${busy ? 'animate-spin' : ''}`} />
+      Refresh
+    </Button>
+  );
+  const addFuelButton = activeTab === 'logs' ? (
+    <Button
+      size="sm"
+      onClick={() => setIsAddFuelChoiceOpen(true)}
+      className="h-12 rounded-[14px] px-5 bg-gradient-to-r from-indigo-600 to-sky-500 text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)] hover:brightness-110"
+    >
+      <Plus className="h-4 w-4 mr-2" />
+      Add fuel
+    </Button>
+  ) : null;
 
   return (
     <FuelLayout 
         title={pageTitle}
-        description={pageDescription}
         embedded={embedded}
         activeTab={activeTab === 'flags' ? 'integrity' : activeTab}
         onSelectTab={onTabChange}
@@ -2366,60 +2314,22 @@ function FuelManagementInner({
               onSelectWeekStart={setFlagsWeekStart}
               onReconcileWeek={reconcileFlagsWeek}
             />
-          ) : activeTab === 'logs' && !embedded ? (
-            <Button
-              size="sm"
-              onClick={() => setIsAddFuelChoiceOpen(true)}
-              className="hidden md:inline-flex h-12 rounded-[14px] px-5 bg-gradient-to-r from-indigo-600 to-sky-500 text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)] hover:brightness-110"
-            >
-              <Plus className="h-4 w-4 mr-2" />
-              Add fuel
-            </Button>
+          ) : canRefresh ? (
+            <>
+              {refreshButton}
+              {addFuelButton}
+            </>
           ) : undefined
         }
     >
-      {(activeTab !== 'configuration' && activeTab !== 'cards' && activeTab !== 'integrity') && (
-        <div
-          className={`flex justify-end items-center gap-3 mb-4 flex-wrap${
-            activeTab === 'logs' && !embedded ? ' md:justify-end' : ''
-          }${
-            !isSyncing ? ' hidden md:flex' : ''
-          }`}
-        >
-            {activeTab === 'logs' && embedded ? (
-              <Button
-                size="sm"
-                onClick={() => setIsAddFuelChoiceOpen(true)}
-                className="hidden md:inline-flex h-12 rounded-[14px] px-5 bg-gradient-to-r from-indigo-600 to-sky-500 text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)] hover:brightness-110"
-              >
-                <Plus className="h-4 w-4 mr-2" />
-                Add fuel
-              </Button>
-            ) : null}
-            {isSyncing && (
-                <div className="flex items-center gap-2 text-xs font-bold text-amber-600 bg-amber-50 px-3 py-1.5 rounded-full border border-amber-100 animate-pulse">
-                    <Loader2 className="h-3 w-3 animate-spin" />
-                    SYNCING CROSS-DOMAIN...
-                </div>
-            )}
-            <Button 
-                variant="outline" 
-                size="sm" 
-                onClick={() => {
-                    void loadData();
-                    void loadLogsAndTransactions();
-                }} 
-                disabled={isRefreshing}
-                className={`h-11 text-slate-600 border-slate-200${
-                  // Week Reconciliation step 5 has "Refresh fuel" (same reload) — one button only.
-                  deskSections ? ' hidden' : ' hidden md:inline-flex'
-                }`}
-            >
-                <RefreshCw className={`h-4 w-4 mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
-                {isRefreshing ? 'Refreshing...' : 'Refresh Data'}
-            </Button>
-        </div>
-      )}
+      {embedded && !deskSections && canRefresh ? (
+        <NotOnPhone>
+          <div className="mb-4 flex justify-end gap-3">
+            {refreshButton}
+            {addFuelButton}
+          </div>
+        </NotOnPhone>
+      ) : null}
 
       {(activeTab === 'reimbursements' || activeTab === 'logs') && !deskSections ? (
         <PhoneActions>
@@ -2430,14 +2340,7 @@ function FuelManagementInner({
       {activeTab === 'reimbursements' && (
         <>
           {transactionsTruncated && (
-            <PhoneAlert id="fuel-newest-only" title="Showing the newest fills only" body="Older ones are not in this list." tone="warning">
-            <div
-              className="mb-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900"
-              role="status"
-            >
-              Showing the newest fills only. Older ones are not in this list.
-            </div>
-            </PhoneAlert>
+            <PhoneAlert id="fuel-newest-only" title="Showing the newest fills only" body="Older ones are not in this list." wide="bell" />
           )}
           <FuelReviewTiles
               needsLook={transactions.filter(isFillNeedingLook).length}
@@ -2530,8 +2433,6 @@ function FuelManagementInner({
           transactions={transactions}
           isRefreshing={isRefreshing}
           dataTruncated={fuelDataTruncated}
-          secondApproverThreshold={secondApproverThreshold}
-          autoCloseDualApprovalMode={autoCloseDualApprovalMode}
           initialWeekStart={initialWeekStart}
           hideLanding={hideReconLanding}
           deskSections={deskSections}
@@ -2696,10 +2597,8 @@ function FuelManagementInner({
         <div className="space-y-4 max-md:space-y-0">
             <div className="flex flex-col-reverse gap-3 md:flex-row md:justify-between md:items-center">
                 <PhoneHelp text={selfServePrograms.length === 0 ? 'Roam uploads the statement for Roam Fuels cards.' : 'Add your cards here, and upload your own card statement in Imports.'}>
-                <div className="space-y-1 text-[13px] md:text-sm text-slate-500">
-                  {selfServePrograms.length === 0
-                    ? 'Roam keeps your Roam Fuels cards up to date.'
-                    : 'Self-serve fuel cards: add your cards and upload your own statement CSV in Imports.'}
+                <div className="text-[13px] md:text-sm text-slate-500">
+                  {selfServePrograms.length === 0 ? null : 'Upload your own card statement in Imports.'}
                 </div>
                 </PhoneHelp>
                 <PhoneFooter className="rfu">

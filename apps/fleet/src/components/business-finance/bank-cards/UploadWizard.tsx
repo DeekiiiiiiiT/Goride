@@ -1,6 +1,7 @@
 /**
  * Bank & Cards — upload a statement (Stitch phone screens 53–56: full-screen steps with a sticky bottom bar). The file is read in the
- * browser (PDF text / CSV); the server checks it again, skips lines already saved and sorts.
+ * browser (PDF text / CSV) and is never uploaded or kept; the server checks the lines again, skips
+ * ones already saved, sorts, and keeps only the ones for the fleet.
  * After saving, Uber/InDrive payouts are matched to waiting deposit weeks with the same
  * matcher the old Bank Deposits import used (utils/bankStatementMatch.suggestBankMatches).
  */
@@ -78,6 +79,8 @@ export function UploadWizard({
   const [dateOrder, setDateOrder] = React.useState<DateOrder>('dmy');
   const [hasHeader, setHasHeader] = React.useState(true);
   const [preview, setPreview] = React.useState<StatementPreview | null>(null);
+  /** Bring back payments of this file that were left out before. */
+  const [again, setAgain] = React.useState(false);
   const [skippedRows, setSkippedRows] = React.useState(0);
   const [checkError, setCheckError] = React.useState('');
   const [savedPeriod, setSavedPeriod] = React.useState<{ from: string; to: string } | null>(null);
@@ -102,11 +105,12 @@ export function UploadWizard({
     lines: st.lines.map((l) => ({ postedOn: l.postedOn, description: l.description, amount: l.amount, runningBalance: l.runningBalance })),
   });
 
-  const checkWithServer = async (st: ParsedStatement, fmt: string, hash = sha) => {
+  const checkWithServer = async (st: ParsedStatement, fmt: string, hash = sha, includeLeftOut = false) => {
+    setAgain(includeLeftOut);
     setBusy(true);
     setCheckError('');
     try {
-      const r = await bankCardsService.saveStatement({ ...statementBody(st, fmt), fileSha256: hash, dryRun: true });
+      const r = await bankCardsService.saveStatement({ ...statementBody(st, fmt), fileSha256: hash, dryRun: true, ...(includeLeftOut ? { includeLeftOut } : {}) });
       setPreview(r.preview);
     } catch (e) {
       if (e instanceof BankCardsError && e.payload.error === 'OFF_BY' && e.payload.preview) {
@@ -179,14 +183,7 @@ export function UploadWizard({
     if (!st || !file) return;
     setBusy(true);
     try {
-      let fileUrl: string | null = null;
-      try {
-        const up = (await api.uploadFile(file)) as { url?: string };
-        fileUrl = up?.url || null;
-      } catch {
-        fileUrl = null; // the statement still saves; only the View file button is missing
-      }
-      await bankCardsService.saveStatement({ ...statementBody(st, parsed ? st.format : 'csv'), fileUrl, saveAnyway });
+      await bankCardsService.saveStatement({ ...statementBody(st, parsed ? st.format : 'csv'), saveAnyway, ...(again ? { includeLeftOut: true } : {}) });
       toast.success('Statement saved');
       onSaved();
       const from = st.periodFrom || st.lines.map((l) => l.postedOn).sort()[0];
@@ -362,6 +359,11 @@ export function UploadWizard({
           busy={busy}
           onBack={() => setStep(csvRows.length && !parsed ? 'columns' : 'pick')}
           onSave={(anyway) => void save(anyway)}
+          again={again}
+          onAgain={(on) => {
+            const st = parsed || csvStatement;
+            if (st) void checkWithServer(st, parsed ? st.format : 'csv', sha, on);
+          }}
         />
       ) : null}
 
@@ -547,6 +549,8 @@ function CheckStep({
   busy,
   onBack,
   onSave,
+  again,
+  onAgain,
 }: {
   account?: MoneyAccount;
   preview: StatementPreview | null;
@@ -555,6 +559,8 @@ function CheckStep({
   busy: boolean;
   onBack: () => void;
   onSave: (saveAnyway: boolean) => void;
+  again: boolean;
+  onAgain: (on: boolean) => void;
 }) {
   if (!preview) {
     return (
@@ -570,6 +576,8 @@ function CheckStep({
   }
   const offBy = preview.balance.state === 'off_by';
   const f = preview.found;
+  const leftOut = preview.leftOut || 0;
+  const nothingNew = preview.lineCount - preview.skipped - (again ? 0 : leftOut) <= 0;
   const rows: Array<[string, string]> = [
     [`${f.payouts} platform payout${f.payouts === 1 ? '' : 's'}`, f.linked ? 'Some match deposit weeks' : 'Confirm deposit weeks next'],
     [`${f.linked} already in your books`, 'Fuel, tolls, bills and weeks'],
@@ -578,7 +586,7 @@ function CheckStep({
     [`${f.toReview} to review`, 'Needs category'],
   ];
   if (f.driverLinked || f.driverToConfirm) rows.push(['Driver payments', `${f.driverLinked || 0} linked, ${f.driverToConfirm || 0} to confirm`]);
-  if (f.notBusiness) rows.push([`${f.notBusiness} not business`, 'From your rules']);
+  if (f.notBusiness) rows.push([`${f.notBusiness} not for the fleet`, 'Not saved']);
   if (f.income) rows.push([`${f.income} other business income`, 'Marked by you (bank interest is not business)']);
   return (
     <div className="space-y-5">
@@ -617,10 +625,22 @@ function CheckStep({
           ))}
         </ul>
       </div>
-      {preview.lineCount - preview.skipped <= 0 ? <p className={cn(bc.text, bc.muted)}>Every payment in this file is already saved. Nothing new to add.</p> : null}
+      {leftOut ? (
+        <div className={cn(bc.panel, 'flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between')}>
+          <p className={cn(bc.text, bc.ink)}>
+            {again
+              ? `${leftOut} payment${leftOut === 1 ? '' : 's'} you removed before will come back to To review.`
+              : `You removed ${leftOut} payment${leftOut === 1 ? '' : 's'} of this file before. ${leftOut === 1 ? 'It stays' : 'They stay'} out.`}
+          </p>
+          <button type="button" className={cn(rowBtn.secondary, 'shrink-0')} disabled={busy} onClick={() => onAgain(!again)}>
+            {again ? 'Leave out' : 'Bring back'}
+          </button>
+        </div>
+      ) : null}
+      {nothingNew ? <p className={cn(bc.text, bc.muted)}>Nothing new to add from this file.</p> : null}
       <Footer>
         <button type="button" className={btn.secondary} onClick={onBack} disabled={busy}>{offBy ? 'Cancel' : 'Back'}</button>
-        {preview.lineCount - preview.skipped <= 0 ? null : (
+        {nothingNew ? null : (
           <button type="button" className={btn.primary} disabled={busy} onClick={() => onSave(offBy)}>
             {busy ? 'Saving…' : offBy ? 'Save anyway' : 'Save statement'}
           </button>

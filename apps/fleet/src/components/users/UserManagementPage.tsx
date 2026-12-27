@@ -481,11 +481,6 @@ export function UserManagementPage({ productLine = 'fleet' }: { productLine?: 'f
       <StaffInviteBanner />
       <div className="hidden md:block">
         <h2 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">Team Management</h2>
-        <p className="max-w-2xl text-slate-500 dark:text-slate-400">
-          {productLine === 'fleet'
-            ? 'Staff use this dashboard. Drivers and couriers are Roam accounts working with your fleet. Roam manages their login and verification.'
-            : 'Invite people who work for your company. They set their own password.'}
-        </p>
       </div>
 
       {productLine === 'fleet' && <FleetTagSection mode="tag" />}
@@ -629,7 +624,7 @@ export function UserManagementPage({ productLine = 'fleet' }: { productLine?: 'f
             <Card>
               <CardHeader>
                 <CardTitle>Drivers & Couriers</CardTitle>
-                <CardDescription>Roam accounts working with your fleet. Actions here end or pause the relationship. They do not change the login.</CardDescription>
+                <CardDescription>Actions here end or pause their work with your fleet, not their login.</CardDescription>
               </CardHeader>
               <CardContent>
                 {fetchLoading ? (

@@ -705,12 +705,11 @@ export function DriverExpensesHistory({
               </p>
             </div>
           </div>
-          <p className="rff-sub mt-auto">
-            Tolls and fuel charged on this driver&apos;s trips.
-            {!fuelCoreLoading && totals.unfinalizedPeriods > 0
-              ? ` ${totals.finalizedPeriods} of ${totals.totalPeriods} ${periodLabel}${totals.totalPeriods !== 1 ? 's' : ''} confirmed.`
-              : ''}
-          </p>
+          {!fuelCoreLoading && totals.unfinalizedPeriods > 0 ? (
+            <p className="rff-sub mt-auto">
+              {totals.finalizedPeriods} of {totals.totalPeriods} {periodLabel}{totals.totalPeriods !== 1 ? 's' : ''} confirmed
+            </p>
+          ) : null}
         </section>
 
         <section

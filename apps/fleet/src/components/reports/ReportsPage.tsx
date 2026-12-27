@@ -33,7 +33,7 @@ import { FuelTab } from './tabs/FuelTab';
 import { TollsTab } from './tabs/TollsTab';
 import { MaintenanceTab } from './tabs/MaintenanceTab';
 import { YearTab } from './tabs/YearTab';
-import { NotOnPhone, OnPhone, PhoneAlert, PhoneFixed, PhoneFooter } from '../phone/PhoneFrame';
+import { NotOnPhone, OnPhone, PageAlerts, PhoneAlert, PhoneFixed, PhoneFooter } from '../phone/PhoneFrame';
 import { useCurrentInView } from '../phone/useCurrentInView';
 
 const STORE = 'roam.reports.view.v1';
@@ -127,7 +127,6 @@ export function ReportsPage({ onNavigate }: { onNavigate?: (page: string) => voi
               </span>
               <div>
                 <h1 className={r.h1}>Reports</h1>
-                <p className={cx(r.body, r.muted)}>Your business, checked and summed up.</p>
               </div>
             </div></NotOnPhone>
 
@@ -170,13 +169,15 @@ export function ReportsPage({ onNavigate }: { onNavigate?: (page: string) => voi
             {compare !== 'none' ? <span className={cx(r.small, r.muted)}>Compared with {periodTitle(cmpPeriod).replace(' so far', '')}{compare === 'last_year' && period.kind !== 'year' && period.kind !== 'month' ? ` ${cmpPeriod.from.slice(0, 4)}` : ''}</span> : null}
             {status?.state === 'draft' ? (
               <Chip tone="amber">
-                • Draft · {status.openWeeks.length === 1 ? '1 week not closed yet' : `${status.openWeeks.length} weeks not closed yet`}
+                {/* Business names the open weeks in its alert; the other tabs have only this. */}
+                • Draft{tab === 'business' ? '' : status.openWeeks.length === 1 ? ' · 1 week not closed yet' : ` · ${status.openWeeks.length} weeks not closed yet`}
               </Chip>
             ) : status?.state === 'in_progress' ? (
               <Chip tone="amber">• In progress · this period is not over</Chip>
             ) : status?.state === 'checked' ? (
               <Chip tone="green">✓ Every week checked</Chip>
             ) : null}
+            <PageAlerts />
           </div></NotOnPhone>
           {status?.state === 'draft' ? (
             <OnPhone>

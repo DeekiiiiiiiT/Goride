@@ -33,10 +33,6 @@ import {
   emptyFuelFlagDispositionMap,
   type FuelFlagDispositionMap,
 } from '../../../utils/fuelFlagDisposition';
-import {
-  FUEL_SECOND_APPROVER_THRESHOLD,
-  resolveFuelSecondApproverThreshold,
-} from '../../../utils/fuelDualApproval';
 import { FUEL_PERIODS_KEY } from '../../../hooks/useFuelPeriods';
 type PreparedWeek = {
   period: FuelReconciliationPeriod;
@@ -193,20 +189,6 @@ export function FuelBulkFinalizeDialog({
     .filter((p) => !p.locked && (p.status === 'outstanding' || p.status === 'in_progress'))
     .slice()
     .sort((a, b) => a.startDate.localeCompare(b.startDate));
-  const [secondApproverThreshold, setSecondApproverThreshold] = useState(
-    FUEL_SECOND_APPROVER_THRESHOLD,
-  );
-  useEffect(() => {
-    if (!open) return;
-    void api
-      .getPreferences()
-      .then((prefs) => {
-        setSecondApproverThreshold(
-          resolveFuelSecondApproverThreshold((prefs as any)?.fuelSecondApproverThreshold),
-        );
-      })
-      .catch(() => undefined);
-  }, [open]);
 
   return (
     <>
@@ -239,11 +221,6 @@ export function FuelBulkFinalizeDialog({
           <p>
             Unexplained fuel still marked “to review” will be accepted when you confirm below
             (same as Mark reviewed in the week wizard).
-          </p>
-          <p>
-            High-spend weeks need a distinct second approver on file for that period version
-            (or org <code className="text-[12px]">service_only</code> dual-approval mode).
-            Client self-approve flags are ignored.
           </p>
           <p>Failed weeks do not undo weeks that already succeeded.</p>
         </div>
@@ -373,7 +350,6 @@ export function FuelBulkFinalizeDialog({
               ),
               snapshots: [] as any[],
               totalSpend: item.totalSpend,
-              secondApproverThreshold,
               snapshotVersion: item.snapshotVersion,
             };
               const jobRes = await api.enqueueFuelPeriodFinalize(enqueueArgs).catch(async (lockErr: any) => {

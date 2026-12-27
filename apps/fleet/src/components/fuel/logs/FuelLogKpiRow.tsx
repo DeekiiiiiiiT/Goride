@@ -179,7 +179,7 @@ export function cycleKpisToTiles(
       label: 'Needs a look',
       value: String(kpis.exceptions),
       icon: kpis.exceptions > 0 ? 'warning' : 'check',
-      hint: kpis.exceptions > 0 ? 'Tap to see them' : 'Nothing to check',
+      hint: kpis.exceptions > 0 ? 'Tap to see them' : undefined,
       tone: kpis.exceptions > 0 ? 'warning' : 'success',
       filterable: kpis.exceptions > 0,
       active: opts?.exceptionsActive,
@@ -205,7 +205,6 @@ export function transactionKpisToTiles(
   kpis: TransactionKpis,
   opts?: {
     integrityActive?: boolean;
-    sourceHint?: string;
   },
 ): KpiTile[] {
   return [
@@ -214,7 +213,6 @@ export function transactionKpisToTiles(
       label: 'Fills',
       value: String(kpis.totalFills),
       icon: 'local_gas_station',
-      hint: opts?.sourceHint,
     },
     {
       id: 'spend',
@@ -225,11 +223,11 @@ export function transactionKpisToTiles(
     },
     {
       id: 'imbalanced',
-      label: 'Needs fixing',
+      label: 'Fills to fix',
       value: String(kpis.imbalancedCount),
       icon: kpis.imbalancedCount > 0 ? 'warning' : 'check',
       tone: kpis.imbalancedCount > 0 ? 'warning' : 'success',
-      hint: kpis.imbalancedCount > 0 ? 'Tap to show them' : 'All fills add up',
+      hint: kpis.imbalancedCount > 0 ? 'Tap to show them' : undefined,
       filterable: true,
       active: opts?.integrityActive,
     },

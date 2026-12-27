@@ -85,17 +85,7 @@ import {
   persistLeakageReviewToServer,
   persistImplausibleFillsAcceptToServer,
   persistWizardStep,
-  recordWizardSecondApproval,
 } from './useFuelWizardActions';
-import {
-  hasDistinctSecondApprove,
-  needsHumanSecondApprover,
-  needsSecondApprover,
-  FUEL_SECOND_APPROVER_THRESHOLD,
-  resolveFuelDualApprovalUiMode,
-  resolveFuelSecondApproverThreshold,
-  type FuelDualApprovalUiMode,
-} from '../../../utils/fuelDualApproval';
 import { downloadCSV } from '../../../utils/export';
 import { api } from '../../../services/api';
 import { toast } from 'sonner';
@@ -249,8 +239,6 @@ function FuelPeriodWizardInner({
   const [progressIndex, setProgressIndex] = useState(0);
   const [finalizing, setFinalizing] = useState(false);
   const [financeWarningAcknowledged, setFinanceWarningAcknowledged] = useState(false);
-  const [secondApproveActors, setSecondApproveActors] = useState<string[]>([]);
-  const [secondApproveBusy, setSecondApproveBusy] = useState(false);
   const [serverPeriodId, setServerPeriodId] = useState<string | null>(null);
   const [serverPeriodVersion, setServerPeriodVersion] = useState<number | null>(null);
   const [serverBlockers, setServerBlockers] = useState<Array<{ code: string; message: string }> | null>(null);
@@ -268,11 +256,6 @@ function FuelPeriodWizardInner({
   const [prepareError, setPrepareError] = useState<string | null>(null);
   const [serverReports, setServerReports] = useState<any[] | null>(null);
   const [closableTick, setClosableTick] = useState(0);
-  const [secondApproverThreshold, setSecondApproverThreshold] = useState(
-    FUEL_SECOND_APPROVER_THRESHOLD,
-  );
-  const [dualApprovalUiMode, setDualApprovalUiMode] =
-    useState<FuelDualApprovalUiMode>('human');
   const [exceptionBusyId, setExceptionBusyId] = useState<string | null>(null);
   const [stepNoteDraft, setStepNoteDraft] = useState('');
   const [leakageDisposition, setLeakageDisposition] = useState<FuelResidualDisposition | ''>('');
@@ -281,7 +264,6 @@ function FuelPeriodWizardInner({
   const [gateLiveMessage, setGateLiveMessage] = useState('');
 
   const periodLocked = period.locked;
-  const secondApproverConfirmed = hasDistinctSecondApprove(secondApproveActors, user?.id);
 
   const weekFuelEntries = useMemo(
     () =>
@@ -539,21 +521,11 @@ function FuelPeriodWizardInner({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [period.id, periodLocked, weekLoading, weekIsEmpty, strip.totalSpend, strip.leakage]);
 
-  // H8/H9 + NEW-6 + P-9: week bundle is SoT for chrome (period, step notes, second approve).
+  // H8/H9 + NEW-6 + P-9: week bundle is SoT for chrome (period, step notes).
   useEffect(() => {
     let cancelled = false;
     void (async () => {
       try {
-        const prefs = await api.getPreferences().catch(() => null);
-        if (!cancelled && prefs) {
-          setSecondApproverThreshold(
-            resolveFuelSecondApproverThreshold((prefs as any)?.fuelSecondApproverThreshold),
-          );
-          setDualApprovalUiMode(
-            resolveFuelDualApprovalUiMode((prefs as any)?.fuelDualApprovalUiMode),
-          );
-        }
-
         let hit: {
           id?: string;
           version?: number;
@@ -567,7 +539,6 @@ function FuelPeriodWizardInner({
           currentStep?: string | null;
         } | null = null;
         let notes: Array<{ step: string; note: string; at: string }> = [];
-        let actors: string[] = [];
 
         try {
           const bundle = await api.getFuelWeekBundle(period.startDate);
@@ -588,9 +559,6 @@ function FuelPeriodWizardInner({
               currentStep: (p.currentStep as string) || null,
             };
             notes = Array.isArray(bundle.stepNotes) ? bundle.stepNotes : [];
-            actors = Array.isArray(bundle.secondApproveActorIds)
-              ? bundle.secondApproveActorIds.map(String).filter(Boolean)
-              : [];
           }
         } catch {
           /* fall through to list + evidence pack */
@@ -608,7 +576,6 @@ function FuelPeriodWizardInner({
             const loaded = await loadWizardStepNotes(row.id);
             if (cancelled) return;
             notes = loaded.notes;
-            actors = loaded.actors;
           }
         }
 
@@ -680,7 +647,6 @@ function FuelPeriodWizardInner({
           setProgressIndex(Math.max(0, FUEL_STEP_ORDER.indexOf(step)));
         }
 
-        setSecondApproveActors(actors);
         // U-10: seed durable notes from bundle/audit; draft for restored step if present.
         setStepNotes(notes);
         const restoredStep =
@@ -908,24 +874,6 @@ function FuelPeriodWizardInner({
       setClosableTick((tick) => tick + 1);
     } catch (e: any) {
       toast.error(e?.message || 'Could not save this review. Try again.');
-    }
-  };
-
-  const handleRecordSecondApproval = async () => {
-    setSecondApproveBusy(true);
-    try {
-      await recordWizardSecondApproval({
-        serverPeriodId,
-        weekStart: period.startDate,
-        weekEnd: period.endDate,
-        setServerPeriodId,
-        note: stepNoteDraft.trim() || undefined,
-        setActors: setSecondApproveActors,
-      });
-    } catch (e: any) {
-      toast.error(e?.message || 'Could not record second approval');
-    } finally {
-      setSecondApproveBusy(false);
     }
   };
 
@@ -1281,13 +1229,7 @@ function FuelPeriodWizardInner({
     serverBlockMessages.length > 0 ||
     (deskSections
       ? !financeWarningAcknowledged
-      : !!gateResult.hasBlockingWarnings && !financeWarningAcknowledged) ||
-    (needsHumanSecondApprover(
-      strip.totalSpend,
-      secondApproverThreshold,
-      dualApprovalUiMode,
-    ) &&
-      !secondApproverConfirmed);
+      : !!gateResult.hasBlockingWarnings && !financeWarningAcknowledged);
 
   const finalizeBlockedReason = (() => {
     if (periodLocked) return 'This week is already locked.';
@@ -1299,16 +1241,6 @@ function FuelPeriodWizardInner({
     if (serverBlockMessages.length > 0) return serverBlockMessages[0];
     if ((deskSections || gateResult.hasBlockingWarnings) && !financeWarningAcknowledged) {
       return 'Check the review box above before Finalize.';
-    }
-    if (
-      needsHumanSecondApprover(
-        strip.totalSpend,
-        secondApproverThreshold,
-        dualApprovalUiMode,
-      ) &&
-      !secondApproverConfirmed
-    ) {
-      return `Spend is above ${formatFuelMoney(secondApproverThreshold)} — a different admin must record second approval.`;
     }
     return null;
   })();
@@ -1557,12 +1489,6 @@ function FuelPeriodWizardInner({
                 hasUnapprovedFuelTxBlockers={gateResult.hasUnapprovedFuelTxBlockers}
                 financeWarningAcknowledged={financeWarningAcknowledged}
                 onFinanceWarningChange={setFinanceWarningAcknowledged}
-                needsSecondApprover={needsSecondApprover(strip.totalSpend, secondApproverThreshold)}
-                secondApproverThreshold={secondApproverThreshold}
-                secondApproverConfirmed={secondApproverConfirmed}
-                secondApproveBusy={secondApproveBusy}
-                dualApprovalUiMode={dualApprovalUiMode}
-                onRecordSecondApproval={() => void handleRecordSecondApproval()}
                 settlementRows={settlementRows}
                 closableBlockMessages={serverBlockMessages}
                 implausibleFills={serverImplausibleFills}

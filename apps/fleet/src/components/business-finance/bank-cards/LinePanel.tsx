@@ -304,11 +304,11 @@ export function LinePanel({
         <NotBusinessDialog
           line={line}
           onClose={() => setAsk(null)}
-          onSave={(reason, remember) =>
+          onSave={(remember) =>
             run(async () => {
-              const r = await bankCardsService.ignore(line.id, reason, remember);
-              if (r.alsoChanged > 0) toast.message(`${r.alsoChanged} more payments marked the same way`);
-            }, 'Marked as not business')
+              const r = await bankCardsService.ignore(line.id, remember);
+              if (r.alsoChanged > 0) toast.message(`${r.alsoChanged} more payments like it removed`);
+            }, 'Payment removed')
           }
           busy={busy}
         />
@@ -894,15 +894,13 @@ function Settled({
           ? 'Driver payout'
           : line.linkType === 'driver_return'
             ? 'Kept money given back'
-        : line.status === 'not_business'
-          ? 'Not business'
-          : line.status === 'transfer'
-            ? 'Transfer between your accounts'
-            : line.status === 'income'
-              ? 'Business income'
-              : recorded
-                ? 'Recorded as an expense'
-                : 'Linked to';
+        : line.status === 'transfer'
+          ? 'Transfer between your accounts'
+          : line.status === 'income'
+            ? 'Business income'
+            : recorded
+              ? 'Recorded as an expense'
+              : 'Linked to';
   const restoreLabel = line.status === 'linked' ? 'Unlink' : 'Put back to review';
   const restoreHint = recorded
     ? 'To undo this, void the bill in Expense Hub first.'
@@ -952,7 +950,6 @@ function Settled({
         ) : line.linkLabel ? (
           <p className={cn('mt-2 text-[16px] font-semibold', bc.ink)}>{line.linkLabel}</p>
         ) : null}
-        {line.status === 'not_business' && line.ignoreReason ? <p className={cn('mt-2', bc.text, bc.ink)}>"{line.ignoreReason}"</p> : null}
         {line.billStatus ? <p className={cn('mt-1', bc.small, bc.muted)}>Bill status: {line.billStatus}</p> : null}
         {open ? (
           <button type="button" className={cn(btn.secondary, 'mt-4 w-full sm:w-auto')} onClick={open.go}>
@@ -990,34 +987,27 @@ export function NotBusinessDialog({
   line: StatementLine;
   busy: boolean;
   onClose: () => void;
-  onSave: (reason: string, remember: boolean) => void;
+  onSave: (remember: boolean) => void;
 }) {
-  const [reason, setReason] = React.useState('');
   const [remember, setRemember] = React.useState(false);
-  const ok = reason.trim().length >= 3;
   return (
     <BcSheet
       onClose={onClose}
       busy={busy}
       title="Not a business payment"
-      description={`${line.displayText} · ${jd(Math.abs(line.amount))} stays on the statement but is left out of your business totals.`}
+      description={`${line.displayText} · ${jd(Math.abs(line.amount))} is removed from Roam. To see it again, upload its statement again.`}
       footer={
         <>
           <button type="button" className={btn.secondary} onClick={onClose} disabled={busy}>Cancel</button>
-          <button type="button" className={btn.primary} disabled={busy || !ok} onClick={() => onSave(reason.trim(), remember)}>
-            {busy ? 'Saving…' : 'Mark as not business'}
+          <button type="button" className={btn.primary} disabled={busy} onClick={() => onSave(remember)}>
+            {busy ? 'Removing…' : 'Remove payment'}
           </button>
         </>
       }
     >
-      <label htmlFor="bc-ignore-reason" className={labelCls}>Why? (needed)</label>
-      <input id="bc-ignore-reason" value={reason} onChange={(e) => setReason(e.target.value)} className={inputCls} maxLength={300} placeholder="e.g. Personal lunch" />
-      {!ok ? <p className={helpCls}>A few words, at least 3 letters.</p> : null}
-      <div className="mt-3">
-        <Tick id="bc-ignore-remember" checked={remember} onChange={setRemember}>
-          Always treat payments like this as not business
-        </Tick>
-      </div>
+      <Tick id="bc-ignore-remember" checked={remember} onChange={setRemember}>
+        Always leave out payments like this
+      </Tick>
     </BcSheet>
   );
 }

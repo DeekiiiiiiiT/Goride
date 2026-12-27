@@ -213,21 +213,18 @@ describe("Fleet page card and chip (Stitch screen 6)", () => {
     expect(screen.queryByTestId("found-to-do-chip")).toBeNull();
   });
 
-  it("card: jobs waiting, cars, oldest; a button only when something waits", () => {
+  it("card: jobs waiting; a button only when something waits", () => {
     const onOpen = vi.fn();
-    const { rerender } = render(<FoundByInspectionKpiCard total={3} cars={2} oldestDays={5} onOpen={onOpen} />);
+    const { rerender } = render(<FoundByInspectionKpiCard total={3} onOpen={onOpen} />);
     const card = screen.getByTestId("found-kpi-card");
     expect(card.tagName).toBe("BUTTON");
     expect(card).toHaveTextContent("Found by inspection");
     expect(card).toHaveTextContent("3");
-    expect(card).toHaveTextContent("Jobs on 2 cars · oldest 5 days");
     fireEvent.click(card);
     expect(onOpen).toHaveBeenCalled();
-    rerender(<FoundByInspectionKpiCard total={1} cars={1} oldestDays={1} onOpen={onOpen} />);
-    expect(screen.getByTestId("found-kpi-card")).toHaveTextContent("Job on 1 car · oldest 1 day");
-    rerender(<FoundByInspectionKpiCard total={0} cars={0} oldestDays={null} onOpen={onOpen} />);
+    rerender(<FoundByInspectionKpiCard total={0} onOpen={onOpen} />);
     expect(screen.getByTestId("found-kpi-card").tagName).toBe("DIV");
-    expect(screen.getByTestId("found-kpi-card")).toHaveTextContent("0 jobs waiting");
+    expect(screen.getByTestId("found-kpi-card")).toHaveTextContent("0");
   });
 });
 

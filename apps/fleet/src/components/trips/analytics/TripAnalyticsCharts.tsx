@@ -63,7 +63,7 @@ export function TripAnalyticsVolume({
               ))}
             </p>
           ) : null}
-          <p className="mb-2 text-sm text-slate-500 max-md:hidden">Completed and cancelled trips. Dashed line is the previous period.</p>
+          <p className="mb-2 text-sm text-slate-500 max-md:hidden">Dashed line: previous period</p>
           <div className="h-64 max-md:h-52">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={series} margin={phone ? { left: -28, right: 4, top: 4 } : undefined}>
@@ -84,7 +84,6 @@ export function TripAnalyticsVolume({
           <BarRows title="By day of the week" rows={dow.map((r) => ({ label: r.label, share: (Number(r.completed) / mostDow) * 100, value: String(r.completed), note: `${r.cancelled} cancelled` }))} />
         ) : null}
         <div className="rounded-xl border border-slate-200 bg-white p-4 max-md:hidden">
-          <p className="mb-2 text-sm text-slate-500">Day of week. Weekends are tinted.</p>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={dow}>
@@ -161,7 +160,7 @@ export function TripAnalyticsHeatmap({
         </div>
       </div>
       <p className="mb-2 text-sm text-slate-500">
-        {heatmap?.timeKnown ?? 0} trips have a time. {heatmap?.timeUnknown ?? 0} are missing a time and are not in this grid.
+        {(heatmap?.timeUnknown ?? 0) > 0 ? `${heatmap?.timeUnknown} trips have no time and are left out.` : ''}
         {measure === 'surge_share' ? ' Surge share is Uber only.' : ''}
       </p>
       <div className="overflow-x-auto">
@@ -189,7 +188,6 @@ export function TripAnalyticsHeatmap({
               </div>
             ))}
           </div>
-          <p className="mt-2 text-xs text-slate-500">Lighter is lower. Darker is higher. Colour is not the only cue: each cell has a value on hover.</p>
         </div>
       </div>
     </section>
@@ -273,7 +271,7 @@ export function TripAnalyticsCancellations({
   return (
     <section className="space-y-3">
       <h3 className="text-lg font-semibold text-slate-900">Cancellations</h3>
-      <p className="text-sm text-slate-500">This chart includes delivery jobs. The rate on the card above does not. There is no estimated lost-fare figure.</p>
+      <p className="text-sm text-slate-500">Includes delivery jobs; the rate above does not.</p>
       <div className="grid gap-4 xl:grid-cols-2">
         <div className="rounded-xl border border-slate-200 bg-white p-4">
           <div className="h-56">
@@ -306,7 +304,6 @@ export function TripAnalyticsCancellations({
         </div>
       </div>
       <div className="rounded-xl border border-slate-200 bg-white p-4">
-        <p className="mb-2 text-sm text-slate-500">Spikes are days more than two typical jumps above the average rate.</p>
         <div className="h-48">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={trend}>
@@ -429,10 +426,9 @@ export function TripAnalyticsEconomics({
   return (
     <section className="space-y-3">
       <h3 className="text-lg font-semibold text-slate-900">Trip economics</h3>
-      <p className="text-sm text-slate-500">Platform-reported. Uber fare pieces are labelled because InDrive and Roam send zeros.</p>
       <div className="grid gap-4 xl:grid-cols-2">
         <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-sm text-slate-500">Median {data?.p50 != null ? formatJMD(Number(data.p50), 2) : '—'} · 99th percentile {data?.p99 != null ? formatJMD(Number(data.p99), 2) : '—'}. Fares above the usual high are listed under Anomalies.</p>
+          <p className="text-sm text-slate-500">Median {data?.p50 != null ? formatJMD(Number(data.p50), 2) : '—'} · 99th percentile {data?.p99 != null ? formatJMD(Number(data.p99), 2) : '—'}</p>
           <div className="h-52">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={hist}>
@@ -453,7 +449,7 @@ export function TripAnalyticsEconomics({
             </ul>
           ) : <p className="text-sm text-slate-500">—</p>}
           {data && data.uberGapWithin1Pct === false ? (
-            <p className="mt-2 text-sm text-amber-800">These pieces differ from Uber gross by {formatJMD(Math.abs(Number(data.uberGap) || 0), 0)}. The gap is shown so the pieces are not treated as the full fare.</p>
+            <p className="mt-2 text-sm text-amber-800">These pieces differ from Uber gross by {formatJMD(Math.abs(Number(data.uberGap) || 0), 0)}.</p>
           ) : null}
         </div>
       </div>

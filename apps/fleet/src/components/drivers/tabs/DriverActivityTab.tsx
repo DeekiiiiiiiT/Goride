@@ -6,6 +6,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { AlertTriangle, ChevronDown, Download, Lock, SlidersHorizontal } from 'lucide-react';
+import { PhoneAlert } from '../../phone/PhoneFrame';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '../../ui/sheet';
 import { cn } from '../../ui/utils';
 import { api } from '../../../services/api';
@@ -667,12 +668,7 @@ export function DriverActivityTab({ driverId, selectedPlatforms }: DriverActivit
         </SheetContent>
       </Sheet>
 
-      {stale && (
-        <div className="flex items-center gap-2 text-[13px] text-amber-700" role="status">
-          <AlertTriangle className="h-3.5 w-3.5" />
-          The newest activity here is {plainLag(lagMs)} old. New events may still be on the way.
-        </div>
-      )}
+      {stale ? <PhoneAlert id="driver-activity-old" title={`The newest activity here is ${plainLag(lagMs)} old`} body="New events may still be on the way." wide="bell" /> : null}
 
       {whollyUncovered ? (
         <div

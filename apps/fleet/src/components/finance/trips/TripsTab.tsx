@@ -567,7 +567,6 @@ export function TripsTab({ columnConfig, drivers, vehicles, justAdded, canLog, o
       <div className="hidden lg:flex flex-wrap items-start justify-between gap-4 px-4 sm:px-8 pt-6 sm:pt-8">
         <div>
           <h2 className={r.h2}>Trips</h2>
-          <p className={cx(r.body, r.muted, 'mt-1')}>Uploaded Uber trips and the InDrive and Roam trips you type in.</p>
         </div>
         <div className="flex flex-wrap gap-2 w-full sm:w-auto">
           <button type="button" className={r.btn} onClick={() => { void rowsQuery.refetch(); void statsQuery.refetch(); }}>

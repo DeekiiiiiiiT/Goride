@@ -114,6 +114,8 @@ export function restoreSeedEntries(): void {
 
 /** Remove everything the JAA pull tests create. Leaves the seed upload and the seeded entries alone. */
 export function resetJaa(): void {
+  // A reset test copy points at the real JAA again: always the pretend one here (e2e/fakeJaaSite.mjs), before anything signs in.
+  sql(`create or replace function private.jaa_origin() returns text language sql immutable set search_path to '' as $$ select 'http://host.docker.internal:5187'::text $$;`);
   sql(`begin;
     select public.jaa_auto_login_forget('testcopy');
     update fleet.jaa_auto set times = '{06:00}', tell_failed = true, wait_minutes = 30;

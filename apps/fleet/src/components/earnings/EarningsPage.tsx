@@ -83,7 +83,6 @@ export function EarningsPage({ onNavigate }: { onNavigate?: (page: string) => vo
       <MoneyPageStrip current="earnings" onNavigate={onNavigate} />
       <MoneyHeader
         title="Earnings"
-        subtitle="Fleet earnings for the selected period across platforms."
         actions={phone ? undefined : <EarningsPeriodFilter value={period} onChange={changePeriod} className="min-w-[280px]" />}
       />
 

@@ -480,22 +480,13 @@ export function SettlementSummaryView({
           label="Fleet owes"
           loading={!isReady}
           value={hasRows ? fmtSigned(summaryTotals.totalNetPayout) : '—'}
-          sentence={
-            summaryTotals.finalizedCount > 0
-              ? `What the driver keeps after fuel, from ${summaryTotals.finalizedCount} of ${summaryTotals.totalWeeks} weeks confirmed.`
-              : 'What the driver keeps after fuel. No weeks confirmed yet.'
-          }
+          sentence={summaryTotals.finalizedCount < summaryTotals.totalWeeks ? `${summaryTotals.finalizedCount} of ${summaryTotals.totalWeeks} weeks confirmed` : undefined}
         />
         <StatCard
           label="Cash still held"
           loading={!isReady}
           tone={summaryTotals.totalCashOutstanding > 0.01 ? 'bad' : undefined}
           value={hasRows ? fmtCurrency(summaryTotals.totalCashOutstanding) : '—'}
-          sentence={
-            summaryTotals.cashActiveWeeks > 0
-              ? `Cash the driver still has, across ${summaryTotals.cashActiveWeeks} week${summaryTotals.cashActiveWeeks !== 1 ? 's' : ''} with cash.`
-              : 'No cash still held.'
-          }
         />
         <StatCard
           label="Who owes whom"
@@ -504,11 +495,7 @@ export function SettlementSummaryView({
           value={
             hasRows ? `${summaryTotals.trueSettlement < 0 ? '−' : ''}${fmtCurrency(summaryTotals.trueSettlement)}` : '—'
           }
-          sentence={
-            summaryTotals.trueSettlement >= 0
-              ? 'The net after cash is settled. Company owes driver.'
-              : 'The net after cash is settled. Driver owes company.'
-          }
+          sentence={!hasRows || Math.abs(summaryTotals.trueSettlement) < 0.005 ? undefined : summaryTotals.trueSettlement > 0 ? 'Fleet owes driver' : 'Driver owes fleet'}
         />
       </div>
 
@@ -517,10 +504,6 @@ export function SettlementSummaryView({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 id="rff-settle-title" className="rfd-h3">Settlements</h2>
-            <p className="rff-sub mt-1">
-              Who owes whom after fuel and tolls. Cash collection is on Cash Wallet; Uber bank money is on Business
-              Finance → Bank &amp; Cards → Deposits.
-            </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             {fuelDataLoading && (
