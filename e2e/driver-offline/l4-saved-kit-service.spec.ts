@@ -211,10 +211,11 @@ test.describe('L4 saved kit, reports and service', () => {
     const car = { vehicle: { id: TC.ownCar, plate: TC.ownPlate, make: null, model: null, year: null }, doNotDrive: false, due: [
       { name: 'Tire Change', line: 'The fleet has been told', chip: 'overdue' }, { name: 'Brake Fluid', line: 'at the next service', chip: 'next_visit' },
     ], nextLine: 'Next: Oil change', workOrder: { stage: 'waiting', garage: 'Planned Garage' } };
-    await driver.route(/\/maintenance-driver-car(\?.*)?$/, (r) => (r.request().method() === 'GET' ? r.fulfill({ status: 200, headers: JSON_HEADERS, body: JSON.stringify(car) }) : r.fallback()));
+    await driver.route(/\/maintenance-driver-car(\?.*)?$/, (r) => (r.request().method() !== 'GET' ? r.fallback() : r.fulfill(carFails ? { status: 400, headers: JSON_HEADERS, body: '{}' } : { status: 200, headers: JSON_HEADERS, body: JSON.stringify(car) })));
     const hidden = /Tire Change|Brake Fluid|coming up|Next: Oil|Planned Garage|Overdue|Next visit/;
     const section = driver.getByTestId('car-service-section');
     let sent = false;
+    let carFails = false;
     await driver.route(/\/service-work-orders\/mine(\?.*)?$/, (r) => (r.request().method() === 'GET' ? r.fulfill({ status: 200, headers: JSON_HEADERS, body: JSON.stringify({ workOrder: sent ? { ...WORK_ORDER, status: 'sent', money: null } : null }) }) : r.fallback()));
     await driver.reload();
     await openCarKit(driver);
@@ -232,6 +233,15 @@ test.describe('L4 saved kit, reports and service', () => {
     await expect(driver.getByTestId('no-service')).toHaveCount(0);
     await expect(section).not.toContainText(hidden);
     if (process.env.SHOTS_DIR) await driver.screenshot({ path: `${process.env.SHOTS_DIR}/service-sent.png` });
+    // The car's own read fails with nothing saved: the work order still shows, and no words about a missing copy.
+    carFails = true;
+    await changeSnapshots(driver, ['car-service'], 'delete');
+    await driver.reload();
+    await openCarKit(driver);
+    await serviceTab(driver);
+    await expect(driver.getByTestId('wo-card')).toBeVisible({ timeout: 30_000 });
+    await driver.waitForLoadState('networkidle');
+    await expect(driver.getByTestId('service-card')).not.toContainText(/No saved copy|Loading/);
     void net;
   });
 

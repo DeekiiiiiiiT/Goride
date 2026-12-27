@@ -1,7 +1,7 @@
 /**
  * Maintenance step 13 (MER-16, B6): the top of My car kit, ported from
  * docs/stitch/maintenance-rebuild-driver (screens 1–3) with the Round 2 drops (no "Dedicated Fleet Unit",
- * "1 Critical", booking slots or "Vehicle kit & insurance" rows; the booked line only names a real work order).
+ * "1 Critical", booking slots or "Vehicle kit & insurance" rows).
  *
  * Don't drive banner (when the fleet stopped the car) → the work order the fleet sent, or "No service to do",
  * with the service papers. What is due next is the fleet's to plan: drivers never see it (owner, 26 Dec 2026).
@@ -103,11 +103,11 @@ export function CarServiceSection({
             <InfoTip label="About service papers" text="Paid for a repair? Scan the bill and send it to the fleet." />
           ) : null}
         </div>
-        {loading ? (
+        {wo ? null : loading ? (
           <p className="mt-3 text-[15px] ck-muted" role="status">Loading…</p>
         ) : unknown ? (
           <p className="mt-3 text-[15px] ck-muted">{NO_SAVED_COPY}</p>
-        ) : wo ? null : (
+        ) : (
           <div className="mt-3 flex items-center gap-3" data-testid="no-service">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[var(--ck-chip-active-bg)] ck-accent">
               <Check className="h-6 w-6" aria-hidden />
