@@ -2390,6 +2390,23 @@ app.post(`${BASE_PATH}/jaa/adopt-statement`, requirePermission("fuel.edit_entry"
   }
 });
 
+// Which Roam station a gas card fill was at, when JAA's name for it isn't one Roam knows.
+app.post(`${BASE_PATH}/jaa/choose-station`, requirePermission("fuel.edit_entry"), async (c) => {
+  try {
+    const body = await c.req.json().catch(() => ({}));
+    const orgId = getOrgId(c) || (isPlatformCaller(c) ? String(body.organizationId || "") : "");
+    const actorId = String((c.get("rbacUser") as { userId?: string } | undefined)?.userId || "");
+    if (!actorId) return c.json({ error: "Sign in again." }, 401);
+    const { chooseFillStation } = await import("./fuel_choose_station.ts");
+    const result = await chooseFillStation({ entryId: String(body.entryId || ""), stationId: String(body.stationId || ""), organizationId: orgId, actorId });
+    if (!result.ok) return c.json({ error: result.error }, result.status);
+    return c.json({ success: true, stationId: result.stationId, remembered: result.remembered });
+  } catch (e: any) {
+    console.error("[jaa/choose-station]", e?.message);
+    return c.json({ error: "The station didn't save. Try again." }, 500);
+  }
+});
+
 app.post(`${BASE_PATH}/jaa/link-statement`, requirePermission("fuel.edit_entry"), async (c) => {
   try {
     const body = await c.req.json();

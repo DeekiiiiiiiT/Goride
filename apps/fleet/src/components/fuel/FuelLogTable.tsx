@@ -47,6 +47,7 @@ import type { FuelLogView } from '../../hooks/useFuelLogQuery';
 /** Review Queue → "open Awaiting statement" hand-off (the page change drops the URL query). */
 export const FUEL_LOGS_OPEN_VIEW_KEY = 'fuel_logs_open_view';
 import { FuelTransactionsTable, resolvePaymentLabel } from './logs/FuelTransactionsTable';
+import { ChooseStationDialog } from './logs/ChooseStationDialog';
 import { FuelCyclesPanel } from './logs/FuelCyclesPanel';
 import { fuelEntrySortMs } from './logs/fuelLogDisplay';
 import {
@@ -144,6 +145,7 @@ export function FuelLogTable({
   const { apiFilter } = useFuelServiceLine();
   const { enabledModules } = useFeatureFlags();
   const allocationEnabled = isFuelServiceLineAllocationEnabled(enabledModules);
+  const [stationFor, setStationFor] = useState<FuelEntry | null>(null);
   const [unlinkedAction, setUnlinkedAction] = useState<{
     entry: FuelEntry;
     action: UnlinkedChargeAction;
@@ -1117,6 +1119,7 @@ export function FuelLogTable({
             onUnlinkedChargeAction={(entry, action) =>
               setUnlinkedAction({ entry, action })
             }
+            onChooseStation={setStationFor}
             isLoading={isLoading}
           />
         ) : isLoading ? (
@@ -1206,6 +1209,8 @@ export function FuelLogTable({
             : undefined
         }
       />
+
+      <ChooseStationDialog entry={stationFor} onClose={() => setStationFor(null)} onDone={async () => { await onRefresh?.(); }} />
 
       <UnlinkedCardChargeActionDialog
         open={!!unlinkedAction}
