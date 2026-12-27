@@ -15,6 +15,7 @@ import { StandPage } from "./StandPage";
 import { PinStand } from "./PinStand";
 import { loadPins, saidIt, sendPins, usePins } from "./pins";
 import { UploadRoutes } from "./UploadRoutes";
+import { Authority } from "./Authority";
 import { FaresToCheck, PlaceReports, RouteIdeas } from "./SentIn";
 
 export type Page = {
@@ -57,6 +58,7 @@ export function RoutesSection({ role }: { role: string | null | undefined }) {
             case "stand": return <StandPage key={filters.stand} {...page} />;
             case "pin": return <PinStand {...page} />;
             case "upload": return <UploadRoutes {...page} />;
+            case "authority": return <Authority {...page} />;
             case "fares": return <FaresToCheck {...page} />;
             case "reports": return <PlaceReports {...page} />;
             case "ideas": return <RouteIdeas {...page} />;

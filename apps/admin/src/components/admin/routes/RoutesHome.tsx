@@ -2,14 +2,16 @@ import { useState } from "react";
 import { ChevronRight, Lock, MapPin, MoreHorizontal, Plus, Upload } from "lucide-react";
 import { PlaceIcon, Popup } from "@roam/platform-ops-ui";
 import { AddRoute } from "./AddRoute";
+import { checkedLine, type TaHome } from "./taWords";
 import { useRoadQuery, type Country, type Home } from "./roadApi";
 import { Btn, Empty, Foot, Head, Shown } from "./roadParts";
 import type { Page } from "./RoutesSection";
 
 export function RoutesHome({ country, countries, onCountry, open, canEdit, owner, say, fresh }: Page & { countries: Country[]; onCountry: (code: string) => void }) {
   const home = useRoadQuery<Home>(`/routes/home?country=${country.code}`), [adding, setAdding] = useState(false), [more, setMore] = useState(false), d = home.data;
+  const ta = useRoadQuery<TaHome>(country.code === "JM" ? "/ta" : null).data, found = ta ? ta.prices + ta.routes + ta.look : 0, checked = ta ? checkedLine(ta) : null;
   const cards = d ? [["vertical-traffic-light", "#dcf5e7", d.published, "Published", "published"], ["magnifying-glass-tilted-left", "#fef3c7", d.to_check, "To check", "to_check"], ["round-pushpin", "#ffe4e6", d.no_stand, "Missing a stand", "no_stand"], ["money-bag", "#dcf5e7", d.no_fare, "Missing a fare", "no_fare"]] as const : [];
-  const waiting = d ? ([["Ready to publish", d.ready, "vertical-traffic-light", "#e4edff", { view: "list", state: "ready" }, owner], ["Fares to check", d.fares, "megaphone", "#ffe4e6", { view: "fares" }, true], ["Suggested routes", d.suggestions, "taxi", "#fef3c7", { view: "ideas" }, true], ["Something's wrong", d.reports, "warning", "#fef3c7", { view: "reports" }, true]] as const).filter((r) => r[5]) : [];
+  const waiting = d ? ([["Transport Authority", found, "classical-building", "#e4edff", { view: "authority" }, true], ["Ready to publish", d.ready, "vertical-traffic-light", "#e4edff", { view: "list", state: "ready" }, owner], ["Fares to check", d.fares, "megaphone", "#ffe4e6", { view: "fares" }, true], ["Suggested routes", d.suggestions, "taxi", "#fef3c7", { view: "ideas" }, true], ["Something's wrong", d.reports, "warning", "#fef3c7", { view: "reports" }, true]] as const).filter((r) => r[5]) : [];
   return (
     <>
       <Head title="Routes and fares" chips={canEdit ? null : <span className="pm-chip"><Lock size={14} aria-hidden="true" />View only</span>} side={<>
@@ -26,7 +28,8 @@ export function RoutesHome({ country, countries, onCountry, open, canEdit, owner
             {d.total ? <Btn onClick={() => open({ view: "list" })}>All routes</Btn> : null}
           </section>
           <section className="pm-panel pm-block" aria-label="Needs you"><h2>Needs you</h2>
-            {waiting.some((r) => r[1]) ? <ul className="pm-needs pr-needs">{waiting.filter((r) => r[1]).map(([label, n, icon, colour, to]) => <li key={label}><button type="button" className="pm-need" onClick={() => open(to)}><PlaceIcon name={icon} colour={colour} /><span className="pm-needtext"><strong>{label}</strong></span><b>{n}</b><ChevronRight size={20} aria-hidden="true" /></button></li>)}</ul> : <Empty title="All caught up" />}
+            {waiting.some((r) => r[1]) ? <ul className="pm-needs pr-needs">{waiting.filter((r) => r[1]).map(([label, n, icon, colour, to]) => <li key={label}><button type="button" className="pm-need" onClick={() => open(to)}><PlaceIcon name={icon} colour={colour} /><span className="pm-needtext"><strong>{label}</strong></span><b>{n.toLocaleString("en-US")}</b><ChevronRight size={20} aria-hidden="true" /></button></li>)}</ul> : <Empty title="All caught up" />}
+            {ta && checked && !found ? <button type="button" className="pr-open" onClick={() => open({ view: "authority" })}><PlaceIcon name="classical-building" colour="#e4edff" /><span className="pm-itemtext"><strong>Transport Authority</strong><small className="pr-checked" data-bad={checked.bad || undefined}>{checked.text}</small></span><ChevronRight size={20} aria-hidden="true" /></button> : null}
           </section>
         </div>
       </> : null}</Shown>

@@ -299,6 +299,9 @@ jobs:
           supabase/functions/explorer/garage_vehicle.test.ts
           supabase/functions/explorer/my_vehicle.test.ts
           supabase/functions/explorer/route_file.test.ts
+          supabase/functions/explorer/ta_read.test.ts
+          supabase/functions/explorer/ta_compare.test.ts
+          supabase/functions/explorer/ta_pull.test.ts
           supabase/functions/explorer/routes_admin.test.ts
           supabase/functions/_shared/accountDeletion.test.ts
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { byDistance, checkedOn, ends, farOff, lineOf, onlyOne, standLine, stepFor, type Leg, type Stand, type Trip } from './trips';
+import { byDistance, checkedOn, ends, fareCredit, farOff, lineOf, onlyOne, standLine, stepFor, type Leg, type Stand, type Trip } from './trips';
 
 const town = (name: string) => ({ id: name, name, area: null, lat: 1, lng: 1 });
 const leg = (from: string, to: string, checked: string): Leg => ({ route: `r-${from}`, way: 'ab', type: 'Bus', icon: 'bus', via: null, fare: 5, checked, from: town(from), to: town(to), stands: [], arrives: [] });
@@ -12,6 +12,10 @@ describe('trips', () => {
   });
   it('two taxis: the first town, the last town, and the oldest check', () => {
     expect([ends(trip).from.name, ends(trip).to.name, checkedOn(trip)]).toEqual(['A', 'C', '1 Mar 2026']);
+  });
+  it('credits the Transport Authority only when every fare is theirs', () => {
+    const by = (...days: (string | null)[]) => fareCredit({ ...trip, legs: trip.legs.map((l, i) => ({ ...l, official: days[i] })) });
+    expect([fareCredit(trip), by('2026-07-01', null), by('2026-07-01', '2026-07-01'), by('2026-07-01', '2025-01-01')]).toEqual([null, null, 'Fare: Transport Authority, July 2026', 'Fare: Transport Authority']);
   });
   it('one stand is the stand; with two nobody chooses for the person, the nearest is only listed first', () => {
     const stands: Stand[] = [{ id: 'far', name: 'Far', type: 'taxi_stand', lat: 2, lng: 2 }, { id: 'near', name: 'Near', type: 'taxi_stand', lat: 1, lng: 1 }];

@@ -98,6 +98,14 @@ test("look: one change: both fares and the right total, and the route page for b
   await btn(page, "Fare is wrong").click(); const sheet = page.getByRole("dialog"); await expect(sheet.getByRole("button", { name: `To ${n.far.name}` })).toBeVisible(); await sheet.getByRole("button", { name: `To ${n.far.name}` }).click(); await expect(sheet.getByRole("textbox")).toHaveValue("230"); await look(page, "g-fare-two"); await page.goBack(); await expect(sheet).toHaveCount(0); await title(page, `To ${n.far.name}`);
 });
 
+test("look: a fare that is the Transport Authority's says so, and only when every taxi's is", async ({ page }) => {
+  const n = network(), theirs = (route: string) => sql(`update places.route_fare set source = 'official', source_start = '2026-07-01' where route_id = ${lit(route)} and way = 'ab'`), credit = page.getByText("Fare: Transport Authority, July 2026"), fare = page.getByRole("region", { name: "Fare" });
+  await stand(page, n.at); await go(page, `/routes/${n.r1}.ab`); await expect(fare).toContainText("J$260"); await expect(credit).toHaveCount(0);
+  theirs(n.r1); await page.reload(); await expect(credit).toBeVisible(); await expect(page.getByRole("link", { name: /Transport Authority/ })).toHaveCount(0); await look(page, "g-credit");
+  await go(page, `/go/ways?from=${n.home.id}&to=${n.far.id}`); await btn(page, "See route").click(); await expect(fare).toContainText("J$490"); await expect(credit).toHaveCount(0);
+  theirs(n.r2); await page.reload(); await expect(fare).toContainText("J$490"); await expect(credit).toBeVisible();
+});
+
 test("only what a person ticked: no way back, no fare, no stand or taken down never shows", async ({ page }) => {
   const n = network(), other = town(n.at, 9000, `Quiet ${n.w}`), quiet = route(n.home, other, 150); await stand(page, n.at);
   await go(page, `/go/ways?from=${n.far.id}&to=${n.christy.id}`); await expect(page.getByText("No taxi found for that trip")).toBeVisible();

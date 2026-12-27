@@ -153,7 +153,7 @@
 .pm-mapline { top: 12px; left: 50%; transform: translateX(-50%); }
 .pm-mapzoom { position: absolute; right: 10px; bottom: 26px; z-index: 2; display: grid; gap: 6px; }
 .pm-mapzoom .pm-iconbtn { border-radius: 999px; background: #ffffff; color: #101a2e; box-shadow: 0 4px 12px -4px rgba(16, 40, 90, 0.4); }
-.pm-float-ok { padding: 2px 6px 2px 18px; border-color: transparent; background: #0f3d2a; color: #ffffff; }
+.pm-float.pm-float-ok { padding: 2px 6px 2px 18px; border-color: transparent; background: #0f3d2a; color: #ffffff; }
 .pm-float-ok .pm-iconbtn { color: #ffffff; }
 .pm-float-ok .pm-iconbtn:hover { background: #1a5a40; }
 .pm-stick { display: none; }
