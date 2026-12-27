@@ -15,6 +15,7 @@ import { Btn, Failed, Field, Icon, LinkBtn, Pill, Round, Say, Screen, Sheet, Tic
 import { choose, useChosen, type Maps, type Theme } from './settings';
 import { shareFile } from './share';
 import { useRoad } from './store';
+import { whatsappLink } from './country';
 
 type Pic = Pick<Look, 'icon' | 'tint'>;
 const pic = (icon: string, tint: Pic['tint']): Pic => ({ icon, tint });
@@ -39,11 +40,12 @@ export function MeScreen() {
     <TabPage tab="me" name="me" title="Me" right={<Bell />}>
       {inside ? <>
         <section className="rp-card rp-idcard" aria-label="Your account"><span className="face" aria-hidden="true">{letters}</span><span className="mid"><h2 data-live-name="">{name || 'My account'}</h2>{email ? <p className="rp-sub">{email}</p> : null}</span>{auth.signedIn ? <Round icon="edit" kind="soft" label="Change your name" onClick={() => sheet.show('name')} /> : null}</section>
+        {auth.suspended ? <section role="status" className="rp-card" style={{ marginTop: 12, display: 'grid', gap: 12 }}><div className="rp-drive"><Tile look={pic('locked', 'orange')} /><span className="mid"><h2 className="rp-name" style={{ margin: 0 }}>Your account is suspended</h2><span className="rp-sub">{auth.suspended}. You can look around, but not save or send.</span></span></div><Btn kind="second" onClick={() => navigate('/me/support')}>Ask support</Btn></section> : null}
         <div className="rp-grid2" style={{ margin: '12px 0' }}>
           <button type="button" className="rp-card rp-count" onClick={() => navigate('/saved')}><Tile look={pic('star', 'amber')} /><b data-live-row="">{sum ? sum.saved : '–'}</b><span>Saved</span></button>
           <button type="button" className="rp-card rp-count" onClick={() => navigate('/me/reports')}><Tile look={pic('megaphone', 'blue')} /><b>{sum ? sum.reports : '–'}</b><span>My reports</span></button>
         </div>
-        <div className="rp-card rp-list" style={list}>{addCar}<Row look={pic('bell', 'amber')} label="Alert settings" onClick={() => navigate('/me/alert-settings')} /><Row look={pic('gear', 'slate')} label="Settings" sub={pack?.name} onClick={() => navigate('/me/settings')} /><Row look={kindOf('parts')!} label="Find a part" onClick={() => navigate('/parts/find')} /><Row look={pic('locked', 'orange')} label="Privacy" onClick={() => navigate('/me/privacy')} /><Row look={pic('speech-balloon', 'violet')} label="Support" onClick={() => navigate('/me/support')} /></div>
+        <div className="rp-card rp-list" style={list}>{addCar}<Row look={pic('toolbox', 'red')} label="My holds" onClick={() => navigate('/me/holds')} /><Row look={pic('bell', 'amber')} label="Alert settings" onClick={() => navigate('/me/alert-settings')} /><Row look={pic('gear', 'slate')} label="Settings" sub={pack?.name} onClick={() => navigate('/me/settings')} /><Row look={kindOf('parts')!} label="Find a part" onClick={() => navigate('/parts/find')} /><Row look={pic('locked', 'orange')} label="Privacy" onClick={() => navigate('/me/privacy')} /><Row look={pic('speech-balloon', 'violet')} label="Support" onClick={() => navigate('/me/support')} /></div>
         <div style={{ marginTop: 12 }}><Btn kind="second wide" icon="logout" onClick={() => { void auth.signOut(); }}>Sign out</Btn></div>
       </> : <>
         <section className="rp-card rp-invite">
@@ -100,7 +102,7 @@ export function ReportsScreen() {
 }
 
 type Alert = { id: string; title: string; body: string | null; kind: string | null; link: string | null; read_at: string | null; created_at: string };
-const ALERT: Record<string, Pic> = { service: pic('wrench', 'slate'), papers: pic('clipboard', 'green'), reports: pic('megaphone', 'orange'), news: pic('speech-balloon', 'violet') };
+const ALERT: Record<string, Pic> = { service: pic('wrench', 'slate'), papers: pic('clipboard', 'green'), reports: pic('megaphone', 'orange'), news: pic('speech-balloon', 'violet'), holds: pic('toolbox', 'red') };
 export function AlertsScreen() {
   const navigate = useNavigate(); const mine = useMine<{ rows: Alert[] }>('/me/alerts'); const rows = mine.data?.rows; const fresh = rows?.some((a) => !a.read_at);
   const seen = (id?: string) => { if (rows) mine.set({ rows: rows.map((a) => (!id || a.id === id ? { ...a, read_at: a.read_at || new Date().toISOString() } : a)) }); return plugSend('/me/alerts/read', 'POST', id ? { id } : {}).then(changed); };
@@ -151,7 +153,7 @@ export function SettingsScreen() {
   );
 }
 
-const KEEP: [Pic, string][] = [[pic('identification-card', 'blue'), 'Your name and email'], [pic('star', 'amber'), 'What you save and send'], [pic('automobile', 'violet'), "Your vehicle and its papers' details"], [pic('fuel-pump', 'red'), 'Your fuel and service, and where you filled up']];
+const KEEP: [Pic, string][] = [[pic('identification-card', 'blue'), 'Your name, email and country'], [pic('star', 'amber'), 'What you save and send'], [pic('automobile', 'violet'), "Your vehicle and its papers' details"], [pic('fuel-pump', 'red'), 'Your fuel and service, and where you filled up'], [pic('toolbox', 'red'), 'The parts you asked a shop to hold, for 90 days']];
 const NEVER: [Pic, string][] = [[pic('round-pushpin', 'red'), 'Where you look around from'], [pic('page-facing-up', 'slate'), 'Pictures of your papers']];
 const Things = ({ title, rows, no }: { title: string; rows: [Pic, string][]; no?: boolean }) => <section className="rp-card" style={{ paddingBottom: 4 }}><h2 style={{ marginBottom: 4 }}>{title}</h2><div className="rp-list">{rows.map(([look, words]) => <div key={words} className="rp-row"><span className={no ? 'rp-never' : ''}><Tile look={look} />{no ? <Icon name="block" /> : null}</span><span className="mid"><span className="rp-name">{words}</span></span></div>)}</div></section>;
 export function PrivacyScreen() {
@@ -185,8 +187,6 @@ export async function saveFile(name: string, text: string, type: string) {
   toast('Downloaded');
 }
 
-/** One place for how to reach us. */
-const REACH = { whatsapp: 'https://wa.me/18765557626', email: 'mailto:support@roamplug.jm' };
 const HELP: { id: string; label: string; look: Pic; asked: [string, ReactNode, string?][] }[] = [
   { id: 'taxis', label: 'Taxis and fares', look: pic('taxi', 'amber'), asked: [
     ['How do I find a taxi?', <>Open <Link to="/go">Go</Link>, then choose where you're going. You'll see the stand, the fare and where to change.</>, 'route bus stand'],
@@ -208,6 +208,7 @@ const HELP: { id: string; label: string; look: Pic; asked: [string, ReactNode, s
   { id: 'parts', label: 'Parts', look: pic('nut-and-bolt', 'slate'), asked: [
     ['How do I find a part?', <>Open <Link to="/parts/find">Find a part</Link> and type its name or number. Call the shop before you drive.</>, 'shop store search'],
     ['How do I know it fits?', "Add your vehicle. Parts that fit it say Fits your car.", 'compatible'],
+    ['How do I get a shop to hold a part?', 'Open the shop and tap Ask to hold beside the part. The shop has 30 minutes to answer. It sees your name and number.', 'reserve keep'],
     ['Can I buy in the app?', 'No. You call the shop or go there.', 'order pay'] ] },
   { id: 'account', label: 'My account', look: pic('locked', 'orange'), asked: [
     ['How do I change my name?', <>On <Link to="/me">Me</Link>, tap the pencil beside your name.</>, 'profile'],
@@ -215,17 +216,20 @@ const HELP: { id: string; label: string; look: Pic; asked: [string, ReactNode, s
     ['How do I delete my account?', <>Open <Link to="/me/privacy">Privacy</Link>, then Delete my account.</>, 'remove close data'] ] },
 ];
 const plain = (node: ReactNode): string => (typeof node === 'string' ? node : Array.isArray(node) ? node.map(plain).join('') : node && typeof node === 'object' && 'props' in node ? plain((node as { props: { children?: ReactNode } }).props.children) : '');
+/** How to reach us in this country, from Roam Plug Admin's Settings. One that isn't set has no button. */
+function useReach() { const { pack } = useRoad(); const mail = pack?.support?.email; return { whatsapp: whatsappLink(pack?.support?.whatsapp, pack), email: mail ? `mailto:${mail}` : null }; }
 export function SupportScreen() {
+  const reach = useReach();
   const [params, setParams] = useSearchParams(); const [q, setQ] = useState(''); const [open, setOpen] = useState(''); const about = HELP.find((h) => h.id === params.get('about')); const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   useEffect(() => { setOpen(''); }, [about, q]);
   const all = HELP.flatMap((h) => h.asked.map((a) => ({ h, a })));
   const shown = words.length ? all.filter(({ h, a }) => { const text = `${h.label} ${a[0]} ${plain(a[1])} ${a[2] || ''}`.toLowerCase(); return words.every((w) => text.includes(w)); }) : about ? all.filter(({ h }) => h === about) : all.filter(({ a }) => ['How do I add my vehicle?', 'Why is a fare different?', 'How do I fix a wrong place?'].includes(a[0]));
   return (
-    <Screen name="support" title={about && !words.length ? about.label : 'Support'} back="/me" foot={<><LinkBtn icon="chat" href={REACH.whatsapp}>WhatsApp us</LinkBtn><LinkBtn kind="second" icon="mail" href={REACH.email}>Email us</LinkBtn></>}>
+    <Screen name="support" title={about && !words.length ? about.label : 'Support'} back="/me" foot={reach.whatsapp || reach.email ? <>{reach.whatsapp ? <LinkBtn icon="chat" href={reach.whatsapp}>WhatsApp us</LinkBtn> : null}{reach.email ? <LinkBtn kind={reach.whatsapp ? 'second' : undefined} icon="mail" href={reach.email}>Email us</LinkBtn> : null}</> : undefined}>
       <div className="rp-input" style={{ marginBottom: 12 }}><Icon name="search" /><input type="text" inputMode="search" enterKeyHint="search" maxLength={60} autoComplete="off" aria-label="What do you need help with?" placeholder="What do you need help with?" value={q} onChange={(e) => setQ(e.target.value)} />{q ? <Round icon="close" label="Clear search" onClick={() => setQ('')} /> : null}</div>
       {!words.length && !about ? <div className="rp-grid2" style={{ marginBottom: 12 }}>{HELP.map((h) => <button key={h.id} type="button" className="rp-card rp-topic" onClick={() => setParams({ about: h.id })}><Tile look={h.look} size="s56" />{h.label}</button>)}</div> : null}
       {shown.length ? <div className="rp-card rp-list" style={list}>{shown.map(({ a: [ask, answer] }) => <div key={ask}><h2 style={{ margin: 0 }}><button type="button" className="rp-row rp-qa" aria-expanded={open === ask} onClick={() => setOpen(open === ask ? '' : ask)}><span className="mid rp-name">{ask}</span><Icon name={open === ask ? 'expand_less' : 'expand_more'} /></button></h2>{open === ask ? <p className="rp-answer">{answer}</p> : null}</div>)}</div>
-        : <Say icon="search" title="Nothing found">Ask us below.</Say>}
+        : <Say icon="search" title="Nothing found">{reach.whatsapp || reach.email ? 'Ask us below.' : 'Try other words.'}</Say>}
     </Screen>
   );
 }

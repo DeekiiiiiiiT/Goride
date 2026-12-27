@@ -32,6 +32,8 @@ async function auth(path: string, body: unknown, token = ANON) {
   const r = await fetch(`${TESTCOPY_API}/auth/v1/${path}`, { method: "POST", headers: { apikey: token === SERVICE ? SERVICE : ANON, Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const j = await r.json(); if (!r.ok) throw new Error(`${path}: ${r.status} ${JSON.stringify(j)}`); return j;
 }
+/** What the link in a "choose a new password" email holds. */
+export const resetToken = async (email: string): Promise<string> => (await auth("admin/generate_link", { type: "recovery", email }, SERVICE)).hashed_token;
 export type Person = { id: string; name: string; email: string; password: string; session: any };
 export async function person(name: string): Promise<Person> {
   const email = `ui-${randomUUID().slice(0, 10)}@local.test`, password = `Aa1${randomUUID()}`;
@@ -81,10 +83,6 @@ export async function open(page: Page, who: Person, path = "/") {
 /** The same person in a second window. */
 export async function as(page: Page, who: Person, path = "/") {
   const v = page.viewportSize()!; const ctx = await page.context().browser()!.newContext({ viewport: v, hasTouch: v.width < 1000, isMobile: v.width < 500, serviceWorkers: "block", baseURL: new URL(page.url()).origin }); const p = await ctx.newPage(); await open(p, who, path); return p;
-}
-export async function secondStep(page: Page) {
-  const secret = (await page.locator("code").innerText()).trim();
-  await page.getByLabel("6-digit code").fill(code(secret)); await page.getByRole("button", { name: "Confirm" }).click(); return secret;
 }
 /** Puts the shop's pin down with a tap in the middle of the island. */
 export async function putPin(page: Page) { await page.getByRole("group", { name: "Where the shop is" }).click(); await expect(page.getByText("Drag the pin to the shop door")).toBeVisible(); }

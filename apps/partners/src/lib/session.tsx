@@ -152,7 +152,6 @@ export function useSave<A = void, R = unknown>(send: (args: A, key: string) => P
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: b ? ['b', b.business.id] : ['b'] });
     if (opts.me) void qc.invalidateQueries({ queryKey: ['me'] });
-    void qc.invalidateQueries({ queryKey: ['admin'] });
     tellSaved();
   };
   const run = async (args: A) => {
@@ -167,7 +166,7 @@ export function useSave<A = void, R = unknown>(send: (args: A, key: string) => P
     } catch (e) {
       const err = e instanceof ApiError ? e : new ApiError(0, 'error', messageOf(e));
       if (err.code === 'request_changed') { forget(); refresh(); }
-      if (err.code === 'hold_ended' || err.code === 'already_linked' || err.code === 'late_done' || err.code === 'changed' || err.code === 'already_checked' || err.code === 'place_taken' || err.code === 'not_open') refresh(); // someone else sold it, let it go or sorted it out
+      if (err.code === 'hold_ended' || err.code === 'already_linked' || err.code === 'late_done' || err.code === 'changed' || err.code === 'already_checked' || err.code === 'place_taken' || err.code === 'not_open' || err.code === 'answered' || err.code === 'cancelled' || err.code === 'ask_ended' || err.code === 'price_changed' || err.code === 'not_free') refresh(); // someone else sold it, let it go or sorted it out
       setError(err); tellRefused(err, b?.business.id);
     } finally { going.current = false; setBusy(false); }
   };

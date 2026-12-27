@@ -153,7 +153,7 @@ export function Ring({ value, share, colour, size = 72, under }: { value: number
   return (
     <span className="relative grid shrink-0 place-items-center" style={{ width: size, height: size }}>
       <svg aria-hidden="true" width={size} height={size} className="absolute inset-0 -rotate-90"><circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--app-border)" strokeWidth="6" />{s > 0 ? <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={COLOURS[colour]} strokeWidth="6" strokeLinecap="round" strokeDasharray={`${c * s} ${c}`} /> : null}</svg>
-      <span className="relative text-center"><span className="num block font-bold leading-none" style={{ fontSize: Math.min(size * 0.28, (size * 0.95) / Math.max(digits.length, 2)) }}>{digits}</span>{under ? <span className="mt-1 block text-[11px] leading-tight text-muted">{under}</span> : null}</span>
+      <span className="relative text-center"><span className="num block font-bold leading-none" style={{ fontSize: Math.min(size * 0.28, (size * 0.95) / Math.max(digits.length, 2)) }}>{digits}</span>{under ? <span className={cx('block text-[11px] text-muted', size < 64 ? 'leading-none' : 'mt-1 leading-tight')}>{under}</span> : null}</span>
     </span>
   );
 }

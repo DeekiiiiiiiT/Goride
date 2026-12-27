@@ -9,7 +9,8 @@ import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DB_CONTAINER, SLOT, localSql } from './lib/testcopyLocal.mjs';
+import { DB_CONTAINER, SLOT, localSql, countsWatch } from './lib/testcopyLocal.mjs';
+const offNow = countsWatch();
 import { guardSlot } from './lib/testcopySlots.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -214,6 +215,6 @@ const show = (rs) => rs.map((r) => r.out.split('\n')[0]).join(' | ');
   } finally { localSql(`delete from public.part_master where interchange_group_id = ${q(g)}; delete from public.part_interchange_group where id = ${q(g)}`); }
 }
 
-check('every count equals its moves', localSql('select count(*) from partners.check_on_hand()') === '0');
+check('every count equals its moves', offNow().length === 0, offNow().join(', '));
 console.log(failed ? `\n${failed} failed` : '\nAll race checks passed');
 process.exit(failed ? 1 : 0);

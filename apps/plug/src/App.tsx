@@ -23,6 +23,7 @@ import { VehicleScreen } from './app/Vehicle';
 import { PlaceScreen } from './app/Place';
 import { FindTownScreen, GoScreen, RouteScreen, WaysScreen } from './app/Go';
 import { HelpNearScreen, HelpScreen as SosScreen } from './app/Help';
+import { HoldScreen, MyHoldsScreen } from './app/Holds';
 import { AfterSignIn, AppShell } from './app/Shell';
 import { begin } from './app/store';
 
@@ -43,7 +44,8 @@ function SyncOffline() {
         void answer.then(() => { removeJob(job.id); changed(); }).catch((err: Error & { status?: number }) => {
           // The server said no, so sending it again won't help. A fill waits under History to be put right.
           const no = err.status && err.status >= 400 && err.status < 500 && ![401, 408, 429].includes(err.status);
-          if (!no) return;
+          // Paused in Roam Plug Admin: it stays here and goes when that part is back.
+          if (!no || (err as { body?: { code?: string } }).body?.code === 'off') return;
           if (job.path === '/fuel-logs') { refuseJob(job.id, err.message); toast("A fill wasn't saved. See History"); } else { removeJob(job.id); toast(err.message); }
         }).finally(() => sending.delete(job.id));
       }
@@ -108,6 +110,8 @@ export default function App() {
             <Route path="/sos/:kind" element={<HelpNearScreen />} />
             <Route path="/me" element={<MeScreen />} />
             <Route path="/saved" element={<SavedScreen />} />
+            <Route path="/me/holds" element={<MyHoldsScreen />} />
+            <Route path="/me/holds/:id" element={<HoldScreen />} />
             <Route path="/me/reports" element={<ReportsScreen />} />
             <Route path="/me/alerts" element={<AlertsScreen />} />
             <Route path="/me/alert-settings" element={<AlertSettingsScreen />} />

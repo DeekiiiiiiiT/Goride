@@ -1,0 +1,400 @@
+ROAM PLUG ADMIN — FULL DESIGN PROMPT (GOOGLE STITCH) — DESKTOP
+
+HOW TO USE THIS FILE
+- Start a NEW Stitch project and choose "Web". Don't reuse the Partners or Fleet Admin project.
+- First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (it holds Screens 1 and 2).
+- Then paste ONE screen block at a time (Screen 3, then Screen 4, …), three at most. Count the drawings as you go: 34 in total. Stitch sometimes skips one.
+- Never paste the last section ("FOR THE BUILDER — DO NOT PASTE").
+
+
+==================== FIRST PASTE ====================
+
+Roam Plug Admin (desktop):
+
+Roam Plug is an app for everyone on the road: taxi routes, places, help and car parts. Roam Plug Admin is where Roam's own staff run it. They look after its people, approve the businesses that sell in it, check their shops and photos, send messages, and see that everything works. It should feel like stepping into the bright control room of a modern city transit system: one glance shows what is fine and what needs you. Desktop web, 1440 px wide, light mode. Make each screen tall enough to show everything, no inner scrolling. Draw only the screens asked for in this message.
+
+BRAND IDENTITY (theme: Control Tower)
+- Idea: the control room behind a city's transit signs. A deep indigo wall board with a glowing live line map, signal yellow for whatever needs attention, crisp white departure boards on a pale lilac-blue canvas. Modern, bright, confident and quick to scan.
+- Light colours: canvas #eceefb; cards #ffffff; inputs and quiet boxes #f5f6fe; quiet lines #d9dcf3; button and input borders #6d70a0; text #17154a; soft text #4c4d7c; main indigo #3730c9 with white text (hover #2f29b0); wall board: deep indigo #1f1b63 to #322bb0, white text; signal yellow #ffd21f, always with dark indigo text #1a1852; good green #0f7040 on #dcf5e7; waiting amber #8a4b00 on #fff0d6; problem rose #b91c3b on #ffe3e9; information blue #0369a1 on #dff1fd; dimmed page behind pop-ups rgba(23,21,74,0.52).
+- Type: headings and numbers "Barlow" (page title 28 px extra bold, card titles 20 px bold, big numbers 40 px extra bold); body "Public Sans" 16 px; small text 14 px. Numbers use tabular figures. No monospace fonts.
+- Wall board: a wide 28 px rounded panel in the deep indigo gradient. On it runs a thick 8 px signal-yellow line with big round stations: a coloured light with a 4 px white ring. Green light = fine, amber = needs you, rose = broken. Each station has a small picture above it and its name in white below. The light always comes with a word or a number, never colour alone.
+- Departure board (every list): a white 20 px rounded card. Column names in 14 px soft text, rows 72 px tall, a thin #d9dcf3 line between rows, a picture tile or round initials at the start, the name in 16 px bold, a state chip and a chevron at the end.
+- Ticket (every form and every question): a white 28 px rounded card with a deep indigo top strip that holds its picture and title, and a small round notch cut into each side where the strip meets the card.
+- Chips: full pills, 14 px semibold, each with a small icon: "Active", "Approved", "Fine", "Sent" = green with a check; "Waiting", "Draft" = amber with a clock; "Suspended", "Not working" = rose with a stop sign; "Closed", "Stopped" = #4c4d7c on #f5f6fe; "Sending" = information blue.
+- Buttons: 44 px tall, 12 px rounded. Primary = solid #3730c9 with white text; secondary = white with a 1.5 px #6d70a0 border; danger = white with #b91c3b text and a #d1485f border, and solid #b91c3b with white text when it is the final confirm. Every action is a visible button, never a text link. One primary button per screen.
+- Initials: round, 44 px, a soft tint with dark letters. Never a photo of a person.
+- Desktop frame: a deep indigo #1f1b63 menu on the left, 248 px wide, full height. At the top a yellow control-tower picture on a small indigo tile and "Roam Plug Admin" in white. Down the menu runs a thin signal-yellow line, and every item is a stop on it: a small white round station, a line icon and a white label. The selected item is a solid signal-yellow pill with dark indigo text. Items in order: "Overview", "People", "Businesses", "Find stock", "Not linked", "Holds", "Wanted", "Messages", a small gap, "Health", "Log", "Staff", "Settings". Two items carry a small yellow count: Businesses "3", Not linked "23". At the bottom: round initials "DT" and "Deeki T".
+- Top bar on the canvas: a wide white rounded search box "Search people, businesses and parts", and at the right a round bell button with a small yellow dot. Page content is at most 1120 px wide with 32 px around it.
+
+- Pictures of THINGS are flat, friendly and full colour on a soft tinted 14 px rounded tile, never line icons, and the same picture everywhere: Overview = blue house on #dbe6ff; People = teal identification card on #d8f3fa; Businesses = orange storefront on #ffe9d6; Find stock = grey nut and bolt on #e8ebf5; Not linked = blue chain link on #dbe6ff; Holds = amber hourglass on #fff0d6; Wanted = red and white target on #ffe3e9; Messages = white and red megaphone on #ffe3e9; Health = teal stethoscope on #d6f5ee; Log = amber paper scroll on #fff0d6; Staff = blue shield on #dbe6ff; Settings = grey gear on #e8ebf5; Shop to check = red round map pin on #ffe3e9; Photo to check = violet camera on #ece6ff. Car parts: Brake pads = red stop-sign disc on #ffe3e9; Oil filter = yellow oil drum on #fff0d6; Fuel pump = red fuel pump on #ffe3e9; any other part = grey nut and bolt. CONTROLS are one-colour rounded line icons: search, bell, plus, close, back, three dots, check, pencil, chevron, filter sliders, download.
+- Never draw or generate photos, people, faces, hands, flags or company logos. Every photo spot is a plain light-grey rounded box with a small image line icon.
+- Sample data (use these exact values, never lorem ipsum):
+  - Today is Mon 28 Dec 2026, 10:40 AM. The user is Deeki T, Owner. Country Jamaica. Money is written J$4,500.
+  - 1,284 people: 1,279 active and 5 suspended. 38 joined this week.
+  - 18 businesses: 3 waiting, 12 approved, 1 suspended, 2 closed. All sell auto parts.
+  - Needs you: 3 businesses to approve, 2 shops to check, 14 photos to check, 23 parts not linked, 1 thing not working.
+  - Main business: Hilltop Auto Parts, Mandeville. Others: Bay Spares, Montego Bay; Riverside Motor Supplies, May Pen; Blue Ridge Spares, Kingston.
+  - People: Andre Brown, Kerry-Ann Reid, Tanya Clarke, Marlon Green. Emails end in @example.com.
+
+DESIGN PRINCIPLES
+- Little text. A picture, a name and a number say it; no explaining paragraphs and no sentence under a title.
+- What needs a decision glows signal yellow; everything else stays calm.
+- One main job and one primary button per screen.
+- Plain words only. No codes, no ids. No people anywhere.
+
+
+SCREEN 1 — Overview
+- Menu: "Overview" selected. Page title "Overview". Beside the title, a signal-yellow pill with a bell: "5 need you".
+- The wall board, full width. Left to right on the yellow line, six stations: teal identification card, "People", green light, "1,284"; orange storefront, "Businesses", amber light, "3 waiting"; red map pin, "Shops", amber light, "2 to check"; violet camera, "Photos", amber light, "14 to check"; megaphone, "Messages", green light, "Fine"; stethoscope, "Health", rose light, "1 not working".
+- Below left, a departure board titled "Needs you" with five rows, each with a picture tile, words in bold and a secondary button at the right: storefront "3 businesses to approve" "Open"; map pin "2 shops to check" "Open"; camera "14 photos to check" "Open"; chain link "23 parts not linked" "Open"; stethoscope "Morning emails aren't going out" "Open".
+- Below right, two number cards side by side: identification card, "38", "New people this week"; nut and bolt, "8,420", "Parts in stock".
+- Under them a card "Most wanted" with three rows, each a part picture, a name, a thick rounded indigo bar and a number: red brake disc "Brake pads" "41"; yellow oil drum "Oil filter" "28"; red fuel pump "Fuel pump" "17".
+
+
+SCREEN 2 — People
+- Menu: "People" selected. Page title "People".
+- A white bar with a wide search box "Name or email" and three pill filters: "All 1,284" selected in solid indigo, "Active 1,279", "Suspended 5".
+- A departure board with columns Name, Email, Joined, Last here, State. Six rows with round initials:
+  - "AB" "Andre Brown" "andre.brown@example.com" "12 Nov 2026" "Today" chip "Active"
+  - "KR" "Kerry-Ann Reid" "kerryann.reid@example.com" "14 Nov 2026" "Yesterday" chip "Active"
+  - "TC" "Tanya Clarke" "tanya.clarke@example.com" "20 Nov 2026" "24 Dec 2026" chip "Active"
+  - "MG" "Marlon Green" "marlon.green@example.com" "2 Dec 2026" "22 Dec 2026" chip "Suspended"
+  - "SG" "Shauna Grant" "shauna.grant@example.com" "9 Dec 2026" "26 Dec 2026" chip "Active"
+  - "DW" "Devon White" "devon.white@example.com" "18 Dec 2026" "Today" chip "Active"
+- Under the board a secondary button "Show more".
+
+
+END OF FIRST PASTE
+
+
+SCREEN 3 — One person
+Same Roam Plug Admin desktop app frame, menu, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. Photo spots are plain light-grey boxes with an image icon; no people.
+- Menu: "People" selected. A round back button, large round initials "AB", page title "Andre Brown", chip "Active". On the right a round three-dot button and a danger button "Suspend" with a stop-sign icon.
+- Left, a white card "Account" with four rows, a line icon, a soft label and a bold value: "Email" "andre.brown@example.com"; "Joined" "12 Nov 2026"; "Last here" "Today, 8:15 AM"; "Business" "Hilltop Auto Parts, counter staff" with an orange storefront tile.
+- Right, a white card "What they sent" with three wide number tiles: red map pin "9" "Places"; amber megaphone "4" "Reports"; green check "11 used, 2 not used".
+- The three-dot menu is open under its button: "Send password email" with an envelope, "Sign out everywhere" with a door arrow.
+
+
+SCREEN 4 — Suspend a person
+Same Roam Plug Admin desktop app frame, menu, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. Photo spots are plain light-grey boxes with an image icon; no people.
+- A dimmed page of one person behind. A centred ticket, 520 px wide. Indigo top strip: a stop-sign picture and "Suspend Andre Brown?".
+- One line: "They can look around, but can't save or send anything in Roam Plug."
+- "Why?" Four large choice rows with round radio buttons: "Fake places" selected with an indigo border and pale indigo fill; "Rude or harmful"; "Too many wrong reports"; "Asked us to".
+- Bottom: secondary "Not now" and solid danger "Suspend".
+
+
+SCREEN 5 — Businesses
+Same Roam Plug Admin desktop app frame, menu, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. Photo spots are plain light-grey boxes with an image icon; no people.
+- Menu: "Businesses" selected. Page title "Businesses".
+- Four large pill tabs: "Waiting 3" selected in signal yellow, "Approved 12", "Suspended 1", "Closed 2". At the right a search box "Name or area" and two drop-downs "Any kind", "Any area".
+- A departure board with columns Business, Kind, Area, Shops, Parts, Signed up. Three rows with round initials on orange tints and a chip "Waiting":
+  - "RM" "Riverside Motor Supplies", nut-and-bolt tile "Auto parts", "May Pen", "2", "318", "26 Dec 2026"
+  - "SC" "Santa Cruz Auto", "Auto parts", "Santa Cruz", "1", "96", "24 Dec 2026"
+  - "NS" "Northside Spares", "Auto parts", "Ocho Rios", "1", "0", "23 Dec 2026"
+- Each row ends with a chevron.
+
+
+SCREEN 6 — Business: About
+Same Roam Plug Admin desktop app frame, menu, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. Photo spots are plain light-grey boxes with an image icon; no people.
+- Menu: "Businesses" selected. Round back button, large round initials "RM", page title "Riverside Motor Supplies", chip "Waiting". On the right a round three-dot button and the primary button "Approve" with a check.
+- Under the title a white pill bar of tabs with line icons: "About" selected in solid indigo, "Shops", "Stock", "Photos", "History".
+- Left, a white card "Details" with four rows: "Phone" "876-555-0142"; "Email" "riverside@example.com"; "Area" "May Pen"; "Signed up" "26 Dec 2026".
+- Right, a white card "What they do" with four tiles in a two by two grid: nut and bolt "Auto parts" with a green check and "On"; orange wrench "Mechanics", grey padlock, "Coming soon"; blue building "Facilities", grey padlock, "Coming soon"; blue laptop "Online services", grey padlock, "Coming soon".
+- Below, three number cards: map pin "2" "Shops"; shield "3" "Staff"; nut and bolt "318" "Parts".
+
+
+SCREEN 7 — Business: Shops
+Same Roam Plug Admin desktop app frame, menu, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. Photo spots are plain light-grey boxes with an image icon; no people.
+- Menu: "Businesses" selected. Round back button, initials "HA", page title "Hilltop Auto Parts", chip "Approved". Tabs: "About", "Shops" selected, "Stock", "Photos", "History".
+- Two large white cards side by side, one for each shop. Each has a pale map strip at the top with a red round pin, then:
+  - "Main Street shop", "14 Main Street, Mandeville", chip "On Roam Plug" in green, "Open until 6:00 PM", a small row with an amber hourglass "Takes holds" "On".
+  - "Caledonia Road shop", "3 Caledonia Road, Mandeville", chip "To check" in amber, "Open until 5:00 PM", hourglass "Takes holds" "On". At the bottom a primary button "Check it".
+
+
+SCREEN 8 — Business: Stock
+Same Roam Plug Admin desktop app frame, menu, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. Photo spots are plain light-grey boxes with an image icon; no people.
+- Menu: "Businesses" selected. Round back button, initials "HA", page title "Hilltop Auto Parts", chip "Approved". Tabs: "About", "Shops", "Stock" selected, "Photos", "History". On the right the primary button "See its stock".
+- A big white card with a thick ring gauge in the middle: "512" "Parts". The ring is split in green, amber and rose.
+- Beside it three large rows with a coloured dot, words and a number: green "In stock" "430"; amber "Low" "61"; rose "Out" "21".
+- Below, a signal-yellow outlined card with a chain-link tile: "23 not linked to cars" and a secondary button "Link them".
+
+
+SCREEN 9 — Business: Photos
+Same Roam Plug Admin desktop app frame, menu, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. Photo spots are plain light-grey boxes with an image icon; no people.
+- Menu: "Businesses" selected. Round back button, initials "HA", page title "Hilltop Auto Parts", chip "Approved". Tabs: "About", "Shops", "Stock", "Photos" selected, "History".
+- Pill filters: "Approved 46" selected, "Refused 3".
+- A grid of eight photo cards, four across. Every photo is a plain light-grey rounded box with a small image line icon. Under each: the name in bold, a green chip with a check "Good" and a round three-dot button. Names: "Shop front", "Brake pads", "Oil filter", "Fuel pump", "Wheel bearing", "Radiator", "Headlamp", "Timing belt".
+
+
+SCREEN 10 — Check a shop
+Same Roam Plug Admin desktop app frame, menu, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. Photo spots are plain light-grey boxes with an image icon; no people.
+- Menu: "Businesses" selected. Round back button, page title "Check a shop", soft counter pill "1 of 2".
+- Left, very large, a pale calm map in a 20 px rounded frame. A big red round pin labelled "Caledonia Road shop", a soft circle around it, and a smaller grey pin labelled "Caledonia Auto, 35 m".
+- Right, a ticket. Indigo strip with a map-pin picture and "Caledonia Road shop". Under it: "Hilltop Auto Parts", "3 Caledonia Road, Mandeville", "Open until 5:00 PM". Then a question in bold: "Is it the same as Caledonia Auto, 35 m away?" Two wide choice cards: "Same shop" with two overlapping pins; "Different shop" with two separate pins, selected with an indigo border.
+- At the bottom of the ticket: danger "Refuse" and primary "Approve".
+
+
+SCREEN 11 — Photos to check
+Same Roam Plug Admin desktop app frame, menu, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. Photo spots are plain light-grey boxes with an image icon; no people.
+- Menu: "Businesses" selected. Round back button, page title "Photos to check". Beside it a signal-yellow pill "14". On the right a secondary button "Select".
+- A large white viewer card at the left: one big photo spot, a plain light-grey rounded box with an image line icon. Under it "Brake pads", "Hilltop Auto Parts, Main Street shop", then danger "Refuse" and primary "Good" side by side.
+- At the right a grid of small photo spots, three across and four down, all plain light-grey boxes with an image icon. The first has a thick indigo border. Two show a green round check at the corner.
+
+
+SCREEN 12 — Find stock
+Same Roam Plug Admin desktop app frame, menu, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. Photo spots are plain light-grey boxes with an image icon; no people.
+- Menu: "Find stock" selected. Page title "Find stock".
+- A big ticket-style search panel in deep indigo, full width: two pills "By part" selected in signal yellow and "By car"; a large white search box with "Brake pads"; round filter button.
+- Under it filter chips: "Any area", "New", "Genuine or not", and a switch "In stock only" on.
+- A departure board with columns Part, Shop, Area, Condition, Price, Last changed. Four rows with a red brake-disc tile:
+  - "Front brake pads" "Hilltop Auto Parts" "Mandeville" "New" "J$6,800" "Today"
+  - "Front brake pads" "Bay Spares" "Montego Bay" "New" "J$7,200" "Yesterday"
+  - "Rear brake pads" "Hilltop Auto Parts" "Mandeville" "New" "J$5,400" "Today"
+  - "Front brake pads" "Blue Ridge Spares" "Kingston" "New" "Ask the shop" "22 Dec 2026"
+
+
+SCREEN 13 — Not linked
+Same Roam Plug Admin desktop app frame, menu, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. Photo spots are plain light-grey boxes with an image icon; no people.
+- Menu: "Not linked" selected. Page title "Not linked". Beside it a signal-yellow pill "23".
+- A search box "Part, brand or number" and a drop-down "Any business".
+- A departure board with columns Part, Brand, Number, Business. Five rows, each with a grey nut-and-bolt tile and a secondary button "Link" at the end:
+  - "Brake pad set" "Akebono" "AN-717WK" "Hilltop Auto Parts"
+  - "Oil filter" "Bosch" "0 986 AF1 041" "Hilltop Auto Parts"
+  - "Wheel bearing" "NSK" "40BWD12" "Bay Spares"
+  - "Fan belt" "Bando" "4PK880" "Bay Spares"
+  - "Air filter" "Sakura" "A-1163" "Blue Ridge Spares"
+
+
+SCREEN 14 — Link to a part
+Same Roam Plug Admin desktop app frame, menu, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. Photo spots are plain light-grey boxes with an image icon; no people.
+- A dimmed "Not linked" page behind. A side panel from the right, 600 px wide, 28 px rounded on the left. Indigo strip: chain-link picture, "Link to a part", round close button.
+- Three numbered steps joined by a yellow line down the left with round stops. Step 1, done, green check: "Brake pad set, Akebono, AN-717WK". Step 2, done: "Front brake pads" with a red brake-disc tile, "Fits Toyota Roomy" and a secondary button "Change".
+- Step 3, current: "Link these too?" with four rows with tick boxes, all ticked: "Brake pad set, Main Street shop"; "Brake pad set, Caledonia Road shop"; "Akebono pads, Main Street shop"; "Front pads Akebono, Caledonia Road shop".
+- Bottom bar: secondary "Cancel" and primary "Link 4 items".
+
+
+SCREEN 15 — Holds
+Same Roam Plug Admin desktop app frame, menu, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. Photo spots are plain light-grey boxes with an image icon; no people.
+- Menu: "Holds" selected. Page title "Holds". Pills at the right: "7 days" selected, "30 days", "90 days".
+- The wall board with four stations on the yellow line: hourglass "Asked" "64"; green check "Yes" "48"; round cross "No" "9"; amber clock "No answer" "7".
+- A signal-yellow outlined card: hourglass tile, "Bay Spares, Montego Bay", "Missed 3 in a row. Asking is off.", secondary button "Turn on".
+- A departure board with columns Shop, Asked, Yes, No, No answer. Three rows with an orange storefront: "Main Street shop, Hilltop Auto Parts" "38" "33" "4" "1"; "Blue Ridge Spares" "17" "13" "3" "1"; "Bay Spares" "9" "2" "2" "5".
+
+
+SCREEN 16 — Wanted
+Same Roam Plug Admin desktop app frame, menu, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. Photo spots are plain light-grey boxes with an image icon; no people.
+- Menu: "Wanted" selected. Page title "Wanted". Pills at the right: "7 days", "30 days" selected, "90 days".
+- A large white board. Five rows like a race: a part picture, a name in bold, a thick rounded bar, a big number, soft car words and a chevron:
+  - red brake disc "Brake pads" longest indigo bar "41" "Toyota Roomy, Honda Fit"
+  - yellow oil drum "Oil filter" "28" "Honda Fit"
+  - red fuel pump "Fuel pump" "17" "Nissan Note"
+  - grey nut and bolt "Side mirror" "9" "Toyota Roomy"
+  - grey nut and bolt "Window switch" very short bar "Fewer than 5" and no car
+
+
+SCREEN 17 — One wanted part
+Same Roam Plug Admin desktop app frame, menu, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. Photo spots are plain light-grey boxes with an image icon; no people.
+- Menu: "Wanted" selected. Round back button, a large red brake-disc tile, page title "Brake pads". On the right the primary button "Find stock" with a search icon.
+- Left, a white card "Asked for" with "41" very large and four thick rounded indigo columns, one for each week: "30 Nov" 7, "7 Dec" 9, "14 Dec" 11, "21 Dec" 14.
+- Right, a white card "For these cars" with three rows, a flat car picture, a name and a number: "Toyota Roomy" "18"; "Honda Fit" "14"; "Other cars" "9".
+
+
+SCREEN 18 — Messages
+Same Roam Plug Admin desktop app frame, menu, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. Photo spots are plain light-grey boxes with an image icon; no people.
+- Menu: "Messages" selected. Page title "Messages". On the right the primary button "Write a message" with a pencil.
+- A departure board. Four rows with a megaphone tile, a bold title, who it's for, a chip and a line at the right:
+  - "Find a part near you" "People in Jamaica" chip "Sending" with a thin blue bar 60% full, "698 of 1,163" and a danger button "Stop"
+  - "Add photos to your parts" "Businesses in Jamaica" chip "Sent" "12 got it" "24 Dec 2026"
+  - "New taxi routes in Mandeville" "People in Jamaica" chip "Sent" "1,120 got it, 3 couldn't" "22 Dec 2026"
+  - "New Year opening hours" "Businesses in Jamaica" chip "Draft" and a secondary button "Edit"
+
+
+SCREEN 19 — Write a message
+Same Roam Plug Admin desktop app frame, menu, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. Photo spots are plain light-grey boxes with an image icon; no people.
+- Menu: "Messages" selected. Round back button, page title "Write a message". On the right the primary button "Send to me first".
+- Left, a ticket with an indigo strip and a megaphone. "Who gets it" as two large choice cards: teal identification card "People" selected with an indigo border; orange storefront "Businesses". A drop-down "Jamaica". Then "Title" with "Find a part near you" and a small "20 of 60"; "Message" with "See which shops have the part for your car, and call before you drive." and "70 of 160"; "Opens" as a drop-down "Find a part".
+- Right, a tall phone outline on a soft indigo panel, titled "How it looks". Inside, one white rounded alert with a small blue road-sign tile, the bold title and the message.
+
+
+SCREEN 20 — Send a message
+Same Roam Plug Admin desktop app frame, menu, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. Photo spots are plain light-grey boxes with an image icon; no people.
+- A dimmed "Write a message" page behind. A centred ticket, 520 px wide. Indigo strip: megaphone and "Send it to 1,163 people?".
+- A small white alert card inside a soft box showing "Find a part near you" and "See which shops have the part for your car, and call before you drive."
+- A green row with a check: "You tested it at 10:32 AM".
+- One line: "Phone alerts can't be taken back."
+- Bottom: secondary "Not now" and primary "Send".
+
+
+SCREEN 21 — Settings: Sections
+Same Roam Plug Admin desktop app frame, menu, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. Photo spots are plain light-grey boxes with an image icon; no people.
+- Menu: "Settings" selected. Page title "Settings". Tabs in a white pill bar: "Sections" selected, "Support", "Limits".
+- A two-across grid of white cards, each with a picture tile, a bold name, a word and a large switch, green when on:
+  - red map pin "Add a place" "On"
+  - red fuel pump "Fuel" "On"
+  - flat blue car "Vehicle" "On"
+  - blue page "Papers" "On"
+  - nut and bolt "Parts" "On"
+  - yellow taxi "Go" switch off, a rose chip "Off since 27 Dec"
+
+
+SCREEN 22 — Settings: Support
+Same Roam Plug Admin desktop app frame, menu, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. Photo spots are plain light-grey boxes with an image icon; no people.
+- Menu: "Settings" selected. Page title "Settings". Tabs: "Sections", "Support" selected, "Limits".
+- One ticket, 640 px wide, with an indigo strip: a speech-bubble picture and "Jamaica".
+- Field "WhatsApp" with "876-555-0199" and a secondary button "Try it" beside it. Field "Email" with "help@example.com" and a secondary button "Try it".
+- Bottom right the primary button "Save".
+
+
+SCREEN 23 — Settings: Limits
+Same Roam Plug Admin desktop app frame, menu, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. Photo spots are plain light-grey boxes with an image icon; no people.
+- Menu: "Settings" selected. Page title "Settings". Tabs: "Sections", "Support", "Limits" selected.
+- One ticket, 640 px wide, with an indigo strip: a blue page picture and "Paper scans a day".
+- A big half-ring gauge, mostly empty, "86" very large and "of 500 today".
+- A number stepper: round minus, "500", round plus. Bottom right the primary button "Save".
+
+
+SCREEN 24 — Health
+Same Roam Plug Admin desktop app frame, menu, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. Photo spots are plain light-grey boxes with an image icon; no people.
+- Menu: "Health" selected. Page title "Health".
+- The wall board with four stations on the yellow line: envelope "Emails" rose light "Not working"; bell "Phone alerts" green light "Fine"; blue page "Paper scans" green light "86 of 500"; round clock "Daily jobs" green light "Fine".
+- A rose outlined card: envelope tile, "Morning emails aren't going out", "Since today, 7:00 AM. 12 waiting."
+- A departure board "Daily jobs" with columns Job, Last ran, State. Five rows with a small round clock: "Morning emails" "Today, 7:00 AM" chip "Not working"; "Daily alerts" "Today, 8:10 AM" "Fine"; "Photo clean-up" "Today, 3:20 AM" "Fine"; "Closed businesses" "Today, 3:40 AM" "Fine"; "Messages" "A minute ago" "Fine".
+
+
+SCREEN 25 — Staff
+Same Roam Plug Admin desktop app frame, menu, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. Photo spots are plain light-grey boxes with an image icon; no people.
+- Menu: "Staff" selected. Page title "Staff". On the right the primary button "Invite" with a plus.
+- A departure board with columns Name, Access, Second step, Last here. Four rows with round initials:
+  - "DT" "Deeki T" a small indigo pill "You", access chip "Owner" with a key icon, green check "On", "Now"
+  - "KR" "Kerry-Ann Reid", "Support" with a headset icon, green check "On", "Today, 9:05 AM", round three-dot button
+  - "TC" "Tanya Clarke", "Viewer" with an eye icon, green check "On", "24 Dec 2026", round three-dot button
+  - an envelope tile, "marlon.green@example.com", "Support", amber chip "Invited", "Ends 2 Jan 2027", secondary button "Cancel invite"
+
+
+SCREEN 26 — Invite staff
+Same Roam Plug Admin desktop app frame, menu, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. Photo spots are plain light-grey boxes with an image icon; no people.
+- A dimmed "Staff" page behind. A centred ticket, 560 px wide. Indigo strip: blue shield and "Invite someone".
+- Field "Email" with "marlon.green@example.com".
+- "What can they do?" Three large choice cards stacked: key icon "Owner" "Everything"; headset icon "Support" "Help people and check shops", selected with an indigo border; eye icon "Viewer" "Look only".
+- Bottom: secondary "Not now" and primary "Send invite".
+
+
+SCREEN 27 — Log
+Same Roam Plug Admin desktop app frame, menu, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. Photo spots are plain light-grey boxes with an image icon; no people.
+- Menu: "Log" selected. Page title "Log". On the right a secondary button "Download" with a download icon.
+- Filters in a white bar: "Anyone", "Everything", "This week".
+- A white card with a vertical yellow line down the left and round stops, one for each entry, grouped by day. "Today": "10:32 AM" megaphone "Deeki T tested a message" "Find a part near you"; "9:20 AM" storefront "Kerry-Ann Reid approved a business" "Old Harbour Auto"; "9:12 AM" identification card "Kerry-Ann Reid opened a person" "Andre Brown". "Sun 27 Dec": "4:05 PM" gear "Deeki T turned Go off" "Wrong fares"; "2:18 PM" camera "Kerry-Ann Reid refused a photo" "Too dark or blurry".
+- Under it a secondary button "Show more".
+
+
+SCREEN 28 — My account
+Same Roam Plug Admin desktop app frame, menu, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. Photo spots are plain light-grey boxes with an image icon; no people.
+- No menu item selected. Page title "My account".
+- One white card, 640 px wide: large round initials "DT", "Deeki T", "deeki.t@example.com", chip "Owner" with a key icon.
+- Rows: "Look" with three joined pills "Light" selected, "Dark", "Same as device"; "Second step" with a green check "On" and a secondary button "Change".
+- At the bottom a secondary button "Sign out" with a door arrow.
+
+
+SCREEN 29 — Sign in
+Same Roam Plug Admin colours, buttons and ticket style as the earlier screens in this project, without the menu. Tall enough to show everything, no inner scrolling.
+- No menu. The whole page is the deep indigo wall: soft yellow, sky and pink transit lines with white round stations run across it in smooth curves.
+- In the centre a ticket, 460 px wide: indigo strip with a yellow control-tower picture and "Roam Plug Admin".
+- A secondary button "Continue with Google" with a plain round "G". A thin line with "or". Fields "Email" and "Password" with an eye icon. The primary button "Sign in". Under it a secondary button "Forgot password".
+
+
+SCREEN 30 — Set up the second step
+Same Roam Plug Admin colours, buttons and ticket style as the earlier screens in this project, without the menu. Tall enough to show everything, no inner scrolling.
+- No menu. The deep indigo wall with soft curved transit lines behind.
+- A centred ticket, 520 px wide: indigo strip with a blue shield and "Set up your second step".
+- Left, a white square with a simple scan pattern inside a rounded frame. Right, three short numbered lines on a yellow line with round stops: "Open your code app", "Scan this", "Type the 6 numbers".
+- Six large separate boxes with "4 1 7" filled and three empty. The primary button "Turn on". A secondary button "Can't scan it".
+
+
+SCREEN 31 — Enter your code
+Same Roam Plug Admin colours, buttons and ticket style as the earlier screens in this project, without the menu. Tall enough to show everything, no inner scrolling.
+- No menu. The deep indigo wall with soft curved transit lines behind.
+- A centred ticket, 460 px wide: indigo strip with a blue shield and "Enter your code".
+- Round initials "DT" and "Deeki T". Six large separate boxes, the first four filled "4 1 7 9", the fifth with an indigo focus ring.
+- The primary button "Continue" and a secondary button "Use another account".
+
+
+SCREEN 32 — No access
+Same Roam Plug Admin colours, buttons and ticket style as the earlier screens in this project, without the menu. Tall enough to show everything, no inner scrolling.
+- No menu. The deep indigo wall with soft curved transit lines behind.
+- A centred ticket, 460 px wide: indigo strip with a big padlock picture and "This page is for Roam staff".
+- "Signed in as andre.brown@example.com". The primary button "Use another account" and a secondary button "Open Roam Plug".
+
+
+SCREEN 33 — Accept an invite
+Same Roam Plug Admin colours, buttons and ticket style as the earlier screens in this project, without the menu. Tall enough to show everything, no inner scrolling.
+- No menu. The deep indigo wall with soft curved transit lines behind.
+- A centred ticket, 460 px wide: indigo strip with a blue shield and "You're invited".
+- "Deeki T invited you to Roam Plug Admin as Support." A soft card with a headset icon: "Help people and check shops". "Signed in as marlon.green@example.com".
+- The primary button "Accept" and a secondary button "Use another account".
+
+
+SCREEN 34 — Loading, empty, no match, couldn't load, offline
+Same Roam Plug Admin desktop app frame, menu, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. Photo spots are plain light-grey boxes with an image icon; no people.
+- Menu: "People" selected. No page title. A board with five white cards, two across, each showing what a list looks like in one state:
+  - Loading: five soft lilac rounded bars in the shape of list rows.
+  - Nothing here: a big orange storefront, "No businesses waiting".
+  - No match: a big magnifying glass, "No one found", secondary button "Clear search".
+  - Couldn't load: a big traffic cone, "Couldn't load people", primary button "Try again".
+  - Offline: a big plug pulled from its socket, "You're offline", "Changes need a connection".
+
+
+==================== FOR THE BUILDER — DO NOT PASTE ====================
+
+BUILT WITHOUT A DRAWING
+- A5 Set a new password: from Sign in. D6 History: from Log. D7, D10, E2, H4: from Suspend a person. J3: from Invite staff.
+- D10's reasons for a photo are today's: Not this part · A person or a face · A phone number, price or advert · Too dark or blurry · Not the shop's own photo · Something else (typed). For a shop: typed words the store sees.
+
+COLOURS IN DARK MODE: docs/app-pack/themes/control-tower/tokens.css. The primary button is yellow with dark indigo text there.
+
+ICONS (icon map name, tint): overview home blue · people identification-card cyan · businesses convenience-store orange · find stock nut-and-bolt slate · not linked link blue · holds hourglass-not-done amber · wanted bullseye red · messages megaphone red · health stethoscope teal · log scroll amber · staff shield blue · settings gear slate · shop to check round-pushpin red · photo camera violet · code-drawn control tower for the logo.
+
+MOTION: when Overview or Health opens, the lights come on one after the other along the line (once, 250 ms each); an amber or rose light gives one soft pulse. A new count ticks up. Side panels slide in; tickets rise 12 px. With "reduce motion" on, everything just appears.
+
+RULES THE DRAWING MAY BREAK
+- A person's page never shows car, fuel, papers, saved places or where they are.
+- Viewers see no change buttons. Support sees no Messages, Settings or Staff buttons.
+- "Needs you" is also the bell. A row at zero goes away; with none, the card says "All clear" with a green light.
+- Every state of a page uses screen 34's patterns, with its own words.
+- Alert button beside the title follows design rule 24.
+
+| Drawing | Plan screen |
+|---|---|
+| 1 Overview | B1 |
+| 2 People | C1 |
+| 3 One person | C2, with its menu |
+| 4 Suspend a person | C3. Also the pattern for D7, D10, E2 and H4 |
+| 5 Businesses | D1 |
+| 6 Business: About | D2 |
+| 7 Business: Shops | D3 |
+| 8 Business: Stock | D4 |
+| 9 Business: Photos | D5 |
+| 10 Check a shop | D8 |
+| 11 Photos to check | D9 |
+| 12 Find stock | D11 |
+| 13 Not linked | D13 |
+| 14 Link to a part | D14 |
+| 15 Holds | E1 |
+| 16 Wanted | F1 |
+| 17 One wanted part | F2 |
+| 18 Messages | G1 |
+| 19 Write a message | G2 |
+| 20 Send a message | G3 |
+| 21 Settings: Sections | H1 |
+| 22 Settings: Support | H2 |
+| 23 Settings: Limits | H3 |
+| 24 Health | I1 |
+| 25 Staff | J1 |
+| 26 Invite staff | J2. Also the pattern for J3 |
+| 27 Log | J4. Also the pattern for D6 |
+| 28 My account | J5 |
+| 29 Sign in | A1. A5 is built from it |
+| 30 Set up the second step | A2 |
+| 31 Enter your code | A3 |
+| 32 No access | A4 |
+| 33 Accept an invite | A6 |
+| 34 Loading, empty, no match, couldn't load, offline | S |

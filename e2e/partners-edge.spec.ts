@@ -1,4 +1,4 @@
-import { btn, expect, isPhone, look, menu, open, person, putPin, roamPerson, sBtn, secondStep, sheet, sql, store, test, toast } from "./partnersCheckHelpers";
+import { btn, expect, look, open, person, putPin, sBtn, sheet, sql, store, test, toast } from "./partnersCheckHelpers";
 
 // Things that go wrong half way: a lost answer, no connection, typing while something else happens.
 
@@ -70,8 +70,3 @@ test("a loaded list is finished: the next one starts at the file, and a file too
   await file("big.csv", "Delta,1,100"); await btn(page, "Next").click(); await expect(page.getByRole("heading", { name: "Match your columns" })).toBeVisible(); await page.reload(); await expect(page.getByLabel("Stock list file")).toBeAttached(); expect(await page.evaluate(() => Object.values(localStorage).some((v) => v.includes("Charlie")))).toBe(false);
 });
 
-test("Admin: the top search keeps the cursor when it opens Businesses", async ({ page }) => {
-  const s = await store("waiting", `Zeta ${Date.now()}`); const p = await roamPerson("platform_support"); await open(page, p, "/admin/stock"); await secondStep(page); await expect(page.getByRole("heading", { name: "Find stock" }).first()).toBeVisible();
-  const box = page.getByRole("searchbox", { name: "Search businesses" }); test.skip(!(await box.isVisible()), "this size has the search on Businesses only");
-  await box.click(); await page.keyboard.type("Ze"); await expect(page).toHaveURL(/\/admin\?q=Ze/); await page.waitForTimeout(300); await page.keyboard.type(s.name.slice(2)); await expect(page.getByRole("searchbox", { name: "Search businesses" })).toHaveValue(s.name); await expect(page.getByText(s.name).first()).toBeVisible();
-});

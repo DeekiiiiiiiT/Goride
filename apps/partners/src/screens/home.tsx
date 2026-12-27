@@ -1,10 +1,12 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useActions } from '../lib/actions';
-import { useOnline, usePhone } from '../lib/device';
+import { useNow, useOnline, usePhone } from '../lib/device';
 import { count, day, plural, time, when } from '../lib/format';
+import { stillAsking } from '../lib/holdAsks';
 import { useCanSell, useKept, useWaiting } from '../lib/offline';
-import { pages, useHome, useMoves, useReorder, useStock } from '../lib/queries';
-import { useBusiness } from '../lib/session';
+import { api } from '../lib/api';
+import { pages, type Notice, useHolds, useHome, useMoves, useReorder, useStock } from '../lib/queries';
+import { useBusiness, useSave } from '../lib/session';
 import { Page } from '../shell/frame';
 import { Badge, Button, Icon, PartTile, Ring, type RingColour } from '../ui/kit';
 import { Menu } from '../ui/overlay';
@@ -16,6 +18,8 @@ import { isOnline } from '../lib/link';
 export function Home() {
   const { business, shop, isManager, canSave, openShops } = useBusiness(); const phone = usePhone(); const nav = useNavigate(); const { open } = useActions(); const online = useOnline(); const canSell = useCanSell(); const waiting = useWaiting().length;
   const totals = useHome(shop?.id ?? null); const feed = useMoves({ shop: shop?.id, limit: 10 });
+  // From the list that keeps itself current, so it comes and goes with each ask.
+  const list = useHolds(); const now = useNow(); const asking = list.data ? stillAsking(list.data.asks, now).filter((a) => a.shopId === shop?.id).length : totals.data?.holds?.asking ?? 0;
   const t = totals.data; const moves = pages(feed.data, (p) => p.moves).slice(0, phone ? 6 : 8);
   const more = <Menu items={[
     { label: 'Customer return', icon: 'undo', disabled: !canSave, onPick: () => open({ do: 'return' }) },
@@ -29,6 +33,7 @@ export function Home() {
   if (!t) return <Page title={title} hideTitle={phone}><Loading rings rows={4} /></Page>;
   if (t.items === 0) return (
     <Page title={title} hideTitle={phone}>
+      {t.notice ? <FromRoam key={t.notice.id} n={t.notice} /> : null}
       <StateCard icon="inventory_2" title="No stock yet" text={isManager ? 'Add your parts one by one or load a stock list.' : 'An owner or manager can add parts.'}>
         {isManager ? <><Button look="primary" icon="upload_file" disabled={!canSave} onClick={() => nav('/uploads/new')}>Load a stock list</Button><Button icon="add" disabled={!canSave} onClick={() => nav('/stock/new')}>Add item</Button></> : null}
       </StateCard>
@@ -45,7 +50,9 @@ export function Home() {
         {gauge('Out of stock', t.out, 'out', t.out / t.items, '/stock?show=out')}{gauge('Not linked to cars', t.notLinked, 'link', t.notLinked / t.items, '/stock?show=notLinked')}
       </section>
       {totals.dataUpdatedAt && !isOnline() ? <p className="text-[13px] text-muted">Last updated {time(new Date(totals.dataUpdatedAt))}</p> : null}
+      {t.notice ? <FromRoam key={t.notice.id} n={t.notice} /> : null}
       {t.late || waiting ? <OfflineRow late={t.late ?? 0} waiting={waiting} /> : null}
+      {asking ? <Link to="/holds" className="card flex min-h-14 items-center gap-3 !border-warning/60 px-4 py-2 hover:!border-warning"><Icon name="hourglass_top" className="text-warning" /><span className="flex-1 text-[14px] font-medium text-warning">{count(asking)} asking to hold</span><Icon name="chevron_right" className="text-warning" /></Link> : null}
       {t.count ? <Link to="/counts" className="card flex min-h-14 items-center gap-3 px-4 py-2 hover:border-primary"><Icon name="fact_check" className="text-primary" /><span className="flex-1 text-[14px]"><span className="font-medium">Shelf count</span> · {count(t.count.counted)} of {plural(t.count.parts, 'part')}</span><Icon name="chevron_right" className="text-muted" /></Link> : null}
       {t.holds && t.holds.held + t.holds.ranOut > 0 ? <Link to="/holds" className="card flex min-h-14 items-center gap-3 px-4 py-2 hover:border-primary"><Icon name="bookmark" className="text-primary" /><span className="flex-1 text-[14px]"><span className="font-medium">Held for customers</span> · {count(t.holds.held)}</span>{t.holds.missing ? <Badge look="out">{count(t.holds.missing)} missing</Badge> : t.holds.ranOut ? <Badge>{count(t.holds.ranOut)} ran out</Badge> : null}<Icon name="chevron_right" className="text-muted" /></Link> : null}
       {isManager && t.added ? <Link to="/asked" className="card flex min-h-14 items-center gap-3 px-4 py-2 hover:border-primary"><Icon name="link" className="text-success" /><span className="flex-1 text-[14px]"><span className="font-medium">Roam added {plural(t.added, 'part')}</span> you asked for</span><Badge look="ok">Link</Badge><Icon name="chevron_right" className="text-muted" /></Link> : null}
@@ -70,6 +77,17 @@ export function Home() {
         </section>
       </div>
     </Page>
+  );
+}
+/** A message from Roam: it stays until they open or close it. */
+function FromRoam({ n }: { n: Notice }) {
+  const nav = useNavigate(); const online = useOnline(); const seen = useSave<boolean>((_open, key) => api(`/notices/${n.id}/seen`, { method: 'POST', key, body: {} }), (_r, open) => { if (open && n.link) nav(n.link); });
+  return (
+    <section aria-label="From Roam" data-testid="notice" className="card flex flex-wrap items-center gap-3 p-4">
+      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Icon name="campaign" /></span>
+      <span className="min-w-0 flex-1 basis-48"><span className="block break-words font-bold">{n.title}</span><span className="block break-words text-[14px]">{n.body}</span>{seen.error ? <span role="alert" className="block text-[14px] text-danger">{seen.error.message}</span> : null}</span>
+      <span className="ml-auto flex gap-2">{n.link ? <Button look="primary" disabled={!online || seen.busy} onClick={() => void seen.run(true)}>Open</Button> : null}<Button aria-label={`Close ${n.title}`} disabled={!online || seen.busy} onClick={() => void seen.run(false)}>Close</Button></span>
+    </section>
   );
 }
 const OfflineRow = ({ late = 0, waiting }: { late?: number; waiting: number }) => <Link to="/offline-sales" className="card flex min-h-14 items-center gap-3 px-4 py-2 hover:border-primary"><Icon name="cloud_upload" className="text-primary" /><span className="flex-1 text-[14px]"><span className="font-medium">Offline sales</span>{waiting ? <span className="text-muted"> · {count(waiting)} to send</span> : null}</span>{late ? <Badge look="out">{count(late)} {late === 1 ? 'needs' : 'need'} attention</Badge> : null}<Icon name="chevron_right" className="text-muted" /></Link>;

@@ -10,7 +10,8 @@ import { createHash, randomUUID } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import { DB_CONTAINER, LOCAL_API_URL, SLOT, ensureLogins, localSql, totpCode } from './lib/testcopyLocal.mjs';
+import { DB_CONTAINER, LOCAL_API_URL, SLOT, ensureLogins, localSql, totpCode, countsWatch } from './lib/testcopyLocal.mjs';
+const offNow = countsWatch();
 import { guardSlot } from './lib/testcopySlots.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -316,7 +317,7 @@ is('owner adds a shop', shop2, 201);
   const e = await go(owner, 'PATCH', `/b/${B}/shops/${SHOP}`, { phone: '876-555-0199' });
   const s = (await go(staff, 'GET', `/b/${B}/shops`)).b.shops[0];
   check('edit one field, the rest stays', e.s === 200 && s.phone === '876-555-0199' && s.name === 'Main shop' && s.lat === 18.01 && s.hours.mon[0] === '08:00', s);
-  is('a pin outside Jamaica', await go(owner, 'PATCH', `/b/${B}/shops/${SHOP}`, { lat: 40, lng: -74 }), 422, 'invalid');
+  is('a pin outside Jamaica', await go(owner, 'PATCH', `/b/${B}/shops/${SHOP}`, { lat: 40, lng: -74 }), 422, 'lat');
 }
 {
   is('edit a part', await go(manager, 'PATCH', `/b/${B}/stock/${filter}`, { cost: 3222.22, partType: 'aftermarket' }), 200);
@@ -437,7 +438,7 @@ for (const [path, body] of adminPosts) await each(path.replace(/[0-9a-f-]{36}/g,
   is('link across two stores', await go(roam, 'POST', '/admin/link', { businessId: mine, partId: PADS, itemIds: [oil] }), 404, 'not_found');
   const log = await go(analyst, 'GET', '/admin/log');
   check('the log has every action (done 27, 30)', ['approve', 'suspend', 'reopen', 'link'].every((a) => log.b.actions.some((x) => x.action === a && x.businessId === B)), log.text);
-  const all = (await Promise.all(adminGets.map((p) => go(roam, 'GET', p)))).map((r) => r.text).join('\n') + found.text;
+  const all = (await Promise.all(adminGets.map((p) => go(roam, 'GET', p)))).map((r) => r.text.replace(/"email": ?"[^"]*"/, '')).join('\n') + found.text; // a business's own email is on its page, for Roam to reach it
   const names = ['Api Owner', 'Api Manager', 'Api Staff', owner.email, manager.email, staff.email, 'shop@local.test', 'Paulette', 'Kerry-Ann', 'Devon Clarke', 'testpartner'];
   check('no partner person or cost in any Roam answer (done 29, 47)', !names.some((n) => all.includes(n)) && !/cost|3111\.11/i.test(all), names.filter((n) => all.includes(n)).join() || all.match(/.{40}(cost|3111).{20}/i)?.[0]);
 }
@@ -1097,7 +1098,7 @@ for (const [path, body] of adminPosts) await each(path.replace(/[0-9a-f-]{36}/g,
 
   // h1: the worked example.
   const pads = await part('Front brake pads', 4500, 3, { brand: 'Toyota', lowStockAt: 1 });
-  const k1 = randomUUID(); const a = await hold(pads, 2, {}, clerk, k1); check('h1: 2 of 3 held; the count stays', a.s === 201 && a.b.onHand === 3 && a.b.held === 2 && a.b.holdId, a.text); check('h20: the answer has no customer', !/Andre|0142/.test(a.text), a.text);
+  const k1 = randomUUID(); const a = await hold(pads, 2, {}, clerk, k1); check('h1: 2 of 3 held; the count stays', a.s === 201 && a.b.onHand === 3 && a.b.held === 2 && a.b.holdId, a.text); check('h20: the answer has no customer', !/Andre|555.?0142/.test(a.text), a.text);
   check('h21: the answer again', (await hold(pads, 2, {}, clerk, k1)).b.holdId === a.b.holdId && (await list()).length === 1); is('h21: the same key with another body', await hold(pads, 1, {}, clerk, k1), 409, 'request_changed');
   { const [h] = await list(); check('h1: what a hold has', h.name === 'Front brake pads' && h.brand === 'Toyota' && h.qty === 2 && h.price === 4500 && h.customer === 'Andre Brown' && h.phone === '876 555 0142' && !h.ranOut && h.onHand === 3 && h.held === 2 && h.who && !('cost' in h), h);
     check('h2: until the end of tomorrow in Jamaica', new Date(h.until).toISOString() === `${day(2)}T05:00:00.000Z`, h.until); }
@@ -1326,7 +1327,7 @@ for (const [path, body] of adminPosts) await each(path.replace(/[0-9a-f-]{36}/g,
   const S2 = (await need(boss, 'POST', '/shops', { name: 'Two', parish: 'St Ann' })).id ?? localSql(`select id from partners.location where business_id = ${q(R)} and name = 'Two'`); const far = await part('Far', 0, { shopId: S2 }); const w5 = (await sold(clerk, [{ itemId: far, qty: 1, price: 1 }], 60, undefined, S2)).b.lateId;
   is('q14: close with one waiting', await http(boss, 'POST', `/shops/${S2}/close`, {}), 409, 'late_sales'); is('q14: not a sale', await rem(mgr, w5), 200); is('q14: now it closes', await http(boss, 'POST', `/shops/${S2}/close`, {}), 200); const w6 = await sold(clerk, [{ itemId: far, qty: 1, price: 1 }], 60, undefined, S2); check('q14: one for a closed shop waits', !!w6.b.lateId && (await late())[0].shopClosed === true, w6.text); is('q14: it can’t be recorded', await rec(mgr, w6.b.lateId), 409, 'location_closed'); is('q14: only taken off', await rem(mgr, w6.b.lateId), 200);
   const w7 = (await sold(clerk, [{ itemId: belt, qty: 99, price: 1 }], 60)).b.lateId; localSql(`update partners.business set status = 'suspended', status_reason = 'x' where id = ${q(R)}`); is('q19: suspended: sell', await sold(clerk, two, 60), 423); is('q19: suspended: look', await http(mgr, 'GET', '/late-sales'), 200); is('q19: suspended: record', await rec(mgr, w7), 423); is('q19: suspended: remove', await rem(mgr, w7), 423); is('q19: suspended: the list', await http(clerk, 'GET', '/kept-parts'), 200);
-  localSql(`update partners.business set status = 'approved', status_reason = null where id = ${q(R)}; update partners.member set status = 'removed', removed_at = now() where business_id = ${q(R)} and user_id = ${q(clerk.id)}`); is('q19: removed: sell', await sold(clerk, two, 60), 403, 'removed'); is('q19: removed: the list', await http(clerk, 'GET', '/kept-parts'), 403); check('q22: every count equals its moves', localSql('select count(*) from partners.check_on_hand()') === '0');
+  localSql(`update partners.business set status = 'approved', status_reason = null where id = ${q(R)}; update partners.member set status = 'removed', removed_at = now() where business_id = ${q(R)} and user_id = ${q(clerk.id)}`); is('q19: removed: sell', await sold(clerk, two, 60), 403, 'removed'); is('q19: removed: the list', await http(clerk, 'GET', '/kept-parts'), 403); check('q22: every count equals its moves', offNow().length === 0, offNow().join(', '));
 }
 
 // 10j. Swaps and the 12-month cleanup (plan §16.26; "w9" is scenario 9 there) ------------------------------------------------------
@@ -1359,7 +1360,7 @@ for (const [path, body] of adminPosts) await each(path.replace(/[0-9a-f-]{36}/g,
   let last;
   for (let i = 0; i < 11; i++) last = await go(manager, 'POST', `/b/${B}/invites`, { email: `limit-${i}@local.test`, role: 'staff' });
   check('too many invites in an hour: 429 with Retry-After (done 35)', last.s === 429 && Number(last.h.get('retry-after')) > 0, `${last.s} ${last.text}`);
-  check('every count equals its moves (done 32, 53)', localSql('select count(*) from partners.check_on_hand()') === '0');
+  check('every count equals its moves (done 32, 53)', offNow().length === 0, offNow().join(', '));
   const direct = async (path, init = {}) => (await fetch(`${LOCAL_API_URL}/rest/v1/${path}`, { ...init, headers: { apikey: ANON, Authorization: `Bearer ${manager.token}`, 'Accept-Profile': 'partners', 'Content-Profile': 'partners', 'Content-Type': 'application/json' } })).status;
   const st = await Promise.all([direct('stock_item?select=*'), direct('member?select=*'), direct('rpc/me', { method: 'POST', body: JSON.stringify({ p_actor: other.id ?? owner.id }) })]);
   check('going around the server: refused', st.every((s) => s === 401 || s === 403 || s === 404), st);

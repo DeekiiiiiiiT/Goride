@@ -30,3 +30,9 @@ export function applyTheme(dark = isDark()) {
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#050b1a' : '#eef4ff');
   phoneBars(dark);
 }
+/** The time now, going forward by itself: minutes left on screen stay true. */
+export function useNow(every = 10000): number {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), every); return () => clearInterval(t); }, [every]);
+  return now;
+}

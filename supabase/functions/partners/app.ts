@@ -13,7 +13,7 @@ import { jwtAssuranceLevel } from "../_shared/productAdmin.ts";
 import { body, fieldErrors, id as uuid, query, type z } from "./input.ts";
 import { cleanRow } from "./stockList.ts";
 import { BAD_PHOTO, type PhotoFiles, readPhoto } from "./photos.ts";
-import { inviteMail, type Mail, type Closing, closingMail, type Morning, morningMail, PARTNERS_APP_URL, type Sent } from "./email.ts";
+import { askMail, type AskNotice, inviteMail, type Mail, type Closing, closingMail, type Morning, morningMail, PARTNERS_APP_URL, type Sent } from "./email.ts";
 
 type Rec = Record<string, unknown>;
 export type RpcError = { code?: string; message?: string; details?: string | null };
@@ -25,6 +25,8 @@ export type Deps = {
   rpc: (fn: string, args: Rec) => Promise<{ data: unknown; error: RpcError | null }>;
   sendMail: (mail: Mail) => Promise<Sent>;
   sendPush: (push: Push) => Promise<Pushed>;
+  /** An alert to someone in Roam Plug. False: try again later. */
+  tellPlug: (userId: string, m: { title: string; body: string; link: string }) => Promise<boolean>;
   /** Where photos of parts are kept. Throws when it isn't set up. */
   files: () => PhotoFiles;
   /** Is this the database's own timer? */
@@ -168,6 +170,12 @@ export function createApp(deps: Deps) {
   app.get("/health", (c) => c.json({ service: "partners", status: "ok" }));
 
   /** The database's timer, every 5 minutes while a morning email is waiting. 25 at a time. Logs say how many, never who. */
+  // How each timed job went, for Roam Plug Admin's Health page. A refused call says nothing.
+  app.use("/jobs/*", async (c, next) => {
+    await next();
+    if (c.res.status !== 200 && c.res.status < 500) return;
+    await deps.rpc("job_note", { p_job: `partners-${c.req.path.split("/").pop()}`, p_ok: c.res.status === 200 }).catch(() => undefined);
+  });
   app.post("/jobs/morning-email", async (c) => {
     if (!deps.isTimer(c.req.raw)) throw new Refused(403, { code: "not_allowed", message: "Not allowed." });
     const { emails, held } = await call<{ emails: Morning[]; held: number }>("take_morning_emails", { p_max: 25 });
@@ -214,6 +222,28 @@ export function createApp(deps: Deps) {
       }));
     }
     console[done.failed ? "warn" : "log"]("[partners] morning alerts", JSON.stringify(done));
+    return c.json(done);
+  });
+
+  /** Woken by the database when an ask to hold a part changed, and every 5 minutes for what didn't get through. */
+  app.post("/jobs/hold-asks", async (c) => {
+    if (!deps.isTimer(c.req.raw)) throw new Refused(403, { code: "not_allowed", message: "Not allowed." });
+    type Told = { id: string; kind: "customer"; userId: string; title: string; words: string; link: string };
+    const done = { sent: 0, failed: 0 };
+    for (let round = 0; round < 4; round++) {
+      const list = await call<(Told | AskNotice)[]>("take_ask_notices", { p_max: 25 });
+      // Phone alerts first: they're quick, and someone is waiting on the answer.
+      const [people, stores] = [list.filter((n): n is Told => "userId" in n), list.filter((n): n is AskNotice => !("userId" in n))];
+      const finish = async (id: string, ok: boolean) => { done[ok ? "sent" : "failed"]++; if (ok) await call("finish_ask_notice", { p_id: id }); };
+      await Promise.allSettled(people.map(async (n) => finish(n.id, await deps.tellPlug(n.userId, { title: n.title, body: n.words, link: n.link }).catch(() => false))));
+      for (const [i, n] of stores.entries()) {
+        if (i > 0) await new Promise((r) => setTimeout(r, deps.mailGapMs ?? 500));
+        // Someone without an email can't be told this way. A repeat carries the same key, so it can't arrive twice.
+        await finish(n.id, !n.email || await deps.sendMail(askMail({ ...n, email: n.email }, deps.appUrl || PARTNERS_APP_URL)) === "sent");
+      }
+      if (list.length < 25) break;
+    }
+    if (done.sent || done.failed) console[done.failed ? "warn" : "log"]("[partners] hold asks", JSON.stringify(done));
     return c.json(done);
   });
 
@@ -354,6 +384,7 @@ export function createApp(deps: Deps) {
   app.delete("/b/:business/people/:id", async (c) => c.json(await call("remove_member", { ...who(c), p_member: param(c, "id"), p_key: key(c) })));
 
   // Stock
+  app.post("/notices/:id/seen", async (c) => { await call("see_notice", { p_actor: c.get("me").id, p_id: param(c, "id") }); return c.json({ ok: true }); });
   app.get("/b/:business/home", async (c) => c.json(await call("home_tiles", { ...who(c), p_shop: readQuery(c, query.home).shop ?? null })));
   app.get("/b/:business/stock", async (c) => c.json(await call("list_stock", { ...who(c), f: readQuery(c, query.stock) })));
   app.post("/b/:business/stock", async (c) => {
@@ -443,6 +474,10 @@ export function createApp(deps: Deps) {
   });
   app.post("/b/:business/holds", async (c) => c.json(await call("save_hold", { ...who(c), p_hold: null, d: await readBody(c, body.addHold), p_key: key(c) }), 201));
   app.patch("/b/:business/holds/:id", async (c) => c.json(await call("save_hold", { ...who(c), p_hold: param(c, "id"), d: await readBody(c, body.editHold), p_key: key(c) })));
+  // Asks from Roam Plug wait in the list above. A yes makes a hold.
+  app.post("/b/:business/asks/:id/yes", async (c) => c.json(await call("answer_ask_yes", { ...who(c), p_ask: param(c, "id"), d: await readBody(c, body.askYes), p_key: key(c) })));
+  app.post("/b/:business/asks/:id/no", async (c) =>
+    c.json(await call("answer_ask_no", { ...who(c), p_ask: param(c, "id"), p_reason: (await readBody(c, body.askNo)).reason, p_key: key(c) })));
   app.delete("/b/:business/holds/:id", async (c) => c.json(await call("let_go_hold", { ...who(c), p_hold: param(c, "id"), p_key: key(c) })));
   app.get("/b/:business/sales/:id", async (c) => c.json(await call("get_sale", { ...who(c), p_sale: param(c, "id") })));
   app.post("/b/:business/sales/:id/undo", async (c) =>
@@ -585,17 +620,18 @@ export function createApp(deps: Deps) {
   app.use("/admin/*", async (c, next) => {
     const role = await call<string | null>("roam_role", { p_actor: c.get("me").id });
     if (!role) throw new Refused(403, { code: "not_roam_staff", message: "This page is for Roam staff." });
-    if (jwtAssuranceLevel(c.get("auth")) !== "aal2") throw new Refused(403, { code: "mfa_required", message: "Enter your 6-digit code first." });
-    if (c.req.method !== "GET" && role === "platform_analyst") throw new Refused(403, { code: "not_allowed", message: "Analysts can look, but not change anything." });
+    if (jwtAssuranceLevel(c.get("auth")) !== "aal2") throw new Refused(403, { code: "mfa_required", message: "Type the 6 numbers first." });
+    if (c.req.method !== "GET" && role === "platform_analyst") throw new Refused(403, { code: "not_allowed", message: "Viewers can look, but not change anything." });
     await next();
   });
   const after = (f: { afterName?: string; afterId?: string; limit?: number }) => ({ p_after_name: f.afterName ?? null, p_after_id: f.afterId ?? null, p_limit: f.limit ?? null });
 
   app.get("/admin/businesses", async (c) => {
     const f = readQuery(c, query.adminBusinesses);
-    return c.json(await call("admin_businesses", { p_actor: c.get("me").id, p_status: f.status ?? null, p_query: f.q ?? null, ...after(f) }));
+    return c.json(await call("admin_businesses", { p_actor: c.get("me").id, p_status: f.status ?? null, p_query: f.q ?? null, p_parish: f.parish ?? null, ...after(f) }));
   });
   app.get("/admin/businesses/:business", async (c) => c.json(await call("admin_business", who(c))));
+  app.get("/admin/businesses/:business/photo-counts", async (c) => c.json(await call("admin_photo_counts", who(c))));
   for (const what of ["approve", "suspend", "reopen"] as const) {
     app.post(`/admin/businesses/:business/${what}`, async (c) => {
       const b = what === "approve" ? await readBody(c, body.none) : await readBody(c, body.roamReason);

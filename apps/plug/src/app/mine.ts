@@ -18,7 +18,7 @@ export function useMine<T>(path: string | null, copy?: string): Mine<T> {
   useEffect(() => { const back = () => setTurn((n) => n + 1); window.addEventListener('plug-things', back); window.addEventListener('online', back); return () => { window.removeEventListener('plug-things', back); window.removeEventListener('online', back); }; }, []);
   useEffect(() => {
     if (!path) return undefined;
-    const old = () => { const c = kept(); setGot((g) => (g?.data && g.path === path ? g : { path, data: c?.data ?? null, saved: c?.at ?? null })); };
+    const old = () => { const c = kept(); setGot((g) => (g?.data && g.path === path ? { ...g, saved: g.saved ?? c?.at ?? null } : { path, data: c?.data ?? null, saved: c?.at ?? null })); };
     if (cutOff) { old(); return undefined; }
     if (!signedIn || !joined) return undefined;
     let on = true;

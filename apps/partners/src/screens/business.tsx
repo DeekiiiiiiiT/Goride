@@ -31,12 +31,12 @@ const more = { to: '/more', label: 'More' };
 const useParent = (to = more) => (usePhone() ? to : undefined);
 
 export function More() {
-  const { me, business, role, isManager, isOwner } = useBusiness(); const nav = useNavigate(); const { open } = useActions(); const phone = usePhone();
+  const { business, role, isManager, isOwner } = useBusiness(); const nav = useNavigate(); const { open } = useActions(); const phone = usePhone();
   const row = (icon: string, label: string, to: string) => <button key={to} type="button" onClick={() => nav(to)} className="flex min-h-16 w-full items-center gap-3 border-b border-line px-3 text-left last:border-0 hover:bg-raised"><IconTile name={icon} /><span className="flex-1 font-medium">{label}</span><Icon name="chevron_right" className="text-muted" /></button>;
   return (
     <Page title="More" hideTitle={phone}>
       <section className="card card-hero flex items-center gap-3 p-4"><IconTile name="storefront" /><span className="min-w-0 flex-1"><span className="block font-semibold">{business.name}</span><span className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-muted">{roleName[role]}<span className={`badge ${statusBadge[business.status]}`}>{statusName[business.status]}</span></span></span><Button className="!px-4" onClick={() => open({ do: 'businesses' })}>Switch</Button></section>
-      <section className="card overflow-hidden">{isManager ? <>{row('bar_chart', 'Sales', '/sales')}{row('travel_explore', 'Roam Plug', '/roam-plug')}{row('shopping_cart_checkout', 'Reorder', '/reorder')}</> : null}{row('label', 'Print labels', '/labels')}{row('fact_check', 'Shelf count', '/counts')}{row('storefront', 'Business', '/business')}{row('location_on', 'Shops', '/shops')}{isOwner ? row('group', 'Staff', '/staff') : null}{isManager ? row('upload', 'Uploads', '/uploads') : null}{row('grid_view', 'Sections', '/sections')}{row('account_circle', 'My account', '/account')}{me.roamRole ? row('admin_panel_settings', 'Partners Admin', '/admin') : null}</section>
+      <section className="card overflow-hidden">{isManager ? <>{row('bar_chart', 'Sales', '/sales')}{row('travel_explore', 'Roam Plug', '/roam-plug')}{row('shopping_cart_checkout', 'Reorder', '/reorder')}</> : null}{row('label', 'Print labels', '/labels')}{row('fact_check', 'Shelf count', '/counts')}{row('storefront', 'Business', '/business')}{row('location_on', 'Shops', '/shops')}{isOwner ? row('group', 'Staff', '/staff') : null}{isManager ? row('upload', 'Uploads', '/uploads') : null}{row('grid_view', 'Sections', '/sections')}{row('account_circle', 'My account', '/account')}</section>
     </Page>
   );
 }
@@ -145,7 +145,6 @@ function WaitingNote({ user }: { user: string }) {
   const n = parseWaiting(useSyncExternalStore(onWaiting, () => waitingRaw(user))).length;
   return n ? <Notice icon="cloud_upload">{plural(n, 'sale')} {n === 1 ? 'is' : 'are'} still on this device. If you sign out, {n === 1 ? "it's" : "they're"} sent when you sign in here again.</Notice> : null;
 }
-/** Shared with Partners Admin. */
 export function AccountCards({ me, businesses }: { me: { id: string; name: string; email: string }; businesses?: React.ReactNode }) {
   const { session, signOut } = useSession(); const online = useOnline(); const qc = useQueryClient(); const toast = useToast();
   const [name, setName] = useState(me.name); const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [dark, setDark] = useState(isDark); const [deleting, setDeleting] = useState(false);

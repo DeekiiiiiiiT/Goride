@@ -107,6 +107,7 @@ test("look: Privacy: what's kept, what never is; the download; delete asks first
   await btn(page, "Delete my account").click(); await expect(dlg(page)).toBeVisible(); await expect(dlg(page)).toContainText(/vehicle/i);
 });
 test("look: Support: topics, search, nothing found", async ({ page }) => {
+  await page.route("**/v1/countries/JM", async (r) => { const a = await r.fetch(), j = await a.json(); await r.fulfill({ json: { country: { ...j.country, support: { whatsapp: "8765557626", email: "help@example.com" } } } }); });
   await go(page, "/me/support"); await look(page, "m-support"); await btn(page, "Fuel").click(); await title(page, "Fuel"); await btn(page, "Does it work with no signal?").click(); await expect(page.getByText("sends by itself later")).toBeVisible(); await look(page, "m-topic"); await page.goBack(); await title(page, "Support");
   await page.getByLabel("What do you need help with?").fill("two vehicles"); await expect(btn(page, "Can I add two vehicles?")).toBeVisible(); await page.getByLabel("What do you need help with?").fill("zzz"); await expect(page.getByText("Nothing found")).toBeVisible(); await expect(page.getByRole("link", { name: "WhatsApp us" })).toHaveAttribute("href", "https://wa.me/18765557626");
 });

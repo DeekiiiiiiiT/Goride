@@ -283,6 +283,7 @@ export function writeAppEnvFiles(root, status) {
     ];
     if (a.folder === 'fleet') lines.push('VITE_FLEET_USE_FUEL_BRAIN=0', 'VITE_FLEET_USE_TOLL_BRAIN=0', 'VITE_RECON_WIZARD=1');
     if (['partners', 'plug', 'admin'].includes(a.folder)) lines.push(`VITE_PARTNERS_MEDIA=http://127.0.0.1:${SLOT.filesPort}/roam-public`);
+    if (a.folder === 'partners') lines.push(`VITE_PLUG_ADMIN_URL=http://127.0.0.1:${APP_LINKS.find((x) => x.folder === 'plug').port}/admin`);
     if (a.folder === 'admin' && dominionTotpSecret) lines.push(`VITE_TESTCOPY_TOTP_SECRET=${dominionTotpSecret}`);
     if (SLOT.id !== 'a') {
       lines[0] = `# Written by scripts/testcopy.mjs for test-copy slot ${SLOT.label}. A record only: these reach vite as process env.`;
@@ -301,4 +302,14 @@ export function printLogins(file, data) {
   console.log(`\nLogins (passwords are in your private file, never in the repo):\n  ${file}`);
   for (const a of TESTCOPY_ACCOUNTS) console.log(`  ${a.app.padEnd(12)} ${a.email.padEnd(36)} ${a.what}`);
   console.log(`\nDominion 6-digit code: ${slotCmd('testcopy:code')}\n`);
+}
+
+/**
+ * Parts whose count doesn't equal their stock history, made wrong since this was called. Screen checks set some counts by hand
+ * to stage a scenario, so what was already off when a check starts says nothing about the server.
+ */
+export function countsWatch() {
+  const off = () => localSql('select item_id from partners.check_on_hand()').split('\n').filter(Boolean);
+  const before = new Set(off());
+  return () => off().filter((id) => !before.has(id));
 }

@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 're
 import { Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { PhoneSignedIn } from './lib/alerts';
-import { onAuthReturn, rememberNext, stoppedAtAdmin, takeNext, wantsNewPassword } from './lib/auth';
+import { onAuthReturn, rememberNext, takeNext, wantsNewPassword } from './lib/auth';
 import { onOpenPage } from './lib/phone';
 import { BusinessProvider, useBusiness, useMe, useSession } from './lib/session';
 import type { Me } from './lib/types';
@@ -28,13 +28,14 @@ import { OfflineSales } from './screens/offlineSales';
 import { Uploads } from './screens/uploads';
 import { ActionHost } from './sheets/host';
 import { useActions } from './lib/actions';
+import { AskBar } from './shell/askBar';
 import { Page } from './shell/frame';
 import { Button } from './ui/kit';
 import { useDropToastAction } from './ui/overlay';
 import { NoAccess, StateCard } from './ui/states';
 
 const LoadList = lazy(() => import('./screens/loadList').then((m) => ({ default: m.LoadList })));
-const Admin = lazy(() => import('./admin/admin').then((m) => ({ default: m.Admin })));
+const PLUG_ADMIN = import.meta.env.VITE_PLUG_ADMIN_URL || 'https://roamplug.app/admin';
 
 /** New page: top. Back: where it was. */
 function KeepScroll() {
@@ -59,12 +60,11 @@ function Pages() {
   useEffect(() => { if (!cleaned.current && (window.history.state?.usr as { camera?: string } | null)?.camera) nav(-1); cleaned.current = true; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const user = session?.user.id;
   useEffect(() => { if (!user) return; const next = takeNext(); if (next) nav(next, { replace: true }); }, [user, nav]);
-  if (loc.pathname === '/admin.') return <Navigate to="/admin" replace />; // copied with the sentence's full stop
   if (!ready) return <AuthBusy retry={() => undefined} signOut={() => undefined} />;
   if (!session) return (
     <Routes>
       <Route path="/sign-in" element={<SignIn />} /><Route path="/create-account" element={<CreateAccount />} /><Route path="/reset" element={<ResetPassword />} />
-      <Route path="/admin/*" element={<StaffSignIn />} />
+      <Route path="/admin/*" element={<AdminMoved />} />
       <Route path="/invite" element={<AcceptInvite me={null} onAccepted={() => undefined} />} /><Route path="*" element={<ToSignIn />} />
     </Routes>
   );
@@ -74,15 +74,15 @@ function Pages() {
   if (['/sign-in', '/create-account', '/reset'].includes(loc.pathname)) return <Navigate to="/" replace />;
   return <><KeepScroll /><SignedIn me={me.data} /></>;
 }
-/** Admin's sign-in stays at the address they asked for. Signed out by choice: the next person starts at Admin's first page. */
-function StaffSignIn() {
-  const { pathname, search } = useLocation(); const { left } = useSession();
-  return left && pathname !== '/admin' ? <Navigate to="/admin" replace /> : <SignIn staff={pathname + search} />;
+/** Roam's own pages are in Roam Plug Admin now. An old address still opens it. */
+function AdminMoved() {
+  useEffect(() => { window.location.replace(PLUG_ADMIN); }, []);
+  return <AuthBusy retry={() => undefined} signOut={() => undefined} />;
 }
 function ToSignIn() {
   const { pathname, search } = useLocation(); const { left } = useSession();
   useEffect(() => { if (pathname !== '/' && !left) rememberNext(pathname + search); }, [pathname, search, left]);
-  return <Navigate to={pathname === '/' && stoppedAtAdmin() ? '/admin' : '/sign-in'} replace />;
+  return <Navigate to="/sign-in" replace />;
 }
 
 function SignedIn({ me }: { me: Me }) {
@@ -91,10 +91,10 @@ function SignedIn({ me }: { me: Me }) {
       <KeptSync /><SaleSender me={me} />
       <Suspense fallback={<AuthBusy retry={() => undefined} signOut={() => undefined} />}>
         <Routes>
-          <Route path="/admin/*" element={<Admin me={me} />} />
+          <Route path="/admin/*" element={me.roamRole || !me.businesses.length ? <AdminMoved /> : <Navigate to="/" replace />} />
           <Route path="/invite" element={<InviteRoute me={me} />} />
           <Route path="/join" element={<JoinRoute me={me} />} />
-          <Route path="*" element={me.businesses.length ? <BusinessApp /> : <Navigate to={me.roamRole ? '/admin' : '/join'} replace />} />
+          <Route path="*" element={me.businesses.length ? <BusinessApp /> : <Navigate to="/join" replace />} />
         </Routes>
       </Suspense>
     </BusinessProvider>
@@ -109,7 +109,7 @@ function InviteRoute({ me }: { me: Me }) { const open = useOpenBusiness(me); ret
 function JoinRoute({ me }: { me: Me }) {
   const open = useOpenBusiness(me); const nav = useNavigate(); const { signOut } = useSession();
   // First time: closing means signing out. Adding another business: back to the one that's open.
-  return <Join me={me} onJoined={(id) => void open(id, '/join/done')} onClose={() => { if (me.businesses.length || me.roamRole) nav('/', { replace: true }); else void signOut(); }} />;
+  return <Join me={me} onJoined={(id) => void open(id, '/join/done')} onClose={() => { if (me.businesses.length) nav('/', { replace: true }); else void signOut(); }} />;
 }
 
 function BusinessApp() {
@@ -124,7 +124,6 @@ function BusinessApp() {
         <Route path="*" element={
           <Closed name={business.name} email={me.email}>
             {me.businesses.length > 1 ? <Button look="primary" onClick={() => open({ do: 'businesses' })}>Your businesses</Button> : <Button look="primary" onClick={() => nav('/join')}>Add a business</Button>}
-            {me.roamRole ? <Button onClick={() => nav('/admin')}>Partners Admin</Button> : null}
             <Button onClick={() => nav('/account')}>My account</Button><Button icon="logout" onClick={() => void signOut()}>Sign out</Button>
           </Closed>} />
       </Routes>
@@ -150,7 +149,7 @@ function BusinessApp() {
         <Route path="/staff" element={<StaffPage />} /><Route path="/sections" element={<SectionsPage />} /><Route path="/account" element={<AccountPage />} />
         <Route path="*" element={<Page title="Not found" hideTitle><StateCard icon="search" title="We couldn't find that page"><Button look="primary" onClick={() => nav('/')}>Go to Home</Button></StateCard></Page>} />
       </Routes>
-      <ActionHost /><CountSender />
+      <ActionHost /><CountSender /><AskBar />
     </div>
   );
 }

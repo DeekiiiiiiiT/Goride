@@ -1,0 +1,50 @@
+ROAM PLUG — ASK A SHOP TO HOLD A PART (GOOGLE STITCH) — PHONE — 3 SCREENS
+
+HOW TO USE THIS FILE
+- Open the SAME Stitch project as Roam Plug's full revamp ("Roam Plug - Nearby, Start and Go"), so the look stays the same.
+- Paste ONE screen at a time: 68, then 69, then 70. Count the drawings: 3 in total.
+- Never paste the last section ("FOR THE BUILDER — DO NOT PASTE").
+
+
+SCREEN 68 — Ask to hold (sheet)
+Same Roam Plug phone look as the earlier screens in this project (Transit Signs: pale cool canvas, white cards, signal blue, big friendly type). Phone, 390 px wide, light mode. Tall enough to show everything, no inner scrolling. No photos, no people, no logos.
+- Behind: the dimmed page of a parts store, title "Hilltop Auto Parts".
+- A white bottom sheet with 28 px rounded top corners and a small grab handle. Title "Ask to hold" in 22 px extra bold, round close button at the right.
+- A ticket with a small round notch in its left and right edges and a dashed line across: above the line a red brake disc picture on a soft red tile, "Front brake pads" bold, "Toyota" soft; below the line a storefront picture, "Hilltop Auto Parts" and at the right "J$4,500" in big extra bold.
+- One row: "How many" at the left, and at the right a round minus button, a big "1", a round plus button.
+- One row of two large equal choice buttons with a clock icon: "Today" selected in solid signal blue, "Tomorrow" quiet with a visible border.
+- Input "Name" filled with "Andre Brown". Input "Phone" filled with "876-555-0142".
+- One soft line with a small eye icon: "The shop sees your name and number."
+- Pinned at the bottom, full width, one solid signal blue button "Ask" with an hourglass icon.
+
+
+SCREEN 69 — One hold
+Same Roam Plug phone look as the earlier screens in this project (Transit Signs: pale cool canvas, white cards, signal blue, big friendly type). Phone, 390 px wide, light mode. Tall enough to show everything, no inner scrolling. No bottom tab bar. No photos, no people, no logos.
+- Fixed white top bar: round back button, title "Your hold".
+- A large ticket card with a small round notch in its left and right edges. Its top part is solid good green with white content: a big round check in a white ring, "Held for you" in 28 px extra bold, "Until 5:00 PM today". A dashed line. Its lower part is white: red brake disc picture on a soft red tile, "Front brake pads" bold, "Toyota" soft, "1" with the word "part" under it, and "J$4,500" in big extra bold at the right.
+- A white card for the shop: storefront picture tile, "Hilltop Auto Parts" bold, "14 Main Street, Mandeville" soft, a green chip with a dot "Open until 5:00 PM", and "1.2 km" bold at the right.
+- A row of two equal secondary buttons with visible borders: "Call" with a phone icon, "WhatsApp" with a chat icon.
+- A full-width danger button, white with red text and a red border: "Cancel the hold".
+- Pinned at the bottom, full width, one solid signal blue button "Directions" with a direction arrow icon.
+
+
+SCREEN 70 — My holds
+Same Roam Plug phone look as the earlier screens in this project (Transit Signs: pale cool canvas, white cards, signal blue, big friendly type). Phone, 390 px wide, light mode. Tall enough to show everything, no inner scrolling. No bottom tab bar. No photos, no people, no logos.
+- Fixed white top bar: round back button, title "My holds".
+- Two large white cards, each with a thick coloured edge at the left like a route line, a picture tile, a bold part name, the shop in soft text, a chip and a chevron:
+  - amber edge: yellow oil drum tile, "Oil filter", "Bay Spares", amber chip with an hourglass "Waiting, 22 min left"
+  - green edge: red brake disc tile, "Front brake pads", "Hilltop Auto Parts", green chip with a check "Held until 5:00 PM"
+- A small bold heading "Before".
+- One white card with four quieter rows, each with a picture tile, a bold part name, the shop and date in soft text, a small quiet chip and a chevron:
+  - "Fuel pump", "Bay Spares, 21 Dec", chip with a check "Picked up"
+  - "Side mirror", "Blue Ridge Spares, 18 Dec", chip with a cross "They said no"
+  - "Wheel bearing", "Hilltop Auto Parts, 12 Dec", chip with a clock "No answer"
+  - "Fan belt", "Hilltop Auto Parts, 9 Dec", chip with a cross "Cancelled"
+
+
+==================== FOR THE BUILDER — DO NOT PASTE ====================
+
+Plan: docs/plans/plug-store-stock.md §16. Look only; words, rules and states come from §16.3, §16.6 and §16.11.
+68 K1 sheet, from "Ask to hold" on a part in the shop's page · 69 K2 /me/holds/:id · 70 K3 /me/holds
+Not drawn, built from 69: Waiting (amber, minutes left), They said no (red, the reason, "Other shops that have it"), The shop didn't answer, The shop left, Cancelled, The shop let it go, Picked up, Ran out. The main button follows the state.
+Not drawn, built from the app's own parts: loading, couldn't load, offline, no holds yet, sign in first, price changed, limits, the check before cancelling, dark mode.

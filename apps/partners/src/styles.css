@@ -124,10 +124,12 @@
   .sheet-in { animation: sheet-in 220ms ease-out; }
   .dialog-in { animation: dialog-in 160ms ease-out; }
   .fade-in { animation: fade-in 160ms ease-out; }
+  .ask-bar { animation: ask-bar 240ms ease-out; }
 }
 @keyframes shine { to { background-position: -200% 0; } }
 @keyframes sheet-in { from { transform: translateY(100%); } }
 @keyframes dialog-in { from { opacity: 0; transform: translate(-50%, -48%); } }
+@keyframes ask-bar { from { transform: translateY(-120%); } }
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; } }

@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { publicGet } from '../api';
+import type { Asks } from './holds';
 import type { ShopPhoto } from './photo';
 import { farLabel, inBox, metresTo, money as inMoney, telLink as ring, whatsappLink as chat, type Pin } from '../app/country';
 import { currentPack } from '../app/store';
 
 /** Stock from Roam Plug Partners. Plan: docs/plans/plug-store-stock.md. */
 export type Hours = Record<string, [string, string] | null>;
-export type Shop = { place: string; name: string; business?: string | null; address: string | null; parish: string | null; lat: number; lng: number; phone: string | null; whatsapp: string | null; hours: Hours | null; days: number | null; /** The shop front, once Roam checked it. */ photo?: ShopPhoto | null };
+export type Shop = { place: string; name: string; business?: string | null; address: string | null; parish: string | null; lat: number; lng: number; phone: string | null; whatsapp: string | null; hours: Hours | null; days: number | null; /** The shop front, once Roam checked it. */ photo?: ShopPhoto | null; /** Can it be asked to hold a part. Only on the shop's own page. */ asks?: Asks | null };
 export type StockRow = { id: string; partId: string | null; name: string; brand: string | null; number: string | null; condition: 'new' | 'used' | 'rebuilt'; type: 'genuine' | 'aftermarket' | null; price: number | null; fits: true | null; /** The small picture of the shop's own part. */ photo?: string | null; shop: Shop };
 /** `again` is there only when the vehicle couldn't be loaded. */
 export type Car = { variant: string | null; year: number | null; label: string; line: string; again?: () => void };

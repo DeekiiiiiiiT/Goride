@@ -238,7 +238,8 @@
     "check:fleet-app-update": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-app-update.config.ts",
     "check:phone-signin": "node node_modules/@playwright/test/cli.js test -c playwright.phone-signin.config.ts",
     "check:partners": "node node_modules/@playwright/test/cli.js test -c playwright.partners.config.ts",
-    "check:partners:api": "node scripts/partners-api-checks.mjs"
+    "check:partners:api": "node scripts/partners-api-checks.mjs",
+    "check:plug:holds": "node scripts/plug-holds-api-checks.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.62.1",

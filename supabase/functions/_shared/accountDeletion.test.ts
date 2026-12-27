@@ -24,6 +24,7 @@ Deno.test("blockedMessage: the only owner of a partner business", () => {
     "You're the only owner of Half Way Tree Auto. Make someone else an owner first, or close the business in Roam Plug Partners.",
   );
   assertEquals(blockedMessage("owns_company", company), ownsCompanyMessage(company));
+  assertEquals(blockedMessage("last_plug_owner", null), "You're the only owner of Roam Plug Admin. Make someone else an owner first.");
 });
 
 Deno.test("Apple revoke: no keys on the server -> not_configured, no network call", async () => {

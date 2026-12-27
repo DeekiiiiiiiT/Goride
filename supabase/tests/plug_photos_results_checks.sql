@@ -171,7 +171,7 @@ begin
   perform pg_temp.front('front3', 11);
   v := partners.plug_find(p, 'phpzq pads', null, null, null) -> 'rows' -> 0;
   perform pg_temp.is((select string_agg(k, ',' order by k) from jsonb_object_keys(v) k), 'brand,condition,fits,id,name,number,partId,photo,price,shop,type', 'a row''s fields');
-  perform pg_temp.is((select string_agg(k, ',' order by k) from jsonb_object_keys(partners.plug_shop(p)) k), 'address,business,days,hours,lat,lng,name,parish,phone,photo,place,whatsapp', 'a shop''s fields');
+  perform pg_temp.is((select string_agg(k, ',' order by k) from jsonb_object_keys(partners.plug_shop(p)) k), 'address,asks,business,days,hours,lat,lng,name,parish,phone,photo,place,whatsapp', 'a shop''s fields');
   perform pg_temp.is((select string_agg(k, ',' order by k) from jsonb_object_keys(partners.plug_item_photos(p, pg_temp.item('pads')) -> 0) k), 'big,height,small,width', 'a photo''s fields');
   perform pg_temp.is(jsonb_array_length(partners.plug_item_photos(p, pg_temp.item('pads'))), 1, 'only the checked one');
   t := partners.plug_find(null, 'phpzq', null, null, null)::text || partners.plug_shop(p)::text || partners.plug_item_photos(p, pg_temp.item('pads'))::text;

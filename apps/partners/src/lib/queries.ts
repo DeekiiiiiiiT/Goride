@@ -5,14 +5,16 @@ import { useBusiness } from './session';
 import type { SalesDates } from './salesDates';
 import type { LabelRow } from './labels';
 import type { PricePart } from './prices';
-import type { Ask, Business, Car, CatalogPart, Hold, Invite, Item, LateSale, Member, Move, NotSelling, OrderedPage, PastPrice, PlugResults, PriceChange, PriceChangePage, Reorder, RunningCount, Sale, SalesReport, Shop, Supplier, Upload } from './types';
+import { byThisClock } from './holdAsks';
+import type { Ask, Business, Car, CatalogPart, Hold, HoldAsk, Invite, Item, LateSale, Member, Move, NotSelling, OrderedPage, PastPrice, PlugResults, PriceChange, PriceChangePage, Reorder, RunningCount, Sale, SalesReport, Shop, Supplier, Upload } from './types';
 
 /** Offline, the rows of the last shop or filter must not stand in for the one just picked. */
 export function fresh<D, Q extends { data: D | undefined; isPending: boolean; isPlaceholderData: boolean; fetchStatus: string }>(q: Q): Q {
   return q.isPlaceholderData && q.fetchStatus === 'paused' ? { ...q, data: undefined, isPending: true } : q;
 }
 
-export type StockTotals = { items: number; low: number; out: number; notLinked: number; faulty: number; /** The shelf count that's running in this shop. */ count?: RunningCount | null; holds?: { held: number; missing: number; ranOut: number }; /** Asked for, added by Roam, not linked yet. */ added?: number; /** Sales made offline that need attention. */ late?: number };
+export type StockTotals = { items: number; low: number; out: number; notLinked: number; faulty: number; /** The shelf count that's running in this shop. */ count?: RunningCount | null; holds?: { held: number; missing: number; ranOut: number; /** Customers on Roam Plug waiting for an answer. */ asking?: number }; /** Asked for, added by Roam, not linked yet. */ added?: number; /** Sales made offline that need attention. */ late?: number; /** The newest message from Roam this person hasn't closed. Owners and managers. */ notice?: Notice | null };
+export type Notice = { id: string; title: string; body: string; link: string | null };
 export function useHome(shop: string | null) {
   const { business, path } = useBusiness();
   return useQuery({ queryKey: ['b', business.id, 'home', shop], queryFn: ({ signal }) => api<StockTotals>(path(`/home${qs({ shop })}`), { signal }), enabled: business.status !== 'closed' });
@@ -32,10 +34,11 @@ export function useStockSearch(q: string, shop: string | null) {
   const { business, path } = useBusiness(); const words = q.trim();
   return fresh(useQuery({ queryKey: ['b', business.id, 'find', shop, words], enabled: !!words, queryFn: ({ signal }) => api<StockPage>(path(`/stock${qs({ q: words, shop, limit: 8 })}`), { signal }), placeholderData: keepPreviousData }));
 }
-/** Every hold in the business: at most 500, so shops, parts and customers are looked up here, never in an address. `live`: a hold can run out while the page is open. */
-export function useHolds(enabled = true, live = false) {
+type HoldList = { now?: string; holds: Hold[]; /** A customer could ask right now. */ askable?: boolean; /** Customers waiting for an answer, the one that ends first on top. */ asks?: HoldAsk[] };
+/** Every hold in the business: at most 500, so shops, parts and customers are looked up here, never in an address. `live`: a hold can run out while the page is open. `watch`: for customers' asks, on every page: often only while one could come in. */
+export function useHolds(enabled = true, live = false, watch = false) {
   const { business, path } = useBusiness();
-  return useQuery({ queryKey: ['b', business.id, 'holds'], enabled, refetchInterval: live ? 60000 : false, queryFn: ({ signal }) => api<{ holds: Hold[] }>(path('/holds'), { signal }) });
+  return useQuery<HoldList>({ queryKey: ['b', business.id, 'holds'], enabled, refetchInterval: ({ state: { data: d } }) => ((live || watch) && (d?.askable || d?.asks?.length) ? 30000 : live ? 60000 : watch ? 300000 : false), queryFn: async ({ signal }) => { const r = await api<HoldList>(path('/holds'), { signal }); return r.asks ? { ...r, asks: byThisClock(r.asks, r.now, Date.now()) } : r; } });
 }
 export function useLateSales() {
   const { business, path } = useBusiness();

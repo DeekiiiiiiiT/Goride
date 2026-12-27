@@ -191,7 +191,7 @@ declare v_row text := 'address,brand,condition,days,fits,hours,id,lat,lng,name,n
 begin
   perform pg_temp.is(pg_temp.keys(partners.plug_find(null, 'chkzq', null, null, null) -> 'rows'), v_row, 'search fields');
   perform pg_temp.is(pg_temp.keys(partners.plug_part_shops(pg_temp.id(41), null, null)), replace(v_row, 'shop,', 'shop,shops,swaps,'), 'part fields');
-  perform pg_temp.is(pg_temp.keys(partners.plug_shop(one)), 'address,business,days,hours,lat,lng,name,parish,phone,photo,place,whatsapp', 'shop fields');
+  perform pg_temp.is(pg_temp.keys(partners.plug_shop(one)), 'address,asks,business,days,hours,lat,lng,name,parish,phone,photo,place,whatsapp', 'shop fields');
   perform pg_temp.is(pg_temp.keys(partners.plug_car_stock(pg_temp.id(50), 2017)), 'partId,price,shops', 'car fields');
   perform pg_temp.is(pg_temp.keys(partners.plug_part(pg_temp.id(41))), 'description,manufacturer,oem_part_number,part_id,part_name', 'catalogue fields');
   v_all := jsonb_build_array(partners.plug_find(null, 'chkzq', null, null, null), partners.plug_find(one, null, null, null, null), partners.plug_part_shops(pg_temp.id(41), pg_temp.id(50), 2017), partners.plug_shop(one), partners.plug_car_stock(pg_temp.id(50), 2017), (select to_jsonb(p) from places.public_place p where p.id = one));

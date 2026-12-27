@@ -11,7 +11,7 @@ export function Sheet({ title, icon, danger, onClose, children, footer, wide, me
     <Dialog.Root open onOpenChange={(o) => { if (!o) onClose(); }}>
       <Dialog.Portal>
         <Dialog.Overlay className="fade-in fixed inset-0 z-50 bg-overlay backdrop-blur-[3px]" />
-        <Dialog.Content aria-describedby={undefined} onInteractOutside={(e) => { if ((e.target as HTMLElement).closest?.('[data-toast]')) e.preventDefault(); }}
+        <Dialog.Content aria-describedby={undefined} onInteractOutside={(e) => { if ((e.target as HTMLElement).closest?.('[data-toast], [data-over]')) e.preventDefault(); }}
           onOpenAutoFocus={(e) => { const box = e.currentTarget as HTMLElement; const f = box.querySelector<HTMLElement>('[data-autofocus]'); if (f) { e.preventDefault(); f.focus(); } else if (phone) { e.preventDefault(); box.focus(); } }}
           className={cx('fixed z-50 flex flex-col border border-line bg-canvas shadow-[var(--app-shadow-raised)] focus:outline-none',
             phone ? 'sheet-in inset-x-0 bottom-0 max-h-[92dvh] rounded-t-[24px] border-x-0 border-b-0' : cx('dialog-in left-1/2 top-1/2 max-h-[90dvh] w-[calc(100vw-48px)] -translate-x-1/2 -translate-y-1/2 rounded-[20px]', wide ? 'max-w-[680px]' : 'max-w-[520px]'))}>

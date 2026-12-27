@@ -90,8 +90,8 @@ SELECT rule, problems, fix FROM (
                AND coalesce(t.payload_json->'metadata'->>'workPeriodStart', '') = ''))::int,
     'Cash Collection rows need payload_json.metadata.workPeriodStart/End'
   UNION ALL
-  SELECT 11.5, 'all 7 Roam Plug sections are switched on, as on live',
-    (7 - (SELECT count(*) FROM public.platform_feature_flags f WHERE f.name LIKE 'plug.%' AND f.enabled))::int,
+  SELECT 11.5, 'all 8 Roam Plug sections are switched on, as on live',
+    (8 - (SELECT count(*) FROM public.platform_feature_flags f WHERE f.name LIKE 'plug.%' AND f.enabled))::int,
     'add the plug.* rows to public.platform_feature_flags (supabase/seeds/testcopy_driver_plug.sql)'
   UNION ALL
   SELECT 12, 'all test sign-in accounts exist',

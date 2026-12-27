@@ -1,0 +1,9 @@
+BRAND IDENTITY (theme: Control Tower)
+Mood: the bright control room behind a city's transit signs: a deep indigo wall board with a live line map, signal yellow for what needs you, each section its own coloured line, every list a departure board, every form a ticket; light first, dark designed.
+Light mode is the default; dark mode keeps the same parts.
+Light colours: canvas #eceefb, surface #ffffff, raised #f5f6fe, border #d9dcf3, controlBorder #6d70a0, text #17154a, muted #4c4d7c, primary #3730c9, onPrimary #ffffff, primaryHover #2f29b0, primaryPressed #262190, accent #4f46e5, success #0f7040, warning #8a4b00, danger #b91c3b, info #0369a1, dangerBorder #d1485f, focus #3730c9.
+Dark colours: canvas #0d0c26, surface #18163f, raised #232056, border #35317a, controlBorder #8a87c9, text #f3f2ff, muted #b9b7e6, primary #ffd21f, onPrimary #1a1852, primaryHover #ffdd55, primaryPressed #efc000, accent #aaa5ff, success #4fe0a0, warning #ffb95c, danger #ff96a8, info #7cc9ff, dangerBorder #e0607a, focus #ffd21f.
+Fonts: headings Barlow, body Public Sans, numbers Barlow with tabular figures. Sizes: title 28px, body 16px, labels 13px.
+Corners: cards 20px, buttons 12px, sheets 28px. Spacing only from 4 / 8 / 12 / 16 / 24 / 32 / 48 px.
+Buttons: at least 48px tall on phones. Primary = solid primary colour with onPrimary text. Secondary = raised fill with a visible controlBorder. Danger = danger-coloured text with a dangerBorder outline; the final confirm is solid. Nothing looks like a link.
+Charts use, in order: light #3730c9, #be185d, #0e7490, #b45309, #15803d, #7c3aed; dark #aaa5ff, #ff8fc0, #5fd4ee, #ffb95c, #4fe0a0, #ffd21f.

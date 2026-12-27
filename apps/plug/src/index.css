@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source not "./admin";
 @source "../../../packages/ui/src/delete-account.tsx";
 @import "@roam/design-tokens/plug.css";
 

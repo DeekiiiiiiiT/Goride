@@ -13532,6 +13532,10 @@ export function registerResidualMonolithRoutes(app: Hono) {
         }, 409);
       }
 
+      if (deletion?.blocker === "last_plug_owner") {
+        return c.json({ error: "last_plug_owner", message: "They are the only owner of Roam Plug Admin. Another owner is needed first." }, 409);
+      }
+
       // Track what was cleaned up
       const cleanedUp: string[] = [];
 

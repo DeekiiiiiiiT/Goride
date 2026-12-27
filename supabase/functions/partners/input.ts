@@ -92,7 +92,7 @@ export const body = {
   editBusiness: z.object(businessFields).strict().partial().refine(notEmpty, "Nothing to save"),
   closeBusiness: z.object({ name: z.string().max(200) }).strict(),
   addShop: shop.refine(bothOrNeither, pinMessage),
-  shopPlug: z.object({ on: z.boolean(), whatsapp }).strict().partial().refine(notEmpty, "Nothing to save"),
+  shopPlug: z.object({ on: z.boolean(), whatsapp, asksOn: z.boolean() }).strict().partial().refine(notEmpty, "Nothing to save"),
   checkShop: z.object({ shopId: id, answer: z.enum(["ok", "same", "no"]), place: z.string().min(1).max(100).optional(), seen: z.string().regex(/^[0-9a-f]{32}$/), reason: need(200, "Say why").optional() }).strict()
     .refine((v) => (v.answer === "same") === (v.place !== undefined), { message: "Pick the place", path: ["place"] })
     .refine((v) => (v.answer === "no") === (v.reason !== undefined), { message: "Say why", path: ["reason"] }),
@@ -113,6 +113,9 @@ export const body = {
     note,
   }).strict(),
   askRoam: z.object({ name: need(160, "Enter what the part is"), maker: need(80, "Enter who makes it"), partNumber: need(80, "Enter the part number"), car: opt(80) }).strict(),
+  /** price: only when it changed since they asked, the one picked. */
+  askYes: z.object({ price: money.nullable().optional() }).strict(),
+  askNo: z.object({ reason: z.enum(["sold", "not_enough", "cant_hold", "not_sure"], { message: "Say why" }) }).strict(),
   addHold: z.object({ itemId: id, ...holdFields }).strict().refine((v) => (v.hours === undefined) !== (v.day === undefined), { message: "Pick until when", path: ["day"] }),
   editHold: z.object(holdFields).strict().partial().refine(notEmpty, "Nothing to save").refine((v) => v.hours === undefined || v.day === undefined, { message: "Pick until when", path: ["day"] }),
   move: z.discriminatedUnion("kind", [
@@ -242,7 +245,7 @@ export const query = {
   }).strict(),
   uploads: z.object({ before: stamp, limit }).strict(),
   adminBusinesses: z.object({
-    status: z.enum(["waiting", "approved", "suspended", "closed"]).optional(), q, afterName: z.string().max(200).optional(), afterId: id.optional(), limit,
+    status: z.enum(["waiting", "approved", "suspended", "closed"]).optional(), q, parish: z.string().trim().min(1).max(60).optional(), afterName: z.string().max(200).optional(), afterId: id.optional(), limit,
   }).strict().refine(cursorTogether("afterName", "afterId")),
   adminStock: z.object({
     q, car: id.optional(), component: id.optional(), year: z.coerce.number().int().min(1950).max(2100).optional(), parish: parish.optional(),

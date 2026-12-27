@@ -38,7 +38,6 @@ export function CountriesPage({ role }: { role: string | null | undefined }) {
               {c.waiting ? <span className="pm-chip pm-chip-plug">{c.waiting.toLocaleString("en-US")} {c.waiting === 1 ? "person wants" : "people want"} it</span> : null}
               {c.status === "live" ? null : <><b>{ready} of 9 ready</b><span className="pm-bar"><span style={{ width: `${(ready / 9) * 100}%` }} /></span></>}
             </button></li>); })}</ul>
-          <ScanLimit owner={owner} say={setNote} />
         </> : null}</Shown>
         {add ? <Foot>{add}</Foot> : null}
       </>}
@@ -58,18 +57,5 @@ function AddCountry({ have, onClose, onAdded }: { have: string[]; onClose: () =>
       {error ? <p className="pm-error" role="alert">{error}</p> : null}
       {rows.length ? <ul className="pm-pickrows" aria-label="Countries to add">{rows.map((c) => <li key={c.code}><button type="button" className="pm-row" aria-pressed={pick?.code === c.code} onClick={() => setPick(c)}><Globe size={20} aria-hidden="true" /><span className="pm-name">{c.name}</span>{pick?.code === c.code ? <Check size={20} aria-hidden="true" /> : null}</button></li>)}</ul> : <p className="pm-quiet">{list.some((c) => have.includes(c.code) && plain(c.name).includes(plain(typed.trim()))) ? "That country is already here" : "No country by that name"}</p>}
     </Popup>
-  );
-}
-
-function ScanLimit({ owner, say }: { owner: boolean; say: (text: string) => void }) {
-  const now = useRoadQuery<{ limit: number }>("/scan-limit"), [open, setOpen] = useState(false), [typed, setTyped] = useState(""), [busy, setBusy] = useState(false), [error, setError] = useState("");
-  if (!now.data) return null;
-  const save = async () => { setBusy(true); setError(""); try { await road("/scan-limit", "PUT", { limit: Number(typed) }); await now.refetch(); setOpen(false); say("Saved"); } catch (err) { setError(words(err)); } setBusy(false); };
-  return (
-    <section className="pm-panel pr-limit" aria-label="Vehicle papers read in a day"><PlaceIcon name="receipt" colour="#dbe6ff" /><span className="pm-itemtext"><strong>Vehicle papers read in a day</strong><small>For everyone together. At the limit, people type it instead</small></span><strong>{now.data.limit.toLocaleString("en-US")}</strong>
-      {owner ? <Btn onClick={() => { setTyped(String(now.data!.limit)); setError(""); setOpen(true); }}>Change</Btn> : null}
-      {open ? <Popup title="Vehicle papers read in a day" busy={busy} onClose={() => setOpen(false)} footer={<><Btn disabled={busy} onClick={() => setOpen(false)}>Cancel</Btn><Btn kind="main" busy={busy} disabled={typed === "" || Number(typed) > 100_000} onClick={() => void save()}>Save</Btn></>}>
-        <label className="pm-field"><span>How many</span><input inputMode="numeric" value={typed} onChange={(e) => setTyped(e.target.value.replace(/\D/g, "").slice(0, 7))} /><small>0 stops all scanning. Most is 100,000</small></label>{error ? <p className="pm-error" role="alert">{error}</p> : null}</Popup> : null}
-    </section>
   );
 }

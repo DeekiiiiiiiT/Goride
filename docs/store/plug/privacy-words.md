@@ -7,9 +7,11 @@ What goes on https://roamenterprise.co/privacy once the owner says yes. The page
 
 **Where you are.** If you allow it, the app uses your location while it is open, never in the background. To find what is near you, it sends us only a rough position, to about 1 km, and we don't keep it with your account. When you add a place, we keep the exact spot you put on the map and how good your phone's location was. When you log fuel with location on, we keep exactly where you were, to match the gas station. If you share where you are, it goes only to who you choose.
 
-**What we keep with your account.** Your name and email; your vehicle's make, model, year, colour, plate, chassis and engine numbers, and when its papers end; your odometer readings, fuel, service and reminders, with where you filled up and any receipt photo you add; what you save; and the places, prices, routes and problems you send us. We don't collect your contacts or card details.
+**What we keep with your account.** Your name, email and the country you choose; your vehicle's make, model, year, colour, plate, chassis and engine numbers, and when its papers end; your odometer readings, fuel, service and reminders, with where you filled up and any receipt photo you add; what you save; and the places, prices, routes and problems you send us. We don't collect your contacts or card details.
 
 **Photos of your papers and odometer.** To read them, we send the photo to a reading service, Google or OpenAI. We keep the details, never the picture.
+
+**Asking a shop to hold a part.** When you ask a shop to hold a part, that shop gets the name and phone number you type, so it can answer and find your part. Roam staff can't see them in our tools. We erase them when the shop says no, when you cancel, when nobody answers, or when the hold is over, by the next night. We keep which part it was and how it ended for 90 days, so you can see it in My holds. If you leave the number on your phone, the app fills it in next time; signing out clears it.
 
 **What we count.** When you look for a car part or open a parts shop, we count it without your name, as section 5 says.
 

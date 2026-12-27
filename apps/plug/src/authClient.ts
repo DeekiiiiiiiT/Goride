@@ -73,6 +73,14 @@ export function clearNewPassword(): void {
 export async function settlePlugAuth(): Promise<void> {
   if (typeof window === 'undefined') return;
   try {
+    // "Send password email" in Roam Plug Admin. It works in any browser: nothing was kept here before.
+    const reset = /^#reset=([\w-]{10,200})$/.exec(window.location.hash)?.[1];
+    if (reset) {
+      window.history.replaceState({}, '', '/');
+      const { error } = await supabasePlugApp.auth.verifyOtp({ type: 'recovery', token_hash: reset });
+      if (error) { sessionStorage.setItem(LINK_KEY, 'expired'); window.history.replaceState({}, '', '/#/signin'); } else sessionStorage.setItem(RECOVERY_KEY, '1'); // the sign-in page says it
+      return;
+    }
     const code = new URLSearchParams(window.location.search).get('code');
     if (!code) {
       await supabasePlugApp.auth.getSession();
@@ -137,6 +145,7 @@ export async function initPlugNative(): Promise<void> {
 export function takeAuthLinkError(): string | null {
   const value = sessionStorage.getItem(LINK_KEY);
   sessionStorage.removeItem(LINK_KEY);
+  if (value === 'expired') return 'That link has ended. Ask for a new one';
   if (value) return 'That link opened in a different browser. Sign in here, or ask for a new link';
   return null;
 }
