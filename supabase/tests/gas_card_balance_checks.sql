@@ -51,6 +51,18 @@ INSERT INTO fleet.gas_card_limit VALUES ('99990001RN1', true, 0, -10000, 'MONTHL
 SELECT pg_temp.must(pg_temp.leftnow() = '{"amount":10000,"limit":10000,"every":"WEEKLY","heldBy":"card"}', 'a limit of 0 is not set; the weekly fuel limit decides');
 SELECT pg_temp.must(public.driver_gas_card('gt-a', '99990001-rn1') @> '{"left":10000,"limit":10000,"every":"WEEKLY","heldBy":"card"}', 'the driver sees the same left as the fleet');
 SELECT pg_temp.must(public.driver_gas_card('gt-other', '99990001RN1') IS NULL AND public.driver_gas_card('gt-a', '99990001RN9') IS NULL AND public.driver_gas_card('gt-a', '') IS NULL, 'never a card another fleet holds, or one nobody has');
+-- A weekly limit follows the fleet's week, Monday to Sunday, even when JAA already says the whole limit is free again.
+SELECT pg_temp.fill('gt-w' || n, 'gt-a', '99990001RN1', date_trunc('week', fleet.jaa_today())::date - n, CASE n WHEN 0 THEN 6629.5 ELSE 3000 END) FROM generate_series(0, 1) n;
+SELECT pg_temp.must(pg_temp.leftnow() @> '{"amount":3370.5,"limit":10000,"heldBy":"card"}', 'JAA says 10,000 but 6,629.50 went this week; last Sunday''s fill is last week''s');
+SELECT pg_temp.must(public.driver_gas_card('gt-a', '99990001RN1') @> '{"left":3370.5}', 'the driver sees the same');
+UPDATE fleet.gas_card_limit SET fuel_left = 1200;
+SELECT pg_temp.must(pg_temp.leftnow() @> '{"amount":1200}', 'never more than JAA says');
+UPDATE fleet.gas_card_limit SET fuel_left = 10000, fuel_every = 'MONTHLY';
+SELECT pg_temp.must(pg_temp.leftnow() @> '{"amount":10000}', 'a monthly limit stays as JAA counts it');
+UPDATE fleet.gas_card_limit SET fuel_every = 'WEEKLY';
+UPDATE fleet.fuel_entries SET amount = 12000 WHERE id = 'gt-w0';
+SELECT pg_temp.must((pg_temp.leftnow() ->> 'amount')::numeric = 0, 'over the limit is 0, never a minus');
+DELETE FROM fleet.fuel_entries WHERE id IN ('gt-w0', 'gt-w1');
 UPDATE fleet.gas_card_limit SET fuel_limit = 0;
 SELECT pg_temp.must(public.driver_gas_card('gt-a', '99990001RN1') @> '{"left":null,"limit":null,"heldBy":"account"}', 'a card with no limit never shows the fleet balance');
 UPDATE fleet.gas_card_limit SET fuel_limit = 10000;

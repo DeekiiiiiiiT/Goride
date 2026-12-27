@@ -6,7 +6,7 @@ import type { Page } from '@playwright/test';
 import { DRIVER_URL, TC, login } from './support/accounts';
 import { exec, one, q } from './support/db';
 import { expect, test } from './support/fixtures';
-import { shot as snap } from './support/phone';
+import { menu, shot as snap } from './support/phone';
 
 /** After a sheet has finished sliding in. */
 const shot: typeof snap = async (page, name, info) => {
@@ -71,6 +71,56 @@ test('both balances, their own times, and nothing about anyone else', async ({ d
   await expect(tile(driver, 'Toll tag')).toContainText('J$5,059.00');
   await expect(tile(driver, 'Toll tag')).toContainText('24 Dec');
   await shot(driver, 'home-balances', info);
+});
+
+test("a weekly limit is the fleet's week: JAA's early refill never shows before Monday", async ({ driver }, info) => {
+  const fill = (id: string, daysBack: number, amount: number) => exec(`
+    insert into fleet.fuel_entries (id, organization_id, date, amount, liters, type, legacy_kv_id, payload_json)
+    select ${q(id)}, ${q(TC.org)}, d, ${amount}, 30, 'Card_Transaction', ${q('fuel_entry:' + id)}, jsonb_build_object('id', ${q(id)}, 'organizationId', ${q(TC.org)}, 'date', d, 'amount', ${amount},
+      'metadata', jsonb_build_object('importSource', 'jaa_raw', 'jaaRowKind', 'approved_fuel', 'jaaCardCode', ${q(OWN)}, 'jaaImportId', 'hb'))
+    from (select date_trunc('week', now() at time zone 'America/Jamaica')::date - ${daysBack} as d) x`);
+  try {
+    card({ left: 10000, every: 'WEEKLY' });
+    fill('hb-week', 0, 6629.5);
+    fill('hb-before', 1, 2000);
+    const { body } = await fresh(driver);
+    expect(body.gasCard).toMatchObject({ left: 3370.5, limit: 10000, every: 'week', used: 6629.5, state: 'ok' });
+    await expect(tile(driver, 'Gas card')).toContainText('J$3,370.50');
+    await tile(driver, 'Gas card').click();
+    await expect(sheet(driver, 'Gas card')).toContainText('Weekly limit');
+    await shot(driver, 'gas-week', info);
+    exec("delete from fleet.fuel_entries where id = 'hb-week'"); // Monday: nothing used in the new week yet
+    expect((await fresh(driver)).body.gasCard).toMatchObject({ left: 10000, used: 0 });
+  } finally {
+    exec("delete from fleet.fuel_entries where id in ('hb-week', 'hb-before')");
+  }
+});
+
+test('Expenses shows a gas card fill once, though the card company sent its charge too', async ({ driver }, info) => {
+  const row = (id: string, type: string, amount: number, meta: object) => exec(`
+    insert into fleet.fuel_entries (id, organization_id, date, vehicle_id, driver_id, amount, liters, odometer, type, payment_source, legacy_kv_id, payload_json)
+    select ${q(id)}, ${q(TC.org)}, d, ${q(TC.ownCar)}, f.driver_id, ${amount}, 30.75, 205428, ${q(type)}, 'Gas_Card', ${q('fuel_entry:' + id)},
+      jsonb_build_object('id', ${q(id)}, 'organizationId', ${q(TC.org)}, 'date', d, 'amount', ${amount}, 'liters', 30.75, 'odometer', 205428, 'type', ${q(type)}, 'paymentSource', 'Gas_Card',
+        'vehicleId', ${q(TC.ownCar)}, 'driverId', f.driver_id, 'metadata', ${q(JSON.stringify(meta))}::jsonb)
+    from (select (now() at time zone 'America/Jamaica')::date as d) x, (select driver_id from fleet.fuel_entries where vehicle_id = ${q(TC.ownCar)} and driver_id is not null limit 1) f`);
+  const jaa = { importSource: 'jaa_raw', jaaRowKind: 'approved_fuel' };
+  try {
+    row('hb-log', 'Manual_Entry', 6629.55, { jaaMatchedStatementId: 'hb-charge' });
+    row('hb-charge', 'Card_Transaction', 6629.55, { ...jaa, jaaMatchedDriverEntryId: 'hb-log' });
+    row('hb-refused', 'Card_Transaction', 4111.55, { ...jaa, jaaRowKind: 'declined' });
+    row('hb-new', 'Card_Transaction', 1234.55, jaa);
+    const read = driver.waitForResponse((r) => /\/fuel-entries\?.*driverId=/.test(r.url()) && r.ok());
+    await menu(driver, 'Expenses');
+    const res = await read;
+    const ids = ((await res.json()) as { id: string }[]).map((r) => r.id).filter((id) => id.startsWith('hb-'));
+    expect(ids.sort()).toEqual(['hb-log', 'hb-new']);
+    await expect(driver.getByText('J$6,629.55', { exact: true })).toHaveCount(1);
+    await expect(driver.getByText('J$1,234.55', { exact: true })).toHaveCount(1);
+    await expect(driver.getByText('J$4,111.55', { exact: true })).toHaveCount(0);
+    await shot(driver, 'expenses-once', info);
+  } finally {
+    exec("delete from fleet.fuel_entries where id like 'hb-%'");
+  }
 });
 
 test('Home fits the first view and nothing is cut, on an iPhone 16 and a small phone', async ({ driver }, info) => {
