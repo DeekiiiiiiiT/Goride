@@ -38,6 +38,7 @@ import {
   HelpCircle,
   CheckCircle2,
   Eye,
+  MapPin,
 } from 'lucide-react';
 import { FuelEntry } from '../../../types/fuel';
 import { Vehicle } from '../../../types/vehicle';
@@ -65,6 +66,7 @@ import {
   splitRowLiters,
 } from './splitFillDisplay';
 import { isUnlinkedCardCharge } from '../../../utils/jaaFuelStatementMatcher';
+import { stationChoice } from '../../../utils/chooseStation';
 import { companyPaidFromOf, isCompanyCashFuelPaymentSource } from '../../../utils/fuelPaymentSource';
 import { fuelFillEditRight, fuelFillLockMessage } from '@roam/fuel-core';
 
@@ -198,6 +200,8 @@ export type FuelTransactionsTableProps = {
     entry: FuelEntry,
     action: 'adopt' | 'link' | 'dismiss' | 'request_driver',
   ) => void;
+  /** Opens "Choose station" for a gas card fill Roam has no station for. */
+  onChooseStation?: (entry: FuelEntry) => void;
   /** Fills are still loading: placeholder rows in the table, never "No transactions found". */
   isLoading?: boolean;
   emptyText?: string;
@@ -232,6 +236,7 @@ export function FuelTransactionsTable({
   showLineColumn = false,
   pumpChecks,
   onUnlinkedChargeAction,
+  onChooseStation,
   isLoading = false,
   emptyText = 'No transactions found',
 }: FuelTransactionsTableProps) {
@@ -371,6 +376,7 @@ export function FuelTransactionsTable({
                 }
                 return raw;
               })();
+              const pickStation = !isSplit && canEdit && onChooseStation ? stationChoice(entry) : null;
               const confidenceScore = entry.metadata?.auditConfidenceScore;
               const isHighlyTrusted =
                 entry.metadata?.isHighlyTrusted ||
@@ -620,7 +626,18 @@ export function FuelTransactionsTable({
                             </TooltipContent>
                           </Tooltip>
                         )}
-                        {(locationStatus === 'unknown' || !locationStatus) && (
+                        {pickStation === 'choose' ? (
+                          <button
+                            type="button"
+                            onClick={() => onChooseStation?.(entry)}
+                            className="inline-flex min-h-[40px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[#fffbeb] px-3 text-[12px] font-semibold text-[#b45309] ring-1 ring-[#fde68a] hover:bg-[#fef3c7] dark:bg-amber-950/40 dark:text-amber-300 dark:ring-amber-800"
+                            data-testid="choose-station-tag"
+                          >
+                            <MapPin className="h-3.5 w-3.5" aria-hidden />
+                            Choose station
+                          </button>
+                        ) : null}
+                        {pickStation !== 'choose' && (locationStatus === 'unknown' || !locationStatus) && (
                           <Tooltip>
                             <TooltipTrigger asChild>
                               <div className="flex animate-pulse items-center gap-1.5 rounded border border-amber-100 bg-amber-50 px-1.5 py-0.5 text-amber-600">
@@ -929,6 +946,12 @@ export function FuelTransactionsTable({
                             <Eye className="h-3.5 w-3.5 text-slate-500" />
                             View Details
                           </DropdownMenuItem>
+                          {pickStation ? (
+                            <DropdownMenuItem onClick={() => onChooseStation?.(entry)} className="cursor-pointer gap-2 text-xs">
+                              <MapPin className="h-3.5 w-3.5 text-slate-500" />
+                              {pickStation === 'change' ? 'Change station' : 'Choose station'}
+                            </DropdownMenuItem>
+                          ) : null}
                           {onUnlinkedChargeAction && isUnlinkedCardCharge(entry) ? (
                             <>
                               <DropdownMenuSeparator />
@@ -1022,10 +1045,15 @@ export function FuelTransactionsTable({
                             ? { text: 'Car not at the pump', bad: true }
                             : pendingHalf || cashLeg?.metadata?.awaitingCashStatement
                               ? { text: 'Cash part waiting for the statement', bad: false }
-                              : null;
+                              : pickStation === 'choose'
+                                ? { text: 'No station yet', bad: false }
+                                : null;
                       const acts: PhoneSheetAction[] = [
                         { key: 'view', label: 'View details', icon: <Eye className="h-5 w-5" />, tint: 'bg-indigo-100 text-indigo-600', onSelect: () => onView(entry, splitSiblings) },
                       ];
+                      if (pickStation) {
+                        acts.push({ key: 'station', label: pickStation === 'change' ? 'Change station' : 'Choose station', icon: <MapPin className="h-5 w-5" />, tint: 'bg-amber-100 text-amber-600', onSelect: () => onChooseStation?.(entry) });
+                      }
                       if (onUnlinkedChargeAction && isUnlinkedCardCharge(entry) && canEdit) {
                         acts.push(
                           { key: 'adopt', label: 'Accept as a fill', icon: <CheckCircle2 className="h-5 w-5" />, tint: 'bg-emerald-100 text-emerald-600', groupStart: 'Card charge with no fill', onSelect: () => onUnlinkedChargeAction(entry, 'adopt') },

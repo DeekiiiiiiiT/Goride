@@ -97,6 +97,12 @@ export function resolveAliasUpsertAction(
   return { action: "skip", reason: "source conflict" };
 }
 
+/** The expense a fill belongs to; "" when none. */
+export function linkedExpenseId(entry: Record<string, unknown>): string {
+  const meta = (entry.metadata || {}) as Record<string, unknown>;
+  return String(entry.transactionId || meta.originalTransactionId || meta.transactionId || "").trim();
+}
+
 /** True when any merchant candidate text normalizes to the alias name. */
 export function entryMatchesAliasNormalizedName(
   entry: Record<string, unknown>,
@@ -178,6 +184,8 @@ export async function upsertStationMerchantAlias(opts: {
   stationId: string;
   source: MerchantAliasSource;
   confirmedBy?: string;
+  /** Other fills with this name that belong to an expense stay as they are: a station would approve a pending one. */
+  leaveExpenses?: boolean;
 }): Promise<StationMerchantAliasRow | null> {
   const org = String(opts.organizationId || "").trim();
   const raw = String(opts.rawName || "").trim();
@@ -251,6 +259,7 @@ export async function upsertStationMerchantAlias(opts: {
       normalizedName: normalized,
       stationId,
       rawName: raw,
+      leaveExpenses: opts.leaveExpenses,
     });
   } catch (e) {
     console.warn("[station_merchant_aliases] reheal failed:", e);
@@ -275,6 +284,7 @@ export async function rehealOpenRowsForAlias(opts: {
   normalizedName: string;
   stationId: string;
   rawName: string;
+  leaveExpenses?: boolean;
 }): Promise<number> {
   const station = (await kv.get(`station:${opts.stationId}`)) as VerifiedStation | null;
   if (!station || (station.status && station.status !== "verified")) return 0;
@@ -330,6 +340,10 @@ export async function rehealOpenRowsForAlias(opts: {
 
     const pair = await resolveLinkedFuelEntryIds(id);
     for (const peerId of pair.ids) seenPair.add(peerId);
+    if (opts.leaveExpenses) {
+      const rows = await Promise.all(pair.ids.map((peerId) => kv.get(`fuel_entry:${peerId}`)));
+      if (rows.some((r) => r && linkedExpenseId(r as Record<string, unknown>))) continue;
+    }
 
     for (const peerId of pair.ids) {
       const result = await attachRecordIdToStation(peerId, station, {

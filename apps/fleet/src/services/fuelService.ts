@@ -635,6 +635,20 @@ export const fuelService = {
     return response.json();
   },
 
+  /** Which Roam station a gas card fill was at. `remembered`: the card's name for it is known from now on. */
+  async chooseFillStation(input: { entryId: string; stationId: string }): Promise<{ success: boolean; remembered: boolean }> {
+    const response = await fetchWithRetry(`${API_ENDPOINTS.fuel}/jaa/choose-station`, {
+      method: 'POST',
+      headers: await requireAuthHeaders(),
+      body: JSON.stringify(input),
+    });
+    if (!response.ok) {
+      const errorBody = await response.json().catch(() => ({}));
+      throw new Error(errorBody.error || "The station didn't save. Try again.");
+    }
+    return response.json();
+  },
+
   async linkJaaStatement(input: {
     statementId: string;
     driverEntryId: string;
