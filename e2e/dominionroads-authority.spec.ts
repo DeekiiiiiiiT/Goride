@@ -126,7 +126,7 @@ test("search, and all of a long list", async ({ page, road }) => {
 test("check now: the pages, then each notice, and what went wrong", async ({ page }) => {
   await home(page, {}); const sent: unknown[] = []; let n = 0; await page.route(/\/admin\/ta\/check/, async (r) => { sent.push(r.request().postDataJSON()); n += 1; await new Promise((ok) => setTimeout(ok, 500)); await r.fulfill(n < 4 ? { json: { outcome: "same", why: n === 3 ? "The website stopped half-way" : null, more: n < 3 } } : { status: 409, json: { error: "It was checked a moment ago" } }); });
   await go(page, "&view=authority"); const press = async () => { if (isPhone(page)) { await page.getByRole("button", { name: "About checks" }).click(); await pop(page, "About checks").getByRole("button", { name: "Check now" }).click(); } else await page.getByRole("button", { name: "Check now" }).click(); };
-  await press(); await expect(page.getByRole("status").filter({ hasText: "Reading notice 1" })).toBeVisible(); await note(page, "Checked"); await expect(page.getByRole("alert")).toHaveText("The website stopped half-way"); expect(sent).toEqual([{ more: false }, { more: true }, { more: true }]);
+  await press(); await expect(page.getByRole("status").filter({ hasText: "Reading the notices" })).toBeVisible(); await note(page, "Checked"); await expect(page.getByRole("alert")).toHaveText("The website stopped half-way"); expect(sent).toEqual([{ more: false }, { more: true }, { more: true }]);
   await press(); await expect(page.getByRole("alert")).toHaveText("It was checked a moment ago");
 });
 test("the daily check, off and on", async ({ page }) => {

@@ -2,7 +2,7 @@
 
 Asked for by the owner, 27 Dec 2026. Plan only: nothing is built. Revised the same day after the second opinion ([transport-authority-updates-second-opinion.md](transport-authority-updates-second-opinion.md)); §13 says what changed.
 
-> **Built 27 Dec 2026, on the test copy. Not live.** Files: `supabase/migrations/20261227175652_transport_authority_updates.sql`, `supabase/functions/explorer/ta_*.ts`, `apps/admin/src/components/admin/routes/Authority.tsx`. Checks: `supabase/tests/transport_authority_checks.sql`, `pnpm check:ta:api --slot=<slot>`, `npx playwright test -c playwright.roads.config.ts authority`.
+> **Live 27 Dec 2026.** Each run does one thing: read the pages, read one notice, or compare. The live server gives one call 2 seconds of work, about a third of the speed of the owner's PC, so reading the big notice and comparing in one call was cut off (fixed by `transport_authority_steps`). Files: `supabase/migrations/20261227175652_transport_authority_updates.sql`, `supabase/functions/explorer/ta_*.ts`, `apps/admin/src/components/admin/routes/Authority.tsx`. Checks: `supabase/tests/transport_authority_checks.sql`, `pnpm check:ta:api --slot=<slot>`, `npx playwright test -c playwright.roads.config.ts authority`.
 
 ## 1. Goal
 
