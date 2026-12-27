@@ -139,17 +139,4 @@ export function registerCountriesAdmin(app: Hono, deps: CountriesDeps) {
     if (error?.code === "23505") throw new Say("That kind is already here", 409);
     if (error) throw error;
   }));
-
-  app.get("/admin/scan-limit", on("fuel.view", "Couldn't load the limit", async (_c, sb) => {
-    const { data, error } = await sb.schema("explorer").from("app_setting").select("paper_reads_a_day").eq("only_row", true).single();
-    if (error) throw error;
-    return { limit: data.paper_reads_a_day };
-  }));
-  app.put("/admin/scan-limit", on("fuel.settings", "Couldn't save the limit", async (c, sb) => {
-    const limit = (await bodyOf(c)).limit;
-    if (typeof limit !== "number" || !Number.isInteger(limit) || limit < 0 || limit > 100_000) throw new Say("Type a whole number up to 100,000");
-    const { error } = await sb.schema("explorer").from("app_setting").update({ paper_reads_a_day: limit }).eq("only_row", true);
-    if (error) throw error;
-    return { limit };
-  }));
 }

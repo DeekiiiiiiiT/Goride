@@ -969,22 +969,6 @@ app.get("/admin/coverage", async (c) => {
   }
 });
 
-app.post("/admin/flags", async (c) => {
-  try {
-    const owner = await requireOwner(c);
-    const body = await c.req.json();
-    const sb = admin();
-    if (body.userId) {
-      await sb.schema("explorer").from("flag_allowlist").upsert({ flag_name: body.flag, user_id: body.userId });
-    } else {
-      await sb.from("platform_feature_flags").upsert({ name: body.flag, enabled: Boolean(body.enabled), updated_at: new Date().toISOString() });
-    }
-    return c.json({ ok: true, by: owner.id });
-  } catch (err) {
-    return c.json({ error: err instanceof Error ? err.message : "Could not update flag" }, 403);
-  }
-});
-
 async function lockedVehicleGrade(sb: SupabaseClient, catalogVariantId: string | null | undefined): Promise<string | null> {
   if (!catalogVariantId) return null;
   const { data, error } = await sb.from("vehicle_catalog").select("fuel_grade").eq("id", catalogVariantId).maybeSingle();

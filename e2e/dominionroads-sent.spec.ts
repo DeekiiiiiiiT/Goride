@@ -217,17 +217,3 @@ test("31. Two people on one country: the second is told", async ({ page }) => {
     await expect(page.getByRole("textbox", { name: /^Money sign/ })).toHaveValue("TT$");
   } finally { sql(`delete from geo.country where code = '${code}'`); }
 });
-
-test("32. How many papers are read in a day", async ({ page }) => {
-  test.skip(isPhone(page), "one number for everyone: once");
-  const before = sql("select paper_reads_a_day from explorer.app_setting");
-  try {
-    await page.goto("/?page=places-countries");
-    const row = page.getByRole("region", { name: "Vehicle papers read in a day" });
-    await row.getByRole("button", { name: "Change" }).click();
-    await pop(page, "Vehicle papers read in a day").getByLabel("How many").fill("321");
-    await pop(page, "Vehicle papers read in a day").getByRole("button", { name: "Save" }).click();
-    await expect(row).toContainText("321");
-    expect(sql("select paper_reads_a_day from explorer.app_setting")).toBe("321");
-  } finally { sql(`update explorer.app_setting set paper_reads_a_day = ${before}`); }
-});
