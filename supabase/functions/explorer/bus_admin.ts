@@ -5,6 +5,11 @@
  * GET  /admin/buses/stops           fuel.view      part=check | done, 50 at a time; q, skip
  * GET  /admin/buses/next            fuel.view      what to look at now: a group, or one. stop = that one
  * GET  /admin/buses/town            fuel.view      lat, lng: the town that pin is in
+ * GET  /admin/buses/list            fuel.view      part=all | ready | live | hidden | waiting | down | reports; kind, q, skip
+ * GET  /admin/buses/routes/:id      fuel.view      one bus: its stops, fares, and what people said
+ * POST /admin/buses/publish         fuel.settings  { mark }: every ready one, if they are the ones that were shown
+ * POST /admin/buses/routes/:id/publish | down | up | fare   fuel.settings  { seen }, and for a fare { kind, amount, from, day }
+ * POST /admin/buses/routes/:id/reports   stations.edit  { until, used, reason }
  * POST /admin/buses/check           stations.edit  one step. { more: true }: carry on
  * POST /admin/buses/held            fuel.settings  { use }: a reading that looked wrong
  * POST /admin/buses/stops/right     stations.edit  { right: [{ id, seen }], wrong: [id] }
@@ -16,7 +21,7 @@ import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { isLocalSupabaseStack } from "../_shared/serviceKey.ts";
 import { doubtReading, priced, readBuses, Unread } from "./bus_read.ts";
 import type { FuelCan } from "./fuel_guard.ts";
-import { ask, bodyOf, desk, isOwner, Say, UUID, words } from "./routes_admin.ts";
+import { ask, bodyOf, desk, isOwner, readMoney, readReason, readSeen, type RoutesDeps, Say, UUID, words } from "./routes_admin.ts";
 import { get, markOf, siteOf, Trouble } from "./ta_pull.ts";
 
 const JUTC = "https://jutc.gov.jm", SOURCE = "jutc", PAGE_BYTES = 2_000_000;
@@ -50,7 +55,7 @@ const seenOf = (v: unknown): string => { if (typeof v !== "string" || !STAMP.tes
 const listOf = (v: unknown): unknown[] => { if (!Array.isArray(v) || v.length > 10) throw new Say("Try again"); return v; };
 const spotOf = (v: unknown, most: number): number => { const n = typeof v === "number" ? v : NaN; if (!Number.isFinite(n) || Math.abs(n) > most) throw new Say("Put the pin where the stop is"); return n; };
 
-export function registerBusAdmin(app: Hono, deps: { admin: () => SupabaseClient; can: FuelCan }) {
+export function registerBusAdmin(app: Hono, deps: { admin: () => SupabaseClient; can: FuelCan; tell: RoutesDeps["tell"] }) {
   const on = desk(deps), SORRY = "Couldn't get this. Try again", UNSAVED = "Couldn't save. Nothing was changed", p_source = SOURCE;
   app.get("/admin/buses", on("fuel.view", SORRY, (_c, sb) => ask(sb, "places", "bus_home", { p_source })));
   app.get("/admin/buses/stops", on("fuel.view", SORRY, (c, sb) => {
@@ -64,6 +69,39 @@ export function registerBusAdmin(app: Hono, deps: { admin: () => SupabaseClient;
     return { town: code ? await ask(sb, "geo", "plug_town", { p_pcode: code }) : null };
   }));
   app.post("/admin/buses/check", on("stations.edit", "The check didn't work. Nothing was changed", async (c, sb) => busStep(sb, (await bodyOf(c)).more !== true)));
+  const PARTS = new Set(["all", "ready", "live", "hidden", "waiting", "down", "reports"]), KINDS = new Set(["", "city", "express", "premium", "country"]);
+  const busOf = (v: unknown): string => { if (typeof v !== "string" || !UUID.test(v)) throw new Say("That bus is gone", 404); return v; };
+  app.get("/admin/buses/list", on("fuel.view", SORRY, (c, sb) => {
+    const part = c.req.query("part") || "all", kind = c.req.query("kind") || "", skip = Number(c.req.query("skip") || 0);
+    if (!PARTS.has(part) || !KINDS.has(kind) || !Number.isInteger(skip) || skip < 0 || skip > 100_000) throw new Say("Try again");
+    return ask(sb, "places", "bus_list", { p_source, p_part: part, p_kind: kind, p_words: words(c.req.query("q"), 80), p_skip: skip });
+  }));
+  app.get("/admin/buses/routes/:id", on("fuel.view", SORRY, async (c, sb) => {
+    const bus = await ask<Record<string, unknown> | null>(sb, "places", "bus_desk", { p_source, p_route: busOf(c.req.param("id")) });
+    if (!bus) throw new Say("That bus is gone", 404);
+    return bus;
+  }));
+  app.post("/admin/buses/publish", on("fuel.settings", UNSAVED, async (c, sb, who) => ask(sb, "places", "bus_publish_all", { p_source, p_mark: words((await bodyOf(c)).mark, 40) || null, p_actor: who.id })));
+  app.post("/admin/buses/routes/:id/publish", on("fuel.settings", UNSAVED, async (c, sb, who) => { await ask(sb, "places", "bus_publish", { p_source, p_route: busOf(c.req.param("id")), p_seen: seenOf((await bodyOf(c)).seen), p_actor: who.id }); }));
+  for (const way of ["down", "up"]) app.post(`/admin/buses/routes/:id/${way}`, on("fuel.settings", UNSAVED, async (c, sb) => { await ask(sb, "places", "bus_down", { p_source, p_route: busOf(c.req.param("id")), p_seen: seenOf((await bodyOf(c)).seen), p_down: way === "down" }); }));
+  app.post("/admin/buses/routes/:id/fare", on("fuel.settings", UNSAVED, async (c, sb, who) => {
+    const body = await bodyOf(c), amount = readMoney(body.amount), from = words(body.from, 200), day = String(body.day ?? "");
+    if (!["cash", "card"].includes(String(body.kind))) throw new Say("Choose cash or card");
+    if (!amount) throw new Say("Type the fare as a number");
+    if (from.length < 3) throw new Say("Say where it came from");
+    if (!/^20\d\d-\d\d-\d\d$/.test(day) || !(new Date(`${day}T00:00:00Z`).toJSON()?.slice(0, 10) === day)) throw new Say("Choose the day");
+    await ask(sb, "places", "bus_type_fare", { p_source, p_route: busOf(c.req.param("id")), p_seen: seenOf(body.seen), p_kind: body.kind, p_amount: amount, p_note: from, p_day: day, p_actor: who.id });
+  }));
+  app.post("/admin/buses/routes/:id/reports", on("stations.edit", "Couldn't save that decision", async (c, sb) => {
+    const body = await bodyOf(c), used = body.used === true, id = busOf(c.req.param("id"));
+    const { data, error } = await sb.schema("explorer").from("bus_report").update({ status: used ? "used" : "not_used", reason: used ? null : readReason(body.reason), decided_at: new Date().toISOString() }).eq("route_id", id).eq("status", "pending").lte("created_at", readSeen(body.until)).select("user_id");
+    if (error) throw error;
+    if (!data?.length) throw new Say("Someone already decided this one", 409);
+    // The decision is saved by now, so a message that can't be sent never turns it into an error.
+    for (const user of new Set(data.map((r) => String(r.user_id)))) {
+      try { await deps.tell(sb, user, used ? "Thanks, you helped" : "We left it as it was", used ? "We fixed what Roam Plug says about that bus." : "Thanks for telling us. See why in your reports.", { kind: "reports", link: "/me/reports" }); } catch (err) { console.warn("[bus] not told", (err as Error)?.message || "unknown"); }
+    }
+  }));
   app.post("/admin/buses/held", on("fuel.settings", UNSAVED, async (c, sb) => {
     const use = (await bodyOf(c)).use;
     if (typeof use !== "boolean") throw new Say("Try again");

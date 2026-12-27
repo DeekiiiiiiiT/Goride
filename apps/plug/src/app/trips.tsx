@@ -23,7 +23,8 @@ export const standLine = (s: Pick<Stand, 'how' | 'park'>) => [s.how, s.park ? `I
 /** The oldest check on any part: "12 Dec 2026". */
 /** "Fare: Transport Authority, July 2026", only when every taxi on the way charges their fare. */
 export const fareCredit = (t: Trip) => { const days = t.legs.map((l) => l.official || ''); if (!days.length || days.some((d) => !d)) return null; const months = [...new Set(days.map((d) => { const [y, m] = d.split('-').map(Number); return `${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1]} ${y}`; }))]; return `Fare: Transport Authority${months.length === 1 ? `, ${months[0]}` : ''}`; };
-export const checkedOn = (t: Trip) => { const [y, m, d] = t.legs.map((l) => l.checked).sort()[0].split('-').map(Number); return `${d} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1]} ${y}`; };
+export const dayLine = (day: string) => { const [y, m, d] = day.split('-').map(Number); return `${d} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1]} ${y}`; };
+export const checkedOn = (t: Trip) => dayLine(t.legs.map((l) => l.checked).sort()[0]);
 /** A step that makes sense for a fare that size, in any money. */
 export const stepFor = (fare: number) => (fare >= 100 ? 10 : fare >= 10 ? 1 : 0.1);
 export const farOff = (amount: number, usual: number) => amount < usual / 4 || amount > usual * 4;

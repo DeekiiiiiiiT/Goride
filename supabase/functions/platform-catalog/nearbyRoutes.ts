@@ -72,6 +72,9 @@ export function registerNearbyRoutes(app: Hono<any>, deps: NearbyDeps) {
     }
   };
 
+  /** Only screens that know about buses ask for them: the phone app people already have gets exactly what it always got. */
+  const withBuses = (c: Context) => c.req.query("buses") === "1";
+
   app.get("/v1/nearby", answer("Couldn't load places", async (c) => {
     const at = point(c.req.query("lat"), c.req.query("lng"), true)!;
     const metres = Number(c.req.query("metres") || FARTHEST);
@@ -95,21 +98,21 @@ export function registerNearbyRoutes(app: Hono<any>, deps: NearbyDeps) {
   app.get("/v1/towns", answer("Couldn't load towns", async (c) => {
     const args = { p_country: country(c.req.query("country")), p_words: words(c.req.query("q"), 0), p_limit: 30 }, from = townId(c.req.query("from"), false);
     await limit(c, "plug-search", TYPE_A_MINUTE);
-    // Where to, from a town: with the fare where one taxi goes there.
-    return { rows: from ? await call<Row[]>("places", "plug_destinations", { ...args, p_from: from }) : await call<Row[]>("geo", "plug_towns", args), next: null };
+    // Where to, from a town: with the fare where one taxi (or one bus) goes there.
+    return { rows: from ? await call<Row[]>("places", withBuses(c) ? "plug_destinations_all" : "plug_destinations", { ...args, p_from: from }) : await call<Row[]>("geo", "plug_towns", args), next: null };
   }));
 
   /** The town to leave from (picked, or the nearest with taxis) and where its taxis go. */
   app.get("/v1/go", answer("Couldn't load routes", async (c) => {
     const code = country(c.req.query("country")), from = townId(c.req.query("from"), false), at = point(c.req.query("lat"), c.req.query("lng"), false);
     await limit(c, "plug-near", LOOK_A_MINUTE);
-    return await call<Row>("places", "plug_go", { p_country: code, p_from: from, p_lat: at?.lat ?? null, p_lng: at?.lng ?? null });
+    return await call<Row>("places", withBuses(c) ? "plug_go_all" : "plug_go", { p_country: code, p_from: from, p_lat: at?.lat ?? null, p_lng: at?.lng ?? null });
   }));
 
   app.get("/v1/ways", answer("Couldn't load ways to get there", async (c) => {
     const args = { p_country: country(c.req.query("country")), p_from: townId(c.req.query("from"), true), p_to: townId(c.req.query("to"), true) }, at = point(c.req.query("lat"), c.req.query("lng"), false);
     await limit(c, "plug-near", LOOK_A_MINUTE);
-    return await call<Row | null>("places", "plug_ways", { ...args, p_lat: at?.lat ?? null, p_lng: at?.lng ?? null }) ?? { from: null, to: null, ways: [], near: [] };
+    return await call<Row | null>("places", withBuses(c) ? "plug_ways_all" : "plug_ways", { ...args, p_lat: at?.lat ?? null, p_lng: at?.lng ?? null }) ?? { from: null, to: null, ways: [], near: [], ...(withBuses(c) ? { buses: [] } : {}) };
   }));
 
   /** One taxi, or two with one change: "route.ab" or "route.ab~route.ba". Null for one that isn't live. */
@@ -118,6 +121,14 @@ export function registerNearbyRoutes(app: Hono<any>, deps: NearbyDeps) {
     if (id.length > 80) return { route: null };
     await limit(c, "plug-near", LOOK_A_MINUTE);
     return { route: await call<Row | null>("places", "plug_trip", { p_id: id }) };
+  }));
+
+  /** One bus, one way: "bus.ab" or "bus.ba". Null for one that isn't live. */
+  app.get("/v1/buses/:id", answer("Couldn't load this bus", async (c) => {
+    const id = c.req.param("id");
+    if (id.length > 80) return { bus: null };
+    await limit(c, "plug-near", LOOK_A_MINUTE);
+    return { bus: await call<Row | null>("places", "plug_bus", { p_id: id }) };
   }));
 
   /** The nearest ten of each kind of help. */

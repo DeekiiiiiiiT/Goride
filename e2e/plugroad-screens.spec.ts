@@ -22,7 +22,7 @@ function place(at: Here, north: number, type: string, name: string, o: { has?: s
   return id;
 }
 function town(at: Here, name: string) {
-  const n = String(Math.floor(Math.random() * 9e5) + 1e5), codes = [`JM${n}`, `JM${n}01`, `JM${n}0101`]; towns.push(codes[2], codes[1], codes[0]);
+  const n = String(Math.floor(Math.random() * 8e5) + 1e5), codes = [`JM${n}`, `JM${n}01`, `JM${n}0101`]; towns.push(codes[2], codes[1], codes[0]);
   sql(`insert into geo.boundaries (pcode, admin_level, parent_pcode, name, slug, center_lat, center_lng) values (${lit(codes[0])}, 1, null, 'Manchester', ${lit(`m-${n}`)}, null, null), (${lit(codes[1])}, 2, ${lit(codes[0])}, 'Middle', ${lit(`d-${n}`)}, null, null), (${lit(codes[2])}, 3, ${lit(codes[1])}, ${lit(name)}, ${lit(`t-${n}`)}, ${at.lat}, ${at.lng})`);
 }
 /** Every page asks from its own address, so the per-minute limits never mix tests up. */

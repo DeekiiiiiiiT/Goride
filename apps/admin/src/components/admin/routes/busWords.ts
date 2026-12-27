@@ -2,7 +2,7 @@
 import { checkedLine } from "./taWords";
 import type { Town } from "./roadApi";
 
-export type BusHome = { name: string; read_at: string | null; error: string | null; running: boolean; more: boolean; held: string | null; buses: number; left: number; done: number; first_left: number; first_all: number; first_name: string | null };
+export type BusHome = { name: string; read_at: string | null; error: string | null; running: boolean; more: boolean; held: string | null; buses: number; left: number; done: number; first_left: number; first_all: number; first_name: string | null; /** Out, and people can see it. */ live: number; /** Out, but it lost a stop or its fare. */ hidden: number; ready: number; /** Which ones are ready: Publish all works only on these. */ ready_mark: string | null; reports: number };
 export type Doubt = "no_pin" | "no_town" | "area" | "shared" | "named" | "ours";
 export type StopRow = { id: string; name: string; area: string | null; town: string | null; buses: number; lat: number | null; lng: number | null; doubt: Doubt[]; alone: boolean };
 export type StopList = { total: number; rows: StopRow[] };
@@ -29,3 +29,22 @@ export function readLine(h: BusHome, now = Date.now()): { text: string; bad: boo
   const line = checkedLine({ good_at: h.read_at, never: false, error: null, on: true, failing: null }, now);
   return { text: h.error ? `${line.text}. ${h.error}` : line.text, bad: Boolean(h.error) };
 }
+
+export type Part = "all" | "ready" | "live" | "hidden" | "waiting" | "down" | "reports";
+export type Lack = "start" | "end" | "same" | "fare";
+export type BusRow = { id: string; number: string; kind: string; state: "to_check" | "published" | "taken_down"; from: string; to: string; loop: boolean; cash: number | null; card: number | null; missing: Lack[]; reports: number };
+export type BusList = { total: number; rows: BusRow[] };
+type DeskFare = { amount: number; came_from: "page" | "typed"; note: string | null; checked: string | null };
+export type DeskBus = Omit<BusRow, "cash" | "card" | "reports"> & {
+  name: string; company: string; seen: string; missed: number; published_at: string | null; stops: { id: string; name: string; lat: number | null; lng: number | null; town: string | null; checked: boolean }[]; fares: Partial<Record<"cash" | "card" | "c1" | "c2", DeskFare>>;
+  reports: { what: string; stop: string | null; amount: number | null; note: string | null; at: string }[];
+};
+export const PARTS: [Part, string][] = [["all", "All buses"], ["ready", "Ready"], ["live", "Live"], ["waiting", "Needs something"], ["hidden", "Hidden"], ["reports", "Reported"], ["down", "Taken down"]];
+export const KINDS: [string, string][] = [["", "Any kind"], ["city", "City"], ["express", "Express"], ["premium", "Premium"], ["country", "Country"]];
+export const kindWord = (kind: string) => KINDS.find(([k]) => k === kind)?.[1] ?? kind;
+/** Where a bus stands: the word, and its colour. */
+export const standing = (b: Pick<BusRow, "state" | "missing">): [string, string] => (b.state === "taken_down" ? ["Taken down", ""] : b.state === "published" ? (b.missing.length ? ["Hidden", "pm-chip-fix"] : ["Live", "pm-chip-used"]) : b.missing.length ? ["Needs something", "pm-chip-wait"] : ["Ready", "pm-chip-plug"]);
+export const lineName = (b: Pick<BusRow, "from" | "to" | "loop">) => (b.loop ? `${b.from}, and back round` : `${b.from} – ${b.to}`);
+/** What it still needs before people can see it. */
+export const lackLine = (lack: Lack, b: Pick<BusRow, "from" | "to">): string => ({ start: `${b.from} isn't checked yet`, end: `${b.to} isn't checked yet`, same: "Both ends are the same place", fare: "No fare yet" })[lack];
+export const saidLine = (r: DeskBus["reports"][number], money: (n: number) => string): string => (r.what === "fare" ? (r.amount ? `Fare is wrong: paid ${money(r.amount)}` : "Fare is wrong") : r.what === "stop" ? `Stop is wrong: ${r.stop || "a stop"}` : r.what === "not_running" ? "It doesn't run" : "Something else");

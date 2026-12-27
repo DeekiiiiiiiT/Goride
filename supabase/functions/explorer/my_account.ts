@@ -5,7 +5,7 @@ import { isId } from "./my_vehicle.ts";
 
 export type AccountDeps = { admin: () => SupabaseClient; who: (c: Context) => Promise<User>; /** False when it isn't theirs. */ takeBackPin: (sb: SupabaseClient, user: User, placeId: string) => Promise<boolean> };
 export const SWITCHES = ["service", "papers", "reports", "news"] as const;
-const TABLE: Record<string, string> = { report: "place_report", fare: "fare_report", route: "route_suggestion" };
+const TABLE: Record<string, string> = { report: "place_report", fare: "fare_report", route: "route_suggestion", bus: "bus_report" };
 
 export function registerMyAccount(app: Hono, deps: AccountDeps) {
   const run = (sorry: string, what: (c: Context, sb: SupabaseClient, user: User) => Promise<Response>) => async (c: Context) => {

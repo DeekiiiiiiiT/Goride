@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { TabPage } from './BottomBar';
+import { BUS_LINE, BusRow, BusSign, BusTicket, cheapest, firstThree, inOrder, type BusTrip } from './buses';
 import { farLabel, metresTo, money, type Pack, type Pin } from './country';
 import { kindOf } from './kinds';
 import { MiniMap } from './map';
 import { useSettled } from './Opening';
-import { Btn, Failed, Icon, LinkBtn, Marked, Round, Say, Screen, SearchField, Tile, toast, useSheet, Waiting } from './parts';
+import { Btn, Failed, Icon, LinkBtn, Marked, Pill, Round, Say, Screen, SearchField, Tile, toast, useSheet, Waiting } from './parts';
 import { useSaved, useSavedThings } from './saved';
 import { shareLink } from './share';
 import { agoLabel, useServer } from './spots';
@@ -16,9 +17,9 @@ import { photoUrl } from '../live/photo';
 
 /** Go: where to, which taxi, where to get it and the usual fare. */
 type Fared = Town & { fare: number | null };
-type GoBody = { near: Town | null; from: Town | null; to: (Fared & { trip: string })[] };
+type GoBody = { near: Town | null; from: Town | null; to: (Fared & { trip: string })[]; /** Towns a bus goes to. An older server doesn't send them. */ buses?: (Fared & { trip: string; number: string })[] };
 const pointOf = (at: Pin | null) => (at ? `&lat=${at.lat.toFixed(2)}&lng=${at.lng.toFixed(2)}` : '');
-export const goAsk = (code: string, from: string | null, at: Pin | null) => `/go?country=${code}${from ? `&from=${from}` : ''}${pointOf(at)}`;
+export const goAsk = (code: string, from: string | null, at: Pin | null) => `/go?country=${code}&buses=1${from ? `&from=${from}` : ''}${pointOf(at)}`;
 const q = (o: Record<string, string | null | undefined>) => { const p = new URLSearchParams(); for (const [k, v] of Object.entries(o)) if (v) p.set(k, v); return p.toString(); };
 const findPath = (what: 'from' | 'to', o: { from?: string | null; to?: string | null } = {}) => `/go/find?${q({ for: what, ...o })}`;
 const waysPath = (from: string, to: string) => `/go/ways?${q({ from, to })}`;
@@ -42,7 +43,8 @@ export function GoScreen() {
   const { code, pack, at, fix, fixState, town } = useWhere(); const [params] = useSearchParams(); const navigate = useNavigate(); const sheet = useSheet<'suggest'>(); const picked = params.get('from');
   const ask = useServer<GoBody>(code && (picked || at) ? goAsk(code, picked, picked ? null : at) : null, 'plug-go-last'); const { kept } = useSavedThings();
   const from = ask.data?.from || null; const looking = Boolean(!ask.data && !ask.failed && (picked || at || fixState === 'asking' || fixState === 'idle'));
-  const sub = !from ? null : picked || town ? from.area : ask.data?.near?.id === from.id ? 'My location' : 'Nearest taxis to you';
+  const sub = !from ? null : picked || town ? from.area : ask.data?.near?.id === from.id ? 'My location' : 'Nearest to you';
+  const towns = ask.data ? cheapest(ask.data.to, ask.data.buses || []) : []; const keptTrips = kept ? [...kept.routes.map((t) => <TripRow key={t.id} trip={t} pack={pack} />), ...kept.buses.map((b) => <BusRow key={b.id} bus={b} pack={pack} />)] : [];
   return (
     <>
       <TabPage tab="go" name="go" title="Go" ready={!looking} right={ask.saved ? <Round icon="cloud_off" label="No signal" onClick={() => toast(`No signal. Saved ${agoLabel(ask.saved!)}`)} /> : <Round icon="search" label="Search" onClick={() => navigate('/search')} />}>
@@ -52,9 +54,9 @@ export function GoScreen() {
           <button type="button" className="rp-end to" onClick={() => navigate(findPath('to', { from: from?.id }))}>Where to?</button>
           {from ? <span className="swap"><Round icon="swap_vert" label={`Go to ${from.name} instead`} kind="soft" onClick={() => navigate(findPath('from', { to: from.id }))} /></span> : null}
         </section>
-        {kept?.routes.length ? <><h2 className="rp-group">Saved</h2><div className="rp-card rp-list" style={{ padding: '4px 16px' }}>{kept.routes.slice(0, 3).map((t) => <TripRow key={t.id} trip={t} pack={pack} />)}</div></> : null}
+        {keptTrips.length ? <><h2 className="rp-group">Saved</h2><div className="rp-card rp-list" style={{ padding: '4px 16px' }}>{keptTrips.slice(0, 3)}</div></> : null}
         {ask.failed ? <div style={{ marginTop: 12 }}><Failed title={ask.status === 429 ? 'Wait a minute, then try again' : "Couldn't load routes"} again={ask.again} /></div>
-          : from && ask.data?.to.length ? <><h2 className="rp-group">Taxis from {from.name}</h2><div className="rp-grid2">{ask.data.to.map((t) => <button key={t.id} type="button" className="rp-town" data-live-row="route" data-live-name={t.name} style={{ ['--c' as string]: lineOf(t.trip.split('.')[0]) }} onClick={() => navigate(waysPath(from.id, t.id))}><b>{t.name}</b><strong>{money(t.fare, pack)}</strong></button>)}</div></>
+          : from && towns.length ? <><h2 className="rp-group">From {from.name}</h2><div className="rp-grid2">{towns.map((t) => <button key={t.id} type="button" className="rp-town" data-live-row="route" data-live-name={t.name} style={{ ['--c' as string]: 'number' in t ? BUS_LINE : lineOf(t.trip.split('.')[0]) }} onClick={() => navigate(waysPath(from.id, t.id))}><b>{t.name}</b><strong>{'number' in t ? <><span className="sr">Bus {t.number} </span><BusSign number={t.number} /></> : null}{money(t.fare, pack)}</strong></button>)}</div></>
             : looking && !fix ? null : looking ? <div style={{ marginTop: 20 }}><Waiting rows={2} tall={90} label="Loading routes" /></div>
               : <div className="rp-stack" style={{ marginTop: 16 }}><Btn kind="second wide" icon="location_on" onClick={() => navigate('/nearby?show=taxi&go=foot')}>Find a taxi stand</Btn>{pack ? <Btn kind="second wide" icon="add" onClick={() => sheet.show('suggest')}>Suggest a route</Btn> : null}</div>}
       </TabPage>
@@ -72,18 +74,18 @@ const box = { padding: '4px 16px' };
 export function FindTownScreen() {
   const { code, pack, fix, at } = useWhere(); const [params, setParams] = useSearchParams(); const navigate = useNavigate();
   const to = params.get('for') !== 'from'; const from = params.get('from'); const going = params.get('to'); const text = params.get('q') || ''; const words = useSettled(text);
-  const ask = useServer<{ rows: Fared[] }>(code ? `/towns?country=${code}&q=${encodeURIComponent(words)}${to && from ? `&from=${from}` : ''}` : null);
+  const ask = useServer<{ rows: Fared[] }>(code ? `/towns?country=${code}&q=${encodeURIComponent(words)}${to && from ? `&from=${from}&buses=1` : ''}` : null);
   const rows = ask.data?.rows.filter((t) => t.id !== (to ? from : going)); const before = to && !words ? recent(code).filter((t) => t.id !== from).slice(0, 4) : [];
   const pick = (town: Town) => {
     if (to) remember(town, code!);
     const a = to ? from : town.id, b = to ? town.id : going;
     navigate(a && b ? waysPath(a, b) : b ? findPath('from', { to: b }) : `/go?${q({ from: a })}`, { replace: true });
   };
-  // Where the phone is, as a town: the server knows which one its taxis leave from.
+  // Where the phone is, as a town: the server knows which one taxis and buses leave from.
   const here = useServer<GoBody>(!to && code && fix && at ? goAsk(code, null, fix) : null); const mine = here.data?.from;
   return (
     <Screen name="go-find" back="/go" top={<SearchField label={to ? 'Where to?' : 'Where from?'} value={text} onChange={(v) => { const next = new URLSearchParams(params); if (v) next.set('q', v); else next.delete('q'); setParams(next, { replace: true }); }} />} ready={Boolean(rows || ask.failed)}>
-      {mine && !words && mine.id !== going ? <div className="rp-card" style={{ ...box, marginBottom: 12 }}><button type="button" className="rp-row" onClick={() => pick(mine)}><span className="rp-tile" style={{ background: 'var(--blue)', color: 'var(--app-primary)', fontSize: 24 }}><Icon name="my_location" /></span><span className="mid"><span className="rp-name">{mine.name}</span><span className="rp-sub">Nearest taxis to you</span></span></button></div> : null}
+      {mine && !words && mine.id !== going ? <div className="rp-card" style={{ ...box, marginBottom: 12 }}><button type="button" className="rp-row" onClick={() => pick(mine)}><span className="rp-tile" style={{ background: 'var(--blue)', color: 'var(--app-primary)', fontSize: 24 }}><Icon name="my_location" /></span><span className="mid"><span className="rp-name">{mine.name}</span><span className="rp-sub">Nearest to you</span></span></button></div> : null}
       {before.length ? <><h2 className="rp-group">Recent</h2><div className="rp-card rp-list" style={box}>{before.map((t) => <button key={t.id} type="button" className="rp-row" style={{ minHeight: 56 }} onClick={() => pick(t)}><span style={{ fontSize: 24, color: 'var(--app-muted)', display: 'flex' }}><Icon name="schedule" /></span><span className="mid"><span className="rp-name">{t.name}</span></span></button>)}</div></> : null}
       {ask.failed ? <Failed title={ask.status === 429 ? 'Wait a minute, then try again' : "Couldn't load towns"} again={ask.again} /> : !rows ? <Waiting label="Loading towns" /> : rows.length ? (
         <>{before.length ? <h2 className="rp-group">{rows.some((t) => t.fare != null) ? 'From here' : 'Towns'}</h2> : null}<div className="rp-card rp-list" style={box}>{rows.map((t) => <TownLine key={t.id} town={t} words={words} fare={money(t.fare, pack)} onClick={() => pick(t)} />)}</div></>
@@ -106,8 +108,10 @@ function stopsOf(trip: Trip, fix: Pin | null, pack: Pack | null, full: boolean):
 
 export function WaysScreen() {
   const { code, pack, fix, at } = useWhere(); const [params] = useSearchParams(); const navigate = useNavigate(); const sheet = useSheet<'suggest'>(); const a = params.get('from') || '', b = params.get('to') || '';
-  const ask = useServer<{ from: Town | null; to: Town | null; ways: Trip[]; near: Fared[] }>(code && a && b ? `/ways?country=${code}&from=${a}&to=${b}${pointOf(at)}` : null, 'plug-ways-last');
-  const { from = null, to = null, ways = [], near = [] } = ask.data || {};
+  const ask = useServer<{ from: Town | null; to: Town | null; ways: Trip[]; near: Fared[]; buses?: BusTrip[] }>(code && a && b ? `/ways?country=${code}&buses=1&from=${a}&to=${b}${pointOf(at)}` : null, 'plug-ways-last');
+  const { from = null, to = null, ways: taxis = [], near = [], buses: allBuses = [] } = ask.data || {}; const [only, setOnly] = useState<'all' | 'taxi' | 'bus'>('all'); const [every, setEvery] = useState(false);
+  const both = Boolean(taxis.length && allBuses.length); const show = both ? only : 'all'; const three = firstThree(allBuses); const more = every || show === 'taxi' ? 0 : three.more;
+  const list = inOrder(show === 'bus' ? [] : taxis, show === 'taxi' ? [] : every ? allBuses : three.shown); const lines = !list[0] ? null : 'bus' in list[0] ? [BUS_LINE, BUS_LINE] : [lineOf(list[0].taxi.legs[0].route), lineOf(list[0].taxi.legs[list[0].taxi.legs.length - 1].route)];
   // A link with half a trip, or a town that isn't there any more.
   const half = !a || !b || (ask.data && (!from || !to));
   useEffect(() => { if (half) navigate('/go', { replace: true }); }, [half, navigate]);
@@ -116,18 +120,20 @@ export function WaysScreen() {
       <Screen name="ways" title={to ? `To ${to.name}` : 'Ways to get there'} back="/go" ready={Boolean(ask.data || ask.failed)} right={ask.saved ? <Round icon="cloud_off" label="No signal" onClick={() => toast(`No signal. Saved ${agoLabel(ask.saved!)}`)} /> : null}>
         {ask.failed ? <Failed title={ask.status === 429 ? 'Wait a minute, then try again' : "Couldn't load ways to get there"} again={ask.again} /> : !from || !to ? <Waiting rows={2} tall={150} label="Loading ways to get there" /> : (
           <>
-            <div className="rp-card rp-between"><button type="button" aria-label={`From ${from.name}. Change it`} onClick={() => navigate(findPath('from', { to: b }))}>{from.name}</button><span aria-hidden="true" className="track" style={{ ['--c1' as string]: ways[0] ? lineOf(ways[0].legs[0].route) : 'var(--app-control-border)', ['--c2' as string]: ways[0] ? lineOf(ways[0].legs[ways[0].legs.length - 1].route) : 'var(--app-control-border)' }} /><button type="button" aria-label={`To ${to.name}. Change it`} onClick={() => navigate(findPath('to', { from: a }))}>{to.name}</button><Round icon="swap_horiz" label="Swap" kind="soft" onClick={() => navigate(waysPath(b, a), { replace: true })} /></div>
-            {ways.map((t, n) => (
+            <div className="rp-card rp-between"><button type="button" aria-label={`From ${from.name}. Change it`} onClick={() => navigate(findPath('from', { to: b }))}>{from.name}</button><span aria-hidden="true" className="track" style={{ ['--c1' as string]: lines ? lines[0] : 'var(--app-control-border)', ['--c2' as string]: lines ? lines[1] : 'var(--app-control-border)' }} /><button type="button" aria-label={`To ${to.name}. Change it`} onClick={() => navigate(findPath('to', { from: a }))}>{to.name}</button><Round icon="swap_horiz" label="Swap" kind="soft" onClick={() => navigate(waysPath(b, a), { replace: true })} /></div>
+            {both ? <div className="rp-pills rp-ways" role="group" aria-label="Show">{([['all', 'All'], ['taxi', 'Taxi'], ['bus', 'Bus']] as const).map(([id, label]) => <Pill key={id} on={only === id} onClick={() => setOnly(id)}>{label}</Pill>)}</div> : null}
+            {list.map((way, n) => { if ('bus' in way) return <BusTicket key={way.bus.id} bus={way.bus} first={!n} fix={fix} pack={pack} />; const t = way.taxi; return (
               <article key={t.id} className="rp-card rp-ticket" data-live-row="way" data-live-name={`${from.name} – ${to.name}`} style={{ ['--c1' as string]: lineOf(t.legs[0].route), ['--c2' as string]: lineOf(t.legs[t.legs.length - 1].route) }}>
                 <header><TaxiTile icon={t.legs[0].icon} size="s28" />{t.legs.length > 1 ? '2 taxis, 1 change' : t.legs[0].type}</header>
                 <Stops stops={stopsOf(t, fix, pack, false)} />
                 <div className="cut" aria-hidden="true" />
                 <footer><span><b>{money(t.total, pack)}</b><small>{t.legs.length > 1 ? 'Usual fare, both taxis' : 'Usual fare'}</small></span><Btn kind={n ? 'second' : ''} onClick={() => navigate(tripPath(t))}>See route</Btn></footer>
               </article>
-            ))}
-            {ways.length ? null : <><Say look={kindOf('taxi')} title="No taxi found for that trip"><Btn kind="second" icon="add" onClick={() => sheet.show('suggest')}>Suggest a route</Btn></Say>
+            ); })}
+            {more ? <Btn kind="second wide" onClick={() => setEvery(true)}>Show all {allBuses.length} buses</Btn> : null}
+            {list.length ? null : <><Say look={kindOf('taxi')} title="No taxi or bus found for that trip"><Btn kind="second" icon="add" onClick={() => sheet.show('suggest')}>Suggest a route</Btn></Say>
               {near.length ? <><h2 className="rp-group">Near {to.name}</h2><div className="rp-card rp-list" style={box}>{near.map((t) => <TownLine key={t.id} town={t} fare={money(t.fare, pack)} onClick={() => navigate(waysPath(a, t.id))} />)}</div></> : null}</>}
-            <div className="rp-card rp-drive"><Tile look={{ icon: 'automobile', tint: 'red' }} /><span className="mid"><b className="rp-name">Drive or walk there</b><small className="rp-sub">{farLabel(metresTo(from, to), pack?.distanceUnit)}</small></span><LinkBtn kind={ways.length ? 'second small' : 'small'} label={`Directions to ${to.name}`} href={mapsTo(to, fix && metresTo(fix, from) < 15_000 ? null : from)}>Directions</LinkBtn></div>
+            <div className="rp-card rp-drive"><Tile look={{ icon: 'automobile', tint: 'red' }} /><span className="mid"><b className="rp-name">Drive or walk there</b><small className="rp-sub">{farLabel(metresTo(from, to), pack?.distanceUnit)}</small></span><LinkBtn kind={list.length ? 'second small' : 'small'} label={`Directions to ${to.name}`} href={mapsTo(to, fix && metresTo(fix, from) < 15_000 ? null : from)}>Directions</LinkBtn></div>
           </>
         )}
       </Screen>

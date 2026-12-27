@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { doubtLines, farLine, readLine, rightLabel, type BusHome } from "./busWords";
+import { doubtLines, farLine, lackLine, lineName, readLine, saidLine, standing, rightLabel, type BusHome } from "./busWords";
 
-const home: BusHome = { name: "Zed Co", read_at: "2026-12-27T14:10:00Z", error: null, running: false, more: false, held: null, buses: 3, left: 1, done: 1, first_left: 1, first_all: 2, first_name: "Zed Square" };
+const home: BusHome = { name: "Zed Co", read_at: "2026-12-27T14:10:00Z", error: null, running: false, more: false, held: null, buses: 3, left: 1, done: 1, first_left: 1, first_all: 2, first_name: "Zed Square", live: 0, hidden: 0, ready: 0, ready_mark: null, reports: 0 };
 describe("buses in plain words", () => {
   it("counts the stops that weren't tapped", () => expect([rightLabel(10, 0), rightLabel(10, 2), rightLabel(2, 1), rightLabel(3, 3)]).toEqual(["All 10 are right", "The other 8 are right", "The other one is right", "Look at them one by one"]));
   it("says why a stop needs a look", () => {
@@ -17,4 +17,14 @@ describe("buses in plain words", () => {
     expect(readLine({ ...home, read_at: null, error: "The page was cut off" }, now)).toEqual({ text: "The page was cut off", bad: true });
   });
   it("distance", () => expect([farLine(null), farLine(44), farLine(1520)]).toEqual(["", "40 m away", "1.5 km away"]));
+});
+describe("one bus", () => {
+  const bus = { from: "Cedar Square", to: "Lime Gate", loop: false };
+  it("says where it stands", () => { expect([standing({ state: "to_check", missing: [] })[0], standing({ state: "to_check", missing: ["fare"] })[0], standing({ state: "published", missing: [] })[0], standing({ state: "published", missing: ["end"] })[0], standing({ state: "taken_down", missing: ["end"] })[0]]).toEqual(["Ready", "Needs something", "Live", "Hidden", "Taken down"]); });
+  it("names it by its ends", () => { expect([lineName(bus), lineName({ ...bus, loop: true })]).toEqual(["Cedar Square – Lime Gate", "Cedar Square, and back round"]); });
+  it("says what it needs, and what people said", () => {
+    expect([lackLine("start", bus), lackLine("end", bus), lackLine("fare", bus)]).toEqual(["Cedar Square isn't checked yet", "Lime Gate isn't checked yet", "No fare yet"]);
+    const said = (what: string, more = {}) => saidLine({ what, stop: null, amount: null, note: null, at: "", ...more }, (n) => `J$${n}`);
+    expect([said("fare", { amount: 120 }), said("fare"), said("stop", { stop: "Lime Gate" }), said("not_running"), said("other")]).toEqual(["Fare is wrong: paid J$120", "Fare is wrong", "Stop is wrong: Lime Gate", "It doesn't run", "Something else"]);
+  });
 });

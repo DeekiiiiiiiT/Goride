@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { cleanJpeg, readFare, readOpening, readReport, readSuggestion } from "./plug_things.ts";
+import { cleanJpeg, readBusReport, readFare, readOpening, readReport, readSuggestion } from "./plug_things.ts";
 
 const key = "7e57a000-0000-4000-8000-000000000101";
 Deno.test("a report: strict about what, forgiving about the rest", () => {
@@ -23,4 +23,10 @@ Deno.test("a photo loses its hidden place and time, and a broken one is refused"
   const part = (mark: number, ...body: number[]) => [0xff, mark, 0, body.length + 2, ...body], picture = [...part(0xda, 1), 5, 0xff, 0, 6, 0xff, 0xd9];
   assertEquals([...cleanJpeg(new Uint8Array([0xff, 0xd8, ...part(0xe1, 9, 9), ...part(0xdb, 1), ...part(0xfe, 8), ...picture, 7, 7]))!], [0xff, 0xd8, ...part(0xdb, 1), ...picture]);
   assertEquals([cleanJpeg(new Uint8Array([1, 2, 3])), cleanJpeg(new Uint8Array([0xff, 0xd8, ...part(0xda, 1), 5])), cleanJpeg(new Uint8Array([0xff, 0xd8, 0xff, 0xe1, 0xff, 0xff]))], [null, null, null]);
+});
+Deno.test("what's wrong with a bus: only what goes with it is kept", () => {
+  const sent = (o: Record<string, unknown>) => readBusReport({ key, bus: "b.ab", ...o });
+  assertEquals(sent({ what: "fare", amount: "120.004", stop: "s", note: " two\0 dollars " }), { id: key, bus: "b.ab", what: "fare", stop: null, amount: 120, note: "two dollars" });
+  assertEquals(sent({ what: "stop", stop: "s1", amount: 5 }), { id: key, bus: "b.ab", what: "stop", stop: "s1", amount: null, note: null });
+  assertEquals([sent({ what: "late" }), sent({ what: "stop" }), sent({ what: "fare", amount: -1 }), readBusReport({ what: "other" })], ["Choose what's wrong", "Choose the stop", "Check the amount", "Try again"]);
 });

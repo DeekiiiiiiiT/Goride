@@ -308,3 +308,26 @@ button.pr-number:hover { background: var(--pm-raised); }
   .pr-checked { flex: 1; font-size: 13px; }
 }
 .pr-card[data-kind] > header { min-height: 0; }
+
+/* One bus, and the list of them */
+.pr-bussign { display: inline-flex; flex: none; align-items: center; justify-content: center; min-width: 60px; height: 36px; padding: 0 8px; border-radius: 8px; background: #1d4ed8; color: #fff; font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.pr-bussign[data-big] { min-width: 60px; height: 44px; font-size: 20px; }
+.pr-lacks { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.pr-lacks li { display: flex; align-items: center; gap: 12px; min-height: 48px; }
+.pr-lacks li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pr-lacks svg { flex: none; color: var(--pm-stop); }
+.pr-busgrid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; gap: 16px; }
+.pr-busstops { margin: 12px 0 0; padding: 0; list-style: none; }
+.pr-busstops li + li { border-top: 1px solid var(--pm-line); }
+.pr-busstops button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 4px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.pr-busstops .pm-itemtext { flex: 1; min-width: 0; }
+.pr-busfares { display: grid; gap: 4px; margin: 0; }
+.pr-busfares > div + div { border-top: 1px solid var(--pm-line); }
+.pr-busfares > div { padding: 12px 0; }
+.pr-busfares dt { color: var(--pm-muted); font-size: 14px; }
+.pr-busfares dd { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; }
+.pr-busfares strong { font-size: 24px; font-weight: 800; }
+.pr-busfares strong[data-none] { color: var(--pm-muted); font-size: 16px; font-weight: 600; }
+.pr-busfares small { flex: 1; min-width: 120px; color: var(--pm-muted); font-size: 14px; overflow-wrap: anywhere; }
+.pr-busfares .pm-btn { margin-left: auto; }
+@media (max-width: 1023px) { .pr-busgrid { grid-template-columns: minmax(0, 1fr); } }

@@ -253,15 +253,17 @@ begin
     else select p.id into v_to from places.place p join places.public_place v on v.id = p.id where p.id = p_say ->> 'place' and p.place_type in ('bus_stop', 'bus_terminal') and p.country = (select country from places.bus_source where id = b.source); end if;
     if v_to is null then raise exception using errcode = 'PT409', message = 'That place is gone. Choose again'; end if;
     -- The one it had is joined to the new one, and every stop and route on it goes along.
-    if v_mine and v_to <> b.place_id then update places.place set status = 'duplicate', duplicate_of = v_to where id = b.place_id; perform places.refresh_public_place(b.place_id);
+    if v_mine and v_to <> b.place_id then perform set_config('places.bus_move', '1', true); update places.place set status = 'duplicate', duplicate_of = v_to where id = b.place_id; perform set_config('places.bus_move', '', true); perform places.refresh_public_place(b.place_id);
     elsif v_mine then v_own := true; end if;
   else
     if v_lat is null or v_lng is null then raise exception using errcode = 'PT400', message = 'Put the pin where the stop is'; end if;
     v_own := true;
     if v_mine then
       if geo.plug_town(v_town) is null or left(v_town, 2) <> (select country from places.bus_source where id = b.source) then raise exception using errcode = 'PT400', message = 'Choose the town this stop is in'; end if;
+      perform set_config('places.bus_move', '1', true);
       update places.place set lat = v_lat, lng = v_lng, pcode = v_town, pin_state = 'confirmed', verified_at = now(), verified_by = p_actor where id = b.place_id returning country into v_country;
       if v_country is distinct from (select country from places.bus_source where id = b.source) then raise exception using errcode = 'PT400', message = 'That pin is outside the country'; end if;
+      perform set_config('places.bus_move', '', true);
       perform places.refresh_public_place(b.place_id); v_to := b.place_id;
     else v_to := places.bus_place(b, v_lat, v_lng, v_town, p_actor); end if;
   end if;

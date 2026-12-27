@@ -16,7 +16,7 @@ const skip = (...keys: string[]) => sql(`select places.bus_skip('jutc', array(se
 const note = (page: Page, text: string | RegExp) => expect(page.locator(".pm-float-ok")).toContainText(text);
 const title = (page: Page, text: string) => expect(page.locator(".pr-head h1")).toHaveText(text);
 const stops = (page: Page) => page.getByRole("list", { name: "Stops", exact: true });
-const HOME = { name: "JUTC", read_at: new Date().toISOString(), error: null, running: false, more: false, held: null, buses: 0, left: 0, done: 0, first_left: 0, first_all: 0, first_name: null };
+const HOME = { name: "JUTC", read_at: new Date().toISOString(), error: null, running: false, more: false, held: null, buses: 0, left: 0, done: 0, first_left: 0, first_all: 0, first_name: null, live: 0, hidden: 0, ready: 0, ready_mark: null, reports: 0 };
 const home = (page: Page, more: object) => page.route(/\/admin\/buses(\?|$)/, (r) => r.fulfill({ json: { ...HOME, ...more } }));
 test.beforeAll(() => { sqlFile(CLEAR + CLEAR_MAP + MAP); });
 test.beforeEach(() => { load(); });
