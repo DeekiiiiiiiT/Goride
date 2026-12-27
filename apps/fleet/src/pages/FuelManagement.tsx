@@ -75,14 +75,6 @@ import { fuelPeriodFinalizeIdempotencyKey } from '../utils/fuelPeriodIdempotency
 import { fuelFinalizeProgressLabel, interpretFuelFinalizeJobResult } from '../utils/fuelFinalizeJobResult';
 import { currentFuelSnapshotVersion } from '../utils/fuelPreparedSnapshot';
 import {
-  hasDistinctSecondApprove,
-  needsHumanSecondApprover,
-  resolveFuelAutoCloseDualApprovalMode,
-  resolveFuelDualApprovalUiMode,
-  resolveFuelSecondApproverThreshold,
-  FUEL_SECOND_APPROVER_THRESHOLD,
-} from '../utils/fuelDualApproval';
-import {
   buildFuelFlagDeskRows,
   isFuelFillFlagWeekCleared,
   resolveOpenFlagCodeForAccept,
@@ -431,13 +423,6 @@ function FuelManagementInner({
   /** First fuel-logs fetch finished (even if empty) — avoids empty-state flash on recon. */
   const [fuelLogsHydrated, setFuelLogsHydrated] = useState(false);
   const [fuelLogsLoadError, setFuelLogsLoadError] = useState<string | null>(null);
-  const [secondApproverThreshold, setSecondApproverThreshold] = useState(
-    FUEL_SECOND_APPROVER_THRESHOLD,
-  );
-  const [autoCloseDualApprovalMode, setAutoCloseDualApprovalMode] = useState<
-    'skip' | 'service_approve'
-  >('skip');
-  const [dualApprovalUiMode, setDualApprovalUiMode] = useState<'human' | 'service_only'>('human');
 
 
   // Assignment Data
@@ -776,33 +761,6 @@ function FuelManagementInner({
     reconciliationPeriodEnd,
     logs,
   ]);
-
-  // Dual-approval prefs for landing badges + finalize gate (org-scoped)
-  useEffect(() => {
-    if (activeTab !== 'reconciliation') return;
-    let cancelled = false;
-    void api
-      .getPreferences()
-      .then((prefs) => {
-        if (cancelled) return;
-        const p = prefs as {
-          fuelSecondApproverThreshold?: number;
-          fuelAutoCloseDualApprovalMode?: string;
-          fuelDualApprovalUiMode?: string;
-        };
-        setSecondApproverThreshold(
-          resolveFuelSecondApproverThreshold(p?.fuelSecondApproverThreshold),
-        );
-        setAutoCloseDualApprovalMode(
-          resolveFuelAutoCloseDualApprovalMode(p?.fuelAutoCloseDualApprovalMode),
-        );
-        setDualApprovalUiMode(resolveFuelDualApprovalUiMode(p?.fuelDualApprovalUiMode));
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [activeTab]);
 
   // If selection falls outside activity-based options (e.g. old Dec weeks), snap to current week
   useEffect(() => {
@@ -2140,47 +2098,19 @@ function FuelManagementInner({
       }
 
       const result = await runExclusive('Finalizing week…', async () => {
+      let recoverIfAlreadyLocked = async (): Promise<boolean> => false;
       try {
           setIsRefreshing(true);
           setMessage('Finalizing week…');
 
           const weekStart = String(reports[0]?.weekStart || '').split('T')[0];
           const weekEnd = String(reports[0]?.weekEnd || weekStart).split('T')[0];
-          const spendEstimate = reports.reduce(
-            (s, r) => s + (Number(r.totalGasCardCost) || 0),
-            0,
-          );
-
-          // Ensure period + dual-approval BEFORE settlement (avoid orphan money)
+          // Ensure period BEFORE settlement (avoid orphan money)
           setMessage('Preparing period lock…');
           const periodRow = await api.ensureFuelReconciliationPeriod({
             weekStart,
             weekEnd,
           });
-          let threshold = FUEL_SECOND_APPROVER_THRESHOLD;
-          let uiMode: 'human' | 'service_only' = dualApprovalUiMode;
-          try {
-            const prefs = await api.getPreferences();
-            threshold = resolveFuelSecondApproverThreshold(
-              (prefs as any)?.fuelSecondApproverThreshold,
-            );
-            uiMode = resolveFuelDualApprovalUiMode((prefs as any)?.fuelDualApprovalUiMode);
-          } catch {
-            /* default */
-          }
-          if (needsHumanSecondApprover(spendEstimate, threshold, uiMode)) {
-            const pack = await api.getFuelPeriodEvidencePack(periodRow.id);
-            const actors = ((pack?.audit || []) as Array<{ action?: string; actor_id?: string }>)
-              .filter((a) => a.action === 'second_approve')
-              .map((a) => String(a.actor_id || ''));
-            const { data: sessionData } = await supabase.auth.getSession();
-            const me = sessionData?.session?.user?.id;
-            if (!hasDistinctSecondApprove(actors, me)) {
-              throw new Error(
-                'A different admin must record second approval before this week can lock.',
-              );
-            }
-          }
 
           const snapshotVersion = currentFuelSnapshotVersion(periodRow.id);
           if (!snapshotVersion) {
@@ -2193,7 +2123,7 @@ function FuelManagementInner({
             (s, r) => s + (Number(r.totalGasCardCost) || 0),
             0,
           );
-          const recoverIfAlreadyLocked = async (): Promise<boolean> => {
+          recoverIfAlreadyLocked = async (): Promise<boolean> => {
             const fresh = await api.getFuelReconciliationPeriod(periodRow.id).catch(() => null);
             const locked =
               fresh &&
@@ -2216,7 +2146,6 @@ function FuelManagementInner({
             ),
             snapshots: [],
             totalSpend,
-            secondApproverThreshold: threshold,
             snapshotVersion,
           };
           try {
@@ -2504,8 +2433,6 @@ function FuelManagementInner({
           transactions={transactions}
           isRefreshing={isRefreshing}
           dataTruncated={fuelDataTruncated}
-          secondApproverThreshold={secondApproverThreshold}
-          autoCloseDualApprovalMode={autoCloseDualApprovalMode}
           initialWeekStart={initialWeekStart}
           hideLanding={hideReconLanding}
           deskSections={deskSections}

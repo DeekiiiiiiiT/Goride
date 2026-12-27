@@ -65,20 +65,6 @@ describe('recon close-out smoke contracts', () => {
     ).toBe(true);
   });
 
-  it('NEW-9: auto-close cursor policy — high spend needs approval skip', () => {
-    expect(
-      evaluateAutoCloseEligibility({
-        locked: false,
-        actionableTotal: 0,
-        leakageReviewed: true,
-        netLeakage: 0,
-        totalSpend: 80_000,
-        hasSettlementSnapshots: true,
-        secondApproverThreshold: 50_000,
-      }).reason,
-    ).toBe('needs_approval');
-  });
-
   it('M1/M2: computed weeks are skipped for live engines', () => {
     expect(
       [
@@ -150,7 +136,7 @@ describe('recon close-out smoke contracts', () => {
     expect(leakageKeys.length).toBe(4);
 
     const finalizeKeys: Array<keyof FuelFinalizeStepProps> = [
-      'needsSecondApprover',
+      'periodLocked',
       'settlementRows',
     ];
     expect(finalizeKeys.length).toBe(2);

@@ -31,7 +31,7 @@ function period(partial: Partial<FuelReconciliationPeriod>): FuelReconciliationP
 }
 
 describe('FuelPeriodLandingPage auto-close badges', () => {
-  it('shows needs second approval for high-spend clean weeks', () => {
+  it('shows a clean week that cost a lot as eligible', () => {
     render(
       <FuelPeriodLandingPage
         outstanding={[period({})]}
@@ -39,14 +39,13 @@ describe('FuelPeriodLandingPage auto-close badges', () => {
         completed={[]}
         loading={false}
         onSelectPeriod={() => undefined}
-        secondApproverThreshold={50_000}
         weeksWithSnapshots={new Set(['2026-07-06'])}
       />,
     );
-    expect(screen.getByText(/needs second approval/i)).toBeTruthy();
+    expect(screen.getByText(/^eligible for auto-close$/i)).toBeTruthy();
   });
 
-  it('shows eligible when money week lacks client snapshots but under threshold', () => {
+  it('shows eligible when money week lacks client snapshots', () => {
     render(
       <FuelPeriodLandingPage
         outstanding={[period({ totalSpend: 1_000 })]}
@@ -54,28 +53,10 @@ describe('FuelPeriodLandingPage auto-close badges', () => {
         completed={[]}
         loading={false}
         onSelectPeriod={() => undefined}
-        secondApproverThreshold={0}
         weeksWithSnapshots={new Set()}
       />,
     );
     expect(screen.getByText(/eligible for auto-close/i)).toBeTruthy();
-  });
-
-  // ROAM-FLEET-V/T/S — prop must be in PeriodCard scope (not a free identifier)
-  it('renders system-approval badge when dual mode is service_approve', () => {
-    render(
-      <FuelPeriodLandingPage
-        outstanding={[period({ totalSpend: 60_000 })]}
-        inProgress={[]}
-        completed={[]}
-        loading={false}
-        onSelectPeriod={() => undefined}
-        secondApproverThreshold={50_000}
-        autoCloseDualApprovalMode="service_approve"
-        weeksWithSnapshots={new Set(['2026-07-06'])}
-      />,
-    );
-    expect(screen.getByText(/eligible for auto-close \(system approval\)/i)).toBeTruthy();
   });
 
   it('empty portfolio shows no-activity copy', () => {

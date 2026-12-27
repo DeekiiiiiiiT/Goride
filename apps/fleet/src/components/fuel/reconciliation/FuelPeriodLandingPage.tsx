@@ -131,8 +131,6 @@ function PeriodCard({
   onSelect,
   onReset,
   onSelectStep,
-  secondApproverThreshold,
-  autoCloseDualApprovalMode,
   hasSettlementSnapshots,
   unexplainedSeries,
 }: {
@@ -140,8 +138,6 @@ function PeriodCard({
   onSelect: () => void;
   onReset?: () => void;
   onSelectStep?: (period: FuelReconciliationPeriod, stepId: FuelStepId) => void;
-  secondApproverThreshold?: number;
-  autoCloseDualApprovalMode?: string;
   hasSettlementSnapshots?: boolean;
   unexplainedSeries?: number[];
 }) {
@@ -152,9 +148,7 @@ function PeriodCard({
     leakageReviewed:
       Boolean(period.leakageReviewed) || period.counts['leakage-gap']?.actionable === 0,
     totalSpend: period.totalSpend,
-    secondApproverThreshold,
     hasSettlementSnapshots,
-    autoCloseDualApprovalMode,
   });
   const unexplainedAccepted = Boolean(period.locked || period.leakageReviewed);
   const wow = unexplainedWowDelta(unexplainedSeries || []);
@@ -340,8 +334,6 @@ function PeriodList({
   onResetPeriod,
   onSelectStep,
   varianceFirst,
-  secondApproverThreshold,
-  autoCloseDualApprovalMode,
   weeksWithSnapshots,
 }: {
   periods: FuelReconciliationPeriod[];
@@ -351,8 +343,6 @@ function PeriodList({
   onResetPeriod?: (period: FuelReconciliationPeriod) => void;
   onSelectStep?: (period: FuelReconciliationPeriod, stepId: FuelStepId) => void;
   varianceFirst?: boolean;
-  secondApproverThreshold?: number;
-  autoCloseDualApprovalMode?: string;
   weeksWithSnapshots?: Set<string>;
 }) {
   const ordered = varianceFirst ? sortByAbsUnexplained(periods) : periods;
@@ -377,8 +367,6 @@ function PeriodList({
           period={p}
           onSelect={() => onSelectPeriod(p)}
           onSelectStep={onSelectStep}
-          secondApproverThreshold={secondApproverThreshold}
-          autoCloseDualApprovalMode={autoCloseDualApprovalMode}
           hasSettlementSnapshots={weeksWithSnapshots?.has(p.startDate) ?? undefined}
           unexplainedSeries={buildUnexplainedSparkSeries(sparkPoints, p.startDate)}
           onReset={
@@ -403,10 +391,7 @@ interface FuelPeriodLandingPageProps {
   onBulkFinalize?: () => void;
   onBulkReopen?: () => void;
   dataTruncated?: boolean;
-  /** Org dual-approval threshold for auto-close badge honesty (NEW-9). */
-  secondApproverThreshold?: number;
   /** Org auto-close dual mode — affects badge when spend is high. */
-  autoCloseDualApprovalMode?: string;
   /** Week starts that already have finalized_report snapshots (v1 auto-close gate). */
   weeksWithSnapshots?: Set<string>;
 }
@@ -422,8 +407,6 @@ export function FuelPeriodLandingPage({
   onBulkFinalize,
   onBulkReopen,
   dataTruncated,
-  secondApproverThreshold,
-  autoCloseDualApprovalMode,
   weeksWithSnapshots,
 }: FuelPeriodLandingPageProps) {
   const openWorkCount = outstanding.length + inProgress.length;
@@ -618,8 +601,6 @@ export function FuelPeriodLandingPage({
               onSelectPeriod={(p) => onSelectPeriod(p)}
               onSelectStep={(p, step) => onSelectPeriod(p, step)}
               varianceFirst
-              secondApproverThreshold={secondApproverThreshold}
-              autoCloseDualApprovalMode={autoCloseDualApprovalMode}
               weeksWithSnapshots={weeksWithSnapshots}
             />
           </TabsContent>
@@ -631,8 +612,6 @@ export function FuelPeriodLandingPage({
               emptyLabel="No weeks in progress."
               onSelectPeriod={(p) => onSelectPeriod(p)}
               onSelectStep={(p, step) => onSelectPeriod(p, step)}
-              secondApproverThreshold={secondApproverThreshold}
-              autoCloseDualApprovalMode={autoCloseDualApprovalMode}
               weeksWithSnapshots={weeksWithSnapshots}
             />
           </TabsContent>
@@ -645,8 +624,6 @@ export function FuelPeriodLandingPage({
               onSelectPeriod={(p) => onSelectPeriod(p)}
               onSelectStep={(p, step) => onSelectPeriod(p, step)}
               onResetPeriod={onResetPeriod}
-              secondApproverThreshold={secondApproverThreshold}
-              autoCloseDualApprovalMode={autoCloseDualApprovalMode}
               weeksWithSnapshots={weeksWithSnapshots}
             />
           </TabsContent>

@@ -43,13 +43,7 @@ export type FuelFinalizeStepProps = {
   hasUnapprovedFuelTxBlockers?: boolean;
   financeWarningAcknowledged: boolean;
   onFinanceWarningChange: (v: boolean) => void;
-  needsSecondApprover: boolean;
-  secondApproverThreshold: number;
-  secondApproverConfirmed: boolean;
-  secondApproveBusy: boolean;
-  onRecordSecondApproval: () => void;
   /** human = distinct admin CTA; service_only = system stamps approve on Finalize. */
-  dualApprovalUiMode?: 'human' | 'service_only';
   settlementRows: FuelSettlementRow[];
   /** Hard closable-gate reasons shown when Finalize is locked. */
   closableBlockMessages?: string[];
@@ -94,12 +88,6 @@ export function FuelFinalizeStep(props: FuelFinalizeStepProps) {
     hasUnapprovedFuelTxBlockers = false,
     financeWarningAcknowledged,
     onFinanceWarningChange,
-    needsSecondApprover,
-    secondApproverThreshold,
-    secondApproverConfirmed,
-    secondApproveBusy,
-    onRecordSecondApproval,
-    dualApprovalUiMode = 'human',
     settlementRows,
     closableBlockMessages = [],
     implausibleFills = [],
@@ -113,7 +101,6 @@ export function FuelFinalizeStep(props: FuelFinalizeStepProps) {
   const phone = usePhoneFrame() !== null && desk;
   const [implausibleNote, setImplausibleNote] = useState('');
   const [implausibleBusy, setImplausibleBusy] = useState(false);
-  const serviceOnly = dualApprovalUiMode === 'service_only';
   const hasStopToStopBlock = closableBlockMessages.some((m) => {
     const lower = m.toLowerCase();
     return (
@@ -295,34 +282,6 @@ export function FuelFinalizeStep(props: FuelFinalizeStepProps) {
           I checked the warnings for this week.
         </label>
       )}
-      {needsSecondApprover && !periodLocked ? (
-        serviceOnly ? (
-          <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800">
-            Spend is above {formatFuelMoney(secondApproverThreshold)}. This organization uses{' '}
-            <strong>system second approval</strong> on Finalize (you stay the finalizer).
-          </div>
-        ) : (
-          <div className="space-y-2 rounded-md border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm text-indigo-950">
-            <p>
-              Spend is above {formatFuelMoney(secondApproverThreshold)}. A{' '}
-              <strong>different</strong> admin must record second approval before lock.
-            </p>
-            {secondApproverConfirmed ? (
-              <p className="text-emerald-800">Distinct second approval is on file.</p>
-            ) : (
-              <Button
-                type="button"
-                variant="outline"
-                className="min-h-11"
-                disabled={secondApproveBusy}
-                onClick={onRecordSecondApproval}
-              >
-                {secondApproveBusy ? 'Recording…' : 'Record my second approval'}
-              </Button>
-            )}
-          </div>
-        )
-      ) : null}
       {phone ? null : settlementRows.length > 0 && desk ? (
         <ul className="space-y-2" data-testid="fuel-finalize-cars">
           {settlementRows.map((r) => (
