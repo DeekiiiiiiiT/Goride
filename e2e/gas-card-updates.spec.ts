@@ -284,6 +284,134 @@ test("13. The schedule's door: only the server's key; nobody else gets in", asyn
   expect(left()).toBe(FLEET_LEFT);
 });
 
+/** The schedule's own call, as the database makes it. */
+async function scheduled() {
+  const key = execFileSync("docker", ["exec", `supabase_edge_runtime_Goride${TESTCOPY_SLOT === "a" ? "" : `_${TESTCOPY_SLOT}`}`, "printenv", "FLEET_CRON_SECRET"], { encoding: "utf8" }).trim();
+  expect((await fetch(`${FUNCTIONS}/fleet-fuel/jobs/jaa-update`, { method: "POST", headers: { "X-Fleet-Cron-Secret": key } })).status).toBe(202);
+  await expect.poll(async () => (await view()).running, { timeout: 50_000 }).toBe(false);
+  return (await view()).runs[0];
+}
+const retryJob = () => sql("select schedule from cron.job where jobname = 'jaa-gas-update-retry'");
+/** Whole minutes until the next try; null when none waits. The job is set for that same minute. */
+async function retryIn() {
+  const at = (await view()).retryAt as string | null;
+  expect(retryJob() === "").toBe(at === null);
+  if (!at) return null;
+  const d = new Date(at);
+  expect(retryJob()).toBe(`${d.getUTCMinutes()} ${d.getUTCHours()} ${d.getUTCDate()} ${d.getUTCMonth() + 1} *`);
+  return Math.round((d.getTime() - Date.now()) / 60_000);
+}
+/** Jamaica clock time, some minutes from now. */
+const clock = (minutes: number) => new Date(Date.now() + (minutes - 300) * 60_000).toISOString().slice(11, 16);
+/** A login JAA has accepted, and planned times around now. */
+async function planned(...minutes: number[]) {
+  await signIn();
+  ok(await update());
+  expect((await apiJson("/jaa-auto/settings", { method: "PUT", body: { scheduleOn: true, times: minutes.map(clock), tellFailed: true } })).status).toBe(200);
+  sql("update fleet.jaa_auto_run set started_at = started_at - interval '1 day', finished_at = finished_at - interval '1 day'");
+}
+
+test("15. JAA down at a planned time: again after 20 minutes, then after an hour, then it waits for the next time", async () => {
+  await planned(-1);
+  site.jaa.mode = "login down";
+  for (const [least, most] of [[19, 20], [59, 60]]) {
+    expect(await scheduled()).toMatchObject({ outcome: "failed", reason: "site_down" });
+    const minutes = await retryIn();
+    expect(minutes).toBeGreaterThanOrEqual(least);
+    expect(minutes).toBeLessThanOrEqual(most);
+    sql("select cron.unschedule('jaa-gas-update-retry'); update fleet.jaa_auto set retry_at = null where id");
+  }
+  expect(await scheduled()).toMatchObject({ outcome: "failed", reason: "site_down" });
+  expect(await retryIn()).toBeNull();
+  // It answers again: the try works and nothing more is planned.
+  site.jaa.mode = "ok";
+  ok(await scheduled());
+  expect(await retryIn()).toBeNull();
+});
+
+test("16. No later try: a changed page, someone's own update, the next planned time is near, the schedule is off", async () => {
+  await planned(-1);
+  site.jaa.mode = "login changed";
+  expect(await scheduled()).toMatchObject({ outcome: "failed", reason: "changed" });
+  expect(await retryIn()).toBeNull();
+  site.jaa.mode = "login down";
+  expect(await update()).toMatchObject({ outcome: "failed", reason: "site_down" });
+  expect(await retryIn()).toBeNull();
+  resetJaa();
+  site.jaa.mode = "ok";
+  await planned(-1, 25);
+  site.jaa.mode = "login down";
+  expect(await scheduled()).toMatchObject({ outcome: "failed", reason: "site_down" });
+  expect(await retryIn()).toBeNull();
+  await apiJson("/jaa-auto/settings", { method: "PUT", body: { scheduleOn: false, times: [clock(-1)], tellFailed: true } });
+  expect(await scheduled()).toMatchObject({ outcome: "failed", reason: "site_down" });
+  expect(await retryIn()).toBeNull();
+});
+
+test("17. A login JAA hasn't accepted, or refuses, is never tried again by itself", async () => {
+  await planned(-1);
+  await signIn(); // saved again: not accepted yet
+  site.jaa.mode = "login down";
+  expect(await scheduled()).toMatchObject({ outcome: "failed", reason: "site_down" });
+  expect(await retryIn()).toBeNull();
+  site.jaa.mode = "ok";
+  site.jaa.login = { user: LOGIN.username, pass: "changed at JAA" };
+  expect(await scheduled()).toMatchObject({ outcome: "failed", reason: "refused" });
+  expect(await retryIn()).toBeNull();
+  expect(num("select count(*) from cron.job where jobname like 'jaa-gas-update-%'")).toBe(0);
+});
+
+test("18. A try that waits goes away with the schedule, a new login or no login", async () => {
+  const waiting = async () => { site.jaa.mode = "login down"; await scheduled(); expect(await retryIn()).not.toBeNull(); site.jaa.mode = "ok"; };
+  await planned(-1);
+  await waiting();
+  await apiJson("/jaa-auto/settings", { method: "PUT", body: { scheduleOn: false, times: [clock(-1)], tellFailed: true } });
+  expect(await retryIn()).toBeNull();
+  resetJaa();
+  await planned(-1);
+  await waiting();
+  await signIn();
+  expect(await retryIn()).toBeNull();
+  resetJaa();
+  await planned(-1);
+  await waiting();
+  await apiJson("/jaa-auto/login", { method: "DELETE" });
+  expect(await retryIn()).toBeNull();
+});
+
+test("19. The database makes the try once at its minute; not when an update has worked since, or when it is long past", async () => {
+  test.setTimeout(180_000);
+  const real = sql("select pg_get_functiondef('private.invoke_jaa_gas_update()'::regprocedure)");
+  const calls = () => num("select count(*) from private.tc_retry_calls");
+  sql(`create table private.tc_retry_calls (at timestamptz default now());
+    create or replace function private.invoke_jaa_gas_update() returns bigint language plpgsql security definer set search_path to '' as $$ begin insert into private.tc_retry_calls default values; return 1; end $$;`);
+  try {
+    await planned(-1);
+    site.jaa.mode = "login down";
+    await scheduled();
+    expect(await retryIn()).not.toBeNull();
+    // Its real minute is 20 away: the same job, set for the next one.
+    const at = new Date(Math.ceil((Date.now() + 3_000) / 60_000) * 60_000);
+    sql(`update fleet.jaa_auto set retry_at = '${at.toISOString()}' where id;
+      select cron.schedule('jaa-gas-update-retry', '${at.getUTCMinutes()} ${at.getUTCHours()} ${at.getUTCDate()} ${at.getUTCMonth() + 1} *', 'select private.jaa_gas_retry()')`);
+    await expect.poll(calls, { timeout: 90_000 }).toBe(1);
+    expect(await retryIn()).toBeNull();
+    // Someone's own update worked in the meantime.
+    await scheduled();
+    expect(await retryIn()).not.toBeNull();
+    site.jaa.mode = "ok";
+    ok(await update());
+    expect((await view()).retryAt).toBeNull();
+    sql("select private.jaa_gas_retry()");
+    expect([calls(), retryJob()]).toEqual([1, ""]);
+    // The database was down at that minute.
+    sql("update fleet.jaa_auto_run set outcome = 'failed', reason = 'site_down'; update fleet.jaa_auto set retry_at = now() - interval '11 minutes' where id; select private.jaa_gas_retry()");
+    expect(calls()).toBe(1);
+  } finally {
+    sql(`${real};\ndrop table private.tc_retry_calls;`);
+  }
+});
+
 test("14. Settings that make no sense are refused; removing the login turns everything off", async () => {
   const put = (body: unknown) => apiJson("/jaa-auto/settings", { method: "PUT", body });
   expect((await put({ scheduleOn: true, times: ["06:00"] })).status).toBe(422);

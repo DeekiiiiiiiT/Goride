@@ -476,7 +476,7 @@ export function GasCardsPage({ token, view: asked, go }: { token: string; view?:
             <div className="fa-card overflow-hidden">
               <HomeRow icon="account_balance_wallet" tone="teal" title="Fleets' money" sub={plural(a.fleets.length, 'fleet')} onClick={() => go({ page: 'gas-cards', view: 'fleets' })} testId="gc-go-fleets" />
               <HomeRow icon="payments" tone={toShare ? 'amber' : 'sky'} title="Payments to JAA" sub={toShare ? `${toShare} to share · ${jmd(a.check?.waiting ?? 0)}` : 'All shared'} onClick={() => go({ page: 'gas-cards', view: 'payments' })} testId="gc-go-payments" />
-              <HomeRow icon="history" tone="indigo" title="Updates" sub={a.runs[0] ? runLine(a.runs[0]) : 'None yet'} onClick={() => go({ page: 'gas-cards', view: 'updates' })} testId="gc-go-updates" />
+              <HomeRow icon="history" tone="indigo" title="Updates" sub={a.runs[0] ? runLine(a.runs[0], a.retryAt) : 'None yet'} onClick={() => go({ page: 'gas-cards', view: 'updates' })} testId="gc-go-updates" />
             </div>
           </>
         ))}

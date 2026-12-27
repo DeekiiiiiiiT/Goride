@@ -6,7 +6,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Button, Chip, CompanyAvatar, cx, Icon, IconCircle, inputCls, Overlay, type Tone } from '../revamp/ui';
 import { jaaAutoApi, type JaaAuto, type JaaPayment, type JaaRun } from './gasCardsApi';
-import { dayLabel, FAIL_TEXT, jamaicaToday, jmd, monthLabel, plural, timeOnly, whenFull, whenShort } from './gasCardsFormat';
+import { dayLabel, failText, jamaicaToday, jmd, monthLabel, plural, timeOnly, whenFull, whenShort } from './gasCardsFormat';
 import { SectionCard, SectionHead, Sheet, type FleetName } from './GasCardsParts';
 
 type Change = (go: (token: string) => Promise<JaaAuto>) => Promise<void>;
@@ -98,7 +98,7 @@ export function MoneyCard({ phone, auto, linesWaiting, starting, onUpdate, onSet
       {failed ? (
         <div className="mt-3 flex items-start gap-3 rounded-[14px] bg-[#fff1f2] p-3 text-[14px] text-[#9f1239]" role="status" data-testid="gc-failed">
           <Icon name="cloud_off" className="text-[20px]" />
-          <span><b>Update failed {whenShort(failed.finishedAt || failed.startedAt)}.</b> {FAIL_TEXT[failed.reason ?? ''] ?? FAIL_TEXT.server_error}{c?.at ? ' The numbers here are from the last good update.' : ''}</span>
+          <span><b>Update failed {whenShort(failed.finishedAt || failed.startedAt)}.</b> {failText(failed.reason, auto.retryAt)}{c?.at ? ' The numbers here are from the last good update.' : ''}</span>
         </div>
       ) : null}
       {notes.map((n) => (
@@ -416,9 +416,9 @@ export function CardFeeCard({ phone, auto, change, say }: { phone: boolean; auto
 
 /* ── Updates ─────────────────────────────────────────────────────────────── */
 
-export function runLine(r: JaaRun): string {
+export function runLine(r: JaaRun, retryAt?: string | null): string {
   if (r.outcome === 'running') return 'Updating…';
-  if (r.outcome === 'failed') return FAIL_TEXT[r.reason ?? ''] ?? FAIL_TEXT.server_error;
+  if (r.outcome === 'failed') return failText(r.reason, retryAt);
   const x = r.result;
   if (!x) return '';
   const waiting = x.held + x.notInRoam;
@@ -437,7 +437,7 @@ export function UpdatesCard({ phone, auto }: { phone: boolean; auto: JaaAuto }) 
           <li key={r.id} className="flex items-start gap-3 border-b border-[#f1f5f9] py-3 last:border-0" data-testid="gc-update-row">
             <div className="min-w-0 flex-1">
               <div className="font-semibold text-[#0f172a]">{whenFull(r.startedAt)}</div>
-              <div className="text-[14px] text-[#475569]">{r.by} · {runLine(r)}</div>
+              <div className="text-[14px] text-[#475569]">{r.by} · {runLine(r, r.id === auto.runs[0].id ? auto.retryAt : null)}</div>
             </div>
             <Chip tone={r.outcome === 'done' ? 'teal' : r.outcome === 'failed' ? 'rose' : 'indigo'}>{r.outcome === 'done' ? 'Done' : r.outcome === 'failed' ? 'Failed' : 'Running'}</Chip>
           </li>
