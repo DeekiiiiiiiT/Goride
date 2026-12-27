@@ -1,19 +1,19 @@
 /**
  * Maintenance step 13 (MER-16, B6): the top of My car kit, ported from
  * docs/stitch/maintenance-rebuild-driver (screens 1–3) with the Round 2 drops (no "Dedicated Fleet Unit",
- * "1 Critical", booking slots or "Vehicle kit & insurance" rows; the booked line only names a real work order).
+ * "1 Critical", booking slots or "Vehicle kit & insurance" rows).
  *
- * Don't drive banner (when the fleet stopped the car) → Service coming up (the next 3 items, or the calm
- * "Nothing due right now") with Report a problem. The pre-shift check was removed 28 Nov 2026 (owner).
+ * Don't drive banner (when the fleet stopped the car) → the work order the fleet sent, or "No service to do",
+ * with the service papers. What is due next is the fleet's to plan: drivers never see it (owner, 26 Dec 2026).
+ * The pre-shift check was removed 28 Nov 2026 (owner).
  */
 import type { DriverCarService } from "../../../types/maintenance";
-import { CHIP_LABEL, stoppedAtText, telHref } from "./carServiceModel";
+import { stoppedAtText, telHref } from "./carServiceModel";
 import { DOT_CLASS, statusRow, type MyPaper } from "./servicePapersModel";
 import { cardLine, type DriverWorkOrder } from "../../../services/serviceWorkOrdersApi";
 import { NO_SAVED_COPY } from "../../offline/SavedCopyNote";
-import { Ban, CalendarDays, Check, ChevronRight, ClipboardList, FileText, Phone, ScanLine } from "lucide-react";
+import { Ban, Check, ChevronRight, ClipboardList, FileText, Phone, ScanLine } from "lucide-react";
 import { InfoTip } from "../../cockpit/InfoTip";
-import { Chip } from "../../fleet/expenses/ExpenseListParts";
 
 const WO_TONE = {
   green: "border-[var(--ck-mint)] bg-[var(--ck-chip-active-bg)] text-[var(--ck-accent)]",
@@ -21,8 +21,6 @@ const WO_TONE = {
   blue: "border-[var(--ck-raised-border)] bg-[var(--ck-glass)] text-[var(--ck-text)]",
   grey: "border-[var(--ck-raised-border)] bg-[var(--ck-glass)] text-[var(--ck-text)]",
 } as const;
-
-const CHIP_TONE = { overdue: "danger", soon: "gold", next_visit: "neutral" } as const;
 
 /** "Don't drive this car": pops up once, and stays at the top of the Service tab. */
 export function DontDriveNotice({ service, fleetSupportPhone }: { service: DriverCarService; fleetSupportPhone?: string | null }) {
@@ -62,7 +60,7 @@ export function CarServiceSection({
 }: {
   service: DriverCarService | null;
   loading: boolean;
-  /** Driver offline L4: no server answer and no saved copy — never "Nothing due right now". */
+  /** Driver offline L4: no server answer and no saved copy — never "No service to do". */
   unknown?: boolean;
   fleetSupportPhone?: string | null;
   /** Scan service papers (D1). */
@@ -75,7 +73,6 @@ export function CarServiceSection({
   onOpenWorkOrder?: () => void;
 }) {
   const wo = workOrder ? cardLine(workOrder) : null;
-  const due = service?.due ?? [];
 
   return (
     <div className="flex w-full flex-col gap-3 text-[var(--ck-text)]" data-testid="car-service-section">
@@ -101,44 +98,23 @@ export function CarServiceSection({
 
       <section className="ck-glass rounded-2xl px-4 py-3" data-testid="service-card">
         <div className="flex items-center gap-1">
-          <h2 className="text-[18px] font-semibold ck-text">Service coming up</h2>
+          <h2 className="text-[18px] font-semibold ck-text">{wo ? "Service papers" : "Service to do"}</h2>
           {onScanPapers ? (
             <InfoTip label="About service papers" text="Paid for a repair? Scan the bill and send it to the fleet." />
           ) : null}
         </div>
-        {loading && !service ? (
+        {wo ? null : loading ? (
           <p className="mt-3 text-[15px] ck-muted" role="status">Loading…</p>
-        ) : unknown && !service ? (
+        ) : unknown ? (
           <p className="mt-3 text-[15px] ck-muted">{NO_SAVED_COPY}</p>
-        ) : due.length ? (
-          <ul className="mt-1 divide-y divide-[var(--ck-raised-border)]">
-            {due.map((d) => (
-              <li key={`${d.name}-${d.chip}`} className="flex min-h-[52px] items-center gap-3 py-2">
-                <div className="min-w-0 flex-1">
-                  <p className="text-[16px] ck-text">{d.name}</p>
-                  {d.line ? <p className="text-[13px] ck-muted">{d.line}</p> : null}
-                </div>
-                <Chip tone={CHIP_TONE[d.chip]}>{CHIP_LABEL[d.chip]}</Chip>
-              </li>
-            ))}
-          </ul>
         ) : (
-          <div className="mt-3 flex items-center gap-3">
+          <div className="mt-3 flex items-center gap-3" data-testid="no-service">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[var(--ck-chip-active-bg)] ck-accent">
               <Check className="h-6 w-6" aria-hidden />
             </span>
-            <div className="min-w-0">
-              <p className="text-[16px] font-semibold ck-text">Nothing due right now</p>
-              {service?.nextLine ? <p className="text-[13px] ck-muted">{service.nextLine}</p> : null}
-            </div>
+            <p className="min-w-0 text-[16px] font-semibold ck-text">No service to do</p>
           </div>
         )}
-        {service?.workOrder?.garage ? (
-          <div className="mt-3 flex min-h-12 items-center gap-2 rounded-2xl border border-[var(--ck-raised-border)] px-4 text-[15px] ck-text">
-            <CalendarDays className="h-5 w-5 shrink-0 ck-accent" aria-hidden />
-            {service.workOrder.stage === "garage" ? `At ${service.workOrder.garage}` : `Booked: ${service.workOrder.garage}`}
-          </div>
-        ) : null}
         {onScanPapers && latestPaper ? (
           <button
             type="button"

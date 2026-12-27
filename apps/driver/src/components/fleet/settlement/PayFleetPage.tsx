@@ -16,7 +16,7 @@ import { MIN_PAY, payableWeeks, totalOf, useDriverPay } from '../../../hooks/use
 import { api } from '../../../services/api';
 import { uploadPermanentFile } from '../../../services/uploadEvidence';
 import type { DriverPayInfo } from '../../../types/driverPay';
-import { dayOf, groupDigits, jamaicaDay, shortDay, shortWeek } from './payWords';
+import { dayOf, jamaicaDay, shortDay, shortWeek } from './payWords';
 
 async function copy(text: string, what: string) {
   try {
@@ -29,9 +29,19 @@ async function copy(text: string, what: string) {
 
 function CopyButton({ text, what }: { text: string; what: string }) {
   return (
-    <button type="button" onClick={() => void copy(text, what)} aria-label={`Copy ${what.toLowerCase()}`} className="ck-btn ck-btn-secondary shrink-0 !min-h-12 !px-4">
-      <Copy className="h-[18px] w-[18px]" aria-hidden /> Copy
+    <button type="button" onClick={() => void copy(text, what)} aria-label={`Copy ${what.toLowerCase()}`} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full ck-accent hover:bg-[var(--ck-raised)] active:bg-[var(--ck-raised)] focus-visible:outline-2 focus-visible:outline-[var(--ck-mint)]">
+      <Copy className="h-5 w-5" aria-hidden />
     </button>
+  );
+}
+
+function DetailRow({ label, value, testId }: { label: string; value: string; testId?: string }) {
+  return (
+    <div className="flex items-center gap-1 border-b border-[var(--ck-glass-border)] py-1 last:border-b-0">
+      <dt className="shrink-0 text-[14px] ck-muted">{label}</dt>
+      <dd className="ck-num ml-2 min-w-0 flex-1 select-all text-right text-[16px] font-bold leading-snug ck-text [overflow-wrap:anywhere]" data-testid={testId}>{value}</dd>
+      <dd className="shrink-0"><CopyButton text={value} what={label} /></dd>
+    </div>
   );
 }
 
@@ -87,7 +97,7 @@ export function PayFleetPage({ only, onBack, onSent }: { only?: string[]; onBack
       ) : !shown ? (
         <div role="status" aria-label="Loading" className="flex flex-col gap-4">
           <Skeleton className="mx-auto h-12 w-56" />
-          <Skeleton className="h-52 !rounded-3xl" />
+          <Skeleton className="h-[294px] !rounded-3xl" />
           <Skeleton className="h-20 !rounded-3xl" />
         </div>
       ) : !account ? (
@@ -124,24 +134,14 @@ export function PayFleetPage({ only, onBack, onSent }: { only?: string[]; onBack
             </p>
           ) : null}
 
-          <section className="ck-glass relative overflow-hidden p-5" aria-label="Your fleet's account" data-testid="pay-account">
-            <span aria-hidden className="pointer-events-none absolute -right-16 -top-10 h-56 w-56 rounded-full border border-[var(--ck-glass-border)]" />
-            <span aria-hidden className="pointer-events-none absolute -bottom-20 right-4 h-56 w-56 rounded-full border border-[var(--ck-glass-border)]" />
-            <div className="relative">
-              <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--ck-chip-active-bg)] ck-accent" aria-hidden>
-                  <Landmark className="h-5 w-5" />
-                </span>
-                <p className="min-w-0 flex-1 break-words text-[18px] font-bold leading-snug ck-text">{account.accountName}</p>
-                <CopyButton text={account.accountName} what="Name" />
-              </div>
-              <p className="mt-3 text-[15px] ck-muted">{account.bankName}, {account.branch}</p>
-              <p className="text-[15px] font-medium ck-accent">{account.accountType === 'savings' ? 'Savings' : 'Chequing'}</p>
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-                <p className="ck-num min-w-0 select-all break-words text-[clamp(22px,7vw,28px)] font-bold ck-accent" data-testid="pay-number">{groupDigits(account.accountNumber)}</p>
-                <span className="ml-auto"><CopyButton text={account.accountNumber} what="Account number" /></span>
-              </div>
-            </div>
+          <section className="ck-glass py-1 pl-5 pr-2" aria-label="Your fleet's account" data-testid="pay-account">
+            <dl>
+              <DetailRow label="Name" value={account.accountName} />
+              <DetailRow label="Bank" value={account.bankName} />
+              <DetailRow label="Branch" value={account.branch} />
+              <DetailRow label="Account number" value={account.accountNumber} testId="pay-number" />
+              <DetailRow label="Type" value={account.accountType === 'savings' ? 'Savings' : 'Chequing'} />
+            </dl>
           </section>
 
           {shown.code ? (

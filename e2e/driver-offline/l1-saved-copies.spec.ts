@@ -137,6 +137,8 @@ async function settlementBody(page: Page): Promise<string> {
   return text
     .replace(/Last updated[^\n]*/g, '')
     .replace(/Offline|Updating…|Slow signal — showing the saved copy/g, '')
+    // What can be paid is never saved on the phone: with no signal Pay has no amount.
+    .replace(/Pay (J\$[\d,.]+|your fleet)/g, 'Pay')
     .replace(/\s+/g, ' ')
     .trim();
 }

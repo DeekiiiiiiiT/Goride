@@ -9,7 +9,7 @@ import { format } from 'date-fns';
 import { ArrowUp, Banknote, Check, CircleAlert, CircleCheck, Clock3, PiggyBank, Scale, Send, Wallet } from 'lucide-react';
 import { MIN_PAY, payableWeeks, totalOf, waitingFor } from '../../../hooks/useDriverPay';
 import type { DriverPayInfo, DriverPayNotice } from '../../../types/driverPay';
-import { shortDay, shortWeek } from './payWords';
+import { jamaicaDay, shortDay } from './payWords';
 import { CockpitEmpty } from '../../cockpit/CockpitState';
 import { CockpitSheet } from '../../cockpit/CockpitSheet';
 import { InfoTip } from '../../cockpit/InfoTip';
@@ -29,8 +29,7 @@ export type PayFleet = {
   info: DriverPayInfo | null;
   /** The amounts couldn't be read (no signal, or it failed): Pay still opens, and says why. */
   unread: boolean;
-  /** No weeks named = everything that can be paid. */
-  onPay: (weeks?: string[]) => void;
+  onPay: (weeks: string[]) => void;
   /** The driver looked at these answers. */
   onSeen: (noticeIds: string[]) => void;
 };
@@ -158,12 +157,22 @@ function gaugeWord(week: WeekCardModel): string {
   return 'To hand back';
 }
 
+/** Pay sits only on the week it pays for. A week still running has nothing to pay yet. */
+function PayWeekButton({ week, pay }: { week: WeekCardModel; pay: PayFleet }) {
+  const key = week.call.weekKey;
+  const total = totalOf(payableWeeks(pay.info, [key]));
+  const ended = format(week.row.periodEnd, 'yyyy-MM-dd') < jamaicaDay();
+  const unread = pay.unread && ended && !week.row.isClosed && week.outstanding >= MIN_PAY;
+  if (total < MIN_PAY && !unread) return null;
+  return (
+    <button type="button" onClick={() => pay.onPay([key])} className="ck-btn ck-btn-primary mt-3 w-full" data-testid="pay-card">
+      {total >= MIN_PAY ? `Pay ${jmd(total)}` : 'Pay your fleet'} <Send className="h-[18px] w-[18px]" aria-hidden />
+    </button>
+  );
+}
+
 /** Newest week: the amount, how much is cleared, and where it came from. */
-function CashHeroCard({ week, owesAny, pay, onDetails }: { week: WeekCardModel; owesAny: boolean; pay: PayFleet; onDetails: (week: WeekCardModel) => void }) {
-  const toPay = payableWeeks(pay.info);
-  const total = totalOf(toPay);
-  // The amount is for finished weeks, not for the week on this card: say which.
-  const payFor = toPay.length > 1 ? `For ${toPay.length} weeks` : toPay.length && toPay[0].week !== week.call.weekKey ? `For ${shortWeek(toPay[0].week)}` : '';
+function CashHeroCard({ week, pay, onDetails }: { week: WeekCardModel; pay: PayFleet; onDetails: (week: WeekCardModel) => void }) {
   const { passengerCash, cashReturned, settlementPaid } = week.call.breakdown;
   const pct = clearedPercent(week);
   const amount = jmd(headlineAmount(week));
@@ -211,18 +220,7 @@ function CashHeroCard({ week, owesAny, pay, onDetails }: { week: WeekCardModel; 
           <span><span className="ck-num font-semibold ck-text">{jmd(pay.info.kept)}</span> kept for next week</span>
         </p>
       ) : null}
-      {total >= MIN_PAY ? (
-        <>
-          {payFor ? <p className="mt-3 text-center text-[14px] ck-muted" data-testid="pay-for">{payFor}</p> : null}
-          <button type="button" onClick={() => pay.onPay()} className={`ck-btn ck-btn-primary w-full ${payFor ? 'mt-1.5' : 'mt-3'}`} data-testid="pay-all">
-            Pay {jmd(total)} <Send className="h-[18px] w-[18px]" aria-hidden />
-          </button>
-        </>
-      ) : pay.unread && owesAny ? (
-        <button type="button" onClick={() => pay.onPay()} className="ck-btn ck-btn-primary mt-3 w-full">
-          Pay your fleet <Send className="h-[18px] w-[18px]" aria-hidden />
-        </button>
-      ) : null}
+      <PayWeekButton week={week} pay={pay} />
     </section>
   );
 }
@@ -249,6 +247,7 @@ function CashWeekCard({ week, pay, onDetails }: { week: WeekCardModel; pay: PayF
         <span className="ck-muted">Cash received</span>
         <span className="ck-num ck-text">{jmd(week.call.breakdown.passengerCash)}</span>
       </div>
+      <PayWeekButton week={week} pay={pay} />
     </section>
   );
 }
@@ -420,7 +419,7 @@ export function FleetCashSettlementTab({ view, pay, openWeek, onOpened }: FleetC
   if (!hero) return <CockpitEmpty title="No cash settlement weeks yet" icon={Scale} />;
   return (
     <div className="flex flex-col gap-3">
-      <CashHeroCard week={hero} owesAny={[...view.recent, ...view.olderOpen].some((w) => w.outstanding >= MIN_PAY)} pay={pay} onDetails={setSelected} />
+      <CashHeroCard week={hero} pay={pay} onDetails={setSelected} />
       {rest.map((week) => (
         <CashWeekCard key={week.call.weekKey} week={week} pay={pay} onDetails={setSelected} />
       ))}

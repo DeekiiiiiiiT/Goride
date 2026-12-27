@@ -235,10 +235,10 @@ export async function runDoneTest06(page: Page) {
   // Go offline only once the kit has loaded; cutting the network mid-load shows "Couldn't load your kit".
   const reportButton = page.getByRole('button', { name: /Report a problem/i }).first();
   await expect(reportButton).toBeVisible({ timeout: 60_000 });
-  // "Service coming up" loads after the kit; wait for every request to finish so the kit isn't caught mid-refresh.
+  // The service card loads after the kit; wait for every request to finish so the kit isn't caught mid-refresh.
   // It has its own tab; the report button is back on the Kit tab.
   await page.getByRole('tab', { name: /^Service/ }).click();
-  await expect(page.getByText(/Service coming up/i).first()).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId('service-card')).toBeVisible({ timeout: 60_000 });
   await page.getByRole('tab', { name: /^Kit/ }).click();
   // The kit loads once, then again for the driver's car when the check-in answer comes back.
   await network.quiet();

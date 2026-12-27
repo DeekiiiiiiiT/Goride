@@ -3,8 +3,6 @@
  * (docs/stitch/maintenance-rebuild-driver, Round 2 drops applied).
  */
 
-export const CHIP_LABEL = { overdue: "Overdue", soon: "Soon", next_visit: "Next visit" } as const;
-
 /** "What's wrong?" — what the driver picks; sent as the request's type. */
 export const REPORT_CATEGORIES = [
   "Brakes",
