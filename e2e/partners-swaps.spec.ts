@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { test as base, type Page } from "@playwright/test";
-import { btn, call, expect, lit, look, menu, open, roamPerson, sBtn, secondStep, sheet, sql, store, test, toast, type Store } from "./partnersCheckHelpers";
+import { btn, call, expect, lit, look, menu, open, sBtn, sheet, sql, store, test, toast, type Store } from "./partnersCheckHelpers";
 
 /** Swaps and the 12-month cleanup: docs/plans/plug-partners-auto-parts.md §16.26. "w3" is scenario 3 there. */
 const only = (...p: string[]) => base.skip(!p.includes(base.info().project.name), `for ${p.join(" and ")}`);
@@ -78,14 +78,3 @@ test("w27: closing: the date, both downloads, then close", async ({ page }) => {
   await sheet(page).getByLabel(/^Type/).fill(s.name); await sBtn(page, "Close business").click(); await expect(page.getByText("This business is closed")).toBeVisible(); expect(sql(`select status from partners.business where id = ${lit(s.id)}`)).toBe("closed");
 });
 
-test("w23, w28, w29: Roam's page: will be deleted, reopened, didn't finish, deleted; the owner after it", async ({ page }) => {
-  only("phone", "desktop"); const s = await store(); await s.item({ count: 4 }); const at = `/admin/businesses/${s.id}`; const set = (q: string) => sql(`update partners.business set ${q} where id = ${lit(s.id)}`);
-  set("status = 'closed', closed_at = now() - interval '11 months 5 days'"); sql(`insert into partners.cleanup_notice (business_id, member_id, sent_at) select business_id, id, now() from partners.member where business_id = ${lit(s.id)}`);
-  const p = await roamPerson("platform_owner"); await open(page, p, "/admin"); await expect(page.getByRole("heading", { name: "One more step" })).toBeVisible(); await secondStep(page); await expect(page.getByRole("heading", { name: "One more step" })).toHaveCount(0); await page.goto(at); await expect(page.getByText(/^Will be deleted \w{3} \d/)).toBeVisible(); await look(page, "admin-will-be-deleted");
-  await page.goto(`/admin?status=closed&q=${encodeURIComponent(s.name)}`); await expect(page.getByText(/Will be deleted/)).toBeVisible(); await look(page, "admin-closed-list"); await page.goto(at); await btn(page, "Reopen").click(); await sheet(page).getByLabel("Reason").fill("They asked"); await sBtn(page, "Reopen business").click(); await toast(page, "Open again"); await expect(page.getByText(/Will be deleted/)).toHaveCount(0); expect(sql(`select count(*) from partners.cleanup_notice where business_id = ${lit(s.id)}`)).toBe("0");
-  // Reopen pressed after it started, in a page that's still open.
-  set("status = 'closed', closed_at = now() - interval '13 months'"); await page.reload(); await btn(page, "Reopen").click(); await sheet(page).getByLabel("Reason").fill("Late"); set("cleanup_started_at = now() - interval '8 days'"); await sBtn(page, "Reopen business").click(); await expect(sheet(page)).toContainText("This business was deleted."); await look(page, "admin-too-late");
-  await page.goto(at); await expect(page.getByText("Deleting didn't finish")).toBeVisible(); await expect(sheet(page)).toHaveCount(0); await expect(btn(page, "Reopen")).toHaveCount(0); await look(page, "admin-stuck");
-  sql(`select partners.clean_business(${lit(s.id)}, 5000)`); set("name = 'Deleted business', phone = null, email = null, created_by = null, closed_by = null, approved_by = null, cleaned_at = now()"); await page.reload(); await expect(page.getByText(/^Deleted \w{3} \d/)).toBeVisible(); await expect(btn(page, "View stock")).toHaveCount(0); await expect(page.locator("main")).not.toContainText("876-555"); await look(page, "admin-deleted");
-  const me = await call(s.owner, "GET", "/me"); expect(me.status).toBe(200); expect(JSON.stringify(me.body)).not.toContain(s.id); await open(page, s.owner, "/"); await expect(page.locator("body")).not.toContainText(s.name); await expect(page.locator("body")).not.toContainText("Deleted business");
-});

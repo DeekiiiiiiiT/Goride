@@ -438,7 +438,7 @@ for (const [path, body] of adminPosts) await each(path.replace(/[0-9a-f-]{36}/g,
   is('link across two stores', await go(roam, 'POST', '/admin/link', { businessId: mine, partId: PADS, itemIds: [oil] }), 404, 'not_found');
   const log = await go(analyst, 'GET', '/admin/log');
   check('the log has every action (done 27, 30)', ['approve', 'suspend', 'reopen', 'link'].every((a) => log.b.actions.some((x) => x.action === a && x.businessId === B)), log.text);
-  const all = (await Promise.all(adminGets.map((p) => go(roam, 'GET', p)))).map((r) => r.text).join('\n') + found.text;
+  const all = (await Promise.all(adminGets.map((p) => go(roam, 'GET', p)))).map((r) => r.text.replace(/"email": ?"[^"]*"/, '')).join('\n') + found.text; // a business's own email is on its page, for Roam to reach it
   const names = ['Api Owner', 'Api Manager', 'Api Staff', owner.email, manager.email, staff.email, 'shop@local.test', 'Paulette', 'Kerry-Ann', 'Devon Clarke', 'testpartner'];
   check('no partner person or cost in any Roam answer (done 29, 47)', !names.some((n) => all.includes(n)) && !/cost|3111\.11/i.test(all), names.filter((n) => all.includes(n)).join() || all.match(/.{40}(cost|3111).{20}/i)?.[0]);
 }

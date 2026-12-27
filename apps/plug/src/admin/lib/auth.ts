@@ -1,0 +1,70 @@
+import { createClient, type Session } from '@supabase/supabase-js';
+import { projectId, publicAnonKey, supabaseUrl } from '@roam/api-client';
+import { isOnline } from './link';
+
+const LINK_KEY = 'plug-admin-link'; const RECOVERY_KEY = 'plug-admin-set-password'; const NEXT_KEY = 'plug-admin-next';
+
+const timedFetch: typeof fetch = (url, options) => {
+  const stop = new AbortController(); const id = setTimeout(() => stop.abort(), 15000);
+  return fetch(url, { ...options, signal: stop.signal }).finally(() => clearTimeout(id));
+};
+/** Admin's own sign-in. Never starts with Roam Plug's own name (`…-auth-plug`), so neither can touch the other's. */
+const STORAGE_KEY = `sb-${projectId || 'local'}-auth-roamplug-admin`;
+export const supabase = createClient(supabaseUrl, publicAnonKey, {
+  auth: { storageKey: STORAGE_KEY, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false, flowType: 'pkce' },
+  global: { fetch: timedFetch },
+});
+
+/** The session as it lies on this device: the library says "nobody" when it can't renew an old one without a connection. */
+export function storedSession(): Session | null {
+  try { const s = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as Session | null; return s?.access_token && s.user?.id ? s : null; } catch { return null; }
+}
+const later = (ms: number) => new Promise<null>((r) => { setTimeout(() => r(null), ms); });
+/** Who is signed in now. Never waits long for a renewal that can't arrive: `fresh` is false then. */
+export async function sessionNow(ms = 4000): Promise<{ session: Session | null; fresh: boolean }> {
+  const kept = storedSession(); const old = !!kept && (kept.expires_at ?? 0) * 1000 < Date.now() + 5000;
+  if (old && !isOnline()) return { session: kept, fresh: false };
+  const got = await (kept ? Promise.race([supabase.auth.getSession(), later(ms)]) : supabase.auth.getSession());
+  if (got?.data.session) return { session: got.data.session, fresh: true };
+  return { session: storedSession(), fresh: false };
+}
+/** Signing out without a connection: the library keeps the session then, this device must not. */
+export const forgetSession = () => { for (const k of Object.keys(localStorage)) if (k.startsWith(STORAGE_KEY)) localStorage.removeItem(k); };
+
+/** Google and email links come back here, never to Roam Plug's own page. */
+export const redirectTo = () => `${window.location.origin}/admin/`;
+
+export const wantsNewPassword = () => sessionStorage.getItem(RECOVERY_KEY) === '1';
+export const clearNewPassword = () => sessionStorage.removeItem(RECOVERY_KEY);
+
+/** Where to go after signing in (an invite, or the page that asked). Kept on the device: an email link opens a new tab. */
+export function rememberNext(path: string) { localStorage.setItem(NEXT_KEY, JSON.stringify({ path, at: Date.now() })); }
+export function takeNext(): string | null {
+  const raw = localStorage.getItem(NEXT_KEY); localStorage.removeItem(NEXT_KEY);
+  try { const { path, at } = JSON.parse(raw ?? '') as { path: string; at: number }; return /^\/(?!\/)/.test(path) && Date.now() - at < 60 * 60 * 1000 ? path : null; } catch { return null; }
+}
+
+/** Swap a `?code=` return (Google, email link) for a session before the page draws. */
+export async function settleAuth(): Promise<void> {
+  try {
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('error') || url.searchParams.has('error_code')) {
+      sessionStorage.setItem(LINK_KEY, url.searchParams.get('error_code') === 'otp_expired' ? 'expired' : 'stopped'); window.history.replaceState({}, '', '/admin');
+    }
+    const code = url.searchParams.get('code');
+    if (!code) { await sessionNow(); return; }
+    window.history.replaceState({}, '', '/admin');
+    let recovery = false;
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => { if (event === 'PASSWORD_RECOVERY') recovery = true; });
+    try {
+      const { error } = await supabase.auth.exchangeCodeForSession(code);
+      if (error) sessionStorage.setItem(LINK_KEY, 'browser'); else if (recovery) sessionStorage.setItem(RECOVERY_KEY, '1');
+    } finally { subscription.unsubscribe(); }
+  } catch { /* A bad return link must not stop the page from opening. */ }
+}
+export function takeLinkError(): string | null {
+  const v = sessionStorage.getItem(LINK_KEY); sessionStorage.removeItem(LINK_KEY);
+  if (v === 'expired') return 'That link has expired. Ask for a new one.';
+  if (v === 'browser') return 'That link opened in a different browser. Sign in here, or ask for a new link.';
+  return v ? 'That sign-in stopped. Try again.' : null;
+}

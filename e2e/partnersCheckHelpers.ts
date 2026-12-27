@@ -82,10 +82,6 @@ export async function open(page: Page, who: Person, path = "/") {
 export async function as(page: Page, who: Person, path = "/") {
   const v = page.viewportSize()!; const ctx = await page.context().browser()!.newContext({ viewport: v, hasTouch: v.width < 1000, isMobile: v.width < 500, serviceWorkers: "block", baseURL: new URL(page.url()).origin }); const p = await ctx.newPage(); await open(p, who, path); return p;
 }
-export async function secondStep(page: Page) {
-  const secret = (await page.locator("code").innerText()).trim();
-  await page.getByLabel("6-digit code").fill(code(secret)); await page.getByRole("button", { name: "Confirm" }).click(); return secret;
-}
 /** Puts the shop's pin down with a tap in the middle of the island. */
 export async function putPin(page: Page) { await page.getByRole("group", { name: "Where the shop is" }).click(); await expect(page.getByText("Drag the pin to the shop door")).toBeVisible(); }
 export const isPhone = (page: Page) => page.viewportSize()!.width < 768;

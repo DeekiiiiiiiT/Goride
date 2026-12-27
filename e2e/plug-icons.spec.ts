@@ -10,7 +10,7 @@ import { standIn } from "./plug-stand-in";
 function iconNames(folder: string, names = new Set<string>()): Set<string> {
   for (const item of readdirSync(folder, { withFileTypes: true })) {
     const path = join(folder, item.name);
-    if (item.isDirectory()) { iconNames(path, names); continue; }
+    if (item.isDirectory()) { if (item.name !== "admin") iconNames(path, names); continue; } // Roam Plug Admin has its own icon file
     if (!/\.tsx?$/.test(item.name) || /\.test\./.test(item.name)) continue;
     const text = readFileSync(path, "utf8");
     for (const m of text.matchAll(/material-symbols-outlined[^>]*>\s*([a-z][a-z0-9_]+)\s*</g)) names.add(m[1]);

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { as, btn, call, expect, isPhone, lit, look, menu, open, person, putPin, roamPerson, sBtn, secondStep, sha, sheet, sql, store, test, toast } from "./partnersCheckHelpers";
+import { as, btn, call, expect, isPhone, lit, look, menu, open, person, putPin, sBtn, sha, sheet, sql, store, test, toast } from "./partnersCheckHelpers";
 
 const invite = async (s: Awaited<ReturnType<typeof store>>, email: string, role: string) => { const r = await s.must("POST", "/invites", { email, role }); const token = sha(randomUUID()); sql(`update partners.invite set token_hash = ${lit(sha(token))} where id = ${lit(r.inviteId)}`); return `/invite#${token}`; };
 
@@ -83,29 +83,6 @@ test("a closed business: my account, sign out, and never stuck", async ({ page }
   const b = await store(); sql(`insert into partners.member (business_id, user_id, role, created_by) values (${lit(b.id)}, ${lit(s.owner.id)}, 'manager', ${lit(b.owner.id)})`);
   await page.getByLabel("Email").fill(s.owner.email); await page.getByLabel("Password", { exact: true }).fill(s.owner.password); await btn(page, "Sign in").click(); await expect(page.getByText(b.name).first()).toBeVisible();
   await btn(page, /^Business: /).click(); await sheet(page).getByText(s.name).click(); await closed(page); await btn(page, "Your businesses").click(); await sheet(page).getByText(b.name).click(); await expect(btn(page, /^Business: /)).toBeVisible();
-});
-
-test("a store's sign-in at Admin: another account, and straight to Admin after", async ({ page }) => {
-  const s = await store(); closeIt(s.id); const roam = await roamPerson("platform_owner"); await open(page, s.owner, "/admin"); await expect(page.getByText("Roam staff only")).toBeVisible(); await expect(page.getByText(`Signed in as ${s.owner.email}`)).toBeVisible(); await look(page, "admin-not-staff");
-  let asked = ""; await btn(page, "Use another account").click(); await expect(page.getByRole("heading", { name: "Partners Admin" })).toBeVisible(); await expect(page).toHaveURL(/\/admin$/);
-  await page.route(/\/auth\/v1\/authorize/, (r) => { asked = r.request().url(); return r.abort(); }); await btn(page, "Continue with Google").click(); await expect.poll(() => asked).toContain("prompt=select_account"); await page.goto("/admin");
-  await page.getByLabel("Email").fill(roam.email); await page.getByLabel("Password", { exact: true }).fill(roam.password); await btn(page, "Sign in").click(); await expect(page).toHaveURL(/\/admin$/); await expect(page.getByText("One more step")).toBeVisible();
-});
-
-test("Admin has its own sign-in page, at its own address", async ({ page }) => {
-  const title = (name: string) => expect(page.getByRole("heading", { name })).toBeVisible(); const roam = await roamPerson("platform_owner"); const s = await store();
-  await page.goto("/admin."); await title("Partners Admin"); await expect(page).toHaveURL(/\/admin$/); await expect(btn(page, "Create an account")).toHaveCount(0); await look(page, "admin-sign-in");
-  await btn(page, "Sign in").click(); await expect(page.getByText("Enter your email and password.")).toBeVisible();
-  await page.getByLabel("Email").fill(roam.email); await page.getByLabel("Password", { exact: true }).fill("Wrong1234"); await btn(page, "Sign in").click(); await expect(page.getByText("Email or password is wrong.")).toBeVisible();
-  await btn(page, "Forgot password").click(); await title("Reset your password"); await btn(page, "Back to sign in").click(); await title("Partners Admin");
-  // Google stopped half way: the message is on Admin's page, not the stores' one.
-  await page.route(/\/auth\/v1\/authorize/, (r) => r.fulfill({ status: 302, headers: { location: new URL("/?error=access_denied", page.url()).href } }));
-  await btn(page, "Continue with Google").click(); await expect(page.getByText("That sign-in stopped. Try again.")).toBeVisible(); await title("Partners Admin");
-  // A deeper page is kept through sign-in.
-  await page.goto("/admin/log"); await title("Partners Admin"); await page.getByLabel("Email").fill(roam.email); await page.getByLabel("Password", { exact: true }).fill(roam.password); await btn(page, "Sign in").click(); await title("One more step"); await secondStep(page); await expect(page).toHaveURL(/\/admin\/log$/);
-  // A store that came here by mistake goes to its own page, and then to its own shop.
-  await page.goto("/admin/account"); await btn(page, "Sign out").click(); await title("Partners Admin"); await expect(page).toHaveURL(/\/admin$/); await btn(page, "Business sign-in").click(); await title("Roam Plug Partners"); await expect(page).toHaveURL(/sign-in$/); await expect(btn(page, "Create an account")).toBeVisible();
-  await page.getByLabel("Email").fill(s.owner.email); await page.getByLabel("Password", { exact: true }).fill(s.owner.password); await btn(page, "Sign in").click(); await expect(page.getByText(s.name).first()).toBeVisible(); await expect(page).not.toHaveURL(/admin/);
 });
 
 test("two businesses: switching clears the first one's things (done 39)", async ({ page }) => {

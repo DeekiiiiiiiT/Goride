@@ -152,7 +152,6 @@ export function useSave<A = void, R = unknown>(send: (args: A, key: string) => P
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: b ? ['b', b.business.id] : ['b'] });
     if (opts.me) void qc.invalidateQueries({ queryKey: ['me'] });
-    void qc.invalidateQueries({ queryKey: ['admin'] });
     tellSaved();
   };
   const run = async (args: A) => {

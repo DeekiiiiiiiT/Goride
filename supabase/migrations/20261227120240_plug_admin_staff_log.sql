@@ -580,6 +580,27 @@ begin
 end;
 $function$;
 
+-- 8b. One business, with its email. The rest is as it was; its grants stay. ------------------------
+CREATE OR REPLACE FUNCTION partners.admin_business(p_actor uuid, p_business uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v jsonb;
+begin
+  perform partners.need_roam(p_actor, false);
+  select jsonb_build_object('id', b.id, 'name', b.name, 'phone', b.phone, 'email', b.email, 'parish', b.parish, 'status', b.status, 'statusReason', b.status_reason,
+    'signedUpAt', b.created_at, 'approvedAt', b.approved_at, 'closedAt', b.closed_at, 'cleanup', partners.cleanup_json(b),
+    'staff', (select count(*) from partners.member m where m.business_id = b.id and m.status = 'active'),
+    'sections', (select coalesce(jsonb_object_agg(s.section, s.is_on), '{}') from partners.business_section s where s.business_id = b.id),
+    'shops', (select coalesce(jsonb_agg(jsonb_build_object('id', l.id, 'name', l.name, 'address', l.address, 'parish', l.parish, 'phone', l.phone,
+      'hours', l.hours, 'lat', l.lat, 'lng', l.lng, 'status', l.status, 'plug', partners.plug_json(l)) order by l.created_at, l.id), '[]') from partners.location l where l.business_id = b.id),
+    'stock', partners.stock_summary(b.id)) into v from partners.business b where b.id = p_business;
+  if v is null then perform partners.fail('404', 'not_found', 'We couldn''t find that business.'); end if;
+  return v;
+end $function$;
+
 -- 9. Only the server can call these ---------------------------------------------------------------
 revoke all on function explorer.staff_access(uuid), explorer.need_owner(uuid), explorer.staff_ids(), explorer.lock_staff(), explorer.another_owner(uuid), explorer.note_plug(uuid, text, text, text, text), explorer.short_access(text),
   explorer.plug_admin_me(uuid), explorer.plug_staff(uuid), explorer.plug_invite(uuid, text, text, text, text), explorer.need_open_invite(uuid), explorer.plug_resend_invite(uuid, uuid, text, text), explorer.plug_cancel_invite(uuid, uuid, text),

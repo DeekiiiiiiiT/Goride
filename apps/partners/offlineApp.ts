@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 import type { Plugin } from 'vite';
 
-/** Writes `sw.js` after a build: the file that lets the app open without a connection. Screens nobody can use offline (Roam's own, stock lists) are left out. */
-const NOT_KEPT = /(^|\/)(admin|loadList|stockFile|excel)-/;
+/** Writes `sw.js` after a build: the file that lets the app open without a connection. Screens nobody can use offline (stock lists) are left out. */
+const NOT_KEPT = /(^|\/)(loadList|stockFile|excel)-/;
 
 export function offlineApp(): Plugin {
   return {

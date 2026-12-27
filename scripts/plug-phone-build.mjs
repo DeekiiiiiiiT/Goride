@@ -95,7 +95,7 @@ if (process.argv.includes('--install')) {
 // 1. The web files, for this slot.
 const settings = readAppEnv(root, 'plug');
 if (!settings.VITE_SUPABASE_URL?.startsWith(LOCAL_API_URL)) { console.error('Start that slot with the plug app first.'); process.exit(1); }
-run('pnpm', ['exec', 'vite', 'build', '--mode', 'testcopy', '--outDir', 'dist-phone', '--emptyOutDir', '--minify', 'terser'], { cwd: app, env: { ...process.env, ...settings } });
+run('pnpm', ['exec', 'vite', 'build', '--config', 'vite.phone.config.ts', '--mode', 'testcopy', '--outDir', 'dist-phone', '--emptyOutDir', '--minify', 'terser'], { cwd: app, env: { ...process.env, ...settings } });
 writeFileSync(join(app, 'dist-phone', 'roam-testcopy-build.txt'), 'Roam Plug TEST (local test copy). Never ship this.\n');
 
 // 2. Copy it into the Android project with the test-copy settings (plain http to this PC).

@@ -198,7 +198,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     flagsLoaded,
     flagOn: (flag) => !flagsLoaded || sectionEnabled(flag, flags[flag], false) || PLUG_FLAGS_OPEN,
     signOut: async () => {
-      await supabasePlugApp.auth.signOut();
+      await supabasePlugApp.auth.signOut({ scope: 'local' }); // this device only: Roam Plug Admin and Partners stay signed in
       forgetMine();
     },
     continueWithGoogle: async () => {
