@@ -41,6 +41,20 @@ export type HoldShop = Spot & { asked: number; yes: number; no: number; missed: 
 export type OffShop = Spot & { parish: string; offAt: string };
 export const useHolds = (days: string) => useQuery({ queryKey: ['admin', 'holds', days], queryFn: ({ signal }) => api<{ asked: number; yes: number; no: number; missed: number; allShops: number; shops: HoldShop[]; off: OffShop[] }>(`/explorer/plug-admin/holds${qs({ days })}`, { signal }) });
 
+export type Audience = 'people' | 'businesses';
+/** testedAt: this person tested these very words. */
+export type Message = { id: string; title: string; body: string; link: string | null; audience: Audience; country: string; countryName: string; status: 'draft' | 'sending' | 'sent' | 'stopped'; version: number; at: string; by: string; total: number; sent: number; gaveUp: number; testedAt: string | null };
+type MessagePage = { messages: Message[]; next: { beforeAt: string; beforeId: string } | null };
+const GOING = 4000;
+export const useMessages = () => useInfiniteQuery({ queryKey: ['admin', 'messages'], initialPageParam: null as MessagePage['next'], queryFn: ({ signal, pageParam }) => api<MessagePage>(`/explorer/plug-admin/messages${qs({ ...(pageParam ?? {}) })}`, { signal }), getNextPageParam: (p) => p.next, refetchInterval: (q) => (q.state.data?.pages.some((p) => p.messages.some((m) => m.status === 'sending')) ? GOING : false) });
+export const useMessage = (id: string | null) => useQuery({ queryKey: ['admin', 'message', id], enabled: !!id, queryFn: ({ signal }) => api<Message>(`/explorer/plug-admin/messages/${encodeURIComponent(id!)}`, { signal }), refetchInterval: (q) => (q.state.data?.status === 'sending' ? GOING : false) });
+export const useReach = (audience: Audience, country: string) => useQuery({ queryKey: ['admin', 'reach', audience, country], queryFn: ({ signal }) => api<{ count: number; countries: { code: string; name: string }[] }>(`/explorer/plug-admin/messages/reach${qs({ audience, country })}`, { signal }) });
+
+export type Section = { name: 'add' | 'fuel' | 'vehicle' | 'papers' | 'parts' | 'go'; on: boolean; since: string | null };
+export type Contact = { country: string; name: string; example: string; dialCode: string; whatsapp: string | null; email: string | null };
+export type Settings = { sections: Section[]; contacts: Contact[]; scans: Health['scans'] };
+export const useSettings = () => useQuery({ queryKey: ['admin', 'settings'], queryFn: ({ signal }) => api<Settings>('/explorer/plug-admin/settings', { signal }) });
+
 export type LogFilter = { who?: string | null; kind?: string | null; from?: string; to?: string; business?: string };
 export type LogPage = { actions: Act[]; next: { beforeAt: string; beforeId: string } | null; people: { userId: string; name: string }[] };
 export const askLog = (f: LogFilter, next: LogPage['next'], limit?: number, signal?: AbortSignal) => api<LogPage>(`/explorer/plug-admin/log${qs({ ...f, ...(next ?? {}), limit })}`, { signal });

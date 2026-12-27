@@ -13,7 +13,6 @@ export type Tell = (sb: SupabaseClient, userId: string, title: string, body: str
 export type VehicleDeps = {
   admin: () => SupabaseClient;
   who: (c: Context) => Promise<User>;
-  allowed: (sb: SupabaseClient, userId: string, flag: string) => Promise<boolean>;
   hit: (sb: SupabaseClient, userId: string, action: string, max: number) => Promise<boolean>;
   profile: (sb: SupabaseClient, user: User) => Promise<unknown>;
   reader: (sb: SupabaseClient) => DocumentReadDeps;
@@ -169,7 +168,6 @@ export function registerMyVehicle(app: Hono, deps: VehicleDeps) {
     // Refused before anything is paid for or counted.
     if (file.size > MAX_CERTIFICATE_BYTES) return c.json({ error: "That photo is too big", code: "too_big" }, 413);
     await deps.profile(sb, user);
-    if (!(await deps.allowed(sb, user.id, "plug.garage"))) return c.json({ error: "Garage is turned off" }, 403);
     let bytes: Uint8Array = new Uint8Array(await file.arrayBuffer());
     // Where and when the photo was taken never leaves with it.
     if (bytes[0] === 0xff && bytes[1] === 0xd8) bytes = cleanJpeg(bytes) || bytes.subarray(0, 0);
@@ -221,7 +219,6 @@ export function registerMyVehicle(app: Hono, deps: VehicleDeps) {
     if (!isId(sent.key)) return c.json({ error: "Try again" }, 422);
     const km = reading(sent.odometer), old = isId(sent.vehicleId) ? sent.vehicleId : null;
     if (km == null && !old) return c.json({ error: "Type the odometer" }, 422);
-    if (!(await deps.allowed(sb, user.id, "plug.garage"))) return c.json({ error: "Garage is turned off" }, 403);
     await deps.profile(sb, user);
     const db = sb.schema("explorer");
     // Pressed before, and the phone never heard back: the scans are used up, the vehicle is there.

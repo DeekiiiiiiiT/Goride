@@ -6,19 +6,20 @@ import { wantsNewPassword } from '../authClient';
 import { finishWanted } from './account';
 import { useKeyboardInset } from './keyboard';
 import { Btn, Say, Toasts } from './parts';
-import { keep, saidHow } from './store';
+import { plugSend } from '../api';
+import { keep, read, saidHow, useRoad } from './store';
 import './tokens.css';
 import './look.css';
 
 if (isLocalSupabaseUrl(import.meta.env.VITE_SUPABASE_URL as string | undefined)) document.documentElement.dataset.testcopy = '1';
-/** Which of Dominion's switches a page is behind. */
+/** Which switch in Roam Plug Admin a page is behind. Nearby and Help have none. */
 function switchFor(path: string): string | null {
   if (path === '/garage/papers') return 'plug.documents';
   if (path.startsWith('/garage')) return 'plug.garage';
   if (path.startsWith('/fuel')) return 'plug.fuel_log';
   if (path.startsWith('/parts')) return 'plug.parts';
   if (path.startsWith('/add')) return 'plug.map_it';
-  return path === '/nearby' ? 'plug.explore' : null;
+  return path === '/go' || path.startsWith('/go/') || path.startsWith('/routes/') ? 'plug.go' : null;
 }
 /** The pages someone passes through to sign in. */
 const DOORS = ['/', '/welcome', '/signin'];
@@ -36,6 +37,13 @@ export function AfterSignIn() {
       if (next.back && Number(window.history.state?.idx) > 0) navigate(-1); else navigate(next.at, { replace: true });
     });
   }, [auth.joined, auth.session, navigate]);
+  // Which country they look at, so news about it reaches them. Said once, and again when they change it.
+  const { code } = useRoad(); const me = auth.session?.user.id;
+  useEffect(() => {
+    if (!auth.joined || !me || !code) return;
+    const now = `${me}:${code}`; if (read<string>('plug-country-told') === now) return;
+    void plugSend('/me/country', 'PUT', { code }).then(() => keep('plug-country-told', now)).catch(() => undefined);
+  }, [auth.joined, me, code]);
   return null;
 }
 

@@ -1,4 +1,4 @@
-import { forwardRef, useId, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react';
+import { forwardRef, useId, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import * as Popover from '@radix-ui/react-popover';
 import { accessIcon, accessName, initials } from '../lib/format';
 import type { Access, BusinessStatus } from '../lib/types';
@@ -16,7 +16,7 @@ const BLUE = '#dbe6ff', TEAL = '#d6f5ee', CYAN = '#d8f3fa', ORANGE = '#ffe9d6', 
 const THINGS = {
   people: ['identification-card', CYAN], business: ['convenience-store', ORANGE], part: ['nut-and-bolt', SLATE], link: ['link', BLUE], hold: ['hourglass-not-done', AMBER], wanted: ['bullseye', RED], message: ['megaphone', RED],
   health: ['stethoscope', TEAL], log: ['clipboard', AMBER], staff: ['shield', BLUE], settings: ['gear', SLATE], shop: ['round-pushpin', RED], photo: ['camera', VIOLET], stop: ['stop-sign', RED], oil: ['oil-drum', AMBER], pump: ['fuel-pump', RED],
-  battery: ['battery', GREEN], wrench: ['wrench', ORANGE], building: ['office-building', BLUE], laptop: ['laptop', BLUE], car: ['automobile', RED], search: ['magnifying-glass-tilted-left', BLUE], cone: ['construction', AMBER], unplugged: ['electric-plug', SLATE], lock: ['locked', AMBER], good: ['check-mark-button', GREEN],
+  battery: ['battery', GREEN], wrench: ['wrench', ORANGE], building: ['office-building', BLUE], laptop: ['laptop', BLUE], car: ['automobile', RED], speech: ['speech-balloon', VIOLET], paper: ['page-facing-up', BLUE], taxi: ['taxi', AMBER], search: ['magnifying-glass-tilted-left', BLUE], cone: ['construction', AMBER], unplugged: ['electric-plug', SLATE], lock: ['locked', AMBER], good: ['check-mark-button', GREEN],
 } as const;
 export type ThingName = keyof typeof THINGS;
 export function Thing({ name, size = 44, className }: { name: ThingName; size?: number; className?: string }) {
@@ -44,13 +44,14 @@ export function Tip({ children, label = 'More about this' }: { children: ReactNo
 }
 
 // ─── Fields ──────────────────────────────────────────────────────────────────
-type Bits = { label: string; error?: string | null; wrapClass?: string };
-function Field({ label, error, className, children }: { label: string; error?: string | null; className?: string; children: (p: { id: string; 'aria-invalid'?: true; 'aria-describedby'?: string }) => ReactNode }) {
+type Bits = { label: string; error?: string | null; wrapClass?: string; /** Beside the label: "20 of 60". */ note?: string };
+function Field({ label, note, error, className, children }: { label: string; note?: string; error?: string | null; className?: string; children: (p: { id: string; 'aria-invalid'?: true; 'aria-describedby'?: string }) => ReactNode }) {
   const id = useId();
-  return <div className={cx('flex min-w-0 flex-col gap-1.5', className)}><label htmlFor={id} className="text-[14px] font-semibold">{label}</label>{children({ id, ...(error ? { 'aria-invalid': true as const, 'aria-describedby': `${id}-m` } : {}) })}
+  return <div className={cx('flex min-w-0 flex-col gap-1.5', className)}><span className="flex justify-between gap-3 text-[14px]"><label htmlFor={id} className="font-semibold">{label}</label>{note ? <span className="num text-muted">{note}</span> : null}</span>{children({ id, ...(error ? { 'aria-invalid': true as const, 'aria-describedby': `${id}-m` } : {}) })}
     {error ? <p id={`${id}-m`} role="alert" className="flex items-start gap-1.5 text-[14px] text-danger"><Icon name="error" size={18} className="mt-px" />{error}</p> : null}</div>;
 }
-export function TextField({ label, error, wrapClass, className, ...rest }: InputHTMLAttributes<HTMLInputElement> & Bits) { return <Field label={label} error={error} className={wrapClass}>{(p) => <input {...p} {...rest} className={cx('field', className)} />}</Field>; }
+export function AreaField({ label, note, error, wrapClass, className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement> & Bits) { return <Field label={label} note={note} error={error} className={wrapClass}>{(p) => <textarea {...p} {...rest} className={cx('field !h-auto resize-y !py-3', className)} />}</Field>; }
+export function TextField({ label, note, error, wrapClass, className, ...rest }: InputHTMLAttributes<HTMLInputElement> & Bits) { return <Field label={label} note={note} error={error} className={wrapClass}>{(p) => <input {...p} {...rest} className={cx('field', className)} />}</Field>; }
 export function PasswordField({ label, error, ...rest }: InputHTMLAttributes<HTMLInputElement> & Bits) {
   const [show, setShow] = useState(false);
   return <Field label={label} error={error}>{(p) => <div className="relative"><input {...p} {...rest} type={show ? 'text' : 'password'} className="field pr-12" /><button type="button" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'} className="absolute right-0 top-0 grid h-12 w-12 place-items-center rounded-xl text-muted hover:text-primary"><Icon name={show ? 'visibility_off' : 'visibility'} /></button></div>}</Field>;

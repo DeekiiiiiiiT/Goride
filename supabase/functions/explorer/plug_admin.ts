@@ -3,9 +3,13 @@ import type { Context, Hono } from "npm:hono@4.3.11";
 import type { SupabaseClient, User } from "npm:@supabase/supabase-js@2";
 import { z } from "https://deno.land/x/zod@v3.24.2/mod.ts";
 import { jwtAssuranceLevel } from "../_shared/productAdmin.ts";
-import type { Mail, Sent } from "../partners/email.ts";
+import { type Mail, PARTNERS_APP_URL, type Sent } from "../partners/email.ts";
+import { audience, contactBody, country, messageBody, messageMail, type Say, scansBody, SECTIONS, sectionBody, type SenderDeps, sendMessages, version } from "./plug_messages.ts";
 
-export type PlugAdminDeps = { admin: () => SupabaseClient; who: (c: Context) => Promise<User>; sendMail: (m: Mail) => Promise<Sent>; appUrl?: string; plugUrl?: string };
+export type PlugAdminDeps = {
+  admin: () => SupabaseClient; who: (c: Context) => Promise<User>; sendMail: (m: Mail) => Promise<Sent>; appUrl?: string; plugUrl?: string; partnersUrl?: string;
+  push?: SenderDeps["push"]; /** The database's own timer. */ cron?: (req: Request) => Promise<{ ok: true } | { ok: false; error: string; status: 401 | 403 | 500 | 503 }>;
+};
 type Refusal = { code?: string; message?: string; details?: string | null };
 const OOPS = "Something went wrong. Try again.";
 export const PLUG_URL = "https://roamplug.app";
@@ -17,7 +21,7 @@ const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((v) => !Number.isNaN(
 const token = z.object({ token: z.string().regex(/^[0-9a-f]{64}$/i) }).strict();
 export const inviteBody = z.object({ email: z.string().trim().max(254, "Check this email").email("Check this email"), access }).strict();
 export const logQuery = z.object({
-  who: id.optional(), kind: z.enum(["business", "shop", "photo", "part", "staff", "person"]).optional(), from: day.optional(), to: day.optional(), business: id.optional(),
+  who: id.optional(), kind: z.enum(["business", "shop", "photo", "part", "staff", "person", "message", "settings"]).optional(), from: day.optional(), to: day.optional(), business: id.optional(),
   beforeAt: z.string().max(40).regex(/^\d{4}-\d\d-\d\d[ T]\d\d:\d\d:\d\d(\.\d+)?([+-]\d\d(:?\d\d)?|Z)$/).optional(), beforeId: z.string().regex(/^[ap][0-9a-f-]{1,40}$/).optional(), limit: z.coerce.number().int().min(1).max(200).optional(),
 }).strict().refine((v) => !v.beforeAt === !v.beforeId);
 const at = z.string().max(40).regex(/^\d{4}-\d\d-\d\d[ T]\d\d:\d\d:\d\d(\.\d+)?([+-]\d\d(:?\d\d)?|Z)$/);
@@ -205,6 +209,72 @@ export function registerPlugAdmin(app: Hono, deps: PlugAdminDeps) {
   app.get("/plug-admin/overview", run("staff", async (c, user) => c.json(await call("plug_overview", { p_actor: user.id }))));
   app.get("/plug-admin/holds", run("staff", async (c, user) => c.json(await call("plug_holds", { p_actor: user.id, p_days: check(z.object({ days }).strict(), c.req.query()).days }))));
   app.post("/plug-admin/holds/shops/:id/turn-on", run("staff", async (c, user) => c.json(await call("plug_asks_on", { p_actor: user.id, p_shop: param(c), p_key: await key(c) }))));
+
+  // Messages. An owner writes, tests, sends and stops; the others look.
+  const partnersUrl = deps.partnersUrl || PARTNERS_APP_URL;
+  app.get("/plug-admin/messages", run("staff", async (c, user) => {
+    const f = check(z.object({ beforeAt: at.optional(), beforeId: id.optional(), limit: z.coerce.number().int().min(1).max(100).optional() }).strict().refine((v) => !v.beforeAt === !v.beforeId), c.req.query());
+    return c.json(await call("plug_messages", { p_actor: user.id, p_before_at: f.beforeAt ?? null, p_before_id: f.beforeId ?? null, p_limit: f.limit ?? null }));
+  }));
+  app.get("/plug-admin/messages/reach", run("staff", async (c, user) => {
+    const f = check(z.object({ audience, country }).strict(), c.req.query());
+    return c.json(await call("plug_reach", { p_actor: user.id, p_audience: f.audience, p_country: f.country }));
+  }));
+  app.get("/plug-admin/messages/:id", run("staff", async (c, user) => c.json(await call("plug_message", { p_actor: user.id, p_id: param(c) }))));
+  const saveMessage = async (c: Context, user: User, mine: string | null) => {
+    const { data: m, text } = await read(c, messageBody);
+    return await call("plug_save_message", { p_actor: user.id, p_id: mine, p_version: m.version ?? null, p_title: m.title, p_body: m.body, p_link: m.link, p_audience: m.audience, p_country: m.country, p_key: await key(c, text) });
+  };
+  app.post("/plug-admin/messages", run("staff", async (c, user) => c.json(await saveMessage(c, user, null), 201)));
+  app.put("/plug-admin/messages/:id", run("staff", async (c, user) => c.json(await saveMessage(c, user, param(c)))));
+  app.delete("/plug-admin/messages/:id", run("staff", async (c, user) => c.json(await call("plug_drop_message", { p_actor: user.id, p_id: param(c), p_key: await key(c) }))));
+  app.post("/plug-admin/messages/:id/test", run("staff", async (c, user) => {
+    const { data, text } = await read(c, version), p_id = param(c), p_key = await key(c, text);
+    const t = await call<{ message?: unknown; push?: Say; email?: string; print?: string; say?: Say }>("plug_test_message", { p_actor: user.id, p_id, p_version: data.version, p_key });
+    if (t.message) {
+      // It's in their Alerts already. A phone that didn't take it isn't a failed test.
+      if (t.push) await deps.push?.(user.id, { title: t.push.title, body: t.push.body, link: t.push.link ?? "/me/alerts" }).catch(() => false);
+      return c.json(t.message);
+    }
+    if (await deps.sendMail(messageMail(t.email!, t.say!, partnersUrl)) !== "sent") throw refuse(424, "not_sent", "The email didn't go out. Try again.");
+    return c.json((await call<{ message: unknown }>("plug_message_tested", { p_actor: user.id, p_id, p_print: t.print, p_key })).message);
+  }));
+  app.post("/plug-admin/messages/:id/send", run("staff", async (c, user) => {
+    const { data, text } = await read(c, version);
+    return c.json(await call("plug_send_message", { p_actor: user.id, p_id: param(c), p_version: data.version, p_key: await key(c, text) }));
+  }));
+  app.post("/plug-admin/messages/:id/stop", run("staff", async (c, user) => c.json(await call("plug_stop_message", { p_actor: user.id, p_id: param(c), p_key: await key(c) }))));
+  app.post("/jobs/messages", async (c) => {
+    const may = deps.cron ? await deps.cron(c.req.raw) : { ok: false as const, error: "Not allowed", status: 403 as const };
+    if (!may.ok) return c.json({ error: may.error }, may.status);
+    try {
+      const done = await sendMessages({
+        take: (p_people, p_emails) => call("take_message_sends", { p_people, p_emails }), finish: async (p_id, p_ok, p_bad) => { await call("finish_message_sends", { p_id, p_ok, p_bad }); },
+        push: deps.push ?? (() => Promise.resolve(true)), sendMail: deps.sendMail, partnersUrl,
+      });
+      if (done.sent || done.failed) console[done.failed ? "warn" : "log"]("[plug-admin] messages", JSON.stringify(done));
+      return c.json(done);
+    } catch (err) { console.error("[plug-admin] messages", (err as Refusal).code ?? "", (err as Refusal).message ?? ""); return c.json({ error: "failed" }, 500); }
+  });
+
+  app.get("/plug-admin/settings", run("staff", async (c, user) => {
+    const s = await call<{ sections: { name: string }[] }>("plug_settings", { p_actor: user.id });
+    return c.json({ ...s, sections: Object.entries(SECTIONS).map(([k, flag]) => ({ since: null, on: true, ...s.sections.find((x) => x.name === flag), name: k })) });
+  }));
+  app.put("/plug-admin/settings/sections/:name", run("staff", async (c, user) => {
+    const name = SECTIONS[c.req.param("name") as keyof typeof SECTIONS];
+    if (!name) throw refuse(404, "not_found", "We couldn't find that.");
+    const { data, text } = await read(c, sectionBody);
+    return c.json(await call("plug_set_section", { p_actor: user.id, p_name: name, p_on: data.on, p_reason: data.reason ?? null, p_key: await key(c, text) }));
+  }));
+  app.put("/plug-admin/settings/contacts/:country", run("staff", async (c, user) => {
+    const { data, text } = await read(c, contactBody);
+    return c.json(await call("plug_set_contact", { p_actor: user.id, p_country: check(country, c.req.param("country")), p_whatsapp: data.whatsapp, p_email: data.email, p_key: await key(c, text) }));
+  }));
+  app.put("/plug-admin/settings/scans", run("staff", async (c, user) => {
+    const { data, text } = await read(c, scansBody);
+    return c.json(await call("plug_set_scans", { p_actor: user.id, p_most: data.most, p_key: await key(c, text) }));
+  }));
 
   app.get("/plug-admin/needs", run("staff", async (c, user) => c.json(await rpc<Record<string, unknown>>("partners", "admin_needs", { p_actor: user.id }))));
 }

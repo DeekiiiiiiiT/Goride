@@ -7,7 +7,7 @@ export type Pack = {
   areaName: string; areaNamePlural: string; areas: string[];
   phone: { dialCode: string; pattern: string; example: string; localAreaCode: string | null };
   /** Missing in a copy kept on the phone from before these were added. */
-  emergency?: { kind: 'police' | 'ambulance' | 'fire'; number: string }[]; transport?: { id: string; name: string; icon: string }[];
+  emergency?: { kind: 'police' | 'ambulance' | 'fire'; number: string }[]; transport?: { id: string; name: string; icon: string }[]; support?: { whatsapp: string | null; email: string | null };
 };
 export type Country = Pick<Pack, 'code' | 'name' | 'box'>;
 export type Pin = { lat: number; lng: number };

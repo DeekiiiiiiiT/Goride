@@ -5,7 +5,6 @@ import { z } from "https://deno.land/x/zod@v3.24.2/mod.ts";
 
 export type HoldsDeps = {
   admin: () => SupabaseClient; who: (c: Context) => Promise<User>;
-  allowed: (sb: SupabaseClient, userId: string, flag: string) => Promise<boolean>;
   /** False: too many this hour. */
   hit: (sb: SupabaseClient, userId: string, action: string, max: number) => Promise<boolean>;
   profile: (sb: SupabaseClient, user: User) => Promise<string | null>;
@@ -81,7 +80,6 @@ export function registerHolds(app: Hono, deps: HoldsDeps) {
     }
     const k = await key(c, text);
     if (!k) return c.json({ code: "request_key", error: OOPS }, 422);
-    if (!(await deps.allowed(sb, user.id, "plug.parts"))) return c.json({ code: "off", error: "Parts is turned off right now." }, 403);
     if (!(await deps.hit(sb, user.id, "hold", 60))) return c.json({ code: "too_many", error: "Too many tries this hour. Call the shop." }, 429);
     await deps.profile(sb, user);
     return c.json(await call<{ id: string }>(sb, "plug_ask_hold", { p_user: user.id, d: got.data, p_key: k }), 201);

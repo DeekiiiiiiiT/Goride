@@ -79,6 +79,17 @@ export function registerMyAccount(app: Hono, deps: AccountDeps) {
     if (error) throw error;
     return c.json({ ok: true });
   }));
+  // The country they look at, so a message about it reaches them. Said by the app, never worked out from where they are.
+  app.put("/me/country", run("Couldn't save it", async (c, sb, user) => {
+    const { code } = await body(c);
+    if (typeof code !== "string" || !/^[A-Z]{2}$/.test(code)) return c.json({ error: "Choose a country" }, 422);
+    const { data, error } = await sb.schema("geo").from("country").select("code").eq("code", code).eq("status", "live").maybeSingle();
+    if (error) throw error;
+    if (!data) return c.json({ error: "Choose a country" }, 422);
+    const { error: saveError } = await sb.schema("explorer").from("profile").update({ country: code }).eq("user_id", user.id);
+    if (saveError) throw saveError;
+    return c.json({ ok: true });
+  }));
   app.put("/me/name", run("Couldn't save it", async (c, sb, user) => {
     const { name } = await body(c), clean = typeof name === "string" ? name.replaceAll("\0", "").replace(/\s+/g, " ").trim().slice(0, 60) : "";
     if (clean.length < 2) return c.json({ error: "Type your name" }, 422);

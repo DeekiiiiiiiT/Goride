@@ -8,7 +8,7 @@ export class ApiError extends Error {
   get noAnswer() { return this.status === 0; }
 }
 export const newKey = () => crypto.randomUUID();
-type Options = { method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'; body?: unknown; key?: string; signal?: AbortSignal };
+type Options = { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown; key?: string; signal?: AbortSignal };
 
 /** The one way to talk to the server. Paths start with the server's name: /explorer/plug-admin/… (people, staff, the log) or /partners/… (stores). */
 export async function api<T>(path: string, o: Options = {}): Promise<T> {

@@ -7,7 +7,7 @@ export type Job = { job: string; state: JobState; lastAt: string | null; since: 
 export type Health = { emails: Sends; alerts: Sends; scans: { state: 'fine' | 'full'; used: number; most: number }; jobs: Job[]; problems: number };
 
 const JOBS: Record<string, string> = {
-  'partners-morning-list': "Shops' morning list", 'partners-morning-email': 'Morning emails', 'partners-morning-push': 'Morning phone alerts', 'partners-hold-asks': 'Asks to hold a part', 'plug-daily-alerts': 'Daily reminders to people',
+  'partners-morning-list': "Shops' morning list", 'partners-morning-email': 'Morning emails', 'partners-morning-push': 'Morning phone alerts', 'partners-hold-asks': 'Asks to hold a part', 'plug-daily-alerts': 'Daily reminders to people', 'plug-messages': 'Messages', 'plug-messages-clean': 'Clean up message lists',
   'partners-closing-notice': 'Closing notices', 'partners-photo-clean-up': 'Clean up photos', 'partners-clean-up': 'Clean up old records', 'partners-old-businesses': 'Delete closed businesses', 'plug-paper-reads-clean': 'Clean up paper scans',
 };
 export const jobName = (j: string) => JOBS[j] ?? j;

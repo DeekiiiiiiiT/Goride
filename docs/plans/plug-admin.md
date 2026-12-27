@@ -2,9 +2,12 @@
 
 ## Where we stopped
 
-- **START HERE (27 Dec 2026): Admin A and B are built and tested on the test copy, committed locally, NOT pushed or live. Next: Admin C (§12 step 7).** B = Overview, People, Holds, Wanted, Health (migration `20261227130435_plug_admin_people_health.sql`). A = frame, sign-in with the second step, Staff, Log, Businesses, Check shops, Check photos, Find stock, Not linked. Code: `apps/plug/src/admin`. Partners Admin is deleted; `partners.roamplug.app/admin` sends people to `roamplug.app/admin`. Slice 3 (holds) is also built and not live ([plug-store-stock.md](plug-store-stock.md) §16.8 has its go-live order).
+- **START HERE (27 Dec 2026): Admin A, B and C are all built and tested on the test copy, committed locally, NOT pushed or live. Next: the owner tries it, then go-live on their word (§12).** C = Messages, Settings, the notice on Partners Home, the scan limit out of Dominion (migration `20261227133147_plug_admin_messages_settings.sql`; server `plug_messages.ts` and `switched_off.ts` in `explorer`). B = Overview, People, Holds, Wanted, Health (migration `20261227130435_plug_admin_people_health.sql`). A = frame, sign-in with the second step, Staff, Log, Businesses, Check shops, Check photos, Find stock, Not linked. Code: `apps/plug/src/admin`. Partners Admin is deleted; `partners.roamplug.app/admin` sends people to `roamplug.app/admin`. Slice 3 (holds) is also built and not live ([plug-store-stock.md](plug-store-stock.md) §16.8 has its go-live order).
 - **Checks after A:** admin screens 58 of 58 (phone, small phone, tablet, desktop; `playwright.plugadmin.config.ts`), admin server 108 of 108, Partners server 1,105 of 1,105, holds 66 of 66, results 118 of 118, Roam Plug's phone screens and the Partners app all pass. The phone app holds no Admin files.
 - **Checks after B:** all admin screens 88 of 88 (30 of them new), People, Wanted, Health and Holds server 196 of 196 (`scripts/plug-admin-people-checks.mjs`), admin server 108, Partners server 1,105, holds 66, results 118, six database tests, Roam Plug's holds and shops screens 98: all pass. Scenarios 4, 6, 7, 8, 16, 17 and 24 done for B. Can't be tried on the test copy: a real password email (it sends none; the link itself is tested).
+- **Checks after C:** Messages and Settings screens 20 of 20 (phone and desktop), their server 238 of 238 (`scripts/plug-admin-messages-checks.mjs`), 50,000 people in 250 groups in 10 seconds with one alert each. Rerun after C: admin 108, people 197, Partners server 1,105, holds 66, results 118, all database tests, Partners app 502, Roam Plug's screens 305. Can't be tried on the test copy: a real email or phone alert (it has no keys for them); the sender is covered by unit tests.
+- **Owner to do in Settings once live:** the real support WhatsApp and email. They start empty, and an empty one hides its button in Roam Plug.
+- **People have news off unless they turned it on**, so a message to people reaches few at first. Admin shows the count before sending.
 - **Go-live order matters:** the database first. The new `explorer` reads the suspended mark before every save, so without the new columns every save in Roam Plug is refused.
 - **Built differently from the plan, on purpose:** "Last here" says "Last sign-in", because that's what it is. The suspended check runs before every call in `explorer`, not inside `requireExplorer`, so no call can miss it. Health reads the timer's list through a small job (`plug-job-watch`, every 5 minutes) so the disk isn't read for every look.
 - **Run the server checks one at a time.** Side by side they trip over each other ("busy").
@@ -267,10 +270,10 @@ P = phone, D = desktop, A = server checks. All on the test copy.
 | 4 | Admin drawings checked 26 Dec, all 70 there (§15). Slice 3's 8 drawings: `docs/stitch/plug-holds-roam-plug-prompt.txt` (3) and `plug-holds-partners-prompt.txt` (5). Then its screens, live on the owner's word | owner draws, Claude builds |
 | 5 | Admin A: frame, sign-in, Staff, Log, Businesses. Partners Admin deleted. **Built and tested 27 Dec, not live** | Claude |
 | 6 | Admin B: Overview, People, Wanted, Health, Holds. **Built and tested 27 Dec, not live** | Claude |
-| 7 | Admin C: Messages, Settings. The scan limit leaves Dominion | Claude |
+| 7 | Admin C: Messages, Settings. The scan limit leaves Dominion. **Built and tested 27 Dec, not live** | Claude |
 | 8 | Review, all scenarios, live on the owner's word | Claude |
 
-**Go-live, first round (only adds):** the privacy page, the migration, `explorer` and `partners`, Roam Plug's web, then Partners (the redirect) and Dominion (no scan limit).
+**Go-live, first round (only adds):** the privacy page, the migration, `explorer`, `partners` and `platform-catalog`, Roam Plug's web, then Partners (the redirect) and Dominion (no scan limit).
 **Second round, once all of those have been live for a week:** remove the old scan-limit and switch calls, and `plug.tolls`.
 
 ## 13. Biggest risks

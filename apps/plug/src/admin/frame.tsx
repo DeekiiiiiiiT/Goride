@@ -19,9 +19,11 @@ export const MENU: Item[] = [
   { to: '/not-linked', label: 'Not linked', line: 'link_off', thing: 'link', badge: 'unlinked' },
   { to: '/holds', label: 'Holds', line: 'hourglass_top', thing: 'hold' },
   { to: '/wanted', label: 'Wanted', line: 'target', thing: 'wanted' },
+  { to: '/messages', label: 'Messages', line: 'campaign', thing: 'message' },
   { to: '/health', label: 'Health', line: 'monitor_heart', thing: 'health', badge: 'health', low: true },
   { to: '/log', label: 'Log', line: 'receipt_long', thing: 'log', low: true },
   { to: '/staff', label: 'Staff', line: 'badge', thing: 'staff', low: true },
+  { to: '/settings', label: 'Settings', line: 'settings', thing: 'settings', low: true },
 ];
 /** The phone's bottom bar. Everything else is under More. */
 const BAR = ['/', '/people', '/businesses', '/wanted'];

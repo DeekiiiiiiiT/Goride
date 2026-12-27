@@ -39,6 +39,7 @@ import { registerMyAccount } from "./my_account.ts";
 import { registerHolds } from "./holds.ts";
 import { refuseSuspended, suspendedWhy } from "./suspended.ts";
 import { registerPlugAdmin } from "./plug_admin.ts";
+import { refuseSwitchedOff } from "./switched_off.ts";
 import { pushToPlug } from "../_shared/plugPush.ts";
 import { plugReader } from "./vehicle_papers.ts";
 import { buildProductionDocumentReadDeps } from "../_fleet-server/vehicle_document_read_runtime.ts";
@@ -65,10 +66,11 @@ import {
 const app = new Hono().basePath("/explorer");
 app.use("*", cors());
 app.use("*", refuseSuspended(admin));
-app.use("/jobs/daily-alerts", async (c, next) => {
+app.use("*", refuseSwitchedOff((userId, flag) => allow(admin(), userId, flag)));
+app.use("/jobs/*", async (c, next) => {
   await next();
   // How it went, for Roam Plug Admin's Health page. A refused call says nothing.
-  if (c.res.status === 200 || c.res.status >= 500) await admin().schema("partners").rpc("job_note", { p_job: "plug-daily-alerts", p_ok: c.res.status === 200 });
+  if (c.res.status === 200 || c.res.status >= 500) await admin().schema("partners").rpc("job_note", { p_job: `plug-${c.req.path.split("/").pop()}`, p_ok: c.res.status === 200 });
 });
 
 function admin(): SupabaseClient {
@@ -151,7 +153,9 @@ async function ensureProfile(sb: SupabaseClient, user: User): Promise<string | n
 }
 
 async function allow(sb: SupabaseClient, userId: string, flag: string): Promise<boolean> {
-  const { data: globalFlag } = await sb.from("platform_feature_flags").select("enabled").eq("name", flag).maybeSingle();
+  const { data: globalFlag, error } = await sb.from("platform_feature_flags").select("enabled").eq("name", flag).maybeSingle();
+  if (error) throw error;
+  if (globalFlag?.enabled) return true;
   const { data: row } = await sb.schema("explorer").from("flag_allowlist").select("user_id").eq("flag_name", flag).eq("user_id", userId).maybeSingle();
   return sectionEnabled(flag as typeof PLUG_FLAGS[number], Boolean(globalFlag?.enabled), Boolean(row));
 }
@@ -358,7 +362,6 @@ app.post("/fuel-logs", async (c) => {
     const body = await c.req.json();
     const sb = admin();
     await ensureProfile(sb, user);
-    if (!(await allow(sb, user.id, "plug.fuel_log"))) return c.json({ error: "Fuel logging is turned off" }, 403);
     if (!(await hitLimit(sb, user.id, "fuel", 30))) return c.json({ error: "Too many fuel logs this hour" }, 429);
 
     const vehicle = await ownVehicle(sb, user.id, body.vehicleId);
@@ -576,7 +579,6 @@ app.post("/pins", async (c) => {
       if (error) throw error;
       if (had) return c.json({ placeId: had.place_id, status: "pending" });
     }
-    if (!(await allow(sb, user.id, "plug.map_it"))) return c.json({ error: "Map It is turned off" }, 403);
     if (!(await hitLimit(sb, user.id, "pin", 20))) return c.json({ error: "Too many pins this hour" }, 429);
     const accuracy = Number(body.accuracyM);
     if (!(accuracy > 0) || accuracy > 100) return c.json({ error: "GPS is not accurate enough to pin this place" }, 422);
@@ -725,7 +727,7 @@ app.post("/pins", async (c) => {
 
 registerPlugThings(app, { admin, who: requireExplorer, hit: hitLimit });
 registerMyVehicle(app, {
-  admin, who: requireExplorer, allowed: allow, hit: hitLimit, profile: ensureProfile, cron: authorizeCronOrServiceRole, tell: notifyPlugUser,
+  admin, who: requireExplorer, hit: hitLimit, profile: ensureProfile, cron: authorizeCronOrServiceRole, tell: notifyPlugUser,
   // The reader Roam Fleet uses. A test copy on this computer has no key to pay with, so it reads pretend papers.
   reader: (sb) => plugReader(buildProductionDocumentReadDeps(sb, () => Deno.env.get("OPENAI_API_KEY"), () => Deno.env.get("GEMINI_API_KEY")), isLocalSupabaseStack() && !Deno.env.get("GEMINI_API_KEY")),
   photo: {
@@ -736,8 +738,8 @@ registerMyVehicle(app, {
   },
 });
 registerMyAccount(app, { admin, who: requireExplorer, takeBackPin });
-registerHolds(app, { admin, who: requireExplorer, allowed: allow, hit: hitLimit, profile: ensureProfile });
-registerPlugAdmin(app, { admin, who: userFrom, sendMail, appUrl: Deno.env.get("PLUG_ADMIN_URL")?.trim(), plugUrl: Deno.env.get("PLUG_APP_URL")?.trim() });
+registerHolds(app, { admin, who: requireExplorer, hit: hitLimit, profile: ensureProfile });
+registerPlugAdmin(app, { admin, who: userFrom, sendMail, push: (userId, m) => pushToPlug(admin(), userId, m), cron: authorizeCronOrServiceRole, partnersUrl: Deno.env.get("PARTNERS_APP_URL")?.trim(), appUrl: Deno.env.get("PLUG_ADMIN_URL")?.trim(), plugUrl: Deno.env.get("PLUG_APP_URL")?.trim() });
 
 app.get("/me/export", async (c) => {
   try {

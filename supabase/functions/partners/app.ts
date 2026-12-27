@@ -384,6 +384,7 @@ export function createApp(deps: Deps) {
   app.delete("/b/:business/people/:id", async (c) => c.json(await call("remove_member", { ...who(c), p_member: param(c, "id"), p_key: key(c) })));
 
   // Stock
+  app.post("/notices/:id/seen", async (c) => { await call("see_notice", { p_actor: c.get("me").id, p_id: param(c, "id") }); return c.json({ ok: true }); });
   app.get("/b/:business/home", async (c) => c.json(await call("home_tiles", { ...who(c), p_shop: readQuery(c, query.home).shop ?? null })));
   app.get("/b/:business/stock", async (c) => c.json(await call("list_stock", { ...who(c), f: readQuery(c, query.stock) })));
   app.post("/b/:business/stock", async (c) => {

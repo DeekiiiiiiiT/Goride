@@ -24,7 +24,7 @@ const front = (page: Page) => page.getByRole("region", { name: "On Roam Plug" })
 async function pick(page: Page, colour: string) { const f = await file(colour); if (isPhone(page)) { await front(page).getByRole("button", { name: /Add photo|Replace/ }).click(); await expect(sheet(page)).toContainText("No people"); await page.getByTestId("photo-choose").setInputFiles(f); } else await front(page).getByTestId("photo-files").setInputFiles(f); }
 
 test("the store's Roam Plug page: numbers, both weeks, photos to redo, wanted (20, 25, L1)", async ({ page }) => {
-  const s = await store("approved", "Half Way Tree Auto Supplies"); await showing(s); const w = `Zanzi${randomUUID().slice(0, 5).replace(/\d/g, "x")}`; const pads = await s.item({ name: "Side mirror, left" });
+  const s = await store("approved", "Half Way Tree Auto Supplies"); await showing(s); const w = `Zanzi${randomUUID().slice(0, 8).replace(/\d/g, (d) => "ghijklmnop"[Number(d)])}`; const pads = await s.item({ name: "Side mirror, left" });
   visits(s, s.shop, 0, { look: 128, call: 1204, whatsapp: 9 }); visits(s, s.shop, 7, { look: 90 });
   const part = randomUUID(); sql(`insert into public.part_master (id, category_id, name, oem_part_number, manufacturer, evidence_url, catalog_decision) values (${lit(part)}, (select id from public.part_category limit 1), ${lit(`${w} converter with a very long name that has to wrap`)}, ${lit(`Z-${w}`)}, 'Toyota', 'https://example.test/x', 'confirmed');
     insert into places.demand_search (query, part_id) select 'x', ${lit(part)} from generate_series(1, 400); insert into places.demand_search (query) values (${lit(`John Brown ${w} King Street`)})`);

@@ -16,6 +16,8 @@ const DONE: Record<string, [ThingName, string]> = {
   approve: ['business', 'approved a business'], suspend: ['stop', 'suspended a business'], reopen: ['business', 'reopened a business'], shop_ok: ['shop', 'approved a shop'], shop_no: ['shop', 'refused a shop'],
   photo_ok: ['photo', 'approved a photo'], photo_no: ['photo', 'refused a photo'], link: ['link', 'linked a part'], staff_invite: ['staff', 'invited someone'], staff_cancel_invite: ['staff', 'cancelled an invite'], staff_join: ['staff', 'joined'], staff_change: ['staff', "changed someone's access"], staff_remove: ['staff', 'removed someone'], asks_on: ['hold', 'turned holds back on'],
   person_search: ['search', 'searched for a person'], person_open: ['people', 'opened a person'], person_suspend: ['stop', 'suspended a person'], person_reopen: ['people', 'reopened a person'], person_email: ['message', 'sent a password email'], person_sign_out: ['lock', 'signed someone out everywhere'],
+  message_write: ['message', 'wrote a message'], message_change: ['message', 'changed a message'], message_delete: ['message', 'deleted a draft'], message_test: ['message', 'tested a message'], message_send: ['message', 'sent a message'], message_stop: ['message', 'stopped a message'],
+  section_off: ['settings', 'turned off a section'], section_on: ['settings', 'turned on a section'], contact_change: ['speech', 'changed the support contacts'], scans_change: ['paper', 'changed the scan limit'],
 };
 export const actWords = (a: Act) => { const [thing, done] = DONE[a.action] ?? ['log', a.action.replace(/_/g, ' ')]; return { thing, title: `${a.who} ${done}` }; };
 export function actDetail(a: Act): string {
@@ -38,7 +40,7 @@ export function Timeline({ rows }: { rows: Act[] }) {
     </div>
   );
 }
-const KINDS = [{ value: 'person', label: 'People' }, { value: 'business', label: 'Businesses' }, { value: 'shop', label: 'Shops' }, { value: 'photo', label: 'Photos' }, { value: 'part', label: 'Parts' }, { value: 'staff', label: 'Staff' }];
+const KINDS = [{ value: 'person', label: 'People' }, { value: 'business', label: 'Businesses' }, { value: 'shop', label: 'Shops' }, { value: 'photo', label: 'Photos' }, { value: 'part', label: 'Parts' }, { value: 'staff', label: 'Staff' }, { value: 'message', label: 'Messages' }, { value: 'settings', label: 'Settings' }];
 const RANGES = [{ value: 'last', label: 'Last week' }, { value: 'month', label: 'Last 30 days' }, { value: 'all', label: 'All dates' }];
 function dates(key: string | null): { from?: string; to?: string } { const week = weekOf(); const today = isoDay(); return key === 'all' ? {} : key === 'last' ? weekOf(addDays(week.from, -1)) : key === 'month' ? { from: addDays(today, -29), to: today } : week; }
 /** A cell a spreadsheet can't run as a sum. */

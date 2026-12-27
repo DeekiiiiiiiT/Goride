@@ -188,7 +188,7 @@ export function PrivacyPage() {
                 <strong>Where you are.</strong> If you allow it, the app uses your location while it is open, never in the background. To find what is near you, it sends us only a rough position, to about 1 km, and we don&apos;t keep it with your account. When you add a place, we keep the exact spot you put on the map and how good your phone&apos;s location was. When you log fuel with location on, we keep exactly where you were, to match the gas station. If you share where you are, it goes only to who you choose.
               </p>
               <p>
-                <strong>What we keep with your account.</strong> Your name and email; your vehicle&apos;s make, model, year, colour, plate, chassis and engine numbers, and when its papers end; your odometer readings, fuel, service and reminders, with where you filled up and any receipt photo you add; what you save; and the places, prices, routes and problems you send us. We don&apos;t collect your contacts or card details.
+                <strong>What we keep with your account.</strong> Your name, email and the country you choose; your vehicle&apos;s make, model, year, colour, plate, chassis and engine numbers, and when its papers end; your odometer readings, fuel, service and reminders, with where you filled up and any receipt photo you add; what you save; and the places, prices, routes and problems you send us. We don&apos;t collect your contacts or card details.
               </p>
               <p>
                 <strong>Photos of your papers and odometer.</strong> To read them, we send the photo to a reading service, Google or OpenAI. We keep the details, never the picture.

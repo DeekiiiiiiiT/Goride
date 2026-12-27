@@ -6,7 +6,7 @@ import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 export const WHY: Record<string, string> = { fake_places: "Fake places", rude: "Rude or harmful", wrong_reports: "Too many wrong reports", asked: "You asked us to" };
 /** What stays open: opening the app, alerts, agreements, taking back what they sent. Deleting their own things is always open. */
 const OPEN: [string, RegExp][] = [
-  ["POST", /^\/join$/], ["PUT", /^\/me\/alert-settings$/], ["POST", /^\/me\/alerts\/read$/], ["PUT", /^\/consent$/], ["POST", /^\/pins\/[^/]+\/withdraw$/], ["POST", /^\/holds\/[^/]+\/cancel$/],
+  ["POST", /^\/join$/], ["PUT", /^\/me\/alert-settings$/], ["PUT", /^\/me\/country$/], ["POST", /^\/me\/alerts\/read$/], ["PUT", /^\/consent$/], ["POST", /^\/pins\/[^/]+\/withdraw$/], ["POST", /^\/holds\/[^/]+\/cancel$/],
 ];
 /** True: this call saves or sends something of a person's. Staff pages and timed jobs have their own doors. */
 export function savesSomething(method: string, path: string): boolean {

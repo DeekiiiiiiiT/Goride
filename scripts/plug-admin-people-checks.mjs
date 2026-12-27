@@ -99,7 +99,7 @@ try {
   check('in the Suspended list, not in Active', (await go(viewer, 'GET', `/people?state=suspended&q=${encodeURIComponent(`ann ${run}`)}`)).b.people.length === 1 && (await go(viewer, 'GET', `/people?state=active&q=${encodeURIComponent(`ann ${run}`)}`)).b.people.length === 0);
   // Every call in the server's own files that saves something, read from the code, so a new one is checked too.
   const files = ['index.ts', 'my_vehicle.ts', 'my_account.ts', 'plug_things.ts', 'holds.ts']; const calls = files.flatMap((f) => [...readFileSync(join(root, 'supabase/functions/explorer', f), 'utf8').matchAll(/app\.(post|put|patch|delete)\("([^"]+)"/g)].map((m) => [m[1].toUpperCase(), m[2]])).filter(([, p]) => !/^\/(admin|jobs)\//.test(p));
-  const OPEN = ['POST /join', 'PUT /me/alert-settings', 'POST /me/alerts/read', 'PUT /consent', 'POST /pins/:id/withdraw', 'POST /holds/:id/cancel'];
+  const OPEN = ['POST /join', 'PUT /me/alert-settings', 'PUT /me/country', 'POST /me/alerts/read', 'PUT /consent', 'POST /pins/:id/withdraw', 'POST /holds/:id/cancel'];
   check('the calls were found', calls.length >= 25, calls.length);
   for (const [m, p] of calls) {
     if (m === 'DELETE' && p === '/me') continue;
@@ -146,7 +146,7 @@ try {
   check('in the business\'s history', (await go(viewer, 'GET', `/log?business=${bizId}`)).b.actions[0]?.action === 'asks_on');
 
   // Health.
-  const base = HEALTH0(); check('health answers', base.jobs.length === 10 && base.scans.most > 0, base);
+  const base = HEALTH0(); check('health answers', base.jobs.length === 12 && base.scans.most > 0, base);
   localSql(`insert into partners.member (business_id, user_id, role, status, created_by) values (${q(bizId)}, ${q(owner.id)}, 'owner', 'active', ${q(owner.id)})`); const mem = localSql(`select id from partners.member where business_id = ${q(bizId)}`).trim();
   const kept = localSql("select coalesce(json_agg(j), '[]') from explorer.job_seen j").trim();
   try {
