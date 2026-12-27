@@ -238,7 +238,8 @@ test.describe('Fleet Admin > Settings > App version', () => {
     await save();
     const want = { minBuild: 12, whatsNew: ['Bank payments', 'Week close'], whatsNewBuild: 13 };
     expect(saved()).toEqual(want);
-    await expect.poll(async () => (await (await page.request.get(`${base}/functions/v1/fleet-core/platform-status?segment=fleet`)).json()).appUpdate).toEqual(want);
+    // Phones may get an answer up to 30 seconds old.
+    await expect.poll(async () => (await (await page.request.get(`${base}/functions/v1/fleet-core/platform-status?segment=fleet`)).json()).appUpdate, { timeout: 40_000 }).toEqual(want);
 
     // Another tab's save keeps it; clearing the number lets everyone on.
     await page.reload();
