@@ -134,7 +134,7 @@ export function registerGeoRoutes(app: Hono) {
     const [{ count: placeCount }, { count: pinCount }, { data: children }, { data: metrics }, { count: older }] = await Promise.all([
       placesDb.from("place").select("id", { count: "exact", head: true }).like("pcode", `${pcode}%`),
       geoDb().from("places").select("id", { count: "exact", head: true }).like("pcode", `${pcode}%`),
-      geoDb().from("boundaries").select("pcode, name, admin_level").eq("parent_pcode", pcode).eq("status", "active").order("name").limit(200),
+      geoDb().from("boundaries").select("pcode, name, admin_level").eq("parent_pcode", pcode).lt("admin_level", 4).eq("status", "active").order("name").limit(200),
       geoDb().rpc("boundary_metrics", { p_pcode: pcode }),
       geoDb().from("boundary_versions").select("id", { count: "exact", head: true }).eq("pcode", pcode).neq("status", "published"),
     ]);
@@ -226,7 +226,7 @@ export function registerGeoRoutes(app: Hono) {
   });
 
   app.get("/geo/quality", async (c) => {
-    const { data, error } = await geoDb().from("quality_issues_mv").select("*").limit(2000);
+    const { data, error } = await geoDb().from("quality_issues_mv").select("*").lt("admin_level", 4).limit(2000);
     if (error) return c.json({ error: error.message }, 500);
     return c.json({ issues: data ?? [] });
   });
