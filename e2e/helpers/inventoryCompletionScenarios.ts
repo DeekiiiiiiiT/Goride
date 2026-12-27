@@ -47,7 +47,8 @@ export async function runCompletion05(page: Page) {
     VALUES ('${ORG}', now() - interval '2 days', true, 0);
   `);
   await gotoFleetInventory(page, 'overview');
-  const line = page.getByTestId('page-alert');
+  await page.getByTestId('page-alert').click({ timeout: 60_000 });
+  const line = page.getByTestId('page-alert-list');
   await expect(line).toContainText("Nightly check hasn't run since", { timeout: 60_000 });
   await expect(line).not.toContainText('06:30');
 }
