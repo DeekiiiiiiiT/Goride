@@ -316,7 +316,7 @@ is('owner adds a shop', shop2, 201);
   const e = await go(owner, 'PATCH', `/b/${B}/shops/${SHOP}`, { phone: '876-555-0199' });
   const s = (await go(staff, 'GET', `/b/${B}/shops`)).b.shops[0];
   check('edit one field, the rest stays', e.s === 200 && s.phone === '876-555-0199' && s.name === 'Main shop' && s.lat === 18.01 && s.hours.mon[0] === '08:00', s);
-  is('a pin outside Jamaica', await go(owner, 'PATCH', `/b/${B}/shops/${SHOP}`, { lat: 40, lng: -74 }), 422, 'invalid');
+  is('a pin outside Jamaica', await go(owner, 'PATCH', `/b/${B}/shops/${SHOP}`, { lat: 40, lng: -74 }), 422, 'lat');
 }
 {
   is('edit a part', await go(manager, 'PATCH', `/b/${B}/stock/${filter}`, { cost: 3222.22, partType: 'aftermarket' }), 200);

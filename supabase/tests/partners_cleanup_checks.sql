@@ -48,7 +48,7 @@ begin
     if has_function_privilege('anon', f, 'execute') or has_function_privilege('authenticated', f, 'execute') or not has_function_privilege('service_role', f, 'execute') then raise exception '% has the wrong doors', f; end if;
   end loop;
   -- A table that doesn't say whose it is must be one we thought about.
-  select string_agg(c.relname, ',') into t from pg_class c where c.relnamespace = 'partners'::regnamespace and c.relkind = 'r' and c.relname not in ('business', 'phone', 'morning_push', 'rate_count', 'request_log', 'reorder_seen', 'upload_row')
+  select string_agg(c.relname, ',') into t from pg_class c where c.relnamespace = 'partners'::regnamespace and c.relkind = 'r' and c.relname not in ('business', 'phone', 'morning_push', 'rate_count', 'request_log', 'reorder_seen', 'upload_row', 'ask_notice')
     and not exists (select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'business_id' and not a.attisdropped);
   perform pg_temp.is(t, null, 'does the cleanup know this table?');
 end $$;
@@ -114,6 +114,7 @@ begin
   v := partners.item_swaps(pg_temp.id(1), pg_temp.id(10), pg_temp.id(51)); perform pg_temp.is(v::text like '%"cost"%', false, 'never the cost'); perform pg_temp.is(v::text like '%Theirs%', false, 'never another business');
   perform pg_temp.is(pg_temp.shown(56), '', 'not linked: nothing'); perform pg_temp.is(partners.get_item(pg_temp.id(3), pg_temp.id(10), pg_temp.id(51)) ->> 'othersFit', '3', 'says how many are free'); perform pg_temp.is(partners.get_item(pg_temp.id(3), pg_temp.id(10), pg_temp.id(52)) ? 'othersFit', false, 'only when out');
   insert into partners.hold (id, business_id, location_id, stock_item_id, qty, price_jmd, customer_name, customer_phone, until, created_by) values (pg_temp.id(71), pg_temp.id(10), pg_temp.id(11), pg_temp.id(52), 3, 10, 'Someone', '876-555-0111', now() + interval '1 day', pg_temp.id(1));
+  insert into partners.hold_ask (id, business_id, location_id, stock_item_id, user_id, qty, customer_name, customer_phone, come_on, answer_by) values (pg_temp.id(72), pg_temp.id(10), pg_temp.id(11), pg_temp.id(52), pg_temp.id(1), 1, 'Someone', '8765550111', current_date, now() + interval '20 minutes');
   perform pg_temp.is(pg_temp.shown(51), 'Used one,Swap there,Swap here,Swap out', 'held is not free'); perform pg_temp.is(partners.get_item(pg_temp.id(3), pg_temp.id(10), pg_temp.id(52)) ->> 'othersFit', '2', 'all held counts as out');
   update partners.stock_item set on_hand = 0, archived_at = now() where id = pg_temp.id(54); perform pg_temp.is(pg_temp.shown(51), 'Swap there,Swap here,Swap out', 'archived is left out'); update partners.stock_item set on_hand = 1, archived_at = null where id = pg_temp.id(54);
   update partners.stock_item set on_hand = 0 where id = pg_temp.id(53); update partners.location set status = 'closed' where id = pg_temp.id(12); perform pg_temp.is(pg_temp.shown(51), 'Used one,Swap here,Swap out', 'closed shop is left out'); update partners.location set status = 'open' where id = pg_temp.id(12); update partners.stock_item set on_hand = 9 where id = pg_temp.id(53);

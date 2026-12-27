@@ -17,6 +17,7 @@ function setup(answers: Record<string, unknown> = {}, errors: Record<string, Rpc
   const mails: Mail[] = [];
   const pushes: Push[] = [];
   const store = { broken: "", put: [] as [string, string, number][], removed: [] as string[] };
+  const told: { userId: string; link: string }[] = [];
   const deps: Deps = {
     getPerson: (t) => t === "down" ? Promise.reject(new Error("auth 503")) : Promise.resolve(t.startsWith("good") || t.includes(".") ? { id: "u1", email: "a@local.test" } : null),
     rpc: (fn, args) => {
@@ -30,6 +31,7 @@ function setup(answers: Record<string, unknown> = {}, errors: Record<string, Rpc
     }),
     sendMail: (m) => { mails.push(m); return Promise.resolve(Array.isArray(mail) ? mail[mails.length - 1] : mail); },
     sendPush: (p) => { pushes.push(p); return p.token.includes("throws") ? Promise.reject(new Error("no answer")) : Promise.resolve(push[pushes.length - 1] ?? "sent"); },
+    tellPlug: (userId, m) => { told.push({ userId, link: m.link }); return userId === "throws" ? Promise.reject(new Error("no answer")) : Promise.resolve(userId !== "later"); },
     isTimer: (r) => r.headers.get("X-Fleet-Cron-Secret") === "timer",
     mailGapMs: 0,
   };
@@ -40,7 +42,7 @@ function setup(answers: Record<string, unknown> = {}, errors: Record<string, Rpc
       headers: { Authorization: "Bearer good", "Content-Type": "application/json", "Idempotency-Key": "key-12345678", ...headers },
       body: body === undefined ? undefined : typeof body === "string" ? body : body instanceof Uint8Array ? body as BodyInit : JSON.stringify(body),
     });
-  return { req, calls, mails, pushes, store };
+  return { req, calls, mails, pushes, store, told };
 }
 const aal = (level: string) => ({ Authorization: `Bearer x.${btoa(JSON.stringify({ aal: level }))}.y` });
 
@@ -548,4 +550,33 @@ Deno.test("Roam checks photos: staff with the second step answer, analysts look,
   assertEquals([await send({ answers: many.slice(0, 24) }), await send({ answers: [{ id: I, yes: false, why: "Not this part", was: "yes" }] })], [200, 200]);
   assertEquals((await s.req("GET", `${P}?answer=yes`, undefined, aal("aal2"))).status, 422); await s.req("GET", `${P}?business=${B}&answer=no&after=24`, undefined, aal("aal2"));
   assertEquals([s.calls.at(-1)?.args.p_business, s.calls.at(-1)?.args.p_answer, s.calls.at(-1)?.args.p_after], [B, "no", 24]);
+});
+
+Deno.test("asks to hold a part: the shop's answer reaches the database, a wrong one doesn't", async () => {
+  const { req, calls } = setup();
+  const [b, a] = ["00000000-0000-4000-8000-000000000001", "00000000-0000-4000-8000-000000000002"];
+  assertEquals((await req("POST", `/b/${b}/asks/${a}/yes`, { price: null })).status, 200);
+  assertEquals((await req("POST", `/b/${b}/asks/${a}/no`, { reason: "sold" })).status, 200);
+  assertEquals(calls.map((c) => [c.fn, c.args.p_ask, c.args.d ?? c.args.p_reason]), [["answer_ask_yes", a, { price: null }], ["answer_ask_no", a, "sold"]]);
+  for (const [path, body] of [["yes", { price: -1 }], ["yes", { qty: 3 }], ["no", {}], ["no", { reason: "busy" }]] as const) assertEquals((await req("POST", `/b/${b}/asks/${a}/${path}`, body)).status, 422);
+  assertEquals(calls.length, 2);
+});
+
+Deno.test("asks to hold a part: only the timer sends, what didn't go out is tried again, and no email names the customer", async () => {
+  const shop = { email: "o@local.test", businessId: "b1", business: "A & B", shop: "<Main>", part: "Pads\r\nBcc: x@local.test", brand: null, qty: 2, tomorrow: true, answerBy: "3:10 PM" };
+  const list = [
+    { id: "n1", kind: "yes", userId: "u5", title: "It's held for you", words: "Pads", link: "/me/holds/1" }, { id: "n2", kind: "no", userId: "later", title: "t", words: "w", link: "/me/holds/2" },
+    { id: "n3", kind: "no", userId: "throws", title: "t", words: "w", link: "/me/holds/3" },
+    { id: "n4", kind: "asked", ...shop }, { id: "n5", kind: "cancelled", ...shop }, { id: "n6", kind: "asking_off", ...shop }, { id: "n7", kind: "asked", ...shop, email: null },
+  ];
+  const no = setup({ take_ask_notices: list });
+  for (const secret of ["", "wrong"]) assertEquals((await no.req("POST", "/jobs/hold-asks", {}, { "X-Fleet-Cron-Secret": secret })).status, 403);
+  assertEquals([no.calls.length, no.mails.length, no.told.length], [0, 0, 0]);
+  const yes = setup({ take_ask_notices: list }, {}, ["sent", "unknown", "sent"]);
+  const r = await yes.req("POST", "/jobs/hold-asks", {}, { "X-Fleet-Cron-Secret": "timer", Authorization: "" });
+  assertEquals([r.status, await r.json()], [200, { sent: 4, failed: 3 }]);
+  assertEquals(yes.calls.filter((c) => c.fn === "finish_ask_notice").map((c) => c.args.p_id).sort(), ["n1", "n4", "n6", "n7"]);
+  assertEquals(yes.mails.map((m) => m.once), ["partners-ask-n4", "partners-ask-n5", "partners-ask-n6"]);
+  assertEquals(yes.mails.every((m) => !/[\r\n]/.test(m.subject) && !m.html.includes("<Main>")), true);
+  assertEquals([yes.mails[0].text.includes("2 × Pads"), yes.mails[0].text.includes("3:10 PM"), yes.mails[0].text.includes("tomorrow")], [true, true, true]);
 });

@@ -2,8 +2,10 @@
 
 ## Where we stopped
 
+- **START HERE (26 Dec 2026): slice 3 (ask a shop to hold a part): the data and the server are built and tested on the test copy. Nothing is live or pushed.** Next: its 8 drawings, then screens K1 to K5. What was built and decided: §16.11.
+
 - **Slice 1, "Find it in a shop", is LIVE since 24 Dec 2026 (DeekiiiiiiiT/Goride#209), together with Partners slice 11 (swaps and the 12-month clean-up).** Results in §13. No shop shows yet: live has no approved store with stock. When the first real store is ready: try Call, WhatsApp and "near me" on a real phone before its shop is checked.
-- **START HERE: slice 2, photos and results, is LIVE since 25 Dec 2026 (DeekiiiiiiiT/Goride#213).** Results and go-live notes in §15.11. No store is approved on live yet, so there are no photos to check. Next: slice 3, §16, fitted to the revamped Roam Plug on 26 Dec 2026. It waits for the owner's yes, not for a store.
+- **Slice 2, photos and results, is LIVE since 25 Dec 2026 (DeekiiiiiiiT/Goride#213).** Results and go-live notes in §15.11. No store is approved on live yet, so there are no photos to check.
 - **Roam Plug fixes: LIVE 24 Dec 2026, Jamaica time (DeekiiiiiiiT/Goride#210 and #212).** What changed and what is left is in §14.
 
 ## 1. Goal
@@ -550,7 +552,7 @@ For test 3, the test copy's catalogue needs "catalytic converter" in it: add it 
 
 **Go-live, 25 Dec 2026 (morning, Jamaica time):** privacy page, database file, then the server and both sites. On live: 62 gas stations and 12 tolls as before; outsiders can't call the new functions or read the new tables; the open `/demand` call answers 404; staff and store calls ask for sign-in; the sites open without errors. Our own test search ("brake pads", from 24 Dec) was deleted the same day, on the owner's yes. The Enterprise website still runs its 28 Nov version plus the privacy page only. The Roam Plug phone app gets this only with its next store version.
 
-## 16. Slice 3: Ask the shop to hold it (planned 25 Dec 2026, fitted to the revamped Roam Plug 26 Dec 2026, not built)
+## 16. Slice 3: Ask the shop to hold it (planned 25 Dec 2026, fitted to the revamped Roam Plug and server built 26 Dec 2026; no screens yet, not live)
 
 **Goal:** a customer asks a shop to put a part aside, and knows the answer before driving there.
 
@@ -754,3 +756,35 @@ It waits for no store: with none approved, nobody sees **Ask to hold**.
 | Email now, phone alert later | It works without the Play Store |
 | Asking turns itself off when nobody answers | A shop that never answers makes Roam Plug look broken |
 | No deposits | Taking money needs its own plan |
+
+### 16.11 Built: the data and the server (26 Dec 2026, test copy only)
+
+Files: `supabase/migrations/20261227032207_plug_hold_asks.sql`, `supabase/functions/explorer/holds.ts`, `supabase/functions/_shared/plugPush.ts`, and the ask calls in `supabase/functions/partners`. Where this differs from §16.4 and §16.5, this is what's true.
+
+| Planned | Built | Why |
+|---|---|---|
+| Send an alert or email right after an answer | Who must be told is saved with the answer (`partners.ask_notice`). The server is woken at once, and the timer tries again after 2, 4, 8 and 16 minutes | An alert can't get lost between saving and sending |
+| An `asks_missed` counter | Counted from the shop's last three asks since asking was last turned on (`asks_since`) | A counter can drift |
+| Change `save_hold`, `let_go_hold` and closing a shop | One database trigger on the hold | Every way a hold changes tells the other side, today's and later ones |
+| Change the account deletion | A trigger when the Roam Plug profile goes | Works however the account is deleted |
+| Reminder 2 hours before the hold ends | 2 hours before the shop closes for the last time while it's held | Holds end at midnight; 10 PM is too late to collect |
+| A phone number by the shop's country | Also a visitor's own, typed with + and its country code | People travel |
+| – | 60 tries an hour for one person | Refused asks don't count towards 10 a day |
+| `plug_find`, `home_tiles` replaced | Not needed. `home_tiles` gets its number from `hold_totals` | |
+
+**For the screens:** the shop's page gets `asks`: `{ now, tomorrow, from }`, or null when there is no button. A hold's `state` is one of waiting, held, no, no_answer, shop_left, cancelled, let_go, picked_up, ran_out. Refusals of an ask: gone, not_asking, not_now (with `from`), closed_tomorrow, price_changed (with `price`), already_asked (with `id`), too_many_open, too_many_today, too_many, shop_busy, off, no_account. A shop's answer: not_free (with `free`), price_changed (with `asked` and `now`), answered, cancelled, ask_ended. Alerts link to `/me/holds/<id>`.
+
+**Results on the test copy**
+
+| Check | Result |
+|---|---|
+| Database: `supabase/tests/plug_hold_asks_checks.sql` | all pass, and the 10 earlier Partners and Plug files |
+| Server: `pnpm check:plug:holds --slot=b` | 66 of 66 |
+| Earlier Partners server checks | 1,105 of 1,105 |
+| Unit tests | 185 of 185 |
+| The whole database built again from nothing | works |
+| 10,000 asks in one store | the shop's list 10 ms, the week's numbers 15 ms, the timer 2 ms |
+
+**Not tested yet:** everything marked P, T or D (no screens yet); 32 (the suspended mark comes with Roam Plug Admin); a real email or phone alert (the test copy sends none); 27 through the app; 31 with 100,000 parts.
+
+**When it goes live:** the database file first, then the server functions. Until it's in, "Download my data" would fail with the new server.

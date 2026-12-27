@@ -2,7 +2,7 @@
 
 ## Where we stopped
 
-- **START HERE (26 Dec 2026): plan, Rev 2. Nothing built. The look is chosen: Control Tower.** The theme is made and passes the colour check (`docs/app-pack/themes/control-tower/`). The drawing prompts are ready: `docs/stitch/plug-admin-web-prompt.txt` (34) and `docs/stitch/plug-admin-phone-prompt.txt` (36). Waiting on: the owner's drawings, and their yes to building slice 3 of [plug-store-stock.md](plug-store-stock.md) §16. DSH's second opinion ([plug-admin-second-opinion.md](plug-admin-second-opinion.md)) is answered in §14.
+- **START HERE (26 Dec 2026): plan, Rev 2. No screens built. The look is chosen: Control Tower.** The theme is made and passes the colour check (`docs/app-pack/themes/control-tower/`). The drawing prompts are ready: `docs/stitch/plug-admin-web-prompt.txt` (34) and `docs/stitch/plug-admin-phone-prompt.txt` (36). Slice 3's data and server are built and tested on the test copy ([plug-store-stock.md](plug-store-stock.md) §16.11). Waiting on: the owner's drawings. DSH's second opinion ([plug-admin-second-opinion.md](plug-admin-second-opinion.md)) is answered in §14.
 - The apps are still being built. There are no real stores or customers, and nothing here waits for one.
 - Size: **Full** (sign-in, permissions, personal data).
 
@@ -256,7 +256,7 @@ P = phone, D = desktop, A = server checks. All on the test copy.
 |---|---|---|
 | 1 | Theme chosen; theme file made and checked; prompts written: `docs/stitch/plug-admin-web-prompt.txt` and `-phone-prompt.txt` | owner chooses, Claude writes |
 | 2 | Drawings | owner |
-| 3 | While drawing: store stock slice 3's data and server, fitted to the revamp ([plug-store-stock.md](plug-store-stock.md) §16.9) | Claude |
+| 3 | While drawing: store stock slice 3's data and server, fitted to the revamp. **Built and tested on the test copy 26 Dec, not live** ([plug-store-stock.md](plug-store-stock.md) §16.11) | Claude |
 | 4 | Drawings checked; slice 3's screens, then live on the owner's word | Claude |
 | 5 | Admin A: frame, sign-in, Staff, Log, Businesses. Partners Admin deleted | Claude |
 | 6 | Admin B: Overview, People, Wanted, Health, Holds | Claude |

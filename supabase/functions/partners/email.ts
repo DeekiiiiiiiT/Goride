@@ -72,6 +72,29 @@ export function closingMail(n: Closing): Mail {
   };
 }
 
+export type AskNotice = {
+  id: string; kind: "asked" | "cancelled" | "asking_off"; email: string | null; businessId: string; business: string; shop: string;
+  part: string; brand: string | null; qty: number; tomorrow: boolean; answerBy: string;
+};
+/** Someone in Roam Plug asked a shop to hold a part, let it go, or asking turned itself off (plug-store-stock.md §16). Never who the customer is. */
+export function askMail(n: AskNotice & { email: string }, appUrl: string): Mail {
+  const app = appUrl.replace(/\/$/, "");
+  const [business, shop] = [oneLine(n.business), oneLine(n.shop)];
+  const part = `${n.qty > 1 ? `${n.qty} × ` : ""}${oneLine(n.part)}${n.brand ? ` (${oneLine(n.brand)})` : ""}`;
+  const holds = `${app}/holds?business=${n.businessId}`;
+  const [subject, lines, button, link] = n.kind === "asked"
+    ? [`Can you hold this? ${part}`, [`A Roam Plug customer wants ${shop} to hold ${part}. They're coming ${n.tomorrow ? "tomorrow" : "today"}.`, `Answer by ${n.answerBy}, or they'll be told the shop didn't answer.`], "Answer", holds]
+    : n.kind === "cancelled"
+    ? [`No longer needed: ${part}`, [`The customer cancelled their hold on ${part} at ${shop}. It's free to sell.`], "See holds", holds]
+    : [`${shop} stopped taking asks to hold parts`, [`3 customers in a row asked ${shop} to hold a part and got no answer, so asking is off for that shop.`, "Turn it on again in Roam Plug when someone can answer."], "Turn it on", `${app}/roam-plug?business=${n.businessId}`];
+  const why = `You get this because you're ${n.kind === "asking_off" ? "an owner" : "an owner or manager"} of ${business}.`;
+  return {
+    to: n.email, subject, once: `partners-ask-${n.id}`,
+    text: `${lines.join("\n\n")}\n\n${button}: ${link}\n\n${why}`,
+    html: lines.map((l) => `<p>${html(l)}</p>`).join("") + `<p><a href="${html(link)}" style="display:inline-block;padding:14px 24px;border-radius:12px;background:#0b1026;color:#ffffff;text-decoration:none">${html(button)}</a></p>` + `<p style="color:#666666">${html(why)}</p>`,
+  };
+}
+
 function address(raw: string | undefined): string {
   return (raw ?? "").match(/[^\s<>"']+@[^\s<>"']+\.[^\s<>"']+/)?.[0] ?? "";
 }

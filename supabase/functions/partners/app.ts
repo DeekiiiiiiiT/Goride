@@ -13,7 +13,7 @@ import { jwtAssuranceLevel } from "../_shared/productAdmin.ts";
 import { body, fieldErrors, id as uuid, query, type z } from "./input.ts";
 import { cleanRow } from "./stockList.ts";
 import { BAD_PHOTO, type PhotoFiles, readPhoto } from "./photos.ts";
-import { inviteMail, type Mail, type Closing, closingMail, type Morning, morningMail, PARTNERS_APP_URL, type Sent } from "./email.ts";
+import { askMail, type AskNotice, inviteMail, type Mail, type Closing, closingMail, type Morning, morningMail, PARTNERS_APP_URL, type Sent } from "./email.ts";
 
 type Rec = Record<string, unknown>;
 export type RpcError = { code?: string; message?: string; details?: string | null };
@@ -25,6 +25,8 @@ export type Deps = {
   rpc: (fn: string, args: Rec) => Promise<{ data: unknown; error: RpcError | null }>;
   sendMail: (mail: Mail) => Promise<Sent>;
   sendPush: (push: Push) => Promise<Pushed>;
+  /** An alert to someone in Roam Plug. False: try again later. */
+  tellPlug: (userId: string, m: { title: string; body: string; link: string }) => Promise<boolean>;
   /** Where photos of parts are kept. Throws when it isn't set up. */
   files: () => PhotoFiles;
   /** Is this the database's own timer? */
@@ -214,6 +216,28 @@ export function createApp(deps: Deps) {
       }));
     }
     console[done.failed ? "warn" : "log"]("[partners] morning alerts", JSON.stringify(done));
+    return c.json(done);
+  });
+
+  /** Woken by the database when an ask to hold a part changed, and every 5 minutes for what didn't get through. */
+  app.post("/jobs/hold-asks", async (c) => {
+    if (!deps.isTimer(c.req.raw)) throw new Refused(403, { code: "not_allowed", message: "Not allowed." });
+    type Told = { id: string; kind: "customer"; userId: string; title: string; words: string; link: string };
+    const done = { sent: 0, failed: 0 };
+    for (let round = 0; round < 4; round++) {
+      const list = await call<(Told | AskNotice)[]>("take_ask_notices", { p_max: 25 });
+      // Phone alerts first: they're quick, and someone is waiting on the answer.
+      const [people, stores] = [list.filter((n): n is Told => "userId" in n), list.filter((n): n is AskNotice => !("userId" in n))];
+      const finish = async (id: string, ok: boolean) => { done[ok ? "sent" : "failed"]++; if (ok) await call("finish_ask_notice", { p_id: id }); };
+      await Promise.allSettled(people.map(async (n) => finish(n.id, await deps.tellPlug(n.userId, { title: n.title, body: n.words, link: n.link }).catch(() => false))));
+      for (const [i, n] of stores.entries()) {
+        if (i > 0) await new Promise((r) => setTimeout(r, deps.mailGapMs ?? 500));
+        // Someone without an email can't be told this way. A repeat carries the same key, so it can't arrive twice.
+        await finish(n.id, !n.email || await deps.sendMail(askMail({ ...n, email: n.email }, deps.appUrl || PARTNERS_APP_URL)) === "sent");
+      }
+      if (list.length < 25) break;
+    }
+    if (done.sent || done.failed) console[done.failed ? "warn" : "log"]("[partners] hold asks", JSON.stringify(done));
     return c.json(done);
   });
 
@@ -443,6 +467,10 @@ export function createApp(deps: Deps) {
   });
   app.post("/b/:business/holds", async (c) => c.json(await call("save_hold", { ...who(c), p_hold: null, d: await readBody(c, body.addHold), p_key: key(c) }), 201));
   app.patch("/b/:business/holds/:id", async (c) => c.json(await call("save_hold", { ...who(c), p_hold: param(c, "id"), d: await readBody(c, body.editHold), p_key: key(c) })));
+  // Asks from Roam Plug wait in the list above. A yes makes a hold.
+  app.post("/b/:business/asks/:id/yes", async (c) => c.json(await call("answer_ask_yes", { ...who(c), p_ask: param(c, "id"), d: await readBody(c, body.askYes), p_key: key(c) })));
+  app.post("/b/:business/asks/:id/no", async (c) =>
+    c.json(await call("answer_ask_no", { ...who(c), p_ask: param(c, "id"), p_reason: (await readBody(c, body.askNo)).reason, p_key: key(c) })));
   app.delete("/b/:business/holds/:id", async (c) => c.json(await call("let_go_hold", { ...who(c), p_hold: param(c, "id"), p_key: key(c) })));
   app.get("/b/:business/sales/:id", async (c) => c.json(await call("get_sale", { ...who(c), p_sale: param(c, "id") })));
   app.post("/b/:business/sales/:id/undo", async (c) =>

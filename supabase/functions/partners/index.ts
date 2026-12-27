@@ -2,6 +2,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { requireInternalSecret } from "../_shared/requireInternalSecret.ts";
 import { requireServiceKey } from "../_shared/serviceKey.ts";
+import { pushToPlug } from "../_shared/plugPush.ts";
 import { sendFcmPush } from "../_shared/fcmSend.ts";
 import { createApp } from "./app.ts";
 import { sendMail } from "./email.ts";
@@ -27,6 +28,8 @@ const app = createApp({
     const r = await sendFcmPush(p.token, p.title, p.text, p.url, "partners", { channel: "reorder", replaces: p.replaces, keepFor: 3 * 3600, timeoutMs: 10_000 });
     return r.ok ? "sent" : r.stale ? "gone" : "failed";
   },
+  // deno-lint-ignore no-explicit-any
+  tellPlug: (userId, m) => pushToPlug(db as any, userId, m),
   files: () => photoFiles(),
   isTimer: (req) => requireInternalSecret(req, { envKeys: ["FLEET_CRON_SECRET"], headerNames: ["X-Fleet-Cron-Secret"] }) === null,
   appUrl: Deno.env.get("PARTNERS_APP_URL")?.trim(),

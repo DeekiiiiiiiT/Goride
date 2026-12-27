@@ -106,6 +106,7 @@ on:
       - 'supabase/tests/plug_photos_results_checks.sql'
       - 'supabase/tests/plug_countries_checks.sql'
       - 'supabase/tests/plug_shops_country_checks.sql'
+      - 'supabase/tests/plug_hold_asks_checks.sql'
       - 'supabase/tests/plug_nearby_checks.sql'
       - 'supabase/tests/plug_routes_checks.sql'
       - 'supabase/tests/dominion_routes_checks.sql'
@@ -224,6 +225,7 @@ on:
       - 'supabase/tests/plug_photos_results_checks.sql'
       - 'supabase/tests/plug_countries_checks.sql'
       - 'supabase/tests/plug_shops_country_checks.sql'
+      - 'supabase/tests/plug_hold_asks_checks.sql'
       - 'supabase/tests/plug_nearby_checks.sql'
       - 'supabase/tests/plug_routes_checks.sql'
       - 'supabase/tests/dominion_routes_checks.sql'
@@ -426,6 +428,8 @@ jobs:
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/plug_countries_checks.sql
           docker cp supabase/tests/plug_shops_country_checks.sql "$db_container":/tmp/plug_shops_country_checks.sql
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/plug_shops_country_checks.sql
+          docker cp supabase/tests/plug_hold_asks_checks.sql "$db_container":/tmp/plug_hold_asks_checks.sql
+          docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/plug_hold_asks_checks.sql
           docker cp supabase/tests/plug_nearby_checks.sql "$db_container":/tmp/plug_nearby_checks.sql
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/plug_nearby_checks.sql
           docker cp supabase/tests/plug_routes_checks.sql "$db_container":/tmp/plug_routes_checks.sql

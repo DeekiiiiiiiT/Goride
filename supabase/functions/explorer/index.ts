@@ -36,6 +36,8 @@ import { countryAt, NO_COUNTRY } from "../_shared/country.ts";
 import { NOT_YOURS, ownVehicle, removeVehicle, splitVehicles } from "./garage_vehicle.ts";
 import { isId, registerMyVehicle, type Tell, tellService } from "./my_vehicle.ts";
 import { registerMyAccount } from "./my_account.ts";
+import { registerHolds } from "./holds.ts";
+import { pushToPlug } from "../_shared/plugPush.ts";
 import { plugReader } from "./vehicle_papers.ts";
 import { buildProductionDocumentReadDeps } from "../_fleet-server/vehicle_document_read_runtime.ts";
 import { attachStationCheckRoutes } from "./station_checks_admin.ts";
@@ -171,25 +173,7 @@ const notifyPlugUser: Tell = async (sb, userId, title, body, about) => {
   if (!who || (!about.asked && (who as unknown as Record<string, boolean>)[wanted] === false)) return;
   const { error: keepError } = await sb.schema("explorer").from("notification").insert({ user_id: userId, title, body, kind: about.kind, link: about.link });
   if (keepError) throw keepError;
-  const { data: subs } = await sb.schema("explorer").from("push_subscription").select("id, endpoint, p256dh, auth").eq("user_id", userId);
-  const publicKey = Deno.env.get("VAPID_PUBLIC_KEY");
-  const privateKey = Deno.env.get("VAPID_PRIVATE_KEY");
-  if (!subs?.length || !publicKey || !privateKey) return;
-  const webpush = (await import("npm:web-push@3.6.7")).default;
-  webpush.setVapidDetails(Deno.env.get("VAPID_SUBJECT") || "mailto:support@roam.app", publicKey, privateKey);
-  for (const sub of subs) {
-    try {
-      await webpush.sendNotification(
-        { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
-        JSON.stringify({ title, body, url: `/#${about.link}` }),
-      );
-    } catch (err) {
-      const statusCode = (err as { statusCode?: number }).statusCode;
-      if (statusCode === 404 || statusCode === 410) {
-        await sb.schema("explorer").from("push_subscription").delete().eq("id", sub.id);
-      }
-    }
-  }
+  await pushToPlug(sb, userId, { title, body, link: about.link });
 };
 
 function metresBetween(aLat: number, aLng: number, bLat: number, bLng: number): number {
@@ -743,6 +727,7 @@ registerMyVehicle(app, {
   },
 });
 registerMyAccount(app, { admin, who: requireExplorer, takeBackPin });
+registerHolds(app, { admin, who: requireExplorer, allowed: allow, hit: hitLimit, profile: ensureProfile });
 
 app.get("/me/export", async (c) => {
   try {
@@ -754,6 +739,9 @@ app.get("/me/export", async (c) => {
       const { data } = await sb.schema("explorer").from(table).select("*").eq(table === "profile" ? "user_id" : "user_id", user.id);
       dump[table] = data || [];
     }
+    const { data: holds, error: holdsError } = await sb.schema("partners").rpc("plug_my_holds", { p_user: user.id });
+    if (holdsError) throw new Error("Could not export");
+    dump.holds = holds || [];
     Object.assign(dump, splitVehicles((dump.user_vehicle || []) as { removed_at?: string | null }[]));
     return c.json(dump);
   } catch (err) {
