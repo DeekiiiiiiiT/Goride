@@ -74,6 +74,18 @@ test("2. The same report again changes nothing; a late line for last month is co
   expect((await view()).check.difference).toBe(0);
 });
 
+test("2b. Every card fill's cost reaches the books by itself; one that was missed is caught up, never twice", async () => {
+  const fills = "fleet.fuel_entries f where f.type = 'Card_Transaction' and f.payload_json->'metadata'->>'jaaRowKind' = 'approved_fuel' and f.payload_json->'metadata'->>'jaaReceiptNumber' like 'ZZ900000000%'";
+  const booked = () => sql(`select count(*) || ' of ' || (select count(*) from ${fills}) || ', ' || coalesce(sum(e.amount_minor), 0) from ledger.entries e where e.entry_type = 'fuel_expense' and e.organization_id = '${ORG}' and e.reference_id in (select f.id from ${fills})`);
+  await signIn();
+  ok(await update());
+  expect(booked()).toBe("3 of 3, 1816620");
+  sql(`delete from ledger.entries e where e.entry_type = 'fuel_expense' and e.organization_id = '${ORG}' and e.reference_id in (select f.id from ${fills} and f.amount = 8166.2)`);
+  expect(booked()).toBe("2 of 3, 1000000");
+  ok(await update());
+  await expect.poll(booked, { timeout: 15_000 }).toBe("3 of 3, 1816620");
+});
+
 test("3. What is left on a card: its own limit, the account when that is lower, nothing claimed when not set", async () => {
   await signIn();
   ok(await update());
