@@ -118,7 +118,7 @@ try {
   due(); site.asked = [];
   const first = await all();
   check('every run answers', first.every((r) => r.s === 200), first.map((r) => r.text));
-  check('one notice each run', first.length === 5 && files() === 4, [first.length, site.asked]);
+  check('one notice each run, and the comparing by itself', first.length === 6 && files() === 4 && sql("select bool_and(not (counts ? 'read' and counts ? 'new')) and count(*) filter (where counts ? 'new') = 1 from places.ta_run where ended_at is not null and started_at > now() - interval '1 minute' and id not in (select id from places.ta_run order by started_at limit 1)") === 't', [first.length, site.asked]);
   check('charter taxis are never read, nor another website (18)', !site.asked.some((a) => /hackney|example/.test(a)), site.asked);
   const notices = json("select jsonb_object_agg(title, jsonb_build_array(state, rows, coalesce(last_error, ''))) from places.ta_source where what = 'notice'");
   check('what each notice became', notices[MAIN.title][0] === 'read' && notices[MAIN.title][1] === 40 && notices[OWN.title][0] === 'read' && notices['Route Taxi - Nowhere'][0] === 'no_file' && notices['Something new'][0] === 'unknown' && notices['Route Taxi - Away'][2] === 'The link goes somewhere else', notices);
@@ -133,6 +133,10 @@ try {
   // Again, with nothing new (8).
   due('listed'); site.asked = []; const kept = sql('select count(*) from places.ta_row'), before = sql("select md5(string_agg(key || state || at::text, '' order by key)) from places.ta_item");
   await all(); check('twice adds nothing and downloads nothing we have', sql('select count(*) from places.ta_row') === kept && sql("select md5(string_agg(key || state || at::text, '' order by key)) from places.ta_item") === before && !site.asked.includes(`GET ${MAIN.path}`) && !site.asked.includes(`GET ${OWN.path}`), site.asked);
+
+  // Cut off after the reading, as the live server did once: the next run compares, and the timer knows.
+  sql("update places.ta_run set ended_at = null, counts = '{}', outcome = null, until = now() - interval '1 second' where id = (select id from places.ta_run order by started_at desc limit 1)");
+  const cut = (await go(viewer, 'GET', '/admin/ta')).b.more, after = await job(); check('a run that was cut off is picked up', cut === true && after.b.more === false && (await go(viewer, 'GET', '/admin/ta')).b.more === false, [cut, after.text]);
 
   // Two at once (11), and too soon.
   due(); const two = await Promise.all([job(), job()]); check('two at once: one runs', two.map((r) => r.s).sort().join() === '200,202', two.map((r) => r.text));
@@ -161,10 +165,10 @@ try {
   const added = await go(staff, 'POST', '/admin/ta/use', { keys: items('new_route').map((i) => i.key) }); check('add routes', added.s === 200 && added.b.used === 2 && wayOf('V').state === 'to_check', added.text);
 
   // Half a page gone (9): held, and nothing else moves.
-  const rowsBefore = sql("select count(*) from places.ta_row"); site.pages['/available-routes'] = pageHtml(kindRows.slice(0, 9)); due(); let r = await job();
+  const rowsBefore = sql("select count(*) from places.ta_row"); site.pages['/available-routes'] = pageHtml(kindRows.slice(0, 9)); due(); let r = (await all()).at(-1);
   check('half gone: held', r.b.outcome === 'held' && sql("select state from places.ta_source where what = 'routes_page'") === 'held' && sql('select count(*) from places.ta_row') === rowsBefore, r.text);
   const heldId = sql("select id from places.ta_source where what = 'routes_page'"), look = await go(viewer, 'GET', '/admin/ta/look'); check('and said so first', look.b.rows[0].kind === 'held' && /It has 9 rows/.test(look.b.rows[0].facts.why), look.b.rows?.[0]);
-  check('throw away', (await go(staff, 'POST', `/admin/ta/held/${heldId}`, { use: false })).s === 200 && !(await go(viewer, 'GET', '/admin/ta/look')).b.rows.some((i) => i.kind === 'held'), 'still there'); due(); await job();
+  check('throw away', (await go(staff, 'POST', `/admin/ta/held/${heldId}`, { use: false })).s === 200 && !(await go(viewer, 'GET', '/admin/ta/look')).b.rows.some((i) => i.kind === 'held'), 'still there'); due(); await all();
   check('stays away the next day', !(await go(viewer, 'GET', '/admin/ta/look')).b.rows.some((i) => i.kind === 'held'), 'back'); site.pages['/available-routes'] = pageHtml(kindRows); due(); await all();
   check('whole again', sql("select state from places.ta_source where what = 'routes_page'") === 'read', 'held');
 
@@ -176,7 +180,8 @@ try {
   // The site is down (10, 21, 29).
   const calm = sql("select md5(string_agg(key || state, '' order by key)) from places.ta_item where state = 'waiting'"); site.down = true; due(); r = await job();
   check('down: says so, nothing changes', r.b.outcome === 'failed' && r.b.why === 'The website said 503' && sql("select md5(string_agg(key || state, '' order by key)) from places.ta_item where state = 'waiting'") === calm, r.text);
-  for (let i = 0; i < 4; i++) { due(); r = await job(); } check('after its tries, Health goes red', r.s === 502 && sql("select call_failing_since is not null from explorer.job_seen where job = 'plug-ta-check'") === 't', r.text);
+  for (let i = 0; i < 4; i++) { due(); r = await job(); } const still = await job(); check('and stays red while it compares', still.s === 502 && still.b.outcome !== 'failed', still.text);
+  check('after its tries, Health goes red', r.s === 502 && sql("select call_failing_since is not null from explorer.job_seen where job = 'plug-ta-check'") === 't', r.text);
   const home = (await go(viewer, 'GET', '/admin/ta')).b; check('and the page says why', home.failing && home.error === 'The website said 503', home); site.down = false; due('listed'); await all();
   check('and clears', sql("select call_failing_since is null from explorer.job_seen where job = 'plug-ta-check'") === 't' && !(await go(viewer, 'GET', '/admin/ta')).b.failing, 'red');
   check('off and on', (await go(staff, 'POST', '/admin/ta/setting', { on: false })).s === 200 && (await go(viewer, 'GET', '/admin/ta')).b.on === false, 'on'); due(); site.asked = []; sql('select private.invoke_plug_ta_check()'); await new Promise((ok) => setTimeout(ok, 3000)); check('off: the timer asks nothing', !site.asked.length, site.asked);

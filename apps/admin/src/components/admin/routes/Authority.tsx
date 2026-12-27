@@ -36,8 +36,8 @@ export function Authority(page: Page) {
   const check = async () => {
     setAbout(false); setChecking("Checking their pages"); setWrong(null);
     try {
-      // The pages, then one notice at a time, so each step is short.
-      for (let i = 0, more = true; more && i < 15; i++) { if (i) setChecking(`Reading notice ${i}`); const r = await road<{ more: boolean; why: string | null }>("/ta/check", "POST", { more: i > 0 }); more = r.more; if (r.why) setWrong({ id: "check", text: r.why }); }
+      // The pages, then one notice at a time, then the comparing, so each step is short.
+      for (let i = 0, more = true; more && i < 15; i++) { if (i) setChecking("Reading the notices"); const r = await road<{ more: boolean; why: string | null }>("/ta/check", "POST", { more: i > 0 }); more = r.more; if (r.why) setWrong({ id: "check", text: r.why }); }
       say("Checked");
     } catch (err) { setWrong({ id: "check", text: words(err) }); }
     await fresh(); setChecking("");

@@ -1,6 +1,7 @@
 /**
  * One check of the Transport Authority's website (docs/plans/transport-authority-updates.md §8).
- * The only file that talks to it. Each run reads the three pages, or one notice, then compares everything with our routes.
+ * The only file that talks to it. Each run does one thing, because the live server gives a call 2 seconds of work:
+ * read the three pages, or read one notice, or, once everything is read, compare it all with our routes.
  */
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { isLocalSupabaseStack } from "../_shared/serviceKey.ts";
@@ -83,22 +84,31 @@ export async function checkOnce(db: SupabaseClient, actor: string | null, now: b
   const end = (outcome: Checked["outcome"], why: string | null, counts = {}) => ask(db, "places", "ta_end", { p_run: run, p_outcome: outcome, p_why: why, p_counts: counts });
   try {
     const site = siteOf(start.origin, isLocalSupabaseStack());
-    const pages = start.due.filter((d) => d.what !== "notice"), work = pages.length ? pages : start.due.slice(0, 1);
+    const pages = start.due.filter((d) => d.what !== "notice"), work = pages.length ? pages : start.due;
+    const state = () => ask<{ more: boolean; failing: string | null }>(db, "places", "ta_home", {});
     const book = bookOf(await ask(db, "places", "route_book", { p_country: "JM" }));
     let trouble: string | null = null, read = 0;
     for (const d of work) {
-      try { if (d.what === "notice") await notice(db, run, d, site, start.areas, call); else await page(db, run, d, site, book, call); read += 1; }
+      try { const full = d.what === "notice" ? await notice(db, run, d, site, start.areas, call) : (await page(db, run, d, site, book, call), false); read += 1; if (full) break; }
       catch (err) {
         if (!(err instanceof Trouble)) { console.error("[ta] read", d.what, (err as { code?: string }).code || (err as Error).name); trouble = "We couldn't read it"; } else trouble = err.message;
         await ask(db, "places", "ta_failed", { p_id: d.id, p_why: trouble });
+        if (d.what === "notice") break;
       }
     }
-    // Always compared, even when nothing on the site moved: a price's day may have come, or our own routes changed.
+    if (work.length) {
+      const outcome = read ? "same" as const : "failed" as const;
+      await end(outcome, trouble, { read });
+      const now = await state();
+      return { outcome, why: trouble, more: now.more, failing: Boolean(now.failing) };
+    }
+    // Always compared after a look, even when nothing on the site moved: a price's day may have come, or our own routes changed.
     const board = await ask<Board>(db, "places", "ta_board", {}), seen = compare(board, book, start.today);
     const said = await ask<{ new: number; waiting: number }>(db, "places", "ta_sync", { p_run: run, p_items: seen.items, p_official: seen.official, p_seen: seen.seen, p_whole: seen.whole, p_held: seen.held });
-    const outcome = work.length && !read ? "failed" as const : seen.held.length || board.sources.some((s) => s.state === "held") ? "held" as const : said.new ? "changes" as const : "same" as const;
-    await end(outcome, trouble, { read, new: said.new, waiting: said.waiting });
-    return { outcome, why: trouble, more: board.sources.some((s) => s.pending), failing: board.sources.some((s) => s.failing) };
+    const outcome = seen.held.length || board.sources.some((s) => s.state === "held") ? "held" as const : said.new ? "changes" as const : "same" as const;
+    await end(outcome, null, { new: said.new, waiting: said.waiting });
+    const now = await state();
+    return { outcome, why: null, more: now.more, failing: Boolean(now.failing) };
   } catch (err) {
     await end("failed", err instanceof Say ? err.message : "Something went wrong. Nothing was changed").catch(() => console.error("[ta] run not closed"));
     throw err;
@@ -119,14 +129,15 @@ async function page(db: SupabaseClient, run: string, d: Due, site: string, book:
   await keep(db, run, d, rows, null, null, []);
 }
 
-async function notice(db: SupabaseClient, run: string, d: Due, site: string, areas: string[], call: typeof fetch) {
+/** True when it had to be read in full: enough work for one run. */
+async function notice(db: SupabaseClient, run: string, d: Due, site: string, areas: string[], call: typeof fetch): Promise<boolean> {
   // The same stamp as last time: the same file. Some sites don't answer this question, and then it is read again.
   if (d.stamp && d.mark) {
     const head = await get(site, d.path, true, "HEAD", call).catch(() => null);
-    if (head?.stamp === d.stamp) return ask(db, "places", "ta_save", { p_run: run, p_id: d.id, p_say: {}, p_rows: null });
+    if (head?.stamp === d.stamp) { await ask(db, "places", "ta_save", { p_run: run, p_id: d.id, p_say: {}, p_rows: null }); return false; }
   }
   const { bytes, stamp } = await get(site, d.path, true, "GET", call);
-  const unknown = (why: string) => ask(db, "places", "ta_save", { p_run: run, p_id: d.id, p_say: { state: "unknown", why, stamp, mark: "unknown" }, p_rows: null });
+  const unknown = async (why: string) => { await ask(db, "places", "ta_save", { p_run: run, p_id: d.id, p_say: { state: "unknown", why, stamp, mark: "unknown" }, p_rows: null }); return true; };
   if (new TextDecoder().decode(bytes.slice(0, 5)) !== "%PDF-") return unknown("It isn't a PDF");
   let said;
   try { said = await readNotice(bytes, [...areas, "Kingston and St. Andrew"], d.title); }
@@ -137,6 +148,7 @@ async function notice(db: SupabaseClient, run: string, d: Due, site: string, are
   // Rows we couldn't make out count as rows that don't add up.
   const lost = said.rows.filter((r) => !r.from || !r.to || r.km === null || !r.fares.length).length;
   await keep(db, run, { ...d, kind }, rows, stamp, rates.map((r) => r.start).sort()[0] ?? rows[0].start, rates, lost > Math.max(1, said.rows.length * 0.02) ? `${lost} rows couldn't be read properly, so we changed nothing` : null);
+  return true;
 }
 
 async function keep(db: SupabaseClient, run: string, d: Due, rows: Saved[], stamp: string | null, day: string | null, rates: Rate[], lost: string | null = null) {
