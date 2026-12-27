@@ -2,7 +2,7 @@
 
 ## Where we stopped
 
-- **START HERE (27 Dec 2026): Admin A, B and C are LIVE at roamplug.app/admin (DeekiiiiiiiT/Goride#232), with asking a shop to hold a part. Next: the owner signs in, sets up the second step, and adds the real support WhatsApp and email. The second round (§12) is due from 3 Jan 2027.** C = Messages, Settings, the notice on Partners Home, the scan limit out of Dominion (migration `20261227133147_plug_admin_messages_settings.sql`; server `plug_messages.ts` and `switched_off.ts` in `explorer`). B = Overview, People, Holds, Wanted, Health (migration `20261227130435_plug_admin_people_health.sql`). A = frame, sign-in with the second step, Staff, Log, Businesses, Check shops, Check photos, Find stock, Not linked. Code: `apps/plug/src/admin`. Partners Admin is deleted; `partners.roamplug.app/admin` sends people to `roamplug.app/admin`. Slice 3 (holds) is also built and not live ([plug-store-stock.md](plug-store-stock.md) §16.8 has its go-live order).
+- **START HERE (27 Dec 2026): Admin A, B and C are LIVE at roamplug.app/admin (DeekiiiiiiiT/Goride#232), with asking a shop to hold a part. The owner signed in and saved the real support contacts the same day.** The second round (§12) is done too, on 27 Dec. C = Messages, Settings, the notice on Partners Home, the scan limit out of Dominion (migration `20261227133147_plug_admin_messages_settings.sql`; server `plug_messages.ts` and `switched_off.ts` in `explorer`). B = Overview, People, Holds, Wanted, Health (migration `20261227130435_plug_admin_people_health.sql`). A = frame, sign-in with the second step, Staff, Log, Businesses, Check shops, Check photos, Find stock, Not linked. Code: `apps/plug/src/admin`. Partners Admin is deleted; `partners.roamplug.app/admin` sends people to `roamplug.app/admin`. Slice 3 (holds) is also built and not live ([plug-store-stock.md](plug-store-stock.md) §16.8 has its go-live order).
 - **Checks after A:** admin screens 58 of 58 (phone, small phone, tablet, desktop; `playwright.plugadmin.config.ts`), admin server 108 of 108, Partners server 1,105 of 1,105, holds 66 of 66, results 118 of 118, Roam Plug's phone screens and the Partners app all pass. The phone app holds no Admin files.
 - **Checks after B:** all admin screens 88 of 88 (30 of them new), People, Wanted, Health and Holds server 196 of 196 (`scripts/plug-admin-people-checks.mjs`), admin server 108, Partners server 1,105, holds 66, results 118, six database tests, Roam Plug's holds and shops screens 98: all pass. Scenarios 4, 6, 7, 8, 16, 17 and 24 done for B. Can't be tried on the test copy: a real password email (it sends none; the link itself is tested).
 - **Checks after C:** Messages and Settings screens 20 of 20 (phone and desktop), their server 238 of 238 (`scripts/plug-admin-messages-checks.mjs`), 50,000 people in 250 groups in 10 seconds with one alert each. Rerun after C: admin 108, people 197, Partners server 1,105, holds 66, results 118, all database tests, Partners app 502, Roam Plug's screens 305. Can't be tried on the test copy: a real email or phone alert (it has no keys for them); the sender is covered by unit tests.
@@ -150,7 +150,7 @@ New calls live in the `explorer` function, under `/plug-admin/*`. The business c
 - **Switches:** Explore: none (looking is never refused) · Map it: new places, services on a place · Fuel: fills · Garage: vehicle, odometer, service · Papers: papers and their reminders · Parts: asks · Go: fare reports, suggested routes. Never behind a switch: name, consent, alert settings, saved items, place reports, taking back, deleting, download, delete my account.
 - **The Log has its own query:** `partners.admin_action`, and `platform.admin_audit_log` where the product is `plug`. Nothing from another app.
 - **Checking a shop** still puts it on the map when it's approved, as today. The writing moves into one function in `places`, with the same checks as Dominion's, so a place is only ever written one way.
-- Dominion's `/admin/scan-limit` calls stay until its button is gone from live, then go in the second round.
+- Dominion's `/admin/scan-limit` calls are gone (second round, 27 Dec).
 - `partners.roamplug.app/admin` sends people to `roamplug.app/admin`. A store signed in there goes to its own Home.
 
 ## 9. Screens
@@ -274,7 +274,7 @@ P = phone, D = desktop, A = server checks. All on the test copy.
 | 8 | Review, all scenarios, live on the owner's word | Claude |
 
 **Go-live, first round (only adds):** the privacy page, the migration, `explorer`, `partners` and `platform-catalog`, Roam Plug's web, then Partners (the redirect) and Dominion (no scan limit).
-**Second round, once all of those have been live for a week:** remove the old scan-limit and switch calls, and `plug.tolls`.
+**Second round, done 27 Dec at the owner's word (no real users yet):** the old scan-limit and switch calls and `plug.tolls` are removed. `plug.explore` does nothing either, but older phone apps ask for it, so it stays until the next phone release. `explorer.flag_allowlist` still lets one account past the switches; nothing writes to it any more.
 
 ## 13. Biggest risks
 

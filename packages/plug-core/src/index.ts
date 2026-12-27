@@ -274,7 +274,6 @@ export const PLUG_FLAGS = [
   'plug.garage',
   'plug.parts',
   'plug.map_it',
-  'plug.tolls',
   'plug.documents',
   'plug.go',
 ] as const;
