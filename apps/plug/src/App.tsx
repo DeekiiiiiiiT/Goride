@@ -23,6 +23,7 @@ import { VehicleScreen } from './app/Vehicle';
 import { PlaceScreen } from './app/Place';
 import { FindTownScreen, GoScreen, RouteScreen, WaysScreen } from './app/Go';
 import { HelpNearScreen, HelpScreen as SosScreen } from './app/Help';
+import { HoldScreen, MyHoldsScreen } from './app/Holds';
 import { AfterSignIn, AppShell } from './app/Shell';
 import { begin } from './app/store';
 
@@ -108,6 +109,8 @@ export default function App() {
             <Route path="/sos/:kind" element={<HelpNearScreen />} />
             <Route path="/me" element={<MeScreen />} />
             <Route path="/saved" element={<SavedScreen />} />
+            <Route path="/me/holds" element={<MyHoldsScreen />} />
+            <Route path="/me/holds/:id" element={<HoldScreen />} />
             <Route path="/me/reports" element={<ReportsScreen />} />
             <Route path="/me/alerts" element={<AlertsScreen />} />
             <Route path="/me/alert-settings" element={<AlertSettingsScreen />} />

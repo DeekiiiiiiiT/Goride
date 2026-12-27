@@ -48,10 +48,10 @@ export type Sale = { id: string; at: string; /** Only when it was made offline. 
 /** What Roam Plug brought one shop in a week, and what nobody had. */
 export type RefusedPhoto = { photoId: string; small: string; why: string | null; /** Neither for the shop front's photo. */ itemId: string | null; name: string | null };
 export type Wanted = { key: string; name: string; number: string | null; maker: string | null; make: string | null; model: string | null; count: number; have: boolean };
-export type PlugResults = { shopId: string; plug: ShopPlug; /** Its page in Roam Plug, only while customers can open it. */ place: string | null; open: boolean; from: string; to: string; counts: Record<'look' | 'call' | 'whatsapp' | 'directions', number>; waiting: number; refused: RefusedPhoto[]; wanted: Wanted[] };
+export type PlugResults = { shopId: string; plug: ShopPlug; /** Its page in Roam Plug, only while customers can open it. */ place: string | null; open: boolean; from: string; to: string; counts: Record<'look' | 'call' | 'whatsapp' | 'directions', number>; waiting: number; refused: RefusedPhoto[]; wanted: Wanted[]; /** How this week's asks to hold went. */ asks?: { asked: number; yes: number; missed: number } };
 export type Hours = Record<string, [string, string] | null>;
 /** On Roam Plug. `shownAs`: what customers still see while a change waits. */
-export type ShopPlug = { on: boolean; whatsapp: string | null; state: 'showing' | 'waiting' | 'no' | 'no_pin' | 'off' | 'paused'; why: string | null; shownAs: string | null };
+export type ShopPlug = { on: boolean; /** Can customers ask to hold a part. `offAt`: it turned itself off after 3 without an answer. `hours`: false when the shop has none, so nobody can ask. */ asks?: { on: boolean; offAt: string | null; hours: boolean }; whatsapp: string | null; state: 'showing' | 'waiting' | 'no' | 'no_pin' | 'off' | 'paused'; why: string | null; shownAs: string | null };
 export type Shop = ShopRef & { plug?: ShopPlug; /** The shop front's photo. */ front?: Photo | null; address: string; phone: string; hours: Hours; lat: number | null; lng: number | null; items?: number };
 export type Business = { id: string; name: string; phone: string; email: string; parish: string; status: BusinessStatus; statusReason: string | null; people: { userId: string; name: string }[] };
 export type Member = { id: string; name: string; email: string; role: Role; isMe: boolean };
@@ -66,7 +66,9 @@ export type Unsold = { itemId: string; name: string; brand: string | null; shopI
 export type NotSelling = { items: Unsold[]; next: { afterKey: string; afterId: string } | null; totals: { items: number; tiedUp: number | null; noCostItems: number }; inStock: boolean };
 export type Counts = { itemId: string; onHand: number; faulty: number; held: number };
 /** Kept aside for a customer. One that ran out is here for a day more. */
-export type Hold = { id: string; itemId: string; name: string; photo?: Picture | null; brand: string | null; partNumber: string | null; shopId: string; qty: number; price: number | null; customer: string; phone: string | null; until: string; ranOut: boolean; at: string; who: string; /** The part's own counts now. */ onHand: number; held: number };
+export type Hold = { id: string; itemId: string; name: string; photo?: Picture | null; brand: string | null; partNumber: string | null; shopId: string; qty: number; price: number | null; customer: string; phone: string | null; until: string; ranOut: boolean; at: string; who: string; /** The part's own counts now. */ onHand: number; held: number; /** From a customer on Roam Plug: they're told when it changes or is let go. */ asked?: boolean };
+/** A customer on Roam Plug asking for a hold. It ends by itself at `answerBy`. */
+export type HoldAsk = { id: string; itemId: string; name: string; photo?: Picture | null; brand: string | null; partNumber: string | null; shopId: string; qty: number; /** When they asked, and now. */ price: number | null; priceNow: number | null; customer: string; phone: string; day: string; tomorrow: boolean; answerBy: string; at: string; free: number };
 export type RunningCount = { id: string; startedAt: string; startedBy: string; parts: number; counted: number };
 /** `different` only for owners and managers. */
 export type EarlierCount = { id: string; status: 'finished' | 'thrown_away'; startedAt: string; startedBy: string; endedAt: string; endedBy: string; counted: number; different?: number };

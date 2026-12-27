@@ -1,0 +1,16 @@
+import { count, dayOf, isoDay, addDays } from './format';
+import type { HoldAsk } from './types';
+
+/** A customer on Roam Plug asking the shop to hold a part (docs/plans/plug-store-stock.md §16). */
+export const ANSWER_MINUTES = 30;
+export const minutesLeft = (a: Pick<HoldAsk, 'answerBy'>, now: number) => Math.max(0, Math.ceil((Date.parse(a.answerBy) - now) / 60000));
+/** The clock decides: one whose 30 minutes are up is gone, before the server is asked again. */
+export const stillAsking = (all: HoldAsk[] | undefined, now: number) => (all ?? []).filter((a) => Date.parse(a.answerBy) > now);
+export const comingWords = (a: Pick<HoldAsk, 'day'>, today = isoDay()) => (a.day <= today ? 'today' : a.day === addDays(today, 1) ? 'tomorrow' : dayOf(a.day));
+export const priceMoved = (a: Pick<HoldAsk, 'price' | 'priceNow'>) => a.price !== a.priceNow;
+export const tooFew = (a: Pick<HoldAsk, 'free' | 'qty'>) => a.free < a.qty;
+export const REASONS = [['sold', 'shopping_cart', 'Just sold'], ['not_enough', 'inventory_2', 'Not that many'], ['cant_hold', 'bookmark_remove', "Can't hold it"], ['not_sure', 'help', "Not sure it's the right part"]] as const;
+/** 876 555 0142, to read out or dial. Anything else stays as typed. */
+export const niceNumber = (v: string) => { const m = /^\+?1?(\d{3})(\d{3})(\d{4})$/.exec(v.replace(/[\s().-]/g, '')); return m ? `${m[1]} ${m[2]} ${m[3]}` : v; };
+/** What the customer gets on WhatsApp. No name in it: a link is an address too. */
+export const askText = (a: Pick<HoldAsk, 'qty' | 'name' | 'brand'>, business: string) => `Hi, this is ${business}. You asked us to hold ${count(a.qty)} × ${[a.name, a.brand].filter(Boolean).join(', ').replace(/\s+/g, ' ')}.`;

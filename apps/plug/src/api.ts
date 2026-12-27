@@ -50,11 +50,11 @@ export function releasePlugCalls() {
   releaseJoin = () => {};
 }
 
-export async function plugSend<T>(path: string, method: string, payload?: unknown, waitForJoin = true): Promise<T> {
+export async function plugSend<T>(path: string, method: string, payload?: unknown, waitForJoin = true, /** The same request sent again has the same key, so it's done once. */ key?: string): Promise<T> {
   if (waitForJoin) await joinGate;
   const response = await fetch(`${explorer}${path}`, {
     method,
-    headers: supabaseAnonFunctionHeaders(await authHeaders()),
+    headers: supabaseAnonFunctionHeaders({ ...(await authHeaders()), ...(key ? { 'Idempotency-Key': key } : {}) }),
     body: payload === undefined ? undefined : JSON.stringify(payload),
   });
   return plugAnswer<T>(response);

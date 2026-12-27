@@ -1,13 +1,14 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useActions } from '../lib/actions';
+import { api } from '../lib/api';
 import { usePhone } from '../lib/device';
 import { count, plural, span } from '../lib/format';
 import { usePlugResults } from '../lib/queries';
-import { useBusiness } from '../lib/session';
+import { useBusiness, useSave } from '../lib/session';
 import type { PlugResults, Wanted } from '../lib/types';
 import { Page } from '../shell/frame';
-import { Badge, Button, cx, Icon, Notice, PartTile, Tip } from '../ui/kit';
+import { Badge, Button, cx, Icon, IconTile, Notice, PartTile, Switch, Tip } from '../ui/kit';
 import { Menu, Sheet, useToast } from '../ui/overlay';
 import { LoadFailed, Loading, StateCard } from '../ui/states';
 
@@ -40,6 +41,7 @@ export function RoamPlug() {
             <NotShowing r={r} />
             {phone ? <div className="-mb-1 flex min-h-6">{dates}</div> : null}
             <Numbers r={r} />
+            <HoldAsks r={r} last={last} />
             {!last && r.place && !Object.values(r.counts).some(Boolean) ? <ShareShop place={r.place} name={now.name} /> : null}
             {r.refused.length ? <Refused r={r} last={last} /> : null}
             {r.waiting ? <p className="flex items-center gap-2 text-[14px] text-muted"><Icon name="schedule" size={18} />{plural(r.waiting, 'photo')} waiting for Roam's check</p> : null}
@@ -58,6 +60,25 @@ function NotShowing({ r }: { r: PlugResults }) {
 function Numbers({ r }: { r: PlugResults }) {
   return <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">{CARDS.map(([k, icon, label]) => { const n = r.counts[k]; return (
     <section key={k} aria-label={label} className="card flex min-w-0 flex-col gap-1 p-4 md:gap-3 md:p-6"><Icon name={icon} size={24} className={n ? 'text-primary' : 'text-muted'} /><span><span className={cx('num block text-[26px] font-bold leading-9', !n && 'text-muted')}>{count(n)}</span><span className="block text-[13px] text-muted md:text-[14px]">{label}</span></span></section>); })}</div>;
+}
+/** Customers asking the shop to hold a part: on or off, and how it went. Plan §16.6. */
+function HoldAsks({ r, last }: { r: PlugResults; last: boolean }) {
+  const { isOwner, canSave, path } = useBusiness(); const nav = useNavigate(); const toast = useToast(); const set = r.plug.asks; const n = r.asks ?? { asked: 0, yes: 0, missed: 0 };
+  // As they set it, until the server's own answer is here.
+  const [want, setWant] = useState<boolean | null>(null); useEffect(() => setWant(null), [set?.on]);
+  const save = useSave<boolean>((asksOn, key) => api(path(`/shops/${r.shopId}/plug`), { method: 'PUT', key, body: { asksOn } }), (_r, on) => toast(on ? 'Customers can ask again' : "Customers can't ask now"));
+  useEffect(() => { if (save.error) { setWant(null); toast(save.error.message, true); } }, [save.error]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!set) return null;
+  const on = want ?? set.on; const live = r.open && !last;
+  if (!live && !n.asked) return null;
+  const stops = [['Asked', n.asked, ''], ['Said yes', n.yes, n.yes ? 'text-success' : ''], ['Not answered', n.missed, n.missed ? 'text-warning' : '']] as const;
+  return (
+    <section aria-label="Asks to hold" className="card card-hero flex flex-col gap-4 p-4 md:p-6 lg:flex-row lg:items-center lg:gap-8">
+      <div className="flex min-h-12 items-center gap-3 lg:w-[380px] lg:shrink-0"><IconTile name="bookmark" /><h2 className="min-w-0 flex-1 !text-[17px]">{live ? 'Customers can ask to hold' : 'Asks to hold'}</h2>{live ? isOwner ? <Switch label="Customers can ask to hold" on={on} disabled={!canSave || save.busy} onChange={(v) => { setWant(v); void save.run(v); }} /> : <Badge look={set.on ? 'ok' : 'plain'}>{set.on ? 'On' : 'Off'}</Badge> : null}</div>
+      {live && !set.on && set.offAt ? <Notice icon="hourglass_top">It turned off by itself: 3 in a row got no answer.</Notice> : live && set.on && !set.hours ? <Notice icon="schedule" action={<Button onClick={() => nav(`/shops/${r.shopId}`)}>Open shop</Button>}>Add your opening hours, so customers can ask.</Notice> : null}
+      <dl className="relative grid flex-1 grid-cols-3 text-center"><span aria-hidden="true" className="absolute left-[16.6%] right-[16.6%] top-[7px] h-px bg-primary/60" />{stops.map(([label, value, tone]) => <div key={label} className="relative flex flex-col items-center"><span aria-hidden="true" className="mb-2 h-3.5 w-3.5 rounded-full border-2 border-primary bg-canvas" /><dd className={cx('num order-2 text-[24px] font-bold leading-8', tone || (!value && 'text-muted'))}>{count(value)}</dd><dt className="order-3 text-[13px] text-muted">{label}</dt></div>)}</dl>
+    </section>
+  );
 }
 function ShareShop({ place, name }: { place: string; name: string }) {
   const toast = useToast(); const url = `https://roamplug.app/#/places/${encodeURIComponent(place)}`;

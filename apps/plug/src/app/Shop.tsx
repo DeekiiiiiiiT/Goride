@@ -1,13 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { publicGet } from '../api';
+import { useAuth } from '../auth';
 import { countShop } from '../live/count';
+import { fromWords } from '../live/holds';
 import { photoUrl } from '../live/photo';
 import { PhotoView, usePhotoView } from '../live/PhotoView';
 import { carQuery, changedLabel, conditionLabel, makerLine, typeLabel, useAsk, type Shop, type StockRow } from '../live/stock';
 import { useStockPages, type StockPage } from '../live/stockPages';
 import { useCar } from '../live/useCar';
 import { farLabel, metresTo, money, openLine, telLink, whatsappLink, type Pack } from './country';
+import { AskSheet, askDraft, keepDraft, newDraft } from './Holds';
 import { lookOf } from './kinds';
 import { MiniMap } from './map';
 import { PartPic } from './PartRow';
@@ -18,7 +21,7 @@ import { useSaved } from './saved';
 import type { Spot } from './spots';
 import { useRoad } from './store';
 
-function Part({ row, pack, onPhotos }: { row: StockRow; pack: Pack | null; onPhotos: (row: StockRow) => void }) {
+function Part({ row, pack, onPhotos, onAsk }: { row: StockRow; pack: Pack | null; onPhotos: (row: StockRow) => void; /** The shop can be asked to hold it now. */ onAsk?: (row: StockRow) => void }) {
   const navigate = useNavigate();
   const words = <><span className="rp-name">{row.name}</span><span className="rp-sub">{makerLine(row)}</span><span className="rp-sub"><span className="rp-chip">{conditionLabel(row)}</span>{typeLabel(row) ? <span className="rp-chip">{typeLabel(row)}</span> : null}</span></>;
   return (
@@ -27,6 +30,7 @@ function Part({ row, pack, onPhotos }: { row: StockRow; pack: Pack | null; onPho
       {/* A part Roam knows opens its own page. */}
       {row.partId ? <button type="button" className="mid" onClick={() => navigate(`/parts/${row.partId}`)}>{words}</button> : <div className="mid">{words}</div>}
       {row.price == null ? <span className="price ask">Ask for the price</span> : <span className="price">{money(row.price, pack)}</span>}
+      {onAsk ? <Btn kind="second small" label={`Ask to hold ${row.name}`} onClick={() => onAsk(row)}>Ask to hold</Btn> : null}
     </article>
   );
 }
@@ -38,14 +42,21 @@ export function ShopPage({ spot, pack }: { spot: Spot; pack: Pack | null }) {
   const item = params.get('item'); const [asked] = useState((params.get('q') || '').trim());
   const [text, setText] = useState(params.get('q') || ''); const [q, setQ] = useState(text.trim()); const [finding, setFinding] = useState(Boolean(asked));
   useEffect(() => { const t = window.setTimeout(() => setQ(text.trim()), 500); return () => window.clearTimeout(t); }, [text]);
-  const car = useCar(); const saved = useSaved('place', spot); const sheet = useSheet<'wrong'>(); const photos = usePhotoView();
+  const car = useCar(); const saved = useSaved('place', spot); const sheet = useSheet<'wrong' | 'hold'>(); const { signedIn, flagOn } = useAuth(); const photos = usePhotoView();
   const answer = useAsk<{ shop?: Shop }>(`/shops/${encodeURIComponent(id)}`); const query = carQuery(car);
   const path = car === undefined ? null : `/shops/${encodeURIComponent(id)}/parts?q=${encodeURIComponent(q)}${query ? `&${query}` : ''}`;
   const parts = useAsk<{ rows?: StockRow[]; next?: number | null }>(path);
   const { rows, next, more, busy } = useStockPages(path, parts.data, publicGet<StockPage>);
   const shop = answer.data?.shop; const here = Boolean(shop);
   useEffect(() => { if (here) countShop(id, 'look'); }, [here, id]);
+  // The sheet stays while the page behind it is loaded again.
+  const known = useRef(shop); if (shop) known.current = shop;
+  const stale = useRef(false);
+  useEffect(() => { if (sheet.open !== 'hold' && stale.current) { stale.current = false; answer.again(); parts.again(); } }, [sheet.open]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Back from signing in outside the app: the sheet they filled in opens again.
+  useEffect(() => { if (signedIn && flagOn('plug.parts') && !sheet.open && askDraft(id)?.back) sheet.show('hold'); }, [signedIn, id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (answer.status === 404 || (answer.data && !shop)) return <Gone shop />;
+  /* Parts can be switched off in Settings: then nobody can ask. */ const asks = flagOn('plug.parts') ? shop?.asks : null; const askFor = asks?.now ? (row: StockRow) => { keepDraft(newDraft(id, row)); sheet.show('hold'); } : undefined;
   // Opened from a part's row that has since been sold.
   const sold = Boolean(item && q && q === asked && parts.data && next == null && !rows.some((row) => row.id === item));
   const fits = rows.filter((row) => row.fits), rest = rows.filter((row) => !row.fits);
@@ -66,6 +77,7 @@ export function ShopPage({ spot, pack }: { spot: Spot; pack: Pack | null }) {
         {answer.error ? <Say alert icon="cloud_off" title={answer.error}><Btn kind="second" icon="refresh" onClick={answer.again}>Try again</Btn></Say> : !shop ? <Waiting rows={3} label="Loading the shop" tall={92} /> : (
           <>
             <p className="rp-line" style={{ padding: '0 0 12px', alignItems: 'center' }}><Icon name="call" /><span>Call before you drive</span></p>
+            {tab === 'stock' && asks && !asks.now && asks.from && rows.length ? <p className="rp-line" style={{ padding: '0 0 12px', alignItems: 'center' }}><Icon name="schedule" /><span>Ask to hold from {fromWords(asks.from, pack?.timeZone || 'UTC', Date.now())}</span></p> : null}
             {tab === 'about' ? (
               <section aria-label="Shop">
                 <div className={`rp-hero ${shop.photo ? 'photo' : ''}`}><Tile look={lookOf(spot.type)} />{shop.photo ? <img src={photoUrl(shop.photo.big)} alt={`The front of ${name}`} decoding="async" onError={(e) => { e.currentTarget.style.display = 'none'; }} /> : null}</div>
@@ -84,9 +96,9 @@ export function ShopPage({ spot, pack }: { spot: Spot; pack: Pack | null }) {
                 {finding ? <div style={{ display: 'flex' }}><SearchField label="Search this shop's parts" value={text} onChange={setText} onClose={clear} /></div> : null}
                 {sold ? <div role="status"><Say icon="remove_shopping_cart" title="Just sold out"><Btn kind="second" onClick={clear}>See what's in stock</Btn></Say></div> : null}
                 {fits.length ? <h2 className="rp-line" style={{ alignItems: 'center', padding: '4px 0' }}><Tile look={{ icon: 'automobile', tint: 'blue' }} size="s28" /><b>Fits your car</b><span style={{ marginLeft: 'auto', color: 'var(--app-muted)', font: '400 15px/1.3 var(--app-font-body)', letterSpacing: 0 }}>{car?.label}</span></h2> : null}
-                {fits.map((row) => <Part key={row.id} row={row} pack={pack} onPhotos={photos.open} />)}
+                {fits.map((row) => <Part key={row.id} row={row} pack={pack} onPhotos={photos.open} onAsk={askFor} />)}
                 {fits.length && rest.length ? <h2 style={{ fontSize: 17, margin: '20px 0 0' }}>Everything else</h2> : null}
-                {rest.map((row) => <Part key={row.id} row={row} pack={pack} onPhotos={photos.open} />)}
+                {rest.map((row) => <Part key={row.id} row={row} pack={pack} onPhotos={photos.open} onAsk={askFor} />)}
                 {next != null ? <Btn kind="second wide" busy={busy} onClick={() => { void more(); }}>{busy ? 'Loading…' : 'Show more'}</Btn> : null}
                 {parts.error && parts.status !== 404 ? <Say alert icon="cloud_off" title={parts.error}><Btn kind="second" icon="refresh" onClick={parts.again}>Try again</Btn></Say> : null}
                 {parts.data && !rows.length && !sold ? <Say icon="inventory_2" title={q ? 'Not in stock here' : 'Nothing listed right now'} /> : null}
@@ -97,6 +109,7 @@ export function ShopPage({ spot, pack }: { spot: Spot; pack: Pack | null }) {
         )}
       </Screen>
       {sheet.open === 'wrong' ? <Wrong spot={spot} pack={pack} onClose={sheet.close} /> : null}
+      {sheet.open === 'hold' && known.current ? <AskSheet shop={known.current} asks={known.current.asks || { now: false, tomorrow: false, from: null }} pack={pack} onClose={sheet.close} onStale={() => { stale.current = true; }} /> : null}
       {photos.row ? <PhotoView key={photos.row.id} row={photos.row} onClose={photos.close} /> : null}
     </>
   );

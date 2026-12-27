@@ -28,6 +28,7 @@ import { OfflineSales } from './screens/offlineSales';
 import { Uploads } from './screens/uploads';
 import { ActionHost } from './sheets/host';
 import { useActions } from './lib/actions';
+import { AskBar } from './shell/askBar';
 import { Page } from './shell/frame';
 import { Button } from './ui/kit';
 import { useDropToastAction } from './ui/overlay';
@@ -150,7 +151,7 @@ function BusinessApp() {
         <Route path="/staff" element={<StaffPage />} /><Route path="/sections" element={<SectionsPage />} /><Route path="/account" element={<AccountPage />} />
         <Route path="*" element={<Page title="Not found" hideTitle><StateCard icon="search" title="We couldn't find that page"><Button look="primary" onClick={() => nav('/')}>Go to Home</Button></StateCard></Page>} />
       </Routes>
-      <ActionHost /><CountSender />
+      <ActionHost /><CountSender /><AskBar />
     </div>
   );
 }

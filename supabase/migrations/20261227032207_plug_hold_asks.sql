@@ -267,7 +267,7 @@ create function partners.plug_my_holds(p_user uuid, p_ask uuid default null) ret
   select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'state', x.state, 'part', x.part, 'brand', x.brand, 'partId', x.part_master_id, 'itemId', x.stock_item_id, 'photo', partners.plug_photo(x.stock_item_id),
       'qty', x.qty, 'price', x.price, 'day', x.come_on, 'answerBy', case when x.state = 'waiting' then x.answer_by end, 'until', x.until, 'reason', x.reason, 'at', x.created_at,
       'name', x.customer, 'phone', x.customer_phone,
-      'shop', jsonb_build_object('place', x.place_id, 'name', x.shop, 'address', x.address, 'parish', x.parish, 'lat', x.lat, 'lng', x.lng, 'phone', x.shop_phone, 'whatsapp', x.whatsapp, 'hours', x.hours, 'timeZone', partners.tz(x.business_id)))
+      'shop', jsonb_build_object('place', x.place_id, 'name', x.shop, 'address', x.address, 'parish', x.parish, 'lat', x.lat, 'lng', x.lng, 'phone', x.shop_phone, 'whatsapp', x.whatsapp, 'hours', x.hours, 'timeZone', partners.tz(x.business_id), 'country', (select b.country from partners.business b where b.id = x.business_id)))
       order by x.state in ('waiting', 'held') desc, x.created_at desc, x.id), '[]')
   from (select a.id, a.business_id, a.stock_item_id, a.come_on, a.answer_by, a.reason, a.created_at, partners.ask_state(a, h) as state, i.name as part, i.brand, i.part_master_id,
       coalesce(h.qty, a.qty) as qty, case when h.id is not null then h.price_jmd else a.price_jmd end as price, h.until, coalesce(a.customer_name, h.customer_name) as customer, coalesce(a.customer_phone, h.customer_phone) as customer_phone,
@@ -494,7 +494,9 @@ CREATE OR REPLACE FUNCTION partners.list_holds(p_actor uuid, p_business uuid, p_
 AS $function$
 begin
   perform partners.read_role(p_actor, p_business);
-  return jsonb_build_object('asks', (select coalesce(jsonb_agg(jsonb_build_object('id', a.id, 'itemId', i.id, 'name', i.name, 'brand', i.brand, 'partNumber', i.part_number, 'photo', partners.item_picture(i.id, i.part_master_id),
+  -- askable: a customer could ask right now, so an open app looks often.
+  return jsonb_build_object('askable', exists (select 1 from partners.location l join partners.business b on b.id = l.business_id where l.business_id = p_business and b.status = 'approved' and l.status = 'open' and l.on_plug and l.place_id is not null and l.asks_on and (partners.ask_times(l) ->> 'now')::boolean),
+    'asks', (select coalesce(jsonb_agg(jsonb_build_object('id', a.id, 'itemId', i.id, 'name', i.name, 'brand', i.brand, 'partNumber', i.part_number, 'photo', partners.item_picture(i.id, i.part_master_id),
       'shopId', a.location_id, 'qty', a.qty, 'price', a.price_jmd, 'priceNow', i.price_jmd, 'customer', a.customer_name, 'phone', a.customer_phone, 'day', a.come_on, 'tomorrow', a.come_on > partners.today(p_business),
       'answerBy', a.answer_by, 'at', a.created_at, 'free', greatest(0, i.on_hand - partners.held_qty(i.id))) order by a.answer_by, a.id), '[]')
     from partners.hold_ask a join partners.stock_item i on i.id = a.stock_item_id

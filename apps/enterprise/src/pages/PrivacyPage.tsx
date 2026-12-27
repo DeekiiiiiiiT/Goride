@@ -131,7 +131,7 @@ export function PrivacyPage() {
               <p>
                 <strong>What we keep.</strong> Your name, email and phone number; your business, shops and
                 staff; the parts, prices, photos, sales and counts you enter; the name and phone number you
-                type when you hold a part for a customer; reports when the app fails. If you allow
+                type when you hold a part for a customer, or that a customer sends you from Roam Plug; reports when the app fails. If you allow
                 notifications, we also keep an address for your phone so we can send the morning alert. We
                 don&apos;t collect your contacts or card details. The Android app doesn&apos;t use your location.
                 On the website, we use it only if you tap <strong>Use my location</strong>, to put your shop on
@@ -192,6 +192,9 @@ export function PrivacyPage() {
               </p>
               <p>
                 <strong>Photos of your papers and odometer.</strong> To read them, we send the photo to a reading service, Google or OpenAI. We keep the details, never the picture.
+              </p>
+              <p>
+                <strong>Asking a shop to hold a part.</strong> When you ask a shop to hold a part, that shop gets the name and phone number you type, so it can answer and find your part. Roam staff can&apos;t see them in our tools. We erase them when the shop says no, when you cancel, when nobody answers, or when the hold is over, by the next night. We keep which part it was and how it ended for 90 days, so you can see it in My holds. If you leave the number on your phone, the app fills it in next time; signing out clears it.
               </p>
               <p>
                 <strong>What we count.</strong> When you look for a car part or open a parts shop, we count it

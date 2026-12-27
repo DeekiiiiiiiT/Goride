@@ -10,6 +10,7 @@ import { AddManySheet } from '../screens/labels';
 import { DownloadSheet } from './download';
 import { SwapsSheet } from './swaps';
 import { ChangeHoldSheet, HoldSheet, LetGoSheet, OpenHoldSheet } from './holds';
+import { HoldAskSheet, HoldNoSheet } from './holdAsks';
 import { SaleSheet, UndoSheet } from './moves';
 import { RefusedSheet } from '../screens/plug';
 import { AddFrontSheet, AddPhotoSheet, PhotosSheet } from './photos';
@@ -33,6 +34,8 @@ export function ActionHost() {
     case 'add-front': return <AddFrontSheet shop={a.shop} onClose={close} />;
     case 'add-photo': return <AddPhotoSheet item={a.item} back={a.back} onClose={close} />;
     case 'hold': return <HoldSheet item={a.item} onClose={close} />;
+    case 'hold-ask': return <HoldAskSheet key={a.id} id={a.id} onClose={close} />;
+    case 'hold-no': return <HoldNoSheet key={a.id} id={a.id} onClose={close} />;
     case 'hold-open': return <OpenHoldSheet id={a.id} onClose={close} />;
     case 'hold-edit': return <ChangeHoldSheet id={a.id} onClose={close} />;
     case 'let-go': return <LetGoSheet id={a.id} onClose={close} />;

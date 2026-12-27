@@ -4,6 +4,7 @@ import { useActions } from '../lib/actions';
 import { api } from '../lib/api';
 import { addDays, count, dayTime, isoDay, money } from '../lib/format';
 import { dayProblem, freeOf, holdText, isMissing, LAST_DAY, mostFrom, untilBody, untilText, untilWords, UNTILS, type Until } from '../lib/holds';
+import { niceNumber } from '../lib/holdAsks';
 import { useHolds, useItem } from '../lib/queries';
 import { orderLink, phoneNumber } from '../lib/reorder';
 import { useBusiness, useSave } from '../lib/session';
@@ -66,7 +67,7 @@ export function OpenHoldSheet({ id, onClose }: P & { id: string }) {
       footer={<>{h.ranOut ? <Button icon="bookmark" disabled={!canSave} onClick={() => open({ do: 'hold-edit', id: h.id })}>Hold again</Button> : null}<Button look="primary" icon="shopping_cart" disabled={!canSave || h.onHand === 0} onClick={() => open({ do: 'sell', item: h.itemId, hold: h.id })}>Sell</Button></>}>
       <Link to={`/stock/${h.itemId}`} replace className="card flex items-center gap-3 p-3 hover:border-primary"><PartTile name={h.name} photo={h.photo} /><span className="min-w-0 flex-1"><span className="block font-semibold">{h.name}</span><span className="block text-[13px] text-muted">{[h.brand, openShops.length > 1 ? shopName(h.shopId) : null].filter(Boolean).join(' · ')}</span></span><Icon name="chevron_right" className="text-muted" /></Link>
       {isMissing(h) ? <Notice look="out">Only {count(h.onHand)} in stock, and {count(h.held)} {h.held === 1 ? 'is' : 'are'} held.</Notice> : null}
-      <dl><Row label="How many"><span className="num">{count(h.qty)}</span></Row><Row label="Price each"><span className="num">{money(h.price)}</span></Row><Row label={h.ranOut ? 'Ran out' : 'Until'}>{untilText(h)}</Row><Row label="Phone"><span className="num">{h.phone ?? '—'}</span></Row><Row label="Held by">{h.who} · {dayTime(h.at)}</Row></dl>
+      <dl><Row label="How many"><span className="num">{count(h.qty)}</span></Row><Row label="Price each"><span className="num">{money(h.price)}</span></Row><Row label={h.ranOut ? 'Ran out' : 'Until'}>{untilText(h)}</Row><Row label="Phone"><span className="num">{h.phone ? niceNumber(h.phone) : '—'}</span></Row>{h.asked ? <Row label="From">Roam Plug</Row> : null}<Row label="Held by">{h.who} · {dayTime(h.at)}</Row></dl>
       {to ? <div className="flex gap-3 *:flex-1"><a href={`tel:+${to}`} className="btn btn-secondary"><Icon name="call" /><span>Call</span></a><a href={orderLink(holdText(h, business.name), h.phone)} target="_blank" rel="noopener noreferrer" className="btn btn-secondary"><Icon name="chat" /><span>WhatsApp</span></a></div> : null}
     </Sheet>
   );
@@ -81,7 +82,7 @@ export function LetGoSheet({ id, onClose }: P & { id: string }) {
   if (!h) return list.data && !save.busy ? <Ended onClose={onClose} /> : <Sheet {...TITLE} onClose={onClose}>{list.isError ? <LoadFailed what="this hold" error={list.error} retry={() => void list.refetch()} /> : <Loading rows={1} />}</Sheet>;
   return (
     <Sheet title="Let it go?" icon="bookmark_remove" danger onClose={onClose} onSubmit={() => canSave && void save.run()} footer={<><Button onClick={onClose}>Cancel</Button><Button look="danger" type="submit" busy={save.busy} disabled={!canSave}>Let it go</Button></>}>
-      <p>{h.ranOut ? '' : `${count(h.qty)} ${h.name} can be sold to anyone again. `}{h.customer}'s details are erased.</p>
+      <p>{h.ranOut ? '' : `${count(h.qty)} ${h.name} can be sold to anyone again. `}{h.customer}'s details are erased{h.asked && !h.ranOut ? ', and they are told' : ''}.</p>
       {save.error ? <Notice look="out">{save.error.message}</Notice> : null}
     </Sheet>
   );

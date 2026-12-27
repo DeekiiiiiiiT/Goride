@@ -11,6 +11,8 @@ What goes on https://roamenterprise.co/privacy once the owner says yes. The page
 
 **Photos of your papers and odometer.** To read them, we send the photo to a reading service, Google or OpenAI. We keep the details, never the picture.
 
+**Asking a shop to hold a part.** When you ask a shop to hold a part, that shop gets the name and phone number you type, so it can answer and find your part. Roam staff can't see them in our tools. We erase them when the shop says no, when you cancel, when nobody answers, or when the hold is over, by the next night. We keep which part it was and how it ended for 90 days, so you can see it in My holds. If you leave the number on your phone, the app fills it in next time; signing out clears it.
+
 **What we count.** When you look for a car part or open a parts shop, we count it without your name, as section 5 says.
 
 **Why.** To run the app for you, and to keep its places and fares right. We don't sell your information or use it for ads.
