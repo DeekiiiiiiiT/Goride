@@ -77,6 +77,17 @@ try {
   await save(sha(), [L('2025-03-20', -210.5, `CINEMA ${tag}`)]);
   check('and the next one is never saved', localSql(`select count(*) from fleet.statement_lines where description like ${q(`CINEMA ${tag}%`)}`) === '0');
 
+  // Bringing back still finishes when the old mark cannot be removed: the payment is already saved by then.
+  const paint = sha();
+  const paintLines = [L('2025-03-14', -640.5, `PAINT ${tag}`)];
+  await save(paint, paintLines);
+  lines = await list();
+  await call('POST', `${BC}/lines/${id('PAINT')}/ignore`, {});
+  localSql(`create or replace function pg_temp_keep_check() returns trigger language plpgsql as $f$ begin raise exception 'check: mark stays'; end $f$; create trigger keep_check before delete on fleet.statement_left_out for each row when (old.account_id = ${q(accountId)}) execute function pg_temp_keep_check()`);
+  const stuck = await save(paint, paintLines, { includeLeftOut: true });
+  localSql(`drop trigger keep_check on fleet.statement_left_out; drop function pg_temp_keep_check()`);
+  check('Bring back finishes even when the old mark cannot be removed', stuck.status === 200 && (await list()).filter((l) => l.description.includes('PAINT')).length === 1, stuck.j);
+
   // A payment that is linked cannot be removed.
   lines = await list();
   localSql(`update fleet.statement_lines set status='linked', link_type='toll_topup', link_id=${q(randomUUID())} where id=${q(id('BRAKE'))}`);
@@ -100,6 +111,7 @@ try {
   check('signed-in people cannot call the database part directly', localSql(`select has_function_privilege('authenticated','public.svc_bank_leave_out(uuid,uuid[])','execute') or has_table_privilege('authenticated','public.fleet_statement_left_out','select') or has_table_privilege('anon','fleet.statement_left_out','select')`) === 'f');
   if (rec.j.docId) await call('POST', `/fleet-ops/expense-hub/documents/${rec.j.docId}/void`, { reason: 'check clean-up' });
 } finally {
+  localSql(`drop trigger if exists keep_check on fleet.statement_left_out; drop function if exists pg_temp_keep_check()`);
   localSql(flagWas ? `update public.kv_store_37f42386 set value=${q(flagWas)}::jsonb where ${FLAG}` : `delete from public.kv_store_37f42386 where ${FLAG}`);
   localSql(`delete from fleet.statement_uploads where account_id=${q(accountId)}; delete from fleet.statement_rules where match_words like ${q(`%${tag}%`)}; delete from fleet.money_accounts where id=${q(accountId)}`);
 }

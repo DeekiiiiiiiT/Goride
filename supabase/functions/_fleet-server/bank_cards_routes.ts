@@ -918,7 +918,8 @@ export function registerBankCardsRoutes(app: Hono) {
     const back = keep.filter((l) => leftBefore.has(l.mark)).map((l) => l.mark);
     for (let i = 0; i < back.length; i += 200) {
       const { error } = await fleet().from("fleet_statement_left_out").delete().eq("organization_id", orgId).eq("account_id", accountId).in("mark", back.slice(i, i + 200));
-      if (error) throw new Error(`left out: ${error.message}`);
+      // The payment is saved: a mark left behind does no harm, so the rest still has to run.
+      if (error) console.error(`[bank-cards] left-out mark not removed: ${error.message}`);
     }
     // The other side of a paired card payment becomes a transfer too.
     for (const row of rows) {
