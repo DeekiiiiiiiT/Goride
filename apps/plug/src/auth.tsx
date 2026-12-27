@@ -22,6 +22,8 @@ type AuthValue = {
   signedIn: boolean;
   joined: boolean;
   displayName: string | null;
+  /** Why Roam stopped this account, in words. They can look, not save or send. */
+  suspended: string | null;
   setDisplayName: (name: string) => void;
   joinError: string | null;
   cutOff: CutOff | null;
@@ -50,6 +52,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [joined, setJoined] = useState(false);
   const [displayName, setDisplayName] = useState<string | null>(null);
+  const [suspended, setSuspended] = useState<string | null>(null);
   const [joinError, setJoinError] = useState<string | null>(null);
   const [cutOff, setCutOff] = useState<CutOff | null>(null);
   const [retrying, setRetrying] = useState(false);
@@ -99,6 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setRetrying(false);
       setJoined(false);
       setDisplayName(null);
+      setSuspended(null);
       setJoinError(null);
       releasePlugCalls();
       return;
@@ -122,11 +126,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       releasePlugCalls();
     };
     const slow = window.setTimeout(() => cut(whyCut()), 15_000);
-    void plugSend<{ displayName?: string | null }>('/join', 'POST', {}, false)
+    void plugSend<{ displayName?: string | null; suspended?: string | null }>('/join', 'POST', {}, false)
       .then((body) => {
         if (cancelled) return;
         const name = typeof body.displayName === 'string' ? body.displayName.trim() : '';
         setDisplayName(name || null);
+        setSuspended(body.suspended || null);
         setJoined(true);
         open();
       })
@@ -188,6 +193,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signedIn: Boolean(session),
     joined,
     displayName,
+    suspended,
     setDisplayName,
     joinError,
     cutOff,
@@ -242,7 +248,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { error } = await supabasePlugApp.auth.updateUser({ password });
       if (error) throw error;
     },
-  }), [flags, flagsLoaded, session, ready, joined, displayName, joinError, cutOff, retrying, retry, opened]);
+  }), [flags, flagsLoaded, session, ready, joined, displayName, suspended, joinError, cutOff, retrying, retry, opened]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

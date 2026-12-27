@@ -32,6 +32,8 @@ async function auth(path: string, body: unknown, token = ANON) {
   const r = await fetch(`${TESTCOPY_API}/auth/v1/${path}`, { method: "POST", headers: { apikey: token === SERVICE ? SERVICE : ANON, Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const j = await r.json(); if (!r.ok) throw new Error(`${path}: ${r.status} ${JSON.stringify(j)}`); return j;
 }
+/** What the link in a "choose a new password" email holds. */
+export const resetToken = async (email: string): Promise<string> => (await auth("admin/generate_link", { type: "recovery", email }, SERVICE)).hashed_token;
 export type Person = { id: string; name: string; email: string; password: string; session: any };
 export async function person(name: string): Promise<Person> {
   const email = `ui-${randomUUID().slice(0, 10)}@local.test`, password = `Aa1${randomUUID()}`;

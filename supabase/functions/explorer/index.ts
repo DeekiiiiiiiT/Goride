@@ -37,6 +37,7 @@ import { NOT_YOURS, ownVehicle, removeVehicle, splitVehicles } from "./garage_ve
 import { isId, registerMyVehicle, type Tell, tellService } from "./my_vehicle.ts";
 import { registerMyAccount } from "./my_account.ts";
 import { registerHolds } from "./holds.ts";
+import { refuseSuspended, suspendedWhy } from "./suspended.ts";
 import { registerPlugAdmin } from "./plug_admin.ts";
 import { pushToPlug } from "../_shared/plugPush.ts";
 import { plugReader } from "./vehicle_papers.ts";
@@ -63,6 +64,12 @@ import {
 
 const app = new Hono().basePath("/explorer");
 app.use("*", cors());
+app.use("*", refuseSuspended(admin));
+app.use("/jobs/daily-alerts", async (c, next) => {
+  await next();
+  // How it went, for Roam Plug Admin's Health page. A refused call says nothing.
+  if (c.res.status === 200 || c.res.status >= 500) await admin().schema("partners").rpc("job_note", { p_job: "plug-daily-alerts", p_ok: c.res.status === 200 });
+});
 
 function admin(): SupabaseClient {
   const url = Deno.env.get("SUPABASE_URL");
@@ -169,9 +176,10 @@ async function careFor(sb: SupabaseClient, userId: string, vehicleId: string, li
 /** One alert, in the app and on the phone, unless the person turned that kind off. */
 const notifyPlugUser: Tell = async (sb, userId, title, body, about) => {
   const wanted = `alert_${about.kind}`;
-  const { data: who, error: whoError } = await sb.schema("explorer").from("profile").select(wanted).eq("user_id", userId).maybeSingle();
+  const { data: who, error: whoError } = await sb.schema("explorer").from("profile").select(`${wanted},suspended_at`).eq("user_id", userId).maybeSingle();
   if (whoError) throw whoError;
-  if (!who || (!about.asked && (who as unknown as Record<string, boolean>)[wanted] === false)) return;
+  if (!who || (who as unknown as { suspended_at: string | null }).suspended_at) return;
+  if ((!about.asked && (who as unknown as Record<string, boolean>)[wanted] === false)) return;
   const { error: keepError } = await sb.schema("explorer").from("notification").insert({ user_id: userId, title, body, kind: about.kind, link: about.link });
   if (keepError) throw keepError;
   await pushToPlug(sb, userId, { title, body, link: about.link });
@@ -213,7 +221,7 @@ app.post("/join", async (c) => {
     if (!mayJoinPlug(roleOf(user))) return c.json({ error: PLUG_REFUSAL }, 403);
     const sb = admin();
     const displayName = await ensureProfile(sb, user);
-    return c.json({ ok: true, displayName });
+    return c.json({ ok: true, displayName, suspended: await suspendedWhy(sb, user.id) });
   } catch (err) {
     return c.json({ error: err instanceof Error ? err.message : "Could not open Roam Plug" }, 400);
   }
@@ -729,7 +737,7 @@ registerMyVehicle(app, {
 });
 registerMyAccount(app, { admin, who: requireExplorer, takeBackPin });
 registerHolds(app, { admin, who: requireExplorer, allowed: allow, hit: hitLimit, profile: ensureProfile });
-registerPlugAdmin(app, { admin, who: userFrom, sendMail, appUrl: Deno.env.get("PLUG_ADMIN_URL")?.trim() });
+registerPlugAdmin(app, { admin, who: userFrom, sendMail, appUrl: Deno.env.get("PLUG_ADMIN_URL")?.trim(), plugUrl: Deno.env.get("PLUG_APP_URL")?.trim() });
 
 app.get("/me/export", async (c) => {
   try {
@@ -740,6 +748,7 @@ app.get("/me/export", async (c) => {
     for (const table of tables) {
       const { data } = await sb.schema("explorer").from(table).select("*").eq(table === "profile" ? "user_id" : "user_id", user.id);
       dump[table] = data || [];
+      if (table === "profile") for (const row of (data || []) as Record<string, unknown>[]) delete row.suspended_by; // who at Roam did it isn't theirs to have
     }
     const { data: holds, error: holdsError } = await sb.schema("partners").rpc("plug_my_holds", { p_user: user.id });
     if (holdsError) throw new Error("Could not export");

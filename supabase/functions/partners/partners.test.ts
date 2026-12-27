@@ -209,7 +209,8 @@ Deno.test("the morning job: only the timer, each result told to the database, un
   const yes = setup({ take_morning_emails: { emails, held: 2 } }, {}, ["sent", "refused", "unknown"]);
   const r = await yes.req("POST", "/jobs/morning-email", {}, { "X-Fleet-Cron-Secret": "timer", Authorization: "" });
   assertEquals([r.status, await r.json()], [200, { sent: 1, refused: 1, unknown: 1, held: 2 }]);
-  assertEquals(yes.calls.map((c) => [c.fn, c.args.p_id, c.args.p_sent]), [["take_morning_emails", undefined, undefined], ["finish_morning_email", "e1", true], ["finish_morning_email", "e2", false]]);
+  assertEquals(yes.calls.filter((c) => c.fn !== "job_note").map((c) => [c.fn, c.args.p_id, c.args.p_sent]), [["take_morning_emails", undefined, undefined], ["finish_morning_email", "e1", true], ["finish_morning_email", "e2", false]]);
+  assertEquals(yes.calls.at(-1), { fn: "job_note", args: { p_job: "partners-morning-email", p_ok: true } });
   assertEquals(yes.mails.map((m) => m.once), ["partners-morning-e1", "partners-morning-e2", "partners-morning-e3"]);
 });
 
@@ -499,7 +500,7 @@ Deno.test("the closing job: only the timer, each result told to the database, un
   const yes = setup({ take_closing_notices: notices }, {}, ["sent", "refused", "unknown"]);
   const r = await yes.req("POST", "/jobs/closing-notice", {}, { "X-Fleet-Cron-Secret": "timer", Authorization: "" });
   assertEquals([r.status, await r.json()], [200, { sent: 1, refused: 1, unknown: 1 }]);
-  assertEquals(yes.calls.map((c) => [c.fn, c.args.p_id, c.args.p_sent]), [["take_closing_notices", undefined, undefined], ["finish_closing_notice", "n1", true], ["finish_closing_notice", "n2", false]]);
+  assertEquals(yes.calls.filter((c) => c.fn !== "job_note").map((c) => [c.fn, c.args.p_id, c.args.p_sent]), [["take_closing_notices", undefined, undefined], ["finish_closing_notice", "n1", true], ["finish_closing_notice", "n2", false]]);
   assertEquals(yes.mails.map((m) => m.once), ["partners-closing-n1", "partners-closing-n2", "partners-closing-n3"]);
 });
 Deno.test("swaps: asked as the signed-in person, for one part", async () => {

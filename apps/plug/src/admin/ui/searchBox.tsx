@@ -3,8 +3,8 @@ import { useDelayed } from '../lib/device';
 import { cx, Icon } from './kit';
 
 /** Search words live in the address; what's typed goes there a moment later. */
-export function SearchBox({ label, value, onValue, className, focus }: { label: string; value: string; onValue: (v: string) => void; className?: string; focus?: boolean }) {
-  const [q, setQ] = useState(value); const typed = useDelayed(q, 300); const last = useRef(value); const box = useRef<HTMLInputElement>(null);
+export function SearchBox({ label, value, onValue, className, focus, wait = 300 }: { label: string; value: string; onValue: (v: string) => void; className?: string; focus?: boolean; wait?: number }) {
+  const [q, setQ] = useState(value); const typed = useDelayed(q, wait); const last = useRef(value); const box = useRef<HTMLInputElement>(null);
   useEffect(() => { if (focus) box.current?.focus(); }, [focus]);
   useEffect(() => { if (typed.trim() !== last.current) { last.current = typed.trim(); onValue(typed.trim()); } }, [typed]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (value !== last.current) { last.current = value; setQ(value); } }, [value]);

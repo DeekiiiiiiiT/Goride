@@ -5,9 +5,10 @@ import { z } from "https://deno.land/x/zod@v3.24.2/mod.ts";
 import { jwtAssuranceLevel } from "../_shared/productAdmin.ts";
 import type { Mail, Sent } from "../partners/email.ts";
 
-export type PlugAdminDeps = { admin: () => SupabaseClient; who: (c: Context) => Promise<User>; sendMail: (m: Mail) => Promise<Sent>; appUrl?: string };
+export type PlugAdminDeps = { admin: () => SupabaseClient; who: (c: Context) => Promise<User>; sendMail: (m: Mail) => Promise<Sent>; appUrl?: string; plugUrl?: string };
 type Refusal = { code?: string; message?: string; details?: string | null };
 const OOPS = "Something went wrong. Try again.";
+export const PLUG_URL = "https://roamplug.app";
 export const PLUG_ADMIN_URL = "https://roamplug.app/admin";
 
 const id = z.string().uuid();
@@ -16,9 +17,15 @@ const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((v) => !Number.isNaN(
 const token = z.object({ token: z.string().regex(/^[0-9a-f]{64}$/i) }).strict();
 export const inviteBody = z.object({ email: z.string().trim().max(254, "Check this email").email("Check this email"), access }).strict();
 export const logQuery = z.object({
-  who: id.optional(), kind: z.enum(["business", "shop", "photo", "part", "staff"]).optional(), from: day.optional(), to: day.optional(), business: id.optional(),
+  who: id.optional(), kind: z.enum(["business", "shop", "photo", "part", "staff", "person"]).optional(), from: day.optional(), to: day.optional(), business: id.optional(),
   beforeAt: z.string().max(40).regex(/^\d{4}-\d\d-\d\d[ T]\d\d:\d\d:\d\d(\.\d+)?([+-]\d\d(:?\d\d)?|Z)$/).optional(), beforeId: z.string().regex(/^[ap][0-9a-f-]{1,40}$/).optional(), limit: z.coerce.number().int().min(1).max(200).optional(),
 }).strict().refine((v) => !v.beforeAt === !v.beforeId);
+const at = z.string().max(40).regex(/^\d{4}-\d\d-\d\d[ T]\d\d:\d\d:\d\d(\.\d+)?([+-]\d\d(:?\d\d)?|Z)$/);
+export const peopleQuery = z.object({ q: z.string().trim().min(3, "Type 3 letters or more").max(120).optional(), state: z.enum(["active", "suspended"]).optional(), beforeAt: at.optional(), beforeId: id.optional(), limit: z.coerce.number().int().min(1).max(100).optional() }).strict().refine((v) => !v.beforeAt === !v.beforeId);
+export const suspendBody = z.object({ reason: z.enum(["fake_places", "rude", "wrong_reports", "asked"]) }).strict();
+const days = z.enum(["7", "30", "90"]).default("30").transform(Number);
+const wantedKey = z.string().min(1).max(200);
+export const wantedQuery = z.object({ days, after: wantedKey.optional(), limit: z.coerce.number().int().min(1).max(100).optional() }).strict();
 
 export function answerFor(e: Refusal): { status: number; body: Record<string, unknown> } {
   const status = /^PT(4\d\d)$/.exec(e.code ?? "")?.[1];
@@ -44,6 +51,16 @@ export function staffInviteMail(i: { email: string; access: keyof typeof ROLE; b
     text: `${by} invited you to Roam Plug Admin as ${ROLE[i.access]}.\n\nAccept the invite: ${link}\n\n${last}`,
     html: `<p>${html(by)} invited you to <strong>Roam Plug Admin</strong> as ${ROLE[i.access]}.</p>` +
       `<p><a href="${html(link)}" style="display:inline-block;padding:14px 24px;border-radius:12px;background:#3730c9;color:#ffffff;text-decoration:none">Accept the invite</a></p><p>${html(last)}</p>`,
+  };
+}
+
+/** The token sits after the #, so it never reaches a web server's logs. It opens in any browser: nothing has to be kept from before. */
+export function passwordMail(to: string, secret: string, plugUrl: string): Mail {
+  const link = `${plugUrl.replace(/\/$/, "")}/#reset=${encodeURIComponent(secret)}`;
+  const first = "Roam support sent you this so you can choose a new password.", last = "The link works once, for an hour. If you didn't ask for it, you can ignore this email.";
+  return {
+    to, as: "Roam Plug", subject: "Choose a new Roam Plug password", text: `${first}\n\nChoose a new password: ${link}\n\n${last}`,
+    html: `<p>${first}</p><p><a href="${html(link)}" style="display:inline-block;padding:14px 24px;border-radius:12px;background:#3730c9;color:#ffffff;text-decoration:none">Choose a new password</a></p><p>${html(last)}</p>`,
   };
 }
 
@@ -153,5 +170,41 @@ export function registerPlugAdmin(app: Hono, deps: PlugAdminDeps) {
       p_before_at: f.beforeAt ?? null, p_before_id: f.beforeId ?? null, p_limit: f.limit ?? null,
     }));
   }));
+  // People. Only what the plan's rule 1 allows, and every search and every person opened is in the log.
+  app.get("/plug-admin/people", run("staff", async (c, user) => {
+    const f = check(peopleQuery, c.req.query());
+    return c.json(await call("plug_people", { p_actor: user.id, p_q: f.q ?? null, p_state: f.state ?? null, p_before_at: f.beforeAt ?? null, p_before_id: f.beforeId ?? null, p_limit: f.limit ?? null }));
+  }));
+  app.get("/plug-admin/people/:id", run("staff", async (c, user) => c.json(await call("plug_person", { p_actor: user.id, p_user: param(c) }))));
+  app.post("/plug-admin/people/:id/suspend", run("staff", async (c, user) => {
+    const { data, text } = await read(c, suspendBody);
+    return c.json(await call("plug_suspend", { p_actor: user.id, p_user: param(c), p_reason: data.reason, p_key: await key(c, text) }));
+  }));
+  app.post("/plug-admin/people/:id/reopen", run("staff", async (c, user) => c.json(await call("plug_suspend", { p_actor: user.id, p_user: param(c), p_reason: null, p_key: await key(c) }))));
+  app.post("/plug-admin/people/:id/sign-out", run("staff", async (c, user) => c.json(await call("plug_sign_out", { p_actor: user.id, p_user: param(c), p_key: await key(c) }))));
+  app.post("/plug-admin/people/:id/password-email", run("staff", async (c, user) => {
+    const p = { p_actor: user.id, p_user: param(c), p_key: await key(c) };
+    const { email, sent } = await call<{ email?: string; sent?: boolean }>("plug_password_email", p);
+    if (sent || !email) return c.json({ sent: true });
+    const { data, error } = await deps.admin().auth.admin.generateLink({ type: "recovery", email });
+    const secret = data?.properties?.hashed_token;
+    if (error || !secret) console.error("[plug-admin] password link", error?.status ?? "", error?.code ?? "");
+    if (error || !secret || await deps.sendMail(passwordMail(email, secret, deps.plugUrl || PLUG_URL)) !== "sent") throw refuse(424, "not_sent", "The email didn't go out. Try again.");
+    return c.json(await call("plug_password_email_sent", p));
+  }));
+
+  app.get("/plug-admin/wanted", run("staff", async (c, user) => {
+    const f = check(wantedQuery, c.req.query());
+    return c.json(await call("plug_wanted", { p_actor: user.id, p_days: f.days, p_after: f.after ?? null, p_limit: f.limit ?? null }));
+  }));
+  app.get("/plug-admin/wanted/one", run("staff", async (c, user) => {
+    const f = check(z.object({ key: wantedKey, days }).strict(), c.req.query());
+    return c.json(await call("plug_wanted_one", { p_actor: user.id, p_wanted: f.key, p_days: f.days }));
+  }));
+  app.get("/plug-admin/health", run("staff", async (c, user) => c.json(await call("plug_health", { p_actor: user.id }))));
+  app.get("/plug-admin/overview", run("staff", async (c, user) => c.json(await call("plug_overview", { p_actor: user.id }))));
+  app.get("/plug-admin/holds", run("staff", async (c, user) => c.json(await call("plug_holds", { p_actor: user.id, p_days: check(z.object({ days }).strict(), c.req.query()).days }))));
+  app.post("/plug-admin/holds/shops/:id/turn-on", run("staff", async (c, user) => c.json(await call("plug_asks_on", { p_actor: user.id, p_shop: param(c), p_key: await key(c) }))));
+
   app.get("/plug-admin/needs", run("staff", async (c, user) => c.json(await rpc<Record<string, unknown>>("partners", "admin_needs", { p_actor: user.id }))));
 }

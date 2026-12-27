@@ -39,6 +39,7 @@ export function MeScreen() {
     <TabPage tab="me" name="me" title="Me" right={<Bell />}>
       {inside ? <>
         <section className="rp-card rp-idcard" aria-label="Your account"><span className="face" aria-hidden="true">{letters}</span><span className="mid"><h2 data-live-name="">{name || 'My account'}</h2>{email ? <p className="rp-sub">{email}</p> : null}</span>{auth.signedIn ? <Round icon="edit" kind="soft" label="Change your name" onClick={() => sheet.show('name')} /> : null}</section>
+        {auth.suspended ? <section role="status" className="rp-card" style={{ marginTop: 12, display: 'grid', gap: 12 }}><div className="rp-drive"><Tile look={pic('locked', 'orange')} /><span className="mid"><h2 className="rp-name" style={{ margin: 0 }}>Your account is suspended</h2><span className="rp-sub">{auth.suspended}. You can look around, but not save or send.</span></span></div><Btn kind="second" onClick={() => navigate('/me/support')}>Ask support</Btn></section> : null}
         <div className="rp-grid2" style={{ margin: '12px 0' }}>
           <button type="button" className="rp-card rp-count" onClick={() => navigate('/saved')}><Tile look={pic('star', 'amber')} /><b data-live-row="">{sum ? sum.saved : '–'}</b><span>Saved</span></button>
           <button type="button" className="rp-card rp-count" onClick={() => navigate('/me/reports')}><Tile look={pic('megaphone', 'blue')} /><b>{sum ? sum.reports : '–'}</b><span>My reports</span></button>

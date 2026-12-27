@@ -170,6 +170,12 @@ export function createApp(deps: Deps) {
   app.get("/health", (c) => c.json({ service: "partners", status: "ok" }));
 
   /** The database's timer, every 5 minutes while a morning email is waiting. 25 at a time. Logs say how many, never who. */
+  // How each timed job went, for Roam Plug Admin's Health page. A refused call says nothing.
+  app.use("/jobs/*", async (c, next) => {
+    await next();
+    if (c.res.status !== 200 && c.res.status < 500) return;
+    await deps.rpc("job_note", { p_job: `partners-${c.req.path.split("/").pop()}`, p_ok: c.res.status === 200 }).catch(() => undefined);
+  });
   app.post("/jobs/morning-email", async (c) => {
     if (!deps.isTimer(c.req.raw)) throw new Refused(403, { code: "not_allowed", message: "Not allowed." });
     const { emails, held } = await call<{ emails: Morning[]; held: number }>("take_morning_emails", { p_max: 25 });

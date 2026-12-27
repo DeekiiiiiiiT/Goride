@@ -4,7 +4,7 @@ import * as Popover from '@radix-ui/react-popover';
 import tower from './tower.svg?url';
 import { useDelayed, useOnline, usePhone, useTitle } from './lib/device';
 import { accessName, count } from './lib/format';
-import { pages, useBusinesses, useNeeds, type Needs } from './lib/queries';
+import { pages, useBusinesses, useNeeds, usePeople, type Needs } from './lib/queries';
 import { useMe } from './lib/session';
 import { Avatar, BizAvatar, cx, Icon, RoundButton, StatusTag, Tag, Thing, type ThingName } from './ui/kit';
 import { Sheet } from './ui/overlay';
@@ -12,24 +12,30 @@ import { Sheet } from './ui/overlay';
 type Item = { to: string; label: string; line: string; thing: ThingName; badge?: keyof Needs; low?: boolean };
 /** The menu, in order. `low`: the group at the foot of the menu. A page is listed once it exists. */
 export const MENU: Item[] = [
+  { to: '/', label: 'Overview', line: 'dashboard', thing: 'log' },
+  { to: '/people', label: 'People', line: 'group', thing: 'people' },
   { to: '/businesses', label: 'Businesses', line: 'storefront', thing: 'business', badge: 'businesses' },
   { to: '/stock', label: 'Find stock', line: 'inventory_2', thing: 'part' },
   { to: '/not-linked', label: 'Not linked', line: 'link_off', thing: 'link', badge: 'unlinked' },
+  { to: '/holds', label: 'Holds', line: 'hourglass_top', thing: 'hold' },
+  { to: '/wanted', label: 'Wanted', line: 'target', thing: 'wanted' },
+  { to: '/health', label: 'Health', line: 'monitor_heart', thing: 'health', badge: 'health', low: true },
   { to: '/log', label: 'Log', line: 'receipt_long', thing: 'log', low: true },
   { to: '/staff', label: 'Staff', line: 'badge', thing: 'staff', low: true },
 ];
 /** The phone's bottom bar. Everything else is under More. */
-const BAR = ['/businesses', '/stock', '/not-linked'];
+const BAR = ['/', '/people', '/businesses', '/wanted'];
 export const UNDER_MORE = MENU.filter((m) => !BAR.includes(m.to));
 export const more = (n: number) => (n > 999 ? '999+' : count(n));
 
 type Row = { key: string; thing: ThingName; text: string; to: string };
-export function needRows(n?: Needs): Row[] {
+export function needRows(n?: Needs, /** The one thing that isn't working, by name. */ ill?: string): Row[] {
   if (!n) return [];
   const row = (k: keyof Needs, thing: ThingName, one: string, many: string, to: string) => (n[k] ? [{ key: k, thing, text: `${more(n[k])} ${n[k] === 1 ? one : many}`, to }] : []);
-  return [...row('businesses', 'business', 'business to approve', 'businesses to approve', '/businesses'), ...row('shops', 'shop', 'shop to check', 'shops to check', '/check/shops'), ...row('photos', 'photo', 'photo to check', 'photos to check', '/check/photos'), ...row('unlinked', 'link', 'part not linked', 'parts not linked', '/not-linked')];
+  return [...row('businesses', 'business', 'business to approve', 'businesses to approve', '/businesses'), ...row('shops', 'shop', 'shop to check', 'shops to check', '/check/shops'), ...row('photos', 'photo', 'photo to check', 'photos to check', '/check/photos'), ...row('unlinked', 'link', 'part not linked', 'parts not linked', '/not-linked'), ...row('health', 'health', 'thing not working', 'things not working', '/health').map((r) => (ill && n.health === 1 ? { ...r, text: ill } : r))];
 }
-export function NeedList({ rows, failed, go }: { rows: Row[]; failed?: boolean; go?: () => void }) {
+export function NeedList({ rows, failed, loading, go }: { rows: Row[]; failed?: boolean; loading?: boolean; go?: () => void }) {
+  if (loading) return <span role="status" aria-label="Loading" className="skeleton my-3 block h-14" />;
   if (!rows.length) return <p className="flex items-center gap-3 py-3 font-semibold">{failed ? <><Icon name="cloud_off" size={24} className="text-muted" />Couldn't load</> : <><span className="h-4 w-4 rounded-full bg-[#1fa463] shadow-[0_0_0_5px_rgba(31,164,99,0.2)]" />All clear</>}</p>;
   return <ul>{rows.map((r) => <li key={r.key} className="border-t border-line first:border-0"><Link to={r.to} onClick={go} className="group flex min-h-[72px] items-center gap-3 py-2"><Thing name={r.thing} /><span className="min-w-0 flex-1 font-semibold">{r.text}</span><span className="btn btn-secondary !min-h-11">Open</span></Link></li>)}</ul>;
 }
@@ -42,10 +48,11 @@ function Bell() {
     <Popover.Portal><Popover.Content align="end" sideOffset={8} collisionPadding={16} className="fade-in z-[60] w-[400px] rounded-[20px] border border-line bg-surface px-5 py-3 shadow-[var(--app-shadow-raised)]"><h2 className="py-2">Needs you</h2><NeedList rows={rows} failed={failed} go={() => setOn(false)} /></Popover.Content></Popover.Portal></Popover.Root>;
 }
 
-/** The search at the top: businesses by name or area, and the words as a part. */
+/** The search at the top: people, businesses by name or area, and the words as a part. A search for a person is kept in the log, so it waits until they stop typing. */
 function TopSearch() {
   const nav = useNavigate(); const loc = useLocation(); const [text, setText] = useState(''); const [open, setOpen] = useState(false); const box = useRef<HTMLDivElement>(null); const q = useDelayed(text.trim(), 250); const on = open && text.trim().length >= 2;
   const found = useBusinesses({ q, limit: 5 }, on && q.length >= 2); const rows = q === text.trim() ? pages(found.data, (p) => p.businesses).slice(0, 5) : [];
+  const who = useDelayed(text.trim(), 700); const people = usePeople({ q: who, limit: 3 }, on && who.length >= 3); const met = who === text.trim() ? pages(people.data, (p) => p.people).slice(0, 3) : [];
   useEffect(() => { setText(''); setOpen(false); }, [loc.pathname]);
   const part = `/stock?q=${encodeURIComponent(text.trim())}&all=1`; const row = 'flex min-h-14 items-center gap-3 rounded-2xl px-3 py-2 hover:bg-raised focus-visible:bg-raised';
   const step = (by: number) => { const all = [...(box.current?.querySelectorAll<HTMLElement>('input, a') ?? [])]; const i = all.indexOf(document.activeElement as HTMLElement); all[Math.min(all.length - 1, Math.max(0, i + by))]?.focus(); };
@@ -53,11 +60,12 @@ function TopSearch() {
     <div ref={box} role="search" className="relative w-full max-w-[460px]" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}
       onKeyDown={(e) => { if (e.key === 'Escape') { setOpen(false); } else if (on && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); step(e.key === 'ArrowDown' ? 1 : -1); } }}>
       <Icon name="search" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
-      <input type="search" autoComplete="off" aria-label="Search businesses and parts" placeholder="Search businesses and parts" value={text} onFocus={() => setOpen(true)} onChange={(e) => { setText(e.target.value); setOpen(true); }}
-        onKeyDown={(e) => { if (e.key === 'Enter' && on) { e.preventDefault(); nav(rows.length ? `/businesses/${rows[0].id}` : part); } }} className="field !min-h-11 !rounded-full !pl-11" />
+      <input type="search" autoComplete="off" aria-label="Search people, businesses and parts" placeholder="Search people, businesses and parts" value={text} onFocus={() => setOpen(true)} onChange={(e) => { setText(e.target.value); setOpen(true); }}
+        onKeyDown={(e) => { if (e.key === 'Enter' && on) { e.preventDefault(); nav(rows.length ? `/businesses/${rows[0].id}` : met.length ? `/people/${met[0].id}` : part); } }} className="field !min-h-11 !rounded-full !pl-11" />
       {on ? <div className="fade-in absolute inset-x-0 top-[calc(100%+8px)] z-[60] rounded-[20px] border border-line bg-surface p-2 shadow-[var(--app-shadow-raised)]">
         {rows.map((b) => <Link key={b.id} to={`/businesses/${b.id}`} className={row}><BizAvatar name={b.name} size={36} /><span className="min-w-0 flex-1"><span className="block truncate font-semibold">{b.name}</span><span className="block text-[14px] text-muted">{b.parish}</span></span><StatusTag status={b.status} /></Link>)}
-        {found.isError ? <p className="px-3 py-3 text-[14px] text-danger">Couldn't look for businesses</p> : null}
+        {met.map((x) => <Link key={x.id} to={`/people/${x.id}`} className={row}><Avatar name={x.name} size={36} /><span className="min-w-0 flex-1"><span className="block truncate font-semibold">{x.name}</span><span className="block truncate text-[14px] text-muted">{x.email}</span></span>{x.state === 'suspended' ? <Tag look="out" icon="block">Suspended</Tag> : null}</Link>)}
+        {found.isError || people.isError ? <p className="px-3 py-3 text-[14px] text-danger">Couldn't look for {found.isError && people.isError ? 'people and businesses' : found.isError ? 'businesses' : 'people'}</p> : null}
         <Link to={part} className={row}><Thing name="part" size={36} /><span className="min-w-0 flex-1 truncate font-semibold">Find “{text.trim()}” in stock</span></Link>
       </div> : null}
     </div>
@@ -69,7 +77,7 @@ function SideMenu() {
   const { me } = useMe(); const needs = useNeeds().data;
   const group = (items: Item[]) => (
     <div className="relative flex flex-col gap-1 before:absolute before:bottom-6 before:left-[19px] before:top-6 before:w-[3px] before:rounded-full before:bg-signal before:content-[''] max-lg:before:hidden">{items.map((m) => { const n = m.badge ? needs?.[m.badge] ?? 0 : 0; return (
-      <NavLink key={m.to} to={m.to} className={({ isActive }) => cx('relative flex min-h-12 items-center gap-3 rounded-full pl-3 pr-3 text-[15px] font-semibold focus-visible:outline-signal max-lg:min-h-16 max-lg:flex-col max-lg:justify-center max-lg:gap-1 max-lg:rounded-2xl max-lg:px-1 max-lg:text-[12px]', isActive ? 'bg-signal text-deep' : 'text-white hover:bg-white/10')}>
+      <NavLink key={m.to} to={m.to} end={m.to === '/'} className={({ isActive }) => cx('relative flex min-h-12 items-center gap-3 rounded-full pl-3 pr-3 text-[15px] font-semibold focus-visible:outline-signal max-lg:min-h-16 max-lg:flex-col max-lg:justify-center max-lg:gap-1 max-lg:rounded-2xl max-lg:px-1 max-lg:text-[12px]', isActive ? 'bg-signal text-deep' : 'text-white hover:bg-white/10')}>
         {({ isActive }) => <><span className={cx('grid h-[17px] w-[17px] shrink-0 place-items-center rounded-full border-[3px] max-lg:hidden', isActive ? 'border-deep bg-deep' : 'border-white bg-wall')} /><Icon name={m.line} size={22} fill={isActive} /><span className="min-w-0 flex-1 max-lg:flex-none max-lg:text-center max-lg:leading-tight">{m.label}</span>{n ? <span className={cx('num grid h-6 min-w-6 place-items-center rounded-full px-1.5 text-[13px] font-extrabold max-lg:absolute max-lg:right-1 max-lg:top-1 max-lg:h-5 max-lg:min-w-5 max-lg:text-[11px]', isActive ? 'bg-deep text-signal' : 'bg-signal text-deep')}><span className="sr-only">, waiting: </span>{more(n)}</span> : null}</>}
       </NavLink>); })}</div>
   );
@@ -105,7 +113,7 @@ export function Page({ title, back, main, lead, tag, actions, phoneActions, foot
 }
 function TabBar() {
   const needs = useNeeds().data; const items = [...BAR.map((to) => MENU.find((m) => m.to === to)!), { to: '/more', label: 'More', line: 'grid_view', badge: undefined }];
-  return <nav aria-label="Menu" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-surface px-2 pb-[max(8px,var(--safe-b))] pt-2">{items.map((t) => { const n = t.badge ? needs?.[t.badge] ?? 0 : 0; return <NavLink key={t.to} to={t.to} className={({ isActive }) => cx('relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[20px] text-[12px] font-semibold', isActive ? 'bg-signal text-deep' : 'text-muted')}>{({ isActive }) => <><Icon name={t.line} size={24} fill={isActive} />{t.label}{n && !isActive ? <span className="num absolute right-[calc(50%-26px)] top-1 grid h-5 min-w-5 place-items-center rounded-full bg-signal px-1 text-[11px] font-extrabold text-deep">{more(n)}</span> : null}</>}</NavLink>; })}</nav>;
+  return <nav aria-label="Menu" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-surface px-2 pb-[max(8px,var(--safe-b))] pt-2">{items.map((t) => { const n = t.badge ? needs?.[t.badge] ?? 0 : 0; return <NavLink key={t.to} to={t.to} end={t.to === '/'} className={({ isActive }) => cx('relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[20px] text-[12px] font-semibold', isActive ? 'bg-signal text-deep' : 'text-muted')}>{({ isActive }) => <><Icon name={t.line} size={24} fill={isActive} />{t.label}{n && !isActive ? <span className="num absolute right-[calc(50%-26px)] top-1 grid h-5 min-w-5 place-items-center rounded-full bg-signal px-1 text-[11px] font-extrabold text-deep">{more(n)}</span> : null}</>}</NavLink>; })}</nav>;
 }
 
 /** Signed-out pages and the second step: the indigo wall with its transit lines, and one ticket. */

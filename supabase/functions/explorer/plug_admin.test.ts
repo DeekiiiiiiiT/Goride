@@ -1,6 +1,6 @@
 import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { Hono } from "npm:hono@4.3.11";
-import { answerFor, inviteBody, logQuery, registerPlugAdmin, staffInviteMail } from "./plug_admin.ts";
+import { answerFor, inviteBody, logQuery, registerPlugAdmin, staffInviteMail, passwordMail, peopleQuery, suspendBody, wantedQuery } from "./plug_admin.ts";
 
 const jwt = (aal: string) => `Bearer x.${btoa(JSON.stringify({ aal }))}.x`;
 const uid = "00000000-0000-4000-8000-000000000001";
@@ -52,4 +52,13 @@ Deno.test("the invite email: link after #, names made safe", () => {
 Deno.test("anything broken says nothing about the database", () => {
   assertEquals(answerFor({ code: "PT409", message: "No", details: '{"code":"last_owner"}' }), { status: 409, body: { code: "last_owner", message: "No" } });
   assertEquals(answerFor({ code: "42P01", message: "relation x" }), { status: 500, body: { code: "server_error", message: "Something went wrong. Try again." } });
+});
+Deno.test("people, wanted: what is asked is checked", () => {
+  assert(peopleQuery.safeParse({ q: "ann", state: "suspended" }).success && suspendBody.safeParse({ reason: "rude" }).success);
+  for (const bad of [{ q: "an" }, { state: "gone" }, { beforeId: "0b1f3f2a-1111-4222-8333-444455556666" }, { x: 1 }]) assert(!peopleQuery.safeParse(bad).success);
+  for (const bad of [{}, { reason: "because" }, { reason: "rude", why: "x" }]) assert(!suspendBody.safeParse(bad).success);
+  assertEquals(wantedQuery.parse({}).days, 30); assertEquals(wantedQuery.parse({ days: "7" }).days, 7); assert(!wantedQuery.safeParse({ days: "8" }).success);
+});
+Deno.test("the password email: link after #, on Roam Plug's own page", () => {
+  const m = passwordMail("a@b.co", "tok_en-1", "https://roamplug.app/"); assert(m.text.includes("https://roamplug.app/#reset=tok_en-1") && m.html.includes("#reset") && m.as === "Roam Plug");
 });

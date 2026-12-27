@@ -30,7 +30,7 @@ export function FindStock() {
   const way = (car_: boolean, label: string) => <button type="button" aria-pressed={byCar === car_} onClick={() => put({ by: car_ ? 'car' : null })} className={cx('min-h-12 rounded-full px-5 md:min-h-11 font-semibold focus-visible:outline-signal', byCar === car_ ? 'bg-signal text-deep' : 'bg-white/15 text-white hover:bg-white/25')}>{label}</button>;
   const left = (i: Found) => <Tag look={i.onHand ? 'ok' : 'out'}>{i.onHand ? `${count(i.onHand)} in stock` : 'Out'}</Tag>; const only = business ? <OneBusiness id={business} onClear={() => put({ business: null })} /> : null;
   return (
-    <Page title="Find stock" main>
+    <Page title="Find stock" back={phone ? '/more' : undefined}>
       <section aria-label="Look for" className="hero flex flex-col gap-4 p-4 md:p-6"><div role="group" aria-label="How to look" className="flex gap-2">{way(false, 'By part')}{way(true, 'By car')}</div>
         {byCar ? <div className="rounded-2xl bg-surface p-4 text-ink"><CarPicker value={car} onPick={pickCar} /></div> : null}
         <div className="flex gap-3"><SearchBox className="flex-1 text-ink" label="Part name or number" value={q} onValue={(v) => put({ q: v || null })} />{phone ? <button type="button" aria-label={extra ? `Filters, ${extra} on` : 'Filters'} onClick={() => open('filters')} className="relative grid h-12 w-12 shrink-0 place-items-center rounded-full bg-white text-deep focus-visible:outline-signal"><Icon name="tune" size={22} />{extra ? <span className="num absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-signal text-[12px] font-extrabold">{extra}</span> : null}</button> : null}</div></section>

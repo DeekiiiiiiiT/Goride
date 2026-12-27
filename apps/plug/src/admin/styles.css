@@ -128,12 +128,18 @@
   .side-in { animation: side-in 220ms ease-out; }
   .dialog-in { animation: dialog-in 200ms ease-out; }
   .fade-in { animation: fade-in 160ms ease-out; }
+  .light-on { animation: light-on 420ms ease-out backwards; }
+  .grow-in { transform-origin: left; animation: grow-in 420ms ease-out; }
+  .grow-up { transform-origin: bottom; animation: grow-up 420ms ease-out; }
   .rise { animation: rise 250ms ease-out; }
 }
 @keyframes shine { to { background-position: -200% 0; } }
 @keyframes sheet-in { from { transform: translateY(100%); } }
 @keyframes side-in { from { transform: translateX(100%); } }
 @keyframes dialog-in { from { opacity: 0; transform: translate(-50%, calc(-50% + 12px)); } }
+@keyframes light-on { from { opacity: 0.15; transform: scale(0.5); } 60% { transform: scale(1.25); } }
+@keyframes grow-in { from { transform: scaleX(0); } }
+@keyframes grow-up { from { transform: scaleY(0); } }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes spin { to { transform: rotate(360deg); } }

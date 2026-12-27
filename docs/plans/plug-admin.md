@@ -2,8 +2,12 @@
 
 ## Where we stopped
 
-- **START HERE (27 Dec 2026): Admin A is built and tested on the test copy, committed locally, NOT pushed or live. Next: Admin B (§12 step 6).** A = frame, sign-in with the second step, Staff, Log, Businesses, Check shops, Check photos, Find stock, Not linked. Code: `apps/plug/src/admin`. Partners Admin is deleted; `partners.roamplug.app/admin` sends people to `roamplug.app/admin`. Slice 3 (holds) is also built and not live ([plug-store-stock.md](plug-store-stock.md) §16.8 has its go-live order).
+- **START HERE (27 Dec 2026): Admin A and B are built and tested on the test copy, committed locally, NOT pushed or live. Next: Admin C (§12 step 7).** B = Overview, People, Holds, Wanted, Health (migration `20261227130435_plug_admin_people_health.sql`). A = frame, sign-in with the second step, Staff, Log, Businesses, Check shops, Check photos, Find stock, Not linked. Code: `apps/plug/src/admin`. Partners Admin is deleted; `partners.roamplug.app/admin` sends people to `roamplug.app/admin`. Slice 3 (holds) is also built and not live ([plug-store-stock.md](plug-store-stock.md) §16.8 has its go-live order).
 - **Checks after A:** admin screens 58 of 58 (phone, small phone, tablet, desktop; `playwright.plugadmin.config.ts`), admin server 108 of 108, Partners server 1,105 of 1,105, holds 66 of 66, results 118 of 118, Roam Plug's phone screens and the Partners app all pass. The phone app holds no Admin files.
+- **Checks after B:** all admin screens 88 of 88 (30 of them new), People, Wanted, Health and Holds server 196 of 196 (`scripts/plug-admin-people-checks.mjs`), admin server 108, Partners server 1,105, holds 66, results 118, six database tests, Roam Plug's holds and shops screens 98: all pass. Scenarios 4, 6, 7, 8, 16, 17 and 24 done for B. Can't be tried on the test copy: a real password email (it sends none; the link itself is tested).
+- **Go-live order matters:** the database first. The new `explorer` reads the suspended mark before every save, so without the new columns every save in Roam Plug is refused.
+- **Built differently from the plan, on purpose:** "Last here" says "Last sign-in", because that's what it is. The suspended check runs before every call in `explorer`, not inside `requireExplorer`, so no call can miss it. Health reads the timer's list through a small job (`plug-job-watch`, every 5 minutes) so the disk isn't read for every look.
+- **Run the server checks one at a time.** Side by side they trip over each other ("busy").
 - **Known, not ours to fix:** typing the second-step code ends that same person's sign-in in every other Roam app (the sign-in service does this; Dominion does too). Use a separate email for staff work.
 - **Don't run hold checks near midnight in Jamaica, or around 13:00 UTC** (midnight for the pretend second country).
 - The apps are still being built. There are no real stores or customers, and nothing here waits for one.
@@ -262,7 +266,7 @@ P = phone, D = desktop, A = server checks. All on the test copy.
 | 3 | While drawing: store stock slice 3's data and server, fitted to the revamp. **Built and tested on the test copy 26 Dec, not live** ([plug-store-stock.md](plug-store-stock.md) §16.11) | Claude |
 | 4 | Admin drawings checked 26 Dec, all 70 there (§15). Slice 3's 8 drawings: `docs/stitch/plug-holds-roam-plug-prompt.txt` (3) and `plug-holds-partners-prompt.txt` (5). Then its screens, live on the owner's word | owner draws, Claude builds |
 | 5 | Admin A: frame, sign-in, Staff, Log, Businesses. Partners Admin deleted. **Built and tested 27 Dec, not live** | Claude |
-| 6 | Admin B: Overview, People, Wanted, Health, Holds | Claude |
+| 6 | Admin B: Overview, People, Wanted, Health, Holds. **Built and tested 27 Dec, not live** | Claude |
 | 7 | Admin C: Messages, Settings. The scan limit leaves Dominion | Claude |
 | 8 | Review, all scenarios, live on the owner's word | Claude |
 

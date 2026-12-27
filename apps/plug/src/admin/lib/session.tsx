@@ -56,7 +56,7 @@ export const MeProvider = MeContext.Provider;
 export function useMe() { const me = useContext(MeContext); if (!me) throw new Error('No staff member'); return { me, canAct: me.access !== 'viewer', isOwner: me.access === 'owner' }; }
 
 /** Someone else decided, or it changed: what's on screen is asked for again. */
-const STALE = ['request_changed', 'already_linked', 'changed', 'already_checked', 'place_taken', 'not_open', 'invite_used', 'invite_cancelled', 'invite_expired', 'already_staff', 'already_invited', 'last_owner', 'not_found'];
+const STALE = ['request_changed', 'already_linked', 'changed', 'already_checked', 'place_taken', 'not_open', 'invite_used', 'invite_cancelled', 'invite_expired', 'already_staff', 'already_invited', 'last_owner', 'not_found', 'is_staff'];
 /** One save: its key is made when the form opens and kept until it works, so a retry never saves twice. */
 export function useSave<A = void, R = unknown>(send: (args: A, key: string) => Promise<R>, done?: (result: R, args: A) => void) {
   const qc = useQueryClient(); const key = useRef(newKey()); const going = useRef(false); const [busy, setBusy] = useState(false); const [error, setError] = useState<ApiError | null>(null);

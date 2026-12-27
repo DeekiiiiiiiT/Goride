@@ -16,7 +16,7 @@ const BLUE = '#dbe6ff', TEAL = '#d6f5ee', CYAN = '#d8f3fa', ORANGE = '#ffe9d6', 
 const THINGS = {
   people: ['identification-card', CYAN], business: ['convenience-store', ORANGE], part: ['nut-and-bolt', SLATE], link: ['link', BLUE], hold: ['hourglass-not-done', AMBER], wanted: ['bullseye', RED], message: ['megaphone', RED],
   health: ['stethoscope', TEAL], log: ['clipboard', AMBER], staff: ['shield', BLUE], settings: ['gear', SLATE], shop: ['round-pushpin', RED], photo: ['camera', VIOLET], stop: ['stop-sign', RED], oil: ['oil-drum', AMBER], pump: ['fuel-pump', RED],
-  battery: ['battery', GREEN], wrench: ['wrench', ORANGE], building: ['office-building', BLUE], laptop: ['laptop', BLUE], search: ['magnifying-glass-tilted-left', BLUE], cone: ['construction', AMBER], unplugged: ['electric-plug', SLATE], lock: ['locked', AMBER], good: ['check-mark-button', GREEN],
+  battery: ['battery', GREEN], wrench: ['wrench', ORANGE], building: ['office-building', BLUE], laptop: ['laptop', BLUE], car: ['automobile', RED], search: ['magnifying-glass-tilted-left', BLUE], cone: ['construction', AMBER], unplugged: ['electric-plug', SLATE], lock: ['locked', AMBER], good: ['check-mark-button', GREEN],
 } as const;
 export type ThingName = keyof typeof THINGS;
 export function Thing({ name, size = 44, className }: { name: ThingName; size?: number; className?: string }) {
