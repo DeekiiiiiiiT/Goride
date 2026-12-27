@@ -27,13 +27,17 @@ const failures = [];
 let controls = 0;
 for (const file of files) {
   const text = fs.readFileSync(path.join(src, file), 'utf8');
-  for (const phrase of banned) if (text.includes(phrase)) failures.push(`${file} still has ${phrase}`);
+  // A new password's emailed link is checked with verifyOtp too. Only a phone or email code is gone.
+  const said = text.replaceAll("verifyOtp({ type: 'recovery',", '');
+  for (const phrase of banned) if (said.includes(phrase)) failures.push(`${file} still has ${phrase}`);
   if (!file.endsWith('.tsx')) continue;
   for (const m of text.matchAll(/<(button|a|Btn)(?=[\s>/])/g)) {
     const tag = tagAt(text, m.index);
     controls += 1;
     // Always busy: it's a wait shown on a button. A pin in the map's own HTML: the map listens for its tap.
     if (/^<Btn busy\s*\/?>$/.test(tag) || (file.endsWith('map.tsx') && tag.includes('tabindex="-1"'))) continue;
+    // Opens a menu or a pop-up: Radix puts the tap on it. Or it's off on purpose.
+    if (/(?:\.(?:Trigger|Close) asChild>|\btrigger=\{)\s*$/.test(text.slice(0, m.index)) || /\sdisabled(?=[\s>])(?!=)/.test(tag)) continue;
     // {...rest} hands on what the page gave it.
     const works = m[1] === 'a' ? /\bhref=|\bonClick=|\{\.\.\./.test(tag) : /\bonClick=|\btype=("submit"|\{)|\bsubmit\b|\bhref=|\{\.\.\./.test(tag);
     if (!works) failures.push(`${file}:${text.slice(0, m.index).split('\n').length} does nothing: ${tag.replace(/\s+/g, ' ').slice(0, 120)}`);
