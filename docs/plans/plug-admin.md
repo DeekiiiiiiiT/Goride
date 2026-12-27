@@ -257,7 +257,7 @@ P = phone, D = desktop, A = server checks. All on the test copy.
 | 1 | Theme chosen; theme file made and checked; prompts written: `docs/stitch/plug-admin-web-prompt.txt` and `-phone-prompt.txt` | owner chooses, Claude writes |
 | 2 | Drawings | owner |
 | 3 | While drawing: store stock slice 3's data and server, fitted to the revamp. **Built and tested on the test copy 26 Dec, not live** ([plug-store-stock.md](plug-store-stock.md) §16.11) | Claude |
-| 4 | Drawings checked; slice 3's screens, then live on the owner's word | Claude |
+| 4 | Admin drawings checked 26 Dec, all 70 there (§15). Slice 3's 8 drawings: `docs/stitch/plug-holds-roam-plug-prompt.txt` (3) and `plug-holds-partners-prompt.txt` (5). Then its screens, live on the owner's word | owner draws, Claude builds |
 | 5 | Admin A: frame, sign-in, Staff, Log, Businesses. Partners Admin deleted | Claude |
 | 6 | Admin B: Overview, People, Wanted, Health, Holds | Claude |
 | 7 | Admin C: Messages, Settings. The scan limit leaves Dominion | Claude |
@@ -302,3 +302,23 @@ P = phone, D = desktop, A = server checks. All on the test copy.
 | T3 | One migration can't also remove | Taken: §7 |
 
 Its last note, that Holds wasn't in the menu, is fixed too.
+
+## 15. The drawings, checked 26 Dec 2026
+
+Phone 36 of 36: `C:/Users/deeki/Downloads/stitch_roam_plug_admin_app/stitch_roam_plug_admin_app`. Web 34 of 34: `C:/Users/deeki/Downloads/stitch_roam_plug_admin_dashboard/stitch_roam_plug_admin_dashboard`. No people. Nothing needs drawing again.
+
+Put right while building, never copied:
+
+| Where | In the drawing | Built as |
+|---|---|---|
+| Web: Business About, Holds, Health, Invite staff | The side menu covers the left of the page | The page starts beside the menu. The full content is in the drawing's `code.html` |
+| Web, every page | The menu, logo, search words and user's title change from page to page ("Dispatcher", "Operator") | One frame, from Overview: "Search people, businesses and parts", the name only, no job title. Health, Log, Staff and Settings on the same line as the rest |
+| Web: Suspend | A different font | Barlow and Public Sans |
+| Web: Businesses | The date breaks over three lines | One line |
+| Web: Check a shop | A picture of a street map, and a label under a pin | The app's own live map; labels never overlap |
+| Phone, several pages | Title sometimes centred, sometimes left; page colour changes | Title at the left everywhere, one canvas colour |
+| Phone: Check a shop | Refuse is solid red beside Approve | Refuse outlined; solid only in its own sheet |
+| Phone: Photos to check | An empty gap above the photo | The photo starts under the top bar |
+| Pages behind pop-ups | Made-up names, places and words | The real page |
+| Both | Some pictures are one-colour icons | The pictures in the brand block, the same one everywhere |
+| Both: codes | "6-digit security code", "2FA Setup" | "Type the 6 numbers"; no "2FA" |

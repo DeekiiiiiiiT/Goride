@@ -2,7 +2,7 @@
 
 ## Where we stopped
 
-- **START HERE (26 Dec 2026): slice 3 (ask a shop to hold a part): the data and the server are built and tested on the test copy. Nothing is live or pushed.** Next: its 8 drawings, then screens K1 to K5. What was built and decided: §16.11.
+- **START HERE (26 Dec 2026): slice 3 (ask a shop to hold a part): the data and the server are built and tested on the test copy. Nothing is live or pushed.** Next: its 8 drawings (prompts written: `docs/stitch/plug-holds-roam-plug-prompt.txt` and `plug-holds-partners-prompt.txt`), then screens K1 to K5. What was built and decided: §16.11.
 
 - **Slice 1, "Find it in a shop", is LIVE since 24 Dec 2026 (DeekiiiiiiiT/Goride#209), together with Partners slice 11 (swaps and the 12-month clean-up).** Results in §13. No shop shows yet: live has no approved store with stock. When the first real store is ready: try Call, WhatsApp and "near me" on a real phone before its shop is checked.
 - **Slice 2, photos and results, is LIVE since 25 Dec 2026 (DeekiiiiiiiT/Goride#213).** Results and go-live notes in §15.11. No store is approved on live yet, so there are no photos to check.

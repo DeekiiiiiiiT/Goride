@@ -1,0 +1,66 @@
+ROAM PLUG PARTNERS — ANSWER A CUSTOMER'S ASK (GOOGLE STITCH) — 2 PHONE SCREENS, 3 DESKTOP SCREENS
+
+HOW TO USE THIS FILE
+- Two projects. Screens 83 and 84 go in the Partners PHONE project. Screens 73, 74 and 75 go in the Partners DESKTOP project.
+- Paste ONE screen at a time. Count the drawings: 2 on the phone, 3 on the desktop.
+- Never paste the last section ("FOR THE BUILDER — DO NOT PASTE").
+
+
+==================== PHONE PROJECT ====================
+
+SCREEN 83 — Holds, with customers asking
+Same Roam Plug Partners phone frame, colours and smoked glass cards as the earlier screens in this project (Holo Parts Vault, dark mode, cyan light lines). Tall enough to show everything, no inner scrolling. No bottom bar. No photos, no people, no logos.
+- Top bar: round back button, title "Holds", a round + button at the right.
+- A group heading "Asking" in amber with an hourglass icon and a small amber count "2".
+- Two smoked glass cards with a glowing amber edge. In each: a small 48 px ring gauge at the right that shows the minutes left; a part icon tile, the part name bold, the ask in soft text; under it two equal 48 px buttons side by side:
+  - brake disc, "Front brake pads", "2 for Andre Brown", "Coming today", ring "22" with "min"; an outlined "No" with a cross icon and a solid cyan "Yes" with a check icon
+  - filter funnel, "Oil filter", "1 for Simone Grant", "Coming tomorrow", ring "9" with "min"; the same two buttons
+- A small group heading "Ends today", then one plain glass card: lightning bolt tile, "Spark plug", "4 for Devon Clarke", at the right "4:15 pm" in amber and a chevron.
+- A small group heading "Later", then one plain glass card: loop tile, "Timing belt kit", "1 for Simone Grant", at the right "Fri 25 Dec" and a chevron.
+
+
+SCREEN 84 — Say no (sheet)
+Same Roam Plug Partners phone frame, colours and smoked glass cards as the earlier screens in this project (Holo Parts Vault, dark mode, cyan light lines). No photos, no people, no logos.
+- Behind: the dimmed Holds page.
+- A smoked glass bottom sheet with 24 px rounded top corners and a small grab handle. Title "Why not?", round close button at the right.
+- One quiet row: brake disc tile, "Front brake pads" bold, "2 for Andre Brown" soft.
+- Four large full-width buttons, 64 px tall, dark glass with a visible border, each with a cyan outline icon in a tile and a bold label: shopping cart "Just sold"; stacked boxes "Not that many"; crossed-out bookmark "Can't hold it"; question mark "Not sure it's the right part".
+- No other button.
+
+
+==================== DESKTOP PROJECT ====================
+
+SCREEN 73 — Holds, with customers asking
+Same Roam Plug Partners desktop frame, colours and smoked glass style as the earlier screens in this project (Holo Parts Vault, dark mode, cyan light lines), 1440 px wide, with Stock selected on the left rail. Everything sits to the right of the rail; nothing is hidden behind it. Tall enough to show everything, no inner scrolling. No photos, no people, no logos.
+- A secondary "Stock" button with a back arrow, then the page title "Holds" and, at the right of the title row, an outlined button "Hold a part" with a + icon.
+- A group heading "Asking" in amber with an hourglass icon and a small amber count "2".
+- Two wide smoked glass cards side by side with a glowing amber edge. In each: a part icon tile, the part name large and bold, the maker soft, the price; a 72 px ring gauge at the right with the minutes left; a row with "How many", "Free now" and "Coming" as small labels with bold values; then two buttons at the bottom right, an outlined "No" with a cross icon and a solid cyan "Yes" with a check icon:
+  - brake disc, "Front brake pads", "Toyota", "J$4,500", ring "22" "min", "2 for Andre Brown", How many "2", Free now "12", Coming "Today"
+  - filter funnel, "Oil filter", "Bosch", "J$1,450", ring "9" "min", "1 for Simone Grant", How many "1", Free now "3", Coming "Tomorrow"
+- Under them one smoked glass table with the columns Part, Customer, Phone, How many, Price, Until, and an outlined "Sell" button and a round three-dot button on each row, split by thin group rows:
+  - "Ends today": lightning bolt, "Spark plug", "NGK", "Devon Clarke", "876 555 0163", "4", "J$850", "4:15 pm" in amber
+  - "Later": loop, "Timing belt kit", "Gates", "Simone Grant", "876 555 0118", "1", "J$9,800", "Fri 25 Dec"
+
+
+SCREEN 74 — Say no (dialog)
+Same Roam Plug Partners desktop frame, colours and smoked glass style as the earlier screens in this project (Holo Parts Vault, dark mode, cyan light lines), 1440 px wide. No photos, no people, no logos.
+- Behind: the dimmed Holds page.
+- A centred smoked glass dialog, 560 px wide, 24 px rounded. Title "Why not?", round close button at the right.
+- One quiet row: brake disc tile, "Front brake pads" bold, "2 for Andre Brown" soft.
+- Four large buttons in a 2 by 2 grid, dark glass with a visible border, each with a cyan outline icon in a tile above a bold label: shopping cart "Just sold"; stacked boxes "Not that many"; crossed-out bookmark "Can't hold it"; question mark "Not sure it's the right part".
+- No other button.
+
+
+SCREEN 75 — Roam Plug results, with asks
+Same page as Screen 70 in this project (Roam Plug results), 1440 px wide. Everything sits to the right of the left rail; nothing is hidden behind it. Tall enough to show everything, no inner scrolling. No photos, no people, no logos.
+- Page title "Roam Plug" with a soft "Dec 21 – Dec 27"; at the right the pill switch "This week" selected in cyan, "Last week", and a pin chip "Half Way Tree shop".
+- Four number cards in one row, each with an outline icon: eye "48" "Looked at your shop"; phone "17" "Tapped Call"; chat bubble "9" "Tapped WhatsApp"; direction arrow "12" "Tapped Directions".
+- New: one wide smoked glass card with a soft cyan glow. At the left a bookmark icon tile, "Customers can ask to hold" bold, and a cyan switch turned on. At the right a thin cyan light line with three round stops, each with a big number and a soft label: "14" "Asked"; "11" "Said yes" in green; "1" "Not answered" in amber.
+- Under it a heading "Wanted, but no shop had it" and one glass card with three rows: brake disc "Front brake pads" "Toyota Axio" "14"; cube "Catalytic converter" "Nissan Note" "9"; cube "Side mirror" "Honda Fit" "6".
+
+
+==================== FOR THE BUILDER — DO NOT PASTE ====================
+
+Plan: docs/plans/plug-store-stock.md §16. Look only; words, rules and states come from §16.3, §16.6 and §16.11.
+Phone (Stitch project 11502744826090261108): 83 K4 · 84 K5. Desktop (9179282005204682940): 73 K4 · 74 K5 · 75 the Roam Plug page's row.
+Not drawn, built from these: one ask opened (price, free now, phone, Call, WhatsApp), the price changed (both prices to pick from), not enough free, already answered or cancelled, Home's "1 asking to hold", the bar that slides over the top, the row on the phone, asking turned off by itself, offline, light mode.
