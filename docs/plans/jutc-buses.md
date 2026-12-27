@@ -1,6 +1,6 @@
 # JUTC buses in Roam Plug
 
-Asked for by the owner, 27 Dec 2026. Plan only: nothing is built. Revised the same day after the second opinion ([jutc-buses-second-opinion.md](jutc-buses-second-opinion.md)); §13 says what changed.
+Asked for by the owner, 27 Dec 2026. Started 27 Dec 2026: step 1 is built and tested on the test copy, not live. Checks: `scripts/bus-api-checks.mjs --slot=<slot>`, `playwright.buses.config.ts`, `supabase/tests/plug_buses_checks.sql`. Revised the same day after the second opinion ([jutc-buses-second-opinion.md](jutc-buses-second-opinion.md)); §13 says what changed.
 
 ## 1. Goal
 
@@ -192,7 +192,7 @@ All in the `places` schema unless it says otherwise, closed to everyone but the 
 
 ## 11. Order of work
 
-1. **Load and check stops.** Tables, the two-step reading, the Buses tab with Stops to check. *The owner can start checking stops.*
+1. **Load and check stops.** (built, not live) Tables, the two-step reading, the Buses tab with Stops to check. *The owner can start checking stops.*
 2. **Publish, and buses in Go.** Publishing, the bus page, Save and Something's wrong, buses beside taxis. *People can use it.*
 3. **Daily check.** Changes waiting in Dominion.
 4. **Timetables**, when JUTC posts the new ones.

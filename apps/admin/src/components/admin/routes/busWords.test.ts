@@ -1,0 +1,20 @@
+import { describe, expect, it } from "vitest";
+import { doubtLines, farLine, readLine, rightLabel, type BusHome } from "./busWords";
+
+const home: BusHome = { name: "Zed Co", read_at: "2026-12-27T14:10:00Z", error: null, running: false, more: false, held: null, buses: 3, left: 1, done: 1, first_left: 1, first_all: 2, first_name: "Zed Square" };
+describe("buses in plain words", () => {
+  it("counts the stops that weren't tapped", () => expect([rightLabel(10, 0), rightLabel(10, 2), rightLabel(2, 1), rightLabel(3, 3)]).toEqual(["All 10 are right", "The other 8 are right", "The other one is right", "Look at them one by one"]));
+  it("says why a stop needs a look", () => {
+    const s = { alone: true, area: "St. Zed", name: "Zed Square", towns: [], doubt: ["no_pin", "no_town", "area", "shared", "named", "ours"] as const };
+    expect(doubtLines({ ...s, doubt: [...s.doubt] }, "Zed Co")).toEqual(["Someone said this pin looks wrong", "Zed Co has no good pin for it", "The pin isn't in a town we know", "Zed Co says St. Zed, but the pin isn't there", "Another stop is in the same spot", "The pin is far from Zed Square", "We may already have this stop"]);
+    expect(doubtLines({ alone: false, area: null, name: "Zed Square", towns: [{ id: "x", name: "Zed", area: null, lat: 1, lng: 1 }], doubt: ["named"] }, "Zed Co")).toEqual(["The pin is far from Zed"]);
+  });
+  it("says when it was read, and what went wrong", () => {
+    const now = Date.parse("2026-12-27T20:00:00Z");
+    expect(readLine(home, now)).toEqual({ text: "Checked today, 9:10 am", bad: false });
+    expect(readLine({ ...home, error: "The website said 503" }, now)).toEqual({ text: "Checked today, 9:10 am. The website said 503", bad: true });
+    expect(readLine({ ...home, read_at: null }, now)).toEqual({ text: "Not loaded yet", bad: false });
+    expect(readLine({ ...home, read_at: null, error: "The page was cut off" }, now)).toEqual({ text: "The page was cut off", bad: true });
+  });
+  it("distance", () => expect([farLine(null), farLine(44), farLine(1520)]).toEqual(["", "40 m away", "1.5 km away"]));
+});

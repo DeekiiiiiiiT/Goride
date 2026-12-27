@@ -26,6 +26,7 @@ import { registerPlaceAdmin, verifyPlace } from "./place_admin.ts";
 import { registerPlacesCoverage, registerPlacesReview } from "./places_review_admin.ts";
 import { registerRoutesAdmin, Say } from "./routes_admin.ts";
 import { registerTaAdmin } from "./ta_admin.ts";
+import { registerBusAdmin } from "./bus_admin.ts";
 import { registerCountriesAdmin } from "./countries_admin.ts";
 import { photoFiles } from "../partners/photos.ts";
 import { R2Client, r2ConfigFromEnv } from "../_shared/objectStorage/r2Client.ts";
@@ -1057,6 +1058,7 @@ registerCountriesAdmin(app, {
 });
 // The Transport Authority: routes and fares, looked at every day (docs/plans/transport-authority-updates.md).
 registerTaAdmin(app, { admin, can: fuelCan, cron: authorizeCronOrServiceRole });
+registerBusAdmin(app, { admin, can: fuelCan });
 // The JAA list (docs/plans/dominion-jaa.md): kept apart from Roam's own stations and prices.
 registerJaaAdmin(app, {
   admin,

@@ -232,6 +232,33 @@ button.pr-number:hover { background: var(--pm-raised); }
   .pr-savebar .pm-btn { width: 100%; }
 }
 
+/* Buses: where each stop really is. */
+.pr-busline { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.pr-busline > .pr-checked { flex: 1; }
+.pr-numbers[data-three] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pr-firstbar { display: grid; grid-template-columns: 1fr auto; gap: 10px 16px; align-items: center; padding: 16px 20px; font-weight: 600; }
+.pr-firstbar b { font-variant-numeric: tabular-nums; }
+.pr-firstbar .pm-bar { grid-column: 1 / -1; }
+.pr-stops button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 14px; text-align: left; }
+.pr-stops button:hover { background: var(--pm-raised); }
+.pm .pr-stops button:focus-visible { outline-offset: -3px; }
+.pr-stops li + li { border-top: 1px solid var(--pm-line); }
+.pr-stops { overflow: hidden; }
+.pr-stopno { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 36px; height: 36px; border: 3px solid #1d4ed8; border-radius: 50%; background: #fff; color: #101a2e; font-weight: 800; font-variant-numeric: tabular-nums; }
+.pr-stops [aria-checked="true"] .pr-stopno { border-color: #b91c1c; background: #fee2e2; color: #991b1b; }
+.pr-stops [aria-checked="true"] { background: #fff1f1; }
+.dark .pr-stops [aria-checked="true"] { background: #3a1518; }
+.pr-chipbad { background: #fee2e2; color: #991b1b; }
+.dark .pr-chipbad { background: #5b1a1f; color: #fecaca; }
+.pr-doubts { display: grid; gap: 10px; padding: 14px 16px; border-radius: 16px; background: #fef3c7; color: #7c3a06; font-weight: 600; }
+.dark .pr-doubts { background: #42300a; color: #fde68a; }
+.pr-doubts .pm-btn { justify-self: start; }
+.pr-signs { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-sign { display: inline-flex; align-items: center; min-height: 28px; padding: 0 10px; border-radius: 8px; background: #1d4ed8; color: #fff; font-size: 13px; font-weight: 800; }
+.pr-busone { align-content: start; }
+.pr-busone h2 { font-size: 15px; font-weight: 700; }
+@media (max-width: 767px) { .pr-numbers[data-three] { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .pr-numbers[data-three] .pr-number { padding: 12px 10px; } .pr-numbers[data-three] .pr-number > span:last-child { font-size: 13px; } }
+
 /* Pin a stand: made for a phone in one hand. */
 .pr-pin { max-width: 640px; }
 .pr-pin .pm-block { gap: 14px; }

@@ -1,0 +1,98 @@
+#!/usr/bin/env node
+/**
+ * Loading a bus company's page and checking its stops, for real on the LOCAL test copy, with a made-up website (docs/plans/jutc-buses.md §10).
+ *   node scripts/bus-api-checks.mjs --slot=b            the checks. Everything it made is removed
+ *   node scripts/bus-api-checks.mjs --slot=b --demo     only loads the made-up buses, for looking at the page
+ * Never calls the real website.
+ */
+import { createServer } from 'node:http';
+import { randomUUID } from 'node:crypto';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { ANON, go, json, peopleGone, person, q, sql } from './lib/dominionPeople.mjs';
+import { BUSES, CLEAR, CLEAR_MAP, FIRST, MAP, STOPS, TOWNS, worldPage } from './lib/busFakeWorld.mjs';
+import { LOCAL_API_URL, SLOT } from './lib/testcopyLocal.mjs';
+import { guardSlot } from './lib/testcopySlots.mjs';
+
+guardSlot(SLOT, join(dirname(fileURLToPath(import.meta.url)), '..'), `run checks on slot ${SLOT.label}`);
+const demo = process.argv.includes('--demo');
+let passed = 0; const failures = [];
+const check = (name, ok, detail) => { if (ok) passed++; else { failures.push(name); console.log(`FAIL  ${name}\n      ${JSON.stringify(detail)}`.slice(0, 900)); } };
+const site = { page: worldPage(), status: 200, to: '', asked: [] };
+const server = createServer((req, res) => {
+  site.asked.push(req.url);
+  if (site.to) { res.writeHead(302, { Location: site.to }); return res.end(); }
+  res.writeHead(site.status, { 'Content-Type': 'text/html' }); res.end(site.status === 200 ? site.page : 'down');
+});
+await new Promise((ok) => server.listen(0, '0.0.0.0', ok));
+const undoOrigin = sql("select pg_get_functiondef('private.bus_origin()'::regprocedure)");
+const later = () => sql("update places.bus_source set seen_at = seen_at - interval '5 minutes'");
+const stop = (key) => json(`select row_to_json(x) from (select s.id, s.updated_at as seen, s.place_id as place, p.lat, p.pcode, p.verified_by as by, v.id is not null as public from places.bus_stop s left join places.place p on p.id = s.place_id left join places.public_place v on v.id = p.id where s.source = 'jutc' and s.key = ${q(key)}) x`);
+
+try {
+  sql(CLEAR); sql(CLEAR_MAP); sql(MAP);
+  sql(`create or replace function private.bus_origin() returns text language sql immutable set search_path = '' as $$ select 'http://host.docker.internal:${server.address().port}'::text $$`);
+  sql("update platform.roles set level = 900 where name = 'platform_analyst'"); // let past the door, to check what these calls do. Put back at the end
+  const [owner, staff, viewer, nobody] = await Promise.all([person('bus-owner', 'platform_owner'), person('bus-staff', 'platform_support'), person('bus-viewer', 'platform_analyst'), person('bus-nobody', null)]);
+  const load = async (who = staff) => { later(); const a = await go(who, 'POST', '/admin/buses/check', {}), b = a.b?.more ? await go(who, 'POST', '/admin/buses/check', { more: true }) : null; return { a, b }; };
+  if (demo) { const { a, b } = await load(); console.log('Loaded', a.text, b?.text); } else {
+    // Who may do what.
+    const id = randomUUID(), seen = new Date().toISOString();
+    await Promise.all([['GET', '/admin/buses'], ['GET', '/admin/buses/stops'], ['GET', '/admin/buses/next'], ['GET', '/admin/buses/town?lat=18&lng=-77'], ['POST', '/admin/buses/check', {}], ['POST', '/admin/buses/held', { use: true }], ['POST', '/admin/buses/stops/right', { right: [{ id, seen }], wrong: [] }], ['POST', '/admin/buses/stops/skip', { ids: [id] }], ['POST', `/admin/buses/stops/${id}`, { seen, lat: 18, lng: -77, town: 'x' }]].map(async ([m, p, body]) => {
+      const [out, no, see] = await Promise.all([go(null, m, p, body), go(nobody, m, p, body), go(viewer, m, p, body)]);
+      check(`${m} ${p}: signed out`, out.s === 401, out.text); check(`${m} ${p}: not Dominion`, no.s === 403, no.text); check(`${m} ${p}: can only look`, see.s === (m === 'GET' ? 200 : 403), see.text);
+    }));
+    check('staff can\'t answer for the owner', (await go(staff, 'POST', '/admin/buses/held', { use: true })).s === 403, 'allowed');
+    for (const t of ['bus_source', 'bus_stop']) { const r = await fetch(`${LOCAL_API_URL}/rest/v1/${t}?select=*`, { headers: { apikey: ANON, Authorization: `Bearer ${nobody.token}`, 'Accept-Profile': 'places' } }); check(`${t} is closed`, r.status >= 400, r.status); }
+
+    // A page that is down, cut off, moved away or missing its fares changes nothing (15).
+    const none = () => json("select count(*) from places.bus_route where source = 'jutc'") === 0, whole = site.page;
+    for (const [name, change, why] of [['down', { status: 503 }, 'The website said 503'], ['cut off at 131 buses', { page: whole.slice(0, whole.indexOf('"id":"132"')) }, 'The page was cut off'], ['no fares', { page: whole.replaceAll('"fares"', '"prices"') }, "The page changed and we couldn't read it"], ['sent away', { to: 'https://example.com/x' }, 'The link goes somewhere else'], ['too big', { page: whole + ' '.repeat(2_000_001) }, "It's too big to read"]]) {
+      Object.assign(site, change); const { a } = await load(); Object.assign(site, { status: 200, page: whole, to: '' });
+      const h = (await go(viewer, 'GET', '/admin/buses')).b; check(`${name}: nothing changes, and it says why`, a.s === 200 && a.b.why === why && !a.b.more && none() && h.error === why && !h.read_at, [a.text, h]);
+    }
+    site.page = worldPage(BUSES.slice(0, 149)); let r = await load(); check('the first one needs 150 buses', r.a.b.held && !r.a.b.more && none(), r.a.text);
+    check('the owner throws it away', (await go(owner, 'POST', '/admin/buses/held', { use: false })).s === 200 && (await go(viewer, 'GET', '/admin/buses')).b.held === null && none(), 'kept');
+
+    // Loaded, twice (1).
+    site.page = whole; const t0 = Date.now(); r = await load(); const took = Date.now() - t0; console.log(`      read and loaded ${BUSES.length} buses in ${took} ms`);
+    const count = () => sql("select (select count(*) from places.bus_route) || ',' || (select count(*) from places.bus_stop) || ',' || (select count(*) from places.bus_fare) || ',' || (select count(*) from places.bus_route_stop) || ',' || (select count(*) from places.place where operator = 'JUTC')"), had = count();
+    check('loaded', r.a.b.more && r.b.s === 200 && had.startsWith('156,53,') && had.endsWith(',0'), [r.a.text, r.b?.text, had]); await load(); check('twice adds nothing, and nothing is on the map', count() === had, count());
+    sql("update places.bus_source set loaded_at = null, seen_at = now()"); r = await go(staff, 'POST', '/admin/buses/check', {}); check('cut off a moment ago: carries on', r.s === 200 && !r.b.more && sql("select loaded_at = read_at from places.bus_source where id = 'jutc'") === 't', r.text);
+    check('straight away again: wait', (await go(staff, 'POST', '/admin/buses/check', {})).s === 409, 'read');
+    sql("update places.bus_source set claim = gen_random_uuid(), claim_until = now() + interval '1 minute', seen_at = null"); check('one at a time', (await go(staff, 'POST', '/admin/buses/check', {})).s === 409, 'two');
+    sql("update places.bus_source set claim_until = now() - interval '1 second', loaded_at = null"); r = { b: await go(staff, 'POST', '/admin/buses/check', { more: true }) }; check('cut off half-way: done again with no doubles', r.b.s === 200 && count() === had && sql("select loaded_at = read_at from places.bus_source where id = 'jutc'") === 't', [r.b.text, count()]);
+    // Later ones that look wrong are kept aside; the owner says yes.
+    site.page = worldPage(BUSES.map((b, i) => (i === 3 ? { ...b, cash: 9000 } : b))); r = await load(); check('an odd fare is kept aside', r.a.b.held && /9,000/.test(r.a.b.why) && count() === had, r.a.text);
+    check('used anyway', (await go(owner, 'POST', '/admin/buses/held', { use: true })).s === 200 && (await go(owner, 'POST', '/admin/buses/check', { more: true })).s === 200 && sql("select amount::int from places.bus_fare f join places.bus_route r on r.id = f.route_id where r.number = '4' and f.kind = 'cash' and ended_at is null") === '9000', 'not used');
+    r = await load(); check('and the same page isn\'t asked about again', r.a.b.more && !r.a.b.held, r.a.text); site.page = whole; await load();
+
+    // The stops.
+    let n = (await go(viewer, 'GET', '/admin/buses/next')).b; check('the first stop is by itself', n.left === 53 && n.stop.name === 'Cedarfield Square' && n.stop.doubt.join() === 'named' && n.stop.towns[0].id === TOWNS[0].id && n.stop.town.id === TOWNS[8].id && n.stop.buses.length === 12, n);
+    check('a town for a pin', (await go(viewer, 'GET', `/admin/buses/town?lat=${TOWNS[5].lat}&lng=${TOWNS[5].lng}`)).b.town.name === 'Limegate' && (await go(viewer, 'GET', '/admin/buses/town?lat=17.7&lng=-77.9')).b.town === null, 'wrong town');
+    check('no pin, no town', (await go(viewer, 'GET', '/admin/buses/town')).s === 400, 'ok');
+    const save = (who, key, body, at) => { const s = stop(key); return go(who, 'POST', `/admin/buses/stops/${s.id}`, { seen: at ?? s.seen, ...body }); }, pin = (t) => ({ lat: t.lat, lng: t.lng, town: t.id });
+    const [one, two] = await Promise.all([save(staff, FIRST, pin(TOWNS[0])), save(owner, FIRST, pin(TOWNS[0]))]); check('two at once: the second is told', [one.s, two.s].sort().join() === '200,409', [one.text, two.text]);
+    let s = stop(FIRST); check('the square is right now', s.public && s.pcode === TOWNS[0].id && s.lat === TOWNS[0].lat && [staff.id, owner.id].includes(s.by), s);
+    const { b: near } = { b: await (await fetch(`${LOCAL_API_URL}/functions/v1/platform-catalog/v1/search?country=JM&q=Cedarfield%20Square`)).json() }; check('Roam Plug finds it as a place', JSON.stringify(near).includes('Cedarfield Square'), near);
+    n = (await go(viewer, 'GET', '/admin/buses/next')).b; check('then up to ten together, none doubted', n.group.length > 1 && n.group.length <= 10 && !n.group.some((x) => /College|Harbour|Pinewood/.test(x.name)), n);
+    const bad = stop('stop_twin'), right = n.group.map((x) => ({ id: x.id, seen: x.seen }));
+    check('a doubted one can\'t be slipped in', (await go(staff, 'POST', '/admin/buses/stops/right', { right: [...right.slice(1), { id: bad.id, seen: bad.seen }], wrong: [] })).s === 409 && sql("select count(*) from places.place where operator = 'JUTC'") === '1', 'saved');
+    check('rubbish is refused', (await Promise.all([{ right: 'x', wrong: [] }, { right: [], wrong: [] }, { right: [{ id: 'x' }], wrong: [] }, { right: [{ id: right[0].id, seen: 'x' }], wrong: [] }, { right: Array(11).fill(right[0]), wrong: [] }].map((b) => go(staff, 'POST', '/admin/buses/stops/right', b)))).every((x) => x.s >= 400 && x.s < 500), 'a 500');
+    r = await go(staff, 'POST', '/admin/buses/stops/right', { right: right.slice(1), wrong: [right[0].id] }); check('the rest are right', r.s === 200 && r.b.saved === right.length - 1, r.text);
+    n = (await go(viewer, 'GET', `/admin/buses/next?stop=${right[0].id}`)).b.stop; check('the tapped one is by itself', n.alone && !n.checked, n);
+    check('a checked one can\'t be marked wrong from an old screen', (await go(staff, 'POST', '/admin/buses/stops/right', { right: [], wrong: [right[1].id] })).s === 200 && sql(`select alone from places.bus_stop where id = ${q(right[1].id)}`) === 'f', 'marked');
+    check('joined to one that isn\'t checked: no', (await save(staff, 'stop_twin_gate', { same: stop('stop_twin').id })).s === 409, 'joined');
+    await save(staff, 'stop_twin', pin(TOWNS[1])); r = await save(staff, 'stop_twin_gate', { same: stop('stop_twin').id }); check('joined', r.s === 200 && stop('stop_twin_gate').place === stop('stop_twin').place, r.text);
+    const p = stop('stop_twin').place; r = await save(staff, 'stop_broken', { place: p }); check('a place we have', r.s === 200 && stop('stop_broken').place === p, r.text);
+    check('bad pins and places', (await Promise.all([{ lat: 'x', lng: 1, town: 'x' }, { lat: 40, lng: -70, town: TOWNS[0].id }, { lat: 18, lng: -77, town: '' }, { place: 'nothing' }, { same: 'x' }].map((b) => save(staff, 'stop_wrong_parish', b)))).every((x) => x.s >= 400 && x.s < 500), 'a 500 or saved');
+    sql("update places.bus_route set state = 'published' where number = '1'"); check('a stop of a bus that is out: staff can\'t', (await save(staff, FIRST, pin(TOWNS[2]))).s === 403, 'moved'); check('the owner can', (await save(owner, FIRST, pin(TOWNS[2]))).s === 200 && stop(FIRST).pcode === TOWNS[2].id, 'not moved');
+    r = (await go(viewer, 'GET', '/admin/buses/stops?part=done&q=COLLEGE')).b; check('the checked list, by name', r.total === 2, r); check('and what is left', (await go(viewer, 'GET', '/admin/buses/stops?part=check')).b.total === (await go(viewer, 'GET', '/admin/buses')).b.left, 'different');
+    check('page two', (await go(viewer, 'GET', '/admin/buses/stops?part=check&skip=-1')).s === 400, 'ok');
+  }
+} finally {
+  server.close(); sql(undoOrigin); sql("update platform.roles set level = 500 where name = 'platform_analyst'"); peopleGone();
+  if (!demo) { sql(CLEAR); sql(CLEAR_MAP); }
+}
+if (!demo) console.log(failures.length ? `\n${passed} passed, ${failures.length} failed` : `\nAll ${passed} passed`);
+process.exit(failures.length ? 1 : 0);

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ChevronRight, Lock, MapPin, MoreHorizontal, Plus, Upload } from "lucide-react";
 import { PlaceIcon, Popup } from "@roam/platform-ops-ui";
 import { AddRoute } from "./AddRoute";
+import { RouteTabs } from "./Buses";
 import { checkedLine, type TaHome } from "./taWords";
 import { useRoadQuery, type Country, type Home } from "./roadApi";
 import { Btn, Empty, Foot, Head, Shown } from "./roadParts";
@@ -19,6 +20,7 @@ export function RoutesHome({ country, countries, onCountry, open, canEdit, owner
         {canEdit ? <><Btn className="pm-notphone" icon={<MapPin size={18} aria-hidden="true" />} onClick={() => open({ view: "pin" })}>Pin a stand</Btn><Btn className="pm-notphone" icon={<Upload size={18} aria-hidden="true" />} onClick={() => open({ view: "upload" })}>Upload a file</Btn><Btn kind="main" className="pm-notphone" icon={<Plus size={18} aria-hidden="true" />} onClick={() => setAdding(true)}>Add a route</Btn>
           <button type="button" className="pm-iconbtn pm-round pr-onlyphone" aria-label="More" onClick={() => setMore(true)}><MoreHorizontal size={20} /></button></> : null}
       </>} />
+      <RouteTabs on="taxis" country={country} open={open} />
       <Shown query={home}>{d ? <>
         <div className="pr-numbers" role="group" aria-label="Totals">{cards.map(([icon, colour, n, label, state]) => <button key={state} type="button" className="pm-panel pr-number" onClick={() => open({ view: "list", state })}><PlaceIcon name={icon} colour={colour} /><strong>{n.toLocaleString("en-US")}</strong><span>{label}</span></button>)}</div>
         <div className="pm-homegrid">
