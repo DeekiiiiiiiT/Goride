@@ -18,6 +18,9 @@
  * Pure helpers + small store; the reader step takes its readers and savers as inputs so it is
  * tested without network calls.
  */
+import type { AiCaller } from "./ai_allowance.ts";
+import { MONTH_USED_REASON, ProviderBlockedError } from "./ai_blocked.ts";
+import { decimalPointReason, placeDecimalPoint } from "./fuel_decimal_point.ts";
 import { captureIdOf, PHOTO_READ_NEEDS_LOOK, PHOTO_READ_WAITING } from "./fuel_offline_fill.ts";
 
 type Rec = Record<string, unknown>;
@@ -282,7 +285,7 @@ export function mayWriteHoldingRow(existing: Rec | null | undefined): boolean {
 export interface SplitIntakeJobDeps {
   store: SplitIntakeStore;
   openPhoto: (url: string) => Promise<string>;
-  readPump: (dataUrl: string) => Promise<{ amount: number | null; liters: number | null }>;
+  readPump: (dataUrl: string, who: AiCaller) => Promise<{ amount: number | null; liters: number | null }>;
   /** The existing split save, run as the driver who sent it. */
   persist: (
     body: Rec,
@@ -293,12 +296,16 @@ export interface SplitIntakeJobDeps {
   /** Writes the holding row; never over a finished cash part (`mayWriteHoldingRow`). */
   putHoldingRow: (record: Rec) => Promise<void>;
   now: () => Date;
+  /** The car's tank in litres, for putting a lost decimal point back. */
+  tankCapacity?: (vehicleId: string) => Promise<number | null>;
 }
 
 export type SplitJobOutcome = {
   outcome: "read" | "needs_look" | "gone" | null;
   error: string | null;
   retryAt: string | null;
+  /** Waiting for the share to start again: not a failed try. */
+  postpone?: boolean;
 };
 
 /** One reader try for a pending split intake. */
@@ -348,14 +355,21 @@ export async function runSplitIntakeJob(
 
   let amount: number | undefined;
   let liters: number | undefined;
+  let pointMoved: string | null = null;
   try {
-    const read = await deps.readPump(await deps.openPhoto(row.pump_file_url));
-    amount = positive(read.amount);
-    liters = positive(read.liters);
+    const read = await deps.readPump(await deps.openPhoto(row.pump_file_url), { for: "fleet", userId: row.user_id, orgId: row.organization_id });
+    const tank = deps.tankCapacity && row.vehicle_id ? await deps.tankCapacity(row.vehicle_id).catch(() => null) : null;
+    const placed = placeDecimalPoint(read.amount, read.liters, tank);
+    amount = positive(placed.amount);
+    liters = positive(placed.liters);
+    if (placed.moved) pointMoved = decimalPointReason(read, placed);
   } catch (e) {
+    if (e instanceof ProviderBlockedError && e.monthUsed) return await toReview("needs_look", MONTH_USED_REASON, "PHOTO_NOT_READ");
+    if (e instanceof ProviderBlockedError && e.retryAt) return { outcome: null, error: e.message, retryAt: e.retryAt, postpone: true };
     return await retryOrGiveUp("Couldn't read the pump photo", e instanceof Error ? e.message : String(e));
   }
   if (!amount || !liters) return await retryOrGiveUp("Couldn't read the total and litres", "numbers missing");
+  if (pointMoved) return await toReview("needs_look", pointMoved, "DECIMAL_POINT", { amount, liters });
 
   let saved: Awaited<ReturnType<SplitIntakeJobDeps["persist"]>>;
   try {

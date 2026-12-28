@@ -481,7 +481,7 @@ async function runSecondReads(
       // Step 6 items 3-4: one page paid for a second time is added to today's figure for that reader, so the health
       // card never has to sum provider rows. Best effort: a failure here never loses the read.
       if (deps.noteSecondReadSpend) {
-        await deps.noteSecondReadSpend(reader, manualPageReadCostUSD(1))
+        await deps.noteSecondReadSpend(reader, manualPageReadCostUSD(1, reader))
           .catch((err) => console.error("[maintenance-manual-decide] second-read spend not saved", err));
       }
     } catch (err) {
@@ -1263,7 +1263,7 @@ export async function dryRun(
   }
 
   counts.pagesNeedingRead = pages.size;
-  counts.estimatedCostUsd = manualPageReadCostUSD(pages.size);
+  counts.estimatedCostUsd = manualPageReadCostUSD(pages.size, "gemini");
   counts.after = after;
   if (!counts.complete) {
     counts.rowsLeft = await draftRowsLeft(deps.supabase, after).catch(() => 0);

@@ -3924,7 +3924,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         if (/HTTP 402/.test(text)) return c.json({ error: "Translation is not available right now: the reader's credit has run out." }, 503);
         return c.json({ error: "The page could not be translated. Try again in a minute." }, 502);
       }
-      const spend = await supabase.rpc("mm_second_read_spend_add", { p_provider: "gemini", p_usd: manualPageReadCostUSD(1), p_pages: 1 });
+      const spend = await supabase.rpc("mm_second_read_spend_add", { p_provider: "gemini", p_usd: manualPageReadCostUSD(1, "gemini"), p_pages: 1 });
       if (spend.error) console.error("[maintenance-manuals] translate spend not saved", spend.error);
 
       const textEn = parseTranslateAnswer(raw);

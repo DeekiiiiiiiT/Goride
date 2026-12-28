@@ -18,6 +18,7 @@
  * waits and never fails the page for it.
  */
 import { Buffer } from "node:buffer";
+import { geminiBilledUsage } from "./api_pricing.ts";
 import { ProviderBlockedError, trackedProviderCall, type ProviderCallEntry } from "./api_usage_logger.ts";
 import { DEEPSEEK_VISION_MODEL } from "./deepseek_models.ts";
 import { GEMINI_TEXT_MODEL } from "./gemini_models.ts";
@@ -78,7 +79,7 @@ function timeoutSignal(ms: number): { signal: AbortSignal; done: () => void } {
 
 type GeminiAnswer = {
   candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-  usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
+  usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number };
 };
 
 export type GeminiReaderDeps = {
@@ -114,6 +115,7 @@ export function callGeminiManualPageReader(
 
     try {
       const answer = await trackedProviderCall<GeminiAnswer>({
+        for: "roam",
         provider: "gemini",
         service: "vision",
         route: MANUAL_READ_ROUTE,
@@ -147,10 +149,7 @@ export function callGeminiManualPageReader(
           }
           return await res.json() as GeminiAnswer;
         },
-        extractUsage: (r) => ({
-          inputTokens: r?.usageMetadata?.promptTokenCount,
-          outputTokens: r?.usageMetadata?.candidatesTokenCount,
-        }),
+        extractUsage: geminiBilledUsage,
       });
 
       const text = answer.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
@@ -264,6 +263,7 @@ async function uploadPagePdf(
   const gate = timeoutSignal(opts.timeoutMs);
   try {
     const answer = await trackedProviderCall<DeepSeekFileAnswer>({
+      for: "roam",
       provider: "deepseek",
       service: "file_parsing",
       route: MANUAL_READ_ROUTE,
@@ -346,6 +346,7 @@ async function chatAboutPage(opts: {
     : opts.prompt;
   try {
     const answer = await trackedProviderCall<DeepSeekChatAnswer>({
+      for: "roam",
       provider: "deepseek",
       service: "vision",
       route: MANUAL_READ_ROUTE,

@@ -14,6 +14,15 @@ export interface AIReceiptResult {
     reason?: string;
 }
 
+/** The share of photo reading is used up: `message` is the server's own plain words. */
+export class AiShareUsedError extends Error {}
+
+async function refused(response: Response, otherwise: string): Promise<Error> {
+    const body = await response.json().catch(() => ({})) as { error?: string; code?: string };
+    if (body.code?.startsWith('AI_ALLOWANCE') && body.error) return new AiShareUsedError(body.error);
+    return new Error(`${otherwise}: ${response.statusText}`);
+}
+
 export const aiVerificationService = {
     /**
      * Sends a receipt image to the AI for processing.
@@ -26,7 +35,7 @@ export const aiVerificationService = {
         });
 
         if (!response.ok) {
-            throw new Error(`AI processing failed: ${response.statusText}`);
+            throw await refused(response, 'AI processing failed');
         }
 
         return await response.json();
@@ -54,7 +63,7 @@ export const aiVerificationService = {
         });
 
         if (!response.ok) {
-            throw new Error(`Odometer verification failed: ${response.statusText}`);
+            throw await refused(response, 'Odometer verification failed');
         }
 
         return await response.json();

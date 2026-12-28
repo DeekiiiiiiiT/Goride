@@ -68,6 +68,7 @@ export function createProductionImagenCaller(getApiKey: () => string | undefined
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const response = await trackedProviderCall({
+        for: "roam",
         provider: "gemini",
         service: "image",
         route: "/vehicle-pictures/imagen",
@@ -102,7 +103,7 @@ export function createProductionImagenCaller(getApiKey: () => string | undefined
       const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
       const fmt = imageFormat(bin);
       if (!fmt) throw new Error("Imagen returned no image");
-      const costUsd = estimateCostUSD("gemini", model, "image", { images: 1 }) || 0.04;
+      const costUsd = estimateCostUSD("gemini", model, "image", { images: 1 });
       return {
         pngBytes: bin,
         imageExt: fmt.ext,

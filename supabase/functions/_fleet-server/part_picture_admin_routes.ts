@@ -5,6 +5,7 @@
  *
  * Dominion shows only its own data: no fleet name, plate, driver, vehicle count or "used by" (PP-17).
  */
+import { GEMINI_PICTURE_USD } from "./api_pricing.ts";
 import type { Context } from "npm:hono@4.3.11";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { logAdminAction } from "../_shared/auditLog.ts";
@@ -39,7 +40,7 @@ export const PART_PICTURE_TEMPLATE_PREFIX = "/make-server-37f42386/admin/part-pi
 
 const PAGE_SIZE = 24;
 /** §4 S3 bulk remake: a picture costs about 4 US cents. */
-const PICTURE_UNIT_COST = 0.04;
+const PICTURE_UNIT_COST = GEMINI_PICTURE_USD;
 /** §3.5 / §4 S2: the one sentence a Remake without a diagram answers. */
 export const NO_DIAGRAM_MESSAGE = "Upload the page again as a single file to remake this picture.";
 

@@ -12,7 +12,7 @@ import { toast } from "sonner";
 import { api } from '../../services/api';
 import { uploadEvidenceFile } from '../../services/uploadEvidence';
 import { EvidenceRetentionNotice } from '../evidence/EvidenceRetentionNotice';
-import { aiVerificationService, AIReceiptResult } from '../../services/aiVerificationService';
+import { aiVerificationService, AiShareUsedError, AIReceiptResult } from '../../services/aiVerificationService';
 import { AIExtractionReview } from './AIExtractionReview';
 import { searchAddress, AddressResult, debounce } from '../../utils/locationService';
 import { cn } from "../ui/utils";
@@ -385,7 +385,7 @@ export function SubmitExpenseModal({ isOpen, onClose, onSave, drivers, vehicles,
                     }
                 } catch (err) {
                     console.error("AI Scan failed", err);
-                    toast.error("AI scan failed. Please enter details manually.");
+                    toast.error(err instanceof AiShareUsedError ? err.message : "AI scan failed. Please enter details manually.");
                 }
             };
             reader.readAsDataURL(file);
@@ -496,7 +496,7 @@ export function SubmitExpenseModal({ isOpen, onClose, onSave, drivers, vehicles,
                 updateEntry(index, { isFlagged: false });
             }
         } catch (err) {
-            toast.error("Verification failed");
+            toast.error(err instanceof AiShareUsedError ? "Checks are used up for now. Look at the reading yourself." : "Verification failed");
         } finally {
             setIsVerifying(null);
         }

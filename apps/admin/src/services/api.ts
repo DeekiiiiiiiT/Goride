@@ -1233,37 +1233,6 @@ export const api = {
     return response.json();
   },
 
-  async parseTollCsvWithAI(csvContent: string) {
-    const response = await fetchWithRetry(`${API_ENDPOINTS.ai}/parse-toll-csv`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${publicAnonKey}`
-      },
-      body: JSON.stringify({ csvContent })
-    });
-    if (!response.ok) throw new Error("Failed to parse toll CSV");
-    return response.json();
-  },
-
-  async parseTollImageWithAI(file: File) {
-    const formData = new FormData();
-    formData.append('file', file);
-
-    const response = await fetchWithRetry(`${API_ENDPOINTS.ai}/parse-toll-image`, {
-        method: 'POST',
-        headers: {
-            'Authorization': `Bearer ${publicAnonKey}`
-        },
-        body: formData
-    });
-    
-    if (!response.ok) {
-        throw new Error("Failed to parse toll image");
-    }
-    return response.json();
-  },
-
   async scanOdometerWithAI(file: File) {
     const formData = new FormData();
     formData.append('file', file);

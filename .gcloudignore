@@ -8,3 +8,7 @@ build
 coverage
 .cursor
 .gcloudignore
+# Private settings never leave this computer.
+.env*
+**/.env*
+tmp_*

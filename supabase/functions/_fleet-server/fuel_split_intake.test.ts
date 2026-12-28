@@ -1,3 +1,4 @@
+import { AiAllowanceError, MONTH_USED_REASON } from "./ai_blocked.ts";
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import {
   bodyWithReadNumbers,
@@ -413,4 +414,30 @@ Deno.test("P0.6: Fleet's typed odometer goes on both parts only when the photo g
   const kept = bodyWithReadNumbers(withPhoto, 6000, 30, { userId: "boss", nowIso: "2026-12-17T16:00:00.000Z", odometer: 999999 });
   assertEquals((kept.cashTransaction as Rec).odometer, 200500);
   assertEquals(((kept.cashTransaction as Rec).metadata as Rec).typedByFleet, ["amount", "liters"]);
+});
+
+Deno.test("a split fill with a lost decimal point waits for a person, with the likely numbers in the reason", async () => {
+  const store = memoryStore();
+  await storedIntake(store);
+  const { deps, persisted } = jobDeps(store, {
+    readPump: async () => ({ amount: 1500, liters: 63.86 }),
+    tankCapacity: async () => 36,
+  });
+  const r = await runSplitIntakeJob(CAP, 1, deps);
+  assertEquals(r.outcome, "needs_look");
+  assertEquals(persisted.length, 0);
+  assert(String(r.error).includes("J$1,500 for 6.386 L"));
+});
+
+Deno.test("split: today's share is used -> it waits without a failed try; the month's -> Needs a look", async () => {
+  const store = memoryStore();
+  await storedIntake(store);
+  const day = jobDeps(store, { readPump: async () => { throw new AiAllowanceError("gemini", "allowance_day", "2026-12-18T05:00:00.000Z"); } });
+  const r = await runSplitIntakeJob(CAP, 3, day.deps);
+  assertEquals([r.outcome, r.postpone, r.retryAt], [null, true, "2026-12-18T05:00:00.000Z"]);
+  assertEquals(day.persisted.length, 0);
+
+  const month = jobDeps(store, { readPump: async () => { throw new AiAllowanceError("gemini", "allowance_month", "2027-01-01T05:00:00.000Z"); } });
+  assertEquals((await runSplitIntakeJob(CAP, 1, month.deps)).outcome, "needs_look");
+  assertEquals((month.fills.get(CAP)!.metadata as Rec).needsLookReason, MONTH_USED_REASON);
 });

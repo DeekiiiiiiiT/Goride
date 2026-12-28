@@ -1,0 +1,14 @@
+# Nightly backup job (docs/plans/nightly-backup.md). pg_dump must not be older than the live Postgres (17).
+FROM node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends age ca-certificates curl gnupg \
+  && install -d /usr/share/postgresql-common/pgdg \
+  && curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+  && echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt bookworm-pgdg main" > /etc/apt/sources.list.d/pgdg.list \
+  && apt-get update && apt-get install -y --no-install-recommends postgresql-client-17 \
+  && apt-get purge -y curl gnupg && apt-get autoremove -y && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY scripts/db-backup/backup.mjs scripts/db-backup/rules.mjs scripts/db-backup/s3.mjs scripts/db-backup/supabase-ca.crt scripts/db-backup/
+COPY scripts/r2-migration/sigv4.mjs scripts/r2-migration/
+USER node
+CMD ["node", "scripts/db-backup/backup.mjs"]

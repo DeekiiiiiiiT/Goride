@@ -2,6 +2,7 @@
  * Gemini catalog research (audit B3 step 1). Information only — no prices or stock.
  */
 import { GEMINI_TEXT_MODEL } from "./gemini_models.ts";
+import { geminiBilledUsage } from "./api_pricing.ts";
 import { logGroundingQueries, trackedProviderCall } from "./api_usage_logger.ts";
 import { normalizePartNumberNorm } from "./catalog_research_number_shape.ts";
 
@@ -49,11 +50,7 @@ export function countGroundingQueries(geminiJson: GeminiResponse): number {
   return n;
 }
 
-/** Billed token usage: thinking tokens are billed as output. */
-export function geminiBilledUsage(r: GeminiResponse): { inputTokens?: number; outputTokens?: number } {
-  const out = (r?.usageMetadata?.candidatesTokenCount || 0) + (r?.usageMetadata?.thoughtsTokenCount || 0);
-  return { inputTokens: r?.usageMetadata?.promptTokenCount, outputTokens: out || undefined };
-}
+export { geminiBilledUsage };
 
 export function countGroundingChunks(geminiJson: GeminiResponse): number {
   let n = 0;
@@ -239,6 +236,7 @@ export async function runCatalogPartResearch(input: {
     if (withSearch) body.tools = [{ google_search: {} }];
 
     return await trackedProviderCall({
+      for: "roam",
       provider: "gemini",
       service: "text",
       route,
@@ -314,6 +312,7 @@ Return ONLY valid JSON with keys: make, model, productionStartYear, productionEn
   };
 
   const result = await trackedProviderCall({
+    for: "roam",
     provider: "gemini",
     service: "text",
     route: "catalog_research/runCatalogVehicleResearch",
@@ -354,6 +353,7 @@ async function groundedJson(route: string, prompt: string): Promise<{ json: unkn
   const apiKey = Deno.env.get("GEMINI_API_KEY");
   if (!apiKey) throw new Error("GEMINI_API_KEY missing");
   const result = await trackedProviderCall({
+    for: "roam",
     provider: "gemini",
     service: "text",
     route,

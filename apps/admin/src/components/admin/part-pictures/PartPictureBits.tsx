@@ -14,7 +14,8 @@ import {
   type PictureWaitReason,
 } from "./partPicturesApi";
 
-export const PICTURE_COST = 0.04;
+/** Keep in sync with GEMINI_PICTURE_USD in supabase/functions/_fleet-server/api_pricing.ts. */
+export const PICTURE_COST = 0.067;
 export const AI_LINE = "Made by AI from the maker's diagram";
 export const NO_DIAGRAM_LINE = "Upload the page again as a single file to remake this";
 

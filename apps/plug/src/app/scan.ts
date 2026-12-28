@@ -15,7 +15,7 @@ export async function scanPlugPhoto(file: File, signal: AbortSignal): Promise<{ 
     signal,
   });
   const body = await response.json();
-  if (!response.ok) throw new Error(body.error || 'Could not read the odometer');
+  if (!response.ok) throw Object.assign(new Error(body.error || 'Could not read the odometer'), { code: body.code });
   const reading = body.reading == null ? null : Number(body.reading);
   return { reading: Number.isFinite(reading) ? reading : null, confidence: body.confidence };
 }

@@ -427,7 +427,7 @@ export async function emptyPagesPass(
     if (outcome.read) {
       result.rereads += 1;
       if (deps.noteSecondReadSpend) {
-        await deps.noteSecondReadSpend(reader, manualPageReadCostUSD(1))
+        await deps.noteSecondReadSpend(reader, manualPageReadCostUSD(1, reader))
           .catch((err) => console.error("[maintenance-manual-worker] second-read spend not saved", err));
       }
     }

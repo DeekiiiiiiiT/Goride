@@ -584,7 +584,7 @@ async function versionBookPass(
       });
       outcome.pages_read.push(pageNo);
       if (deps.noteSpend) {
-        await deps.noteSpend(opts.reader, manualPageReadCostUSD(1))
+        await deps.noteSpend(opts.reader, manualPageReadCostUSD(1, opts.reader))
           .catch((err) => console.error("[maintenance-manual-versions] spend not noted", err));
       }
       const parsed = parseVersionPage(raw, pageNo);

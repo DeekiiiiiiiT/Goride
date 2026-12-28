@@ -55,7 +55,8 @@ const SWATCH: Record<string, string> = {
 };
 
 const PAGE_SIZE = 24;
-const PICTURE_COST = 0.04;
+/** Keep in sync with GEMINI_PICTURE_USD in supabase/functions/_fleet-server/api_pricing.ts. */
+const PICTURE_COST = 0.067;
 
 export const colourName = (c: string) => c.replace(/\b\w/g, (ch) => ch.toUpperCase());
 

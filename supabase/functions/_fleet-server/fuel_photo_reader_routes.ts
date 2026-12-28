@@ -6,16 +6,15 @@
  * POST /fuel/fill/:transactionId/numbers             Fleet "Save numbers" in the Review Queue (fuel.edit_entry)
  */
 import type { Context, Hono } from "npm:hono@4.3.11";
-import OpenAI from "npm:openai@7.5.0"; // pinned: deno.lock version (unpinned deploys broke when npm served 7.73.0 without a tarball, 11 Dec)
 import * as kv from "./kv_store.tsx";
 import * as gemini from "./gemini_service.ts";
-import { trackedProviderCall } from "./api_usage_logger.ts";
+import { type AiCaller, aiCallerOf } from "./ai_allowance.ts";
 import { getServiceClient } from "./service_client.ts";
 import type { RbacUser } from "./rbac_middleware.ts";
 import { requirePermission } from "./rbac_middleware.ts";
 import { belongsToOrg } from "./org_scope.ts";
 import { authorizeCronOrServiceRole } from "../_shared/authorizeCronOrServiceRole.ts";
-import { odometerVisionBody, parseOdometerVision } from "../_shared/odometerVision.ts";
+import { readOdometerPhoto } from "./odometer_photo_read.ts";
 import {
   applyDriverNumbers,
   applyFleetNumbers,
@@ -69,29 +68,12 @@ async function openPhoto(url: string): Promise<string> {
   return bytesToDataUrl(bytes, type);
 }
 
-async function readOdometer(dataUrl: string): Promise<number | null> {
-  const apiKey = Deno.env.get("OPENAI_API_KEY");
-  if (!apiKey) throw new Error("OpenAI key missing");
-  const openai = new OpenAI({ apiKey });
-  // deno-lint-ignore no-explicit-any
-  const response: any = await trackedProviderCall({
-    provider: "openai",
-    service: "vision",
-    route: "fuel_photo_reader/odometer",
-    model: "gpt-4o",
-    run: () => openai.chat.completions.create(odometerVisionBody(dataUrl), { signal: AbortSignal.timeout(40_000) }),
-    // deno-lint-ignore no-explicit-any
-    extractUsage: (r: any) => ({
-      inputTokens: r?.usage?.prompt_tokens,
-      outputTokens: r?.usage?.completion_tokens,
-      requestId: r?.id,
-    }),
-  });
-  return parseOdometerVision(response?.choices?.[0]?.message?.content || "{}").reading;
+async function readOdometer(dataUrl: string, who: AiCaller): Promise<number | null> {
+  return (await readOdometerPhoto(dataUrl, { route: "fuel_photo_reader/odometer", ...who })).reading;
 }
 
-async function readPump(dataUrl: string) {
-  const r = await gemini.processFuelReceiptVision(dataUrl);
+async function readPump(dataUrl: string, who: AiCaller) {
+  const r = await gemini.processFuelReceiptVision(dataUrl, who);
   return { amount: r.amount ?? null, liters: r.liters ?? null, odometer: r.odometer ?? null };
 }
 
@@ -101,7 +83,7 @@ function productionDeps(): PhotoReaderDeps {
     claim: async (limit) => {
       const { data, error } = await db.rpc("fuel_photo_read_claim", { p_limit: limit });
       if (error) throw new Error(`claim failed: ${error.message}`);
-      return (data || []) as Array<{ transaction_id: string; organization_id: string | null; attempts: number }>;
+      return (data || []) as Array<{ transaction_id: string; organization_id: string | null; attempts: number; user_id?: string | null }>;
     },
     finish: async (id, outcome, lastError, retryAt) => {
       const { error } = await db.rpc("fuel_photo_read_finish", {
@@ -112,12 +94,17 @@ function productionDeps(): PhotoReaderDeps {
       });
       if (error) console.warn("[photo-read] finish failed", id, error.message);
     },
+    postpone: async (id, retryAt, why) => {
+      const { error } = await db.rpc("fuel_photo_read_postpone", { p_transaction_id: id, p_retry_at: retryAt, p_why: why });
+      if (error) console.warn("[photo-read] postpone failed", id, error.message);
+    },
     loadFill: async (id) => (await kv.get(`transaction:${id}`)) as Rec | null,
     saveFill: (fill) => kv.set(`transaction:${String(fill.id)}`, fill),
     openPhoto,
     readPump,
     readOdometer,
     now: () => new Date(),
+    tankCapacity,
     priceCheck: pumpPriceCheck,
     autoApprove: (fill) => tryAutoApproveCleanFill(fill, autoApproveDeps()),
     splitIntake: splitIntakeDeps(db),
@@ -128,6 +115,7 @@ function productionDeps(): PhotoReaderDeps {
 export function splitIntakeDeps(db: ReturnType<typeof getServiceClient>): Omit<SplitIntakeJobDeps, "openPhoto" | "readPump" | "now"> {
   return {
     store: supabaseSplitIntakeStore(db),
+    tankCapacity,
     persist: async (body, row) => {
       const saved = await persistSplitFill(asDriverWhoSent(row), body as Parameters<typeof persistSplitFill>[1]);
       if (!saved.ok) return saved;
@@ -296,15 +284,18 @@ export async function odometerOutOfLineFlag(fill: Rec, orgId: string | null | un
   return check.reason ? odometerCheckMeta(check.reason, check.last) : null;
 }
 
+/** The car's tank in litres, or null when it isn't on file. */
+async function tankCapacity(vehicleId: string): Promise<number | null> {
+  const cap = resolveTankCapacity(await kv.get(`vehicle:${vehicleId}`));
+  return cap > 0 ? cap : null;
+}
+
 function autoApproveDeps() {
   let token = "";
   return {
     loadRecentFills: (orgId: string, vehicleId: string, fromDate: string, toDate: string) =>
       loadRecentFills(orgId, vehicleId, fromDate, toDate),
-    tankCapacity: async (vehicleId: string) => {
-      const cap = resolveTankCapacity(await kv.get(`vehicle:${vehicleId}`));
-      return cap > 0 ? cap : null;
-    },
+    tankCapacity,
     claim: async (id: string) => {
       token = (await claimPendingTransaction(id)) || "";
       return token || null;
@@ -325,10 +316,11 @@ function autoApproveDeps() {
  * Put a fill on the reader's queue. DSH CR-07: throws on failure, so the request fails and the
  * phone keeps the fill and sends it again (the re-send puts it on the queue then).
  */
-export async function enqueueFuelPhotoRead(transactionId: string, organizationId: string | null | undefined): Promise<void> {
+export async function enqueueFuelPhotoRead(transactionId: string, organizationId: string | null | undefined, sentBy?: string): Promise<void> {
   const { error } = await getServiceClient().rpc("fuel_photo_read_enqueue", {
     p_transaction_id: transactionId,
     p_organization_id: organizationId ?? null,
+    p_user_id: sentBy ?? null,
   });
   if (error) throw new Error(`photo read queue: ${error.message}`);
 }
@@ -392,7 +384,7 @@ export function registerFuelPhotoReaderRoutes(app: Hono<any>, BASE_PATH: string)
 
     await kv.set(`transaction:${id}`, next);
     if ((next.metadata as Rec | undefined)?.photoReadStatus === PHOTO_READ_WAITING) {
-      await enqueueFuelPhotoRead(id, String(fill.organizationId || "") || null);
+      await enqueueFuelPhotoRead(id, String(fill.organizationId || "") || null, aiCallerOf(c).userId);
     }
     return c.json({ success: true, data: next });
   });
