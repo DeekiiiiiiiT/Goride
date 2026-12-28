@@ -147,7 +147,7 @@ async function signInAdmin(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.getByText("Authenticator code").waitFor({ timeout: 20_000 });
   await page.getByPlaceholder("6-digit code").fill(totp(logins.dominionTotpSecret));
-  await page.getByRole("button", { name: "Continue" }).first().click();
+  await page.getByRole("button", { name: "Unlock" }).first().click();
   await page.getByRole("button", { name: /Toll platforms/i }).waitFor({ timeout: 30_000 });
 }
 

@@ -43,13 +43,8 @@ export function noticeText(n: ResearchNotice): { text: string; target: "settings
   }
 }
 
-export function ResearchNoticeBanners({
-  onOpenSettings = openResearchSettings,
-  onOpenTrustedSources = openTrustedSources,
-}: {
-  onOpenSettings?: () => void;
-  onOpenTrustedSources?: () => void;
-}) {
+/** The open notices that stop research. Empty while loading and when they can't be read. */
+export function useResearchNotices(): ResearchNotice[] {
   const { session } = useAuth();
   const token = session?.access_token;
   const [items, setItems] = useState<ResearchNotice[]>([]);
@@ -71,6 +66,18 @@ export function ResearchNoticeBanners({
       cancelled = true;
     };
   }, [token]);
+
+  return items;
+}
+
+export function ResearchNoticeBanners({
+  onOpenSettings = openResearchSettings,
+  onOpenTrustedSources = openTrustedSources,
+}: {
+  onOpenSettings?: () => void;
+  onOpenTrustedSources?: () => void;
+}) {
+  const items = useResearchNotices();
 
   if (items.length === 0) return null;
   return (

@@ -25,7 +25,7 @@ function base32(input: string): Buffer {
   return Buffer.from(out);
 }
 
-function totp(secret: string): string {
+export function totp(secret: string): string {
   const buf = Buffer.alloc(8);
   buf.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 1000 / 30)));
   const mac = createHmac("sha1", base32(secret)).update(buf).digest();
@@ -75,7 +75,7 @@ export async function signInAs(who: "dominionOwner" | "dominionAnalyst", baseURL
     await page.waitForTimeout(3000);
     if (await code.isVisible().catch(() => false)) {
       await page.getByPlaceholder("6-digit code").fill(totp(secret));
-      await page.getByRole("button", { name: "Continue" }).first().click();
+      await page.getByRole("button", { name: "Unlock" }).first().click();
     }
   }
   try {

@@ -1,9 +1,12 @@
-// Stitch: dominion-redesign/d8107f1d4b7c4c8bbb570fed4a8216be
+// Design: docs/stitch/dominion-vault/sample
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { Copy, KeyRound, Loader2 } from 'lucide-react';
+import { Check, Copy, LockOpen, LogOut, RefreshCw } from 'lucide-react';
 import { supabase } from '../../utils/supabase/client';
 import { TESTCOPY_OWNER_EMAIL, testcopyTotpSecret, totpNow } from './testcopyCode';
+import { VaultCode, VaultGate, VaultGo, VaultHead, VaultNoSignal, VaultNote, VaultOpening } from '../vault/VaultGate';
+import { CANNOT_REACH, isNoAnswer, useOnline } from '../vault/useOnline';
+import { vault } from '../vault/vaultControl';
 
 const ENROLL_NAME = 'Roam Dominion';
 const ISSUER = 'Roam Dominion';
@@ -17,8 +20,11 @@ function formatMfaError(error: { message?: string } | null | undefined): string 
     return 'Authenticator setup is turned off for this login. Ask an engineer to turn on TOTP in Supabase Authentication.';
   }
   if (/already exists/i.test(message)) {
-    return 'A previous setup was left unfinished. Generate a new QR code and scan that one.';
+    return 'A previous setup was left unfinished. Try again and scan the new code.';
   }
+  if (isNoAnswer(message)) return CANNOT_REACH;
+  // Signing in somewhere else with the same account ends a half-finished sign-in.
+  if (/session (is )?missing|session.*not.*(found|exist)|jwt.*expired/i.test(message)) return 'This sign-in ended. Sign out and start again.';
   return message;
 }
 
@@ -90,6 +96,8 @@ export function StaffMfaStep({
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const started = useRef(false);
+  const [fromSignIn] = useState(() => vault.signingIn());
+  const online = useOnline();
 
   const beginEnroll = useCallback(async () => {
     const next = await enrollTotp();
@@ -98,42 +106,46 @@ export function StaffMfaStep({
     setMode('enroll');
   }, []);
 
+  const begin = useCallback(async () => {
+    setMode('loading');
+    setError('');
+    try {
+      const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (data?.currentLevel === 'aal2') {
+        onVerified();
+        return;
+      }
+      const verified = (await listTotpFactors()).find((factor) => factor.status === 'verified');
+      if (verified) {
+        setFactorId(verified.id);
+        setMode('verify');
+        // Local test copy only: type the test owner's code for them (see testcopyCode.ts).
+        // Only for the test owner (other accounts have their own key), and once more with a fresh
+        // code if the first one was made just before the 30-second switch.
+        const testSecret = testcopyTotpSecret();
+        const { data: who } = await supabase.auth.getUser();
+        if (testSecret && who.user?.email?.toLowerCase() === TESTCOPY_OWNER_EMAIL) {
+          for (const wait of [0, 1500]) {
+            if (wait) await new Promise((r) => setTimeout(r, wait));
+            const testCode = await totpNow(testSecret);
+            setCode(testCode);
+            if (await verifyCode(verified.id, testCode)) break;
+          }
+        }
+        return;
+      }
+      await beginEnroll();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not start the second step.');
+      setMode('verify');
+    }
+  }, [beginEnroll, onVerified]);
+
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    void (async () => {
-      try {
-        const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-        if (data?.currentLevel === 'aal2') {
-          onVerified();
-          return;
-        }
-        const verified = (await listTotpFactors()).find((factor) => factor.status === 'verified');
-        if (verified) {
-          setFactorId(verified.id);
-          setMode('verify');
-          // Local test copy only: type the test owner's code for them (see testcopyCode.ts).
-          // Only for the test owner (other accounts have their own key), and once more with a fresh
-          // code if the first one was made just before the 30-second switch.
-          const testSecret = testcopyTotpSecret();
-          const { data: who } = await supabase.auth.getUser();
-          if (testSecret && who.user?.email?.toLowerCase() === TESTCOPY_OWNER_EMAIL) {
-            for (const wait of [0, 1500]) {
-              if (wait) await new Promise((r) => setTimeout(r, wait));
-              const testCode = await totpNow(testSecret);
-              setCode(testCode);
-              if (await verifyCode(verified.id, testCode)) break;
-            }
-          }
-          return;
-        }
-        await beginEnroll();
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Could not start the second step.');
-        setMode('verify');
-      }
-    })();
-  }, [beginEnroll, onVerified]);
+    void begin();
+  }, [begin]);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -157,7 +169,7 @@ export function StaffMfaStep({
         challengeId: challenge.id,
         code: trimmed,
       });
-      if (verifyError) throw new Error('That code was not accepted. Try the next one.');
+      if (verifyError) throw new Error(isNoAnswer(verifyError.message) ? CANNOT_REACH : 'That code was not accepted. Try the next one.');
       await supabase.auth.refreshSession();
       const { data: level } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
       if (level?.currentLevel !== 'aal2') {
@@ -173,6 +185,16 @@ export function StaffMfaStep({
     }
   }
 
+  const copyKey = async (secret: string) => {
+    try {
+      await navigator.clipboard.writeText(secret);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setError('Couldn’t copy. Type the key by hand.');
+    }
+  };
+
   const restart = async () => {
     setBusy(true);
     setError('');
@@ -187,80 +209,36 @@ export function StaffMfaStep({
     }
   };
 
+  // A saved session is being checked: nothing to fill in yet, so only the door.
+  if (mode === 'loading' && !fromSignIn) return <VaultOpening onSignOut={onCancel} />;
+
+  const working = busy || mode === 'loading';
+  const setup = mode === 'enroll' && enroll;
+  const stuck = !!error && !factorId;
   return (
-    <div className="min-h-screen bg-slate-100 flex items-center justify-center p-6">
-      <form onSubmit={(event) => void submit(event)} className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-8">
-        <div className="flex items-center gap-3 mb-6">
-          <div className="p-2 rounded-lg bg-blue-500/20">
-            {mode === 'loading' ? <Loader2 className="w-5 h-5 text-blue-500 animate-spin" /> : <KeyRound className="w-5 h-5 text-blue-500" />}
-          </div>
+    <VaultGate mood={online ? 'half' : 'offline'} busy={working} error={error} wide={!!setup} onSubmit={(event) => void submit(event)}>
+      <VaultHead title={setup ? 'Set up your code' : 'Authenticator code'} step={2} />
+      <VaultNoSignal />
+      {error ? <VaultNote kind="bad">{error}</VaultNote> : null}
+      {setup ? (
+        <div className="dv-qr">
+          <div className="dv-qr-pic"><QRCodeSVG value={setup.otpUri} level="M" title="Code to scan with your authenticator app" /></div>
           <div>
-            <h2 className="text-lg font-semibold text-slate-900">
-              {mode === 'enroll' ? 'Set up your authenticator' : 'Authenticator code'}
-            </h2>
-            <p className="text-slate-500 text-sm">
-              {mode === 'enroll'
-                ? 'Scan this with Google Authenticator, Authy, or 1Password, then enter the 6-digit code. This is separate from Google’s own sign-in prompt.'
-                : 'Open your authenticator app and enter the current 6-digit code. The map stays locked until this step is done.'}
-            </p>
+            Scan with your authenticator app, or type this key
+            <code>{setup.secret}</code>
+            <button type="button" className="dv-btn" onClick={() => void copyKey(setup.secret)}>
+              {copied ? <Check size={18} aria-hidden /> : <Copy size={18} aria-hidden />}{copied ? 'Copied' : 'Copy key'}
+            </button>
           </div>
         </div>
-
-        {mode === 'enroll' && enroll ? (
-          <div className="mb-4 space-y-3">
-            <div className="mx-auto w-fit rounded-lg border border-slate-200 bg-white p-3">
-              <QRCodeSVG value={enroll.otpUri} size={196} level="M" includeMargin />
-            </div>
-            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-              <div className="mb-1 flex items-center justify-between">
-                <p className="text-xs text-slate-500">Or type this key</p>
-                <button
-                  type="button"
-                  className="text-slate-500"
-                  onClick={() => {
-                    void navigator.clipboard.writeText(enroll.secret);
-                    setCopied(true);
-                    window.setTimeout(() => setCopied(false), 2000);
-                  }}
-                >
-                  <Copy className="h-4 w-4" />
-                  <span className="sr-only">{copied ? 'Copied' : 'Copy key'}</span>
-                </button>
-              </div>
-              <code className="block break-all text-sm text-slate-800">{enroll.secret}</code>
-            </div>
-          </div>
-        ) : null}
-
-        {mode !== 'loading' ? (
-          <input
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            value={code}
-            onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
-            placeholder="6-digit code"
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-          />
-        ) : null}
-        {error ? <p className="mt-3 text-sm text-red-600">{error}</p> : null}
-        {mode !== 'loading' ? (
-          <button
-            type="submit"
-            disabled={busy || !factorId}
-            className="mt-4 w-full rounded-lg bg-dominion-blue py-2.5 text-sm font-semibold text-white disabled:opacity-50"
-          >
-            {busy ? 'Checking…' : mode === 'enroll' ? 'Finish setup' : 'Continue'}
-          </button>
-        ) : null}
-        {mode === 'enroll' || (error && !factorId) ? (
-          <button type="button" disabled={busy} onClick={() => void restart()} className="mt-3 w-full text-sm text-slate-500">
-            Generate a new QR code
-          </button>
-        ) : null}
-        <button type="button" onClick={onCancel} className="mt-3 w-full text-sm text-slate-500">
-          Sign out
-        </button>
-      </form>
-    </div>
+      ) : null}
+      <VaultCode value={code} onChange={setCode} invalid={!!error && !!factorId} />
+      <VaultGo busy={working} disabled={!factorId} icon={<LockOpen size={19} aria-hidden />}>{setup ? 'Finish setup' : 'Unlock'}</VaultGo>
+      <div className={`dv-pair${setup || stuck ? '' : ' is-one'}`}>
+        {setup ? <button type="button" className="dv-btn" disabled={busy} onClick={() => void restart()}><RefreshCw size={18} aria-hidden />New code</button> : null}
+        {stuck && !setup ? <button type="button" className="dv-btn" disabled={working} onClick={() => void begin()}><RefreshCw size={18} aria-hidden />Try again</button> : null}
+        <button type="button" className="dv-btn" onClick={onCancel}><LogOut size={18} aria-hidden />Sign out</button>
+      </div>
+    </VaultGate>
   );
 }

@@ -19,7 +19,7 @@ export {
 } from './supabase';
 export { supabaseRecovery, isPasswordRecoveryUrl } from './supabaseRecovery';
 export { PasswordRecoveryPage } from './components/PasswordRecoveryPage';
-export type { PasswordRecoveryPageProps } from './components/PasswordRecoveryPage';
+export type { PasswordRecoveryPageProps, PasswordRecoveryView } from './components/PasswordRecoveryPage';
 export { AuthRecoveryGate } from './components/AuthRecoveryGate';
 export type { AuthRecoveryGateProps } from './components/AuthRecoveryGate';
 export { TestCopyBar, isLocalSupabaseUrl } from './components/TestCopyBar';

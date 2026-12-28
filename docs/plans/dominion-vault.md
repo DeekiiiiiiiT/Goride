@@ -1,8 +1,8 @@
 # Dominion vault: sign-in and home
 
-**Where we stopped (27 Dec 2026):** the moving design sample is made and waiting for the owner's yes. No app code has changed. Next: on a yes, claim a free test copy slot and build.
+**Where we stopped (27 Dec 2026):** the owner approved the sample ("Build it"). Built into the real Dominion on the local branch, nothing pushed. Next: the owner tries the link and a real phone, then says when it goes live.
 
-- Worktree `C:/Roam/goride-dominion-vault`, branch `dominion-vault`. One link: `http://127.0.0.1:3002/`.
+- Worktree `C:/Roam/goride-dominion-vault`, branch `dominion-vault`. One link: `http://localhost:3002/` (test copy, fake data).
 - Sample: `docs/stitch/dominion-vault/sample/` (made-up numbers, signs in to nothing).
 - The sample stands in for the Stitch drawing, because Stitch can't draw movement.
 
@@ -50,14 +50,14 @@ Sign-in and lockout calls, the authenticator check, session handling, the no-acc
 6. The sign-in footer shows another app's address → removed.
 7. "Loaded" / "Not loaded" chips repeat the score → lit door with a score, or "Not scored yet".
 8. Loading and error cards show made-up system words → new vault states on home only.
-9. "Lost your authenticator": Dominion has no reset button. The help text must say only what the owner can really do. Settle the wording at build time.
+9. "Lost your authenticator": Dominion has no reset button → "Tell the owner. It can’t be reset from this screen."
 
 ## Motion rules
 - Home loads underneath while the door opens. A tap or key skips the opening. Full opening 1.9 s; already signed in, about 1 s.
 - Typing and sending never wait for the animation. The form shows before the 3D loads; if 3D can't run, a still door shows.
 - Reduce motion: no movement at all, only a change of picture.
 - The 3D stops when home opens and when the tab is hidden. Size about 180 KB, loaded only on sign-in.
-- This is a named exception to design rule 18 (sign-in is rare, and the owner asked for bold movement). Add it to `design-overrides.md` when approved.
+- This is a named exception to design rule 18 (sign-in is rare, and the owner asked for bold movement). Recorded in `docs/app-pack/design-overrides.md`.
 
 ## Phones
 Door on top, form as a bottom panel. Home fits one view: core, two waiting buttons, the doors; Changes and Apps open as sheets; light/dark moves into the menu.
@@ -66,7 +66,68 @@ Door on top, form as a bottom panel. Home fits one view: core, two waiting butto
 The menu and top bar are shared, so every Dominion page gets the new menu look. The pages themselves stay as they are.
 
 ## Scenarios
-Written in full before testing: every row of the table above × phone, tablet and desktop × light and dark, plus skip the opening, reduce motion, no 3D, reload mid-step, Back, signed in on return, each role, long names, and zero waiting.
+All run on the test copy at phone 393×852, tablet 820×1180 and desktop 1440×900: `pnpm check:dominion-vault`. D = sign-in and H = Home use made-up answers, so every state can be shown; R = the real test-copy server and fake people. Every look check also covers cut-off text, button size and faint text.
+
+- **D01** first look (light and dark)
+- **D02** every message and help panel is readable (light and dark)
+- **D03** empty and wrong boxes say what is missing, and send nothing
+- **D04** show and hide the password
+- **D05** wrong password: says so, keeps the email
+- **D06** few tries left is said
+- **D07** refused twice: tells you about access
+- **D08** locked out: the clock runs, then the form comes back
+- **D09** locked out with no time given
+- **D10** the server is broken: plain words, no code
+- **D11** no signal, and back again
+- **D12** the connection drops while signing in
+- **D13** slow sign-in: shows it is working and sends once
+- **D14** forgot password: empty, sent, back
+- **D15** reset email could not be sent
+- **D16** code: short, wrong, then right opens Dominion
+- **D17** code: the connection drops
+- **D18** code step can't start: Try again works
+- **D19** first time: scan, copy, new code, finish (light and dark)
+- **D20** sign out from the code step
+- **D21** an account with no Dominion access goes back to the door with the reason
+- **D22** an old or used reset link
+- **D23** a good reset link: too short, not the same, saved
+- **D24** the opening never blocks: a key ends it at once
+- **D25** the opening ends by itself
+- **D26** reload shows no door; a new tab opens fast
+- **D27** signing out closes the door; Back shows nothing
+- **D28** signing out with no signal still closes
+- **D29** less movement: no opening, still works
+- **D30** no 3D on this device: the drawn door, and everything works
+- **D31** the 3D file never arrives: nobody waits for it
+- **D32** keyboard only
+- **D33** phone keyboard up: the box and Unlock stay on screen
+- **D34** a very long email stays inside
+- **D35** a saved session with the code still missing asks for the code
+- **D36** the 3D is lost while the form is open: what you typed stays
+- **D37** turning the tablet or phone mid-opening
+- **H01** a full Home (light and dark)
+- **H02** nothing waiting
+- **H03** very big numbers fit
+- **H04** a count that didn't load is a dash, never a zero
+- **H05** scores, changes or apps fail: only that part says so
+- **H06** no signal: one message, Try again brings it back
+- **H07** loading shows Home's shapes, no jump
+- **H08** nothing scored, no changes, no apps yet
+- **H09** the waiting ring and each of the five doors open the right page
+- **H10** Places and Vehicles buttons
+- **H11** all changes open in a panel and close
+- **H12** apps last sync
+- **H13** Refresh asks again and keeps the page
+- **H14** an alert never pushes the page
+- **H15** find a page
+- **H16** the menu: opens, stays inside, Escape closes
+- **H17** light and dark switch, and it stays
+- **H18** read-only person and a long name
+- **H19** other pages keep working inside the new frame
+- **R01** wrong password, then right, code, Home, reload, sign out
+- **R02** the owner signs in
+
+Can't run on the test copy: a real reset email arriving, and a real phone.
 
 ## Review with the ux-showpiece skill (27 Dec 2026)
 The sample was checked against the skill's 12 rules. Everything below is fixed in the sample, and the real build must keep it.
