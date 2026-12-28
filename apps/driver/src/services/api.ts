@@ -1461,7 +1461,7 @@ export const api = {
   },
 
   /** "I sent it": tells the fleet, changes no balance. */
-  async tellFleetISentIt(body: { weeks: string[]; seenTotal: number; sentOn: string; different: boolean; receiptUrl?: string; clientKey: string }) {
+  async tellFleetISentIt(body: { weeks: string[]; seenTotal: number; seenKept: number; sentOn: string; different: boolean; receiptUrl?: string; clientKey: string }) {
     const response = await fetchWithRetry(`${API_ENDPOINTS.fleetOps}/driver-pay-info/sent`, { method: 'POST', headers: await getHeaders(), body: JSON.stringify(body) });
     const j = (await response.json().catch(() => ({}))) as { id: string; info: DriverPayInfo; error?: string; code?: string };
     if (!response.ok) throw Object.assign(new Error(j.error || ''), { code: j.code });

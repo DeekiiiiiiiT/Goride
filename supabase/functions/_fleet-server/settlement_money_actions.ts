@@ -143,6 +143,12 @@ async function writeWalletRecords(organizationId: string, rows: Row[]): Promise<
     const txId = String(m.source_transaction_id || meta.dualWriteTxId || id);
     const week = String(m.period_anchor).slice(0, 10);
     const driver = String(m.driver_id);
+    const key = `${driver}|${week}`;
+    const w = weeks.get(key) || { driverId: driver, week, ids: [] };
+    w.ids.push(id);
+    weeks.set(key, w);
+    // A correction is no money in or out: only its week is brought up to date.
+    if (m.kind === "correction") continue;
     const state = walletStatusFor(m);
     const current = (await kv.get(`transaction:${txId}`)) as Row | null;
     if (current && typeof current === "object") {
@@ -172,10 +178,6 @@ async function writeWalletRecords(organizationId: string, rows: Row[]): Promise<
       });
       await saveWalletRecord(organizationId, txId, { ...tx, ...state });
     }
-    const key = `${driver}|${week}`;
-    const w = weeks.get(key) || { driverId: driver, week, ids: [] };
-    w.ids.push(id);
-    weeks.set(key, w);
   }
   for (const w of weeks.values()) {
     await syncPeriodCashFromTransactions(w.driverId, w.week);
@@ -883,6 +885,8 @@ export async function postTransfer(
     paidOn: string;
     lineId?: string;
     noticeId?: string;
+    /** The person saw that the driver said another amount. */
+    acceptAmount?: boolean;
     reference?: string;
     reason?: string;
     weeks: Array<{ week: string; amountMinor: number; owedMinor: number; rowVersion?: number }>;
@@ -897,6 +901,7 @@ export async function postTransfer(
     source: opts.noticeId ? "notice" : "line",
     sourceId: opts.noticeId ?? opts.lineId,
     lineId: opts.lineId ?? null,
+    acceptAmount: opts.acceptAmount === true,
     driverId: opts.driverId,
     amountMinor: opts.amountMinor,
     keptMinor: opts.keptMinor,
@@ -907,7 +912,76 @@ export async function postTransfer(
     weeks: opts.weeks,
   });
   const caughtUp = await finishWalletRecordsQuietly(org, undefined, { ids: movementIds(result) });
+  if (opts.noticeId && caughtUp) await useKeptForNotice(ctx, opts.noticeId);
   return { paymentId: String(result.paymentId), caughtUp };
+}
+
+/**
+ * The driver took their kept money off what they sent, so it goes on the weeks they named, oldest first.
+ * Never fails the payment: what could not be used stays kept and shows under "Use on the week".
+ */
+async function useKeptForNotice(ctx: MoneyContext, noticeId: string): Promise<void> {
+  try {
+    const org = ctx.organizationId;
+    const { data, error } = await sb().from("fleet_driver_payment_notices").select("driver_id, weeks, kept_minor").eq("organization_id", org).eq("id", noticeId).maybeSingle();
+    if (error) throw new Error(error.message);
+    let left = Number((data as Row | null)?.kept_minor) || 0;
+    if (!data || left <= 0) return;
+    const driverId = String((data as Row).driver_id);
+    const ids = await driverIdsOf(org, driverId);
+    const named = (((data as Row).weeks || []) as Array<{ week: string }>).map((w) => String(w.week)).sort();
+    for (const week of named) {
+      for (let round = 0; left > 0 && round < 20; round++) {
+        const today = jamaicaToday();
+        const pool = await sb().rpc("svc_bank_driver_match_pool", { p_org: org, p_from: today, p_to: today });
+        if (pool.error) throw new Error(pool.error.message);
+        const p = pool.data as { kept: Row[]; owes: Row[] };
+        const owed = Number(p.owes.find((w) => ids.includes(String(w.driverId)) && String(w.week) === week)?.owedMinor) || 0;
+        const kept = p.kept.find((k) => ids.includes(String(k.driverId)));
+        const take = Math.min(left, owed, Number(kept?.keptMinor) || 0);
+        if (!kept || take <= 0) break;
+        await useKeptMoney(ctx, String(kept.id), { week, amount: fromMinor(take), seenKept: fromMinor(Number(kept.keptMinor)), owed: fromMinor(owed) });
+        left -= take;
+      }
+    }
+  } catch (e) {
+    console.warn("[settlement-money] kept money not used on the week", e instanceof Error ? e.message : String(e));
+  }
+}
+
+/**
+ * Brings a payment already logged to what the bank shows (docs/plans/driver-transfer-results.md rule 5): the line's
+ * amount, or nothing when it never came or the bank sent it back. Closed weeks are never touched.
+ */
+export async function settleTransfer(
+  ctx: MoneyContext,
+  opts: { paymentId?: string | null; movementIds?: string[]; seenAmount: number; lineId?: string; sentBackLineId?: string; reason?: string },
+): Promise<{ driverId: string; amount: number; gap: number; caughtUp: boolean }> {
+  const org = ctx.organizationId;
+  if (!Number.isFinite(opts.seenAmount) || !(opts.paymentId || opts.movementIds?.length)) {
+    throw new SettlementCommandError("INVALID_TRANSFER", "Pick the driver payment.", 400);
+  }
+  const transfer = opts.paymentId ? await loadTransfer(org, opts.paymentId) : null;
+  const ids = transfer ? transfer.weeks.map((w) => w.movementId) : opts.movementIds!;
+  const { data, error } = ids.length
+    ? await sb().from("settlement_movements").select("driver_id").eq("organization_id", org).in("id", ids)
+    : { data: [] as Row[], error: null };
+  if (error) throw new Error(error.message);
+  const drivers = new Set([...(transfer ? [transfer.driverId] : []), ...((data || []) as Row[]).map((m) => String(m.driver_id))]);
+  for (const driver of drivers) await finishWalletRecords(org, driver);
+  const result = await driverMoney("settle_transfer", {
+    org,
+    actor: ctx.actorId,
+    ...(opts.paymentId ? { paymentId: opts.paymentId } : { movementIds: opts.movementIds }),
+    seenAmountMinor: toMinor(opts.seenAmount),
+    lineId: opts.lineId ?? null,
+    sentBackLineId: opts.sentBackLineId ?? null,
+    reason: opts.reason ?? null,
+  });
+  const caughtUp = await finishWalletRecordsQuietly(org, undefined, { ids: movementIds(result) });
+  // Other waiting bank lines may still point at this payment.
+  await rematchBankLines(org, [String(result.paymentId), ...ids], transfer?.paidOn);
+  return { driverId: String(result.driverId), amount: fromMinor(Number(result.amountMinor) || 0), gap: fromMinor(Number(result.gapMinor) || 0), caughtUp };
 }
 
 export type Transfer = {
@@ -916,6 +990,9 @@ export type Transfer = {
   amount: number;
   keptMinor: number;
   returnedMinor: number;
+  /** What was first logged, when the bank showed another amount. */
+  loggedMinor: number | null;
+  sentBack: boolean;
   paidOn: string;
   status: string;
   weeks: Array<{ week: string; amount: number; movementId: string }>;
@@ -927,7 +1004,7 @@ export async function loadTransfers(organizationId: string, ids: string[]): Prom
   if (!wanted.length) return out;
   const [pays, parts] = await Promise.all([
     sb().from("fleet_driver_payments")
-      .select("id, driver_id, amount_minor, kept_minor, returned_minor, paid_on, status")
+      .select("id, driver_id, amount_minor, kept_minor, returned_minor, logged_minor, sent_back_at, paid_on, status")
       .eq("organization_id", organizationId).in("id", wanted).limit(200),
     sb().from("fleet_driver_payment_parts")
       .select("payment_id, movement_id, week_start, amount_minor")
@@ -942,6 +1019,8 @@ export async function loadTransfers(organizationId: string, ids: string[]): Prom
       amount: fromMinor(Number(p.amount_minor) || 0),
       keptMinor: Number(p.kept_minor) || 0,
       returnedMinor: Number(p.returned_minor) || 0,
+      loggedMinor: p.logged_minor == null ? null : Number(p.logged_minor),
+      sentBack: !!p.sent_back_at,
       paidOn: String(p.paid_on),
       status: String(p.status),
       weeks: [],

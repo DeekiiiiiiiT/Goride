@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { driverSigns, findSet, matchDriverMoney, referenceInLine, splitOverWeeks, type DriverPool, type PoolCollect } from './bankDriverMatch.ts';
+import { driverSigns, findSet, gapWords, matchDriverMoney, referenceInLine, splitOverWeeks, type DriverPool, type PoolCollect } from './bankDriverMatch.ts';
 import { sortStatementLines, type SortInput, type SortLine } from './bankStatementSort.ts';
 
 const accounts: SortInput['accounts'] = [
@@ -104,9 +104,9 @@ describe('"I sent it" from a driver', () => {
     expect(r.driverAuto).toBeUndefined();
     expect(r.suggestion).toMatchObject({ choice: { kind: 'notice', noticeId: 'n', kept: 0, weeks: [{ week: '2026-12-14', amount: 2450.75, owed: 2450.75 }], reasons: ['Same amount', 'Driver said they sent it on Mon 21 Dec'] }, others: [] });
   });
-  it('the weeks they named come first, then the others, then kept', () => {
+  it('only the weeks they named take the money, the rest is kept', () => {
     const r = sort([line('l', 4000, 'ONLINE DEPOSIT')], { owes, notices: [note('n', 'andre', 4000)] }).get('l')!;
-    expect(r.suggestion).toMatchObject({ choice: { weeks: [{ week: '2026-12-07', amount: 1000 }, { week: '2026-12-14', amount: 2450.75 }], kept: 549.25 } });
+    expect(r.suggestion).toMatchObject({ choice: { weeks: [{ week: '2026-12-14', amount: 2450.75 }], kept: 1549.25 } });
   });
   it('a logged payment comes before a message, and the message stops Roam linking alone', () => {
     const r = sort([line('l', 500, 'TRANSFER FROM CAMPBELL ANDRE')], { collects: [pay('c', 'andre', 500, '2026-12-21')], notices: [note('n', 'andre', 500)] }).get('l')!;
@@ -124,6 +124,41 @@ describe('"I sent it" from a driver', () => {
   it('two drivers said the same amount → both listed, nearest day first', () => {
     const r = sort([line('l', 900, 'ONLINE DEPOSIT')], { notices: [note('a', 'keisha', 900, '2026-12-15'), note('b', 'andre', 900)] }).get('l')!;
     expect(r.suggestion).toMatchObject({ choice: { noticeId: 'b' }, others: [{ noticeId: 'a' }] });
+  });
+});
+
+describe('another amount: the same money, short or over', () => {
+  const owes = [{ driverId: 'andre', week: '2026-12-14', owedMinor: 1000000 }];
+  const note = (id: string, amount: number) => ({ id, driverId: 'andre', sentOn: '2026-12-21', amountMinor: amount * 100, weeks: [{ week: '2026-12-14', owedMinor: 1 }] });
+  it('a logged payment of another amount is asked about, never logged again', () => {
+    const r = sort([line('l', 9500, 'TFR ANDRE47')], { owes, collects: [pay('c', 'andre', 10000, '2026-12-21')] }).get('l')!;
+    expect(r.driverAuto).toBeUndefined();
+    expect(r.suggestion).toMatchObject({ choice: { kind: 'differs', movementIds: ['c'], said: 10000, gap: -500 }, others: [] });
+  });
+  it('one transfer logged over two weeks is also offered together, nearest amount first', () => {
+    const collects = [pay('a', 'andre', 6000, '2026-12-21', { week: '2026-12-07' }), pay('b', 'andre', 4000, '2026-12-21')];
+    const r = sort([line('l', 9900, 'TFR ANDRE47')], { collects }).get('l')!;
+    expect(r.suggestion).toMatchObject({ choice: { kind: 'differs', movementIds: ['a', 'b'], said: 10000, gap: -100 }, others: [{ movementIds: ['a'] }, { movementIds: ['b'] }] });
+  });
+  it('a message of another amount shows what they said', () => {
+    const r = sort([line('l', 10250.5, 'TFR ANDRE47')], { owes, notices: [note('n', 10000)] }).get('l')!;
+    expect(r.suggestion).toMatchObject({ choice: { kind: 'notice', said: 10000, gap: 250.5, kept: 250.5, weeks: [{ amount: 10000 }] } });
+  });
+  it('a line that names nobody is never given to a driver', () => {
+    expect(sort([line('l', 9500, 'ONLINE DEPOSIT')], { owes, collects: [pay('c', 'andre', 10000, '2026-12-21')], notices: [note('n', 10000)] }).get('l')!.suggestion).toBeNull();
+  });
+  it('not when another line has exactly that amount', () => {
+    const r = sort([line('l', 9500, 'TFR ANDRE47'), line('m', 10000, 'TFR ANDRE47')], { owes, collects: [pay('c', 'andre', 10000, '2026-12-21')] });
+    expect(r.get('m')!.driverAuto).toMatchObject({ movementIds: ['c'] });
+    expect(r.get('l')!.suggestion).toMatchObject({ choice: { kind: 'log' } });
+  });
+  it('only about that day: 5 days before to 14 after', () => {
+    const at = (day: string) => sort([line('l', 9500, 'TFR ANDRE47', day)], { owes, collects: [pay('c', 'andre', 10000, '2026-12-01')] }).get('l')!.suggestion;
+    expect(at('2026-12-15')).toMatchObject({ choice: { kind: 'differs' } });
+    expect(at('2026-12-16')).toMatchObject({ choice: { kind: 'log' } });
+  });
+  it('the words', () => {
+    expect([gapWords(-500), gapWords(1250.5)]).toEqual(['J$500 short', 'J$1,250.50 extra']);
   });
 });
 

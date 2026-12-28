@@ -40,6 +40,7 @@ import {
   type SortRule,
   type Suggestion,
 } from "../../../packages/finance-core/src/bankStatementSort.ts";
+import { DIFFERS_AFTER, DIFFERS_BEFORE, driverSigns } from "../../../packages/finance-core/src/bankDriverMatch.ts";
 import { olderUploadsToShow } from "../../../packages/finance-core/src/bankOlderUploads.ts";
 
 import {
@@ -48,6 +49,7 @@ import {
   getLine,
   LINE_COLUMNS,
   loadAccounts,
+  loadDriverPool,
   loadGasTopups,
   loadRules,
   loadUsedLinks,
@@ -66,7 +68,8 @@ import {
   type DriverLinkInfo,
 } from "./bank_driver_lines.ts";
 import { payAccountError, readPayAccount, savePayAccount } from "./pay_account.ts";
-import { clearPayout, driverMoney, otherMoneyIds, type MoneyContext } from "./settlement_money_actions.ts";
+import { declineNotice } from "./driver_payment_notices.ts";
+import { clearPayout, driverMoney, otherMoneyIds, settleTransfer, type MoneyContext } from "./settlement_money_actions.ts";
 import { fromMinor, SettlementCommandError, toMinor } from "./settlement_commands.ts";
 
 const PREFIX = `${OPS_HTTP_PREFIX}/bank-cards`;
@@ -127,6 +130,20 @@ async function logLineChange(c: Context, orgId: string, line: Row, what: string,
     targetId: orgId,
     targetEmail: "N/A",
     details: `Bank line ${line.id} (${String(line.posted_on || "").slice(0, 10)}, ${line.amount}) was ${line.status}${line.link_type ? ` to ${line.link_type} ${line.link_id}` : ""}. ${why}`.slice(0, 1000),
+  }).catch(() => {});
+}
+
+/** Write who changed a driver payment to match the bank, and how. */
+async function logDriverSettle(c: Context, orgId: string, driverId: string, what: string, details: string) {
+  const u = c.get("rbacUser") as RbacUser | undefined;
+  await logAdminAction({
+    actorId: String(u?.userId || "unknown"),
+    actorName: String(u?.email || u?.userId || "unknown"),
+    action: what,
+    targetId: driverId,
+    targetEmail: "N/A",
+    details: details.slice(0, 1000),
+    orgId,
   }).catch(() => {});
 }
 
@@ -994,33 +1011,107 @@ export function registerBankCardsRoutes(app: Hono) {
     const { data, error } = await getServiceClient().rpc("svc_bank_payments_not_seen", { p_org: orgId });
     if (error) throw new Error(`not seen: ${error.message}`);
     const r = data as { count: number; fromDrivers: number; toDrivers: number; items: Row[] };
-    return c.json({ data: { ...r, items: r.items.map(({ amountMinor, ...x }) => ({ ...x, amount: fromMinor(Number(amountMinor)) })) } });
+    // No amount: the driver sent another one, and only the receipt says how much.
+    return c.json({ data: { ...r, items: r.items.map(({ amountMinor, ...x }) => ({ ...x, amount: amountMinor == null ? null : fromMinor(Number(amountMinor)) })) } });
   }));
 
-  /** "Find it": bank lines of exactly this amount, 45 days either side, that are not linked to anything. */
-  app.get(`${PREFIX}/not-seen/lines`, ...edit, guard(async (c, orgId) => {
-    const amount = Number(c.req.query("amount"));
-    const day = String(c.req.query("day") || "");
-    if (!Number.isFinite(amount) || amount === 0 || !YMD.test(day)) return bad(c, "amount and day are required");
-    // Driver money goes through a bank account, never a card.
-    const banks = (await loadAccounts(orgId)).filter((a) => a.kind === "bank").map((a) => String(a.id));
-    if (!banks.length) return c.json({ items: [] });
+  /** Tell the driver their money isn't in the bank. A message is answered; a payment already logged is taken back. */
+  app.post(`${PREFIX}/not-seen/never-came`, ...edit, requirePermission("settlements.collect"), guard(async (c, orgId) => {
+    const b = (await c.req.json().catch(() => ({}))) as Row;
+    const id = String(b.id || "");
+    const kind = String(b.kind || "");
+    const reason = String(b.reason || "").trim();
+    if (!UUID.test(id) || !["collect", "transfer", "notice"].includes(kind)) return bad(c, "Pick the driver payment.");
+    const ctx = money(c, orgId);
+    if (kind === "notice") {
+      await declineNotice(ctx, id, reason);
+      return c.json({ success: true });
+    }
+    if (!may(c, "settlements.reverse")) return c.json({ error: "You can't take a payment back." }, 403);
+    const r = await settleTransfer(ctx, { ...(kind === "transfer" ? { paymentId: id } : { movementIds: [id] }), seenAmount: Number(b.amount), reason });
+    await logDriverSettle(c, orgId, r.driverId, "driver_payment_never_came", `J$${Number(b.amount)} taken back: ${reason}`);
+    return c.json({ success: true, ...(r.caughtUp ? {} : { updating: true }) });
+  }));
+
+  /** What an upload says about each driver payment: exact, short, over, or still to check. */
+  app.get(`${PREFIX}/statements/:id/driver-results`, ...view, guard(async (c, orgId) => {
+    const id = c.req.param("id");
+    if (!UUID.test(id)) return bad(c, "Not found", 404);
     const { data, error } = await fleet()
       .from("fleet_statement_lines")
       .select(LINE_COLUMNS)
       .eq("organization_id", orgId)
-      .eq("amount", round2(amount))
-      .in("account_id", banks)
-      .in("status", ["to_review", "suggested", "not_business", "income"])
-      .is("link_id", null)
-      .gte("posted_on", addDays(day, -45))
-      .lte("posted_on", addDays(day, 45))
-      .order("posted_on", { ascending: true })
-      .limit(100);
+      .eq("upload_id", id)
+      .gt("amount", 0)
+      .or("link_type.eq.driver_transfer,suggestion->>type.eq.driver")
+      .order("posted_on", { ascending: false })
+      .limit(500);
     if (error) throw new Error(error.message);
+    const rows = (data || []) as Row[];
+    const linked = await driverLinkInfo(orgId, rows);
+    const items = rows.flatMap((r) => {
+      const base = { lineId: String(r.id), postedOn: String(r.posted_on), amount: Number(r.amount) };
+      const d = linked.get(String(r.id))?.driver;
+      if (d) return [{ ...base, driverName: d.driverName, said: d.said ?? null, gap: d.gap ?? 0, state: d.sentBack ? "sent_back" : d.gap ? (d.gap < 0 ? "short" : "over") : "exact" }];
+      const s = r.suggestion as Suggestion | null;
+      if (r.status !== "suggested" || s?.type !== "driver") return [];
+      const x = s.choice;
+      const said = x.kind === "differs" || x.kind === "notice" ? x.said ?? null : null;
+      return [{ ...base, driverName: x.driverName, said, gap: x.kind === "differs" || x.kind === "notice" ? x.gap ?? 0 : 0, state: "check" }];
+    });
+    return c.json({ data: { items } });
+  }));
+
+  /**
+   * "Find it": bank lines of exactly this amount, 45 days either side, that are not linked to anything.
+   * With `driver`: also other amounts that came in about that day and don't name another driver (short or over).
+   */
+  app.get(`${PREFIX}/not-seen/lines`, ...edit, guard(async (c, orgId) => {
+    // A driver who sent another amount: nothing is "the same amount".
+    const driver = String(c.req.query("driver") || "");
+    const unknown = !!driver && c.req.query("amount") === "other";
+    const amount = unknown ? 0 : Number(c.req.query("amount"));
+    const day = String(c.req.query("day") || "");
+    if (!Number.isFinite(amount) || (amount === 0 && !unknown) || !YMD.test(day)) return bad(c, "amount and day are required");
+    // Driver money goes through a bank account, never a card.
+    const banks = (await loadAccounts(orgId)).filter((a) => a.kind === "bank").map((a) => String(a.id));
+    if (!banks.length) return c.json({ items: [] });
+    const open = () =>
+      fleet()
+        .from("fleet_statement_lines")
+        .select(LINE_COLUMNS)
+        .eq("organization_id", orgId)
+        .in("account_id", banks)
+        .is("link_id", null)
+        .order("posted_on", { ascending: true })
+        .limit(100);
+    const [{ data, error }, near] = await Promise.all([
+      unknown ? Promise.resolve({ data: [] as Row[], error: null }) : open()
+        .eq("amount", round2(amount))
+        .in("status", ["to_review", "suggested", "not_business", "income"])
+        .gte("posted_on", addDays(day, -45))
+        .lte("posted_on", addDays(day, 45)),
+      driver && amount >= 0
+        ? open().gt("amount", 0).neq("amount", round2(amount)).in("status", ["to_review", "suggested"])
+          .gte("posted_on", addDays(day, -DIFFERS_BEFORE)).lte("posted_on", addDays(day, DIFFERS_AFTER))
+        : Promise.resolve({ data: [] as Row[], error: null }),
+    ]);
+    if (error || near.error) throw new Error((error || near.error)!.message);
     const far = (r: Row) => Math.abs(Date.parse(String(r.posted_on)) - Date.parse(day));
     const rows = ((data || []) as Row[]).sort((a, b) => far(a) - far(b));
-    return c.json({ items: rows.map((r) => toClientLine(r)) });
+    let others: Row[] = [];
+    if (((near.data || []) as Row[]).length) {
+      const pool = await loadDriverPool(orgId, day, day);
+      const signs = driverSigns(pool.drivers);
+      const me = pool.drivers.find((d) => d.id === driver || d.otherId === driver)?.id;
+      others = ((near.data || []) as Row[])
+        .map((r) => ({ r, s: signs(String(r.description || "")) }))
+        .filter(({ s }) => !s.size || (me && s.has(me)))
+        .sort((a, b) => b.s.size - a.s.size || Math.abs(Number(a.r.amount) - amount) - Math.abs(Number(b.r.amount) - amount))
+        .slice(0, 20)
+        .map(({ r }) => r);
+    }
+    return c.json({ items: rows.map((r) => toClientLine(r)), others: others.map((r) => toClientLine(r)) });
   }));
 
   const lineAction = (fn: (c: Context, orgId: string, line: Row, body: Row) => Promise<Response>) =>
@@ -1206,7 +1297,15 @@ export function registerBankCardsRoutes(app: Hono) {
     const movementIds = Array.isArray(b.movementIds) ? (b.movementIds as unknown[]).map(String).slice(0, 20) : [];
     if (paymentId || movementIds.length) {
       if (![paymentId, ...movementIds].filter(Boolean).every((x) => UUID.test(String(x)))) return bad(c, "Pick the driver payment.");
-      await driverMoney("link_transfer", { org: orgId, actor: actor(c), lineId: String(line.id), ...(paymentId ? { paymentId } : { movementIds }) });
+      const which = paymentId ? { paymentId } : { movementIds };
+      if (b.acceptAmount === true && toMinor(Number(b.seenAmount)) !== toMinor(Number(line.amount))) {
+        // The person saw both amounts: the payment becomes what the bank shows.
+        const r = await settleTransfer(money(c, orgId), { ...which, seenAmount: Number(b.seenAmount), lineId: String(line.id) });
+        await logDriverSettle(c, orgId, r.driverId, "driver_payment_corrected", `Logged as J$${Number(b.seenAmount)}, the bank shows J$${r.amount}.`);
+        if (!r.caughtUp) return c.json({ success: true, updating: true });
+      } else {
+        await driverMoney("link_transfer", { org: orgId, actor: actor(c), lineId: String(line.id), ...which });
+      }
     } else {
       const weeks = Array.isArray(b.weeks) ? (b.weeks as Row[]) : [];
       const r = await logFromLine(money(c, orgId), line, {
@@ -1214,6 +1313,7 @@ export function registerBankCardsRoutes(app: Hono) {
         kept: Number(b.kept || 0),
         noticeId: b.noticeId && UUID.test(String(b.noticeId)) ? String(b.noticeId) : undefined,
         otherMoney: otherMoneyIds(b.otherMoney),
+        acceptAmount: b.acceptAmount === true,
         weeks: weeks.map((w) => ({
           week: String(w?.week || "").slice(0, 10),
           amount: Number(w?.amount),
@@ -1239,6 +1339,18 @@ export function registerBankCardsRoutes(app: Hono) {
       differenceNote: b.differenceNote ? String(b.differenceNote).slice(0, 300) : undefined,
     });
     return c.json({ success: true, cleared: r.cleared });
+  }));
+
+  /** Money out that is a driver's own payment, sent back by the bank: the payment is taken back and the driver is told. */
+  app.post(`${PREFIX}/lines/:id/driver-sent-back`, ...edit, requirePermission("settlements.reverse"), lineAction(async (c, orgId, line, b) => {
+    if (!(Number(line.amount) < 0)) return bad(c, "Only money going out can be a payment sent back.");
+    const paymentId = b.paymentId ? String(b.paymentId) : null;
+    const movementIds = Array.isArray(b.movementIds) ? (b.movementIds as unknown[]).map(String).slice(0, 20) : [];
+    if (!(paymentId || movementIds.length) || ![paymentId, ...movementIds].filter(Boolean).every((x) => UUID.test(String(x)))) return bad(c, "Pick the driver payment.");
+    const amount = Math.abs(Number(line.amount));
+    const r = await settleTransfer(money(c, orgId), { paymentId, movementIds, seenAmount: amount, sentBackLineId: String(line.id), reason: "The bank sent this payment back." });
+    await logDriverSettle(c, orgId, r.driverId, "driver_payment_sent_back", `J$${amount} sent back by the bank.`);
+    return c.json({ success: true, ...(r.caughtUp ? {} : { updating: true }) });
   }));
 
   /** Money out that hands kept money back to a driver. */
@@ -1275,7 +1387,7 @@ export function registerBankCardsRoutes(app: Hono) {
     if (line.link_type === "transfer_line" && line.link_id) {
       await setLine(orgId, String(line.link_id), { status: "to_review", link_type: null, link_id: null, decided_by: null, decided_at: null }, { statuses: ["transfer"] });
     }
-    if (["driver_transfer", "driver_payout", "driver_return"].includes(String(line.link_type))) {
+    if (["driver_transfer", "driver_payout", "driver_return", "driver_sent_back"].includes(String(line.link_type))) {
       // The logged payment stays. Money a line handed back is kept for the driver again.
       await driverMoney("unlink_line", { org: orgId, actor: actor(c), lineId: String(line.id) });
       await logLineChange(c, orgId, line, "bank_line_restored", "Unlinked from the driver by hand.");
@@ -1323,13 +1435,13 @@ export function registerBankCardsRoutes(app: Hono) {
       }
       if (s.type === "driver") {
         const more = s.others.length > 0 || s.also.length > 0;
-        const logs = s.choice.kind === "log" || s.choice.kind === "notice" || (s.choice.kind === "payout" && s.choice.waiting);
+        const logs = s.choice.kind === "log" || s.choice.kind === "notice" || s.choice.kind === "differs" || (s.choice.kind === "payout" && s.choice.waiting);
         const right = s.choice.kind === "payout" ? "settlements.pay" : "settlements.collect";
         if (more || logs || !may(c, right)) {
           failed.push({
             id,
             error: logs
-              ? s.choice.kind !== "payout" ? "Open these one by one: they log a driver payment." : "Open these one by one: they mark a payout as cleared."
+              ? s.choice.kind === "differs" ? "Open these one by one: the amounts are not the same." : s.choice.kind !== "payout" ? "Open these one by one: they log a driver payment." : "Open these one by one: they mark a payout as cleared."
               : more ? "More than one record matches. Open the line and pick one." : "You can't link driver money.",
           });
           continue;

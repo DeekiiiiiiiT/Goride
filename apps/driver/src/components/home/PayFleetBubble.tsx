@@ -1,6 +1,6 @@
 import React from 'react';
 import { ChevronRight, HandCoins } from 'lucide-react';
-import { MIN_PAY, payableWeeks, totalOf, useDriverPay } from '../../hooks/useDriverPay';
+import { MIN_PAY, payableWeeks, toSend, useDriverPay } from '../../hooks/useDriverPay';
 import { jmd } from '../cockpit/money';
 import { shortWeek } from '../fleet/settlement/payWords';
 
@@ -11,7 +11,7 @@ import { shortWeek } from '../fleet/settlement/payWords';
 export function PayFleetBubble({ onPay }: { onPay: () => void }) {
   const { info } = useDriverPay();
   const weeks = payableWeeks(info);
-  const total = totalOf(weeks);
+  const total = toSend(info, weeks).due;
   if (total < MIN_PAY) return null;
   return (
     <div className="pointer-events-none sticky bottom-3 z-[5] mt-auto flex justify-center pt-1">

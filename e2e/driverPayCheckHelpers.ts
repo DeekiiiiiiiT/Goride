@@ -32,6 +32,13 @@ export function openWeeks(drivers: string[], next: string): string {
   sql(`update ledger.driver_financial_periods set status='open', closed_at=null, settlement_amount = case when period_anchor=${q(next)} then -294 else settlement_amount end where ${where}`);
   return undo;
 }
+/** Only 14 – 20 Dec is open for these drivers, however old the fake data is. Returns the SQL that puts their weeks back. */
+export function onlyThatWeek(drivers: string[]): string {
+  const where = `organization_id=${q(ORG)} and driver_id in (${drivers.map(q).join(",")}) and period_anchor >= ${q(WEEK)}`;
+  const undo = sql(`select string_agg(format('update ledger.driver_financial_periods set status=%L, closed_at=%L where id=%L', status, closed_at, id), '; ') from ledger.driver_financial_periods where ${where}`);
+  sql(`update ledger.driver_financial_periods set status = case when period_anchor=${q(WEEK)} then 'open' else 'closed' end, closed_at = case when period_anchor=${q(WEEK)} then null else now() end where ${where}`);
+  return undo;
+}
 export const today = new Date(Date.now() - 5 * 36e5).toISOString().slice(0, 10);
 
 let serverEnv = "";
