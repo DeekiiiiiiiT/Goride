@@ -134,7 +134,7 @@ export function BudgetsTab() {
                     />
                     <Field
                       label="Our own work, a day (USD)"
-                      hint={row.roamDailyUSD ? fmtUSD(row.roamDailyUSD) : 'No cap of its own'}
+                      hint={row.roamDailyUSD ? `${fmtUSD(row.roamDailyUSD)}, and stops at 75% of the month` : 'No cap of its own'}
                       value={row.roamDailyUSD ?? 0}
                       onChange={(v) => update(row.provider, { roamDailyUSD: v })}
                     />

@@ -80,6 +80,33 @@ export interface KillswitchConfig {
 
 export { ProviderBlockedError };
 
+/** Our own work stops here, so a quarter of the month is always left for customers' photos. */
+export const OWN_WORK_MONTH_SHARE = 0.75;
+
+/** Which spending limit is reached, if any. Pure, so the rules can be tested without a database. */
+export function budgetReached(
+  budget: BudgetConfig,
+  who: AiFor,
+  spent: { month: number; day: number; pot: number },
+): { reason: "budget_monthly" | "budget_daily"; message: string } | null {
+  const { provider, monthlyBudgetUSD: month, dailyBudgetUSD: day } = budget;
+  const own = who === "roam";
+  const pot = Number(own ? budget.roamDailyUSD : budget.customerDailyUSD) || 0;
+  if (month > 0 && spent.month >= month) {
+    return { reason: "budget_monthly", message: `Monthly budget of $${month.toFixed(2)} exceeded for ${provider}.` };
+  }
+  if (own && pot > 0 && month > 0 && spent.month >= month * OWN_WORK_MONTH_SHARE) {
+    return { reason: "budget_monthly", message: `Our own ${provider} work stops at $${(month * OWN_WORK_MONTH_SHARE).toFixed(2)} of the $${month.toFixed(2)} month. The rest is kept for customers' photos.` };
+  }
+  if (day > 0 && spent.day >= day) {
+    return { reason: "budget_daily", message: `Daily budget of $${day.toFixed(2)} exceeded for ${provider}.` };
+  }
+  if (pot > 0 && spent.pot >= pot) {
+    return { reason: "budget_daily", message: `Daily ${own ? "roam" : "customer"} budget of $${pot.toFixed(2)} exceeded for ${provider}.` };
+  }
+  return null;
+}
+
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
@@ -131,29 +158,11 @@ export async function checkProviderGuards(provider: Provider, who: AiFor = "roam
   if (budget && budget.hardStop) {
     const month = thisMonthYM();
     const day = todayYMD();
-    const pot = who === "roam" ? "roam" : "customer";
-    const potLimit = Number(who === "roam" ? budget.roamDailyUSD : budget.customerDailyUSD) || 0;
-    const totals = await readUsageTotals(provider, [month, day, `${day}:${pot}`]);
-    const monthAgg = totals.get(month) ?? null;
-    const dayAgg = totals.get(day) ?? null;
-
-    if (budget.monthlyBudgetUSD > 0 && monthAgg && monthAgg.costUSD >= budget.monthlyBudgetUSD) {
-      throw new ProviderBlockedError(
-        provider,
-        "budget_monthly",
-        `Monthly budget of $${budget.monthlyBudgetUSD.toFixed(2)} exceeded for ${provider}.`
-      );
-    }
-    if (budget.dailyBudgetUSD > 0 && dayAgg && dayAgg.costUSD >= budget.dailyBudgetUSD) {
-      throw new ProviderBlockedError(
-        provider,
-        "budget_daily",
-        `Daily budget of $${budget.dailyBudgetUSD.toFixed(2)} exceeded for ${provider}.`
-      );
-    }
-    if (potLimit > 0 && (totals.get(`${day}:${pot}`)?.costUSD ?? 0) >= potLimit) {
-      throw new ProviderBlockedError(provider, "budget_daily", `Daily ${pot} budget of $${potLimit.toFixed(2)} exceeded for ${provider}.`);
-    }
+    const pot = `${day}:${who === "roam" ? "roam" : "customer"}`;
+    const totals = await readUsageTotals(provider, [month, day, pot]);
+    const spent = (period: string) => totals.get(period)?.costUSD ?? 0;
+    const reached = budgetReached(budget, who, { month: spent(month), day: spent(day), pot: spent(pot) });
+    if (reached) throw new ProviderBlockedError(provider, reached.reason, reached.message);
   }
 }
 

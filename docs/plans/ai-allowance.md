@@ -1,6 +1,6 @@
 # AI allowance: a fair share for every person and company
 
-28 Dec 2026. Plan only, nothing built. Follows the cost meter fix and the cheaper fuel photo reading on the same branch.
+28 Dec 2026. Built and tested on the test copy, not live yet. Follows the cost meter fix and the cheaper fuel photo reading on the same branch.
 
 ## 1. Goal
 
@@ -41,7 +41,7 @@ One **read** = one photo or file sent to AI. A normal fill is 2 reads.
 - **Shared limits stay above these,** split in two so our own work can't starve customers:
   - Customers' photos: Google US$10 a day, OpenAI US$5 a day and US$30 a month.
   - Our own work: Google US$5 a day.
-  - The Google monthly limit stays US$80 for both together.
+  - The Google monthly limit stays US$80 for both together. Our own work stops when US$60 of it is spent (75%), so US$20 is always left for customers' photos.
 
 ## 5. Rules
 
@@ -51,7 +51,7 @@ One **read** = one photo or file sent to AI. A normal fill is 2 reads.
 4. A live scan over the limit: the driver's photo is kept and the fill carries on as a waiting fill. A Plug user is asked to type the reading.
 5. Other files (receipts, invoices, papers) say "Today's reading is used up. Type it in, or try again tomorrow."
 6. The read is counted **before** the AI is called, so ten taps at once can't slip past. If the AI service fails, the read is given back.
-7. The same fill read again by the server after a failure counts once.
+7. The same fill read again by the server after a failure counts once: the failed read is given back.
 8. Days and months follow Jamaica time.
 9. Our own work (manuals, parts, pictures) never counts against a person or company.
 10. If the counter can't be reached, the read goes ahead. The shared limits still protect the bill.
@@ -62,7 +62,7 @@ One **read** = one photo or file sent to AI. A normal fill is 2 reads.
 - Three limits to edit: driver or fleet user, company, Roam Plug user. **Save** changes them for everyone at once.
 - The two shared pots, with today's spending beside each.
 - A list of this month's biggest users: name, reads, share of the limit, cost. Search. Filter: All / Close to the limit / Over.
-- On a row, **Give more**: pick 2, 3 or 5 times, this month or always, and a short reason. **Put back** removes it.
+- On a row, **Give more**: pick 2, 3 or 5 times, this month or always, and a short reason. **Put back** removes it. Their fills and papers waiting for tomorrow are read on the next run, within 10 minutes. The same happens for everyone when the limits are raised.
 - Phone: cards with the button on each; the limits open in a bottom sheet.
 - Loading, "Nobody is close to the limit" and "Couldn't load. Try again" states.
 - The Budgets tab stays; its rows show the two pots.

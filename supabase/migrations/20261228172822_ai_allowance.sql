@@ -177,11 +177,28 @@ BEGIN
 END $$;
 
 -- The AI service failed: the read didn't happen. p_day and p_month are what take_ai_read answered.
+-- Three steps in take_ai_read's order (company, month, day), so the two never wait for each other.
 CREATE FUNCTION public.give_back_ai_read(p_for text, p_user text, p_org text, p_day text, p_month text)
 RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path TO '' AS $$
   UPDATE private.ai_allowance_use u SET reads = GREATEST(u.reads - 1, 0), updated_at = now()
-  WHERE (p_for = 'fleet' AND u.kind = 'company' AND u.subject_id = btrim(p_org) AND u.period = p_month)
-     OR (u.kind = CASE p_for WHEN 'plug' THEN 'plug' ELSE 'person' END AND u.subject_id = btrim(p_user) AND u.period IN (p_day, p_month));
+  WHERE p_for = 'fleet' AND u.kind = 'company' AND u.subject_id = btrim(p_org) AND u.period = p_month;
+  UPDATE private.ai_allowance_use u SET reads = GREATEST(u.reads - 1, 0), updated_at = now()
+  WHERE u.kind = CASE p_for WHEN 'plug' THEN 'plug' ELSE 'person' END AND u.subject_id = btrim(p_user) AND u.period = p_month;
+  UPDATE private.ai_allowance_use u SET reads = GREATEST(u.reads - 1, 0), updated_at = now()
+  WHERE u.kind = CASE p_for WHEN 'plug' THEN 'plug' ELSE 'person' END AND u.subject_id = btrim(p_user) AND u.period = p_day;
+$$;
+
+-- Fills and papers put off until tomorrow by a used-up day are read on the next run instead. p_user null = everyone's.
+-- One being read right now is due again within 15 minutes, and is left alone.
+CREATE FUNCTION private.ai_waiting_due_now(p_user text)
+RETURNS void LANGUAGE sql SET search_path TO '' AS $$
+  UPDATE fleet.fuel_photo_read_queue q SET next_attempt_at = now()
+  WHERE q.done_at IS NULL AND q.last_error LIKE 'AI allowance_day%' AND q.next_attempt_at > now() + interval '15 minutes'
+    AND (p_user IS NULL OR q.user_id = p_user);
+  UPDATE fleet.service_paper_read_queue q SET next_attempt_at = now()
+  FROM fleet.service_papers p
+  WHERE p.id = q.paper_id AND q.done_at IS NULL AND q.last_error LIKE 'AI allowance_day%' AND q.next_attempt_at > now() + interval '15 minutes'
+    AND (p_user IS NULL OR p.sent_by_user_id::text = p_user);
 $$;
 
 -- ---------------------------------------------------------------------------
@@ -223,6 +240,7 @@ CREATE FUNCTION public.ai_allowance_save_limits(
   SET per_day = v.d, per_month = v.m, per_driver = v.pd, updated_at = now(), updated_by = p_by
   FROM (VALUES ('person', p_person_day, p_person_month, NULL::int), ('plug', p_plug_day, p_plug_month, NULL), ('company', NULL, p_company_month, p_company_driver)) v(k, d, m, pd)
   WHERE l.kind = v.k;
+  SELECT private.ai_waiting_due_now(NULL);
 $$;
 
 -- p_times null = put back to the normal share.
@@ -237,6 +255,8 @@ BEGIN
   VALUES (p_kind, p_subject, p_times, CASE WHEN p_this_month THEN to_char(now() AT TIME ZONE 'America/Jamaica', 'YYYY-MM') END, btrim(p_reason), p_by)
   ON CONFLICT (kind, subject_id) DO UPDATE SET
     times = EXCLUDED.times, until_month = EXCLUDED.until_month, reason = EXCLUDED.reason, given_by = EXCLUDED.given_by, given_at = now();
+  -- Only a person has a daily limit, so only a person's fills wait for tomorrow.
+  IF p_kind = 'person' THEN PERFORM private.ai_waiting_due_now(p_subject); END IF;
 END $$;
 
 -- This month's biggest users, and anyone with extra. p_filter: 'all', 'close' (80% to under 100%), 'over'.
@@ -394,6 +414,7 @@ $$;
 REVOKE ALL ON FUNCTION private.ai_allowance_times(text, text, text) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION private.ai_company_active_drivers(text) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION private.ai_month_limit(text, text, text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION private.ai_waiting_due_now(text) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.take_ai_read(text, text, text) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.give_back_ai_read(text, text, text, text, text) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.ai_allowance_mine(text, text) FROM PUBLIC, anon, authenticated;

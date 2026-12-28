@@ -5,6 +5,10 @@ CREATE TEMP TABLE _a_checks (check_name text PRIMARY KEY, ok boolean NOT NULL);
 INSERT INTO _a_checks SELECT 'server_only_' || p.oid::regprocedure::text, NOT (has_function_privilege('anon', p.oid, 'EXECUTE') OR has_function_privilege('authenticated', p.oid, 'EXECUTE'))
 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
 WHERE n.nspname IN ('public', 'private') AND (p.proname LIKE 'ai\_%' OR p.proname IN ('take_ai_read', 'give_back_ai_read', 'log_api_usage', 'fuel_photo_read_postpone', 'service_paper_read_postpone'));
+-- Giving back follows take_ai_read's order, or two reads could each wait for the other.
+INSERT INTO _a_checks SELECT 'gives_back_company_first', (length(d.src) - length(replace(d.src, 'UPDATE private.ai_allowance_use', ''))) / length('UPDATE private.ai_allowance_use') = 3
+  AND strpos(d.src, '''company''') < strpos(d.src, 'p_month;') AND strpos(d.src, 'u.period = p_day') > strpos(d.src, 'u.subject_id = btrim(p_user) AND u.period = p_month')
+FROM (SELECT p.prosrc AS src FROM pg_proc p WHERE p.oid = 'public.give_back_ai_read(text, text, text, text, text)'::regprocedure) d;
 INSERT INTO _a_checks SELECT 'table_closed_' || c.relname, c.relrowsecurity AND NOT has_table_privilege('anon', c.oid, 'SELECT') AND NOT has_table_privilege('authenticated', c.oid, 'SELECT')
 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'private' AND c.relkind = 'r' AND c.relname LIKE 'ai\_%';
 
@@ -89,6 +93,20 @@ BEGIN
   PERFORM public.fuel_photo_read_postpone('zz-tx-a1', now() + interval '5 hours', 'day used');
   SELECT q.* INTO r FROM fleet.fuel_photo_read_queue q WHERE q.transaction_id = 'zz-tx-a1';
   INSERT INTO _a_checks VALUES ('postponed_without_a_try', r.attempts = 0 AND r.done_at IS NULL AND r.next_attempt_at > now() + interval '4 hours');
+  -- Give more: their waiting fills and papers are due now; nobody else's, and not one being read or waiting for another reason
+  PERFORM public.fuel_photo_read_enqueue('zz-tx-' || t.id, 'zz-org-a', t.who) FROM (VALUES ('a2', 'zz-u2'), ('a3', 'zz-u1'), ('a4', 'zz-u1')) t(id, who);
+  UPDATE fleet.fuel_photo_read_queue SET next_attempt_at = now() + interval '5 hours', last_error = CASE WHEN transaction_id = 'zz-tx-a3' THEN 'Kill switch' ELSE 'AI allowance_day used up' END
+  WHERE transaction_id IN ('zz-tx-a1', 'zz-tx-a2', 'zz-tx-a3');
+  UPDATE fleet.fuel_photo_read_queue SET next_attempt_at = now() + interval '15 minutes', last_error = 'AI allowance_day used up' WHERE transaction_id = 'zz-tx-a4';
+  INSERT INTO fleet.service_papers (id, organization_id, source, capture_id, sent_by_user_id) VALUES ('00000000-0000-4000-8000-0000000000a1', 'zz-org-a', 'driver', gen_random_uuid(), '00000000-0000-4000-8000-0000000000b1');
+  INSERT INTO fleet.service_paper_read_queue (paper_id, next_attempt_at, last_error) VALUES ('00000000-0000-4000-8000-0000000000a1', now() + interval '5 hours', 'AI allowance_day used up')
+  ON CONFLICT (paper_id) DO UPDATE SET next_attempt_at = EXCLUDED.next_attempt_at, last_error = EXCLUDED.last_error;
+  PERFORM public.ai_allowance_set_extra('person', 'zz-u1', 2, true, 'Give more', 'zz-staff');
+  INSERT INTO _a_checks VALUES ('give_more_reads_their_waiting_fills', (SELECT array_agg(q.transaction_id ORDER BY q.transaction_id) FROM fleet.fuel_photo_read_queue q WHERE q.transaction_id LIKE 'zz-tx-a%' AND q.next_attempt_at <= now()) = ARRAY['zz-tx-a1']);
+  PERFORM public.ai_allowance_set_extra('person', '00000000-0000-4000-8000-0000000000b1', 2, true, 'Give more', 'zz-staff');
+  INSERT INTO _a_checks VALUES ('give_more_reads_their_waiting_papers', (SELECT q.next_attempt_at <= now() FROM fleet.service_paper_read_queue q WHERE q.paper_id = '00000000-0000-4000-8000-0000000000a1'));
+  PERFORM public.ai_allowance_save_limits(4, 6, 2, 3, 6, 4, 'zz-staff');
+  INSERT INTO _a_checks VALUES ('higher_limits_read_everyones', (SELECT q.next_attempt_at <= now() FROM fleet.fuel_photo_read_queue q WHERE q.transaction_id = 'zz-tx-a2'));
 END $$;
 
 INSERT INTO _a_checks VALUES ('shared_limits_set', (SELECT (value ->> 'dailyBudgetUSD')::numeric > 0 AND (value ->> 'hardStop')::boolean FROM public.kv_store_37f42386 WHERE key = 'api_budget:openai'));

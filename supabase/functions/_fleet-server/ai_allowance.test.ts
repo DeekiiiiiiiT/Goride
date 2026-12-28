@@ -3,6 +3,7 @@ import { takeAiRead } from "./ai_allowance.ts";
 import { cleanExtra, cleanLimits } from "./ai_allowance_admin.ts";
 import { noticeDue } from "./ai_allowance_routes.ts";
 import { AiAllowanceError, blockedAnswer, ProviderBlockedError } from "./ai_blocked.ts";
+import { budgetReached } from "./api_usage_logger.ts";
 
 const WHO = { for: "fleet" as const, userId: "u1", orgId: "o1" };
 const answer = (data: unknown, calls: unknown[] = []) => (fn: string, args: Record<string, unknown>) => {
@@ -20,6 +21,17 @@ Deno.test("a read is counted, and given back for the same day and month", async 
 
 Deno.test("our own work is never counted", async () => {
   await takeAiRead("gemini", { for: "roam", userId: "u1" }, () => { throw new Error("asked the counter"); });
+});
+
+Deno.test("our own work stops with a quarter of the month left for customers", () => {
+  const budget = { provider: "gemini" as const, monthlyBudgetUSD: 80, dailyBudgetUSD: 15, hardStop: true, customerDailyUSD: 10, roamDailyUSD: 5 };
+  const at = (month: number, day = 0, pot = 0) => ({ month, day, pot });
+  assertEquals([budgetReached(budget, "roam", at(59.99)), budgetReached(budget, "roam", at(60))?.reason], [null, "budget_monthly"]);
+  for (const who of ["fleet", "plug"] as const) assertEquals([budgetReached(budget, who, at(79.99)), budgetReached(budget, who, at(80))?.reason], [null, "budget_monthly"]);
+  // The day: each has its own pot, inside one total.
+  assertEquals([budgetReached(budget, "roam", at(1, 5, 5))?.reason, budgetReached(budget, "fleet", at(1, 5, 5)), budgetReached(budget, "fleet", at(1, 15, 9))?.reason], ["budget_daily", null, "budget_daily"]);
+  // A provider without pots (OpenAI) keeps its whole month.
+  assertEquals(budgetReached({ ...budget, provider: "openai", customerDailyUSD: 0, roamDailyUSD: 0 }, "roam", at(79)), null);
 });
 
 Deno.test("the counter can't be reached: the read goes ahead", async () => {

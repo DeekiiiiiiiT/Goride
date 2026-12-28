@@ -176,7 +176,9 @@ function fileSizeLabel(f: File): string {
 
 type ScanResult = { ok: true; parse: StoredDocumentParse } | { ok: false; code?: string; message: string };
 
-const READ_LIMIT_CODES = new Set(["READ_LIMIT_USER", "READ_LIMIT_ORG"]);
+/** This person's or company's share of photo reading is used up: the server says which, in plain words. */
+const SHARE_USED_CODES = new Set(["AI_ALLOWANCE_DAY", "AI_ALLOWANCE_MONTH"]);
+const READ_LIMIT_CODES = new Set(["READ_LIMIT_USER", "READ_LIMIT_ORG", ...SHARE_USED_CODES]);
 
 const COULDNT_READ_BODY: Record<string, string> = {
   FILE_TYPE_NOT_ALLOWED: "This file type can't be read. Use a photo or a PDF of the certificate.",
@@ -213,6 +215,7 @@ export function AddVehicleFlow({
   const [historyOpen, setHistoryOpen] = useState(false);
   const [problemDoc, setProblemDoc] = useState<DocKind>("fitness");
   const [problemCode, setProblemCode] = useState<string | undefined>();
+  const [problemMessage, setProblemMessage] = useState("");
   const [readingFile, setReadingFile] = useState<File | null>(null);
   const [form, setForm] = useState<FormState>({ ...EMPTY_FORM });
   type UseKey = "usageCategory" | "plateClass" | "tollClassId";
@@ -378,6 +381,7 @@ export function AddVehicleFlow({
   const failRead = (doc: DocKind, result: { code?: string; message: string }) => {
     setProblemDoc(doc);
     setProblemCode(result.code);
+    setProblemMessage(result.message);
     setScreen(result.code && READ_LIMIT_CODES.has(result.code) ? "tooMany" : "couldntRead");
   };
 
@@ -1253,9 +1257,11 @@ export function AddVehicleFlow({
       <>
         <ProblemScreen
           tone="amber"
-          title="Let's take a short break"
+          title={problemCode && SHARE_USED_CODES.has(problemCode) ? "Type the details this time" : "Let's take a short break"}
           body={
-            problemCode === "READ_LIMIT_ORG"
+            problemCode && SHARE_USED_CODES.has(problemCode)
+              ? problemMessage
+              : problemCode === "READ_LIMIT_ORG"
               ? "Your fleet has scanned a lot of documents today — try again tomorrow, or type the details."
               : "You've scanned a lot of documents — try again in an hour, or type the details."
           }

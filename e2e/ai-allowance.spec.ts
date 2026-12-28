@@ -162,6 +162,10 @@ test.describe("@server", () => {
     expect(fill.meta().photoReadStatus).toBe("waiting");
     expect(fill.queue()).toMatchObject({ attempts: 0, done_at: null, user_id: DRIVER });
     expect(new Date(fill.queue().next_attempt_at).getTime()).toBeGreaterThan(Date.now());
+    // Given more the same day: it is read on the next run, not after midnight.
+    sql(`select public.ai_allowance_set_extra('person', '${DRIVER}', 2, true, 'Check', 'check')`);
+    expect(new Date(fill.queue().next_attempt_at).getTime()).toBeLessThanOrEqual(Date.now() + 1000);
+    sql(`delete from private.ai_allowance_extra; select public.fuel_photo_read_postpone('${fill.id}', now() + interval '9 hours', 'AI allowance_day used up')`);
     // Tomorrow: a new day's share, and its turn has come.
     sql(`delete from private.ai_allowance_use where period = ${DAY}; update fleet.fuel_photo_read_queue set next_attempt_at = now() where transaction_id = '${fill.id}'`);
     expect(await runReader()).toMatchObject({ claimed: 1, waiting: 0, retry: 0 });
