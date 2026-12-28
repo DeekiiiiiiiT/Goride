@@ -1,0 +1,41 @@
+# Nightly backup job (docs/plans/nightly-backup.md). Builds the container and updates the Cloud Run job.
+# It does not start a run and does not turn on the schedule: see scripts/deploy-db-backup.ps1.
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: [build, -f, Dockerfile.db-backup, -t, "gcr.io/$PROJECT_ID/db-backup:$BUILD_ID", .]
+  - name: gcr.io/cloud-builders/docker
+    args: [push, "gcr.io/$PROJECT_ID/db-backup:$BUILD_ID"]
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: gcloud
+    args:
+      - run
+      - jobs
+      - deploy
+      - db-backup
+      - --project
+      - $PROJECT_ID
+      - --region
+      - us-east1
+      - --image
+      - gcr.io/$PROJECT_ID/db-backup:$BUILD_ID
+      # Its own account, allowed to read only the BACKUP_* secrets below.
+      - --service-account
+      - db-backup@$PROJECT_ID.iam.gserviceaccount.com
+      - --tasks
+      - "1"
+      # The job retries once by itself and reports; a second retry here would hide that.
+      - --max-retries
+      - "0"
+      - --task-timeout
+      - 3600s
+      - --cpu
+      - "1"
+      # The unlocked copy only ever exists in this memory.
+      - --memory
+      - 2Gi
+      - --quiet
+      - --set-env-vars
+      - PGPORT=5432,PGDATABASE=postgres,PGSSLMODE=verify-full,PGSSLROOTCERT=/app/scripts/db-backup/supabase-ca.crt,BACKUP_BUCKET=roam-backups
+      # Four on purpose: Google keeps six secret versions free.
+      - --set-secrets
+      - BACKUP_SETTINGS=BACKUP_SETTINGS:latest,BACKUP_STORAGE_KEY=BACKUP_STORAGE_KEY:latest,PGPASSWORD=BACKUP_PGPASSWORD:latest,SENTRY_CRON_URL=BACKUP_SENTRY_CRON_URL:latest
