@@ -74,6 +74,19 @@ export function MiniMap({ at, type, name }: { at: Pin; type: string; name: strin
   return <div className="rp-minimap" role="img" aria-label={`Map of ${name}`}><div ref={host} className="rp-map" /></div>;
 }
 
+/** Where a community is: its edge, or a circle round its middle. No pin, because the taxi stops anywhere in it. */
+export function AreaMap({ at, border, name }: { at: Pin; border?: GeoJSON.MultiPolygon | null; name: string }) {
+  const host = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const m = L.map(host.current!, { zoomControl: false, dragging: false, touchZoom: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false }).setView([at.lat, at.lng], 15);
+    const style = { color: '#1456f0', weight: 3, fillColor: '#1456f0', fillOpacity: 0.16, interactive: false };
+    m.attributionControl.setPrefix(false); tiles().addTo(m); const area = border ? L.geoJSON(border, { style, interactive: false }) : L.circle([at.lat, at.lng], { ...style, radius: 500 });
+    area.addTo(m); m.fitBounds(area.getBounds().pad(0.1), { animate: false });
+    return () => { m.remove(); };
+  }, [at.lat, at.lng, border]);
+  return <div className="rp-minimap tall" role="img" aria-label={`Map of ${name}`}><div ref={host} className="rp-map" /></div>;
+}
+
 /** Stops in order, joined by a dashed line: which way it goes, not the exact road. */
 export function LineMap({ stops, on, name }: { stops: (Pin & { id: string; name: string })[]; on: Pin | null; name: string }) {
   const host = useRef<HTMLDivElement>(null); const key = JSON.stringify([stops.map((s) => [s.lat, s.lng]), on && [on.lat, on.lng]]);
