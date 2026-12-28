@@ -8,6 +8,7 @@ export async function openOrFocusRunTab({
   run,
   saveState,
   onTabChanged,
+  startUrl,
 }) {
   if (!run) return { ok: true, opened: false };
 
@@ -31,7 +32,7 @@ export async function openOrFocusRunTab({
     }
   }
 
-  const tab = await tabs.create({ url: run.ttagOrigin + '/sign-in', active: true });
+  const tab = await tabs.create({ url: startUrl || run.ttagOrigin + '/sign-in', active: true });
   if (!tab || tab.id == null) return { ok: false, code: 'TAB_FAILED' };
   run.ttagTabId = tab.id;
   await saveState();
