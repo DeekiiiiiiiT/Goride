@@ -149,6 +149,7 @@ export async function readSortWithGemini(input: {
     },
   };
   const result = await trackedProviderCall({
+    for: "roam",
     provider: "gemini",
     service: "text",
     route: NAME_SORT_ROUTE,

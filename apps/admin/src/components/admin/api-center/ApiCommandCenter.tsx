@@ -4,6 +4,7 @@ import { Activity, Info } from 'lucide-react';
 import { OverviewTab } from './OverviewTab';
 import { UsageTab } from './UsageTab';
 import { KeysTab } from './KeysTab';
+import { AllowancesTab } from './AllowancesTab';
 import { BudgetsTab } from './BudgetsTab';
 import { CallLogTab } from './CallLogTab';
 import { ProviderBillingTab } from './ProviderBillingTab';
@@ -21,6 +22,7 @@ const TABS: { id: string; page: string; label: string; ownerOnly?: boolean }[] =
   // Stitch button text concatenates to "Keys Owner only" / "Budgets Owner only"
   { id: 'keys', page: 'api-center-keys', label: 'Keys Owner only', ownerOnly: true },
   { id: 'budgets', page: 'api-center-budgets', label: 'Budgets Owner only', ownerOnly: true },
+  { id: 'allowances', page: 'api-center-allowances', label: 'Allowances Owner only', ownerOnly: true },
   { id: 'logs', page: 'api-center-logs', label: 'Call log' },
   { id: 'billing', page: 'api-center-billing', label: 'Billing' },
 ];
@@ -29,7 +31,7 @@ export function ApiCommandCenter({ activeTab = 'overview', onNavigate }: ApiComm
   const tab = activeTab === 'api-center' ? 'overview' : activeTab;
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-6 p-8 text-slate-900">
+    <div className="mx-auto w-full max-w-7xl space-y-6 text-slate-900 md:p-8">
       <div className="flex items-center justify-between">
         <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs font-medium text-slate-500">
           <span className="text-slate-400">Dominion</span>
@@ -123,6 +125,7 @@ export function ApiCommandCenter({ activeTab = 'overview', onNavigate }: ApiComm
       {tab === 'supabase' && <SupabasePlatformTab />}
       {tab === 'keys' && <KeysTab />}
       {tab === 'budgets' && <BudgetsTab />}
+      {tab === 'allowances' && <AllowancesTab />}
       {tab === 'logs' && <CallLogTab />}
       {tab === 'billing' && <ProviderBillingTab />}
 

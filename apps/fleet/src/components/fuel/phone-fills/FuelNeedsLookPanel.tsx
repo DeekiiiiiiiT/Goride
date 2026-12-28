@@ -139,8 +139,10 @@ function FillCard({
   onReject: (id: string, reason?: string) => Promise<void> | void;
 }) {
   const m = (t.metadata || {}) as Meta;
-  const [total, setTotal] = useState('');
-  const [liters, setLiters] = useState('');
+  // The reader put a missed decimal point back: its likely numbers start in the boxes, to check against the photo.
+  const suggested = Boolean(m.decimalPointMoved) && m.photoReadStatus === 'needs_look';
+  const [total, setTotal] = useState(suggested && Number(t.amount) ? String(Math.abs(Number(t.amount))) : '');
+  const [liters, setLiters] = useState(suggested && Number(m.fuelVolume) ? String(Number(m.fuelVolume)) : '');
   const [odoInput, setOdoInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [rejecting, setRejecting] = useState(false);
@@ -200,7 +202,7 @@ function FillCard({
   const pumpNote: PhotoNote = pumpMissing
     ? { tone: 'bad', text: `${pumpMissing} couldn't be read` }
     : priceFlagged
-      ? { tone: 'bad', text: 'Price looks wrong' }
+      ? { tone: 'bad', text: suggested ? 'Check the decimal point' : 'Price looks wrong' }
       : { tone: 'good', text: 'Read clearly' };
 
   const save = async (andApprove: boolean) => {
@@ -324,8 +326,8 @@ function FillCard({
           <div className="flex flex-col justify-between rounded-xl bg-[#eff4ff]/40 p-5 lg:col-span-6 dark:bg-zinc-900/40">
             <div>
               <div className="mb-4 flex items-center justify-between">
-                <span className="text-[17px] font-semibold text-[#0d1c2e] dark:text-zinc-50">Missing numbers</span>
-                <span className="text-[13px] font-semibold text-[#ba1a1a]">{waitingSplit ? 'Type to make the fill' : 'Type to approve'}</span>
+                <span className="text-[17px] font-semibold text-[#0d1c2e] dark:text-zinc-50">{suggested ? 'Check the numbers' : 'Missing numbers'}</span>
+                <span className="text-[13px] font-semibold text-[#ba1a1a]">{waitingSplit ? 'Type to make the fill' : suggested ? 'Compare with the photo' : 'Type to approve'}</span>
               </div>
               <div className="space-y-4">
                 {odoNeeded ? (
@@ -410,7 +412,7 @@ function FillCard({
                     <label htmlFor={`tot-${t.id}`} className="text-[13px] font-semibold text-[#0d1c2e] dark:text-zinc-100">
                       2. Total amount (J$) <span className="text-[#ba1a1a]">*</span>
                     </label>
-                    {tot ? <SourceTag>Typed by you</SourceTag> : amount ? <SourceTag>From photo</SourceTag> : <NotRead />}
+                    {tot && !(suggested && tot === amount) ? <SourceTag>Typed by you</SourceTag> : amount ? <SourceTag>From photo</SourceTag> : <NotRead />}
                   </div>
                   <div className="relative">
                     <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-[15px] font-semibold text-[#47464c]">J$</span>
@@ -431,7 +433,7 @@ function FillCard({
                     <label htmlFor={`lit-${t.id}`} className="text-[13px] font-semibold text-[#0d1c2e] dark:text-zinc-100">
                       3. Volume (litres) <span className="text-[#ba1a1a]">*</span>
                     </label>
-                    {lit ? <SourceTag>Typed by you</SourceTag> : vol ? <SourceTag>From photo</SourceTag> : <NotRead />}
+                    {lit && !(suggested && lit === vol) ? <SourceTag>Typed by you</SourceTag> : vol ? <SourceTag>From photo</SourceTag> : <NotRead />}
                   </div>
                   <div className="relative">
                     <input

@@ -26,7 +26,7 @@ import {
   type RbacUser,
 } from "./rbac_middleware.ts";
 import { getBudget, readUsageTotals } from "./api_usage_logger.ts";
-import type { Provider } from "./api_pricing.ts";
+import { GEMINI_PICTURE_USD, type Provider } from "./api_pricing.ts";
 import { createVehiclePictureDb, type VehiclePictureDb } from "./vehicle_picture_db.ts";
 import { R2Client, r2ConfigFromEnv } from "../_shared/objectStorage/r2Client.ts";
 import {
@@ -48,7 +48,7 @@ import type { VehiclePictureRow } from "./vehicle_picture_types.ts";
 const PAGE_SIZE = 24;
 const REGEN_PER_DAY = 30;
 const REGEN_WINDOW_MS = 24 * 60 * 60 * 1000;
-const PICTURE_UNIT_COST = 0.04;
+const PICTURE_UNIT_COST = GEMINI_PICTURE_USD;
 const REMAKE_HOUR_RATE = 120;
 
 type RouteApp = {

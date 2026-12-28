@@ -18,7 +18,7 @@ INSERT INTO _q_checks VALUES ('functions_server_only', NOT EXISTS (
   SELECT 1
   FROM unnest(ARRAY['anon', 'authenticated']) AS role_name,
        unnest(ARRAY[
-         'public.fuel_photo_read_enqueue(text, text)',
+         'public.fuel_photo_read_enqueue(text, text, text)',
          'public.fuel_photo_read_claim(int)',
          'public.fuel_photo_read_finish(text, text, text, timestamptz)',
          'private.invoke_fuel_photo_read()'
@@ -28,7 +28,7 @@ INSERT INTO _q_checks VALUES ('functions_server_only', NOT EXISTS (
 
 INSERT INTO _q_checks VALUES ('service_role_runs_queue_not_cron_door',
   has_function_privilege('service_role', 'public.fuel_photo_read_claim(int)', 'EXECUTE')
-  AND has_function_privilege('service_role', 'public.fuel_photo_read_enqueue(text, text)', 'EXECUTE')
+  AND has_function_privilege('service_role', 'public.fuel_photo_read_enqueue(text, text, text)', 'EXECUTE')
   AND has_function_privilege('service_role', 'public.fuel_photo_read_finish(text, text, text, timestamptz)', 'EXECUTE')
   AND NOT has_function_privilege('service_role', 'private.invoke_fuel_photo_read()', 'EXECUTE')
 );

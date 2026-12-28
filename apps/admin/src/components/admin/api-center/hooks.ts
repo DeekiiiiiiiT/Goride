@@ -167,6 +167,9 @@ export interface BudgetRow {
   monthlyBudgetUSD: number;
   dailyBudgetUSD: number;
   hardStop: boolean;
+  /** Google only: the day's cap split between customers' photos and our own work. */
+  customerDailyUSD?: number;
+  roamDailyUSD?: number;
   updatedAt?: string;
   updatedBy?: string;
 }
@@ -204,6 +207,50 @@ export function useSaveBudget() {
     },
   });
 }
+
+// ---------------------------------------------------------------------------
+// Allowances: each person's and company's share of AI
+// ---------------------------------------------------------------------------
+export interface AiLimits { personDay: number; personMonth: number; plugDay: number; plugMonth: number; companyMonth: number; companyDriver: number }
+export interface AiPot { id: string; name: string; dailyUSD: number | null; spentUSD: number }
+export interface AiUser {
+  kind: 'person' | 'plug' | 'company';
+  id: string;
+  name: string;
+  reads: number;
+  limit: number;
+  costUSD: number;
+  extra: { times: number; thisMonth: boolean; reason: string } | null;
+}
+export type AiFilter = 'all' | 'close' | 'over';
+
+export function useAllowances(q: string, filter: AiFilter) {
+  const { session } = useAuth();
+  const token = session?.access_token;
+  return useQuery({
+    queryKey: ['api-center', 'allowances', q, filter, !!token],
+    enabled: !!token,
+    placeholderData: (before) => before,
+    queryFn: async () => {
+      const res = await fetch(`${BASE}/allowances?${new URLSearchParams({ q, filter })}`, { headers: authHeaders(token, false) });
+      return await readJsonOrThrow(res) as { limits: AiLimits; pots: AiPot[]; users: AiUser[] };
+    },
+  });
+}
+
+function useAllowanceSave<T>(path: 'limits' | 'extra') {
+  const { session } = useAuth();
+  const token = session?.access_token;
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: T) =>
+      readJsonOrThrow(await fetch(`${BASE}/allowances/${path}`, { method: 'PUT', headers: authHeaders(token), body: JSON.stringify(input) })),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['api-center', 'allowances'] }),
+  });
+}
+export const useSaveAiLimits = () => useAllowanceSave<AiLimits>('limits');
+/** `times` null puts them back to the normal share. */
+export const useSaveAiExtra = () => useAllowanceSave<{ kind: AiUser['kind']; id: string; times: number | null; thisMonth: boolean; reason: string }>('extra');
 
 // ---------------------------------------------------------------------------
 // Kill-switch

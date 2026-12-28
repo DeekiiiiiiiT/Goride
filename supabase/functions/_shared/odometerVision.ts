@@ -12,24 +12,8 @@ If you cannot clearly see an odometer, set reading to null.
 Output only valid JSON.
 `.trim();
 
-export function odometerVisionBody(dataUrl: string) {
-  return {
-    model: 'gpt-4o',
-    messages: [
-      {
-        role: 'user' as const,
-        content: [
-          { type: 'text' as const, text: ODOMETER_VISION_PROMPT },
-          { type: 'image_url' as const, image_url: { url: dataUrl } },
-        ],
-      },
-    ],
-    response_format: { type: 'json_object' as const },
-  };
-}
-
 export function parseOdometerVision(text: string): { reading: number | null; confidence?: string; unit?: string } {
-  const data = JSON.parse(text || '{}') as { reading?: number | null; confidence?: string; unit?: string };
+  const data = JSON.parse(text.match(/\{[\s\S]*\}/)?.[0] || '{}') as { reading?: number | null; confidence?: string; unit?: string };
   const reading = data.reading == null ? null : Number(data.reading);
   return {
     reading: reading != null && Number.isFinite(reading) ? reading : null,

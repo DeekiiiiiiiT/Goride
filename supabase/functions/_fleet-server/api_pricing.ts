@@ -38,25 +38,55 @@ const OPENAI_IMAGE_PER_IMG: Record<string, number> = {
 };
 
 // ---------------------------------------------------------------------------
-// Google Gemini / Imagen — $/1K tokens for text, $/image for Imagen.
+// Google Gemini — $/1K tokens for text and photo reads, $/image for pictures it draws.
+// Source: https://ai.google.dev/gemini-api/docs/pricing (checked 28 Dec 2026). Listed per 1M tokens there.
+//
+// A model may have several prices, oldest first; `from` is the UTC moment each one starts. Google gives the
+// 1 Jan 2027 change no time zone, so it starts here at 00:00 UTC: early at worst, never late.
 // ---------------------------------------------------------------------------
-const GEMINI_TEXT: Record<string, { in: number; out: number }> = {
-  "gemini-3.8-flash":            { in: 0.000075, out: 0.0003 },
-  "gemini-2.5-flash":            { in: 0.000075, out: 0.0003 },
-  "gemini-2.0-flash":            { in: 0.000075, out: 0.0003 },
-  "gemini-2.0-flash-lite":       { in: 0.000075, out: 0.0003 },
-  "gemini-2.0-flash-exp":        { in: 0.000075, out: 0.0003 },
-  "gemini-1.5-flash":            { in: 0.000075, out: 0.0003 },
-  "gemini-1.5-flash-latest":     { in: 0.000075, out: 0.0003 },
-  "gemini-1.5-pro":              { in: 0.00125, out: 0.005 },
+type DatedRate = { from: string; in: number; out: number };
+
+const GEMINI_TEXT: Record<string, DatedRate[]> = {
+  "gemini-3.8-flash": [
+    { from: "2026-09-01T00:00:00Z", in: 0.00075, out: 0.00375 },
+    { from: "2027-01-01T00:00:00Z", in: 0.0015, out: 0.0075 },
+  ],
+  "gemini-3.5-flash-lite": [
+    { from: "2026-09-01T00:00:00Z", in: 0.0003, out: 0.0025 },
+  ],
 };
 
+/** A Gemini model with no price above is charged as this one: a new model must never look free to the budget guard. */
+const GEMINI_UNLISTED_MODEL = "gemini-3.8-flash";
+
+function geminiTextRate(model: string | undefined, at: Date): { in: number; out: number } {
+  const rates = (model ? GEMINI_TEXT[model] : undefined) ?? GEMINI_TEXT[GEMINI_UNLISTED_MODEL];
+  let now = rates[0];
+  for (const rate of rates) if (at.getTime() >= Date.parse(rate.from)) now = rate;
+  return { in: now.in, out: now.out };
+}
+
+/** One drawn picture at the default 1K size. Keep in sync with PICTURE_COST in the two Dominion picture pages. */
+export const GEMINI_PICTURE_USD = 0.067;
+
 const GEMINI_IMAGE_PER_IMG: Record<string, number> = {
-  "imagen-4.0-generate-001":       0.04,
-  "imagen-4.0-ultra-generate-001": 0.06,
-  "gemini-2.0-flash-exp-image-generation": 0.04,
-  "gemini-3.1-flash-image": 0.04,
+  "gemini-3.1-flash-image": GEMINI_PICTURE_USD,
 };
+
+/** Token counts as Gemini reports them: the REST answer itself, or the SDK's `{ response }` around it. */
+type GeminiUsageAnswer = {
+  usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number };
+};
+
+/** Billed token usage of one Gemini answer. Thinking tokens are billed as output, so they are counted as output. */
+export function geminiBilledUsage(
+  answer: GeminiUsageAnswer | { response?: GeminiUsageAnswer } | null | undefined,
+): { inputTokens?: number; outputTokens?: number } {
+  const outer = answer as (GeminiUsageAnswer & { response?: GeminiUsageAnswer }) | null | undefined;
+  const usage = outer?.usageMetadata ?? outer?.response?.usageMetadata;
+  const out = (usage?.candidatesTokenCount || 0) + (usage?.thoughtsTokenCount || 0);
+  return { inputTokens: usage?.promptTokenCount, outputTokens: out || undefined };
+}
 
 // ---------------------------------------------------------------------------
 // DeepSeek — $/1K tokens for chat (the manual reader uses `deepseek-flash`), $/page for file parsing.
@@ -115,7 +145,8 @@ export function estimateCostUSD(
   provider: Provider,
   model: string | undefined,
   service: string | undefined,
-  usage: UsageInput
+  usage: UsageInput,
+  at: Date = new Date(),
 ): number {
   try {
     if (provider === "openai") {
@@ -136,8 +167,8 @@ export function estimateCostUSD(
         // Without a month count, charge every query (the cap errs on the safe side).
         return (usage.requests || 0) * GEMINI_GROUNDING_PER_QUERY_USD;
       }
-      const rate = model ? GEMINI_TEXT[model] : undefined;
-      if (!rate) return 0;
+      if (service === "image") return GEMINI_PICTURE_USD * (usage.images || 1);
+      const rate = geminiTextRate(model, at);
       const inTok = usage.inputTokens || 0;
       const outTok = usage.outputTokens || 0;
       return (inTok / 1000) * rate.in + (outTok / 1000) * rate.out;
@@ -176,17 +207,24 @@ export function estimateCostUSD(
 // count the real spend from the usage log, and a real page read is logged like any other provider call.
 export const MANUAL_PAGE_READ_ESTIMATE_USD = 0.0015;
 
-/** The estimated cost of reading `pages` pages with the manual reader (the decide step's dry run). */
-export function manualPageReadCostUSD(pages: number): number {
+// Gemini costs more a page than DeepSeek. Real pages average about 1,755 input and 225 answer tokens (Nov–Dec 2026);
+// the rest is room for low thinking, which was not measured then.
+const GEMINI_MANUAL_PAGE: UsageInput = { inputTokens: 1_800, outputTokens: 700 };
+
+/** The estimated cost of reading `pages` manual pages with that reader. */
+export function manualPageReadCostUSD(pages: number, reader: "deepseek" | "gemini" = "deepseek", at: Date = new Date()): number {
   const n = Math.max(0, Math.floor(Number.isFinite(pages) ? pages : 0));
-  return Math.round(n * MANUAL_PAGE_READ_ESTIMATE_USD * 1e4) / 1e4;
+  const perPage = reader === "gemini"
+    ? estimateCostUSD("gemini", GEMINI_UNLISTED_MODEL, "vision", GEMINI_MANUAL_PAGE, at)
+    : MANUAL_PAGE_READ_ESTIMATE_USD;
+  return Math.round(n * perPage * 1e4) / 1e4;
 }
 
-export function getPricingTable() {
+export function getPricingTable(at: Date = new Date()) {
   return {
     openai:     { chat: OPENAI_CHAT, image: OPENAI_IMAGE_PER_IMG },
     gemini:     {
-      text: GEMINI_TEXT,
+      text: Object.fromEntries(Object.keys(GEMINI_TEXT).map((model) => [model, geminiTextRate(model, at)])),
       image: GEMINI_IMAGE_PER_IMG,
       grounding: { perQueryUSD: GEMINI_GROUNDING_PER_QUERY_USD, freeQueriesPerMonth: GEMINI_GROUNDING_FREE_QUERIES_PER_MONTH },
     },

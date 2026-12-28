@@ -28,6 +28,8 @@ const words = (v: unknown, most: number) => (typeof v === "string" ? v.replaceAl
 export const dayOf = (v: unknown): string | null => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().slice(0, 10) === v ? v : null);
 const reading = (v: unknown) => { const n = v == null || v === "" ? NaN : Math.round(Number(v)); return n >= 0 && n < 3_000_000 ? n : null; };
 const LIMIT: Record<string, string> = { hour: "That's 10 scans this hour. Try again in an hour", day: "That's 20 scans today. Try again tomorrow", app: "Scanning is busy right now. Come back later and carry on" };
+/** Their own share of photo reading is used up (docs/plans/ai-allowance.md). */
+export const SHARE_USED: Record<string, string> = { AI_ALLOWANCE_DAY: "That's today's photo limit. Try again tomorrow", AI_ALLOWANCE_MONTH: "That's this month's photo limit. Try again next month" };
 const SEEN_LATER = "Scanning isn't working right now. Come back later and carry on";
 const JOB = /^[a-z0-9][a-z0-9_-]{0,59}$/i;
 
@@ -180,6 +182,8 @@ export function registerMyVehicle(app: Hono, deps: VehicleDeps) {
     const db = sb.schema("explorer");
     if (!got.ok) {
       if (got.code === "FILE_TYPE_NOT_ALLOWED") { await db.from("paper_read").delete().eq("id", id); return c.json({ error: "Use a photo or a PDF", code: "wrong_file" }, 415); }
+      // Nothing was read, so it doesn't use up one of their scans.
+      if (SHARE_USED[got.code]) { await db.from("paper_read").delete().eq("id", id); return c.json({ error: SHARE_USED[got.code], code: "limit" }, 429); }
       return c.json({ error: SEEN_LATER, code: "down" }, 503);
     }
     const other = otherPaper(paper, got.fields);

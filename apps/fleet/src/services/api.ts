@@ -2083,6 +2083,18 @@ export const api = {
     }>;
   },
 
+  /** This company's share of photo reading this month, and the notice this owner hasn't seen yet. */
+  async getAiShare(): Promise<{ reads: number; limit: number; month: string; notice: 80 | 100 | null }> {
+    const response = await fetchWithRetry(`${API_ENDPOINTS.ai}/ai-allowance`, { headers: await getHeaders() });
+    if (!response.ok) throw new Error("Couldn't load. Try again.");
+    return response.json();
+  },
+
+  async aiShareNoticeSeen(level: 80 | 100): Promise<void> {
+    const response = await fetchWithRetry(`${API_ENDPOINTS.ai}/ai-allowance/notice-seen`, { method: 'POST', headers: await getHeaders(), body: JSON.stringify({ level }) });
+    if (!response.ok) throw new Error("Couldn't save. Try again.");
+  },
+
   async getPreferences() {
     return fetchPreferencesCached(async () => {
       const response = await fetchWithRetry(`${API_ENDPOINTS.admin}/settings/preferences`, {
@@ -4484,32 +4496,6 @@ export const api = {
     if (!response.ok) {
       const err = await response.json().catch(() => ({}));
       throw new Error(err.error || "Failed to claim driver");
-    }
-    return response.json();
-  },
-
-  async parseTollCsvWithAI(csvContent: string) {
-    const response = await fetchWithRetry(`${API_ENDPOINTS.ai}/parse-toll-csv`, {
-      method: 'POST',
-      headers: await requireAuthHeaders(),
-      body: JSON.stringify({ csvContent })
-    });
-    if (!response.ok) throw new Error("Failed to parse toll CSV");
-    return response.json();
-  },
-
-  async parseTollImageWithAI(file: File) {
-    const formData = new FormData();
-    formData.append('file', file);
-
-    const response = await fetchWithRetry(`${API_ENDPOINTS.ai}/parse-toll-image`, {
-        method: 'POST',
-        headers: await requireAuthHeaders(null),
-        body: formData
-    });
-    
-    if (!response.ok) {
-        throw new Error("Failed to parse toll image");
     }
     return response.json();
   },

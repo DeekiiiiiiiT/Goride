@@ -136,6 +136,19 @@ describe("AddVehicleFlow", () => {
     expect(screen.getByText(/Your fleet has scanned a lot of documents today/)).toBeTruthy();
   });
 
+  it.each([
+    ["AI_ALLOWANCE_DAY", "Today's reading is used up. Type it in, or try again tomorrow."],
+    ["AI_ALLOWANCE_MONTH", "This month's photo reading is used up. Type it in."],
+  ])("a used-up share (%s) says so and never blames the photo", async (code, words) => {
+    parseDocument.mockRejectedValueOnce(Object.assign(new Error(words), { code }));
+    render(<AddVehicleFlow onClose={vi.fn()} onVehicleAdded={vi.fn()} />);
+    chooseFile();
+    await screen.findByText(words);
+    expect(screen.queryByText(/blurry/)).toBeNull();
+    expect(screen.queryByText("Try another file")).toBeNull();
+    expect(screen.getByText("Type the details")).toBeTruthy();
+  });
+
   it("F10: an unreadable file offers Type the details, which opens empty fields", async () => {
     parseDocument.mockRejectedValueOnce(Object.assign(new Error("bad"), { code: "FILE_TYPE_NOT_ALLOWED" }));
     render(<AddVehicleFlow onClose={vi.fn()} onVehicleAdded={vi.fn()} />);

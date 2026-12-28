@@ -1,7 +1,9 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { addMonths, planFor, serviceWords, toTell } from "./service_plan.ts";
 import { oneCar, otherPaper, readFields, standInRead } from "./vehicle_papers.ts";
-import { paperWords, phoneDay, readingFits, readPaper, readService } from "./my_vehicle.ts";
+import { Hono } from "npm:hono@4.3.11";
+import { AiAllowanceError } from "../_fleet-server/ai_blocked.ts";
+import { paperWords, phoneDay, readingFits, readPaper, readService, registerMyVehicle } from "./my_vehicle.ts";
 
 const oil = { code: "oil", name: "Engine oil", km: 5000, months: 6 }, plugs = { code: "spark_plugs", name: "Spark plugs", km: 100000, months: null };
 Deno.test("a car's plan: never logged goes to the next round number, logged goes from there", () => {
@@ -51,6 +53,30 @@ Deno.test("what is sent is checked", () => {
 });
 Deno.test("the pretend reader only reads what was written for it", () => {
   assertEquals([standInRead(new TextEncoder().encode('xxROAMPAPER{"plate":"1"}')), standInRead(new Uint8Array([1, 2]))], [{ plate: "1" }, {}]);
+});
+
+Deno.test("a used-up photo share says so, and gives the scan back", async () => {
+  for (const [reason, words] of [["allowance_day", "That's today's photo limit. Try again tomorrow"], ["allowance_month", "That's this month's photo limit. Try again next month"], [null, "Scanning isn't working right now. Come back later and carry on"]] as const) {
+    const deleted: unknown[] = [];
+    const sb = { schema: () => ({
+      rpc: () => Promise.resolve({ data: { id: "scan-1" }, error: null }),
+      from: () => ({ delete: () => ({ eq: (_: string, id: unknown) => Promise.resolve(void deleted.push(id)) }) }),
+    }) };
+    const app = new Hono();
+    // deno-lint-ignore no-explicit-any
+    registerMyVehicle(app as any, {
+      admin: () => sb, who: () => Promise.resolve({ id: "u1" }), hit: () => Promise.resolve(true), profile: () => Promise.resolve(),
+      reader: () => ({
+        assertUserRateLimit: () => Promise.resolve(null), assertOrgRateLimit: () => Promise.resolve(null), now: () => new Date(), loadSettings: () => Promise.resolve({}),
+        callReader: () => Promise.reject(reason ? new AiAllowanceError("gemini", reason, null) : new Error("down")),
+      }),
+    // deno-lint-ignore no-explicit-any
+    } as any);
+    const form = new FormData();
+    form.append("paper", "fitness"); form.append("file", new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0])], "paper.png", { type: "image/png" }));
+    const res = await app.request("/vehicle-papers/read", { method: "POST", body: form });
+    assertEquals([res.status, await res.json(), deleted], reason ? [429, { error: words, code: "limit" }, ["scan-1"]] : [503, { error: words, code: "down" }, []]);
+  }
 });
 
 Deno.test("the phone's own day counts, within a day of ours", () => {

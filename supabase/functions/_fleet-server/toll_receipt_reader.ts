@@ -48,7 +48,7 @@ export function parseTollAmount(text: string): number | null {
 }
 
 /** Reads the amount off the receipt at `url` (https only). Null when it can't be read in time. */
-export async function readTollAmountFromReceipt(url: string, orgId: string | null | undefined): Promise<number | null> {
+export async function readTollAmountFromReceipt(url: string, orgId: string | null | undefined, userId?: string): Promise<number | null> {
   const apiKey = Deno.env.get("OPENAI_API_KEY");
   if (!apiKey || !receiptUrlBelongs(url, orgId)) return null;
   const started = Date.now();
@@ -67,6 +67,9 @@ export async function readTollAmountFromReceipt(url: string, orgId: string | nul
     provider: "openai",
     service: "vision",
     route: "toll/driver-cash/amount",
+    for: "fleet",
+    userId,
+    orgId,
     model: "gpt-4o",
     run: () =>
       openai.chat.completions.create(

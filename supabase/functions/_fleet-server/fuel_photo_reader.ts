@@ -18,20 +18,27 @@ import {
   PHOTO_READ_WAITING,
   type PhotoReadResult,
 } from "./fuel_offline_fill.ts";
+import type { AiCaller } from "./ai_allowance.ts";
+import { MONTH_USED_REASON, ProviderBlockedError } from "./ai_blocked.ts";
+import { decimalPointReason, placeDecimalPoint } from "./fuel_decimal_point.ts";
 import { intakeIdOfJob, runSplitIntakeJob, type SplitIntakeJobDeps } from "./fuel_split_intake.ts";
 
 type Rec = Record<string, unknown>;
 
 export interface PhotoReaderDeps {
-  claim: (limit: number) => Promise<Array<{ transaction_id: string; organization_id: string | null; attempts: number }>>;
+  claim: (limit: number) => Promise<Array<{ transaction_id: string; organization_id: string | null; attempts: number; user_id?: string | null }>>;
   finish: (id: string, outcome: "read" | "needs_look" | "gone" | null, lastError: string | null, retryAt: string | null) => Promise<void>;
+  /** Wait until `retryAt` without using up one of the three tries (the share for the day is used). */
+  postpone: (id: string, retryAt: string, why: string) => Promise<void>;
   loadFill: (id: string) => Promise<Rec | null>;
   saveFill: (fill: Rec) => Promise<void>;
   /** Photo bytes as a data URL (data:image/jpeg;base64,...). Throws when it can't be opened. */
   openPhoto: (url: string) => Promise<string>;
-  readPump: (dataUrl: string) => Promise<{ amount: number | null; liters: number | null; odometer: number | null }>;
-  readOdometer: (dataUrl: string) => Promise<number | null>;
+  readPump: (dataUrl: string, who: AiCaller) => Promise<{ amount: number | null; liters: number | null; odometer: number | null }>;
+  readOdometer: (dataUrl: string, who: AiCaller) => Promise<number | null>;
   now: () => Date;
+  /** The car's tank in litres, for putting a lost decimal point back. Optional: tests may leave it out. */
+  tankCapacity?: (vehicleId: string) => Promise<number | null>;
   /**
    * Price check on a just-read fill (fuel_auto_approve.ts priceOutOfLine): a plain reason when the
    * total ÷ litres doesn't look like a real fuel price, else null. Optional: tests may leave it out.
@@ -51,6 +58,8 @@ export interface PhotoReaderRun {
   read: number;
   needsLook: number;
   retry: number;
+  /** Put off until the share starts again. */
+  waiting: number;
   gone: number;
   autoApproved: number;
 }
@@ -58,7 +67,7 @@ export interface PhotoReaderRun {
 const RETRY_MINUTES = [10, 30, 120];
 
 export async function runFuelPhotoReader(deps: PhotoReaderDeps, limit = 5): Promise<PhotoReaderRun> {
-  const out: PhotoReaderRun = { claimed: 0, read: 0, needsLook: 0, retry: 0, gone: 0, autoApproved: 0 };
+  const out: PhotoReaderRun = { claimed: 0, read: 0, needsLook: 0, retry: 0, waiting: 0, gone: 0, autoApproved: 0 };
   const due = await deps.claim(limit);
   out.claimed = due.length;
 
@@ -78,6 +87,11 @@ export async function runFuelPhotoReader(deps: PhotoReaderDeps, limit = 5): Prom
           readPump: deps.readPump,
           now: deps.now,
         });
+        if (r.postpone && r.retryAt) {
+          await deps.postpone(job.transaction_id, r.retryAt, r.error ?? "");
+          out.waiting++;
+          continue;
+        }
         await deps.finish(job.transaction_id, r.outcome, r.error, r.retryAt);
         if (r.outcome === "read") out.read++;
         else if (r.outcome === "needs_look") out.needsLook++;
@@ -109,20 +123,34 @@ export async function runFuelPhotoReader(deps: PhotoReaderDeps, limit = 5): Prom
       continue;
     }
 
+    const who: AiCaller = { for: "fleet", userId: job.user_id ?? undefined, orgId: job.organization_id };
     try {
-      const pump = await deps.readPump(await deps.openPhoto(pumpUrl));
+      const pump = await deps.readPump(await deps.openPhoto(pumpUrl), who);
       let odometer = pump.odometer;
       const hasReading = Number(fill.odometer) > 0;
       const odoUrl = odometerPhotoUrlOf(fill);
       if (!hasReading && odoUrl) {
         try {
-          odometer = await deps.readOdometer(await deps.openPhoto(odoUrl));
-        } catch {
+          odometer = await deps.readOdometer(await deps.openPhoto(odoUrl), who);
+        } catch (e) {
+          // Out of reads for today: the whole fill waits, so its odometer isn't lost.
+          if (e instanceof ProviderBlockedError && e.retryAt && !e.monthUsed) throw e;
           // The pump numbers are still useful; the owner sees the odometer missing.
         }
       }
-      const read: PhotoReadResult = { amount: pump.amount, liters: pump.liters, odometer };
+      // Only when both numbers come off this photo: a typed total or litres is never second-guessed.
+      const typed = Number(fill.amount) || Number((fill.metadata as Rec | undefined)?.fuelVolume) || Number(fill.quantity);
+      const tank = !typed && deps.tankCapacity && fill.vehicleId
+        ? await deps.tankCapacity(String(fill.vehicleId)).catch(() => null)
+        : null;
+      const placed = typed ? { ...pump, moved: false } : placeDecimalPoint(pump.amount, pump.liters, tank);
+      const read: PhotoReadResult = { amount: placed.amount, liters: placed.liters, odometer };
       let next = applyPhotoRead(fill, read, nowIso);
+      if (placed.moved) {
+        const flagged = markNeedsLook(next, decimalPointReason(pump, placed), nowIso);
+        // Same flag as a price that is out of line: Fleet shows the numbers with Edit beside them.
+        next = { ...flagged, metadata: { ...(flagged.metadata as Rec), priceOutOfLine: true, decimalPointMoved: { amount: pump.amount, liters: pump.liters } } };
+      }
       // A misread total or litres (a lost digit or decimal point) gives a price no pump charges:
       // Needs a look, where the owner types the right numbers, never "Read clearly".
       if ((next.metadata as Rec).photoReadStatus === "read" && deps.priceCheck) {
@@ -150,6 +178,17 @@ export async function runFuelPhotoReader(deps: PhotoReaderDeps, limit = 5): Prom
         }
       }
     } catch (e) {
+      if (e instanceof ProviderBlockedError && e.monthUsed) {
+        await deps.saveFill(markNeedsLook(fill, MONTH_USED_REASON, nowIso));
+        await deps.finish(job.transaction_id, "needs_look", e.message, null);
+        out.needsLook++;
+        continue;
+      }
+      if (e instanceof ProviderBlockedError && e.retryAt) {
+        await deps.postpone(job.transaction_id, e.retryAt, e.message);
+        out.waiting++;
+        continue;
+      }
       const reason = "Couldn't read the photos";
       const detail = e instanceof Error ? e.message : String(e);
       const failed = photoReadAttemptFailed(fill, reason, job.attempts, nowIso);

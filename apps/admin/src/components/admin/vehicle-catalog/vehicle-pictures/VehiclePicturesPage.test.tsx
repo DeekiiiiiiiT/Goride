@@ -84,7 +84,7 @@ describe("helpers", () => {
     expect(uploadProblem(new File(["x"], "a.png", { type: "image/png" }))).toBeNull();
     expect(
       remakeBudgetSentence({ count: 1204, costUsd: 48.16, hours: 10, fitsThisMonth: false }, { usedUsd: 12.4, budgetUsd: 50 }, new Date("2026-11-16T00:00:00Z")),
-    ).toBe("This month has US$37.60 of picture budget left. About 940 pictures will be remade this month; the rest continue from 1 Dec.");
+    ).toBe("This month has US$37.60 of picture budget left. About 561 pictures will be remade this month; the rest continue from 1 Dec.");
   });
 });
 

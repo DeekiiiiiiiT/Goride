@@ -1,5 +1,7 @@
 import { GoogleGenerativeAI } from "npm:@google/generative-ai";
 import { GEMINI_TEXT_MODEL } from "./gemini_models.ts";
+import { geminiBilledUsage } from "./api_pricing.ts";
+import type { AiCaller } from "./ai_allowance.ts";
 import { trackedProviderCall } from "./api_usage_logger.ts";
 
 const API_KEY = Deno.env.get("GEMINI_API_KEY")!;
@@ -16,8 +18,13 @@ export interface OCRResult {
     raw_analysis?: string;
 }
 
-export async function processFuelReceiptVision(imageBase64: string): Promise<OCRResult> {
-    const model = genAI.getGenerativeModel({ model: GEMINI_TEXT_MODEL });
+export async function processFuelReceiptVision(imageBase64: string, who: AiCaller): Promise<OCRResult> {
+    const model = genAI.getGenerativeModel({
+        model: GEMINI_TEXT_MODEL,
+        // Little thinking (28 Dec 2026): on 59 real pump photos it read as well as full thinking, twice as fast and for
+        // about 60% less. The SDK's types are older than this setting; it is sent as it stands.
+        generationConfig: { thinkingConfig: { thinkingLevel: "low" } } as any,
+    });
 
     const prompt = `
         You are a specialized OCR engine for fleet management.
@@ -54,6 +61,7 @@ export async function processFuelReceiptVision(imageBase64: string): Promise<OCR
                 provider: "gemini",
                 service: "vision",
                 route: "gemini_service/processFuelReceiptVision",
+                ...who,
                 model: GEMINI_TEXT_MODEL,
                 run: () => model.generateContent([
                     prompt,
@@ -64,10 +72,7 @@ export async function processFuelReceiptVision(imageBase64: string): Promise<OCR
                         }
                     }
                 ]),
-                extractUsage: (r: any) => ({
-                    inputTokens: r?.response?.usageMetadata?.promptTokenCount,
-                    outputTokens: r?.response?.usageMetadata?.candidatesTokenCount,
-                }),
+                extractUsage: geminiBilledUsage,
             });
             clearTimeout(timeoutId);
 
@@ -101,7 +106,7 @@ export async function processFuelReceiptVision(imageBase64: string): Promise<OCR
     }
 }
 
-export async function verifyOdometerLogic(currentOdo: number, previousOdo: number, tripsDistance: number, previousDate?: string, currentDate?: string) {
+export async function verifyOdometerLogic(currentOdo: number, previousOdo: number, tripsDistance: number, previousDate: string | undefined, currentDate: string | undefined, who: AiCaller) {
     const model = genAI.getGenerativeModel({ model: GEMINI_TEXT_MODEL });
 
     // Compute elapsed time context if dates are available
@@ -156,12 +161,10 @@ export async function verifyOdometerLogic(currentOdo: number, previousOdo: numbe
             provider: "gemini",
             service: "text",
             route: "gemini_service/verifyOdometerLogic",
+            ...who,
             model: GEMINI_TEXT_MODEL,
             run: () => model.generateContent(prompt),
-            extractUsage: (r: any) => ({
-                inputTokens: r?.response?.usageMetadata?.promptTokenCount,
-                outputTokens: r?.response?.usageMetadata?.candidatesTokenCount,
-            }),
+            extractUsage: geminiBilledUsage,
         });
         clearTimeout(timeoutId);
         
