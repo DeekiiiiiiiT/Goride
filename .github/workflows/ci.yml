@@ -126,7 +126,9 @@ jobs:
         run: node scripts/assert-migration-versions-parity.mjs
 
       - name: Check public function revoke from anon
-        run: node scripts/assert-public-fn-revoke-anon.mjs
+        run: |
+          node --test scripts/function-access.test.mjs
+          node scripts/assert-public-fn-revoke-anon.mjs
 
       - name: Check no settlement saveTransaction fallback
         run: node scripts/assert-no-settlement-saveTransaction-fallback.mjs
