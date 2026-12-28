@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Camera, Check, ChevronRight, LocateFixed, LoaderCircle, Pencil, Plus, Search, Trash2, WifiOff, X } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { PinMap, PlaceIcon, Popup, WORK_ICON } from "@roam/platform-ops-ui";
+import { PinMap, PlaceFinder, PlaceIcon, Popup, WORK_ICON } from "@roam/platform-ops-ui";
 import { road, words, type Country, type Town } from "./roadApi";
 import { Btn, Confirm, Empty, fareOf, Foot, Head, KindTiles, Loading, MoneyBox, STAND } from "./roadParts";
 import { kindName, money } from "./roadFormat";
@@ -72,7 +72,7 @@ function SameStand({ pin, answer, onEdit, onClose }: { pin: Pin; answer: (next: 
 }
 
 function Steps({ pin, kit, kitFailed, country, open, back, f, fresh, say, onDelete }: Page & { pin: Pin; kit?: Kit; kitFailed: boolean; onDelete: () => void }) {
-  const step = Math.min(3, Math.max(1, Number(f.p) || 1)), [error, setError] = useState(""), [busy, setBusy] = useState(false), [towns, setTowns] = useState<"in" | "to" | null>(null), [going, setGoing] = useState<Goes | null>(null);
+  const step = Math.min(3, Math.max(1, Number(f.p) || 1)), [found, setFound] = useState({ on: false, goes: 0, hand: 0 }), [error, setError] = useState(""), [busy, setBusy] = useState(false), [towns, setTowns] = useState<"in" | "to" | null>(null), [going, setGoing] = useState<Goes | null>(null);
   const now = useRef(pin); now.current = pin;
   const set = (next: Partial<Pin>) => { setError(""); savePin({ ...now.current, ...next, state: "draft", why: undefined, near: undefined, edited: now.current.tried }); };
   const gps = useSpot(!pin.at, (at, accuracy) => set({ at, accuracy, different: [], into: undefined }));
@@ -97,9 +97,10 @@ function Steps({ pin, kit, kitFailed, country, open, back, f, fresh, say, onDele
       {error ? <p className="pm-error" role="alert">{error}</p> : null}
       <div className="pr-pin">
         {step === 1 ? <section className="pm-panel pm-block" aria-label={STEPS[0]}>
-          <PinMap street height={380} radius={pin.accuracy ?? undefined} pins={pin.at ? [{ ...pin.at, icon: STAND.icon }] : []} onPick={(lat, lng) => { gps.stop(); set({ at: { lat, lng }, accuracy: null, different: [], into: undefined }); }}
-            label={gps.on ? "Finding you…" : !pin.at ? "Tap the map where the taxis wait" : pin.accuracy ? `Good to ${Math.round(pin.accuracy)} m` : "Pin placed by hand"} />
-          <Btn icon={gps.on ? <LoaderCircle size={18} className="pm-turn" aria-hidden="true" /> : <LocateFixed size={18} aria-hidden="true" />} onClick={gps.start}>I'm at the stand</Btn>
+          <PlaceFinder country={country} near={pin.at ?? pin.town} hand={found.hand} onPick={(at) => { gps.stop(); setFound((was) => ({ ...was, on: true, goes: was.goes + 1 })); set({ at, accuracy: null, different: [], into: undefined }); }} />
+          <PinMap street goes={found.goes} height={380} radius={pin.accuracy ?? undefined} pins={pin.at ? [{ ...pin.at, icon: STAND.icon }] : []} onPick={(lat, lng) => { gps.stop(); setFound((was) => ({ ...was, on: false, hand: was.hand + 1 })); set({ at: { lat, lng }, accuracy: null, different: [], into: undefined }); }}
+            label={gps.on ? "Finding you…" : !pin.at ? "Tap the map where the taxis wait" : pin.accuracy ? `Good to ${Math.round(pin.accuracy)} m` : found.on ? "Now tap where the taxis wait" : "Pin placed by hand"} />
+          <Btn icon={gps.on ? <LoaderCircle size={18} className="pm-turn" aria-hidden="true" /> : <LocateFixed size={18} aria-hidden="true" />} onClick={() => { setFound((was) => ({ ...was, on: false, hand: was.hand + 1 })); gps.start(); }}>I'm at the stand</Btn>
           {gps.error ? <p className="pm-warn" role="alert"><span>{gps.error}</span></p> : pin.accuracy && pin.accuracy > 25 && !gps.on ? <p className="pm-warn" role="status"><span>Your location is weak here. Move the pin if it's off</span></p> : null}
           <button type="button" className="pr-town pr-open1" onClick={() => setTowns("in")}><small>Town it leaves from</small><strong data-none={!pin.town || undefined}>{pin.town?.name ?? "Choose a town"}</strong><ChevronRight size={20} aria-hidden="true" /></button>
         </section> : null}

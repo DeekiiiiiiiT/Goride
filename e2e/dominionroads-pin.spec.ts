@@ -183,3 +183,76 @@ test("6c. Opened again while it is being sent: it can't be changed until the ans
   await page.goBack(); await expect(h1(page)).toHaveText(name); await expect(page.getByText("Sending…")).toBeVisible(); await expect(page.getByRole("button", { name: "Add a place" })).toHaveCount(0); await expect(page.getByRole("button", { name: "Delete this stand" })).toHaveCount(0);
   free(); await expect(h1(page)).toHaveText("Pin a stand"); await expect.poll(() => saved(name)?.status).toBe("verified");
 });
+
+// The place search on the map. The outside service is faked: three made-up shops of one name, a clinic, and nothing else.
+const SHOPS = [[18.1, -77.2, "First Street"], [18.11, -77.21, "Second Street"], [18.12, -77.22, "Third Street"]] as const;
+async function shops(page: Page) {
+  const asked: string[] = [], how = { status: 200, slow: 0 };
+  await page.route(/^https:\/\/photon\.komoot\.io\//, async (r) => {
+    const q = new URL(r.request().url()).searchParams.get("q")!; asked.push(q);
+    const feature = (lat: number, lng: number, name: string, street: string) => ({ geometry: { coordinates: [lng, lat] }, properties: { countrycode: "JM", name, street, city: "Zz Town", county: "Saint Catherine" } });
+    if (how.slow && q === "zz clinic") await new Promise((ok) => setTimeout(ok, how.slow));
+    await r.fulfill({ status: how.status, json: { features: /^zz shop/i.test(q) ? SHOPS.map(([a, b, s]) => feature(a, b, "Zz Shop", s)) : /^zz clinic/i.test(q) ? [feature(18.13, -77.23, "Zz Clinic", "Clinic Road")] : [] } }).catch(() => {});
+  });
+  return { asked, how };
+}
+const search = (page: Page) => page.getByRole("combobox", { name: "Search a place" });
+const found = (page: Page) => page.getByRole("listbox", { name: "Places found" });
+/** Where Street View would open: the pin. */
+const pinAt = async (page: Page) => new URL((await page.locator("a.pm-mapstreet").getAttribute("href"))!).searchParams.get("viewpoint")!.split(",").map(Number);
+/** The pin is in the middle of the map. */
+const centred = (page: Page) => expect.poll(async () => { const m = (await page.locator(".pm-map").boundingBox())!, p = await page.locator(".pm-mappin").boundingBox(); return Boolean(p) && Math.hypot(p!.x + p!.width / 2 - m.x - m.width / 2, p!.y + p!.height / 2 - m.y - m.height / 2) < 4; }).toBe(true);
+const newStand = async (page: Page, a: Town) => { await at(page, a, 0, 149); await go(page, "&view=pin"); await main(page, "New stand").click(); await expect(page.getByText("Good to 149 m").or(page.getByText("Finding you…"))).toBeVisible(); };
+
+test("search 1. Type a place, choose it, and the map goes there; then tap the exact spot", async ({ page, road }) => {
+  const { asked } = await shops(page); await newStand(page, road.town());
+  await search(page).pressSequentially("zz shop", { delay: 30 }); await expect(found(page).getByRole("option")).toHaveCount(3); expect(asked).toEqual(["zz shop"]);
+  await expect(found(page).getByRole("option").nth(1)).toContainText("Second Street, Zz Town, Saint Catherine");
+  await found(page).getByRole("option").nth(1).click(); await expect(found(page)).toBeHidden();
+  expect(await pinAt(page)).toEqual([18.11, -77.21]); await centred(page); await expect(page.getByText("Now tap where the taxis wait")).toBeVisible();
+  // The phone's own guess, still coming in, doesn't take the pin back.
+  await page.waitForTimeout(1500); expect(await pinAt(page)).toEqual([18.11, -77.21]);
+  const m = (await page.locator(".pm-map").boundingBox())!; await page.mouse.click(m.x + m.width / 2 + 70, m.y + m.height / 2 - 60);
+  await expect(page.getByText("Pin placed by hand")).toBeVisible(); const [lat, lng] = await pinAt(page); expect(lat).toBeGreaterThan(18.11); expect(lng).toBeGreaterThan(-77.21); expect(lat).toBeLessThan(18.112);
+  // The others are still there to choose, and the same one again brings the map back after dragging it away.
+  await page.mouse.move(m.x + 60, m.y + 200); await page.mouse.down(); await page.mouse.move(m.x + 260, m.y + 90, { steps: 6 }); await page.mouse.up();
+  await search(page).click(); await found(page).getByRole("option").nth(1).click(); expect(await pinAt(page)).toEqual([18.11, -77.21]); await centred(page);
+  await page.mouse.move(m.x + 60, m.y + 200); await page.mouse.down(); await page.mouse.move(m.x + 260, m.y + 90, { steps: 6 }); await page.mouse.up();
+  await search(page).click(); await found(page).getByRole("option").nth(1).click(); await centred(page);
+});
+test("search 2. By keyboard: arrows, Enter, Escape; one match goes straight there; numbers work", async ({ page, road }) => {
+  await shops(page); await newStand(page, road.town());
+  await search(page).fill("zz shop"); await expect(found(page)).toBeVisible(); await search(page).press("Escape"); await expect(found(page)).toBeHidden(); await expect(search(page)).toHaveValue("zz shop");
+  await search(page).press("Enter"); await expect(found(page)).toBeVisible();
+  await search(page).press("ArrowDown"); await search(page).press("ArrowDown"); await search(page).press("ArrowDown"); await expect(found(page).getByRole("option", { selected: true })).toContainText("Third Street"); await search(page).press("Enter"); await expect.poll(() => pinAt(page)).toEqual([18.12, -77.22]);
+  await search(page).fill("zz clinic"); await page.getByRole("button", { name: "Find", exact: true }).click(); await expect.poll(() => pinAt(page)).toEqual([18.13, -77.23]); await centred(page);
+  await search(page).fill("18.0190, -76.8130"); await search(page).press("Enter"); await expect.poll(() => pinAt(page)).toEqual([18.019, -76.813]);
+  await search(page).fill("25.76, -80.19"); await search(page).press("Enter"); await expect(page.getByRole("alert")).toContainText("outside"); expect(await pinAt(page)).toEqual([18.019, -76.813]);
+  await page.getByRole("button", { name: "Clear search" }).click(); await expect(search(page)).toHaveValue(""); await expect(search(page)).toBeFocused(); await expect(page.getByRole("button", { name: "Find", exact: true })).toBeDisabled();
+});
+test("search 3. Nothing found, not working, no signal, and a slow old answer", async ({ page, road }) => {
+  const { how, asked } = await shops(page), find = page.getByRole("button", { name: "Find", exact: true }), told = page.locator(".pm-finder").getByRole("alert"); await newStand(page, road.town()); await expect(page.locator("a.pm-mapstreet")).toBeVisible(); const was = await pinAt(page);
+  await search(page).fill("zz nowhere"); await find.click(); await expect(told).toHaveText("Couldn't find “zz nowhere”. Tap the map instead");
+  how.status = 503; await search(page).fill("zz broken"); await expect(told).toHaveCount(0); await find.click(); await expect(told).toHaveText("Search isn't working right now. Tap the map instead");
+  how.status = 200; await find.click(); await expect(told).toContainText("Couldn't find");
+  await page.context().setOffline(true); await page.unroute(/^https:\/\/photon\.komoot\.io\//); await page.route(/^https:\/\/photon\.komoot\.io\//, (r) => r.abort()); await search(page).fill("zz offline"); await find.click(); await expect(told).toHaveText("No signal to search. Tap the map instead"); await page.context().setOffline(false);
+  expect(await pinAt(page)).toEqual(was);
+  const again = await shops(page); again.how.slow = 1500; await search(page).fill("zz clinic"); await find.click(); await search(page).fill("zz shop"); await expect(found(page).getByRole("option")).toHaveCount(3); await page.waitForTimeout(1700);
+  await expect(found(page).getByRole("option")).toHaveCount(3); expect(await pinAt(page)).toEqual(was); await expect(find).toBeEnabled(); expect(asked).not.toContain("zz");
+});
+test("search 6. A spot tapped while it is still looking is kept", async ({ page, road }) => {
+  const { how } = await shops(page); how.slow = 1500; await newStand(page, road.town()); await search(page).fill("zz clinic"); await page.getByRole("button", { name: "Find", exact: true }).click(); await expect(page.getByLabel("Finding", { exact: true })).toBeVisible();
+  const m = (await page.locator(".pm-map").boundingBox())!; await page.mouse.click(m.x + m.width / 2 + 60, m.y + m.height / 2 - 50); await expect(page.getByText("Pin placed by hand")).toBeVisible(); const mine = await pinAt(page);
+  await page.waitForTimeout(2000); expect(await pinAt(page)).toEqual(mine); await expect(page.getByRole("button", { name: "Find", exact: true })).toBeEnabled();
+});
+for (const dark of [false, true]) test(`search 4. Look, ${dark ? "dark" : "light"}`, async ({ page, road }, info) => {
+  await shops(page); await setDark(page, dark); await newStand(page, road.town()); await search(page).fill("zz shop"); await expect(found(page).getByRole("option")).toHaveCount(3); await search(page).press("ArrowDown");
+  await healthy(page); await contrast(page); await shot(page, `search-list-${dark ? "dark" : "light"}`, info);
+  const list = (await found(page).boundingBox())!; expect(list.x).toBeGreaterThanOrEqual(0); expect(list.x + list.width).toBeLessThanOrEqual(page.viewportSize()!.width); for (const row of await found(page).getByRole("option").all()) expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+  await search(page).press("Enter"); await expect(page.getByText("Now tap where the taxis wait")).toBeVisible(); await shot(page, `search-done-${dark ? "dark" : "light"}`, info);
+});
+test("search 5. The same search when a stand's pin is moved", async ({ page, road }) => {
+  await shops(page); const s = road.stand(road.town()); await go(page, `&view=stand&stand=${s.id}`); await page.getByRole("button", { name: "Move pin" }).click(); const box = pop(page, "Move pin");
+  await box.getByRole("combobox").fill("zz shop"); await expect(found(page).getByRole("option")).toHaveCount(3); await box.getByRole("combobox").press("Escape"); await expect(box).toBeVisible();
+  await box.getByRole("combobox").click(); await found(page).getByRole("option").first().click(); await expect.poll(async () => new URL((await box.locator("a.pm-mapstreet").getAttribute("href"))!).searchParams.get("viewpoint")).toBe("18.1,-77.2"); await healthy(page, ".pm-pop");
+});
