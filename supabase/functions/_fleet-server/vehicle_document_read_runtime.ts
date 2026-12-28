@@ -1,6 +1,7 @@
 import { Buffer } from "node:buffer";
 import OpenAI from "npm:openai@7.5.0"; // pinned: deno.lock version (unpinned deploys broke when npm served 7.73.0 without a tarball, 11 Dec)
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
+import { geminiBilledUsage } from "./api_pricing.ts";
 import { trackedProviderCall, ProviderBlockedError } from "./api_usage_logger.ts";
 import {
   type DocumentReadDeps,
@@ -117,12 +118,13 @@ export function buildProductionDocumentReadDeps(
                 throw new Error(`Gemini HTTP ${res.status}: ${text.slice(0, 300)}`);
               }
               return await res.json() as {
+                usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number };
                 candidates?: Array<{
                   content?: { parts?: Array<{ text?: string }> };
                 }>;
               };
             },
-            extractUsage: () => ({}),
+            extractUsage: geminiBilledUsage,
           });
           const text = response.candidates?.[0]?.content?.parts?.[0]?.text ?? "{}";
           return JSON.parse(text) as Record<string, unknown>;

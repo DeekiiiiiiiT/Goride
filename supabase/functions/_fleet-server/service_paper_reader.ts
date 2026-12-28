@@ -29,7 +29,7 @@ export interface PaperReaderDeps {
   saveLines: (id: string, rows: Rec[]) => Promise<void>;
   /** Page bytes, base64, with their type. Throws when the page can't be opened. */
   openPage: (url: string) => Promise<{ base64: string; mime: string }>;
-  read: (pages: Array<{ base64: string; mime: string }>) => Promise<PaperRead>;
+  read: (pages: Array<{ base64: string; mime: string }>, orgId: string) => Promise<PaperRead>;
   now: () => Date;
 }
 
@@ -78,10 +78,10 @@ export async function runServicePaperReader(deps: PaperReaderDeps, limit = 4): P
     try {
       const opened = [];
       for (const p of pages) opened.push(await deps.openPage(p.file_url));
-      const read = await deps.read(opened);
+      const orgId = String(paper.organization_id ?? job.organization_id ?? "");
+      const read = await deps.read(opened, orgId);
       const fingerprintRow = rowFromRead(read, [], nowIso);
       const fp = fingerprintRow.fingerprint as string | null;
-      const orgId = String(paper.organization_id ?? job.organization_id ?? "");
       const twin = fp && orgId ? await deps.findTwin(orgId, fp, job.paper_id) : null;
       const plate = paper.vehicle_id ? await deps.carPlate(String(paper.vehicle_id)) : null;
       const row = rowFromRead(read, paperFlags(read, paper, plate, twin), nowIso);

@@ -282,7 +282,7 @@ export function mayWriteHoldingRow(existing: Rec | null | undefined): boolean {
 export interface SplitIntakeJobDeps {
   store: SplitIntakeStore;
   openPhoto: (url: string) => Promise<string>;
-  readPump: (dataUrl: string) => Promise<{ amount: number | null; liters: number | null }>;
+  readPump: (dataUrl: string, orgId?: string | null) => Promise<{ amount: number | null; liters: number | null }>;
   /** The existing split save, run as the driver who sent it. */
   persist: (
     body: Rec,
@@ -349,7 +349,7 @@ export async function runSplitIntakeJob(
   let amount: number | undefined;
   let liters: number | undefined;
   try {
-    const read = await deps.readPump(await deps.openPhoto(row.pump_file_url));
+    const read = await deps.readPump(await deps.openPhoto(row.pump_file_url), row.organization_id);
     amount = positive(read.amount);
     liters = positive(read.liters);
   } catch (e) {

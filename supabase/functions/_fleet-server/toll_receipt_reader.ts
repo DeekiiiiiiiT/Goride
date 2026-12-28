@@ -67,6 +67,7 @@ export async function readTollAmountFromReceipt(url: string, orgId: string | nul
     provider: "openai",
     service: "vision",
     route: "toll/driver-cash/amount",
+    orgId,
     model: "gpt-4o",
     run: () =>
       openai.chat.completions.create(

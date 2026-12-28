@@ -49,6 +49,7 @@ import {
 import { stampDriverHomePin } from "./fuel_shift_km.ts";
 import { splitCashAwaitingSaveBlocked } from "../../../packages/fuel-core/src/fuelSplitCashLifecycle.ts";
 import * as cache from "./cache.ts";
+import { geminiBilledUsage } from "./api_pricing.ts";
 import { trackedProviderCall, logProviderCall, checkProviderGuards, ProviderBlockedError } from "./api_usage_logger.ts";
 import {
   mapLegacyParseType,
@@ -4565,6 +4566,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
           provider: "openai",
           service: "vision",
           route: "/make-server-37f42386/scan-receipt",
+          orgId: getOrgId(c),
           model: "gpt-4o",
           run: () => openai.chat.completions.create({
               model: "gpt-4o",
@@ -4623,6 +4625,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
           provider: "openai",
           service: "vision",
           route: "/make-server-37f42386/scan-odometer",
+          orgId: getOrgId(c),
           model: "gpt-4o",
           run: () => openai.chat.completions.create(odometerVisionBody(dataUrl)),
           extractUsage: (r: any) => ({
@@ -5741,6 +5744,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
           provider: "openai",
           service: "vision",
           route: "/make-server-37f42386/parse-document",
+          orgId: getOrgId(c),
           model: "gpt-4o",
           run: () => openai.chat.completions.create({
               model: "gpt-4o",
@@ -7234,10 +7238,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
                   route: "/make-server-37f42386/analyze-fleet",
                   model: modelName,
                   run: () => model.generateContent(prompt),
-                  extractUsage: (r: any) => ({
-                      inputTokens: r?.response?.usageMetadata?.promptTokenCount,
-                      outputTokens: r?.response?.usageMetadata?.candidatesTokenCount,
-                  }),
+                  extractUsage: geminiBilledUsage,
               });
               if (result) break;
           } catch (e: any) {
@@ -7540,7 +7541,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
           const base64 = Buffer.from(await file.arrayBuffer()).toString('base64');
           let read;
           try {
-              read = await readPaperPages([{ base64, mime }], "/make-server-37f42386/parse-invoice");
+              read = await readPaperPages([{ base64, mime }], "/make-server-37f42386/parse-invoice", getOrgId(c));
           } catch (e: any) {
               if (e instanceof ProviderBlockedError) return c.json({ error: e.message, code: e.code }, e.httpStatus);
               console.warn("[parse-invoice] read failed:", e?.message ?? e);
@@ -7629,10 +7630,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
                               }
                           }
                       ]),
-                      extractUsage: (r: any) => ({
-                          inputTokens: r?.response?.usageMetadata?.promptTokenCount,
-                          outputTokens: r?.response?.usageMetadata?.candidatesTokenCount,
-                      }),
+                      extractUsage: geminiBilledUsage,
                   });
                   if (result) break;
               } catch (e: any) {
@@ -9556,6 +9554,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
               provider: "openai",
               service: "vision",
               route: "/make-server-37f42386/scan-receipt (dup)",
+              orgId: getOrgId(c),
               model: "gpt-4o",
               run: () => openai.chat.completions.create({
                   model: "gpt-4o",

@@ -2,6 +2,7 @@
  * Gemini catalog research (audit B3 step 1). Information only — no prices or stock.
  */
 import { GEMINI_TEXT_MODEL } from "./gemini_models.ts";
+import { geminiBilledUsage } from "./api_pricing.ts";
 import { logGroundingQueries, trackedProviderCall } from "./api_usage_logger.ts";
 import { normalizePartNumberNorm } from "./catalog_research_number_shape.ts";
 
@@ -49,11 +50,7 @@ export function countGroundingQueries(geminiJson: GeminiResponse): number {
   return n;
 }
 
-/** Billed token usage: thinking tokens are billed as output. */
-export function geminiBilledUsage(r: GeminiResponse): { inputTokens?: number; outputTokens?: number } {
-  const out = (r?.usageMetadata?.candidatesTokenCount || 0) + (r?.usageMetadata?.thoughtsTokenCount || 0);
-  return { inputTokens: r?.usageMetadata?.promptTokenCount, outputTokens: out || undefined };
-}
+export { geminiBilledUsage };
 
 export function countGroundingChunks(geminiJson: GeminiResponse): number {
   let n = 0;

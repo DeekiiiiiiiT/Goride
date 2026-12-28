@@ -196,7 +196,7 @@ export async function runUnsurePass(
       parsed = parseSpecsPage(raw);
       result.pagesRead += 1;
       if (deps.noteSecondReadSpend) {
-        await deps.noteSecondReadSpend(reader, manualPageReadCostUSD(1))
+        await deps.noteSecondReadSpend(reader, manualPageReadCostUSD(1, reader))
           .catch((err) => console.error("[maintenance-manual-unsure] spend not noted", err));
       }
     } catch (err) {

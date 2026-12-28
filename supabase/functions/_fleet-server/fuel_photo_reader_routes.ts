@@ -69,7 +69,7 @@ async function openPhoto(url: string): Promise<string> {
   return bytesToDataUrl(bytes, type);
 }
 
-async function readOdometer(dataUrl: string): Promise<number | null> {
+async function readOdometer(dataUrl: string, orgId?: string | null): Promise<number | null> {
   const apiKey = Deno.env.get("OPENAI_API_KEY");
   if (!apiKey) throw new Error("OpenAI key missing");
   const openai = new OpenAI({ apiKey });
@@ -78,6 +78,7 @@ async function readOdometer(dataUrl: string): Promise<number | null> {
     provider: "openai",
     service: "vision",
     route: "fuel_photo_reader/odometer",
+    orgId,
     model: "gpt-4o",
     run: () => openai.chat.completions.create(odometerVisionBody(dataUrl), { signal: AbortSignal.timeout(40_000) }),
     // deno-lint-ignore no-explicit-any
@@ -90,8 +91,8 @@ async function readOdometer(dataUrl: string): Promise<number | null> {
   return parseOdometerVision(response?.choices?.[0]?.message?.content || "{}").reading;
 }
 
-async function readPump(dataUrl: string) {
-  const r = await gemini.processFuelReceiptVision(dataUrl);
+async function readPump(dataUrl: string, orgId?: string | null) {
+  const r = await gemini.processFuelReceiptVision(dataUrl, orgId);
   return { amount: r.amount ?? null, liters: r.liters ?? null, odometer: r.odometer ?? null };
 }
 

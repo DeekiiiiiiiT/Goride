@@ -29,8 +29,8 @@ export interface PhotoReaderDeps {
   saveFill: (fill: Rec) => Promise<void>;
   /** Photo bytes as a data URL (data:image/jpeg;base64,...). Throws when it can't be opened. */
   openPhoto: (url: string) => Promise<string>;
-  readPump: (dataUrl: string) => Promise<{ amount: number | null; liters: number | null; odometer: number | null }>;
-  readOdometer: (dataUrl: string) => Promise<number | null>;
+  readPump: (dataUrl: string, orgId?: string | null) => Promise<{ amount: number | null; liters: number | null; odometer: number | null }>;
+  readOdometer: (dataUrl: string, orgId?: string | null) => Promise<number | null>;
   now: () => Date;
   /**
    * Price check on a just-read fill (fuel_auto_approve.ts priceOutOfLine): a plain reason when the
@@ -110,13 +110,13 @@ export async function runFuelPhotoReader(deps: PhotoReaderDeps, limit = 5): Prom
     }
 
     try {
-      const pump = await deps.readPump(await deps.openPhoto(pumpUrl));
+      const pump = await deps.readPump(await deps.openPhoto(pumpUrl), job.organization_id);
       let odometer = pump.odometer;
       const hasReading = Number(fill.odometer) > 0;
       const odoUrl = odometerPhotoUrlOf(fill);
       if (!hasReading && odoUrl) {
         try {
-          odometer = await deps.readOdometer(await deps.openPhoto(odoUrl));
+          odometer = await deps.readOdometer(await deps.openPhoto(odoUrl), job.organization_id);
         } catch {
           // The pump numbers are still useful; the owner sees the odometer missing.
         }

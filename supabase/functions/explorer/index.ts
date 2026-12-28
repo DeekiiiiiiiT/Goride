@@ -44,6 +44,7 @@ import { registerPlugAdmin } from "./plug_admin.ts";
 import { refuseSwitchedOff } from "./switched_off.ts";
 import { pushToPlug } from "../_shared/plugPush.ts";
 import { plugReader } from "./vehicle_papers.ts";
+import { ProviderBlockedError, trackedProviderCall } from "../_fleet-server/api_usage_logger.ts";
 import { buildProductionDocumentReadDeps } from "../_fleet-server/vehicle_document_read_runtime.ts";
 import { attachStationCheckRoutes } from "./station_checks_admin.ts";
 import { fetchUserRoleNames } from "../_shared/rbacQuery.ts";
@@ -248,9 +249,18 @@ app.post("/odometer-scan", async (c) => {
     if (!(await hitLimit(sb, user.id, "scan", 30))) return c.json({ error: "Too many scans this hour" }, 429);
     const openai = new OpenAI({ apiKey });
     const dataUrl = await dataUrlFromFile(file);
-    const response = await openai.chat.completions.create(odometerVisionBody(dataUrl));
+    const response = await trackedProviderCall({
+      provider: "openai",
+      service: "vision",
+      route: "explorer/odometer-scan",
+      model: "gpt-4o",
+      userId: user.id,
+      run: () => openai.chat.completions.create(odometerVisionBody(dataUrl)),
+      extractUsage: (r) => ({ inputTokens: r?.usage?.prompt_tokens, outputTokens: r?.usage?.completion_tokens, requestId: r?.id }),
+    });
     return c.json(parseOdometerVision(response.choices[0]?.message?.content || "{}"));
   } catch (err) {
+    if (err instanceof ProviderBlockedError) return c.json({ error: "Odometer reading is not available right now" }, 503);
     return c.json({ error: err instanceof Error ? err.message : "Could not read the odometer" }, 400);
   }
 });

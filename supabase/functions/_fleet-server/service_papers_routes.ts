@@ -223,7 +223,7 @@ export function serviceReaderDeps(): PaperReaderDeps {
       }
     },
     openPage,
-    read: (pages) => readPaperPages(pages, "fleet-ops/service-papers/read"),
+    read: (pages, orgId) => readPaperPages(pages, "fleet-ops/service-papers/read", orgId || null),
     now: () => new Date(),
   };
 }

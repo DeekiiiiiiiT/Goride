@@ -1,5 +1,6 @@
 import { GoogleGenerativeAI } from "npm:@google/generative-ai";
 import { GEMINI_TEXT_MODEL } from "./gemini_models.ts";
+import { geminiBilledUsage } from "./api_pricing.ts";
 import { trackedProviderCall } from "./api_usage_logger.ts";
 
 const API_KEY = Deno.env.get("GEMINI_API_KEY")!;
@@ -16,7 +17,7 @@ export interface OCRResult {
     raw_analysis?: string;
 }
 
-export async function processFuelReceiptVision(imageBase64: string): Promise<OCRResult> {
+export async function processFuelReceiptVision(imageBase64: string, orgId?: string | null): Promise<OCRResult> {
     const model = genAI.getGenerativeModel({ model: GEMINI_TEXT_MODEL });
 
     const prompt = `
@@ -54,6 +55,7 @@ export async function processFuelReceiptVision(imageBase64: string): Promise<OCR
                 provider: "gemini",
                 service: "vision",
                 route: "gemini_service/processFuelReceiptVision",
+                orgId,
                 model: GEMINI_TEXT_MODEL,
                 run: () => model.generateContent([
                     prompt,
@@ -64,10 +66,7 @@ export async function processFuelReceiptVision(imageBase64: string): Promise<OCR
                         }
                     }
                 ]),
-                extractUsage: (r: any) => ({
-                    inputTokens: r?.response?.usageMetadata?.promptTokenCount,
-                    outputTokens: r?.response?.usageMetadata?.candidatesTokenCount,
-                }),
+                extractUsage: geminiBilledUsage,
             });
             clearTimeout(timeoutId);
 
@@ -158,10 +157,7 @@ export async function verifyOdometerLogic(currentOdo: number, previousOdo: numbe
             route: "gemini_service/verifyOdometerLogic",
             model: GEMINI_TEXT_MODEL,
             run: () => model.generateContent(prompt),
-            extractUsage: (r: any) => ({
-                inputTokens: r?.response?.usageMetadata?.promptTokenCount,
-                outputTokens: r?.response?.usageMetadata?.candidatesTokenCount,
-            }),
+            extractUsage: geminiBilledUsage,
         });
         clearTimeout(timeoutId);
         
