@@ -192,7 +192,7 @@ export function PrivacyPage() {
                 <strong>Without an account.</strong> You can look around Roam Plug without signing in. We don&apos;t ask who you are.
               </p>
               <p>
-                <strong>Where you are.</strong> If you allow it, the app uses your location while it is open, never in the background. To find what is near you, it sends us only a rough position, to about 1 km, and we don&apos;t keep it with your account. When you add a place, we keep the exact spot you put on the map and how good your phone&apos;s location was. When you log fuel with location on, we keep exactly where you were, to match the gas station. If you share where you are, it goes only to who you choose.
+                <strong>Where you are.</strong> If you allow it, the app uses your location while it is open, never in the background. To find what is near you, it sends us only a rough position, to about 1 km, and we don&apos;t keep it with your account. When you add a place, we keep the exact spot you put on the map and how good your phone&apos;s location was. When you log fuel with location on, we keep your phone&apos;s location readings for 30 days, to find the gas station. If we&apos;re sure which station it was, we keep that one spot with your fill. If you share where you are, it goes only to who you choose.
               </p>
               <p>
                 <strong>What we keep with your account.</strong> Your name, email and the country you choose; your vehicle&apos;s make, model, year, colour, plate, chassis and engine numbers, and when its papers end; your odometer readings, fuel, service and reminders, with where you filled up and any receipt photo you add; what you save; and the places, prices, routes and problems you send us. We don&apos;t collect your contacts or card details.
@@ -211,7 +211,7 @@ export function PrivacyPage() {
                 <strong>Why.</strong> To run the app for you, and to keep its places and fares right. We don&apos;t sell your information or use it for ads.
               </p>
               <p>
-                <strong>Who sees it.</strong> Roam staff check the places, routes and problems you send before anyone else can see them. The price per litre from a fuel log can be shown to everyone as that station&apos;s price, without your name and without a staff check. A place or stand we add, with its photo, is then open to everyone, without your name. Companies that host our data and send our emails handle it for us. Maps come from OpenStreetMap, which sees your internet address and the area on the map. Google, Apple or Waze handle directions you open with them, and Google or Apple handle signing in with them.
+                <strong>Who sees it.</strong> Roam staff check the places, routes and problems you send before anyone else can see them. The price per litre from a fuel log can be shown to everyone as that station&apos;s price, without your name, once a second person&apos;s price agrees or Roam staff approve it. A place or stand we add, with its photo, is then open to everyone, without your name. Companies that host our data and send our emails handle it for us. Maps come from OpenStreetMap, which sees your internet address and the area on the map. Google, Apple or Waze handle directions you open with them, and Google or Apple handle signing in with them.
               </p>
               <p>
                 <strong>Your copy, and deleting your account.</strong> In the app: Me, then Privacy, then

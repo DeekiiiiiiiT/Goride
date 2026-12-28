@@ -50,7 +50,7 @@ You can look around without an account.
 | Ads | None |
 | Who is it for | 18 and over |
 | News app, health app, financial features, government app | No to each |
-| Content rating | Category: Utility or other. No violence, sex, drugs, gambling or chat. People can send places, and staff check them before anyone sees them. Fuel prices from fuel logs can show without a staff check, without a name. Shares the person's place only when they choose to |
+| Content rating | Category: Utility or other. No violence, sex, drugs, gambling or chat. People can send places, and staff check them before anyone sees them. Fuel prices from fuel logs can show without a name, once a second person's price agrees or staff approve them. Shares the person's place only when they choose to |
 | Uses an advertising ID | No |
 | Countries | Jamaica only for now |
 
