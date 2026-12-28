@@ -13,9 +13,9 @@ import { fits, kindOf, type Notice, type Rate, readNotice, readNotices, readPage
 const SITE = "https://www.ta.org.jm";
 const PAGE_BYTES = 5_000_000, FILE_BYTES = 10_000_000, WAIT = 20_000;
 /** The timer's address for the site is only listened to on a test copy, and a test copy never calls the real one. */
-export function siteOf(origin: string, local: boolean): string {
-  if (!local) return SITE;
-  if (new URL(origin).hostname.replace(/\.$/, "").endsWith("ta.org.jm")) throw new Say("This test copy doesn't look at the real website", 409);
+export function siteOf(origin: string, local: boolean, real = SITE): string {
+  if (!local) return real;
+  if (new URL(origin).hostname.replace(/\.$/, "").endsWith(new URL(real).hostname.replace(/^www\./, ""))) throw new Say("This test copy doesn't look at the real website", 409);
   return new URL(origin).origin;
 }
 /** A page we know, or a file under /media/. Never anything else, wherever a link says it goes. */
@@ -27,9 +27,9 @@ export function addressOf(site: string, path: string, file: boolean): URL {
 /** Why something couldn't be read, in plain words. */
 export class Trouble extends Error {}
 
-export async function get(site: string, path: string, file: boolean, method: "GET" | "HEAD" = "GET", call: typeof fetch = fetch): Promise<{ bytes: Uint8Array; stamp: string | null }> {
+export async function get(site: string, path: string, file: boolean, method: "GET" | "HEAD" = "GET", call: typeof fetch = fetch, most = file ? FILE_BYTES : PAGE_BYTES): Promise<{ bytes: Uint8Array; stamp: string | null }> {
   let url = addressOf(site, path, file);
-  const stop = AbortSignal.timeout(WAIT), most = file ? FILE_BYTES : PAGE_BYTES;
+  const stop = AbortSignal.timeout(WAIT);
   for (let hop = 0; hop < 4; hop++) {
     let r: Response;
     try { r = await call(url, { method, redirect: "manual", signal: stop, headers: { "User-Agent": "RouteFareCheck/1.0", Accept: file ? "application/pdf" : "text/html" } }); }
@@ -51,7 +51,7 @@ export async function get(site: string, path: string, file: boolean, method: "GE
   throw new Trouble("The website kept sending us somewhere else");
 }
 
-async function markOf(rows: unknown): Promise<string> {
+export async function markOf(rows: unknown): Promise<string> {
   const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(rows)));
   return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }

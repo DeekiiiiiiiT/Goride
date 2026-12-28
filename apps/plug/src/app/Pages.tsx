@@ -7,7 +7,8 @@ import { metresTo, openLine } from './country';
 import { SpotRow } from './Nearby';
 import { TownRow, useSettled } from './Opening';
 import { Btn, Failed, Icon, Pill, Round, Say, Screen, SearchField, ServiceBtn, Tile, toast, Waiting } from './parts';
-import { useSavedThings } from './saved';
+import { BusRow, busName } from './buses';
+import { useSavedThings, without, type SavedKind } from './saved';
 import { useServer, type Spot } from './spots';
 import { centreOf, setTown, useRoad, type Town } from './store';
 import { ends, TripRow, type Trip } from './trips';
@@ -45,17 +46,18 @@ const list = { padding: '4px 16px' };
 const Kept = ({ name, onDrop, children }: { name: string; onDrop: () => void; children: ReactNode }) => <div className="rp-helprow" style={{ padding: 0 }}>{children}<Round icon="bookmark" fill label={`Remove ${name} from Saved`} onClick={onDrop} /></div>;
 export function SavedScreen() {
   const auth = useAuth(); const navigate = useNavigate(); const road = useRoad(); const { fix, pack } = road; const saved = useSavedThings(); const open = useOpen(); const [only, setOnly] = useState<'all' | 'places' | 'routes'>('all');
-  const out = auth.ready && !auth.signedIn && !auth.cutOff;
-  const drop = async (kind: 'place' | 'route', id: string) => {
-    try { await plugSend(`/saved/${kind}/${encodeURIComponent(id)}`, 'DELETE'); saved.setKept((k) => (k ? { places: kind === 'place' ? k.places.filter((r) => r.id !== id) : k.places, routes: kind === 'route' ? k.routes.filter((r) => r.id !== id) : k.routes } : k)); toast('Removed from Saved'); } catch (err) { toast(errText(err)); }
+  const out = auth.ready && !auth.signedIn && !auth.cutOff; const trips = (saved.kept?.routes.length || 0) + (saved.kept?.buses.length || 0);
+  const drop = async (kind: SavedKind, id: string) => {
+    try { await plugSend(`/saved/${kind}/${encodeURIComponent(id)}`, 'DELETE'); saved.setKept((k) => (k ? without(k, kind, id) : k)); toast('Removed from Saved'); } catch (err) { toast(errText(err)); }
   };
   return (
     <Screen name="saved" title="Saved" back="/me" ready={Boolean(out || saved.kept || saved.failed)}>
       {out ? <Say icon="bookmark" title="Sign in to keep things here"><Btn onClick={() => open('/saved', 'Sign in to see what you saved', 'bookmark')}>Sign in</Btn></Say>
-        : saved.kept ? (saved.kept.places.length + saved.kept.routes.length ? <>
-          {saved.kept.places.length && saved.kept.routes.length ? <div className="rp-pills" role="group" aria-label="Show" style={{ marginBottom: 12 }}>{([['all', 'All'], ['places', 'Places'], ['routes', 'Routes']] as const).map(([id, label]) => <Pill key={id} on={only === id} onClick={() => setOnly(id)}>{label}</Pill>)}</div> : null}
+        : saved.kept ? (saved.kept.places.length + trips ? <>
+          {saved.kept.places.length && trips ? <div className="rp-pills" role="group" aria-label="Show" style={{ marginBottom: 12 }}>{([['all', 'All'], ['places', 'Places'], ['routes', 'Routes']] as const).map(([id, label]) => <Pill key={id} on={only === id} onClick={() => setOnly(id)}>{label}</Pill>)}</div> : null}
           <div className="rp-card rp-list" style={list}>
             {only === 'places' ? null : saved.kept.routes.map((t) => <Kept key={t.id} name={`${ends(t).from.name} – ${ends(t).to.name}`} onDrop={() => { void drop('route', t.id); }}><TripRow trip={t} pack={pack} /></Kept>)}
+            {only === 'places' ? null : saved.kept.buses.map((b) => <Kept key={b.id} name={busName(b)} onDrop={() => { void drop('bus', b.id); }}><BusRow bus={b} pack={pack} /></Kept>)}
             {only === 'routes' ? null : saved.kept.places.map((s) => <Kept key={s.id} name={s.name} onDrop={() => { void drop('place', s.id); }}><SpotRow spot={{ ...s, metres: fix ? metresTo(fix, s) : null, open: openLine(s.hours, pack?.timeZone) }} pack={pack} onClick={() => navigate(`/places/${encodeURIComponent(s.id)}`)} /></Kept>)}
           </div></> : <Say icon="bookmark" title="Nothing saved yet"><Btn kind="second" icon="location_on" onClick={() => navigate('/nearby')}>See what's near</Btn></Say>)
           : saved.failed || auth.cutOff ? <Failed title="Couldn't load what you saved" again={saved.again} /> : <Waiting label="Loading what you saved" />}

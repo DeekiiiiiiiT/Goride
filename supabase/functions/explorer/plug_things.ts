@@ -39,6 +39,16 @@ export function readFare(body: Record<string, unknown>): FareReport | string {
   if (!["today", "week", "before"].includes(String(body.paid))) return "Choose when";
   return { route: body.route.toLowerCase(), way: String(body.way), amount: paid, paid: String(body.paid) };
 }
+export type BusReport = { id: string; bus: string; what: string; stop: string | null; amount: number | null; note: string | null };
+/** What someone says is wrong with what we show about a bus. For us to fix: it never goes to the bus company. */
+export function readBusReport(body: Record<string, unknown>): BusReport | string {
+  if (typeof body.key !== "string" || !UUID.test(body.key) || typeof body.bus !== "string" || body.bus.length > 80) return "Try again";
+  if (!["fare", "stop", "not_running", "other"].includes(String(body.what))) return "Choose what's wrong";
+  const what = String(body.what), paid = what === "fare" && body.amount != null && body.amount !== "" ? amount(body.amount) : null, stop = what === "stop" ? text(body.stop, 80) : "";
+  if (what === "fare" && body.amount != null && body.amount !== "" && !paid) return "Check the amount";
+  if (what === "stop" && !stop) return "Choose the stop";
+  return { id: body.key, bus: body.bus, what, stop: stop || null, amount: paid, note: text(body.note, 300) || null };
+}
 export type Suggestion = { id: string; country: string; from_name: string; to_name: string; type: string | null; fare: number | null; stand_note: string | null };
 export function readSuggestion(body: Record<string, unknown>): Suggestion | string {
   if (typeof body.key !== "string" || !UUID.test(body.key) || !/^[A-Z]{2}$/.test(String(body.country))) return "Try again";
@@ -121,13 +131,13 @@ export function registerPlugThings(app: Hono, deps: ThingsDeps) {
   };
 
   app.get("/saved", run("Couldn't load what you saved", async (c, sb, user) => {
-    const [places, routes] = await Promise.all([sb.schema("explorer").rpc("saved_places", { p_user: user.id }), sb.schema("explorer").rpc("saved_trips", { p_user: user.id })]);
-    if (places.error || routes.error) throw places.error || routes.error;
-    return c.json({ places: places.data, routes: routes.data });
+    const [places, routes, buses] = await Promise.all(("saved_places saved_trips saved_buses").split(" ").map((fn) => sb.schema("explorer").rpc(fn, { p_user: user.id })));
+    if (places.error || routes.error || buses.error) throw places.error || routes.error || buses.error;
+    return c.json({ places: places.data, routes: routes.data, buses: buses.data });
   }));
   app.put("/saved/:kind/:id", run("Couldn't save it", async (c, sb, user) => {
     const kind = c.req.param("kind"), id = c.req.param("id");
-    if (!["place", "route"].includes(kind) || id.length > 80) return c.json({ error: "We couldn't find that" }, 404);
+    if (!["place", "route", "bus"].includes(kind) || id.length > 80) return c.json({ error: "We couldn't find that" }, 404);
     const { data, error } = await sb.schema("explorer").rpc("save_item", { p_user: user.id, p_kind: kind, p_item: id });
     if (error) throw error;
     if (data === "missing") return c.json({ error: "We couldn't find that" }, 404);
@@ -165,6 +175,17 @@ export function registerPlugThings(app: Hono, deps: ThingsDeps) {
     const { data, error } = await sb.schema("explorer").rpc("send_fare_report", { p_user: user.id, p_route: fare.route, p_way: fare.way, p_amount: fare.amount, p_paid: fare.paid });
     if (error) throw error;
     if (data === "missing") return c.json({ error: "We couldn't find that" }, 404);
+    if (data === "full") return c.json({ error: "That's 10 today. Try again tomorrow" }, 429);
+    return c.json({ ok: true });
+  }));
+  app.post("/bus-reports", run("Couldn't send it", async (c, sb, user) => {
+    const r = readBusReport(await body(c));
+    if (typeof r === "string") return c.json({ error: r }, 422);
+    const { data, error } = await sb.schema("explorer").rpc("send_bus_report", { p_user: user.id, p_id: r.id, p_bus: r.bus, p_what: r.what, p_stop: r.stop, p_amount: r.amount, p_note: r.note });
+    if (error) throw error;
+    if (data === "missing") return c.json({ error: "We couldn't find that bus" }, 404);
+    if (data === "stop") return c.json({ error: "Choose the stop" }, 422);
+    if (data === "again") return c.json({ error: "Try again" }, 422);
     if (data === "full") return c.json({ error: "That's 10 today. Try again tomorrow" }, 429);
     return c.json({ ok: true });
   }));

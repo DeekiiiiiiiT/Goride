@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { LoaderCircle, Search } from "lucide-react";
 import { stationFuelService } from "../../services/stationFuelService";
 import { decodePlusCode, isFullPlusCode, isValidPlusCode, recoverShortCode } from "../../utils/plusCode";
-import { PinMap } from "./PinMap";
+import { PinMap, type Pin } from "./PinMap";
 import { loadSpot, type NearPlace, type Spot } from "./registerApi";
 import { countryFor, outsideLine, pinPlaced } from "./registerFormat";
 
@@ -25,8 +25,8 @@ async function findSpot(typed: string, near: At, country: string): Promise<At> {
 }
 
 /** Search an address or move the pin on the map. Says which parish it is in and shows a copy that is already here. */
-export function PinPicker({ desk, at, type, except, icon, radius, height = 260, country, onMove, onSpot, onOpenCopy }: {
-  desk: Desk; at: At | null; type: string; except?: string; icon: string | null; radius: number; height?: number; /** Two letters: where to look before there is a pin. */ country?: string;
+export function PinPicker({ desk, at, type, except, icon, radius, height = 260, country, others = [], known = [], copyLabel = "Open", onMove, onSpot, onOpenCopy }: {
+  desk: Desk; at: At | null; type: string; except?: string; icon: string | null; radius: number; height?: number; /** Two letters: where to look before there is a pin. */ country?: string; /** Other places to see beside the pin. */ others?: Pin[]; /** Copies the page already lists itself. */ known?: string[]; copyLabel?: string;
   onMove: (at: At) => void; onSpot?: (spot: Spot | null) => void; onOpenCopy?: (place: NearPlace) => void;
 }) {
   const [typed, setTyped] = useState("");
@@ -66,7 +66,7 @@ export function PinPicker({ desk, at, type, except, icon, radius, height = 260, 
       setFinding(false);
     }
   }
-  const copy = spot?.duplicates[0];
+  const copy = spot?.duplicates.find((d) => !known.includes(d.id));
   return (
     <div className="pm-pinpick">
       <div className="pm-findrow">
@@ -78,7 +78,7 @@ export function PinPicker({ desk, at, type, except, icon, radius, height = 260, 
         <button type="button" className="pm-btn" disabled={!typed.trim() || finding} onClick={() => void search()}>{finding ? <LoaderCircle size={18} className="pm-turn" aria-label="Finding" /> : "Find"}</button>
       </div>
       {error ? <p className="pm-error" role="alert">{error}</p> : null}
-      <PinMap pins={at ? [{ ...at, icon }] : []} radius={radius} height={height} onPick={(a, b) => move({ lat: a, lng: b })}
+      <PinMap pins={at ? [{ ...at, icon }, ...others.map((o) => ({ ...o, main: false }))] : []} link={false} radius={radius} height={height} onPick={(a, b) => move({ lat: a, lng: b })}
         label={!at ? "Tap the map to drop the pin" : !inside ? outsideLine() : spot?.parish || undefined} />
       {failed ? (
         <div className="pm-warn" role="alert"><span>Couldn't check this spot</span><button type="button" className="pm-btn" onClick={() => setTries(tries + 1)}>Try again</button></div>
@@ -86,7 +86,7 @@ export function PinPicker({ desk, at, type, except, icon, radius, height = 260, 
       {copy ? (
         <div className="pm-warn" role="status">
           <span><strong>{copy.name}</strong> is already here</span>
-          {onOpenCopy ? <button type="button" className="pm-btn" onClick={() => onOpenCopy(copy)}>Open</button> : null}
+          {onOpenCopy ? <button type="button" className="pm-btn" onClick={() => onOpenCopy(copy)}>{copyLabel}</button> : null}
         </div>
       ) : null}
     </div>
