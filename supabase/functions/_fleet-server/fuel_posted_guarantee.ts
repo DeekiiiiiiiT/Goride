@@ -371,13 +371,12 @@ export async function ensureFuelEntryForApprovedTx(
     tx.metadata = { ...tx.metadata, fuelVolume: quantity };
   }
 
+  // Roam wasn't sure of the station: the log says so with a blank, never a made-up name.
+  const stationBlank = tx.metadata?.verificationMethod === "gps_not_sure" && !tx.matchedStationId;
   const resolvedVendor =
     opts.stationName ||
     opts.matchedStation?.name ||
-    tx.vendor ||
-    tx.merchant ||
-    tx.description ||
-    "Reimbursement";
+    (stationBlank ? "" : tx.vendor || tx.merchant || tx.description || "Reimbursement");
 
   const paySrc = resolveFuelPaymentSource(
     tx.metadata?.paymentSource || tx.paymentSource || tx.paymentMethod,

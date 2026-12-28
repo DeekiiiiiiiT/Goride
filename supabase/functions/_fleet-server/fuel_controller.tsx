@@ -135,6 +135,8 @@ import { registerJaaPullStaffRoutes } from "./jaa_pull_routes.ts";
 import { registerJaaAutoRoutes } from "./jaa_auto.ts";
 import { registerTelematicsRoutes } from "./telematics_routes.ts";
 import { buildRefusedFillReview, captureIdOf, pickActiveCardForFill } from "./fuel_offline_fill.ts";
+import { keepFillGps, keepStoredGps, takeFillGps } from "./fuel_fill_gps.ts";
+import { isLeftBlank } from "./fuel_station_check.ts";
 import {
   fuelGasCardHashFields,
   fuelSplitHashFields,
@@ -375,12 +377,24 @@ app.post(`${BASE_PATH}/fuel/split-fill`, fuelSplitReceipt, async (c) => {
   };
   const rbacSplitUser = (c as unknown as { get: (key: string) => unknown }).get("rbacUser") as RbacUser | undefined;
   const isDriverPhone = !!rbacSplitUser && !hasPermission(rbacSplitUser.resolvedRole, "fuel.create_entry");
+  // The server judges the phone's readings itself and keeps them off both halves, also when the
+  // person driving is the owner. Only a phone fill has a captureId.
+  const takeSplitGps = async (body: Record<string, unknown> | undefined) => {
+    const halves = [body?.cashTransaction, body?.cardFuelEntry].filter((h) => h && typeof h === "object") as Record<string, unknown>[];
+    if (halves[0] !== body?.cashTransaction) return;
+    await keepFillGps(takeFillGps(
+      halves,
+      { organizationId: getOrgId(c) || null, userId: rbacSplitUser?.userId || null },
+      new Date().toISOString().slice(0, 10),
+    ));
+  };
   const gate = await assertSplitFillAllowedAsync(c);
   if (!gate.allowed) {
     if (isDriverPhone && (gate.body as Record<string, unknown>)?.code === "MODULE_DISABLED") {
       const body = await c.req.json().catch(() => ({})) as Record<string, unknown>;
       const cash = body.cashTransaction as Record<string, unknown> | undefined;
       if (cash && captureIdOf(cash)) {
+        await takeSplitGps(body);
         return await keepRefusedSplit(body, "MODULE_DISABLED", "Gas Card + Cash isn't switched on for this company");
       }
     }
@@ -388,6 +402,7 @@ app.post(`${BASE_PATH}/fuel/split-fill`, fuelSplitReceipt, async (c) => {
   }
   try {
     const body = await c.req.json();
+    await takeSplitGps(body);
     // FO-12: a phone Gas Card + Cash fill saved without signal may not know its card yet.
     {
       const cash = body?.cashTransaction as Record<string, unknown> | undefined;
@@ -3321,6 +3336,7 @@ async function linkOrphanEntriesToStation(
         for (const entry of allEntries) {
             if (linkedIds.has(entry.id)) continue;
             if (entry.matchedStationId) continue; // Already assigned
+            if (isLeftBlank(entry)) continue; // Roam wasn't sure: near is not enough
 
             const coords = extractEntryCoords(entry);
             if (!coords) continue;
@@ -3717,6 +3733,16 @@ app.post(`${BASE_PATH}/fuel-entries`, fuelGasCardReceipt, async (c: Context) => 
           message: "Fuel log has no GPS coordinates. It has been sent to the Learnt tab for admin review before it can be processed.",
         });
       }
+    }
+    // The server judges the phone's readings itself and keeps them off the fill, also when the
+    // person driving is the owner.
+    if (!isNewFuelEntry) keepStoredGps(entry as Record<string, unknown>, existingEntry);
+    else {
+      await keepFillGps(takeFillGps(
+        [entry as Record<string, unknown>],
+        { organizationId: String(entry.organizationId || "") || getOrgId(c) || null, userId: rbacUser.userId || null },
+        new Date().toISOString().slice(0, 10),
+      ));
     }
     // FO-12: a phone Gas Card fill saved without signal has no card yet — attach the active card.
     if (phoneCaptureId && isNewFuelEntry && !entry.cardId && entry.paymentSource === "Gas_Card") {
@@ -4436,6 +4462,8 @@ app.post(`${BASE_PATH}/admin/reconcile-ledger-orphans`, requirePlatformStaff(), 
         // An entry needs reconciliation if ANY of these are true:
         const validStationIds = new Set((allStations || []).map((s: any) => s.id));
         const orphans = allEntries.filter(e => {
+            // Roam already looked at this fill and wasn't sure: a looser match is only a guess.
+            if (isLeftBlank(e)) return false;
             // a) No station link at all
             if (!e.matchedStationId) return true;
             // b) Location status is unknown or missing entirely

@@ -143,7 +143,7 @@ function resolveEntryLocation(entry: FuelEntry): string {
   if (loc) return loc;
   const meta = entry.metadata as Record<string, unknown> | undefined;
   const station = String(meta?.jaaStation || meta?.station || '').trim();
-  return station || 'Unknown station';
+  return station || 'Station not known';
 }
 
 function resolveExceptionReason(entry: FuelEntry): string {

@@ -128,8 +128,10 @@ test.describe('P1.5 service papers', () => {
     const id = paperId(paper.id);
     // Keep it open for the driver (the photo reader may have moved it on).
     exec(`update fleet.service_papers set status = 'sent', checking_at = null where id = ${q(id)}`);
-    await driver.getByRole('button', { name: 'See my papers' }).click();
     // L4: the list opens on the saved copy and refreshes behind it; wait for the fresh list (it has this paper).
+    const fresh = driver.waitForResponse(async (r) => /\/service-papers\/mine/.test(r.url()) && r.ok() && (await r.text()).includes(id!));
+    await driver.getByRole('button', { name: 'See my papers' }).click();
+    await fresh;
     await expect(driver.getByTestId('my-paper-row').first()).toBeVisible();
     await expect(driver.getByTestId('my-service-papers').getByText('Updating…')).toHaveCount(0);
     await driver.getByTestId('my-paper-row').first().click();

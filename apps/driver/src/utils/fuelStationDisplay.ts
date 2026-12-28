@@ -117,6 +117,9 @@ export function resolveFuelEntryStationDisplay(
   const meta = (e.metadata || {}) as Record<string, unknown>;
   const station = resolveStationForFuelEntry(entry, stations);
 
+  // Roam isn't sure which station it was. That is not the driver's to fix, so nothing is said about it.
+  if (!station && meta.verificationMethod === 'gps_not_sure') return { title: 'Fuel', subtitle: '' };
+
   if (station) {
     const title = isIndependentBrand(station.brand)
       ? String(

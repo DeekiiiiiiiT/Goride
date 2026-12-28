@@ -104,6 +104,23 @@ export const offlineStorage = {
     }));
   },
 
+  /** New contents for an item that was never tried. Once it has its send key it never changes. */
+  updateBeforeFirstSend: async (id: string, payload: OfflineAction['payload']): Promise<void> => {
+    const owner = getOfflineOwner();
+    if (!owner) return;
+    await updateOutboxItem<OfflineAction>(owner, id, (rec) =>
+      rec.item.sendKey || rec.item.lastTryAt ? {} : { item: { ...rec.item, payload } as OfflineAction },
+    );
+  },
+
+  /** Gives the item its one key and returns it as stored then: what is sent is what every retry sends. */
+  lockForSend: async (id: string, sendKey: string): Promise<OfflineAction | null> => {
+    const owner = getOfflineOwner();
+    if (!owner) return null;
+    const rec = await updateOutboxItem<OfflineAction>(owner, id, (r) => ({ item: { ...r.item, sendKey } as OfflineAction }));
+    return rec?.item ?? null;
+  },
+
   /** Everything on the list: waiting, Needs a look, and Sent rows from the last 24 hours. */
   listAll: async (): Promise<OfflineAction[]> => {
     const owner = getOfflineOwner();

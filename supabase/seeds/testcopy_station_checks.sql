@@ -3,7 +3,7 @@
 --   tc-fuel-held-1  Andre Campbell  near "TC Buds Old Harbour Road" (verified, outside its fence)  → outside_fence
 --   tc-fuel-held-2  Keisha Brown    at "TC Total Spanish Town" (pending, no brand, pin unchecked)   → pending_station
 --   tc-fuel-held-3  Devon Williams  on a road with no station within 1 km                          → no_station
--- The backfill (POST /fuel/station-check-backfill/run) turns these into held fills and open checks.
+-- They are held and have an open check, like fills that were waiting before 28 Dec (new fills are never held).
 -- Safe to run again: every row is upserted by its fixed id.
 
 INSERT INTO places.place (id, place_type, name, brand_id, lat, lng, status, pin_state, geofence_m, address, verified_at)
@@ -55,3 +55,30 @@ SELECT f.id, 'a7e50000-0000-4000-8000-000000000001', (now() AT TIME ZONE 'Americ
   )
 FROM f
 ON CONFLICT (id) DO NOTHING;
+
+DO $$
+DECLARE
+  f record;
+  v_check text;
+BEGIN
+  FOR f IN
+    SELECT * FROM (VALUES
+      ('tc-fuel-held-1', null, 'outside_fence'),
+      ('tc-fuel-held-2', 'tc-station-total', 'pending_station'),
+      ('tc-fuel-held-3', null, 'no_station')
+    ) v(ref, place, why)
+    JOIN fleet.transactions t ON t.id = v.ref
+  LOOP
+    v_check := places.open_or_join_station_check(
+      'fleet_fill', f.ref, f.organization_id::text,
+      (f.payload_json->'metadata'->'locationMetadata'->>'lat')::float8,
+      (f.payload_json->'metadata'->'locationMetadata'->>'lng')::float8,
+      (f.payload_json->'metadata'->'locationMetadata'->>'accuracy')::numeric,
+      f.place, f.why, null
+    )::text;
+    UPDATE fleet.transactions SET payload_json = jsonb_set(payload_json, '{metadata}', (payload_json->'metadata') || jsonb_build_object(
+      'stationGateHold', true, 'stationCheckId', v_check, 'gateReason', 'Roam is checking this station'))
+    WHERE id = f.ref;
+  END LOOP;
+END;
+$$;

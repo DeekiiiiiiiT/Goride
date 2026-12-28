@@ -40,7 +40,7 @@ localSql(`update ledger.driver_financial_periods set status='open', closed_at=nu
 // Both weeks reconciled, so both can be paid; 'pending' below takes that away for a moment.
 const reconciled = (week, done) => localSql(`insert into recon.week_runs (organization_id, service_line, week_key, state, main_line, desk_snapshot)
   values (${q(ORG)}, 'rideshare', ${q(week)}, 'collecting', 'rideshare', ${q(JSON.stringify({ evaluation: { steps: [{ id: 'trips_earnings', status: done ? 'complete' : 'locked' }] } }))}::jsonb)
-  on conflict (organization_id, service_line, week_key) do update set desk_snapshot = excluded.desk_snapshot`);
+  on conflict (organization_id, service_line, week_key) do update set state = excluded.state, desk_snapshot = excluded.desk_snapshot`);
 reconciled(WEEK, true);
 reconciled(NEXT, true);
 const setup = localSql(`select json_agg(json_build_array(driver_id, period_anchor, settlement_amount) order by driver_id, period_anchor) from ledger.driver_financial_periods where organization_id=${q(ORG)} and closed_at is null`);

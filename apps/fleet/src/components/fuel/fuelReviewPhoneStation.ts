@@ -1,10 +1,10 @@
 /**
  * Review Queue: what the driver's phone already recorded for a fuel fill.
  *
- * The driver app saves "Where did you fuel?" from GPS as metadata.driverClaim
- * (+ nearbyStationChip). On Approve the server links that station
- * (fuel_driver_claim_station.ts), so the office must not be asked to pick one.
+ * Older driver apps named the station themselves (metadata.driverClaim, nearbyStationChip). Roam's
+ * server decides now, so that name is not shown on a fill Roam isn't sure about.
  */
+import { STATION_NOT_KNOWN, stationNotKnown } from '../../utils/stationNotKnown';
 
 type TxLike = {
   category?: string | null;
@@ -20,6 +20,7 @@ function text(v: unknown): string {
 
 /** The station the phone recorded at the pump, or null when the phone sent none. */
 export function phoneStationOf(tx: TxLike): PhoneStation | null {
+  if (stationNotKnown(tx)) return null;
   const m = (tx.metadata || {}) as Record<string, unknown>;
   const claim = (m.driverClaim && typeof m.driverClaim === 'object' ? m.driverClaim : null) as
     | Record<string, unknown>
@@ -50,8 +51,9 @@ export function isDriverPhoneFill(tx: TxLike): boolean {
   return text(m.captureId) !== '' || m.photoFirst === true || text(m.entrySource) === 'driver-portal';
 }
 
-/** Words for a fill with no known station: Roam still has to check it, or already found none. */
+/** Words for a fill with no known station: Roam still has to look, isn't sure, or found none. */
 export function noStationWords(tx: TxLike): string {
+  if (stationNotKnown(tx)) return STATION_NOT_KNOWN;
   const check = (tx.metadata || {}).stationCheck as { resolution?: unknown } | null | undefined;
   return check?.resolution === 'not_a_station' ? 'Roam found no station here' : 'Roam will check it';
 }

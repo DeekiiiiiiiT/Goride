@@ -9,7 +9,7 @@
  * Checks:
  *  1. Total and litres were both read from the pump photo (nothing typed).
  *  2. The odometer was read from its photo.
- *  3. The driver was at a verified station and did not say they had left it.
+ *  3. Roam is sure which station it was (fuel_station_check.ts).
  *  4. The price per litre is within PRICE_BAND of this car's usual price (median of its recent
  *     fills; at least MIN_PRICE_HISTORY of them).
  *  5. The odometer is higher than the car's last fill, by no more than MAX_KM_SINCE_LAST.
@@ -21,8 +21,8 @@
  * fuel money still posts only at Finalize.
  */
 import { approveRefusal } from "./fuel_review_guards.ts";
-import { resolveDriverClaimStation, type VerifiedClaimStation } from "./fuel_driver_claim_station.ts";
-import { NOT_A_STATION_PROBLEM, STATION_PROBLEM, type StationDecision } from "./fuel_station_check.ts";
+import { linkTransactionToVerifiedStation, type VerifiedClaimStation } from "./fuel_driver_claim_station.ts";
+import { leaveStationBlank, NOT_A_STATION_PROBLEM, type StationDecision, UNSURE_PROBLEM } from "./fuel_station_check.ts";
 
 type Rec = Record<string, unknown>;
 
@@ -210,7 +210,7 @@ export function cleanFillProblems(tx: Rec, ctx: CleanCheckContext): string[] {
   }
 
   // 3. verified station
-  if (!ctx.stationVerified) problems.push("Not at a verified station");
+  if (!ctx.stationVerified) problems.push(UNSURE_PROBLEM);
 
   // 4. price per litre in line with the car's usual price
   const prices = ctx.recentFills
@@ -244,7 +244,6 @@ export function cleanFillProblems(tx: Rec, ctx: CleanCheckContext): string[] {
 }
 
 export interface AutoApproveDeps {
-  getStation: (stationId: string) => Promise<Rec | null | undefined>;
   loadRecentFills: (orgId: string, vehicleId: string, fromDate: string, toDate: string) => Promise<RecentFill[]>;
   tankCapacity: (vehicleId: string) => Promise<number | null>;
   claim: (id: string) => Promise<string | null>;
@@ -255,13 +254,8 @@ export interface AutoApproveDeps {
    * "blocked" = can't post (no car / no station link); "lost" = someone else decided it first.
    */
   approve: (tx: Rec, station?: VerifiedClaimStation | null, method?: string) => Promise<"approved" | "blocked" | "lost">;
-  /**
-   * Dominion Fuel revamp S1: Roam decides the station (fuel_station_check.ts). When given, a fill
-   * whose station is not verified is held for a Station check instead of waiting in the queue.
-   */
-  decideStation?: (tx: Rec) => Promise<StationDecision>;
-  /** Opens or joins the Station check; returns the hold metadata to save on the fill. */
-  holdForCheck?: (tx: Rec, d: Extract<StationDecision, { kind: "hold" }>, nowIso: string) => Promise<Rec>;
+  /** Roam decides the station (fuel_station_check.ts). Not sure = the fill waits, with no station on it. */
+  decideStation: (tx: Rec) => Promise<StationDecision>;
   load: (id: string) => Promise<Rec | null>;
   save: (tx: Rec) => Promise<void>;
   now: () => Date;
@@ -286,14 +280,7 @@ export async function tryAutoApproveCleanFill(fill: Rec, deps: AutoApproveDeps):
   const vehicleId = str(fill.vehicleId);
   const nowIso = deps.now().toISOString();
 
-  const decision: StationDecision = deps.decideStation
-    ? await deps.decideStation(fill)
-    : await resolveDriverClaimStation(fill, { getStation: deps.getStation, organizationId: orgId || null }).then(
-      (claim): StationDecision =>
-        claim.station
-          ? { kind: "verified", station: claim.station, method: "driver_gps_claim" }
-          : { kind: "hold", why: "no_station", placeId: null, lat: null, lng: null, accuracyM: null },
-    );
+  const decision = await deps.decideStation(fill);
   const station = decision.kind === "verified" ? decision.station : null;
   const date = str(fill.date).slice(0, 10) || nowIso.slice(0, 10);
   const recentFills = vehicleId && orgId
@@ -301,9 +288,7 @@ export async function tryAutoApproveCleanFill(fill: Rec, deps: AutoApproveDeps):
     : [];
   const tankCapacity = vehicleId ? await deps.tankCapacity(vehicleId) : null;
   const problems = cleanFillProblems(fill, { stationVerified: !!station, recentFills, tankCapacity }).map((p) =>
-    p === "Not at a verified station" && deps.decideStation
-      ? decision.kind === "not_a_station" ? NOT_A_STATION_PROBLEM : STATION_PROBLEM
-      : p
+    p === UNSURE_PROBLEM && decision.kind === "not_a_station" ? NOT_A_STATION_PROBLEM : p
   );
   if (!vehicleId) problems.push("No car on the fill");
   // A photo reading lower than the last fill (or far past it) is a misread: send it to the
@@ -311,25 +296,23 @@ export async function tryAutoApproveCleanFill(fill: Rec, deps: AutoApproveDeps):
   const odoFlag = odometerOutOfLine(fill, recentFills);
 
   /** Write why it waited — only onto the stored fill, and only while it is still undecided. */
-  const keep = async (reasons: string[], extra: Rec = {}) => {
+  const keep = async (reasons: string[]) => {
     const current = await deps.load(id);
     if (!current || str(current.status).toLowerCase() !== "pending" || current.reviewClaim) return "skipped" as const;
     const sameReading = pos(current.odometer) === pos(fill.odometer);
+    if (decision.kind === "blank") leaveStationBlank(current, decision, nowIso);
+    // It waits for another reason: the company still sees which station it was.
+    if (decision.kind === "verified") linkTransactionToVerifiedStation(current, decision.station, { method: decision.method });
     await deps.save({
       ...current,
       metadata: {
         ...meta(current),
         autoApproveCheck: { at: nowIso, passed: false, problems: reasons },
         ...(odoFlag.reason && sameReading ? odometerCheckMeta(odoFlag.reason, odoFlag.last) : {}),
-        ...extra,
       },
     });
     return "kept" as const;
   };
-  // Rule 1: the station is Roam's to check. Hold the fill (no Approve) and put it in a Station check.
-  if (decision.kind === "hold" && deps.decideStation && deps.holdForCheck) {
-    return keep(problems, await deps.holdForCheck(fill, decision, nowIso));
-  }
   if (problems.length) return keep(problems);
 
   const token = await deps.claim(id);

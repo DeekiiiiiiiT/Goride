@@ -49,6 +49,7 @@ import { serviceLineSourceLabel } from '../../../utils/fuelServiceLineFilter';
 import { resolveFuelEntrySource } from '../../../utils/fuelEntrySource';
 import { classifyFuelLogEdit } from '../../../utils/fuelLogEditGate';
 import { resolveFuelEntryStationDisplay } from '../../../utils/jaaStationDisplay';
+import { stationNotKnown } from '../../../utils/stationNotKnown';
 import {
   entrySourceLabel,
   formatFuelEntryTime,
@@ -603,16 +604,7 @@ export function FuelTransactionsTable({
                                   Distance: {String(entry.metadata.matchDistance)} m
                                 </p>
                               )}
-                              {entry.metadata?.driverClaim != null && (
-                                <p className="text-[11px]">
-                                  Driver claim:{' '}
-                                  {String(
-                                    (entry.metadata.driverClaim as { stationName?: string }).stationName ||
-                                      (entry.metadata.driverClaim as { stationId?: string }).stationId ||
-                                      'yes',
-                                  )}
-                                </p>
-                              )}
+
                               {Array.isArray(entry.metadata?.nearMissCandidates) &&
                                 entry.metadata.nearMissCandidates.length > 0 && (
                                   <p className="text-[11px]">
@@ -637,7 +629,7 @@ export function FuelTransactionsTable({
                             Choose station
                           </button>
                         ) : null}
-                        {pickStation !== 'choose' && (locationStatus === 'unknown' || !locationStatus) && (
+                        {pickStation !== 'choose' && (locationStatus === 'unknown' || !locationStatus) && !stationNotKnown(entry) && (
                           <Tooltip>
                             <TooltipTrigger asChild>
                               <div className="flex animate-pulse items-center gap-1.5 rounded border border-amber-100 bg-amber-50 px-1.5 py-0.5 text-amber-600">

@@ -75,6 +75,7 @@ export { AREA_ICON, PIN_ICON, WORK_ICON, iconFor, typeTint } from './places/look
 export { loadPlace, loadTaxonomy as loadPlaceLists, savePlace } from './places/register/registerApi';
 export { countryFor } from './places/register/registerFormat';
 export { PinMap, type Pin } from './places/register/PinMap';
+export { PlaceFinder } from './places/register/PlaceFinder';
 export { streetViewUrl } from './utils/streetView';
 export { PinPicker, type At, type Desk } from './places/register/PinPicker';
 export { Popup } from './places/look/Popup';
