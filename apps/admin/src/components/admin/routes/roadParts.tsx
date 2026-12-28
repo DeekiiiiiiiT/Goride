@@ -6,7 +6,7 @@ import { useRoadQuery, words, type State, type Taxi, type Town } from "./roadApi
 import { isBus, STATE } from "./roadFormat";
 
 export type Go = (next: Record<string, string>) => void;
-export const TAXI = { icon: "taxi", colour: "#fef3c7" }, BUS = { icon: "minibus", colour: "#dbe6ff" }, STAND = { icon: "bus-stop", colour: "#dcf5e7" };
+export const TAXI = { icon: "taxi", colour: "#fef3c7" }, BUS = { icon: "minibus", colour: "#dbe6ff" }, STAND = { icon: "bus-stop", colour: "#dcf5e7" }, CENTRE = { icon: "bus", colour: "#dbe6ff" };
 export const kindLook = (type: string, taxis?: Taxi[]) => (isBus(type, taxis) ? BUS : TAXI);
 
 export const Line = ({ bus, tall }: { bus?: boolean; tall?: boolean }) => <span className={`pr-line${tall ? " pr-tall" : ""}`} data-bus={bus || undefined} aria-hidden="true" />;

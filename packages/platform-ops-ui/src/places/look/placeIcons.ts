@@ -43,6 +43,7 @@ const PLACE_TYPES: Record<string, string> = {
   hardware_store: "toolbox",
   police_station: "police-car",
   bus_terminal: "bus",
+  transport_centre: "bus",
   mechanic_garage: "wrench",
   pharmacy: "pill",
   parts_store: "nut-and-bolt",
@@ -155,7 +156,7 @@ const TYPE_GROUP: Record<string, string> = {
   fast_food: "food_drink", supermarket: "retail", hardware_store: "retail", pharmacy: "retail",
   hospital: "services", police_station: "services",
   taxi_stand: "travel_nature", bus_stop: "travel_nature", parking: "travel_nature", restaurant: "food_drink", atm: "services", shop: "retail", other_place: "services",
-  beach: "travel_nature", hotel: "travel_nature", bus_terminal: "travel_nature", toll_plaza: "travel_nature",
+  beach: "travel_nature", hotel: "travel_nature", bus_terminal: "travel_nature", transport_centre: "travel_nature", toll_plaza: "travel_nature",
 };
 const tints = new Map<string, string>();
 export const typeTint = (slug: string): string | undefined => tints.get(slug) || GROUP_TINT[TYPE_GROUP[slug] || ""];

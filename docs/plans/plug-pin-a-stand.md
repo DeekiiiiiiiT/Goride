@@ -6,7 +6,7 @@ Owner's go-ahead: 26 Dec 2026. Second opinion: [plug-taxi-stands-second-opinion.
 Dominion → Places and Maps → Routes → **Pin a stand**. Staff stand where the taxis wait, and save the pin, two photos, the landmark, the taxi park, the hours, and each place the taxis go with its kind and fare. Everything is kept on the phone until it is sent.
 
 ## Rules
-1. **One waiting spot is one stand.** The taxi park is a line on it ("In Spanish Town Taxi Park"), not a second layer.
+1. **One waiting spot is one stand.** Since 28 Dec the whole place they are in is pinned first, and its stands go inside it: [plug-transport-centres.md](plug-transport-centres.md).
 2. **Distance never decides that two stands are the same.** Another stand within 50 m is shown, and staff say **Same stand** or **Different stand**. Fuel stations keep their own rule. A pin sent from Roam Plug never joins a stand by itself.
 3. **Joining two stands moves the routes**, and the photo, landmark, park and hours the kept one doesn't have.
 4. **Approving a stand sent from Roam Plug keeps its photo and note** as the stand's photo and "How to find it".

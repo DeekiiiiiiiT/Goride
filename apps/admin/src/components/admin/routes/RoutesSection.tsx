@@ -13,6 +13,7 @@ import { RoutesList } from "./RoutesList";
 import { RoutePage } from "./RoutePage";
 import { StandPage } from "./StandPage";
 import { PinStand } from "./PinStand";
+import { CentrePage } from "./CentrePage";
 import { loadPins, saidIt, sendPins, usePins } from "./pins";
 import { UploadRoutes } from "./UploadRoutes";
 import { Authority } from "./Authority";
@@ -38,10 +39,10 @@ export function RoutesSection({ role }: { role: string | null | undefined }) {
   useEffect(() => { window.scrollTo(0, 0); }, [filters.view, filters.id, filters.stand, filters.view === "pin" ? filters.p : ""]);
   const open = useCallback((next: Record<string, string>) => leave(() => { inside.current += 1; go({ ...EMPTY, ...next }, true); }), [go]);
   const change = useCallback((next: Record<string, string>) => go({ p: "1", ...next }), [go]);
-  const back = useCallback(() => { if (inside.current > 0) window.history.back(); else go({ ...EMPTY, view: filters.view === "route" ? "list" : filters.view === "busstops" || filters.view === "buslist" || filters.view === "buschanges" ? "buses" : filters.view === "bus" ? "buslist" : filters.view === "pin" && filters.id ? "pin" : "" }); }, [filters.view, go]);
+  const back = useCallback(() => { if (inside.current > 0) window.history.back(); else go({ ...EMPTY, view: filters.view === "route" ? "list" : filters.view === "busstops" || filters.view === "buslist" || filters.view === "buschanges" ? "buses" : filters.view === "bus" ? "buslist" : (filters.view === "pin" && filters.id) || filters.view === "centre" ? "pin" : "" }); }, [filters.view, go]);
   const fresh = useCallback(async () => { await client.invalidateQueries({ queryKey: ["road"] }); }, [client]);
   const quiet = useCallback(() => setNote(""), []);
-  const { pins, last } = usePins(), waiting = pins?.some((p) => p.state === "waiting") ?? false;
+  const { pins, centres, last } = usePins(), waiting = Boolean(pins) && (pins!.some((p) => p.state === "waiting") || centres.some((c) => !c.why));
   useEffect(() => { void loadPins(); }, []);
   useEffect(() => { if (last) { setNote(last); saidIt(); } }, [last]);
   // Stands kept on this phone go by themselves: when the signal is back, and every half minute while one waits.
@@ -62,6 +63,7 @@ export function RoutesSection({ role }: { role: string | null | undefined }) {
             case "route": return <RoutePage key={filters.id} {...page} countries={all.countries!} />;
             case "stand": return <StandPage key={filters.stand} {...page} />;
             case "pin": return <PinStand {...page} />;
+            case "centre": return <CentrePage key={filters.id} {...page} />;
             case "upload": return <UploadRoutes {...page} />;
             case "authority": return <Authority {...page} />;
             case "buses": return <Buses {...page} />;

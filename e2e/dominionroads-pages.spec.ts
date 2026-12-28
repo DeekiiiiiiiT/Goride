@@ -142,7 +142,7 @@ test.describe("an analyst", () => {
     await go(page);
     await expect(page.getByText("View only")).toBeVisible();
     await expect(page.getByRole("button", { name: "Add a route" })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Pin a stand" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Taxi stands" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Upload a file" })).toHaveCount(0);
     await go(page, "&view=pin");
     await expect(page.getByText("Your role can't pin stands")).toBeVisible();

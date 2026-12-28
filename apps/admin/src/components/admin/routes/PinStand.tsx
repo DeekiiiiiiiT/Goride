@@ -1,73 +1,52 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Camera, Check, ChevronRight, LocateFixed, LoaderCircle, Pencil, Plus, Search, Trash2, WifiOff, X } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
+import { Camera, Check, ChevronRight, LocateFixed, LoaderCircle, MapPin, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { PinMap, PlaceFinder, PlaceIcon, Popup, WORK_ICON } from "@roam/platform-ops-ui";
-import { road, words, type Country, type Town } from "./roadApi";
-import { Btn, Confirm, Empty, fareOf, Foot, Head, KindTiles, Loading, MoneyBox, STAND } from "./roadParts";
+import { words, type Country, type Town } from "./roadApi";
+import { Btn, CENTRE, Empty, fareOf, Foot, Head, KindTiles, Loading, MoneyBox, Shown, STAND } from "./roadParts";
 import { kindName, money } from "./roadFormat";
 import { HoursField } from "./HoursField";
-import { smallPhoto, standPhotoUrl } from "./standPhoto";
-import { dropPin, keepKit, keptKit, newPin, remember, savePin, sendPins, usePins, type Goes, type Kit, type Pin } from "./pins";
+import { smallPhoto } from "./standPhoto";
+import { CentreForm } from "./CentreForm";
+import { DeletePin, metres, PhoneStands, plain, SavedStands, standsWord, taxisTo, useKit, useSpot, Waiting } from "./standParts";
+import { newPin, remember, savePin, sendPins, usePins, type Goes, type Kit, type Pin } from "./pins";
 import type { Page } from "./RoutesSection";
 
-const plain = (name: string) => name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, "and").replace(/\bst\b\.?/g, "saint").replace(/\bmt\b\.?/g, "mount").replace(/[^a-z0-9]/g, "");
-const metres = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => Math.hypot((a.lat - b.lat) * 111_320, (a.lng - b.lng) * 111_320 * Math.cos((a.lat * Math.PI) / 180));
-const STEPS = ["Where it is", "The stand", "Where they go"];
-const SAYS = { draft: ["Not finished", ""], waiting: ["Waiting to send", "pm-chip-wait"], asked: ["Same stand?", "pm-chip-wait"], refused: ["Needs a look", "pm-chip-wait"], sent: ["Saved", "pm-chip-used"] } as const;
+const STEPS = ["Where it is", "Where they go", "The stand"];
 
-/** The towns and routes, kept on the phone for when there is no signal. */
-function useKit(country: string) {
-  return useQuery({
-    queryKey: ["road", "kit", country], networkMode: "always", retry: 0, staleTime: 5 * 60_000,
-    queryFn: async () => {
-      try { const { kit } = await road<{ kit: Kit }>(`/stand-kit?country=${country}`); void keepKit(country, kit); return kit; }
-      catch (err) { const kept = await keptKit(country); if (kept) return kept; throw err; }
-    },
-  });
-}
-
+/** The transport centres first; each one has its taxi stands inside it. A stand on the roadside stands alone. */
 export function PinStand(page: Page) {
-  const { f, back, open, change, country, fresh, say } = page, { pins, sending, full, stuck } = usePins(), kit = useKit(country.code);
-  const [asking, setAsking] = useState(""), [deleting, setDeleting] = useState("");
-  const pin = pins?.find((p) => p.key === f.id && p.state !== "sent"), asked = pins?.find((p) => p.key === asking && p.state === "asked"), gone = pins?.find((p) => p.key === deleting);
-  // Back to the list when the stand in the address was sent or deleted.
-  const lost = Boolean(pins && f.id && !pin);
-  useEffect(() => { if (lost) change({ view: "pin", id: "", p: "1" }); }, [lost, change]);
-  if (!page.canEdit) return <><Head title="Pin a stand" back={back} /><Empty title="Your role can't pin stands" icon={WORK_ICON.noMatch} /></>;
-  if (!pins || lost) return <><Head title="Pin a stand" back={back} /><Loading rows={3} /></>;
-  const start = () => { const next = newPin(country.code); savePin(next); open({ view: "pin", id: next.key }); };
-  const ask = deleting && gone ? <Confirm title={`Delete ${gone.name.trim() || "this stand"}?`} text="It was never sent, so it can't be brought back." yes="Delete" stop onClose={() => setDeleting("")} run={async () => { dropPin(gone.key); say("Deleted"); }} /> : null;
+  const { f, back, open, change, country, fresh } = page, { pins, sending, centres } = usePins(), kit = useKit(country.code);
+  const [adding, setAdding] = useState(false), [deleting, setDeleting] = useState("");
+  const all = pins?.find((p) => p.key === f.id), pin = all?.state === "sent" ? undefined : all, where = useRef<string | undefined>(undefined);
+  if (pin) where.current = pin.centre?.key;
+  // Back to its centre, or the list, when the stand in the address was sent or deleted.
+  const lost = Boolean(pins && f.id && !pin), home = all?.centre?.key ?? where.current;
+  useEffect(() => { if (lost) change(home ? { view: "centre", id: home, p: "1" } : { view: "pin", id: "", p: "1" }); }, [lost, home, change]);
+  if (!page.canEdit) return <><Head title="Taxi stands" back={back} /><Empty title="Your role can't pin stands" icon={WORK_ICON.noMatch} /></>;
+  if (!pins || lost) return <><Head title="Taxi stands" back={back} /><Loading rows={3} /></>;
   // On its way: what is changed now would be lost.
   if (pin && sending === pin.key) return <><Head title={pin.name.trim()} back={back} /><p className="pm-quiet" role="status">Sending…</p><Loading rows={3} /></>;
-  if (pin) return <><Steps key={pin.key} {...page} pin={pin} kit={kit.data} kitFailed={kit.isError} onDelete={() => setDeleting(pin.key)} />{ask}</>;
-  const mine = pins.filter((p) => p.country === country.code), waiting = mine.filter((p) => p.state === "waiting").length, button = <Btn kind="main" icon={<Plus size={18} aria-hidden="true" />} onClick={start}>New stand</Btn>;
+  if (pin) return <><Steps key={pin.key} {...page} pin={pin} kit={kit.data} kitFailed={kit.isError} onDelete={() => setDeleting(pin.key)} />{deleting ? <DeletePin pin={pin} say={page.say} onClose={() => setDeleting("")} /> : null}</>;
+  const mine = pins.filter((p) => p.country === country.code), known = kit.data?.centres || [], fresher = centres.filter((c) => c.country === country.code && !known.some((k) => k.key === c.key)), roadside = kit.data?.roadside || [];
+  const rows = [...fresher.map((c) => ({ key: c.key, name: c.name, town: c.town.name, stands: 0, note: c.why ? "Needs a look" : "Waiting to send" })), ...known.map((c) => ({ key: c.key, name: c.name, town: c.town.name, stands: c.stands.length, note: "" }))]
+    .map((c) => ({ ...c, todo: mine.filter((p) => p.centre?.key === c.key && p.state !== "sent").length }));
+  // A stand whose centre isn't on this phone any more is still here to finish or delete.
+  const loose = mine.filter((p) => !p.centre || !rows.some((c) => c.key === p.centre!.key));
+  const start = () => { const next = newPin(country.code, null); savePin(next); open({ view: "pin", id: next.key }); };
+  const add = <Btn kind="main" icon={<Plus size={18} aria-hidden="true" />} onClick={() => setAdding(true)}>New transport centre</Btn>, road1 = <Btn icon={<MapPin size={18} aria-hidden="true" />} onClick={start}>Roadside stand</Btn>;
+  const nothing = !rows.length && !loose.length && !roadside.length;
   return (
     <>
-      <Head title="Pin a stand" back={() => open({})} side={<span className="pm-notphone">{button}</span>} />
-      {full ? <p className="pm-warn" role="alert"><span>This phone can't keep stands. Stay on this page until each one is saved</span></p> : null}
-      {waiting && !sending ? <div className="pm-warn" role="status"><WifiOff size={18} aria-hidden="true" /><span>{stuck || `${waiting} waiting for signal. Keep Dominion open`}</span><Btn onClick={() => void sendPins(fresh)}>Send now</Btn></div> : null}
-      {mine.length ? <ul className="pm-panel pr-list" aria-label="Stands on this phone">{mine.map((p) => <li key={p.key}><button type="button" disabled={sending === p.key} onClick={() => (p.state === "sent" ? open({ view: "stand", stand: p.stand! }) : p.state === "asked" ? setAsking(p.key) : open({ view: "pin", id: p.key, p: p.state === "draft" ? "1" : "3" }))}>
-        {p.photos[0] ? <img className="pr-thumb" src={p.photos[0]} alt="" /> : <PlaceIcon name={STAND.icon} colour={STAND.colour} />}
-        <span className="pr-names"><strong><span>{p.name.trim() || "New stand"}</span></strong><small>{[p.town?.name, p.goes.length ? `${p.goes.length} ${p.goes.length === 1 ? "place" : "places"}` : ""].filter(Boolean).join(" · ")}</small>{p.state === "refused" ? <small className="pr-why">{p.why}</small> : null}</span>
-        <span className={`pm-chip ${SAYS[p.state][1]}`}>{sending === p.key ? <><LoaderCircle size={14} className="pm-turn" aria-hidden="true" />Sending</> : SAYS[p.state][0]}</span></button></li>)}</ul>
-        : <Empty title="Stand where the taxis wait" text="Then start a new stand" icon={STAND.icon} />}
-      <Foot>{button}</Foot>
-      {asked ? <SameStand pin={asked} onEdit={() => { setAsking(""); open({ view: "pin", id: asked.key, p: "1" }); }} onClose={() => setAsking("")} answer={(next) => { savePin({ ...asked, ...next, state: "waiting", near: undefined }); setAsking(""); void sendPins(fresh); }} /> : null}
-      {ask}
+      <Head title="Taxi stands" back={() => open({})} side={<span className="pm-notphone pr-footpair">{road1}{add}</span>} />
+      <Waiting fresh={fresh} />
+      {nothing ? !kit.data && !kit.isError ? <Loading rows={3} /> : !kit.data ? <Shown query={kit}>{null}</Shown> : <Empty title="Start with the transport centre" text="The whole place where taxis and buses park. Then add each taxi stand inside it" icon={CENTRE.icon} /> : null}
+      {rows.length ? <section className="pr-part" aria-labelledby="pr-centres"><h2 id="pr-centres">Transport centres</h2><ul className="pm-panel pr-list" aria-label="Transport centres">{rows.map((c) => <li key={c.key}><button type="button" onClick={() => open({ view: "centre", id: c.key })}>
+        <PlaceIcon name={CENTRE.icon} colour={CENTRE.colour} /><span className="pr-names"><strong><span>{c.name}</span></strong><small>{[c.town, standsWord(c.stands), c.todo ? `${c.todo} not finished` : ""].filter(Boolean).join(" · ")}</small></span>
+        {c.note ? <span className="pm-chip pm-chip-wait">{c.note}</span> : null}<ChevronRight size={20} aria-hidden="true" /></button></li>)}</ul></section> : null}
+      {loose.length || roadside.length ? <section className="pr-part" aria-labelledby="pr-roadside"><h2 id="pr-roadside">Roadside stands</h2><PhoneStands {...page} pins={loose} />{roadside.some((s) => !loose.some((p) => p.stand === s.id)) ? <SavedStands stands={roadside.filter((s) => !loose.some((p) => p.stand === s.id))} open={open} /> : null}</section> : null}
+      <Foot>{road1}{add}</Foot>
+      {adding ? <CentreForm country={country} kit={kit.data} onClose={() => setAdding(false)} onSaved={(key) => { setAdding(false); open({ view: "centre", id: key }); }} {...{ fresh, say: page.say }} /> : null}
     </>
-  );
-}
-
-/** Another stand within 50 m. Only the person standing there knows. */
-function SameStand({ pin, answer, onEdit, onClose }: { pin: Pin; answer: (next: Partial<Pin>) => void; onEdit: () => void; onClose: () => void }) {
-  return (
-    <Popup title="Is it the same stand?" full width={560} onClose={onClose} footer={<><Btn onClick={onEdit}>Change it</Btn><Btn kind="main" onClick={() => answer({ different: [...new Set([...pin.different, ...pin.near!.map((n) => n.id)])], into: undefined })}>It's a different stand</Btn></>}>
-      <p>You pinned <strong>{pin.name.trim()}</strong>. {pin.near!.length === 1 ? "This one is" : "These are"} close by:</p>
-      <ul className="pr-near" aria-label="Stands close by">{pin.near!.map((n) => <li key={n.id}>
-        {n.photo ? <img src={standPhotoUrl(n.photo)} alt={`The stand at ${n.name}`} onError={(e) => { e.currentTarget.style.display = "none"; }} /> : <PlaceIcon name={STAND.icon} colour={STAND.colour} />}
-        <span className="pm-itemtext"><strong>{n.name}</strong><small>{[n.how, n.park ? `In ${n.park}` : null, `${n.metres} m away`].filter(Boolean).join(" · ")}</small></span>
-        <Btn aria-label={`Same stand as ${n.name}`} onClick={() => answer({ into: n.id })}>Same stand</Btn></li>)}</ul>
-    </Popup>
   );
 }
 
@@ -75,45 +54,49 @@ function Steps({ pin, kit, kitFailed, country, open, back, f, fresh, say, onDele
   const step = Math.min(3, Math.max(1, Number(f.p) || 1)), [found, setFound] = useState({ on: false, goes: 0, hand: 0 }), [error, setError] = useState(""), [busy, setBusy] = useState(false), [towns, setTowns] = useState<"in" | "to" | null>(null), [going, setGoing] = useState<Goes | null>(null);
   const now = useRef(pin); now.current = pin;
   const set = (next: Partial<Pin>) => { setError(""); savePin({ ...now.current, ...next, state: "draft", why: undefined, near: undefined, edited: now.current.tried }); };
-  const gps = useSpot(!pin.at, (at, accuracy) => set({ at, accuracy, different: [], into: undefined }));
-  const missing = (upTo: number) => (!pin.at ? [1, "Put the pin on the map"] : !pin.town ? [1, "Choose the town"] : upTo > 1 && pin.name.trim().length < 3 ? [2, "Give the stand a name"] : upTo > 1 && pin.hours.mode === "some" && (!pin.hours.days.length || !pin.hours.from || !pin.hours.to || pin.hours.from === pin.hours.to) ? [2, "Choose the days and two different times"] : null) as [number, string] | null;
-  const go = (n: number) => { const bad = missing(n - 1); if (bad) { if (bad[0] !== step) open({ view: "pin", id: pin.key, p: String(bad[0]) }); setError(bad[1]); return; } setError(""); gps.stop(); open({ view: "pin", id: pin.key, p: String(n) }); };
+  const gps = useSpot(!pin.at && !pin.centre, (at, accuracy) => set({ at, accuracy, different: [], into: undefined }));
+  const missing = (upTo: number) => (!pin.at ? [1, "Put the pin on the map"] : !pin.town ? [1, "Choose the town"] : upTo > 2 && pin.goes.length < 2 && pin.name.trim().length < 3 ? [3, "Give the stand a name"] : upTo > 2 && pin.hours.mode === "some" && (!pin.hours.days.length || !pin.hours.from || !pin.hours.to || pin.hours.from === pin.hours.to) ? [3, "Choose the days and two different times"] : null) as [number, string] | null;
+  const go = (n: number) => { const bad = missing(n - 1); if (bad) { if (bad[0] !== step) open({ view: "pin", id: pin.key, p: String(bad[0]) }); setError(bad[1]); return; } setError(""); gps.stop(); if (n === 3 && pin.goes.length === 1 && nameOf(pin, 0) !== pin.name.trim()) set({ name: nameOf(pin, 0) }); open({ view: "pin", id: pin.key, p: String(n) }); };
   const save = () => {
     const bad = missing(3);
     if (bad) { if (bad[0] !== step) open({ view: "pin", id: pin.key, p: String(bad[0]) }); setError(bad[1]); return; }
-    remember(pin); savePin({ ...pin, state: "waiting" });
+    if (!pin.centre) remember(pin.country, pin.town);
+    for (const one of apart(pin)) savePin({ ...one, state: "waiting" });
     if (!navigator.onLine) say("Kept on this phone. It sends itself when there's signal");
-    void sendPins(fresh); open({ view: "pin" });
+    void sendPins(fresh); open(pin.centre ? { view: "centre", id: pin.centre.key } : { view: "pin" });
   };
   const add = async (file: File, n: number) => {
     setBusy(true); setError("");
     try { const photo = await smallPhoto(file), photos = [...now.current.photos]; photos[n] = photo; set({ photos: photos.filter(Boolean) }); } catch (err) { setError(words(err)); }
     setBusy(false);
   };
-  const button = step < 3 ? <Btn kind="main" onClick={() => go(step + 1)}>Next</Btn> : <Btn kind="main" onClick={save}>Save stand</Btn>;
+  // The other stands already here, so this one goes in the right spot.
+  const others = !pin.centre ? [] : (kit?.centres?.find((x) => x.key === pin.centre!.key)?.stands || []).map((s) => ({ lat: s.lat, lng: s.lng, icon: STAND.icon, main: false }));
+  const button = step < 3 ? <Btn kind="main" onClick={() => go(step + 1)}>Next</Btn> : <Btn kind="main" onClick={save}>{pin.goes.length > 1 ? `Save ${pin.goes.length} stands` : "Save stand"}</Btn>;
   return (
     <>
       <Head title={STEPS[step - 1]} back={back} chips={<span className="pm-chip">{step} of 3</span>} side={<><button type="button" className="pm-iconbtn pm-round" aria-label="Delete this stand" onClick={onDelete}><Trash2 size={20} /></button><span className="pm-notphone">{button}</span></>} />
+      {pin.centre ? <p className="pm-quiet pr-in">In <strong>{pin.centre.name}</strong></p> : null}
       {error ? <p className="pm-error" role="alert">{error}</p> : null}
       <div className="pr-pin">
         {step === 1 ? <section className="pm-panel pm-block" aria-label={STEPS[0]}>
-          <PlaceFinder country={country} near={pin.at ?? pin.town} hand={found.hand} onPick={(at) => { gps.stop(); setFound((was) => ({ ...was, on: true, goes: was.goes + 1 })); set({ at, accuracy: null, different: [], into: undefined }); }} />
-          <PinMap google goes={found.goes} height={380} radius={pin.accuracy ?? undefined} pins={pin.at ? [{ ...pin.at, icon: STAND.icon }] : []} onPick={(lat, lng) => { gps.stop(); setFound((was) => ({ ...was, on: false, hand: was.hand + 1 })); set({ at: { lat, lng }, accuracy: null, different: [], into: undefined }); }}
+          <PlaceFinder country={country} near={pin.at ?? pin.centre ?? pin.town} hand={found.hand} onPick={(at) => { gps.stop(); setFound((was) => ({ ...was, on: true, goes: was.goes + 1 })); set({ at, accuracy: null, different: [], into: undefined }); }} />
+          <PinMap google goes={found.goes} height={380} link={false} start={!pin.at && pin.centre ? pin.centre : undefined} radius={pin.at ? pin.accuracy ?? undefined : undefined} pins={[...(pin.at ? [{ ...pin.at, icon: STAND.icon }] : []), ...others]} onPick={(lat, lng) => { gps.stop(); setFound((was) => ({ ...was, on: false, hand: was.hand + 1 })); set({ at: { lat, lng }, accuracy: null, different: [], into: undefined }); }}
             label={gps.on ? "Finding you…" : !pin.at ? "Tap the map where the taxis wait" : pin.accuracy ? `Good to ${Math.round(pin.accuracy)} m` : found.on ? "Now tap where the taxis wait" : "Pin placed by hand"} />
           <Btn icon={gps.on ? <LoaderCircle size={18} className="pm-turn" aria-hidden="true" /> : <LocateFixed size={18} aria-hidden="true" />} onClick={() => { setFound((was) => ({ ...was, on: false, hand: was.hand + 1 })); gps.start(); }}>I'm at the stand</Btn>
           {gps.error ? <p className="pm-warn" role="alert"><span>{gps.error}</span></p> : pin.accuracy && pin.accuracy > 25 && !gps.on ? <p className="pm-warn" role="status"><span>Your location is weak here. Move the pin if it's off</span></p> : null}
-          <button type="button" className="pr-town pr-open1" onClick={() => setTowns("in")}><small>Town it leaves from</small><strong data-none={!pin.town || undefined}>{pin.town?.name ?? "Choose a town"}</strong><ChevronRight size={20} aria-hidden="true" /></button>
+          {pin.centre ? null : <button type="button" className="pr-town pr-open1" onClick={() => setTowns("in")}><small>Town it leaves from</small><strong data-none={!pin.town || undefined}>{pin.town?.name ?? "Choose a town"}</strong><ChevronRight size={20} aria-hidden="true" /></button>}
         </section> : null}
-        {step === 2 ? <section className="pm-panel pm-block" aria-label={STEPS[1]}>
+        {step === 3 ? <section className="pm-panel pm-block" aria-label={STEPS[2]}>
           <div className="pr-shots">{[0, 1].map((n) => { const photo = pin.photos[n], label = n ? "Sign or landmark" : "The stand"; return n && !pin.photos[0] ? null : (
             <div key={n} className="pr-shot">{photo ? <img src={photo} alt={label} /> : null}<label className="pm-btn pm-filebtn"><Camera size={18} aria-hidden="true" />{photo ? "Take again" : n ? "Another photo" : "Take a photo"}<input type="file" accept="image/*" aria-label={`Photo: ${label}`} disabled={busy} onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void add(file, n); }} /></label>
               {photo ? <button type="button" className="pm-iconbtn pm-round" aria-label={`Remove photo: ${label}`} onClick={() => set({ photos: pin.photos.filter((_, i) => i !== n) })}><X size={18} /></button> : null}</div>); })}</div>
-          <label className="pm-field"><span>Name</span><input value={pin.name} maxLength={80} onChange={(e) => set({ name: e.target.value })} /></label>
+          {pin.goes.length > 1 ? <div className="pr-each"><h3>{pin.goes.length} stands on this spot</h3><ul aria-label="Stands to save">{pin.goes.map((g, i) => <li key={g.id}>{nameOf(pin, i)}</li>)}</ul></div>
+            : <label className="pm-field"><span>Name</span><input value={pin.name} maxLength={80} onChange={(e) => set({ name: e.target.value, named: Boolean(e.target.value.trim()) })} /></label>}
           <label className="pm-field"><span>How to find it</span><input value={pin.how} maxLength={160} placeholder="In front of the pharmacy" onChange={(e) => set({ how: e.target.value })} /></label>
-          <label className="pm-field"><span>Taxi park (if it's in one)</span><input value={pin.park} maxLength={80} onChange={(e) => set({ park: e.target.value })} /></label>
           <HoursField value={pin.hours} onChange={(hours) => set({ hours })} />
         </section> : null}
-        {step === 3 ? <section className="pm-panel pm-block" aria-label={STEPS[2]}>
+        {step === 2 ? <section className="pm-panel pm-block" aria-label={STEPS[1]}>
           {pin.goes.length ? <ul className="pr-list pr-inner" aria-label="Places">{pin.goes.map((g) => <li key={g.id}><button type="button" onClick={() => setGoing(g)}><span className="pr-names"><strong><span>{g.name}</span></strong><small>{[kindName(g.type, country.transport), g.back ? "Goes back too" : "", g.town ? "" : "Not on the town list"].filter(Boolean).join(" · ")}</small></span><b data-none={!g.fare || undefined}>{g.fare ? money(g.fare, country) : "No fare"}</b><Pencil size={18} aria-hidden="true" /></button></li>)}</ul>
             : <div className="pm-empty"><PlaceIcon name="taxi" colour="#fef3c7" size="hero" /><h2>Where do the taxis go?</h2></div>}
           <Btn icon={<Plus size={18} aria-hidden="true" />} onClick={() => setTowns("to")}>Add a place</Btn>
@@ -129,25 +112,10 @@ function Steps({ pin, kit, kitFailed, country, open, back, f, fresh, say, onDele
   );
 }
 
-/** The phone's location, the best of up to 20 seconds. A pin moved by hand stops it. */
-function useSpot(auto: boolean, onSpot: (at: { lat: number; lng: number }, accuracy: number) => void) {
-  const [on, setOn] = useState(false), [error, setError] = useState(""), watch = useRef<number | null>(null), wait = useRef(0), best = useRef(Infinity), tell = useRef(onSpot);
-  tell.current = onSpot;
-  const stop = () => { if (watch.current !== null) navigator.geolocation.clearWatch(watch.current); watch.current = null; window.clearTimeout(wait.current); setOn(false); };
-  const start = () => {
-    stop(); setError(""); best.current = Infinity;
-    if (!navigator.geolocation) { setError("This phone can't share its location. Tap the map instead"); return; }
-    setOn(true);
-    watch.current = navigator.geolocation.watchPosition((p) => {
-      if (p.coords.accuracy < best.current) { best.current = p.coords.accuracy; tell.current({ lat: Number(p.coords.latitude.toFixed(7)), lng: Number(p.coords.longitude.toFixed(7)) }, Math.max(1, Math.round(p.coords.accuracy))); }
-      if (p.coords.accuracy <= 8) stop();
-    }, (e) => { if (best.current === Infinity) setError(e.code === 1 ? "Location is off for Dominion. Turn it on, or tap the map" : "Couldn't find you. Try again, or tap the map"); stop(); }, { enableHighAccuracy: true, maximumAge: 0, timeout: 20_000 });
-    wait.current = window.setTimeout(() => { if (best.current === Infinity) setError("Couldn't find you. Try again, or tap the map"); stop(); }, 20_000);
-  };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { if (auto) start(); return stop; }, []);
-  return { on, error, start, stop };
-}
+/** A name somebody typed stays with the first; the rest are called after where they go. */
+const nameOf = (pin: Pin, i: number) => (!i && pin.named && pin.name.trim() ? pin.name.trim() : taxisTo(pin.goes[i].name));
+/** One stand for each place, on the same spot. The first keeps the key: it may have been sent already. */
+const apart = (pin: Pin): Pin[] => pin.goes.length < 2 ? [pin] : pin.goes.map((g, i) => ({ ...pin, key: i ? crypto.randomUUID() : pin.key, made: pin.made - i, goes: [g], name: nameOf(pin, i), ...(i ? { tried: false, edited: false, into: undefined, mend: undefined } : {}) }));
 
 type Offer = { key: string; g: Omit<Goes, "id" | "fare" | "back">; sub: string; at?: Town };
 /** Works with no signal: the towns and routes are on the phone. */

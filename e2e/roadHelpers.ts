@@ -13,6 +13,7 @@ const PIXEL = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQ
 /** Everything a test makes is its own, and is taken away after it. */
 export class Road {
   private towns: string[] = [];
+  ids = () => this.towns;
   town(name = `Zz${word()}`, at = { lat: 18.05 + Math.random() * 0.2, lng: -77.6 + Math.random() * 0.4 }): Town {
     const id = `JM95${randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase()}`;
     sql(`insert into geo.boundaries (pcode, admin_level, name, slug, parent_pcode, center_lat, center_lng) values (${lit(id)}, 3, ${lit(name)}, ${lit(id.toLowerCase())}, 'JM9101', ${at.lat}, ${at.lng})`);
@@ -61,7 +62,7 @@ export const person = () => { const id = randomUUID(); sql(`insert into auth.use
 export async function go(page: Page, q = "") { await page.goto(`/?page=places-routes${q}`); await expect(page.locator(".pr-head h1")).toBeVisible({ timeout: 30_000 }); }
 /** The button in reach: the head's on a wide screen, the bottom one on a phone. */
 export const main = (page: Page, name: string | RegExp) => page.locator(isPhone(page) ? ".pr-foot" : ".pm-page").getByRole("button", { name, exact: typeof name === "string" }).first();
-/** On Routes' first page. On a phone it's behind More: Pin a stand is the one button there. */
+/** On Routes' first page. On a phone it's behind More: Taxi stands is the one button there. */
 export async function addRoute(page: Page) { if (isPhone(page)) { await page.getByRole("button", { name: "More", exact: true }).click(); await page.getByRole("dialog", { name: "More" }).getByRole("button", { name: "Add a route" }).click(); } else await main(page, "Add a route").click(); }
 export const pop = (page: Page, name: string | RegExp) => page.getByRole("dialog", { name });
 export async function pickTown(page: Page, box: Locator, t: Town, title: string) {
