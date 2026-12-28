@@ -105,6 +105,7 @@ All run on the test copy at phone 393×852, tablet 820×1180 and desktop 1440×9
 - **D35** a saved session with the code still missing asks for the code
 - **D36** the 3D is lost while the form is open: what you typed stays
 - **D37** turning the tablet or phone mid-opening
+- **D38** first time: a new code that doesn’t come can be asked for again
 - **H01** a full Home (light and dark)
 - **H02** nothing waiting
 - **H03** very big numbers fit
@@ -124,6 +125,7 @@ All run on the test copy at phone 393×852, tablet 820×1180 and desktop 1440×9
 - **H17** light and dark switch, and it stays
 - **H18** read-only person and a long name
 - **H19** other pages keep working inside the new frame
+- **H20** turning a tablet sideways with the menu open (tablet only)
 - **R01** wrong password, then right, code, Home, reload, sign out
 - **R02** the owner signs in
 

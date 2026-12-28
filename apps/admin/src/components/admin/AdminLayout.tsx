@@ -138,9 +138,14 @@ export function AdminLayout({ children, currentPage, onNavigate }: AdminLayoutPr
     const before = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', onKey);
+    // Turned sideways, a tablet shows the fixed menu instead: this one is done.
+    const wide = window.matchMedia('(min-width: 1024px)');
+    const onWide = () => { if (wide.matches) setMobileOpen(false); };
+    wide.addEventListener('change', onWide);
     return () => {
       document.body.style.overflow = before;
       window.removeEventListener('keydown', onKey);
+      wide.removeEventListener('change', onWide);
     };
   }, [mobileOpen]);
 

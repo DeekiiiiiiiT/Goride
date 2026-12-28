@@ -200,6 +200,7 @@ export function StaffMfaStep({
     setError('');
     setCode('');
     setEnroll(null);
+    setFactorId(null);
     try {
       await beginEnroll();
     } catch (err) {
@@ -213,20 +214,21 @@ export function StaffMfaStep({
   if (mode === 'loading' && !fromSignIn) return <VaultOpening onSignOut={onCancel} />;
 
   const working = busy || mode === 'loading';
-  const setup = mode === 'enroll' && enroll;
+  // Still setting up while a new code is on its way, or when it didn't come: "New code" must stay.
+  const setup = mode === 'enroll';
   const stuck = !!error && !factorId;
   return (
-    <VaultGate mood={online ? 'half' : 'offline'} busy={working} error={error} wide={!!setup} onSubmit={(event) => void submit(event)}>
+    <VaultGate mood={online ? 'half' : 'offline'} busy={working} error={error} wide={setup} onSubmit={(event) => void submit(event)}>
       <VaultHead title={setup ? 'Set up your code' : 'Authenticator code'} step={2} />
       <VaultNoSignal />
       {error ? <VaultNote kind="bad">{error}</VaultNote> : null}
-      {setup ? (
+      {setup && enroll ? (
         <div className="dv-qr">
-          <div className="dv-qr-pic"><QRCodeSVG value={setup.otpUri} level="M" title="Code to scan with your authenticator app" /></div>
+          <div className="dv-qr-pic"><QRCodeSVG value={enroll.otpUri} level="M" title="Code to scan with your authenticator app" /></div>
           <div>
             Scan with your authenticator app, or type this key
-            <code>{setup.secret}</code>
-            <button type="button" className="dv-btn" onClick={() => void copyKey(setup.secret)}>
+            <code>{enroll.secret}</code>
+            <button type="button" className="dv-btn" onClick={() => void copyKey(enroll.secret)}>
               {copied ? <Check size={18} aria-hidden /> : <Copy size={18} aria-hidden />}{copied ? 'Copied' : 'Copy key'}
             </button>
           </div>

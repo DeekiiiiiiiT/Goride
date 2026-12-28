@@ -299,3 +299,12 @@ test("D37 turning the tablet or phone mid-opening", async ({ page }) => {
   await code(page).fill("123456"); await unlock(page).click(); await expect(still(page)).toHaveClass(/is-opening/);
   await page.setViewportSize({ width: v.height, height: v.width }); await expect(still(page)).toHaveCount(0); await expect(home(page)).toBeVisible();
 });
+test("D38 first time: a new code that doesn't come can be asked for again", async ({ page }) => {
+  await fake(page, { enrolled: false }); await page.goto("/"); await fill(page); await unlock(page).click();
+  const again = page.getByRole("button", { name: "New code" }), qr = page.locator(".dv-qr-pic svg"), url = /\/auth\/v1\/factors$/;
+  await expect(qr).toBeVisible(); await page.route(url, (r) => r.abort(), { times: 1 }); await again.click();
+  await expect(page.getByRole("alert")).toContainText("reach Dominion"); await expect(page.getByRole("heading", { name: "Set up your code" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Finish setup" })).toBeDisabled(); await goodLook(page, "no new code");
+  await again.click(); await expect(qr).toBeVisible(); await expect(page.getByRole("alert")).toHaveCount(0);
+  await code(page).fill("123456"); await page.getByRole("button", { name: "Finish setup" }).click(); await expect(home(page)).toBeVisible();
+});

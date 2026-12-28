@@ -49,8 +49,10 @@ test("H06 no signal: one message, Try again brings it back", async ({ page }) =>
 test("H07 loading shows Home's shapes, no jump", async ({ page }) => {
   await signedIn(page, { home: { quality: async (r) => { await new Promise((d) => setTimeout(d, 1500)); await reply(r, 200, FULL.quality); } } }); await page.goto("/");
   await expect(page.getByTestId("home-loading")).toBeVisible();
-  const a = await page.locator(".dv-ring").boundingBox(); await expect(home(page)).toBeVisible(); await page.waitForTimeout(1300); const b = await page.locator(".dv-ring").boundingBox();
-  expect(Math.abs(a!.y - b!.y), "the ring stays put").toBeLessThan(9);
+  // Read in one go: the shapes are drawn once while Home's file loads and again while its numbers do.
+  const top = () => page.evaluate(() => document.querySelector(".dv-ring")!.getBoundingClientRect().top);
+  const a = await top(); await expect(home(page)).toBeVisible(); await page.waitForTimeout(1300);
+  expect(Math.abs(a - (await top())), "the ring stays put").toBeLessThan(9);
 });
 test("H08 nothing scored, no changes, no apps yet", async ({ page }) => {
   await signedIn(page, { home: { quality: (r) => reply(r, 200, { scores: [] }), changes: (r) => reply(r, 200, { changes: [] }), consumers: (r) => reply(r, 200, { consumers: [] }) } }); await open(page);
@@ -113,4 +115,10 @@ test("H18 read-only person and a long name", async ({ page }) => {
 test("H19 other pages keep working inside the new frame", async ({ page }) => {
   await signedIn(page); await page.goto("/?page=activity-log"); await expect(page.locator("main")).toBeVisible(); await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+});
+test("H20 turning a tablet sideways with the menu open closes it and the page still scrolls", async ({ page }) => {
+  test.skip(wide(page) || isPhone(page), "tablets only"); await signedIn(page); await open(page); await page.getByRole("button", { name: "Open menu" }).click();
+  await expect(page.getByRole("dialog", { name: "Menu" })).toBeVisible(); await page.setViewportSize({ width: 1180, height: 820 });
+  await expect(page.getByRole("dialog", { name: "Menu" })).toHaveCount(0); await expect(page.locator("#dominion-menu")).toBeVisible();
+  await page.mouse.move(700, 500); await page.mouse.wheel(0, 300); await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
 });

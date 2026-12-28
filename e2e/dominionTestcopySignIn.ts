@@ -72,7 +72,8 @@ export async function signInAs(who: "dominionOwner" | "dominionAnalyst", baseURL
   await Promise.race([signedIn.waitFor({ timeout: 45_000 }), code.waitFor({ timeout: 45_000 })]).catch(() => {});
   // The code screen also has a Sign out button, so look for the code box itself, not Sign out.
   if (await code.isVisible().catch(() => false)) {
-    await page.waitForTimeout(3000);
+    // Its button says "Checking" meanwhile: give the app time to finish by itself on a busy computer.
+    await code.waitFor({ state: "hidden", timeout: 12_000 }).catch(() => {});
     if (await code.isVisible().catch(() => false)) {
       await page.getByPlaceholder("6-digit code").fill(totp(secret));
       await page.getByRole("button", { name: "Unlock" }).first().click();
