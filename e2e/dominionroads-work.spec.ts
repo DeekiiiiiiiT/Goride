@@ -54,6 +54,22 @@ test("10. Add a route, check it, publish it, and Roam Plug has it", async ({ pag
   await expect((isPhone(page) ? pop(page, "History") : page.getByRole("region", { name: "History" })).getByText("Published at J$280")).toBeVisible();
 });
 
+test("10b. A community has no stand: anywhere in it, live without a pin, and a stand can take over", async ({ page, road }, info) => {
+  const a = road.town(), b = road.town(), s = road.stand(a), id = road.route(a, b); type Leg = { anywhere: boolean; stands: { name: string }[] };
+  const leg = async () => (await plug<{ route: { legs: Leg[] } | null }>(`/v1/routes/${id}.ab`)).route?.legs[0], region = page.getByRole("region", { name: `${a.name} → ${b.name}` }), panel = pop(page, `${a.name} → ${b.name}`), any = panel.getByRole("button", { name: `Anywhere in ${a.name}` }), choose = panel.getByRole("button", { name: "Choose a stand" });
+  await go(page, `&view=route&id=${id}`); await region.getByRole("button", { name: "Choose a stand" }).click();
+  await any.click(); await expect(any).toHaveAttribute("aria-pressed", "true"); await expect(choose).toHaveCount(0); await any.click(); await expect(choose).toBeVisible(); await any.click();
+  await panel.getByRole("textbox", { name: "Usual fare" }).fill("250"); await expect(panel.getByRole("button", { name: "I asked the driver" })).toBeVisible(); await shot(page, "anywhere", info);
+  await panel.getByRole("button", { name: "Ready to publish" }).click(); await expect(region).toContainText(`Anywhere in ${a.name}`); await main(page, "Publish").click(); await expect(page.getByText("Published. People can see it now")).toBeVisible();
+  await expect.poll(leg).toMatchObject({ anywhere: true, stands: [] }); await shot(page, "anywhere-live", info);
+  // People see it now: it can't be saved with nowhere to get the taxi.
+  await region.getByRole("button", { name: "Edit" }).click(); await any.click(); await panel.getByRole("button", { name: "Save", exact: true }).click(); await expect(panel.getByRole("alert")).toContainText("needs a stand on the map");
+  await choose.click(); await pop(page, `Stands in ${a.name}`).getByRole("button", { name: new RegExp(s.name) }).click(); await expect(any).toHaveCount(0); await panel.getByRole("button", { name: "Save", exact: true }).click(); await expect(panel).toHaveCount(0);
+  await expect.poll(leg).toMatchObject({ anywhere: false, stands: [{ name: s.name }] });
+  if (isPhone(page)) await page.getByRole("button", { name: "History" }).click();
+  await expect((isPhone(page) ? pop(page, "History") : page.getByRole("region", { name: "History" })).getByText(`Leaves from anywhere in ${a.name}`)).toBeVisible();
+});
+
 test("11. The same route again opens the one that is there", async ({ page, road }) => {
   const a = road.town(), b = road.town(); road.route(a, b);
   await go(page, "&view=list");

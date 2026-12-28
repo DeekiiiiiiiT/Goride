@@ -98,12 +98,29 @@ test("look: one change: both fares and the right total, and the route page for b
   await btn(page, "Fare is wrong").click(); const sheet = page.getByRole("dialog"); await expect(sheet.getByRole("button", { name: `To ${n.far.name}` })).toBeVisible(); await sheet.getByRole("button", { name: `To ${n.far.name}` }).click(); await expect(sheet.getByRole("textbox")).toHaveValue("230"); await look(page, "g-fare-two"); await page.goBack(); await expect(sheet).toHaveCount(0); await title(page, `To ${n.far.name}`);
 });
 
-test("look: a fare that is the Transport Authority's says so, and only when every taxi's is", async ({ page }) => {
-  const n = network(), theirs = (route: string) => sql(`update places.route_fare set source = 'official', source_start = '2026-07-01' where route_id = ${lit(route)} and way = 'ab'`), credit = page.getByText("Fare: Transport Authority, July 2026"), fare = page.getByRole("region", { name: "Fare" });
-  await stand(page, n.at); await go(page, `/routes/${n.r1}.ab`); await expect(fare).toContainText("J$260"); await expect(credit).toHaveCount(0);
-  theirs(n.r1); await page.reload(); await expect(credit).toBeVisible(); await expect(page.getByRole("link", { name: /Transport Authority/ })).toHaveCount(0); await look(page, "g-credit");
-  await go(page, `/go/ways?from=${n.home.id}&to=${n.far.id}`); await btn(page, "See route").click(); await expect(fare).toContainText("J$490"); await expect(credit).toHaveCount(0);
-  theirs(n.r2); await page.reload(); await expect(fare).toContainText("J$490"); await expect(credit).toBeVisible();
+test("look: the official fare under the usual one, once when they're the same, and only when every taxi has one", async ({ page }) => {
+  const n = network(), says = (route: string, fare: number | null) => sql(`update places.route_way set official_fare = ${fare ?? "null"}, official_start = '2026-07-01' where route_id = ${lit(route)} and way = 'ab'`), fare = page.getByRole("region", { name: "Fare" }), way = page.locator("[data-live-row=way]");
+  await stand(page, n.at); await go(page, `/routes/${n.r1}.ab`); await expect(fare).toContainText("J$260"); await expect(fare).toContainText("Usual fare"); await expect(fare).not.toContainText("Official");
+  says(n.r1, 180); await page.reload(); await expect(fare).toContainText("Official fare: J$180"); await expect(fare).toContainText("J$260Usual fare"); await expect(page.getByText(/Transport Authority/)).toHaveCount(0); await look(page, "g-official");
+  await go(page, `/go/ways?from=${n.home.id}&to=${n.christy.id}`); await expect(way.first()).toContainText("Official fare: J$180"); await look(page, "g-official-ways");
+  says(n.r1, 260); await go(page, `/routes/${n.r1}.ab`); await page.reload(); await expect(fare).toContainText("J$260Official fare"); await expect(fare).not.toContainText("Usual fare"); await look(page, "g-official-same");
+  await go(page, `/go/ways?from=${n.home.id}&to=${n.far.id}`); await expect(way).toContainText("Usual fare, both taxis"); await expect(way).not.toContainText("Official"); says(n.r1, 180); says(n.r2, 200);
+  await btn(page, "See route").click(); await expect(fare).toContainText("J$490"); await expect(fare).toContainText("Official fare: J$380"); await look(page, "g-official-two");
+});
+
+for (const dark of [false, true]) test(`look: a community with no stand: its name and its area, never a pin, ${dark ? "dark" : "light"}`, async ({ page }) => {
+  const n = network(), palms = town(n.at, 6000, `Palms ${n.w}`), stop = place(n.at, 0, "taxi_stand", `Palms taxis ${n.w}`), id = route(palms, n.home, 250, { back: 250, backStand: stop }), at = dark ? "-dark" : ""; if (dark) await page.addInitScript(() => localStorage.setItem("plug-theme", "dark"));
+  sql(`update places.route set anywhere_a = true where id = ${lit(id)}`); await stand(page, n.at); const way = page.locator("[data-live-row=way]"), stops = page.getByRole("region", { name: "The route" }), map = page.getByRole("img", { name: `Map of ${palms.name}` });
+  await go(page, `/go/ways?from=${palms.id}&to=${n.home.id}`); await expect(way.locator("li").first()).toHaveText(palms.name); await look(page, `g-any-ways${at}`);
+  await btn(page, "See route").click(); await expect(stops.locator("li").first()).toHaveText(palms.name); await expect(map.locator("path")).toHaveCount(1); await expect(map.locator(".leaflet-marker-icon")).toHaveCount(0); await expect(page.getByText(/stand/i)).toHaveCount(0); await look(page, `g-any-circle${at}`);
+  // Where the community has a border, that is what shows.
+  const lng = n.at.lng + 6000 / 105_900; sql(`insert into geo.boundary_versions (pcode, version, geom, source, status) values (${lit(palms.id)}, 1, public.st_multi(public.st_buffer(public.st_setsrid(public.st_makepoint(${lng}, ${n.at.lat}), 4326), 0.01, 2)), 'test', 'published'); update geo.boundaries set current_version_id = (select id from geo.boundary_versions where pcode = ${lit(palms.id)}) where pcode = ${lit(palms.id)}`);
+  await page.reload(); await expect(map.locator("path")).toHaveCount(1); await look(page, `g-any-border${at}`);
+  // The other way leaves from a real stand and ends in the community.
+  await btn(page, "Other way").click(); await expect(page.getByRole("link", { name: /to the stand/ })).toBeVisible(); await expect(stops.locator("li").last()).toHaveText(palms.name);
+  // Two taxis, the first from the community.
+  await go(page, `/go/ways?from=${palms.id}&to=${n.christy.id}`); await expect(way.locator("li").first()).toContainText(palms.name); await expect(way).not.toContainText("being checked"); await look(page, `g-any-two${at}`);
+  sql(`update geo.boundaries set current_version_id = null where pcode = ${lit(palms.id)}; delete from geo.boundary_versions where pcode = ${lit(palms.id)}`);
 });
 
 test("only what a person ticked: no way back, no fare, no stand or taken down never shows", async ({ page }) => {

@@ -8,9 +8,9 @@ import { photoUrl } from '../live/photo';
 
 /** Taxi routes: what the server gives, how one looks everywhere, and the two things people send about them. */
 export type Stand = Pin & { id: string; name: string; type: string; /** How to find it. */ how?: string | null; /** The taxi park it's in. */ park?: string | null; photo?: string | null; photo2?: string | null };
-export type Leg = { route: string; way: 'ab' | 'ba'; type: string; icon: string; via: string | null; fare: number; checked: string; /** The day the Transport Authority's own fare began, when the fare people see is theirs. */ official?: string | null; from: Town; to: Town; stands: Stand[]; arrives: Stand[] };
+export type Leg = { route: string; way: 'ab' | 'ba'; type: string; icon: string; via: string | null; fare: number; checked: string; /** What it should be, where the Transport Authority says so. */ officialFare?: number | null; from: Town; to: Town; stands: Stand[]; arrives: Stand[]; /** Taxis stop anywhere in the community: no stand. */ anywhere?: boolean };
 /** One taxi, or two with one change. */
-export type Trip = { id: string; country: string; total: number; currency: string; /** The same trip the other way, when people said it goes back too. */ back: string | null; legs: Leg[] };
+export type Trip = { id: string; country: string; total: number; currency: string; /** The same trip the other way, when people said it goes back too. */ back: string | null; legs: Leg[]; /** On its own page: the edge of the community it leaves from, when we know it. */ border?: GeoJSON.MultiPolygon | null };
 
 /** A route has one colour everywhere, worked out from its own id. */
 export const lineOf = (route: string) => `var(--app-chart-${([...route].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7) % 6) + 1})`;
@@ -20,10 +20,13 @@ export const ends = (t: Trip) => ({ from: t.legs[0].from, to: t.legs[t.legs.leng
 export const onlyOne = (stands: Stand[]) => (stands.length === 1 ? stands[0] : null);
 export const byDistance = (stands: Stand[], fix: Pin | null) => (fix ? [...stands].sort((a, b) => metresTo(fix, a) - metresTo(fix, b)) : stands);
 export const standLine = (s: Pick<Stand, 'how' | 'park'>) => [s.how, s.park ? `In ${s.park}` : null].filter(Boolean).join(' · ') || null;
-/** The oldest check on any part: "12 Dec 2026". */
-/** "Fare: Transport Authority, July 2026", only when every taxi on the way charges their fare. */
-export const fareCredit = (t: Trip) => { const days = t.legs.map((l) => l.official || ''); if (!days.length || days.some((d) => !d)) return null; const months = [...new Set(days.map((d) => { const [y, m] = d.split('-').map(Number); return `${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1]} ${y}`; }))]; return `Fare: Transport Authority${months.length === 1 ? `, ${months[0]}` : ''}`; };
+/** What to call the fare, and the official one under it when it's another price. With two taxis, only when both have one. */
+export const fareLines = (t: Trip) => {
+  const all = t.legs.every((l) => Number(l.officialFare) > 0), official = all ? Math.round(t.legs.reduce((n, l) => n + Number(l.officialFare), 0) * 100) / 100 : null, same = official !== null && official === Number(t.total);
+  return { label: `${same ? 'Official fare' : 'Usual fare'}${t.legs.length > 1 ? ', both taxis' : ''}`, official: same ? null : official };
+};
 export const dayLine = (day: string) => { const [y, m, d] = day.split('-').map(Number); return `${d} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1]} ${y}`; };
+/** The oldest check on any part: "12 Dec 2026". */
 export const checkedOn = (t: Trip) => dayLine(t.legs.map((l) => l.checked).sort()[0]);
 /** A step that makes sense for a fare that size, in any money. */
 export const stepFor = (fare: number) => (fare >= 100 ? 10 : fare >= 10 ? 1 : 0.1);

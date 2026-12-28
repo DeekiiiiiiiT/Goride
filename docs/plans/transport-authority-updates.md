@@ -114,7 +114,7 @@ One new page, opened from the Routes home, plus one line on that home when somet
 
 **Route page (Dominion):** a line "Transport Authority: J$170 from 1 Jul 2026" beside our fare; the tick "I asked at the stand" beside the fare box; the change in the route's history.
 
-**Roam Plug, route page:** "Fare: Transport Authority, July 2026" under the price, only when the live price is the official one. No link.
+**Roam Plug, ways and route page (changed by the owner, 28 Dec 2026):** the usual fare is the big price, with "Official fare: J$180" under it. The same price shows once, as "Official fare". No official price for that way, or for one of two taxis: only the usual fare. The Authority isn't named. A price that needs a look isn't shown.
 
 ## 7. Data
 

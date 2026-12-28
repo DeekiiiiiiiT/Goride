@@ -120,7 +120,7 @@ export function registerNearbyRoutes(app: Hono<any>, deps: NearbyDeps) {
     const id = c.req.param("id");
     if (id.length > 80) return { route: null };
     await limit(c, "plug-near", LOOK_A_MINUTE);
-    return { route: await call<Row | null>("places", "plug_trip", { p_id: id }) };
+    return { route: await call<Row | null>("places", "plug_route", { p_id: id }) };
   }));
 
   /** One bus, one way: "bus.ab" or "bus.ba". Null for one that isn't live. */
