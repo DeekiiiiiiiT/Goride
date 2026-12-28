@@ -14,6 +14,9 @@ import { AdminConfirmProvider } from '@roam/admin-core';
 import { AdminLoginPage } from './components/admin/AdminLoginPage';
 import { AdminPortal } from './components/admin/AdminPortal';
 import { Toaster } from './components/ui/sonner';
+import { VaultStage } from './components/vault/VaultStage';
+import { VaultOpening } from './components/vault/VaultGate';
+import { VaultRecovery } from './components/auth/VaultRecovery';
 // Soft path rules shared with apps/admin/middleware.js (Vercel Edge cookie gate).
 import { requiresSessionGate } from './middleware/sessionGate';
 
@@ -57,11 +60,7 @@ function AppContent() {
   }, [loading, user, isPlatformUser, signOut]);
 
   if (loading || (user && !isPlatformUser)) {
-    return (
-      <div className="flex items-center justify-center h-screen bg-slate-100 text-slate-600 dark:bg-slate-950 dark:text-slate-400">
-        Loading...
-      </div>
-    );
+    return <VaultOpening />;
   }
 
   if (!user || !isPlatformUser) {
@@ -81,19 +80,18 @@ function AppContent() {
 
 export default function App() {
   return (
-    <AuthRecoveryGate
-      title="Reset password"
-      subtitle="Roam Dominion Super Admin"
-      signInHref="/"
-    >
-      <QueryClientProvider client={queryClient}>
-        <TestCopyBar />
-        <AuthProvider>
-          <PlatformSessionFromAuth>
-            <AppContent />
-          </PlatformSessionFromAuth>
-        </AuthProvider>
-      </QueryClientProvider>
-    </AuthRecoveryGate>
+    <>
+      <VaultStage />
+      <AuthRecoveryGate signInHref="/" render={(view) => <VaultRecovery {...view} />}>
+        <QueryClientProvider client={queryClient}>
+          <TestCopyBar />
+          <AuthProvider>
+            <PlatformSessionFromAuth>
+              <AppContent />
+            </PlatformSessionFromAuth>
+          </AuthProvider>
+        </QueryClientProvider>
+      </AuthRecoveryGate>
+    </>
   );
 }

@@ -25,7 +25,7 @@ function base32(input: string): Buffer {
   return Buffer.from(out);
 }
 
-function totp(secret: string): string {
+export function totp(secret: string): string {
   const buf = Buffer.alloc(8);
   buf.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 1000 / 30)));
   const mac = createHmac("sha1", base32(secret)).update(buf).digest();
@@ -72,10 +72,12 @@ export async function signInAs(who: "dominionOwner" | "dominionAnalyst", baseURL
   await Promise.race([signedIn.waitFor({ timeout: 45_000 }), code.waitFor({ timeout: 45_000 })]).catch(() => {});
   // The code screen also has a Sign out button, so look for the code box itself, not Sign out.
   if (await code.isVisible().catch(() => false)) {
-    await page.waitForTimeout(3000);
+    // Its button says "Checking" meanwhile: give the app time to finish by itself on a busy computer.
+    await code.waitFor({ state: "hidden", timeout: 12_000 }).catch(() => {});
     if (await code.isVisible().catch(() => false)) {
-      await page.getByPlaceholder("6-digit code").fill(totp(secret));
-      await page.getByRole("button", { name: "Continue" }).first().click();
+      // The app may still finish by itself while this types: then the button is gone, and the wait below decides.
+      await page.getByPlaceholder("6-digit code").fill(totp(secret), { timeout: 5_000 }).catch(() => {});
+      await page.getByRole("button", { name: "Unlock" }).first().click({ timeout: 5_000 }).catch(() => {});
     }
   }
   try {

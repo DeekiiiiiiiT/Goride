@@ -54,6 +54,8 @@ const PricesPage = lazyNamed(() => import('./fuel-prices/PricesPage'), 'PricesPa
 const GasCardProgramsPage = lazyNamed(() => import('./gas-cards/GasCardProgramsPage'), 'GasCardProgramsPage');
 const TollBrainPage = lazyNamed(() => import('./toll-brain/TollBrainPage'), 'TollBrainPage');
 import { applyPortalTheme } from '../../hooks/usePortalTheme';
+import { vault } from '../vault/vaultControl';
+import { HomeLoading } from './home/HomeStates';
 import { api } from '../../services/api';
 import { DominionLoading, DominionMoved, DominionNoAccess } from './DominionStates';
 import { DominionMasterList } from './DominionMasterList';
@@ -186,6 +188,11 @@ export function AdminPortal() {
       .catch(() => {});
   }, []);
 
+  // Both steps are done and Dominion is on screen: the vault opens over it.
+  useEffect(() => {
+    if (!mfaNeeded) vault.enter();
+  }, [mfaNeeded]);
+
   if (mfaNeeded) {
     return (
       <StaffMfaStep
@@ -221,7 +228,7 @@ export function AdminPortal() {
 
   return (
     <AdminLayout currentPage={currentPage} onNavigate={navigate}>
-      <Suspense fallback={<DominionLoading />}>
+      <Suspense fallback={currentPage === 'dashboard' ? <HomeLoading /> : <DominionLoading />}>
       {currentPage === 'dashboard' && <AdminDashboard onNavigate={setCurrentPage} />}
       {currentPage === 'vehicles-home' && <VehiclesHomePage onNavigate={setCurrentPage} />}
       {isPlacesPage(currentPage) && (

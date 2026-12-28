@@ -153,7 +153,7 @@ async function capture(dark) {
   await mockRoutes(page);
   await page.goto(`${base}/?page=catalog-quality`, { waitUntil: "networkidle" });
   await page.locator(".catalog-quality-record").waitFor({ timeout: 60_000 });
-  const header = page.locator('input[placeholder*="Search entities"]').locator("xpath=ancestor::header").first();
+  const header = page.locator('input[placeholder="Find a page"]').locator("xpath=ancestor::header").first();
   if (await header.count()) await header.evaluate((el) => { el.style.display = "none"; });
   const root = page.locator(".catalog-quality-record").first();
   const file = join(shots, dark ? "AM-S6-app-dark.png" : "AM-S6-app.png");

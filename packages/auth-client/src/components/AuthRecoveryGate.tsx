@@ -15,6 +15,7 @@ export function AuthRecoveryGate({
   title,
   subtitle,
   signInHref,
+  render,
 }: AuthRecoveryGateProps) {
   if (typeof window !== 'undefined' && isPasswordRecoveryUrl()) {
     return (
@@ -22,6 +23,7 @@ export function AuthRecoveryGate({
         title={title}
         subtitle={subtitle}
         signInHref={signInHref}
+        render={render}
       />
     );
   }

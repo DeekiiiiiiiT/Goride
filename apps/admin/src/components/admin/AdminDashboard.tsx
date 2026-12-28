@@ -1,54 +1,33 @@
-// Stitch: dominion-redesign/282dc999dca64dcfbb7050e1bf24254b
-import React, { useEffect, useState } from 'react';
+// Design: docs/stitch/dominion-vault/sample
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { AppWindow, Car, History, Map as MapIcon, RefreshCw } from 'lucide-react';
 import { API_ENDPOINTS } from '../../services/apiConfig';
 import { useAuth } from '../auth/AuthContext';
-import { DominionError, DominionLoading } from './DominionStates';
-import { ResearchNoticeBanners } from './research-engine/ResearchNoticeBanners';
+import { HomeAlert } from './home/HomeAlert';
+import { HomeCore } from './home/HomeCore';
+import { HomeSheet } from './home/HomeSheet';
+import { HomeFailed, HomeLoading, PartFailed } from './home/HomeStates';
+import { VaultDoorCell, datasetLook } from './home/VaultDoorCell';
+import { DATASET_PAGE, changeDetail, changeTitle, datasetLabel, doorRows, lastScored, when, type Change, type Consumer, type Score } from './home/homeFormat';
 
 interface AdminDashboardProps {
   onNavigate: (page: string) => void;
 }
 
-type Score = { dataset?: string; score?: number | null; failing?: number; checked_at?: string; note?: string | null };
-type Change = { id: string; dataset?: string; record_id?: string; action?: string; actor?: string | null; reason?: string | null; created_at?: string };
-type Consumer = { app_key?: string; name?: string; last_sync_at?: string | null };
-
-const DATASET_PAGE: Record<string, string> = {
-  stations: 'fuel-stations',
-  tolls: 'toll-stations',
-  vehicles: 'motor-vehicles',
-  maps: 'world-quality',
-  places: 'places-home',
-  gct_rates: 'gct-rates',
-};
-
-const DATASET_LABEL: Record<string, string> = {
-  stations: 'Stations',
-  tolls: 'Toll plazas',
-  vehicles: 'Vehicles',
-  maps: 'Places',
-  places: 'Places quality',
-  gct_rates: 'GCT rates',
-};
-
-const QUALITY_ORDER = ['stations', 'tolls', 'maps', 'vehicles'];
-
-function when(iso?: string | null): string {
-  if (!iso) return '—';
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleString();
-}
+/** Changes shown on the page; the rest open in a panel. */
+const SHOWN = 5;
 
 export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
   const { session } = useAuth();
   const accessToken = session?.access_token;
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const loadedOnce = useRef(false);
+  const [sheet, setSheet] = useState<'changes' | 'apps' | null>(null);
   const [failed, setFailed] = useState(false);
   const [qualityFailed, setQualityFailed] = useState(false);
   const [changesFailed, setChangesFailed] = useState(false);
   const [appsFailed, setAppsFailed] = useState(false);
-  const [stationsFailed, setStationsFailed] = useState(false);
   const [stationLine, setStationLine] = useState<string | null>(null);
   const [scores, setScores] = useState<Score[]>([]);
   const [changes, setChanges] = useState<Change[]>([]);
@@ -59,12 +38,9 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
 
   const load = async () => {
     if (!accessToken) return;
-    setLoading(true);
-    setFailed(false);
-    setQualityFailed(false);
-    setChangesFailed(false);
-    setAppsFailed(false);
-    setStationsFailed(false);
+    // The page stays on screen while it refreshes; only the first load shows empty shapes.
+    if (loadedOnce.current) setRefreshing(true);
+    else setLoading(true);
     const headers = { Authorization: `Bearer ${accessToken}` };
     try {
       const [qualityRes, changesRes, appsRes, statsRes, vehiclesRes, placesRes] = await Promise.all([
@@ -93,28 +69,26 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
       setScores(qualityOk ? nextScores : []);
       setChanges(changesOk ? (changeBody.changes || []) : []);
       setConsumers(appsOk ? (apps.consumers || []) : []);
-      const latest = nextScores
-        .map((row) => row.checked_at)
-        .filter((value): value is string => !!value)
-        .sort()
-        .at(-1) ?? null;
-      setScoredAt(qualityOk ? latest : null);
+      setScoredAt(qualityOk ? lastScored(nextScores) : null);
 
       const totalStations = stats.fuelStationCount;
       const verifiedStations = stats.stationVerified;
       const countsKnown = statsOk
         && typeof totalStations === 'number'
         && typeof verifiedStations === 'number';
-      setStationsFailed(!countsKnown);
       setStationLine(countsKnown ? `${verifiedStations} verified of ${totalStations}` : null);
       setPlacesWaiting(placesRes.ok ? Number(places.pending || 0) : null);
       setVehiclesWaiting(vehiclesRes.ok ? Number(vehicles.total || 0) : null);
+      setFailed(false);
+      loadedOnce.current = true;
     } catch {
+      loadedOnce.current = false;
       setFailed(true);
       setPlacesWaiting(null);
       setVehiclesWaiting(null);
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   };
 
@@ -122,229 +96,115 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
     void load();
   }, [accessToken]);
 
-  if (loading) return <DominionLoading />;
-  if (failed) return <DominionError onRetry={() => void load()} />;
+  if (loading) return <HomeLoading />;
+  if (failed) return <HomeFailed onRetry={() => void load()} />;
 
-  const changeRequestCount = placesWaiting !== null && vehiclesWaiting !== null
-    ? placesWaiting + vehiclesWaiting
-    : null;
-  const waitingCards = [
-    { id: 'places', label: 'Places', count: placesWaiting, page: 'places-review' },
-    { id: 'vehicles', label: 'Vehicles', count: vehiclesWaiting, page: 'pending-motor-vehicles' },
-    { id: 'changes', label: 'Change requests', count: changeRequestCount, page: 'change-requests' },
-  ];
+  const retry = () => void load();
+  const rows = doorRows(scores);
+  const lookOf = (color: string) => ({ '--c': `var(${color})` } as CSSProperties);
+  const amount = (count: number | null) => (count === null ? '–' : count.toLocaleString('en-US'));
+  const total = placesWaiting !== null && vehiclesWaiting !== null ? placesWaiting + vehiclesWaiting : null;
 
-  const scoreByDataset = new Map(scores.map((row) => [row.dataset || '', row]));
-  const qualityRows = QUALITY_ORDER.map((dataset) => scoreByDataset.get(dataset) || { dataset, score: null });
-  for (const row of scores) {
-    const key = row.dataset || '';
-    // The vendor list is gone; skip its score if the server still sends one.
-    if (key && !QUALITY_ORDER.includes(key) && key !== 'gct_rates' && key !== 'vendors') {
-      qualityRows.push(row);
-    }
-  }
+  const changeLines = (list: Change[]) => list.map((row) => {
+    const { icon: Icon, color } = datasetLook(row.dataset);
+    return (
+      <li key={row.id} className="dv-line">
+        <span className="dv-tile" style={lookOf(color)} aria-hidden><Icon size={20} /></span>
+        <span><strong>{changeTitle(row)}</strong><small>{changeDetail(row)}</small></span>
+        <Moment iso={row.created_at} />
+      </li>
+    );
+  });
+  const changesPart = (list: Change[]) => (changesFailed
+    ? <PartFailed onRetry={retry} />
+    : changes.length === 0 ? <div className="dv-none">No changes yet</div> : <ul>{changeLines(list)}</ul>);
+  const appsPart = appsFailed ? <PartFailed onRetry={retry} /> : consumers.length === 0 ? <div className="dv-none">No apps yet</div> : (
+    <ul>
+      {consumers.map((app) => (
+        <li key={app.app_key || app.name} className="dv-line">
+          <span className="dv-tile" style={lookOf('--dv-vehicles')} aria-hidden><AppWindow size={20} /></span>
+          <strong>{app.name || app.app_key}</strong>
+          <Moment iso={app.last_sync_at} />
+        </li>
+      ))}
+    </ul>
+  );
 
   return (
-    <div className="space-y-6">
-      {/* S8 (docs/research-engine-audit.md §4): open research notices; the rest of the Overview is unchanged. */}
-      <ResearchNoticeBanners />
-      <div className="flex items-center justify-between pb-6">
-        <div>
-          <nav className="mb-1 flex items-center gap-1.5 text-xs font-normal text-slate-500" aria-label="Breadcrumb">
-            <span>Dominion</span>
-            <span className="text-slate-400">/</span>
-            <span className="font-medium text-slate-700">Overview</span>
-          </nav>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Overview</h1>
+    <div className="dv dv-home" data-testid="dominion-home">
+      <div className="dv-title">
+        <h1>Overview</h1>
+        <HomeAlert />
+        <span className="dv-gap" />
+        <button type="button" className="dv-btn" disabled={refreshing} aria-busy={refreshing || undefined} onClick={retry}>
+          <RefreshCw size={17} aria-hidden className={refreshing ? 'dv-spinning' : undefined} />Refresh
+        </button>
+      </div>
+
+      <div className="dv-row1">
+        <div className="dv-core">
+          <button
+            type="button"
+            className="dv-ring"
+            data-testid="home-waiting"
+            aria-label={`${total === null ? 'Waiting count not loaded' : `${total} waiting`}. Open change requests`}
+            onClick={() => onNavigate('change-requests')}
+          >
+            <HomeCore places={placesWaiting} vehicles={vehiclesWaiting} />
+          </button>
+          <div className="dv-split">
+            <button type="button" className="dv-btn" style={lookOf('--dv-places')} onClick={() => onNavigate('places-review')}><MapIcon size={19} aria-hidden />Places<b>{amount(placesWaiting)}</b></button>
+            <button type="button" className="dv-btn" style={lookOf('--dv-vehicles')} onClick={() => onNavigate('pending-motor-vehicles')}><Car size={19} aria-hidden />Vehicles<b>{amount(vehiclesWaiting)}</b></button>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          {(qualityFailed || changesFailed || appsFailed || stationsFailed) ? (
-            <button
-              type="button"
-              className="text-xs font-medium text-dominion-reject"
-              onClick={() => void load()}
-            >
-              Retry
-            </button>
-          ) : null}
-          <button
-            type="button"
-            onClick={() => void load()}
-            className="rounded-lg border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-700 shadow-sm transition-colors hover:bg-slate-50"
-          >
-            Sync System
-          </button>
-          <button
-            type="button"
-            disabled
-            title="Session controls stay in the shell"
-            className="rounded-lg bg-slate-800 px-3.5 py-1.5 text-xs font-medium text-white shadow-sm opacity-60"
-          >
-            New Session
-          </button>
+
+        <div className="dv-cells">
+          {qualityFailed ? <PartFailed onRetry={retry} /> : rows.map((row, i) => {
+            const key = row.dataset || 'dataset';
+            return (
+              <VaultDoorCell
+                key={key}
+                dataset={key}
+                index={i}
+                wide={i < 2}
+                label={datasetLabel(key)}
+                score={row.score}
+                detail={key === 'stations' ? (stationLine ?? 'Count not loaded') : null}
+                onOpen={() => onNavigate(DATASET_PAGE[key] || 'dashboard')}
+              />
+            );
+          })}
+          {scoredAt && !qualityFailed ? <p className="dv-scored">Scored {lowerFirst(when(scoredAt))}</p> : null}
         </div>
       </div>
 
-      <div className="space-y-6">
-        <section>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {waitingCards.map((card) => (
-              <button
-                key={card.id}
-                type="button"
-                onClick={() => onNavigate(card.page)}
-                className="rounded-xl border border-slate-200/90 bg-white p-4 text-left shadow-sm transition-all hover:border-slate-300"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-slate-500">{card.label}</span>
-                  <span className="inline-flex items-center rounded bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
-                    Waiting
-                  </span>
-                </div>
-                <div className="mt-3 text-2xl font-semibold text-slate-800">
-                  {card.count === null ? '—' : card.count}
-                </div>
-              </button>
-            ))}
-          </div>
+      <div className="dv-row2">
+        <section className="dv-panel">
+          <h2>Recent changes</h2>
+          {changesPart(changes.slice(0, SHOWN))}
+          {changes.length > SHOWN ? <button type="button" className="dv-btn dv-more" onClick={() => setSheet('changes')}>See all {changes.length}</button> : null}
         </section>
-
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-          <section className="flex flex-col overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-sm xl:col-span-2">
-            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-              <div>
-                <h2 className="text-sm font-semibold text-slate-900">Data quality</h2>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  {scoredAt
-                    ? `Last scored ${when(scoredAt)}`
-                    : 'Status and health diagnostics across master entities'}
-                </p>
-              </div>
-            </div>
-            {qualityFailed ? (
-              <p className="px-5 py-6 text-sm text-dominion-reject">Could not load this page</p>
-            ) : (
-              <div className="divide-y divide-slate-100">
-                {qualityRows.map((row) => {
-                  const key = row.dataset || 'dataset';
-                  const label = DATASET_LABEL[key] || key;
-                  const value = key === 'stations' && stationLine
-                    ? stationLine
-                    : typeof row.score === 'number'
-                      ? `${row.score}`
-                      : null;
-                  const loaded = value !== null;
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => onNavigate(DATASET_PAGE[key] || 'dashboard')}
-                      className="flex w-full items-center justify-between px-5 py-3.5 text-left transition-colors hover:bg-slate-50/60"
-                    >
-                      <div className="flex items-center gap-3">
-                        <span className={`h-1.5 w-1.5 rounded-full ${loaded ? 'bg-[#316bf3]' : 'bg-slate-300'}`} />
-                        <span className="text-sm font-medium text-slate-700">{label}</span>
-                      </div>
-                      <div className="flex items-center gap-6">
-                        <span className="inline-flex items-center rounded-full border border-slate-200/60 bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
-                          {loaded ? 'Loaded' : 'Not loaded'}
-                        </span>
-                        <span className="w-auto min-w-8 text-right text-sm font-medium text-slate-500">
-                          {value ?? '—'}
-                        </span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </section>
-
-          <section className="flex flex-col overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-sm xl:col-span-1">
-            <div className="border-b border-slate-100 px-5 py-4">
-              <h2 className="text-sm font-semibold text-slate-900">Apps last sync</h2>
-              <p className="mt-0.5 text-xs text-slate-500">Runtime distribution endpoints</p>
-            </div>
-            {appsFailed ? (
-              <p className="px-5 py-6 text-sm text-dominion-reject">Could not load this page</p>
-            ) : consumers.length === 0 ? (
-              <p className="px-5 py-6 text-sm text-slate-500">The data is not in yet.</p>
-            ) : (
-              <div className="flex-1 divide-y divide-slate-100">
-                {consumers.map((app) => (
-                  <div
-                    key={app.app_key || app.name}
-                    className="flex items-center justify-between px-5 py-4 transition-colors hover:bg-slate-50/60"
-                  >
-                    <span className="text-sm font-medium text-slate-800">{app.name || app.app_key}</span>
-                    <div className="flex items-center gap-3 text-xs text-slate-500">
-                      <span>Last sync</span>
-                      <span className="text-sm font-medium text-slate-700">
-                        {app.last_sync_at ? when(app.last_sync_at) : '—'}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-        </div>
-
-        <section className="overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-sm">
-          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-            <div>
-              <h2 className="text-sm font-semibold text-slate-900">Recent changes</h2>
-              <p className="mt-0.5 text-xs text-slate-500">Audit trail of updates and manual modifications</p>
-            </div>
-          </div>
-          {changesFailed ? (
-            <p className="px-5 py-6 text-sm text-dominion-reject">Could not load this page</p>
-          ) : changes.length === 0 ? (
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left text-xs">
-                <thead>
-                  <tr className="border-b border-slate-200/80 bg-slate-50/75 font-semibold text-slate-600">
-                    <th className="w-1/4 px-5 py-3">When</th>
-                    <th className="w-1/4 px-5 py-3">Dataset</th>
-                    <th className="w-1/4 px-5 py-3">Who</th>
-                    <th className="w-1/4 px-5 py-3">Reason</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td colSpan={4} className="py-12 text-center text-xs font-normal text-slate-400">
-                      The data is not in yet.
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left text-xs">
-                <thead>
-                  <tr className="border-b border-slate-200/80 bg-slate-50/75 font-semibold text-slate-600">
-                    <th className="w-1/4 px-5 py-3">When</th>
-                    <th className="w-1/4 px-5 py-3">Dataset</th>
-                    <th className="w-1/4 px-5 py-3">Who</th>
-                    <th className="w-1/4 px-5 py-3">Reason</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {changes.map((row) => (
-                    <tr key={row.id} className="border-t border-slate-100">
-                      <td className="px-5 py-3 text-slate-500">{when(row.created_at)}</td>
-                      <td className="px-5 py-3 text-slate-700">{row.dataset || '—'}</td>
-                      <td className="px-5 py-3 text-slate-700">{row.actor || '—'}</td>
-                      <td className="px-5 py-3 text-slate-700">{row.reason || row.action || '—'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+        <section className="dv-panel">
+          <h2>Apps last sync</h2>
+          {appsPart}
         </section>
       </div>
+
+      <div className="dv-two">
+        <button type="button" className="dv-btn" onClick={() => setSheet('changes')}><History size={18} aria-hidden />Changes</button>
+        <button type="button" className="dv-btn" onClick={() => setSheet('apps')}><AppWindow size={18} aria-hidden />Apps</button>
+        <button type="button" className="dv-ico" aria-label="Refresh" disabled={refreshing} onClick={retry}><RefreshCw size={19} aria-hidden className={refreshing ? 'dv-spinning' : undefined} /></button>
+      </div>
+
+      <HomeSheet title="Recent changes" open={sheet === 'changes'} onClose={() => setSheet(null)}>{changesPart(changes)}</HomeSheet>
+      <HomeSheet title="Apps last sync" open={sheet === 'apps'} onClose={() => setSheet(null)}>{appsPart}</HomeSheet>
     </div>
   );
+}
+
+const lowerFirst = (words: string) => (/^(Today|Yesterday)/.test(words) ? words.charAt(0).toLowerCase() + words.slice(1) : words);
+
+function Moment({ iso }: { iso?: string | null }) {
+  const [day, time] = when(iso).split(', ');
+  return <time dateTime={iso || undefined}><span>{day}</span>{time ? <span>{time}</span> : null}</time>;
 }

@@ -25,12 +25,27 @@ export type PasswordRecoveryPageProps = {
   subtitle?: string;
   /** Where to send the user after a successful reset. */
   signInHref?: string;
+  /** An app's own look for this screen. The checks and the saving stay here. */
+  render?: (view: PasswordRecoveryView) => React.ReactNode;
+};
+
+export type PasswordRecoveryView = {
+  phase: Phase;
+  error: string | null;
+  submitting: boolean;
+  password: string;
+  confirm: string;
+  setPassword: (value: string) => void;
+  setConfirm: (value: string) => void;
+  submit: (e: React.FormEvent) => void;
+  signInHref: string;
 };
 
 export function PasswordRecoveryPage({
   title = 'Reset password',
   subtitle = 'Choose a new password for your account',
   signInHref = 'https://roamdominion.co',
+  render,
 }: PasswordRecoveryPageProps) {
   const [resolvedSignInHref] = useState(() => consumeRecoverySignInHref(signInHref));
   const [phase, setPhase] = useState<Phase>('loading');
@@ -123,6 +138,24 @@ export function PasswordRecoveryPage({
       setSubmitting(false);
     }
   };
+
+  if (render) {
+    return (
+      <>
+        {render({
+          phase,
+          error,
+          submitting,
+          password,
+          confirm,
+          setPassword,
+          setConfirm,
+          submit: (e) => void handleSubmit(e),
+          signInHref: resolvedSignInHref,
+        })}
+      </>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-950 flex items-center justify-center px-4">

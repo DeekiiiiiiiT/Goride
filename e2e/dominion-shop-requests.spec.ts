@@ -1,3 +1,4 @@
+import { switchTheme } from "./dominionTheme";
 import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -23,7 +24,7 @@ test("k14, k15: the list: what's asked for, by how many shops, never by whom", a
   const t = `${T}${info.project.name[0].toUpperCase()}`; await ask(a, "Front brake pads", `Ak${t}`, `AN-${t}`, "Toyota Axio 2015"); await ask(b, "Pads, front", `AK${t}`, `an ${t}`, "Toyota Fielder 2014"); await ask(a, "Oil filter", `Dn${t}`, `150-${t}`);
   await page.goto("/?page=parts-catalog&tab=add-parts"); await expect(page.getByTestId("ap-shop-requests")).toContainText(/\d/, { timeout: 30_000 }); await expectGoodLook(page, info, "shops-home"); await shot(page, "shops-home");
   const answer = page.waitForResponse((r) => r.url().includes("shop-part-requests?state=waiting")); await openList(page); const text = await (await answer).text(); const pads = row(page, `Ak${t}`); await expect(pads).toContainText("2 shops"); await expect(pads).toContainText("Toyota Axio 2015"); await expect(pads).toContainText("Toyota Fielder 2014"); await expect(row(page, `Dn${t}`)).toContainText("1 shop"); await expectGoodLook(page, info, "shops-list"); await shot(page, "shops-list");
-  const theme = page.getByRole("button", { name: /Switch to (light|dark) mode/ }); await theme.click(); await expectGoodLook(page, info, "shops-list-other-colours"); await shot(page, "shops-list-other-colours"); await theme.click();
+  await switchTheme(page); await expectGoodLook(page, info, "shops-list-other-colours"); await shot(page, "shops-list-other-colours"); await switchTheme(page);
   for (const secret of ["Secret", a.id, b.id, a.shop, b.shop, a.owner.id, b.owner.id, a.owner.email, "Olive", ...made]) { expect(text).not.toContain(secret); expect(await page.locator("body").innerText()).not.toContain(secret); }
   await page.getByRole("button", { name: "Back to Add parts" }).click(); await expect(page.getByTestId("add-parts-home")).toBeVisible();
 });
