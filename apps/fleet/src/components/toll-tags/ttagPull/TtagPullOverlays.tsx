@@ -258,7 +258,7 @@ function SummaryPopup({
           {summary.accountOnly?.length ? (
             <section>
               <h3 className="text-[17px] font-bold text-[#0b1026] dark:text-slate-50" style={headingFont}>On your T-Tag account but not in Roam</h3>
-              <p className="text-[13px] text-[#64748b]">Nothing is read for these tags.</p>
+              <p className="text-[13px] text-[#64748b]">Tolls aren&apos;t read for these tags.</p>
               <ul className="mt-3 divide-y divide-[#e9ecf5] rounded-[20px] border border-[#e9ecf5] dark:divide-slate-800 dark:border-slate-800">
                 {summary.accountOnly.map((a) => (
                   <li key={a.tagNumber} className="flex items-center justify-between gap-3 px-5 py-3">

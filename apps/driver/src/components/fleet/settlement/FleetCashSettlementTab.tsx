@@ -7,7 +7,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { format } from 'date-fns';
 import { ArrowUp, Banknote, Check, CircleAlert, CircleCheck, Clock3, PiggyBank, Scale, Send, Wallet } from 'lucide-react';
-import { MIN_PAY, payableWeeks, totalOf, waitingFor } from '../../../hooks/useDriverPay';
+import { MIN_PAY, arrivedGap, payableWeeks, toSend, waitingFor } from '../../../hooks/useDriverPay';
 import type { DriverPayInfo, DriverPayNotice, PendingWeek } from '../../../types/driverPay';
 import { jamaicaDay, shortDay } from './payWords';
 import { CockpitEmpty } from '../../cockpit/CockpitState';
@@ -177,12 +177,25 @@ function NotFinalYet() {
   );
 }
 
+/** Kept money pays all of it: nothing to send. */
+function CoveredLine() {
+  return (
+    <p className="mt-3 flex items-center gap-2 text-[14px] ck-muted" data-testid="kept-covers">
+      <CircleCheck className="h-[18px] w-[18px] shrink-0 ck-accent" aria-hidden /> Your kept money covers this. Nothing to send.
+    </p>
+  );
+}
+
 /** Pay sits only on the week it pays for. A week still running or still being reconciled has nothing to pay yet. */
 function PayWeekButton({ week, pay }: { week: WeekCardModel; pay: PayFleet }) {
   const key = week.call.weekKey;
-  const total = totalOf(payableWeeks(pay.info, [key]));
+  const { due: total, kept } = toSend(pay.info, payableWeeks(pay.info, [key]));
   const ended = format(week.row.periodEnd, 'yyyy-MM-dd') < jamaicaDay();
-  const unread = pay.unread && ended && !week.row.isClosed && !isPendingWeek(week, pay) && week.outstanding >= MIN_PAY;
+  // Cash still with them is not a debt while their own share covers it: the saved balance says who owes (as the server does).
+  const saved = week.row.settlementAmount;
+  const owes = saved == null ? week.outstanding >= MIN_PAY : saved <= -MIN_PAY;
+  const unread = pay.unread && ended && !week.row.isClosed && !isPendingWeek(week, pay) && owes;
+  if (total < MIN_PAY && kept > 0) return <CoveredLine />;
   if (total < MIN_PAY && !unread) return null;
   return (
     <button type="button" onClick={() => pay.onPay([key])} className="ck-btn ck-btn-primary mt-3 w-full" data-testid="pay-card">
@@ -311,6 +324,7 @@ function CashBreakdownSheet({ week, pay, onClose }: { week: WeekCardModel | null
   const pending = w ? isPendingWeek(w, pay) : false;
   const sent = w ? pay.info?.notices.filter((n) => n.weeks.some((x) => x.week === w.call.weekKey)) ?? [] : [];
   const payable = w ? payableWeeks(pay.info, [w.call.weekKey]) : [];
+  const due = toSend(pay.info, payable).due;
   // Answers on this sheet are read once it is open.
   const unread = week ? sent.filter((n) => n.status !== 'sent' && !n.seen).map((n) => n.id).join(',') : '';
   const seen = useRef(pay.onSeen);
@@ -325,9 +339,9 @@ function CashBreakdownSheet({ week, pay, onClose }: { week: WeekCardModel | null
       title="Settlement breakdown"
       tall
       footer={
-        totalOf(payable) >= MIN_PAY ? (
+        due >= MIN_PAY ? (
           <button type="button" onClick={() => pay.onPay(payable.map((p) => p.week))} className="ck-btn ck-btn-primary w-full" data-testid="pay-week">
-            Pay {jmd(totalOf(payable))}
+            Pay {jmd(due)}
           </button>
         ) : (
           <button type="button" onClick={onClose} className="ck-btn ck-btn-primary w-full">
@@ -361,7 +375,7 @@ function CashBreakdownSheet({ week, pay, onClose }: { week: WeekCardModel | null
               <h3 className="mb-2 text-[17px] font-bold ck-text">Payments you sent</h3>
               <ul className="space-y-2">
                 {sent.map((n) => (
-                  <SentRow key={n.id} notice={n} canSendAgain={totalOf(payableWeeks(pay.info, n.weeks.map((x) => x.week))) >= MIN_PAY} onSendAgain={() => pay.onPay(n.weeks.map((x) => x.week))} />
+                  <SentRow key={n.id} notice={n} canSendAgain={toSend(pay.info, payableWeeks(pay.info, n.weeks.map((x) => x.week))).due >= MIN_PAY} onSendAgain={() => pay.onPay(n.weeks.map((x) => x.week))} />
                 ))}
               </ul>
             </section>
@@ -411,16 +425,26 @@ const SENT_LOOK = {
 /** One "I sent it", and what the fleet answered. */
 function SentRow({ notice: n, canSendAgain, onSendAgain }: { notice: DriverPayNotice; canSendAgain: boolean; onSendAgain: () => void }) {
   const look = SENT_LOOK[n.status];
+  const gap = arrivedGap(n);
   return (
     <li className="ck-glass border-l-4 p-4" style={{ borderLeftColor: look.color }} data-testid={`sent-${n.status}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="ck-num text-[17px] font-bold ck-text">{n.amount == null ? 'A different amount' : jmd(n.amount)}</p>
+        <p className="ck-num text-[17px] font-bold ck-text">{n.amount != null ? jmd(n.amount) : n.arrived != null ? jmd(n.arrived) : 'A different amount'}</p>
         <Chip color={look.color} icon={look.icon}>{look.word}</Chip>
       </div>
       <p className="mt-1 text-[14px] ck-muted">
         Sent {shortDay(n.sentOn)}
         {n.weeks.length > 1 ? ` · ${n.weeks.length} weeks` : ''}
       </p>
+      {gap ? (
+        <p className="mt-1 text-[15px] ck-text" data-testid="arrived-gap">
+          <span className="ck-num font-semibold">{jmd(n.arrived!)}</span> arrived,{' '}
+          <span className="ck-num font-semibold">{jmd(Math.abs(gap))}</span> {gap < 0 ? 'short' : 'extra, kept for you'}
+        </p>
+      ) : null}
+      {(n.keptUsed ?? 0) > 0.005 && n.status !== 'not_received' ? (
+        <p className="mt-1 text-[14px] ck-muted">Plus <span className="ck-num">{jmd(n.keptUsed!)}</span> your fleet kept</p>
+      ) : null}
       {n.status === 'not_received' && n.reason ? <p className="mt-1 text-[15px] ck-text">“{n.reason}”</p> : null}
       {n.status === 'not_received' && canSendAgain ? (
         <button type="button" onClick={onSendAgain} className="ck-btn ck-btn-secondary mt-3 !min-h-12">

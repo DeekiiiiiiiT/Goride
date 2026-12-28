@@ -4,6 +4,10 @@ export type DriverPayNotice = {
   weeks: Array<{ week: string; owed: number }>;
   /** null = another amount than what was owed; the fleet reads it from the receipt. */
   amount: number | null;
+  /** What the bank showed, once received. Absent from an older server. */
+  arrived?: number | null;
+  /** Kept money they counted on top of what they sent. */
+  keptUsed?: number;
   sentOn: string;
   status: 'sent' | 'received' | 'not_received';
   reason: string | null;
@@ -34,6 +38,8 @@ export type DriverPayInfo = {
   } | null;
   code: string | null;
   kept: number;
+  /** The part of `kept` not promised to a payment yet: it comes off the next one. */
+  keptFree?: number;
   notices: DriverPayNotice[];
 };
 

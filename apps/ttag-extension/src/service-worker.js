@@ -19,6 +19,7 @@ import {
   sleep,
 } from './core.js';
 import { openOrFocusRunTab } from './run-tabs.js';
+import { AGREE_PAGE, hasAgreed } from './agreement.js';
 
 const STATE_KEY = 'roamTtagActiveRun';
 const SIGNIN_ALARM = 'roam-ttag-sign-in-timeout';
@@ -331,7 +332,13 @@ function safeTollRows(rows) {
   return out;
 }
 
+/** Stop means stop: nothing more goes to Roam after it. */
+function throwIfCancelled() {
+  if (!current || current.cancelled) throw new PullAbort({ status: 'stopped', reason: 'cancelled' });
+}
+
 async function saveDay(target, day, rows) {
+  throwIfCancelled();
   await emitProgress({ phase: 'saving', runId: current.runId, tagNumber: target.tagNumber, day });
   const res = await apiCall('/toll/ttag/pull/rows', 'POST', {
     kind: 'day',
@@ -351,6 +358,7 @@ async function saveDay(target, day, rows) {
 }
 
 async function saveBlock(target, accountTag, topups, rebates) {
+  throwIfCancelled();
   const res = await apiCall('/toll/ttag/pull/rows', 'POST', {
     kind: 'block',
     tagNumber: target.tagNumber,
@@ -476,13 +484,36 @@ async function readAllPages(urlForPage, expectedPage, pageKeyForPage, progress =
   return collected;
 }
 
+/**
+ * Nothing on T-Tag is opened or read until the person has agreed on the extension's own page.
+ * Asking every second also keeps this worker awake; the 10-minute alarm ends an unanswered wait.
+ */
+async function waitUntilAgreed() {
+  if (current.phase !== 'agree') return;
+  while (!(await hasAgreed())) await raceAbort(sleep(1000));
+  if (!current || current.cancelled) throw new PullAbort({ status: 'stopped', reason: 'cancelled' });
+  current.phase = 'sign_in';
+  const url = current.ttagOrigin + '/sign-in';
+  // A new tab, not the question's: reloading a slow T-Tag page there would bring the question back.
+  const askedTabId = current.ttagTabId;
+  const tab = await chrome.tabs.create({ url, active: true });
+  current.ttagTabId = tab.id;
+  try { if (askedTabId) await chrome.tabs.remove(askedTabId); } catch (_) { /* already closed */ }
+  await chrome.alarms.create(SIGNIN_ALARM, { when: Date.now() + 10 * 60 * 1000 });
+  await saveState();
+}
+
 async function runPull(runId) {
   orchestrating = true;
   lastPageAt = 0;
   let outcome = null;
   try {
+    await waitUntilAgreed();
+    // They may have pressed Stop reading T-Tag just as this pull started.
+    if (!(await hasAgreed())) throw new PullAbort({ status: 'stopped', reason: 'cancelled' });
     await waitUntilSignedIn();
     current.phase = 'reading';
+    await chrome.alarms.clear(SIGNIN_ALARM);
     await saveState();
     await sendBar('Roam is reading your T-Tag tags… please keep this tab open.', true);
     await emitProgress({ phase: 'sign_in_done', runId });
@@ -628,7 +659,7 @@ async function finishRun(status, reason) {
   run.finishing = true;
   let responseBody = null;
   try {
-    const accountTags = run.accountSeen
+    const accountTags = run.accountSeen && !run.refused
       ? (run.accountTags || []).map((t) => {
         const out = { tagNumber: t.tagNumber };
         if (t.tagName) out.name = t.tagName;
@@ -729,6 +760,7 @@ async function startFromRoam(sender, payload) {
     return { ok: false, code: 'BAD_REQUEST', message: 'The run details are not valid.' };
   }
 
+  const agreed = await hasAgreed();
   await clearRunState();
   resetCancel();
   current = {
@@ -745,12 +777,15 @@ async function startFromRoam(sender, payload) {
     accountTags: [],
     accountSeen: false,
     cancelled: false,
-    phase: 'sign_in',
+    phase: agreed ? 'sign_in' : 'agree',
   };
   await saveState();
   try {
     await chrome.alarms.create(SIGNIN_ALARM, { when: Date.now() + 10 * 60 * 1000 });
-    const tab = await chrome.tabs.create({ url: ttagOrigin + '/sign-in', active: true });
+    const tab = await chrome.tabs.create({
+      url: agreed ? ttagOrigin + '/sign-in' : chrome.runtime.getURL(AGREE_PAGE),
+      active: true,
+    });
     current.ttagTabId = tab.id;
     await saveState();
   } catch (_) {
@@ -783,15 +818,17 @@ async function openFromRoam(sender) {
       run: current,
       saveState,
       onTabChanged: notifyTabChanged,
+      startUrl: current.phase === 'agree' ? chrome.runtime.getURL(AGREE_PAGE) : undefined,
     });
   } catch (_) {
     return { ok: false, code: 'TAB_FAILED', message: 'Could not open the T-Tag tab.' };
   }
 }
 
-async function cancelFromOutside() {
+async function cancelFromOutside({ refused = false } = {}) {
   await ensureState();
   if (!current) return;
+  if (refused) current.refused = true;
   current.cancelled = true;
   if (orchestrating) {
     signalCancel(new PullAbort({ status: 'stopped', reason: 'cancelled' }));
@@ -834,6 +871,24 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     cancelFromOutside().then(() => sendResponse({ ok: true })).catch(() => sendResponse({ ok: false }));
     return true;
   }
+  if (message.type === 'TTAG_NOT_AGREED') {
+    // "No thanks" or "Stop reading T-Tag" on the extension's own page ends a pull that is under way.
+    if (!sender.url?.startsWith(chrome.runtime.getURL(AGREE_PAGE))) { sendResponse({ ok: false }); return false; }
+    cancelFromOutside({ refused: true }).then(() => sendResponse({ ok: true })).catch(() => sendResponse({ ok: false }));
+    return true;
+  }
+  if (message.type === 'TTAG_AGREED') {
+    // Normally the waiting pull sees the yes itself; this picks it up again if Chrome restarted this worker.
+    if (!sender.url?.startsWith(chrome.runtime.getURL(AGREE_PAGE))) { sendResponse({ ok: false }); return false; }
+    ensureState().then(() => {
+      if (current?.phase === 'agree' && !orchestrating) {
+        resetCancel();
+        void runPull(current.runId);
+      }
+      sendResponse({ ok: true });
+    }).catch(() => sendResponse({ ok: false }));
+    return true;
+  }
   if (message.type === 'ROAM_TTAG_OPEN') {
     openFromRoam(sender).then(sendResponse).catch(() => sendResponse({ ok: false }));
     return true;
@@ -848,6 +903,15 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   return false;
 });
 
+function openAgreePage() {
+  chrome.tabs.create({ url: chrome.runtime.getURL(AGREE_PAGE), active: true }).catch(() => {});
+}
+
+chrome.runtime.onInstalled.addListener((details) => {
+  if (details.reason === 'install') openAgreePage();
+});
+chrome.action.onClicked.addListener(openAgreePage);
+
 chrome.runtime.onConnect.addListener((port) => {
   if (port.name !== 'ttag-keepalive') return;
   // The connected T-Tag tab keeps this worker alive during a run. No payload is used.
@@ -861,7 +925,7 @@ chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name !== SIGNIN_ALARM) return;
   (async () => {
     await ensureState();
-    if (!current) return;
+    if (!current || current.phase === 'reading') return;
     if (orchestrating) {
       abortCurrent(new PullAbort({ status: 'failed', reason: 'sign_in_timeout' }));
     } else {

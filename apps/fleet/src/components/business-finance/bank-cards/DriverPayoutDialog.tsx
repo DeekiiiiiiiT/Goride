@@ -5,7 +5,7 @@
 import React from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { bankCardsService, type DriverPayoutOption, type StatementLine } from '../../../services/bankCardsService';
+import { bankCardsService, type DriverPayoutOption, type SentBackOption, type StatementLine } from '../../../services/bankCardsService';
 import { invalidateSettlementQueries } from '../../../hooks/useSettlementCommands';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { cn } from '../../ui/utils';
@@ -29,11 +29,14 @@ export function DriverPayoutDialog({
   const qc = useQueryClient();
   const { can } = usePermissions();
   const canPay = can('settlements.pay');
+  const canTakeBack = can('settlements.reverse');
   const amount = Math.abs(line.amount);
   const [busy, setBusy] = React.useState(false);
   const [problem, setProblem] = React.useState('');
   /** A payout of another amount: say why before linking. */
   const [asking, setAsking] = React.useState<DriverPayoutOption | null>(null);
+  /** A driver's payment the bank sent back: say what happens before it does. */
+  const [bounced, setBounced] = React.useState<SentBackOption | null>(null);
   const [label, setLabel] = React.useState('');
   const [note, setNote] = React.useState('');
   const options = useQuery({
@@ -46,6 +49,7 @@ export function DriverPayoutDialog({
   const data = options.data?.direction === 'out' ? options.data : null;
   const payouts = data?.payouts ?? [];
   const kept = data?.kept ?? [];
+  const sentBack = data?.sentBack ?? [];
 
   const save = async (what: () => Promise<unknown>, done: string) => {
     setBusy(true);
@@ -59,6 +63,7 @@ export function DriverPayoutDialog({
       setProblem(message);
       toast.error(message);
       setAsking(null);
+      setBounced(null);
       void options.refetch();
     } finally {
       setBusy(false);
@@ -86,7 +91,21 @@ export function DriverPayoutDialog({
       locked={busy}
       testId="bc-driver-payout-step"
       footer={
-        asking ? (
+        bounced ? (
+          <>
+            <button type="button" className={btn.secondary} disabled={busy} onClick={() => setBounced(null)}>
+              Back
+            </button>
+            <button
+              type="button"
+              className={btn.danger}
+              disabled={busy}
+              onClick={() => void save(() => bankCardsService.driverSentBack(line.id, bounced), `Taken back. ${bounced.driverName} was told`)}
+            >
+              {busy ? 'Saving…' : 'Take it back'}
+            </button>
+          </>
+        ) : asking ? (
           <>
             <button type="button" className={btn.secondary} disabled={busy} onClick={() => setAsking(null)}>
               Back
@@ -124,6 +143,13 @@ export function DriverPayoutDialog({
         </div>
       ) : !data ? (
         <LoadError message={errText(options.error, "Couldn't load payouts.")} onRetry={() => void options.refetch()} />
+      ) : bounced ? (
+        <div className="space-y-2" data-testid="bc-sent-back-check">
+          <p className={cn(bc.section)} style={headingFont}>{bounced.driverName} owes {jd(amount)} again</p>
+          <p className={cn(bc.text, bc.body)}>
+            Their payment of {dayLabel(bounced.paidOn)} came back. {bounced.driverName} is told the bank sent it back.
+          </p>
+        </div>
       ) : asking ? (
         <div className="space-y-4">
           <p className={cn(bc.text, bc.body)}>
@@ -131,7 +157,7 @@ export function DriverPayoutDialog({
           </p>
           <DifferenceFields difference={asking.gap} label={label} note={note} onLabel={setLabel} onNote={setNote} />
         </div>
-      ) : !payouts.length && !kept.length ? (
+      ) : !payouts.length && !kept.length && !sentBack.length ? (
         <div className="flex flex-col items-start gap-4" data-testid="bc-payout-none">
           <p className={cn(bc.text, bc.body)}>
             No payout is logged near {dayLabel(line.postedOn)}. Log it from the week first, then come back.
@@ -168,6 +194,26 @@ export function DriverPayoutDialog({
                     {canPay ? (
                       <button type="button" className={cn(rowBtn.soft, 'w-full shrink-0 sm:w-auto')} disabled={busy} onClick={() => link(p)}>
                         {p.waiting ? 'Link and mark cleared' : 'Link'}
+                      </button>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+          {sentBack.length ? (
+            <section data-testid="bc-sent-back">
+              <h3 className={bc.section} style={headingFont}>Did the bank send one back?</h3>
+              <ul className="mt-3 space-y-3">
+                {sentBack.map((b) => (
+                  <li key={b.paymentId || b.movementIds.join()} className={cn(bc.card, 'flex flex-col gap-3 p-4 sm:flex-row sm:items-center')}>
+                    <div className="min-w-0 flex-1">
+                      <p className={cn('text-[15px] font-semibold', bc.ink)}>{b.driverName}</p>
+                      <p className={cn(bc.small, bc.muted)}>Paid you {jd(amount)} on {dayLabel(b.paidOn)}</p>
+                    </div>
+                    {canTakeBack ? (
+                      <button type="button" className={cn(rowBtn.secondary, 'w-full shrink-0 sm:w-auto')} disabled={busy} onClick={() => setBounced(b)}>
+                        The bank sent this back
                       </button>
                     ) : null}
                   </li>

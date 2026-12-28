@@ -1754,6 +1754,9 @@ importers:
       '@roam/design-tokens':
         specifier: workspace:*
         version: link:../../packages/design-tokens
+      '@roam/fuel-core':
+        specifier: workspace:*
+        version: link:../../packages/fuel-core
       '@roam/plug-core':
         specifier: workspace:*
         version: link:../../packages/plug-core

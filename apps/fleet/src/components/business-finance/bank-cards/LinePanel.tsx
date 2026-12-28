@@ -28,7 +28,7 @@ import { LinePill, SidePanel, SignedMoney, Tick, accountLong, errText } from './
 import { BcSheet, InfoPanel, LoadError, SelectBox, bc, btn, choiceCls, headingFont, helpCls, inputCls, labelCls, rowBtn } from './bcLook';
 import { Initials } from '../../finance/ledgerPhone';
 import { useQueryClient } from '@tanstack/react-query';
-import { NoticeStop, noticeSplit, withNoticeCheck } from '../../../services/driverNotices';
+import { NoticeStop, amountDiffers, noticeSplit, withNoticeCheck } from '../../../services/driverNotices';
 import { driverNoticesKey } from '../../fleet-financials/settlements/DriverNotices';
 import { invalidateSettlementQueries } from '../../../hooks/useSettlementCommands';
 import { jamaicaDay } from '../../toll-tags/tagDetail/tagActivityModel';
@@ -37,8 +37,11 @@ import { DriverPayoutDialog } from './DriverPayoutDialog';
 import {
   DifferenceFields,
   DriverChoiceCard,
+  GapChip,
   KeptRow,
   ReasonChips,
+  acceptBank,
+  choiceGap,
   choiceKey,
   choiceLine,
   choiceRight,
@@ -140,29 +143,31 @@ export function LinePanel({
     void run(async () => {
       if (choice.kind === 'payout') {
         await bankCardsService.driverPayout(id, choice.movementId);
+      } else if (choice.kind === 'differs') {
+        const r = await bankCardsService.driverTransfer(id, acceptBank(choice, choice.said));
+        void qc.invalidateQueries({ queryKey: driverNoticesKey });
+        if (r.updating) toast.message('Saved. The week is still updating.');
       } else if (choice.kind === 'logged') {
         await bankCardsService.driverTransfer(id, choice.paymentId ? { paymentId: choice.paymentId } : { movementIds: choice.movementIds });
       } else {
         const weeks = choice.weeks.map((w) => ({ week: w.week, amount: w.amount, owed: w.owed ?? w.amount }));
-        const answer = (noticeId: string, w: typeof weeks, kept: number) => bankCardsService.driverTransfer(id, { driverId: choice.driverId, weeks: w, kept, noticeId });
-        const r =
-          choice.kind === 'notice'
-            ? await answer(choice.noticeId, weeks, choice.kept)
-            : await withNoticeCheck((otherMoney) => bankCardsService.driverTransfer(id, { driverId: choice.driverId, weeks, kept: choice.kept, otherMoney }), {
-                amount: line.amount,
-                onThat: (n) => {
-                  const s = noticeSplit(n, line.amount);
-                  return answer(n.id, s.weeks, s.kept);
-                },
-              });
+        const told = choice.kind === 'notice' ? { noticeId: choice.noticeId, acceptAmount: Boolean(choice.gap) } : {};
+        const r = await withNoticeCheck((otherMoney) => bankCardsService.driverTransfer(id, { driverId: choice.driverId, weeks, kept: choice.kept, ...told, otherMoney }), {
+          amount: line.amount,
+          onThat: (n, otherMoney) => {
+            const s = noticeSplit(n, line.amount);
+            return bankCardsService.driverTransfer(id, { driverId: choice.driverId, weeks: s.weeks, kept: s.kept, noticeId: n.id, otherMoney, acceptAmount: amountDiffers(n, line.amount) });
+          },
+          onEarlier: (p) => bankCardsService.driverTransfer(id, acceptBank(p, p.said)),
+        });
         void qc.invalidateQueries({ queryKey: driverNoticesKey });
         if (r.updating) toast.message('Saved. The week is still updating.');
       }
       invalidateSettlementQueries(qc);
-    }, choice.kind === 'payout' ? (choice.waiting ? 'Linked and marked cleared' : 'Linked') : choice.kind === 'logged' ? 'Linked' : 'Logged and linked');
+    }, choice.kind === 'payout' ? (choice.waiting ? 'Linked and marked cleared' : 'Linked') : choice.kind === 'logged' ? 'Linked' : choice.kind === 'differs' ? `${choice.driverName}'s payment is now ${jd(line.amount)}` : 'Logged and linked');
   };
   const openDriver = (choice?: DriverChoice) => {
-    setDriverStart(choice?.kind === 'log' ? { driverId: choice.driverId, weeks: choice.weeks } : undefined);
+    setDriverStart(choice?.kind === 'log' || choice?.kind === 'notice' ? { driverId: choice.driverId, weeks: choice.weeks } : undefined);
     setAsk('driver');
   };
 
@@ -214,7 +219,7 @@ export function LinePanel({
                 Back to review: {line.reviewNote}
               </InfoPanel>
             ) : null}
-            {line.differenceLabel && line.differenceAmount ? (
+            {line.differenceLabel && line.differenceAmount && !line.driver?.gap ? (
               <p className={cn('mt-2', bc.small, bc.muted)} data-testid="bank-line-difference">
                 {jd(Math.abs(line.differenceAmount))} different from the record ·{' '}
                 {line.differenceLabel === 'timing' ? 'Timing' : line.differenceLabel === 'correction' ? 'Correction' : 'Look into it'}
@@ -246,6 +251,7 @@ export function LinePanel({
             ) : line.status === 'suggested' && line.suggestion?.type === 'driver' && !asExpense ? (
               <SuggestedDriver
                 suggestion={line.suggestion}
+                amount={line.amount}
                 busy={busy}
                 canEdit={canEdit}
                 onAccept={acceptDriver}
@@ -756,6 +762,7 @@ function alsoWords(a: DriverAlsoFits): { title: string; detail: string; button: 
 
 function SuggestedDriver({
   suggestion,
+  amount,
   busy,
   canEdit,
   onAccept,
@@ -764,6 +771,8 @@ function SuggestedDriver({
   onNotThis,
 }: {
   suggestion: Extract<NonNullable<StatementLine['suggestion']>, { type: 'driver' }>;
+  /** What the bank shows. */
+  amount: number;
   busy: boolean;
   canEdit: boolean;
   onAccept: (choice: DriverChoice) => void;
@@ -801,7 +810,7 @@ function SuggestedDriver({
                 <div className="min-w-0 flex-1 space-y-2">
                   <p className={cn('text-[15px] font-semibold', bc.ink)}>{o.driverName}</p>
                   <p className={cn(bc.small, bc.muted)}>{choiceLine(o)}</p>
-                  <ReasonChips reasons={o.reasons} />
+                  {choiceGap(o) ? <GapChip gap={choiceGap(o)} /> : <ReasonChips reasons={o.reasons} />}
                 </div>
                 {canEdit && can(choiceRight(o)) ? (
                   <button
@@ -841,7 +850,7 @@ function SuggestedDriver({
         <Actions>
           {allowed ? (
             <button type="button" className={btn.primary} disabled={busy} onClick={() => onAccept(choice)}>
-              {busy ? 'Saving…' : clears ? 'Link and mark cleared' : 'Confirm'}
+              {busy ? 'Saving…' : clears ? 'Link and mark cleared' : choice.kind === 'differs' || choiceGap(choice) ? `Accept ${jd(amount)}` : 'Confirm'}
             </button>
           ) : null}
           <div className={cn('grid gap-3', choice.kind === 'log' && allowed ? 'grid-cols-2' : 'grid-cols-1')}>
@@ -894,6 +903,8 @@ function Settled({
           ? 'Driver payout'
           : line.linkType === 'driver_return'
             ? 'Kept money given back'
+        : line.linkType === 'driver_sent_back'
+          ? 'Payment the bank sent back'
         : line.status === 'transfer'
           ? 'Transfer between your accounts'
           : line.status === 'income'
@@ -906,6 +917,8 @@ function Settled({
     ? 'To undo this, void the bill in Expense Hub first.'
     : line.linkType === 'driver_transfer'
       ? 'The payment goes back to To review. The logged payment stays; reverse it in Driver Settlements if it was wrong.'
+      : line.linkType === 'driver_sent_back'
+        ? 'The payment goes back to To review. The driver still owes this money.'
       : line.linkType === 'driver_payout'
         ? 'The payment goes back to To review. The payout stays cleared; reverse it in Driver Settlements if it was wrong.'
         : line.linkType === 'driver_return'
@@ -942,6 +955,13 @@ function Settled({
                 ))}
               </ul>
             ) : null}
+            {line.driver.gap && line.driver.said != null ? (
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <GapChip gap={line.driver.gap} />
+                <span className={cn(bc.small, bc.muted)}>{jd(line.driver.said)} was logged or said</span>
+              </div>
+            ) : null}
+            {line.driver.sentBack ? <p className={cn('mt-3', bc.text, bc.body)}>The bank sent this payment back.</p> : null}
             {line.driver.kept > 0 ? <KeptRow amount={line.driver.kept} className="mt-3" /> : null}
             {line.driver.givenBack > 0 ? (
               <p className={cn('mt-3', bc.text, bc.body)}>{jd(line.driver.givenBack)} given back</p>

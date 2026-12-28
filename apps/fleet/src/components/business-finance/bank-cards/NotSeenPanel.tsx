@@ -9,6 +9,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { ArrowLeft, CheckCircle2, Info, X } from 'lucide-react';
 import { bankCardsService, type MoneyAccount, type NotSeenPayment, type StatementLine } from '../../../services/bankCardsService';
+import { amountDiffers, driverNoticesApi, noticeSplit } from '../../../services/driverNotices';
 import { invalidateSettlementQueries } from '../../../hooks/useSettlementCommands';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { Initials } from '../../finance/ledgerPhone';
@@ -18,19 +19,26 @@ import { dayLabel } from '../simple/bfUi';
 import { jd } from '../bfLook';
 import { bcKeys, useNotSeen } from './bankCardsData';
 import { LinePill, SidePanel, SignedMoney, accountShort, errText, lineHint } from './bcParts';
-import { BcChip, InfoPanel, LoadError, SkeletonRows, bc, btn, headingFont, rowBtn } from './bcLook';
-import { driverMoneyError, weekWords } from './driverMoney';
+import { BcChip, InfoPanel, LoadError, SkeletonRows, bc, btn, headingFont, helpCls, inputCls, labelCls, rowBtn } from './bcLook';
+import { GapChip, acceptBank, driverMoneyError, weekWords } from './driverMoney';
 
 type Way = 'all' | 'from' | 'to';
 const AGES = [30, 60, 90] as const;
 const isPayout = (p: NotSeenPayment) => p.kind === 'payout';
-const wayWords = (p: NotSeenPayment) => (isPayout(p) ? 'To driver' : 'From driver');
+const isMessage = (p: NotSeenPayment) => p.kind === 'notice';
+const wayWords = (p: NotSeenPayment) => (isPayout(p) ? 'To driver' : isMessage(p) ? 'Says they sent it' : 'From driver');
+const howMuch = (p: NotSeenPayment) => (p.amount == null ? 'another amount' : jd(p.amount));
+const REASONS = ["It's not in the bank", 'The receipt is hard to read', 'It went to another account'];
 const weeksText = (p: NotSeenPayment) => (p.weeks.length === 1 ? `week ${weekWords(p.weeks[0])}` : p.weeks.length ? `${p.weeks.length} weeks` : 'kept for the next week');
 const roundBtn =
   'inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#e2e8f0] text-[#0b1026] hover:bg-[#f5f6fe] disabled:opacity-50 md:h-11 md:w-11 dark:border-slate-700 dark:text-slate-100 dark:hover:bg-slate-800';
 
 function DaysChip({ days }: { days: number }) {
   return <BcChip tone={days >= 90 ? 'rose' : days >= 30 ? 'amber' : 'neutral'}>{days} days</BcChip>;
+}
+
+export function StageChip({ stage }: { stage: NotSeenPayment['stage'] }) {
+  return stage === 'yet' ? <BcChip tone="amber">Not in the bank yet</BcChip> : <BcChip tone="rose">Not in the bank</BcChip>;
 }
 
 export function NotSeenPanel({
@@ -52,13 +60,25 @@ export function NotSeenPanel({
   const q = useNotSeen();
   const [way, setWay] = React.useState<Way>('all');
   const [age, setAge] = React.useState(0);
+  const { can } = usePermissions();
   const [picked, setPicked] = React.useState<NotSeenPayment | null>(null);
+  /** Telling the driver, not looking for it. */
+  const [telling, setTelling] = React.useState(false);
+  const open = (p: NotSeenPayment, tell: boolean) => {
+    setTelling(tell);
+    setPicked(p);
+  };
+  const mayTell = (p: NotSeenPayment) => canEdit && !isPayout(p) && can('settlements.collect') && (isMessage(p) || can('settlements.reverse'));
+  const done = () => {
+    setPicked(null);
+    onChanged();
+  };
   const [busy, setBusy] = React.useState(false);
   const [info, setInfo] = React.useState(false);
   const data = q.data;
   const all = data?.items ?? [];
   const items = all.filter((p) => (way === 'all' || (way === 'to') === isPayout(p)) && p.days >= age);
-  const title = picked ? 'Find it' : 'Not seen in the bank';
+  const title = !picked ? 'Not seen in the bank' : telling ? 'Tell driver' : 'Find it';
 
   return (
     // While the (i) note is open, Escape and outside taps belong to it.
@@ -87,8 +107,10 @@ export function NotSeenPanel({
           </PopoverTrigger>
           <PopoverContent className={cn('w-72 rounded-2xl p-4', bc.text, bc.body)}>
             {picked
-              ? 'Bank payments of exactly this amount, up to 45 days before or after. Linking changes no balance.'
-              : 'Bank transfers you logged that no statement shows. A payment is listed once every bank account has statements for that day and the 10 days after.'}
+              ? telling
+                ? 'The driver sees your reason and can send it again.'
+                : 'The same amount up to 45 days before or after, then other amounts from about that day.'
+              : 'Bank transfers no statement shows. "Not in the bank yet" comes after 3 days of statements, "Not in the bank" after 10.'}
           </PopoverContent>
         </Popover>
         <button type="button" aria-label="Close" className={cn(roundBtn, 'ml-auto max-md:hidden')} disabled={busy} onClick={onClose}>
@@ -97,17 +119,17 @@ export function NotSeenPanel({
       </header>
 
       <div className="flex-1 px-5 pb-[max(24px,var(--safe-b))] md:px-8 md:pb-8">
-        {picked ? (
+        {picked && telling ? (
+          <TellDriver payment={picked} busy={busy} setBusy={setBusy} onTold={done} />
+        ) : picked ? (
           <FindIt
             payment={picked}
             accounts={accounts}
             busy={busy}
             setBusy={setBusy}
             onOpenLine={onOpenLine}
-            onLinked={() => {
-              setPicked(null);
-              onChanged();
-            }}
+            onLinked={done}
+            onTell={mayTell(picked) ? () => setTelling(true) : undefined}
           />
         ) : q.isLoading ? (
           <SkeletonRows rows={3} label="Checking your statements…" />
@@ -185,14 +207,20 @@ export function NotSeenPanel({
                     <Payment payment={p} />
                     <div className="mt-3 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                       <div className="flex flex-wrap items-center gap-2">
+                        <StageChip stage={p.stage} />
                         <DaysChip days={p.days} />
                         {p.waiting ? <BcChip tone="amber">Waiting for the bank</BcChip> : null}
                         <span className={cn(bc.small, bc.muted, 'md:hidden first-letter:uppercase inline-block')}>{weeksText(p)}</span>
                       </div>
-                      <div className="flex gap-3 max-md:[&>*]:flex-1">
+                      <div className="flex gap-3 max-md:flex-wrap max-md:[&>*]:min-w-[40%] max-md:[&>*]:flex-1">
                         {canEdit ? (
-                          <button type="button" className={rowBtn.secondary} aria-label={`Find it: ${p.driverName} ${jd(p.amount)}`} onClick={() => setPicked(p)}>
+                          <button type="button" className={rowBtn.soft} aria-label={`Find it: ${p.driverName} ${howMuch(p)}`} onClick={() => open(p, false)}>
                             Find it
+                          </button>
+                        ) : null}
+                        {mayTell(p) ? (
+                          <button type="button" className={rowBtn.secondary} aria-label={`Tell driver: ${p.driverName} ${howMuch(p)}`} onClick={() => open(p, true)}>
+                            Tell driver
                           </button>
                         ) : null}
                         {p.weeks.length ? (
@@ -228,9 +256,72 @@ function Payment({ payment: p }: { payment: NotSeenPayment }) {
         </p>
       </div>
       <div className="shrink-0 text-right">
-        <p className={cn('text-[17px] font-bold leading-6 tabular-nums', bc.ink)}>{jd(p.amount)}</p>
+        <p className={cn('text-[17px] font-bold leading-6 tabular-nums', bc.ink)}>{p.amount == null ? 'On the receipt' : jd(p.amount)}</p>
         <p className={cn(bc.small, bc.muted, 'max-md:hidden')}>{dayLabel(p.paidOn)}</p>
       </div>
+    </div>
+  );
+}
+
+/** It never came: the driver is told why. A payment already logged is taken back, so they owe it again. */
+function TellDriver({ payment: p, busy, setBusy, onTold }: { payment: NotSeenPayment; busy: boolean; setBusy: (v: boolean) => void; onTold: () => void }) {
+  const qc = useQueryClient();
+  const [reason, setReason] = React.useState(REASONS[0]);
+  const [problem, setProblem] = React.useState('');
+  const send = async () => {
+    setBusy(true);
+    setProblem('');
+    try {
+      await bankCardsService.neverCame(p, reason.trim());
+      invalidateSettlementQueries(qc);
+      toast.success(`${p.driverName} was told`);
+      onTold();
+    } catch (e) {
+      const message = driverMoneyError(e);
+      setProblem(message);
+      toast.error(message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="space-y-5" data-testid="bc-tell-driver">
+      <div className={cn(bc.panel, 'p-4 md:p-5')}>
+        <Payment payment={p} />
+      </div>
+      {problem ? (
+        <div role="alert">
+          <InfoPanel tone="rose">{problem}</InfoPanel>
+        </div>
+      ) : null}
+      {!isMessage(p) ? (
+        <InfoPanel tone="amber" testId="bc-tell-owes">
+          This payment is taken back, so {p.driverName} owes {howMuch(p)} again.
+        </InfoPanel>
+      ) : null}
+      <div>
+        <p className={labelCls}>What should {p.driverName} know?</p>
+        <div className="flex flex-wrap gap-2">
+          {REASONS.map((r) => (
+            <button
+              key={r}
+              type="button"
+              aria-pressed={reason === r}
+              disabled={busy}
+              onClick={() => setReason(r)}
+              className={cn(rowBtn.secondary, '!h-12 !px-4', reason === r && '!border-[#4f46e5] !bg-[#eef2ff] !text-[#4338ca] dark:!bg-indigo-950/60 dark:!text-indigo-200')}
+            >
+              {r}
+            </button>
+          ))}
+        </div>
+        <label htmlFor="bc-tell-reason" className={cn(labelCls, 'mt-5')}>In your words</label>
+        <input id="bc-tell-reason" className={inputCls} value={reason} maxLength={200} disabled={busy} onChange={(e) => setReason(e.target.value)} />
+        {reason.trim().length < 3 ? <p className={helpCls}>A few words, at least 3 letters.</p> : null}
+      </div>
+      <button type="button" className={cn(btn.primary, 'w-full')} disabled={busy || reason.trim().length < 3} onClick={() => void send()}>
+        {busy ? 'Sending…' : 'Tell driver'}
+      </button>
     </div>
   );
 }
@@ -242,7 +333,9 @@ function FindIt({
   setBusy,
   onLinked,
   onOpenLine,
+  onTell,
 }: {
+  onTell?: () => void;
   payment: NotSeenPayment;
   accounts: MoneyAccount[];
   busy: boolean;
@@ -254,10 +347,10 @@ function FindIt({
   const { can } = usePermissions();
   const canLink = can(isPayout(p) ? 'settlements.pay' : 'settlements.collect');
   const [problem, setProblem] = React.useState('');
-  const amount = isPayout(p) ? -p.amount : p.amount;
+  const amount = p.amount == null ? null : isPayout(p) ? -p.amount : p.amount;
   const lines = useQuery({
     queryKey: [...bcKeys.notSeen, 'lines', p.id],
-    queryFn: async () => (await bankCardsService.notSeenLines(amount, p.paidOn)).items,
+    queryFn: async () => await bankCardsService.notSeenLines(amount, p.paidOn, isPayout(p) ? undefined : p.driverId),
     staleTime: 0,
     gcTime: 0,
   });
@@ -267,7 +360,14 @@ function FindIt({
     setProblem('');
     try {
       if (p.kind === 'payout') await bankCardsService.driverPayout(line.id, p.id);
-      else await bankCardsService.driverTransfer(line.id, p.kind === 'transfer' ? { paymentId: p.id } : { movementIds: [p.id] });
+      else if (p.kind === 'notice') {
+        const { notice } = await driverNoticesApi.one(p.id);
+        await bankCardsService.driverTransfer(line.id, { driverId: notice.driverId, noticeId: p.id, ...noticeSplit(notice, line.amount), acceptAmount: amountDiffers(notice, line.amount) });
+      } else {
+        const same = Math.abs(line.amount - (p.amount ?? 0)) < 0.005;
+        const which = { paymentId: p.kind === 'transfer' ? p.id : null, movementIds: [p.id] };
+        await bankCardsService.driverTransfer(line.id, !same ? acceptBank(which, p.amount ?? 0) : p.kind === 'transfer' ? { paymentId: p.id } : { movementIds: [p.id] });
+      }
       invalidateSettlementQueries(qc);
       toast.success(p.waiting ? 'Linked and marked cleared' : 'Linked');
       onLinked();
@@ -279,6 +379,41 @@ function FindIt({
     } finally {
       setBusy(false);
     }
+  };
+
+  const items = lines.data?.items ?? [];
+  const others = lines.data?.others ?? [];
+  const row = (l: StatementLine, other: boolean) => {
+    const open = l.status === 'to_review' || l.status === 'suggested';
+    const hint = lineHint(l);
+    const gap = other && p.amount != null ? Math.round((l.amount - p.amount) * 100) / 100 : 0;
+    return (
+      <li key={l.id} data-testid={other ? 'bc-find-other' : 'bc-find-line'} className={cn(bc.card, 'flex flex-col gap-3 p-4 md:flex-row md:items-center')}>
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <div className="flex items-start justify-between gap-3">
+            <p className={cn('min-w-0 text-[15px] font-semibold', bc.ink)}>{l.displayText}</p>
+            <SignedMoney amount={l.amount} className="text-[15px]" />
+          </div>
+          <p className={cn(bc.small, bc.muted)}>
+            {[dayLabel(l.postedOn), accountShort(accounts.find((a) => a.id === l.accountId)), hint].filter(Boolean).join(' · ')}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <LinePill status={l.status} />
+            {gap ? <GapChip gap={gap} /> : null}
+          </div>
+        </div>
+        {/* Sorted as something else: it has to go back to To review first, from its own panel. */}
+        {!open ? (
+          <button type="button" className={cn(rowBtn.secondary, 'w-full shrink-0 md:w-auto')} disabled={busy} onClick={() => onOpenLine(l.id)}>
+            Open
+          </button>
+        ) : canLink ? (
+          <button type="button" className={cn(rowBtn.soft, 'w-full shrink-0 md:w-auto')} disabled={busy} onClick={() => void link(l)}>
+            {p.waiting ? 'Link and mark cleared' : other ? 'This is that money' : 'Link'}
+          </button>
+        ) : null}
+      </li>
+    );
   };
 
   return (
@@ -296,44 +431,30 @@ function FindIt({
         <SkeletonRows rows={2} label="Looking for this amount…" />
       ) : !lines.data ? (
         <LoadError message={errText(lines.error, "Couldn't look for this amount.")} onRetry={() => void lines.refetch()} />
-      ) : lines.data.length === 0 ? (
-        <div className="py-8 text-center" data-testid="bc-find-none">
-          <p className={cn('text-[17px] font-semibold', bc.ink)}>No bank payment of {jd(p.amount)}</p>
-          <p className={cn('mx-auto mt-1 max-w-[420px]', bc.text, bc.body)}>
-            {isPayout(p) ? 'Ask the driver if it reached them. If not, reverse it from its week.' : 'Ask the driver for the receipt. If it never came, reverse it from its week.'}
-          </p>
+      ) : !items.length && !others.length ? (
+        <div className="space-y-5 py-8 text-center" data-testid="bc-find-none">
+          <div>
+            <p className={cn('text-[17px] font-semibold', bc.ink)}>{p.amount == null ? 'No bank payment about that day' : `No bank payment of ${jd(p.amount)}`}</p>
+            <p className={cn('mx-auto mt-1 max-w-[420px]', bc.text, bc.body)}>
+              {isPayout(p) ? 'Ask the driver if it reached them. If not, reverse it from its week.' : 'It may be in a statement you have not uploaded.'}
+            </p>
+          </div>
+          {onTell ? (
+            <button type="button" className={cn(btn.secondary, 'max-md:w-full')} disabled={busy} onClick={onTell}>
+              Tell driver
+            </button>
+          ) : null}
         </div>
       ) : (
-        <ul className="space-y-3">
-          {lines.data.map((l) => {
-            const open = l.status === 'to_review' || l.status === 'suggested';
-            const hint = lineHint(l);
-            return (
-              <li key={l.id} data-testid="bc-find-line" className={cn(bc.card, 'flex flex-col gap-3 p-4 md:flex-row md:items-center')}>
-                <div className="min-w-0 flex-1 space-y-1.5">
-                  <div className="flex items-start justify-between gap-3">
-                    <p className={cn('min-w-0 text-[15px] font-semibold', bc.ink)}>{l.displayText}</p>
-                    <SignedMoney amount={l.amount} className="text-[15px]" />
-                  </div>
-                  <p className={cn(bc.small, bc.muted)}>
-                    {[dayLabel(l.postedOn), accountShort(accounts.find((a) => a.id === l.accountId)), hint].filter(Boolean).join(' · ')}
-                  </p>
-                  <LinePill status={l.status} />
-                </div>
-                {/* Sorted as something else: it has to go back to To review first, from its own panel. */}
-                {!open ? (
-                  <button type="button" className={cn(rowBtn.secondary, 'w-full shrink-0 md:w-auto')} disabled={busy} onClick={() => onOpenLine(l.id)}>
-                    Open
-                  </button>
-                ) : canLink ? (
-                  <button type="button" className={cn(rowBtn.soft, 'w-full shrink-0 md:w-auto')} disabled={busy} onClick={() => void link(l)}>
-                    {p.waiting ? 'Link and mark cleared' : 'Link'}
-                  </button>
-                ) : null}
-              </li>
-            );
-          })}
-        </ul>
+        <>
+          {items.length ? <ul className="space-y-3">{items.map((l) => row(l, false))}</ul> : null}
+          {others.length ? (
+            <section data-testid="bc-find-others">
+              <h3 className={cn('mb-3', bc.section)} style={headingFont}>{items.length ? 'Other amounts about that day' : p.amount == null ? 'Money in about that day' : `No ${jd(p.amount)}, but these came in`}</h3>
+              <ul className="space-y-3">{others.map((l) => row(l, true))}</ul>
+            </section>
+          ) : null}
+        </>
       )}
     </div>
   );

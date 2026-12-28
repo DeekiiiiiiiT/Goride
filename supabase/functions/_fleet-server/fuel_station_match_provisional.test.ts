@@ -149,17 +149,27 @@ Deno.test("O2: claim differs from GPS provisional → review_required", async ()
   assertEquals(entry.metadata.stationResolution?.claimStationId, farStation.id);
 });
 
-Deno.test("a gas card fill whose location can't be trusted: provisional inside a fence, nothing learnt outside", async () => {
-  const entry = (lat: number): Record<string, any> => {
-    const spot = { lat, lng: -76.8375625, accuracy: 8, fixAt: "a", photoAt: "", readings: 1, agree: 1 };
-    return { id: `doubt-${lat}`, metadata: { locationMetadata: { ...spot, evidence: { v: 1, wanted: "odometer", odometer: spot } } } };
+Deno.test("a driver's phone fill: sure names the station; not sure is saved blank, nothing learnt or held", async () => {
+  const phone = (agree: number): Record<string, any> => {
+    const spot = { lat: 18.0103125, lng: -76.8375625, accuracy: 5, fixAt: "a", photoAt: "", readings: agree, agree };
+    return {
+      id: `phone-${agree}`,
+      vendor: "FESCO",
+      location: "FESCO",
+      metadata: { captureId: "5130cded-7d97-4d0f-9c85-88ce28abcbf1", locationMetadata: { ...spot, evidence: { v: 1, wanted: "pump", pump: spot } } },
+    };
   };
   const { deps, store } = memoryDeps([fesco]);
-  const near = entry(18.0103125);
-  assertEquals((await applyStationMatch(near, { deferSignature: true, deps })).outcome, "provisional");
-  assertEquals([near.matchedStationId, near.metadata.locationStatus, near.metadata.gpsDoubt], [fesco.id, "provisional", "single"]);
-  const far = entry(18.2);
-  assertEquals((await applyStationMatch(far, { deferSignature: true, deps })).outcome, "review_required");
-  assertEquals(far.metadata.locationStatus, "review_required");
+  deps.nearby = () => Promise.resolve([{ id: fesco.id, name: fesco.name, status: "verified", pin_state: "confirmed", effective_geofence_m: 75, distance_m: 9 }]);
+  const sure = phone(8);
+  assertEquals((await applyStationMatch(sure, { deferSignature: true, deps })).outcome, "verified");
+  assertEquals([sure.matchedStationId, sure.vendor, sure.metadata.verificationMethod], [fesco.id, fesco.name, "gps_sure"]);
+
+  const unsure = phone(2);
+  assertEquals((await applyStationMatch(unsure, { deferSignature: true, deps })).outcome, "unsure");
+  assertEquals([unsure.matchedStationId, unsure.vendor, unsure.location, unsure.metadata.locationStatus, unsure.metadata.stationGateHold], [undefined, undefined, "", "unknown", undefined]);
+
+  const none: Record<string, any> = { id: "no-gps", metadata: { captureId: "5130cded-7d97-4d0f-9c85-88ce28abcbf1" } };
+  assertEquals((await applyStationMatch(none, { deferSignature: true, deps })).outcome, "unsure");
   assertEquals([...store.keys()].filter((k) => k.startsWith("learnt_location:")).length, 0);
 });

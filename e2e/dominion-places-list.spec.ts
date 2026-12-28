@@ -19,6 +19,7 @@ async function open(page: Page, query = "", dark = false) {
   await setDark(page, dark);
   // The street map and address search are outside services: never called from a check.
   await page.route(/tile|basemaps|cartocdn/, (route) => (route.request().resourceType() === "image" ? route.fulfill({ contentType: "image/gif", body: PIXEL }) : route.fallback()));
+  await page.route(/^https:\/\/photon\.komoot\.io\//, (route) => route.fulfill({ json: { features: [] } }));
   await page.route("**/geo/geocode", (route) => {
     const text = String(route.request().postDataJSON()?.address);
     return /nowhere/i.test(text) ? route.fulfill({ status: 404, json: { error: "none" } }) : route.fulfill({ json: /ocho rios/i.test(text) ? { lat: 18.4074, lng: -77.1031 } : { lat: 25.76, lng: -80.19 } });
@@ -237,7 +238,7 @@ test("11. Add: pictures to pick, address search, outside Jamaica, a copy nearby"
   await form.getByRole("button", { name: "Supermarket" }).click();
   await healthy(page, ".pm-pop");
   if (phone) await form.getByRole("button", { name: "Next" }).click();
-  const find = form.getByRole("textbox", { name: "Search an address" });
+  const find = form.getByRole("combobox", { name: "Search a place" });
   await find.fill("nowhere");
   await form.getByRole("button", { name: "Find" }).click();
   await expect(form.getByRole("alert")).toContainText("Couldn't find");
@@ -262,7 +263,7 @@ test("12. Add and verify a place, then see it @writes", async ({ page }) => {
   const phone = isPhone(page);
   await form.getByRole("button", { name: "Pharmacy" }).click();
   if (phone) await form.getByRole("button", { name: "Next" }).click();
-  await form.getByRole("textbox", { name: "Search an address" }).fill("Ocho Rios");
+  await form.getByRole("combobox", { name: "Search a place" }).fill("Ocho Rios");
   await form.getByRole("button", { name: "Find" }).click();
   await expect(form).toContainText("Saint Ann");
   if (phone) await form.getByRole("button", { name: "Pin is here" }).click();
@@ -489,7 +490,7 @@ test("23. Add: when the spot can't be checked it says so, and Try again works", 
   await form.getByRole("button", { name: "Pharmacy" }).click();
   if (isPhone(page)) await form.getByRole("button", { name: "Next" }).click();
   await page.route("**/admin/register/spot?*", (route) => route.fulfill({ status: 500, json: { error: "x" } }));
-  await form.getByRole("textbox", { name: "Search an address" }).fill("Ocho Rios");
+  await form.getByRole("combobox", { name: "Search a place" }).fill("Ocho Rios");
   await form.getByRole("button", { name: "Find" }).click();
   await expect(form.getByRole("alert")).toContainText("Couldn't check this spot");
   await healthy(page, ".pm-pop");

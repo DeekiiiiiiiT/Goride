@@ -10,6 +10,7 @@
 import { offlineBlobStore } from '../../../services/offlineBlobStore';
 import { cancelDraft, getDraft, putDraft } from '../../../services/offline/driverOfflineDb';
 import { getOfflineOwner } from '../../../services/offline/offlineOwner';
+import { CAMERA_DRAFT_TTL_MS } from '../../../utils/nativePhotoCapture';
 import { odometerBlobKey, pumpBlobKey, type FuelPhotoDraft } from './fuelPhotoFill';
 
 /** One open fill per driver. */
@@ -60,7 +61,8 @@ function removeOldDraft(): void {
 
 /**
  * The draft to offer again (screen 11), or null. Nothing to finish until the first photo exists
- * (a location alone is not a fill). Older than 7 days = not offered (driverOfflineDb).
+ * (a location alone is not a fill), except when Android closed the app during that first photo: the
+ * photo still to come belongs to it. Older than 7 days = not offered (driverOfflineDb).
  */
 export async function loadFuelPhotoDraft(): Promise<FuelPhotoDraft | null> {
   const owner = getOfflineOwner();
@@ -77,7 +79,8 @@ export async function loadFuelPhotoDraft(): Promise<FuelPhotoDraft | null> {
     }
     removeOldDraft();
     const d = rec?.data;
-    return d?.captureId && d.hasOdometerPhoto ? d : null;
+    const photoComing = !!d?.camera && Date.now() - d.camera.opened < CAMERA_DRAFT_TTL_MS;
+    return d?.captureId && (d.hasOdometerPhoto || photoComing) ? d : null;
   } catch {
     return null;
   }

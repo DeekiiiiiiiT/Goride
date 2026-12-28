@@ -2,14 +2,11 @@ import { Hono } from "npm:hono@4.3.11";
 import { cors } from "npm:hono@4.3.11/cors";
 import { createClient, type SupabaseClient, type User } from "npm:@supabase/supabase-js@2";
 import { assessFillPlausibility } from "../../../packages/fuel-core/src/fillPlausibility.ts";
-import { findMatchingStationSmart, type StationProfile } from "../../../packages/location/src/stationMatch.ts";
 import OpenAI from "npm:openai";
 import { dataUrlFromFile, odometerVisionBody, parseOdometerVision } from "../_shared/odometerVision.ts";
 import {
   contributorLevel,
-  decidePlugStation,
   hashExplorerUser,
-  impossibleTravel,
   fillCare,
   mayJoinPlug,
   planPlugFill,
@@ -33,6 +30,8 @@ import { R2Client, r2ConfigFromEnv } from "../_shared/objectStorage/r2Client.ts"
 import { sendMail } from "../partners/email.ts";
 import { attachStationToolsRoutes } from "./station_tools_admin.ts";
 import { fuelCanFrom } from "./fuel_guard.ts";
+import { nearbyFuelPlaces } from "../_fleet-server/fuel_places_near.ts";
+import { plugFillStation, type PlugLastSpot } from "./plug_fill_station.ts";
 import { cleanJpeg, readOpening, registerPlugThings } from "./plug_things.ts";
 import { countryAt, NO_COUNTRY } from "../_shared/country.ts";
 import { NOT_YOURS, ownVehicle, removeVehicle, splitVehicles } from "./garage_vehicle.ts";
@@ -190,12 +189,6 @@ const notifyPlugUser: Tell = async (sb, userId, title, body, about) => {
   if (keepError) throw keepError;
   await pushToPlug(sb, userId, { title, body, link: about.link });
 };
-
-function metresBetween(aLat: number, aLng: number, bLat: number, bLng: number): number {
-  const rad = (v: number) => (v * Math.PI) / 180;
-  const h = Math.sin(rad(bLat - aLat) / 2) ** 2 + Math.cos(rad(aLat)) * Math.cos(rad(bLat)) * Math.sin(rad(bLng - aLng) / 2) ** 2;
-  return 2 * 6_371_000 * Math.asin(Math.min(1, Math.sqrt(h)));
-}
 
 async function hitLimit(sb: SupabaseClient, userId: string, action: string, max: number): Promise<boolean> {
   const windowStart = new Date();
@@ -392,67 +385,23 @@ app.post("/fuel-logs", async (c) => {
     const blocking = issues.filter((issue) => issue.severity === "block" || (issue.severity === "confirm" && !body.confirmed));
     if (blocking.length) return c.json({ error: blocking[0]!.message, issues }, 422);
 
-    const lat = Number(body.lat);
-    const lng = Number(body.lng);
-    const { data: prior } = await sb.schema("explorer").from("fuel_log").select("lat,lng,created_at").eq("user_id", user.id).lt("created_at", filledAt).order("created_at", { ascending: false }).limit(1);
-    const prevPin = prior?.[0] as { lat?: number; lng?: number; created_at?: string } | undefined;
-    if (prevPin?.lat && prevPin.lng && Number.isFinite(lat) && Number.isFinite(lng)) {
-      if (impossibleTravel(
-        { lat: prevPin.lat, lng: prevPin.lng, at: prevPin.created_at || new Date().toISOString() },
-        { lat, lng, at: filledAt },
-      )) {
-        return c.json({ error: "That pin is too far from your last fuel-up to be the same trip" }, 422);
-      }
-    }
-
-    const { data: stationRows, error: stationError } = await sb.schema("places").rpc("station_match_candidates");
-    if (stationError) throw stationError;
-    const stations: StationProfile[] = (stationRows || []).map((row: { id: string; name: string | null; payload_json: Record<string, unknown> | null }) => {
-      const payload = (row.payload_json || {}) as Record<string, unknown>;
-      const location = (payload.location || {}) as { lat?: number; lng?: number };
-      const status = (payload.status as StationProfile["status"]) || "verified";
-      return {
-        id: String(row.id),
-        name: String(row.name || payload.name || "Station"),
-        brand: String(payload.brand || ""),
-        address: String(payload.address || ""),
-        location: { lat: Number(location.lat ?? payload.lat), lng: Number(location.lng ?? payload.lng) },
-        status,
-        geofenceRadius: Number(payload.geofenceRadius) || undefined,
-        pinConfirmed: status === "learnt" ? undefined : payload.pinConfirmed !== false,
-        gpsAliases: Array.isArray(payload.gpsAliases) ? payload.gpsAliases as StationProfile["gpsAliases"] : undefined,
-      };
-    }).filter((station: StationProfile) => (station.status === "verified" || station.status === "learnt") && Number.isFinite(station.location.lat) && Number.isFinite(station.location.lng));
-
-    const mocked = Boolean(body.mockLocation);
-    const match = Number.isFinite(lat) && Number.isFinite(lng)
-      ? findMatchingStationSmart(lat, lng, stations, 600, Number(body.accuracyM) || 0)
-      : { confidence: "none" as const, station: null, distance: Infinity, candidatesInRange: 0, secondClosestDistance: Infinity };
-    let decision = decidePlugStation(match);
-    if (mocked && decision === "learnt") decision = "review";
+    const { data: prior } = await sb.schema("explorer").from("fuel_log").select("lat,lng,created_at").eq("user_id", user.id).not("lat", "is", null).lt("created_at", filledAt).order("created_at", { ascending: false }).limit(1);
+    const spot = await plugFillStation(body, filledAt, (prior?.[0] as PlugLastSpot | undefined) || null, nearbyFuelPlaces);
+    // What the person picked is a note on their own log. Only a station Roam is sure of makes a price count.
+    const pickedId = typeof body.stationId === "string" && body.stationId ? body.stationId.slice(0, 80) : null;
+    const { data: picked, error: pickedError } = pickedId
+      ? await sb.schema("places").from("public_place").select("id,name").eq("id", pickedId).or("place_type.eq.gas_station,facility_types.cs.{fuel_pump}").maybeSingle()
+      : { data: null, error: null };
+    if (pickedError) throw pickedError;
+    const sure = "station" in spot && body.stationNone !== true && (!pickedId || pickedId === spot.station.id) ? spot : null;
+    const station: { id: string; name: string | null } | null = sure?.station || picked || null;
+    const stationId = station?.id || null;
     const pricePer = Number(body.litres) > 0 ? Number(body.amount) / Number(body.litres) : 0;
-    const writes = planPlugFill({ decision, price: pricePer > 0 ? "report" : "none" });
-    const touched = writesTouchFleetMoney(writes.map((write) => write.table));
+    const touched = writesTouchFleetMoney(planPlugFill({ sure: Boolean(sure), priced: pricePer > 0 }).map((write) => write.table));
     if (touched.length) throw new Error("Plug fill tried to touch fleet money");
-    // The person said which station. Near it, that is as good as the match; far away or with no location it's only a note on their own log.
-    const chosen = typeof body.stationId === "string" ? stations.find((station) => station.id === body.stationId) || null : null;
-    const chosenNear = Boolean(chosen && Number.isFinite(lat) && Number.isFinite(lng) && metresBetween(lat, lng, chosen.location.lat, chosen.location.lng) <= 600);
-    if (chosen && chosenNear && !mocked) decision = "confirm";
-    else if (chosen) decision = "review";
-    let stationId = chosen ? chosen.id : decision === "confirm" || (decision === "review" && match.station) ? match.station?.id || null : null;
-    if (!mocked && decision === "learnt" && Number.isFinite(lat) && Number.isFinite(lng)) {
-      const id = crypto.randomUUID();
-      const { error } = await sb.schema("places").rpc("insert_plug_learnt_station", {
-        p_id: id,
-        p_name: body.stationName || "Unconfirmed station",
-        p_lat: lat,
-        p_lng: lng,
-        p_brand: body.brand || null,
-      });
-      if (error) throw error;
-      stationId = id;
-    }
 
+    const { data: drives, error: drivesError } = await sb.schema("explorer").rpc("drives_for_fleet", { p_user: user.id });
+    if (drivesError) throw drivesError;
     const userHash = await hashExplorerUser(user.id, userPepper());
     const clientId = String(body.clientId || crypto.randomUUID());
     const { data: log, error: logError } = await sb.schema("explorer").from("fuel_log").insert({
@@ -463,15 +412,21 @@ app.post("/fuel-logs", async (c) => {
       price_per_litre: pricePer,
       grade: body.grade || null,
       odometer: body.odometer,
-      lat: Number.isFinite(lat) ? lat : null,
-      lng: Number.isFinite(lng) ? lng : null,
-      accuracy_m: body.accuracyM ?? null,
-      mock_location: Boolean(body.mockLocation),
+      lat: sure?.point.lat ?? null,
+      lng: sure?.point.lng ?? null,
+      accuracy_m: sure?.point.accuracy ?? null,
+      mock_location: "why" in spot && spot.why === "mock",
       station_id: stationId,
+      station_from: sure ? "roam" : picked ? "person" : null,
       client_id: clientId,
       created_at: filledAt,
     }).select("id, created_at").single();
     if (logError) throw logError;
+    // Kept apart for 30 days. Losing them never costs the person the fill.
+    if (spot.log) {
+      const { error } = await sb.schema("explorer").from("fuel_gps").insert({ fuel_log_id: log.id, user_id: user.id, lat: spot.point?.lat ?? null, lng: spot.point?.lng ?? null, accuracy_m: spot.point?.accuracy ?? null, why: "why" in spot ? spot.why : null, readings: spot.log });
+      if (error) console.error("[explorer] fuel gps", error.message);
+    }
 
     await sb.schema("explorer").from("odometer_reading").insert({
       user_id: user.id,
@@ -481,39 +436,46 @@ app.post("/fuel-logs", async (c) => {
       reference_id: log.id,
       recorded_at: filledAt,
     });
-    if ((stationId && (!chosen || chosenNear)) || mocked) {
+    if (sure) {
       const { error: evidenceError } = await sb.schema("places").from("place_evidence").insert({
-        place_id: stationId,
+        place_id: sure.station.id,
         user_hash: userHash,
         origin_app: "roam_plug",
-        lat: Number.isFinite(lat) ? lat : null,
-        lng: Number.isFinite(lng) ? lng : null,
-        accuracy_m: body.accuracyM ?? null,
-        mock_location: mocked,
+        lat: sure.point.lat,
+        lng: sure.point.lng,
+        accuracy_m: sure.point.accuracy,
+        mock_location: false,
       });
       if (evidenceError) throw evidenceError;
     }
     let priceStatus: "checking" | "published" | "review" = "checking";
-    if ((!chosen || chosenNear) && pricePer > 0 && Number(body.litres) > 0 && Number(body.amount) > 0) {
+    if (sure && pricePer > 0) {
       const locked = await lockedVehicleGrade(sb, vehicle.catalog_variant_id);
       const gradeChoice = resolvePlugGrade(locked, body.grade ? String(body.grade) : null);
       const { data: report, error: priceError } = await sb.schema("places").from("plug_price_report").insert({
         fuel_log_id: log.id,
         reporter_hash: userHash,
         catalog_variant_id: vehicle.catalog_variant_id || null,
-        place_id: stationId,
+        place_id: sure.station.id,
         grade: gradeChoice.grade,
         grade_source: gradeChoice.source,
         litres: Number(body.litres),
         amount: Number(body.amount),
-        gps_accuracy_m: body.accuracyM ?? null,
-        mock_location: mocked,
-        station_match: decision === "learnt" ? "new_place" : decision === "confirm" && (!chosen || chosen.id === match.station?.id) ? "auto" : "manual",
+        gps_accuracy_m: sure.point.accuracy,
+        mock_location: false,
+        station_match: "auto",
+        also_fleet: drives === true,
         reported_at: log.created_at,
       }).select("id").single();
       if (priceError) throw priceError;
       const { data: check } = await sb.schema("places").from("price_report_check").select("status").eq("source", "plug").eq("report_id", report.id).maybeSingle();
       priceStatus = priceStatusFor(check?.status);
+      // One person's price waits for a second person's.
+      if (priceStatus === "published") {
+        const { data: counts, error: countsError } = await sb.schema("places").rpc("price_report_counts", { p_source: "plug", p_id: report.id });
+        if (countsError) throw countsError;
+        if (counts !== true) priceStatus = "checking";
+      }
     }
     const care = await careFor(sb, user.id, body.vehicleId, Number(body.litres));
     let due: Awaited<ReturnType<typeof tellService>> = null;
@@ -522,17 +484,16 @@ app.post("/fuel-logs", async (c) => {
       id: log.id,
       createdAt: log.created_at,
       stationId,
-      decision,
       priceStatus,
       odometer: Number(body.odometer),
       kmPerLitre: care.kmPerLitre,
       previousOdometer: Number.isFinite(previous) ? previous : null,
-      station: stationId ? stations.find((station) => station.id === stationId)?.name || null : null,
+      station: station?.name || null,
       nextService: due ? { name: due.name, leftKm: due.leftKm, dueOn: due.dueOn, state: due.state } : null,
       nextServiceOn: due?.dueOn ?? care.dueOn,
       serviceStatus: care.status,
       priceUpdated: priceStatus === "published",
-      locationUsed: Number.isFinite(lat) && Number.isFinite(lng),
+      locationUsed: Boolean(sure),
     });
   } catch (err) {
     return c.json({ error: err instanceof Error ? err.message : "Could not save fuel log" }, 400);
@@ -747,7 +708,7 @@ app.get("/me/export", async (c) => {
   try {
     const user = await requireExplorer(c);
     const sb = admin();
-    const tables = ["profile", "user_vehicle", "fuel_log", "odometer_reading", "service_log", "reminder", "notification", "pin_receipt", "push_subscription", "saved_item", "place_report", "country_interest", "fare_report", "route_suggestion", "bus_report", "paper_read"] as const;
+    const tables = ["profile", "user_vehicle", "fuel_log", "fuel_gps", "odometer_reading", "service_log", "reminder", "notification", "pin_receipt", "push_subscription", "saved_item", "place_report", "country_interest", "fare_report", "route_suggestion", "bus_report", "paper_read"] as const;
     const dump: Record<string, unknown> = {};
     for (const table of tables) {
       const { data } = await sb.schema("explorer").from(table).select("*").eq(table === "profile" ? "user_id" : "user_id", user.id);

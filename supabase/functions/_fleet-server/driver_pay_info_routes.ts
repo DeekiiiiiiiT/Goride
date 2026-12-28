@@ -88,10 +88,15 @@ function present(info: Row, now = Date.now()) {
       : null,
     code: info.code ? String(info.code) : null,
     kept: fromMinor(Number(info.keptMinor) || 0),
+    // What comes off the next payment.
+    keptFree: fromMinor(Number(info.keptFreeMinor) || 0),
     notices: ((info.notices || []) as Row[]).map((n) => ({
       id: String(n.id),
       weeks: ((n.weeks || []) as Row[]).map((w) => ({ week: String(w.week), owed: fromMinor(Number(w.owedMinor) || 0) })),
       amount: n.amountMinor == null ? null : fromMinor(Number(n.amountMinor)),
+      // What the bank showed, and the kept money they counted.
+      arrived: n.arrivedMinor == null ? null : fromMinor(Number(n.arrivedMinor)),
+      keptUsed: fromMinor(Number(n.keptMinor) || 0),
       sentOn: String(n.sentOn),
       status: String(n.status),
       reason: n.reason ? String(n.reason) : null,
@@ -187,6 +192,8 @@ export function registerDriverPayInfoRoutes(route: RouteApp) {
       driverIds: ids,
       weeks,
       seenTotalMinor: toMinor(seenTotal),
+      // An app from before kept money was counted sends nothing here and pays the full amount.
+      seenKeptMinor: b.seenKept == null || !Number.isFinite(Number(b.seenKept)) ? null : toMinor(Number(b.seenKept)),
       different: b.different === true,
       sentOn,
       code: info.code ?? null,

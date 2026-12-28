@@ -28,7 +28,7 @@ export function toMobileFuelReviewCards(entries: FuelEntry[]): MobileFuelReviewC
   return (entries || []).map((e) => {
     const day = String(e.date || '').slice(0, 10);
     const liters = e.liters != null ? `${Number(e.liters).toFixed(1)} L` : '—';
-    const station = e.location || e.vendor || e.metadata?.stationName || 'Unknown station';
+    const station = e.location || e.vendor || e.metadata?.stationName || 'Station not known';
     const source = resolveFuelEntrySource(e);
     return {
       id: e.id,

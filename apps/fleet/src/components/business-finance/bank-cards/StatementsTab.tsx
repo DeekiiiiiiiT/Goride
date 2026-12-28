@@ -12,6 +12,7 @@ import { useStatements } from './bankCardsData';
 import { accountLong, errText } from './bcParts';
 import { jamaicaDay } from '../../toll-tags/tagDetail/tagActivityModel';
 import { BcChip, LoadError, SelectBox, SkeletonRows, bc, headingFont, rowBtn } from './bcLook';
+import { DriverResultsDialog, type DriverResultsNav } from './DriverResults';
 import { NotOnPhone, PhoneHelp, usePhoneFrame } from '../../phone/PhoneFrame';
 import { PhoneFilters } from '../../phone/PhoneStats';
 import { usePhoneSections } from '../../phone/PhoneSections';
@@ -19,9 +20,10 @@ import { PhoneRow, PhoneRowCard } from '../PhoneRow';
 
 const kept = (u: StatementUpload) => (u.fleetIn == null ? '' : ` · ${u.lineCount} payment${u.lineCount === 1 ? '' : 's'} kept`);
 
-export function StatementsTab({ accounts, canEdit, onUpload }: { accounts: MoneyAccount[]; canEdit: boolean; onUpload: () => void }) {
+export function StatementsTab({ accounts, canEdit, onUpload, nav }: { accounts: MoneyAccount[]; canEdit: boolean; onUpload: () => void; nav: DriverResultsNav }) {
   const q = useStatements();
   const [account, setAccount] = React.useState('');
+  const [driversOf, setDriversOf] = React.useState<StatementUpload | null>(null);
   const byId = new Map(accounts.map((a) => [a.id, a]));
   const items = (q.data?.items || []).filter((u) => !account || u.accountId === account);
   const older = q.data?.older || [];
@@ -31,8 +33,20 @@ export function StatementsTab({ accounts, canEdit, onUpload }: { accounts: Money
     { id: 'older', label: 'Older uploads' },
   ]);
 
+  const dates = (u: StatementUpload) => (u.periodFrom && u.periodTo ? rangeLabel(u.periodFrom, u.periodTo) : u.fileName);
+  // Drivers pay into a bank account, never a card.
+  const hasDrivers = (u: StatementUpload) => byId.get(u.accountId)?.kind === 'bank';
+
   return (
     <div className="space-y-6">
+      {driversOf ? (
+        <DriverResultsDialog
+          uploadId={driversOf.id}
+          title={`${accountLong(byId.get(driversOf.accountId))} · ${dates(driversOf)}`}
+          nav={nav}
+          onClose={() => setDriversOf(null)}
+        />
+      ) : null}
       {older.length ? parts.strip : null}
       <section hidden={older.length > 0 && !parts.show('uploaded')} className="space-y-3 lg:space-y-0 lg:overflow-hidden lg:rounded-[24px] lg:border lg:border-[#eef0f6] lg:bg-white lg:shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] lg:dark:border-slate-800 lg:dark:bg-slate-900">
         <div className={cn('flex flex-col justify-between gap-3 max-md:hidden sm:flex-row sm:items-center lg:border-b lg:px-6 lg:py-4', bc.line)}>
@@ -75,6 +89,8 @@ export function StatementsTab({ accounts, canEdit, onUpload }: { accounts: Money
             {items.map((u) => (
               <PhoneRow
                 key={u.id}
+                onOpen={hasDrivers(u) ? () => setDriversOf(u) : undefined}
+                openLabel="Open driver payments"
                 title={accountLong(byId.get(u.accountId))}
                 sub={
                   <>
@@ -124,6 +140,11 @@ export function StatementsTab({ accounts, canEdit, onUpload }: { accounts: Money
                   </BcChip>
                   <span className={cn(bc.small, bc.muted, 'whitespace-nowrap')}>Uploaded {dayLabel(jamaicaDay(u.uploadedAt))}</span>
                 </div>
+                {hasDrivers(u) ? (
+                  <button type="button" className={cn(rowBtn.secondary, 'shrink-0')} aria-label={`Driver payments: ${accountLong(byId.get(u.accountId))} ${dates(u)}`} onClick={() => setDriversOf(u)}>
+                    Driver payments
+                  </button>
+                ) : null}
               </li>
             ))}
           </ul>

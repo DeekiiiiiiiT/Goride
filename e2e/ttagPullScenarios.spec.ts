@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expectGoodLook } from "./fleetMaintenanceCheckHelpers";
-import { TESTCOPY_DB_CONTAINER, TESTCOPY_LOGINS } from "./testcopySlot";
+import { TESTCOPY_API, TESTCOPY_DB_CONTAINER, TESTCOPY_LOGINS, TESTCOPY_SLOT, testcopyUrl } from "./testcopySlot";
 
 /**
  * The 35 T-Tag pull scenarios (plan docs/plans/ttag-pull.md, Screen 1-9, FOR CLAUDE notes).
@@ -13,8 +13,8 @@ import { TESTCOPY_DB_CONTAINER, TESTCOPY_LOGINS } from "./testcopySlot";
  * Passwords come only from %USERPROFILE%\.roam-testcopy\logins.json. Screenshots stay in TEMP.
  */
 
-const BASE = "http://127.0.0.1:5181";
-const FUNCTIONS = "http://127.0.0.1:54321/functions/v1";
+const BASE = testcopyUrl("fleet");
+const FUNCTIONS = `${TESTCOPY_API}/functions/v1`;
 const TAG_PATH = "/toll-management/tag-inventory";
 /** Build it first: node apps/ttag-extension/scripts/build-extension.mjs */
 const EXT_DIR = join(process.cwd(), "apps/ttag-extension/dist/dev");
@@ -82,8 +82,8 @@ function dayLabel(ymd: string): string {
 }
 
 function envKey(): string {
-  const env = readFileSync(join(process.cwd(), "apps", "fleet", ".env.testcopy"), "utf8");
-  return /^VITE_SUPABASE_ANON_KEY=(.+)$/m.exec(env)![1].trim();
+  const env = readFileSync(join(process.cwd(), "apps", "fleet", TESTCOPY_SLOT === "a" ? ".env.testcopy" : `.env.testcopy-${TESTCOPY_SLOT}`), "utf8");
+  return /^VITE_SUPABASE_(?:ANON|PUBLISHABLE)_KEY=(.+)$/m.exec(env)![1].trim();
 }
 
 function apiHeaders(token: string): Record<string, string> {
@@ -162,6 +162,8 @@ async function saveState(browser: Awaited<ReturnType<typeof chromium.launch>>, n
 async function newSession(opts: {
   state?: StateName;
   extension?: boolean;
+  /** Leave the extension's own "I agree" page unanswered. */
+  notAgreed?: boolean;
   phone?: boolean;
   userAgent?: string;
 } = {}): Promise<Session> {
@@ -178,6 +180,15 @@ async function newSession(opts: {
       args: [`--disable-extensions-except=${EXT_DIR}`, `--load-extension=${EXT_DIR}`, "--host-resolver-rules=MAP *.h2k-jio.com ~NOTFOUND"],
     });
     const page = ctx.pages()[0] ?? await ctx.newPage();
+    // The extension opens its own page when it is added.
+    await expect.poll(() => ctx.pages().some((p) => p.url().endsWith("/src/agree.html"))).toBe(true);
+    const agree = ctx.pages().find((p) => p.url().endsWith("/src/agree.html"))!;
+    if (!opts.notAgreed) {
+      await agree.getByRole("button", { name: "I agree" }).click();
+      await expect(agree.getByRole("heading", { name: "You're ready to pull" })).toBeVisible();
+    }
+    await agree.close();
+    await page.bringToFront();
     return { page, ctx, close: async () => { await ctx.close(); rmSync(dir, { recursive: true, force: true }); } };
   }
   const browser = await chromium.launch({ headless: true });
@@ -554,13 +565,15 @@ test("02 status fails, Try again recovers, rest of page stays usable", async ({}
       return "continue";
     });
     await openTagInventory(s.page);
-    await expect(s.page.getByText("Couldn't load T-Tag status")).toBeVisible();
-    const retry = s.page.getByRole("button", { name: "Try again" });
-    await expect(retry).toBeVisible();
+    await expect(s.page.getByTestId("page-alert").getByText("Couldn't load T-Tag status")).toBeVisible();
     const search = s.page.getByRole("textbox", { name: "Search tags" });
     await search.fill("DEMO101");
     await expect(s.page.locator("tbody tr")).toHaveCount(1);
     await search.fill("");
+    // The alert opens the alerts list, which holds Try again.
+    await s.page.getByTestId("page-alert").click();
+    const retry = s.page.getByRole("button", { name: "Try again" });
+    await expect(retry).toBeVisible();
     fail = false;
     await retry.click();
     await expect(s.page.getByText("Couldn't load T-Tag status")).toHaveCount(0);
@@ -1904,6 +1917,188 @@ test("41 saving a rebate changes no driver toll charge, driver allocation or set
   expect(sql(`SELECT count(*)::text FROM toll.tag_rebates WHERE organization_id = ${q(ORG)} AND source_ref = 'tagrebate:DEMO101|2026-12-18T13:45|3900#e2e-driver'`)).toBe("1");
   expect(sql(tollDriverSql)).toBe(beforeDriver);
   expect(sql(allocSql)).toBe(beforeAlloc);
+});
+
+const AGREE = /\/src\/agree\.html$/;
+const onFakeTtag = (s: Session) => s.ctx.pages().find((p) => p.url().startsWith("http://localhost:5185"));
+const agreePage = (s: Session) => s.ctx.pages().find((p) => AGREE.test(p.url()));
+
+async function startPullOnTagPage(s: Session): Promise<void> {
+  await signInFleet(s.page, logins.accounts.fleetOwner);
+  await openTagInventory(s.page);
+  const pull = s.page.getByRole("button", { name: "Pull from T-Tag" });
+  await expect(pull).toBeEnabled({ timeout: 30_000 });
+  await pull.click();
+}
+
+async function signInFakeTtag(s: Session): Promise<void> {
+  await expect.poll(() => Boolean(onFakeTtag(s))).toBe(true);
+  const tagPage = onFakeTtag(s)!;
+  await tagPage.locator('input[name="email"]').fill("madeup@local.test");
+  await tagPage.locator('input[name="password"]').fill("madeup-password");
+  await tagPage.locator("#fake-robot").click();
+  await tagPage.getByRole("button", { name: "Sign in" }).click();
+}
+
+test("42 not agreed yet: T-Tag stays closed until I agree, then the same pull finishes", async () => {
+  resetTtag();
+  const s = await newSession({ extension: true, notAgreed: true });
+  try {
+    await startPullOnTagPage(s);
+    await expect.poll(() => Boolean(agreePage(s))).toBe(true);
+    const agree = agreePage(s)!;
+    await expect(agree.getByRole("heading", { name: "Let Roam read your T-Tag account?" })).toBeVisible();
+    // Longer than Chrome lets an idle extension worker live.
+    await s.page.waitForTimeout(35_000);
+    expect(onFakeTtag(s)).toBeUndefined();
+    await agree.getByRole("button", { name: "I agree" }).click();
+    await signInFakeTtag(s);
+    await expect(topPopup(s.page).getByRole("heading", { name: "Pull summary" }).last()).toBeVisible({ timeout: 120_000 });
+  } finally { await s.close(); }
+});
+
+test("43 No thanks: the pull ends, T-Tag never opens and nothing is saved", async () => {
+  resetTtag();
+  const s = await newSession({ extension: true, notAgreed: true });
+  try {
+    await startPullOnTagPage(s);
+    await expect.poll(() => Boolean(agreePage(s))).toBe(true);
+    const agree = agreePage(s)!;
+    await agree.getByRole("button", { name: "No thanks" }).click();
+    await expect(agree.getByRole("heading", { name: "Roam won't read your T-Tag account" })).toBeVisible();
+    await expect.poll(() => sql(`SELECT status || '|' || pages_read FROM fleet.ttag_pull_runs WHERE organization_id = ${q(ORG)} ORDER BY started_at DESC LIMIT 1`)).toBe("stopped|0");
+    await expect(s.page.getByRole("heading", { name: "Pulling from T-Tag" })).toHaveCount(0);
+    expect(onFakeTtag(s)).toBeUndefined();
+    await agree.getByRole("button", { name: "See what Roam reads" }).click();
+    await expect(agree.getByRole("button", { name: "I agree" })).toBeVisible();
+  } finally { await s.close(); }
+});
+
+test("44 closed the question: Open T-Tag again brings the question back, not T-Tag", async () => {
+  resetTtag();
+  const s = await newSession({ extension: true, notAgreed: true });
+  try {
+    await startPullOnTagPage(s);
+    await expect.poll(() => Boolean(agreePage(s))).toBe(true);
+    await agreePage(s)!.close();
+    await topPopup(s.page).getByRole("button", { name: "Open T-Tag again" }).click();
+    await expect.poll(() => Boolean(agreePage(s))).toBe(true);
+    expect(onFakeTtag(s)).toBeUndefined();
+    await agreePage(s)!.getByRole("button", { name: "I agree" }).click();
+    await expect.poll(() => Boolean(onFakeTtag(s))).toBe(true);
+  } finally { await s.close(); }
+});
+
+test("45 Stop reading T-Tag: ends a pull under way and the next pull asks again", async () => {
+  resetTtag();
+  const s = await newSession({ extension: true });
+  try {
+    await startPullOnTagPage(s);
+    await expect.poll(() => Boolean(onFakeTtag(s))).toBe(true);
+    const sw = s.ctx.serviceWorkers().find((w) => w.url().startsWith("chrome-extension://"))!;
+    const own = await s.ctx.newPage();
+    await own.goto(new URL("/src/agree.html", sw.url()).href);
+    await expect(own.getByRole("heading", { name: "You're ready to pull" })).toBeVisible();
+    await own.getByRole("button", { name: "Stop reading T-Tag" }).click();
+    await expect(own.getByRole("heading", { name: "Roam won't read your T-Tag account" })).toBeVisible();
+    await expect.poll(() => sql(`SELECT status FROM fleet.ttag_pull_runs WHERE organization_id = ${q(ORG)} ORDER BY started_at DESC LIMIT 1`)).toBe("stopped");
+    await own.reload();
+    await expect(own.getByRole("button", { name: "I agree" })).toBeVisible();
+  } finally { await s.close(); }
+});
+
+test("46 the question page: fits a small window, works by keyboard, links to the privacy policy", async () => {
+  const s = await newSession({ extension: true, notAgreed: true });
+  try {
+    const sw = s.ctx.serviceWorkers()[0] ?? await s.ctx.waitForEvent("serviceworker");
+    const page = s.page;
+    await page.goto(new URL("/src/agree.html", sw.url()).href);
+    await expect(page.getByRole("link", { name: "Privacy policy" })).toHaveAttribute("href", "https://roamenterprise.co/privacy#ttag-reader");
+    await page.setViewportSize(PHONE);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    for (const b of await page.locator("button:visible").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name: "I agree" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { name: "You're ready to pull" })).toBeFocused();
+  } finally { await s.close(); }
+});
+
+test("47 stopped while reading: nothing more is sent, not even the tag list; the sign-in timer is off", async () => {
+  resetTtag();
+  const s = await newSession({ extension: true });
+  try {
+    await startPullOnTagPage(s);
+    await signInFakeTtag(s);
+    await expect(topPopup(s.page).getByText(/DEMO101: day 1 of 3/)).toBeVisible({ timeout: 30_000 });
+    const sw = s.ctx.serviceWorkers().find((w) => w.url().startsWith("chrome-extension://"))!;
+    expect(await sw.evaluate(async () => (await chrome.alarms.getAll()).length)).toBe(0);
+    const own = await s.ctx.newPage();
+    await own.goto(new URL("/src/agree.html", sw.url()).href);
+    await own.getByRole("button", { name: "Stop reading T-Tag" }).click();
+    const run = () => sql(`SELECT status || '|' || stop_reason || '|' || account_tags::text FROM fleet.ttag_pull_runs WHERE organization_id = ${q(ORG)} ORDER BY started_at DESC LIMIT 1`);
+    await expect.poll(run).toBe("stopped|cancelled|[]");
+    const saved = () => sql(`SELECT tolls_new || '|' || topups_new FROM fleet.ttag_pull_runs WHERE organization_id = ${q(ORG)} ORDER BY started_at DESC LIMIT 1`);
+    const before = saved();
+    await s.page.waitForTimeout(6000);
+    expect(saved()).toBe(before);
+  } finally { await s.close(); }
+});
+
+/** Makes the Chrome Web Store pictures (made-up tags): TTAG_STORE_PICTURES=docs/store/ttag-reader */
+test("store pictures", async () => {
+  const out = process.env.TTAG_STORE_PICTURES;
+  test.skip(!out, "only when asked for");
+  resetTtag();
+  const s = await newSession({ extension: true, notAgreed: true });
+  try {
+    const page = s.page;
+    const size = { width: 1280, height: 800 };
+    await page.setViewportSize(size);
+    // No "Install Roam Fleet" offer in the pictures.
+    await page.addInitScript(() => window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); e.stopImmediatePropagation(); }, true));
+    /** Takes away what only the test copy shows. */
+    const shoot = async (name: string) => {
+      await page.evaluate(() => {
+        const hide = (text: string) => {
+          const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+          for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+            if (!n.textContent?.includes(text)) continue;
+            let el = n.parentElement!;
+            while (el.parentElement && !["fixed", "sticky"].includes(getComputedStyle(el).position) && el.parentElement !== document.body) el = el.parentElement;
+            if (el.id !== "root") el.style.setProperty("display", "none", "important");
+          }
+        };
+        hide("TEST COPY");
+        const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+          if (n.textContent?.includes("(Test Owner)")) n.textContent = n.textContent.replace(" (Test Owner)", "").replace(" · fleet_owner", "");
+        }
+      });
+      await expect(page.getByText("TEST COPY")).toBeHidden();
+      await expect(page.getByText("Install Roam Fleet")).toBeHidden();
+      await page.screenshot({ path: join(out!, name) });
+    };
+    await signInFleet(page, logins.accounts.fleetOwner);
+    await openTagInventory(page);
+    const pull = page.getByRole("button", { name: "Pull from T-Tag" });
+    await expect(pull).toBeEnabled({ timeout: 30_000 });
+    await page.waitForTimeout(1500);
+    await shoot("screen-1-tags.png");
+    await pull.click();
+    await expect.poll(() => Boolean(agreePage(s))).toBe(true);
+    const agree = agreePage(s)!;
+    await agree.setViewportSize(size);
+    await agree.screenshot({ path: join(out!, "screen-2-agree.png") });
+    await agree.getByRole("button", { name: "I agree" }).click();
+    await signInFakeTtag(s);
+    await page.bringToFront();
+    await expect(topPopup(page).getByText(/DEMO101: day 2 of 3/)).toBeVisible({ timeout: 30_000 });
+    await shoot("screen-3-pulling.png");
+    await expect(topPopup(page).getByRole("heading", { name: "Pull summary" }).last()).toBeVisible({ timeout: 120_000 });
+    await page.waitForTimeout(600);
+    await shoot("screen-4-summary.png");
+  } finally { await s.close(); }
 });
 
 });

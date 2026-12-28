@@ -24,6 +24,7 @@
     "./fillPlausibility": "./src/fillPlausibility.ts",
     "./phoneOutbox": "./src/phoneOutbox.ts",
     "./fillGps": "./src/fillGps.ts",
+    "./gpsListener": "./src/gpsListener.ts",
     "./leftoverSplit": "./src/leftoverSplit.ts",
     "./fleetTime": "./src/fleetTime.ts",
     "./fuelEngine": "./src/fuelEngine.ts",

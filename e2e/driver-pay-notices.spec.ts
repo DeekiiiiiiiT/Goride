@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { isPhone } from "./fleetBfCheckHelpers";
 import { chooseLane, openSettlements, phoneMenu } from "./fleetSettlementsCheckHelpers";
-import { D, WEEK, balance, button, caller, dialog, jd, look, notice, noticeStatus, putBack, q, signIn, sql, statementLine } from "./driverPayCheckHelpers";
+import { D, WEEK, balance, button, caller, dialog, jd, look, notice, noticeStatus, onlyThatWeek, putBack, q, signIn, sql, statementLine } from "./driverPayCheckHelpers";
 
 /** docs/plans/driver-bank-payments.md slice 2: F3, F5, F11, F11a, F12, F13, F16. Run: pnpm check:driver-bank */
 const PEOPLE: Record<string, { id: string; name: string }> = {
@@ -14,9 +14,11 @@ const me = () => PEOPLE[test.info().project.name];
 let owed = 0;
 let call: ReturnType<typeof caller>;
 let accountId = "";
+let undoWeeks = "";
 const started = new Date().toISOString();
 
 test.beforeAll(async () => {
+  undoWeeks = onlyThatWeek([me().id]);
   owed = -balance(me().id);
   expect(owed).toBeGreaterThan(130);
   call = caller(await signIn("fleetOwner", "testfleet-owner@local.test"));
@@ -28,6 +30,7 @@ test.afterEach(async () => {
   await expect.poll(() => balance(me().id), { message: "the week is back as it was", timeout: 30_000 }).toBeCloseTo(-owed, 2);
 });
 test.afterAll(async () => {
+  if (undoWeeks) sql(undoWeeks);
   if (accountId) await call("PATCH", `/fleet-ops/bank-cards/accounts/${accountId}`, { isActive: false });
 });
 
