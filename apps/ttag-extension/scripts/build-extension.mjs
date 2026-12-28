@@ -3,6 +3,7 @@
  * Build the store (production hosts only) and dev (local preview + fake T-Tag)
  * extension folders. Run: node scripts/build-extension.mjs
  */
+import { execFileSync } from 'node:child_process';
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -20,6 +21,10 @@ const LOCAL_PRACTICE_HOSTS = [
   'http://127.0.0.1:3004/*',
   'http://localhost:5181/*',
   'http://127.0.0.1:5181/*',
+  'http://localhost:5191/*',
+  'http://127.0.0.1:5191/*',
+  'http://localhost:5201/*',
+  'http://127.0.0.1:5201/*',
 ];
 const FAKE_TTAG_HOSTS = [
   'http://localhost:5185/*',
@@ -28,7 +33,6 @@ const FAKE_TTAG_HOSTS = [
 
 function devManifest(store) {
   const dev = structuredClone(store);
-  dev.host_permissions = [...store.host_permissions, ...LOCAL_PRACTICE_HOSTS, ...FAKE_TTAG_HOSTS];
   for (const script of dev.content_scripts || []) {
     if (script.js?.includes('src/roam-bridge.js')) {
       script.matches = [...new Set([...(script.matches || []), ...LOCAL_PRACTICE_HOSTS])];
@@ -46,6 +50,15 @@ function writeBuild(name, manifest) {
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
   cpSync(join(APP, 'src'), join(out, 'src'), { recursive: true });
+  cpSync(join(APP, 'icons'), join(out, 'icons'), { recursive: true });
+  if (name === 'store') {
+    for (const file of ['core.js', 'roam-bridge.js']) {
+      const path = join(out, 'src', file);
+      const text = readFileSync(path, 'utf8');
+      if (text.split('const DEV_BUILD = true;').length !== 2) throw new Error(`${file}: DEV_BUILD line not found.`);
+      writeFileSync(path, text.replace('const DEV_BUILD = true;', 'const DEV_BUILD = false;'), 'utf8');
+    }
+  }
   writeFileSync(join(out, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n', 'utf8');
   return out;
 }
@@ -58,8 +71,19 @@ export function buildExtension() {
   return { storeDir, devDir };
 }
 
+/** The file the Chrome Web Store takes: manifest.json at the top, no folder around it. */
+function zipStoreBuild(storeDir) {
+  const { version } = JSON.parse(readFileSync(join(storeDir, 'manifest.json'), 'utf8'));
+  const zip = join(DIST, `roam-ttag-reader-${version}.zip`);
+  rmSync(zip, { force: true });
+  const tar = process.platform === 'win32' ? join(process.env.SystemRoot || 'C:/Windows', 'System32/tar.exe') : 'bsdtar';
+  execFileSync(tar, ['-a', '-cf', zip, '-C', storeDir, 'manifest.json', 'icons', 'src']);
+  return zip;
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const { storeDir, devDir } = buildExtension();
   console.log(`store: ${storeDir}`);
   console.log(`dev:   ${devDir}`);
+  if (process.argv.includes('--zip')) console.log(`zip:   ${zipStoreBuild(storeDir)}`);
 }

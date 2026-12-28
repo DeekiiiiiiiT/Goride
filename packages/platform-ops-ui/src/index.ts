@@ -76,7 +76,7 @@ export { loadPlace, loadTaxonomy as loadPlaceLists, savePlace } from './places/r
 export { countryFor } from './places/register/registerFormat';
 export { PinMap, type Pin } from './places/register/PinMap';
 export { PlaceFinder } from './places/register/PlaceFinder';
-export { streetViewUrl } from './utils/streetView';
+export { googleMapUrl } from './utils/googleMap';
 export { PinPicker, type At, type Desk } from './places/register/PinPicker';
 export { Popup } from './places/look/Popup';
 export { useAddress } from './places/look/useAddress';

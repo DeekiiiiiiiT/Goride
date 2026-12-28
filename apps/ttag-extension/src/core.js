@@ -1,5 +1,8 @@
 /** Pure extension rules used by the service worker and unit tests. */
 
+/** The store build turns this off (scripts/build-extension.mjs), so it reaches no local address. */
+const DEV_BUILD = true;
+
 export const TTAG_ORIGIN = 'https://atopup.h2k-jio.com';
 export const FAKE_TTAG_ORIGIN = 'http://localhost:5185';
 export const PROD_API_BASE = 'https://csfllzzastacofsvcdsc.supabase.co/functions/v1/fleet-toll';
@@ -17,15 +20,17 @@ export function isAllowedRoamOrigin(origin) {
 }
 
 export function isAllowedTtagOrigin(origin) {
-  return origin === TTAG_ORIGIN || origin === FAKE_TTAG_ORIGIN || origin === 'http://127.0.0.1:5185';
+  return origin === TTAG_ORIGIN ||
+    (DEV_BUILD && (origin === FAKE_TTAG_ORIGIN || origin === 'http://127.0.0.1:5185'));
 }
 
 function isAllowedLocalOrigin(origin) {
+  if (!DEV_BUILD) return false;
   try {
     const u = new URL(origin);
     return u.protocol === 'http:' &&
       ['localhost', '127.0.0.1'].includes(u.hostname) &&
-      ['3002', '3003', '3004', '5181'].includes(u.port);
+      ['3002', '3003', '3004', '5181', '5191', '5201'].includes(u.port);
   } catch (_) {
     return false;
   }
@@ -33,11 +38,12 @@ function isAllowedLocalOrigin(origin) {
 
 export function isAllowedApiBase(value) {
   if (value === PROD_API_BASE) return true;
+  if (!DEV_BUILD) return false;
   try {
     const u = new URL(value);
     return u.protocol === 'http:' &&
       ['localhost', '127.0.0.1'].includes(u.hostname) &&
-      ['3002', '3003', '3004', '5181', '54321'].includes(u.port) &&
+      ['3002', '3003', '3004', '5181', '5191', '5201', '54321', '54421', '54521'].includes(u.port) &&
       u.pathname.replace(/\/+$/, '').endsWith('/functions/v1/fleet-toll');
   } catch (_) {
     return false;

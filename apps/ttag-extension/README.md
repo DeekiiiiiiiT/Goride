@@ -1,6 +1,8 @@
-# Roam T-Tag Pull Reader (Chrome / Edge, Manifest V3)
+# Roam Fleet T-Tag Reader (Chrome / Edge, Manifest V3)
 
-This extension reads the fleet's own T-Tag account in the fleet's browser. It never types or stores the T-Tag password, never ticks the robot box, never clicks a T-Tag control, never reads or sends cookies, and keeps nothing after a pull ends.
+This extension reads the fleet's own T-Tag account in the fleet's browser. It never types or stores the T-Tag password, never ticks the robot box, never clicks a T-Tag control, never reads or sends cookies, and keeps no T-Tag data after a pull ends. It reads nothing until the person presses **I agree** on its own page (`src/agree.html`), which opens when it is added, from its icon, and on the first pull. Only that yes is kept, in `chrome.storage.local`; raise `VERSION` in `src/agreement.js` when what it collects or does with it changes, so people are asked again.
+
+Putting it in the Chrome Web Store: [docs/store/ttag-reader/listing.md](../../docs/store/ttag-reader/listing.md).
 
 ## Build and install
 
@@ -13,6 +15,8 @@ This extension reads the fleet's own T-Tag account in the fleet's browser. It ne
 
    - `dist/store` — production only: T-Tag and Roam Fleet hosts; no localhost, no fake-site reader.
    - `dist/dev` — adds local Fleet previews, the local fake T-Tag host, and its fake-site reader.
+
+   Add `--zip` for the file the Chrome Web Store takes. The store build also switches `DEV_BUILD` off, so its code refuses every local address.
 
 3. Choose **Load unpacked**. Use `dist/store` for the normal extension or `dist/dev` for local testing.
 4. Start the fake T-Tag site (made-up data only):
@@ -27,9 +31,9 @@ This extension reads the fleet's own T-Tag account in the fleet's browser. It ne
 
 **Store build:** only `https://atopup.h2k-jio.com/*`, `https://roamfleet.co/*` and `https://www.roamfleet.co/*`.
 
-**Dev build adds:** local Fleet previews on ports `3002`, `3003`, `3004`, `5181` and the local fake T-Tag test site on port `5185` (localhost/127.0.0.1).
+**Dev build adds:** local Fleet previews on ports `3002`, `3003`, `3004`, `5181`, `5191`, `5201` and the local fake T-Tag test site on port `5185` (localhost/127.0.0.1).
 
-No `<all_urls>`, no `cookies` permission, no `webRequest`, and no direct Supabase host permission. Ticket-only Save rows calls are made by the Roam Fleet page bridge with `credentials: 'omit'`, so the extension never needs or reads the user's Roam sign-in token.
+No `<all_urls>`, no `tabs` permission (Chrome would warn that it reads browsing history), no `cookies` permission, no `webRequest`, and no direct Supabase host permission. Ticket-only Save rows calls are made by the Roam Fleet page bridge with `credentials: 'omit'`, so the extension never needs or reads the user's Roam sign-in token.
 
 ## Page-to-extension contract (for the Fleet screen)
 
@@ -98,14 +102,14 @@ The extension's own T-Tag bar has a Stop button that does the same. The Fleet pa
 - A day is saved only after every page of that day is read. Finished days stay finished if a later day fails.
 - Balance is saved only as `providerBalance` / `providerBalanceDate`; it is never a money movement.
 - Failure top-ups are skipped; the shared key builders on the server create the same toll and top-up keys as the CSV reader.
-- The service worker uses `chrome.storage.session` only for the active run and clears it after every terminal outcome. A closed T-Tag/Roam tab leaves the run for the server's 15-minute idle close.
+- The service worker keeps the active run in `chrome.storage.session` only and clears it after every terminal outcome. A closed T-Tag/Roam tab leaves the run for the server's 15-minute idle close.
 
 ## Tests
 
 From the repository root:
 
 ```powershell
-pnpm --dir C:\Roam\goride-ttag-pull\apps\ttag-extension test
+pnpm --dir apps\ttag-extension test
 ```
 
 The tests build both manifest variants and use the dev build. They cover the store/dev host split, page parsing, heading refusal, amount/date formats, no-cookie/no-click rules, the 1.5-second delay, per-page progress calls, tag matching, and every fake-site page including a three-page passage day and Failure top-ups.

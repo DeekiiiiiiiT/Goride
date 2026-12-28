@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Roam Fleet T-Tag Reader</title>
+  <link rel="icon" href="../icons/icon-32.png">
+  <link rel="stylesheet" href="agree.css">
+</head>
+<body>
+  <main>
+    <img src="../icons/icon-128.png" width="72" height="72" alt="Roam Fleet">
+
+    <section id="ask" hidden>
+      <h1>Let Roam read your T-Tag account?</h1>
+      <p>When you press <strong>Pull from T-Tag</strong> in Roam Fleet, this extension reads these from your T-Tag account and sends them to your company's Roam Fleet account:</p>
+      <ul>
+        <li>Your tags: number, name and balance</li>
+        <li>Your tolls: plaza, lane, date, time and amount</li>
+        <li>Your top-ups and rebates</li>
+      </ul>
+      <p>Roam uses them only to keep your toll records. People in your company who can see tolls will see them.</p>
+      <p class="safe">You sign in to T-Tag yourself. Roam never reads or saves your <span class="keep">T-Tag</span> password, and never changes anything on T-Tag.</p>
+      <div class="buttons">
+        <button id="yes" class="main" type="button">I agree</button>
+        <button id="no" type="button">No thanks</button>
+      </div>
+    </section>
+
+    <section id="on" hidden>
+      <h1>You're ready to pull</h1>
+      <p>In Roam Fleet, open Tag Inventory and press <strong>Pull from T-Tag</strong>. Roam reads your T-Tag account only then.</p>
+      <div class="buttons">
+        <a class="main" href="https://roamfleet.co/toll-management/tag-inventory">Open Roam Fleet</a>
+        <button id="stop" type="button">Stop reading T-Tag</button>
+      </div>
+    </section>
+
+    <section id="off" hidden>
+      <h1>Roam won't read your T-Tag account</h1>
+      <p>Changed your mind? You can agree any time.</p>
+      <div class="buttons">
+        <button id="again" class="main" type="button">See what Roam reads</button>
+      </div>
+    </section>
+
+    <p id="problem" role="alert" hidden>That didn't save. Try again.</p>
+    <p class="foot"><a href="https://roamenterprise.co/privacy#ttag-reader" target="_blank" rel="noopener">Privacy policy</a></p>
+  </main>
+  <script type="module" src="agree.js"></script>
+</body>
+</html>

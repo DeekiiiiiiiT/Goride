@@ -9,8 +9,8 @@ export type Desk = { apiBase: string; getToken: () => Promise<string | null> };
 export type At = { lat: number; lng: number };
 
 /** Search a place or move the pin on the map. Says which parish it is in and shows a copy that is already here. */
-export function PinPicker({ desk, at, type, except, icon, radius, height = 260, country, others = [], known = [], copyLabel = "Open", street, onMove, onSpot, onOpenCopy }: {
-  desk: Desk; at: At | null; type: string; except?: string; icon: string | null; radius: number; height?: number; /** Two letters: where to look before there is a pin. */ country?: string; /** Other places to see beside the pin. */ others?: Pin[]; /** Copies the page already lists itself. */ known?: string[]; copyLabel?: string; /** A button that opens Street View at the pin. */ street?: boolean;
+export function PinPicker({ desk, at, type, except, icon, radius, height = 260, country, others = [], known = [], copyLabel = "Open", google, onMove, onSpot, onOpenCopy }: {
+  desk: Desk; at: At | null; type: string; except?: string; icon: string | null; radius: number; height?: number; /** Two letters: where to look before there is a pin. */ country?: string; /** Other places to see beside the pin. */ others?: Pin[]; /** Copies the page already lists itself. */ known?: string[]; copyLabel?: string; /** A button that opens Google Maps at the pin. */ google?: boolean;
   onMove: (at: At) => void; onSpot?: (spot: Spot | null) => void; onOpenCopy?: (place: NearPlace) => void;
 }) {
   const [spot, setSpot] = useState<Spot | null>(null);
@@ -40,7 +40,7 @@ export function PinPicker({ desk, at, type, except, icon, radius, height = 260, 
   return (
     <div className="pm-pinpick">
       <PlaceFinder country={here} near={inside ? at : null} hand={hand} other={(typed) => stationFuelService.geocodeAddress(`${typed}, ${here.name}`)} onPick={(next) => { setGoes((n) => n + 1); move(next); }} />
-      <PinMap pins={at ? [{ ...at, icon }, ...others.map((o) => ({ ...o, main: false }))] : []} link={false} radius={radius} height={height} street={street} goes={goes} onPick={(a, b) => { setHand((n) => n + 1); move({ lat: a, lng: b }); }}
+      <PinMap pins={at ? [{ ...at, icon }, ...others.map((o) => ({ ...o, main: false }))] : []} link={false} radius={radius} height={height} google={google} goes={goes} onPick={(a, b) => { setHand((n) => n + 1); move({ lat: a, lng: b }); }}
         label={!at ? "Tap the map to drop the pin" : !inside ? outsideLine() : spot?.parish || undefined} />
       {failed ? (
         <div className="pm-warn" role="alert"><span>Couldn't check this spot</span><button type="button" className="pm-btn" onClick={() => setTries(tries + 1)}>Try again</button></div>

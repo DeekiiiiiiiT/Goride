@@ -1,9 +1,15 @@
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { LegalLayout } from '@/components/legal/LegalLayout';
 import { LEGAL_EMAIL, PRIVACY_EMAIL } from '@/lib/legalContent';
 import { ROAM_LEGAL } from '@roam/business-config';
 
 export function PrivacyPage() {
+  // The browser looks for #section before React has drawn it, so go there once it exists.
+  useEffect(() => {
+    if (window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
+  }, []);
+
   return (
     <LegalLayout active="privacy">
       <div className="rounded-xl border border-outline-variant bg-white p-8 shadow-sm md:p-16">
@@ -23,6 +29,7 @@ export function PrivacyPage() {
             <li><a href="#rights" className="text-rides-blue hover:underline">4. Your Rights</a></li>
             <li><a href="#plug-partners" className="text-rides-blue hover:underline">5. Roam Plug Partners (auto parts stores)</a></li>
             <li><a href="#plug" className="text-rides-blue hover:underline">6. Roam Plug</a></li>
+            <li><a href="#ttag-reader" className="text-rides-blue hover:underline">7. Roam Fleet T-Tag Reader (browser extension)</a></li>
           </ul>
         </section>
 
@@ -178,7 +185,7 @@ export function PrivacyPage() {
             </div>
           </section>
 
-          <section id="plug" className="scroll-mt-32 pb-12">
+          <section id="plug" className="scroll-mt-32">
             <h2 className="mb-6 text-2xl font-semibold text-haul-indigo">6. Roam Plug</h2>
             <div className="space-y-4 text-lg leading-relaxed text-fleet-slate">
               <p>
@@ -215,6 +222,38 @@ export function PrivacyPage() {
                 from the address on your account. We delete your sign-in, your vehicle, your records, what you
                 saved and the photos you sent. Places and stands we already added to the map
                 stay, with their photo, without your name.
+              </p>
+            </div>
+          </section>
+
+          <section id="ttag-reader" className="scroll-mt-32 pb-12">
+            <h2 className="mb-6 text-2xl font-semibold text-haul-indigo">7. Roam Fleet T-Tag Reader (browser extension)</h2>
+            <div className="space-y-4 text-lg leading-relaxed text-fleet-slate">
+              <p>
+                <strong>What it is.</strong> A browser extension for companies that use Roam Fleet, published by Digital Goodys, which builds the Roam apps. It brings your own T-Tag records into your company&apos;s Roam Fleet account. JIO and T-Tag don&apos;t make it or run it.
+              </p>
+              <p>
+                <strong>When it reads.</strong> Only after you agree in the extension, and only when someone in your company presses Pull from T-Tag in Roam Fleet. It works on the T-Tag and Roam Fleet websites and nowhere else.
+              </p>
+              <p>
+                <strong>What it reads.</strong> The number, name, status and balance of each tag on your T-Tag account; and, for the tags you have in Roam Fleet, each toll&apos;s plaza, lane, date, time and amount, each top-up with its T-Tag transaction number, and each rebate. A toll shows where a vehicle was and when.
+              </p>
+              <p>
+                <strong>What it never does.</strong> You sign in to T-Tag yourself. The extension never reads or saves your T-Tag password or cookies, and never changes anything on T-Tag.
+              </p>
+              <p>
+                <strong>Why, and who sees it.</strong> We use these records only to keep your company&apos;s toll records in Roam Fleet. People in your company who are allowed to see tolls can see them, and Roam staff only when they help you with your account, fix a problem or keep Roam safe. The company that hosts our data keeps it for us. We don&apos;t sell it, use it for ads, or use it to decide on credit or loans.
+              </p>
+              <p>
+                <strong>Where it is kept.</strong> It is sent over a secure connection and kept in your company&apos;s Roam Fleet account until you ask us to delete it. Your browser keeps the details of a pull only while it runs, and remembers that you agreed.
+              </p>
+              <p>
+                <strong>Stopping, and deleting.</strong> Press the extension&apos;s icon, then Stop reading T-Tag, or remove the extension from your browser. To delete records it already brought in, email{' '}
+                <a href={`mailto:${ROAM_LEGAL.privacyContactEmail}?subject=Delete%20my%20T-Tag%20records`} className="break-words text-rides-blue underline">{ROAM_LEGAL.privacyContactEmail}</a>{' '}
+                from the address on your account.
+              </p>
+              <p>
+                <strong>Chrome Web Store rules.</strong> The use of information received by Roam Fleet T-Tag Reader will adhere to the Chrome Web Store User Data Policy, including the Limited Use requirements.
               </p>
             </div>
           </section>
