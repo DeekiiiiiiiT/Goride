@@ -1,6 +1,6 @@
 # JUTC buses in Roam Plug
 
-Asked for by the owner, 27 Dec 2026. Started 27 Dec 2026: steps 1, 2 and 3 are built and tested on the test copy, not live. Left: step 4, when JUTC posts new timetables. Checks: `scripts/bus-api-checks.mjs --slot=<slot>`, `playwright.buses.config.ts`, `supabase/tests/plug_buses_checks.sql`, `plug_buses_go_checks.sql` and `plug_buses_daily_checks.sql`, `playwright.plugstock.config.ts plugroad-buses`. To put live: run `20261227220548_plug_buses.sql`, `20261227225923_plug_buses_go.sql`, then `20261227234250_plug_buses_daily.sql`, in that order, before the server and the apps. Revised the same day after the second opinion ([jutc-buses-second-opinion.md](jutc-buses-second-opinion.md)); §13 says what changed.
+Asked for by the owner, 27 Dec 2026. Started 27 Dec 2026: steps 1, 2 and 3 went live the same day. Next: the owner loads the buses in Dominion and checks the stops. Left: step 4, when JUTC posts new timetables. Checks: `scripts/bus-api-checks.mjs --slot=<slot>`, `playwright.buses.config.ts`, `supabase/tests/plug_buses_checks.sql`, `plug_buses_go_checks.sql` and `plug_buses_daily_checks.sql`, `playwright.plugstock.config.ts plugroad-buses`. Revised the same day after the second opinion ([jutc-buses-second-opinion.md](jutc-buses-second-opinion.md)); §13 says what changed.
 
 ## 1. Goal
 
@@ -192,9 +192,9 @@ All in the `places` schema unless it says otherwise, closed to everyone but the 
 
 ## 11. Order of work
 
-1. **Load and check stops.** (built, not live) Tables, the two-step reading, the Buses tab with Stops to check. *The owner can start checking stops.*
-2. **Publish, and buses in Go.** (built, not live) Publishing, the bus page, Save and Something's wrong, buses beside taxis. *People can use it.*
-3. **Daily check.** (built, not live) Changes waiting in Dominion. It reads at 5:40 am, and starts the day after the owner first loads the buses.
+1. **Load and check stops.** (live) Tables, the two-step reading, the Buses tab with Stops to check. *The owner can start checking stops.*
+2. **Publish, and buses in Go.** (live) Publishing, the bus page, Save and Something's wrong, buses beside taxis. *People can use it.*
+3. **Daily check.** (live) Changes waiting in Dominion. It reads at 5:40 am, and starts the day after the owner first loads the buses.
 4. **Timetables**, when JUTC posts the new ones.
 
 **The first stops to check** are the 42 on the 21 buses through Spanish Town, starting with Spanish Town Square and Half Way Tree. Those buses can go live before the rest are checked.
