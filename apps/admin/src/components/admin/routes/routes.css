@@ -242,12 +242,15 @@ button.pr-number:hover { background: var(--pm-raised); }
 .pr-stops button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 14px; text-align: left; }
 .pr-stops button:hover { background: var(--pm-raised); }
 .pm .pr-stops button:focus-visible { outline-offset: -3px; }
+.pr-stops li { display: flex; align-items: center; }
+.pr-stops li > a { margin-right: 8px; }
+.pr-stops li > button { flex: 1; min-width: 0; }
 .pr-stops li + li { border-top: 1px solid var(--pm-line); }
 .pr-stops { overflow: hidden; }
 .pr-stopno { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 36px; height: 36px; border: 3px solid #1d4ed8; border-radius: 50%; background: #fff; color: #101a2e; font-weight: 800; font-variant-numeric: tabular-nums; }
 .pr-stops [aria-checked="true"] .pr-stopno { border-color: #b91c1c; background: #fee2e2; color: #991b1b; }
-.pr-stops [aria-checked="true"] { background: #fff1f1; }
-.dark .pr-stops [aria-checked="true"] { background: #3a1518; }
+.pr-stops li:has([aria-checked="true"]), .pr-stops [aria-checked="true"]:hover { background: #fff1f1; }
+.dark .pr-stops li:has([aria-checked="true"]), .dark .pr-stops [aria-checked="true"]:hover { background: #3a1518; }
 .pr-chipbad { background: #fee2e2; color: #991b1b; }
 .dark .pr-chipbad { background: #5b1a1f; color: #fecaca; }
 .pr-doubts { display: grid; gap: 10px; padding: 14px 16px; border-radius: 16px; background: #fef3c7; color: #7c3a06; font-weight: 600; }
