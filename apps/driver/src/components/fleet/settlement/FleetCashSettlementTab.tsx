@@ -8,7 +8,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { format } from 'date-fns';
 import { ArrowUp, Banknote, Check, CircleAlert, CircleCheck, Clock3, PiggyBank, Scale, Send, Wallet } from 'lucide-react';
 import { MIN_PAY, payableWeeks, totalOf, waitingFor } from '../../../hooks/useDriverPay';
-import type { DriverPayInfo, DriverPayNotice } from '../../../types/driverPay';
+import type { DriverPayInfo, DriverPayNotice, PendingWeek } from '../../../types/driverPay';
 import { jamaicaDay, shortDay } from './payWords';
 import { CockpitEmpty } from '../../cockpit/CockpitState';
 import { CockpitSheet } from '../../cockpit/CockpitSheet';
@@ -29,6 +29,8 @@ export type PayFleet = {
   info: DriverPayInfo | null;
   /** The amounts couldn't be read (no signal, or it failed): Pay still opens, and says why. */
   unread: boolean;
+  /** Weeks the fleet is still reconciling. null = not known, so no open week shows a final figure. */
+  pendingWeeks: PendingWeek[] | null;
   onPay: (weeks: string[]) => void;
   /** The driver looked at these answers. */
   onSeen: (noticeIds: string[]) => void;
@@ -128,8 +130,16 @@ function Chip({ color, icon: Icon, children }: { color: string; icon?: typeof Ch
   );
 }
 
-function StatusChip({ status, sent = false }: { status: WeekCardModel['statusLabel']; sent?: boolean }) {
-  if (sent) return <Chip color="var(--ck-gold)" icon={Clock3}>Sent, waiting</Chip>;
+/** The fleet hasn't finished reconciling this week: what is owed can still move, so no figure is shown for it. */
+export function isPendingWeek(week: WeekCardModel, pay: Pick<PayFleet, 'pendingWeeks'>): boolean {
+  if (week.row.isClosed) return false;
+  return pay.pendingWeeks ? pay.pendingWeeks.some((w) => w.week === week.call.weekKey) : true;
+}
+
+function StatusChip({ week, pay }: { week: WeekCardModel; pay: PayFleet }) {
+  const status = week.statusLabel;
+  if (waitingFor(pay.info, week.call.weekKey)) return <Chip color="var(--ck-gold)" icon={Clock3}>Sent, waiting</Chip>;
+  if (isPendingWeek(week, pay)) return <Chip color="var(--ck-gold)" icon={Clock3}>Pending</Chip>;
   const tone = CHIP_TONE[status];
   const color = tone === 'mint' ? 'var(--ck-mint)' : tone === 'gold' ? 'var(--ck-gold)' : 'var(--ck-danger)';
   return <Chip color={color} icon={status === 'Cleared' ? Check : undefined}>{status}</Chip>;
@@ -157,12 +167,22 @@ function gaugeWord(week: WeekCardModel): string {
   return 'To hand back';
 }
 
-/** Pay sits only on the week it pays for. A week still running has nothing to pay yet. */
+/** In place of the amount while a week is pending. */
+function NotFinalYet() {
+  return (
+    <p className="-my-2 flex items-center text-[17px] font-semibold ck-text" data-testid="not-final">
+      Not final yet
+      <InfoTip label="About pending" text="Your fleet is still checking this week. The amount shows here when it's ready." />
+    </p>
+  );
+}
+
+/** Pay sits only on the week it pays for. A week still running or still being reconciled has nothing to pay yet. */
 function PayWeekButton({ week, pay }: { week: WeekCardModel; pay: PayFleet }) {
   const key = week.call.weekKey;
   const total = totalOf(payableWeeks(pay.info, [key]));
   const ended = format(week.row.periodEnd, 'yyyy-MM-dd') < jamaicaDay();
-  const unread = pay.unread && ended && !week.row.isClosed && week.outstanding >= MIN_PAY;
+  const unread = pay.unread && ended && !week.row.isClosed && !isPendingWeek(week, pay) && week.outstanding >= MIN_PAY;
   if (total < MIN_PAY && !unread) return null;
   return (
     <button type="button" onClick={() => pay.onPay([key])} className="ck-btn ck-btn-primary mt-3 w-full" data-testid="pay-card">
@@ -178,6 +198,7 @@ function CashHeroCard({ week, pay, onDetails }: { week: WeekCardModel; pay: PayF
   const amount = jmd(headlineAmount(week));
   const word = gaugeWord(week);
   const moved = movedNote(week);
+  const pending = isPendingWeek(week, pay);
   const rows = [
     { icon: Banknote, label: 'Cash received', value: passengerCash, color: 'var(--ck-mint)' },
     { icon: ArrowUp, label: 'Cash returned', value: cashReturned, color: 'var(--ck-mint)' },
@@ -187,18 +208,24 @@ function CashHeroCard({ week, pay, onDetails }: { week: WeekCardModel; pay: PayF
     <section className="ck-glass p-4" aria-label={weekRange(week.row.periodStart, week.row.periodEnd)}>
       <div className="flex items-center justify-between gap-3">
         <p className="min-w-0 text-[14px] ck-muted">{weekRange(week.row.periodStart, week.row.periodEnd)}</p>
-        <StatusChip status={week.statusLabel} sent={Boolean(waitingFor(pay.info, week.call.weekKey))} />
+        <StatusChip week={week} pay={pay} />
       </div>
-      <div className="mt-1 flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
-        <div className="min-w-0">
-          <p className="text-[13px] ck-muted">{word}</p>
-          <p className="ck-num whitespace-nowrap text-[28px] font-extrabold leading-tight ck-text">{amount}</p>
-        </div>
-        {week.statusLabel === 'Cleared' ? null : <p className="shrink-0 text-[14px] font-medium ck-accent">{Math.round(pct)}% cleared</p>}
-      </div>
-      <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--ck-track)]" aria-hidden>
-        <span className="block h-full rounded-full bg-[var(--ck-mint)]" style={{ width: `${pct}%` }} />
-      </div>
+      {pending ? (
+        <div className="mt-2"><NotFinalYet /></div>
+      ) : (
+        <>
+          <div className="mt-1 flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
+            <div className="min-w-0">
+              <p className="text-[13px] ck-muted">{word}</p>
+              <p className="ck-num whitespace-nowrap text-[28px] font-extrabold leading-tight ck-text">{amount}</p>
+            </div>
+            {week.statusLabel === 'Cleared' ? null : <p className="shrink-0 text-[14px] font-medium ck-accent">{Math.round(pct)}% cleared</p>}
+          </div>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--ck-track)]" aria-hidden>
+            <span className="block h-full rounded-full bg-[var(--ck-mint)]" style={{ width: `${pct}%` }} />
+          </div>
+        </>
+      )}
       {moved ? <p className="mt-2 text-[13px] ck-muted">{moved}</p> : null}
       <ul className="mt-3 divide-y divide-[var(--ck-glass-border)] border-y border-[var(--ck-glass-border)]">
         {rows.map(({ icon: Icon, label, value, color }) => (
@@ -232,11 +259,11 @@ function CashWeekCard({ week, pay, onDetails }: { week: WeekCardModel; pay: PayF
     <section className="ck-glass p-4" aria-label={weekRange(week.row.periodStart, week.row.periodEnd)}>
       <div className="flex items-center justify-between gap-3">
         <p className="min-w-0 text-[14px] ck-muted">{weekRange(week.row.periodStart, week.row.periodEnd)}</p>
-        <StatusChip status={week.statusLabel} sent={Boolean(waitingFor(pay.info, week.call.weekKey))} />
+        <StatusChip week={week} pay={pay} />
       </div>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <div className="min-w-0">
-          <p className="ck-num whitespace-nowrap text-[26px] font-bold ck-text">{jmd(headlineAmount(week))}</p>
+          {isPendingWeek(week, pay) ? <NotFinalYet /> : <p className="ck-num whitespace-nowrap text-[26px] font-bold ck-text">{jmd(headlineAmount(week))}</p>}
           {moved ? <p className="text-[13px] ck-muted">{moved}</p> : null}
         </div>
         <button type="button" onClick={() => onDetails(week)} className="ck-btn ck-btn-secondary shrink-0 !min-h-12 px-5">
@@ -281,6 +308,7 @@ function CashBreakdownSheet({ week, pay, onClose }: { week: WeekCardModel | null
   if (week && week !== shown) setShown(week);
   const w = week ?? shown;
   const b = w?.call.breakdown;
+  const pending = w ? isPendingWeek(w, pay) : false;
   const sent = w ? pay.info?.notices.filter((n) => n.weeks.some((x) => x.week === w.call.weekKey)) ?? [] : [];
   const payable = w ? payableWeeks(pay.info, [w.call.weekKey]) : [];
   // Answers on this sheet are read once it is open.
@@ -312,12 +340,16 @@ function CashBreakdownSheet({ week, pay, onClose }: { week: WeekCardModel | null
         <div className="flex flex-col gap-4">
           <div className="flex items-center justify-between gap-3">
             <p className="min-w-0 text-[14px] ck-muted">{weekRange(w.row.periodStart, w.row.periodEnd)}</p>
-            <StatusChip status={w.statusLabel} sent={Boolean(waitingFor(pay.info, w.call.weekKey))} />
+            <StatusChip week={w} pay={pay} />
           </div>
           <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
             <div className="min-w-0">
-              <p className="text-[13px] ck-muted">{bigLabel(w)}</p>
-              <p className="ck-num whitespace-nowrap text-[32px] font-extrabold leading-tight ck-accent">{jmd(headlineAmount(w))}</p>
+              {pending ? <NotFinalYet /> : (
+                <>
+                  <p className="text-[13px] ck-muted">{bigLabel(w)}</p>
+                  <p className="ck-num whitespace-nowrap text-[32px] font-extrabold leading-tight ck-accent">{jmd(headlineAmount(w))}</p>
+                </>
+              )}
             </div>
             <div className="ml-auto shrink-0 text-right">
               <p className="text-[13px] ck-muted">Paid to you</p>
@@ -349,7 +381,7 @@ function CashBreakdownSheet({ week, pay, onClose }: { week: WeekCardModel | null
               />
             )}
             <BreakdownRow label="Paid to you" value={jmd(b.settlementPaid)} />
-            <BreakdownRow label="Driver share applied" value={jmd(b.netPayoutApplied)} />
+            <BreakdownRow label="Driver share applied" value={pending ? 'Pending' : jmd(b.netPayoutApplied)} />
             <li className="flex min-h-14 flex-wrap items-center justify-between gap-x-3 py-2">
               <span>
                 <span className="flex items-center gap-1 font-bold ck-text">
@@ -359,9 +391,9 @@ function CashBreakdownSheet({ week, pay, onClose }: { week: WeekCardModel | null
                     text="Outstanding is after fuel, tolls and your driver share, not the full cash received."
                   />
                 </span>
-                <span className="block text-[13px] ck-muted">{w.call.callLabel}</span>
+                {pending ? null : <span className="block text-[13px] ck-muted">{w.call.callLabel}</span>}
               </span>
-              <span className="ck-num shrink-0 font-bold ck-accent">{jmd(w.outstanding)}</span>
+              <span className="ck-num shrink-0 font-bold ck-accent">{pending ? 'Pending' : jmd(w.outstanding)}</span>
             </li>
           </ul>
         </div>

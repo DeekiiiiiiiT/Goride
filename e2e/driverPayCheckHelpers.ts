@@ -17,6 +17,21 @@ export const sql = (query: string) =>
 export const jd = (n: number) => `J$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 export const balance = (driver: string) =>
   Number(sql(`select settlement_amount from ledger.driver_financial_periods where organization_id=${q(ORG)} and driver_id=${q(driver)} and period_anchor=${q(WEEK)}`));
+/** The week in Week Reconciliation as the calculator saves it: every step before Settlement preview done, or not. */
+export const reconciled = (week: string, done: boolean) =>
+  sql(`insert into recon.week_runs (organization_id, service_line, week_key, state, main_line, desk_snapshot)
+    values (${q(ORG)}, 'rideshare', ${q(week)}, 'collecting', 'rideshare', ${q(JSON.stringify({ evaluation: { steps: [{ id: "fuel", status: done ? "complete" : "in_progress" }, { id: "trips_earnings", status: done ? "complete" : "locked" }] } }))}::jsonb)
+    on conflict (organization_id, service_line, week_key) do update set desk_snapshot = excluded.desk_snapshot`);
+/**
+ * Opens WEEK, and makes the week after it owe, for these drivers: fresh fake data closes WEEK once its next Monday
+ * has passed. Returns the SQL that puts both weeks back exactly as they were.
+ */
+export function openWeeks(drivers: string[], next: string): string {
+  const where = `organization_id=${q(ORG)} and driver_id in (${drivers.map(q).join(",")}) and period_anchor in (${q(WEEK)}, ${q(next)})`;
+  const undo = sql(`select string_agg(format('update ledger.driver_financial_periods set status=%L, closed_at=%L, settlement_amount=%L where id=%L', status, closed_at, settlement_amount, id), '; ') from ledger.driver_financial_periods where ${where}`);
+  sql(`update ledger.driver_financial_periods set status='open', closed_at=null, settlement_amount = case when period_anchor=${q(next)} then -294 else settlement_amount end where ${where}`);
+  return undo;
+}
 export const today = new Date(Date.now() - 5 * 36e5).toISOString().slice(0, 10);
 
 let serverEnv = "";

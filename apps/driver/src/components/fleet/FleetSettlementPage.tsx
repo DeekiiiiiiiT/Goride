@@ -21,6 +21,7 @@ import { DAYS, useSavedBlock, useSavedBlockOrg } from '../../hooks/useSavedBlock
 import { SavedCopyNote, hasFigures } from '../offline/SavedCopyNote';
 import { CockpitLoadingRows } from '../cockpit/CockpitState';
 import { useDriverPay } from '../../hooks/useDriverPay';
+import type { PendingWeek } from '../../types/driverPay';
 import { PayFleetPage } from './settlement/PayFleetPage';
 import type { PayFleet } from './settlement/FleetCashSettlementTab';
 
@@ -28,13 +29,18 @@ import type { PayFleet } from './settlement/FleetCashSettlementTab';
 export type SettlementTarget = { week?: string; pay?: boolean };
 
 /** Both tabs exactly as shown, so the saved copy never has to add anything up again. */
-type SettlementView = { cash: CashSettlementView; earnings: FleetExpenseWeekGroup[] };
+type SettlementView = {
+  cash: CashSettlementView;
+  earnings: FleetExpenseWeekGroup[];
+  /** Weeks still being reconciled, saved so they stay Pending with no signal. Missing = not known. */
+  pendingWeeks?: PendingWeek[] | null;
+};
 
 /**
  * One whole read. Each id is tried (a fleet driver can be known by more than one); it only
  * fails when no id answered or the transactions read failed — then nothing is saved.
  */
-async function loadSettlement(periodIds: string[], txIds: string[]): Promise<SettlementView> {
+async function loadSettlement(periodIds: string[], txIds: string[], getLastPending: () => PendingWeek[] | null): Promise<SettlementView> {
   const periodBatches = await Promise.all(
     periodIds.map((id) =>
       api
@@ -44,7 +50,10 @@ async function loadSettlement(periodIds: string[], txIds: string[]): Promise<Set
     ),
   );
   if (!periodBatches.some((b) => b !== null)) throw new Error('Fleet settlement could not be read');
-  const txData = await api.getTransactions(txIds);
+  const [txData, readPending] = await Promise.all([
+    api.getTransactions(txIds),
+    api.getDriverPayInfo().then((i) => i.pendingWeeks ?? null).catch(() => null),
+  ]);
 
   // Merge periods by Monday anchor (first non-empty candidate wins per week).
   const periodMap = new Map<string, DriverFinancialPeriodClient>();
@@ -57,10 +66,16 @@ async function loadSettlement(periodIds: string[], txIds: string[]): Promise<Set
   const periods = [...periodMap.values()].sort((a, b) =>
     String(b.periodAnchor).localeCompare(String(a.periodAnchor)),
   );
+  // That read failed: keep the last list, and count any week that began since then as pending too.
+  const lastPending = getLastPending(); // asked now, not at the start: the saved copy may load during the read
+  const lastWeek = lastPending?.length ? lastPending[lastPending.length - 1].week : null;
+  const newer = lastWeek ? [...periodMap.keys()].filter((week) => week > lastWeek).sort() : [];
+  const pendingWeeks = readPending ?? (lastPending && lastWeek ? [...lastPending, ...newer.map((week) => ({ week, toPay: false }))] : null);
   const transactions: FinancialTransaction[] = Array.isArray(txData) ? txData : [];
   return {
     cash: buildCashSettlementView(periodsToPayoutPeriodRows(periods)),
     earnings: buildEarningsSettlementWeeks(periods, transactions),
+    pendingWeeks,
   };
 }
 
@@ -94,13 +109,14 @@ export function FleetSettlementPage({ onBack, target, onTargetUsed }: FleetSettl
 
   // L1 (plan G2-04): the two tabs are built from the server rows and saved whole; offline the
   // saved weeks show as they were. A failed read is a failure, never "no weeks yet".
+  const lastPending = useRef<PendingWeek[] | null>(null);
   const settlement = useSavedBlock<SettlementView>({
     screen: 'fleet-settlement',
     org,
     enabled: Boolean(user?.id),
     readAgainOn: ids.periods.join(','),
     maxAgeMs: 7 * DAYS,
-    fetcher: () => loadSettlement(ids.periods, ids.transactions),
+    fetcher: () => loadSettlement(ids.periods, ids.transactions, () => lastPending.current),
   });
   const view = hasFigures(settlement) ? settlement.data : null;
   // "Older" = older weeks that are still open; the tab is there only while there are some.
@@ -110,7 +126,9 @@ export function FleetSettlementPage({ onBack, target, onTargetUsed }: FleetSettl
   const { query, info, offline, markSeen } = useDriverPay();
   const [paying, setPaying] = useState<{ weeks?: string[] } | null>(null);
   const [openWeek, setOpenWeek] = useState<string | null>(null);
-  const pay: PayFleet = { info, unread: !info && (offline || query.isError), onPay: (weeks) => setPaying({ weeks }), onSeen: markSeen };
+  const pendingWeeks = info?.pendingWeeks ?? view?.pendingWeeks ?? null;
+  lastPending.current = pendingWeeks;
+  const pay: PayFleet = { info, unread: !info && (offline || query.isError), pendingWeeks, onPay: (weeks) => setPaying({ weeks }), onSeen: markSeen };
 
   const used = useRef(onTargetUsed);
   used.current = onTargetUsed;
@@ -128,8 +146,8 @@ export function FleetSettlementPage({ onBack, target, onTargetUsed }: FleetSettl
     used.current?.();
   }, [target, ready, isOlder]);
 
-  // The fleet answered a payment: what the weeks owe changed with it.
-  const answers = info ? info.notices.map((n) => `${n.id}:${n.status}`).join() : null;
+  // The fleet answered a payment, or finished reconciling a week: what the weeks owe changed with it.
+  const answers = info ? [...info.notices.map((n) => `${n.id}:${n.status}`), ...(info.pendingWeeks ?? []).map((w) => w.week)].join() : null;
   const lastAnswers = useRef<string | null>(null);
   const readWeeks = useRef(settlement.refresh);
   readWeeks.current = settlement.refresh;

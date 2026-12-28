@@ -49,4 +49,8 @@ export const waitingFor = (info: DriverPayInfo | null, week: string): DriverPayN
 export function payableWeeks(info: DriverPayInfo | null, only?: string[]) {
   return (info?.weeks ?? []).filter((w) => w.owed > 0 && !waitingFor(info, w.week) && (!only || only.includes(w.week)));
 }
+/** Weeks that will likely owe, but the fleet is still reconciling: shown as Pending, never with an amount. */
+export function pendingToPay(info: DriverPayInfo | null, only?: string[]) {
+  return (info?.pendingWeeks ?? []).filter((w) => w.toPay && !waitingFor(info, w.week) && (!only || only.includes(w.week)));
+}
 export const totalOf = (weeks: Array<{ owed: number }>) => Math.round(weeks.reduce((t, w) => t + w.owed, 0) * 100) / 100;

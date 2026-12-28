@@ -1,7 +1,7 @@
 /**
  * Roam Driver: where to pay the fleet, and "I sent it" (docs/plans/driver-bank-payments.md §7, §9).
  *
- *   GET  /driver-pay-info        what they owe on open weeks, the fleet's account, their code, their messages
+ *   GET  /driver-pay-info        what they owe on reconciled weeks, which weeks are still pending, the fleet's account, their code, their messages
  *   POST /driver-pay-info/sent   "I sent it": changes no balance
  *   POST /driver-pay-info/seen   they opened an answer or the new account
  *   GET  /driver-bank-account    their own account, where the fleet pays them (never the whole number)
@@ -72,6 +72,8 @@ function present(info: Row, now = Date.now()) {
   const changedAt = a?.changedAt ? String(a.changedAt) : null;
   return {
     weeks: ((info.weeks || []) as Row[]).map((w) => ({ week: String(w.week), owed: fromMinor(Number(w.owedMinor) || 0) })),
+    // Still being reconciled: never a figure, it can still move.
+    pendingWeeks: ((info.pendingWeeks || []) as Row[]).map((w) => ({ week: String(w.week), toPay: w.toPay === true })),
     account: a
       ? {
         accountName: String(a.accountName || ""),
