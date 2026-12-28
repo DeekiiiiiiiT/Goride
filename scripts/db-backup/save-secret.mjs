@@ -12,6 +12,7 @@ import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { ask } from './ask.mjs';
 import { scramVerifier } from './rules.mjs';
 import { Bucket } from './s3.mjs';
 
@@ -36,33 +37,6 @@ function gcloud(args, input) {
   });
 }
 const save = (name, value) => gcloud(`secrets versions add ${name} --data-file=-`, value);
-
-/** Reads one pasted line and shows only stars. */
-function ask(question) {
-  process.stdout.write(question);
-  return new Promise((resolve) => {
-    let text = '';
-    process.stdin.setRawMode(true).setEncoding('utf8').resume();
-    const onData = (chunk) => {
-      for (const c of chunk) {
-        if (c === '\u0003') process.exit(1);
-        if (c === '\r' || c === '\n') {
-          process.stdin.off('data', onData).pause();
-          process.stdout.write('\n');
-          return resolve(text.trim());
-        }
-        if (c === '\b' || c === '\u007f') {
-          if (text) process.stdout.write('\b \b');
-          text = text.slice(0, -1);
-        } else if (c >= ' ') {
-          text += c;
-          process.stdout.write('*');
-        }
-      }
-    };
-    process.stdin.on('data', onData);
-  });
-}
 
 if (what === 'settings') {
   const keys = readFileSync(join(homedir(), 'roam-backup-public-keys.txt'), 'utf8').split(/\s+/).filter(Boolean);

@@ -1,6 +1,6 @@
 # Nightly backup (database and files)
 
-Written 28 Dec 2026. Status: **Phase 1 built and tested on fake data (28 Dec). Nothing is live.** The storage, its locks, both keys, and the Google accounts are set up. Owner chose: a copy outside Supabase, stored with Cloudflare.
+Written 28 Dec 2026. Status: **The nightly database backup is live (28 Dec).** The failure email reached the owner, and a real copy was restored and matched live. Left: three good nights in a row, a missed-run email (15), a copy into a new Supabase project, and the files (Phase 4). Owner chose: a copy outside Supabase, stored with Cloudflare.
 This repo is public. Never write account names, keys, passwords, connection strings or real data in this file or in the code.
 
 ## What it is
@@ -8,7 +8,7 @@ Every night at **2:30 am Jamaica time (07:30 UTC)** a small Google Cloud job cop
 
 Supabase's own daily backups stay on. They are the first choice for a quick recovery. This copy is for the cases they can't cover: Supabase is down or the account is lost, or the problem is older than 7 days.
 
-**Most that can be lost:** one day of records. **Time to recover:** unknown until the practice restore measures it.
+**Most that can be lost:** one day of records. **Time to recover:** the database itself restores in under 2 minutes; setting up a new project around it is not measured yet.
 
 ## Facts checked on 28 Dec 2026
 | Fact | Value |
@@ -23,7 +23,7 @@ Supabase's own daily backups stay on. They are the first choice for a quick reco
 
 ## Rules
 1. **The job can lock a backup but never open one.** It holds only the public half of the key. Only the owner holds the private half, in the password manager and on one offline copy.
-2. **The job has no right to change live data.** It has its own read-only database login and a read-only key for the live files. Limit found on 28 Dec: some existing database functions are open to every login, so whoever held this password could still call those. Closing them is its own job.
+2. **The job has no right to change live data.** It has its own read-only database login and a read-only key for the live files. Functions that were open to every login were closed on 28 Dec, so it can't call those either.
 3. **Backups can't be deleted early.** Storage locks refuse deletes and overwrites, even from the job. Only the owner's Cloudflare sign-in can remove a lock.
 4. **A backup counts only after it is checked.** An empty, broken or suddenly small copy is a failure, not a success.
 5. **Silence is a failure.** The alert comes when a run fails and also when it never starts.
@@ -150,9 +150,6 @@ Having our own server address (a later step in the main plan) makes step 3 far e
 | 18 | File added, changed, deleted | Added; both versions kept; gone after it expires | Test, then live |
 
 ## To prove during the build
-- That the login also works on live. On the test copy it reads everything, including `auth` and `vault`.
-- That the job can open Supabase's session connection from Google Cloud.
-- How long the dump takes on live, and whether 2 GB of memory is enough. On the test copy a whole run took about 8 seconds.
 - That a copy goes back into a **new Supabase project**, where we have fewer rights than in our own container. The tested restore uses a container. Prove this in Phase 3, before relying on the "for real" steps below.
 - The longest a Cloud Run job may run, before the first full file copy.
 
