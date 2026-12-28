@@ -3,6 +3,7 @@
 **Where we stopped (27 Dec 2026):** the owner approved the sample ("Build it"). Built into the real Dominion on the local branch, nothing pushed. Next: the owner tries the link and a real phone, then says when it goes live.
 
 - Worktree `C:/Roam/goride-dominion-vault`, branch `dominion-vault`. One link: `http://localhost:3002/` (test copy, fake data).
+- Checks, 27 Dec 2026: 202 of 202 vault checks pass (every scenario below at each size it applies to). Dominion’s older checks pass too: pending, vehicles, places, parts, and the research notices on Home. Not possible here: the real reset email, and a real phone.
 - Sample: `docs/stitch/dominion-vault/sample/` (made-up numbers, signs in to nothing).
 - The sample stands in for the Stitch drawing, because Stitch can't draw movement.
 
