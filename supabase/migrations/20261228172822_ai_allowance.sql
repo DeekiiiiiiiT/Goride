@@ -5,6 +5,9 @@
 -- Tables
 -- ---------------------------------------------------------------------------
 
+ALTER TABLE fleet.fuel_photo_read_queue ADD COLUMN user_id text;
+COMMENT ON COLUMN fleet.fuel_photo_read_queue.user_id IS 'Who sent the fill (sign-in id): its photo reads count toward their share.';
+
 -- One row per person or company, per day ('2026-12-28') and per month ('2026-12').
 CREATE TABLE private.ai_allowance_use (
   kind text NOT NULL CHECK (kind IN ('person', 'plug', 'company')),
@@ -358,9 +361,6 @@ END $$;
 -- ---------------------------------------------------------------------------
 -- Waiting fills and papers: who sent them, and waiting without using up a try
 -- ---------------------------------------------------------------------------
-
-ALTER TABLE fleet.fuel_photo_read_queue ADD COLUMN user_id text;
-COMMENT ON COLUMN fleet.fuel_photo_read_queue.user_id IS 'Who sent the fill (sign-in id): its photo reads count toward their share.';
 
 DROP FUNCTION public.fuel_photo_read_enqueue(text, text);
 CREATE FUNCTION public.fuel_photo_read_enqueue(p_transaction_id text, p_organization_id text, p_user_id text DEFAULT NULL)
