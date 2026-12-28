@@ -43,7 +43,7 @@ const PLACE_TYPES: Record<string, string> = {
   hardware_store: "toolbox",
   police_station: "police-car",
   bus_terminal: "bus",
-  transport_centre: "bus",
+  transport_centre: "office-building",
   mechanic_garage: "wrench",
   pharmacy: "pill",
   parts_store: "nut-and-bolt",

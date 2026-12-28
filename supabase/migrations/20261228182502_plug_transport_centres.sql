@@ -1,6 +1,6 @@
 -- Transport centres (docs/plans/plug-transport-centres.md): the whole place where taxis and buses park, pinned once, with the taxi stands inside it.
 
-insert into places.place_type (slug, category_code, label, icon, default_geofence_m, search_as_facility) values ('transport_centre', '5.3', 'Transport centre', 'bus', 150, null) on conflict (slug) do nothing;
+insert into places.place_type (slug, category_code, label, icon, default_geofence_m, search_as_facility) values ('transport_centre', '5.3', 'Transport centre', 'office-building', 150, null) on conflict (slug) do nothing;
 
 -- 1. The centre is a place like any other. Kept here: the town everything in it leaves from, and the phone's own key, so it is saved once.
 create table places.centre (
