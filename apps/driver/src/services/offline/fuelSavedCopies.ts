@@ -9,15 +9,6 @@ import { getOfflineOwner } from './offlineOwner';
 
 const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
-/** A verified station, trimmed to what naming the station a fill was inside needs. */
-export interface SavedStation {
-  id: string;
-  name: string;
-  status?: string;
-  location?: { lat?: number; lng?: number; radius?: number };
-  geofenceRadius?: number;
-}
-
 const key = (owner: string, name: string, params: Record<string, string> = {}) => snapshotKey(owner, null, name, params);
 
 async function save<T>(name: string, data: T, params?: Record<string, string>): Promise<void> {
@@ -42,28 +33,6 @@ async function load<T>(name: string, params?: Record<string, string>): Promise<T
 export const saveSplitAllowed = (allowed: boolean) => save('fuel-split-allowed', { allowed });
 export const loadSplitAllowed = async (): Promise<boolean | undefined> =>
   (await load<{ allowed: boolean }>('fuel-split-allowed'))?.allowed;
-
-export function trimStations(rows: unknown[]): SavedStation[] {
-  const out: SavedStation[] = [];
-  for (const r of rows as Array<Record<string, any>>) {
-    if (!r?.id || !r?.name) continue;
-    if (r.status && r.status !== 'verified') continue;
-    const lat = Number(r.location?.lat);
-    const lng = Number(r.location?.lng);
-    if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
-    out.push({
-      id: String(r.id),
-      name: String(r.name),
-      status: r.status ? String(r.status) : undefined,
-      location: { lat, lng, ...(Number.isFinite(Number(r.location?.radius)) ? { radius: Number(r.location.radius) } : {}) },
-      ...(Number.isFinite(Number(r.geofenceRadius)) ? { geofenceRadius: Number(r.geofenceRadius) } : {}),
-    });
-  }
-  return out;
-}
-
-export const saveStations = (rows: unknown[]) => save('fuel-stations', trimStations(rows));
-export const loadStations = async (): Promise<SavedStation[]> => (await load<SavedStation[]>('fuel-stations')) ?? [];
 
 /** Last known odometer for a car ("Last fill … · +… km"). */
 export const saveLastOdometer = (vehicleId: string, km: number) =>

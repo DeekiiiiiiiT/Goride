@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gpsDoubt, metresBetween, pickSpot, type GpsReading, type PhotoSpot } from './fillGps';
+import { evidenceFrom, gpsDoubt, gpsLogFor, metresBetween, pickSpot, readGpsLog, surePoint, sureStation, type GpsReading, type PhotoSpot, type StationNear } from './fillGps';
 
 const T = Date.parse('2026-12-22T14:00:00Z');
 const M = 1 / 111_195; // one metre of latitude
@@ -69,5 +69,79 @@ describe('gpsDoubt', () => {
   });
   it('two rough photo spots are not called apart inside their own error', () => {
     expect(gpsDoubt(loc(spot(0, { accuracy: 45 }), spot(190, { accuracy: 160 })))).toBeNull();
+  });
+});
+
+describe('surePoint', () => {
+  const pumpAt = { opened: T, taken: T + 5000 };
+  const at = (readings: GpsReading[], odometer?: { opened: number; taken: number }) =>
+    ({ evidence: evidenceFrom({ photos: { pump: pumpAt, ...(odometer ? { odometer } : {}) }, readings }, 'pump') });
+  const parked = [-10, -7, -4, 0, 6, 9].map((s, i) => r(s, i % 3));
+
+  it('a parked car with readings that agree is sure', () => {
+    const p = surePoint(at(parked));
+    expect('lat' in p && metresBetween(p, r(0))).toBeLessThan(3);
+  });
+  it('too few, too quick, spread out, rolling or rough is not', () => {
+    expect(surePoint(at(parked.slice(0, 4)))).toEqual({ why: 'few' });
+    expect(surePoint(at([0, 1, 2, 3, 4].map((s) => r(s))))).toEqual({ why: 'few' });
+    expect(surePoint(at([0, 2, 4, 6, 8, 10].map((s, i) => r(s, i * 30, { accuracy: 15 }))))).toEqual({ why: 'few' });
+    expect(surePoint(at([0, 2, 4, 6, 8, 10].map((s) => r(s, s * 2, { speed: 2 }))))).toEqual({ why: 'few' });
+    expect(surePoint(at(parked.map((x) => ({ ...x, accuracy: 30 }))))).toEqual({ why: 'few' });
+    expect(surePoint(at([]))).toEqual({ why: 'no_reading' });
+  });
+  it('one bad jump among good readings does not spoil it', () => {
+    const p = surePoint(at([...parked, r(3, 100, { accuracy: 9 })]));
+    expect('lat' in p && metresBetween(p, r(0))).toBeLessThan(3);
+  });
+  it('a reading from before the car parked, handed over late, does not count', () => {
+    expect(surePoint(at([...parked.slice(0, 4), r(2, 0, { fixAt: r(-90).fixAt })]))).toEqual({ why: 'few' });
+  });
+  it('a quick pump photo is backed by the odometer photo on the same spot, not by one elsewhere', () => {
+    const odo = { opened: T - 90_000, taken: T - 85_000 };
+    const before = (north: number) => [-100, -96, -92, -88, -80].map((s) => r(s, north));
+    const quick = [r(-2), r(0), r(3)];
+    expect(surePoint(at([...before(0), ...quick], odo))).toHaveProperty('lat');
+    expect(surePoint(at([...before(60), ...quick], odo))).toEqual({ why: 'few' });
+  });
+
+  const old = (x: Partial<PhotoSpot>) => ({ evidence: { v: 1, wanted: 'pump', pump: { lat: 17.946, lng: -77.073, accuracy: 2, fixAt: 'a', photoAt: '', readings: 10, agree: 10, ...x } } });
+  it('the app before this one: the 23 and 24 December fills pass, the 25 December fill does not', () => {
+    expect(surePoint(old({ speed: 0 }))).toHaveProperty('lat');
+    expect(surePoint(old({ readings: 3, agree: 2, accuracy: 10.6, speed: 0.4 }))).toEqual({ why: 'few' });
+    expect(surePoint(old({ speed: 2 }))).toEqual({ why: 'moving' });
+    expect(surePoint(old({ accuracy: 35 }))).toEqual({ why: 'weak' });
+  });
+  it('a fill with no proof at all is not sure', () => {
+    expect(surePoint({ lat: 17.9, lng: -77, accuracy: 5 })).toEqual({ why: 'no_reading' });
+    expect(surePoint(undefined)).toEqual({ why: 'no_reading' });
+  });
+});
+
+describe('sureStation', () => {
+  const s = (id: string, distanceM: number, x: Partial<StationNear> = {}): StationNear => ({ id, distanceM, status: 'verified', pinChecked: true, ...x });
+  it('names the one checked station here', () => {
+    expect(sureStation([s('b', 140), s('a', 12)])).toEqual({ stationId: 'a' });
+  });
+  it('says why not', () => {
+    expect(sureStation([])).toEqual({ why: 'no_station' });
+    expect(sureStation([s('a', 373), s('b', 393), s('c', 394)])).toEqual({ why: 'no_station' });
+    expect(sureStation([s('a', 12, { pinChecked: false })])).toEqual({ why: 'pin_unchecked', stationId: 'a' });
+    expect(sureStation([s('a', 12, { status: 'pending' })])).toEqual({ why: 'pin_unchecked', stationId: 'a' });
+    expect(sureStation([s('a', 12), s('b', 45, { status: 'pending' })])).toEqual({ why: 'close_rival' });
+    expect(sureStation([s('a', 40), s('b', 60)])).toEqual({ why: 'close_rival' });
+  });
+});
+
+describe('the log a phone sends', () => {
+  it('keeps only what was near a photo', () => {
+    const log = gpsLogFor([r(-300), r(-5), r(4), r(200)], { pump: { opened: T, taken: T + 3000 } });
+    expect(log.readings).toHaveLength(2);
+    expect(readGpsLog(JSON.parse(JSON.stringify(log)))).toEqual(log);
+  });
+  it('rubbish is refused, bad readings are dropped', () => {
+    expect(readGpsLog(null)).toBeNull();
+    expect(readGpsLog({ readings: 'x', photos: {} })).toBeNull();
+    expect(readGpsLog({ readings: [null, 5, { lat: 1 }, r(0, 0, { fixAt: 'x' })], photos: { pump: { opened: 5, taken: 1 } } })).toEqual({ readings: [], photos: {} });
   });
 });

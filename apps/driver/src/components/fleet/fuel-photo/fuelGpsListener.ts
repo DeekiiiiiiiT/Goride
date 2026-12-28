@@ -1,18 +1,13 @@
 /**
- * Keeps reading the phone's location while the fuel screen is open, one reading after another, so
- * each photo has several to choose from. Quiet: it never blocks a step and never asks the driver
- * anything after the first permission prompt.
+ * Reads the phone's location all the time the fuel screen is open, before, during and after each
+ * photo. Quiet: it never blocks a step and never asks the driver anything after the first
+ * permission prompt.
  */
 import type { GpsReading } from '@roam/fuel-core/fillGps';
-import { withTimeout } from '@roam/fuel-core/phoneOutbox';
-import { readDriverGeolocationFix, type DriverGeolocationFix } from '../../../utils/nativeLocationAccess';
+import { watchDriverGeolocation, type DriverGeolocationFix } from '../../../utils/nativeLocationAccess';
 
-const HIGH = { enableHighAccuracy: true, timeout: 12_000, maximumAge: 0 };
-const LOW = { enableHighAccuracy: false, timeout: 12_000, maximumAge: 0 };
-/** The phone's own limit can be ignored while the camera is open; this one can't. */
-const READ_LIMIT_MS = 20_000;
-const GAP_MS = 1_500;
-const RETRY_MS = 3_000;
+/** Nothing for this long: start again, taking turns with what the network alone can give. */
+const QUIET_MS = 20_000;
 
 export function toReading(fix: DriverGeolocationFix, nowMs: number): GpsReading | null {
   if (fix.lat == null || fix.lng == null) return null;
@@ -32,40 +27,48 @@ export function listenForReadings(
   onReading: (r: GpsReading) => void,
   /** `ended`: refused, so it stopped by itself. */
   onProblem: (why: string, ended: boolean) => void,
-  read: (o: typeof HIGH) => Promise<DriverGeolocationFix> = readDriverGeolocationFix,
+  watch: typeof watchDriverGeolocation = watchDriverGeolocation,
 ): () => void {
-  let stopped = false;
+  let ended = false;
+  let stopWatch: () => void = () => undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let misses = 0;
 
-  const step = async () => {
-    let fix: DriverGeolocationFix | null = null;
-    let why = 'Location took too long';
-    try {
-      // Two misses in a row (thick canopy): take what the network can give, then try sharp again.
-      fix = await withTimeout(read(misses > 0 && misses % 3 === 2 ? LOW : HIGH), READ_LIMIT_MS, 'Location');
-      why = fix.error || 'No location';
-    } catch {
-      /* took too long */
-    }
-    if (stopped) return;
-    const reading = fix && toReading(fix, Date.now());
-    if (reading) {
-      misses = 0;
-      onReading(reading);
-    } else {
-      misses += 1;
-      // Asking again would show the permission prompt over and over. The next photo starts it again.
-      const ended = /denied|not supported/i.test(why);
-      onProblem(why, ended);
+  const start = (sharp: boolean) => {
+    let heard = false;
+    const again = () => {
+      stopWatch();
+      if (!heard) onProblem('Location took too long', false);
+      start(!sharp);
+    };
+    const wait = () => {
+      clearTimeout(timer);
+      timer = setTimeout(again, QUIET_MS);
+    };
+    wait();
+    const stopThis = watch((fix) => {
       if (ended) return;
-    }
-    timer = setTimeout(() => void step(), reading ? GAP_MS : RETRY_MS);
+      const reading = toReading(fix, Date.now());
+      if (reading) {
+        heard = true;
+        // The network's own reading is only a stand-in: the sharp one is tried again on time.
+        if (sharp) wait();
+        onReading(reading);
+        return;
+      }
+      const why = fix.error || 'No location';
+      // Asking again would show the permission prompt over and over. The next photo starts it again.
+      if (/denied|not supported/i.test(why)) stop();
+      onProblem(why, ended);
+    }, sharp);
+    stopWatch = stopThis;
+    if (ended) stopThis();
   };
 
-  void step();
-  return () => {
-    stopped = true;
+  const stop = () => {
+    ended = true;
     clearTimeout(timer);
+    stopWatch();
   };
+  start(true);
+  return stop;
 }

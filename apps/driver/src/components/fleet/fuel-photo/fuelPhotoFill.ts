@@ -5,7 +5,7 @@
  * (the only path to the server, online or not). Numbers are optional: the server reads the
  * photos (S5/S6). Pure — no storage, no network.
  */
-import { gpsDoubt, type FillPhoto, type GpsEvidence, type PhotoSpot } from '@roam/fuel-core/fillGps';
+import { gpsLogFor, pickSpot, type FillPhoto, type GpsEvidence, type GpsLog, type GpsReading, type PhotoSpot, type PhotoTimes } from '@roam/fuel-core/fillGps';
 import type { OfflineAction } from '../../../types/offline';
 
 export type FuelPhotoPayment = 'rideshare_cash' | 'gas_card' | 'gas_card_and_cash';
@@ -62,41 +62,16 @@ export interface FuelPhotoDraft {
   location?: FuelPhotoLocation;
   /** Where the phone was at each photo (new drafts). */
   spots?: Partial<Record<FillPhoto, PhotoSpot>>;
+  /** Location readings around the photos, kept as they come so an app kill loses none. */
+  readings?: GpsReading[];
+  photoTimes?: GpsLog['photos'];
+  /** The camera is open for this photo: Android can close the app before the photo comes back. */
+  camera?: { kind: FillPhoto; opened: number };
   /** Why there is no location (shown to Fleet, never blocks). */
   locationMissingReason?: string;
   /** Gas Card + Cash: id of the card half, made once so re-sends reuse it. */
   splitCardEntryId?: string;
   savedAt: number;
-}
-
-export type FuelStation = {
-  id: string;
-  name: string;
-  status?: string;
-  location?: { lat?: number; lng?: number; radius?: number };
-  geofenceRadius?: number;
-};
-
-/**
- * The verified station the fill was inside, for the office to see. Found by GPS alone: the driver is
- * never asked where they fuelled, and a doubtful location names no station (Roam checks it instead).
- */
-export function stationInside(
-  location: FuelPhotoLocation | undefined,
-  stations: FuelStation[],
-  distance: (aLat: number, aLng: number, bLat: number, bLng: number) => number,
-): { id: string; name: string } | null {
-  if (!location || gpsDoubt(location)) return null;
-  let best: { id: string; name: string; d: number } | null = null;
-  for (const s of stations) {
-    if (s.status && s.status !== 'verified') continue;
-    const lat = Number(s.location?.lat);
-    const lng = Number(s.location?.lng);
-    if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
-    const d = distance(location.lat, location.lng, lat, lng);
-    if (d <= (Number(s.geofenceRadius ?? s.location?.radius) || 75) && (!best || d < best.d)) best = { id: s.id, name: s.name, d };
-  }
-  return best ? { id: best.id, name: best.name } : null;
 }
 
 /** Status chip on a fill in the fuel list (Stitch screen 8). */
@@ -234,6 +209,37 @@ export function fillLocation(d: FuelPhotoDraft): FuelPhotoLocation | undefined {
   };
 }
 
+const LATEST_KEPT = 40;
+/** A photo handed over this long after its camera opened: where the car is now is no longer proof. */
+const RESTORE_MS = 5 * 60_000;
+
+function placed(d: FuelPhotoDraft): FuelPhotoDraft {
+  const spots = { ...d.spots };
+  for (const kind of ['odometer', 'pump'] as const) {
+    const t = d.photoTimes?.[kind];
+    if (t) spots[kind] = pickSpot(d.readings ?? [], t.opened, t.taken);
+  }
+  return { ...d, spots };
+}
+
+/** One more reading: those near a photo stay, and the latest few for the photo to come. */
+export function withReading(d: FuelPhotoDraft, r: GpsReading): FuelPhotoDraft {
+  const all = [...(d.readings ?? []), r];
+  const near = new Set(gpsLogFor(all, d.photoTimes ?? {}).readings);
+  return placed({ ...d, readings: all.filter((x, i) => i >= all.length - LATEST_KEPT || near.has(x)) });
+}
+
+/** A photo came back from the camera. */
+export function withPhotoTimes(d: FuelPhotoDraft, kind: FillPhoto, times: PhotoTimes): FuelPhotoDraft {
+  return placed({ ...d, camera: undefined, photoTimes: { ...d.photoTimes, [kind]: times } });
+}
+
+/** The times of a photo Android handed over after it closed the app. */
+export function restoredTimes(d: FuelPhotoDraft, kind: FillPhoto, nowMs: number): PhotoTimes {
+  const opened = d.camera?.kind === kind ? d.camera.opened : nowMs;
+  return { opened, taken: nowMs - opened > RESTORE_MS ? opened : nowMs };
+}
+
 type NewAction = Omit<OfflineAction, 'id' | 'timestamp' | 'retryCount'>;
 
 /**
@@ -243,7 +249,6 @@ type NewAction = Omit<OfflineAction, 'id' | 'timestamp' | 'retryCount'>;
 export function buildFuelPhotoQueueAction(
   draft: FuelPhotoDraft,
   ctx: FuelPhotoContext,
-  station?: { id: string; name: string } | null,
 ): NewAction {
   const d = photoNumbersOnly(draft);
   const date = ymd(d.capturedAt);
@@ -259,13 +264,10 @@ export function buildFuelPhotoQueueAction(
     locationMetadata: location,
     locationMissingReason: location ? undefined : d.locationMissingReason,
     ...(d.grade ? { fuelType: d.grade, fuelGradeFrom: 'driver' } : {}),
-    ...(station
-      ? {
-          driverClaim: { stationId: station.id, stationName: station.name, leftStation: false, minutesAgo: 0 },
-          nearbyStationChip: station.name,
-        }
-      : {}),
   };
+  // The readings themselves: Roam works out the station from them (a split sends them once).
+  const photoTimes = d.payment === 'gas_card' ? { odometer: d.photoTimes?.odometer } : d.photoTimes;
+  const gpsLog = d.readings && photoTimes && Object.values(photoTimes).some(Boolean) ? { gpsLog: gpsLogFor(d.readings, photoTimes) } : {};
 
   if (d.payment === 'gas_card_and_cash') {
     // Both numbers or neither: a split is never saved with half a reading. 0 = "read it from the
@@ -298,6 +300,7 @@ export function buildFuelPhotoQueueAction(
           odometer,
           metadata: {
             ...common,
+            ...gpsLog,
             ...cashMeta,
             fuelVolume: pumpLiters,
             pricePerLiter: pricePerLitre(pumpTotal, pumpLiters),
@@ -364,6 +367,7 @@ export function buildFuelPhotoQueueAction(
           reconciliationStatus: 'Pending',
           metadata: {
             ...common,
+            ...gpsLog,
             awaitingCardStatement: true,
             paymentSource: 'company_card',
             countsInFuelSpend: false,
@@ -401,6 +405,7 @@ export function buildFuelPhotoQueueAction(
         odometer,
         metadata: {
           ...common,
+          ...gpsLog,
           fuelVolume: liters,
           pricePerLiter: pricePerLitre(total, liters),
           paymentSource: 'rideshare_cash',
