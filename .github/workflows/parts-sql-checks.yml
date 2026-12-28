@@ -14,6 +14,8 @@ on:
       - 'supabase/tests/places_checks.sql'
       - 'supabase/tests/station_check_checks.sql'
       - 'supabase/tests/fuel_station_sure_checks.sql'
+      - 'supabase/tests/plug_fuel_station_checks.sql'
+      - 'supabase/migrations/*_plug_fuel_station*.sql'
       - 'supabase/tests/dominion_jaa_checks.sql'
       - 'supabase/tests/gas_card_balance_checks.sql'
       - 'supabase/tests/driver_bank_payments_checks.sql'
@@ -142,6 +144,8 @@ on:
       - 'supabase/tests/places_checks.sql'
       - 'supabase/tests/station_check_checks.sql'
       - 'supabase/tests/fuel_station_sure_checks.sql'
+      - 'supabase/tests/plug_fuel_station_checks.sql'
+      - 'supabase/migrations/*_plug_fuel_station*.sql'
       - 'supabase/tests/dominion_jaa_checks.sql'
       - 'supabase/tests/gas_card_balance_checks.sql'
       - 'supabase/tests/driver_bank_payments_checks.sql'
@@ -316,6 +320,8 @@ jobs:
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/station_check_checks.sql
           docker cp supabase/tests/fuel_station_sure_checks.sql "$db_container":/tmp/fuel_station_sure_checks.sql
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/fuel_station_sure_checks.sql
+          docker cp supabase/tests/plug_fuel_station_checks.sql "$db_container":/tmp/plug_fuel_station_checks.sql
+          docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/plug_fuel_station_checks.sql
           docker cp supabase/tests/dominion_jaa_checks.sql "$db_container":/tmp/dominion_jaa_checks.sql
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/dominion_jaa_checks.sql
           docker cp supabase/tests/gas_card_balance_checks.sql "$db_container":/tmp/gas_card_balance_checks.sql
