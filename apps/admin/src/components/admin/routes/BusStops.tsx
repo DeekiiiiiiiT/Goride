@@ -1,7 +1,7 @@
 // Dominion → Routes → Buses → Check stops: say where each bus stop really is, several at once or one at a time (docs/plans/jutc-buses.md §6)
 import { useEffect, useRef, useState } from "react";
-import { ChevronRight, Link2, Search, X } from "lucide-react";
-import { PinMap, PinPicker, PlaceIcon, Popup, WORK_ICON, type At } from "@roam/platform-ops-ui";
+import { ChevronRight, Link2, PersonStanding, Search, X } from "lucide-react";
+import { PinMap, PinPicker, PlaceIcon, Popup, streetViewUrl, WORK_ICON, type At } from "@roam/platform-ops-ui";
 import { busesWord, doubtLines, farLine, rightLabel, type BusHome, type GroupStop, type NextUp, type OneStop, type StopList } from "./busWords";
 import { useUnsaved } from "./leave";
 import { desk, road, RoadError, useRoadQuery, words, type Town } from "./roadApi";
@@ -46,7 +46,7 @@ function Group({ stops, left, act, busy, error, back, canEdit }: Work & { stops:
       <div className="pr-two">
         <PinMap height={tall(520, 300)} link={false} pins={stops.map((s, i) => ({ lat: s.lat, lng: s.lng, icon: null, text: String(i + 1), bad: wrong.has(s.id) }))} onTap={(i) => flip(stops[i].id)} />
         <section className="pr-ways" aria-labelledby="bus-group"><h2 id="bus-group">{canEdit ? "Tap any that look wrong" : "Stops to check"}</h2>
-          <ul className="pm-panel pr-stops" aria-label="Stops">{stops.map((s, i) => <li key={s.id}><button type="button" role="checkbox" aria-checked={wrong.has(s.id)} disabled={!canEdit} onClick={() => flip(s.id)}><span className="pr-stopno" aria-hidden="true">{i + 1}</span><span className="pm-itemtext"><strong>{s.name}</strong><small>{s.town} · {busesWord(s.buses)}</small></span>{wrong.has(s.id) ? <span className="pm-chip pr-chipbad">Looks wrong</span> : null}</button></li>)}</ul>
+          <ul className="pm-panel pr-stops" aria-label="Stops">{stops.map((s, i) => <li key={s.id}><button type="button" role="checkbox" aria-checked={wrong.has(s.id)} disabled={!canEdit} onClick={() => flip(s.id)}><span className="pr-stopno" aria-hidden="true">{i + 1}</span><span className="pm-itemtext"><strong>{s.name}</strong><small>{s.town} · {busesWord(s.buses)}</small></span>{wrong.has(s.id) ? <span className="pm-chip pr-chipbad">Looks wrong</span> : null}</button><a className="pm-btn" href={streetViewUrl(s.lat, s.lng)} target="_blank" rel="noopener noreferrer" aria-label={`Street View at ${s.name}`}><PersonStanding size={18} aria-hidden="true" /><span className="pm-notphone">Street View</span></a></li>)}</ul>
         </section>
       </div>
       {buttons ? <Foot><span className="pr-footpair">{buttons}</span></Foot> : null}
@@ -79,8 +79,8 @@ function One({ stop: s, left, company, act, busy, error, back, canEdit, owner, c
       {error ? <p className="pm-error" role="alert">{error}</p> : null}
       {doubts.length ? <div className="pr-doubts">{doubts.map((t) => <p key={t}>{t}</p>)}{jumps ? <Btn disabled={Boolean(busy)} onClick={() => move({ lat: jump.lat, lng: jump.lng })}>Move the pin to {jump.name}</Btn> : null}</div> : null}
       <div className="pr-two">
-        {allowed ? <PinPicker desk={desk} at={at} type="bus_stop" except={s.place?.id} icon={STAND.icon} radius={40} height={tall(420, 230)} country={country.code} others={others} known={s.ours.map((o) => o.id)} onMove={move} copyLabel="Use this one" onOpenCopy={(p) => void send("place", { place: p.id }, `${s.name} saved`)} />
-          : <PinMap height={tall(420, 230)} link={false} pins={at ? [{ ...at, icon: STAND.icon }, ...others.map((o) => ({ ...o, main: false }))] : []} />}
+        {allowed ? <PinPicker desk={desk} at={at} type="bus_stop" except={s.place?.id} icon={STAND.icon} radius={40} street height={tall(420, 230)} country={country.code} others={others} known={s.ours.map((o) => o.id)} onMove={move} copyLabel="Use this one" onOpenCopy={(p) => void send("place", { place: p.id }, `${s.name} saved`)} />
+          : <PinMap street height={tall(420, 230)} link={false} pins={at ? [{ ...at, icon: STAND.icon }, ...others.map((o) => ({ ...o, main: false }))] : []} />}
         <div className="pr-ways">
           <section className="pm-panel pr-card pr-busone">
             <button type="button" className="pr-town pr-open1" disabled={!allowed || Boolean(busy)} onClick={() => setPicking("town")}><small>Town</small><strong data-none={town ? undefined : ""}>{finding ? "Finding it" : town ? town.name : at ? "Choose the town" : "Put the pin down first"}</strong>{allowed ? <ChevronRight size={20} aria-hidden="true" /> : null}</button>
