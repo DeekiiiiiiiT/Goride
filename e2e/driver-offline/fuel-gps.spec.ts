@@ -141,6 +141,31 @@ for (const pin of ['confirmed', 'unchecked'] as const) {
   });
 }
 
+test('Save right after the pump photo: the fill waits a few seconds and takes the next readings along', async ({ driver, context }) => {
+  await readsPhotos(context);
+  stationHere('confirmed');
+  const leave = standAt(context, SAVE);
+  await toPump(driver);
+  await button(driver, /^Take photo$/).click();
+  await driver.getByRole('radio', { name: '87', exact: true }).click();
+  await button(driver, /^Save fill/).click();
+  await expect(driver.getByText('Saved on this phone').first()).toBeVisible();
+  const saved = await newest(driver, 'SUBMIT_FUEL_EXPENSE');
+  const atSave = meta(saved).gpsLog.readings.length;
+  expect(saved.state).toBe('waiting');
+  const taken = meta(saved).gpsLog.photos.pump.taken;
+  await driver.waitForTimeout(6_000);
+  const later = await newest(driver, 'SUBMIT_FUEL_EXPENSE');
+  expect(later.id).toBe(saved.id);
+  expect(later.state).toBe('waiting');
+  expect(meta(later).gpsLog.readings.length).toBeGreaterThan(atSave);
+  // It goes by itself when the 15 seconds are over (no nudge from the test).
+  await expect.poll(() => why(saved.id), { timeout: 25_000 }).toBe('sure');
+  leave();
+  expect(onServer(saved.id)).toMatch(new RegExp(`/${STATION}/gps_sure/free/0$`));
+  expect(one(`select max((v->>'atMs')::numeric) > ${taken + 6_000} from fleet.fill_gps, jsonb_array_elements(readings->'readings') v where ref_id = ${q(saved.id)}`)).toBe('t');
+});
+
 test('a pump photo that is retaken loses the old numbers, and a photo nobody could read says so at the pump', async ({ driver, context }) => {
   await readsPhotos(context);
   await context.setGeolocation(SAVE);

@@ -232,10 +232,11 @@ export function watchDriverGeolocation(onFix: (fix: DriverGeolocationFix) => voi
       if (perm.location !== 'granted' && perm.location !== 'limited') perm = await Geo.requestPermissions();
       if (stopped) return;
       if (perm.location !== 'granted' && perm.location !== 'limited') return failed('Location permission denied');
-      // On Android `timeout` is how often a location is asked for, not a limit.
-      const every = Capacitor.getPlatform() === 'android' ? 2_000 : 12_000;
+      // On Android `timeout` is how often a location is asked for, not a limit. Every second: Android gives none
+      // while the camera is on top, so a quick fill has only the few seconds between the photos.
+      const every = Capacitor.getPlatform() === 'android' ? 1_000 : 12_000;
       const id = await Geo.watchPosition(
-        { enableHighAccuracy: sharp, timeout: every, maximumAge: 0, minimumUpdateInterval: 2_000 },
+        { enableHighAccuracy: sharp, timeout: every, maximumAge: 0, minimumUpdateInterval: 1_000 },
         (pos, err) => {
           if (stopped) return;
           if (pos) onFix(fixOf(pos as unknown as GeolocationPosition));

@@ -73,6 +73,8 @@ import {
 import { loadGasCardId, loadLastOdometer, saveGasCardId } from '../../../services/offline/fuelSavedCopies';
 import { reportFuelStep } from './fuelPhotoReport';
 import { listenForReadings } from './fuelGpsListener';
+import { holdUntil, listenAfterSave } from './fuelGpsAfterSave';
+import { offlineStorage } from '../../../services/offlineStorage';
 
 import { PHOTO_STORAGE_FULL_MESSAGE, PhotoStorageFullError } from '../../../services/offlineBlobStore';
 
@@ -500,7 +502,7 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
       });
       const vehicleId = resolveVehicleIdForDriver(driverRecord, [], user?.id) || driverRecord?.assignedVehicleId || undefined;
 
-      const action = buildFuelPhotoQueueAction(draft, {
+      const itemOf = (d: FuelPhotoDraft) => buildFuelPhotoQueueAction(d, {
         driverId: driverId || user?.id || '',
         driverName,
         vehicleId,
@@ -510,14 +512,22 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
       // P0.5: the item id is the capture id (the key the server sees, so a re-send is booked once),
       // and the draft goes in the same phone-store step: an app kill leaves the item or the draft.
       const capturedMs = Date.parse(draft.capturedAt);
+      const held = holdUntil(draft, Date.now());
       closedRef.current = true;
-      await addToQueue(action, {
+      await addToQueue(held ? { ...itemOf(draft), nextAttemptAt: held } : itemOf(draft), {
         id: draft.captureId,
         capturedAt: Number.isFinite(capturedMs) ? capturedMs : undefined,
         releaseDraft: { ...FUEL_DRAFT_REF },
       });
       toast.success('Saved on this phone');
-      void processQueue(false);
+      if (held) {
+        listenAfterSave(
+          draft,
+          held,
+          (d) => offlineStorage.updateBeforeFirstSend(draft.captureId, itemOf(d).payload),
+          () => void processQueue(false),
+        );
+      } else void processQueue(false);
       onDone();
     } catch (e) {
       closedRef.current = false;

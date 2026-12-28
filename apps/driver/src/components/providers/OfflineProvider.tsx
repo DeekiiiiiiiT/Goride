@@ -580,11 +580,16 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
         (item) => !isClosedWeekSaveError(item.lastError),
       );
 
-      for (const action of due) {
+      for (const listed of due) {
+        let action = listed;
         if (!canSendRef.current) break;
         // The one key: made once before the first try and stored with the item, never made again.
         const itemKey = sendKeyFor(action);
-        if (action.sendKey !== itemKey) await offlineStorage.updateAction(action.id, { sendKey: itemKey });
+        if (action.sendKey !== itemKey) {
+          // As stored at this moment: a fuel fill may have taken more location readings since it was listed.
+          const locked = await offlineStorage.lockForSend(action.id, itemKey);
+          if (locked) action = { ...action, ...locked };
+        }
         setSendingId(action.id);
         try {
           // P1.6: these are the waiting list's own sends, not online-only driver actions.
