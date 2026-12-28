@@ -22,6 +22,7 @@ import { LogServiceScreen, PlanItemScreen, PlanScreen } from './app/Service';
 import { VehicleScreen } from './app/Vehicle';
 import { PlaceScreen } from './app/Place';
 import { FindTownScreen, GoScreen, RouteScreen, WaysScreen } from './app/Go';
+import { BusScreen } from './app/buses';
 import { HelpNearScreen, HelpScreen as SosScreen } from './app/Help';
 import { HoldScreen, MyHoldsScreen } from './app/Holds';
 import { AfterSignIn, AppShell } from './app/Shell';
@@ -106,6 +107,7 @@ export default function App() {
             <Route path="/go/find" element={<FindTownScreen />} />
             <Route path="/go/ways" element={<WaysScreen />} />
             <Route path="/routes/:id" element={<RouteScreen />} />
+            <Route path="/buses/:id" element={<BusScreen />} />
             <Route path="/sos" element={<SosScreen />} />
             <Route path="/sos/:kind" element={<HelpNearScreen />} />
             <Route path="/me" element={<MeScreen />} />

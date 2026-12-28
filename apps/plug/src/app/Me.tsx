@@ -71,9 +71,10 @@ function NameSheet({ was, onClose }: { was: string; onClose: () => void }) {
 /** Pages that need an account say so in the same words. */
 export const NeedsAccount = ({ at, title, icon }: { at: string; title: string; icon: string }) => { const open = useOpen(); return <Say icon={icon} title={title}><Btn onClick={() => open(at, title, icon)}>Sign in</Btn></Say>; };
 
-type Report = { kind: 'place' | 'report' | 'fare' | 'route'; id: string; title: string; what: string | null; type: string; created_at: string; state: 'waiting' | 'live' | 'not_used'; reason: string | null; link: string | null };
+type Report = { kind: 'place' | 'report' | 'fare' | 'route' | 'bus'; id: string; title: string; what: string | null; type: string; created_at: string; state: 'waiting' | 'live' | 'not_used'; reason: string | null; link: string | null };
 const WHAT: Record<string, string> = { closed: 'is closed', not_here: "isn't there", moved: 'has moved', hours: 'has other hours', price: 'has another price' };
-const reportTitle = (r: Report) => (r.kind === 'report' ? `${r.title} ${WHAT[r.what || ''] || 'needs fixing'}` : r.kind === 'fare' ? `Fare: ${r.title}` : r.title);
+const BUS_WHAT: Record<string, string> = { fare: 'has another fare', stop: 'has a stop wrong', not_running: "doesn't run" };
+const reportTitle = (r: Report) => (r.kind === 'bus' ? `${r.title} ${BUS_WHAT[r.what || ''] || 'needs fixing'}` : r.kind === 'report' ? `${r.title} ${WHAT[r.what || ''] || 'needs fixing'}` : r.kind === 'fare' ? `Fare: ${r.title}` : r.title);
 const Progress = ({ state }: { state: Report['state'] }) => (
   <ol className={`rp-progress ${state}`} aria-label={state === 'live' ? 'Live' : state === 'waiting' ? 'Being checked' : 'Not used'}>{['Sent', state === 'waiting' ? 'Being checked' : 'Checked', 'Live'].map((words, n) => <li key={words} className={state === 'live' || n < 1 ? 'done' : n === 1 ? 'now' : ''}><i aria-hidden="true">{state === 'live' && n === 2 ? <Icon name="check" /> : null}</i><span>{words}</span></li>)}</ol>
 );
@@ -188,8 +189,10 @@ export async function saveFile(name: string, text: string, type: string) {
 }
 
 const HELP: { id: string; label: string; look: Pic; asked: [string, ReactNode, string?][] }[] = [
-  { id: 'taxis', label: 'Taxis and fares', look: pic('taxi', 'amber'), asked: [
-    ['How do I find a taxi?', <>Open <Link to="/go">Go</Link>, then choose where you're going. You'll see the stand, the fare and where to change.</>, 'route bus stand'],
+  { id: 'taxis', label: 'Taxis and buses', look: pic('taxi', 'amber'), asked: [
+    ['How do I find a taxi?', <>Open <Link to="/go">Go</Link>, then choose where you're going. You'll see the stand, the fare and where to change.</>, 'route stand'],
+    ['How do I find a bus?', <>Open <Link to="/go">Go</Link>, then choose where you're going. Buses show beside the taxis, with the stop to wait at and the fare.</>, 'jutc route stop'],
+    ['Does Roam Plug run the buses?', "No. The bus company does. We show you its routes, main stops and fares, so you know which one to take.", 'jutc complaint late'],
     ['Why is a fare different?', "Fares change, and a late-night or far drop-off can cost more. On the route, tap Fare is wrong and tell us what you paid.", 'price cost wrong'],
     ['Can a taxi pick me up?', "Not from this app. It shows you where taxis leave from and what they cost.", 'book ride call'] ] },
   { id: 'places', label: 'Places', look: pic('round-pushpin', 'red'), asked: [

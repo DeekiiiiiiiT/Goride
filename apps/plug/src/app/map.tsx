@@ -74,6 +74,22 @@ export function MiniMap({ at, type, name }: { at: Pin; type: string; name: strin
   return <div className="rp-minimap" role="img" aria-label={`Map of ${name}`}><div ref={host} className="rp-map" /></div>;
 }
 
+/** Stops in order, joined by a dashed line: which way it goes, not the exact road. */
+export function LineMap({ stops, on, name }: { stops: (Pin & { id: string; name: string })[]; on: Pin | null; name: string }) {
+  const host = useRef<HTMLDivElement>(null); const key = JSON.stringify([stops.map((s) => [s.lat, s.lng]), on && [on.lat, on.lng]]);
+  useEffect(() => {
+    const line = stops.map((s): L.LatLngTuple => [s.lat, s.lng]); const css = getComputedStyle(host.current!); const blue = '#1456f0', white = css.getPropertyValue('--app-surface').trim() || '#fff';
+    const m = L.map(host.current!, { zoomControl: false, dragging: false, touchZoom: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false }).fitBounds(L.latLngBounds(line).pad(0.18), { animate: false, maxZoom: 16 });
+    m.attributionControl.setPrefix(false); tiles().addTo(m);
+    L.polyline(line, { color: blue, weight: 4, dashArray: '2 9', interactive: false }).addTo(m);
+    for (const s of stops) L.circleMarker([s.lat, s.lng], { radius: 7, color: blue, weight: 4, fillColor: white, fillOpacity: 1, interactive: false }).addTo(m);
+    if (on) L.marker([on.lat, on.lng], { icon: pinIcon('bus_stop', name), interactive: false, keyboard: false }).addTo(m);
+    return () => { m.remove(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, name]);
+  return <div className="rp-minimap tall" role="img" aria-label={`Map of ${name}`}><div ref={host} className="rp-map" /></div>;
+}
+
 /** The pin stays in the middle and the map moves under it. */
 export function PinMap({ start, turn, onMove }: { start: Pin; turn: number; onMove: (at: Pin) => void }) {
   const host = useRef<HTMLDivElement>(null); const map = useRef<L.Map | null>(null); const say = useRef(onMove); say.current = onMove;

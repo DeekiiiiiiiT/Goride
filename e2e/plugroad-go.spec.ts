@@ -26,7 +26,7 @@ function spot(): Here {
 }
 const letters = () => Array.from({ length: 5 }, () => String.fromCharCode(97 + Math.floor(Math.random() * 26))).join("");
 function town(at: Here, east: number, name: string): Town {
-  const id = `JM${randomUUID().replace(/-/g, "").slice(0, 10).toUpperCase()}`; towns.push(id); const lng = at.lng + east / 105_900;
+  const id = `JMA${randomUUID().replace(/-/g, "").slice(0, 9).toUpperCase()}`; towns.push(id); const lng = at.lng + east / 105_900;
   sql(`insert into geo.boundaries (pcode, admin_level, name, slug, center_lat, center_lng) values (${lit(id)}, 3, ${lit(name)}, ${lit(id.toLowerCase())}, ${at.lat}, ${lng})`);
   return { id, name, lat: at.lat, lng };
 }
@@ -108,7 +108,7 @@ test("look: a fare that is the Transport Authority's says so, and only when ever
 
 test("only what a person ticked: no way back, no fare, no stand or taken down never shows", async ({ page }) => {
   const n = network(), other = town(n.at, 9000, `Quiet ${n.w}`), quiet = route(n.home, other, 150); await stand(page, n.at);
-  await go(page, `/go/ways?from=${n.far.id}&to=${n.christy.id}`); await expect(page.getByText("No taxi found for that trip")).toBeVisible();
+  await go(page, `/go/ways?from=${n.far.id}&to=${n.christy.id}`); await expect(page.getByText("No taxi or bus found for that trip")).toBeVisible();
   await go(page, "/go"); await expect(row(page, "route", n.christy.name)).toBeVisible(); await expect(row(page, "route", other.name)).toHaveCount(0); // no stand
   await go(page, `/routes/${quiet}.ab`); await expect(page.getByText("We couldn't find that route")).toBeVisible(); await look(page, "g-gone"); await btn(page, "Find another").click(); await title(page, "Go");
   sql(`delete from places.public_place where id = ${lit(n.s1)}`); await go(page, `/routes/${n.r1}.ab`); await expect(page.getByText("Stand is being checked")).toBeVisible(); await expect(page.getByRole("link", { name: /stand/ })).toHaveCount(0); await look(page, "g-stand-checked");
@@ -116,7 +116,7 @@ test("only what a person ticked: no way back, no fare, no stand or taken down ne
 });
 
 test("look: no taxi: towns beside it, and a route suggested after signing in", async ({ page }) => {
-  const n = network(), who = await person("Sue Suggest"); await stand(page, n.at); await go(page, `/go/ways?from=${n.home.id}&to=${n.hamlet.id}`); await expect(page.getByText("No taxi found for that trip")).toBeVisible(); await expect(page.getByText(`Near ${n.hamlet.name}`)).toBeVisible(); await expect(row(page, "town", n.christy.name)).toContainText("J$260"); await look(page, "g-none");
+  const n = network(), who = await person("Sue Suggest"); await stand(page, n.at); await go(page, `/go/ways?from=${n.home.id}&to=${n.hamlet.id}`); await expect(page.getByText("No taxi or bus found for that trip")).toBeVisible(); await expect(page.getByText(`Near ${n.hamlet.name}`)).toBeVisible(); await expect(row(page, "town", n.christy.name)).toContainText("J$260"); await look(page, "g-none");
   await btn(page, "Suggest a route").click(); const sheet = page.getByRole("dialog", { name: "Suggest a route" }); await expect(sheet.getByRole("textbox", { name: "From" })).toHaveValue(n.home.name); await expect(sheet.getByRole("textbox", { name: "To", exact: true })).toHaveValue(n.hamlet.name); await look(page, "g-suggest");
   await sheet.getByRole("textbox", { name: "To", exact: true }).fill(""); await sheet.getByRole("button", { name: "Send" }).click(); await expect(sheet.getByRole("alert")).toHaveText(/Say where it goes/); await sheet.getByRole("textbox", { name: "To", exact: true }).fill(n.hamlet.name); await sheet.getByRole("textbox", { name: "Usual fare" }).fill("abc"); await sheet.getByRole("button", { name: "Send" }).click(); await expect(sheet.getByRole("alert")).toHaveText(/Check the fare/);
   await sheet.getByRole("textbox", { name: "Usual fare" }).fill("1,250"); await sheet.getByRole("button", { name: "Rural taxi" }).click(); await sheet.getByRole("textbox", { name: "Where do you get it?" }).fill("By the market gate"); await sheet.getByRole("button", { name: "Send" }).click(); await expect(page.getByText(`Sign in to suggest ${n.home.name} – ${n.hamlet.name}`)).toBeVisible(); await signIn(page, who); await said(page, "Thanks, we'll check it"); await title(page, `To ${n.hamlet.name}`);
@@ -159,7 +159,7 @@ test("look: a stand's page lists its taxis, and Search finds one", async ({ page
 test("location off: Go and Help still work from a town that's picked; swap and change either end", async ({ page, browser }) => {
   const n = network(); await go(page, "/go"); const q = await (PHONE ? page.context().browser()! : browser).newContext({ viewport: { width: 393, height: 852 }, baseURL: new URL(page.url()).origin, serviceWorkers: "block", timezoneId: "America/Jamaica" }); const p = await q.newPage();
   await p.goto("/#/go"); await expect(btn(p, "Where from?")).toBeVisible(); await expect(btn(p, "Find a taxi stand")).toBeVisible(); await look(p, "g-off"); await btn(p, "Where to?").click(); await p.getByRole("textbox", { name: "Where to?" }).fill(`christy ${n.w}`); await row(p, "town", n.christy.name).click(); await expect(p.getByRole("textbox", { name: "Where from?" })).toBeVisible(); await p.getByRole("textbox", { name: "Where from?" }).fill(`home ${n.w}`); await row(p, "town", n.home.name).click(); await expect(btn(p, "See route")).toBeVisible();
-  await btn(p, "Swap").click(); await title(p, `To ${n.home.name}`); await expect(p.locator("[data-live-row=way]")).toContainText("J$270"); await btn(p, `From ${n.christy.name}. Change it`).click(); await p.getByRole("textbox", { name: "Where from?" }).fill(`far`); await p.getByRole("textbox", { name: "Where from?" }).fill(`faraway ${n.w}`); await row(p, "town", n.far.name).click(); await expect(p.getByText("No taxi found for that trip")).toBeVisible();
+  await btn(p, "Swap").click(); await title(p, `To ${n.home.name}`); await expect(p.locator("[data-live-row=way]")).toContainText("J$270"); await btn(p, `From ${n.christy.name}. Change it`).click(); await p.getByRole("textbox", { name: "Where from?" }).fill(`far`); await p.getByRole("textbox", { name: "Where from?" }).fill(`faraway ${n.w}`); await row(p, "town", n.far.name).click(); await expect(p.getByText("No taxi or bus found for that trip")).toBeVisible();
   await p.goto("/#/sos"); await expect(p.getByRole("link", { name: "Call Police, 119" })).toBeVisible(); await expect(p.getByText("Where are you?")).toBeVisible(); await look(p, "h-off"); await btn(p, "Share where I am").click(); await expect(p.getByRole("dialog").getByRole("button", { name: "Use my location" })).toBeVisible(); await expect(p.getByRole("dialog").getByRole("button", { name: "Share" })).toHaveCount(0); await q.close();
 });
 

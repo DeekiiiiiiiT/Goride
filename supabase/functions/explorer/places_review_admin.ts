@@ -242,7 +242,8 @@ export function registerPlacesReview(app: Hono, deps: ReviewDeps) {
       }
       return c.json({ ok: true });
     } catch (err) {
-      return c.json({ error: fail(err, "Could not save that decision") }, 500);
+      // The database keeps a store's facts, and the stops buses use, and says so in plain words.
+      return c.json({ error: fail(err, "Could not save that decision") }, (err as { code?: string })?.code === "PT409" ? 409 : 500);
     }
   });
 }

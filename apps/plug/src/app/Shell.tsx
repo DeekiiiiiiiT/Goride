@@ -19,7 +19,7 @@ function switchFor(path: string): string | null {
   if (path.startsWith('/fuel')) return 'plug.fuel_log';
   if (path.startsWith('/parts')) return 'plug.parts';
   if (path.startsWith('/add')) return 'plug.map_it';
-  return path === '/go' || path.startsWith('/go/') || path.startsWith('/routes/') ? 'plug.go' : null;
+  return path === '/go' || path.startsWith('/go/') || path.startsWith('/routes/') || path.startsWith('/buses/') ? 'plug.go' : null;
 }
 /** The pages someone passes through to sign in. */
 const DOORS = ['/', '/welcome', '/signin'];

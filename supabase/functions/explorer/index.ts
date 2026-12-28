@@ -26,6 +26,7 @@ import { registerPlaceAdmin, verifyPlace } from "./place_admin.ts";
 import { registerPlacesCoverage, registerPlacesReview } from "./places_review_admin.ts";
 import { registerRoutesAdmin, Say } from "./routes_admin.ts";
 import { registerTaAdmin } from "./ta_admin.ts";
+import { registerBusAdmin } from "./bus_admin.ts";
 import { registerCountriesAdmin } from "./countries_admin.ts";
 import { photoFiles } from "../partners/photos.ts";
 import { R2Client, r2ConfigFromEnv } from "../_shared/objectStorage/r2Client.ts";
@@ -746,7 +747,7 @@ app.get("/me/export", async (c) => {
   try {
     const user = await requireExplorer(c);
     const sb = admin();
-    const tables = ["profile", "user_vehicle", "fuel_log", "odometer_reading", "service_log", "reminder", "notification", "pin_receipt", "push_subscription", "saved_item", "place_report", "country_interest", "fare_report", "route_suggestion", "paper_read"] as const;
+    const tables = ["profile", "user_vehicle", "fuel_log", "odometer_reading", "service_log", "reminder", "notification", "pin_receipt", "push_subscription", "saved_item", "place_report", "country_interest", "fare_report", "route_suggestion", "bus_report", "paper_read"] as const;
     const dump: Record<string, unknown> = {};
     for (const table of tables) {
       const { data } = await sb.schema("explorer").from(table).select("*").eq(table === "profile" ? "user_id" : "user_id", user.id);
@@ -1057,6 +1058,7 @@ registerCountriesAdmin(app, {
 });
 // The Transport Authority: routes and fares, looked at every day (docs/plans/transport-authority-updates.md).
 registerTaAdmin(app, { admin, can: fuelCan, cron: authorizeCronOrServiceRole });
+registerBusAdmin(app, { admin, can: fuelCan, cron: authorizeCronOrServiceRole, tell: notifyPlugUser });
 // The JAA list (docs/plans/dominion-jaa.md): kept apart from Roam's own stations and prices.
 registerJaaAdmin(app, {
   admin,
