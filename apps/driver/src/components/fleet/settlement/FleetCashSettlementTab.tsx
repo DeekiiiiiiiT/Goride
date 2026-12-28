@@ -191,7 +191,10 @@ function PayWeekButton({ week, pay }: { week: WeekCardModel; pay: PayFleet }) {
   const key = week.call.weekKey;
   const { due: total, kept } = toSend(pay.info, payableWeeks(pay.info, [key]));
   const ended = format(week.row.periodEnd, 'yyyy-MM-dd') < jamaicaDay();
-  const unread = pay.unread && ended && !week.row.isClosed && !isPendingWeek(week, pay) && week.outstanding >= MIN_PAY;
+  // Cash still with them is not a debt while their own share covers it: the saved balance says who owes (as the server does).
+  const saved = week.row.settlementAmount;
+  const owes = saved == null ? week.outstanding >= MIN_PAY : saved <= -MIN_PAY;
+  const unread = pay.unread && ended && !week.row.isClosed && !isPendingWeek(week, pay) && owes;
   if (total < MIN_PAY && kept > 0) return <CoveredLine />;
   if (total < MIN_PAY && !unread) return null;
   return (

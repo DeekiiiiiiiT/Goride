@@ -1,6 +1,7 @@
 import type { FuelEntry } from '../types/fuel';
 import type { StationProfile } from '../types/station';
 import { calculateDistance } from './geoUtils';
+import { STATION_NOT_KNOWN, stationNotKnown } from './stationNotKnown';
 
 function normalizeVendorName(name: string): string {
   if (!name) return '';
@@ -272,7 +273,7 @@ function stationFromSiblingGps(
   if (at == null || !vehicleId) return null;
   let best: { station: StationProfile; gap: number } | null = null;
   for (const sibling of logs) {
-    if (!sibling || sibling.id === entry.id) continue;
+    if (!sibling || sibling.id === entry.id || stationNotKnown(sibling)) continue;
     if (String(sibling.vehicleId || '').trim() !== vehicleId) continue;
     const siblingAt = localInstant(sibling);
     const fix = gpsFix(sibling);
@@ -291,7 +292,7 @@ export function resolveVerifiedStationForFuelEntry(
   stations: StationProfile[],
   logs: FuelEntry[] = [],
 ): StationProfile | null {
-  if (!stations.length) return null;
+  if (!stations.length || stationNotKnown(entry)) return null;
   const meta = entryMeta(entry);
   const stationId = String(
     entry.matchedStationId || meta.matchedStationId || meta.bridgedStationId || '',
@@ -332,6 +333,8 @@ export function resolveFuelEntryStationDisplay(
   logs: FuelEntry[] = [],
 ): FuelEntryStationDisplay {
   const meta = (entry.metadata || {}) as Record<string, unknown>;
+  // A Gas Card fill still has the name its card statement printed.
+  if (stationNotKnown(entry)) return { title: String(meta.jaaStation || '').trim() || STATION_NOT_KNOWN, subtitle: '' };
   const station = resolveVerifiedStationForFuelEntry(entry, stations, logs);
 
   if (station) {

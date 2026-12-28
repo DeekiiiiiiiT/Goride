@@ -34,8 +34,8 @@ import {
   tryAutoApproveCleanFill,
   type RecentFill,
 } from "./fuel_auto_approve.ts";
-import { linkApprovedFillStation, linkTransactionToVerifiedStation, type VerifiedClaimStation } from "./fuel_driver_claim_station.ts";
-import { decideStation, holdForStationCheck, registerStationCheckRoutes } from "./station_check_release.ts";
+import { linkTransactionToVerifiedStation, type VerifiedClaimStation } from "./fuel_driver_claim_station.ts";
+import { decideStation, registerStationCheckRoutes } from "./station_check_release.ts";
 import { claimPendingTransaction, releaseTransactionClaim, stillHoldsClaim } from "./fuel_review_claim.ts";
 import { ensureFuelEntryForApprovedTx } from "./fuel_posted_guarantee.ts";
 import { enrichRecordWithDriverVehicle } from "./driver_vehicle_assignment.ts";
@@ -209,23 +209,16 @@ async function approveLikeReviewQueue(
 ): Promise<"approved" | "blocked" | "lost"> {
   const id = String(tx.id);
   const orgId = String(tx.organizationId || "") || null;
-  // Roam's station (Station check, GPS fence or the driver's verified claim) — never a guess.
-  let link: { station: VerifiedClaimStation | null };
-  if (resolved) {
-    linkTransactionToVerifiedStation(tx, resolved, { method: method || "roam_station_check" });
-    link = { station: resolved };
-  } else {
-    const claimLink = await linkApprovedFillStation(tx, { organizationId: orgId, getStation });
-    if (claimLink.source !== "driver_claim") return "blocked";
-    link = claimLink;
-  }
+  // Roam's station (Station check or sure GPS) — never a guess.
+  if (!resolved) return "blocked";
+  linkTransactionToVerifiedStation(tx, resolved, { method: method || "roam_station_check" });
   Object.assign(tx, await enrichRecordWithDriverVehicle(tx, orgId));
   if (!(await stillHoldsClaim(id, token))) return "lost";
   // deno-lint-ignore no-explicit-any
   const posted = await ensureFuelEntryForApprovedTx(tx as any, {
     source: "Auto Approval",
-    stationName: link.station?.name,
-    matchedStation: link.station,
+    stationName: resolved.name,
+    matchedStation: resolved,
     decisionReason: "AUTO_AI_STATION",
     stamp: (rec) => (orgId && !rec.organizationId ? { ...rec, organizationId: orgId } : rec),
   });
@@ -306,7 +299,6 @@ export async function odometerOutOfLineFlag(fill: Rec, orgId: string | null | un
 function autoApproveDeps() {
   let token = "";
   return {
-    getStation,
     loadRecentFills: (orgId: string, vehicleId: string, fromDate: string, toDate: string) =>
       loadRecentFills(orgId, vehicleId, fromDate, toDate),
     tankCapacity: async (vehicleId: string) => {
@@ -322,7 +314,7 @@ function autoApproveDeps() {
     approve: (tx: Rec, station?: VerifiedClaimStation | null, method?: string) =>
       approveLikeReviewQueue(tx, token, station, method),
     decideStation,
-    holdForCheck: holdForStationCheck,
+
     load: async (id: string) => (await kv.get(`transaction:${id}`)) as Rec | null,
     save: (tx: Rec) => kv.set(`transaction:${String(tx.id)}`, tx),
     now: () => new Date(),

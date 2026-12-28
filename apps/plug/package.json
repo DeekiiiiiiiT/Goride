@@ -31,6 +31,7 @@
     "@roam/auth-client": "workspace:*",
     "@roam/business-config": "workspace:*",
     "@roam/design-tokens": "workspace:*",
+    "@roam/fuel-core": "workspace:*",
     "@roam/plug-core": "workspace:*",
     "@roam/types": "workspace:*",
     "@roam/ui": "workspace:*",

@@ -5,7 +5,7 @@ import { TESTCOPY_API, TESTCOPY_DB_CONTAINER, TESTCOPY_SLOT } from "./testcopySl
 
 /**
  * Station checks (Dominion Fuel S1) on the LOCAL TEST COPY only: put the three fake held fills back
- * (supabase/seeds/testcopy_station_checks.sql), then run the same backfill job live uses.
+ * (supabase/seeds/testcopy_station_checks.sql).
  * Talks only to the chosen slot's local Docker database and API (TESTCOPY_SLOT, default a). Never live.
  */
 const DB = TESTCOPY_DB_CONTAINER;
@@ -32,7 +32,7 @@ function cronSecret(): string {
   throw new Error("The test copy's job secret is missing. Is the test copy running?");
 }
 
-export async function runJob(path: "station-check-backfill" | "station-check-release"): Promise<Record<string, unknown>> {
+export async function runJob(path: "station-check-release"): Promise<Record<string, unknown>> {
   const res = await fetch(`${TESTCOPY_API}/functions/v1/fleet-fuel/fuel/${path}/run`, {
     method: "POST",
     headers: { "x-fleet-cron-secret": cronSecret(), "Content-Type": "application/json" },
@@ -70,8 +70,6 @@ export async function resetStationChecks(): Promise<void> {
     delete from fleet.transactions where id like 'tc-fuel-held-%';
   `);
   sql(readFileSync(join(__dirname, "..", "supabase", "seeds", "testcopy_station_checks.sql"), "utf8"));
-  const r = await runJob("station-check-backfill");
-  if (r.held !== 3) throw new Error(`Backfill held ${String(r.held)} fills, expected 3`);
 }
 
 export function checkIdFor(ref: string): string {

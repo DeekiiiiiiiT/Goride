@@ -164,6 +164,11 @@ export async function deleteOwnAccount(
   } catch (e) {
     console.error("[account-delete] plug crowd data left", user.id, e instanceof Error ? e.message : "unknown");
   }
+  // Location readings of this person's fuel fills.
+  {
+    const { error: gpsErr } = await admin.rpc("fleet_forget_fill_gps", { p_user: user.id });
+    if (gpsErr) console.error("[account-delete] fill readings left", user.id, gpsErr.message);
+  }
   try {
     await deleteDriverFiles(admin, row.files);
   } catch (e) {

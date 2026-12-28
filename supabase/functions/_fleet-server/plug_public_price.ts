@@ -107,6 +107,9 @@ export async function syncFleetPriceReport(
     return;
   }
 
+  // No station, no price: a fill Roam isn't sure of says nothing about any pump. One the card
+  // statement links later is reported then.
+  if (!placeId) return;
   const { error } = await sb.schema("places").from("fleet_price_report").insert(row);
   if (error && !/duplicate key|fuel_entry_id/i.test(error.message)) {
     throw new Error(error.message);
