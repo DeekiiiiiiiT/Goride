@@ -8,10 +8,14 @@
  * 2. Forward-looking: any CREATE OR REPLACE FUNCTION public.* in migrations
  *    dated >= FORWARD_CUTOFF must include (or be followed by) a matching
  *    REVOKE … FROM … anon, authenticated.
+ * 3. The other schemas in SERVER_SCHEMAS (rules 1 and 2 only read public.*): after every migration
+ *    has run, no SECURITY DEFINER function may be open to PUBLIC or anon, whatever its date.
+ *    Follows each overload on its own; triggers are skipped (nobody can call them directly).
  */
 import { readdir, readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { openDefinerFunctions, replayFunctionAccess } from "./lib/functionAccess.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const migrationsDirs = [
@@ -27,6 +31,9 @@ const PROD_RECREATE_WITHOUT_REVOKE = new Set([
 
 /** Migrations at/after R4-01 must revoke on every new public function create. */
 const FORWARD_CUTOFF = "20261020140000";
+
+/** Rule 3. Keep in step with supabase/tests/server_only_functions_checks.sql. */
+const SERVER_SCHEMAS = ["delivery", "fleet", "fuel", "ledger", "payments", "private", "rush_money"];
 
 /** Always assert these (audit R4-01 + R5-02 legacy SD sweep). */
 const AUDITED_NAMES = new Set([
@@ -174,6 +181,17 @@ for (const [name, info] of [...latest.entries()].sort((a, b) => a[0].localeCompa
   }
 }
 
+// Rule 3. Only supabase/migrations: that is what a database is built from (the archive is already in its baseline).
+const replay = [];
+for (const { dir, name } of files) {
+  if (dir === migrationsDirs[0]) replay.push({ name, sql: await readFile(join(dir, name), "utf8") });
+}
+const access = replayFunctionAccess(replay, { schemas: SERVER_SCHEMAS });
+if (access.size === 0) failures.push("rule 3 read no functions at all: the reader is broken");
+for (const f of openDefinerFunctions(access)) {
+  failures.push(`${f.file}: ${f.key} is open to ${f.open.join(" and ")}. Add REVOKE EXECUTE ON FUNCTION … FROM PUBLIC, anon, authenticated`);
+}
+
 if (failures.length) {
   console.error("assert-public-fn-revoke-anon: FAIL");
   for (const f of failures) console.error("  -", f);
@@ -182,5 +200,5 @@ if (failures.length) {
 
 const auditedOk = [...AUDITED_NAMES].filter((n) => latest.has(n)).length;
 console.log(
-  `assert-public-fn-revoke-anon: OK (${files.length} migrations, ${auditedOk}/${AUDITED_NAMES.size} audited revoked, forward cutoff ${FORWARD_CUTOFF})`,
+  `assert-public-fn-revoke-anon: OK (${files.length} migrations, ${auditedOk}/${AUDITED_NAMES.size} audited revoked, forward cutoff ${FORWARD_CUTOFF}, ${access.size} functions in ${SERVER_SCHEMAS.length} other schemas)`,
 );
