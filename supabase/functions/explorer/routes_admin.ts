@@ -109,6 +109,14 @@ export function readChange(body: Row): Row {
 }
 
 const real = (v: unknown, least: number, most: number, sorry: string) => { const n = typeof v === "number" ? v : NaN; if (!(n >= least && n <= most)) throw new Say(sorry); return n; };
+/** The whole place where taxis and buses park. */
+export function readCentre(body: Row) {
+  const key = String(body.key || ""), name = words(body.name, 80), town = words(body.town, 40);
+  if (!UUID.test(key)) throw new Say("Try again");
+  if (name.length < 3) throw new Say("Give the transport centre a name");
+  if (!town) throw new Say("Choose the town the transport centre is in");
+  return { key, name, town, lat: real(body.lat, -90, 90, "Put the pin on the map"), lng: real(body.lng, -180, 180, "Put the pin on the map") };
+}
 /** A stand pinned on the street: where it is, how to find it, and where its taxis go. */
 export function readStand(body: Row) {
   const key = String(body.key || ""), name = words(body.name, 80), goes = body.goes === undefined ? [] : body.goes, different = body.different === undefined ? [] : body.different, seen = new Set<string>();
@@ -118,7 +126,7 @@ export function readStand(body: Row) {
   if (!Array.isArray(different) || different.length > 60 || different.some((d) => typeof d !== "string" || d.length > 80)) throw new Say("Try again");
   const accuracy = Number(body.accuracy);
   return {
-    country: readCountry(body.country), key,
+    country: readCountry(body.country), key, centre: body.centre && typeof body.centre === "object" ? readCentre(body.centre as Row) : null,
     stand: {
       town: words(body.town, 40), name, lat: real(body.lat, -90, 90, "Put the pin on the map"), lng: real(body.lng, -180, 180, "Put the pin on the map"), accuracy: accuracy > 0 && accuracy < 100_000 ? Math.round(accuracy * 10) / 10 : null,
       how: words(body.how, 160) || null, park: words(body.park, 80) || null, opening: readOpening(body.opening), different, into: typeof body.into === "string" ? words(body.into, 80) || null : null, mend: body.mend === true,
@@ -217,22 +225,43 @@ export function registerRoutesAdmin(app: Hono, deps: RoutesDeps) {
     const [ways, leads] = await Promise.all([ask(sb, "places", "desk_stand_ways", { p_place }), ask(sb, "places", "stand_leads", { p_place })]);
     return { ways, leads };
   }));
-  app.get("/admin/stand-kit", on("stations.edit", "Couldn't load the towns", async (c, sb) => ({ kit: await ask(sb, "places", "stand_kit", { p_country: readCountry(c.req.query("country")) }) })));
+  app.get("/admin/stand-kit", on("stations.edit", "Couldn't load the towns", async (c, sb) => {
+    const p = { p_country: readCountry(c.req.query("country")) }, [kit, centres] = await Promise.all([ask<Row>(sb, "places", "stand_kit", p), ask<Row>(sb, "places", "desk_centres", p)]);
+    return { kit: { ...kit, ...centres } };
+  }));
+  const readKey = (v: string) => { if (!UUID.test(v)) throw new Say("That transport centre is gone", 404); return v; };
+  app.post("/admin/centres", on("stations.edit", "Couldn't save the transport centre", async (c, sb, who) => {
+    const body = await bodyOf(c), { key, ...p_centre } = readCentre(body);
+    return ask(sb, "places", "save_centre", { p_country: readCountry(body.country), p_key: key, p_actor: who.id, p_centre });
+  }));
+  app.patch("/admin/centres/:key", on("stations.edit", "Couldn't save the transport centre", async (c, sb) => {
+    const body = await bodyOf(c), { key, ...p_centre } = readCentre({ ...body, key: readKey(c.req.param("key")) });
+    await ask(sb, "places", "change_centre", { p_country: readCountry(body.country), p_key: key, p_centre });
+  }));
+  app.delete("/admin/centres/:key", on("stations.edit", "Couldn't delete the transport centre", async (c, sb) => {
+    await ask(sb, "places", "drop_centre", { p_country: readCountry(c.req.query("country")), p_key: readKey(c.req.param("key")) });
+  }));
+  app.post("/admin/stands/:id/centre", on("stations.edit", "Couldn't move the stand", async (c, sb) => {
+    const body = await bodyOf(c);
+    await ask(sb, "places", "move_stand", { p_country: readCountry(body.country), p_stand: words(c.req.param("id"), 80), p_key: body.centre ? readKey(String(body.centre)) : null });
+  }));
   // Pinned on the street, sent when there is signal. Another stand close by is asked about, never joined.
   app.post("/admin/stands/pin", on("stations.edit", "Couldn't save the stand", async (c, sb, who) => {
-    const body = await bodyOf(c), { country, key, stand } = readStand(body);
+    const body = await bodyOf(c), { country, key, stand, centre } = readStand(body);
     const { data: had, error } = await sb.schema("places").from("stand_survey").select("place_id").eq("key", key).maybeSingle();
     if (error) throw error;
     if (had) return { id: had.place_id, already: true };
     const CLOSE = "There is a stand close by";
     if (!stand.into) {
+      const apart = await ask<string[] | null>(sb, "places", "apart_stands", { p_country: country, p_stand: stand });
+      stand.different = [...new Set([...stand.different, ...(apart || [])])];
       const near = await ask<Row[]>(sb, "places", "near_stands", { p_country: country, p_lat: stand.lat, p_lng: stand.lng, p_not: stand.different });
       if (near.length) throw new Say(CLOSE, 409, { near });
     }
     const kept: string[] = [];
     try {
       for (const raw of [body.photo, body.photo2]) if (raw) kept.push(await deps.photos.keep(raw));
-      const out = await ask<{ id?: string; near?: Row[]; already?: boolean }>(sb, "places", "save_stand", { p_country: country, p_key: key, p_actor: who.id, p_owner: isOwner(who), p_stand: { ...stand, photo_key: kept[0] ?? null, photo2_key: kept[1] ?? null } });
+      const out = await ask<{ id?: string; near?: Row[]; already?: boolean }>(sb, "places", centre ? "save_centre_stand" : "save_stand", { p_country: country, p_key: key, p_actor: who.id, p_owner: isOwner(who), p_stand: { ...stand, photo_key: kept[0] ?? null, photo2_key: kept[1] ?? null }, ...(centre ? { p_centre: centre } : {}) });
       if (out.near) throw new Say(CLOSE, 409, { near: out.near });
       // The stand it was joined to may have its own photos: the ones nobody uses go.
       const { data: now } = await sb.schema("places").from("place").select("attributes").eq("id", out.id!).maybeSingle();

@@ -288,7 +288,7 @@ button.pr-number:hover { background: var(--pm-raised); }
 .pr-backrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; font-weight: 600; }
 .pr-lead { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 8px 4px; }
 .pr-photo + .pr-photo { margin-top: 12px; }
-@media (max-width: 767px) { .pr-pin .pm-map { height: 250px !important; } }
+@media (max-width: 767px) { .pr-pin .pm-map, .pr-centre .pm-map { height: 250px !important; } }
 
 /* The Transport Authority */
 .pr-tabar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
@@ -342,3 +342,14 @@ button.pr-number:hover { background: var(--pm-raised); }
 .pr-busfares small { flex: 1; min-width: 120px; color: var(--pm-muted); font-size: 14px; overflow-wrap: anywhere; }
 .pr-busfares .pm-btn { margin-left: auto; }
 @media (max-width: 1023px) { .pr-busgrid { grid-template-columns: minmax(0, 1fr); } }
+/* Transport centres and the stands inside them. */
+.pr-part { display: grid; gap: 10px; min-width: 0; }
+.pr-part > h2 { font-size: 18px; font-weight: 700; }
+.pr-withbin li { display: flex; align-items: center; }
+.pr-withbin li > button:first-child { flex: 1; min-width: 0; }
+.pr-withbin li > .pm-iconbtn { flex: none; justify-content: center; width: 48px; min-height: 48px; margin-right: 12px; padding: 0; }
+.pr-in { margin: 0; }
+.pr-each { display: grid; gap: 6px; }
+.pr-each h3 { font-size: 15px; font-weight: 700; }
+.pr-each li { padding: 8px 0; font-weight: 600; overflow-wrap: anywhere; }
+.pr-each li + li { border-top: 1px solid var(--pm-line); }

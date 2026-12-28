@@ -119,7 +119,7 @@ function WayPanel({ page, country, r, way, onClose, onStand }: { page: Page; cou
         </Block>
         {error ? <p className="pm-error" role="alert">{error}</p> : null}
       </Popup>
-      {picking ? <StandPicker country={country} town={from} have={v.stands.map((s) => s.id)} onClose={() => setPicking(false)} onPick={(s) => { set({ stands: [...v.stands, s] }); setPicking(false); }} /> : null}
+      {picking ? <StandPicker country={country} town={from} to={to} fresh={page.fresh} say={page.say} have={v.stands.map((s) => s.id)} onClose={() => setPicking(false)} onPick={(s) => { set({ stands: [...v.stands, s] }); setPicking(false); }} /> : null}
     </>
   );
 }

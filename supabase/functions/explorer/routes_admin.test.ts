@@ -1,6 +1,6 @@
 import { assertEquals, assertThrows } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { Hono } from "npm:hono@4.3.11";
-import { groupIdeas, readChange, readFile, readStand, registerRoutesAdmin, Say } from "./routes_admin.ts";
+import { groupIdeas, readChange, readFile, readCentre, readStand, registerRoutesAdmin, Say } from "./routes_admin.ts";
 import { readCountryFields, registerCountriesAdmin } from "./countries_admin.ts";
 
 const R = "00000000-0000-4000-8000-000000000001", SEEN = "2026-12-25T10:00:00.123456+00:00";
@@ -84,4 +84,42 @@ Deno.test("a stand close by is asked about, and its photos aren't left behind", 
   got = await run(photos, { near_stands: [], save_stand: Object.assign(new Error("gone"), { code: "08006" }) });
   assertEquals([got.status, got.dropped], [500, []]);
   assertEquals((await run(photos, {}, "platform_analyst")).status, 403);
+});
+
+const CENTRE = { key: R, name: " Main  Terminus ", town: "JM1", lat: 17.99, lng: -76.95 };
+Deno.test("a transport centre: only what is known gets through", () => {
+  assertEquals(readCentre({ ...CENTRE, status: "published" }), { key: R, name: "Main Terminus", town: "JM1", lat: 17.99, lng: -76.95 });
+  for (const bad of [{ key: "x" }, { name: "A" }, { town: "" }, { lat: null }, { lng: 181 }]) assertThrows(() => readCentre({ ...CENTRE, ...bad }), Say);
+  assertEquals(readStand(PIN).centre, null);
+  assertEquals(readStand({ ...PIN, centre: CENTRE }).centre?.name, "Main Terminus");
+  assertThrows(() => readStand({ ...PIN, centre: { ...CENTRE, name: "" } }), Say);
+});
+Deno.test("transport centres: each call goes to its own function, and look-only staff can't", async () => {
+  const run = async (method: string, path: string, body?: Record<string, unknown>, role = "platform_support") => {
+    const asked: [string, Record<string, unknown>][] = [];
+    // deno-lint-ignore no-explicit-any
+    const q: any = { select: () => q, eq: () => q, maybeSingle: () => Promise.resolve({ data: null, error: null }) };
+    // deno-lint-ignore no-explicit-any
+    const sb: any = { schema: () => ({ from: () => q, rpc: (fn: string, args: Record<string, unknown>) => { asked.push([fn, args]); return Promise.resolve({ data: fn === "near_stands" ? [] : fn === "apart_stands" ? ["s8"] : { id: "p", key: R, centres: [], towns: [] }, error: null }); } }) };
+    const app = new Hono();
+    // deno-lint-ignore no-explicit-any
+    registerRoutesAdmin(app, { admin: () => sb, can: ((c: any) => Promise.resolve(role === "platform_analyst" ? c.json({}, 403) : { id: "me", email: "", role })) as never, tell: () => Promise.resolve(), nameOf: () => Promise.resolve(null), keepPhoto: () => Promise.resolve("k"), photos: { keep: () => Promise.resolve("k"), drop: () => Promise.resolve() } });
+    const r = await app.request(path, { method, body: body ? JSON.stringify(body) : undefined });
+    return { status: r.status, body: await r.json().catch(() => null), asked };
+  };
+  let got = await run("POST", "/admin/centres", { country: "jm", ...CENTRE });
+  assertEquals([got.status, got.asked[0][0], got.asked[0][1]], [200, "save_centre", { p_country: "JM", p_key: R, p_actor: "me", p_centre: { name: "Main Terminus", town: "JM1", lat: 17.99, lng: -76.95 } }]);
+  got = await run("PATCH", `/admin/centres/${R}`, { country: "JM", ...CENTRE, key: "other" });
+  assertEquals([got.status, got.asked[0][0], got.asked[0][1].p_key], [200, "change_centre", R]);
+  got = await run("DELETE", `/admin/centres/${R}?country=JM`);
+  assertEquals([got.status, got.asked[0]], [200, ["drop_centre", { p_country: "JM", p_key: R }]]);
+  got = await run("POST", "/admin/stands/s1/centre", { country: "JM", centre: null });
+  assertEquals([got.status, got.asked[0]], [200, ["move_stand", { p_country: "JM", p_stand: "s1", p_key: null }]]);
+  got = await run("POST", "/admin/stands/pin", { ...PIN, centre: CENTRE });
+  assertEquals([got.status, got.asked.at(-1)![0], (got.asked.at(-1)![1].p_centre as { key: string }).key], [200, "save_centre_stand", R]);
+  assertEquals([got.asked[1][1].p_not, (got.asked.at(-1)![1].p_stand as { different: string[] }).different], [["s8"], ["s8"]]);
+  got = await run("GET", "/admin/stand-kit?country=JM");
+  assertEquals([got.status, got.asked.map(([fn]) => fn), got.body.kit.centres], [200, ["stand_kit", "desk_centres"], []]);
+  assertEquals((await run("DELETE", "/admin/centres/nope?country=JM")).status, 404);
+  assertEquals((await run("POST", "/admin/centres", { country: "JM", ...CENTRE }, "platform_analyst")).status, 403);
 });

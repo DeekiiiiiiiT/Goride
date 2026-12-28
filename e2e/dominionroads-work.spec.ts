@@ -75,9 +75,10 @@ test("12. A new stand from the map", async ({ page, road }) => {
   await panel.getByRole("button", { name: "Choose a stand" }).click();
   await pop(page, `Stands in ${a.name}`).getByRole("button", { name: "New stand" }).click();
   const add = pop(page, "New stand");
-  await add.getByLabel("Name", { exact: true }).fill(name);
+  await expect(add.getByLabel("Name", { exact: true })).toHaveValue(`${b.name} taxis`); await add.getByLabel("Name", { exact: true }).fill(name);
   await add.getByLabel("How to find it").fill("Beside the clock tower");
-  await expect(add.getByRole("button", { name: "Save stand" })).toBeDisabled();
+  await add.getByRole("button", { name: /^Transport centre/ }).click(); await pop(page, "Transport centre").getByRole("button", { name: /^None/ }).click();
+  await add.getByRole("button", { name: "Save stand" }).click(); await expect(add.getByRole("alert")).toHaveText("Tap the map where the taxis wait");
   await add.locator(".pm-mapbox").click({ position: { x: 120, y: 120 } });
   await add.getByRole("button", { name: "Save stand" }).click();
   await expect(panel.getByRole("button", { name: new RegExp(`^${name}`) })).toBeVisible();

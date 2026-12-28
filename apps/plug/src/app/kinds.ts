@@ -11,7 +11,7 @@ export const KINDS: Kind[] = [
   { id: 'pharmacy', label: 'Pharmacy', icon: 'pill', tint: 'green', types: ['pharmacy'], has: ['pharmacy', 'prescription'], words: 'medicine chemist drugstore' },
   { id: 'shops', label: 'Shops', icon: 'shopping-bags', tint: 'pink', types: ['shop', 'hardware_store'], has: ['convenience_store'], words: 'store hardware' },
   { id: 'supermarket', label: 'Supermarket', icon: 'shopping-cart', tint: 'green', types: ['supermarket'], has: [], words: 'grocery groceries' },
-  { id: 'bus', label: 'Bus stop', icon: 'bus-stop', tint: 'blue', types: ['bus_stop', 'bus_terminal'], has: [], words: 'terminal transport centre' },
+  { id: 'bus', label: 'Bus stop', icon: 'bus-stop', tint: 'blue', types: ['bus_stop', 'bus_terminal', 'transport_centre'], has: [], words: 'terminal transport centre' },
   { id: 'hospital', label: 'Hospital', icon: 'hospital', tint: 'red', types: ['hospital'], has: ['emergency_dept'], words: 'doctor clinic medical emergency' },
   { id: 'police', label: 'Police', icon: 'police-car', tint: 'blue', types: ['police_station'], has: [], words: 'station' },
   { id: 'hotel', label: 'Hotel', icon: 'hotel', tint: 'violet', types: ['hotel'], has: [], words: 'stay guest house resort' },
@@ -32,7 +32,7 @@ export const ROW = { foot: FIRST.foot.slice(0, 5), drive: FIRST.drive.slice(0, 5
 const k = (id: string): Look => { const { label, icon, tint } = kindOf(id)!; return { label, icon, tint }; };
 export const TYPE_LOOK: Record<string, Look> = {
   taxi_stand: { ...k('taxi'), label: 'Taxi stand' }, fast_food: { label: 'Fast food', icon: 'hamburger', tint: 'orange' }, restaurant: { ...k('food'), label: 'Restaurant' }, public_restroom: k('restroom'), atm: k('atm'), pharmacy: k('pharmacy'),
-  shop: { ...k('shops'), label: 'Shop' }, hardware_store: { label: 'Hardware store', icon: 'toolbox', tint: 'slate' }, supermarket: k('supermarket'), bus_stop: k('bus'), bus_terminal: { label: 'Bus terminal', icon: 'bus', tint: 'blue' }, hospital: k('hospital'),
+  shop: { ...k('shops'), label: 'Shop' }, hardware_store: { label: 'Hardware store', icon: 'toolbox', tint: 'slate' }, supermarket: k('supermarket'), bus_stop: k('bus'), bus_terminal: { label: 'Bus terminal', icon: 'bus', tint: 'blue' }, transport_centre: { label: 'Transport centre', icon: 'bus', tint: 'blue' }, hospital: k('hospital'),
   police_station: k('police'), hotel: k('hotel'), parking: k('parking'), gas_station: { ...k('fuel'), label: 'Gas station' }, tyre_shop: { label: 'Tyre shop', icon: 'wheel', tint: 'slate' }, mechanic_garage: k('mechanic'), parts_store: k('parts'),
   toll_plaza: { ...k('tolls'), label: 'Toll' }, car_wash: k('wash'), beach: k('beach'), roadside_assistance: { label: 'Roadside help', icon: 'sos-button', tint: 'red' }, other_place: { label: 'Something else', icon: 'round-pushpin', tint: 'slate' },
 };
