@@ -203,6 +203,8 @@ try {
     const [closed, next] = [week(devon, W1), week(devon, W2)];
     const r2 = await call('POST', `${BC}/not-seen/never-came`, { kind: 'collect', id, amount: 300, reason: 'It is not in our bank' });
     check('S12 closed week: it goes on the open week', r2.status === 200 && week(devon, W1).md5 === closed.md5 && near(week(devon, W2).owed, next.owed + 300), [r2.j, week(devon, W2)]);
+    const told = JSON.parse(localSql(`select coalesce(json_agg(json_build_object('status', status, 'reason', reason, 'amount', amount_minor/100.0, 'week', weeks->0->>'week', 'seen', driver_seen_at)), '[]') from fleet.driver_payment_notices where organization_id=${q(ORG)} and driver_id=${q(devon)} and client_key like 'bank-%' and created_at >= ${q(since)}`));
+    check('S12 logged by hand, no message from the driver: they are told too', told.length === 1 && told[0].status === 'not_received' && told[0].reason === 'It is not in our bank' && near(told[0].amount, 300) && told[0].week === W1 && !told[0].seen, told);
     const n2 = note(andre, 500, [W1]);
     const r3 = await call('POST', `${BC}/not-seen/never-came`, { kind: 'notice', id: n2, reason: 'It is not in our bank' });
     check('S12 a waiting message is answered', r3.status === 200 && noteNow(n2).status === 'not_received', r3.j);

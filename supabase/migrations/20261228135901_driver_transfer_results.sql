@@ -263,6 +263,7 @@ declare
   v_words text;
   v_lines jsonb;
   v_moves jsonb := '[]'::jsonb;
+  v_weeks jsonb;
   r record;
 begin
   if v_line_id is not null and v_back_id is not null then
@@ -339,6 +340,11 @@ begin
   if v_gap = 0 then
     raise exception 'The amounts are the same. Link them.' using errcode = 'P0001', hint = 'INVALID_TRANSFER';
   end if;
+
+  -- Its weeks as they are now, for the driver's message.
+  select coalesce(jsonb_agg(jsonb_build_object('week', x.week_start, 'owedMinor', x.part) order by x.week_start),
+    jsonb_build_array(jsonb_build_object('week', date_trunc('week', v_pay.paid_on)::date, 'owedMinor', v_pay.amount_minor))) into v_weeks
+  from (select week_start, sum(amount_minor)::bigint as part from fleet.driver_payment_parts where payment_id = v_id group by week_start) x;
 
   v_kept := v_pay.kept_minor;
   if v_gap > 0 then
@@ -459,6 +465,15 @@ begin
     update fleet.driver_payment_notices
     set status = 'not_received', payment_id = null, reason = v_reason, answered_by = v_actor, answered_at = now(), driver_seen_at = null
     where organization_id = v_org and payment_id = v_id;
+    if not found then
+      -- Logged by the fleet, so the driver never sent a message: they are told all the same.
+      insert into fleet.driver_payment_notices (organization_id, driver_id, weeks, amount_minor, sent_on, client_key, status, reason, answered_by, answered_at)
+      select v_org, d.id, v_weeks, v_pay.amount_minor, v_pay.paid_on, 'bank-' || v_id, 'not_received', v_reason, v_actor, now()
+      from fleet.drivers d
+      where d.organization_id = v_org::text and (d.id = v_pay.driver_id or d.payload_json ->> 'driverId' = v_pay.driver_id)
+      order by (d.id = v_pay.driver_id) desc, d.id limit 1
+      on conflict do nothing;
+    end if;
   end if;
   -- An answer the driver already opened now says something else.
   if v_line_id is not null then
