@@ -33,6 +33,16 @@ const openEarlier = (open) => localSql(`update ledger.driver_financial_periods s
 const wasStatus = localSql(`select status || '|' || (closed_at is not null) || '|' || (metadata->'periodFrozen') from ledger.driver_financial_periods where period_anchor=${q(NEXT)} and driver_id=${q(andre)}`);
 console.log('earlier week was', wasStatus);
 openEarlier(true);
+// Fresh fake data closes WEEK once its next Monday has passed: open it for these drivers, and put it back at the end.
+const mine3 = `organization_id=${q(ORG)} and period_anchor=${q(WEEK)} and driver_id in (${[andre, keisha, devon].map(q).join(',')})`;
+const undoWeek = localSql(`select string_agg(format('update ledger.driver_financial_periods set status=%L, closed_at=%L where id=%L', status, closed_at, id), '; ') from ledger.driver_financial_periods where ${mine3}`);
+localSql(`update ledger.driver_financial_periods set status='open', closed_at=null where ${mine3}`);
+// Both weeks reconciled, so both can be paid; 'pending' below takes that away for a moment.
+const reconciled = (week, done) => localSql(`insert into recon.week_runs (organization_id, service_line, week_key, state, main_line, desk_snapshot)
+  values (${q(ORG)}, 'rideshare', ${q(week)}, 'collecting', 'rideshare', ${q(JSON.stringify({ evaluation: { steps: [{ id: 'trips_earnings', status: done ? 'complete' : 'locked' }] } }))}::jsonb)
+  on conflict (organization_id, service_line, week_key) do update set desk_snapshot = excluded.desk_snapshot`);
+reconciled(WEEK, true);
+reconciled(NEXT, true);
 const setup = localSql(`select json_agg(json_build_array(driver_id, period_anchor, settlement_amount) order by driver_id, period_anchor) from ledger.driver_financial_periods where organization_id=${q(ORG)} and closed_at is null`);
 clearNotes();
 localSql(`delete from fleet.driver_account_seen where organization_id=${q(ORG)}; delete from fleet.money_account_details where organization_id=${q(ORG)}`);
@@ -104,6 +114,15 @@ try {
 
   // 29. "I sent it" moves no balance; the server's own amount
   const owedA = period(andre).owed;
+  {
+    reconciled(WEEK, false);
+    const p = await info(aTok);
+    check('35 a week still being reconciled is pending, with no amount', !p.weeks.some((w) => w.week === WEEK) && p.pendingWeeks.some((w) => w.week === WEEK && w.toPay === true && Object.keys(w).length === 2), p);
+    const no = await sent(aTok, [WEEK], owedA);
+    check('35 and it can\'t be told as sent', no.status === 409 && no.j.code === 'WEEK_PENDING', no.j);
+    reconciled(WEEK, true);
+    check('35 reconciled: it can be paid', (await info(aTok)).weeks.some((w) => w.week === WEEK && near(w.owed, owedA)));
+  }
   {
     const bad = await sent(aTok, [WEEK], 1);
     check('29 a total that is not what they owe is refused', bad.status === 409 && bad.j.code === 'AMOUNT_CHANGED', bad.j);
@@ -234,4 +253,5 @@ localSql(`update fleet.statement_lines set status='not_business', ignore_reason=
 for (const id of [accA, accB, card]) await call('PATCH', `${BC}/accounts/${id}`, { isActive: false });
 const end = localSql(`select json_agg(json_build_array(driver_id, period_anchor, settlement_amount) order by driver_id, period_anchor) from ledger.driver_financial_periods where organization_id=${q(ORG)} and (closed_at is null or (period_anchor=${q(NEXT)} and driver_id in (${[andre, keisha].map(q).join(',')})))`);
 check('every week is back as it was', JSON.parse(setup).every((r, i) => near(r[2], JSON.parse(end)[i][2])), [setup, end]);
+localSql(undoWeek);
 result();
