@@ -22,6 +22,10 @@ const lineBy = async (description) => {
 const one = async (amount, description, day = today) => { const r = await upload([[day, amount, description]]); if (r.status !== 200) console.log('      upload', r.status, r.text.slice(0, 300)); return lineBy(description); };
 const restore = (id) => call('POST', `${BC}/lines/${id}/restore`, {});
 
+// Only this week is open during these checks, whatever the date; every week is put back at the end.
+const later = localSql(`with x as (update ledger.driver_financial_periods set status='closed', closed_at=now() where period_anchor>${q(WEEK)} and organization_id=${q(ORG)} and status='open' returning driver_id, period_anchor) select coalesce(json_agg(x), '[]') from x`);
+const closedWeek = localSql(`select coalesce(json_agg(json_build_object('d', driver_id, 'at', closed_at)), '[]') from ledger.driver_financial_periods where period_anchor=${q(WEEK)} and organization_id=${q(ORG)} and status='closed'`);
+localSql(`update ledger.driver_financial_periods set status='open', closed_at=null where period_anchor=${q(WEEK)} and organization_id=${q(ORG)} and status='closed'`);
 const setup = localSql(`select coalesce(json_object_agg(right(driver_id,3), settlement_amount),'{}') from ledger.driver_financial_periods where period_anchor=${q(WEEK)} and organization_id=${q(ORG)}`);
 try {
   check('a bank account is added', acct.status === 200 && accountId, acct.j);
@@ -317,5 +321,7 @@ try {
 const now = localSql(`select coalesce(json_object_agg(right(driver_id,3), settlement_amount),'{}') from ledger.driver_financial_periods where period_anchor=${q(WEEK)} and organization_id=${q(ORG)}`);
 const same = (a, b) => { const [x, y] = [JSON.parse(a), JSON.parse(b)]; return Object.keys(x).every((k) => near(x[k], y[k])); };
 check('every week is back as it was', same(setup, now), [setup, now]);
+localSql(`update ledger.driver_financial_periods p set status='open', closed_at=null from json_array_elements(${q(later)}::json) x where p.organization_id=${q(ORG)} and p.driver_id=x->>'driver_id' and p.period_anchor=(x->>'period_anchor')::date`);
+localSql(`update ledger.driver_financial_periods p set status='closed', closed_at=(x->>'at')::timestamptz from json_array_elements(${q(closedWeek)}::json) x where p.period_anchor=${q(WEEK)} and p.organization_id=${q(ORG)} and p.driver_id=x->>'d'`);
 if (accountId) await call('PATCH', `${BC}/accounts/${accountId}`, { isActive: false });
 result();

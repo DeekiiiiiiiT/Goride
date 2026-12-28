@@ -35,7 +35,7 @@ function readFill(extra: Record<string, unknown> = {}, metaExtra: Record<string,
       fuelVolume: 2.328,
       odometerMethod: "ai_verified",
       paymentSource: "rideshare_cash",
-      driverClaim: { stationId: STATION, leftStation: false },
+
       ...metaExtra,
     },
     ...extra,
@@ -96,7 +96,11 @@ Deno.test("clean: driver-typed numbers are never auto-approved", () => {
 function deps(store: Record<string, Record<string, unknown>>, over: Partial<AutoApproveDeps> = {}) {
   const calls: string[] = [];
   const d: AutoApproveDeps = {
-    getStation: (id) => Promise.resolve(id === STATION ? { id, status: "verified", name: "RUBIS" } : null),
+    decideStation: () => Promise.resolve({
+      kind: "verified",
+      station: { id: STATION, name: "RUBIS", address: null, status: "verified", organizationId: null },
+      method: "gps_sure",
+    }),
     loadRecentFills: () => Promise.resolve(HISTORY),
     tankCapacity: () => Promise.resolve(36),
     claim: () => {
@@ -143,6 +147,19 @@ Deno.test("auto: a fill that fails a check stays Pending with the reasons on it"
   const check = (saved.metadata as Record<string, unknown>).autoApproveCheck as Record<string, unknown>;
   assertEquals(check.passed, false);
   assert((check.problems as string[]).length > 0);
+  // The station Roam is sure of shows while it waits.
+  assertEquals([(saved as Record<string, unknown>).matchedStationId, (saved as Record<string, unknown>).vendor], [STATION, "RUBIS"]);
+});
+
+Deno.test("auto: Roam isn't sure of the station → waits with no station on it, not held", async () => {
+  const store: Record<string, Record<string, unknown>> = { "zz-fill-1": readFill({ vendor: "RUBIS" }) };
+  const { d, calls } = deps(store, { decideStation: () => Promise.resolve({ kind: "blank", why: "few", placeId: null }) });
+  await tryAutoApproveCleanFill(store["zz-fill-1"], d);
+  const saved = store["zz-fill-1"];
+  const m = saved.metadata as Record<string, unknown>;
+  assertEquals(calls.includes("approve"), false);
+  assertEquals([saved.status, saved.vendor, m.stationGateHold, m.verificationMethod], ["Pending", undefined, undefined, "gps_not_sure"]);
+  assert(((m.autoApproveCheck as Record<string, unknown>).problems as string[]).includes("Roam isn't sure which station this was"));
 });
 
 Deno.test("auto: someone already deciding it by hand → left alone", async () => {

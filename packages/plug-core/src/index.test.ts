@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   FLEET_MONEY_TABLES,
   contributorLevel,
-  decidePlugStation,
   documentStatus,
   hashExplorerUser,
   impossibleTravel,
@@ -20,43 +19,18 @@ import {
   writesTouchFleetMoney,
 } from './index';
 
-describe('Plug fill isolation', () => {
-  it('never plans a write into fleet money', () => {
-    const writes = planPlugFill({ decision: 'learnt', price: 'report' });
-    const tables = writes.map((w) => w.table);
-    expect(writesTouchFleetMoney(tables)).toEqual([]);
-    expect(tables).toContain('explorer.fuel_log');
-    expect(tables).toContain('fleet.stations');
-    expect(writes.find((w) => w.table === 'fleet.stations')?.organizationId).toBeNull();
-    for (const banned of FLEET_MONEY_TABLES) {
-      expect(tables).not.toContain(banned);
+describe('what a Plug fill writes', () => {
+  const tables = (sure: boolean, priced = true) => planPlugFill({ sure, priced }).map((w) => w.table);
+  it('never touches fleet money', () => {
+    for (const sure of [true, false]) {
+      expect(writesTouchFleetMoney(tables(sure))).toEqual([]);
+      for (const banned of FLEET_MONEY_TABLES) expect(tables(sure)).not.toContain(banned);
     }
   });
-
-  it('a confirm does not open a new station row', () => {
-    const tables = planPlugFill({ decision: 'confirm', price: 'report' }).map((w) => w.table);
-    expect(tables).not.toContain('fleet.stations');
-    expect(tables).toContain('places.plug_price_report');
-  });
-});
-
-describe('station and price decisions', () => {
-  it('follows the shared match confidence', () => {
-    expect(decidePlugStation({ confidence: 'high', station: { id: 's', name: 'A', brand: '', address: '', location: { lat: 1, lng: 1 }, status: 'verified' } })).toBe('confirm');
-    expect(decidePlugStation({ confidence: 'ambiguous', station: null })).toBe('review');
-    expect(decidePlugStation({ confidence: 'none', station: null })).toBe('learnt');
-    expect(decidePlugStation({ confidence: 'high', station: { id: 'l', name: 'Learnt', brand: '', address: '', location: { lat: 1, lng: 1 }, status: 'learnt' } })).toBe('review');
-  });
-
-  it('reuses a learnt station instead of opening another one', () => {
-    const tables = planPlugFill({ decision: 'review', price: 'none' }).map((w) => w.table);
-    expect(tables).not.toContain('fleet.stations');
-  });
-
-  it('sends a priced fill to the price engine, not the public price table', () => {
-    const tables = planPlugFill({ decision: 'confirm', price: 'report' }).map((w) => w.table);
-    expect(tables).toContain('places.plug_price_report');
-    expect(tables).not.toContain('places.price_observation');
+  it('sends a price only when Roam is sure of the station', () => {
+    expect(tables(true)).toContain('places.plug_price_report');
+    expect(tables(true, false)).not.toContain('places.plug_price_report');
+    expect(tables(false)).toEqual(['explorer.fuel_log', 'explorer.odometer_reading']);
   });
 });
 

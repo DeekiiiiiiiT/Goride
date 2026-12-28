@@ -52,6 +52,7 @@ export const test = base.extend<{ road: Road }>({
     const broken: string[] = [];
     page.on("pageerror", (e) => broken.push(e.message));
     await page.route(/basemaps|tile\.openstreetmap|cartocdn|maptiler|arcgis/, (r) => r.fulfill({ body: PIXEL, contentType: "image/png" }));
+    await page.route(/^https:\/\/photon\.komoot\.io\//, (r) => r.fulfill({ json: { features: [] } })); // the place search is an outside service: never called from a check
     await use(page);
     expect(broken).toEqual([]);
   },

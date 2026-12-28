@@ -9,7 +9,9 @@ import {
   newFuelPhotoDraft,
   pricePerLitre,
   fillLocation,
-  stationInside,
+  restoredTimes,
+  withPhotoTimes,
+  withReading,
   type FuelPhotoDraft,
 } from './fuelPhotoFill';
 
@@ -71,12 +73,7 @@ describe('Gas Card + Cash in the new flow', () => {
 });
 
 describe('Where the fill was: GPS only, never the driver', () => {
-  const dist = (aLat: number, aLng: number, bLat: number, bLng: number) => Math.hypot(aLat - bLat, aLng - bLng) * 111_000;
   const spot = (lat: number, x = {}) => ({ lat, lng: -77, accuracy: 8, fixAt: '2026-11-25T12:03:41.000Z', photoAt: '2026-11-25T12:03:44.000Z', readings: 4, agree: 3, ...x });
-  const stations = [
-    { id: 'blaize', name: 'Blaize Old Harbour Road', location: { lat: 18.0009, lng: -77 } },
-    { id: 'new', name: 'Not verified', status: 'learnt', location: { lat: 18.0001, lng: -77 } },
-  ];
   const cash = (extra: Partial<FuelPhotoDraft>) => draft({ payment: 'rideshare_cash', hasPumpPhoto: true, ...extra });
 
   it('uses the spot of the pump photo, with the proof beside it', () => {
@@ -95,21 +92,40 @@ describe('Where the fill was: GPS only, never the driver', () => {
     const loc = fillLocation(cash({ spots: { odometer: spot(18) } }))!;
     expect(loc.lat).toBe(18);
     expect(loc.evidence?.pump).toBeUndefined();
-    expect(stationInside(loc, stations, dist)).toBeNull();
   });
 
-  it('names a verified station only when inside it and the location is trusted', () => {
-    const at = (lat: number, x = {}) => fillLocation(cash({ spots: { odometer: spot(lat), pump: spot(lat, x) } }));
-    expect(stationInside(at(18.0009), stations, dist)).toEqual({ id: 'blaize', name: 'Blaize Old Harbour Road' });
-    expect(stationInside(at(18.0001), stations, dist)).toBeNull();
-    expect(stationInside(at(18.0009, { moving: true }), stations, dist)).toBeNull();
-    expect(stationInside(undefined, stations, dist)).toBeNull();
+  const at = (s: number, x = {}) => ({ lat: 18, lng: -77, accuracy: 5, speed: 0, atMs: AT + s * 1000, fixAt: new Date(AT + s * 1000).toISOString(), ...x });
+
+  it('readings around each photo go with the fill; the trip between them does not', () => {
+    let d = cash({ camera: { kind: 'odometer', opened: AT } });
+    for (let s = -20; s < 10; s += 2) d = withReading(d, at(s));
+    d = withPhotoTimes(d, 'odometer', { opened: AT, taken: AT + 8_000 });
+    expect(d.camera).toBeUndefined();
+    for (let s = 10; s < 600; s += 2) d = withReading(d, at(s, { lat: 18.01 }));
+    d = withPhotoTimes(d, 'pump', { opened: AT + 590_000, taken: AT + 598_000 });
+    expect(d.spots?.odometer?.still).toMatchObject({ lat: 18, n: 15 });
+    expect(d.spots?.pump?.still?.lat).toBe(18.01);
+    const m = (buildFuelPhotoQueueAction(d, ctx).payload as any).transaction.metadata;
+    expect(m.driverClaim).toBeUndefined();
+    expect(m.gpsLog.photos.pump.taken).toBe(AT + 598_000);
+    expect(m.gpsLog.readings.length).toBeLessThan(60);
+    expect(m.gpsLog.readings.some((r: any) => r.atMs === AT + 300_000)).toBe(false);
   });
 
-  it('the station goes on the fill as the one GPS was inside', () => {
-    const tx = (buildFuelPhotoQueueAction(cash({}), ctx, { id: 'blaize', name: 'Blaize' }).payload as any).transaction;
-    expect(tx.metadata.driverClaim).toMatchObject({ stationId: 'blaize', leftStation: false });
-    expect((buildFuelPhotoQueueAction(cash({}), ctx).payload as any).transaction.metadata.driverClaim).toBeUndefined();
+  it('a split sends the readings once; a Gas Card fill sends only the odometer photo\'s', () => {
+    const d = withPhotoTimes(withPhotoTimes(withReading(cash({}), at(1)), 'odometer', { opened: AT, taken: AT + 2_000 }), 'pump', { opened: AT + 3_000, taken: AT + 4_000 });
+    const split = buildFuelPhotoQueueAction({ ...d, payment: 'gas_card_and_cash' }, ctx).payload as any;
+    expect(split.cashTransaction.metadata.gpsLog.readings).toHaveLength(1);
+    expect(split.cardFuelEntry.metadata.gpsLog).toBeUndefined();
+    const card = buildFuelPhotoQueueAction({ ...d, payment: 'gas_card' }, ctx).payload as any;
+    expect(card.fuelEntry.metadata.gpsLog.photos.pump).toBeUndefined();
+  });
+
+  it('a photo handed over after Android closed the app keeps the time its camera opened', () => {
+    const d = cash({ camera: { kind: 'pump', opened: AT } });
+    expect(restoredTimes(d, 'pump', AT + 30_000)).toEqual({ opened: AT, taken: AT + 30_000 });
+    expect(restoredTimes(d, 'pump', AT + 900_000)).toEqual({ opened: AT, taken: AT });
+    expect(restoredTimes(d, 'odometer', AT + 5)).toEqual({ opened: AT + 5, taken: AT + 5 });
   });
 });
 

@@ -94,7 +94,7 @@ const SUBMIT_DEADLINE_MS = 90_000;
 /** Expenses list: rows shown before "Show all". */
 const LIST_PREVIEW_ROWS = 5;
 
-import { loadLastOdometer, loadStations, saveLastOdometer, saveStations } from '../../services/offline/fuelSavedCopies';
+import { loadLastOdometer, saveLastOdometer } from '../../services/offline/fuelSavedCopies';
 
 interface FuelEntryState {
   odometerReading?: number;
@@ -249,28 +249,6 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
   /** One save id per filled-in form: pressing Save again (no "saved" shown) updates the same record. */
   const pendingExpenseTxIdRef = useRef<string | null>(null);
 
-  const [verifiedStations, setVerifiedStations] = useState<StationProfile[]>([]);
-
-
-  // Any log screen (from the list's Log expense button, or a camera resume) loads the stations.
-  const logging = viewState !== 'list';
-  useEffect(() => {
-    if (!user) return;
-    if (logging) {
-      // Stations only needed while logging — never prefetch expense rows on view entry.
-      // P0.5: a good read is saved on the phone; with no signal the saved list is used.
-      api.getStations().then(data => {
-        const verified = data.filter((s: any) => s.status === 'verified');
-        setVerifiedStations(verified as StationProfile[]);
-        void saveStations(verified);
-      }).catch(async (err) => {
-        console.error(err);
-        setVerifiedStations((await loadStations()) as unknown as StationProfile[]);
-      });
-      return;
-    }
-    // View mode: the saved block (above) reads the period's list by itself.
-  }, [user, logging, driverRecord?.id, driverRecord?.driverId]);
 
   // P0.6: when waiting items finish sending, the open list reloads so they show without reopening.
   const waitingOnPhone = queue.length;
@@ -380,7 +358,7 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
       const verifiedForDisplay = ((stationsRaw || []) as StationProfile[]).filter(
         (s) => s.status === 'verified',
       );
-      setVerifiedStations(verifiedForDisplay);
+
       
       console.log('[DriverExpenses] Fetched all fuel entries:', allFuel?.length || 0);
       console.log('[DriverExpenses] Fetched vehicle fuel entries:', vehicleFuel?.length || 0);
@@ -1298,7 +1276,6 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
           lastOdometer={Number(tankStatus?.lastOdometer) || undefined}
           splitEnabled={fuelSplitEnabled && (fuelSplitKnown || !fuelSplitLoading)}
           splitKnown={fuelSplitKnown}
-          stations={verifiedStations as any}
           onDone={() => {
             resetForm();
             setViewState('list');

@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import {
   checkGeolocationGranted,
   getNativeGeolocation,
@@ -101,52 +102,34 @@ async function readNativeFix(
   Geo: NonNullable<Awaited<ReturnType<typeof getNativeGeolocation>>>,
   opts: FuelGeoOptions,
 ): Promise<DriverGeolocationFix> {
-  const pos = await Geo.getCurrentPosition(opts);
-  const mock = readMockFlag(pos as { coords?: Record<string, unknown> });
+  return fixOf((await Geo.getCurrentPosition(opts)) as unknown as GeolocationPosition);
+}
+
+function fixOf(pos: GeolocationPosition): DriverGeolocationFix {
+  const mock = readMockFlag(pos as unknown as { coords?: Record<string, unknown> });
   return {
     lat: pos.coords.latitude,
     lng: pos.coords.longitude,
     accuracy: pos.coords.accuracy ?? null,
     speed: pos.coords.speed ?? null,
-    timestamp: fixTimestampMs((pos as { timestamp?: number }).timestamp),
+    timestamp: fixTimestampMs(pos.timestamp),
     error: null,
     ...(mock !== undefined ? { mock } : {}),
   };
 }
 
+function browserGeoError(error: GeolocationPositionError): string {
+  if (error.code === error.PERMISSION_DENIED) return 'Location permission denied';
+  if (error.code === error.POSITION_UNAVAILABLE) return 'Location information unavailable';
+  if (error.code === error.TIMEOUT) return 'Location request timed out';
+  return 'Failed to get location';
+}
+
 function readBrowserFix(opts: FuelGeoOptions): Promise<DriverGeolocationFix> {
   return new Promise((resolve) => {
     navigator.geolocation.getCurrentPosition(
-      (position) =>
-        resolve({
-          lat: position.coords.latitude,
-          lng: position.coords.longitude,
-          accuracy: position.coords.accuracy,
-          speed: position.coords.speed,
-          timestamp: fixTimestampMs(position.timestamp),
-          error: null,
-        }),
-      (error) => {
-        let errorMessage = 'Failed to get location';
-        switch (error.code) {
-          case error.PERMISSION_DENIED:
-            errorMessage = 'Location permission denied';
-            break;
-          case error.POSITION_UNAVAILABLE:
-            errorMessage = 'Location information unavailable';
-            break;
-          case error.TIMEOUT:
-            errorMessage = 'Location request timed out';
-            break;
-        }
-        resolve({
-          lat: null,
-          lng: null,
-          accuracy: null,
-          timestamp: null,
-          error: errorMessage,
-        });
-      },
+      (position) => resolve(fixOf(position)),
+      (error) => resolve({ lat: null, lng: null, accuracy: null, timestamp: null, error: browserGeoError(error) }),
       opts,
     );
   });
@@ -217,6 +200,60 @@ export async function readDriverGeolocationFix(
   const high = await readBrowserFix(FUEL_GPS_HIGH_ACCURACY);
   if (high.lat != null && high.lng != null) return high;
   return readBrowserFix(FUEL_GPS_LOW_ACCURACY);
+}
+
+/**
+ * Every location the phone makes, about one every 2 seconds, until the returned function is called.
+ * One open request keeps the GPS awake, so readings settle and come while the camera is open.
+ */
+export function watchDriverGeolocation(onFix: (fix: DriverGeolocationFix) => void, sharp = true): () => void {
+  const failed = (error: string) => onFix({ lat: null, lng: null, accuracy: null, timestamp: null, error });
+  let stopped = false;
+  let stop = () => undefined as void;
+
+  if (!isNativeCapacitorPlatform()) {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      failed('Geolocation not supported');
+      return stop;
+    }
+    const id = navigator.geolocation.watchPosition(
+      (p) => onFix(fixOf(p)),
+      (e) => failed(browserGeoError(e)),
+      { enableHighAccuracy: sharp, timeout: 12_000, maximumAge: 0 },
+    );
+    return () => navigator.geolocation.clearWatch(id);
+  }
+
+  void (async () => {
+    const Geo = await getNativeGeolocation();
+    if (!Geo) return failed('Geolocation not supported');
+    try {
+      let perm = await Geo.checkPermissions();
+      if (perm.location !== 'granted' && perm.location !== 'limited') perm = await Geo.requestPermissions();
+      if (stopped) return;
+      if (perm.location !== 'granted' && perm.location !== 'limited') return failed('Location permission denied');
+      // On Android `timeout` is how often a location is asked for, not a limit. Every second: Android gives none
+      // while the camera is on top, so a quick fill has only the few seconds between the photos.
+      const every = Capacitor.getPlatform() === 'android' ? 1_000 : 12_000;
+      const id = await Geo.watchPosition(
+        { enableHighAccuracy: sharp, timeout: every, maximumAge: 0, minimumUpdateInterval: 1_000 },
+        (pos, err) => {
+          if (stopped) return;
+          if (pos) onFix(fixOf(pos as unknown as GeolocationPosition));
+          else failed(mapNativeGeoError(err));
+        },
+      );
+      const clear = () => void Geo.clearWatch({ id }).catch(() => undefined);
+      if (stopped) clear();
+      else stop = clear;
+    } catch (err) {
+      if (!stopped) failed(mapNativeGeoError(err));
+    }
+  })();
+  return () => {
+    stopped = true;
+    stop();
+  };
 }
 
 export type DriverPosition = {

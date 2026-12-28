@@ -227,8 +227,10 @@ import {
 import { syncLinkedExpenseTransaction } from "./fuel_transaction_sync.ts";
 import { resolveFuelPaymentSource } from "./fuel_payment_source.ts";
 import { ensureFuelEntryForApprovedTx } from "./fuel_posted_guarantee.ts";
-import { linkApprovedFillStation, stationForApproval, linkTransactionToVerifiedStation } from "./fuel_driver_claim_station.ts";
-import { decideStation, holdForStationCheck, stationOnArrival } from "./station_check_release.ts";
+import { isCompanyEnteredFill, linkApprovedFillStation, stationForApproval, linkTransactionToVerifiedStation } from "./fuel_driver_claim_station.ts";
+import { decideStation, stationOnArrival } from "./station_check_release.ts";
+import { leaveStationBlank } from "./fuel_station_check.ts";
+import { keepFillGps, keepStoredGps, takeFillGps } from "./fuel_fill_gps.ts";
 import {
   buildFuelTxCascadePlan,
   collectRelatedTxIdsForEntry,
@@ -3401,6 +3403,14 @@ export function registerResidualMonolithRoutes(app: Hono) {
       // S7: a fill saved later keeps its GPS fix age measured against the photo time.
       if (captureIdOf(transaction as Record<string, unknown>)) {
         Object.assign(transaction, withFixAgeFromCapture(transaction as Record<string, unknown>));
+        // The server judges the readings itself and keeps them off the fill.
+        if (isFuelCategoryTx && !previousTransaction) {
+          await keepFillGps(takeFillGps(
+            [transaction as Record<string, unknown>],
+            { organizationId: txOrgId || null, userId: (c.get("rbacUser") as RbacUser | undefined)?.userId || null },
+            new Date().toISOString().slice(0, 10),
+          ));
+        } else if (previousTransaction) keepStoredGps(transaction as Record<string, unknown>, previousTransaction);
       }
       if (needsPhotoRead(transaction as Record<string, unknown>)) {
         const waiting = markWaitingForPhotoRead(transaction as Record<string, unknown>, new Date().toISOString());
@@ -3421,8 +3431,8 @@ export function registerResidualMonolithRoutes(app: Hono) {
       let smartMatchDistance: number = Infinity;
       let allStationsCache: any[] = [];
 
-      // Roam decides the station of a driver's photo fill (GPS trust, fence, Station check): never the
-      // loose match below, and nothing is learnt from its spot.
+      // Roam decides the station of a driver's photo fill (fuel_station_check.ts): never the loose
+      // match below, and nothing is learnt from its spot.
       const isDriverPhotoFill = isFuel && transaction.status === 'Pending' && captureIdOf(transaction as Record<string, unknown>) !== '';
       let waitForStation = false;
       if (isDriverPhotoFill) {
@@ -3703,7 +3713,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
               const odoFlag = isAiVerified ? await odometerOutOfLineFlag(transaction, txOrgId) : null;
               transaction.metadata = { ...transaction.metadata, ...(isAiVerified ? {} : { needsLogReview: true }), ...(odoFlag || {}) };
               await kv.set(`transaction:${transaction.id}`, stampOrg(transaction, c));
-              return c.json({ success: true, data: transaction, held: transaction.metadata.stationGateHold === true });
+              return c.json({ success: true, data: transaction });
           }
           const locationStatus = transaction.metadata?.locationStatus;
           if (locationStatus !== 'verified') {
@@ -4675,8 +4685,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
         c.json({ error: "Someone else decided this fill first. Refresh the Review Queue.", code: "NOT_PENDING" }, 409);
 
       /** A station counts only on a fill the company typed in; on a driver's fill Roam decides.
-       *  With none — the phone's own station claim (metadata.driverClaim)
-       *  links, but only for a real verified station the driver did not leave. Never guessed. */
+       *  Never guessed. */
       const isFuelFill = tx.category === 'Fuel' || tx.category === 'Fuel Reimbursement';
       const approvalStationId = isFuelFill
           ? stationForApproval(tx as Record<string, unknown>, adminMatchedStationId)
@@ -4687,46 +4696,25 @@ export function registerResidualMonolithRoutes(app: Hono) {
       const stationLink = await linkApprovedFillStation(tx as Record<string, unknown>, {
           adminStationId: approvalStationId,
           adminStationLocation: approvalStationId === adminMatchedStationId ? adminStationLocation : undefined,
-          organizationId: getOrgId(c) || tx.organizationId || null,
           getStation: (stationId) => kv.get(`station:${stationId}`),
       });
       let resolvedStation: any = stationLink.station;
 
-      // Dominion Fuel revamp S1 (Rule 1): only a verified station can approve a fuel fill. With no
-      // verified station picked or claimed, Roam decides (GPS fence) or holds it for a Station check.
-      // Roam's "not a fuel station" answer hands the decision back to the company.
-      if (!resolvedStation && (tx.category === 'Fuel' || tx.category === 'Fuel Reimbursement')) {
+      // Roam names the station only when it is sure. When it isn't, the station stays blank and the
+      // company approves the fill on its money and photos.
+      if (!resolvedStation && isFuelFill) {
           const decision = await decideStation(tx as Record<string, unknown>);
           if (decision.kind === 'verified') {
               linkTransactionToVerifiedStation(tx as Record<string, unknown>, decision.station, { method: decision.method });
               resolvedStation = decision.station;
-          } else if (decision.kind === 'hold') {
-              const holdExtra = await holdForStationCheck(tx as Record<string, unknown>, decision, new Date().toISOString());
-              const current = await kv.get(`transaction:${id}`);
-              if (current && String(current.status || '').toLowerCase() === 'pending') {
-                  delete (current as Record<string, unknown>).reviewClaim;
-                  if (await stillHoldsClaim(String(id), claimToken)) {
-                      await kv.set(`transaction:${id}`, { ...current, metadata: { ...(current.metadata || {}), ...holdExtra } });
-                      saved = true; // the save dropped our claim
-                  }
-              }
-              return c.json(
-                  {
-                      error: "Roam is checking this station. The fill comes back here when it's done.",
-                      code: 'STATION_CHECK',
-                  },
-                  409,
-              );
+          } else if (decision.kind === 'blank' && !isCompanyEnteredFill(tx as Record<string, unknown>)) {
+              leaveStationBlank(tx as Record<string, unknown>, decision, new Date().toISOString());
           }
       }
       if (stationLink.source === "admin") {
           console.log(`[ApproveHandler] Admin linked verified station "${resolvedStation.name}" (${resolvedStation.id}) for transaction ${id}`);
-      } else if (stationLink.source === "driver_claim") {
-          console.log(`[ApproveHandler] Linked driver GPS station claim "${resolvedStation.name}" (${resolvedStation.id}) for transaction ${id}`);
-      } else if (stationLink.reason === "admin_station_missing" || stationLink.reason === "admin_station_not_verified") {
+      } else if (stationLink.reason !== "none_sent") {
           console.warn(`[ApproveHandler] Ignoring matchedStationId "${approvalStationId}" — not found or not verified`);
-      } else if (stationLink.reason !== "no_claim") {
-          console.log(`[ApproveHandler] Driver station claim not linked for ${id}: ${stationLink.reason}`);
       }
 
       // If admin provides an odometer reading (Log Review flow), apply it

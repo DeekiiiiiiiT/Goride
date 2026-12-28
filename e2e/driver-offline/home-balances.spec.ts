@@ -47,7 +47,8 @@ function clean() {
     update fleet.fuel_cards set payload_json = payload_json || '{"status":"Active"}' where id = 'tc-jaa-card-a';`);
 }
 const fresh = async (page: Page) => {
-  const read = page.waitForResponse((r) => r.url().endsWith('/driver-balances') && r.request().method() === 'GET');
+  // A reply to the page being left can no longer be read: wait for the new page's own.
+  const read = page.waitForResponse(async (r) => r.url().endsWith('/driver-balances') && r.request().method() === 'GET' && (await r.text().then(() => true, () => false)));
   await page.reload();
   const res = await read;
   return { status: res.status(), body: await res.json(), text: await res.text() };
@@ -114,6 +115,10 @@ test('Expenses shows a gas card fill once, though the card company sent its char
     const res = await read;
     const ids = ((await res.json()) as { id: string }[]).map((r) => r.id).filter((id) => id.startsWith('hb-'));
     expect(ids.sort()).toEqual(['hb-log', 'hb-new']);
+    // Fills other checks logged today can push these below the first few.
+    await expect(driver.getByLabel('Expense logs')).toBeVisible();
+    const all = driver.getByRole('button', { name: /^Show all/ });
+    if (await all.count()) await all.click();
     await expect(driver.getByText('J$6,629.55', { exact: true })).toHaveCount(1);
     await expect(driver.getByText('J$1,234.55', { exact: true })).toHaveCount(1);
     await expect(driver.getByText('J$4,111.55', { exact: true })).toHaveCount(0);

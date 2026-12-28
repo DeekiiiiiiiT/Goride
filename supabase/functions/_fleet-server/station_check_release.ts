@@ -3,10 +3,10 @@
  * (docs/plans/dominion-fuel-revamp.md §7, §8.1).
  *
  * POST /fuel/station-check-release/run    scheduler only (fleet-fuel-cron, every minute)
- * POST /fuel/station-check-backfill/run   service role only: holds today's waiting fills
  *
- * A release clears a fill's station hold and records Roam's answer on it
- * (metadata.stationCheck). Photo fills then go through the full auto-approve again, against the
+ * Fills are not held any more: a check is opened when several good fills agree on a spot with no
+ * station (fleet.open_new_station_checks, daily). A release records Roam's answer on fills still
+ * waiting, and clears an older hold (metadata.stationCheck). Photo fills then go through the full auto-approve again, against the
  * station Roam picked; every other fill moves to "Ready to approve" with its other reasons only.
  * Releasing twice changes nothing; a failed release is retried by the queue (8 tries).
  */
@@ -14,18 +14,14 @@ import type { Context, Hono } from "npm:hono@4.3.11";
 import * as kv from "./kv_store.tsx";
 import { getServiceClient } from "./service_client.ts";
 import { authorizeCronOrServiceRole } from "../_shared/authorizeCronOrServiceRole.ts";
-import { keyFromFileLink } from "../_shared/objectStorage/fileLink.ts";
 import {
   decideFillStation,
-  holdMeta,
+  leaveStationBlank,
   NOT_A_STATION_PROBLEM,
-  openCheckArgs,
-  pumpPhotoKey,
-  STATION_PROBLEM,
-  type NearbyPlace,
-  type OpenCheckArgs,
   type StationDecision,
+  UNSURE_PROBLEM,
 } from "./fuel_station_check.ts";
+import { getStation, nearbyFuelPlaces } from "./fuel_places_near.ts";
 import { linkTransactionToVerifiedStation, type VerifiedClaimStation } from "./fuel_driver_claim_station.ts";
 import { isAutoApproveCandidate } from "./fuel_auto_approve.ts";
 import { claimPendingTransaction, releaseTransactionClaim, stillHoldsClaim } from "./fuel_review_claim.ts";
@@ -36,89 +32,33 @@ function places() {
   return getServiceClient().schema("places");
 }
 
-// ---------- database calls ----------
-
-export async function nearbyFuelPlaces(lat: number, lng: number, radiusM: number, statuses: string[]): Promise<NearbyPlace[]> {
-  const { data, error } = await places().rpc("nearby", {
-    p_lat: lat,
-    p_lng: lng,
-    p_radius_m: radiusM,
-    p_match_profile: "fuel",
-    p_statuses: statuses,
-  });
-  if (error) throw new Error(`nearby stations: ${error.message}`);
-  return ((data || []) as Rec[]).map((r) => ({
-    id: String(r.id),
-    name: String(r.name || ""),
-    status: String(r.status || ""),
-    effective_geofence_m: Number(r.effective_geofence_m) || 150,
-    distance_m: Number(r.distance_m) || 0,
-  }));
-}
-
-export async function openOrJoinStationCheck(a: OpenCheckArgs): Promise<string> {
-  const { data, error } = await places().rpc("open_or_join_station_check", {
-    p_source: "fleet_fill",
-    p_ref_id: a.refId,
-    p_organization_id: a.organizationId,
-    p_lat: a.lat,
-    p_lng: a.lng,
-    p_accuracy_m: a.accuracyM,
-    p_place_id: a.placeId,
-    p_why: a.why,
-    p_photo_key: a.photoKey,
-    p_hand_review: a.handReview,
-    p_gps_doubt: a.gpsDoubt,
-  });
-  if (error) throw new Error(`station check: ${error.message}`);
-  return String(data);
-}
-
-const getStation = async (id: string) => (await kv.get(`station:${id}`)) as Rec | null;
-
-/** The one station decision every fuel path uses (auto-approve, Fleet approve, backfill). */
+/** The one station decision every fuel path uses. */
 export function decideStation(tx: Rec): Promise<StationDecision> {
-  return decideFillStation(tx, {
-    getStation,
-    nearby: nearbyFuelPlaces,
-    organizationId: String(tx.organizationId || "") || null,
-  });
-}
-
-/**
- * Hold a fill for a Station check: open or join the check, then put the hold on the fill.
- * Returns the metadata to merge; the caller saves the fill.
- */
-export async function holdForStationCheck(
-  tx: Rec,
-  d: Extract<StationDecision, { kind: "hold" }>,
-  nowIso: string,
-): Promise<Rec> {
-  const checkId = await openOrJoinStationCheck(openCheckArgs(tx, d, pumpPhotoKey(tx, keyFromFileLink)));
-  return holdMeta(d.why, checkId, nowIso);
+  return decideFillStation(tx, { getStation, nearby: nearbyFuelPlaces });
 }
 
 /**
  * A driver's photo fill saved with every number already read on the phone (nothing left for the photo
- * reader): the same station decision, made as it is saved. `wait` = save it Pending and stop there.
+ * reader): the same station decision, made as it is saved. `wait` = save it Pending and stop there:
+ * with no station it is never approved by itself.
  * If the station can't be looked up, the fill is still saved; approving it asks again.
  */
 export async function stationOnArrival(
   tx: Rec,
   organizationId: string | null,
   nowIso: string,
-  deps: { decide: typeof decideStation; hold: typeof holdForStationCheck } = { decide: decideStation, hold: holdForStationCheck },
+  decide: typeof decideStation = decideStation,
 ): Promise<{ tx: Rec; station: VerifiedClaimStation | null; wait: boolean }> {
   const fill: Rec = { ...tx, organizationId: organizationId || tx.organizationId, metadata: { ...((tx.metadata as Rec) || {}) } };
   try {
-    const d = await deps.decide(fill);
+    const d = await decide(fill);
     if (d.kind === "verified") {
       linkTransactionToVerifiedStation(fill, d.station, { method: d.method });
       return { tx: fill, station: d.station, wait: false };
     }
-    if (d.kind === "hold") {
-      const held = await deps.hold(fill, d, nowIso);
-      fill.metadata = { ...(fill.metadata as Rec), ...held, decisionReason: "HOLD_STATION" };
+    if (d.kind === "blank") {
+      leaveStationBlank(fill, d, nowIso);
+      (fill.metadata as Rec).autoApproveCheck = { at: nowIso, passed: false, problems: [UNSURE_PROBLEM] };
     }
   } catch (e) {
     console.error(`[station-on-arrival] ${String(tx.id)}:`, e instanceof Error ? e.message : e);
@@ -158,7 +98,8 @@ export type ReleaseDeps = {
 const STATION_PROBLEMS = new Set([
   "Not at a verified station",
   "Held for station check",
-  STATION_PROBLEM,
+  "Waiting for Roam to check the station",
+  UNSURE_PROBLEM,
 ]);
 
 /** The fill with Roam's answer on it and the hold taken off. Pure. */
@@ -177,6 +118,8 @@ export function releasedFill(tx: Rec, row: ReleaseRow, station: Rec | null, nowI
       holdReason: undefined,
       holdTimestamp: undefined,
       gateReason: undefined,
+      stationUnsure: undefined,
+      ...(m.verificationMethod === "gps_not_sure" ? { verificationMethod: undefined } : {}),
       stationCheck: {
         checkId: row.check_id,
         resolution: row.resolution,
@@ -259,12 +202,12 @@ export async function runStationCheckRelease(
 function productionReleaseDeps(autoApprove: (tx: Rec) => Promise<unknown>): ReleaseDeps {
   return {
     claimRows: async (limit) => {
-      const { data, error } = await places().rpc("station_check_release_claim", { p_limit: limit });
+      const { data, error } = await getServiceClient().schema("places").rpc("station_check_release_claim", { p_limit: limit });
       if (error) throw new Error(`claim failed: ${error.message}`);
       return (data || []) as ReleaseRow[];
     },
     finish: async (releaseId, ok, error) => {
-      const { error: e } = await places().rpc("station_check_release_finish", {
+      const { error: e } = await getServiceClient().schema("places").rpc("station_check_release_finish", {
         p_release_id: releaseId,
         p_ok: ok,
         p_error: error ?? null,
@@ -282,56 +225,6 @@ function productionReleaseDeps(autoApprove: (tx: Rec) => Promise<unknown>): Rele
   };
 }
 
-// ---------- backfill ----------
-
-const on = (v: unknown) => v === true || v === "true";
-
-/** A waiting fuel fill with no verified station and no Roam answer yet. Pure. */
-export function needsStationCheck(tx: Rec): boolean {
-  const cat = String(tx.category || "");
-  if (cat !== "Fuel" && cat !== "Fuel Reimbursement") return false;
-  if (String(tx.status || "").toLowerCase() !== "pending") return false;
-  const m = (tx.metadata && typeof tx.metadata === "object" ? tx.metadata : {}) as Rec;
-  if (m.stationCheck || m.stationCheckId) return false;
-  if (m.locationStatus === "verified" && (m.matchedStationId || tx.matchedStationId)) return false;
-  if (m.fillGroupId || on(m.awaitingCashStatement) || on(m.splitWaitingForRead)) return false;
-  return true;
-}
-
-async function backfill(limit: number): Promise<{ looked: number; held: number; linked: number }> {
-  // Same 180-day lookback as the Review Queue; one-off job, ids only.
-  const since = new Date(Date.now() - 180 * 86_400_000).toISOString().slice(0, 10);
-  const { data, error } = await getServiceClient()
-    .from("fleet_transactions")
-    .select("id")
-    .eq("status", "Pending")
-    .in("category", ["Fuel", "Fuel Reimbursement"])
-    .gte("date", since)
-    .order("date", { ascending: true })
-    .limit(limit);
-  if (error) throw new Error(`backfill list: ${error.message}`);
-  let held = 0;
-  let linked = 0;
-  for (const r of (data || []) as Rec[]) {
-    const id = String(r.id);
-    const tx = (await kv.get(`transaction:${id}`)) as Rec | null;
-    if (!tx || !needsStationCheck(tx)) continue;
-    const d = await decideStation(tx);
-    if (d.kind === "verified") {
-      linkTransactionToVerifiedStation(tx, d.station, { method: d.method });
-      await kv.set(`transaction:${id}`, tx);
-      linked++;
-    } else if (d.kind === "hold") {
-      const extra = await holdForStationCheck(tx, d, new Date().toISOString());
-      const current = (await kv.get(`transaction:${id}`)) as Rec | null;
-      if (!current || String(current.status || "").toLowerCase() !== "pending" || current.reviewClaim) continue;
-      await kv.set(`transaction:${id}`, { ...current, metadata: { ...(current.metadata as Rec), ...extra } });
-      held++;
-    }
-  }
-  return { looked: (data || []).length, held, linked };
-}
-
 // deno-lint-ignore no-explicit-any
 export function registerStationCheckRoutes(app: Hono<any>, BASE_PATH: string, autoApprove: (tx: Rec) => Promise<unknown>): void {
   app.post(`${BASE_PATH}/fuel/station-check-release/run`, async (c: Context) => {
@@ -343,18 +236,6 @@ export function registerStationCheckRoutes(app: Hono<any>, BASE_PATH: string, au
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       console.error("[station-check-release] run failed", msg);
-      return c.json({ error: msg }, 500);
-    }
-  });
-
-  app.post(`${BASE_PATH}/fuel/station-check-backfill/run`, async (c: Context) => {
-    const auth = await authorizeCronOrServiceRole(c.req.raw);
-    if (!auth.ok) return c.json({ error: auth.error }, auth.status);
-    try {
-      return c.json({ success: true, ...(await backfill(500)) });
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      console.error("[station-check-backfill] failed", msg);
       return c.json({ error: msg }, 500);
     }
   });

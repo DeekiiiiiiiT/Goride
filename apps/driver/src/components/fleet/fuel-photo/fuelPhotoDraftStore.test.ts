@@ -14,11 +14,9 @@ import {
   loadGasCardId,
   loadLastOdometer,
   loadSplitAllowed,
-  loadStations,
   saveGasCardId,
   saveLastOdometer,
   saveSplitAllowed,
-  saveStations,
 } from '../../../services/offline/fuelSavedCopies';
 
 class MemoryStorage implements Storage {
@@ -69,6 +67,12 @@ describe('the open fuel fill on the phone', () => {
     expect(await loadFuelPhotoDraft()).toBeNull();
   });
 
+  it('the first photo is still in the camera when Android closes the app: its draft is kept', async () => {
+    saveFuelPhotoDraft({ ...newFuelPhotoDraft(CAP, Date.now()), camera: { kind: 'odometer', opened: Date.now() } });
+    await flushFuelPhotoDraft();
+    expect((await loadFuelPhotoDraft())?.captureId).toBe(CAP);
+  });
+
   it('the last change wins (writes go in order)', async () => {
     const d = { ...newFuelPhotoDraft(CAP, Date.now()), hasOdometerPhoto: true };
     saveFuelPhotoDraft({ ...d, step: 'odometer' });
@@ -96,26 +100,19 @@ describe('the open fuel fill on the phone', () => {
 });
 
 describe('what the pump needs with no signal', () => {
-  it('split answer, stations, last odometer and gas card are saved per driver', async () => {
+  it('split answer, last odometer and gas card are saved per driver', async () => {
     expect(await loadSplitAllowed()).toBeUndefined();
     await saveSplitAllowed(true);
-    await saveStations([
-      { id: 's1', name: 'Blaize', status: 'verified', location: { lat: 18, lng: -77 }, address: 'not kept', phone: '1' },
-      { id: 's2', name: 'Learnt', status: 'learnt', location: { lat: 18, lng: -77 } },
-      { id: 's3', name: 'No place' },
-    ]);
     await saveLastOdometer('car-1', 200412);
     await saveGasCardId('card-9');
 
     expect(await loadSplitAllowed()).toBe(true);
-    expect(await loadStations()).toEqual([{ id: 's1', name: 'Blaize', status: 'verified', location: { lat: 18, lng: -77 } }]);
     expect(await loadLastOdometer('car-1')).toBe(200412);
     expect(await loadLastOdometer('car-2')).toBeUndefined();
     expect(await loadGasCardId()).toBe('card-9');
 
     setOfflineOwner('driver-b');
     expect(await loadSplitAllowed()).toBeUndefined();
-    expect(await loadStations()).toEqual([]);
     expect(await loadGasCardId()).toBeUndefined();
   });
 });

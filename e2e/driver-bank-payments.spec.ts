@@ -3,6 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { expectGoodLook, expectNoCrash, isPhone } from "./fleetBfCheckHelpers";
+import { onlyThatWeek } from "./driverPayCheckHelpers";
 import { openWeek } from "./fleetWeekReconCheckHelpers";
 import { chooseLane, openSettlements, phoneMenu } from "./fleetSettlementsCheckHelpers";
 import { TESTCOPY_API, TESTCOPY_DB_CONTAINER, TESTCOPY_LOGINS } from "./testcopySlot";
@@ -37,6 +38,7 @@ let token = "";
 let anon = "";
 let accountId = "";
 let run = "";
+let undoWeeks = "";
 const started = new Date().toISOString();
 
 async function call(method: string, path: string, body?: unknown) {
@@ -107,6 +109,7 @@ test.describe.configure({ mode: "default" });
 test.beforeAll(async () => {
   // What each one owes comes from the copy itself: the week calculator may have run since the seed.
   const p = me();
+  undoWeeks = onlyThatWeek([p.id, p.paid?.id].filter(Boolean) as string[]);
   p.owed = -balance(p.id);
   if (p.paid) p.paid.amount = balance(p.paid.id);
   expect(p.owed, "this driver owes money").toBeGreaterThan(130);
@@ -125,6 +128,7 @@ test.afterEach(async () => {
   if (p.paid) await expect.poll(() => balance(p.paid.id), { timeout: 30_000 }).toBeCloseTo(p.paid.amount, 2);
 });
 test.afterAll(async () => {
+  if (undoWeeks) sql(undoWeeks);
   if (accountId) await call("PATCH", `/fleet-ops/bank-cards/accounts/${accountId}`, { isActive: false });
 });
 

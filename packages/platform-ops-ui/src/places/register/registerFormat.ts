@@ -86,6 +86,7 @@ export function rememberCountries(list?: CountryBox[]) {
   if (whole.length) boxes = whole;
 }
 const boxAt = (lat: number | null, lng: number | null) => (lat == null || lng == null ? undefined : boxes.find((c) => lat >= c.min_lat! && lat <= c.max_lat! && lng >= c.min_lng! && lng <= c.max_lng!));
+export const inBox = (c: CountryBox, at: { lat: number; lng: number }) => c.min_lat != null && c.max_lat != null && c.min_lng != null && c.max_lng != null && at.lat >= c.min_lat && at.lat <= c.max_lat && at.lng >= c.min_lng && at.lng <= c.max_lng;
 export function pinPlaced(lat: number | null, lng: number | null) {
   return Boolean(boxAt(lat, lng));
 }

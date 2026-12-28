@@ -7,7 +7,9 @@ import { listStationRecords } from "./fleet_table_read_thru.ts";
 import { getServiceClient } from "./service_client.ts";
 import * as fuelLogic from "./fuel_logic.ts";
 import { auditLogic } from "./audit_logic.ts";
-import { gpsDoubt } from "../../../packages/fuel-core/src/fillGps.ts";
+import { decideFillStation, leaveStationBlank, type NearbyPlace } from "./fuel_station_check.ts";
+import { captureIdOf } from "./fuel_offline_fill.ts";
+import { nearbyFuelPlaces } from "./fuel_places_near.ts";
 import {
   calculateDistance,
   findMatchingStationSmart,
@@ -21,6 +23,8 @@ export type StationMatchOutcome =
   | "review_required"
   | "ambiguous"
   | "learnt"
+  /** A driver's phone fill Roam isn't sure of: no station on it, and it is saved as normal. */
+  | "unsure"
   | "no_gps"
   | "skipped";
 
@@ -116,6 +120,8 @@ export type StationMatchDeps = {
   getByPrefix: (prefix: string) => Promise<any[]>;
   /** Verified and learnt fuel places near a fill. When set, this is the pool. */
   loadFuelPool?: (lat: number, lng: number, accuracyM: number) => Promise<any[]>;
+  /** Stations around a phone fill's spot (fuel_station_check.ts). */
+  nearby?: (lat: number, lng: number, radiusM: number, statuses: string[]) => Promise<NearbyPlace[]>;
 };
 
 /** One nearby row, plus its learnt GPS pins, in the shape the matcher already understands. */
@@ -292,6 +298,53 @@ async function signVerifiedEntry(
 }
 
 /**
+ * A driver's phone fill: the same decision as every cash fill. Sure = that station. Not sure = blank,
+ * nothing learnt and nothing held; the gas card statement can still name the station later.
+ */
+async function matchPhoneFill(entry: Record<string, any>, deps: StationMatchDeps, deferSignature: boolean) {
+  const decision = await decideFillStation(entry, {
+    getStation: (id) => deps.get(`station:${id}`),
+    nearby: deps.nearby ?? nearbyFuelPlaces,
+  });
+  if (decision.kind !== "verified") {
+    leaveStationBlank(
+      entry,
+      decision.kind === "blank" ? decision : { kind: "blank", why: "no_station", placeId: null },
+      new Date().toISOString(),
+    );
+    entry.location = "";
+    entry.stationAddress = "";
+    return { outcome: "unsure" as const, stations: [] };
+  }
+  const station = await deps.get(`station:${decision.station.id}`);
+  bumpStationPriceStats(station, entry);
+  await deps.set(`station:${station.id}`, station);
+  entry.matchedStationId = station.id;
+  entry.vendor = station.name;
+  entry.location = station.name;
+  entry.stationAddress = station.address || "";
+  entry.metadata = {
+    ...entry.metadata,
+    locationStatus: "verified",
+    verificationMethod: decision.method,
+    matchedStationId: station.id,
+    matchDistance: decision.distanceM,
+    matchConfidence: "high",
+    stationUnsure: undefined,
+    stationResolution: buildStationResolution({
+      state: "verified",
+      reason: "GPS_IN_GEOFENCE",
+      stationId: station.id,
+      candidates: [],
+      entry,
+      decidedBy: "gps",
+    }),
+  };
+  await signVerifiedEntry(entry, station, deferSignature);
+  return { outcome: "verified" as const, stations: [station] };
+}
+
+/**
  * Match GPS (or an explicit station pick) onto a fuel entry.
  * Mutates `entry`. Does not write the held no-GPS transaction — the caller does,
  * so a split fill can keep both rows.
@@ -362,6 +415,8 @@ export async function applyStationMatch(
     }
   }
 
+  if (captureIdOf(entry)) return matchPhoneFill(entry, deps, deferSignature);
+
   // GPS pool is verified or learnt fuel places, including a toll plaza that sells fuel.
   const gpsAccuracyM = extractEntryGpsAccuracyMeters(entry);
   const verifiedStationsForMatch = !skipGpsMatching && entryCoords
@@ -385,43 +440,6 @@ export async function applyStationMatch(
       gpsAccuracyM,
     );
     const candidates = smartResult.nearMissCandidates || [];
-
-    // A location that can't be trusted verifies nothing and teaches nothing: at most a provisional
-    // link, until the gas card statement names the station.
-    const doubt = gpsDoubt(entry.metadata?.locationMetadata || entry.locationMetadata);
-    if (doubt) {
-      const hit = smartResult.station as any;
-      const likely = hit && hit.status !== "learnt" && (smartResult.confidence === "high" || smartResult.confidence === "medium")
-        ? hit
-        : null;
-      if (likely) {
-        entry.matchedStationId = likely.id;
-        entry.vendor = likely.name;
-        entry.location = likely.name;
-        entry.stationAddress = likely.address || entry.stationAddress || "";
-      } else {
-        entry.auditStatus = "Review Required";
-      }
-      entry.metadata = {
-        ...entry.metadata,
-        gpsDoubt: doubt,
-        locationStatus: likely ? "provisional" : "review_required",
-        verificationMethod: likely ? "near_miss_provisional" : "gps_doubt",
-        ...(likely ? { matchedStationId: likely.id } : {}),
-        matchDistance: Number.isFinite(smartResult.distance) ? smartResult.distance : undefined,
-        matchConfidence: likely ? "provisional" : "review",
-        nearMissCandidates: candidates,
-        stationResolution: buildStationResolution({
-          state: likely ? "provisional" : "unresolved",
-          reason: "LOW_ACCURACY",
-          stationId: likely?.id ?? null,
-          candidates,
-          entry,
-          decidedBy: "gps",
-        }),
-      };
-      return { outcome: likely ? "provisional" : "review_required", stations: verifiedStationsForMatch };
-    }
 
     if (smartResult.station && (smartResult.confidence === "high" || smartResult.confidence === "medium")) {
       const matchedStation = smartResult.station as any;

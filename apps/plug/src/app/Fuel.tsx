@@ -7,6 +7,7 @@ import { enqueue } from '../offline';
 import { Line, OdoBox } from './AddVehicle';
 import { errText } from './account';
 import { farLabel, money } from './country';
+import { fuelSpot } from './fuelSpot';
 import { NeedsAccount } from './Me';
 import { changed } from './mine';
 import { scanOdometer } from './odometer';
@@ -22,7 +23,7 @@ type Draft = { key: string; odometer: string; grade: string; paid: string; litre
 const KEY = `${COPY}fuel`;
 const empty = (): Draft => ({ key: crypto.randomUUID(), odometer: '', grade: '', paid: '', litres: '', station: null, none: false });
 const LOOK = { icon: 'fuel-pump', tint: 'red' } as const;
-const STOPS = ['Odometer', 'Check', 'Station'];
+const STOPS = ['Odometer', 'Check', 'Fuel'];
 const GRADES = ['e10_87', 'e10_90', 'diesel'];
 const FIND = { show: ['fuel'], open: false, far: 0, must: [] };
 /** Standing at it: the phone's own spot is only so good. */
@@ -37,11 +38,15 @@ export function LogFuelScreen() {
   useEffect(() => { if (!once.current) { once.current = true; void locate(); } }, []);
   useEffect(() => () => { if (photo) URL.revokeObjectURL(photo); }, [photo]);
   const near = useNearby(code, fix, FIND, true, pack, 'plug-fuel-near'); const rows = near.rows; const closest = rows?.[0] && rows[0].metres <= HERE + Math.min(150, fix?.accuracy || 0) ? rows[0] : null;
-  const station = d.none ? null : d.station || (closest ? { id: closest.id, name: closest.name } : null); const spot = rows?.find((r) => r.id === station?.id);
+  // Only what they picked themself. Roam's server names the station when it's sure; the one nearest only decides which fuels to offer.
+  const station = d.none ? null : d.station; const spot = rows?.find((r) => r.id === (d.none ? undefined : station?.id || closest?.id));
+  const gps = useRef<ReturnType<typeof fuelSpot> | null>(null); const listening = Boolean(mine);
+  useEffect(() => { if (!listening) return undefined; const g = fuelSpot(); gps.current = g; return () => { g.stop(); gps.current = null; }; }, [listening]);
   const last = mine?.vehicle.odometer ?? null; const km = typed(d.odometer) == null ? null : toKm(typed(d.odometer)!, unit);
   const asked = Number(params.get('step')) || 1; const step = asked > 1 && km != null ? Math.min(3, asked) : asked > 1 ? 2 : 1;
   const grades = useMemo(() => { const priced = spot ? fuelSigns(spot).map((s) => s.grade) : []; return [...new Set([...(priced.length ? priced : GRADES)])]; }, [spot]);
   const grade = d.grade && grades.includes(d.grade) ? d.grade : (mine?.vehicle.grade && grades.includes(mine.vehicle.grade) ? mine.vehicle.grade : mine?.fills.find((f) => f.grade && grades.includes(f.grade))?.grade || '');
+  useEffect(() => { if (step === 3 && listening) gps.current?.numbersOpen(); }, [step, listening]);
   const paid = typed(d.paid), litres = typed(d.litres);
   const go = (to: number, replace = false) => { setError(''); setAsk(''); navigate(`/fuel?step=${to}`, { replace }); };
   const close = () => { if (d.odometer || d.paid) toast('Kept for later'); navigate('/garage', { replace: true }); };
@@ -49,7 +54,7 @@ export function LogFuelScreen() {
   useEffect(() => (camera ? darkPage() : undefined), [camera]);
   const back = () => { if (step === 1) close(); else if (Number(window.history.state?.idx) > 0) navigate(-1); else go(step - 1, true); };
   const scan = async (file: File) => {
-    setBusy(true); setPhoto(URL.createObjectURL(file));
+    setBusy(true); setPhoto(URL.createObjectURL(file)); gps.current?.photoTaken();
     const r = await scanOdometer(file); setBusy(false);
     change({ odometer: r.reading == null ? '' : String(r.reading) }); if (r.reading == null) toast(r.why); go(2);
   };
@@ -66,13 +71,11 @@ export function LogFuelScreen() {
     if (litres == null || litres <= 0) { setError('Type the litres'); return; }
     if (litres > 200 && !ask) { setAsk(`That's ${litres} litres`); return; }
     setBusy(true); setError('');
-    const job = { vehicleId: mine.vehicle.id, clientId: d.key, odometer: km, amount: paid, litres, grade, stationId: station?.id, filledAt: new Date().toISOString(), confirmed: Boolean(ask) || (last != null && km > last + 1500), ...(fix ? { lat: fix.lat, lng: fix.lng, accuracyM: fix.accuracy } : {}) };
-    // The unknown stays unknown: a spot with no station is not made into one.
-    if (!station) { delete (job as { lat?: number }).lat; delete (job as { lng?: number }).lng; }
+    const job = { vehicleId: mine.vehicle.id, clientId: d.key, odometer: km, amount: paid, litres, grade, stationId: station?.id, filledAt: new Date().toISOString(), confirmed: Boolean(ask) || (last != null && km > last + 1500), ...(d.none ? { stationNone: true } : {}), gpsLog: gps.current?.log() };
     const rates = [...perLitre(mine.fills).values()], since = last != null ? km - last : null;
     const done = (later: boolean, server?: { station: string | null; previousOdometer: number | null; nextService: Done['next'] }) => {
       const prev = server ? server.previousOdometer : last, run = mine.fills.length && prev != null && km > prev ? km - prev : null;
-      sessionStorage.setItem(SAVED, JSON.stringify({ station: server?.station || station?.name || null, amount: paid, litres, grade, km: later ? (mine.fills.length ? since : null) : run, rate: run ? run / litres : null, usual: rateOf(rates), next: server?.nextService || null, later } satisfies Done));
+      sessionStorage.setItem(SAVED, JSON.stringify({ station: (server ? server.station : station?.name) || null, amount: paid, litres, grade, km: later ? (mine.fills.length ? since : null) : run, rate: run ? run / litres : null, usual: rateOf(rates), next: server?.nextService || null, later } satisfies Done));
       keep(KEY, null); changed(); navigate('/fuel/saved', { replace: true });
     };
     if (!navigator.onLine || cutOff || !signedIn) { enqueue('/fuel-logs', job); done(true); return; }
@@ -91,7 +94,7 @@ export function LogFuelScreen() {
       <header className="rp-top"><Round icon="close" label="Close" onClick={close} /><h1>Log fuel</h1></header><Line at={1} stops={STOPS} dark />
       <main className="rp-body plain"><div className={`rp-frame ${busy ? 'busy' : ''}`}><b aria-hidden="true">{last == null ? '00 000' : fromKm(last, unit).toLocaleString('en-US').replace(/,/g, ' ')}</b></div><p role="status">{busy ? 'Reading it…' : 'Fit the numbers in the frame'}</p>
         <PickBtn icon="photo_camera" kind="shutter" label="Take a photo of the odometer" camera busy={busy} onFile={(file) => { void scan(file); }} />
-        <Btn kind="second wide" icon="keyboard" onClick={() => { setPhoto(null); go(2); }}>Type it instead</Btn></main>
+        <Btn kind="second wide" icon="keyboard" onClick={() => { setPhoto(null); gps.current?.photoGone(); go(2); }}>Type it instead</Btn></main>
     </div>
   );
   if (step === 2) return (
@@ -105,7 +108,7 @@ export function LogFuelScreen() {
   );
   return (
     <Screen name="log-fuel-3" title="Log fuel" back={back} right={<Round icon="close" label="Close" onClick={close} />} under={<Line at={3} stops={STOPS} />} foot={<Btn busy={busy} onClick={() => { void save(); }}>{ask ? "Yes, save it" : 'Save'}</Btn>}>
-      <div className="rp-card rp-drive"><Tile look={LOOK} /><span className="mid"><b className="rp-name">{station?.name || 'No station'}</b><span className="rp-sub">{station ? (spot && spot.metres <= HERE + 150 ? "You're here" : spot ? farLabel(spot.metres, unit) : null) : rows === null && fix ? 'Looking for one near you' : 'Choose where you filled up'}</span></span><Btn kind="second small" label="Change station" onClick={() => sheet.show('station')}>{station ? 'Change' : 'Choose'}</Btn></div>
+      <div className="rp-card rp-drive"><Tile look={LOOK} /><span className="mid"><b className="rp-name">{station?.name || 'Station'}</b><span className="rp-sub">{station ? (spot && spot.metres <= HERE + 150 ? "You're here" : spot ? farLabel(spot.metres, unit) : null) : d.none ? 'Not listed' : "Added when we're sure"}</span></span><Btn kind="second small" label="Change station" onClick={() => sheet.show('station')}>{station ? 'Change' : 'Choose'}</Btn></div>
       <h2 className="rp-set">Fuel</h2>
       <div className="rp-grid3" role="radiogroup" aria-label="Fuel">{grades.map((g) => <button key={g} type="button" role="radio" aria-checked={grade === g} className={`rp-pick rp-grade g${gradeName(g)}`} onClick={() => change({ grade: g })}>{gradeName(g)}{grade === g ? <Tick /> : null}</button>)}</div>
       <div className="rp-grid2" style={{ marginTop: 16 }}><Field label="You paid" prefix={pack?.money.sign} mode="decimal" value={d.paid} onChange={(v) => change({ paid: v })} max={12} /><Field label="Litres" mode="decimal" value={d.litres} onChange={(v) => change({ litres: v })} max={8} /></div>
