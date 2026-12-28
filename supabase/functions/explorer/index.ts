@@ -1058,7 +1058,7 @@ registerCountriesAdmin(app, {
 });
 // The Transport Authority: routes and fares, looked at every day (docs/plans/transport-authority-updates.md).
 registerTaAdmin(app, { admin, can: fuelCan, cron: authorizeCronOrServiceRole });
-registerBusAdmin(app, { admin, can: fuelCan, tell: notifyPlugUser });
+registerBusAdmin(app, { admin, can: fuelCan, cron: authorizeCronOrServiceRole, tell: notifyPlugUser });
 // The JAA list (docs/plans/dominion-jaa.md): kept apart from Roam's own stations and prices.
 registerJaaAdmin(app, {
   admin,

@@ -23,6 +23,11 @@ export const BUSES = Array.from({ length: 156 }, (_, i) => {
   if (i < 12) line[0] = FIRST; else if (i < 24) line.splice(2, 0, ...ODD[i % 3]); else if (i === 24) line.push(line[0]);
   return { id: country ? `9${i}` : i % 9 === 4 ? `${i + 1}Ax` : String(i + 1), stops: line, cash: country ? 550 : i % 11 === 5 ? null : 100, card: country ? 500 : 50, c1: 20, c2: 25, type: country ? 'Rural Stage Carriage Route' : i % 11 === 5 ? 'Premium Express Routes' : i % 9 === 4 ? 'Express Routes' : 'Regular Route' };
 });
+/** The same page some days later, with one of each change. 1, 2, 3: a new cash fare. 8: a new card fare. 10: no fare now. 11: gone. 12 is 12R. 15: one stop more. 16: another end, not checked. 18: another kind. 200: new. And a stop moved. */
+export const MOVED = 'stop_cedarfield_market';
+export const LATER_STOPS = { ...STOPS, [MOVED]: { ...STOPS[MOVED], lat: Number((STOPS[MOVED].lat - 0.004).toFixed(6)) } };
+export const LATER = [...BUSES.filter((b) => b.id !== '11').map((b) => ({ ...b, ...({ 1: { cash: 120 }, 2: { cash: 120 }, 3: { cash: 120 }, 8: { card: 60 }, 10: { cash: null, card: null }, 12: { id: '12R' }, 15: { stops: [...b.stops.slice(0, 1), GOOD[20], ...b.stops.slice(1)] }, 16: { stops: [...b.stops.slice(0, -1), 'stop_wrong_parish'] }, 18: { type: 'Express Routes' } })[b.id] })),
+  { id: '200', stops: [GOOD[1], GOOD[30], GOOD[41]], cash: 150, card: 90, c1: 20, c2: 25, type: 'Regular Route' }];
 export const worldPage = (buses = BUSES, stops = STOPS) => busPage(stops, buses);
 
 /** Every good stop checked where it is, and the square put right. The odd ones and `but` are left to check. */
@@ -34,8 +39,8 @@ export const TAXIS = [[1, 150], [3, 90], [6, 260]].map(([to, fare], n) => `inser
 
 const box = (s, w, n, e) => `public.st_multi(public.st_makeenvelope(${w}, ${s}, ${e}, ${n}, 4326))`;
 /** Everything the page or a check made, off again. */
-export const CLEAR = `delete from places.bus_route where source = 'jutc'; delete from places.bus_stop where source = 'jutc';
-  update places.bus_source set reading = null, mark = null, routes = 0, fares = 0, read_at = null, loaded_at = null, seen_at = null, last_error = null, held = null, held_mark = null, held_why = null, allowed = null, claim = null, claim_until = null where id = 'jutc';
+export const CLEAR = `delete from places.bus_item where source = 'jutc'; delete from places.bus_route where source = 'jutc'; delete from places.bus_stop where source = 'jutc';
+  update places.bus_source set reading = null, mark = null, routes = 0, fares = 0, read_at = null, loaded_at = null, seen_at = null, last_error = null, held = null, held_mark = null, held_why = null, allowed = null, claim = null, claim_until = null, counted_at = null, daily = true, next_at = now(), tries = 0, failing_since = null where id = 'jutc';
   update places.place set duplicate_of = null where duplicate_of in (select id from places.place where operator = 'JUTC' or id like 'busdemo-%'); delete from places.place where operator = 'JUTC' or id like 'busdemo-%';`;
 export const CLEAR_MAP = `delete from places.route where town_a like 'JM97B%' or town_b like 'JM97B%'; update geo.boundaries set current_version_id = null where pcode like 'JM97B%'; delete from geo.boundary_versions where pcode like 'JM97B%'; delete from geo.boundaries where pcode like 'JM97B%' and admin_level = 3; delete from geo.boundaries where pcode like 'JM97B%' and admin_level = 2; delete from geo.boundaries where pcode like 'JM97B%';`;
 export const MAP = `insert into geo.boundaries (pcode, admin_level, parent_pcode, name, slug) values ('JM97B1', 1, null, 'Saint Ann', 'busdemo-w'), ('JM97B2', 1, null, 'Demo East', 'busdemo-e'); insert into geo.boundaries (pcode, admin_level, parent_pcode, name, slug) values ('JM97B101', 2, 'JM97B1', 'Demo middle', 'busdemo-m');

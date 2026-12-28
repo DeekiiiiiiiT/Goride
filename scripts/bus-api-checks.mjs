@@ -2,7 +2,7 @@
 /**
  * Loading a bus company's page and checking its stops, for real on the LOCAL test copy, with a made-up website (docs/plans/jutc-buses.md §10).
  *   node scripts/bus-api-checks.mjs --slot=b            the checks. Everything it made is removed
- *   node scripts/bus-api-checks.mjs --slot=b --demo     only loads the made-up buses and a few taxis, most of them published, for looking at the pages
+ *   node scripts/bus-api-checks.mjs --slot=b --demo     only loads the made-up buses and a few taxis, most of them published, with changes waiting, for looking at the pages
  * Never calls the real website.
  */
 import { createServer } from 'node:http';
@@ -10,7 +10,7 @@ import { randomUUID } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ANON, go, json, peopleGone, person, q, sql } from './lib/dominionPeople.mjs';
-import { BUSES, checked, CLEAR, CLEAR_MAP, FIRST, MAP, STOPS, TAXIS, TOWNS, worldPage } from './lib/busFakeWorld.mjs';
+import { BUSES, checked, CLEAR, CLEAR_MAP, FIRST, LATER, LATER_STOPS, MAP, MOVED, STOPS, TAXIS, TOWNS, worldPage } from './lib/busFakeWorld.mjs';
 import { LOCAL_API_URL, SLOT } from './lib/testcopyLocal.mjs';
 import { guardSlot } from './lib/testcopySlots.mjs';
 
@@ -68,7 +68,41 @@ async function publishing({ owner, staff, viewer, nobody, load }) {
 
 }
 
+/** The daily check, and what waits for the owner (13, 14, 16, 17, 18). */
+async function changes({ owner, staff, viewer, load }) {
+  const SECRET = sql("select value from private.fleet_ops_secrets where name = 'fleet_cron_secret'"), job = () => go(null, 'POST', '/jobs/bus-check', {}, { 'x-fleet-cron-secret': SECRET }), due = () => sql("update places.bus_source set next_at = now(), seen_at = seen_at - interval '5 minutes' where id = 'jutc'");
+  const list = async (part) => (await go(viewer, 'GET', `/admin/buses/changes?part=${part}`)).b, answer = (who, i, what = 'use') => go(who, 'POST', `/admin/buses/changes/${what}`, { key: i.key, rev: i.rev }), of = (rows, number) => rows.find((r) => r.number === number), home = async () => (await go(viewer, 'GET', '/admin/buses')).b;
+  const bus = (number) => json(`select row_to_json(x) from (select r.id, r.state, r.missed, (select amount::int from places.bus_fare where route_id = r.id and kind = 'cash' and ended_at is null) as cash from places.bus_route r where source = 'jutc' and number = ${q(number)}) x`);
+  sql(CLEAR); site.page = worldPage(); await load(); sql(checked()); sql("select places.bus_put_out('jutc', array(select id from places.bus_now where source = 'jutc' and missing = '{}'), null)");
+  // By itself: read, then compared, then nothing until the next morning.
+  check('not without the key', [401, 403].includes((await go(null, 'POST', '/jobs/bus-check', {})).s), 'ran'); site.asked = []; let r = await job(); check('read today: nothing to do', r.s === 200 && !r.b.more && !site.asked.length, [r.text, site.asked]);
+  site.page = worldPage(LATER, LATER_STOPS); due(); r = await job(); check('a day is due: it reads', r.s === 200 && r.b.more && site.asked.length === 1, [r.text, site.asked]); check('and changes nothing yet', (await home()).changes === 0, 'changed'); const t0 = Date.now(); r = await job(); console.log(`      compared ${LATER.length} buses in ${Date.now() - t0} ms`); check('then it compares', r.s === 200 && !r.b.more, r.text);
+  let fares = await list('fares'), rest = await list('buses'), stops = await list('stops'); check('five fares', fares.rows.map((x) => x.number).join() === '1,2,3,8,10' && fares.all === 4 && fares.counts.fares === 5, fares);
+  check('the buses', rest.rows.map((x) => x.number + x.what).join() === '12number,15stops,16stops,18kind,200new' && of(rest.rows, '16').ends === 1 && of(rest.rows, '15').ends === 0, rest); check('the stop', stops.total === 1 && stops.rows[0].what === 'moved' && stops.rows[0].buses > 0, stops); check('people see what they saw', bus('1').cash === 100 && !bus('200') && bus('11').missed === 1, bus('1'));
+  due(); await job(); r = await job(); check('the second day: 11 is missing', (await list('buses')).rows.map((x) => x.number + x.what).join() === '11gone,12number,15stops,16stops,18kind,200new' && bus('11').state === 'published', r.text); check('counted on the page', (await home()).changes === 12, (await home()).changes);
+  // Who, and only what was shown.
+  for (const [name, who] of [['staff', staff], ['someone who can only look', viewer]]) check(`${name} can't answer`, (await Promise.all([answer(who, fares.rows[0]), answer(who, fares.rows[0], 'not-now'), answer(who, fares.rows[0], 'bring-back'), go(who, 'POST', '/admin/buses/changes/fares', { mark: fares.mark })])).every((x) => x.s === 403), 'allowed');
+  const old = of(fares.rows, '1'); site.page = worldPage(LATER.map((b) => (b.id === '1' ? { ...b, cash: 130 } : b)), LATER_STOPS); await load(); check('it changed again: the old answer does nothing', (await answer(owner, old)).s === 409 && bus('1').cash === 100, bus('1')); check('nor does the old list', (await go(owner, 'POST', '/admin/buses/changes/fares', { mark: fares.mark })).s === 409, 'used');
+  fares = await list('fares'); const [one, two] = await Promise.all([answer(owner, of(fares.rows, '1')), answer(owner, of(fares.rows, '1'))]); check('two at once: one works', [one.s, two.s].sort().join() === '200,409' && bus('1').cash === 130, [one.text, two.text]);
+  fares = await list('fares'); r = await go(owner, 'POST', '/admin/buses/changes/fares', { mark: fares.mark }); check('the rest together, not the blank one', r.s === 200 && r.b.used === 3 && bus('2').cash === 120 && bus('10').cash === 100 && (await list('fares')).total === 1, r.text);
+  r = await answer(owner, (await list('fares')).rows[0], 'not-now'); await load(); check('put away, and it stays', r.s === 200 && (await list('fares')).total === 0 && (await list('away')).total === 1, r.text); r = await answer(owner, (await list('away')).rows[0], 'bring-back'); check('and back', r.s === 200 && (await list('fares')).total === 1, r.text);
+  // Each kind of answer.
+  rest = (await list('buses')).rows; const twelve = bus('12').id, use = async (number) => answer(owner, of(rest, number)); check('an unchecked end: not yet', (await use('16')).s === 409, 'used'); const done = await Promise.all(['11', '12', '15', '18', '200'].map(use)); check('the others', done.every((x) => x.s === 200), done.map((x) => x.text)); check('as they should be', bus('11').state === 'taken_down' && bus('12R').id === twelve && bus('200').state === 'to_check', [bus('11'), bus('12R'), bus('200')]);
+  const spot = stop(MOVED); r = await answer(owner, (await list('stops')).rows[0]); check('their new spot', r.s === 200 && stop(MOVED).lat === LATER_STOPS[MOVED].lat && stop(MOVED).place === spot.place, [r.text, stop(MOVED)]);
+  await load(); check('and nothing asks again', (await home()).changes === 2, await list('buses'));
+  // Staff ask to move a stop people use (18).
+  const was = stop(MOVED), ask = (who, lat) => go(who, 'POST', `/admin/buses/stops/${sql(`select id from places.bus_stop where key = '${MOVED}'`)}`, { seen: stop(MOVED).seen, lat, lng: STOPS[MOVED].lng, town: was.pcode }); r = await ask(staff, was.lat + 0.001); check('staff ask, and nothing moves', r.s === 200 && r.b.asked && stop(MOVED).lat === was.lat, r.text); const asked = (await list('stops')).rows[0]; check('it waits', asked.what === 'asked' && asked.new.town, asked);
+  r = await answer(owner, asked); check('the owner says yes', r.s === 200 && stop(MOVED).lat === Number((was.lat + 0.001).toFixed(6)) && stop(MOVED).by === staff.id, [r.text, stop(MOVED)]);
+  // Down, then up again.
+  Object.assign(site, { status: 503 }); for (let i = 0; i < 5; i++) { due(); r = await job(); } check('after its tries, Health goes red', r.s === 502 && r.b.why === 'The website said 503' && sql("select call_failing_since is not null from explorer.job_seen where job = 'plug-bus-check'") === 't', r.text); let h = await home(); check('and the page says why', h.failing && h.error === 'The website said 503' && h.changes === 2, h);
+  Object.assign(site, { status: 200 }); due(); await job(); r = await job(); h = await home(); check('and clears', r.s === 200 && !h.failing && !h.error && sql("select call_failing_since is null from explorer.job_seen where job = 'plug-bus-check'") === 't', [r.text, h]);
+  check('off', (await go(staff, 'POST', '/admin/buses/setting', { on: false })).s === 200 && (await home()).daily === false && (await go(staff, 'POST', '/admin/buses/setting', { on: 'x' })).s === 400 && (await go(viewer, 'POST', '/admin/buses/setting', { on: true })).s === 403, 'on'); due(); site.asked = []; sql('select private.invoke_plug_bus_check()'); await new Promise((ok) => setTimeout(ok, 2500)); check('off: the timer asks nothing', !site.asked.length, site.asked);
+  await go(staff, 'POST', '/admin/buses/setting', { on: true }); sql('select private.invoke_plug_bus_check()'); for (let i = 0; i < 20 && !site.asked.length; i++) await new Promise((ok) => setTimeout(ok, 1000)); check('on: the timer looks', site.asked.length > 0, site.asked);
+  check('bad asks', (await Promise.all([go(viewer, 'GET', '/admin/buses/changes?part=x'), go(viewer, 'GET', '/admin/buses/changes?skip=-1'), go(owner, 'POST', '/admin/buses/changes/use', {}), go(owner, 'POST', '/admin/buses/changes/fares', {})])).every((x) => x.s >= 400 && x.s < 500), 'a 500');
+}
+
 try {
+  sql("select cron.alter_job(jobid, active := false) from cron.job where jobname = 'plug-bus-check'"); // it would ask while we do
   sql(CLEAR); sql(CLEAR_MAP); sql(MAP);
   sql(`create or replace function private.bus_origin() returns text language sql immutable set search_path = '' as $$ select 'http://host.docker.internal:${server.address().port}'::text $$`);
   sql("update platform.roles set level = 900 where name = 'platform_analyst'"); // let past the door, to check what these calls do. Put back at the end
@@ -76,17 +110,19 @@ try {
   const load = async (who = staff) => { later(); const a = await go(who, 'POST', '/admin/buses/check', {}), b = a.b?.more ? await go(who, 'POST', '/admin/buses/check', { more: true }) : null; return { a, b }; };
   if (demo) {
     const { a, b } = await load(); console.log('Loaded', a.text, b?.text); sql(TAXIS); sql(checked(Object.keys(STOPS).filter((k) => /lanternhill/.test(k))));
-    sql("select places.bus_put_out('jutc', array(select id from places.bus_now where source = 'jutc' and missing = '{}' order by number limit 90), null)"); const h = (await go(viewer, 'GET', '/admin/buses')).b; console.log(`${h.live} live, ${h.ready} ready, ${h.left} stops to check`);
+    sql("select places.bus_put_out('jutc', array(select id from places.bus_now where source = 'jutc' and missing = '{}' order by number limit 90), null)");
+    for (let i = 0; i < 2; i++) { site.page = worldPage(LATER, LATER_STOPS); await load(); }
+    sql("update places.bus_source set next_at = 'infinity' where id = 'jutc'"); // the made-up page is gone after this const h = (await go(viewer, 'GET', '/admin/buses')).b; console.log(`${h.live} live, ${h.ready} ready, ${h.left} stops to check, ${h.changes} changes`);
   } else {
     // Who may do what.
     const id = randomUUID(), seen = new Date().toISOString();
     await Promise.all([['GET', '/admin/buses'], ['GET', '/admin/buses/stops'], ['GET', '/admin/buses/next'], ['GET', '/admin/buses/town?lat=18&lng=-77'], ['POST', '/admin/buses/check', {}], ['POST', '/admin/buses/held', { use: true }], ['POST', '/admin/buses/stops/right', { right: [{ id, seen }], wrong: [] }], ['POST', '/admin/buses/stops/skip', { ids: [id] }], ['POST', `/admin/buses/stops/${id}`, { seen, lat: 18, lng: -77, town: 'x' }],
-      ['GET', '/admin/buses/list'], ['POST', '/admin/buses/publish', { mark: 'x' }], ['POST', `/admin/buses/routes/${id}/publish`, { seen }], ['POST', `/admin/buses/routes/${id}/down`, { seen }], ['POST', `/admin/buses/routes/${id}/up`, { seen }], ['POST', `/admin/buses/routes/${id}/fare`, { seen, kind: 'cash', amount: 5, from: 'here', day: '2026-01-01' }], ['POST', `/admin/buses/routes/${id}/reports`, { until: seen, used: true }]].map(async ([m, p, body]) => {
+      ['GET', '/admin/buses/changes'], ['POST', '/admin/buses/changes/use', { key: 'x', rev: 'x' }], ['POST', '/admin/buses/changes/not-now', { key: 'x', rev: 'x' }], ['POST', '/admin/buses/changes/bring-back', { key: 'x', rev: 'x' }], ['POST', '/admin/buses/changes/fares', { mark: 'x' }], ['POST', '/admin/buses/setting', { on: true }], ['GET', '/admin/buses/list'], ['POST', '/admin/buses/publish', { mark: 'x' }], ['POST', `/admin/buses/routes/${id}/publish`, { seen }], ['POST', `/admin/buses/routes/${id}/down`, { seen }], ['POST', `/admin/buses/routes/${id}/up`, { seen }], ['POST', `/admin/buses/routes/${id}/fare`, { seen, kind: 'cash', amount: 5, from: 'here', day: '2026-01-01' }], ['POST', `/admin/buses/routes/${id}/reports`, { until: seen, used: true }]].map(async ([m, p, body]) => {
       const [out, no, see] = await Promise.all([go(null, m, p, body), go(nobody, m, p, body), go(viewer, m, p, body)]);
       check(`${m} ${p}: signed out`, out.s === 401, out.text); check(`${m} ${p}: not Dominion`, no.s === 403, no.text); check(`${m} ${p}: can only look`, see.s === (m === 'GET' ? 200 : 403), see.text);
     }));
     check('staff can\'t answer for the owner', (await go(staff, 'POST', '/admin/buses/held', { use: true })).s === 403, 'allowed');
-    for (const t of ['bus_source', 'bus_stop']) { const r = await fetch(`${LOCAL_API_URL}/rest/v1/${t}?select=*`, { headers: { apikey: ANON, Authorization: `Bearer ${nobody.token}`, 'Accept-Profile': 'places' } }); check(`${t} is closed`, r.status >= 400, r.status); }
+    for (const t of ['bus_source', 'bus_stop', 'bus_item']) { const r = await fetch(`${LOCAL_API_URL}/rest/v1/${t}?select=*`, { headers: { apikey: ANON, Authorization: `Bearer ${nobody.token}`, 'Accept-Profile': 'places' } }); check(`${t} is closed`, r.status >= 400, r.status); }
 
     // A page that is down, cut off, moved away or missing its fares changes nothing (15).
     const none = () => json("select count(*) from places.bus_route where source = 'jutc'") === 0, whole = site.page;
@@ -129,13 +165,13 @@ try {
     await save(staff, 'stop_twin', pin(TOWNS[1])); r = await save(staff, 'stop_twin_gate', { same: stop('stop_twin').id }); check('joined', r.s === 200 && stop('stop_twin_gate').place === stop('stop_twin').place, r.text);
     const p = stop('stop_twin').place; r = await save(staff, 'stop_broken', { place: p }); check('a place we have', r.s === 200 && stop('stop_broken').place === p, r.text);
     check('bad pins and places', (await Promise.all([{ lat: 'x', lng: 1, town: 'x' }, { lat: 40, lng: -70, town: TOWNS[0].id }, { lat: 18, lng: -77, town: '' }, { place: 'nothing' }, { same: 'x' }].map((b) => save(staff, 'stop_wrong_parish', b)))).every((x) => x.s >= 400 && x.s < 500), 'a 500 or saved');
-    sql("update places.bus_route set state = 'published' where number = '1'"); check('a stop of a bus that is out: staff can\'t', (await save(staff, FIRST, pin(TOWNS[2]))).s === 403, 'moved'); check('the owner can', (await save(owner, FIRST, pin(TOWNS[2]))).s === 200 && stop(FIRST).pcode === TOWNS[2].id, 'not moved');
+    sql("update places.bus_route set state = 'published' where number = '1'"); r = await save(staff, FIRST, pin(TOWNS[2])); check('a stop of a bus that is out: staff can only ask', r.b.asked && stop(FIRST).pcode === TOWNS[0].id, r.text); check('the owner can', (await save(owner, FIRST, pin(TOWNS[2]))).s === 200 && stop(FIRST).pcode === TOWNS[2].id, 'not moved');
     r = (await go(viewer, 'GET', '/admin/buses/stops?part=done&q=COLLEGE')).b; check('the checked list, by name', r.total === 2, r); check('and what is left', (await go(viewer, 'GET', '/admin/buses/stops?part=check')).b.total === (await go(viewer, 'GET', '/admin/buses')).b.left, 'different');
-    await publishing({ owner, staff, viewer, nobody, load });
+    await publishing({ owner, staff, viewer, nobody, load }); await changes({ owner, staff, viewer, load });
     check('page two', (await go(viewer, 'GET', '/admin/buses/stops?part=check&skip=-1')).s === 400, 'ok');
   }
 } finally {
-  server.close(); sql(undoOrigin); sql("update platform.roles set level = 500 where name = 'platform_analyst'"); peopleGone();
+  server.close(); sql(undoOrigin); sql("update platform.roles set level = 500 where name = 'platform_analyst'"); peopleGone(); sql("select cron.alter_job(jobid, active := true) from cron.job where jobname = 'plug-bus-check'");
   if (!demo) { sql(CLEAR); sql(CLEAR_MAP); }
 }
 if (!demo) console.log(failures.length ? `\n${passed} passed, ${failures.length} failed` : `\nAll ${passed} passed`);

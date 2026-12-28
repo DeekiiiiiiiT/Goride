@@ -14,7 +14,7 @@ create view places.bus_now with (security_invoker = true) as
   select r.id, r.source, r.number, r.name, r.kind, r.state, r.missed, r.updated_at, r.published_at, s.country, s.currency, s.name as company, coalesce(a.place_name, a.name) as first_name, coalesce(z.place_name, z.name) as last_name,
     a.id = z.id or coalesce(a.place = z.place, false) as loop, c.amount as cash, d.amount as card, least(coalesce(c.checked_on, d.checked_on), coalesce(d.checked_on, c.checked_on)) as checked_on,
     array_remove(array[case when a.place is null then 'start' end, case when z.place is null and z.id <> a.id then 'end' end,
-      case when a.place is not null and z.place is not null and (select count(distinct l.place_id) from places.bus_line l where l.route_id = r.id) < 2 then 'same' end, case when c.amount is null and d.amount is null then 'fare' end], null) as missing
+      case when a.place is not null and z.place is not null and (select count(distinct l.place_id) from places.bus_line l where l.route_id = r.id) < 2 then 'same' end, case when (c.amount is null or r.kind = 'premium') and d.amount is null then 'fare' end], null) as missing -- premium takes the card only
   from places.bus_route r join places.bus_source s on s.id = r.source
     join lateral (select b.id, b.name, v.id as place, v.name as place_name from places.bus_route_stop x join places.bus_stop b on b.id = x.stop_id left join places.public_place v on v.id = b.place_id where x.route_id = r.id order by x.n limit 1) a on true
     join lateral (select b.id, b.name, v.id as place, v.name as place_name from places.bus_route_stop x join places.bus_stop b on b.id = x.stop_id left join places.public_place v on v.id = b.place_id where x.route_id = r.id order by x.n desc limit 1) z on true
@@ -121,6 +121,7 @@ end $$;
 create or replace function places.bus_home(p_source text) returns jsonb language sql stable security definer set search_path = '' as $$
   with l as materialized (select * from places.bus_look(p_source)), n as materialized (select * from places.bus_now where source = p_source and state <> 'taken_down')
   select jsonb_build_object('name', s.name, 'read_at', s.read_at, 'error', s.last_error, 'running', coalesce(s.claim_until > now(), false), 'more', s.read_at is not null and s.loaded_at is distinct from s.read_at, 'held', s.held_why,
+    'daily', s.daily, 'failing', s.failing_since, 'changes', (select count(*) from places.bus_item where source = s.id and state = 'waiting'),
     'buses', (select count(*) from n), 'live', (select count(*) from n where state = 'published' and missing = '{}'), 'hidden', (select count(*) from n where state = 'published' and missing <> '{}'),
     'ready', (select count(*) from n where state = 'to_check' and missing = '{}'), 'ready_mark', (select md5(string_agg(id::text || updated_at::text || first_name || last_name || loop::text, ',' order by id)) from n where state = 'to_check' and missing = '{}'),
     'reports', (select count(distinct r.route_id) from explorer.bus_report r join places.bus_route b on b.id = r.route_id where r.status = 'pending' and b.source = s.id),
@@ -182,6 +183,7 @@ begin
   if r.updated_at <> p_seen or (r.state = 'taken_down') = p_down then raise exception using errcode = 'PT409', message = 'These changed. Look again'; end if;
   if not p_down and exists (select 1 from places.bus_route where source = p_source and lower(number) = lower(r.number) and state <> 'taken_down') then raise exception using errcode = 'PT409', message = 'Another bus has that number now'; end if;
   update places.bus_route set state = case when p_down then 'taken_down' else 'to_check' end, updated_at = clock_timestamp() where id = r.id;
+  delete from places.bus_item where route_id = r.id;
   if not p_down then update places.bus_source set loaded_at = null where id = p_source and reading is not null; end if;
 end $$;
 -- A fare the page leaves blank, with where it came from. The page's own fare is never typed over.

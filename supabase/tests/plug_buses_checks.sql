@@ -150,9 +150,9 @@ begin
   v_a := (pg_temp.of('a')).place_id; delete from places.place where id = v_a; perform pg_temp.is(pg_temp.look('a'), '', 'to check again');
   perform places.bus_save('buq', (pg_temp.of('a')).id, (pg_temp.of('a')).updated_at, '{"lat": 17.66, "lng": -76.15, "town": "JM9800010101"}', null, false); perform pg_temp.is(pg_temp.look('a'), ' checked', 'a new one');
 
-  -- 7. A stop of a bus that is out: only the owner (test 14). And the page never changes that bus.
+  -- 7. A stop of a bus that is out: staff can only ask (test 14). And the page never changes that bus.
   update places.bus_route set state = 'published' where source = 'buq' and number = '1'; v := (pg_temp.of('a')).id;
-  perform pg_temp.refused(format('select places.bus_save(''buq'', %L, %L, ''{"lat": 17.66, "lng": -76.15, "town": "JM9800010101"}'', null, false)', v, (pg_temp.of('a')).updated_at), 'PT403', 'staff');
+  perform pg_temp.is(places.bus_save('buq', v, (pg_temp.of('a')).updated_at, '{"lat": 17.665, "lng": -76.15, "town": "JM9800010101"}', null, false), '{"asked": true}'::jsonb, 'staff'); perform pg_temp.is((select lat from places.place where id = (pg_temp.of('a')).place_id), 17.66::double precision, 'nothing moved');
   perform places.bus_save('buq', v, (pg_temp.of('a')).updated_at, '{"lat": 17.661, "lng": -76.15, "town": "JM9800010101"}', null, true);
   perform pg_temp.take(jsonb_build_object('stops', (select j2.j -> 'stops' from page j2), 'routes', jsonb_build_array(pg_temp.bus('1', array['a', 'b'], 120, 60), pg_temp.bus('2X', array['a', 'c'], 110, null))));
   perform pg_temp.is((select string_agg(f.kind || amount::int, ',' order by f.kind) from places.bus_fare f join places.bus_route r on r.id = f.route_id where r.source = 'buq' and r.number = '1' and ended_at is null), 'c120,card50,cash100', 'the live bus keeps its fares');

@@ -51,6 +51,12 @@ select pg_temp.bus('10', 'city', array['a', 'x', 'b', 'c'], 100, 80), pg_temp.bu
 select pg_temp.is(pg_temp.missing('10'), '', 'an unchecked stop in the middle doesn''t hold it'), pg_temp.is(pg_temp.missing('20'), 'start', 'its first stop'), pg_temp.is(pg_temp.missing('21'), 'fare', 'a fare'), pg_temp.is(pg_temp.missing('22'), 'same', 'it goes nowhere');
 select pg_temp.is(pg_temp.trips('01', '02'), '', 'nothing yet'), pg_temp.is(places.plug_bus((pg_temp.b('10')).id::text), null::jsonb, 'no page yet');
 select pg_temp.is((places.bus_home('bug') ->> 'ready')::int, 4, 'four are ready'), pg_temp.is((places.bus_list('bug', 'waiting', '', '', 0) ->> 'total')::int, 3, 'three need something');
+do $$
+declare v uuid := (pg_temp.b('500')).id;
+begin
+  update places.bus_fare set kind = 'cash' where route_id = v and kind = 'card'; perform pg_temp.is(pg_temp.missing('500'), 'fare', 'a cash fare is no use on a bus that takes the card only');
+  update places.bus_fare set kind = 'card' where route_id = v and kind = 'cash'; perform pg_temp.is(pg_temp.missing('500'), '', 'its card fare is');
+end $$;
 
 -- 3. Publishing: only what the owner saw, only when it is ready.
 do $$

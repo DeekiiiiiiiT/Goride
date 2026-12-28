@@ -17,6 +17,7 @@ import { loadPins, saidIt, sendPins, usePins } from "./pins";
 import { UploadRoutes } from "./UploadRoutes";
 import { Authority } from "./Authority";
 import { Buses } from "./Buses";
+import { BusChanges } from "./BusChanges";
 import { BusList } from "./BusList";
 import { BusPage } from "./BusPage";
 import { BusStops } from "./BusStops";
@@ -37,7 +38,7 @@ export function RoutesSection({ role }: { role: string | null | undefined }) {
   useEffect(() => { window.scrollTo(0, 0); }, [filters.view, filters.id, filters.stand, filters.view === "pin" ? filters.p : ""]);
   const open = useCallback((next: Record<string, string>) => leave(() => { inside.current += 1; go({ ...EMPTY, ...next }, true); }), [go]);
   const change = useCallback((next: Record<string, string>) => go({ p: "1", ...next }), [go]);
-  const back = useCallback(() => { if (inside.current > 0) window.history.back(); else go({ ...EMPTY, view: filters.view === "route" ? "list" : filters.view === "busstops" || filters.view === "buslist" ? "buses" : filters.view === "bus" ? "buslist" : filters.view === "pin" && filters.id ? "pin" : "" }); }, [filters.view, go]);
+  const back = useCallback(() => { if (inside.current > 0) window.history.back(); else go({ ...EMPTY, view: filters.view === "route" ? "list" : filters.view === "busstops" || filters.view === "buslist" || filters.view === "buschanges" ? "buses" : filters.view === "bus" ? "buslist" : filters.view === "pin" && filters.id ? "pin" : "" }); }, [filters.view, go]);
   const fresh = useCallback(async () => { await client.invalidateQueries({ queryKey: ["road"] }); }, [client]);
   const quiet = useCallback(() => setNote(""), []);
   const { pins, last } = usePins(), waiting = pins?.some((p) => p.state === "waiting") ?? false;
@@ -67,6 +68,7 @@ export function RoutesSection({ role }: { role: string | null | undefined }) {
             case "buslist": return <BusList {...page} />;
             case "bus": return <BusPage key={filters.id} {...page} />;
             case "busstops": return <BusStops {...page} />;
+            case "buschanges": return <BusChanges key={filters.state === "away" ? "away" : ""} {...page} />;
             case "fares": return <FaresToCheck {...page} />;
             case "reports": return <PlaceReports {...page} />;
             case "ideas": return <RouteIdeas {...page} />;

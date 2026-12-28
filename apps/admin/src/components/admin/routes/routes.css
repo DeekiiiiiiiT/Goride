@@ -253,6 +253,14 @@ button.pr-number:hover { background: var(--pm-raised); }
 .pr-doubts { display: grid; gap: 10px; padding: 14px 16px; border-radius: 16px; background: #fef3c7; color: #7c3a06; font-weight: 600; }
 .dark .pr-doubts { background: #42300a; color: #fde68a; }
 .pr-doubts .pm-btn { justify-self: start; }
+.pr-card[data-what] { display: flex; flex-direction: column; align-items: flex-start; }
+.pr-card[data-what] > header { flex-wrap: nowrap; }
+.pr-card[data-what] > header > :first-child { flex: none; }
+.pr-change { display: grid; gap: 6px; width: 100%; }
+.pr-spots { display: grid; gap: 8px; }
+.pr-spots li { display: flex; align-items: center; gap: 10px; }
+.pr-spots b { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--pm-raised); font-size: 13px; }
+.pr-spots small { display: block; color: var(--pm-muted); font-size: 13px; }
 .pr-signs { display: flex; flex-wrap: wrap; gap: 6px; }
 .pr-sign { display: inline-flex; align-items: center; min-height: 28px; padding: 0 10px; border-radius: 8px; background: #1d4ed8; color: #fff; font-size: 13px; font-weight: 800; }
 .pr-busone { align-content: start; }

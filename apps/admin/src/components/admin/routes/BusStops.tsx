@@ -56,7 +56,7 @@ function Group({ stops, left, act, busy, error, back, canEdit }: Work & { stops:
 
 function One({ stop: s, left, company, act, busy, error, back, canEdit, owner, country, f }: Work & { stop: OneStop }) {
   const [at, setAt] = useState<At | null>(s.lat !== null && s.lng !== null ? { lat: s.lat, lng: s.lng } : null), [town, setTown] = useState<Town | null>(s.town), [finding, setFinding] = useState(false), [picking, setPicking] = useState<"" | "town" | "same">(""), [moved, setMoved] = useState(false), [townError, setTownError] = useState("");
-  const allowed = canEdit && (owner || !s.live), turn = useRef(0);
+  const allowed = canEdit, asks = s.live && !owner, turn = useRef(0);
   useUnsaved(moved && !busy);
   useEffect(() => () => { turn.current += 1; }, []);
   const move = (next: At) => {
@@ -68,9 +68,9 @@ function One({ stop: s, left, company, act, busy, error, back, canEdit, owner, c
       road<{ town: Town | null }>(`/buses/town?lat=${next.lat}&lng=${next.lng}`).then((r) => { if (mine === turn.current) { setTown(r.town); setFinding(false); } }, (err) => { if (mine === turn.current) { setTown(null); setTownError(words(err)); setFinding(false); } });
     }, 300);
   };
-  const send = (id: string, body: object, said: string) => act(id, async () => { await road(`/buses/stops/${s.id}`, "POST", { seen: s.seen, ...body }); return said; });
+  const send = (id: string, body: object, said: string) => act(id, async () => ((await road<{ asked?: boolean }>(`/buses/stops/${s.id}`, "POST", { seen: s.seen, ...body })).asked ? "Sent to the owner" : said));
   const doubts = doubtLines(s, company), jump = s.towns[0], jumps = allowed && !s.checked && jump && s.doubt.some((d) => d === "named" || d === "no_pin");
-  const buttons = allowed ? <>{f.id ? null : <Btn busy={busy === "skip"} disabled={Boolean(busy)} onClick={() => void act("skip", async () => { await road("/buses/stops/skip", "POST", { ids: [s.id] }); return "Skipped for now"; })}>Skip</Btn>}<Btn kind="main" busy={busy === "save"} disabled={Boolean(busy) || !at || !town || finding} onClick={() => void send("save", { lat: at!.lat, lng: at!.lng, town: town!.id }, `${s.name} saved`)}>Save</Btn></> : null;
+  const buttons = allowed ? <>{f.id ? null : <Btn busy={busy === "skip"} disabled={Boolean(busy)} onClick={() => void act("skip", async () => { await road("/buses/stops/skip", "POST", { ids: [s.id] }); return "Skipped for now"; })}>Skip</Btn>}<Btn kind="main" busy={busy === "save"} disabled={Boolean(busy) || !at || !town || finding} onClick={() => void send("save", { lat: at!.lat, lng: at!.lng, town: town!.id }, `${s.name} saved`)}>{asks ? "Ask the owner" : "Save"}</Btn></> : null;
   // Only the ones close by: a far one with the same name would zoom the map right out.
   const others = s.ours.filter((o) => at && Math.abs(o.lat - at.lat) < 0.01 && Math.abs(o.lng - at.lng) < 0.01).map((o) => ({ lat: o.lat, lng: o.lng, icon: o.usable ? STAND.icon : "round-pushpin" }));
   return (
@@ -86,7 +86,7 @@ function One({ stop: s, left, company, act, busy, error, back, canEdit, owner, c
             <button type="button" className="pr-town pr-open1" disabled={!allowed || Boolean(busy)} onClick={() => setPicking("town")}><small>Town</small><strong data-none={town ? undefined : ""}>{finding ? "Finding it" : town ? town.name : at ? "Choose the town" : "Put the pin down first"}</strong>{allowed ? <ChevronRight size={20} aria-hidden="true" /> : null}</button>
             {townError ? <p className="pm-error" role="alert">{townError}</p> : null}
             {s.place?.with.length ? <p className="pm-quiet">Same place as {s.place.with.join(", ")}</p> : null}
-            {s.live && !owner ? <p>People already use this stop. Only the owner can change it</p> : null}
+            {s.asked ? <p>{owner ? "Staff want to move this stop. See Changes" : "A move is waiting for the owner"}</p> : asks ? <p>People already use this stop. The owner says yes to a move first</p> : null}
             {allowed ? <Btn icon={<Link2 size={18} aria-hidden="true" />} disabled={Boolean(busy)} onClick={() => setPicking("same")}>Same as another stop</Btn> : null}
           </section>
           {s.ours.length ? <section className="pm-panel pr-card" aria-labelledby="bus-ours"><h2 id="bus-ours">Already on our map</h2><ul className="pr-said">{s.ours.map((o) => <li key={o.id}><span className="pr-stand"><PlaceIcon name={o.usable ? STAND.icon : "round-pushpin"} colour={STAND.colour} /><span className="pm-itemtext"><strong>{o.name}</strong><small>{[o.address, farLine(o.metres)].filter(Boolean).join(" · ")}</small></span>{o.usable && allowed ? <Btn busy={busy === o.id} disabled={Boolean(busy)} onClick={() => void send(o.id, { place: o.id }, `${s.name} saved`)}>Use this one</Btn> : null}</span></li>)}</ul></section> : null}
