@@ -23,7 +23,7 @@ APP FRAME — THE SAME IN EVERY FILE:
 - Every picture spot is a plain light-grey #e7ecea rounded box with a centred outline icon, never a photo. No people, no faces, no hands, no car photos and no other logos anywhere. The only mark is the Roam Driver flowing "R" road ribbon.
 - Shared status look: every chip is fully rounded with an icon and words. Emerald/mint = done or active; warm amber = waiting; soft red = needs a look or error. Colour never carries the meaning alone.
 
-Sample driver for every file: Andre Campbell, Island Movers; 2019 Toyota Roomy, Silver, plate 5179KZ, 200,412 km. Today is Friday 18 December 2026. This work week is Monday 14 to Sunday 20 December 2026. Phone +1 876 555 0142; email andre.campbell@gmail.com. Money always uses J$, with thousands separators and two decimals. Dates are plain: "Friday 18 December 2026".
+Sample driver for every file: Andre Campbell, Island Movers; 2019 Toyota Roomy, Silver, plate 5138KT, 200,412 km. Today is Friday 18 December 2026. This work week is Monday 14 to Sunday 20 December 2026. Phone +1 876 555 0142; email andre.campbell@gmail.com. Money always uses J$, with thousands separators and two decimals. Dates are plain: "Friday 18 December 2026".
 
 
 BRAND IDENTITY:
@@ -99,13 +99,13 @@ DESIGN PRINCIPLES (only what changes the drawing):
 SCREEN 1: MY VEHICLE — VEHICLE STATUS PANEL
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
 - Glass app frame; bottom bar Profile selected. Title "My Vehicle" 28px ExtraBold; mint chip "Assigned" with check icon at right.
-- Vehicle status panel, 16px corners, 20px padding: wide light-grey rounded vehicle box with a large car outline icon (never a car photo); "Toyota Roomy 2019" 24px ExtraBold; plate chip "5179KZ"; two read-out cells "Colour — Silver" and "Odometer — 200,412 km". A thin mint light rail under the panel; no fake fuel/speed gauges.
+- Vehicle status panel, 16px corners, 20px padding: wide light-grey rounded vehicle box with a large car outline icon (never a car photo); "Toyota Roomy 2019" 24px ExtraBold; plate chip "5138KT"; two read-out cells "Colour — Silver" and "Odometer — 200,412 km". A thin mint light rail under the panel; no fake fuel/speed gauges.
 - Secondary outlined button "My car kit" 52px with toolbox outline icon and chevron-right. No hand-over card in this normal loaded state. (When a hand-over is due, saved, waiting or sent, reuse the offline hand-over card between the status panel and My car kit.)
 - Secondary text action "Report a car problem" 48px with alert-triangle icon (goes to section 06). No subtitle, no helper sentence, no delete/edit/photo upload.
 
 SCREEN 2: VEHICLE HANDOVER — ODOMETER SENSOR
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
-- Full-screen glass form shell: 48×48px Back at left; title "Vehicle Handover" 24px ExtraBold; "Step 1 of 3"; car chip "Toyota Roomy 2019 · 5179KZ".
+- Full-screen glass form shell: 48×48px Back at left; title "Vehicle Handover" 24px ExtraBold; "Step 1 of 3"; car chip "Toyota Roomy 2019 · 5138KT".
 - Large light-grey photo box with odometer outline icon and label "Odometer photo" 17px SemiBold. Glass read-out cell "Kilometres — From photo" with small gauge icon and a small (i) icon. A faint arc track sits around the photo box; while the reader runs it fills with a mint sweep and the label becomes "Reading odometer…".
 - Sticky bottom: primary "Take odometer photo" 52px with camera icon; quiet destructive "Cancel this hand-over" 48px. After capture the same screen shows the photo placeholder, the arc completes and the primary becomes "Next". No separate reading screen, no helper sentence, no number box.
 
@@ -113,13 +113,13 @@ END OF FIRST PASTE
 
 SCREEN 3: VEHICLE HANDOVER — CHECK THE READING
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
-- Full-screen glass form shell: 48×48px Back; title "Check the reading" 24px ExtraBold; "Step 2 of 3"; car chip "Toyota Roomy 2019 · 5179KZ".
+- Full-screen glass form shell: 48×48px Back; title "Check the reading" 24px ExtraBold; "Step 2 of 3"; car chip "Toyota Roomy 2019 · 5138KT".
 - Photo read-out card: light-grey odometer thumbnail with gauge icon, small mint chip "Photo looks right"; big glass odometer read-out: label "Odometer reading", "200,412 km" 36px ExtraBold in mint, small chip "From photo".
 - Short label "Is this right?" 20px Bold; no sentence. Sticky bottom: primary "Yes, that's right" 52px; secondary outlined "No, it's wrong" 52px above; quiet text button "Retake photo" 48px.
 
 SCREEN 4: VEHICLE HANDOVER — MANUAL ODOMETER PANEL
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
-- Full-screen glass form shell: Back; title "Enter the odometer" 24px ExtraBold; "Step 2 of 3"; car chip "Toyota Roomy 2019 · 5179KZ".
+- Full-screen glass form shell: Back; title "Enter the odometer" 24px ExtraBold; "Step 2 of 3"; car chip "Toyota Roomy 2019 · 5138KT".
 - Small glass photo read-out: light-grey odometer thumb, "Photo saved", small "Retake" 44px. Fields: "Odometer (km)" 52px numeric filled "200,412"; "Why is this different?" 52px text filled "Photo was blurry." Small (i) icon beside the odometer label. No helper sentences.
 - Sticky bottom: primary "Next" 52px; secondary outlined "Let my fleet read it from the photo" 52px above; quiet text "Retake photo" 48px. Inline short error "Enter the odometer." under the field if blank/invalid; keep typed values.
 

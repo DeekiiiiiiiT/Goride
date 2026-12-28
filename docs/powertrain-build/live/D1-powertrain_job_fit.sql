@@ -1455,14 +1455,14 @@ BEGIN
      OR (fits_fuels IS NOT NULL AND cardinality(fits_fuels) = 0);
   IF v_bad > 0 THEN RAISE EXCEPTION 'Stopped, nothing saved: empty_fits_arrays on % rows', v_bad; END IF;
 
-  -- 5: the two Fleet cars' own linked models (5179KZ Roomy, 1505LM Honda Fit).
+  -- 5: the two Fleet cars' own linked models (5138KT Roomy, 1482PA Honda Fit).
   -- By link, not by name: Dominion has 5 Roomy and 11 Honda Fit models (7 Fit are petrol).
   SELECT nullif(v.vehicle_catalog_id, '')::uuid INTO v_roomy
-  FROM fleet.vehicles v WHERE v.id = '5179KZ';
-  IF v_roomy IS NULL THEN RAISE EXCEPTION 'Stopped, nothing saved: roomy_lookup on 5179KZ not linked'; END IF;
+  FROM fleet.vehicles v WHERE v.id = '5138KT';
+  IF v_roomy IS NULL THEN RAISE EXCEPTION 'Stopped, nothing saved: roomy_lookup on 5138KT not linked'; END IF;
   SELECT nullif(v.vehicle_catalog_id, '')::uuid INTO v_fit
-  FROM fleet.vehicles v WHERE v.id = '1505LM';
-  IF v_fit IS NULL THEN RAISE EXCEPTION 'Stopped, nothing saved: fit_lookup on 1505LM not linked'; END IF;
+  FROM fleet.vehicles v WHERE v.id = '1482PA';
+  IF v_fit IS NULL THEN RAISE EXCEPTION 'Stopped, nothing saved: fit_lookup on 1482PA not linked'; END IF;
   SELECT count(*) INTO v_bad
   FROM public.vehicle_catalog
   WHERE id = v_roomy

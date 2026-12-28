@@ -50,7 +50,7 @@ BRAND IDENTITY:
 - No gradients, glassmorphism or 3D. No AI badges, no confidence percentages.
 - Typography: Inter. Plates, odometer readings, km, prices and counts use a mono font with tabular numerals.
 - Jamaica context:
-  - fleet cars: "Honda Fit 2018 · 1505LM" (no odometer reading yet), "Toyota Roomy 2019 · 5179KZ" (195,192 km, overdue)
+  - fleet cars: "Honda Fit 2018 · 1482PA" (no odometer reading yet), "Toyota Roomy 2019 · 5138KT" (195,192 km, overdue)
   - service providers: "Whole-Heated Car Service LTD", "Kingston Auto Care"
 
 DESIGN PRINCIPLES:
@@ -78,7 +78,7 @@ SCREEN 1: OVERVIEW TAB (WAS "BY VEHICLE")
 - Tab switcher (pill style, slate background): "Overview" (active, white pill with a car icon) | "Service history" (clock icon) | "Find parts" (box icon)
 - Vehicle table (white card), columns:
   - Vehicle: "Toyota Roomy (2019)" in bold, a link
-  - Plate: mono "5179KZ"
+  - Plate: mono "5138KT"
   - Odometer: mono "195,192 km", with a small grey line under it "2 h ago · fuel"
   - Status: red pill "Overdue · Oil & filter"
   - Next due: "Oil & filter — overdue 67,192 km" in red; grey second line "and 1 more overdue"
@@ -86,7 +86,7 @@ SCREEN 1: OVERVIEW TAB (WAS "BY VEHICLE")
   - Last service: "6 Jan 2026 · 123,000 km"
   - Actions: "Log service" (outline) and a "⋯" menu with "Log odometer" and "Odometer history"
 - Row 2:
-  - Vehicle "Honda Fit (2018)", Plate "1505LM"
+  - Vehicle "Honda Fit (2018)", Plate "1482PA"
   - Odometer: "—" with grey line "No reading yet"
   - Status: slate pill "Odometer needed"
   - Next due: grey "Log an odometer reading to see km-based items"
@@ -98,7 +98,7 @@ SCREEN 1: OVERVIEW TAB (WAS "BY VEHICLE")
 
 SCREEN 2: DUE ITEMS FOR ONE CAR (RIGHT DRAWER)
 - Opens from the due-items pill or a row click
-- Header: "Toyota Roomy 2019 · 5179KZ", mono "195,192 km · 31 Oct 2026 · fuel"
+- Header: "Toyota Roomy 2019 · 5138KT", mono "195,192 km · 31 Oct 2026 · fuel"
 - Small grey line: "Checked by the nightly check at 02:00 today"
 - List of every part of the car, grouped by status with a heading for each group:
   - "Overdue (2)":
@@ -115,14 +115,14 @@ SCREEN 3: LOG SERVICE — STEP 0, WHICH CAR?
 - Dialog title: "Log service"
 - Sub-line: "Which car was serviced?"
 - Two large cards, each with a car icon, name, mono plate and odometer:
-  - "Toyota Roomy 2019" / "5179KZ" / "195,192 km · 2 h ago" with a red "2 overdue" pill
-  - "Honda Fit 2018" / "1505LM" / "No reading yet" with a slate "Odometer needed" pill
+  - "Toyota Roomy 2019" / "5138KT" / "195,192 km · 2 h ago" with a red "2 overdue" pill
+  - "Honda Fit 2018" / "1482PA" / "No reading yet" with a slate "Odometer needed" pill
 - A search input above them: "Search plate, make or model"
 - Footer: "Cancel" (left) | "Continue" (black, disabled until a car is picked)
 
 SCREEN 4: LOG SERVICE — STEP 1, WHEN AND AT WHAT MILEAGE?
 - Dialog title: "Log service"
-- Car header strip on this step and on every later step: car icon, "Toyota Roomy 2019 · 5179KZ", and on the right mono "Current 195,192 km · 31 Oct · fuel"
+- Car header strip on this step and on every later step: car icon, "Toyota Roomy 2019 · 5138KT", and on the right mono "Current 195,192 km · 31 Oct · fuel"
 - A thin step bar under the header: "1 Date & mileage" (active) · "2 Work done" · "3 Details" · "4 Review"
 - Title: "When and at what mileage?"
 - Sub-line: "We use this to work out when each part is due next."
@@ -194,15 +194,15 @@ SCREEN 7: LOG SERVICE — STEP 4, REVIEW AND SAVE
 SCREEN 8: LOG ODOMETER (SMALL DIALOG)
 - Opens from the row action "Log odometer"
 - Title: "Log odometer"
-- Car strip: "Honda Fit 2018 · 1505LM · No reading yet"
+- Car strip: "Honda Fit 2018 · 1482PA · No reading yet"
 - Fields: "Date and time" (now), "Odometer (km)" required, mono input, "Photo of dashboard (optional)" drop zone
 - Helper: "This is the car's first reading. Km-based service items will appear after you save."
 - Footer: "Cancel" | black "Save reading"
-- Toast after save: "Reading saved · 1505LM now 84,210 km"
+- Toast after save: "Reading saved · 1482PA now 84,210 km"
 
 SCREEN 9: ODOMETER HISTORY (RIGHT DRAWER)
 - Opens from "⋯ → Odometer history"
-- Header: "Toyota Roomy 2019 · 5179KZ"
+- Header: "Toyota Roomy 2019 · 5138KT"
 - Top card: "Current odometer 195,192 km" with grey "Latest trusted reading · 31 Oct 2026 · fuel"
 - Filter chips: "All 587" | "Check reading 89" (amber) | "Fuel" | "Check-in" | "Service" | "Manual"
 - Table, newest first: Date · Reading (mono) · Source tag · Label
@@ -217,7 +217,7 @@ SCREEN 10: SERVICE HISTORY TAB (WAS "SERVICE LEDGER")
 - Sub-line in the card: "Every service that was done, one line per part."
 - Filter bar: "Vehicle" select (All cars), "Part" select (All parts), date range "Last 12 months", search "Search provider or note", and an outline "Export CSV" button on the right
 - Table columns: Date · Vehicle (with mono plate) · Part · Action · Odometer (mono) · Provider · Cost (mono J$) · Invoice (paper icon link)
-  - "6 Jan 2026 · Toyota Roomy 5179KZ · Engine oil · Replaced · 123,000 km · Whole-Heated Car Service LTD · J$ 16,800 · 📄"
+  - "6 Jan 2026 · Toyota Roomy 5138KT · Engine oil · Replaced · 123,000 km · Whole-Heated Car Service LTD · J$ 16,800 · 📄"
 - Only completed work is listed here; nothing "still due" appears on this tab
 - Footer: "Showing 1–1 of 1"
 
@@ -272,7 +272,7 @@ INTERACTIONS:
 - Package and quick-job cards show what is due for this car right now
 - Review shows date and odometer read-only; "Edit" goes back to Step 1 and keeps every line
 - "Log service" on Review saves once; the button locks with a spinner until the server answers; a retry after an error never logs twice
-- After saving, a toast "Service logged · 5179KZ"; the Overview row updates its status, next due and last service without a page reload
+- After saving, a toast "Service logged · 5138KT"; the Overview row updates its status, next due and last service without a page reload
 - "Log odometer" saves a reading; a car showing "Odometer needed" switches to its real status straight away
 - In Odometer history, "It's correct" clears the label; "Void" asks for a reason, then removes the reading from use
 - The Overview tab sorts most urgent first; clicking a column header re-sorts

@@ -24,7 +24,7 @@ describe('mergeDoneCashHistory', () => {
         {
           id: 'tx-1',
           driverId: 'd1',
-          driverName: 'Kenny',
+          driverName: 'Keron',
           amount: 10000,
           status: 'Completed',
           date: '2026-08-08',

@@ -61,7 +61,7 @@ BRAND IDENTITY:
   - Labels 15px medium above every input; helper text 13px muted under it.
 - Money always shows "J$", never "$". Tables and cards show no decimals (J$6,848). Inside a side panel's money lines and the statement card, 2 decimals (J$6,848.00). Price per litre always "J$214 / L". Litres "32.0 L". Odometer "128,440 km".
 - Dates and times in plain words: "Sun 6 Dec · 4:20 PM". Never "2026-12-06", never "07/12/2026", never ids up front (a short id appears only inside a side panel, small and muted, with a "Copy" button).
-- Car plates sit in a small rounded plate box (white, 1px #cbd5e1 border, 13px bold text), e.g. "5404LK", followed by the car in plain words "Toyota C-HR 2019" where there is room.
+- Car plates sit in a small rounded plate box (white, 1px #cbd5e1 border, 13px bold text), e.g. "5462LB", followed by the car in plain words "Toyota C-HR 2019" where there is room.
 - Drivers show a 32px round avatar with initials on a soft tint, then the name. Never a driver id.
 - Table headings are sentence case ("Paid by"), never ALL CAPS.
 - Buttons always look like buttons, never underlined text links and never icon-only:
@@ -83,19 +83,19 @@ BRAND IDENTITY:
   - Toast: a small dark rounded card bottom-right with a green tick and one sentence.
 - Sample data (use exactly):
   - Today is Thu 10 Dec 2026. The fleet: "Deeki T Fleet", 3 cars, 3 drivers.
-  - Cars and drivers: 5404LK Toyota C-HR 2019 (Andre Clarke) · PK1234 Toyota Axio 2016 (Shanice Brown) · 9182HW Nissan Note 2017 (Marlon Reid).
+  - Cars and drivers: 5462LB Toyota C-HR 2019 (Andre Clarke) · PK1234 Toyota Axio 2016 (Shanice Brown) · 9182HW Nissan Note 2017 (Marlon Reid).
   - Fill-ups, week Mon 30 Nov – Sun 6 Dec 2026 (newest first):
-    1. Sun 6 Dec · 4:20 PM · Andre Clarke · 5404LK · Total, Half Way Tree · 32.0 L · J$214 / L · J$6,848 · Gas card · Full tank · 128,440 km · All clear
+    1. Sun 6 Dec · 4:20 PM · Andre Clarke · 5462LB · Total, Half Way Tree · 32.0 L · J$214 / L · J$6,848 · Gas card · Full tank · 128,440 km · All clear
     2. Sat 5 Dec · 10:05 AM · Marlon Reid · 9182HW · Rubis, Constant Spring Road · 14.0 L · J$212 / L · J$2,968 · Driver's cash · Top-up · 96,210 km · All clear
     3. Fri 4 Dec · 6:40 PM · Shanice Brown · PK1234 · Texaco, Spanish Town Road · 28.5 L · J$210 / L · J$5,985 · Gas card · Full tank · 151,902 km · Needs a look ("Odometer is lower than the last fill (152,040 km)")
-    4. Thu 3 Dec · 8:15 AM · Andre Clarke · 5404LK · FESCO, Portmore · 9.4 L · J$213 / L · J$2,002 · Driver's cash · Top-up · 128,120 km · Being watched
+    4. Thu 3 Dec · 8:15 AM · Andre Clarke · 5462LB · FESCO, Portmore · 9.4 L · J$213 / L · J$2,002 · Driver's cash · Top-up · 128,120 km · Being watched
     5. Wed 2 Dec · 1:30 PM · Marlon Reid · 9182HW · Total, Half Way Tree · 30.2 L · J$211 / L · J$6,372 · Company paid · Full tank · 95,890 km · All clear
     6. Tue 1 Dec · 7:50 PM · Shanice Brown · PK1234 · Rubis, Mandela Highway · 11.0 L · J$212 / L · J$2,332 · Gas card · Top-up · 151,610 km · All clear
     - Week totals: 6 fill-ups (3 full tanks, 3 top-ups) · J$26,507 spent · 125.1 L · average J$212 / L · 1 needs a look.
     - Paid by: Gas card J$15,165 · Driver's cash J$4,970 · Company paid J$6,372.
   - Fuel expenses, same week:
     1. Sat 5 Dec · Marlon Reid · 9182HW · Rubis, Constant Spring Road · Driver paid, pay back · J$2,968 · Approved
-    2. Thu 3 Dec · Andre Clarke · 5404LK · FESCO, Portmore · Driver paid, pay back · J$2,002 · Approved
+    2. Thu 3 Dec · Andre Clarke · 5462LB · FESCO, Portmore · Driver paid, pay back · J$2,002 · Approved
     3. Mon 30 Nov · Shanice Brown · PK1234 · Petcom, Washington Boulevard · Driver paid, pay back · J$1,500 · Rejected ("Receipt can't be read")
     - Totals: Approved J$4,970 · Rejected J$1,500 · Waiting J$0 · Fill-ups J$26,507 · Fill-ups minus approved J$21,537 · 3 lines.
   - Statement, same week (matches the Trips tab: 142 trips, J$158,400 money in, J$41,900 cash):

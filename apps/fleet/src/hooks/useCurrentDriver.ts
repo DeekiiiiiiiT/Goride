@@ -37,7 +37,7 @@ export function useCurrentDriver() {
                         return dName === userName;
                     });
 
-                    // B. Partial Name Match (Fallback) - "Kenny" matches "Kenny Smith"
+                    // B. Partial Name Match (Fallback) - "Keron" matches "Keron Smith"
                     if (!match) {
                         match = drivers.find((d: any) => {
                             const dName = (d.driverName || d.name || '').trim().toLowerCase();

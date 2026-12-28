@@ -1,6 +1,6 @@
 -- The vehicle-picture worker/fill calls went straight to fleet-core, whose gateway requires a
 -- login token (verify_jwt), so on production every call was refused with 401
--- UNAUTHORIZED_NO_AUTH_HEADER and queued pictures were never made (17 Nov, C-HR 5404LK).
+-- UNAUTHORIZED_NO_AUTH_HEADER and queued pictures were never made (17 Nov, C-HR 5462LB).
 -- Route them through fleet-picture-cron (verify_jwt = false; checks the fleet cron secret and
 -- forwards to fleet-core with the service-role key), same pattern as fleet-toll-cron.
 

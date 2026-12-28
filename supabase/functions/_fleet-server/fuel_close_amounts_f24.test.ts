@@ -10,12 +10,12 @@ import {
 } from "./fuel_close_amounts.ts";
 
 const lines = [
-  // Kenny, current: trips + pickups + personal (J$5,648.20 driver, as in the Stitch sample shape)
-  { driver_id: "kenny", driver_amount_minor: 400000, company_amount_minor: 1600000, reversed_at: null },
-  { driver_id: "kenny", driver_amount_minor: 124820, company_amount_minor: 124820, reversed_at: null },
-  { driver_id: "kenny", driver_amount_minor: 40000, company_amount_minor: 0, reversed_at: null },
-  // Kenny, reversed by a reopen: never counts.
-  { driver_id: "kenny", driver_amount_minor: 999900, company_amount_minor: 1, reversed_at: "2026-11-24T10:00:00Z" },
+  // Keron, current: trips + pickups + personal (J$5,648.20 driver, as in the Stitch sample shape)
+  { driver_id: "keron", driver_amount_minor: 400000, company_amount_minor: 1600000, reversed_at: null },
+  { driver_id: "keron", driver_amount_minor: 124820, company_amount_minor: 124820, reversed_at: null },
+  { driver_id: "keron", driver_amount_minor: 40000, company_amount_minor: 0, reversed_at: null },
+  // Keron, reversed by a reopen: never counts.
+  { driver_id: "keron", driver_amount_minor: 999900, company_amount_minor: 1, reversed_at: "2026-11-24T10:00:00Z" },
   // Another driver.
   { driver_id: "other", driver_amount_minor: 1000, company_amount_minor: 4000, reversed_at: null },
 ];
@@ -31,7 +31,7 @@ const period: FuelCloseAmounts = {
 };
 
 Deno.test("F-24: statement = sum of the driver's current lines; reversed lines ignored", () => {
-  const a = amountsFromFuelLines(lines, "kenny");
+  const a = amountsFromFuelLines(lines, "keron");
   assertEquals(a.source, "fuel_week_lines");
   assertEquals(Math.round(a.driverShare * 100), 564820);
   assertEquals(Math.round(a.companyShare * 100), 1724820);
@@ -47,7 +47,7 @@ Deno.test("F-24: a driver with no line in a v3 week gets J$0, not an old-source 
 
 Deno.test("F-24: lines win over override, consumption strip, KV report, rebuild and period", () => {
   const picked = pickFuelCloseAmounts({
-    fromLines: amountsFromFuelLines(lines, "kenny"),
+    fromLines: amountsFromFuelLines(lines, "keron"),
     override: { driverShare: 123, companyShare: 456 },
     fromConsumption: { ...kv, source: "consumption_strip" },
     fromKv: kv,

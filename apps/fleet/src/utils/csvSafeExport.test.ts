@@ -19,8 +19,8 @@ describe("csvSafeExport (S1-12)", () => {
   });
 
   it("builds a full row with quoted driver id", () => {
-    const row = csvRow(["id,with,comma", "=cmd", "Kenny"]);
-    expect(row).toBe(`"id,with,comma","'=cmd","Kenny"`);
+    const row = csvRow(["id,with,comma", "=cmd", "Keron"]);
+    expect(row).toBe(`"id,with,comma","'=cmd","Keron"`);
   });
 
   it("exposes UTF-8 BOM for Excel", () => {

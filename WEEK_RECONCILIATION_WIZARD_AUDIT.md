@@ -5,7 +5,7 @@ Open items only. Earlier revisions are in git history.
 
 ## Status
 
-- **Kenny is paid**: Oct 12 period `settled`, $17,183.53 paid.
+- **Keron is paid**: Oct 12 period `settled`, $17,183.53 paid.
 - **R19-01 is fixed and live.** That was the Close blocker no step showed.
   - Blocker columns were added to the live table.
   - fleet-core and the Cloud Run calculator (`goride-recon`) are deployed.
@@ -46,13 +46,13 @@ Nothing has recalculated since the deploy. In Week Reconciliation, on Oct 12–1
    - If it lists a blocker, it now says what it is and where to fix it.
    - If the list is empty, press **Close**.
 3. Pressing Close runs the **P&L tie** for the first time. If the sealed statements don't match the recalculation, Close stops with `SETTLEMENT_PNL_MISMATCH` and the amount.
-   - Kenny's earnings were sealed 2026-10-21 but recalculated 2026-10-23, so a mismatch is possible.
+   - Keron's earnings were sealed 2026-10-21 but recalculated 2026-10-23, so a mismatch is possible.
    - Fix it by resealing through Refresh, not with an override.
 
 **Done when:**
 - The workflow reaches `succeeded`.
 - `recon.week_runs` for Oct 12 / rideshare = `closed`.
-- Kenny's period has `closed_at`.
+- Keron's period has `closed_at`.
 
 ## R20-03 · Close-time P&L tie vs the 120 s Cloud Run limit · Medium
 

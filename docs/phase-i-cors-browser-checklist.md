@@ -22,7 +22,7 @@ Maintenance-mode drill is already done across all six slugs — do **not** re-ru
 | `fleet-ops` | Maintenance summary, logs, expense hub | Fleet | As used today | **PASS** 2026-09-17 — Maintenance hub loads 2 vehicles; OPTIONS 204; `GET /maintenance-fleet-summary` 200; zero CORS |
 | `fleet-claims` | Claims list / detail | Fleet Data Center → Export → Finance (Admin login not required for slug proof) | As used today | **PASS** 2026-09-17 — Export shows **215 rec** = API array length 215; OPTIONS 204; `GET /claims` 200; zero CORS |
 | `fleet-pay` | Settlement desk, periods, statements | Fleet Driver Settlements | As used today | **PASS** 2026-09-17 — Cash desk **showing 2 of 2**; OPTIONS 204; `GET /settlements/queue` 200; zero CORS |
-| `fleet-core` | Drivers / trips / ledger (residual) | Fleet | As used on residual lists | **PASS** 2026-09-17 — Drivers list (Kenny Gregory Rattray); OPTIONS 204; `GET /drivers` 200; zero CORS |
+| `fleet-core` | Drivers / trips / ledger (residual) | Fleet | As used on residual lists | **PASS** 2026-09-17 — Drivers list (Keron Gabriel Rowland); OPTIONS 204; `GET /drivers` 200; zero CORS |
 
 **Eng note (2026-09-17):** anonymous OPTIONS → 204 with `X-Roam-Product-Line` accepted on all six production slugs. Authenticated UI totals still require your logged-in session above.
 

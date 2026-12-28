@@ -6,7 +6,7 @@
  *   bonus balance = last balance check + bonuses − fees InDrive took from the bonus
  * A driver with no balance check counts from 52 weeks back (the old window).
  * Never sums raw ledger rows here — the old version read week rows org-wide and was cut at
- * 1,000 rows, which dropped top-ups (Kenny showed −4,367.46 instead of −1,567.46).
+ * 1,000 rows, which dropped top-ups (Keron showed −4,367.46 instead of −1,567.46).
  *
  * Balance checks: what the driver's InDrive app showed at the end of a day. From then on the
  * wallet counts forward from that check only.

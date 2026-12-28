@@ -38,7 +38,7 @@ BRAND IDENTITY:
 - Never on any screen: chassis codes (M900A), engine codes (1KR-FE), "Reference number", "OEM", "tier", "fitment", "cross-reference", "interchange", "schematics", "dispatch", "match engine", "confidence", percentages, position tags in capitals, prices, J$, shops, stock, odometer, "last replaced", AI sparkles.
 - When two versions of a car need different parts, say the difference in plain words only: "2WD" / "4WD", "Before the 2020 update" / "From the 2020 update", "1.0 petrol" / "1.5 petrol".
 - Jamaica sample data (real, from Roam's database):
-  - **Fleet cars:** "Toyota Roomy · 2019 · 5179KZ" is the real main sample. The other two cards in Screen 1 are layout placeholders only ("Toyota Tank · 2018 · PLATE", "Suzuki Swift · 2019 · PLATE").
+  - **Fleet cars:** "Toyota Roomy · 2019 · 5138KT" is the real main sample. The other two cards in Screen 1 are layout placeholders only ("Toyota Tank · 2018 · PLATE", "Suzuki Swift · 2019 · PLATE").
   - **Roomy brakes on file (all Verified, all genuine Toyota):**
     - Front brake pads — give the store **04465-B1190**. Other numbers stores may use: Daihatsu 04465-B1320, NiBK PN5562, SB BP25562, Brembo P 16 013, Akebono AN-754WK.
     - Front brake disc — 43512-B1081
@@ -79,7 +79,7 @@ DESIGN PRINCIPLES:
 
 SCREEN 1: WHICH CAR IS IT FOR?
 - Large title "Which car is it for?" and a muted line "Pick one of your cars, or any other car."
-- "Your cars" — a row of large car cards (3 across): maker logo in a soft circle, model "Toyota Roomy" big, year "2019" under it, the plate "5179KZ" in a small rounded plate-style chip. Whole card is a button. Sample cards: Roomy 2019 · 5179KZ, plus two placeholder cards (Tank 2018, Swift 2019).
+- "Your cars" — a row of large car cards (3 across): maker logo in a soft circle, model "Toyota Roomy" big, year "2019" under it, the plate "5138KT" in a small rounded plate-style chip. Whole card is a button. Sample cards: Roomy 2019 · 5138KT, plus two placeholder cards (Tank 2018, Swift 2019).
 - "Another car" — a wide card with a search box "Type a make or model — e.g. Toyota Roomy" and a row of 8 maker logos to tap (Toyota, Honda, Nissan, Suzuki, Mazda, Mitsubishi, Daihatsu, Subaru) plus a secondary button "All makers".
 - Right column (desktop): "Your requests" card — a short list of parts you asked Roam to find, each with a soft status pill ("We're looking", "Added").
 
@@ -102,7 +102,7 @@ SCREEN 3: WHICH ROOMY IS YOURS? (ONLY WHEN IT MATTERS)
 
 
 SCREEN 4: WHAT DO YOU NEED? (CAR HOME)
-- Car header card across the top: Toyota logo in a soft circle, "Toyota Roomy" in 28px, "2019 · 2WD" muted, the plate chip "5179KZ", and a secondary button "Change car" on the right.
+- Car header card across the top: Toyota logo in a soft circle, "Toyota Roomy" in 28px, "2019 · 2WD" muted, the plate chip "5138KT", and a secondary button "Change car" on the right.
 - A big search box: "What part do you need? — e.g. brake pads, oil filter, wiper".
 - "Popular" — a row of 6 quick chips with small icons: Brake pads, Oil filter, Wiper blades, Engine oil, Brake fluid, Spark plugs.
 - "By area" — a grid of large picture tiles (3 across): Brakes, Engine & oil, Filters, Fluids, Suspension & steering, Lights & wipers, Battery & electrical, Cooling. Each tile: illustration, area name, and a muted line like "12 parts on file".
@@ -110,7 +110,7 @@ SCREEN 4: WHAT DO YOU NEED? (CAR HOME)
 
 
 SCREEN 5: BRAKES FOR YOUR ROOMY
-- Header: back arrow, the brakes illustration, title "Brakes", muted "Toyota Roomy 2019 · 5179KZ".
+- Header: back arrow, the brakes illustration, title "Brakes", muted "Toyota Roomy 2019 · 5138KT".
 - A tiny top-down car drawing on the right of the header with the four wheels outlined.
 - Three soft section cards: "Front wheels", "Rear wheels", "Whole car".
 - Each section lists part types as large rows: part illustration on the left, plain name, a one-line plain helper in muted text, and on the right either a green "Verified" pill or a grey "Not on file yet" pill, then a chevron. Whole row is a button.
@@ -121,7 +121,7 @@ SCREEN 5: BRAKES FOR YOUR ROOMY
 
 
 SCREEN 6: FRONT BRAKE PADS — THE ANSWER
-- Header: back arrow, "Front brake pads", muted "for your Toyota Roomy 2019 · 5179KZ".
+- Header: back arrow, "Front brake pads", muted "for your Toyota Roomy 2019 · 5138KT".
 - One big part card:
   - Left: brake pad illustration in a soft square, and under it the tiny car drawing with both front wheels highlighted ("Both front wheels").
   - Title "Front brake pads" (20px) with the green "Verified" pill and a muted line "Genuine Toyota part · set of 4 pads".
@@ -171,7 +171,7 @@ SCREEN 11: SEARCH RESULTS
 
 
 SCREEN 12: YOUR REQUESTS
-- A clean list (full width): part illustration, part name, car ("Toyota Roomy 2019 · 5179KZ"), date asked, and a status pill: "We're looking" (amber), "Added" (green, with a primary button "See the part"), "We couldn't find it" (grey, with a muted reason in one line).
+- A clean list (full width): part illustration, part name, car ("Toyota Roomy 2019 · 5138KT"), date asked, and a status pill: "We're looking" (amber), "Added" (green, with a primary button "See the part"), "We couldn't find it" (grey, with a muted reason in one line).
 - Empty state: illustration, "No requests yet", muted "When you ask us to find a part, it shows here."
 
 

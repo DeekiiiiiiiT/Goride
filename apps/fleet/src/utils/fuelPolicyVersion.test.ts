@@ -215,19 +215,19 @@ describe('fuelPolicyVersion', () => {
           effectiveFrom: '2026-01-12',
           effectiveUntil: '2026-03-30',
           rules: [baseRule(50)],
-          driverIds: ['kenny'],
+          driverIds: ['keron'],
           createdAt: '2026-01-01',
         },
       ],
     };
-    const hit = resolveDriverVersionForWeek([def, custom], 'kenny', '2026-02-02');
+    const hit = resolveDriverVersionForWeek([def, custom], 'keron', '2026-02-02');
     expect(hit?.scenario.id).toBe('c');
     expect(hit?.version.id).toBe('vc');
 
     const fallback = resolveDriverVersionForWeek([def, custom], 'other', '2026-02-02');
     expect(fallback?.scenario.id).toBe('def');
 
-    const membership = pickScenarioForDriverMembership([def, custom], 'kenny', '2026-02-02');
+    const membership = pickScenarioForDriverMembership([def, custom], 'keron', '2026-02-02');
     expect(membership?.rules[0].deadheadCoverage).toBe(50);
   });
 
@@ -349,7 +349,7 @@ describe('closed week end date', () => {
   const window = {
     effectiveFrom: '2026-04-06',
     rules: [baseRule(80)],
-    driverIds: ['kenny'],
+    driverIds: ['keron'],
   };
 
   it('allows an end date after the last closed week', () => {

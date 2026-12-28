@@ -18,7 +18,7 @@ import {
   withFixAgeFromCapture,
 } from "./fuel_offline_fill.ts";
 
-// Made-up ids; shapes follow a real 5179KZ cash fill.
+// Made-up ids; shapes follow a real 5138KT cash fill.
 const CAPTURE = "0b8f6d2a-3c41-4e7a-9a11-5d2c7e9f0a01";
 const OTHER = "6f1e2d3c-4b5a-4c6d-8e7f-0a1b2c3d4e5f";
 
@@ -214,7 +214,7 @@ Deno.test("S9: refused phone fill becomes one review row with the reason and pay
     id: "zz-fe-1",
     date: "2026-11-19",
     driverId: "zz-driver-1",
-    vehicleId: "5179KZ",
+    vehicleId: "5138KT",
     liters: 23.69,
     odometer: 199231,
     metadata: { captureId: CAPTURE, odometerProofUrl: "https://example.test/odo.jpg" },
@@ -231,7 +231,7 @@ Deno.test("S9: refused phone fill becomes one review row with the reason and pay
   assertEquals(out.status, "Pending");
   assertEquals(out.amount, 0);
   assertEquals(out.odometer, 199231);
-  assertEquals(out.vehicleId, "5179KZ");
+  assertEquals(out.vehicleId, "5138KT");
   assertEquals(m.photoReadStatus, "needs_look");
   assertEquals(m.refusedCode, "DUPLICATE_GAS_CARD_ANCHOR");
   assertEquals(m.refusedPayload, payload);
@@ -267,11 +267,11 @@ Deno.test("S10: a new photo alone goes back to the reader", () => {
 
 Deno.test("FO-12: card on the car first, then on the driver, only active", () => {
   const cards = [
-    { id: "card-old", status: "Retired", assignedVehicleId: "5179KZ" },
+    { id: "card-old", status: "Retired", assignedVehicleId: "5138KT" },
     { id: "card-driver", status: "Active", assignedDriverId: "zz-driver-1" },
-    { id: "card-car", status: "Active", assignedVehicleId: "5179KZ" },
+    { id: "card-car", status: "Active", assignedVehicleId: "5138KT" },
   ];
-  assertEquals(pickActiveCardForFill(cards, "5179KZ", ["zz-driver-1"])?.id, "card-car");
+  assertEquals(pickActiveCardForFill(cards, "5138KT", ["zz-driver-1"])?.id, "card-car");
   assertEquals(pickActiveCardForFill(cards, "OTHER", ["zz-driver-1"])?.id, "card-driver");
   assertEquals(pickActiveCardForFill(cards, "OTHER", ["nobody"]), null);
 });

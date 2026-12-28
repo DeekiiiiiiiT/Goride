@@ -22,7 +22,7 @@ const v3 = priceFuelWeekV3({
 
 function weekFor(meta: Record<string, unknown>) {
   const report = {
-    id: 'r1', weekStart: '2026-11-16', weekEnd: '2026-11-22', vehicleId: 'v1', driverId: 'kenny',
+    id: 'r1', weekStart: '2026-11-16', weekEnd: '2026-11-22', vehicleId: 'v1', driverId: 'keron',
     totalGasCardCost: 24_500, totalTripDistance: 1_320, rideShareCost: 23_621.4, companyMiscDistance: 0,
     companyUsageCost: 0, personalDistance: 0, personalUsageCost: 0, deadheadDistance: 150, deadheadCost: 2_684.21,
     miscellaneousCost: 0, companyShare: 18_433.59, driverShare: 6_066.41, status: 'Draft',
@@ -34,12 +34,12 @@ function weekFor(meta: Record<string, unknown>) {
   } as unknown as WeeklyFuelReport;
   return buildWhoPaysWeek({
     report,
-    vehicles: [{ id: 'v1', licensePlate: '5179KZ', make: 'Toyota', model: 'Roomy' }],
+    vehicles: [{ id: 'v1', licensePlate: '5138KT', make: 'Toyota', model: 'Roomy' }],
     fills: [
       { vehicleId: 'v1', amount: 10_000, gasCard: true },
       { vehicleId: 'v1', amount: 14_500, gasCard: false },
     ],
-    driverName: 'Kenny Gregory Rattray',
+    driverName: 'Keron Gabriel Rowland',
   });
 }
 
@@ -104,7 +104,7 @@ describe('FuelWhoPaysSection', () => {
     render(<FuelWhoPaysSection weeks={[weekFor({ fuelV3: v3 })]} review={null} chainReview={null} stopToStopFor={() => null} />);
     await userEvent.click(screen.getByRole('button', { name: /Why this charge/ }));
     const panel = await screen.findByTestId('why-this-charge');
-    expect(panel).toHaveTextContent(/Why Kenny pays J\$/);
+    expect(panel).toHaveTextContent(/Why Keron pays J\$/);
     expect(panel).toHaveTextContent('What the car cost to run');
     expect(panel).toHaveTextContent('J$24,500.00 fuel bought ÷ 1,503 km on the odometer = J$16.30 per km');
     expect(panel).toHaveTextContent('Adds up to 1,503 km, the same as the odometer.');

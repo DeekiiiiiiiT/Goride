@@ -14,10 +14,10 @@ export const MM_F01_EMAIL = process.env.E2E_FLEET_EMAIL?.trim() || "mm-f01-fleet
 export const MM_F01_VIEWER_EMAIL = "mm-f01-viewer@local.test";
 export const MM_F01_PASSWORD = process.env.E2E_FLEET_PASSWORD?.trim() || "MmF01Local2026!";
 export const MM_F01_ORG = "cccccccc-cccc-4ccc-8ccc-0000000000f1";
-export const MM_F01_VEHICLE_5179 = "mm_f01_5179kz";
-export const MM_F01_VEHICLE_1505 = "mm_f01_1505lm";
-export const MM_F01_PLATE_5179 = "5179KZ";
-export const MM_F01_PLATE_1505 = "1505LM";
+export const MM_F01_VEHICLE_5179 = "mm_f01_5138kt";
+export const MM_F01_VEHICLE_1505 = "mm_f01_1482pa";
+export const MM_F01_PLATE_5179 = "5138KT";
+export const MM_F01_PLATE_1505 = "1482PA";
 const PROJECT_REF = "csfllzzastacofsvcdsc";
 
 async function unrouteMmF01PlaywrightProxies(page: import("@playwright/test").Page) {
@@ -81,7 +81,7 @@ export function resetMmF01Vehicle1505OdometerFixture() {
   );
 }
 
-/** Restore 5179KZ severe duty before F7 (repeatable hard-use toggle). */
+/** Restore 5138KT severe duty before F7 (repeatable hard-use toggle). */
 export function resetMmF01Vehicle5179SevereDutyFixture() {
   const sql = `UPDATE fleet.vehicles SET severe_duty = true WHERE organization_id = '${MM_F01_ORG}' AND id = '${MM_F01_VEHICLE_5179}';`;
   execSync(
@@ -136,7 +136,7 @@ export function resetMmF01Vehicle5179BrakeBaselineFixture() {
   );
 }
 
-/** Restore F8 needs-checking + retired coolant lines on 5179KZ. */
+/** Restore F8 needs-checking + retired coolant lines on 5138KT. */
 export function resetMmF01Vehicle5179F8Fixture() {
   const sql = [
     `UPDATE public.vehicle_component_schedule vcs SET schedule_status = 'retired' FROM public.maintenance_service_categories c WHERE c.id = vcs.category_id AND upper(coalesce(c.op_code, '')) = 'FLD-COOL' AND vcs.organization_id = '${MM_F01_ORG}' AND vcs.vehicle_id = '${MM_F01_VEHICLE_5179}';`,

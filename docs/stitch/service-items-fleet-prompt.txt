@@ -12,7 +12,7 @@ BRAND IDENTITY:
   - black top bar with the "Roam Fleet" app tile, then a white nav row: Dashboard, Fleet Operations, Driver Operations, Money, Vehicle Operations (active, underlined), Delivery Operations, Analytics, Reports, Business Finance, and the avatar
   - dark sub-bar with "Switch vehicle or search hub..." on the left and "07:52:19 AM EST · America/Jamaica" on the right
   - page "Fleet maintenance" with the orange wrench icon, dimmed behind the dialog
-  - Log service dialog: white, 720px wide, title "Log service" with a wrench icon and close X; a black car bar under the title: car icon "Toyota Roomy (2019) 5179KZ" on the left, "Current 197,486 km · 12 Nov 2026 · [fuel fill log]" on the right; a step bar "1 Date & mileage ✓ · 2 Work done ✓ · 3 Details · 4 Review" with the current step underlined in black
+  - Log service dialog: white, 720px wide, title "Log service" with a wrench icon and close X; a black car bar under the title: car icon "Toyota Roomy (2019) 5138KT" on the left, "Current 197,486 km · 12 Nov 2026 · [fuel fill log]" on the right; a step bar "1 Date & mileage ✓ · 2 Work done ✓ · 3 Details · 4 Review" with the current step underlined in black
   - footer: red "Cancel" button on the left, outline "← Back", and the black primary button on the right
 - LIGHT MODE (default):
   - Primary: Near-black (#030213) — primary buttons, the active step, selected choices
@@ -103,7 +103,7 @@ SCREEN 5: STEP 4 "REVIEW"
 - Footer: red "Cancel", outline "← Back", black "Log service" (also draw it in its saving state: spinner + "Logging…", disabled)
 
 SCREEN 6: SERVICE HISTORY — ITEMS USED AND "NOT FINISHED SAVING"
-- The existing "Service history" tab of Fleet maintenance, a list of service cards for Toyota Roomy (2019) 5179KZ
+- The existing "Service history" tab of Fleet maintenance, a list of service cards for Toyota Roomy (2019) 5138KT
 - Card 1 (normal, completed): "12 Nov 2026 · 197,486 km · Kingston Auto Care", total "J$ 6,500"; job lines "Throttle Body Cleaning — J$ 5,000" with a muted second line "Items used: Throttle body cleaner (1 can, J$ 1,200), Throttle Body Gasket (1, J$ 800)"; "Throttle Body Relearn — J$ 1,500"; right buttons "View" (outline)
 - Card 2 (not finished): same layout, with an amber chip "Not finished saving" next to the date, and a muted line "This service saved but didn't finish. Nothing is lost." and a black button "Finish saving"
 - Draw the Finish saving button in three more small frames:

@@ -45,10 +45,10 @@ describe('classifyFuelWeek residual Personal', () => {
     expect(result.method).toBe('fuel_brain_v2');
   });
 
-  it('Kenny-like under-claim: gap hint 20 on Available 650 → floor ~227.5', () => {
+  it('Keron-like under-claim: gap hint 20 on Available 650 → floor ~227.5', () => {
     const result = classifyFuelWeek({
       driverId: '73e5b1dc-01b4-45ee-a34a-25a3256b9841',
-      vehicleId: '5179KZ',
+      vehicleId: '5138KT',
       weekStart: '2026-07-20',
       weekEnd: '2026-07-26',
       totalOdometerKm: 1819,

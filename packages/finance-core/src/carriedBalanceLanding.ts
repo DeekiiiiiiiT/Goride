@@ -25,5 +25,5 @@ export function resolveCarriedBalanceLanding(input: {
   return { ok: true, landingWeek: landOn, reason: '' };
 }
 
-/** Re-export for tests that mirror Kenny’s multi-open-week case. */
+/** Re-export for tests that mirror Keron’s multi-open-week case. */
 export { CORRECTIONS_LAND_ON };

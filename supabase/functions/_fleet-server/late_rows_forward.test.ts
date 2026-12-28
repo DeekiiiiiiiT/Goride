@@ -1,7 +1,7 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { firstOpenWeekFrom, LATE_ROW_MAX_WEEKS_AHEAD, moveLateRowsForward, summariseMovedRows } from "./late_rows_forward.ts";
 
-const KENNY = "52ff47da-ef48-41b8-93d5-80a09b85ce5b";
+const KERON = "52ff47da-ef48-41b8-93d5-80a09b85ce5b";
 const closed = (weeks: string[]) => async (_d: string, wk: string) => weeks.includes(wk);
 
 const fareAdjust: {
@@ -17,7 +17,7 @@ const fareAdjust: {
 } = {
   idempotencyKey: "payment_line:abc",
   date: "2026-11-30",
-  driverId: KENNY,
+  driverId: KERON,
   batchId: "b1",
   eventType: "payment_line",
   description: "trip fare adjust order",
@@ -39,7 +39,7 @@ Deno.test("a fare adjustment dated in a closed week becomes a carried adjustment
     carriedFromWeek: "2026-11-30",
   });
   assertEquals(events[0].idempotencyKey, "payment_line:abc");
-  assertEquals(moved, [{ driverId: KENNY, fromWeek: "2026-11-30", toWeek: "2026-12-07", rows: 1, amount: -1190.15 }]);
+  assertEquals(moved, [{ driverId: KERON, fromWeek: "2026-11-30", toWeek: "2026-12-07", rows: 1, amount: -1190.15 }]);
 });
 
 Deno.test("a row in an open week keeps its own date", async () => {
@@ -72,7 +72,7 @@ Deno.test("moved amounts add up exactly per driver and week", async () => {
     { ...fareAdjust, idempotencyKey: "c", date: "2026-12-06", netAmount: 100 },
   ];
   const { moved } = await moveLateRowsForward(rows, closed(["2026-11-30"]));
-  assertEquals(moved, [{ driverId: KENNY, fromWeek: "2026-11-30", toWeek: "2026-12-07", rows: 3, amount: 99.7 }]);
+  assertEquals(moved, [{ driverId: KERON, fromWeek: "2026-11-30", toWeek: "2026-12-07", rows: 3, amount: 99.7 }]);
 });
 
 Deno.test("Sunday night in Jamaica still belongs to that week", async () => {
@@ -84,7 +84,7 @@ Deno.test("Sunday night in Jamaica still belongs to that week", async () => {
 });
 
 Deno.test("no open week within the limit: the row stays as it is", async () => {
-  assertEquals(await firstOpenWeekFrom(KENNY, "2026-11-30", async () => true), null);
+  assertEquals(await firstOpenWeekFrom(KERON, "2026-11-30", async () => true), null);
   const { events } = await moveLateRowsForward([fareAdjust], async () => true);
   assertEquals(events[0].date, "2026-11-30");
   assertEquals(LATE_ROW_MAX_WEEKS_AHEAD, 12);

@@ -36,7 +36,7 @@ type TripFareDialogProps = {
   onClose: () => void;
   initialData?: TripFareInitialData;
   defaultVehicleId?: string;
-  /** "Toyota Roomy · 5179KZ" (saved copy) — a read-out row only. */
+  /** "Toyota Roomy · 5138KT" (saved copy) — a read-out row only. */
   carLabel?: string | null;
   onSubmit: (data: ManualTripInput) => Promise<void>;
 };

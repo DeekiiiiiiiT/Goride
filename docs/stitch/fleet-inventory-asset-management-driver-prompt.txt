@@ -40,8 +40,8 @@ BRAND IDENTITY:
 - No gradients, glassmorphism or 3D. No AI badges.
 - Typography: Inter; plates in mono.
 - Jamaica context:
-  - car: "Toyota Roomy 2019 · 5179KZ"
-  - second car (for a driver with no kit yet): "Honda Fit 2018 · 1505LM"
+  - car: "Toyota Roomy 2019 · 5138KT"
+  - second car (for a driver with no kit yet): "Honda Fit 2018 · 1482PA"
   - fleet manager name on replies: "Fleet team"
 
 DESIGN PRINCIPLES:
@@ -58,7 +58,7 @@ DESIGN PRINCIPLES:
 ---
 
 SCREEN 1: MY CAR KIT
-- Header: back arrow, title "My car kit", sub-line "Toyota Roomy 2019 · 5179KZ"
+- Header: back arrow, title "My car kit", sub-line "Toyota Roomy 2019 · 5138KT"
 - Summary card: big emerald ring "7 of 10", text "Your car has 7 of 10 kit items. 3 are not in the car — the fleet knows."
 - Checklist (white card, one row per item, icon on the left, chip on the right):
   - "Spare tyre" — "In the car"
@@ -110,7 +110,7 @@ SCREEN 5: WEEKLY CHECK-IN — KIT STEP
 SCREEN 6: STATES
 - Loading: skeleton summary ring and skeleton checklist rows
 - No car assigned: illustration of a car outline, "No car is assigned to you right now. Your kit will show here when you get a car."
-- Car with no kit set up yet (1505LM): "Honda Fit 2018 · 1505LM" header, message "Your fleet hasn't set up a kit for this car yet." and button "Report something in the car"
+- Car with no kit set up yet (1482PA): "Honda Fit 2018 · 1482PA" header, message "Your fleet hasn't set up a kit for this car yet." and button "Report something in the car"
 - Load failed: red bar "Couldn't load your kit. Check your signal and try again." with "Try again"
 - Send failed (online but refused): red box in the sheet "Couldn't send. Your report is still here — try again." with "Try again"; retry never sends twice
 

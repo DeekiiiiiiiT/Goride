@@ -51,7 +51,7 @@ describe('rolling variance', () => {
   it('drops a positive week from the driver when recent credit covers it, and company plus driver still equals spend', () => {
     const vehicle = {
       id: 'v1',
-      licensePlate: '5179KZ',
+      licensePlate: '5138KT',
       currentDriverId: 'd1',
       fuelSettings: { efficiencyCity: 10, tankCapacity: 36 },
     } as Vehicle;

@@ -1,5 +1,5 @@
 /**
- * Fleet vehicle Profile → Documents overlay (mm-f01 / 5179KZ).
+ * Fleet vehicle Profile → Documents overlay (mm-f01 / 5138KT).
  * Prereq: local Supabase + mm_f01_http_seed + fleet dev:testcopy :5181
  */
 import { expect, test, type Page } from "@playwright/test";
@@ -92,7 +92,7 @@ test.describe("Fleet vehicle document overlay", () => {
     }
 
     await page.screenshot({
-      path: join(shotsDir, "vehicle-documents-5179kz-light.png"),
+      path: join(shotsDir, "vehicle-documents-5138kt-light.png"),
       fullPage: true,
     });
 
@@ -106,7 +106,7 @@ test.describe("Fleet vehicle document overlay", () => {
     await signInFleet(page, true);
     await openVehicleDocuments(page);
     await page.screenshot({
-      path: join(shotsDir, "vehicle-documents-5179kz-dark.png"),
+      path: join(shotsDir, "vehicle-documents-5138kt-dark.png"),
       fullPage: true,
     });
     await page.getByTestId("vehicle-document-view-fitness-cert").click();

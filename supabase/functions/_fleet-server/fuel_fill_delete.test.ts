@@ -18,15 +18,15 @@ function world(rows: Record<string, any>, over: Partial<FuelFillDeleteDeps> = {}
 }
 
 Deno.test("deleting a fill retires its odometer reading", async () => {
-  const fill = { id: "f1", vehicleId: "5179KZ", odometer: 203608, metadata: {} };
+  const fill = { id: "f1", vehicleId: "5138KT", odometer: 203608, metadata: {} };
   const w = world({ "fuel_entry:f1": fill });
   await deleteFuelFill(fill, "should have never been logged", {}, w.deps);
-  assertEquals(w.voided, ["5179KZ:fuel_f1"]);
+  assertEquals(w.voided, ["5138KT:fuel_f1"]);
   assertEquals(w.db.has("fuel_entry:f1"), false);
 });
 
 Deno.test("deleting a matched fill hands the card charge back as unmatched", async () => {
-  const fill = { id: "f1", vehicleId: "5179KZ", odometer: 203913, metadata: { jaaMatchedStatementId: "s1" } };
+  const fill = { id: "f1", vehicleId: "5138KT", odometer: 203913, metadata: { jaaMatchedStatementId: "s1" } };
   const statement = {
     id: "s1", amount: 5000, liters: 24.13, odometer: 203913, entrySource: "fuel-card",
     metadata: { importSource: "jaa_raw", jaaRowKind: "approved_fuel", jaaMileage: 203913, jaaMatchedDriverEntryId: "f1", jaaMatchStatus: "matched" },

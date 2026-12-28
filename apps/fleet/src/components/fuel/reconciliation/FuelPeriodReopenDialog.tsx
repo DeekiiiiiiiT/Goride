@@ -153,7 +153,7 @@ export function FuelPeriodReopenDialog({
             id="reopen-reason"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            placeholder="e.g. Corrected odometer gap for plate 5179KZ"
+            placeholder="e.g. Corrected odometer gap for plate 5138KT"
             className="min-h-[72px]"
             disabled={lockBusy}
           />

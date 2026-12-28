@@ -10,15 +10,15 @@ WHERE id IN (
   '1fbbfba0-846a-433b-a4ad-8a4987be1f32'::uuid
 );
 
--- Preflight: vehicle do-not-drive (1505LM Honda Fit)
+-- Preflight: vehicle do-not-drive (1482PA Honda Fit)
 SELECT id, license_plate, do_not_drive, do_not_drive_reason
 FROM fleet.vehicles
-WHERE id = '1505LM';
+WHERE id = '1482PA';
 
 -- Preflight: false driver notification
 SELECT id, event_type, title, body, vehicle_id, created_at
 FROM fleet.driver_maintenance_notifications
-WHERE vehicle_id = '1505LM'
+WHERE vehicle_id = '1482PA'
   AND event_type = 'do_not_drive'
 ORDER BY created_at DESC;
 
@@ -37,7 +37,7 @@ UPDATE fleet.vehicles
 SET do_not_drive = false,
     do_not_drive_reason = null,
     do_not_drive_set_at = null
-WHERE id = '1505LM';
+WHERE id = '1482PA';
 
 DELETE FROM fleet.driver_maintenance_notifications
 WHERE id = '38085680-232a-4933-89eb-99b559b1eb54'::uuid;
@@ -50,4 +50,4 @@ WHERE id IN (
   'b77896d9-e72f-4d9d-935f-59c0fd461128'::uuid,
   '1fbbfba0-846a-433b-a4ad-8a4987be1f32'::uuid
 );
-SELECT id, do_not_drive FROM fleet.vehicles WHERE id = '1505LM';
+SELECT id, do_not_drive FROM fleet.vehicles WHERE id = '1482PA';

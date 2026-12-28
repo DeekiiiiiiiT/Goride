@@ -191,7 +191,7 @@ describe('computePeriodSettlement — tips paid add to net payout', () => {
   });
 });
 
-describe('Kenny Aug 3–9 2026 expected (D1 de-dupe + D3 tips withheld)', () => {
+describe('Keron Aug 3–9 2026 expected (D1 de-dupe + D3 tips withheld)', () => {
   it('passenger cash 54196.26 yields fleet-owes 11109.21 before withheld tips', () => {
     const r = computePeriodSettlement({
       driverShare: 23704.69,

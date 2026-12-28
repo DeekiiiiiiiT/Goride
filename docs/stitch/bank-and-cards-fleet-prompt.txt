@@ -51,7 +51,7 @@ BRAND IDENTITY:
 - Money always shows "J$". Cards show no decimals (J$102,840). Payment rows show 2 decimals (−J$3,500.00, +J$48,920.40).
 - Dates are in plain words: "Thu 10 Dec", "Mon 30 Nov – Sun 6 Dec 2026". Never "2026-12-10", never ids.
 - Card numbers only ever show the last four digits after two dots: "••1234".
-- Car plates sit in a small rounded plate box (white, 1px #cbd5e1 border, 13px bold text), e.g. "5404LK".
+- Car plates sit in a small rounded plate box (white, 1px #cbd5e1 border, 13px bold text), e.g. "5462LB".
 - Buttons always look like buttons, never underlined text links and never icon-only:
   - Main button: indigo with white text, e.g. "Record expense".
   - Secondary button: white with a grey border and dark text, e.g. "Open bill".
@@ -68,7 +68,7 @@ BRAND IDENTITY:
   - Side panel: a white panel 520px wide sliding in from the right over a dimmed page, 20px radius on the left corners, with a "Close" button with "×" at the top right.
   - Dialog: a centred white card 560px wide, 20px radius, over a dimmed page. A tinted icon circle top left, title 22px semibold, a "Close" button with "×" top right, fields stacked with labels above 48px inputs, buttons bottom right. Always an in-app dialog, never a browser pop-up.
 - Sample data (use exactly):
-  - Today is Thu 10 Dec 2026. The fleet: "Deeki T Fleet", 3 cars: 5404LK Toyota C-HR 2019 · PK1234 Toyota Axio 2016 · 9182HW Nissan Note 2017.
+  - Today is Thu 10 Dec 2026. The fleet: "Deeki T Fleet", 3 cars: 5462LB Toyota C-HR 2019 · PK1234 Toyota Axio 2016 · 9182HW Nissan Note 2017.
   - Accounts:
     - "Sagicor current account" · Bank account · ••4821 · statement up to Mon 30 Nov
     - "Sagicor Visa business" · Credit card · ••1234 · statement up to Fri 27 Nov
@@ -103,7 +103,7 @@ SCREEN 1: TRANSACTIONS TAB — THIS MONTH
   - Rows (newest first), each with its one button:
     - Digicel top up, Kingston · Thu 10 Dec · Visa ••1234 · −J$3,500.00 · Suggested chip and a muted line under the chip "Phone & internet · Digicel" · button "Record"
     - Uber BV payout · Wed 9 Dec · Sagicor ••4821 · +J$48,920.40 in green · Linked chip, muted "Uber · week of Mon 30 Nov" · button "Open week"
-    - Total Half Way Tree · Wed 9 Dec · Visa ••1234 · −J$8,200.00 · Linked chip, muted "Fuel fill · 5404LK" · button "Open"
+    - Total Half Way Tree · Wed 9 Dec · Visa ••1234 · −J$8,200.00 · Linked chip, muted "Fuel fill · 5462LB" · button "Open"
     - Island Auto Parts Ltd · Tue 8 Dec · NCB ••7790 · −J$8,500.00 · Suggested chip, muted "Same as bill: Brake pads and rotors" · button "Review"
     - Flow Jamaica · Tue 8 Dec · Visa ••1234 · −J$4,200.00 · Recorded chip, muted "Phone & internet" · button "Open bill"
     - Amazon marketplace · Mon 7 Dec · Visa ••1234 · −J$12,600.00 · To review chip · main button "Review"
@@ -122,7 +122,7 @@ SCREEN 2: RECORD A PAYMENT AS AN EXPENSE — SIDE PANEL
   - "What was it for" select showing "Equipment".
   - "Vendor" search box showing "Amazon", with a small secondary button "New vendor".
   - "What did you buy" input: "3 dash cameras".
-  - "Which cars" — three selectable car chips, all selected (indigo outline, tick): 5404LK, PK1234, 9182HW, and a fourth chip "Not for a car". Under them muted text "Split evenly · J$4,200.00 each".
+  - "Which cars" — three selectable car chips, all selected (indigo outline, tick): 5462LB, PK1234, 9182HW, and a fourth chip "Not for a car". Under them muted text "Split evenly · J$4,200.00 each".
   - "Note (optional)" input, empty.
   - A tick box, ticked: "Remember this: payments that say \"AMAZON MARKETPLACE\" go to Equipment · Amazon".
 - Muted line: "This saves a paid bill in Expense Hub, with this statement line as the receipt."
@@ -137,7 +137,7 @@ SCREEN 3: SUGGESTED LINK TO A BILL — SIDE PANEL
 - Panel top: a 48px indigo round icon with a wrench, the title "Island Auto Parts Ltd", the amount "−J$8,500.00" in 28px semibold, facts "Tue 8 Dec", account chip "NCB debit card ••7790".
 - A soft indigo card with a small sparkle icon and the heading "This looks like a bill you already have":
   - "Brake pads and rotors"
-  - "Island Auto Parts · Tue 8 Dec · plate box 5404LK · J$8,500.00"
+  - "Island Auto Parts · Tue 8 Dec · plate box 5462LB · J$8,500.00"
   - A green chip "Paid in Expense Hub"
   - Small muted reasons with ticks: "Same amount", "Same day", "Same vendor".
 - Buttons: main "Link to this bill" (full width). Under it a secondary "Not this one".
@@ -149,7 +149,7 @@ SCREEN 4: LINKED PAYMENT — SIDE PANEL
 - Background: the Bank & Cards Transactions tab, dimmed. A white side panel 520px wide on the right with a "Close" button with "×".
 - Panel top: a 48px blue round icon with a fuel pump, the title "Total Half Way Tree", the amount "−J$8,200.00", facts "Wed 9 Dec", account chip "Sagicor Visa business ••1234", and a blue "Linked" chip.
 - A white card "Linked to":
-  - "Fuel fill" with plate box 5404LK and "Toyota C-HR 2019"
+  - "Fuel fill" with plate box 5462LB and "Toyota C-HR 2019"
   - "Wed 9 Dec · 31.2 L · J$8,200.00 · Company paid"
   - A secondary button "Open fuel fill"
 - Muted line: "Linked by Roam on Thu 10 Dec · same amount, same day."

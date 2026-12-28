@@ -12,7 +12,7 @@
  *   _PAYMENTS block                          → Roam's top-ups to JAA (not a cost; skipped, totalled)
  *   card block "RN2783 | 2026 | RENTAL CARD" → card code = company code + RN2783
  *     fill: date | ZZ… | vendor | mileage | TOTAL | receipt total
- *           plate row (5179KZ)
+ *           plate row (5138KT)
  *           FUEL E10-87 | litres | cost
  *     fee:  date | | CARD SERVICE FEE | TOTAL | 404.80, then FEE / G.C.T. lines
  *   CARD TOTAL, then statement Summary totals.

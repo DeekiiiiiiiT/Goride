@@ -13,7 +13,7 @@ import {
 } from './fuelEngineV3';
 import type { FuelCoverageRule } from './fuelCoverageSplit';
 
-const kennyRule: FuelCoverageRule = {
+const keronRule: FuelCoverageRule = {
   coverageType: 'Percentage',
   coverageValue: 80,
   rideShareCoverage: 80,
@@ -30,7 +30,7 @@ function week16Nov(over: Partial<FuelV3Input> = {}): FuelV3Input {
     odometerKm: 1_503,
     chainUsable: true,
     km: { trips: 1_320, pickups: 150, companyErrands: 0, personal: 0, commute: 18 },
-    rule: kennyRule,
+    rule: keronRule,
     commuteCompanyPct: 100,
     leftover: leftover50,
     ...over,
@@ -189,8 +189,8 @@ describe('fuel engine v3 — preview and the switch (Part D, Stitch screen 3)', 
   const v3 = priceFuelWeekV3(week16Nov());
   // The v2.2 report for the same week: km priced at the usual 12.0 km/L (prompt FOR CLAUDE).
   const oldReport = {
-    driverId: 'kenny',
-    vehicleId: '5179KZ',
+    driverId: 'keron',
+    vehicleId: '5138KT',
     rideShareCost: 23_621.4,
     deadheadCost: 2_684.25,
     commuteCost: 322.11,

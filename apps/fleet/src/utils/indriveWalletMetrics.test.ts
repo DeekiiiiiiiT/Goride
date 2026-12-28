@@ -156,9 +156,9 @@ describe('buildIndriveWalletFleetFromLedger', () => {
   });
 
   it('a bonus raises estimatedBalance but is not a load', () => {
-    const drivers = [{ id: 'kenny' }];
+    const drivers = [{ id: 'keron' }];
     const entries = [
-      { eventType: 'wallet_bonus', netAmount: 1000, date: '2025-01-05', driverId: 'kenny' },
+      { eventType: 'wallet_bonus', netAmount: 1000, date: '2025-01-05', driverId: 'keron' },
     ];
     const { drivers: rows, totals } = buildIndriveWalletFleetFromLedger(
       drivers,
@@ -204,33 +204,33 @@ describe('buildIndriveWalletFleetFromLedger', () => {
  * for the lifetime numbers only.
  */
 describe('buildIndriveWalletFleetFromLedger — non-Monday ranges (day rows for period)', () => {
-  // Kenny: bonus, top-up and InDrive fee all dated Sunday 22 Nov 2026.
+  // Keron: bonus, top-up and InDrive fee all dated Sunday 22 Nov 2026.
   // Week rows (week_summary) put them under Monday 16 Nov; day rows (range_summary) under 22 Nov.
   const lifetimeRows = [
-    { eventType: 'wallet_bonus', netAmount: 1000, date: '2026-11-16', driverId: 'kenny' },
-    { eventType: 'wallet_credit', netAmount: 500, date: '2026-11-16', driverId: 'kenny' },
+    { eventType: 'wallet_bonus', netAmount: 1000, date: '2026-11-16', driverId: 'keron' },
+    { eventType: 'wallet_credit', netAmount: 500, date: '2026-11-16', driverId: 'keron' },
     {
       eventType: 'platform_fee',
       platform: 'InDrive',
       netAmount: -50,
       date: '2026-11-16',
-      driverId: 'kenny',
+      driverId: 'keron',
     },
   ];
   const periodRows = [
-    { eventType: 'wallet_bonus', netAmount: 1000, date: '2026-11-22', driverId: 'kenny' },
-    { eventType: 'wallet_credit', netAmount: 500, date: '2026-11-22', driverId: 'kenny' },
+    { eventType: 'wallet_bonus', netAmount: 1000, date: '2026-11-22', driverId: 'keron' },
+    { eventType: 'wallet_credit', netAmount: 500, date: '2026-11-22', driverId: 'keron' },
     {
       eventType: 'platform_fee',
       platform: 'InDrive',
       netAmount: -50,
       date: '2026-11-22',
-      driverId: 'kenny',
+      driverId: 'keron',
     },
   ];
 
   const summaryFor = (startDate: string, endDate: string) =>
-    buildIndriveWalletFleetFromLedger([{ id: 'kenny' }], lifetimeRows, startDate, endDate, {
+    buildIndriveWalletFleetFromLedger([{ id: 'keron' }], lifetimeRows, startDate, endDate, {
       periodEntries: periodRows,
     });
 
@@ -274,7 +274,7 @@ describe('buildIndriveWalletFleetFromLedger — non-Monday ranges (day rows for 
   it('without day rows a Monday-dated week row is dropped (why the routes pass them)', () => {
     // Old behaviour: only week rows → the 16 Nov week cannot answer 21–29 Nov.
     const { totals } = buildIndriveWalletFleetFromLedger(
-      [{ id: 'kenny' }],
+      [{ id: 'keron' }],
       lifetimeRows,
       '2026-11-21',
       '2026-11-29',
@@ -288,25 +288,25 @@ describe('buildIndriveWalletFleetFromLedger — non-Monday ranges (day rows for 
 /** Same composition the per-driver route (GET /ledger/driver-indrive-wallet) uses. */
 describe('per-driver summary — period from day rows, lifetime from week rows', () => {
   const lifetimeVals = [
-    { eventType: 'wallet_bonus', netAmount: 1000, date: '2026-11-16', driverId: 'kenny' },
-    { eventType: 'wallet_credit', netAmount: 500, date: '2026-11-16', driverId: 'kenny' },
+    { eventType: 'wallet_bonus', netAmount: 1000, date: '2026-11-16', driverId: 'keron' },
+    { eventType: 'wallet_credit', netAmount: 500, date: '2026-11-16', driverId: 'keron' },
     {
       eventType: 'platform_fee',
       platform: 'InDrive',
       netAmount: -50,
       date: '2026-11-16',
-      driverId: 'kenny',
+      driverId: 'keron',
     },
   ];
   const periodVals = [
-    { eventType: 'wallet_bonus', netAmount: 1000, date: '2026-11-22', driverId: 'kenny' },
-    { eventType: 'wallet_credit', netAmount: 500, date: '2026-11-22', driverId: 'kenny' },
+    { eventType: 'wallet_bonus', netAmount: 1000, date: '2026-11-22', driverId: 'keron' },
+    { eventType: 'wallet_credit', netAmount: 500, date: '2026-11-22', driverId: 'keron' },
     {
       eventType: 'platform_fee',
       platform: 'InDrive',
       netAmount: -50,
       date: '2026-11-22',
-      driverId: 'kenny',
+      driverId: 'keron',
     },
   ];
 

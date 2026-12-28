@@ -95,7 +95,7 @@ Deno.test("F-30: locked period compute returns stored snapshot and does not reco
   const latest = {
     version: 2,
     inputs_hash: "saved-hash",
-    money: { reports: [{ driverId: "kenny" }], totalSpend: 28800 },
+    money: { reports: [{ driverId: "keron" }], totalSpend: 28800 },
     provenance: { brainPolicies: BRAIN, engineVersion: "fuel-chain-v3" },
   };
   const out = await fuelPeriodComputeResponse({

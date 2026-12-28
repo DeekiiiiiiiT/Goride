@@ -65,8 +65,8 @@ function phoneFill(overrides: AnyRecord = {}): AnyRecord {
     status: "Pending",
     amount: -5000,
     organizationId: ORG,
-    driverName: "Kenny Gregory Rattray",
-    vehiclePlate: "5179KZ",
+    driverName: "Keron Gabriel Rowland",
+    vehiclePlate: "5138KT",
     ...rest,
     metadata: { ...baseMeta, ...((metaOverride as AnyRecord) || {}) },
   };

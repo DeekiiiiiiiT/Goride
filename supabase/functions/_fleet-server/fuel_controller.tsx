@@ -4360,7 +4360,7 @@ app.post(`${BASE_PATH}/fuel-entries`, fuelGasCardReceipt, async (c: Context) => 
         // Stub retired ? real cycle/capacity re-score is recalculate-all
         return c.json({
             success: false,
-            error: "backfill-fuel-integrity is retired. Use POST /admin/fuel-audit/recalculate-all (optional body: { vehicleId: '5179KZ' }).",
+            error: "backfill-fuel-integrity is retired. Use POST /admin/fuel-audit/recalculate-all (optional body: { vehicleId: '5138KT' }).",
             useEndpoint: "/make-server-37f42386/admin/fuel-audit/recalculate-all",
         }, 410);
     });

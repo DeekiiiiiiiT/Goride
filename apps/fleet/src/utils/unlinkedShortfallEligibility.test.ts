@@ -277,9 +277,9 @@ describe('unlinked shortfall eligibility', () => {
     expect(shares[1].proposedShare).toBe(360);
   });
 
-  // Kenny Oct 15: Uber $645 soft-matched to Spanish Town East $275 + Portmore East $370
-  describe('Kenny-shaped multi-plaza shortfall', () => {
-    const tripId = 'kenny-645';
+  // Keron Oct 15: Uber $645 soft-matched to Spanish Town East $275 + Portmore East $370
+  describe('Keron-shaped multi-plaza shortfall', () => {
+    const tripId = 'keron-645';
     const unresolvedTrip = {
       id: tripId,
       tollCharges: 645,

@@ -1,5 +1,5 @@
 -- Phase 4 Fleet brakes e2e (Fx data only). Idempotent; COMMIT.
--- Links mm_f01_5179kz to FxToyota FxRoomy catalog + pad group with 5 brand numbers.
+-- Links mm_f01_5138kt to FxToyota FxRoomy catalog + pad group with 5 brand numbers.
 
 BEGIN;
 
@@ -22,8 +22,8 @@ DECLARE
   v_owner uuid := '10200001-0000-4000-8000-000000000001'::uuid;
   v_g uuid := 'e2e0f00f-0000-4000-8000-000000000001'::uuid;
   v_org text := 'cccccccc-cccc-4ccc-8ccc-0000000000f1';
-  v_veh text := 'mm_f01_5179kz';
-  v_kv text := 'mm_kv_5179kz';
+  v_veh text := 'mm_f01_5138kt';
+  v_kv text := 'mm_kv_5138kt';
   v_pm1 uuid := 'e2e0f00f-0000-4000-8000-000000000101'::uuid;
   v_pm2 uuid := 'e2e0f00f-0000-4000-8000-000000000102'::uuid;
   v_pm3 uuid := 'e2e0f00f-0000-4000-8000-000000000103'::uuid;
@@ -117,7 +117,7 @@ BEGIN
     payload_json = jsonb_build_object(
       'vehicle_catalog_id', v_roomy::text,
       'catalogStatus', 'matched',
-      'licensePlate', '5179KZ',
+      'licensePlate', '5138KT',
       'make', 'FxToyota',
       'model', 'FxRoomy',
       'year', 2019,
@@ -140,18 +140,18 @@ BEGIN
     payload_json = jsonb_build_object(
       'vehicle_catalog_id', v_swift::text,
       'catalogStatus', 'matched',
-      'licensePlate', '1505LM',
+      'licensePlate', '1482PA',
       'make', 'FxSuzuki',
       'model', 'FxSwift',
       'year', 2019,
       'status', 'Active'
     )
-  WHERE id = 'mm_f01_1505lm' AND organization_id = v_org;
+  WHERE id = 'mm_f01_1482pa' AND organization_id = v_org;
 
   UPDATE public.kv_store_37f42386 SET value = jsonb_set(
     jsonb_set(jsonb_set(value, '{make}', '"FxSuzuki"'::jsonb), '{model}', '"FxSwift"'::jsonb),
     '{vehicle_catalog_id}', to_jsonb(v_swift::text)
-  ) WHERE key = 'vehicle:mm_f01_1505lm';
+  ) WHERE key = 'vehicle:mm_f01_1482pa';
 END $$;
 
 COMMIT;

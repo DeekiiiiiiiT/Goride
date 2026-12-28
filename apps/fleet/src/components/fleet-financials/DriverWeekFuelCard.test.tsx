@@ -19,9 +19,9 @@ const line = (p: Partial<DriverWeekLineRow>): DriverWeekLineRow => ({
 function respond(lines: DriverWeekLineRow[], weekLocked: boolean, statementDriverMinor: number | null): DriverWeekFuelResponse {
   return {
     ...buildDriverWeekFuel({ lines, weekLocked, statementDriverMinor }),
-    driverId: 'kenny',
+    driverId: 'keron',
     weekStart: '2026-11-16',
-    plates: { v1: '5179KZ' },
+    plates: { v1: '5138KT' },
     actorNames: { u1: 'Deeki T' },
   };
 }
@@ -36,12 +36,12 @@ describe('Driver Settlements fuel lines (Part J screens 13, 14)', () => {
   it('screen 13: one row per kind of driving, the total, matches the statement, View week', async () => {
     const onViewWeek = vi.fn();
     render(
-      <DriverWeekFuelCard driverId="kenny" weekStart="2026-11-16" onViewWeek={onViewWeek} load={async () => respond(screen13, true, 564_820)} />,
+      <DriverWeekFuelCard driverId="keron" weekStart="2026-11-16" onViewWeek={onViewWeek} load={async () => respond(screen13, true, 564_820)} />,
     );
     const card = await screen.findByTestId('driver-week-fuel');
     await waitFor(() => expect(within(card).getAllByTestId('driver-week-fuel-line-current')).toHaveLength(3));
     const rows = within(card).getAllByTestId('driver-week-fuel-line-current');
-    expect(rows[0].textContent).toContain('5179KZ');
+    expect(rows[0].textContent).toContain('5138KT');
     expect(rows[0].textContent).toContain('Uber trips');
     expect(rows[0].textContent).toContain('1,320 km');
     expect(rows[0].textContent).toContain('J$16.30');
@@ -59,7 +59,7 @@ describe('Driver Settlements fuel lines (Part J screens 13, 14)', () => {
   });
 
   it('a red line names the difference when the lines do not match the statement', async () => {
-    render(<DriverWeekFuelCard driverId="kenny" weekStart="2026-11-16" load={async () => respond(screen13, true, 560_000)} />);
+    render(<DriverWeekFuelCard driverId="keron" weekStart="2026-11-16" load={async () => respond(screen13, true, 560_000)} />);
     const m = await screen.findByTestId('driver-week-fuel-match');
     expect(m.textContent).toContain("Doesn't match the fuel statement");
     expect(m.textContent).toContain('J$5,648.20');
@@ -70,7 +70,7 @@ describe('Driver Settlements fuel lines (Part J screens 13, 14)', () => {
   it('screen 14: reversed line struck through above the new one, Current chips, who reopened', async () => {
     render(
       <DriverWeekFuelCard
-        driverId="kenny"
+        driverId="keron"
         weekStart="2026-11-16"
         load={async () =>
           respond(
@@ -100,13 +100,13 @@ describe('Driver Settlements fuel lines (Part J screens 13, 14)', () => {
   });
 
   it('old-way week: one Fuel deduction row; open week: the charge appears when it locks', async () => {
-    const { unmount } = render(<DriverWeekFuelCard driverId="kenny" weekStart="2026-11-09" load={async () => respond([], true, 408_136)} />);
+    const { unmount } = render(<DriverWeekFuelCard driverId="keron" weekStart="2026-11-09" load={async () => respond([], true, 408_136)} />);
     const old = await screen.findByTestId('driver-week-fuel-old-way');
     expect(old.textContent).toContain('Fuel deduction');
     expect(old.textContent).toContain('Locked before fuel lines existed');
     expect(old.textContent).toContain('J$4,081.36');
     unmount();
-    render(<DriverWeekFuelCard driverId="kenny" weekStart="2026-11-23" load={async () => respond([], false, null)} />);
+    render(<DriverWeekFuelCard driverId="keron" weekStart="2026-11-23" load={async () => respond([], false, null)} />);
     expect((await screen.findByTestId('driver-week-fuel-open')).textContent).toContain('Fuel charge appears when the week locks');
   });
 });

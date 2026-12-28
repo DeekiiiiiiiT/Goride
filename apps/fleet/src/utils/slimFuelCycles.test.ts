@@ -4,15 +4,15 @@ import type { FuelCycle, FuelEntry, SlimFuelCycle } from '../types/fuel';
 
 const sample: FuelCycle = {
   id: '11111111-1111-4111-8111-111111111111',
-  vehicleId: '5179KZ',
+  vehicleId: '5138KT',
   startDate: '2026-06-15',
   endDate: '2026-06-17',
   totalLiters: 36,
   totalCost: 7000,
   avgPricePerLiter: 194.44,
   transactions: [
-    { id: 'a', vehicleId: '5179KZ', date: '2026-06-15', liters: 10, amount: 2000 } as any,
-    { id: 'b', vehicleId: '5179KZ', date: '2026-06-17', liters: 26, amount: 5000 } as any,
+    { id: 'a', vehicleId: '5138KT', date: '2026-06-15', liters: 10, amount: 2000 } as any,
+    { id: 'b', vehicleId: '5138KT', date: '2026-06-17', liters: 26, amount: 5000 } as any,
   ],
   status: 'Complete',
   distance: 400,
@@ -41,14 +41,14 @@ describe('toSlimFuelCycles', () => {
 
 describe('hydrateFuelCyclesFromEntries', () => {
   const entries = [
-    { id: 'a', vehicleId: '5179KZ', date: '2026-06-15', liters: 10, amount: 2000, type: 'Gas_Card', metadata: { volumeContributed: 8 } },
-    { id: 'b', vehicleId: '5179KZ', date: '2026-06-17', liters: 26, amount: 5000, type: 'Gas_Card' },
+    { id: 'a', vehicleId: '5138KT', date: '2026-06-15', liters: 10, amount: 2000, type: 'Gas_Card', metadata: { volumeContributed: 8 } },
+    { id: 'b', vehicleId: '5138KT', date: '2026-06-17', liters: 26, amount: 5000, type: 'Gas_Card' },
   ] as FuelEntry[];
 
   it('joins transactionIds to entries for Full Tanks UI', () => {
     const slim: SlimFuelCycle = {
       id: 'cycle-1',
-      vehicleId: '5179KZ',
+      vehicleId: '5138KT',
       startDate: '2026-06-15',
       endDate: '2026-06-17',
       totalLiters: 36,

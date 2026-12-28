@@ -58,7 +58,7 @@ BRAND IDENTITY:
 - Money always shows "J$" with no decimals on cards and charts (J$402,600). Hovering a number shows the exact amount with 2 decimals (J$402,600.00). Statement rows show 2 decimals.
 - Change vs last period: a small rounded chip after the number, e.g. "▲ 13%" green when better, "▼ 4%" red when worse. For costs, going DOWN is better, so it is green. Under it, muted text "vs J$204,800 in Oct".
 - Dates are in plain words: "Mon 23 Nov", "Sun 1 Nov – Mon 30 Nov 2026". Never "2026-11-23", never ids or codes.
-- Car plates sit in a small rounded plate box (white, 1px #cbd5e1 border, 13px bold text), e.g. "5404LK", followed by the car in plain words "Toyota C-HR 2019".
+- Car plates sit in a small rounded plate box (white, 1px #cbd5e1 border, 13px bold text), e.g. "5462LB", followed by the car in plain words "Toyota C-HR 2019".
 - Drivers show a 36px round avatar with initials on a soft tint, then the name.
 - Buttons always look like buttons, never underlined text links and never icon-only:
   - Main button: indigo with white text, e.g. "Export".
@@ -75,7 +75,7 @@ BRAND IDENTITY:
   - Dialog: a centred white card 560px wide, 20px radius, over a dimmed page. A tinted icon circle top left, title 22px semibold, a "Close" button with "×" top right, fields stacked with labels above 48px inputs, buttons bottom right. Always an in-app dialog, never a browser pop-up.
 - Sample data (use exactly):
   - Today is Thu 10 Dec 2026. The fleet: "Deeki T Fleet", 3 cars, 3 drivers.
-  - Cars: 5404LK Toyota C-HR 2019 (driver Andre Clarke) · PK1234 Toyota Axio 2016 (driver Shanice Brown) · 9182HW Nissan Note 2017 (driver Marlon Reid).
+  - Cars: 5462LB Toyota C-HR 2019 (driver Andre Clarke) · PK1234 Toyota Axio 2016 (driver Shanice Brown) · 9182HW Nissan Note 2017 (driver Marlon Reid).
   - Period: November 2026 (Sun 1 Nov – Mon 30 Nov 2026), compared with October 2026. Status: Draft · 1 week not closed yet (week of Mon 23 Nov).
   - Money in J$402,600 (▲ 8%, vs J$371,200): Uber J$288,400 · InDrive J$96,700 · Deliveries J$15,500 · Tips J$2,000.
   - Money out J$171,900 (▲ 3%, vs J$166,400): Fuel J$110,400 · Maintenance J$31,200 · Fixed costs J$15,000 · Tolls J$9,100 · Other J$4,500 · Bank fees J$1,700.
@@ -114,7 +114,7 @@ SCREEN 1: REPORTS — BUSINESS TAB (NOVEMBER 2026)
   - Right, donut card "Where the money went": total "J$171,900" in the centre; list: Fuel J$110,400 (64%) · Maintenance J$31,200 (18%) · Fixed costs J$15,000 (9%) · Tolls J$9,100 (5%) · Other J$4,500 (3%) · Bank fees J$1,700 (1%).
 - A card "Who earned the profit": one wide rounded split bar, indigo part "Fleet J$126,000 (55%)" and blue part "Drivers J$104,700 (45%)", labels written on the bar.
 - A card "Best and worst car this month", two mini cards side by side:
-  - Green-tinted: "Most profit" — plate 5404LK "Toyota C-HR 2019" — "J$105,600" — chip "▲ 11%".
+  - Green-tinted: "Most profit" — plate 5462LB "Toyota C-HR 2019" — "J$105,600" — chip "▲ 11%".
   - Red-tinted: "Least profit" — plate 9182HW "Nissan Note 2017" — "J$45,100" — chip "▼ 18%" — muted line "4 days off the road".
   - Bottom right, a secondary button "Open Cars report".
 
@@ -127,12 +127,12 @@ SCREEN 2: REPORTS — CARS TAB (NOVEMBER 2026)
   - "Km driven" — "11,990 km" — green chip "▲ 6%".
   - "Days off the road" — "5 days" — red chip "▲ 3 days".
 - A chart card "Profit by car": horizontal rounded bars, each split into "Money in" (indigo) and "Costs" (soft red) with profit written at the end:
-  - 5404LK Toyota C-HR 2019 — in J$158,900, costs J$53,300 — profit J$105,600
+  - 5462LB Toyota C-HR 2019 — in J$158,900, costs J$53,300 — profit J$105,600
   - PK1234 Toyota Axio 2016 — in J$139,400, costs J$53,200 — profit J$86,200
   - 9182HW Nissan Note 2017 — in J$104,300, costs J$59,200 — profit J$45,100
   - A muted line under the chart: "J$6,200 of costs are not tied to a car (bank fees and other)."
 - A card "Every car", a clean list with soft 80px rows and small muted column labels: Car · Driver · Money in · Costs · Profit · Km · Cost per km · Days off the road · and a small secondary "View" button on each row:
-  - 5404LK Toyota C-HR 2019 · Andre Clarke · J$158,900 · J$53,300 · J$105,600 (green chip ▲ 11%) · 4,820 km · J$11.06 · 0
+  - 5462LB Toyota C-HR 2019 · Andre Clarke · J$158,900 · J$53,300 · J$105,600 (green chip ▲ 11%) · 4,820 km · J$11.06 · 0
   - PK1234 Toyota Axio 2016 · Shanice Brown · J$139,400 · J$53,200 · J$86,200 (green chip ▲ 9%) · 4,150 km · J$12.82 · 1
   - 9182HW Nissan Note 2017 · Marlon Reid · J$104,300 · J$59,200 · J$45,100 (red chip ▼ 18%) · 3,020 km · J$19.60 · 4 (red chip "Off the road Tue 17 – Fri 20 Nov")
 - A chart card "Cost per km by car, last 6 months": three smooth lines (indigo C-HR, teal Axio, sky Note), months Jun to Nov, end labels J$11.06, J$12.82, J$19.60.
@@ -151,7 +151,7 @@ Same Roam Fleet app frame, colours, cards, chips and modern style as the earlier
   - "Drivers' share" — "J$104,700" in blue — muted line "45% of profit".
   - "Cash still with drivers" — "J$12,300" in blue — muted line "2 of 3 drivers".
 - A card "Driver ranking" with three ranking rows (avatar with initials, name, car plate box, a thin bar for money brought in, amount, change chip):
-  - 1 · AC Andre Clarke · 5404LK · J$158,900 · ▲ 11% · muted "412 trips"
+  - 1 · AC Andre Clarke · 5462LB · J$158,900 · ▲ 11% · muted "412 trips"
   - 2 · SB Shanice Brown · PK1234 · J$139,400 · ▲ 9% · muted "376 trips"
   - 3 · MR Marlon Reid · 9182HW · J$104,300 · ▼ 6% · muted "289 trips · 4 days without a car"
 - A card "Pay and cash", a clean list with small muted column labels: Driver · Drivers' share · Fuel used · Tolls · Cash handed in · Still owed · Status, and a small secondary "Open settlement" button on each row:
@@ -170,10 +170,10 @@ Same Roam Fleet app frame, colours, cards, chips and modern style as the earlier
   - "Km per litre" — "6.6 km/L" — green chip "▲ 0.2".
   - "Share of money out" — "64%".
 - Two cards side by side:
-  - Left, chart card "Km per litre by car": rounded vertical bars with values on top: 5404LK 7.5 · PK1234 6.9 · 9182HW 5.3 (this bar amber, with a small amber chip "Uses more than usual").
+  - Left, chart card "Km per litre by car": rounded vertical bars with values on top: 5462LB 7.5 · PK1234 6.9 · 9182HW 5.3 (this bar amber, with a small amber chip "Uses more than usual").
   - Right, donut card "How fuel was paid": total "J$110,400" in the centre; Gas card J$84,200 (76%) · Cash J$26,200 (24%).
 - A card "Fuel by car", list with small muted column labels: Car · Litres · Spend · Km · Km per litre · Fuel cost per km:
-  - 5404LK Toyota C-HR 2019 · 640 L · J$39,000 · 4,820 km · 7.5 · J$8.09
+  - 5462LB Toyota C-HR 2019 · 640 L · J$39,000 · 4,820 km · 7.5 · J$8.09
   - PK1234 Toyota Axio 2016 · 598 L · J$36,400 · 4,150 km · 6.9 · J$8.77
   - 9182HW Nissan Note 2017 · 574 L · J$35,000 · 3,020 km · 5.3 · J$11.59
 - An amber-tinted attention card "Fuel to look at" with two attention rows:
@@ -191,7 +191,7 @@ Same Roam Fleet app frame, colours, cards, chips and modern style as the earlier
   - "Open disputes" — "2" in amber — muted line "J$1,150".
 - A chart card "Tolls by week": stacked rounded bars for the weeks of Mon 2 Nov, Mon 9 Nov, Mon 16 Nov and Mon 23 Nov, green part "Paid back", amber part "Still to recover".
 - A card "Tolls by car", list with small muted column labels: Car · Passes · Paid · Paid back · Still to recover:
-  - 5404LK Toyota C-HR 2019 · 71 · J$6,100 · J$2,900 · J$3,200
+  - 5462LB Toyota C-HR 2019 · 71 · J$6,100 · J$2,900 · J$3,200
   - PK1234 Toyota Axio 2016 · 64 · J$5,300 · J$2,200 · J$3,100
   - 9182HW Nissan Note 2017 · 47 · J$4,100 · J$1,300 · J$2,800
 - An attention card with one row: "2 toll disputes are still open (J$1,150)" — button "Open Toll Management".
@@ -206,17 +206,17 @@ Same Roam Fleet app frame, colours, cards, chips and modern style as the earlier
   - "Days off the road" — "5 days" — red chip "▲ 3 days".
   - "Overdue now" — "1" in red.
 - Two cards side by side:
-  - Left, chart card "Spend by car": rounded horizontal bars: 9182HW J$16,400 · PK1234 J$8,700 · 5404LK J$6,100.
+  - Left, chart card "Spend by car": rounded horizontal bars: 9182HW J$16,400 · PK1234 J$8,700 · 5462LB J$6,100.
   - Right, donut card "Spend by type": total "J$31,200"; Gearbox J$12,500 (40%) · Oil and filters J$7,800 (25%) · Tyres J$6,400 (21%) · Brakes J$4,500 (14%).
 - A card "Work done in November", a clean timeline list (date on the left, a small coloured dot, the job, the car plate box, the amount on the right):
-  - Tue 3 Nov · Oil and filter change · 5404LK · J$3,900
+  - Tue 3 Nov · Oil and filter change · 5462LB · J$3,900
   - Thu 12 Nov · Front tyres (2) · PK1234 · J$6,400
   - Tue 17 Nov · Gearbox service (4 days off the road, red chip) · 9182HW · J$12,500
   - Sat 21 Nov · Oil and filter change · 9182HW · J$3,900
-  - Wed 25 Nov · Front brake pads · 5404LK · J$2,200
+  - Wed 25 Nov · Front brake pads · 5462LB · J$2,200
   - Fri 27 Nov · Rear brake pads · PK1234 · J$2,300
 - A card "Coming up", rows with a chip and a secondary button "Open Maintenance":
-  - 5404LK · Oil and filter change · red chip "Overdue since Wed 2 Dec"
+  - 5462LB · Oil and filter change · red chip "Overdue since Wed 2 Dec"
   - PK1234 · Fitness renewal · amber chip "Due Sat 19 Dec"
   - 9182HW · Tyre rotation · amber chip "Due in 600 km"
 
@@ -328,7 +328,7 @@ This is a printed document, not the app. Draw one A4 page (portrait, 794 × 1123
 - Four number boxes in a row: Money in J$402,600 ▲ 8% · Money out J$171,900 ▲ 3% · Profit J$230,700 ▲ 13% · Cash still with drivers J$12,300.
 - The "Profit over the last 6 months" line chart (Jun J$168,300 to Nov J$230,700).
 - Two small tables side by side: "Where the money came from" (Uber J$288,400 · InDrive J$96,700 · Deliveries J$15,500 · Tips J$2,000) and "Where the money went" (Fuel J$110,400 · Maintenance J$31,200 · Fixed costs J$15,000 · Tolls J$9,100 · Other J$4,500 · Bank fees J$1,700).
-- A table "Cars": 5404LK J$105,600 · PK1234 J$86,200 · 9182HW J$45,100.
+- A table "Cars": 5462LB J$105,600 · PK1234 J$86,200 · 9182HW J$45,100.
 - Footer: "Made by Roam Fleet on Thu 10 Dec 2026 · Page 1 of 3".
 
 

@@ -60,7 +60,7 @@ BRAND IDENTITY:
 - Type: headings in "Manrope" (page title 36 px extra bold, section titles 22 px bold, card titles 18 px bold); body in "Inter" 15 px; small print 13 px. Big numbers in Manrope 36 px extra bold with tabular figures.
 - Icons: rounded, two-tone (Material Symbols Rounded), often inside 40 px soft-tinted circles (teal, sky, amber, rose, indigo tints).
 - Illustrations: soft, friendly, slightly 3D flat illustrations in the harbour palette (small cars on a road, a tracker box with signal waves, a shield, a cloud with files), used in hero cards and empty states only.
-- Car plates always in a small rounded plate box (white, 1 px #cbd5e1 border, ink 13 px bold text): "5404LK", followed by the car in plain words "Toyota C-HR 2019".
+- Car plates always in a small rounded plate box (white, 1 px #cbd5e1 border, ink 13 px bold text): "5462LB", followed by the car in plain words "Toyota C-HR 2019".
 - Times in plain words: "2 min ago", "Yesterday · 4:12 PM", "Thu 3 Dec · 8:40 AM". Never coordinates, "device", "IMEI", "protocol", "ping" or "telemetry".
 - The pieces used across these screens (draw them the same way every time):
   - Stat tile: a white card with a 40 px tinted icon circle, a big number, a label under it, and a 4 px coloured top edge matching its meaning.
@@ -108,7 +108,7 @@ SCREEN 1 — Overview (home):
   - "Tracking server" · chip "Online" · "Checked 1 min ago"
   - Secondary button at the bottom "Open health".
 - Card "Recent staff actions" (full width), five rows: round avatar, sentence (company names shown with their small avatar tile), time on the right:
-  - SB "Shanice Brown moved tracker 864636060412875 to 5179KZ Toyota Roomy 2019 (Deeki T Fleet)" · 25 min ago
+  - SB "Shanice Brown moved tracker 864636060412875 to 5138KT Toyota Roomy 2019 (Deeki T Fleet)" · 25 min ago
   - DT "Deeki T turned on Delivery for Kingston Rides Ltd" · Yesterday · 3:05 PM
   - DT "Deeki T changed toll platform Uber: days to dispute 30 → 14" · Tue 8 Dec · 11:20 AM
   - SB "Shanice Brown reset the password for ops@kingstonrides.com" · Mon 7 Dec · 9:47 AM
@@ -284,8 +284,8 @@ Same Roam Fleet Admin app frame, colours, cards and style as the earlier screens
   - 864636060398211 "7731KX box" · Hardware tracker · Kingston Rides Ltd (avatar tile) · 7731KX Nissan Note 2017 · chip "Offline" · "Thu 3 Dec · 8:40 AM" · secondary "Move to another car" · danger "Take off car"
   - 352093081234567 "2210LM box" · Hardware tracker · Kingston Rides Ltd · 2210LM Toyota Axio 2016 · chip "Not connected" · "—" · primary "Connect" · danger "Take off car"
   - 864636060455102 "Spare box 1" · Hardware tracker · — · chip "Not on a car" · chip "Online" · "1 min ago" · primary "Put on a car"
-  - 864636060412875 "5179KZ box" · Hardware tracker · Deeki T Fleet · 5179KZ Toyota Roomy 2019 · chip "Last seen" · "3 h ago" · secondary "Move to another car" · danger "Take off car"
-  - 60918244 "Test phone" · Phone app · Deeki T Fleet · 5404LK Toyota C-HR 2019 · chip "Online" · "2 min ago" · secondary "Move to another car" · danger "Take off car"
+  - 864636060412875 "5138KT box" · Hardware tracker · Deeki T Fleet · 5138KT Toyota Roomy 2019 · chip "Last seen" · "3 h ago" · secondary "Move to another car" · danger "Take off car"
+  - 60918244 "Test phone" · Phone app · Deeki T Fleet · 5462LB Toyota C-HR 2019 · chip "Online" · "2 min ago" · secondary "Move to another car" · danger "Take off car"
 - Slate line under the card: "Trackers send to track.roamfleet.co. A tracker shows Online when it reported in the last 10 minutes."
 
 
@@ -307,12 +307,12 @@ SCREEN 16 — "Move tracker" overlay:
 Same Roam Fleet Admin app frame, colours, cards and style as the earlier screens in this project: light canvas, white floating left menu, harbour-gradient primary buttons, Manrope headings, white rounded overlays over a soft blurred slate scrim. Tall enough to show everything, no inner scrolling.
 - Background: the Trackers page, blurred and dimmed.
 - Centred overlay card, teal icon circle with a swap icon, title "Move tracker", "Close" button top right.
-- A soft summary card at the top (#f8fafc, 16 px rounded): tracker ID "864636060412875" (bold, tabular), slate "Hardware tracker · 5179KZ box", a line "Now on" with the plate box "5179KZ" and "Toyota Roomy 2019 · Deeki T Fleet", chip "Last seen" and slate "3 h ago".
+- A soft summary card at the top (#f8fafc, 16 px rounded): tracker ID "864636060412875" (bold, tabular), slate "Hardware tracker · 5138KT box", a line "Now on" with the plate box "5138KT" and "Toyota Roomy 2019 · Deeki T Fleet", chip "Last seen" and slate "3 h ago".
 - A downward arrow in a teal circle between the summary and the fields.
 - Fields:
   - "Company": a select showing the Deeki T Fleet avatar tile and name.
-  - "New car": a select showing "1505LM · Honda Fit 2018", small slate help "Only cars without a tracker are listed."
-- Slate note: "5179KZ keeps its past trips. New trips go to 1505LM from now on."
+  - "New car": a select showing "1482PA · Honda Fit 2018", small slate help "Only cars without a tracker are listed."
+- Slate note: "5138KT keeps its past trips. New trips go to 1482PA from now on."
 - Buttons bottom right: danger "Cancel", primary "Move tracker".
 
 
@@ -320,7 +320,7 @@ SCREEN 17 — "Take tracker off this car?" overlay:
 Same Roam Fleet Admin app frame, colours, cards and style as the earlier screens in this project: light canvas, white floating left menu, harbour-gradient primary buttons, Manrope headings, white rounded overlays over a soft blurred slate scrim. Tall enough to show everything, no inner scrolling.
 - Background: the Trackers page, blurred and dimmed.
 - A smaller centred overlay card 500 px wide, rose icon circle with an unplug icon, title "Take tracker off this car?".
-- Body: "Tracker 60918244 (Test phone) comes off 5404LK Toyota C-HR 2019. The car keeps its past trips. The tracker stays in the list as Not on a car."
+- Body: "Tracker 60918244 (Test phone) comes off 5462LB Toyota C-HR 2019. The car keeps its past trips. The tracker stays in the list as Not on a car."
 - Buttons bottom right: secondary "Keep it on", solid rose "Take off car".
 
 
@@ -365,7 +365,7 @@ Same Roam Fleet Admin app frame, colours, cards and style as the earlier screens
 - Title "Audit log", slate line "Every action Roam staff took in this admin. Nothing here can be edited or deleted." Secondary button on the right "Download CSV".
 - Filter row: search "Search staff, company or action"; select "Staff: Everyone"; select "Company: All"; select "Kind: All actions"; date select "Last 30 days".
 - List card grouped by day with small slate day headings ("Today", "Yesterday", "Tuesday 8 December", …). Each row: a tinted icon circle for the kind of action, the staff avatar and name, the action sentence, the company (avatar tile + name) and the time, with a secondary "Details" button on the right:
-  - Today · 9:45 AM · Shanice Brown · "Moved tracker 864636060412875 to 5179KZ Toyota Roomy 2019" · Deeki T Fleet
+  - Today · 9:45 AM · Shanice Brown · "Moved tracker 864636060412875 to 5138KT Toyota Roomy 2019" · Deeki T Fleet
   - Yesterday · 3:05 PM · Deeki T · "Turned on Delivery" · Kingston Rides Ltd
   - Tue 8 Dec · 11:20 AM · Deeki T · "Toll platform Uber: days to dispute 30 → 14" · All companies
   - Mon 7 Dec · 9:47 AM · Shanice Brown · "Reset password for ops@kingstonrides.com" · Kingston Rides Ltd
@@ -424,7 +424,7 @@ Same Roam Fleet Admin app frame, colours, cards and style as the earlier screens
   - "Loading": a list card with five soft shimmering grey placeholder rows.
   - "Nothing yet": a centred illustration of an empty building with a small plant, "No companies yet", slate "When a company signs up it shows here.", secondary button "Open sign-up requests".
   - "Could not load": a centred rose icon circle with a cloud-off icon, "Could not load companies", slate "Check your connection and try again.", primary button "Try again".
-  - "Tracking server can't be reached": a soft amber banner across the top of a Trackers list card, "Can't reach the tracking server. Add and Move are off until it answers." Under it two tracker rows (5404LK Test phone, 5179KZ 5179KZ box) with the neutral chip "Can't reach", last report "—", and their "Move to another car" buttons drawn at 40% opacity.
+  - "Tracking server can't be reached": a soft amber banner across the top of a Trackers list card, "Can't reach the tracking server. Add and Move are off until it answers." Under it two tracker rows (5462LB Test phone, 5138KT 5138KT box) with the neutral chip "Can't reach", last report "—", and their "Move to another car" buttons drawn at 40% opacity.
 
 
 

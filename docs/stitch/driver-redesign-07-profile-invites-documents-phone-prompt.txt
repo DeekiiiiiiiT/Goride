@@ -23,7 +23,7 @@ APP FRAME — THE SAME IN EVERY FILE:
 - Every picture spot is a plain light-grey #e7ecea rounded box with a centred outline icon, never a photo. No people, no faces, no hands, no car photos and no other logos anywhere. The only mark is the Roam Driver flowing "R" road ribbon.
 - Shared status look: every chip is fully rounded with an icon and words. Emerald/mint = done or active; warm amber = waiting; soft red = needs a look or error. Colour never carries the meaning alone.
 
-Sample driver for every file: Andre Campbell, Island Movers; 2019 Toyota Roomy, Silver, plate 5179KZ, 200,412 km. Today is Friday 18 December 2026. This work week is Monday 14 to Sunday 20 December 2026. Phone +1 876 555 0142; email andre.campbell@gmail.com. Money always uses J$, with thousands separators and two decimals. Dates are plain: "Friday 18 December 2026".
+Sample driver for every file: Andre Campbell, Island Movers; 2019 Toyota Roomy, Silver, plate 5138KT, 200,412 km. Today is Friday 18 December 2026. This work week is Monday 14 to Sunday 20 December 2026. Phone +1 876 555 0142; email andre.campbell@gmail.com. Money always uses J$, with thousands separators and two decimals. Dates are plain: "Friday 18 December 2026".
 
 
 BRAND IDENTITY:
@@ -101,14 +101,14 @@ Same Roam Driver phone frame, colours, cards and style as the earlier screens in
 - Glass app frame; bottom bar Profile selected. Title "Profile" 28px ExtraBold; at right a small seat-memory outline icon in a 48px round button (accessible name "Seat memory").
 - Driver seat panel: 64px mint glass initial disc "AC" (never a face); "Andre Campbell" 22px ExtraBold; chip "Island Movers" with building icon; two read-out chips "4.92 rating" with star and "Active" with check. No ID, no uppercase.
 - Roam Tag read-out: label "Roam Tag", "@andre.campbell" 20px ExtraBold in mint; 48×48px copy button; small (i) icon. No helper sentence.
-- "Fleet" glass rail: "Fleet invites" row with amber chip "1 waiting" + clock and chevron; "Documents" row with "Next expiry Mar 2027" and chevron; "My Vehicle" row with "Toyota Roomy 2019 · 5179KZ" and chevron.
+- "Fleet" glass rail: "Fleet invites" row with amber chip "1 waiting" + clock and chevron; "Documents" row with "Next expiry Mar 2027" and chevron; "My Vehicle" row with "Toyota Roomy 2019 · 5138KT" and chevron.
 - "Account" glass rail: "Personal information" row with user outline icon and chevron. No subtitle, no duplicates, no bell.
 
 SCREEN 2: PROFILE — CHOOSE ROAM TAG
 Same Roam Driver phone frame, colours, cards and style as the earlier screens in this project. Draw one 390px frame in DARK mode.
 - Same glass app frame; bottom bar Profile selected. Title "Profile" 28px ExtraBold; same driver seat panel: "AC" disc, "Andre Campbell", "Island Movers", chips "4.92 rating" and "Active".
 - Roam Tag glass form: label "Choose your Roam Tag" 18px Bold with small (i) icon; 52px input with "@" prefix, placeholder "your_tag"; primary "Save Roam Tag" 52px; quiet text button "Check if it's free" 48px with chevron-right. No helper line.
-- Below, same "Fleet" rail: "Fleet invites" with "No requests waiting"; "Documents" with "Next expiry Mar 2027"; "My Vehicle" with "Toyota Roomy 2019 · 5179KZ"; "Account" rail: "Personal information". No saved tag chip, no destructive action.
+- Below, same "Fleet" rail: "Fleet invites" with "No requests waiting"; "Documents" with "Next expiry Mar 2027"; "My Vehicle" with "Toyota Roomy 2019 · 5138KT"; "Account" rail: "Personal information". No saved tag chip, no destructive action.
 
 END OF FIRST PASTE
 

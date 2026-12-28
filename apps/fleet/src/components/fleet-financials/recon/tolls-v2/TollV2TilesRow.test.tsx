@@ -46,16 +46,16 @@ describe('earlier weeks disputes in the toll step', () => {
     document.body.appendChild(target);
     const result = {
       drivers: [
-        { driverId: 'kenny', owesFleetMinor: 12500, driverName: 'Kenny Gregory Rattray' },
+        { driverId: 'keron', owesFleetMinor: 12500, driverName: 'Keron Gabriel Rowland' },
         { driverId: 'other', owesFleetMinor: 500, driverName: 'Other Driver' },
       ],
     } as unknown as TollV2WeekResult;
     const row = (id: string, driverId: string, borneMinor: number, chargeWeekKey: string) =>
       ({ id, driverId, outcome: 'expired', bearer: 'driver', borneMinor, chargeWeekKey }) as unknown as TollV2DisputeResult;
     const results = [
-      row('a', 'kenny', 2000, '2026-11-09'),
-      row('b', 'kenny', 10000, '2026-11-09'),
-      row('c', 'kenny', 999, '2026-11-16'), // this week's own dispute: not "earlier"
+      row('a', 'keron', 2000, '2026-11-09'),
+      row('b', 'keron', 10000, '2026-11-09'),
+      row('c', 'keron', 999, '2026-11-16'), // this week's own dispute: not "earlier"
     ];
     render(
       <TollV2SummaryPortal
@@ -69,9 +69,9 @@ describe('earlier weeks disputes in the toll step', () => {
       />,
     );
     expect(screen.getByTestId('toll-driver-explain-other')).toBeTruthy();
-    fireEvent.click(screen.getByTestId('toll-driver-explain-kenny'));
+    fireEvent.click(screen.getByTestId('toll-driver-explain-keron'));
     const box = screen.getByTestId('toll-driver-explain');
-    expect(box.textContent).toMatch(/Kenny Gregory Rattray · J\$125\.00/);
+    expect(box.textContent).toMatch(/Keron Gabriel Rowland · J\$125\.00/);
     expect(box.textContent).toMatch(/Tolls from this week\s*J\$5\.00/);
     expect(box.textContent).toMatch(/2 disputes from earlier weeks.*J\$120\.00/);
     expect(box.textContent).toMatch(/Total\s*J\$125\.00/);

@@ -3,7 +3,7 @@ import { importUberTimelinesForWeek, type TimelineFileInput } from './importUber
 
 const OWNER_CSV = [
   'Driver UUID,Driver first name,Driver last name,Activity',
-  '52FF47DA-ef48-41b8-93d5-80a09b85ce5b,KENNY GREGORY,RATTRAYCAS,October 31 2026',
+  '52FF47DA-ef48-41b8-93d5-80a09b85ce5b,KERON GABRIEL,ROWLANDCAS,October 31 2026',
   ',,,Trip completed',
   ',,,8:12 pm',
 ].join('\n');
@@ -21,12 +21,12 @@ describe('importUberTimelinesForWeek', () => {
     };
     const lines = await importUberTimelinesForWeek(
       [file],
-      [{ id: 'drv-1', name: 'Kenny', uberDriverId: '52ff47da-ef48-41b8-93d5-80a09b85ce5b' }],
+      [{ id: 'drv-1', name: 'Keron', uberDriverId: '52ff47da-ef48-41b8-93d5-80a09b85ce5b' }],
       'America/Jamaica',
       importFn,
     );
     expect(lines[0].ok).toBe(true);
-    expect(lines[0].message).toContain('Imported for Kenny');
+    expect(lines[0].message).toContain('Imported for Keron');
     expect(importFn).toHaveBeenCalledWith(
       'drv-1',
       expect.objectContaining({ uberDriverUuid: '52ff47da-ef48-41b8-93d5-80a09b85ce5b' }),
@@ -43,7 +43,7 @@ describe('importUberTimelinesForWeek', () => {
       type: 'uber_activity_timeline',
       rawText: OWNER_CSV,
     };
-    const roster = [{ id: 'drv-1', name: 'Kenny', uberDriverId: '52ff47da-ef48-41b8-93d5-80a09b85ce5b' }];
+    const roster = [{ id: 'drv-1', name: 'Keron', uberDriverId: '52ff47da-ef48-41b8-93d5-80a09b85ce5b' }];
     await importUberTimelinesForWeek([file], roster, 'America/Jamaica', importFn);
     await importUberTimelinesForWeek([file], roster, 'America/Jamaica', importFn);
     expect(importFn.mock.calls[0][1].text).toBe(importFn.mock.calls[1][1].text);
@@ -55,7 +55,7 @@ describe('importUberTimelinesForWeek', () => {
 });
 describe('importUberTimelinesForWeek — layouts, two drivers, failures', () => {
   const ROSTER = [
-    { id: 'drv-kenny', name: 'Kenny', uberDriverId: '52ff47da-ef48-41b8-93d5-80a09b85ce5b' },
+    { id: 'drv-keron', name: 'Keron', uberDriverId: '52ff47da-ef48-41b8-93d5-80a09b85ce5b' },
     { id: 'drv-two', name: 'Second Driver', uberDriverId: '11111111-2222-3333-4444-555555555555' },
   ];
   const file = (name: string, rawText: string): TimelineFileInput => ({
@@ -64,15 +64,15 @@ describe('importUberTimelinesForWeek — layouts, two drivers, failures', () => 
   // First lines of the real 19 Oct file (Date / Time layout, ID on the first row only).
   const DATE_TIME_CSV = [
     '﻿Driver UUID,Driver first name,Driver last name,Date,Time,Activity / Event,Duration / Status',
-    '52ff47da-ef48-41b8-93d5-80a09b85ce5b,KENNY GREGORY,RATTRAYCAS,19/10/2026,6:04 am,Online,',
+    '52ff47da-ef48-41b8-93d5-80a09b85ce5b,KERON GABRIEL,ROWLANDCAS,19/10/2026,6:04 am,Online,',
     ',,,19/10/2026,6:18 am,Offline,13m',
   ].join('\r\n');
 
   it('Date / Time layout is matched by its Uber ID and sent oldest-first', async () => {
     const importFn = vi.fn().mockResolvedValue({ inserted: 2, summary: { days: 1 } });
     const lines = await importUberTimelinesForWeek([file('oct19.csv', DATE_TIME_CSV)], ROSTER, 'America/Jamaica', importFn);
-    expect(lines).toEqual([{ fileName: 'oct19.csv', ok: true, message: 'Imported for Kenny (1 days)' }]);
-    expect(importFn.mock.calls[0][0]).toBe('drv-kenny');
+    expect(lines).toEqual([{ fileName: 'oct19.csv', ok: true, message: 'Imported for Keron (1 days)' }]);
+    expect(importFn.mock.calls[0][0]).toBe('drv-keron');
     expect(importFn.mock.calls[0][1].assumeChronological).toBe(true);
     expect(importFn.mock.calls[0][1].text).toMatch(/October 19 2026/);
   });
@@ -81,7 +81,7 @@ describe('importUberTimelinesForWeek — layouts, two drivers, failures', () => 
     const importFn = vi.fn().mockResolvedValue({ inserted: 1, summary: { days: 1 } });
     const second = OWNER_CSV.replace('52FF47DA-ef48-41b8-93d5-80a09b85ce5b', '11111111-2222-3333-4444-555555555555');
     await importUberTimelinesForWeek([file('a.csv', OWNER_CSV), file('b.csv', second)], ROSTER, 'America/Jamaica', importFn);
-    expect(importFn.mock.calls.map((c) => c[0])).toEqual(['drv-kenny', 'drv-two']);
+    expect(importFn.mock.calls.map((c) => c[0])).toEqual(['drv-keron', 'drv-two']);
     expect(importFn.mock.calls[0][1].assumeChronological).toBe(false);
   });
 
@@ -92,7 +92,7 @@ describe('importUberTimelinesForWeek — layouts, two drivers, failures', () => 
     const lines = await importUberTimelinesForWeek([
       file('plain.csv', 'October 31 2026\r\nOffline\r\n8:16 pm'),
       file('unknown.csv', unknown),
-      file('kenny.csv', OWNER_CSV),
+      file('keron.csv', OWNER_CSV),
     ], ROSTER, 'America/Jamaica', importFn);
     expect(lines.map((l) => l.ok)).toEqual([false, false, false]);
     expect(lines[0].message).toMatch(/no driver Uber ID/);

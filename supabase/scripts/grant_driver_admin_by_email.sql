@@ -9,4 +9,4 @@ SET raw_app_meta_data =
     'role', 'driver_admin',
     'roles', jsonb_build_array('driver_admin')
   )
-WHERE email = 'prodigiousinvestments101@gmail.com';
+WHERE email = 'product-admin@example.com';

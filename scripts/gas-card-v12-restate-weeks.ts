@@ -210,7 +210,7 @@ async function restateWeek(
     },
   });
 
-  // Re-close Kenny's DFP (calendar reopen left it reopened)
+  // Re-close Keron's DFP (calendar reopen left it reopened)
   const { data: dfp, error: dfpErr } = await client
     .from("driver_financial_periods")
     .select("id, status, fuel_deduction, metadata")

@@ -27,7 +27,7 @@ vi.mock('@roam/platform-ops-ui', () => ({
 import { LogTripsDialog } from './LogTripsDialog';
 
 const drivers = [{ id: 'd1', name: 'Marcus Bennett' }];
-const vehicles = [{ id: 'v1', plate: '5179KZ', label: 'Toyota Roomy 2019', currentDriverId: 'd1' }];
+const vehicles = [{ id: 'v1', plate: '5138KT', label: 'Toyota Roomy 2019', currentDriverId: 'd1' }];
 
 function open(over: Partial<React.ComponentProps<typeof LogTripsDialog>> = {}) {
   const props = {

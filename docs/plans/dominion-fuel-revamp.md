@@ -148,7 +148,7 @@ The three concepts considered:
 1. **Station checks never reach Roam.**
    - Auto-approve writes "Not at a verified station" but never puts the fill on hold (`supabase/functions/_fleet-server/fuel_auto_approve.ts:212,287`).
    - Fleet's held view already exists ("Roam is checking this station", no buttons: `apps/fleet/src/components/fuel/FuelReimbursementTable.tsx:701-719`), but this fill never gets there.
-   - Kenny's 19 Dec fill has GPS (8 m) and is 252 m from Buds Service Station (verified, pin never checked). It has no station link and no learnt location, so nothing asked Roam anything.
+   - Keron's 19 Dec fill has GPS (8 m) and is 252 m from Buds Service Station (verified, pin never checked). It has no station link and no learnt location, so nothing asked Roam anything.
 2. **Two backends behind one page.**
    - Master Stations uses `places.place` through the `explorer` function. Every platform role can read it; only the owner can write [R6.1].
    - The Resolution Queue uses old key-value routes in `fleet-fuel` / `fleet-core`, and any staff member can run them, including hard deletes of customer fills.
@@ -514,7 +514,7 @@ This matches every existing `places` table (`20261028170000_places_phase1_schema
 - **Auto-approve** (`fuel_auto_approve.ts`) [R2.4, R2.8]:
   - Takes an optional **resolved station** argument. When it is given, both the problem check and the link step use it. `driverClaim` is used only when no resolved station is given.
   - When the station is **any** failing check:
-    1. Run the GPS matcher first. In Kenny's case the photo-read path never ran it.
+    1. Run the GPS matcher first. In Keron's case the photo-read path never ran it.
     2. A verified station inside its fence: link it and carry on.
     3. Otherwise: set `stationGateHold` and `holdReason` (the stored reason code), and call `open_or_join_station_check`.
 - **The Approve link** (`fuel_photo_reader_routes.ts:206-207`, `linkApprovedFillStation`): accepts a station resolved by Roam as well as `driver_claim` [R2.4].
@@ -610,7 +610,7 @@ The full caller table is in the [review §3](dominion-fuel-revamp-review.md#3-ca
 21. Every page shows working loading, empty, error, no-match and offline states, on phone 393×852 and desktop 1440×900, in light and dark.
 22. No fake label from the inventory remains (`rg` check in the Playwright run).
 23. Old links (`tab=resolution-queue`, `fuel-silent-attach`, `fuel-price-engine`) open the new pages. The Places review link opens the exact check.
-24. The backfill opens a check for the test copy's seeded copy of Kenny's fill, **puts it on hold, and Fleet shows no Approve for it**.
+24. The backfill opens a check for the test copy's seeded copy of Keron's fill, **puts it on hold, and Fleet shows no Approve for it**.
 25. Gas-card programs: add, edit, pause and delete (only when unused) work. The old key-value data, including company and card fee, shows in the new table. Fleet's `/jaa-programs` still returns the same programs.
 26. **Failed release:** force a failure after close and before save. The fill stays held and its item stays retryable. A run of the cron job then produces exactly one approval and one fuel entry [R7.1].
 27. **Dead release:** after 8 failures the row is dead and Fuel home shows it [R7.1].
@@ -640,7 +640,7 @@ The full caller table is in the [review §3](dominion-fuel-revamp-review.md#3-ca
 ## 11. Findings (one fix each)
 
 1. **Auto-approve doesn't hold station fills.** Fix: hold whenever the station is any failing check, and open or join a Station check (§8.1).
-2. **The photo-read path never runs the GPS matcher** (Kenny's fill has GPS and no match). Fix: run it before the station check.
+2. **The photo-read path never runs the GPS matcher** (Keron's fill has GPS and no match). Fix: run it before the station check.
 3. **The matcher never considers pending stations,** so the check can't name them. Fix: include them for check grouping only.
 4. **Nothing finds a station's fills without a full key-value scan.** Fix: the `station_check_item` table.
 5. **Verifying in Dominion never releases fills.** Fix: `resolve_station_check` plus the release queue and cron (§7, §8.1).

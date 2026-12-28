@@ -3,15 +3,15 @@ import { computeWeeklyCashSettlement } from './cashSettlementCalc';
 import type { FinancialTransaction, Trip } from '../types/data';
 
 /**
- * Smoke: Kenny live-shaped tags — Jun 29 Cash Returned = $7,500 only;
+ * Smoke: Keron live-shaped tags — Jun 29 Cash Returned = $7,500 only;
  * Jul 2 $3k stays on Jun 22 week; Fuel Reimbursement excluded.
  */
-describe('Kenny Cash Returned desk smoke', () => {
+describe('Keron Cash Returned desk smoke', () => {
   const trip = (day: string, cash: number): Trip =>
     ({
       id: `t-${day}`,
       date: `${day}T12:00:00`,
-      driverId: 'kenny',
+      driverId: 'keron',
       status: 'Completed',
       platform: 'InDrive',
       paymentMethod: 'Cash',
@@ -29,7 +29,7 @@ describe('Kenny Cash Returned desk smoke', () => {
   ): FinancialTransaction =>
     ({
       id,
-      driverId: 'kenny',
+      driverId: 'keron',
       date: `${date}T12:00:00`,
       description: 'Cash payment from driver',
       category: 'Cash Collection',
@@ -51,7 +51,7 @@ describe('Kenny Cash Returned desk smoke', () => {
         cash('c3000', 3000, '2026-07-02', '2026-06-22', '2026-06-28'),
         {
           id: 'fuel2k',
-          driverId: 'kenny',
+          driverId: 'keron',
           date: '2026-07-01T12:00:00',
           category: 'Fuel Reimbursement',
           type: 'Adjustment',
@@ -61,7 +61,7 @@ describe('Kenny Cash Returned desk smoke', () => {
         } as unknown as FinancialTransaction,
         {
           id: 'fleet-fuel',
-          driverId: 'kenny',
+          driverId: 'keron',
           date: '2026-07-01T12:00:00',
           category: 'Fuel Settlement Credit',
           type: 'Adjustment',

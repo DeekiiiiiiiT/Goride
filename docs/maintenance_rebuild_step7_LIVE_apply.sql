@@ -3,7 +3,7 @@
 -- Maintenance rebuild step 7 (MER-11, MER-12): "History unknown" and "Fill in history".
 --
 -- A part nobody has dated (no logged service, no filled-in history) was counted from the car's first odometer
--- reading and reported as Overdue: 22 of 25 parts on 5179KZ, one by 68,980 km. Now such a part reads
+-- reading and reported as Overdue: 22 of 25 parts on 5138KT, one by 68,980 km. Now such a part reads
 -- **history_unknown** in the due view: counted on its own, never Overdue, never OK, with "Check at next service".
 -- It ends the moment last-done km or date is filled in (from a logged service, or the new fill-in).
 --

@@ -26,16 +26,16 @@ describe('enrichTollLogEntries', () => {
           metadata: { voided: true },
         },
       ],
-      vehicles: [{ id: 'v1', licensePlate: '5179KZ' }],
-      drivers: [{ id: 'd1', name: 'Kenny' }],
+      vehicles: [{ id: 'v1', licensePlate: '5138KT' }],
+      drivers: [{ id: 'd1', name: 'Keron' }],
       plazas: [{ id: 'p1', name: 'Spanish Town', highway: 'T1', parish: 'St. Catherine' }],
     });
     expect(rows).toHaveLength(1);
     expect(rows[0].plazaName).toBe('Spanish Town');
     expect(rows[0].plazaSource).toBe('id');
     expect(rows[0].isVoided).toBe(true);
-    expect(rows[0].vehicleName).toBe('5179KZ');
-    expect(rows[0].driverDisplayName).toBe('Kenny');
+    expect(rows[0].vehicleName).toBe('5138KT');
+    expect(rows[0].driverDisplayName).toBe('Keron');
     expect(rows[0].isUsage).toBe(true);
   });
 });

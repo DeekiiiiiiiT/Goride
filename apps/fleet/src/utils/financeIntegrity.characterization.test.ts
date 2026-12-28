@@ -5,11 +5,11 @@ import { computeWeeklyCashSettlement } from './cashSettlementCalc';
 
 /**
  * Phase 0 characterization — pins what the engines said on 2026-08-18.
- * Policy expected values live in docs/finance-recon/kenny-aug-3-worksheet.md
+ * Policy expected values live in docs/finance-recon/keron-aug-3-worksheet.md
  * and finance-core tests.
  */
 
-describe('Engine A characterization — Kenny live snapshots via shared formula', () => {
+describe('Engine A characterization — Keron live snapshots via shared formula', () => {
   it('Aug 3–9 2026 matches persisted projection (double-counted cash as stored)', () => {
     const r = computePeriodSettlement({
       driverShare: 23704.69,

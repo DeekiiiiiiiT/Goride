@@ -60,7 +60,7 @@ BRAND IDENTITY:
   - Danger button: white with a red border and red text, e.g. "Remove trip".
 - Chips (fully rounded, 13px semibold): "InDrive" teal, "Roam" indigo, "Ride" grey, "Courier" grey, "Cancelled" amber, "Paid by bonus" teal, "Pay week open" green, "Pay week closed" amber, "Looks already logged" amber.
 - Pieces used on several screens (draw them the same way every time):
-  - Day header card: a soft grey card 16px radius across the top of the window with three blocks side by side. Block 1 "Driver": a 40px round avatar with initials, the name 16px semibold, under it a number-plate badge (white, dark border, bold "5179KZ") and the car "Toyota Roomy 2019", and a small secondary button "Change car". Block 2 "Day": a date box "Thu 10 Dec 2026" with a calendar icon, and under it the green chip "Pay week open" with muted text "Mon 7 Dec – Sun 13 Dec". Block 3 "Paid in": a toggle "Cash | Card" with Cash chosen and muted text "for every trip unless you change one".
+  - Day header card: a soft grey card 16px radius across the top of the window with three blocks side by side. Block 1 "Driver": a 40px round avatar with initials, the name 16px semibold, under it a number-plate badge (white, dark border, bold "5138KT") and the car "Toyota Roomy 2019", and a small secondary button "Change car". Block 2 "Day": a date box "Thu 10 Dec 2026" with a calendar icon, and under it the green chip "Pay week open" with muted text "Mon 7 Dec – Sun 13 Dec". Block 3 "Paid in": a toggle "Cash | Card" with Cash chosen and muted text "for every trip unless you change one".
   - Trip card (open): a white card 16px radius with a 4px coloured left edge (teal for InDrive, indigo for Roam). Header row: a 28px numbered circle "1", the title "Trip 1", a short muted summary on the right ("9:22 am · Half Way Tree → Spanish Town"), and a danger button "Remove trip" at the far right. Then four labelled rows, each row a light divider apart, each row starting with a small muted row label on the left (80px wide):
       Row "When": "Pickup time" box and "Dropoff time" box side by side with a small arrow between them, and muted text after them "24 min".
       Row "Trip": a toggle "Ride | Courier | Cancelled".
@@ -70,7 +70,7 @@ BRAND IDENTITY:
   - Footer bar: on the left in one line: "4 trips · Fares J$5,620 · Cancel fees J$300 · InDrive's fees J$685 (bonus paid J$123) · Driver kept J$5,358 · Cash collected J$5,920", in a soft indigo rounded strip. On the right: muted text "Enter goes to the next box", a secondary button "Cancel" and the main button "Save 4 trips".
 - Sample data (use exactly):
   - Today is Fri 11 Dec 2026. The day being logged is Thu 10 Dec 2026, pay week Mon 7 Dec – Sun 13 Dec 2026 (open).
-  - Driver "Marcus Bennett" (MB), car 5179KZ Toyota Roomy 2019. Fleet: "Deeki T Fleet".
+  - Driver "Marcus Bennett" (MB), car 5138KT Toyota Roomy 2019. Fleet: "Deeki T Fleet".
   - InDrive trips that day:
     1. 7:05 am → 7:31 am, Ride, Portmore Mall → Half Way Tree, 18 km, fare J$2,200, driver kept J$1,932 (InDrive's fee J$268, from the InDrive balance).
     2. 8:02 am → 9:00 am, Ride, Half Way Tree → Spanish Town, 23 km, fare J$2,410, driver kept J$2,116 (fee J$294, from the InDrive balance).
@@ -103,7 +103,7 @@ The Ledgers page is dimmed behind. A smaller centred window, 640px wide, 24px ra
 SCREEN 2: INDRIVE — FIRST TRIP BEING TYPED (desktop, light)
 The Ledgers page is dimmed behind. The big 1040px window.
 - Title row: a teal chip "InDrive" before the title "Log InDrive trips", muted line "Type a driver's trips for one day, the way the InDrive app shows them.", a small secondary button "Switch to Roam" and the "Close ×" button on the right.
-- The Day header card with Marcus Bennett, 5179KZ Toyota Roomy 2019, "Thu 10 Dec 2026", green chip "Pay week open", "Mon 7 Dec – Sun 13 Dec", Paid in: Cash.
+- The Day header card with Marcus Bennett, 5138KT Toyota Roomy 2019, "Thu 10 Dec 2026", green chip "Pay week open", "Mon 7 Dec – Sun 13 Dec", Paid in: Cash.
 - One open trip card with a 4px teal left edge, header "1  Trip 1", summary "7:05 am · Portmore Mall → Half Way Tree", danger button "Remove trip":
   - When: Pickup time "7:05 am" → Dropoff time "7:31 am", muted "26 min".
   - Trip: toggle "Ride | Courier | Cancelled" with Ride chosen.
@@ -121,7 +121,7 @@ END OF FIRST PASTE
 SCREEN 3: INDRIVE — FEE PAID BY THE BONUS (desktop, light)
 Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. The Ledgers page is dimmed behind. Tall enough to show everything, no inner scrolling.
 - The big 1040px "Log InDrive trips" window with the teal "InDrive" chip, the "Switch to Roam" and "Close ×" buttons.
-- Day header card: Marcus Bennett (MB), 5179KZ Toyota Roomy 2019, "Change car"; "Thu 10 Dec 2026", green chip "Pay week open", "Mon 7 Dec – Sun 13 Dec"; Paid in: Cash.
+- Day header card: Marcus Bennett (MB), 5138KT Toyota Roomy 2019, "Change car"; "Thu 10 Dec 2026", green chip "Pay week open", "Mon 7 Dec – Sun 13 Dec"; Paid in: Cash.
 - Two folded trip cards (one row each, teal left edge):
   - "1  7:05 am → 7:31 am  Ride  Portmore Mall → Half Way Tree  18 km  J$2,200  Driver kept J$1,932  [Edit]"
   - "2  8:02 am → 9:00 am  Ride  Half Way Tree → Spanish Town  23 km  J$2,410  Driver kept J$2,116  [Edit]"
@@ -139,7 +139,7 @@ Same Roam Fleet app frame, colours, cards and style as the earlier screens in th
 
 SCREEN 4: INDRIVE — CANCELLED TRIP AND A STOP (desktop, light)
 Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. The Ledgers page is dimmed behind. Tall enough to show everything, no inner scrolling.
-- The "Log InDrive trips" window, Day header card as before (Marcus Bennett, 5179KZ Toyota Roomy 2019, Thu 10 Dec 2026, "Pay week open", Paid in Cash).
+- The "Log InDrive trips" window, Day header card as before (Marcus Bennett, 5138KT Toyota Roomy 2019, Thu 10 Dec 2026, "Pay week open", Paid in Cash).
 - Three folded trip cards: trip 1 (7:05 am, J$2,200, Driver kept J$1,932), trip 2 (8:02 am, J$2,410, Driver kept J$2,116), trip 3 (9:22 am, J$1,010, teal chip "Paid by bonus", Driver kept J$1,010), each with "Edit".
 - Open trip card "4  Trip 4", summary "11:40 am · Cancelled", "Remove trip", with an amber "Cancelled" chip beside the title:
   - When: Pickup time "11:40 am"; the dropoff time box is greyed out with the words "Not needed for a cancelled trip".
@@ -156,7 +156,7 @@ Same Roam Fleet app frame, colours, cards and style as the earlier screens in th
 
 SCREEN 5: INDRIVE — A MISTAKE TO FIX BEFORE SAVING (desktop, light)
 Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. The Ledgers page is dimmed behind. Tall enough to show everything, no inner scrolling.
-- The "Log InDrive trips" window, Day header card as before (Marcus Bennett, 5179KZ Toyota Roomy 2019, Thu 10 Dec 2026, "Pay week open", Paid in Cash).
+- The "Log InDrive trips" window, Day header card as before (Marcus Bennett, 5138KT Toyota Roomy 2019, Thu 10 Dec 2026, "Pay week open", Paid in Cash).
 - Folded trip 1 (7:05 am → 7:31 am, Portmore Mall → Half Way Tree, J$2,200, Driver kept J$1,932, "Edit") with an amber chip "Looks already logged" and, under the folded row, an amber line "Marcus already has a J$2,200 trip at 7:05 am that day. Check it is not the same trip."
 - Open trip card "2  Trip 2":
   - When: Pickup "8:02 am" → Dropoff "7:58 am" with the dropoff box in red and a red line under it "Dropoff is before pickup".
@@ -172,7 +172,7 @@ Same Roam Fleet app frame, colours, cards and style as the earlier screens in th
 SCREEN 6: ROAM — TRIPS FOR THE DAY (desktop, light)
 Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. The Ledgers page is dimmed behind. Tall enough to show everything, no inner scrolling.
 - The big 1040px window. Title row: an indigo chip "Roam" before the title "Log Roam trips", muted line "Type a driver's Roam trips for one day.", a small secondary button "Switch to InDrive" and "Close ×".
-- Day header card: Marcus Bennett (MB), 5179KZ Toyota Roomy 2019, "Change car"; "Thu 10 Dec 2026", green chip "Pay week open", "Mon 7 Dec – Sun 13 Dec"; Paid in: Cash.
+- Day header card: Marcus Bennett (MB), 5138KT Toyota Roomy 2019, "Change car"; "Thu 10 Dec 2026", green chip "Pay week open", "Mon 7 Dec – Sun 13 Dec"; Paid in: Cash.
 - Folded trip card with a 4px indigo left edge: "1  2:10 pm → 2:38 pm  Ride  Liguanea → New Kingston  7 km  J$1,200  [Edit]".
 - Open trip card with a 4px indigo left edge, "2  Trip 2", summary "3:15 pm · New Kingston → Constant Spring", "Remove trip":
   - When: "3:15 pm" → "3:52 pm", muted "37 min".
@@ -189,7 +189,7 @@ Same Roam Fleet app frame, colours, cards and style as the earlier screens in th
 SCREEN 7: THE PAY WEEK IS CLOSED (desktop, light)
 Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. The Ledgers page is dimmed behind. Tall enough to show everything, no inner scrolling.
 - The "Log InDrive trips" window with the teal "InDrive" chip.
-- Day header card: Marcus Bennett, 5179KZ Toyota Roomy 2019; Day "Sun 29 Nov 2026" with an amber chip "Pay week closed" and muted "Mon 23 Nov – Sun 29 Nov"; Paid in Cash.
+- Day header card: Marcus Bennett, 5138KT Toyota Roomy 2019; Day "Sun 29 Nov 2026" with an amber chip "Pay week closed" and muted "Mon 23 Nov – Sun 29 Nov"; Paid in Cash.
 - Directly under it, an amber box 16px radius with a warning icon: bold "Marcus Bennett's pay week Mon 23 Nov – Sun 29 Nov is closed", the line "Trips can't be added to a closed week. Pick a day in an open week, or open the week in Week Reconciliation first.", and two secondary buttons "Pick another day" and "Open Week Reconciliation".
 - One open trip card below, all its boxes greyed out and not typeable (When, Trip, Money, Route rows visible but faded).
 - Footer: amber text "This week is closed", "Cancel", main "Save trips" disabled.
@@ -220,7 +220,7 @@ Same Roam Fleet app frame, colours, cards and style as the earlier screens in th
 SCREEN 10: INDRIVE ON A PHONE (phone, light)
 Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project, drawn on a phone 390px wide. Tall enough to show everything, no inner scrolling.
 - The window fills the screen as a sheet sliding up from the bottom, 24px radius on the top corners, a grab handle, the teal chip "InDrive", title "Log InDrive trips", "Close ×".
-- Day header stacked: Marcus Bennett with 5179KZ Toyota Roomy 2019 and "Change car"; Day "Thu 10 Dec 2026" with "Pay week open"; Paid in toggle "Cash | Card".
+- Day header stacked: Marcus Bennett with 5138KT Toyota Roomy 2019 and "Change car"; Day "Thu 10 Dec 2026" with "Pay week open"; Paid in toggle "Cash | Card".
 - One folded trip: "1  7:05 am  J$2,200  Driver kept J$1,932  [Edit]".
 - Open trip card "2  Trip 2", every box full width and stacked, in the same four rows:
   - When: Pickup "8:02 am" and Dropoff "9:00 am" side by side (two half-width boxes), "58 min".

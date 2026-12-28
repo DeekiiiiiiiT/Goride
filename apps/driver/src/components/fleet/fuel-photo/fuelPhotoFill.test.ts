@@ -13,10 +13,10 @@ import {
   type FuelPhotoDraft,
 } from './fuelPhotoFill';
 
-// Made-up ids; numbers from a real 5179KZ cash fill (J$4,000.00 · 18.70 L · 200,412 km).
+// Made-up ids; numbers from a real 5138KT cash fill (J$4,000.00 · 18.70 L · 200,412 km).
 const CAPTURE = '0b8f6d2a-3c41-4e7a-9a11-5d2c7e9f0a01';
 const AT = new Date(2026, 10, 25, 7, 3, 40).getTime(); // 25 Nov 2026, 7:03:40 local
-const ctx = { driverId: 'zz-driver-1', driverName: 'Test Driver', vehicleId: '5179KZ', vehiclePlate: '5179KZ' };
+const ctx = { driverId: 'zz-driver-1', driverName: 'Test Driver', vehicleId: '5138KT', vehiclePlate: '5138KT' };
 
 function draft(extra: Partial<FuelPhotoDraft> = {}): FuelPhotoDraft {
   return { ...newFuelPhotoDraft(CAPTURE, AT), hasOdometerPhoto: true, grade: 'Gasoline_87', ...extra };

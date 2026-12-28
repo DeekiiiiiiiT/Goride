@@ -28,7 +28,7 @@ BRAND IDENTITY:
 - No prices, no J$ amounts, no stock counts
 - No gradients, glassmorphism or 3D. No AI badges.
 - Typography: Inter; plates in mono.
-- Jamaica context: car "Toyota Roomy 2019 · 5179KZ"; fleet replies signed "Fleet team"
+- Jamaica context: car "Toyota Roomy 2019 · 5138KT"; fleet replies signed "Fleet team"
 
 DESIGN PRINCIPLES:
 - Phone only (390px), one hand, outdoors in sunlight: high contrast, big tap areas

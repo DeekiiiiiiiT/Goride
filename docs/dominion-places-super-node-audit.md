@@ -28,7 +28,7 @@ The price engine is built and deployed:
 **1 · High: Fleet never reads the vehicle's grade, so half the reports have no grade.**
 - Evidence:
   - 39 of 77 Fleet reports are `grade = unknown`, and 0 have `grade_source = 'vehicle'`.
-  - Both Fleet vehicles are 87: `fleet.vehicles.vehicle_catalog_id` → `vehicle_catalog.fuel_grade = '87'`, and `5179KZ` also has `fuelSettings.fuelType = 'Gasoline_87'`.
+  - Both Fleet vehicles are 87: `fleet.vehicles.vehicle_catalog_id` → `vehicle_catalog.fuel_grade = '87'`, and `5138KT` also has `fuelSettings.fuelType = 'Gasoline_87'`.
   - But `catalogGrade()` in [plug_public_price.ts](../supabase/functions/_fleet-server/plug_public_price.ts#L71) and the backfill in `20261028230000_places_price_engine_functions.sql` (around line 905) look for `payload_json->>'vehicleCatalogId'` / `'catalogId'`, which don't exist.
   - Result: 53 reports in review, only 4 prices published, and the health view shows `outdated_share = 1.0` (every live price is from an older week, because the recent fills are stuck in review).
 - Root cause (owner, confirmed in code): the driver app's fuel log has **no grade step**. `apps/driver/src` only has a `fuelType` type definition; no screen asks for it.

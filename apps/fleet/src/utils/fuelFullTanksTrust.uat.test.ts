@@ -1,5 +1,5 @@
 /**
- * UAT fixtures for Full Tanks trust — 5179KZ open + closed weeks.
+ * UAT fixtures for Full Tanks trust — 5138KT open + closed weeks.
  */
 import { describe, expect, it } from 'vitest';
 import { partitionCyclesForPeriod } from './fuelCycleTrust';
@@ -9,7 +9,7 @@ import type { FuelCycle } from '../types/fuel';
 
 function cycle(partial: Partial<FuelCycle> & { id: string }): FuelCycle {
   return {
-    vehicleId: '5179KZ',
+    vehicleId: '5138KT',
     startDate: '2026-08-19',
     endDate: '2026-09-01',
     totalLiters: 242.7,
@@ -25,7 +25,7 @@ function cycle(partial: Partial<FuelCycle> & { id: string }): FuelCycle {
   };
 }
 
-describe('UAT 5179KZ — open week Aug 31–Sep 6', () => {
+describe('UAT 5138KT — open week Aug 31–Sep 6', () => {
   const period = { start: '2026-08-31', end: '2026-09-06' };
 
   const mega = cycle({ id: 'mega-aug19' });
@@ -78,7 +78,7 @@ describe('UAT 5179KZ — open week Aug 31–Sep 6', () => {
   });
 });
 
-describe('UAT 5179KZ — closed week Aug 24–30', () => {
+describe('UAT 5138KT — closed week Aug 24–30', () => {
   const period = { start: '2026-08-24', end: '2026-08-30' };
 
   const closes: FuelCycle[] = [
@@ -167,7 +167,7 @@ describe('UAT 5179KZ — closed week Aug 24–30', () => {
   });
 });
 
-describe('UAT 5179KZ — closed week Aug 17–23 unclosed Active', () => {
+describe('UAT 5138KT — closed week Aug 17–23 unclosed Active', () => {
   const period = { start: '2026-08-17', end: '2026-08-23' };
 
   it('does not treat open Active as a finished tank on a past week', () => {

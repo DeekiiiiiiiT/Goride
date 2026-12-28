@@ -52,7 +52,7 @@ Rules: no report is ever deleted, and a doubtful report goes to Review. Plug onl
 
 | # | What | Done when |
 |---|---|---|
-| 19 | Link vehicle **5179KZ** to its catalog entry in Dominion, so future fills get the vehicle grade. It's the only vehicle, and it has no catalog link. | New fills show `grade_source = vehicle`. |
+| 19 | Link vehicle **5138KT** to its catalog entry in Dominion, so future fills get the vehicle grade. It's the only vehicle, and it has no catalog link. | New fills show `grade_source = vehicle`. |
 | 20 | Bulk **Set grade E-10 87** on the 39 no-grade reports. The vehicle's other fills are 36 × 87 and 2 × 90, so check the 90 ones first. Then Reject the J$39.07 fill. | The Review queue is 0, or only real doubts. |
 | 21 | Check the first runs: the daily job (05:00 UTC, 29 Oct), and Petrojam's 29 Oct week via `petrojam-weekly-sync`. | `cron.job_run_details` shows success. Prices from older weeks show "May be outdated". |
 | 22 | Watch the first live Fleet fill after deploy. | It has a report with a real time, and it's accepted or in Review within seconds. |

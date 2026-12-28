@@ -178,7 +178,7 @@ export function versionCodeOnLine(pasted: string, frame: string | null | undefin
     const re = new RegExp(`(?<![A-Z0-9])(?:[A-Z0-9]{2,3}-)?(${f}-[A-Z0-9]{3,8})(?![A-Z0-9])`, "g");
     let m: RegExpExecArray | null;
     while ((m = re.exec(text))) {
-      // SP-12: a frame number ("M900A-0344862") ends in digits only and is never the version.
+      // SP-12: a frame number ("M900A-0300001") ends in digits only and is never the version.
       const suffix = m[1].slice(m[1].lastIndexOf("-") + 1);
       if (/^\d+$/.test(suffix)) continue;
       found.add(m[1]);

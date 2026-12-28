@@ -18,7 +18,7 @@ Rev 1–27 are in git history. This revision lists open items only.
 - **The netting retry fix is in** (`2c7868ed`): a retry writes whichever half is missing.
 - Oct 19 = **+37,397.13**.
 
-## 1. Sep 14 now: the fleet owes Kenny 10,230.99
+## 1. Sep 14 now: the fleet owes Keron 10,230.99
 - **Fuel Finalize added his cash fuel.** It credited the 21,000 he paid at the pump (6 cash fills), which flipped the week from −8,102.23 to **+10,230.99**. The arithmetic ties:
   - Payout: 27,660.32 − 2,666.78 = 24,993.54.
   - Cash held: 51,462.55 − 15,700.00 returned − 21,000.00 fuel = 14,762.55.
@@ -36,5 +36,5 @@ Rev 1–27 are in git history. This revision lists open items only.
 - Sep 21 will ask you to **Accept unusual fills** for the Sep 26 $4,000 Super Lube odometer repeat. Give a real reason.
 
 ## 3. Housekeeping
-- **Untracked:** `scripts/watch-kenny-oct19.ps1` and `.sql`. Commit them or delete them.
+- **Untracked:** `scripts/watch-keron-oct19.ps1` and `.sql`. Commit them or delete them.
 - **Tonight's nightly (~01:12 UTC):** Oct 19 must not change.

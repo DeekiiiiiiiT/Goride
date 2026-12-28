@@ -91,14 +91,14 @@ Deno.test("enforceCollectCap allows over-collect with reason", () => {
   );
 });
 
-Deno.test("R6-04 assertCashReceiptSoftGuards: within owed ok (Kenny open-week receipt)", () => {
-  // Kenny-shaped residual still collecting; receipt ≤ owed needs no reason.
+Deno.test("R6-04 assertCashReceiptSoftGuards: within owed ok (Keron open-week receipt)", () => {
+  // Keron-shaped residual still collecting; receipt ≤ owed needs no reason.
   assertCashReceiptSoftGuards({ owed: 10819.39, amount: 10819.39, expectedOutstanding: 10819.39 });
   assertCashReceiptSoftGuards({ owed: 500, amount: 100, expectedOutstanding: 500 });
 });
 
 Deno.test("Log cash: any amount above owed is recorded — no reason needed", () => {
-  // Kenny Nov 2 shape: net owed 5,700, $7,000 handed back → must be accepted.
+  // Keron Nov 2 shape: net owed 5,700, $7,000 handed back → must be accepted.
   assertCashReceiptSoftGuards({ owed: 5700, amount: 7000, expectedOutstanding: 5700 });
   assertCashReceiptSoftGuards({ owed: 500, amount: 50_000 });
   assertCashReceiptSoftGuards({ owed: 0, amount: 1_000_000 });
@@ -137,7 +137,7 @@ Deno.test("residual helpers split company vs driver owes", () => {
 });
 
 Deno.test("companyOwesResidual is pay residual; settlement_paid already netted into amount", () => {
-  // Kenny week shape: 8261.56 already after 2425.36 paid — residual is amount, not amount - paid.
+  // Keron week shape: 8261.56 already after 2425.36 paid — residual is amount, not amount - paid.
   assertEquals(companyOwesResidual(8261.56), 8261.56);
   // Wrong queue formula (amount - paid) understates residual — do not use for pay owed.
   assertEquals(Math.round((8261.56 - 2425.36) * 100) / 100, 5836.2);

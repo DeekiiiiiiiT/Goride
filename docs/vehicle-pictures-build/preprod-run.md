@@ -69,7 +69,7 @@ Date (UTC): 2026-11-16T23:30:00.000Z
 ## Part 3 — Real Jamaican documents
 
 - Path: `scripts/run-parse-docs-deno.ts` with fleet owner session (Gemini reader)
-- Fitness: **pass** (reader OK) — plate `TMP4862` not used as final plate in downstream rules; registration plate `5179KZ`; chassis `M900A0344862` on both; `colorStandard=white`; dates normalized in fields (`issueDate` / `expiryDate`); no owner/address/TRN keys in whitelisted output
+- Fitness: **pass** (reader OK) — plate `TMP4862` not used as final plate in downstream rules; registration plate `5138KT`; chassis `M900A0300001` on both; `colorStandard=white`; dates normalized in fields (`issueDate` / `expiryDate`); no owner/address/TRN keys in whitelisted output
 - Registration: **pass** (same chassis match; colour white)
 - HTTP `parse-document` via `functions serve`: **fail** (500, GEMINI not available in served env — `READER_FAILED` ~17ms)
 - `recordRead` via anon session: **fail** (`permission denied for table vehicle_document_read_log`) — reader still returned fields

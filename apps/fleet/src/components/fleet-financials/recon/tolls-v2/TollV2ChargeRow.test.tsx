@@ -16,8 +16,8 @@ const pickCharge: TollV2Charge = {
   amountMinor: 37000,
   openMinor: 37000,
   plazaName: 'Portmore West',
-  plate: '5179KZ',
-  driverName: 'Kenny Gregory Rattray',
+  plate: '5138KT',
+  driverName: 'Keron Gabriel Rowland',
   confidence: 'two_trips',
   suggestions: [
     {
@@ -56,8 +56,8 @@ describe('TollV2ChargeRow no-trip: driver status from the activity timeline', ()
     amountMinor: 25000,
     openMinor: 25000,
     plazaName: 'Spanish Town',
-    plate: '5179KZ',
-    driverName: 'Kenny Gregory Rattray',
+    plate: '5138KT',
+    driverName: 'Keron Gabriel Rowland',
     decision: null,
   };
   const actions = { onDriverPays: () => {}, onFleetPays: () => {} };
@@ -129,8 +129,8 @@ describe('TollV2ChargeRow: a toll Uber paid only part of shows what is left', ()
       allocatedMinor: 37000,
       openMinor: 2000,
       plazaName: 'Portmore',
-      plate: '5179KZ',
-      driverName: 'Kenny Gregory Rattray',
+      plate: '5138KT',
+      driverName: 'Keron Gabriel Rowland',
       suggestions: [],
       decision: null,
     };

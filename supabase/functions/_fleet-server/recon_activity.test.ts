@@ -18,10 +18,10 @@ Deno.test("WRA-21 activity: newest upload wins; on-trip share is worked out; bad
       created_at: "2026-11-10T09:00:00Z",
       payload_json: {
         driverActivity: [
-          { driverId: "b", name: "Phillip Bailey", tripsCompleted: 40, onlineHours: 0, onTripHours: 0 },
-          { driverId: "a", name: "Kenny Gregory Rattray", tripsCompleted: 70, onlineHours: 56.7, onTripHours: 32.98 },
+          { driverId: "b", name: "Patrick Bowen", tripsCompleted: 40, onlineHours: 0, onTripHours: 0 },
+          { driverId: "a", name: "Keron Gabriel Rowland", tripsCompleted: 70, onlineHours: 56.7, onTripHours: 32.98 },
           { driverId: "", name: "no id" },
-          { driverId: "c", name: "Sadiki Abayomi Thomas", tripsCompleted: "x", onlineHours: -3, onTripHours: "abc" },
+          { driverId: "c", name: "Shamar Anthony Thomas", tripsCompleted: "x", onlineHours: -3, onTripHours: "abc" },
         ],
       },
     },
@@ -31,9 +31,9 @@ Deno.test("WRA-21 activity: newest upload wins; on-trip share is worked out; bad
     status: "ok",
     uploadedAt: "2026-11-10T09:00:00Z",
     drivers: [
-      { driverId: "a", name: "Kenny Gregory Rattray", tripsCompleted: 70, onlineHours: 56.7, onTripHours: 32.98, onTripPct: 58 },
-      { driverId: "b", name: "Phillip Bailey", tripsCompleted: 40, onlineHours: 0, onTripHours: 0, onTripPct: null },
-      { driverId: "c", name: "Sadiki Abayomi Thomas", tripsCompleted: 0, onlineHours: 0, onTripHours: 0, onTripPct: null },
+      { driverId: "a", name: "Keron Gabriel Rowland", tripsCompleted: 70, onlineHours: 56.7, onTripHours: 32.98, onTripPct: 58 },
+      { driverId: "b", name: "Patrick Bowen", tripsCompleted: 40, onlineHours: 0, onTripHours: 0, onTripPct: null },
+      { driverId: "c", name: "Shamar Anthony Thomas", tripsCompleted: 0, onlineHours: 0, onTripHours: 0, onTripPct: null },
     ],
   });
 });

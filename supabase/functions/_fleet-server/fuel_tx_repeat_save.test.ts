@@ -5,13 +5,13 @@ import {
   REPEAT_FUEL_SAVE_WINDOW_MS,
 } from "./fuel_tx_repeat_save.ts";
 
-// Shapes from the real 5179KZ 8 Nov 2026 triple save.
+// Shapes from the real 5138KT 8 Nov 2026 triple save.
 const firstSave = {
   id: "8009f8eb-34e7-45a8-908a-b4425612ce9a",
   category: "Fuel",
   type: "Expense",
   driverId: "73e5b1dc-01b4-45ee-a34a-25a3256b9841",
-  vehicleId: "5179KZ",
+  vehicleId: "5138KT",
   date: "2026-11-08",
   amount: -4000,
   odometer: 196429,
@@ -23,7 +23,7 @@ const secondPress = {
   category: "Fuel",
   type: "Expense",
   driverId: "73e5b1dc-01b4-45ee-a34a-25a3256b9841",
-  vehicleId: "5179KZ",
+  vehicleId: "5138KT",
   date: "2026-11-08",
   amount: -4000,
   odometer: 196429,

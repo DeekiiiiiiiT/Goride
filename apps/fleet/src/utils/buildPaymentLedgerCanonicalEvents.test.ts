@@ -46,10 +46,10 @@ describe('buildPaymentLedgerCanonicalEvents', () => {
       driverId: '00000000-0000-0000-0000-000000000000',
       description: 'so.payout',
       reportingAt: '2026-03-16T04:29:28.000Z',
-      paidToYou: -24484.34,
+      paidToYou: -22035.91,
       earningsGross: 0,
       cashCollected: 0,
-      bankTransferred: -24484.34,
+      bankTransferred: -22035.91,
       fareBreakdown: {
         base: 0,
         surge: 0,

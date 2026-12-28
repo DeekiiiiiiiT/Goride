@@ -50,7 +50,7 @@ BRAND IDENTITY:
   - Statement lines 15px; total lines 16px semibold; helper text 13px muted.
 - Money always shows "J$". Big number cards show no decimals (J$353,000). Statement lines show no decimals and line up on the right in tabular figures. Costs show a minus sign: "−J$98,000".
 - Dates are in plain words: "Sat 31 Oct 2026", "Thu 1 Oct – Sat 31 Oct 2026". Never "2026-10-31", never ids.
-- Car plates sit in a small rounded plate box (white, 1px #cbd5e1 border, 13px bold text), e.g. "5404LK".
+- Car plates sit in a small rounded plate box (white, 1px #cbd5e1 border, 13px bold text), e.g. "5462LB".
 - Buttons always look like buttons, never underlined text links and never icon-only:
   - Main button: indigo with white text, e.g. "Export".
   - Secondary button: white with a grey border and dark text, e.g. "Open Fuel".
@@ -62,9 +62,9 @@ BRAND IDENTITY:
   - Side panel: a white panel 520px wide sliding in from the right over a dimmed page, 20px radius on the left corners, with a "Close" button with "×" at the top right.
   - Dialog: a centred white card 560px wide, 20px radius, over a dimmed page. A tinted icon circle top left, title 22px semibold, a "Close" button with "×" top right, fields stacked with labels above 48px inputs, buttons bottom right. Always an in-app dialog, never a browser pop-up.
 - Sample data (use exactly):
-  - Today is Thu 10 Dec 2026. The fleet: "Deeki T Fleet", 3 cars: 5404LK Toyota C-HR 2019 · PK1234 Toyota Axio 2016 · 9182HW Nissan Note 2017.
+  - Today is Thu 10 Dec 2026. The fleet: "Deeki T Fleet", 3 cars: 5462LB Toyota C-HR 2019 · PK1234 Toyota Axio 2016 · 9182HW Nissan Note 2017.
   - Bank account: "Sagicor current account ••4821".
-  - Car loan: "Car loan · First Island Credit" on 5404LK.
+  - Car loan: "Car loan · First Island Credit" on 5462LB.
 
 
 DESIGN PRINCIPLES:
@@ -114,7 +114,7 @@ SCREEN 2: PROFIT & LOSS — ONE LINE OPENED — SIDE PANEL
 - The Profit & Loss tab from Screen 1, dimmed, with a white side panel 520px wide on the right. "Close" button with "×" at the top right.
 - Panel top: a 48px indigo round icon with a car, the title "Depreciation · October", and "−J$100,000" in 28px semibold. Muted line: "Each car loses value a little every month. Roam spreads the price you paid over the years you expect to keep it."
 - A small list of three car rows (white rows, 64px, thin dividers):
-  - plate box 5404LK · "Toyota C-HR 2019" · muted "J$3,600,000 · 5 years · sale value 20%" · right "−J$48,000"
+  - plate box 5462LB · "Toyota C-HR 2019" · muted "J$3,600,000 · 5 years · sale value 20%" · right "−J$48,000"
   - plate box PK1234 · "Toyota Axio 2016" · muted "J$1,800,000 · 5 years · sale value 20%" · right "−J$24,000"
   - plate box 9182HW · "Nissan Note 2017" · muted "J$2,100,000 · 5 years · sale value 20%" · right "−J$28,000"
 - Total row on a soft indigo band: "Total" — "−J$100,000".
@@ -240,7 +240,7 @@ SCREEN 7: PROJECTIONS TAB — NEXT 12 MONTHS
 - A table card "Month by month" with columns: Month · Money in · Money out · Change · Cash at the end. Rows:
   - Dec 2026 · J$372,000 · −J$298,000 · +J$74,000 · J$529,900
   - Jan 2027 · J$340,000 · −J$296,000 · +J$44,000 · J$573,900
-  - Feb 2027 · J$330,000 · −J$392,000 · −J$62,000 · J$511,900 — a small amber note under the month "Insurance 5404LK J$96,000"
+  - Feb 2027 · J$330,000 · −J$392,000 · −J$62,000 · J$511,900 — a small amber note under the month "Insurance 5462LB J$96,000"
   - Mar 2027 · J$352,000 · −J$298,000 · +J$54,000 · J$565,900
   - Apr 2027 · J$348,000 · −J$316,500 · +J$31,500 · J$597,400 — note "Licence and fitness PK1234 J$18,500"
   - May 2027 · J$352,000 · −J$298,000 · +J$54,000 · J$651,400
@@ -294,7 +294,7 @@ SCREEN 10: NOTES TAB
   2. "Fares" — "Fares are counted in full. What Uber and InDrive keep is shown as Platform fees. Tips are counted as money in."
   3. "Driver pay" — "Drivers earn a share of fares set by their tier for the month. Drivers keep their tips only in weeks they reach the weekly target; otherwise the tips stay with the fleet."
   4. "Fuel and tolls" — "Only the company's share of fuel is a cost. Fuel a driver pays for himself is not. Tolls are shown after refunds and platform paybacks."
-  5. "Cars" — "Cars are shown at the price paid less depreciation. Each car is spread over 5 years with 20% sale value at the end." Under it a small table: 5404LK J$3,600,000 bought Mon 3 Feb 2025 · PK1234 J$1,800,000 bought Tue 1 Sep 2026 · 9182HW J$2,100,000 bought Sat 1 Aug 2026.
+  5. "Cars" — "Cars are shown at the price paid less depreciation. Each car is spread over 5 years with 20% sale value at the end." Under it a small table: 5462LB J$3,600,000 bought Mon 3 Feb 2025 · PK1234 J$1,800,000 bought Tue 1 Sep 2026 · 9182HW J$2,100,000 bought Sat 1 Aug 2026.
   6. "Car loan" — "First Island Credit, 6.75% a year, J$44,000 a month. J$1,600,000 owed on Sat 31 Oct 2026, J$420,000 of it due in the next 12 months."
   7. "Cash with drivers" — "Cash collected by drivers and not yet handed in. J$48,000 on Sat 31 Oct 2026, held by 1 driver."
   8. "Money between you and the business" — "You put in J$5,000,000 and took out J$250,000 since Thu 1 Jan 2026. The business owes you J$14,500 for company fuel you paid yourself."
@@ -312,11 +312,11 @@ SCREEN 11: SET UP TAB — EVERYTHING ENTERED
   - "Loans" · "1 loan · J$1,600,000 owed" · "Edit"
   - "Money between you and the business" · "2 entries this year" · "Edit"
 - Card "Cars" with a table: plate box · Car · Price paid · Bought · Keep for · Sale value · Worth today · Depreciation a month · button.
-  - 5404LK · Toyota C-HR 2019 · J$3,600,000 · Mon 3 Feb 2025 · 5 years · 20% · J$2,592,000 · J$48,000 · secondary "Edit"
+  - 5462LB · Toyota C-HR 2019 · J$3,600,000 · Mon 3 Feb 2025 · 5 years · 20% · J$2,592,000 · J$48,000 · secondary "Edit"
   - PK1234 · Toyota Axio 2016 · J$1,800,000 · Tue 1 Sep 2026 · 5 years · 20% · J$1,752,000 · J$24,000 · secondary "Edit"
   - 9182HW · Nissan Note 2017 · J$2,100,000 · Sat 1 Aug 2026 · 5 years · 20% · J$2,016,000 · J$28,000 · secondary "Edit"
   - Under the table a secondary button "Car sold or written off".
-- Card "Loans" with one row: "Car loan · First Island Credit" · plate box 5404LK · "Borrowed J$1,900,000 on Mon 3 Feb 2025" · "6.75% · J$44,000 a month" · "J$1,600,000 owed" · secondary "Edit". Under it a secondary button "Add a loan".
+- Card "Loans" with one row: "Car loan · First Island Credit" · plate box 5462LB · "Borrowed J$1,900,000 on Mon 3 Feb 2025" · "6.75% · J$44,000 a month" · "J$1,600,000 owed" · secondary "Edit". Under it a secondary button "Add a loan".
 - Card "Money between you and the business" with two rows and two buttons:
   - "Thu 1 Jan 2026 · You put in · J$5,000,000 · muted: Cars and starting cash" · secondary "Edit"
   - "This year · You took out · −J$250,000 · muted: 6 bank lines marked Not business" · secondary "Open Bank & Cards"
@@ -370,7 +370,7 @@ SCREEN 15: ADD A LOAN — DIALOG
 - Dialog 560px: indigo icon circle with a bank and a key, title "Add a loan", "Close" button with "×".
 - Fields:
   - "Lender" input: "First Island Credit".
-  - "For which car" select with plate box "5404LK Toyota C-HR 2019" (and an option "Not for a car").
+  - "For which car" select with plate box "5462LB Toyota C-HR 2019" (and an option "Not for a car").
   - "Amount borrowed" input: "J$1,900,000".
   - "Date you got it" date picker: "Mon 3 Feb 2025".
   - "Interest rate a year" input: "6.75%".

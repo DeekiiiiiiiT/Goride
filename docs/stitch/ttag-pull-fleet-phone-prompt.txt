@@ -28,8 +28,8 @@ BRAND IDENTITY
 - NO PICTURES: no people, faces, hands or human figures anywhere. No generated pictures of cars or anything else. Any picture spot is a plain light-grey #eef0f5 rounded box with a small outline icon. Avatars are initials only.
 - Sample data: today is Monday 22 December 2025, 10:20 AM Jamaica. Fleet "Roam Jamaica Ltd", signed in Marcia Bennett (MB). Week just ended "Mon 15 – Sun 21 Dec 2025". Money is J$ with commas.
 - Sample tags:
-  1. T-Tag ••••6450 · Active · 5179KZ Toyota Roomy 2019 · added 2 Nov 2025 · T-Tag J$2,179 · pulled up to Sun 14 Dec
-  2. T-Tag ••••2109 · Active · Low balance · 1505LM Toyota Axio 2019 · added 14 Oct 2025 · T-Tag J$365 · Sun 14 Dec
+  1. T-Tag ••••6450 · Active · 5138KT Toyota Roomy 2019 · added 2 Nov 2025 · T-Tag J$2,179 · pulled up to Sun 14 Dec
+  2. T-Tag ••••2109 · Active · Low balance · 1482PA Toyota Axio 2019 · added 14 Oct 2025 · T-Tag J$365 · Sun 14 Dec
   3. T-Tag ••••9081 · Active · Empty · 2841GH Nissan Note 2018 · added 5 Nov 2025 · T-Tag J$0 · Sun 14 Dec
   4. T-Tag ••••7736 · Active · Low balance · 7710QT Honda Fit 2021 · added 30 Oct 2025 · T-Tag J$460 · Sun 14 Dec
   5. JRC ••••4417 · Active · 4023CD Toyota Axio 2019 · added 21 Aug 2025
@@ -65,8 +65,8 @@ Same Roam Fleet frame, colours, cards and style as the earlier screens in this p
 - A light indigo #eef2ff 16px rounded panel with a laptop outline icon and "Pulling from T-Tag needs Chrome or Edge on a computer." in 15px ink.
 - Under it: "T-Tag pulled up to Sun 14 Dec." and in bold indigo "Last week is ready to pull."
 - A light lavender #f5f6fe rounded list of six rows, 64px each. At the left a plate box (where the tag is in a car) and the masked tag; at the right the balance in 17px bold with "Pulled up to Sun 14 Dec" in 12px slate under it:
-  - 5179KZ · ••••6450 — J$2,179
-  - 1505LM · ••••2109 — J$365
+  - 5138KT · ••••6450 — J$2,179
+  - 1482PA · ••••2109 — J$365
   - 2841GH · ••••9081 — J$0
   - 7710QT · ••••7736 — J$460
   - ••••5520 — "—" with "Not pulled yet"

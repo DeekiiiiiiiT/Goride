@@ -28,7 +28,7 @@ Do not change any migration. Do not commit, branch or push. Don't run `pnpm test
 **3. Charge rows** (`TollV2ChargeRow.tsx`). Today a row is two lines of plain text. Port the Stitch row from `step_3_tolls_half_way_roam_fleet/code.html`:
 - a tag icon (a banknote icon for cash);
 - date and time and plaza on the first line;
-- a plate chip ("5179KZ") and the driver name;
+- a plate chip ("5138KT") and the driver name;
 - the amount in large tabular figures;
 - the "Tag" / "Cash" chip;
 - on the right, the bordered **trip box** (car icon, "Uber trip 2:02 PM–2:59 PM · card · paid back J$370.00");
@@ -61,7 +61,7 @@ Do not change any migration. Do not commit, branch or push. Don't run `pnpm test
 **8. Tiles** (`TollV2TilesRow.tsx`). The sub-lines carry real counts, as in Stitch:
 - "12 total transactions" (count of charges);
 - "5 verified matches" (decided `matched`);
-- "1 toll · Kenny G. Rattray" or "0 assigned" (driver pays);
+- "1 toll · Keron G. Rowland" or "0 assigned" (driver pays);
 - "0 absorbed" (fleet pays);
 - "7 items remaining" (charges not decided);
 - plus each tile's icon from Stitch.

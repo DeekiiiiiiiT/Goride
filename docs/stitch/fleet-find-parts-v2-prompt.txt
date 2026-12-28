@@ -40,7 +40,7 @@ BRAND IDENTITY:
 - No prices, no currency, no suppliers, no stock, no quotes, no maintenance schedules, no odometers, anywhere.
 - No gradients, glassmorphism or 3D. No AI badges, no confidence percentages.
 - Jamaica sample data:
-  - fleet cars: "Toyota Roomy 2019 · 5179KZ" (version "Pre-Facelift · 1KR-FE · 2WD", chassis M900A, front disc brakes, rear drum brakes), "Honda Fit 2018 · 1505LM" (version "Hybrid · LEB · GP5")
+  - fleet cars: "Toyota Roomy 2019 · 5138KT" (version "Pre-Facelift · 1KR-FE · 2WD", chassis M900A, front disc brakes, rear drum brakes), "Honda Fit 2018 · 1482PA" (version "Hybrid · LEB · GP5")
   - parts: "Front brake pad set · Toyota 04465-B1190", "Rear brake shoe kit (drum) · Toyota 04495-B2400", "Rear brake shoe kit (drum) · Blue Print ADT34155", "Air filter", "Headlight bulb"
 
 DESIGN PRINCIPLES:
@@ -56,7 +56,7 @@ SCREEN 1: WHAT PART? (WITH THE NEW STICKY HEADER)
 - Sticky Find parts header, full width of the content, solid white, thin bottom border, flush under the dark status strip when scrolling:
   - left: round "←" button with the label "Back"
   - centre: step trail "✓ 1. Pick car / ✓ 2. Version: Pre-Facelift · 1KR-FE · 2WD / ● 3. Part / 4. Side"; done steps are clickable
-  - car chip "Toyota Roomy 2019 · 5179KZ" with a pencil; version tag "PRE-FACELIFT · 1KR-FE · 2WD"
+  - car chip "Toyota Roomy 2019 · 5138KT" with a pencil; version tag "PRE-FACELIFT · 1KR-FE · 2WD"
   - right: primary button "Next →", disabled until a part is chosen
 - Page heading "What part do you need?", sub line "Search by name, browse by area, or describe the problem."
 - Search box: "Try 'brake pads', 'o2 sensor' or a part number…", an "ESC to clear" chip, mic button

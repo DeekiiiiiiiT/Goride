@@ -13,7 +13,7 @@ Roam Fleet is the web app a Jamaican car-fleet owner and their managers use ever
 
 This is a COMPLETELY NEW LOOK for Roam Fleet. Do not copy any older Roam Fleet screen, colour, font or style. Design it as a bright, colourful, premium consumer-grade app in the spirit of the newest Linear, Stripe, Revolut and Airbnb designs: an airy canvas with soft colour washes, crisp white cards with soft colourful depth, every driver with their own colour, friendly illustrations, big confident type, big obvious buttons, generous white space. It must feel effortless, warm and alive, never like an old admin table or a spreadsheet.
 
-The fleet in every screen is Roam Jamaica Ltd: 42 drivers, cars with Jamaican plates (5179KZ, 1505LM, 2841GH), money in Jamaican dollars always written like J$93,462.40, and weeks always written like Nov 2 – Nov 8, 2026. Today is Monday 9 November 2026. This project is the phone design: Roam Fleet is a web app, and these screens are how it looks and works in a phone browser. Every screen is a phone screen, 390 × 844. The desktop and tablet screens are a separate project. Make each screen tall enough to show everything, with no inner scrolling and nothing cut off. Light mode only. Draw only the screens asked for in this message.
+The fleet in every screen is Roam Jamaica Ltd: 42 drivers, cars with Jamaican plates (5138KT, 1482PA, 2841GH), money in Jamaican dollars always written like J$93,462.40, and weeks always written like Nov 2 – Nov 8, 2026. Today is Monday 9 November 2026. This project is the phone design: Roam Fleet is a web app, and these screens are how it looks and works in a phone browser. Every screen is a phone screen, 390 × 844. The desktop and tablet screens are a separate project. Make each screen tall enough to show everything, with no inner scrolling and nothing cut off. Light mode only. Draw only the screens asked for in this message.
 
 BRAND IDENTITY
 
@@ -93,10 +93,10 @@ Then one card per driver, 20px padding, 24px corners, 16px apart. The first card
 - Line 3, 13px: "Licence to 30 Mar 2027".
 - The Gold chip on its own line.
 - Then one line with the money in the primary blue: "J$93,462.40 · 92 trips · 88% accepted".
-- Then the car row: the plate box "5179KZ", "Toyota Roomy 2019" and a chevron, the whole row 44px tall.
+- Then the car row: the plate box "5138KT", "Toyota Roomy 2019" and a chevron, the whole row 44px tall.
 - Bottom row, all 44px: a tick-box on the left (18px box inside a 44px tap area), then "Add note" as a secondary button with a note icon, then a three-dot button.
 Below it nine more cards in this order, each with the same lines (name, phone, licence line, status chip, tier chip, the money line "earnings · trips · accepted", vehicle row), values in this order — name, phone, licence, status, tier, vehicle, earnings, trips, accepted:
-2. "Samuel Reid", "+1 876 555 0117", "Licence to 12 Aug 2027", Active, Platinum, "1505LM / Toyota Probox 2020", J$88,120.00, 86, 96%
+2. "Samuel Reid", "+1 876 555 0117", "Licence to 12 Aug 2027", Active, Platinum, "1482PA / Toyota Probox 2020", J$88,120.00, 86, 96%
 3. "Nadia Whyte", "+1 876 555 0189", "Licence to 18 Jan 2027", Active, Silver, "2841GH / Nissan Note 2018", J$61,940.50, 61, 90%
 4. "Everton Grant", "+1 876 555 0132", "Licence expired 1 Nov 2026", Needs attention, Bronze, "Unassigned" as the neutral chip, J$11,380.00, 12, "—". Two chips under the status: "Can't take trips — licence expired" and "2 follow-ups due"
 5. "Devon Williams", "+1 876 555 0164", "Licence to 9 Sep 2027", Active, Gold, "4023CD / Toyota Axio 2019", J$74,318.20, 74, 93%
@@ -159,7 +159,7 @@ A bulk bar has slid in directly above the table, 48px tall, on a soft indigo sof
 The confirm dialog, centred, 480px wide, white, 24px corners, soft shadow:
 - Title "Set 3 drivers to Inactive?"
 - One sentence: "They stop getting trips."
-- A quiet list of the three names with their plates: "Andre Campbell · 5179KZ", "Everton Grant · Unassigned", "Oshane Thomas · 8852BN".
+- A quiet list of the three names with their plates: "Andre Campbell · 5138KT", "Everton Grant · Unassigned", "Oshane Thomas · 8852BN".
 - Footer: "Cancel" (secondary, on the left) and "Set inactive" (rose outline with rose text, on the right).
 
 SCREEN 6: DRIVERS LIST — SAVE VIEW DIALOG — PHONE (390 × 844)
@@ -205,7 +205,7 @@ SCREEN 10: DRIVER PAGE — HEADER AND TOOLBAR, PHONE (390 × 844)
 Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. The same driver page at 390px wide, scrolled to the Cash Wallet tab.
 - Top: "← Back to drivers" (44px, quiet), then a row of three 44px square filter buttons that each show only its icon and a caret, with the words kept as their visible labels on a second wrapped line: "All platforms", "All day", "Nov 2 – Nov 8, 2026" — the week label is allowed to take the full width on its own line.
 - "Add note" is a full-width 44px secondary button under the filters.
-- Header card, 16px padding: 56px avatar "AC" and, beside it, "Andre Campbell" at 20px bold with the "Active" chip under the name; then "Account ID …900003" with its copy button; then "Vehicle 5179KZ" with the plate as a link; then "Member since 12 Mar 2024"; then "Licence TC000107919 · Expires 30 Mar 2027"; then a soft inset panel in two columns: "Tier Gold", "Rating 4.7" with its star, "Total trips 1,486", "Trips this period 92", "Fuel policy — Fuel paid by fleet card".
+- Header card, 16px padding: 56px avatar "AC" and, beside it, "Andre Campbell" at 20px bold with the "Active" chip under the name; then "Account ID …900003" with its copy button; then "Vehicle 5138KT" with the plate as a link; then "Member since 12 Mar 2024"; then "Licence TC000107919 · Expires 30 Mar 2027"; then a soft inset panel in two columns: "Tier Gold", "Rating 4.7" with its star, "Total trips 1,486", "Trips this period 92", "Fuel policy — Fuel paid by fleet card".
 - The three-dot button sits at the top right of the card, 44px.
 - The tab strip is one row that scrolls sideways inside its own box with a soft fade at its right edge, pills 44px tall: the strip is scrolled so that "Cash Wallet" (selected, indigo fill, white text) is fully visible at the right, with "Service Quality" to its left and "Profile" partly visible after it.
 - The page itself does not scroll sideways; only the strip moves.
@@ -544,10 +544,10 @@ SCREEN 42: ASSIGN CAR — PHONE (390 × 844)
 Same Roam Fleet phone frame, colours, cards and style as the earlier screens in this project, at 390 × 844: the top bar with Roam Fleet and the avatar, the pinned four-item bottom bar (Dashboard, Drivers, Vehicles, More) inside the screen, one column, 16px padding, every tap target 44px. Pop-ups open as bottom drawers (14px top corners, a grab handle, buttons full width at the bottom above the safe area); menus open as bottom sheets; tables become one card per row with each label on the left and its amount right-aligned; several frames are drawn as separate phone frames side by side. Nothing scrolls sideways and nothing is cut off.
 What this phone screen shows (laid out for the phone as described above):
 Left dialog, "Choose a car": title "Assign car", × at the right; one sentence "Choose a car for Andre Campbell."; a search field with the placeholder "Search plate, make or model…" and a magnifier; then five selectable rows, each 64px with a 48 × 36 car picture on the left, then the car's name and plate, then the status word on the right:
-1. "Toyota Roomy 2019 · 5179KZ" — "Currently assigned" as the neutral chip, greyed, not selectable
+1. "Toyota Roomy 2019 · 5138KT" — "Currently assigned" as the neutral chip, greyed, not selectable
 2. "Nissan Note 2018 · 2841GH" — "Available", selected (indigo radio dot, soft indigo row)
 3. "Toyota Axio 2019 · 4023CD" — "Available"
-4. "Toyota Probox 2020 · 1505LM" — "Currently: Samuel Reid", greyed
+4. "Toyota Probox 2020 · 1482PA" — "Currently: Samuel Reid", greyed
 5. "Toyota Voxy 2017 · 6218FY" — "Approval pending", greyed with a small clock icon
 Footer: "Cancel" (secondary, left) and "Assign" (primary, right, enabled for the selected car).
 Right dialog, "Nothing can be picked yet": title "Assign car"; one centred message with a car icon in a soft circle: "No car can be assigned yet. Cars need their catalogue approval first." and an indigo text button "Open Vehicles" under it; footer: "Cancel" and "Assign" (disabled, with the quiet reason "Pick a car first" under the button).

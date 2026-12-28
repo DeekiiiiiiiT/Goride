@@ -12,7 +12,7 @@ BRAND IDENTITY:
   - black top bar with the "Roam Fleet" tile and the white nav row (Dashboard, Fleet Operations, Driver Operations, Money, Vehicle Operations active and underlined, Delivery Operations, Analytics, Reports, Business Finance), avatar on the right
   - the dark status strip: "Switch vehicle or search hub…" on the left; "11:22 PM EST", "America/Jamaica", "JM (JMD)", "DE · Deeki T · platform_owner" on the right
   - the white card heading "Fleet Maintenance" with the orange wrench icon, and the tabs on the right: Overview (badge 2), Service history, Find parts (active)
-  - the sticky Find parts header: "← Back" on the left; step trail "✓ 1. Pick car / ✓ 2. Version / ● 3. Part / 4. Side"; car chip "2019 Toyota Roomy · 5179KZ · PRE-FACELIFT · 1KR-FE · 2WD"; "Next →" on the right
+  - the sticky Find parts header: "← Back" on the left; step trail "✓ 1. Pick car / ✓ 2. Version / ● 3. Part / 4. Side"; car chip "2019 Toyota Roomy · 5138KT · PRE-FACELIFT · 1KR-FE · 2WD"; "Next →" on the right
 - LIGHT MODE (default):
   - Primary: near-black #030213
   - Background: white #FFFFFF; page wash: #f8fafc
@@ -34,7 +34,7 @@ BRAND IDENTITY:
 - Typography: Inter for text; a mono font with tabular numerals for counts, plates and step numbers.
 - No prices, suppliers, stock, quotes or maintenance schedules anywhere.
 - No gradients, glassmorphism or 3D.
-- Sample data (Toyota Roomy 2019 · 5179KZ):
+- Sample data (Toyota Roomy 2019 · 5138KT):
   - Brakes area: "Brake pads · 4 on file", "Brake shoes / drums · 2 on file", "Brake fluid · Not on file yet", "Brake rotor · Not on file yet"
   - Engine area: "Oil filter · 1 on file", "Spark plugs · Not on file yet", "Timing belt · Not on file yet"
 

@@ -4,9 +4,9 @@ const P = globalThis.RoamTtagParse;
 
 const head = ['Product\nAccount Number', 'Plaza Name', 'Rebate Amount', 'Rebate Date & Time'];
 const live = [
-  ['212100286450', 'Virtual plaza', 'JMD 39.00', '18 Dec 2026\n01:45 PM'],
-  ['212100286450', 'Virtual plaza', 'JMD 39.00', '18 Dec 2026 12:45 PM'],
-  ['212100286450', 'Virtual plaza', 'JMD 390.00', '15 Dec 2026 08:45 PM'],
+  ['212100200451', 'Virtual plaza', 'JMD 39.00', '18 Dec 2026\n01:45 PM'],
+  ['212100200451', 'Virtual plaza', 'JMD 39.00', '18 Dec 2026 12:45 PM'],
+  ['212100200451', 'Virtual plaza', 'JMD 390.00', '15 Dec 2026 08:45 PM'],
 ];
 
 describe('rebates exactly as on the live T-Tag site (21 Dec 2026)', () => {

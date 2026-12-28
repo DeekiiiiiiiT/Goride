@@ -20,12 +20,12 @@ import {
 function ops(): ReportOps {
   const o = emptyOps('2026-11-01', '2026-11-30');
   o.vehicles = [
-    { id: '5404LK', plate: '5404LK', name: 'Toyota C-HR 2019', driverId: 'd1', trips: 412, moneyIn: 158900, km: 4820, fuelSpend: 39000, litres: 640, tollPasses: 71, tollPaid: 6100, tollRefunded: 2900, maintenance: 8200, jobs: 2, offRoadDays: 0 },
+    { id: '5462LB', plate: '5462LB', name: 'Toyota C-HR 2019', driverId: 'd1', trips: 412, moneyIn: 158900, km: 4820, fuelSpend: 39000, litres: 640, tollPasses: 71, tollPaid: 6100, tollRefunded: 2900, maintenance: 8200, jobs: 2, offRoadDays: 0 },
     { id: '9182HW', plate: '9182HW', name: 'Nissan Note 2017', driverId: 'd2', trips: 289, moneyIn: 104300, km: 3020, fuelSpend: 35000, litres: 574, tollPasses: 47, tollPaid: 4100, tollRefunded: 1300, maintenance: 16400, jobs: 2, offRoadDays: 4 },
-    { id: '1505LM', plate: '1505LM', name: 'Honda Fit 2018', driverId: null, trips: 0, moneyIn: 0, km: 0, fuelSpend: 0, litres: 0, tollPasses: 0, tollPaid: 0, tollRefunded: 0, maintenance: 0, jobs: 0, offRoadDays: 0 },
+    { id: '1482PA', plate: '1482PA', name: 'Honda Fit 2018', driverId: null, trips: 0, moneyIn: 0, km: 0, fuelSpend: 0, litres: 0, tollPasses: 0, tollPaid: 0, tollRefunded: 0, maintenance: 0, jobs: 0, offRoadDays: 0 },
   ];
   o.drivers = [
-    { id: 'd1', name: 'Andre Clarke', vehicleId: '5404LK', trips: 412, moneyIn: 158900, driverShare: 41500, cashHandedIn: 62400, stillOwed: 0, fuel: 39000, tolls: 3200, weeksSettled: 4, weeks: 4 },
+    { id: 'd1', name: 'Andre Clarke', vehicleId: '5462LB', trips: 412, moneyIn: 158900, driverShare: 41500, cashHandedIn: 62400, stillOwed: 0, fuel: 39000, tolls: 3200, weeksSettled: 4, weeks: 4 },
     { id: 'd2', name: 'Marlon Reid', vehicleId: '9182HW', trips: 289, moneyIn: 104300, driverShare: 26800, cashHandedIn: 38600, stillOwed: 7200, fuel: 35000, tolls: 2800, weeksSettled: 3, weeks: 4 },
   ];
   o.fuel.loggedSpend = 74000;
@@ -45,9 +45,9 @@ describe('report model', () => {
 
   it('car profit = money in minus the car own costs (tolls net of refunds), best first', () => {
     const rows = carRows({ current: ops(), compare: ops() });
-    expect(rows[0]).toMatchObject({ plate: '5404LK', costs: 50400, profit: 108500, costPerKm: 10.46, driverName: 'Andre Clarke', profitChange: 0 });
+    expect(rows[0]).toMatchObject({ plate: '5462LB', costs: 50400, profit: 108500, costPerKm: 10.46, driverName: 'Andre Clarke', profitChange: 0 });
     expect(rows[1]).toMatchObject({ plate: '9182HW', costs: 54200, profit: 50100 });
-    expect(rows[2]).toMatchObject({ plate: '1505LM', costPerKm: null });
+    expect(rows[2]).toMatchObject({ plate: '1482PA', costPerKm: null });
   });
 
   it('averages only the cars that worked', () => {
@@ -61,11 +61,11 @@ describe('report model', () => {
   it('ranks drivers and shows the car plate', () => {
     const rows = driverRows({ current: ops(), compare: emptyOps() });
     expect(rows.map((r) => [r.name, r.plate, r.initials])).toEqual([
-      ['Andre Clarke', '5404LK', 'AC'],
+      ['Andre Clarke', '5462LB', 'AC'],
       ['Marlon Reid', '9182HW', 'MR'],
     ]);
     expect(rows[0].moneyInChange).toBeNull();
-    expect(initials('Kenny Gregory Rattray')).toBe('KR');
+    expect(initials('Keron Gabriel Rowland')).toBe('KR');
   });
 
   it('fuel: payment split adds up to the logged spend', () => {
@@ -73,7 +73,7 @@ describe('report model', () => {
     expect(t.gasCard + t.cash + t.driverPaid).toBe(t.spend);
     expect(t.kmPerLitre).toBe(6.5);
     expect(fuelCarRows(ops()).map((r) => [r.plate, r.kmPerLitre])).toEqual([
-      ['5404LK', 7.5],
+      ['5462LB', 7.5],
       ['9182HW', 5.3],
     ]);
   });

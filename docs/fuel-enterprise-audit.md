@@ -8,7 +8,7 @@ Trimmed 23 Nov 2026: finished work is one line each; the full earlier text is in
 **Goal (one sentence):** every week, each fuel dollar the fleet spends ends with the right person paying it,
 by a rule the owner set and can trace line by line, from the fills the driver scanned.
 
-**Who:** one fleet company today (Kenny Gregory Rattray, Toyota Roomy 5179KZ, petrol). Build for every company.
+**Who:** one fleet company today (Keron Gabriel Rowland, Toyota Roomy 5138KT, petrol). Build for every company.
 
 **Where things are**
 - Code: worktree `C:/Roam/Goride-fuel` (branch `fuel-f27-f31-f32a`). Its HEAD = `origin/main` = `ea104e67`.
@@ -30,11 +30,11 @@ by a rule the owner set and can trace line by line, from the fills the driver sc
   `GET /fuel/driver-week-lines`, `GET /fuel/brain-policy`.
 - 23 Nov fixes: view `public.fleet_fuel_entries` gained `source` (every fuel save had failed 00:39–12:57 UTC;
   only the owner's statement upload was hit); card statement lines (`importSource = jaa_raw`, staff, not a
-  driver) skip the "does this fill look right" check (`ea104e67`, deployed by Cursor) — the 18 Nov 5179KZ
+  driver) skip the "does this fill look right" check (`ea104e67`, deployed by Cursor) — the 18 Nov 5138KT
   **diesel** line had been refused as "price off the typical price".
 
 - 23 Nov (during the 16–22 Nov test, `39af6d0f`): toll `week_result_live` counts carried dispute results in a
-  driver's owes (Kenny J$0 → J$120; migration `20261123174320`); Disputes blue box removed. Local Fleet app now runs
+  driver's owes (Keron J$0 → J$120; migration `20261123174320`); Disputes blue box removed. Local Fleet app now runs
   from `C:/Roam/Goride-fuel` with its own `pnpm install` (Deno had broken the shared node_modules).
   Later 23 Nov (LIVE but NOT on GitHub — owner asked not to push yet): migration `20261123182545` (carried
   dispute/take-back/correction parts + `carriedOwesMinor` on week result and driver toll statements; only
@@ -47,10 +47,10 @@ by a rule the owner set and can trace line by line, from the fills the driver sc
   (pre-existing, date-driven).
 
 **Where the owner is right now**
-- 16–22 Nov gas-card statement uploaded; both lines saved (18 Nov diesel, 19 Nov J$5,000), Kenny's scans priced.
+- 16–22 Nov gas-card statement uploaded; both lines saved (18 Nov diesel, 19 Nov J$5,000), Keron's scans priced.
 - Next: the owner uploads the other files for **16–22 Nov** and runs the week through Week Reconciliation
   as the first real end-to-end test of the new screens. **Stop before "Finalize fuel"** and decide step 1 below.
-- Ask the owner / Kenny / Roam why a petrol Roomy has a **diesel** card line on 18 Nov (Jampet).
+- Ask the owner / Keron / Roam why a petrol Roomy has a **diesel** card line on 18 Nov (Jampet).
 
 **Left, in order**
 1. **Owner decides** whether 16–22 Nov locks the new way: if yes, switch `fuel_engine_v3` on (for every

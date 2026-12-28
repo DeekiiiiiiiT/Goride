@@ -5,12 +5,12 @@ import { importRowStatusLabel, readProblemRows, tollFilesSummary } from './tollV
 
 describe('Step 1 fixes keep the whole record (saving replaces it)', () => {
   it('Fix driver changes only the Uber id', () => {
-    const raw = { id: 'd1', name: 'Kenny', email: 'k@x.test', phone: '876', assignedVehicleId: 'v1', licenseFrontUrl: 'u' };
+    const raw = { id: 'd1', name: 'Keron', email: 'k@x.test', phone: '876', assignedVehicleId: 'v1', licenseFrontUrl: 'u' };
     expect(driverWithUberId(raw, 'd1', 'uber-9')).toEqual({ ...raw, uberDriverId: 'uber-9' });
   });
 
   it('Which car changes only the extra plates', () => {
-    const raw = { id: 'v1', licensePlate: '5179KZ', make: 'Toyota', model: 'Roomy', currentDriverId: 'd1', vehicleCatalogId: 'cat' };
+    const raw = { id: 'v1', licensePlate: '5138KT', make: 'Toyota', model: 'Roomy', currentDriverId: 'd1', vehicleCatalogId: 'cat' };
     expect(vehicleWithPlateAliases(raw, 'v1', ['9042PX'])).toEqual({ ...raw, plateAliases: ['9042PX'] });
   });
 });

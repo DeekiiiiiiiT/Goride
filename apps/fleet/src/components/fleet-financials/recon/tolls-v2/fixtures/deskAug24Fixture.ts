@@ -19,7 +19,7 @@ export function deskAug24Fixture(over?: Partial<TollV2Desk>): TollV2Desk {
     paidBy: 'tag' as const,
     plazaName: 'Portmore East',
     plate: '9042 PX',
-    driverName: 'Kenny G. Rattray',
+    driverName: 'Keron G. Rowland',
     confidence,
     suggestions:
       section === 'no_trip'
@@ -133,8 +133,8 @@ export function deskAug24Fixture(over?: Partial<TollV2Desk>): TollV2Desk {
     openMinor: 40000,
     paidBy: 'cash',
     plazaName: 'Spanish Town East',
-    plate: '5179KZ',
-    driverName: 'Kenny G. Rattray',
+    plate: '5138KT',
+    driverName: 'Keron G. Rowland',
     confidence: null,
     suggestions: [],
     decision: null,
@@ -162,7 +162,7 @@ export function deskAug24Fixture(over?: Partial<TollV2Desk>): TollV2Desk {
         usageMinor: spend,
         closingMinor: 500000 - spend,
       },
-      drivers: [{ driverId: 'd1', owesFleetMinor: 27500, driverName: 'Kenny G. Rattray' }],
+      drivers: [{ driverId: 'd1', owesFleetMinor: 27500, driverName: 'Keron G. Rowland' }],
     },
     charges,
     paybacks: [],

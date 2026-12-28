@@ -16,7 +16,7 @@ describe('payOutstandingAmount', () => {
 });
 
 describe('resolvePayQueueOwed', () => {
-  it('Kenny-shaped: ignores amountOwed that double-subtracted settlementPaid', () => {
+  it('Keron-shaped: ignores amountOwed that double-subtracted settlementPaid', () => {
     const row = {
       settlementAmount: 8261.56,
       settlementPaid: 2425.36,

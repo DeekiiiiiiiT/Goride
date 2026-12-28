@@ -13,7 +13,7 @@ BRAND IDENTITY:
   - Top: a white nav row with the black "Roam Fleet" app tile, then: Dashboard, Fleet Operations, Driver Operations, Money, Vehicle Operations (active, underlined), Delivery Operations, Analytics, Reports, Business Finance, a bell with a red count, the avatar.
   - Dark navy sub-bar below it: "Switch vehicle or search hub…" on the left; "07:48:21 AM EST · America/Jamaica · JM (JMD)" and an org chip "DE · Deeki T · platform_owner" on the right.
   - Page "Fleet maintenance" with the orange wrench icon, a secondary "Refresh" button and a black primary "+ Log service" button on the right.
-  - Log service dialog: white, 720px wide, title "Log service" with a wrench icon in a round grey tile, subtitle "Vehicle maintenance & repair ledger entry", and a close X. Under the title, a black car bar: car icon, "Toyota Roomy (2019)", a grey plate chip "5179KZ", a green chip "Petrol"; on the right "198,849 km · 18 Nov 2026" and a small dark chip "fuel fill log".
+  - Log service dialog: white, 720px wide, title "Log service" with a wrench icon in a round grey tile, subtitle "Vehicle maintenance & repair ledger entry", and a close X. Under the title, a black car bar: car icon, "Toyota Roomy (2019)", a grey plate chip "5138KT", a green chip "Petrol"; on the right "198,849 km · 18 Nov 2026" and a small dark chip "fuel fill log".
   - Step bar on a pale lavender strip: "✓ Date & mileage · ✓ Work done · 3 Details · 4 Review", done steps with green round checks, the current step with a black round number.
   - Footer: a red "Cancel" button on the left; on the right a grey "← Back" and the black primary button.
 - LIGHT MODE (default):
@@ -49,7 +49,7 @@ BRAND IDENTITY:
   - Icon buttons are 32px with a visible border.
   - Never underlined text links, never grey text-only buttons. Every confirm is an in-app overlay, never a browser pop-up.
 - Sample data (REAL jobs from Roam's job list):
-  - Car: Toyota Roomy (2019) · 5179KZ · Petrol · 198,849 km. Other car: Honda Fit (2018) · 1505LM.
+  - Car: Toyota Roomy (2019) · 5138KT · Petrol · 198,849 km. Other car: Honda Fit (2018) · 1482PA.
   - Service on 18 Nov 2026 at "Northside Auto, Spanish Town".
   - Jobs: "Oxygen sensor" (Front (before converter) / Rear (after converter) / Not sure), "Wiper Blades" (Driver / Passenger / Rear / Not sure), "Headlight bulb" (Low beam / High beam / Not sure), "Tire Change" (today's four wheel buttons Front left / Front right / Rear left / Rear right).
   - Other item: "Front oxygen sensor", part number "89467-B1040", brand "Denso", qty 1, cost each "J$ 9,500".
@@ -122,7 +122,7 @@ SCREEN 5: WHAT THE INSPECTION FOUND — WITH WHERE ON THE CAR
 
 
 SCREEN 6: LOG SERVICE OPENED FROM "LOG IT NOW" — FRONT ALREADY PICKED
-- The Log service dialog on step 3 "Details" for the Toyota Roomy 5179KZ, date 2 Dec 2026, odometer 200,140 km.
+- The Log service dialog on step 3 "Details" for the Toyota Roomy 5138KT, date 2 Dec 2026, odometer 200,140 km.
 - At the top of the step, the existing indigo-outlined banner with the magnifying-glass icon: "From inspection on 18 Nov 2026 · Inspection / diagnostic fee at Northside Auto", and below it the note "Garage says front sensor reading slow".
 - The job card "Oxygen sensor", already picked, with the indigo outline chip "From inspection", and the chips "Front (before converter)" already picked, "Rear (after converter)", "Not sure".
 - "Service charge" "J$ 4000"; "Items used" with an Other item "Front oxygen sensor", part number "89467-B1040", qty 1, "J$ 9500", and the indigo line "Roam will look this part up and add it to the parts list."
@@ -142,7 +142,7 @@ SCREEN 7: STEP 4 REVIEW — PLACES SHOWN IN PLAIN WORDS
 
 
 SCREEN 8: SERVICE HISTORY — THE SERVICE, WHERE, AND THE PART SENT TO ROAM
-- The Fleet maintenance page on the "Service history" tab, with the service detail panel open for "18 Nov 2026 · Toyota Roomy 5179KZ · Northside Auto, Spanish Town", total "J$ 18,800".
+- The Fleet maintenance page on the "Service history" tab, with the service detail panel open for "18 Nov 2026 · Toyota Roomy 5138KT · Northside Auto, Spanish Town", total "J$ 18,800".
 - Section "Work done":
   - "Oxygen sensor · Front (before converter)" — J$ 13,500; its item line "Front oxygen sensor · 89467-B1040 · Denso ×1 · J$ 9,500"; under the item the green status line with a check "Sent to Roam to add to the parts list".
   - "Wiper Blades · Driver, Passenger" — J$ 3,300; item line "Wiper blade 22 in ×2 · J$ 1,800".
@@ -162,7 +162,7 @@ SCREEN 9: STATES — WHAT HAPPENED TO A PART SENT TO ROAM
 
 SCREEN 10: PHONE 390px — WHERE ON THE CAR + OTHER ITEM
 - The Details step of Screen 2 on a 390px phone, as a full-screen sheet.
-- Compact header "Step 3 of 4 · Details", the car strip "Toyota Roomy · 5179KZ".
+- Compact header "Step 3 of 4 · Details", the car strip "Toyota Roomy · 5138KT".
 - The job card "Oxygen sensor" with the three chips wrapping onto two lines, "Front (before converter)" picked.
 - "Service charge" card, then the Other item block with its fields stacked one per row ("What was it?", "Part number (optional)", "Qty", "Cost each", "Brand (opt)"), the indigo line "Roam will look this part up and add it to the parts list."
 - A sticky bottom bar with the total "J$ 13,500", a grey "← Back" and a black "Save line →".

@@ -196,7 +196,7 @@ function scanR22UiRules(file, text, label) {
   }
 }
 
-const forbiddenPlates = ['5179KZ', '1505LM'];
+const forbiddenPlates = ['5138KT', '1482PA'];
 const forbiddenRecordRe =
   /\b(?:AST|PO|RQ|CNT|OPN)-\d+\b/g;
 

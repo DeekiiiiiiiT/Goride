@@ -69,7 +69,7 @@
   M-42 · EFB" above the parts ("Your car takes" when the source isn't the car maker's catalogue). Best-effort lookup,
   never blocks the list.
 - **Roomy data (live):** variants `3cd9cbf3…` + `7c71d591…` battery_jis **M-42**, battery_type **EFB** — source Toyota
-  EPC on Amayama for frame M900A-0344862 (1611– drawing; N-55 is only the 2020/09+ car). By-size part: GS Yuasa
+  EPC on Amayama for frame M900A-0300001 (1611– drawing; N-55 is only the 2020/09+ car). By-size part: GS Yuasa
   ER-M-55/55B20L (EFB) = bigger sister in the same B20L case. Toyota gives no battery part number (only the size).
 - Open: CI "migration parity" red = toll migration `20261117204932` live but not on main (not this work).
 

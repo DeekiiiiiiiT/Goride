@@ -4,7 +4,7 @@ import { buildOwnerMoneyElsewhere, buildSetupView, cleanAsset, cleanBooks, clean
 const raw = normaliseSetup({
   books: { booksStart: '2026-01-01', cashAtBank: '310000.00', cashWithDrivers: 12000, gasCard: 15000, tollTags: 6000, billsOwed: 0 },
   assets: [
-    { id: 'a1', vehicleId: 'v1', label: '5404LK', price: '3600000', boughtOn: '2025-02-03', lifeYears: 5, salvagePercent: '20', paidWith: 'loan' },
+    { id: 'a1', vehicleId: 'v1', label: '5462LB', price: '3600000', boughtOn: '2025-02-03', lifeYears: 5, salvagePercent: '20', paidWith: 'loan' },
   ],
   loans: [{ id: 'l1', lender: 'First Island Credit', vehicleId: 'v1', amount: 1900000, startOn: '2025-02-03', annualRate: 6.75, monthlyPayment: 44000 }],
   ownerMoney: [
@@ -12,7 +12,7 @@ const raw = normaliseSetup({
     { id: 'o2', direction: 'out', amount: 250000, onDate: '2026-06-01', how: 'bank' },
   ],
   vehicles: [
-    { id: 'v1', plate: '5404LK', make: 'Toyota', model: 'C-HR', year: 2019, status: 'Active' },
+    { id: 'v1', plate: '5462LB', make: 'Toyota', model: 'C-HR', year: 2019, status: 'Active' },
     { id: 'v2', plate: 'PK1234', make: 'Toyota', model: 'Axio', year: 2016, status: 'Active' },
     { id: 'v3', plate: 'OLD1', make: 'Nissan', model: 'Note', year: 2010, status: 'Inactive' },
   ],

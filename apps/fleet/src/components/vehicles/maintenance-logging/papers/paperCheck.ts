@@ -148,7 +148,7 @@ export function startingCar(p: Pick<PaperCheck, "plates" | "cars" | "vehicleId">
   return p.vehicleId && p.cars.some((c) => c.id === p.vehicleId) ? p.vehicleId : null;
 }
 
-/** "The paper says 5179KZ." / "The paper says two cars." / null when no plate was read. */
+/** "The paper says 5138KT." / "The paper says two cars." / null when no plate was read. */
 export function paperSaysLine(plates: string[]): string | null {
   if (!plates.length) return null;
   if (plates.length === 1) return `The paper says ${plates[0]}.`;

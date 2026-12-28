@@ -151,9 +151,9 @@ describe('recon Total Spend ignores Card Inventory statement ledger', () => {
   const weekStart = new Date('2026-08-03T00:00:00');
   const weekEnd = new Date('2026-08-09T23:59:59');
   const vehicle = {
-    id: '5179KZ',
-    licensePlate: '5179KZ',
-    currentDriverId: 'kenny',
+    id: '5138KT',
+    licensePlate: '5138KT',
+    currentDriverId: 'keron',
     fuelSettings: { efficiencyCity: 10 },
   } as any;
   const policy = {
@@ -190,7 +190,7 @@ describe('recon Total Spend ignores Card Inventory statement ledger', () => {
             miscCoverage: 50,
           },
         ],
-        driverIds: ['kenny'],
+        driverIds: ['keron'],
         createdAt: 'x',
       },
     ],
@@ -201,8 +201,8 @@ describe('recon Total Spend ignores Card Inventory statement ledger', () => {
       {
         id: 'portal-1',
         date: '2026-08-05T20:25:00',
-        vehicleId: '5179KZ',
-        driverId: 'kenny',
+        vehicleId: '5138KT',
+        driverId: 'keron',
         amount: 4500,
         liters: 19.565,
         odometer: 175238,
@@ -213,8 +213,8 @@ describe('recon Total Spend ignores Card Inventory statement ledger', () => {
       {
         id: 'portal-2',
         date: '2026-08-04T05:33:00',
-        vehicleId: '5179KZ',
-        driverId: 'kenny',
+        vehicleId: '5138KT',
+        driverId: 'keron',
         amount: 1500,
         liters: 6.79,
         odometer: 174624,
@@ -225,8 +225,8 @@ describe('recon Total Spend ignores Card Inventory statement ledger', () => {
       {
         id: 'stmt-approved',
         date: '2026-08-05',
-        vehicleId: '5179KZ',
-        driverId: 'kenny',
+        vehicleId: '5138KT',
+        driverId: 'keron',
         amount: 4500,
         liters: 19.57,
         paymentSource: 'Gas_Card',
@@ -237,8 +237,8 @@ describe('recon Total Spend ignores Card Inventory statement ledger', () => {
       {
         id: 'stmt-declined',
         date: '2026-08-05',
-        vehicleId: '5179KZ',
-        driverId: 'kenny',
+        vehicleId: '5138KT',
+        driverId: 'keron',
         amount: 4500,
         paymentSource: 'Gas_Card',
         entrySource: 'fuel-card',
@@ -248,8 +248,8 @@ describe('recon Total Spend ignores Card Inventory statement ledger', () => {
       {
         id: 'stmt-fee',
         date: '2026-08-04',
-        vehicleId: '5179KZ',
-        driverId: 'kenny',
+        vehicleId: '5138KT',
+        driverId: 'keron',
         amount: 404.8,
         paymentSource: 'Gas_Card',
         entrySource: 'fuel-card',
@@ -260,7 +260,7 @@ describe('recon Total Spend ignores Card Inventory statement ledger', () => {
 
     const reports = FuelCalculationService.generateDriverFleetReport(
       [vehicle],
-      [{ id: 'kenny', fuelScenarioId: 'def', name: 'Kenny' }],
+      [{ id: 'keron', fuelScenarioId: 'def', name: 'Keron' }],
       weekStart,
       weekEnd,
       [],
@@ -269,7 +269,7 @@ describe('recon Total Spend ignores Card Inventory statement ledger', () => {
       [policy],
     );
 
-    const r = reports.find((x) => x.driverId === 'kenny');
+    const r = reports.find((x) => x.driverId === 'keron');
     // Ops fills only: 4500 + 1500 — not 4500+1500+4500+4500+404.8
     expect(r?.totalGasCardCost).toBe(6000);
   });

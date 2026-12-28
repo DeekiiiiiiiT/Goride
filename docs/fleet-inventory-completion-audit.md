@@ -24,10 +24,10 @@
 
 | # | Status | What was done |
 |---|---|---|
-| IV-01 | Fixed in code | `v_inv_kit_compliance`: a toll tag line is `ok` only when `fleet.toll_tags.vehicle_id` = the car. A fuel card line is `ok` only when an Active card is assigned to the car or to its `current_driver_id`. The `linked` status is gone. Fuel card and toll tag cells open the Fuel Cards or Toll Tags page. A read-only check on live data gives 1505LM fuel card + toll tag = missing, and 5179KZ = ok. |
+| IV-01 | Fixed in code | `v_inv_kit_compliance`: a toll tag line is `ok` only when `fleet.toll_tags.vehicle_id` = the car. A fuel card line is `ok` only when an Active card is assigned to the car or to its `current_driver_id`. The `linked` status is gone. Fuel card and toll tag cells open the Fuel Cards or Toll Tags page. A read-only check on live data gives 1482PA fuel card + toll tag = missing, and 5138KT = ok. |
 | IV-02 | Fixed in code | New view `v_inv_store_needs` (Needed = shortfall on cars whose required line is missing or short; Out / Low against the store, where no balance row counts as 0). Overview and Stock list the item names; Stock adds the missing kit items as 0 rows. Read-only check on live data: Tyre pump store 0, needed 2. |
 | IV-03 | Fixed in code | New view `v_inv_asset_value` (cost of units in store, installed, in repair or faulty, on the store or cars side, and never counted twice if the item also has a balance row). Stock value adds it; Assets shows "Value of units". Live data: camera J$45,998.85 is on cars. |
-| IV-04 | Fixed in code | `required` is exposed. Optional lines are left out of missing, %, full kit and road clearance (both gate copies plus the sync test), and show as grey "Optional — not fitted". Live data: 5179KZ is missing 3. |
+| IV-04 | Fixed in code | `required` is exposed. Optional lines are left out of missing, %, full kit and road clearance (both gate copies plus the sync test), and show as grey "Optional — not fitted". Live data: 5138KT is missing 3. |
 | IV-05 | Fixed in code | The real `checked_at`, in Jamaica time, in normal body text. Red "hasn't run since <date>" after 26 h. Also used on the Stock card. |
 | IV-06 | Fixed in code | `inv_nightly_integrity` upserts one `inv_kit_compliance_daily` row per org (required lines only). No screen uses it yet. |
 | IV-07 | Fixed in code | The Issue dialog sends exactly the ticked rows: one call per car with only that car's lines. Lines the store can't cover are greyed with "N in store — receive first". The `step` state and "Edit cars or items" are deleted. |
@@ -41,7 +41,7 @@
 | IV-14 | Fixed in code | Every row of the table is done. Fixed text is dropped and real values are wired, including the signed-in user, real store names, versions, the driver report timeline, the settings save time, setup steps out of 3, the toll tag number and the last-checked time (two columns added to the compliance view). |
 | IV-15 | Fixed in code | Both stray `<aside>` side menus are deleted, along with the blurred fake pages behind the dialogs. |
 | IV-16 | Fixed in code | The words and fields are removed. The migration drops the 7 `inv_settings` columns (no database function used them). The Stock Category filter is removed, and Type now reads `tracking`. "Locations & bins" is now "Locations". |
-| IV-17 | Done 10 Nov | Owner count: 1505LM empty (matches). 5179KZ has Car Jack, Car Mats, Lug Tool, Phone Holder Mount, Spare Tire, Dash Camera unit and Tyre pump (Tyre pump posted as OPN-0006, 1 @ J$8,700). Store has Phone Holder Mount ×1 and Spare Tire ×1 (confirmed). |
+| IV-17 | Done 10 Nov | Owner count: 1482PA empty (matches). 5138KT has Car Jack, Car Mats, Lug Tool, Phone Holder Mount, Spare Tire, Dash Camera unit and Tyre pump (Tyre pump posted as OPN-0006, 1 @ J$8,700). Store has Phone Holder Mount ×1 and Spare Tire ×1 (confirmed). |
 | IV-18 | Done 10 Nov | Tyre pump J$8,700, Warning triangle J$2,527.33, Fire extinguisher J$4,054. First-aid kit has no cost: none were bought. |
 | IV-19 | Done 10 Nov | Phone Holder Mount code renamed to `EQ-PHONE-MOUNT`. |
 | IV-20 | Owner, later | The owner will add the Dash Camera serial on the Asset page. |
@@ -86,12 +86,12 @@
 |---|---|
 | Items | 11 (1 archived: "Phone holder"). Four have no cost: Tyre pump, First-aid kit, Warning triangle, Fire extinguisher |
 | Store (JM-KIN-ST01) | Spare Tire ×1 (J$15,000), Phone Holder Mount ×1 (J$5,400) |
-| 5179KZ | Car Jack, Car Mats, Lug Tool, Phone Holder Mount, Spare Tire, plus the Dash Camera unit |
-| 1505LM | Nothing recorded |
+| 5138KT | Car Jack, Car Mats, Lug Tool, Phone Holder Mount, Spare Tire, plus the Dash Camera unit |
+| 1482PA | Nothing recorded |
 | Kit "Rideshare car kit" v1 | 11 lines: 9 items, plus a fuel card line and a toll tag line. Fire extinguisher is marked optional |
-| Toll tags | 1, on 5179KZ. **1505LM has none** |
-| Fuel cards | 1, given to Kenny Rattray (5179KZ). **1505LM has none** |
-| Assets | 1: the Dash Camera, installed in 5179KZ, cost J$45,998.85, **no serial number** |
+| Toll tags | 1, on 5138KT. **1482PA has none** |
+| Fuel cards | 1, given to Keron Rowland (5138KT). **1482PA has none** |
+| Assets | 1: the Dash Camera, installed in 5138KT, cost J$45,998.85, **no serial number** |
 | Alerts table | **0 rows** |
 | Driver reports | 0 |
 | Categories | 0 |
@@ -108,8 +108,8 @@ Each problem has one fix. They are grouped in the order they must be fixed: **A*
 
 ### A — Wrong numbers
 
-**IV-01 · The kit counts a fuel card and toll tag that 1505LM doesn't have.** *(Critical)*
-- **What happens:** `v_inv_kit_compliance` marks every `linked_fuel_card` and `linked_toll_tag` line as `linked` for every car without checking anything. Overview shows 1505LM as "2 of 11 OK", but both of those are false.
+**IV-01 · The kit counts a fuel card and toll tag that 1482PA doesn't have.** *(Critical)*
+- **What happens:** `v_inv_kit_compliance` marks every `linked_fuel_card` and `linked_toll_tag` line as `linked` for every car without checking anything. Overview shows 1482PA as "2 of 11 OK", but both of those are false.
 - **Fix:** in the view, a toll tag line is `ok` only when `fleet.toll_tags` has a row with `vehicle_id` = the car. A fuel card line is `ok` only when an active fuel card is assigned to that car or to the driver currently assigned to it. Otherwise the line is `missing`. Both lines open the existing Toll Tags or Fuel Cards page; they are never issued from stock.
 
 **IV-02 · "Low or out of stock" says 0 while four kit items have none in the store.** *(Critical)*
@@ -117,11 +117,11 @@ Each problem has one fix. They are grouped in the order they must be fixed: **A*
 - **Fix:** low or out is worked out per item for the store, against what the cars need. **Needed** = the number of cars whose kit is missing that item. The item is **Out** when the store has 0 and Needed > 0, and **Low** when the store has more than 0 but less than Needed. Items with no balance row count as 0. The card lists the item names, and Stock gets the same status column.
 
 **IV-03 · The Dash Camera (J$45,998.85) is left out of Stock value.** *(High)*
-- **What happens:** the camera is tracked as a single unit (`inv_asset`, status `installed`, location VEH-5179KZ), but it has no `inv_balance` row. Stock value only adds up balances, so the camera's cost is missing from the J$48,980 "on cars" figure.
+- **What happens:** the camera is tracked as a single unit (`inv_asset`, status `installed`, location VEH-5138KT), but it has no `inv_balance` row. Stock value only adds up balances, so the camera's cost is missing from the J$48,980 "on cars" figure.
 - **Fix:** Stock value = balances + `purchase_cost` of every unit that is in the store, installed or in repair (not lost, retired or disposed), with each unit's cost added to its location's side (store or cars). The Assets tab shows the same total.
 
 **IV-04 · The optional Fire extinguisher counts as "missing".** *(High)*
-- **What happens:** the kit line is `required = false`, but the view doesn't expose `required`, and the screens count every line. That makes 5179KZ "missing 4 items" when 3 are required.
+- **What happens:** the kit line is `required = false`, but the view doesn't expose `required`, and the screens count every line. That makes 5138KT "missing 4 items" when 3 are required.
 - **Fix:** add `required` to `v_inv_kit_compliance`. Optional lines are left out of "missing", "OK", the percentage and "full kit", and show as a grey "Optional — not fitted" cell.
 
 **IV-05 · The nightly check line shows a fixed time.** *(Medium)*
@@ -239,7 +239,7 @@ The Stitch designs came with sample facts that were built as fixed text. Per [th
 ### E — Data the owner enters (after A–D are done)
 
 **IV-17 · The real contents of each car and the store.**
-- **Fix:** check both cars and the store in person, then record the result with **Opening balances**. 1505LM shows nothing today.
+- **Fix:** check both cars and the store in person, then record the result with **Opening balances**. 1482PA shows nothing today.
 
 **IV-18 · Costs for the four items with no price.**
 - **Fix:** enter the real costs for Tyre pump, First-aid kit, Warning triangle and Fire extinguisher in the item editor.
@@ -264,19 +264,19 @@ The Stitch designs came with sample facts that were built as fixed text. Per [th
 
 ## Done-tests (written before building)
 
-1. **Fuel card / toll tag:** 1505LM shows the Toll tag and Fuel card cells as **Missing**. 5179KZ shows the Toll tag as OK (tag 212100286450).
+1. **Fuel card / toll tag:** 1482PA shows the Toll tag and Fuel card cells as **Missing**. 5138KT shows the Toll tag as OK (tag 212100200451).
 2. **Low or out:** with the store holding 0 Tyre pumps and both cars missing one, the Overview card shows "Tyre pump — out (2 needed)" and the count includes it.
 3. **Stock value:** Stock value = J$69,380 + J$45,998.85 = **J$115,378.85**, and "on cars" includes the camera.
-4. **Optional line:** 5179KZ reads "missing 3 items" (not 4), and Fire extinguisher shows "Optional — not fitted".
+4. **Optional line:** 5138KT reads "missing 3 items" (not 4), and Fire extinguisher shows "Optional — not fitted".
 5. **Nightly line:** Overview shows the real time of the latest check in Jamaica time. Change the latest `checked_at` to 2 days ago on the test copy → the line turns red and names the date.
-6. **Issue the right thing:** receive 1 Warning triangle → Overview → 1505LM **Issue kit** → tick only Warning triangle → Issue. Movements shows ISSUE −1 Warning triangle → 1505LM. Nothing else moved: the store's Spare Tire and Phone Holder Mount are unchanged.
+6. **Issue the right thing:** receive 1 Warning triangle → Overview → 1482PA **Issue kit** → tick only Warning triangle → Issue. Movements shows ISSUE −1 Warning triangle → 1482PA. Nothing else moved: the store's Spare Tire and Phone Holder Mount are unchanged.
 7. **Grid is live:** add "Reflective vest" to the kit in the editor (opened from **Edit kit**) → a new column appears with Missing for both cars. Remove it → the column goes.
-8. **Cell click:** click 1505LM's red First-aid kit cell → the Issue dialog opens with 1505LM and First-aid kit ticked.
+8. **Cell click:** click 1482PA's red First-aid kit cell → the Issue dialog opens with 1482PA and First-aid kit ticked.
 9. **Driver report:** the driver reports the Warning triangle missing → Fleet Alerts lists it within a minute, and so does Overview "Needs action". Open it → the driver report dialog opens on that report.
 10. **Equipment alert:** mark the Dash Camera Faulty → Alerts shows it with **Open asset** and no Mark done. Set it back to Installed → the alert is gone.
 11. **No fake text:** search the rendered pages for "Kingston", "Hub #01", "John Doe", "TRX-", "LOT-", "84.6%", "06:30" and "Warranty" → no matches (except a real store name the owner typed).
 12. **No dead buttons:** every button and link on all six tabs and every dialog either does its listed action or is gone. The no-handler scan in this audit returns 0.
-13. **Receive:** the location list shows only Main store, 5179KZ and 1505LM, defaults to Main store, and pre-fills Car Jack's price at J$12,600.
+13. **Receive:** the location list shows only Main store, 5138KT and 1482PA, defaults to Main store, and pre-fills Car Jack's price at J$12,600.
 14. **Kit history:** after the nightly job runs, `inv_kit_compliance_daily` has a row for today.
 15. **Look-only user:** a `fleet_viewer` sees no Receive, Issue, Edit kit, Mark done or Missing-cell actions.
 

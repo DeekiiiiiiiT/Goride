@@ -26,7 +26,7 @@ describe('weekBucketForDate fleet timezone (Expenses ↔ Reconciliation)', () =>
     );
   });
 
-  // Regression: Kenny Dec 15 $275 Spanish Town East — tag import time "11:47:00 AM"
+  // Regression: Keron Dec 15 $275 Spanish Town East — tag import time "11:47:00 AM"
   // used to Invalid-Date → UTC midnight → Dec 14 → prior week, so Needs Review
   // looked empty while the period list still counted the toll as outstanding.
   it('keeps Dec 15 Monday with AM/PM tag time in the Dec 15 week', () => {

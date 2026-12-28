@@ -19,7 +19,7 @@ HOW TO USE THIS FILE
 
 NOTES FOR THE OWNER (do not paste)
 - This is one new page, "Gas cards", under FLEET SETUP in Fleet Admin. Only Roam staff see it. The colours, menu, cards, chips and buttons are the Fleet Admin revamp look, copied from docs/stitch/fleet-admin-revamp-prompt.txt; only the sample data and the new "Gas cards" menu item are new.
-- Sample data is made up: fleets "Kenny's Fleet" and "Portmore Rides", made-up stations, plates and amounts. The JAA company name "DIGITAL GOODYS [00002920]" is the real one, because staff need to see which account they are signed in to.
+- Sample data is made up: fleets "Keron's Fleet" and "Portmore Rides", made-up stations, plates and amounts. The JAA company name "DIGITAL GOODYS [00002920]" is the real one, because staff need to see which account they are signed in to.
 
 
 
@@ -50,7 +50,7 @@ BRAND IDENTITY:
 - Top bar (to the right of the menu): a wide rounded search box "Search companies, people, plates…" with a "Ctrl K" key hint, and on the right a bell button.
 - Page layout: content max 1240 px with 40 px padding. Every page starts with a title row: page title on the left, the page's main button or account chip on the right, a slate one-line description under the title.
 - Fleet colours (each fleet has its own colour, used for its avatar tile, its card's top edge and its glow):
-  - Kenny's Fleet: indigo #6366f1 → sky #38bdf8 (initials "KF")
+  - Keron's Fleet: indigo #6366f1 → sky #38bdf8 (initials "KF")
   - Portmore Rides: orange #f97316 → yellow #facc15 (initials "PR")
   - The Advance Fleet Card account tile "DIGITAL GOODYS": teal #14b8a6 → cyan #22d3ee (initials "DG")
   - Fleet avatar tile: a rounded square with the fleet's gradient and its white initials.
@@ -68,7 +68,7 @@ BRAND IDENTITY:
 - Type: headings in "Manrope" (page title 36 px extra bold, section titles 22 px bold, card titles 18 px bold); body in "Inter" 15 px; small print 13 px. Big numbers in Manrope 36 px extra bold with tabular figures.
 - Icons: rounded, two-tone (Material Symbols Rounded), often inside 40 px soft-tinted circles (teal, sky, amber, rose, indigo tints).
 - Illustrations: soft, friendly, slightly 3D flat illustrations in the harbour palette (a fuel pump with a small card beside it, a small car at a pump, a cloud with a sheet of paper), used in hero cards and empty states only. No people, no faces, no hands. No photos and no real logos: any picture spot is a plain light-grey rounded box with an outline icon.
-- Car plates always in a small rounded plate box (white, 1 px #cbd5e1 border, ink 13 px bold text): "5179KZ", followed by the car in plain words "Toyota Roomy 2019".
+- Car plates always in a small rounded plate box (white, 1 px #cbd5e1 border, ink 13 px bold text): "5138KT", followed by the car in plain words "Toyota Roomy 2019".
 - Gas cards are always written as four dots and the card's last letters and numbers: "Card ••••RN2783", then the plate box and the car.
 - Money is always Jamaican dollars written "J$" with thousands commas: "J$62,400". Never a bare "$". Litres as "22.3 L".
 - Times and dates in plain words: "Mon 21 Dec 2026 · 6:12 AM", "Yesterday · 4:15 PM", weeks as ranges "Mon 14 – Sun 20 Dec 2026".
@@ -85,15 +85,15 @@ BRAND IDENTITY:
   - Today: Mon 21 Dec 2026, 9:30 AM. Jamaica.
   - Advance Fleet Card account: "DIGITAL GOODYS [00002920]".
   - Fleets with Roam gas cards:
-    - Kenny's Fleet: Card ••••RN2783 on 5179KZ Toyota Roomy 2019; Card ••••RN2791 on 7731KX Nissan Note 2017.
+    - Keron's Fleet: Card ••••RN2783 on 5138KT Toyota Roomy 2019; Card ••••RN2791 on 7731KX Nissan Note 2017.
     - Portmore Rides: Card ••••RN2805 on 6620LM Toyota Axio 2018.
   - A card not in Roam yet: Card ••••RN2812 on 8841KN Toyota Probox 2016.
   - Last pull: Mon 21 Dec 2026 · 6:12 AM by Deeki T, read Mon 7 – Sun 20 Dec 2026:
-    - Kenny's Fleet: 14 new fills · J$62,400 · 2 declined · 1 already in Roam.
+    - Keron's Fleet: 14 new fills · J$62,400 · 2 declined · 1 already in Roam.
     - Portmore Rides: 6 new fills · J$27,800 · 0 declined · 0 already in Roam.
     - Card fees (Roam's cost): 3 cards · J$1,500.
     - Card not in Roam: Card ••••RN2812 · 2 fills · J$9,200.
-    - Fill in a closed week: Kenny's Fleet, Sat 12 Dec 2026 · J$4,600, waiting in week recon.
+    - Fill in a closed week: Keron's Fleet, Sat 12 Dec 2026 · J$4,600, waiting in week recon.
     - Weeks received: Mon 7 – Sun 13 Dec 2026 and Mon 14 – Sun 20 Dec 2026.
   - The two fills on the card not in Roam:
     - Thu 17 Dec 2026 · 9:42 AM · J$5,000 · 22.3 L · Half Way Tree Service Station
@@ -160,11 +160,11 @@ Same Roam Fleet Admin app frame, colours, cards and style as the earlier screens
 - Title "Gas cards", slate line "Advance Fleet Card fills for every fleet with a Roam card.", account chip "DG DIGITAL GOODYS [00002920]" on the right.
 - At the top of the content, a panel on the page (wide white card, harbour-gradient top edge): a 48 px emerald icon circle with a tick, title "Pull done" (22 px bold), slate "Mon 7 – Sun 20 Dec 2026 · Mon 21 Dec 2026 · 6:12 AM", emerald chip "Done" on the right.
 - Inside the panel, section "Fleets", one 76 px row per fleet:
-  - "KF" indigo-sky tile · "Kenny's Fleet" · "14 new fills · J$62,400 · 2 declined · 1 already in Roam" · chips: emerald "14 new", rose "2 declined", neutral "1 already in Roam".
+  - "KF" indigo-sky tile · "Keron's Fleet" · "14 new fills · J$62,400 · 2 declined · 1 already in Roam" · chips: emerald "14 new", rose "2 declined", neutral "1 already in Roam".
   - "PR" orange-yellow tile · "Portmore Rides" · "6 new fills · J$27,800 · 0 declined · 0 already in Roam" · chip emerald "6 new".
 - Section "Card fees": a row with a teal receipt icon · "3 cards · J$1,500" · neutral chip "Roam's cost".
 - Section "Cards not in Roam": a row with an amber card icon · "Card ••••RN2812", plate box "8841KN" "Toyota Probox 2016" · "2 fills · J$9,200" · secondary button "Add card".
-- Section "Closed weeks": a row with an amber calendar icon · "Kenny's Fleet · Sat 12 Dec 2026 · J$4,600" · amber chip "Waiting in week recon".
+- Section "Closed weeks": a row with an amber calendar icon · "Keron's Fleet · Sat 12 Dec 2026 · J$4,600" · amber chip "Waiting in week recon".
 - Section "Weeks received": two rows with emerald ticks: "Mon 7 – Sun 13 Dec 2026" and "Mon 14 – Sun 20 Dec 2026", each with emerald chip "Received".
 - Bottom right of the panel: primary button "Done".
 - Under the panel, the hero card faded slightly: "Pulled up to Sun 20 Dec · last pull Mon 21 Dec 6:12 AM by Deeki." and a greyed button "Pull from Advance Fleet Card" with slate "Next pull at 7:12 AM" under it, and secondary "Upload statement instead".
@@ -201,7 +201,7 @@ Same Roam Fleet Admin app frame, colours, cards and style as the earlier screens
 - At the top of the content, a panel on the page (harbour-gradient top edge): a sky icon circle with a sheet icon, title "Check before saving" (22 px bold), slate "Transactions · statement-14-20-dec.csv · Mon 14 – Sun 20 Dec 2026", and a neutral chip "Nothing saved yet" on the right.
 - Four stat tiles in a row: "11" New fills (emerald edge) · "1" Declined (rose edge) · "4" Already in Roam (slate edge) · "2" Cards not in Roam (amber edge).
 - Section "Fleets", two rows:
-  - "KF" tile · "Kenny's Fleet" · "8 new fills · J$35,600 · 1 declined · 3 already in Roam"
+  - "KF" tile · "Keron's Fleet" · "8 new fills · J$35,600 · 1 declined · 3 already in Roam"
   - "PR" tile · "Portmore Rides" · "3 new fills · J$14,100 · 1 already in Roam"
 - Section "Cards not in Roam", slate line "Ticked lines wait for a card. Unticked lines are left out.", two rows each with a 24 px checkbox at the start:
   - ticked · "Card ••••RN2812", plate box "8841KN" "Toyota Probox 2016" · "Thu 17 Dec 2026 · 9:42 AM" · "J$5,000" · "Half Way Tree Service Station"
@@ -214,7 +214,7 @@ Same Roam Fleet Admin app frame, colours, cards and style as the earlier screens
 - Behind the scrim: the Gas cards page with the "Waiting for a card" list.
 - Overlay 580 px wide: 48 px amber icon circle with a card icon, title "Add card ••••RN2812", "Close ×" top right.
 - A soft #f8fafc rounded box: plate box "8841KN" "Toyota Probox 2016" and slate "2 fills waiting · J$9,200 · Thu 17 – Sat 19 Dec 2026".
-- Label "Fleet" with a 48 px picker showing the "KF" tile and "Kenny's Fleet".
+- Label "Fleet" with a 48 px picker showing the "KF" tile and "Keron's Fleet".
 - Label "Car" with a 48 px picker showing plate box "8841KN" and "Toyota Probox 2016".
 - Buttons bottom right: secondary "Close", primary "Add card and bring in 2 fills".
 
@@ -225,7 +225,7 @@ Same Roam Fleet Admin app frame, colours, cards and style as the earlier screens
 - Overlay 580 px wide: 48 px rose icon circle with a bin icon, title "Remove this import?", "Close ×" top right.
 - Slate line: indigo chip "Pull" · "Mon 21 Dec 2026 · 6:12 AM · Deeki T · Mon 7 – Sun 20 Dec".
 - "This removes:" then four rows with small rose minus icons:
-  - "20 fills and 2 declined lines from Kenny's Fleet and Portmore Rides"
+  - "20 fills and 2 declined lines from Keron's Fleet and Portmore Rides"
   - "3 card fees"
   - "2 fills waiting for a card"
   - "Weeks Mon 7 – Sun 13 Dec and Mon 14 – Sun 20 Dec go back to not received"

@@ -46,13 +46,13 @@ What Toyota shows:
 
 **Rev 13:** RB-20 (Fleet test copy login) closed.
 - `mm-f01-fleet@local.test` signs in at http://127.0.0.1:5181 in a real browser (fleet-login 200).
-- Find parts → 5179KZ → Brakes opens with no server errors.
+- Find parts → 5138KT → Brakes opens with no server errors.
 - The test copy's fleet-core bundle was out of date (built 7 Nov 09:37, before the new Find parts routes), so the "Which car" maker list answered 404. It has been rebuilt with `node scripts/build-edge-bundle.mjs fleet-core`.
 - After any edge change, rebuild the bundle before using the test copy.
 
 **Goal:** a Fleet user picks their Toyota Roomy, opens Brakes, and sees every brake part that fits it. Each physical part is shown once, with all its brand numbers. They also see every other car the same part fits. All of it is backed by a maker's own catalogue.
 
-**Test car:** fleet vehicle 5179KZ → catalog row `3cd9cbf3` (Toyota Roomy M900A, 1KR-FE).
+**Test car:** fleet vehicle 5138KT → catalog row `3cd9cbf3` (Toyota Roomy M900A, 1KR-FE).
 
 **Rules:** [source rule](#source-rule) · Find parts is look-up only (no prices, suppliers or stock) · Dominion stores everything and labels odd values, never blocks.
 
@@ -72,7 +72,7 @@ What Toyota shows:
 
 ## Open items
 
-**RB-26 · Fluid brands sold in Jamaica — parked by the owner (8 Nov: "stick to parts").** What is known so far: Toyota 2500H-A is sold as 08882-00190 (0.5 L) and 08882-00191 (1 L), labelled FMVSS No.116 DOT 3 and JIS K2233 BF-3. That comes from shop listings only (Yahoo! Shopping, MonotaRO, Pricey). Partsouq does not list fluids. The Roomy's brake fluid spec in Dominion has no source link. The quickest Toyota source is the brake fluid reservoir cap or the owner's manual on 5179KZ.
+**RB-26 · Fluid brands sold in Jamaica — parked by the owner (8 Nov: "stick to parts").** What is known so far: Toyota 2500H-A is sold as 08882-00190 (0.5 L) and 08882-00191 (1 L), labelled FMVSS No.116 DOT 3 and JIS K2233 BF-3. That comes from shop listings only (Yahoo! Shopping, MonotaRO, Pricey). Partsouq does not list fluids. The Roomy's brake fluid spec in Dominion has no source link. The quickest Toyota source is the brake fluid reservoir cap or the owner's manual on 5138KT.
 
 **Original item:** Fleet shows only the car maker's named fluid (Toyota 2500H-A). Owners also buy Prestone, Lucas Oil, Johnsen's, ABRO, Flamingo, Penray, STP, Shell, Mobil and Rymax (Vector).
 *Fix:* add these as fluid products (Add a part → By size or spec), each with its grade (DOT 3 / DOT 4 / DOT 5.1) from the brand's own label or catalogue page, never from a shop. The Roomy needs a Toyota source for the grade 2500H-A equals. Until then, other brands show **Needs checking** with the reason "The car maker names its own fluid; this brand's grade isn't confirmed against it". Information only: no prices, no shops.

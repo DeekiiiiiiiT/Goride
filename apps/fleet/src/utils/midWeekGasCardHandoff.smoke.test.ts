@@ -74,7 +74,7 @@ describe('mid-week gas card handoff smoke', () => {
         'driver-a',
         'Driver A',
         monAssignAt,
-        { vehicleIdAtAssign: 'v1', vehicleLabelAtAssign: '5179KZ' },
+        { vehicleIdAtAssign: 'v1', vehicleLabelAtAssign: '5138KT' },
       ),
     };
     expect(card.assignmentHistory).toHaveLength(1);
@@ -107,7 +107,7 @@ describe('mid-week gas card handoff smoke', () => {
         'driver-b',
         'Driver B',
         thuAt,
-        { vehicleIdAtAssign: 'v1', vehicleLabelAtAssign: '5179KZ' },
+        { vehicleIdAtAssign: 'v1', vehicleLabelAtAssign: '5138KT' },
       ),
     };
     expect(card.assignmentHistory).toHaveLength(2);
@@ -153,7 +153,7 @@ describe('mid-week gas card handoff smoke', () => {
     const vehicles = [
       {
         id: 'v1',
-        licensePlate: '5179KZ',
+        licensePlate: '5138KT',
         make: 'Toyota',
         model: 'Roomy',
         currentDriverId: 'driver-b',

@@ -8,7 +8,7 @@
 - **Rev 3 (25 Nov): BUILD COMPLETE — not live, not committed.** End-to-end on the local copy 25/25. Go-live steps at the end of this section.
 - Rev 2 (25 Nov): round 2 done, plan closed. Screens checked against the plan (section 9). Added FO-18 + S9: the driver can't delete anything waiting on the phone. Nothing is built yet; next is the Data layer.
 - Rev 1: review round 1.
-- Started from Kenny Rattray's report: "fuel log loads forever, even after 10 minutes, for months".
+- Started from Keron Rowland's report: "fuel log loads forever, even after 10 minutes, for months".
 - Apps: **Roam Driver** (`apps/driver`) and the driver section of **Roam Fleet** (`apps/fleet/src/components/driver-portal`). Server: `supabase/functions/_fleet-server`.
 - **Stitch prompts written (25 Nov):** [docs/stitch/fuel-log-offline-driver-prompt.txt](stitch/fuel-log-offline-driver-prompt.txt) (16 screens) and [docs/stitch/fuel-log-offline-fleet-prompt.txt](stitch/fuel-log-offline-fleet-prompt.txt) (7 screens). The Roam Fleet driver section reuses the Roam Driver screens (FO-16), so it isn't redrawn.
 - Screens made by the owner (25 Nov): `Downloads/logging fuel/stitch_roam_driver_fuel_logging`, `Downloads/fleet log fuel/stitch_roam_fleet_fuel_review`.
@@ -136,14 +136,14 @@
   2. Commit and push (deploys the server, including `fleet-fuel-cron`).
   3. Build and publish a new Roam Driver to Play.
   4. Switch on `fuelPhotoFirstEnabled` for all companies.
-  5. Real run with Kenny: done-tests 1–11.
+  5. Real run with Keron: done-tests 1–11.
 - **S10 (found while building; added to section 4):** the driver's *Add numbers* / *Retake pump photo* on a *Needs a look* fill needs its own route, because S3 hands back the stored fill on any same-captureId re-send.
 
 ---
 
 ## 1. What we found (evidence)
 
-### 1.1 Kenny's phone crashes the app's screen almost every day
+### 1.1 Keron's phone crashes the app's screen almost every day
 
 Sentry issue **ROAM-DRIVER-3 `webview_render_process_gone`** — 147 times since 17 Oct, one user, always the same phone:
 
@@ -293,7 +293,7 @@ Each has one fix.
 
 | # | Problem | Fix |
 |---|---|---|
-| FO-01 | Android kills the app's screen on low-memory phones (147 times on Kenny's), and the restart throws away the fill in progress. | Store each photo in the outbox the moment it's taken, and restore the open fill from the outbox after any restart. A kill then costs nothing. |
+| FO-01 | Android kills the app's screen on low-memory phones (147 times on Keron's), and the restart throws away the fill in progress. | Store each photo in the outbox the moment it's taken, and restore the open fill from the outbox after any restart. A kill then costs nothing. |
 | FO-02 | Photos are full size: the camera gives full resolution and the odometer scanner makes a full-size text copy for the preview. Heavy memory use is what triggers FO-01. | Odometer and receipt photos use the native camera helper with `width: 1600`, and the preview uses a file link (`URL.createObjectURL`) instead of a text copy. |
 | FO-03 | The location step waits with no time limit and blocks the flow. | Location starts at Select Category, has a 20 s limit, and never blocks; the fill saves with or without it (`gpsMissingReason` when absent). |
 | FO-04 | The AI odometer and receipt readings must finish before the driver can move on. | Readings run in the background with a 15 s limit. The driver can move on any time. The server reads anything left unread (S6). |
@@ -326,7 +326,7 @@ Written before building, in plain words.
 8. **Gas Card, no signal:** odometer photo → Gas Card → Save works offline; the card is attached on the server.
 9. **Roam Fleet driver section:** tests 1, 3 and 6 pass there too.
 10. **No delete on the phone:** with a fill waiting, there's no Remove or Clear button anywhere in the app. The fill stays until it arrives. A fill for a closed week arrives in the Review Queue as *Needs a look*.
-11. **Kenny's phone, real run:** 5 real fills in a week, all arrive, and no fill lost to a screen kill (Sentry ROAM-DRIVER-3 events during fills come with the fill intact).
+11. **Keron's phone, real run:** 5 real fills in a week, all arrive, and no fill lost to a screen kill (Sentry ROAM-DRIVER-3 events during fills come with the fill intact).
 
 ## 8. Build order
 
@@ -370,7 +370,7 @@ Screens checked: `Downloads/logging fuel/stitch_roam_driver_fuel_logging` (15 sc
 | 11 | pick_up_where_you_left_off | resume card (Continue, Cancel this fill), fill list | "Synced", "Draft in progress", "Filter", "3 recorded", fuel grades ("Regular 90", "E10 87"), the "Tamper-Proof Audit Logging" card | "Odometer done" instead of "Odometer confirmed" |
 | 12 | where_did_you_fuel | sheet, station rows with **distance** ("0.1 km away"), Somewhere else + Search, Done | "Quick GPS Match", "Detected near pump", "balance receipts faster"; the background list's "Toyota HiAce #12", "Shell Spanish Town" | "Skip" as a bordered secondary button. Distances come from the phone's GPS fix to each station; hide them when there's no fix |
 | 13 | gas_card_ready_to_save | summary card, Litres box, Save, Cancel | "Confirmed Reading / Verified", "Fleet sync active", "Odo capture #942", "Your fleet matches this to the card receipt." | Line: "No pump photo needed. The amount comes from the card statement." Button "Save" |
-| 14 | gas_card_cash_pump_photo_taken | photo tile, boxes, Cash part box and its line, Save, Cancel | "Driver: Kenny…", "Auto-detected", "JMD" | — |
+| 14 | gas_card_cash_pump_photo_taken | photo tile, boxes, Cash part box and its line, Save, Cancel | "Driver: Keron…", "Auto-detected", "JMD" | — |
 | 15 | waiting_to_send_list | signal pill, count, item rows with last try, info card, Send now, "Safe to close the app" | **Remove buttons** (FO-18), "Queue ID #8841-JM", "Offline encrypted storage" (the phone doesn't encrypt) | Amounts as "J$" ("J$380.00") |
 | 16 | remove_a_fill_confirm | — | **Whole screen** (FO-18) | — |
 
@@ -379,7 +379,7 @@ Screens checked: `Downloads/logging fuel/stitch_roam_driver_fuel_logging` (15 sc
 | # | Screen file | Keep | Drop | Add |
 |---|---|---|---|---|
 | 1 | fuel_management_overview_waiting_on_phones | the waiting-on-phones card: driver rows, count + since, phone last seen, app version, "They send by themselves…" | "Fleet Desk" chip, "Locally cached tickets… telematics", *Check Signals*, "Fleet ID #KNG-…", "Queue Locked", "Auto-retry ping cycle (every 180s)", the "This week" and "Review Queue" cards, "Recent Approved Activity" table, *Export Logs* / *Record Fuel Card* | The rest of Overview stays exactly as it is today; only the card is new |
-| 2 | fuel_management_review_queue_manual_fill_entry | **This becomes the review layout for a fill that needs a look** (an inline open row, not a side panel): three summary tiles, the row header, "Total not read / Litres not read / 200,243 km · From photo", the chips, the photo pair with View full size, Total and Litres inputs, station and payment boxes, "J$ … a litre", Reject / Save numbers / Save and approve | "Fleet Financial Audit · Ledger Sync Active", "Queue Urgency", *Open photo zoom*, "Glare Detected", the "Ledger OCR Confidence 42%" box, "Kenny quoted J$4,000.00 in dispatch chat", "based on station parish pricing ledger", **pre-filled inputs** (they start empty), "Verified", "GPS verified location", "Fleet petty-cash disbursal", "Within standard tolerance (±0.8%)", the success dialog with "#FL-8823", the "Source Image Zoom" dialog with OCR text, the 1–5 numbering | Labels "From photo", "From location", "Typed by you" (plan S6/S7). Buttons named *Reject*, *Save numbers*, *Save and approve*. The heading reads "Missing numbers" |
+| 2 | fuel_management_review_queue_manual_fill_entry | **This becomes the review layout for a fill that needs a look** (an inline open row, not a side panel): three summary tiles, the row header, "Total not read / Litres not read / 200,243 km · From photo", the chips, the photo pair with View full size, Total and Litres inputs, station and payment boxes, "J$ … a litre", Reject / Save numbers / Save and approve | "Fleet Financial Audit · Ledger Sync Active", "Queue Urgency", *Open photo zoom*, "Glare Detected", the "Ledger OCR Confidence 42%" box, "Keron quoted J$4,000.00 in dispatch chat", "based on station parish pricing ledger", **pre-filled inputs** (they start empty), "Verified", "GPS verified location", "Fleet petty-cash disbursal", "Within standard tolerance (±0.8%)", the success dialog with "#FL-8823", the "Source Image Zoom" dialog with OCR text, the 1–5 numbering | Labels "From photo", "From location", "Typed by you" (plan S6/S7). Buttons named *Reject*, *Save numbers*, *Save and approve*. The heading reads "Missing numbers" |
 | 3 | review_queue_fill_needs_a_look_side_panel | — | **Whole screen**: the panel is cut off and screen 2 covers it | — |
 | 4 | review_queue_numbers_typed_rate_calculated | the "Typed by you" tag and "J$217.72 a litre" line (added to screen 2's layout) | the rest (cut-off panel, "14 Transactions", "J$68,450.00", Marcus A. Campbell / Devon St. Patrick Reid rows, "Standard Hub Index") | — |
 | 5 | review_queue_fill_with_no_location_station_picker | open row with "No location from the phone", the *Where was this fill?* card, search box, station rows, *Cancel*, *Use this station* | "Automated OCR receipt extraction…", "142", "Auto-OCR Accuracy 98.4%", "Suggested / Frequent station / 1.2 km from last ping", "Last Fill Rate", "Known Fleet Hub / Pre-authorized", "Zone Radius 14.8 km", the "telemetry vector / Highway 2000" box, *View trip route map*, the "Automatic Station Geofencing / Configure Driver App Policy" card | Line: "The phone didn't send a location for this fill." |

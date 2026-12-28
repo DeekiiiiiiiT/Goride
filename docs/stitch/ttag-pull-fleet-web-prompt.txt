@@ -30,8 +30,8 @@ BRAND IDENTITY
 - NO PICTURES: no people, faces, hands or human figures anywhere. No generated pictures of cars, receipts or anything else. Any picture spot is a plain light-grey #eef0f5 rounded box with a small outline icon. Avatars are initials only.
 - Sample data (use it everywhere): today is Monday 22 December 2025, 10:20 AM Jamaica. Fleet "Roam Jamaica Ltd". Signed in: Marcia Bennett (MB), Owner. The week just ended is "Mon 15 – Sun 21 Dec 2025". Money is always J$ with commas. Dates read "Sun 14 Dec", "20 Dec 11:41".
 - Sample tags (nine live tags):
-  1. T-Tag ••••6450 · Active · 5179KZ Toyota Roomy 2019 · added 2 Nov 2025 · T-Tag balance J$2,179 · 20 Dec 11:41 · pulled up to Sun 14 Dec
-  2. T-Tag ••••2109 · Active · Low balance · 1505LM Toyota Axio 2019 · added 14 Oct 2025 · J$365 · 20 Dec 11:41 · Sun 14 Dec
+  1. T-Tag ••••6450 · Active · 5138KT Toyota Roomy 2019 · added 2 Nov 2025 · T-Tag balance J$2,179 · 20 Dec 11:41 · pulled up to Sun 14 Dec
+  2. T-Tag ••••2109 · Active · Low balance · 1482PA Toyota Axio 2019 · added 14 Oct 2025 · J$365 · 20 Dec 11:41 · Sun 14 Dec
   3. T-Tag ••••9081 · Active · Empty · 2841GH Nissan Note 2018 · added 5 Nov 2025 · J$0 · 20 Dec 11:41 · Sun 14 Dec
   4. T-Tag ••••7736 · Active · Low balance · 7710QT Honda Fit 2021 · added 30 Oct 2025 · J$460 · 20 Dec 11:41 · Sun 14 Dec
   5. JRC ••••4417 · Active · 4023CD Toyota Axio 2019 · added 21 Aug 2025 · — · —
@@ -73,7 +73,7 @@ Same Roam Fleet frame, colours, cards and style as the earlier screens in this p
 A centred white pop-up 600px wide, 28px rounded, 32px padding. Top left a 48px soft indigo circle with a sync icon; title "Pulling from T-Tag" 22px bold; under it in 13px slate "Mon 15 – Sun 21 Dec 2025". No X.
 Inside a light lavender #f5f6fe 16px rounded panel, three stacked steps with 24px between them:
 1. A green check circle and "Sign in to T-Tag in the tab we opened." in 15px ink. Under it a 44px secondary "Open T-Tag again" button with an open-in-new-tab icon.
-2. A 24px indigo circle "2", bold "Reading your tags" and under it in 13px slate "5179KZ: day 3 of 8". A 10px rounded progress bar below, about 35% filled with the Roam dusk gradient, the rest #e9ecf5. No percentage written.
+2. A 24px indigo circle "2", bold "Reading your tags" and under it in 13px slate "5138KT: day 3 of 8". A 10px rounded progress bar below, about 35% filled with the Roam dusk gradient, the rest #e9ecf5. No percentage written.
 3. A 24px pale grey circle "3" and muted "Saving to Roam."
 Footer: one secondary "Cancel" button at the right with a small stop-square icon. No primary button.
 
@@ -81,15 +81,15 @@ Footer: one secondary "Cancel" button at the right with a small stop-square icon
 SCREEN 4: ROAM BAR ON THE T-TAG WEBSITE (browser tab, 1440 wide)
 Same Roam Fleet colours and style as the earlier screens in this project. Desktop, 1440 wide.
 A simple light-grey browser strip 44px tall at the top with one rounded tab labelled "T-Tag" and three small round window dots at the left; no branded browser parts. Below it a quiet, muted toll-account web page: a plain heading "Passage History", a small date line "Sun 21 Dec 2025" and four short grey placeholder lines. No real toll data, no logos, no people.
-Across the very top of that page, just under the browser strip, the Roam bar: full width, 56px tall, white, with a 3px Roam dusk top edge and a soft shadow. At the left a 28px rounded Roam dusk tile with a white car outline icon, then a small indigo sync dot and "Roam is reading 5179KZ… please keep this tab open." in 15px semibold ink. At the far right a 44px secondary "Stop" button with a small stop-square icon. The page under the bar stays muted so the bar is clearly on top.
+Across the very top of that page, just under the browser strip, the Roam bar: full width, 56px tall, white, with a 3px Roam dusk top edge and a soft shadow. At the left a 28px rounded Roam dusk tile with a white car outline icon, then a small indigo sync dot and "Roam is reading 5138KT… please keep this tab open." in 15px semibold ink. At the far right a 44px secondary "Stop" button with a small stop-square icon. The page under the bar stays muted so the bar is clearly on top.
 
 
 SCREEN 5: PULL SUMMARY (pop-up, 1440 canvas)
 Same Roam Fleet frame, colours, cards and style as the earlier screens in this project. Desktop, 1440 wide, tall enough to show everything, no inner scrolling. The loaded Tag Inventory page is behind a soft blurred ink scrim.
 A centred white pop-up 700px wide, 28px rounded, 32px padding. Top left a 48px soft emerald circle with a check icon; title "Pull summary" 22px bold; under it in 13px slate "Mon 15 – Sun 21 Dec 2025". A 44px round X at the top right.
 Four stacked light lavender #f5f6fe 16px rounded tag blocks. Each shows the plate in 16px extra bold ink, the car in 15px slate, the masked tag, then one 15px ink line:
-- 5179KZ · Toyota Roomy 2019 · ••••6450 — "23 new tolls · 1 top-up · 4 already in Roam · balance J$2,179"
-- 1505LM · Toyota Axio 2019 · ••••2109 — "11 new tolls · 0 top-ups · 2 already in Roam · balance J$365"
+- 5138KT · Toyota Roomy 2019 · ••••6450 — "23 new tolls · 1 top-up · 4 already in Roam · balance J$2,179"
+- 1482PA · Toyota Axio 2019 · ••••2109 — "11 new tolls · 0 top-ups · 2 already in Roam · balance J$365"
 - 2841GH · Nissan Note 2018 · ••••9081 — "6 new tolls · 0 top-ups · 1 already in Roam · balance J$0"
 - 7710QT · Honda Fit 2021 · ••••7736 — "8 new tolls · 0 top-ups · 3 already in Roam · balance J$460"
 Then a soft amber #fffbeb 16px rounded panel: 32px amber clock icon, heading "Not finished" 17px bold, line "15–16 Dec weren't finished. Pull again to finish."

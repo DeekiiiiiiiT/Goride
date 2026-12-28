@@ -13,11 +13,11 @@ const row = (date: string, vehicle: string, name: string, total: number, extra: 
 describe("service history grouping", () => {
   it("groups jobs from the same date and car, newest first", () => {
     const groups = groupServiceHistoryRows([
-      row("2026-08-23", "5179KZ", "Tire Change", 17999.98, { provider: "Tyre Mac", performed_at_miles: 180300 }),
-      row("2026-08-22", "5179KZ", "Wheel Alignment", 3000, { provider: "Tyre Mac", performed_at_miles: 180210 }),
-      row("2026-08-22", "5179KZ", "Wheel Balancing", 4000, { provider: "Tyre Mac", performed_at_miles: 180210 }),
-      row("2026-01-06", "5179KZ", "Tire Change", 16800, { provider: "Tyre Mac Distributors" }),
-      row("2026-01-06", "5179KZ", "Tire Change", 16800, { provider: "Tyre Mac" }),
+      row("2026-08-23", "5138KT", "Tire Change", 17999.98, { provider: "Tyre Mac", performed_at_miles: 180300 }),
+      row("2026-08-22", "5138KT", "Wheel Alignment", 3000, { provider: "Tyre Mac", performed_at_miles: 180210 }),
+      row("2026-08-22", "5138KT", "Wheel Balancing", 4000, { provider: "Tyre Mac", performed_at_miles: 180210 }),
+      row("2026-01-06", "5138KT", "Tire Change", 16800, { provider: "Tyre Mac Distributors" }),
+      row("2026-01-06", "5138KT", "Tire Change", 16800, { provider: "Tyre Mac" }),
     ]);
     expect(groups.map((g) => g.date)).toEqual(["2026-08-23", "2026-08-22", "2026-01-06"]);
     expect(groups[1].rows).toHaveLength(2);
@@ -30,8 +30,8 @@ describe("service history grouping", () => {
 
   it("keeps two cars serviced on the same day apart", () => {
     const groups = groupServiceHistoryRows([
-      row("2026-08-22", "5179KZ", "Wheel Alignment", 3000),
-      row("2026-08-22", "1505LM", "Wheel Alignment", 3000),
+      row("2026-08-22", "5138KT", "Wheel Alignment", 3000),
+      row("2026-08-22", "1482PA", "Wheel Alignment", 3000),
     ]);
     expect(groups).toHaveLength(2);
   });
@@ -55,8 +55,8 @@ describe("service history grouping", () => {
 
   it("leaves total unchanged when no discount", () => {
     const groups = groupServiceHistoryRows([
-      row("2026-08-22", "5179KZ", "Wheel Alignment", 3000),
-      row("2026-08-22", "5179KZ", "Wheel Balancing", 4000),
+      row("2026-08-22", "5138KT", "Wheel Alignment", 3000),
+      row("2026-08-22", "5138KT", "Wheel Balancing", 4000),
     ]);
     expect(groups[0].discountAmount).toBe(0);
     expect(groups[0].total).toBe(7000);

@@ -2,7 +2,7 @@
 
 **Do not** insert Start Trip / Manual Entry into `rides.ride_requests` or Roam Cash-in-Hand.
 
-When Trip Analytics and Cash Wallet disagree for a driver week (e.g. Kenny), rebuild Layer B periods only.
+When Trip Analytics and Cash Wallet disagree for a driver week (e.g. Keron), rebuild Layer B periods only.
 
 ## API (fleet server)
 
@@ -26,7 +26,7 @@ POST /make-server-37f42386/driver-financial-periods/backfill
 
 Re-run with `"dryRun": false` after reviewing the dry-run payload.
 
-## Kenny verification checklist
+## Keron verification checklist
 
 1. Confirm trips exist in fleet KV with correct `cashCollected` / payment method.
 2. Rebuild periods for that driver’s week Mondays.

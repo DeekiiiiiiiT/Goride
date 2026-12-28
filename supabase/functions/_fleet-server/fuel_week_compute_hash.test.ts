@@ -112,7 +112,7 @@ Deno.test("same fuel totals stay lockable when only the fingerprint moved", () =
   const saved = {
     totalSpend: 30300,
     reports: [{
-      vehicleId: "5179KZ",
+      vehicleId: "5138KT",
       totalGasCardCost: 30300,
       driverShare: 2631.694703810315,
       companyShare: 27668.305296189686,
@@ -122,7 +122,7 @@ Deno.test("same fuel totals stay lockable when only the fingerprint moved", () =
   const rebuilt = {
     totalSpend: 30300.004,
     reports: [{
-      vehicleId: "5179KZ",
+      vehicleId: "5138KT",
       totalGasCardCost: "30300",
       driverShare: 2631.69,
       companyShare: 27668.31,

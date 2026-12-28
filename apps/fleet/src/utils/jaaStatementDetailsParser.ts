@@ -129,7 +129,7 @@ export function parseJaaStatementDetailsMatrix(rows: unknown[][]): JaaParseResul
       }
     }
 
-    // Vehicle header: LIC# + model in nearby columns (e.g. 1505LM | 2018 | HONDA FIT HYBRID)
+    // Vehicle header: LIC# + model in nearby columns (e.g. 1482PA | 2018 | HONDA FIT HYBRID)
     const plateCandidate = cols.find((c) => /^[A-Z0-9]{4,8}$/i.test(c) && /[A-Z]/i.test(c) && /\d/.test(c));
     const hasDriverLabel = cols.some((c) => /^DRIVER:?$/i.test(c));
     if (plateCandidate && cols.some((c) => /HYBRID|TOYOTA|HONDA|NISSAN|SUZUKI|BMW|FORD|CHEV|KIA|HYUNDAI/i.test(c) || /^\d{4}$/.test(c))) {

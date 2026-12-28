@@ -14,7 +14,7 @@ describe('payoutBankEventWeekKey', () => {
         date: '2026-06-23',
         periodStart: '2026-06-30',
         periodEnd: '2026-06-30',
-        netAmount: 22710.94,
+        netAmount: 19650.9,
       }),
     ).toBe('2026-06-22');
   });
@@ -74,14 +74,14 @@ describe('sumLedgerBankSettledForWeek', () => {
         date: '2026-06-23',
         periodStart: '2026-06-30',
         periodEnd: '2026-06-30',
-        netAmount: 22710.94,
+        netAmount: 19650.9,
       },
       {
         eventType: 'payout_bank',
         date: '2026-06-15',
         periodStart: '2026-06-30',
         periodEnd: '2026-06-30',
-        netAmount: 35957.56,
+        netAmount: 22104.15,
       },
       {
         eventType: 'payout_bank',
@@ -106,8 +106,8 @@ describe('sumLedgerBankSettledForWeek', () => {
       new Date('2026-06-15T00:00:00'),
       new Date('2026-06-21T23:59:59'),
     );
-    expect(jun22).toBeCloseTo(22710.94, 2);
-    expect(jun15).toBeCloseTo(35957.56, 2);
+    expect(jun22).toBeCloseTo(19650.9, 2);
+    expect(jun15).toBeCloseTo(22104.15, 2);
     expect(jun29).toBeCloseTo(48168.32, 2);
   });
 });

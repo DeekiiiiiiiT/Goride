@@ -54,7 +54,7 @@ describe('resolveDeadheadHintForBrain', () => {
   });
 
   it('corrects trip-blind industry fallback so Personal is not starved', () => {
-    // Kenny-like: server tripKm=0 → 35% of full 1581 = 553; client has ~1320 trip km
+    // Keron-like: server tripKm=0 → 35% of full 1581 = 553; client has ~1320 trip km
     const hint = resolveDeadheadHintForBrain({
       server: {
         deadheadKm: 553.35,
@@ -70,7 +70,7 @@ describe('resolveDeadheadHintForBrain', () => {
 
     const brain = classifyFuelWeek({
       driverId: 'd1',
-      vehicleId: '5179KZ',
+      vehicleId: '5138KT',
       weekStart: '2026-06-29',
       weekEnd: '2026-07-05',
       totalOdometerKm: 1581,

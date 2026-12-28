@@ -163,7 +163,7 @@ describe('Jamaica timezone week buckets', () => {
 describe('enterprise fill attribution', () => {
   const vehicle: Vehicle = {
     id: 'v1',
-    licensePlate: '5179KZ',
+    licensePlate: '5138KT',
     currentDriverId: 'd1',
   } as Vehicle;
 

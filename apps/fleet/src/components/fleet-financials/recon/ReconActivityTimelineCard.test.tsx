@@ -8,7 +8,7 @@ import { ReconActivityTimelineCard, hoursCell, timelineDayLabel } from './ReconA
 import type { ReconTimelineDay, ReconWeekTimeline } from '../../../services/reconApi';
 
 const DAYS = ['2026-10-26', '2026-10-27', '2026-10-28', '2026-10-29', '2026-10-30', '2026-10-31', '2026-11-01'];
-// Real week of 26 Oct (Kenny): timeline trips per day; Uber's trip file has the same counts.
+// Real week of 26 Oct (Keron): timeline trips per day; Uber's trip file has the same counts.
 const TRIPS = [7, 12, 4, 13, 12, 12, 0];
 
 function day(i: number, over: Partial<ReconTimelineDay> = {}): ReconTimelineDay {
@@ -24,7 +24,7 @@ function timeline(days: ReconTimelineDay[]): Extract<ReconWeekTimeline, { status
   return {
     status: 'ok',
     drivers: [{
-      driverId: 'drv-kenny', name: 'drv-kenny', days,
+      driverId: 'drv-keron', name: 'drv-keron', days,
       week: {
         onlineHours: sum('onlineHours'), enrouteHours: sum('enrouteHours'), onTripHours: sum('onTripHours'),
         waitingHours: sum('waitingHours'), tripsCompleted: sum('tripsCompleted'), tripsInUberFile: sum('tripsInUberFile'),
@@ -35,7 +35,7 @@ function timeline(days: ReconTimelineDay[]): Extract<ReconWeekTimeline, { status
   };
 }
 
-const names = new Map([['drv-kenny', 'Kenny Gregory Rattray']]);
+const names = new Map([['drv-keron', 'Keron Gabriel Rowland']]);
 
 describe('ReconActivityTimelineCard', () => {
   it('formats days and hours in plain words', () => {
@@ -49,7 +49,7 @@ describe('ReconActivityTimelineCard', () => {
 
   it('shows one row per day, the driver name, and says trips match', () => {
     render(<ReconActivityTimelineCard timeline={timeline(DAYS.map((_, i) => day(i)))} roamNames={names} />);
-    expect(screen.getByText('Kenny Gregory Rattray')).toBeTruthy();
+    expect(screen.getByText('Keron Gabriel Rowland')).toBeTruthy();
     expect(screen.getByTestId('recon-activity-timeline-trips-match')).toBeTruthy();
     const tue = screen.getByTestId('recon-activity-timeline-day-2026-10-27');
     expect(within(tue).getByText('Tue 27 Oct')).toBeTruthy();

@@ -31,7 +31,7 @@ BRAND IDENTITY
 - Icons: rounded Material Symbols outline. No other company logos.
 - NO PICTURES: no people, faces, hands or human figures anywhere. No generated pictures of cars, tags or anything else. Any picture spot is a plain light-grey #eef0f5 rounded box with a small outline icon. Avatars are initials only.
 - Sample data (use it everywhere): today is Monday 22 December 2025, 10:20 AM Jamaica. Fleet "Roam Jamaica Ltd". Signed in: Marcia Bennett (MB), Owner. Money is always J$ with commas.
-- The tag: T-Tag ••••6450 · Active · in car 5179KZ Toyota Roomy 2019 · driver Andre Lewis (AL) · added 2 Nov 2025 · T-Tag balance J$2,179 as of Sun 21 Dec, 9:02 AM · pulled up to Sun 21 Dec.
+- The tag: T-Tag ••••6450 · Active · in car 5138KT Toyota Roomy 2019 · driver Andre Lewis (AL) · added 2 Nov 2025 · T-Tag balance J$2,179 as of Sun 21 Dec, 9:02 AM · pulled up to Sun 21 Dec.
 - The week shown: "Mon 15 – Sun 21 Dec 2025". Its transactions, newest first:
   1. Sat 20 Dec · 5:15 PM · Rebate · Virtual plaza · +J$39
   2. Sat 20 Dec · 4:12 PM · Toll · Portmore Toll Plaza · Lane 3 · Andre Lewis · Driver pays · −J$390
@@ -43,7 +43,7 @@ BRAND IDENTITY
   8. Mon 15 Dec · 8:45 PM · Rebate · Virtual plaza · full toll back · +J$390
   9. Mon 15 Dec · 7:50 PM · Toll · Portmore Toll Plaza · Lane 3 · Andre Lewis · Driver pays · −J$390
   Week totals: Tolls −J$2,290 (5 tolls) · Rebates +J$468 (3) · Top-ups +J$5,000 (1) · Toll cost after rebates J$1,822.
-- Car history: in 5179KZ since Sun 2 Nov 2025, 12:03 AM (current).
+- Car history: in 5138KT since Sun 2 Nov 2025, 12:03 AM (current).
 
 
 DESIGN PRINCIPLES
@@ -56,8 +56,8 @@ DESIGN PRINCIPLES
 
 SCREEN 1: TAG DETAIL — LOADED (1440 wide)
 Same Roam Fleet frame, colours, cards and style as described above. Fleet Operations is underlined.
-- Header row: a 48px round white back button with a left arrow, then the title "T-Tag ••••6450" 36px extra bold. Under the title, chips in one row: emerald "Active", a plate box "5179KZ" with a small car icon and the slate words "Toyota Roomy 2019", and a small gradient avatar "AL" with "Andre Lewis". At the right of the header: secondary "Unassign", a 48px edit icon button and a 48px rose-outline retire icon button. No primary button in the header.
-- Wallet card, full width: a big Roam dusk gradient card, 28px rounded, white text. Left: small label "T-Tag balance", the amount "J$2,179" 48px extra bold, and under it in white 80% "as of Sun 21 Dec, 9:02 AM". Right: a white 15% glass pill with a sync icon "Pulled up to Sun 21 Dec" and a white secondary-style button "Pull from T-Tag" (white fill, indigo text). A thin white 20% line along the bottom with three small facts: "Added 2 Nov 2025" · "Provider T-Tag" · "In 5179KZ since 2 Nov 2025".
+- Header row: a 48px round white back button with a left arrow, then the title "T-Tag ••••6450" 36px extra bold. Under the title, chips in one row: emerald "Active", a plate box "5138KT" with a small car icon and the slate words "Toyota Roomy 2019", and a small gradient avatar "AL" with "Andre Lewis". At the right of the header: secondary "Unassign", a 48px edit icon button and a 48px rose-outline retire icon button. No primary button in the header.
+- Wallet card, full width: a big Roam dusk gradient card, 28px rounded, white text. Left: small label "T-Tag balance", the amount "J$2,179" 48px extra bold, and under it in white 80% "as of Sun 21 Dec, 9:02 AM". Right: a white 15% glass pill with a sync icon "Pulled up to Sun 21 Dec" and a white secondary-style button "Pull from T-Tag" (white fill, indigo text). A thin white 20% line along the bottom with three small facts: "Added 2 Nov 2025" · "Provider T-Tag" · "In 5138KT since 2 Nov 2025".
 - Week row: a segmented control with "This week", "Last week" (selected), "This month", "Pick dates", and the week text "Mon 15 – Sun 21 Dec 2025" beside it in 15px semibold ink.
 - Four number cards in one row, each with its 40px tinted icon circle, the big number, a label and one small line:
   "−J$2,290" Tolls · "5 tolls" (slate circle);
@@ -72,14 +72,14 @@ Same Roam Fleet frame, colours, cards and style as described above. Fleet Operat
   Tue 16 Dec: "Spanish Town Toll Plaza" · "7:22 AM · Lane 2 · Andre Lewis" · amber chip "Not checked yet" · −J$280
   Mon 15 Dec: "Virtual plaza" · "8:45 PM · Rebate · full toll back" · +J$390 / "Portmore Toll Plaza" · "7:50 PM · Lane 3 · Andre Lewis" · emerald chip "Driver pays" · −J$390
   At the bottom of the list: small slate "9 of 9" at the left.
-- "Car history" card under it: title "Car history" 22px bold, one timeline row: an emerald dot, "In 5179KZ" 15px semibold, emerald chip "Current", and under it a small clock icon with "Since Sun 2 Nov 2025, 12:03 AM".
+- "Car history" card under it: title "Car history" 22px bold, one timeline row: an emerald dot, "In 5138KT" 15px semibold, emerald chip "Current", and under it a small clock icon with "Since Sun 2 Nov 2025, 12:03 AM".
 
 
 SCREEN 2: TOLL DETAIL — SIDE PANEL (1440 canvas)
 Same Roam Fleet frame, colours, cards and style as described above. Behind the blurred scrim: the Tag detail page for T-Tag ••••6450 with its gradient balance card, four number cards and the Transactions list. A 480px side panel slides in from the right:
 - Top: a 48px slate icon circle with a road icon, the title "Toll" 22px bold, and the 44px round X at the top right.
 - Big amount "−J$390" 40px extra bold ink, under it "Thu 18 Dec 2025 · 12:41 PM".
-- A light lavender panel with label-value rows, 15px, labels in slate on the left and values in ink on the right: Plaza "Portmore Toll Plaza"; Lane "5"; Tag "T-Tag ••••6450"; Car "5179KZ Toyota Roomy 2019"; Driver "Andre Lewis" with a small avatar "AL"; Who pays a neutral chip "Fleet pays"; Came from a small sync icon and "Pulled from T-Tag".
+- A light lavender panel with label-value rows, 15px, labels in slate on the left and values in ink on the right: Plaza "Portmore Toll Plaza"; Lane "5"; Tag "T-Tag ••••6450"; Car "5138KT Toyota Roomy 2019"; Driver "Andre Lewis" with a small avatar "AL"; Who pays a neutral chip "Fleet pays"; Came from a small sync icon and "Pulled from T-Tag".
 - A second light lavender panel titled "Rebate for this toll" 15px bold: a violet icon circle, "+J$39", "Thu 18 Dec · 1:45 PM · Virtual plaza".
 - A row "Week" with a secondary button "Open in week reconciliation" and an arrow icon. This is the only button besides the X. No primary button.
 

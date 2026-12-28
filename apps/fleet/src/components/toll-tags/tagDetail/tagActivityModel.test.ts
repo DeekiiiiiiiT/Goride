@@ -5,11 +5,11 @@ import {
 } from './tagActivityModel';
 
 const toll = (id: string, at: string, amount: number, whoPays = 'open', extra: Record<string, unknown> = {}) => ({
-  id, occurredAt: at, amountMinor: amount, plazaName: 'Portmore West', lane: 'R10', driverName: 'Kenny Rattray', whoPays, ...extra,
+  id, occurredAt: at, amountMinor: amount, plazaName: 'Portmore West', lane: 'R10', driverName: 'Keron Rowland', whoPays, ...extra,
 });
 
 const sample: TagActivity = {
-  tagKey: '212100286450',
+  tagKey: '212100200451',
   from: '2026-12-14',
   to: '2026-12-20',
   totals: { tollsMinor: 117000, tollsCount: 3, rebatesMinor: 42900, rebatesCount: 2, topupsMinor: 500000, topupsCount: 1 },
@@ -83,7 +83,7 @@ describe('tag money model', () => {
     expect(filterTx(list, 'topup', [], '').length).toBe(1);
     expect(filterTx(list, 'all', ['driver'], '').map((t) => t.id)).toEqual(['t1']);
     expect(filterTx(list, 'all', ['open'], '').map((t) => t.id)).toEqual(['t3']);
-    expect(filterTx(list, 'all', [], 'kenny').length).toBe(3);
+    expect(filterTx(list, 'all', [], 'keron').length).toBe(3);
     expect(filterTx(list, 'all', [], 'nowhere').length).toBe(0);
     expect(whoPaysCounts(list)).toEqual({ driver: 1, fleet: 0, platform: 1, open: 1, split: 0 });
   });
@@ -95,7 +95,7 @@ describe('tag money model', () => {
   });
 
   it('exports tolls as money out and rebates and top-ups as money in', () => {
-    const csv = activityCsv(mergeActivity(sample), '212100286450').split('\n');
+    const csv = activityCsv(mergeActivity(sample), '212100200451').split('\n');
     expect(csv[0]).toContain('"Amount (J$)"');
     expect(csv.find((l) => l.includes('"Toll"') && l.includes('Driver pays'))).toContain('"-390.00"');
     expect(csv.find((l) => l.includes('"Top-up"'))).toContain('"5000.00"');

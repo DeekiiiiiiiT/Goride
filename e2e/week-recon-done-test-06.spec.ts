@@ -1,19 +1,19 @@
 /**
  * Done-test 6 (WRA-01, WRA-17): Fuel inside the step. Upload Co's week of 23 Mar (its own
  * week: files marked "no activity", Tolls finished with nothing to decide) has one fill for
- * car 5179KZ with a critical fuel check. Resolve it in step 5, then Finalize fuel: Fuel turns
+ * car 5138KT with a critical fuel check. Resolve it in step 5, then Finalize fuel: Fuel turns
  * complete only after Finalize, never on its own. Phase 2 (calculator running).
  */
 import { expect, test } from '@playwright/test';
 import { apiAs, execDb, openWeekStep, pageAs, requireLocalRun, sealTollsWeek, seedPlan, walkWeekToTolls } from './helpers/weekReconDoneTest';
 
-const KENNY = '52ff47da-ef48-41b8-93d5-80a09b85ce5b';
+const KERON = '52ff47da-ef48-41b8-93d5-80a09b85ce5b';
 const WEEK = '2026-03-23';
 
 function seedFlaggedFill(org: string, date: string) {
   const id = 'wr6-fill-1';
   const payload = {
-    id, organizationId: org, date, time: '10:15:00', vehicleId: '5179KZ', driverId: KENNY, driverName: 'Kenny Gregory Rattray',
+    id, organizationId: org, date, time: '10:15:00', vehicleId: '5138KT', driverId: KERON, driverName: 'Keron Gabriel Rowland',
     amount: 6200, liters: 31, pricePerLiter: 200, odometer: 152400, type: 'Manual_Entry', entryMode: 'Anchor',
     paymentSource: 'Personal', serviceLine: 'rideshare', location: 'Done-test station',
     metadata: { integrityStatus: 'critical', anomalyReason: 'Tank overfill', signalTier: 'exception' },
@@ -22,7 +22,7 @@ function seedFlaggedFill(org: string, date: string) {
   execDb(`
     INSERT INTO fleet.fuel_entries (id, organization_id, date, vehicle_id, driver_id, amount, liters, type, entry_mode, payment_source,
       legacy_kv_id, payload_json, odometer, service_line, service_line_source)
-    VALUES ('${id}', '${org}', DATE '${date}', '5179KZ', '${KENNY}', 6200, 31, 'Manual_Entry', 'Anchor', 'Personal',
+    VALUES ('${id}', '${org}', DATE '${date}', '5138KT', '${KERON}', 6200, 31, 'Manual_Entry', 'Anchor', 'Personal',
       'fuel_entry:${id}', '${json}'::jsonb, 152400, 'rideshare', 'explicit')
     ON CONFLICT (id) DO NOTHING;
     INSERT INTO public.kv_store_37f42386 (key, value) VALUES ('fuel_entry:${id}', '${json}'::jsonb)

@@ -124,7 +124,7 @@ export function DriverAssignmentModal({
                 }
                 
                 // 2. Fuzzy Match (Token overlap)
-                // This handles cases like "Kenny Gregory Rattray" (DB) matching "Kenny Rattray" (Trip)
+                // This handles cases like "Keron Gabriel Rowland" (DB) matching "Keron Rowland" (Trip)
                 const dbParts = dbName.split(/\s+/);
                 const tripParts = tripDriverName.split(/\s+/);
                 

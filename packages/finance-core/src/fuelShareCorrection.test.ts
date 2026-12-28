@@ -94,7 +94,7 @@ describe('fuelShareCorrectionSentence', () => {
 });
 
 describe('balanceMovedToOpenWeekAmount', () => {
-  it('carries sealed residual plus fuel fix (Kenny 2026-02-02)', () => {
+  it('carries sealed residual plus fuel fix (Keron 2026-02-02)', () => {
     const sealed = -10_640.43;
     const fuelFix = 7_316.23;
     expect(balanceMovedToOpenWeekAmount(sealed, fuelFix)).toBeCloseTo(-3_324.2, 2);

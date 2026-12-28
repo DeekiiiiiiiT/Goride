@@ -11,7 +11,7 @@ describe('buildLowBalanceQueue', () => {
         status: 'Active',
         balance: 400,
         lowBalanceThreshold: 500,
-        assignedVehicleName: '5179KZ',
+        assignedVehicleName: '5138KT',
       },
       {
         id: '2',
@@ -47,7 +47,7 @@ describe('buildLowBalanceQueue', () => {
     const queue = buildLowBalanceQueue([
       {
         id: 'live',
-        tagNumber: '212100286450',
+        tagNumber: '212100200451',
         provider: 'T-Tag',
         status: 'Active',
         balance: 550,

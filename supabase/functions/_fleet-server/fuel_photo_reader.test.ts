@@ -1,7 +1,7 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { runFuelPhotoReader, type PhotoReaderDeps } from "./fuel_photo_reader.ts";
 
-// Made-up ids; numbers from a real 5179KZ cash fill (J$4,000.00 · 18.70 L).
+// Made-up ids; numbers from a real 5138KT cash fill (J$4,000.00 · 18.70 L).
 const CAPTURE = "0b8f6d2a-3c41-4e7a-9a11-5d2c7e9f0a01";
 
 function fill(id: string, extra: Record<string, unknown> = {}): Record<string, unknown> {
@@ -95,7 +95,7 @@ Deno.test("reader: no pump photo -> Needs a look straight away", async () => {
   assertEquals((store.a.metadata as Record<string, unknown>).needsLookReason, "No pump photo on this fill");
 });
 
-// 12 Dec 2026, 5179KZ: the pump showed J$3,000 · 14.293 L; the reader gave J$300 (J$20.99 a litre).
+// 12 Dec 2026, 5138KT: the pump showed J$3,000 · 14.293 L; the reader gave J$300 (J$20.99 a litre).
 Deno.test("reader: price no pump charges -> Needs a look with the reason, never Read clearly", async () => {
   const store: Record<string, Record<string, unknown>> = { a: fill("a", { odometer: 202832 }) };
   const { deps, finished } = harness(store, { pump: () => ({ amount: 300, liters: 14.293, odometer: null }) });

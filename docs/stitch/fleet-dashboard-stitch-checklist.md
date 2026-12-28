@@ -84,7 +84,7 @@ Every screen was checked for: left side menu on desktop, people/faces/hands, oth
 | 54 | APP FRAME — TABLET, MAINTENANCE BELL, EMPTY | `7d68820a603d48f4a66b5133f17c7fe0` (Web 2) | `fleet-dashboard-web/54-maintenance-bell-tablet-empty/` | Done (Web 2) |
 | 55 | APP FRAME — TABLET, ACCOUNT MENU, LOADED | `6e71baef3ea74b2e8c75aa943fac0eac` (Web 2) | `fleet-dashboard-web/55-account-menu-tablet-loaded/` | Done (Web 2) |
 | 56 | APP FRAME — TABLET, ACCOUNT MENU, EMPTY | — | — | Skipped (owner agreed) |
-| 57 | APP FRAME — TABLET, ANNOUNCEMENT BANNER, LOADED | `503afb38601546199778bf8b579df41c` (Web 2) | `fleet-dashboard-web/57-announcement-banner-tablet-loaded/` | Done (Web 2) — fixed: banner text wraps in full, real plates (5179KZ…), Active/Needs attention chips (first draft 722ff4267c504bd6860c62fb764c0657 not used) |
+| 57 | APP FRAME — TABLET, ANNOUNCEMENT BANNER, LOADED | `503afb38601546199778bf8b579df41c` (Web 2) | `fleet-dashboard-web/57-announcement-banner-tablet-loaded/` | Done (Web 2) — fixed: banner text wraps in full, real plates (5138KT…), Active/Needs attention chips (first draft 722ff4267c504bd6860c62fb764c0657 not used) |
 | 58 | APP FRAME — TABLET, NO ANNOUNCEMENT BANNER | — | — | Skipped (owner agreed) |
 
 ## Phone (390)

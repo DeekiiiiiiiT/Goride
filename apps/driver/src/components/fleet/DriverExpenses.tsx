@@ -325,7 +325,7 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
         '';
       const periodStartYmd = format(periodStart, 'yyyy-MM-dd');
       const periodEndYmd = format(periodEnd, 'yyyy-MM-dd');
-      // Fuel rows are usually stamped with the auth user id (Kenny = auth.users.id).
+      // Fuel rows are usually stamped with the auth user id (Keron = auth.users.id).
       const fuelDriverId = user?.id || driverRecord?.id || driverRecord?.driverId || '';
 
       console.log('[DriverExpenses] Driver info:', {
