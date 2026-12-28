@@ -1,15 +1,16 @@
 import { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { Minus, Plus } from "lucide-react";
+import { Minus, PersonStanding, Plus } from "lucide-react";
 import { MAP_TILES } from "../../utils/mapTiles";
+import { streetViewUrl } from "../../utils/streetView";
 import { iconUrl } from "../look/placeIcons";
 
 export type Pin = { lat: number; lng: number; icon: string | null; main?: boolean; /** A number in the pin instead of a picture. */ text?: string; /** A small dot: where one person stood. */ dot?: boolean; /** Tapped as wrong. */ bad?: boolean };
 
 /** Street map with picture pins. With onPick the first pin can be dragged, or tap the map to move it. */
-export function PinMap({ pins, radius, height = 220, line, link = true, colour, label, onPick, onTap }: {
-  pins: Pin[]; radius?: number; height?: number; line?: string; /** Joins the pins with a dashed line. */ link?: boolean; /** A thick, solid line in this colour: a route. */ colour?: string; label?: string; onPick?: (lat: number, lng: number) => void; /** A pin was tapped: which one. */ onTap?: (index: number) => void;
+export function PinMap({ pins, radius, height = 220, line, link = true, colour, label, street, onPick, onTap }: {
+  pins: Pin[]; radius?: number; height?: number; line?: string; /** Joins the pins with a dashed line. */ link?: boolean; /** A thick, solid line in this colour: a route. */ colour?: string; label?: string; /** A button that opens Street View at the first pin. */ street?: boolean; onPick?: (lat: number, lng: number) => void; /** A pin was tapped: which one. */ onTap?: (index: number) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
@@ -76,6 +77,7 @@ export function PinMap({ pins, radius, height = 220, line, link = true, colour, 
       <div ref={box} className="pm-mapbox" />
       {line ? <span className="pm-mapline">{line}</span> : null}
       {label ? <span className="pm-maplabel" role="status">{label}</span> : null}
+      {street && pins[0] ? <a className="pm-btn pm-mapstreet" href={streetViewUrl(pins[0].lat, pins[0].lng)} target="_blank" rel="noopener noreferrer"><PersonStanding size={18} aria-hidden="true" />Street View</a> : null}
       <div className="pm-mapzoom">
         <button type="button" className="pm-iconbtn" aria-label="Zoom in" onClick={() => map.current?.zoomIn()}><Plus size={20} /></button>
         <button type="button" className="pm-iconbtn" aria-label="Zoom out" onClick={() => map.current?.zoomOut()}><Minus size={20} /></button>

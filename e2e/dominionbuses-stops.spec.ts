@@ -84,6 +84,17 @@ test("use a place we have, join two stops, and open a checked one again", async 
   await page.getByRole("button", { name: "Same as another stop" }).click(); await pop(page, "Same as which stop?").getByRole("button", { name: /^College Front Gate/ }).click(); await note(page, "Same place as College Front Gate"); expect(stop("stop_broken").place).toBe(stop("stop_twin").place);
   await go(page, "&view=buses&state=done"); await page.getByRole("list", { name: "Checked stops" }).getByRole("button", { name: /^College Front ·|^College Front(?! Gate)/ }).first().click(); await expect(page.getByText("Checked", { exact: true })).toBeVisible(); await expect(page.getByText(/^Same place as College Front Gate, Harbour Mall/)).toBeVisible();
 });
+test("Street View opens at the pin in a new tab, and follows the pin", async ({ page, context }) => {
+  await context.route(/^https:\/\/www\.google\.com\//, (r) => r.fulfill({ contentType: "text/html", body: "Street View" }));
+  const view = page.locator("a.pm-mapstreet"), at = async (link = view) => new URL((await link.getAttribute("href"))!).searchParams.get("viewpoint");
+  const opens = async (link = view) => { const [tab] = await Promise.all([context.waitForEvent("page"), link.click()]), url = new URL(tab.url()); await tab.close(); return [url.origin + url.pathname, url.searchParams.get("map_action"), url.searchParams.get("viewpoint")]; };
+  await go(page, "&view=busstops"); await title(page, "Cedarfield Square"); const was = await at(); expect(await opens()).toEqual(["https://www.google.com/maps/@", "pano", was]);
+  await page.getByRole("button", { name: "Move the pin to Cedarfield" }).click(); await expect.poll(() => at()).toBe(`${TOWNS[0].lat},${TOWNS[0].lng}`);
+  // Several at once: each row has its own, and looking doesn't mark the stop as wrong.
+  skip(FIRST); await page.reload(); await expect(stops(page)).toBeVisible(); const row = stops(page).getByRole("listitem").first(), name = (await row.locator("strong").innerText()).trim(), look = row.getByRole("link", { name: `Street View at ${name}` });
+  const here = sql(`select lat || ',' || lng from places.bus_stop where name = ${lit(name)} limit 1`);
+  expect((await opens(look))[2]!.split(",").map(Number)).toEqual(here.split(",").map(Number)); await expect(row.getByRole("checkbox")).not.toBeChecked();
+});
 test("skip puts it last", async ({ page }) => { await go(page, "&view=busstops"); await main(page, "Skip").click(); await note(page, "Skipped"); await title(page, "Check stops"); await go(page, "&view=buses"); await expect(page.getByRole("list", { name: "Stops to check" }).getByRole("listitem").first()).not.toContainText("Cedarfield Square"); });
 test("reading their page: what went wrong is said, and nothing changes", async ({ page }) => {
   let n = 0; await page.route(/\/admin\/buses\/check/, (r) => r.fulfill({ json: n++ ? { more: false, why: null, held: false } : { more: true, why: null, held: false } })); await go(page, "&view=buses"); await page.getByRole("button", { name: "Check now" }).click(); await note(page, "Checked"); expect(n, "read, then loaded").toBe(2);

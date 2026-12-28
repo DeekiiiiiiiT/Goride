@@ -60,7 +60,7 @@ function Body({ country, open, back, say, fresh, canEdit, detail }: Page & { det
       <Head title={p.name} back={back} picture={<span className="pm-notphone"><PlaceIcon name={STAND.icon} colour={STAND.colour} /></span>} chips={<span className={`pm-chip ${onMap ? "pm-chip-used" : "pm-chip-wait"}`}>{onMap ? "On the map" : "Not on the map"}</span>} side={<span className="pm-notphone">{button}</span>} />
       {error ? <p className="pm-error" role="alert">{error}</p> : null}
       <div className="pr-two">
-        <div className="pr-standmap"><PinMap height={380} pins={v.at ? [{ ...v.at, icon: STAND.icon }] : []} />{canEdit ? <Btn icon={<MapPin size={18} aria-hidden="true" />} onClick={() => setMoving(true)}>Move pin</Btn> : null}</div>
+        <div className="pr-standmap"><PinMap street height={380} pins={v.at ? [{ ...v.at, icon: STAND.icon }] : []} />{canEdit ? <Btn icon={<MapPin size={18} aria-hidden="true" />} onClick={() => setMoving(true)}>Move pin</Btn> : null}</div>
         <section className="pm-panel pm-block" aria-label="Stand"><fieldset className="pr-plain" disabled={!canEdit || busy}>
           <label className="pm-field"><span>Name</span><input value={v.name} maxLength={80} onChange={(e) => set({ name: e.target.value })} /></label>
           <label className="pm-field"><span>How to find it</span><input value={v.how} maxLength={160} onChange={(e) => set({ how: e.target.value })} /></label>
@@ -73,7 +73,7 @@ function Body({ country, open, back, say, fresh, canEdit, detail }: Page & { det
       <section className="pm-panel pm-block" aria-label="Leaves from here"><h2>Leaves from here</h2><Shown query={ways} rows={2}>{ways.data?.ways.length ? <ul className="pr-list pr-inner">{ways.data.ways.map((w) => <li key={w.route + w.way}><button type="button" onClick={() => open({ view: "route", id: w.route })}><Line bus={isBus(w.type, country.transport)} /><span className="pr-names"><strong><span>{w.to}</span></strong>{w.via ? <small>via {w.via}</small> : null}</span><span className="pr-side"><b data-none={w.fare === null || undefined}>{w.fare === null ? "No fare" : money(w.fare, country)}</b><span className="pr-chips"><StateChip state={w.state} waiting={w.waiting} /></span></span><ChevronRight className="pm-notphone" size={20} aria-hidden="true" /></button></li>)}</ul> : <p className="pm-quiet">No routes leave from here yet</p>}</Shown></section>
       {ways.data?.leads?.length ? <section className="pm-panel pm-block" aria-label="Not on the town list"><h2>Not on the town list</h2><ul className="pr-list pr-inner">{ways.data.leads.map((l) => <li key={l.id} className="pr-lead"><strong>{l.to}</strong><b data-none={l.fare === null || undefined}>{l.fare === null ? "No fare" : money(l.fare, country)}</b></li>)}</ul></section> : null}
       {button ? <Foot>{button}</Foot> : null}
-      {moving ? <Popup title="Move pin" full width={720} onClose={() => setMoving(false)} footer={<Btn kind="main" onClick={() => setMoving(false)}>Done</Btn>}><PinPicker desk={desk} at={v.at} type={p.place_type} except={p.id} icon={STAND.icon} radius={40} height={420} country={country.code} onMove={(at) => set({ at })} /></Popup> : null}
+      {moving ? <Popup title="Move pin" full width={720} onClose={() => setMoving(false)} footer={<Btn kind="main" onClick={() => setMoving(false)}>Done</Btn>}><PinPicker desk={desk} at={v.at} type={p.place_type} except={p.id} icon={STAND.icon} radius={40} street height={420} country={country.code} onMove={(at) => set({ at })} /></Popup> : null}
     </>
   );
 }

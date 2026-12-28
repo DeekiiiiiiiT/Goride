@@ -34,7 +34,7 @@ function NewStand({ country, town, onSaved, onClose }: { country: Country; town:
       <label className="pm-field"><span>Name</span><input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} /></label>
       <label className="pm-field"><span>How to find it</span><input value={how} maxLength={160} onChange={(e) => setHow(e.target.value)} /></label>
       {moved ? null : <p className="pm-quiet">Tap the map where the taxis wait</p>}
-      <PinPicker desk={desk} at={at} type="taxi_stand" icon={STAND.icon} radius={40} country={country.code} onMove={(next) => { setAt(next); setMoved(true); }} />
+      <PinPicker desk={desk} at={at} type="taxi_stand" icon={STAND.icon} radius={40} street country={country.code} onMove={(next) => { setAt(next); setMoved(true); }} />
       {error ? <p className="pm-error" role="alert">{error}</p> : null}
     </Popup>
   );
