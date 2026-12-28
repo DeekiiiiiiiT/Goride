@@ -28,7 +28,8 @@ as $function$
   )), false)
   from recon.active_recon_lines(p_org) as l(line);
 $function$;
-revoke all on function recon.week_ready_to_pay(text, date) from public, anon, authenticated, service_role;
+revoke all on function recon.week_ready_to_pay(text, date) from public, anon, authenticated;
+grant execute on function recon.week_ready_to_pay(text, date) to service_role;
 
 create or replace function fleet.driver_pay_info(p_org uuid, p_driver text, p_ids text[])
 returns jsonb
