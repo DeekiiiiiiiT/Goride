@@ -105,6 +105,23 @@ export type DriverChoice =
       sentOn: string;
       weeks: Array<DriverWeekPart & { owed?: number }>;
       kept: number;
+      /** Set when they said another amount: what they said, and the bank's amount less it. */
+      said?: number;
+      gap?: number;
+      reasons: string[];
+    }
+  | {
+      /** Already logged with another amount: confirming brings it to what the bank shows. */
+      kind: 'differs';
+      driverId: string;
+      driverName: string;
+      movementIds: string[];
+      paymentId: string | null;
+      weeks: DriverWeekPart[];
+      paidOn: string;
+      said: number;
+      /** The bank's amount less the logged one: a minus is short. */
+      gap: number;
       reasons: string[];
     }
   | {
@@ -140,6 +157,11 @@ export type DriverPayoutOption = {
   reasons: string[];
 };
 
+/** A driver's bank payment already logged, of another amount than this line. */
+export type EarlierPayment = Extract<DriverChoice, { kind: 'differs' }>;
+/** A driver's payment the bank may have sent back. */
+export type SentBackOption = { paymentId: string | null; movementIds: string[]; driverName: string; paidOn: string };
+
 /** Everything "A driver paid me" / "I paid a driver" list for one bank line. */
 export type DriverOptions =
   | {
@@ -148,6 +170,8 @@ export type DriverOptions =
       /** Drivers who said they sent this money. */
       notices?: Array<Extract<DriverChoice, { kind: 'notice' }>>;
       logged: Array<Extract<DriverChoice, { kind: 'logged' }>>;
+      /** Bank payments of another amount that no statement shows yet: offered once their driver is picked. */
+      unseen?: EarlierPayment[];
       suggestedDriverId: string | null;
       drivers: Array<{ id: string; name: string; weeks: DriverOwingWeek[] }>;
     }
@@ -156,29 +180,47 @@ export type DriverOptions =
       amount: number;
       payouts: DriverPayoutOption[];
       kept: Array<{ paymentId: string; driverName: string; kept: number; paidOn: string }>;
+      sentBack?: SentBackOption[];
     };
 
-/** A payment logged by bank that the statements should show but don't (F9). */
+/** A payment logged by bank, or said to be sent, that the statements should show but don't (F9). */
 export type NotSeenPayment = {
-  kind: 'collect' | 'transfer' | 'payout';
+  kind: 'collect' | 'transfer' | 'payout' | 'notice';
   id: string;
+  driverId: string;
   driverName: string;
   /** Mondays, oldest first. */
   weeks: string[];
-  amount: number;
+  /** null = the driver sent another amount; it is on their receipt. */
+  amount: number | null;
   paidOn: string;
   reference: string | null;
   /** A payout still waiting for the bank: linking also marks it cleared. */
   waiting: boolean;
+  /** 'yet' = 3 days of statements since, 'missing' = 10. */
+  stage: 'yet' | 'missing';
   days: number;
 };
 /** The counts are of all of them; `items` holds the oldest 200. */
 export type NotSeen = { count: number; fromDrivers: number; toDrivers: number; items: NotSeenPayment[] };
 
+/** What an upload says about one driver payment. */
+export type DriverResult = {
+  lineId: string;
+  postedOn: string;
+  amount: number;
+  driverName: string;
+  /** What was logged or said, when it was another amount. */
+  said: number | null;
+  gap: number;
+  state: 'exact' | 'short' | 'over' | 'sent_back' | 'check';
+};
+
 export type DriverTransferBody =
-  | { paymentId: string }
-  | { movementIds: string[] }
-  | { driverId: string; weeks: Array<{ week: string; amount: number; owed: number; rowVersion?: number }>; kept: number; noticeId?: string; otherMoney?: string[] };
+  /** acceptAmount: the person saw both amounts, so the payment becomes what the bank shows. */
+  | { paymentId: string; acceptAmount?: true; seenAmount?: number }
+  | { movementIds: string[]; acceptAmount?: true; seenAmount?: number }
+  | { driverId: string; weeks: Array<{ week: string; amount: number; owed: number; rowVersion?: number }>; kept: number; noticeId?: string; otherMoney?: string[]; acceptAmount?: boolean };
 
 export type StatementLine = {
   id: string;
@@ -195,7 +237,7 @@ export type StatementLine = {
   linkId: string | null;
   linkLabel: string | null;
   /** Settled lines of driver money: who, which weeks, and what was kept or given back. */
-  driver?: { driverId: string; driverName: string; weeks: DriverWeekPart[]; kept: number; givenBack: number } | null;
+  driver?: { driverId: string; driverName: string; weeks: DriverWeekPart[]; kept: number; givenBack: number; said?: number; gap?: number; sentBack?: boolean } | null;
   billStatus: string | null;
   ruleId: string | null;
   /** Words a "Remember this" rule would keep (payee, no reference codes). */
@@ -385,13 +427,25 @@ export const bankCardsService = {
   /** Links a payout, and marks it cleared when it was waiting for the bank. */
   driverPayout: (id: string, movementId: string, diff?: { differenceLabel: string; differenceNote: string }) =>
     post<{ success: true }>(`/lines/${encodeURIComponent(id)}/driver-payout`, { movementId, ...(diff || {}) }),
+  /** This money out is a driver's own payment, sent back by the bank. */
+  driverSentBack: (id: string, p: Pick<SentBackOption, 'paymentId' | 'movementIds'>) =>
+    post<{ success: true; updating?: boolean }>(`/lines/${encodeURIComponent(id)}/driver-sent-back`, p.paymentId ? { paymentId: p.paymentId } : { movementIds: p.movementIds }),
+  driverResults: (uploadId: string) => call<{ data: { items: DriverResult[] } }>(`/statements/${encodeURIComponent(uploadId)}/driver-results`),
   /** Money kept for a driver, sent back to them on this line. */
   driverReturn: (id: string, paymentId: string, seenKept: number) =>
     post<{ success: true }>(`/lines/${encodeURIComponent(id)}/driver-return`, { paymentId, seenKept }),
   notSeen: () => call<{ data: NotSeen }>('/not-seen'),
-  /** Unlinked bank lines of exactly this amount (minus = money out), 45 days either side of the day. */
-  notSeenLines: (amount: number, day: string) =>
-    call<{ items: StatementLine[] }>(`/not-seen/lines?${new URLSearchParams({ amount: amount.toFixed(2), day }).toString()}`),
+  /**
+   * Unlinked bank lines of exactly this amount (minus = money out), 45 days either side of the day.
+   * With a driver, `others` = other amounts about that day. Amount null = not known, so only others.
+   */
+  notSeenLines: (amount: number | null, day: string, driverId?: string) =>
+    call<{ items: StatementLine[]; others?: StatementLine[] }>(
+      `/not-seen/lines?${new URLSearchParams({ amount: amount == null ? 'other' : amount.toFixed(2), day, ...(driverId ? { driver: driverId } : {}) }).toString()}`,
+    ),
+  /** The money never came: the driver is told why, and a payment already logged is taken back. */
+  neverCame: (p: Pick<NotSeenPayment, 'kind' | 'id' | 'amount'>, reason: string) =>
+    post<{ success: true; updating?: boolean }>('/not-seen/never-came', { kind: p.kind, id: p.id, amount: p.amount, reason }),
   cashLodged: (id: string) => post<{ success: true }>(`/lines/${encodeURIComponent(id)}/cash-lodged`, {}),
   restore: (id: string) => post<{ success: true }>(`/lines/${encodeURIComponent(id)}/restore`, {}),
   acceptSuggested: (ids: string[]) =>

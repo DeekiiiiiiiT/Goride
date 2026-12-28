@@ -11,9 +11,10 @@ import {
   bankCardsService,
   type DriverChoice,
   type DriverTransferBody,
+  type EarlierPayment,
   type StatementLine,
 } from '../../../services/bankCardsService';
-import { NoticeStop, noticeSplit, withNoticeCheck } from '../../../services/driverNotices';
+import { NoticeStop, amountDiffers, noticeSplit, withNoticeCheck } from '../../../services/driverNotices';
 import { invalidateSettlementQueries } from '../../../hooks/useSettlementCommands';
 import { usePermissions } from '../../../hooks/usePermissions';
 import { cn } from '../../ui/utils';
@@ -21,7 +22,7 @@ import { dayLabel } from '../simple/bfUi';
 import { jd } from '../bfLook';
 import { errText } from './bcParts';
 import { BcStep, InfoPanel, LoadError, SelectBox, bc, btn, headingFont, inputCls, labelCls, rowBtn } from './bcLook';
-import { KeptRow, ReasonChips, cents, choiceKey, choiceLine, driverMoneyError, weekWords } from './driverMoney';
+import { GapChip, KeptRow, ReasonChips, acceptBank, cents, choiceKey, choiceLine, driverMoneyError, weekWords } from './driverMoney';
 
 type Logged = Extract<DriverChoice, { kind: 'logged' }>;
 type Told = Extract<DriverChoice, { kind: 'notice' }>;
@@ -62,12 +63,14 @@ export function DriverPaidDialog({
     refetchOnWindowFocus: false,
   });
   const data = options.data?.direction === 'in' ? options.data : null;
-  const told = data?.notices ?? [];
   const logged = data?.logged ?? [];
   const drivers = data?.drivers ?? [];
   const [driverId, setDriverId] = React.useState(start?.driverId ?? '');
   const [typed, setTyped] = React.useState<Record<string, string>>({});
   const driver = drivers.find((d) => d.id === driverId);
+  // Another amount is only ever this money once the person says who paid.
+  const told = (data?.notices ?? []).filter((n) => !n.gap || n.driverId === driverId);
+  const unseen = (data?.unseen ?? []).filter((p) => p.driverId === driverId);
   const weeks = driver?.weeks ?? [];
 
   // Fill the weeks oldest first (or as the suggestion split them) when the driver or their weeks change.
@@ -122,13 +125,14 @@ export function DriverPaidDialog({
     setProblem('');
     try {
       const r =
-        'weeks' in body && !body.noticeId
+        'weeks' in body
           ? await withNoticeCheck((otherMoney) => bankCardsService.driverTransfer(line.id, { ...body, otherMoney }), {
               amount,
-              onThat: (n) => {
+              onThat: (n, otherMoney) => {
                 const s = noticeSplit(n, amount);
-                return bankCardsService.driverTransfer(line.id, { driverId: n.driverId, weeks: s.weeks, kept: s.kept, noticeId: n.id });
+                return bankCardsService.driverTransfer(line.id, { driverId: n.driverId, weeks: s.weeks, kept: s.kept, noticeId: n.id, otherMoney, acceptAmount: amountDiffers(n, amount) });
               },
+              onEarlier: (p) => bankCardsService.driverTransfer(line.id, acceptBank(p, p.said)),
             })
           : await bankCardsService.driverTransfer(line.id, body);
       invalidateSettlementQueries(qc);
@@ -148,10 +152,13 @@ export function DriverPaidDialog({
   const link = (l: Logged) =>
     save(l.paymentId ? { paymentId: l.paymentId } : { movementIds: l.movementIds }, `Linked to ${l.driverName}'s payment`);
 
+  /** The same money, logged with another amount: it becomes what the bank shows. */
+  const accept = (p: EarlierPayment) => save(acceptBank(p, p.said), `${p.driverName}'s payment is now ${jd(amount)}`);
+
   /** The driver told us about this money: log it, link it and answer them, in one save. */
   const answer = (n: Told) =>
     save(
-      { driverId: n.driverId, noticeId: n.noticeId, kept: n.kept, weeks: n.weeks.map((w) => ({ week: w.week, amount: w.amount, owed: w.owed ?? w.amount })) },
+      { driverId: n.driverId, noticeId: n.noticeId, kept: n.kept, ...(n.gap ? { acceptAmount: true } : {}), weeks: n.weeks.map((w) => ({ week: w.week, amount: w.amount, owed: w.owed ?? w.amount })) },
       `Received and linked: ${n.driverName}`,
     );
 
@@ -216,6 +223,7 @@ export function DriverPaidDialog({
                     <div className="min-w-0 flex-1 space-y-2">
                       <p className={cn('text-[15px] font-semibold', bc.ink)}>{n.driverName}</p>
                       <p className={cn(bc.small, bc.muted)}>{choiceLine(n)}</p>
+                      {n.gap ? <GapChip gap={n.gap} /> : null}
                       <ul className={cn(bc.small, bc.body)}>
                         {n.weeks.map((w) => (
                           <li key={w.week} className="tabular-nums">{weekWords(w.week)}: {jd(w.amount)}</li>
@@ -224,6 +232,28 @@ export function DriverPaidDialog({
                     </div>
                     {canLog ? (
                       <button type="button" className={cn(rowBtn.soft, 'w-full shrink-0 sm:w-auto')} disabled={busy} onClick={() => void answer(n)}>
+                        This is that money
+                      </button>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
+          {unseen.length ? (
+            <section className="mb-6" data-testid="bc-dp-unseen">
+              <h3 className={bc.section} style={headingFont}>Not in the bank yet</h3>
+              <ul className="mt-3 space-y-3">
+                {unseen.map((p) => (
+                  <li key={choiceKey(p)} className={cn(bc.card, 'flex flex-col gap-3 p-4 sm:flex-row sm:items-center')}>
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <p className={cn('text-[15px] font-semibold', bc.ink)}>{p.driverName}</p>
+                      <p className={cn(bc.small, bc.muted)}>{choiceLine(p)}</p>
+                      <GapChip gap={p.gap} />
+                    </div>
+                    {canLog ? (
+                      <button type="button" className={cn(rowBtn.soft, 'w-full shrink-0 sm:w-auto')} disabled={busy} onClick={() => void accept(p)}>
                         This is that money
                       </button>
                     ) : null}
@@ -268,7 +298,7 @@ export function DriverPaidDialog({
             <p className={cn(bc.text, bc.body)}>There are no drivers in your company yet.</p>
           ) : (
             <section>
-              {logged.length || told.length ? (
+              {logged.length || told.length || unseen.length ? (
                 <h3 className={cn(bc.section, 'mb-4')} style={headingFont}>Not logged yet? Log it now</h3>
               ) : null}
               <label htmlFor="bc-dp-driver" className={labelCls}>Driver</label>

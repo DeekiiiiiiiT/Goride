@@ -374,14 +374,14 @@ SELECT pg_temp.must(pg_temp.ns() ->> 'count' = '0', '23 no bank account: nothing
 SELECT pg_temp.ns_acct(1);
 SELECT pg_temp.must(pg_temp.ns() ->> 'count' = '0', '23 no statement: nothing is missing');
 SELECT pg_temp.ns_file(1, '2026-11-01', '2026-11-10');
-SELECT pg_temp.must(pg_temp.ns() ->> 'count' = '0', '23 day 9: not listed yet');
+SELECT pg_temp.must((SELECT string_agg(x ->> 'stage', ',') FROM jsonb_array_elements(pg_temp.ns() -> 'items') x) = 'yet', '23 day 9: not in the bank yet');
 SELECT pg_temp.ns_file(1, '2026-11-12', '2026-11-30');
-SELECT pg_temp.must(pg_temp.ns() ->> 'count' = '0', '23 a one-day gap in the statements: not listed');
+SELECT pg_temp.must((SELECT string_agg(x ->> 'stage', ',') FROM jsonb_array_elements(pg_temp.ns() -> 'items') x) = 'yet', '23 a one-day gap in the statements: still only not yet');
 SELECT pg_temp.ns_file(1, '2026-11-11', '2026-11-11');
 SELECT pg_temp.must(pg_temp.ns() ->> 'count' = '1' AND pg_temp.ns() -> 'items' -> 0 @> '{"kind":"collect","driverName":"Ana Test","amountMinor":1000,"paidOn":"2026-11-01","weeks":["2026-10-26"],"waiting":false}'
   AND (pg_temp.ns() -> 'items' -> 0 ->> 'days')::int = (now() AT TIME ZONE 'America/Jamaica')::date - '2026-11-01'::date, '23 covered with no gap, over three files: listed');
 SELECT pg_temp.ns_acct(2);
-SELECT pg_temp.must(pg_temp.ns() ->> 'count' = '0', '23 a second account without a statement: not listed');
+SELECT pg_temp.must(pg_temp.ns() ->> 'count' = '1', '23 a second account without a statement hides nothing');
 UPDATE fleet.money_accounts SET is_active = false WHERE id = 'dbbb0000-0000-4000-8000-0000000009a2';
 SELECT pg_temp.must(pg_temp.ns() ->> 'count' = '1', '23 an account no longer used does not count');
 UPDATE fleet.money_accounts SET is_active = true WHERE id = 'dbbb0000-0000-4000-8000-0000000009a2';
@@ -392,7 +392,7 @@ SELECT pg_temp.ns_file(2, '2026-11-12', '2026-11-30');
 SELECT pg_temp.ns_move(11, 'collect', '2026-11-02', 'Cash'), pg_temp.ns_move(12, 'collect', '2026-11-02', NULL),
   pg_temp.ns_move(13, 'pay', '2026-11-03', 'Bank Transfer', 'posted', 'none', 'dbn-ana-old', '2026-11-02'), pg_temp.ns_move(14, 'pay', '2026-11-04', 'Bank Transfer', 'pending', 'pending', 'dbn-ana', '2026-11-09'),
   pg_temp.ns_move(15, 'pay', '2026-11-05', 'Bank Transfer', 'pending'), pg_temp.ns_move(16, 'pay', '2026-11-06', 'Cash'),
-  pg_temp.ns_move(17, 'collect', '2026-11-07', 'Bank Transfer', 'void'), pg_temp.ns_move(18, 'collect', '2026-11-08'), pg_temp.ns_move(19, 'reverse', '2026-11-08'), pg_temp.ns_move(20, 'collect', '2026-11-21');
+  pg_temp.ns_move(17, 'collect', '2026-11-07', 'Bank Transfer', 'void'), pg_temp.ns_move(18, 'collect', '2026-11-08'), pg_temp.ns_move(19, 'reverse', '2026-11-08'), pg_temp.ns_move(20, 'collect', '2026-11-28');
 UPDATE ledger.settlement_movements SET reverses_movement_id = 'dbbb0000-0000-4000-8000-000000000918' WHERE id = 'dbbb0000-0000-4000-8000-000000000919';
 SELECT pg_temp.must((SELECT string_agg(x ->> 'amountMinor', ',') FROM jsonb_array_elements(pg_temp.ns() -> 'items') x) = '1000,1300,1500', '23 not cash, not reversed, not waiting for approval, not too new; oldest first');
 SELECT pg_temp.must(pg_temp.ns() @> '{"count":3,"fromDrivers":1,"toDrivers":2}' AND pg_temp.ns() -> 'items' -> 1 @> '{"kind":"payout","driverName":"Ana Test"}' AND pg_temp.ns() -> 'items' -> 2 @> '{"waiting":true}', '23 counts, a second driver id, a payout still waiting');

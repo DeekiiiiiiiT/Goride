@@ -1825,6 +1825,7 @@ app.post(`${NOTICES}/:id/received`, requireSettlementPerm("settlements.collect")
     const r = await receiveNotice(moneyContext(c, orgOrResp), c.req.param("id") || "", {
       amount: Number(body.amount),
       kept: Number(body.kept || 0),
+      acceptAmount: body.acceptAmount === true,
       weeks: weeks.map((w) => ({
         week: String(w?.week || "").slice(0, 10),
         amount: Number(w?.amount),

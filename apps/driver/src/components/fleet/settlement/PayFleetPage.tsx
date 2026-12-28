@@ -12,7 +12,7 @@ import { CockpitSheet } from '../../cockpit/CockpitSheet';
 import { CockpitEmpty, CockpitError, Skeleton } from '../../cockpit/CockpitState';
 import { InfoTip } from '../../cockpit/InfoTip';
 import { jmd } from '../../cockpit/money';
-import { MIN_PAY, payableWeeks, pendingToPay, totalOf, useDriverPay } from '../../../hooks/useDriverPay';
+import { MIN_PAY, payableWeeks, pendingToPay, toSend, useDriverPay } from '../../../hooks/useDriverPay';
 import { api } from '../../../services/api';
 import { uploadPermanentFile } from '../../../services/uploadEvidence';
 import type { DriverPayInfo } from '../../../types/driverPay';
@@ -66,7 +66,8 @@ export function PayFleetPage({ only, onBack, onSent }: { only?: string[]; onBack
   const shown = fresh && !offline ? info : null;
   const account = shown?.account ?? null;
   const weeks = payableWeeks(shown, only);
-  const total = totalOf(weeks);
+  const { due: total, owed, kept } = toSend(shown, weeks);
+  const covered = kept > 0 && total < MIN_PAY;
   const owes = total >= MIN_PAY;
   const pending = pendingToPay(shown, only);
 
@@ -113,6 +114,15 @@ export function PayFleetPage({ only, onBack, onSent }: { only?: string[]; onBack
                 <CircleCheck className="h-6 w-6 ck-accent" aria-hidden /> Nothing to pay right now
               </p>
             )}
+            {kept > 0 ? (
+              <p className="mt-1 text-[14px] ck-muted" data-testid="kept-off">
+                {covered ? (
+                  <>Your fleet kept <span className="ck-num font-semibold ck-text">{jmd(kept)}</span> for you. It covers this.</>
+                ) : (
+                  <><span className="ck-num">{jmd(owed)}</span> less <span className="ck-num font-semibold ck-text">{jmd(kept)}</span> your fleet kept</>
+                )}
+              </p>
+            ) : null}
             {owes || pending.length ? (
               <ul className="mt-2 flex flex-wrap justify-center gap-2" aria-label="Weeks">
                 {(owes ? weeks : []).map((w) => (
@@ -167,6 +177,8 @@ export function PayFleetPage({ only, onBack, onSent }: { only?: string[]; onBack
         <SentSheet
           weeks={weeks}
           total={total}
+          owed={owed}
+          kept={kept}
           onClose={() => setAsking(false)}
           onChanged={() => void query.refetch()}
           onDone={(next) => {
@@ -190,12 +202,17 @@ const pick = (on: boolean) =>
 function SentSheet({
   weeks,
   total,
+  owed,
+  kept,
   onClose,
   onChanged,
   onDone,
 }: {
   weeks: Array<{ week: string; owed: number }>;
+  /** What to send: what they owe less the kept money. */
   total: number;
+  owed: number;
+  kept: number;
   onClose: () => void;
   onChanged: () => void;
   onDone: (info: DriverPayInfo) => void;
@@ -242,12 +259,12 @@ function SentSheet({
         }
         setPhoto({ ...photo, url });
       }
-      const r = await api.tellFleetISentIt({ weeks: weeks.map((w) => w.week), seenTotal: total, sentOn: day, different, receiptUrl: url, clientKey: clientKey.current });
+      const r = await api.tellFleetISentIt({ weeks: weeks.map((w) => w.week), seenTotal: owed, seenKept: kept, sentOn: day, different, receiptUrl: url, clientKey: clientKey.current });
       onDone(r.info);
     } catch (e) {
       const err = e as { code?: string; message?: string };
-      if (err.code === 'AMOUNT_CHANGED' || err.code === 'ALREADY_TOLD' || err.code === 'WEEK_PENDING') onChanged();
-      if (err.code === 'ALREADY_TOLD' || err.code === 'WEEK_PENDING') {
+      if (err.code === 'AMOUNT_CHANGED' || err.code === 'ALREADY_TOLD' || err.code === 'WEEK_PENDING' || err.code === 'NOTHING_TO_PAY') onChanged();
+      if (err.code === 'ALREADY_TOLD' || err.code === 'WEEK_PENDING' || err.code === 'NOTHING_TO_PAY') {
         // Told from another phone, or the fleet is checking it again: these weeks leave the page, so the words can't stay on this sheet.
         toast.info(err.message || 'You already told your fleet about this.');
         onClose();

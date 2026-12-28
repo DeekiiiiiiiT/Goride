@@ -28,6 +28,7 @@ export const bcKeys = {
   statements: ['bank-cards', 'statements'] as const,
   rules: ['bank-cards', 'rules'] as const,
   notSeen: ['bank-cards', 'not-seen'] as const,
+  driverResults: (uploadId: string) => ['bank-cards', 'driver-results', uploadId] as const,
 };
 
 export function useAccounts() {
@@ -83,6 +84,11 @@ export function useRules() {
 /** Bank payments logged with drivers that the statements should show but don't (F9). */
 export function useNotSeen() {
   return useQuery({ queryKey: bcKeys.notSeen, queryFn: async () => (await bankCardsService.notSeen()).data });
+}
+
+/** What one upload says about each driver payment. */
+export function useDriverResults(uploadId: string) {
+  return useQuery({ queryKey: bcKeys.driverResults(uploadId), queryFn: async () => (await bankCardsService.driverResults(uploadId)).data.items });
 }
 
 export function useRefreshBankCards() {

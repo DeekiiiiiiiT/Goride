@@ -15,6 +15,9 @@ export const PAYOUT_AUTO_AFTER = 10;
 /** Suggestions: records logged from 45 days before the bank day to 30 days after it. */
 export const DRIVER_LOOK_BACK = 45;
 export const DRIVER_LOOK_AHEAD = 30;
+/** Money of another amount is only suggested from 5 days before the day it was logged or sent to 14 days after it. */
+export const DIFFERS_BEFORE = 5;
+export const DIFFERS_AFTER = 14;
 const MAX_SET = 6;
 
 export type PoolCollect = {
@@ -92,6 +95,23 @@ export type DriverChoice =
       sentOn: string;
       weeks: DriverWeek[];
       kept: number;
+      /** Set when the driver said another amount: what they said, and the bank's amount less it. */
+      said?: number;
+      gap?: number;
+      reasons: string[];
+    }
+  | {
+      /** Already logged with another amount: confirming brings that payment to what the bank shows. */
+      kind: 'differs';
+      driverId: string;
+      driverName: string;
+      movementIds: string[];
+      paymentId: string | null;
+      weeks: DriverWeek[];
+      paidOn: string;
+      said: number;
+      /** The bank's amount less the logged one: a minus is short. */
+      gap: number;
       reasons: string[];
     }
   | {
@@ -191,15 +211,13 @@ export function splitOverWeeks(
   return { weeks, keptMinor: left };
 }
 
-/** Money a driver said they sent: the weeks they named first, then any other week that owes, the rest is kept. */
+/** Money a driver said they sent: only the weeks they named, oldest first. The rest is kept, never put on another week. */
 export function splitForNotice(
   amountMinor: number,
   noticeWeeks: string[],
   owes: Array<{ week: string; owedMinor: number }>,
 ): { weeks: Array<{ week: string; amountMinor: number; owedMinor: number }>; keptMinor: number } {
-  const first = splitOverWeeks(amountMinor, owes.filter((w) => noticeWeeks.includes(w.week)));
-  const rest = splitOverWeeks(first.keptMinor, owes.filter((w) => !noticeWeeks.includes(w.week)));
-  return { weeks: [...first.weeks, ...rest.weeks].sort((a, b) => a.week.localeCompare(b.week)), keptMinor: rest.keptMinor };
+  return splitOverWeeks(amountMinor, owes.filter((w) => noticeWeeks.includes(w.week)));
 }
 
 /** "Mon 21 Dec" */
@@ -233,6 +251,51 @@ export function findSet(amountMinor: number, bankDay: string, pays: PoolCollect[
   walk(0, amountMinor, [], 0);
   const found = best as { set: PoolCollect[]; far: number } | null;
   return found ? found.set.sort((a, b) => a.week.localeCompare(b.week) || a.id.localeCompare(b.id)) : null;
+}
+
+/** "J$500 short" / "J$250.50 extra": how far the bank is from what was logged or said. */
+export function gapWords(gap: number): string {
+  const n = Math.abs(gap).toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(round2(Math.abs(gap))) ? 0 : 2, maximumFractionDigits: 2 });
+  return gap < 0 ? `J$${n} short` : `J$${n} extra`;
+}
+
+/** Logged bank payments of one driver with another amount than `amountMinor`, nearest amount first. Payments of one day are also offered together. */
+export function otherAmountPayments(
+  amountMinor: number,
+  driverId: string,
+  driverName: string,
+  collects: PoolCollect[],
+  transfers: PoolTransfer[],
+): Extract<DriverChoice, { kind: 'differs' }>[] {
+  const byDay = new Map<string, PoolCollect[]>();
+  for (const c of collects) byDay.set(c.paidOn, [...(byDay.get(c.paidOn) || []), c]);
+  const groups = [
+    ...collects.map((c) => [c]),
+    // One transfer logged by hand over several weeks.
+    ...[...byDay.values()].filter((g) => g.length > 1 && g.length <= 20),
+  ].map((g) => ({
+    movementIds: g.map((c) => c.id),
+    paymentId: null as string | null,
+    paidOn: g[0].paidOn,
+    minor: g.reduce((s, c) => s + c.amountMinor, 0),
+    weeks: g.map((c) => ({ week: c.week, amount: major(c.amountMinor) })),
+  }));
+  return [
+    ...transfers.map((t) => ({ movementIds: [] as string[], paymentId: t.id as string | null, paidOn: t.paidOn, minor: t.amountMinor, weeks: t.weeks.map((w) => ({ week: w.week, amount: major(w.amountMinor) })) })),
+    ...groups,
+  ]
+    .filter((x) => x.minor !== amountMinor)
+    .sort((a, b) => Math.abs(a.minor - amountMinor) - Math.abs(b.minor - amountMinor) || a.paidOn.localeCompare(b.paidOn) || String(a.paymentId || a.movementIds[0]).localeCompare(String(b.paymentId || b.movementIds[0])))
+    .slice(0, 10)
+    .map(({ minor, ...x }) => ({
+      kind: 'differs' as const,
+      driverId,
+      driverName,
+      ...x,
+      said: major(minor),
+      gap: major(amountMinor - minor),
+      reasons: [`Logged as J$${major(minor).toLocaleString('en-US')} on ${shortDay(x.paidOn)}`],
+    }));
 }
 
 /** What the lines of a bank account could be. Same lines and same records always give the same answer. */
@@ -428,6 +491,44 @@ export function matchDriverMoney(lines: DriverLine[], pool: DriverPool, otherOpe
       if (told.length === 1) takeOff(driverId, split.weeks);
     }
 
+    // The driver the line names has a payment or a message of another amount from about that day: it may be the same
+    // money, short or over. Never when another line has exactly that amount, and never by itself.
+    const others: DriverChoice[] = [];
+    const nearDay = (o: DriverLine, day: string) => {
+      const gap = dayGap(o.postedOn, day);
+      return gap >= -DIFFERS_BEFORE && gap <= DIFFERS_AFTER;
+    };
+    for (const driverId of [...signs.keys()].sort()) {
+      if ([...choices, ...sets, ...told].some((x) => x.driverId === driverId)) continue;
+      const mine = (x: { driverId: string; amountMinor: number }, day: string) =>
+        who(x.driverId) === driverId && nearDay(l, day) && !rivals(l, inLines, x.amountMinor, driverId, (o) => nearDay(o, day));
+      for (const n of (pool.notices || []).filter((n) => n.amountMinor !== null && mine({ driverId: n.driverId, amountMinor: n.amountMinor }, n.sentOn))) {
+        const said = n.amountMinor as number;
+        const split = splitForNotice(amountMinor, n.weeks.map((w) => w.week), (owesLeft.get(driverId) || []).filter((w) => w.owedMinor > 0));
+        others.push({
+          kind: 'notice',
+          driverId,
+          driverName: name(driverId),
+          noticeId: n.id,
+          sentOn: n.sentOn,
+          weeks: split.weeks.map((w) => ({ week: w.week, amount: major(w.amountMinor), owed: major(w.owedMinor) })),
+          kept: major(split.keptMinor),
+          said: major(said),
+          gap: major(amountMinor - said),
+          reasons: [`Driver said they sent J$${major(said).toLocaleString('en-US')} on ${shortDay(n.sentOn)}`, ...signText(signs.get(driverId))],
+        });
+      }
+      others.push(
+        ...otherAmountPayments(
+          amountMinor,
+          driverId,
+          name(driverId),
+          byBank.filter((c) => mine(c, c.paidOn)),
+          pool.transfers.filter((t) => mine(t, t.paidOn)),
+        ).map((x) => ({ ...x, reasons: [...x.reasons, ...signText(signs.get(driverId))] })),
+      );
+    }
+
     // Not logged: the driver the line names still owes, or one driver owes exactly this.
     const logs: DriverChoice[] = [];
     const logFor = (driverId: string, weeks: Array<{ week: string; owedMinor: number }>, reasons: string[]) => {
@@ -443,7 +544,7 @@ export function matchDriverMoney(lines: DriverLine[], pool: DriverPool, otherOpe
       takeOff(driverId, split.weeks);
     };
     for (const driverId of [...signs.keys()].sort()) {
-      if ([...choices, ...sets, ...told].some((x) => x.driverId === driverId)) continue;
+      if ([...choices, ...sets, ...told, ...others].some((x) => x.driverId === driverId)) continue;
       const weeks = (owesLeft.get(driverId) || []).filter((w) => w.owedMinor > 0);
       if (weeks.length) logFor(driverId, weeks, signText(signs.get(driverId)));
     }
@@ -460,7 +561,7 @@ export function matchDriverMoney(lines: DriverLine[], pool: DriverPool, otherOpe
       if (exact.length === 1) logFor(exact[0].driverId, exact[0].weeks, ['Only the amount matches']);
     }
 
-    const all = [...choices, ...sets, ...told, ...logs]
+    const all = [...choices, ...sets, ...told, ...others, ...logs]
       .map((x, i) => ({ x, i }))
       .sort((a, b) => Number(signs.has(b.x.driverId)) - Number(signs.has(a.x.driverId)) || a.i - b.i)
       .map((y) => y.x);
@@ -474,6 +575,7 @@ export function matchDriverMoney(lines: DriverLine[], pool: DriverPool, otherOpe
       logged.filter((x) => x.near).length === 1 &&
       !sets.length &&
       !told.length &&
+      !others.length &&
       !logs.length &&
       !rivals(l, inLines, amountMinor, first.driverId, (o) => Math.abs(dayGap(o.postedOn, first.paidOn)) <= PAID_IN_AUTO_DAYS);
     out.set(l.id, { auto, signed: signs.has(all[0].driverId), choices: all.slice(0, 10) });

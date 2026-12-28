@@ -64,7 +64,7 @@ try {
   // 26-28. The account
   {
     const none = await info(aTok);
-    check('27 no account yet: the driver is told so', none.account === null && none.weeks.length === 2 && !!none.code, none);
+    check('27 no account yet: the driver is told so', none.account === null && [WEEK, NEXT].every((w) => none.weeks.some((x) => x.week === w)) && !!none.code, none);
     check('26 a card can not be it', (await details(card)).status === 400);
     const wrong = await details(accA, { accountNumberAgain: '100200301' });
     check('26 the second number must match', wrong.status === 400 && wrong.j.field === 'accountNumberAgain', wrong.j);
@@ -204,7 +204,7 @@ try {
     check('34a the fleet gets the photo, no amount', s.status === 200 && n.amount === null && /file-link\?/.test(n.receiptUrl || ''), [s.j, n]);
     const li = await line(5000, `CHECK DEPOSIT ${randomUUID().slice(0, 4)}`);
     const opts = (await call('GET', `${BC}/lines/${li.id}/driver-options`)).j.data;
-    check('34a it is offered on any money in', opts.notices?.some((x) => x.noticeId === n.id && near(x.kept, 5000 - 566 - 2885.5)), opts.notices);
+    check('34a it is offered on any money in', opts.notices?.some((x) => x.noticeId === n.id && near(x.kept, 5000 - 566)), opts.notices);
     const r = await call('POST', `${NOTES}/${n.id}/received`, { amount: 3500, kept: 48.5, weeks: [{ week: WEEK, amount: 566, owed: 566 }, { week: NEXT, amount: 2885.5, owed: 2885.5 }] });
     check('34a the amount on the receipt fills the weeks, the rest is kept', r.status === 200 && near(period(keisha).owed, 0) && near(period(keisha, NEXT).owed, 0) && near((await info(kTok)).kept, 48.5), [r.j, period(keisha)]);
     await call('POST', `/fleet-pay/driver-payments/${r.j.paymentId}/reverse`, { reason: 'check clean-up' });
