@@ -157,7 +157,7 @@ test("16. A stand: words, hours, photo and pin; Roam Plug shows them", async ({ 
   await page.getByRole("button", { name: "Sun", exact: true }).click();
   await page.getByRole("button", { name: "Move pin" }).click();
   const pin = pop(page, "Move pin");
-  await expect(pin.getByRole("link", { name: "Street View" })).toHaveAttribute("href", /map_action=pano&viewpoint=/);
+  await expect(pin.getByRole("link", { name: "Google Maps" })).toHaveAttribute("href", /maps\/search\/\?api=1&query=/);
   await pin.locator(".pm-mapbox").click({ position: { x: 90, y: 150 } });
   await pin.getByRole("button", { name: "Done" }).click();
   await save.click();

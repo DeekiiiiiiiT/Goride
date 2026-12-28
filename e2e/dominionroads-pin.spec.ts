@@ -198,8 +198,8 @@ async function shops(page: Page) {
 }
 const search = (page: Page) => page.getByRole("combobox", { name: "Search a place" });
 const found = (page: Page) => page.getByRole("listbox", { name: "Places found" });
-/** Where Street View would open: the pin. */
-const pinAt = async (page: Page) => new URL((await page.locator("a.pm-mapstreet").getAttribute("href"))!).searchParams.get("viewpoint")!.split(",").map(Number);
+/** Where Google Maps would open: the pin. */
+const pinAt = async (page: Page) => new URL((await page.locator("a.pm-mapgoogle").getAttribute("href"))!).searchParams.get("query")!.split(",").map(Number);
 /** The pin is in the middle of the map. */
 const centred = (page: Page) => expect.poll(async () => { const m = (await page.locator(".pm-map").boundingBox())!, p = await page.locator(".pm-mappin").boundingBox(); return Boolean(p) && Math.hypot(p!.x + p!.width / 2 - m.x - m.width / 2, p!.y + p!.height / 2 - m.y - m.height / 2) < 4; }).toBe(true);
 const newStand = async (page: Page, a: Town) => { await at(page, a, 0, 149); await go(page, "&view=pin"); await main(page, "New stand").click(); await expect(page.getByText("Good to 149 m").or(page.getByText("Finding you…"))).toBeVisible(); };
@@ -231,7 +231,7 @@ test("search 2. By keyboard: arrows, Enter, Escape; one match goes straight ther
   await page.getByRole("button", { name: "Clear search" }).click(); await expect(search(page)).toHaveValue(""); await expect(search(page)).toBeFocused(); await expect(page.getByRole("button", { name: "Find", exact: true })).toBeDisabled();
 });
 test("search 3. Nothing found, not working, no signal, and a slow old answer", async ({ page, road }) => {
-  const { how, asked } = await shops(page), find = page.getByRole("button", { name: "Find", exact: true }), told = page.locator(".pm-finder").getByRole("alert"); await newStand(page, road.town()); await expect(page.locator("a.pm-mapstreet")).toBeVisible(); const was = await pinAt(page);
+  const { how, asked } = await shops(page), find = page.getByRole("button", { name: "Find", exact: true }), told = page.locator(".pm-finder").getByRole("alert"); await newStand(page, road.town()); await expect(page.locator("a.pm-mapgoogle")).toBeVisible(); const was = await pinAt(page);
   await search(page).fill("zz nowhere"); await find.click(); await expect(told).toHaveText("Couldn't find “zz nowhere”. Tap the map instead");
   how.status = 503; await search(page).fill("zz broken"); await expect(told).toHaveCount(0); await find.click(); await expect(told).toHaveText("Search isn't working right now. Tap the map instead");
   how.status = 200; await find.click(); await expect(told).toContainText("Couldn't find");
@@ -254,5 +254,5 @@ for (const dark of [false, true]) test(`search 4. Look, ${dark ? "dark" : "light
 test("search 5. The same search when a stand's pin is moved", async ({ page, road }) => {
   await shops(page); const s = road.stand(road.town()); await go(page, `&view=stand&stand=${s.id}`); await page.getByRole("button", { name: "Move pin" }).click(); const box = pop(page, "Move pin");
   await box.getByRole("combobox").fill("zz shop"); await expect(found(page).getByRole("option")).toHaveCount(3); await box.getByRole("combobox").press("Escape"); await expect(box).toBeVisible();
-  await box.getByRole("combobox").click(); await found(page).getByRole("option").first().click(); await expect.poll(async () => new URL((await box.locator("a.pm-mapstreet").getAttribute("href"))!).searchParams.get("viewpoint")).toBe("18.1,-77.2"); await healthy(page, ".pm-pop");
+  await box.getByRole("combobox").click(); await found(page).getByRole("option").first().click(); await expect.poll(async () => new URL((await box.locator("a.pm-mapgoogle").getAttribute("href"))!).searchParams.get("query")).toBe("18.1,-77.2"); await healthy(page, ".pm-pop");
 });

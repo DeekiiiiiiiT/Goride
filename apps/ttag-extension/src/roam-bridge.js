@@ -5,6 +5,8 @@
  */
 (function () {
   'use strict';
+  /** The store build turns this off (scripts/build-extension.mjs). */
+  const DEV_BUILD = true;
   const CHANNEL = 'roam-ttag';
   const version = chrome.runtime.getManifest().version;
   document.documentElement.dataset.roamTtagExtension = version;
@@ -15,11 +17,12 @@
 
   function allowedApiBase(value) {
     if (value === 'https://csfllzzastacofsvcdsc.supabase.co/functions/v1/fleet-toll') return true;
+    if (!DEV_BUILD) return false;
     try {
       const u = new URL(value);
       return u.protocol === 'http:' &&
         (u.hostname === 'localhost' || u.hostname === '127.0.0.1') &&
-        ['3002', '3003', '3004', '5181', '54321'].includes(u.port) &&
+        ['3002', '3003', '3004', '5181', '5191', '5201', '54321', '54421', '54521'].includes(u.port) &&
         u.pathname.replace(/\/+$/, '').endsWith('/functions/v1/fleet-toll');
     } catch (_) {
       return false;

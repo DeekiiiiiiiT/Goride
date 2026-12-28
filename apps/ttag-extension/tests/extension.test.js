@@ -112,20 +112,25 @@ describe('extension safety and rules', () => {
     expect(storeManifest.manifest_version).toBe(3);
     expect(storeManifest.permissions).not.toContain('cookies');
     expect(storeManifest.permissions).not.toContain('webRequest');
-    expect(storeManifest.host_permissions).toEqual([
+    // Only what it uses: "tabs" would warn people that it reads their browsing history.
+    expect(storeManifest.permissions).toEqual(['storage', 'alarms']);
+    expect(storeManifest.host_permissions).toBeUndefined();
+    expect(storeManifest.content_scripts.flatMap((script) => script.matches)).toEqual([
       'https://atopup.h2k-jio.com/*',
       'https://roamfleet.co/*',
       'https://www.roamfleet.co/*',
     ]);
+    expect(storeManifest.description.length).toBeLessThanOrEqual(132);
+    for (const file of ['core.js', 'roam-bridge.js']) {
+      expect(readFileSync(join(APP, 'dist/store/src', file), 'utf8')).toContain('const DEV_BUILD = false;');
+      expect(readFileSync(join(APP, 'dist/dev/src', file), 'utf8')).toContain('const DEV_BUILD = true;');
+    }
     expect(JSON.stringify(storeManifest)).not.toContain('localhost');
     expect(JSON.stringify(storeManifest)).not.toContain('127.0.0.1');
     expect(JSON.stringify(storeManifest)).not.toContain('5185');
   });
 
   it('dev build adds local previews and the fake-site reader, not the other way round', () => {
-    expect(devManifest.host_permissions).toContain('http://localhost:5185/*');
-    expect(devManifest.host_permissions).toContain('http://127.0.0.1:3002/*');
-    expect(devManifest.host_permissions).toContain('http://localhost:5181/*');
     const pageReaderMatches = devManifest.content_scripts
       .filter((script) => script.js.includes('src/page-reader.js'))
       .flatMap((script) => script.matches);
@@ -153,6 +158,16 @@ describe('extension safety and rules', () => {
     expect(worker).toContain('clearRunState');
     expect(worker).toContain("apiCall('/toll/ttag/pull/page', 'POST'");
     expect(worker).toContain('pageKey');
+  });
+
+  it('store build refuses every local address', async () => {
+    const store = await import('../dist/store/src/core.js');
+    expect(store.isAllowedApiBase(PROD_API_BASE)).toBe(true);
+    expect(store.isAllowedRoamOrigin('https://roamfleet.co')).toBe(true);
+    expect(store.isAllowedTtagOrigin('https://atopup.h2k-jio.com')).toBe(true);
+    expect(store.isAllowedApiBase('http://localhost:3002/functions/v1/fleet-toll')).toBe(false);
+    expect(store.isAllowedRoamOrigin('http://localhost:3002')).toBe(false);
+    expect(store.isAllowedTtagOrigin('http://localhost:5185')).toBe(false);
   });
 
   it('allows the production API and local previews only', () => {
