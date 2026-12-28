@@ -14,6 +14,9 @@ if ($LASTEXITCODE -ne 0) { throw "The build failed. The job was not changed." }
 if ($Schedule) {
   # A separate account that can do one thing: start this job.
   $Starter = "db-backup-starter@$Project.iam.gserviceaccount.com"
+  gcloud run jobs add-iam-policy-binding db-backup --project $Project --region $Region `
+    --member "serviceAccount:$Starter" --role roles/run.invoker --quiet
+  if ($LASTEXITCODE -ne 0) { throw "The timer was not given the right to start the job." }
   $Uri = "https://run.googleapis.com/v2/projects/$Project/locations/$Region/jobs/db-backup:run"
   gcloud scheduler jobs create http db-backup-nightly --project $Project --location $Region `
     --schedule "30 7 * * *" --time-zone "Etc/UTC" --uri $Uri --http-method POST --oauth-service-account-email $Starter
