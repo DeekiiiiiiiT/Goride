@@ -124,6 +124,23 @@ export function BudgetsTab() {
                   </div>
                 </div>
 
+                {row.provider === 'gemini' ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-3">
+                    <Field
+                      label="Customers' photos, a day (USD)"
+                      hint={row.customerDailyUSD ? fmtUSD(row.customerDailyUSD) : 'No cap of its own'}
+                      value={row.customerDailyUSD ?? 0}
+                      onChange={(v) => update(row.provider, { customerDailyUSD: v })}
+                    />
+                    <Field
+                      label="Our own work, a day (USD)"
+                      hint={row.roamDailyUSD ? fmtUSD(row.roamDailyUSD) : 'No cap of its own'}
+                      value={row.roamDailyUSD ?? 0}
+                      onChange={(v) => update(row.provider, { roamDailyUSD: v })}
+                    />
+                  </div>
+                ) : null}
+
                 <div className="flex justify-end mt-4">
                   <button
                     onClick={() => saveRow(row)}

@@ -17,6 +17,7 @@ import type { Context, Next } from "npm:hono@4.3.11";
 import * as kv from "./kv_store.tsx";
 import { requireAuth, type RbacUser } from "./rbac_middleware.ts";
 import { logAdminAction } from "./audit_log.ts";
+import { cleanExtra, cleanLimits, readAllowances, saveExtra, saveLimits } from "./ai_allowance_admin.ts";
 import { getPricingTable } from "./api_pricing.ts";
 import type { Provider } from "./api_pricing.ts";
 import {
@@ -437,6 +438,7 @@ app.put(`${BASE}/api-center/budgets`, requireAuth(), requirePlatform("write"), a
       monthlyBudgetUSD: Number(body.monthlyBudgetUSD) || 0,
       dailyBudgetUSD: Number(body.dailyBudgetUSD) || 0,
       hardStop: !!body.hardStop,
+      ...(await potsOf(provider, body)),
       updatedAt: new Date().toISOString(),
       updatedBy: user.email || user.userId,
     };
@@ -451,6 +453,62 @@ app.put(`${BASE}/api-center/budgets`, requireAuth(), requirePlatform("write"), a
     });
     return c.json({ ok: true, budget: config });
   } catch (e: any) { return c.json({ error: e.message }, 500); }
+});
+
+/** The two pots, as sent; an older screen that doesn't send them must not wipe them. */
+async function potsOf(provider: Provider, body: Record<string, unknown>) {
+  const kept = (await kv.get(`api_budget:${provider}`)) as BudgetConfig | null;
+  const pot = (key: "customerDailyUSD" | "roamDailyUSD") => {
+    const n = Number(body[key] ?? kept?.[key]);
+    return Number.isFinite(n) && n > 0 ? { [key]: n } : {};
+  };
+  return { ...pot("customerDailyUSD"), ...pot("roamDailyUSD") };
+}
+
+// ---------------------------------------------------------------------------
+// Allowances: each person's and company's share (docs/plans/ai-allowance.md)
+// ---------------------------------------------------------------------------
+app.get(`${BASE}/api-center/allowances`, requireAuth(), requirePlatform("read"), async (c) => {
+  try {
+    return c.json(await readAllowances(c.req.query("q") || "", c.req.query("filter") || "all"));
+  } catch (e) {
+    console.error("[ApiCenter] allowances:", e);
+    return c.json({ error: "Couldn't load. Try again." }, 500);
+  }
+});
+
+app.put(`${BASE}/api-center/allowances/limits`, requireAuth(), requirePlatform("write"), async (c) => {
+  const limits = cleanLimits(await c.req.json().catch(() => null));
+  if (typeof limits === "string") return c.json({ error: limits }, 422);
+  const user = c.get("rbacUser") as RbacUser;
+  try {
+    await saveLimits(limits, user.email || user.userId);
+  } catch (e) {
+    console.error("[ApiCenter] allowance limits:", e);
+    return c.json({ error: "Couldn't save. Try again." }, 500);
+  }
+  await logAdminAction({
+    actorId: user.userId, actorName: user.email, action: "AI_LIMITS_UPDATED", targetId: "ai-allowance", targetEmail: "AI allowance",
+    details: JSON.stringify(limits),
+  });
+  return c.json({ ok: true });
+});
+
+app.put(`${BASE}/api-center/allowances/extra`, requireAuth(), requirePlatform("write"), async (c) => {
+  const extra = cleanExtra(await c.req.json().catch(() => null));
+  if (typeof extra === "string") return c.json({ error: extra }, 422);
+  const user = c.get("rbacUser") as RbacUser;
+  try {
+    await saveExtra(extra, user.email || user.userId);
+  } catch (e) {
+    console.error("[ApiCenter] allowance extra:", e);
+    return c.json({ error: "Couldn't save. Try again." }, 500);
+  }
+  await logAdminAction({
+    actorId: user.userId, actorName: user.email, action: extra.times ? "AI_EXTRA_GIVEN" : "AI_EXTRA_REMOVED", targetId: extra.id, targetEmail: extra.kind,
+    details: extra.times ? `${extra.times} times, ${extra.thisMonth ? "this month" : "always"}: ${extra.reason}` : "back to the normal share",
+  });
+  return c.json({ ok: true });
 });
 
 // ---------------------------------------------------------------------------

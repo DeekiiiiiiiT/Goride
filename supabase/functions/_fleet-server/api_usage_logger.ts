@@ -8,11 +8,13 @@
  *
  * KV key layout (guards only — call rows live in private.api_usage_*):
  *   api_killswitch:{provider}                     — { disabled, reason, by, at }
- *   api_budget:{provider}                         — { monthlyBudgetUSD, dailyBudgetUSD, hardStop }
+ *   api_budget:{provider}                         — { monthlyBudgetUSD, dailyBudgetUSD, hardStop, customerDailyUSD?, roamDailyUSD? }
  */
 
 import * as kv from "./kv_store.tsx";
 import { getServiceClient } from "./service_client.ts";
+import { type AiFor, takeAiRead } from "./ai_allowance.ts";
+import { ProviderBlockedError } from "./ai_blocked.ts";
 import { estimateCostUSD, groundingCostUSD, type Provider, type UsageInput } from "./api_pricing.ts";
 
 // ---------------------------------------------------------------------------
@@ -21,6 +23,8 @@ import { estimateCostUSD, groundingCostUSD, type Provider, type UsageInput } fro
 
 export interface ProviderCallEntry {
   provider: Provider;
+  /** Which pot it comes out of. */
+  for?: AiFor;
   service?: string;
   route?: string;
   model?: string;
@@ -59,6 +63,9 @@ export interface BudgetConfig {
   dailyBudgetUSD: number;
   /** When true, guards throw once the cap is exceeded. When false, we only flag. */
   hardStop: boolean;
+  /** Two pots inside the daily cap, so our own work (manuals, parts) can't stop customers' photos. 0 or missing: no pot. */
+  customerDailyUSD?: number;
+  roamDailyUSD?: number;
   updatedAt?: string;
   updatedBy?: string;
 }
@@ -71,19 +78,7 @@ export interface KillswitchConfig {
   at?: string;
 }
 
-export class ProviderBlockedError extends Error {
-  public provider: Provider;
-  public reason: "killswitch" | "budget_monthly" | "budget_daily";
-  public code: string;
-  public httpStatus: number;
-  constructor(provider: Provider, reason: ProviderBlockedError["reason"], message: string) {
-    super(message);
-    this.provider = provider;
-    this.reason = reason;
-    this.code = `PROVIDER_BLOCKED_${reason.toUpperCase()}`;
-    this.httpStatus = 503;
-  }
-}
+export { ProviderBlockedError };
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -119,7 +114,7 @@ export async function getBudget(provider: Provider): Promise<BudgetConfig | null
   return { provider, ...raw };
 }
 
-export async function checkProviderGuards(provider: Provider): Promise<void> {
+export async function checkProviderGuards(provider: Provider, who: AiFor = "roam"): Promise<void> {
   const [ks, budget] = await Promise.all([
     getKillswitch(provider),
     getBudget(provider),
@@ -136,7 +131,9 @@ export async function checkProviderGuards(provider: Provider): Promise<void> {
   if (budget && budget.hardStop) {
     const month = thisMonthYM();
     const day = todayYMD();
-    const totals = await readUsageTotals(provider, [month, day]);
+    const pot = who === "roam" ? "roam" : "customer";
+    const potLimit = Number(who === "roam" ? budget.roamDailyUSD : budget.customerDailyUSD) || 0;
+    const totals = await readUsageTotals(provider, [month, day, `${day}:${pot}`]);
     const monthAgg = totals.get(month) ?? null;
     const dayAgg = totals.get(day) ?? null;
 
@@ -153,6 +150,9 @@ export async function checkProviderGuards(provider: Provider): Promise<void> {
         "budget_daily",
         `Daily budget of $${budget.dailyBudgetUSD.toFixed(2)} exceeded for ${provider}.`
       );
+    }
+    if (potLimit > 0 && (totals.get(`${day}:${pot}`)?.costUSD ?? 0) >= potLimit) {
+      throw new ProviderBlockedError(provider, "budget_daily", `Daily ${pot} budget of $${potLimit.toFixed(2)} exceeded for ${provider}.`);
     }
   }
 }
@@ -288,6 +288,7 @@ export async function logProviderCall(entry: ProviderCallEntry): Promise<void> {
       p_user_id: entry.userId ?? null,
       p_org_id: entry.orgId ?? null,
       p_occurred_at: now.toISOString(),
+      p_for: entry.for ?? null,
     });
     if (error) throw new Error(error.message);
   } catch (e: any) {
@@ -319,6 +320,7 @@ export async function logGroundingQueries(entry: {
   }
   await logProviderCall({
     provider: "gemini",
+    for: "roam",
     service: "grounding",
     route: entry.route,
     model: entry.model,
@@ -338,6 +340,8 @@ export async function logGroundingQueries(entry: {
 
 export interface TrackedCallOptions<T> {
   provider: Provider;
+  /** Whose use this is: a fleet's, a Roam Plug user's, or our own work. A customer's call says userId and orgId too. */
+  for: AiFor;
   service?: string;
   route?: string;
   model?: string;
@@ -360,12 +364,20 @@ export interface TrackedCallOptions<T> {
 export async function trackedProviderCall<T>(opts: TrackedCallOptions<T>): Promise<T> {
   const t0 = Date.now();
   const writeLog = opts.log ?? logProviderCall;
-  await (opts.guards ?? (() => checkProviderGuards(opts.provider)))();
+  let giveBack = () => Promise.resolve();
+  if (opts.guards) await opts.guards();
+  else {
+    await checkProviderGuards(opts.provider, opts.for);
+    giveBack = await takeAiRead(opts.provider, opts);
+  }
+  let answered = false;
   try {
     const result = await opts.run();
+    answered = true;
     const usage = opts.extractUsage ? opts.extractUsage(result) : {};
     await writeLog({
       provider: opts.provider,
+      for: opts.for,
       service: opts.service,
       route: opts.route,
       model: opts.model,
@@ -382,9 +394,12 @@ export async function trackedProviderCall<T>(opts: TrackedCallOptions<T>): Promi
     });
     return result;
   } catch (err: any) {
+    // The AI service failed: that read doesn't count.
+    if (!answered) await giveBack();
     if (err instanceof ProviderBlockedError) {
       await writeLog({
         provider: opts.provider,
+        for: opts.for,
         service: opts.service,
         route: opts.route,
         model: opts.model,
@@ -400,6 +415,7 @@ export async function trackedProviderCall<T>(opts: TrackedCallOptions<T>): Promi
     }
     await writeLog({
       provider: opts.provider,
+      for: opts.for,
       service: opts.service,
       route: opts.route,
       model: opts.model,

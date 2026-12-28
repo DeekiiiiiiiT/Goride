@@ -115,6 +115,7 @@ export function callGeminiManualPageReader(
 
     try {
       const answer = await trackedProviderCall<GeminiAnswer>({
+        for: "roam",
         provider: "gemini",
         service: "vision",
         route: MANUAL_READ_ROUTE,
@@ -262,6 +263,7 @@ async function uploadPagePdf(
   const gate = timeoutSignal(opts.timeoutMs);
   try {
     const answer = await trackedProviderCall<DeepSeekFileAnswer>({
+      for: "roam",
       provider: "deepseek",
       service: "file_parsing",
       route: MANUAL_READ_ROUTE,
@@ -344,6 +346,7 @@ async function chatAboutPage(opts: {
     : opts.prompt;
   try {
     const answer = await trackedProviderCall<DeepSeekChatAnswer>({
+      for: "roam",
       provider: "deepseek",
       service: "vision",
       route: MANUAL_READ_ROUTE,

@@ -444,7 +444,7 @@ app.post(`${BASE_PATH}/fuel/split-fill`, fuelSplitReceipt, async (c) => {
         else if (!mayWriteHoldingRow(shown)) console.log(`[SplitFill] ${stored.id} already has its cash part`);
       }
       // Throws on failure, so the phone keeps the fill and sends it again (the put is a no-op then).
-      if (stored.status === "waiting_photo_read") await enqueueFuelPhotoRead(splitJobId(stored.id), stored.organization_id);
+      if (stored.status === "waiting_photo_read") await enqueueFuelPhotoRead(splitJobId(stored.id), stored.organization_id, stored.user_id);
       return c.json(pendingSplitReply(stored));
     }
     const result = await persistSplitFill(c, body);
@@ -5528,6 +5528,7 @@ app.post(`${BASE_PATH}/geo/geocode`, requirePermission("fuel.edit_entry"), async
         if (!apiKey) return c.json({ error: "Google Maps API Key not configured" }, 500);
 
         const data: any = await trackedProviderCall({
+            for: "roam",
             provider: "google_maps",
             service: "geocoding",
             route: `${BASE_PATH}/geo/geocode`,
@@ -5582,6 +5583,7 @@ app.post(`${BASE_PATH}/geo/reverse-geocode`, requirePermission("fuel.edit_entry"
         if (!apiKey) return c.json({ error: "Google Maps API Key not configured" }, 500);
 
         const data: any = await trackedProviderCall({
+            for: "roam",
             provider: "google_maps",
             service: "reverse_geocoding",
             route: `${BASE_PATH}/geo/reverse-geocode`,

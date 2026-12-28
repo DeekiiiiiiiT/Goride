@@ -1,3 +1,4 @@
+import { AiAllowanceError, MONTH_USED_REASON } from "./ai_blocked.ts";
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import {
   bodyWithReadNumbers,
@@ -426,4 +427,17 @@ Deno.test("a split fill with a lost decimal point waits for a person, with the l
   assertEquals(r.outcome, "needs_look");
   assertEquals(persisted.length, 0);
   assert(String(r.error).includes("J$1,500 for 6.386 L"));
+});
+
+Deno.test("split: today's share is used -> it waits without a failed try; the month's -> Needs a look", async () => {
+  const store = memoryStore();
+  await storedIntake(store);
+  const day = jobDeps(store, { readPump: async () => { throw new AiAllowanceError("gemini", "allowance_day", "2026-12-18T05:00:00.000Z"); } });
+  const r = await runSplitIntakeJob(CAP, 3, day.deps);
+  assertEquals([r.outcome, r.postpone, r.retryAt], [null, true, "2026-12-18T05:00:00.000Z"]);
+  assertEquals(day.persisted.length, 0);
+
+  const month = jobDeps(store, { readPump: async () => { throw new AiAllowanceError("gemini", "allowance_month", "2027-01-01T05:00:00.000Z"); } });
+  assertEquals((await runSplitIntakeJob(CAP, 1, month.deps)).outcome, "needs_look");
+  assertEquals((month.fills.get(CAP)!.metadata as Rec).needsLookReason, MONTH_USED_REASON);
 });

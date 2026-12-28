@@ -5,6 +5,7 @@
  * fifth of gpt-4o's price. Pump photos stay on the bigger model (gemini_service.ts): Flash-Lite loses decimal points.
  */
 import { parseOdometerVision, ODOMETER_VISION_PROMPT } from "../_shared/odometerVision.ts";
+import type { AiCaller } from "./ai_allowance.ts";
 import { geminiBilledUsage } from "./api_pricing.ts";
 import { trackedProviderCall } from "./api_usage_logger.ts";
 import { GEMINI_LITE_MODEL } from "./gemini_models.ts";
@@ -25,7 +26,7 @@ export const canReadOdometer = () => Boolean(Deno.env.get("GEMINI_API_KEY"));
 /** Reads one dashboard photo (a data URL). Throws when the reader can't be reached or answers with nonsense. */
 export async function readOdometerPhoto(
   dataUrl: string,
-  about: { route: string; orgId?: string | null; userId?: string },
+  about: AiCaller & { route: string },
   fetchImpl: typeof fetch = fetch,
   seams: { guards?: () => Promise<void>; log?: () => Promise<void>; wait?: (ms: number) => Promise<void> } = {},
 ) {

@@ -36,6 +36,7 @@ import { UBER_FLEET_PORTAL } from '../../constants/uberFleetPortal';
 import { SUPPORT_EMAIL } from '../auth/fleet-auth/AuthKit';
 import { OwnerSecurityCard } from './OwnerSecurityCard';
 import { FleetEnableDriverCard, useOwnerCanDrive } from './FleetEnableDriverCard';
+import { AiShareCard } from './AiShare';
 import { ServiceLinesSettingsCard } from './ServiceLinesSettingsCard';
 import { FleetSetupChecklistCard } from './FleetSetupChecklistCard';
 import { OPEN_SETTINGS_TAB_EVENT } from './settingsEvents';
@@ -232,6 +233,7 @@ function PhoneGeneral({ onOpen }: { onOpen: (v: View) => void }) {
           <PhoneRow lead={<IconCircle tone={row.tone}>{row.icon}</IconCircle>} title={PARTS[row.id]} sub={row.sub} onClick={() => onOpen(row.id)} />
         </li>
       ))}
+      <li><AiShareCard phone /></li>
     </ul>
   );
 }
@@ -242,6 +244,7 @@ function GeneralPanel() {
       <FleetEnableDriverCard />
       <FleetSetupChecklistCard />
       <ServiceLinesSettingsCard />
+      <AiShareCard />
       <PreferencesCard />
       <OwnerSecurityCard />
     </div>

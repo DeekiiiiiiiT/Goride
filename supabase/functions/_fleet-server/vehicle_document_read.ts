@@ -10,7 +10,7 @@ import {
 } from "../_shared/vehiclePictures/documentFields.ts";
 import { mapVehicleColor } from "../_shared/vehiclePictures/color.ts";
 import { buildCertificateReaderPrompt } from "../_shared/vehiclePictures/readerPrompt.ts";
-import { ProviderBlockedError } from "./api_usage_logger.ts";
+import { AiAllowanceError, blockedAnswer, ProviderBlockedError } from "./ai_blocked.ts";
 
 export const MAX_CERTIFICATE_BYTES = 8 * 1024 * 1024;
 const ALLOWED_MAGIC = new Set(["image/jpeg", "image/png", "image/webp", "image/heic"]);
@@ -185,6 +185,9 @@ export async function readVehicleCertificate(
       orgId: input.orgId,
     });
   } catch (e: unknown) {
+    if (e instanceof AiAllowanceError) {
+      return { ok: false, httpStatus: 429, code: e.code, error: String(blockedAnswer(e).body.error) };
+    }
     if (e instanceof ProviderBlockedError) {
       console.error("[vehicle_document_read] READ_PAUSED", { ms: Date.now() - t0 });
       return {

@@ -32,7 +32,10 @@ function cronSecret(): string {
   throw new Error("The test copy's job secret is missing. Is the test copy running?");
 }
 
-export async function runJob(path: "station-check-release"): Promise<Record<string, unknown>> {
+/** The waiting-fill photo reader, as its 10-minute schedule runs it. */
+export const runReader = () => runJob("photo-read");
+
+export async function runJob(path: "station-check-release" | "photo-read"): Promise<Record<string, unknown>> {
   const res = await fetch(`${TESTCOPY_API}/functions/v1/fleet-fuel/fuel/${path}/run`, {
     method: "POST",
     headers: { "x-fleet-cron-secret": cronSecret(), "Content-Type": "application/json" },

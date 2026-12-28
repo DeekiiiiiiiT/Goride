@@ -183,6 +183,10 @@ export function serviceReaderDeps(): PaperReaderDeps {
       });
       if (error) throw error;
     },
+    postpone: async (id, retryAt, why) => {
+      const { error } = await db().rpc("service_paper_read_postpone", { p_paper_id: id, p_retry_at: retryAt, p_why: why });
+      if (error) throw error;
+    },
     loadPaper: async (id) => {
       const { data } = await db().from(PAPERS).select("*").eq("id", id).maybeSingle();
       return (data as Rec | null) ?? null;
@@ -223,7 +227,7 @@ export function serviceReaderDeps(): PaperReaderDeps {
       }
     },
     openPage,
-    read: (pages, orgId) => readPaperPages(pages, "fleet-ops/service-papers/read", orgId || null),
+    read: (pages, who) => readPaperPages(pages, "fleet-ops/service-papers/read", who),
     now: () => new Date(),
   };
 }

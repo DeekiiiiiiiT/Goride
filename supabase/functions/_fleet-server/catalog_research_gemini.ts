@@ -236,6 +236,7 @@ export async function runCatalogPartResearch(input: {
     if (withSearch) body.tools = [{ google_search: {} }];
 
     return await trackedProviderCall({
+      for: "roam",
       provider: "gemini",
       service: "text",
       route,
@@ -311,6 +312,7 @@ Return ONLY valid JSON with keys: make, model, productionStartYear, productionEn
   };
 
   const result = await trackedProviderCall({
+    for: "roam",
     provider: "gemini",
     service: "text",
     route: "catalog_research/runCatalogVehicleResearch",
@@ -351,6 +353,7 @@ async function groundedJson(route: string, prompt: string): Promise<{ json: unkn
   const apiKey = Deno.env.get("GEMINI_API_KEY");
   if (!apiKey) throw new Error("GEMINI_API_KEY missing");
   const result = await trackedProviderCall({
+    for: "roam",
     provider: "gemini",
     service: "text",
     route,

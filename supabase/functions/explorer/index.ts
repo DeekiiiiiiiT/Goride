@@ -44,6 +44,7 @@ import { pushToPlug } from "../_shared/plugPush.ts";
 import { plugReader } from "./vehicle_papers.ts";
 import { ProviderBlockedError } from "../_fleet-server/api_usage_logger.ts";
 import { canReadOdometer, readOdometerPhoto } from "../_fleet-server/odometer_photo_read.ts";
+import { blockedReply } from "../_fleet-server/ai_allowance.ts";
 import { buildProductionDocumentReadDeps } from "../_fleet-server/vehicle_document_read_runtime.ts";
 import { attachStationCheckRoutes } from "./station_checks_admin.ts";
 import { fetchUserRoleNames } from "../_shared/rbacQuery.ts";
@@ -239,9 +240,9 @@ app.post("/odometer-scan", async (c) => {
     const sb = admin();
     await ensureProfile(sb, user);
     if (!(await hitLimit(sb, user.id, "scan", 30))) return c.json({ error: "Too many scans this hour" }, 429);
-    return c.json(await readOdometerPhoto(await dataUrlFromFile(file), { route: "explorer/odometer-scan", userId: user.id }));
+    return c.json(await readOdometerPhoto(await dataUrlFromFile(file), { route: "explorer/odometer-scan", for: "plug", userId: user.id }));
   } catch (err) {
-    if (err instanceof ProviderBlockedError) return c.json({ error: "Odometer reading is not available right now" }, 503);
+    if (err instanceof ProviderBlockedError) return blockedReply(c, err, "plug");
     return c.json({ error: err instanceof Error ? err.message : "Could not read the odometer" }, 400);
   }
 });
@@ -690,7 +691,7 @@ registerPlugThings(app, { admin, who: requireExplorer, hit: hitLimit });
 registerMyVehicle(app, {
   admin, who: requireExplorer, hit: hitLimit, profile: ensureProfile, cron: authorizeCronOrServiceRole, tell: notifyPlugUser,
   // The reader Roam Fleet uses. A test copy on this computer has no key to pay with, so it reads pretend papers.
-  reader: (sb) => plugReader(buildProductionDocumentReadDeps(sb, () => Deno.env.get("OPENAI_API_KEY"), () => Deno.env.get("GEMINI_API_KEY")), isLocalSupabaseStack() && !Deno.env.get("GEMINI_API_KEY")),
+  reader: (sb) => plugReader(buildProductionDocumentReadDeps(sb, () => Deno.env.get("OPENAI_API_KEY"), () => Deno.env.get("GEMINI_API_KEY"), "plug"), isLocalSupabaseStack() && !Deno.env.get("GEMINI_API_KEY")),
   photo: {
     on: () => isR2ExplorerPhotosEnabled(),
     put: async (userId, bytes) => { const key = buildExplorerPhotoKey(userId); await putExplorerPhoto(key, bytes, EXPLORER_PHOTO_CONTENT_TYPE); return key; },

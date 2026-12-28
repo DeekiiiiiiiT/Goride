@@ -497,6 +497,7 @@ export function callDeepSeekIdentify(apiKey: string | undefined, deps: IdentifyR
         choices?: Array<{ message?: { content?: string } }>;
         usage?: { prompt_tokens?: number; completion_tokens?: number };
       }>({
+        for: "roam",
         provider: "deepseek",
         service: "vision",
         route: IDENTIFY_ROUTE,

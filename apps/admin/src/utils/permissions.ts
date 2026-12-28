@@ -561,6 +561,7 @@ export const PAGE_PERMISSIONS: Record<string, DominionPageSensitivity> = {
   'api-center-supabase': 'standard',
   'api-center-keys': 'standard',
   'api-center-budgets': 'standard',
+  'api-center-allowances': 'standard',
   'api-center-logs': 'standard',
   'api-center-billing': 'standard',
   'settings': 'destructive_possible',

@@ -80,6 +80,7 @@ export function createProductionPartPictureCaller(getApiKey: () => string | unde
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const response = await trackedProviderCall({
+        for: "roam",
         provider: "gemini",
         service: "image",
         route: "/part-pictures/imagen",

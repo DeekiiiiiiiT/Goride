@@ -8,6 +8,7 @@
 import type { Context, Hono } from "npm:hono@4.3.11";
 import * as kv from "./kv_store.tsx";
 import * as gemini from "./gemini_service.ts";
+import { type AiCaller, aiCallerOf } from "./ai_allowance.ts";
 import { getServiceClient } from "./service_client.ts";
 import type { RbacUser } from "./rbac_middleware.ts";
 import { requirePermission } from "./rbac_middleware.ts";
@@ -67,12 +68,12 @@ async function openPhoto(url: string): Promise<string> {
   return bytesToDataUrl(bytes, type);
 }
 
-async function readOdometer(dataUrl: string, orgId?: string | null): Promise<number | null> {
-  return (await readOdometerPhoto(dataUrl, { route: "fuel_photo_reader/odometer", orgId })).reading;
+async function readOdometer(dataUrl: string, who: AiCaller): Promise<number | null> {
+  return (await readOdometerPhoto(dataUrl, { route: "fuel_photo_reader/odometer", ...who })).reading;
 }
 
-async function readPump(dataUrl: string, orgId?: string | null) {
-  const r = await gemini.processFuelReceiptVision(dataUrl, orgId);
+async function readPump(dataUrl: string, who: AiCaller) {
+  const r = await gemini.processFuelReceiptVision(dataUrl, who);
   return { amount: r.amount ?? null, liters: r.liters ?? null, odometer: r.odometer ?? null };
 }
 
@@ -82,7 +83,7 @@ function productionDeps(): PhotoReaderDeps {
     claim: async (limit) => {
       const { data, error } = await db.rpc("fuel_photo_read_claim", { p_limit: limit });
       if (error) throw new Error(`claim failed: ${error.message}`);
-      return (data || []) as Array<{ transaction_id: string; organization_id: string | null; attempts: number }>;
+      return (data || []) as Array<{ transaction_id: string; organization_id: string | null; attempts: number; user_id?: string | null }>;
     },
     finish: async (id, outcome, lastError, retryAt) => {
       const { error } = await db.rpc("fuel_photo_read_finish", {
@@ -92,6 +93,10 @@ function productionDeps(): PhotoReaderDeps {
         p_retry_at: retryAt,
       });
       if (error) console.warn("[photo-read] finish failed", id, error.message);
+    },
+    postpone: async (id, retryAt, why) => {
+      const { error } = await db.rpc("fuel_photo_read_postpone", { p_transaction_id: id, p_retry_at: retryAt, p_why: why });
+      if (error) console.warn("[photo-read] postpone failed", id, error.message);
     },
     loadFill: async (id) => (await kv.get(`transaction:${id}`)) as Rec | null,
     saveFill: (fill) => kv.set(`transaction:${String(fill.id)}`, fill),
@@ -311,10 +316,11 @@ function autoApproveDeps() {
  * Put a fill on the reader's queue. DSH CR-07: throws on failure, so the request fails and the
  * phone keeps the fill and sends it again (the re-send puts it on the queue then).
  */
-export async function enqueueFuelPhotoRead(transactionId: string, organizationId: string | null | undefined): Promise<void> {
+export async function enqueueFuelPhotoRead(transactionId: string, organizationId: string | null | undefined, sentBy?: string): Promise<void> {
   const { error } = await getServiceClient().rpc("fuel_photo_read_enqueue", {
     p_transaction_id: transactionId,
     p_organization_id: organizationId ?? null,
+    p_user_id: sentBy ?? null,
   });
   if (error) throw new Error(`photo read queue: ${error.message}`);
 }
@@ -378,7 +384,7 @@ export function registerFuelPhotoReaderRoutes(app: Hono<any>, BASE_PATH: string)
 
     await kv.set(`transaction:${id}`, next);
     if ((next.metadata as Rec | undefined)?.photoReadStatus === PHOTO_READ_WAITING) {
-      await enqueueFuelPhotoRead(id, String(fill.organizationId || "") || null);
+      await enqueueFuelPhotoRead(id, String(fill.organizationId || "") || null, aiCallerOf(c).userId);
     }
     return c.json({ success: true, data: next });
   });

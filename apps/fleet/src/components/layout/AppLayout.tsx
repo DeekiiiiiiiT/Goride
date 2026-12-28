@@ -1,6 +1,7 @@
 import React from 'react';
 import { getSupabaseFunctionsBaseUrl, publicAnonKey, syncCatalog } from '@roam/api-client';
 import { DeleteAccountDialog } from '@roam/ui';
+import { AiShareNotice } from '../settings/AiShare';
 import { OPEN_SETTINGS_TAB_EVENT } from '../settings/settingsEvents';
 import { supabase } from '../../utils/supabase/client';
 import { SUPPORT_EMAIL } from '../auth/fleet-auth/AuthKit';
@@ -91,6 +92,7 @@ function AppShell({ children, currentPage, onNavigate, onLogout }: AppLayoutProp
           )}
 
           <FleetStatusStrip onNavigate={onNavigate} />
+          <AiShareNotice />
           {isMobile ? (
             <div ref={shell.slotRefs.fixed} data-frame="fixed" className="z-30 overflow-x-clip flex shrink-0 flex-col gap-2 border-b border-[#e9ecf5] bg-[#f6f7fc] safe-x py-2 empty:hidden" />
           ) : null}

@@ -412,6 +412,7 @@ export async function readSavedPageWithGemini(input: SavedPageAiInput): Promise<
     },
   };
   const result = await trackedProviderCall({
+    for: "roam",
     provider: "gemini",
     service: "text",
     route: input.route,

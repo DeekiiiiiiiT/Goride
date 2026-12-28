@@ -618,7 +618,7 @@ app.post("/toll/v2/driver-cash", cashTollReceipt, async (c) => {
             : null;
         },
         driverIdVariants: (driverId: string) => expandDriverIdVariants(driverId),
-        readAmount: (url: string) => readTollAmountFromReceipt(url, orgId),
+        readAmount: (url: string) => readTollAmountFromReceipt(url, orgId, rbacUser.userId),
         hold: async (input) => {
           const row = await reviews.hold({
             organizationId: orgId,

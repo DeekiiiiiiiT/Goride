@@ -52,6 +52,7 @@ import { splitCashAwaitingSaveBlocked } from "../../../packages/fuel-core/src/fu
 import * as cache from "./cache.ts";
 import { geminiBilledUsage } from "./api_pricing.ts";
 import { trackedProviderCall, logProviderCall, checkProviderGuards, ProviderBlockedError } from "./api_usage_logger.ts";
+import { aiCallerOf, blockedReply } from "./ai_allowance.ts";
 import {
   mapLegacyParseType,
   readVehicleCertificate,
@@ -361,6 +362,7 @@ import {
 import { registerLedgerEntriesRoutes } from "./ledger_entries_routes.ts";
 import { registerPlatformStatusRoutes } from "./register_platform_status_routes.ts";
 import { registerSeedTestRoutes } from "./register_seed_test_routes.ts";
+import { registerAiAllowanceRoutes } from "./ai_allowance_routes.ts";
 import { registerAiVisionRoutes } from "./register_ai_vision_routes.ts";
 import { registerTankStatusRoutes } from "./register_tank_status_routes.ts";
 import { registerFuelAuditRoutes } from "./register_fuel_audit_routes.ts";
@@ -663,6 +665,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
   registerPlatformStatusRoutes(app);
   registerSeedTestRoutes(app);
   registerAiVisionRoutes(app);
+  registerAiAllowanceRoutes(app);
   registerTankStatusRoutes(app);
   registerFuelAuditRoutes(app);
   registerAdminOpsRoutes(app);
@@ -3179,7 +3182,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
           // DSH CR-07: same as the re-send below — a fill still waiting goes (back) on the queue.
           if ((previousTransaction as { metadata?: Record<string, unknown> }).metadata?.photoReadStatus === "waiting") {
             const prevOrg = getOrgId(c) || String((previousTransaction as { organizationId?: string }).organizationId || "");
-            await enqueueFuelPhotoRead(String(transaction.id), prevOrg || null);
+            await enqueueFuelPhotoRead(String(transaction.id), prevOrg || null, aiCallerOf(c).userId);
           }
           return c.json({ success: true, data: previousTransaction, repeatSaveOf: String(transaction.id) });
         }
@@ -3194,7 +3197,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
           const prevMeta = (previousTransaction as { metadata?: Record<string, unknown> }).metadata || {};
           if (prevMeta.photoReadStatus === "waiting") {
             const prevOrg = getOrgId(c) || String((previousTransaction as { organizationId?: string }).organizationId || "");
-            await enqueueFuelPhotoRead(String(transaction.id), prevOrg || null);
+            await enqueueFuelPhotoRead(String(transaction.id), prevOrg || null, aiCallerOf(c).userId);
           }
           return c.json({ success: true, data: previousTransaction, repeatSaveOf: String(transaction.id) });
         }
@@ -3416,7 +3419,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
         const waiting = markWaitingForPhotoRead(transaction as Record<string, unknown>, new Date().toISOString());
         Object.assign(transaction, waiting);
         await kv.set(`transaction:${transaction.id}`, stampOrg(transaction, c));
-        await enqueueFuelPhotoRead(String(transaction.id), txOrgId || null);
+        await enqueueFuelPhotoRead(String(transaction.id), txOrgId || null, aiCallerOf(c).userId);
         console.log(`[fuel-offline] tx ${transaction.id} stored — waiting for photo read`);
         return c.json({ success: true, data: transaction, waitingForPhotoRead: true });
       }
@@ -4574,10 +4577,10 @@ export function registerResidualMonolithRoutes(app: Hono) {
       `;
 
       const response = await trackedProviderCall({
+          ...aiCallerOf(c),
           provider: "openai",
           service: "vision",
           route: "/make-server-37f42386/scan-receipt",
-          orgId: getOrgId(c),
           model: "gpt-4o",
           run: () => openai.chat.completions.create({
               model: "gpt-4o",
@@ -4608,7 +4611,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
 
     } catch (e: any) {
       console.error("Scan Receipt Error:", e);
-      if (e instanceof ProviderBlockedError) return c.json({ error: e.message, code: e.code }, e.httpStatus);
+      if (e instanceof ProviderBlockedError) return blockedReply(c, e);
       if (e?.name === "TimeoutError" || e?.name === "AbortError") {
         return c.json({ error: "Receipt scan timed out. Please try again." }, 504);
       }
@@ -4629,14 +4632,14 @@ export function registerResidualMonolithRoutes(app: Hono) {
 
       const data = await readOdometerPhoto(await dataUrlFromFile(file), {
           route: "/make-server-37f42386/scan-odometer",
-          orgId: getOrgId(c),
+          ...aiCallerOf(c),
       });
 
       return c.json({ success: true, data });
 
     } catch (e: any) {
       console.error("Scan Odometer Error:", e);
-      if (e instanceof ProviderBlockedError) return c.json({ error: e.message, code: e.code }, e.httpStatus);
+      if (e instanceof ProviderBlockedError) return blockedReply(c, e);
       return c.json({ error: e.message }, 500);
     }
   });
@@ -5713,10 +5716,10 @@ export function registerResidualMonolithRoutes(app: Hono) {
       }
 
       const response = await trackedProviderCall({
+          ...aiCallerOf(c),
           provider: "openai",
           service: "vision",
           route: "/make-server-37f42386/parse-document",
-          orgId: getOrgId(c),
           model: "gpt-4o",
           run: () => openai.chat.completions.create({
               model: "gpt-4o",
@@ -5739,7 +5742,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
       return c.json({ success: true, data: JSON.parse(text) });
 
     } catch (e: any) {
-      if (e instanceof ProviderBlockedError) return c.json({ error: e.message, code: e.code }, e.httpStatus);
+      if (e instanceof ProviderBlockedError) return blockedReply(c, e);
       return c.json({ error: e.message }, 500);
     }
   });
@@ -6788,6 +6791,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
       `;
 
       const response = await trackedProviderCall({
+        ...aiCallerOf(c),
         provider: "openai",
         service: "chat",
         route: "/make-server-37f42386/ai/map-csv",
@@ -6814,7 +6818,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
       return c.json({ success: true, mapping });
     } catch (e: any) {
       console.error("AI Mapping Error:", e);
-      if (e instanceof ProviderBlockedError) return c.json({ error: e.message, code: e.code }, e.httpStatus);
+      if (e instanceof ProviderBlockedError) return blockedReply(c, e);
       return c.json({ error: e.message }, 500);
     }
   });
@@ -7205,6 +7209,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
               console.log(`Attempting analysis with model: ${modelName}`);
               const model = genAI.getGenerativeModel({ model: modelName });
               result = await trackedProviderCall({
+                  ...aiCallerOf(c),
                   provider: "gemini",
                   service: "text",
                   route: "/make-server-37f42386/analyze-fleet",
@@ -7214,7 +7219,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
               });
               if (result) break;
           } catch (e: any) {
-              if (e instanceof ProviderBlockedError) return c.json({ error: e.message, code: e.code }, e.httpStatus);
+              if (e instanceof ProviderBlockedError) return blockedReply(c, e);
               console.warn(`Model ${modelName} failed:`, e.message);
               lastError = e;
           }
@@ -7228,6 +7233,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
               try {
                   const openai = new OpenAI({ apiKey: openaiKey });
                   const completion = await trackedProviderCall({
+                      ...aiCallerOf(c),
                       provider: "openai",
                       service: "chat",
                       route: "/make-server-37f42386/analyze-fleet",
@@ -7249,7 +7255,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
                   text = completion.choices[0].message.content || "{}";
                   console.log("OpenAI Fallback Successful");
               } catch (openaiError: any) {
-                   if (openaiError instanceof ProviderBlockedError) return c.json({ error: openaiError.message, code: openaiError.code }, openaiError.httpStatus);
+                   if (openaiError instanceof ProviderBlockedError) return blockedReply(c, openaiError);
                    console.error("OpenAI Fallback Failed:", openaiError);
                    throw new Error(`Both Gemini and OpenAI failed. Gemini Error: ${lastError?.message}`);
               }
@@ -7513,127 +7519,15 @@ export function registerResidualMonolithRoutes(app: Hono) {
           const base64 = Buffer.from(await file.arrayBuffer()).toString('base64');
           let read;
           try {
-              read = await readPaperPages([{ base64, mime }], "/make-server-37f42386/parse-invoice", getOrgId(c));
+              read = await readPaperPages([{ base64, mime }], "/make-server-37f42386/parse-invoice", aiCallerOf(c));
           } catch (e: any) {
-              if (e instanceof ProviderBlockedError) return c.json({ error: e.message, code: e.code }, e.httpStatus);
+              if (e instanceof ProviderBlockedError) return blockedReply(c, e);
               console.warn("[parse-invoice] read failed:", e?.message ?? e);
               return c.json({ error: "Couldn't read the bill. Type it in instead." }, 502);
           }
           return c.json({ success: true, data: legacyInvoiceFields(read), read, flags: readFlags(read), linesSum: linesSum(read) });
       } catch (e: any) {
           console.error("Error parsing invoice:", e);
-          return c.json({ error: e.message }, 500);
-      }
-  });
-
-  // Parse Inspection Endpoint
-  app.post("/make-server-37f42386/parse-inspection", async (c) => {
-      try {
-          const body = await c.req.parseBody();
-          const file = body['file'];
-
-          if (!file || !(file instanceof File)) {
-              return c.json({ error: "No file uploaded" }, 400);
-          }
-
-          const apiKey = Deno.env.get("GEMINI_API_KEY");
-          if (!apiKey) return c.json({ error: "Gemini API Key not configured" }, 500);
-
-          const genAI = new GoogleGenerativeAI(apiKey);
-          
-          // Robust model selection
-          const modelCandidates = [GEMINI_TEXT_MODEL];
-          
-          const arrayBuffer = await file.arrayBuffer();
-          const base64Data = Buffer.from(arrayBuffer).toString('base64');
-          const mimeType = file.type;
-
-          const checklistItems = [
-              "Replace Engine Oil & Filter",
-              "Replace Air Filter",
-              "Replace Cabin Filter",
-              "Replace Spark Plugs",
-              "Replace Brake Pads (Front)",
-              "Replace Brake Pads (Rear)",
-              "Resurface/Replace Rotors",
-              "Flush Brake Fluid",
-              "Flush Coolant",
-              "Transmission Service",
-              "Wheel Alignment",
-              "Rotate/Balance Tires",
-              "Replace Tires",
-              "Replace Wipers",
-              "Replace Battery",
-              "Suspension Repair",
-              "Steering System Repair",
-              "Exhaust System Repair",
-              "AC Service",
-              "Matching/Calibration",
-              "Throttle Body Cleaning"
-          ];
-
-          const prompt = `Analyze this vehicle inspection report (or mechanic's checklist). Extract the following information in strict JSON format:
-          - issues: array of strings. Identify all items marked as 'Failed', 'Needs Attention', 'Repair Needed', 'Bad', 'Replace', or general negative findings. 
-            IMPORTANT: Try to map each issue to one of the following exact categories if it matches closely:
-            ${JSON.stringify(checklistItems)}
-            If an issue does not match any of these, use a concise, descriptive string (e.g. "Leaking Radiator").
-          - notes: string. A comprehensive summary of the inspection findings. Include specific measurements (e.g. "Front Brake Pads: 3mm", "Tire Tread: 4/32") if visible. Include mechanic recommendations.
-          
-          Return ONLY the JSON object, no markdown code blocks.`;
-
-          let result = null;
-          let lastError = null;
-
-          for (const modelName of modelCandidates) {
-              try {
-                  console.log(`Attempting inspection analysis with model: ${modelName}`);
-                  const model = genAI.getGenerativeModel({ model: modelName });
-                  result = await trackedProviderCall({
-                      provider: "gemini",
-                      service: "vision",
-                      route: "/make-server-37f42386/parse-inspection",
-                      model: modelName,
-                      run: () => model.generateContent([
-                          prompt,
-                          {
-                              inlineData: {
-                                  data: base64Data,
-                                  mimeType: mimeType
-                              }
-                          }
-                      ]),
-                      extractUsage: geminiBilledUsage,
-                  });
-                  if (result) break;
-              } catch (e: any) {
-                  if (e instanceof ProviderBlockedError) return c.json({ error: e.message, code: e.code }, e.httpStatus);
-                  console.warn(`Model ${modelName} failed:`, e.message);
-                  lastError = e;
-              }
-          }
-
-          if (!result) {
-               throw new Error(`All Gemini models failed. Last Error: ${lastError?.message}`);
-          }
-
-          const response = result.response;
-          const text = response.text();
-          
-          // Clean markdown code blocks if present
-          const jsonStr = text.replace(/```json/g, '').replace(/```/g, '').trim();
-          
-          let data;
-          try {
-              data = JSON.parse(jsonStr);
-          } catch (e) {
-              console.error("Failed to parse JSON from Gemini:", text);
-              return c.json({ error: "Failed to parse inspection data" }, 500);
-          }
-
-          return c.json({ success: true, data });
-
-      } catch (e: any) {
-          console.error("Error parsing inspection:", e);
           return c.json({ error: e.message }, 500);
       }
   });
@@ -7749,213 +7643,6 @@ export function registerResidualMonolithRoutes(app: Hono) {
 
       return c.json({ success: true, data: projected });
     } catch (e: any) {
-      return c.json({ error: e.message }, 500);
-    }
-  });
-
-  // AI Toll CSV Parsing
-  app.post("/make-server-37f42386/ai/parse-toll-csv", async (c) => {
-    try {
-      const today = new Date().toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
-      const { csvContent } = await c.req.json();
-      if (!csvContent) {
-          return c.json({ error: "No CSV content provided" }, 400);
-      }
-
-      const apiKey = Deno.env.get("OPENAI_API_KEY");
-      if (!apiKey) {
-        return c.json({ error: "AI Service not configured" }, 503);
-      }
-
-      const openai = new OpenAI({ apiKey });
-
-      const prompt = `
-        You are an expert data parser.
-        Parse the following toll transaction data into a JSON array.
-        
-        The input is likely a CSV, TSV, or copy-pasted table.
-        This data is from Jamaica. Jamaica EXCLUSIVELY uses DD/MM/YYYY date format.
-
-        Current Date Context: ${today}
-        
-        Output JSON Schema:
-        {
-          "transactions": [
-              {
-              "date": "ISO Date String (YYYY-MM-DD)",
-              "tagId": "Tag ID or Serial Number (String) or empty",
-              "location": "Plaza Name (String)",
-              "laneId": "Lane ID (String) or empty",
-              "amount": Number (Negative for deduction, Positive for Top-up),
-              "type": "Usage" | "Top-up" | "Refund"
-              }
-          ]
-        }
-        
-        Rules:
-        1. DATE FORMAT — NON-NEGOTIABLE: This is Jamaican data. ALL dates are DD/MM/YYYY (Day/Month/Year). NEVER interpret as MM/DD/YYYY.
-           - "01/05/2024" = 1st May 2024 → output "2024-05-01"
-           - "10/04/2025" = 10th April 2025 → output "2025-04-10"
-           - "23/10/2025" = 23rd October 2025 → output "2025-10-23"
-           - "01/12/2025" = 1st December 2025 → output "2025-12-01"
-           - The FIRST number is ALWAYS the day. The SECOND number is ALWAYS the month.
-        2. FUTURE DATE CHECK: The Current Date is ${today}.
-           - Do NOT output any date that is in the future relative to the Current Date.
-           - If the resulting date would be in the future, subtract 1 from the year.
-        3. If amount is like "JMD -275.00", parse as -275.00.
-        4. If amount is negative, type is "Usage". If positive, type is usually "Top-up" (unless it's a refund).
-        5. Ignore header rows or irrelevant lines.
-        6. Extract the Tag ID or Serial Number if present in the first few columns.
-        7. Return ONLY the valid JSON object with the "transactions" key.
-        
-        Input Data:
-        ${csvContent.substring(0, 15000)}
-      `;
-
-      const response = await trackedProviderCall({
-        provider: "openai",
-        service: "chat",
-        route: "/make-server-37f42386/ai/parse-toll-csv",
-        model: "gpt-4o",
-        run: () => openai.chat.completions.create({
-          model: "gpt-4o",
-          messages: [
-            { role: "system", content: "You are a JSON parsing assistant." },
-            { role: "user", content: prompt }
-          ],
-          response_format: { type: "json_object" },
-          temperature: 0
-        }),
-        extractUsage: (r: any) => ({
-          inputTokens: r?.usage?.prompt_tokens,
-          outputTokens: r?.usage?.completion_tokens,
-          requestId: r?.id,
-        }),
-      });
-
-      const content = response.choices[0].message.content;
-      const result = JSON.parse(content || "{}");
-      
-      // Post-processing: catch and correct any future dates the AI missed
-      const corrected = correctFutureDates(result.transactions || []);
-      
-      return c.json({ success: true, data: corrected });
-    } catch (e: any) {
-      console.error("AI Toll Parse Error:", e);
-      if (e instanceof ProviderBlockedError) return c.json({ error: e.message, code: e.code }, e.httpStatus);
-      return c.json({ error: e.message }, 500);
-    }
-  });
-
-  // AI Toll Image Parsing
-  app.post("/make-server-37f42386/ai/parse-toll-image", async (c) => {
-    try {
-      const today = new Date().toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
-      const body = await c.req.parseBody();
-      const file = body['file'];
-
-      if (!file || !(file instanceof File)) {
-        return c.json({ error: "No file provided" }, 400);
-      }
-
-      const apiKey = Deno.env.get("OPENAI_API_KEY");
-      if (!apiKey) {
-        return c.json({ error: "AI Service not configured" }, 503);
-      }
-
-      const openai = new OpenAI({ apiKey });
-
-      // Convert file to base64
-      const arrayBuffer = await file.arrayBuffer();
-      const base64Image = `data:${file.type};base64,${Buffer.from(arrayBuffer).toString('base64')}`;
-
-      const prompt = `
-        You are an expert data parser.
-        Analyze the provided image of a toll transaction history or top-up history.
-        Extract the transaction data into a JSON array.
-        This data is from Jamaica. Jamaica EXCLUSIVELY uses DD/MM/YYYY date format.
-
-        Current Date Context: ${today}
-
-        Output JSON Schema:
-        {
-          "transactions": [
-              {
-              "date": "ISO Date String (YYYY-MM-DD)",
-              "tagId": "Tag ID or Serial Number (String) or empty",
-              "location": "Plaza Name (String) or empty if not visible",
-              "laneId": "Lane ID (String) or empty",
-              "amount": Number (Negative for deduction, Positive for Top-up),
-              "type": "Usage" | "Top-up" | "Refund",
-              "status": "Success" | "Failure" | "Pending",
-              "discount": Number (0 if none),
-              "paymentAfterDiscount": Number (equal to amount if none)
-              }
-          ]
-        }
-
-        Rules:
-        1. DATE FORMAT — NON-NEGOTIABLE: This is Jamaican data. ALL dates are DD/MM/YYYY (Day/Month/Year). NEVER interpret as MM/DD/YYYY.
-           - "01/05/2024" = 1st May 2024 → output "2024-05-01"
-           - "10/04/2025" = 10th April 2025 → output "2025-04-10"
-           - "23/10/2025" = 23rd October 2025 → output "2025-10-23"
-           - "01/12/2025" = 1st December 2025 → output "2025-12-01"
-           - The FIRST number is ALWAYS the day. The SECOND number is ALWAYS the month.
-        2. FUTURE DATE CHECK: The Current Date is ${today}.
-           - Do NOT output any date that is in the future relative to the Current Date.
-           - If the resulting date would be in the future, subtract 1 from the year.
-        3. Identify "Payment" or "Top Up Amount" columns.
-        4. If the row indicates "Failure" or "Failed", ignore it or mark status as Failure.
-        5. If "Top Up Amount" is present (e.g. "JMD 2,000.00"), it is a positive amount (Top-up).
-        6. If "Usage" or toll charges are shown, they are negative amounts.
-        7. Extract Tag ID (e.g. "212100200451") if visible in the header or rows.
-        8. Return ONLY the valid JSON object with the "transactions" key.
-        9. If multiple amounts are shown (e.g. "Payment After Discount" and "Topup Amount"), use the "Topup Amount" for the main 'amount' field.
-        10. Extract "Discount / Bonus" if present.
-        11. Extract "Payment After Discount / Bonus" if present.
-      `;
-
-      const response = await trackedProviderCall({
-        provider: "openai",
-        service: "vision",
-        route: "/make-server-37f42386/ai/parse-toll-image",
-        model: "gpt-4o",
-        run: () => openai.chat.completions.create({
-          model: "gpt-4o",
-          messages: [
-            {
-              role: "system",
-              content: "You are a JSON parsing assistant."
-            },
-            {
-              role: "user",
-              content: [
-                 { type: "text", text: prompt },
-                 { type: "image_url", image_url: { url: base64Image } }
-              ]
-            }
-          ],
-          response_format: { type: "json_object" },
-          temperature: 0
-        }),
-        extractUsage: (r: any) => ({
-          inputTokens: r?.usage?.prompt_tokens,
-          outputTokens: r?.usage?.completion_tokens,
-          requestId: r?.id,
-        }),
-      });
-
-      const content = response.choices[0].message.content;
-      const result = JSON.parse(content || "{}");
-      
-      // Post-processing: catch and correct any future dates the AI missed
-      const corrected = correctFutureDates(result.transactions || []);
-      
-      return c.json({ success: true, data: corrected });
-
-    } catch (e: any) {
-      console.error("AI Toll Image Parse Error:", e);
-      if (e instanceof ProviderBlockedError) return c.json({ error: e.message, code: e.code }, e.httpStatus);
       return c.json({ error: e.message }, 500);
     }
   });
@@ -9483,85 +9170,6 @@ export function registerResidualMonolithRoutes(app: Hono) {
           return c.json({ error: "Internal Server Error" }, 500);
       }
   });
-
-  // Scan Receipt Endpoint (OpenAI)
-  app.post("/make-server-37f42386/scan-receipt", async (c) => {
-      try {
-          const body = await c.req.parseBody();
-          const file = body['file'];
-
-          if (!file || !(file instanceof File)) {
-              return c.json({ error: "No file uploaded" }, 400);
-          }
-
-          const apiKey = Deno.env.get("OPENAI_API_KEY");
-          if (!apiKey) return c.json({ error: "OpenAI API Key not configured" }, 500);
-
-          const openai = new OpenAI({ apiKey });
-          
-          const arrayBuffer = await file.arrayBuffer();
-          const base64Image = `data:${file.type};base64,${Buffer.from(arrayBuffer).toString('base64')}`;
-
-          const prompt = `Analyze this receipt image. It is a Jamaican receipt.
-          Jamaica EXCLUSIVELY uses DD/MM/YYYY date format. NEVER interpret dates as MM/DD/YYYY.
-          
-          Extract the following details in JSON format:
-          - merchant (string, name of the store/service. For tolls, use the Highway name e.g. Highway 2000, East-West, North-South)
-          - date (YYYY-MM-DD. The receipt date is in DD/MM/YYYY format. The FIRST number is ALWAYS the day, the SECOND is ALWAYS the month. Example: "01/12/2025" on the receipt = 1st December 2025 = output "2025-12-01".)
-          - time (HH:MM:SS, 24-hour format. Look for the time of transaction.)
-          - amount (number, total amount. Remove currency symbols.)
-          - type (string, one of: 'Fuel', 'Service', 'Toll', 'Other'. Infer from context. If it mentions tolls, highway, plaza, etc. use 'Toll'.)
-          - notes (string, brief description of items)
-          
-          If it is a Toll receipt, specifically extract these additional fields if present:
-          - plaza (string, e.g. Portmore East, Spanish Town, Angels, Vineyards)
-          - lane (string, e.g. K15, M01)
-          - vehicleClass (string, e.g. 1, 2)
-          - receiptNumber (string, the Ticket No or No)
-          - collector (string, e.g. 613893)
-
-          Return ONLY the JSON object, no markdown.`;
-
-          const response = await trackedProviderCall({
-              provider: "openai",
-              service: "vision",
-              route: "/make-server-37f42386/scan-receipt (dup)",
-              orgId: getOrgId(c),
-              model: "gpt-4o",
-              run: () => openai.chat.completions.create({
-                  model: "gpt-4o",
-                  messages: [
-                      { role: "system", content: "You are a receipt scanning assistant that outputs strict JSON." },
-                      {
-                        role: "user",
-                        content: [
-                            { type: "text", text: prompt },
-                            { type: "image_url", image_url: { url: base64Image } }
-                        ]
-                      }
-                  ],
-                  response_format: { type: "json_object" },
-                  temperature: 0
-              }),
-              extractUsage: (r: any) => ({
-                  inputTokens: r?.usage?.prompt_tokens,
-                  outputTokens: r?.usage?.completion_tokens,
-                  requestId: r?.id,
-              }),
-          });
-
-          const content = response.choices[0].message.content;
-          const data = JSON.parse(content || "{}");
-
-          return c.json({ success: true, data });
-
-      } catch (e: any) {
-          console.error("Receipt Scan Error:", e);
-          if (e instanceof ProviderBlockedError) return c.json({ error: e.message, code: e.code }, e.httpStatus);
-          return c.json({ error: e.message }, 500);
-      }
-  });
-
 
   // Fleet Equipment Endpoints
   /** Alias: UI/docs historically guessed `/equipment` — same payload as all-equipment list. */

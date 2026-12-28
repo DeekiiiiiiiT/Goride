@@ -68,6 +68,7 @@ export function createProductionImagenCaller(getApiKey: () => string | undefined
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const response = await trackedProviderCall({
+        for: "roam",
         provider: "gemini",
         service: "image",
         route: "/vehicle-pictures/imagen",

@@ -1,6 +1,7 @@
 import { GoogleGenerativeAI } from "npm:@google/generative-ai";
 import { GEMINI_TEXT_MODEL } from "./gemini_models.ts";
 import { geminiBilledUsage } from "./api_pricing.ts";
+import type { AiCaller } from "./ai_allowance.ts";
 import { trackedProviderCall } from "./api_usage_logger.ts";
 
 const API_KEY = Deno.env.get("GEMINI_API_KEY")!;
@@ -17,7 +18,7 @@ export interface OCRResult {
     raw_analysis?: string;
 }
 
-export async function processFuelReceiptVision(imageBase64: string, orgId?: string | null): Promise<OCRResult> {
+export async function processFuelReceiptVision(imageBase64: string, who: AiCaller): Promise<OCRResult> {
     const model = genAI.getGenerativeModel({
         model: GEMINI_TEXT_MODEL,
         // Little thinking (28 Dec 2026): on 59 real pump photos it read as well as full thinking, twice as fast and for
@@ -60,7 +61,7 @@ export async function processFuelReceiptVision(imageBase64: string, orgId?: stri
                 provider: "gemini",
                 service: "vision",
                 route: "gemini_service/processFuelReceiptVision",
-                orgId,
+                ...who,
                 model: GEMINI_TEXT_MODEL,
                 run: () => model.generateContent([
                     prompt,
@@ -105,7 +106,7 @@ export async function processFuelReceiptVision(imageBase64: string, orgId?: stri
     }
 }
 
-export async function verifyOdometerLogic(currentOdo: number, previousOdo: number, tripsDistance: number, previousDate?: string, currentDate?: string) {
+export async function verifyOdometerLogic(currentOdo: number, previousOdo: number, tripsDistance: number, previousDate: string | undefined, currentDate: string | undefined, who: AiCaller) {
     const model = genAI.getGenerativeModel({ model: GEMINI_TEXT_MODEL });
 
     // Compute elapsed time context if dates are available
@@ -160,6 +161,7 @@ export async function verifyOdometerLogic(currentOdo: number, previousOdo: numbe
             provider: "gemini",
             service: "text",
             route: "gemini_service/verifyOdometerLogic",
+            ...who,
             model: GEMINI_TEXT_MODEL,
             run: () => model.generateContent(prompt),
             extractUsage: geminiBilledUsage,

@@ -16,6 +16,7 @@
 import { GoogleGenerativeAI } from "npm:@google/generative-ai";
 import { GEMINI_TEXT_MODEL } from "./gemini_models.ts";
 import { geminiBilledUsage } from "./api_pricing.ts";
+import type { AiCaller } from "./ai_allowance.ts";
 import { trackedProviderCall } from "./api_usage_logger.ts";
 
 export type ReadMark = "read" | "not_sure" | "not_read";
@@ -377,7 +378,7 @@ const READ_TIMEOUT_MS = 60_000;
 export async function readPaperPages(
   pages: Array<{ base64: string; mime: string }>,
   route: string,
-  orgId?: string | null,
+  who: AiCaller,
 ): Promise<PaperRead> {
   const apiKey = Deno.env.get("GEMINI_API_KEY");
   if (!apiKey) throw new Error("Gemini API key not configured");
@@ -391,7 +392,7 @@ export async function readPaperPages(
     provider: "gemini",
     service: "vision",
     route,
-    orgId,
+    ...who,
     model: GEMINI_TEXT_MODEL,
     run: () =>
       model.generateContent(

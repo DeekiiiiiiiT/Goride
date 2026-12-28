@@ -19,6 +19,7 @@ export function buildProductionDocumentReadDeps(
   supabase: SupabaseClient,
   getOpenAiKey: () => string | undefined,
   getGeminiKey: () => string | undefined,
+  app: "fleet" | "plug" = "fleet",
 ): DocumentReadDeps {
   return {
     now: () => new Date(),
@@ -93,6 +94,7 @@ export function buildProductionDocumentReadDeps(
             service: "vision",
             route: "/make-server-37f42386/parse-document",
             model: input.model,
+            for: app,
             userId: input.userId,
             orgId: input.orgId,
             run: async () => {
@@ -139,6 +141,7 @@ export function buildProductionDocumentReadDeps(
           service: "vision",
           route: "/make-server-37f42386/parse-document",
           model: input.model,
+          for: app,
           userId: input.userId,
           orgId: input.orgId,
           run: () =>
