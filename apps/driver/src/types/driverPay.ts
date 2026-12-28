@@ -11,9 +11,16 @@ export type DriverPayNotice = {
   /** The driver opened this answer. */
   seen: boolean;
 };
+/** An open week the fleet is still reconciling. No amount: it can still move. */
+export type PendingWeek = {
+  week: string;
+  /** It ended and the driver owes so far, so there will likely be something to pay. */
+  toPay: boolean;
+};
 export type DriverPayInfo = {
-  /** Open weeks that ended and still owe. */
+  /** Weeks that ended, are reconciled, and still owe: the only ones that can be paid. */
   weeks: Array<{ week: string; owed: number }>;
+  pendingWeeks: PendingWeek[];
   account: {
     accountName: string;
     bankName: string;

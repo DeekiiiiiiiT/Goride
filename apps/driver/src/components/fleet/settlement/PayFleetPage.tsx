@@ -4,7 +4,7 @@
  * or changes what they owe: only the fleet can, once they see it in the bank.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Camera, CircleCheck, Copy, Image as ImageIcon, Landmark, Loader2, WifiOff, X } from 'lucide-react';
+import { AlertTriangle, Camera, CircleCheck, Clock3, Copy, Image as ImageIcon, Landmark, Loader2, WifiOff, X } from 'lucide-react';
 import { cn } from '@roam/ui';
 import { toast } from 'sonner';
 import { Screen } from '../../frame/Screen';
@@ -12,7 +12,7 @@ import { CockpitSheet } from '../../cockpit/CockpitSheet';
 import { CockpitEmpty, CockpitError, Skeleton } from '../../cockpit/CockpitState';
 import { InfoTip } from '../../cockpit/InfoTip';
 import { jmd } from '../../cockpit/money';
-import { MIN_PAY, payableWeeks, totalOf, useDriverPay } from '../../../hooks/useDriverPay';
+import { MIN_PAY, payableWeeks, pendingToPay, totalOf, useDriverPay } from '../../../hooks/useDriverPay';
 import { api } from '../../../services/api';
 import { uploadPermanentFile } from '../../../services/uploadEvidence';
 import type { DriverPayInfo } from '../../../types/driverPay';
@@ -68,6 +68,7 @@ export function PayFleetPage({ only, onBack, onSent }: { only?: string[]; onBack
   const weeks = payableWeeks(shown, only);
   const total = totalOf(weeks);
   const owes = total >= MIN_PAY;
+  const pending = pendingToPay(shown, only);
 
   const newVersion = account?.isNew ? account.version : null;
   const seen = useRef(markSeen);
@@ -112,11 +113,17 @@ export function PayFleetPage({ only, onBack, onSent }: { only?: string[]; onBack
                 <CircleCheck className="h-6 w-6 ck-accent" aria-hidden /> Nothing to pay right now
               </p>
             )}
-            {owes ? (
+            {owes || pending.length ? (
               <ul className="mt-2 flex flex-wrap justify-center gap-2" aria-label="Weeks">
-                {weeks.map((w) => (
+                {(owes ? weeks : []).map((w) => (
                   <li key={w.week} className="ck-glass !rounded-full px-4 py-1.5 text-[14px] ck-muted">
-                    {shortWeek(w.week)} {weeks.length > 1 ? <span className="ck-num font-semibold ck-text">{jmd(w.owed)}</span> : null}
+                    {shortWeek(w.week)} {weeks.length + pending.length > 1 ? <span className="ck-num font-semibold ck-text">{jmd(w.owed)}</span> : null}
+                  </li>
+                ))}
+                {pending.map((w) => (
+                  <li key={w.week} className="ck-glass flex items-center gap-1.5 !rounded-full px-4 py-1.5 text-[14px] ck-muted" data-testid="week-pending">
+                    {shortWeek(w.week)}
+                    <span className="flex items-center gap-1 font-semibold ck-gold"><Clock3 className="h-3.5 w-3.5" aria-hidden /> Pending</span>
                   </li>
                 ))}
               </ul>
@@ -239,9 +246,9 @@ function SentSheet({
       onDone(r.info);
     } catch (e) {
       const err = e as { code?: string; message?: string };
-      if (err.code === 'AMOUNT_CHANGED' || err.code === 'ALREADY_TOLD') onChanged();
-      if (err.code === 'ALREADY_TOLD') {
-        // Told from another phone: these weeks leave the page, so the words can't stay on this sheet.
+      if (err.code === 'AMOUNT_CHANGED' || err.code === 'ALREADY_TOLD' || err.code === 'WEEK_PENDING') onChanged();
+      if (err.code === 'ALREADY_TOLD' || err.code === 'WEEK_PENDING') {
+        // Told from another phone, or the fleet is checking it again: these weeks leave the page, so the words can't stay on this sheet.
         toast.info(err.message || 'You already told your fleet about this.');
         onClose();
         return;

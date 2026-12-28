@@ -1,3 +1,4 @@
+import { switchTheme } from "./dominionTheme";
 import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -26,7 +27,7 @@ test.afterAll(() => { if (groups.length) sql(`delete from public.part_master whe
 
 test("w12: check, changed since, check again, take it back", async ({ page }, info) => {
   const g = group(); await page.goto("/?page=parts-catalog&tab=add-parts"); await expect(page.getByTestId("ap-swaps")).toContainText(/\d/, { timeout: 30_000 }); await good(page, info, "swaps-home"); await openList(page); await expect(card(page, g.t)).toContainText(g.parts[1].name); await good(page, info, "swaps-list");
-  const theme = page.getByRole("button", { name: /Switch to (light|dark) mode/ }); await theme.click(); await good(page, info, "swaps-list-other-colours"); await theme.click();
+  await switchTheme(page); await good(page, info, "swaps-list-other-colours"); await switchTheme(page);
   await card(page, g.t).getByRole("button", { name: "Check" }).click(); const yes = dialog(page).getByRole("button", { name: "They fit in place of each other" }); await expect(yes).toBeDisabled(); await good(page, info, "swaps-check");
   await dialog(page).getByLabel(g.parts[0].name, { exact: false }).first().check(); await dialog(page).getByLabel("How do you know?").fill("Same backing plate"); await expect(yes).toBeDisabled(); await dialog(page).getByRole("checkbox").nth(1).check(); await yes.click(); await expect(dialog(page)).toHaveCount(0); await expect(card(page, g.t)).toHaveCount(0);
   expect(Number(swaps(g.parts[0].id)) + Number(swaps(g.parts[1].id)) + Number(swaps(g.parts[2].id))).toBe(2); await tab(page, "checked").click(); await expect(card(page, g.t)).toContainText("Same backing plate"); await good(page, info, "swaps-checked");

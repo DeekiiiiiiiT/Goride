@@ -73,7 +73,7 @@ SELECT pg_temp.must(NOT EXISTS (
 ), 'no app user has rights on driver money or bank accounts');
 SELECT pg_temp.must(NOT EXISTS (
   SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
-  WHERE p.proname IN ('svc_driver_pay_info', 'driver_pay_info', 'driver_open_owed', 'save_pay_account', 'save_driver_notice', 'decline_driver_notice', 'driver_pay_seen', 'lock_waiting_notice', 'svc_driver_money', 'svc_bank_payments_not_seen', 'bank_payments_not_seen', 'svc_bank_driver_match_pool', 'svc_ensure_driver_codes', 'svc_finish_wallet_records', 'post_driver_transfer',
+  WHERE p.proname IN ('svc_driver_pay_info', 'driver_pay_info', 'driver_open_owed', 'week_ready_to_pay', 'save_pay_account', 'save_driver_notice', 'decline_driver_notice', 'driver_pay_seen', 'lock_waiting_notice', 'svc_driver_money', 'svc_bank_payments_not_seen', 'bank_payments_not_seen', 'svc_bank_driver_match_pool', 'svc_ensure_driver_codes', 'svc_finish_wallet_records', 'post_driver_transfer',
     'link_driver_transfer', 'unlink_driver_line', 'reverse_driver_transfer', 'use_kept_driver_money', 'give_back_kept_driver_money', 'clear_driver_payout', 'bank_driver_match_pool')
     AND (has_function_privilege('anon', p.oid, 'execute') OR has_function_privilege('authenticated', p.oid, 'execute'))
 ), 'no app user can run the money functions');
@@ -240,6 +240,30 @@ CREATE FUNCTION pg_temp.told(p_weeks text, p_total bigint, p_key text, p_more js
   SELECT pg_temp.go('save_notice', jsonb_build_object('driverId', 'dbp-ana2', 'driverIds', '["dbp-ana2"]'::jsonb, 'weeks', p_weeks::jsonb, 'seenTotalMinor', p_total,
     'sentOn', (now() AT TIME ZONE 'America/Jamaica')::date, 'clientKey', p_key) || p_more);
 $$;
+-- 11a. Only a reconciled week can be paid; until then it is pending, with no figure.
+CREATE FUNCTION pg_temp.recon(p_week date, p_fuel text, p_trips text, p_line text DEFAULT 'rideshare') RETURNS void LANGUAGE sql AS $$
+  INSERT INTO recon.week_runs (organization_id, service_line, week_key, state, main_line, desk_snapshot)
+  VALUES ('dbbb0000-0000-4000-8000-000000000001', p_line, p_week, 'collecting', 'rideshare', jsonb_build_object('evaluation', jsonb_build_object('steps', jsonb_build_array(
+    jsonb_build_object('id', 'fuel', 'status', p_fuel), jsonb_build_object('id', 'trips_earnings', 'status', p_trips), jsonb_build_object('id', 'settlement_preview', 'status', 'in_progress')))))
+  ON CONFLICT (organization_id, service_line, week_key) DO UPDATE SET desk_snapshot = excluded.desk_snapshot;
+$$;
+CREATE FUNCTION pg_temp.info() RETURNS jsonb LANGUAGE sql AS $$ SELECT public.svc_driver_pay_info('dbbb0000-0000-4000-8000-000000000001', 'dbp-ana2', ARRAY['dbp-ana2']) $$;
+SELECT pg_temp.must((SELECT i -> 'weeks' = '[]' AND i -> 'pendingWeeks' = '[{"week":"2026-12-07","toPay":true},{"week":"2026-12-14","toPay":true}]' FROM pg_temp.info() i), 'nothing reconciled yet: both open weeks are pending, the closed one is neither');
+SELECT pg_temp.must(pg_temp.refused($q$SELECT pg_temp.told('["2026-12-07"]', 40000, 'dbp-key-0')$q$, 'WEEK_PENDING'), 'and "I sent it" is refused');
+SELECT pg_temp.recon('2026-12-07', 'complete', 'complete'), pg_temp.recon('2026-12-14', 'in_progress', 'locked');
+SELECT pg_temp.must((SELECT i -> 'weeks' = '[{"week":"2026-12-07","owedMinor":40000}]' AND i -> 'pendingWeeks' = '[{"week":"2026-12-14","toPay":true}]' FROM pg_temp.info() i), 'only the reconciled week has a figure');
+SELECT pg_temp.must(NOT (pg_temp.info() ->> 'pendingWeeks' LIKE '%250%'), 'a pending week never carries its amount');
+SELECT pg_temp.must(pg_temp.refused($q$SELECT pg_temp.told('["2026-12-07","2026-12-14"]', 65050, 'dbp-key-0')$q$, 'WEEK_PENDING'), 'a pending week can''t ride along with a ready one');
+SELECT pg_temp.recon('2026-12-07', 'stale', 'locked');
+SELECT pg_temp.must((SELECT i -> 'weeks' = '[]' FROM pg_temp.info() i), 'new data after the review: pending again');
+UPDATE recon.week_runs SET desk_snapshot = '{"evaluation":{"steps":"odd"}}' WHERE organization_id = 'dbbb0000-0000-4000-8000-000000000001' AND week_key = '2026-12-07';
+SELECT pg_temp.must((SELECT i -> 'weeks' = '[]' FROM pg_temp.info() i), 'an unreadable desk is not ready');
+SELECT pg_temp.recon('2026-12-07', 'complete', 'complete'), pg_temp.recon('2026-12-14', 'complete', 'complete');
+UPDATE public.organizations SET service_lines = ARRAY['rideshare', 'rush_delivery'], enabled_modules = '{"rush_delivery": true}' WHERE id = 'dbbb0000-0000-4000-8000-000000000001';
+SELECT pg_temp.must((SELECT i -> 'weeks' = '[]' FROM pg_temp.info() i), 'two lines: both must be reconciled');
+SELECT pg_temp.recon('2026-12-07', 'complete', 'complete', 'rush_delivery'), pg_temp.recon('2026-12-14', 'complete', 'complete', 'rush_delivery');
+SELECT pg_temp.must((SELECT jsonb_array_length(i -> 'weeks') = 2 AND i -> 'pendingWeeks' = '[]' FROM pg_temp.info() i), 'both reconciled: both can be paid');
+
 SELECT pg_temp.must(pg_temp.refused($q$SELECT pg_temp.told('["2026-12-07"]', 1, 'dbp-key-1')$q$, 'AMOUNT_CHANGED'), 'the amount is the server''s, not the phone''s');
 SELECT pg_temp.must(pg_temp.refused($q$SELECT pg_temp.told('["2026-11-30"]', 9900, 'dbp-key-1')$q$, 'AMOUNT_CHANGED'), 'a closed week is not owed');
 SELECT pg_temp.must(pg_temp.refused($q$SELECT pg_temp.told('["2026-12-07"]', 40000, 'dbp-key-1', '{"different":true}')$q$, 'RECEIPT_REQUIRED'), 'another amount needs the receipt');
