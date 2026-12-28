@@ -155,19 +155,20 @@ button.dv-cell:active .dv-cell-door { transform: rotateY(-34deg); }
   .dv-find { height: 48px; width: auto; }
   .dv-find input { font-size: 16px; }
   .dv-nav button, .dv-nav a { min-height: 48px; font-size: 15px; }
-  .dv-main-home { padding: 12px 16px calc(12px + env(safe-area-inset-bottom)) !important; }
-  .dv-home { gap: 12px; justify-content: space-between; min-height: calc(100dvh - 88px - var(--dv-bar, 0px)); }
+  .dv-main-home { min-height: calc(100svh - 64px - var(--dv-bar, 0px)); padding: 12px 16px calc(12px + env(safe-area-inset-bottom)) !important; }
+  .dv-home { gap: 12px; justify-content: space-between; min-height: calc(100svh - 88px - var(--dv-bar, 0px)); }
   .dv-home > .dv-title, .dv-row2 { display: none; }
   .dv-row1 { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .dv-core { gap: 10px; }
-  .dv-ring { width: min(284px, 33vh); height: min(284px, 33vh); }
+  /* Sized so all of Home shows even with the browser's own bars on screen (svh). */
+  .dv-ring { --r: clamp(190px, calc(58.6svh - 215px - var(--dv-bar, 0px)), 284px); width: var(--r); height: var(--r); }
   .dv-ring-num { font-size: 84px; }
   .dv-ring-num.is-long { font-size: 52px; }
   .dv-ring-num small { font-size: 14px; margin-top: 2px; }
   .dv-split .dv-btn { min-height: 52px; }
   .dv-cells { grid-template-columns: 1fr 1fr; gap: 10px; }
-  .dv-cell, .dv-cell.is-wide { grid-column: auto; min-height: max(76px, 12.2vh); border-radius: 16px; }
-  .dv-cell:nth-child(5):nth-last-child(-n + 2) { grid-column: 1 / -1; min-height: max(68px, 10vh); }
+  .dv-cell, .dv-cell.is-wide { grid-column: auto; min-height: clamp(76px, calc(23.2svh - 94px), 112px); border-radius: 16px; }
+  .dv-cell:nth-child(5):nth-last-child(-n + 2) { grid-column: 1 / -1; min-height: clamp(68px, calc(17.2svh - 61px), 96px); }
   .dv-cell-in, .dv-cell-door { border-radius: 16px; }
   .dv-cell-door, .dv-cell.is-wide .dv-cell-door { padding: 0 12px; flex-direction: row; justify-content: flex-start; gap: 12px; text-align: left; }
   .dv-cell .dv-dial, .dv-cell.is-wide .dv-dial { --d: 62px; }

@@ -6,6 +6,10 @@
 import * as T from 'three';
 
 const TAU = Math.PI * 2;
+/** A phone gets fewer edges and a simpler metal: it can't show more, and building them would freeze the form. */
+const phone = innerWidth < 700;
+const bevelSegments = phone ? 1 : 2;
+const round = (n: number) => (phone ? Math.ceil(n / 2) : n);
 type Ease = (t: number) => number;
 const ease = {
   out: (t: number) => 1 - Math.pow(1 - t, 3),
@@ -23,13 +27,13 @@ function annulus(rIn: number, rOut: number, depth: number, bevel = 0.05) {
   const s = new T.Shape();
   s.absarc(0, 0, rOut, 0, TAU, false);
   s.holes.push(circlePath(rIn));
-  return new T.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 2, curveSegments: 120 });
+  return new T.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments, curveSegments: round(120) });
 }
 function sector(rIn: number, rOut: number, a0: number, a1: number, depth: number, bevel = 0.04) {
   const s = new T.Shape();
   s.absarc(0, 0, rOut, a0, a1, false);
   s.absarc(0, 0, rIn, a1, a0, true);
-  return new T.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelOffset: -bevel, bevelSegments: 2, curveSegments: 24 });
+  return new T.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelOffset: -bevel, bevelSegments, curveSegments: round(24) });
 }
 function gear(rIn: number, rOut: number, rCut: number, teeth: number, depth: number) {
   const s = new T.Shape();
@@ -43,7 +47,7 @@ function gear(rIn: number, rOut: number, rCut: number, teeth: number, depth: num
   const hole = new T.Path();
   for (let i = 0; i <= 120; i++) { const a = (-i / 120) * TAU; if (i) hole.lineTo(Math.cos(a) * rIn, Math.sin(a) * rIn); else hole.moveTo(rIn, 0); }
   s.holes.push(hole);
-  return new T.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.05, bevelSegments: 2, curveSegments: 10 });
+  return new T.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.05, bevelSegments, curveSegments: round(10) });
 }
 function blade(n: number, R: number) {
   const step = TAU / n;
@@ -61,7 +65,7 @@ function blade(n: number, R: number) {
   }
   s.absarc(0, 0, R, 0, step, false);
   for (let i = N; i >= 0; i--) s.lineTo(...at(0.012 + (0.988 * i) / N, step));
-  return new T.ExtrudeGeometry(s, { depth: 0.16, bevelEnabled: true, bevelSize: 0.035, bevelThickness: 0.06, bevelOffset: -0.045, bevelSegments: 2, curveSegments: 20 });
+  return new T.ExtrudeGeometry(s, { depth: 0.16, bevelEnabled: true, bevelSize: 0.035, bevelThickness: 0.06, bevelOffset: -0.045, bevelSegments, curveSegments: round(20) });
 }
 
 /** Lathe marks and the fan of light a turned metal disc shows. Drawn here, shared by every round part. */
@@ -119,6 +123,8 @@ export function createVault(canvas: HTMLCanvasElement, opts: { still?: boolean; 
   // A computer with no working graphics card would draw this a few times a second and freeze the form: it refuses
   // here, and the drawn door stays.
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true });
+  // Only useful while writing shaders, and it makes a phone wait half a second for each answer.
+  renderer.debug.checkShaderErrors = false;
   renderer.toneMapping = T.ACESFilmicToneMapping;
   const scene = new T.Scene();
   const cam = new T.PerspectiveCamera(34, 1, 0.05, 120);
@@ -144,8 +150,9 @@ export function createVault(canvas: HTMLCanvasElement, opts: { still?: boolean; 
   const env = pm.fromScene(envScene, 0.03).texture;
   scene.environment = env;
 
+  // Measured on a mid-range phone: the fine relief on the metal and full sharpness in flight cost it four frames in five.
   const turned = turnedMetal();
-  const onDisc = { map: turned.sheen, roughnessMap: turned.rings, bumpMap: turned.rings, bumpScale: 0.07 };
+  const onDisc = { map: turned.sheen, roughnessMap: turned.rings, ...(phone ? {} : { bumpMap: turned.rings, bumpScale: 0.07 }) };
   const steel = new T.MeshStandardMaterial({ color: '#4b4858', metalness: 1, roughness: 0.46, ...onDisc });
   const block = new T.MeshStandardMaterial({ color: '#4b4858', metalness: 1, roughness: 0.34 });
   const dark = new T.MeshStandardMaterial({ color: '#25232e', metalness: 1, roughness: 0.56, ...onDisc });
@@ -315,12 +322,15 @@ export function createVault(canvas: HTMLCanvasElement, opts: { still?: boolean; 
   const pipe = new T.Mesh(new T.CylinderGeometry(4.9, 4.9, 44, 48, 1, true).rotateX(Math.PI / 2), new T.MeshStandardMaterial({ color: '#2a2736', metalness: 1, roughness: 0.4, side: T.BackSide }));
   pipe.position.z = -23;
   tunnel.add(pipe);
+  // Plain metal: you fly past these, and phones can't draw the turned one full-screen in time.
+  const gateA = new T.MeshStandardMaterial({ color: '#8d87a3', metalness: 1, roughness: 0.42 });
+  const gateB = new T.MeshStandardMaterial({ color: '#4d485e', metalness: 1, roughness: 0.5 });
   const gates: T.Group[] = [];
   for (let i = 0; i < 9; i++) {
     const g = new T.Group();
     g.position.z = -4 - i * 4.4;
     tunnel.add(g);
-    add(gear(3.7, 4.9, 4.7, 18 + i * 2, 0.5), i % 2 ? steel : dark, 0, g);
+    add(gear(3.7, 4.9, 4.7, 18 + i * 2, 0.5), i % 2 ? gateA : gateB, 0, g);
     const hue = new T.Color(['#6a3dff', '#c22bff', '#ff2f92', '#ff5a36', '#ff9a3c'][i % 5]).multiplyScalar(1.5);
     add(new T.TorusGeometry(3.66, 0.045, 8, 96), new T.MeshBasicMaterial({ color: hue, toneMapped: false }), 0.6, g);
     gates.push(g);
@@ -366,7 +376,10 @@ export function createVault(canvas: HTMLCanvasElement, opts: { still?: boolean; 
     if (reduced || d === 0) { o[k] = v; return; }
     tweens.push({ o, k, v, d, e, t: -delay, from: null });
   };
-  let quality = 1, downs = 0, slow = 0, seen = 0; // sharpness steps down by itself on a slow device
+  let quality = 1, downs = 0; // sharpness steps down by itself on a slow device
+  let paces: number[] = [];
+  let flight = 1; // less sharp on a phone while the door opens: everything is moving, and it stays smooth
+  const fly = (v: number) => { if (flight !== v) { flight = v; resize(); } };
   let awake = 1, touched = performance.now(), gone = false;
   let W = 1, H = 1;
   let px = 0, py = 0, tx = 0, ty = 0, dialGoal = 0;
@@ -382,7 +395,7 @@ export function createVault(canvas: HTMLCanvasElement, opts: { still?: boolean; 
   function resize() {
     W = canvas.clientWidth || innerWidth;
     H = canvas.clientHeight || innerHeight;
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, W < 700 ? 1.6 : 1.75) * quality);
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, W < 700 ? 1.6 : 1.75) * quality * flight);
     renderer.setSize(W, H, false);
     cam.aspect = W / H;
     if (reduced) draw(0);
@@ -422,8 +435,8 @@ export function createVault(canvas: HTMLCanvasElement, opts: { still?: boolean; 
 
   const raw = {
     layout, resize,
-    locked() { count = null; paintTicks(); calm(); to(s, 'open', 0, 0.5); to(s, 'dive', 0, 0.6); to(s, 'hot', 0, 0.4); to(s, 'doorTurn', 0, 0.6, ease.inOut); settleBolts(1); if (reduced) draw(0); },
-    half() { count = null; paintTicks(); calm(); to(s, 'open', 0, 0.4); to(s, 'dive', 0, 0.4); to(s, 'hot', 0, 0.3); settleBolts(2, 0.32); to(s, 'doorTurn', -TAU / 24, 0.7, ease.inOut, 0.25); if (reduced) draw(0); },
+    locked() { fly(1); count = null; paintTicks(); calm(); to(s, 'open', 0, 0.5); to(s, 'dive', 0, 0.6); to(s, 'hot', 0, 0.4); to(s, 'doorTurn', 0, 0.6, ease.inOut); settleBolts(1); if (reduced) draw(0); },
+    half() { fly(1); count = null; paintTicks(); calm(); to(s, 'open', 0, 0.4); to(s, 'dive', 0, 0.4); to(s, 'hot', 0, 0.3); settleBolts(2, 0.32); to(s, 'doorTurn', -TAU / 24, 0.7, ease.inOut, 0.25); if (reduced) draw(0); },
     key() { dialGoal -= (TAU / TICKS) * 3; to(s, 'dialTurn', dialGoal, 0.18); if (reduced) draw(0); },
     /** The check finished without a change of step. */
     calm() { to(s, 'chase', 0, 0.4); if (reduced) draw(0); },
@@ -439,6 +452,7 @@ export function createVault(canvas: HTMLCanvasElement, opts: { still?: boolean; 
     offline() { count = null; paintTicks(); to(s, 'chase', 0, 0.2); to(s, 'alert', 0, 0.2); to(s, 'cold', 1, 0.5); to(s, 'power', 0.28, 0.5); to(s, 'dim', 0.42, 0.6); to(s, 'drift', 0, 0.4); if (reduced) draw(0); },
     /** The whole opening. Home is already there underneath; this only plays on top. */
     open(fast: boolean) {
+      if (phone && !reduced) fly(0.5);
       clearTimeout(settle); count = null;
       const k = fast ? 0.55 : 1;
       to(s, 'chase', 0, 0.2); to(s, 'alert', 0, 0.1); to(s, 'cold', 0, 0.1); to(s, 'dim', 1, 0.2);
@@ -479,7 +493,9 @@ export function createVault(canvas: HTMLCanvasElement, opts: { still?: boolean; 
         });
       mats.forEach((m) => m.dispose());
       [turned.rings, turned.sheen, wordTex, env].forEach((t) => t.dispose());
-      pm.dispose(); renderer.dispose(); renderer.forceContextLoss();
+      pm.dispose(); renderer.dispose();
+      // Not forceContextLoss(): on a phone it freezes the page for a third of a second, just as Home appears.
+      canvas.width = canvas.height = 1;
     },
   };
   /** Everything that changes the door also wakes it, if it had come to rest. */
@@ -550,13 +566,16 @@ export function createVault(canvas: HTMLCanvasElement, opts: { still?: boolean; 
     awake = Math.max(0, Math.min(1, awake + (resting ? -ms : ms * 3) / 1500));
     advance(Math.min(0.05, ms / 1000));
     if (resting && awake === 0) { running = false; return; }
-    if (ms < 250 && ++seen > 10) {
-      slow += ms;
-      if (seen === 55 || slow > 1000) {
-        const mean = slow / (seen - 10);
-        seen = 10; slow = 0;
-        if (mean > 21 && downs < 3 && mean < 80) { downs++; quality *= 0.8; resize(); }
-        else if (mean > 34) { tweens.forEach((t) => { t.o[t.k] = t.v; }); tweens = []; reduced = true; running = false; draw(0); return; }
+    // Judged only while the door just sits there, and by its usual frame: the page is busy while someone signs in,
+    // and that must not cost them the opening.
+    if (s.chase > 0 || s.open > 0) paces = [];
+    else if (ms < 250) {
+      paces.push(ms);
+      if (paces.length === 45 || (paces.length > 11 && paces.reduce((a, b) => a + b, 0) > 1500)) {
+        const usual = paces.sort((a, b) => a - b)[paces.length >> 1];
+        paces = [];
+        if (usual > 21 && downs < 3 && usual < 80) { downs++; quality *= 0.8; resize(); }
+        else if (usual > 34) { tweens.forEach((t) => { t.o[t.k] = t.v; }); tweens = []; reduced = true; running = false; draw(0); return; }
       }
     }
     requestAnimationFrame(loop);

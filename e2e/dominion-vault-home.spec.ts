@@ -122,3 +122,7 @@ test("H20 turning a tablet sideways with the menu open closes it and the page st
   await expect(page.getByRole("dialog", { name: "Menu" })).toHaveCount(0); await expect(page.locator("#dominion-menu")).toBeVisible();
   await page.mouse.move(700, 500); await page.mouse.wheel(0, 300); await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
 });
+test("H21 a phone with the browser's own bars showing: all of Home still fits", async ({ page }) => {
+  test.skip(!isPhone(page), "phones only"); await page.setViewportSize({ width: 393, height: 753 }); await signedIn(page); await open(page); await page.waitForTimeout(1500);
+  await expect(page.locator(".dv-two")).toBeInViewport({ ratio: 1 }); await goodLook(page, "home, short phone");
+});
