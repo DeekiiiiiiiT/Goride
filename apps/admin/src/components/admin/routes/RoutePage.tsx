@@ -32,13 +32,13 @@ export function RoutePage(page: Page & { countries: Country[] }) {
       <section key={way} className="pm-panel pr-way" aria-label={names[way]}>
         <header><Line bus={bus} /><h2>{names[way]}</h2><span className="pr-chips"><StateChip state={i.state} waiting={i.state === "published" && i.fare_next !== null} /></span></header>
         {i.state === "unknown" ? <p className="pm-quiet">Nobody has said it goes this way</p> : <div className="pr-facts">
-          {fact("Leaves from", i.stands.map((s) => s.name).join(", ") || null, !i.missing.includes("stand"), "Choose a stand")}
+          {fact("Leaves from", i.anywhere ? `Anywhere in ${ends(r, way)[0].name}` : i.stands.map((s) => s.name).join(", ") || null, !i.missing.includes("stand"), "Choose a stand")}
           {fact("Usual fare", fare === null ? null : money(fare, country), !i.missing.includes("fare"), "Add the fare")}
           {r.via ? <div className="pr-fact"><small><CircleCheck size={16} aria-hidden="true" />Via</small><strong>{r.via}</strong></div> : null}
           {i.missing.includes("kind") ? fact("Kind of taxi", null, false, "Choose the kind") : null}
         </div>}
         {i.official ? <p className="pm-quiet">Transport Authority: {money(i.official.fare, country)} from {dayOf(i.official.from)}</p> : null}
-        {i.stand_fare ? <p className="pm-quiet">Asked at the stand: {money(i.stand_fare.fare, country)}, {dayMonth(i.stand_fare.at)}</p> : null}
+        {i.stand_fare ? <p className="pm-quiet">{i.anywhere ? "Asked the driver" : "Asked at the stand"}: {money(i.stand_fare.fare, country)}, {dayMonth(i.stand_fare.at)}</p> : null}
         {i.state === "published" && i.fare_next !== null && i.live_fare !== null ? <p className="pm-quiet">People see {money(i.live_fare, country)} until it's published</p> : null}
         {canEdit ? <Btn icon={off ? <Check size={18} aria-hidden="true" /> : <Pencil size={18} aria-hidden="true" />} onClick={() => setEditing(way)}>{off ? "It goes this way" : "Edit"}</Btn> : null}
       </section>
@@ -70,7 +70,7 @@ const Block = ({ title, done, children, side }: { title: string; done: boolean; 
 
 function WayPanel({ page, country, r, way, onClose, onStand }: { page: Page; country: Country; r: Route; way: Way; onClose: () => void; onStand: (id: string) => void }) {
   const other: Way = way === "ab" ? "ba" : "ab", i = r.ways[way], o = r.ways[other], [from, to] = ends(r, way), sign = country.money_sign || "$";
-  const read = () => ({ type: r.type_sure ? r.type : "", stands: i.stands, fare: String(i.fare_next ?? i.live_fare ?? ""), right: i.fare_next === null ? false : i.fare_checked, asked: false, via: r.via || "", back: !["unknown", "taken_down"].includes(o.state), backFare: "" });
+  const read = () => ({ type: r.type_sure ? r.type : "", stands: i.stands, any: Boolean(i.anywhere), fare: String(i.fare_next ?? i.live_fare ?? ""), right: i.fare_next === null ? false : i.fare_checked, asked: false, via: r.via || "", back: !["unknown", "taken_down"].includes(o.state), backFare: "" });
   const [seen, setSeen] = useState(r.seen), [first, setFirst] = useState(read), [v, setV] = useState(first), [busy, setBusy] = useState<"" | "save" | "ready">(""), [error, setError] = useState(""), [newer, setNewer] = useState(false), [picking, setPicking] = useState(false);
   // Someone else saved while this was open: show theirs, and say so.
   if (r.seen !== seen) { const next = read(); setSeen(r.seen); setFirst(next); setV(next); if (!busy) setNewer(true); }
@@ -78,14 +78,14 @@ function WayPanel({ page, country, r, way, onClose, onStand }: { page: Page; cou
   const dirty = JSON.stringify(v) !== JSON.stringify(first);
   useUnsaved(dirty);
   const amount = fareOf(v.fare), changed = v.fare !== first.fare, live = i.state === "published", typed = amount !== "" && amount !== null;
-  const fareOk = typed && (changed || v.right || v.asked || (i.fare_next === null && i.live_fare !== null)), standOk = v.stands.some((s) => s.on_map), locked = (r.ways.ab.state === "published" || r.ways.ba.state === "published") && !page.owner;
+  const fareOk = typed && (changed || v.right || v.asked || (i.fare_next === null && i.live_fare !== null)), standOk = v.any || v.stands.some((s) => s.on_map), locked = (r.ways.ab.state === "published" || r.ways.ba.state === "published") && !page.owner;
   const turned = v.back !== first.back, backAmount = fareOf(v.backFare);
   const save = async (ready: boolean) => {
     setBusy(ready ? "ready" : "save"); setError("");
     const ids = (s: Stand[]) => s.map((x) => x.id).sort().join();
     try {
       await road(`/routes/${r.id}/${way}`, "PATCH", {
-        seen, ...(v.type && v.type !== first.type ? { type: v.type } : {}), ...(v.via.trim() !== first.via ? { via: v.via } : {}), ...(ids(v.stands) !== ids(first.stands) ? { stands: v.stands.map((s) => s.id) } : {}),
+        seen, ...(v.type && v.type !== first.type ? { type: v.type } : {}), ...(v.via.trim() !== first.via ? { via: v.via } : {}), ...(ids(v.stands) !== ids(first.stands) ? { stands: v.stands.map((s) => s.id) } : {}), ...(v.any !== first.any ? { anywhere: v.any } : {}),
         ...(typed && (changed || v.asked || (v.right && !first.right)) ? { fare: amount, ...(v.asked ? { asked: true } : {}) } : {}), ...(turned ? { back: v.back, ...(v.back && backAmount ? { back_fare: backAmount } : {}) } : {}), ...(ready ? { ready: true } : {}),
       });
       await page.fresh();
@@ -106,12 +106,13 @@ function WayPanel({ page, country, r, way, onClose, onStand }: { page: Page; cou
         <Block title="Kind of taxi" done={Boolean(v.type)}>{locked ? <p>{kindName(r.type, country.transport)}</p> : <KindTiles taxis={country.transport} value={v.type} onPick={(type) => set({ type })} />}</Block>
         <Block title="Leaves from" done={standOk}>
           {v.stands.map((s) => <div key={s.id} className="pr-stand"><PlaceIcon name={STAND.icon} colour={STAND.colour} /><button type="button" className="pr-standname" onClick={() => onStand(s.id)}><strong>{s.name}</strong>{s.on_map ? null : <small>Not on the map yet. Open it</small>}<ChevronRight size={18} aria-hidden="true" /></button><Btn aria-label={`Take off ${s.name}`} onClick={() => set({ stands: v.stands.filter((x) => x.id !== s.id) })}>Take off</Btn></div>)}
-          <Btn onClick={() => setPicking(true)}>{v.stands.length ? "Add another stand" : "Choose a stand"}</Btn>
+          {v.any ? null : <Btn onClick={() => setPicking(true)}>{v.stands.length ? "Add another stand" : "Choose a stand"}</Btn>}
+          {v.stands.length ? null : <button type="button" className="pm-pickchip" aria-pressed={v.any} onClick={() => set({ any: !v.any })}><Check size={16} aria-hidden="true" />Anywhere in {from.name}</button>}
         </Block>
         <Block title="Usual fare" done={fareOk}>
           <MoneyBox label="Usual fare" hideLabel sign={sign} value={v.fare} onChange={(fare) => set({ fare, asked: false })} note={i.fare_next !== null && !changed && !i.fare_checked ? (i.fare_from === "file" ? ONE_FROM_FILE : "Check it") : i.checked_on && !changed ? `Checked ${dayMonth(i.checked_on)}` : undefined} />
           {amount === null ? <p className="pm-error" role="alert">Type the fare as a number</p> : typed && !changed && !(i.fare_next !== null && i.fare_checked) ? <button type="button" className="pm-pickchip" aria-pressed={v.right} onClick={() => set({ right: !v.right })}><Check size={16} aria-hidden="true" />{live && i.fare_next === null ? "Still right today" : "It's right"}</button> : null}
-          {typed ? <button type="button" className="pm-pickchip" aria-pressed={v.asked} onClick={() => set({ asked: !v.asked })}><Check size={16} aria-hidden="true" />I asked at the stand</button> : null}
+          {typed ? <button type="button" className="pm-pickchip" aria-pressed={v.asked} onClick={() => set({ asked: !v.asked })}><Check size={16} aria-hidden="true" />{v.any ? "I asked the driver" : "I asked at the stand"}</button> : null}
         </Block>
         {locked ? null : <Block title="Via (if any)" done><label className="pm-field"><span className="sr-only">Via</span><input value={v.via} maxLength={80} onChange={(e) => set({ via: e.target.value })} /></label></Block>}
         <Block title="It goes back too" done={v.back} side={<button type="button" role="switch" aria-checked={v.back} aria-label="It goes back too" className="pr-switch" disabled={o.state === "published"} onClick={() => set({ back: !v.back, backFare: "" })}><i /></button>}>

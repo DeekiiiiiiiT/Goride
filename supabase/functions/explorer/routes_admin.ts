@@ -94,6 +94,8 @@ export function readChange(body: Row): Row {
     if (!Array.isArray(body.stands) || body.stands.length > 6 || body.stands.some((s) => typeof s !== "string" || s.length > 80)) throw new Say("Choose up to 6 stands");
     out.stands = body.stands;
   }
+  // Picked up anywhere in the community: no stand.
+  if (typeof body.anywhere === "boolean") out.anywhere = body.anywhere;
   if (body.fare !== undefined) {
     out.fare = readMoney(body.fare);
     if (out.fare === null) throw new Say("Type the usual fare");

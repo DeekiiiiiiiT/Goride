@@ -38,6 +38,7 @@ Deno.test("bad things are refused before the database", async () => {
 });
 Deno.test("only known changes get through", () => {
   assertEquals(readChange({ via: "  Hill   Road ", state: "published", fare: "260", back: true, back_fare: "" }), { via: "Hill Road", fare: 260, back: true });
+  assertEquals([readChange({ anywhere: true }), readChange({ anywhere: "yes", stands: [] })], [{ anywhere: true }, { stands: [] }]);
 });
 Deno.test("one card for a route several people asked for, and nobody named", () => {
   const idea = (id: string, user_id: string, from_name: string, fare: number | null) => ({ id, user_id, from_name, to_name: "Porus", type: null, fare, stand_note: null, created_at: "2026-12-2" + id });

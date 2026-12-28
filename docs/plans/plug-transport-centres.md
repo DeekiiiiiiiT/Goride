@@ -41,3 +41,11 @@ A stand on the roadside, in no centre, is pinned on its own with **Roadside stan
 | 11 | View-only staff don't get the button or the page | `dominionroads-pages` 6 |
 | 12 | Roadside stands: everything they did before | `dominionroads-pin` |
 | 13 | Joining two stands or two centres; who may call what | `plug_transport_centres_checks.sql` |
+
+## Communities (the owner, 28 Dec 2026)
+
+- People in a community don't go to a stand: they get the taxi anywhere in it. So one end of a route has either stands or **Anywhere in <community>**, never both.
+- Dominion: one tap under **Leaves from**. It counts as the stand, so the way can be published. Choosing a stand later takes over.
+- Roam Plug: only the community's name, with its area on the map. Its border when we have one, a circle of 500 m round its middle when we don't. No pin and no "Walk to the stand".
+- The area is only a picture. It never stops anyone.
+- Checks: `supabase/tests/plug_anywhere_checks.sql`, `e2e/dominionroads-work.spec.ts` 10b, `e2e/plugroad-go.spec.ts` "a community with no stand".

@@ -114,6 +114,7 @@ on:
       - 'supabase/tests/plug_hold_asks_checks.sql'
       - 'supabase/tests/plug_nearby_checks.sql'
       - 'supabase/tests/plug_routes_checks.sql'
+      - 'supabase/tests/plug_anywhere_checks.sql'
       - 'supabase/tests/dominion_routes_checks.sql'
       - 'supabase/tests/transport_authority_checks.sql'
       - 'supabase/tests/plug_small_places_checks.sql'
@@ -246,6 +247,7 @@ on:
       - 'supabase/tests/plug_hold_asks_checks.sql'
       - 'supabase/tests/plug_nearby_checks.sql'
       - 'supabase/tests/plug_routes_checks.sql'
+      - 'supabase/tests/plug_anywhere_checks.sql'
       - 'supabase/tests/dominion_routes_checks.sql'
       - 'supabase/tests/transport_authority_checks.sql'
       - 'supabase/tests/plug_small_places_checks.sql'
@@ -467,8 +469,10 @@ jobs:
           docker cp supabase/tests/plug_nearby_checks.sql "$db_container":/tmp/plug_nearby_checks.sql
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/plug_nearby_checks.sql
           docker cp supabase/tests/plug_routes_checks.sql "$db_container":/tmp/plug_routes_checks.sql
+          docker cp supabase/tests/plug_anywhere_checks.sql "$db_container":/tmp/plug_anywhere_checks.sql
           docker cp supabase/tests/dominion_routes_checks.sql "$db_container":/tmp/dominion_routes_checks.sql
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/plug_routes_checks.sql
+          docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/plug_anywhere_checks.sql
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/dominion_routes_checks.sql
           docker cp supabase/tests/transport_authority_checks.sql "$db_container":/tmp/transport_authority_checks.sql
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/transport_authority_checks.sql

@@ -63,10 +63,18 @@ begin
   perform pg_temp.is(j #>> '{legs,1,stands,0,name}', 'Beta Stand', 'where to change'); perform pg_temp.is(j ->> 'back', null::text, 'no way back'); perform pg_temp.is(j ->> 'currency', 'JMD', 'currency');
   perform pg_temp.is(places.plug_trip(r2 || '.ab~' || r1 || '.ab'), null::jsonb, 'two that do not join'); perform pg_temp.is(places.plug_trip(r1 || '.ba'), null::jsonb, 'a way nobody ticked'); perform pg_temp.is(places.plug_trip('x''; drop'), null::jsonb, 'nonsense');
   perform pg_temp.is(places.plug_place('rt-a') #>> '{routes,0,id}', r1 || '.ab', 'a stand''s taxis'); perform pg_temp.is(jsonb_array_length(places.plug_place('rt-b') -> 'routes'), 1, 'a stand: only what leaves from it');
+  -- What it should be: only on the way it was printed for, and not while a price needs a look.
+  perform pg_temp.is(j #> '{legs,0,officialFare}', 'null'::jsonb, 'no official fare');
+  update places.route_way set official_fare = 180, official_start = '2026-07-01' where route_id = r1::uuid and way = 'ab';
+  j := places.plug_trip(r1 || '.ab~' || r2 || '.ab'); perform pg_temp.is((j #>> '{legs,0,officialFare}') || ' ' || (j ->> 'total') || ' ' || coalesce(j #>> '{legs,1,officialFare}', 'none'), '180.00 490.00 none', 'the official fare beside the usual one');
+  insert into places.ta_item (key, kind, why, print, state, route_id, way, amount) values ('rtq-odd', 'price', 'odd', 'x', 'waiting', r1::uuid, 'ab', 180);
+  perform pg_temp.is(places.plug_trip(r1 || '.ab') #> '{legs,0,officialFare}', 'null'::jsonb, 'an odd price waits for a person'); update places.ta_item set why = 'stand' where key = 'rtq-odd';
+  perform pg_temp.is(places.plug_trip(r1 || '.ab') #>> '{legs,0,officialFare}', '180.00', 'another price at the stand hides nothing'); delete from places.ta_item where key = 'rtq-odd';
   -- The way back, once ticked, with its own fare and stand.
   update places.route_way set state = 'published', checked_at = now(), published_at = now() where route_id = r1::uuid and way = 'ba';
   perform pg_temp.is(places.plug_trip(r1 || '.ba'), null::jsonb, 'no fare yet: not shown');
   insert into places.route_fare (route_id, way, amount, currency, checked_on) values (r1::uuid, 'ba', 240, 'JMD', '2026-12-13');
+  perform pg_temp.is(places.plug_trip(r1 || '.ba') #> '{legs,0,officialFare}', 'null'::jsonb, 'the way back has no official fare of its own');
   perform pg_temp.is((places.plug_trip(r1 || '.ab') ->> 'back') || ' ' || (places.plug_trip(r1 || '.ba') #>> '{legs,0,from,name}'), r1 || '.ba Rtq Beta', 'the other way');
   -- A stand being checked: the route stays, with nowhere to walk to. No stand at all: it goes.
   delete from places.public_place where id = 'rt-a';
