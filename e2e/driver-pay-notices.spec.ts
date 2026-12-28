@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { isPhone } from "./fleetBfCheckHelpers";
 import { chooseLane, openSettlements, phoneMenu } from "./fleetSettlementsCheckHelpers";
-import { D, WEEK, balance, button, caller, dialog, jd, look, notice, noticeStatus, putBack, q, signIn, sql, statementLine } from "./driverPayCheckHelpers";
+import { D, WEEK, balance, button, caller, dialog, jd, look, mustOwe, notice, noticeStatus, putBack, q, signIn, sql, statementLine } from "./driverPayCheckHelpers";
 
 /** docs/plans/driver-bank-payments.md slice 2: F3, F5, F11, F11a, F12, F13, F16. Run: pnpm check:driver-bank */
 const PEOPLE: Record<string, { id: string; name: string }> = {
@@ -17,6 +17,7 @@ let accountId = "";
 const started = new Date().toISOString();
 
 test.beforeAll(async () => {
+  mustOwe(me().id, 2150.5);
   owed = -balance(me().id);
   expect(owed).toBeGreaterThan(130);
   call = caller(await signIn("fleetOwner", "testfleet-owner@local.test"));

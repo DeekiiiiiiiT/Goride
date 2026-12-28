@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { isPhone } from "./fleetBfCheckHelpers";
 import { openWeek } from "./fleetWeekReconCheckHelpers";
-import { D, ORG, WEEK, balance, button, caller, dialog, jd, look, notice, noticeStatus, putBack, q, signIn, sql } from "./driverPayCheckHelpers";
+import { D, ORG, WEEK, balance, button, caller, dialog, jd, look, mustOwe, notice, noticeStatus, putBack, q, signIn, sql } from "./driverPayCheckHelpers";
 
 /** Week step 7 with a driver's message waiting (F11, F11a). One size at a time: money saved in the same week closes an open form. Run: pnpm check:driver-pay-account */
 const PEOPLE: Record<string, { id: string; name: string }> = {
@@ -15,6 +15,7 @@ let call: ReturnType<typeof caller>;
 const started = new Date().toISOString();
 
 test.beforeAll(async () => {
+  mustOwe(me().id, 2150.5);
   owed = -balance(me().id);
   expect(owed).toBeGreaterThan(130);
   call = caller(await signIn("fleetOwner", "testfleet-owner@local.test"));

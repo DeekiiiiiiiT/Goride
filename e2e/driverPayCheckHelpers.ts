@@ -7,7 +7,14 @@ import { TESTCOPY_API, TESTCOPY_DB_CONTAINER, TESTCOPY_LOGINS } from "./testcopy
 
 /** Real calls and data for docs/plans/driver-bank-payments.md slice 2, on the TEST COPY only. */
 export const ORG = "a7e50000-0000-4000-8000-000000000001";
-export const WEEK = "2026-12-14";
+/** The Monday `weeks` before this one, in Jamaica. */
+export const monday = (weeks: number) => {
+  const d = new Date(Date.now() - 5 * 36e5);
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7) - 7 * weeks);
+  return d.toISOString().slice(0, 10);
+};
+/** The last finished week: the test copy keeps it open and closes the ones before it. */
+export const WEEK = monday(1);
 export const D = (n: string) => `a7e50001-0000-4000-8000-000000000${n}`;
 export const q = (v: string) => `'${v.replace(/'/g, "''")}'`;
 export const sql = (query: string) =>
@@ -17,6 +24,21 @@ export const sql = (query: string) =>
 export const jd = (n: number) => `J$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 export const balance = (driver: string) =>
   Number(sql(`select settlement_amount from ledger.driver_financial_periods where organization_id=${q(ORG)} and driver_id=${q(driver)} and period_anchor=${q(WEEK)}`));
+/**
+ * Makes a driver owe `owed` for WEEK (below 0 = the company owes them). The fake trips differ from week to week, so who
+ * owes whom does too. A week that already fits (same side, over 130) stays as it is.
+ */
+export function mustOwe(driver: string, owed: number) {
+  const where = `organization_id=${q(ORG)} and driver_id=${q(driver)} and period_anchor=${q(WEEK)}`;
+  if (sql(`select status from ledger.driver_financial_periods where ${where}`) !== "open") {
+    throw new Error(`The test copy has no open week ${WEEK} for this driver. Rebuild it: pnpm testcopy:reset`);
+  }
+  const now = -balance(driver);
+  if (Math.sign(now) === Math.sign(owed) && Math.abs(now) > 130) return;
+  sql(`update ledger.driver_financial_periods p set cash_collected=x.held + p.cash_returned, cash_still_held=x.held, cash_still_held_minor=(x.held*100)::bigint,
+    settlement_amount=${-owed}, settlement_amount_minor=${Math.round(-owed * 100)}, metadata=p.metadata || '{"cashAppliedToShare":0}'
+    from (select id, payout_net - settlement_paid + ${owed} as held from ledger.driver_financial_periods where ${where}) x where p.id=x.id`);
+}
 export const today = new Date(Date.now() - 5 * 36e5).toISOString().slice(0, 10);
 
 let serverEnv = "";

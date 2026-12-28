@@ -25,6 +25,7 @@ import {
   slotCmd,
   supabaseCli,
 } from './lib/testcopyLocal.mjs';
+import { calculateWeeks } from './lib/testcopyCalculator.mjs';
 import { keepJobsLocal } from './lib/testcopyJobs.mjs';
 import { guardSlot } from './lib/testcopySlots.mjs';
 import { runTestcopyChecks } from './testcopy-check.mjs';
@@ -54,6 +55,13 @@ const { file, data } = ensureLogins();
 const found = applyLogins(data);
 if (found < TESTCOPY_ACCOUNTS.length) {
   console.error(`Only ${found} of ${TESTCOPY_ACCOUNTS.length} test accounts exist after the reset; check supabase/seeds/testcopy_fleet_company.sql.`);
+  process.exit(1);
+}
+console.error('Calculating the fake weeks…');
+try {
+  calculateWeeks(root, status);
+} catch (err) {
+  console.error(`The fake data loaded, but its weeks were not calculated. ${err instanceof Error ? err.message : String(err)}`);
   process.exit(1);
 }
 let checks;

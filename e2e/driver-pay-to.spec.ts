@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { isPhone } from "./fleetBfCheckHelpers";
-import { D, ORG, WEEK, balance, button, caller, dialog, look, putBack, q, signIn, sql } from "./driverPayCheckHelpers";
+import { D, ORG, WEEK, balance, button, caller, dialog, look, mustOwe, putBack, q, signIn, sql } from "./driverPayCheckHelpers";
 import { chooseLane, openSettlements } from "./fleetSettlementsCheckHelpers";
 import { openWeek } from "./fleetWeekReconCheckHelpers";
 
@@ -24,6 +24,7 @@ const ready = (on: boolean) => sql(`update ledger.driver_financial_periods set s
 test.beforeEach(() => ready(true));
 test.beforeAll(async () => {
   call = caller(await signIn("fleetOwner", "testfleet-owner@local.test"));
+  mustOwe(me.id, -5200);
   owed = balance(me.id);
   expect(owed).toBeGreaterThan(100);
 });

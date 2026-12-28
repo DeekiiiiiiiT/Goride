@@ -77,7 +77,7 @@ export async function signInAs(who: "dominionOwner" | "dominionAnalyst", baseURL
     if (await code.isVisible().catch(() => false)) {
       // The app may still finish by itself while this types: then the button is gone, and the wait below decides.
       await page.getByPlaceholder("6-digit code").fill(totp(secret), { timeout: 5_000 }).catch(() => {});
-      await page.getByRole("button", { name: "Unlock" }).first().click({ timeout: 5_000 }).catch(() => {});
+      await page.getByRole("button", { name: /^(Unlock|Continue)$/ }).first().click({ timeout: 5_000 }).catch(() => {});
     }
   }
   try {

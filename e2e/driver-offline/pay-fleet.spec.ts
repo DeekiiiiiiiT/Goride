@@ -5,7 +5,9 @@
  */
 import { mkdirSync } from 'node:fs';
 import type { Page } from '@playwright/test';
-import { ORG, WEEK, balance, caller, jd, notice, noticeStatus, putBack, q, receiptLink, signIn, sql, today } from '../driverPayCheckHelpers';
+import { ORG, WEEK, balance, caller, jd, monday, mustOwe, notice, noticeStatus, putBack, q, receiptLink, signIn, sql, today } from '../driverPayCheckHelpers';
+import { shortWeek } from '../../apps/driver/src/components/fleet/settlement/payWords';
+import { weekRange } from '../../apps/driver/src/components/cockpit/weekRange';
 import { TC } from './support/accounts';
 import { expect, test } from './support/fixtures';
 import { closeAlerts, menu, openAlerts } from './support/phone';
@@ -48,10 +50,16 @@ async function openSettlement(page: Page) {
   await expect(page.getByTestId('fleet-settlement')).toBeVisible();
 }
 const sheet = (page: Page, name: string) => page.getByRole('dialog', { name });
-const card = (page: Page) => page.getByTestId('fleet-settlement').getByRole('region', { name: /Mon 14 – Sun 20 Dec/ });
+/** A week's card, by its Monday. */
+const weekCard = (page: Page, start: string) => {
+  const from = new Date(`${start}T12:00:00`);
+  return page.getByTestId('fleet-settlement').getByRole('region', { name: weekRange(from, new Date(from.getTime() + 6 * 864e5)) });
+};
+const card = (page: Page) => weekCard(page, WEEK);
 
 test.beforeAll(async () => {
   owner = caller(await signIn('fleetOwner', 'testfleet-owner@local.test'));
+  mustOwe(TC.driverId, 1433.5);
   owed = -balance(TC.driverId);
   expect(owed).toBeGreaterThan(100);
   account = (await owner('POST', '/fleet-ops/bank-cards/accounts', { kind: 'bank', bankName: 'Sagicor Bank', nickname: `Driver app ${Date.now() % 10000}`, last4: '4821' })).j.id;
@@ -282,7 +290,7 @@ const twoWeeks = (page: Page) =>
     const res = await r.fetch();
     const j = await res.json();
     const info = j.info ?? j;
-    info.weeks = [...info.weeks, { week: '2026-12-07', owed: 1200 }];
+    info.weeks = [...info.weeks, { week: monday(2), owed: 1200 }];
     await r.fulfill({ response: res, json: j });
   });
 const bubble = (page: Page) => page.getByTestId('pay-bubble');
@@ -291,7 +299,7 @@ for (const theme of ['light', 'dark'] as const) {
   test(`Home bubble ${theme}: shows what is owed, opens the account, goes once sent`, async ({ driver }) => {
     await driver.evaluate((t) => document.documentElement.classList.toggle('dark', t === 'dark'), theme);
     await expect(bubble(driver)).toContainText(jd(owed));
-    await expect(bubble(driver)).toContainText('14 – 20 Dec');
+    await expect(bubble(driver)).toContainText(shortWeek(WEEK));
     await shot(driver, `home-bubble-${theme}`);
     // Scrolled to the end, nothing is left under it.
     const covered = await driver.evaluate(() => {
@@ -347,7 +355,7 @@ test('two weeks owed: each week has its own Pay, the bubble pays both', async ({
   await driver.getByRole('button', { name: 'Back' }).click();
   await expect(driver.getByTestId('pay-card')).toHaveCount(2);
   await expect(card(driver).getByTestId('pay-card')).toHaveText(`Pay ${jd(owed)}`);
-  const older = driver.getByTestId('fleet-settlement').getByRole('region', { name: /Mon 7 – Sun 13 Dec/ });
+  const older = weekCard(driver, monday(2));
   await expect(older.getByTestId('pay-card')).toHaveText(`Pay ${jd(1200)}`);
   await shot(driver, 'd1-two-weeks');
   await older.getByTestId('pay-card').click();
@@ -358,6 +366,6 @@ test('amounts could not be read: Pay is only on finished weeks that owe', async 
   await driver.route('**/driver-pay-info', (r) => r.fulfill({ status: 400, headers: { 'access-control-allow-origin': '*' }, json: { error: 'x' } }));
   await openSettlement(driver);
   await expect(card(driver).getByTestId('pay-card')).toHaveText('Pay your fleet', { timeout: 30_000 });
-  await expect(driver.getByTestId('fleet-settlement').getByRole('region', { name: /Mon 21 – Sun 27 Dec/ }).getByTestId('pay-card'), 'still running').toHaveCount(0);
+  await expect(weekCard(driver, monday(0)).getByTestId('pay-card'), 'still running').toHaveCount(0);
   await expect(driver.getByTestId('pay-card'), 'not on the closed week that still shows an amount').toHaveCount(1);
 });
