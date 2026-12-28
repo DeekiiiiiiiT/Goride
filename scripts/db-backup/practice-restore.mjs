@@ -63,6 +63,8 @@ if (what === 'fetch') {
       const opened = docker(['run', '--rm', '-i', '--network', 'none', '-v', `${dir}:/w`, JOB_IMAGE, 'sh', '-c',
         `cat > /dev/shm/k; for f in ${FILES.join(' ')}; do age -d -i /dev/shm/k -o /w/$f /w/$f.age || exit 1; done`], { input: `${key}\n`, allowFail: true });
       if (opened.status === 0) break;
+      // 1 is a key that doesn't fit. Anything else is Docker's trouble, not the key's.
+      if (opened.status !== 1 || /docker/i.test(opened.stderr)) throw new Error(`Your key was not tried, because Docker did not answer. Is Docker Desktop open? ${opened.stderr.trim().slice(0, 300)}`);
       console.log('That key did not open the copy. Check you copied all of it, then try again.');
     }
     console.log('Your key opened the real copy. Now restoring it. This can take a few minutes; leave this open.');
@@ -88,7 +90,9 @@ if (what === 'fetch') {
   }
   console.log('restore errors:', read('errors.json').join('\n  ') || 'none');
 } else if (what === 'clean') {
-  docker(['rm', '-f', '-v', NAME], { allowFail: true });
   rmSync(dir, { recursive: true, force: true });
+  docker(['rm', '-f', '-v', NAME], { allowFail: true });
+  // Stops here if Docker can't answer, so it never claims a copy is gone when it isn't.
+  if (docker(['ps', '-aq', '--filter', `name=${NAME}`]).stdout.trim()) throw new Error('the restored database is still on this PC: run clean again');
   console.log('Removed the database and all files.');
 } else throw new Error('say what to do: fetch, open, compare or clean');
