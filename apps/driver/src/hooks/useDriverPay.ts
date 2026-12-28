@@ -49,4 +49,20 @@ export const waitingFor = (info: DriverPayInfo | null, week: string): DriverPayN
 export function payableWeeks(info: DriverPayInfo | null, only?: string[]) {
   return (info?.weeks ?? []).filter((w) => w.owed > 0 && !waitingFor(info, w.week) && (!only || only.includes(w.week)));
 }
+/** Weeks that will likely owe, but the fleet is still reconciling: shown as Pending, never with an amount. */
+export function pendingToPay(info: DriverPayInfo | null, only?: string[]) {
+  return (info?.pendingWeeks ?? []).filter((w) => w.toPay && !waitingFor(info, w.week) && (!only || only.includes(w.week)));
+}
 export const totalOf = (weeks: Array<{ owed: number }>) => Math.round(weeks.reduce((t, w) => t + w.owed, 0) * 100) / 100;
+
+/** What to send for these weeks: what they owe, less the money the fleet already keeps for them. */
+export function toSend(info: DriverPayInfo | null, weeks: Array<{ owed: number }>) {
+  const owed = totalOf(weeks);
+  const kept = Math.min(owed, Math.max(0, info?.keptFree ?? 0));
+  return { owed, kept, due: Math.round((owed - kept) * 100) / 100 };
+}
+
+/** How far what arrived is from what they said: minus = less came. 0 when it is the same or not known. */
+export function arrivedGap(n: Pick<DriverPayNotice, 'status' | 'amount' | 'arrived'>): number {
+  return n.status === 'received' && n.amount != null && n.arrived != null ? Math.round((n.arrived - n.amount) * 100) / 100 : 0;
+}

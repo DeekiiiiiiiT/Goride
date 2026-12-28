@@ -23,11 +23,14 @@ try {
     insert into fleet.statement_lines (id, organization_id, account_id, upload_id, posted_on, description, display_text, amount, fingerprint, kind, status) values
       ${line(lineIn, acct, plusDays(day, 12), 4200.17)}, ${line(lineFar, acct, plusDays(day, -46), 4200.17)}, ${line(lineOut, acct, plusDays(day, 1), -12600.23)}, ${line(lineCard, card, day, 4200.17)};`);
 
-  check('statements up to day 9: not listed', mine(await list()).length === 0);
+  {
+    const early = mine(await list());
+    check('statements up to day 9: the driver\'s payment is "not yet", the payout waits', early.length === 1 && early[0].id === collectId && early[0].stage === 'yet', early);
+  }
   localSql(`update fleet.statement_uploads set period_to = ${q(plusDays(day, 10))} where id = ${q(upload)}`);
   const r = await list();
   const c = mine(r).find((x) => x.id === collectId), p = mine(r).find((x) => x.id === payId);
-  check('statements up to day 10: both listed, in dollars', near(c?.amount, 4200.17) && near(p?.amount, 12600.23) && c.kind === 'collect' && p.kind === 'payout' && c.days === 40 && c.driverName === 'Andre Campbell' && c.weeks[0] === '2026-10-26', r.j);
+  check('statements up to day 10: both listed, in dollars', near(c?.amount, 4200.17) && near(p?.amount, 12600.23) && c.kind === 'collect' && p.kind === 'payout' && c.days === 40 && c.driverName === 'Andre Campbell' && c.weeks[0] === '2026-10-26' && c.stage === 'missing' && p.stage === 'missing', r.j);
   check('no cents field and no company in the answer', !('amountMinor' in (c || {})) && !r.text.includes(ORG), c);
 
   const f = await find(4200.17);

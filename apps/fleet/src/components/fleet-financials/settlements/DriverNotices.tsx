@@ -12,12 +12,13 @@ import { usePermissions } from '../../../hooks/usePermissions';
 import { invalidateSettlementQueries } from '../../../hooks/useSettlementCommands';
 import { settlementKeys } from '../../../hooks/useSettlementQueue';
 import { SettlementCommandApiError } from '../../../services/settlementCommandsApi';
-import { driverNoticesApi, noticeSplit, setNoticeAsker, type DriverNotice, type NoticeAnswer, type NoticeReply } from '../../../services/driverNotices';
+import type { EarlierPayment } from '../../../services/bankCardsService';
+import { amountDiffers, driverNoticesApi, noticeSplit, setNoticeAsker, type DriverNotice, type NoticeAnswer, type NoticeReply } from '../../../services/driverNotices';
 import { cn } from '../../ui/utils';
 import { useIsMobile } from '../../ui/use-mobile';
 import { dayLabel } from '../../business-finance/simple/bfUi';
 import { BcStep, InfoPanel, bc, rowBtn } from '../../business-finance/bank-cards/bcLook';
-import { KeptRow, weekWords } from '../../business-finance/bank-cards/driverMoney';
+import { GapChip, KeptRow, choiceKey, weekWords } from '../../business-finance/bank-cards/driverMoney';
 import { BusyLabel, DriverAvatar, FailStrip, SettlePopup, btn, headingFont, helpCls, inputCls, jd, labelCls } from './settlementsLook';
 
 export const driverNoticesKey = [...settlementKeys.all, 'notices'] as const;
@@ -47,13 +48,17 @@ const REASONS = ["It's not in the bank yet", 'The amount is different', 'The rec
 
 /* ───────────────────────────── F12: check payment ───────────────────────────── */
 
-function CheckPayment({ start, onClose, onAnswered }: { start: DriverNotice; onClose: () => void; onAnswered: (received: boolean) => void }) {
+/** `came` = the amount the person already typed, when it is not what the driver said. */
+function CheckPayment({ start, came, onClose, onAnswered }: { start: DriverNotice; came?: number; onClose: () => void; onAnswered: (received: boolean) => void }) {
   const qc = useQueryClient();
   const phone = useIsMobile();
   const [notice, setNotice] = useState(start);
   const [answer, setAnswer] = useState<NoticeAnswer | null>(null);
   const [step, setStep] = useState<'look' | 'reason'>('look');
-  const [text, setText] = useState('');
+  const other = came != null && start.amount != null && amountDiffers(start, came);
+  const [text, setText] = useState(other ? came.toFixed(2) : '');
+  /** The bank shows another amount than the driver said. */
+  const [typing, setTyping] = useState(other || start.amount == null);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
@@ -61,7 +66,8 @@ function CheckPayment({ start, onClose, onAnswered }: { start: DriverNotice; onC
   const known = qc.getQueryData<{ into: { nickname: string; last4: string | null } | null }>(driverNoticesKey)?.into;
   const into = useQuery({ queryKey: driverNoticesKey, queryFn: () => driverNoticesApi.list(), staleTime: 30_000 }).data?.into ?? known;
 
-  const amount = notice.amount ?? typedAmount(text);
+  const amount = typing || notice.amount == null ? typedAmount(text) : notice.amount;
+  const gap = notice.amount != null && amount > 0 ? Math.round((amount - notice.amount) * 100) / 100 : 0;
   const split = noticeSplit(notice, amount);
   const weeks = notice.weeks.map((w) => w.week);
   const owesNow = notice.owes.filter((w) => weeks.includes(w.week)).reduce((t, w) => t + w.owed, 0);
@@ -154,16 +160,28 @@ function CheckPayment({ start, onClose, onAnswered }: { start: DriverNotice; onC
       {notice.reversedBecause ? <InfoPanel tone="amber">This was marked received, then taken back: “{notice.reversedBecause}”</InfoPanel> : null}
       <div className={cn('grid gap-6', notice.receiptUrl && 'md:grid-cols-[1fr_220px]')}>
         <div>
-          {notice.amount == null ? (
+          {typing || notice.amount == null ? (
             <div>
-              <label htmlFor="notice-amount" className={labelCls}>Type the amount on the receipt</label>
+              <label htmlFor="notice-amount" className={labelCls}>{notice.amount == null ? 'Type the amount on the receipt' : 'How much came?'}</label>
               <div className="relative">
                 <span aria-hidden className={cn('pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[17px]', bc.muted)}>J$</span>
                 <input id="notice-amount" inputMode="decimal" autoComplete="off" placeholder="0.00" value={text} disabled={busy} onChange={(e) => setText(e.target.value)} className={cn(inputCls, '!pl-12 !text-[20px] font-bold tabular-nums')} />
               </div>
+              {notice.amount != null ? (
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                  <span className={cn('flex flex-wrap items-center gap-2', bc.small, bc.muted)}>
+                    They said {jd(notice.amount)}
+                    {gap ? <GapChip gap={gap} /> : null}
+                  </span>
+                  <button type="button" className={rowBtn.secondary} disabled={busy} onClick={() => setTyping(false)}>It was {jd(notice.amount)}</button>
+                </div>
+              ) : null}
             </div>
           ) : (
+            <div className="flex flex-wrap items-center justify-between gap-3">
             <p className={cn('text-[34px] font-extrabold leading-10 tracking-[-0.02em] tabular-nums', bc.ink)} style={headingFont} data-testid="notice-amount">{jd(notice.amount)}</p>
+              <button type="button" className={rowBtn.secondary} disabled={busy} onClick={() => setTyping(true)}>A different amount came</button>
+            </div>
           )}
           <dl className={cn('mt-4 divide-y divide-[#e3e7f5] dark:divide-slate-700', phone ? cn(bc.panel, 'px-4') : 'border-y border-[#e3e7f5] dark:border-slate-700')}>
             {row(weeks.length === 1 ? 'Week' : 'Weeks', weeks.map((w) => <span key={w} className="block whitespace-nowrap">{weekWords(w)}</span>))}
@@ -175,6 +193,7 @@ function CheckPayment({ start, onClose, onAnswered }: { start: DriverNotice; onC
               </>,
               'notice-owes',
             )}
+            {notice.keptUsed ? row('Kept money used', jd(notice.keptUsed), 'notice-kept-used') : null}
             {notice.code ? row('Reference', notice.code) : null}
             {into ? row('Into', `${into.nickname}${into.last4 ? ` ••${into.last4}` : ''}`) : null}
           </dl>
@@ -272,7 +291,7 @@ export function openCheckPayment(notice: DriverNotice) {
   window.dispatchEvent(new CustomEvent(OPEN, { detail: notice }));
 }
 
-type Question = { notices: DriverNotice[]; amount?: number; pick?: boolean; reply: (r: NoticeReply) => void };
+type Question = { earlier?: EarlierPayment[]; notices: DriverNotice[]; amount?: number; pick?: boolean; reply: (r: NoticeReply) => void };
 
 export function NoticeHost() {
   const qc = useQueryClient();
@@ -323,6 +342,7 @@ export function NoticeHost() {
     }
   };
 
+  const earlier = question?.earlier ?? [];
   const several = new Set(question?.notices.map((n) => n.driverId)).size > 1;
   return (
     <>
@@ -332,15 +352,27 @@ export function NoticeHost() {
           onOpenChange={(o) => {
             if (!o && !busy && !check) answer({ kind: 'cancel' });
           }}
-          title={several ? 'These drivers say they already sent money' : `${question.notices[0].driverName} says they already sent money`}
+          title={earlier.length ? `${earlier[0].driverName} has a payment not seen in the bank` : several ? 'These drivers say they already sent money' : `${question.notices[0].driverName} says they already sent money`}
           description="Is this that money?"
           footer={
             <button type="button" className={cn(btn.secondary, 'max-md:w-full')} disabled={busy} onClick={() => answer({ kind: 'other' })}>
-              {question.notices.length > 1 ? 'None of these: other money' : 'This is other money'}
+              {question.notices.length + earlier.length > 1 ? 'None of these: other money' : 'This is other money'}
             </button>
           }
         >
           <ul className="space-y-3" data-testid="notice-ask">
+            {earlier.map((p) => (
+              <li key={choiceKey(p)} className={cn(bc.panel, 'space-y-3 p-4')}>
+                <div>
+                  <p className={cn('text-[22px] font-bold tabular-nums', bc.ink)} style={headingFont}>{jd(p.said)}</p>
+                  <p className={cn('mb-2', bc.small, bc.muted)}>Logged {dayLabel(p.paidOn)}</p>
+                  <GapChip gap={p.gap} />
+                </div>
+                <button type="button" className={cn(btn.primary, 'w-full')} disabled={busy} onClick={() => answer({ kind: 'earlier', payment: p })}>
+                  Yes, same money
+                </button>
+              </li>
+            ))}
             {question.notices.map((n) => (
               <li key={n.id} className={cn(bc.panel, 'space-y-3 p-4')}>
                 <div>
@@ -360,6 +392,7 @@ export function NoticeHost() {
         <CheckPayment
           key={check.id}
           start={check}
+          came={question?.amount}
           onClose={() => setCheck(null)}
           onAnswered={(received) => {
             // "Not received" answers the driver, but the payment being logged is still to be decided.

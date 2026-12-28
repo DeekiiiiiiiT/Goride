@@ -97,7 +97,7 @@ function Steps({ pin, kit, kitFailed, country, open, back, f, fresh, say, onDele
       {error ? <p className="pm-error" role="alert">{error}</p> : null}
       <div className="pr-pin">
         {step === 1 ? <section className="pm-panel pm-block" aria-label={STEPS[0]}>
-          <PinMap height={380} radius={pin.accuracy ?? undefined} pins={pin.at ? [{ ...pin.at, icon: STAND.icon }] : []} onPick={(lat, lng) => { gps.stop(); set({ at: { lat, lng }, accuracy: null, different: [], into: undefined }); }}
+          <PinMap street height={380} radius={pin.accuracy ?? undefined} pins={pin.at ? [{ ...pin.at, icon: STAND.icon }] : []} onPick={(lat, lng) => { gps.stop(); set({ at: { lat, lng }, accuracy: null, different: [], into: undefined }); }}
             label={gps.on ? "Finding you…" : !pin.at ? "Tap the map where the taxis wait" : pin.accuracy ? `Good to ${Math.round(pin.accuracy)} m` : "Pin placed by hand"} />
           <Btn icon={gps.on ? <LoaderCircle size={18} className="pm-turn" aria-hidden="true" /> : <LocateFixed size={18} aria-hidden="true" />} onClick={gps.start}>I'm at the stand</Btn>
           {gps.error ? <p className="pm-warn" role="alert"><span>{gps.error}</span></p> : pin.accuracy && pin.accuracy > 25 && !gps.on ? <p className="pm-warn" role="status"><span>Your location is weak here. Move the pin if it's off</span></p> : null}

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { isPhone } from "./fleetBfCheckHelpers";
 import { openWeek } from "./fleetWeekReconCheckHelpers";
-import { D, ORG, WEEK, balance, button, caller, dialog, jd, look, mustOwe, notice, noticeStatus, putBack, q, signIn, sql } from "./driverPayCheckHelpers";
+import { D, ORG, WEEK, balance, button, caller, dialog, jd, look, notice, noticeStatus, onlyThatWeek, putBack, q, signIn, sql } from "./driverPayCheckHelpers";
 
 /** Week step 7 with a driver's message waiting (F11, F11a). One size at a time: money saved in the same week closes an open form. Run: pnpm check:driver-pay-account */
 const PEOPLE: Record<string, { id: string; name: string }> = {
@@ -11,15 +11,17 @@ const PEOPLE: Record<string, { id: string; name: string }> = {
 };
 const me = () => PEOPLE[test.info().project.name];
 let owed = 0;
+let undoWeeks = "";
 let call: ReturnType<typeof caller>;
 const started = new Date().toISOString();
 
 test.beforeAll(async () => {
-  mustOwe(me().id, 2150.5);
+  undoWeeks = onlyThatWeek([me().id]);
   owed = -balance(me().id);
   expect(owed).toBeGreaterThan(130);
   call = caller(await signIn("fleetOwner", "testfleet-owner@local.test"));
 });
+test.afterAll(() => { if (undoWeeks) sql(undoWeeks); });
 test.afterEach(async () => {
   await putBack(call, [me().id], started);
   expect(balance(me().id), "the week is back as it was").toBeCloseTo(-owed, 2);

@@ -7,14 +7,7 @@ import { TESTCOPY_API, TESTCOPY_DB_CONTAINER, TESTCOPY_LOGINS } from "./testcopy
 
 /** Real calls and data for docs/plans/driver-bank-payments.md slice 2, on the TEST COPY only. */
 export const ORG = "a7e50000-0000-4000-8000-000000000001";
-/** The Monday `weeks` before this one, in Jamaica. */
-export const monday = (weeks: number) => {
-  const d = new Date(Date.now() - 5 * 36e5);
-  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7) - 7 * weeks);
-  return d.toISOString().slice(0, 10);
-};
-/** The last finished week: the test copy keeps it open and closes the ones before it. */
-export const WEEK = monday(1);
+export const WEEK = "2026-12-14";
 export const D = (n: string) => `a7e50001-0000-4000-8000-000000000${n}`;
 export const q = (v: string) => `'${v.replace(/'/g, "''")}'`;
 export const sql = (query: string) =>
@@ -24,20 +17,27 @@ export const sql = (query: string) =>
 export const jd = (n: number) => `J$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 export const balance = (driver: string) =>
   Number(sql(`select settlement_amount from ledger.driver_financial_periods where organization_id=${q(ORG)} and driver_id=${q(driver)} and period_anchor=${q(WEEK)}`));
+/** The week in Week Reconciliation as the calculator saves it: every step before Settlement preview done, or not. */
+export const reconciled = (week: string, done: boolean) =>
+  sql(`insert into recon.week_runs (organization_id, service_line, week_key, state, main_line, desk_snapshot)
+    values (${q(ORG)}, 'rideshare', ${q(week)}, 'collecting', 'rideshare', ${q(JSON.stringify({ evaluation: { steps: [{ id: "fuel", status: done ? "complete" : "in_progress" }, { id: "trips_earnings", status: done ? "complete" : "locked" }] } }))}::jsonb)
+    on conflict (organization_id, service_line, week_key) do update set desk_snapshot = excluded.desk_snapshot`);
 /**
- * Makes a driver owe `owed` for WEEK (below 0 = the company owes them). The fake trips differ from week to week, so who
- * owes whom does too. A week that already fits (same side, over 130) stays as it is.
+ * Opens WEEK, and makes the week after it owe, for these drivers: fresh fake data closes WEEK once its next Monday
+ * has passed. Returns the SQL that puts both weeks back exactly as they were.
  */
-export function mustOwe(driver: string, owed: number) {
-  const where = `organization_id=${q(ORG)} and driver_id=${q(driver)} and period_anchor=${q(WEEK)}`;
-  if (sql(`select status from ledger.driver_financial_periods where ${where}`) !== "open") {
-    throw new Error(`The test copy has no open week ${WEEK} for this driver. Rebuild it: pnpm testcopy:reset`);
-  }
-  const now = -balance(driver);
-  if (Math.sign(now) === Math.sign(owed) && Math.abs(now) > 130) return;
-  sql(`update ledger.driver_financial_periods p set cash_collected=x.held + p.cash_returned, cash_still_held=x.held, cash_still_held_minor=(x.held*100)::bigint,
-    settlement_amount=${-owed}, settlement_amount_minor=${Math.round(-owed * 100)}, metadata=p.metadata || '{"cashAppliedToShare":0}'
-    from (select id, payout_net - settlement_paid + ${owed} as held from ledger.driver_financial_periods where ${where}) x where p.id=x.id`);
+export function openWeeks(drivers: string[], next: string): string {
+  const where = `organization_id=${q(ORG)} and driver_id in (${drivers.map(q).join(",")}) and period_anchor in (${q(WEEK)}, ${q(next)})`;
+  const undo = sql(`select string_agg(format('update ledger.driver_financial_periods set status=%L, closed_at=%L, settlement_amount=%L where id=%L', status, closed_at, settlement_amount, id), '; ') from ledger.driver_financial_periods where ${where}`);
+  sql(`update ledger.driver_financial_periods set status='open', closed_at=null, settlement_amount = case when period_anchor=${q(next)} then -294 else settlement_amount end where ${where}`);
+  return undo;
+}
+/** Only 14 – 20 Dec is open for these drivers, however old the fake data is. Returns the SQL that puts their weeks back. */
+export function onlyThatWeek(drivers: string[]): string {
+  const where = `organization_id=${q(ORG)} and driver_id in (${drivers.map(q).join(",")}) and period_anchor >= ${q(WEEK)}`;
+  const undo = sql(`select string_agg(format('update ledger.driver_financial_periods set status=%L, closed_at=%L where id=%L', status, closed_at, id), '; ') from ledger.driver_financial_periods where ${where}`);
+  sql(`update ledger.driver_financial_periods set status = case when period_anchor=${q(WEEK)} then 'open' else 'closed' end, closed_at = case when period_anchor=${q(WEEK)} then null else now() end where ${where}`);
+  return undo;
 }
 export const today = new Date(Date.now() - 5 * 36e5).toISOString().slice(0, 10);
 

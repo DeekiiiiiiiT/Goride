@@ -6,6 +6,7 @@ import {
   DRIVER_LOOK_AHEAD,
   DRIVER_LOOK_BACK,
   matchDriverMoney,
+  otherAmountPayments,
   shortDay,
   splitForNotice,
   type DriverChoice,
@@ -95,7 +96,7 @@ export async function applyAuto(organizationId: string, lineId: string, result: 
 const idsIn = (s: Suggestion | null | undefined): string[] =>
   s?.type === "driver"
     ? [s.choice, ...s.others].flatMap((x) =>
-      x.kind === "payout" ? [x.movementId] : x.kind === "logged" ? [...x.movementIds, ...(x.paymentId ? [x.paymentId] : [])] : x.kind === "notice" ? [x.noticeId] : []
+      x.kind === "payout" ? [x.movementId] : x.kind === "logged" || x.kind === "differs" ? [...x.movementIds, ...(x.paymentId ? [x.paymentId] : [])] : x.kind === "notice" ? [x.noticeId] : []
     )
     : [];
 
@@ -190,7 +191,7 @@ export async function driverOptions(organizationId: string, row: Row) {
     const kept = (pool.kept || [])
       .filter((k) => k.keptMinor >= amountMinor)
       .map((k) => ({ paymentId: k.id, driverName: nameOf(k.driverId), kept: fromMinor(k.keptMinor), paidOn: k.paidOn }));
-    return { direction: "out" as const, amount: Math.abs(line.amount), payouts, kept };
+    return { direction: "out" as const, amount: Math.abs(line.amount), payouts, kept, sentBack: await couldBeSentBack(organizationId, pool, day, amountMinor, nameOf) };
   }
 
   // Cash of the same amount is listed too: a driver may pay cash in at the bank counter (rule 16).
@@ -225,6 +226,8 @@ export async function driverOptions(organizationId: string, row: Row) {
       ...(fit?.choices || []).filter((x) => x.kind === "notice"),
       ...otherAmountNotices(pool, amountMinor, nameOf, byDriver, canonical, new Set((fit?.choices || []).map((x) => (x.kind === "notice" ? x.noticeId : "")))),
     ],
+    /** Bank payments of another amount, still not seen in the bank: asked about once the driver is picked. */
+    unseen: unseenPayments(pool, amountMinor),
     logged: [...(fit?.choices || []).filter((x) => x.kind === "logged"), ...cash],
     suggestedDriverId: best?.driverId ?? null,
     drivers: pool.drivers
@@ -237,7 +240,36 @@ export async function driverOptions(organizationId: string, row: Row) {
   };
 }
 
-/** "I sent another amount": only the receipt says how much, so each one is offered on any money in. */
+/** Each driver's logged bank payments that no line shows yet, with another amount than this line. */
+function unseenPayments(pool: DriverPool, amountMinor: number, only?: Set<string>) {
+  return pool.drivers.filter((d) => !only || only.has(d.id) || (d.otherId && only.has(d.otherId))).flatMap((d) => {
+    const mine = (x: { driverId: string }) => x.driverId === d.id || x.driverId === d.otherId;
+    return otherAmountPayments(amountMinor, d.id, d.name || "Driver", pool.collects.filter((x) => x.byBank && mine(x)), pool.transfers.filter(mine));
+  });
+}
+
+/** Payments of this amount that came in shortly before money of the same amount went out: the bank may have sent one back. */
+async function couldBeSentBack(organizationId: string, pool: DriverPool, day: string, amountMinor: number, nameOf: (id: string) => string) {
+  const { data, error } = await getServiceClient()
+    .from("fleet_driver_payments")
+    .select("id, driver_id, paid_on")
+    .eq("organization_id", organizationId)
+    .eq("status", "posted")
+    .eq("amount_minor", amountMinor)
+    .gte("paid_on", addDays(day, -DRIVER_LOOK_BACK))
+    .lte("paid_on", addDays(day, 3))
+    .order("paid_on", { ascending: false })
+    .limit(20);
+  if (error) throw new Error(error.message);
+  return [
+    ...((data || []) as Row[]).map((p) => ({ paymentId: String(p.id), movementIds: [] as string[], driverName: nameOf(String(p.driver_id)), paidOn: String(p.paid_on) })),
+    ...pool.collects
+      .filter((x) => x.byBank && x.amountMinor === amountMinor && x.paidOn <= addDays(day, 3))
+      .map((x) => ({ paymentId: null, movementIds: [x.id], driverName: nameOf(x.driverId), paidOn: x.paidOn })),
+  ];
+}
+
+/** Messages with another amount than the line, or none (it is on the receipt): each one is offered on any money in. */
 function otherAmountNotices(
   pool: DriverPool,
   amountMinor: number,
@@ -247,8 +279,8 @@ function otherAmountNotices(
   listed: Set<string>,
 ): DriverChoice[] {
   return (pool.notices || [])
-    .filter((n) => n.amountMinor === null && !listed.has(n.id))
-    .slice(0, 20)
+    .filter((n) => n.amountMinor !== amountMinor && !listed.has(n.id))
+    .slice(0, 50)
     .map((n) => {
       const driverId = canonical.get(n.driverId) || n.driverId;
       const split = splitForNotice(amountMinor, n.weeks.map((w) => w.week), (owes.get(driverId) || []).map((w) => ({ week: w.week, owedMinor: toMinor(w.owed) })));
@@ -260,7 +292,8 @@ function otherAmountNotices(
         sentOn: n.sentOn,
         weeks: split.weeks.map((w) => ({ week: w.week, amount: fromMinor(w.amountMinor), owed: fromMinor(w.owedMinor) })),
         kept: fromMinor(split.keptMinor),
-        reasons: [`Driver said they sent another amount on ${shortDay(n.sentOn)}`],
+        ...(n.amountMinor === null ? {} : { said: fromMinor(n.amountMinor), gap: fromMinor(amountMinor - n.amountMinor) }),
+        reasons: [`Driver said they sent ${n.amountMinor === null ? "another amount" : `J$${fromMinor(n.amountMinor).toLocaleString("en-US")}`} on ${shortDay(n.sentOn)}`],
       };
     });
 }
@@ -287,8 +320,10 @@ export async function logFromLine(
     kept: number;
     /** The driver's message this money is. */
     noticeId?: string;
-    /** The driver's messages this money is not. */
+    /** The driver's messages and logged payments this money is not. */
     otherMoney?: string[];
+    /** The person saw that the driver said another amount. */
+    acceptAmount?: boolean;
   },
 ): Promise<{ paymentId: string; caughtUp: boolean }> {
   const line = asLine(row);
@@ -299,8 +334,20 @@ export async function logFromLine(
   }
   if (!input.noticeId) await assertNoticesAnswered(ctx.organizationId, [input.driverId], input.otherMoney);
   const pool = await loadDriverPool(ctx.organizationId, line.postedOn, line.postedOn);
+  // The same money may already be logged with another amount: logging it again would count it twice.
+  const sameAsSaid = input.noticeId && (pool.notices || []).some((n) => n.id === input.noticeId && n.amountMinor === toMinor(line.amount));
+  if (!sameAsSaid) {
+    const not = new Set(input.otherMoney || []);
+    const earlier = unseenPayments(pool, -1, new Set([input.driverId]))
+      .filter((x) => !(x.paymentId ? not.has(x.paymentId) : x.movementIds.every((id) => not.has(id))))
+      .map((x) => ({ ...x, gap: fromMinor(toMinor(line.amount) - toMinor(x.said)) }));
+    if (earlier.length) {
+      throw new SettlementCommandError("EARLIER_PAYMENT", "A payment from this driver is already logged and not seen in the bank yet. Is this that money?", 409, { earlier });
+    }
+  }
   return postTransfer(ctx, {
     noticeId: input.noticeId,
+    acceptAmount: input.acceptAmount,
     driverId: periodDriverId(pool, input.driverId, input.weeks.map((w) => w.week)),
     amountMinor: toMinor(line.amount),
     keptMinor: toMinor(input.kept),
@@ -319,6 +366,10 @@ export type DriverLinkInfo = {
   weeks: Array<{ week: string; amount: number }>;
   kept: number;
   givenBack: number;
+  /** The bank showed another amount than was logged or said. */
+  said?: number;
+  gap?: number;
+  sentBack?: boolean;
 };
 
 /** Label and weeks for lines linked to driver money. */
@@ -328,7 +379,7 @@ export async function driverLinkInfo(
 ): Promise<Map<string, { label: string; driver: DriverLinkInfo }>> {
   const out = new Map<string, { label: string; driver: DriverLinkInfo }>();
   const of = (types: string[]) => rows.filter((r) => types.includes(String(r.link_type)) && r.link_id);
-  const transferRows = of(["driver_transfer", "driver_return"]);
+  const transferRows = of(["driver_transfer", "driver_return", "driver_sent_back"]);
   const payoutRows = of(["driver_payout"]);
   if (!transferRows.length && !payoutRows.length) return out;
   const sb = getServiceClient();
@@ -353,13 +404,18 @@ export async function driverLinkInfo(
     if (!t) continue;
     const name = names.get(t.driverId) || "Driver";
     const back = r.link_type === "driver_return";
+    const bounced = r.link_type === "driver_sent_back";
+    const gap = r.link_type === "driver_transfer" && r.difference_label === "correction" ? Number(r.difference_amount) || 0 : 0;
     out.set(String(r.id), {
-      label: back ? `Kept money given back · ${name}` : `Driver payment · ${name}${weeksText(t.weeks)}`,
+      label: back ? `Kept money given back · ${name}` : bounced ? `Sent back by the bank · ${name}`
+        : `Driver payment · ${name}${t.sentBack ? " · sent back by the bank" : weeksText(t.weeks)}`,
       driver: {
         driverId: t.driverId,
         driverName: name,
-        weeks: back ? [] : t.weeks.map((w) => ({ week: w.week, amount: w.amount })),
-        kept: back ? 0 : fromMinor(t.keptMinor),
+        ...(gap ? { gap, said: fromMinor(toMinor(Number(r.amount)) - toMinor(gap)) } : {}),
+        ...(t.sentBack ? { sentBack: true } : {}),
+        weeks: back || bounced || t.sentBack ? [] : t.weeks.map((w) => ({ week: w.week, amount: w.amount })),
+        kept: back || bounced ? 0 : fromMinor(t.keptMinor),
         givenBack: back ? Math.abs(Number(r.amount)) : fromMinor(t.returnedMinor),
       },
     });

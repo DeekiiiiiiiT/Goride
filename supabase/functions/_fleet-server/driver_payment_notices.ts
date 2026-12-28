@@ -19,7 +19,7 @@ import {
 type Row = Record<string, unknown>;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const COLUMNS =
-  "id, driver_id, weeks, amount_minor, sent_on, reference_code, receipt_key, status, reason, payment_id, answered_by, answered_at, created_at";
+  "id, driver_id, weeks, amount_minor, sent_on, reference_code, receipt_key, status, reason, payment_id, answered_by, answered_at, created_at, kept_minor";
 
 export type FleetNotice = {
   id: string;
@@ -36,6 +36,8 @@ export type FleetNotice = {
   owes: Array<{ week: string; owed: number; rowVersion?: number }>;
   code: string | null;
   receiptUrl: string | null;
+  /** Kept money they took off what they sent: it goes on their weeks when this is received. */
+  keptUsed: number;
   /** Why an earlier "Money received" was taken back. */
   reversedBecause: string | null;
 };
@@ -95,6 +97,7 @@ async function present(organizationId: string, rows: Row[]): Promise<FleetNotice
         .sort((a, b) => a.week.localeCompare(b.week)),
       code: n.reference_code ? String(n.reference_code) : null,
       receiptUrl: await receiptLink(n.receipt_key),
+      keptUsed: fromMinor(Number(n.kept_minor) || 0),
       reversedBecause: n.reason ? String(n.reason) : null,
     };
   }));
@@ -175,7 +178,7 @@ export type NoticeWeeks = Array<{ week: string; amount: number; owed: number; ro
 export async function receiveNotice(
   ctx: MoneyContext,
   id: string,
-  input: { amount: number; weeks: NoticeWeeks; kept: number },
+  input: { amount: number; weeks: NoticeWeeks; kept: number; acceptAmount?: boolean },
 ): Promise<{ paymentId: string; caughtUp: boolean }> {
   const org = ctx.organizationId;
   const clean =
@@ -190,6 +193,7 @@ export async function receiveNotice(
     const r = await postTransfer(ctx, {
       driverId,
       noticeId: id,
+      acceptAmount: input.acceptAmount,
       amountMinor: toMinor(input.amount),
       keptMinor: toMinor(input.kept),
       paidOn: String(row.sent_on),

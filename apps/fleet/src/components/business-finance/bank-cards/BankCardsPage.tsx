@@ -117,6 +117,16 @@ export function BankCardsPage({
     fn();
   };
   const openDriverWeek = (week: string) => onNavigate?.('week-reconciliation', { weekKey: week, step: 'settlement_preview', line: 'rideshare' });
+  const resultsNav = {
+    openLine: (id: string) => {
+      setUpload(null);
+      setLineId(id);
+    },
+    openNotSeen: () => {
+      setUpload(null);
+      setNotSeenOpen(true);
+    },
+  };
   const showPill = canEdit && !(tab === 'transactions' && (selecting || firstVisit));
 
   return (
@@ -261,7 +271,7 @@ export function BankCardsPage({
             onWaitingCount={setWaitingWeeks}
           /></PhonePartsOff>
         </div>
-        {tab === 'statements' ? <StatementsTab accounts={accounts} canEdit={canEdit} onUpload={() => openUpload()} /> : null}
+        {tab === 'statements' ? <StatementsTab accounts={accounts} canEdit={canEdit} onUpload={() => openUpload()} nav={resultsNav} /> : null}
         {tab === 'accounts' ? (
           <AccountsTab
             accounts={accounts}
@@ -377,6 +387,7 @@ export function BankCardsPage({
           initialAccountId={upload.accountId}
           onClose={() => setUpload(null)}
           onSaved={refresh}
+          nav={resultsNav}
           onAddAccount={() => {
             setUpload(null);
             setAccountDialog({ editing: null });

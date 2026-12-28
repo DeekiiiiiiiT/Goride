@@ -1,7 +1,7 @@
 {
   "slug": "fleet-ops",
-  "generatedAt": "2026-12-26T14:00:21.013Z",
-  "routeCount": 307,
+  "generatedAt": "2026-12-28T14:28:42.172Z",
+  "routeCount": 310,
   "routes": [
     "DELETE ${ADMIN_CAT}/:id",
     "DELETE ${PREFIX}/rules/:id",
@@ -43,6 +43,7 @@
     "GET ${PREFIX}/setup/elsewhere",
     "GET ${PREFIX}/spend-breakdown",
     "GET ${PREFIX}/statements",
+    "GET ${PREFIX}/statements/:id/driver-results",
     "GET ${PREFIX}/summary",
     "GET ${PREFIX}/week-read",
     "GET ${PREFIX}/year",
@@ -164,6 +165,7 @@
     "POST ${PREFIX}/lines/:id/cash-lodged",
     "POST ${PREFIX}/lines/:id/driver-payout",
     "POST ${PREFIX}/lines/:id/driver-return",
+    "POST ${PREFIX}/lines/:id/driver-sent-back",
     "POST ${PREFIX}/lines/:id/driver-transfer",
     "POST ${PREFIX}/lines/:id/gas-topup",
     "POST ${PREFIX}/lines/:id/ignore",
@@ -176,6 +178,7 @@
     "POST ${PREFIX}/migrate/apply",
     "POST ${PREFIX}/migrate/dry-run",
     "POST ${PREFIX}/migrate/shadow-compare",
+    "POST ${PREFIX}/not-seen/never-came",
     "POST ${PREFIX}/note",
     "POST ${PREFIX}/rules",
     "POST ${PREFIX}/rules/:id/bulk",

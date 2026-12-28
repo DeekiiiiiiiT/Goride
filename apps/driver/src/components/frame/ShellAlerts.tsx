@@ -11,7 +11,7 @@ import { DRIVER_HELP_HREF } from '../../utils/driverPasswordReset';
 import type { HandoverRowState } from '../independent/MyVehicle';
 import { useAnnouncementAlert } from '../layout/AnnouncementBanner';
 import { disputesAsOfNow, fmtJmd, homeSummary, useDriverTollDisputes } from '../tolls/driverTollDisputes';
-import { useDriverPay } from '../../hooks/useDriverPay';
+import { arrivedGap, useDriverPay } from '../../hooks/useDriverPay';
 import type { SettlementTarget } from '../fleet/FleetSettlementPage';
 import { useAlert } from './alertsStore';
 
@@ -134,10 +134,27 @@ export function ShellAlerts({
         }
       : null,
   );
+  // Another amount came: that one is said first, and opens its week.
+  const off = got.find((n) => arrivedGap(n) !== 0);
+  const offGap = off ? arrivedGap(off) : 0;
   const seeGot = () => markSeen(got.map((n) => n.id));
   useAlert(
     'payment-received',
-    got.length
+    off
+      ? {
+          icon: CircleCheck,
+          tone: offGap < 0 ? 'gold' : undefined,
+          order: offGap < 0 ? 2 : 4,
+          opensPage: true,
+          title: `${fmtJmd(Math.round((off.arrived ?? 0) * 100))} arrived`,
+          body: offGap < 0 ? `${fmtJmd(Math.round(-offGap * 100))} short of what you sent.` : `${fmtJmd(Math.round(offGap * 100))} extra is kept for you.`,
+          action: { label: 'See payment', onClick: () => {
+            markSeen([off.id]);
+            onOpenSettlement({ week: off.weeks[0]?.week });
+          } },
+          testId: 'bell-other-amount',
+        }
+      : got.length
       ? { icon: CircleCheck, order: 4, title: 'Payment received', body: 'Your fleet has your money.', onDismiss: seeGot, testId: 'bell-received' }
       : null,
   );

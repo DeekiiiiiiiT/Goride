@@ -5,9 +5,7 @@
  */
 import { mkdirSync } from 'node:fs';
 import type { Page } from '@playwright/test';
-import { ORG, WEEK, balance, caller, jd, monday, mustOwe, notice, noticeStatus, putBack, q, receiptLink, signIn, sql, today } from '../driverPayCheckHelpers';
-import { shortWeek } from '../../apps/driver/src/components/fleet/settlement/payWords';
-import { weekRange } from '../../apps/driver/src/components/cockpit/weekRange';
+import { ORG, WEEK, balance, caller, jd, notice, noticeStatus, openWeeks, putBack, q, receiptLink, reconciled, signIn, sql, today } from '../driverPayCheckHelpers';
 import { TC } from './support/accounts';
 import { expect, test } from './support/fixtures';
 import { closeAlerts, menu, openAlerts } from './support/phone';
@@ -49,22 +47,24 @@ async function openSettlement(page: Page) {
   await menu(page, 'Fleet Settlement');
   await expect(page.getByTestId('fleet-settlement')).toBeVisible();
 }
+/** 21 – 27 Dec: it ended and Andre owes on it, but the fleet is still reconciling it unless a check says so. */
+const NEXT = '2026-12-21';
+const nextCard = (page: Page) => page.getByTestId('fleet-settlement').getByRole('region', { name: /Mon 21 – Sun 27 Dec/ });
+const nextOwed = () => -Number(sql(`select settlement_amount from ledger.driver_financial_periods where organization_id=${q(ORG)} and driver_id=${q(TC.driverId)} and period_anchor=${q(NEXT)}`));
 const sheet = (page: Page, name: string) => page.getByRole('dialog', { name });
-/** A week's card, by its Monday. */
-const weekCard = (page: Page, start: string) => {
-  const from = new Date(`${start}T12:00:00`);
-  return page.getByTestId('fleet-settlement').getByRole('region', { name: weekRange(from, new Date(from.getTime() + 6 * 864e5)) });
-};
-const card = (page: Page) => weekCard(page, WEEK);
+const card = (page: Page) => page.getByTestId('fleet-settlement').getByRole('region', { name: /Mon 14 – Sun 20 Dec/ });
 
+let undoWeeks = '';
 test.beforeAll(async () => {
   owner = caller(await signIn('fleetOwner', 'testfleet-owner@local.test'));
-  mustOwe(TC.driverId, 1433.5);
+  undoWeeks = openWeeks([TC.driverId], NEXT);
   owed = -balance(TC.driverId);
   expect(owed).toBeGreaterThan(100);
   account = (await owner('POST', '/fleet-ops/bank-cards/accounts', { kind: 'bank', bankName: 'Sagicor Bank', nickname: `Driver app ${Date.now() % 10000}`, last4: '4821' })).j.id;
 });
 test.beforeEach(async () => {
+  reconciled(WEEK, true);
+  reconciled(NEXT, false);
   clearAccount();
   expect((await details()).status).toBe(200);
 });
@@ -73,6 +73,8 @@ test.afterEach(async () => {
   expect(balance(TC.driverId)).toBeCloseTo(-owed, 2);
 });
 test.afterAll(async () => {
+  sql(undoWeeks);
+  sql(`delete from recon.week_runs where organization_id=${q(ORG)} and week_key in (${q(WEEK)}, ${q(NEXT)})`);
   clearAccount();
   await owner('PATCH', `/fleet-ops/bank-cards/accounts/${account}`, { isActive: false });
 });
@@ -290,7 +292,7 @@ const twoWeeks = (page: Page) =>
     const res = await r.fetch();
     const j = await res.json();
     const info = j.info ?? j;
-    info.weeks = [...info.weeks, { week: monday(2), owed: 1200 }];
+    info.weeks = [...info.weeks, { week: '2026-12-07', owed: 1200 }];
     await r.fulfill({ response: res, json: j });
   });
 const bubble = (page: Page) => page.getByTestId('pay-bubble');
@@ -299,7 +301,7 @@ for (const theme of ['light', 'dark'] as const) {
   test(`Home bubble ${theme}: shows what is owed, opens the account, goes once sent`, async ({ driver }) => {
     await driver.evaluate((t) => document.documentElement.classList.toggle('dark', t === 'dark'), theme);
     await expect(bubble(driver)).toContainText(jd(owed));
-    await expect(bubble(driver)).toContainText(shortWeek(WEEK));
+    await expect(bubble(driver)).toContainText('14 – 20 Dec');
     await shot(driver, `home-bubble-${theme}`);
     // Scrolled to the end, nothing is left under it.
     const covered = await driver.evaluate(() => {
@@ -355,17 +357,207 @@ test('two weeks owed: each week has its own Pay, the bubble pays both', async ({
   await driver.getByRole('button', { name: 'Back' }).click();
   await expect(driver.getByTestId('pay-card')).toHaveCount(2);
   await expect(card(driver).getByTestId('pay-card')).toHaveText(`Pay ${jd(owed)}`);
-  const older = weekCard(driver, monday(2));
+  const older = driver.getByTestId('fleet-settlement').getByRole('region', { name: /Mon 7 – Sun 13 Dec/ });
   await expect(older.getByTestId('pay-card')).toHaveText(`Pay ${jd(1200)}`);
   await shot(driver, 'd1-two-weeks');
   await older.getByTestId('pay-card').click();
   await expect(driver.getByTestId('pay-total'), 'only that week').toHaveText(jd(1200));
 });
 
-test('amounts could not be read: Pay is only on finished weeks that owe', async ({ driver }) => {
+test('amounts could not be read: every open week is Pending, never a figure that may be wrong', async ({ driver }) => {
   await driver.route('**/driver-pay-info', (r) => r.fulfill({ status: 400, headers: { 'access-control-allow-origin': '*' }, json: { error: 'x' } }));
   await openSettlement(driver);
-  await expect(card(driver).getByTestId('pay-card')).toHaveText('Pay your fleet', { timeout: 30_000 });
-  await expect(weekCard(driver, monday(0)).getByTestId('pay-card'), 'still running').toHaveCount(0);
-  await expect(driver.getByTestId('pay-card'), 'not on the closed week that still shows an amount').toHaveCount(1);
+  await expect(card(driver)).toContainText('Pending', { timeout: 30_000 });
+  await expect(nextCard(driver)).toContainText('Pending');
+  await expect(card(driver)).not.toContainText(jd(owed));
+  await expect(driver.getByTestId('pay-card')).toHaveCount(0);
+});
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`Pending ${theme}: only the reconciled week is paid; the other says Pending with no amount`, async ({ driver }) => {
+    const next = nextOwed();
+    expect(next).toBeGreaterThan(1);
+    await driver.evaluate((t) => document.documentElement.classList.toggle('dark', t === 'dark'), theme);
+    await expect(bubble(driver)).toContainText(jd(owed));
+    await expect(bubble(driver)).toContainText('14 – 20 Dec');
+    await bubble(driver).click();
+    const page = driver.getByTestId('pay-fleet');
+    await expect(page.getByTestId('pay-total')).toHaveText(jd(owed));
+    await expect(page.getByTestId('week-pending')).toHaveText(/21 – 27 Dec\s*Pending/);
+    await expect(page.getByRole('list', { name: 'Weeks' })).toContainText(`14 – 20 Dec ${jd(owed)}`);
+    await expect(page).not.toContainText(jd(next));
+    await shot(driver, `pending-pay-${theme}`);
+    await page.getByRole('button', { name: 'Back' }).click();
+
+    await expect(nextCard(driver)).toContainText('Pending');
+    await expect(nextCard(driver).getByTestId('not-final')).toBeVisible();
+    await expect(nextCard(driver)).not.toContainText(jd(next));
+    await expect(nextCard(driver).getByTestId('pay-card')).toHaveCount(0);
+    await expect(card(driver).getByTestId('pay-card')).toHaveText(`Pay ${jd(owed)}`);
+    await driver.getByRole('button', { name: 'About pending' }).first().click();
+    await expect(driver.getByText('Your fleet is still checking this week.')).toBeVisible();
+    await shot(driver, `pending-week-${theme}`);
+    await driver.keyboard.press('Escape');
+    await nextCard(driver).getByRole('button', { name: 'Details' }).click();
+    const s = sheet(driver, 'Settlement breakdown');
+    await expect(s).toContainText('Not final yet');
+    await expect(s).not.toContainText(jd(next));
+    await expect(s.getByTestId('pay-week')).toHaveCount(0);
+    await shot(driver, `pending-details-${theme}`);
+    await s.getByRole('button', { name: 'Close' }).last().click();
+    await card(driver).getByTestId('pay-card').click();
+    await expect(driver.getByTestId('week-pending'), 'one week: only that week').toHaveCount(0);
+
+    await driver.getByRole('button', { name: 'I sent it' }).click();
+    await sheet(driver, 'I sent it').getByRole('button', { name: 'Tell my fleet' }).click();
+    await expect(driver.getByText('Sent. Your fleet will check their bank.').first()).toBeVisible();
+    expect(sql(`select weeks -> 0 ->> 'week' || jsonb_array_length(weeks) from fleet.driver_payment_notices where organization_id=${q(ORG)} and driver_id=${q(TC.driverId)}`)).toBe(`${WEEK}1`);
+  });
+}
+
+test('Pending: nothing reconciled, nothing to pay; the fleet finishes, then both weeks can be paid', async ({ driver }) => {
+  reconciled(WEEK, false);
+  expect((await details({ version: 1, accountNumber: '9988776655', accountNumberAgain: '9988776655' })).status).toBe(200);
+  await openSettlement(driver);
+  await expect(card(driver)).toContainText('Pending');
+  await expect(driver.getByTestId('pay-card')).toHaveCount(0);
+  await driver.getByRole('button', { name: 'Back' }).click();
+  await expect(bubble(driver)).toHaveCount(0);
+  await (await openAlerts(driver)).getByRole('button', { name: 'See account' }).click();
+  await expect(driver.getByText('Nothing to pay right now')).toBeVisible();
+  await expect(driver.getByTestId('week-pending')).toHaveCount(2);
+  await expect(driver.getByRole('button', { name: 'I sent it' })).toHaveCount(0);
+  await shot(driver, 'pending-nothing');
+
+  reconciled(WEEK, true);
+  reconciled(NEXT, true);
+  await driver.reload();
+  await expect(bubble(driver)).toContainText(jd(owed + nextOwed()), { timeout: 60_000 });
+  await bubble(driver).click();
+  await expect(driver.getByTestId('pay-total')).toHaveText(jd(owed + nextOwed()));
+  await expect(driver.getByTestId('week-pending')).toHaveCount(0);
+});
+
+test('Pending: new data arrives while the sheet is open, so it can not be sent', async ({ driver }) => {
+  await openSettlement(driver);
+  await driver.getByTestId('pay-card').click();
+  await driver.getByRole('button', { name: 'I sent it' }).click();
+  reconciled(WEEK, false);
+  await sheet(driver, 'I sent it').getByRole('button', { name: 'Tell my fleet' }).click();
+  await expect(driver.getByText('Your fleet is still checking this week. Pay when it is ready.')).toBeVisible();
+  await expect(sheet(driver, 'I sent it')).toHaveCount(0);
+  await expect(driver.getByText('Nothing to pay right now')).toBeVisible();
+  await expect(driver.getByTestId('week-pending')).toHaveCount(1);
+  expect(sql(`select count(*) from fleet.driver_payment_notices where organization_id=${q(ORG)} and driver_id=${q(TC.driverId)}`)).toBe('0');
+});
+
+test('Pending: with no signal after reopening the app, the week still says Pending', async ({ driver, net }) => {
+  await openSettlement(driver);
+  await expect(card(driver)).toContainText(jd(owed));
+  await expect(nextCard(driver)).toContainText('Pending');
+  await driver.waitForTimeout(1500);
+  await net.off(driver);
+  await openSettlement(driver);
+  await expect(nextCard(driver)).toContainText('Pending');
+  await expect(nextCard(driver)).not.toContainText(jd(nextOwed()));
+  await expect(card(driver)).toContainText(jd(owed));
+  await shot(driver, 'pending-no-signal');
+});
+
+test('Pending: one failed read keeps the last known weeks, also with no signal', async ({ driver, net }) => {
+  await openSettlement(driver);
+  await expect(card(driver)).toContainText(jd(owed));
+  await expect(nextCard(driver)).toContainText('Pending');
+  await driver.waitForTimeout(1500);
+  await driver.route('**/driver-pay-info', (r) => r.fulfill({ status: 500, headers: { 'access-control-allow-origin': '*' }, json: { error: 'x' } }));
+  await driver.reload();
+  await openSettlement(driver);
+  await driver.waitForTimeout(6000);
+  await expect(card(driver)).toContainText(jd(owed));
+  await expect(nextCard(driver)).toContainText('Pending');
+  await net.off(driver);
+  await openSettlement(driver);
+  await expect(card(driver)).toContainText(jd(owed));
+  await expect(nextCard(driver)).toContainText('Pending');
+});
+
+/* docs/plans/driver-transfer-results.md D1, D2, D4: another amount came, and kept money comes off the next payment. */
+/** They said `owed`; the fleet saw `came`. What the week can't take is kept. */
+async function received(came: number) {
+  const id = notice(TC.driverId, owed, owed);
+  const onWeek = Math.min(came, owed);
+  const r = await owner('POST', `/fleet-pay/driver-payment-notices/${id}/received`, {
+    amount: came, acceptAmount: true, kept: Math.round((came - onWeek) * 100) / 100, weeks: [{ week: WEEK, amount: onWeek, owed }],
+  });
+  expect(r.status, JSON.stringify(r.j)).toBe(200);
+  return id;
+}
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`D1 less came than they sent, ${theme}: the bell and the week say how much`, async ({ driver }) => {
+    await received(owed - 50);
+    await driver.emulateMedia({ colorScheme: theme });
+    await driver.reload();
+    await driver.evaluate((t) => document.documentElement.classList.toggle('dark', t === 'dark'), theme);
+    const list = await openAlerts(driver);
+    await expect(list.getByTestId('bell-other-amount')).toContainText(`${jd(owed - 50)} arrived`);
+    await expect(list.getByTestId('bell-other-amount')).toContainText('J$50.00 short of what you sent.');
+    await shot(driver, `r1-bell-${theme}`);
+    await list.getByRole('button', { name: 'See payment' }).click();
+    await expect(driver.getByTestId('sent-received').getByTestId('arrived-gap')).toHaveText(`${jd(owed - 50)} arrived, J$50.00 short`);
+    await expect(driver.getByTestId('pay-week')).toHaveText('Pay J$50.00');
+    await shot(driver, `r1-week-${theme}`);
+  });
+}
+
+test('D1 D2 more came: the extra is kept, and comes off the next payment', async ({ driver }) => {
+  await received(owed + 50);
+  reconciled(NEXT, true);
+  await openSettlement(driver);
+  await card(driver).getByRole('button', { name: 'Details' }).click();
+  await expect(driver.getByTestId('arrived-gap')).toHaveText(`${jd(owed + 50)} arrived, J$50.00 extra, kept for you`);
+  await shot(driver, 'r2-extra');
+  await driver.getByRole('dialog').getByRole('button', { name: 'Close' }).last().click();
+  await expect(nextCard(driver).getByTestId('pay-card')).toHaveText('Pay J$244.00');
+  await nextCard(driver).getByTestId('pay-card').click();
+  await expect(driver.getByTestId('pay-total')).toHaveText('J$244.00');
+  await expect(driver.getByTestId('kept-off')).toHaveText('J$294.00 less J$50.00 your fleet kept');
+  await shot(driver, 'r2-pay');
+  await driver.getByRole('button', { name: 'I sent it' }).click();
+  await expect(sheet(driver, 'I sent it')).toContainText('Did you send J$244.00?');
+  await sheet(driver, 'I sent it').getByRole('button', { name: 'Tell my fleet' }).click();
+  await expect(driver.getByText('Sent. Your fleet will check their bank.').first()).toBeVisible();
+  await nextCard(driver).getByRole('button', { name: 'Details' }).click();
+  await expect(driver.getByTestId('sent-sent')).toContainText('Plus J$50.00 your fleet kept');
+  await shot(driver, 'r2-sent');
+  // Confirming it puts the kept money on the week: S15 in scripts/driver-transfer-results-api-checks.mjs, on a week whose debt is real.
+});
+
+test('D2 kept money covers the week: nothing to send', async ({ driver }) => {
+  await received(owed + 300);
+  reconciled(NEXT, true);
+  await openSettlement(driver);
+  await expect(nextCard(driver).getByTestId('kept-covers')).toHaveText('Your kept money covers this. Nothing to send.');
+  await expect(driver.getByTestId('pay-card')).toHaveCount(0);
+  await shot(driver, 'r3-covered');
+});
+
+test('D4 the kept money changed while the page was open: the new amount shows before it can be sent', async ({ driver }) => {
+  let old = true;
+  await driver.route('**/driver-pay-info', async (r) => {
+    if (r.request().method() !== 'GET' || !old) return r.fallback();
+    const res = await r.fetch();
+    const j = await res.json();
+    (j.info ?? j).keptFree = 80;
+    await r.fulfill({ response: res, json: j });
+  });
+  await openSettlement(driver);
+  await driver.getByTestId('pay-card').click();
+  await expect(driver.getByTestId('pay-total')).toHaveText(jd(owed - 80));
+  await driver.getByRole('button', { name: 'I sent it' }).click();
+  old = false;
+  const s = sheet(driver, 'I sent it');
+  await s.getByRole('button', { name: 'Tell my fleet' }).click();
+  await expect(s.getByRole('alert')).toContainText('What you owe changed');
+  await expect(s).toContainText(`Did you send ${jd(owed)}?`);
 });

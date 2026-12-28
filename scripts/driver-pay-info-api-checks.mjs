@@ -33,6 +33,16 @@ const openEarlier = (open) => localSql(`update ledger.driver_financial_periods s
 const wasStatus = localSql(`select status || '|' || (closed_at is not null) || '|' || (metadata->'periodFrozen') from ledger.driver_financial_periods where period_anchor=${q(NEXT)} and driver_id=${q(andre)}`);
 console.log('earlier week was', wasStatus);
 openEarlier(true);
+// Fresh fake data closes WEEK once its next Monday has passed: open it for these drivers, and put it back at the end.
+const mine3 = `organization_id=${q(ORG)} and period_anchor=${q(WEEK)} and driver_id in (${[andre, keisha, devon].map(q).join(',')})`;
+const undoWeek = localSql(`select string_agg(format('update ledger.driver_financial_periods set status=%L, closed_at=%L where id=%L', status, closed_at, id), '; ') from ledger.driver_financial_periods where ${mine3}`);
+localSql(`update ledger.driver_financial_periods set status='open', closed_at=null where ${mine3}`);
+// Both weeks reconciled, so both can be paid; 'pending' below takes that away for a moment.
+const reconciled = (week, done) => localSql(`insert into recon.week_runs (organization_id, service_line, week_key, state, main_line, desk_snapshot)
+  values (${q(ORG)}, 'rideshare', ${q(week)}, 'collecting', 'rideshare', ${q(JSON.stringify({ evaluation: { steps: [{ id: 'trips_earnings', status: done ? 'complete' : 'locked' }] } }))}::jsonb)
+  on conflict (organization_id, service_line, week_key) do update set desk_snapshot = excluded.desk_snapshot`);
+reconciled(WEEK, true);
+reconciled(NEXT, true);
 const setup = localSql(`select json_agg(json_build_array(driver_id, period_anchor, settlement_amount) order by driver_id, period_anchor) from ledger.driver_financial_periods where organization_id=${q(ORG)} and closed_at is null`);
 clearNotes();
 localSql(`delete from fleet.driver_account_seen where organization_id=${q(ORG)}; delete from fleet.money_account_details where organization_id=${q(ORG)}`);
@@ -54,7 +64,7 @@ try {
   // 26-28. The account
   {
     const none = await info(aTok);
-    check('27 no account yet: the driver is told so', none.account === null && none.weeks.length === 2 && !!none.code, none);
+    check('27 no account yet: the driver is told so', none.account === null && [WEEK, NEXT].every((w) => none.weeks.some((x) => x.week === w)) && !!none.code, none);
     check('26 a card can not be it', (await details(card)).status === 400);
     const wrong = await details(accA, { accountNumberAgain: '100200301' });
     check('26 the second number must match', wrong.status === 400 && wrong.j.field === 'accountNumberAgain', wrong.j);
@@ -104,6 +114,15 @@ try {
 
   // 29. "I sent it" moves no balance; the server's own amount
   const owedA = period(andre).owed;
+  {
+    reconciled(WEEK, false);
+    const p = await info(aTok);
+    check('35 a week still being reconciled is pending, with no amount', !p.weeks.some((w) => w.week === WEEK) && p.pendingWeeks.some((w) => w.week === WEEK && w.toPay === true && Object.keys(w).length === 2), p);
+    const no = await sent(aTok, [WEEK], owedA);
+    check('35 and it can\'t be told as sent', no.status === 409 && no.j.code === 'WEEK_PENDING', no.j);
+    reconciled(WEEK, true);
+    check('35 reconciled: it can be paid', (await info(aTok)).weeks.some((w) => w.week === WEEK && near(w.owed, owedA)));
+  }
   {
     const bad = await sent(aTok, [WEEK], 1);
     check('29 a total that is not what they owe is refused', bad.status === 409 && bad.j.code === 'AMOUNT_CHANGED', bad.j);
@@ -185,7 +204,7 @@ try {
     check('34a the fleet gets the photo, no amount', s.status === 200 && n.amount === null && /file-link\?/.test(n.receiptUrl || ''), [s.j, n]);
     const li = await line(5000, `CHECK DEPOSIT ${randomUUID().slice(0, 4)}`);
     const opts = (await call('GET', `${BC}/lines/${li.id}/driver-options`)).j.data;
-    check('34a it is offered on any money in', opts.notices?.some((x) => x.noticeId === n.id && near(x.kept, 5000 - 566 - 2885.5)), opts.notices);
+    check('34a it is offered on any money in', opts.notices?.some((x) => x.noticeId === n.id && near(x.kept, 5000 - 566)), opts.notices);
     const r = await call('POST', `${NOTES}/${n.id}/received`, { amount: 3500, kept: 48.5, weeks: [{ week: WEEK, amount: 566, owed: 566 }, { week: NEXT, amount: 2885.5, owed: 2885.5 }] });
     check('34a the amount on the receipt fills the weeks, the rest is kept', r.status === 200 && near(period(keisha).owed, 0) && near(period(keisha, NEXT).owed, 0) && near((await info(kTok)).kept, 48.5), [r.j, period(keisha)]);
     await call('POST', `/fleet-pay/driver-payments/${r.j.paymentId}/reverse`, { reason: 'check clean-up' });
@@ -234,4 +253,5 @@ localSql(`update fleet.statement_lines set status='not_business', ignore_reason=
 for (const id of [accA, accB, card]) await call('PATCH', `${BC}/accounts/${id}`, { isActive: false });
 const end = localSql(`select json_agg(json_build_array(driver_id, period_anchor, settlement_amount) order by driver_id, period_anchor) from ledger.driver_financial_periods where organization_id=${q(ORG)} and (closed_at is null or (period_anchor=${q(NEXT)} and driver_id in (${[andre, keisha].map(q).join(',')})))`);
 check('every week is back as it was', JSON.parse(setup).every((r, i) => near(r[2], JSON.parse(end)[i][2])), [setup, end]);
+localSql(undoWeek);
 result();

@@ -76,7 +76,7 @@ async function findIt(page: Page, name: string) {
 }
 
 test("nothing missing, or not known yet: no button anywhere", async ({ page }) => {
-  sql(`update fleet.statement_uploads set period_to=${q(ago(27))}, period_from=${q(ago(37))} where id=${q(ids.upload)}`); // day 9 of the newest one
+  sql(`update fleet.statement_uploads set period_to=${q(ago(34))}, period_from=${q(ago(37))} where id=${q(ids.upload)}`); // day 2 of the newest one: said from day 3
   await page.goto("/bank-cards");
   await expect(page.getByText(/Loading/).first()).toBeHidden();
   await page.waitForTimeout(1500);
@@ -122,10 +122,10 @@ test("the list: count, who, how much, how long, oldest first, filters, the note"
     await expect(rows).toHaveCount(3);
   }
   await panel(page).getByRole("button", { name: "What this list means" }).click();
-  await expect(page.getByText(/the 10 days after/)).toBeVisible();
+  await expect(page.getByText(/after 3 days of statements/)).toBeVisible();
   await page.waitForTimeout(400); // the note is still sliding in
   await page.keyboard.press("Escape");
-  await expect(page.getByText(/the 10 days after/)).toBeHidden();
+  await expect(page.getByText(/after 3 days of statements/)).toBeHidden();
   await expect(panel(page), "Escape closed only the note").toBeVisible();
   await panel(page).getByRole("button", { name: isPhone(page) ? "Back" : "Close", exact: true }).click();
   await expect(panel(page)).toBeHidden();

@@ -36,10 +36,11 @@ import { cn } from '../../ui/utils';
 import { dayLabel, rangeLabel } from '../simple/bfUi';
 import { jd } from '../bfLook';
 import { useDepositWeeks } from './bankCardsData';
+import { DriverResultsBody, type DriverResultsNav } from './DriverResults';
 import { SignedMoney, accountKindLabel, accountLong, errText } from './bcParts';
 import { BcStep, InfoPanel, SelectBox, StepFooter, bc, btn, choiceCls, headingFont, labelCls, rowBtn } from './bcLook';
 
-type Step = 'pick' | 'columns' | 'check' | 'cant_read' | 'deposits';
+type Step = 'pick' | 'columns' | 'check' | 'cant_read' | 'deposits' | 'drivers';
 const MAX_BYTES = 10 * 1024 * 1024;
 
 async function sha256Hex(buf: ArrayBuffer): Promise<string> {
@@ -59,12 +60,15 @@ export function UploadWizard({
   onClose,
   onSaved,
   onAddAccount,
+  nav,
 }: {
   accounts: MoneyAccount[];
   initialAccountId?: string;
   onClose: () => void;
   onSaved: () => void;
   onAddAccount: () => void;
+  /** Where the driver payments of the saved statement lead. */
+  nav: DriverResultsNav;
 }) {
   const active = accounts.filter((a) => a.isActive);
   const [step, setStep] = React.useState<Step>('pick');
@@ -84,6 +88,8 @@ export function UploadWizard({
   const [skippedRows, setSkippedRows] = React.useState(0);
   const [checkError, setCheckError] = React.useState('');
   const [savedPeriod, setSavedPeriod] = React.useState<{ from: string; to: string } | null>(null);
+  /** The saved statement, when it says something about driver payments. */
+  const [driversOf, setDriversOf] = React.useState<string | null>(null);
   const [dragOver, setDragOver] = React.useState(false);
   const inputRef = React.useRef<HTMLInputElement>(null);
   const account = accounts.find((a) => a.id === accountId);
@@ -183,13 +189,22 @@ export function UploadWizard({
     if (!st || !file) return;
     setBusy(true);
     try {
-      await bankCardsService.saveStatement({ ...statementBody(st, parsed ? st.format : 'csv'), saveAnyway, ...(again ? { includeLeftOut: true } : {}) });
+      const saved = await bankCardsService.saveStatement({ ...statementBody(st, parsed ? st.format : 'csv'), saveAnyway, ...(again ? { includeLeftOut: true } : {}) });
       toast.success('Statement saved');
       onSaved();
       const from = st.periodFrom || st.lines.map((l) => l.postedOn).sort()[0];
       const to = st.periodTo || st.lines.map((l) => l.postedOn).sort().slice(-1)[0];
       setSavedPeriod(from && to ? { from, to } : null);
+      const uploadId = account?.kind === 'bank' ? saved.uploadId ?? null : null;
+      // The statement is saved: if this can't be read now, it is still under Statements.
+      const drivers = uploadId
+        ? await Promise.all([bankCardsService.driverResults(uploadId), bankCardsService.notSeen()])
+            .then(([r, n]) => r.data.items.length > 0 || n.data.fromDrivers > 0)
+            .catch(() => true)
+        : false;
+      setDriversOf(drivers ? uploadId : null);
       if (from && to && (preview?.found.payouts ?? 0) > 0) setStep('deposits');
+      else if (drivers) setStep('drivers');
       else onClose();
     } catch (e) {
       toast.error(errText(e, "The statement wasn't saved. Try again."));
@@ -211,6 +226,8 @@ export function UploadWizard({
           ? "We couldn't read this file"
           : step === 'deposits'
             ? 'Confirm deposits'
+            : step === 'drivers'
+              ? 'Driver payments'
             : 'Upload a statement';
   const stepLine =
     step === 'pick' ? 'Step 1 of 3 · Account and file' : step === 'columns' ? 'Step 2 of 3 · Columns' : step === 'check' ? 'Step 3 of 3 · Check' : undefined;
@@ -396,7 +413,16 @@ export function UploadWizard({
       ) : null}
 
       {step === 'deposits' && savedPeriod ? (
-        <DepositsStep accountId={accountId} period={savedPeriod} fileName={file?.name || ''} onDone={onClose} onChanged={onSaved} />
+        <DepositsStep accountId={accountId} period={savedPeriod} fileName={file?.name || ''} onDone={() => (driversOf ? setStep('drivers') : onClose())} onChanged={onSaved} />
+      ) : null}
+
+      {step === 'drivers' && driversOf ? (
+        <>
+          <DriverResultsBody uploadId={driversOf} nav={nav} />
+          <Footer>
+            <button type="button" className={btn.primary} onClick={onClose}>Done</button>
+          </Footer>
+        </>
       ) : null}
     </BcStep>
   );
