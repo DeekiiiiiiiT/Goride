@@ -18,7 +18,12 @@ export interface OCRResult {
 }
 
 export async function processFuelReceiptVision(imageBase64: string, orgId?: string | null): Promise<OCRResult> {
-    const model = genAI.getGenerativeModel({ model: GEMINI_TEXT_MODEL });
+    const model = genAI.getGenerativeModel({
+        model: GEMINI_TEXT_MODEL,
+        // Little thinking (28 Dec 2026): on 59 real pump photos it read as well as full thinking, twice as fast and for
+        // about 60% less. The SDK's types are older than this setting; it is sent as it stands.
+        generationConfig: { thinkingConfig: { thinkingLevel: "low" } } as any,
+    });
 
     const prompt = `
         You are a specialized OCR engine for fleet management.

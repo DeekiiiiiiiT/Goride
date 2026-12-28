@@ -414,3 +414,16 @@ Deno.test("P0.6: Fleet's typed odometer goes on both parts only when the photo g
   assertEquals((kept.cashTransaction as Rec).odometer, 200500);
   assertEquals(((kept.cashTransaction as Rec).metadata as Rec).typedByFleet, ["amount", "liters"]);
 });
+
+Deno.test("a split fill with a lost decimal point waits for a person, with the likely numbers in the reason", async () => {
+  const store = memoryStore();
+  await storedIntake(store);
+  const { deps, persisted } = jobDeps(store, {
+    readPump: async () => ({ amount: 1500, liters: 63.86 }),
+    tankCapacity: async () => 36,
+  });
+  const r = await runSplitIntakeJob(CAP, 1, deps);
+  assertEquals(r.outcome, "needs_look");
+  assertEquals(persisted.length, 0);
+  assert(String(r.error).includes("J$1,500 for 6.386 L"));
+});

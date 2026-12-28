@@ -3,8 +3,7 @@ import { cors } from "npm:hono@4.3.11/cors";
 import { createClient, type SupabaseClient, type User } from "npm:@supabase/supabase-js@2";
 import { assessFillPlausibility } from "../../../packages/fuel-core/src/fillPlausibility.ts";
 import { findMatchingStationSmart, type StationProfile } from "../../../packages/location/src/stationMatch.ts";
-import OpenAI from "npm:openai";
-import { dataUrlFromFile, odometerVisionBody, parseOdometerVision } from "../_shared/odometerVision.ts";
+import { dataUrlFromFile } from "../_shared/odometerVision.ts";
 import {
   contributorLevel,
   decidePlugStation,
@@ -44,7 +43,8 @@ import { registerPlugAdmin } from "./plug_admin.ts";
 import { refuseSwitchedOff } from "./switched_off.ts";
 import { pushToPlug } from "../_shared/plugPush.ts";
 import { plugReader } from "./vehicle_papers.ts";
-import { ProviderBlockedError, trackedProviderCall } from "../_fleet-server/api_usage_logger.ts";
+import { ProviderBlockedError } from "../_fleet-server/api_usage_logger.ts";
+import { canReadOdometer, readOdometerPhoto } from "../_fleet-server/odometer_photo_read.ts";
 import { buildProductionDocumentReadDeps } from "../_fleet-server/vehicle_document_read_runtime.ts";
 import { attachStationCheckRoutes } from "./station_checks_admin.ts";
 import { fetchUserRoleNames } from "../_shared/rbacQuery.ts";
@@ -242,23 +242,11 @@ app.post("/odometer-scan", async (c) => {
     if (!(file instanceof File)) return c.json({ error: "File upload required" }, 400);
     // Refuse before any paid read. A missing key must not count as a scan.
     if (file.size > 5 * 1024 * 1024) return c.json({ error: "That photo is too large. Type the reading." }, 413);
-    const apiKey = Deno.env.get("OPENAI_API_KEY");
-    if (!apiKey) return c.json({ error: "Odometer reading is not available right now" }, 503);
+    if (!canReadOdometer()) return c.json({ error: "Odometer reading is not available right now" }, 503);
     const sb = admin();
     await ensureProfile(sb, user);
     if (!(await hitLimit(sb, user.id, "scan", 30))) return c.json({ error: "Too many scans this hour" }, 429);
-    const openai = new OpenAI({ apiKey });
-    const dataUrl = await dataUrlFromFile(file);
-    const response = await trackedProviderCall({
-      provider: "openai",
-      service: "vision",
-      route: "explorer/odometer-scan",
-      model: "gpt-4o",
-      userId: user.id,
-      run: () => openai.chat.completions.create(odometerVisionBody(dataUrl)),
-      extractUsage: (r) => ({ inputTokens: r?.usage?.prompt_tokens, outputTokens: r?.usage?.completion_tokens, requestId: r?.id }),
-    });
-    return c.json(parseOdometerVision(response.choices[0]?.message?.content || "{}"));
+    return c.json(await readOdometerPhoto(await dataUrlFromFile(file), { route: "explorer/odometer-scan", userId: user.id }));
   } catch (err) {
     if (err instanceof ProviderBlockedError) return c.json({ error: "Odometer reading is not available right now" }, 503);
     return c.json({ error: err instanceof Error ? err.message : "Could not read the odometer" }, 400);

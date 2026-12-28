@@ -130,3 +130,39 @@ Deno.test("reader: normal price -> ready, price check asked once", async () => {
   assertEquals(asked, 1);
   assertEquals((store.a.metadata as Record<string, unknown>).priceOutOfLine, undefined);
 });
+
+Deno.test("reader: a lost decimal point goes to a person with the likely numbers in, never approved by itself", async () => {
+  const store: Record<string, Record<string, unknown>> = { a: fill("a", { vehicleId: "v1" }) };
+  const { deps } = harness(store, { pump: () => ({ amount: 10000, liters: 46.75, odometer: null }) });
+  let approved = false;
+  const run = await runFuelPhotoReader({
+    ...deps,
+    tankCapacity: () => Promise.resolve(36),
+    autoApprove: () => {
+      approved = true;
+      return Promise.resolve("approved");
+    },
+  });
+  assertEquals([run.needsLook, run.read, approved], [1, 0, false]);
+  assertEquals(store.a.amount, -1000);
+  const m = store.a.metadata as Record<string, unknown>;
+  assertEquals(m.fuelVolume, 4.675);
+  assertEquals(m.photoReadStatus, "needs_look");
+  assertEquals(String(m.needsLookReason).includes("J$10,000 for 46.75 L"), true);
+  assertEquals(m.decimalPointMoved, { amount: 10000, liters: 46.75 });
+});
+
+Deno.test("reader: with the tank size out of reach, a sensible read is saved as read", async () => {
+  const store: Record<string, Record<string, unknown>> = { a: fill("a", { vehicleId: "v1" }) };
+  const { deps } = harness(store);
+  await runFuelPhotoReader({ ...deps, tankCapacity: () => Promise.reject(new Error("down")) });
+  assertEquals(store.a.amount, -4000);
+  assertEquals((store.a.metadata as Record<string, unknown>).decimalPointMoved, undefined);
+});
+
+Deno.test("reader: a total someone typed is never moved", async () => {
+  const store: Record<string, Record<string, unknown>> = { a: fill("a", { vehicleId: "v1", amount: -10000 }) };
+  const { deps } = harness(store, { pump: () => ({ amount: 10000, liters: 46.75, odometer: null }) });
+  await runFuelPhotoReader({ ...deps, tankCapacity: () => Promise.resolve(36) });
+  assertEquals(store.a.amount, -10000);
+});

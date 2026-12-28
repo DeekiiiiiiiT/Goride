@@ -6,16 +6,14 @@
  * POST /fuel/fill/:transactionId/numbers             Fleet "Save numbers" in the Review Queue (fuel.edit_entry)
  */
 import type { Context, Hono } from "npm:hono@4.3.11";
-import OpenAI from "npm:openai@7.5.0"; // pinned: deno.lock version (unpinned deploys broke when npm served 7.73.0 without a tarball, 11 Dec)
 import * as kv from "./kv_store.tsx";
 import * as gemini from "./gemini_service.ts";
-import { trackedProviderCall } from "./api_usage_logger.ts";
 import { getServiceClient } from "./service_client.ts";
 import type { RbacUser } from "./rbac_middleware.ts";
 import { requirePermission } from "./rbac_middleware.ts";
 import { belongsToOrg } from "./org_scope.ts";
 import { authorizeCronOrServiceRole } from "../_shared/authorizeCronOrServiceRole.ts";
-import { odometerVisionBody, parseOdometerVision } from "../_shared/odometerVision.ts";
+import { readOdometerPhoto } from "./odometer_photo_read.ts";
 import {
   applyDriverNumbers,
   applyFleetNumbers,
@@ -70,25 +68,7 @@ async function openPhoto(url: string): Promise<string> {
 }
 
 async function readOdometer(dataUrl: string, orgId?: string | null): Promise<number | null> {
-  const apiKey = Deno.env.get("OPENAI_API_KEY");
-  if (!apiKey) throw new Error("OpenAI key missing");
-  const openai = new OpenAI({ apiKey });
-  // deno-lint-ignore no-explicit-any
-  const response: any = await trackedProviderCall({
-    provider: "openai",
-    service: "vision",
-    route: "fuel_photo_reader/odometer",
-    orgId,
-    model: "gpt-4o",
-    run: () => openai.chat.completions.create(odometerVisionBody(dataUrl), { signal: AbortSignal.timeout(40_000) }),
-    // deno-lint-ignore no-explicit-any
-    extractUsage: (r: any) => ({
-      inputTokens: r?.usage?.prompt_tokens,
-      outputTokens: r?.usage?.completion_tokens,
-      requestId: r?.id,
-    }),
-  });
-  return parseOdometerVision(response?.choices?.[0]?.message?.content || "{}").reading;
+  return (await readOdometerPhoto(dataUrl, { route: "fuel_photo_reader/odometer", orgId })).reading;
 }
 
 async function readPump(dataUrl: string, orgId?: string | null) {
@@ -119,6 +99,7 @@ function productionDeps(): PhotoReaderDeps {
     readPump,
     readOdometer,
     now: () => new Date(),
+    tankCapacity,
     priceCheck: pumpPriceCheck,
     autoApprove: (fill) => tryAutoApproveCleanFill(fill, autoApproveDeps()),
     splitIntake: splitIntakeDeps(db),
@@ -129,6 +110,7 @@ function productionDeps(): PhotoReaderDeps {
 export function splitIntakeDeps(db: ReturnType<typeof getServiceClient>): Omit<SplitIntakeJobDeps, "openPhoto" | "readPump" | "now"> {
   return {
     store: supabaseSplitIntakeStore(db),
+    tankCapacity,
     persist: async (body, row) => {
       const saved = await persistSplitFill(asDriverWhoSent(row), body as Parameters<typeof persistSplitFill>[1]);
       if (!saved.ok) return saved;
@@ -304,16 +286,19 @@ export async function odometerOutOfLineFlag(fill: Rec, orgId: string | null | un
   return check.reason ? odometerCheckMeta(check.reason, check.last) : null;
 }
 
+/** The car's tank in litres, or null when it isn't on file. */
+async function tankCapacity(vehicleId: string): Promise<number | null> {
+  const cap = resolveTankCapacity(await kv.get(`vehicle:${vehicleId}`));
+  return cap > 0 ? cap : null;
+}
+
 function autoApproveDeps() {
   let token = "";
   return {
     getStation,
     loadRecentFills: (orgId: string, vehicleId: string, fromDate: string, toDate: string) =>
       loadRecentFills(orgId, vehicleId, fromDate, toDate),
-    tankCapacity: async (vehicleId: string) => {
-      const cap = resolveTankCapacity(await kv.get(`vehicle:${vehicleId}`));
-      return cap > 0 ? cap : null;
-    },
+    tankCapacity,
     claim: async (id: string) => {
       token = (await claimPendingTransaction(id)) || "";
       return token || null;

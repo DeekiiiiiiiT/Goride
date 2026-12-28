@@ -4,3 +4,6 @@
  * vehicle document reader already ran on it (vehicle_document_read.ts DEFAULT_READER_MODEL).
  */
 export const GEMINI_TEXT_MODEL = "gemini-3.8-flash";
+
+/** The small, cheap model: only for reading one plain number off a photo (odometer_photo_read.ts). */
+export const GEMINI_LITE_MODEL = "gemini-3.5-flash-lite";

@@ -18,6 +18,7 @@ import {
   PHOTO_READ_WAITING,
   type PhotoReadResult,
 } from "./fuel_offline_fill.ts";
+import { decimalPointReason, placeDecimalPoint } from "./fuel_decimal_point.ts";
 import { intakeIdOfJob, runSplitIntakeJob, type SplitIntakeJobDeps } from "./fuel_split_intake.ts";
 
 type Rec = Record<string, unknown>;
@@ -32,6 +33,8 @@ export interface PhotoReaderDeps {
   readPump: (dataUrl: string, orgId?: string | null) => Promise<{ amount: number | null; liters: number | null; odometer: number | null }>;
   readOdometer: (dataUrl: string, orgId?: string | null) => Promise<number | null>;
   now: () => Date;
+  /** The car's tank in litres, for putting a lost decimal point back. Optional: tests may leave it out. */
+  tankCapacity?: (vehicleId: string) => Promise<number | null>;
   /**
    * Price check on a just-read fill (fuel_auto_approve.ts priceOutOfLine): a plain reason when the
    * total ÷ litres doesn't look like a real fuel price, else null. Optional: tests may leave it out.
@@ -121,8 +124,19 @@ export async function runFuelPhotoReader(deps: PhotoReaderDeps, limit = 5): Prom
           // The pump numbers are still useful; the owner sees the odometer missing.
         }
       }
-      const read: PhotoReadResult = { amount: pump.amount, liters: pump.liters, odometer };
+      // Only when both numbers come off this photo: a typed total or litres is never second-guessed.
+      const typed = Number(fill.amount) || Number((fill.metadata as Rec | undefined)?.fuelVolume) || Number(fill.quantity);
+      const tank = !typed && deps.tankCapacity && fill.vehicleId
+        ? await deps.tankCapacity(String(fill.vehicleId)).catch(() => null)
+        : null;
+      const placed = typed ? { ...pump, moved: false } : placeDecimalPoint(pump.amount, pump.liters, tank);
+      const read: PhotoReadResult = { amount: placed.amount, liters: placed.liters, odometer };
       let next = applyPhotoRead(fill, read, nowIso);
+      if (placed.moved) {
+        const flagged = markNeedsLook(next, decimalPointReason(pump, placed), nowIso);
+        // Same flag as a price that is out of line: Fleet shows the numbers with Edit beside them.
+        next = { ...flagged, metadata: { ...(flagged.metadata as Rec), priceOutOfLine: true, decimalPointMoved: { amount: pump.amount, liters: pump.liters } } };
+      }
       // A misread total or litres (a lost digit or decimal point) gives a price no pump charges:
       // Needs a look, where the owner types the right numbers, never "Read clearly".
       if ((next.metadata as Rec).photoReadStatus === "read" && deps.priceCheck) {

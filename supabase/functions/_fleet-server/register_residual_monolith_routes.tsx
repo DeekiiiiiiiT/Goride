@@ -37,7 +37,8 @@ import { enqueueFuelPhotoRead, odometerOutOfLineFlag } from "./fuel_photo_reader
 import { fleetSelect } from "./fleet_select.ts";
 import { countBy, listByBatch, queryFleet, fleetDb, fleetTable, rowToKvValue } from "./repos/baseRepo.ts";
 import OpenAI from "npm:openai";
-import { dataUrlFromFile, odometerVisionBody, parseOdometerVision } from "../_shared/odometerVision.ts";
+import { dataUrlFromFile } from "../_shared/odometerVision.ts";
+import { canReadOdometer, readOdometerPhoto } from "./odometer_photo_read.ts";
 import { GoogleGenerativeAI } from "npm:@google/generative-ai";
 import * as kv from "./kv_store.tsx";
 import { listStationRecords } from "./fleet_table_read_thru.ts";
@@ -4614,29 +4615,12 @@ export function registerResidualMonolithRoutes(app: Hono) {
           return c.json({ error: "File upload required" }, 400);
       }
 
-      const apiKey = Deno.env.get("OPENAI_API_KEY");
-      if (!apiKey) return c.json({ error: "OpenAI API Key not configured" }, 503);
+      if (!canReadOdometer()) return c.json({ error: "Odometer reading is not available right now" }, 503);
 
-      const openai = new OpenAI({ apiKey });
-
-      const dataUrl = await dataUrlFromFile(file);
-
-      const response = await trackedProviderCall({
-          provider: "openai",
-          service: "vision",
+      const data = await readOdometerPhoto(await dataUrlFromFile(file), {
           route: "/make-server-37f42386/scan-odometer",
           orgId: getOrgId(c),
-          model: "gpt-4o",
-          run: () => openai.chat.completions.create(odometerVisionBody(dataUrl)),
-          extractUsage: (r: any) => ({
-              inputTokens: r?.usage?.prompt_tokens,
-              outputTokens: r?.usage?.completion_tokens,
-              requestId: r?.id,
-          }),
       });
-
-      const text = response.choices[0].message.content || "{}";
-      const data = parseOdometerVision(text);
 
       return c.json({ success: true, data });
 
