@@ -308,3 +308,13 @@ test("D38 first time: a new code that doesn't come can be asked for again", asyn
   await again.click(); await expect(qr).toBeVisible(); await expect(page.getByRole("alert")).toHaveCount(0);
   await code(page).fill("123456"); await page.getByRole("button", { name: "Finish setup" }).click(); await expect(home(page)).toBeVisible();
 });
+
+test("D39 a computer without a graphics card (the browser fakes one): the drawn door, and no 3D file is fetched", async ({ page }) => {
+  await page.addInitScript(() => {
+    const real = WebGL2RenderingContext.prototype.getParameter;
+    WebGL2RenderingContext.prototype.getParameter = function (k: number) { return k === 0x9246 || k === 0x1f01 ? "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device), SwiftShader driver)" : real.call(this, k); };
+  });
+  const asked: string[] = []; page.on("request", (r) => { if (/vaultScene/.test(r.url())) asked.push(r.url()); });
+  await fake(page); await toCode(page); await page.waitForTimeout(1500);
+  await expect(still(page)).not.toHaveClass(/is-live/); expect(asked).toEqual([]);
+});

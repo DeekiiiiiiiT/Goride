@@ -3,6 +3,18 @@ import { PORTAL_THEME_EVENT, readPortalThemePreference } from '../../hooks/usePo
 import { prefersStill, vault } from './vaultControl';
 import './vault.css';
 
+/**
+ * Is there a real graphics card? Without one the browser draws 3D on the processor and freezes the page for seconds.
+ * It doesn't always admit that when asked for a fast one, so the card's name is checked too.
+ */
+function hasGraphicsCard() {
+  const gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
+  if (!gl) return false;
+  const info = gl.getExtension('WEBGL_debug_renderer_info');
+  const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+  return !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+}
+
 const VaultRehearsal = lazy(() => import('./VaultRehearsal'));
 
 /**
@@ -38,6 +50,7 @@ function Door({ opening }: { opening: boolean }) {
     let gone = false;
     let tidy = () => {};
     const load = async () => {
+      if (!hasGraphicsCard()) return;
       const { createVault } = await import('./vaultScene');
       if (gone || !canvas.current) return;
       const scene = createVault(canvas.current, { still: prefersStill(), onLost: () => { vault.detach(); setLive(false); } });

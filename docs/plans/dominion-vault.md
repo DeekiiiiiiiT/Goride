@@ -3,7 +3,7 @@
 **Where we stopped (27 Dec 2026):** the owner approved the sample ("Build it"). Built into the real Dominion on the local branch, nothing pushed. Next: the owner tries the link and a real phone, then says when it goes live.
 
 - Worktree `C:/Roam/goride-dominion-vault`, branch `dominion-vault`. One link: `http://localhost:3002/` (test copy, fake data).
-- Checks, 27 Dec 2026: 203 of 203 vault checks pass (every scenario below at each size it applies to). Dominion’s older checks pass too: pending, vehicles, places, parts, and the research notices on Home. Not possible here: the real reset email.
+- Checks, 27 Dec 2026: 206 of 206 vault checks pass (every scenario below at each size it applies to). Dominion’s older checks pass too: pending, vehicles, places, parts, and the research notices on Home. Not possible here: the real reset email.
 - Real phone, 27 Dec 2026 (23053RN02L, Mali-G52, Chrome): the opening plays every time at about 90 pictures a second (it was skipped, or ran at 18, before: the keyboard closing looked like a slow phone, and the tunnel was too heavy). Form and Unlock stay above the keyboard. Home fits with the browser bars showing. Left as is: about 0.7 s before the door closes after signing out, while the 3D is built.
 - Sample: `docs/stitch/dominion-vault/sample/` (made-up numbers, signs in to nothing).
 - The sample stands in for the Stitch drawing, because Stitch can't draw movement.
@@ -108,6 +108,7 @@ All run on the test copy at phone 393×852, tablet 820×1180 and desktop 1440×9
 - **D36** the 3D is lost while the form is open: what you typed stays
 - **D37** turning the tablet or phone mid-opening
 - **D38** first time: a new code that doesn’t come can be asked for again
+- **D39** a computer without a graphics card, where the browser fakes one: the drawn door, and the 3D is never fetched
 - **H01** a full Home (light and dark)
 - **H02** nothing waiting
 - **H03** very big numbers fit
