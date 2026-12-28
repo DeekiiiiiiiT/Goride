@@ -230,6 +230,23 @@ describe('resolveFuelEntryStationDisplay', () => {
     expect(d.subtitle).toBe('GPS captured — not matched');
   });
 
+  it('Roam is not sure which station: none is named, even with a pin right there', () => {
+    const at = { lat: 17.99, lng: -76.97, accuracy: 5 };
+    const here = [station({ id: 's-here', name: 'Right here', location: { lat: 17.99, lng: -76.97 } as never })];
+    const entry = {
+      id: 'e-unsure',
+      date: '2026-12-25',
+      time: '10:00:00',
+      vehicleId: 'v1',
+      amount: 100,
+      metadata: { verificationMethod: 'gps_not_sure', locationStatus: 'unknown', locationMetadata: at },
+    } as unknown as FuelEntry;
+    expect(resolveFuelEntryStationDisplay(entry, here)).toEqual({ title: 'Station not known', subtitle: '' });
+    const card = { id: 'card', date: '2026-12-25', time: '10:03:00', vehicleId: 'v1', amount: 100, metadata: {} } as unknown as FuelEntry;
+    expect(resolveFuelEntryStationDisplay(card, here, [entry]).title).toBe('Unknown Station');
+    expect(resolveFuelEntryStationDisplay({ ...entry, matchedStationId: 's-here' }, here).title).toBe('Right here');
+  });
+
   it('unmatched entry: prefers stationAddress on subtitle', () => {
     const entry = {
       id: 'e4',

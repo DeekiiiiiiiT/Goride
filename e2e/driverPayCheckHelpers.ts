@@ -21,7 +21,13 @@ export const balance = (driver: string) =>
 export const reconciled = (week: string, done: boolean) =>
   sql(`insert into recon.week_runs (organization_id, service_line, week_key, state, main_line, desk_snapshot)
     values (${q(ORG)}, 'rideshare', ${q(week)}, 'collecting', 'rideshare', ${q(JSON.stringify({ evaluation: { steps: [{ id: "fuel", status: done ? "complete" : "in_progress" }, { id: "trips_earnings", status: done ? "complete" : "locked" }] } }))}::jsonb)
-    on conflict (organization_id, service_line, week_key) do update set desk_snapshot = excluded.desk_snapshot`);
+    on conflict (organization_id, service_line, week_key) do update set state = excluded.state, desk_snapshot = excluded.desk_snapshot`);
+/** SQL that puts these weeks' calculated state back as it is now. The calculator's own weeks keep a log that can't be deleted. */
+export const weekRunsNow = (weeks: string[]) => {
+  const where = `organization_id=${q(ORG)} and service_line='rideshare' and week_key in (${weeks.map(q).join(",")})`;
+  return `delete from recon.week_runs where ${where} and not (id::text = any (${q(`{${sql(`select string_agg(id::text, ',') from recon.week_runs where ${where}`)}}`)}));` +
+    sql(`select string_agg(format('update recon.week_runs set state=%L, desk_snapshot=%L where id=%L', state, desk_snapshot, id), '; ') from recon.week_runs where ${where}`);
+};
 /**
  * Opens WEEK, and makes the week after it owe, for these drivers: fresh fake data closes WEEK once its next Monday
  * has passed. Returns the SQL that puts both weeks back exactly as they were.

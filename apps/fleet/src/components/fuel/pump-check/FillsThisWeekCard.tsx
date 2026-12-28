@@ -7,6 +7,7 @@ import React, { useMemo, useState } from 'react';
 import { Loader2, Map as MapIcon } from 'lucide-react';
 import type { FuelEntry } from '../../../types/fuel';
 import type { Vehicle } from '../../../types/vehicle';
+import { STATION_NOT_KNOWN } from '../../../utils/stationNotKnown';
 import { Button } from '../../ui/button';
 import { PumpChip } from './PumpChip';
 import { PumpMapOverlay } from './PumpMapOverlay';
@@ -21,7 +22,7 @@ import {
 } from './pumpCheck';
 
 const ymd = (d: string) => String(d || '').slice(0, 10);
-const stationOf = (e: FuelEntry) => e.vendor || e.location || e.stationAddress || 'Unknown station';
+const stationOf = (e: FuelEntry) => e.vendor || e.location || e.stationAddress || STATION_NOT_KNOWN;
 const sortKey = (e: FuelEntry) => `${ymd(e.date)}T${e.time || '00:00'}`;
 
 export function FillsThisWeekCard({

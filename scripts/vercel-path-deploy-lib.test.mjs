@@ -44,7 +44,7 @@ describe("selectSecretsToFire", () => {
     assert.equal(secrets.size, 0);
   });
 
-  it("packages/fuel-core → fleet, driver, dominion only", () => {
+  it("packages/fuel-core → fleet, driver, dominion and plug only", () => {
     const { secrets } = selectSecretsToFire(
       ["packages/fuel-core/src/index.ts"],
       { repoRoot: REPO_ROOT },
@@ -53,6 +53,7 @@ describe("selectSecretsToFire", () => {
       "roam-dominion",
       "roam-driver",
       "roam-fleet",
+      "roam-plug",
     ]);
   });
 

@@ -1,5 +1,6 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { decideFillStation, fillSpot, holdMeta, openCheckArgs, pumpPhotoKey, type NearbyPlace } from "./fuel_station_check.ts";
+import { decideFillStation, isLeftBlank, leaveStationBlank, type NearbyPlace, pumpPhotoKey } from "./fuel_station_check.ts";
+import { keepStoredGps, takeFillGps } from "./fuel_fill_gps.ts";
 
 type Rec = Record<string, unknown>;
 
@@ -7,116 +8,120 @@ const stations: Record<string, Rec> = {
   buds: { id: "buds", name: "Buds", status: "verified" },
   total: { id: "total", name: "TOTAL OLD HARBOUR", status: "pending" },
 };
+const deps = (near: NearbyPlace[]) => ({
+  getStation: (id: string) => Promise.resolve(stations[id] ?? null),
+  nearby: () => Promise.resolve(near),
+});
+const place = (over: Partial<NearbyPlace> = {}): NearbyPlace => ({
+  id: "buds", name: "Buds", status: "verified", pin_state: "confirmed", effective_geofence_m: 150, distance_m: 12, ...over,
+});
 
-function deps(near: NearbyPlace[]) {
-  return {
-    getStation: async (id: string) => stations[id] ?? null,
-    nearby: async () => near,
-    organizationId: "org-a",
-  };
-}
-
-const keron: Rec = {
+const CAPTURE = "5130cded-7d97-4d0f-9c85-88ce28abcbf1";
+const T0 = Date.parse("2026-12-24T15:00:00Z");
+/** Ten readings, one a second, on one spot while the pump photo was taken. */
+const readings = (over: (i: number) => Rec = () => ({})) =>
+  Array.from({ length: 12 }, (_, i) => ({
+    lat: 17.9451917, lng: -77.07145, accuracy: 5, speed: 0, atMs: T0 + i * 1000, fixAt: new Date(T0 + i * 1000).toISOString(), ...over(i),
+  }));
+const fill = (rows: unknown[] = readings(), extra: Rec = {}): Rec => ({
   id: "tx-1",
-  organizationId: "org-a",
   category: "Fuel",
-  metadata: { locationMetadata: { lat: 17.9451917, lng: -77.07145, accuracy: 8.3 } },
+  date: "2026-12-24",
+  metadata: {
+    captureId: CAPTURE,
+    locationMetadata: { lat: 1, lng: 2, evidence: { v: 1, wanted: "pump" } },
+    gpsLog: { photos: { pump: { opened: T0 + 2000, taken: T0 + 9000 } }, readings: rows },
+    ...extra,
+  },
+});
+const taken = (tx: Rec) => {
+  const row = takeFillGps([tx], { organizationId: "org-a", userId: "u1" }, "2026-12-27");
+  return { tx, row };
+};
+const why = async (tx: Rec, near: NearbyPlace[]) => {
+  const d = await decideFillStation(tx, deps(near));
+  return d.kind === "blank" ? d.why : d.kind;
 };
 
-Deno.test("Keron's fill: 252 m from a verified station's 150 m fence → held, outside the fence", async () => {
-  const d = await decideFillStation(keron, deps([
-    { id: "buds", name: "Buds", status: "verified", effective_geofence_m: 150, distance_m: 252 },
-  ]));
-  assertEquals(d.kind, "hold");
-  if (d.kind === "hold") {
-    assertEquals(d.why, "outside_fence");
-    assertEquals(d.placeId, null);
-    assertEquals([d.lat, d.lng, d.accuracyM], [17.9451917, -77.07145, 8.3]);
-  }
+Deno.test("a parked car at one checked pin names the station", async () => {
+  const { tx, row } = taken(fill());
+  const d = await decideFillStation(tx, deps([place()]));
+  assertEquals(d.kind === "verified" ? [d.station.id, d.method] : d, ["buds", "gps_sure"]);
+  assertEquals([row?.why, row?.capture_id, row?.filled_on], [null, CAPTURE, "2026-12-24"]);
 });
 
-Deno.test("inside a verified station's fence → verified by GPS", async () => {
-  const d = await decideFillStation(keron, deps([
-    { id: "buds", name: "Buds", status: "verified", effective_geofence_m: 300, distance_m: 252 },
-  ]));
-  assertEquals(d.kind, "verified");
-  if (d.kind === "verified") assertEquals([d.station.id, d.method], ["buds", "gps_geofence"]);
+Deno.test("unchecked pin, a station too far, one close by, or outside its fence → blank", async () => {
+  const { tx } = taken(fill());
+  assertEquals(await why(tx, [place({ pin_state: "unchecked" })]), "pin_unchecked");
+  assertEquals(await why(tx, [place({ id: "total", status: "pending" })]), "pin_unchecked");
+  assertEquals(await why(tx, [place({ distance_m: 60 })]), "no_station");
+  assertEquals(await why(tx, []), "no_station");
+  assertEquals(await why(tx, [place(), place({ id: "total", status: "pending", distance_m: 40 })]), "close_rival");
+  assertEquals(await why(tx, [place({ effective_geofence_m: 10 })]), "no_station");
 });
 
-Deno.test("driver's claim of a verified station wins over GPS", async () => {
-  const tx = { ...keron, metadata: { ...(keron.metadata as Rec), driverClaim: { stationId: "buds" } } };
-  const d = await decideFillStation(tx, deps([]));
-  assertEquals(d.kind, "verified");
-  if (d.kind === "verified") assertEquals(d.method, "driver_gps_claim");
+Deno.test("too few readings, none, or a faked spot → blank", async () => {
+  assertEquals(await why(taken(fill(readings().slice(0, 3))).tx, [place()]), "few");
+  assertEquals(await why(taken(fill([])).tx, [place()]), "no_reading");
+  assertEquals(await why(taken(fill(readings(() => ({ mock: true })))).tx, [place()]), "mock");
+  assertEquals(await why({ metadata: {} }, [place()]), "no_reading");
 });
 
-Deno.test("driver claimed a pending station → that station's check", async () => {
-  const tx = { ...keron, metadata: { ...(keron.metadata as Rec), driverClaim: { stationId: "total" } } };
-  const d = await decideFillStation(tx, deps([]));
-  assertEquals(d.kind === "hold" ? [d.why, d.placeId] : d.kind, ["pending_station", "total"]);
+Deno.test("what the phone says about the station is dropped, and its readings leave the fill", async () => {
+  const lie = fill(readings().slice(0, 2), {
+    driverClaim: { stationId: "buds" }, matchedStationId: "buds", locationStatus: "verified", nearbyStationChip: "Buds",
+    stationCheck: { checkId: "x", resolution: "linked", placeId: "buds" },
+    locationMetadata: { lat: 17.9451917, lng: -77.07145, evidence: { v: 1, wanted: "pump", pump: { lat: 17.9451917, lng: -77.07145, accuracy: 3, agree: 50, readings: 50, fixAt: "a", photoAt: "b" } } },
+  });
+  lie.matchedStationId = "buds";
+  const { tx, row } = taken(lie);
+  const m = tx.metadata as Rec;
+  assertEquals([tx.matchedStationId, m.driverClaim, m.matchedStationId, m.locationStatus, m.stationCheck, m.gpsLog], [undefined, undefined, undefined, undefined, undefined, undefined]);
+  assertEquals(await why(tx, [place()]), "few");
+  assertEquals([row?.lat, row?.why], [null, "few"]);
 });
 
-Deno.test("at a pending station by GPS → that station's check", async () => {
-  const d = await decideFillStation(keron, deps([
-    { id: "total", name: "TOTAL", status: "pending", effective_geofence_m: 150, distance_m: 40 },
-  ]));
-  assertEquals(d.kind === "hold" ? [d.why, d.placeId] : d.kind, ["pending_station", "total"]);
+Deno.test("both halves of a split get the same spot", () => {
+  const cash = fill();
+  const card: Rec = { id: "e1", metadata: { captureId: CAPTURE } };
+  takeFillGps([cash, card], { organizationId: null, userId: null }, "2026-12-27");
+  const at = (r: Rec) => ((r.metadata as Rec).locationMetadata as Rec).lat;
+  assertEquals([at(cash), at(card)], [17.9451917, 17.9451917]);
 });
 
-Deno.test("no station within 1 km → no station near", async () => {
-  const d = await decideFillStation(keron, deps([]));
-  assertEquals(d.kind === "hold" ? d.why : d.kind, "no_station");
+Deno.test("the same fill sent again keeps the first spot and never brings the readings back", () => {
+  const { tx: stored } = taken(fill());
+  const again = fill(readings(() => ({ lat: 18.5 })), { driverClaim: { stationId: "total" } });
+  keepStoredGps(again, stored);
+  const m = again.metadata as Rec;
+  assertEquals([m.gpsLog, m.driverClaim, m.captureId], [undefined, undefined, CAPTURE]);
+  assertEquals(m.locationMetadata, (stored.metadata as Rec).locationMetadata);
+  // An edit from the office carries no readings: nothing is touched.
+  const edit: Rec = { metadata: { captureId: CAPTURE, note: "x" } };
+  keepStoredGps(edit, stored);
+  assertEquals(edit, { metadata: { captureId: CAPTURE, note: "x" } });
 });
 
-Deno.test("GPS worse than 100 m, or none → GPS unclear", async () => {
-  const fuzzy = { ...keron, metadata: { locationMetadata: { lat: 18, lng: -76.8, accuracy: 140 } } };
-  const none = { ...keron, metadata: {} };
-  const a = await decideFillStation(fuzzy, deps([]));
-  const b = await decideFillStation(none, deps([]));
-  assertEquals([a.kind === "hold" && a.why, b.kind === "hold" && b.why], ["gps_unclear", "gps_unclear"]);
+Deno.test("only phone fills are touched; a date from a wrong phone clock is not kept", () => {
+  assertEquals(takeFillGps([{ metadata: { driverClaim: 1 } }], { organizationId: null, userId: null }, "2026-12-27"), null);
+  assertEquals(taken({ ...fill(), date: "2031-01-01" }).row?.filled_on, "2026-12-27");
 });
 
 Deno.test("Roam's answer wins: linked station, or not a fuel station", async () => {
-  const linked = { ...keron, metadata: { ...(keron.metadata as Rec), stationCheck: { checkId: "c1", resolution: "linked", placeId: "buds" } } };
-  const notStation = { ...keron, metadata: { stationCheck: { checkId: "c2", resolution: "not_a_station", placeId: null } } };
-  const a = await decideFillStation(linked, deps([]));
-  const b = await decideFillStation(notStation, deps([]));
+  const a = await decideFillStation({ metadata: { stationCheck: { checkId: "c1", resolution: "linked", placeId: "buds" } } }, deps([]));
+  const b = await decideFillStation({ metadata: { stationCheck: { checkId: "c2", resolution: "not_a_station", placeId: null } } }, deps([]));
   assertEquals(a.kind === "verified" ? [a.station.id, a.method] : a.kind, ["buds", "roam_station_check"]);
   assertEquals(b.kind, "not_a_station");
 });
 
-Deno.test("a location Roam can't trust is held with the reason, even inside a fence or with a claim", async () => {
-  const spot = (lat: number, x: Rec = {}) => ({ lat, lng: -77.07145, accuracy: 8, fixAt: `f${lat}`, photoAt: "", readings: 3, agree: 3, ...x });
-  const tx = (evidence: Rec, extra: Rec = {}) => ({
-    ...keron,
-    metadata: { ...(keron.metadata as Rec), driverClaim: { stationId: "buds" }, locationMetadata: { lat: 17.9451917, lng: -77.07145, accuracy: 8, evidence: { v: 1, wanted: "pump", ...evidence } }, ...extra },
-  });
-  const inside = deps([{ id: "buds", name: "Buds", status: "verified", effective_geofence_m: 300, distance_m: 20 }]);
-  const apart = await decideFillStation(tx({ pump: spot(17.9451917), odometer: spot(17.947) }), inside);
-  assertEquals(apart.kind === "hold" ? [apart.why, apart.gpsDoubt, apart.lat] : apart.kind, ["gps_unclear", "apart", 17.9451917]);
-  if (apart.kind === "hold") assertEquals(openCheckArgs(keron, apart, null).gpsDoubt, "apart");
-  const none = await decideFillStation(tx({ odometer: spot(17.9451917) }), inside);
-  assertEquals(none.kind === "hold" ? none.gpsDoubt : none.kind, "no_reading");
-  const good = await decideFillStation(tx({ pump: spot(17.9451917), odometer: spot(17.9452) }), inside);
-  assertEquals(good.kind, "verified");
-  // Roam's own answer still wins over the doubt.
-  const answered = await decideFillStation(tx({ odometer: spot(17.9451917) }, { stationCheck: { checkId: "c1", resolution: "linked", placeId: "buds" } }), inside);
-  assertEquals(answered.kind, "verified");
-});
-
-Deno.test("hold metadata and check arguments carry no amount, driver or car", () => {
-  const m = holdMeta("outside_fence", "c1", "2026-12-21T10:00:00.000Z");
-  assertEquals(m.stationGateHold, true);
-  assertEquals(m.holdReason, "station_check:outside_fence");
-  const args = openCheckArgs({ ...keron, amount: 3500, driverId: "d1", vehicleId: "v1" }, {
-    kind: "hold", why: "outside_fence", placeId: null, lat: 1, lng: 2, accuracyM: 3,
-  }, "k");
-  assertEquals(Object.keys(args).sort(), ["accuracyM", "gpsDoubt", "handReview", "lat", "lng", "organizationId", "photoKey", "placeId", "refId", "why"]);
+Deno.test("blank takes any station off the fill and holds nothing", () => {
+  const tx: Rec = { vendor: "Buds", matchedStationId: "buds", amount: -5, metadata: { matchedStationId: "buds", stationLocation: "x" } };
+  leaveStationBlank(tx, { kind: "blank", why: "few", placeId: null }, "now");
+  assertEquals(tx, { amount: -5, metadata: { locationStatus: "unknown", verificationMethod: "gps_not_sure", stationUnsure: { why: "few", at: "now" } } });
+  assertEquals([isLeftBlank(tx), isLeftBlank({ ...tx, matchedStationId: "buds" }), isLeftBlank({ metadata: {} })], [true, false, false]);
 });
 
 Deno.test("photo key comes from the file link, never the address", () => {
-  const key = pumpPhotoKey({ receiptUrl: "https://x/functions/v1/file-link?k=abc" }, (u) => (u.includes("k=abc") ? "fuel/abc.jpg" : null));
-  assertEquals(key, "fuel/abc.jpg");
+  assertEquals(pumpPhotoKey({ receiptUrl: "https://x/functions/v1/file-link?k=abc" }, (u) => (u.includes("k=abc") ? "fuel/abc.jpg" : null)), "fuel/abc.jpg");
   assertEquals(pumpPhotoKey({}, () => "x"), null);
-  assertEquals(fillSpot({ metadata: { locationMetadata: { lat: 0, lng: 0 } } }).lat, null);
 });

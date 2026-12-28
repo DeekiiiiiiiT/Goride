@@ -38,7 +38,7 @@ import { VehicleChip } from '../expenses/ExpenseStepParts';
 import { Screen, type MoreAction } from '../../frame/Screen';
 import { Chip } from '../expenses/ExpenseListParts';
 import { withTimeout } from '@roam/fuel-core/phoneOutbox';
-import { PHOTO_WINDOW_MS, pickSpot, type FillPhoto, type GpsReading } from '@roam/fuel-core/fillGps';
+import { PHOTO_WINDOW_MS, type FillPhoto } from '@roam/fuel-core/fillGps';
 import { api } from '../../../services/api';
 import { fuelService } from '../../../services/fuelService';
 import { useOffline } from '../../providers/OfflineProvider';
@@ -54,11 +54,11 @@ import {
   canSave,
   newFuelPhotoDraft,
   pricePerLitre,
-  fillLocation,
-  stationInside,
+  restoredTimes,
+  withPhotoTimes,
+  withReading,
   FUEL_GRADES,
   type FuelPhotoDraft,
-  type FuelStation,
   type FuelPhotoPayment,
 } from './fuelPhotoFill';
 import {
@@ -73,7 +73,9 @@ import {
 import { loadGasCardId, loadLastOdometer, saveGasCardId } from '../../../services/offline/fuelSavedCopies';
 import { reportFuelStep } from './fuelPhotoReport';
 import { listenForReadings } from './fuelGpsListener';
-import { calculateDistance } from '../../../utils/geoUtils';
+import { holdUntil, listenAfterSave } from './fuelGpsAfterSave';
+import { offlineStorage } from '../../../services/offlineStorage';
+
 import { PHOTO_STORAGE_FULL_MESSAGE, PhotoStorageFullError } from '../../../services/offlineBlobStore';
 
 const PHOTO_MAX_SIZE = 1600;
@@ -95,8 +97,7 @@ interface Props {
    * since sign-in). The choice is shown as "Needs signal to check split payment".
    */
   splitKnown?: boolean;
-  /** Verified stations (loaded when logging opens): names the station for the office when GPS is inside one. */
-  stations?: FuelStation[];
+
   onDone: () => void;
   onCancel: () => void;
   /** Back arrow on step 1 (and on "Finish your fill"): leaves; the draft stays on the phone. */
@@ -139,7 +140,7 @@ function usePreview(blob: Blob | null): string | null {
   return url;
 }
 
-export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerProp, splitEnabled, splitKnown = true, stations, onDone, onCancel, onBack }: Props) {
+export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerProp, splitEnabled, splitKnown = true, onDone, onCancel, onBack }: Props) {
   const { isOnline, addToQueue, processQueue } = useOffline();
 
   // A draft left by a closed app, a screen kill or a flat battery is offered first (screen 11).
@@ -155,9 +156,7 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
   const [gpsRun, setGpsRun] = useState(0);
   const [gpsOn, setGpsOn] = useState(true);
   const gpsStopRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const readingsRef = useRef<GpsReading[]>([]);
-  /** When each photo's camera opened and came back, for photos taken since the screen opened. */
-  const photoTimesRef = useRef<Partial<Record<FillPhoto, { opened: number; taken: number }>>>({});
+
   const lastOdometer = lastOdometerProp ?? savedLastOdometer;
 
   const [odoPhoto, setOdoPhoto] = useState<Blob | null>(null);
@@ -183,9 +182,10 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
   const closedRef = useRef(false);
 
   /** Change the draft and keep it on the phone at once. */
-  const update = (patch: Partial<FuelPhotoDraft>) => {
-    setDraft((prev) => (closedRef.current ? { ...prev, ...patch } : saveFuelPhotoDraft({ ...prev, ...patch })));
+  const change = (fn: (d: FuelPhotoDraft) => FuelPhotoDraft) => {
+    setDraft((prev) => (closedRef.current ? fn(prev) : saveFuelPhotoDraft(fn(prev))));
   };
+  const update = (patch: Partial<FuelPhotoDraft>) => change((d) => ({ ...d, ...patch }));
 
   // Opening: the saved draft (and its photos) from this driver's phone store, the saved Gas Card,
   // and the car's last odometer when the screen had none. All on the phone, no network.
@@ -195,7 +195,11 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
       const stored = await loadFuelPhotoDraft();
       if (!live) return;
       const saved = stored && { ...stored, step: currentStep(stored) };
-      if (saved) {
+      if (saved && !saved.hasOdometerPhoto) {
+        // Closed by Android during the first photo: that photo joins this fill below.
+        setDraft(saved);
+        draftRef.current = saved;
+      } else if (saved) {
         setResumable(saved);
         setShowResume(true);
         setDraft(saved);
@@ -243,10 +247,13 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
   useEffect(() => {
     if (!loaded) return;
     void consumeRestoredPhoto('fuel').then((file) => {
-      if (!file) return;
-      const kind = draftRef.current.step === 'pump' ? 'pump' : 'odometer';
-      const now = Date.now();
-      void attachPhoto(kind, file, { opened: now, taken: now });
+      const d = draftRef.current;
+      if (!file) {
+        if (d.camera) update({ camera: undefined });
+        return;
+      }
+      const kind = d.camera?.kind ?? (d.step === 'pump' ? 'pump' : 'odometer');
+      void attachPhoto(kind, file, restoredTimes(d, kind, Date.now()));
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded]);
@@ -258,16 +265,6 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
   };
   useEffect(() => () => clearTimeout(gpsStopRef.current), []);
 
-  /** Work out where the phone was at a photo, from the readings so far, and keep it on the draft. */
-  const placePhoto = (kind: FillPhoto) => {
-    const t = photoTimesRef.current[kind];
-    if (!t || closedRef.current) return;
-    const spot = pickSpot(readingsRef.current, t.opened, t.taken);
-    setDraft((prev) => {
-      if (closedRef.current || JSON.stringify(prev.spots?.[kind]) === JSON.stringify(spot)) return prev;
-      return saveFuelPhotoDraft({ ...prev, spots: { ...prev.spots, [kind]: spot } });
-    });
-  };
 
   // FO-03: the location is read once the saved draft is loaded, never blocks a step and never asks
   // the driver anything. Readings close to a photo place that photo (packages/fuel-core/fillGps).
@@ -278,7 +275,7 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
     return listenForReadings(
       (r) => {
         if (closedRef.current) return;
-        readingsRef.current = [...readingsRef.current.slice(-199), r];
+        change((d) => withReading(d, r));
         if (!draftRef.current.location) {
           update({
             location: {
@@ -292,10 +289,7 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
             locationMissingReason: undefined,
           });
         }
-        for (const kind of ['odometer', 'pump'] as const) {
-          const t = photoTimesRef.current[kind];
-          if (t && r.atMs <= t.taken + PHOTO_WINDOW_MS) placePhoto(kind);
-        }
+
       },
       (why, ended) => {
         if (ended) setGpsOn(false);
@@ -350,8 +344,7 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
       toast.error("Couldn't keep that photo. Take it again.");
       return;
     }
-    photoTimesRef.current = { ...photoTimesRef.current, [kind]: times };
-    placePhoto(kind);
+    change((prev) => withPhotoTimes(prev, kind, times));
     // The pump photo is the last one: a few more readings, then stop. The odometer photo has the pump photo to come.
     stopGpsIn(kind === 'pump' ? PHOTO_WINDOW_MS + 1_000 : GPS_IDLE_MS);
     if (kind === 'odometer') {
@@ -427,6 +420,7 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
     const opened = Date.now();
     setGpsOn(true);
     stopGpsIn(GPS_IDLE_MS);
+    update({ camera: { kind, opened } });
     let settled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const onBack = () => {
@@ -443,7 +437,9 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
     try {
       const file = await captureNativePhoto('fuel', { maxSize: PHOTO_MAX_SIZE });
       settled = true;
-      if (file && seq === photoSeqRef.current) await attachPhoto(kind, file, { opened, taken: Date.now() });
+      if (seq !== photoSeqRef.current) return;
+      if (file) await attachPhoto(kind, file, { opened, taken: Date.now() });
+      else update({ camera: undefined });
     } finally {
       settled = true;
       clearTimeout(timer);
@@ -466,8 +462,7 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
     draftRef.current = kept;
     setDraft(kept);
     setResumable(null);
-    readingsRef.current = [];
-    photoTimesRef.current = {};
+
     setGpsOn(true);
     setGpsRun((n) => n + 1);
     odoReadFor.current = null;
@@ -506,25 +501,33 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
         email: user?.email,
       });
       const vehicleId = resolveVehicleIdForDriver(driverRecord, [], user?.id) || driverRecord?.assignedVehicleId || undefined;
-      const station = stationInside(fillLocation(draft), stations || [], calculateDistance);
-      const action = buildFuelPhotoQueueAction(draft, {
+
+      const itemOf = (d: FuelPhotoDraft) => buildFuelPhotoQueueAction(d, {
         driverId: driverId || user?.id || '',
         driverName,
         vehicleId,
         vehiclePlate: driverRecord?.assignedVehiclePlate || vehicleId,
         cardId: draft.payment === 'gas_card' ? cardId : undefined,
-      }, station);
+      });
       // P0.5: the item id is the capture id (the key the server sees, so a re-send is booked once),
       // and the draft goes in the same phone-store step: an app kill leaves the item or the draft.
       const capturedMs = Date.parse(draft.capturedAt);
+      const held = holdUntil(draft, Date.now());
       closedRef.current = true;
-      await addToQueue(action, {
+      await addToQueue(held ? { ...itemOf(draft), nextAttemptAt: held } : itemOf(draft), {
         id: draft.captureId,
         capturedAt: Number.isFinite(capturedMs) ? capturedMs : undefined,
         releaseDraft: { ...FUEL_DRAFT_REF },
       });
       toast.success('Saved on this phone');
-      void processQueue(false);
+      if (held) {
+        listenAfterSave(
+          draft,
+          held,
+          (d) => offlineStorage.updateBeforeFirstSend(draft.captureId, itemOf(d).payload),
+          () => void processQueue(false),
+        );
+      } else void processQueue(false);
       onDone();
     } catch (e) {
       closedRef.current = false;

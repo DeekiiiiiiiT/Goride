@@ -5,7 +5,7 @@
  */
 import { mkdirSync } from 'node:fs';
 import type { Page } from '@playwright/test';
-import { ORG, WEEK, balance, caller, jd, notice, noticeStatus, openWeeks, putBack, q, receiptLink, reconciled, signIn, sql, today } from '../driverPayCheckHelpers';
+import { ORG, WEEK, balance, caller, jd, notice, noticeStatus, openWeeks, putBack, q, receiptLink, reconciled, signIn, sql, today, weekRunsNow } from '../driverPayCheckHelpers';
 import { TC } from './support/accounts';
 import { expect, test } from './support/fixtures';
 import { closeAlerts, menu, openAlerts } from './support/phone';
@@ -57,7 +57,7 @@ const card = (page: Page) => page.getByTestId('fleet-settlement').getByRole('reg
 let undoWeeks = '';
 test.beforeAll(async () => {
   owner = caller(await signIn('fleetOwner', 'testfleet-owner@local.test'));
-  undoWeeks = openWeeks([TC.driverId], NEXT);
+  undoWeeks = `${weekRunsNow([WEEK, NEXT])};${openWeeks([TC.driverId], NEXT)}`;
   owed = -balance(TC.driverId);
   expect(owed).toBeGreaterThan(100);
   account = (await owner('POST', '/fleet-ops/bank-cards/accounts', { kind: 'bank', bankName: 'Sagicor Bank', nickname: `Driver app ${Date.now() % 10000}`, last4: '4821' })).j.id;
@@ -74,7 +74,6 @@ test.afterEach(async () => {
 });
 test.afterAll(async () => {
   sql(undoWeeks);
-  sql(`delete from recon.week_runs where organization_id=${q(ORG)} and week_key in (${q(WEEK)}, ${q(NEXT)})`);
   clearAccount();
   await owner('PATCH', `/fleet-ops/bank-cards/accounts/${account}`, { isActive: false });
 });

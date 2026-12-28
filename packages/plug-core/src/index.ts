@@ -1,4 +1,4 @@
-import { calculateDistance, type SmartMatchResult } from '../../location/src/stationMatch.ts';
+import { calculateDistance } from '../../location/src/stationMatch.ts';
 
 /** Tables a Plug fill must never insert into. */
 export const FLEET_MONEY_TABLES = [
@@ -21,42 +21,21 @@ export type PlugWriteTable =
   | 'explorer.fuel_log'
   | 'explorer.odometer_reading'
   | 'places.plug_price_report'
-  | 'places.place_evidence'
-  | 'fleet.stations';
+  | 'places.place_evidence';
 
 export type PlugWrite = {
   table: PlugWriteTable;
-  /** Learnt stations are platform rows with no fleet company. */
-  organizationId?: null;
   originApp: 'roam_plug';
 };
 
-export type PlugStationDecision = 'confirm' | 'review' | 'learnt';
-
-export function decidePlugStation(match: Pick<SmartMatchResult, 'confidence' | 'station'>): PlugStationDecision {
-  if (match.confidence === 'ambiguous') return 'review';
-  if ((match.confidence === 'high' || match.confidence === 'medium') && match.station) {
-    if (match.station.status === 'learnt') return 'review';
-    return 'confirm';
-  }
-  return 'learnt';
-}
-
-export function planPlugFill(input: {
-  decision: PlugStationDecision;
-  price: 'report' | 'none';
-}): PlugWrite[] {
+/** What a fill writes. Only one at a station Roam is sure of says anything about that station; none makes a station. */
+export function planPlugFill(input: { sure: boolean; priced: boolean }): PlugWrite[] {
   const writes: PlugWrite[] = [
     { table: 'explorer.fuel_log', originApp: 'roam_plug' },
     { table: 'explorer.odometer_reading', originApp: 'roam_plug' },
-    { table: 'places.place_evidence', originApp: 'roam_plug' },
   ];
-  if (input.price === 'report') {
-    writes.push({ table: 'places.plug_price_report', originApp: 'roam_plug' });
-  }
-  if (input.decision === 'learnt') {
-    writes.push({ table: 'fleet.stations', organizationId: null, originApp: 'roam_plug' });
-  }
+  if (input.sure) writes.push({ table: 'places.place_evidence', originApp: 'roam_plug' });
+  if (input.sure && input.priced) writes.push({ table: 'places.plug_price_report', originApp: 'roam_plug' });
   return writes;
 }
 
