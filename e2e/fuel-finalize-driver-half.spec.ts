@@ -8,6 +8,8 @@ import { TESTCOPY_API, TESTCOPY_DB_CONTAINER } from "./testcopySlot";
  */
 const ORG = "a7e50000-0000-4000-8000-000000000001";
 const DRIVER = "a7e50001-0000-4000-8000-000000000102";
+/** Was in the week on the failed try, and isn't any more. */
+const LEFT = "a7e50001-0000-4000-8000-000000000199";
 const CAR = "tc-fh-car";
 const POLICY = "fh-half-policy";
 const WEEK = "2026-06-08";
@@ -16,8 +18,9 @@ const sql = (q: string) =>
   execFileSync("docker", ["exec", "-i", TESTCOPY_DB_CONTAINER, "psql", "-U", "postgres", "-d", "postgres", "-v", "ON_ERROR_STOP=1", "-q", "-At"], { input: q, encoding: "utf8", timeout: 60_000 }).trim();
 const j = (v: unknown) => `'${JSON.stringify(v).replace(/'/g, "''")}'::jsonb`;
 
+const UNBLOCK = "drop trigger if exists tc_fh_block on ledger.financial_events; drop function if exists ledger.tc_fh_block();";
 const clean = () =>
-  sql(`delete from fleet.fuel_entries where vehicle_id = '${CAR}'; delete from fleet.trips where vehicle_id = '${CAR}'; delete from fleet.odometer_readings where vehicle_id = '${CAR}';
+  sql(`${UNBLOCK} delete from fleet.fuel_entries where vehicle_id = '${CAR}'; delete from fleet.trips where vehicle_id = '${CAR}'; delete from fleet.odometer_readings where vehicle_id = '${CAR}';
     delete from public.fuel_period_job where period_id = '${PERIOD}';
     delete from public.fuel_week_snapshot where period_id = '${PERIOD}';
     delete from public.fuel_reconciliation_period where id = '${PERIOD}';
@@ -31,9 +34,9 @@ function fill(id: string, date: string, time: string, odometer: number) {
     values ('fuel_${id}', '${ORG}', '${CAR}', ${odometer}, '${date}', 'odometer_reading:${CAR}:fuel_${id}', '{}'::jsonb, 'fuel', '${id}', 'fuel_entry', '${date}T${time}-05:00', true, true, false);`);
 }
 /** What the ledger still charges the driver for this week, in cents. */
-const charged = () =>
+const charged = (driver = DRIVER) =>
   Number(sql(`select coalesce(-sum(amount_minor), 0) from ledger.financial_events
-    where driver_id = '${DRIVER}' and period_anchor = '${WEEK}' and event_type in ('fuel_deduction', 'fuel_leftover_driver_share');`));
+    where driver_id = '${driver}' and period_anchor = '${WEEK}' and event_type in ('fuel_deduction', 'fuel_leftover_driver_share');`));
 
 const FLAG = "feature_flag:fuel_engine_v3";
 let flagBefore = "";
@@ -92,16 +95,39 @@ test("a week where the driver pays half the unexplained km locks, and charges it
   expect(half, "the driver pays part of the unexplained km").toBeGreaterThan(0);
   // An earlier try that stopped half way left part of the charge behind: the retry replaces it.
   const key = `fh-half-try:${Date.now()}`;
+  const leftBefore = charged(LEFT);
   sql(`select ledger.post_financial_event(p_idempotency_key => '${key}', p_request_hash => null, p_domain => 'fuel', p_event_type => 'fuel_deduction', p_source_system => 'fuel_ops',
     p_source_id => '${DRIVER}_${WEEK}', p_driver_id => '${DRIVER}', p_vehicle_id => null, p_occurred_at => '${WEEK}T12:00:00Z', p_period_anchor => '${WEEK}', p_amount_minor => -12345,
     p_organization_id => '${ORG}', p_debit_account_key => 'platform:driver_receivable', p_credit_account_key => 'platform:fleet_fuel_expense');`);
   expect(charged() - before).toBe(12345);
+  sql(`select ledger.post_financial_event(p_idempotency_key => '${key}:left', p_request_hash => null, p_domain => 'fuel', p_event_type => 'fuel_deduction', p_source_system => 'fuel_ops',
+    p_source_id => '${LEFT}_${WEEK}', p_driver_id => '${LEFT}', p_vehicle_id => null, p_occurred_at => '${WEEK}T12:00:00Z', p_period_anchor => '${WEEK}', p_amount_minor => -6789,
+    p_organization_id => '${ORG}', p_debit_account_key => 'platform:driver_receivable', p_credit_account_key => 'platform:fleet_fuel_expense');`);
+  expect(charged(LEFT) - leftBefore).toBe(6789);
+  // That try also kept its old, lower numbers (29 Dec: the retry locked the week with them).
+  const old = { ...report, driverShare: 123.45, companyShare: report.companyShare + report.driverShare - 123.45 };
+  sql(`insert into public.fuel_period_job (period_id, org_id, kind, state, idempotency_key, period_version, cursor)
+    select id, org_id, 'finalize', 'failed', 'finalize:' || id || ':v' || version, version,
+      ${j({ snapshots: [old, { id: `${LEFT}_${WEEK}`, driverId: LEFT, weekStart: WEEK, weekEnd: "2026-06-14", driverShare: 67.89 }], completedDriverIds: [DRIVER, LEFT], moneyCommittedDriverIds: [DRIVER, LEFT], failures: [], step: "money", snapshotVersion: snap.version })}
+    from public.fuel_reconciliation_period where id = '${PERIOD}';`);
+  // A try that stops part way leaves the driver with no part of the charge.
+  sql(`create function ledger.tc_fh_block() returns trigger language plpgsql as $f$ begin raise exception 'test copy: refused'; end $f$;
+    create trigger tc_fh_block before insert on ledger.financial_events for each row
+    when (new.driver_id = '${DRIVER}' and new.period_anchor::text = '${WEEK}' and new.event_type = 'fuel_fleet_share' and new.reverses_event_id is null) execute function ledger.tc_fh_block();`);
   await call(`/fuel/periods/${PERIOD}/finalize`, { snapshotVersion: snap.version });
+  await expect.poll(() => sql(`select state || ' ' || coalesce(failures::text, '') from public.fuel_period_job where period_id = '${PERIOD}' and kind = 'finalize';`), { timeout: 60_000 }).toMatch(/^failed .*refused/);
+  expect(charged(), "nothing of the failed try is left").toBe(before);
+  expect(charged(LEFT), "a driver no longer in the week is not charged").toBe(leftBefore);
+  sql(UNBLOCK);
+  const again = await call(`/fuel/periods/${PERIOD}/compute`, {});
+  await call(`/fuel/periods/${PERIOD}/finalize`, { snapshotVersion: again.version });
   const job = () => sql(`select state || ' ' || coalesce(failures::text, '') from public.fuel_period_job where period_id = '${PERIOD}' and kind = 'finalize' order by created_at desc limit 1;`);
   await expect.poll(job, { timeout: 60_000 }).toMatch(/^(succeeded|failed)/);
   expect(job()).toMatch(/^succeeded/);
   expect(sql(`select status from public.fuel_reconciliation_period where id = '${PERIOD}';`)).toBe("locked");
   expect(charged() - before).toBe(Math.round(report.driverShare * 100));
+  expect(sql(`select count(*) from public.fuel_period_job where period_id = '${PERIOD}' and kind = 'finalize';`), "the failed try was reused").toBe("1");
+  expect(Number(sql(`select driver_share from public.fuel_reconciliation_period where id = '${PERIOD}';`))).toBeCloseTo(report.driverShare, 2);
   expect(Number(sql(`select -amount_minor from ledger.financial_events where driver_id = '${DRIVER}' and period_anchor = '${WEEK}' and event_type = 'fuel_leftover_driver_share' and reversed_at is null and reverses_event_id is null;`))).toBe(half);
 
   // Reopening gives all of it back.
