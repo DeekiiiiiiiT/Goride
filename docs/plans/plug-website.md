@@ -5,9 +5,9 @@
 ## Where we stopped
 **29 Dec 2026, later: every page is built and tested on this copy. Nothing is live.** Home, Partners, Get the app, Help, Routes, one page for each route, shared links, new password, not found. The owner looks at http://localhost:3002, then says when to go live.
 
-**Going live, in this order, on the owner's word:** 1. the database function `20261229155931_plug_all_routes.sql` (with its logbook line in the pasted SQL only). 2. The server (`platform-catalog`, `explorer`). 3. A new Play version that opens `/open/…` links, and `assetlinks.json` with Google Play's signing print, so links open the app without asking. 4. The website and the privacy page, the same day. The two settings the route pages need are already in the Vercel project.
+**Going live, in this order, on the owner's word:** 1. the database: `20261229155931_plug_all_routes.sql` and `20261229163849_plug_phone_alerts.sql` (each with its logbook line in the pasted SQL only). 2. The server (`platform-catalog`, `explorer`, `partners`). 3. A new Play version that opens `/open/…` links, and `assetlinks.json` with Google Play's signing print, so links open the app without asking. 4. The website and the privacy page, the same day. The two settings the route pages need are already in the Vercel project.
 
-**Not proven yet:** how smooth the drive is on a real phone. Roam Plug alerts still work only in the browser version (finding 7), so phone alerts must come first or be accepted as a gap.
+**Not proven yet:** how smooth the drive is on a real phone. an alert arriving on a real phone. **Phone alerts are built and tested with a stand-in for the phone (§17).** Left: add Roam Plug to the Firebase project (an outside change, on the owner's yes), then one real alert on a real phone, then the new Play version.
 
 Earlier the same day: the owner asked for a futuristic road theme (roads, vehicle care and travel together, full 3D and movement). It replaces the calmer line idea. **A moving 3D sample of Home is built** in `apps/plug/site/` and passes its checks (§6). The app is untouched. **The owner approved the look on 29 Dec 2026 (round 2 below).** The other 13 screens are drawn (below). Next: the owner looks at them, then round 2 of the plan (§13).
 
@@ -181,7 +181,7 @@ All 7 phone and 6 desktop drawings are built. What differs from them, and why:
 5. **The factory has no automatic checker for website pages.** Fix: built in slice 2, once there are pages to prove it on.
 6. **The taxi story is thin on live.** Fix: buses lead; taxis share the section.
 
-7. **Roam Plug alerts work only in the browser version** (`canPush` in `apps/plug/src/app/Me.tsx` is off in the phone app). Closing the browser version ends them. Fix: phone alerts in the app, as Partners has, in the same new Play version (slice 1).
+7. **Roam Plug alerts work only in the browser version** (`canPush` in `apps/plug/src/app/Me.tsx` is off in the phone app). Closing the browser version ends them. Fix: phone alerts in the app, as Partners has, in the same new Play version. Built 29 Dec 2026 (§17).
 8. **iPhone users lose Roam Plug until the iPhone app is out**: the browser was their only way in. `/get` says "iPhone app coming soon".
 
 ## 15. Removed, merged and why
@@ -204,3 +204,25 @@ All 7 phone and 6 desktop drawings are built. What differs from them, and why:
 | Looking at real sizes | Tablet pages had words over the signs and an uneven footer; every script had passed | Always look at the tablet too, not only phone and desktop |
 | Code review | Found that the host would have refused the settings file, which the local preview accepted | A preview "like the host" isn't the host: test the settings file by the host's own rules |
 | Outside sources | | None gave rules we lacked. Better Design keeps its rules behind its own service. The most useful were four real app websites |
+
+## 17. Phone alerts in the Android app (built 29 Dec 2026, not live)
+**What people get:** the same alerts as the list in the app (service due, papers ending, places and reports, news, a shop's answer about a part), on the phone. The switches in Alert settings decide which. A shop's answer always comes.
+
+| Rule | How |
+|---|---|
+| Never asked cold | A card with "Turn on" where it helps: while a shop is being asked, in Alerts, in Alert settings. Android's question comes only after the tap |
+| No is no | Someone who said no, or pressed X, sees the card only in Alert settings, with a button to the phone's settings |
+| One phone, one person | `explorer.phone`: the phone's address, the person, the sign-in. Someone else signs in: it moves to them. The sign-in ends anywhere: nothing more is sent |
+| Signing out | The phone is forgotten. With no signal it's told when there is one |
+| Clean-up | Gone when Google says so, after 90 days without opening, with the account, and past ten phones |
+| Tapping it | Opens its page, also when the app was closed. Only our own `/open/…` links are followed |
+| Lock screen | Says what the alert is about, never a person's name, a plate or a phone number |
+| Two kinds on Android | "Parts you asked for" wakes the phone, for an hour. "Vehicle, reports and news" waits until it's picked up, for a day |
+| Never twice | The same alert sent again replaces the first |
+| No Firebase file | That build never asks (asking would close the app) and can't be released |
+
+**Where:** `supabase/functions/explorer/phones.ts`, `_shared/plugPush.ts`, `apps/plug/src/phoneAlerts.ts`, `src/app/PhoneAlerts.tsx`, `PhoneBarsPlugin.java`.
+
+**Checks:** `e2e/plugapp-alerts.spec.ts` p1 to p9 (files first: `node scripts/plug-app-check-files.mjs --slot=b`), `supabase/tests/plug_phone_alerts_checks.sql`, `explorer/phones.test.ts`. On a real phone: the app opens, and the button opens the phone's alert settings. **Not run: an alert arriving on a real phone**, which needs the Firebase file.
+
+**Found and fixed on the way:** pressing Sign out with no signal did nothing; the person stayed signed in. Now it signs them out on the phone.

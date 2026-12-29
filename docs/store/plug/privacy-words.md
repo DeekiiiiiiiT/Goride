@@ -7,6 +7,8 @@ What goes on https://roamenterprise.co/privacy once the owner says yes. The page
 
 **Where you are.** If you allow it, the app uses your location while it is open, never in the background. To find what is near you, it sends us only a rough position, to about 1 km, and we don't keep it with your account. When you add a place, we keep the exact spot you put on the map and how good your phone's location was. When you log fuel with location on, we keep your phone's location readings for 30 days, to find the gas station. If we're sure which station it was, we keep that one spot with your fill. If you share where you are, it goes only to who you choose.
 
+**Alerts on your phone.** If you turn them on, we keep an address for your phone, so Google can bring them to it. We delete it when you sign out or delete your account, or when you haven't opened the app for 90 days.
+
 **What we keep with your account.** Your name, email and the country you choose; your vehicle's make, model, year, colour, plate, chassis and engine numbers, and when its papers end; your odometer readings, fuel, service and reminders, with where you filled up and any receipt photo you add; what you save; and the places, prices, routes and problems you send us. We don't collect your contacts or card details.
 
 **Photos of your papers and odometer.** To read them, we send the photo to a reading service, Google or OpenAI. We keep the details, never the picture.

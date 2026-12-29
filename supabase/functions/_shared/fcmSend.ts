@@ -28,6 +28,8 @@ export type FcmQuiet = {
   keepFor: number;
   /** Milliseconds to wait for Google. */
   timeoutMs: number;
+  /** Wakes a sleeping phone at once. Only for what can't wait. */
+  urgent?: boolean;
 };
 
 let cachedAccessToken: { token: string; expiresAtMs: number } | null = null;
@@ -201,7 +203,7 @@ async function sendFcmHttpV1(
           notification: { title, body: message },
           data: { url },
           android: quiet
-            ? { priority: "NORMAL", ttl: `${quiet.keepFor}s`, notification: { channel_id: quiet.channel, tag: quiet.replaces } }
+            ? { priority: quiet.urgent ? "HIGH" : "NORMAL", ttl: `${quiet.keepFor}s`, notification: { channel_id: quiet.channel, tag: quiet.replaces } }
             : { priority: "HIGH" },
         },
       }),
@@ -230,6 +232,9 @@ async function sendFcmHttpV1(
 
   return { ok: true, stale: false };
 }
+
+/** Is there a key to send with? */
+export const canSendFcm = () => loadServiceAccount() !== null;
 
 /** Send to a device registration token (Android FCM / iOS FCM via Firebase). */
 export async function sendFcmPush(

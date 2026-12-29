@@ -12,6 +12,7 @@ import { lookOf } from './kinds';
 import { dayMonth, NeedsAccount } from './Me';
 import { changed, useMine } from './mine';
 import { PartPic } from './PartRow';
+import { PhoneAlerts } from './PhoneAlerts';
 import { Btn, Failed, Field, Icon, LinkBtn, Pill, Round, Say, Screen, Sheet, Tile, toast, useSheet, Waiting } from './parts';
 import { directions } from './Place';
 import { keep, read, usePackOf, useRoad } from './store';
@@ -139,6 +140,7 @@ function OneHold({ id }: { id: string }) {
         </button>
         {(call && !callFirst) || chat ? <div className="rp-reach">{callFirst ? null : callBtn('second')}{chatBtn}</div> : null}
         {callFirst && others ? <div style={{ marginTop: 12 }}>{seeOthers}</div> : null}
+        {state === 'waiting' ? <PhoneAlerts why="Alert me when they answer" style={{ marginTop: 12 }} /> : null}
         {live ? <div style={{ marginTop: 12 }}><Btn kind="danger wide" onClick={() => sheet.show('cancel')}>{state === 'held' ? 'Cancel the hold' : 'Cancel'}</Btn></div> : null}
       </Screen>
       {sheet.open === 'cancel' && live ? <Sheet title={state === 'held' ? 'Cancel the hold?' : 'Stop asking?'} sub={h.part} onClose={sheet.close} foot={<><Btn kind="second" onClick={sheet.close}>Keep it</Btn><Btn kind="danger" busy={busy} onClick={() => { void cancel(); }}>Cancel it</Btn></>}><p>{state === 'held' ? `${shop.name} can sell it to someone else.` : `${shop.name} won't be asked any more.`}</p></Sheet> : null}

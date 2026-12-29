@@ -7,13 +7,15 @@ import { expect, type Page } from "@playwright/test";
  * exactly as on Android, and the answers come from here. Nothing in the app knows. Build the files first:
  *   node apps/partners/scripts/build-phone-web.mjs --testcopy=b --with-alerts
  */
-const FILES = join(__dirname, "../apps/partners/dist-phone");
+const PARTNERS = { files: join(__dirname, "../apps/partners/dist-phone"), id: "co.roam.plug.partners.testcopy", name: "Plug Partners TEST", build: "node apps/partners/scripts/build-phone-web.mjs --testcopy=<slot> --with-alerts" };
+/** Roam Plug in the same stand-in. */
+export const PLUG_APP: typeof PARTNERS = { files: join(__dirname, "../apps/plug/dist-phone"), id: "co.roam.plug.testcopy", name: "Roam Plug TEST", build: "node scripts/plug-app-check-files.mjs --slot=<slot>" };
 const TYPES: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".png": "image/png", ".wasm": "application/wasm", ".webmanifest": "application/json", ".json": "application/json" };
 export const HOME = "http://localhost";
 export const RETURN = "co.roam.plug.partners.testcopy://login";
 const PARTS: Record<string, string[]> = {
   App: ["getInfo", "getLaunchUrl", "minimizeApp"], Browser: ["open", "close"], Filesystem: ["writeFile", "rmdir"], Share: ["share"], SplashScreen: ["hide"], StatusBar: ["setStyle", "setBackgroundColor"],
-  PushNotifications: ["checkPermissions", "requestPermissions", "register", "createChannel", "removeAllDeliveredNotifications"], PhoneBars: ["setButtons", "alertsOn"], PrintPage: ["print"], NativeSettings: ["openAndroid"],
+  PushNotifications: ["checkPermissions", "requestPermissions", "register", "createChannel", "removeAllDeliveredNotifications"], PhoneBars: ["setButtons", "alertsOn", "openAlertSettings", "setLook", "locationAllowed"], PrintPage: ["print"], NativeSettings: ["openAndroid"],
 };
 type Call = { part: string; method: string; o: any };
 export type Phone = {
@@ -24,8 +26,9 @@ export type Phone = {
   tell: (event: string, data?: unknown, part?: string) => Promise<void>;
   /** Away to another app (Android's settings) and back. */ away: () => Promise<void>;
 };
-export async function phoneApp(page: Page, o: Partial<Phone> = {}): Promise<Phone> {
-  if (!existsSync(join(FILES, "roam-testcopy-build.txt"))) throw new Error("Build the phone app's files first: node apps/partners/scripts/build-phone-web.mjs --testcopy=<slot> --with-alerts");
+export async function phoneApp(page: Page, o: Partial<Phone> = {}, app = PARTNERS): Promise<Phone> {
+  const FILES = app.files;
+  if (!existsSync(join(FILES, "roam-testcopy-build.txt"))) throw new Error(`Build the phone app's files first: ${app.build}`);
   const phone: Phone = {
     calls: [], of: (p, m) => phone.calls.filter((c) => c.part === p && c.method === m).map((c) => c.o), allowed: "prompt", says: "granted", on: true, token: `phone-${Math.random().toString(36).slice(2)}-${"t".repeat(30)}`, launch: null, build: "5", share: "ok", full: false,
     // Android keeps an event until the app listens.
@@ -39,11 +42,12 @@ export async function phoneApp(page: Page, o: Partial<Phone> = {}): Promise<Phon
   await page.exposeFunction("__phone", async (part: string, method: string, opts: any) => {
     phone.calls.push({ part, method, o: opts }); const asked = () => ({ receive: phone.allowed });
     switch (`${part}.${method}`) {
-      case "App.getInfo": return { name: "Plug Partners TEST", id: "co.roam.plug.partners.testcopy", build: phone.build, version: `1.0.${phone.build}` };
+      case "App.getInfo": return { name: app.name, id: app.id, build: phone.build, version: `1.0.${phone.build}` };
       case "App.getLaunchUrl": return phone.launch ? { url: phone.launch } : null;
       case "PushNotifications.checkPermissions": return asked();
       case "PushNotifications.requestPermissions": if (phone.allowed === "prompt") phone.allowed = phone.says; return asked();
       case "PushNotifications.register": setTimeout(() => void (phone.token ? phone.tell("registration", { value: phone.token }, part) : phone.tell("registrationError", { error: "x" }, part)).catch(() => undefined), 20); return {};
+      case "PhoneBars.locationAllowed": return { on: false };
       case "PhoneBars.alertsOn": return { on: phone.on };
       case "Filesystem.writeFile": if (phone.full) throw new Error("ENOSPC"); return { uri: `file:///cache/${opts.path}` };
       case "Share.share": if (phone.share === "cancel") throw new Error("Share canceled"); return { activityType: "x" };

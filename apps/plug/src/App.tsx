@@ -5,6 +5,7 @@ import { keep, read } from './app/store';
 import { HashRouter, Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { TestCopyBar } from '@roam/auth-client/components/TestCopyBar.tsx';
 import { AuthProvider, useAuth } from './auth';
+import { PhoneSignedIn } from './phoneAlerts';
 import { plugSend } from './api';
 import { isMine, noteSent, nowAndThen, readQueue, refuseJob, removeJob } from './offline';
 import { PlugDeleteAccount } from './PlugDeleteAccount';
@@ -95,6 +96,7 @@ export default function App() {
         <SyncOffline />
         <PlugDeleteAccount />
         <AfterSignIn />
+        <PhoneSignedIn />
         <KeepsAgreement />
         <Routes>
           <Route element={<AppShell />}>

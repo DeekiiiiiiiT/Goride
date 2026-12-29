@@ -11,7 +11,7 @@ import { testcopyUrl } from "./e2e/testcopySlot";
  */
 export default defineConfig({
   testDir: "./e2e",
-  testMatch: ["plugstock-*.spec.ts", "plugroad-*.spec.ts"],
+  testMatch: ["plugstock-*.spec.ts", "plugroad-*.spec.ts", "plugapp-*.spec.ts"],
   outputDir: "test-results/plugstock",
   fullyParallel: true,
   workers: 5,

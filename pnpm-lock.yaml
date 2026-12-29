@@ -1730,6 +1730,9 @@ importers:
       '@capacitor/filesystem':
         specifier: ^7.1.9
         version: 7.1.9(@capacitor/core@7.6.5)
+      '@capacitor/push-notifications':
+        specifier: ^7.0.7
+        version: 7.0.7(@capacitor/core@7.6.5)
       '@capacitor/share':
         specifier: ^7.0.4
         version: 7.0.4(@capacitor/core@7.6.5)
