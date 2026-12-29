@@ -180,7 +180,7 @@ export function registerCatalogueSectionRoutes(app: RouteApp, supabase: Supabase
   const drawingOut = async (d: DrawingPick | null) => {
     if (!d) return null;
     const store = files();
-    return { url: store ? await store.link(d.key) : null, width: d.width, height: d.height, site: d.site };
+    return { url: store ? await store.link(d.key) : null, width: d.width, height: d.height, site: d.site, grade: d.grade };
   };
   const run = (what: string, message: string, fn: (c: Context) => Promise<Response>) => async (c: Context) => {
     try {
@@ -198,7 +198,7 @@ export function registerCatalogueSectionRoutes(app: RouteApp, supabase: Supabase
     const car = await carRow(c.req.param("carId") ?? "");
     if (!car) return notFound(c);
     const built = buildCar(await loadCarCatalogue(supabase, car));
-    if (!built.pages.length) return c.json({ ready: false, sections: [], unplaced: [], names: [], pages: [], counts: built.counts });
+    if (!built.pages.length) return c.json({ ready: false, version: null, sections: [], unplaced: [], names: [], pages: [], counts: built.counts });
     return c.json({
       ...built,
       ready: true,

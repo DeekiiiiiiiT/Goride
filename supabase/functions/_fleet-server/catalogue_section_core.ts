@@ -179,23 +179,32 @@ export function placeParts(car: CarCatalogue): Array<{ part: CarPart; sections: 
   return out;
 }
 
-export type DrawingPick = { key: string; width: number; height: number; site: string | null };
+export type DrawingPick = { key: string; width: number; height: number; site: string | null; grade: string | null };
+
+/** The one version (M900A-AGBGE) this car's own main pages are for; null while they name none, or more than one. */
+export function carVersion(car: CarCatalogue): string | null {
+  const exact = car.pages.filter((p) => p.exact_frame);
+  const grades = new Set((exact.length ? exact : car.pages).map((p) => p.grade).filter(Boolean));
+  return grades.size === 1 ? [...grades][0] : null;
+}
 const isFull = (d: { width: number; height: number }) => d.width >= 300 && d.height >= 300;
 
 /** Rule 12: a section page's own drawings when it has been read, else the main page's; never the icon when a full one exists. */
 export function sectionDrawings(car: CarCatalogue, section: Section): DrawingPick[] {
-  const read = section.number
-    ? car.reads.find((p) => sectionFromLink(p.url) === section.number && p.drawings.length)
-    : undefined;
-  if (read) return read.drawings.map((d) => ({ key: d.key, width: d.width, height: d.height, site: read.site }));
+  const reads = section.number ? car.reads.filter((p) => sectionFromLink(p.url) === section.number && p.drawings.length) : [];
+  const own = carVersion(car);
+  const read = reads.find((p) => own && p.grade === own) ?? reads[0];
+  if (read) return read.drawings.map((d) => ({ key: d.key, width: d.width, height: d.height, site: read.site, grade: gradeWord(read.grade) }));
   const main = mainDrawing(car, section.id);
   return main ? [main] : [];
 }
 
 function mainDrawing(car: CarCatalogue, sectionId: string): DrawingPick | null {
-  const all = car.links.filter((l) => l.section_id === sectionId && l.drawing).map((l) => l.drawing!);
-  const best = all.find(isFull) ?? all[0];
-  return best ? { key: best.r2_key, width: best.width, height: best.height, site: best.site } : null;
+  const all = car.links.filter((l) => l.section_id === sectionId && l.drawing);
+  const best = all.find((l) => isFull(l.drawing!)) ?? all[0];
+  if (!best) return null;
+  const d = best.drawing!;
+  return { key: d.r2_key, width: d.width, height: d.height, site: d.site, grade: gradeWord(car.pages.find((p) => p.id === best.page_id)?.grade ?? null) };
 }
 
 export function cardDrawing(car: CarCatalogue, section: Section): DrawingPick | null {
@@ -273,6 +282,7 @@ export function buildCar(car: CarCatalogue) {
   })).sort((a, b) => a.name.localeCompare(b.name) || a.number.localeCompare(b.number));
 
   return {
+    version: carVersion(car),
     sections,
     unplaced,
     counts: { parts: total, placed: total - open.size, unplaced: open.size },
@@ -354,9 +364,7 @@ export function buildSection(car: CarCatalogue, sectionId: string) {
 
   // Another grade's number for the same place: shown beside ours, never saved as a part (rule 10).
   // This car's own grade is no other version: there the unsaved number is an old one, listed under what was not kept.
-  const exact = car.pages.filter((p) => p.exact_frame);
-  const mainGrades = new Set((exact.length ? exact : car.pages).map((p) => p.grade).filter(Boolean));
-  const ownGrade = mainGrades.size === 1 ? [...mainGrades][0] : null;
+  const ownGrade = carVersion(car);
   const notes = new Map<string, Array<{ grade: string | null; number: string }>>();
   const noted = new Set<string>();
   for (const page of reads) {
@@ -454,6 +462,10 @@ export function buildSection(car: CarCatalogue, sectionId: string) {
     notKept,
     lastPageId: newest?.id ?? null,
     drawings: sectionDrawings(car, section),
+    // The pages added for this section are all another version's: said on the page until this car's own one is added.
+    otherVersion: ownGrade && gradesHere.size && !gradesHere.has(ownGrade)
+      ? { page: gradeWord(reads.find((p) => p.grade)!.grade)!, car: gradeWord(ownGrade)! }
+      : null,
     site: siteLink(car, sectionId),
   };
 }

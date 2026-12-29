@@ -293,3 +293,19 @@ Deno.test("a number's dates: rows that touch are one stretch, a gap shows both",
   });
   assertEquals(buildSection(c, "4803")!.parts[0].numbers[0].dates, "11.2016 – 09.2020");
 });
+
+Deno.test("the car's version, and a section whose pages are all for another one says so", () => {
+  const pages = [page("y", true), page("a", false)];
+  const drawn = (id: string) => [{ id, key: id, width: 640, height: 480 }];
+  const at = (reads: PageRead[], p = pages) => buildSection(car({ pages: p, reads }), "4803")!;
+  const other = read("chassis/4803", "M900A-AGBVE", [], { drawings: drawn("other") });
+  const own = read("chassis/4803", "M900A-AGBGE", [], { drawings: drawn("own") });
+  assertEquals(buildCar(car({ pages })).version, "M900A-AGBGE");
+  assertEquals(buildCar(car({ pages: [page("a", false), { ...page("b", false), grade: "M900A-AGBVE" }] })).version, null);
+  assertEquals(at([other]).otherVersion, { page: "AGBVE", car: "AGBGE" });
+  assertEquals([at([other]).drawings[0].key, at([other]).drawings[0].grade], ["other", "AGBVE"]);
+  // The car's own page clears it and its drawing leads, whichever was added last.
+  assertEquals([at([other, own]).otherVersion, at([other, own]).drawings[0].key], [null, "own"]);
+  assertEquals([at([]).otherVersion, at([other], []).otherVersion], [null, null]);
+  assertEquals(at([{ ...other, grade: null }]).otherVersion, null);
+});
