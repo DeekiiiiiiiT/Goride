@@ -65,7 +65,7 @@ const STATION_CHECK_FIRST: ReviewRefusal = {
 };
 
 /** Held with an open Station check. A hold with no check behind it can still be rejected. */
-function isRoamCheckingStation(tx: TxLike): boolean {
+export function isRoamCheckingStation(tx: TxLike): boolean {
   const m = tx.metadata || {};
   return isFuel(tx) && on(m.stationGateHold) && Boolean(m.stationCheckId);
 }

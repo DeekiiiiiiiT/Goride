@@ -9,7 +9,8 @@
  * Checks:
  *  1. Total and litres were both read from the pump photo (nothing typed).
  *  2. The odometer was read from its photo.
- *  3. Roam is sure which station it was (fuel_station_check.ts).
+ *  3. The station never holds a fill (owner, 28 Dec 2026): when Roam isn't sure which one it was,
+ *     the fill is approved with the station left blank, and nobody is asked.
  *  4. The price per litre is within PRICE_BAND of this car's usual price (median of its recent
  *     fills; at least MIN_PRICE_HISTORY of them).
  *  5. The odometer is higher than the car's last fill, by no more than MAX_KM_SINCE_LAST.
@@ -22,7 +23,7 @@
  */
 import { approveRefusal } from "./fuel_review_guards.ts";
 import { linkTransactionToVerifiedStation, type VerifiedClaimStation } from "./fuel_driver_claim_station.ts";
-import { leaveStationBlank, NOT_A_STATION_PROBLEM, type StationDecision, UNSURE_PROBLEM } from "./fuel_station_check.ts";
+import { leaveStationBlank, type StationDecision } from "./fuel_station_check.ts";
 
 type Rec = Record<string, unknown>;
 
@@ -40,7 +41,6 @@ export interface RecentFill {
 }
 
 export interface CleanCheckContext {
-  stationVerified: boolean;
   recentFills: RecentFill[];
   tankCapacity: number | null;
 }
@@ -181,6 +181,19 @@ export function odometerCheckMeta(reason: string, lastFillOdometer: number | nul
   };
 }
 
+/**
+ * A fill whose total and litres the phone read from the pump photo itself (metadata.numbersFrom), in
+ * the words the checks below know. A typed total stays typed, and a reader's answer is never replaced.
+ */
+export function phoneReadFill(tx: Rec): Rec {
+  const m = meta(tx);
+  if (str(m.photoReadStatus) || str(m.numbersFrom) !== "photo") return tx;
+  return {
+    ...tx,
+    metadata: { ...m, photoReadStatus: "read", decisionReason: "PHOTO_READ_REVIEW", readFromPhoto: ["amount", "liters"] },
+  };
+}
+
 /** Plain-language reasons the fill is not clean. Empty list = clean. Pure. */
 export function cleanFillProblems(tx: Rec, ctx: CleanCheckContext): string[] {
   const problems: string[] = [];
@@ -208,9 +221,6 @@ export function cleanFillProblems(tx: Rec, ctx: CleanCheckContext): string[] {
   if (odo == null || (odoMethod !== "ai_verified" && odoMethod !== "photo_read") || on(m.needsLogReview)) {
     problems.push("Odometer not read from its photo");
   }
-
-  // 3. verified station
-  if (!ctx.stationVerified) problems.push(UNSURE_PROBLEM);
 
   // 4. price per litre in line with the car's usual price
   const prices = ctx.recentFills
@@ -251,10 +261,10 @@ export interface AutoApproveDeps {
   release: (id: string, token: string) => Promise<void>;
   /**
    * The Review Queue's own approve steps from the station link on.
-   * "blocked" = can't post (no car / no station link); "lost" = someone else decided it first.
+   * No station = post it with the station blank. "blocked" = can't post (no car); "lost" = someone else decided it first.
    */
   approve: (tx: Rec, station?: VerifiedClaimStation | null, method?: string) => Promise<"approved" | "blocked" | "lost">;
-  /** Roam decides the station (fuel_station_check.ts). Not sure = the fill waits, with no station on it. */
+  /** Roam decides the station (fuel_station_check.ts). Not sure = no station on the fill. */
   decideStation: (tx: Rec) => Promise<StationDecision>;
   load: (id: string) => Promise<Rec | null>;
   save: (tx: Rec) => Promise<void>;
@@ -287,9 +297,7 @@ export async function tryAutoApproveCleanFill(fill: Rec, deps: AutoApproveDeps):
     ? await deps.loadRecentFills(orgId, vehicleId, minusDays(date, HISTORY_DAYS), date)
     : [];
   const tankCapacity = vehicleId ? await deps.tankCapacity(vehicleId) : null;
-  const problems = cleanFillProblems(fill, { stationVerified: !!station, recentFills, tankCapacity }).map((p) =>
-    p === UNSURE_PROBLEM && decision.kind === "not_a_station" ? NOT_A_STATION_PROBLEM : p
-  );
+  const problems = cleanFillProblems(fill, { recentFills, tankCapacity });
   if (!vehicleId) problems.push("No car on the fill");
   // A photo reading lower than the last fill (or far past it) is a misread: send it to the
   // odometer check, where the owner types the right reading, instead of "Ready to approve".
@@ -300,9 +308,9 @@ export async function tryAutoApproveCleanFill(fill: Rec, deps: AutoApproveDeps):
     const current = await deps.load(id);
     if (!current || str(current.status).toLowerCase() !== "pending" || current.reviewClaim) return "skipped" as const;
     const sameReading = pos(current.odometer) === pos(fill.odometer);
-    if (decision.kind === "blank") leaveStationBlank(current, decision, nowIso);
-    // It waits for another reason: the company still sees which station it was.
+    // It waits for another reason: the company still sees which station it was, or that it isn't known.
     if (decision.kind === "verified") linkTransactionToVerifiedStation(current, decision.station, { method: decision.method });
+    else leaveStationBlank(current, decision, nowIso);
     await deps.save({
       ...current,
       metadata: {
@@ -330,6 +338,7 @@ export async function tryAutoApproveCleanFill(fill: Rec, deps: AutoApproveDeps):
     const tx: Rec = { ...current };
     delete tx.reviewClaim;
     tx.metadata = { ...meta(fill), autoApproveCheck: { at: nowIso, passed: true, problems: [] } };
+    if (decision.kind !== "verified") leaveStationBlank(tx, decision, nowIso);
     result = await deps.approve(tx, station, decision.kind === "verified" ? decision.method : undefined);
   } catch (e) {
     await deps.release(id, token);
@@ -338,5 +347,5 @@ export async function tryAutoApproveCleanFill(fill: Rec, deps: AutoApproveDeps):
   if (result === "approved") return "approved";
   if (result === "lost") return "skipped";
   await deps.release(id, token);
-  return keep(["Could not post the fill (no car or station linked)"]);
+  return keep(["Could not post the fill (no car linked)"]);
 }

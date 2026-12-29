@@ -25,10 +25,12 @@ import {
 import { bytesToDataUrl, runFuelPhotoReader, type PhotoReaderDeps } from "./fuel_photo_reader.ts";
 import {
   AUTO_APPROVAL_REASON,
+  cleanFillProblems,
   HISTORY_DAYS,
   minusDays,
   odometerCheckMeta,
   odometerOutOfLine,
+  phoneReadFill,
   priceOutOfLine,
   tryAutoApproveCleanFill,
   type RecentFill,
@@ -184,9 +186,9 @@ async function pumpPriceCheck(fill: Rec): Promise<string | null> {
 const getStation = async (stationId: string) => (await kv.get(`station:${stationId}`)) as Rec | null;
 
 /**
- * Same steps as the Review Queue's Approve (POST /expenses/approve, "From location"): link the
- * driver's verified station, attach the car, post the fuel log, mark Approved, start the photo
- * clock. "blocked" when the fill can't be posted (no car / station); "lost" when someone else
+ * Same steps as the Review Queue's Approve (POST /expenses/approve, "From location"): link
+ * Roam's station (or leave it blank), attach the car, post the fuel log, mark Approved, start the photo
+ * clock. "blocked" when the fill can't be posted (no car); "lost" when someone else
  * decided it first. Nothing is saved in either case.
  */
 async function approveLikeReviewQueue(
@@ -197,15 +199,14 @@ async function approveLikeReviewQueue(
 ): Promise<"approved" | "blocked" | "lost"> {
   const id = String(tx.id);
   const orgId = String(tx.organizationId || "") || null;
-  // Roam's station (Station check or sure GPS) — never a guess.
-  if (!resolved) return "blocked";
-  linkTransactionToVerifiedStation(tx, resolved, { method: method || "roam_station_check" });
+  // Roam's station (Station check or sure GPS), never a guess. Not sure = the fill arrives here blank.
+  if (resolved) linkTransactionToVerifiedStation(tx, resolved, { method: method || "roam_station_check" });
   Object.assign(tx, await enrichRecordWithDriverVehicle(tx, orgId));
   if (!(await stillHoldsClaim(id, token))) return "lost";
   // deno-lint-ignore no-explicit-any
   const posted = await ensureFuelEntryForApprovedTx(tx as any, {
     source: "Auto Approval",
-    stationName: resolved.name,
+    stationName: resolved?.name,
     matchedStation: resolved,
     decisionReason: "AUTO_AI_STATION",
     stamp: (rec) => (orgId && !rec.organizationId ? { ...rec, organizationId: orgId } : rec),
@@ -288,6 +289,23 @@ export async function odometerOutOfLineFlag(fill: Rec, orgId: string | null | un
 async function tankCapacity(vehicleId: string): Promise<number | null> {
   const cap = resolveTankCapacity(await kv.get(`vehicle:${vehicleId}`));
   return cap > 0 ? cap : null;
+}
+
+/**
+ * A fill whose numbers were read on the phone, and Roam isn't sure of the station: what else is wrong
+ * with it. Empty = it may approve itself. A check that can't run counts as a problem.
+ */
+export async function noStationFillProblems(fill: Rec, orgId: string | null | undefined): Promise<string[]> {
+  const vehicleId = String(fill.vehicleId || "");
+  if (!orgId || !vehicleId) return ["No car on the fill"];
+  const date = String(fill.date || "").slice(0, 10) || new Date().toISOString().slice(0, 10);
+  try {
+    const recentFills = await loadRecentFills(orgId, vehicleId, minusDays(date, HISTORY_DAYS), date, String(fill.id || ""));
+    return cleanFillProblems(phoneReadFill(fill), { recentFills, tankCapacity: await tankCapacity(vehicleId) });
+  } catch (e) {
+    console.warn(`[no-station-check] ${String(fill.id)}:`, e instanceof Error ? e.message : e);
+    return ["Couldn't compare it with the car's other fills"];
+  }
 }
 
 function autoApproveDeps() {

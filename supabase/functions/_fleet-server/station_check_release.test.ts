@@ -83,14 +83,14 @@ Deno.test("job: releases a held fill and records success", async () => {
   assertEquals(finished, [["r1", true, undefined]]);
 });
 
-Deno.test("job: photo fill re-runs auto-approve; not-a-station does not", async () => {
+Deno.test("job: photo fill re-runs auto-approve, also when it was not a station", async () => {
   const photo = () => ({ ...heldFill(), metadata: { ...(heldFill().metadata as Rec), captureId: "cap", photoReadStatus: "read", decisionReason: "PHOTO_READ_REVIEW" } });
   const a = fakeDeps({ "tx-1": photo() });
   await runStationCheckRelease(a.deps);
   assertEquals(a.approved, ["tx-1"]);
   const b = fakeDeps({ "tx-1": photo() }, { claimRows: async () => [row({ resolution: "not_a_station", resolved_place_id: null })] });
   await runStationCheckRelease(b.deps);
-  assertEquals(b.approved, []);
+  assertEquals(b.approved, ["tx-1"]);
 });
 
 Deno.test("job: an already decided fill is done with nothing changed (releasing twice is safe)", async () => {
@@ -115,7 +115,7 @@ Deno.test("job: an error is recorded as a failed try", async () => {
   assertEquals(finished, [["r1", false, "db down"]]);
 });
 
-Deno.test("a fill read on the phone: sure links; not sure waits with no station and no hold; a lookup failure still saves", async () => {
+Deno.test("a fill read on the phone: sure links; not sure goes on with no station; an open check or a failed lookup waits", async () => {
   const tx: Rec = { id: "tx-9", status: "Pending", category: "Fuel", vendor: "Buds", metadata: { captureId: "cap" } };
   const now = "2026-12-22T10:00:00.000Z";
   const ok = await stationOnArrival(tx, "org-a", now, () =>
@@ -124,8 +124,11 @@ Deno.test("a fill read on the phone: sure links; not sure waits with no station 
 
   const blank = await stationOnArrival(tx, "org-a", now, () => Promise.resolve({ kind: "blank", why: "few", placeId: null }));
   const m = blank.tx.metadata as Rec;
-  assertEquals([blank.wait, blank.station, blank.tx.vendor, m.stationGateHold], [true, null, undefined, undefined]);
-  assertEquals((m.autoApproveCheck as Rec).problems, ["Roam isn't sure which station this was"]);
+  assertEquals([blank.wait, blank.station, blank.tx.vendor, m.stationGateHold], [false, null, undefined, undefined]);
+  assertEquals([m.verificationMethod, m.autoApproveCheck], ["gps_not_sure", undefined]);
+
+  const held = await stationOnArrival({ ...tx, metadata: { captureId: "cap", stationGateHold: true, stationCheckId: "c1" } }, "org-a", now, () => Promise.resolve({ kind: "blank", why: "few", placeId: null }));
+  assertEquals([held.wait, (held.tx.metadata as Rec).stationGateHold], [true, true]);
 
   const down = await stationOnArrival(tx, "org-a", now, () => Promise.reject(new Error("down")));
   assertEquals([down.wait, (down.tx.metadata as Rec).stationGateHold], [true, undefined]);

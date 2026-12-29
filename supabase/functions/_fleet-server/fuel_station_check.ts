@@ -5,8 +5,8 @@
  *     or "not a station".
  *  2. The phone's readings agree on one spot where the car stood (surePoint), and one checked,
  *     verified station is there with no other close by (sureStation): that station.
- *  3. Anything else: blank. Nobody is asked, the fill is not held, and the company approves it on
- *     its money and photos alone.
+ *  3. Anything else: blank. Nobody is asked and the fill is not held: it is approved, by itself or
+ *     by the company, on its money and photos alone.
  *
  * Pure apart from the injected lookups. Money, litres and odometer are never touched here.
  */
@@ -111,19 +111,21 @@ export async function decideFillStation(tx: Rec, deps: StationDecisionDeps): Pro
   return { kind: "verified", station, method: "gps_sure", distanceM: Math.round(hit.distance_m) };
 }
 
-/** Why a fill with no station waits for the company, in its own words. */
+/** Older words for a fill with no station; only a fill Roam can't approve by itself still says the second. */
 export const UNSURE_PROBLEM = "Roam isn't sure which station this was";
 export const NOT_A_STATION_PROBLEM = "Roam couldn't match this fill to a station";
 
 /** A fill with no station: any link it arrived with goes, and why is kept. Mutates `tx`. */
-export function leaveStationBlank(tx: Rec, d: Extract<StationDecision, { kind: "blank" }>, nowIso: string): void {
+export function leaveStationBlank(tx: Rec, d: Exclude<StationDecision, { kind: "verified" }>, nowIso: string): void {
+  const why: NotSure = d.kind === "blank" ? d.why : "no_station";
+  const placeId = d.kind === "blank" ? d.placeId : null;
   delete tx.matchedStationId;
   delete tx.vendor;
   const m: Rec = {
     ...meta(tx),
     locationStatus: "unknown",
     verificationMethod: "gps_not_sure",
-    stationUnsure: { why: d.why, ...(d.placeId ? { placeId: d.placeId } : {}), at: nowIso },
+    stationUnsure: { why, ...(placeId ? { placeId } : {}), at: nowIso },
   };
   delete m.matchedStationId;
   delete m.stationLocation;

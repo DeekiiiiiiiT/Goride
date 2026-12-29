@@ -307,3 +307,121 @@ test("17. Saving a held fill as approved or failed another way is refused", asyn
   }
   expect(String(fill("tc-fuel-held-1").status)).toBe("Pending");
 });
+
+/* ---------- 28 Dec 2026: a fill missing only its station approves itself, nobody is asked ---------- */
+
+/** Give the car three normal fills and make the held fill a clean one whose photos were all read. */
+function makeCleanPhotoFill(id: string, amount = 2050) {
+  sql(`
+    -- Dated today: Transaction Logs opens on this week.
+    update fleet.transactions set date = (now() at time zone 'America/Jamaica')::date, payload_json = payload_json || jsonb_build_object('date', ((now() at time zone 'America/Jamaica')::date)::text, 'time', '00:05') where id = '${id}';
+    delete from fleet.fuel_entries where id::text like '5ca1ab1e-%' or transaction_id = '${id}';
+    delete from fleet.fuel_entries e using fleet.transactions t where t.id = '${id}' and e.vehicle_id = t.vehicle_id and e.date >= (t.date::date - 45);
+    insert into fleet.fuel_entries (id, legacy_kv_id, organization_id, date, vehicle_id, driver_id, amount, liters, odometer, type, payload_json)
+    select ('5ca1ab1e-0000-4000-8000-00000000000' || n)::uuid, 'fuel_entry:5ca1ab1e-0000-4000-8000-00000000000' || n, t.organization_id, t.date::date - (n * 2), t.vehicle_id, t.driver_id, 2050, 10, 204681 - n * 100, 'Reimbursement',
+      jsonb_build_object('id', '5ca1ab1e-0000-4000-8000-00000000000' || n, 'date', (t.date::date - (n * 2))::text, 'vehicleId', t.vehicle_id, 'driverId', t.driver_id, 'amount', 2050, 'liters', 10, 'odometer', 204681 - n * 100, 'organizationId', t.organization_id)
+    from fleet.transactions t, generate_series(1, 3) n where t.id = '${id}';
+    update fleet.transactions set amount = -${amount}, payload_json = jsonb_set(payload_json, '{metadata}', (payload_json->'metadata') ||
+      '{"captureId":"7c000000-0000-4000-8000-000000000001","photoReadStatus":"read","decisionReason":"PHOTO_READ_REVIEW","readFromPhoto":["amount","liters"],"odometerMethod":"ai_verified","paymentSource":"rideshare_cash","fuelVolume":10}'::jsonb)
+      || '{"amount":-${amount},"odometer":204681}'::jsonb where id = '${id}'`);
+}
+
+const notAStation = (id: string) =>
+  sql(`select places.resolve_station_check('${checkIdFor(id)}', 'not_a_station', null, 'One location is not enough', null, null)`);
+const logsFor = (id: string) => sql(`select count(*) from fleet.fuel_entries where transaction_id = '${id}'`);
+
+test("18. Only the station is missing: the fill approves itself and leaves the queue", async ({ page }) => {
+  const id = "tc-fuel-held-3";
+  makeCleanPhotoFill(id);
+  notAStation(id);
+  await runJob("station-check-release");
+  const saved = fill(id);
+  expect([saved.status, saved.amount, saved.matchedStationId ?? null], JSON.stringify(meta(id).autoApproveCheck)).toEqual(["Approved", -2050, null]);
+  expect(logsFor(id)).toBe("1");
+
+  await openQueue(page);
+  await expect(card(page, "Andre Campbell")).toBeVisible();
+  await expect(card(page, "Devon Williams")).toHaveCount(0);
+  await page.goto("/fuel-logs");
+  const row = page.locator("tr, article").filter({ hasText: "Devon Williams" }).filter({ hasText: "Station not known" }).filter({ visible: true }).first();
+  await expect(row).toBeVisible({ timeout: 30_000 });
+
+  // The same release put back on the queue (how a fill already waiting is re-checked) posts nothing twice.
+  sql(`update places.station_check_release r set done_at = null, next_attempt_at = now() from places.station_check_item i where i.id = r.item_id and i.ref_id = '${id}'`);
+  await runJob("station-check-release");
+  expect(logsFor(id)).toBe("1");
+});
+
+test("19. No station and an odd price: it waits for the price, not the station, and can still be approved", async ({ page }) => {
+  const id = "tc-fuel-held-3";
+  makeCleanPhotoFill(id, 2500);
+  notAStation(id);
+  await runJob("station-check-release");
+  expect(fill(id).status).toBe("Pending");
+  const { problems } = meta(id).autoApproveCheck as { problems: string[] };
+  expect(problems).toHaveLength(1);
+  expect(problems[0]).toContain("Price J$");
+  await openQueue(page);
+  await expect(card(page, "Devon Williams")).toBeVisible();
+  await expect(page.getByText(/match this fill to a station|which station this was/)).toHaveCount(0);
+  const d = await openDetails(page, "Devon Williams");
+  await expect(d.getByText("Station not known")).toBeVisible();
+  await expect(d.getByRole("button", { name: /Approve/ })).toBeVisible();
+});
+
+test("20. A fill waiting from before: re-checked once, it clears itself", async () => {
+  const id = "tc-fuel-held-3";
+  notAStation(id);
+  await runJob("station-check-release"); // not a photo fill yet: goes back to the company, as before today
+  expect(fill(id).status).toBe("Pending");
+  makeCleanPhotoFill(id);
+  sql(`update places.station_check_release r set done_at = null, next_attempt_at = now() from places.station_check_item i where i.id = r.item_id and i.ref_id = '${id}'`);
+  await runJob("station-check-release");
+  expect(fill(id).status, JSON.stringify(meta(id).autoApproveCheck)).toBe("Approved");
+  expect(logsFor(id)).toBe("1");
+});
+
+test("21. Numbers read on the phone, no station: clean approves, odd price waits, one under review stays locked", async ({ page }) => {
+  const id = "tc-fuel-held-3";
+  const role = (h?: string) => {
+    try {
+      return JSON.parse(Buffer.from((h || "").split(".")[1] || "", "base64").toString()).role;
+    } catch {
+      return "";
+    }
+  };
+  const sent = page.waitForRequest((r) => /\/functions\/v1\//.test(r.url()) && role(r.headers()["authorization"]) === "authenticated");
+  await openQueue(page);
+  const req = await sent;
+  const base = req.url().replace(/(\/functions\/v1\/).*/, "$1");
+  const send = async () => {
+    const r = await page.request.post(`${base}fleet-core/make-server-37f42386/transactions`, {
+      headers: { authorization: req.headers()["authorization"], apikey: req.headers()["apikey"] || "", "content-type": "application/json" },
+      data: fill(id),
+    });
+    expect(r.status(), await r.text()).toBe(200);
+    return fill(id);
+  };
+  makeCleanPhotoFill(id);
+  expect((await send()).status).toBe("Pending");
+  expect(meta(id).stationGateHold).toBe(true);
+
+  const readOnPhone = (from: "photo" | "typed") =>
+    sql(`update fleet.transactions set payload_json = jsonb_set(payload_json, '{metadata}', ((payload_json->'metadata') - 'photoReadStatus'::text - 'decisionReason'::text - 'readFromPhoto'::text - 'autoApproveCheck'::text) || '{"numbersFrom":"${from}"}'::jsonb) where id = '${id}'`);
+  const problems = () => (meta(id).autoApproveCheck as { problems: string[] }).problems.join("; ");
+  makeUnheld(id);
+  makeCleanPhotoFill(id, 200);
+  readOnPhone("photo");
+  expect((await send()).status).toBe("Pending");
+  expect(problems()).toContain("Price J$");
+
+  makeCleanPhotoFill(id);
+  readOnPhone("typed");
+  expect((await send()).status).toBe("Pending");
+  expect(problems()).toContain("not read from the photo");
+
+  readOnPhone("photo");
+  const ok = await send();
+  expect([ok.status, ok.amount, ok.matchedStationId ?? null, meta(id).verificationMethod]).toEqual(["Approved", -2050, null, "gps_not_sure"]);
+  expect(logsFor(id)).toBe("1");
+});

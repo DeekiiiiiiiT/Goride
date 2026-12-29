@@ -1,6 +1,7 @@
 import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import {
   cleanFillProblems,
+  phoneReadFill,
   odometerOutOfLine,
   priceOutOfLine,
   usualPricePerLitre,
@@ -50,7 +51,6 @@ const HISTORY: RecentFill[] = [
 ];
 
 const ctx = (over: Partial<CleanCheckContext> = {}): CleanCheckContext => ({
-  stationVerified: true,
   recentFills: HISTORY,
   tankCapacity: 36,
   ...over,
@@ -78,7 +78,6 @@ Deno.test("clean: too many km since the last fill fails", () => {
 Deno.test("clean: typed litres, typed odometer, unverified station, gas card each fail", () => {
   assert(cleanFillProblems(readFill({}, { readFromPhoto: ["amount"] }), ctx()).length > 0);
   assert(cleanFillProblems(readFill({}, { odometerMethod: "manual_override" }), ctx()).length > 0);
-  assert(cleanFillProblems(readFill(), ctx({ stationVerified: false })).length > 0);
   assert(cleanFillProblems(readFill({}, { paymentSource: "company_card" }), ctx()).length > 0);
   assert(cleanFillProblems(readFill({}, { fillGroupId: "g1" }), ctx()).length > 0);
 });
@@ -151,15 +150,46 @@ Deno.test("auto: a fill that fails a check stays Pending with the reasons on it"
   assertEquals([(saved as Record<string, unknown>).matchedStationId, (saved as Record<string, unknown>).vendor], [STATION, "RUBIS"]);
 });
 
-Deno.test("auto: Roam isn't sure of the station → waits with no station on it, not held", async () => {
-  const store: Record<string, Record<string, unknown>> = { "zz-fill-1": readFill({ vendor: "RUBIS" }) };
-  const { d, calls } = deps(store, { decideStation: () => Promise.resolve({ kind: "blank", why: "few", placeId: null }) });
-  await tryAutoApproveCleanFill(store["zz-fill-1"], d);
-  const saved = store["zz-fill-1"];
-  const m = saved.metadata as Record<string, unknown>;
-  assertEquals(calls.includes("approve"), false);
-  assertEquals([saved.status, saved.vendor, m.stationGateHold, m.verificationMethod], ["Pending", undefined, undefined, "gps_not_sure"]);
-  assert(((m.autoApproveCheck as Record<string, unknown>).problems as string[]).includes("Roam isn't sure which station this was"));
+for (const [name, decision, why] of [
+  ["isn't sure of the station", { kind: "blank", why: "few", placeId: null }, "few"],
+  ["found no station there", { kind: "not_a_station" }, "no_station"],
+] as const) {
+  Deno.test(`auto: Roam ${name} → a clean fill is approved with the station blank`, async () => {
+    const store: Record<string, Record<string, unknown>> = { "zz-fill-1": readFill({ vendor: "RUBIS", matchedStationId: "zz-guess" }) };
+    let sent: unknown = "none";
+    const { d, calls } = deps(store, { decideStation: () => Promise.resolve(decision) });
+    const approve = d.approve;
+    d.approve = (tx, station, method) => {
+      sent = station;
+      return approve(tx, station, method);
+    };
+    assertEquals(await tryAutoApproveCleanFill(store["zz-fill-1"], d), "approved");
+    const saved = store["zz-fill-1"];
+    const m = saved.metadata as Record<string, unknown>;
+    assertEquals(calls, ["claim", "approve"]);
+    assertEquals([sent, saved.vendor, saved.matchedStationId, m.verificationMethod, (m.stationUnsure as Record<string, unknown>).why], [null, undefined, undefined, "gps_not_sure", why]);
+    assertEquals(saved.amount, -500);
+  });
+
+  Deno.test(`auto: Roam ${name} and the price is odd → waits for the price only`, async () => {
+    const store: Record<string, Record<string, unknown>> = { "zz-fill-1": readFill({ amount: -800, vendor: "RUBIS" }) };
+    const { d, calls } = deps(store, { decideStation: () => Promise.resolve(decision) });
+    assertEquals(await tryAutoApproveCleanFill(store["zz-fill-1"], d), "kept");
+    const saved = store["zz-fill-1"];
+    const m = saved.metadata as Record<string, unknown>;
+    const problems = (m.autoApproveCheck as Record<string, unknown>).problems as string[];
+    assertEquals([calls, saved.status, saved.vendor, problems.length], [["save"], "Pending", undefined, 1]);
+    assert(problems[0].startsWith("Price J$"));
+  });
+}
+
+Deno.test("numbers read on the phone: photo is clean, typed or already flagged is not", () => {
+  const { photoReadStatus: _s, decisionReason: _d, readFromPhoto: _r, ...m } = readFill().metadata as Record<string, unknown>;
+  const phone = (extra: Record<string, unknown>) => cleanFillProblems(phoneReadFill({ ...readFill(), metadata: { ...m, ...extra } }), ctx());
+  assertEquals(phone({ numbersFrom: "photo" }), []);
+  assert(phone({ numbersFrom: "typed" }).includes("Total or litres not read from the photo"));
+  assert(phone({ numbersFrom: "photo", photoReadStatus: "needs_look" }).length > 0);
+  assert(phone({ numbersFrom: "photo", refusedCode: "X" }).includes("Refused fill kept for review"));
 });
 
 Deno.test("auto: someone already deciding it by hand → left alone", async () => {
