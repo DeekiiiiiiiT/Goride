@@ -19,6 +19,18 @@ export class CategoriesRequestError extends Error {
   }
 }
 
+/** Keeps a company's logo and gives back its address. The picture is made small here first. */
+export async function sendLogo(apiBase: string, getToken: () => Promise<string | null>, file: File): Promise<string> {
+  const picture = await createImageBitmap(file).catch(() => { throw new Error("That picture can't be opened. Use a JPG or PNG."); });
+  const size = 320, scale = Math.min(size / picture.width, size / picture.height), canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const ink = canvas.getContext("2d")!;
+  ink.fillStyle = "#ffffff";
+  ink.fillRect(0, 0, size, size);
+  ink.drawImage(picture, (size - picture.width * scale) / 2, (size - picture.height * scale) / 2, picture.width * scale, picture.height * scale);
+  return (await send<{ url: string }>(apiBase, getToken, "/admin/brand-logo", { method: "POST", body: JSON.stringify({ picture: canvas.toDataURL("image/jpeg", 0.9) }) })).url;
+}
+
 async function send<T>(
   apiBase: string,
   getToken: () => Promise<string | null>,

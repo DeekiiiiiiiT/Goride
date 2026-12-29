@@ -1,12 +1,12 @@
 // Stitch: places_and_maps_edit_a_place_type (web), edit_a_place_type (phone)
 import { useMemo, useState } from "react";
-import { Check, Pencil, Plus, X } from "lucide-react";
+import { Check, Pencil, Plus, Upload, X } from "lucide-react";
 import { PlaceIcon } from "../look/PlaceIcon";
 import { Popup, ReasonField } from "../look/Popup";
 import { KIND_ICON, iconFor, typeTint } from "../look/placeIcons";
 import { PickList } from "../register/placeParts";
 import { monogram, type AdminTaxonomy, type TaxonomyTable } from "./categoriesFormat";
-import { GROUP_COLOURS, PLUG_ICONS, formProblem, saveBody, startForm, turnOnPlug, type CategoryForm } from "./categoryForm";
+import { EXTRA_TYPES, GROUP_COLOURS, PLUG_ICONS, formProblem, saveBody, startForm, turnOnPlug, type CategoryForm, type Extra } from "./categoryForm";
 import { PicturePicker } from "./PicturePicker";
 import "../look/placesLook.css";
 import "../register/places.css";
@@ -25,14 +25,18 @@ function picturesInUse(tree: AdminTaxonomy, facility: boolean): Map<string, stri
   return new Map(rows.filter((row): row is [string, string] => Boolean(row[0])));
 }
 
-export function TaxonomyEditDrawer({ table, id, tree, busy, error, onClose, onSave }: {
-  table: TaxonomyTable; id: string | null; tree: AdminTaxonomy; busy: boolean; error: string; onClose: () => void; onSave: (body: Record<string, unknown>) => void;
+export function TaxonomyEditDrawer({ table, id, tree, busy: saving, error, onLogo, onClose, onSave }: {
+  table: TaxonomyTable; id: string | null; tree: AdminTaxonomy; busy: boolean; error: string; onLogo: (file: File) => Promise<string>; onClose: () => void; onSave: (body: Record<string, unknown>) => void;
 }) {
   const [first] = useState(() => startForm(tree, table, id));
   const [form, setForm] = useState(first);
   const [reason, setReason] = useState("");
   const [open, setOpen] = useState<"picture" | "facility" | null>(null);
   const [extra, setExtra] = useState("");
+  const [sending, setSending] = useState(false);
+  const [logoError, setLogoError] = useState("");
+  const busy = saving || sending;
+  const setExtra1 = (at: number, next: Partial<Extra>) => setForm((now) => ({ ...now, extras: now.extras.map((row, index) => (index === at ? { ...row, ...next } : row)) }));
   const set = (next: Partial<CategoryForm>) => setForm((now) => ({ ...now, ...next }));
 
   const slug = table === "category_group" ? tree.groups.find((row) => row.code === id)?.slug : table === "category" ? tree.categories.find((row) => row.code === id)?.slug : id;
@@ -105,8 +109,26 @@ export function TaxonomyEditDrawer({ table, id, tree, busy, error, onClose, onSa
               <button type="button" className="pm-pickchip" onClick={() => { setExtra(""); setOpen("facility"); }}><Plus size={18} aria-hidden="true" />Add</button>
             </div>
           </div>
+          <div className="pm-plugbox" role="group" aria-label="How it works">
+            <h3>How it works</h3>
+            <Switch label="Other places can be inside it" on={form.canHost} onChange={(canHost) => set({ canHost })} />
+            <Switch label="It can be inside another place" on={form.canBeAt} onChange={(canBeAt) => set({ canBeAt })} />
+            <Switch label="Must say whose it is" on={form.needsBrand} onChange={(needsBrand) => set({ needsBrand })} />
+            {form.needsBrand ? <Text label="What to call that" value={form.brandWord} placeholder="Brand" onChange={(brandWord) => set({ brandWord })} /> : null}
+          </div>
+          <div className="pm-field"><span id="pm-extras">Extra details to ask for</span>
+            <div className="pm-extras" role="group" aria-labelledby="pm-extras">
+              {form.extras.map((row, index) => <div key={row.key || index} className="pm-extra">
+                <input aria-label="Detail" placeholder="Detail" value={row.title} onChange={(event) => setExtra1(index, { title: event.target.value })} />
+                <select aria-label="Kind of answer" value={row.type} onChange={(event) => setExtra1(index, { type: event.target.value as Extra["type"] })}>{EXTRA_TYPES.map(([type, label]) => <option key={type} value={type}>{label}</option>)}</select>
+                <button type="button" className="pm-iconbtn" aria-label={`Remove ${row.title || "this detail"}`} onClick={() => set({ extras: form.extras.filter((_, at) => at !== index) })}><X size={20} /></button>
+              </div>)}
+              <button type="button" className="pm-btn" onClick={() => set({ extras: [...form.extras, { key: "", title: "", type: "string" }] })}><Plus size={18} aria-hidden="true" />Add a detail</button>
+            </div>
+          </div>
           <div className="pm-plugbox" role="group" aria-label="On Roam Plug">
             <h3>On Roam Plug</h3>
+            <Switch label="People can add one" on={form.plugAdd} onChange={(plugAdd) => set({ plugAdd })} />
             <button type="button" className="pm-toggle" role="switch" aria-checked={form.onPlug} onClick={() => setForm((now) => (now.onPlug ? { ...now, onPlug: false } : turnOnPlug(tree, now)))}><span className="pm-grow">Show as a filter</span><i aria-hidden="true" /></button>
             {form.onPlug ? <>
               <div className="pm-two"><Text label="Filter name *" value={form.plugName} onChange={(plugName) => set({ plugName })} /><Text label="Name on the map *" value={form.mapName} onChange={(mapName) => set({ mapName })} /></div>
@@ -120,9 +142,16 @@ export function TaxonomyEditDrawer({ table, id, tree, busy, error, onClose, onSa
             </> : null}
           </div>
         </> : null}
+        {table === "facility_type" ? (
+          <label className="pm-field"><span>Is it a place of its own?</span>
+            <select value={form.ownType} onChange={(event) => set({ ownType: event.target.value })}><option value="">No, it is part of the place</option>{tree.placeTypes.filter((row) => (row.active && row.can_be_at !== false) || row.slug === form.ownType).map((row) => <option key={row.slug} value={row.slug}>Yes: {row.label}</option>)}</select></label>
+        ) : null}
         {table === "brand" ? <>
           <Text label="Also called" value={form.aliases} placeholder="Names with commas between" onChange={(aliases) => set({ aliases })} />
-          <Text label="Logo link" value={form.logo} placeholder="https://" onChange={(logo) => set({ logo })} />
+          <div className="pm-field"><span>Logo</span><div className="pm-chipset">
+            <label className="pm-btn pm-filebtn"><Upload size={18} aria-hidden="true" />{sending ? "Sending…" : form.logo ? "Change logo" : "Choose logo"}<input type="file" accept="image/*" disabled={busy} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (!file) return; setSending(true); setLogoError(""); onLogo(file).then((logo) => set({ logo })).catch((err) => setLogoError((err as Error).message)).finally(() => setSending(false)); }} /></label>
+            {form.logo ? <button type="button" className="pm-btn" disabled={busy} onClick={() => set({ logo: "" })}>Remove</button> : null}
+          </div>{logoError ? <p className="pm-error" role="alert">{logoError}</p> : null}</div>
           <div className="pm-field"><span id="pm-usedfor">Used for</span>
             <div className="pm-chipset" role="group" aria-labelledby="pm-usedfor">{typeRows.map((row) => { const on = form.types.includes(row.slug); return <button key={row.slug} type="button" className="pm-pickchip" aria-pressed={on} onClick={() => set({ types: on ? form.types.filter((one) => one !== row.slug) : [...form.types, row.slug] })}><PlaceIcon name={iconFor("place_type", row.slug)} colour={typeTint(row.slug)} size="peek" />{row.label}</button>; })}</div>
           </div>
@@ -137,11 +166,15 @@ export function TaxonomyEditDrawer({ table, id, tree, busy, error, onClose, onSa
           <button type="button" className="pm-btn pm-notphone" onClick={() => setOpen(null)}>Cancel</button>
           <button type="button" className="pm-btn pm-btn-main" disabled={!extra} onClick={() => { set({ facilities: [...form.facilities, extra] }); setOpen(null); }}>Add</button>
         </>}>
-          <PickList label="Find a facility" value={extra} onChange={setExtra} rows={tree.facilityTypes.filter((row) => row.active && !form.facilities.includes(row.slug)).map((row) => ({ id: row.slug, name: row.label, picture: <PlaceIcon name={iconFor("facility_type", row.slug)} size="small" /> }))} />
+          <PickList label="Find a facility" value={extra} onChange={setExtra} rows={tree.facilityTypes.filter((row) => row.active && !row.own_type && !form.facilities.includes(row.slug)).map((row) => ({ id: row.slug, name: row.label, picture: <PlaceIcon name={iconFor("facility_type", row.slug)} size="small" /> }))} />
         </Popup>
       ) : null}
     </>
   );
+}
+
+function Switch({ label, on, onChange }: { label: string; on: boolean; onChange: (on: boolean) => void }) {
+  return <button type="button" className="pm-toggle" role="switch" aria-checked={on} onClick={() => onChange(!on)}><span className="pm-grow">{label}</span><i aria-hidden="true" /></button>;
 }
 
 function Text({ label, value, placeholder, numeric, onChange }: { label: string; value: string; placeholder?: string; numeric?: boolean; onChange: (value: string) => void }) {

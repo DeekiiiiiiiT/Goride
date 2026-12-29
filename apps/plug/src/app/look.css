@@ -71,6 +71,7 @@
 .rp-tile.s56 { width: 56px; height: 56px; } .rp-tile.s56 img { width: 34px; height: 34px; }
 .rp-tile.s64 { width: 64px; height: 64px; border-radius: 18px; } .rp-tile.s64 img { width: 40px; height: 40px; }
 .rp-tile.s28 { width: 28px; height: 28px; border-radius: 8px; } .rp-tile.s28 img { width: 19px; height: 19px; }
+.rp-tile.logo { background: #ffffff; border: 1px solid var(--app-line, rgb(0 0 0 / 0.1)); overflow: hidden; } .rp-tile.logo img { width: 100%; height: 100%; object-fit: contain; }
 .rp .rp-row { width: 100%; min-height: 72px; display: flex; align-items: center; gap: 12px; padding: 12px 0; text-align: left; background: none; border: 0; color: inherit; }
 .rp-list > * + * { border-top: 1px solid var(--app-border); }
 .rp-row > .mid { flex: 1; min-width: 0; }

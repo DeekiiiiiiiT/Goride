@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Archive, ChevronDown, CloudOff, History, ListTree, Lock, Plus, Store, X, type LucideIcon } from "lucide-react";
 import { BrandsTable } from "./BrandsTable";
-import { CategoriesRequestError, loadHistory, loadTaxonomy, saveTaxonomy } from "./categoriesApi";
+import { CategoriesRequestError, loadHistory, loadTaxonomy, sendLogo, saveTaxonomy } from "./categoriesApi";
 import {
   emptySummary,
   type AdminTaxonomy,
@@ -267,6 +267,7 @@ export function CategoriesPage({
           tree={tree}
           busy={busy}
           error={formError}
+          onLogo={(file) => sendLogo(apiBase, getToken, file)}
           onClose={() => setEditor(null)}
           onSave={onSave}
         />

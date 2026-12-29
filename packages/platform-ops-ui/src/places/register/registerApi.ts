@@ -1,6 +1,6 @@
 import { rememberPictures } from "../look/placeIcons";
 import { placesSend, type Taxonomy } from "../placesApi";
-import { rememberCountries, type RegisterRow } from "./registerFormat";
+import { rememberBrandWords, rememberCountries, type RegisterRow } from "./registerFormat";
 
 export type RegisterSummary = {
   total: number;
@@ -39,7 +39,11 @@ export type PlaceDetail = {
     verified_at: string | null;
     updated_at: string | null;
     brand_id: string | null;
-    brand?: { name?: string } | { name?: string }[] | null;
+    country: string | null;
+    checked_at: string | null;
+    source?: { name?: string } | { name?: string }[] | null;
+    attributes?: Record<string, unknown> | null;
+    brand?: { name?: string; logo_url?: string | null } | { name?: string; logo_url?: string | null }[] | null;
     place_facility?: { id: string; facility_type: string; label: string | null }[];
     place_alias?: { id: string; kind: string; raw_value: string | null }[];
   };
@@ -49,7 +53,16 @@ export type PlaceDetail = {
   public: boolean;
   /** The same row the list shows: area names, where it was added and what is left to fix. */
   listed?: RegisterRow | null;
+  links?: PlaceLinks | null;
+  /** Said to be here, but it is a place of its own: staff say which one, or that it isn't. */
+  asked?: Asked[];
 };
+
+type Linked = { id: string; name: string; place_type: string; status: string; distance_m?: number };
+export type Asked = { facility: string; place_type: string; label: string };
+export type PlaceLinks = { at: (Linked & { moved: boolean }) | null; centre: Linked | null; here: (Linked & { brand: string | null; logo: string | null })[]; maybe_at: Host[]; maybe_here: Guest[] };
+/** What a form says about where a place is and what is at it (places.save_links). */
+export type LinkBody = { at?: string | null; not_at?: string[]; here?: string[]; not_here?: string[]; another?: string[]; new?: { id: string; place_type: string; brand_id: string | null; name: string | null }[]; no?: string[]; lead?: string };
 
 export type ImportCheck = {
   rows: Array<{
@@ -62,7 +75,11 @@ export type ImportCheck = {
   }>;
   errorCount: number;
   saved: number;
+  /** Already on this list from last time. */
+  had?: number;
 };
+export type ListSource = { id: string; name: string } | { name: string; permission: string };
+export type Lead = { id: string; place_type: string; name: string | null; address: string | null; lat: number | null; lng: number | null; state: string; place_id: string | null; brand: { id: string; name: string; logo_url: string | null } | null; source: { name: string } | null };
 
 export function registerPath(filters: Record<string, string>) {
   const params = new URLSearchParams({ list: "places" });
@@ -92,10 +109,10 @@ export function bulkPlaces(apiBase: string, getToken: () => Promise<string | nul
   return placesSend<{ ok: boolean; blocked?: string[]; why?: Record<string, string[]> }>(apiBase, getToken, "/admin/register/bulk", { method: "POST", body: JSON.stringify(body) });
 }
 
-export function checkImport(apiBase: string, getToken: () => Promise<string | null>, rows: unknown[], fileName: string, dryRun: boolean) {
+export function checkImport(apiBase: string, getToken: () => Promise<string | null>, rows: unknown[], fileName: string, dryRun: boolean, source?: ListSource) {
   return placesSend<ImportCheck>(apiBase, getToken, "/admin/register/import", {
     method: "POST",
-    body: JSON.stringify({ rows, fileName, dry_run: dryRun }),
+    body: JSON.stringify({ rows, fileName, dry_run: dryRun, source }),
   });
 }
 
@@ -137,15 +154,33 @@ export async function exportPlaces(apiBase: string, getToken: () => Promise<stri
 }
 
 export function loadTaxonomy(apiBase: string, getToken: () => Promise<string | null>) {
-  return placesSend<Taxonomy>(apiBase, getToken, "/admin/taxonomy").then((lists) => { rememberCountries(lists.countries); return rememberPictures(lists); });
+  return placesSend<Taxonomy>(apiBase, getToken, "/admin/taxonomy").then((lists) => { rememberCountries(lists.countries); rememberBrandWords((lists.placeTypes || []).map((row) => row.brand_label)); return rememberPictures(lists); });
 }
 
 export type NearPlace = { id: string; name: string; place_type: string; status: string; distance_m: number; lat: number; lng: number };
-export type Spot = { parish: string | null; duplicates: NearPlace[]; nearby: NearPlace[] };
+/** A place this one could be at, and one that could be at this one. `close`: near enough to be filled in when it is the only one. */
+export type Host = { id: string; name: string; place_type: string; status: string; distance_m: number; close: boolean };
+export type Guest = Host & { at_id: string | null; at_name: string | null };
+export type Spot = { parish: string | null; duplicates: NearPlace[]; nearby: NearPlace[]; hosts: Host[]; guests: Guest[] };
 
-export function loadSpot(apiBase: string, getToken: () => Promise<string | null>, lat: number, lng: number, type: string, except = "") {
-  const params = new URLSearchParams({ lat: String(lat), lng: String(lng), type, except });
+export function loadSpot(apiBase: string, getToken: () => Promise<string | null>, lat: number, lng: number, type: string, except = "", more: { brand?: string; circle?: number } = {}) {
+  const params = new URLSearchParams({ lat: String(lat), lng: String(lng), type, except, ...(more.brand ? { brand: more.brand } : {}), ...(more.circle ? { circle: String(more.circle) } : {}) });
   return placesSend<Spot>(apiBase, getToken, `/admin/register/spot?${params.toString()}`);
+}
+
+export function loadPlaceLinks(apiBase: string, getToken: () => Promise<string | null>, id: string) {
+  return placesSend<{ links: PlaceLinks | null; asked: Asked[] }>(apiBase, getToken, `/admin/register/${encodeURIComponent(id)}/links`);
+}
+
+/** "To visit": places from an outside list that somebody still has to go and look at. */
+export function loadLeads(apiBase: string, getToken: () => Promise<string | null>, filters: Record<string, string>) {
+  return placesSend<{ rows: Lead[]; total: number; page: number; pages: number }>(apiBase, getToken, `/admin/leads?${new URLSearchParams(Object.entries(filters).filter(([, value]) => value)).toString()}`);
+}
+export function loadSources(apiBase: string, getToken: () => Promise<string | null>) {
+  return placesSend<{ rows: { id: string; name: string }[] }>(apiBase, getToken, "/admin/leads/sources");
+}
+export function setLead(apiBase: string, getToken: () => Promise<string | null>, id: string, state: "to_visit" | "not_here") {
+  return placesSend(apiBase, getToken, `/admin/leads/${id}`, { method: "POST", body: JSON.stringify({ state }) });
 }
 
 export function markDifferent(apiBase: string, getToken: () => Promise<string | null>, id: string, otherId: string, reason: string) {

@@ -277,9 +277,12 @@ app.get("/places/search", async (c) => {
 app.get("/places/:id", async (c) => {
   try {
     const sb = admin();
+    // Joined with another place since: the one that was kept.
+    const live = await sb.schema("places").rpc("live_id", { p_id: c.req.param("id") });
+    if (live.error) throw live.error;
     const { data, error } = await sb.schema("places").from("public_place")
       .select("id,name,brand,kind,lat,lng,pcode,details,address,place_type,group_code,category_code,facilities,facility_types,plus_code")
-      .eq("id", c.req.param("id")).maybeSingle();
+      .eq("id", live.data).maybeSingle();
     if (error) throw error;
     if (!data) return Response.json({ error: "Place not found" }, { status: 404 });
     return cachedMinute({ place: data });

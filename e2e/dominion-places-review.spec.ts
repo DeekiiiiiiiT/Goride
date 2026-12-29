@@ -301,7 +301,7 @@ test("16. Facility changes: add and remove are saved on the place @writes", asyn
   await openItem(page, "tcp-harbour");
   await card(page).getByRole("button", { name: /^Add / }).click();
   await told(page, "done");
-  expect(has("tcp-harbour", "atm")).toBe("1");
+  expect(has("tcp-harbour", "restroom")).toBe("1");
   await openItem(page, "tcp-cedar");
   await card(page).getByRole("button", { name: /^Remove / }).click();
   await told(page, "done");
@@ -435,5 +435,35 @@ test("23. The last item: the result is shown, never 'already decided' @writes", 
   await page.waitForTimeout(700);
   await told(page, "Sunrise Jerk Stop is verified");
   expect(param(page, "item")).toBeNull();
+  loadPlaces();
+});
+
+test("24. A type the brand doesn't fit takes the brand off @writes", async ({ page }) => {
+  loadPlaces();
+  sql("update places.place set place_type='gas_station', brand_id=(select id from places.brand where slug='texaco') where id='tcp-sunrise'");
+  await openItem(page, "tcp-sunrise");
+  await expect(card(page).getByRole("combobox", { name: /^Brand/ })).not.toHaveValue("");
+  await card(page).getByRole("combobox", { name: "Type" }).selectOption("restaurant");
+  await card(page).getByRole("button", { name: "Approve" }).click();
+  await told(page, "is verified");
+  expect(sql("select place_type || '/' || coalesce(brand_id::text, 'none') from places.place where id='tcp-sunrise'")).toBe("restaurant/none");
+  loadPlaces();
+});
+
+test("25. A brand put right in Edit stays when the item is then approved @writes", async ({ page }) => {
+  loadPlaces();
+  sql("update places.place set place_type='gas_station', brand_id=(select id from places.brand where slug='texaco') where id='tcp-sunrise'");
+  await openItem(page, "tcp-sunrise");
+  await nameMissingOnce(page);
+  await card(page).getByRole("button", { name: "Approve" }).click();
+  await pop(page, "Not ready to verify").getByRole("button", { name: "Edit" }).click();
+  const edit = pop(page, "Edit place");
+  await edit.getByLabel(/^Brand/).selectOption({ label: "Rubis" });
+  await edit.getByRole("textbox", { name: /Reason/ }).fill("Wrong brand");
+  await edit.getByRole("button", { name: "Save", exact: true }).click();
+  await told(page, "Saved");
+  await card(page).getByRole("button", { name: "Approve" }).click();
+  await told(page, "is verified");
+  expect(sql("select b.slug from places.place p join places.brand b on b.id=p.brand_id where p.id='tcp-sunrise'")).toBe("rubis");
   loadPlaces();
 });

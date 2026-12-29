@@ -2,6 +2,8 @@
 -- Run on a test copy: docker exec -i supabase_db_Goride psql -U postgres -v ON_ERROR_STOP=1 -q < this file
 -- Makes its own places and people. Everything is rolled back.
 begin;
+-- These ATMs only stand for a place: no bank is asked here.
+update places.place_type set needs_brand = false where slug = 'atm';
 create function pg_temp.is(a anyelement, b anyelement, p_label text) returns void language plpgsql as $$
 begin if a is distinct from b then raise exception '%: expected %, got %', p_label, b, a; end if; end $$;
 create function pg_temp.names(j jsonb) returns text language sql as $$ select string_agg(x ->> 'name', ',' order by n) from jsonb_array_elements(j) with ordinality t (x, n) $$;

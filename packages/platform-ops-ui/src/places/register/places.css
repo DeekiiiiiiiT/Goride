@@ -207,3 +207,28 @@
   .pm-filecard { flex-wrap: wrap; }
 }
 @media (prefers-reduced-motion: reduce) { .pm-tabpage, .pm-mappin, .pm-pickbar, .pm-table tr, .pm-placecards li { animation: none !important; } }
+
+/* Where a place is, and what is at it */
+.pm-linkbox { display: grid; gap: 8px; }
+.pm-linkrow { display: flex; align-items: center; gap: 12px; min-height: 56px; }
+.pm-linkbox > .pm-linkrow { padding: 8px 12px; border: 1px solid var(--pm-line); border-radius: 16px; background: var(--pm-card); }
+.pm-linkrow .pm-itemtext, .pm-linkcard .pm-itemtext { flex: 1; min-width: 0; }
+.pm-linkcard { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--pm-line); border-radius: 16px; }
+.pm-linkcard:empty { display: none; }
+.pm-linkat { display: flex; align-items: center; gap: 8px; }
+.pm-linkat > .pm-row { flex: 1; min-width: 0; }
+.pm-asks { display: grid; }
+.pm-askrow { flex-wrap: wrap; padding: 6px 8px; border-top: 1px solid var(--pm-line); }
+.pm-askbtns { display: flex; gap: 8px; margin-left: auto; }
+.pm-newhere, .pm-newone { display: grid; gap: 12px; }
+
+/* To visit */
+.pm-visit { display: grid; gap: 16px; align-content: start; }
+.pm-visit > .pm-back { justify-self: start; }
+.pm-lead { display: grid; gap: 8px; padding: 10px; }
+.pm-lead[data-on] { box-shadow: inset 0 0 0 2px var(--pm-main); }
+.pm-leadbtns { display: flex; gap: 8px; justify-content: flex-end; }
+.pm-visitcols { display: grid; grid-template-columns: minmax(320px, 1fr) minmax(0, 1.4fr); gap: 20px; align-items: start; }
+.pm-visitmap { position: sticky; top: 16px; }
+@media (max-width: 1099px) { .pm-visitcols { grid-template-columns: 1fr; } .pm-visitmap { position: static; order: -1; } }
+@media (max-width: 767px) { .pm-leadbtns .pm-btn { flex: 1; } }

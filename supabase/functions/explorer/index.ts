@@ -19,13 +19,16 @@ import {
 import { priceStatusFor, resolvePlugGrade } from "../_shared/priceEngineMath.ts";
 import { requirePlatformAdmin } from "../_shared/platformAdmin.ts";
 import { registerPlaceAdmin, verifyPlace } from "./place_admin.ts";
+import { registerLeads } from "./leads_admin.ts";
 import { registerPlacesCoverage, registerPlacesReview } from "./places_review_admin.ts";
+import { livePlaceId } from "./live_place.ts";
 import { registerRoutesAdmin, Say } from "./routes_admin.ts";
 import { registerTaAdmin } from "./ta_admin.ts";
 import { registerBusAdmin } from "./bus_admin.ts";
 import { registerCountriesAdmin } from "./countries_admin.ts";
 import { photoFiles } from "../partners/photos.ts";
 import { R2Client, r2ConfigFromEnv } from "../_shared/objectStorage/r2Client.ts";
+import { publicMediaUrl } from "../_shared/objectStorage/index.ts";
 import { sendMail } from "../partners/email.ts";
 import { attachStationToolsRoutes } from "./station_tools_admin.ts";
 import { fuelCanFrom } from "./fuel_guard.ts";
@@ -387,7 +390,7 @@ app.post("/fuel-logs", async (c) => {
     const { data: prior } = await sb.schema("explorer").from("fuel_log").select("lat,lng,created_at").eq("user_id", user.id).not("lat", "is", null).lt("created_at", filledAt).order("created_at", { ascending: false }).limit(1);
     const spot = await plugFillStation(body, filledAt, (prior?.[0] as PlugLastSpot | undefined) || null, nearbyFuelPlaces);
     // What the person picked is a note on their own log. Only a station Roam is sure of makes a price count.
-    const pickedId = typeof body.stationId === "string" && body.stationId ? body.stationId.slice(0, 80) : null;
+    const pickedId = typeof body.stationId === "string" && body.stationId ? await livePlaceId(sb, body.stationId.slice(0, 80)) : null;
     const { data: picked, error: pickedError } = pickedId
       ? await sb.schema("places").from("public_place").select("id,name").eq("id", pickedId).or("place_type.eq.gas_station,facility_types.cs.{fuel_pump}").maybeSingle()
       : { data: null, error: null };
@@ -570,29 +573,33 @@ app.post("/pins", async (c) => {
     if (!(await countryAt(sb, lat, lng))) return c.json({ error: NO_COUNTRY }, 422);
     placeType ??= placeTypeForKind(draft.kind);
     if (!placeType) return c.json({ error: "Choose a place type." }, 422);
-    const { data: nearby, error: nearbyError } = await sb.schema("places").rpc("nearby", {
-      p_lat: lat,
-      p_lng: lng,
-      p_radius_m: 2000,
-      p_statuses: ["verified"],
-    });
-    if (nearbyError) throw nearbyError;
-    // Taxi and bus stands sit close together: another one is never the same one just because it is near. Staff decide.
-    const hit = ONE_BY_ONE.has(placeType) ? undefined : (nearby || []).find((place: { place_type?: string; distance_m?: number; effective_geofence_m?: number }) =>
-      place.place_type === placeType && Number(place.distance_m) <= Number(place.effective_geofence_m || 50)
-    );
-    let placeId = hit?.id as string | undefined;
-    if (!placeId) {
-      const { data: parish } = await sb.schema("places").rpc("parish_pcode", { lat, lng });
-      let brandId: string | null = null;
+    let brandId: string | null = null;
+    {
+      const { data: brands, error: brandError } = await sb.schema("places").from("brand").select("id,name,aliases,place_types").eq("active", true);
+      if (brandError) throw brandError;
       if (brand) {
-        const { data: brands } = await sb.schema("places").from("brand").select("id,name,aliases");
         const match = (brands || []).find((item: { name?: string; aliases?: string[] }) => {
           const wanted = brand.toLowerCase();
           return item.name?.toLowerCase() === wanted || (item.aliases || []).some((alias) => alias.toLowerCase() === wanted);
         });
         brandId = match?.id || null;
+      } else {
+        // "NCB ATM": the brand is in the name.
+        const said = ` ${draft.name.toLowerCase().replace(/[^a-z0-9]+/g, " ")} `;
+        const match = (brands || []).filter((item: { place_types?: string[] }) => (item.place_types || []).includes(placeType!)).find((item: { name: string; aliases?: string[] }) => [item.name, ...(item.aliases || [])].some((name) => said.includes(` ${name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `)));
+        brandId = match?.id || null;
       }
+    }
+    const { data: kindRow, error: kindError } = await sb.schema("places").from("place_type").select("needs_brand").eq("slug", placeType).maybeSingle();
+    if (kindError) throw kindError;
+    // Taxi and bus stands sit close together: another one is never the same one just because it is near. Staff decide.
+    // Nor is a machine whose bank nobody said: two banks' machines stand side by side.
+    const alone = ONE_BY_ONE.has(placeType) || (kindRow?.needs_brand && !brandId);
+    const { data: same, error: sameError } = alone ? { data: [], error: null } : await sb.schema("places").rpc("same_place", { p_lat: lat, p_lng: lng, p_type: placeType, p_brand: brandId, p_except: null, p_statuses: ["verified"] });
+    if (sameError) throw sameError;
+    let placeId = (same || [])[0]?.id as string | undefined;
+    if (!placeId) {
+      const { data: parish } = await sb.schema("places").rpc("parish_pcode", { lat, lng });
       const { data: created, error } = await sb.schema("places").from("place").insert({
         name: draft.name,
         brand_id: brandId,
@@ -657,11 +664,11 @@ app.post("/pins", async (c) => {
     const suggestion = suggestReview({
       distinctUsers: count || 1,
       bestAccuracyM: accuracy,
-      nearbyVerifiedName: hit?.name || null,
+      nearbyVerifiedName: (same || [])[0]?.name || null,
     });
     await sb.schema("places").from("place_change_proposal").insert({
       place_id: placeId,
-      kind: hit ? "merge" : "new",
+      kind: (same || [])[0] ? "merge" : "new",
       payload: {
         name: draft.name,
         kind: body.placeType ? placeType : draft.kind,
@@ -823,7 +830,7 @@ app.post("/places/:id/facility", async (c) => {
     const { data: known } = await sb.schema("places").from("facility_type").select("slug").eq("slug", facility).maybeSingle();
     if (!known) return c.json({ error: `Unknown facility ${facility}` }, 400);
     const { error } = await sb.schema("places").from("place_change_proposal").insert({
-      place_id: placeId,
+      place_id: await livePlaceId(sb, placeId),
       kind: action,
       payload: { facility_type: facility, label: body.label || null },
       distinct_users: 1,
@@ -939,6 +946,7 @@ async function lockedVehicleGrade(sb: SupabaseClient, catalogVariantId: string |
 }
 
 registerPlacesCoverage(app, { admin, can: fuelCan });
+registerLeads(app, { admin, can: fuelCan });
 registerPlaceAdmin(app, { admin, requireOwner, requirePlatformAdmin, can: fuelCan });
 attachStationToolsRoutes(app, { admin, can: fuelCan });
 // Dominion Fuel revamp S1: Station checks (database role, 10-minute photo links, audit on view).
@@ -994,6 +1002,26 @@ async function keepStandPhoto(sb: SupabaseClient, place: string, raw: unknown, s
   if (before?.startsWith("plug/stands/")) await files.remove([before]).catch(() => console.warn("[stands] old photo not removed"));
   return key;
 }
+// A company's logo. The screen has already made it small; it is cleaned again here.
+app.post("/admin/brand-logo", async (c) => {
+  try {
+    await requireOwner(c);
+  } catch (err) {
+    return c.json({ error: err instanceof Error ? err.message : "Only the owner can do this" }, 403);
+  }
+  try {
+    const picture = jpegBytes((await c.req.json().catch(() => ({}))).picture);
+    if (!picture || "error" in picture) return c.json({ error: picture?.error || "Choose a picture" }, 422);
+    const key = `plug/brands/${crypto.randomUUID()}.jpg`, url = publicMediaUrl(key);
+    if (!url) return c.json({ error: "Pictures are switched off here" }, 503);
+    await photoFiles().put(key, picture.bytes, "image/jpeg");
+    return c.json({ url });
+  } catch (err) {
+    console.error("[brand-logo]", err instanceof Error ? err.message : "failed");
+    return c.json({ error: "Couldn't keep that logo. Try again." }, 500);
+  }
+});
+
 registerRoutesAdmin(app, { admin, can: fuelCan, tell: notifyPlugUser, nameOf: staffName, keepPhoto: keepStandPhoto, photos: {
   keep: async (raw) => {
     const photo = jpegBytes(raw);

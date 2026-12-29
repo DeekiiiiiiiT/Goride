@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, Clock, Fuel, MapPin, X } from "lucide-react";
 import { encodePlusCode, stationFuelService } from "@roam/platform-ops-ui";
 import { insideJamaica, spotFromPlusCode } from "./plusCodeSpot";
-import { createStation, nearbyStations, patchStation } from "./stationRegisterApi";
+import { createStation, patchStation, stationSpot, type Inside } from "./stationRegisterApi";
 import { addSite } from "../jaa-list/jaaApi";
 import { PinMap } from "./FixRunner";
 import "./dataFixes.css";
@@ -81,6 +81,11 @@ export function AddStation({
   const [lookupError, setLookupError] = useState("");
   const [finding, setFinding] = useState(false);
   const [near, setNear] = useState<Near[] | null>(null);
+  const [inside1, setInside1] = useState<Inside[]>([]);
+  /** Answers that differ from the one filled in. */
+  const [flipped, setFlipped] = useState<string[]>([]);
+  // One id for the whole form: a save sent again after a lost signal adds nothing twice.
+  const [newId] = useState(() => crypto.randomUUID());
   const [name, setName] = useState(jaa?.name ?? "");
   const [brandId, setBrandId] = useState(jaa?.brandId ?? "");
   const [parish, setParish] = useState(jaa?.parish ?? "");
@@ -101,11 +106,7 @@ export function AddStation({
   // Each time the pin settles: the stations already here, and the parish and street from the map.
   useEffect(() => {
     let off = false;
-    setNear(null);
     const t = window.setTimeout(() => {
-      void nearbyStations(spot.lat, spot.lng)
-        .then((r) => !off && setNear(r.duplicates || []))
-        .catch(() => !off && setNear([]));
       void stationFuelService
         .reverseGeocode(spot.lat, spot.lng)
         .then((r) => {
@@ -126,6 +127,26 @@ export function AddStation({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [spot.lat, spot.lng]);
+
+  // The same station, and an ATM or anything else already here. Another brand is another station.
+  useEffect(() => {
+    let off = false;
+    setNear(null);
+    setInside1([]);
+    const t = window.setTimeout(() => {
+      void stationSpot(spot.lat, spot.lng, brandId)
+        .then((r) => {
+          if (off) return;
+          setNear(r.duplicates || []);
+          setInside1(r.guests || []);
+        })
+        .catch(() => !off && setNear([]));
+    }, 400);
+    return () => {
+      off = true;
+      window.clearTimeout(t);
+    };
+  }, [spot.lat, spot.lng, brandId]);
 
   // From JAA: start the map at JAA's address, else at its parish. Never counted as checked.
   useEffect(() => {
@@ -220,6 +241,10 @@ export function AddStation({
   const allReady = ready.name && ready.brand && ready.inside && ready.pin && ready.dup;
   const brandName = useMemo(() => brands.find((b) => b.id === brandId)?.name, [brands, brandId]);
 
+  const isHere = (row: Inside) => row.close !== flipped.includes(row.id);
+  const links = { here: inside1.filter(isHere).map((row) => row.id), not_here: inside1.filter((row) => !isHere(row) && flipped.includes(row.id)).map((row) => row.id) };
+  const linked = links.here.length + links.not_here.length > 0;
+
   const save = async (verify: boolean) => {
     if (busy) return;
     if (!ready.name || !inside) {
@@ -244,12 +269,15 @@ export function AddStation({
           pinChecked,
           reason: reason.trim(),
         });
-        onDone(`${name.trim()} added and verified.`, r.place_id);
+        const said = !linked || (await patchStation(r.place_id, { links }, reason.trim() || "Already here").then(() => true, () => false));
+        onDone(`${name.trim()} added and verified.${said ? "" : " What is already there wasn't saved. Set it on its page in Places."}`, r.place_id);
         return;
       }
       const why = reason.trim() || "Added in Dominion";
       const saved = (await createStation({
+        id: newId,
         placeType: "gas_station",
+        ...(linked ? { links } : {}),
         name: name.trim(),
         address: address.trim() || where || null,
         lat: spot.lat,
@@ -421,7 +449,7 @@ export function AddStation({
                 <ul>
                   <Tick ok={ready.name}>Name</Tick>
                   <Tick ok={ready.brand}>Brand</Tick>
-                  <Tick ok={ready.inside}>Pin inside Jamaica</Tick>
+                  <Tick ok={ready.inside}>Pin inside the country</Tick>
                   <Tick ok={ready.pin}>{ready.pin ? "Pin checked" : "Pin checked: not yet"}</Tick>
                   <Tick ok={ready.dup}>No duplicate nearby</Tick>
                 </ul>
@@ -434,7 +462,7 @@ export function AddStation({
               <ul className="fd-card fd-checklist rounded-3xl" aria-label="Checklist">
                 <CheckRow ok={ready.name} label="Name" fix={() => setStep(2)} />
                 <CheckRow ok={ready.brand} label="Brand" fix={() => setStep(2)} />
-                <CheckRow ok={ready.inside} label="Pin inside Jamaica" fix={() => setStep(1)} />
+                <CheckRow ok={ready.inside} label="Pin inside the country" fix={() => setStep(1)} />
                 <CheckRow ok={ready.dup} label="No duplicate nearby" fix={() => setStep(1)} />
                 <li>
                   <span className="fd-tick" data-ok={ready.pin || undefined} aria-hidden>
@@ -446,6 +474,22 @@ export function AddStation({
                   </button>
                 </li>
               </ul>
+              {inside1.length ? (
+                <div className="fd-card rounded-3xl p-5" role="group" aria-label="Already here">
+                  <p className="fd-label">Already here</p>
+                  <ul>
+                    {inside1.map((row) => (
+                      <li key={row.id}>
+                        <label className="flex min-h-[48px] items-center gap-3">
+                          <input type="checkbox" className="h-5 w-5" checked={isHere(row)} onChange={() => setFlipped((now) => (now.includes(row.id) ? now.filter((id) => id !== row.id) : [...now, row.id]))} />
+                          <span className="font-semibold">{row.name}</span>
+                          {row.at_name ? <span className="text-sm fd-muted">Now at {row.at_name}</span> : null}
+                        </label>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
               <div className="fd-card rounded-3xl p-5">
                 <label className="block space-y-2">
                   <span className="fd-label">Reason</span>

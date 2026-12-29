@@ -6,12 +6,12 @@ import { Popup } from "../look/Popup";
 import { AREA_ICON, WORK_ICON } from "../look/placeIcons";
 import type { Desk } from "./PinPicker";
 import { loadRegister } from "./registerApi";
+import { areaNames, areaWord, outsideLine } from "./registerFormat";
 
-export const PARISHES = ["Clarendon", "Hanover", "Kingston", "Manchester", "Portland", "Saint Andrew", "Saint Ann", "Saint Catherine", "Saint Elizabeth", "Saint James", "Saint Mary", "Saint Thomas", "Trelawny", "Westmoreland"];
 export const STATUS: [string, string, string?][] = [["verified", "Verified", WORK_ICON.verified], ["pending", "Waiting", WORK_ICON.waiting], ["learnt", "Found by apps", WORK_ICON.foundByApps], ["closed", "Closed"], ["rejected", "Rejected"], ["duplicate", "Duplicate"], ["anomaly", "Problem"]];
-export const TO_FIX: [string, string, string][] = [
+export const toFix = (): [string, string, string][] => [
   ["pin_unchecked", "Pin not checked", WORK_ICON.pinChecked], ["verified_pin_unchecked", "Verified, pin never checked", WORK_ICON.attention], ["no_brand", "No brand", WORK_ICON.brand], ["no_phone", "No phone", WORK_ICON.phone],
-  ["area_parish_only", "Only a parish set", AREA_ICON[1]], ["parish_mismatch", "Parish doesn't match address", WORK_ICON.sign], ["outside_jamaica", "Outside Jamaica", AREA_ICON[0]],
+  ["area_parish_only", `Only a ${areaWord().toLowerCase()} set`, AREA_ICON[1]], ["parish_mismatch", `${areaWord()} doesn't match address`, WORK_ICON.sign], ["outside_jamaica", outsideLine(), AREA_ICON[0]],
 ];
 export const SOURCES: [string, string][] = [["", "Any"], ["manual", "Roam staff"], ["fleet", "Roam Fleet"], ["plug", "Roam Plug"], ["import", "A file"]];
 export const PINS: [string, string][] = [["", "Any"], ["checked", "Checked"], ["offset", "Moved"], ["unchecked", "Not checked"]];
@@ -32,10 +32,10 @@ export function FiltersPanel({ desk, taxonomy, filters, onClose, onApply }: { de
     </>}>
       <h3>Status</h3>{chips("status", STATUS)}
       <h3>To fix</h3>
-      <div className="pm-pickrows">{TO_FIX.map(([value, label, icon]) => (
+      <div className="pm-pickrows">{toFix().map(([value, label, icon]) => (
         <button key={value} type="button" role="checkbox" aria-checked={draft.issue === value} className="pm-row" onClick={() => set("issue", value)}><PlaceIcon name={icon} size="small" /><span className="pm-name">{label}</span><span className="pm-tick" aria-hidden="true" /></button>
       ))}</div>
-      <label className="pm-field"><span>Parish</span><select value={draft.parish || ""} onChange={(event) => setDraft({ ...draft, parish: event.target.value })}><option value="">Any</option>{PARISHES.map((name) => <option key={name}>{name}</option>)}</select></label>
+      <label className="pm-field"><span>{areaWord()}</span><select value={draft.parish || ""} onChange={(event) => setDraft({ ...draft, parish: event.target.value })}><option value="">Any</option>{areaNames().map((name) => <option key={name}>{name}</option>)}</select></label>
       <label className="pm-field"><span>Brand</span><select value={draft.brand || ""} onChange={(event) => setDraft({ ...draft, brand: event.target.value })}><option value="">Any</option><option value="none">No brand</option>{(taxonomy?.brands || []).map((brand) => <option key={brand.id} value={brand.id}>{brand.name}</option>)}</select></label>
       <h3>Added from</h3>{chips("source", SOURCES)}
       <h3>Pin</h3>{chips("pin", PINS)}

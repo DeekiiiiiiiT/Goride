@@ -26,6 +26,14 @@ describe("category form", () => {
     const start = startForm(off, "place_type", "gas_station");
     expect(saveBody(off, "place_type", "gas_station", start, turnOnPlug(off, start))).toEqual({ plug_chip: "fuel" });
   });
+  it("extra details: what was there is kept, a new one gets its own name", () => {
+    const was = { ...tree, placeTypes: [{ ...tree.placeTypes[0], attribute_schema: { properties: { pumps: { type: "integer", title: "Pumps", minimum: 1 } } } }] } as unknown as AdminTaxonomy;
+    const first = startForm(was, "place_type", "gas_station");
+    expect(saveBody(was, "place_type", "gas_station", first, first)).toEqual({});
+    const next = { ...first, needsBrand: true, brandWord: "Company", extras: [...first.extras, { key: "", title: "Pumps", type: "boolean" as const }] };
+    expect(saveBody(was, "place_type", "gas_station", first, next)).toEqual({ needs_brand: true, brand_label: "Company", attribute_schema: { properties: { pumps: { type: "integer", title: "Pumps", minimum: 1 }, pumps_2: { type: "boolean", title: "Pumps" } } } });
+    expect(formProblem(was, "place_type", "gas_station", { ...first, extras: [{ key: "", title: " ", type: "string" }] })).toBe("Name every extra detail");
+  });
   it("a new type keeps its Roam Plug details, and says what is missing", () => {
     const blank = startForm(tree, "place_type", null);
     const named = { ...blank, name: "Coffee shop" };

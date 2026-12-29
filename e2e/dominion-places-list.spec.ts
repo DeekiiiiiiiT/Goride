@@ -215,7 +215,7 @@ test("10. View only staff: no Add, Edit, Verify, Import or select @writes", asyn
   await healthy(page);
   await page.getByRole("button", { name: "More", exact: true }).click();
   await expect(page.getByRole("button", { name: "Export" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Import" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Add a list to visit" })).toHaveCount(0);
   await openPlace(page, "tcp-bayview");
   const sheet = pop(page, "Bayview Pharmacy");
   for (const name of ["Verify", "Edit"]) await expect(sheet.getByRole("button", { name, exact: true })).toHaveCount(0);
@@ -320,7 +320,7 @@ test("14. Verify says what is missing; each Fix button fixes it, then it verifie
   await pop(page, "Pick a brand").getByRole("textbox").fill("texa");
   await pop(page, "Pick a brand").getByRole("button", { name: /Texaco/ }).click();
   await healthy(page, ".pm-popwrap:last-of-type .pm-pop");
-  await pop(page, "Pick a brand").getByRole("button", { name: "Save brand" }).click();
+  await pop(page, "Pick a brand").getByRole("button", { name: "Save", exact: true }).click();
   await expect(box).not.toContainText("Brand missing");
   await box.getByRole("button", { name: "Check pin" }).click();
   await pop(page, "Is the pin right?").getByRole("button", { name: "Pin is here" }).click();
@@ -417,38 +417,41 @@ test("19. More bulk changes open: type, add and remove a facility, join @writes"
   await bar.getByRole("button", { name: "More" }).click();
   await page.getByRole("button", { name: "Add a facility", exact: true }).click();
   const add = pop(page, "Add a facility to 2 places");
-  await add.getByRole("textbox", { name: "Find a facility" }).fill("atm");
-  await add.getByRole("button", { name: /ATM/i }).first().click();
+  await add.getByRole("textbox", { name: "Find a facility" }).fill("restroom");
+  await add.getByRole("button", { name: /restroom/i }).first().click();
   await add.getByLabel(/Reason/).fill("Seen on a visit");
   await add.getByRole("button", { name: "Add to 2 places" }).click();
   await told(page, "2 places changed");
-  expect(sql("select count(*) from places.place_facility where place_id in ('tcp-cedar','tcp-cedar2') and facility_type='atm'")).toBe("2");
+  expect(sql("select count(*) from places.place_facility where place_id in ('tcp-cedar','tcp-cedar2') and facility_type='restroom'")).toBe("2");
 });
 
-test("20. Import: a bad row stops it, a copy is skipped, the rest are saved @writes", async ({ page }) => {
+test("20. A list to visit: a bad row stops it, and nothing becomes a place @writes", async ({ page }) => {
   loadPlaces();
-  sql("delete from places.place where name like 'TCP Import%'");
+  const wipe = () => sql("delete from places.lead where source_id in (select id from places.source where name = 'TCP List'); delete from places.source where name = 'TCP List'");
+  wipe();
   await open(page);
   await page.getByRole("button", { name: "More", exact: true }).click();
-  await page.getByRole("button", { name: "Import" }).click();
-  const box = pop(page, "Import places");
+  await page.getByRole("button", { name: "Add a list to visit" }).click();
+  const box = pop(page, "Add a list to visit");
   await healthy(page, ".pm-pop");
-  const file = (name: string, rows: string[]) => ({ name, mimeType: "text/csv", buffer: Buffer.from(["place type,name,lat,lng,address,phone,facilities", ...rows].join("\n")) });
-  const good = ['pharmacy,TCP Import One,18.2010,-77.4010,"1 Main St, Mandeville",876-555-0101,prescription', "supermarket,TCP Import Copy,18.0190,-76.8130,,,"];
-  await box.locator('input[type="file"]').setInputFiles(file("bad.csv", [...good, "spaceship,TCP Import Bad,18.2,-77.5,,,"]));
+  const file = (name: string, rows: string[]) => ({ name, mimeType: "text/csv", buffer: Buffer.from(["place type,name,lat,lng,address,phone", ...rows].join("\n")) });
+  const good = ['pharmacy,TCP Import One,18.2010,-77.4010,"1 Main St, Mandeville",876-555-0101', "supermarket,TCP Import Copy,18.0190,-76.8130,,"];
+  await box.locator('input[type="file"]').setInputFiles(file("bad.csv", [...good, "spaceship,TCP Import Bad,18.2,-77.5,,"]));
   await expect(box).toContainText("1 to fix");
-  await expect(box.getByRole("button", { name: "Save places" })).toBeDisabled();
+  await expect(box.getByRole("button", { name: "Save list" })).toBeDisabled();
   await healthy(page, ".pm-pop");
   await contrast(page);
   await box.locator('input[type="file"]').setInputFiles(file("good.csv", good));
-  await expect(box).toContainText("1 already here");
-  await box.getByRole("button", { name: "Save 1 place" }).click();
-  await expect(box).toContainText("1 place saved");
+  await expect(box).toContainText("2 ready");
+  await box.getByLabel("Its name *").fill("TCP List");
+  await box.getByLabel(/Who said/).fill("Email, 3 Jan");
+  await box.getByRole("button", { name: "Save 2 places" }).click();
+  await expect(box).toContainText("2 places to visit");
   await healthy(page, ".pm-pop");
-  await box.getByRole("button", { name: "Show waiting places" }).click();
-  await expect(list(page)).toContainText("TCP Import One");
-  expect(sql("select count(*) from places.place where name like 'TCP Import%'")).toBe("1");
-  sql("delete from places.place where name like 'TCP Import%'");
+  await box.getByRole("button", { name: "Show To visit" }).click();
+  await expect(page.locator(".pm-visit")).toContainText("TCP Import One");
+  expect(sql("select count(*) from places.place where name like 'TCP Import%'")).toBe("0");
+  wipe();
 });
 
 test("21. More than one page: next, page number, back to first on a new filter; export downloads @writes", async ({ page }) => {

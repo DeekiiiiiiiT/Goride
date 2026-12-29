@@ -3,11 +3,15 @@ import { ArrowDown, ArrowRight, Camera, Check, CircleAlert, CircleCheck, Clock, 
 import type { Taxonomy } from "../placesApi";
 import { PlaceIcon } from "../look/PlaceIcon";
 import { iconFor, typeTint } from "../look/placeIcons";
+import { NewHere, WhereAndHere } from "../register/LinkParts";
+import { brandsFor, filledName, kindsHere, type LinkPicks } from "../register/linkPicks";
+import { BrandSelect } from "../register/placeParts";
 import { PinMap } from "../register/PinMap";
-import { areaLine, formatWhen, showName, stripLeadingPlusCode } from "../register/registerFormat";
+import type { Guest, Host } from "../register/registerApi";
+import { areaLine, distanceLabel, formatWhen, showName, stripLeadingPlusCode } from "../register/registerFormat";
 import { facilityWords, groupOf, nameOf, openingWords, peopleLabel, serviceSlug, sureOf, type ReviewItem } from "./reviewFormat";
 
-export type Draft = { name: string; type: string };
+export type Draft = { name: string; type: string; brandId: string };
 
 export function ReviewBand({ item, taxonomy, place }: { item: ReviewItem; taxonomy: Taxonomy | null; place: string }) {
   const type = item.place?.place_type || "";
@@ -31,12 +35,31 @@ function Sure({ item }: { item: ReviewItem }) {
   return <p className="pm-sure" data-sure={sure}><Icon size={20} aria-hidden="true" />{words}{said ? `: ${said}` : ""}</p>;
 }
 
-export function ReviewBody({ item, taxonomy, draft, onDraft, canWrite, error }: { item: ReviewItem; taxonomy: Taxonomy | null; draft: Draft; onDraft: (next: Draft) => void; canWrite: boolean; error: string }) {
+export function ReviewBody({ item, taxonomy, draft, onDraft, own, around, picks, onPicks, canWrite, error }: { item: ReviewItem; taxonomy: Taxonomy | null; draft: Draft; onDraft: (next: Draft) => void; /** The kind this change really is, when it is a place of its own. */ own: string; around: { hosts: Host[]; guests: Guest[] }; picks: LinkPicks; onPicks: (next: LinkPicks) => void; canWrite: boolean; error: string }) {
   const [broken, setBroken] = useState(false);
   const [big, setBig] = useState(false);
   const wrong = error ? <p className="pm-error" role="alert">{error}</p> : null;
   const facility = (slug: string) => taxonomy?.facilityTypes.find((row) => row.slug === slug)?.label || slug;
 
+  if (groupOf(item) === "moved") {
+    const at = item.place;
+    return (
+      <div className="pm-reviewbody">
+        <p className="pm-sure" data-sure="weak"><CircleAlert size={20} aria-hidden="true" />The pin moved. It is now {distanceLabel(item.payload.distance_m || 0)} from {showName(item.payload.host_name || "")}</p>
+        {at?.lat != null && at.lng != null ? <PinMap height={260} radius={at.geofence_display || 50} pins={[{ lat: at.lat, lng: at.lng, icon: iconFor("place_type", at.place_type) }]} /> : null}
+        {wrong}
+      </div>
+    );
+  }
+  if (own) {
+    return (
+      <div className="pm-reviewbody">
+        <p className="pm-said"><Users size={18} aria-hidden="true" />{peopleLabel(item.distinct_users) || "Someone"} said this · {formatWhen(item.created_at)}</p>
+        {!canWrite ? null : !kindsHere(taxonomy, item.place?.place_type || "").length ? <p>Nothing can be at this kind of place. Add it as its own place in Places, then reject this.</p> : <><h3>Which one is it?</h3><NewHere taxonomy={taxonomy} host={item.place?.place_type || ""} value={picks.fresh} onChange={(fresh) => onPicks({ ...picks, fresh })} /></>}
+        {wrong}
+      </div>
+    );
+  }
   if (groupOf(item) === "facility") {
     const slug = item.payload.facility_type || "";
     const remove = item.kind === "facility_remove";
@@ -77,11 +100,13 @@ export function ReviewBody({ item, taxonomy, draft, onDraft, canWrite, error }: 
         {photo ? <button type="button" className="pm-photo" aria-label={big ? "Make the photo smaller" : "Make the photo bigger"} aria-pressed={big} onClick={() => setBig(!big)}>{broken ? <span><Camera size={28} aria-hidden="true" />Couldn't load the photo</span> : <img src={photo} alt="Sent with this suggestion" onError={() => setBroken(true)} />}</button> : null}
       </div>
       {canWrite ? (
-        <div className="pm-two">
+        <><div className="pm-two">
           <label className="pm-field"><span>Name</span><input value={draft.name} onChange={(event) => onDraft({ ...draft, name: event.target.value })} /></label>
           <label className="pm-field"><span>Type</span><span className="pm-typebox"><PlaceIcon name={iconFor("place_type", type)} colour={typeTint(type)} size="peek" />
-            <select value={type} onChange={(event) => onDraft({ ...draft, type: event.target.value })}>{(taxonomy?.placeTypes || []).map((row) => <option key={row.slug} value={row.slug}>{row.label}</option>)}</select></span></label>
+            <select value={type} onChange={(event) => { const next = event.target.value; onDraft({ ...draft, type: next, brandId: brandsFor(taxonomy, next).some((row) => row.id === draft.brandId) ? draft.brandId : "" }); }}>{(taxonomy?.placeTypes || []).map((row) => <option key={row.slug} value={row.slug}>{row.label}</option>)}</select></span></label>
+          <BrandSelect taxonomy={taxonomy} type={type} value={draft.brandId} onChange={(brandId) => onDraft({ ...draft, brandId, name: filledName(taxonomy, type, brandId) || draft.name })} />
         </div>
+        <WhereAndHere hosts={around.hosts} guests={around.guests} picks={picks} onChange={onPicks} /></>
       ) : null}
       <ul className="pm-saidfacts">
         {item.payload.hours || item.payload.opening ? <li><Clock size={18} aria-hidden="true" />{item.payload.hours || openingWords(item.payload.opening)}</li> : null}
@@ -97,20 +122,20 @@ export function ReviewBody({ item, taxonomy, draft, onDraft, canWrite, error }: 
   );
 }
 
-export function ReviewButtons({ item, taxonomy, busy, phone, canSkip, onReject, onApprove, onJoin, onSkip }: {
-  item: ReviewItem; taxonomy: Taxonomy | null; busy: boolean; phone: boolean; canSkip: boolean; onReject: () => void; onApprove: () => void; onJoin: () => void; onSkip: () => void;
+export function ReviewButtons({ item, taxonomy, busy, unsaid, phone, canSkip, onReject, onApprove, onJoin, onSkip }: {
+  item: ReviewItem; taxonomy: Taxonomy | null; busy: boolean; /** Something still has to be picked first. */ unsaid: boolean; phone: boolean; canSkip: boolean; onReject: () => void; onApprove: () => void; onJoin: () => void; onSkip: () => void;
 }) {
   const [menu, setMenu] = useState(false);
-  const facility = groupOf(item) === "facility";
-  const label = facility ? facilityWords(item, (slug) => taxonomy?.facilityTypes.find((row) => row.slug === slug)?.label || slug) : "Approve";
+  const moved = groupOf(item) === "moved", facility = moved || groupOf(item) === "facility";
+  const label = moved ? "Still there" : facility ? facilityWords(item, (slug) => taxonomy?.facilityTypes.find((row) => row.slug === slug)?.label || slug) : "Approve";
   return (
     <>
-      <button type="button" className="pm-btn pm-btn-stop pm-first" disabled={busy} onClick={onReject}>Reject</button>
+      <button type="button" className="pm-btn pm-btn-stop pm-first" disabled={busy} onClick={onReject}>{moved ? "Not there" : "Reject"}</button>
       {phone ? null : <>
         {facility ? null : <button type="button" className="pm-btn" disabled={busy} onClick={onJoin}>Join to another place</button>}
         <button type="button" className="pm-btn" disabled={busy || !canSkip} onClick={onSkip}>Skip</button>
       </>}
-      <button type="button" className="pm-btn pm-btn-main" disabled={busy} onClick={onApprove}><Check size={18} aria-hidden="true" />{busy ? "Saving…" : label}</button>
+      <button type="button" className="pm-btn pm-btn-main" disabled={busy || unsaid} onClick={onApprove}><Check size={18} aria-hidden="true" />{busy ? "Saving…" : label}</button>
       {phone ? (
         <div className="pm-add">
           <button type="button" className="pm-iconbtn pm-round" aria-label="More" aria-expanded={menu} disabled={busy} onClick={() => setMenu(!menu)}><Ellipsis size={20} /></button>

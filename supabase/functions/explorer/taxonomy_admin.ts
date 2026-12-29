@@ -74,14 +74,18 @@ export function registerTaxonomyRoutes(
     try {
       const auth = await deps.requirePlatformAdmin(c);
       if (auth instanceof Response) return auth;
-      const [{ data, error }, countries] = await Promise.all([
+      const [{ data, error }, countries, areas] = await Promise.all([
         places(deps.admin()).rpc("taxonomy_admin"),
         // The map area of every country, so a pin can be put anywhere Roam is or is being built.
-        deps.admin().schema("geo").from("country").select("code,name,min_lat,max_lat,min_lng,max_lng").order("status").order("name"),
+        deps.admin().schema("geo").from("country").select("code,name,min_lat,max_lat,min_lng,max_lng,money_sign,currency,time_zone,distance_unit,area_name,area_name_plural,areas").order("status").order("name"),
+        // The first areas under each country, by the names its own map uses.
+        deps.admin().schema("geo").from("boundaries").select("pcode,name").eq("admin_level", 1).eq("status", "active").order("name").limit(1000),
       ]);
       if (error) throw error;
       if (countries.error) throw countries.error;
-      return c.json({ ...(data || {}), countries: countries.data || [] });
+      if (areas.error) throw areas.error;
+      const mapped = (code: string) => (areas.data || []).filter((area) => String(area.pcode).startsWith(code)).map((area) => area.name);
+      return c.json({ ...(data || {}), countries: (countries.data || []).map((country) => ({ ...country, areas: mapped(country.code).length ? mapped(country.code) : country.areas })) });
     } catch (err) {
       const failed = taxonomyFailure(err, "Could not load categories");
       return c.json(failed.body, failed.status);

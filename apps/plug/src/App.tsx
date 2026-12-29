@@ -1,4 +1,7 @@
 import { useEffect } from 'react';
+import { publicGet } from './api';
+import { learnKinds } from './app/kinds';
+import { keep, read } from './app/store';
 import { HashRouter, Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { TestCopyBar } from '@roam/auth-client/components/TestCopyBar.tsx';
 import { AuthProvider, useAuth } from './auth';
@@ -28,11 +31,16 @@ import { HoldScreen, MyHoldsScreen } from './app/Holds';
 import { AfterSignIn, AppShell } from './app/Shell';
 import { begin } from './app/store';
 
+// The last list of kinds, before the first screen is drawn.
+learnKinds(read<Parameters<typeof learnKinds>[0]>('plug-kinds'));
+
 /** Being sent now. The pages can load again, or the signal return, before an earlier send is done. */
 const sending = new Set<string>();
 
 function SyncOffline() {
   const { signedIn, joined } = useAuth();
+  // What kinds of place there are, from Dominion. The last answer is used until this one comes.
+  useEffect(() => { publicGet<Parameters<typeof learnKinds>[0]>('/places/taxonomy').then((lists) => { learnKinds(lists); keep('plug-kinds', lists); }).catch(() => undefined); }, []);
   useEffect(() => {
     if (!signedIn || !joined) return undefined;
     const flush = () => {

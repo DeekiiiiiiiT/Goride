@@ -61,6 +61,12 @@ export type Taxonomy = {
     grid_icon?: string | null;
     grid_sort?: number | null;
     empty_hint?: string | null;
+    /** Can't be verified without one (an ATM needs its bank), and what that is called. */
+    needs_brand?: boolean;
+    brand_label?: string | null;
+    can_host?: boolean;
+    can_be_at?: boolean;
+    plug_add?: boolean;
   }[];
   facilityTypes: {
     slug: string;
@@ -69,9 +75,11 @@ export type Taxonomy = {
     icon: string | null;
     attribute_schema: { properties?: Record<string, { type?: string; title?: string }> } | null;
     active?: boolean;
+    /** This one is a place of its own, of this kind. It is never ticked by staff. */
+    own_type?: string | null;
   }[];
   brands: { id: string; name: string; slug: string; active?: boolean; aliases?: string[]; logo_url?: string | null; place_types?: string[] }[];
-  countries?: { code: string; name: string; min_lat: number | null; max_lat: number | null; min_lng: number | null; max_lng: number | null }[];
+  countries?: { code: string; name: string; min_lat: number | null; max_lat: number | null; min_lng: number | null; max_lng: number | null; money_sign?: string | null; time_zone?: string | null; area_name?: string | null; area_name_plural?: string | null; areas?: string[] | null }[];
   plugChips?: {
     chip: string;
     placeType: string;
