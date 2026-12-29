@@ -7,7 +7,7 @@ import { getServiceClient } from "./service_client.ts";
 import { loadPriorWeekCredit, prepareFuelWeekReports } from "./fuel_week_prepare.ts";
 import type { PriorWeekFact } from "../../../packages/fuel-core/src/priorWeekCredit.ts";
 import { loadWeekFuelEntries } from "./fuel_period_build_snapshots.ts";
-import { queryFleet } from "./repos/baseRepo.ts";
+import { fleetDb, fleetTable, queryFleet } from "./repos/baseRepo.ts";
 import { filterFuelScenariosForOrg } from "./fuel_scenario_scope.ts";
 import { loadOrgPreferences } from "./fuel_org_preferences.ts";
 import { listOdometerLedger } from "./odometer_ledger.ts";
@@ -140,16 +140,58 @@ export function buildFuelWeekHashParts(sources: FuelWeekHashSources): string[] {
     // Owner 23 Nov: kmSources online now carries byPlatform. Bumping this makes open weeks work out once more so
     // the Distance step can show one tab per platform; money is unchanged (metadata only).
     "kmsources:by-platform-v2", // v2: commute and pickups by platform too
+    // 29 Dec: trips are the ones between the two fills, not the calendar week. Open weeks work out once more.
+    "trips:fill-span-v1",
     `engine:${FUEL_ENGINE_VERSION}`,
     `leftover:${stable(sources.leftoverOverride || null)}`,
   ];
 }
 
+/** Same reach as the prior-fill search in fuel_distance.ts. */
+const PRIOR_FILL_LOOKBACK_DAYS = 120;
+
+/**
+ * First trip day the week reads: a day before the oldest car's prior fill, as in fuel_week_prepare.ts,
+ * so a corrected trip after that fill makes the week work out again.
+ */
+export function weekTripsFrom(weekStart: string, priorFills: Array<{ vehicle_id?: unknown; date?: unknown }>): string {
+  const latest = new Map<string, string>();
+  for (const row of priorFills) {
+    const id = String(row.vehicle_id || "");
+    const day = String(row.date || "").slice(0, 10);
+    if (id && day && day < weekStart && day > (latest.get(id) || "")) latest.set(id, day);
+  }
+  return addDaysYmd([weekStart, ...latest.values()].sort()[0], -1);
+}
+
+async function loadWeekTripsFrom(orgId: string, weekStart: string, vehicleIds: string[]): Promise<string> {
+  const page = 1000;
+  const rows: Array<Record<string, unknown>> = [];
+  for (let offset = 0; vehicleIds.length > 0; offset += page) {
+    const { data, error } = await fleetDb()
+      .from(fleetTable("fuel_entries"))
+      .select("id, vehicle_id, date")
+      .eq("organization_id", orgId)
+      .in("vehicle_id", vehicleIds)
+      .gte("date", addDaysYmd(weekStart, -PRIOR_FILL_LOOKBACK_DAYS))
+      .lt("date", weekStart)
+      .order("id")
+      .range(offset, offset + page - 1);
+    if (error) throw new Error(error.message);
+    rows.push(...(data || []));
+    if ((data || []).length < page) break;
+  }
+  return weekTripsFrom(weekStart, rows);
+}
+
 export async function hashFuelWeekInputs(orgId: string, weekStart: string, weekEnd: string): Promise<string> {
   const entries = await loadWeekFuelEntries(orgId, weekStart, weekEnd);
+  const vehicleIds = [...new Set(entries.map((entry) => String(entry.vehicleId || "")).filter(Boolean))];
+  const tripsFrom = await loadWeekTripsFrom(orgId, weekStart, vehicleIds);
   const [trips, adjustments, policies, drivers, vehicles, scenariosRaw, prefs, ver, fareSummary] =
     await Promise.all([
-      loadOrgRows("trips", orgId, { dateFrom: addDaysYmd(weekStart, -1), dateTo: weekEnd }),
+      // Back past the prior fill: its later jobs are part of this week's odometer km.
+      loadOrgRows("trips", orgId, { dateFrom: tripsFrom, dateTo: weekEnd }),
       loadOrgRows("fuel_adjustments", orgId),
       loadOrgRows("earnings_policies", orgId),
       loadOrgRows("drivers", orgId),
@@ -180,7 +222,6 @@ export async function hashFuelWeekInputs(orgId: string, weekStart: string, weekE
     ((scenariosRaw || []) as Record<string, unknown>[]),
     orgId,
   );
-  const vehicleIds = [...new Set(entries.map((entry) => String(entry.vehicleId || "")).filter(Boolean))];
   const sb = getServiceClient();
   const saved = vehicleIds.length
     ? await sb

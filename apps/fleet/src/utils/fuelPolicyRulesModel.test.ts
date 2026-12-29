@@ -70,8 +70,8 @@ describe('fuelPolicyRulesModel', () => {
     expect(v2.effectiveUntil).toBeUndefined();
     expect(v2.driverIds).toEqual(['keron']);
     expect(v2.rules[0].rideShareCoverage).toBe(75);
-    // The template (Rules) is untouched.
-    expect(r.scenario.rules[0].rideShareCoverage).toBe(80);
+    // The saved split follows (29 Dec): a stale one would warn "not charged yet" and prefill the next version.
+    expect(r.scenario.rules[0].rideShareCoverage).toBe(75);
   });
 
   it('refuses no change, and a start before the latest version', () => {

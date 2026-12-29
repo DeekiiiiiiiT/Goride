@@ -61,7 +61,7 @@ import {
 } from './fuelCoverageSplit.ts';
 import { floorMiscForSplit } from './fuelFinalizeGate.ts';
 import { deriveWindowMoneyFromEntries } from './deriveWindowMoneyFromEntries.ts';
-import { applyFillClocks, resolveFillAt, resolveFillChainSpan, tripBelongsToFillSpan } from './fillChain.ts';
+import { fillsWithOdometer, resolveWeekFillSpan, tripsInWeekFillSpan } from './fillSpanTrips.ts';
 import { splitLeftoverFuel, normalizeLeftoverSplit, type LeftoverSplit } from './leftoverSplit.ts';
 import { rollingVarianceBill } from './rollingVariance.ts';
 import { FUEL_ENGINE_VERSION } from './fuelEngine.ts';
@@ -343,16 +343,7 @@ export const FuelCalculationService = {
         const totalLiters = vehicleEntries.reduce((sum, e) => sum + fuelOpsLiters(e), 0);
 
         // 3b. Observed efficiency — align with bucket engine (F-3): spend-eligible + odo + litres
-        const entriesWithOdo = vehicleEntries
-            .filter(
-              (e) =>
-                countsInFuelLogSpend(e) &&
-                e.odometer !== undefined &&
-                e.odometer !== null &&
-                e.odometer > 0 &&
-                fuelOpsLiters(e) > 0,
-            )
-            .sort((a, b) => (a.odometer || 0) - (b.odometer || 0));
+        const entriesWithOdo = fillsWithOdometer(vehicleEntries);
 
         // Step 2.3: Efficiency fuel — exclude first fill-up (standard fill-to-fill method).
         // Floating entries (no odometer) are already excluded by entriesWithOdo filter.
@@ -378,41 +369,13 @@ export const FuelCalculationService = {
             ?? (deadheadData?.priorOdometer
                 ? { odometer: deadheadData.priorOdometer, at: deadheadData.priorAt }
                 : null);
-        const priorClock = priorRaw?.at ? resolveFillAt({ date: priorRaw.at }) : null;
-        const priorFill = priorRaw
-            ? { odometer: priorRaw.odometer, at: priorClock?.at || priorRaw.at }
-            : null;
-        const chain = resolveFillChainSpan({
-            weekStartOdometer: Number(entriesWithOdo[0]?.odometer) || 0,
-            weekEndOdometer: Number(entriesWithOdo[entriesWithOdo.length - 1]?.odometer) || 0,
-            prior: priorFill,
-        });
+        const fillSpan = resolveWeekFillSpan(vehicleEntries, priorRaw);
+        const chain = fillSpan.chain;
         if (chain.useChain && totalLiters > 0 && chain.spanKm > 0) {
             observedEfficiency = chain.spanKm / totalLiters;
         }
-        const clocked = applyFillClocks(vehicleEntries);
-        const clockById = new Map(clocked.map((entry) => [entry.id, entry]));
-        const lastRaw = entriesWithOdo[entriesWithOdo.length - 1];
-        const lastFillAt = String((lastRaw && clockById.get(lastRaw.id)?.date) || lastRaw?.date || '');
-        const clockAssumed = clocked.some((entry) => entry.metadata?.clockAssumedEndOfDay)
-            || !!deadheadData?.priorClockAssumed
-            || !!priorClock?.assumedEndOfDay;
-        if (chain.useChain && priorFill?.at && lastFillAt) {
-            vehicleTrips = trips.filter((t) =>
-                t.vehicleId === vehicle.id &&
-                (t.status === 'Completed' || t.status === 'Cancelled') &&
-                tripBelongsToFillSpan(t, {
-                    weekStart: startStr,
-                    weekEnd: endStr,
-                    priorAt: priorFill.at,
-                    endAt: lastFillAt,
-                }),
-            );
-        } else {
-            vehicleTrips = vehicleTrips.filter((t) =>
-                isEntryInInclusiveYmdRange(t.date, startStr, endStr),
-            );
-        }
+        const clockAssumed = fillSpan.clockAssumed || !!deadheadData?.priorClockAssumed;
+        vehicleTrips = tripsInWeekFillSpan(vehicleTrips, fillSpan, { weekStart: startStr, weekEnd: endStr });
 
         // Fallback chain: vehicle.fuelSettings.efficiencyCity (L/100km -> km/L) -> 10 km/L default
         if (observedEfficiency <= 0) {
@@ -1105,8 +1068,16 @@ export const FuelCalculationService = {
             const hit = resolveDriverVersionForWeek(scenarios, driverId, startStr);
             const policyId = hit?.scenario.id;
 
+            // Back to the oldest prior fill: the span rule in calculateReconciliation trims it per car.
+            const tripsFrom = [
+                addDaysYmd(startStr, -1),
+                ...vehicleIds
+                    .map((vid) => fleetCalendarDay(String(deadheadMap?.get(vid)?.priorAt || '')))
+                    .filter(Boolean)
+                    .map((day) => addDaysYmd(day, -1)),
+            ].sort()[0];
             const expandedTrips = trips.filter((t) => {
-                if (!isEntryInInclusiveYmdRange(t.date, addDaysYmd(startStr, -1), endStr)) return false;
+                if (!isEntryInInclusiveYmdRange(t.date, tripsFrom, endStr)) return false;
                 if (!(t.status === 'Completed' || t.status === 'Cancelled')) return false;
                 if (driverId === UNASSIGNED_FUEL_DRIVER_ID) return false;
                 if (t.driverId === driverId) return true;
@@ -1156,7 +1127,11 @@ export const FuelCalculationService = {
                         vehiclePlates: plates,
                         brainClassification: brainByDriverVehicle?.get(`${driverId}:${primaryVehicle.id}`),
                         personalAllowance: personalAllowance
-                            ? { ...personalAllowance, driverWeekTrips: expandedTrips }
+                            ? {
+                                ...personalAllowance,
+                                driverWeekTrips: expandedTrips.filter((t) =>
+                                    isEntryInInclusiveYmdRange(t.date, addDaysYmd(startStr, -1), endStr)),
+                              }
                             : undefined,
                         externalAnchors: externalAnchorsByVehicleId?.get(primaryVehicle.id),
                         odometerChainReviewed: v3Options?.odometerChainReviewed,

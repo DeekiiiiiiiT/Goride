@@ -31,6 +31,7 @@ import {
   planAddVersion,
   ruleEditableByPercent,
   splitRows,
+  unusedSplits,
   versionCards,
   weekOf,
   brainLines,
@@ -105,6 +106,37 @@ export function PhoneSplitRows({ rule }: { rule: FuelRule | undefined }) {
   );
 }
 
+/** Splits saved but not charged yet, with the way to start them (desktop and phone). */
+export function UnusedSplitNotice({ scenario, onStart }: { scenario: FuelScenario; onStart?: () => void }) {
+  const unused = unusedSplits(scenario);
+  if (unused.length === 0) return null;
+  const versions = scenario.versions || [];
+  // "Add a version" works in percentages only; a fixed allowance starts from the Schedule tab.
+  const startHere = [fuelRuleOf(scenario.rules), fuelRuleOf(versions[versions.length - 1]?.rules)].every(ruleEditableByPercent);
+  return (
+    <div role="status" data-testid="policy-split-unused" className="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="min-w-0 space-y-1 text-[14px] text-amber-900">
+        <p className="font-semibold">Your saved split isn&apos;t being charged yet</p>
+        {unused.map((u) => (
+          <p key={u.key}>
+            {u.label}: company pays <strong>{u.saved}</strong> saved, {u.charging} charged now
+          </p>
+        ))}
+        {!startHere ? <p>To start it, add a period on the Schedule tab.</p> : null}
+      </div>
+      {onStart && startHere ? (
+        <button
+          type="button"
+          onClick={onStart}
+          className="h-12 shrink-0 rounded-xl bg-[#0051d5] px-4 text-[14px] font-semibold text-white hover:bg-[#0045b5] md:h-11"
+        >
+          Start using it
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
 /** Versions of one policy, newest first (screen 15). */
 export function PolicyVersionsSection({
   scenario,
@@ -142,6 +174,7 @@ export function PolicyVersionsSection({
           </button>
         ) : null}
       </div>
+      <UnusedSplitNotice scenario={scenario} onStart={onAdd} />
       {cards.length === 0 ? (
         <p className="rounded-xl bg-slate-50 px-4 py-3 text-[13px] text-slate-500">
           No versions yet. Every week uses the split above.
@@ -241,10 +274,15 @@ export function AddFuelVersionDialog({
   useEffect(() => {
     if (!open) return;
     const v = {} as Record<SplitKey, string>;
-    for (const r of rows) v[r.key] = r.companyPct != null ? String(r.companyPct) : '';
+    // A split saved with "Edit splits" and not started yet is what this version is for.
+    const savedRows = scenario ? splitRows(fuelRuleOf(scenario.rules)) : [];
+    for (const r of rows) {
+      const pct = savedRows.find((s) => s.key === r.key)?.companyPct ?? r.companyPct;
+      v[r.key] = pct != null ? String(pct) : '';
+    }
     setValues(v);
     setFrom(firstOpenMonday(frozenMondays, thisMonday));
-  }, [open, rows, frozenMondays, thisMonday]);
+  }, [open, rows, scenario, frozenMondays, thisMonday]);
 
   if (!scenario) return null;
   const editable = ruleEditableByPercent(baseRule);
