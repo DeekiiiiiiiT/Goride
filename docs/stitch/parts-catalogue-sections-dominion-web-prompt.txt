@@ -1,0 +1,164 @@
+ROAM DOMINION — PARTS BY CATALOGUE SECTION — FULL DESIGN PROMPT (GOOGLE STITCH) — DESKTOP
+
+HOW TO USE THIS FILE
+- Start a NEW Stitch project, type "Web".
+- First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (intro, brand, principles, Screens 1 and 2).
+- Then paste ONE screen block at a time (Screen 3, then Screen 4, …). Stitch skips screens when given several, so count them as you go: 10 in total.
+- Never paste the last section ("FOR CLAUDE — DO NOT PASTE").
+
+
+==================== FIRST PASTE ====================
+
+Roam Dominion - Parts by catalogue section (desktop):
+
+Dominion is Roam's console for car data. These screens turn one car's parts into a big, bright online parts catalogue, laid out the way the car maker lays out its own: four chapters, 129 numbered sections, and a line drawing on every section. You pick a section by its drawing, then see the drawing large with its parts listed beside it, each part carrying the same code that is printed on the drawing. The feel is a modern, friendly online shop for car parts in Dominion's colourful glass look: airy cards, generous spacing, soft elevation, rounded glass panels, large drawings, consumer-grade. Desktop web, 1440 px wide, light mode. Make each screen tall enough to show everything, no inner scrolling. Draw only the screens asked for in this message.
+
+BRAND IDENTITY (theme: Dominion Aurora)
+- Canvas: a soft gradient from lavender #f4f1ff (top left) through #fcf8ff to warm peach #fff4ec (bottom right), with three large blurred colour glows behind the content: violet #7c5cff at 14%, coral #ff7a59 at 10%, aqua #22d3ee at 10%.
+- Light colours: surface (cards, panels) white glass rgba(255,255,255,0.8) with a 20 px background blur and a thin white border; raised (inputs, chips) #f6f2ff; quiet border #e2ddf8; control border #7f72b8; text #1a1837; soft text #484556; primary violet #6d4aff with white text; accent #5427e6; success #047857; warning #b45309; danger #be123c; focus ring #6d4aff.
+- Toyota colour world (car hero glow): coral #ff5f6d → amber #ffc371.
+- Chapter colours (round gradient icon circle and a thin top stripe on each chapter): Engine & fuel violet #6d4aff → purple #a855f7; Power train & chassis coral #f43f5e → orange #f97316; Body & cabin sky #0ea5e9 → indigo #6366f1; Electrical yellow #eab308 → orange #f97316.
+- Type: headings "Plus Jakarta Sans" (page title 32 px extra bold, chapter titles 22 px bold, card titles 16 px bold); body "Inter" 15 px; small print 13 px. Part numbers in Plus Jakarta Sans semibold with tabular figures. No monospace fonts anywhere.
+- Panels: 24 px rounded glass, 24 px padding, soft colourful shadow 0 20px 40px -12px rgba(109,74,255,0.18). Dialogs: 32 px rounded, centred over the dimmed page.
+- Section card (the heart of this page): a 20 px rounded glass card. The top two thirds is the white drawing box (4:3). Under it the section name in bold, then one soft line: the section number and the count, like "4803 · 14 parts". A card with no parts is not faded: its line reads "1104 · No parts yet" in soft grey. The whole card is one button.
+- Code tile: a small rounded violet-tint tile #ede8ff with violet #5427e6 bold text, like "48510U". It matches the code printed on the drawing.
+- Status chips: "Confirmed" mint #047857 on #dcfce7 with a tick; "Needs checking" amber #b45309 on #fff3d6 with a small clock.
+- Buttons, 48 px tall, 16 px rounded: main = violet gradient #6d4aff → #5427e6 → #8127cf with white text and a soft violet glow; secondary = white glass with violet #5427e6 text and a 1.5 px #7f72b8 border.
+- Icons: Material Symbols Rounded, filled, often inside small gradient circles.
+- Pictures: never generate photos or illustrations of cars, people, hands, logos or parts. Every drawing spot is a plain WHITE rounded box with a thin #e2ddf8 border and ONE thin dark grey outline icon in the middle (a gear, a disc, a spring, a bulb, a pipe). The real black-and-white catalogue drawings go in these boxes later.
+- Dominion frame: a white glass sidebar on the left, 272 px, with rounded 16 px item pills. Top: a violet gradient logo tile and "Dominion". Groups in small caps soft text: MASTER DATA (Overview, Vehicles — selected: violet pill with white text —, Places and Maps, Fuel, Tolls, Tax), ENGINES (Fuel Brain, Toll Brain, Matching Brain), DISTRIBUTION (Apps, Data API, Change requests), PLATFORM (Staff and roles, Activity log, Platform Ops, Global settings), BACK OFFICE (GCT registrations, Ledger, Remittance). Top bar: a rounded glass search "Search anything…", a moon icon, and the avatar "DT · Deeki T · Owner".
+- Section header on every full page: title "Parts database" and under it a white glass pill bar of tabs: "Find parts" (selected: violet gradient pill, white text), "All parts", "Add parts", "Problems", "Trusted sources".
+- Slim car bar on every full page, one row, about 96 px tall, white glass with a soft coral-to-amber glow on the right: a small box with an outline car icon, "Toyota Roomy" (24 px extra bold), soft "2WD · 1.0 L petrol · 2016–2020 · M900A", a secondary button "Change version", and on the right the main button "Add a catalogue page" with an upload icon and a round ⋯ button.
+- Sample data (use these exact values, never others):
+  - The car: Toyota Roomy, 2WD · 1.0 L petrol, built 2016–2020, CVT, frame M900A. Today is Tue 29 Dec 2026. The owner is Deeki T.
+  - 129 sections in 4 chapters: Engine & fuel 26, Power train & chassis 21, Body & cabin 45, Electrical 37. 13 sections have parts, 116 have no parts yet. 11 parts are not placed yet.
+  - Engine & fuel sections in order: 0901 Standard tool, 1101 Partial engine assembly, 1102 Short block assembly, 1103 Engine overhaul gasket kit, 1104 Cylinder head, 1105 Cylinder block, 1106 Timing gear cover & rear end plate, 1107 Mounting (all "No parts yet"); later 1603 Radiator & water outlet "15 parts" and 1703 Air cleaner "7 parts".
+  - Power train & chassis sections: 4102 Rear axle shaft & hub "2 parts", 4303 Front axle hub "1 part", 4705 Front disc brake caliper & dust cover "10 parts", 4706 Rear drum brake wheel cylinder & backing plate "19 parts", 4803 Front spring & shock absorber "14 parts", 4804 Rear spring & shock absorber "No parts yet".
+
+DESIGN PRINCIPLES
+- Look first, read second: a wall of drawings in the maker's own order, then one big drawing with its parts beside or under it.
+- What is missing is as clear as what is there: every section shows, with or without parts.
+- Little text: titles, numbers, counts and chips. No explaining sentences under titles; a small round (i) button holds any explanation.
+- One solid violet main button per screen; everything else has a border or sits behind a round ⋯ button. Nothing looks like a text link.
+- 8 px spacing grid, targets at least 44 px, lots of air.
+- No pictures of cars, people or parts; drawing spots are white boxes with one outline icon.
+
+
+SCREEN 1 — Car page: all sections
+Dominion frame, section header and slim car bar as described above. Full page.
+- Below the car bar, two columns.
+- Left column (280 px glass panel) titled "Chapters", rows with a round gradient icon, the name and a soft count: "All sections 129" (selected: violet tint), "Engine & fuel 26", "Power train & chassis 21", "Body & cabin 45", "Electrical 37". A thin line, then "Not placed yet 11" with an inbox icon, and "By problem" with a lightbulb icon.
+- Right column: a wide search box "Search a section or part". Under it three filter pills: "All 129" (selected violet), "With parts 13", "No parts yet 116".
+- Heading "Engine & fuel · 26" with its violet gradient icon, then a grid of section cards, 4 per row, two rows: "Standard tool" / "0901 · No parts yet"; "Partial engine assembly" / "1101 · No parts yet"; "Short block assembly" / "1102 · No parts yet"; "Engine overhaul gasket kit" / "1103 · No parts yet"; "Cylinder head" / "1104 · No parts yet"; "Cylinder block" / "1105 · No parts yet"; "Radiator & water outlet" / "1603 · 15 parts"; "Air cleaner" / "1703 · 7 parts".
+- Heading "Power train & chassis · 21" with its coral gradient icon, then one row of 4 section cards: "Front disc brake caliper & dust cover" / "4705 · 10 parts"; "Rear drum brake wheel cylinder & backing plate" / "4706 · 19 parts"; "Front spring & shock absorber" / "4803 · 14 parts"; "Rear spring & shock absorber" / "4804 · No parts yet".
+- At the very bottom a closed fold, one glass row with a chevron: "Not listed for this version · 7".
+
+
+SCREEN 2 — Section page: Front spring & shock absorber
+Dominion frame, section header and slim car bar as described above, but here the main button reads "Update this section's page". Full page.
+- A row of small path buttons: "All sections" › "Power train & chassis" › "Front spring & shock absorber". At the right end of the row two round buttons with left and right arrows (previous and next section).
+- Title "Front spring & shock absorber" (32 px extra bold) with a soft "4803 · 14 part numbers".
+- Two columns of equal width.
+- Left: a large white drawing panel (4:3, 24 px rounded, thin border) with one thin outline spring icon in the middle. In its bottom left a soft "From amayama.com"; bottom centre left and right arrow buttons around "1 of 2"; top right a secondary button "Make bigger" with an expand icon.
+- Right: the parts list in one glass panel, one row per code, thin lines between rows. Each row: the violet code tile on the left (two codes stack as two small tiles), the part name bold with the place soft under it, and on the right each part number bold with a small round copy button, its dates soft beside it when given, and a mint "Confirmed" chip:
+  - code tile "48510U" / "Shock absorber" / "Front right" / "48510-B9285 · Nov 2016 – Nov 2018" and "48510-B9115 · Nov 2018 – Sep 2020"
+  - code tile "48520G" / "Shock absorber" / "Front left" / "48520-B9285 · Nov 2016 – Nov 2018" and "48520-B9115 · Nov 2018 – Sep 2020"
+  - code tile "48131 · 48132" / "Coil spring" / "Front, both sides" / "48131-B1310"
+  - code tile "48157B · 48157C" / "Coil spring upper insulator" / "Front, both sides" / "48157-B1010"
+  - code tile "48331B · 48331C" / "Spring bumper" / "Front, both sides" / "48331-B1020"
+  - code tile "48044" / "Spring seat" / "Front, both sides" / "48470-97403"
+  - code tile "48811" / "Stabilizer bar" / "Front" / "48811-B1070"
+  - code tile "48810 · 48820B" / "Stabilizer link" / "Front, both sides" / "48820-B1010" and "48820-B1011"
+  - code tile "48815D · 48815E" / "Stabilizer bar bush" / "Front, both sides" / "48815-B1090"
+  - code tile "48609A" / "Strut mount" / "Front, both sides" / "48609-B1060"
+  - code tile "48619 · 48619A" / "Strut mount bearing" / "Front, both sides" / "48619-B2010"
+- Under the list a closed fold row with a chevron: "Also on the page, not kept · 7".
+
+END OF FIRST PASTE
+
+
+SCREEN 3 — Section page with no parts yet: Cylinder head
+Same Roam Dominion desktop frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No pictures of cars, people or parts: every drawing spot is a plain white rounded box with one thin outline icon. White glass sidebar with "Vehicles" selected, "Parts database" header with "Find parts" selected, and the slim car bar "Toyota Roomy", "2WD · 1.0 L petrol · 2016–2020 · M900A", "Change version", round ⋯ button. On this screen the car bar has NO main button, because it sits in the page.
+- Path buttons "All sections" › "Engine & fuel" › "Cylinder head", and the previous and next round arrow buttons at the right.
+- Title "Cylinder head" (32 px extra bold) with a soft "1104".
+- Two columns of equal width. Left: the large white drawing panel with one thin outline engine icon, "From yoshiparts.com" bottom left, and a secondary button "Make bigger" top right.
+- Right: a glass panel with, centred, a large round violet-tint circle holding an upload icon, bold "No parts yet", the main button "Add this section's page", and under it a secondary button "Open the catalogue page" with a small open-in-new icon.
+
+
+SCREEN 4 — Drawing, full screen
+Same Roam Dominion desktop frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No pictures of cars, people or parts: every drawing spot is a plain white rounded box with one thin outline icon. This screen covers the whole window: no sidebar and no header.
+- Background: the dark dimmed page #120f26. In the middle a very large white rounded sheet, almost the full window, with one thin outline spring icon in the centre.
+- Top left, white text: "Front spring & shock absorber" bold and a soft "4803 · 1 of 2". Top right a round white close button ✕.
+- Left and right edges: large round white arrow buttons. Bottom centre: a white glass pill holding three round buttons: zoom out, "100%", zoom in, and a button "Fit".
+
+
+SCREEN 5 — Add a catalogue page (dialog)
+Same Roam Dominion desktop frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No pictures of cars, people or parts: every drawing spot is a plain white rounded box with one thin outline icon. Behind a dimmed background: the Toyota Roomy car page with its wall of section cards.
+- A centred 640 px dialog, 32 px rounded. Title "Add a catalogue page" with a small round (i) button beside it, and a round ✕ button top right. Soft line "Toyota Roomy · 2016–2020".
+- A tall dashed violet drop area with a large upload icon in a violet-tint circle, bold "Drop the saved page here", and a secondary button "Choose a file".
+- Under it a chosen-file row in a raised panel: a document icon, bold "Toyota Tank_Roomy M900A.mhtml", soft "1.9 MB", and a small round ✕ button.
+- Bottom right: secondary button "Cancel" and the main button "Read this page".
+
+
+SCREEN 6 — Reading the main page (dialog)
+Same Roam Dominion desktop frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No pictures of cars, people or parts: every drawing spot is a plain white rounded box with one thin outline icon. Behind a dimmed background: the Toyota Roomy car page with its wall of section cards.
+- A centred 640 px dialog titled "Setting up the Roomy's catalogue".
+- Three step rows with round status icons: a green tick "129 sections found"; a green tick "It's the right car · M900A"; a violet spinning ring "Saving drawings" with "64 of 129" on the right.
+- A thick rounded progress bar filled half way with the violet gradient.
+- Under it a row of six small white drawing boxes, four with thin outline icons and two still pale and empty.
+- Bottom right: one secondary button "Keep working".
+
+
+SCREEN 7 — Main page added (dialog)
+Same Roam Dominion desktop frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No pictures of cars, people or parts: every drawing spot is a plain white rounded box with one thin outline icon. Behind a dimmed background: the Toyota Roomy car page with its wall of section cards.
+- A centred 720 px dialog. At the top a large round mint circle with a tick and the title "The Roomy's catalogue is set up".
+- Four number tiles in a row (raised, 20 px rounded, big bold number, soft label): "129" "sections"; "129" "drawings"; "143" "parts placed"; "11" "not placed yet" (this one amber).
+- A panel titled "1 name to match": a row with a small white drawing box, bold "Caution plate & name plate (engine)", and on the right two secondary buttons "Same as…" and "Keep as its own".
+- Bottom right: secondary button "Place 11 parts" and the main button "See the sections".
+
+
+SCREEN 8 — Not placed yet
+Same Roam Dominion desktop frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No pictures of cars, people or parts: every drawing spot is a plain white rounded box with one thin outline icon. White glass sidebar with "Vehicles" selected, "Parts database" header with "Find parts" selected, and the slim car bar "Toyota Roomy", "2WD · 1.0 L petrol · 2016–2020 · M900A", "Change version", round ⋯ button, with no main button.
+- Two columns. Left column "Chapters": "All sections 129", "Engine & fuel 26", "Power train & chassis 21", "Body & cabin 45", "Electrical 37", a line, "Not placed yet 11" (selected: violet tint), "By problem".
+- Right: title "Not placed yet" (32 px extra bold) with an inbox icon in an amber gradient circle, and on the right a secondary button "Select".
+- Eleven glass rows, 72 px tall. Each: a round icon for the part, the part name bold, brand and number soft, a status chip, and a secondary button "Put in a section": "Oil filter" / "Toyota 04152-40060" / amber "Needs checking"; "Oil filter" / "MANN-FILTER HU 6006 z" / amber "Needs checking"; "Spark plug" / "Toyota 90048-51216" / mint "Confirmed"; "Engine air filter" / "Toyota 17801-21060" / mint "Confirmed"; "Shock absorber · rear" / "Toyota 48530-B9165" / mint "Confirmed"; "Shock absorber · rear" / "Toyota 48530-B9285" / mint "Confirmed"; "Battery" / "GS Yuasa ER-M-55/55B20L" / mint "Confirmed"; "Engine oil 0W-20, 1 L" / "Toyota 08880-WA001" / mint "Confirmed"; "Wiper blade 525 mm" / "NWB 35-021R" / mint "Confirmed"; "Wiper blade 475 mm" / "NWB 35-019R" / mint "Confirmed"; "Wiper blade 350 mm" / "NWB 35-014R" / mint "Confirmed".
+
+
+SCREEN 9 — Put in a section (dialog)
+Same Roam Dominion desktop frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No pictures of cars, people or parts: every drawing spot is a plain white rounded box with one thin outline icon. Behind a dimmed background: a list titled "Not placed yet".
+- A centred 720 px dialog. Title "Put in a section", soft line "Shock absorber · rear · 48530-B9165", round ✕ top right.
+- A search box "Search sections". Chapter pills: "All" (selected), "Engine & fuel", "Power train & chassis", "Body & cabin", "Electrical".
+- Small heading "Best matches", then two rows; then small heading "Power train & chassis", then three rows. Each row: a small white drawing box with an outline icon, the section name bold, its number soft, and a round choice circle on the right. Best matches: "Rear spring & shock absorber" "4804" (chosen: violet border and filled circle), "Front spring & shock absorber" "4803". Power train & chassis: "Rear axle shaft & hub" "4102", "Front axle hub" "4303", "Front disc brake caliper & dust cover" "4705".
+- Bottom right: secondary button "Cancel" and the main button "Put here".
+
+
+SCREEN 10 — Car with no sections yet: Suzuki Baleno
+Same Roam Dominion desktop frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No pictures of cars, people or parts: every drawing spot is a plain white rounded box with one thin outline icon. White glass sidebar with "Vehicles" selected and "Parts database" header with "Find parts" selected. Slim car bar with a soft blue-to-violet glow: "Suzuki Baleno", "1.5 L petrol · 2022 on", "Change version", round ⋯ button, and no main button.
+- A wide glass hero card: on the left a fan of three overlapping white drawing boxes with thin outline icons; on the right the title "Set this car up like the maker's catalogue" (24 px extra bold) with a small round (i) button, and the main button "Add a catalogue page".
+- Under it the heading "Parts on file · 7" and one picture card with a pale lavender box, one violet outline brake-disc icon, bold "Brakes" and soft "7 parts".
+
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+Plan: docs/plans/parts-catalogue-layout.md (§4 screens, §5 rules, §13 icons and motion).
+
+NOT DRAWN, BUILT FROM THE SHARED SET
+- Loading, couldn't load, no match, not allowed; one chapter picked (Screen 1 with that chapter lit); search results (Screen 1 with fewer cards); "By problem"; every stop card of the page import; the section-page reading and result screens (unchanged).
+- Staff view: the same screens without the add, place, sort and finish buttons.
+- The cards drawn are a sample. The build shows every section, loading drawings only as they come near the screen.
+
+SCREEN → PLAN
+| Screen | Plan | Code |
+|---|---|---|
+| 1 | S1 | find/CarPage.tsx, new find/SectionGrid.tsx |
+| 2 | S2 | new find/SectionPage.tsx |
+| 3 | S3 | find/SectionPage.tsx |
+| 4 | S4 | new find/DrawingViewer.tsx |
+| 5 | S5 | new find/AddCataloguePage.tsx |
+| 6 | S6 | find/AddCataloguePage.tsx |
+| 7 | S7 | find/AddCataloguePage.tsx |
+| 8 | S8 | new find/NotPlaced.tsx |
+| 9 | S9 | new find/SectionPicker.tsx |
+| 10 | S10 | find/CarPage.tsx |
+
+SCREEN COUNT: 10 desktop.
