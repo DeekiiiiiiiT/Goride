@@ -24,6 +24,7 @@ import {
 import { getStation, nearbyFuelPlaces } from "./fuel_places_near.ts";
 import { linkTransactionToVerifiedStation, type VerifiedClaimStation } from "./fuel_driver_claim_station.ts";
 import { isAutoApproveCandidate } from "./fuel_auto_approve.ts";
+import { isRoamCheckingStation } from "./fuel_review_guards.ts";
 import { claimPendingTransaction, releaseTransactionClaim, stillHoldsClaim } from "./fuel_review_claim.ts";
 
 type Rec = Record<string, unknown>;
@@ -39,9 +40,9 @@ export function decideStation(tx: Rec): Promise<StationDecision> {
 
 /**
  * A driver's photo fill saved with every number already read on the phone (nothing left for the photo
- * reader): the same station decision, made as it is saved. `wait` = save it Pending and stop there:
- * with no station it is never approved by itself.
- * If the station can't be looked up, the fill is still saved; approving it asks again.
+ * reader): the same station decision, made as it is saved. Not sure = no station on it, and it goes on
+ * like any other fill. `wait` = Roam still has it open in a Station check, or the station couldn't be
+ * looked up: save it Pending and stop there; approving it asks again.
  */
 export async function stationOnArrival(
   tx: Rec,
@@ -50,16 +51,15 @@ export async function stationOnArrival(
   decide: typeof decideStation = decideStation,
 ): Promise<{ tx: Rec; station: VerifiedClaimStation | null; wait: boolean }> {
   const fill: Rec = { ...tx, organizationId: organizationId || tx.organizationId, metadata: { ...((tx.metadata as Rec) || {}) } };
+  if (isRoamCheckingStation(fill as never)) return { tx: fill, station: null, wait: true };
   try {
     const d = await decide(fill);
     if (d.kind === "verified") {
       linkTransactionToVerifiedStation(fill, d.station, { method: d.method });
       return { tx: fill, station: d.station, wait: false };
     }
-    if (d.kind === "blank") {
-      leaveStationBlank(fill, d, nowIso);
-      (fill.metadata as Rec).autoApproveCheck = { at: nowIso, passed: false, problems: [UNSURE_PROBLEM] };
-    }
+    leaveStationBlank(fill, d, nowIso);
+    return { tx: fill, station: null, wait: false };
   } catch (e) {
     console.error(`[station-on-arrival] ${String(tx.id)}:`, e instanceof Error ? e.message : e);
   }
@@ -181,7 +181,7 @@ export async function runStationCheckRelease(
         if (!(await deps.stillHolds(row.ref_id, token))) throw new Error("lost the fill claim");
         await deps.save(next); // the save also drops our claim (no reviewClaim on `next`)
         saved = true;
-        if (isAutoApproveCandidate(next) && row.resolution !== "not_a_station") {
+        if (isAutoApproveCandidate(next)) {
           await deps.autoApprove(next);
         }
       } finally {

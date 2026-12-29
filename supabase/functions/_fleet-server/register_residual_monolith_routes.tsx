@@ -33,7 +33,7 @@ import {
   needsPhotoRead,
   withFixAgeFromCapture,
 } from "./fuel_offline_fill.ts";
-import { enqueueFuelPhotoRead, odometerOutOfLineFlag } from "./fuel_photo_reader_routes.ts";
+import { enqueueFuelPhotoRead, noStationFillProblems, odometerOutOfLineFlag } from "./fuel_photo_reader_routes.ts";
 import { fleetSelect } from "./fleet_select.ts";
 import { countBy, listByBatch, queryFleet, fleetDb, fleetTable, rowToKvValue } from "./repos/baseRepo.ts";
 import OpenAI from "npm:openai";
@@ -3719,7 +3719,8 @@ export function registerResidualMonolithRoutes(app: Hono) {
               return c.json({ success: true, data: transaction });
           }
           const locationStatus = transaction.metadata?.locationStatus;
-          if (locationStatus !== 'verified') {
+          // A driver's photo fill is never held for its station: Roam left it blank (stationOnArrival).
+          if (locationStatus !== 'verified' && !isDriverPhotoFill) {
               transaction.status = 'Pending';
               transaction.metadata = {
                   ...transaction.metadata,
@@ -3772,6 +3773,15 @@ export function registerResidualMonolithRoutes(app: Hono) {
               transaction.metadata = { ...transaction.metadata, ...odoFlag };
               await kv.set(`transaction:${transaction.id}`, stampOrg(transaction, c));
               return c.json({ success: true, data: transaction });
+          }
+          // No station to vouch for it: it approves itself only when everything else about it is clean.
+          if (isDriverPhotoFill && !smartMatchedStation) {
+              const problems = await noStationFillProblems(transaction as Record<string, unknown>, txOrgId);
+              if (problems.length) {
+                  transaction.metadata = { ...transaction.metadata, autoApproveCheck: { at: new Date().toISOString(), passed: false, problems } };
+                  await kv.set(`transaction:${transaction.id}`, stampOrg(transaction, c));
+                  return c.json({ success: true, data: transaction });
+              }
           }
 
           // Posted guarantee: never Approve without a linked fuel_entry
