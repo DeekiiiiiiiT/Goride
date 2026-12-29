@@ -3,6 +3,8 @@ import { createClient } from '@supabase/supabase-js';
 import { projectId, publicAnonKey, supabaseUrl } from '@roam/api-client';
 import { createPhoneAuthReturn } from '@roam/auth-client/phoneAuthReturn';
 
+import { pageIn } from './links';
+
 export { appleSignInEnabled, signInOrder, signInProviderLabel, thisSignInDevice } from './signInOrder';
 export type { SignInLayout, SignInMethod } from './signInOrder';
 
@@ -125,17 +127,28 @@ async function finishNativeAuthLink(link: string, from: 'open' | 'launch'): Prom
   }
 }
 
+/** A link someone sent: open its page. The phone gives the first link again each time the pages load, so it's followed once. */
+const FOLLOWED = 'plug-followed-link';
+function followLink(link: string, from: 'open' | 'launch'): void {
+  const page = pageIn(link);
+  if (!page || (from === 'launch' && sessionStorage.getItem(FOLLOWED) === link)) return;
+  sessionStorage.setItem(FOLLOWED, link);
+  window.location.hash = page;
+}
+
 /** Android app: finish sign-in when Google/Apple/email links come back through co.roam.plug://login. No-op on web. */
 export async function initPlugNative(): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
   try {
     const { App } = await import('@capacitor/app');
     await App.addListener('appUrlOpen', ({ url }) => {
+      followLink(url, 'open');
       void finishNativeAuthLink(url, 'open');
     });
     // The phone's Back: one page back, and out of the app from the first one.
     await App.addListener('backButton', ({ canGoBack }) => { if (canGoBack) window.history.back(); else void App.minimizeApp(); });
     const launch = await App.getLaunchUrl();
+    if (launch?.url) followLink(launch.url, 'launch');
     if (launch?.url) await finishNativeAuthLink(launch.url, 'launch');
   } catch {
     /* Native warm-up must not block Plug from opening. */

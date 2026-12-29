@@ -58,9 +58,9 @@ export function staffInviteMail(i: { email: string; access: keyof typeof ROLE; b
   };
 }
 
-/** The token sits after the #, so it never reaches a web server's logs. It opens in any browser: nothing has to be kept from before. */
+/** The token sits after the #, so it never reaches a web server's logs. It opens the website's own page, in any browser: nothing has to be kept from before. */
 export function passwordMail(to: string, secret: string, plugUrl: string): Mail {
-  const link = `${plugUrl.replace(/\/$/, "")}/#reset=${encodeURIComponent(secret)}`;
+  const link = `${plugUrl.replace(/\/$/, "")}/password#reset=${encodeURIComponent(secret)}`;
   const first = "Roam support sent you this so you can choose a new password.", last = "The link works once, for an hour. If you didn't ask for it, you can ignore this email.";
   return {
     to, as: "Roam Plug", subject: "Choose a new Roam Plug password", text: `${first}\n\nChoose a new password: ${link}\n\n${last}`,

@@ -12,7 +12,7 @@ do $$
 declare r record; t text; who text;
 begin
   foreach who in array array['anon', 'authenticated'] loop
-    for r in select p.oid, p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'places' and (p.proname like 'bus\_%' or p.proname in ('plug_bus', 'plug_buses', 'plug_go_all', 'plug_ways_all', 'plug_destinations_all', 'keep_bus_stop')) or n.nspname = 'explorer' and p.proname in ('saved_buses', 'send_bus_report', 'save_item', 'my_reports', 'plug_person') loop
+    for r in select p.oid, p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'places' and (p.proname like 'bus\_%' or p.proname in ('plug_bus', 'plug_buses', 'plug_go_all', 'plug_ways_all', 'plug_destinations_all', 'plug_all_routes', 'keep_bus_stop')) or n.nspname = 'explorer' and p.proname in ('saved_buses', 'send_bus_report', 'save_item', 'my_reports', 'plug_person') loop
       if has_function_privilege(who, r.oid, 'execute') then raise exception '% can run %', who, r.proname; end if;
     end loop;
     foreach t in array array['places.bus_line', 'places.bus_now', 'places.live_bus', 'places.bus_hop', 'explorer.bus_report'] loop
@@ -148,5 +148,13 @@ begin
   perform places.bus_down('bug', r.id, (pg_temp.b('10')).updated_at, false); perform pg_temp.is((pg_temp.b('10')).state, 'to_check', 'back, but not out');
 end $$;
 select pg_temp.is((places.bus_list('bug', 'all', 'country', '', 0) ->> 'total')::int, 1, 'by kind'), pg_temp.is((places.bus_list('bug', 'all', '', 'bug d2', 0) -> 'rows' -> 0 ->> 'number'), '500', 'by place'), pg_temp.is((places.bus_list('bug', 'all', '', '1', 0) ->> 'total')::int, 2, 'by number');
+-- The website's list: every bus people can see, once, with its fare and its stops in order; nothing that isn't published.
+do $$
+declare v jsonb := places.plug_all_routes('JM');
+begin
+  perform pg_temp.is((select string_agg(x ->> 'id', ',' order by x ->> 'id') from jsonb_array_elements(v -> 'buses') x), (select string_agg(id || '.ab', ',' order by id || '.ab') from places.live_bus where country = 'JM'), 'website: the published buses');
+  perform pg_temp.is((select count(*) from jsonb_array_elements(v -> 'buses') x join places.live_bus b on b.id || '.ab' = x ->> 'id' where (x ->> 'fare')::numeric is distinct from case when b.kind = 'premium' then b.card else coalesce(b.cash, b.card) end or jsonb_array_length(x -> 'line') < 2), 0::bigint, 'website: fares and lines');
+  perform pg_temp.is(places.plug_all_routes('GB'), '{"buses": [], "taxis": []}'::jsonb, 'website: only that country');
+end $$;
 rollback;
 \echo 'plug_buses_go_checks: ok'

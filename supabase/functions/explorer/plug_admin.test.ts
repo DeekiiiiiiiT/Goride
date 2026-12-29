@@ -60,5 +60,5 @@ Deno.test("people, wanted: what is asked is checked", () => {
   assertEquals(wantedQuery.parse({}).days, 30); assertEquals(wantedQuery.parse({ days: "7" }).days, 7); assert(!wantedQuery.safeParse({ days: "8" }).success);
 });
 Deno.test("the password email: link after #, on Roam Plug's own page", () => {
-  const m = passwordMail("a@b.co", "tok_en-1", "https://roamplug.app/"); assert(m.text.includes("https://roamplug.app/#reset=tok_en-1") && m.html.includes("#reset") && m.as === "Roam Plug");
+  const m = passwordMail("a@b.co", "tok_en-1", "https://roamplug.app/"); assert(m.text.includes("https://roamplug.app/password#reset=tok_en-1") && m.html.includes("#reset") && m.as === "Roam Plug");
 });

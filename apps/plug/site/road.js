@@ -24,7 +24,7 @@ let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return see
 const NOISE = `float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}`;
 
-export function mountRoad(canvas, { still = false, tooSlow = () => {}, icon = (n) => `/icons/places/${n}.svg`, logo = '/icons/icon-512.png' } = {}) {
+export function mountRoad(canvas, { still = false, end = null, tooSlow = () => {}, icon = (n) => `/icons/places/${n}.svg`, logo = '/icons/icon-512.png' } = {}) {
   const small = Math.min(innerWidth, innerHeight) < 600;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   let ratio = Math.min(devicePixelRatio, small ? 1.6 : 1.75); renderer.setPixelRatio(ratio);
@@ -36,7 +36,7 @@ export function mountRoad(canvas, { still = false, tooSlow = () => {}, icon = (n
 
   // ---- the road's path
   const path = new THREE.CatmullRomCurve3([V(0, 0, 60), V(0, 0, 0), V(12, 0, -80), V(-20, 0, -160), V(-14, 2, -240), V(26, 4, -320), V(26, 4, -400), V(-12, 4, -480), V(-28, 7, -560), V(-8, 8, -640), V(0, 10, -720), V(0, 13, -800), V(0, 14, -900)]);
-  path.arcLengthDivisions = 1200; const LEN = path.getLength(), BACK = 60;
+  path.arcLengthDivisions = 1200; const LEN = path.getLength(), BACK = 60, END = end ?? LEN - BACK; // `end`: where the road stops, for the page that isn't there
   const at = (s) => { const u = clamp((s + BACK) / LEN, 0, 0.9995), p = path.getPointAt(u), t = path.getTangentAt(u); return { p, t, r: V(-t.z, 0, t.x).normalize() }; };
   const roadX = (() => { const xs = []; for (let i = 0; i <= 480; i++) { const q = path.getPoint(i / 480); xs.push([q.z, q.x]); } return (z) => { let i = xs.findIndex((q) => q[0] <= z); if (i < 1) i = i === 0 ? 1 : xs.length - 1; const [a, b] = [xs[i - 1], xs[i]]; return mix(a[1], b[1], clamp((z - a[0]) / (b[0] - a[0] || 1))); }; })();
   const roadY = (() => { const q = []; for (let i = 0; i <= 240; i++) { const p = path.getPoint(i / 240); q.push([p.z, p.y]); } return (z) => { let i = q.findIndex((a) => a[0] <= z); if (i < 1) i = i === 0 ? 1 : q.length - 1; const [a, b] = [q[i - 1], q[i]]; return mix(a[1], b[1], clamp((z - a[0]) / (b[0] - a[0] || 1))); }; })();
@@ -109,7 +109,7 @@ export function mountRoad(canvas, { still = false, tooSlow = () => {}, icon = (n
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       }` });
-  const roadMesh = new THREE.Mesh(ribbon(at, -BACK + 1, LEN - BACK - 2, W, 2.2, 0.02), roadMat); scene.add(roadMesh);
+  const roadMesh = new THREE.Mesh(ribbon(at, -BACK + 1, END - 2, W, 2.2, 0.02), roadMat); scene.add(roadMesh);
 
   // ---- the rest of the network: lines of light through the city, with stops
   const lineMat = (c) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { time, day, c: { value: C(c) }, o: { value: rnd() } }, vertexShader: 'varying vec2 u;varying float d;void main(){u=uv;vec4 m=modelViewMatrix*vec4(position,1.);d=length(m.xyz);gl_Position=projectionMatrix*m;}',
@@ -121,11 +121,11 @@ export function mountRoad(canvas, { still = false, tooSlow = () => {}, icon = (n
 
   // ---- lamps, studs, bridge legs
   const grey = new THREE.MeshStandardMaterial({ color: '#3a4560', metalness: 0.8, roughness: 0.4 });
-  { const S = []; for (let s = -42; s < LEN - BACK - 12; s += 28) for (const k of [-1, 1]) if (!(k > 0 ? [[128, 168], [355, 395], [455, 505], [585, 645]] : [[238, 325], [585, 600]]).some(([a, b]) => s + 14 > a && s + 14 < b)) S.push([s + 14, k]); const o = new THREE.Object3D(), post = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.13, 8.6, 8).translate(0, 4.3, 0), grey, S.length), arm = new THREE.InstancedMesh(new THREE.BoxGeometry(2.6, 0.09, 0.16).translate(-1.2, 8.55, 0), grey, S.length), head = new THREE.InstancedMesh(new THREE.BoxGeometry(1.5, 0.06, 0.24).translate(-1.75, 8.47, 0), new THREE.MeshBasicMaterial({ color: C('#ffb566').multiplyScalar(3.2), toneMapped: false }), S.length);
+  { const S = []; for (let s = -42; s < END - 12; s += 28) for (const k of [-1, 1]) if (!(k > 0 ? [[128, 168], [355, 395], [455, 505], [585, 645]] : [[238, 325], [585, 600]]).some(([a, b]) => s + 14 > a && s + 14 < b)) S.push([s + 14, k]); const o = new THREE.Object3D(), post = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.13, 8.6, 8).translate(0, 4.3, 0), grey, S.length), arm = new THREE.InstancedMesh(new THREE.BoxGeometry(2.6, 0.09, 0.16).translate(-1.2, 8.55, 0), grey, S.length), head = new THREE.InstancedMesh(new THREE.BoxGeometry(1.5, 0.06, 0.24).translate(-1.75, 8.47, 0), new THREE.MeshBasicMaterial({ color: C('#ffb566').multiplyScalar(3.2), toneMapped: false }), S.length);
     S.forEach(([s, k], i) => { const f = at(s); o.position.copy(f.p).addScaledVector(f.r, k * (W + 0.7)); o.rotation.set(0, Math.atan2(f.t.x, f.t.z) + (k > 0 ? Math.PI : 0), 0); o.updateMatrix(); for (const m of [post, arm, head]) m.setMatrixAt(i, o.matrix); }); scene.add(post, arm, head);
-    const legs = []; for (let s = 545; s < LEN - BACK - 12; s += 24) legs.push(s); const leg = new THREE.InstancedMesh(new THREE.BoxGeometry(11, 60, 2.2).translate(0, -30.6, 0), new THREE.MeshStandardMaterial({ color: '#2b3450', roughness: 0.8 }), legs.length); legs.forEach((s, i) => { const f = at(s); o.position.copy(f.p); o.rotation.set(0, Math.atan2(f.t.x, f.t.z), 0); o.updateMatrix(); leg.setMatrixAt(i, o.matrix); }); scene.add(leg);
-    const deck = new THREE.Mesh(ribbon(at, 470, LEN - BACK - 2, W + 0.4, 6, -0.5), new THREE.MeshStandardMaterial({ color: '#1b2338', side: 2 })); scene.add(deck);
-    const st = new THREE.InstancedMesh(new THREE.BoxGeometry(0.16, 0.07, 0.1), new THREE.MeshBasicMaterial({ color: C('#ffd08a').multiplyScalar(2), toneMapped: false }), 180); for (let i = 0; i < 180; i++) { const f = at(-50 + i * 4.5 + 1); o.position.copy(f.p); o.position.y += 0.07; o.rotation.set(0, Math.atan2(f.t.x, f.t.z), 0); o.updateMatrix(); st.setMatrixAt(i, o.matrix); } scene.add(st); }
+    const legs = []; for (let s = 545; s < END - 12; s += 24) legs.push(s); const leg = new THREE.InstancedMesh(new THREE.BoxGeometry(11, 60, 2.2).translate(0, -30.6, 0), new THREE.MeshStandardMaterial({ color: '#2b3450', roughness: 0.8 }), legs.length); legs.forEach((s, i) => { const f = at(s); o.position.copy(f.p); o.rotation.set(0, Math.atan2(f.t.x, f.t.z), 0); o.updateMatrix(); leg.setMatrixAt(i, o.matrix); }); scene.add(leg);
+    const deck = new THREE.Mesh(ribbon(at, 470, END - 2, W + 0.4, 6, -0.5), new THREE.MeshStandardMaterial({ color: '#1b2338', side: 2 })); scene.add(deck);
+    const st = new THREE.InstancedMesh(new THREE.BoxGeometry(0.16, 0.07, 0.1), new THREE.MeshBasicMaterial({ color: C('#ffd08a').multiplyScalar(2), toneMapped: false }), 180); for (let i = 0; i < 180; i++) { if (i * 4.5 - 49 > END - 4) { o.scale.setScalar(0.0001); } const f = at(-50 + i * 4.5 + 1); o.position.copy(f.p); o.position.y += 0.07; o.rotation.set(0, Math.atan2(f.t.x, f.t.z), 0); o.updateMatrix(); st.setMatrixAt(i, o.matrix); } scene.add(st); }
 
   // ---- vehicles and small lights
   const steel = new THREE.MeshStandardMaterial({ color: '#8b98b5', metalness: 1, roughness: 0.28 }), glow = (c, k = 4) => new THREE.MeshBasicMaterial({ color: C(c).multiplyScalar(k), toneMapped: false });
@@ -166,7 +166,7 @@ export function mountRoad(canvas, { still = false, tooSlow = () => {}, icon = (n
     const draw = (im) => { const g = x.createLinearGradient(0, 0, 0, 1620); g.addColorStop(0, '#0b1a44'); g.addColorStop(0.55, '#1456f0'); g.addColorStop(1, '#0a1230'); x.fillStyle = g; x.fillRect(0, 0, 768, 1620); x.lineCap = x.lineJoin = 'round'; [['#ff9d2e', [[-20, 980], [170, 980], [384, 1190], [384, 1660]]], ['#22d3ee', [[790, 900], [610, 900], [420, 1100], [420, 1660]]], ['#34d399', [[-20, 1180], [190, 1180], [348, 1330], [348, 1660]]], ['#a78bfa', [[790, 1120], [600, 1120], [456, 1260], [456, 1660]]]].forEach(([k, p]) => { x.strokeStyle = k; x.lineWidth = 24; x.beginPath(); p.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.stroke(); const [a, b] = p[1]; x.fillStyle = '#fff'; x.beginPath(); x.arc(a, b, 26, 0, 7); x.fill(); x.lineWidth = 11; x.stroke(); });
       if (im) { x.save(); x.beginPath(); x.roundRect(254, 330, 260, 260, 62); x.clip(); x.drawImage(im, 254, 330, 260, 260); x.restore(); } x.fillStyle = '#fff'; x.font = '800 104px Outfit, Arial'; x.textAlign = 'center'; x.fillText('Roam Plug', 384, 740); t.needsUpdate = true; wake(); };
     const im = new Image(); im.onload = () => draw(im); im.src = logo; draw(); document.fonts?.load('800 104px Outfit').then(() => draw(im.complete && im.naturalWidth ? im : null)).catch(() => {}); const s = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(box(15.8, 33.6, 2, 0.1, 0).parameters.shapes.getPoints(10)), 1), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); const u = s.geometry.attributes.uv, q = s.geometry.attributes.position; for (let i = 0; i < u.count; i++) u.setXY(i, q.getX(i) / 15.8 + 0.5, q.getY(i) / 33.6 + 0.5); s.position.z = 0.9; gate.add(s); const rim = new THREE.Mesh(box(17.5, 35.5, 2.8, 0.2, 0.1), glow('#6ea2ff', 2.6)); rim.position.z = -0.7; gate.add(rim); }
-  put(gate, 775, 0, 14.5, Math.PI);
+  put(gate, 775, 0, 14.5, Math.PI); gate.visible = end == null;
 
   // ---- traffic: streaks of light both ways
   const TR = small ? 36 : 64, trail = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.5, 7).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'varying vec2 u;varying vec3 c;varying float d;void main(){u=uv;c=instanceColor;vec4 m=viewMatrix*instanceMatrix*vec4(position,1.);d=length(m.xyz);gl_Position=projectionMatrix*m;}', fragmentShader: 'varying vec2 u;varying vec3 c;varying float d;void main(){float x=abs(u.x-.5)*2.,a=pow(u.y,3.)*exp(-x*x*5.)*smoothstep(.0,.03,1.-u.y)*exp(-d*.006);gl_FragColor=vec4(c*a*2.6,a);}' }), TR * 2), cars = Array.from({ length: TR }, (_, i) => ({ s: rnd() * 560, v: 13 + rnd() * 9, way: i % 2 ? 1 : -1, x: (i % 4 < 2 ? 2 : 6) })); trail.frustumCulled = false;
@@ -179,7 +179,7 @@ export function mountRoad(canvas, { still = false, tooSlow = () => {}, icon = (n
     { c: [353.5, 5, 2.3], l: [370, 12.6, 1.8], d: 0.2, lean: 1 }, { c: [473.8, 12.6, 2.2], l: [480, 20.4, 2.0], d: 0.28, lean: -1 }, { c: [586, -5.5, 4.4], l: [608, 14.5, 3.4], d: 0.62, lean: 1 }, { c: [702, 0, 8.2], l: [775, 0, 14.5], d: 1, lean: small ? 0 : 1 }];
   /** On a tall screen the view is narrow, so it stands further back or turns more. */
   const TALL = { 2: { c: [228, 3, 7.4], l: [272, -17, 4.6] }, 3: { c: [338, 1, 3.4], l: [370, 12.6, 2.2] }, 4: { c: [473, 10.4, 2.3], l: [480, 18.8, 2] }, 5: { c: [580, -5.5, 5], l: [606, 15, 3.4] } }, KT = K.map((k, i) => ({ ...k, ...TALL[i] }));
-  let want = 0, now = 0, W0 = 0, H0 = 0; const ptr = { x: 0, y: 0, tx: 0, ty: 0 };
+  let want = 0, now = 0, W0 = 0, H0 = 0, aimed = null; const ptr = { x: 0, y: 0, tx: 0, ty: 0 };
   const night = C('#1c2540'), dawn = C('#c26a52'), eye = V(0, 0, 0), look = V(0, 0, 0), a = V(0, 0, 0);
   const spot = (k, out) => { const f = at(k[0]); return out.copy(f.p).addScaledVector(f.r, k[1]).setY(f.p.y + k[2]); };
   const lerp3 = (p, q, t) => p.map((v, i) => mix(v, q[i], t));
@@ -189,7 +189,7 @@ export function mountRoad(canvas, { still = false, tooSlow = () => {}, icon = (n
   const o = new THREE.Object3D();
   function pose(dt) {
     ptr.x += (ptr.tx - ptr.x) * Math.min(1, dt * 3); ptr.y += (ptr.ty - ptr.y) * Math.min(1, dt * 3);
-    const i = Math.min(5, Math.floor(now)), t = ease(clamp(now - i)), KK = W0 / H0 > 0.95 ? K : KT, p = KK[i], q = KK[i + 1];
+    const i = Math.min(5, Math.floor(now)), t = ease(clamp(now - i)), KK = W0 / H0 > 0.95 ? K : KT, p = aimed ?? KK[i], q = aimed ?? KK[i + 1];
     spot(lerp3(p.c, q.c, t), eye); spot(lerp3(p.l, q.l, t), look); const lift = Math.sin(t * Math.PI) * 1.6; eye.y += lift;
     camera.position.copy(eye); camera.lookAt(look); a.set(1, 0, 0).applyQuaternion(camera.quaternion); camera.position.addScaledVector(a, ptr.x * 0.9); camera.position.y += ptr.y * 0.5; camera.lookAt(look); camera.rotateZ((at(lerp3(p.c, q.c, t)[0] + 8).t.x - at(lerp3(p.c, q.c, t)[0]).t.x) * -0.22);
     const lean = mix(p.lean, q.lean, t), wide = W0 / H0 > 0.95; camera.setViewOffset(W0, H0, wide ? -lean * W0 * 0.19 : 0, wide ? 0 : -H0 * 0.19, W0, H0);
@@ -206,7 +206,7 @@ export function mountRoad(canvas, { still = false, tooSlow = () => {}, icon = (n
   const draw = () => (renderer.info.reset(), composer && bloom.enabled ? composer.render() : renderer.render(scene, camera));
   // ---- it runs while you move, rests when you don't, and gives way on a slow machine
 
-  function frame(t) { raf = 0; if (gone || document.hidden) return; const dt = Math.min(0.05, (t - last) / 1000 || 0.016), raw = t - last; last = t; now += (want - now) * (1 - Math.exp(-dt * 4.2)); time.value += dt; pose(dt); draw();
+  function frame(t) { raf = 0; if (gone || document.hidden) return; const dt = Math.min(0.05, Math.max(0, (t - last) / 1000) || 0.016) /* a frame's own time can be a little before `last` */, raw = t - last; last = t; now += (want - now) * (1 - Math.exp(-dt * 4.2)); time.value += dt; pose(dt); draw();
     if (warm > 0) warm--; else slow.push(raw); const sum = slow.reduce((x, y) => x + y, 0); if (slow.length === 45 || (sum > 2000 && slow.length > 3)) { const avg = [...slow].sort((x, y) => x - y)[slow.length >> 1]; slow = []; if (avg > 90 && cut >= 2) { tooSlow(); return; } if (avg > 21 && cut < 4) { cut++; if (cut === 1 && bloom) bloom.enabled = false; else { ratio *= 0.8; renderer.setPixelRatio(ratio); size(); } } }
     if (t - awake < 20000 || Math.abs(want - now) > 0.002) raf = requestAnimationFrame(frame); }
   function wake() { if (gone || !built) return; awake = performance.now(); if (still) { requestAnimationFrame(() => { if (!gone && W0) { now = Math.round(want); pose(0); draw(); } }); return; } if (!raf) { slow = []; warm = Math.max(warm, 3); last = performance.now(); raf = requestAnimationFrame(frame); } }
@@ -215,6 +215,8 @@ export function mountRoad(canvas, { still = false, tooSlow = () => {}, icon = (n
   addEventListener('resize', onSize); addEventListener('pointermove', onPtr, { passive: true }); document.addEventListener('visibilitychange', onVis);
   built = true; size(); pose(0);
   const ready = renderer.compileAsync(scene, camera).then(() => { if (!gone) { pose(0); draw(); wake(); } });
-  return { ready, /** For judging: does the place still read without its road? */ hideRoad() { roadMesh.visible = trail.visible = false; for (const m of streets.children) if (m.renderOrder === 2) m.visible = false; }, set(p) { want = clamp(p, 0, 6); wake(); }, jump(p, s = 0) { want = now = clamp(p, 0, 6); time.value += s; pose(0.016); draw(); }, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, ratio, cut, awake: Boolean(raf) }),
+  return { ready, /** For judging: does the place still read without its road? */ hideRoad() { roadMesh.visible = trail.visible = false; for (const m of streets.children) if (m.renderOrder === 2) m.visible = false; }, set(p) { want = clamp(p, 0, 6); wake(); }, /** For taking a picture: a camera of its own. `at` says how far along the drive the bus, the taxi and the city are. */ aim(o) { aimed = o; want = now = o.at; pose(0); gate.visible = !o.noPhone && end == null; draw(); },
+    /** Where the road's two lines of light sit in the picture, so the page can run a light along them. */ edges(w = 8.5) { camera.updateMatrixWorld(); const near = Math.max(0, (aimed?.c[0] ?? 0) - 6), stop = Math.min(END - 2, near + 190), v = V(0, 0, 0); return [-1, 1].map((side) => { const pts = []; for (let s = near; s <= stop; s += s < near + 40 ? 1 : 4) { const f = at(s); v.copy(f.p).addScaledVector(f.r, side * w).setY(f.p.y + 0.12); const z = v.clone().applyMatrix4(camera.matrixWorldInverse).z; if (z > -1) continue; v.project(camera); const x = (v.x + 1) / 2 * W0, y = (1 - v.y) / 2 * H0; if (Math.abs(x) < W0 * 3 && Math.abs(y) < H0 * 3) pts.push(`${Math.round(x)} ${Math.round(y)}`); } return pts.length > 1 ? `M${pts.join('L')}` : ''; }); },
+    jump(p, s = 0) { want = now = clamp(p, 0, 6); time.value += s; pose(0.016); draw(); }, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, ratio, cut, awake: Boolean(raf) }),
     dispose() { gone = true; cancelAnimationFrame(raf); removeEventListener('resize', onSize); removeEventListener('pointermove', onPtr); document.removeEventListener('visibilitychange', onVis); scene.traverse((m) => { m.geometry?.dispose(); [m.material].flat().forEach((x) => x?.dispose?.()); }); dirty.forEach((x) => x.dispose()); composer?.dispose(); renderer.dispose(); } };
 }

@@ -30,6 +30,16 @@
                 <data android:scheme="${authScheme}" android:host="login" />
             </intent-filter>
 
+            <!-- Links people share. Every other address on the website stays in the browser. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="roamplug.app" />
+                <data android:pathPrefix="/open/" />
+            </intent-filter>
+
         </activity>
 
         <provider

@@ -215,9 +215,7 @@ export function PrivacyPage() {
               </p>
               <p>
                 <strong>Your copy, and deleting your account.</strong> In the app: Me, then Privacy, then
-                Download my data or Delete my account. Without the app: sign in at{' '}
-                <a href="https://roamplug.app/#/me/privacy" className="text-rides-blue underline">roamplug.app</a>{' '}
-                and do the same, or email{' '}
+                Download my data or Delete my account. Without the app: email{' '}
                 <a href={`mailto:${ROAM_LEGAL.privacyContactEmail}?subject=Delete%20my%20Roam%20Plug%20account`} className="break-words text-rides-blue underline">{ROAM_LEGAL.privacyContactEmail}</a>{' '}
                 from the address on your account. We delete your sign-in, your vehicle, your records, what you
                 saved and the photos you sent. Places and stands we already added to the map
