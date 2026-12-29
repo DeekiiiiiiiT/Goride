@@ -35,7 +35,7 @@ async function organizationForFuelReport(
   report: Record<string, unknown>,
   driverId: string,
 ): Promise<string | null> {
-  const fromReport = String(report.organizationId || report.organization_id || "").trim();
+  const fromReport = String(report.organizationId || report.organization_id || report.orgId || "").trim();
   if (fromReport) return fromReport;
   const { data } = await sb()
     .from("driver_financial_periods")
@@ -207,6 +207,19 @@ function sumsFromActiveFuelEvents(active: any[]): {
 }
 
 /**
+ * The driver's share of unexplained km, from the engine that charged the week: v3 lines, else the
+ * older leftover split. Never more than the driver's whole share, so the rest can't go negative.
+ */
+export function unexplainedDriverMajor(report: Record<string, any>): number {
+  const meta = report.metadata || {};
+  const lines = meta.chargedBy === "fuel-chain-v3" && Array.isArray(meta.fuelV3?.lines) ? meta.fuelV3.lines : null;
+  const raw = lines
+    ? lines.filter((l: any) => l?.purpose === "unexplained_km").reduce((s: number, l: any) => s + (Number(l.driverMinor) || 0), 0) / 100
+    : Number(meta.leftoverSplit?.driver) || 0;
+  return Math.round(Math.max(0, Math.min(raw, Number(report.driverShare) || 0)) * 100) / 100;
+}
+
+/**
  * Post fuel close events from a finalized_report snapshot (finalize + heal).
  * Throws if any required post fails (caller may rollback KV).
  *
@@ -227,7 +240,7 @@ export async function postFuelFinalizedEventsFromReport(
   const driverId = String(report.driverId);
   // C-1: shares are SIGNED. A negative driverShare means the fleet owes the
   // driver — Math.abs here flipped fleet-owes weeks into a driver debt.
-  const leftoverDriver = Math.max(0, Number(report.metadata?.leftoverSplit?.driver) || 0);
+  const leftoverDriver = unexplainedDriverMajor(report);
   const deduction = (Number(report.driverShare) || 0) - leftoverDriver;
   const fleetShare = Number(report.companyShare) || 0;
   const driverSpend = reportDriverSpendMajor(report);
@@ -347,7 +360,8 @@ export async function postFuelFinalizedEventsFromReport(
         creditAccountKey: "platform:fleet_fuel_expense",
         payload: { reportId: report.id, weekStart: weekKey, generation, kind: "leftover" },
         allocations: [{
-          allocation_type: "fuel_leftover_driver_share",
+          // The table only takes its own list of types; the event type already says it is leftover.
+          allocation_type: "driver_share",
           amount_minor: Math.round(leftoverDriver * 100),
           driver_id: driverId,
           fuel_entry_id: String(report.id || ""),
