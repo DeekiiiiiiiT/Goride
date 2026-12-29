@@ -140,6 +140,10 @@ test("search engines and link pictures", async ({ request }) => {
   for (const p of PAGES) { const html = await (await request.get(p)).text(), pic = /og:image" content="https:\/\/roamplug\.app([^"]+)"/.exec(html)![1], r = await request.get(pic); expect([p, r.status(), r.headers()["content-type"]]).toEqual([p, 200, "image/jpeg"]); expect((await r.body()).length).toBeLessThan(300_000); }
   const head = (await request.get("/password")).headers(); expect(head["referrer-policy"]).toBe("no-referrer"); expect(head["content-security-policy"]).toContain("script-src 'self'"); expect((await request.get("/partners/", { maxRedirects: 0 })).status()).toBe(308);
 });
+test("Android may open shared links in the app", async ({ request }) => {
+  test.skip(kind() !== "desktop", "the same for every size"); const r = await request.get("/.well-known/assetlinks.json", { maxRedirects: 0 }); expect(r.status()).toBe(200); expect(r.headers()["content-type"]).toContain("application/json");
+  const [a] = await r.json(); expect(a.target.package_name).toBe("co.roam.plug"); expect(a.target.sha256_cert_fingerprints[0]).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+});
 test("the app itself is not on the website, Admin still is", async ({ page, request }) => {
   test.skip(kind() !== "desktop", "the same for every size"); for (const p of PAGES) expect(await (await request.get(p)).text()).not.toMatch(/id="root"|open in (your )?browser/i); const r = await page.goto("/admin/places"); expect(r?.status()).toBe(200); expect(await r!.text()).toContain('id="root"'); expect(r!.headers()["x-frame-options"]).toBe("DENY");
 });

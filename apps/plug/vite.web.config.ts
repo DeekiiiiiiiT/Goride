@@ -22,6 +22,8 @@ const PAGES: Record<string, () => string> = {
 };
 // /open, /password and /admin say "noindex" themselves, which a search engine can only read if it may look.
 const ROBOTS = `User-agent: *\nDisallow: /api/\n\nSitemap: ${SITE}/sitemap.xml\n`;
+/** Lets Android open /open/… links in the app without asking. The print is Google Play's own for co.roam.plug, not the upload key's. */
+const APP_LINKS = [{ relation: ['delegate_permission/common.handle_all_urls'], target: { namespace: 'android_app', package_name: 'co.roam.plug', sha256_cert_fingerprints: ['DD:F0:B1:CE:36:9F:01:4A:14:02:F3:97:10:74:00:65:1F:F0:48:5F:9A:B4:71:AD:2D:3D:20:79:74:E3:CF:57'] } }];
 
 /** Writes the pages, the style sheet, the pictures and the first script beside what vite builds. */
 function pages(): Plugin {
@@ -30,7 +32,7 @@ function pages(): Plugin {
     generateBundle() {
       const put = (fileName: string, source: string | Uint8Array) => { this.emitFile({ type: 'asset', fileName, source }); };
       for (const [name, make] of Object.entries(PAGES)) put(name, make());
-      put('robots.txt', ROBOTS); put('s/site.css', readFileSync(site('site.css'), 'utf8')); put('s/first.js', readFileSync(site('first.js'), 'utf8'));
+      put('robots.txt', ROBOTS); put('.well-known/assetlinks.json', JSON.stringify(APP_LINKS, null, 2)); put('s/site.css', readFileSync(site('site.css'), 'utf8')); put('s/first.js', readFileSync(site('first.js'), 'utf8'));
       for (const f of readdirSync(site('pictures'))) if (/\.(webp|jpg)$/.test(f)) put(`s/${f}`, readFileSync(site(`pictures/${f}`)));
     },
   };
