@@ -353,18 +353,15 @@ AS $$
   WHERE p.vehicle_catalog_id = p_car AND p.status = 'done';
 $$;
 
-DO $$
-DECLARE
-  f text;
-BEGIN
-  FOREACH f IN ARRAY ARRAY[
-    'catalogue_save_main_page(uuid, text, text, text, text, text, boolean, jsonb, uuid)',
-    'catalogue_link_drawing(uuid, text, text, text, text, integer, integer)',
-    'catalogue_answer_name(uuid, uuid)', 'catalogue_car_parts(uuid)', 'catalogue_car_pages_read(uuid)'] LOOP
-    EXECUTE format('REVOKE ALL ON FUNCTION public.%s FROM PUBLIC, anon, authenticated', f);
-    EXECUTE format('GRANT EXECUTE ON FUNCTION public.%s TO service_role', f);
-  END LOOP;
-END;
-$$;
+REVOKE ALL ON FUNCTION public.catalogue_save_main_page(uuid, text, text, text, text, text, boolean, jsonb, uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.catalogue_save_main_page(uuid, text, text, text, text, text, boolean, jsonb, uuid) TO service_role;
+REVOKE ALL ON FUNCTION public.catalogue_link_drawing(uuid, text, text, text, text, integer, integer) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.catalogue_link_drawing(uuid, text, text, text, text, integer, integer) TO service_role;
+REVOKE ALL ON FUNCTION public.catalogue_answer_name(uuid, uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.catalogue_answer_name(uuid, uuid) TO service_role;
+REVOKE ALL ON FUNCTION public.catalogue_car_parts(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.catalogue_car_parts(uuid) TO service_role;
+REVOKE ALL ON FUNCTION public.catalogue_car_pages_read(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.catalogue_car_pages_read(uuid) TO service_role;
 
 NOTIFY pgrst, 'reload schema';
