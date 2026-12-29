@@ -65,6 +65,7 @@ Delete-account web address: `https://roamenterprise.co/privacy#plug`
 | Location: approximate | A rough position, about 1 km, to find what is near | Optional | App functionality |
 | Location: precise | The spot of a place someone adds, and where they were when they logged fuel | Optional | App functionality |
 | Personal info: name, email, user IDs | The account | Optional | App functionality, account management |
+| Personal info: phone number | Given when asking a shop to hold a part | Optional | App functionality |
 | Personal info: other info | Plate, chassis and engine numbers, when the papers end | Optional | App functionality |
 | Financial info: purchase history | Fuel and service someone writes down, with what it cost | Optional | App functionality |
 | Photos | A place or stand, a receipt, and papers or the odometer to read | Optional | App functionality |
@@ -72,7 +73,7 @@ Delete-account web address: `https://roamenterprise.co/privacy#plug`
 | App activity: app interactions, in-app search history | Parts looked for and parts shops opened, counted without a name | Needed | Analytics |
 | App activity: other user-generated content | Places, prices, routes and problems sent | Optional | App functionality |
 
-Not collected: contacts, messages, phone number, card details, files, calendar, sound, web history, crash logs.
+Not collected: contacts, messages, card details, files, calendar, sound, web history, crash logs.
 
 ## Reviewer login
 
