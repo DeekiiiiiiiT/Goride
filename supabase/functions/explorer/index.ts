@@ -20,6 +20,7 @@ import { priceStatusFor, resolvePlugGrade } from "../_shared/priceEngineMath.ts"
 import { requirePlatformAdmin } from "../_shared/platformAdmin.ts";
 import { registerPlaceAdmin, verifyPlace } from "./place_admin.ts";
 import { registerPlacesCoverage, registerPlacesReview } from "./places_review_admin.ts";
+import { livePlaceId } from "./live_place.ts";
 import { registerRoutesAdmin, Say } from "./routes_admin.ts";
 import { registerTaAdmin } from "./ta_admin.ts";
 import { registerBusAdmin } from "./bus_admin.ts";
@@ -387,7 +388,7 @@ app.post("/fuel-logs", async (c) => {
     const { data: prior } = await sb.schema("explorer").from("fuel_log").select("lat,lng,created_at").eq("user_id", user.id).not("lat", "is", null).lt("created_at", filledAt).order("created_at", { ascending: false }).limit(1);
     const spot = await plugFillStation(body, filledAt, (prior?.[0] as PlugLastSpot | undefined) || null, nearbyFuelPlaces);
     // What the person picked is a note on their own log. Only a station Roam is sure of makes a price count.
-    const pickedId = typeof body.stationId === "string" && body.stationId ? body.stationId.slice(0, 80) : null;
+    const pickedId = typeof body.stationId === "string" && body.stationId ? await livePlaceId(sb, body.stationId.slice(0, 80)) : null;
     const { data: picked, error: pickedError } = pickedId
       ? await sb.schema("places").from("public_place").select("id,name").eq("id", pickedId).or("place_type.eq.gas_station,facility_types.cs.{fuel_pump}").maybeSingle()
       : { data: null, error: null };
@@ -823,7 +824,7 @@ app.post("/places/:id/facility", async (c) => {
     const { data: known } = await sb.schema("places").from("facility_type").select("slug").eq("slug", facility).maybeSingle();
     if (!known) return c.json({ error: `Unknown facility ${facility}` }, 400);
     const { error } = await sb.schema("places").from("place_change_proposal").insert({
-      place_id: placeId,
+      place_id: await livePlaceId(sb, placeId),
       kind: action,
       payload: { facility_type: facility, label: body.label || null },
       distinct_users: 1,

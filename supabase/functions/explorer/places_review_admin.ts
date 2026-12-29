@@ -215,9 +215,7 @@ export function registerPlacesReview(app: Hono, deps: ReviewDeps) {
         if (!into || into === placeId) return c.json({ error: "Choose the place it is the same as" }, 400);
         // On the pin first: joining hands the kept stand what it doesn't have.
         await keepWhatWasSent(sb, placeId, payload, deps.sharePhoto);
-        const moved = await db.from("place_evidence").update({ place_id: into }).eq("place_id", placeId);
-        if (moved.error) throw moved.error;
-        // A real merge: other names, facilities, price reports and checks move too.
+        // A real merge: what people sent, other names, facilities, price reports and checks move together, or not at all.
         const { error } = await db.rpc("merge_place", { p_keep: into, p_drop: placeId, p_reason: kind === "learnt" ? "Found by the apps, same as a place already here" : "Plug pin matched to a place already on the map", p_actor: who.id });
         if (error) throw error;
       }
