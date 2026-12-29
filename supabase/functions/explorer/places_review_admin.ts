@@ -9,7 +9,7 @@
 import type { Hono } from "npm:hono@4.3.11";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import type { FuelCan } from "./fuel_guard.ts";
-import { readLinks, showNew } from "./place_admin.ts";
+import { readLinks } from "./place_admin.ts";
 
 type Rec = Record<string, unknown>;
 export type ReviewDeps = {
@@ -189,7 +189,6 @@ export function registerPlacesReview(app: Hono, deps: ReviewDeps) {
           if (!Array.isArray(links?.new) || (links.new as Rec[])[0]?.place_type !== own.own_type) return c.json({ error: "Say which one is here" }, 400);
           const saved = await db.rpc("save_links", { p_id: placeId, p_links: links, p_actor: who.id, p_reason: "Sent in from Roam Plug" });
           if (saved.error) throw saved.error;
-          await showNew(sb, placeId, links, who.id);
         } else if (action === "approve" && kind === "facility_add") {
           const { data: has, error } = await db.from("place_facility").select("id").eq("place_id", placeId).eq("facility_type", slug).limit(1);
           if (error) throw error;
@@ -243,7 +242,6 @@ export function registerPlacesReview(app: Hono, deps: ReviewDeps) {
           await undo();
           return c.json({ error: `Not ready to verify. Missing: ${missing.join(", ")}`, missing }, 400);
         }
-        await showNew(sb, placeId, links, who.id);
       } else if (action === "reject") {
         // Never touch a place that is already live: only the suggestion is turned down.
         if (before.status === "pending" || before.status === "learnt") {

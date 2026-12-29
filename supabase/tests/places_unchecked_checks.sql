@@ -114,6 +114,67 @@ select pg_temp.is(pg_temp.live('uc-ok'), false, 'and reports never bring that ba
 select places.hide_place('uc-ok', false, 'uc-staff');
 select pg_temp.is(pg_temp.live('uc-ok'), true, 'staff can show it again');
 
+-- Staff answer the reports in one step.
+create function pg_temp.answer(p_place text, p_said text, p_only text default null, p_until timestamptz default null) returns int language sql as $$ select jsonb_array_length(places.decide_place_reports(p_place, p_said, p_only, p_until, 'We looked', 'uc-staff')) $$;
+create function pg_temp.refused(p_sql text, p_words text) returns void language plpgsql as $$
+begin begin execute p_sql; exception when sqlstate 'PT409' then perform pg_temp.is(sqlerrm, p_words, 'the refusal'); return; end; raise exception 'was allowed: %', p_words; end $$;
+create function pg_temp.said(p_place text, p_what text) returns text language sql as $$ select string_agg(distinct status, ',') from explorer.place_report where place_id = p_place and what = p_what $$;
+select pg_temp.say('uc-b', 1); select pg_temp.say('uc-b', 2); select pg_temp.say('uc-b', 3, 'hours');
+select pg_temp.is(pg_temp.answer('uc-b', 'not_used', 'not_here'), 2, 'it is there: the two who said it wasn''t are told');
+select pg_temp.is(pg_temp.said('uc-b', 'hours') || pg_temp.live('uc-b')::text, 'pendingtrue', 'and the wrong hours still wait, with the place back on');
+select pg_temp.is(pg_temp.answer('uc-b', 'not_used'), 1, 'Sent in answers the rest');
+select pg_temp.refused($q$select pg_temp.answer('uc-b', 'gone')$q$, 'Someone already decided this one');
+select pg_temp.is((select status from places.place where id = 'uc-b') || pg_temp.live('uc-b')::text, 'verifiedtrue', 'a stale "It''s gone" closes nothing');
+select pg_temp.say('uc-a', 3, 'closed');
+select pg_temp.is(pg_temp.answer('uc-a', 'gone'), 1, 'it is gone');
+select pg_temp.is((select status from places.place where id = 'uc-a') || pg_temp.live('uc-a')::text || pg_temp.said('uc-a', 'closed'), 'closedfalseused', 'closed, off Roam Plug, and answered');
+
+-- A transport centre with stands in it isn't closed.
+insert into places.place (id, place_type, name, lat, lng, status, pin_state, country) values ('uc-centre', 'transport_centre', 'UC Centre', 18.0051, -76.9571, 'verified', 'confirmed', 'JM');
+select places.refresh_public_place('uc-centre');
+insert into places.centre (place_id, key, town) select 'uc-centre', gen_random_uuid(), pcode from geo.boundaries where admin_level = 3 limit 1;
+insert into places.stand_centre (stand_id, centre_id) values ('uc-stand', 'uc-centre');
+select pg_temp.say('uc-centre', 3, 'closed');
+select pg_temp.refused($q$select pg_temp.answer('uc-centre', 'gone')$q$, 'There are taxi stands here. Move them first');
+select pg_temp.is((select status from places.place where id = 'uc-centre') || pg_temp.said('uc-centre', 'closed'), 'verifiedpending', 'nothing was answered either');
+delete from places.stand_centre where centre_id = 'uc-centre';
+select pg_temp.is(pg_temp.answer('uc-centre', 'gone'), 1, 'an empty one is');
+
+-- A live place turned into a gas station has to be checked.
+insert into places.place (id, place_type, name, lat, lng, status, pin_state, country) values ('uc-turn', 'mechanic_garage', 'UC Turn', 18.0071, -76.9571, 'verified', 'unchecked', 'JM'), ('uc-turn2', 'mechanic_garage', 'UC Turn Two', 18.0091, -76.9571, 'pending', 'unchecked', 'JM');
+select pg_temp.refused($q$select places.save_register_update('uc-turn', '{"place_type": "gas_station"}', null, 'uc-staff', 'test')$q$, 'A gas station needs a checked pin. Mark it as checked first');
+select places.save_register_update('uc-turn2', '{"place_type": "gas_station"}', null, 'uc-staff', 'test');
+select places.save_register_update('uc-turn', '{"place_type": "gas_station", "pin_state": "confirmed"}', null, 'uc-staff', 'test');
+select pg_temp.is((select string_agg(place_type, ',') from places.place where id like 'uc-turn%'), 'gas_station,gas_station', 'a checked one, or one that isn''t live yet, can');
+
+-- An ATM added at a place goes live with it.
+insert into places.brand (slug, name, place_types) values ('uc-bank', 'UC Bank', '{atm}');
+create function pg_temp.atm(p_host text, p_id uuid) returns void language sql as $$ select places.save_links(p_host, jsonb_build_object('new', jsonb_build_array(jsonb_build_object('id', p_id, 'place_type', 'atm', 'brand_id', (select id from places.brand where slug = 'uc-bank')))), 'uc-staff', 'test') $$;
+select pg_temp.atm('uc-later', '00000000-0000-4000-9000-00000000c001');
+insert into places.place (id, place_type, name, lat, lng, status, pin_state, country) values ('uc-own', 'restaurant', 'UC Own', 17.9971, -76.9572, 'pending', 'unchecked', 'JM');
+select places.save_link('uc-own', 'uc-later', 'uc-staff');
+select pg_temp.is(pg_temp.live('00000000-0000-4000-9000-00000000c001'), false, 'saved for later: both wait');
+select places.save_register_update('uc-later', '{"status": "verified"}', null, 'uc-staff', 'test'); select places.refresh_public_place('uc-later');
+select pg_temp.is(pg_temp.live('00000000-0000-4000-9000-00000000c001'), true, 'shown: the ATM too');
+select pg_temp.is(pg_temp.live('uc-own'), false, 'one saved for later by itself still waits');
+select pg_temp.is(pg_temp.pin('00000000-0000-4000-9000-00000000c001'), 'unchecked', 'and nobody has checked it');
+select pg_temp.atm('uc-b', '00000000-0000-4000-9000-00000000c002');
+select pg_temp.is(pg_temp.live('00000000-0000-4000-9000-00000000c002'), true, 'added at a live place: live at once');
+select pg_temp.atm('uc-b', '00000000-0000-4000-9000-00000000c003');
+select pg_temp.is(pg_temp.live('00000000-0000-4000-9000-00000000c003'), false, 'a copy waits');
+
+-- A hidden bus stop is still the same stop.
+insert into places.place (id, place_type, name, lat, lng, status, pin_state, country) values ('uc-bus', 'bus_stop', 'UC Bus Stop', 18.0111, -76.9571, 'verified', 'confirmed', 'JM');
+select places.refresh_public_place('uc-bus');
+insert into places.bus_source (id, country, name, currency, path) values ('ucbus', 'JM', 'UC Buses', 'JMD', '/x');
+insert into places.bus_stop (id, source, key, name, lat, lng, place_id, own) values ('00000000-0000-4000-9000-00000000c0b1', 'ucbus', 'a', 'UC Bus Stop', 18.0111, -76.9571, 'uc-bus', true);
+insert into places.bus_route (id, source, number, name, kind) values ('00000000-0000-4000-9000-00000000c0b2', 'ucbus', 'UC1', 'UC1', 'city');
+insert into places.bus_route_stop (route_id, n, stop_id) values ('00000000-0000-4000-9000-00000000c0b2', 1, '00000000-0000-4000-9000-00000000c0b1');
+select places.hide_place('uc-bus', true, 'uc-staff');
+select pg_temp.is(pg_temp.live('uc-bus') || '/' || (select checked from places.bus_look('ucbus')), 'false/true', 'hidden, and not asked for again');
+update places.place set status = 'closed' where id = 'uc-bus';
+select pg_temp.is((select checked from places.bus_look('ucbus')), false, 'a closed one is');
+
 -- Only the server may call these.
-select pg_temp.is(has_function_privilege('authenticated', 'places.capture_place(text,text,double precision,double precision,numeric,boolean,text)', 'execute') or has_function_privilege('anon', 'places.hide_place(text,boolean,text)', 'execute') or has_function_privilege('authenticated', 'places.hide_place(text,boolean,text)', 'execute'), false, 'nobody else can');
+select pg_temp.is(has_function_privilege('authenticated', 'places.capture_place(text,text,double precision,double precision,numeric,boolean,text)', 'execute') or has_function_privilege('anon', 'places.hide_place(text,boolean,text)', 'execute') or has_function_privilege('authenticated', 'places.hide_place(text,boolean,text)', 'execute') or has_function_privilege('authenticated', 'places.decide_place_reports(text,text,text,timestamptz,text,text)', 'execute') or has_function_privilege('authenticated', 'places.show_added(text,text)', 'execute'), false, 'nobody else can');
 rollback;

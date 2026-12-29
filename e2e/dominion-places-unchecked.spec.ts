@@ -89,3 +89,22 @@ test("9. Moving a checked pin makes it unchecked, unless they say they checked i
     await form.getByRole("button", { name: "Save", exact: true }).click(); await told(page, "Saved"); expect(at("TCU Echo")).toBe(`verified/${seen ? "confirmed" : "unchecked"}/1`);
   }
 });
+test("10. It's there answers only those who said it isn't: wrong hours still wait @writes", async ({ page }) => {
+  put("f", "restaurant", "TCU Foxtrot"); gone("f"); sql("insert into explorer.place_report (id, user_id, place_id, what) select gen_random_uuid(), user_id, 'tcu-f', 'hours' from explorer.profile order by user_id limit 1");
+  const box = await sheet(page, "f", "TCU Foxtrot"); await box.getByRole("button", { name: "It's there" }).click(); await told(page, "on Roam Plug again"); expect(at("TCU Foxtrot")).toBe("verified/unchecked/1");
+  expect(sql("select string_agg(distinct what || ':' || status, ',' order by what || ':' || status) from explorer.place_report where place_id = 'tcu-f'")).toBe("hours:pending,not_here:not_used");
+});
+test("11. Turned into a gas station: only once its pin is checked @writes", async ({ page }) => {
+  put("g", "mechanic_garage", "TCU Garage"); const type = async () => {
+    await sheet(page, "g", "TCU Garage"); await more(page, "TCU Garage", "Edit"); const form = pop(page, "Edit place"), kinds = form.getByRole("group", { name: "Type" }), gas = kinds.getByRole("button", { name: "Gas station", exact: true });
+    if (!(await gas.count())) await kinds.getByRole("button", { name: "More types" }).click(); await gas.click(); await form.getByLabel(/Reason/).fill("It sells gas"); await form.getByRole("button", { name: "Save", exact: true }).click(); return form;
+  };
+  const form = await type(); await expect(form.getByRole("alert")).toHaveText("A gas station needs a checked pin. Mark it as checked first"); await healthy(page, ".pm-popwrap:last-of-type .pm-pop");
+  expect(sql("select place_type from places.place where id = 'tcu-g'")).toBe("mechanic_garage");
+  sql("update places.place set pin_state = 'confirmed' where id = 'tcu-g'"); await type(); await told(page, "Saved"); expect(sql("select place_type || '/' || status from places.place where id = 'tcu-g'")).toBe("gas_station/verified");
+});
+test("12. A place saved for later with an ATM: shown together @writes", async ({ page }) => {
+  put("h", "restaurant", "TCU Hotel Grill", { status: "pending" });
+  sql("select places.save_links('tcu-h', jsonb_build_object('new', jsonb_build_array(jsonb_build_object('id', gen_random_uuid(), 'place_type', 'atm', 'name', 'TCU Machine', 'brand_id', (select id from places.brand where slug = 'ncb')))), null, 'test')"); expect(at("TCU Machine")).toBe("pending/unchecked/0");
+  await sheet(page, "h", "TCU Hotel Grill"); await pop(page, "TCU Hotel Grill").getByRole("button", { name: "Show on Roam Plug" }).click(); await told(page, "It's on Roam Plug"); expect(at("TCU Hotel Grill")).toBe("verified/unchecked/1"); expect(at("TCU Machine")).toBe("verified/unchecked/1");
+});

@@ -741,16 +741,6 @@ export async function verifyPlace(sb: SupabaseClient, id: string, actor: string 
   return [];
 }
 
-/** What was added at a live place goes live with it: an ATM at a market. One that isn't ready (no bank) waits, as it would on its own. */
-export async function showNew(sb: SupabaseClient, hostId: string, links: Record<string, unknown> | null, actor: string | null) {
-  const added = (links?.new || []) as Array<{ id: string }>;
-  if (!added.length) return;
-  const { data: host, error } = await places(sb).from("place").select("status").eq("id", hostId).maybeSingle();
-  if (error) throw error;
-  if (host?.status !== "verified") return;
-  for (const { id } of added) await verifyPlace(sb, id, actor, "Shown on Roam Plug");
-}
-
 async function applyRegisterUpdate(
   sb: SupabaseClient,
   id: string,
@@ -825,7 +815,6 @@ async function savePlace(sb: SupabaseClient, ownerId: string | null, id: string 
       const missing = await verifyPlace(sb, id, ownerId, reason || "Verified");
       if (missing.length) return { id, ok: false, missing };
     }
-    await showNew(sb, id, links, ownerId);
     return { id, ok: true };
   }
   const placeType = String(body.placeType || body.place_type || "").trim();
@@ -872,7 +861,6 @@ async function savePlace(sb: SupabaseClient, ownerId: string | null, id: string 
   if (body.verify === true) {
     const missing = await verifyPlace(sb, placeId, ownerId, reason || "Verified");
     if (missing.length) return { id: placeId, ok: false, missing };
-    await showNew(sb, placeId, readLinks(body.links), ownerId);
   }
   return { id: placeId, ok: true };
 }

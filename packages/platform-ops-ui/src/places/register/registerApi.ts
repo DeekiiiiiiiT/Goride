@@ -144,7 +144,7 @@ export function hidePlace(apiBase: string, getToken: () => Promise<string | null
 }
 /** Answers the people who said it isn't there: it is, or it's gone for good. */
 export function answerNotHere(apiBase: string, getToken: () => Promise<string | null>, id: string, gone: boolean) {
-  return placesSend(apiBase, getToken, `/admin/place-reports/${encodeURIComponent(id)}`, { method: "POST", body: JSON.stringify({ until: new Date().toISOString(), ...(gone ? { gone: true } : { used: false, reason: "We checked, it's there" }) }) });
+  return placesSend(apiBase, getToken, `/admin/place-reports/${encodeURIComponent(id)}`, { method: "POST", body: JSON.stringify(gone ? { gone: true } : { used: false, only: "not_here", reason: "We checked, it's there" }) });
 }
 
 export async function exportPlaces(apiBase: string, getToken: () => Promise<string | null>, filters: Record<string, string>) {
