@@ -7,6 +7,7 @@ import {
   type CarCatalogue,
   type CarPart,
   codeAndName,
+  joinDates,
   linkIsMakers,
   looksLikeMainPage,
   nameKey,
@@ -252,4 +253,43 @@ Deno.test("staff read, only the owner writes: support and analyst are refused on
     assertEquals((await h(ctx("platform_analyst"))).status, 404, p);
     assert([401, 403].includes((await h(ctx("fleet_owner"))).status), p);
   }
+});
+
+Deno.test("this car's own grade never gets an 'another version' note: the old number is listed as not kept", () => {
+  const rows = [
+    row("04491-B1032", "04491 - PAD KIT", { lineNo: 1, group: "not_saved", reason: "Roam already has a different number here (04465-B1320)" }),
+    row("04491-B1190", "04491 - PAD KIT", { lineNo: 2, group: "already" }),
+  ];
+  const at = (grade: string, pages: CarCatalogue["pages"]) =>
+    buildSection(car({
+      pages,
+      parts: ["04465-B1320", "04491-B1190"].map((n) => part(n, { componentId: "pads", position: "front" })),
+      reads: [read("chassis/4705", grade, rows)],
+    }), "4705")!;
+  const own = at("M900A-AGBGE", [page("y", true), page("a", false)]);
+  assertEquals(own.parts.flatMap((p) => p.numbers.flatMap((n) => n.others as unknown[])), []);
+  assertEquals(own.notKept.map((n) => n.number), ["04491-B1032"]);
+  const other = at("M900A-AGBVE", [page("y", true)]);
+  assertEquals(other.parts.flatMap((p) => p.numbers.flatMap((n) => n.others as unknown[])), [{ grade: "AGBVE", number: "04491-B1032" }]);
+});
+
+Deno.test("a part proven by the maker's page is not waiting for a check, even before the owner approves it", () => {
+  const at = (over: Partial<CarPart>) =>
+    buildSection(car({ parts: [part("A1", { decision: "pending", evidenceUrl: `${AMA}/chassis/4803`, ...over })] }), "4803")!.parts[0].numbers[0].checking;
+  assertEquals([at({}), at({ proven: true }), at({ proven: true, matchStatus: "needs_checking" })], [true, false, true]);
+});
+
+Deno.test("a number's dates: rows that touch are one stretch, a gap shows both", () => {
+  assertEquals(joinDates(["11.2016 – 01.2019", "01.2019 – 09.2020"]), "11.2016 – 09.2020");
+  assertEquals(joinDates(["03.2019 – 09.2020", "11.2016 – 02.2019"]), "11.2016 – 09.2020");
+  assertEquals(joinDates(["11.2016 – 09.2020", "11.2016 – 11.2018"]), "11.2016 – 09.2020");
+  assertEquals(joinDates(["12.2018 – 09.2020", "11.2016 – 10.2017"]), "11.2016 – 10.2017, 12.2018 – 09.2020");
+  assertEquals(joinDates(["11.2016 - 08.2020", "09.2020 – now"]), "11.2016 – now");
+  assertEquals(joinDates([null, "", "2016 on", "2016 on"]), "2016 on");
+  assertEquals(joinDates([]), null);
+  const c = car({
+    parts: [part("P1", { evidenceUrl: `${AMA}/chassis/4803` })],
+    reads: [read("chassis/4803", "g", [row("P1", "04491 - PAD", { dates: "11.2016 – 01.2019" }), row("P1", "04491 - PAD", { dates: "01.2019 – 09.2020" })])],
+  });
+  assertEquals(buildSection(c, "4803")!.parts[0].numbers[0].dates, "11.2016 – 09.2020");
 });

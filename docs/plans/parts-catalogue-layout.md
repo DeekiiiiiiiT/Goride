@@ -8,8 +8,9 @@
 - **29 Dec 2026, later:** the owner drew all 20 screens; checked against the plan, checklist in §14. Building in order: database, server, screens, tests.
 - **29 Dec 2026, evening:** BUILT and tested on the test copy, code review done and its fixes in. Everything is on the branch only: nothing pushed, nothing on live changed.
 - **29 Dec 2026, night:** the owner said "put it live" and approved the database change. Database first, then server and screens as two pull requests (#269 is the server). Found while checking live: the parts function left out by-size parts (oil, battery, wipers); fixed, with a SQL check for it.
-- **Next:** the owner adds the Amayama page, then the YoshiParts page, on the live Roomy.
-- **Not proven yet:** a real AI read of a section page (the test copy has no AI keys). Check it with the first section page after going live.
+- **29 Dec 2026, LIVE** (#269, #270). The owner added both main pages and the first section page (4705) on the live Roomy: all 19 rows read right, so the AI read is proven.
+- **After that, two label fixes:** a car maker's number whose every listing on the car passed the page checks (`part_listing.trust` confirmed with a `trust_route`) shows Confirmed on the section and part pages. The part itself is not approved (`catalog_decision` still decides All parts, Fleet kits, Roam Plug swaps and Partners). The "another version uses" note is not shown for the car's own grade. A number listed on several rows shows its whole stretch of dates (rows that touch are joined; a real gap shows both).
+- **How to use the two sites:** Amayama for section pages (numbers and the big drawing), YoshiParts for the drawings on the cards.
 
 ## 1. Goal
 **Open a car in Dominion and find or add any part by its catalogue section and drawing, the way Amayama and YoshiParts are laid out.**

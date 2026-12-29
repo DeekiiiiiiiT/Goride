@@ -18,6 +18,7 @@ import {
 } from "./catalog_api.ts";
 import { FEATURE_FLAGS, setFeatureFlag } from "./feature_flags.ts";
 import { findParts } from "./parts_finder.ts";
+import { labelProven } from "./proven_listings.ts";
 import { readFindPartsCoverage, readPartGroups, readPartTerm, readPartsBrowse, readSymptoms } from "./parts_catalog_read.ts";
 import { enrichCatalogMasterPart, enrichCatalogMasterSearch } from "./catalog_master_enrich.ts";
 import {
@@ -521,7 +522,7 @@ export function registerCatalogRoutes(route: RouteApp, supabase: SupabaseClient)
         side: c.req.query("side"),
         orgId: null,
       });
-      return staffJson(c, body);
+      return staffJson(c, await labelProven(supabase, body));
     } catch (error) {
       return fail(c, error);
     }

@@ -381,3 +381,40 @@ test("22. dark: sections and a section", async ({ page }, info) => {
   await expect(page.getByTestId("fp-section-parts")).toBeVisible();
   await expectGoodLook(page, info, "dark-section");
 });
+
+test("23. a part from the maker's page says Confirmed, and this car's old number is no other version", async ({ page }) => {
+  const pads = "oem_part_number = 'TC-04465-B1010'";
+  const listing = `vehicle_catalog_id = '${ROOMY}' and interchange_group_id = (select interchange_group_id from public.part_master where ${pads})`;
+  const pageRow = { number: "TC-04491-B1032", groupLine: "04491 - PAD KIT, DISC BRAKE, FRONT", lineNo: 9, group: "not_saved", place: "front", reason: "Roam already has a different number here (TC-43512-B1070)" };
+  // The pads again, for the years after: one stretch of dates on the screen.
+  const later = { number: "TC-04465-B1010", groupLine: "04465 - PAD KIT, DISC BRAKE, FRONT", lineNo: 10, group: "already", place: "front", dates: "10.2020 – 12.2020" };
+  const line = () => page.getByTestId("fp-section-part").filter({ hasText: "TC-04465-B1010" });
+  // Other brands of it keep their own label.
+  const own = () => line().getByRole("listitem").filter({ hasText: "TC-04465-B1010" });
+  try {
+    sql(`update public.part_master set catalog_decision = 'pending' where ${pads}`);
+    await open(page, `&area=sec:${sectionId("4705")}`);
+    await expect(own()).toContainText("Needs checking");
+
+    sql(`update public.part_listing set trust_route = 'owner_browser' where ${listing}`);
+    // The disc is taken off the page, so its number is only named by the row that was not saved.
+    sql(`update public.research_saved_page set result = jsonb_build_object('rows', (select jsonb_agg(r) from jsonb_array_elements(result->'rows') r where r->>'number' <> 'TC-43512-B1070') || '${JSON.stringify([pageRow, later])}'::jsonb) where file_name = 'e2e-brakes.mhtml'`);
+    await open(page, `&area=sec:${sectionId("4705")}`);
+    await expect(own()).toContainText("Confirmed");
+    await expect(own()).not.toContainText("Needs checking");
+    await expect(own()).toContainText("11.2016 – 12.2020");
+    await expect(page.getByTestId("fp-section-parts")).not.toContainText(" uses ");
+    await page.getByTestId("fp-not-kept").getByRole("button").first().click();
+    await expect(page.getByTestId("fp-not-kept")).toContainText("TC-04491-B1032");
+
+    // The part's own page says the same, and the part is still not approved for the other apps.
+    await line().getByRole("button", { name: /^Open / }).click();
+    const row = page.getByTestId("fp-number-row").filter({ hasText: "TC-04465-B1010" }).first();
+    await expect(row).toContainText("Confirmed", { timeout: 20_000 });
+    expect(sql(`select catalog_decision from public.part_master where ${pads}`)).toContain("pending");
+  } finally {
+    sql(`update public.part_master set catalog_decision = 'confirmed' where ${pads}`);
+    sql(`update public.part_listing set trust_route = null where ${listing}`);
+    readBrakesPage();
+  }
+});
