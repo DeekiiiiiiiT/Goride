@@ -10,7 +10,7 @@ import { getOrgId } from "./org_scope.ts";
 import * as kv from "./kv_store.tsx";
 import { getServiceClient } from "./service_client.ts";
 import { postFuelFinalizedEventsFromReport, reverseFuelFinancialEventsForWeek } from "./fuel_financial_reset.ts";
-import { finalizeJobTakesFreshNumbers } from "./fuel_finalize_retry.ts";
+import { finalizeJobTakesFreshNumbers, snapshotsNoLongerInWeek } from "./fuel_finalize_retry.ts";
 import {
   reverseEnterpriseFuelSyncForSnapshot,
   settleEnterpriseFuelFromSnapshot,
@@ -797,10 +797,12 @@ async function processJobRow(job: Record<string, unknown>) {
   } else {
     claim = claim.eq("state", "queued");
   }
-  const { data: claimed } = await claim.select("id").maybeSingle();
+  const { data: claimed } = await claim.select("*").maybeSingle();
   if (!claimed) {
     return { ok: true, skipped: "claimed_elsewhere" };
   }
+  // Work from the row as claimed: a retry may have replaced its numbers since the caller read it.
+  job = claimed as Record<string, unknown>;
 
   const period = await loadPeriod(orgId, periodId);
   if (!period) {
@@ -1031,6 +1033,38 @@ async function processJobRow(job: Record<string, unknown>) {
     }
 
     const money = aggregateFinalizedForWeek(snapshots.length ? snapshots : []);
+    // An earlier try may have charged a driver who has since left this week: take that back first.
+    const undoSnapshots = Array.isArray(cursor.undoSnapshots) ? (cursor.undoSnapshots as any[]) : [];
+    for (const snap of undoSnapshots) {
+      const did = String(snap?.driverId || "");
+      try {
+        await reverseEnterpriseFuelSyncForSnapshot(snap);
+        const reversed = await reverseFuelFinancialEventsForWeek(
+          did,
+          ymd(period.week_start),
+          "finalize_driver_left_week",
+        );
+        if (reversed.errors.length > 0) throw new Error(reversed.errors.join("; "));
+        await reinstateSnapshotFuelOffsets(snap, orgId);
+        await kv.del(finalizedReportKey(ymd(period.week_start), did));
+      } catch (e: any) {
+        console.error("[fuel_period] undo of earlier try failed", did, e);
+        const undoFailures = [{ driverId: did, error: e?.message || String(e), phase: "undo_earlier_try" }];
+        await insertAudit(orgId, periodId, "finalize_undo_failed", { failures: undoFailures }, actor);
+        await sb
+          .from("fuel_period_job")
+          .update({ state: "failed", failures: undoFailures, updated_at: now })
+          .eq("id", job.id);
+        return { ok: false, error: "undo_earlier_try_failed", failures: undoFailures };
+      }
+    }
+    if (undoSnapshots.length > 0) {
+      await rebuildExpensesForFuelWeek(
+        ymd(period.week_start),
+        undoSnapshots.map((s: any) => String(s?.driverId || "")),
+      );
+    }
+
     // Commit wallet + ledger only after every driver staged successfully.
     // C-8: track commits; on failure reverse already-committed drivers in this run.
     const moneyCommittedDriverIds: string[] = Array.isArray(cursor.moneyCommittedDriverIds)
@@ -1995,7 +2029,10 @@ export function registerFuelPeriodRoutes(app: Hono) {
               .from("fuel_period_job")
               .update({
                 state: "queued",
-                cursor: freshCursor,
+                cursor: {
+                  ...freshCursor,
+                  undoSnapshots: snapshotsNoLongerInWeek(existing.cursor, snapshots),
+                },
                 failures: [],
                 progress_done: 0,
                 progress_total: snapshots.length,
