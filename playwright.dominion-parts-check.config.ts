@@ -3,7 +3,7 @@ import { testcopyUrl } from "./e2e/testcopySlot";
 
 /**
  * Dominion Parts database checks on the local TEST COPY (fake data). No AI, no cost: run it as often as you like.
- * Nothing is saved: every scenario opens screens and pop-ups and closes them again.
+ * Nothing is saved, except by parts-sections: it sets up the fake Roomy's sections and puts the car back at the end.
  *
  *   pnpm testcopy                          (once, starts the test copy; Dominion on 5180)
  *   pnpm check:parts                       scenarios, phone + desktop  → "N passed / M failed"
@@ -14,7 +14,7 @@ const baseURL = process.env.DOMINION_URL || testcopyUrl("dominion");
 
 export default defineConfig({
   testDir: "./e2e",
-  testMatch: /dominion-(parts-scenarios|shop-requests|swaps|partner-shops)\.spec\.ts/,
+  testMatch: /dominion-(parts-scenarios|parts-sections|shop-requests|swaps|partner-shops)\.spec\.ts/,
   outputDir: "test-results/parts-check",
   globalSetup: "./e2e/dominionTestcopySignIn.ts",
   fullyParallel: false,
@@ -32,6 +32,7 @@ export default defineConfig({
   },
   projects: [
     { name: "phone", use: { viewport: { width: 393, height: 852 }, deviceScaleFactor: 2 } },
+    { name: "tablet", testMatch: /dominion-parts-sections\.spec\.ts/, use: { viewport: { width: 820, height: 1180 } } },
     { name: "desktop", use: { viewport: { width: 1440, height: 900 } } },
   ],
 });

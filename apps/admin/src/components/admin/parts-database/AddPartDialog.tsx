@@ -115,6 +115,7 @@ export function AddPartDialog({
         client.invalidateQueries({ queryKey: ["find-parts"] }),
         client.invalidateQueries({ queryKey: ["fp-part"] }),
         client.invalidateQueries({ queryKey: ["fp-car"] }),
+        client.invalidateQueries({ queryKey: ["car-catalogue"] }),
         client.invalidateQueries({ queryKey: ["catalog-master"] }),
         client.invalidateQueries({ queryKey: ["master-part"] }),
         client.invalidateQueries({ queryKey: ["variant-checklist"] }),

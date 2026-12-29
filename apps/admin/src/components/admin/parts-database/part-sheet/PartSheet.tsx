@@ -61,6 +61,7 @@ export function PartSheet({
   onAddCar,
   onSeeGroup,
   onChanged,
+  onChangeSection,
 }: {
   partId: string;
   owner: boolean;
@@ -73,6 +74,8 @@ export function PartSheet({
   onAddCar: () => void;
   onSeeGroup: (part: MasterPartDetail) => void;
   onChanged?: () => void;
+  /** Owner, on a car set up by catalogue section: put this number in another section. */
+  onChangeSection?: () => void;
 }) {
   const { session } = useAuth();
   const token = session?.access_token ?? "";
@@ -141,6 +144,7 @@ export function PartSheet({
       footer={owner && part ? (
         <>
           <Btn icon="edit" onClick={() => onEdit(part)} data-testid="part-sheet-edit">Edit</Btn>
+          {onChangeSection ? <Btn icon="drive_file_move" onClick={onChangeSection} data-testid="part-sheet-section">Change section</Btn> : null}
           {part.status === "verified" ? (
             <span className="md:ml-auto"><Chip tone="ok" icon="verified">Confirmed</Chip></span>
           ) : (

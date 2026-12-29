@@ -60,6 +60,10 @@ type Props = {
   onCheckPart: (jobId: string, partType: string) => void;
   /** Owner login: may press Add part type / Not a part we track (docs/part-type-learning-audit.md S1). */
   owner?: boolean;
+  /** Read this file straight away ("Add a catalogue page" already has it). */
+  startFile?: File | null;
+  /** "4803 Front spring & shock absorber" for a page's link, when the car has that section. */
+  sectionName?: (url: string) => string | null;
 };
 
 type Stop = { code: SavedPageStopCode; detail: string };
@@ -122,6 +126,7 @@ const STOP_CARD: Record<SavedPageStopCode, { icon: string; tone: "red" | "amber"
   no_build_dates: { icon: "event_busy", tone: "slate", title: "This car has no build dates yet", button: "done" },
   too_many_pages: { icon: "hourglass_empty", tone: "amber", title: "That's enough pages for today", button: "done" },
   ai_failed: { icon: "cloud_off", tone: "red", title: "The page couldn't be read", button: "again" },
+  main_page: { icon: "grid_view", tone: "slate", title: "This is a catalogue's main page", button: "again" },
   words_unread: { icon: "cloud_off", tone: "red", title: "The page couldn't be read", button: "again" },
 };
 
@@ -148,7 +153,7 @@ const TONE_CIRCLE = {
   green: "bg-[var(--pdb-ok-bg)] text-[var(--pdb-ok)]",
 } as const;
 
-export function SavedPageOverlay({ token, carId, carLabel, jobId, savedPageId, onClose, onChanged, onCheckPart, owner = false }: Props) {
+export function SavedPageOverlay({ token, carId, carLabel, jobId, savedPageId, onClose, onChanged, onCheckPart, owner = false, startFile = null, sectionName }: Props) {
   const [view, setView] = useState<View>(savedPageId ? { kind: "loading" } : { kind: "pick" });
   const [file, setFile] = useState<File | null>(null);
   const [url, setUrl] = useState("");
@@ -291,6 +296,20 @@ export function SavedPageOverlay({ token, carId, carLabel, jobId, savedPageId, o
     if (inputRef.current) inputRef.current.value = "";
     setView({ kind: "pick" });
   };
+
+  // The file came with the overlay: read it as soon as its link is known; without a link, the owner pastes it first.
+  const started = useRef(false);
+  useEffect(() => {
+    if (!startFile || started.current) return;
+    started.current = true;
+    void pickFile(startFile);
+  }, [startFile, pickFile]);
+  const autoRead = useRef(Boolean(startFile));
+  useEffect(() => {
+    if (!autoRead.current || !file || !urlFound) return;
+    autoRead.current = false;
+    void read(false);
+  }, [file, urlFound]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const linkOk = /^https:\/\/\S+$/i.test(url.trim());
 
@@ -509,7 +528,14 @@ export function SavedPageOverlay({ token, carId, carLabel, jobId, savedPageId, o
   } else if (view.kind === "result") {
     const resultPage = view.page;
     const hasPictures = picturesAiOn && (resultPage.result?.rows ?? []).some((r) => r.picture);
+    const into = resultPage.source_url ? sectionName?.(resultPage.source_url) : null;
     body = (
+      <>
+      {into ? (
+        <p className="flex items-center gap-2 rounded-[16px] bg-[var(--pdb-tint)] px-4 py-3 text-[14px] font-semibold text-[var(--pdb-accent)]" data-testid="saved-page-section">
+          <DIcon name="check_circle" className="text-[20px]" /> Added to {into}
+        </p>
+      ) : null}
       <Result
         page={resultPage}
         aiOn={picturesAiOn}
@@ -522,6 +548,7 @@ export function SavedPageOverlay({ token, carId, carLabel, jobId, savedPageId, o
         onReview={() => setReviewing(true)}
         onAnswer={(lineNo, answer) => answerRow(resultPage.id, lineNo, answer)}
       />
+      </>
     );
     footer = (
       <>

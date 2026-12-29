@@ -115,7 +115,7 @@ test.describe("Find parts", () => {
     await expect(brakes).toContainText(/\d+ parts?/);
     const iconTexts = await page.getByTestId("fp-area-card").locator(".material-symbols-outlined").allInnerTexts();
     for (const t of iconTexts) expect(["brakes", "oil", "droplet", "wind", "tires", "gears", "belt", "suspension", "filter"], `icon name printed as text: ${t}`).not.toContain(t.trim());
-    if (isPhone(page)) await expect(page.getByTestId("fp-add-part-car-phone")).toBeVisible();
+    if (isPhone(page)) await expect(page.getByTestId("fp-car-main-phone")).toBeVisible();
     else await expect(page.getByTestId("fp-chapters")).toBeVisible();
     await expectGoodLook(page, info, "car-page-chapters");
   });
@@ -131,7 +131,7 @@ test.describe("Find parts", () => {
     await page.getByTestId("fp-area-card").filter({ hasText: "Brakes" }).click();
     await expect(page.getByTestId("fp-area")).toBeVisible();
     await expect(page.getByTestId("fp-part-tile").filter({ hasText: /pads/i })).toBeVisible();
-    if (isPhone(page)) await expect(page.getByTestId("fp-car-line")).toBeVisible();
+    if (isPhone(page)) await expect(page.getByTestId("fp-phone-bar")).toBeVisible();
     await expectGoodLook(page, info, "car-page-area");
     await page.getByTestId("fp-part-tile").filter({ hasText: /pads/i }).click();
     await expect(page.getByTestId("fp-part-page")).toBeVisible();

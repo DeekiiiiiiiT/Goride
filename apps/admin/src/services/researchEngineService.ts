@@ -562,7 +562,9 @@ export type SavedPageStopCode =
   | "too_many_pages"
   | "ai_failed"
   /** Answers teach Roam: the maker's words couldn't be read, so nothing was decided. */
-  | "words_unread";
+  | "words_unread"
+  /** A catalogue's main page: added from the car's page, not here. */
+  | "main_page";
 export type SavedPage = {
   id: string;
   vehicle_catalog_id: string;
