@@ -17,6 +17,7 @@ import {
   withTripVehicle,
 } from '../../utils/tripFactory';
 import { useOffline } from '../providers/OfflineProvider';
+import { discardTripRecorder } from '../../services/tripRecorder';
 
 const TIMER_STORAGE_KEY = 'current_trip_session';
 
@@ -79,6 +80,9 @@ export function FleetStartTripLauncher() {
     if (hasActiveTimerSession()) {
       setActiveSession(true);
       setSheetOpen(true);
+    } else {
+      // No trip is running: nothing may still be recording (a wiped page, a trip ended while the app closed).
+      void discardTripRecorder();
     }
     const pending = readPendingFareTrip();
     if (pending) {
@@ -126,6 +130,9 @@ export function FleetStartTripLauncher() {
     stops?: TripFareInitialData['stops'];
     totalWaitTime?: number;
     distance?: number;
+    distanceEstimated?: boolean;
+    distanceInfo?: TripFareInitialData['distanceInfo'];
+    roadGaps?: TripFareInitialData['roadGaps'];
     isOffline?: boolean;
     tripId: string;
     startedAt: string;
@@ -144,6 +151,9 @@ export function FleetStartTripLauncher() {
       stops: data.stops,
       totalWaitTime: data.totalWaitTime,
       distance: data.distance,
+      distanceEstimated: data.distanceEstimated,
+      distanceInfo: data.distanceInfo,
+      roadGaps: data.roadGaps,
       isOffline: data.isOffline,
       resolutionMethod: (data as { resolutionMethod?: TripFareInitialData['resolutionMethod'] })
         .resolutionMethod,
@@ -195,6 +205,8 @@ export function FleetStartTripLauncher() {
         ),
         id: tripId,
         capturedAt: startedAt,
+        // Missing stretches: their road distance is asked just before the first send (OfflineProvider).
+        ...(tripInitialData?.roadGaps?.length ? { roadGaps: tripInitialData.roadGaps } : {}),
       };
       await addToQueue(
         { type: 'SUBMIT_MANUAL_TRIP', payload: { trip: trip as unknown as Record<string, unknown> } },

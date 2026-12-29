@@ -3,12 +3,19 @@ import { Car, Flag, MapPin, Play, Plus, Timer, X, XCircle } from 'lucide-react';
 import { InfoTip } from '../cockpit/InfoTip';
 import { Screen } from '../frame/Screen';
 import { TripSession, RoutePoint, TripStatus, TripStop } from '../../types/tripSession';
-import { getCurrentPosition, reverseGeocode, createStop, calculatePathDistance } from '../../utils/locationService';
+import { getCurrentPosition, reverseGeocode, createStop } from '../../utils/locationService';
+import { readDriverGeolocationFix, promptDriverLocationAccess } from '../../utils/nativeLocationAccess';
+import { distanceInfoOf, measureRoute, thinRoute, BLIND_SECONDS, type RouteGap, type TripDistanceInfo } from '../../utils/tripRoute';
+import { hasTripRecorder } from '../../services/tripRecorder';
+import { acceptTripRecordingDisclosure, hasAcceptedTripRecordingDisclosure } from '../../utils/driverLocationDisclosure';
 import { useTripTracker } from '../../hooks/useTripTracker';
 import { LeafletMap } from '../maps/LeafletMap';
 import { toast } from 'sonner';
 import { useOffline } from '../providers/OfflineProvider';
 import { CancelTripDialog } from './CancelTripDialog';
+import { TripRecordingDisclosure } from './TripRecordingDisclosure';
+import { TripRecordingChip } from './TripRecordingChip';
+
 interface TripTimerProps {
   onComplete: (data: {
     startTime: string; // HH:mm
@@ -22,7 +29,13 @@ interface TripTimerProps {
     route?: RoutePoint[];
     stops?: TripStop[]; // Phase 2: Multi-Stop Support
     totalWaitTime?: number; // Phase 2: Wait Time Tracking
-    distance?: number; // Phase 3: Snapped Distance (KM)
+    /** Km driven; left out when the phone never knew where it was. */
+    distance?: number;
+    /** Part of the route is missing, so the distance is an estimate. */
+    distanceEstimated: boolean;
+    distanceInfo: TripDistanceInfo;
+    /** The missing stretches, for the road distance before the first send. */
+    roadGaps?: RouteGap[];
     isOffline?: boolean;
     /** P1.3: fixed at Start. */
     tripId: string;
@@ -41,15 +54,22 @@ const STORAGE_KEY = 'current_trip_session';
 /** Survives Complete until Save succeeds — prevents losing the trip if fare sheet is closed. */
 export const PENDING_FARE_STORAGE_KEY = 'pending_fare_trip';
 
-/** Downsample GPS route so Complete / save does not block the main thread. */
-function sampleRoute(points: RoutePoint[], maxPoints = 80): RoutePoint[] {
-  if (points.length <= maxPoints) return points;
-  const step = Math.ceil(points.length / maxPoints);
-  const sampled: RoutePoint[] = [];
-  for (let i = 0; i < points.length; i += step) sampled.push(points[i]);
-  const last = points[points.length - 1];
-  if (sampled[sampled.length - 1] !== last) sampled.push(last);
-  return sampled;
+/** Points saved with the trip: an hour's drive keeps one about every 20 seconds. */
+const SAVED_ROUTE_POINTS = 200;
+/** Points kept with the running session (a browser has no recorder file to read back). */
+const SESSION_ROUTE_POINTS = 300;
+/** A recorded point this new is where the trip ended; no need to wait for another. */
+const FRESH_END_MS = 20_000;
+const END_MAX_ACCURACY_M = 200;
+
+/** Where the car is now, or null when the phone can't say within 10 seconds. */
+async function locationNow(): Promise<{ lat: number; lon: number } | null> {
+  const fix = await Promise.race([
+    readDriverGeolocationFix({ enableHighAccuracy: true, timeout: 8_000, maximumAge: 5_000 }),
+    new Promise<null>((resolve) => setTimeout(() => resolve(null), 10_000)),
+  ]).catch(() => null);
+  if (!fix || fix.lat == null || fix.lng == null || (fix.accuracy ?? 0) > END_MAX_ACCURACY_M) return null;
+  return { lat: fix.lat, lon: fix.lng };
 }
 
 const formatElapsedTime = (totalSeconds: number) => {
@@ -84,6 +104,9 @@ export function TripTimer({ onComplete, vehicleId: vehicleAtHand = null, carLabe
   const [isStopping, setIsStopping] = useState(false);
   const [isArriving, setIsArriving] = useState(false);
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
+  const [disclosureOpen, setDisclosureOpen] = useState(false);
+  /** What Agree on the recording notice goes on with; null = start the trip. */
+  const afterNoticeRef = useRef<(() => void) | null>(null);
   const [startTime, setStartTime] = useState<number | null>(null);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [waitSeconds, setWaitSeconds] = useState(0);
@@ -94,14 +117,7 @@ export function TripTimer({ onComplete, vehicleId: vehicleAtHand = null, carLabe
   const isActive = tripStatus !== 'IDLE';
 
   // Tracking Hook
-  const {
-    startTracking,
-    stopTracking,
-    resetRoute,
-    route,
-    setRoute,
-    currentLocation,
-  } = useTripTracker();
+  const { route, state: trackingState, currentLocation, start: startTracking, readAll, finish: finishTracking } = useTripTracker();
 
   // Defer restore so login paint and taps are not blocked by large route JSON.parse
   useEffect(() => {
@@ -138,10 +154,14 @@ export function TripTimer({ onComplete, vehicleId: vehicleAtHand = null, carLabe
           setStartLocation(session.startLocation);
           setStartCoords(session.startCoords);
           
-          if (session.route && session.route.length > 0) {
-            setRoute(session.route);
-            // Resume tracking if session was active
-            startTracking();
+          // Always carry on recording, also when no point was saved yet.
+          const resume = () => void startTracking({ tripId: tripIdRef.current!, startedAt: session.startTime! }, session.route ?? []);
+          if (hasTripRecorder() && !hasAcceptedTripRecordingDisclosure()) {
+            // Started on an app version from before the recorder: the notice comes first here too.
+            afterNoticeRef.current = resume;
+            setDisclosureOpen(true);
+          } else {
+            resume();
           }
           
           // Calculate elapsed time immediately so we don't start at 0
@@ -166,8 +186,8 @@ export function TripTimer({ onComplete, vehicleId: vehicleAtHand = null, carLabe
   useEffect(() => {
     if (!isActive || !startTime || cancelDialogOpen) return;
 
-    const routeForStorage =
-      route.length > 300 ? route.slice(-300) : route;
+    // Thinned, never cut: cutting lost the start of a long trip.
+    const routeForStorage = thinRoute(route, SESSION_ROUTE_POINTS);
 
     const session: TripSession = {
       isActive,
@@ -275,13 +295,17 @@ export function TripTimer({ onComplete, vehicleId: vehicleAtHand = null, carLabe
   };
 
   const startTrip = async () => {
+    if (hasTripRecorder() && !hasAcceptedTripRecordingDisclosure()) {
+      setDisclosureOpen(true);
+      return;
+    }
     setIsStarting(true);
     const now = Date.now();
     tripIdRef.current = crypto.randomUUID();
     tripVehicleRef.current = vehicleAtHand ?? null;
 
-    // Default session state
-    let session: TripSession = {
+    const tripId = tripIdRef.current;
+    const session: TripSession = {
       isActive: true,
       status: 'DRIVING',
       startTime: now,
@@ -294,56 +318,39 @@ export function TripTimer({ onComplete, vehicleId: vehicleAtHand = null, carLabe
       currentStop: null
     };
 
-    // Try to get location
-    try {
-      const position = await getCurrentPosition();
-      session.startCoords = { lat: position.latitude, lon: position.longitude };
-      
-      // Try geocode but don't block if it fails
-      try {
-          const address = await reverseGeocode(position.latitude, position.longitude);
-          session.startLocation = address;
-          toast.success("Location detected: " + address.split(',')[0]);
-      } catch (e) {
-          console.warn("Initial geocode failed, using coords", e);
-          // No signal: the driver sees a plain name; the GPS point is kept for later.
-          session.startLocation = 'Start point (GPS)';
-      }
-      
-      setStartCoords(session.startCoords);
-      setStartLocation(session.startLocation);
-    } catch (error) {
-      console.error("GPS Error:", error);
-      toast.warning("Could not detect location. Starting trip with manual entry fallback.");
-    }
-
-    // Start timer logic
+    // The trip and its recording begin with the tap: the driver may lock the phone or open Maps right after.
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
     setStartTime(now);
+    setStartLocation(null);
+    setStartCoords(null);
     setTripStatus('DRIVING');
     setElapsedSeconds(0);
     setWaitSeconds(0);
     setStops([]);
     setCurrentStop(null);
-    
-    // Start tracking
-    startTracking();
-    
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+
     setIsStarting(false);
     toast.success("Trip started");
-  };
 
-  const cancelTrip = () => {
-    stopTracking();
-    setCancelDialogOpen(true);
-  };
-
-  const dismissCancelDialog = useCallback(() => {
-    setCancelDialogOpen(false);
-    if (tripStatus !== 'IDLE' && startTime) {
-      startTracking();
+    await startTracking({ tripId, startedAt: now });
+    const place = await locationNow();
+    // The trip may be over already.
+    if (tripIdRef.current !== tripId) return;
+    if (!place) {
+      toast.warning("Can't find your location yet.");
+      return;
     }
-  }, [tripStatus, startTime, startTracking]);
+    // Found late (GPS off at the start): that is not where the trip began.
+    if (Date.now() - now > 90_000) return;
+    setStartCoords(place);
+    // No signal: the driver sees a plain name; the GPS point is kept for later.
+    const address = await reverseGeocode(place.lat, place.lon).catch(() => 'Start point (GPS)');
+    if (tripIdRef.current === tripId) setStartLocation(address);
+  };
+
+  // Recording goes on behind the question: "Keep trip" must not leave a hole.
+  const cancelTrip = () => setCancelDialogOpen(true);
+  const dismissCancelDialog = useCallback(() => setCancelDialogOpen(false), []);
 
   const confirmCancelTrip = useCallback(() => {
     if (intervalRef.current) {
@@ -351,9 +358,10 @@ export function TripTimer({ onComplete, vehicleId: vehicleAtHand = null, carLabe
       intervalRef.current = null;
     }
     setCancelDialogOpen(false);
-    stopTracking();
     localStorage.removeItem(STORAGE_KEY);
-    resetRoute();
+    tripIdRef.current = null;
+    afterNoticeRef.current = null;
+    void finishTracking();
     setTripStatus('IDLE');
     setStartTime(null);
     setElapsedSeconds(0);
@@ -367,7 +375,7 @@ export function TripTimer({ onComplete, vehicleId: vehicleAtHand = null, carLabe
     toast.info('Trip cancelled');
     // Back to Home: the Start Trip sheet left open is one tap from a new trip by mistake.
     onClose?.();
-  }, [stopTracking, resetRoute, onClose]);
+  }, [finishTracking, onClose]);
 
   const stopTrip = async () => {
     if (!startTime || isStopping) return;
@@ -387,7 +395,16 @@ export function TripTimer({ onComplete, vehicleId: vehicleAtHand = null, carLabe
       }
 
       const endTimeMs = Date.now();
-      const durationMinutes = Math.max(1, Math.ceil(elapsedSeconds / 60));
+      const durationMinutes = Math.max(1, Math.ceil((endTimeMs - startTime) / 60_000));
+
+      // The whole route, with what the phone recorded while the app was away, and where the car is now.
+      const tripId = tripIdRef.current;
+      const points = await readAll();
+      const lastPoint = points[points.length - 1];
+      const end = lastPoint && endTimeMs - lastPoint.timestamp < FRESH_END_MS ? lastPoint : await locationNow();
+      // Signed out or cancelled while the phone was looking: the trip must not come back.
+      if (tripIdRef.current !== tripId) return;
+      const measured = measureRoute({ points, startedAt: startTime, endedAt: endTimeMs, start: startCoords, end });
 
       const startObj = new Date(startTime);
       const endObj = new Date(endTimeMs);
@@ -402,29 +419,22 @@ export function TripTimer({ onComplete, vehicleId: vehicleAtHand = null, carLabe
 
       const finalStartCoords =
         startCoords ??
-        (route[0] ? { lat: route[0].lat, lon: route[0].lon } : undefined);
+        (points[0] ? { lat: points[0].lat, lon: points[0].lon } : undefined);
       const finalStartLocation =
         startLocation ??
         (finalStartCoords
           ? `Lat: ${finalStartCoords.lat.toFixed(5)}, Lon: ${finalStartCoords.lon.toFixed(5)}`
           : undefined);
 
-      let endCoordsObj: { lat: number; lon: number } | undefined = currentLocation
-        ? { lat: currentLocation.lat, lon: currentLocation.lon }
-        : undefined;
-      if (!endCoordsObj && route.length > 0) {
-        const lastPoint = route[route.length - 1];
-        endCoordsObj = { lat: lastPoint.lat, lon: lastPoint.lon };
-      }
+      // An old point is not where the trip ended: then the end stays unknown.
+      const endAt = end ?? (lastPoint && endTimeMs - lastPoint.timestamp < BLIND_SECONDS * 1000 ? lastPoint : null);
+      const endCoordsObj = endAt ? { lat: endAt.lat, lon: endAt.lon } : undefined;
 
       const endLocationStr = endCoordsObj
         ? `Lat: ${endCoordsObj.lat.toFixed(5)}, Lon: ${endCoordsObj.lon.toFixed(5)}`
         : undefined;
 
-      const routeSample = sampleRoute(route, 150);
-      const processedDistanceKm =
-        routeSample.length >= 2 ? calculatePathDistance(routeSample) : undefined;
-      const routeForSave = sampleRoute(route, 80);
+      const routeForSave = thinRoute(points, SAVED_ROUTE_POINTS);
 
       const geocodeParts: string[] = [];
       if (!startLocation && finalStartCoords) geocodeParts.push('Pickup: pending geocode');
@@ -445,7 +455,10 @@ export function TripTimer({ onComplete, vehicleId: vehicleAtHand = null, carLabe
         route: routeForSave,
         stops: finalStops,
         totalWaitTime: finalStops.reduce((acc, stop) => acc + stop.durationSeconds, 0),
-        distance: processedDistanceKm,
+        distance: measured.distanceKm ?? undefined,
+        distanceEstimated: measured.estimated,
+        distanceInfo: distanceInfoOf(measured),
+        roadGaps: measured.gaps.length > 0 ? measured.gaps : undefined,
         isOffline: !isOnline,
         resolutionMethod: 'pending' as const,
         resolutionTimestamp: undefined,
@@ -472,6 +485,9 @@ export function TripTimer({ onComplete, vehicleId: vehicleAtHand = null, carLabe
             stops: tripData.stops,
             totalWaitTime: tripData.totalWaitTime,
             distance: tripData.distance,
+            distanceEstimated: tripData.distanceEstimated,
+            distanceInfo: tripData.distanceInfo,
+            roadGaps: tripData.roadGaps,
             isOffline: tripData.isOffline,
             resolutionMethod: tripData.resolutionMethod,
             geocodeError: tripData.geocodeError,
@@ -485,8 +501,8 @@ export function TripTimer({ onComplete, vehicleId: vehicleAtHand = null, carLabe
       }
 
       localStorage.removeItem(STORAGE_KEY);
-      stopTracking();
-      resetRoute();
+      tripIdRef.current = null;
+      void finishTracking();
       setTripStatus('IDLE');
       setStartTime(null);
       setElapsedSeconds(0);
@@ -512,9 +528,12 @@ export function TripTimer({ onComplete, vehicleId: vehicleAtHand = null, carLabe
   // (useEffect sits above the early return so hook order never changes.)
   const startSheetRef = useRef<HTMLElement>(null);
   const showStartSheet = !isActive;
+  // Once, on opening: not on every Home refresh, that took the focus back from the recording notice.
+  useEffect(() => {
+    if (showStartSheet) startSheetRef.current?.focus();
+  }, [showStartSheet]);
   useEffect(() => {
     if (!showStartSheet) return;
-    startSheetRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       // defaultPrevented: the (i) tooltip already used this Escape to close itself.
       if (e.key === 'Escape' && !e.defaultPrevented && !isStarting) onClose?.();
@@ -522,6 +541,20 @@ export function TripTimer({ onComplete, vehicleId: vehicleAtHand = null, carLabe
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [showStartSheet, isStarting, onClose]);
+
+  const recordingNotice = (
+    <TripRecordingDisclosure
+      open={disclosureOpen}
+      onAccept={() => {
+        acceptTripRecordingDisclosure();
+        setDisclosureOpen(false);
+        const next = afterNoticeRef.current ?? (() => void startTrip());
+        afterNoticeRef.current = null;
+        next();
+      }}
+      onDecline={() => setDisclosureOpen(false)}
+    />
+  );
 
   if (!isActive) {
     // Stitch start_trip_manual_trip_sheet: a bottom sheet over Home.
@@ -584,6 +617,7 @@ export function TripTimer({ onComplete, vehicleId: vehicleAtHand = null, carLabe
             {isStarting ? 'Starting…' : 'Start trip'}
           </button>
         </section>
+        {recordingNotice}
       </div>
     );
   }
@@ -602,6 +636,7 @@ export function TripTimer({ onComplete, vehicleId: vehicleAtHand = null, carLabe
 
   return (
     <div className="ck-canvas flex h-full min-h-0 flex-col">
+      {recordingNotice}
       <Screen
         standalone
         layer={120}
@@ -620,7 +655,7 @@ export function TripTimer({ onComplete, vehicleId: vehicleAtHand = null, carLabe
                 <button
                   type="button"
                   onClick={cancelTrip}
-                  disabled={cancelDialogOpen}
+                  disabled={isStopping || cancelDialogOpen}
                   className="ck-btn gap-2 border bg-transparent font-semibold text-[var(--ck-danger)]"
                   style={{ borderColor: 'color-mix(in srgb, var(--ck-danger) 45%, transparent)' }}
                 >
@@ -676,14 +711,17 @@ export function TripTimer({ onComplete, vehicleId: vehicleAtHand = null, carLabe
           </div>
         </div>
 
-        <div role="img" aria-label="Live route map" className="ck-glass h-36 shrink-0 overflow-hidden rounded-2xl">
-          <LeafletMap
-            route={route}
-            currentLocation={currentLocation ?? null}
-            startMarker={startCoords}
-            height="100%"
-            routeColor="#85f8c4"
-          />
+        <div className="relative isolate shrink-0">
+          <div role="img" aria-label="Live route map" className="ck-glass h-36 overflow-hidden rounded-2xl">
+            <LeafletMap
+              route={route}
+              currentLocation={currentLocation}
+              startMarker={startCoords}
+              height="100%"
+              routeColor="#85f8c4"
+            />
+          </div>
+          <TripRecordingChip state={trackingState} onTurnOn={() => void promptDriverLocationAccess()} />
         </div>
 
         {lastStop ? (

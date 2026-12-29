@@ -16,7 +16,7 @@ import {
   initials,
   isCancelled,
   isCourier,
-  kmLabel,
+  tripKmLabel,
   minutesLabel,
   personName,
   platformName,
@@ -148,7 +148,7 @@ export function TripSidePanel({
   money.push({ label: `Cash ${first} collected`, value: cash(trip.cashCollected ?? 0), accent: true });
 
   const tripRows: Array<{ label: string; value: React.ReactNode }> = [
-    { label: 'Km', value: trip.distance != null ? kmLabel(trip.distance).replace(' km', '') : dash },
+    { label: 'Km', value: trip.distance != null || trip.distanceEstimated ? tripKmLabel(trip).replace(' km', '') : dash },
     { label: 'Time', value: minutesLabel(trip.duration) },
     { label: 'Pickup', value: trip.pickupLocation && trip.pickupLocation !== 'Manual Entry' ? trip.pickupLocation : dash },
     ...((trip.intermediateStops || []) as Array<{ address?: string }>)

@@ -210,10 +210,24 @@ export function TripDetailsDialog({ trip, open, onOpenChange }: TripDetailsDialo
               </div>
               
               <div className="flex items-center gap-6 pt-2 text-sm text-slate-600 dark:text-slate-400">
+                {trip.distanceEstimated && !trip.distance ? (
+                  <div className="flex items-center gap-2 text-amber-600 dark:text-amber-500">
+                    <Car className="h-4 w-4" />
+                    <span>Distance not recorded</span>
+                  </div>
+                ) : null}
                 {trip.distance && (
                   <div className="flex items-center gap-2">
                     <Car className="h-4 w-4 text-slate-400" />
                     <span>{trip.distance.toFixed(1)} km</span>
+                    {trip.distanceEstimated ? (
+                      <span
+                        className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-500/15 dark:text-amber-400"
+                        title="The phone did not record the whole route, so part of the km is worked out from the road."
+                      >
+                        Estimated
+                      </span>
+                    ) : null}
                   </div>
                 )}
                 {trip.duration && (

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Car, CheckCircle2, Clock, X } from 'lucide-react';
+import { Car, CheckCircle2, Clock, Route, X } from 'lucide-react';
 import { toast } from 'sonner';
 import type { ManualTripInput } from '../../utils/tripFactory';
 import { CLOSED_WEEK_TRIP_MESSAGE, isClosedWeekSaveError } from '../../utils/closedWeekTrip';
 import type { RoutePoint, TripStop } from '../../types/tripSession';
+import type { RouteGap, TripDistanceInfo } from '../../utils/tripRoute';
 
 const LIVE_TRIP_PLATFORM = 'Roam' as const;
 const LIVE_TRIP_PAYMENT = 'Cash' as const;
@@ -19,6 +20,9 @@ export type TripFareInitialData = {
   pickupCoords?: { lat: number; lon: number };
   dropoffCoords?: { lat: number; lon: number };
   distance?: number;
+  distanceEstimated?: boolean;
+  distanceInfo?: TripDistanceInfo;
+  roadGaps?: RouteGap[];
   route?: RoutePoint[];
   stops?: TripStop[];
   totalWaitTime?: number;
@@ -94,6 +98,8 @@ export function TripFareDialog({
       pickupCoords: initialData.pickupCoords,
       dropoffCoords: initialData.dropoffCoords,
       distance: initialData.distance,
+      distanceEstimated: initialData.distanceEstimated,
+      distanceInfo: initialData.distanceInfo,
       route: initialData.route,
       stops: initialData.stops,
       totalWaitTime: initialData.totalWaitTime,
@@ -187,6 +193,13 @@ export function TripFareDialog({
             <li className="flex min-h-12 items-center justify-between px-4 text-[15px] ck-text">
               Ended {clock(initialData.endTime)}
               <CheckCircle2 className="h-5 w-5 ck-accent" aria-hidden />
+            </li>
+          ) : null}
+          {initialData?.distance != null ? (
+            <li className="flex min-h-12 items-center justify-between px-4 text-[15px] ck-text">
+              {initialData.distanceEstimated ? 'About ' : ''}
+              {initialData.distance.toFixed(1)} km
+              <Route className="h-5 w-5 ck-accent" aria-hidden />
             </li>
           ) : null}
           {carLabel ? (

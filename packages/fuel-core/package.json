@@ -9,6 +9,7 @@
     ".": "./src/index.ts",
     "./resolvePricePerLiter": "./src/resolvePricePerLiter.ts",
     "./fuelCycleEngine": "./src/fuelCycleEngine.ts",
+    "./roadFactor": "./src/roadFactor.ts",
     "./fuelCalculationService": "./src/fuelCalculationService.ts",
     "./fuelBrainFlags": "./src/fuelBrainFlags.ts",
     "./constants": "./src/constants.ts",

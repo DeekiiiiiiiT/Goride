@@ -6,6 +6,7 @@
  */
 import { lockOwnerIfWork, wipeOwnerForSignOut, type WipeResult } from './driverOfflineDb';
 import { setOfflineOwner } from './offlineOwner';
+import { discardTripRecorder } from '../tripRecorder';
 
 /** Per-person keys outside the phone store (read copies, drafts, trip, preferences). */
 export const SIGN_OUT_LOCAL_KEYS: readonly string[] = [
@@ -24,6 +25,7 @@ export const SIGN_OUT_LOCAL_KEYS: readonly string[] = [
   'roam-driver-theme',
   'roam-driver-navigation-provider',
   'roam:driver:bg-location-disclosure:v1',
+  'roam:driver:trip-recording-disclosure:v1',
   'roam_evidence_retention_notice_dismissed',
   'roam-driver-last-reset-email',
 ];
@@ -79,6 +81,8 @@ export async function signOutWipe(owner: string): Promise<WipeResult | null> {
       /* ignore */
     }
   });
+  // The running trip's route on the phone goes with the trip.
+  await discardTripRecorder();
   setOfflineOwner(null);
   return result;
 }
@@ -94,6 +98,7 @@ export async function switchDriverOnPhone(previousOwner: string): Promise<void> 
   } catch (e) {
     console.error('Could not lock the first driver’s saved work', e);
   }
+  await discardTripRecorder();
   try {
     wipeLocalKeysForSignOut();
   } catch {

@@ -14,6 +14,9 @@ export interface Trip {
   amount: number;
   status: 'Completed' | 'Cancelled' | 'Processing';
   distance?: number;
+  /** Live trip with a hole in its route: the distance is an estimate. */
+  distanceEstimated?: boolean;
+  distanceInfo?: import('../utils/tripRoute').TripDistanceInfo;
   duration?: number; // minutes
   pickupLocation?: string;
   dropoffLocation?: string;

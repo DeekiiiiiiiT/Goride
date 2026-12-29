@@ -158,6 +158,12 @@ export function kmLabel(km: number | undefined | null): string {
   return `${v.toLocaleString('en-US', { maximumFractionDigits: 1 })} km`;
 }
 
+/** A trip's own km: an estimate says so, and a trip the phone could not follow is not 0 km. */
+export function tripKmLabel(trip: Pick<Trip, 'distance' | 'distanceEstimated'>): string {
+  if (!trip.distanceEstimated) return kmLabel(trip.distance);
+  return trip.distance ? `About ${kmLabel(trip.distance)}` : 'Not recorded';
+}
+
 /** Search box → driver ids whose name contains every typed word. */
 export function driverIdsForSearch(text: string, drivers: Array<{ id: string; name: string }>): string[] | null {
   const words = text.trim().toLowerCase().split(/\s+/).filter(Boolean);
