@@ -7,7 +7,8 @@
 - **29 Dec 2026:** the owner said "go" to the plan steps. Plan written, review round 1 done (20 findings, all closed, §15), Stitch prompts written. No app code changed, nothing on live changed.
 - **29 Dec 2026, later:** the owner drew all 20 screens; checked against the plan, checklist in §14. Building in order: database, server, screens, tests.
 - **29 Dec 2026, evening:** BUILT and tested on the test copy, code review done and its fixes in. Everything is on the branch only: nothing pushed, nothing on live changed.
-- **Next:** the owner tries it on the test copy. On their word, go live in this order: bring in the latest main, the database file (`20261229183659_parts_catalogue_sections.sql`, plus its logbook line in the pasted SQL only), the server (`platform-catalog`), then Dominion. Then the owner adds the Amayama page, then the YoshiParts page, on the live Roomy.
+- **29 Dec 2026, night:** the owner said "put it live" and approved the database change. Database first, then server and screens as two pull requests (#269 is the server). Found while checking live: the parts function left out by-size parts (oil, battery, wipers); fixed, with a SQL check for it.
+- **Next:** the owner adds the Amayama page, then the YoshiParts page, on the live Roomy.
 - **Not proven yet:** a real AI read of a section page (the test copy has no AI keys). Check it with the first section page after going live.
 
 ## 1. Goal
