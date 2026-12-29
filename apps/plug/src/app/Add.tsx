@@ -120,8 +120,8 @@ export function SentScreen() {
     <div className="rp-screen" data-plug-screen="sent" data-filled="1">
       <main className="rp-body plain" style={{ alignItems: 'center', justifyContent: 'center', gap: 16, textAlign: 'center' }}>
         <div className="rp-stop" aria-hidden="true"><div><Tile look={look} size="s64" /><span className="ok"><Icon name="check" /></span></div></div>
-        <h1 style={{ fontSize: 34 }}>Thank you</h1><p style={{ color: 'var(--app-muted)' }}>We'll check it and tell you when it's live</p>
-        <div className="rp-card" style={{ width: '100%', display: 'flex', gap: 12, alignItems: 'center', textAlign: 'left' }}><Tile look={look} /><span style={{ minWidth: 0 }}><span className="rp-name">{sent.name}</span><span className="rp-chip wait" style={{ marginTop: 6 }}><Icon name="schedule" />Being checked</span></span></div>
+        <h1 style={{ fontSize: 34 }}>Thank you</h1><p style={{ color: 'var(--app-muted)' }}>We'll tell you when it's live</p>
+        <div className="rp-card" style={{ width: '100%', display: 'flex', gap: 12, alignItems: 'center', textAlign: 'left' }}><Tile look={look} /><span style={{ minWidth: 0 }}><span className="rp-name">{sent.name}</span><span className="rp-chip wait" style={{ marginTop: 6 }}><Icon name="schedule" />Sent</span></span></div>
       </main>
       <footer className="rp-foot col" style={{ background: 'none', border: 0 }}><Btn kind="second" onClick={() => navigate('/add', { replace: true })}>Add another</Btn><Btn onClick={() => navigate('/nearby', { replace: true })}>Done</Btn></footer>
     </div>

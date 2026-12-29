@@ -117,7 +117,7 @@ test('Add a place blocks verify until it has a type, a name and a free pin', asy
   await page.getByRole('button', { name: 'Add a place' }).first().click();
   const dialog = page.getByRole('dialog', { name: 'Add a place' });
   const types = dialog.getByRole('group', { name: 'Type' });
-  const verify = dialog.getByRole('button', { name: 'Save and verify' });
+  const verify = dialog.getByRole('button', { name: 'Save and show' });
 
   await types.getByRole('button', { name: 'More types' }).click();
   for (const row of TYPES) {

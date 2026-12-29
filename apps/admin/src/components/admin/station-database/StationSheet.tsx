@@ -296,8 +296,8 @@ export function StationSheet({
                     plusCode={plusCode}
                     address={address}
                     nearby={nearby}
-                    onMove={(la, ln) => change({ lat: la, lng: ln, plusCode: encodePlusCode(la, ln, 11) })}
-                    onPlusCode={(code, la, ln, addr) => change({ plusCode: code, lat: la, lng: ln, ...(addr !== undefined ? { address: addr } : {}) })}
+                    onMove={(la, ln) => change({ lat: la, lng: ln, plusCode: encodePlusCode(la, ln, 11), pinState })}
+                    onPlusCode={(code, la, ln, addr) => change({ plusCode: code, lat: la, lng: ln, pinState, ...(addr !== undefined ? { address: addr } : {}) })}
                     onAddress={(a) => change({ address: a })}
                     onGeofence={(m) => change({ geofenceM: m })}
                     onPin={(s) => change({ pinState: s })}

@@ -19,7 +19,7 @@ export async function shareFile(name: string, text: string) {
   } catch (err) { if (!/cancel/i.test(String((err as Error)?.message))) toast("Couldn't save it. Try again"); }
 }
 /** A link to a page, which also works for someone without the app. */
-export const shareLink = (title: string, path: string) => sendOut({ title, url: `${Capacitor.isNativePlatform() ? 'https://roamplug.app' : window.location.origin}/#${path}` }, 'Link copied');
-export const share = (name: string, id: string) => shareLink(name, `/places/${encodeURIComponent(id)}`);
+export const shareLink = (title: string, path: string, text?: string) => sendOut({ title, ...(text ? { text } : {}), url: `${Capacitor.isNativePlatform() ? 'https://roamplug.app' : window.location.origin}/#${path}` }, 'Link copied');
+export const share = (name: string, id: string, plusCode?: string | null) => shareLink(name, `/places/${encodeURIComponent(id)}`, plusCode ? `${name}, ${plusCode}` : undefined);
 export const spotUrl = (at: { lat: number; lng: number }) => `https://www.google.com/maps/search/?api=1&query=${at.lat.toFixed(5)},${at.lng.toFixed(5)}`;
 export const shareSpot = (at: { lat: number; lng: number }, near: string | null) => sendOut({ title: 'Where I am', text: near ? `I'm near ${near}.` : "I'm here.", url: spotUrl(at) }, 'Copied. Paste it in a message');

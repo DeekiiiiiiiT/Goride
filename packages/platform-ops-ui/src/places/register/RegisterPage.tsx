@@ -23,9 +23,9 @@ const EMPTY: Record<string, string> = { q: "", group: "", category: "", type: ""
 const NONE = { status: "", pin: "", issue: "" };
 const CARDS: { key: string; label: string; icon: string; colour?: string; filter: Record<string, string> }[] = [
   { key: "total", label: "All", icon: WORK_ICON.places, filter: NONE },
-  { key: "verified", label: "Verified", icon: WORK_ICON.verified, colour: "#d5e8d4", filter: { ...NONE, status: "verified" } },
+  { key: "verified", label: "On Roam Plug", icon: WORK_ICON.verified, colour: "#d5e8d4", filter: { ...NONE, status: "verified" } },
   { key: "pending", label: "Waiting", icon: WORK_ICON.waiting, colour: "#fff2cc", filter: { ...NONE, status: "pending" } },
-  { key: "pinsChecked", label: "Pins checked", icon: WORK_ICON.pinChecked, colour: "#f8cecc", filter: { ...NONE, pin: "checked" } },
+  { key: "unchecked", label: "Unchecked", icon: WORK_ICON.pinChecked, colour: "#f8cecc", filter: { ...NONE, pin: "unchecked" } },
   { key: "needAttention", label: "Need attention", icon: WORK_ICON.attention, colour: "#fff2cc", filter: { ...NONE, issue: "attention" } },
 ];
 const HEADS: [string, string][] = [["name", "Place"], ["parish_name", "Where"], ["status", "Status"], ["", "To fix"], ["facility_count", "Facilities"], ["updated_at", "Updated"]];
@@ -111,7 +111,7 @@ export function RegisterPage({ apiBase, getToken, canWrite, onNavigate }: { apiB
   const add = (start?: AddStart) => { setAdding(start); setPanel("add"); };
   const said = notice ? <div className={`pm-float${notice.bad ? "" : " pm-float-ok"}`} role="status"><span>{notice.text}</span><button type="button" className="pm-iconbtn" aria-label="Close message" onClick={() => setNotice(null)}><X size={18} /></button></div> : null;
   const forms = <>
-      {panel === "add" ? <AddPlace desk={desk} taxonomy={taxonomy} start={adding} onClose={() => setPanel(null)} onOpen={(id) => { setPanel(null); open(id); }} onCreated={(id, left, verified) => { setPanel(null); setMissing(left.length ? { id, list: left } : null); changed(left.length || !verified ? "Saved, waiting to be verified" : "Saved and verified"); open(id); }} /> : null}
+      {panel === "add" ? <AddPlace desk={desk} taxonomy={taxonomy} start={adding} onClose={() => setPanel(null)} onOpen={(id) => { setPanel(null); open(id); }} onCreated={(id, left, said) => { setPanel(null); setMissing(left.length ? { id, list: left } : null); changed(left.length ? "Saved for later" : said); open(id); }} /> : null}
       {place ? <PlaceSheet key={place} desk={desk} id={place} taxonomy={taxonomy} canWrite={canWrite} startMissing={missing?.id === place ? missing.list : undefined} onClose={close} onOpen={open} onChanged={changed} onNavigate={onNavigate} /> : null}
   </>;
   if (view === "visit") return <><ToVisit desk={desk} taxonomy={taxonomy} canWrite={canWrite} onBack={() => go({ ...EMPTY }, true)} onAdd={add} />{forms}{said ? <div className="pm">{said}</div> : null}</>;
@@ -177,7 +177,7 @@ export function RegisterPage({ apiBase, getToken, canWrite, onNavigate }: { apiB
                 {picking ? <span className="pm-round-tick" data-on={on || undefined} aria-hidden="true">{on ? <Check size={16} strokeWidth={3} /> : null}</span> : null}
                 <PlaceIcon name={iconFor("place_type", row.place_type)} colour={typeTint(row.place_type)} />
                 <span className="pm-itemtext"><strong>{showName(row.name)}</strong><small>{areaLine(row)}</small></span>
-                {fix.length ? <span className="pm-chip pm-chip-fix">{fix.length > 1 ? `${fix.length} to fix` : fix[0]}</span> : <StatusChip status={row.status} />}
+                {fix.length ? <span className="pm-chip pm-chip-fix">{fix.length > 1 ? `${fix.length} to fix` : fix[0]}</span> : <StatusChip status={row.status} unchecked={row.pin_unchecked} hidden={row.hidden} />}
                 {picking ? null : <ChevronRight size={18} className="pm-chev" aria-hidden="true" />}
               </button></li>); })}</ul> : (
               <table className="pm-table">
@@ -191,7 +191,7 @@ export function RegisterPage({ apiBase, getToken, canWrite, onNavigate }: { apiB
                   <tr key={row.id} data-on={has(row.id) || undefined} onClick={() => open(row.id)}>
                     {canWrite ? <td className="pm-tickcell" onClick={(event) => event.stopPropagation()}><label className="pm-tickbox"><input type="checkbox" aria-label={`Pick ${showName(row.name)}`} checked={has(row.id)} onChange={() => toggle(row)} /></label></td> : null}
                     <td><button type="button" className="pm-namecell" onClick={(event) => { event.stopPropagation(); open(row.id); }}><PlaceIcon name={iconFor("place_type", row.place_type)} colour={typeTint(row.place_type)} /><span className="pm-itemtext"><strong>{showName(row.name)}</strong><small>{row.type_label || row.place_type}</small></span></button></td>
-                    <td>{areaLine(row)}</td><td><StatusChip status={row.status} /></td>
+                    <td>{areaLine(row)}</td><td><StatusChip status={row.status} unchecked={row.pin_unchecked} hidden={row.hidden} /></td>
                     <td><div className="pm-chipset">{issueChips(row).map((chip) => <span key={chip} className={`pm-chip pm-chip-wrap${chip === "No phone" ? "" : " pm-chip-fix"}`}>{chip}</span>)}</div></td>
                     <td data-col="Facilities">{row.facility_count ?? 0}</td><td className="pm-nowrap">{formatUpdated(row.updated_at)}</td><td><ChevronRight size={18} className="pm-chev" aria-hidden="true" /></td>
                   </tr>))}</tbody>

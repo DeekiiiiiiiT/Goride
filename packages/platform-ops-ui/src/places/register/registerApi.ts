@@ -7,6 +7,8 @@ export type RegisterSummary = {
   verified: number;
   pending: number;
   pinsChecked: number;
+  /** Its pin hasn't been checked by anyone who was there. Only Dominion ever says so. */
+  unchecked: number;
   onPlug: number;
   needAttention: number;
   byType?: { type: string; label: string; count: number }[];
@@ -41,6 +43,8 @@ export type PlaceDetail = {
     brand_id: string | null;
     country: string | null;
     checked_at: string | null;
+    hidden_at: string | null;
+    hidden_why: "reports" | "staff" | null;
     source?: { name?: string } | { name?: string }[] | null;
     attributes?: Record<string, unknown> | null;
     brand?: { name?: string; logo_url?: string | null } | { name?: string; logo_url?: string | null }[] | null;
@@ -133,6 +137,14 @@ export async function verifyPlace(apiBase: string, getToken: () => Promise<strin
     if (missing?.length) return missing;
     throw err;
   }
+}
+
+export function hidePlace(apiBase: string, getToken: () => Promise<string | null>, id: string, hide: boolean) {
+  return placesSend(apiBase, getToken, `/admin/register/${encodeURIComponent(id)}/hide`, { method: "POST", body: JSON.stringify({ hide }) });
+}
+/** Answers the people who said it isn't there: it is, or it's gone for good. */
+export function answerNotHere(apiBase: string, getToken: () => Promise<string | null>, id: string, gone: boolean) {
+  return placesSend(apiBase, getToken, `/admin/place-reports/${encodeURIComponent(id)}`, { method: "POST", body: JSON.stringify({ until: new Date().toISOString(), ...(gone ? { gone: true } : { used: false, reason: "We checked, it's there" }) }) });
 }
 
 export async function exportPlaces(apiBase: string, getToken: () => Promise<string | null>, filters: Record<string, string>) {

@@ -235,3 +235,14 @@ Each goes live on its own, and each can be switched off without losing a place.
 ## 12. Not in this plan
 
 Site outlines, a history for every fact, splitting a place in two, other languages, a separate search system, photos of ATMs (the owner: the bank's logo is enough), and moving taxi stands to the new links.
+
+## 11. Unchecked places and plus codes (29 Dec 2026)
+
+- **Live** is `status = 'verified'`. **Checked** is `pin_state = 'confirmed'`. They are separate: a place can be on Roam Plug with a pin nobody checked. Only Dominion says which ones; Roam Plug never hints at it.
+- **Gas stations** keep their own gate (`places.verify_station`): on Roam Plug only once checked. The JAA list is unchanged.
+- **Money:** a gas station or toll plaza with an unchecked pin is never matched to a fill or a toll, and no price is worked out for it.
+- **Plus codes:** made by the database from the pin (trigger `place_plus_code`), so they always agree. 11 digits.
+- **Moving a checked pin** makes it unchecked, unless the same save says the new spot was checked.
+- **"I'm here" on Roam Plug** (`places.capture_place`): within 25 m of the pin, one person from Roam or one driver, or two different users, check an ordinary place. Stands, stops, centres, tolls and gas stations are only checked by staff. Further away it becomes a "Better pin" in Review and nothing moves by itself.
+- **"It isn't here":** two different people hide a place until staff decide (`places.count_not_here`). Never a gas station or a partner's shop. Staff can hide or show any other place.
+- Checks: `supabase/tests/places_unchecked_checks.sql`, `e2e/dominion-places-unchecked.spec.ts`, `e2e/plugroad-spot.spec.ts`.

@@ -123,13 +123,12 @@ export function matchProfileConflict(fromProfile: string, toProfile: string) {
   return null;
 }
 
+/** A pin nobody checked is fine: the place still goes on Roam Plug. A gas station has its own, stricter gate (places.verify_station). */
 export function staticMissing(row: Record<string, unknown>): string[] {
   const missing: string[] = [];
   if (!row.place_type) missing.push("Type");
   if (!String(row.name || "").trim()) missing.push("Name");
   if (!row.country) missing.push("Pin");
-  const pin = String(row.pin_state || "unchecked");
-  if (pin !== "confirmed" && pin !== "offset") missing.push("Pin checked");
   return missing;
 }
 
@@ -422,7 +421,7 @@ export function registerPlaceAdmin(
       const id = c.req.param("id");
       const { data, error } = await places(sb).from("place").select(`
         id, name, place_type, brand_id, operator, lat, lng, plus_code, pcode, address, parish, phone, website,
-        attributes, status, pin_state, geofence_m, origin_app, verified_at, updated_at, country, checked_at, source:source_id ( name ),
+        attributes, status, pin_state, geofence_m, origin_app, verified_at, updated_at, country, checked_at, hidden_at, hidden_why, source:source_id ( name ),
         brand:brand_id ( name, slug, logo_url ),
         place_facility ( id, facility_type, label, attributes ),
         place_alias ( id, kind, raw_value, normalized_value, lat, lng )
@@ -434,7 +433,7 @@ export function registerPlaceAdmin(
         sb.rpc("fleet_place_changes", { p_record: id, p_limit: 20 }),
         places(sb).from("price_current").select(PLACE_PRICE_COLUMNS).eq("place_id", id),
         places(sb).from("public_place").select("id").eq("id", id).maybeSingle(),
-        places(sb).from("place_list_row").select("id,name,place_type,type_label,match_profile,town_name,parish_name,status,pin_state,geofence_display,source,pin_unchecked,no_brand,no_phone,parish_text_mismatch,outside_jamaica").eq("id", id).maybeSingle(),
+        places(sb).from("place_list_row").select("id,name,place_type,type_label,match_profile,town_name,parish_name,status,pin_state,geofence_display,source,pin_unchecked,hidden,no_brand,no_phone,parish_text_mismatch,outside_jamaica").eq("id", id).maybeSingle(),
         places(sb).rpc("place_links", { p_id: id }),
         places(sb).rpc("asked_here", { p_id: id }),
       ]);
@@ -498,6 +497,20 @@ export function registerPlaceAdmin(
     } catch (err) {
       const refused = ownerRefusal(err, "Could not save place");
       return c.json({ error: refused.message }, refused.status);
+    }
+  });
+
+  /** Off Roam Plug for now, or back on it. */
+  app.post("/admin/register/:id/hide", async (c) => {
+    try {
+      const who = await deps.can(c, "stations.edit");
+      if (who instanceof Response) return who;
+      const body = await c.req.json();
+      const { error } = await places(deps.admin()).rpc("hide_place", { p_id: c.req.param("id"), p_hide: body.hide === true, p_actor: who.id });
+      if (error) throw error;
+      return c.json({ ok: true });
+    } catch (err) {
+      return httpError(c, err, "Could not save that");
     }
   });
 
@@ -728,6 +741,16 @@ export async function verifyPlace(sb: SupabaseClient, id: string, actor: string 
   return [];
 }
 
+/** What was added at a live place goes live with it: an ATM at a market. One that isn't ready (no bank) waits, as it would on its own. */
+export async function showNew(sb: SupabaseClient, hostId: string, links: Record<string, unknown> | null, actor: string | null) {
+  const added = (links?.new || []) as Array<{ id: string }>;
+  if (!added.length) return;
+  const { data: host, error } = await places(sb).from("place").select("status").eq("id", hostId).maybeSingle();
+  if (error) throw error;
+  if (host?.status !== "verified") return;
+  for (const { id } of added) await verifyPlace(sb, id, actor, "Shown on Roam Plug");
+}
+
 async function applyRegisterUpdate(
   sb: SupabaseClient,
   id: string,
@@ -802,6 +825,7 @@ async function savePlace(sb: SupabaseClient, ownerId: string | null, id: string 
       const missing = await verifyPlace(sb, id, ownerId, reason || "Verified");
       if (missing.length) return { id, ok: false, missing };
     }
+    await showNew(sb, id, links, ownerId);
     return { id, ok: true };
   }
   const placeType = String(body.placeType || body.place_type || "").trim();
@@ -838,7 +862,7 @@ async function savePlace(sb: SupabaseClient, ownerId: string | null, id: string 
     if (thereError) throw thereError;
     const now = row as Record<string, unknown>, had = there as Record<string, unknown>;
     const patch = Object.fromEntries(Object.keys(now).filter((key) => key !== "pin_state" && JSON.stringify(now[key] ?? null) !== JSON.stringify(had[key] ?? null)).map((key) => [key, now[key]]));
-    if (now.pin_state === "confirmed" && had.pin_state !== "confirmed") patch.pin_state = "confirmed";
+    if (now.pin_state === "confirmed") patch.pin_state = "confirmed";
     const { lead: _answered, ...links } = readLinks(body.links) || {};
     if (had.status === "pending" || had.status === "verified") {
       const again = await places(sb).rpc("save_place", { p_id: placeId, p_patch: patch, p_facilities: Array.isArray(body.facilities) ? body.facilities : null, p_links: links, p_actor: ownerId, p_reason: reason || "Created" });
@@ -848,14 +872,15 @@ async function savePlace(sb: SupabaseClient, ownerId: string | null, id: string 
   if (body.verify === true) {
     const missing = await verifyPlace(sb, placeId, ownerId, reason || "Verified");
     if (missing.length) return { id: placeId, ok: false, missing };
+    await showNew(sb, placeId, readLinks(body.links), ownerId);
   }
   return { id: placeId, ok: true };
 }
 
 const PLACE_SORTS = new Set(["name", "place_type", "status", "updated_at", "parish_name", "facility_count"]);
-/** Same rule as the "Need attention" number. */
-const ATTENTION = "pin_unchecked.eq.true,no_brand.eq.true,no_phone.eq.true,parish_text_mismatch.eq.true,outside_jamaica.eq.true";
-const PLACE_ISSUES = new Set(["attention", "pin_unchecked", "verified_pin_unchecked", "no_brand", "no_phone", "parish_mismatch", "outside_jamaica", "area_parish_only", "duplicate", "company_name", "not_verified"]);
+/** Same rule as the "Need attention" number. A pin nobody checked has its own list. */
+const ATTENTION = "hidden.eq.true,no_brand.eq.true,no_phone.eq.true,parish_text_mismatch.eq.true,outside_jamaica.eq.true";
+const PLACE_ISSUES = new Set(["attention", "hidden", "pin_unchecked", "verified_pin_unchecked", "no_brand", "no_phone", "parish_mismatch", "outside_jamaica", "area_parish_only", "duplicate", "company_name", "not_verified"]);
 
 function readListInput(c: { req: { query: (name: string) => string | undefined } }) {
   return {
@@ -945,10 +970,12 @@ async function loadPlaceRegister(sb: SupabaseClient, filters: PlaceListFilters, 
   if (filters.parish) query = query.ilike("parish_name", filters.parish);
   if (filters.brand === "none") query = query.is("brand_id", null);
   else if (filters.brand) query = query.eq("brand_id", filters.brand);
-  if (filters.pin === "checked") query = query.in("pin_state", ["confirmed", "offset"]);
+  if (filters.pin === "checked") query = query.eq("pin_state", "confirmed");
+  else if (filters.pin === "unchecked") query = query.eq("pin_unchecked", true);
   else if (filters.pin) query = query.eq("pin_state", filters.pin);
   if (filters.source) query = query.eq("source", filters.source);
   if (filters.issue === "attention") query = query.or(ATTENTION);
+  if (filters.issue === "hidden") query = query.eq("hidden", true);
   if (filters.issue === "pin_unchecked") query = query.eq("pin_unchecked", true);
   if (filters.issue === "verified_pin_unchecked") query = query.eq("verified_pin_unchecked", true);
   if (filters.issue === "no_brand") query = query.eq("no_brand", true);
@@ -970,12 +997,13 @@ async function loadPlaceRegister(sb: SupabaseClient, filters: PlaceListFilters, 
   if (filters.sort !== "name") ordered = ordered.order("name", { ascending: true });
   const listed = allRows ? await ordered.range(0, 4999) : await ordered.range((filters.page - 1) * PAGE, filters.page * PAGE - 1);
   if (listed.error) throw listed.error;
-  const summaryQuery = await db.from("place_list_row").select("place_type,type_label,status,pin_state,pin_unchecked,no_brand,no_phone,parish_text_mismatch,outside_jamaica");
+  const summaryQuery = await db.from("place_list_row").select("place_type,type_label,status,pin_unchecked,hidden,no_brand,no_phone,parish_text_mismatch,outside_jamaica");
   if (summaryQuery.error) throw summaryQuery.error;
   const summaryRows = (summaryQuery.data || []) as Array<Record<string, unknown>>;
   let verified = 0;
   let pending = 0;
-  let pinsChecked = 0;
+  let onPlug = 0;
+  let unchecked = 0;
   let needAttention = 0;
   const types = new Map<string, { type: string; label: string; count: number }>();
   for (const row of summaryRows) {
@@ -984,8 +1012,9 @@ async function loadPlaceRegister(sb: SupabaseClient, filters: PlaceListFilters, 
     types.set(type.type, type);
     if (row.status === "verified") verified += 1;
     if (row.status === "pending") pending += 1;
-    if (row.pin_state === "confirmed" || row.pin_state === "offset") pinsChecked += 1;
-    if (row.pin_unchecked || row.no_brand || row.no_phone || row.parish_text_mismatch || row.outside_jamaica) needAttention += 1;
+    if (row.status === "verified" && !row.hidden) onPlug += 1;
+    if (row.pin_unchecked) unchecked += 1;
+    if (row.hidden || row.no_brand || row.no_phone || row.parish_text_mismatch || row.outside_jamaica) needAttention += 1;
   }
   return {
     rows: listed.data || [],
@@ -995,8 +1024,9 @@ async function loadPlaceRegister(sb: SupabaseClient, filters: PlaceListFilters, 
       total: summaryRows.length,
       verified,
       pending,
-      pinsChecked,
-      onPlug: verified,
+      pinsChecked: summaryRows.length - unchecked,
+      unchecked,
+      onPlug,
       needAttention,
       byType: [...types.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label)),
     },

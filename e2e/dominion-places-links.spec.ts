@@ -1,5 +1,5 @@
 import { existsSync, statSync } from "node:fs";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { signInAs } from "./dominionTestcopySignIn";
 import { contrast, healthy, isPhone, setDark, sql } from "./placesChecks";
 import { TESTCOPY_SLOT } from "./testcopySlot";
@@ -9,6 +9,9 @@ const PIXEL = Buffer.from("R0lGODlhAQABAIAAAN/s6wAAACH5BAAAAAAALAAAAAABAAEAAAICR
 const AT = { lat: 18.31, lng: -77.51 };
 const pop = (page: Page, name: string | RegExp) => page.getByRole("dialog", { name });
 const told = (page: Page, text: string | RegExp) => expect(page.locator(".pm-float").first()).toContainText(text);
+/** On a phone it is behind the three dots. */
+const asChecked = async (form: Locator) => { if (isPhone(form.page())) await form.getByRole("button", { name: "More ways to save" }).click(); await form.getByRole("button", { name: "Save as checked" }).click(); };
+const forLater = async (form: Locator) => { if (isPhone(form.page())) await form.getByRole("button", { name: "More ways to save" }).click(); await form.getByRole("button", { name: "Save for later" }).click(); };
 const link = (child: string) => sql(`select coalesce(string_agg(h.name, ','), '') from places.place_link l join places.place c on c.id = l.child_id join places.place h on h.id = l.host_id where c.name = '${child}' and l.state = 'confirmed'`);
 const wipe = () => sql(`delete from places.place where name like 'TCL %' or (lat between 18.29 and 18.34 and lng between -77.54 and -77.48); delete from places.lead where source_id in (select id from places.source where name like 'TCL %'); delete from places.source where name like 'TCL %'; delete from places.brand where slug like 'tcl%'; delete from places.place_type where slug like 'tcl%'`);
 function put(id: string, type: string, name: string, north = 0, more: { brand?: string; status?: string } = {}) {
@@ -47,8 +50,8 @@ for (const dark of [false, true]) test(`1. Station, then ATM: it's at the statio
   await healthy(page, ".pm-pop"); await contrast(page);
   await on();
   await expect(form.getByLabel("Name *")).toHaveValue("TCL Bank One ATM");
-  await form.getByRole("button", { name: "Save and verify" }).click();
-  await told(page, "Saved and verified");
+  await asChecked(form);
+  await told(page, "Saved as checked");
   await expect(pop(page, "TCL Bank One ATM").getByRole("region", { name: "Where it is and what is here" })).toContainText("TCL Texaco");
   expect(link("TCL Bank One ATM")).toBe("TCL Texaco");
 });
@@ -59,7 +62,7 @@ test("2. ATM, then station: Already here, and the ATM is the same one @writes", 
   await expect(form.getByRole("checkbox", { name: /TCL Bank One ATM/ })).toBeChecked();
   await healthy(page, ".pm-pop"); await on();
   await form.getByLabel("Name *").fill("TCL Market");
-  await form.getByRole("button", { name: "Save for later" }).click();
+  await forLater(form);
   await expect(pop(page, "TCL Market")).toBeVisible();
   expect(link("TCL Bank One ATM")).toBe("TCL Market");
   expect(sql("select count(*) from places.place where place_type = 'atm' and name like 'TCL %'")).toBe("1");
@@ -73,17 +76,17 @@ test("3. A market with two banks' ATMs added in one go @writes", async ({ page }
     await form.getByRole("group", { name: "ATM" }).nth(nth).getByLabel(/^Bank/).selectOption({ label: bank });
   }
   await healthy(page, ".pm-pop");
-  await form.getByRole("button", { name: "Save and verify" }).click();
-  await told(page, "Saved and verified");
+  await asChecked(form);
+  await told(page, "Saved as checked");
   const here = pop(page, "TCL Market").getByRole("region", { name: "Where it is and what is here" });
   await expect(here).toContainText("TCL Bank One ATM"); await expect(here).toContainText("TCL Bank Two ATM"); await healthy(page, ".pm-pop");
-  expect(sql("select string_agg(status, ',') from places.place where place_type = 'atm' and name like 'TCL %'")).toBe("pending,pending");
+  expect(sql("select string_agg(status, ',') from places.place where place_type = 'atm' and name like 'TCL %'")).toBe("verified,verified");
 });
 
 test("4. Two places fit: nothing is picked and Save waits @writes", async ({ page }) => {
   put("one", "gas_station", "TCL Station", 10); put("two", "supermarket", "TCL Market", -10);
   const { form, phone } = await add(page, "ATM", "TCL Bank One");
-  const next = form.getByRole("button", { name: phone ? "Pin is here" : "Save and verify" });
+  const next = form.getByRole("button", { name: phone ? "Pin is here" : "Save as checked" });
   await expect(form.getByRole("group", { name: "Is it at one of these?" })).toBeVisible(); await expect(next).toBeDisabled(); await healthy(page, ".pm-pop");
   await form.getByRole("button", { name: /TCL Market/ }).click(); await expect(next).toBeEnabled();
   await form.getByRole("button", { name: "Change" }).click(); await form.getByRole("button", { name: "On its own" }).click(); await expect(next).toBeEnabled();
@@ -93,22 +96,22 @@ test("5. Same bank, same spot: shown, and It's another one saves it @writes", as
   put("atm", "atm", "TCL Bank One ATM", 5, { brand: "tclone" });
   const { form, phone, on } = await add(page, "ATM", "TCL Bank One");
   await expect(form).toContainText("TCL Bank One ATM is already here");
-  await expect(form.getByRole("button", { name: phone ? "Pin is here" : "Save and verify" })).toBeDisabled(); await healthy(page, ".pm-pop");
+  await expect(form.getByRole("button", { name: phone ? "Pin is here" : "Save as checked" })).toBeDisabled(); await healthy(page, ".pm-pop");
   await form.getByRole("button", { name: "It's another one" }).click(); await on();
-  await form.getByRole("button", { name: "Save and verify" }).click(); await told(page, "Saved and verified");
+  await asChecked(form); await told(page, "Saved as checked");
   expect(sql("select count(*) from places.place where name = 'TCL Bank One ATM' and status = 'verified'")).toBe("2");
 });
 
 test("6. Another bank at the same spot is not a copy @writes", async ({ page }) => {
   put("atm", "atm", "TCL Bank One ATM", 2, { brand: "tclone" });
   const { form, phone } = await add(page, "ATM", "TCL Bank Two");
-  await expect(form.getByRole("button", { name: phone ? "Pin is here" : "Save and verify" })).toBeEnabled(); await expect(form).not.toContainText("already here");
+  await expect(form.getByRole("button", { name: phone ? "Pin is here" : "Save as checked" })).toBeEnabled(); await expect(form).not.toContainText("already here");
 });
 
 test("7. No bank: can't be verified, and the button to fix it says Bank @writes", async ({ page }) => {
   put("atm", "atm", "TCL Cash", 0, { status: "pending" });
   await openPlace(page, "atm");
-  await pop(page, "TCL Cash").getByRole("button", { name: "Verify" }).click();
+  await pop(page, "TCL Cash").getByRole("button", { name: "Show on Roam Plug" }).click();
   const box = pop(page, "Not ready to verify"); await expect(box).toContainText("Bank missing"); await healthy(page, ".pm-popwrap:last-of-type .pm-pop");
   await box.getByRole("button", { name: "Pick bank" }).click();
   const pick = page.getByRole("dialog").last(); await pick.getByRole("button", { name: /TCL Bank Two/ }).click(); await pick.getByRole("button", { name: /^Save/ }).click();
@@ -149,9 +152,9 @@ test("10. The ATM's pin is moved away: Review asks, Not there ends it @writes", 
 test("11. A failed save says so, keeps the form, and trying again adds one @writes", async ({ page }) => {
   const { form, on } = await add(page, "ATM", "TCL Bank One"); await on(); let lost = true;
   await page.route("**/admin/register", async (route) => { if (route.request().method() !== "POST" || !lost) return route.fallback(); lost = false; await route.fetch(); await route.abort(); });
-  await form.getByRole("button", { name: "Save for later" }).click(); await expect(form.getByRole("alert")).toBeVisible();
+  await forLater(form); await expect(form.getByRole("alert")).toBeVisible();
   await form.getByLabel("Name *").fill("TCL Lobby ATM");
-  await form.getByRole("button", { name: "Save for later" }).click(); await expect(pop(page, "TCL Lobby ATM")).toBeVisible();
+  await forLater(form); await expect(pop(page, "TCL Lobby ATM")).toBeVisible();
   expect(sql("select string_agg(name, ',') from places.place where name like 'TCL %'")).toBe("TCL Lobby ATM");
 });
 
@@ -183,7 +186,7 @@ test("13. A list to visit: load, load again, I'm here, Not here and Undo @writes
   await row("TCL Second").getByRole("button", { name: "Not here" }).click(); await expect(row("TCL Second")).toHaveCount(0); await page.getByRole("button", { name: "Undo" }).click(); await expect(row("TCL Second")).toBeVisible();
   await row("TCL First").getByRole("button", { name: "I'm here" }).click();
   const form = pop(page, "Add a place"); if (isPhone(page)) await form.getByRole("button", { name: "Pin is here" }).click();
-  await expect(form.getByLabel("Name *")).toHaveValue("TCL Bank One ATM"); await form.getByRole("button", { name: "Save and verify" }).click(); await told(page, "Saved and verified");
+  await expect(form.getByLabel("Name *")).toHaveValue("TCL Bank One ATM"); await asChecked(form); await told(page, "Saved as checked");
   expect(sql(`select lat = ${AT.lat} from places.place where name = 'TCL Bank One ATM'`)).toBe("t"); expect(sql("select state from places.lead where name = 'TCL First'")).not.toBe("to_visit");
 });
 
@@ -195,6 +198,6 @@ test("14. A new kind with its own detail, and a logo, with no new release @write
   await healthy(page, ".pm-popwrap:last-of-type .pm-pop"); await contrast(page);
   const reason = form.getByLabel(/Reason/); if (await reason.count()) await reason.fill("New kind of place"); await form.getByRole("button", { name: /^(Save|Add)$/ }).last().click();
   await expect.poll(() => sql("select plug_add::text || (attribute_schema #>> '{properties,bays,title}') from places.place_type where slug = 'tcl_car_wash'")).toBe("trueBays");
-  const add2 = await add(page, "TCL Car wash"); await add2.on(); await add2.form.getByLabel("Name *").fill("TCL Wash"); await add2.form.getByLabel("Bays").fill("4"); await add2.form.getByRole("button", { name: "Save for later" }).click();
+  const add2 = await add(page, "TCL Car wash"); await add2.on(); await add2.form.getByLabel("Name *").fill("TCL Wash"); await add2.form.getByLabel("Bays").fill("4"); await forLater(add2.form);
   await expect(pop(page, "TCL Wash")).toContainText("Bays"); expect(sql("select attributes ->> 'bays' from places.place where name = 'TCL Wash'")).toBe("4");
 });

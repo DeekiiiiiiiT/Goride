@@ -31,7 +31,7 @@ import { R2Client, r2ConfigFromEnv } from "../_shared/objectStorage/r2Client.ts"
 import { publicMediaUrl } from "../_shared/objectStorage/index.ts";
 import { sendMail } from "../partners/email.ts";
 import { attachStationToolsRoutes } from "./station_tools_admin.ts";
-import { fuelCanFrom } from "./fuel_guard.ts";
+import { dbRole, fuelCanFrom } from "./fuel_guard.ts";
 import { nearbyFuelPlaces } from "../_fleet-server/fuel_places_near.ts";
 import { plugFillStation, type PlugLastSpot } from "./plug_fill_station.ts";
 import { cleanJpeg, readOpening, registerPlugThings } from "./plug_things.ts";
@@ -694,7 +694,11 @@ app.post("/pins", async (c) => {
   }
 });
 
-registerPlugThings(app, { admin, who: requireExplorer, hit: hitLimit });
+registerPlugThings(app, {
+  admin, who: requireExplorer, hit: hitLimit,
+  // Roam's own staff: one of them standing there is enough. The database adds the drivers of a fleet.
+  standing: async (userId) => ({ hash: await hashExplorerUser(userId, userPepper()), staff: Boolean(dbRole(await fetchUserRoleNames(userId))) }),
+});
 registerMyVehicle(app, {
   admin, who: requireExplorer, hit: hitLimit, profile: ensureProfile, cron: authorizeCronOrServiceRole, tell: notifyPlugUser,
   // The reader Roam Fleet uses. A test copy on this computer has no key to pay with, so it reads pretend papers.
@@ -721,6 +725,9 @@ app.get("/me/export", async (c) => {
       dump[table] = data || [];
       if (table === "profile") for (const row of (data || []) as Record<string, unknown>[]) delete row.suspended_by; // who at Roam did it isn't theirs to have
     }
+    const { data: spots, error: spotsError } = await sb.schema("places").from("place_evidence").select("place_id,lat,lng,accuracy_m,plus_code,created_at").eq("user_hash", await hashExplorerUser(user.id, userPepper())).eq("at_place", true);
+    if (spotsError) throw new Error("Could not export");
+    dump.spots = spots || [];
     const { data: holds, error: holdsError } = await sb.schema("partners").rpc("plug_my_holds", { p_user: user.id });
     if (holdsError) throw new Error("Could not export");
     dump.holds = holds || [];

@@ -124,6 +124,7 @@ on:
       - 'supabase/tests/places_links_checks.sql'
       - 'supabase/tests/places_own_kinds_checks.sql'
       - 'supabase/tests/places_to_visit_checks.sql'
+      - 'supabase/tests/places_unchecked_checks.sql'
       - 'supabase/tests/plug_buses_checks.sql'
       - 'supabase/tests/plug_buses_go_checks.sql'
       - 'supabase/tests/plug_buses_daily_checks.sql'
@@ -269,6 +270,7 @@ on:
       - 'supabase/tests/places_links_checks.sql'
       - 'supabase/tests/places_own_kinds_checks.sql'
       - 'supabase/tests/places_to_visit_checks.sql'
+      - 'supabase/tests/places_unchecked_checks.sql'
       - 'supabase/tests/plug_buses_checks.sql'
       - 'supabase/tests/plug_buses_go_checks.sql'
       - 'supabase/tests/plug_buses_daily_checks.sql'
@@ -514,6 +516,8 @@ jobs:
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/places_own_kinds_checks.sql
           docker cp supabase/tests/places_to_visit_checks.sql "$db_container":/tmp/places_to_visit_checks.sql
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/places_to_visit_checks.sql
+          docker cp supabase/tests/places_unchecked_checks.sql "$db_container":/tmp/places_unchecked_checks.sql
+          docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/places_unchecked_checks.sql
           docker cp supabase/tests/plug_buses_checks.sql "$db_container":/tmp/plug_buses_checks.sql
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/plug_buses_checks.sql
           docker cp supabase/tests/plug_buses_go_checks.sql "$db_container":/tmp/plug_buses_go_checks.sql

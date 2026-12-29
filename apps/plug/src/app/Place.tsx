@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { farLabel, metresTo, money, openLine, telLink, type Pack, type Pin } from './country';
 import { errText, useSend } from './account';
 import { HERE_LOOK, lookOf, ownKind } from './kinds';
+import { MiniMap } from './map';
 import { OpenChip } from './Nearby';
-import { Btn, Face, Failed, Field, Icon, LinkBtn, Pill, Round, Say, Screen, Sheet, Tick, Tile, useSheet, Waiting } from './parts';
+import { Btn, Face, Failed, Field, Icon, LinkBtn, Pill, Round, Say, Screen, Sheet, Tick, Tile, toast, useSheet, Waiting } from './parts';
 import { useSaved } from './saved';
 import { share } from './share';
 import { standLine, StandPhotos, SuggestRoute, TripRow } from './trips';
@@ -12,11 +13,46 @@ import { ShopPage } from './Shop';
 import { photoUrl } from '../live/photo';
 import { fuelSigns, useServer, type Spot } from './spots';
 import { wayTo } from './settings';
-import { read, usePackOf, useRoad } from './store';
+import { getRoad, locate, read, usePackOf, useRoad } from './store';
 
 /** The phone's own maps: they know the real way and the real time. */
 export const directions = (at: Pin, onFoot: boolean) => wayTo(at, { walk: onFoot });
 export const Gone = ({ shop }: { shop?: boolean }) => { const navigate = useNavigate(); return <Screen name="place-gone" title={shop ? 'Shop' : 'Place'} back="/nearby"><Say look={shop ? lookOf('parts_store') : { icon: 'round-pushpin', tint: 'slate' }} title={shop ? "This shop isn't on Roam Plug" : "This place isn't on Roam Plug"}><Btn kind="second" onClick={() => navigate(shop ? '/nearby?show=parts&go=driving' : '/nearby')}>{shop ? 'See parts stores' : "See what's near"}</Btn></Say></Screen>; };
+
+/** The plus code: the exact spot, to paste in any map. */
+export function PlusCode({ code }: { code?: string | null }) {
+  if (!code) return null;
+  const copy = async () => { try { await navigator.clipboard.writeText(code); toast('Copied'); } catch { toast(code); } };
+  return <div className="rp-usual" style={{ marginTop: 12 }}><span><span className="rp-sub" style={{ display: 'block' }}>Plus code</span><b>{code}</b></span><Round icon="content_copy" label="Copy the plus code" onClick={() => { void copy(); }} /></div>;
+}
+/** The phone's own spot, sent by someone standing at the place. */
+export function AtDoor({ spot, pack, onClose }: { spot: Pick<Spot, 'id' | 'name' | 'type' | 'lat' | 'lng'>; pack: Pack | null; onClose: () => void }) {
+  const { fix: last } = useRoad(); const at = useLocation(); const send = useSend(); const [key] = useState(() => crypto.randomUUID());
+  const [found, setFound] = useState<boolean | null>(null); const [busy, setBusy] = useState(false); const [error, setError] = useState('');
+  const look = () => { setFound(null); setError(''); void locate(true).then(setFound); };
+  useEffect(look, []);
+  // Only where they are now: an old spot would be the wrong one.
+  const fix = found ? last : null; const isWeak = (f: { accuracy: number }) => f.accuracy > 50, isFar = (f: Pin) => metresTo(f, spot) > 2000; const weak = Boolean(fix && isWeak(fix)), far = Boolean(fix && isFar(fix));
+  const go = async () => {
+    setBusy(true); setError('');
+    // They opened this on the street and walked to the door: send the door.
+    const here = await locate(true); const fix = getRoad().fix;
+    if (!here || !fix) { setFound(false); setBusy(false); return; }
+    if (isWeak(fix) || isFar(fix)) { setBusy(false); return; }
+    try { if (await send({ title: `Sign in to send where ${spot.name} is`, icon: 'my_location', path: `/places/${encodeURIComponent(spot.id)}/spot`, body: { key, lat: fix.lat, lng: fix.lng, accuracyM: fix.accuracy }, done: 'Thank you', at: at.pathname + at.search }, { later: true, replace: true })) onClose(); } catch (err) { setError(errText(err)); } finally { setBusy(false); }
+  };
+  const again = <Btn icon="my_location" onClick={look}>Try again</Btn>;
+  return (
+    <Sheet title="I'm here" sub={spot.name} onClose={onClose} foot={!fix ? null : weak || far ? again : <Btn icon="my_location" busy={busy} onClick={() => { void go(); }}>Send this spot</Btn>}>
+      {!fix ? (found === false ? <Say look={{ icon: 'round-pushpin', tint: 'blue' }} title="Couldn't find where you are">{again}</Say> : <Waiting rows={2} tall={90} label="Finding where you are" />) : <>
+        <MiniMap at={fix} type={spot.type} name="where you are" />
+        <h3 style={{ margin: 0 }}>{far ? "You're too far from it" : weak ? 'Move outside, then try again' : 'Stand at the door, then send'}</h3>
+        <p className="rp-sub">Within {farLabel(fix.accuracy, pack?.distanceUnit)}</p>
+        {error ? <p role="alert" className="rp-error"><Icon name="error" />{error}</p> : null}
+      </>}
+    </Sheet>
+  );
+}
 
 export function PlaceScreen() {
   const id = useParams().id || ''; const [params] = useSearchParams();
@@ -38,7 +74,7 @@ export function tollSigns(prices: unknown): [string, number][] {
 }
 
 function PlacePage({ spot, pack }: { spot: Spot; pack: Pack | null }) {
-  const { fix, driving } = useRoad(); const navigate = useNavigate(); const saved = useSaved('place', spot); const sheet = useSheet<'more' | 'wrong' | 'suggest'>();
+  const { fix, driving } = useRoad(); const navigate = useNavigate(); const saved = useSaved('place', spot); const sheet = useSheet<'more' | 'wrong' | 'suggest' | 'door'>();
   const [tab, setTab] = useState<'routes' | 'about'>(spot.routes?.length ? 'routes' : 'about'); const stand = spot.type === 'taxi_stand';
   const tolls = useServer<{ plazas: Toll[] }>(spot.type === 'toll_plaza' ? '/tolls' : null);
   const look = lookOf(spot.type); const open = openLine(spot.hours, pack?.timeZone); const call = telLink(spot.phone, pack); const fuel = fuelSigns(spot); const toll = tollSigns(tolls.data?.plazas.find((p) => p.id === spot.id)?.prices);
@@ -59,6 +95,7 @@ function PlacePage({ spot, pack }: { spot: Spot; pack: Pack | null }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>{open ? <><OpenChip open={open} /><span style={{ color: 'var(--app-muted)' }}>{open.more}</span></> : <b className="rp-name">{look.label}</b>}{fix ? <b className="rp-far" style={{ marginLeft: 'auto' }}>{farLabel(metresTo(fix, spot), pack?.distanceUnit)}</b> : null}</div>
           {spot.at ? <button type="button" className="rp-row" aria-label={`At ${spot.at.name}`} onClick={() => navigate(`/places/${encodeURIComponent(spot.at!.id)}`)}><Tile look={lookOf(spot.at.type)} /><span className="mid"><span className="rp-sub">At</span><span className="rp-name">{spot.at.name}</span></span><Icon name="chevron_right" /></button> : null}
           {spot.address || spot.area ? <div className="rp-line" style={{ paddingBottom: 0 }}><Icon name="location_on" /><span>{[spot.address, spot.park ? `In ${spot.park}` : null, spot.area].filter((v, n, all) => v && !(n && all[0]?.includes(v))).join(', ')}</span></div> : null}
+          <PlusCode code={spot.plus_code} />
         </section>
         {fuel.length ? <section className="rp-card" aria-label="Fuel prices"><h2>Fuel prices</h2><div className="rp-signs">{fuel.map((f) => <div key={f.grade} data-live-row="price" className={`rp-sign ${f.name === '87' ? 'g87' : f.name === '90' ? 'g90' : ''}`}><b>{f.name}</b><strong>{money(f.price, pack, true)}</strong>{saids.length > 1 ? <small>{f.said}</small> : <small />}</div>)}</div>{saids.length === 1 ? <p className="rp-sub">{saids[0]}</p> : null}</section> : null}
         {spot.type === 'toll_plaza' ? <section className="rp-card" aria-label="Toll prices"><h2>Toll prices</h2>{toll.length ? <div className="rp-signs">{toll.map(([name, price]) => <div key={name} className="rp-sign"><b>{name}</b><strong>{money(price, pack)}</strong><small /></div>)}</div> : tolls.failed ? <Btn kind="second wide" icon="refresh" onClick={tolls.again}>Try again</Btn> : <p style={{ color: 'var(--app-muted)' }}>{tolls.data ? 'No prices yet' : 'Loading…'}</p>}</section> : null}
@@ -66,7 +103,8 @@ function PlacePage({ spot, pack }: { spot: Spot; pack: Pack | null }) {
         {stand && !spot.routes?.length ? <div style={{ marginTop: 16 }}><Btn kind="second wide" icon="add" onClick={() => sheet.show('suggest')}>Suggest a route</Btn></div> : null}
         </>}
       </Screen>
-      {sheet.open === 'more' ? <Sheet title={spot.name} onClose={sheet.close}><div className="rp-stack"><Btn kind="second wide" icon="share" onClick={() => { void share(spot.name, spot.id); sheet.close(); }}>Share</Btn><Btn kind="second wide" icon="flag" onClick={() => sheet.show('wrong')}>Something's wrong</Btn></div></Sheet> : null}
+      {sheet.open === 'more' ? <Sheet title={spot.name} onClose={sheet.close}><div className="rp-stack"><Btn kind="second wide" icon="share" onClick={() => { void share(spot.name, spot.id, spot.plus_code); sheet.close(); }}>Share</Btn><Btn kind="second wide" icon="my_location" onClick={() => sheet.show('door')}>I'm here, send this spot</Btn><Btn kind="second wide" icon="flag" onClick={() => sheet.show('wrong')}>Something's wrong</Btn></div></Sheet> : null}
+      {sheet.open === 'door' ? <AtDoor spot={spot} pack={pack} onClose={sheet.close} /> : null}
       {sheet.open === 'wrong' ? <Wrong spot={spot} pack={pack} onClose={sheet.close} /> : null}
       {sheet.open === 'suggest' ? <SuggestRoute from={spot.routes?.[0]?.legs[0].from?.name || ''} to="" stand={spot.name} pack={pack} onClose={sheet.close} /> : null}
     </>
@@ -75,7 +113,7 @@ function PlacePage({ spot, pack }: { spot: Spot; pack: Pack | null }) {
 
 const WHATS = [['closed', "It's closed", 'block'], ['moved', 'It moved', 'edit_location'], ['hours', 'Wrong hours', 'schedule'], ['price', 'Wrong price', 'sell'], ['not_here', "It isn't here", 'location_off'], ['other', 'Something else', 'chat']] as const;
 const GRADES = [['e10_87', '87'], ['e10_90', '90'], ['diesel', 'Diesel'], ['ulsd', 'ULSD']];
-/** Tells Roam what's wrong. It never changes the page by itself: a person checks it. */
+/** Tells Roam what's wrong. It never changes the page by itself: a person looks at it. */
 export function Wrong({ spot, pack, onClose }: { spot: Pick<Spot, 'id' | 'name' | 'type' | 'prices' | 'jaa_prices' | 'price_updated_at'>; pack: Pack | null; onClose: () => void }) {
   const at = useLocation(); const send = useSend(); const [key] = useState(() => crypto.randomUUID());
   const [what, setWhat] = useState(''); const priced = fuelSigns(spot).map((f) => [f.grade, f.name]); const grades = spot.type === 'gas_station' ? (priced.length ? priced : GRADES.slice(0, 3)) : [];
@@ -87,7 +125,7 @@ export function Wrong({ spot, pack, onClose }: { spot: Pick<Spot, 'id' | 'name' 
     if (what === 'other' && !note.trim()) return setError("Say what's wrong");
     setBusy(true); setError('');
     try {
-      const done = await send({ title: `Sign in to tell us about ${spot.name}`, icon: 'flag', path: `/places/${encodeURIComponent(spot.id)}/report`, body: { key, what, grade: what === 'price' ? grade || null : null, price: what === 'price' ? amount : null, note: what !== 'price' ? note.trim() || null : null }, done: "Thanks, we'll check it", at: at.pathname + at.search }, { later: true, replace: true });
+      const done = await send({ title: `Sign in to tell us about ${spot.name}`, icon: 'flag', path: `/places/${encodeURIComponent(spot.id)}/report`, body: { key, what, grade: what === 'price' ? grade || null : null, price: what === 'price' ? amount : null, note: what !== 'price' ? note.trim() || null : null }, done: 'Thank you', at: at.pathname + at.search }, { later: true, replace: true });
       if (done) onClose();
     } catch (err) { setError(errText(err)); } finally { setBusy(false); }
     return undefined;
