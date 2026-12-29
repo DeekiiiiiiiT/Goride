@@ -63,6 +63,10 @@ class Q {
     this.singleRow = true;
     return this.exec();
   }
+  async maybeSingle() {
+    const { data } = await this.exec();
+    return { data: (data as Row[])[0] ?? null, error: null };
+  }
   then(res: (v: unknown) => unknown, rej?: (e: unknown) => unknown) {
     return this.exec().then(res, rej);
   }
@@ -131,11 +135,11 @@ function fakeStore() {
   };
 }
 
-function image(source: string, width = 400, height = 400, usemap: string | null = null): SavedPageImages["images"][number] {
-  return { contentType: "image/png", bytes: new Uint8Array([1, 2, 3]), width, height, usemap, source };
+function image(source: string, width = 400, height = 400, usemap: string | null = null, bytes = [width, height & 255, width >> 8]): SavedPageImages["images"][number] {
+  return { contentType: "image/png", bytes: new Uint8Array(bytes), width, height, usemap, source };
 }
 
-Deno.test("R7: at most 3 drawings are kept, privately, under this upload's own path", async () => {
+Deno.test("R7: drawings are kept privately under this upload's own path; logos and buttons are left out", async () => {
   const db = new FakeDb();
   const r2 = fakeStore();
   const images: SavedPageImages = {
@@ -153,7 +157,7 @@ Deno.test("R7: at most 3 drawings are kept, privately, under this upload's own p
     images,
     r2,
   });
-  // The mapped drawing first, then the biggest others; 3 at most.
+  // The mapped drawing first, then the others at least 300 px each way.
   assertEquals(stored.images.length, 3);
   assertEquals(stored.images.map((i) => i.source.split("/").pop()?.slice(-10)).length, 3);
   assertEquals(db.rows.length, 3);
@@ -165,6 +169,17 @@ Deno.test("R7: at most 3 drawings are kept, privately, under this upload's own p
   assert(db.rows.slice(1).every((row) => row.map_box === null));
   // The table's own 30-day default fills delete_after: the server never sends one.
   assert(db.rows.every((row) => !("delete_after" in row)));
+});
+
+Deno.test("F-03, F-06: up to 20 drawings a page, and one already kept is never stored twice", async () => {
+  const db = new FakeDb();
+  const r2 = fakeStore();
+  const images = { images: Array.from({ length: 25 }, (_, i) => image(`${i}.png`, 400, 400, null, [i])), maps: {} };
+  await storePageDrawings(db as unknown as SupabaseClient, { savedPageId: PAGE, images, r2 });
+  assertEquals([db.rows.length, r2.puts.length], [20, 20]);
+  await storePageDrawings(db as unknown as SupabaseClient, { savedPageId: "second-read", images, r2 });
+  assertEquals([db.rows.length, r2.puts.length], [40, 20]);
+  assertEquals(db.rows[20].r2_key, db.rows[0].r2_key);
 });
 
 Deno.test("R7: with no object storage nothing is kept, and the parts still save (noDiagram)", async () => {
@@ -183,7 +198,7 @@ Deno.test("R7: the kept drawings load back as the picture queue's images", async
   const r2 = fakeStore();
   await storePageDrawings(db as unknown as SupabaseClient, {
     savedPageId: PAGE,
-    images: { images: [image("one.png", 640, 480)], maps: {} },
+    images: { images: [image("one.png", 640, 480, null, [1, 2, 3])], maps: {} },
     r2,
   });
   const loaded = await loadPageDrawings(db as unknown as SupabaseClient, { savedPageId: PAGE, r2 });

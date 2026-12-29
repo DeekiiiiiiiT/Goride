@@ -185,7 +185,11 @@ async function readCar(supabase: SupabaseClient, id: string): Promise<Record<str
   return (data as Record<string, unknown> | null) ?? null;
 }
 
-async function rememberedVersion(supabase: SupabaseClient, carId: string, domain: string | null): Promise<string | null> {
+/** The grade this page was read for; pages read before grades were kept use the one remembered for the car. */
+async function pageVersionCode(supabase: SupabaseClient, pageId: string, carId: string, domain: string | null): Promise<string | null> {
+  const { data: page } = await supabase.from("research_saved_page").select("grade").eq("id", pageId).maybeSingle();
+  const grade = (page as { grade?: string | null } | null)?.grade;
+  if (grade) return grade;
   let query = supabase.from("research_car_site_version").select("version_code").eq("vehicle_catalog_id", carId);
   if (domain) query = query.eq("domain", domain);
   const { data, error } = await query.order("confirmed_at", { ascending: false }).limit(1);
@@ -342,7 +346,7 @@ export async function saveRowsAsPartType(
     endMonth: car.production_end_month == null ? null : Number(car.production_end_month),
   };
   const domain = input.page.domain ?? null;
-  const version = await rememberedVersion(supabase, input.page.vehicle_catalog_id, domain).catch(() => null);
+  const version = await pageVersionCode(supabase, input.page.id, input.page.vehicle_catalog_id, domain).catch(() => null);
   const fromCarMaker = await carMakerPage(supabase, domain, make).catch(() => false);
   const onFile = await confirmedOnFile(supabase, input.page.vehicle_catalog_id).catch(() => [] as OnFile[]);
   // AT-01: the maker's words. The page phrase still counts on this path (rowNamesSuggestedPart), so a failed read only
