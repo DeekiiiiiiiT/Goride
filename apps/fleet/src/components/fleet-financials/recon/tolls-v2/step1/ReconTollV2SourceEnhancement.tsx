@@ -1,9 +1,11 @@
 import React from 'react';
-import { AlertTriangle, UploadCloud } from 'lucide-react';
+import { AlertTriangle, Info, UploadCloud } from 'lucide-react';
 import type { ReconRunSource } from '../../../../../services/reconApi';
 import { btn } from '../../reconLook';
 import type { TollV2ImportReport } from './tollV2ImportTypes';
 import {
+  closedWeekNote,
+  closedWeekRows,
   countProblems,
   importRowStatusLabel,
   problemRows,
@@ -53,6 +55,8 @@ export function ReconTollV2SourceEnhancement({
   );
   const problems = [...problemRows(report), ...readProblems].filter((r) => !fixedKeys.has(problemKey(r)));
   const problemCount = countProblems(report) + readProblems.length + ttagPullProblems(source.lastUpload);
+
+  const closedRows = closedWeekRows(report);
 
   const showResult = source.status === 'received' || report || readProblems.length > 0;
   const showFixed = fixedKeys.size > 0 && Boolean(onUploadAgain);
@@ -121,6 +125,18 @@ export function ReconTollV2SourceEnhancement({
               </span>
             </li>
           ))}
+        </ul>
+      ) : null}
+
+      {closedRows.length > 0 ? (
+        <ul className="space-y-1.5 text-[14px] text-[#475569] dark:text-slate-400">
+          {closedRows.slice(0, 5).map((row) => (
+            <li key={problemKey(row)} className="flex items-start gap-2">
+              <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+              {closedWeekNote(row)}
+            </li>
+          ))}
+          {closedRows.length > 5 ? <li className="pl-6">And {closedRows.length - 5} more from closed weeks.</li> : null}
         </ul>
       ) : null}
 

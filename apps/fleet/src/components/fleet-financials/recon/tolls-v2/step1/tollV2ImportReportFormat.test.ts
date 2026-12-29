@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countProblems, importRowStatusLabel, resultLineForKind, tollFilesSummary, ttagPullLine, ttagPullProblems } from './tollV2ImportReportFormat';
+import { closedWeekNote, closedWeekRows, countProblems, importRowStatusLabel, resultLineForKind, tollFilesSummary, ttagPullLine, ttagPullProblems } from './tollV2ImportReportFormat';
 import type { TollV2ImportReport } from './tollV2ImportTypes';
 
 const rep = (r: Partial<TollV2ImportReport>): TollV2ImportReport => r as TollV2ImportReport;
@@ -20,6 +20,23 @@ describe('normal read outcomes are not problems', () => {
     expect(countProblems(r)).toBe(0);
     for (const row of r.report ?? []) expect(importRowStatusLabel(row)).not.toMatch(/^Problem:/);
     expect(resultLineForKind('tag_statement', r)).toBe('1 tolls read · J$100.00 · 0 problems');
+  });
+});
+
+describe('a top-up from a closed week', () => {
+  const row = { row: 8, status: 'refused_sealed_week', week_key: '2026-10-19', amount_minor: 500000, ref: 'X' };
+  const r = rep({ rows: 2, counts: { unchanged: 1, refused_sealed_week: 1 }, report: [{ row: 1, status: 'unchanged', amount_minor: 300000 }, row] });
+
+  it('says plainly why it was left out, and is not a row to fix', () => {
+    expect(countProblems(r)).toBe(0);
+    expect(closedWeekRows(r)).toEqual([row]);
+    expect(closedWeekNote(row)).toBe('J$5,000.00 top-up not added: the week of 19 Oct is already closed.');
+    expect(importRowStatusLabel(row)).toBe('Not added: the week of 19 Oct is already closed');
+    expect(closedWeekNote({ status: 'refused_sealed_week' })).toBe('1 top-up not added: its week is already closed.');
+  });
+
+  it('is left out of the amount read', () => {
+    expect(resultLineForKind('topups', r)).toBe('1 top-up read · J$3,000.00');
   });
 });
 
