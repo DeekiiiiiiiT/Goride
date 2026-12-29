@@ -16,7 +16,7 @@ test.afterEach(() => {
 });
 function place(at: Here, north: number, type: string, name: string, o: { has?: string[]; opening?: unknown; prices?: unknown; phone?: string; address?: string } = {}) {
   const id = `e2e-${randomUUID()}`; mine.push(id);
-  sql(`insert into places.place (id, place_type, name, lat, lng, country, status, address, phone, parish) values (${lit(id)}, ${lit(type)}, ${lit(name)}, ${at.lat + north / 111_195}, ${at.lng}, 'JM', 'verified', ${o.address ? lit(o.address) : "null"}, ${o.phone ? lit(o.phone) : "null"}, 'Kingston');
+  sql(`insert into places.place (id, place_type, name, lat, lng, brand_id, country, status, address, phone, parish) values (${lit(id)}, ${lit(type)}, ${lit(name)}, ${at.lat + north / 111_195}, ${at.lng}, ${type === "atm" ? "(select id from places.brand where slug = 'ncb')" : "null"}, 'JM', 'verified', ${o.address ? lit(o.address) : "null"}, ${o.phone ? lit(o.phone) : "null"}, 'Kingston');
     insert into places.public_place (id, name, place_type, lat, lng, address) select id, name, place_type, lat, lng, address from places.place where id = ${lit(id)} on conflict (id) do nothing;
     update places.public_place set facility_types = ${lit(`{${(o.has ?? []).join(",")}}`)}, details = details || ${lit(JSON.stringify(o.opening ? { opening: o.opening } : {}))}::jsonb, prices = ${lit(JSON.stringify(o.prices ?? {}))}, price_updated_at = ${o.prices ? "now()" : "null"} where id = ${lit(id)}`);
   return id;

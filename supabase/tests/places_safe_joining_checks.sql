@@ -1,6 +1,8 @@
 -- Joining two places, for every kind (docs/plans/places-architecture.md, step 1). Everything is rolled back.
 -- Run on a test copy: docker exec -i supabase_db_Goride psql -U postgres -v ON_ERROR_STOP=1 -q < this file
 begin;
+-- These ATMs only stand for a place: no bank is asked here.
+update places.place_type set needs_brand = false where slug = 'atm';
 create function pg_temp.is(a anyelement, b anyelement, p_label text) returns void language plpgsql as $$
 begin if a is distinct from b then raise exception '%: expected %, got %', p_label, b, a; end if; end $$;
 create function pg_temp.refused(p_sql text, p_like text, p_label text) returns void language plpgsql as $$
@@ -15,7 +17,7 @@ insert into answer values
   ('places.plug_price_report.place_id', 'merge_place'), ('places.station_check.place_id', 'merge_place'), ('places.station_check.resolved_place_id', 'merge_place'),
   ('places.route_stand.place_id', 'keep_stand_links'), ('places.stand_lead.place_id', 'keep_stand_links'), ('places.bus_stop.place_id', 'keep_stand_links'),
   ('places.centre.place_id', 'keep_centre_links: read through duplicate_of'), ('places.stand_centre.stand_id', 'keep_centre_links'), ('places.stand_centre.centre_id', 'keep_centre_links'),
-  ('places.place.duplicate_of', 'keep_joined_things'), ('places.place_not_duplicate.place_a', 'keep_joined_things'), ('places.place_not_duplicate.place_b', 'keep_joined_things'), ('fuel.refinery.place_id', 'keep_joined_things'),
+  ('places.lead.place_id', 'stays: which place the visit made; read through live_id'),   ('places.place_link.child_id', 'keep_place_links'), ('places.place_link.host_id', 'keep_place_links'), ('places.place.duplicate_of', 'keep_joined_things'), ('places.place_not_duplicate.place_a', 'keep_joined_things'), ('places.place_not_duplicate.place_b', 'keep_joined_things'), ('fuel.refinery.place_id', 'keep_joined_things'),
   ('places.jaa_not_match.place_id', 'keep_joined_things'), ('explorer.place_report.place_id', 'keep_joined_things'), ('explorer.bus_report.stop_place', 'keep_joined_things'), ('explorer.fuel_log.station_id', 'keep_joined_things'),
   ('explorer.saved_item.item_id', 'keep_joined_things'),
   ('places.jaa_site.place_id', 'stays: the JAA functions read through duplicate_of'), ('places.jaa_not_listed.place_id', 'stays: said about the listing that is gone'),

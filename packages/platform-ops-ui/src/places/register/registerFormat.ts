@@ -69,8 +69,8 @@ export function issueChips(row: RegisterRow) {
   if (row.pin_unchecked || row.pin_state === "unchecked") chips.push("Pin not checked");
   if (row.no_brand) chips.push("No brand");
   if (row.no_phone) chips.push("No phone");
-  if (row.parish_text_mismatch) chips.push("Parish doesn't match address");
-  if (row.outside_jamaica) chips.push("Outside Jamaica");
+  if (row.parish_text_mismatch) chips.push(`${areaWord()} doesn't match address`);
+  if (row.outside_jamaica) chips.push(outsideLine());
   return chips;
 }
 
@@ -78,7 +78,7 @@ export function gradeLabel(grade: string) {
   return GRADE_LABEL[grade] || grade;
 }
 
-export type CountryBox = { code: string; name: string; min_lat: number | null; max_lat: number | null; min_lng: number | null; max_lng: number | null };
+export type CountryBox = { code: string; name: string; min_lat: number | null; max_lat: number | null; min_lng: number | null; max_lng: number | null; money_sign?: string | null; time_zone?: string | null; area_name?: string | null; area_name_plural?: string | null; areas?: string[] | null };
 let boxes: CountryBox[] = [{ code: "JM", name: "Jamaica", min_lat: 17.6, max_lat: 18.6, min_lng: -78.5, max_lng: -76.1 }];
 /** Every country in Dominion, live or being built. Call when the lists arrive. */
 export function rememberCountries(list?: CountryBox[]) {
@@ -93,6 +93,15 @@ export function pinPlaced(lat: number | null, lng: number | null) {
 /** The country a pin is in, else the one asked for, else the first. */
 export const countryFor = (lat: number | null, lng: number | null, code?: string) => boxAt(lat, lng) || boxes.find((c) => c.code === code) || boxes[0];
 export const outsideLine = () => (boxes.length === 1 ? `Outside ${boxes[0].name}` : "Outside every country here");
+/** The first area under a country: "Parish" here. With more than one country they may not agree, so "Area". */
+const one = (word: (c: CountryBox) => string | null | undefined, plain: string) => { const all = [...new Set(boxes.map((c) => word(c) || plain))]; return all.length === 1 ? all[0] : plain; };
+export const areaWord = () => one((c) => c.area_name, "Area");
+export const areaWords = () => one((c) => c.area_name_plural, "Areas");
+export const areaNames = () => [...new Set(boxes.flatMap((c) => c.areas || []))].sort((a, b) => a.localeCompare(b));
+export const countryName = (code: string | null | undefined) => boxes.find((c) => c.code === code)?.name || "";
+export const moneySign = (code: string | null | undefined) => (boxes.find((c) => c.code === code) || boxes[0]).money_sign || "$";
+/** One country: its own day. More than one: the day where staff are. */
+const zone = () => (boxes.length === 1 ? boxes[0].time_zone || "America/Jamaica" : undefined);
 
 export function facilitiesAfterTypeChange(existing: string[], defaults: string[]) {
   const next = [...existing];
@@ -102,16 +111,16 @@ export function facilitiesAfterTypeChange(existing: string[], defaults: string[]
   return next;
 }
 
-/** "22 Dec" in Jamaica, with the year when it isn't this year. */
+/** "22 Dec" there, with the year when it isn't this year. */
 export function formatUpdated(value: string | null | undefined) {
   if (!value || Number.isNaN(Date.parse(value))) return "—";
-  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: "America/Jamaica", day: "numeric", month: "short", year: "numeric" }).formatToParts(new Date(value)).map((p) => [p.type, p.value]));
-  const year = parts.year === new Intl.DateTimeFormat("en-US", { timeZone: "America/Jamaica", year: "numeric" }).format(new Date()) ? "" : ` ${parts.year}`;
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: zone(), day: "numeric", month: "short", year: "numeric" }).formatToParts(new Date(value)).map((p) => [p.type, p.value]));
+  const year = parts.year === new Intl.DateTimeFormat("en-US", { timeZone: zone(), year: "numeric" }).format(new Date()) ? "" : ` ${parts.year}`;
   return `${parts.day} ${parts.month}${year}`;
 }
 
 export function formatWhen(value: string) {
-  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: "America/Jamaica", weekday: "short", hour: "numeric", minute: "2-digit" }).formatToParts(new Date(value)).map((p) => [p.type, p.value]));
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: zone(), weekday: "short", hour: "numeric", minute: "2-digit" }).formatToParts(new Date(value)).map((p) => [p.type, p.value]));
   return `${parts.weekday} ${formatUpdated(value)}, ${parts.hour}:${parts.minute} ${parts.dayPeriod}`;
 }
 
@@ -130,13 +139,18 @@ export const distanceLabel = (metres: number) => (metres < 1000 ? `${Math.round(
 
 export type Fix = "brand" | "pin" | "edit" | "join" | null;
 
+/** What a kind calls its brand ("Bank" for an ATM), so "not ready" can offer to pick one. */
+const brandWords = new Set<string>();
+export function rememberBrandWords(words: (string | null | undefined)[]) { for (const word of words) if (word) brandWords.add(word); }
+
 /** The server's "not ready" list, in plain words, each with the step that fixes it. */
 export function notReady(missing: string[]): { text: string; fix: Fix; button: string }[] {
   return missing.map((item) => {
     if (item === "Brand") return { text: "Brand missing", fix: "brand", button: "Pick brand" };
     if (item === "Pin checked") return { text: "Pin not checked", fix: "pin", button: "Check pin" };
-    if (item === "Pin" || item === "Pin inside Jamaica") return { text: "Pin is not in Jamaica", fix: "pin", button: "Move pin" };
+    if (item === "Pin" || item === "Pin inside the country") return { text: outsideLine(), fix: "pin", button: "Move pin" };
     if (item === "Open duplicate" || item === "No duplicate nearby") return { text: "Looks like a copy of a place next to it", fix: "join", button: "Compare" };
+    if (brandWords.has(item)) return { text: `${item} missing`, fix: "brand", button: `Pick ${item.toLowerCase()}` };
     if (item === "Name" || item === "Type") return { text: `${item} missing`, fix: "edit", button: "Edit" };
     return { text: item, fix: null, button: "" };
   });
@@ -158,7 +172,9 @@ export type CsvPlaceRow = {
   lng: string;
   address: string;
   phone: string;
-  facilities: string;
+  brand: string;
+  /** The list's own number for this one, so the same list twice adds nothing. */
+  ref: string;
 };
 
 export function parsePlacesCsv(text: string): CsvPlaceRow[] {
@@ -175,7 +191,8 @@ export function parsePlacesCsv(text: string): CsvPlaceRow[] {
       lng: read(["lng", "lon", "longitude"]),
       address: read(["address"]),
       phone: read(["phone"]),
-      facilities: read(["facilities"]),
+      brand: read(["brand", "bank", "company"]),
+      ref: read(["ref", "id", "number"]),
     };
   });
 }

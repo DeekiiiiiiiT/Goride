@@ -41,3 +41,6 @@
   .pm-pictabs { margin: 0 -16px; padding: 2px 16px; }
   .pm-pictures { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; min-height: 52dvh; }
 }
+.pm-extras { display: grid; gap: 8px; }
+.pm-extras > .pm-btn { justify-self: start; }
+.pm-extra { display: grid; grid-template-columns: minmax(0, 1fr) minmax(110px, 0.6fr) 48px; gap: 8px; align-items: center; }

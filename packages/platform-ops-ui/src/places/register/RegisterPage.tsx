@@ -1,24 +1,25 @@
 // Stitch: places_and_maps_places, places_and_maps_places_picked (web), places, places_picked, search (phone)
 import { useEffect, useRef, useState } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronLeft, ChevronRight, CircleCheck, Download, Ellipsis, ListChecks, Lock, MapPin, Merge, Plus, Search, Shapes, SlidersHorizontal, SquareCheck, Tag, Upload, X, type LucideIcon } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronLeft, ChevronRight, CircleCheck, Download, Ellipsis, ListChecks, Lock, MapPin, MapPinned, Merge, Plus, Search, Shapes, SlidersHorizontal, SquareCheck, Tag, Upload, X, type LucideIcon } from "lucide-react";
 import { visibleTaxonomy } from "../placesApi";
 import { PlaceIcon } from "../look/PlaceIcon";
 import { WORK_ICON, iconFor, typeTint } from "../look/placeIcons";
 import { useAddress } from "../look/useAddress";
 import "../look/placesLook.css";
 import "./places.css";
-import { FiltersPanel, PINS, SOURCES, STATUS, TO_FIX } from "./FiltersPanel";
+import { FiltersPanel, PINS, SOURCES, STATUS, toFix } from "./FiltersPanel";
 import { ImportPlaces } from "./ImportPlaces";
 import { ChangeMany, type Bulk } from "./PlaceDialogs";
-import { AddPlace, usePhone } from "./PlaceForms";
+import { AddPlace, usePhone, type AddStart } from "./PlaceForms";
 import { PlaceSheet, type Go } from "./PlaceSheet";
 import { SearchPlaces } from "./SearchPlaces";
 import { StatusChip } from "./placeParts";
+import { ToVisit } from "./ToVisit";
 import { exportPlaces, loadRegister, loadTaxonomy } from "./registerApi";
 import { areaLine, formatUpdated, issueChips, showName, type RegisterRow } from "./registerFormat";
 
-const EMPTY: Record<string, string> = { q: "", group: "", category: "", type: "", status: "", brand: "", parish: "", pin: "", source: "", issue: "", sort: "name", dir: "asc", p: "1", place: "" };
+const EMPTY: Record<string, string> = { q: "", group: "", category: "", type: "", status: "", brand: "", parish: "", pin: "", source: "", issue: "", sort: "name", dir: "asc", p: "1", place: "", view: "" };
 const NONE = { status: "", pin: "", issue: "" };
 const CARDS: { key: string; label: string; icon: string; colour?: string; filter: Record<string, string> }[] = [
   { key: "total", label: "All", icon: WORK_ICON.places, filter: NONE },
@@ -48,7 +49,8 @@ export function RegisterPage({ apiBase, getToken, canWrite, onNavigate }: { apiB
   const [notice, setNotice] = useState<{ text: string; bad?: boolean } | null>(null);
   const strip = useRef<HTMLDivElement>(null);
 
-  const { place, ...listFilters } = filters;
+  const [adding, setAdding] = useState<AddStart | undefined>();
+  const { place, view, ...listFilters } = filters;
   const taxonomyQuery = useQuery({ queryKey: ["places-taxonomy", apiBase], queryFn: () => loadTaxonomy(apiBase, getToken), staleTime: 600_000 });
   const list = useQuery({ queryKey: ["places-register", "list", listFilters], queryFn: () => loadRegister(apiBase, getToken, listFilters), placeholderData: keepPreviousData, networkMode: "always" });
   const taxonomy = taxonomyQuery.data ? visibleTaxonomy(taxonomyQuery.data) : null;
@@ -88,7 +90,7 @@ export function RegisterPage({ apiBase, getToken, canWrite, onNavigate }: { apiB
 
   const word = (list: [string, string, string?][], key: string) => list.find(([value]) => value === filters[key])?.[1] || filters[key];
   const chips = [
-    ["q", filters.q && `“${filters.q}”`], ["status", filters.status && word(STATUS, "status")], ["issue", filters.issue && (filters.issue === "attention" ? "Need attention" : word(TO_FIX, "issue"))], ["parish", filters.parish],
+    ["q", filters.q && `“${filters.q}”`], ["status", filters.status && word(STATUS, "status")], ["issue", filters.issue && (filters.issue === "attention" ? "Need attention" : word(toFix(), "issue"))], ["parish", filters.parish],
     ["brand", filters.brand && (filters.brand === "none" ? "No brand" : taxonomy?.brands.find((brand) => brand.id === filters.brand)?.name || "Brand")], ["source", filters.source && `From ${word(SOURCES, "source")}`], ["pin", filters.pin && `Pin: ${word(PINS, "pin")}`],
     ["group", filters.group && (taxonomy?.groups.find((row) => row.code === filters.group)?.label || filters.group)], ["category", filters.category && (taxonomy?.categories.find((row) => row.code === filters.category)?.label || filters.category)],
   ].filter((chip): chip is [string, string] => Boolean(chip[1]));
@@ -100,10 +102,19 @@ export function RegisterPage({ apiBase, getToken, canWrite, onNavigate }: { apiB
 
   const menuItems: [string, LucideIcon, () => void][] = [
     ...(canWrite && phone && rows.length ? [["Select", SquareCheck, () => { setMenu(null); setSelecting(true); }] as [string, LucideIcon, () => void]] : []),
-    ...(canWrite ? [["Import", Upload, () => { setMenu(null); setPanel("import"); }] as [string, LucideIcon, () => void]] : []),
+    ...(canWrite ? [["Add a list to visit", Upload, () => { setMenu(null); setPanel("import"); }] as [string, LucideIcon, () => void]] : []),
+    ["To visit", MapPinned, () => { setMenu(null); go({ ...EMPTY, view: "visit" }, true); }],
     ["Export", Download, exportAll],
   ];
   const picking = picked.length > 0 || selecting;
+
+  const add = (start?: AddStart) => { setAdding(start); setPanel("add"); };
+  const said = notice ? <div className={`pm-float${notice.bad ? "" : " pm-float-ok"}`} role="status"><span>{notice.text}</span><button type="button" className="pm-iconbtn" aria-label="Close message" onClick={() => setNotice(null)}><X size={18} /></button></div> : null;
+  const forms = <>
+      {panel === "add" ? <AddPlace desk={desk} taxonomy={taxonomy} start={adding} onClose={() => setPanel(null)} onOpen={(id) => { setPanel(null); open(id); }} onCreated={(id, left, verified) => { setPanel(null); setMissing(left.length ? { id, list: left } : null); changed(left.length || !verified ? "Saved, waiting to be verified" : "Saved and verified"); open(id); }} /> : null}
+      {place ? <PlaceSheet key={place} desk={desk} id={place} taxonomy={taxonomy} canWrite={canWrite} startMissing={missing?.id === place ? missing.list : undefined} onClose={close} onOpen={open} onChanged={changed} onNavigate={onNavigate} /> : null}
+  </>;
+  if (view === "visit") return <><ToVisit desk={desk} taxonomy={taxonomy} canWrite={canWrite} onBack={() => go({ ...EMPTY }, true)} onAdd={add} />{forms}{said ? <div className="pm">{said}</div> : null}</>;
 
   return (
     <div className={`pm pm-places${picking ? " pm-picking" : ""}`}>
@@ -122,7 +133,7 @@ export function RegisterPage({ apiBase, getToken, canWrite, onNavigate }: { apiB
               <button type="button" className="pm-iconbtn pm-round" aria-label="More" aria-expanded={menu === "page"} onClick={() => setMenu(menu === "page" ? null : "page")}><Ellipsis size={20} /></button>
               {menu === "page" ? <><div className="pm-scrim" onClick={() => setMenu(null)} /><div className="pm-menu">{menuItems.map(([label, Icon, act]) => <button key={label} type="button" onClick={act}><Icon size={20} aria-hidden="true" />{label}</button>)}</div></> : null}
             </div>
-            {canWrite && !phone ? <button type="button" className="pm-btn pm-btn-main" onClick={() => setPanel("add")}><Plus size={18} aria-hidden="true" />Add a place</button> : null}
+            {canWrite && !phone ? <button type="button" className="pm-btn pm-btn-main" onClick={() => add()}><Plus size={18} aria-hidden="true" />Add a place</button> : null}
           </div>
         </header>
       )}
@@ -156,7 +167,7 @@ export function RegisterPage({ apiBase, getToken, canWrite, onNavigate }: { apiB
         : !list.data ? (
           <section className="pm-panel pm-empty" role="alert"><PlaceIcon name={WORK_ICON.noConnection} colour="#f8cecc" size="hero" /><h2>Couldn't load places</h2><p>Nothing was changed</p><button type="button" className="pm-btn pm-btn-main" disabled={list.isFetching} onClick={() => void list.refetch()}>Try again</button></section>
         ) : nothingYet ? (
-          <section className="pm-panel pm-empty"><PlaceIcon name={WORK_ICON.places} size="hero" /><h2>No places yet</h2>{canWrite ? <button type="button" className="pm-btn pm-btn-main" onClick={() => setPanel("add")}>Add a place</button> : null}</section>
+          <section className="pm-panel pm-empty"><PlaceIcon name={WORK_ICON.places} size="hero" /><h2>No places yet</h2>{canWrite ? <button type="button" className="pm-btn pm-btn-main" onClick={() => add()}>Add a place</button> : null}</section>
         ) : !rows.length ? (
           <section className="pm-panel pm-empty"><PlaceIcon name={WORK_ICON.noMatch} size="hero" /><h2>No places match</h2>{filtered ? <button type="button" className="pm-btn pm-btn-main" onClick={clear}>Clear filters</button> : <button type="button" className="pm-btn pm-btn-main" onClick={() => go({ p: "1" })}>First page</button>}</section>
         ) : (
@@ -195,7 +206,7 @@ export function RegisterPage({ apiBase, getToken, canWrite, onNavigate }: { apiB
           </section>
         )}
 
-      {canWrite && phone && !picking ? <div className="pm-stick"><button type="button" className="pm-btn pm-btn-main" onClick={() => setPanel("add")}><Plus size={20} aria-hidden="true" />Add a place</button></div> : null}
+      {canWrite && phone && !picking ? <div className="pm-stick"><button type="button" className="pm-btn pm-btn-main" onClick={() => add()}><Plus size={20} aria-hidden="true" />Add a place</button></div> : null}
       {canWrite && picking && (picked.length || phone) ? (
         <div className="pm-pickbar" role="group" aria-label="Change picked places">
           {phone ? null : <span className="pm-picked"><b>{picked.length}</b>{picked.length === 1 ? "place picked" : "places picked"}</span>}
@@ -208,14 +219,13 @@ export function RegisterPage({ apiBase, getToken, canWrite, onNavigate }: { apiB
         </div>
       ) : null}
       {list.data && list.isError ? <div className="pm-float" role="status"><span>{navigator.onLine ? "Couldn't refresh" : "Offline"}</span><button type="button" className="pm-btn" onClick={() => void list.refetch()}>Retry</button></div>
-        : notice ? <div className={`pm-float${notice.bad ? "" : " pm-float-ok"}`} role="status"><span>{notice.text}</span><button type="button" className="pm-iconbtn" aria-label="Close message" onClick={() => setNotice(null)}><X size={18} /></button></div> : null}
+        : said}
 
       {panel === "filters" ? <FiltersPanel desk={desk} taxonomy={taxonomy} filters={listFilters} onClose={() => setPanel(null)} onApply={(next) => { setPanel(null); go(next); }} /> : null}
       {panel === "search" ? <SearchPlaces desk={desk} start={filters.q} onClose={() => setPanel(null)} onOpen={(id) => { setPanel(null); open(id); }} onShowAll={(q) => { setPanel(null); setTyped(q); go({ q }); }} /> : null}
-      {panel === "import" ? <ImportPlaces desk={desk} onClose={() => setPanel(null)} onSaved={refresh} onShow={() => { setPanel(null); setTyped(""); go({ ...EMPTY, status: "pending", sort: "updated_at", dir: "desc" }); }} /> : null}
-      {panel === "add" ? <AddPlace desk={desk} taxonomy={taxonomy} onClose={() => setPanel(null)} onOpen={(id) => { setPanel(null); open(id); }} onCreated={(id, list, verified) => { setPanel(null); setMissing(list.length ? { id, list } : null); changed(list.length || !verified ? "Saved, waiting to be verified" : "Saved and verified"); open(id); }} /> : null}
+      {panel === "import" ? <ImportPlaces desk={desk} onClose={() => setPanel(null)} onSaved={refresh} onShow={() => { setPanel(null); setTyped(""); go({ ...EMPTY, view: "visit" }, true); }} /> : null}
       {bulk ? <ChangeMany desk={desk} taxonomy={taxonomy} action={bulk} picked={picked} onClose={() => setBulk(null)} onPartly={refresh} onDone={(text) => { setBulk(null); stopPicking(); changed(text); }} /> : null}
-      {place ? <PlaceSheet key={place} desk={desk} id={place} taxonomy={taxonomy} canWrite={canWrite} startMissing={missing?.id === place ? missing.list : undefined} onClose={close} onOpen={open} onChanged={changed} onNavigate={onNavigate} /> : null}
+      {forms}
     </div>
   );
 }

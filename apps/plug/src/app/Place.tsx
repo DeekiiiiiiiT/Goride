@@ -2,9 +2,9 @@ import { useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { farLabel, metresTo, money, openLine, telLink, type Pack, type Pin } from './country';
 import { errText, useSend } from './account';
-import { HERE_LOOK, lookOf } from './kinds';
+import { HERE_LOOK, lookOf, ownKind } from './kinds';
 import { OpenChip } from './Nearby';
-import { Btn, Failed, Field, Icon, LinkBtn, Pill, Round, Say, Screen, Sheet, Tick, Tile, useSheet, Waiting } from './parts';
+import { Btn, Face, Failed, Field, Icon, LinkBtn, Pill, Round, Say, Screen, Sheet, Tick, Tile, useSheet, Waiting } from './parts';
 import { useSaved } from './saved';
 import { share } from './share';
 import { standLine, StandPhotos, SuggestRoute, TripRow } from './trips';
@@ -38,13 +38,15 @@ export function tollSigns(prices: unknown): [string, number][] {
 }
 
 function PlacePage({ spot, pack }: { spot: Spot; pack: Pack | null }) {
-  const { fix, driving } = useRoad(); const saved = useSaved('place', spot); const sheet = useSheet<'more' | 'wrong' | 'suggest'>();
+  const { fix, driving } = useRoad(); const navigate = useNavigate(); const saved = useSaved('place', spot); const sheet = useSheet<'more' | 'wrong' | 'suggest'>();
   const [tab, setTab] = useState<'routes' | 'about'>(spot.routes?.length ? 'routes' : 'about'); const stand = spot.type === 'taxi_stand';
   const tolls = useServer<{ plazas: Toll[] }>(spot.type === 'toll_plaza' ? '/tolls' : null);
   const look = lookOf(spot.type); const open = openLine(spot.hours, pack?.timeZone); const call = telLink(spot.phone, pack); const fuel = fuelSigns(spot); const toll = tollSigns(tolls.data?.plazas.find((p) => p.id === spot.id)?.prices);
   // On foot, unless this is a place for cars.
   const walk = !driving && !['gas_station', 'toll_plaza', 'car_wash', 'mechanic_garage', 'tyre_shop'].includes(spot.type);
-  const here = [...new Set(spot.has)].filter((h) => HERE_LOOK[h] && HERE_LOOK[h].icon !== look.icon);
+  const inside = spot.inside || [];
+  // What has a page of its own is shown by name, never as a plain picture too.
+  const here = [...new Set(spot.has)].filter((h) => HERE_LOOK[h] && !ownKind(h) && HERE_LOOK[h].icon !== look.icon);
   const saids = [...new Set(fuel.map((f) => f.said))];
   return (
     <>
@@ -52,14 +54,15 @@ function PlacePage({ spot, pack }: { spot: Spot; pack: Pack | null }) {
         under={spot.routes?.length ? <div className="rp-tabline" role="tablist">{([['routes', 'Routes'], ['about', 'About']] as const).map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}>{label}</button>)}</div> : null}
         foot={<><LinkBtn icon="directions" href={directions(spot, walk)}>{spot.type === 'taxi_stand' && walk ? 'Walk to the stand' : 'Directions'}</LinkBtn>{call ? <a className="rp-btn second square" aria-label={`Call ${spot.name}`} href={call}><Icon name="call" /></a> : null}</>}>
         {tab === 'routes' && spot.routes ? <>{spot.photo || standLine({ how: spot.address, park: spot.park }) ? <section className="rp-card rp-standcard" aria-label="The stand">{spot.photo ? <StandPhotos stand={spot} /> : null}{standLine({ how: spot.address, park: spot.park }) ? <p className="rp-line" style={{ paddingBottom: 0 }}><Icon name="location_on" /><span>{standLine({ how: spot.address, park: spot.park })}</span></p> : null}</section> : null}<div className="rp-stack">{spot.routes.map((t) => <TripRow key={t.id} trip={t} pack={pack} from={false} card />)}</div><div style={{ marginTop: 16 }}><Btn kind="second wide" icon="add" onClick={() => sheet.show('suggest')}>Suggest a route</Btn></div></> : <>
-        <div className={`rp-hero ${spot.photo ? 'photo' : ''}`}><Tile look={look} />{spot.photo ? <img src={photoUrl(spot.photo)} alt={spot.name} decoding="async" onError={(e) => { e.currentTarget.style.display = 'none'; }} /> : null}</div>
+        <div className={`rp-hero ${spot.photo ? 'photo' : ''}`}><Face look={look} logo={spot.logo} />{spot.photo ? <img src={photoUrl(spot.photo)} alt={spot.name} decoding="async" onError={(e) => { e.currentTarget.style.display = 'none'; }} /> : null}</div>
         <section className="rp-card" aria-label="About">
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>{open ? <><OpenChip open={open} /><span style={{ color: 'var(--app-muted)' }}>{open.more}</span></> : <b className="rp-name">{look.label}</b>}{fix ? <b className="rp-far" style={{ marginLeft: 'auto' }}>{farLabel(metresTo(fix, spot), pack?.distanceUnit)}</b> : null}</div>
+          {spot.at ? <button type="button" className="rp-row" aria-label={`At ${spot.at.name}`} onClick={() => navigate(`/places/${encodeURIComponent(spot.at!.id)}`)}><Tile look={lookOf(spot.at.type)} /><span className="mid"><span className="rp-sub">At</span><span className="rp-name">{spot.at.name}</span></span><Icon name="chevron_right" /></button> : null}
           {spot.address || spot.area ? <div className="rp-line" style={{ paddingBottom: 0 }}><Icon name="location_on" /><span>{[spot.address, spot.park ? `In ${spot.park}` : null, spot.area].filter((v, n, all) => v && !(n && all[0]?.includes(v))).join(', ')}</span></div> : null}
         </section>
         {fuel.length ? <section className="rp-card" aria-label="Fuel prices"><h2>Fuel prices</h2><div className="rp-signs">{fuel.map((f) => <div key={f.grade} data-live-row="price" className={`rp-sign ${f.name === '87' ? 'g87' : f.name === '90' ? 'g90' : ''}`}><b>{f.name}</b><strong>{money(f.price, pack, true)}</strong>{saids.length > 1 ? <small>{f.said}</small> : <small />}</div>)}</div>{saids.length === 1 ? <p className="rp-sub">{saids[0]}</p> : null}</section> : null}
         {spot.type === 'toll_plaza' ? <section className="rp-card" aria-label="Toll prices"><h2>Toll prices</h2>{toll.length ? <div className="rp-signs">{toll.map(([name, price]) => <div key={name} className="rp-sign"><b>{name}</b><strong>{money(price, pack)}</strong><small /></div>)}</div> : tolls.failed ? <Btn kind="second wide" icon="refresh" onClick={tolls.again}>Try again</Btn> : <p style={{ color: 'var(--app-muted)' }}>{tolls.data ? 'No prices yet' : 'Loading…'}</p>}</section> : null}
-        {here.length ? <section className="rp-card" aria-label="Also here"><h2>Also here</h2><div className="rp-grid4">{here.map((h) => <span key={h} className="rp-service"><Tile look={HERE_LOOK[h]} size="s56" />{HERE_LOOK[h].label}</span>)}</div></section> : null}
+        {inside.length || here.length ? <section className="rp-card" aria-label="Also here"><h2>Also here</h2>{inside.map((p) => <button key={p.id} type="button" className="rp-row" onClick={() => navigate(`/places/${encodeURIComponent(p.id)}`)}><Face look={lookOf(p.type)} logo={p.logo} /><span className="mid"><span className="rp-name">{p.name}</span><span className="rp-sub">{lookOf(p.type).label}</span></span><Icon name="chevron_right" /></button>)}{here.length ? <div className="rp-grid4">{here.map((h) => <span key={h} className="rp-service"><Tile look={HERE_LOOK[h]} size="s56" />{HERE_LOOK[h].label}</span>)}</div> : null}</section> : null}
         {stand && !spot.routes?.length ? <div style={{ marginTop: 16 }}><Btn kind="second wide" icon="add" onClick={() => sheet.show('suggest')}>Suggest a route</Btn></div> : null}
         </>}
       </Screen>

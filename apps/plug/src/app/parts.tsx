@@ -11,6 +11,11 @@ export function Icon({ name, fill }: { name: string; fill?: boolean }) {
 }
 export const Picture = ({ icon }: { icon: string }) => <img src={`${import.meta.env.BASE_URL}icons/${icon.includes('/') ? icon : `places/${icon}`}.svg`} alt="" draggable={false} />;
 export const Tile = ({ look, size = '' }: { look: Pick<Look, 'icon' | 'tint'>; size?: '' | 's28' | 's56' | 's64' }) => <span aria-hidden="true" className={`rp-tile ${size}`} style={{ background: `var(--${look.tint})` }}><Picture icon={look.icon} /></span>;
+/** A place's own logo when it has one, else the picture for its kind. */
+export function Face({ look, logo, size = '' }: { look: Pick<Look, 'icon' | 'tint'>; logo?: string | null; size?: '' | 's28' | 's56' | 's64' }) {
+  const [bad, setBad] = useState(false);
+  return logo && !bad ? <span aria-hidden="true" className={`rp-tile logo ${size}`}><img src={logo} alt="" draggable={false} decoding="async" onError={() => setBad(true)} /></span> : <Tile look={look} size={size} />;
+}
 
 export const Round = ({ icon, label, onClick, kind = '', fill, pressed, off }: { icon: string; label: string; onClick: () => void; kind?: '' | 'float' | 'main' | 'soft'; fill?: boolean; pressed?: boolean; off?: boolean }) => <button type="button" disabled={off} aria-label={label} aria-pressed={pressed} className={`rp-round ${kind}`} onClick={onClick}><Icon name={icon} fill={fill} /></button>;
 type BtnProps = { icon?: string; children?: ReactNode; label?: string; kind?: string; busy?: boolean; onClick?: () => void; submit?: boolean };

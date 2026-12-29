@@ -69,7 +69,7 @@ export function VerifySheet({
     return [
       { key: "name", label: "Name", value: place.name?.trim() || "No name", ok: Boolean(place.name?.trim()), fix: "name" },
       { key: "brand", label: "Brand", value: brandName || "No brand set", ok: Boolean(place.brand_id), fix: "brand" },
-      { key: "inside", label: "Pin inside Jamaica", value: hasPin ? (insideJamaica(lat, lng) ? "" : "Outside Jamaica") : "No pin", ok: hasPin && insideJamaica(lat, lng), fix: "pin" },
+      { key: "inside", label: "Pin inside the country", value: hasPin ? (insideJamaica(lat, lng) ? "" : "Outside Jamaica") : "No pin", ok: hasPin && insideJamaica(lat, lng), fix: "pin" },
       // S2 rule: only a confirmed pin counts as checked; "Moved" still needs a look.
       { key: "pin", label: "Pin checked", value: place.pin_state === "confirmed" ? "Checked" : place.pin_state === "offset" ? "Moved, not checked yet" : "Not checked yet", ok: place.pin_state === "confirmed", fix: "pin" },
       {

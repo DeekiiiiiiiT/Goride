@@ -1,6 +1,21 @@
 # Places: how everything is stored and linked
 
-Rev 1, 29 Dec 2026. Asked for by the owner: "I should be able to add something and the architecture of my app handles it properly", in any order, for anything added later and for any country. Built from the owner's drawing (`Roam Plug Categories.drawio`), a check of the live system, and DSH's second opinion (`Documents/dsh-places-architecture-review.md`, PA-01 to PA-14). §11 says what was taken and what was changed. Nothing here is built yet.
+Rev 2, 29 Dec 2026: **steps 1 to 6 are built.** "As built" below says where the build differs from the plan text. Asked for by the owner: "I should be able to add something and the architecture of my app handles it properly", in any order, for anything added later and for any country. Built from the owner's drawing (`Roam Plug Categories.drawio`), a check of the live system, and DSH's second opinion (`Documents/dsh-places-architecture-review.md`, PA-01 to PA-14). §11 says what was taken and what was changed.
+
+## As built (this wins where the sections below say something else)
+
+- **One open host per place, and links stack.** A pharmacy is in the supermarket, the supermarket is in the mall. There is no "main" link to choose.
+- **States** are `confirmed`, `rejected` (not there, never asked again) and `ended`. A suggestion is worked out when a screen asks, never stored.
+- **What can be at what:** the host's usual circle must be the bigger one. `can_host` and `can_be_at` on the kind are the exceptions, and both are in Categories.
+- **How sure:** within 60 m, and the only one: filled in. Several within 60 m: someone must pick. Only further ones: offered, not required.
+- **Roam Plug's "at", "Also here" and logo** are worked out when it asks (`places.plug_row`), so `public_place` got no new columns and can't fall out of step.
+- **A tick for a kind that is its own place** (ATM, pharmacy, restaurant, taxi stand) never reaches Roam Plug. It stays on the place as a question for staff: "ATM here?", Add it or No.
+- **The name fills itself** ("NCB ATM") only for kinds that need a brand.
+- **Places made on a visit** have no `source_id`: they are Roam's own. The 3 old imports say "Source not known".
+- **Logos** are chosen as a picture in Categories → Brand. Kept in R2 under `plug/brands/`.
+- **New kinds** reach Roam Plug from `/places/taxonomy`: name, picture, filter, add list, bank question. The lists in `kinds.ts` are the fallback when it can't be read.
+
+**Still Jamaican on purpose, to do when a second country is chosen:** Fuel and its station pages (JAA, Petrojam, J$), the parish map on Places home, Roam Plug Admin's dates and money, and the help kinds in `places.plug_help`. Opening hours have no special days yet.
 
 ## 1. Goal
 
@@ -170,12 +185,12 @@ Each goes live on its own, and each can be switched off without losing a place.
 
 | Step | What | Proof |
 |---|---|---|
-| 1 | **Joining and old ids.** BUILT 29 Dec, not live. `live_id`, same kind only, the 27 columns settled | A joined place's old link and save open the kept one. Every column has a test row. The stand, stop and centre checks still pass |
-| 2 | **Links.** Table, `save_link`, suggestions, brand in the duplicate check (Dominion, import and Roam Plug pins) | Worked examples 1 to 6 in the database. Two saves at once make one link |
-| 3 | **ATMs.** Banks and logos, At / Already here / Here in Dominion, Also here and "at …" in Roam Plug | The worked examples on screen, phone and desktop. An ATM search shows each ATM once |
-| 4 | **To visit.** Sources, leads, Import writes leads | A list loaded twice adds nothing. No lead is ever on Roam Plug |
-| 5 | **New kinds with no code.** Extra fields on the Add form; Roam Plug reads its filters, icons and add list from Dominion, with today's lists as the fallback | A made-up kind with one extra field is added, filled in and found, with no release |
-| 6 | **Second country**, when one is chosen (§8) | A made-up country with other money, time zone and area levels works. Jamaica is unchanged |
+| 1 | **Joining and old ids.** BUILT. `live_id`, same kind only, the 27 columns settled | A joined place's old link and save open the kept one. Every column has a test row. The stand, stop and centre checks still pass |
+| 2 | **Links.** BUILT. Table, `save_link`, suggestions, brand in the duplicate check (Dominion, import and Roam Plug pins) | Worked examples 1 to 6 in the database. Two saves at once make one link |
+| 3 | **ATMs.** BUILT. Banks and logos, At / Already here / Here in Dominion, Also here and "at …" in Roam Plug | The worked examples on screen, phone and desktop. An ATM search shows each ATM once |
+| 4 | **To visit.** BUILT. Sources, leads, Import writes leads | A list loaded twice adds nothing. No lead is ever on Roam Plug |
+| 5 | **New kinds with no code.** BUILT. Extra fields on the Add form; Roam Plug reads its filters, icons and add list from Dominion, with today's lists as the fallback | A made-up kind with one extra field is added, filled in and found, with no release |
+| 6 | **Second country.** BUILT for Places in Dominion; the rest when one is chosen (As built, §8) | A made-up country with other money, time zone and area levels works. Jamaica is unchanged |
 
 **Phones with today's Roam Plug:** existing answers keep their fields and meaning; new ones are only added. A host does **not** get `atm` in its `has` list from a link, because older copies would then list the station and the ATM. Nobody loses anything: no station has an ATM tick today.
 

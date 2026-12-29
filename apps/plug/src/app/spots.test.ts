@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('../api', () => ({ publicGet: vi.fn(), plugSend: vi.fn() }));
 vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => undefined, removeItem: () => undefined });
 const { filtersOn, fuelSigns, nearbyPath, readFind, seenFrom, writeFind } = await import('./spots');
-const { KINDS, TYPE_LOOK, ADD_TYPES, ASK_HERE, HERE_LOOK } = await import('./kinds');
+const { asksBrand, brandsOf, learnKinds, KINDS, TYPE_LOOK, ADD_TYPES, ASK_HERE, HERE_LOOK } = await import('./kinds');
 const { JM } = await import('./testPack');
 
 const find = (s: string) => readFind(new URLSearchParams(s));
@@ -25,6 +25,16 @@ describe('the list', () => {
     expect(seenFrom(rows, here, find('open=1'), JM).map((s) => s.id)).toEqual(['always']);
   });
   it('shows pump prices with who said so', () => { expect(fuelSigns({ prices: { e10_87: 178.4 }, jaa_prices: { diesel: { price: 182.1, price_date: '2026-12-18' } }, price_updated_at: null })).toEqual([{ grade: 'e10_87', name: '87', price: 178.4, said: 'Community price' }, { grade: 'diesel', name: 'Diesel', price: 182.1, said: 'JAA · 18 Dec' }]); });
+});
+describe('kinds from Dominion', () => {
+  it('a new kind, its filter and its bank show up; what the app knows is not changed', () => {
+    const [first, ...rest] = [...ADD_TYPES]; const atm = { ...TYPE_LOOK.atm };
+    learnKinds({ placeTypes: [...[first, ...rest].map((slug, sort) => ({ slug, label: 'x', icon: null, category_code: '1', sort, plug_add: slug !== 'parking', needs_brand: slug === 'atm', brand_label: 'Bank' })), { slug: 'ice_rink', label: 'Ice rink', icon: 'soap', category_code: '1.4', sort: 1, plug_add: true }], categories: [{ code: '1.4', group_code: '1' }], groups: [{ code: '1', slug: 'road_auto' }], brands: [{ name: 'NCB', logo_url: null, place_types: ['atm'] }], plugChips: [{ chip: "ice", placeType: 'ice_rink', label: 'Ice rinks' }] });
+    expect(TYPE_LOOK.ice_rink).toEqual({ label: 'Ice rink', icon: 'soap', tint: 'orange' }); expect(TYPE_LOOK.atm).toEqual(atm); expect(KINDS.find((k) => k.id === 'ice_rink')).toMatchObject({ label: 'Ice rinks', types: ['ice_rink'] });
+    expect(ADD_TYPES.slice(-2)).toEqual(['ice_rink', 'other_place']); expect(ADD_TYPES).not.toContain('parking'); expect([asksBrand('atm'), asksBrand('shop'), brandsOf('atm')]).toEqual(['Bank', '', ['NCB']]);
+    const n = KINDS.length; learnKinds(null); learnKinds({}); expect(KINDS.length).toBe(n);
+    KINDS.splice(KINDS.findIndex((k) => k.id === 'ice_rink'), 1); delete TYPE_LOOK.ice_rink; ADD_TYPES.splice(0, ADD_TYPES.length, first, ...rest);
+  });
 });
 describe('kinds', () => {
   it('has a picture for every kind, type and thing that can be asked', async () => {

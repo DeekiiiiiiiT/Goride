@@ -70,6 +70,11 @@ export type PlaceTypeRow = {
   grid_icon: string | null;
   grid_sort: number | null;
   empty_hint: string | null;
+  needs_brand?: boolean;
+  brand_label?: string | null;
+  can_host?: boolean;
+  can_be_at?: boolean;
+  plug_add?: boolean;
   places: number;
   in_plug: boolean;
   parent_label: string;
@@ -87,6 +92,8 @@ export type FacilityRow = {
   icon: string | null;
   sort: number;
   searchable: boolean;
+  /** This one is a place of its own, of this kind. */
+  own_type?: string | null;
   attribute_schema: { properties?: Record<string, { type?: string; title?: string }> } | null;
   active: boolean;
   facilities_used: number;

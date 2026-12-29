@@ -47,3 +47,32 @@ export const HERE_LOOK: Record<string, Look> = {
 export const ASK_HERE = ['restroom', 'shelter', 'food', 'atm', 'parking', 'convenience_store'];
 export const ADD_TYPES = ['taxi_stand', 'restaurant', 'public_restroom', 'atm', 'pharmacy', 'shop', 'gas_station', 'mechanic_garage', 'parking', 'hospital', 'police_station', 'other_place'];
 export const ADD_LABEL: Record<string, string> = { restaurant: 'Food', shop: 'Shop', gas_station: 'Gas station' };
+
+/** What Dominion's Categories says. A new kind of place shows up here without a new app: the lists above are only what is known before it answers. */
+export type Listed = { slug: string; label: string; icon: string | null; category_code: string; sort: number; needs_brand?: boolean; brand_label?: string | null; plug_add?: boolean; active?: boolean };
+type Lists = { placeTypes?: Listed[]; categories?: { code: string; group_code: string }[]; groups?: { code: string; slug: string }[]; brands?: { name: string; logo_url: string | null; place_types: string[] | null }[]; facilityTypes?: { slug: string; own_type?: string | null }[]; plugChips?: { chip: string; placeType: string; label: string }[] };
+const GROUP_TINT: Record<string, Tint> = { road_auto: 'orange', food_drink: 'green', retail: 'pink', services: 'red', travel_nature: 'violet' };
+const known = new Set(Object.keys(TYPE_LOOK)), asked = [...ADD_TYPES];
+let brands: NonNullable<Lists['brands']> = [], asks: Record<string, string> = {}, own: Record<string, string> = { atm: 'atm', pharmacy: 'pharmacy', restaurant: 'restaurant', taxi_stand: 'taxi_stand' };
+export function learnKinds(lists: Lists | null | undefined) {
+  const types = (lists?.placeTypes || []).filter((t) => t.active !== false); if (!types.length) return;
+  for (const t of types) {
+    if (known.has(t.slug)) continue;
+    const group = lists!.categories?.find((c) => c.code === t.category_code)?.group_code;
+    TYPE_LOOK[t.slug] = { label: t.label, icon: t.icon && /^[a-z0-9-]+$/.test(t.icon) ? t.icon : 'round-pushpin', tint: GROUP_TINT[lists!.groups?.find((g) => g.code === group)?.slug || ''] || 'slate' };
+    const chip = lists!.plugChips?.find((c) => c.placeType === t.slug), at = KINDS.findIndex((x) => x.id === t.slug);
+    if (at >= 0) KINDS.splice(at, 1);
+    if (chip) KINDS.push({ ...TYPE_LOOK[t.slug], id: t.slug, label: chip.label || t.label, types: [t.slug], has: [], words: t.label.toLowerCase() });
+  }
+  // Today's order first, then the new ones, with "Something else" always last.
+  const on = types.filter((t) => t.plug_add).sort((a, b) => a.sort - b.sort || a.label.localeCompare(b.label)).map((t) => t.slug);
+  if (on.length) ADD_TYPES.splice(0, ADD_TYPES.length, ...asked.filter((t) => t !== 'other_place' && on.includes(t)), ...on.filter((t) => !asked.includes(t)), ...on.filter((t) => t === 'other_place'));
+  brands = lists!.brands || [];
+  asks = Object.fromEntries(types.filter((t) => t.needs_brand).map((t) => [t.slug, t.brand_label || 'Brand']));
+  own = Object.fromEntries((lists!.facilityTypes || []).filter((f) => f.own_type).map((f) => [f.slug, f.own_type!]));
+}
+/** "Bank" for an ATM: this kind is always somebody's. Empty = it doesn't matter. */
+export const asksBrand = (type: string) => asks[type] || '';
+export const brandsOf = (type: string) => brands.filter((b) => (b.place_types || []).includes(type)).map((b) => b.name);
+/** The kind of place this really is, when it has a page of its own. */
+export const ownKind = (has: string) => own[has] || '';

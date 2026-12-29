@@ -1,68 +1,17 @@
 type Field = { type?: string; title?: string; items?: { type?: string } };
+type Schema = { properties?: Record<string, Field> } | null | undefined;
 
-export function AttributeFields({
-  schema,
-  value,
-  onChange,
-}: {
-  schema: { properties?: Record<string, Field> } | null | undefined;
-  value: Record<string, unknown>;
-  onChange: (next: Record<string, unknown>) => void;
-}) {
-  const properties = schema?.properties || {};
-  const keys = Object.keys(properties);
-  if (!keys.length) return null;
+/** The extra facts a kind asks for (Categories says which). What is already saved under other names is kept. */
+export function AttributeFields({ schema, value, onChange }: { schema: Schema; value: Record<string, unknown>; onChange: (next: Record<string, unknown>) => void }) {
+  const set = (key: string, next: unknown) => { const { [key]: _gone, ...rest } = value; onChange(next === "" || next === false || (Array.isArray(next) && !next.length) ? rest : { ...rest, [key]: next }); };
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
-      {keys.map((key) => {
-        const field = properties[key];
-        const title = field.title || key;
-        const current = value[key];
-        if (field.type === "boolean") {
-          return (
-            <label key={key} className="flex items-center gap-2 text-sm text-slate-700">
-              <input
-                type="checkbox"
-                checked={Boolean(current)}
-                onChange={(event) => onChange({ ...value, [key]: event.target.checked })}
-              />
-              {title}
-            </label>
-          );
-        }
-        if (field.type === "array") {
-          return (
-            <label key={key} className="block text-sm text-slate-700">
-              {title}
-              <input
-                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2"
-                value={Array.isArray(current) ? current.join(", ") : ""}
-                placeholder="Separate with commas"
-                onChange={(event) => onChange({
-                  ...value,
-                  [key]: event.target.value.split(",").map((item) => item.trim()).filter(Boolean),
-                })}
-              />
-            </label>
-          );
-        }
-        return (
-          <label key={key} className="block text-sm text-slate-700">
-            {title}
-            <input
-              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2"
-              type={field.type === "integer" || field.type === "number" ? "number" : "text"}
-              value={current == null ? "" : String(current)}
-              onChange={(event) => onChange({
-                ...value,
-                [key]: field.type === "integer" || field.type === "number"
-                  ? (event.target.value === "" ? "" : Number(event.target.value))
-                  : event.target.value,
-              })}
-            />
-          </label>
-        );
+    <>
+      {Object.entries(schema?.properties || {}).map(([key, field]) => {
+        const now = value[key], title = field.title || key, numeric = field.type === "integer" || field.type === "number";
+        if (field.type === "boolean") return <label key={key} className="pm-field"><span>{title}</span><select value={now === true ? "yes" : ""} onChange={(event) => set(key, event.target.value === "yes")}><option value="">Not said</option><option value="yes">Yes</option></select></label>;
+        if (field.type === "array") return <label key={key} className="pm-field"><span>{title}</span><input defaultValue={Array.isArray(now) ? now.join(", ") : ""} placeholder="With commas between" onChange={(event) => set(key, event.target.value.split(",").map((one) => one.trim()).filter(Boolean))} /></label>;
+        return <label key={key} className="pm-field"><span>{title}</span><input inputMode={numeric ? "decimal" : undefined} onBlur={() => { if (numeric && typeof now === "string") set(key, Number(now) || ""); }} value={now == null ? "" : String(now)} onChange={(event) => { const typed = event.target.value; if (!numeric) set(key, typed); else if (/^\d*\.?\d*$/.test(typed)) set(key, typed === "" ? "" : typed.endsWith(".") ? typed : Number(typed)); }} /></label>;
       })}
-    </div>
+    </>
   );
 }

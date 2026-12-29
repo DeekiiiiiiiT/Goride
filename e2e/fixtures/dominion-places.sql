@@ -76,6 +76,6 @@ insert into places.place_change_proposal (place_id, kind, payload, distinct_user
   ('tcp-sunrise', 'new', '{"name":"Sunrise Jerk Stop","kind":"Food","lat":18.408,"lng":-77.105,"accuracyM":6,"phone":"876-555-0119","hours":"10 AM – 9 PM","services":["Dine in","Drive-through"]}', 4, 6, 'Strong match', now() - interval '4 days'),
   ('tcp-cedar2', 'merge', '{"name":"Cedar Fresh Supermarket","kind":"Shop","lat":18.0191,"lng":-76.8131,"accuracyM":11}', 3, 11, 'Possible duplicate of Cedar Fresh Half Way Tree', now() - interval '3 days'),
   ('tcp-palm', 'new', '{"name":"Palm Cove Beach","kind":"Beach","lat":18.45,"lng":-78.17,"accuracyM":48}', 1, 48, 'Weak: check closely', now() - interval '1 day'),
-  ('tcp-harbour', 'facility_add', '{"facility_type":"atm"}', 2, null, null, now() - interval '3 days'),
+  ('tcp-harbour', 'facility_add', '{"facility_type":"restroom"}', 2, null, null, now() - interval '3 days'),
   ('tcp-cedar', 'facility_remove', '{"facility_type":"parking"}', 1, null, null, now());
 commit;

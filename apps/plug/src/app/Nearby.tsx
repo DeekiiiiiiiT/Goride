@@ -4,7 +4,7 @@ import { useOpen } from './account';
 import { farLabel, howFar, howFarLabel, money, type Pack } from './country';
 import { FIRST, KINDS, kindOf, lookOf, ROW, HERE_LOOK } from './kinds';
 import { NearbyMap } from './map';
-import { Btn, Failed, Icon, Pill, Round, Say, ServiceBtn, Sheet, Tick, Tile, toast, useKeepsPlace, useSheet, Waiting } from './parts';
+import { Btn, Face, Failed, Icon, Pill, Round, Say, ServiceBtn, Sheet, Tick, Tile, toast, useKeepsPlace, useSheet, Waiting } from './parts';
 import { BottomBar } from './BottomBar';
 import { agoLabel, filtersOn, fuelSigns, MUST, readFind, useNearby, writeFind, type Find, type Seen } from './spots';
 import { centreOf, chooseCountry, locate, setDriving, setTown, stayHere, useRoad } from './store';
@@ -14,11 +14,11 @@ export const OpenChip = ({ open }: { open: { open: boolean } }) => <span classNa
 export function SpotRow({ spot, pack, show = [], onClick }: { spot: Omit<Seen, 'metres'> & { metres: number | null }; pack: Pack | null; show?: string[]; onClick: () => void }) {
   const fuel = spot.type === 'gas_station' ? fuelSigns(spot)[0] : null;
   // Looking for a restroom and this is a gas station that has one: say so.
-  const why = show.map(kindOf).find((k) => k && !k.types.includes(spot.type) && k.has.some((h) => spot.has.includes(h)));
-  const fact = why ? `${why.label} here` : fuel ? `${fuel.name} · ${money(fuel.price, pack, true)}` : spot.open ? spot.open.more : spot.address || lookOf(spot.type).label;
+  const why = show.map(kindOf).find((k) => k && !k.types.includes(spot.type) && (k.has.some((h) => spot.has.includes(h)) || k.types.some((t) => spot.here?.includes(t))));
+  const fact = why ? `${why.label} here` : fuel ? `${fuel.name} · ${money(fuel.price, pack, true)}` : spot.at ? `At ${spot.at.name}` : spot.open ? spot.open.more : spot.address || lookOf(spot.type).label;
   return (
     <button type="button" className="rp-row" data-live-row="place" data-live-name={spot.name} onClick={onClick}>
-      <Tile look={lookOf(spot.type)} />
+      <Face look={lookOf(spot.type)} logo={spot.logo} />
       <span className="mid"><span className="rp-name">{spot.name}</span><span className="rp-sub">{spot.open ? <OpenChip open={spot.open} /> : null}<span>{fact}</span></span></span>
       {spot.metres != null ? <span className="rp-far">{farLabel(spot.metres, pack?.distanceUnit)}</span> : null}
     </button>
