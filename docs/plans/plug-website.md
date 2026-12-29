@@ -7,6 +7,12 @@
 
 **Going live, in this order, on the owner's word:** 1. the database: `20261229155931_plug_all_routes.sql` and `20261229163849_plug_phone_alerts.sql` (each with its logbook line in the pasted SQL only). 2. The server (`platform-catalog`, `explorer`, `partners`). 3. A new Play version that opens `/open/…` links, and `assetlinks.json` with Google Play's signing print, so links open the app without asking. 4. The website and the privacy page, the same day. The two settings the route pages need are already in the Vercel project.
 
+**Going live, 29 Dec 2026 (the owner said "Go live"):**
+- Step 1 done: both database files are on production with their logbook lines, and match these files exactly (154 buses come back).
+- Step 2: the server goes to main in its own pull request (#267), because merging this branch publishes the website at once. `plug_admin.ts` stays here: its password email opens `/password`, which only the new website has.
+- Step 3: Play 5 (1.0.4) after the server is live. `/.well-known/assetlinks.json` is now part of the website, with Google Play's print read from the Play version on a phone. Phones on Android 17 or newer may need a second print from Play Console.
+- Step 4: this branch to main (website, privacy page, `plug_admin.ts`), once Google has approved Play 5. The privacy page's app (Enterprise) never deploys by itself: deploy it by hand.
+
 **Not proven yet:** how smooth the drive is on a real phone. **Phone alerts work on a real phone (29 Dec, `e2e/plugphone-alerts.spec.ts`):** Roam Plug and its test app are in the Firebase project `roam-rush`; `google-services.json` is in `apps/plug/android/app/` of this copy only (gitignored). Play version 5 (1.0.4) is built. The shrunk test app (`plug-phone-build.mjs --shrunk`) passes too: alerts 2 of 2, older scenarios 11 of 11. Left: going live. Version 5 goes to Play only after the database and server are live.
 
 Earlier the same day: the owner asked for a futuristic road theme (roads, vehicle care and travel together, full 3D and movement). It replaces the calmer line idea. **A moving 3D sample of Home is built** in `apps/plug/site/` and passes its checks (§6). The app is untouched. **The owner approved the look on 29 Dec 2026 (round 2 below).** The other 13 screens are drawn (below). Next: the owner looks at them, then round 2 of the plan (§13).
