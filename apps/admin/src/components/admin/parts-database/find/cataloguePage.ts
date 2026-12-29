@@ -160,6 +160,8 @@ export async function readCataloguePage(file: File): Promise<CataloguePageRead> 
   // A plain .html page can lose its address: its own links still say which site it is.
   const url = page.url || (doc.querySelector('link[rel="canonical"]')?.getAttribute("href") ?? "");
   const site = siteOf(url);
+  // A section's own page can list every other section in its menu: its address decides, as on the server.
+  if (READERS[site]?.link.test(new URL(url).pathname)) return { kind: "section" };
   const sections = readSections(doc, site, url);
   if (sections.length < MAIN_PAGE_SECTIONS) {
     return looksLikeAnotherMainPage(doc, site, url)

@@ -8,11 +8,11 @@ export const SECTION_PREFIX = "sec:";
 export const sectionFromArea = (area: string) => (area.startsWith(SECTION_PREFIX) ? area.slice(SECTION_PREFIX.length) : "");
 export const countWord = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-/** "Front, both sides" / "Front right" / "Rear" / "". */
+/** "Front, both sides" / "Front right" / "Rear" / "Before converter" / "". */
 export function placeWords(position: string | null | undefined, side: string | null | undefined): string {
   const p = String(position ?? "").toLowerCase();
   const s = String(side ?? "").toLowerCase();
-  const where = p.includes("front") ? "Front" : p.includes("rear") || p.includes("back") ? "Rear" : p === "both" ? "Front and rear" : "";
+  const where = p === "before_cat" ? "Before converter" : p === "after_cat" ? "After converter" : p.includes("front") ? "Front" : p.includes("rear") || p.includes("back") ? "Rear" : p === "both" ? "Front and rear" : "";
   if (s === "both") return where ? `${where}, both sides` : "Both sides";
   if (s === "left" || s === "right") return where ? `${where} ${s}` : `${s[0].toUpperCase()}${s.slice(1)}`;
   return where;

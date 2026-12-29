@@ -9,8 +9,6 @@ import { WhyItFitsSheet } from "../part-sheet/WhyItFitsSheet";
 import { Crumbs } from "../kit/pdbKit";
 import { FindPartsHome } from "./FindPartsHome";
 import { MakerPage, ModelPage, type Version } from "./MakerAndModel";
-import { useAuth } from "../../../auth/AuthContext";
-import { ResearchJobDrawer } from "../../research-engine/ResearchJobDrawer";
 import { CarPage } from "./CarPage";
 import { asFoundRow, catalogueKey, placeParts, useCarCatalogue, type PlacePart, type UnplacedPart } from "./catalogueApi";
 import { SectionPicker } from "./SectionPicker";
@@ -22,8 +20,6 @@ export function FindParts({ owner, onEditPart }: { owner: boolean; onEditPart: (
   const client = useQueryClient();
   const [at, setAt] = useState<FpAddress>(readFp);
   const [detail, setDetail] = useState<{ row: FoundPartRow; all: FoundPartRow[] } | null>(null);
-  const { session } = useAuth();
-  const [check, setCheck] = useState<{ jobId: string; title: string } | null>(null);
   const [placing, setPlacing] = useState<{ parts: PlacePart[]; about: string; words: string; suggest: string[]; current?: string } | null>(null);
   const [why, setWhy] = useState<FoundPartRow | null>(null);
   useEffect(() => {
@@ -158,7 +154,6 @@ export function FindParts({ owner, onEditPart }: { owner: boolean; onEditPart: (
           })}
           onUnplaced={(p) => setDetail({ row: { ...asFoundRow({ ...p, kind: null, tier: 0, places: [], dates: null, grade: null, others: [], groupId: null, evidenceUrl: null, fitSource: null, via: null }) }, all: [] })}
           onPlace={placeUnplaced}
-          onCheckPart={(jobId, title) => setCheck({ jobId, title })}
           onPart={(id) => writeFp({ fp: "part", part: id, pos: "", side: "" })}
           onChangeVersion={() => writeFp({ fp: "model", car: "", area: "" })}
           onAddPart={addPart}
@@ -203,15 +198,6 @@ export function FindParts({ owner, onEditPart }: { owner: boolean; onEditPart: (
             window.dispatchEvent(new PopStateEvent("popstate"));
           }}
           onChanged={() => { void client.invalidateQueries({ queryKey: ["fp-part"] }); void client.invalidateQueries({ queryKey: catalogueKey(at.car) }); }}
-        />
-      ) : null}
-      {check ? (
-        <ResearchJobDrawer
-          token={session?.access_token ?? ""}
-          jobId={check.jobId}
-          fallbackTitle={check.title}
-          onClose={() => setCheck(null)}
-          onChanged={() => { void client.invalidateQueries({ queryKey: catalogueKey(at.car) }); void client.invalidateQueries({ queryKey: ["fp-car", at.car] }); }}
         />
       ) : null}
       {placing ? (

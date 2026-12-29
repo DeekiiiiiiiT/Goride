@@ -51,7 +51,6 @@ export function CarPage({
   onNumber,
   onUnplaced,
   onPlace,
-  onCheckPart,
 }: {
   carId: string;
   make: string;
@@ -67,7 +66,6 @@ export function CarPage({
   onNumber: (n: SectionNumber, section: CatalogueSection) => void;
   onUnplaced: (p: UnplacedPart) => void;
   onPlace: (parts: UnplacedPart[]) => void;
-  onCheckPart: (jobId: string, partType: string) => void;
 }) {
   const { session } = useAuth();
   const any = carId === "any";
@@ -212,7 +210,8 @@ export function CarPage({
   const goArea = (id: string) => { setQ(""); setTerm(""); onArea(id); };
 
   const loading = found.isLoading || browse.isLoading || (!any && (coverage.isLoading || catalogue.isLoading));
-  const failed = found.isError || browse.isError || coverage.isError || catalogue.isError;
+  // A refresh that fails while the last answer is still here never takes the page away.
+  const failed = [found, browse, coverage, catalogue].some((x) => x.isError && !x.data);
   const title = any ? `${make} ${model}` : v ? `${v.make} ${v.model}` : `${make} ${model}`;
   const built = v && !any ? yearsText(v.production_start_year, v.production_end_year) : "";
   const frame = v && !any ? String(v.chassis_code ?? "") : "";
@@ -233,7 +232,7 @@ export function CarPage({
     const token = session?.access_token ?? "";
     if (!token) return;
     void runFindPartsRematch(token, any ? undefined : carId)
-      .then(() => { toast.success("Checking matches again"); void found.refetch(); })
+      .then(() => { toast.success("Checking matches again"); void found.refetch(); if (!any) void catalogue.refetch(); })
       .catch((e) => toast.error(e instanceof Error ? e.message : "Couldn't check matches again. Try again."));
   }
 
@@ -560,7 +559,6 @@ export function CarPage({
           onClose={() => setAdding(null)}
           onSeeSections={() => onArea("")}
           onPlaceParts={() => onArea("unplaced")}
-          onCheckPart={onCheckPart}
         />
       ) : null}
     </div>

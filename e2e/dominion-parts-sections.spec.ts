@@ -308,7 +308,70 @@ test("17. staff who aren't the owner can look, not change", async ({ browser, ba
   await context.close();
 });
 
-test("18. dark: sections and a section", async ({ page }, info) => {
+test("18. a drawing that can't be used is said once and never asked for again", async ({ page }) => {
+  await open(page);
+  await add(page, await amayamaPage(page, { brokenFirst: true }));
+  await expect(page.getByTestId("fp-page-added")).toContainText("1 drawing on this page can't be used", { timeout: 30_000 });
+  await page.getByTestId("fp-see-sections").click();
+  await expect(page.getByTestId("fp-section-card").first()).toBeVisible();
+  await expect(page.getByTestId("fp-finish-drawings")).toHaveCount(0);
+  // The drawing it had before stays.
+  expect(sql(`select count(*) from car_catalogue_section where vehicle_catalog_id='${ROOMY}' and drawing_ref is not null and drawing_id is null`)).toBe("0");
+  await expect(card(page, "Partial engine assembly").locator("img")).toBeVisible();
+});
+
+test("19. the last part to check is confirmed: the list goes back to all, never blank", async ({ page }) => {
+  await page.clock.install();
+  await open(page, `&area=sec:${sectionId("4705")}`);
+  const parts = page.getByTestId("fp-section-part");
+  const all = await parts.count();
+  await page.getByRole("group", { name: "Show" }).getByRole("button", { name: "Needs checking" }).click();
+  await expect(parts.first()).toBeVisible();
+  let asked = 0;
+  await page.route(/\/admin\/catalogue\/cars\/[^/]+\/sections\//, async (r) => {
+    const res = await r.fetch();
+    const body = await res.json();
+    for (const p of body.parts) for (const n of p.numbers) n.checking = false;
+    asked += 1;
+    await r.fulfill({ response: res, json: body });
+  });
+  await page.clock.fastForward("26:00");
+  await expect.poll(() => asked).toBeGreaterThan(0);
+  await expect(page.getByRole("button", { name: "Needs checking", exact: true })).toHaveCount(0);
+  await expect(parts).toHaveCount(all);
+});
+
+test("20. a refresh that fails in the background leaves the page and the picked parts alone", async ({ page }) => {
+  await page.clock.install();
+  await open(page, "&area=unplaced");
+  await page.getByTestId("fp-not-placed-select").click();
+  await page.getByRole("checkbox").first().click();
+  let failed = 0;
+  await page.route(/\/admin\/catalogue\/cars\//, (r) => { failed += 1; return r.abort(); });
+  await page.clock.fastForward("26:00");
+  await expect.poll(() => failed).toBeGreaterThan(0);
+  await page.clock.fastForward("00:10");
+  await expect.poll(() => failed).toBeGreaterThan(1);
+  await page.clock.fastForward("00:10");
+  await expect(page.getByRole("checkbox").first()).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByText(/Couldn't load/i)).toHaveCount(0);
+});
+
+test("21. saving an edit from the part's sheet asks for the sections again", async ({ page }) => {
+  await open(page, `&area=sec:${sectionId("4705")}`);
+  await page.getByTestId("fp-section-number").first().click();
+  await page.getByTestId("part-sheet-edit").click();
+  await expect(page.getByTestId("edit-part-dialog")).toBeVisible();
+  // The save itself is answered here, so the fake part stays as it is.
+  await page.route(/functions\/v1/, (r) => (r.request().method() === "GET" ? r.fallback() : r.fulfill({ json: { ok: true, success: true } })));
+  const save = page.getByTestId("edit-part-save");
+  await expect(save).toBeEnabled();
+  const again = page.waitForRequest((r) => r.method() === "GET" && /\/admin\/catalogue\/cars\//.test(r.url()), { timeout: 15_000 });
+  await save.click();
+  await again;
+});
+
+test("22. dark: sections and a section", async ({ page }, info) => {
   await page.addInitScript(() => localStorage.setItem("preference_dark_mode", "true"));
   await open(page);
   await expectGoodLook(page, info, "dark-sections");

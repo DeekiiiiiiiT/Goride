@@ -7,6 +7,7 @@ import {
   type CarCatalogue,
   type CarPart,
   codeAndName,
+  linkIsMakers,
   looksLikeMainPage,
   nameKey,
   type PageRead,
@@ -33,7 +34,7 @@ const read = (link: string, grade: string, rows: PageRead["rows"], over: Partial
   id: `${link}-${grade}`, url: `${AMA}/${link}`, site: "amayama.com", at: "2026-12-01", grade, rows, drawings: [], ...over,
 });
 const car = (over: Partial<CarCatalogue>): CarCatalogue => ({
-  parts: [], reads: [], links: [], places: [], pages: [],
+  maker: "toyota", parts: [], reads: [], links: [], places: [], pages: [],
   sections: [section("4803", "Front spring", "chassis"), section("4705", "Disc brake", "chassis"), section("8401", "Switch", "electrical")],
   ...over,
 });
@@ -81,6 +82,15 @@ Deno.test("rule 5.3: a type in two sections places nothing, and a front page nev
   });
   assertEquals(placeParts(axle).map((r) => r.sections), [["4803"], []]);
   assertEquals(buildCar(axle).counts, { parts: 1, placed: 0, unplaced: 1 });
+});
+
+Deno.test("a sister car's page of another maker never places a part by its section number", () => {
+  const daihatsu = AMA.replace("toyota-japan", "daihatsu-japan");
+  const c = car({ parts: [part("S1", { evidenceUrl: `${daihatsu}/chassis/4803` }), part("S2", { componentId: "pad", evidenceUrl: `${AMA}/chassis/4705` })] });
+  assertEquals(placeParts(c).map((r) => r.sections), [[], ["4705"]]);
+  assert(linkIsMakers("https://www.amayama.com/en/genuine-catalogs/epc/land-rover-europe/x/engine/1", "Land Rover"));
+  assert(!linkIsMakers(daihatsu, "Toyota"));
+  assert(linkIsMakers("https://elsewhere.test/chassis/4803", "Toyota"));
 });
 
 Deno.test("rule 6: the same number of two brands is two parts; one number in two places is one", () => {

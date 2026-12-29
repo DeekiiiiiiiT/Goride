@@ -36,7 +36,9 @@ export function SectionPage({ carId, section, owner, onStep, onAddPage, onPart, 
     rear: parts.some((p) => p.position?.includes("rear")),
     check: parts.some((p) => p.numbers.some((n) => n.checking)),
   };
-  const shown = parts.filter((p) => filter === "all" || (filter === "check" ? p.numbers.some((n) => n.checking) : p.position?.includes(filter)));
+  // Confirming the last part to check takes its button away, so the list goes back to all of them.
+  const on: Filter = (filter === "check" ? has.check : has.front && has.rear) ? filter : "all";
+  const shown = parts.filter((p) => on === "all" || (on === "check" ? p.numbers.some((n) => n.checking) : p.position?.includes(on)));
   const site = drawings[index]?.site ?? null;
   const siteUrl = d?.site?.url ?? section.siteUrl;
   const steps = (
@@ -99,7 +101,7 @@ export function SectionPage({ carId, section, owner, onStep, onAddPage, onPart, 
             <p className="text-[14px] text-[var(--pdb-muted)]">{[section.number, section.parts ? countWord(section.parts, "part number") : ""].filter(Boolean).join(" · ")}</p>
             {steps}
           </div>
-          {detail.isError ? <CouldNotLoad onRetry={() => { void detail.refetch(); }} /> : null}
+          {detail.isError && !d ? <CouldNotLoad onRetry={() => { void detail.refetch(); }} /> : null}
           {detail.isLoading ? <div aria-busy="true" aria-label="Loading" data-testid="pdb-loading" className="flex flex-col gap-3">{[0, 1, 2].map((i) => <div key={i} className="pdb-skel h-20 rounded-[20px]" />)}</div> : null}
           {d && !parts.length ? (
             <Card className="flex flex-col items-center gap-4 py-10 text-center" testId="fp-section-empty">
@@ -111,9 +113,9 @@ export function SectionPage({ carId, section, owner, onStep, onAddPage, onPart, 
           ) : null}
           {has.check || (has.front && has.rear) ? (
             <div className="flex flex-wrap gap-2" role="group" aria-label="Show">
-              <Pill on={filter === "all"} onClick={() => setFilter("all")}>All</Pill>
-              {has.front && has.rear ? <><Pill on={filter === "front"} onClick={() => setFilter("front")}>Front</Pill><Pill on={filter === "rear"} onClick={() => setFilter("rear")}>Rear</Pill></> : null}
-              {has.check ? <Pill on={filter === "check"} onClick={() => setFilter("check")}>Needs checking</Pill> : null}
+              <Pill on={on === "all"} onClick={() => setFilter("all")}>All</Pill>
+              {has.front && has.rear ? <><Pill on={on === "front"} onClick={() => setFilter("front")}>Front</Pill><Pill on={on === "rear"} onClick={() => setFilter("rear")}>Rear</Pill></> : null}
+              {has.check ? <Pill on={on === "check"} onClick={() => setFilter("check")}>Needs checking</Pill> : null}
             </div>
           ) : null}
           {shown.length ? (

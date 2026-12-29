@@ -6,7 +6,9 @@
 ## Where we stopped
 - **29 Dec 2026:** the owner said "go" to the plan steps. Plan written, review round 1 done (20 findings, all closed, §15), Stitch prompts written. No app code changed, nothing on live changed.
 - **29 Dec 2026, later:** the owner drew all 20 screens; checked against the plan, checklist in §14. Building in order: database, server, screens, tests.
-- **Next:** the first row in §14 that is not Checked.
+- **29 Dec 2026, evening:** BUILT and tested on the test copy, code review done and its fixes in. Everything is on the branch only: nothing pushed, nothing on live changed.
+- **Next:** the owner tries it on the test copy. On their word, go live in this order: bring in the latest main, the database file (`20261229183659_parts_catalogue_sections.sql`, plus its logbook line in the pasted SQL only), the server (`platform-catalog`), then Dominion. Then the owner adds the Amayama page, then the YoshiParts page, on the live Roomy.
+- **Not proven yet:** a real AI read of a section page (the test copy has no AI keys). Check it with the first section page after going live.
 
 ## 1. Goal
 **Open a car in Dominion and find or add any part by its catalogue section and drawing, the way Amayama and YoshiParts are laid out.**
@@ -144,17 +146,19 @@ New tables, all server-only (deny-all row security, service role grants only, as
 | `catalogue_section` | maker, number (may be empty), name, name key, chapter, order | unique (maker, number); unique (maker, name key) when there is no number; chapter is one of 4 |
 | `catalogue_section_alias` | another site's name for a section | unique (maker, name key) |
 | `car_catalogue_page` | car, site, grade, page link, page fingerprint, exact-frame yes/no, drawings expected and saved, who, when | unique (car, site, grade) |
-| `car_catalogue_section` | car, section, catalogue page, link to the section on the site, order | unique (car, section, page) |
+| `car_catalogue_section` | car, section, catalogue page, link to the section on the site, its drawing, order | unique (car, section, page) |
 | `catalogue_drawing` | storage key, fingerprint, type, width, height, site | unique (fingerprint): the same drawing is stored once |
-| `car_section_drawing` | car, section, drawing, page it came from, order, kind (icon / full) | unique (car, section, drawing) |
-| `car_part_section` | car, part group, place, side, section, codes on the drawing, how (owner / page), page order | unique (car, group, place, side, section) |
-| `research_saved_page` (two new columns) | the section and the grade of each page read | |
+| `car_part_place` | only the owner's own choices: car, brand + number, place, side → section | unique (car, brand, number, place, side) |
+| `research_saved_page` (new column) | the grade of each page read | |
+| `research_saved_page_diagram` (new column) | the drawing's fingerprint, so the same one is kept once | |
 
-- **Keyed by car + part group + place + side, not by listing.** Undoing an import deletes listings, and joining two parts moves numbers to another group; the join and un-join functions move the owner's places with them.
-- **"Same type" places are not stored.** The read works them out, so they can't go stale and no other save route needs to know about sections.
+As built, simpler than first planned:
+- **Places from a page are not stored.** The read works them out each time from the part's own link and the saved page results, so nothing goes stale, no backfill was needed, and no other save route has to know about sections. Only the owner's own choice is kept.
+- **Keyed by brand + number + place + side**, so joining parts or undoing an import never loses a choice.
+- A main page's drawing sits on `car_catalogue_section`; a section page's own drawings stay in `research_saved_page_diagram`.
+- A link to another maker's catalogue (a part shared from a sister car) never places a part by its section number.
 - **No change** to `maintenance_service_categories`, `part_category` or `part_listing`. Roam Fleet's Find parts keeps its areas.
 - **Grades:** see rule 10. `research_car_site_version` stays as it is.
-- **Backfill** (safe to run twice, and runs by itself when a car gets its sections): every part with a section in its evidence link gets its place; codes come from the stored result rows (`groupLine`); each upload gets its section from its link, and drawings already kept are linked to that section.
 - The migration adds the one known name match: YoshiParts "Rear monitor display & camera" = 8606.
 - **Checks:** `supabase/tests/parts_catalogue_sections_checks.sql` in the CI replay loop.
 - Rough size: 129 drawings × 35 KB ≈ 4.5 MB a car.
@@ -165,7 +169,7 @@ All in `platform-catalog`, new file `_fleet-server/catalogue_section_routes.ts`.
 | Call | Does | Checks |
 |---|---|---|
 | `POST admin/catalogue/main-pages` | Takes the page's facts (site, link, title text, sections with names, links and drawing names). Saves the page, sections and links, places parts, answers which drawings to send | owner; site has a reader; link is https on that site; rule 9; at most 400 sections; names at most 120 characters |
-| `POST admin/catalogue/main-pages/:id/drawings` | Up to 20 drawings a call. Stores each once, links it, counts it | owner; page exists; PNG, JPEG, WebP or GIF by its first bytes; at most 1 MB each; name is one the page asked for |
+| `POST admin/catalogue/main-pages/:id/drawings` | Up to 20 drawings a call. Stores each once, links it, counts it. One that can never be used is said once and no longer waited for | owner; page exists; PNG, JPEG, WebP or GIF by its first bytes; at most 1 MB each; name is one the page asked for |
 | `POST admin/catalogue/main-pages/:id/names` | Saves "Same as…" / "Keep as its own" | owner; same maker |
 | `GET admin/catalogue/cars/:carId` | Built from the same `parts_for_vehicle` answer as today, plus this car's listings for later build years (F-08). Sections, counts, first drawing link, not placed, pages on file | staff read |
 | `GET admin/catalogue/cars/:carId/sections/:id` | Drawings, parts with codes, lines not kept | staff read |
@@ -251,16 +255,16 @@ Prompts: `docs/stitch/parts-catalogue-sections-dominion-web-prompt.txt` (10 scre
 
 | # | Drawing (web + phone) | Code | Status |
 |---|---|---|---|
-| 1 | car_page_all_sections | find/CarPage.tsx, find/SectionGrid.tsx | To build |
-| 2 | section_page_front_spring_shock_absorber | find/SectionPage.tsx | To build |
-| 3 | section_page_cylinder_head | find/SectionPage.tsx | To build |
-| 4 | drawing_full_screen | find/DrawingViewer.tsx | To build |
-| 5 | add_a_catalogue_page | find/AddCataloguePage.tsx | To build |
-| 6 | reading_the_main_page | find/AddCataloguePage.tsx | To build |
-| 7 | main_page_added | find/AddCataloguePage.tsx | To build |
-| 8 | not_placed_yet (phone: choosing several) | find/NotPlaced.tsx | To build |
-| 9 | put_in_a_section | find/SectionPicker.tsx | To build |
-| 10 | car_with_no_sections_yet | find/CarPage.tsx | To build |
+| 1 | car_page_all_sections | find/CarPage.tsx, find/CarSections.tsx | Checked |
+| 2 | section_page_front_spring_shock_absorber | find/SectionPage.tsx | Checked |
+| 3 | section_page_cylinder_head | find/SectionPage.tsx | Checked |
+| 4 | drawing_full_screen | find/DrawingViewer.tsx | Checked |
+| 5 | add_a_catalogue_page | find/AddCataloguePage.tsx | Checked |
+| 6 | reading_the_main_page | find/AddCataloguePage.tsx | Checked |
+| 7 | main_page_added | find/AddCataloguePage.tsx | Checked |
+| 8 | not_placed_yet (phone: choosing several) | find/NotPlaced.tsx | Checked |
+| 9 | put_in_a_section | find/SectionPicker.tsx | Checked |
+| 10 | car_with_no_sections_yet | find/CarPage.tsx | Checked |
 
 **Keep:** the layouts, card shape, code tiles, dialogs, sheets and bottom bars as drawn.
 
@@ -294,3 +298,15 @@ Independent reviewer, 20 findings, all closed in the text above.
 | Back button; "Every version"; main page sent to AI | S2, §4, §7 |
 | Looser car check; drawings downloaded again each visit | Rule 9, §7 |
 | Prompts missing | §13 |
+
+## 16. Checks (29 Dec 2026, test copy only)
+| Check | Result |
+|---|---|
+| New screen scenarios (`e2e/dominion-parts-sections.spec.ts`), phone, tablet and desktop | 22 of 22 at each size |
+| Older parts scenarios, phone and desktop | 38 of 38 at each size |
+| Shop requests and swaps | 20 of 20 |
+| Unit, server and database checks | all pass |
+| The owner's two real pages on the fake Roomy | Amayama 135 sections and 135 drawings, YoshiParts 129 and 129 |
+| The part count on the live Roomy (read only) | 154, the same as today |
+
+**Can't be run on the test copy:** a real AI read of a section page.

@@ -44,12 +44,14 @@ async function draw(page: Page, words: string[]): Promise<string[]> {
 }
 
 /** Amayama's main page: numbers, chapters, drawings. `frame` and `dates` make it a page for another car. */
-export async function amayamaPage(page: Page, o: { frame?: string; pictures?: boolean; sections?: Fake[] } = {}) {
+export async function amayamaPage(page: Page, o: { frame?: string; pictures?: boolean; sections?: Fake[]; brokenFirst?: boolean } = {}) {
   const list = o.sections ?? SECTIONS;
-  const card = (s: Fake) => `<div class="epcVariation__schema"><div><a href="${AMA}/${s.chapter}/${s.number}"><img src="https://img.test/${s.number}.png"></a></div><div><a href="${AMA}/${s.chapter}/${s.number}">${s.number} - ${s.name}</a></div></div>`;
+  /** With `brokenFirst` the first drawing is new and isn't a picture at all. */
+  const src = (s: Fake) => `https://img.test/${o.brokenFirst && s === list[0] ? "broken-" : ""}${s.number}.png`;
+  const card = (s: Fake) => `<div class="epcVariation__schema"><div><a href="${AMA}/${s.chapter}/${s.number}"><img src="${src(s)}"></a></div><div><a href="${AMA}/${s.chapter}/${s.number}">${s.number} - ${s.name}</a></div></div>`;
   const html = `<html><head><title>Toyota Tank/Roomy ${o.frame ?? "M900A"}-AGBGE, 11.2016 - 09.2020</title></head><body><div class="epcVariation__details">${o.frame ?? "M900A"}-AGBGE Engine: 1KRFE</div><div>${list.map(card).join("")}</div></body></html>`;
   const pics = o.pictures === false ? [] : await draw(page, list.map((s) => `A ${s.number}`));
-  return mhtml(AMA, html, pics.map((b64, i) => ({ src: `https://img.test/${list[i].number}.png`, b64 })));
+  return mhtml(AMA, html, pics.map((b64, i) => ({ src: src(list[i]), b64: o.brokenFirst && i === 0 ? Buffer.from("not a picture").toString("base64") : b64 })));
 }
 
 /** YoshiParts' main page: names only, for this exact frame. It leaves the last section out and adds one name of its own. */

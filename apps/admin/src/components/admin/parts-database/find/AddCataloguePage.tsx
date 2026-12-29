@@ -21,7 +21,7 @@ type View =
 
 const STOP_TITLE = { not_web_page: "That isn't a saved web page", too_big: "This file is too big", no_reader: "This site's main page can't be read yet" } as const;
 
-export function AddCataloguePage({ carId, model, carLabel, about, savedPageId, onClose, onSeeSections, onPlaceParts, onCheckPart }: {
+export function AddCataloguePage({ carId, model, carLabel, about, savedPageId, onClose, onSeeSections, onPlaceParts }: {
   carId: string;
   /** "Roomy" */
   model: string;
@@ -33,7 +33,6 @@ export function AddCataloguePage({ carId, model, carLabel, about, savedPageId, o
   onClose: () => void;
   onSeeSections: () => void;
   onPlaceParts: () => void;
-  onCheckPart: (jobId: string, partType: string) => void;
 }) {
   const { session } = useAuth();
   const client = useQueryClient();
@@ -62,10 +61,11 @@ export function AddCataloguePage({ carId, model, carLabel, about, savedPageId, o
       const saved = await saveMainPage(carId, page);
       refreshAll();
       setView({ kind: "main", saved, site: page.site, pictures: page.drawings.size });
-      void uploadDrawings(carId, saved.pageId, saved.wanted, page.drawings, (ok) => {
+      void uploadDrawings(carId, saved.pageId, saved.wanted, page.drawings, (ok, refused) => {
         refresh();
         if (open.current) return;
-        if (ok) toast.success(`The ${model}'s drawings are saved`);
+        if (ok && refused) toast.warning(`The ${model}'s drawings are saved, except ${countWord(refused, "drawing")} that can't be used`);
+        else if (ok) toast.success(`The ${model}'s drawings are saved`);
         else toast.error("Some drawings weren't saved. Press Finish on the car's page.");
       });
     } catch (e) {
@@ -90,7 +90,7 @@ export function AddCataloguePage({ carId, model, carLabel, about, savedPageId, o
         owner
         onClose={close}
         onChanged={refreshAll}
-        onCheckPart={onCheckPart}
+        onCheckPart={() => {}}
       />
     );
   }
@@ -178,6 +178,7 @@ export function AddCataloguePage({ carId, model, carLabel, about, savedPageId, o
       site={view.site}
       model={model}
       drawings={upload?.saved ?? 0}
+      refused={upload?.refused ?? 0}
       withoutPictures={!view.pictures}
       first={(car.data?.pages.length ?? 1) < 2}
       counts={car.data?.counts ?? view.saved.counts}
@@ -205,11 +206,12 @@ function Step({ done, later, failed, right, children }: { done?: boolean; later?
   );
 }
 
-function MainPageAdded({ saved, site, model, drawings, withoutPictures, first, counts, sectionCount, notListed, names, sections, onAnswered, onClose, onSee, onPlace }: {
+function MainPageAdded({ saved, site, model, drawings, refused, withoutPictures, first, counts, sectionCount, notListed, names, sections, onAnswered, onClose, onSee, onPlace }: {
   saved: MainPageSaved;
   site: string;
   model: string;
   drawings: number;
+  refused: number;
   withoutPictures: boolean;
   first: boolean;
   counts: MainPageSaved["counts"];
@@ -240,6 +242,7 @@ function MainPageAdded({ saved, site, model, drawings, withoutPictures, first, c
           <Tile n={counts.unplaced} label="not placed yet" warn={counts.unplaced > 0} />
         </dl>
         {notListed ? <p className="text-[14px] text-[var(--pdb-muted)]">{countWord(notListed, "section")} not listed for this version</p> : null}
+        {refused ? <p className="text-[14px] text-[var(--pdb-muted)]">{countWord(refused, "drawing")} on this page can't be used</p> : null}
         {withoutPictures ? <p className="rounded-[16px] bg-[var(--pdb-warn-bg)] px-4 py-3 text-[14px] font-semibold text-[var(--pdb-warn)]">This file has no drawings in it. Save the page again as "Webpage, Single File" and add it once more.</p> : null}
         <NamesToMatch names={names} sections={sections} onAnswered={onAnswered} />
       </div>

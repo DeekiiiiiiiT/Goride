@@ -55,6 +55,8 @@ describe("saved catalogue pages", () => {
 
   it("a page with only a few sections is a section page", async () => {
     expect((await readCataloguePage(mhtml(`${AMA}/engine/1101`, amaPage(3), []))).kind).toBe("section");
+    // Even when its menu lists every section.
+    expect((await readCataloguePage(mhtml(`${AMA}/engine/1101?frame_no=1`, amaPage(), []))).kind).toBe("section");
   });
 
   it("a plain .html main page works, without drawings", async () => {

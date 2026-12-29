@@ -40,6 +40,13 @@ export function sectionFromLink(url: string | null | undefined): string | null {
   return m ? m[1] : null;
 }
 
+/** False when a catalogue link says it is another maker's list (".../epc/daihatsu-japan/..." for a Toyota): its numbers mean other sections. */
+export function linkIsMakers(url: string | null | undefined, maker: string | null | undefined): boolean {
+  const slug = String(url ?? "").toLowerCase().match(/\/epc\/([^/?#]+)\//)?.[1];
+  const want = normBrand(maker).replace(/[^a-z0-9]+/g, "-");
+  return !slug || !want || slug === want || slug.startsWith(`${want}-`);
+}
+
 /** "48510U - ABSORBER ASSY, FRONT RH" → its code and the page's own name for the part. */
 export function codeAndName(line: string | null | undefined): { code: string | null; name: string | null } {
   const m = String(line ?? "").trim().match(/^([A-Z0-9]{3,8})\s+-\s+(.+)$/i);
@@ -107,6 +114,7 @@ export type MainPage = { id: string; site: string; grade: string; source_url: st
 export type OwnerPlace = { number_norm: string; brand_norm: string; position: string; side: string; section_id: string };
 
 export type CarCatalogue = {
+  maker: string;
   parts: CarPart[];
   reads: PageRead[];
   sections: Section[];
@@ -149,7 +157,8 @@ export function placeParts(car: CarCatalogue): Array<{ part: CarPart; sections: 
     if (mine && byId.has(mine)) return { part, sections: [mine], byOwner: true };
     const found = new Set<string>();
     for (const r of readRows.get(normNumber(part.number)) ?? []) if (placeAgrees(r.place, part.position)) found.add(r.section);
-    const linked = byNumber.get(sectionFromLink(part.evidenceUrl) ?? "");
+    // A part shared from a sister car can carry another maker's page.
+    const linked = linkIsMakers(part.evidenceUrl, car.maker) ? byNumber.get(sectionFromLink(part.evidenceUrl) ?? "") : undefined;
     if (linked) found.add(linked);
     return { part, sections: [...found], byOwner: false };
   });

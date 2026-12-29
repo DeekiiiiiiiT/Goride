@@ -159,6 +159,7 @@ export async function loadCarCatalogue(supabase: SupabaseClient, car: { id: stri
   const rank = new Map(pageRows.map((p, i) => [p.id, i]));
   const linkRows = (must(links) as unknown as SectionLink[]).sort((a, b) => (rank.get(a.page_id) ?? 99) - (rank.get(b.page_id) ?? 99));
   return {
+    maker,
     parts: must(parts) as CarCatalogue["parts"],
     reads: must(reads) as CarCatalogue["reads"],
     sections: must(sections) as Section[],
@@ -277,8 +278,8 @@ export function registerCatalogueSectionRoutes(app: RouteApp, supabase: Supabase
     if (!sent.length || sent.length !== refs.length || sent.length > MAX_DRAWINGS_A_CALL) {
       return c.json({ error: `Send 1 to ${MAX_DRAWINGS_A_CALL} drawings`, code: "BAD_COUNT" }, 400);
     }
+    if (!must(await supabase.from("car_catalogue_page").select("id").eq("id", id).maybeSingle())) return notFound(c);
     const links = must(await supabase.from("car_catalogue_section").select("drawing_ref").eq("page_id", id).not("drawing_ref", "is", null)) as Array<{ drawing_ref: string }>;
-    if (!links.length) return notFound(c);
     const asked = new Set(links.map((l) => l.drawing_ref));
     const refused: string[] = [];
     await Promise.all(sent.map(async (file, i) => {
@@ -295,6 +296,9 @@ export function registerCatalogueSectionRoutes(app: RouteApp, supabase: Supabase
         p_page: id, p_ref: ref, p_sha: sha, p_key: key, p_type: type, p_width: size.width, p_height: size.height,
       }));
     }));
+    // A drawing that can never be taken is not waited for, or "still to save" would stay for good. One saved before stays.
+    const never = refused.filter((r) => asked.has(r));
+    if (never.length) must(await supabase.from("car_catalogue_section").update({ drawing_ref: null }).eq("page_id", id).in("drawing_ref", never));
     return c.json({ saved: sent.length - refused.length, refused });
   }));
 

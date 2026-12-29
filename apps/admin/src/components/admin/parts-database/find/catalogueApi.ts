@@ -107,8 +107,8 @@ async function call<T>(path: string, init: { body?: unknown; form?: FormData } =
 }
 
 export const catalogueKey = (carId: string) => ["car-catalogue", carId] as const;
-/** Drawing links last an hour, so the answer is asked for again before they run out. */
-const FRESH = { staleTime: 5 * 60_000, refetchInterval: 25 * 60_000 } as const;
+/** Drawing links last an hour, so the answer is asked for again before they run out, and on coming back to the tab. */
+const FRESH = { staleTime: 5 * 60_000, refetchInterval: 25 * 60_000, refetchOnWindowFocus: true } as const;
 export function useCarCatalogue(carId: string, enabled = true) {
   return useQuery({ queryKey: catalogueKey(carId), queryFn: () => call<CarCatalogue>(`/cars/${carId}`), enabled: enabled && Boolean(carId) && carId !== "any", ...FRESH });
 }
@@ -131,9 +131,11 @@ export function asFoundRow(n: SectionNumber): FoundPartRow {
 }
 
 /* ---------- saving the drawings: carries on while Dominion stays open, whichever screen is showing ---------- */
-export type DrawingUpload = { carId: string; total: number; saved: number; state: "saving" | "failed" | "done"; thumbs: string[] };
+export type DrawingUpload = { carId: string; total: number; saved: number; refused: number; state: "saving" | "failed" | "done"; thumbs: string[] };
 let upload: DrawingUpload | null = null;
 let retry: (() => void) | null = null;
+/** The newest upload is the one on screen; an older one still finishes its own drawings, quietly. */
+let newest = 0;
 const listeners = new Set<() => void>();
 const set = (next: DrawingUpload | null) => { upload = next; for (const l of listeners) l(); };
 
@@ -145,14 +147,17 @@ export const retryDrawings = () => retry?.();
 
 const BATCH = 10;
 const THUMBS = 6;
-export async function uploadDrawings(carId: string, pageId: string, wanted: string[], drawings: Map<string, Blob>, onEnd: (ok: boolean) => void): Promise<void> {
+export async function uploadDrawings(carId: string, pageId: string, wanted: string[], drawings: Map<string, Blob>, onEnd: (ok: boolean, refused: number) => void): Promise<void> {
   for (const t of upload?.thumbs ?? []) URL.revokeObjectURL(t);
+  const me = ++newest;
   let left = wanted.filter((ref) => drawings.has(ref));
   const total = left.length;
   let saved = 0;
+  let refused = 0;
   let thumbs: string[] = [];
+  const show = (state: DrawingUpload["state"]) => { if (me === newest) set({ carId, total, saved, refused, state, thumbs }); };
   const go = async () => {
-    set({ carId, total, saved, state: "saving", thumbs });
+    show("saving");
     while (left.length) {
       const batch = left.slice(0, BATCH);
       const form = new FormData();
@@ -164,17 +169,18 @@ export async function uploadDrawings(carId: string, pageId: string, wanted: stri
       try {
         const reply = await send().catch(send);
         saved += reply.saved;
+        refused += reply.refused.length;
       } catch {
-        set({ carId, total, saved, state: "failed", thumbs });
-        onEnd(false);
+        show("failed");
+        onEnd(false, refused);
         return;
       }
       left = left.slice(BATCH);
-      if (thumbs.length < THUMBS) thumbs = [...thumbs, ...batch.slice(0, THUMBS - thumbs.length).map((ref) => URL.createObjectURL(drawings.get(ref)!))];
-      set({ carId, total, saved, state: "saving", thumbs });
+      if (me === newest && thumbs.length < THUMBS) thumbs = [...thumbs, ...batch.slice(0, THUMBS - thumbs.length).map((ref) => URL.createObjectURL(drawings.get(ref)!))];
+      show("saving");
     }
-    set({ carId, total, saved, state: "done", thumbs });
-    onEnd(true);
+    show("done");
+    onEnd(true, refused);
   };
   retry = () => { void go(); };
   await go();
