@@ -10,6 +10,7 @@ import { getOrgId } from "./org_scope.ts";
 import * as kv from "./kv_store.tsx";
 import { getServiceClient } from "./service_client.ts";
 import { postFuelFinalizedEventsFromReport, reverseFuelFinancialEventsForWeek } from "./fuel_financial_reset.ts";
+import { finalizeJobTakesFreshNumbers } from "./fuel_finalize_retry.ts";
 import {
   reverseEnterpriseFuelSyncForSnapshot,
   settleEnterpriseFuelFromSnapshot,
@@ -1058,7 +1059,8 @@ async function processJobRow(job: Record<string, unknown>) {
           .eq("id", job.id);
       } catch (e: any) {
         console.error("[fuel_period] money commit failed", snap?.driverId, e);
-        for (const committedId of moneyCommittedDriverIds) {
+        // The driver that failed may be half charged, so undo that one too.
+        for (const committedId of new Set([...moneyCommittedDriverIds, did].filter(Boolean))) {
           const committedSnap =
             snapshots.find((s: any) => String(s?.driverId || "") === committedId) || null;
           try {
@@ -1964,6 +1966,16 @@ export function registerFuelPeriodRoutes(app: Hono) {
       const sb = getServiceClient();
       const actor = actorId(c);
       const serverSpend = Number(period.total_spend) || 0;
+      const freshCursor = {
+        snapshots,
+        completedDriverIds: [],
+        failures: [],
+        totalSpend: serverSpend,
+        step: "stage",
+        snapshotVersion: snapshotVersionForJob,
+        forceReason: body.forceReason || null,
+        forceClientMoney: c.req.header("X-Fuel-Force-Client-Money") === "1",
+      };
 
       const { data: existing } = await sb
         .from("fuel_period_job")
@@ -1977,11 +1989,22 @@ export function registerFuelPeriodRoutes(app: Hono) {
           existing.state === "running" ||
           existing.state === "failed"
         ) {
-          if (existing.state === "failed") {
-            await sb
+          // An earlier try keeps the numbers it started with: give it the ones just checked.
+          if (finalizeJobTakesFreshNumbers(existing)) {
+            const { error: refreshError } = await sb
               .from("fuel_period_job")
-              .update({ state: "queued", updated_at: new Date().toISOString() })
-              .eq("id", existing.id);
+              .update({
+                state: "queued",
+                cursor: freshCursor,
+                failures: [],
+                progress_done: 0,
+                progress_total: snapshots.length,
+                updated_at: new Date().toISOString(),
+              })
+              .eq("id", existing.id)
+              .eq("state", existing.state)
+              .eq("updated_at", existing.updated_at);
+            if (refreshError) return c.json({ error: refreshError.message }, 500);
           }
           const { data: fresh } = await sb
             .from("fuel_period_job")
@@ -2010,16 +2033,7 @@ export function registerFuelPeriodRoutes(app: Hono) {
           state: "queued",
           idempotency_key: idempotencyKey,
           period_version: Number(period.version) || 1,
-          cursor: {
-            snapshots,
-            completedDriverIds: [],
-            failures: [],
-            totalSpend: serverSpend,
-            step: "stage",
-            snapshotVersion: snapshotVersionForJob,
-            forceReason: body.forceReason || null,
-            forceClientMoney: c.req.header("X-Fuel-Force-Client-Money") === "1",
-          },
+          cursor: freshCursor,
           progress_total: snapshots.length,
           created_by: actor,
         })
