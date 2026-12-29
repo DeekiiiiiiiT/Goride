@@ -6,7 +6,7 @@ import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { FuelRule, FuelScenario } from '../../types/fuel';
-import { splitRows } from '../../utils/fuelPolicyRulesModel';
+import { planAddVersion, splitRows, unusedSplits } from '../../utils/fuelPolicyRulesModel';
 import { AddFuelVersionDialog, HowRoamSortsKm, PolicySplitRows, PolicyVersionsSection } from './FuelPolicyVersions';
 
 const rule = (p: Partial<FuelRule> = {}): FuelRule => ({
@@ -22,6 +22,70 @@ const frozen = ['2026-11-02', '2026-11-09', '2026-11-16'];
 const weeks = ['2026-11-02', '2026-11-09', '2026-11-16', '2026-11-23', '2026-11-30'];
 
 describe('Fleet Policy Rules (Part J screens 15, 16)', () => {
+  // The live case: 50% leftover and all commute saved on 23 Nov, but weeks charged from the April version.
+  const waiting = {
+    ...policy,
+    rules: [rule({ commuteCoverage: 0 })],
+    versions: [{ ...policy.versions![0], rules: [rule({ commuteCoverage: undefined, leftoverSplit: undefined })] }],
+  } as FuelScenario;
+  const section = (scenario: FuelScenario, onAdd = () => {}) => (
+    <PolicyVersionsSection scenario={scenario} frozenMondays={frozen} thisMonday="2026-11-23" todayYmd="2026-11-23" onAdd={onAdd} />
+  );
+
+  it('warns when a saved split is not charged yet, and only then', () => {
+    const onAdd = vi.fn();
+    const { rerender } = render(section(waiting, onAdd));
+    const notice = screen.getByTestId('policy-split-unused');
+    expect(notice.textContent).toContain('Km nobody can explain: company pays 50% saved, 100% charged now');
+    expect(notice.textContent).toContain('company pays 0% saved, 100% charged now');
+    expect(notice.textContent).not.toContain('Uber trips');
+    fireEvent.click(within(notice).getByRole('button', { name: 'Start using it' }));
+    expect(onAdd).toHaveBeenCalled();
+    rerender(section(policy));
+    expect(screen.queryByTestId('policy-split-unused')).toBeNull();
+  });
+
+  it('Add a version opens with the saved split, and saving it clears the warning', async () => {
+    const onSave = vi.fn(async (_s: FuelScenario) => {});
+    render(
+      <AddFuelVersionDialog open onOpenChange={() => {}} scenario={waiting} allScenarios={[waiting]} frozenMondays={frozen}
+        thisMonday="2026-11-23" weekOptions={weeks} onSave={onSave} />,
+    );
+    const dlg = await screen.findByTestId('add-fuel-version');
+    expect((within(dlg).getByLabelText('Km nobody can explain — company pays') as HTMLInputElement).value).toBe('50');
+    const buttons = within(dlg).getAllByRole('button');
+    fireEvent.click(buttons.find((b) => /save|add/i.test(b.textContent || ''))!);
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    const saved = onSave.mock.calls[0][0];
+    expect(saved.versions).toHaveLength(2);
+    expect(saved.versions![0].rules).toEqual(waiting.versions![0].rules);
+    expect(unusedSplits(saved)).toEqual([]);
+  });
+
+  it('a version added with different splits never shows the warning afterwards', () => {
+    const plan = planAddVersion({
+      scenario: policy, allScenarios: [policy], fromMonday: '2026-11-23', percents: { rideShare: 75 },
+      frozenMondays: frozen, thisMonday: '2026-11-23',
+    });
+    expect(plan.ok && unusedSplits(plan.scenario)).toEqual([]);
+  });
+
+  it('adding a percentage version keeps a saved fixed allowance', () => {
+    const fixed = rule({ coverageType: 'Fixed_Amount', coverageValue: 5000 });
+    const plan = planAddVersion({
+      scenario: { ...policy, rules: [fixed] }, allScenarios: [policy], fromMonday: '2026-11-23', percents: { rideShare: 75 },
+      frozenMondays: frozen, thisMonday: '2026-11-23',
+    });
+    expect(plan.ok && plan.scenario.rules[0]).toMatchObject({ coverageType: 'Fixed_Amount', coverageValue: 5000 });
+  });
+
+  it('a fixed allowance points to the Schedule tab instead of a button that cannot start it', () => {
+    render(section({ ...policy, rules: [rule({ coverageType: 'Fixed_Amount', coverageValue: 5000 })] } as FuelScenario));
+    const notice = screen.getByTestId('policy-split-unused');
+    expect(notice.textContent).toContain('Schedule tab');
+    expect(within(notice).queryByRole('button')).toBeNull();
+  });
+
   it('screen 15: six kinds with company / driver, no invented descriptions', () => {
     render(<PolicySplitRows rows={splitRows(rule())} />);
     const rows = screen.getByTestId('policy-split-rows');

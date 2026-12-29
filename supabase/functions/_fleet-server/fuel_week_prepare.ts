@@ -34,6 +34,7 @@ import {
 } from "../../../packages/fuel-core/src/fuelOpsEligibility.ts";
 import { isCompanyCashFuelEntry } from "../../../packages/fuel-core/src/fuelPaymentSource.ts";
 import { resolveFuelFillDriver } from "../../../packages/fuel-core/src/resolveFuelFillDriver.ts";
+import { resolveWeekFillSpan, tripsInWeekFillSpan } from "../../../packages/fuel-core/src/fillSpanTrips.ts";
 import { sumTripRideshareKm } from "../../../packages/fuel-core/src/tripRideshareKm.ts";
 import { selectOdometerBucketsClosingInWeek } from "../../../packages/fuel-core/src/fuelWeekRange.ts";
 import { pickScenarioForDriverMembership } from "../../../packages/fuel-core/src/fuelPolicyVersion.ts";
@@ -360,13 +361,21 @@ export async function prepareFuelWeekReports(args: {
     };
     const tripsByVehicle = new Map<string, typeof trips>();
     for (const trip of trips) {
-      const day = ymd(trip.date);
-      if (day < weekStart || day > weekEnd) continue;
       if (trip.status !== "Completed" && trip.status !== "Cancelled") continue;
       const id = String(trip.vehicleId || "");
       const list = tripsByVehicle.get(id) ?? [];
       list.push(trip);
       tripsByVehicle.set(id, list);
+    }
+    // The same fill-to-fill stretch as the odometer km, not the calendar week.
+    const shiftTripsByVehicle = new Map(tripsByVehicle);
+    for (const [id, list] of shiftTripsByVehicle) {
+      const dh = deadheadMap.get(id);
+      const span = resolveWeekFillSpan(
+        entries.filter((entry) => String(entry.vehicleId || "") === id),
+        dh?.priorOdometer ? { odometer: dh.priorOdometer, at: dh.priorAt } : null,
+      );
+      tripsByVehicle.set(id, tripsInWeekFillSpan(list as never[], span, { weekStart, weekEnd }));
     }
     const adjustmentsByVehicle = new Map<string, typeof weekAdjustments>();
     for (const row of weekAdjustments) {
@@ -411,7 +420,8 @@ export async function prepareFuelWeekReports(args: {
       const spanKm = Number(dh?.totalOdometerKm) || 0;
       const routed = await measureOffAppKm({
         home,
-        trips: vehicleTrips.map((trip) => asShiftTrip(trip)),
+        trips: (shiftTripsByVehicle.get(vehicleId) ?? []).map((trip) => asShiftTrip(trip)),
+        countIds: new Set(vehicleTrips.map((trip) => String(trip.id || ""))),
         routing,
       });
       const fallbackReposition = deadheadHintKm(

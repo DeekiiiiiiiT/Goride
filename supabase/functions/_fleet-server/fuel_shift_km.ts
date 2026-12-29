@@ -210,7 +210,10 @@ export async function geocodeJamaicaAddress(address: string): Promise<{ lat: num
 
 export async function measureOffAppKm(args: {
   home: { lat: number; lng: number } | null;
+  /** Every trip around the week, so a shift is grouped whole. */
   trips: ShiftTrip[];
+  /** The trips between the week's two fills: only their legs are counted. Omit to count them all. */
+  countIds?: ReadonlySet<string>;
   routing: RoutingHealth;
 }): Promise<{
   commuteKm: number;
@@ -228,8 +231,9 @@ export async function measureOffAppKm(args: {
     backend: args.routing.ok ? args.routing.backend : null,
     apiKey: args.routing.ok ? googleMapsServerKey() : null,
   };
+  const counts = (trip: ShiftTrip) => !args.countIds || args.countIds.has(String(trip.id || ""));
   const shifts = groupShifts(args.trips || []);
-  const legs = args.home ? commuteLegs({ lat: args.home.lat, lng: args.home.lng }, shifts) : [];
+  const legs = args.home ? commuteLegs({ lat: args.home.lat, lng: args.home.lng }, shifts, counts) : [];
   let commuteKm = 0;
   let routedLegs = 0;
   const commuteByPlatform: Record<string, number> = {};
@@ -258,8 +262,8 @@ export async function measureOffAppKm(args: {
     ? "routed"
     : commute.confidence;
 
-  const gaps = repositionGaps(shifts);
-  const tripsHavePoints = (args.trips || []).some((trip) =>
+  const gaps = repositionGaps(shifts, counts);
+  const tripsHavePoints = (args.trips || []).filter(counts).some((trip) =>
     pointUsable({ lat: trip.startLat, lng: trip.startLng, label: trip.pickupLocation }) ||
     pointUsable({ lat: trip.endLat, lng: trip.endLng, label: trip.dropoffLocation })
   );
