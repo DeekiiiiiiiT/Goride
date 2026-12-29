@@ -223,6 +223,6 @@ All 7 phone and 6 desktop drawings are built. What differs from them, and why:
 
 **Where:** `supabase/functions/explorer/phones.ts`, `_shared/plugPush.ts`, `apps/plug/src/phoneAlerts.ts`, `src/app/PhoneAlerts.tsx`, `PhoneBarsPlugin.java`.
 
-**Checks:** `e2e/plugapp-alerts.spec.ts` p1 to p11 (files first: `node scripts/plug-app-check-files.mjs --slot=b`), `supabase/tests/plug_phone_alerts_checks.sql`, `explorer/phones.test.ts`. On a real phone: the app opens, and the button opens the phone's alert settings. **Not run: an alert arriving on a real phone**, which needs the Firebase file.
+**Checks:** `e2e/plugapp-alerts.spec.ts` p1 to p12 (files first: `node scripts/plug-app-check-files.mjs --slot=b`), `supabase/tests/plug_phone_alerts_checks.sql`, `explorer/phones.test.ts`. On a real phone: the app opens, and the button opens the phone's alert settings. **Not run: an alert arriving on a real phone**, which needs the Firebase file.
 
 **Found and fixed on the way:** pressing Sign out with no signal did nothing; the person stayed signed in. Now it signs them out on the phone.

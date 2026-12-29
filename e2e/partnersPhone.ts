@@ -21,7 +21,7 @@ type Call = { part: string; method: string; o: any };
 export type Phone = {
   calls: Call[]; of: (part: string, method: string) => any[];
   /** Android's answer now, and what the person will say when asked. */
-  allowed: "prompt" | "granted" | "denied"; says: "granted" | "denied"; /** The switch in the phone's settings. */ on: boolean;
+  allowed: "prompt" | "granted" | "denied" | "prompt-with-rationale"; says: "granted" | "denied" | "prompt-with-rationale"; /** The switch in the phone's settings. */ on: boolean;
   /** Null: Google gives this phone nothing. */ token: string | null; launch: string | null; build: string; share: "ok" | "cancel"; full: boolean;
   tell: (event: string, data?: unknown, part?: string) => Promise<void>;
   /** Away to another app (Android's settings) and back. */ away: () => Promise<void>;

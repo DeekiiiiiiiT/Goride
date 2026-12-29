@@ -40,6 +40,12 @@ test("look p2: said no: not asked again, and the way back is in Alert settings",
   phone.allowed = "granted"; await phone.away(); await expect(card(page)).toHaveCount(0); await expect.poll(() => whose(phone)).toBe(c.id);
 });
 
+test("p12: said no once, when Android would let it ask again: put away, but Alert settings can still ask", async ({ page }) => {
+  const s = await shop(), c = await customer(), id = await ask(c, s), phone = await app(page, { says: "prompt-with-rationale" }); await as(page, c, `/me/holds/${id}`);
+  await btn(page, "Turn on").click(); await said(page, "Alerts stay off"); await expect(card(page)).toHaveCount(0); await go(page, "/me/alerts"); await expect(card(page)).toHaveCount(0);
+  await go(page, "/me/alert-settings"); await expect(btn(page, "Turn on")).toBeVisible(); expect(whose(phone)).toBe("nobody");
+});
+
 test("look p3: Not now puts it away for good, but not in Alert settings", async ({ page }) => {
   const c = await customer(); await app(page); await as(page, c, "/me/alerts"); await expect(card(page)).toContainText("See alerts on this phone"); await look(page, "alerts-list"); await btn(page, "Not now").click(); await expect(card(page)).toHaveCount(0);
   await go(page, "/me/alerts"); await expect(page.getByText("No alerts yet")).toBeVisible(); await expect(card(page)).toHaveCount(0); await go(page, "/me/alert-settings"); await expect(btn(page, "Turn on")).toBeVisible(); await expect(btn(page, "Not now")).toHaveCount(0); await look(page, "alerts-settings");
