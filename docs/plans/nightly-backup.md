@@ -61,7 +61,7 @@ Temporary faults retry once after 10 minutes. After that it is a failure and the
 
 ## What a copy does not contain
 The owner keeps these in the password manager. Phase 0 makes the checklist, by name only.
-- Supabase's Vault master key (saved once, and again if it ever changes)
+- Supabase's Vault master key (saved once, and again if it ever changes): `save-master-key.ps1`
 - Server function secrets
 - Google and Apple sign-in settings, and email settings
 - Keys for Cloudflare, Google Cloud, Firebase, Resend, Sentry and WiPay
