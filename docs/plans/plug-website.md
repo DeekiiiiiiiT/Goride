@@ -5,6 +5,8 @@
 ## Where we stopped
 29 Dec 2026: the owner asked for a futuristic road theme (roads, vehicle care and travel together, full 3D and movement). It replaces the calmer line idea. **A moving 3D sample of Home is built** in `apps/plug/site/` and passes its checks (§6). The app is untouched. **Next: the owner looks at the sample; then draws the other 13 screens** (desktop 6, phone 7; Home is not drawn), then round 2 (§13).
 
+**Round 2 of the sample (same day):** the owner said the first one looked fake and rushed ("the buildings are literally floating boxes"). Rebuilt object by object: `kit.js` (buildings), `surfaces.js` (walls, glass with rooms), `vehicles.js`, `city.js` (streets). `bench.html?thing=shop` shows any object alone. Rule from now on: every object must be recognisable alone on a plain floor, and the town with its road hidden.
+
 See it: `node apps/plug/site/sample-server.mjs 3002`, then http://localhost:3002
 
 ## 1. Goal
@@ -154,5 +156,6 @@ Build checklist and Keep / Drop / Add go here.
 | Phase 0–2 | One copy per job, "look at live data first" caught the thin taxi routes | Nothing on websites: 0.7 adds it |
 | Phase 3 | Theme colours came straight from the file | Prompt format assumed one screen = one page; long pages are now drawn in pieces |
 | Showpiece rule "show a moving sample first" | Right call: the road, not a drawing, sold the idea. It also cut the owner's drawings from 19 to 13 | The prompts were written before the look was settled, so they were written twice. Settle the look first |
+| Judging the look | The owner did it, not the factory | Speed and fit checks passed a scene of boxes. Factory 0.7.1 adds a bench page and a name test for every object |
 | Scripted checks on the sample | Caught a sideways overflow, cut-off words on a sideways phone, and slow machines never stepping down | |
 | Outside sources | | None gave rules we lacked. Better Design keeps its rules behind its own service. The most useful were four real app websites |
