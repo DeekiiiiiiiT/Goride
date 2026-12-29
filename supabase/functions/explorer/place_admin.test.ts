@@ -165,17 +165,16 @@ Deno.test("register route: staff can read, staff cannot patch, owner can patch, 
   assertEquals("attributes" in sent.p_patch, false);
 });
 
-Deno.test("T7 verify with an unchecked pin is missing Pin checked", () => {
+Deno.test("T7 a place whose pin nobody checked can still go on Roam Plug", () => {
   const missing = staticMissing({
-    name: "Angels",
-    place_type: "toll_plaza",
+    name: "Corner Bakery",
+    place_type: "restaurant",
     lat: 18.01,
     lng: -76.95,
     country: "JM",
     pin_state: "unchecked",
   });
-  assertEquals(missing.includes("Pin checked"), true);
-  assertEquals(missing.includes("Pin"), false);
+  assertEquals(missing, []);
 });
 
 Deno.test("T8 a pin in no country is missing, and a 400", () => {

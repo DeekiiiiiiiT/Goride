@@ -39,7 +39,7 @@ export function FaresToCheck({ country, back, open, say, fresh, canEdit }: Page)
 }
 
 export function PlaceReports({ country, back, say, fresh, canEdit }: Page) {
-  const list = useRoadQuery<{ reports: PlaceAsk[] }>(`/place-reports?country=${country.code}`), rows = list.data?.reports, act = useDecide(fresh, say), [no, setNo] = useState<PlaceAsk | null>(null);
+  const list = useRoadQuery<{ reports: PlaceAsk[] }>(`/place-reports?country=${country.code}`), rows = list.data?.reports, act = useDecide(fresh, say), [no, setNo] = useState<PlaceAsk | null>(null), [gone, setGone] = useState<PlaceAsk | null>(null);
   const send = (a: PlaceAsk, used: boolean, reason?: string) => road(`/place-reports/${encodeURIComponent(a.place)}`, "POST", { until: a.last_at, used, ...(reason ? { reason } : {}) });
   return (
     <>
@@ -48,10 +48,12 @@ export function PlaceReports({ country, back, say, fresh, canEdit }: Page) {
         <li key={a.place} className="pm-panel pr-card"><header><strong>{a.name}</strong>{a.area ? <small>{a.area}</small> : null}</header>
           <ul className="pr-said">{a.said.map((s, i) => <li key={i}><b>{WHAT[s.what] || "Something else"}{s.price ? `: ${money(s.price, country)}` : ""}</b>{s.note ? <span>{s.note}</span> : null}</li>)}</ul>
           <p className="pm-quiet">{a.people} {a.people === 1 ? "person" : "people"}</p>
+          {a.hidden ? <span className="pm-chip pm-chip-wait">Hidden until you decide</span> : null}
           {act.wrong(a.place)}
-          <div className="pr-cardbtns"><a className="pm-btn" target="_blank" rel="noreferrer" href={`/?page=places-register&place=${encodeURIComponent(a.place)}`}><ExternalLink size={18} aria-hidden="true" />Open the place</a>{canEdit ? <><Btn kind="main" busy={act.busy === a.place} disabled={Boolean(act.busy)} onClick={() => void act.run(a.place, () => send(a, true), "Thanks sent")}>I fixed it</Btn><Btn disabled={Boolean(act.busy)} onClick={() => setNo(a)}>Not used</Btn></> : null}</div>
+          <div className="pr-cardbtns"><a className="pm-btn" target="_blank" rel="noreferrer" href={`/?page=places-register&place=${encodeURIComponent(a.place)}`}><ExternalLink size={18} aria-hidden="true" />Open the place</a>{canEdit ? <><Btn kind="main" busy={act.busy === a.place} disabled={Boolean(act.busy)} onClick={() => void act.run(a.place, () => send(a, true), "Thanks sent")}>I fixed it</Btn>{a.said.some((s) => ["not_here", "closed"].includes(s.what)) ? <Btn disabled={Boolean(act.busy)} onClick={() => setGone(a)}>It's gone</Btn> : null}<Btn disabled={Boolean(act.busy)} onClick={() => setNo(a)}>Not used</Btn></> : null}</div>
         </li>))}</Cards> : <Empty title="All caught up" text="Nobody has reported a place" />}</Shown>
       {no ? <Confirm title={`${no.name} is right?`} yes="Not used" reason={{ label: WHY, quick: ["We checked, it's right", "We couldn't check this one"] }} onClose={() => setNo(null)} run={async (reason) => { await send(no, false, reason); await fresh(); say("Saved"); }} /> : null}
+      {gone ? <Confirm title={`Close ${gone.name}?`} text="It comes off Roam Plug for good." stop yes="It's gone" onClose={() => setGone(null)} run={async () => { await road(`/place-reports/${encodeURIComponent(gone.place)}`, "POST", { until: gone.last_at, gone: true }); await fresh(); say("Closed"); }} /> : null}
     </>
   );
 }

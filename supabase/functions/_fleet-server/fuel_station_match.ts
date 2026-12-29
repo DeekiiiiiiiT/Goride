@@ -143,6 +143,9 @@ export function fuelStationFromNearbyRow(
   };
 }
 
+/** A live station whose pin nobody checked may be the wrong spot, so no fill is matched to it. One the apps found keeps its own rules. */
+export const pinUsable = (row: Record<string, unknown>) => row.pin_state === "confirmed" || (row.status === "learnt" && row.pin_state !== "offset");
+
 /** Fuel places near a fill: gas stations, and any place with a fuel pump. */
 export async function loadFuelPoolFromPlaces(lat: number, lng: number, accuracyM: number): Promise<any[]> {
   const accuracy = Number.isFinite(accuracyM) ? accuracyM : 0;
@@ -156,7 +159,7 @@ export async function loadFuelPoolFromPlaces(lat: number, lng: number, accuracyM
     p_statuses: ["verified", "learnt"],
   });
   if (error) throw error;
-  const rows = (data || []) as Array<Record<string, unknown>>;
+  const rows = ((data || []) as Array<Record<string, unknown>>).filter(pinUsable);
   const byId = new Map(rows.map((row) => [String(row.id || ""), row]));
 
   const { data: aliasRows } = await sb.schema("places").from("place_alias")
@@ -183,7 +186,7 @@ export async function loadFuelPoolFromPlaces(lat: number, lng: number, accuracyM
       .neq("pin_state", "offset");
     for (const row of (extra || []) as Array<Record<string, unknown>>) {
       const type = row.place_type as { default_geofence_m?: number; match_profile?: string } | undefined;
-      if (type?.match_profile !== "fuel") continue;
+      if (type?.match_profile !== "fuel" || !pinUsable(row)) continue;
       byId.set(String(row.id), {
         ...row,
         effective_geofence_m: Number(row.geofence_m) || Number(type.default_geofence_m) || 150,

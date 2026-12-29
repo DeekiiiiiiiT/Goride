@@ -53,7 +53,7 @@ describe("places register format", () => {
   it("asks for a brand only where the list says one is missing", () => {
     const beach = { id: "1", name: "Golden Sands", place_type: "beach", brand_id: null, no_brand: false, pin_state: "confirmed" };
     expect(issueChips(beach)).toEqual([]);
-    expect(issueChips({ ...beach, no_brand: true, pin_state: "unchecked", pin_unchecked: true })).toEqual(["Pin not checked", "No brand"]);
+    expect(issueChips({ ...beach, no_brand: true, pin_state: "unchecked", pin_unchecked: true })).toEqual(["Unchecked", "No brand"]);
   });
 
   it("gives every not-ready reason a plain line and the button that fixes it", () => {

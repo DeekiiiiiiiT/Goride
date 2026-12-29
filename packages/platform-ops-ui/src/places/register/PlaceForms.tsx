@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Check, Clock, Ellipsis } from "lucide-react";
 import type { Taxonomy } from "../placesApi";
 import { AttributeFields } from "../AttributeFields";
 import { PlaceIcon } from "../look/PlaceIcon";
@@ -53,6 +53,8 @@ export function EditPlace({ desk, taxonomy, detail, onClose, onSaved }: { desk: 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const set = (next: Partial<Fields>) => setValue((now) => ({ ...now, ...next }));
+  // A gas station's pin is only ever moved by staff who know the spot.
+  const [seen, setSeen] = useState(place.place_type === "gas_station" && place.pin_state === "confirmed");
   const type = typeRow(taxonomy, value.type);
   const foreign = type?.default_facilities.length ? value.facilities.filter((slug) => first.facilities.includes(slug) && value.type !== first.type && !type.default_facilities.includes(slug)) : [];
   const moved = value.at?.lat !== first.at?.lat || value.at?.lng !== first.at?.lng;
@@ -61,7 +63,7 @@ export function EditPlace({ desk, taxonomy, detail, onClose, onSaved }: { desk: 
     ...(value.type !== first.type ? { placeType: value.type } : {}), ...(value.name.trim() !== first.name ? { name: value.name.trim() } : {}),
     ...(value.brandId !== first.brandId ? { brandId: value.brandId || null } : {}), ...(value.address !== first.address ? { address: value.address } : {}),
     ...(value.phone !== first.phone ? { phone: value.phone } : {}), ...(value.website !== first.website ? { website: value.website } : {}),
-    ...(value.circle !== first.circle ? { geofenceM: value.circle } : {}), ...(moved && value.at ? { lat: value.at.lat, lng: value.at.lng } : {}),
+    ...(value.circle !== first.circle ? { geofenceM: value.circle } : {}), ...(moved && value.at ? { lat: value.at.lat, lng: value.at.lng, pinState: seen ? "confirmed" : "unchecked" } : {}),
     ...(facilitiesChanged ? { facilities: value.facilities } : {}), ...(JSON.stringify(value.extra) !== JSON.stringify(first.extra) ? { attributes: value.extra } : {}),
   };
   const changed = Object.keys(body).length > 0;
@@ -87,6 +89,7 @@ export function EditPlace({ desk, taxonomy, detail, onClose, onSaved }: { desk: 
       <div className="pm-two"><Texts value={value} set={set} taxonomy={taxonomy} circle={type?.default_geofence_m || 50} /></div>
       <h3>Pin</h3>
       <PinPicker desk={desk} at={value.at} type={value.type} except={place.id} brand={value.brandId} icon={iconFor("place_type", value.type)} radius={Number(value.circle) || type?.default_geofence_m || 50} onMove={(at) => set({ at })} />
+      {moved ? <label className="pm-tickbox pm-tickline"><input type="checkbox" checked={seen} onChange={(event) => setSeen(event.target.checked)} />I checked this new spot</label> : null}
       <h3>Facilities</h3>
       <FacilityChips key={value.type} taxonomy={taxonomy} type={value.type} value={value.facilities} onChange={(facilities) => set({ facilities })} />
       {foreign.length ? (
@@ -103,7 +106,7 @@ export function EditPlace({ desk, taxonomy, detail, onClose, onSaved }: { desk: 
 export type AddStart = { type?: string; brandId?: string; name?: string; address?: string; at?: At | null; near?: At; lead?: string };
 
 export function AddPlace({ desk, taxonomy, start, onClose, onOpen, onCreated }: {
-  desk: Desk; taxonomy: Taxonomy | null; start?: AddStart; onClose: () => void; onOpen: (id: string) => void; onCreated: (id: string, missing: string[], verified: boolean) => void;
+  desk: Desk; taxonomy: Taxonomy | null; start?: AddStart; onClose: () => void; onOpen: (id: string) => void; onCreated: (id: string, missing: string[], said: string) => void;
 }) {
   const phone = usePhone();
   // One id for the whole form: a save sent again after a lost signal adds nothing twice.
@@ -128,16 +131,20 @@ export function AddPlace({ desk, taxonomy, start, onClose, onOpen, onCreated }: 
   const unsaid = mustSay(picks, around);
   const branded = !type?.needs_brand || Boolean(value.brandId);
   const ready = Boolean(value.type && value.name.trim() && branded && placed && spot && !copy && !unsaid && freshReady(taxonomy, picks.fresh));
-  async function save(verify: boolean) {
+  // A gas station goes live only once it is checked: fuel cards and prices depend on it.
+  const fuel = value.type === "gas_station";
+  const [menu, setMenu] = useState(false);
+  async function save(how: "later" | "show" | "checked") {
+    const live = how !== "later", checked = how === "checked";
+    setMenu(false);
     setBusy(true);
     setError("");
     try {
-      // Staff placed this pin by hand on the map, so "Save and verify" counts it as checked.
       const saved = await savePlace(desk.apiBase, desk.getToken, null, {
         id, placeType: value.type, name: value.name.trim(), brandId: value.brandId || null, address: value.address, phone: value.phone, website: value.website, attributes: value.extra,
-        lat: value.at?.lat, lng: value.at?.lng, geofenceM: null, facilities: value.facilities, links: linkBody(picks, around, start?.lead), verify, ...(verify ? { pinState: "confirmed" } : {}), reason: verify ? "Verified" : "Created",
+        lat: value.at?.lat, lng: value.at?.lng, geofenceM: null, facilities: value.facilities, links: linkBody(picks, around, start?.lead), verify: live, ...(checked ? { pinState: "confirmed" } : {}), reason: checked ? "Verified" : live ? "Shown on Roam Plug" : "Created",
       });
-      onCreated(saved.id, saved.missing || [], verify);
+      onCreated(saved.id, saved.missing || [], fuel ? (live ? "Saved and verified" : "Saved, waiting to be verified") : checked ? "Saved as checked" : live ? "Saved. It's on Roam Plug" : "Saved for later");
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);
@@ -154,10 +161,18 @@ export function AddPlace({ desk, taxonomy, start, onClose, onOpen, onCreated }: 
     <h3>Facilities</h3><FacilityChips key={value.type} taxonomy={taxonomy} type={value.type} value={value.facilities} onChange={(next) => set({ facilities: next })} />
   </>;
   const wrong = error ? <p className="pm-error" role="alert">{error}</p> : null;
-  const saves = <>
-    <button type="button" className="pm-btn" disabled={busy || !ready} onClick={() => void save(false)}>Save for later</button>
-    <button type="button" className="pm-btn pm-btn-main" disabled={busy || !ready} onClick={() => void save(true)}>{busy ? "Saving…" : "Save and verify"}</button>
-  </>;
+  const off = busy || !ready;
+  const later = <button type="button" className="pm-btn" disabled={off} onClick={() => void save("later")}>Save for later</button>;
+  const main = <button type="button" className="pm-btn pm-btn-main" disabled={off} onClick={() => void save(fuel ? "checked" : "show")}>{busy ? "Saving…" : fuel ? "Save and verify" : "Save and show"}</button>;
+  const saves = fuel ? <>{later}{main}</> : phone ? <>
+    <div className="pm-add">
+      <button type="button" className="pm-iconbtn pm-round" aria-label="More ways to save" aria-expanded={menu} disabled={off} onClick={() => setMenu(!menu)}><Ellipsis size={20} /></button>
+      {menu ? <><div className="pm-scrim" onClick={() => setMenu(false)} /><div className="pm-menu pm-menu-up">
+        <button type="button" onClick={() => void save("checked")}><Check size={20} aria-hidden="true" />Save as checked</button>
+        <button type="button" onClick={() => void save("later")}><Clock size={20} aria-hidden="true" />Save for later</button>
+      </div></> : null}
+    </div>{main}
+  </> : <>{later}<button type="button" className="pm-btn" disabled={off} onClick={() => void save("checked")}>Save as checked</button>{main}</>;
   if (phone) {
     return (
       <Popup title="Add a place" full busy={busy} onClose={onClose} footer={step === 3 ? saves : (

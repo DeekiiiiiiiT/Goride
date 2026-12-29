@@ -76,7 +76,7 @@ const WHAT: Record<string, string> = { closed: 'is closed', not_here: "isn't the
 const BUS_WHAT: Record<string, string> = { fare: 'has another fare', stop: 'has a stop wrong', not_running: "doesn't run" };
 const reportTitle = (r: Report) => (r.kind === 'bus' ? `${r.title} ${BUS_WHAT[r.what || ''] || 'needs fixing'}` : r.kind === 'report' ? `${r.title} ${WHAT[r.what || ''] || 'needs fixing'}` : r.kind === 'fare' ? `Fare: ${r.title}` : r.title);
 const Progress = ({ state }: { state: Report['state'] }) => (
-  <ol className={`rp-progress ${state}`} aria-label={state === 'live' ? 'Live' : state === 'waiting' ? 'Being checked' : 'Not used'}>{['Sent', state === 'waiting' ? 'Being checked' : 'Checked', 'Live'].map((words, n) => <li key={words} className={state === 'live' || n < 1 ? 'done' : n === 1 ? 'now' : ''}><i aria-hidden="true">{state === 'live' && n === 2 ? <Icon name="check" /> : null}</i><span>{words}</span></li>)}</ol>
+  <ol className={`rp-progress ${state}`} aria-label={state === 'live' ? 'Live' : state === 'waiting' ? 'With Roam' : 'Not used'}>{['Sent', 'With Roam', 'Live'].map((words, n) => <li key={words} className={state === 'live' || n < 1 ? 'done' : n === 1 ? 'now' : ''}><i aria-hidden="true">{state === 'live' && n === 2 ? <Icon name="check" /> : null}</i><span>{words}</span></li>)}</ol>
 );
 export function ReportsScreen() {
   const navigate = useNavigate(); const mine = useMine<{ rows: Report[] }>('/me/reports'); const sheet = useSheet<'back'>(); const [pick, setPick] = useState<Report | null>(null); const [busy, setBusy] = useState(false);
@@ -196,9 +196,9 @@ const HELP: { id: string; label: string; look: Pic; asked: [string, ReactNode, s
     ['Why is a fare different?', "Fares change, and a late-night or far drop-off can cost more. On the route, tap Fare is wrong and tell us what you paid.", 'price cost wrong'],
     ['Can a taxi pick me up?', "Not from this app. It shows you where taxis leave from and what they cost.", 'book ride call'] ] },
   { id: 'places', label: 'Places', look: pic('round-pushpin', 'red'), asked: [
-    ['How do I add a place?', <>Go there, then tap the plus on <Link to="/nearby">Nearby</Link>. We check it before it goes live.</>, 'new pin map'],
+    ['How do I add a place?', <>Go there, then tap the plus on <Link to="/nearby">Nearby</Link>. We tell you when it's live.</>, 'new pin map'],
     ['How do I fix a wrong place?', "Open the place, tap the three dots, then Something's wrong.", 'closed moved hours'],
-    ["Where's my place?", <>See <Link to="/me/reports">My places and reports</Link>. It says if it's being checked, live or not used.</>, 'pending checked'] ] },
+    ["Where's my place?", <>See <Link to="/me/reports">My places and reports</Link>. It says if it's sent, live or not used.</>, 'pending sent'] ] },
   { id: 'vehicle', label: 'My vehicle', look: pic('automobile', 'blue'), asked: [
     ['How do I add my vehicle?', <>Go to Me, then <Link to="/garage/add">Add a vehicle</Link>. Have your fitness and registration with you.</>, 'car scan'],
     ["What if my papers can't be read?", "Lay the paper flat in good light and try again. After two tries you can type what's missing.", 'scan photo blurry'],
