@@ -45,6 +45,7 @@
 .pm-table tr > :first-child:not(.pm-tickcell) { padding-left: 16px; }
 .pm-tickcell { width: 52px; }
 .pm-tickbox { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; cursor: pointer; }
+.pm-tickline { justify-content: flex-start; gap: 12px; width: auto; min-height: 48px; font-weight: 600; }
 .pm-tickbox input { width: 20px; height: 20px; accent-color: var(--pm-main); }
 .pm-namecell { display: flex; align-items: center; gap: 12px; min-height: 52px; width: 100%; text-align: left; }
 .pm-itemtext small { color: var(--pm-muted); font-size: 13px; }
@@ -109,6 +110,8 @@
 .pm-block-line { display: block; font-weight: 500; }
 .pm-kept { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--pm-line); border-radius: 14px; font-size: 14px; font-weight: 600; }
 .pm-warn { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 6px 6px 6px 14px; border-radius: 14px; background: #fef3c7; color: #7c3a06; font-weight: 500; }
+.pm-warnask { flex-wrap: wrap; padding: 10px 14px; }
+.pm-warnask > span { flex: 1 1 260px; }
 .pm-picklist, .pm-facs, .pm-pinpick { display: grid; gap: 12px; min-width: 0; }
 .pm-pickrows { display: grid; gap: 4px; max-height: 320px; overflow-y: auto; padding: 3px; }
 .pm-pop[aria-label="Filters"] .pm-pickrows, .pm-popfull .pm-pickrows { max-height: none; }

@@ -16,7 +16,7 @@ describe("needs you", () => {
     const rows = needs({ ...empty, review: { to_review: 17, review_oldest_at: "2026-12-20T15:00:00Z", waiting: 4 }, issues: { ...empty.issues, no_brand: 21 } });
     expect(rows.map((row) => [row.title, row.count, row.page, row.params])).toEqual([
       ["To review", 17, "places-review", {}],
-      ["Waiting to be verified", 4, "places-register", { status: "pending" }],
+      ["Saved for later", 4, "places-register", { status: "pending" }],
       ["Gas stations with no brand", 21, "places-register", { issue: "no_brand" }],
     ]);
     expect(rows[0].detail).toBe("Oldest from Sun 20 Dec");

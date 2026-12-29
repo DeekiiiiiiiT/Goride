@@ -52,7 +52,7 @@ import { fuelServiceLineUiLabel } from '../../utils/vocabulary';
 import { weekCloseApi } from '../../services/weekCloseApi';
 import { mondayYmdForDate } from '../../utils/fuelPolicyVersion';
 import { fleetYmd } from '../../utils/fuelChecksModel';
-import { splitRows, type BrainPolicy } from '../../utils/fuelPolicyRulesModel';
+import { splitRows, unusedSplits, type BrainPolicy } from '../../utils/fuelPolicyRulesModel';
 import { VersionScheduleEditor } from './VersionScheduleEditor';
 import {
   AddFuelVersionDialog,
@@ -60,6 +60,7 @@ import {
   PhoneSplitRows,
   PolicySplitRows,
   PolicyVersionsSection,
+  UnusedSplitNotice,
 } from './FuelPolicyVersions';
 import type { FuelScenarioVersion } from '../../types/fuel';
 
@@ -238,7 +239,8 @@ export function ScenarioList({
                 }
                 return [...(saved.isDefault ? prev.map(s => ({ ...s, isDefault: false })) : prev), saved];
             })());
-            toast.success("Policy saved");
+            if (unusedSplits(saved).length > 0) toast.warning("Saved, but not charged yet. Open the policy to start it.");
+            else toast.success("Policy saved");
             setIsEditorOpen(false);
             setEditingScenario(null);
         } catch (e: any) {
@@ -440,6 +442,10 @@ export function ScenarioList({
                                         valueSub: charge ? `Since ${charge.since}` : undefined,
                                     };
                                 })}
+                            />
+                            <UnusedSplitNotice
+                                scenario={opened.scenario}
+                                onStart={opened.kind === 'inherited' ? undefined : () => { setOpenId(null); setAddVersionFor(opened.scenario); }}
                             />
                             <h3 className="px-1 pt-2 text-[16px] font-bold text-slate-900">Versions</h3>
                             <PhoneRows

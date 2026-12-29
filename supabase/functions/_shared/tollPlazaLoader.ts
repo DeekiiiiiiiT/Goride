@@ -220,6 +220,8 @@ async function loadPlazasFromPlaces(
       .from("place")
       .select("id, legacy_kv_id, name, lat, lng, geofence_m, status, parish, address, operator, attributes, legacy_payload")
       .eq("place_type", "toll_plaza")
+      // A plaza whose pin nobody checked may be the wrong spot: no toll is ever matched to it.
+      .eq("pin_state", "confirmed")
       .limit(500);
     if (error) {
       console.warn("[tollPlazaLoader] places.place fallback failed:", error.message);

@@ -9,6 +9,8 @@ export type ThingsDeps = {
   who: (c: Context) => Promise<User>;
   /** False once this person has done it `max` times this hour. */
   hit: (sb: SupabaseClient, userId: string, action: string, max: number) => Promise<boolean>;
+  /** Who they are to the places register: a code that isn't their name, and whether they work for Roam. */
+  standing: (userId: string) => Promise<{ hash: string; staff: boolean }>;
 };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const WHAT = ["closed", "moved", "hours", "price", "not_here", "other"];
@@ -60,6 +62,14 @@ export function readSuggestion(body: Record<string, unknown>): Suggestion | stri
   const fare = body.fare == null || body.fare === "" ? null : amount(body.fare);
   if (body.fare != null && body.fare !== "" && !fare) return "Check the fare";
   return { id: body.key, country: String(body.country), from_name, to_name, type: typeof body.type === "string" && /^[a-z][a-z0-9_]{1,39}$/.test(body.type) ? body.type : null, fare, stand_note: text(body.stand, 80) || null };
+}
+
+/** Where a phone says it is. A phone that can't tell well enough, or is told what to say, is refused. */
+export function readSpot(body: Record<string, unknown>): { lat: number; lng: number; accuracy: number } | string {
+  const lat = body.lat, lng = body.lng, accuracy = body.accuracyM;
+  if (typeof lat !== "number" || typeof lng !== "number" || !(Math.abs(lat) <= 90) || !(Math.abs(lng) <= 180)) return "We couldn't tell where you are";
+  if (typeof accuracy !== "number" || !(accuracy > 0 && accuracy <= 50) || body.mockLocation === true) return "Move outside, then try again";
+  return { lat, lng, accuracy };
 }
 
 /** A photo without the place and time a phone hides in it. Keeps only what draws the picture. Null when it isn't a whole JPEG. */
@@ -150,6 +160,19 @@ export function registerPlugThings(app: Hono, deps: ThingsDeps) {
     const { error } = await sb.schema("explorer").from("saved_item").delete().match({ user_id: user.id, kind, item_id: kind === "place" ? await livePlaceId(sb, id) : id });
     if (error) throw error;
     return c.json({ ok: true });
+  }));
+
+  /** "I'm here": where the phone is, at a place that's already on the map. What it's used for is never said. */
+  app.post("/places/:id/spot", run("Couldn't send it", async (c, sb, user) => {
+    const spot = readSpot(await body(c));
+    if (typeof spot === "string") return c.json({ error: spot }, 422);
+    if (!(await deps.hit(sb, user.id, "spot", 20))) return c.json({ error: "Wait an hour, then try again" }, 429);
+    const id = await livePlaceId(sb, c.req.param("id")), by = await deps.standing(user.id);
+    const { data, error } = await sb.schema("places").rpc("capture_place", { p_id: id, p_user_hash: by.hash, p_lat: spot.lat, p_lng: spot.lng, p_accuracy: spot.accuracy, p_trusted: by.staff, p_actor: user.id });
+    if (error?.code === "PT404") return c.json({ error: error.message }, 404);
+    if (error?.code === "PT409") return c.json({ error: error.message }, 409);
+    if (error) throw error;
+    return c.json(data);
   }));
 
   app.post("/places/:id/report", run("Couldn't send it", async (c, sb, user) => {

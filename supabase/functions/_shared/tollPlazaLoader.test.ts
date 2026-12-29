@@ -199,6 +199,8 @@ Deno.test("loadTollPlazas reads toll plazas from places", async () => {
           return {
             select: () => ({
               eq: () => ({
+                // Only plazas with a checked pin are asked for.
+                eq: (column: string, value: string) => ({
                 limit: async () => ({
                   data: [{
                     id: "angels",
@@ -217,7 +219,8 @@ Deno.test("loadTollPlazas reads toll plazas from places", async () => {
                       status: "verified",
                     },
                   }],
-                  error: null,
+                  error: column === "pin_state" && value === "confirmed" ? null : { message: "asked for unchecked plazas" },
+                }),
                 }),
               }),
             }),

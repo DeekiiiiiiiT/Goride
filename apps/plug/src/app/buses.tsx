@@ -90,7 +90,7 @@ export function BusScreen() {
         foot={stop ? <LinkBtn icon="directions" href={`https://www.google.com/maps/dir/?api=1&destination=${stop.lat},${stop.lng}${walk ? '&travelmode=walking' : ''}`}>{walk ? 'Walk to the stop' : 'Directions to the stop'}</LinkBtn> : null}>
         <section className="rp-card rp-busname" aria-label="The bus" data-live-row="bus" data-live-name={item.name}><BusSign number={bus.number} big /><span className="mid"><h2>{busWay(bus)}</h2><small>{KIND[bus.kind]}</small></span></section>
         <section className="rp-card rp-fareticket" aria-label="Fare"><span><b>{fare.big}</b><small>{bus.kind === 'premium' ? 'SmartFare card only' : `${bus.kind === 'country' ? 'Full trip, ' : ''}${bus.cash == null ? 'with a SmartFare card' : 'cash'}`.replace(/^./, (c) => c.toUpperCase())}</small></span>
-          {card != null || bus.checked ? <><i aria-hidden="true" /><span>{card != null ? <><b className="less">{money(card, pack)}</b><small>With a SmartFare card</small></> : null}{bus.checked ? <small>Checked {dayLine(bus.checked)}</small> : null}</span></> : null}</section>
+          {card != null || bus.checked ? <><i aria-hidden="true" /><span>{card != null ? <><b className="less">{money(card, pack)}</b><small>With a SmartFare card</small></> : null}{bus.checked ? <small>Updated {dayLine(bus.checked)}</small> : null}</span></> : null}</section>
         {bus.kind === 'country' ? <p className="rp-credit rp-partway">Getting on or off part-way? Ask the fare to your stop.</p> : null}
         <section className="rp-card" aria-label="Main stops"><h2>{bus.loop ? 'Main stops, one way round' : 'Main stops'}</h2><Stops stops={stops} />{bus.loop ? <p className="rp-sub">At the end it starts again.</p> : null}</section>
         <LineMap stops={bus.stops} on={stop} name={`${busName(bus)}'s main stops`} />
@@ -115,7 +115,7 @@ function BusWrong({ bus, pack, onClose }: { bus: Bus; pack: Pack | null; onClose
     if (what === 'stop' && !stop) return setError('Choose the stop');
     if (what === 'other' && note.trim().length < 3) return setError("Tell us what's wrong");
     setBusy(true); setError('');
-    try { if (await send({ title: `Sign in to tell us about bus ${bus.number}`, icon: 'flag', path: '/bus-reports', body: { key, bus: bus.id, what, amount: what === 'fare' ? amount : null, stop: what === 'stop' ? stop : null, note: note.trim() || null }, done: "Thanks, we'll check it", at: at.pathname + at.search }, { later: true, replace: true })) onClose(); } catch (err) { setError(errText(err)); } finally { setBusy(false); }
+    try { if (await send({ title: `Sign in to tell us about bus ${bus.number}`, icon: 'flag', path: '/bus-reports', body: { key, bus: bus.id, what, amount: what === 'fare' ? amount : null, stop: what === 'stop' ? stop : null, note: note.trim() || null }, done: 'Thank you', at: at.pathname + at.search }, { later: true, replace: true })) onClose(); } catch (err) { setError(errText(err)); } finally { setBusy(false); }
     return undefined;
   };
   return (
