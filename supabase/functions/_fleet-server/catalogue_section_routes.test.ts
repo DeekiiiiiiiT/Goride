@@ -132,12 +132,19 @@ Deno.test("section page: codes, page order, another grade's number beside ours, 
     ],
   });
   const s = buildSection(c, "4803")!;
-  assertEquals(s.parts.map((p) => [p.name, p.codes]), [["Strut mount", ["48609"]], ["Shock absorber", ["48510U", "48520G"]]]);
-  const left = s.parts[1].numbers.find((n) => n.number === "48520-B1")!;
+  assertEquals(s.parts.map((p) => [p.name, p.codes]), [["Strut mount", ["48609"]], ["Shock absorber", ["48510U"]], ["Shock absorber", ["48520G"]]]);
+  const left = s.parts[2].numbers[0];
   assertEquals([left.grade, left.others], ["AGBVE", [{ grade: "AGBGE", number: "48520-B9" }]]);
-  assertEquals(s.parts[1].numbers.find((n) => n.number === "48510-B1")!.grade, null);
+  assertEquals(s.parts[1].numbers[0].grade, null);
   assertEquals(s.notKept, [{ code: "90105", name: "Bolt, flange", number: "90105-1" }]);
   assertEquals(buildSection(c, "nope"), null);
+  const both = car({ parts: ["left", "right"].map((side) => part("E1", { side, position: "front", evidenceUrl: `${AMA}/chassis/4803` })) });
+  const one = buildSection(both, "4803")!.parts;
+  assertEquals([one.length, one[0].side, one[0].numbers.length], [1, "both", 1]);
+  // Another brand of it listed with no side joins that row; it never makes a second "Front" one.
+  const noSide = car({ parts: [...both.parts, part("K1", { brand: "KYB", position: "front", evidenceUrl: `${AMA}/chassis/4803` })] });
+  const joined = buildSection(noSide, "4803")!.parts;
+  assertEquals([joined.length, joined[0].side, joined[0].numbers.length], [1, "both", 2]);
 });
 
 const HEADING_A = "Toyota Tank/Roomy, M900A-AGBGE 11.2016 - 09.2020 Engine: 1KRFE Grade: G Frame/VIN: M900A-0344862 Manufactured: 2019.06";

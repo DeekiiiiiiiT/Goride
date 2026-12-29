@@ -310,7 +310,7 @@ export function Blob({ from, to, icon, size = 56 }: { from: string; to: string; 
 /* ---------- overlays ---------- */
 /** Open overlays, newest last: Escape only closes the top one (a dialog over a sheet closes alone). */
 const escStack: symbol[] = [];
-function useEsc(onClose: () => void, busy?: boolean) {
+export function useEsc(onClose: () => void, busy?: boolean) {
   const me = useRef(Symbol("overlay"));
   useEffect(() => {
     const id = me.current;

@@ -1,6 +1,8 @@
 // Stitch "Parts car page with chapters" (19 Dec): desktop + phone screens 1 (all chapters), 2 (one chapter),
 // 3 (one area). Earlier: Parts database screens 5 (part search open), 6 (By problem), 54 (Empty). Plan F4.
-import { useEffect, useMemo, useState } from "react";
+// 29 Dec: a car whose catalogue is set up shows the maker's own sections instead (CarSections.tsx); this file keeps the
+// car card, the menu, "Every version" and cars with no sections yet (Stitch "Car with no sections yet").
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useAuth } from "../../../auth/AuthContext";
@@ -8,8 +10,13 @@ import { runFindPartsRematch } from "../../../../services/partsAutoMatchApi";
 import { fetchFindParts, fetchFindPartsCoverage, fetchPartsBrowse, fetchPartTerm } from "../partsDatabaseApi";
 import { fetchSymptoms } from "../find-parts/findPartsApi";
 import { sectionsFrom } from "./findSections";
-import { Blob, Btn, Card, Chip, CouldNotLoad, Empty, LoadingTiles, PIcon, SearchBox, areaWorld } from "../kit/pdbKit";
-import { driveName, engineLine, yearsText } from "./findShared";
+import { Blob, Btn, Chip, CouldNotLoad, Dialog, Empty, InfoTip, LoadingTiles, PIcon, SearchBox, areaWorld, Card } from "../kit/pdbKit";
+import { driveName, engineLine, engineText, yearsText } from "./findShared";
+import { CarHero, ChipBtn, NavRow, ProblemPicker, Trail } from "./carPageBits";
+import { CarSections } from "./CarSections";
+import { AddCataloguePage } from "./AddCataloguePage";
+import { useCarCatalogue, type CatalogueSection, type SectionNumber, type UnplacedPart } from "./catalogueApi";
+import { PhoneBar, ROUND, sectionFromArea } from "./sectionShared";
 import { CHAPTERS, CHAPTER_PREFIX, chapterFromArea, chapterOf, partsWord, sidesText, type Chapter, type ChapterKey } from "./carChapters";
 import type { Version } from "./MakerAndModel";
 
@@ -41,17 +48,26 @@ export function CarPage({
   onChangeVersion,
   onAddPart,
   onOpenAllParts,
+  onNumber,
+  onUnplaced,
+  onPlace,
+  onCheckPart,
 }: {
   carId: string;
   make: string;
   model: string;
   owner: boolean;
   area: string;
-  onArea: (area: string) => void;
+  onArea: (area: string, mode?: "push" | "replace") => void;
   onPart: (componentId: string) => void;
   onChangeVersion: () => void;
   onAddPart: () => void;
   onOpenAllParts: () => void;
+  /** A part number on a section page, or one with no section yet: opens the part sheet. */
+  onNumber: (n: SectionNumber, section: CatalogueSection) => void;
+  onUnplaced: (p: UnplacedPart) => void;
+  onPlace: (parts: UnplacedPart[]) => void;
+  onCheckPart: (jobId: string, partType: string) => void;
 }) {
   const { session } = useAuth();
   const any = carId === "any";
@@ -76,6 +92,14 @@ export function CarPage({
   const [filter, setFilter] = useState<PartFilter>("all");
   const [showAll, setShowAll] = useState(false);
   const [menu, setMenu] = useState(false);
+  const catalogue = useCarCatalogue(carId, !any);
+  const setUp = catalogue.data?.ready ? catalogue.data : null;
+  const openSection = setUp?.sections.find((s) => s.id === sectionFromArea(area)) ?? null;
+  const [adding, setAdding] = useState<{ savedPageId?: string } | null>(null);
+  const [searching, setSearching] = useState(false);
+  const [about, setAbout] = useState(false);
+  /** True once a section was opened from this list, so Back can use the browser's own step back. */
+  const cameFromList = useRef(false);
   useEffect(() => {
     const t = window.setTimeout(() => setTerm(q.trim()), 250);
     return () => window.clearTimeout(t);
@@ -187,14 +211,12 @@ export function CarPage({
           : "all";
   const goArea = (id: string) => { setQ(""); setTerm(""); onArea(id); };
 
-  const loading = found.isLoading || browse.isLoading || (!any && coverage.isLoading);
-  const failed = found.isError || browse.isError || coverage.isError;
+  const loading = found.isLoading || browse.isLoading || (!any && (coverage.isLoading || catalogue.isLoading));
+  const failed = found.isError || browse.isError || coverage.isError || catalogue.isError;
   const title = any ? `${make} ${model}` : v ? `${v.make} ${v.model}` : `${make} ${model}`;
-  const subtitle = v && !any
-    ? [driveName(v.drivetrain), engineLine(v), yearsText(v.production_start_year, v.production_end_year) ? `built ${yearsText(v.production_start_year, v.production_end_year)}` : ""]
-        .filter(Boolean)
-        .join(" · ")
-    : "";
+  const built = v && !any ? yearsText(v.production_start_year, v.production_end_year) : "";
+  const frame = v && !any ? String(v.chassis_code ?? "") : "";
+  const drive = v && !any ? [driveName(v.drivetrain), engineText(v)].filter(Boolean).join(" · ") : "";
   const facts: Array<[string, string]> = v && !any
     ? ([
         ["Engine", engineLine(v)],
@@ -228,11 +250,14 @@ export function CarPage({
       </button>
       {menu ? (
         <div role="menu" className="absolute right-0 top-14 z-30 flex w-64 flex-col rounded-[16px] border border-[var(--pdb-border)] bg-[var(--pdb-solid)] p-2 shadow-[var(--pdb-shadow)]">
-          <button role="menuitem" type="button" className="min-h-[44px] rounded-[12px] px-3 text-left text-[14px] font-semibold hover:bg-[var(--pdb-raised)]" onClick={() => { setMenu(false); onOpenAllParts(); }}>
+          {facts.length ? <button role="menuitem" type="button" className={`${MENU_ITEM} lg:hidden`} onClick={() => { setMenu(false); setAbout(true); }}>About this version</button> : null}
+          {owner && !any ? <button role="menuitem" type="button" className={MENU_ITEM} onClick={() => { setMenu(false); onAddPart(); }}>Add a part by hand</button> : null}
+          {openSection?.siteUrl ? <a role="menuitem" href={openSection.siteUrl} target="_blank" rel="noreferrer" className={`${MENU_ITEM} flex items-center justify-between`} onClick={() => setMenu(false)}>Open the catalogue page<PIcon name="open_in_new" className="text-[18px]" /></a> : null}
+          <button role="menuitem" type="button" className={MENU_ITEM} onClick={() => { setMenu(false); onOpenAllParts(); }}>
             Open in All parts
           </button>
           {owner ? (
-            <button role="menuitem" type="button" className="min-h-[44px] rounded-[12px] px-3 text-left text-[14px] font-semibold hover:bg-[var(--pdb-raised)]" onClick={rematch}>
+            <button role="menuitem" type="button" className={MENU_ITEM} onClick={rematch}>
               Check matches again
             </button>
           ) : null}
@@ -241,72 +266,67 @@ export function CarPage({
     </div>
   );
 
-  const ready = !loading && !failed && tiles.length > 0;
+  const ready = !loading && !failed && !setUp && tiles.length > 0;
   const lower = inside.trim().toLowerCase();
 
-  return (
-    <div className={`flex flex-col gap-6 ${owner ? "pb-28 lg:pb-0" : ""}`} data-testid="fp-car-page">
-      {/* Car hero. On a phone the area view swaps it for a one-line car card (phone screen 3). */}
-      <Card className={`relative flex-col gap-5 overflow-hidden md:flex-row md:items-start ${view === "area" ? "hidden lg:flex" : "flex"}`}>
-        <span aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[#ff7a59] opacity-[0.14] blur-3xl" />
-        <span className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-[16px] border border-[var(--pdb-border)] bg-[var(--pdb-raised)] md:h-[140px] md:w-[200px]">
-          <PIcon name="directions_car" size={48} className="text-[var(--pdb-primary)]" />
-        </span>
-        <div className="relative flex min-w-0 flex-1 flex-col gap-3">
-          <div>
-            <h2 className="pdb-head text-[28px] font-extrabold leading-tight md:text-[40px]">{title}</h2>
-            {subtitle ? <p className="text-[15px] text-[var(--pdb-muted)] md:text-[16px]">{subtitle}</p> : null}
-            {any ? <p className="text-[14px] text-[var(--pdb-muted)]">Every version. Each number says which versions it fits.</p> : null}
-          </div>
-          {facts.length ? (
-            <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 md:flex-wrap md:overflow-visible">
-              {facts.map(([label, value]) => (
-                <div key={label} className="shrink-0 rounded-[14px] border border-[var(--pdb-border)] bg-[var(--pdb-solid)] px-3 py-2">
-                  <p className="text-[12px] font-semibold text-[var(--pdb-muted)]">{label}</p>
-                  <p className="whitespace-nowrap text-[14px] font-semibold">{value}</p>
-                </div>
-              ))}
-            </div>
-          ) : null}
-          <div>
-            <button
-              type="button"
-              onClick={onChangeVersion}
-              className="inline-flex min-h-[48px] w-full items-center justify-center gap-1.5 rounded-full border-[1.5px] border-[var(--pdb-control)] bg-[var(--pdb-solid)] px-5 text-[14px] font-semibold text-[var(--pdb-accent)] md:min-h-[44px] md:w-auto"
-            >
-              <PIcon name="swap_horiz" className="text-[18px]" />
-              Change version
-            </button>
-          </div>
-        </div>
-        <div className="absolute right-4 top-4 flex items-center gap-2 md:relative md:right-auto md:top-auto">
-          {owner ? (
-            <span className="hidden lg:inline-flex">
-              <Btn kind="primary" icon="add" onClick={onAddPart} data-testid="fp-add-part-car">Add a part to this car</Btn>
-            </span>
-          ) : null}
-          {menuButton}
-        </div>
-      </Card>
+  const mainLabel = any ? "Add a part to this car" : openSection ? (openSection.parts ? "Update this section's page" : "Add this section's page") : "Add a catalogue page";
+  const main = () => (any ? onAddPart() : setAdding({}));
+  const back = () => {
+    if (openSection && cameFromList.current) { cameFromList.current = false; window.history.back(); }
+    else if (area) onArea("");
+    else onChangeVersion();
+  };
+  const goTo = (a: string, mode?: "push" | "replace") => {
+    if (mode === "push") cameFromList.current = !openSection;
+    setSearching(false);
+    onArea(a, mode);
+  };
 
-      {view === "area" ? (
-        <Card className="flex items-center gap-3 lg:hidden" testId="fp-car-line">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] border border-[var(--pdb-border)] bg-[var(--pdb-raised)]">
-            <PIcon name="directions_car" size={24} className="text-[var(--pdb-primary)]" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="pdb-head block truncate text-[16px] font-bold">{title}</span>
-            {subtitle ? <span className="block truncate text-[13px] text-[var(--pdb-muted)]">{subtitle}</span> : null}
-          </span>
-          <Btn onClick={onChangeVersion}>Change</Btn>
-        </Card>
-      ) : null}
+  return (
+    <div className={`flex flex-col gap-4 md:gap-6 ${owner && area !== "unplaced" ? "pb-24 md:pb-0" : ""}`} data-testid="fp-car-page">
+      <PhoneBar title={openSection?.name ?? title} onBack={back}>
+        {setUp && !openSection && area !== "unplaced" && area !== "problems" ? (
+          <button type="button" aria-label="Search" aria-expanded={searching} onClick={() => setSearching(!searching)} className={ROUND}><PIcon name="search" className="text-[22px]" /></button>
+        ) : null}
+        {menuButton}
+      </PhoneBar>
+      <div className={openSection ? "hidden md:block" : ""}>
+        <CarHero
+          title={title}
+          line={any ? "Every version. Each number says which versions it fits." : [drive, built, frame].filter(Boolean).join(" · ")}
+          short={any ? ["Every version", ""] : [drive || title, [built, frame].filter(Boolean).join(" · ")]}
+          facts={facts}
+          onChangeVersion={onChangeVersion}
+          action={owner && area !== "unplaced" && (any || (setUp && (!openSection || openSection.parts > 0)) || loading || failed) ? <Btn kind="primary" icon={any ? "add" : "upload_file"} onClick={main} data-testid="fp-car-main">{mainLabel}</Btn> : null}
+          menu={menuButton}
+        />
+      </div>
 
       {loading ? <LoadingTiles /> : null}
-      {failed && !loading ? <CouldNotLoad onRetry={() => { void found.refetch(); void browse.refetch(); void coverage.refetch(); }} /> : null}
+      {failed && !loading ? <CouldNotLoad onRetry={() => { void found.refetch(); void browse.refetch(); void coverage.refetch(); void catalogue.refetch(); }} /> : null}
 
-      {!loading && !failed && !tiles.length ? (
-        <Empty title="No parts on file for this car yet" action={owner ? <Btn kind="primary" icon="add" onClick={onAddPart}>Add a part to this car</Btn> : null} />
+      {setUp && !loading && !failed ? (
+        <CarSections
+          carId={carId}
+          data={setUp}
+          owner={owner}
+          area={area}
+          searching={searching}
+          onArea={goTo}
+          onPart={onPart}
+          onNumber={onNumber}
+          onUnplaced={onUnplaced}
+          onPlace={onPlace}
+          onAddPage={() => setAdding({})}
+          onSort={(savedPageId) => setAdding({ savedPageId })}
+          onChanged={() => { void catalogue.refetch(); }}
+        />
+      ) : null}
+
+      {!any && owner && !loading && !failed && !setUp ? <SetUpCard onAdd={() => setAdding({})} /> : null}
+
+      {!loading && !failed && !setUp && !tiles.length ? (
+        <Empty title="No parts on file for this car yet" action={owner ? <Btn icon="add" onClick={onAddPart}>Add a part by hand</Btn> : null} />
       ) : null}
 
       {ready ? (
@@ -519,87 +539,36 @@ export function CarPage({
       ) : null}
 
       {/* Phone: one sticky main button. */}
-      {owner && ready ? (
-        <div className="fixed inset-x-0 bottom-0 z-20 p-4 lg:hidden">
-          <Btn kind="primary" icon="add" onClick={onAddPart} className="w-full" data-testid="fp-add-part-car-phone">Add a part to this car</Btn>
+      {owner && !loading && !failed && area !== "unplaced" ? (
+        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[var(--pdb-border)] bg-[var(--pdb-solid)] p-4 md:hidden">
+          <Btn kind="primary" icon={any ? "add" : "upload_file"} onClick={main} className="w-full" data-testid="fp-car-main-phone">{mainLabel}</Btn>
         </div>
+      ) : null}
+
+      {about ? (
+        <Dialog title="About this version" onClose={() => setAbout(false)} width={420}>
+          <dl className="flex flex-col gap-3 pb-4">{facts.map(([k, value]) => <div key={k} className="flex justify-between gap-4 text-[15px]"><dt className="text-[var(--pdb-muted)]">{k}</dt><dd className="text-right font-semibold">{value}</dd></div>)}</dl>
+        </Dialog>
+      ) : null}
+      {adding ? (
+        <AddCataloguePage
+          carId={carId}
+          model={model || title}
+          carLabel={[title, built].filter(Boolean).join(" · ")}
+          about={openSection ? [openSection.number, openSection.name].filter(Boolean).join(" · ") : undefined}
+          savedPageId={adding.savedPageId}
+          onClose={() => setAdding(null)}
+          onSeeSections={() => onArea("")}
+          onPlaceParts={() => onArea("unplaced")}
+          onCheckPart={onCheckPart}
+        />
       ) : null}
     </div>
   );
 }
 
-function NavRow({
-  on,
-  label,
-  count,
-  icon,
-  from,
-  to,
-  sub,
-  onClick,
-}: {
-  on: boolean;
-  label: string;
-  count?: number;
-  icon?: string;
-  from?: string;
-  to?: string;
-  sub?: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={on}
-      onClick={onClick}
-      className={`flex min-h-[44px] w-full items-center gap-3 rounded-[14px] text-left font-semibold transition ${sub ? "pl-12 pr-3 text-[13px]" : "px-3 text-[14px]"} ${
-        on ? "bg-[var(--pdb-tint)] text-[var(--pdb-accent)]" : "text-[var(--pdb-text)] hover:bg-[var(--pdb-raised)]"
-      }`}
-    >
-      {icon && from && to ? <Blob from={from} to={to} icon={icon} size={32} /> : icon ? <PIcon name={icon} className="text-[20px] text-[var(--pdb-muted)]" /> : null}
-      <span className="flex-1">{label}</span>
-      {count != null ? <span className="pdb-num text-[13px] text-[var(--pdb-muted)]">{count}</span> : null}
-    </button>
-  );
-}
 
-function ChipBtn({ on, label, count, icon, chapter, onClick }: { on: boolean; label: string; count?: number; icon?: string; chapter?: Chapter; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={on}
-      onClick={onClick}
-      className={`inline-flex min-h-[48px] shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 text-[14px] font-semibold transition md:min-h-[44px] ${
-        on
-          ? "bg-[linear-gradient(135deg,#6d4aff_0%,#5427e6_60%,#8127cf_100%)] text-[#ffffff] shadow-[0_10px_20px_-10px_rgba(109,74,255,0.6)]"
-          : "border border-[var(--pdb-border)] bg-[var(--pdb-solid)] text-[var(--pdb-text)]"
-      }`}
-    >
-      {chapter ? <Blob from={chapter.from} to={chapter.to} icon={chapter.icon} size={24} /> : icon ? <PIcon name={icon} className="text-[18px]" /> : null}
-      {label}
-      {count != null ? <span className="pdb-num opacity-80">{count}</span> : null}
-    </button>
-  );
-}
 
-function Trail({ items }: { items: Array<{ label: string; onClick?: () => void }> }) {
-  return (
-    <div className="flex flex-wrap items-center gap-2 text-[13px]" data-testid="fp-trail">
-      {items.map((it, i) => (
-        <span key={it.label} className="flex items-center gap-2">
-          {i ? <PIcon name="chevron_right" className="text-[16px] text-[var(--pdb-faint)]" /> : null}
-          {it.onClick ? (
-            <button type="button" onClick={it.onClick} className="min-h-[44px] rounded-full border border-[var(--pdb-border)] bg-[var(--pdb-solid)] px-3 font-semibold">
-              {it.label}
-            </button>
-          ) : (
-            <span className="inline-flex min-h-[44px] items-center rounded-full bg-[var(--pdb-tint)] px-3 font-semibold text-[var(--pdb-accent)]">{it.label}</span>
-          )}
-        </span>
-      ))}
-    </div>
-  );
-}
 
 function ChapterSection({ chapter, count, onOpen, children }: { chapter: Chapter; count: number; onOpen: () => void; children: React.ReactNode }) {
   return (
@@ -690,41 +659,28 @@ function PartGrid({ tiles, area, onPart, four }: { tiles: Tile[]; area: Area; on
   );
 }
 
-function ProblemPicker({
-  loading,
-  failed,
-  onRetry,
-  problems,
-  picked,
-  onPick,
-}: {
-  loading: boolean;
-  failed: boolean;
-  onRetry: () => void;
-  problems: Array<{ id: string; label: string }>;
-  picked: string;
-  onPick: (id: string) => void;
-}) {
-  if (loading) return <LoadingTiles count={3} />;
-  if (failed) return <CouldNotLoad onRetry={onRetry} />;
-  if (!problems.length) return <Empty title="No problems on file yet." />;
+
+
+const MENU_ITEM = "min-h-[48px] w-full rounded-[12px] px-3 text-left text-[14px] font-semibold hover:bg-[var(--pdb-raised)] md:min-h-[44px]";
+
+/** Stitch "Car with no sections yet": the one thing to do first. The parts already on file stay below it. */
+function SetUpCard({ onAdd }: { onAdd: () => void }) {
   return (
-    <div className="flex flex-col gap-2" data-testid="fp-problems">
-      {problems.map((p) => (
-        <button
-          key={p.id}
-          type="button"
-          aria-pressed={picked === p.id}
-          onClick={() => onPick(picked === p.id ? "" : p.id)}
-          className={`flex min-h-[56px] items-center justify-between gap-3 rounded-[16px] border px-4 text-left text-[15px] font-semibold transition ${
-            picked === p.id ? "border-[var(--pdb-primary)] bg-[var(--pdb-tint)] text-[var(--pdb-accent)]" : "border-[var(--pdb-border)] bg-[var(--pdb-solid)] hover:bg-[var(--pdb-raised)]"
-          }`}
-        >
-          {p.label}
-          {picked === p.id ? <Chip tone="violet">Showing its parts</Chip> : <PIcon name="chevron_right" className="text-[20px] text-[var(--pdb-faint)]" />}
-        </button>
-      ))}
-    </div>
+    <Card className="flex flex-col items-center gap-5 md:flex-row md:gap-8" testId="fp-set-up">
+      <span aria-hidden className="flex shrink-0 items-center px-3 py-2">
+        {[["settings", "-rotate-12"], ["build", "z-10 -translate-y-1"], ["album", "rotate-12"]].map(([icon, turn]) => (
+          <span key={icon} className={`-mx-1.5 flex h-20 w-16 items-center justify-center rounded-[16px] border border-[var(--pdb-border)] bg-[var(--pdb-solid)] shadow-[var(--pdb-shadow)] md:h-24 md:w-20 ${turn}`}>
+            <PIcon name={icon} className="text-[28px] text-[var(--pdb-primary)]" />
+          </span>
+        ))}
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-3">
+        <div className="flex items-center gap-2">
+          <h3 className="pdb-head text-[20px] font-extrabold leading-7 md:text-[24px]">Set this car up like the maker's catalogue</h3>
+          <InfoTip label="How it works" text="Save the car's main page from Amayama, then add it here. Every section and drawing comes in, and the parts already on file are sorted into them." />
+        </div>
+        <span className="hidden md:block"><Btn kind="primary" icon="upload_file" onClick={onAdd} data-testid="fp-set-up-add">Add a catalogue page</Btn></span>
+      </div>
+    </Card>
   );
 }
-

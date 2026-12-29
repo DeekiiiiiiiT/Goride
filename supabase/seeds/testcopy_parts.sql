@@ -21,6 +21,10 @@ BEGIN
     RETURN;
   END IF;
 
+  -- Live has the build months too; without them a catalogue page's own dates can never cover this car.
+  UPDATE public.vehicle_catalog SET production_start_month = 11, production_end_month = 8
+  WHERE id = v_old AND production_start_month IS NULL AND production_end_month IS NULL;
+
   -- The other Roomy versions live has (19 Dec 2026): turbo 2WD and 4WD, spelled as live spells them
   -- ("2WD", "4WD"; the two above say "FWD"), so Find parts shows one drive name per kind.
   INSERT INTO public.vehicle_catalog (

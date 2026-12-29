@@ -11,6 +11,7 @@ import { ProblemsEditor } from "./find-parts/ProblemsEditor";
 import { TrustedSitesScreen } from "../research-engine/TrustedSitesScreen";
 import { exportMasterCsv, fetchMasterSearch } from "./partsDatabaseApi";
 import { FindParts } from "./find/FindParts";
+import { readFp } from "./find/findShared";
 import { PartsFrame } from "./PartsFrame";
 import { PIcon } from "./kit/pdbKit";
 import {
@@ -27,6 +28,7 @@ export function PartsDatabasePage() {
   const { role } = useAuth();
   const owner = role === "platform_owner";
   const [tab, setTab] = useState<CatalogTab>(() => { repairCatalogAddress(); return readCatalogTab(); });
+  const [onCar, setOnCar] = useState(() => readFp().fp === "car");
   const [edit, setEdit] = useState<{ groupId: string | null; variantId: string } | null>(null);
   const needChecking = useQuery({
     queryKey: ["parts-need-checking"],
@@ -42,6 +44,7 @@ export function PartsDatabasePage() {
       if (raw === "vehicle" || raw === "sisters" || raw === "universal") writeCatalogSearch({ tab: "All parts" }, "replace");
       if (raw === "advanced") writeCatalogSearch({ tab: "Problems" }, "replace");
       setTab(readCatalogTab());
+      setOnCar(readFp().fp === "car");
     }
     sync();
     window.addEventListener("popstate", sync);
@@ -81,6 +84,7 @@ export function PartsDatabasePage() {
       <PartsFrame
         activeTab={tab === "Raw tables" ? "All parts" : tab}
         needChecking={needCount}
+        phoneBar={tab === "Find parts" && onCar}
         onTab={selectTab}
         onVehicles={() => goDominionPage("vehicles-home")}
         onNeedChecking={() => {

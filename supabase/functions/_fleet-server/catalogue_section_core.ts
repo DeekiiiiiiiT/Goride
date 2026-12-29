@@ -209,8 +209,8 @@ export type SectionCard = {
   listed: boolean;
   parts: number;
   checking: number;
-  componentIds: string[];
-  partNames: string[];
+  /** The part types in it, by name: what search, "By problem" and the picker use. */
+  components: Array<{ id: string | null; name: string; parts: number; checking: number }>;
   numbers: string[];
   drawing: DrawingPick | null;
   siteUrl: string | null;
@@ -238,8 +238,7 @@ export function buildCar(car: CarCatalogue) {
         listed: !exact.size || onExact.has(s.id) || parts.length > 0,
         parts: new Set(parts.map(partKey)).size,
         checking: new Set(parts.filter(isChecking).map(partKey)).size,
-        componentIds: [...new Set(parts.map((p) => p.componentId).filter((x): x is string => Boolean(x)))],
-        partNames: [...new Set(parts.map((p) => p.name))],
+        components: componentsOf(parts),
         numbers: [...new Set(parts.map((p) => p.number))],
         drawing: cardDrawing(car, s),
         siteUrl: siteLink(car, s.id)?.url ?? null,
@@ -255,17 +254,20 @@ export function buildCar(car: CarCatalogue) {
     name: p.name,
     number: p.number,
     brand: p.brand,
+    componentId: p.componentId,
     position: p.position,
     side: p.side,
     checking: isChecking(p),
-    suggest: p.componentId ? sections.filter((s) => s.componentIds.includes(p.componentId!)).map((s) => s.id) : [],
+    suggest: p.componentId ? sections.filter((s) => s.components.some((x) => x.id === p.componentId)).map((s) => s.id) : [],
   })).sort((a, b) => a.name.localeCompare(b.name) || a.number.localeCompare(b.number));
 
   return {
     sections,
     unplaced,
     counts: { parts: total, placed: total - open.size, unplaced: open.size },
-    names: car.sections.filter((s) => s.needs_answer && linked.has(s.id)).map((s) => ({ id: s.id, name: s.name, chapter: s.chapter })),
+    names: car.sections.filter((s) => s.needs_answer && linked.has(s.id)).map((s) => ({
+      id: s.id, name: s.name, chapter: s.chapter, pageId: car.links.find((l) => l.section_id === s.id)!.page_id,
+    })),
     pages: car.pages.map((p) => {
       const mine = car.links.filter((l) => l.page_id === p.id);
       return {
@@ -282,6 +284,23 @@ export function buildCar(car: CarCatalogue) {
     }),
   };
 }
+
+function componentsOf(parts: CarPart[]): SectionCard["components"] {
+  const by = new Map<string, CarPart[]>();
+  for (const p of parts) (by.get(p.componentId ?? p.name) ?? by.set(p.componentId ?? p.name, []).get(p.componentId ?? p.name)!).push(p);
+  return [...by.values()].map((list) => ({
+    id: list[0].componentId,
+    name: list[0].name,
+    parts: new Set(list.map(partKey)).size,
+    checking: new Set(list.filter(isChecking).map(partKey)).size,
+  })).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** "left", "right" or "both"; empty when the maker gives no side. */
+const sideOf = (sides: Array<string | null>) => {
+  const s = new Set(sides.map((x) => String(x ?? "").toLowerCase()));
+  return s.has("both") || (s.has("left") && s.has("right")) ? "both" : s.has("left") ? "left" : s.has("right") ? "right" : "";
+};
 
 const gradeWord = (g: string | null) => (g ? g.slice(g.lastIndexOf("-") + 1) : null);
 const yearsText = (from: number | null, to: number | null) => (!from && !to ? null : from === to ? String(from) : `${from ?? "…"} – ${to ?? "now"}`);
@@ -315,17 +334,27 @@ export function buildSection(car: CarCatalogue, sectionId: string) {
     name: string;
     componentId: string | null;
     position: string | null;
+    side: string;
     codes: string[];
     order: number;
     numbers: Array<Record<string, unknown> & { tier: number; number: string }>;
   };
   const groups = new Map<string, Group>();
+  // One number at one place is one line, whichever sides it is listed for; left and right get a row each only when
+  // their numbers differ (48510 right, 48520 left).
+  const lines = new Map<string, Array<{ part: CarPart; byOwner: boolean }>>();
   for (const row of placeParts(car)) {
     if (!row.sections.includes(sectionId)) continue;
+    const k = `${row.part.componentId ?? row.part.name}|${row.part.position ?? ""}|${partKey(row.part)}`;
+    (lines.get(k) ?? lines.set(k, []).get(k)!).push(row);
+  }
+  for (const rows of lines.values()) {
+    const row = rows[0];
     const p = row.part;
-    const key = `${p.componentId ?? p.name}|${p.position ?? ""}`;
+    const side = sideOf(rows.map((r) => r.part.side));
+    const key = `${p.componentId ?? p.name}|${p.position ?? ""}|${side}`;
     const g = groups.get(key) ?? groups.set(key, {
-      key, name: p.name, componentId: p.componentId, position: p.position, codes: [], order: Number.MAX_SAFE_INTEGER, numbers: [],
+      key, name: p.name, componentId: p.componentId, position: p.position, side, codes: [], order: Number.MAX_SAFE_INTEGER, numbers: [],
     }).get(key)!;
     const hits = rowsFor(p);
     for (const h of hits) {
@@ -340,9 +369,8 @@ export function buildSection(car: CarCatalogue, sectionId: string) {
       brand: p.brand,
       kind: p.kind,
       tier: p.tier,
-      position: p.position,
-      side: p.side,
-      checking: isChecking(p),
+      places: rows.map((r) => ({ position: r.part.position, side: r.part.side })),
+      checking: rows.some((r) => isChecking(r.part)),
       dates: hits.find((h) => h.row.dates)?.row.dates ?? yearsText(p.yearFrom, p.yearTo),
       grade: gradesHere.size > 1 && grades.length === 1 ? grades[0] : null,
       others: notes.get(normNumber(p.number)) ?? [],
@@ -355,7 +383,16 @@ export function buildSection(car: CarCatalogue, sectionId: string) {
       byOwner: row.byOwner,
     });
   }
-  const parts = [...groups.values()].sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
+  // The same part at the same place, listed with no side: it is the "both sides" row, not a second one.
+  for (const g of [...groups.values()]) {
+    const both = g.side === "" ? groups.get(`${g.componentId ?? g.name}|${g.position ?? ""}|both`) : undefined;
+    if (!both) continue;
+    both.numbers.push(...g.numbers);
+    both.codes = [...new Set([...both.codes, ...g.codes])];
+    both.order = Math.min(both.order, g.order);
+    groups.delete(g.key);
+  }
+  const parts = [...groups.values()].sort((a, b) => a.order - b.order || a.name.localeCompare(b.name) || String(b.position).localeCompare(String(a.position)));
   for (const g of parts) {
     g.codes.sort();
     g.numbers.sort((a, b) => a.tier - b.tier || a.number.localeCompare(b.number));

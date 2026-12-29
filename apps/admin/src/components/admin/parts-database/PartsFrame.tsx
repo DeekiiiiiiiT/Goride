@@ -10,6 +10,7 @@ export function PartsFrame({
   onTab,
   onNeedChecking,
   onVehicles,
+  phoneBar = false,
   children,
 }: {
   activeTab: CatalogSectionTab | null;
@@ -17,6 +18,8 @@ export function PartsFrame({
   onTab: (tab: CatalogSectionTab) => void;
   onNeedChecking: () => void;
   onVehicles: () => void;
+  /** Phone: the screen has its own top bar, so the frame's title and tabs step aside. */
+  phoneBar?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -25,7 +28,7 @@ export function PartsFrame({
       <div className="pointer-events-none absolute -right-24 top-40 h-[380px] w-[380px] rounded-full blur-3xl" style={{ background: "var(--pdb-glow-b)" }} />
       <div className="pointer-events-none absolute bottom-0 left-1/3 h-[360px] w-[360px] rounded-full blur-3xl" style={{ background: "var(--pdb-glow-c)" }} />
       <div className="relative flex flex-col gap-6 px-4 pb-12 pt-6 md:px-8 md:pt-8">
-        <header className="flex flex-col gap-4">
+        <header className={`flex-col gap-4 ${phoneBar ? "hidden md:flex" : "flex"}`}>
           <Crumbs parts={[{ label: "Vehicles", onClick: onVehicles }, { label: "Parts database" }]} />
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h1 className="pdb-head text-[28px] font-extrabold leading-tight tracking-tight md:text-[40px]">Parts database</h1>
@@ -66,7 +69,7 @@ export function PartsFrame({
             </div>
           </nav>
         </header>
-        <div className="h-px bg-[var(--pdb-border)]" />
+        <div className={`h-px bg-[var(--pdb-border)] ${phoneBar ? "hidden md:block" : ""}`} />
         {children}
       </div>
     </div>
