@@ -5,12 +5,38 @@ const PROBLEM_STATUSES = new Set([
   'rejected',
   'take_back_needs_person',
   'topup_changed_needs_person',
-  'refused_sealed_week',
   'unknown_plate',
   'unknown_driver',
   'unknown_vehicle',
   'unknown_plaza',
 ]);
+
+/** The top-up belongs to a week that is already closed: it was left out, and there is nothing to fix on this screen. */
+export function isClosedWeekRow(row: TollV2ImportReportRow): boolean {
+  return row.status === 'refused_sealed_week';
+}
+
+/** "19 Oct" from the week's Monday ("2026-10-19"); null when the report has none. */
+function weekStartLabel(row: TollV2ImportReportRow): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(row.week_key ?? ''));
+  if (!m) return null;
+  return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))).toLocaleDateString('en-GB', {
+    timeZone: 'UTC',
+    day: 'numeric',
+    month: 'short',
+  });
+}
+
+/** "J$5,000.00 top-up not added: the week of 19 Oct is already closed." */
+export function closedWeekNote(row: TollV2ImportReportRow): string {
+  const amount = typeof row.amount_minor === 'number' ? `${fmtTollMinor(row.amount_minor)} top-up` : '1 top-up';
+  const week = weekStartLabel(row);
+  return `${amount} not added: ${week ? `the week of ${week}` : 'its week'} is already closed.`;
+}
+
+export function closedWeekRows(report: TollV2ImportReport | undefined): TollV2ImportReportRow[] {
+  return (report?.report ?? []).filter(isClosedWeekRow);
+}
 
 export function importRowStatusLabel(row: TollV2ImportReportRow): string {
   const s = String(row.status ?? '');
@@ -19,6 +45,10 @@ export function importRowStatusLabel(row: TollV2ImportReportRow): string {
   // Normal outcomes of a read, nothing to fix here:
   if (s === 'duplicate') return 'Copy of a toll already in (not counted twice)';
   if (s === 'after_seal') return 'Came after the week was sealed (listed under late items)';
+  if (isClosedWeekRow(row)) {
+    const week = weekStartLabel(row);
+    return week ? `Not added: the week of ${week} is already closed` : 'Not added: its week is already closed';
+  }
   if (s === 'corrected') return 'Amount updated';
   if (s === 'correction_pending') return 'Amount change waiting (listed under late items)';
   if (s === 'unknown_driver') {
@@ -64,9 +94,9 @@ function hasAmounts(rows: TollV2ImportReportRow[]): boolean {
   return rows.some((r) => typeof r.amount_minor === 'number');
 }
 
-/** Rows that count toward the amount read: not problems, and not a copy of a toll already counted. */
+/** Rows that count toward the amount read: not problems, not left out, and not a copy of a toll already counted. */
 function usedRows(rows: TollV2ImportReportRow[]): TollV2ImportReportRow[] {
-  return rows.filter((r) => !isImportProblemRow(r) && r.status !== 'duplicate');
+  return rows.filter((r) => !isImportProblemRow(r) && !isClosedWeekRow(r) && r.status !== 'duplicate');
 }
 
 export function resultLineForKind(
