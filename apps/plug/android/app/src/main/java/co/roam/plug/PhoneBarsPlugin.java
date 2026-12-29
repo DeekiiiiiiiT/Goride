@@ -1,9 +1,12 @@
 package co.roam.plug;
 
 import android.Manifest;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
+import android.provider.Settings;
 import android.view.Window;
+import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
@@ -32,6 +35,25 @@ public class PhoneBarsPlugin extends Plugin {
             bars.setAppearanceLightStatusBars(lightPage);
             call.resolve();
         });
+    }
+
+    /** Off for the whole app in the phone's settings. */
+    @PluginMethod
+    public void alertsOn(PluginCall call) {
+        JSObject answer = new JSObject();
+        answer.put("on", NotificationManagerCompat.from(getContext()).areNotificationsEnabled());
+        call.resolve(answer);
+    }
+
+    @PluginMethod
+    public void openAlertSettings(PluginCall call) {
+        Intent page = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+        page.putExtra(Settings.EXTRA_APP_PACKAGE, getContext().getPackageName());
+        // Before Android 8.
+        page.putExtra("app_package", getContext().getPackageName());
+        page.putExtra("app_uid", getContext().getApplicationInfo().uid);
+        getActivity().startActivity(page);
+        call.resolve();
     }
 
     /** The page itself is always told "not asked yet", even after location was allowed. It never asks. */

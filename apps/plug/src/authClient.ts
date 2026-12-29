@@ -3,6 +3,9 @@ import { createClient } from '@supabase/supabase-js';
 import { projectId, publicAnonKey, supabaseUrl } from '@roam/api-client';
 import { createPhoneAuthReturn } from '@roam/auth-client/phoneAuthReturn';
 
+import { pageIn } from './links';
+import { listenForAlerts, saidBackHere } from './phoneAlerts';
+
 export { appleSignInEnabled, signInOrder, signInProviderLabel, thisSignInDevice } from './signInOrder';
 export type { SignInLayout, SignInMethod } from './signInOrder';
 
@@ -12,6 +15,14 @@ const PLUG_AUTH_STORAGE_KEY = `sb-${projectId}-auth-plug`;
 
 /** A sign-in is kept on this phone, even if it can't be renewed right now. */
 export const hasSavedSignIn = () => Boolean(localStorage.getItem(PLUG_AUTH_STORAGE_KEY));
+
+/** Signs out on this device only: Roam Plug Admin and Partners stay signed in. With no signal the sign-in service can't be told and keeps the sign-in, so it's taken off this device here. False: the pages must load again. */
+export async function signOutHere(): Promise<boolean> {
+  const { error } = await supabasePlugApp.auth.signOut({ scope: 'local' }).catch((err: unknown) => ({ error: err }));
+  if (!error) return true;
+  for (const end of ['', '-code-verifier', '-user']) localStorage.removeItem(PLUG_AUTH_STORAGE_KEY + end);
+  return false;
+}
 
 /** Can the sign-in server be reached? */
 export async function signInReachable(): Promise<boolean> {
@@ -125,17 +136,30 @@ async function finishNativeAuthLink(link: string, from: 'open' | 'launch'): Prom
   }
 }
 
+/** A link someone sent: open its page. The phone gives the first link again each time the pages load, so it's followed once. */
+const FOLLOWED = 'plug-followed-link';
+function followLink(link: string, from: 'open' | 'launch'): void {
+  const page = pageIn(link);
+  if (!page || (from === 'launch' && sessionStorage.getItem(FOLLOWED) === link)) return;
+  sessionStorage.setItem(FOLLOWED, link);
+  window.location.hash = page;
+}
+
 /** Android app: finish sign-in when Google/Apple/email links come back through co.roam.plug://login. No-op on web. */
 export async function initPlugNative(): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
   try {
     const { App } = await import('@capacitor/app');
     await App.addListener('appUrlOpen', ({ url }) => {
+      followLink(url, 'open');
       void finishNativeAuthLink(url, 'open');
     });
     // The phone's Back: one page back, and out of the app from the first one.
     await App.addListener('backButton', ({ canGoBack }) => { if (canGoBack) window.history.back(); else void App.minimizeApp(); });
+    await App.addListener('appStateChange', ({ isActive }) => { if (isActive) saidBackHere(); });
+    void listenForAlerts().catch(() => undefined);
     const launch = await App.getLaunchUrl();
+    if (launch?.url) followLink(launch.url, 'launch');
     if (launch?.url) await finishNativeAuthLink(launch.url, 'launch');
   } catch {
     /* Native warm-up must not block Plug from opening. */

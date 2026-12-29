@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { hasSavedSignIn, openPlugOAuthPage, plugRedirectTo, signInReachable, supabasePlugApp } from './authClient';
+import { hasSavedSignIn, openPlugOAuthPage, plugRedirectTo, signInReachable, signOutHere, supabasePlugApp } from './authClient';
 import { PLUG_FLAGS, type PlugFlag, sectionEnabled } from '@roam/plug-core';
 import { PLUG_FLAGS_OPEN } from './config';
 import { forgetAgreement, forgetMine } from './mineCopy';
@@ -204,8 +204,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     flagsLoaded,
     flagOn: (flag) => !flagsLoaded || sectionEnabled(flag, flags[flag], false) || PLUG_FLAGS_OPEN,
     signOut: async () => {
-      await supabasePlugApp.auth.signOut({ scope: 'local' }); // this device only: Roam Plug Admin and Partners stay signed in
+      const done = await signOutHere();
       forgetMine();
+      if (!done) { forgetAgreement(); window.location.reload(); }
     },
     continueWithGoogle: async () => {
       const { data, error } = await supabasePlugApp.auth.signInWithOAuth({

@@ -1,0 +1,10 @@
+<!DOCTYPE html><!-- take-pictures.mjs opens this to photograph the 3D town. Not part of the website. -->
+<meta charset="utf-8" /><style>html, body { margin: 0; background: #070c1a; } canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; }</style>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@800&display=block" rel="stylesheet" />
+<script type="importmap">{"imports":{"three":"/three/build/three.module.min.js","three/addons/":"/three/examples/jsm/"}}</script>
+<canvas id="road"></canvas>
+<script type="module">
+  import { mountRoad } from './road.js';
+  const end = new URLSearchParams(location.search).get('end');
+  window.road = mountRoad(document.querySelector('#road'), { still: true, end: end ? Number(end) : null }); await road.ready; window.ok = true;
+</script>

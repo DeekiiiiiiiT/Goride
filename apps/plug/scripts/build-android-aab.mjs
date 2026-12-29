@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -33,6 +33,16 @@ if (!existsSync(join(androidDir, 'keystore.properties'))) {
 
 if (existsSync(join(androidDir, 'app', 'src', 'main', 'assets', 'public', 'roam-testcopy-build.txt'))) {
   console.error('These web files are the test copy. Run: pnpm cap:plug:release');
+  process.exit(1);
+}
+
+const services = join(androidDir, 'app', 'google-services.json');
+if (!existsSync(services) || !readFileSync(services, 'utf8').includes('"co.roam.plug"')) {
+  console.error('Missing android/app/google-services.json for co.roam.plug: without it nobody gets alerts.');
+  process.exit(1);
+}
+if (existsSync(join(androidDir, 'app', 'src', 'main', 'assets', 'public', 'no-alerts.txt'))) {
+  console.error('These web files were built before google-services.json was there. Run: pnpm cap:plug:release');
   process.exit(1);
 }
 

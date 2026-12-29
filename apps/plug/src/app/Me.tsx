@@ -5,12 +5,13 @@ import { ROAM_LEGAL } from '@roam/business-config/legalUrls.ts';
 import { useAuth } from '../auth';
 import { plugSend } from '../api';
 import { OPEN_DELETE_ACCOUNT_EVENT } from '../PlugDeleteAccount';
-import { enablePlugPush } from '../push';
+import { clearAlerts } from '../phoneAlerts';
 import { errText, useOpen } from './account';
 import { TabPage } from './BottomBar';
 import { useHasCar } from './car';
 import { kindOf, lookOf, type Look } from './kinds';
 import { changed, useMine } from './mine';
+import { PhoneAlerts } from './PhoneAlerts';
 import { Btn, Failed, Field, Icon, LinkBtn, Pill, Round, Say, Screen, Sheet, Tick, Tile, toast, useSheet, Waiting } from './parts';
 import { choose, useChosen, type Maps, type Theme } from './settings';
 import { shareFile } from './share';
@@ -106,6 +107,7 @@ type Alert = { id: string; title: string; body: string | null; kind: string | nu
 const ALERT: Record<string, Pic> = { service: pic('wrench', 'slate'), papers: pic('clipboard', 'green'), reports: pic('megaphone', 'orange'), news: pic('speech-balloon', 'violet'), holds: pic('toolbox', 'red') };
 export function AlertsScreen() {
   const navigate = useNavigate(); const mine = useMine<{ rows: Alert[] }>('/me/alerts'); const rows = mine.data?.rows; const fresh = rows?.some((a) => !a.read_at);
+  useEffect(() => { if (rows) clearAlerts(); }, [Boolean(rows)]); // eslint-disable-line react-hooks/exhaustive-deps
   const seen = (id?: string) => { if (rows) mine.set({ rows: rows.map((a) => (!id || a.id === id ? { ...a, read_at: a.read_at || new Date().toISOString() } : a)) }); return plugSend('/me/alerts/read', 'POST', id ? { id } : {}).then(changed); };
   const Group = ({ title, all }: { title: string; all: Alert[] }) => (all.length ? <><h2 className="rp-group">{title}</h2><div className="rp-stack">{all.map((a) => (
     <button key={a.id} type="button" className={`rp-card rp-alert ${a.read_at ? '' : 'new'}`} data-live-row="" aria-label={`${a.read_at ? '' : 'New. '}${a.title}. ${a.body || ''}`} onClick={() => { if (!a.read_at) void seen(a.id).catch(() => undefined); if (a.link) navigate(a.link); }}>
@@ -115,22 +117,20 @@ export function AlertsScreen() {
     <Screen name="alerts" title="Alerts" back="/me" right={mine.out ? undefined : <Round icon="settings" kind="soft" label="Alert settings" onClick={() => navigate('/me/alert-settings')} />} ready={Boolean(rows || mine.failed || mine.out)}
       foot={fresh ? <Btn kind="second" icon="done_all" onClick={() => { void seen().catch((err) => { toast(errText(err)); mine.again(); }); }}>Mark all as read</Btn> : undefined}>
       {mine.out ? <NeedsAccount at="/me/alerts" title="Sign in to get alerts" icon="notifications" /> : mine.failed ? <Failed title="Couldn't load your alerts" again={mine.again} /> : !rows ? <Waiting label="Loading your alerts" tall={76} />
-        : !rows.length ? <Say look={pic('bell', 'amber')} title="No alerts yet" /> : <><Group title="Today" all={rows.filter((a) => isToday(a.created_at))} /><Group title="Earlier" all={rows.filter((a) => !isToday(a.created_at))} /></>}
+        : !rows.length ? <><PhoneAlerts /><Say look={pic('bell', 'amber')} title="No alerts yet" /></> : <><PhoneAlerts /><Group title="Today" all={rows.filter((a) => isToday(a.created_at))} /><Group title="Earlier" all={rows.filter((a) => !isToday(a.created_at))} /></>}
     </Screen>
   );
 }
 
 export const Toggle = ({ on, label, onClick }: { on: boolean; label: string; onClick: () => void }) => <button type="button" role="switch" aria-checked={on} aria-label={label} className="rp-toggle" onClick={onClick}><span /></button>;
 const SWITCHES = [['service', 'Service due', ALERT.service], ['papers', 'Papers ending', ALERT.papers], ['reports', 'My places and reports', ALERT.reports], ['news', 'News from Roam Plug', ALERT.news]] as const;
-const canPush = () => !Capacitor.isNativePlatform() && 'Notification' in window && 'PushManager' in window && 'serviceWorker' in navigator;
 export function AlertSettingsScreen() {
-  const mine = useMine<Record<string, boolean>>('/me/alert-settings'); const set = mine.data; const [push, setPush] = useState(() => (canPush() ? Notification.permission : 'granted')); const [busy, setBusy] = useState(false);
+  const mine = useMine<Record<string, boolean>>('/me/alert-settings'); const set = mine.data;
   const flip = async (key: string) => { if (!set) return; const next = { ...set, [key]: !set[key] }; mine.set(next); try { await plugSend('/me/alert-settings', 'PUT', { [key]: next[key] }); } catch (err) { mine.set(set); toast(errText(err)); } };
-  const turnOn = async () => { setBusy(true); try { await enablePlugPush(plugSend); toast('Alerts are on'); } catch { toast(Notification.permission === 'denied' ? "They're blocked. Turn them on in your phone's settings" : "Couldn't turn them on"); } finally { setPush(Notification.permission); setBusy(false); } };
   return (
     <Screen name="alert-settings" title="Alert settings" back="/me" ready={Boolean(set || mine.failed || mine.out)}>
       {mine.out ? <NeedsAccount at="/me/alert-settings" title="Sign in to choose your alerts" icon="notifications" /> : mine.failed ? <Failed title="Couldn't load your settings" again={mine.again} /> : !set ? <Waiting label="Loading your settings" /> : <>
-        {push !== 'granted' ? <div className="rp-card rp-drive"><Tile look={pic('bell', 'amber')} /><span className="mid"><span className="rp-name">See alerts on this phone</span></span><Btn kind="small" busy={busy} onClick={() => { void turnOn(); }}>Turn on</Btn></div> : null}
+        <PhoneAlerts settings />
         <div className="rp-card rp-list" style={list}>{SWITCHES.map(([key, label, look]) => <div key={key} className="rp-row"><Tile look={look} /><span className="mid"><span className="rp-name">{label}</span></span><Toggle on={Boolean(set[key])} label={label} onClick={() => { void flip(key); }} /></div>)}</div>
       </>}
     </Screen>
@@ -154,7 +154,7 @@ export function SettingsScreen() {
   );
 }
 
-const KEEP: [Pic, string][] = [[pic('identification-card', 'blue'), 'Your name, email and country'], [pic('star', 'amber'), 'What you save and send'], [pic('automobile', 'violet'), "Your vehicle and its papers' details"], [pic('fuel-pump', 'red'), 'Your fuel and service, and where you filled up'], [pic('toolbox', 'red'), 'The parts you asked a shop to hold, for 90 days']];
+const KEEP: [Pic, string][] = [[pic('identification-card', 'blue'), 'Your name, email and country'], [pic('star', 'amber'), 'What you save and send'], [pic('automobile', 'violet'), "Your vehicle and its papers' details"], [pic('fuel-pump', 'red'), 'Your fuel and service, and where you filled up'], [pic('toolbox', 'red'), 'The parts you asked a shop to hold, for 90 days'], [pic('mobile-phone', 'blue'), "Your phone's address for alerts, if you turn them on"]];
 const NEVER: [Pic, string][] = [[pic('round-pushpin', 'red'), 'Where you look around from'], [pic('page-facing-up', 'slate'), 'Pictures of your papers']];
 const Things = ({ title, rows, no }: { title: string; rows: [Pic, string][]; no?: boolean }) => <section className="rp-card" style={{ paddingBottom: 4 }}><h2 style={{ marginBottom: 4 }}>{title}</h2><div className="rp-list">{rows.map(([look, words]) => <div key={words} className="rp-row"><span className={no ? 'rp-never' : ''}><Tile look={look} />{no ? <Icon name="block" /> : null}</span><span className="mid"><span className="rp-name">{words}</span></span></div>)}</div></section>;
 export function PrivacyScreen() {
