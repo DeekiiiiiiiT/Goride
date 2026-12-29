@@ -4,6 +4,8 @@ export type ImportRow = {
   pcode: string;
   name?: string;
   matched?: boolean;
+  /** A small community: its border is added on the map, never from a file of many. */
+  small?: boolean;
   level?: number | null;
   valid?: boolean;
   area_change_pct?: number | null;

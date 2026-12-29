@@ -48,6 +48,13 @@ export function box(parts: Part[]): { west: number; south: number; east: number;
   return { west, south, east, north };
 }
 
+/** What Roam Plug draws for a community with no border: about 500 metres round its middle. */
+export function circleRound(at: Point | null, metres = 500): Part[] {
+  if (!at) return [];
+  const up = metres / 111_320, across = up / Math.cos((at.lat * Math.PI) / 180);
+  return [{ outer: Array.from({ length: 48 }, (_, i) => ({ lat: at.lat + up * Math.sin((i * Math.PI) / 24), lng: at.lng + across * Math.cos((i * Math.PI) / 24) })), holes: [] }];
+}
+
 /** Where a border came from, in plain words. */
 export function sourceName(row: { source?: string | null; notes?: string | null }): string {
   if (isOldTemplate(row.notes)) return "First template";
@@ -60,11 +67,13 @@ export function sourceName(row: { source?: string | null; notes?: string | null 
 
 export const isLive = (row: { id: string }, liveId: string | null | undefined): boolean => Boolean(liveId && row.id === liveId);
 export function versionName(row: VersionRow, liveId: string | null | undefined): string {
-  return `${isLive(row, liveId) ? "Live" : row.status === "draft" ? "Draft" : "Old"} ${row.version}`;
+  return `${isLive(row, liveId) ? "Live" : row.status === "draft" ? "Draft" : row.status === "removed" ? "Removed" : "Old"} ${row.version}`;
 }
 
 export type CheckLine = { key: string; state: "ok" | "warn" | "plain"; text: string };
 export const percent = (value: number) => `${Number(value.toFixed(1))}%`;
+
+const awayText = (metres: number) => `${metres.toLocaleString("en-US")} m away from its spot on the map`;
 
 export function checkLines(checks: DraftChecks | null | undefined): CheckLine[] {
   if (!checks) return [];
@@ -73,7 +82,9 @@ export function checkLines(checks: DraftChecks | null | undefined): CheckLine[] 
   lines.push(over > 0 && checks.overlap_with ? { key: "overlap", state: over > 1 ? "warn" : "ok", text: `Overlaps ${checks.overlap_with} ${percent(over)}` } : { key: "overlap", state: "ok", text: "Overlaps nothing" });
   const parent = checks.outside_parent_name || "its parent";
   lines.push({ key: "outside", state: out > 2 ? "warn" : "ok", text: out > 0 ? `Outside ${parent} ${percent(out)}` : `Inside ${parent}` });
-  lines.push({ key: "size", state: "plain", text: `Changed ${percent(Math.abs(checks.area_change_pct ?? 0))} from live` });
+  const away = checks.away_from_point_m;
+  if (away != null) lines.push(away > 0 ? { key: "point", state: "warn", text: awayText(away) } : { key: "point", state: "ok", text: "Covers its spot on the map" });
+  lines.push({ key: "size", state: "plain", text: checks.area_change_pct === null ? "New border" : `Changed ${percent(Math.abs(checks.area_change_pct ?? 0))} from live` });
   if (points) lines.push({ key: "points", state: points > 8000 ? "warn" : "plain", text: `${points.toLocaleString("en-US")} points${points > 8000 ? ", too many" : ""}` });
   return lines;
 }
@@ -84,22 +95,23 @@ export function publishWarnings(checks: DraftChecks | null | undefined): string[
   if ((checks?.overlap_pct ?? 0) > 1 && checks?.overlap_with) lines.push(`Overlaps ${checks.overlap_with} by ${percent(checks.overlap_pct ?? 0)}`);
   if ((checks?.outside_parent_pct ?? 0) > 2) lines.push(`${percent(checks?.outside_parent_pct ?? 0)} is outside ${checks?.outside_parent_name || "its parent"}`);
   if ((checks?.vertex_count ?? 0) > 8000) lines.push("Too many points");
+  if ((checks?.away_from_point_m ?? 0) > 0) lines.push(awayText(checks!.away_from_point_m!));
   return lines;
 }
 
-export type Change = { pcode: string; name: string; level: number; version: number | null; at: string; draft: boolean };
+export type Change = { pcode: string; name: string; level: number; version: number | null; at: string; state: "Draft" | "Live" | "Removed" };
 /** Drafts waiting first, then what went live, newest first. */
 export function latestChanges(summary: MapSummary): Change[] {
-  const drafts = (summary.draft_list || []).slice(0, 5).map((row): Change => ({ pcode: row.pcode, name: row.name, level: row.admin_level, version: row.version, at: row.created_at, draft: true }));
-  const live = (summary.recent || []).map((row): Change => ({ pcode: row.pcode, name: row.name, level: row.admin_level, version: row.version, at: row.created_at, draft: false }));
+  const drafts = (summary.draft_list || []).slice(0, 5).map((row): Change => ({ pcode: row.pcode, name: row.name, level: row.admin_level, version: row.version, at: row.created_at, state: "Draft" }));
+  const live = (summary.recent || []).map((row): Change => ({ pcode: row.pcode, name: row.name, level: row.admin_level, version: row.version, at: row.created_at, state: row.action === "removed" ? "Removed" : "Live" }));
   return [...drafts, ...live];
 }
 
 export const joinNames = (names: string[]): string => (names.length < 2 ? names[0] || "" : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
 export const plural = (count: number, one: string, many: string) => `${count.toLocaleString("en-US")} ${count === 1 ? one : many}`;
-export const kindName = (level: number): string => ["Country", "Parish", "Town", "Community"][level] || "Area";
+export const kindName = (level: number): string => ["Country", "Parish", "Town", "Community", "Small community"][level] || "Area";
 const parishOf = (row: BoundaryRow) => (row.parent_name || "").split(" › ").pop() || "";
-export const whereLine = (row: BoundaryRow): string => (row.admin_level === 3 ? (row.parent_name || "").split(" › ").join(", ") : row.parent_name || "");
+export const whereLine = (row: BoundaryRow): string => (row.admin_level >= 3 ? (row.parent_name || "").split(" › ").join(", ") : row.parent_name || "");
 
 export type SharedName = { key: string; name: string; level: number; where: string };
 /** One line per name, saying which parishes use it. */

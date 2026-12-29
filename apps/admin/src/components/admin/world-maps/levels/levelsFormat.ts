@@ -23,7 +23,10 @@ export type DraftChecks = {
   outside_parent_name?: string | null;
   overlap_pct?: number;
   overlap_with?: string | null;
-  area_change_pct?: number;
+  /** Null: there was no live border to compare with. */
+  area_change_pct?: number | null;
+  /** Small communities only: how far its own point is from the shape, in metres. 0 = inside. */
+  away_from_point_m?: number;
   vertex_count?: number;
   warnings?: string[];
 };
@@ -50,15 +53,20 @@ export type ImpactView = {
   version_id?: string;
 };
 
+/** A small community: a name and a point inside a community. Its border is only a picture for Roam Plug. */
+export const SMALL = 4;
+
 export function levelWord(level: number): string {
   if (level === 1) return 'Parish';
   if (level === 2) return 'Town';
+  if (level === SMALL) return 'Small community';
   return 'Community';
 }
 
 export function levelPlural(level: number): string {
   if (level === 1) return 'parishes';
   if (level === 2) return 'towns';
+  if (level === SMALL) return 'small communities';
   return 'communities';
 }
 

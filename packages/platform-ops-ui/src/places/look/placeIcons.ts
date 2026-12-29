@@ -140,7 +140,7 @@ export const WORK_ICON = {
 } as const;
 
 /** Areas by level: 0 country, 1 parish, 2 town, 3 community. */
-export const AREA_ICON = ["globe-showing-americas", "church", "cityscape", "houses"] as const;
+export const AREA_ICON = ["globe-showing-americas", "church", "cityscape", "houses", "house"] as const;
 
 export const PIN_ICON: Record<string, string> = {
   pin: "triangular-flag",

@@ -17,7 +17,7 @@ begin
   perform pg_temp.is((select count(*)::int from jsonb_array_elements(places.route_book('JM') -> 'towns') t where t ->> 0 = 'JM97P001'), 1, 'the check on the website knows it');
   perform pg_temp.is((select count(*)::int from jsonb_array_elements(places.stand_kit('JM') -> 'towns') t where t ->> 'id' = 'JM97P001'), 1, 'Pin a stand knows it');
   perform pg_temp.is(places.plug_go('JM', null, 18.12, -77.31) -> 'near' ->> 'id', 'JM97P001', 'standing in it');
-  perform pg_temp.is((select count(*)::int from jsonb_array_elements(geo.search_areas('Spq Pen')) s), 0, 'not in the map pages');
+  perform pg_temp.is((select count(*)::int from jsonb_array_elements(geo.search_areas('Spq Pen')) s where s ->> 'parent_name' = 'Spq Town'), 1, 'found in the map pages, with the area it is in');
   insert into places.route (country, type, town_a, town_b) select 'JM', slug, 'JM97P001', 'JM970101' from places.transport_type where country = 'JM' limit 1;
   begin insert into geo.boundaries (pcode, admin_level, name, slug) values ('JM97P9', 5, 'x', 'x'); raise exception 'level 5 was allowed'; exception when check_violation then null; end;
 end $$;
