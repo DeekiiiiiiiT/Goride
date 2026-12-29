@@ -11,7 +11,7 @@ import type { Context } from "npm:hono@4.3.11";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { assertCatalogStaffReadResponse } from "./catalog_access.ts";
 import { requireAuth } from "./rbac_middleware.ts";
-import { R2Client, r2ConfigFromEnv } from "../_shared/objectStorage/index.ts";
+import { privateFiles } from "../_shared/objectStorage/privateFiles.ts";
 
 export const PART_DRAWING_PREFIX = "/make-server-37f42386/admin/part-drawings";
 const MAX_PARTS = 40;
@@ -120,7 +120,7 @@ export function createPartDrawingDb(supabase: SupabaseClient): PartDrawingDb {
 
 function productionReader(): PartDrawingReader | null {
   try {
-    return new R2Client(r2ConfigFromEnv());
+    return privateFiles()?.client ?? null;
   } catch {
     return null;
   }

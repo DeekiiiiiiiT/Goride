@@ -12,7 +12,7 @@ import { dirname, extname, join, resolve } from 'node:path';
 const port = Number(process.argv[2]);
 const folder = resolve(process.argv[3] ?? '');
 if (!port || !process.argv[3]) throw new Error('Usage: testcopy-files.mjs <port> <folder>');
-const TYPES = { '.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png' };
+const TYPES = { '.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.gif': 'image/gif' };
 
 // The checks can make it fail: POST /fail with a piece of a name ("all" for every file), POST /ok with the same to stop.
 const broken = new Set();
@@ -30,7 +30,7 @@ createServer(async (req, res) => {
     }
     if ([...broken].some((w) => w === 'all' || path.includes(w))) return done(500);
     const file = resolve(join(folder, path));
-    if (!/^\/roam-public\/[\w\-/.]+$/.test(path) || path.includes('..') || !file.startsWith(folder)) return done(400);
+    if (!/^\/roam-(public|private)\/[\w\-/.]+$/.test(path) || path.includes('..') || !file.startsWith(folder)) return done(400);
     if (req.method === 'PUT') {
       const parts = [];
       for await (const p of req) parts.push(p);

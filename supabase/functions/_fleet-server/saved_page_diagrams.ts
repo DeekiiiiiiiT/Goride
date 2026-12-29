@@ -40,27 +40,32 @@ export type SavedPageDiagramStore = {
   remove(bucket: "public" | "private", keys: string[]): Promise<void>;
 };
 
-/** D4: at most this many drawings per upload. */
-export const MAX_PAGE_DRAWINGS = 3;
+/** A catalogue section goes up to 12 drawings (29 Dec 2026; it was 3, for part pictures only). */
+export const MAX_PAGE_DRAWINGS = 20;
 const DIAGRAM_BUCKET = "private" as const;
-const DIAGRAM_CACHE = "private, no-store";
+const DIAGRAM_CACHE = "private, max-age=86400, immutable";
 
 const uuid = () => crypto.randomUUID();
 
+async function sha256(bytes: Uint8Array): Promise<string> {
+  const buf = await crypto.subtle.digest("SHA-256", bytes as unknown as BufferSource);
+  return [...new Uint8Array(buf)].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+
 /**
  * Which drawings to keep, in the order the picture queue would look at them: the images the page's map wires to a part
- * first, then the biggest ones. At most 3 (D4), and only pictures the page itself carries.
+ * first, then the biggest ones. Logos and buttons are left out: a drawing is wired to a map or at least 300 px each way.
  */
 function drawingsToKeep(images: SavedPageImages): SavedPageImages["images"] {
   const mapped = images.images.filter((image) => image.usemap && (images.maps[image.usemap] ?? []).length > 0);
   const rest = images.images
-    .filter((image) => !mapped.includes(image))
+    .filter((image) => !mapped.includes(image) && image.width >= 300 && image.height >= 300)
     .sort((a, b) => b.width * b.height - a.width * a.height);
   return [...mapped, ...rest].slice(0, MAX_PAGE_DRAWINGS);
 }
 
 /**
- * D4: store up to 3 of the page's drawings for this upload and return them as the picture queue's input.
+ * D4: store up to MAX_PAGE_DRAWINGS of the page's drawings for this upload and return them as the picture queue's input.
  *
  * `delete_after` is left to the table's own 30-day default (D4 says 30 days, not the picture switch's retention).
  * The map rectangle is kept only when the page wires one drawing to exactly one part: with several areas there is no
@@ -78,11 +83,17 @@ export async function storePageDrawings(
   const images: SavedPageImages["images"] = [];
   for (const image of keep) {
     const ext = imageExtension(image.contentType) || "bin";
-    const key = `part-diagrams/pages/${args.savedPageId}/${uuid()}.${ext}`;
+    let key = `part-diagrams/pages/${args.savedPageId}/${uuid()}.${ext}`;
     const areas = image.usemap ? args.images.maps[image.usemap] ?? [] : [];
     const mapBox = areas.length === 1 ? areas[0].box : null;
     try {
-      await args.r2.put(DIAGRAM_BUCKET, key, image.bytes, image.contentType, DIAGRAM_CACHE);
+      // The same page is often read again: a drawing already kept is used as it is, never stored twice.
+      const sha = await sha256(image.bytes);
+      const { data: kept } = await supabase.from("research_saved_page_diagram").select("r2_key")
+        .eq("sha256", sha).is("deleted_at", null).limit(1).maybeSingle();
+      const keptKey = (kept as { r2_key?: string } | null)?.r2_key;
+      if (keptKey) key = keptKey;
+      else await args.r2.put(DIAGRAM_BUCKET, key, image.bytes, image.contentType, DIAGRAM_CACHE);
       const { error } = await supabase.from("research_saved_page_diagram").insert({
         saved_page_id: args.savedPageId,
         r2_key: key,
@@ -90,6 +101,7 @@ export async function storePageDrawings(
         width: Math.max(1, Math.round(image.width)),
         height: Math.max(1, Math.round(image.height)),
         map_box: mapBox,
+        sha256: sha,
       });
       if (error) throw error;
       images.push({ ...image, source: key });
