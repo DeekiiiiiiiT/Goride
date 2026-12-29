@@ -8,7 +8,7 @@ import type { FoundPartRow } from "../partsDatabaseApi";
 import type { ChapterKey } from "./carChapters";
 import type { MainPageRead } from "./cataloguePage";
 
-export type Drawing = { url: string | null; width: number; height: number; site: string | null };
+export type Drawing = { url: string | null; width: number; height: number; site: string | null; grade?: string | null };
 export type CatalogueSection = {
   id: string;
   number: string | null;
@@ -36,6 +36,8 @@ export type UnplacedPart = {
 export type NameToMatch = { id: string; name: string; chapter: ChapterKey; pageId: string };
 export type CarCatalogue = {
   ready: boolean;
+  /** The exact version its main pages are for: M900A-AGBGE. */
+  version?: string | null;
   sections: CatalogueSection[];
   unplaced: UnplacedPart[];
   names: NameToMatch[];
@@ -68,6 +70,8 @@ export type SectionDetail = {
   notKept: Array<{ code: string | null; name: string; number: string }>;
   lastPageId: string | null;
   drawings: Drawing[];
+  /** Set when the pages added for this section are all for another version. */
+  otherVersion?: { page: string; car: string } | null;
   site: { url: string; site: string } | null;
 };
 export type MainPageSaved = {

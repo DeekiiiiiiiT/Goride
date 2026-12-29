@@ -40,6 +40,7 @@ export function SectionPage({ carId, section, owner, onStep, onAddPage, onPart, 
   const on: Filter = (filter === "check" ? has.check : has.front && has.rear) ? filter : "all";
   const shown = parts.filter((p) => on === "all" || (on === "check" ? p.numbers.some((n) => n.checking) : p.position?.includes(on)));
   const site = drawings[index]?.site ?? null;
+  const from = site ? [`From ${site}`, drawings[index]?.grade].filter(Boolean).join(" · ") : "";
   const siteUrl = d?.site?.url ?? section.siteUrl;
   const steps = (
     <span className="flex shrink-0 items-center gap-2">
@@ -84,7 +85,7 @@ export function SectionPage({ carId, section, owner, onStep, onAddPage, onPart, 
           ) : null}
           {site || drawings.length > 1 ? (
             <div className="flex min-h-12 items-center justify-between gap-3 px-1 pt-2">
-              <span className="text-[13px] text-[var(--pdb-muted)]">{site ? `From ${site}` : ""}</span>
+              <span className="text-[13px] text-[var(--pdb-muted)]">{from}</span>
               {drawings.length > 1 ? (
                 <span className="flex items-center gap-1">
                   <button type="button" aria-label="Previous drawing" onClick={() => setAt((index - 1 + drawings.length) % drawings.length)} className={`${ROUND} md:!h-11 md:!w-11`}><PIcon name="chevron_left" className="text-[20px]" /></button>
@@ -93,6 +94,11 @@ export function SectionPage({ carId, section, owner, onStep, onAddPage, onPart, 
                 </span>
               ) : null}
             </div>
+          ) : null}
+          {d?.otherVersion ? (
+            <p className="mt-2 rounded-[14px] bg-[var(--pdb-warn-bg)] px-3 py-2 text-[13px] font-semibold text-[var(--pdb-warn)]" data-testid="fp-other-version">
+              Page is for {d.otherVersion.page}. This car is {d.otherVersion.car}.
+            </p>
           ) : null}
         </Card>
 

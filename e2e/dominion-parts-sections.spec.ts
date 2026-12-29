@@ -418,3 +418,24 @@ test("23. a part from the maker's page says Confirmed, and this car's old number
     readBrakesPage();
   }
 });
+
+test("24. the car shows its exact version, and a page for another version says so", async ({ page }) => {
+  const grade = (g: string) => sql(`update public.research_saved_page set grade = '${g}' where file_name = 'e2e-brakes.mhtml'`);
+  const note = page.getByTestId("fp-other-version");
+  const drawing = page.getByTestId("fp-section-drawing");
+  readBrakesPage();
+  try {
+    await open(page);
+    await expect(page.getByTestId("fp-car-hero")).toContainText("M900A-AGBGE");
+    await open(page, `&area=sec:${sectionId("4705")}`);
+    await expect(drawing).toContainText("From amayama.com · AGBGE");
+    await expect(note).toHaveCount(0);
+    grade("M900A-AGBVE");
+    await open(page, `&area=sec:${sectionId("4705")}`);
+    await expect(note).toHaveText("Page is for AGBVE. This car is AGBGE.");
+    await expect(drawing).toContainText("From amayama.com · AGBVE");
+    await expectGoodLook(page, test.info(), "other-version");
+  } finally {
+    grade("M900A-AGBGE");
+  }
+});

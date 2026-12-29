@@ -214,7 +214,8 @@ export function CarPage({
   const failed = [found, browse, coverage, catalogue].some((x) => x.isError && !x.data);
   const title = any ? `${make} ${model}` : v ? `${v.make} ${v.model}` : `${make} ${model}`;
   const built = v && !any ? yearsText(v.production_start_year, v.production_end_year) : "";
-  const frame = v && !any ? String(v.chassis_code ?? "") : "";
+  const version = setUp?.version ?? "";
+  const frame = v && !any ? version || String(v.chassis_code ?? "") : "";
   const drive = v && !any ? [driveName(v.drivetrain), engineText(v)].filter(Boolean).join(" · ") : "";
   const facts: Array<[string, string]> = v && !any
     ? ([
@@ -224,6 +225,7 @@ export function CarPage({
         ["Body", String(v.body_type ?? "")],
         ["Built", yearsText(v.production_start_year, v.production_end_year)],
         ["Frame", String(v.chassis_code ?? "")],
+        ["Version", version],
       ] as Array<[string, string]>).filter(([, value]) => value)
     : [];
 
