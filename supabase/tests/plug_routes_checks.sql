@@ -117,6 +117,10 @@ begin
   perform pg_temp.is(n, 0, 'gone with the account');
 end $$;
 
+-- The website's list: a taxi route once, not once for each way.
+select pg_temp.is((select count(*) from jsonb_array_elements(places.plug_all_routes('JM') -> 'taxis')), (select count(distinct route_id) from places.live_way where country = 'JM'), 'website: each taxi route once');
+select pg_temp.is((select x ->> 'fare' from jsonb_array_elements(places.plug_all_routes('JM') -> 'taxis') x where x ->> 'id' = '00000000-0000-4000-8000-0000000000a1.ab'), '230.00', 'website: its fare');
+
 -- 5. Help: ten of each, the nearest first.
 insert into places.place (id, place_type, name, lat, lng, country, status) select 'rt-h' || n, 'hospital', 'Rtq Hospital ' || n, 17.62, -76.10 - n * 0.001, 'JM', 'verified' from generate_series(1, 12) n;
 insert into places.public_place (id, name, place_type, lat, lng) select id, name, place_type, lat, lng from places.place where id like 'rt-h%' on conflict (id) do nothing;

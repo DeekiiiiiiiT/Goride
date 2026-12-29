@@ -44,6 +44,7 @@ import { refuseSuspended, suspendedWhy } from "./suspended.ts";
 import { registerPlugAdmin } from "./plug_admin.ts";
 import { refuseSwitchedOff } from "./switched_off.ts";
 import { pushToPlug } from "../_shared/plugPush.ts";
+import { registerPhones } from "./phones.ts";
 import { plugReader } from "./vehicle_papers.ts";
 import { ProviderBlockedError } from "../_fleet-server/api_usage_logger.ts";
 import { canReadOdometer, readOdometerPhoto } from "../_fleet-server/odometer_photo_read.ts";
@@ -710,6 +711,7 @@ registerMyVehicle(app, {
     remove: (sb, paths) => removeExplorerPhotos(sb, paths),
   },
 });
+registerPhones(app, { admin, who: requireExplorer, profile: ensureProfile });
 registerMyAccount(app, { admin, who: requireExplorer, takeBackPin });
 registerHolds(app, { admin, who: requireExplorer, hit: hitLimit, profile: ensureProfile });
 registerPlugAdmin(app, { admin, who: userFrom, sendMail, push: (userId, m) => pushToPlug(admin(), userId, m), cron: authorizeCronOrServiceRole, partnersUrl: Deno.env.get("PARTNERS_APP_URL")?.trim(), appUrl: Deno.env.get("PLUG_ADMIN_URL")?.trim(), plugUrl: Deno.env.get("PLUG_APP_URL")?.trim() });
@@ -731,6 +733,10 @@ app.get("/me/export", async (c) => {
     const { data: holds, error: holdsError } = await sb.schema("partners").rpc("plug_my_holds", { p_user: user.id });
     if (holdsError) throw new Error("Could not export");
     dump.holds = holds || [];
+    // The phone's address for alerts works like a key, so only that there is one, and when it was last used.
+    const { data: phones, error: phonesError } = await sb.schema("explorer").rpc("my_phones", { p_user: user.id });
+    if (phonesError) throw new Error("Could not export");
+    dump.phones = phones || [];
     Object.assign(dump, splitVehicles((dump.user_vehicle || []) as { removed_at?: string | null }[]));
     return c.json(dump);
   } catch (err) {

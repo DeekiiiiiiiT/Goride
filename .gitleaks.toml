@@ -7,4 +7,5 @@ useDefault = true
 description = "Lock files hold package hashes, not secrets"
 paths = ['''(^|/)deno\.lock$''', '''(^|/)pnpm-lock\.yaml$''']
 # Made-up request key in supabase/functions/partners/partners.test.ts
-regexes = ['''^key-12345678$''']
+# and a test that makes a key as it runs (supabase/functions/explorer/phones.test.ts): only the code that writes it, never a key
+regexes = ['''^key-12345678$''', '''^-----BEGIN PRIVATE KEY-----\\n\$\{btoa\(''']

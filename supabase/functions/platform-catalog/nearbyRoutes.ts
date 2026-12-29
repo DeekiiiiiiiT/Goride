@@ -115,6 +115,13 @@ export function registerNearbyRoutes(app: Hono<any>, deps: NearbyDeps) {
     return await call<Row | null>("places", withBuses(c) ? "plug_ways_all" : "plug_ways", { ...args, p_lat: at?.lat ?? null, p_lng: at?.lng ?? null }) ?? { from: null, to: null, ways: [], near: [], ...(withBuses(c) ? { buses: [] } : {}) };
   }));
 
+  /** Every route people can see, for the website. It is asked rarely: the website keeps the answer. */
+  app.get("/v1/all-routes", answer("Couldn't load routes", async (c) => {
+    const code = country(c.req.query("country"));
+    await limit(c, "plug-all-routes", 30);
+    return await call<Row>("places", "plug_all_routes", { p_country: code });
+  }));
+
   /** One taxi, or two with one change: "route.ab" or "route.ab~route.ba". Null for one that isn't live. */
   app.get("/v1/routes/:id", answer("Couldn't load this route", async (c) => {
     const id = c.req.param("id");
