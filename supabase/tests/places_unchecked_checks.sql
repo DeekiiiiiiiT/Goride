@@ -132,7 +132,8 @@ select pg_temp.is((select status from places.place where id = 'uc-a') || pg_temp
 -- A transport centre with stands in it isn't closed.
 insert into places.place (id, place_type, name, lat, lng, status, pin_state, country) values ('uc-centre', 'transport_centre', 'UC Centre', 18.0051, -76.9571, 'verified', 'confirmed', 'JM');
 select places.refresh_public_place('uc-centre');
-insert into places.centre (place_id, key, town) select 'uc-centre', gen_random_uuid(), pcode from geo.boundaries where admin_level = 3 limit 1;
+insert into geo.boundaries (pcode, admin_level, parent_pcode, name, slug) values ('JM960001', 1, null, 'UC Parish', 'uc-p'), ('JM96000101', 2, 'JM960001', 'UC mid', 'uc-m'), ('JM96000101A', 3, 'JM96000101', 'UC Town', 'uc-t');
+insert into places.centre (place_id, key, town) values ('uc-centre', gen_random_uuid(), 'JM96000101A');
 insert into places.stand_centre (stand_id, centre_id) values ('uc-stand', 'uc-centre');
 select pg_temp.say('uc-centre', 3, 'closed');
 select pg_temp.refused($q$select pg_temp.answer('uc-centre', 'gone')$q$, 'There are taxi stands here. Move them first');
