@@ -1,0 +1,147 @@
+# Roam Plug website
+
+**Size:** Full (it moves the app's address and the sign-in return). Worktree `C:/Roam/goride-plug-website`, branch `plug-website`.
+
+## Where we stopped
+29 Dec 2026: plan round 1 and both Stitch prompt files are written. Nothing is built. **Next: the owner draws the 19 screens** (desktop 9, phone 10), then round 2 (§13).
+
+## 1. Goal
+**A stranger who opens roamplug.app knows what Roam Plug is within five seconds and gets the app in one tap.**
+- For: people on foot, drivers, and businesses that could join.
+- Works when: store visits that came from the site show up in Play Console (the store button carries the site's name), and a new person can say what the app does after one look.
+
+## 2. Today
+- roamplug.app is the phone app itself (`apps/plug/index.html`). On a computer it is a 480px strip in the middle of an empty page.
+- The page has no words until the app loads, so search engines and link previews get nothing.
+- Every address answers "found", even wrong ones (`apps/plug/vercel.json` sends everything to the app). `robots.txt` and `sitemap.xml` return the app's page.
+- App pages live behind `/#/…`, so no page can be found by a search engine.
+- Google Play: live (`co.roam.plug`). Apple: no Roam Plug found for that app id in the US or Jamaica stores.
+
+## 3. What is really live (read-only check, 29 Dec 2026)
+| Claim on the site | Where a person does it | Live today |
+|---|---|---|
+| Buses, their numbers and fares | Go | **Yes, strongest.** e.g. 21 Spanish Town to Half Way Tree J$100, 512 Mandeville to Kingston J$600 |
+| Taxi routes and usual fares | Go | **One route from Spanish Town.** Seen in 3 towns checked; the owner adds more over time |
+| Gas stations | Nearby | **Yes**, 59 answered around Spanish Town |
+| Food, ATMs, pharmacies, restrooms | Nearby | Around Spanish Town the answer held none. Counted again for the whole country before going live |
+| Emergency numbers, nearest help, share where I am | Help | Yes: numbers are country-wide |
+| Vehicle papers from a photo, service plan, fuel | Vehicle | Yes, with an account |
+| Find a part in a shop, ask to hold it | Vehicle, Parts | Feature is live; no shops yet |
+| Auto parts stores can join | partners.roamplug.app | Yes |
+| Mechanics, Facilities, Online motor vehicle services | | "Coming soon", as the Partners app says |
+
+**So the order is:** buses and taxis, gas stations and places, help, your vehicle, partners. The site never says how many routes, places or shops there are.
+
+## 4. Who sees what
+Everyone sees the whole site, no sign-in. The app, Roam Plug Admin and Partners keep their own sign-in.
+
+## 5. Pages
+Same top bar on all: logo (Home), **Partners**, **Help**, **Open in browser**, and the blue **Get the app** button. On a phone: logo, Get the app, menu button. Same footer on all: Get the app, Open in browser, Partners, Become a partner, Help, Privacy. A menu item opens a page; every other action is a button.
+
+| Address | Heading | Parts and buttons |
+|---|---|---|
+| `/` | Find your way on any road | See §6 |
+| `/get` | Get Roam Plug | **Android:** Play badge. **iPhone:** "iPhone app coming soon" and Open in browser. **Computer:** code to scan, Play badge, Open in browser |
+| `/partners` | Bring your business to Roam Plug | Four kinds of partner; what a parts store gets; three steps to join; **Become a partner** opens partners.roamplug.app |
+| `/help` | Help | Questions that open and close, WhatsApp and Email buttons |
+| anything else | This page isn't on the map | Go to Home, Get the app. Answers 404 |
+| `/routes`, `/routes/<name>` | Routes; "Spanish Town to Half Way Tree" | **Slice 4.** Published routes only, each its own page |
+
+States: the site is words and pictures, so there is no loading or empty state except: **Help** contacts couldn't load → the buttons stay hidden and the questions still work; **Routes** search with no match → "No route found" and Clear.
+
+## 6. Home, stop by stop
+**The idea (chosen with the owner's yes, 29 Dec 2026): "You are at the first stop, and when you scroll, the line carries you to your phone."** One coloured line runs down the page and changes colour at each stop. The line is the only thing that leads; everything else is still.
+
+| Stop | Heading | Shows | Button |
+|---|---|---|---|
+| 1 Start | Find your way on any road | "Buses, taxis, gas stations and help, on foot or driving. Free." and the app's Go screen on a phone | Play badge, Open in browser. Computer: code to scan |
+| 2 Go | Know the bus, the stop and the fare | A bus ticket and a taxi ticket | |
+| 3 Nearby | See what's around you | The map with sign pins | |
+| 4 Help | Help when you need it | Police, ambulance, fire; nearest help; share where I am | |
+| 5 Vehicle | Your vehicle, looked after | Papers' end dates, service, fuel | |
+| 6 Partners | Our partners | Four kinds; Auto parts "Open now", three "Coming soon" | Become a partner |
+| 7 Phone | Take it with you | The line ends in a phone | Get the app |
+
+Driver and pedestrian are equal: neither comes first in words or pictures.
+
+## 7. Rules
+1. Store badges: official artwork, one pair per page at most, only stores we're live in. Apple's badge goes in the day the iPhone app is live: one setting, no redesign.
+2. The site never says "checked", "not confirmed", "database" or what Roam lacks.
+3. No people, no other company's logos, no flags. Money is J$.
+4. App pictures come from the real app through a script, with live data or plainly made-up names, never mixed in one picture. No fares in a picture unless they are the live ones.
+5. The support WhatsApp and email come from the country settings the app already uses, fetched when the Help page opens, so they aren't printed in the page.
+6. Light and dark follow the device.
+7. No tracking cookies.
+
+## 8. Old links (nothing may break)
+| What | Now | After |
+|---|---|---|
+| Shared links, also from phone apps already installed | `roamplug.app/#/places/…` | Home's first script sends them to `/app/#/places/…` for good |
+| New shared links | `share.ts` | `/app/#/…` |
+| Google and Apple sign-in, password email | returns to `/` with a code | `plugRedirectTo()` says `/app/`; a return to `/` is still forwarded. The allow list already covers `https://roamplug.app/**` |
+| Web alerts | `/#/me/alerts` in `sw.js` and in messages | `/app/#/…`; old ones forwarded |
+| Installed copy on a home screen | starts at `/` | manifest start page `/app/`, same `id`; an installed copy opening `/` is forwarded |
+| Phone apps | carry their own pages | unchanged; their build must hold no website page |
+| `/admin` | `admin.html` | unchanged |
+| "Roam Plug is in your country" email, Play's website link | `roamplug.app` | the website, which is right |
+| People signed in on the web | saved for roamplug.app | still signed in: same domain |
+
+## 9. How it's built
+- **Data and server:** nothing new for slices 1–3. No database change.
+- **Website source:** `apps/plug/site/`. Pages are written in React and turned into plain HTML when the site is built, with no new package. The browser gets HTML, one style sheet and one small script (menu, device check, the moving line). The app's code is never loaded.
+- **Build:** the web build makes `index.html` (site), `app.html` (today's app) and `admin.html`. The phone build stays exactly as it is.
+- **Host rules (`vercel.json`):** `/app` and below → `app.html`; `/admin` as now; the rest are real files; unknown → 404. Local preview does the same.
+- **Search:** titles, descriptions, one share picture per page, `robots.txt`, `sitemap.xml`. `/app` and `/admin` stay out of search.
+- **Look:** Transit signs tokens, in `docs/app-pack/themes/transit-signs/`.
+
+## 10. Slices
+1. **Address move:** §8 with a plain first page, all old-link tests green.
+2. **Kit and Home,** with the moving line shown to the owner as a working sample first.
+3. **Get the app, Partners, Help, Not found.** Then live, on the owner's word.
+4. **Route pages,** built from published routes, refreshed daily. Bus routes are enough to begin.
+
+## 11. Done tests
+1. On a phone, tablet and computer, Home's first view shows the name, what it does and how to get it, without scrolling.
+2. With scripts off, every page shows its words and working links.
+3. Each row of §8 passes in a fresh browser and in one signed in before the change.
+4. Signing in with Google from `/app` on the web comes back signed in, on the page they left.
+5. Android opens Play from Get the app; iPhone sees "coming soon" and can open the browser version; a computer shows a code that opens `/get`.
+6. No Apple badge anywhere while the app isn't in the App Store.
+7. A wrong address answers 404 and offers Home.
+8. The phone build contains no website page and opens the app.
+9. Every claim in §3 is checked on live the day it goes live; a claim that fails is taken out.
+10. Reduce motion on: the whole page is there and still.
+11. Main heading within 2.5s on a mid-range phone; under 500 KB before scrolling.
+12. Support details aren't in the page's HTML; the buttons still work.
+13. Become a partner opens the Partners app.
+14. Light and dark both readable; keyboard reaches everything; the phone menu closes with Back and Escape.
+15. A link sent in WhatsApp shows the site's picture and title.
+16. All of today's Roam Plug tests still pass.
+
+## 12. Out of scope
+The app's own screens at `/app`; app links that open the installed app; the iPhone release; a blog; prices for partners; live taxi counts.
+
+## 13. Round 2, after the drawings
+Build checklist and Keep / Drop / Add go here.
+
+## 14. Findings, one fix each
+1. **Strangers see the app.** Fix: this website.
+2. **Wrong addresses answer "found".** Fix: real 404s (slice 1).
+3. **The manifest says "for Jamaican drivers" and has the old cream colours.** Fix: new words and Transit signs colours, same `id` (slice 1).
+4. **The factory's design rules would fail any website** (no scrolling, bottom bar). Fix: done, factory 0.7, skill `website-builder`.
+5. **The factory has no automatic checker for website pages.** Fix: built in slice 2, once there are pages to prove it on.
+6. **The taxi story is thin on live.** Fix: buses lead; taxis share the section.
+
+## 15. Removed, merged and why
+| What | Why |
+|---|---|
+| App at `/` | Becomes `/app`; one page per job |
+| Catch-all host rule | Hid wrong addresses |
+| Terms link (left out) | The live terms page is about freight and doesn't mention Roam Plug |
+
+## 16. Factory scorecard
+| Step | Helped | Got in the way or missing |
+|---|---|---|
+| Phase 0–2 | One copy per job, "look at live data first" caught the thin taxi routes | Nothing on websites: 0.7 adds it |
+| Phase 3 | Theme colours came straight from the file | Prompt format assumed one screen = one page; long pages are now drawn in pieces |
+| Outside sources | | None gave rules we lacked. Better Design keeps its rules behind its own service. The most useful were four real app websites |
