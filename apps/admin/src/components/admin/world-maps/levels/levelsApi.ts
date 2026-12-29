@@ -29,9 +29,14 @@ export function fetchImpact(token: string, pcode: string, versionId: string): Pr
   return geoFetch(token, `/geo/boundaries/${encodeURIComponent(pcode)}/versions/${versionId}/impact`, { method: 'POST', body: '{}' }).then((body) => (body.impact ?? body) as ImpactView);
 }
 
-export function publishVersion(token: string, pcode: string, versionId: string, confirmName: string) {
+export function publishVersion(token: string, pcode: string, versionId: string, confirmName: string, accepted = false) {
   return geoFetch(token, `/geo/boundaries/${encodeURIComponent(pcode)}/versions/${versionId}/publish`, {
     method: 'POST',
-    body: JSON.stringify({ confirm_name: confirmName }),
+    body: JSON.stringify({ confirm_name: confirmName, accepted }),
   });
+}
+
+/** Small communities only: back to the circle. The border is kept. */
+export function removeBorder(token: string, pcode: string, versionId: string) {
+  return geoFetch(token, `/geo/boundaries/${encodeURIComponent(pcode)}/versions/${versionId}/remove`, { method: 'POST', body: '{}' });
 }

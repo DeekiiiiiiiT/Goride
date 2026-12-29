@@ -16,6 +16,8 @@ export type RecentRow = {
   source: string | null;
   created_at: string;
   actor_id: string | null;
+  /** Small communities only. */
+  action?: 'published' | 'restored' | 'removed';
 };
 
 export type MapSummary = {
@@ -28,6 +30,7 @@ export type MapSummary = {
   last_publish_at: string | null;
   parishes_list: ParishRow[];
   recent: RecentRow[];
+  small?: { total: number; with_border: number; drafts: number };
   draft_list?: Array<{ pcode: string; name: string; admin_level: number; version: number; created_at: string }>;
 };
 

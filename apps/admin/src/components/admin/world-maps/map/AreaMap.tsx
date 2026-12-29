@@ -27,7 +27,9 @@ const LINE: Record<number, L.PolylineOptions> = {
 /** Smaller areas sit on top, so a tap picks the smallest area shown. */
 const NAMES_FROM: Record<number, number> = { 1: 8.5, 2: 11.5, 3: 13.5 };
 
-export type Picked = { pcode: string; name: string; level: number; parts: Part[]; at: { lat: number; lng: number } | null };
+export type Picked = { pcode: string; name: string; level: number; parts: Part[]; at: { lat: number; lng: number } | null; /** No border: the circle Roam Plug shows. */ circle?: Part[] };
+
+const shapeOf = (picked: Picked): Part[] => (picked.parts.length ? picked.parts : picked.circle || []);
 
 export function AreaMap({ token, picked, hover, onPick, onNote }: {
   token: string; picked: Picked | null; hover: string | null; onPick: (pcode: string) => void; onNote: (text: string) => void;
@@ -95,9 +97,9 @@ export function AreaMap({ token, picked, hover, onPick, onNote }: {
   }, [map, shapes, hover, named, view.zoom, picked?.pcode]);
 
   useEffect(() => {
-    if (!map || !picked?.parts.length) return;
+    if (!map || !picked || !shapeOf(picked).length) return;
     const group = L.layerGroup().addTo(map);
-    L.polygon(latLngs(picked.parts), { color: "#1d4ed8", weight: 4, fillColor: "#1d4ed8", fillOpacity: 0.16, interactive: false }).addTo(group);
+    L.polygon(latLngs(shapeOf(picked)), { color: "#1d4ed8", weight: picked.parts.length ? 4 : 3, dashArray: picked.parts.length ? undefined : "8 6", fillColor: "#1d4ed8", fillOpacity: picked.parts.length ? 0.16 : 0.08, interactive: false, className: picked.parts.length ? "pm-line-picked" : "pm-line-circle" }).addTo(group);
     if (picked.at) L.marker([picked.at.lat, picked.at.lng], { interactive: false, keyboard: false, icon: L.divIcon({ html: mapText(picked.name, "pm-areapill"), className: "", iconSize: [0, 0] }) }).addTo(group);
     return () => { group.remove(); };
   }, [map, picked]);
@@ -107,10 +109,10 @@ export function AreaMap({ token, picked, hover, onPick, onNote }: {
   useEffect(() => {
     if (!map) return;
     if (!picked) { if (shown.current) { shown.current = false; map.invalidateSize(); map.fitBounds(JAMAICA); } return; }
-    if (!picked.parts.length) return;
+    if (!shapeOf(picked).length) return;
     shown.current = true;
     map.invalidateSize();
-    map.fitBounds(L.polygon(latLngs(picked.parts)).getBounds(), { padding: [36, 36], maxZoom: 16 });
+    map.fitBounds(L.polygon(latLngs(shapeOf(picked))).getBounds(), { padding: [36, 36], maxZoom: 16 });
   }, [map, picked]);
 
   useEffect(() => {
@@ -132,7 +134,7 @@ export function AreaMap({ token, picked, hover, onPick, onNote }: {
 
   const flip = (key: LayerKey) => setOn((now) => ({ ...now, [key]: !now[key] }));
   const hint = (row: typeof LAYERS[number]) => (on[row.key] && row.hint && view.zoom < row.from ? row.hint : "");
-  const fit = () => map?.fitBounds(picked?.parts.length ? L.polygon(latLngs(picked.parts)).getBounds() : JAMAICA, { padding: [24, 24], maxZoom: 16 });
+  const fit = () => map?.fitBounds(picked && shapeOf(picked).length ? L.polygon(latLngs(shapeOf(picked))).getBounds() : JAMAICA, { padding: [24, 24], maxZoom: 16 });
   const full = () => { if (document.fullscreenElement) void document.exitFullscreen(); else card.current?.requestFullscreen?.().catch(() => onNote("Full screen isn't available here")); };
   return (
     <>

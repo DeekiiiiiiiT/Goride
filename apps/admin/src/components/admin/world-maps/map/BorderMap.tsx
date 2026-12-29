@@ -10,8 +10,8 @@ const MOST = 150;
 const LIVE = "#334155", DRAFT = "#1d4ed8";
 
 /** The border on the street map. While drawing, corners can be moved, added (drag or tap the small dots) and picked. */
-export function BorderMap({ live, draft, view, neighbours, drawing, phone, fitKey, other, onDraw, onNote, children }: {
-  live: Part[]; draft: Part[]; view: "live" | "draft" | "both"; neighbours: Neighbour[]; drawing: Drawing | null; phone: boolean; fitKey: string; /** What the blue line is: "Draft 2" or "Old 0". */ other: string;
+export function BorderMap({ circle, live, draft, view, neighbours, drawing, phone, fitKey, other, onDraw, onNote, children }: {
+  /** A small community with no live border: the circle people see now. */ circle: Part[]; live: Part[]; draft: Part[]; view: "live" | "draft" | "both"; neighbours: Neighbour[]; drawing: Drawing | null; phone: boolean; fitKey: string; /** What the blue line is: "Draft 2" or "Old 0". */ other: string;
   onDraw: (next: Drawing, changed: boolean) => void; onNote: (text: string) => void; children?: React.ReactNode;
 }) {
   const card = useRef<HTMLElement>(null);
@@ -23,11 +23,12 @@ export function BorderMap({ live, draft, view, neighbours, drawing, phone, fitKe
   const subject = drawing?.parts.length ? drawing.parts : draft.length ? draft : live;
 
   const fit = () => {
-    const parts = subject.filter((part) => part.outer.length > 1);
+    const drawn = subject.filter((part) => part.outer.length > 1);
+    const parts = drawn.length ? drawn : circle;
     if (map && parts.length) { map.invalidateSize(); map.fitBounds(L.polygon(latLngs(parts)).getBounds(), { padding: [40, 40], maxZoom: 17 }); }
   };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(fit, [map, fitKey, live.length + draft.length > 0]);
+  useEffect(fit, [map, fitKey, live.length + draft.length > 0, circle.length > 0]);
   useEffect(() => { if (!map) return; const on = () => setMoved((n) => n + 1); map.on("moveend zoomend", on); return () => { map.off("moveend zoomend", on); }; }, [map]);
 
   useEffect(() => {
@@ -43,10 +44,11 @@ export function BorderMap({ live, draft, view, neighbours, drawing, phone, fitKe
   useEffect(() => {
     if (!map) return;
     const group = L.layerGroup().addTo(map);
+    if (circle.length) L.polygon(latLngs(circle), { color: LIVE, weight: 2, dashArray: "4 6", fill: false, interactive: false, className: "pm-line-circle" }).addTo(group);
     if (live.length && (drawing || view !== "draft" || !draft.length)) L.polygon(latLngs(live), { color: LIVE, weight: 3, fillColor: LIVE, fillOpacity: draft.length || drawing ? 0 : 0.14, interactive: false, className: "pm-line-live" }).addTo(group);
     if (!drawing && draft.length && view !== "live") L.polygon(latLngs(draft), { color: DRAFT, weight: 4, fillColor: DRAFT, fillOpacity: 0.14, interactive: false, className: "pm-line-draft" }).addTo(group);
     return () => { group.remove(); };
-  }, [map, live, draft, view, drawing !== null]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [map, circle, live, draft, view, drawing !== null]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Drawing: the shape, its corners, and a small dot halfway along each side to add one.
   useEffect(() => {
@@ -117,7 +119,7 @@ export function BorderMap({ live, draft, view, neighbours, drawing, phone, fitKe
         <button type="button" className="pm-iconbtn" aria-label="Show the whole border" onClick={fit}><Scan size={20} /></button>
         {phone ? null : <button type="button" className="pm-iconbtn" aria-label="Full screen" onClick={full}><Expand size={20} /></button>}
       </div>
-      {phone ? null : <ul className="pm-mapkey" aria-label="Key"><li data-line="live">Live</li>{draft.length || drawing ? <li data-line="draft">{drawing ? "Drawing" : other}</li> : null}{neighbours.some((area) => area.parent) ? <li data-line="parent">{neighbours.find((area) => area.parent)?.name}</li> : null}</ul>}
+      {phone ? null : <ul className="pm-mapkey" aria-label="Key">{circle.length ? <li data-line="circle">Circle shown now</li> : <li data-line="live">Live</li>}{draft.length || drawing ? <li data-line="draft">{drawing ? "Drawing" : other}</li> : null}{neighbours.some((area) => area.parent) ? <li data-line="parent">{neighbours.find((area) => area.parent)?.name}</li> : null}</ul>}
     </section>
   );
 }

@@ -43,6 +43,7 @@ export async function contrast(page: Page) {
     const out = new Set<string>();
     for (const e of document.querySelectorAll<Element>(".pm *")) {
       const svg = e.tagName.toLowerCase() === "svg";
+      if (svg && e.getAttribute("role") === "img") continue; // a small drawing with its own colours, not a line icon
       const text = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim());
       if ((!svg && !text) || !e.checkVisibility() || e.closest(".leaflet-pane")) continue;
       let bg: number[] | null = null;

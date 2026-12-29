@@ -3,6 +3,7 @@
  * Keep response fields in sync with packages/geo-ui/src/geoTypes.ts
  */
 import { Hono } from "https://deno.land/x/hono@v4.3.11/mod.ts";
+import { HTTPException } from "https://deno.land/x/hono@v4.3.11/http-exception.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { STABLE_GET_CACHE } from "../_shared/cacheControl.ts";
 import {
@@ -10,7 +11,7 @@ import {
   requireAnyProductAdmin,
   type ProductAdminUser,
 } from "../_shared/productAdmin.ts";
-import { draftDiscardStatus } from "./geoGuards.ts";
+import { draftDiscardStatus, leaveOutSmall, smallBorderError } from "./geoGuards.ts";
 import { requireServiceKey } from "../_shared/serviceKey.ts";
 import { countryAt, NO_COUNTRY } from "../_shared/country.ts";
 
@@ -36,6 +37,13 @@ function denyWrite(admin: ProductAdminUser): Response | null {
     JSON.stringify({ error: "forbidden", message: "Permission required: maps.publish" }),
     { status: 403, headers: { "Content-Type": "application/json" } },
   );
+}
+
+/** A small community (level 4): its border is only a picture, in its own table, and never goes near delivery. Throws when it can't tell. */
+async function isSmall(pcode: string): Promise<boolean> {
+  const { data, error } = await geoDb().from("boundaries").select("admin_level").eq("pcode", pcode).maybeSingle();
+  if (error) throw new HTTPException(500, { res: new Response(JSON.stringify({ error: "failed", message: "Couldn't open this area. Try again." }), { status: 500, headers: { "Content-Type": "application/json" } }) });
+  return data?.admin_level === 4;
 }
 
 async function callRush(path: string, body: unknown): Promise<Response> {
@@ -68,6 +76,11 @@ export function registerGeoRoutes(app: Hono) {
   app.get("/geo/boundaries", async (c) => {
     const level = c.req.query("level");
     const parent = c.req.query("parent");
+    if (c.req.query("with") === "metrics" && level === "4") {
+      const { data, error } = await geoDb().rpc("list_small_communities");
+      if (error) return c.json({ error: error.message }, 500);
+      return c.json({ boundaries: data ?? [] });
+    }
     if (c.req.query("with") === "metrics") {
       const { data, error } = await geoDb().rpc("list_boundaries_admin", {
         p_level: level != null && level !== "" ? Number(level) : null,
@@ -92,7 +105,7 @@ export function registerGeoRoutes(app: Hono) {
   });
 
   app.get("/geo/boundaries/:pcode/versions/:id/shape", async (c) => {
-    const { data, error } = await geoDb().rpc("version_shape", {
+    const { data, error } = await geoDb().rpc(await isSmall(c.req.param("pcode")) ? "small_shape" : "version_shape", {
       p_pcode: c.req.param("pcode"),
       p_version_id: c.req.param("id"),
     });
@@ -102,9 +115,10 @@ export function registerGeoRoutes(app: Hono) {
   });
 
   app.get("/geo/boundaries/:pcode/versions", async (c) => {
+    const small = await isSmall(c.req.param("pcode"));
     const { data, error } = await geoDb()
-      .from("boundary_versions")
-      .select("id, pcode, version, source, source_version, valid_on, notes, status, created_at, checks")
+      .from(small ? "small_border" : "boundary_versions")
+      .select(small ? "id, pcode, version, source, notes, status, created_at, checks" : "id, pcode, version, source, source_version, valid_on, notes, status, created_at, checks")
       .eq("pcode", c.req.param("pcode"))
       .order("version", { ascending: false });
     if (error) return c.json({ error: error.message }, 500);
@@ -121,6 +135,7 @@ export function registerGeoRoutes(app: Hono) {
       .maybeSingle();
     if (error) return c.json({ error: error.message }, 500);
     if (!place) return c.json({ error: "Place not found" }, 404);
+    const small = place.admin_level === 4;
     let versionQuery = geoDb().from("boundary_versions").select("id, version, source, source_version, valid_on, notes, status, area_sqkm").eq("pcode", pcode);
     if (version) versionQuery = versionQuery.eq("version", Number(version));
     else if (place.current_version_id) versionQuery = versionQuery.eq("id", place.current_version_id);
@@ -132,13 +147,15 @@ export function registerGeoRoutes(app: Hono) {
       requireServiceKey(),
       { db: { schema: "places" } },
     );
-    const [{ count: placeCount }, { count: pinCount }, { data: children }, { data: metrics }, { count: older }] = await Promise.all([
+    const [{ count: placeCount }, { count: pinCount }, { data: children }, { data: metrics, error: metricsError }, { count: older }] = await Promise.all([
       placesDb.from("place").select("id", { count: "exact", head: true }).like("pcode", `${pcode}%`),
       geoDb().from("places").select("id", { count: "exact", head: true }).like("pcode", `${pcode}%`),
-      geoDb().from("boundaries").select("pcode, name, admin_level").eq("parent_pcode", pcode).lt("admin_level", 4).eq("status", "active").order("name").limit(200),
-      geoDb().rpc("boundary_metrics", { p_pcode: pcode }),
-      geoDb().from("boundary_versions").select("id", { count: "exact", head: true }).eq("pcode", pcode).neq("status", "published"),
+      geoDb().from("boundaries").select("pcode, name, admin_level").eq("parent_pcode", pcode).eq("status", "active").order("name").limit(200),
+      geoDb().rpc(small ? "small_live" : "boundary_metrics", { p_pcode: pcode }),
+      geoDb().from(small ? "small_border" : "boundary_versions").select("id", { count: "exact", head: true }).eq("pcode", pcode).neq("status", "published"),
     ]);
+    if (metricsError) return c.json({ error: metricsError.message }, 500);
+    if (small) place.current_version_id = metrics?.id ?? null;
     const path: Array<{ pcode: string; name: string; admin_level: number }> = [];
     let cursor: string | null = pcode;
     for (let step = 0; step < 6 && cursor; step++) {
@@ -176,10 +193,16 @@ export function registerGeoRoutes(app: Hono) {
   });
 
   app.get("/geo/summary", async (c) => {
-    const { data, error } = await geoDb().rpc("map_summary");
-    if (error) return c.json({ error: error.message }, 500);
-    c.header("Cache-Control", STABLE_GET_CACHE);
-    return c.json(data ?? {});
+    const [{ data, error }, { data: small, error: smallError }] = await Promise.all([geoDb().rpc("map_summary"), geoDb().rpc("small_summary")]);
+    if (error || smallError) return c.json({ error: (error || smallError)!.message }, 500);
+    // The parishes, towns and communities are counted as before. Small communities are told apart, and only join the "latest" lists.
+    const newest = (a: { created_at: string }, b: { created_at: string }) => Date.parse(b.created_at) - Date.parse(a.created_at);
+    return c.json({
+      ...data,
+      small: { total: small.total, with_border: small.with_border, drafts: small.draft_list.length },
+      draft_list: [...(data?.draft_list ?? []), ...small.draft_list].sort(newest),
+      recent: [...(data?.recent ?? []), ...small.recent].sort(newest).slice(0, 5),
+    });
   });
 
   app.get("/geo/search", async (c) => {
@@ -206,6 +229,11 @@ export function registerGeoRoutes(app: Hono) {
       args.p_tolerance = Number(toleranceRaw);
     }
     if (bbox.length === 4) args.p_bbox = bbox;
+    if (levels.length === 1 && levels[0] === 4) {
+      const { data, error } = await geoDb().rpc("small_shapes", { p_bbox: bbox.length === 4 ? bbox : null });
+      if (error) return c.json({ error: error.message }, 500);
+      return c.json({ shapes: data ?? [] });
+    }
     const { data, error } = await geoDb().rpc("list_shapes", args);
     if (error) return c.json({ error: error.message }, 500);
     c.header("Cache-Control", STABLE_GET_CACHE);
@@ -281,7 +309,7 @@ export function registerGeoRoutes(app: Hono) {
     const db = geoDb();
     const { data: checked, error: checkError } = await db.rpc("check_import", { p_features: features });
     if (checkError) return c.json({ error: checkError.message }, 500);
-    const rows = Array.isArray(checked) ? checked : [];
+    const rows = leaveOutSmall(Array.isArray(checked) ? checked : []);
     let matched = 0;
     let unknown = 0;
     let broken = 0;
@@ -289,7 +317,7 @@ export function registerGeoRoutes(app: Hono) {
     for (const row of rows) {
       if (!row.matched) {
         unknown += 1;
-        errors.push(`${row.pcode || "row"}: unknown place`);
+        errors.push(row.small ? `${row.pcode}: small community, its border is added on the map` : `${row.pcode || "row"}: unknown place`);
         continue;
       }
       matched += 1;
@@ -336,6 +364,11 @@ export function registerGeoRoutes(app: Hono) {
     const pcode = c.req.param("pcode");
     const body = await c.req.json().catch(() => ({}));
     if (!body.geojson) return c.json({ error: "geojson is required" }, 400);
+    if (await isSmall(pcode)) {
+      const { data, error } = await geoDb().rpc("save_small_border", { p_pcode: pcode, p_geojson: body.geojson, p_notes: body.notes ?? null, p_actor: admin.id });
+      if (error) return c.json(...smallBorderError(error.message));
+      return c.json({ version_id: data });
+    }
     const { data, error } = await geoDb().rpc("save_draft_border", {
       p_pcode: pcode,
       p_geojson: body.geojson,
@@ -350,7 +383,7 @@ export function registerGeoRoutes(app: Hono) {
     const admin = c.get("geoUser") as ProductAdminUser;
     const denied = denyWrite(admin);
     if (denied) return denied;
-    const { error } = await geoDb().rpc("discard_draft_border", {
+    const { error } = await geoDb().rpc(await isSmall(c.req.param("pcode")) ? "discard_small_border" : "discard_draft_border", {
       p_pcode: c.req.param("pcode"),
       p_version_id: c.req.param("id"),
     });
@@ -361,10 +394,22 @@ export function registerGeoRoutes(app: Hono) {
     return c.json({ ok: true });
   });
 
+  // Takes a small community's live border off. Roam Plug shows the circle again; the border is kept and can be put back.
+  app.post("/geo/boundaries/:pcode/versions/:id/remove", async (c) => {
+    const admin = c.get("geoUser") as ProductAdminUser;
+    const denied = denyWrite(admin);
+    if (denied) return denied;
+    if (!(await isSmall(c.req.param("pcode")))) return c.json({ error: "not_small", message: "Only a small community's border can be removed." }, 400);
+    const { error } = await geoDb().rpc("remove_small_border", { p_pcode: c.req.param("pcode"), p_version_id: c.req.param("id"), p_actor: admin.id });
+    if (error) return c.json(...smallBorderError(error.message));
+    return c.json({ ok: true });
+  });
+
   app.post("/geo/boundaries/:pcode/versions/:id/impact", async (c) => {
     const admin = c.get("geoUser") as ProductAdminUser;
     const denied = denyWrite(admin);
     if (denied) return denied;
+    if (await isSmall(c.req.param("pcode"))) return c.json({ error: "small_community", message: "A small community's border changes nothing else." }, 400);
     const res = await callRush("/internal/geo/impact", {
       pcode: c.req.param("pcode"),
       version_id: c.req.param("id"),
@@ -378,6 +423,11 @@ export function registerGeoRoutes(app: Hono) {
     const denied = denyWrite(admin);
     if (denied) return denied;
     const body = await c.req.json().catch(() => ({}));
+    if (await isSmall(c.req.param("pcode"))) {
+      const { data, error } = await geoDb().rpc("publish_small_border", { p_pcode: c.req.param("pcode"), p_version_id: c.req.param("id"), p_accept: body.accepted === true, p_actor: admin.id });
+      if (error) return c.json(...smallBorderError(error.message));
+      return c.json(data);
+    }
     const res = await callRush("/internal/geo/apply", {
       pcode: c.req.param("pcode"),
       version_id: c.req.param("id"),

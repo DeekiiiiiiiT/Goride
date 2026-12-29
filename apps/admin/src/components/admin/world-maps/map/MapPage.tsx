@@ -14,17 +14,18 @@ import "@roam/platform-ops-ui/places/review/review.css";
 import { dayName } from "../../places-home/placesHomeFormat";
 import { fetchArea, fetchSummary } from "../jamaica-map/jamaicaMapApi";
 import { fetchShape, fetchVersions } from "../levels/levelsApi";
+import { SMALL } from "../levels/levelsFormat";
 import { AreaChecks } from "./AreaChecks";
 import { AreaList } from "./AreaList";
 import { AreaMap, Switch, type Picked } from "./AreaMap";
 import { AreaPanel, CountryPanel } from "./AreaPanel";
 import { AreaSearch } from "./AreaSearch";
 import { BorderEditor } from "./BorderEditor";
-import { latestChanges, partsFromRings, type Ring } from "./mapFormat";
+import { circleRound, latestChanges, partsFromRings, type Ring } from "./mapFormat";
 import "./map.css";
 
-const EMPTY: Record<string, string> = { view: "map", area: "", edit: "", level: "2", q: "", parish: "", town: "", draft: "", same: "", sort: "name", dir: "asc", check: "" };
-const LIST = { q: "", parish: "", town: "", draft: "", same: "" };
+const EMPTY: Record<string, string> = { view: "map", area: "", edit: "", level: "2", q: "", parish: "", town: "", draft: "", same: "", none: "", sort: "name", dir: "asc", check: "" };
+const LIST = { q: "", parish: "", town: "", draft: "", same: "", none: "" };
 
 /** A short message that goes away by itself. */
 export function useNote(): [string, (text: string) => void, () => void] {
@@ -43,6 +44,11 @@ export function MapPage({ token, canWrite }: { token: string; canWrite: boolean 
   const [note, setNote, hideNote] = useNote();
   const [hover, setHover] = useState<string | null>(null);
   const [finding, setFinding] = useState(false);
+  /** "Draw the border" was pressed: the editor opens ready to draw. */
+  const [drawing, setDrawing] = useState("");
+  // Also after the browser's own Back button.
+  const editing = Boolean(filters.edit);
+  useEffect(() => { if (!editing) setDrawing(""); }, [editing]);
   const code = filters.area;
   const summary = useQuery({ queryKey: ["map-summary"], queryFn: () => fetchSummary(token), staleTime: 30_000, retry: 1 });
   const area = useQuery({ queryKey: ["map-area", code], queryFn: () => fetchArea(token, code), enabled: Boolean(code), staleTime: 30_000, retry: 1 });
@@ -52,12 +58,13 @@ export function MapPage({ token, canWrite }: { token: string; canWrite: boolean 
   const picked = useMemo<Picked | null>(() => {
     const place = area.data?.place;
     if (!code || !place || place.pcode !== code) return null;
-    return { pcode: code, name: place.name, level: place.admin_level, parts: outline.data || [], at: place.center_lat != null && place.center_lng != null ? { lat: place.center_lat, lng: place.center_lng } : null };
-  }, [code, area.data, outline.data]);
+    const at = place.center_lat != null && place.center_lng != null ? { lat: place.center_lat, lng: place.center_lng } : null;
+    return { pcode: code, name: place.name, level: place.admin_level, parts: (liveId && outline.data) || [], at, circle: place.admin_level === SMALL && !liveId ? circleRound(at) : undefined };
+  }, [code, area.data, outline.data, liveId]);
   const pick = (pcode: string | null) => { setFinding(false); setHover(null); go({ view: "map", area: pcode || "" }, true); };
   const back = () => { const parent = area.data?.place.parent_pcode; pick(area.data && area.data.place.admin_level > 1 ? parent ?? null : null); };
 
-  if (filters.edit) return <><BorderEditor key={filters.edit} token={token} pcode={filters.edit} canWrite={canWrite} onBack={close} onNote={setNote} /><Note text={note} onClose={hideNote} /></>;
+  if (filters.edit) return <><BorderEditor key={filters.edit} token={token} pcode={filters.edit} canWrite={canWrite} drawNow={drawing === filters.edit} onBack={() => { setDrawing(""); close(); }} onNote={setNote} /><Note text={note} onClose={hideNote} /></>;
   const failed = summary.isError && !summary.data;
   const changes = summary.data ? latestChanges(summary.data) : [];
   return (
@@ -77,7 +84,7 @@ export function MapPage({ token, canWrite }: { token: string; canWrite: boolean 
                 <AreaMap token={token} picked={picked} hover={hover} onPick={pick} onNote={setNote} />
                 {code ? (
                   area.isError ? <div className="pm-panel pm-empty pm-areapanel" role="alert"><PlaceIcon name={WORK_ICON.noMatch} size="hero" /><h3>Couldn't open this area</h3><div className="pm-chipset"><button type="button" className="pm-btn" onClick={() => pick(null)}>Show Jamaica</button><button type="button" className="pm-btn" onClick={() => void area.refetch()}>Try again</button></div></div>
-                    : area.data ? <AreaPanel key={code} area={area.data} versions={versions.data || []} canWrite={canWrite} onPick={pick} onBack={back} onEdit={() => open(code)} onNote={setNote} />
+                    : area.data ? <AreaPanel key={code} area={area.data} versions={versions.data || []} canWrite={canWrite} onPick={pick} onBack={back} onEdit={(draw) => { open(code); setDrawing(draw ? code : ""); }} onNote={setNote} />
                       : <div className="pm-skel pm-areapanel" role="status" aria-label="Loading" />
                 ) : summary.data ? <CountryPanel summary={summary.data} onPick={pick} onHover={setHover} /> : <div className="pm-skel pm-areapanel" role="status" aria-label="Loading" />}
               </div>
@@ -85,9 +92,9 @@ export function MapPage({ token, canWrite }: { token: string; canWrite: boolean 
                 <section className="pm-panel pm-block" aria-label="Latest border changes">
                   <h2>Latest border changes</h2>
                   <ul className="pm-borderchanges">{changes.map((row) => (
-                    <li key={`${row.pcode}${row.version}${row.at}`}><button type="button" className="pm-row" onClick={() => (row.draft ? open(row.pcode) : pick(row.pcode))}>
+                    <li key={`${row.pcode}${row.version}${row.at}`}><button type="button" className="pm-row" onClick={() => (row.state === "Draft" ? open(row.pcode) : pick(row.pcode))}>
                       <PlaceIcon name={AREA_ICON[row.level]} size="small" /><span className="pm-name">{row.name}</span>
-                      <span className={`pm-chip ${row.draft ? "pm-chip-wait" : "pm-chip-used"}`}>{row.draft ? "Draft" : "Live"} {row.version ?? ""}</span><time className="pm-quiet" dateTime={row.at}>{dayName(row.at)}</time>
+                      <span className={`pm-chip ${row.state === "Draft" ? "pm-chip-wait" : row.state === "Live" ? "pm-chip-used" : ""}`}>{row.state} {row.version ?? ""}</span><time className="pm-quiet" dateTime={row.at}>{dayName(row.at)}</time>
                     </button></li>
                   ))}</ul>
                 </section>

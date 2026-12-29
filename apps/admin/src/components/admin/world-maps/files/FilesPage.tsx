@@ -22,7 +22,7 @@ const BOX = "#ffe6cc";
 const CHIP = { red: "pm-chip-fix", amber: "pm-chip-wait", green: "pm-chip-used" };
 const STATES = [["good", "Good", "check-mark-button"], ["unknown", "Unknown", WORK_ICON.noMatch], ["broken", "Broken", WORK_ICON.attention]] as const;
 type State = FileRow["state"];
-const wrong = (row: FileRow) => (row.state === "good" ? "Good" : row.state === "unknown" ? "Not on our map" : "Shape is broken");
+const wrong = (row: FileRow) => (row.state === "good" ? "Good" : row.small ? "Add it on the map" : row.state === "unknown" ? "Not on our map" : "Shape is broken");
 const when = (at: string) => `${dayName(at)}, ${clock(at)}`;
 
 export function FilesPage({ token, canWrite }: { token: string; canWrite: boolean }) {
@@ -132,7 +132,7 @@ function CheckFile({ token, run, phone, busy, failed, onChoose, onBack, onSaved 
       </section>
       <footer className="pm-filesave">
         {error ? <p className="pm-error" role="alert">{error}</p> : null}
-        {number("broken") ? <p className="pm-fixline"><TriangleAlert size={20} aria-hidden="true" />Fix the broken {number("broken") === 1 ? "area" : "areas"}, then choose the file again</p> : !number("good") ? <p className="pm-fixline"><TriangleAlert size={20} aria-hidden="true" />No area in this file is on our map</p> : null}
+        {number("broken") ? <p className="pm-fixline"><TriangleAlert size={20} aria-hidden="true" />Fix the broken {number("broken") === 1 ? "area" : "areas"}, then choose the file again</p> : rows.some((row) => row.small) ? <p className="pm-fixline"><TriangleAlert size={20} aria-hidden="true" />Small communities are left out. Open each one on the map to add its border.</p> : !number("good") ? <p className="pm-fixline"><TriangleAlert size={20} aria-hidden="true" />No area in this file is on our map</p> : null}
         <button type="button" className="pm-btn pm-btn-main" disabled={!ready || saving || Boolean(busy)} onClick={() => void save()}>{saving ? <><LoaderCircle size={18} className="pm-turn" />Saving</> : `Save ${plural(number("good"), "draft", "drafts")}`}</button>
       </footer>
     </div>

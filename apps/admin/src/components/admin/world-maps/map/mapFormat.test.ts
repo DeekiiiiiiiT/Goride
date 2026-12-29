@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { mapAddress } from "../mapAddress";
 import type { BoundaryRow } from "../levels/levelsFormat";
-import { checkLines, partsFromRings, partsToGeoJson, publishWarnings, sharedNames, sourceName, versionName, wholeParts } from "./mapFormat";
+import { checkLines, circleRound, partsFromRings, partsToGeoJson, publishWarnings, sharedNames, sourceName, versionName, wholeParts } from "./mapFormat";
 
 const square = (x: number) => [{ lat: 18, lng: x }, { lat: 18, lng: x + 1 }, { lat: 19, lng: x + 1 }];
 const row = (over: Partial<BoundaryRow>): BoundaryRow => ({ pcode: "x", admin_level: 2, parent_pcode: null, name: "Retreat", parent_name: "Saint Mary", parish_pcode: null, town_pcode: null, area_sqkm: 1, vertex_count: 1, children: 0, version: 1, published_at: null, has_draft: false, same_name_count: 2, ...over });
@@ -36,6 +36,18 @@ describe("map format", () => {
     expect(publishWarnings(checks)).toEqual(["Overlaps Cross Roads by 1.6%"]);
     expect(publishWarnings({ ...checks, overlap_pct: 1, outside_parent_pct: 2.5 })).toEqual(["2.5% is outside Saint Andrew"]);
     expect(checkLines(null)).toEqual([]);
+  });
+  it("tells a small community's first border and how far it is from its spot", () => {
+    const checks = { valid: true, overlap_pct: 0, outside_parent_pct: 0, area_change_pct: null, away_from_point_m: 1240, vertex_count: 5 };
+    expect(checkLines(checks).map((l) => l.text)).toEqual(expect.arrayContaining(["1,240 m away from its spot on the map", "New border"]));
+    expect(publishWarnings(checks)).toEqual(["1,240 m away from its spot on the map"]);
+    expect(publishWarnings({ ...checks, away_from_point_m: 0 })).toEqual([]);
+    expect(versionName({ id: "a", version: 2, status: "removed", created_at: "" }, null)).toBe("Removed 2");
+  });
+  it("draws the circle Roam Plug shows, about 500 metres round the middle", () => {
+    const [{ outer }] = circleRound({ lat: 17.97941, lng: -76.98834 });
+    for (const p of outer) expect(Math.hypot((p.lat - 17.97941) * 111320, (p.lng + 76.98834) * 111320 * Math.cos((17.97941 * Math.PI) / 180))).toBeCloseTo(500, 0);
+    expect(circleRound(null)).toEqual([]);
   });
   it("lists a shared name once with its parishes", () => {
     expect(sharedNames([row({}), row({ parent_name: "Westmoreland" }), row({ admin_level: 3, parent_name: "Papine › Saint Andrew" }), row({ admin_level: 3, parent_name: "Kellits › Saint Andrew" }), row({ name: "Solo", same_name_count: 1 })]).map((n) => n.where))

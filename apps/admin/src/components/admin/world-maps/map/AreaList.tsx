@@ -9,7 +9,7 @@ import { dayMonth } from "../../places-home/placesHomeFormat";
 import type { MapSummary } from "../jamaica-map/jamaicaMapApi";
 import { formatKm, formatPoints } from "../jamaica-map/jamaicaMapFormat";
 import { fetchBoundaries } from "../levels/levelsApi";
-import { childWord, levelPlural, levelWord, sortRows, type BoundaryRow, type SortKey } from "../levels/levelsFormat";
+import { SMALL, childWord, levelPlural, levelWord, sortRows, type BoundaryRow, type SortKey } from "../levels/levelsFormat";
 import { plural, whereLine } from "./mapFormat";
 
 const PAGE = 25;
@@ -22,7 +22,7 @@ export function AreaList({ token, summary, filters, go, onOpen }: { token: strin
   const [filtering, setFiltering] = useState(false);
   const rows = useQuery({ queryKey: ["map-areas", level], queryFn: () => fetchBoundaries(token, level), staleTime: 60_000, retry: 1, placeholderData: keepPreviousData });
   const drafts = useMemo(() => new Map((summary?.draft_list || []).map((row) => [row.pcode, row.version])), [summary]);
-  const { q, parish, town, draft, same, sort, dir } = filters;
+  const { q, parish, town, draft, same, none, sort, dir } = filters;
   const all = useMemo(() => (rows.data || []).filter((row) => row.admin_level === level), [rows.data, level]);
   const towns = useMemo(() => {
     if (level !== 3) return [];
@@ -33,16 +33,16 @@ export function AreaList({ token, summary, filters, go, onOpen }: { token: strin
   const found = useMemo(() => {
     const text = q.trim().toLowerCase();
     return sortRows(all.filter((row) => (!text || row.name.toLowerCase().includes(text) || row.pcode.toLowerCase().includes(text))
-      && (!parish || row.parish_pcode === parish) && (!town || row.town_pcode === town) && (!draft || row.has_draft) && (!same || row.same_name_count > 1)), sort as SortKey, dir === "desc" ? -1 : 1);
-  }, [all, q, parish, town, draft, same, sort, dir]);
-  const key = JSON.stringify([level, q, parish, town, draft, same, sort, dir]);
+      && (!parish || row.parish_pcode === parish) && (!town || row.town_pcode === town) && (!draft || row.has_draft) && (!same || row.same_name_count > 1) && (!none || row.version == null)), sort as SortKey, dir === "desc" ? -1 : 1);
+  }, [all, q, parish, town, draft, same, none, sort, dir]);
+  const key = JSON.stringify([level, q, parish, town, draft, same, none, sort, dir]);
   const count = more.key === key ? more.count : PAGE;
   const shown = found.slice(0, count);
   const parishName = summary?.parishes_list.find((row) => row.pcode === parish)?.name;
   const townName = towns.find(([code]) => code === town)?.[1];
   const words = (n: number) => plural(n, levelWord(level).toLowerCase(), levelPlural(level));
-  const clear = { q: "", parish: "", town: "", draft: "", same: "" };
-  const filtered = Boolean(q || parish || town || draft || same);
+  const clear = { q: "", parish: "", town: "", draft: "", same: "", none: "" };
+  const filtered = Boolean(q || parish || town || draft || same || none);
   const chip = (row: BoundaryRow) => (row.has_draft ? <span className="pm-chip pm-chip-wait">Draft {drafts.get(row.pcode) ?? ""}</span> : row.version != null ? <span className="pm-chip pm-chip-used">Live {row.version}</span> : <span className="pm-chip">None yet</span>);
 
   const picks = (
@@ -53,21 +53,22 @@ export function AreaList({ token, summary, filters, go, onOpen }: { token: strin
       {level === 3 ? <label className="pm-typebox"><span className="sr-only">Town</span><PlaceIcon name={AREA_ICON[2]} size="peek" />
         <select value={town} onChange={(event) => go({ town: event.target.value })}><option value="">All towns</option>{towns.map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select>
       </label> : null}
+      {level === SMALL ? <button type="button" className="pm-pickchip" aria-pressed={Boolean(none)} onClick={() => go({ none: none ? "" : "1" })}>No border yet</button> : null}
       <button type="button" className="pm-pickchip" aria-pressed={Boolean(draft)} onClick={() => go({ draft: draft ? "" : "1" })}>Has a draft</button>
       <button type="button" className="pm-pickchip" aria-pressed={Boolean(same)} onClick={() => go({ same: same ? "" : "1" })}>Shared name</button>
     </>
   );
-  const chips = [parish && [parishName || "Parish", { parish: "", town: "" }], town && [townName || "Town", { town: "" }], draft && ["Has a draft", { draft: "" }], same && ["Shared name", { same: "" }]].filter(Boolean) as [string, Record<string, string>][];
+  const chips = [parish && [parishName || "Parish", { parish: "", town: "" }], town && [townName || "Town", { town: "" }], none && ["No border yet", { none: "" }], draft && ["Has a draft", { draft: "" }], same && ["Shared name", { same: "" }]].filter(Boolean) as [string, Record<string, string>][];
   const columns: [string, SortKey][] = [
-    [levelWord(level), "name"], ...(level > 1 ? [[level === 2 ? "Parish" : "Town, parish", "parent_name"] as [string, SortKey]] : []), ["Size", "area_sqkm"], ["Border points", "vertex_count"],
+    [levelWord(level), "name"], ...(level > 1 ? [[level === 2 ? "Parish" : level === SMALL ? "Community, parish" : "Town, parish", "parent_name"] as [string, SortKey]] : []), ["Size", "area_sqkm"], ["Border points", "vertex_count"],
     ...(level < 3 ? [[level === 1 ? "Towns" : "Communities", "children"] as [string, SortKey]] : []), ["Border", "version"], ["Updated", "published_at"],
   ];
   return (
     <div className="pm-maplist">
-      <div className="pm-counts pm-counts3" role="group" aria-label="Kind of area">
-        {[1, 2, 3].map((n) => (
-          <button key={n} type="button" className="pm-panel pm-countcard" aria-pressed={level === n} onClick={() => go({ level: String(n), town: "", ...(n === 1 ? { parish: "" } : {}) })}>
-            <PlaceIcon name={AREA_ICON[n]} /><span><strong>{summary ? [0, summary.parishes, summary.towns, summary.communities][n] : "–"}</strong>{["", "Parishes", "Towns", "Communities"][n]}</span>
+      <div className="pm-counts pm-counts3 pm-counts4" role="group" aria-label="Kind of area">
+        {[1, 2, 3, SMALL].map((n) => (
+          <button key={n} type="button" className="pm-panel pm-countcard" aria-pressed={level === n} onClick={() => go({ level: String(n), town: "", none: "", ...(n === 1 ? { parish: "" } : {}) })}>
+            <PlaceIcon name={AREA_ICON[n]} /><span><strong>{summary ? [0, summary.parishes, summary.towns, summary.communities, summary.small?.total ?? "–"][n] : "–"}</strong>{["", "Parishes", "Towns", "Communities", "Small communities"][n]}</span>
           </button>
         ))}
       </div>
@@ -87,7 +88,7 @@ export function AreaList({ token, summary, filters, go, onOpen }: { token: strin
           {phone ? (
             <ul className="pm-placecards">{shown.map((row) => (
               <li key={row.pcode}><button type="button" className="pm-panel pm-placecard" onClick={() => onOpen(row.pcode)}>
-                <PlaceIcon name={AREA_ICON[level]} /><span className="pm-itemtext pm-grow"><strong>{row.name}</strong><small>{[formatKm(row.area_sqkm), level < 3 ? `${row.children ?? 0} ${childWord(level)}` : whereLine(row)].join(" · ")}</small></span>{chip(row)}
+                <PlaceIcon name={AREA_ICON[level]} /><span className="pm-itemtext pm-grow"><strong>{row.name}</strong><small>{[row.area_sqkm == null && level === SMALL ? "" : formatKm(row.area_sqkm), level < 3 ? `${row.children ?? 0} ${childWord(level)}` : whereLine(row)].filter(Boolean).join(" · ")}</small></span>{chip(row)}
               </button></li>
             ))}</ul>
           ) : (

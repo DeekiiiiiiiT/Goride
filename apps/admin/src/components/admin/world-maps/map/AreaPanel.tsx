@@ -5,7 +5,7 @@ import { AREA_ICON, PIN_ICON, WORK_ICON } from "@roam/platform-ops-ui/places/loo
 import { dayName } from "../../places-home/placesHomeFormat";
 import type { AreaDetail, MapSummary } from "../jamaica-map/jamaicaMapApi";
 import { formatCentre, formatKm, formatPoints } from "../jamaica-map/jamaicaMapFormat";
-import type { VersionRow } from "../levels/levelsFormat";
+import { SMALL, type VersionRow } from "../levels/levelsFormat";
 import { isLive, kindName, plural, sourceName } from "./mapFormat";
 
 const FEW = 8;
@@ -33,7 +33,7 @@ export function CountryPanel({ summary, onPick, onHover }: { summary: MapSummary
 }
 
 export function AreaPanel({ area, versions, canWrite, onPick, onBack, onEdit, onNote }: {
-  area: AreaDetail; versions: VersionRow[]; canWrite: boolean; onPick: (pcode: string | null) => void; onBack: () => void; onEdit: () => void; onNote: (text: string) => void;
+  area: AreaDetail; versions: VersionRow[]; canWrite: boolean; onPick: (pcode: string | null) => void; onBack: () => void; onEdit: (draw: boolean) => void; onNote: (text: string) => void;
 }) {
   const [all, setAll] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -41,8 +41,10 @@ export function AreaPanel({ area, versions, canWrite, onPick, onBack, onEdit, on
   const live = versions.find((row) => isLive(row, place.current_version_id));
   const draft = versions.find((row) => row.status === "draft");
   const parent = area.path[area.path.length - 2];
-  const kids = place.admin_level === 0 ? "Parishes" : place.admin_level === 1 ? "Towns" : "Communities";
-  const kidLevel = Math.min(3, place.admin_level + 1);
+  const kids = place.admin_level === 0 ? "Parishes" : place.admin_level === 1 ? "Towns" : place.admin_level === 2 ? "Communities" : "Small communities";
+  const small = place.admin_level === SMALL;
+  // Nothing drawn yet, so the button starts the drawing.
+  const blank = small && !place.current_version_id && !versions.some((row) => row.status !== "discarded");
   async function copy() {
     try {
       await navigator.clipboard.writeText(place.pcode);
@@ -66,32 +68,32 @@ export function AreaPanel({ area, versions, canWrite, onPick, onBack, onEdit, on
           {draft ? <span className="pm-chip pm-chip-wait">Draft {draft.version} waiting</span> : null}
         </div>
         <dl className="pm-areafacts">
-          <div><dt>Size</dt><dd>{formatKm(metrics?.area_sqkm)}</dd></div>
-          <div><dt>Border points</dt><dd>{formatPoints(metrics?.vertex_count)}</dd></div>
-          {place.admin_level < 3 ? <div><dt>{kids}</dt><dd>{children.length}</dd></div> : null}
+          {small && !metrics ? null : <><div><dt>Size</dt><dd>{formatKm(metrics?.area_sqkm)}</dd></div>
+          <div><dt>Border points</dt><dd>{formatPoints(metrics?.vertex_count)}</dd></div></>}
+          {place.admin_level < 3 || children.length ? <div><dt>{kids}</dt><dd>{children.length}</dd></div> : null}
           <div><dt>Area code</dt><dd className="pm-codefact">{place.pcode}<button type="button" className="pm-iconbtn" aria-label={copied ? "Copied" : "Copy area code"} onClick={() => void copy()}>{copied ? <Check size={18} className="pm-yes" /> : <Copy size={18} />}</button></dd></div>
           <div><dt>Centre</dt><dd>{formatCentre(place.center_lat, place.center_lng)}</dd></div>
           {live ? <div><dt>{sourceName(live)}</dt><dd>{dayName(live.created_at)}</dd></div> : null}
         </dl>
-        <section>
+        {small ? null : <section>
           <h3>Used by</h3>
           <ul className="pm-minis">
             <li><PlaceIcon name={WORK_ICON.places} colour="#f8cecc" size="small" /><b>{used.places}</b>{used.places === 1 ? "place" : "places"}</li>
             <li><PlaceIcon name={WORK_ICON.rushArea} colour="#ffe6cc" size="small" /><b>{used.rush_markets}</b>{used.rush_markets === 1 ? "Rush area" : "Rush areas"}</li>
             <li><PlaceIcon name={PIN_ICON.pin} colour="#f8cecc" size="small" /><b>{used.pins}</b>{used.pins === 1 ? "pin" : "pins"}</li>
           </ul>
-        </section>
+        </section>}
         {children.length ? (
           <section>
             <h3>{kids}</h3>
             <ul className="pm-arearows">{children.slice(0, all ? undefined : FEW).map((child) => (
-              <li key={child.pcode}><button type="button" className="pm-row" onClick={() => onPick(child.pcode)}><PlaceIcon name={AREA_ICON[kidLevel]} size="small" /><span className="pm-name">{child.name}</span><ChevronRight size={18} className="pm-chev" /></button></li>
+              <li key={child.pcode}><button type="button" className="pm-row" onClick={() => onPick(child.pcode)}><PlaceIcon name={AREA_ICON[child.admin_level]} size="small" /><span className="pm-name">{child.name}</span><ChevronRight size={18} className="pm-chev" /></button></li>
             ))}</ul>
             {!all && children.length > FEW ? <button type="button" className="pm-btn pm-wide" onClick={() => setAll(true)}>Show all {children.length}</button> : null}
           </section>
         ) : null}
       </div>
-      {place.admin_level > 0 ? <footer className="pm-actions"><button type="button" className={`pm-btn pm-grow${canWrite ? " pm-btn-main" : ""}`} onClick={onEdit}>{canWrite ? <><Pencil size={18} />Edit border</> : "See border"}</button></footer> : null}
+      {place.admin_level > 0 && !(blank && !canWrite) ? <footer className="pm-actions"><button type="button" className={`pm-btn pm-grow${canWrite ? " pm-btn-main" : ""}`} onClick={() => onEdit(canWrite && blank)}>{canWrite ? <><Pencil size={18} />{blank ? "Draw the border" : "Edit border"}</> : "See border"}</button></footer> : null}
     </aside>
   );
 }
