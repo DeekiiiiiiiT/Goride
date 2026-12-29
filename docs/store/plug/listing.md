@@ -65,13 +65,15 @@ Delete-account web address: `https://roamenterprise.co/privacy#plug`
 | Location: approximate | A rough position, about 1 km, to find what is near | Optional | App functionality |
 | Location: precise | The spot of a place someone adds, and where they were when they logged fuel | Optional | App functionality |
 | Personal info: name, email, user IDs | The account | Optional | App functionality, account management |
+| Personal info: phone number | Given when asking a shop to hold a part | Optional | App functionality |
 | Personal info: other info | Plate, chassis and engine numbers, when the papers end | Optional | App functionality |
 | Financial info: purchase history | Fuel and service someone writes down, with what it cost | Optional | App functionality |
 | Photos | A place or stand, a receipt, and papers or the odometer to read | Optional | App functionality |
+| Device or other IDs | The phone's address for alerts | Optional | App functionality |
 | App activity: app interactions, in-app search history | Parts looked for and parts shops opened, counted without a name | Needed | Analytics |
 | App activity: other user-generated content | Places, prices, routes and problems sent | Optional | App functionality |
 
-Not collected: contacts, messages, phone number, card details, files, calendar, sound, web history, device IDs, crash logs.
+Not collected: contacts, messages, card details, files, calendar, sound, web history, crash logs.
 
 ## Reviewer login
 
@@ -84,6 +86,8 @@ The owner makes this account in the app and types the password into Play Console
 > Roam Plug covers Jamaica only for now. 1. Open the app and tap Pedestrian. 2. If it says "Roam Plug isn't in your country yet", tap "Look around Jamaica". If it asks "Where are you?", choose Jamaica. 3. You can use Nearby, Go and Help without signing in. 4. To see the vehicle pages, tap Me, then Sign in. Tick "I agree to the privacy rules" and use the email and password given here.
 
 ## Phone permissions
+
+Notifications: asked only after someone presses Turn on.
 
 Location, only while the app is open: to show what is near, and to put a new place on the map. Nothing runs in the background, so no location declaration is needed.
 

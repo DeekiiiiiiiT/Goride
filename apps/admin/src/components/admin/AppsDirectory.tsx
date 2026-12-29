@@ -6,7 +6,7 @@ import { useAuth } from '../auth/AuthContext';
 import { DominionRecordDrawer } from './DominionRecordDrawer';
 
 const APPS: { name: string; site: string; admin: string; datasets: string }[] = [
-  { name: 'Roam Plug', site: 'https://roamplug.app', admin: 'https://roamplug.app', datasets: 'Stations, places, tolls' },
+  { name: 'Roam Plug', site: 'https://roamplug.app', admin: 'https://roamplug.app/admin', datasets: 'Stations, places, tolls' },
   { name: 'Roam Fleet', site: 'https://roamfleet.co', admin: 'https://roamfleet.co/admin', datasets: 'Stations, vehicles, tolls' },
   { name: 'Roam Driver', site: 'https://roamdriver.co', admin: 'https://roamdriver.co/admin', datasets: 'Vehicles, stations' },
   { name: 'Roam Rides', site: 'https://roam-s.co', admin: 'https://roam-s.co/admin', datasets: 'Tolls, places' },

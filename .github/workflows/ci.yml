@@ -332,6 +332,11 @@ jobs:
           node node_modules/@playwright/test/cli.js test -c playwright.plug.config.ts
           PLUG_E2E_APPLE=1 node node_modules/@playwright/test/cli.js test -c playwright.plug.config.ts
 
+      - name: roamplug.app website
+        run: |
+          pnpm --filter @roam/plug exec vitest run site/site.test.ts src/links.test.ts
+          node node_modules/@playwright/test/cli.js test -c playwright.website.config.ts
+
       - name: Deno test price engine math
         run: deno test --allow-read supabase/functions/_shared/priceEngineMath.test.ts
 

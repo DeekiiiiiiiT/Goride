@@ -12,6 +12,8 @@ const config: CapacitorConfig = {
   ...(testcopy ? { android: { webContentsDebuggingEnabled: true } } : {}),
   plugins: {
     SplashScreen: { launchAutoHide: true, backgroundColor: '#fff8f2', showSpinner: false },
+    // An alert that comes while the app is open still shows.
+    PushNotifications: { presentationOptions: ['badge', 'sound', 'alert'] },
   },
 };
 

@@ -195,6 +195,9 @@ export function PrivacyPage() {
                 <strong>Where you are.</strong> If you allow it, the app uses your location while it is open, never in the background. To find what is near you, it sends us only a rough position, to about 1 km, and we don&apos;t keep it with your account. When you add a place, we keep the exact spot you put on the map and how good your phone&apos;s location was. When you log fuel with location on, we keep your phone&apos;s location readings for 30 days, to find the gas station. If we&apos;re sure which station it was, we keep that one spot with your fill. If you share where you are, it goes only to who you choose.
               </p>
               <p>
+                <strong>Alerts on your phone.</strong> If you turn them on, we keep an address for your phone, so Google can bring them to it. We delete it when you sign out or delete your account, or when you haven&apos;t opened the app for 90 days.
+              </p>
+              <p>
                 <strong>What we keep with your account.</strong> Your name, email and the country you choose; your vehicle&apos;s make, model, year, colour, plate, chassis and engine numbers, and when its papers end; your odometer readings, fuel, service and reminders, with where you filled up and any receipt photo you add; what you save; and the places, prices, routes and problems you send us. We don&apos;t collect your contacts or card details.
               </p>
               <p>
@@ -215,9 +218,7 @@ export function PrivacyPage() {
               </p>
               <p>
                 <strong>Your copy, and deleting your account.</strong> In the app: Me, then Privacy, then
-                Download my data or Delete my account. Without the app: sign in at{' '}
-                <a href="https://roamplug.app/#/me/privacy" className="text-rides-blue underline">roamplug.app</a>{' '}
-                and do the same, or email{' '}
+                Download my data or Delete my account. Without the app: email{' '}
                 <a href={`mailto:${ROAM_LEGAL.privacyContactEmail}?subject=Delete%20my%20Roam%20Plug%20account`} className="break-words text-rides-blue underline">{ROAM_LEGAL.privacyContactEmail}</a>{' '}
                 from the address on your account. We delete your sign-in, your vehicle, your records, what you
                 saved and the photos you sent. Places and stands we already added to the map

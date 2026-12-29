@@ -81,7 +81,7 @@ function HoldAsks({ r, last }: { r: PlugResults; last: boolean }) {
   );
 }
 function ShareShop({ place, name }: { place: string; name: string }) {
-  const toast = useToast(); const url = `https://roamplug.app/#/places/${encodeURIComponent(place)}`;
+  const toast = useToast(); const url = `https://roamplug.app/open/places/${encodeURIComponent(place)}`;
   const share = async () => {
     try { if (navigator.share) await navigator.share({ title: name, url }); else { await navigator.clipboard.writeText(url); toast('Link copied'); } } catch (e) { if ((e as Error)?.name !== 'AbortError') toast(`Copy this link: ${url}`, true); }
   };

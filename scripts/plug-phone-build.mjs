@@ -5,6 +5,7 @@
  *
  *   node scripts/plug-phone-build.mjs --slot=a                 build it, and install it if a phone is plugged in
  *   node scripts/plug-phone-build.mjs --slot=a --install       install the last one and link the phone (no rebuild)
+ *   …  --shrunk                                                shrunk like the Play version: run it before a release
  *   …  --no-install                                            build only
  *   node scripts/plug-phone-build.mjs --slot=a --signal=off    the phone loses the test copy ("no connection"); =on brings it back
  *
@@ -103,7 +104,7 @@ run('pnpm', ['exec', 'cap', 'sync', 'android'], { cwd: app, env: { ...process.en
 
 // 3. The separate debug app.
 const gradlew = win ? `"${join(androidDir, 'gradlew.bat')}"` : join(androidDir, 'gradlew');
-run(gradlew, [':app:assembleDebug', '-ProamTestcopy', '--no-daemon'], {
+run(gradlew, [':app:assembleDebug', '-ProamTestcopy', ...(process.argv.includes('--shrunk') ? ['-ProamShrunk'] : []), '--no-daemon'], {
   cwd: androidDir,
   env: { ...process.env, JAVA_HOME: findJavaHome(), ANDROID_HOME: sdk },
 });
