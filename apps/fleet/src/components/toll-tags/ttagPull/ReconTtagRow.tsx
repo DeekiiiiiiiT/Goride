@@ -1,42 +1,41 @@
 /**
  * Week Reconciliation › Tag account: "T-Tag pulled up to …" line, Pull from T-Tag button
- * (desktop pulls; phone opens the needs-a-computer sheet) and the "T-Tag says" note.
+ * (desktop pulls; phone opens the needs-a-computer sheet) and how T-Tag's balance compares at the end of the week.
  */
 import React, { useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Info, RefreshCw } from 'lucide-react';
 import { useIsMobile } from '../../ui/use-mobile';
 import { cn } from '../../ui/utils';
 import type { TollTag } from '../../../types/vehicle';
 import { btn } from '../tollLook';
 import { useTtagPull } from './useTtagPull';
 import { TtagNeedsComputerSheet, TtagPullOverlays } from './TtagPullOverlays';
-import { dayLabel, disabledReasonText, jmd, stampLabel } from './ttagPullFormat';
+import { addDays, dayLabel, disabledReasonText } from './ttagPullFormat';
+import { useTtagWeekEndBalance, weekEndNote } from './useTtagWeekEndBalance';
 
-function addDays(ymd: string, n: number): string {
-  const d = new Date(`${ymd}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-}
-
-export function ReconTtagRow({ weekKey, onPulled }: { weekKey: string; onPulled: () => void }) {
+export function ReconTtagRow({ weekKey, expectedMinor, onPulled }: {
+  weekKey: string;
+  /** Roam's worked-out balance at the end of the week; null when there is none to compare with. */
+  expectedMinor: number | null;
+  onPulled: () => void;
+}) {
   const phone = useIsMobile();
-  const ttag = useTtagPull({ onFinished: onPulled });
+  const validWeek = /^\d{4}-\d{2}-\d{2}$/.test(weekKey);
+  const weekEnd = useTtagWeekEndBalance(weekKey, validWeek);
+  const ttag = useTtagPull({ onFinished: () => { void weekEnd.refetch(); onPulled(); } });
   const [sheetOpen, setSheetOpen] = useState(false);
   const status = ttag.status;
-  if (!status || !status.hasTags || !/^\d{4}-\d{2}-\d{2}$/.test(weekKey)) return null;
+  if (!status || !status.hasTags || !validWeek) return null;
 
   const sunday = addDays(weekKey, 6);
-  // Week ends Monday 00:00 Jamaica (UTC-5, no daylight saving) = 05:00 UTC.
-  const weekEndMs = Date.parse(`${addDays(weekKey, 7)}T05:00:00Z`);
   const fullyPulled = Boolean(status.fleetPulledUpTo && status.fleetPulledUpTo >= sunday);
   const lead = status.fleetPulledUpTo ? `T-Tag pulled up to ${dayLabel(status.fleetPulledUpTo)}.` : 'Never pulled from T-Tag.';
 
-  // "T-Tag says": only when every tag has a balance taken at or after the week's end.
-  const fresh = status.tags.length > 0 && status.tags.every((t) => t.providerBalance != null && t.providerBalanceDate && Date.parse(t.providerBalanceDate) >= weekEndMs);
-  const says = fresh ? status.tags.reduce((sum, t) => sum + (t.providerBalance ?? 0), 0) : null;
-  const saysAt = fresh ? status.tags.map((t) => t.providerBalanceDate as string).sort().slice(-1)[0] : null;
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Jamaica' }).format(new Date());
+  const note = weekEndNote(weekEnd.data, weekKey, expectedMinor, today);
+  const NoteIcon = note?.tone === 'match' ? CheckCircle2 : note?.tone === 'differ' ? AlertTriangle : Info;
 
-  const showButton = !fullyPulled && !status.buttonState.hidden;
+  const showButton = (!fullyPulled || Boolean(note?.pullHelps)) && !status.buttonState.hidden;
   const reason = disabledReasonText(status);
   const sheetTags: TollTag[] = status.tags.map((t) => ({
     id: t.id,
@@ -70,10 +69,19 @@ export function ReconTtagRow({ weekKey, onPulled }: { weekKey: string; onPulled:
           </div>
         ) : null}
       </div>
-      {says != null ? (
-        <p className="flex items-center gap-2 rounded-2xl bg-[#e0e7ff] px-4 py-3 text-[15px] font-semibold text-[#4338ca] dark:bg-indigo-950/40 dark:text-indigo-300" data-testid="recon-ttag-says">
-          <RefreshCw className="h-4 w-4 shrink-0" aria-hidden />
-          T-Tag says {jmd(says)} ({stampLabel(saysAt)})
+      {note ? (
+        <p
+          className={cn(
+            'flex items-start gap-2 rounded-2xl px-4 py-3 text-[15px] font-semibold',
+            note.tone === 'match' && 'bg-[#ecfdf5] text-[#065f46] dark:bg-emerald-950/30 dark:text-emerald-200',
+            note.tone === 'differ' && 'bg-[#fffbeb] text-[#92400e] dark:bg-amber-950/30 dark:text-amber-200',
+            note.tone === 'info' && 'bg-[#e0e7ff] text-[#4338ca] dark:bg-indigo-950/40 dark:text-indigo-300',
+          )}
+          data-testid="recon-ttag-says"
+          data-tone={note.tone}
+        >
+          <NoteIcon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          {note.text}
         </p>
       ) : null}
       <TtagPullOverlays ctl={ttag} tags={sheetTags} />
