@@ -207,14 +207,14 @@ function sumsFromActiveFuelEvents(active: any[]): {
 }
 
 /**
- * The driver's share of unexplained km, from the engine that charged the week: v3 lines, else the
- * older leftover split. Never more than the driver's whole share, so the rest can't go negative.
+ * The driver's share of leftover fuel (unexplained km, fills with no odometer), from the engine that
+ * charged the week: v3 lines, else the older leftover split. Never more than the driver's whole share, so the rest can't go negative.
  */
 export function unexplainedDriverMajor(report: Record<string, any>): number {
   const meta = report.metadata || {};
   const lines = meta.chargedBy === "fuel-chain-v3" && Array.isArray(meta.fuelV3?.lines) ? meta.fuelV3.lines : null;
   const raw = lines
-    ? lines.filter((l: any) => l?.purpose === "unexplained_km").reduce((s: number, l: any) => s + (Number(l.driverMinor) || 0), 0) / 100
+    ? lines.filter((l: any) => l?.purpose === "unexplained_km" || l?.purpose === "no_odometer_fills").reduce((s: number, l: any) => s + (Number(l.driverMinor) || 0), 0) / 100
     : Number(meta.leftoverSplit?.driver) || 0;
   return Math.round(Math.max(0, Math.min(raw, Number(report.driverShare) || 0)) * 100) / 100;
 }

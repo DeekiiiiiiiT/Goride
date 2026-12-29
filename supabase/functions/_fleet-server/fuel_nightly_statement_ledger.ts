@@ -21,7 +21,7 @@ type FuelEventRow = {
   amount_minor: number;
 };
 
-function sumFuelLedgerByDriver(
+export function sumFuelLedgerByDriver(
   events: FuelEventRow[],
 ): { driverShareMinor: number; companyShareMinor: number } {
   let driverShareMinor = 0;
@@ -29,7 +29,7 @@ function sumFuelLedgerByDriver(
   for (const ev of events) {
     const et = String(ev.event_type || "");
     const amt = Math.abs(Number(ev.amount_minor) || 0);
-    if (et === "fuel_deduction") driverShareMinor += amt;
+    if (et === "fuel_deduction" || et === "fuel_leftover_driver_share") driverShareMinor += amt;
     else if (et === "fuel_fleet_share") companyShareMinor += amt;
   }
   return { driverShareMinor, companyShareMinor };

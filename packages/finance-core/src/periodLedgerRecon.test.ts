@@ -13,4 +13,15 @@ describe('periodLedgerRecon', () => {
     );
     expect(drifts.some((d) => d.kind === 'ledger_fuel_deduction')).toBe(true);
   });
+
+  it('counts the unexplained-km charge as part of the driver share', () => {
+    const drifts = checkPeriodVsLedgerEvents(
+      { driver_id: 'd1', period_anchor: '2026-08-04', fuel_deduction: 2400 },
+      [
+        { event_type: 'fuel_deduction', amount_minor: -40000 },
+        { event_type: 'fuel_leftover_driver_share', amount_minor: -200000 },
+      ],
+    );
+    expect(drifts).toEqual([]);
+  });
 });
