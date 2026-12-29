@@ -165,6 +165,8 @@ test("8. a section: drawing, codes, grade, filters, sheet, not kept", async ({ p
   await expect(parts).toContainText("TC-04465-B1010");
   await expect(parts).toContainText("Front, both sides");
   await expect(page.getByTestId("fp-section-drawing")).toContainText("From amayama.com");
+  // Nothing in a row runs past the card's edge.
+  expect(await parts.evaluate((ul) => { const edge = ul.getBoundingClientRect().right; return [...ul.querySelectorAll("span, button")].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.right > edge - 8; }).map((e) => e.textContent); })).toEqual([]);
   await expectGoodLook(page, info, "section");
   await page.getByRole("button", { name: "Next drawing" }).click();
   await expect(page.getByTestId("fp-section-drawing")).toContainText("2 of 2");

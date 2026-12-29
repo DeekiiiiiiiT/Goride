@@ -172,7 +172,7 @@ function PartRow({ part, owner, onPart, onNumber }: { part: SectionPart; owner: 
   const where = placeWords(part.position, part.side);
   return (
     <li data-testid="fp-section-part" className="flex flex-col gap-3 rounded-[20px] border border-[var(--pdb-border)] bg-[var(--pdb-solid)] p-4 md:flex-row md:rounded-none md:border-0 md:border-b md:last:border-b-0">
-      <div className="flex min-w-0 items-start gap-3 md:w-[38%] md:shrink-0">
+      <div className="flex min-w-0 items-start gap-3 md:w-[34%] md:shrink-0">
         {part.codes.length ? <span className="flex shrink-0 flex-col gap-1">{part.codes.map((c) => <Code key={c}>{c}</Code>)}</span> : null}
         <span className="min-w-0 flex-1">
           <span className="pdb-head block text-[15px] font-bold leading-5">{part.name}</span>
@@ -190,7 +190,7 @@ function PartRow({ part, owner, onPart, onNumber }: { part: SectionPart; owner: 
                 {n.brand || n.dates ? <span className="block text-[13px] leading-4 text-[var(--pdb-muted)]">{[n.brand, n.dates].filter(Boolean).join(" · ")}</span> : null}
               </button>
               <IconBtn icon="content_copy" label={`Copy ${n.number}`} onClick={() => { void copy(n.number); }} />
-              {!allSame ? <span className="hidden w-[132px] shrink-0 md:block"><StatusChip status={n.checking ? "needs_checking" : "verified"} /></span> : null}
+              {!allSame ? <span className="hidden w-[156px] shrink-0 md:block"><StatusChip status={n.checking ? "needs_checking" : "verified"} /></span> : null}
             </span>
             {!allSame || n.grade ? (
               <span className={`flex flex-wrap gap-2 ${n.grade ? "" : "md:hidden"}`}>
