@@ -23,6 +23,7 @@ import { readSortWithGemini } from "../_fleet-server/saved_page_sort_ai.ts";
 import { registerPartPictureInternalRoutes } from "../_fleet-server/part_picture_routes.ts";
 import { registerPartPictureAdminRoutes } from "../_fleet-server/part_picture_admin_routes.ts";
 import { registerPartDrawingRoutes } from "../_fleet-server/part_drawing_routes.ts";
+import { registerCatalogueSectionRoutes } from "../_fleet-server/catalogue_section_routes.ts";
 import { withPrivacyGuard } from "../_fleet-server/research_privacy.ts";
 import { registerVehicleCatalogWriteRoutes } from "../_fleet-server/vehicle_catalog_write_routes.ts";
 
@@ -443,6 +444,8 @@ try {
   registerPartPictureAdminRoutes(app, writer);
   // Catalogue drawings on the Dominion part page: staff only, never sent to Fleet or Plug.
   registerPartDrawingRoutes(app, writer);
+  // Parts by the maker's own catalogue sections: staff read, owner writes. Dominion only.
+  registerCatalogueSectionRoutes(app, writer);
   registerVehicleCatalogWriteRoutes(app, writer);
 } catch (err) {
   console.error("catalog master writes not mounted", err instanceof Error ? err.message : err);

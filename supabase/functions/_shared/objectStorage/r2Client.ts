@@ -91,7 +91,7 @@ export class R2Client {
   }
 
   /** Short-lived read link straight to R2 (free egress; never proxy bytes through a function). */
-  presignDownload(bucket: R2BucketKind, key: string, seconds = 600, downloadName?: string): Promise<string> {
+  presignDownload(bucket: R2BucketKind, key: string, seconds = 600, downloadName?: string, now?: Date): Promise<string> {
     const extraQuery: Record<string, string> = {};
     if (downloadName) {
       const safe = downloadName.replace(/["\\\r\n]/g, "_").slice(0, 120);
@@ -103,6 +103,7 @@ export class R2Client {
       url: this.objectUrl(bucket, key),
       expiresSeconds: seconds,
       extraQuery,
+      now,
     });
   }
 

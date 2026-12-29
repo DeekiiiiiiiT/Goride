@@ -63,7 +63,8 @@ import {
   withSavedPagePictures,
   type PictureBlockers,
 } from "./part_picture_reads.ts";
-import { R2Client, r2ConfigFromEnv } from "../_shared/objectStorage/index.ts";
+import { privateFiles } from "../_shared/objectStorage/privateFiles.ts";
+import { looksLikeMainPage } from "./catalogue_section_core.ts";
 import { type Counts, countRowsByGroup, emptyCounts, ROAM_SAVE_PROBLEM, type SavedPageRowGroup } from "./saved_page_result.ts";
 
 const PREFIX = "/make-server-37f42386/admin/catalog-research";
@@ -123,6 +124,8 @@ export type SavedPageRow = {
   ai_cost_usd: number;
   uploaded_by: string;
   created_at: string;
+  /** The maker's own version code this page is for ("M900A-AGBGE"). Null on pages read before 29 Dec 2026. */
+  grade?: string | null;
 };
 
 type CarRow = {
@@ -620,6 +623,13 @@ export async function runSavedPage(
       return { kind: "error", status: 400, error: "The catalogue page link is required (https)" };
     }
 
+    // A catalogue's main page (sections, no parts) has its own way in. Stopped here, before any AI is paid for.
+    if (looksLikeMainPage(input.bytes, host, sourceUrl)) {
+      return await stop("main_page", "Add it with \"Add a catalogue page\" on the car.", {
+        domain: host, sourceUrl, fileSha, lineCount: page.lines.length,
+      });
+    }
+
     // R3 (SP-46): saved pages take the car maker's own catalogue for this make. A trusted part maker's page (or a car
     // maker's page for another make) has no version code and lists many cars, so it stops here and the browser check
     // is the way in.
@@ -656,7 +666,10 @@ export async function runSavedPage(
     const { data: rememberedRows } = await supabase.from("research_car_site_version").select("version_code")
       .eq("vehicle_catalog_id", car.id).eq("domain", host).order("confirmed_at", { ascending: false }).limit(1);
     const remembered = ((rememberedRows ?? []) as Array<{ version_code: string | null }>)[0]?.version_code ?? null;
-    const versionOk = remembered ? pageVersion === remembered : Boolean(pageVersion);
+    // One Dominion car covers several maker grades: the remembered one, plus each grade whose main page is attached.
+    const { data: gradeRows } = await supabase.from("car_catalogue_page").select("grade").eq("vehicle_catalog_id", car.id);
+    const grades = new Set(((gradeRows ?? []) as Array<{ grade: string }>).map((g) => g.grade));
+    const versionOk = Boolean(pageVersion) && (!remembered || pageVersion === remembered || grades.has(pageVersion!));
     const datesOk = versionDatesFit(periodsOnLine(headerText), build);
     if (!versionOk || !datesOk) {
       const shown = pageVersion ?? (remembered ? "a different version" : "no version");
@@ -683,6 +696,7 @@ export async function runSavedPage(
 
     const row = await insertRow({
       status: "reading",
+      grade: pageVersion,
       domain: host,
       source_url: sourceUrl,
       file_sha256: fileSha,
@@ -1034,7 +1048,7 @@ export async function runSavedPage(
         site: host,
         rowName: g.type.name,
         buildText: carBuildText,
-        knownCode: remembered,
+        knownCode: pageVersion,
         suggestions,
         positionScheme: g.type.scheme,
         jobAxle: g.axle,
@@ -1361,7 +1375,7 @@ function apiSavedPage(row: SavedPageRow): Omit<SavedPageRow, "uploaded_by"> {
 export function productionPictureDeps(): PartPictureQueueDeps {
   let r2: PartDiagramStore | null = null;
   try {
-    r2 = new R2Client(r2ConfigFromEnv());
+    r2 = privateFiles()?.client ?? null;
   } catch {
     r2 = null;
   }

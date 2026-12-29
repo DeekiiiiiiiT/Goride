@@ -272,6 +272,8 @@ async function main() {
       localFileLinkLine(),
       // Roam Plug Partners' photos go to this slot's own file store, never the live one.
       `PARTNERS_LOCAL_FILES=http://host.docker.internal:${SLOT.filesPort}`,
+      // Catalogue drawings (private) go to the same store.
+      `CATALOGUE_LOCAL_FILES=http://host.docker.internal:${SLOT.filesPort}`,
       ...ownerKeys,
     ].join('\n') + '\n',
     'utf8',
