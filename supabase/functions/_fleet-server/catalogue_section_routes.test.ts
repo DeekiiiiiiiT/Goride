@@ -253,3 +253,27 @@ Deno.test("staff read, only the owner writes: support and analyst are refused on
     assert([401, 403].includes((await h(ctx("fleet_owner"))).status), p);
   }
 });
+
+Deno.test("this car's own grade never gets an 'another version' note: the old number is listed as not kept", () => {
+  const rows = [
+    row("04491-B1032", "04491 - PAD KIT", { lineNo: 1, group: "not_saved", reason: "Roam already has a different number here (04465-B1320)" }),
+    row("04491-B1190", "04491 - PAD KIT", { lineNo: 2, group: "already" }),
+  ];
+  const at = (grade: string, pages: CarCatalogue["pages"]) =>
+    buildSection(car({
+      pages,
+      parts: ["04465-B1320", "04491-B1190"].map((n) => part(n, { componentId: "pads", position: "front" })),
+      reads: [read("chassis/4705", grade, rows)],
+    }), "4705")!;
+  const own = at("M900A-AGBGE", [page("y", true), page("a", false)]);
+  assertEquals(own.parts.flatMap((p) => p.numbers.flatMap((n) => n.others as unknown[])), []);
+  assertEquals(own.notKept.map((n) => n.number), ["04491-B1032"]);
+  const other = at("M900A-AGBVE", [page("y", true)]);
+  assertEquals(other.parts.flatMap((p) => p.numbers.flatMap((n) => n.others as unknown[])), [{ grade: "AGBVE", number: "04491-B1032" }]);
+});
+
+Deno.test("a part proven by the maker's page is not waiting for a check, even before the owner approves it", () => {
+  const at = (over: Partial<CarPart>) =>
+    buildSection(car({ parts: [part("A1", { decision: "pending", evidenceUrl: `${AMA}/chassis/4803`, ...over })] }), "4803")!.parts[0].numbers[0].checking;
+  assertEquals([at({}), at({ proven: true }), at({ proven: true, matchStatus: "needs_checking" })], [true, false, true]);
+});

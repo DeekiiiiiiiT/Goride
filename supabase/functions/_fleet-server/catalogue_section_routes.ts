@@ -7,6 +7,7 @@
 import type { Context } from "npm:hono@4.3.11";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { assertCatalogGovernResponse, assertCatalogStaffReadResponse, catalogActorId } from "./catalog_access.ts";
+import { isProven, readProvenGroups } from "./proven_listings.ts";
 import { requireAuth } from "./rbac_middleware.ts";
 import { periodsOnLine, versionCodeOnLine } from "./research_browser_check.ts";
 import { siteDomain } from "./research_page_reader.ts";
@@ -144,7 +145,7 @@ const SECTION_COLUMNS = "id, number, name, chapter, sort_order, needs_answer";
 /** Everything the section pages are built from, for one car. */
 export async function loadCarCatalogue(supabase: SupabaseClient, car: { id: string; make: string | null }): Promise<CarCatalogue> {
   const maker = normBrand(car.make);
-  const [parts, reads, sections, links, pages, places] = await Promise.all([
+  const [parts, reads, sections, links, pages, places, proven] = await Promise.all([
     supabase.rpc("catalogue_car_parts", { p_car: car.id }),
     supabase.rpc("catalogue_car_pages_read", { p_car: car.id }),
     supabase.from("catalogue_section").select(SECTION_COLUMNS).eq("maker_norm", maker).limit(1000),
@@ -153,6 +154,7 @@ export async function loadCarCatalogue(supabase: SupabaseClient, car: { id: stri
       .eq("vehicle_catalog_id", car.id).order("sort_order").limit(1000),
     supabase.from("car_catalogue_page").select(PAGE_COLUMNS).eq("vehicle_catalog_id", car.id).order("exact_frame", { ascending: false }).order("created_at"),
     supabase.from("car_part_place").select("number_norm, brand_norm, position, side, section_id").eq("vehicle_catalog_id", car.id).limit(1000),
+    readProvenGroups(supabase, car.id),
   ]);
   const pageRows = must(pages) as CarCatalogue["pages"];
   // The page made for this exact car leads, so its drawing is the one on the card.
@@ -160,7 +162,7 @@ export async function loadCarCatalogue(supabase: SupabaseClient, car: { id: stri
   const linkRows = (must(links) as unknown as SectionLink[]).sort((a, b) => (rank.get(a.page_id) ?? 99) - (rank.get(b.page_id) ?? 99));
   return {
     maker,
-    parts: must(parts) as CarCatalogue["parts"],
+    parts: (must(parts) as CarCatalogue["parts"]).map((p) => ({ ...p, proven: isProven(p, maker, proven) })),
     reads: must(reads) as CarCatalogue["reads"],
     sections: must(sections) as Section[],
     links: linkRows,

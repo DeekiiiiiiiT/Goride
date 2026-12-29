@@ -71,6 +71,8 @@ export type CarPart = {
   groupId: string | null;
   yearFrom: number | null;
   yearTo: number | null;
+  /** Read from the maker's own page and passed every check (proven_listings.ts). */
+  proven?: boolean;
 };
 
 export type PageRead = {
@@ -136,7 +138,7 @@ const placeAgrees = (rowPlace: string | null, position: string | null) => {
   return !a || !b || a === b;
 };
 
-export const isChecking = (p: CarPart) => p.matchStatus === "needs_checking" || p.decision !== "confirmed";
+export const isChecking = (p: CarPart) => p.matchStatus === "needs_checking" || (p.decision !== "confirmed" && !p.proven);
 
 /** Every part row with the sections it sits in (none = not placed yet). */
 export function placeParts(car: CarCatalogue): Array<{ part: CarPart; sections: string[]; byOwner: boolean }> {
@@ -326,9 +328,14 @@ export function buildSection(car: CarCatalogue, sectionId: string) {
   const gradesHere = new Set(reads.map((p) => p.grade).filter(Boolean));
 
   // Another grade's number for the same place: shown beside ours, never saved as a part (rule 10).
+  // This car's own grade is no other version: there the unsaved number is an old one, listed under what was not kept.
+  const exact = car.pages.filter((p) => p.exact_frame);
+  const mainGrades = new Set((exact.length ? exact : car.pages).map((p) => p.grade).filter(Boolean));
+  const ownGrade = mainGrades.size === 1 ? [...mainGrades][0] : null;
   const notes = new Map<string, Array<{ grade: string | null; number: string }>>();
   const noted = new Set<string>();
   for (const page of reads) {
+    if (ownGrade && page.grade === ownGrade) continue;
     for (const r of page.rows) {
       const ours = r.group === "not_saved" ? String(r.reason ?? "").match(/different number here \(([^)]+)\)/)?.[1] : null;
       if (!ours || page.rows.some((x) => normNumber(x.number) === normNumber(ours))) continue;
