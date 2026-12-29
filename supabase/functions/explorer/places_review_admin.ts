@@ -9,6 +9,7 @@
 import type { Hono } from "npm:hono@4.3.11";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import type { FuelCan } from "./fuel_guard.ts";
+import { readLinks } from "./place_admin.ts";
 
 type Rec = Record<string, unknown>;
 export type ReviewDeps = {
@@ -23,6 +24,7 @@ export type ReviewDeps = {
 };
 
 const FOUND = "place:";
+const APART = "apart:";
 const STANDS = new Set(["taxi_stand", "bus_stop", "bus_terminal"]);
 
 /** The photo and the words sent with a stand become the stand's own, where it has none. */
@@ -41,7 +43,7 @@ export async function keepWhatWasSent(sb: SupabaseClient, placeId: string, paylo
   const saved = await db.from("place").update(change).eq("id", placeId);
   if (saved.error) throw saved.error;
 }
-const PLACE_COLUMNS = "id,name,place_type,type_label,match_profile,category_code,group_code,status,pin_state,address,phone,lat,lng,geofence_display,parish_name,town_name";
+const PLACE_COLUMNS = "id,name,place_type,brand_id,type_label,match_profile,category_code,group_code,status,pin_state,address,phone,lat,lng,geofence_display,parish_name,town_name";
 const isFacility = (kind: string) => kind === "facility_add" || kind === "facility_remove";
 
 /** What the person who sent it is told. */
@@ -84,16 +86,19 @@ export function registerPlacesReview(app: Hono, deps: ReviewDeps) {
     if (who instanceof Response) return who;
     try {
       const db = deps.admin().schema("places");
-      const [asked, found] = await Promise.all([
+      const [asked, found, apart] = await Promise.all([
         db.from("place_change_proposal").select("id,place_id,kind,payload,distinct_users,best_accuracy_m,suggestion,created_at").eq("status", "pending").order("created_at"),
         db.from("place").select("id,name,lat,lng,phone,created_at").eq("status", "learnt").order("created_at"),
+        db.rpc("links_apart"),
       ]);
+      if (apart.error) throw apart.error;
       if (asked.error) throw asked.error;
       if (found.error) throw found.error;
       const proposals = (asked.data || []) as Rec[];
       const known = new Set(proposals.map((item) => String(item.place_id)));
       const learnt = ((found.data || []) as Rec[]).filter((place) => !known.has(String(place.id)));
-      const ids = [...new Set([...known, ...learnt.map((place) => String(place.id))])].filter((id) => id !== "null");
+      const moved = (apart.data || []) as Rec[];
+      const ids = [...new Set([...known, ...learnt.map((place) => String(place.id)), ...moved.map((row) => String(row.child_id))])].filter((id) => id !== "null");
       const rows: Rec[] = [], proof: Rec[] = [], facilities: Rec[] = [];
       for (let at = 0; at < ids.length; at += 150) {
         const part = ids.slice(at, at + 150);
@@ -127,7 +132,11 @@ export function registerPlacesReview(app: Hono, deps: ReviewDeps) {
           payload: { name: row.name, lat: row.lat, lng: row.lng, phone: row.phone }, ...about(String(row.id)),
         };
       });
-      return c.json({ items: [...items, ...foundItems].sort((a, b) => String((a as Rec).created_at).localeCompare(String((b as Rec).created_at))) });
+      const movedItems = moved.map((row) => ({
+        id: `${APART}${row.id}`, place_id: row.child_id, kind: "still_at", suggestion: null, created_at: row.moved_at, distinct_users: 0, best_accuracy_m: null,
+        payload: { host_id: row.host_id, host_name: row.host_name, host_type: row.host_type, distance_m: row.distance_m }, ...about(String(row.child_id)),
+      }));
+      return c.json({ items: [...items, ...foundItems, ...movedItems].sort((a, b) => String((a as Rec).created_at).localeCompare(String((b as Rec).created_at))) });
     } catch (err) {
       return c.json({ error: fail(err, "Could not load review") }, 500);
     }
@@ -143,6 +152,16 @@ export function registerPlacesReview(app: Hono, deps: ReviewDeps) {
       const id = c.req.param("id");
       const action = String(body.action || "");
       if (!["approve", "reject", "merge"].includes(action)) return c.json({ error: "Choose approve, reject or join" }, 400);
+      // A pin moved away from the place it is at: still there, or not.
+      if (id.startsWith(APART)) {
+        const { data: link, error } = await db.from("place_link").select("child_id,host_id,state").eq("id", id.slice(APART.length)).maybeSingle();
+        if (error) throw error;
+        if (!link || link.state !== "confirmed" || action === "merge") return c.json({ error: "Someone already decided this one" }, 404);
+        const saved = await db.rpc("save_link", { p_child: link.child_id, p_host: action === "approve" ? link.host_id : null, p_actor: who.id, p_reason: String(body.reason || "").trim() || "Not there any more" });
+        if (saved.error) throw saved.error;
+        return c.json({ ok: true });
+      }
+      const links = readLinks(body.links);
       let kind = "learnt", placeId = "", payload: Rec = {};
       if (id.startsWith(FOUND)) {
         placeId = id.slice(FOUND.length);
@@ -154,7 +173,7 @@ export function registerPlacesReview(app: Hono, deps: ReviewDeps) {
         placeId = String(asked.place_id || "");
         payload = (asked.payload || {}) as Rec;
       }
-      const { data: before, error: beforeError } = await db.from("place").select("name,pin_state,place_type,status").eq("id", placeId).maybeSingle();
+      const { data: before, error: beforeError } = await db.from("place").select("name,pin_state,place_type,status,brand_id").eq("id", placeId).maybeSingle();
       if (beforeError) throw beforeError;
       if (!before) return c.json({ error: "That place is gone" }, 404);
       if (kind === "learnt" && before.status !== "learnt") return c.json({ error: "Someone already decided this one" }, 404);
@@ -163,7 +182,14 @@ export function registerPlacesReview(app: Hono, deps: ReviewDeps) {
         const slug = String(payload.facility_type || "");
         if (!slug) return c.json({ error: "That facility is missing a type" }, 400);
         if (action === "merge") return c.json({ error: "Only a place can be joined to another place" }, 400);
-        if (action === "approve" && kind === "facility_add") {
+        const { data: own, error: ownError } = await db.from("facility_type").select("own_type").eq("slug", slug).maybeSingle();
+        if (ownError) throw ownError;
+        if (action === "approve" && kind === "facility_add" && own?.own_type) {
+          // An ATM is a place of its own: staff say which bank, and it waits to be checked.
+          if (!Array.isArray(links?.new) || (links.new as Rec[])[0]?.place_type !== own.own_type) return c.json({ error: "Say which one is here" }, 400);
+          const saved = await db.rpc("save_links", { p_id: placeId, p_links: links, p_actor: who.id, p_reason: "Sent in from Roam Plug" });
+          if (saved.error) throw saved.error;
+        } else if (action === "approve" && kind === "facility_add") {
           const { data: has, error } = await db.from("place_facility").select("id").eq("place_id", placeId).eq("facility_type", slug).limit(1);
           if (error) throw error;
           if (!has?.length) {
@@ -184,17 +210,22 @@ export function registerPlacesReview(app: Hono, deps: ReviewDeps) {
         const change: Rec = {};
         if (name && name !== before.name) change.name = name;
         if (type && type !== before.place_type) change.place_type = type;
+        if ("brandId" in body && (body.brandId || null) !== before.brand_id) change.brand_id = body.brandId ? String(body.brandId) : null;
         if (!before.pin_state || before.pin_state === "unchecked") change.pin_state = "confirmed";
         if (Object.keys(change).length) {
           const { error } = await db.from("place").update(change).eq("id", placeId);
           if (error) throw error;
         }
         const undo = async () => {
-          if (Object.keys(change).length) await db.from("place").update({ name: before.name, pin_state: before.pin_state, place_type: before.place_type }).eq("id", placeId);
+          if (Object.keys(change).length) await db.from("place").update({ name: before.name, pin_state: before.pin_state, place_type: before.place_type, brand_id: before.brand_id }).eq("id", placeId);
         };
         let missing: string[];
         try {
           await keepWhatWasSent(sb, placeId, payload, deps.sharePhoto);
+          if (links) {
+            const saved = await db.rpc("save_links", { p_id: placeId, p_links: links, p_actor: who.id, p_reason: "Plug pin approved" });
+            if (saved.error) throw saved.error;
+          }
           missing = await deps.verify(sb, placeId, who.id, kind === "learnt" ? "Found by the apps, approved" : "Plug pin approved");
         } catch (err) {
           await undo();
@@ -215,9 +246,7 @@ export function registerPlacesReview(app: Hono, deps: ReviewDeps) {
         if (!into || into === placeId) return c.json({ error: "Choose the place it is the same as" }, 400);
         // On the pin first: joining hands the kept stand what it doesn't have.
         await keepWhatWasSent(sb, placeId, payload, deps.sharePhoto);
-        const moved = await db.from("place_evidence").update({ place_id: into }).eq("place_id", placeId);
-        if (moved.error) throw moved.error;
-        // A real merge: other names, facilities, price reports and checks move too.
+        // A real merge: what people sent, other names, facilities, price reports and checks move together, or not at all.
         const { error } = await db.rpc("merge_place", { p_keep: into, p_drop: placeId, p_reason: kind === "learnt" ? "Found by the apps, same as a place already here" : "Plug pin matched to a place already on the map", p_actor: who.id });
         if (error) throw error;
       }

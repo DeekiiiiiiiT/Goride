@@ -35,7 +35,7 @@ for (const dark of [false, true]) {
     for (const c of await tree(page).locator('.pm-row-cat[aria-expanded="false"]').all()) void c;
     while (await tree(page).locator('.pm-row-cat[aria-expanded="false"]').count()) await tree(page).locator('.pm-row-cat[aria-expanded="false"]').first().evaluate((e: HTMLElement) => e.click());
     if (!wide(page)) await page.keyboard.press("Escape");
-    await expect(tree(page).locator(".pm-row-type")).toHaveCount(24);
+    await expect(tree(page).locator(".pm-row-type")).toHaveCount(25);
     await expect(tree(page).locator(".pm-row-fac")).toHaveCount(45);
     expect(await tree(page).locator(".pm-tile-none").count()).toBe(0);
     await healthy(page);
@@ -184,7 +184,7 @@ test("8. Brands: search, add and edit", async ({ page }) => {
   await contrast(page);
   const list = page.getByRole("region", { name: "Brands" });
   await list.getByRole("button", { name: "Next page" }).click();
-  await expect(list).toContainText("Page 2 of 2");
+  await expect(list).toContainText("Page 2 of 3");
   await list.getByRole("textbox", { name: "Search brands" }).fill("texaco");
   await expect(list.getByRole("listitem")).toHaveCount(1);
   await list.getByRole("textbox", { name: "Search brands" }).fill("zzz");

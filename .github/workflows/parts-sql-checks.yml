@@ -120,6 +120,10 @@ on:
       - 'supabase/tests/plug_small_places_checks.sql'
       - 'supabase/tests/small_border_checks.sql'
       - 'supabase/tests/place_communities_checks.sql'
+      - 'supabase/tests/places_safe_joining_checks.sql'
+      - 'supabase/tests/places_links_checks.sql'
+      - 'supabase/tests/places_own_kinds_checks.sql'
+      - 'supabase/tests/places_to_visit_checks.sql'
       - 'supabase/tests/plug_buses_checks.sql'
       - 'supabase/tests/plug_buses_go_checks.sql'
       - 'supabase/tests/plug_buses_daily_checks.sql'
@@ -135,6 +139,10 @@ on:
       - 'supabase/migrations/*_plug_small_places*.sql'
       - 'supabase/migrations/*_small_community_borders.sql'
       - 'supabase/migrations/*_place_communities.sql'
+      - 'supabase/migrations/*_places_safe_joining.sql'
+      - 'supabase/migrations/*_places_links.sql'
+      - 'supabase/migrations/*_places_own_kinds.sql'
+      - 'supabase/migrations/*_places_to_visit.sql'
       - 'supabase/migrations/*_plug_buses*.sql'
       - 'supabase/migrations/*_plug_me_and_vehicle*.sql'
       - 'supabase/migrations/20261125135228_fuel_photo_read_queue.sql'
@@ -257,6 +265,10 @@ on:
       - 'supabase/tests/plug_small_places_checks.sql'
       - 'supabase/tests/small_border_checks.sql'
       - 'supabase/tests/place_communities_checks.sql'
+      - 'supabase/tests/places_safe_joining_checks.sql'
+      - 'supabase/tests/places_links_checks.sql'
+      - 'supabase/tests/places_own_kinds_checks.sql'
+      - 'supabase/tests/places_to_visit_checks.sql'
       - 'supabase/tests/plug_buses_checks.sql'
       - 'supabase/tests/plug_buses_go_checks.sql'
       - 'supabase/tests/plug_buses_daily_checks.sql'
@@ -272,6 +284,10 @@ on:
       - 'supabase/migrations/*_plug_small_places*.sql'
       - 'supabase/migrations/*_small_community_borders.sql'
       - 'supabase/migrations/*_place_communities.sql'
+      - 'supabase/migrations/*_places_safe_joining.sql'
+      - 'supabase/migrations/*_places_links.sql'
+      - 'supabase/migrations/*_places_own_kinds.sql'
+      - 'supabase/migrations/*_places_to_visit.sql'
       - 'supabase/migrations/*_plug_buses*.sql'
       - 'supabase/migrations/*_plug_me_and_vehicle*.sql'
       - 'supabase/migrations/20261125135228_fuel_photo_read_queue.sql'
@@ -490,6 +506,14 @@ jobs:
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/small_border_checks.sql
           docker cp supabase/tests/place_communities_checks.sql "$db_container":/tmp/place_communities_checks.sql
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/place_communities_checks.sql
+          docker cp supabase/tests/places_safe_joining_checks.sql "$db_container":/tmp/places_safe_joining_checks.sql
+          docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/places_safe_joining_checks.sql
+          docker cp supabase/tests/places_links_checks.sql "$db_container":/tmp/places_links_checks.sql
+          docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/places_links_checks.sql
+          docker cp supabase/tests/places_own_kinds_checks.sql "$db_container":/tmp/places_own_kinds_checks.sql
+          docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/places_own_kinds_checks.sql
+          docker cp supabase/tests/places_to_visit_checks.sql "$db_container":/tmp/places_to_visit_checks.sql
+          docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/places_to_visit_checks.sql
           docker cp supabase/tests/plug_buses_checks.sql "$db_container":/tmp/plug_buses_checks.sql
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/plug_buses_checks.sql
           docker cp supabase/tests/plug_buses_go_checks.sql "$db_container":/tmp/plug_buses_go_checks.sql

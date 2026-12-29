@@ -122,6 +122,8 @@ test("7. Tapping the map picks the area under the finger", async ({ page }) => {
   await openMap(page);
   const shapes = map(page).locator("path.pm-area");
   await expect(shapes).toHaveCount(14);
+  // The door Dominion opens with covers the map for a moment.
+  await expect(page.locator(".dv-stage.is-opening")).toHaveCount(0);
   const box = (await map(page).locator(".pm-mapbox").boundingBox())!;
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await expect(page.locator(".pm-areapanel .pm-path")).toHaveText("Parish in Jamaica");

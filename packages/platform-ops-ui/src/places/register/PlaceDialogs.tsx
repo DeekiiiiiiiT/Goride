@@ -12,10 +12,12 @@ import { bulkPlaces, loadPlace, loadRegister, loadSpot, markDifferent, mergePlac
 import { distanceLabel, metresApart, notReady, showName, type RegisterRow } from "./registerFormat";
 
 /** Verify said no: what is missing, each with the button that fixes it. */
-export function NotReady({ desk, taxonomy, detail, missing, onClose, onChanged, onEdit, onJoin, onVerified, onVerify }: {
+export function NotReady({ desk, taxonomy, detail, missing, onClose, onChanged, onEdit, onJoin, onVerified, onVerify, onBrand }: {
   desk: Desk; taxonomy: Taxonomy | null; detail: PlaceDetail; missing: string[]; onClose: () => void; onChanged: () => void; onEdit: () => void; onJoin: () => void; onVerified: () => void;
   /** Review passes its own: approving there also closes the suggestion. */
   onVerify?: () => Promise<string[]>;
+  /** For a form behind this one that shows the brand too. */
+  onBrand?: (id: string) => void;
 }) {
   const place = detail.place;
   const [left, setLeft] = useState(missing);
@@ -25,6 +27,7 @@ export function NotReady({ desk, taxonomy, detail, missing, onClose, onChanged, 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const rows = notReady(left);
+  const word = taxonomy?.placeTypes.find((row) => row.slug === place.place_type)?.brand_label || "Brand";
   async function run(work: () => Promise<void>) {
     setBusy(true);
     setError("");
@@ -35,6 +38,7 @@ export function NotReady({ desk, taxonomy, detail, missing, onClose, onChanged, 
     await savePlace(desk.apiBase, desk.getToken, place.id, body);
     setLeft((now) => now.filter((item) => !done.includes(item)));
     setFixing(null);
+    if (body.brandId) onBrand?.(String(body.brandId));
     onChanged();
   });
   const verify = () => run(async () => {
@@ -44,10 +48,10 @@ export function NotReady({ desk, taxonomy, detail, missing, onClose, onChanged, 
   const wrong = error ? <p className="pm-error" role="alert">{error}</p> : null;
   if (fixing === "brand") {
     return (
-      <Popup title="Pick a brand" icon={WORK_ICON.brand} colour="#fff2cc" width={520} busy={busy} onClose={() => setFixing(null)} footer={<>
+      <Popup title={`Pick a ${word.toLowerCase()}`} icon={WORK_ICON.brand} colour="#fff2cc" width={520} busy={busy} onClose={() => setFixing(null)} footer={<>
         <button type="button" className="pm-btn" disabled={busy} onClick={() => setFixing(null)}>Back</button>
-        <button type="button" className="pm-btn pm-btn-main" disabled={busy || !brandId} onClick={() => void fix({ brandId, reason: "Brand picked" }, ["Brand"])}>Save brand</button>
-      </>}><PickList label="Find a brand" rows={brandRows(taxonomy)} value={brandId} onChange={setBrandId} />{wrong}</Popup>
+        <button type="button" className="pm-btn pm-btn-main" disabled={busy || !brandId} onClick={() => void fix({ brandId, reason: `${word} picked` }, ["Brand", word])}>Save</button>
+      </>}><PickList label={`Find a ${word.toLowerCase()}`} rows={brandRows(taxonomy, place.place_type)} value={brandId} onChange={setBrandId} />{wrong}</Popup>
     );
   }
   if (fixing === "pin") {
@@ -55,7 +59,7 @@ export function NotReady({ desk, taxonomy, detail, missing, onClose, onChanged, 
     return (
       <Popup title="Is the pin right?" icon={WORK_ICON.pinChecked} colour="#f8cecc" width={640} full busy={busy} onClose={() => setFixing(null)} footer={<>
         <button type="button" className="pm-btn" disabled={busy} onClick={() => setFixing(null)}>Back</button>
-        <button type="button" className="pm-btn pm-btn-main" disabled={busy || !at} onClick={() => void fix({ ...(moved ? { lat: at.lat, lng: at.lng } : {}), pinState: "confirmed", reason: "Confirm pin" }, ["Pin checked", "Pin", "Pin inside Jamaica"])}>Pin is here</button>
+        <button type="button" className="pm-btn pm-btn-main" disabled={busy || !at} onClick={() => void fix({ ...(moved ? { lat: at.lat, lng: at.lng } : {}), pinState: "confirmed", reason: "Confirm pin" }, ["Pin checked", "Pin", "Pin inside the country"])}>Pin is here</button>
       </>}><PinPicker desk={desk} at={at} type={place.place_type} except={place.id} icon={iconFor("place_type", place.place_type)} radius={place.geofence_m || 50} height={340} onMove={setAt} />{wrong}</Popup>
     );
   }

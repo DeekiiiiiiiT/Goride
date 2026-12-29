@@ -3,6 +3,7 @@ import { Check, LayoutGrid, Search } from "lucide-react";
 import type { Taxonomy } from "../placesApi";
 import { PlaceIcon } from "../look/PlaceIcon";
 import { iconFor, typeTint } from "../look/placeIcons";
+import { brandsFor, kindOf } from "./linkPicks";
 import { statusLabel } from "./registerFormat";
 
 const COMMON = ["gas_station", "toll_plaza", "fast_food", "supermarket", "pharmacy", "hospital", "beach"];
@@ -32,13 +33,17 @@ export function TypePicker({ taxonomy, value, onChange }: { taxonomy: Taxonomy |
   );
 }
 
-export function BrandSelect({ taxonomy, value, onChange }: { taxonomy: Taxonomy | null; value: string; onChange: (id: string) => void }) {
+/** The kind says what it is called ("Bank" for an ATM) and whether it can be left out. */
+export function BrandSelect({ taxonomy, type = "", value, onChange }: { taxonomy: Taxonomy | null; type?: string; value: string; onChange: (id: string) => void }) {
+  const kind = kindOf(taxonomy, type), rows = brandsFor(taxonomy, type, value), word = kind?.brand_label || "Brand";
+  if (!rows.length && !kind?.needs_brand) return null;
   return (
-    <label className="pm-field"><span>Brand</span>
+    <label className="pm-field"><span>{word}{kind?.needs_brand ? " *" : ""}</span>
       <select value={value} onChange={(event) => onChange(event.target.value)}>
-        <option value="">None</option>
-        {(taxonomy?.brands || []).map((brand) => <option key={brand.id} value={brand.id}>{brand.name}</option>)}
+        <option value="">{kind?.needs_brand ? "Choose" : "None"}</option>
+        {rows.map((brand) => <option key={brand.id} value={brand.id}>{brand.name}</option>)}
       </select>
+      {rows.length ? null : <small>Add one in Categories first</small>}
     </label>
   );
 }
@@ -62,8 +67,9 @@ export function PickList({ label, rows, value, onChange }: { label: string; rows
   );
 }
 
-export const brandRows = (taxonomy: Taxonomy | null) => (taxonomy?.brands || []).map((brand) => ({ id: brand.id, name: brand.name, picture: <span className="pm-logo pm-logo-none" aria-hidden="true">{brand.name.slice(0, 1).toUpperCase()}</span> }));
-export const facilityRows = (taxonomy: Taxonomy | null) => (taxonomy?.facilityTypes || []).map((row) => ({ id: row.slug, name: row.label, picture: <PlaceIcon name={iconFor("facility_type", row.slug)} size="small" /> }));
+export const brandRows = (taxonomy: Taxonomy | null, type = "") => brandsFor(taxonomy, type).map((brand) => ({ id: brand.id, name: brand.name, picture: brand.logo_url ? <img alt="" src={brand.logo_url} className="pm-logo" /> : <span className="pm-logo pm-logo-none" aria-hidden="true">{brand.name.slice(0, 1).toUpperCase()}</span> }));
+/** Not the ones that are places of their own: those are added, never ticked. */
+export const facilityRows = (taxonomy: Taxonomy | null) => (taxonomy?.facilityTypes || []).filter((row) => !row.own_type).map((row) => ({ id: row.slug, name: row.label, picture: <PlaceIcon name={iconFor("facility_type", row.slug)} size="small" /> }));
 
 /** Toggle chips with pictures. The type's usual facilities and the ones already on come first. */
 export function FacilityChips({ taxonomy, type, value, onChange }: { taxonomy: Taxonomy | null; type: string; value: string[]; onChange: (next: string[]) => void }) {
@@ -73,7 +79,7 @@ export function FacilityChips({ taxonomy, type, value, onChange }: { taxonomy: T
   const [first] = useState(value);
   const usual = taxonomy?.placeTypes.find((row) => row.slug === type)?.default_facilities || [];
   const rank = (slug: string) => (first.includes(slug) ? 0 : usual.includes(slug) ? 1 : 2);
-  const rows = [...(taxonomy?.facilityTypes || [])].sort((a, b) => rank(a.slug) - rank(b.slug));
+  const rows = (taxonomy?.facilityTypes || []).filter((row) => !row.own_type).sort((a, b) => rank(a.slug) - rank(b.slug));
   const found = rows.filter((row) => row.label.toLowerCase().includes(typed.trim().toLowerCase()));
   const shown = all || typed ? found : found.filter((row, index) => index < 8 || value.includes(row.slug));
   return (

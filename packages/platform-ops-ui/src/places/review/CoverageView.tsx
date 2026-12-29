@@ -6,24 +6,24 @@ import { placesSend } from "../placesApi";
 import { PlaceIcon } from "../look/PlaceIcon";
 import { AREA_ICON, WORK_ICON, iconFor, typeTint } from "../look/placeIcons";
 import type { Desk } from "../register/PinPicker";
-import { PARISHES } from "../register/FiltersPanel";
+import { areaNames, areaWords } from "../register/registerFormat";
 import type { Go } from "../register/PlaceSheet";
 
 type Parish = { parish: string; verified: number; waiting: number; types: { type: string; label: string; verified: number; waiting: number }[] };
-/** Draws Jamaica. `shade` is 0 to 1 for each parish name. */
+/** Draws the country. `shade` is 0 to 1 for each parish name. */
 export type ParishMapSlot = (props: { shade: Record<string, number>; picked: string; onPick: (parish: string) => void }) => ReactNode;
 
 export function CoverageView({ desk, parish, onPick, onBack, onNavigate, renderMap }: { desk: Desk; parish: string; onPick: (parish: string) => void; onBack: () => void; onNavigate?: Go; renderMap?: ParishMapSlot }) {
   const query = useQuery({ queryKey: ["places-coverage"], networkMode: "always", queryFn: () => placesSend<{ parishes: Parish[] }>(desk.apiBase, desk.getToken, "/admin/register/coverage", { cache: "no-store" }) });
   const [spun, setSpun] = useState(false);
-  const rows = query.data ? [...query.data.parishes, ...PARISHES.filter((name) => !query.data.parishes.some((row) => row.parish === name)).map((name) => ({ parish: name, verified: 0, waiting: 0, types: [] }))] : [];
+  const rows = query.data ? [...query.data.parishes, ...areaNames().filter((name) => !query.data.parishes.some((row) => row.parish === name)).map((name) => ({ parish: name, verified: 0, waiting: 0, types: [] }))] : [];
   const sum = (key: "verified" | "waiting") => rows.reduce((total, row) => total + row[key], 0);
   const most = Math.max(1, ...rows.map((row) => row.verified));
   const longest = Math.max(1, ...rows.map((row) => row.verified + row.waiting));
   const pick = (name: string) => onPick(parish === name ? "" : name);
   const cards: [string, string, string | undefined, string][] = [
     [sum("verified").toLocaleString("en-US"), "Verified", "#d5e8d4", WORK_ICON.verified], [sum("waiting").toLocaleString("en-US"), "Waiting", "#fff2cc", WORK_ICON.waiting],
-    [`${rows.filter((row) => row.verified > 0).length} of ${rows.length}`, "Parishes covered", undefined, AREA_ICON[1]],
+    [`${rows.filter((row) => row.verified > 0).length} of ${rows.length}`, `${areaWords()} covered`, undefined, AREA_ICON[1]],
   ];
   return (
     <div className="pm pm-coverage">
@@ -35,11 +35,11 @@ export function CoverageView({ desk, parish, onPick, onBack, onNavigate, renderM
         <div className="pm-counts pm-counts3" role="group" aria-label="Totals">{cards.map(([n, label, colour, icon]) => <div key={label} className="pm-panel pm-countcard"><PlaceIcon name={icon} colour={colour} /><span><strong>{n}</strong>{label}</span></div>)}</div>
         {query.isError ? <p className="pm-error" role="alert">Couldn't refresh. These are the last numbers.</p> : null}
         <div className="pm-covercols">
-          <section className="pm-panel pm-covermap" aria-label="Verified places by parish">
+          <section className="pm-panel pm-covermap" aria-label="Verified places on the map">
             {renderMap?.({ shade: Object.fromEntries(rows.map((row) => [row.parish, row.verified / most])), picked: parish, onPick: pick })}
             <p className="pm-scale"><span>Verified places</span><b>0</b><i aria-hidden="true" /><b>{Math.max(0, ...rows.map((row) => row.verified))}</b></p>
           </section>
-          <section className="pm-panel pm-coverlist" aria-label="Parishes">
+          <section className="pm-panel pm-coverlist" aria-label={areaWords()}>
             <p className="pm-key"><span data-key="verified">Verified</span><span data-key="waiting">Waiting</span></p>
             <ul>{rows.map((row) => { const on = parish === row.parish; return (
               <li key={row.parish}>

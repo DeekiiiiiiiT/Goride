@@ -41,7 +41,7 @@ function usePhone() {
   return phone;
 }
 
-const VERIFY_ITEMS = ["Name", "Brand", "Pin inside Jamaica", "Pin checked", "No duplicate nearby"] as const;
+const VERIFY_ITEMS = ["Name", "Brand", "Pin inside the country", "Pin checked", "No duplicate nearby"] as const;
 
 function detailTitle(d: StationCheckDetail): string {
   return checkTitle({ why: d.check.why, place_name: d.place?.name ?? null, nearest_name: d.nearby[0]?.name ?? null, lat: d.check.lat, lng: d.check.lng });
@@ -684,7 +684,7 @@ function ActionSheet({
                   <ul className="grid gap-2 md:grid-cols-2 text-sm">
                     <Ready ok={Boolean(name.trim())} label="Name" />
                     <Ready ok={Boolean(brandId)} label="Brand" />
-                    <Ready ok={spotOk} label="Pin inside Jamaica" />
+                    <Ready ok={spotOk} label="Pin inside the country" />
                     <Ready ok={spot != null} label={pin ? "Pin checked: moved by you" : "Pin checked: the fill spot"} />
                     <Ready ok={nearKnown && spot != null && close50.length === 0} label={close50.length ? `Duplicate? ${close50[0].name} is ${distanceLabel(close50[0].distanceM)} away` : "No duplicate nearby"} />
                   </ul>
@@ -831,7 +831,7 @@ function verifyValue(item: (typeof VERIFY_ITEMS)[number], bad: boolean, d: Stati
   const p = d.place;
   if (item === "Name") return p?.name ?? "";
   if (item === "Brand") return p?.brand_name ?? "";
-  if (item === "Pin inside Jamaica") return [p?.address, p?.parish_name].filter(Boolean).join(", ") || "Yes";
+  if (item === "Pin inside the country") return [p?.address, p?.parish_name].filter(Boolean).join(", ") || "Yes";
   if (item === "Pin checked") return "Checked";
   return "None within 50 m";
 }

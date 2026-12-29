@@ -5,11 +5,12 @@ import type { Taxonomy } from "../placesApi";
 import { PlaceIcon } from "../look/PlaceIcon";
 import { Popup } from "../look/Popup";
 import { WORK_ICON, iconFor, typeTint } from "../look/placeIcons";
+import { LinksCard } from "./LinkParts";
 import { PinMap } from "./PinMap";
 import type { Desk } from "./PinPicker";
 import { StatusChip } from "./placeParts";
 import { loadPlace, savePlace, verifyPlace, type PlaceDetail } from "./registerApi";
-import { SOURCE_LABEL, areaLine, changeTitle, formatUpdated, formatWhen, gradeLabel, issueChips, showName, stripLeadingPlusCode } from "./registerFormat";
+import { SOURCE_LABEL, areaLine, changeTitle, countryName, formatUpdated, formatWhen, gradeLabel, issueChips, moneySign, showName, stripLeadingPlusCode } from "./registerFormat";
 import { EditPlace, usePhone } from "./PlaceForms";
 import { JoinPlaces, NotReady } from "./PlaceDialogs";
 
@@ -46,7 +47,9 @@ export function PlaceSheet({ desk, id, taxonomy, canWrite: mayWrite, startMissin
   const area = listed ? areaLine(listed) : place.parish || "No area yet";
   const picture = iconFor("place_type", place.place_type);
   const tint = typeTint(place.place_type);
-  const facilities = place.place_facility || [];
+  // The ones that are places of their own are asked about under Where it is.
+  const own = new Set((taxonomy?.facilityTypes || []).filter((row) => row.own_type).map((row) => row.slug));
+  const facilities = (place.place_facility || []).filter((row) => !own.has(row.facility_type));
   const fuel = place.place_type === "gas_station";
   const checked = place.pin_state === "confirmed" || place.pin_state === "offset";
   const todo = listed ? issueChips(listed) : [];
@@ -108,12 +111,12 @@ export function PlaceSheet({ desk, id, taxonomy, canWrite: mayWrite, startMissin
         {error ? <p className="pm-error" role="alert">{error}</p> : null}
         {keptByStore ? <p className="pm-kept"><Store size={18} aria-hidden="true" />Kept in Roam Plug Partners. Change it there.</p> : null}
         <div className="pm-tabpage" key={tab} role="tabpanel" aria-label={tab}>
-          {tab === "details" ? <Details detail={detail} area={area} circle={circle} picture={picture} checked={checked} height={phone ? 180 : 220} /> : null}
+          {tab === "details" ? <Details detail={detail} area={area} circle={circle} picture={picture} checked={checked} height={phone ? 180 : 220} type={type} links={<LinksCard desk={desk} taxonomy={taxonomy} detail={detail} canWrite={canWrite} onOpen={onOpen} onChanged={onChanged} />} /> : null}
           {tab === "facilities" ? (facilities.length ? (
             <ul className="pm-cards">{facilities.map((row) => <li key={row.id}><PlaceIcon name={iconFor("facility_type", row.facility_type)} /><span>{row.label || taxonomy?.facilityTypes.find((f) => f.slug === row.facility_type)?.label || row.facility_type}</span></li>)}</ul>
           ) : <div className="pm-empty"><PlaceIcon name={WORK_ICON.facilityChange} size="hero" /><h3>No facilities yet</h3>{canWrite ? <button type="button" className="pm-btn" onClick={() => setStep("edit")}>Add facilities</button> : null}</div>) : null}
           {tab === "prices" ? (detail.prices.length ? (
-            <ul className="pm-cards">{detail.prices.map((row) => <li key={row.grade} className="pm-price"><span>{gradeLabel(row.grade)}</span><strong>J${Number(row.price_per_litre).toFixed(2)}</strong><small>per litre{row.observed_at ? ` · ${formatUpdated(row.observed_at)}` : ""}</small></li>)}</ul>
+            <ul className="pm-cards">{detail.prices.map((row) => <li key={row.grade} className="pm-price"><span>{gradeLabel(row.grade)}</span><strong>{moneySign(place.country)}{Number(row.price_per_litre).toFixed(2)}</strong><small>per litre{row.observed_at ? ` · ${formatUpdated(row.observed_at)}` : ""}</small></li>)}</ul>
           ) : <div className="pm-empty"><PlaceIcon name={picture} colour={tint} size="hero" /><h3>No prices yet</h3></div>) : null}
           {tab === "history" ? <Timeline detail={detail} /> : null}
         </div>
@@ -125,21 +128,23 @@ export function PlaceSheet({ desk, id, taxonomy, canWrite: mayWrite, startMissin
   );
 }
 
-function Details({ detail, area, circle, picture, checked, height }: { detail: PlaceDetail; area: string; circle: number; picture: string | null; checked: boolean; height: number }) {
+function Details({ detail, area, circle, picture, checked, height, type, links }: { detail: PlaceDetail; area: string; circle: number; picture: string | null; checked: boolean; height: number; type?: Taxonomy["placeTypes"][number]; links: React.ReactNode }) {
   const place = detail.place;
-  const brand = Array.isArray(place.brand) ? place.brand[0] : place.brand;
+  const brand = Array.isArray(place.brand) ? place.brand[0] : place.brand, source = Array.isArray(place.source) ? place.source[0] : place.source;
+  const extra = Object.entries(type?.attribute_schema?.properties || {}).map(([key, field]) => { const now = place.attributes?.[key]; const said = Array.isArray(now) ? now.join(", ") : now === true ? "Yes" : now == null || now === false ? "" : String(now); return [Info, field.title || key, said && `${field.title || key}: ${said}`] as [LucideIcon, string, React.ReactNode]; });
   const web = place.website ? (/^https?:\/\//i.test(place.website) ? place.website : `https://${place.website}`) : "";
   const from = place.origin_app === "plug_partners" ? "Roam Plug Partners" : SOURCE_LABEL[String(detail.listed?.source || "manual")] || "Roam staff";
   const facts: [LucideIcon, string, React.ReactNode][] = [
     [MapPin, "Address", stripLeadingPlusCode(place.address || "") || null], [Phone, "Phone", place.phone], [Globe, "Website", web ? <a href={web} target="_blank" rel="noopener noreferrer">{place.website}</a> : null],
-    [Store, "Brand", brand?.name], [MapIcon, "Area", `Jamaica › ${area.split(", ").reverse().join(" › ")}`], [CircleDot, "Circle around the pin", `Circle around the pin: ${circle} m`],
-    [MapPin, "Plus code", place.plus_code], [UserPlus, "Added from", `Added from: ${from}`],
-    [Clock, "Dates", [place.verified_at ? `Verified ${formatUpdated(place.verified_at)}` : "", place.updated_at ? `Updated ${formatUpdated(place.updated_at)}` : ""].filter(Boolean).join(" · ")],
+    [Store, type?.brand_label || "Brand", brand?.name], [MapIcon, "Area", [countryName(place.country), ...area.split(", ").reverse()].filter(Boolean).join(" › ")], [CircleDot, "Circle around the pin", `Circle around the pin: ${circle} m`],
+    [MapPin, "Plus code", place.plus_code], [UserPlus, "Added from", `Added from: ${from}${source?.name ? ` · ${source.name}` : ""}`], ...extra,
+    [Clock, "Dates", [place.checked_at ? `Pin checked ${formatUpdated(place.checked_at)}` : "", place.verified_at ? `Verified ${formatUpdated(place.verified_at)}` : "", place.updated_at ? `Updated ${formatUpdated(place.updated_at)}` : ""].filter(Boolean).join(" · ")],
   ];
   const names = [...new Set((place.place_alias || []).map((row) => row.raw_value).filter((name): name is string => Boolean(name)))];
   return (
     <>
       {place.lat != null && place.lng != null ? <PinMap pins={[{ lat: place.lat, lng: place.lng, icon: picture }]} radius={circle} height={height} label={checked ? "Pin checked" : "Pin not checked"} /> : <div className="pm-warn"><span>No pin yet</span></div>}
+      {links}
       <dl className="pm-list">{facts.filter(([, , value]) => value).map(([Icon, label, value]) => <div key={label}><dt><Icon size={18} aria-hidden="true" /><span className="sr-only">{label}</span></dt><dd>{value}</dd></div>)}</dl>
       {names.length ? <section><h3>Also known as</h3><div className="pm-chipset">{names.map((name) => <span key={name} className="pm-chip pm-chip-wrap">{name}</span>)}</div></section> : null}
     </>

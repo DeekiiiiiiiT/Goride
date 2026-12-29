@@ -2,6 +2,7 @@
  *  Plan: docs/plans/roam-plug-revamp.md §11. Every row is the person's own and goes with their account. */
 import type { Context, Hono } from "npm:hono@4.3.11";
 import type { SupabaseClient, User } from "npm:@supabase/supabase-js@2";
+import { livePlaceId } from "./live_place.ts";
 
 export type ThingsDeps = {
   admin: () => SupabaseClient;
@@ -145,7 +146,8 @@ export function registerPlugThings(app: Hono, deps: ThingsDeps) {
     return c.json({ ok: true });
   }));
   app.delete("/saved/:kind/:id", run("Couldn't remove it", async (c, sb, user) => {
-    const { error } = await sb.schema("explorer").from("saved_item").delete().match({ user_id: user.id, kind: c.req.param("kind"), item_id: c.req.param("id") });
+    const kind = c.req.param("kind"), id = c.req.param("id");
+    const { error } = await sb.schema("explorer").from("saved_item").delete().match({ user_id: user.id, kind, item_id: kind === "place" ? await livePlaceId(sb, id) : id });
     if (error) throw error;
     return c.json({ ok: true });
   }));
@@ -158,7 +160,7 @@ export function registerPlugThings(app: Hono, deps: ThingsDeps) {
     const { data: had, error: hadError } = await db.from("place_report").select("user_id").eq("id", report.id).maybeSingle();
     if (hadError) throw hadError;
     if (had) return had.user_id === user.id ? c.json({ ok: true }) : c.json({ error: "Try again" }, 422);
-    const id = c.req.param("id");
+    const id = await livePlaceId(sb, c.req.param("id"));
     const { data: place, error: placeError } = await sb.schema("places").from("public_place").select("id").eq("id", id).maybeSingle();
     if (placeError) throw placeError;
     if (!place) return c.json({ error: "We couldn't find that" }, 404);

@@ -249,36 +249,38 @@ export function evidenceTitle(note: unknown): string {
 
 async function missingChecklist(sb: SupabaseClient, row: Record<string, unknown>): Promise<string[]> {
   const missing = staticMissing(row);
-  const nearby = await duplicateHits(sb, Number(row.lat), Number(row.lng), String(row.place_type || ""), String(row.id || ""));
+  const nearby = await duplicateHits(sb, Number(row.lat), Number(row.lng), String(row.place_type || ""), row.brand_id ? String(row.brand_id) : null, String(row.id || ""));
   if (nearby.length) missing.push("Open duplicate");
+  if (!row.brand_id) {
+    const { data: kind, error } = await places(sb).from("place_type").select("needs_brand,brand_label").eq("slug", String(row.place_type || "")).maybeSingle();
+    if (error) throw error;
+    if (kind?.needs_brand) missing.push(kind.brand_label || "Brand");
+  }
   return missing;
 }
 
-async function duplicateHits(sb: SupabaseClient, lat: number, lng: number, placeType: string, exceptId: string) {
+/** The same place, already here: same kind, inside its circle, and the same brand. Another brand is another place; with no brand it may be the same. */
+async function duplicateHits(sb: SupabaseClient, lat: number, lng: number, placeType: string, brandId: string | null, exceptId: string) {
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || !placeType) return [];
-  const { data, error } = await places(sb).rpc("nearby", {
-    p_lat: lat,
-    p_lng: lng,
-    p_radius_m: 2000,
-    p_statuses: ["verified", "pending", "learnt"],
-  });
+  const { data, error } = await places(sb).rpc("same_place", { p_lat: lat, p_lng: lng, p_type: placeType, p_brand: brandId || null, p_except: exceptId || null });
   if (error) throw error;
-  const hits = ((data || []) as Array<Record<string, unknown>>).filter((hit) => {
-    if (String(hit.id) === exceptId) return false;
-    if (String(hit.place_type) !== placeType) return false;
-    const fence = Number(hit.effective_geofence_m) || 50;
-    return Number(hit.distance_m) <= fence;
-  });
-  if (!hits.length || !exceptId) return hits;
-  // Staff already said these two are different places.
-  const [a, b] = await Promise.all([
-    places(sb).from("place_not_duplicate").select("place_b").eq("place_a", exceptId),
-    places(sb).from("place_not_duplicate").select("place_a").eq("place_b", exceptId),
-  ]);
-  if (a.error) throw a.error;
-  if (b.error) throw b.error;
-  const different = new Set([...(a.data || []).map((row) => row.place_b), ...(b.data || []).map((row) => row.place_a)]);
-  return hits.filter((hit) => !different.has(String(hit.id)));
+  return (data || []) as Array<Record<string, unknown>>;
+}
+
+/** What a form says about where a place is and what is at it (places.save_links). Null when it says nothing. */
+export function readLinks(raw: unknown): Record<string, unknown> | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const body = raw as Record<string, unknown>;
+  const links: Record<string, unknown> = {};
+  if ("at" in body) links.at = body.at ? String(body.at) : null;
+  for (const key of ["not_at", "here", "not_here", "another", "no"]) {
+    if (Array.isArray(body[key]) && (body[key] as unknown[]).length) links[key] = (body[key] as unknown[]).slice(0, 50).map(String);
+  }
+  if (Array.isArray(body.new) && body.new.length) {
+    links.new = (body.new as Array<Record<string, unknown>>).slice(0, 20).map((row) => ({ id: String(row.id || ""), place_type: String(row.place_type || ""), brand_id: row.brand_id ? String(row.brand_id) : null, name: row.name ? String(row.name).slice(0, 200) : null }));
+  }
+  if (body.lead) links.lead = String(body.lead);
+  return Object.keys(links).length ? links : null;
 }
 
 type ReadGuard = (c: any) => Promise<Owner | Response>;
@@ -309,7 +311,10 @@ export function registerPlaceAdmin(
       const lng = Number(c.req.query("lng"));
       const placeType = String(c.req.query("type") || "");
       const exceptId = String(c.req.query("except") || "");
-      const hits = await duplicateHits(deps.admin(), lat, lng, placeType, exceptId);
+      // The place being checked has a brand, and another brand next to it is another place.
+      const { data: own, error: ownError } = exceptId ? await places(deps.admin()).from("place").select("brand_id").eq("id", exceptId).maybeSingle() : { data: null, error: null };
+      if (ownError) throw ownError;
+      const hits = await duplicateHits(deps.admin(), lat, lng, placeType, own?.brand_id || null, exceptId);
       return c.json({ duplicates: hits });
     } catch (err) {
       return httpError(c, err, "Could not check duplicates");
@@ -325,18 +330,23 @@ export function registerPlaceAdmin(
       const lng = Number(c.req.query("lng"));
       const exceptId = String(c.req.query("except") || "");
       const sb = deps.admin();
-      if (!(await countryAt(sb, c.req.query("lat"), c.req.query("lng")))) return c.json({ parish: null, duplicates: [], nearby: [] });
-      const [parish, near, duplicates] = await Promise.all([
+      if (!(await countryAt(sb, c.req.query("lat"), c.req.query("lng")))) return c.json({ parish: null, duplicates: [], nearby: [], hosts: [], guests: [] });
+      const type = String(c.req.query("type") || ""), circle = Number(c.req.query("circle")) || null;
+      const [parish, near, duplicates, hosts, guests] = await Promise.all([
         places(sb).rpc("parish_name_at", { p_lat: lat, p_lng: lng }),
         places(sb).rpc("nearby", { p_lat: lat, p_lng: lng, p_radius_m: 1000, p_statuses: ["verified", "pending", "learnt"] }),
-        duplicateHits(sb, lat, lng, String(c.req.query("type") || ""), exceptId),
+        duplicateHits(sb, lat, lng, type, c.req.query("brand") || null, exceptId),
+        places(sb).rpc("hosts_at", { p_lat: lat, p_lng: lng, p_type: type, p_except: exceptId || null }),
+        places(sb).rpc("guests_at", { p_lat: lat, p_lng: lng, p_type: type, p_circle: circle, p_except: exceptId || null }),
       ]);
+      if (hosts.error) throw hosts.error;
+      if (guests.error) throw guests.error;
       if (near.error) throw near.error;
       const nearby = ((near.data || []) as Array<Record<string, unknown>>)
         .filter((hit) => String(hit.id) !== exceptId)
         .sort((a, b) => Number(a.distance_m) - Number(b.distance_m))
         .slice(0, 12);
-      return c.json({ parish: parish.error ? null : parish.data, duplicates, nearby });
+      return c.json({ parish: parish.error ? null : parish.data, duplicates, nearby, hosts: hosts.data || [], guests: guests.data || [] });
     } catch (err) {
       return httpError(c, err, "Could not check this spot");
     }
@@ -412,20 +422,24 @@ export function registerPlaceAdmin(
       const id = c.req.param("id");
       const { data, error } = await places(sb).from("place").select(`
         id, name, place_type, brand_id, operator, lat, lng, plus_code, pcode, address, parish, phone, website,
-        attributes, status, pin_state, geofence_m, origin_app, verified_at, updated_at,
-        brand:brand_id ( name, slug ),
+        attributes, status, pin_state, geofence_m, origin_app, verified_at, updated_at, country, checked_at, source:source_id ( name ),
+        brand:brand_id ( name, slug, logo_url ),
         place_facility ( id, facility_type, label, attributes ),
         place_alias ( id, kind, raw_value, normalized_value, lat, lng )
       `).eq("id", id).maybeSingle();
       if (error) throw error;
       if (!data) return c.json({ error: "Place not found" }, 404);
-      const [evidenceResult, historyResult, pricesResult, publicResult, listedResult] = await Promise.all([
+      const [evidenceResult, historyResult, pricesResult, publicResult, listedResult, linksResult, askedResult] = await Promise.all([
         places(sb).from("place_evidence").select(PLACE_EVIDENCE_COLUMNS).eq("place_id", id).order("created_at", { ascending: false }).limit(20),
         sb.rpc("fleet_place_changes", { p_record: id, p_limit: 20 }),
         places(sb).from("price_current").select(PLACE_PRICE_COLUMNS).eq("place_id", id),
         places(sb).from("public_place").select("id").eq("id", id).maybeSingle(),
         places(sb).from("place_list_row").select("id,name,place_type,type_label,match_profile,town_name,parish_name,status,pin_state,geofence_display,source,pin_unchecked,no_brand,no_phone,parish_text_mismatch,outside_jamaica").eq("id", id).maybeSingle(),
+        places(sb).rpc("place_links", { p_id: id }),
+        places(sb).rpc("asked_here", { p_id: id }),
       ]);
+      if (linksResult.error) throw linksResult.error;
+      if (askedResult.error) throw askedResult.error;
       if (evidenceResult.error) throw evidenceResult.error;
       if (pricesResult.error) throw pricesResult.error;
       if (publicResult.error) throw publicResult.error;
@@ -438,9 +452,26 @@ export function registerPlaceAdmin(
         wholesaleE10: wholesale.error ? null : wholesale.data,
         public: Boolean(publicResult.data),
         listed: listedResult.error ? null : listedResult.data,
+        links: linksResult.data,
+        asked: askedResult.data || [],
       });
     } catch (err) {
       return httpError(c, err, "Could not load place");
+    }
+  });
+
+  /** Where a place is, what is at it, and what somebody said is there. For Review, before the place is opened. */
+  app.get("/admin/register/:id/links", async (c) => {
+    try {
+      const denied = await allowRead(c);
+      if (denied) return denied;
+      const db = places(deps.admin());
+      const [links, asked] = await Promise.all([db.rpc("place_links", { p_id: c.req.param("id") }), db.rpc("asked_here", { p_id: c.req.param("id") })]);
+      if (links.error) throw links.error;
+      if (asked.error) throw asked.error;
+      return c.json({ links: links.data, asked: asked.data || [] });
+    } catch (err) {
+      return httpError(c, err, "Could not load what is here");
     }
   });
 
@@ -528,6 +559,9 @@ export function registerPlaceAdmin(
           await refreshPlace(sb, id);
         }
       } else if (action === "add-facility" && body.facility) {
+        const { data: kind, error: kindError } = await places(sb).from("facility_type").select("label,own_type").eq("slug", String(body.facility)).maybeSingle();
+        if (kindError) throw kindError;
+        if (kind?.own_type) return c.json({ error: `${kind.label} is a place of its own. Add it on each place.` }, 400);
         for (const id of ids) {
           const current = await placeSnapshot(sb, id);
           const facilities = current.facilities.filter((row) => row.facility_type !== String(body.facility));
@@ -580,6 +614,7 @@ export function registerPlaceAdmin(
     }
   });
 
+  /** Adds a list to "To visit". It never makes a place (docs/plans/places-architecture.md §7). */
   app.post("/admin/register/import", async (c) => {
     try {
       const owner = await deps.can(c, "fuel.settings");
@@ -587,35 +622,17 @@ export function registerPlaceAdmin(
       const body = await c.req.json();
       const rows = Array.isArray(body.rows) ? body.rows as Array<Record<string, unknown>> : [];
       const dryRun = body.dry_run === true || body.dryRun === true;
-      const fileName = String(body.fileName || body.file || "places.csv");
       const sb = deps.admin();
+      if (rows.length > 2000) return c.json({ error: "Up to 2,000 rows at a time" }, 400);
       const checked = await checkImportRows(sb, rows);
       const errorCount = checked.filter((row) => row.errors.length).length;
       if (dryRun || errorCount) return c.json({ rows: checked, errorCount, saved: 0 });
-      let saved = 0;
-      const ready = checked.filter((row) => !row.duplicates.length);
-      for (const row of ready) {
-        try {
-          await savePlace(sb, owner.id, null, {
-            placeType: row.placeType,
-            name: row.name,
-            lat: row.lat,
-            lng: row.lng,
-            address: row.address,
-            phone: row.phone,
-            facilities: row.facilities,
-            verify: false,
-            reason: `Imported from ${fileName}`,
-          });
-        } catch (err) {
-          if (!saved) throw err;
-          return c.json({ error: `Saved ${saved} of ${ready.length}, then stopped. Choose the file again: the saved ones are skipped.` }, 500);
-        }
-        saved += 1;
-      }
-      return c.json({ rows: checked, errorCount: 0, saved });
+      const { data, error } = await places(sb).rpc("add_leads", { p_source: body.source || {}, p_rows: checked.map((row) => ({ ref: row.ref, place_type: row.placeType, brand_id: row.brandId, name: row.name, address: row.address, lat: row.lat, lng: row.lng })), p_actor: owner.id });
+      if (error) throw error;
+      return c.json({ rows: checked, errorCount: 0, saved: data.saved, had: data.had });
     } catch (err) {
-      return httpError(c, err, "Could not import");
+      const refused = ownerRefusal(err, "Could not import");
+      return c.json({ error: refused.message }, refused.status);
     }
   });
 
@@ -691,7 +708,7 @@ export function registerPlaceAdmin(
  * Other places keep the register checklist. Returns what is missing; empty means verified.
  */
 export async function verifyPlace(sb: SupabaseClient, id: string, actor: string | null, reason: string): Promise<string[]> {
-  const { data: row, error } = await places(sb).from("place").select("id,name,place_type,lat,lng,country,status,pin_state").eq("id", id).maybeSingle();
+  const { data: row, error } = await places(sb).from("place").select("id,name,place_type,brand_id,lat,lng,country,status,pin_state").eq("id", id).maybeSingle();
   if (error) throw error;
   if (!row) {
     const err = new Error("Place not found") as Error & { status: number };
@@ -771,12 +788,16 @@ async function savePlace(sb: SupabaseClient, ownerId: string | null, id: string 
     const addAlias = body.addAlias && typeof body.addAlias === "object" ? body.addAlias as Record<string, unknown> : null;
     const removeAlias = body.removeAliasId ? String(body.removeAliasId) : null;
     const verifyAsked = body.verify === true || wantsVerify;
-    const nothingElse = !Object.keys(patch).length && facilities == null && !addAlias && !removeAlias;
+    const links = readLinks(body.links);
+    const nothingElse = !Object.keys(patch).length && facilities == null && !addAlias && !removeAlias && !links;
     if (nothingElse && !verifyAsked) {
       throw new Error("Nothing to change");
     }
     const onlyVerify = nothingElse && verifyAsked;
-    if (!onlyVerify) await applyRegisterUpdate(sb, id, patch, facilities, ownerId, reason, { addAlias, removeAlias });
+    if (!onlyVerify && links) {
+      const { error } = await places(sb).rpc("save_place", { p_id: id, p_patch: patch, p_facilities: facilities, p_links: links, p_actor: ownerId, p_reason: reason, p_add_alias: addAlias, p_remove_alias: removeAlias });
+      if (error) throw error;
+    } else if (!onlyVerify) await applyRegisterUpdate(sb, id, patch, facilities, ownerId, reason, { addAlias, removeAlias });
     if (verifyAsked) {
       const missing = await verifyPlace(sb, id, ownerId, reason || "Verified");
       if (missing.length) return { id, ok: false, missing };
@@ -800,7 +821,6 @@ async function savePlace(sb: SupabaseClient, ownerId: string | null, id: string 
     lat,
     lng,
     address: body.address ? String(body.address) : null,
-    parish: null,
     phone: body.phone ? String(body.phone) : null,
     website: body.website ? String(body.website) : null,
     brand_id: body.brandId || null,
@@ -808,12 +828,22 @@ async function savePlace(sb: SupabaseClient, ownerId: string | null, id: string 
     attributes: (body.attributes as Record<string, unknown>) || {},
     pin_state: body.pinState === "offset" || body.pinState === "confirmed" ? body.pinState : "unchecked",
   };
-  const db = places(sb);
-  const saved = await db.from("place").insert({ ...row, status: "pending", origin_app: "manual" }).select("id").single();
-  if (saved.error) throw saved.error;
-  const placeId = String(saved.data.id);
-  if (Array.isArray(body.facilities)) {
-    await applyRegisterUpdate(sb, placeId, {}, body.facilities, ownerId, reason || "created");
+  // The form makes the id, so a save sent again after a lost signal adds nothing twice.
+  const placeId = typeof body.id === "string" && UUID.test(body.id) ? body.id.toLowerCase() : crypto.randomUUID();
+  const added = await places(sb).rpc("add_place", { p_id: placeId, p_row: row, p_facilities: Array.isArray(body.facilities) ? body.facilities : null, p_links: readLinks(body.links), p_actor: ownerId, p_reason: reason || "Created" });
+  if (added.error) throw added.error;
+  if (added.data === false) {
+    // It was saved before and the answer got lost. What the form says now is what counts.
+    const { data: there, error: thereError } = await places(sb).from("place").select("status,place_type,name,lat,lng,address,phone,website,brand_id,geofence_m,attributes,pin_state").eq("id", placeId).single();
+    if (thereError) throw thereError;
+    const now = row as Record<string, unknown>, had = there as Record<string, unknown>;
+    const patch = Object.fromEntries(Object.keys(now).filter((key) => key !== "pin_state" && JSON.stringify(now[key] ?? null) !== JSON.stringify(had[key] ?? null)).map((key) => [key, now[key]]));
+    if (now.pin_state === "confirmed" && had.pin_state !== "confirmed") patch.pin_state = "confirmed";
+    const { lead: _answered, ...links } = readLinks(body.links) || {};
+    if (had.status === "pending" || had.status === "verified") {
+      const again = await places(sb).rpc("save_place", { p_id: placeId, p_patch: patch, p_facilities: Array.isArray(body.facilities) ? body.facilities : null, p_links: links, p_actor: ownerId, p_reason: reason || "Created" });
+      if (again.error) throw again.error;
+    }
   }
   if (body.verify === true) {
     const missing = await verifyPlace(sb, placeId, ownerId, reason || "Verified");
@@ -1015,50 +1045,34 @@ async function refreshPlace(sb: SupabaseClient, id: string) {
   if (error) throw error;
 }
 
+/** A list is only somewhere to look, so a rough pin or none is fine. A wrong one is still said. */
 async function checkImportRows(sb: SupabaseClient, rows: Array<Record<string, unknown>>) {
   const db = places(sb);
-  const { data: types } = await db.from("place_type").select("slug");
-  const { data: facilities } = await db.from("facility_type").select("slug");
-  const typeSet = new Set((types || []).map((row) => row.slug));
-  const facilitySet = new Set((facilities || []).map((row) => row.slug));
-  const checked: Array<Record<string, unknown> & { name: string; placeType: string; errors: string[]; duplicates: unknown[] }> = [];
-  for (let index = 0; index < rows.length; index += 1) {
-    const row = rows[index];
+  const [types, brands] = await Promise.all([db.from("place_type").select("slug,label").eq("active", true), db.from("brand").select("id,slug,name,aliases").eq("active", true)]);
+  if (types.error) throw types.error;
+  if (brands.error) throw brands.error;
+  const word = (value: unknown) => String(value ?? "").trim().toLowerCase();
+  const kinds = new Map((types.data || []).flatMap((row) => [[word(row.slug), row.slug], [word(row.label), row.slug]] as [string, string][]));
+  const makers = new Map((brands.data || []).flatMap((row) => [row.slug, row.name, ...(row.aliases || [])].map((name) => [word(name), row.id] as [string, string])));
+  const seen = new Set<string>();
+  return await Promise.all(rows.map(async (row, index) => {
     const errors: string[] = [];
-    const placeType = String(row.placeType || row.place_type || "").trim();
-    const name = String(row.name || "").trim();
-    const slugs = String(row.facilities || "").split("|").map((slug) => slug.trim()).filter(Boolean);
-    if (!placeType || !typeSet.has(placeType)) errors.push(placeType ? `Unknown place type ${placeType}` : "Place type is required");
-    const unknown = slugs.find((slug) => !facilitySet.has(slug));
-    if (unknown) errors.push(`Unknown facility ${unknown}`);
-    if (!name) errors.push("Name is required");
-    const pinError = await pinOutsideMessage(sb, row.lat, row.lng);
-    if (pinError) errors.push(pinError);
-    let parish: string | null = null;
-    let duplicates: unknown[] = [];
-    if (!pinError) {
-      const named = await db.rpc("parish_name_at", { p_lat: Number(row.lat), p_lng: Number(row.lng) });
-      parish = named.error ? null : (named.data as string | null);
-      duplicates = await duplicateHits(sb, Number(row.lat), Number(row.lng), placeType, "");
-      // The same place twice in one file counts as already here.
-      const same = checked.find((other) => other.placeType === placeType && Number(other.lat) === Number(row.lat) && Number(other.lng) === Number(row.lng));
-      if (same) duplicates.push({ name: same.name });
-    }
-    checked.push({
-      row: index + 1,
-      name,
-      placeType,
-      facilities: slugs,
-      lat: row.lat,
-      lng: row.lng,
-      address: row.address ? String(row.address) : null,
-      phone: row.phone ? String(row.phone) : null,
-      parish,
-      duplicates,
-      errors,
-    });
-  }
-  return checked;
+    const typed = String(row.placeType || row.place_type || "").trim();
+    const placeType = kinds.get(word(typed)) || "";
+    if (!placeType) errors.push(typed ? `Unknown place type ${typed}` : "Place type is required");
+    const name = String(row.name || "").trim(), address = String(row.address || "").trim(), brand = String(row.brand || "").trim();
+    if (!name && !address && !brand) errors.push("Needs a name or an address");
+    const brandId = brand ? makers.get(word(brand)) || null : null;
+    if (brand && !brandId) errors.push(`${brand} isn't in Brands yet`);
+    const pinned = String(row.lat ?? "").trim() !== "" || String(row.lng ?? "").trim() !== "";
+    const lat = pinned ? Number(row.lat) : null, lng = pinned ? Number(row.lng) : null;
+    if (pinned && !(Math.abs(lat!) <= 90 && Math.abs(lng!) <= 180 && String(row.lat ?? "").trim() !== "" && String(row.lng ?? "").trim() !== "")) errors.push("Check the pin");
+    const ref = String(row.ref || "").trim() || null;
+    const key = ref || [placeType, brandId, word(name), word(address), lat?.toFixed(4), lng?.toFixed(4)].join("|");
+    const twice = !errors.length && seen.has(key);
+    seen.add(key);
+    return { row: index + 1, name: name || address || brand, placeType: placeType || typed, brandId, ref, lat: errors.length ? null : lat, lng: errors.length ? null : lng, address: address || null, parish: address || null, duplicates: twice ? [{ name }] : [], errors };
+  }));
 }
 
 async function loadGasStations(sb: SupabaseClient, filters: StationListQuery) {

@@ -148,7 +148,7 @@ DECLARE r jsonb; n int := (SELECT count(*) FROM places.place); site uuid := pg_t
 BEGIN
   PERFORM pg_temp.must(pg_temp.refused(format('select places.jaa_add_station(%L, ''JT New'', %L, null, ''Hanover'', 17.90001, -76.96, ''Seen'', ''t'')', site, rubis), 'Not ready%duplicate%'), '12: too close to ours');
   PERFORM pg_temp.must(pg_temp.refused(format('select places.jaa_add_station(%L, ''JT New'', null, null, ''Hanover'', 17.95, -76.8, ''Seen'', ''t'')', site), 'Not ready%Brand%'), '12: no brand');
-  PERFORM pg_temp.must(pg_temp.refused(format('select places.jaa_add_station(%L, ''JT New'', %L, null, ''Hanover'', 25, -80, ''Seen'', ''t'')', site, rubis), 'Not ready%Jamaica%'), '12: outside Jamaica');
+  PERFORM pg_temp.must(pg_temp.refused(format('select places.jaa_add_station(%L, ''JT New'', %L, null, ''Hanover'', 25, -80, ''Seen'', ''t'')', site, rubis), 'Not ready%inside the country%'), '12: outside Jamaica');
   PERFORM pg_temp.must((SELECT count(*) FROM places.place) = n AND (SELECT place_id FROM places.jaa_site WHERE id = site) IS NULL, '12: nothing left behind');
   r := places.jaa_add_station(site, 'JT New One', rubis, '188 Orange Street', 'Hanover', 17.95, -76.8, 'Seen on the map', 'tester');
   PERFORM pg_temp.must((SELECT status || pin_state FROM places.place WHERE id = r->>'place_id') = 'verifiedconfirmed' AND (SELECT count(*) FROM places.place) = n + 1, '11: one verified station');

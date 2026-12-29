@@ -10,22 +10,22 @@ import { useAddress } from "../look/useAddress";
 import "../look/placesLook.css";
 import "../register/places.css";
 import "./review.css";
-import { PARISHES } from "../register/FiltersPanel";
 import { NotReady } from "../register/PlaceDialogs";
 import { EditPlace, usePhone } from "../register/PlaceForms";
 import type { Go } from "../register/PlaceSheet";
-import { loadPlace, loadTaxonomy, markDifferent, type PlaceDetail } from "../register/registerApi";
-import { notReady, showName } from "../register/registerFormat";
+import { freshReady, linkBody, mustSay, noPicks } from "../register/linkPicks";
+import { loadPlace, loadPlaceLinks, loadTaxonomy, markDifferent, type PlaceDetail } from "../register/registerApi";
+import { areaNames, areaWord, notReady, showName } from "../register/registerFormat";
 import { CoverageView, type ParishMapSlot } from "./CoverageView";
 import { JoinReview } from "./JoinReview";
 import { ReviewBand, ReviewBody, ReviewButtons, type Draft } from "./ReviewDetail";
 import { SURE_CHIP, SURE_LABEL, facilityWords, filterItems, groupOf, nameOf, peopleLabel, rowPicture, subLine, sureOf, type Group, type ReviewFilters, type ReviewItem } from "./reviewFormat";
 
 const EMPTY = { kind: "", q: "", parish: "", type: "", sure: "", age: "", sort: "", item: "", view: "" };
-const CARDS: [Group | "", string, string, string | undefined][] = [["", "All", WORK_ICON.review, undefined], ["new", "New places", WORK_ICON.newPlace, undefined], ["learnt", "Found by apps", WORK_ICON.foundByApps, undefined], ["facility", "Facility changes", WORK_ICON.facilityChange, "#fff2cc"]];
+const CARDS: [Group | "", string, string, string | undefined][] = [["", "All", WORK_ICON.review, undefined], ["new", "New places", WORK_ICON.newPlace, undefined], ["learnt", "Found by apps", WORK_ICON.foundByApps, undefined], ["facility", "Facility changes", WORK_ICON.facilityChange, "#fff2cc"], ["moved", "Pins moved", WORK_ICON.pinChecked, "#f8cecc"]];
 const SURE: [string, string][] = [["", "Any"], ["right", "Looks right"], ["copy", "Maybe a copy"], ["weak", "Check closely"], ["none", "Not sure yet"]];
 const AGE: [string, string][] = [["", "Any"], ["today", "Today"], ["few", "1–3 days"], ["old", "Over 3 days"]];
-const SORT: [string, string][] = [["", "Surest first"], ["oldest", "Oldest first"], ["newest", "Newest first"], ["parish", "Parish"]];
+const SORT: [string, string][] = [["", "Surest first"], ["oldest", "Oldest first"], ["newest", "Newest first"], ["parish", "By area"]];
 const KEYS: [string, string][] = [["A", "Approve"], ["R", "Reject"], ["M", "Join to another place"], ["N", "Next"]];
 
 const useWide = () => {
@@ -50,13 +50,15 @@ export function ReviewPage({ apiBase, getToken, canWrite, onNavigate, renderMap 
   const [error, setError] = useState("");
   const [notice, setNotice] = useState<{ text: string; bad?: boolean } | null>(null);
   const [leaving, setLeaving] = useState("");
-  const [draft, setDraft] = useState<Draft>({ name: "", type: "" });
+  const [draft, setDraft] = useState<Draft>({ name: "", type: "", brandId: "" });
   const [stuck, setStuck] = useState<{ item: ReviewItem; detail: PlaceDetail; missing: string[]; step: "list" | "edit" } | null>(null);
   const [some, setSome] = useState<{ done: number; left: { item: ReviewItem; why: string }[] } | null>(null);
 
   const queue = useQuery({ queryKey: ["places-review"], networkMode: "always", queryFn: () => placesSend<{ items: ReviewItem[] }>(apiBase, getToken, "/admin/places", { cache: "no-store" }) });
   const taxonomyQuery = useQuery({ queryKey: ["places-taxonomy", apiBase], queryFn: () => loadTaxonomy(apiBase, getToken), staleTime: 600_000 });
   const taxonomy = taxonomyQuery.data ? visibleTaxonomy(taxonomyQuery.data) : null;
+  /** The kind an "add this" really is, when it is a place of its own: an ATM. */
+  const ownKind = (item: ReviewItem) => (item.kind === "facility_add" ? taxonomy?.facilityTypes.find((row) => row.slug === item.payload.facility_type)?.own_type || "" : "");
   const facility = (slug: string) => taxonomy?.facilityTypes.find((row) => row.slug === slug)?.label || slug;
   const items = queue.data?.items || [];
   const kept = useMemo(() => filterItems(items, filters as unknown as ReviewFilters), [items, filters]);
@@ -68,7 +70,14 @@ export function ReviewPage({ apiBase, getToken, canWrite, onNavigate, renderMap 
   const inPanel = ["parish", "type", "sure", "age", "sort"].filter((key) => filters[key as keyof typeof EMPTY]).length;
   const filtered = inPanel > 0 || Boolean(filters.q) || Boolean(filters.kind);
 
-  useEffect(() => { setDraft({ name: current ? nameOf(current) : "", type: current?.place?.place_type || "" }); setError(""); setPanel((now) => (now === "filters" ? now : null)); }, [current?.id]);
+  const isPlace = Boolean(current && ["new", "learnt"].includes(groupOf(current)));
+  const linked = useQuery({ queryKey: ["places-review", "links", current?.place_id], enabled: isPlace && canWrite, queryFn: () => loadPlaceLinks(apiBase, getToken, current!.place_id) });
+  const around = { hosts: (isPlace && linked.data?.links?.maybe_at) || [], guests: (isPlace && linked.data?.links?.maybe_here) || [] };
+  const [picks, setPicks] = useState(noPicks);
+  useEffect(() => { const own = current ? ownKind(current) : ""; setPicks({ ...noPicks(), fresh: own ? [{ id: crypto.randomUUID(), type: own, brandId: "", name: "" }] : [] }); }, [current?.id, Boolean(taxonomy)]);
+  const unsaid = Boolean(current) && (mustSay(picks, around) || !freshReady(taxonomy, picks.fresh));
+
+  useEffect(() => { setDraft({ name: current ? nameOf(current) : "", type: current?.place?.place_type || "", brandId: current?.place?.brand_id || "" }); setError(""); setPanel((now) => (now === "filters" ? now : null)); }, [current?.id]);
   useEffect(() => {
     if (!notice) return;
     const wait = window.setTimeout(() => setNotice(null), notice.bad ? 8000 : 4000);
@@ -99,18 +108,20 @@ export function ReviewPage({ apiBase, getToken, canWrite, onNavigate, renderMap 
     }, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 220);
   };
   /** What was typed for the open item; any other item keeps its own name and type. */
-  const typed = (item: ReviewItem): Draft => (item.id === current?.id ? draft : { name: nameOf(item), type: item.place?.place_type || "" });
-  const body = (item: ReviewItem) => (groupOf(item) === "facility" ? { action: "approve" } : { action: "approve", name: typed(item).name, placeType: typed(item).type });
+  const typed = (item: ReviewItem): Draft => (item.id === current?.id ? draft : { name: nameOf(item), type: item.place?.place_type || "", brandId: item.place?.brand_id || "" });
+  /** Only when it differs from what the place has. Null takes it off. */
+  const brandBody = (item: ReviewItem) => (typed(item).brandId !== (item.place?.brand_id || "") ? { brandId: typed(item).brandId || null } : {});
+  const body = (item: ReviewItem) => (["facility", "moved"].includes(groupOf(item)) ? { action: "approve", ...(ownKind(item) ? { links: linkBody(picks, around) } : {}) } : { action: "approve", name: typed(item).name, placeType: typed(item).type, ...brandBody(item), links: item.id === current?.id ? linkBody(picks, around) || undefined : undefined });
 
   async function decide(action: "approve" | "reject" | "merge", into?: { id: string; name: string }) {
-    if (!current || held) return;
+    if (!current || held || (action === "approve" && unsaid)) return;
     const item = current;
     setBusy(true);
     setError("");
     try {
       await send(item.id, action === "approve" ? body(item) : { action, intoId: into?.id });
-      const facilityChange = groupOf(item) === "facility";
-      finish(item, action === "merge" ? `Joined to ${showName(into?.name || "")}` : action === "reject" ? "Rejected" : facilityChange ? `${facilityWords(item, facility)}: done` : `${showName(draft.name)} is verified`);
+      const facilityChange = groupOf(item) === "facility", host = showName(item.payload.host_name || "");
+      finish(item, groupOf(item) === "moved" ? (action === "approve" ? `Still at ${host}` : `No longer at ${host}`) : action === "merge" ? `Joined to ${showName(into?.name || "")}` : action === "reject" ? "Rejected" : facilityChange ? `${facilityWords(item, facility)}: done` : `${showName(draft.name)} is verified`);
     } catch (err) {
       const missing = (err as { missing?: string[] }).missing;
       if (missing?.length) {
@@ -164,7 +175,7 @@ export function ReviewPage({ apiBase, getToken, canWrite, onNavigate, renderMap 
     if (!canWrite || !current || held) return;
     if (key === "a") void decide("approve");
     if (key === "r") setPanel("reject");
-    if (key === "m" && groupOf(current) !== "facility") setPanel("join");
+    if (key === "m" && isPlace) setPanel("join");
   };
   useEffect(() => { const press = (event: KeyboardEvent) => keys.current(event); window.addEventListener("keydown", press); return () => window.removeEventListener("keydown", press); }, []);
 
@@ -174,10 +185,10 @@ export function ReviewPage({ apiBase, getToken, canWrite, onNavigate, renderMap 
   const stop = () => { setPicked([]); setSelecting(false); };
   const picking = selecting || picked.length > 0;
   const clear = () => go({ ...EMPTY });
-  const buttons = current && canWrite ? <ReviewButtons item={current} taxonomy={taxonomy} busy={held} phone={phone} canSkip={spot < shown.length - 1} onReject={() => setPanel("reject")} onApprove={() => void decide("approve")} onJoin={() => { setError(""); setPanel("join"); }} onSkip={() => step(1)} />
+  const buttons = current && canWrite ? <ReviewButtons item={current} taxonomy={taxonomy} busy={held} unsaid={unsaid} phone={phone} canSkip={spot < shown.length - 1} onReject={() => setPanel("reject")} onApprove={() => void decide("approve")} onJoin={() => { setError(""); setPanel("join"); }} onSkip={() => step(1)} />
     : current ? <button type="button" className="pm-btn" disabled={held || spot >= shown.length - 1} onClick={() => step(1)}>Next</button> : null;
   const place = `${spot + 1} of ${shown.length}`;
-  const detail = current ? <ReviewBody key={current.id} item={current} taxonomy={taxonomy} draft={draft} onDraft={setDraft} canWrite={canWrite} error={panel === "join" ? "" : error} /> : null;
+  const detail = current ? <ReviewBody key={current.id} item={current} taxonomy={taxonomy} draft={draft} onDraft={setDraft} own={ownKind(current)} around={around} picks={picks} onPicks={setPicks} canWrite={canWrite} error={panel === "join" ? "" : error} /> : null;
   const coverage = () => go({ ...EMPTY, view: "coverage" }, true);
 
   return (
@@ -210,7 +221,7 @@ export function ReviewPage({ apiBase, getToken, canWrite, onNavigate, renderMap 
         : !queue.data ? <section className="pm-panel pm-empty" role="alert"><PlaceIcon name={WORK_ICON.noConnection} colour="#f8cecc" size="hero" /><h2>Couldn't load Review</h2><p>Nothing was changed</p><button type="button" className="pm-btn pm-btn-main" disabled={queue.isFetching} onClick={() => void queue.refetch()}>Try again</button></section>
         : !items.length ? <section className="pm-panel pm-empty pm-caughtup"><PlaceIcon name={WORK_ICON.allDone} colour="#d5e8d4" size="hero" /><h2>All caught up</h2><p>Nothing to review</p><button type="button" className="pm-btn" onClick={() => onNavigate?.("places-register")}>Open Places</button></section>
         : <>
-          {phone && picking ? null : <div className="pm-counts pm-counts4" role="group" aria-label="Show">{CARDS.map(([key, label, icon, colour]) => (
+          {phone && picking ? null : <div className="pm-counts pm-counts4" role="group" aria-label="Show">{CARDS.filter(([key]) => key !== "moved" || items.some((item) => groupOf(item) === "moved")).map(([key, label, icon, colour]) => (
             <button key={key || "all"} type="button" className="pm-panel pm-countcard" aria-pressed={filters.kind === key} onClick={() => go({ kind: key, item: "" })}><PlaceIcon name={icon} colour={colour} /><span><strong>{key ? kept.filter((item) => groupOf(item) === key).length : kept.length}</strong>{label}</span></button>
           ))}</div>}
           <div className="pm-reviewcols">
@@ -244,14 +255,14 @@ export function ReviewPage({ apiBase, getToken, canWrite, onNavigate, renderMap 
         {phone ? null : <button type="button" className="pm-iconbtn" aria-label="Clear picked" onClick={stop}><X size={20} /></button>}
       </div> : null}
 
-      {panel === "reject" && current ? <Popup title={groupOf(current) === "facility" ? "Reject this change?" : `Reject ${showName(nameOf(current))}?`} icon={rowPicture(current).name || undefined} colour={rowPicture(current).colour} busy={busy} onClose={() => setPanel(null)} footer={<><button type="button" className="pm-btn" disabled={busy} onClick={() => setPanel(null)}>Keep</button><button type="button" className="pm-btn pm-btn-stopmain" disabled={busy} onClick={() => void decide("reject")}>{busy ? "Saving…" : "Reject"}</button></>}><p>{groupOf(current) === "facility" ? "The place stays as it is." : "It won't go on the map."}</p>{error ? <p className="pm-error" role="alert">{error}</p> : null}</Popup> : null}
+      {panel === "reject" && current ? <Popup title={groupOf(current) === "moved" ? `Not at ${showName(current.payload.host_name || "")} any more?` : groupOf(current) === "facility" ? "Reject this change?" : `Reject ${showName(nameOf(current))}?`} icon={rowPicture(current).name || undefined} colour={rowPicture(current).colour} busy={busy} onClose={() => setPanel(null)} footer={<><button type="button" className="pm-btn" disabled={busy} onClick={() => setPanel(null)}>Keep</button><button type="button" className="pm-btn pm-btn-stopmain" disabled={busy} onClick={() => void decide("reject")}>{busy ? "Saving…" : groupOf(current) === "moved" ? "Not there" : "Reject"}</button></>}><p>{groupOf(current) === "moved" ? "It stays on the map, on its own." : groupOf(current) === "facility" ? "The place stays as it is." : "It won't go on the map."}</p>{error ? <p className="pm-error" role="alert">{error}</p> : null}</Popup> : null}
       {panel === "join" && current ? <JoinReview desk={desk} item={current} busy={busy} error={error} onClose={() => { setPanel(null); setError(""); }} onJoin={(id, name) => void decide("merge", { id, name })} onDifferent={(id) => void different(id)} /> : null}
       {asking ? <Popup title={`${asking === "approve" ? "Approve" : "Reject"} ${picked.length} ${picked.length === 1 ? "item" : "items"}?`} icon={WORK_ICON.review} busy={busy} onClose={() => setAsking(null)} footer={<><button type="button" className="pm-btn" disabled={busy} onClick={() => setAsking(null)}>Cancel</button><button type="button" className={`pm-btn ${asking === "approve" ? "pm-btn-main" : "pm-btn-stopmain"}`} disabled={busy} onClick={() => void decideMany(asking)}>{busy ? "Saving…" : asking === "approve" ? "Approve" : "Reject"}</button></>}>
         <ul className="pm-checks">{items.filter((item) => picked.includes(item.id)).map((item) => <li key={item.id}><PlaceIcon {...rowPicture(item)} size="small" /><span>{showName(nameOf(item))}<small className="pm-quiet pm-block-line">{subLine(item, facility)}</small></span></li>)}</ul></Popup> : null}
       {some ? <Popup title={`${some.done} done, ${some.left.length} not ready`} icon={WORK_ICON.attention} colour="#fef3c7" width={560} onClose={() => setSome(null)} footer={<button type="button" className="pm-btn pm-btn-main" onClick={() => setSome(null)}>Done</button>}>
         <ul className="pm-checks">{some.left.map(({ item, why }) => <li key={item.id}><PlaceIcon {...rowPicture(item)} size="small" /><span>{showName(nameOf(item))}<small className="pm-quiet pm-block-line">{why}</small></span></li>)}</ul></Popup> : null}
-      {stuck && stuck.step === "list" ? <NotReady desk={desk} taxonomy={taxonomy} detail={stuck.detail} missing={stuck.missing} onClose={() => setStuck(null)} onChanged={refresh} onEdit={() => setStuck({ ...stuck, step: "edit" })} onJoin={() => { setStuck(null); if (stuck.item.id === current?.id) setPanel("join"); else go({ ...EMPTY, item: stuck.item.id }); }} onVerify={() => approveAgain(stuck.item)} onVerified={() => finish(stuck.item, `${showName(typed(stuck.item).name)} is verified`)} /> : null}
-      {stuck && stuck.step === "edit" ? <EditPlace desk={desk} taxonomy={taxonomy} detail={stuck.detail} onClose={() => setStuck(null)} onSaved={(text, saved) => { setStuck(null); setDraft((now) => ({ name: saved.name ?? now.name, type: saved.type ?? now.type })); setNotice({ text }); refresh(); void queue.refetch(); }} /> : null}
+      {stuck && stuck.step === "list" ? <NotReady desk={desk} taxonomy={taxonomy} detail={stuck.detail} missing={stuck.missing} onClose={() => setStuck(null)} onChanged={refresh} onBrand={(brandId) => setDraft((now) => ({ ...now, brandId }))} onEdit={() => setStuck({ ...stuck, step: "edit" })} onJoin={() => { setStuck(null); if (stuck.item.id === current?.id) setPanel("join"); else go({ ...EMPTY, item: stuck.item.id }); }} onVerify={() => approveAgain(stuck.item)} onVerified={() => finish(stuck.item, `${showName(typed(stuck.item).name)} is verified`)} /> : null}
+      {stuck && stuck.step === "edit" ? <EditPlace desk={desk} taxonomy={taxonomy} detail={stuck.detail} onClose={() => setStuck(null)} onSaved={(text, saved) => { setStuck(null); setDraft((now) => ({ name: saved.name ?? now.name, type: saved.type ?? now.type, brandId: saved.brandId ?? now.brandId })); setNotice({ text }); refresh(); void queue.refetch(); }} /> : null}
       {panel === "filters" ? <ReviewFiltersPanel items={items} filters={filters} taxonomyTypes={(taxonomy?.placeTypes || []).filter((row) => items.some((item) => item.place?.place_type === row.slug))} onClose={() => setPanel(null)} onApply={(next) => { setPanel(null); go({ ...next, item: "" }); }} /> : null}
 
       {queue.data && queue.isError ? <div className="pm-float" role="status"><span>{navigator.onLine ? "Couldn't refresh" : "Offline"}</span><button type="button" className="pm-btn" onClick={() => void queue.refetch()}>Retry</button></div>
@@ -269,7 +280,7 @@ function ReviewFiltersPanel({ items, filters, taxonomyTypes, onClose, onApply }:
       <h3>How sure</h3>{chips("sure", SURE)}
       <h3>Waiting</h3>{chips("age", AGE)}
       {taxonomyTypes.length ? <><h3>Type</h3><div className="pm-chipset" role="group" aria-label="type">{taxonomyTypes.map((row) => <button key={row.slug} type="button" className="pm-pickchip" aria-pressed={draft.type === row.slug} onClick={() => setDraft({ ...draft, type: draft.type === row.slug ? "" : row.slug })}><PlaceIcon name={iconFor("place_type", row.slug)} colour={typeTint(row.slug)} size="peek" />{row.label}</button>)}</div></> : null}
-      <label className="pm-field"><span>Parish</span><select value={draft.parish} onChange={(event) => setDraft({ ...draft, parish: event.target.value })}><option value="">Any</option>{PARISHES.map((name) => <option key={name}>{name}</option>)}</select></label>
+      <label className="pm-field"><span>{areaWord()}</span><select value={draft.parish} onChange={(event) => setDraft({ ...draft, parish: event.target.value })}><option value="">Any</option>{areaNames().map((name) => <option key={name}>{name}</option>)}</select></label>
       <h3>Order</h3>{chips("sort", SORT)}
     </Popup>
   );

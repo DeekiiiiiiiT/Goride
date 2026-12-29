@@ -160,6 +160,14 @@ export async function createStation(body: Record<string, unknown>) {
   return readJson(response);
 }
 
+/** Stations already at this pin (another brand is another station), and what is already inside its circle. */
+export type Inside = { id: string; name: string; place_type: string; close: boolean; at_name: string | null };
+export async function stationSpot(lat: number, lng: number, brandId: string) {
+  const query = new URLSearchParams({ lat: String(lat), lng: String(lng), type: "gas_station", ...(brandId ? { brand: brandId } : {}) });
+  const response = await fetch(`${API_ENDPOINTS.explorer}/admin/register/spot?${query}`, { headers: await authHeader() });
+  return readJson(response) as Promise<{ duplicates: { id: string; name?: string; distance_m?: number }[]; guests?: Inside[] }>;
+}
+
 export async function nearbyStations(lat: number, lng: number, exceptId?: string) {
   const query = new URLSearchParams({ lat: String(lat), lng: String(lng), type: "gas_station" });
   if (exceptId) query.set("except", exceptId);
