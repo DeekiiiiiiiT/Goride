@@ -3,7 +3,9 @@
 **Size:** Full (it moves the app's address and the sign-in return). Worktree `C:/Roam/goride-plug-website`, branch `plug-website`.
 
 ## Where we stopped
-29 Dec 2026: plan round 1 and both Stitch prompt files are written. Nothing is built. **Next: the owner draws the 19 screens** (desktop 9, phone 10), then round 2 (§13).
+29 Dec 2026: the owner asked for a futuristic road theme (roads, vehicle care and travel together, full 3D and movement). It replaces the calmer line idea. **A moving 3D sample of Home is built** in `apps/plug/site/` and passes its checks (§6). The app is untouched. **Next: the owner looks at the sample; then draws the other 13 screens** (desktop 6, phone 7; Home is not drawn), then round 2 (§13).
+
+See it: `node apps/plug/site/sample-server.mjs 3002`, then http://localhost:3002
 
 ## 1. Goal
 **A stranger who opens roamplug.app knows what Roam Plug is within five seconds and gets the app in one tap.**
@@ -50,17 +52,24 @@ Same top bar on all: logo (Home), **Partners**, **Help**, **Open in browser**, a
 States: the site is words and pictures, so there is no loading or empty state except: **Help** contacts couldn't load → the buttons stay hidden and the questions still work; **Routes** search with no match → "No route found" and Clear.
 
 ## 6. Home, stop by stop
-**The idea (chosen with the owner's yes, 29 Dec 2026): "You are at the first stop, and when you scroll, the line carries you to your phone."** One coloured line runs down the page and changes colour at each stop. The line is the only thing that leads; everything else is still.
+**The idea (theme "Open Road", 29 Dec 2026): "You are on a road of light at night, and when you scroll, it drives you to sunrise."** One 3D road, one unbroken drive. Its edges change colour at each stop. The three subjects each get a scene: getting around (city, bus and taxi, places), vehicle care (a service bay that sees through the car), travel (the bridge over the sea at sunrise).
 
 | Stop | Heading | Shows | Button |
 |---|---|---|---|
-| 1 Start | Find your way on any road | "Buses, taxis, gas stations and help, on foot or driving. Free." and the app's Go screen on a phone | Play badge, Open in browser. Computer: code to scan |
-| 2 Go | Know the bus, the stop and the fare | A bus ticket and a taxi ticket | |
-| 3 Nearby | See what's around you | The map with sign pins | |
-| 4 Help | Help when you need it | Police, ambulance, fire; nearest help; share where I am | |
-| 5 Vehicle | Your vehicle, looked after | Papers' end dates, service, fuel | |
-| 6 Partners | Our partners | Four kinds; Auto parts "Open now", three "Coming soon" | Become a partner |
-| 7 Phone | Take it with you | The line ends in a phone | Get the app |
+| 1 Start | Find your way on any road | "Buses, taxis, gas stations and help, on foot or driving. Free." over the city, with routes as lines of light | Play badge, Open in browser. Computer: code to scan |
+| 2 Go | Know the bus, the stop and the fare | A bus ticket and a taxi ticket; a bus and a taxi pull in at a stop | |
+| 3 Nearby | See what's around you | Glowing place signs beside the road | |
+| 4 Help | Help when you need it | Police, ambulance, fire; three lit signs | |
+| 5 Vehicle | Your vehicle, looked after | Papers' end dates, service, fuel; a ring of light passes over a car and shows inside it | |
+| 6 Partners | Our partners | Four kinds; Auto parts "Joining now", three "Coming soon"; four shops, one lit | Become a partner |
+| 7 Phone | Take it with you | The road runs into a giant phone at sunrise | Get the app |
+
+**Rules of the drive**
+- Words and buttons are ordinary page text, there before the 3D loads and without it (no scripts, no 3D, graphics lost: all pass).
+- It rests 20 seconds after the last movement, and lowers its own quality when a machine is slow. If it is still too slow, it switches itself off and the plain night-to-sunrise background shows.
+- Reduce motion: the same scenes as still pictures.
+- Checked by script 29 Dec on this PC: 60 frames a second at 1440 x 900 and at phone size; fits 360 x 640, 393 x 852, 820 x 1180, 1180 x 820, 1440 x 900, 1024 x 600 and a phone held sideways. **Not yet checked: a real mid-range phone.**
+- To do when built for real: Google's official badge (the sample has a stand-in), three.js added to the Plug app and loaded in its own file, a menu on phones, contrast measured on the brightest scene, a picture for link previews.
 
 Driver and pedestrian are equal: neither comes first in words or pictures.
 
@@ -70,7 +79,7 @@ Driver and pedestrian are equal: neither comes first in words or pictures.
 3. No people, no other company's logos, no flags. Money is J$.
 4. App pictures come from the real app through a script, with live data or plainly made-up names, never mixed in one picture. No fares in a picture unless they are the live ones.
 5. The support WhatsApp and email come from the country settings the app already uses, fetched when the Help page opens, so they aren't printed in the page.
-6. Light and dark follow the device.
+6. The website is always dark: a road at night that ends in sunrise. The app keeps its own light and dark.
 7. No tracking cookies.
 
 ## 8. Old links (nothing may break)
@@ -144,4 +153,6 @@ Build checklist and Keep / Drop / Add go here.
 |---|---|---|
 | Phase 0–2 | One copy per job, "look at live data first" caught the thin taxi routes | Nothing on websites: 0.7 adds it |
 | Phase 3 | Theme colours came straight from the file | Prompt format assumed one screen = one page; long pages are now drawn in pieces |
+| Showpiece rule "show a moving sample first" | Right call: the road, not a drawing, sold the idea. It also cut the owner's drawings from 19 to 13 | The prompts were written before the look was settled, so they were written twice. Settle the look first |
+| Scripted checks on the sample | Caught a sideways overflow, cut-off words on a sideways phone, and slow machines never stepping down | |
 | Outside sources | | None gave rules we lacked. Better Design keeps its rules behind its own service. The most useful were four real app websites |
