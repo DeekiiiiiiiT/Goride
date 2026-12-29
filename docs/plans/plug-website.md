@@ -3,13 +3,25 @@
 **Size:** Full (it closes the browser version of the app and changes where links and emails go). Worktree `C:/Roam/goride-plug-website`, branch `plug-website`.
 
 ## Where we stopped
-29 Dec 2026: the owner asked for a futuristic road theme (roads, vehicle care and travel together, full 3D and movement). It replaces the calmer line idea. **A moving 3D sample of Home is built** in `apps/plug/site/` and passes its checks (§6). The app is untouched. **The owner approved the look on 29 Dec 2026 (round 2 below).** Next: the owner draws the other 13 screens (desktop 6, phone 7; Home is not drawn), then round 2 of the plan (§13).
+29 Dec 2026: the owner asked for a futuristic road theme (roads, vehicle care and travel together, full 3D and movement). It replaces the calmer line idea. **A moving 3D sample of Home is built** in `apps/plug/site/` and passes its checks (§6). The app is untouched. **The owner approved the look on 29 Dec 2026 (round 2 below).** The other 13 screens are drawn (below). Next: the owner looks at them, then round 2 of the plan (§13).
 
 **Round 2 of the sample (same day):** the owner said the first one looked fake and rushed ("the buildings are literally floating boxes"). Rebuilt object by object: `kit.js` (buildings), `surfaces.js` (walls, glass with rooms), `vehicles.js`, `city.js` (streets). `bench.html?thing=shop` shows any object alone. Rule from now on: every object must be recognisable alone on a plain floor, and the town with its road hidden.
 
 **Owner's rule, 29 Dec 2026: Roam Plug is used only through the app stores.** No browser version, no "Open in browser" anywhere. Only Roam Plug Partners works on the web and as an app. The earlier idea of moving the app to `/app` is dropped (§8).
 
-**The owner asked Claude to draw the 13 screens in Stitch** (29 Dec 2026).
+**The 13 screens are drawn in Stitch by Claude, as the owner asked** (29 Dec 2026, account "deeki"). Each was looked at against the prompts. Use only the ids below: corrected drawings were saved as new screens, so older versions of some may sit beside them.
+
+| Screen | Desktop, project `2544127492117774170` | Phone, project `1149490557970223946` |
+|---|---|---|
+| 1 Partners | `d40e4ba00b07445fa77b8342812365d1` | `28f82fdcfd0e49f39c721802b5fe5a01` |
+| 2 Get the app | `da83c638ab234ab9bc8a114d5dd9faf8` | `116404a8d04b4d0ca61777498d907c8c` |
+| 3 Help | `0aa8a679d28b407c82e0004db6dd0d35` | `b20a12986ee44f3394337b69a1c3086f` |
+| 4 Routes | `01e17fb07543479b92be7a7de37eff39` | `02ce455e9f1e4e4ba57a3e7f6f027dfa` |
+| 5 One route | `b6a0afec715b4195a78495d41ba5259e` | `03da3540a73a4856a2348c1e57b683ac` |
+| 6 Page not found | `e206712d96c8447fa658313de097f058` | `2eaf6d809f3440f1a1e5de5ae3000c7f` |
+| 7 Menu open | | `1877788634ab437e9825365d0eded0fd` |
+
+The code settles these, not the drawings: every scene comes from our own 3D town; bus, taxi and business pictures are the full-colour ones (Routes drew plain bus icons); the scan code is a real one; the store button becomes Google's official badge; the logo is the real one (some drawings show another plug); the desktop columns line up on one 1200px column; the ticket is pure white; the line in the phone menu joins its stops.
 
 See it: `node apps/plug/site/sample-server.mjs 3002`, then http://localhost:3002
 
@@ -168,6 +180,7 @@ Build checklist and Keep / Drop / Add go here.
 | Phase 0–2 | One copy per job, "look at live data first" caught the thin taxi routes | Nothing on websites: 0.7 adds it |
 | Phase 3 | Theme colours came straight from the file | Prompt format assumed one screen = one page; long pages are now drawn in pieces |
 | Showpiece rule "show a moving sample first" | Right call: the road, not a drawing, sold the idea. It also cut the owner's drawings from 19 to 13 | The prompts were written before the look was settled, so they were written twice. Settle the look first |
+| Phase 4, drawing | Claude drew all 13 in one sitting through the Stitch tools; none skipped | 8 corrections over 6 screens. Pictures added by a correction came out broken; emoji characters worked. Listing screens returns nothing, so keep each id as it is made |
 | Judging the look | The owner did it, not the factory | Speed and fit checks passed a scene of boxes. Factory 0.7.1 adds a bench page and a name test for every object |
 | Scripted checks on the sample | Caught a sideways overflow, cut-off words on a sideways phone, and slow machines never stepping down | |
 | Outside sources | | None gave rules we lacked. Better Design keeps its rules behind its own service. The most useful were four real app websites |
