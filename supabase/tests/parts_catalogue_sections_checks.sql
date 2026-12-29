@@ -90,6 +90,10 @@ BEGIN
   r := public.catalogue_car_parts(v_car);
   SELECT count(DISTINCT e->>'number') INTO n FROM jsonb_array_elements(r) e WHERE e->>'number' LIKE '99999-ZS%';
   ASSERT n = 2, format('both build years expected, got %s', n);
+  -- By-size parts (oil, battery, wipers) are on the car page too.
+  INSERT INTO public.catalog_spec_value (scope, vehicle_catalog_id, spec_key, value, evidence_url) VALUES ('variant', v_car, 'battery_jis', '55B20L', 'https://a.test/x');
+  INSERT INTO public.universal_part (spec_key, spec_value, manufacturer, part_number, name) VALUES ('battery_jis', '55B20L', 'Zztest', 'ZZ-55B20L', 'zz battery');
+  ASSERT EXISTS (SELECT 1 FROM jsonb_array_elements(public.catalogue_car_parts(v_car)) e WHERE e->>'number' = 'ZZ-55B20L'), 'a by-size part is missing from the car';
   ASSERT jsonb_typeof(public.catalogue_car_pages_read(v_car)) = 'array', 'pages read answers a list';
 
   -- Server only.

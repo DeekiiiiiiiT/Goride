@@ -303,7 +303,7 @@ AS $$
     SELECT e.*, pm.catalog_decision, pt.plain_label,
            own.year_from, own.year_to
     FROM every e
-    JOIN public.part_master pm ON pm.id = e.part_id
+    LEFT JOIN public.part_master pm ON pm.id = e.part_id -- by-size parts (oil, battery, wipers) are not in part_master
     LEFT JOIN LATERAL (
       SELECT c.name AS plain_label FROM public.maintenance_service_categories c WHERE c.id = e.maintenance_component_id
     ) pt ON true
