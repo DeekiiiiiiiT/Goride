@@ -10,6 +10,12 @@ function dayDate(ymd: string): Date | null {
   return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12));
 }
 
+export function addDays(ymd: string, n: number): string {
+  const d = new Date(`${ymd}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
 /** "Sun 14 Dec" */
 export function dayLabel(ymd: string | null | undefined): string {
   const d = ymd ? dayDate(ymd) : null;

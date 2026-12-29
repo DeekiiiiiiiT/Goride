@@ -1263,7 +1263,7 @@ test("23 week recon fully pulled: line only, no Pull button", async ({}, ti) => 
   } finally { await s.close(); }
 });
 
-test("24 T-Tag says note only when every tag balance is after the week end", async ({}, ti) => {
+test("24 T-Tag balance beside the week: not Sunday's yet, matches, off, unknown", async ({}, ti) => {
   resetTtag();
   const s = await newSession({ state: "owner" });
   try {
@@ -1271,31 +1271,73 @@ test("24 T-Tag says note only when every tag balance is after the week end", asy
     const week = await firstOpenWeek(page);
     await mockRecon(page, () => "closed");
     const sunday = addDays(week, 6);
-    const endMonday = addDays(week, 7);
-    const fresh = statusPayload({
+    const monday = addDays(week, 7);
+    await mockStatus(page, statusPayload({
       fleetPulledUpTo: sunday, lastWeekStart: week, lastWeekEnd: sunday, lastWeekReady: false,
-      tags: [
-        { id: "ttag-e2e-demo101", tagNumber: "DEMO101", tagName: "Demo Compact", providerBalance: 2179, providerBalanceDate: `${endMonday}T12:00:00Z`, pulledUpTo: sunday },
-        { id: "ttag-e2e-demo102", tagNumber: "DEMO102", tagName: "Demo Wagon", providerBalance: 845, providerBalanceDate: `${endMonday}T13:00:00Z`, pulledUpTo: sunday },
-      ],
+      buttonState: { canPull: true, hidden: false, disabledReason: null, nextAllowedAt: null, running: null },
+    }));
+    // Roam's own worked-out balance, straight from the step, so the T-Tag figure can be set against it.
+    let expected = 0;
+    let hasPrior = false;
+    page.on("response", async (r) => {
+      if (!/tag-account/.test(r.url()) || !r.ok()) return;
+      const j = await r.json().catch(() => null);
+      const d = j?.data ?? j?.rollForward ?? j;
+      if (typeof d?.expectedClosingMinor === "number") { expected = d.expectedClosingMinor; hasPrior = d.priorWeekKey != null || d.openingReset != null; }
     });
-    let current = fresh;
-    await mockStatus(page, () => current);
-    await openReconTagStep(page, week);
+    const readAt = new Date(Date.parse(`${monday}T05:00:00Z`) + 22.9 * 3_600_000).toISOString();
+    let answer: unknown = { balanceMinor: 243900, readAt, complete: false, missingFrom: monday, weekEndMinor: 243900 };
+    let fail = false;
+    await page.route("**/rest/v1/rpc/toll_v2_ttag_balance_at_week_end", (r) =>
+      fail ? r.fulfill({ status: 500, json: { message: "down" } }) : r.fulfill({ json: answer }));
+    const note = page.getByTestId("recon-ttag-says");
     const row = page.getByTestId("recon-ttag-row");
-    await expect(row.getByTestId("recon-ttag-says")).toBeVisible();
-    await expect(row.getByTestId("recon-ttag-says")).toContainText("T-Tag says J$3,024 (");
-    await look(page, ti, "24-recon-ttag-says", "24-recon-says");
-    current = statusPayload({
-      ...fresh,
-      tags: [
-        { ...(fresh.tags[0] as Record<string, unknown>), providerBalanceDate: `${week}T12:00:00Z` },
-        fresh.tags[1],
-      ],
-    });
+
     await openReconTagStep(page, week);
-    await expect(page.getByTestId("recon-ttag-says")).toHaveCount(0);
+    await expect(note).toContainText("T-Tag showed J$2,439 (");
+    await expect(note).toContainText(`Tolls after ${dayLabel(sunday)} are already taken off that. Pull again`);
+    await expect(row.getByRole("button", { name: "Pull from T-Tag" })).toBeVisible();
+    await look(page, ti, "24a-recon-monday-balance", "24-recon-says");
+
+    await expect.poll(() => expected).not.toBe(0);
+    answer = { balanceMinor: 243900, readAt, complete: true, missingFrom: null, weekEndMinor: expected };
+    await openReconTagStep(page, week);
+    await expect(note).toContainText(hasPrior ? "T-Tag matches: " : "T-Tag had ");
+    await expect(row.getByRole("button", { name: "Pull from T-Tag" })).toHaveCount(0);
+    await look(page, ti, "24b-recon-matches", "24-recon-says");
+
+    if (hasPrior) {
+      answer = { balanceMinor: 243900, readAt, complete: true, missingFrom: null, weekEndMinor: expected - 95000 };
+      await openReconTagStep(page, week);
+      await expect(note).toContainText("That's J$950 less than Roam worked out.");
+      await look(page, ti, "24c-recon-differs", "24-recon-says");
+    }
+
+    // The longest wording fits a phone and a tablet.
+    answer = { balanceMinor: 243900, readAt, complete: false, missingFrom: monday, weekEndMinor: 243900 };
+    for (const [name, size] of [["phone", PHONE], ["tablet", { width: 820, height: 1180 }]] as const) {
+      await page.setViewportSize(size);
+      await openReconTagStep(page, week);
+      await expect(note).toContainText("T-Tag showed J$2,439 (");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+      await look(page, ti, `24d-recon-monday-${name}`, `24-recon-${name}`);
+    }
+    await page.setViewportSize(DESKTOP);
+
+    answer = null;
+    await openReconTagStep(page, week);
+    await expect(row).toBeVisible();
+    await expect(note).toHaveCount(0);
+    fail = true;
+    await openReconTagStep(page, week);
+    await expect(row).toBeVisible();
+    await expect(note).toHaveCount(0);
     await expect(page.locator("#tag-statement-closing, [data-testid='tag-confirm-card']").first()).toBeVisible();
+    // The real read answers a signed-in owner.
+    await page.unroute("**/rest/v1/rpc/toll_v2_ttag_balance_at_week_end");
+    const real = page.waitForResponse("**/rest/v1/rpc/toll_v2_ttag_balance_at_week_end");
+    await openReconTagStep(page, week);
+    expect((await real).status()).toBe(200);
   } finally { await s.close(); }
 });
 

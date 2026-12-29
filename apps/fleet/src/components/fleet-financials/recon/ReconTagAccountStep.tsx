@@ -266,7 +266,7 @@ export function ReconTagAccountStep({
 
   return (
     <div className="space-y-5 max-md:space-y-3">
-      <ReconTtagRow weekKey={weekKey} onPulled={() => { void rollQuery.refetch(); onRefresh(); }} />
+      <ReconTtagRow weekKey={weekKey} expectedMinor={hasPrior || hasOpeningReset ? liveRoll.expectedClosingMinor : null} onPulled={() => { void rollQuery.refetch(); onRefresh(); }} />
       {intro}
 
       {hasOpeningReset && data.openingReset ? (
