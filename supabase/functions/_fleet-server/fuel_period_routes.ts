@@ -10,6 +10,7 @@ import { getOrgId } from "./org_scope.ts";
 import * as kv from "./kv_store.tsx";
 import { getServiceClient } from "./service_client.ts";
 import { postFuelFinalizedEventsFromReport, reverseFuelFinancialEventsForWeek } from "./fuel_financial_reset.ts";
+import { finalizeJobTakesFreshNumbers, snapshotsNoLongerInWeek } from "./fuel_finalize_retry.ts";
 import {
   reverseEnterpriseFuelSyncForSnapshot,
   settleEnterpriseFuelFromSnapshot,
@@ -796,10 +797,12 @@ async function processJobRow(job: Record<string, unknown>) {
   } else {
     claim = claim.eq("state", "queued");
   }
-  const { data: claimed } = await claim.select("id").maybeSingle();
+  const { data: claimed } = await claim.select("*").maybeSingle();
   if (!claimed) {
     return { ok: true, skipped: "claimed_elsewhere" };
   }
+  // Work from the row as claimed: a retry may have replaced its numbers since the caller read it.
+  job = claimed as Record<string, unknown>;
 
   const period = await loadPeriod(orgId, periodId);
   if (!period) {
@@ -1030,6 +1033,38 @@ async function processJobRow(job: Record<string, unknown>) {
     }
 
     const money = aggregateFinalizedForWeek(snapshots.length ? snapshots : []);
+    // An earlier try may have charged a driver who has since left this week: take that back first.
+    const undoSnapshots = Array.isArray(cursor.undoSnapshots) ? (cursor.undoSnapshots as any[]) : [];
+    for (const snap of undoSnapshots) {
+      const did = String(snap?.driverId || "");
+      try {
+        await reverseEnterpriseFuelSyncForSnapshot(snap);
+        const reversed = await reverseFuelFinancialEventsForWeek(
+          did,
+          ymd(period.week_start),
+          "finalize_driver_left_week",
+        );
+        if (reversed.errors.length > 0) throw new Error(reversed.errors.join("; "));
+        await reinstateSnapshotFuelOffsets(snap, orgId);
+        await kv.del(finalizedReportKey(ymd(period.week_start), did));
+      } catch (e: any) {
+        console.error("[fuel_period] undo of earlier try failed", did, e);
+        const undoFailures = [{ driverId: did, error: e?.message || String(e), phase: "undo_earlier_try" }];
+        await insertAudit(orgId, periodId, "finalize_undo_failed", { failures: undoFailures }, actor);
+        await sb
+          .from("fuel_period_job")
+          .update({ state: "failed", failures: undoFailures, updated_at: now })
+          .eq("id", job.id);
+        return { ok: false, error: "undo_earlier_try_failed", failures: undoFailures };
+      }
+    }
+    if (undoSnapshots.length > 0) {
+      await rebuildExpensesForFuelWeek(
+        ymd(period.week_start),
+        undoSnapshots.map((s: any) => String(s?.driverId || "")),
+      );
+    }
+
     // Commit wallet + ledger only after every driver staged successfully.
     // C-8: track commits; on failure reverse already-committed drivers in this run.
     const moneyCommittedDriverIds: string[] = Array.isArray(cursor.moneyCommittedDriverIds)
@@ -1058,7 +1093,8 @@ async function processJobRow(job: Record<string, unknown>) {
           .eq("id", job.id);
       } catch (e: any) {
         console.error("[fuel_period] money commit failed", snap?.driverId, e);
-        for (const committedId of moneyCommittedDriverIds) {
+        // The driver that failed may be half charged, so undo that one too.
+        for (const committedId of new Set([...moneyCommittedDriverIds, did].filter(Boolean))) {
           const committedSnap =
             snapshots.find((s: any) => String(s?.driverId || "") === committedId) || null;
           try {
@@ -1964,6 +2000,16 @@ export function registerFuelPeriodRoutes(app: Hono) {
       const sb = getServiceClient();
       const actor = actorId(c);
       const serverSpend = Number(period.total_spend) || 0;
+      const freshCursor = {
+        snapshots,
+        completedDriverIds: [],
+        failures: [],
+        totalSpend: serverSpend,
+        step: "stage",
+        snapshotVersion: snapshotVersionForJob,
+        forceReason: body.forceReason || null,
+        forceClientMoney: c.req.header("X-Fuel-Force-Client-Money") === "1",
+      };
 
       const { data: existing } = await sb
         .from("fuel_period_job")
@@ -1977,11 +2023,25 @@ export function registerFuelPeriodRoutes(app: Hono) {
           existing.state === "running" ||
           existing.state === "failed"
         ) {
-          if (existing.state === "failed") {
-            await sb
+          // An earlier try keeps the numbers it started with: give it the ones just checked.
+          if (finalizeJobTakesFreshNumbers(existing)) {
+            const { error: refreshError } = await sb
               .from("fuel_period_job")
-              .update({ state: "queued", updated_at: new Date().toISOString() })
-              .eq("id", existing.id);
+              .update({
+                state: "queued",
+                cursor: {
+                  ...freshCursor,
+                  undoSnapshots: snapshotsNoLongerInWeek(existing.cursor, snapshots),
+                },
+                failures: [],
+                progress_done: 0,
+                progress_total: snapshots.length,
+                updated_at: new Date().toISOString(),
+              })
+              .eq("id", existing.id)
+              .eq("state", existing.state)
+              .eq("updated_at", existing.updated_at);
+            if (refreshError) return c.json({ error: refreshError.message }, 500);
           }
           const { data: fresh } = await sb
             .from("fuel_period_job")
@@ -2010,16 +2070,7 @@ export function registerFuelPeriodRoutes(app: Hono) {
           state: "queued",
           idempotency_key: idempotencyKey,
           period_version: Number(period.version) || 1,
-          cursor: {
-            snapshots,
-            completedDriverIds: [],
-            failures: [],
-            totalSpend: serverSpend,
-            step: "stage",
-            snapshotVersion: snapshotVersionForJob,
-            forceReason: body.forceReason || null,
-            forceClientMoney: c.req.header("X-Fuel-Force-Client-Money") === "1",
-          },
+          cursor: freshCursor,
           progress_total: snapshots.length,
           created_by: actor,
         })
