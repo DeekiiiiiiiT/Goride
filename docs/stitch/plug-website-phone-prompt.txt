@@ -12,12 +12,13 @@ HOW TO USE THIS FILE
 
 Roam Plug website (phone):
 
-Roam Plug is a free app for everyone on the road, on foot or driving. It shows the bus or taxi to take, where it stops, the usual fare, what is nearby and who can help. This is its public WEBSITE, not the app: a stranger lands here, understands it in five seconds and gets the app. The look is a futuristic road at night that drives towards sunrise: a dark, slightly wet road whose edges are lines of coloured light, routes glowing across the land like a live map, big lit signs beside the road, and at the end an open horizon over the sea. It joins three things: getting around, looking after a vehicle, and travel. The feel is cinematic, bold and calm to read, with very big white friendly headings and one strong lit scene for each page. Phone website, 390 px wide, 20 px side margins, dark mode. Make each screen tall enough to show everything, no inner scrolling. Draw only the screens asked for in this message.
+Roam Plug is a free app for everyone on the road, on foot or driving. It shows the bus or taxi to take, where it stops, the usual fare, what is nearby and who can help. This is its public WEBSITE, not the app: a stranger lands here, understands it in five seconds and gets the app. The look is a futuristic road just before dawn that drives towards sunrise: a real, lived-in town with a dark road through it whose edges are lines of coloured light, routes glowing along the streets like a live map, big lit signs, and at the end an open horizon over the sea. It joins three things: getting around, looking after a vehicle, and travel. The feel is cinematic, bold and calm to read, with very big white friendly headings and one strong lit scene for each page. Phone website, 390 px wide, 20 px side margins, dark mode. Make each screen tall enough to show everything, no inner scrolling. Draw only the screens asked for in this message.
 
-BRAND IDENTITY (theme: Transit Signs)
+BRAND IDENTITY (theme: Open Road)
 - Colours: page #070c1a; panels #0e1732; raised #172347; quiet lines #2a3a66; button borders #8494bd; text #f3f7ff; soft text #c3cfe8; main button #1456f0 with white text; good green #5fe0a0; sunrise glow #ff9d2e to #a85a48, only low on the horizon.
 - Light colours, one for each subject: orange #ff9d2e (Routes), red #ff4d5e (Help), green #34d399 (Partners), blue #3b82ff (Get the app), violet #a78bfa (Vehicle), cyan #22d3ee (Nearby).
-- The scene: at the top of each page, a wide picture edge to edge of a dark road seen from just above it, bending away to the horizon, both edges a thin bright line of light in that page's colour with a soft glow on the road, dark hills with fine height lines behind it, a deep blue night sky. It fades into the plain page colour below. Words never sit on the bright line.
+- The scene: at the top of each page, a wide picture edge to edge of a dark road seen from just above it, bending away to the horizon, both edges a thin bright line of light in that page's colour with a soft glow on the road, rocky hills behind it, and a dusky sky going from deep blue at the top to soft violet and pink at the horizon. It is a detailed 3D scene, like a frame from an animated film. It fades into the plain page colour below. Words never sit on the bright line.
+- Everything in the scene must be recognisable by itself. Buildings have doors, shop windows with lit rooms behind them, name boards, striped awnings, balconies and water tanks, and stand on a pavement along the street. Never plain boxes with dots for windows. Vehicles have doors, wheels, mirrors and lights. Nothing floats.
 - Type: headings and numbers "Outfit" extra bold (page heading 40 px, section headings 30 px, card titles 20 px), white; body "Inter" 17 px; small text 15 px. No monospace fonts.
 - Panels: solid #0e1732, 20 px rounded, a thin #2a3a66 line. No glass, no blur, no gradient words.
 - Sign tile (every thing): a rounded square in a soft light tint with a thin glowing rim, like a lit road sign, holding a flat full-colour picture. 56 px.
@@ -40,7 +41,7 @@ DESIGN PRINCIPLES
 SCREEN 1 — Partners page
 Phone website, 390 px wide, 20 px side margins, dark mode. Tall enough to show everything, no inner scrolling.
 - Dark see-through top bar, 64 px, edge to edge: on the left the Roam Plug logo, a blue rounded square with a white electric plug and "Roam Plug" in bold beside it. On the right a small solid blue button "Get the app" and a round menu button with three lines. No bottom bar.
-- Scene at the top with green edges and one lit shop beside the road, its shelves glowing. Over it the very big heading "Bring your business to Roam Plug", one line "Be found by people already on the road.", and a main button "Become a partner".
+- Scene at the top with green edges and a row of small shops on a paved forecourt beside the road, the nearest one open and lit with the sign "AUTO PARTS" and stocked shelves behind its glass. Over it the very big heading "Bring your business to Roam Plug", one line "Be found by people already on the road.", and a main button "Become a partner".
 - Section "Who can join". Four dark panels, one under the other, the first one larger with a green border:
   - steel nut and bolt on #e2e8f0, "Auto parts", a green chip "Joining now"
   - grey wrench on #ffedd5, "Mechanics", a quiet chip "Coming soon"
@@ -68,7 +69,7 @@ Same Roam Plug website style, colours, buttons and icons as the earlier screens 
 SCREEN 3 — Help page
 Same Roam Plug website style, colours, buttons and icons as the earlier screens in this project. Phone website, 390 px wide, 20 px side margins, dark mode. Tall enough to show everything, no inner scrolling.
 - Dark see-through top bar, 64 px, edge to edge: on the left the Roam Plug logo, a blue rounded square with a white electric plug and "Roam Plug" in bold beside it. On the right a small solid blue button "Get the app" and a round menu button with three lines. No bottom bar.
-- Scene at the top with red edges. Over it the very big heading "Help".
+- Scene at the top with red edges, and a police car, an ambulance and a fire engine parked in a row beside the road. Over it the very big heading "Help".
 - One dark panel with six questions, each a tall row with a chevron at the right and a thin line between. The first is open:
   - "Is Roam Plug free?" open, with "Yes."
   - "Do I need an account?"
@@ -83,7 +84,7 @@ Same Roam Plug website style, colours, buttons and icons as the earlier screens 
 SCREEN 4 — Routes page
 Same Roam Plug website style, colours, buttons and icons as the earlier screens in this project. Phone website, 390 px wide, 20 px side margins, dark mode. Tall enough to show everything, no inner scrolling.
 - Dark see-through top bar, 64 px, edge to edge: on the left the Roam Plug logo, a blue rounded square with a white electric plug and "Roam Plug" in bold beside it. On the right a small solid blue button "Get the app" and a round menu button with three lines. No bottom bar.
-- Scene at the top with orange edges and a bus stop. Over it the very big heading "Routes". Under it a wide search box with a search line icon and the grey words "Where from or where to?", then two pills: "Buses" (solid blue) and "Taxis" (quiet).
+- Scene at the top with orange edges: a town street with shops, a blue bus and a yellow taxi pulling in at a bus stop. Over it the very big heading "Routes". Under it a wide search box with a search line icon and the grey words "Where from or where to?", then two pills: "Buses" (solid blue) and "Taxis" (quiet).
 - Dark panels, one under the other, each with a thick coloured line along its top edge holding two small stops, a tile, the names and the fare in bold at the right:
   - blue bus on #dbeafe, pill "21", "Spanish Town to Half Way Tree", "J$100"
   - blue bus on #dbeafe, pill "76", "New Kingston to Cross Roads", "J$100"
@@ -146,10 +147,10 @@ bus · taxi · fuel-pump · fork-and-knife-with-plate · atm-sign · pill · toi
 MOTION
 - Home: the 3D road in apps/plug/site/road.js, driven by the scroll.
 - Other pages: one still picture of the same road, taken from the 3D scene by a script. Only its light runs along the edges. No 3D loads there.
-- Reduce motion, no 3D or a slow machine: the still picture or the plain night-to-sunrise background.
+- Reduce motion, no 3D or a slow machine: the still picture or the plain dawn background.
 
 STATES
 - Help: contacts couldn't load, so the "Talk to us" card isn't shown.
 - Routes, no match: "No route found" and a "Clear" button.
-- The website is always dark (a road at night), whatever the device is set to.
+- The website is always dark (a road before dawn), whatever the device is set to.
 

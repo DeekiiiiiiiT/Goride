@@ -3,7 +3,7 @@
 **Size:** Full (it moves the app's address and the sign-in return). Worktree `C:/Roam/goride-plug-website`, branch `plug-website`.
 
 ## Where we stopped
-29 Dec 2026: the owner asked for a futuristic road theme (roads, vehicle care and travel together, full 3D and movement). It replaces the calmer line idea. **A moving 3D sample of Home is built** in `apps/plug/site/` and passes its checks (§6). The app is untouched. **Next: the owner looks at the sample; then draws the other 13 screens** (desktop 6, phone 7; Home is not drawn), then round 2 (§13).
+29 Dec 2026: the owner asked for a futuristic road theme (roads, vehicle care and travel together, full 3D and movement). It replaces the calmer line idea. **A moving 3D sample of Home is built** in `apps/plug/site/` and passes its checks (§6). The app is untouched. **The owner approved the look on 29 Dec 2026 (round 2 below).** Next: the owner draws the other 13 screens (desktop 6, phone 7; Home is not drawn), then round 2 of the plan (§13).
 
 **Round 2 of the sample (same day):** the owner said the first one looked fake and rushed ("the buildings are literally floating boxes"). Rebuilt object by object: `kit.js` (buildings), `surfaces.js` (walls, glass with rooms), `vehicles.js`, `city.js` (streets). `bench.html?thing=shop` shows any object alone. Rule from now on: every object must be recognisable alone on a plain floor, and the town with its road hidden.
 
