@@ -47,6 +47,18 @@ Tick each one. If anything looks wrong, take a screenshot on the phone and say w
 
 A Roam trip must record the whole drive with the screen locked or Maps in front. Same set-up as above. For a test copy other than slot a, start the relay with `TESTCOPY_SLOT=b`. For R1, install the app as it was before this change; for the rest, install the new one built with `--release-like`.
 
+**Done over USB, 29 Dec 2026** (Redmi, Android 15, phone lying still, told it was on battery; `e2e/driverphone-trip.check.ts`, first part "drive", then "read" after unlocking):
+
+| Check | Old app | New app |
+|---|---|---|
+| Google Maps in front, 4 min | 0 points | 8 points, longest gap 33 s |
+| Screen locked, 5 min | 0 points | 10 points, longest gap 33 s |
+| Closed from recent apps, 85 s | not run | kept recording, same trip came back |
+| Updated from old to new mid-trip | – | notice first, recording only after Agree |
+| Complete, Cancel | – | recorder and notification gone (R7 passes) |
+
+The page itself got 44 locations in 40 s when open and 1 in 70 s behind Maps: that is the cause. A still phone saves about one point every 30 s. **Left:** R3–R6 on a real drive, R8, R9.
+
 A real drive goes past the end of the USB cable, so for R3–R6 the phone has no link to the PC: finish the trip, then plug in and it sends.
 
 | # | Do this | It passes when |
