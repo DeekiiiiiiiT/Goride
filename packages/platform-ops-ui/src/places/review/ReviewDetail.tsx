@@ -51,6 +51,18 @@ export function ReviewBody({ item, taxonomy, draft, onDraft, own, around, picks,
       </div>
     );
   }
+  if (groupOf(item) === "spot") {
+    const at = item.place, there = item.payload, icon = iconFor("place_type", at?.place_type || "");
+    return (
+      <div className="pm-reviewbody">
+        <p className="pm-sure" data-sure="weak"><CircleAlert size={20} aria-hidden="true" />{peopleLabel(item.distinct_users) || "Someone"} stood {distanceLabel(there.distance_m || 0)} from the pin</p>
+        {there.lat != null && there.lng != null ? <><PinMap height={260} radius={at?.geofence_display || 50} link={false} label="Where people stood" pins={[{ lat: there.lat, lng: there.lng, icon }, ...(at?.lat != null && at.lng != null ? [{ lat: at.lat, lng: at.lng, icon: null, dot: true }] : [])]} />
+          <p className="pm-said"><MapPin size={18} aria-hidden="true" />{there.plus_code} · The dot is the pin now</p>
+          <a className="pm-btn" href={`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${there.lat},${there.lng}`} target="_blank" rel="noopener noreferrer"><PersonStanding size={18} aria-hidden="true" />Street View</a></> : null}
+        {wrong}
+      </div>
+    );
+  }
   if (own) {
     return (
       <div className="pm-reviewbody">
@@ -126,11 +138,11 @@ export function ReviewButtons({ item, taxonomy, busy, unsaid, phone, canSkip, on
   item: ReviewItem; taxonomy: Taxonomy | null; busy: boolean; /** Something still has to be picked first. */ unsaid: boolean; phone: boolean; canSkip: boolean; onReject: () => void; onApprove: () => void; onJoin: () => void; onSkip: () => void;
 }) {
   const [menu, setMenu] = useState(false);
-  const moved = groupOf(item) === "moved", facility = moved || groupOf(item) === "facility";
-  const label = moved ? "Still there" : facility ? facilityWords(item, (slug) => taxonomy?.facilityTypes.find((row) => row.slug === slug)?.label || slug) : "Approve";
+  const moved = groupOf(item) === "moved", spot = groupOf(item) === "spot", facility = moved || spot || groupOf(item) === "facility";
+  const label = moved ? "Still there" : spot ? "Move the pin" : facility ? facilityWords(item, (slug) => taxonomy?.facilityTypes.find((row) => row.slug === slug)?.label || slug) : "Approve";
   return (
     <>
-      <button type="button" className="pm-btn pm-btn-stop pm-first" disabled={busy} onClick={onReject}>{moved ? "Not there" : "Reject"}</button>
+      <button type="button" className="pm-btn pm-btn-stop pm-first" disabled={busy} onClick={onReject}>{moved ? "Not there" : spot ? "Keep the pin" : "Reject"}</button>
       {phone ? null : <>
         {facility ? null : <button type="button" className="pm-btn" disabled={busy} onClick={onJoin}>Join to another place</button>}
         <button type="button" className="pm-btn" disabled={busy || !canSkip} onClick={onSkip}>Skip</button>

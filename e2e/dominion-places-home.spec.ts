@@ -51,9 +51,8 @@ test("2. Nine tabs, the open one is marked, Review shows its count, Back returns
 test("3. Every Needs-you row opens the right list, with that filter on", async ({ page }) => {
   for (const [name, wanted] of [
     [/^To review/, "page=places-review"],
-    [/^Verified, pin never checked/, "page=places-register&issue=verified_pin_unchecked"],
-    [/^Waiting to be verified/, "page=places-register&status=pending"],
-    [/^Pins to check/, "page=places-register&issue=pin_unchecked"],
+    [/^Saved for later/, "page=places-register&status=pending"],
+    [/^Unchecked places/, "page=places-register&pin=unchecked"],
     [/^Gas stations with no brand/, "page=places-register&issue=no_brand"],
     [/^Only a parish set/, "page=places-register&issue=area_parish_only"],
     [/^Border draft to publish/, "page=world-jamaica&edit=JM0605"],

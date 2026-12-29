@@ -19,7 +19,7 @@ export type WayInfo = { state: State; live_fare: number | null; checked_on: stri
 export type Change = { id: number; way: Way | null; what: string; was: string | null; now: string | null; reason: string | null; by: string | null; at: string };
 export type Route = { id: string; country: string; type: string; type_sure: boolean; via: string | null; seen: string; a: Town; b: Town; ways: Record<Way, WayInfo>; history: Change[] };
 export type FareAsk = { route: string; way: Way; type: string; from: string; to: string; via: string | null; ours: number | null; paid: number; low: number; high: number; people: number; far_off: boolean; first_at: string; last_at: string; seen: string };
-export type PlaceAsk = { place: string; name: string; type: string; area: string | null; phone: string | null; people: number; last_at: string; said: { what: string; grade: string | null; price: number | null; note: string | null; at: string }[] };
+export type PlaceAsk = { /** Off Roam Plug until somebody decides. */ hidden?: boolean; place: string; name: string; type: string; area: string | null; phone: string | null; people: number; last_at: string; said: { what: string; grade: string | null; price: number | null; note: string | null; at: string }[] };
 export type Idea = { ids: string[]; people: number; from: string; to: string; types: string[]; fares: number[]; notes: string[]; first_at: string };
 
 export class RoadError extends Error {

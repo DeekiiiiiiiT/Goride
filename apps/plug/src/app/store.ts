@@ -110,7 +110,7 @@ export function begin() {
 }
 
 /** Asks the phone where it is. The older pages read the same answer from the session. */
-export function locate(): Promise<boolean> {
+export function locate(/** Not a spot from half a minute ago: they may have walked. */ now = false): Promise<boolean> {
   if (!navigator.geolocation) { set({ fixState: 'off' }); settle(); return Promise.resolve(false); }
   if (state.fixState !== 'on') set({ fixState: 'asking' });
   return new Promise((done) => navigator.geolocation.getCurrentPosition((pos) => {
@@ -122,7 +122,7 @@ export function locate(): Promise<boolean> {
   }, () => {
     if (!state.fix) { sessionStorage.setItem('plug-accuracy', '999'); set({ fixState: 'off' }); window.dispatchEvent(new Event('plug-located')); } else set({ fixState: 'on' });
     settle(); done(false);
-  }, { enableHighAccuracy: true, timeout: 12_000, maximumAge: 30_000 }));
+  }, { enableHighAccuracy: true, timeout: 12_000, maximumAge: now ? 0 : 30_000 }));
 }
 
 const packs = new Map<string, Promise<Pack | null>>();

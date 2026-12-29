@@ -4,7 +4,7 @@ import type { Context, Next } from "npm:hono@4.3.11";
 import { claimedUser } from "./suspended.ts";
 
 const STOPS: [string, RegExp, string[], string][] = [
-  ["POST", /^\/pins$/, ["plug.map_it"], "Adding places"], ["POST", /^\/places\/[^/]+\/facility$/, ["plug.map_it"], "Adding places"],
+  ["POST", /^\/pins$/, ["plug.map_it"], "Adding places"], ["POST", /^\/places\/[^/]+\/facility$/, ["plug.map_it"], "Adding places"], ["POST", /^\/places\/[^/]+\/spot$/, ["plug.map_it"], "Adding places"],
   ["POST", /^\/fuel-logs$/, ["plug.fuel_log"], "Fuel"], ["PATCH", /^\/fuel-logs\/[^/]+$/, ["plug.fuel_log"], "Fuel"],
   ["POST", /^\/vehicles$/, ["plug.garage"], "Vehicle"], ["PATCH", /^\/vehicles\/[^/]+$/, ["plug.garage"], "Vehicle"], ["POST", /^\/services$/, ["plug.garage"], "Vehicle"], ["PATCH", /^\/services\/[^/]+$/, ["plug.garage"], "Vehicle"],
   // Fuel and Vehicle both read the odometer; Vehicle and Papers both read papers.

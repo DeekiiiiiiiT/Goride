@@ -20,6 +20,7 @@ export type RegisterRow = {
   updated_at?: string | null;
   phone?: string | null;
   pin_unchecked?: boolean | null;
+  hidden?: boolean | null;
   no_brand?: boolean | null;
   no_phone?: boolean | null;
   parish_text_mismatch?: boolean | null;
@@ -66,7 +67,7 @@ export function statusLabel(status: string | null | undefined) {
 
 export function issueChips(row: RegisterRow) {
   const chips: string[] = [];
-  if (row.pin_unchecked || row.pin_state === "unchecked") chips.push("Pin not checked");
+  if (row.pin_unchecked || row.pin_state === "unchecked") chips.push("Unchecked");
   if (row.no_brand) chips.push("No brand");
   if (row.no_phone) chips.push("No phone");
   if (row.parish_text_mismatch) chips.push(`${areaWord()} doesn't match address`);
@@ -161,6 +162,7 @@ export function changeTitle(row: { action: string; reason: string | null }) {
   const reason = row.reason || "";
   if (row.action === "insert") return { title: "Added", note: /^created$/i.test(reason) ? "" : reason };
   if (/^verified$/i.test(reason)) return { title: "Verified", note: "" };
+  if (/^shown on roam plug$/i.test(reason)) return { title: reason, note: "" };
   if (/^confirm pin$/i.test(reason)) return { title: "Pin checked", note: "" };
   return { title: row.action === "delete" ? "Removed" : "Edited", note: /^updated$/i.test(reason) ? "" : reason };
 }

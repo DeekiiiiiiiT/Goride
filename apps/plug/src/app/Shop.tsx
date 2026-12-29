@@ -14,7 +14,7 @@ import { AskSheet, askDraft, keepDraft, newDraft } from './Holds';
 import { lookOf } from './kinds';
 import { MiniMap } from './map';
 import { PartPic } from './PartRow';
-import { directions, Gone, Wrong } from './Place';
+import { directions, Gone, PlusCode, Wrong } from './Place';
 import { share } from './share';
 import { Btn, Icon, Round, Say, Screen, SearchField, Tile, useSheet, Waiting } from './parts';
 import { useSaved } from './saved';
@@ -67,7 +67,7 @@ export function ShopPage({ spot, pack }: { spot: Spot; pack: Pack | null }) {
   return (
     <>
       <Screen name="shop" title={name} back="/nearby" ready={Boolean((shop || answer.error) && (parts.data || parts.error))}
-        right={<>{tab === 'stock' ? <Round icon="search" label="Search this shop" pressed={finding} onClick={() => { if (finding) clear(); else setFinding(true); }} /> : <Round icon="bookmark" fill={saved.on} pressed={saved.on} label={saved.on ? 'Remove from Saved' : 'Save'} onClick={() => { void saved.flip(); }} />}<Round icon="share" label="Share" onClick={() => { void share(name, id); }} /></>}
+        right={<>{tab === 'stock' ? <Round icon="search" label="Search this shop" pressed={finding} onClick={() => { if (finding) clear(); else setFinding(true); }} /> : <Round icon="bookmark" fill={saved.on} pressed={saved.on} label={saved.on ? 'Remove from Saved' : 'Save'} onClick={() => { void saved.flip(); }} />}<Round icon="share" label="Share" onClick={() => { void share(name, id, spot.plus_code); }} /></>}
         under={<div className="rp-tabline" role="tablist">{([['stock', 'In stock'], ['about', 'About']] as const).map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => turn(key)}>{label}</button>)}</div>}
         foot={shop ? <div role="region" aria-label="Reach the shop" style={{ display: 'flex', gap: 12, flex: 1 }}>
           {call ? <a href={call} aria-label="Call" onClick={() => countShop(id, 'call')} className="rp-btn" style={{ flex: 1 }}><Icon name="call" />Call</a> : null}
@@ -84,6 +84,7 @@ export function ShopPage({ spot, pack }: { spot: Spot; pack: Pack | null }) {
                 <div className="rp-card rp-list" style={{ paddingBottom: 4 }}>
                   <div style={{ paddingBottom: 12 }}>{shop.business && shop.business !== name ? <p className="rp-name" style={{ marginBottom: 8 }}>{shop.business}</p> : null}<span className="rp-chip good"><Icon name="check_circle" />Checked by Roam</span></div>
                   <div className="rp-line"><Icon name="location_on" /><span>{[shop.address, shop.parish].filter(Boolean).join(', ')}</span></div>
+                  <PlusCode code={spot.plus_code} />
                   {open ? <div className="rp-line"><Icon name="schedule" /><span><b style={{ color: `var(--app-${open.open ? 'success' : 'danger'})` }}>{open.open ? 'Open now' : 'Closed'}</b>, {open.more}</span></div> : null}
                   {fix ? <div className="rp-line"><Icon name="directions" /><span>{farLabel(metresTo(fix, shop), pack?.distanceUnit)}</span></div> : null}
                   <div className="rp-line"><Icon name="refresh" /><span>{fresh === 'Call first' ? 'Call first, the stock may have changed' : `Stock ${fresh.toLowerCase()}`}</span></div>

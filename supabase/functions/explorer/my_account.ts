@@ -42,13 +42,13 @@ export function registerMyAccount(app: Hono, deps: AccountDeps) {
     if (error) throw error;
     const mine = (rows as { kind: string; id: string; state: string }[]).find((r) => r.kind === kind && r.id === id);
     if (!mine) return c.json({ error: "We couldn't find that" }, 404);
-    if (mine.state !== "waiting") return c.json({ error: "It's already been checked" }, 409);
+    if (mine.state !== "waiting") return c.json({ error: "Roam already answered it" }, 409);
     if (kind === "place") {
       if (!(await deps.takeBackPin(sb, user, id))) return c.json({ error: "We couldn't find that" }, 404);
     } else {
       const gone = await db.from(TABLE[kind]).delete().match({ id, user_id: user.id, status: "pending" }).select("id");
       if (gone.error) throw gone.error;
-      if (!gone.data.length) return c.json({ error: "It's already been checked" }, 409);
+      if (!gone.data.length) return c.json({ error: "Roam already answered it" }, 409);
     }
     return c.json({ ok: true });
   }));

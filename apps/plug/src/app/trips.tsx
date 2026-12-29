@@ -62,7 +62,7 @@ export function FareWrong({ trip, pack, onClose }: { trip: Trip; pack: Pack | nu
     if (value === leg.fare) return setError("That's the usual fare");
     if (farOff(value, leg.fare) && !sure) { setSure(true); return setError(`That's far from ${money(leg.fare, pack)}. Are you sure?`); }
     setBusy(true); setError('');
-    try { if (await send({ title: `Sign in to tell us the fare to ${leg.to.name}`, icon: 'flag', path: '/fare-reports', body: { route: leg.route, way: leg.way, amount: value, paid }, done: "Thanks, we'll check it", at: at.pathname + at.search }, { later: true, replace: true })) onClose(); } catch (err) { setError(errText(err)); } finally { setBusy(false); }
+    try { if (await send({ title: `Sign in to tell us the fare to ${leg.to.name}`, icon: 'flag', path: '/fare-reports', body: { route: leg.route, way: leg.way, amount: value, paid }, done: 'Thank you', at: at.pathname + at.search }, { later: true, replace: true })) onClose(); } catch (err) { setError(errText(err)); } finally { setBusy(false); }
     return undefined;
   };
   return (
@@ -92,7 +92,7 @@ export function SuggestRoute({ from, to, stand = '', pack, onClose }: { from: st
     if (a.toLowerCase() === b.toLowerCase()) return setError({ on: 'to', text: 'Choose two different towns' });
     if (fare != null && !(fare > 0 && fare < 1e6)) return setError({ on: 'fare', text: 'Check the fare' });
     setBusy(true); setError(null);
-    try { if (await send({ title: `Sign in to suggest ${a} – ${b}`, icon: 'route', path: '/route-suggestions', body: { key, country: pack?.code, from: a, to: b, type: f.type || null, fare, stand: f.stand.trim() || null }, done: "Thanks, we'll check it", at: at.pathname + at.search }, { later: true, replace: true })) onClose(); } catch (err) { setError({ on: 'all', text: errText(err) }); } finally { setBusy(false); }
+    try { if (await send({ title: `Sign in to suggest ${a} – ${b}`, icon: 'route', path: '/route-suggestions', body: { key, country: pack?.code, from: a, to: b, type: f.type || null, fare, stand: f.stand.trim() || null }, done: 'Thank you', at: at.pathname + at.search }, { later: true, replace: true })) onClose(); } catch (err) { setError({ on: 'all', text: errText(err) }); } finally { setBusy(false); }
     return undefined;
   };
   return (

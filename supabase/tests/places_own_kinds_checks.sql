@@ -20,10 +20,10 @@ begin
   perform pg_temp.refused(format('select places.save_links(%L, %L, %L, %L)', 'pok-gas', jsonb_build_object('new', jsonb_build_array(jsonb_build_object('id', a, 'place_type', 'atm'))), 'x', ''), '%pick the bank%', '12. no bank');
   perform places.save_links('pok-gas', jsonb_build_object('new', jsonb_build_array(jsonb_build_object('id', a, 'place_type', 'atm', 'brand_id', ncb), jsonb_build_object('id', b, 'place_type', 'atm', 'brand_id', jn))), 'staff', '');
   perform places.save_links('pok-gas', jsonb_build_object('new', jsonb_build_array(jsonb_build_object('id', a, 'place_type', 'atm', 'brand_id', ncb))), 'staff', '');
-  perform pg_temp.is((select string_agg(name || '/' || status, ',' order by name) from places.place where id in (a, b)), 'JN Bank ATM/pending,NCB ATM/pending', 'made once each, named, waiting');
+  perform pg_temp.is((select string_agg(name || '/' || status, ',' order by name) from places.place where id in (a, b)), 'JN Bank ATM/verified,NCB ATM/verified', 'made once each, named, live like the place they are at');
   perform pg_temp.is(places.asked_here('pok-gas'), '[]'::jsonb, 'answered');
-  perform pg_temp.is(pg_temp.near('{atm}', '{atm}'), '', 'hidden until checked');
-  perform pg_temp.is(jsonb_array_length(places.plug_place('pok-gas') -> 'inside'), 0, 'on the station''s page too');
+  perform pg_temp.is((select string_agg(distinct pin_state, ',') from places.place where id in (a, b)), 'unchecked', 'nobody has checked them yet');
+  perform pg_temp.is(jsonb_array_length(places.plug_place('pok-gas') -> 'inside'), 2, 'on the station''s page too');
 
   -- A kind that starts asking for a brand doesn't lock the places checked before.
   insert into places.place (id, place_type, name, lat, lng, status, pin_state) values ('pok-food', 'restaurant', 'Pok Food', 17.7, -76.2, 'verified', 'confirmed');
@@ -35,7 +35,7 @@ begin
   update places.place_type set needs_brand = false where slug = 'restaurant'; delete from places.place where id = 'pok-food';
 
   -- 2 and 4. Checked: each once, and the station is not in the list.
-  update places.place set status = 'verified', pin_state = 'confirmed' where id in (a, b);
+  update places.place set pin_state = 'confirmed' where id in (a, b);
   perform pg_temp.is((select checked_at is not null from places.place where id = a), true, 'when the pin was checked');
   perform pg_temp.is(pg_temp.near('{atm}', '{atm}'), 'JN Bank ATM,NCB ATM', 'each ATM once');
   perform pg_temp.is(pg_temp.near('{gas_station}', '{fuel_pump}', '{atm}'), 'Pok Texaco', 'gas stations with an ATM');
