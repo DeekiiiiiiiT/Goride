@@ -13,7 +13,7 @@
   "framework": null,
   "headers": [
     {
-      "source": "/(?!admin)(.*)",
+      "source": "/((?!admin).*)",
       "headers": [
         {
           "key": "Content-Security-Policy",

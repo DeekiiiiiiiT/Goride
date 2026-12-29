@@ -1,4 +1,5 @@
 /** The website's pages without a browser: addresses, escaping, and what each address answers. The browser's side: e2e/website-pages.spec.ts. */
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import * as pages from './pages.mjs';
 import { answer, toRoutes } from './routes.mjs';
@@ -39,12 +40,15 @@ describe('what each address answers', () => {
   });
 });
 describe('the host\'s side (api/routes.mjs)', () => {
+  it('vercel.json has only patterns the host takes: no group starting with "?"', () => { const { headers, rewrites } = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')); for (const { source } of [...headers, ...rewrites]) expect(source).not.toMatch(/(^|[^(])\(\?/); });
   const call = async (req: object) => { const out = { statusCode: 0, body: undefined as string | undefined, head: {} as Record<string, string>, setHeader(k: string, v: string) { this.head[k] = v; }, end(b?: string) { this.body = b; } }; await handler({ method: 'GET', ...req }, out); return out; };
   it('answers by the page the host names, or by the address, and once for many', async () => {
     process.env.VITE_SUPABASE_URL = 'https://example.supabase.co'; process.env.VITE_SUPABASE_PUBLISHABLE_KEY = 'k'; const ask = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ buses: [bus()], taxis: [] }));
     const slug = '21-spanish-town-to-half-way-tree';
     for (const req of [{ url: `/api/routes?page=routes/${slug}`, query: { page: `routes/${slug}` } }, { url: `/api/routes?page=routes%2F${slug}` }, { url: `/routes/${slug}` }]) { const r = await call(req); expect([r.statusCode, r.body?.includes('Half Way Tree')]).toEqual([200, true]); }
-    expect((await call({ url: '/routes/x', query: { page: 'routes/gone' } })).statusCode).toBe(404); expect((await call({ url: '/sitemap.xml' })).head['content-type']).toContain('xml'); expect((await call({ method: 'HEAD', url: '/routes' })).body).toBeUndefined(); expect(ask).toHaveBeenCalledTimes(1); ask.mockRestore();
+    expect((await call({ url: '/routes/x', query: { page: 'routes/gone' } })).statusCode).toBe(404); expect((await call({ url: '/sitemap.xml' })).head['content-type']).toContain('xml'); expect((await call({ method: 'HEAD', url: '/routes' })).body).toBeUndefined(); expect(ask).toHaveBeenCalledTimes(1);
+    // An older list still answers while the server is down.
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 400_000); ask.mockRejectedValue(new Error('down')); expect((await call({ url: '/routes' })).statusCode).toBe(200); expect(ask).toHaveBeenCalledTimes(2); clock.mockRestore(); ask.mockRestore();
   });
 });
 describe('the rules every page keeps (docs/plans/plug-website.md §7)', () => {

@@ -3,7 +3,13 @@
 **Size:** Full (it closes the browser version of the app and changes where links and emails go). Worktree `C:/Roam/goride-plug-website`, branch `plug-website`.
 
 ## Where we stopped
-29 Dec 2026: the owner asked for a futuristic road theme (roads, vehicle care and travel together, full 3D and movement). It replaces the calmer line idea. **A moving 3D sample of Home is built** in `apps/plug/site/` and passes its checks (§6). The app is untouched. **The owner approved the look on 29 Dec 2026 (round 2 below).** The other 13 screens are drawn (below). Next: the owner looks at them, then round 2 of the plan (§13).
+**29 Dec 2026, later: every page is built and tested on this copy. Nothing is live.** Home, Partners, Get the app, Help, Routes, one page for each route, shared links, new password, not found. The owner looks at http://localhost:3002, then says when to go live.
+
+**Going live, in this order, on the owner's word:** 1. the database function `20261229155931_plug_all_routes.sql` (with its logbook line in the pasted SQL only). 2. The server (`platform-catalog`, `explorer`). 3. A new Play version that opens `/open/…` links, and `assetlinks.json` with Google Play's signing print, so links open the app without asking. 4. The website and the privacy page, the same day. The two settings the route pages need are already in the Vercel project.
+
+**Not proven yet:** how smooth the drive is on a real phone. Roam Plug alerts still work only in the browser version (finding 7), so phone alerts must come first or be accepted as a gap.
+
+Earlier the same day: the owner asked for a futuristic road theme (roads, vehicle care and travel together, full 3D and movement). It replaces the calmer line idea. **A moving 3D sample of Home is built** in `apps/plug/site/` and passes its checks (§6). The app is untouched. **The owner approved the look on 29 Dec 2026 (round 2 below).** The other 13 screens are drawn (below). Next: the owner looks at them, then round 2 of the plan (§13).
 
 **Round 2 of the sample (same day):** the owner said the first one looked fake and rushed ("the buildings are literally floating boxes"). Rebuilt object by object: `kit.js` (buildings), `surfaces.js` (walls, glass with rooms), `vehicles.js`, `city.js` (streets). `bench.html?thing=shop` shows any object alone. Rule from now on: every object must be recognisable alone on a plain floor, and the town with its road hidden.
 
@@ -119,12 +125,14 @@ The app itself leaves the web. `/admin` stays: it is the team's tool, not Roam P
 | Deleting an account without the app | "sign in at roamplug.app" on the privacy page | the privacy email; the privacy page's words change the same day |
 
 ## 9. How it's built
-- **Data and server:** nothing new for slices 1–3. No database change.
-- **Website source:** `apps/plug/site/`. Pages are written in React and turned into plain HTML when the site is built, with no new package. The browser gets HTML, one style sheet and one small script (menu, device check, the moving line). The app's code is never loaded.
-- **Build:** the web build makes `index.html` (site) and `admin.html`. The app's own page is built for phones, for the test copy and for localhost only, never sent to roamplug.app.
-- **Host rules (`vercel.json`):** `/open/…` → the open page; `/admin` as now; the rest are real files; unknown → 404. Local preview does the same.
-- **Search:** titles, descriptions, one share picture per page, `robots.txt`, `sitemap.xml`. `/open`, `/password` and `/admin` stay out of search.
-- **Look:** Transit signs tokens, in `docs/app-pack/themes/transit-signs/`.
+- **Pages:** `apps/plug/site/pages.mjs` holds every word and layout as plain text, and gives plain HTML. No React, no app code. `vite.web.config.ts` writes the fixed pages when the site is built.
+- **Route pages:** `apps/plug/api/routes.mjs` runs on the host and makes `/routes`, `/routes/<name>` and `/sitemap.xml` from what is published now. The host keeps each answer ten minutes; if our server is down the last good list is used.
+- **Database and server:** one new read-only function, `places.plug_all_routes`, behind `GET /v1/all-routes` (30 asks a minute). It gives only what Roam Plug already shows.
+- **The drive:** `road.js` and the pieces beside it, fetched on Home only, after the words are on screen. A machine that is too slow, or has no 3D, keeps the plain night-to-sunrise background.
+- **Scenes on the other pages** are pictures of the same 3D town: `node site/take-pictures.mjs`. The app picture and share pictures: `node site/take-app-picture.mjs app|share`.
+- **Host rules** are in `apps/plug/vercel.json`; the local preview reads the same file.
+- **Run it:** `pnpm --filter @roam/plug build:web`, then `preview:web --port 3002`. Set `PLUG_ROUTES_FILE` to a saved answer until the server has the new address.
+- **Checks:** `playwright.website.config.ts` (stand-in answers; `WEBSITE_LIVE=1` for the test copy), `site/site.test.ts`, `src/links.test.ts`. All but the test-copy ones run in CI.
 
 ## 10. Slices
 1. **Links:** `/open`, `/password` and the phone app opening shared links, all of §8 tested on the test copy.
@@ -150,11 +158,20 @@ The app itself leaves the web. `/admin` stays: it is the team's tool, not Roam P
 15. A link sent in WhatsApp shows the site's picture and title.
 16. All of today's Roam Plug tests still pass.
 
+**Results, 29 Dec 2026:** website scenarios 82 of 82 on small phone, phone, tablet and desktop sizes with stand-in answers; 4 of 4 against the test copy (contacts, a real password change, routes appearing and disappearing); 81 unit checks; Roam Plug's own journeys 49 of 49; Partners results 18 of 18; the database checks pass. Home on a phone slowed four times on 4G: heading at 0.7 s, 127 KB for the page, 457 KB with the whole drive. Not run: a real phone (smoothness, a shared link opening the installed app), 9 (live claims, on the day), 15 (a real WhatsApp message).
+
 ## 12. Out of scope
 The app's own screens; the iPhone release; a blog; prices for partners; live taxi counts.
 
 ## 13. Round 2, after the drawings
-Build checklist and Keep / Drop / Add go here.
+All 7 phone and 6 desktop drawings are built. What differs from them, and why:
+
+| Drawing | Built | Why |
+|---|---|---|
+| Menu: three links | Four, with Routes | The route pages had no way in from the menu |
+| Shared link and New password pages | Built without a drawing | They reuse the drawn parts |
+| Route page: map | The route's own shape on a plain grid | A made-up map would be fake |
+| Email and WhatsApp on Help | Come from the country's settings | They aren't printed in the page |
 
 ## 14. Findings, one fix each
 1. **Strangers see the app.** Fix: this website.
@@ -183,4 +200,7 @@ Build checklist and Keep / Drop / Add go here.
 | Phase 4, drawing | Claude drew all 13 in one sitting through the Stitch tools; none skipped | 8 corrections over 6 screens. Pictures added by a correction came out broken; emoji characters worked. Listing screens returns nothing, so keep each id as it is made |
 | Judging the look | The owner did it, not the factory | Speed and fit checks passed a scene of boxes. Factory 0.7.1 adds a bench page and a name test for every object |
 | Scripted checks on the sample | Caught a sideways overflow, cut-off words on a sideways phone, and slow machines never stepping down | |
+| Build and scripted checks | Caught bugs a look would miss: the drive could stop for good, the menu's Close button wasn't reachable by keyboard | Six windows drawing 3D at once tested the computer, not the page: block the 3D except in its own test |
+| Looking at real sizes | Tablet pages had words over the signs and an uneven footer; every script had passed | Always look at the tablet too, not only phone and desktop |
+| Code review | Found that the host would have refused the settings file, which the local preview accepted | A preview "like the host" isn't the host: test the settings file by the host's own rules |
 | Outside sources | | None gave rules we lacked. Better Design keeps its rules behind its own service. The most useful were four real app websites |

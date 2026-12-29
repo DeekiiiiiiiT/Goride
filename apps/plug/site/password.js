@@ -4,6 +4,8 @@ const API = import.meta.env.VITE_SUPABASE_URL, KEY = import.meta.env.VITE_SUPABA
 const code = /^#reset=([\w\-.~]{8,512})$/.exec(location.hash)?.[1];
 // Out of the address at once, so it isn't kept in the history or passed on.
 history.replaceState(null, '', location.pathname);
+// A newer link opened in this same tab changes only the part after #, so the page is started again for it.
+addEventListener('hashchange', () => { if (location.hash.startsWith('#reset=')) location.reload(); });
 let pass = null; // the link works once: kept until the new password is accepted
 const call = async (path, method, body) => { const r = await fetch(`${API}/auth/v1/${path}`, { method, headers: { apikey: KEY, authorization: `Bearer ${pass ?? KEY}`, 'content-type': 'application/json' }, body: JSON.stringify(body) }); return { ok: r.ok, status: r.status, data: await r.json().catch(() => ({})) }; };
 const show = (id) => ['new-password', 'pw-again', 'pw-done'].forEach((x) => { $(x).hidden = x !== id; });
@@ -12,7 +14,7 @@ const say = (words) => { bad.textContent = words; words ? input.setAttribute('ar
 show(code ? 'new-password' : 'pw-again');
 $('pw-show').addEventListener('click', (e) => { const on = input.type === 'password'; input.type = on ? 'text' : 'password'; e.currentTarget.textContent = on ? 'Hide' : 'Show'; e.currentTarget.setAttribute('aria-pressed', String(on)); });
 form.addEventListener('submit', async (e) => {
-  e.preventDefault(); if (save.disabled) return; if (input.value.length < 8) return say('Use at least 8 characters');
+  e.preventDefault(); if (save.disabled) return; if (input.value.length < 8) return say('Use at least 8 characters'); if (new TextEncoder().encode(input.value).length > 72) return say('Use 72 characters or fewer');
   say(''); save.disabled = true; save.textContent = 'Saving…';
   try {
     if (!pass) { const r = await call('verify', 'POST', { type: 'recovery', token_hash: code }); if (r.status === 429) return say('Too many tries. Wait a minute, then try again.'); if (r.status >= 500) throw new Error('server'); if (!r.ok || !r.data.access_token) return show('pw-again'); pass = r.data.access_token; }
