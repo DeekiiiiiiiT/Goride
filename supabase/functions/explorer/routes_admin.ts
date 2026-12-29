@@ -288,13 +288,14 @@ export function registerRoutesAdmin(app: Hono, deps: RoutesDeps) {
   }));
 
   app.get("/admin/place-reports", on("fuel.view", "Couldn't load the reports", async (c, sb) => ({ reports: await ask(sb, "places", "desk_place_reports", { p_country: readCountry(c.req.query("country")) }) })));
-  app.post("/admin/place-reports/:id", on("stations.edit", "Couldn't save that decision", async (c, sb) => {
-    const body = await bodyOf(c), used = body.used === true, place = words(c.req.param("id"), 80);
-    const { data, error } = await sb.schema("explorer").from("place_report").update({ status: used ? "used" : "not_used", reason: used ? null : readReason(body.reason), decided_at: new Date().toISOString() })
-      .eq("place_id", place).eq("status", "pending").lte("created_at", readSeen(body.until)).select("user_id");
-    if (error) throw error;
-    if (!data?.length) throw new Say("Someone already decided this one", 409);
-    await tellAll(sb, data.map((r) => String(r.user_id)), used ? "Thanks, you helped" : "We left it as it was", used ? "We fixed the place you told us about." : "Thanks for telling us. See why in your reports.", used ? `/places/${encodeURIComponent(place)}` : "/me/reports");
+  app.post("/admin/place-reports/:id", on("stations.edit", "Couldn't save that decision", async (c, sb, who) => {
+    const body = await bodyOf(c), gone = body.gone === true, used = body.used === true || gone, place = words(c.req.param("id"), 80);
+    const users = await ask<string[]>(sb, "places", "decide_place_reports", {
+      p_id: place, p_said: gone ? "gone" : used ? "used" : "not_used", p_reason: used ? null : readReason(body.reason), p_actor: who.id,
+      // From the place's own page: only what it asks there, and all of it, whatever the computer's clock says.
+      p_only: body.only === "not_here" ? "not_here" : null, p_until: body.until == null ? null : readSeen(body.until),
+    });
+    await tellAll(sb, users, used ? "Thanks, you helped" : "We left it as it was", gone ? "We took it off the map." : used ? "We fixed the place you told us about." : "Thanks for telling us. See why in your reports.", used && !gone ? `/places/${encodeURIComponent(place)}` : "/me/reports");
   }));
 
   app.get("/admin/route-ideas", on("fuel.view", "Couldn't load the suggestions", async (c, sb) => {

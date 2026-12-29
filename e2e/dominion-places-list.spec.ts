@@ -41,9 +41,9 @@ for (const dark of [false, true]) {
     await open(page, "", dark);
     const cards = page.getByRole("group", { name: "Show" });
     await expect(cards.getByRole("button", { name: /All$/ })).toContainText(num("true"));
-    await expect(cards.getByRole("button", { name: /Verified$/ })).toContainText(num("status='verified'"));
+    await expect(cards.getByRole("button", { name: /On Roam Plug$/ })).toContainText(num("status='verified'"));
     await expect(cards.getByRole("button", { name: /Waiting$/ })).toContainText(num("status='pending'"));
-    await expect(cards.getByRole("button", { name: /Pins checked$/ })).toContainText(num("pin_state in ('confirmed','offset')"));
+    await expect(cards.getByRole("button", { name: /Unchecked$/ })).toContainText(num("pin_state <> 'confirmed'"));
     await expect(list(page)).toContainText("Cedar Fresh Half Way Tree");
     await expect(list(page)).toContainText("Half Way Tree, Saint Andrew");
     expect(await page.locator(".pm .pm-tile-none").count()).toBe(0);
@@ -65,7 +65,7 @@ test("2. Number cards and type chips filter, stay in the address, and clear", as
   await page.getByRole("group", { name: "Type" }).getByRole("button", { name: "All types" }).click();
   await expect(list(page)).toContainText(`of ${num("true")}`);
   await page.getByRole("group", { name: "Show" }).getByRole("button", { name: /Need attention$/ }).click();
-  await expect(list(page)).toContainText(`of ${num("pin_unchecked or no_brand or no_phone or parish_text_mismatch or outside_jamaica")}`);
+  await expect(list(page)).toContainText(`of ${num("hidden or no_brand or no_phone or parish_text_mismatch or outside_jamaica")}`);
 });
 
 test("3. Search by name and by phone; no match offers Clear", async ({ page }) => {
@@ -109,7 +109,7 @@ test("4. Filters: live count, apply, count badge, clear", async ({ page }) => {
   await expect(panel.getByRole("button", { name: `Show ${num("status='learnt'")} place` })).toBeVisible();
   await healthy(page, ".pm-pop");
   await contrast(page);
-  await panel.getByRole("checkbox", { name: "Pin not checked", exact: true }).click();
+  await panel.getByRole("button", { name: "Unchecked", exact: true }).click();
   await panel.getByLabel("Parish").selectOption("Saint Catherine");
   await panel.getByRole("button", { name: /^Show 1 place/ }).click();
   await expect(list(page)).toContainText("Linstead North Gas");
@@ -123,9 +123,9 @@ test("4. Filters: live count, apply, count badge, clear", async ({ page }) => {
 test("5. Table columns sort both ways", async ({ page }) => {
   test.skip(isPhone(page), "The phone shows cards, with no column heads");
   await open(page);
-  await list(page).getByRole("button", { name: "Where" }).click();
+  await list(page).getByRole("button", { name: "Where", exact: true }).click();
   await expect(list(page).locator("tbody tr").first()).toContainText("Hanover");
-  await list(page).getByRole("button", { name: "Where" }).click();
+  await list(page).getByRole("button", { name: "Where", exact: true }).click();
   await expect(list(page).locator("tbody tr").first()).not.toContainText("Hanover");
   expect(param(page, "dir")).toBe("desc");
   await list(page).getByRole("button", { name: "Updated" }).click();
@@ -221,7 +221,7 @@ test("10. View only staff: no Add, Edit, Verify, Import or select @writes", asyn
   for (const name of ["Verify", "Edit"]) await expect(sheet.getByRole("button", { name, exact: true })).toHaveCount(0);
   await sheet.getByRole("button", { name: "More", exact: true }).click();
   await expect(page.getByRole("button", { name: "Open on the map" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Pin is right" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Mark as checked" })).toHaveCount(0);
   } finally {
     role("platform_analyst");
     await context.close();
@@ -250,7 +250,7 @@ test("11. Add: pictures to pick, address search, outside Jamaica, a copy nearby"
   await expect(form).toContainText("Cedar Fresh Half Way Tree is already here");
   await healthy(page, ".pm-pop");
   await contrast(page);
-  await expect(form.getByRole("button", { name: phone ? "Pin is here" : "Save and verify" })).toBeDisabled();
+  await expect(form.getByRole("button", { name: phone ? "Pin is here" : "Save and show" })).toBeDisabled();
   await form.getByRole("button", { name: "Open", exact: true }).click();
   await expect(pop(page, "Cedar Fresh Half Way Tree")).toBeVisible();
 });
@@ -271,8 +271,9 @@ test("12. Add and verify a place, then see it @writes", async ({ page }) => {
   await form.getByLabel("Name *").fill("TCP Ocho Pharmacy");
   await form.getByLabel("Phone").fill("876-555-0111");
   await form.getByRole("group", { name: "Facilities" }).getByRole("button", { name: "Prescription" }).click();
-  await form.getByRole("button", { name: "Save and verify" }).click();
-  await told(page, "Saved and verified");
+  if (phone) await form.getByRole("button", { name: "More ways to save" }).click();
+  await form.getByRole("button", { name: "Save as checked" }).click();
+  await told(page, "Saved as checked");
   await expect(pop(page, "TCP Ocho Pharmacy")).toContainText("Verified");
   expect(sql("select status||pin_state||(select count(*) from places.place_facility f where f.place_id=p.id) from places.place p where name='TCP Ocho Pharmacy'")).toBe("verifiedconfirmed1");
   sql("delete from places.place where name='TCP Ocho Pharmacy'");
@@ -308,6 +309,8 @@ test("13. Edit: type, phone, pin and facilities save; a reason is needed; a fail
 
 test("14. Verify says what is missing; each Fix button fixes it, then it verifies @writes", async ({ page }) => {
   loadPlaces();
+  // Another set of checks keeps a station next to it.
+  sql("insert into places.place_not_duplicate (place_a, place_b, reason) select least(id, 'tcp-hill'), greatest(id, 'tcp-hill'), 'test' from places.place where place_type = 'gas_station' and id <> 'tcp-hill' and public.st_dwithin(geog, (select geog from places.place where id = 'tcp-hill'), 200) on conflict do nothing");
   await openPlace(page, "tcp-hill");
   await pop(page, "Hill Road Gas").getByRole("button", { name: "Verify" }).click();
   const box = pop(page, "Not ready to verify");
@@ -329,11 +332,11 @@ test("14. Verify says what is missing; each Fix button fixes it, then it verifie
   expect(sql("select status from places.place where id='tcp-hill'")).toBe("verified");
 });
 
-test("15. Pin is right @writes", async ({ page }) => {
+test("15. Mark as checked @writes", async ({ page }) => {
   loadPlaces();
   await openPlace(page, "tcp-bayview");
-  await more(page, "Pin is right");
-  await told(page, "Pin checked");
+  await more(page, "Mark as checked");
+  await told(page, "Marked as checked");
   expect(sql("select pin_state from places.place where id='tcp-bayview'")).toBe("confirmed");
 });
 
@@ -369,8 +372,8 @@ test("17. Not the same place: both stay and the warning stops @writes", async ({
   await join.getByRole("button", { name: "Not the same place" }).click();
   await told(page, "Kept as two places");
   expect(sql("select count(*) from places.place_not_duplicate where place_a='tcp-cedar' and place_b='tcp-cedar2'")).toBe("1");
-  await pop(page, "Cedar Fresh Supermarket").getByRole("button", { name: "Verify" }).click();
-  await expect(pop(page, "Not ready to verify")).not.toContainText("copy of a place");
+  await pop(page, "Cedar Fresh Supermarket").getByRole("button", { name: "Show on Roam Plug" }).click();
+  await told(page, "It's on Roam Plug");
 });
 
 test("18. Pick several: brand, pins right, verify with some not ready, cancel @writes", async ({ page }) => {
@@ -535,7 +538,7 @@ test("25. A shop kept in Roam Plug Partners can be read but not changed here", a
   const more = sheet.getByRole("button", { name: "More", exact: true });
   if (await more.count()) {
     await more.click();
-    for (const name of ["Edit", "Pin is right", "Join with another place"]) await expect(sheet.getByRole("button", { name, exact: true })).toHaveCount(0);
+    for (const name of ["Edit", "Mark as checked", "Join with another place"]) await expect(sheet.getByRole("button", { name, exact: true })).toHaveCount(0);
     await page.locator(".pm-add > .pm-scrim").dispatchEvent("click");
   }
   await healthy(page, ".pm-pop");

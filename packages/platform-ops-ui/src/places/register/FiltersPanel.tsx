@@ -8,13 +8,13 @@ import type { Desk } from "./PinPicker";
 import { loadRegister } from "./registerApi";
 import { areaNames, areaWord, outsideLine } from "./registerFormat";
 
-export const STATUS: [string, string, string?][] = [["verified", "Verified", WORK_ICON.verified], ["pending", "Waiting", WORK_ICON.waiting], ["learnt", "Found by apps", WORK_ICON.foundByApps], ["closed", "Closed"], ["rejected", "Rejected"], ["duplicate", "Duplicate"], ["anomaly", "Problem"]];
+export const STATUS: [string, string, string?][] = [["verified", "On Roam Plug", WORK_ICON.verified], ["pending", "Waiting", WORK_ICON.waiting], ["learnt", "Found by apps", WORK_ICON.foundByApps], ["closed", "Closed"], ["rejected", "Rejected"], ["duplicate", "Duplicate"], ["anomaly", "Problem"]];
 export const toFix = (): [string, string, string][] => [
-  ["pin_unchecked", "Pin not checked", WORK_ICON.pinChecked], ["verified_pin_unchecked", "Verified, pin never checked", WORK_ICON.attention], ["no_brand", "No brand", WORK_ICON.brand], ["no_phone", "No phone", WORK_ICON.phone],
+  ["hidden", "Hidden from Roam Plug", WORK_ICON.attention], ["no_brand", "No brand", WORK_ICON.brand], ["no_phone", "No phone", WORK_ICON.phone],
   ["area_parish_only", `Only a ${areaWord().toLowerCase()} set`, AREA_ICON[1]], ["parish_mismatch", `${areaWord()} doesn't match address`, WORK_ICON.sign], ["outside_jamaica", outsideLine(), AREA_ICON[0]],
 ];
 export const SOURCES: [string, string][] = [["", "Any"], ["manual", "Roam staff"], ["fleet", "Roam Fleet"], ["plug", "Roam Plug"], ["import", "A file"]];
-export const PINS: [string, string][] = [["", "Any"], ["checked", "Checked"], ["offset", "Moved"], ["unchecked", "Not checked"]];
+export const PINS: [string, string][] = [["", "Any"], ["checked", "Checked"], ["unchecked", "Unchecked"]];
 const KEYS = ["status", "issue", "parish", "brand", "source", "pin"];
 
 export function FiltersPanel({ desk, taxonomy, filters, onClose, onApply }: { desk: Desk; taxonomy: Taxonomy | null; filters: Record<string, string>; onClose: () => void; onApply: (next: Record<string, string>) => void }) {

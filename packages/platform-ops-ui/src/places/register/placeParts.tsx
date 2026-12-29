@@ -104,7 +104,8 @@ export function Reason({ value, onChange }: { value: string; onChange: (value: s
   return <label className="pm-field"><span>Reason for this change *</span><textarea rows={2} value={value} onChange={(event) => onChange(event.target.value)} /></label>;
 }
 
-export function StatusChip({ status }: { status: string | null | undefined }) {
+export function StatusChip({ status, unchecked, hidden }: { status: string | null | undefined; /** On Roam Plug, and nobody has checked its pin yet. */ unchecked?: boolean | null; /** Off Roam Plug until staff show it again. */ hidden?: boolean | null }) {
+  if (hidden && status === "verified") return <span className="pm-chip pm-chip-wait">Hidden</span>;
   const tone = status === "verified" ? "pm-chip-used" : status === "pending" ? "pm-chip-wait" : status === "learnt" ? "pm-chip-plug" : "";
-  return <span className={`pm-chip ${tone}`}>{statusLabel(status)}</span>;
+  return <span className={`pm-chip ${tone}`}>{status === "verified" && unchecked ? "Live" : statusLabel(status)}</span>;
 }

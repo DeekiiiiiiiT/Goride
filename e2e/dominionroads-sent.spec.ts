@@ -51,6 +51,22 @@ test("21. Something's wrong with a place: fixed, or not used with a reason", asy
   expect(told(p1)).toBe("1");
 });
 
+test("21b. Two people say it isn't there: hidden until staff decide, and a late \"It's gone\" closes nothing", async ({ page, road }, info) => {
+  const a = road.town(), one = road.stand(a), two = road.stand(a), send = (place: string) => { const who = person(); sql(`insert into explorer.place_report (id, user_id, place_id, what) values ('${randomUUID()}', '${who}', ${lit(place)}, 'not_here')`); return who; };
+  const state = (id: string) => sql(`select status || '/' || (select count(*) from places.public_place v where v.id = p.id) from places.place p where id = ${lit(id)}`);
+  const p1 = send(one.id); send(one.id); send(two.id); send(two.id);
+  await go(page, "&view=reports");
+  await expect(card(page, one.name)).toContainText("Hidden until you decide"); await expect(card(page, one.name)).toContainText("2 people"); expect(state(one.id)).toBe("verified/0");
+  await healthy(page); await contrast(page); await shot(page, "reports-hidden", info);
+  await card(page, one.name).getByRole("button", { name: "It's gone" }).click();
+  await healthy(page, ".pm-pop"); await pop(page, `Close ${one.name}?`).getByRole("button", { name: "It's gone" }).click();
+  await expect(card(page, one.name)).toHaveCount(0); expect(state(one.id)).toBe("closed/0"); expect(sql(`select status from explorer.place_report where user_id = '${p1}'`)).toBe("used"); expect(told(p1)).toBe("1");
+  // Somebody else kept this one a moment ago.
+  sql(`update explorer.place_report set status = 'not_used' where place_id = ${lit(two.id)}`); expect(state(two.id)).toBe("verified/1");
+  await card(page, two.name).getByRole("button", { name: "It's gone" }).click(); await pop(page, `Close ${two.name}?`).getByRole("button", { name: "It's gone" }).click();
+  await expect(page.getByText("Someone already decided this one").first()).toBeVisible(); expect(state(two.id)).toBe("verified/1");
+});
+
 test("22. Suggested routes: add one from it, and don't add another", async ({ page, road }, info) => {
   const a = road.town(), b = road.town(), other = `Zz${word()}`, idea = (from: string, to: string) => { const who = person(); sql(`insert into explorer.route_suggestion (id, user_id, country, from_name, to_name, type, fare) values ('${randomUUID()}', '${who}', 'JM', ${lit(from)}, ${lit(to)}, 'route_taxi', 220)`); return who; };
   const p1 = idea(a.name, b.name), p2 = idea(a.name.toUpperCase(), b.name), p3 = idea(other, b.name);

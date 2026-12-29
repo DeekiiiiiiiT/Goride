@@ -185,7 +185,7 @@ export function registerPlacesReview(app: Hono, deps: ReviewDeps) {
         const { data: own, error: ownError } = await db.from("facility_type").select("own_type").eq("slug", slug).maybeSingle();
         if (ownError) throw ownError;
         if (action === "approve" && kind === "facility_add" && own?.own_type) {
-          // An ATM is a place of its own: staff say which bank, and it waits to be checked.
+          // An ATM is a place of its own: staff say which bank.
           if (!Array.isArray(links?.new) || (links.new as Rec[])[0]?.place_type !== own.own_type) return c.json({ error: "Say which one is here" }, 400);
           const saved = await db.rpc("save_links", { p_id: placeId, p_links: links, p_actor: who.id, p_reason: "Sent in from Roam Plug" });
           if (saved.error) throw saved.error;
@@ -200,6 +200,13 @@ export function registerPlacesReview(app: Hono, deps: ReviewDeps) {
           const remove = db.from("place_facility").delete().eq("place_id", placeId);
           const { error } = await (payload.facility_id ? remove.eq("id", String(payload.facility_id)) : remove.eq("facility_type", slug));
           if (error) throw error;
+        }
+      } else if (kind === "move") {
+        if (action === "merge") return c.json({ error: "Only a new place can be joined to another place" }, 400);
+        if (action === "approve") {
+          // Staff looked at the new spot on the map: that is the pin check.
+          const saved = await db.rpc("save_register_update", { p_id: placeId, p_patch: { lat: payload.lat, lng: payload.lng, pin_state: "confirmed" }, p_facilities: null, p_actor: who.id, p_reason: "Moved to where people stood" });
+          if (saved.error) throw saved.error;
         }
       } else if (action === "approve") {
         // Only a new place can be approved here. Any other kind of change is made on the place itself.
@@ -260,7 +267,7 @@ export function registerPlacesReview(app: Hono, deps: ReviewDeps) {
       const { error: coverageError } = await db.rpc("refresh_coverage");
       if (coverageError) throw coverageError;
       // The decision is saved by now, so a message that can't be sent never turns it into an error.
-      if (kind !== "learnt") {
+      if (kind !== "learnt" && kind !== "move") {
         const note = reviewNote(action, kind);
         try {
           const { data: receipts } = await sb.schema("explorer").from("pin_receipt").select("user_id").eq("place_id", placeId);

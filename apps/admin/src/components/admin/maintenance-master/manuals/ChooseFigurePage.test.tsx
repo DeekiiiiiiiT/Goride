@@ -138,6 +138,7 @@ describe("ChooseFigurePage", () => {
     });
     open(coolant.id);
     await screen.findAllByText("No cars yet", undefined, { timeout: 5000 });
+    await screen.findByText("pdf 215", undefined, { timeout: 5000 }); // The page has set itself up; a click before that is wiped.
     const [card1, card2, card3] = [0, 1, 2].map((i) => screen.getByTestId(`mlib-figure-${i}`));
     fireEvent.click(within(card1).getByRole("button", { name: "All diesel cars" }));
     fireEvent.click(chip(card2, "XZB40"));

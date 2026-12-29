@@ -1,5 +1,5 @@
 /* Review and Coverage. Shared parts come from placesLook.css and register/places.css. */
-.pm-counts4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.pm-counts4 { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .pm-counts3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .pm-reviewcols { display: grid; gap: 20px; }
 .pm-reviewlist { display: grid; align-content: start; gap: 10px; min-width: 0; }

@@ -2,21 +2,21 @@ import { WORK_ICON, iconFor, typeTint } from "../look/placeIcons.ts";
 
 export type ReviewItem = {
   id: string; place_id: string; kind: string; suggestion: string | null; distinct_users: number; best_accuracy_m: number | null; created_at: string;
-  payload: { name?: string; lat?: number; lng?: number; phone?: string | null; hours?: string | null; opening?: Record<string, [string, string] | null> | null; note?: string | null; services?: string[]; brand?: string | null; photoUrl?: string | null; facility_type?: string; label?: string | null; /** A pin moved: where it was, and how far off it is now. */ host_id?: string; host_name?: string; host_type?: string; distance_m?: number };
+  payload: { name?: string; lat?: number; lng?: number; phone?: string | null; hours?: string | null; opening?: Record<string, [string, string] | null> | null; note?: string | null; services?: string[]; brand?: string | null; photoUrl?: string | null; facility_type?: string; label?: string | null; /** A pin moved: where it was, and how far off it is now. */ host_id?: string; host_name?: string; host_type?: string; distance_m?: number; plus_code?: string };
   place: { id: string; name: string; place_type: string; type_label?: string | null; brand_id?: string | null; status: string; address?: string | null; phone?: string | null; lat: number | null; lng: number | null; geofence_display?: number | null; parish_name?: string | null; town_name?: string | null } | null;
   spots: { lat: number; lng: number }[];
   facilities: string[];
 };
-export type Group = "new" | "learnt" | "facility" | "moved";
+export type Group = "new" | "learnt" | "facility" | "moved" | "spot";
 export type Sure = "right" | "copy" | "weak" | "none";
 
-export const groupOf = (item: ReviewItem): Group => (item.kind === "still_at" ? "moved" : item.kind === "learnt" ? "learnt" : item.kind.startsWith("facility_") ? "facility" : "new");
-export const nameOf = (item: ReviewItem) => (["facility", "moved"].includes(groupOf(item)) ? item.place?.name : item.payload.name || item.place?.name) || "No name";
+export const groupOf = (item: ReviewItem): Group => (item.kind === "still_at" ? "moved" : item.kind === "move" ? "spot" : item.kind === "learnt" ? "learnt" : item.kind.startsWith("facility_") ? "facility" : "new");
+export const nameOf = (item: ReviewItem) => (["facility", "moved", "spot"].includes(groupOf(item)) ? item.place?.name : item.payload.name || item.place?.name) || "No name";
 export const peopleLabel = (n: number) => (n > 0 ? `${n} ${n === 1 ? "person" : "people"}` : "");
 
 /** What the server's note says, as one of four plain answers. Facility changes are only counted. */
 export function sureOf(item: ReviewItem): Sure {
-  if (groupOf(item) === "facility" || groupOf(item) === "moved") return "none";
+  if (["facility", "moved", "spot"].includes(groupOf(item))) return "none";
   const note = item.suggestion || "";
   if (/duplicate|merge/i.test(note)) return "copy";
   if (/strong/i.test(note) || (item.distinct_users >= 3 && item.best_accuracy_m != null && item.best_accuracy_m <= 25)) return "right";
@@ -55,7 +55,7 @@ export function facilityWords(item: ReviewItem, label: (slug: string) => string)
 
 export function subLine(item: ReviewItem, label: (slug: string) => string) {
   const group = groupOf(item);
-  const first = group === "facility" ? facilityWords(item, label) : group === "moved" ? `Still at ${item.payload.host_name}?` : group === "learnt" ? "Found by apps" : item.place?.town_name || item.place?.parish_name || "No area yet";
+  const first = group === "facility" ? facilityWords(item, label) : group === "moved" ? `Still at ${item.payload.host_name}?` : group === "spot" ? `People stood ${Math.round(item.payload.distance_m || 0)} m away` : group === "learnt" ? "Found by apps" : item.place?.town_name || item.place?.parish_name || "No area yet";
   return `${first} · ${ageLabel(item.created_at)}`;
 }
 
