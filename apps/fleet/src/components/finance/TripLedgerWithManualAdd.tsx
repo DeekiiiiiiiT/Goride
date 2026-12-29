@@ -123,6 +123,12 @@ export function TripLedgerWithManualAdd({
         ...editingTrip,
         ...fresh,
         id: editingTrip.id,
+        // Km the fleet typed are not an estimate any more; else an estimate stays one (the form may have filled in its own km).
+        ...(editingTrip.distanceEstimated
+          ? data.distanceTyped
+            ? { distanceEstimated: false, distanceInfo: undefined }
+            : { distance: editingTrip.distance }
+          : {}),
         batchId: editingTrip.batchId || fresh.batchId,
         isManual: editingTrip.isManual ?? fresh.isManual,
         route: Array.isArray(fresh.route) && fresh.route.length > 0 ? fresh.route : editingTrip.route,

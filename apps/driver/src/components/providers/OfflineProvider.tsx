@@ -16,6 +16,8 @@ import { photoKindOf } from '../../services/servicePapersApi';
 import { sendServicePaper, sendServicePaperPage, type PaperSendDeps } from '../../services/syncServicePapers';
 import { createManualTrip } from '../../utils/tripFactory';
 import { mapMatchService } from '../../services/mapMatchService';
+import { hasRoadGaps, settleRoadGaps } from '../../services/tripRoadDistance';
+import { calculatePathDistance } from '../../utils/locationService';
 import { toast } from 'sonner';
 import { CLOSED_WEEK_TRIP_MESSAGE, isClosedWeekSaveError } from '../../utils/closedWeekTrip';
 import {
@@ -407,7 +409,8 @@ async function sendOne(
   }
   if (action.type === 'SUBMIT_MANUAL_TRIP') {
     // The same id on every try: the server books it once (plan 5.5).
-    const trip = { ...action.payload.trip, id: itemKey };
+    const { roadGaps: _phoneOnly, ...saved } = action.payload.trip;
+    const trip = { ...saved, id: itemKey };
     const reply = await api.sendManualTrip(trip, itemKey);
     return { kind: 'trip', outcome: reply.acceptedForReview === true ? 'review' : 'sent' };
   }
@@ -445,8 +448,10 @@ async function sendOther(action: OfflineAction, user: NonNullable<ReturnType<typ
     if (rawRoute && rawRoute.length > 5) {
       try {
         const matchResult = await mapMatchService.snapToRoad(rawRoute);
-        if (matchResult) {
-          formData.distance = Number((matchResult.totalDistance / 1000).toFixed(2));
+        const matchedKm = matchResult ? Number((matchResult.totalDistance / 1000).toFixed(2)) : 0;
+        // The matcher only measures up to the first hole in a route: a shorter answer is not the drive.
+        if (matchResult && matchedKm >= calculatePathDistance(rawRoute) * 0.9) {
+          formData.distance = matchedKm;
           const baseTime = formData.date && formData.time
             ? new Date(`${formData.date}T${formData.time}`).getTime()
             : Date.now();
@@ -490,6 +495,8 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
   isOnlineRef.current = isOnline;
   const userRef = useRef(user);
   userRef.current = user;
+  /** Trips whose road question failed as "no signal" once already. */
+  const roadAskedRef = useRef(new Set<string>());
   const lastReportRef = useRef<{ key: string; at: number }>({ key: '', at: 0 });
 
   const refreshQueue = () => {
@@ -585,6 +592,26 @@ export function OfflineProvider({ children }: { children: React.ReactNode }) {
         if (!canSendRef.current) break;
         // The one key: made once before the first try and stored with the item, never made again.
         const itemKey = sendKeyFor(action);
+        if (action.type === 'SUBMIT_MANUAL_TRIP' && !action.sendKey && hasRoadGaps(action.payload.trip)) {
+          const gappy = action.payload.trip;
+          let trip: Record<string, unknown>;
+          try {
+            trip = await settleRoadGaps(gappy, api.roadKmForGaps);
+          } catch (e) {
+            // Twice with signal in between: the road service is down, not the signal. Keep the estimate, or
+            // this trip would hold back everything behind it.
+            const roadServiceDown = isOnlineRef.current && roadAskedRef.current.has(action.id);
+            if (plainSendError(e) === 'no signal' && !roadServiceDown) {
+              // The trip waits for signal like any other item, and asks again then.
+              roadAskedRef.current.add(action.id);
+              void signalMonitor.probeNow();
+              errorCount++;
+              break;
+            }
+            trip = await settleRoadGaps(gappy, async () => []);
+          }
+          await offlineStorage.updateBeforeFirstSend(action.id, { trip });
+        }
         if (action.sendKey !== itemKey) {
           // As stored at this moment: a fuel fill may have taken more location readings since it was listed.
           const locked = await offlineStorage.lockForSend(action.id, itemKey);

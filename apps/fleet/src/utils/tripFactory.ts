@@ -6,6 +6,8 @@ export interface ManualTripInput {
   time: string; // HH:mm
   endTime?: string; // HH:mm
   duration?: number; // minutes
+  /** The person typed the km themself (they were not filled in by the form). */
+  distanceTyped?: boolean;
   amount: number;
   platform: 'Uber' | 'Lyft' | 'Bolt' | 'InDrive';
   paymentMethod: 'Cash' | 'Card';

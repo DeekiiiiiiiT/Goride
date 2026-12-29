@@ -34,6 +34,12 @@
 
         </activity>
 
+        <!-- Records the route of a trip the driver started, screen locked or not; stops when the trip ends. -->
+        <service
+            android:name=".TripRecorderService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

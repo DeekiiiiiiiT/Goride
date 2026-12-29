@@ -1,7 +1,7 @@
 {
   "slug": "fleet-core",
-  "generatedAt": "2026-12-28T18:01:47.322Z",
-  "routeCount": 853,
+  "generatedAt": "2026-12-29T13:19:52.511Z",
+  "routeCount": 854,
   "routes": [
     "ALL /make-server-37f42386/webhooks/wipay-fleet-modules",
     "DELETE ${ADMIN_CAT}/:id",
@@ -807,6 +807,7 @@
     "POST /make-server-37f42386/trips/last-day-with-trips",
     "POST /make-server-37f42386/trips/ledger-trip",
     "POST /make-server-37f42386/trips/pay-week-status",
+    "POST /make-server-37f42386/trips/road-km",
     "POST /make-server-37f42386/trips/search",
     "POST /make-server-37f42386/trips/stats",
     "POST /make-server-37f42386/unverified-vendors",

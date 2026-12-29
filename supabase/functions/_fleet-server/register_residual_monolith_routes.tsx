@@ -369,6 +369,7 @@ import { registerFuelAuditRoutes } from "./register_fuel_audit_routes.ts";
 import { registerAdminOpsRoutes } from "./register_admin_ops_routes.ts";
 import { registerPublicHealthRoutes } from "./register_public_health_routes.ts";
 import { registerMapsPlacesRoutes } from "./register_maps_places_routes.ts";
+import { registerTripRoadKmRoute } from "./trip_road_km.ts";
 import { registerFuelScenarioRoutes } from "./register_fuel_scenario_routes.ts";
 import { registerEarningsPolicyRoutes } from "./register_earnings_policy_routes.ts";
 import { registerFleetBankRoutes } from "./register_fleet_bank_routes.ts";
@@ -671,6 +672,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
   registerAdminOpsRoutes(app);
   registerPublicHealthRoutes(app);
   registerMapsPlacesRoutes(app);
+  registerTripRoadKmRoute(app);
   registerFuelScenarioRoutes(app);
   registerEarningsPolicyRoutes(app);
   registerFleetBankRoutes(app);

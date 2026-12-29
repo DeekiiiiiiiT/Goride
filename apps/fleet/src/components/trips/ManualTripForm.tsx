@@ -279,7 +279,7 @@ export function ManualTripForm({
         toast.success("Trip saved successfully");
         onOpenChange(false);
       } else {
-        const submissionData = { ...formData, intermediateStops: intermediateStops.filter(s => s.address.trim()) };
+        const submissionData = { ...formData, distanceTyped: distanceManuallyEditedRef.current, intermediateStops: intermediateStops.filter(s => s.address.trim()) };
         await onSubmit(submissionData, selectedDriverId);
         onOpenChange(false);
       }

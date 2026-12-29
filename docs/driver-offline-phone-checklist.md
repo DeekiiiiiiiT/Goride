@@ -43,6 +43,24 @@ Tick each one. If anything looks wrong, take a screenshot on the phone and say w
 
 **Result to report:** "N of 18 pass", plus the numbers that failed and what you saw.
 
+## Trip recording (Dec 2026)
+
+A Roam trip must record the whole drive with the screen locked or Maps in front. Same set-up as above. For a test copy other than slot a, start the relay with `TESTCOPY_SLOT=b`. For R1, install the app as it was before this change; for the rest, install the new one built with `--release-like`.
+
+A real drive goes past the end of the USB cable, so for R3–R6 the phone has no link to the PC: finish the trip, then plug in and it sends.
+
+| # | Do this | It passes when |
+|---|---|---|
+| R1 | **Old app:** start a trip, lock the screen for 10 minutes while moving, open the app, complete. | The gap shows (this proves the cause). |
+| R2 | **New app:** Start trip. Read the notice, Agree, allow location "While using the app". | "Recording route" on the map and a "Trip in progress" notification. |
+| R3 | Lock the screen and drive 15 minutes or more. Complete. | No gap over 1 minute. Km within about 5% of the car's odometer. No "About". |
+| R4 | The same with Google Maps, then Waze, then Uber in front. | As R3. |
+| R5 | During a trip, swipe the app away. Drive 5 minutes. Open it. | Same trip, same start time, the route has the 5 minutes. |
+| R6 | During a trip, turn location off for 5 minutes, then on. Complete. | "Turn on location" shows, recording goes on after, and the fare sheet says "About … km". |
+| R7 | Complete a trip. Then start one and cancel it. | The notification goes away both times. |
+| R8 | Refuse notifications, start a trip, lock for 5 minutes. | The route is still whole. |
+| R9 | Battery saver on, locked for 15 minutes. | As R3. |
+
 ## After
 
 Claude removes the test build from the phone (only after you say so) and writes the result into `docs/driver-offline-plan.md` section 0.

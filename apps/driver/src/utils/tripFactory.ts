@@ -1,5 +1,6 @@
 import { Trip } from '../types/data';
 import { RoutePoint, TripStop } from '../types/tripSession';
+import type { TripDistanceInfo } from './tripRoute';
 
 export interface ManualTripInput {
   date: string; // YYYY-MM-DD
@@ -13,6 +14,9 @@ export interface ManualTripInput {
   dropoffLocation?: string;
   notes?: string;
   distance?: number;
+  /** Part of the route was not recorded: the distance is an estimate and Fleet says so. */
+  distanceEstimated?: boolean;
+  distanceInfo?: TripDistanceInfo;
   vehicleId?: string;
   route?: RoutePoint[];
   stops?: TripStop[];
@@ -170,7 +174,9 @@ export function createManualTrip(data: ManualTripInput, driverId: string, driver
     startLng: data.pickupCoords?.lon,
     endLat: data.dropoffCoords?.lat,
     endLng: data.dropoffCoords?.lon,
-    distance: Number.isFinite(data.distance) ? data.distance! : 0,
+    // A live trip the phone never located has no distance; 0 would look like a real one.
+    distance: Number.isFinite(data.distance) ? data.distance! : data.isLiveRecorded ? undefined : 0,
+    ...(data.distanceInfo ? { distanceEstimated: data.distanceEstimated === true, distanceInfo: data.distanceInfo } : {}),
     vehicleId: data.vehicleId,
     notes: data.notes || '',
     route: data.route,
