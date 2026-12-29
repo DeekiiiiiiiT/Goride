@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Relay between the "Roam Driver TEST" phone app and the LOCAL test copy (127.0.0.1:54321).
+ * Relay between the "Roam Driver TEST" phone app and the LOCAL test copy (slot a, or TESTCOPY_SLOT=b|c).
  * The phone reaches it through USB (`adb reverse tcp:54398 tcp:54398`), so airplane mode on the phone
  * does not cut it: "no signal" is a switch here instead.
  *
@@ -15,7 +15,10 @@
  */
 import http from 'node:http';
 
-const UP = { host: '127.0.0.1', port: 54321 };
+const SLOT_PORTS = { a: 54321, b: 54421, c: 54521 };
+const SLOT = (process.env.TESTCOPY_SLOT || 'a').trim().toLowerCase();
+if (!SLOT_PORTS[SLOT]) throw new Error(`TESTCOPY_SLOT must be a, b or c (got "${SLOT}")`);
+const UP = { host: '127.0.0.1', port: SLOT_PORTS[SLOT] };
 const PORT = Number(process.env.DRIVER_PHONE_RELAY_PORT || 54398);
 const ORG = process.env.TESTCOPY_ORG_ID || 'a7e50000-0000-4000-8000-000000000001';
 const st = { signal: 'on', loseReplies: 0 };

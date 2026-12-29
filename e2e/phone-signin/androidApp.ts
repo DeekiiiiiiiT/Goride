@@ -17,8 +17,11 @@ const bridge = readFileSync(join(pkg('@capacitor/android'), 'capacitor/src/main/
 
 /** Method list of a real Android plugin, plus the listener methods every plugin inherits. */
 function header(name: string, npm: string, java: string, folder = 'com/capacitorjs/plugins') {
-  const src = readFileSync(join(pkg(npm), 'android/src/main/java', folder, java), 'utf8');
-  const own = [...src.matchAll(/@PluginMethod[^\n]*\s+public void (\w+)\(/g)].map((m) => m[1]);
+  return headerOf(name, join(pkg(npm), 'android/src/main/java', folder, java));
+}
+function headerOf(name: string, file: string) {
+  const src = readFileSync(file, 'utf8');
+  const own = [...src.matchAll(/@PluginMethod[^\n]*\s+(?:public void|(?:override )?fun) (\w+)\(/g)].map((m) => m[1]);
   if (own.length === 0) throw new Error(`No methods read for ${name}`);
   return {
     name,
@@ -33,6 +36,13 @@ const HEADERS = [
   header('App', '@capacitor/app', 'app/AppPlugin.java'),
   header('Browser', '@capacitor/browser', 'browser/BrowserPlugin.java'),
   header('AppUpdate', '@capawesome/capacitor-app-update', 'appupdate/AppUpdatePlugin.java', 'io/capawesome/capacitorjs/plugins'),
+];
+
+/** The phone's location and our own trip recorder: only for checks that ask for them (`trips`). */
+const tripHeaders = () => [
+  headerOf('Geolocation', join(pkg('@capacitor/geolocation'), 'android/src/main/kotlin/com/capacitorjs/plugins/geolocation/GeolocationPlugin.kt')),
+  headerOf('TripRecorder', join(__dirname, '../../apps/driver/android/app/src/main/java/co/roamenterprise/driver/TripRecorderPlugin.java')),
+  header('NativeSettings', 'capacitor-native-settings', 'NativeSettingsPlugin.java', 'nl/raphael/settings'),
 ];
 
 type Call = { pluginId: string; methodName: string; options: Record<string, unknown> };
@@ -68,7 +78,7 @@ export class Phone {
 }
 
 /** Call before the first page.goto. Google and Apple are off on the test copy; the app reads the switches from here. */
-export async function androidPhone(page: Page): Promise<Phone> {
+export async function androidPhone(page: Page, { trips = false } = {}): Promise<Phone> {
   await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/, (r) => r.abort());
   await page.route('**/auth/v1/settings', (r) =>
     r.fulfill({ json: { external: { google: true, apple: true } }, headers: { 'access-control-allow-origin': '*' } }),
@@ -95,11 +105,14 @@ export async function androidPhone(page: Page): Promise<Phone> {
             : c.methodName === 'getAppUpdateInfo' ? store.info
             : c.methodName === 'performImmediateUpdate' ? { code: store.code ?? 0 }
             : {};
+          // Set by a check that plays more of the phone (trip recording): { data } or { error }, and how long it takes.
+          const played = w.__answer?.(c.pluginId, c.methodName, c.options ?? {});
           setTimeout(() =>
             w.Capacitor.fromNative({
               callbackId: c.callbackId, pluginId: c.pluginId, methodName: c.methodName,
-              success: !fail, data, error: fail ? { message: 'Unable to display URL' } : undefined,
-            }), 0);
+              success: !fail && !played?.error, data: played?.data ?? data,
+              error: played?.error ?? (fail ? { message: 'Unable to display URL' } : undefined),
+            }), played?.ms ?? 0);
         },
       };
       (0, eval)(bridgeCode);
@@ -110,7 +123,7 @@ export async function androidPhone(page: Page): Promise<Phone> {
           success: true, save: true, data: { url },
         });
     },
-    { bridgeCode: bridge, headers: HEADERS },
+    { bridgeCode: bridge, headers: trips ? [...HEADERS, ...tripHeaders()] : HEADERS },
   );
   return new Phone(page);
 }

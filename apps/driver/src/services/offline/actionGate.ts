@@ -17,7 +17,7 @@ export type GateDecision = 'pass' | 'refuse' | 'budget';
 
 /** Writes that are not a driver's online-only action. */
 const NOT_AN_ACTION =
-  /\/functions\/v1\/[^/?]+\/(?:upload|scan-[a-z-]+|ai\/[a-z-]+|parse-[a-z-]+|map-match)(?:[/?]|$)|\/auth\/v1\/(?:logout|token\?grant_type=refresh_token)/;
+  /\/functions\/v1\/[^/?]+\/(?:upload|scan-[a-z-]+|ai\/[a-z-]+|parse-[a-z-]+|map-match|trips\/road-km)(?:[/?]|$)|\/auth\/v1\/(?:logout|token\?grant_type=refresh_token)/;
 
 export function isGatedWrite(url: string, method: string, headers: Headers | null): boolean {
   if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return false;

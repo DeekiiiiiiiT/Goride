@@ -102,6 +102,10 @@ export interface Trip {
   /** Uber CSV: payments row(s) merged but no row from trip_activity.csv for this Trip UUID (e.g. date cutoff mismatch). */
   missingTripActivityInExport?: boolean;
 
+  /** Live trip the driver's phone did not fully record: the distance is an estimate. */
+  distanceEstimated?: boolean;
+  distanceInfo?: { recordedKm: number; gapKm: number; gapCount: number; longestGapSec: number; gapMethod?: 'road' | 'straight_line' };
+
   /** Live GPS trip recorded in-app (has route polyline for toll replay). */
   isLiveRecorded?: boolean;
   isManual?: boolean;

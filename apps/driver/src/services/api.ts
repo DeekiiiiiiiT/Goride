@@ -5,6 +5,7 @@ import type { AppendCanonicalLedgerResult, CanonicalLedgerEventInput } from '../
 import { OdometerReading } from '../types/vehicle';
 import { TollPlaza } from '../types/toll';
 import { API_ENDPOINTS } from './apiConfig';
+import type { RouteGap } from '../utils/tripRoute';
 import { catalogPages } from '@roam/api-client';
 import type { CompatiblePartsResponse } from '../types/partSourcing';
 import type { DriverCarService } from '../types/maintenance';
@@ -916,6 +917,19 @@ export const api = {
   /** P1.3: a Start Trip trip saved on the phone; item key = trip id. */
   async sendManualTrip(trip: Record<string, unknown>, itemKey: string): Promise<QueuedSendReply> {
     return await sendWithItemKey(`${API_ENDPOINTS.fleetCore}/trips`, [trip], itemKey);
+  },
+
+  /** Road km across each missing stretch of a trip's route; null where no road was found. */
+  async roadKmForGaps(gaps: RouteGap[]): Promise<(number | null)[]> {
+    const response = await fetch(`${API_ENDPOINTS.fleetCore}/trips/road-km`, {
+      method: 'POST',
+      headers: await getHeaders(),
+      body: JSON.stringify({ legs: gaps.map(({ from, to }) => ({ from, to })) }),
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!response.ok) throw new Error('No road distance');
+    const data = (await response.json()) as { km?: (number | null)[] };
+    return data.km ?? [];
   },
 
   /** P1.2: a Vehicle Handover saved on the phone; item key = check-in id. */

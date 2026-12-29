@@ -6,6 +6,9 @@ import {
   requestGeolocationPermission,
 } from '@roam/types';
 
+/** @capacitor/geolocation's code for "location services are off" (GeolocationErrors, Android and iPhone). */
+const isLocationSwitchedOff = (e: unknown) => (e as { code?: string } | null)?.code === 'OS-PLUG-GLOC-0007';
+
 export type DriverLocationAccessResult = 'granted' | 'denied_needs_settings' | 'gps_off' | 'unsupported';
 
 export async function ensureDriverLocationAccess(): Promise<DriverLocationAccessResult> {
@@ -16,10 +19,16 @@ export async function ensureDriverLocationAccess(): Promise<DriverLocationAccess
 
   const Geo = await getNativeGeolocation();
   if (!Geo) return 'unsupported';
-  let perm = await Geo.checkPermissions();
-
-  if (perm.location !== 'granted' && perm.location !== 'limited') {
-    perm = await Geo.requestPermissions();
+  let perm: Awaited<ReturnType<typeof Geo.checkPermissions>>;
+  try {
+    perm = await Geo.checkPermissions();
+    if (perm.location !== 'granted' && perm.location !== 'limited') {
+      perm = await Geo.requestPermissions();
+    }
+  } catch (e) {
+    // The plugin does not even answer about the permission while the phone's location is switched off.
+    if (isLocationSwitchedOff(e)) return 'gps_off';
+    throw e;
   }
 
   if (perm.location !== 'granted' && perm.location !== 'limited') {
@@ -301,10 +310,8 @@ export async function readCurrentDriverPosition(): Promise<DriverPosition | null
 export async function openRoamDriverAppSettings(): Promise<void> {
   if (!isNativeCapacitorPlatform()) return;
   try {
-    const { NativeSettings, AndroidSettings } = await import('capacitor-native-settings');
-    await NativeSettings.openAndroid({
-      option: AndroidSettings.ApplicationDetails,
-    });
+    const { NativeSettings, AndroidSettings, IOSSettings } = await import('capacitor-native-settings');
+    await NativeSettings.open({ optionAndroid: AndroidSettings.ApplicationDetails, optionIOS: IOSSettings.App });
   } catch (e) {
     console.warn('openRoamDriverAppSettings failed', e);
   }
@@ -313,10 +320,8 @@ export async function openRoamDriverAppSettings(): Promise<void> {
 export async function openAndroidLocationSettings(): Promise<void> {
   if (!isNativeCapacitorPlatform()) return;
   try {
-    const { NativeSettings, AndroidSettings } = await import('capacitor-native-settings');
-    await NativeSettings.openAndroid({
-      option: AndroidSettings.Location,
-    });
+    const { NativeSettings, AndroidSettings, IOSSettings } = await import('capacitor-native-settings');
+    await NativeSettings.open({ optionAndroid: AndroidSettings.Location, optionIOS: IOSSettings.App });
   } catch (e) {
     console.warn('openAndroidLocationSettings failed', e);
   }

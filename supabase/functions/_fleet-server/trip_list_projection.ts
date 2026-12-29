@@ -28,6 +28,8 @@ const TRIP_LIST_KEEP = new Set([
   "pickupArea",
   "dropoffArea",
   "distance",
+  // The phone missed part of the route: the km are an estimate.
+  "distanceEstimated",
   "duration",
   "amount",
   "netToDriver",

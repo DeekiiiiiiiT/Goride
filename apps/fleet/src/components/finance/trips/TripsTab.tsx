@@ -62,6 +62,7 @@ import {
   jamaicaDay,
   isCourier,
   kmLabel,
+  tripKmLabel,
   loadColumnKeys,
   minutesLabel,
   orderColumns,
@@ -200,7 +201,7 @@ function cellFor(col: TripColumn, trip: Trip, plateFor: (t: Trip) => string): Re
     case 'status':
       return <StatusChip trip={trip} />;
     case 'distance':
-      return kmLabel(trip.distance);
+      return tripKmLabel(trip);
     case 'duration':
       return minutesLabel(trip.duration);
     case 'amount':
@@ -840,7 +841,7 @@ export function TripsTab({ columnConfig, drivers, vehicles, justAdded, canLog, o
                   lines={
                     <div className={cx(softPanel, 'px-3 py-2.5 text-[13px] leading-5 text-[#475569] tabular-nums dark:text-slate-300')}>
                       <p>
-                        {cancelled ? '— km · — min' : `${kmLabel(trip.distance)} · ${minutesLabel(trip.duration)}`} · {net == null ? '—' : jmd(cancelled ? 0 : net)} net
+                        {cancelled ? '— km · — min' : `${tripKmLabel(trip)} · ${minutesLabel(trip.duration)}`} · {net == null ? '—' : jmd(cancelled ? 0 : net)} net
                       </p>
                       <p>
                         {trip.paymentMethod || '—'} · Cash collected {jmd(Number(trip.cashCollected) || 0)} · Statement check {check}
