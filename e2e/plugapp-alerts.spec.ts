@@ -68,10 +68,22 @@ test("p6: one that comes while the app is open: the bell counts it, and opening 
   await expect(btn(page, "Alerts, 1 new")).toBeVisible(); expect(phone.of("PushNotifications", "removeAllDeliveredNotifications").length).toBe(0); await btn(page, "Alerts, 1 new").click(); await expect(page.getByText("Fitness ends soon")).toBeVisible(); await expect.poll(() => phone.of("PushNotifications", "removeAllDeliveredNotifications").length).toBe(1);
 });
 
+test("p10: tapped on the phone: not new in the app any more; the others stay new", async ({ page }) => {
+  const c = await customer(), phone = await app(page, { allowed: "granted" }); await as(page, c, "/me");
+  sql(`insert into explorer.notification (user_id, title, body, kind, link) values (${lit(c.id)}, 'Fitness ends soon', '14 Jan', 'papers', '/garage/papers'), (${lit(c.id)}, 'Service due soon', 'Oil', 'service', '/garage/plan')`);
+  await tapped(phone, "https://roamplug.app/open/garage/papers"); await expect(page).toHaveURL(/#\/garage\/papers/); await expect.poll(() => sql(`select string_agg(title, ',') from explorer.notification where user_id = ${lit(c.id)} and read_at is null`)).toBe("Service due soon"); await go(page, "/me"); await expect(btn(page, "Alerts, 1 new")).toBeVisible();
+});
+
+test("p11: opened from a shared link, then an alert, then the pages load again: the old link stays put", async ({ page }) => {
+  const c = await customer(), phone = await app(page, { allowed: "granted", launch: "https://roamplug.app/open/me/support" }); await as(page, c, "/me"); await expect(page).toHaveURL(/#\/me\/support/);
+  await tapped(phone, "https://roamplug.app/open/me/alerts"); await expect(page.getByText("No alerts yet")).toBeVisible(); await page.reload(); await expect(page.getByText("No alerts yet")).toBeVisible(); await page.waitForTimeout(600); await expect(page).toHaveURL(/#\/me\/alerts/);
+});
+
 test("p7: signing out stops them, also with no signal; the next person's are theirs only", async ({ page }) => {
   test.setTimeout(75_000);
   const one = await customer("First Person"), two = await customer("Second Person"), phone = await app(page, { allowed: "granted" }); await as(page, one, "/me"); await expect.poll(() => whose(phone)).toBe(one.id);
-  await signOut(page); await expect.poll(() => whose(phone)).toBe("nobody");
+  const cleared = () => phone.of("PushNotifications", "removeAllDeliveredNotifications").length; expect(cleared()).toBe(0);
+  await signOut(page); await expect.poll(() => whose(phone)).toBe("nobody"); expect(cleared()).toBe(1);
   await as(page, two, "/me"); await expect.poll(() => whose(phone)).toBe(two.id); await page.context().setOffline(true); await btn(page, "Sign out").first().click(); await expect(btn(page, "Sign in").first()).toBeVisible(); await expect.poll(() => page.evaluate(() => localStorage.getItem("plug-phone-leaving"))).toBe(phone.token); expect(whose(phone)).toBe(two.id);
   await page.context().setOffline(false); await expect.poll(() => whose(phone), { timeout: 30_000 }).toBe("nobody"); await expect.poll(() => page.evaluate(() => localStorage.getItem("plug-phone-leaving"))).toBeNull();
   // Signed out with no signal, and someone else signs in before it's told.

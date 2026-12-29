@@ -3,6 +3,7 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import { useAuth } from './auth';
 import { plugSend } from './api';
 import { changed } from './app/mine';
+import { pageIn } from './links';
 
 /**
  * Alerts from the Android app (docs/plans/plug-website.md §17). This phone's address is kept with the person signed in on it, moves
@@ -32,16 +33,24 @@ export function onBackHere(f: () => void) {
 }
 export const saidBackHere = () => window.dispatchEvent(new Event(BACK));
 
-/** Once, as the app opens. `open` gets the link of an alert someone tapped, also when the tap started the app. */
-export async function listenForAlerts(open: (link: string) => void) {
+/** Tapped on the phone: it isn't new in the app any more. */
+async function sawAlert(page: string) {
+  const { rows } = await plugSend<{ rows: { id: string; link: string | null; read_at: string | null }[] }>('/me/alerts', 'GET');
+  await Promise.all(rows.filter((a) => !a.read_at && a.link === page).map((a) => plugSend('/me/alerts/read', 'POST', { id: a.id })));
+}
+/** Once, as the app opens. A tapped alert opens its page, also when the tap started the app, and as often as it's tapped. */
+export async function listenForAlerts() {
   if (!canAlert()) return;
   const { PushNotifications: p } = await push();
   await p.createChannel({ id: 'holds', name: 'Parts you asked for', description: 'When a shop answers', importance: 4 });
   await p.createChannel({ id: 'alerts', name: 'Vehicle, reports and news', importance: 3 });
   await p.addListener('pushNotificationReceived', () => changed());
-  await p.addListener('pushNotificationActionPerformed', (a) => { changed(); open(String((a.notification.data as { url?: string } | undefined)?.url || '')); });
+  await p.addListener('pushNotificationActionPerformed', (a) => {
+    const page = pageIn((a.notification.data as { url?: string } | undefined)?.url); if (!page) return;
+    window.location.hash = page; void sawAlert(page).catch(() => undefined).finally(changed);
+  });
 }
-/** They're looking at the list in the app: the phone's own list goes. */
+/** They're looking at the list in the app, or signed out: the phone's own list goes. */
 export function clearAlerts() { if (canAlert()) void push().then(({ PushNotifications: p }) => p.removeAllDeliveredNotifications()).catch(() => undefined); }
 
 let asking: Promise<string | null> | null = null;
@@ -63,8 +72,8 @@ function phoneToken(): Promise<string | null> {
 }
 
 let line: Promise<unknown> = Promise.resolve();
-/** One at a time, so a goodbye never overtakes the next person's hello. */
-const inTurn = <T,>(f: () => Promise<T>): Promise<T> => { const next = line.then(f, f); line = next.catch(() => undefined); return next; };
+/** One at a time, so a goodbye never overtakes the next person's hello. A stuck one gives way after 25 seconds. If it still arrives later it does no harm: Roam only sends to a phone whose sign-in is live. */
+const inTurn = <T,>(f: () => Promise<T>): Promise<T> => { const timed = () => { let t = 0; return Promise.race([f(), new Promise<never>((_, no) => { t = window.setTimeout(() => no(new Error('slow')), 25_000); })]).finally(() => window.clearTimeout(t)); }; const next = line.then(timed, timed); line = next.catch(() => undefined); return next; };
 /** Tells Roam this phone is theirs. False: this phone can't get alerts. */
 const savePhone = () => inTurn(async () => {
   const token = await phoneToken(); if (!token) return false;
@@ -75,7 +84,7 @@ const savePhone = () => inTurn(async () => {
 });
 /** Signed out: this phone gets nothing more. Without a connection it's told as soon as there is one. */
 const leavePhone = () => inTurn(async () => {
-  const token = localStorage.getItem(SAVED); if (token) { localStorage.setItem(LEAVING, token); localStorage.removeItem(SAVED); }
+  const token = localStorage.getItem(SAVED); if (token) { clearAlerts(); localStorage.setItem(LEAVING, token); localStorage.removeItem(SAVED); }
   const going = localStorage.getItem(LEAVING); if (!going) return;
   await plugSend('/phones/forget', 'POST', { token: going }, false);
   localStorage.removeItem(LEAVING);
@@ -93,15 +102,15 @@ export function PhoneSignedIn() {
   const { ready, joined, session } = useAuth(); const user = session?.user?.id;
   useEffect(() => {
     if (!canAlert() || !ready || (user && !joined)) return undefined;
-    let last = 0, soon = 0;
+    let last = 0, soon = 0, wait = 10_000;
     const tell = async () => {
       if (!user) { await leavePhone(); return; }
       if (Date.now() - last < DAY || (await alertsAllowed()) !== 'yes') return;
       last = Date.now(); if (!(await savePhone())) last = 0;
     };
-    // Not told: again soon, not only when the phone says there's a signal.
+    // Not told: again soon, then less and less often, not only when the phone says there's a signal.
     let gone = false;
-    const go = () => { window.clearTimeout(soon); void tell().catch(() => { last = 0; soon = gone ? 0 : window.setTimeout(go, 20_000); }); };
+    const go = () => { window.clearTimeout(soon); void tell().catch(() => { last = 0; wait = Math.min(wait * 2, 600_000); soon = gone ? 0 : window.setTimeout(go, wait); }); };
     go(); window.addEventListener('online', go); const stop = onBackHere(go);
     return () => { gone = true; window.clearTimeout(soon); window.removeEventListener('online', go); stop(); };
   }, [ready, joined, user]);

@@ -213,7 +213,7 @@ All 7 phone and 6 desktop drawings are built. What differs from them, and why:
 | Never asked cold | A card with "Turn on" where it helps: while a shop is being asked, in Alerts, in Alert settings. Android's question comes only after the tap |
 | No is no | Someone who said no, or pressed X, sees the card only in Alert settings, with a button to the phone's settings |
 | One phone, one person | `explorer.phone`: the phone's address, the person, the sign-in. Someone else signs in: it moves to them. The sign-in ends anywhere: nothing more is sent |
-| Signing out | The phone is forgotten. With no signal it's told when there is one |
+| Signing out | The phone is forgotten, and alerts already on it are cleared. With no signal it's told when there is one |
 | Clean-up | Gone when Google says so, after 90 days without opening, with the account, and past ten phones |
 | Tapping it | Opens its page, also when the app was closed. Only our own `/open/…` links are followed |
 | Lock screen | Says what the alert is about, never a person's name, a plate or a phone number |
@@ -223,6 +223,6 @@ All 7 phone and 6 desktop drawings are built. What differs from them, and why:
 
 **Where:** `supabase/functions/explorer/phones.ts`, `_shared/plugPush.ts`, `apps/plug/src/phoneAlerts.ts`, `src/app/PhoneAlerts.tsx`, `PhoneBarsPlugin.java`.
 
-**Checks:** `e2e/plugapp-alerts.spec.ts` p1 to p9 (files first: `node scripts/plug-app-check-files.mjs --slot=b`), `supabase/tests/plug_phone_alerts_checks.sql`, `explorer/phones.test.ts`. On a real phone: the app opens, and the button opens the phone's alert settings. **Not run: an alert arriving on a real phone**, which needs the Firebase file.
+**Checks:** `e2e/plugapp-alerts.spec.ts` p1 to p11 (files first: `node scripts/plug-app-check-files.mjs --slot=b`), `supabase/tests/plug_phone_alerts_checks.sql`, `explorer/phones.test.ts`. On a real phone: the app opens, and the button opens the phone's alert settings. **Not run: an alert arriving on a real phone**, which needs the Firebase file.
 
 **Found and fixed on the way:** pressing Sign out with no signal did nothing; the person stayed signed in. Now it signs them out on the phone.
