@@ -57,7 +57,7 @@ A Roam trip must record the whole drive with the screen locked or Maps in front.
 | Updated from old to new mid-trip | – | notice first, recording only after Agree |
 | Complete, Cancel | – | recorder and notification gone (R7 passes) |
 
-The page itself got 44 locations in 40 s when open and 1 in 70 s behind Maps: that is the cause. A still phone saves about one point every 30 s. **Left:** R3–R6 on a real drive, R8, R9.
+The page itself got 44 locations in 40 s when open and 1 in 70 s behind Maps: that is the cause. A still phone saves about one point every 30 s. **Left:** R3–R6, R8, R9. The owner cannot do the drive, so R3–R4 are checked on the first real driver trips after release (read-only).
 
 A real drive goes past the end of the USB cable, so for R3–R6 the phone has no link to the PC: finish the trip, then plug in and it sends.
 
