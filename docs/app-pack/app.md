@@ -80,7 +80,7 @@ Where each app lists its screens (read the file; it's the source of truth):
 
 ## Active jobs
 Who is working on what right now (factory playbook Phase 0, step 5). Each line: job · worktree / branch · what it touches.
-- plug-website · `C:/Roam/goride-plug-website` / `plug-website` · a real website at roamplug.app; the app moves to roamplug.app/app (`apps/plug` build, host rules, share links, sign-in return). Plan and drawings only so far (29 Dec 2026)
+- plug-website · `C:/Roam/goride-plug-website` / `plug-website` · a real website at roamplug.app; the browser version of the app goes away: app stores only (`apps/plug` build, host rules, share links, password email). Plan and drawings only so far (29 Dec 2026)
 - plug-admin · `.claude/worktrees/vigorous-kapitsa-55c4c6` / `claude/vigorous-kapitsa-55c4c6` · one admin for Roam Plug and Partners, and asking a shop to hold a part (`apps/plug`, `apps/partners`, `explorer`, `partners`). Plan only so far (26 Dec 2026)
 - plug-revamp-plan · `C:/Roam/goride-plug-revamp-plan` / `plug-revamp-plan` · the full Roam Plug revamp (all of `apps/plug`, later the `explorer` and `platform-catalog` calls, places gaining a country, and Dominion routes and fares). Plan and drawings only so far (25 Dec 2026)
 - part-schedules-revamp · `C:/Roam/goride-part-schedules` / `part-schedules-revamp` · Dominion Service schedules (page maintenance-templates), the maintenance master server routes, the tab row on Manuals, Jobs and Supplies (25 Dec 2026)

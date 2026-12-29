@@ -53,7 +53,7 @@ Phone website, 390 px wide, 20 px side margins, dark mode. Tall enough to show e
   - brass counter bell on #fef3c7, "Customers ask you to hold a part"
   - bar chart on #dcfce7, "Stock and sales in one place"
 - Section "Three stops to join": a thick green line with three numbered round stops, "1", "2", "3", and the words "Create an account", "Add your shop", "Load your stock". After the third stop, a main button "Become a partner".
-- Footer on #050914, white words: the logo in white, then two columns: "Get the app", "Open in browser", "Partners" and "Become a partner", "Help", "Privacy". Under a thin line: "© 2026 Roam Plug".
+- Footer on #050914, white words: the logo in white, then two columns: "Home", "Get the app", "Partners" and "Become a partner", "Help", "Privacy". Under a thin line: "© 2026 Roam Plug".
 
 
 END OF FIRST PASTE
@@ -62,8 +62,8 @@ END OF FIRST PASTE
 SCREEN 2 — Get the app page
 Same Roam Plug website style, colours, buttons and icons as the earlier screens in this project. Phone website, 390 px wide, 20 px side margins, dark mode. Tall enough to show everything, no inner scrolling.
 - Dark see-through top bar, 64 px, edge to edge: on the left the Roam Plug logo, a blue rounded square with a white electric plug and "Roam Plug" in bold beside it. On the right a small solid blue button "Get the app" and a round menu button with three lines. No bottom bar.
-- Very big heading "Get Roam Plug". Under it a slim dark phone frame with a very light shadow, cut at the bottom by a dark panel. In the card: a plain black rounded store button, 56 px tall, with a small coloured play triangle and the words "Get it on Google Play", full width, then a quiet row with a mobile phone picture on #e2e8f0 and "iPhone app coming soon", then a full-width second button "Open in browser". Behind it, the scene at sunrise over the sea: the road runs into the phone, which shows the app's light page "Go": a white card with "Spanish Town" and an empty box "Where to?" joined by a short blue line with two round stops, then three rows: a blue bus picture, a small blue pill "21", "Half Way Tree", "J$100"; a blue bus picture, a small blue pill "21", "Maxfield Avenue", "J$100"; a yellow taxi picture, "Magil Palms", "J$250".
-- Footer on #050914, white words: the logo in white, then two columns: "Get the app", "Open in browser", "Partners" and "Become a partner", "Help", "Privacy". Under a thin line: "© 2026 Roam Plug".
+- Very big heading "Get Roam Plug". Under it a slim dark phone frame with a very light shadow, cut at the bottom by a dark panel. In the card: a plain black rounded store button, 56 px tall, with a small coloured play triangle and the words "Get it on Google Play", full width, then a quiet row with a mobile phone picture on #e2e8f0 and "iPhone app coming soon". Behind it, the scene at sunrise over the sea: the road runs into the phone, which shows the app's light page "Go": a white card with "Spanish Town" and an empty box "Where to?" joined by a short blue line with two round stops, then three rows: a blue bus picture, a small blue pill "21", "Half Way Tree", "J$100"; a blue bus picture, a small blue pill "21", "Maxfield Avenue", "J$100"; a yellow taxi picture, "Magil Palms", "J$250".
+- Footer on #050914, white words: the logo in white, then two columns: "Home", "Get the app", "Partners" and "Become a partner", "Help", "Privacy". Under a thin line: "© 2026 Roam Plug".
 
 
 SCREEN 3 — Help page
@@ -78,7 +78,7 @@ Same Roam Plug website style, colours, buttons and icons as the earlier screens 
   - "A fare or a place is wrong. What do I do?"
   - "How do I delete my account?"
 - Under it a dark panel "Talk to us" with two second buttons: "WhatsApp" with a chat line icon and "Email" with an envelope line icon.
-- Footer on #050914, white words: the logo in white, then two columns: "Get the app", "Open in browser", "Partners" and "Become a partner", "Help", "Privacy". Under a thin line: "© 2026 Roam Plug".
+- Footer on #050914, white words: the logo in white, then two columns: "Home", "Get the app", "Partners" and "Become a partner", "Help", "Privacy". Under a thin line: "© 2026 Roam Plug".
 
 
 SCREEN 4 — Routes page
@@ -91,7 +91,7 @@ Same Roam Plug website style, colours, buttons and icons as the earlier screens 
   - blue bus on #dbeafe, pill "102", "New Kingston to Jones Town", "J$100"
   - blue bus on #dbeafe, pill "512", "Mandeville to Kingston", "J$600"
 - A second button "Show more".
-- Footer on #050914, white words: the logo in white, then two columns: "Get the app", "Open in browser", "Partners" and "Become a partner", "Help", "Privacy". Under a thin line: "© 2026 Roam Plug".
+- Footer on #050914, white words: the logo in white, then two columns: "Home", "Get the app", "Partners" and "Become a partner", "Help", "Privacy". Under a thin line: "© 2026 Roam Plug".
 
 
 SCREEN 5 — One route page
@@ -100,22 +100,22 @@ Same Roam Plug website style, colours, buttons and icons as the earlier screens 
 - A small second button with a back arrow, "Routes".
 - Very big heading "Spanish Town to Half Way Tree", with a blue pill "21" and a blue bus tile beside it.
 - One under the other. First: a very large ticket: a thick blue line with a stop at each end, "Spanish Town" and "Half Way Tree", a dashed line, then "J$100" very big and the small word "Fare". Then: a rounded map card, dark #0b1530 land with fine height lines and soft grey roads, with a thick blue line between two glowing stops.
-- Under them a #172347 panel: the blue logo, bold words "See the stops in Roam Plug", a main button "Get the app" and a second button "Open in browser".
-- Footer on #050914, white words: the logo in white, then two columns: "Get the app", "Open in browser", "Partners" and "Become a partner", "Help", "Privacy". Under a thin line: "© 2026 Roam Plug".
+- Under them a #172347 panel: the blue logo, bold words "See the stops in Roam Plug", a main button "Get the app".
+- Footer on #050914, white words: the logo in white, then two columns: "Home", "Get the app", "Partners" and "Become a partner", "Help", "Privacy". Under a thin line: "© 2026 Roam Plug".
 
 
 SCREEN 6 — Page not found
 Same Roam Plug website style, colours, buttons and icons as the earlier screens in this project. Phone website, 390 px wide, 20 px side margins, dark mode. Tall enough to show everything, no inner scrolling.
 - Dark see-through top bar, 64 px, edge to edge: on the left the Roam Plug logo, a blue rounded square with a white electric plug and "Roam Plug" in bold beside it. On the right a small solid blue button "Get the app" and a round menu button with three lines. No bottom bar.
 - The scene fills the page: the road runs out over dark water and simply ends, its two lines of light fading. In the middle, very big heading "This page isn't on the map". A main button "Go to Home".
-- Footer on #050914, white words: the logo in white, then two columns: "Get the app", "Open in browser", "Partners" and "Become a partner", "Help", "Privacy". Under a thin line: "© 2026 Roam Plug".
+- Footer on #050914, white words: the logo in white, then two columns: "Home", "Get the app", "Partners" and "Become a partner", "Help", "Privacy". Under a thin line: "© 2026 Roam Plug".
 
 
 SCREEN 7 — Menu open
 Same Roam Plug website style, colours, buttons and icons as the earlier screens in this project. Phone website, 390 px wide, 20 px side margins, dark mode. Tall enough to show everything, no inner scrolling.
 - The menu covers the whole screen in #070c1a. Top row: the Roam Plug logo on the left, a round close button on the right.
 - A thick line runs down the left side with a round stop for each item, each stop in its own colour, and beside them in very big bold words: "Home" (blue), "Partners" (green), "Help" (red).
-- Fixed at the bottom: a full-width main button "Get the app" and under it a full-width second button "Open in browser".
+- Fixed at the bottom: a full-width main button "Get the app".
 
 
 ==================== FOR THE BUILDER — DO NOT PASTE ====================
@@ -126,6 +126,7 @@ SCREENS
 Home (/): not drawn, built from apps/plug/site · 1 /partners · 2 /get · 3 /help · 4 /routes and 5 /routes/<name> (slice 4) · 6 the 404 page · 7 phone menu
 
 FIX IN CODE, WHATEVER THE DRAWING SAYS
+- There is no browser version of Roam Plug (owner, 29 Dec 2026). Never build an "Open in browser" button, even if a drawing shows one. Only Partners works on the web and as an app.
 - The store button is a stand-in. Use Google's official artwork, unchanged. Home and /get show it once each. No Apple badge until the iPhone app is live.
 - The logo is the app's real icon (apps/plug/public/icons), not the drawn plug.
 - App pictures are taken from the real app. Fares and routes in them must be the live ones on the day.
@@ -137,7 +138,7 @@ ANSWERS ON THE HELP PAGE
 - Is Roam Plug free? "Yes."
 - Do I need an account? "Only for your vehicle, alerts and adding places."
 - Does it book a taxi? "No. It shows the route, the stand and the usual fare."
-- Is there an iPhone app? "Coming soon. For now, open Roam Plug in your browser."
+- Is there an iPhone app? "Coming soon."
 - A fare or a place is wrong. "Open it in Roam Plug, tap the three dots, then Something's wrong."
 - How do I delete my account? "In Roam Plug, open Me, then Privacy, then Delete my account."
 
