@@ -187,7 +187,11 @@ export function groupShifts(trips: ShiftTrip[]): ShiftTrip[][] {
   return shifts;
 }
 
-export function commuteLegs(home: LegPoint, shifts: ShiftTrip[][]): RouteLeg[] {
+/** Which trips a leg may be counted for. Shifts hold the whole working day, so a day cut by the
+ * week's first or last fill doesn't look like the driver started from home at the pump. */
+export type CountsTrip = (trip: ShiftTrip) => boolean;
+
+export function commuteLegs(home: LegPoint, shifts: ShiftTrip[][], counts: CountsTrip = () => true): RouteLeg[] {
   if (!pointUsable(home)) return [];
   const legs: RouteLeg[] = [];
   for (const shift of shifts) {
@@ -196,23 +200,23 @@ export function commuteLegs(home: LegPoint, shifts: ShiftTrip[][]): RouteLeg[] {
     if (!first || !last) continue;
     const start = pickup(first);
     const end = dropoff(last);
-    if (pointUsable(start)) {
+    if (counts(first) && pointUsable(start)) {
       legs.push({ from: home, to: start, alreadyCountedKm: alreadyOnTrip(first), platform: first.platform });
     }
-    if (pointUsable(end)) legs.push({ from: end, to: home, alreadyCountedKm: 0, platform: last.platform });
+    if (counts(last) && pointUsable(end)) legs.push({ from: end, to: home, alreadyCountedKm: 0, platform: last.platform });
   }
   return legs;
 }
 
 /** Dropoff to the next pickup when the wait stays inside one shift and under 30 minutes. */
-export function repositionGaps(shifts: ShiftTrip[][]): RouteLeg[] {
+export function repositionGaps(shifts: ShiftTrip[][], counts: CountsTrip = () => true): RouteLeg[] {
   const gaps: RouteLeg[] = [];
   for (const shift of shifts) {
     for (let i = 0; i < shift.length - 1; i++) {
       const prev = shift[i];
       const next = shift[i + 1];
       const gap = (startMs(next) || 0) - (endMs(prev) || 0);
-      if (gap < 0 || gap >= REPOSITION_MAX_MS) continue;
+      if (!counts(next) || gap < 0 || gap >= REPOSITION_MAX_MS) continue;
       const from = dropoff(prev);
       const to = pickup(next);
       if (!pointUsable(from) || !pointUsable(to)) continue;

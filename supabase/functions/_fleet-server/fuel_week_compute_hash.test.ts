@@ -5,6 +5,7 @@ import {
   fuelSnapshotWritePlan,
   shouldReuseFuelSnapshot,
   snapshotRoutingFailed,
+  weekTripsFrom,
   type FuelWeekHashSources,
 } from "./fuel_week_compute.ts";
 
@@ -145,4 +146,17 @@ Deno.test("fuel week hash ignores distance computed_at", () => {
     distances: [{ vehicle_id: "v1", deadhead_km: 1, trip_km: 12, personal_km: 0, stale: false, computed_at: "2026-10-21" }],
   })).join("|");
   assertEquals(a, b);
+});
+
+Deno.test("week trips are read from a day before the oldest car's prior fill", () => {
+  assertEquals(
+    weekTripsFrom("2026-12-21", [
+      { vehicle_id: "v1", date: "2026-12-10" },
+      { vehicle_id: "v1", date: "2026-12-19" },
+      { vehicle_id: "v2", date: "2026-11-30T08:00:00" },
+      { vehicle_id: "v2", date: "2026-12-22" },
+    ]),
+    "2026-11-29",
+  );
+  assertEquals(weekTripsFrom("2026-12-21", []), "2026-12-20");
 });

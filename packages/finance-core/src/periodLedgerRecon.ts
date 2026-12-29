@@ -60,7 +60,8 @@ export function checkPeriodVsLedgerEvents(
   const drifts: LedgerReconDrift[] = [];
   const sums = sumLedgerEventsByType(events);
 
-  const fuelDeductionLedger = Math.abs(sums.fuel_deduction || 0);
+  // The period's fuel_deduction holds the driver's whole share, posted as up to two events.
+  const fuelDeductionLedger = Math.abs(round2((sums.fuel_deduction || 0) + (sums.fuel_leftover_driver_share || 0)));
   const fuelFleetLedger = Math.abs(sums.fuel_fleet_share || 0);
   const fuelDriverLedger = Math.abs(sums.fuel_driver_spend || 0);
   const fuelGasLedger = Math.abs(sums.fuel_gas_card_spend || 0);
