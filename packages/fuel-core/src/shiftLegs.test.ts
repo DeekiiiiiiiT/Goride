@@ -42,6 +42,23 @@ describe('shift legs', () => {
     expect(legs).toHaveLength(4);
   });
 
+  it('a day cut by the week\'s fill adds no drive from home or back home', () => {
+    const day = [
+      trip({ id: 'before-fill', requestTime: '2026-10-03T10:00:00', dropoffTime: '2026-10-03T11:30:00' }),
+      trip({ id: 'after-fill', requestTime: '2026-10-03T11:50:00', dropoffTime: '2026-10-03T12:20:00' }),
+      trip({ id: 'last', requestTime: '2026-10-03T13:30:00', dropoffTime: '2026-10-03T14:00:00' }),
+    ];
+    const home = { lat: 18.02, lng: -76.81 };
+    const shifts = groupShifts(day);
+    const thisWeek = (t: { id?: string }) => t.id !== 'before-fill';
+    const lastWeek = (t: { id?: string }) => t.id === 'before-fill';
+    // This week only drives home at the end; last week only left home. Together: one of each.
+    expect(commuteLegs(home, shifts, thisWeek).map((l) => l.to)).toEqual([home]);
+    expect(commuteLegs(home, shifts, lastWeek).map((l) => l.from)).toEqual([home]);
+    expect(repositionGaps(shifts, thisWeek)).toHaveLength(1);
+    expect(repositionGaps(shifts, lastWeek)).toHaveLength(0);
+  });
+
   it('counts the drive to the first pickup once', () => {
     const shifts = groupShifts([
       trip({

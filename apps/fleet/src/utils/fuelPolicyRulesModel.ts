@@ -82,6 +82,26 @@ export function withCompanyPercents(rule: FuelRule, pct: Partial<Record<SplitKey
   return next;
 }
 
+export type UnusedSplit = { key: SplitKey; label: string; saved: string; charging: string };
+
+/**
+ * Splits saved with "Edit splits" that no week is charged with: weeks use the version's own
+ * copy, so a saved change does nothing until a version starts it. Empty = nothing waiting.
+ */
+export function unusedSplits(scenario: FuelScenario): UnusedSplit[] {
+  const n = normalizeScenarioVersions(scenario);
+  const latest = n.versions?.[n.versions.length - 1];
+  const saved = fuelRuleOf(n.rules);
+  const charging = fuelRuleOf(latest?.rules);
+  if (!saved || !charging) return [];
+  const now = splitRows(charging);
+  return splitRows(saved).flatMap((r) => {
+    const c = now.find((x) => x.key === r.key);
+    if (!c || (c.companyPct === r.companyPct && c.note === r.note)) return [];
+    return [{ key: r.key, label: r.label, saved: pctText(r.companyPct, r.note), charging: pctText(c.companyPct, c.note) }];
+  });
+}
+
 // ---------------------------------------------------------------- version cards
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -222,6 +242,11 @@ export function planAddVersion(input: {
   const priorIds = new Set(versions.map((v) => v.id));
   next = {
     ...next,
+    // The saved split follows the version just started, so it never reads as "not charged yet".
+    // A saved fixed allowance is still waiting to be started: keep it.
+    rules: ruleEditableByPercent(fuelRuleOf(base.rules))
+      ? [newRule, ...(base.rules || []).filter((r) => r.category !== 'Fuel')]
+      : base.rules,
     versions: (next.versions || []).map((v) =>
       priorIds.has(v.id) ? v : { ...v, rules: [newRule, ...(v.rules || []).filter((r) => r.category !== 'Fuel')] },
     ),
