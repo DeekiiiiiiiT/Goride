@@ -48,6 +48,12 @@ android {
                 versionNameSuffix "-testcopy"
                 manifestPlaceholders = [appLabel: "Roam Plug TEST", usesCleartextTraffic: "true", authScheme: "co.roam.plug.testcopy"]
             }
+            // Shrunk like the Play version, to try that on a phone first (plug-phone-build.mjs --shrunk).
+            if (project.hasProperty('roamTestcopy') && project.hasProperty('roamShrunk')) {
+                debuggable false
+                minifyEnabled true
+                proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            }
         }
         release {
             // R8 shrink + obfuscate: Play flags apps under 25% obfuscation (deadline Feb 2027). Capacitor ships keep rules for plugins.
