@@ -7,6 +7,7 @@ import {
   type CarCatalogue,
   type CarPart,
   codeAndName,
+  joinDates,
   linkIsMakers,
   looksLikeMainPage,
   nameKey,
@@ -276,4 +277,19 @@ Deno.test("a part proven by the maker's page is not waiting for a check, even be
   const at = (over: Partial<CarPart>) =>
     buildSection(car({ parts: [part("A1", { decision: "pending", evidenceUrl: `${AMA}/chassis/4803`, ...over })] }), "4803")!.parts[0].numbers[0].checking;
   assertEquals([at({}), at({ proven: true }), at({ proven: true, matchStatus: "needs_checking" })], [true, false, true]);
+});
+
+Deno.test("a number's dates: rows that touch are one stretch, a gap shows both", () => {
+  assertEquals(joinDates(["11.2016 – 01.2019", "01.2019 – 09.2020"]), "11.2016 – 09.2020");
+  assertEquals(joinDates(["03.2019 – 09.2020", "11.2016 – 02.2019"]), "11.2016 – 09.2020");
+  assertEquals(joinDates(["11.2016 – 09.2020", "11.2016 – 11.2018"]), "11.2016 – 09.2020");
+  assertEquals(joinDates(["12.2018 – 09.2020", "11.2016 – 10.2017"]), "11.2016 – 10.2017, 12.2018 – 09.2020");
+  assertEquals(joinDates(["11.2016 - 08.2020", "09.2020 – now"]), "11.2016 – now");
+  assertEquals(joinDates([null, "", "2016 on", "2016 on"]), "2016 on");
+  assertEquals(joinDates([]), null);
+  const c = car({
+    parts: [part("P1", { evidenceUrl: `${AMA}/chassis/4803` })],
+    reads: [read("chassis/4803", "g", [row("P1", "04491 - PAD", { dates: "11.2016 – 01.2019" }), row("P1", "04491 - PAD", { dates: "01.2019 – 09.2020" })])],
+  });
+  assertEquals(buildSection(c, "4803")!.parts[0].numbers[0].dates, "11.2016 – 09.2020");
 });

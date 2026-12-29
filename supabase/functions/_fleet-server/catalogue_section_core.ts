@@ -316,6 +316,31 @@ const sideOf = (sides: Array<string | null>) => {
 const gradeWord = (g: string | null) => (g ? g.slice(g.lastIndexOf("-") + 1) : null);
 const yearsText = (from: number | null, to: number | null) => (!from && !to ? null : from === to ? String(from) : `${from ?? "…"} – ${to ?? "now"}`);
 
+const monthNo = (s: string) => {
+  const m = s.trim().match(/^(\d{1,2})\.(\d{4})$/);
+  return m ? Number(m[2]) * 12 + Number(m[1]) : /^now$/i.test(s.trim()) ? Infinity : null;
+};
+/** One number can take several rows on a page, a stretch of dates each: stretches that touch are one, a real gap shows both. */
+export function joinDates(texts: Array<string | null | undefined>): string | null {
+  const odd: string[] = [];
+  const spans: Array<{ from: string; to: string; a: number; b: number }> = [];
+  for (const t of new Set(texts.map((x) => String(x ?? "").trim()).filter(Boolean))) {
+    const [from, to, more] = t.split(/\s*[–-]\s*/);
+    const a = monthNo(from);
+    const b = to && more === undefined ? monthNo(to) : null;
+    if (a === null || b === null || b < a) odd.push(t);
+    else spans.push({ from, to, a, b });
+  }
+  spans.sort((x, y) => x.a - y.a || x.b - y.b);
+  const out: typeof spans = [];
+  for (const s of spans) {
+    const last = out.at(-1);
+    if (!last || s.a > last.b + 1) out.push({ ...s });
+    else if (s.b > last.b) Object.assign(last, { to: s.to, b: s.b });
+  }
+  return [...out.map((s) => `${s.from} – ${s.to}`), ...odd].join(", ") || null;
+}
+
 export function buildSection(car: CarCatalogue, sectionId: string) {
   const section = car.sections.find((s) => s.id === sectionId);
   if (!section) return null;
@@ -378,6 +403,7 @@ export function buildSection(car: CarCatalogue, sectionId: string) {
       if (code && !g.codes.includes(code)) g.codes.push(code);
       if (h.row.lineNo != null) g.order = Math.min(g.order, h.row.lineNo);
     }
+    const dated = hits.find((h) => h.row.dates);
     const grades = [...new Set(hits.map((h) => gradeWord(h.page.grade)).filter((x): x is string => Boolean(x)))];
     g.numbers.push({
       partId: p.partId,
@@ -387,7 +413,7 @@ export function buildSection(car: CarCatalogue, sectionId: string) {
       tier: p.tier,
       places: rows.map((r) => ({ position: r.part.position, side: r.part.side })),
       checking: rows.some((r) => isChecking(r.part)),
-      dates: hits.find((h) => h.row.dates)?.row.dates ?? yearsText(p.yearFrom, p.yearTo),
+      dates: joinDates(hits.filter((h) => h.page === dated?.page).map((h) => h.row.dates)) ?? yearsText(p.yearFrom, p.yearTo),
       grade: gradesHere.size > 1 && grades.length === 1 ? grades[0] : null,
       others: notes.get(normNumber(p.number)) ?? [],
       fitSource: p.fitSource,
