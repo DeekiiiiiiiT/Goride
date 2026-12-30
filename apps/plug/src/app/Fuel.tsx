@@ -60,7 +60,7 @@ export function LogFuelScreen() {
   useEffect(() => (camera ? darkPage() : undefined), [camera]);
   // The phone's own Back changes the step too, so a photo is forgotten here as well. Nothing can read one with no signal: they type, and Back from there leaves.
   const was = useRef(step);
-  useEffect(() => { const from = was.current; was.current = step; if (from !== step) forget(); if (camera && !navigator.onLine) { if (from === 3) close(); else { toast('No signal. Type the numbers'); navigate('/fuel?step=3', { replace: true }); } } }, [camera, step]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const from = was.current; was.current = step; if (from !== step) forget(); if (camera && !navigator.onLine) { if (from === 3) close(); else { toast('No signal. Type the numbers'); navigate('/fuel?step=3', { replace: true }); } } }, [camera, step]); // eslint-disable-line react-hooks/exhaustive-deps -- forget and close are new on every draw; this runs only when the step changes
   const back = () => { forget(); if (step === 1 || !navigator.onLine) close(); else if (Number(window.history.state?.idx) > 0) navigate(-1); else go(step - 1, true); };
   const scanOdo = async (file: File) => {
     const mineNow = turn.current += 1; setReading('odometer'); setError(''); gps.current?.photoTaken();

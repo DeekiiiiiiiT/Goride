@@ -59,7 +59,7 @@ test("look: 4. a photo of something else: asks for the pump, and nothing is made
   await give(page, "Scan the pump again", pump(null)); await said(page, "Take a photo of the pump"); await expect(page.getByLabel("You paid")).toHaveValue("6,244");
 });
 test("look: 5. a lost decimal point is asked about before it's saved", async ({ page }) => {
-  const { p, car } = await driver(); await signedIn(page, p, "/fuel"); await toPump(page); await give(page, "Take a photo of the pump", pump({ amount: 6000, amount_sure: true, liters: 3000, liters_sure: true })).catch(() => undefined);
+  const { p, car } = await driver(); await signedIn(page, p, "/fuel"); await toPump(page); await give(page, "Take a photo of the pump", pump({ amount: 6000, amount_sure: true, liters: 3000, liters_sure: true }));
   await said(page, "Type the litres"); await give(page, "Scan the pump again", pump({ amount: 6000, amount_sure: true, liters: 300, liters_sure: true })); await expect(page.getByLabel("Litres")).toHaveValue("300.0"); await box(page, "Odometer").fill("48502"); const before = last(car);
   await btn(page, "Save").click(); await expect(alert(page)).toHaveText(/Check the amount and litres\. If that's right, tap again/); expect(last(car)).toBe(before); await look(page, "pump-odd"); await page.getByLabel("Litres").fill("30"); await expect(alert(page)).toHaveCount(0); await btn(page, "Save").click(); await expect(btn(page, "Done")).toBeVisible(); expect(last(car)).toBe("6000/30/48502");
 });
