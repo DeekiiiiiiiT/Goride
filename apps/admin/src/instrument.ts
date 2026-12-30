@@ -1,6 +1,8 @@
 import * as Sentry from '@sentry/react';
+import { isTestServer } from '@roam/api-client/testServer';
 
-const dsn = import.meta.env.VITE_SENTRY_DSN;
+/** Automatic checks run with a made-up server: what breaks there is not a real problem. */
+const dsn = isTestServer(import.meta.env.VITE_SUPABASE_URL) ? undefined : import.meta.env.VITE_SENTRY_DSN;
 const isDev = import.meta.env.DEV;
 
 /** Dev-only Vite HMR / dual-React blips — not product regressions. */

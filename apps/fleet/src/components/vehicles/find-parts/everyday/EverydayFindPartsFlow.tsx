@@ -263,6 +263,9 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
   }
 
   function openRequest() {
+    // Each ask starts clean: the last part's "sent" or error is not this one's.
+    setRequestSent(false);
+    requestMut.reset();
     setRequestFrom(step);
     setStep("request");
   }
@@ -634,9 +637,14 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
                 <p className={`max-w-md text-[17px] ${MUTED}`}>
                   Your {model || "car"} does have {selectedTypeName.toLowerCase()}. We haven&apos;t added the right ones yet — we can find them for you.
                 </p>
-                <SBtn kind="primary" size="lg" iconAfter="arrow_forward" className="w-full max-w-sm" onClick={() => void requestMut.mutateAsync(selectedTypeName)}>
-                  Ask Roam to find it
+                <SBtn kind="primary" size="lg" iconAfter="arrow_forward" className="w-full max-w-sm" disabled={requestMut.isPending} onClick={() => requestMut.mutate(selectedTypeName)}>
+                  {requestMut.isPending ? "Sending…" : "Ask Roam to find it"}
                 </SBtn>
+                {requestMut.isError ? (
+                  <p role="alert" className="max-w-md text-[15px] font-medium text-[#b91c1c] dark:text-[#fca5a5]">
+                    We couldn&apos;t send your request. Try again.
+                  </p>
+                ) : null}
                 <p className={`inline-flex items-center gap-1.5 text-[15px] ${MUTED}`}>
                   <Icon name="notifications_active" className="text-[18px]" /> We&apos;ll tell you here when it&apos;s added.
                 </p>
