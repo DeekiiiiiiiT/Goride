@@ -3,7 +3,9 @@
 **Size:** Medium. Worktree `.claude/worktrees/plug-own-map-ce2ff3`, branch `claude/plug-own-map-ce2ff3`. Closes finding 17 of `roam-plug-revamp.md`.
 
 ## Where we stopped
-**30 Dec 2026: Roam Fleet is on this map (branch `fleet-own-map`, §9).** Built and tested, not live. **Left:** the owner tries it; the Fleet phone app needs a new version.
+**30 Dec 2026: Roam Driver is on this map (branch `driver-own-map`, §10).** Built and tested, not live. **Left:** the owner tries it; the Driver phone app needs a new version.
+
+**30 Dec 2026: Roam Fleet is on this map, live (PR #296, §9).** The live page was checked: it reads the map file. **Left:** the owner uploads Fleet 14 (1.0.13) to Play.
 
 **30 Dec 2026: monthly updates are on (PR #293).** The storage key is in GitHub, and one run by hand put the 30 Dec files live and read them back. The first run by itself is on 3 Jan 2027. **Left:** check that run, the iPhone version, and moving Driver and Fleet, then Dominion and Partners, to this map.
 
@@ -112,3 +114,12 @@ Five maps moved: where a vehicle is now (small and bigger), the fuel pump check,
 - **Checks:** `playwright.fleetmap.config.ts` hands every page over with the live list on it, and fails if anything is refused or another map company is asked. Phone 393 × 852 and desktop 1440 × 900:
   1. Where is it now, light and dark: streets, car, credit. 2. The bigger map: zoom, close. 3. A tracker gone quiet. 4. Dark switched on with the map open. 5. The file can't be read: plain, then draws itself. 6. The credit fades, and is back when the app opens again. 7–8. Pump check, at the pump and not. 9. A trip's route. 10. A trip with no route. 11. Busy areas, pickups and dropoffs. 12. Map data, light and dark. 13. The edit-trip form.
 - Fleet on a phone is always light, so the dark ones are desktop only. The tracker server is outside the test copy: its answers are made up.
+
+## 10. Roam Driver
+Six maps drivers and staff can open: on the way to a pickup, waiting at the pickup, on the trip, the trip recorder, a past trip, and where drivers are (staff). Three more in the old trip log page (trip form, route pop-up, weak-signal map) were changed too, but nothing opens that page. "Map data" is in Settings.
+
+- **The ride screens had an empty map box.** The box stretches to fill the screen, so a map at 100% of it got a height of zero. `HudMap` (`RideHud.tsx`) now gives it a real size. "GPS strong" moved to the right, clear of the zoom buttons.
+- **Pins and the layout file are built into the app** (`components/maps/mapPins.ts`). They came from cdnjs and unpkg; the live site refuses the second, and neither works with no signal.
+- **Driver's own `vercel.json`** is the live address list here, not the root one.
+- With no signal the map is plain dark at night, with the line and pins still on it. The streets are not kept on the phone.
+- **Checks:** `playwright.drivermap.config.ts`, phone 393 × 852, with the live address list applied: 1–3. the three ride screens; 4. zoom, dark to light, the credit fades; 5. no signal, then it draws itself; 6. the trip recorder; 7. a past trip, opened twice; 8. Map data; 9. the staff map (desktop). 1–3 and 6–8 run in dark and light. The ride, the past trip and the staff map's drivers are made up.

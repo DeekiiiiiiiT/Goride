@@ -1,22 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
+import { streetMap } from '@roam/street-map';
+import './mapPins';
 import type { RoutePoint } from '../../types/tripSession';
 import { isValidMapCoord } from '../../utils/mapCoords';
-
-const fixLeafletIcon = () => {
-  if (typeof window === 'undefined') return;
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  delete (L.Icon.Default.prototype as any)._getIconUrl;
-
-  L.Icon.Default.mergeOptions({
-    iconRetinaUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon-2x.png',
-    iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png',
-    shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
-  });
-};
-
-fixLeafletIcon();
 
 interface LeafletMapProps {
   route: RoutePoint[];
@@ -45,23 +32,15 @@ export function LeafletMap({
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
-    const link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
-    link.integrity = 'sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=';
-    link.crossOrigin = '';
-    document.head.appendChild(link);
-
     setIsMounted(true);
   }, []);
 
   useEffect(() => {
     if (isMounted && mapContainerRef.current && !mapInstanceRef.current) {
-      const map = L.map(mapContainerRef.current).setView([51.505, -0.09], 13);
+      const map = L.map(mapContainerRef.current).setView([18.1096, -77.2975], 9);
 
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-      }).addTo(map);
+      map.attributionControl.setPrefix(false);
+      streetMap().addTo(map);
 
       mapInstanceRef.current = map;
     }

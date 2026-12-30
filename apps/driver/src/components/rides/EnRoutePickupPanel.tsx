@@ -135,7 +135,7 @@ export function EnRoutePickupPanel({
             ) : (
               <div className="flex h-full min-h-[180px] items-center justify-center text-sm ck-muted">Map unavailable</div>
             )}
-            <span className="pointer-events-auto absolute left-3 top-3 z-[500] rounded-full bg-[var(--ck-glass)] px-2 py-0.5 backdrop-blur-sm">
+            <span className="pointer-events-auto absolute right-3 top-3 z-[500] rounded-full bg-[var(--ck-glass)] px-2 py-0.5 backdrop-blur-sm">
               <DriverGpsBadge accuracyMeters={gpsAccuracyM ?? null} />
             </span>
           </HudMap>

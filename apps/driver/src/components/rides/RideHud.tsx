@@ -44,7 +44,8 @@ export function HudPage({
 export function HudMap({ label, className = 'min-h-[150px] flex-1', children }: { label: string; className?: string; children: React.ReactNode }) {
   return (
     <div role="img" aria-label={label} className={`ck-glass relative overflow-hidden rounded-2xl ${className}`}>
-      {children}
+      {/* The box stretches to fill the screen, so a map at 100% of it got no height: this layer has the box's real size. */}
+      <div className="absolute inset-0">{children}</div>
     </div>
   );
 }
