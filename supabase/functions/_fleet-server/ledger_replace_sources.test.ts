@@ -73,8 +73,11 @@ Deno.test("fixed costs: a failed look-up stops the run, and every page is read",
   try {
     hooks.postedOccurrencePageOverride = () => Promise.resolve({ data: null, error: { message: "timeout" } });
     await assertRejects(() => postedFixedOccurrenceDates("f1"), Error, "timeout");
-    const all = Array.from({ length: 1001 }, (_, i) => ({ effective_at: new Date(Date.UTC(2020, 0, 1 + i)).toISOString() }));
-    hooks.postedOccurrencePageOverride = (from, to) => Promise.resolve({ data: all.slice(from, to + 1), error: null });
+    const all = Array.from({ length: 1001 }, (_, i) => ({ id: String(i).padStart(4, "0"), effective_at: new Date(Date.UTC(2020, 0, 1 + i)).toISOString() }));
+    hooks.postedOccurrencePageOverride = (after, limit) => {
+      const start = all.findIndex((r) => r.id === after) + 1;
+      return Promise.resolve({ data: all.slice(start, start + limit), error: null });
+    };
     assertEquals((await postedFixedOccurrenceDates("f1")).size, 1001);
   } finally {
     hooks.postedOccurrencePageOverride = undefined;

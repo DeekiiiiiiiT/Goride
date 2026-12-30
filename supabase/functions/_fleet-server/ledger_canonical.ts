@@ -125,7 +125,7 @@ export const ledgerCanonicalTestHooks = {
       | undefined,
   postedOccurrencePageOverride:
     undefined as
-      | ((from: number, to: number) => Promise<{ data: unknown[] | null; error: { message: string } | null }>)
+      | ((after: string, limit: number) => Promise<{ data: unknown[] | null; error: { message: string } | null }>)
       | undefined,
 };
 
@@ -344,17 +344,19 @@ export async function postedFixedOccurrenceDates(configId: string): Promise<Set<
   if (!id) return dates;
   const PAGE = 1000;
   const client = ledgerCanonicalTestHooks.postedOccurrencePageOverride ? null : supabaseKv();
-  for (let from = 0; ; from += PAGE) {
+  let after = "00000000-0000-0000-0000-000000000000";
+  while (true) {
     const { data, error } = client
       ? await client
         .from("ledger_entries")
-        .select("effective_at, metadata")
+        .select("id, effective_at, metadata")
         .eq("reference_type", "financial_event")
         .eq("reference_id", id)
         .eq("entry_type", "fixed_expense")
+        .gt("id", after)
         .order("id", { ascending: true })
-        .range(from, from + PAGE - 1)
-      : await ledgerCanonicalTestHooks.postedOccurrencePageOverride!(from, from + PAGE - 1);
+        .limit(PAGE)
+      : await ledgerCanonicalTestHooks.postedOccurrencePageOverride!(after, PAGE);
     // "Could not look" is not "nothing posted": posting now could book the same bill twice.
     if (error) throw new Error(`Could not read which bills are already posted: ${error.message}`);
     const rows = (data || []) as unknown[];
@@ -366,6 +368,7 @@ export async function postedFixedOccurrenceDates(configId: string): Promise<Set<
       else if (/^\d{4}-\d{2}-\d{2}$/.test(effective)) dates.add(effective);
     }
     if (rows.length < PAGE) break;
+    after = String((rows[rows.length - 1] as { id: unknown }).id);
   }
   return dates;
 }

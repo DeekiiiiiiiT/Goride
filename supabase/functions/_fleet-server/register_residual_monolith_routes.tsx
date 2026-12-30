@@ -3815,14 +3815,16 @@ export function registerResidualMonolithRoutes(app: Hono) {
         const touchedWeeks: Array<ReturnType<typeof ledgerDriverWeek>> = [];
         for (let i = 0; i < sourceIds.length; i += 100) {
           const chunk = sourceIds.slice(i, i + 100);
-          for (let from = 0; ; from += 1000) {
+          let after = "00000000-0000-0000-0000-000000000000";
+          while (true) {
             const { data, error: ledgerReadErr } = await supabase
               .from("ledger_entries")
               .select(LEDGER_WEEK_COLUMNS)
               .eq("reference_type", sourceType)
               .in("reference_id", chunk)
+              .gt("id", after)
               .order("id", { ascending: true })
-              .range(from, from + 999);
+              .limit(1000);
             if (ledgerReadErr) {
               return c.json({ error: ledgerReadErr.message }, 500);
             }
@@ -3835,6 +3837,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
             }
             touchedWeeks.push(...ledgerRows.map(ledgerDriverWeek));
             if (ledgerRows.length < 1000) break;
+            after = String(ledgerRows[ledgerRows.length - 1].id);
           }
         }
         const closed = await closedWeekRefusal(touchedWeeks);

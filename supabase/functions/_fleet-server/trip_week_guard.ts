@@ -276,14 +276,16 @@ export async function storedRecordWeeks(keys: string[], values: unknown[]): Prom
 /** Pay weeks behind the money rows of an upload. */
 export async function batchLedgerDriverWeeks(batchId: string, orgId: string | null): Promise<Array<DriverWeek | null>> {
   const out: Array<DriverWeek | null> = [];
-  for (let from = 0; ; from += GUARD_PAGE) {
-    let q = getServiceClient().from("ledger_entries").select(LEDGER_WEEK_COLUMNS).eq("metadata->>batchId", batchId);
+  let after = "00000000-0000-0000-0000-000000000000";
+  while (true) {
+    let q = getServiceClient().from("ledger_entries").select(LEDGER_WEEK_COLUMNS).eq("metadata->>batchId", batchId).gt("id", after);
     if (orgId) q = q.eq("organization_id", orgId);
-    const { data, error } = await q.order("id", { ascending: true }).range(from, from + GUARD_PAGE - 1);
+    const { data, error } = await q.order("id", { ascending: true }).limit(GUARD_PAGE);
     if (error) throw new Error(error.message);
     const rows = (data || []) as unknown as Record<string, unknown>[];
     out.push(...rows.map(ledgerDriverWeek));
     if (rows.length < GUARD_PAGE) return out;
+    after = String(rows[rows.length - 1].id);
   }
 }
 
