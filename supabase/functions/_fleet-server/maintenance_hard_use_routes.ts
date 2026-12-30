@@ -323,24 +323,3 @@ export async function handlePutHardUsePolicy(c: Context, d: Deps): Promise<Respo
   }
 }
 
-/** Health card rows (Dominion). Small table; counts are on screen. */
-export async function hardUseHealthRows(supabase: AnyClient) {
-  const base = () => supabase.schema("fleet").from("vehicles").select("*", { count: "exact", head: true });
-  const [{ count: auto }, { count: keptNormal }, { count: keptHard }, { count: noData }] = await Promise.all([
-    base().eq("severe_duty", true).eq("severe_duty_source", "auto"),
-    base().eq("severe_duty_source", "fleet_kept_normal"),
-    base().eq("severe_duty_source", "fleet_kept_hard"),
-    base().or("severe_duty_checked_at.is.null,severe_duty_signs->>measured.eq.false"),
-  ]);
-  return [
-    { key: "hard_use_auto", label: "Cars on hard use (automatic)", count: auto ?? 0, page: "maintenance-templates" },
-    {
-      key: "hard_use_kept",
-      label: "Cars the fleet kept on normal or shorter schedules",
-      count: (keptNormal ?? 0) + (keptHard ?? 0),
-      detail: `Normal ${keptNormal ?? 0} · Shorter ${keptHard ?? 0}`,
-      page: "maintenance-templates",
-    },
-    { key: "hard_use_no_data", label: "Cars with not enough distance data", count: noData ?? 0, page: "maintenance-templates" },
-  ];
-}

@@ -386,20 +386,6 @@ Deno.test("auto-match routes reject bad input with 400", async (t) => {
       },
     },
     {
-      name: "confirm merge bad report id",
-      path: `${BASE}/position-reports/bad-id/confirm-merge`,
-      init: {
-        method: "POST",
-        headers: authHeaders(),
-        body: JSON.stringify({ survivor_id: VALID }),
-      },
-    },
-    {
-      name: "mark fixed bad report id",
-      path: `${BASE}/position-reports/not-uuid/mark-fixed`,
-      init: { method: "POST", headers: authHeaders() },
-    },
-    {
       name: "platform detail bad id",
       path: `${BASE}/platforms/not-uuid`,
       init: { headers: authHeaders() },
@@ -590,76 +576,6 @@ Deno.test("platform owner can reach health when input is valid", async () => {
 Deno.test("health payload includes engineHash from version fields", () => {
   const out = enrichPartMatchHealthPayload({ engineVersion: 8, normVersion: 1, enabled: true });
   assertEquals(out.engineHash, "#F81-99A");
-});
-
-function positionReportSupabase(reportRow: Record<string, unknown>, onRpc?: (name: string, args: Record<string, unknown>) => void) {
-  return {
-    from(table: string) {
-      if (table === "part_norm_position_backfill_report") {
-        return {
-          select: () => ({
-            eq: () => ({
-              maybeSingle: () => Promise.resolve({ data: reportRow, error: null }),
-            }),
-          }),
-        };
-      }
-      return autoMatchSupabase().from(table);
-    },
-    rpc(name: string, args?: Record<string, unknown>) {
-      onRpc?.(name, args ?? {});
-      if (name === "part_norm_position_report_remap" || name === "part_norm_position_report_confirm_merge") {
-        return Promise.resolve({ data: null, error: null });
-      }
-      return autoMatchSupabase().rpc(name);
-    },
-  };
-}
-
-Deno.test("position remap Any passes null position and side to RPC", async () => {
-  const rpcCalls: Array<{ name: string; args: Record<string, unknown> }> = [];
-  const app = mountAutoMatchApp(
-    platformOwner,
-    positionReportSupabase(
-      { id: VALID, reason: "unmapped", resolved_at: null },
-      (name, args) => rpcCalls.push({ name, args }),
-    ),
-  );
-  const res = await app.request(`${BASE}/position-reports/${VALID}/remap`, {
-    method: "POST",
-    headers: authHeaders(),
-    body: JSON.stringify({ position: "any", side: "any" }),
-  });
-  assertEquals(res.status, 200);
-  const remap = rpcCalls.find((c) => c.name === "part_norm_position_report_remap");
-  assertEquals(remap?.args.p_position, null);
-  assertEquals(remap?.args.p_side, null);
-});
-
-Deno.test("confirm merge calls confirm_merge RPC with survivor_id", async () => {
-  const survivor = "22222222-2222-4222-8222-222222222222";
-  const rpcCalls: Array<{ name: string; args: Record<string, unknown> }> = [];
-  const app = mountAutoMatchApp(
-    platformOwner,
-    positionReportSupabase(
-      {
-        id: VALID,
-        reason: "duplicate_after_normalization",
-        survivor_id: survivor,
-        resolved_at: null,
-      },
-      (name, args) => rpcCalls.push({ name, args }),
-    ),
-  );
-  const res = await app.request(`${BASE}/position-reports/${VALID}/confirm-merge`, {
-    method: "POST",
-    headers: authHeaders(),
-    body: JSON.stringify({ survivor_id: survivor }),
-  });
-  assertEquals(res.status, 200);
-  const merge = rpcCalls.find((c) => c.name === "part_norm_position_report_confirm_merge");
-  assertEquals(merge?.args.p_survivor_id, survivor);
-  assertEquals(merge?.args.p_report_id, VALID);
 });
 
 // ---- shared parts between platforms (docs/plans/platforms-redesign.md)

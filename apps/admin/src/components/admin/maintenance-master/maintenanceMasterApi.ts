@@ -114,13 +114,6 @@ export type CarSchedule = {
   not_on_car: Array<{ component_id: string; component_name: string; component_code: string | null; reason: string }>;
 };
 
-export type MaintenanceHealthResponse = {
-  lastCheckedAt: string;
-  rows: { key: string; label: string; count: number; detail?: string; page?: string }[];
-  fleetCarsUsingSchedules: number;
-  sourceCounts: { maker_manual: number; part_maker: number; roam_policy: number };
-};
-
 export async function fetchScheduleOverview(token: string): Promise<ScheduleOverview> {
   const res = await fetch(`${OPS}/admin/maintenance/overview`, { headers: headers(token, false) });
   if (!res.ok) throw new Error(await parseErr(res));
@@ -162,12 +155,6 @@ export async function fetchReviewList(token: string) {
   const res = await fetch(`${OPS}/admin/maintenance/review-list`, { headers: headers(token, false) });
   if (!res.ok) throw new Error(await parseErr(res));
   return res.json() as Promise<ReviewList>;
-}
-
-export async function fetchMaintenanceHealth(token: string): Promise<MaintenanceHealthResponse> {
-  const res = await fetch(`${OPS}/admin/maintenance/health`, { headers: headers(token, false) });
-  if (!res.ok) throw new Error(await parseErr(res));
-  return res.json() as Promise<MaintenanceHealthResponse>;
 }
 
 /** Everything one car needs, normal and hard use. The server picks; the screen only shows. */

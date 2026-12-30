@@ -367,7 +367,7 @@ function CarsItFits({ part, owner, onAddCar, onRefetch }: { part: MasterPartDeta
                   {t === "confirmed" ? <Chip tone="ok" icon="verified">Confirmed</Chip> : t === "needs_checking" ? <Chip tone="warn" icon="schedule">Needs checking</Chip> : null}
                   <SourceButton url={fit.evidenceUrl} />
                 </div>
-                {t === "needs_checking" && fit.trustReason ? <p className="pl-8 text-[13px] text-[var(--pdb-warn)]">{fit.trustReason}</p> : null}
+                {fit.trustReason && (t === "needs_checking" || fit.trustSetBy === "owner") ? <p className={`pl-8 text-[13px] ${t === "needs_checking" ? "text-[var(--pdb-warn)]" : "text-[var(--pdb-muted)]"}`}>{fit.trustReason}</p> : null}
               </div>
             );
           })}
