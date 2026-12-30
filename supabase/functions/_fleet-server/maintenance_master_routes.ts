@@ -29,7 +29,6 @@ import {
   handleGetVehicleHardUse,
   handlePatchVehicleHardUse,
   handlePutHardUsePolicy,
-  hardUseHealthRows,
 } from "./maintenance_hard_use_routes.ts";
 
 function errMsg(e: unknown): string {
@@ -446,110 +445,6 @@ export function registerMaintenanceMasterRoutes(route: RouteApp, supabase: Supab
       return c.json({ vehicle_catalog_id: row.id, model, engine });
     } catch (e: unknown) {
       return c.json({ error: e instanceof Error ? e.message : "Could not look up that car." }, 500);
-    }
-  });
-
-  route.get("/admin/maintenance/health", requireAuth(), async (c: Context) => {
-    const denied = assertPlatformStaffResponse(c);
-    if (denied) return denied;
-    const off = await denyIfGovernanceOff(c, supabase);
-    if (off) return off;
-    try {
-      const { count: fleetCars } = await supabase
-        .schema("fleet")
-        .from("vehicles")
-        .select("*", { count: "exact", head: true })
-        .not("vehicle_catalog_id", "is", null);
-      const { count: specificRules } = await supabase
-        .from("maintenance_task_templates")
-        .select("*", { count: "exact", head: true })
-        .not("component_id", "is", null)
-        .neq("template_scope", "global")
-        .eq("status", "active")
-        .is("archived_at", null);
-      const { count: noDue } = await supabase
-        .from("vehicle_component_schedule")
-        .select("*", { count: "exact", head: true })
-        .is("next_due_date", null)
-        .is("next_due_km", null)
-        .neq("schedule_status", "retired");
-      const { count: odometerNeeded } = await supabase
-        .from("vehicle_component_schedule")
-        .select("*", { count: "exact", head: true })
-        .eq("schedule_status", "odometer_needed");
-      const { count: reviewConflicts } = await supabase
-        .from("maintenance_rule_conflict")
-        .select("*", { count: "exact", head: true })
-        .eq("status", "open");
-      const { count: needsChecking } = await supabase
-        .from("maintenance_task_templates")
-        .select("*", { count: "exact", head: true })
-        .eq("status", "needs_checking")
-        .is("archived_at", null)
-        .not("component_id", "is", null);
-      const { count: retiredCatsOnCars } = await supabase
-        .from("vehicle_component_schedule")
-        .select("*", { count: "exact", head: true })
-        .eq("schedule_status", "retired");
-      const { data: rules } = await supabase
-        .from("maintenance_task_templates")
-        .select("source_type")
-        .not("component_id", "is", null)
-        .is("archived_at", null);
-      const bySource = { maker_manual: 0, part_maker: 0, roam_policy: 0 };
-      for (const r of rules || []) {
-        const k = String(r.source_type ?? "roam_policy") as keyof typeof bySource;
-        if (k in bySource) bySource[k]++;
-      }
-      // Step 15 (MER-19): real fleet cars, not catalogue versions minus a count of rules. A car "uses only
-      // everyone's schedule" when none of its schedule rows is won by a more specific (model / engine) rule.
-      const { data: specificIds } = await supabase
-        .from("maintenance_task_templates")
-        .select("id")
-        .not("component_id", "is", null)
-        .neq("template_scope", "global")
-        .eq("status", "active")
-        .is("archived_at", null);
-      const specificRuleIds = (specificIds ?? []).map((r) => String((r as { id: string }).id));
-      let carsWithSpecific = 0;
-      if (specificRuleIds.length) {
-        const { data: won } = await supabase
-          .from("vehicle_component_schedule")
-          .select("vehicle_id")
-          .in("rule_id", specificRuleIds);
-        carsWithSpecific = new Set((won ?? []).map((r) => String((r as { vehicle_id: string }).vehicle_id))).size;
-      }
-      const carsNoSpecific = Math.max(0, (fleetCars ?? 0) - carsWithSpecific);
-      // Step 16e: how the nightly hard-use rule left the cars.
-      const hardUseRows = await hardUseHealthRows(supabase);
-      return c.json({
-        lastCheckedAt: new Date().toISOString(),
-        rows: [
-          { key: "no_specific", label: "Fleet cars on everyone's schedule only (no model or engine schedule)", count: carsNoSpecific, page: "maintenance-templates" },
-          {
-            key: "by_source",
-            label: "Schedules by source",
-            count: (rules || []).length,
-            detail: `Car maker ${bySource.maker_manual} · Part maker ${bySource.part_maker} · Roam policy ${bySource.roam_policy}`,
-            page: "maintenance-templates",
-          },
-          { key: "no_due", label: "Roam Fleet parts with no due date", count: noDue ?? 0, page: "maintenance-templates" },
-          { key: "odometer", label: "Waiting for a first odometer reading", count: odometerNeeded ?? 0, page: "maintenance-templates" },
-          {
-            key: "review",
-            label: "Schedules waiting for review",
-            count: (reviewConflicts ?? 0) + (needsChecking ?? 0),
-            page: "maintenance-templates",
-          },
-          { key: "override", label: "More specific schedules overriding everyone's", count: specificRules ?? 0, page: "maintenance-templates" },
-          { key: "retired_on_cars", label: "Retired part types still on cars", count: retiredCatsOnCars ?? 0, page: "maintenance-templates" },
-          ...hardUseRows,
-        ],
-        fleetCarsUsingSchedules: fleetCars ?? 0,
-        sourceCounts: bySource,
-      });
-    } catch (e: unknown) {
-      return c.json({ error: e instanceof Error ? e.message : String(e) }, 500);
     }
   });
 
@@ -1063,7 +958,6 @@ export const MAINTENANCE_MASTER_ROUTE_GUARDS: Record<
   "GET /admin/maintenance/overview": "staff_read",
   "GET /admin/maintenance/review-list": "staff_read",
   "GET /admin/maintenance/car-scope": "staff_read",
-  "GET /admin/maintenance/health": "staff_read",
   "POST /admin/maintenance/conflicts/:id/retire-both": "catalog.govern",
   "GET /admin/maintenance/history/export.csv": "staff_read",
   "GET /admin/maintenance/preview/export.csv": "staff_read",

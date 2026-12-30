@@ -27,6 +27,7 @@ import { registerPartDrawingRoutes } from "../_fleet-server/part_drawing_routes.
 import { registerCatalogueSectionRoutes } from "../_fleet-server/catalogue_section_routes.ts";
 import { withPrivacyGuard } from "../_fleet-server/research_privacy.ts";
 import { registerVehicleLedgerRoutes } from "../_fleet-server/vehicle_ledger_routes.ts";
+import { registerVehicleQualityRoutes } from "../_fleet-server/vehicle_quality_routes.ts";
 import { registerVehicleCatalogWriteRoutes } from "../_fleet-server/vehicle_catalog_write_routes.ts";
 
 const app = new Hono().basePath("/platform-catalog");
@@ -457,6 +458,7 @@ try {
   registerCatalogueSectionRoutes(app, writer);
   // One list of cars with a manual, one set of counts, cars that are in twice. Dominion only.
   registerVehicleLedgerRoutes(app, writer);
+  registerVehicleQualityRoutes(app, writer);
   registerVehicleCatalogWriteRoutes(app, writer);
 } catch (err) {
   console.error("catalog master writes not mounted", err instanceof Error ? err.message : err);
