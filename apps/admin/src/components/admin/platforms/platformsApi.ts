@@ -2,6 +2,7 @@
 import { API_ENDPOINTS } from "../../../services/apiConfig";
 import { publicAnonKey } from "../../../utils/supabase/info";
 import { supabase } from "../../../utils/supabase/client";
+import { driveName, engineText } from "../parts-database/find/findShared";
 import { placeWords } from "../parts-database/find/sectionShared";
 
 export type Model = { make: string; model: string };
@@ -19,7 +20,7 @@ export type Group = Years & {
   parts: number;
   shared: number;
 };
-export type GroupCar = Years & { id: string; make: string; model: string; chassis: string | null; trim: string | null; engine: string | null; drive: string | null; parts: number };
+export type GroupCar = Years & { id: string; make: string; model: string; chassis: string | null; trim: string | null; engine: string | null; litres: number | null; fuel: string | null; engineType: string | null; drive: string | null; parts: number };
 export type GroupBody = { id: string; code: string; maker: string; source: string | null; cars: GroupCar[] };
 export type SharedPart = {
   id: string;
@@ -138,6 +139,14 @@ export function pickBodies(groups: Group[]): PickBody[] {
 }
 /** "Wagon R / Flair" */
 export const suggestedName = (bodies: Array<{ models: Model[] }>) => modelNames(bodies.flatMap((b) => b.models)).join(" / ").slice(0, 80);
+/** "2016–2020 · 1.0 L petrol · 2WD · Custom G": what tells one version from the next. */
+export const carWords = (c: GroupCar, bodyCode: string) => ({
+  years: yearWords(c.yearFrom, c.yearTo),
+  engine: engineText({ engine_displacement_l: c.litres, fuel_type: c.fuel, engine_type: c.engineType }) || c.engine || "",
+  drive: driveName(c.drive),
+  trim: c.trim ?? "",
+  chassis: c.chassis && c.chassis !== bodyCode ? c.chassis : "",
+});
 export const detailModels = (d: GroupDetail): Model[] => {
   const seen = new Map<string, Model & { n: number }>();
   for (const b of d.bodies) for (const c of b.cars) seen.set(`${c.make}|${c.model}`, { make: c.make, model: c.model, n: 0 });

@@ -3,9 +3,9 @@
 Job size: **Full** (redesign of a page). Copy: `C:/Roam/goride-platforms-redesign`, branch `platforms-redesign`.
 
 ## Where we stopped
-- 29 Dec 2026: Phases 0–3 done. Plan round 1 closed; drawing prompts written (8 desktop + 11 phone).
-- **Next: the owner draws the screens in Stitch** (Phase 4). Then the drawings are checked (Phase 5) and the build starts.
-- Nothing is built. No database, server or screen change has been made. No preview link yet: there is nothing new to see.
+- 29 Dec 2026: drawn, built, tested on test copy slot C. See the build checklist at the end for what was checked.
+- **Not live.** Nothing is pushed, no SQL has run on production. Going live needs, in this order: the migration `20261230033328_platforms_sister_groups.sql` (with its logbook line in the pasted SQL only), the merge (which deploys `fleet-core` and Dominion).
+- Try it: `e2e/platformsFixture.ts --leave` loads the made-up cars in the test copy.
 
 ## 1. Goal
 **The owner sees which cars are the same car underneath, and joins two of them in under a minute, so a part that fits one shows for the others.**
@@ -145,7 +145,7 @@ One migration, no table is dropped and no car is changed.
 1. `admin_sister_groups()`: one jsonb with every group: id, kind (family / platform), name, models, makers, codes, years, open-ended, cars, parts, shared parts. One set-based query (today's runs 7 small queries per platform). Live cars only. One value, so the 1,000-row cap can't cut it.
 2. `admin_sister_group(id)`: family or platform; bodies, cars with parts count, shared parts for **all** its bodies including note and years.
 3. `admin_save_body_family`: live cars view, web-link check, fewer than 2 bodies ends the family, rename without changing bodies. Before a family is ended, a check that no manual, schedule, spec or rule points at the family record: if one does, it refuses and names it. (28 functions read the family, so this must never orphan data.)
-4. Unique rule for shared parts, same pair in either direction. Live has 0 rows, so nothing can clash.
+4. Unique rule for shared parts, same pair in either direction: **already in the database** (`platform_component_link_natural`), so nothing was added. The server now says so in plain words (409).
 5. New functions: service role only, same as today.
 
 Routes (`_fleet-server/parts_auto_match_routes.ts`): the platform list and detail use 1 and 2; the shared part create and change check duplicates, years, link and part type, and the change can edit every field and only within this group. The body-families save route stays.
@@ -197,4 +197,23 @@ Proof: new `e2e/platforms-scenarios.spec.ts` + `playwright.platforms.config.ts`,
 3. The Vehicles pages share one kit. No kit change without running the parts and vehicles checks.
 
 ## Build checklist
-Filled from the drawings in Phase 5. Expected: 8 desktop (S1, S2, S3, S4, S5, S6, S7, S8) and 11 phone.
+Drawings: Stitch projects `2125695834962276549` (desktop, 8) and `656674208463914663` (phone, 11).
+
+| Drawing | Built in |
+|---|---|
+| Web 1 Home, phone 1 | `PlatformsHome.tsx` |
+| Web 2 No sisters yet with Select, phone 10 | `PlatformsHome.tsx` |
+| Phone 2 Makers sheet | `PlatformsHome.tsx` (MakerSheet, a window on desktop) |
+| Web 3 Group, Sister cars, phone 3 | `GroupPage.tsx` |
+| Web 4 Group, Shared parts, phone 4 | `GroupPage.tsx` |
+| Web 5 Pick the cars, phone 5 | `FamilyForm.tsx`, `CarPicker.tsx` |
+| Web 6 Check and save, phone 6 and 7 | `FamilyForm.tsx` |
+| Web 7 Shared part form, phone 8 and 9 | `SharedPartForm.tsx` |
+| Web 8 Take out, phone 11 | `GroupPage.tsx` (TakeOut) |
+| Not drawn: loading, could not load, empty, gone, rename, remove, leave question | shared kit and `platformsKit.tsx` |
+
+**Where the build differs from the drawings, on purpose:** tap targets are 48px on phones and 44px elsewhere; tree lines touch the circles; years never sit under the status; chosen pills are solid violet; in Select mode the whole row ticks and has no arrow; "No manual yet" shows on the phone too; one Family icon; text the drawings made up is left out; a chosen place comes before a side, because the database needs a place for a side.
+
+**Also fixed:** in dark mode the whole of Dominion had a grey edge around each page (`AdminLayout.tsx`).
+
+Scenarios: `e2e/platforms-scenarios.spec.ts` with `playwright.platforms.config.ts` (phone 393 × 852, tablet 820 × 1180, desktop 1440 × 900, light and dark).

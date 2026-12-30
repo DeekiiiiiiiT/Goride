@@ -94,7 +94,7 @@ AS $$
         'cars', coalesce((
           SELECT jsonb_agg(jsonb_build_object(
             'id', c.id, 'make', btrim(c.make), 'model', btrim(c.model), 'chassis', c.chassis_code, 'trim', c.catalog_trim,
-            'engine', c.engine_code, 'drive', c.drivetrain, 'yearFrom', c.production_start_year, 'yearTo', c.production_end_year,
+            'engine', c.engine_code, 'litres', c.engine_displacement_l, 'fuel', c.fuel_type, 'engineType', c.engine_type, 'drive', c.drivetrain, 'yearFrom', c.production_start_year, 'yearTo', c.production_end_year,
             'parts', coalesce(cp.n, 0)
           ) ORDER BY c.make, c.model, c.production_start_year DESC NULLS LAST, c.chassis_code, c.drivetrain, c.id)
           FROM car c LEFT JOIN car_part cp ON cp.vehicle_catalog_id = c.id WHERE c.body_id = b.id

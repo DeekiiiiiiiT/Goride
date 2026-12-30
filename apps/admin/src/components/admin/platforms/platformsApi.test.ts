@@ -33,7 +33,7 @@ describe("platforms words and lists", () => {
     expect(suggestedName([{ models: noah.models }, { models: fam.models }])).toBe("Noah / Voxy / Roomy / Thor");
   });
   it("puts the maker with most models first on a group's page", () => {
-    const car = (make: string, model: string) => ({ id: model, make, model, chassis: null, trim: null, engine: null, drive: null, parts: 0, yearFrom: null, yearTo: null });
+    const car = (make: string, model: string) => ({ id: model, make, model, chassis: null, trim: null, engine: null, litres: null, fuel: null, engineType: null, drive: null, parts: 0, yearFrom: null, yearTo: null });
     const d = { bodies: [{ cars: [car("Daihatsu", "Thor")] }, { cars: [car("Toyota", "Roomy"), car("Toyota", "Tank"), car("Toyota", "Roomy")] }] } as unknown as GroupDetail;
     expect(detailModels(d).map((m) => m.model)).toEqual(["Roomy", "Tank", "Thor"]);
   });

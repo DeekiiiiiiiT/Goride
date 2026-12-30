@@ -80,7 +80,7 @@ Where each app lists its screens (read the file; it's the source of truth):
 
 ## Active jobs
 Who is working on what right now (factory playbook Phase 0, step 5). Each line: job · worktree / branch · what it touches.
-- platforms-redesign · `C:/Roam/goride-platforms-redesign` / `platforms-redesign` · Dominion Platforms page (sister cars): new screens, sister-group reads, family and shared-part saves in `parts_auto_match_routes.ts`, the Car family dialog leaves All parts. Plan and drawing prompts only so far (29 Dec 2026)
+- platforms-redesign · `C:/Roam/goride-platforms-redesign` / `platforms-redesign` · Dominion Platforms page (sister cars): new screens, sister-group reads, family and shared-part saves in `parts_auto_match_routes.ts`, the Car family dialog leaves All parts. Built and tested on the test copy, not live (29 Dec 2026)
 - parts-catalogue-layout · `C:/Roam/goride-parts-catalogue-layout` / `parts-catalogue-layout` · Dominion parts car page by the maker's catalogue sections and drawings, saved-page import, `platform-catalog`. LIVE 29 Dec 2026
 - plug-website · `C:/Roam/goride-plug-website` / `plug-website` · a real website at roamplug.app; the browser version of the app goes away: app stores only (`apps/plug` build, host rules, share links, password email). Built and tested on its own copy, not live (29 Dec 2026)
 - plug-admin · `.claude/worktrees/vigorous-kapitsa-55c4c6` / `claude/vigorous-kapitsa-55c4c6` · one admin for Roam Plug and Partners, and asking a shop to hold a part (`apps/plug`, `apps/partners`, `explorer`, `partners`). Plan only so far (26 Dec 2026)
