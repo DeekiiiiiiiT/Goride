@@ -87,12 +87,15 @@ select pg_temp.check((select count(*) from public.finance_recon_events(array['d1
 select pg_temp.entry('f1', 'fare_earning', 100, '{"periodStart":"2026-12-07","cashCollected":60}', '2026-12-09T12:00:00Z'),
   pg_temp.entry('f2', 'fare_earning', 40, '{"periodStart":"2026-12-07","reversal":true,"cashCollected":40}', '2026-12-09T12:00:00Z'),
   pg_temp.entry('f3', 'fare_earning', 10, '{"platform":null,"cashCollected":"n/a"}', '2026-12-13T23:30:00Z'),
+  pg_temp.entry('f4', 'fare_earning', 90, '{"platform":"InDrive","grossAmount":100}', '2026-12-10T12:00:00Z'),
+  pg_temp.entry('t1', 'tip', 5, '{}', '2026-12-10T12:00:00Z'),
   pg_temp.entry('s1', 'statement_line', 25, '{"lineCode":"REFUNDS_TOLL"}', '2026-12-10T12:00:00Z'),
   pg_temp.entry('s2', 'statement_line', 99, '{"lineCode":"OTHER"}', '2026-12-10T12:00:00Z'),
   pg_temp.entry('p1', 'payout_cash', 60, '{}', '2026-12-10T12:00:00Z');
 select pg_temp.check(public.finance_recon_statement_buckets('bbbbbbbb-1111-4000-8000-0000000000b1', '2026-12-07', '2026-12-13') = jsonb_build_array(
-  jsonb_build_object('week', '2026-12-07', 'platform', 'Uber', 'driverId', 'd1', 'fare', 110, 'toll', 25, 'cash', 60, 'tripCash', 60, 'bothCashSources', true)),
-  'fares, toll refunds and cash add up per week, without reversals');
+  jsonb_build_object('week', '2026-12-07', 'platform', 'InDrive', 'driverId', 'd1', 'fare', 90, 'earned', 100, 'toll', 0, 'cash', 0, 'tripCash', 0, 'bothCashSources', false),
+  jsonb_build_object('week', '2026-12-07', 'platform', 'Uber', 'driverId', 'd1', 'fare', 110, 'earned', 115, 'toll', 25, 'cash', 60, 'tripCash', 60, 'bothCashSources', true)),
+  'fares, gross fares with tips, toll refunds and cash add up per week, without reversals');
 
 -- ── server only ──
 select pg_temp.check(not bool_or(has_function_privilege(r, p.oid, 'execute')), 'visitors and signed-in people cannot call them')

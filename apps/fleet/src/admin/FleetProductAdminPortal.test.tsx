@@ -9,7 +9,7 @@ const { auth, acceptAdminInvite, order } = vi.hoisted(() => {
   return {
     order,
     auth: {
-      updateUser: vi.fn(async () => (order.push('password'), { error: null as { message: string } | null })),
+      updateUser: vi.fn(async () => (order.push('password'), { error: null as { message: string; code?: string } | null })),
       refreshSession: vi.fn(async () => ({ data: { session: { access_token: 'new' } }, error: null })),
     },
     acceptAdminInvite: vi.fn(async () => (order.push('role'), { success: true })),
@@ -48,5 +48,21 @@ describe('Fleet Admin invite', () => {
     expect((await screen.findByRole('alert')).textContent).toBeTruthy();
     expect(acceptAdminInvite).not.toHaveBeenCalled();
     expect(onSession).not.toHaveBeenCalled();
+  });
+
+  it('a second try does not save the same password again', async () => {
+    acceptAdminInvite.mockRejectedValueOnce(new Error('No answer'));
+    const onSession = open();
+    await screen.findByRole('alert');
+    fireEvent.click(screen.getByRole('button', { name: 'Save and continue' }));
+    await waitFor(() => expect(onSession).toHaveBeenCalled());
+    expect(auth.updateUser).toHaveBeenCalledTimes(1);
+  });
+
+  it('says what to do when the email already has a password', async () => {
+    auth.updateUser.mockResolvedValueOnce({ error: { message: 'Current password required', code: 'current_password_required' } });
+    open();
+    expect((await screen.findByRole('alert')).textContent).toContain('Forgot password');
+    expect(acceptAdminInvite).not.toHaveBeenCalled();
   });
 });

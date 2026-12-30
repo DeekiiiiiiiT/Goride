@@ -91,30 +91,31 @@ export function checkPeriodVsLedgerEvents(
     );
   }
 
+  // Fares and tolls live in the ledger, not in financial_events. Compare them only for a week that has such events.
   const tollReimbursedLedger = Math.abs(sums.toll_reimbursed || 0) +
     Math.abs(sums.trip_refund || 0) +
     Math.abs(sums.unlinked_trip || 0) +
     Math.abs(sums.dispute_refund || 0);
   const tollReimbursedPersisted = Number((row as { toll_reimbursed?: number }).toll_reimbursed) || 0;
-  if (tollReimbursedLedger > 0 || tollReimbursedPersisted > 0) {
+  if (tollReimbursedLedger > 0) {
     pushLedgerDrift(drifts, row, 'ledger_toll_reimbursed', tollReimbursedPersisted, tollReimbursedLedger);
   }
 
   const tollChargedLedger = Math.abs(sums.toll_charged_to_driver || 0);
   const tollChargedPersisted = Number((row as { toll_charged_to_driver?: number }).toll_charged_to_driver) || 0;
-  if (tollChargedLedger > 0 || tollChargedPersisted > 0) {
+  if (tollChargedLedger > 0) {
     pushLedgerDrift(drifts, row, 'ledger_toll_charged_to_driver', tollChargedPersisted, tollChargedLedger);
   }
 
   const fareLedger = Math.abs(sums.fare_earning || 0);
   const earningsPersisted = Number(row.earnings_gross) || 0;
-  if (fareLedger > 0 || earningsPersisted > 0) {
+  if (fareLedger > 0) {
     pushLedgerDrift(drifts, row, 'ledger_fare_earning', earningsPersisted, fareLedger);
   }
 
   const tollUsageLedger = Math.abs(sums.toll_usage || 0);
   const tollSpendPersisted = Number((row as { toll_spend?: number }).toll_spend) || 0;
-  if (tollUsageLedger > 0 || tollSpendPersisted > 0) {
+  if (tollUsageLedger > 0) {
     pushLedgerDrift(drifts, row, 'ledger_toll_usage_spend', tollSpendPersisted, tollUsageLedger);
   }
 

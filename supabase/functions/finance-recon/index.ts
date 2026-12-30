@@ -15,6 +15,8 @@ import {
   checkCloseInvariants,
   type ClosePeriodRow,
 } from "../../../packages/finance-core/src/closeInvariants.ts";
+import { tollStatementForClose } from "../../../packages/finance-core/src/closeInvariantInput.ts";
+import type { WeekStatement } from "../../../packages/finance-core/src/weekStatement.ts";
 import { shouldCompareWeekToLiveTrips } from "../../../packages/finance-core/src/closedWeekLiveCompare.ts";
 import { classifyStatementControl } from "../../../packages/finance-core/src/statementControl.ts";
 import { serviceKey } from "../_shared/serviceKey.ts";
@@ -236,8 +238,10 @@ Deno.serve(withErrorReports("finance-recon", async (req) => {
           const fuel = byKind.get("fuel");
           const toll = byKind.get("toll");
           const earnings = byKind.get("earnings");
+          const weekClosed = p.closed_at != null || String(p.status || "") === "closed";
           if (!fuel || !toll || !earnings) {
-            drifts.push({
+            // A week still open has not been given all its statements yet.
+            if (weekClosed) drifts.push({
               runId,
               driverId: String(p.driver_id),
               week,
@@ -261,16 +265,11 @@ Deno.serve(withErrorReports("finance-recon", async (req) => {
                   | 'closed'
                   | 'restated',
               },
-              tollStatement: {
-                totalSpend: (Number(tollAmt.totalSpend) || 0) / 100,
-                chargedToDriver: (Number(tollAmt.chargedToDriver) || 0) / 100,
-                reimbursed: (Number(tollAmt.reimbursed) || 0) / 100,
-                netLoss: (Number(tollAmt.netLoss) || 0) / 100,
-                status: String((toll as { status?: string }).status || 'closed') as
-                  | 'draft'
-                  | 'closed'
-                  | 'restated',
-              },
+              // With the disputed and carried-in tolls: without them every week that has one looks unbalanced.
+              tollStatement: tollStatementForClose({
+                amountsMinor: tollAmt,
+                status: String(toll.status || "closed"),
+              } as unknown as WeekStatement),
               earningsStatement: {
                 passengerCash: (Number(earnAmt.passengerCash) || 0) / 100,
                 status: String((earnings as { status?: string }).status || 'closed') as
@@ -283,6 +282,8 @@ Deno.serve(withErrorReports("finance-recon", async (req) => {
                   ?.financeCore?.cashSourceMismatch,
               ) || 0,
             })) {
+              // Money still to pay or collect stops a week from closing. On an open week it is not a mistake.
+              if (!weekClosed && (b.code === "SETTLEMENT_DRIVER_OWES" || b.code === "SETTLEMENT_FLEET_OWES")) continue;
               drifts.push({
                 runId,
                 driverId: b.driverId ?? String(p.driver_id),
@@ -503,7 +504,7 @@ Deno.serve(withErrorReports("finance-recon", async (req) => {
         cursor.setUTCDate(cursor.getUTCDate() + 7);
       }
       // The database adds up the ledger per week, platform and driver, so no page limit can cut a week short.
-      type Bucket = { week: string; platform: string; driverId: string; fare: number; toll: number; cash: number; tripCash: number; bothCashSources: boolean };
+      type Bucket = { orgId: string; week: string; platform: string; driverId: string; earned: number; toll: number; cash: number; tripCash: number; bothCashSources: boolean };
       const buckets = new Map<string, Bucket>();
       for (const orgId of orgIds) {
         const { data: sums, error: sumsErr } = await supabase.rpc("finance_recon_statement_buckets", {
@@ -512,7 +513,7 @@ Deno.serve(withErrorReports("finance-recon", async (req) => {
           p_to: toYmd,
         });
         if (sumsErr) throw sumsErr;
-        for (const b of (sums ?? []) as Bucket[]) buckets.set(`${orgId}|${b.week}|${b.platform}|${b.driverId}`, b);
+        for (const b of (sums ?? []) as Bucket[]) buckets.set(`${orgId}|${b.week}|${b.platform}|${b.driverId}`, { ...b, orgId });
       }
       {
         let unexplained = 0;
@@ -527,6 +528,28 @@ Deno.serve(withErrorReports("finance-recon", async (req) => {
             });
             if (rollupErr) throw rollupErr;
             const facts = Array.isArray(rollup) ? rollup : [];
+            // Tolls per platform for the whole company: a statement line can carry the driver's sign-in ID while
+            // trips carry the driver ID, so the same person would look like two.
+            for (const platform of new Set((facts as Array<Record<string, unknown>>).map((f) => String(f.platform || "")))) {
+              const booked = [...buckets.values()].filter((b) => b.orgId === orgId && b.week === week && b.platform === platform);
+              if (!booked.length) continue;
+              const statementToll = booked.reduce((sum, b) => sum + Number(b.toll || 0), 0);
+              const tripToll = (facts as Array<Record<string, unknown>>)
+                .filter((f) => String(f.platform || "") === platform)
+                .reduce((sum, f) => sum + Number(f.tollRefundTrips || 0), 0);
+              if (classifyStatementControl({ week, kind: "toll", difference: statementToll - tripToll }) !== "unexplained") continue;
+              unexplained += 1;
+              drifts.push({
+                runId,
+                driverId: "",
+                week,
+                kind: "STATEMENT_TOLL_DRIFT",
+                field: platform,
+                persisted: Math.round(statementToll * 100) / 100,
+                expected: Math.round(tripToll * 100) / 100,
+                severity: "warning",
+              });
+            }
             for (const fact of facts as Array<Record<string, unknown>>) {
               const driver = String(fact.driverId || "");
               const platform = String(fact.platform || "");
@@ -536,7 +559,7 @@ Deno.serve(withErrorReports("finance-recon", async (req) => {
               const fareClass = classifyStatementControl({
                 week,
                 kind: "fare",
-                difference: b.fare - Number(fact.totalEarnings || 0),
+                difference: b.earned - Number(fact.totalEarnings || 0),
               });
               if (fareClass === "unexplained") {
                 unexplained += 1;
@@ -546,26 +569,8 @@ Deno.serve(withErrorReports("finance-recon", async (req) => {
                   week,
                   kind: "STATEMENT_FARE_DRIFT",
                   field: platform,
-                  persisted: Math.round(b.fare * 100) / 100,
+                  persisted: Math.round(b.earned * 100) / 100,
                   expected: Math.round(Number(fact.totalEarnings || 0) * 100) / 100,
-                  severity: "warning",
-                });
-              }
-              const tollClass = classifyStatementControl({
-                week,
-                kind: "toll",
-                difference: b.toll - Number(fact.tollRefundTrips || 0),
-              });
-              if (tollClass === "unexplained") {
-                unexplained += 1;
-                drifts.push({
-                  runId,
-                  driverId: driver,
-                  week,
-                  kind: "STATEMENT_TOLL_DRIFT",
-                  field: platform,
-                  persisted: Math.round(b.toll * 100) / 100,
-                  expected: Math.round(Number(fact.tollRefundTrips || 0) * 100) / 100,
                   severity: "warning",
                 });
               }
