@@ -57,4 +57,4 @@ function names(c: typeof LIGHT): LabelRule[] {
     { dataLayer: 'water', filter: (_, f) => f.geomType === 1, symbolizer: new CenteredTextSymbolizer({ labelProps: NAME, fill: c.seaName, lineHeight: 1.3, font: `italic 600 13px ${TEXT}` }) },
   ];
 }
-export const lookFor = (dark: boolean) => { const c = dark ? DARK : LIGHT; return { paintRules: ground(c), labelRules: names(c) }; };
+export const lookFor = (dark: boolean, places = true) => { const c = dark ? DARK : LIGHT; return { paintRules: ground(c), labelRules: names(c).filter((r) => places || r.dataLayer !== 'places') }; };

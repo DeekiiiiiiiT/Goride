@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { streetMap } from '@roam/street-map';
 import { Button, Notice } from './kit';
 
 const ISLAND = L.latLng(18.11, -77.3); const COAST = L.latLngBounds([17.7, -78.4], [18.55, -76.15]);
@@ -19,7 +20,7 @@ export function ShopMap({ lat, lng, onMove, height = 200, label, zoom = 15, othe
     if (lat === null) m.fitBounds(COAST, { animate: false });
     if (editable) L.control.zoom({ position: 'bottomright' }).addTo(m);
     m.attributionControl.setPosition('bottomleft').setPrefix(false);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap', maxZoom: 19 }).addTo(m);
+    streetMap().addTo(m);
     const p = L.marker(lat === null || lng === null ? ISLAND : [lat, lng], { icon, draggable: editable, keyboard: false, alt: label }); if (lat !== null) p.addTo(m);
     for (const o of others ?? []) { const name = document.createElement('span'); name.textContent = o.name; L.circleMarker([o.lat, o.lng], { radius: 8, weight: 3, color: '#f59e0b', fillColor: '#111827', fillOpacity: 1 }).bindTooltip(name, { permanent: true, direction: 'top', offset: [0, -8] }).addTo(m); }
     if (others?.length && lat !== null && lng !== null) m.fitBounds(L.latLngBounds([[lat, lng], ...others.map((o): [number, number] => [o.lat, o.lng])]).pad(0.4), { maxZoom: zoom, animate: false });

@@ -7,7 +7,6 @@ import { onMissed, streetView } from './source';
 /** Where the credit leads. Every app that uses this map also has a "Map data" line with it: that is what lets the credit leave the map. */
 export const MAP_LICENCE = 'https://www.openstreetmap.org/copyright';
 const CREDIT = `&copy; <a href="${MAP_LICENCE}" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>`;
-const isDark = () => document.documentElement.classList.contains('dark');
 type Drawn = L.GridLayer & ReturnType<typeof lookFor> & { _map: L.Map; views: Map<string, unknown>; clearLayout(): void; rerenderTiles(): void };
 
 const SEEN_FOR = 5000;
@@ -29,12 +28,13 @@ function brief(map: L.Map): () => void {
   return stop;
 }
 
-/** The map background, shared by every Roam app: put it on a Leaflet map in place of a tile layer. If it can't be read it stays plain and tries again: the pins don't need it. */
-export function streetMap(): L.GridLayer {
+/** The map background, shared by every Roam app: put it on a Leaflet map in place of a tile layer. If it can't be read it stays plain and tries again: the pins don't need it. `light`: stays light in dark mode, for screens whose own lines are made for a light map. `places: false`: no town and area names, for screens that write their own. */
+export function streetMap({ light = false, places = true }: { light?: boolean; places?: boolean } = {}): L.GridLayer {
+  const isDark = () => !light && document.documentElement.classList.contains('dark'), look = () => lookFor(isDark(), places);
   // Names wait for their font. If it never comes, the phone's own is used.
   const font = (f: string) => document.fonts.load(f).catch(() => []).then(() => ({ status: 'fulfilled', reason: new Error() }));
   const layer = leafletLayer({
-    ...lookFor(isDark()), url: 'unused.pmtiles', attribution: CREDIT, maxZoom: 19,
+    ...look(), url: 'unused.pmtiles', attribution: CREDIT, maxZoom: 19,
     // Sharper than 2 can't be seen on a map, and costs a cheap phone more than twice the memory.
     devicePixelRatio: Math.min(2, window.devicePixelRatio || 1),
     tasks: [font("600 13px 'Inter'"), font("700 13px 'Outfit'")],
@@ -48,7 +48,7 @@ export function streetMap(): L.GridLayer {
   // Someone looking at a new street shouldn't sit out the long wait that built up on an old one.
   const moved = () => { if (tries < 2) return; tries = 0; if (timer) { window.clearTimeout(timer); timer = 0; missed(); } };
   let on: L.Map | null = null;
-  const turned = new MutationObserver(() => { if (dark === isDark()) return; dark = isDark(); Object.assign(layer, lookFor(dark)); layer.clearLayout(); layer.rerenderTiles(); });
+  const turned = new MutationObserver(() => { if (dark === isDark()) return; dark = isDark(); Object.assign(layer, look()); layer.clearLayout(); layer.rerenderTiles(); });
   let off = () => undefined as void, uncredit = () => undefined as void;
   layer.on('add', () => { off = onMissed(missed); on = layer._map; on.on('moveend', moved); uncredit = brief(on); window.addEventListener('online', online); turned.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] }); });
   layer.on('remove', () => { off(); uncredit(); on?.off('moveend', moved); window.clearTimeout(timer); timer = 0; window.removeEventListener('online', online); turned.disconnect(); });

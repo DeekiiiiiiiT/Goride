@@ -5,6 +5,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Check, ChevronLeft, ChevronRight, EqualNot, Link2, MapPin, Search, X } from "lucide-react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import { streetMap } from "@roam/street-map";
 import { searchMatches, type MatchOffer, type MatchRow } from "./jaaApi";
 import { day, fuelOf, money, tidyWords } from "./jaaFormat";
 import { brandWords, mapsLink, marks, type Mark } from "./matchRules";
@@ -391,7 +392,8 @@ function PinMap({ lat, lng }: { lat: number; lng: number }) {
   useEffect(() => {
     if (!host.current) return;
     const map = L.map(host.current, { zoomControl: true, attributionControl: true, scrollWheelZoom: false }).setView([lat, lng], 16);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OpenStreetMap" }).addTo(map);
+    map.attributionControl.setPrefix(false);
+    streetMap().addTo(map);
     L.circleMarker([lat, lng], { radius: 10, color: "#ffffff", weight: 3, fillColor: "#047857", fillOpacity: 1 }).bindTooltip("Your pin", { permanent: true, direction: "top", offset: [0, -8] }).addTo(map);
     const t = setTimeout(() => map.invalidateSize(), 0);
     return () => {

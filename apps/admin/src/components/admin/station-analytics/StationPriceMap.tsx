@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import { streetMap } from "@roam/street-map";
 import { formatJmdPerLitre, formatWhen } from "./stationAnalyticsFormat";
 import type { StationRow } from "./stationAnalyticsApi";
 
@@ -40,14 +41,9 @@ export function StationPriceMap({
 
   useEffect(() => {
     if (!host.current || mapRef.current) return;
-    const dark = document.documentElement.classList.contains("dark");
     const map = L.map(host.current, { zoomControl: true, scrollWheelZoom: false }).setView([18.1, -77.3], 8);
-    L.tileLayer(
-      dark
-        ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
-        : "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
-      { attribution: "&copy; OpenStreetMap" },
-    ).addTo(map);
+    map.attributionControl.setPrefix(false);
+    streetMap().addTo(map);
     layerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
     return () => {

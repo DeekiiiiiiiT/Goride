@@ -3,7 +3,9 @@
 **Size:** Medium. Worktree `.claude/worktrees/plug-own-map-ce2ff3`, branch `claude/plug-own-map-ce2ff3`. Closes finding 17 of `roam-plug-revamp.md`.
 
 ## Where we stopped
-**30 Dec 2026: Roam Driver is on this map (branch `driver-own-map`, §10).** Built and tested, not live. **Left:** the owner tries it; the Driver phone app needs a new version.
+**30 Dec 2026: Dominion and Roam Plug Partners are on this map (§11).** The owner tried it and said to put it live. **Left:** the iPhone version, later.
+
+**30 Dec 2026: Roam Driver is on this map, live (PR #300, §10).** The live page was checked: it reads the map file. **Left:** the owner uploads Driver 48 (1.0.47) to Play.
 
 **30 Dec 2026: Roam Fleet is on this map, live (PR #296, §9).** The live page was checked: it reads the map file. **Left:** the owner uploads Fleet 14 (1.0.13) to Play.
 
@@ -123,3 +125,14 @@ Six maps drivers and staff can open: on the way to a pickup, waiting at the pick
 - **Driver's own `vercel.json`** is the live address list here, not the root one.
 - With no signal the map is plain dark at night, with the line and pins still on it. The streets are not kept on the phone.
 - **Checks:** `playwright.drivermap.config.ts`, phone 393 × 852, with the live address list applied: 1–3. the three ride screens; 4. zoom, dark to light, the credit fades; 5. no signal, then it draws itself; 6. the trip recorder; 7. a past trip, opened twice; 8. Map data; 9. the staff map (desktop). 1–3 and 6–8 run in dark and light. The ride, the past trip and the staff map's drivers are made up.
+
+## 11. Dominion and Roam Plug Partners
+**Dominion**, eight map pieces behind every screen with a map: the Jamaica map, the border editor and map pins (one piece), a place's, stand's, stop's or route's map (`PinMap` in `platform-ops-ui`), station checks, station sheet → Location, pins to check and add a station (one piece), station analytics, JAA match, and the toll map. "Map data" is at the end of the menu. **Partners**, one piece: the shops list, a shop, and a new shop. "Map data" is in My account.
+
+- **Places and Maps stays light in the dark look** (`streetMap({ light: true })`), dimmed a little as before: its borders, names and labels are drawn for a light map. The fuel, toll and Partners maps follow the look.
+- **The Jamaica map and the border editor leave out our town names** (`places: false`). Dominion writes its own area names there, and both together printed most names twice. Street names stay.
+- **Dominion's own `vercel.json`** is its live address list: `https://media.roamfleet.co` was added. Partners has no such list.
+- The toll map no longer loads pins from cdnjs: it never used them. `mapTiles.ts` and Dominion's CARTO key setting are gone.
+- Satellite, Street View and the Google Maps buttons are as they were.
+- In Partners' dark look a map that can't be read is dark, not a bright slab.
+- **Checks:** `playwright.dominionmap.config.ts`, on phone 393 × 852, tablet 820 × 1180 and desktop 1440 × 900, with Dominion's live address list applied. Light and dark: 1. Jamaica map; 2. one area and the border editor; 3. map pins; 4. a place; 5. a station check; 6. station sheet; 7. pins to check; 8. analytics; 9. toll map; 10. Map data in the menu; 11. JAA match (no map on a phone); 12. no signal, then it draws itself; 13. Partners shop: tap moves the pin, zoom, the credit fades, shops list, new shop; 14. Partners Map data. Once: 15. satellite and back; 16. light to dark at once; 17. Partners with no signal. The toll plazas are made up.

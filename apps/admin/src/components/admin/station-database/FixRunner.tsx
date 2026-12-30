@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import { streetMap } from "@roam/street-map";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, BadgeCheck, ChevronRight, Copy, Square } from "lucide-react";
 import { encodePlusCode } from "@roam/platform-ops-ui";
@@ -56,7 +57,8 @@ export function PinMap({
   useEffect(() => {
     if (!host.current || map.current) return;
     const m = L.map(host.current, { zoomControl: true, attributionControl: true }).setView([lat, lng], 17);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OpenStreetMap", maxZoom: 19 }).addTo(m);
+    m.attributionControl.setPrefix(false);
+    streetMap().addTo(m);
     ring.current = L.circle([lat, lng], { radius: fence, color: "#0f766e", weight: 2, dashArray: "6 6", fillColor: "#2dd4bf", fillOpacity: 0.12 }).addTo(m);
     const marker = L.marker([lat, lng], {
       draggable: false,

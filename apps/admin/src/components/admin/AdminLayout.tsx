@@ -1,7 +1,8 @@
 // Design: docs/stitch/dominion-vault/sample
 import { PENDING_CATALOG_COUNTS_EVENT } from './vehicle-catalog/pendingCatalogEvent';
 import React, { useEffect, useRef, useState } from 'react';
-import { LayoutDashboard, LogOut, Menu, Search, X } from 'lucide-react';
+import { LayoutDashboard, LogOut, Map as MapIcon, Menu, Search, X } from 'lucide-react';
+import { MAP_LICENCE } from '@roam/street-map';
 import { isLocalSupabaseUrl } from '@roam/auth-client';
 import { useAuth } from '../auth/AuthContext';
 import { ThemeToggle } from './ThemeToggle';
@@ -262,6 +263,8 @@ export function AdminLayout({ children, currentPage, onNavigate }: AdminLayoutPr
               {section.children.map(renderChild)}
             </div>
           ))}
+          {/* The map licence: this line is what lets the credit fade off the maps. */}
+          {needle ? null : <div><h2>Map data</h2><a href={MAP_LICENCE} target="_blank" rel="noopener noreferrer"><MapIcon aria-hidden /><span>© OpenStreetMap</span></a></div>}
           {!showOverview && sections.length === 0 ? <p role="status">No page called “{query.trim()}”</p> : null}
         </nav>
         <div className="dv-rail-foot">

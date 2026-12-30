@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import { streetMap } from "@roam/street-map";
 import type { NearbyStation } from "./stationChecksApi";
 
 /** The fill spot (orange, with its spread) and stations within 1 km (green verified, amber pending). Picking a station highlights it. */
@@ -27,7 +28,8 @@ export function CheckMap({
     if (!host.current || mapRef.current) return;
     const start: [number, number] = lat != null && lng != null ? [lat, lng] : [18.1, -77.3];
     const map = L.map(host.current, { zoomControl: true, attributionControl: true }).setView(start, lat != null ? 16 : 9);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OpenStreetMap" }).addTo(map);
+    map.attributionControl.setPrefix(false);
+    streetMap().addTo(map);
     mapRef.current = map;
     layerRef.current = L.layerGroup().addTo(map);
     return () => {

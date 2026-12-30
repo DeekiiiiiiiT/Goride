@@ -136,8 +136,8 @@
 
 /* Shop map pin and map controls */
 .shop-pin { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 9999px; background: var(--app-raised); border: 2px solid var(--app-primary); color: var(--app-primary); box-shadow: var(--app-shadow-glow); font-size: 24px; }
-.leaflet-container { background: var(--app-raised); font-family: var(--app-font-body); isolation: isolate; }
-.dark .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.8) contrast(0.9); }
+/* Twice, so it wins over Leaflet's own light grey: an undrawn map is dark in the dark look too. */
+.leaflet-container.leaflet-container { background: var(--app-raised); font-family: var(--app-font-body); isolation: isolate; }
 .leaflet-bar a { width: 44px !important; height: 44px !important; line-height: 44px !important; background: var(--app-raised) !important; color: var(--app-text) !important; border-color: var(--app-border) !important; }
 .leaflet-control-attribution { background: var(--app-surface) !important; color: var(--app-muted) !important; font-size: 10px; }
 .leaflet-control-attribution a { color: var(--app-muted) !important; }

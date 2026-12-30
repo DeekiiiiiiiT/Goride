@@ -1,8 +1,8 @@
 import { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import { streetMap } from "@roam/street-map";
 import { Map as MapIcon, Minus, Plus } from "lucide-react";
-import { MAP_TILES } from "../../utils/mapTiles";
 import { googleMapUrl } from "../../utils/googleMap";
 import { iconUrl } from "../look/placeIcons";
 
@@ -27,7 +27,7 @@ export function PinMap({ pins, radius, height = 220, line, link = true, colour, 
   useEffect(() => {
     if (!box.current) return;
     const next = L.map(box.current, { zoomControl: false, scrollWheelZoom: Boolean(pick.current) }).setView(begun.current ? [begun.current.lat, begun.current.lng] : [18.1, -77.3], begun.current ? 17 : 8);
-    L.tileLayer(MAP_TILES.LIGHT, { attribution: MAP_TILES.ATTRIBUTION }).addTo(next);
+    streetMap({ light: true }).addTo(next);
     next.attributionControl.setPrefix(false);
     layer.current = L.layerGroup().addTo(next);
     next.on("click", (event) => { moved.current = true; pick.current?.(event.latlng.lat, event.latlng.lng); });

@@ -181,6 +181,9 @@ importers:
       '@roam/rush-chat':
         specifier: workspace:*
         version: link:../../packages/rush-chat
+      '@roam/street-map':
+        specifier: workspace:*
+        version: link:../../packages/street-map
       '@roam/toll-core':
         specifier: workspace:*
         version: link:../../packages/toll-core
@@ -1671,6 +1674,9 @@ importers:
       '@roam/business-config':
         specifier: workspace:*
         version: link:../../packages/business-config
+      '@roam/street-map':
+        specifier: workspace:*
+        version: link:../../packages/street-map
       '@roam/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -2571,6 +2577,9 @@ importers:
       '@roam/roam-shared':
         specifier: workspace:*
         version: link:../roam-shared
+      '@roam/street-map':
+        specifier: workspace:*
+        version: link:../street-map
       '@roam/toll-core':
         specifier: workspace:*
         version: link:../toll-core

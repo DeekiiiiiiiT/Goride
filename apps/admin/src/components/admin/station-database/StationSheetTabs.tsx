@@ -4,6 +4,7 @@ import L from "leaflet";
 import { Camera, ImagePlus, Hand, Info } from "lucide-react";
 import { decodePlusCode, encodePlusCode, isFullPlusCode, isValidPlusCode, recoverShortCode, stationFuelService } from "@roam/platform-ops-ui";
 import "leaflet/dist/leaflet.css";
+import { streetMap } from "@roam/street-map";
 import { day } from "../jaa-list/jaaFormat";
 import type { JaaPlacePrice } from "../jaa-list/jaaApi";
 import { GRADES, LoadError, gradeColour, gradeLabel } from "../fuel-kit/FuelKit";
@@ -178,7 +179,8 @@ export function SheetLocation({
   useEffect(() => {
     if (!host.current || mapRef.current || !Number.isFinite(lat) || !Number.isFinite(lng)) return;
     const map = L.map(host.current, { zoomControl: true }).setView([lat, lng], 16);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OpenStreetMap" }).addTo(map);
+    map.attributionControl.setPrefix(false);
+    streetMap().addTo(map);
     const icon = L.divIcon({
       className: "",
       html: '<span style="display:block;width:26px;height:26px;border-radius:9999px;background:#0f766e;border:5px solid #fff;box-shadow:0 0 0 2px #0f766e,0 6px 14px rgba(11,31,42,.4)"></span>',
