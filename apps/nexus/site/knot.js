@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { STRANDS, WIDTH, Ribbon, strandMaterial, clock, tied, loose, front, meet } from './strands.js';
 import * as T from './travellers.js';
+import { traveller } from './models.js';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), smooth = (t) => t * t * (3 - 2 * t), mix = (a, b, t) => a + (b - a) * t;
 const FLEET = 0, DRIVER = 2;
@@ -27,14 +28,14 @@ export function makeKnot(canvas, { still = false } = {}) {
 
   // ---- who travels where: [model, how many, scale, side of the road, against the flow, speed, height]
   const S = 0.108, lane = WIDTH * 0.235, crews = [];
-  const crew = (strand, model, count, { scale = S, x = lane, back = false, speed = 0.55, from = 0, y = 0, gap = 1 / count, act = null } = {}) => { const c = new T.Crowd(model, count); scene.add(c.group); crews.push({ strand, c, count, scale, x, back, speed, from, y, gap, act }); };
-  crew(0, T.car('#e23b3b'), 3, { from: 0.02 }); crew(0, T.deliveryVan(), 3, { from: 0.12 }); crew(0, T.boxTruck(), 3, { from: 0.225 });
-  crew(0, T.deliveryVan('#ffb21c', '#17191f'), 3, { back: true, x: -lane, from: 0.05, speed: 0.5 }); crew(0, T.car('#dfe6f2'), 3, { back: true, x: -lane, from: 0.17, speed: 0.5 }); crew(0, T.boxTruck('#d93a34'), 3, { back: true, x: -lane, from: 0.28, speed: 0.5 });
-  crew(1, T.car('#f4f1ff'), 5, { from: 0.1, speed: 1.05, x: lane }); crew(1, T.car('#7b3df0'), 5, { back: true, x: -lane, from: 0.02, speed: 0.95 }); crew(1, T.pin('#b48aff'), 3, { scale: 0.2, x: WIDTH * 0.4, from: 0.2, speed: 0, act: 'bob' });
+  const crew = (strand, model, count, { scale = S, x = lane, back = false, speed = 0.55, from = 0, y = 0, gap = 1 / count, act = null } = {}) => { const two = Boolean(model.near), c = new T.Crowd(two ? model.near : model, count), light = two ? new THREE.InstancedMesh(model.far.geometry, model.far.material, count) : null; if (light) { light.castShadow = true; light.frustumCulled = false; scene.add(light); } scene.add(c.group); crews.push({ strand, c, light, long: model.long, count, scale, x, back, speed, from, y, gap, act }); };
+  crew(0, traveller('car', { paint: '#e23b3b' }), 3, { from: 0.02 }); crew(0, traveller('van'), 3, { from: 0.12 }); crew(0, traveller('truck', { paint: '#2f6bff', accent: '#2f6bff' }), 3, { from: 0.225 });
+  crew(0, traveller('van', { paint: '#ffb21c', accent: '#17191f' }), 3, { back: true, x: -lane, from: 0.05, speed: 0.5 }); crew(0, traveller('car', { paint: '#dfe6f2' }), 3, { back: true, x: -lane, from: 0.17, speed: 0.5 }); crew(0, traveller('truck', { paint: '#d93a34', accent: '#d93a34' }), 3, { back: true, x: -lane, from: 0.28, speed: 0.5 });
+  crew(1, traveller('car', { paint: '#f4f1ff' }), 5, { from: 0.1, speed: 1.05, x: lane }); crew(1, traveller('car', { paint: '#7b3df0' }), 5, { back: true, x: -lane, from: 0.02, speed: 0.95 }); crew(1, T.pin('#b48aff'), 3, { scale: 0.2, x: WIDTH * 0.4, from: 0.2, speed: 0, act: 'bob' });
   crew(2, T.arrow(), 9, { scale: 0.26, x: 0, from: 0.06, speed: 1.1, y: 0.04 });
-  crew(3, T.foodBag(), 11, { scale: 0.78, x: -0.24, from: 0.03, speed: 0.42 }); crew(3, T.groceryBag(), 11, { scale: 0.78, x: 0.22, from: 0.075, speed: 0.42 });
-  crew(4, T.scooter(), 13, { scale: 0.24, x: 0.1, from: 0.04, speed: 0.85 });
-  crew(5, T.car('#ffb914', { taxi: true }), 6, { x: lane, from: 0.08, speed: 0.6 }); crew(5, T.bus('#f2f5fa', 'ROAM PLUG'), 3, { scale: 0.092, back: true, x: -lane, from: 0.3, speed: 0.5 }); crew(5, T.pin('#ff3b4e'), 3, { scale: 0.2, x: 0, from: 0, gap: 1 / 3, speed: 0, act: 'bob' });
+  crew(3, traveller('foodbag'), 11, { scale: 0.78, x: -0.24, from: 0.03, speed: 0.42 }); crew(3, traveller('groceries'), 11, { scale: 0.78, x: 0.22, from: 0.075, speed: 0.42 });
+  crew(4, traveller('scooter', { paint: '#ffc41f', accent: '#ffc41f' }), 13, { scale: 0.24, x: 0.1, from: 0.04, speed: 0.85 });
+  crew(5, traveller('car', { paint: '#ffb914' }, 'taxi'), 6, { x: lane, from: 0.08, speed: 0.6 }); crew(5, traveller('bus', { paint: '#f2f5fa', accent: '#2a6cff' }), 3, { scale: 0.092, back: true, x: -lane, from: 0.3, speed: 0.5 }); crew(5, T.pin('#ff3b4e'), 3, { scale: 0.2, x: 0, from: 0, gap: 1 / 3, speed: 0, act: 'bob' });
   // What a driver logs, falling from Driver into Fleet where the two cross: trips, fuel, tolls and pay.
   const DROPS = 4, drops = ['trip', 'fuel', 'toll', 'pay'].map((n) => { const c = new T.Crowd(T.tile(n), DROPS); scene.add(c.group); return c; }), spin = new THREE.Quaternion(), face = new THREE.Euler();
 
@@ -56,13 +57,16 @@ export function makeKnot(canvas, { still = false } = {}) {
     const key1 = v.toFixed(4); if (key1 !== shaped) { shaped = key1;
       ribbons.forEach((r, i) => { const fw = forward[i], m = i === FLEET || i === DRIVER ? both : 0, u = r.mesh.material.userData; r.shape((a, o) => { tied(i, a, o); if (open > 0) o.lerp(loose(i, a, P), open); if (fw > 0) o.lerp(front(a, P), fw / Math.max(fw + m, 1) ); if (m > 0) o.lerp(meet(i === DRIVER ? 1 : -1, a, P), m); if (logo > 0) o.y *= 1; }); u.len.value = r.length; u.dim.value = open * (1 - Math.max(fw, m)) * 0.9; u.plain.value = logo; r.mesh.material.clearcoat = r.coat * (1 - logo); r.mesh.material.envMapIntensity = 1 - logo * 0.45; }); }
     ribbons.forEach((r, i) => { hot[i] += ((hover === i ? 1 : 0) - hot[i]) * Math.min(1, dt * 9); r.mesh.material.userData.hot.value = hot[i] * (1 - logo); });
-    for (const w of crews) { const r = ribbons[w.strand], m = w.strand === FLEET || w.strand === DRIVER ? both : 0, show = (1 - logo) * mix(1, Math.max(forward[w.strand], m), open), k = smooth(clamp(show * 1.6 - 0.3)); w.c.group.visible = k > 0.01; if (!w.c.group.visible) continue;
-      for (let i = 0; i < w.count; i++) { const d = w.from + i * w.gap + ((w.back ? -1 : 1) * time * w.speed) / 34; const y = w.act === 'bob' ? 0.04 + 0.05 * (1 + Math.sin(time * 2.2 + i * 2)) : w.y; w.c.set(i, r.place(d, w.x, y, w.back, w.scale * k * (1 + 0.4 * open), mat)); } w.c.done(); }
     const falling = smooth(clamp(both * 3 - 2)); drops.forEach((c, n) => { c.group.visible = falling > 0.01; if (!c.group.visible) return; for (let i = 0; i < DROPS; i++) { const j = i * 4 + n, t = (time * 0.3 + (j * 0.618)) % 1, size = falling * 0.3 * smooth(clamp(t * 6)) * smooth(clamp((1 - t) * 7)), along = ((j * 0.37) % 1 - 0.5) * 1.5; spin.setFromEuler(face.set(0.15 * Math.sin(time * 1.3 + j), turned + 0.5 * Math.sin(time * 0.9 + j * 2), 0.18 * Math.sin(time + j))); mat.compose(P.set(meetX + along, mix(meetY[1] - 0.1, meetY[0] + 0.2, t * t), meetZ + 0.3 * Math.sin(j * 2.1)), spin, Q.setScalar(size)); c.set(i, mat); } c.done(); });
     halo.material.uniforms.k.value = tie * (1 - logo * 0.65); heart.intensity = 120 * tie * (1 - logo * 0.8); key.intensity = 2.7;
     const A = CAM(clamp(lo, 0, 8)), B = CAM(clamp(lo + 1, 0, 8)), c = A.map((a, i) => mix(a, B[i], f)), calm = 1 - logo;
     sx += (px - sx) * Math.min(1, dt * 3); sy += (py - sy) * Math.min(1, dt * 3); const turn = c[0] + (still ? 0 : Math.sin(time * 0.13) * 0.16 * at(v, 0)) + sx * 0.09 * calm, up = clamp(c[1] + sy * 0.05 * calm, 0.2, 1.565);
     turned = turn; look.set(0, c[3], c[4]); camera.position.set(Math.sin(turn) * Math.cos(up) * c[2], Math.sin(up) * c[2], Math.cos(turn) * Math.cos(up) * c[2]).add(look); camera.lookAt(look); camera.setViewOffset(W, H, -W * c[5], H * c[6], W, H);
+    for (const w of crews) { const r = ribbons[w.strand], m = w.strand === FLEET || w.strand === DRIVER ? both : 0, show = (1 - logo) * mix(1, Math.max(forward[w.strand], m), open), k = smooth(clamp(show * 1.6 - 0.3)); w.c.group.visible = k > 0.01; if (w.light) w.light.visible = k > 0.01; if (k <= 0.01) continue; let near = 0, far = 0;
+      for (let i = 0; i < w.count; i++) { const d = w.from + i * w.gap + ((w.back ? -1 : 1) * time * w.speed) / 34; const y = w.act === 'bob' ? 0.04 + 0.05 * (1 + Math.sin(time * 2.2 + i * 2)) : w.y; const size = w.scale * k * (1 + 0.4 * open); r.place(d, w.x, y, w.back, size, mat); if (!w.light) { w.c.set(i, mat); continue; }
+        // big on screen: the full model. Small: the light copy.
+        const px = (size * w.long * H * 1.64) / P.setFromMatrixPosition(mat).distanceTo(camera.position); if (px > 62) w.c.set(near++, mat); else w.light.setMatrixAt(far++, mat); }
+      if (w.light) { w.c.done(near); w.light.count = far; w.light.visible = far > 0; w.light.instanceMatrix.needsUpdate = true; } else w.c.done(); }
     clock.value = time; canvas.parentElement.style.setProperty('--shade', open.toFixed(3));
   }
   // Where the two strands cross, measured once from the shapes themselves.
@@ -81,7 +85,7 @@ export function makeKnot(canvas, { still = false } = {}) {
   function under(x, y) { let best = 26, hit = -1; ribbons.forEach((r, i) => { for (let j = 0; j < r.n; j += 2) { P.copy(r.c[j]).project(camera); const d = Math.hypot((P.x * 0.5 + 0.5) * W - x, (0.5 - P.y * 0.5) * H - y); if (d < best - 2 || (d < best + 6 && hit >= 0 && hit !== i && d < 20 && P.z < Q.z)) { best = Math.min(best, d); hit = i; Q.copy(P); } } }); return hit; }
   const onMove = (e) => { if (e.pointerType === 'touch') return; px = (e.clientX / innerWidth) * 2 - 1; py = (e.clientY / innerHeight) * 2 - 1; hover = now < 0.2 ? under(e.clientX, e.clientY) : -1; document.documentElement.style.cursor = hover >= 0 && !e.target.closest?.('a,button') ? 'pointer' : ''; wake(); };
   size(); addEventListener('resize', onSize); addEventListener('pointermove', onMove, { passive: true }); document.addEventListener('visibilitychange', onSeen);
-  pose(0.016); const ready = renderer.compileAsync(scene, camera).then(() => { if (gone) return; const hid = [...crews.map((w) => w.c.group), ...drops.map((c) => c.group)].filter((g) => !g.visible); hid.forEach((g) => { g.visible = true; }); draw(); /* everything reaches the graphics card now, not half way down the page */ pose(0.016); draw(); wake(); });
+  pose(0.016); const ready = renderer.compileAsync(scene, camera).then(() => { if (gone) return; const hid = [...crews.flatMap((w) => (w.light ? [w.light, w.c.group, ...w.c.meshes] : [w.c.group])), ...drops.map((c) => c.group)].filter((g) => !g.visible); hid.forEach((g) => { g.visible = true; if (g.isInstancedMesh && !g.count) g.count = 1; }); draw(); /* everything reaches the graphics card now, not half way down the page */ pose(0.016); draw(); wake(); });
   return { ready, go(v) { want = clamp(v, 0, 8); wake(); }, under, hovered: () => hover,
     /** For checks: stand exactly at a view, some seconds later. */
     jump(v, s = 0) { want = now = v; time += s; pose(0.016); draw(); }, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, ratio, cuts, awake: Boolean(raf), view: now }),
