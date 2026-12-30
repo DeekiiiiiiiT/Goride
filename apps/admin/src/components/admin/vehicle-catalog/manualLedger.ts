@@ -74,27 +74,34 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
   return answer as T;
 }
 
+/** An answer without its main part is no answer: the badge stays away, and the page around it carries on. */
+async function callFor<T extends object>(path: string, part: keyof T & string): Promise<T> {
+  const answer = await call<T>(path);
+  if (answer?.[part] == null) throw new Error("That didn't load. Try again.");
+  return answer;
+}
+
 export const LEDGER_KEY = ["vehicle-ledger"] as const;
 export const modelKey = (make: string | null | undefined, model: string | null | undefined) =>
   `${String(make ?? "").trim().toLowerCase()}|${String(model ?? "").trim().toLowerCase()}`;
 
 export function useManualIndex() {
-  const query = useQuery({ queryKey: [...LEDGER_KEY, "manuals"], queryFn: () => call<ManualIndex>("/manuals"), staleTime: 60_000 });
+  const query = useQuery({ queryKey: [...LEDGER_KEY, "manuals"], queryFn: () => callFor<ManualIndex>("/manuals", "verified"), staleTime: 60_000 });
   const data = query.data;
   return useMemo(() => {
     if (!data) return { ready: false as const, car: () => null, model: () => null };
     const verified = new Set(data.verified);
-    const other = new Set(data.other_years);
+    const other = new Set(data.other_years ?? []);
     return {
       ready: true as const,
       car: (id: string | null | undefined): ManualState | null => (!id ? null : verified.has(id) ? "verified" : other.has(id) ? "other_years" : "none"),
-      model: (make: string | null | undefined, model: string | null | undefined): [number, number] | null => data.models[modelKey(make, model)] ?? null,
+      model: (make: string | null | undefined, model: string | null | undefined): [number, number] | null => data.models?.[modelKey(make, model)] ?? null,
     };
   }, [data]);
 }
 
 export function useSectionCounts() {
-  return useQuery({ queryKey: [...LEDGER_KEY, "counts"], queryFn: () => call<SectionCounts>("/counts"), staleTime: 60_000, retry: 1 });
+  return useQuery({ queryKey: [...LEDGER_KEY, "counts"], queryFn: () => callFor<SectionCounts>("/counts", "cars"), staleTime: 60_000, retry: 1 });
 }
 /** What waits for a person: the same total as the Pending catalog tabs and the menu badge. */
 export function useWaitingTotal(token: string, enabled = true) {
@@ -110,7 +117,7 @@ export function useWaitingTotal(token: string, enabled = true) {
   });
 }
 export function useDoubles() {
-  return useQuery({ queryKey: [...LEDGER_KEY, "doubles"], queryFn: () => call<{ doubles: CarDouble[]; joined: JoinedCar[] }>("/doubles"), staleTime: 60_000 });
+  return useQuery({ queryKey: [...LEDGER_KEY, "doubles"], queryFn: () => callFor<{ doubles: CarDouble[]; joined: JoinedCar[] }>("/doubles", "doubles"), staleTime: 60_000 });
 }
 export const joinCars = (keepId: string, dropId: string) => call<{ ok: true }>("/join", { keepId, dropId });
 export const notSameCar = (keepId: string, dropId: string) => call<{ ok: true }>("/not-same", { keepId, dropId });

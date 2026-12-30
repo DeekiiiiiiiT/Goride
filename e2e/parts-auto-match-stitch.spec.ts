@@ -226,6 +226,8 @@ const AM_APP_ONLY_LABELS: Record<string, string[]> = {
     "Pending inspect",
   ],
   "AM-S3-platform-shared-components.html": ["Export Matrix CSV"],
+  // The (i) on the Vehicles part of Data quality (one ledger, 29 Dec 2026).
+  "AM-S6-data-quality-health.html": ["info", "Try again"],
   "AM-S5-auto-match-conflicts.html": ["Same part — merge", "Undo merge"],
   "find-parts-why-it-fits.html": [
     "Roam is checking",

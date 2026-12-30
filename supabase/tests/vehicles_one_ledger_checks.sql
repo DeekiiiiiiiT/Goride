@@ -54,7 +54,7 @@ BEGIN
   c_hide := pg_temp.car('Alpha', 'ZZA99', 2012, 2014);
   c_used := pg_temp.car('Alpha', 'ZZA98', 2012, 2014);
   c_other := pg_temp.car('Beta', 'ZZB10', 2010, 2015);
-  UPDATE fleet.vehicles SET vehicle_catalog_id = c_used::text WHERE id = (SELECT id FROM fleet.vehicles ORDER BY id LIMIT 1) RETURNING id::text INTO v_fleet;
+  INSERT INTO fleet.vehicles (id, legacy_kv_id, vehicle_catalog_id) VALUES ('zzledger-car', 'vehicle:zzledger-car', c_used::text) RETURNING id INTO v_fleet;
   PERFORM pg_temp.ok(v_fleet IS NOT NULL AND (SELECT vehicle_catalog_uuid = c_used FROM fleet.vehicles WHERE id::text = v_fleet), 'a Fleet car has a real link to its catalogue car');
 
   -- ---- safety
