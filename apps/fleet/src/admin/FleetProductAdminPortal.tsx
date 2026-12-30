@@ -21,10 +21,13 @@ function staffRoleLabel(role: string | null): string {
 }
 
 const MIN_PASSWORD = 12;
+/** Someone signed up with this email before the invite was opened. The reset link proves who they are. */
+const PASSWORD_EXISTS_MESSAGE = 'This email already has a password. Go to sign in and tap "Forgot password?" to choose a new one.';
 
 /** Opened from the invite email: they choose their password, which also ends any other sign-in on this address. */
 export function AcceptInvite({ session, onSession, onCancel }: { session: Session; onSession: (s: Session) => void; onCancel: () => void }) {
   const [password, setPassword] = useState('');
+  const [savedPassword, setSavedPassword] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -33,9 +36,15 @@ export function AcceptInvite({ session, onSession, onCancel }: { session: Sessio
     setBusy(true);
     setError(null);
     try {
-      const { error: saveErr } = await supabase.auth.updateUser({ password });
-      // The same password again is fine: they are trying a second time.
-      if (saveErr && !/different from the old/i.test(saveErr.message)) throw saveErr;
+      // Trying a second time with the same password: it is saved already.
+      if (password !== savedPassword) {
+        const { error: saveErr } = await supabase.auth.updateUser(
+          savedPassword ? { password, current_password: savedPassword } : { password },
+        );
+        if (saveErr?.code === 'current_password_required') throw new Error(PASSWORD_EXISTS_MESSAGE);
+        if (saveErr && !/different from the old/i.test(saveErr.message)) throw saveErr;
+        setSavedPassword(password);
+      }
       await acceptAdminInvite(session.access_token);
       const { data, error: freshErr } = await supabase.auth.refreshSession();
       if (freshErr || !data.session) throw freshErr ?? new Error('Sign in with your new password.');
