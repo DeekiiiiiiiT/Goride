@@ -25,6 +25,13 @@ const OPEN_WITHOUT_COMPANY: ReadonlyArray<readonly [method: string, path: string
   ["GET", "/fleet-tag/lookup/*"],
   ["POST", "/team/claim-driver"],
   ["POST", "/driver/join-fleet"],
+  // Joining its office, or taking it over; each answers about, or acts for, the caller only
+  ["GET", "/team/access"],
+  ["GET", "/team/staff/invites/mine"],
+  ["POST", "/team/staff/invites/accept"],
+  ["POST", "/team/ownership-transfer/*/accept"],
+  ["POST", "/team/ownership-transfer/*/cancel"],
+  ["POST", "/fleet-admin/staff/accept"],
   // Typing an address while setting up
   ["GET", "/places/autocomplete"],
   ["GET", "/places/*/details"],

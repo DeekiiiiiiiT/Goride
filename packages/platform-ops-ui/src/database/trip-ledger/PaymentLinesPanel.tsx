@@ -89,7 +89,7 @@ export function PaymentLinesPanel({ tripId, batchId, platform }: PaymentLinesPan
   return (
     <div className="mt-4 border-t border-slate-200 dark:border-slate-700 pt-4">
       <div className="flex items-center justify-between mb-2">
-        <h5 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        <h5 className="text-xs font-semibold text-slate-500 dark:text-slate-400">
           Payment lines
         </h5>
         {lines.length > 0 && (

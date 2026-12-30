@@ -22,7 +22,7 @@ vi.mock("./pdfTools", async (importOriginal) => {
     // Only the pdf.js document is faked: the file hashing stays the real one.
     openPdfBytes: (async () => ({
       getMetadata: async () => ({ info: pdfInfo.value }),
-      destroy: async () => undefined,
+      loadingTask: { destroy: async () => undefined },
     })) as unknown as typeof real.openPdfBytes,
   };
 });

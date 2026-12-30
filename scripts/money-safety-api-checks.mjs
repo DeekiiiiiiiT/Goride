@@ -68,7 +68,9 @@ try {
   }
   {
     // The first save could not reach the books, and the phone was asked to send the same fill again.
-    const body = { id: fill, driverId: andre, vehicleId: car, amount: 5000, liters: 25, pricePerLiter: 200, date: DAY, time: '10:00:00', type: 'Reimbursement', paymentSource: 'RideShare_Cash', entryMode: 'Anchor', odometer: 50100, location: 'Check station', metadata: { captureId: capture, isAnchor: true } };
+    // Just above the car's last fill before that week, so it fits between its neighbours.
+    const odometer = 1 + Number(localSql(`select coalesce(max((payload_json->>'odometer')::numeric), 0)::int from fleet.fuel_entries where vehicle_id=${q(car)} and date < ${q(DAY)} and payload_json->>'odometer' ~ '^[0-9.]+$'`));
+    const body = { id: fill, driverId: andre, vehicleId: car, amount: 5000, liters: 25, pricePerLiter: 200, date: DAY, time: '10:00:00', type: 'Reimbursement', paymentSource: 'RideShare_Cash', entryMode: 'Anchor', odometer, location: 'Check station', metadata: { captureId: capture, isAnchor: true } };
     const made = await call('POST', '/fleet-fuel/fuel-entries', body);
     const first = booked(fill);
     check('a cash fill puts its cost in the books', made.status === 200 && near(total(fill), 5000), [made.status, made.j, first]);
@@ -93,6 +95,6 @@ try {
   localSql(`delete from ledger.entries where reference_id in (${[trip, `check-line-${run}`, `check-line2-${run}`, service, fill].map(q).join(',')})`);
   localSql(`delete from fleet.trips where id=${q(trip)} or legacy_kv_id=${q(`trip:${trip}`)}`);
   localSql(`delete from public.maintenance_records where id=${q(service)}`);
-  localSql(`delete from fleet.fuel_entries where payload_json->>'id'=${q(fill)}`);
+  localSql(`delete from fleet.fuel_entries where payload_json->>'id'=${q(fill)}; delete from fleet.transactions where payload_json->>'id' like ${q(`%${capture}%`)} or payload_json->'metadata'->>'captureId'=${q(capture)}`);
 }
 result();

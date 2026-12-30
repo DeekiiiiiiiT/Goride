@@ -32,6 +32,8 @@ Deno.test("joining a company and own-account steps stay open", () => {
     ["POST", `${P}/workforce/invites/accept`], ["POST", `${P}/workforce/invites/abc-1/accept`],
     ["POST", `${P}/workforce/join-requests`], ["GET", `${P}/fleet-tag/lookup/roam`],
     ["GET", `${P}/driver-roam-tag/me`], ["POST", `${P}/update-password`], ["GET", `${P}/check-ins/eligibility`],
+    ["GET", `${P}/team/access`], ["GET", `${P}/team/staff/invites/mine`], ["POST", `${P}/team/staff/invites/accept`],
+    ["POST", `${P}/team/ownership-transfer/t1/accept`], ["POST", `${P}/fleet-admin/staff/accept`],
   ] as const) assertEquals(companyGate(loneDriver, method, path, false), "allow", path);
 });
 
@@ -40,6 +42,8 @@ Deno.test("only the exact address and method is open", () => {
   assertEquals(companyGate(loneDriver, "GET", `${P}/workforce/join-requests`, false), "needs_company");
   assertEquals(companyGate(loneDriver, "POST", `${P}/workforce/invites/a/b/accept`, false), "needs_company");
   assertEquals(companyGate(loneDriver, "GET", `${P}/vehicles/ping`, false), "needs_company");
+  assertEquals(companyGate(loneDriver, "GET", `${P}/team/staff`, false), "needs_company");
+  assertEquals(companyGate(loneDriver, "POST", `${P}/team/staff/invites`, false), "needs_company");
 });
 
 Deno.test("Roam staff with no company need two-step; inside a company they work as before", () => {

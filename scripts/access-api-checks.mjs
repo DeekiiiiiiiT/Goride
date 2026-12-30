@@ -5,10 +5,11 @@
  *   node scripts/access-api-checks.mjs --slot=b
  * Makes a second company's owner and one record for it, and removes both at the end.
  */
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { ANON, D, LOCAL_API_URL, ORG, call, check, localSql, owner, q, result, runtimeEnv, signIn } from './lib/driverBankChecks.mjs';
 
 const OTHER_ORG = 'b7e50000-0000-4000-8000-000000000009';
+const HOOK_SECRET = (process.env.HOOK_SECRET || runtimeEnv('CUSTOM_ACCESS_TOKEN_HOOK_SECRET') || '').replace(/^v1,whsec_/, '');
 const service = runtimeEnv('SUPABASE_SERVICE_ROLE_KEY') || runtimeEnv('SUPABASE_SECRET_KEY');
 const auth = (method, path, body) => fetch(`${LOCAL_API_URL}/auth/v1${path}`, {
   method, headers: { apikey: service, Authorization: `Bearer ${service}`, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body),
@@ -112,15 +113,15 @@ try {
     };
     const role = (id) => localSql(`select raw_app_meta_data->>'role' from auth.users where id=${q(id)}`);
     const staffMail = `access-staff-${Date.now()}@local.test`;
-    const invited = await auth('POST', '/invite', { email: staffMail });
+    const invited = await auth('POST', '/admin/generate_link', { type: 'invite', email: staffMail });
     people.push(invited.j.id);
     await auth('PUT', `/admin/users/${invited.j.id}`, { app_metadata: { role: 'unassigned', roles: ['unassigned'], invitedRole: 'fleet_ops' } });
     const stranger = await pub('/signup', { email: staffMail, password });
     const strangerToken = stranger.access_token || (await tokenFor(staffMail, password)).access_token;
-    const no = await call('POST', '/fleet-admin/staff/accept', undefined, strangerToken || ANON);
+    const no = await call('POST', '/fleet-core/fleet-admin/staff/accept', undefined, strangerToken || ANON);
     check('a stranger who signs up with an invited address gets no admin role', no.status >= 401 && no.status <= 403 && role(invited.j.id) === 'unassigned', [no.status, no.j]);
     const person = await openLink('recovery', staffMail);
-    const yes = await call('POST', '/fleet-admin/staff/accept', undefined, person);
+    const yes = await call('POST', '/fleet-core/fleet-admin/staff/accept', undefined, person);
     check('the person who opens our emailed link gets it', yes.status === 200 && role(invited.j.id) === 'fleet_ops', [yes.status, yes.j]);
 
     const teamMail = `access-team-${Date.now()}@local.test`;
@@ -130,20 +131,34 @@ try {
     localSql(`insert into platform.pending_invites (id, email, role_id, invited_by, scope_type, scope_id, metadata) select ${q(inviteId)}, ${q(teamMail)}, id, ${q(made.j.id)}, 'organization', ${q(OTHER_ORG)}, '{"productLine":"fleet"}' from platform.roles where name='fleet_viewer'`);
     const seats = () => Number(localSql(`select count(*) from platform.user_roles where user_id=${q(login.j.id)}`));
     const accept = (token) => call('POST', '/fleet-core/team/staff/invites/accept', { inviteId }, token);
-    const byPassword = await accept((await tokenFor(teamMail, password)).access_token);
+    const teamLogin = (await tokenFor(teamMail, password)).access_token;
+    const access = await call('GET', '/fleet-core/team/access', undefined, teamLogin);
+    check('someone with no company yet sees the invite waiting for them', access.status === 200 && access.j.pendingInvite?.id === inviteId, [access.status, access.j]);
+    const byPassword = await accept(teamLogin);
     check('a company invite is not taken with a password alone', byPassword.status === 403 && byPassword.j.code === 'prove_email' && seats() === 0, [byPassword.status, byPassword.j]);
     const byLink = await accept(await openLink('recovery', teamMail));
     check('it is after opening our emailed link', byLink.status === 200 && seats() === 1, [byLink.status, byLink.j]);
+    const inside = await call('GET', '/fleet-core/team/access', undefined, teamLogin);
+    check('and they are then in that company', inside.j.portal === true && inside.j.organizationId === OTHER_ORG, inside.j);
 
     const waitMail = `access-wait-${Date.now()}@local.test`;
     const third = await auth('POST', '/admin/users', { email: waitMail, password, email_confirm: true });
     people.push(third.j.id);
     localSql(`insert into platform.pending_invites (email, role_id, invited_by, scope_type) select ${q(waitMail)}, id, ${q(made.j.id)}, 'global' from platform.roles where name='fleet_viewer'`);
     const seat = () => Number(localSql(`select count(*) from platform.user_roles where user_id=${q(third.j.id)}`));
-    await tokenFor(waitMail, password);
-    const before = seat();
-    await openLink('recovery', waitMail);
-    check('a role waiting for an address is handed over at sign-in only through the link', before === 0 && seat() === 1, [before, seat()]);
+    // The test copy signs people in without this step, so it is called the way the sign-in service calls it on live.
+    const hook = async (how) => {
+      const id = `msg_${randomUUID()}`, at = String(Math.floor(Date.now() / 1000));
+      const body = JSON.stringify({ user_id: third.j.id, claims: { sub: third.j.id, email: waitMail, app_metadata: {} }, authentication_method: how });
+      const sig = createHmac('sha256', Buffer.from(HOOK_SECRET, 'base64')).update(`${id}.${at}.${body}`).digest('base64');
+      return (await fetch(process.env.HOOK_URL || `${LOCAL_API_URL}/functions/v1/custom-access-token`, { method: 'POST', headers: { 'webhook-id': id, 'webhook-timestamp': at, 'webhook-signature': `v1,${sig}`, 'Content-Type': 'application/json' }, body })).status;
+    };
+    if (HOOK_SECRET) {
+      const first = await hook('password');
+      const before = seat();
+      const second = await hook('otp');
+      check('a role waiting for an address is handed over at sign-in only through the link', first === 200 && before === 0 && second === 200 && seat() === 1, [first, before, second, seat()]);
+    } else console.log('note  no sign-in secret on this copy: the role handed over at sign-in was not checked here');
   }
   {
     const who = localSql(`select id from auth.users where email='testfleet-owner@local.test'`);
