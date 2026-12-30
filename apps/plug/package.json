@@ -36,6 +36,7 @@
     "@roam/design-tokens": "workspace:*",
     "@roam/fuel-core": "workspace:*",
     "@roam/plug-core": "workspace:*",
+    "@roam/street-map": "workspace:*",
     "@roam/types": "workspace:*",
     "@roam/ui": "workspace:*",
     "@sentry/react": "^10.69.0",

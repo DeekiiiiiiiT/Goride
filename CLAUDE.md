@@ -1,6 +1,6 @@
 # Project rules
 
-This repository is built with the **Vibe Coder App Factory** (`C:/Users/deeki/.dsh/factory` on the owner's PC; private copy at github.com/DeekiiiiiiiT/app-factory; version v0.4). Before any job read `docs/app-pack/app.md` (Roam's choices and domain rules) and `docs/app-pack/runbook.md` (commands, ports, test copy, phone build, deploy), then follow the factory playbook `core/playbook.md`. These project rules and the app pack win over factory rules.
+This repository is built with the **Vibe Coder App Factory** (`C:/Users/deeki/.dsh/factory` on the owner's PC; private copy at github.com/DeekiiiiiiiT/app-factory; version v0.9). Before any job read `docs/app-pack/app.md` (Roam's choices and domain rules) and `docs/app-pack/runbook.md` (commands, ports, test copy, phone build, deploy), then follow the factory playbook `core/playbook.md`. These project rules and the app pack win over factory rules.
 
 ## Focus apps
 
@@ -52,6 +52,14 @@ Testing, QA and screen checks by agents run on the local test copy, never on liv
 ## GitHub and Vercel
 
 Use the command-line tools from the shell: `gh` for GitHub and `vercel` for Vercel. Both are already signed in. There is no MCP server for either.
+
+## Lint and the change check
+
+Both run on every push and pull request.
+
+- **`pnpm lint`** finds common mistakes in the 5 focus apps and their shared packages. Old findings are listed in `eslint-suppressions.json`; only new ones fail. Never add to that list: fix the code, or silence one line with `// eslint-disable-next-line <rule> -- <reason>`. A silenced line also needs a `Guard-ok:` line (next point). After fixing old ones, run `pnpm lint:tidy`. If you move a file, move its entry in the list too.
+- **`pnpm check:change`** finds quiet ways a change lowers the bar: silenced warnings, skipped or weaker tests, unfinished code, errors thrown away, checks switched off. If one is right as it is, add `Guard-ok: <rule> <file> - <reason>` to a commit message and tell the owner.
+- `scripts/check-change.mjs` is a copy of the factory's `tools/check-change.mjs`. Change it there first.
 
 ## Never use git stash
 

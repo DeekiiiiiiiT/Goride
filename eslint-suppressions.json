@@ -1,0 +1,919 @@
+{
+  "apps/admin/src/components/admin/AdminDashboard.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/admin/src/components/admin/AdminLayout.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 3
+    }
+  },
+  "apps/admin/src/components/admin/api-center/SupabasePlatformTab.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/admin/src/components/admin/api-center/UsageTab.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/admin/src/components/admin/fuel-kit/FuelTabs.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/admin/src/components/admin/fuel-prices/PricesReporters.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/admin/src/components/admin/maintenance-master/historySentences.ts": {
+    "no-useless-assignment": {
+      "count": 1
+    }
+  },
+  "apps/admin/src/components/admin/maintenance-master/manuals/ChooseFigurePage.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/admin/src/components/admin/maintenance-master/manuals/ManualModelPage.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 2
+    }
+  },
+  "apps/admin/src/components/admin/maintenance-master/manuals/ManualRowFields.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/admin/src/components/admin/maintenance-master/manuals/batch/AddManualsDialog.tsx": {
+    "preserve-caught-error": {
+      "count": 1
+    }
+  },
+  "apps/admin/src/components/admin/maintenance-master/manuals/manualsApi.ts": {
+    "no-useless-assignment": {
+      "count": 1
+    }
+  },
+  "apps/admin/src/components/admin/maintenance-master/schedules/ReviewPage.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/admin/src/components/admin/parts-database/find-parts/ProblemsEditor.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/admin/src/components/admin/parts-database/find/MakerAndModel.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/admin/src/components/admin/parts-database/find/PartDrawingCard.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/admin/src/components/admin/parts-database/part-sheet/PartSheet.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/admin/src/components/admin/places-home/PlacesHomePage.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/admin/src/components/admin/platforms/PlatformsPage.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 3
+    }
+  },
+  "apps/admin/src/components/admin/research-engine/SavedPageOverlay.tsx": {
+    "no-useless-assignment": {
+      "count": 1
+    }
+  },
+  "apps/admin/src/components/admin/routes/Authority.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/admin/src/components/admin/routes/RoutesSection.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 2
+    }
+  },
+  "apps/admin/src/components/admin/routes/StandPicker.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/admin/src/components/admin/routes/pins.ts": {
+    "react-hooks/rules-of-hooks": {
+      "count": 9
+    }
+  },
+  "apps/admin/src/components/admin/station-database/StationSheet.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/admin/src/components/admin/vehicle-catalog/SpecEditorPanel.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/admin/src/components/admin/vehicle-catalog/VehicleAutoMatchTabs.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 3
+    }
+  },
+  "apps/admin/src/components/admin/vehicle-catalog/VehiclesStitchFlow.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 3
+    }
+  },
+  "apps/admin/src/components/admin/vehicle-catalog/pending-parts/AutoMatchConflictsTab.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/admin/src/components/admin/vehicle-catalog/vehicles-stitch/VehiclesAddCarFlow.tsx": {
+    "no-useless-assignment": {
+      "count": 1
+    }
+  },
+  "apps/admin/src/components/admin/world-maps/geoClient.ts": {
+    "no-useless-assignment": {
+      "count": 1
+    }
+  },
+  "apps/admin/src/components/admin/world-maps/map/AreaMap.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/admin/src/components/auth/AuthContext.tsx": {
+    "no-empty": {
+      "count": 1
+    }
+  },
+  "apps/admin/src/components/auth/StaffMfaStep.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/admin/src/services/api.ts": {
+    "preserve-caught-error": {
+      "count": 4
+    }
+  },
+  "apps/driver/src/components/cockpit/ArcGauge.tsx": {
+    "no-useless-assignment": {
+      "count": 1
+    }
+  },
+  "apps/driver/src/components/fleet/settlement/FleetCashSettlementTab.tsx": {
+    "no-useless-assignment": {
+      "count": 1
+    }
+  },
+  "apps/driver/src/components/fleet/weeklyCheckInSubmit.test.ts": {
+    "no-useless-catch": {
+      "count": 1
+    }
+  },
+  "apps/driver/src/components/layout/DriverShell.tsx": {
+    "react-hooks/rules-of-hooks": {
+      "count": 1
+    }
+  },
+  "apps/driver/src/components/rides/ActiveRidePanel.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 2
+    }
+  },
+  "apps/driver/src/components/rides/DriverTripRequestOverlay.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/driver/src/components/rides/EnRoutePickupPanel.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/driver/src/components/rides/GracePeriodCountdown.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 3
+    }
+  },
+  "apps/driver/src/components/rides/OnTripPanel.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/driver/src/components/rides/PinEntryModal.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 4
+    }
+  },
+  "apps/driver/src/components/rides/RiderPinEntry.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 4
+    }
+  },
+  "apps/driver/src/components/rides/TripRequestOverlay.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/driver/src/components/trips/ManualTripForm.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/driver/src/components/trips/TripLogsPage.tsx": {
+    "no-useless-catch": {
+      "count": 1
+    }
+  },
+  "apps/driver/src/components/trips/TripStatsCard.tsx": {
+    "no-useless-assignment": {
+      "count": 7
+    }
+  },
+  "apps/driver/src/components/trips/TripTimer.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/driver/src/hooks/useDriverInventoryPhase3.ts": {
+    "react-hooks/rules-of-hooks": {
+      "count": 2
+    }
+  },
+  "apps/driver/src/hooks/useFuelSplitPaymentEnabled.ts": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/driver/src/hooks/useRideDispatch.ts": {
+    "react-hooks/exhaustive-deps": {
+      "count": 3
+    }
+  },
+  "apps/driver/src/hooks/useWeeklyCheckIn.ts": {
+    "preserve-caught-error": {
+      "count": 1
+    },
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/driver/src/services/api.ts": {
+    "preserve-caught-error": {
+      "count": 8
+    }
+  },
+  "apps/driver/src/services/settlementService.ts": {
+    "no-useless-assignment": {
+      "count": 2
+    }
+  },
+  "apps/driver/src/utils/exportHelpers.ts": {
+    "preserve-caught-error": {
+      "count": 1
+    }
+  },
+  "apps/driver/src/utils/locationService.ts": {
+    "no-async-promise-executor": {
+      "count": 1
+    },
+    "preserve-caught-error": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/components/auth/AuthContext.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/components/auth/LockoutCountdown.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 2
+    }
+  },
+  "apps/fleet/src/components/business-finance/OwedToOwnerCard.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/components/business-finance/simple/hub/ExpensesTab.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/components/business-finance/simple/useOverviewData.ts": {
+    "no-useless-assignment": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/components/database/FuelExpenseLedgerPage.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/components/deliveries/DeliveriesPage.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/components/drivers/LogCashPaymentModal.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/components/earnings/EarningsDriverTable.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/components/earnings/EarningsPage.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/components/finance/PlatformStatementSummary.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 2
+    }
+  },
+  "apps/fleet/src/components/finance/statement/StatementSummaryView.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 2
+    }
+  },
+  "apps/fleet/src/components/finance/trips/TripsTab.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/components/fleet-financials/DriverSettlementsPage.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 5
+    }
+  },
+  "apps/fleet/src/components/fleet-financials/IndriveWalletCenterPage.test.tsx": {
+    "import/first": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/components/fleet-financials/recon/ReconUnexplainedTagUse.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/components/fleet-financials/recon/WeekMoneyDialogs.tsx": {
+    "preserve-caught-error": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/components/fleet-financials/recon/tolls-v2/TollV2SummaryPortal.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/components/fleet-financials/recon/tolls-v2/dialogs/TollV2PickTripDialog.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 2
+    }
+  },
+  "apps/fleet/src/components/fleet-financials/recon/tolls-v2/disputes/DriverDisputesTab.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/components/fleet-financials/recon/tolls-v2/step1/dialogs/TollV2WhatWasReadDialog.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 2
+    }
+  },
+  "apps/fleet/src/components/fleet-financials/settlements/KeptMoney.tsx": {
+    "react-hooks/rules-of-hooks": {
+      "count": 3
+    }
+  },
+  "apps/fleet/src/components/fuel/BucketReconciliationView.tsx": {
+    "no-useless-assignment": {
+      "count": 2
+    },
+    "react-hooks/exhaustive-deps": {
+      "count": 2
+    }
+  },
+  "apps/fleet/src/components/fuel/FuelCardTransactionsSheet.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/components/fuel/FuelLogModal.tsx": {
+    "no-constant-binary-expression": {
+      "count": 2
+    },
+    "react-hooks/exhaustive-deps": {
+      "count": 2
+    }
+  },
+  "apps/fleet/src/components/fuel/PolicySchedulePanel.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/components/fuel/ScenarioList.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/components/fuel/SubmitExpenseModal.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/components/fuel/VersionScheduleEditor.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/components/fuel/logs/FuelEntryDetailSheet.tsx": {
+    "react-hooks/rules-of-hooks": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/components/fuel/reconciliation/FuelPeriodWizard.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 2
+    }
+  },
+  "apps/fleet/src/components/imports/ExportCenter.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 5
+    }
+  },
+  "apps/fleet/src/components/imports/ImpactAnalysis.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/components/imports/ImportsPage.tsx": {
+    "no-empty": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/components/inventory/InventoryShellContext.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/components/inventory/gap/useGapImportItemsForm.ts": {
+    "react-hooks/exhaustive-deps": {
+      "count": 2
+    }
+  },
+  "apps/fleet/src/components/inventory/gap/useGapLocationsBinsForm.ts": {
+    "react-hooks/exhaustive-deps": {
+      "count": 5
+    }
+  },
+  "apps/fleet/src/components/inventory/gap/useGapOpeningBalancesForm.ts": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/components/inventory/inventoryLive.ts": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/components/inventory/screens/In15VehicleKitCard.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/components/inventory/screens/hooks/useIn14CustodyForm.ts": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/components/inventory/screens/hooks/useIn4ReceiveForm.ts": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/components/inventory/screens/hooks/useIn5IssueForm.ts": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/components/inventory/screens/hooks/useIn9AssetPageForm.ts": {
+    "react-hooks/exhaustive-deps": {
+      "count": 3
+    }
+  },
+  "apps/fleet/src/components/layout/AppLayout.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/components/phone/PhoneFrame.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 2
+    }
+  },
+  "apps/fleet/src/components/providers/OfflineProvider.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/components/pwa/PwaProvider.tsx": {
+    "no-useless-assignment": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/components/settings/SettingsPage.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/components/toll-tags/ttagPull/useTtagPull.ts": {
+    "react-hooks/exhaustive-deps": {
+      "count": 5
+    }
+  },
+  "apps/fleet/src/components/trips/ManualTripForm.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/components/trips/TripTimer.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/components/trips/analytics/TripAnalyticsGeo.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 3
+    }
+  },
+  "apps/fleet/src/components/ui/date-range-picker.tsx": {
+    "no-case-declarations": {
+      "count": 2
+    }
+  },
+  "apps/fleet/src/components/users/FleetTagSection.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/components/users/UserManagementPage.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/components/vehicles/KmLTracking.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/components/vehicles/PendingCatalogRequestsDrawer.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/components/vehicles/VehiclesPage.tsx": {
+    "no-useless-assignment": {
+      "count": 1
+    },
+    "react-hooks/exhaustive-deps": {
+      "count": 2
+    }
+  },
+  "apps/fleet/src/components/vehicles/add-vehicle/VehiclePicture.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/components/vehicles/detail/VehicleDetailProfileTab.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/components/vehicles/expenses/FixedExpensesManager.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/components/vehicles/find-parts/everyday/EverydayFindPartsFlow.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 2
+    }
+  },
+  "apps/fleet/src/components/vehicles/maintenance-logging/MaintenanceDueItemsDrawer.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/components/vehicles/maintenance-logging/MmFillHistoryDialog.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 2
+    }
+  },
+  "apps/fleet/src/components/vehicles/odometer/AuditTrailModal.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/components/vehicles/odometer/MasterLogTimeline.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/hooks/useCatalogCandidates.ts": {
+    "react-hooks/exhaustive-deps": {
+      "count": 2
+    }
+  },
+  "apps/fleet/src/hooks/useCurrentDriver.ts": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/hooks/useDriverDetailShellData.ts": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/hooks/useDriverOperationalPeriods.ts": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/hooks/useDriverPayoutPeriodRows.ts": {
+    "react-hooks/exhaustive-deps": {
+      "count": 4
+    }
+  },
+  "apps/fleet/src/hooks/useEnterpriseSync.ts": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/hooks/useFuelAnalytics.ts": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/hooks/useGeolocation.ts": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/hooks/useInventoryPhase2Flag.ts": {
+    "react-hooks/rules-of-hooks": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/hooks/usePerformanceReport.ts": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/hooks/useVehicleAnalytics.ts": {
+    "react-hooks/exhaustive-deps": {
+      "count": 9
+    }
+  },
+  "apps/fleet/src/hooks/useWeeklyCheckIn.ts": {
+    "preserve-caught-error": {
+      "count": 1
+    },
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/pages/FuelManagement.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 2
+    }
+  },
+  "apps/fleet/src/services/api.ts": {
+    "no-useless-assignment": {
+      "count": 1
+    },
+    "preserve-caught-error": {
+      "count": 8
+    }
+  },
+  "apps/fleet/src/services/mileageCalculationService.ts": {
+    "no-useless-assignment": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/services/settlementCommandsApi.ts": {
+    "no-useless-assignment": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/utils/buildLedgerPayoutPeriodRows.ts": {
+    "no-useless-assignment": {
+      "count": 4
+    }
+  },
+  "apps/fleet/src/utils/commitUberImportFromFiles.ts": {
+    "no-useless-assignment": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/utils/computePayoutSummaryTotals.ts": {
+    "no-useless-assignment": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/utils/csvHelpers.ts": {
+    "no-empty": {
+      "count": 11
+    }
+  },
+  "apps/fleet/src/utils/driverOperationalMetrics.ts": {
+    "no-empty": {
+      "count": 1
+    },
+    "no-useless-assignment": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/utils/driverSettlementTx.ts": {
+    "no-useless-assignment": {
+      "count": 3
+    }
+  },
+  "apps/fleet/src/utils/locationService.ts": {
+    "no-async-promise-executor": {
+      "count": 1
+    },
+    "preserve-caught-error": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/utils/mileageProjection.ts": {
+    "no-useless-assignment": {
+      "count": 1
+    }
+  },
+  "apps/fleet/src/utils/sagicorBankPdf.ts": {
+    "no-useless-assignment": {
+      "count": 1
+    }
+  },
+  "apps/partners/src/screens/business.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 2
+    }
+  },
+  "apps/partners/src/screens/itemForm.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 2
+    }
+  },
+  "apps/partners/src/screens/join.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/partners/src/screens/labels.tsx": {
+    "react-hooks/rules-of-hooks": {
+      "count": 1
+    }
+  },
+  "apps/partners/src/screens/stock.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/plug/src/admin/pages/messages.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "apps/plug/src/live/PhotoView.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "packages/admin-core/src/customers/CustomerAccounts.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 2
+    }
+  },
+  "packages/admin-core/src/settings/ProductLineSettingsPage.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "packages/finance-core/src/reportPeriods.ts": {
+    "no-useless-assignment": {
+      "count": 1
+    }
+  },
+  "packages/fuel-core/src/fillPlausibility.ts": {
+    "no-useless-assignment": {
+      "count": 2
+    }
+  },
+  "packages/fuel-core/src/fuelCalculationService.ts": {
+    "no-useless-assignment": {
+      "count": 4
+    }
+  },
+  "packages/fuel-core/src/fuelCycleEngine.ts": {
+    "no-useless-assignment": {
+      "count": 2
+    }
+  },
+  "packages/fuel-core/src/fuelEngineV3.ts": {
+    "no-useless-assignment": {
+      "count": 1
+    }
+  },
+  "packages/fuel-core/src/referenceEfficiency.ts": {
+    "no-useless-assignment": {
+      "count": 3
+    }
+  },
+  "packages/geo-ui/src/ZoneMapEditor.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 5
+    }
+  },
+  "packages/platform-ops-ui/src/database/TripLedgerPage.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "packages/platform-ops-ui/src/database/trip-ledger/TripLedgerTable.tsx": {
+    "no-useless-assignment": {
+      "count": 3
+    }
+  },
+  "packages/platform-ops-ui/src/places/categories/CategoriesPage.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 4
+    }
+  },
+  "packages/platform-ops-ui/src/places/categories/TaxonomyTree.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "packages/platform-ops-ui/src/places/register/PlaceFinder.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "packages/platform-ops-ui/src/places/register/RegisterPage.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "packages/platform-ops-ui/src/places/review/ReviewPage.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 5
+    }
+  },
+  "packages/platform-ops-ui/src/toll/TollSpatialAuditMap.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "packages/play-store-launch/src/components/PlayStoreLaunchPage.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/LocationInput.tsx": {
+    "react-hooks/exhaustive-deps": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/date-range-picker.tsx": {
+    "no-case-declarations": {
+      "count": 2
+    }
+  }
+}

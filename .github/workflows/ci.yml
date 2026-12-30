@@ -63,6 +63,18 @@ jobs:
           echo "inventory=$inventory" >> "$GITHUB_OUTPUT"
           echo "Changed files: ${#CHANGED[@]}  code=$code  inventory=$inventory"
 
+  # Silenced warnings, skipped or weaker tests, unfinished code, hidden errors, checks switched off.
+  change-check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: This change does not quietly lower the bar
+        run: node scripts/check-change.mjs --base origin/${{ github.base_ref }}
+
   test-and-build:
     needs: changes
     if: needs.changes.outputs.code == 'true'
@@ -82,6 +94,9 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: No new common mistakes (lint)
+        run: pnpm lint
 
       - name: Check Supabase CLI pin and v3 flags
         run: node scripts/assert-supabase-cli-pin.mjs
