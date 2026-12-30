@@ -32,10 +32,21 @@ BEGIN
   RETURN v;
 END $$;
 
+-- A checked specs spreadsheet with a tank (the manual has it) and a coolant amount for one car.
+CREATE OR REPLACE FUNCTION pg_temp.spec_batch(p_car uuid) RETURNS uuid LANGUAGE plpgsql AS $$
+DECLARE v uuid;
+BEGIN
+  INSERT INTO public.part_import_batch (code, status) VALUES ('ZZLEDGER-1', 'checked') RETURNING id INTO v;
+  INSERT INTO public.part_import_row (batch_id, line_no, raw, normalized, status, action, accepted, vehicle_catalog_id) VALUES
+    (v, 1, '{}', '{"spec_key":"fuel_tank_capacity","spec_value":"99","source_url":"https://a.test"}', 'valid', 'upsert_catalog_spec', true, p_car),
+    (v, 2, '{}', '{"spec_key":"coolant_capacity_l","spec_value":"6","source_url":"https://a.test"}', 'valid', 'upsert_catalog_spec', true, p_car);
+  RETURN v;
+END $$;
+
 DO $$
 DECLARE
   c_backed uuid; c_covered uuid; c_years uuid; c_hide uuid; c_used uuid; c_other uuid; c_twin uuid; c_twin2 uuid;
-  b uuid; r uuid; v_n int; v_txt text; v_json jsonb; v_fleet text; v_err text;
+  b uuid; r uuid; v_n int; v_txt text; v_json jsonb; v_fleet text; v_err text; v_batch uuid;
 BEGIN
   c_backed := pg_temp.car('Alpha', 'ZZA10', 2010, 2015);
   c_covered := pg_temp.car('Alpha', 'ZZA11', 2011, 2014);
@@ -182,7 +193,7 @@ BEGIN
   SET CONSTRAINTS ALL IMMEDIATE;
   UPDATE public.vehicle_catalog SET fuel_tank_capacity = 42 WHERE id = c_other;
   PERFORM pg_temp.ok((SELECT trust = 'needs_checking' AND value = '42' FROM public.catalog_spec_value WHERE vehicle_catalog_id = c_other AND spec_key = 'fuel_tank_capacity'), 'a spreadsheet tank needs checking');
-  UPDATE public.catalog_spec_value SET value = '36', trust = 'confirmed', trust_route = 'maker_document', evidence_url = 'manual:x' WHERE vehicle_catalog_id = c_other AND spec_key = 'fuel_tank_capacity';
+  UPDATE public.catalog_spec_value SET value = '36', trust = 'confirmed', trust_route = 'maker_document', evidence_url = 'manual:x', verified_at = now() - interval '1 day' WHERE vehicle_catalog_id = c_other AND spec_key = 'fuel_tank_capacity';
   UPDATE public.catalog_spec_value SET value = '42' WHERE vehicle_catalog_id = c_other AND spec_key = 'fuel_tank_capacity';
   PERFORM pg_temp.ok((SELECT trust = 'needs_checking' AND trust_route IS NULL FROM public.catalog_spec_value WHERE vehicle_catalog_id = c_other AND spec_key = 'fuel_tank_capacity')
     AND (SELECT fuel_tank_capacity = 42 FROM public.vehicle_catalog WHERE id = c_other), 'undone: the old value is back and unchecked');
@@ -196,7 +207,32 @@ BEGIN
   INSERT INTO public.vehicle_tyre (vehicle_catalog_id, position, size, evidence_url) VALUES (c_other, 'front', '185/60R15', 'manual:x');
   PERFORM public.mm_manual_bulb_tyre_to_specs(c_other);
   PERFORM pg_temp.ok((SELECT trust = 'confirmed' AND trust_route = 'maker_document' FROM public.catalog_spec_value WHERE vehicle_catalog_id = c_other AND spec_key = 'front_tire_size'), 'a maker''s tyre size confirms the row');
+  -- a second size on the same page is another confirmation, not an undo
+  UPDATE public.catalog_spec_value SET verified_at = now() - interval '1 day' WHERE vehicle_catalog_id = c_other AND spec_key = 'front_tire_size';
+  UPDATE public.vehicle_tyre SET size = '195/65R15' WHERE vehicle_catalog_id = c_other;
+  PERFORM public.mm_manual_bulb_tyre_to_specs(c_other);
+  PERFORM pg_temp.ok((SELECT trust = 'confirmed' AND trust_route = 'maker_document' AND value LIKE '195/65R15%' FROM public.catalog_spec_value
+    WHERE vehicle_catalog_id = c_other AND spec_key = 'front_tire_size'), 'a second size on the same page stays the maker''s');
   DELETE FROM public.vehicle_tyre WHERE vehicle_catalog_id = c_other;
+
+  -- a page read saves the book again with nothing new: no work is queued
+  UPDATE public.catalog_sync_job SET waiting = false WHERE make_key = 'zzledger';
+  UPDATE public.maintenance_manual SET status = status WHERE make = 'Zzledger';
+  PERFORM pg_temp.ok((SELECT NOT waiting FROM public.catalog_sync_job WHERE make_key = 'zzledger'), 'a page read does not queue the maker again');
+
+  -- a specs spreadsheet: the manual's value stays, an unchecked one is confirmed, and undo gives that back
+  UPDATE public.catalog_spec_value SET value = '36', trust_route = 'maker_document', verified_at = now() - interval '1 day' WHERE vehicle_catalog_id = c_other AND spec_key = 'fuel_tank_capacity';
+  INSERT INTO public.catalog_spec_value (spec_key, scope, vehicle_catalog_id, value, trust, trust_set_by)
+  VALUES ('coolant_capacity_l', 'variant', c_other, '5', 'needs_checking', 'import')
+  ON CONFLICT (spec_key, vehicle_catalog_id) WHERE scope = 'variant' DO UPDATE SET value = '5', trust = 'needs_checking', trust_route = NULL, trust_set_by = 'import', evidence_url = NULL;
+  v_batch := pg_temp.spec_batch(c_other);
+  PERFORM public.part_import_promote_car_specs(v_batch, NULL);
+  PERFORM pg_temp.ok((SELECT value = '36' FROM public.catalog_spec_value WHERE vehicle_catalog_id = c_other AND spec_key = 'fuel_tank_capacity')
+    AND (SELECT value = '6' AND trust = 'confirmed' FROM public.catalog_spec_value WHERE vehicle_catalog_id = c_other AND spec_key = 'coolant_capacity_l'),
+    'a specs spreadsheet keeps the manual''s value and confirms the rest');
+  PERFORM public.part_import_undo(v_batch, NULL);
+  PERFORM pg_temp.ok((SELECT value = '5' AND trust = 'needs_checking' FROM public.catalog_spec_value WHERE vehicle_catalog_id = c_other AND spec_key = 'coolant_capacity_l'),
+    'and its undo gives back the unchecked value');
 
   -- join two copies that differ only in a fact, then undo it
   c_twin := pg_temp.car('Gamma', 'ZZG10', 2010, 2015);

@@ -370,6 +370,13 @@ SECURITY DEFINER
 SET search_path TO ''
 AS $function$
 BEGIN
+  -- Each page read saves the book again with nothing new in it: no work for that.
+  IF TG_OP = 'UPDATE' AND (OLD.status, OLD.make, OLD.model, OLD.models, OLD.model_codes, OLD.engine_codes, OLD.powertrain, OLD.market,
+      OLD.year_from, OLD.year_to, OLD.month_from, OLD.month_to, OLD.platform_id, OLD.extra_platform_ids)
+    IS NOT DISTINCT FROM (NEW.status, NEW.make, NEW.model, NEW.models, NEW.model_codes, NEW.engine_codes, NEW.powertrain, NEW.market,
+      NEW.year_from, NEW.year_to, NEW.month_from, NEW.month_to, NEW.platform_id, NEW.extra_platform_ids) THEN
+    RETURN NULL;
+  END IF;
   IF TG_OP <> 'INSERT' THEN
     PERFORM private.catalog_sync_queue(OLD.make, 'manual changed');
   END IF;
@@ -421,14 +428,18 @@ AS $function$
 DECLARE
   r record;
   v_done integer := 0;
+  v_results jsonb := '[]'::jsonb;
 BEGIN
+  -- One run at a time. The job rows are not held while the cars are worked out: a manual being saved must not wait.
+  IF NOT pg_try_advisory_xact_lock(hashtext('catalog_sync_run')) THEN
+    RETURN 0;
+  END IF;
   FOR r IN
     SELECT j.make_key, j.attempts, j.queued_at
     FROM public.catalog_sync_job j
     WHERE j.waiting AND j.run_after <= now()
     ORDER BY j.run_after
     LIMIT greatest(1, least(coalesce(p_limit, 3), 20))
-    FOR UPDATE SKIP LOCKED
   LOOP
     -- A car still being matched to its books may be about to be backed: wait for it, up to an hour.
     IF r.queued_at > now() - interval '1 hour' AND EXISTS (
@@ -436,24 +447,31 @@ BEGIN
       JOIN public.vehicle_catalog v ON v.id = q.vehicle_catalog_id
       WHERE lower(btrim(v.make)) = r.make_key AND q.last_error IS NULL
     ) THEN
-      UPDATE public.catalog_sync_job SET run_after = now() + interval '2 minutes' WHERE make_key = r.make_key;
+      v_results := v_results || jsonb_build_object('make', r.make_key, 'queued', r.queued_at, 'how', 'wait');
       CONTINUE;
     END IF;
     BEGIN
       PERFORM count(*) FROM public.catalog_placeholder_pass(r.make_key, true);
-      UPDATE public.catalog_sync_job
-      SET waiting = false, last_done_at = now(), attempts = 0, last_error = NULL
-      WHERE make_key = r.make_key;
+      v_results := v_results || jsonb_build_object('make', r.make_key, 'queued', r.queued_at, 'how', 'done');
       v_done := v_done + 1;
     EXCEPTION WHEN OTHERS THEN
       -- Nothing half done: this maker's changes are undone together and tried again later.
-      UPDATE public.catalog_sync_job
-      SET attempts = r.attempts + 1,
-          last_error = left(SQLERRM, 500),
-          run_after = now() + make_interval(mins => least(60, (2 ^ least(r.attempts, 6))::integer))
-      WHERE make_key = r.make_key;
+      v_results := v_results || jsonb_build_object('make', r.make_key, 'queued', r.queued_at, 'how', 'failed', 'error', left(SQLERRM, 500));
     END;
   END LOOP;
+
+  -- A maker queued again meanwhile keeps its new turn.
+  UPDATE public.catalog_sync_job j
+  SET waiting = x.how <> 'done',
+      last_done_at = CASE WHEN x.how = 'done' THEN now() ELSE j.last_done_at END,
+      attempts = CASE x.how WHEN 'done' THEN 0 WHEN 'failed' THEN j.attempts + 1 ELSE j.attempts END,
+      last_error = CASE x.how WHEN 'done' THEN NULL WHEN 'failed' THEN x.error ELSE j.last_error END,
+      run_after = CASE x.how
+        WHEN 'wait' THEN now() + interval '2 minutes'
+        WHEN 'failed' THEN now() + make_interval(mins => least(60, (2 ^ least(j.attempts, 6))::integer))
+        ELSE j.run_after END
+  FROM jsonb_to_recordset(v_results) AS x(make text, queued timestamptz, how text, error text)
+  WHERE j.make_key = x.make AND j.queued_at = x.queued;
   RETURN v_done;
 END;
 $function$;

@@ -145,15 +145,16 @@ END;
 $function$;
 
 -- Undoing a manual approval puts the old value back and changes nothing else on the row. That old value is not the
--- maker's, so it must not keep the maker's name (it would then win over every correction). A real confirmation always
--- brings its own evidence, so it is never mistaken for an undo.
+-- maker's, so it must not keep the maker's name (it would then win over every correction). A real confirmation brings
+-- its own time; two in one save (a page with two sizes) share it, so a row written in this same save is left alone.
 CREATE OR REPLACE FUNCTION private.catalog_spec_value_undone()
 RETURNS trigger
 LANGUAGE plpgsql
 SET search_path TO ''
 AS $function$
 BEGIN
-  IF OLD.trust = 'confirmed' AND OLD.trust_route = 'maker_document' AND to_jsonb(NEW) - 'value' = to_jsonb(OLD) - 'value' THEN
+  IF OLD.trust = 'confirmed' AND OLD.trust_route = 'maker_document' AND OLD.verified_at IS DISTINCT FROM now()
+    AND to_jsonb(NEW) - 'value' = to_jsonb(OLD) - 'value' THEN
     NEW.trust := 'needs_checking';
     NEW.trust_route := NULL;
     NEW.trust_set_by := 'import';
@@ -309,12 +310,48 @@ BEGIN
   IF position(v_set in v_def) = 0 OR position(v_where in v_def) = 0 THEN
     RAISE EXCEPTION 'mm_manual_bulb_tyre_to_specs has changed';
   END IF;
-  v_def := replace(v_def, v_set, v_set || ', trust = EXCLUDED.trust, trust_route = EXCLUDED.trust_route');
+  v_def := replace(v_def, v_set, v_set || ', verified_at = now(), trust = EXCLUDED.trust, trust_route = EXCLUDED.trust_route');
   v_def := replace(v_def, v_where,
     'WHERE public.catalog_spec_value.value IS DISTINCT FROM EXCLUDED.value OR public.catalog_spec_value.trust = ''needs_checking'';');
   EXECUTE v_def;
 END
 $tyre$;
+
+-- The two other ways a spec is saved with a source (a fluid page, a specs spreadsheet): the manual's value stays, any other
+-- is confirmed. Undoing the import gives back how sure the old value was, too.
+DO $others$
+DECLARE
+  v_def text;
+  v_name text;
+  v_old text;
+  v_new text;
+  v_n integer;
+BEGIN
+  FOR v_name, v_old, v_new IN VALUES
+    ('public.save_self_serve_fluid_bundle(jsonb)', E'    ELSE\n      UPDATE public.catalog_spec_value\n',
+      E'    ELSIF v_before->>''trust'' = ''confirmed'' AND v_before->>''trust_route'' = ''maker_document'' THEN\n      NULL; -- the manual is law\n    ELSE\n      UPDATE public.catalog_spec_value\n'),
+    ('public.save_self_serve_fluid_bundle(jsonb)', E'          verified_at = now()\n      WHERE id = v_row_id;',
+      E'          trust_route = CASE WHEN trust = ''confirmed'' THEN trust_route END,\n          trust_set_by = CASE WHEN trust = ''confirmed'' THEN trust_set_by ELSE ''owner'' END,\n          trust = CASE WHEN nullif(btrim(v_evidence), '''') IS NULL THEN trust ELSE ''confirmed'' END,\n          verified_at = now()\n      WHERE id = v_row_id;'),
+    ('public.part_import_promote_car_specs(uuid,uuid)', E'      UPDATE public.catalog_spec_value\n',
+      E'      IF v_before->>''trust'' = ''confirmed'' AND v_before->>''trust_route'' = ''maker_document'' THEN\n        CONTINUE; -- the manual is law\n      END IF;\n      UPDATE public.catalog_spec_value\n'),
+    ('public.part_import_promote_car_specs(uuid,uuid)', E'          verified_at = now()\n      WHERE id = v_row_id;',
+      E'          trust_route = CASE WHEN trust = ''confirmed'' THEN trust_route END,\n          trust_set_by = CASE WHEN trust = ''confirmed'' THEN trust_set_by ELSE ''import'' END,\n          trust = CASE WHEN nullif(btrim(v_src), '''') IS NULL THEN trust ELSE ''confirmed'' END,\n          verified_at = now()\n      WHERE id = v_row_id;'),
+    ('UNDO', E'          verified_at = coalesce((c.before->>''verified_at'')::timestamptz, s.verified_at)\n',
+      E'          verified_at = coalesce((c.before->>''verified_at'')::timestamptz, s.verified_at),\n          trust = coalesce(c.before->>''trust'', s.trust),\n          trust_route = CASE WHEN c.before ? ''trust'' THEN c.before->>''trust_route'' ELSE s.trust_route END,\n          trust_set_by = CASE WHEN c.before ? ''trust'' THEN c.before->>''trust_set_by'' ELSE s.trust_set_by END\n')
+  LOOP
+    SELECT count(*), max(replace(pg_get_functiondef(p.oid), chr(13), '')) INTO v_n, v_def
+    FROM pg_proc p
+    WHERE CASE WHEN v_name = 'UNDO' THEN p.proname = 'part_import_undo' AND p.pronamespace = 'public'::regnamespace
+      ELSE p.oid = to_regprocedure(v_name) END;
+    IF v_n <> 1 THEN RAISE EXCEPTION '% not found once (%)', v_name, v_n; END IF;
+    CONTINUE WHEN position(v_new in v_def) > 0;
+    IF (length(v_def) - length(replace(v_def, v_old, ''))) <> length(v_old) THEN
+      RAISE EXCEPTION '% has changed', v_name;
+    END IF;
+    EXECUTE replace(v_def, v_old, v_new);
+  END LOOP;
+END
+$others$;
 
 -- ---------------------------------------------------------------- 2. the same car is never added twice
 CREATE OR REPLACE FUNCTION private.vehicle_catalog_no_twin()
