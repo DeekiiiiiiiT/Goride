@@ -1,24 +1,10 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import L from 'leaflet';
+import { streetMap } from '@roam/street-map';
+import '../maps/mapPins';
 import { Trip } from '../../types/data';
 import { identifyDeadZones, DeadZone } from '../../utils/analytics/integrityAnalytics';
 import { Loader2 } from 'lucide-react';
-
-// Fix for Leaflet default marker icons in React
-const fixLeafletIcon = () => {
-  if (typeof window === 'undefined') return;
-  
-  // @ts-ignore
-  delete L.Icon.Default.prototype._getIconUrl;
-  
-  L.Icon.Default.mergeOptions({
-    iconRetinaUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon-2x.png',
-    iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png',
-    shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
-  });
-};
-
-fixLeafletIcon();
 
 interface DeadZoneMapProps {
   trips: Trip[];
@@ -35,16 +21,6 @@ export function DeadZoneMap({ trips, height = "400px" }: DeadZoneMapProps) {
   const deadZones = useMemo(() => identifyDeadZones(trips), [trips]);
 
   useEffect(() => {
-    // Inject Leaflet CSS from CDN if not already present
-    if (!document.querySelector('link[href*="leaflet@1.9.4"]')) {
-      const link = document.createElement('link');
-      link.rel = 'stylesheet';
-      link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
-      link.integrity = 'sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=';
-      link.crossOrigin = '';
-      document.head.appendChild(link);
-    }
-    
     setIsMounted(true);
   }, []);
 
@@ -54,9 +30,8 @@ export function DeadZoneMap({ trips, height = "400px" }: DeadZoneMapProps) {
         // Center on Jamaica by default
         const map = L.map(mapContainerRef.current).setView([18.1096, -77.2975], 9);
       
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        }).addTo(map);
+        map.attributionControl.setPrefix(false);
+        streetMap().addTo(map);
         
         mapInstanceRef.current = map;
         markersRef.current = L.layerGroup().addTo(map);

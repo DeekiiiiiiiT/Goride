@@ -4,6 +4,7 @@ import { ChevronRight, Trash2, TriangleAlert } from 'lucide-react';
 import { DeleteAccountDialog } from '@roam/ui';
 import { getSupabaseFunctionsBaseUrl, publicAnonKey } from '@roam/api-client';
 import { accountDeletionMailto } from '@roam/business-config/legalUrls';
+import { MAP_LICENCE } from '@roam/street-map';
 import { NavigationSettingsRow } from './NavigationSettingsRow';
 import { NavigationPreferenceSheet } from './NavigationPreferenceSheet';
 import { supabase } from '../../utils/supabase/client';
@@ -62,6 +63,14 @@ export function DriverSettingsPage({ onOpenProfile }: { onOpenProfile?: () => vo
         <div className="space-y-3">
           <NavigationSettingsRow onClick={() => setNavigationOpen(true)} />
           <ThemeSwitchRow className="ck-glass min-h-16 rounded-3xl px-5 text-[17px]" />
+          {/* The map licence: this line is what lets the credit fade off the maps. */}
+          <a href={MAP_LICENCE} target="_blank" rel="noopener noreferrer" className="ck-glass flex min-h-16 w-full items-center justify-between gap-4 rounded-3xl px-5 text-left text-[17px] ck-text">
+            Map data
+            <span className="flex items-center gap-2 text-[15px] ck-muted">
+              © OpenStreetMap
+              <ChevronRight className="h-5 w-5" aria-hidden />
+            </span>
+          </a>
         </div>
       </section>
 
