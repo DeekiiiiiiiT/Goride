@@ -44,6 +44,11 @@ test("Home drives through all seven stops, then the footer", async ({ page }) =>
   await page.evaluate(() => scrollTo({ top: 1e6, behavior: "instant" as ScrollBehavior })); await expect(page.locator("footer")).toBeInViewport();
 });
 
+test("Home's top bar: clear at the top, solid once the page moves", async ({ page }) => {
+  await page.goto("/"); const alpha = () => page.evaluate(() => { const m = /rgba\(.*?,\s*([\d.]+)\)$/.exec(getComputedStyle(document.querySelector("header")!).backgroundColor); return m ? +m[1] : 1; });
+  await expect.poll(alpha).toBe(0); await page.evaluate(() => scrollTo({ top: innerHeight, behavior: "instant" as ScrollBehavior })); await expect.poll(alpha).toBeGreaterThan(0.9); await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" as ScrollBehavior })); await expect.poll(alpha).toBe(0);
+});
+
 test("Get the app: each device sees the way that works on it", async ({ page }) => {
   await page.goto("/"); await page.locator("header .btn").click(); await expect(page).toHaveURL(/\/get$/);
   const store = page.locator("main .store"), code = page.locator(".scan"), soon = page.getByText("iPhone app coming soon");
