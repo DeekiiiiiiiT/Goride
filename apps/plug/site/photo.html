@@ -6,5 +6,5 @@
 <script type="module">
   import { mountRoad } from './road.js';
   const end = new URLSearchParams(location.search).get('end');
-  window.road = mountRoad(document.querySelector('#road'), { still: true, end: end ? Number(end) : null }); await road.ready; window.ok = true;
+  window.road = mountRoad(document.querySelector('#road'), { still: true, photo: (n) => `pictures/${n}.webp`, end: end ? Number(end) : null }); await road.ready; window.ok = true;
 </script>
