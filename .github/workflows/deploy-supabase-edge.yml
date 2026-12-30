@@ -204,7 +204,9 @@ jobs:
             if echo "$CHANGED_FILES" | grep -qE '^supabase/functions/_fleet-server/|^packages/(auth-client|toll-core|fuel-core|finance-core|types)/'; then
               # platform-catalog (Dominion pending parts) and catalog-research (the research robot) import _fleet-server too,
               # and so does maintenance-manual-worker (5 Dec: a _fleet-server-only fix never reached the worker).
-              for dep in fleet-core fleet-fuel fleet-toll fleet-ops fleet-claims fleet-pay evidence-cleanup parts-sourcing-drain platform-catalog catalog-research maintenance-manual-worker; do
+              # finance-recon, fleet-recon-cron, explorer, toll-brain and fuel-brain bundle this code as well
+              # (30 Dec 2026: a finance-core fix went out while the nightly money check kept running the old copy).
+              for dep in fleet-core fleet-fuel fleet-toll fleet-ops fleet-claims fleet-pay evidence-cleanup parts-sourcing-drain platform-catalog catalog-research maintenance-manual-worker finance-recon fleet-recon-cron explorer toll-brain fuel-brain; do
                 already=false
                 for f in "${FNS[@]+"${FNS[@]}"}"; do
                   [ "$f" = "$dep" ] && already=true && break
