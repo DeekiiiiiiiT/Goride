@@ -103,4 +103,10 @@ select pg_temp.check(not exists (select 1 from cron.job where jobname = 'rush-tr
 select pg_temp.check((select count(*) from cron.job where jobname in ('pgss-daily-reset', 'ledger-io-snapshots-hourly', 'job-alerts-hourly') and active) = 3, 'the disk guards are still scheduled');
 select pg_temp.check(not bool_or(has_function_privilege(r, p.oid, 'execute')), 'visitors and signed-in people cannot read or mark alerts')
   from pg_proc p cross join unnest(array['anon', 'authenticated']) r where p.proname in ('job_alerts_scan', 'job_alerts_mark', 'call_edge_job', 'invoke_job_alerts');
+-- Live refuses an UPDATE or DELETE with no WHERE when it comes through the API, so the server functions may not have one.
+select pg_temp.check(count(*) > 0 and bool_and(s ~* '\mwhere\M'), 'every update and delete in the alert functions says which rows')
+  from pg_proc p cross join regexp_split_to_table(regexp_replace(p.prosrc, '--[^\n]*', '', 'g'), ';') s
+  where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace) and p.proname in ('job_alerts_scan', 'job_alerts_mark', 'job_alert_set', 'job_alert_nightly_run')
+    and s ~* '\m(update\s+[a-z_.]+\s+(as\s+)?([a-z_]+\s+)?set|delete\s+from)\M';
+
 rollback;
