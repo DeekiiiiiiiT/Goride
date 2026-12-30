@@ -1,0 +1,99 @@
+# Our own map background
+
+**Size:** Medium. Worktree `.claude/worktrees/plug-own-map-ce2ff3`, branch `claude/plug-own-map-ce2ff3`. Closes finding 17 of `roam-plug-revamp.md`.
+
+## Where we stopped
+**29 Dec 2026: going live, on the owner's word ("ok put it live").** The files are in the live storage and read back correctly in pieces. They were sent from this computer with its Cloudflare sign-in. Roam Plug 6 (1.0.5) is the first phone version that uses them. **Left:** the owner uploads version 6 to Play. The monthly timer is off; before it can run it needs a storage key in GitHub (§8 step 1) and the owner's yes. The iPhone version isn't built.
+
+## 1. Goal
+The streets behind the pins come from our own copy of OpenStreetMap, in our own storage. Before this, Roam Plug read them from OpenStreetMap's free public server, which is for light use, forbids keeping maps for offline, and may block an app without notice. Google Maps was turned down by the owner on 29 Dec 2026. Directions still open in Google Maps, Waze or Apple Maps.
+
+## 2. How it is put together
+One map for every Roam app, in three parts:
+
+| Part | Where | Who changes it |
+|---|---|---|
+| The map files | `roam-public` storage, folder `maps/`, read from `https://media.roamfleet.co/maps/` | The refresh job only |
+| The code that draws them | `packages/street-map` (`@roam/street-map`, one call: `streetMap()`) | One place, for every app |
+| What stands on the map: places, stands, routes, borders | Dominion, as today | Dominion |
+
+- **The background doesn't pass through Dominion.** It is a plain file in storage, so a Dominion or database fault never takes the streets away. Dominion may later show its date and a refresh button.
+- Roam Plug and its Admin use it now. **Dominion, Roam Fleet, Roam Driver and Partners still use the free public server.** Each moves over by swapping its tile layer for `streetMap()`, then a normal release.
+- Leaflet stays, so pins, clusters, borders, bus lines, the panel and the pin pickers are untouched. `protomaps-leaflet` 5.1.0 draws the streets on a canvas inside it, and `pmtiles` 3.2.1 reads the file a piece at a time. MapLibre was the other choice: about 1 MB more, and a graphics context for every small map.
+
+## 3. The files
+Cut from Protomaps' daily build of OpenStreetMap (their documents ask you to keep your own copy, which we do).
+
+| File | Covers | Size |
+|---|---|---|
+| `jm-…pmtiles` | Jamaica, down to one building | 40.0 MB |
+| `world-…pmtiles` | The whole world, seen from far away | 15.1 MB |
+| `maps.json` | Which files to read, by country code | under 1 KB |
+
+- **Phones never download a whole file.** They read only the piece on screen.
+- A new country is one line in `scripts/street-map-countries.json` and a run of the job. No app change.
+- Where there is no country file, land and sea still show from the world file.
+- A file never changes: its name carries the date and a print of what's inside. The newest three stay, for phones that haven't opened lately.
+
+## 4. What it costs
+Cloudflare R2, official prices read 29 Dec 2026: downloads are free at any size. Reads are US$0.36 a million after 10 million free a month. Storage is US$0.015 per GB a month after 10 GB free, going to US$0.0185 in 2027 (existing accounts: 15 March).
+
+Assumed: each person opens the map 30 times a month, and each opening makes 10 reads (measured: 8 to 12). It counts nothing for the phone's own copy, so real use should be much lower: the same streets again read nothing.
+
+| People a month | Reads a month | Cost a month |
+|---|---|---|
+| 1,000 | 0.3 million | US$0 |
+| 10,000 | 3 million | US$0 |
+| 100,000 | 30 million | about US$7 |
+
+- Our storage already holds about 9.5 of the 10 free GB (28 Dec). Three versions of the map add 0.17 GB, so at most about 2 US cents a month once it goes over.
+- If photos and other files use up the free reads first, 100,000 people cost about US$11 instead.
+- The refresh job runs free: the repository is public.
+
+## 5. How it behaves
+- **Look:** Transit signs, light and dark, drawn from colours in `look.ts`. Changing between them redraws at once.
+- **Fonts:** Inter and Outfit are inside the app. Nothing on Roam Plug's own screens is asked from Google any more.
+- **Credit:** "© OpenStreetMap", linked, on every map. The licence asks for it.
+- **The file can't be read:** plain background in the app's colours, pins and taps still work, and it tries again by itself (4 seconds, then slower, and at once when the signal returns). **It never goes back to the public server.** That would hide the fault from us, break their rules just when we're busy, and leave us depending on the thing we removed.
+- **No signal:** streets already seen on that phone are drawn from its own copy, which `source.ts` keeps itself: phones don't reliably keep pieces of a big file.
+- **A sign-in page instead of our file** (hotel Wi-Fi) counts as not read.
+
+## 6. Checks
+Playwright on slot b with fake data: `e2e/plugmap.spec.ts`. **20 of 20 pass** (29 Dec 2026).
+
+1. Nearby, light and dark, on two phone sizes: drawn from our own files, credited, pins open (4 checks).
+2. The pin picker, light and dark: moves under the pin, My location brings it back (2).
+3. The small map on Help. 4. Every zoom, from one street to the whole sea. 5. A country we don't have yet: land and sea.
+6. File can't be read: plain, pins work, nobody else asked, then draws itself. 7. After many misses, moving the map tries again soon. 8. A sign-in page instead of the file.
+9. No signal after closing the app: streets seen before are there. 10. Slow signal: pins first. 11. Light to dark with the map open.
+12. Last month's file is gone. 13. Its old pieces leave the phone. 14. A new country is only a new line in the list. 15. The same street again, and the app opened again, read nothing twice. 16. A damaged piece is read again.
+
+Every check also fails if the page asks any other company's server for anything.
+
+**Older checks on the same build:** Roam Plug on the test copy 292 of 297, Admin stores 34 of 34, Roam Plug journeys 49 of 49 (1 skipped by design).
+- Three of the five were a rebuild during the run, and pass alone.
+- **Two still fail, and not because of the map:** `plugroad-buses` "share gives the bus's own link" and `plugstock-shops` "copy its number, share it". The website release changed shared links to `roamplug.app/open/…`, and these two still expect the old form.
+- `plugroad-buses` "no signal: the last bus seen" now waits for Help before going back. It was jumping back before the app had left the page.
+
+**Not checked:** a real phone (the numbers below are a slowed-down computer), an iPhone, and the live storage address reading in pieces. The live address was checked on 29 Dec: right answers, and the app draws from it.
+
+**Speed**, processor slowed six times to stand in for a mid-range phone:
+
+| | Before | Now |
+|---|---|---|
+| First map ever, normal mobile signal | 1.6 s | 2.4 to 2.8 s |
+| First map ever, very slow signal | 5.2 s | 7.1 to 7.4 s |
+| Same street again, app reopened | 0.15 s | 1.0 s |
+| Downloaded for the first map | 212 KB | 260 KB |
+| App size, before packing | 3.44 MB | 3.76 MB (+0.32) |
+
+Pins don't wait for the streets. The phone keeps up to 1,000 pieces, about 25 MB.
+
+## 7. Refresh every month
+`scripts/street-map-refresh.mjs` makes and checks the files. `--upload` puts them live. `.github/workflows/street-map-refresh.yml` runs it, **by hand only: the monthly timer is written but switched off until the owner says so.** It stops, changing nothing, if a file is damaged, a country is missing, or a country shrank by a fifth.
+
+## 8. Going live, on the owner's word
+1. Make a Cloudflare key that can only write to `roam-public`. Add it to GitHub as `R2_ACCOUNT_ID`, `R2_MAPS_ACCESS_KEY_ID` and `R2_MAPS_SECRET_ACCESS_KEY`.
+2. Merge, then run the job by hand with "Put it live" on. It checks that the live address answers in pieces before it lists the new file.
+3. Build and upload a new Roam Plug phone version. Versions already on phones keep using the public server until they update.
+4. Ask the owner about the monthly timer.

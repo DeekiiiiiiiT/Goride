@@ -106,7 +106,7 @@ test("signed out: asks to sign in first", async ({ page }) => {
   const n = world(); await stand(page, n.at); await go(page, `/buses/${n.main}`); await btn(page, "Something's wrong").click(); await btn(page, "It doesn't run").click(); await btn(page, "Send").click(); await expect(page.getByText("Sign in to tell us about bus 21B")).toBeVisible();
 });
 test("no signal: the last bus seen is still there, and a report waits", async ({ page }) => {
-  const n = world(), who = await person("Nia Nosignal"); await stand(page, n.at); await signedIn(page, who, `/buses/${n.main}`); await expect(page.getByRole("region", { name: "Fare" })).toContainText("J$100"); await page.route("**/functions/v1/**", (r) => r.abort()); await go(page, "/sos"); await go(page, `/buses/${n.main}`); await expect(page.getByRole("region", { name: "Fare" })).toContainText("J$100"); await btn(page, "No signal").click(); await said(page, /^No signal\. Saved/);
+  const n = world(), who = await person("Nia Nosignal"); await stand(page, n.at); await signedIn(page, who, `/buses/${n.main}`); await expect(page.getByRole("region", { name: "Fare" })).toContainText("J$100"); await page.route("**/functions/v1/**", (r) => r.abort()); await go(page, "/sos"); await title(page, "Help"); await go(page, `/buses/${n.main}`); await expect(page.getByRole("region", { name: "Fare" })).toContainText("J$100"); await btn(page, "No signal").click(); await said(page, /^No signal\. Saved/);
   await go(page, `/buses/${n.card}`); await expect(page.getByText("Couldn't load this bus")).toBeVisible();
 });
 test("taken down: we couldn't find that bus", async ({ page }) => {
