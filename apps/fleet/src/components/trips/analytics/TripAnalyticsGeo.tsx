@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import 'leaflet/dist/leaflet.css';
+import { streetMap } from '@roam/street-map';
 import { PhoneHelp, usePhoneFrame } from '../../phone/PhoneFrame';
 import { PhoneMore } from '../../phone/PhoneMore';
 import { BarRows, EmptyNote, PhoneChoice, PhoneRows } from './phoneAnalytics';
@@ -43,11 +44,10 @@ export function TripAnalyticsGeo({
       const leaflet = await import('leaflet');
       await import('leaflet.heat');
       if (cancelled || !mapRef.current) return;
-      const L = (leaflet as unknown as { default?: { map: Function; tileLayer: Function; heatLayer: Function } }).default ?? (leaflet as unknown as { map: Function; tileLayer: Function; heatLayer: Function });
+      const L = (leaflet as unknown as { default?: { map: Function; heatLayer: Function } }).default ?? (leaflet as unknown as { map: Function; heatLayer: Function });
       const instance = L.map(mapRef.current).setView([18.1096, -77.2975], 8);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; OpenStreetMap',
-      }).addTo(instance);
+      instance.attributionControl.setPrefix(false);
+      streetMap().addTo(instance);
       const heat = (L as unknown as { heatLayer: (points: [number, number, number][], options: { radius: number }) => { addTo: (m: unknown) => void } })
         .heatLayer(cells.map((cell) => [Number(cell.lat), Number(cell.lng), Number(cell.count)]), { radius: 18 });
       heat.addTo(instance);

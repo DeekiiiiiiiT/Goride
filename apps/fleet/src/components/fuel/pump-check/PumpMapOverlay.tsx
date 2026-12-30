@@ -5,6 +5,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { streetMap } from '@roam/street-map';
 import { X } from 'lucide-react';
 import { Button } from '../../ui/button';
 import { Skeleton } from '../../ui/skeleton';
@@ -49,10 +50,8 @@ function PumpPathMap({ path, stationLabel }: { path: PumpPath; stationLabel: str
   useEffect(() => {
     if (!boxRef.current) return;
     const map = L.map(boxRef.current, { zoomControl: true, attributionControl: true });
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '&copy; OpenStreetMap contributors',
-    }).addTo(map);
+    map.attributionControl.setPrefix(false);
+    streetMap().addTo(map);
     const bounds: L.LatLngExpression[] = [];
     const st = path.station;
     if (st) {

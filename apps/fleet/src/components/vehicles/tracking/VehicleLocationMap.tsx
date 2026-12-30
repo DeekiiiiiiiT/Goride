@@ -5,6 +5,7 @@
 import React, { useEffect, useRef } from 'react';
 import * as L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { streetMap } from '@roam/street-map';
 
 function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch] as string);
@@ -54,10 +55,8 @@ export function VehicleLocationMap({
   useEffect(() => {
     if (!boxRef.current || mapRef.current) return;
     const map = L.map(boxRef.current, { zoomControl: showZoom, attributionControl: true }).setView([lat, lng], zoom);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '&copy; OpenStreetMap contributors',
-    }).addTo(map);
+    map.attributionControl.setPrefix(false);
+    streetMap().addTo(map);
     mapRef.current = map;
     return () => {
       map.remove();

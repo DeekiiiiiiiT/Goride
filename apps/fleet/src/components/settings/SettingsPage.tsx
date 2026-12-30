@@ -11,6 +11,7 @@ import {
   ListChecks,
   Loader2,
   Mail,
+  Map as MapIcon,
   Navigation as NavIcon,
   Package,
   RefreshCw,
@@ -22,6 +23,7 @@ import {
   X,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { MAP_LICENCE } from '@roam/street-map';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../ui/dialog';
 import { Switch } from '../ui/switch';
 import { useIsMobile } from '../ui/use-mobile';
@@ -835,6 +837,7 @@ function HelpPanel({ phone = false }: { phone?: boolean }) {
           />
         ))}
         <PhoneInstallRow />
+        <PhoneRow lead={<IconCircle tone="sky"><MapIcon className="h-5 w-5" /></IconCircle>} title="Map data" sub="© OpenStreetMap" href={MAP_LICENCE} newTab />
       </div>
     );
   }
@@ -870,6 +873,11 @@ function HelpPanel({ phone = false }: { phone?: boolean }) {
             </div>
           );
         })}
+      </div>
+      {/* The map licence: this line is what lets the credit fade off the maps. */}
+      <div className="mt-5 flex items-center justify-between gap-4 border-t border-[#e9ecf5] pt-5 dark:border-slate-800">
+        <span className="text-[15px] font-semibold text-[#0b1026] dark:text-slate-100">Map data</span>
+        <a className={btn.secondary} href={MAP_LICENCE} target="_blank" rel="noopener noreferrer">© OpenStreetMap</a>
       </div>
     </SCard>
   );

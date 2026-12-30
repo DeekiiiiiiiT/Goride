@@ -16,6 +16,7 @@ export function PhoneRow({
   label,
   onClick,
   href,
+  newTab,
   onMore,
   moreLabel,
   disabled,
@@ -36,6 +37,8 @@ export function PhoneRow({
   onClick?: () => void;
   /** A link (an email, another site) in place of `onClick`. */
   href?: string;
+  /** Opens `href` outside the app. */
+  newTab?: boolean;
   onMore?: () => void;
   moreLabel?: string;
   disabled?: boolean;
@@ -73,7 +76,7 @@ export function PhoneRow({
         {onClick ? (
           <button type="button" className={line} onClick={onClick} disabled={disabled} aria-label={label} aria-expanded={expanded}>{body}</button>
         ) : href ? (
-          <a href={href} className={line} aria-label={label}>{body}</a>
+          <a href={href} className={line} aria-label={label} {...(newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{body}</a>
         ) : (
           <div className={line}>{body}</div>
         )}
