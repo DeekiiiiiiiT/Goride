@@ -80,7 +80,7 @@ import { withErrorReports } from "../_shared/reportServerError.ts";
 const app = new Hono().basePath("/explorer");
 app.use("*", cors());
 // Photos are sent on their own, or inside a new place, a service or a stand. Staff pages check who it is first.
-const PHOTO_CALL = /\/(odometer-scan|pump-scan|vehicle-papers\/read)$/, HAS_PHOTO = /\/(pins|services|services\/[^/]+)$/;
+const PHOTO_CALL = /\/(odometer-scan|pump-scan|vehicle-papers\/read|vehicle-label\/read)$/, HAS_PHOTO = /\/(pins|services|services\/[^/]+)$/;
 app.use("*", bodyLimit((path) => (/^\/explorer\/(admin|plug-admin)\//.test(path) ? null : PHOTO_CALL.test(path) ? 9 * 1024 * 1024 : HAS_PHOTO.test(path) ? 2_300_000 : JSON_MOST)));
 app.use("*", refuseSuspended(admin));
 app.use("*", refuseSwitchedOff((userId, flag) => allow(admin(), userId, flag)));

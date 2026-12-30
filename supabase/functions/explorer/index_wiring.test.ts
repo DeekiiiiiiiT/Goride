@@ -78,6 +78,8 @@ Deno.test({ name: "too much at once is refused, a photo's size isn't", ...opts, 
   assertEquals([(await call(explorer, "POST", "/explorer/fuel-logs", big)).status, (await call(catalog, "POST", "/platform-catalog/v1/used", big)).status], [413, 413]);
   assert((await call(explorer, "POST", "/explorer/pins", big)).status !== 413);
   assertEquals((await call(explorer, "POST", "/explorer/pins", JSON.stringify({ x: "a".repeat(2_400_000) }))).status, 413);
+  // Every call that takes a photo as a file: a real one is over the everyday limit.
+  for (const path of ["odometer-scan", "pump-scan", "vehicle-papers/read", "vehicle-label/read"]) assert((await call(explorer, "POST", `/explorer/${path}`, "a".repeat(3_000_000))).status !== 413, path);
 } });
 Deno.test({ name: "reading the catalogue over and over writes when it was read once", ...opts, fn: async () => {
   answer = () => []; let writes = 0;
