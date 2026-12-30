@@ -48,7 +48,7 @@ function fakeDb(opts: {
     }
     if (q.table === "vehicle_platform" && q.eq?.[0] === "id") return { data: opts.platform, error: null };
     if (q.table === "vehicle_platform") return { data: [], error: null };
-    if (q.table === "vehicle_catalog") {
+    if (q.table === "vehicle_catalog" || q.table === "vehicle_catalog_live") {
       if (q.in?.[0] === "platform_id") return { data: opts.familyCars ?? opts.cars, error: null };
       if (q.ilike?.length) return { data: opts.makeCars ?? opts.cars, error: null };
       return { data: opts.cars, error: null };

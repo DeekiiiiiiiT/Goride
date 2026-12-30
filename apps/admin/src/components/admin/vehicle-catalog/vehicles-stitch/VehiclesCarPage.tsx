@@ -1,4 +1,5 @@
 // Stitch: vehicles desktop 14–28, phone 15–31 (car header, tabs, ⋯ menu, retire). Tabs live in their own files.
+import { ManualBadge } from "../ManualBadge";
 import { useState, type ReactNode } from "react";
 import { versionDifferenceLabel, versionYearsLabel } from "@roam/vehicle-catalog-core";
 import type { VehicleCatalogRecord } from "../../../../types/vehicleCatalog";
@@ -81,6 +82,7 @@ export function VehiclesCarPage({
                 {years} · {drive}
                 {rest.length ? <span className="font-medium"> · {rest.join(" · ")}</span> : null}
               </p>
+              <ManualBadge carId={car.id} />
               {car.chassis_code || car.engine_code ? (
                 <p className="flex flex-wrap gap-2">
                   {car.chassis_code ? <Code>{car.chassis_code}</Code> : null}

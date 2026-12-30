@@ -40,7 +40,7 @@ export function sortedByRoam(page: SavedPage): boolean {
   const suggestions = page.result?.suggestions ?? [];
   if (!suggestions.length || suggestions.some((s) => s.kind !== "fixings" && s.status === "open")) return false;
   // Only Roam writes "skipped" / "waiting" or a sort time; a page the owner finished by hand keeps its cards.
-  return Boolean(page.result?.sortAt) || suggestions.some((s) => s.status === "skipped" || s.status === "waiting");
+  return Boolean(page.result?.sortAt) || suggestions.some((s) => s.status === "skipped" || s.status === "waiting" || s.status === "asked");
 }
 
 /** The suggestion keys whose part type Roam made on this upload (their Saved rows get a "New part type" pill). */

@@ -1,4 +1,5 @@
 // Stitch: AM-S3 platform_record_shared_components
+import { ManualBadge } from "../vehicle-catalog/ManualBadge";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
@@ -659,6 +660,7 @@ export function PlatformsPage({ onNavigate }: { onNavigate: (page: string) => vo
                       </div>
                       <h4 className="font-headline-md text-headline-md font-bold text-on-surface">{String(car.make)} {String(car.model)} {String(car.chassis_code || "")}</h4>
                       <p className="mt-1 font-mono-sm text-mono-sm text-secondary">{subtitle}</p>
+                      <span className="mt-2 block"><ManualBadge carId={String(car.id)} /></span>
                       <div className="mt-space-md flex flex-col gap-1 border-t border-outline-variant/20 pt-space-sm font-body-sm text-body-sm text-on-surface-variant">
                         <div className="flex justify-between font-mono-sm text-mono-sm">
                           <span>Engine Displacement:</span>

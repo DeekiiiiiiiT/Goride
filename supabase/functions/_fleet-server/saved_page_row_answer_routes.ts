@@ -115,6 +115,7 @@ async function patchRows(
   supabase: SupabaseClient,
   pageId: string,
   patches: Map<number, Partial<ResultRow>>,
+  suggestion?: { key: string; change: Partial<NonNullable<SavedPageResult["suggestions"]>[number]> },
 ): Promise<SavedPageResult> {
   const page = await readResult(supabase, pageId);
   if (!page?.result) throw new Error("The saved page is gone");
@@ -124,6 +125,7 @@ async function patchRows(
   });
   const counts = countRowsByGroup(rows);
   const next: SavedPageResult = { ...page.result, rows, counts, skipped: counts.left_for_later };
+  if (suggestion) next.suggestions = (next.suggestions ?? []).map((s) => s.key === suggestion.key ? { ...s, ...suggestion.change } : s);
   const { error } = await supabase.from("research_saved_page").update({ result: next }).eq("id", pageId);
   if (error) throw new Error(error.message);
   return next;
@@ -141,6 +143,21 @@ export async function answerQuestion(
 
   const read = readAnswer(q, input.body);
   if (read === "bad") return { kind: "error", status: 400, error: "Pick one of the answers" };
+
+  // A lookalike the owner turned down is a part of its own: Roam sorts it again, never under that part type.
+  if (read === null && q.lookalike) {
+    const phraseKey = headingKey(row.groupLine);
+    const patches = new Map<number, Partial<ResultRow>>();
+    for (const r of page.result.rows ?? []) {
+      if (!r.question?.lookalike || r.question.answer || headingKey(r.groupLine) !== phraseKey) continue;
+      patches.set(r.lineNo, { group: "not_roam_type", reason: null, question: null, notTypeId: q.typeIds[0] });
+    }
+    const result = await patchRows(supabase, page.id, patches, {
+      key: phraseKey,
+      change: { status: "waiting", reason: "Roam will sort this shortly" },
+    });
+    return { kind: "done", result, message: "Roam will sort it as its own part shortly." };
+  }
 
   // "No, it's something else": nothing saved, no lesson, no dismissal. The row stays a browser check on its job (AT-11).
   if (read === null) {
@@ -209,6 +226,10 @@ export async function answerQuestion(
   });
   if (!remembered.ok) console.warn("answer not remembered", remembered.error);
 
+  const settled = q.lookalike
+    ? { key: headingKey(row.groupLine), change: { status: "added" as const, typeId: type.id, typeName: type.name, reason: null } }
+    : undefined;
+
   // Still missing a place? Ask that next, on the same card (the part is settled now).
   const next = nextQuestionKind(type.scheme, me.axle, me.side);
   if (next) {
@@ -224,7 +245,7 @@ export async function answerQuestion(
           : null,
       });
     }
-    const result = await patchRows(supabase, page.id, patches);
+    const result = await patchRows(supabase, page.id, patches, settled);
     return { kind: "done", result, message: null };
   }
 
@@ -309,7 +330,7 @@ export async function answerQuestion(
     });
   }
 
-  const result = await patchRows(supabase, page.id, patches);
+  const result = await patchRows(supabase, page.id, patches, settled);
   const mine = outcome.decisions.find((d) => d.row.lineNo === row.lineNo);
   const message = mine?.state === "saved" || mine?.state === "already" ? null : mine?.reason ?? outcome.lastReason ?? null;
   return { kind: "done", result, message };

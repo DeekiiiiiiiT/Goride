@@ -129,7 +129,7 @@ export async function loadVehiclePartsContextExtras(
     const year = Number(vehicle.year ?? catalogRow?.production_start_year ?? 0);
     if (make && model && Number.isFinite(year) && year > 0) {
       const { data: sibRows, error: sibErr } = await supabase
-        .from("vehicle_catalog")
+        .from("vehicle_catalog_live")
         .select(VARIANT_COLUMNS)
         .ilike("make", make)
         .ilike("model", model)

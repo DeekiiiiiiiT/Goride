@@ -12,6 +12,7 @@ import { fetchSymptoms } from "../find-parts/findPartsApi";
 import { sectionsFrom } from "./findSections";
 import { Blob, Btn, Chip, CouldNotLoad, Dialog, Empty, InfoTip, LoadingTiles, PIcon, SearchBox, areaWorld, Card } from "../kit/pdbKit";
 import { driveName, engineLine, engineText, yearsText } from "./findShared";
+import { ManualBadge, ManualModelBadge } from "../../vehicle-catalog/ManualBadge";
 import { CarHero, ChipBtn, NavRow, ProblemPicker, Trail } from "./carPageBits";
 import { CarSections } from "./CarSections";
 import { AddCataloguePage } from "./AddCataloguePage";
@@ -297,6 +298,7 @@ export function CarPage({
           line={any ? "Every version. Each number says which versions it fits." : [drive, built, frame].filter(Boolean).join(" · ")}
           short={any ? ["Every version", ""] : [drive || title, [built, frame].filter(Boolean).join(" · ")]}
           facts={facts}
+          badge={any ? <ManualModelBadge make={make} model={model} /> : <ManualBadge carId={carId} />}
           onChangeVersion={onChangeVersion}
           action={owner && area !== "unplaced" && (any || (setUp && (!openSection || openSection.parts > 0)) || loading || failed) ? <Btn kind="primary" icon={any ? "add" : "upload_file"} onClick={main} data-testid="fp-car-main">{mainLabel}</Btn> : null}
           menu={menuButton}

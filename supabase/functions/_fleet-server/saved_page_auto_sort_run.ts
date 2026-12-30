@@ -35,8 +35,8 @@ const HOUR_MS = 60 * 60 * 1000;
 export const SORT_CAP_RESERVE_USD = 0.10;
 
 export type PageUpdate = {
-  suggestion?: { status?: "added" | "skipped" | "waiting"; typeId?: string | null; typeName?: string | null; reason?: string | null };
-  rows?: Map<number, { partType?: string; group?: ResultRow["group"]; reason?: string | null; jobId?: string | null }>;
+  suggestion?: { status?: "added" | "skipped" | "waiting" | "asked"; typeId?: string | null; typeName?: string | null; reason?: string | null };
+  rows?: Map<number, { partType?: string; group?: ResultRow["group"]; reason?: string | null; jobId?: string | null; question?: ResultRow["question"] }>;
 };
 
 export type SortRunOptions = {
@@ -260,6 +260,14 @@ export async function sortSavedPage(
         reason: run.everyRowFinal ? null : (run.lastReason ?? "Roam couldn't save these parts."),
       },
       rows: rowUpdates(run.decisions, run.type.name),
+    });
+  }
+
+  for (const ask of outcome.asks) {
+    const question = { kind: "wording" as const, typeIds: [ask.type.id], typeNames: [ask.type.name], answer: null, lookalike: true };
+    updates.set(ask.key, {
+      suggestion: { status: "asked", reason: null },
+      rows: new Map(ask.rows.map((r) => [r.lineNo, { group: "held" as const, reason: null, question }])),
     });
   }
 

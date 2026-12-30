@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import type { VehicleCatalogRecord } from "../../../types/vehicleCatalog";
+import { ManualBadge } from "../vehicle-catalog/ManualBadge";
 
 /**
  * Make → Model → Years → Version, all from the catalogue (owner rule, 21 Nov: nobody types or sees a frame
@@ -178,6 +179,7 @@ export function MmCarPicker({ catalog, value, onChange, disabled, layout = "grid
           ))}
         </select>
       </label>
+      {value.versionId ? <div className="col-span-full"><ManualBadge carId={value.versionId} /></div> : null}
     </div>
   );
 }

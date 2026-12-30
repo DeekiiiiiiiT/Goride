@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useAuth } from "../../auth/AuthContext";
+import { VehicleLedgerSection } from "./VehicleLedgerSection";
 import { MaterialIcon } from "../parts-database/import/MaterialIcon";
 import "../parts-database/partsDatabase.css";
 import {
@@ -254,6 +255,8 @@ export function CatalogQualityPage() {
           />
         </div>
       ) : null}
+
+      <VehicleLedgerSection owner={owner} />
 
       <section className="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden mb-space-xl">
         <div className="p-space-lg flex flex-col md:flex-row md:items-center justify-between gap-space-sm bg-surface-container-low/60">

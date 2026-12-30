@@ -8,6 +8,8 @@ import { EditMakerDialog } from "../EditMakerDialog";
 import type { CatalogMakerSummary } from "../vehiclesCatalogApi";
 import type { ModelAgg } from "./vehiclesStitchShared";
 import { Btn, Card, Empty, NoMatch, PIcon, Pill, SearchBox, Sheet, makerGradient } from "../../parts-database/kit/pdbKit";
+import { ManualModelBadge } from "../ManualBadge";
+import { MANUAL_WORDS, useManualIndex } from "../manualLedger";
 import { MakerTile, MenuRow, PhoneBottom, VehiclesFrame } from "./vehKit";
 
 const PAGE_SIZE = 12;
@@ -34,15 +36,19 @@ export function VehiclesMakerScreen({ make, summary, models, logoPath, onBack, o
   const [page, setPage] = useState(0);
   const [phoneShown, setPhoneShown] = useState(PHONE_STEP);
 
+  const manuals = useManualIndex();
+  const [backedOnly, setBackedOnly] = useState(false);
+  const backed = models.filter((m) => (manuals.model(make, m.name)?.[0] ?? 0) > 0);
+
   const sorted = useMemo(() => {
-    let list = [...models];
+    let list = backedOnly ? models.filter((m) => (manuals.model(make, m.name)?.[0] ?? 0) > 0) : [...models];
     if (modelQ.trim()) {
       const q = modelQ.trim().toLowerCase();
       list = list.filter((m) => m.name.toLowerCase().includes(q));
     }
     list.sort((a, b) => (sort === "name" ? a.name.localeCompare(b.name) : b.yearMax - a.yearMax));
     return list;
-  }, [models, modelQ, sort]);
+  }, [models, modelQ, sort, backedOnly, manuals, make]);
 
   const pageCount = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
   const safePage = Math.min(page, pageCount - 1);
@@ -70,6 +76,7 @@ export function VehiclesMakerScreen({ make, summary, models, logoPath, onBack, o
       <span className="text-[13px] text-[var(--pdb-muted)] md:text-[15px]">
         {m.yearMin}–{m.yearMax >= 9999 ? "now" : m.yearMax}
       </span>
+      <span className="pt-1"><ManualModelBadge make={make} model={m.name} /></span>
       <span className="mt-auto flex items-center justify-between gap-2 pt-3">
         <span className="pdb-num inline-flex min-h-[28px] items-center rounded-full bg-[var(--pdb-raised)] px-3 text-[13px]">
           {m.versions.length}
@@ -152,10 +159,18 @@ export function VehiclesMakerScreen({ make, summary, models, logoPath, onBack, o
         </button>
       </div>
 
+      {backed.length > 0 && backed.length < models.length ? (
+        <div>
+          <Pill on={backedOnly} onClick={() => { setBackedOnly(!backedOnly); resetPaging(); }} testId="maker-manual">
+            {MANUAL_WORDS.verified} <span className="pdb-num">{backed.length}</span>
+          </Pill>
+        </div>
+      ) : null}
+
       {models.length === 0 ? (
         <Empty title={`No ${make} models yet.`} action={<Btn kind="primary" icon="add" onClick={onAddCar}>{addLabel}</Btn>} />
       ) : sorted.length === 0 ? (
-        <NoMatch text={`No ${make} model matches “${modelQ.trim()}”`} onClear={() => { setModelQ(""); resetPaging(); }} />
+        <NoMatch text={`No ${make} model matches “${modelQ.trim()}”`} onClear={() => { setModelQ(""); setBackedOnly(false); resetPaging(); }} />
       ) : (
         <>
           <div className="hidden grid-cols-2 gap-6 md:grid lg:grid-cols-3 xl:grid-cols-4" data-testid="maker-grid">

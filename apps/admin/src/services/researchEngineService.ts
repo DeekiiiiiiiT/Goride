@@ -518,7 +518,8 @@ export type SavedPageSuggestion = {
   rowCount: number;
   numberCount: number;
   /** open/dismissed = the owner decides (older uploads); added/skipped/waiting = Roam sorted it (auto-sort plan). */
-  status: "open" | "added" | "dismissed" | "skipped" | "waiting";
+  /** asked = the name only looks like a part Roam has: its question card is under Needs you. */
+  status: "open" | "added" | "dismissed" | "skipped" | "waiting" | "asked";
   typeId: string | null;
   typeName: string | null;
   /** Why the last Add didn't finish, in plain words. */

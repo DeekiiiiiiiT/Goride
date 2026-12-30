@@ -180,7 +180,7 @@ function fakeDb(rows: Array<Record<string, unknown>>, opts: { approveRefusal?: s
         if (table === "maintenance_manual_spec_row" && filters.status === "draft") return Promise.resolve({ data: rows, error: null }).then(ok);
         if (table === "maintenance_manual_spec_row") return Promise.resolve({ data: rows, error: null }).then(ok);
         if (table === "mm_final_log") return Promise.resolve({ data: opts.prevLog ?? [], error: null }).then(ok);
-        if (table === "vehicle_catalog") return Promise.resolve({ data: [{ id: CAR_A, make: "Honda", model: "Fit", drivetrain: "2WD" }], error: null }).then(ok);
+        if (table === "vehicle_catalog" || table === "vehicle_catalog_live") return Promise.resolve({ data: [{ id: CAR_A, make: "Honda", model: "Fit", drivetrain: "2WD" }], error: null }).then(ok);
         return Promise.resolve({ data: [], error: null }).then(ok);
       },
     });

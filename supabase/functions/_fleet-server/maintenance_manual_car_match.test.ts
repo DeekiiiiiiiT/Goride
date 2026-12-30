@@ -173,7 +173,7 @@ function fakeQueue(
   const writes: string[] = [];
   const client = {
     from(table: string) {
-      if (table === "vehicle_catalog") {
+      if (table === "vehicle_catalog" || table === "vehicle_catalog_live") {
         return {
           select: () => ({
             eq: (_column: string, id: string) => ({
@@ -406,7 +406,7 @@ Deno.test("BU-ENG-63: a value link left on a merged car is repointed at the kept
   const updates: Array<{ id: string; next: string[] }> = [];
   const client = {
     from(table: string) {
-      if (table === "vehicle_catalog") {
+      if (table === "vehicle_catalog" || table === "vehicle_catalog_live") {
         return {
           select: () => ({
             eq: (_column: string, _id: string) => Promise.resolve({ data: [{ id: "old" }], error: null }),

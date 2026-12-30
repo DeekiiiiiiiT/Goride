@@ -1,3 +1,5 @@
+import { useWaitingTotal } from "./manualLedger";
+import { manualFields, useManualVerification } from "./vehicles-stitch/manualVerification";
 import "../parts-database/kit/pdb.css";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -293,6 +295,10 @@ export function VehiclesStitchFlow({
     retry: false,
   });
 
+  const carManual = useManualVerification(cap ? "" : token, carId ? [carId] : []).get(carId ?? "");
+  const fromManual = manualFields(carManual, car);
+  const waitingQuery = useWaitingTotal(token, !cap && screen === "home");
+
   const jobs = (
     cap && carId
       ? VEHICLES_CAPTURE_CHECKLIST.jobs
@@ -373,12 +379,7 @@ export function VehiclesStitchFlow({
       toast.success(`${name} retired`);
       go({ screen: "model", carId: null, tab: "overview" });
     } catch (e) {
-      const code = (e as { code?: string }).code;
-      toast.error(
-        code === "CATALOG_HAS_DEPENDENTS"
-          ? "This car still has service jobs, part matches or Fleet cars linked. Nothing was changed."
-          : e instanceof Error ? e.message : "Couldn't retire this car. Nothing was changed.",
-      );
+      toast.error(e instanceof Error ? e.message : "Couldn't retire this car. Nothing was changed.");
       throw e;
     } finally {
       setRetireBusy(false);
@@ -468,6 +469,7 @@ export function VehiclesStitchFlow({
         dashboardError={!cap && dashboardQuery.isError}
         onRetryDashboard={() => void dashboardQuery.refetch()}
         overview={cap ? VEHICLES_CAPTURE_OVERVIEW : overviewQuery.data}
+        waiting={cap ? VEHICLES_CAPTURE_OVERVIEW.waiting : waitingQuery.data}
         overviewError={!cap && overviewQuery.isError}
         onRetryOverview={() => void overviewQuery.refetch()}
         onOpenCar={(r, nextTab) => openCar(r, (nextTab as CarTab) ?? "overview")}
@@ -706,6 +708,7 @@ export function VehiclesStitchFlow({
           update={update}
           saving={editSaving}
           error={editError}
+          fromManual={fromManual}
           onSave={() => void saveEdit()}
         />
       </>

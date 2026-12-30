@@ -1,3 +1,4 @@
+import { ManualBadge } from "../../../vehicle-catalog/ManualBadge";
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { PartsButton } from "../../PartsButton";
@@ -405,6 +406,7 @@ export function CatalogStep2Cars({
                                   {v.chassis_code ?? "—"}
                                 </span>
                                 <span className={`text-[13px] ${D_MUTED}`}>{vehicleDiffLabel(v)}</span>
+                                <ManualBadge carId={v.id} />
                               </div>
                               {note ? (
                                 <p className="mt-1 inline-flex rounded-full bg-[var(--pdb-warn-bg)] px-2 py-0.5 text-[12px] text-[var(--pdb-warn)] ">

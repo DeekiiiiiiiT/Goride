@@ -613,6 +613,8 @@ export type VehicleCatalogEditDialogProps = {
   error?: string | null;
   /** Set when the form was opened from a book row: what came from the book, and which fields (BU-ENG-20). */
   bookFill?: BookFillView | null;
+  /** Editing a car: the facts its manual gives, by form field. They show their page and can't be typed over. */
+  fromManual?: Partial<Record<string, BookFieldMark>>;
   /** A book whose 型式 table prints several variants: the owner picks one; never merged. */
   onChooseBookVariant?: (id: string) => void;
   /** The badge-twin copy is opt-in, off by default. */
@@ -685,6 +687,7 @@ export function VehicleCatalogEditDialog({
   onSave,
   error,
   bookFill,
+  fromManual = {},
   onChooseBookVariant,
   sisterOn,
   onSisterChange,
@@ -1012,8 +1015,8 @@ export function VehicleCatalogEditDialog({
             <SubHead>Fuel and fluids</SubHead>
             <TextField label="Fuel group" tip={FUEL_SYSTEM_FLUIDS_FIELD_HINTS.fuelCategory} value={form.fuel_category} onChange={update("fuel_category")} placeholder="e.g. Gas, Hybrid" mark={bookFill?.marks.fuel_category} />
             <EngineCatalogSelect label="Fuel" hint={FUEL_SYSTEM_FLUIDS_FIELD_HINTS.fuelType} value={form.fuel_type} onChange={(v) => setForm((f) => ({ ...f, fuel_type: v }))} options={VEHICLE_FUEL_TYPE_OPTIONS} placeholder="Pick a fuel" bookMark={bookFill?.marks.fuel_type} />
-            <TextField label="Fuel grade" tip={FUEL_SYSTEM_FLUIDS_FIELD_HINTS.fuelGrade} value={form.fuel_grade} onChange={update("fuel_grade")} placeholder="e.g. 87, 90, ULSD" />
-            <TextField label="Tank" tip={FUEL_SYSTEM_FLUIDS_FIELD_HINTS.fuelTankCapacity} value={form.fuel_tank_capacity} onChange={update("fuel_tank_capacity")} unit={form.fuel_tank_unit.trim() || undefined} numeric />
+            <TextField label="Fuel grade" tip={FUEL_SYSTEM_FLUIDS_FIELD_HINTS.fuelGrade} value={form.fuel_grade} onChange={update("fuel_grade")} mark={fromManual.fuel_grade} locked={Boolean(fromManual.fuel_grade)} placeholder="e.g. 87, 90, ULSD" />
+            <TextField label="Tank" tip={FUEL_SYSTEM_FLUIDS_FIELD_HINTS.fuelTankCapacity} value={form.fuel_tank_capacity} onChange={update("fuel_tank_capacity")} mark={fromManual.fuel_tank_capacity} locked={Boolean(fromManual.fuel_tank_capacity)} unit={form.fuel_tank_unit.trim() || undefined} numeric />
             <TextField label="Tank unit" tip={FUEL_SYSTEM_FLUIDS_FIELD_HINTS.fuelTankUnit} value={form.fuel_tank_unit} onChange={update("fuel_tank_unit")} placeholder="L" />
             <TextField label="Fuel use" tip={FUEL_SYSTEM_FLUIDS_FIELD_HINTS.fuelEconomyKmPerL} value={form.fuel_economy_km_per_l} onChange={update("fuel_economy_km_per_l")} type="number" unit="km/L" />
             <TextField label="Distance on a full tank" tip={FUEL_SYSTEM_FLUIDS_FIELD_HINTS.estimatedKmPerRefuel} value={form.estimated_km_per_refuel} onChange={update("estimated_km_per_refuel")} type="number" unit="km" />
@@ -1022,20 +1025,22 @@ export function VehicleCatalogEditDialog({
               tip={`${FUEL_SYSTEM_FLUIDS_FIELD_HINTS.engineOilCapacityL} A note only, not a checked figure.`}
               value={form.engine_oil_capacity_l}
               onChange={update("engine_oil_capacity_l")}
+              mark={fromManual.engine_oil_capacity_l}
+              locked={Boolean(fromManual.engine_oil_capacity_l)}
               unit="L"
               numeric
             />
-            <TextField label="Coolant amount" tip={FUEL_SYSTEM_FLUIDS_FIELD_HINTS.coolantCapacityL} value={form.coolant_capacity_l} onChange={update("coolant_capacity_l")} unit="L" numeric />
+            <TextField label="Coolant amount" tip={FUEL_SYSTEM_FLUIDS_FIELD_HINTS.coolantCapacityL} value={form.coolant_capacity_l} onChange={update("coolant_capacity_l")} mark={fromManual.coolant_capacity_l} locked={Boolean(fromManual.coolant_capacity_l)} unit="L" numeric />
           </div>
         );
       case "wheels":
         return (
           <div className={GRID_3} data-testid="edit-fields-wheels">
-            <TextField label="Front brakes" tip={WHEELS_BRAKES_FIELD_HINTS.frontBrakeType} value={form.front_brake_type} onChange={update("front_brake_type")} placeholder="e.g. Disc" />
-            <TextField label="Rear brakes" tip={WHEELS_BRAKES_FIELD_HINTS.rearBrakeType} value={form.rear_brake_type} onChange={update("rear_brake_type")} placeholder="e.g. Drum" />
+            <TextField label="Front brakes" tip={WHEELS_BRAKES_FIELD_HINTS.frontBrakeType} value={form.front_brake_type} onChange={update("front_brake_type")} mark={fromManual.front_brake_type} locked={Boolean(fromManual.front_brake_type)} placeholder="e.g. Disc" />
+            <TextField label="Rear brakes" tip={WHEELS_BRAKES_FIELD_HINTS.rearBrakeType} value={form.rear_brake_type} onChange={update("rear_brake_type")} mark={fromManual.rear_brake_type} locked={Boolean(fromManual.rear_brake_type)} placeholder="e.g. Drum" />
             <TextField label="Brake size" tip={WHEELS_BRAKES_FIELD_HINTS.brakeSizeMm} value={form.brake_size_mm} onChange={update("brake_size_mm")} unit="mm" numeric />
-            <TextField label="Tyre size" tip={WHEELS_BRAKES_FIELD_HINTS.tireSize} value={form.tire_size} onChange={update("tire_size")} placeholder="195/65R15" />
-            <TextField label="Bolt pattern" tip={WHEELS_BRAKES_FIELD_HINTS.boltPattern} value={form.bolt_pattern} onChange={update("bolt_pattern")} placeholder="5x114.3" />
+            <TextField label="Tyre size" tip={WHEELS_BRAKES_FIELD_HINTS.tireSize} value={form.tire_size} onChange={update("tire_size")} mark={fromManual.tire_size} locked={Boolean(fromManual.tire_size)} placeholder="195/65R15" />
+            <TextField label="Bolt pattern" tip={WHEELS_BRAKES_FIELD_HINTS.boltPattern} value={form.bolt_pattern} onChange={update("bolt_pattern")} mark={fromManual.bolt_pattern} locked={Boolean(fromManual.bolt_pattern)} placeholder="5x114.3" />
             <TextField label="Wheel offset" tip={WHEELS_BRAKES_FIELD_HINTS.wheelOffsetMm} value={form.wheel_offset_mm} onChange={update("wheel_offset_mm")} placeholder="e.g. 45" unit="mm" numeric />
             <TextField label="ABS" tip={WHEELS_BRAKES_FIELD_HINTS.absChannels} value={form.abs_channels} onChange={update("abs_channels")} placeholder="4-wheel Bosch" />
             <TextField label="Handbrake" tip={WHEELS_BRAKES_FIELD_HINTS.handbrakeType} value={form.handbrake_type} onChange={update("handbrake_type")} placeholder="Rear drum cable" />
@@ -1326,6 +1331,7 @@ function TextField({
   type = "text",
   placeholder,
   mark,
+  locked,
   required,
   unit,
   numeric,
@@ -1339,6 +1345,7 @@ function TextField({
   type?: string;
   placeholder?: string;
   mark?: BookFieldMark | null;
+  locked?: boolean;
   required?: boolean;
   /** Unit shown inside the field on the right (mm, kg, L). */
   unit?: string;
@@ -1358,11 +1365,13 @@ function TextField({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           type={type}
+          readOnly={locked}
+          title={locked ? "From the manual. Correct it in Manuals." : undefined}
           inputMode={numeric ? "decimal" : undefined}
           placeholder={placeholder}
           list={listId}
           autoComplete="off"
-          className={`${FIELD} ${type === "number" ? NO_SPIN : ""} ${unit ? "pr-16" : ""}`}
+          className={`${FIELD} ${type === "number" ? NO_SPIN : ""} ${unit ? "pr-16" : ""} ${locked ? "cursor-not-allowed opacity-80" : ""}`}
         />
         {unit ? (
           <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[13px] font-semibold text-[var(--pdb-muted)]">{unit}</span>

@@ -21,7 +21,7 @@ function fakeDb() {
     from(table: string) {
       const api: Record<string, unknown> = {
         insert(row: Record<string, unknown>) {
-          if (table === "vehicle_catalog") inserted.push(row);
+          if (table === "vehicle_catalog" || table === "vehicle_catalog_live") inserted.push(row);
           return api;
         },
         select() {

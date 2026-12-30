@@ -5,13 +5,15 @@ import { Blob, Btn, Card, Chip, CouldNotLoad, Empty, InfoTip, LoadingTiles, PIco
 import type { Chapter } from "./carChapters";
 
 /** The car in one slim card, so the first sections show on the first view. Gearbox, body and engine code are behind (i). */
-export function CarHero({ title, line, short, facts, onChangeVersion, action, menu }: {
+export function CarHero({ title, line, short, facts, onChangeVersion, badge, action, menu }: {
   title: string;
   line: string;
   /** Phone: two short lines; the name is already in the top bar. */
   short: [string, string];
   facts: Array<[string, string]>;
   onChangeVersion: () => void;
+  /** "Verified by manual" for this car. */
+  badge?: ReactNode;
   action: ReactNode;
   menu: ReactNode;
 }) {
@@ -23,10 +25,12 @@ export function CarHero({ title, line, short, facts, onChangeVersion, action, me
       <div className="hidden min-w-0 md:block md:max-lg:flex-1">
         <h2 className="pdb-head text-[22px] font-extrabold leading-7">{title}</h2>
         <p className="text-[14px] text-[var(--pdb-muted)]">{line}</p>
+        {badge ? <span className="mt-1 block">{badge}</span> : null}
       </div>
       <div className="min-w-0 flex-1 md:hidden">
         <p className="text-[15px] font-semibold leading-5">{short[0]}</p>
         {short[1] ? <p className="text-[13px] text-[var(--pdb-muted)]">{short[1]}</p> : null}
+        {badge ? <span className="mt-1 block">{badge}</span> : null}
       </div>
       {facts.length ? (
         <span className="hidden lg:inline-flex">
