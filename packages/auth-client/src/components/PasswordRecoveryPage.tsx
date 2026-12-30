@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { consumeRecoverySignInHref } from '../recoverySignInStorage';
-import { isPasswordRecoveryUrl, supabaseRecovery } from '../supabaseRecovery';
+import { isPasswordRecoveryUrl, openRecoveryLink, recoveryLinkSession, supabaseRecovery } from '../supabaseRecovery';
 
 type Phase = 'loading' | 'form' | 'done' | 'invalid';
 
@@ -79,6 +79,19 @@ export function PasswordRecoveryPage({
         }
       });
       unsubscribe = () => listener.subscription.unsubscribe();
+
+      // Asked for by someone else (Fleet Admin, Dominion): the sign-in is in the link itself.
+      const link = recoveryLinkSession();
+      if (link) {
+        const opened = await openRecoveryLink(link, { stopped: () => cancelled });
+        if (cancelled) return;
+        window.history.replaceState(null, '', '/reset-password');
+        if (!opened) {
+          setError('This reset link is invalid or has expired. Request a new recovery email.');
+          setPhase('invalid');
+          return;
+        }
+      }
 
       const { data: { session }, error: sessionError } = await supabaseRecovery.auth.getSession();
       if (cancelled) return;

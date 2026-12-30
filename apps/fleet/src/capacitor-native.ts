@@ -2,11 +2,16 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import { pressPhoneBack } from './components/phone/pressPhoneBack';
 import { fleetAuthReturn } from './utils/fleetAuthCallback';
 import { isFleetAuthCallbackUrl } from './utils/fleetAuthSignup';
+import { isFleetResetLink, openFleetResetLink } from './utils/fleetPasswordReset';
 
 /** android/.../PhoneBarsPlugin.java */
 const PhoneBars = registerPlugin<{ setButtons(o: { lightPage: boolean }): Promise<void> }>('PhoneBars');
 
 async function finishNativeAuthFromUrl(url: string, from: 'open' | 'launch'): Promise<void> {
+  if (isFleetResetLink(url)) {
+    openFleetResetLink(url, from);
+    return;
+  }
   if (!isFleetAuthCallbackUrl(url)) return;
   if (!(await fleetAuthReturn.finish(url, from))) return;
   // Signed in or not: the browser goes, so the person sees the app (and what it says).
