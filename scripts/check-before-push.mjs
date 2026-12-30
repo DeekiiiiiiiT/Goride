@@ -46,6 +46,8 @@ const EDGE = /^supabase\/functions\//;
 const checks = [
   // Always on: a real account password in the repo is how four live accounts had to be locked.
   { name: 'No hard-coded password beside production credentials', when: true, cmd: 'node scripts/check-no-hardcoded-passwords.mjs' },
+  { name: 'This change does not quietly lower the bar', when: true, cmd: 'node scripts/check-change.mjs' },
+  { name: 'No new common mistakes (if eslint is missing, run pnpm install)', when: touched(/^(apps|packages)\/.*\.tsx?$|^eslint|^package\.json$/), cmd: 'pnpm lint' },
   { name: 'Migration SQL (names, dates, syntax)', when: touched(MIGRATIONS), cmd: 'node scripts/validate-migration-sql.mjs' },
   { name: 'Migration files are UTF-8', when: touched(MIGRATIONS), cmd: 'node scripts/assert-migrations-utf8.mjs' },
   { name: 'New functions locked from anon', when: touched(MIGRATIONS), cmd: 'node scripts/assert-public-fn-revoke-anon.mjs' },
