@@ -305,7 +305,8 @@ REVOKE ALL ON FUNCTION private.call_edge_job(text, text, integer, jsonb), privat
   private.invoke_finance_recon(), private.invoke_finance_doctor(), private.invoke_evidence_cleanup(),
   private.invoke_fuel_period_job_sweep(), private.invoke_spatial_index_canary()
   FROM PUBLIC, anon, authenticated, service_role;
-REVOKE ALL ON FUNCTION public.job_alerts_scan(), public.job_alerts_mark(bigint, text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.job_alerts_scan() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.job_alerts_mark(bigint, text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.job_alerts_scan(), public.job_alerts_mark(bigint, text) TO service_role;
 
 -- ---------------------------------------------------------------------------
