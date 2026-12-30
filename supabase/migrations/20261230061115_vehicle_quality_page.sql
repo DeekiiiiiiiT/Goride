@@ -363,17 +363,24 @@ BEGIN
 END;
 $function$;
 
-DO $$
-DECLARE f text;
-BEGIN
-  FOREACH f IN ARRAY ARRAY[
-    'part_match_health(uuid)', 'vehicle_quality_overview()', 'vehicle_quality_gap(text, text)', 'vehicle_quality_fits()', 'vehicle_quality_gone()',
-    'admin_check_fits(uuid[], text, uuid)', 'admin_remove_gone_parts(uuid[], uuid)', 'admin_undo_fit_check(uuid[], uuid)', 'admin_retry_catalog_sync(text)'
-  ] LOOP
-    EXECUTE format('REVOKE ALL ON FUNCTION public.%s FROM PUBLIC, anon, authenticated', f);
-    EXECUTE format('GRANT EXECUTE ON FUNCTION public.%s TO service_role', f);
-  END LOOP;
-END $$;
+REVOKE ALL ON FUNCTION public.part_match_health(uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.part_match_health(uuid) TO service_role;
+REVOKE ALL ON FUNCTION public.vehicle_quality_overview() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.vehicle_quality_overview() TO service_role;
+REVOKE ALL ON FUNCTION public.vehicle_quality_gap(text, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.vehicle_quality_gap(text, text) TO service_role;
+REVOKE ALL ON FUNCTION public.vehicle_quality_fits() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.vehicle_quality_fits() TO service_role;
+REVOKE ALL ON FUNCTION public.vehicle_quality_gone() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.vehicle_quality_gone() TO service_role;
+REVOKE ALL ON FUNCTION public.admin_check_fits(uuid[], text, uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_check_fits(uuid[], text, uuid) TO service_role;
+REVOKE ALL ON FUNCTION public.admin_remove_gone_parts(uuid[], uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_remove_gone_parts(uuid[], uuid) TO service_role;
+REVOKE ALL ON FUNCTION public.admin_undo_fit_check(uuid[], uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_undo_fit_check(uuid[], uuid) TO service_role;
+REVOKE ALL ON FUNCTION public.admin_retry_catalog_sync(text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_retry_catalog_sync(text) TO service_role;
 
 -- ------------------------------------------------------------------ 8. the old position list
 -- Lines of test uploads that were never saved as parts. Nothing adds to this list any more and its screen is gone.
