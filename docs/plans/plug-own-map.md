@@ -3,7 +3,7 @@
 **Size:** Medium. Worktree `.claude/worktrees/plug-own-map-ce2ff3`, branch `claude/plug-own-map-ce2ff3`. Closes finding 17 of `roam-plug-revamp.md`.
 
 ## Where we stopped
-**30 Dec 2026: monthly updates (branch `map-monthly-refresh`).** The timer is written. GitHub has made and checked the files by hand without sending them. **Left:** the owner makes the storage key, then one run by hand with "Put it live" on, then this branch goes to main.
+**30 Dec 2026: monthly updates are on.** The storage key is in GitHub, and one run by hand put the 30 Dec files live and read them back. The first run by itself is on 3 Jan 2027. **Left:** check that run, the iPhone version, and moving Driver and Fleet, then Dominion and Partners, to this map.
 
 **30 Dec 2026: the credit fades, live (PR #289).** Phones get it in Plug 8.
 
