@@ -173,6 +173,7 @@ additional_redirect_urls = [
   "https://partners.roamplug.app/**",
   "https://roam-plug.vercel.app/**",
   "co.roamenterprise.fleet://login",
+  "co.roamenterprise.fleet://login/reset-password",
   "co.roamenterprise.driver://login",
   "co.roamenterprise.rush://login",
   "co.roamenterprise.courier://login",

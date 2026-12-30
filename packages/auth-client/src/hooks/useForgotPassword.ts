@@ -6,6 +6,8 @@ import { rememberRecoverySignInHref } from '../recoverySignInStorage';
 export type UseForgotPasswordOptions = {
   /** Stored for PasswordRecoveryPage after the user follows the email link. */
   signInHref?: string;
+  /** Phone apps: the app link the email opens. Leave out on the website. */
+  appLink?: string;
 };
 
 export function useForgotPassword(
@@ -25,14 +27,14 @@ export function useForgotPassword(
       setForgotLoading(true);
       setNotice(null);
       try {
-        const { error } = await requestPasswordReset(trimmed, surface);
+        const { error } = await requestPasswordReset(trimmed, surface, options?.appLink);
         if (error) throw error;
         if (options?.signInHref) {
           rememberRecoverySignInHref(options.signInHref);
         }
         const host =
           typeof window !== 'undefined' ? window.location.hostname : 'this site';
-        setNotice(`Password reset email sent. The link opens on ${host}.`);
+        setNotice(`Password reset email sent. ${options?.appLink ? 'Open the link on this phone.' : `The link opens on ${host}.`}`);
         setForgotMode(false);
         return null;
       } catch (err: unknown) {
@@ -41,7 +43,7 @@ export function useForgotPassword(
         setForgotLoading(false);
       }
     },
-    [surface, options?.signInHref],
+    [surface, options?.signInHref, options?.appLink],
   );
 
   return {
