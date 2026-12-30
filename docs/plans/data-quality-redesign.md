@@ -3,7 +3,7 @@
 Job size: **Full**. Copy: `C:/Roam/goride-data-quality-redesign`, branch `data-quality-redesign`.
 
 ## Where we stopped
-- 30 Dec 2026: page, server and live data studied (read-only); plan written. Next: drawings.
+30 Dec 2026: built and tested on test copy slot C, waiting for the owner to try it. Not live. Before it goes live: run `20261230061115_vehicle_quality_page.sql` on production with its logbook line, then merge.
 
 ## 1. Goal
 **The owner opens one page, sees what is wrong with the car data, and fixes it right there.**
@@ -87,6 +87,8 @@ Cards in one column, search behind an icon, sheets for confirm and join, ⋯ for
 Look: all Dominion staff who can see the catalogue. Confirm, remove, join, undo, try again, match again: owner only, on the screen and on the server.
 
 ## 7. Removed, merged and why
+Built differently from the plan: the pencil next to each car opens that part in Find parts, where "Remove from this car" already lives, so there is no second remove button here. The note can only be edited when every ticked car carries the same note.
+
 See Q4–Q8 and Q13. Also: breadcrumb "Dominion / Platform", Configure in Global settings (kept only when matching is off), the Completeness drawer (its numbers are on the Vehicles home or here), the "hidden by listings" count (not a fault), old styles `catalog-quality-*` in `partsDatabase.css`, `catalogQualityUi.ts`, the health card, unused API calls. The table and functions of the old position list stay in the database: its automatic close on editing a fit still uses them.
 
 ## 8. Data and server
