@@ -2,8 +2,10 @@
  * The new-ride sound plays on roamdriver.co: it comes from inside the app, with the live site's own list
  * of allowed addresses (apps/driver/vercel.json) on the page. The test driver isn't on the rides pilot and
  * the test copy has no ride feed, so the pilot switch and the ride requests are made up here.
- *   $env:TESTCOPY_SLOT = "b"; node node_modules/@playwright/test/cli.js test -c playwright.driver-offline.config.ts new-ride-sound --no-deps
- * (--no-deps once the test driver's sign-in is saved; the first run needs Roam Fleet up on the slot too)
+ *   $env:TESTCOPY_SLOT = "b"; node node_modules/@playwright/test/cli.js test -c playwright.driver-offline.config.ts new-ride-sound
+ * With only Roam Driver up on the slot, sign in first, then add --no-deps --output=test-results/new-ride-sound
+ * (the usual output folder is emptied at the start, and the saved sign-in is in it):
+ *   node node_modules/@playwright/test/cli.js test -c playwright.drivermap.config.ts --project=setup
  */
 import { readFileSync } from 'node:fs';
 import type { Page, Route } from '@playwright/test';
