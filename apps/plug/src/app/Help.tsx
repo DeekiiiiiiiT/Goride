@@ -58,6 +58,8 @@ export function HelpScreen() {
   const { at, ask, lists, pack, code } = useHelp(); const { car } = useParts(); const { mine, abroad } = useNumbers(); const navigate = useNavigate(); const sheet = useSheet<'where'>();
   const near = (car ? ['hospital', 'police'] : ['hospital', 'police', 'pharmacy'] as HelpKind[]) as HelpKind[];
   const rows = near.map((kind) => [kind, best(lists?.[kind])] as const).filter((r): r is [HelpKind, Seen] => Boolean(r[1]));
+  // For everyone: a walker can be in a car that broke down. Drivers see it first.
+  const wrong = <><h2 className="rp-group">What's wrong?</h2><div className="rp-grid2">{(['tow', 'tyre', 'mechanic', 'fuel'] as HelpKind[]).map((kind) => { const one = best(lists?.[kind]); return <button key={kind} type="button" className="rp-pick flat" style={{ minHeight: 124 }} onClick={() => navigate(`/sos/${kind}`)}><Tile look={LOOK[kind]} /><span><span className="rp-name">{LOOK[kind].label}</span><span className="rp-sub">{one ? farLabel(one.metres, pack?.distanceUnit) : '\u00a0'}</span></span></button>; })}</div></>;
   return (
     <>
       <TabPage tab="help" name="help" title="Help" ready={Boolean(!at || lists || ask.failed)}>
@@ -66,11 +68,12 @@ export function HelpScreen() {
         <div style={{ margin: '12px 0 0' }}><button type="button" className="rp-btn second wide" onClick={() => sheet.show('where')}><Tile look={{ icon: 'round-pushpin', tint: 'red' }} size="s28" />Share where I am</button></div>
         {!at ? <NoPoint /> : (
           <>
-            {car ? <><h2 className="rp-group">What's wrong?</h2><div className="rp-grid2">{(['tow', 'tyre', 'mechanic', 'fuel'] as HelpKind[]).map((kind) => { const one = best(lists?.[kind]); return <button key={kind} type="button" className="rp-pick flat" style={{ minHeight: 124 }} onClick={() => navigate(`/sos/${kind}`)}><Tile look={LOOK[kind]} /><span><span className="rp-name">{LOOK[kind].label}</span><span className="rp-sub">{one ? farLabel(one.metres, pack?.distanceUnit) : '\u00a0'}</span></span></button>; })}</div></> : null}
+            {car ? wrong : null}
             {ask.failed ? <div style={{ marginTop: 12 }}><Failed title={ask.status === 429 ? 'Wait a minute, then try again' : "Couldn't load help near you"} again={ask.again} /></div>
               : !lists ? <><h2 className="rp-group">Nearest to you</h2><Waiting rows={near.length} tall={76} label="Loading help near you" /></>
                 : rows.length ? <><h2 className="rp-group">Nearest to you</h2><div className="rp-stack">{rows.map(([kind, spot]) => <HelpRow key={kind} spot={spot} look={LOOK[kind]} pack={pack} />)}</div></>
                   : car ? null : <div style={{ marginTop: 12 }}><OnTheMap at={at} what="hospital" /></div>}
+            {car ? null : wrong}
           </>
         )}
       </TabPage>

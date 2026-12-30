@@ -56,6 +56,13 @@ export function AfterSignIn() {
   // Said a moment after the page is up, once the country is known or can't be.
   const started = home?.started;
   useEffect(() => { if (!started) return undefined; const t = window.setTimeout(() => { void sayUsed(); }, code ? 1500 : 8000); return () => window.clearTimeout(t); }, [started, code]);
+  // An app left open in the background is opened again by coming back to it.
+  useEffect(() => {
+    if (!started) return undefined;
+    const back = () => { if (document.visibilityState === 'visible') void sayUsed(); };
+    window.addEventListener('plug-app-back', back); document.addEventListener('visibilitychange', back);
+    return () => { window.removeEventListener('plug-app-back', back); document.removeEventListener('visibilitychange', back); };
+  }, [started]);
   return null;
 }
 

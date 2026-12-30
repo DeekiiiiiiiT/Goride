@@ -62,9 +62,9 @@ export const useKinds = () => useSyncExternalStore((tell) => { heard.add(tell); 
 let brands: NonNullable<Lists['brands']> = [], asks: Record<string, string> = {}, own: Record<string, string> = { atm: 'atm', pharmacy: 'pharmacy', restaurant: 'restaurant', taxi_stand: 'taxi_stand' };
 export function learnKinds(lists: Lists | null | undefined) {
   const types = (lists?.placeTypes || []).filter((t) => t.active !== false); if (!types.length) return;
-  // A kind goes when all its types are switched off, the ones we came with too, and is back with them.
+  // A kind goes when all its types are switched off, the ones we came with too, and is back with them. Air is mostly at gas stations, so it stays with those.
   const live = new Set(types.map((t) => t.slug));
-  KINDS.splice(0, KINDS.length, ...builtIn.filter((x) => x.types.some((t) => live.has(t))));
+  KINDS.splice(0, KINDS.length, ...builtIn.filter((x) => x.types.some((t) => live.has(t)) || (x.id === 'air' && live.has('gas_station'))));
   for (const t of types) {
     if (known.has(t.slug)) continue;
     const group = lists!.categories?.find((c) => c.code === t.category_code)?.group_code;

@@ -49,7 +49,8 @@ export function AddVehicleScreen() {
   // On the way to log fuel: this comes first, then the fuel with the odometer already in. Remembered, also when the app is closed half way.
   const forFuel = params.get('then') === 'fuel'; useEffect(() => { if (forFuel) fuelNext(); }, [forFuel]);
   const onward = (odometer?: string) => {
-    showCar(); const fuel = isFuelNext(); fuelDone();
+    // The last answer said there was none.
+    keep(`${COPY}vehicle`, null); showCar(); const fuel = isFuelNext(); fuelDone();
     if (fuel && odometer) keep(`${COPY}fuel`, { ...read<Record<string, unknown>>(`${COPY}fuel`), key: crypto.randomUUID(), odometer });
     navigate(!fuel ? '/home' : odometer ? '/fuel?step=3' : '/fuel', { replace: true });
   };

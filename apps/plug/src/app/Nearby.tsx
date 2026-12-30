@@ -51,7 +51,7 @@ export function NearbyScreen() {
   useEffect(() => { if (fixState === 'idle') void locate(); }, [fixState]);
   // Location off and no country known, or the phone is somewhere that isn't live.
   const lost = (away && !town) || (!code && fixState === 'off' && (countries || countriesFailed));
-  useEffect(() => { if (lost) navigate('/country', { replace: true, state: { to: `/nearby${params.size ? `?${params}` : ''}` } }); }, [lost, navigate]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (lost) navigate('/country', { replace: true, state: { to: `/nearby${String(params) ? `?${params}` : ''}` } }); }, [lost, navigate]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const rows = ask.rows || []; const one = picked ? rows.find((r) => r.id === picked) : null; const list = one ? [one] : rows;
   const change = (next: Find) => setParams(writeFind(params, next), { replace: true });

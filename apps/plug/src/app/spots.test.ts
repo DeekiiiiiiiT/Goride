@@ -14,7 +14,7 @@ describe('what to look for lives in the address', () => {
 });
 describe('the question to the server', () => {
   it('never carries the exact place', () => { const path = nearbyPath('JM', { lat: 18.012377, lng: -76.797713 }, find('show=atm&far=500')); expect(path).toBe('/nearby?country=JM&lat=18.01&lng=-76.80&types=atm&metres=1400&has=atm'); });
-  it('asks for the everyday things when nothing is picked', () => { const path = nearbyPath('JM', { lat: 18, lng: -77 }, find('')); expect(path).toContain('gas_station'); expect(path).toContain('taxi_stand'); });
+  it('asks for the everyday things when nothing is picked', () => { const path = nearbyPath('JM', { lat: 18, lng: -77 }, find('')); expect(path).toContain('gas_station'); expect(path).toContain('taxi_stand'); expect(nearbyPath('JM', { lat: 18, lng: -77 }, find('show=nothing'))).toBe(path); });
 });
 describe('the list', () => {
   it('is nearest first, within reach, and open when asked', () => {
@@ -35,6 +35,7 @@ describe('kinds from Dominion', () => {
     const n = KINDS.length; learnKinds(null); learnKinds({}); expect(KINDS.length).toBe(n);
     const all = [first, ...rest, 'gas_station', 'toll_plaza'].map((slug, sort) => ({ slug, label: 'x', icon: null, category_code: '1', sort }));
     learnKinds({ placeTypes: all.map((t) => (t.slug === 'atm' ? { ...t, active: false } : t)) }); expect(KINDS.some((k) => k.id === 'atm')).toBe(false); expect(KINDS.some((k) => k.id === 'fuel')).toBe(true);
+    learnKinds({ placeTypes: all.filter((t) => t.slug !== 'tyre_shop') }); expect(KINDS.some((k) => k.id === 'air')).toBe(true);
     learnKinds({ placeTypes: all }); expect(KINDS.some((k) => k.id === 'atm')).toBe(true);
     learnKinds({ placeTypes: Object.keys(TYPE_LOOK).filter((t) => t !== 'ice_rink').map((slug, sort) => ({ slug, label: 'x', icon: null, category_code: '1', sort })) }); delete TYPE_LOOK.ice_rink; ADD_TYPES.splice(0, ADD_TYPES.length, first, ...rest);
   });

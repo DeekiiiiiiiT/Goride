@@ -17,6 +17,8 @@ export function toSay(said: Said, today: string): string[] {
   return out;
 }
 const kept = (): Said => { const k = read<Said>(KEY); return k && typeof k.first === 'string' && Array.isArray(k.told) ? k : { first: wasHere ? 'before' : dayAt(Date.now()), told: [] }; };
+// Noted the moment the app opens: someone who leaves at once was still a first open.
+if (!read<Said>(KEY)) keep(KEY, kept());
 let going = false;
 /** Never waited for. One that didn't get through is said the next time the app opens. */
 export async function sayUsed(): Promise<void> {

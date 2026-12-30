@@ -66,8 +66,7 @@ export function changeHome(next: Partial<Pick<Home, 'ids' | 'trip' | 'car'>>) {
   if (!home) return;
   put({ ...asShown(home), ...next, changed: true, at: nextAt(), who: home.who, unsent: true }); void sendHome();
 }
-/** A vehicle was added: its card comes on by itself. */
-/** Adding a vehicle says how they travel, for someone who was never asked. */
+/** A vehicle was added: its card comes on by itself. It also says how they travel, for someone who was never asked. */
 export const showCar = () => { if (!home) startHome('drive'); else if (!asShown(home).car) changeHome({ car: true }); };
 
 let me = '', sending: Promise<void> | null = null;
@@ -75,6 +74,8 @@ const theirs = (h: Home): Kept => ({ started: h.started, ids: h.ids, trip: h.tri
 /** One at a time, and again when something changed while it went. */
 async function sendHome(): Promise<void> {
   if (!me || !home || sending) return sending ?? undefined;
+  // Not this account's yet: what the account already has comes first, so a slow sign-in never wipes it.
+  if (home.who !== me) return meetHome(me).catch(() => undefined);
   sending = (async () => {
     while (me && home?.unsent) {
       const sent: Kept = home, who = me; const { who: _who, unsent: _unsent, ...body } = asShown(sent) as Kept;

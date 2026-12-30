@@ -44,6 +44,7 @@ describe('signing in', () => {
     box.set('plug-mine-home', JSON.stringify({ ...kept(), ids: ['hotel'], changed: true, at: Date.now() + 50, unsent: true })); const again = await load(); await again.meetHome('me'); expect(account).toMatchObject({ ids: ['hotel'] });
   });
   it("never gives one person's to another", async () => { const h = await load(); h.startHome('foot'); h.changeHome({ ids: ['hotel'] }); await h.meetHome('one'); account = null; await h.meetHome('two'); expect(account).toMatchObject({ ids: ['taxi', 'bus', 'atm'], changed: false }); });
+  it("a slow sign-in never wipes the account's Home", async () => { account = { started: 'foot', ids: ['hotel'], trip: true, car: false, changed: true, at: 5 }; const h = await load(); await h.meetHome('me'); box.delete('plug-mine-home'); const again = await load(); const met = again.meetHome('me'); again.startHome('drive'); await met; await settle(); expect(account).toMatchObject({ ids: ['hotel'] }); expect(again.getHome()).toMatchObject({ ids: ['hotel'] }); });
   it('an older server with no Homes changes nothing', async () => { const h = await load(); h.startHome('foot'); account = null; await h.meetHome('me'); expect(h.getHome()).toMatchObject({ started: 'foot' }); });
 });
 describe('what the phone counts', () => {

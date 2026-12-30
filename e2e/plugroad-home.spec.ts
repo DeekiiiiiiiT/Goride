@@ -140,3 +140,18 @@ test("look: dark", async ({ page }) => {
   await page.addInitScript(() => { if (location.origin !== "null") localStorage.setItem("plug-theme", "dark"); }); await page.goto("/"); await btn(page, "Driver").click(); await expect(dlg(page)).toBeVisible(); await look(page, "home-dark-add"); await dBtn(page, "Later").click(); await look(page, "home-dark-drive"); await btn(page, "Add").click(); await look(page, "home-dark-yours"); await dBtn(page, "Start again").click(); await dBtn(page, "Pedestrian").click(); await dBtn(page, "Done").click(); await look(page, "home-dark-foot");
   const p = await withCar({ fills: [[-20, 47_500, 35], [-3, 48_005, 34]] }); await signedIn(page, p, "/home", DRIVE); await expect(btn(page, /Toyota Roomy/)).toBeVisible(); await look(page, "home-dark-car");
 });
+
+test("28 a vehicle just added is never asked for again, even when the next load fails", async ({ page }) => {
+  const p = await joined(); await signedIn(page, p, "/home", DRIVE); await expect(btn(page, "Add your vehicle")).toBeVisible(); await page.route("**/explorer/my-vehicle", (r) => r.fulfill({ status: 500, json: { error: "x" } })); await btn(page, "Log fuel").click(); await expect(page.getByText("Couldn't load your vehicle")).toBeVisible(); await expect(page).toHaveURL(/#\/fuel/);
+});
+
+test("29 a pedestrian can still find a tow truck in Help", async ({ page }) => {
+  await stand(page); await page.goto("/"); await btn(page, "Pedestrian").click(); await atHome(page); await tabs(page).filter({ hasText: "Help" }).click(); await page.getByRole("button", { name: /Tow truck/ }).click(); await expect(page).toHaveURL(/#\/sos\/tow/);
+});
+
+test("30 coming back to an app left open counts the new day, once", async ({ page }) => {
+  await stand(page); await page.goto("/"); await btn(page, "Pedestrian").click(); const opens = () => asks.filter((a) => a.includes("/used") && a.includes('"open"')).length; await expect.poll(opens, { timeout: 15_000 }).toBe(1);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("plug-used") ?? "")).toContain("open ");
+  await page.evaluate(() => { const k = JSON.parse(localStorage.getItem("plug-used")!); k.told = ["first_open", "open 2020-01-01"]; localStorage.setItem("plug-used", JSON.stringify(k)); window.dispatchEvent(new Event("plug-app-back")); });
+  await expect.poll(opens).toBe(2); await page.evaluate(() => { window.dispatchEvent(new Event("plug-app-back")); }); await page.waitForTimeout(600); expect(opens()).toBe(2);
+});

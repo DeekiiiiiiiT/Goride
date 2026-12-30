@@ -37,7 +37,7 @@ export function LogFuelScreen() {
   const [d, setD] = useState<Draft>(() => ({ ...empty(), ...read<Draft>(KEY) })); const [photo, setPhoto] = useState<string | null>(null); const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [ask, setAsk] = useState(''); const sheet = useSheet<'station'>(); const once = useRef(false);
   const change = (next: Partial<Draft>) => { setD((was) => { const now = { ...was, ...next }; keep(KEY, now); return now; }); setError(''); setAsk(''); };
   // No vehicle on the account: it's added from its papers first, whatever this phone remembers.
-  const bare = Boolean(got.data && !got.data.vehicle); useEffect(() => { if (bare) setHasCar(false); }, [bare]);
+  const bare = Boolean(got.data && !got.saved && !got.data.vehicle); useEffect(() => { if (bare) setHasCar(false); }, [bare]);
   useEffect(() => { if (!once.current) { once.current = true; void locate(); } }, []);
   useEffect(() => () => { if (photo) URL.revokeObjectURL(photo); }, [photo]);
   const near = useNearby(code, fix, FIND, pack, 'plug-fuel-near'); const rows = near.rows; const closest = rows?.[0] && rows[0].metres <= HERE + Math.min(150, fix?.accuracy || 0) ? rows[0] : null;
@@ -91,7 +91,7 @@ export function LogFuelScreen() {
   };
   const bad = <>{error ? <p role="alert" className="rp-error"><Icon name="error" />{error}</p> : null}{ask ? <p role="alert" className="rp-error warn"><Icon name="error" />{ask}. If that's right, tap again</p> : null}</>;
 
-  if (!mine) return got.data ? <Navigate to="/garage/add?then=fuel" replace /> : <Screen name="log-fuel" title="Log fuel" back="/home" ready={got.out || got.failed}>{got.out ? <NeedsAccount at="/fuel" title="Sign in to log fuel" icon="local_gas_station" /> : got.failed ? <Failed title="Couldn't load your vehicle" again={got.again} /> : <Waiting label="Loading your vehicle" />}</Screen>;
+  if (!mine) return bare ? <Navigate to="/garage/add?then=fuel" replace /> : <Screen name="log-fuel" title="Log fuel" back="/home" ready={got.out || got.failed || Boolean(got.saved)}>{got.out ? <NeedsAccount at="/fuel" title="Sign in to log fuel" icon="local_gas_station" /> : got.failed || got.saved ? <Failed title="Couldn't load your vehicle" again={got.again} /> : <Waiting label="Loading your vehicle" />}</Screen>;
   if (step === 1) return (
     <div className="rp-screen rp-cam" data-plug-screen="log-fuel-1" data-filled="1">
       <header className="rp-top"><Round icon="close" label="Close" onClick={close} /><h1>Log fuel</h1></header><Line at={1} stops={STOPS} dark />
