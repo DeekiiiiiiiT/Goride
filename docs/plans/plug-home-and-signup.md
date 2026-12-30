@@ -3,7 +3,7 @@
 **Size:** Full (sign-in, personal data and paid photo reading). Worktree `C:/Roam/goride-plug-home`, branch `plug-home`.
 
 ## Where we stopped
-**29 Dec 2026:** plan written and checked against the code by a second reader (20 gaps, all fixed below). Nothing built. Drawing prompts written (§4, "To draw"). The owner drew all 11 app screens the same day; they are checked in §16. Still to draw: the Add your vehicle sheet, Your Home (again), and the 6 admin screens. Then stage 1.
+**29 Dec 2026:** plan written and checked against the code by a second reader (20 gaps, all fixed below). Nothing built. Drawing prompts written (§4, "To draw"). The owner drew all 11 app screens the same day; they are checked in §16. The Add your vehicle sheet is drawn too. Still to draw: Your Home (Screen 4 again) and the 6 admin screens. Then stage 1.
 **Decided by the owner, 29 Dec 2026:** papers first, always. A driver adds the vehicle by scanning both papers, it is matched to our catalogue, and only then can they log fuel (§5 rule 20). 
 **Decided by the owner, 29 Dec 2026:** there is **no On foot / Driving switch anywhere**. Driver or Pedestrian is asked once, at the start, and only fills in the starting Home. After that it means nothing, and each person changes their own Home. Choosing Driver brings up Add your vehicle.
 
@@ -138,7 +138,7 @@ One Home for everyone, with no switch. Nothing about places loads, and location 
 - **Settings → Sign-up** (new tab): **Ask after** (answers) and **Require after** (answers, 0 = never). Save, owner only. Shows "Require is not used on iPhone".
 - Loading, couldn't load, nothing yet and read-only for staff.
 
-**To draw (prompts written 29 Dec 2026, in `docs/stitch/`):** `plug-home-phone-prompt.txt` 12 screens (11 drawn; draw Screen 12 and Screen 4 again); `plug-home-admin-web-prompt.txt` 3; `plug-home-admin-phone-prompt.txt` 3. Welcome, Alert settings and Dominion's two boxes keep their look, so they aren't drawn. Loading, empty, error and no-signal drawings already exist.
+**To draw (prompts written 29 Dec 2026, in `docs/stitch/`):** `plug-home-phone-prompt.txt` 12 screens (all drawn; draw Screen 4 again); `plug-home-admin-web-prompt.txt` 3; `plug-home-admin-phone-prompt.txt` 3. Welcome, Alert settings and Dominion's two boxes keep their look, so they aren't drawn. Loading, empty, error and no-signal drawings already exist.
 
 ## 5. Rules
 **Home and buttons**
@@ -307,5 +307,6 @@ Export: the owner's Downloads, `stitch_roam_plug_home_fuel`. 11 of 11 app screen
 | fuel_saved | all of it | the last stop shows a tyre |
 | keep_it | the sheet | the page behind it is our real Home (no "Metro", "Central Station" or "Live") |
 | free_account | all of it | none |
+| Screen 12, Add your vehicle (Stitch project 8191735073842771251, screen 5709c674c96245c2b32d0035c6c8e23f) | all of it | the close button is 48px and sits clear of the drawing (it is 36px and overlaps it); the drawing is shorter on small phones so both buttons fit without scrolling |
 
 **On every screen:** title on the left in the top bar; one icon for each tab, the same everywhere (house, two stops, life ring, car, ID card); no pale box behind the open tab; places use our own colour pictures, not line icons; Restroom is the toilet picture, never figures of people; Google's real button.
