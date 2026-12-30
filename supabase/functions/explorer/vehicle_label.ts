@@ -95,7 +95,7 @@ export function registerVehicleLabel(app: Hono, deps: VehicleDeps, help: {
     const { id, refused } = slot as { id?: string; refused?: string };
     if (refused || !id) return c.json({ error: LIMIT[refused || "app"], code: "limit" }, 429);
     const giveBack = async () => { const { error: backError } = await db.from("paper_read").delete().eq("id", id); if (backError) console.error("[vehicle label] try not given back", backError.message); };
-    const got = await readPhotoJson(deps.reader(sb, sent), { prompt: LABEL_PROMPT, fileBytes: bytes, userId: user.id, orgId: "roam-plug" });
+    const got = await readPhotoJson(deps.reader(sb, sent), { prompt: LABEL_PROMPT, fileBytes: bytes, userId: user.id, orgId: "roam-plug", quick: true });
     if (!got.ok) {
       if (got.code === "FILE_TYPE_NOT_ALLOWED") { await giveBack(); return c.json({ error: "Use a photo", code: "wrong_file" }, 415); }
       if (SHARE_USED[got.code]) { await giveBack(); return c.json({ error: SHARE_USED[got.code], code: "limit" }, 429); }
