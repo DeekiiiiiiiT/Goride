@@ -49,6 +49,7 @@ The exact commands and places for this repository. The factory playbook says **w
   - Driver offline: `pnpm test:e2e:driver-offline` (config `playwright.driver-offline.config.ts`; `DRIVER_OFFLINE_DRIVER_URL=http://127.0.0.1:<port>` picks the preview).
   - Run with `node C:\Roam\Goride\node_modules\@playwright\test\cli.js test -c <config> <spec> --reporter=line`.
   - Delete `test-results/` afterwards.
+- **Lint and change check:** `pnpm lint` and `pnpm check:change` (rules in `CLAUDE.md`).
 - **Pre-push:** `git push` runs `scripts/check-before-push.mjs` automatically (`pnpm check`; `--all` runs everything). If the recon tests fail on CRLF, convert `supabase/functions` files to LF in the worktree first.
 - **Deno tests** re-point `node_modules` and break local Vite: restore the shims afterwards.
 

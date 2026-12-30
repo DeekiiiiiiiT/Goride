@@ -93,7 +93,9 @@
     "check:admin-fleet-imports": "node scripts/check-no-admin-fleet-imports.mjs",
     "check:toll-core-parity": "node scripts/check-toll-core-parity.mjs",
     "check:rush-settings-parity": "node scripts/check-rush-settings-parity.mjs",
-    "lint": "pnpm -r lint",
+    "lint": "node node_modules/eslint/bin/eslint.js apps packages --cache --cache-strategy content --cache-location node_modules/.cache/eslint/",
+    "lint:tidy": "node node_modules/eslint/bin/eslint.js apps packages --prune-suppressions",
+    "check:change": "node scripts/check-change.mjs",
     "check:ledger-view-invoker": "node scripts/assert-ledger-view-invoker.mjs && node scripts/assert-fleet-view-invoker.mjs && node scripts/assert-public-fn-revoke-anon.mjs",
     "check:migrations-utf8": "node scripts/assert-migrations-utf8.mjs",
     "check:ledger-sort-whitelist": "node scripts/assert-ledger-sort-whitelist.mjs",
@@ -247,14 +249,19 @@
     "check:plug:holds": "node scripts/plug-holds-api-checks.mjs"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.62.1",
     "@types/google.maps": "^3.58.1",
     "@types/react": "^18.3.0",
     "@types/react-dom": "^18.3.0",
     "esbuild": "0.25.12",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.1",
     "sharp": "^0.35.3",
     "supabase": "3.0.0",
-    "typescript": "^5.4.0"
+    "typescript": "^5.4.0",
+    "typescript-eslint": "^8.79.0"
   },
   "workspaces": [
     "apps/*",
