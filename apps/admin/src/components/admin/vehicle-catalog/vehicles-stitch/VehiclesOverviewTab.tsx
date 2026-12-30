@@ -12,7 +12,8 @@ import { Btn, Card, CouldNotLoad, InfoTip, PIcon, RowBtn } from "../../parts-dat
 import { FactTile, MakerTile, ReadyRing } from "./vehKit";
 import { PowertrainCard } from "./PowertrainCard";
 import { MakerSpecsCards } from "./MakerSpecsCards";
-import { useManualVerification, verificationLine, VerifiedPill } from "./manualVerification";
+import { ManualBadge } from "../ManualBadge";
+import { useManualVerification, verificationLine } from "./manualVerification";
 import { buildKeyPartRows, KEY_PARTS_TOTAL, keyPartsVerifiedCount } from "./keyPartsRows";
 import { buildSpecTableRows } from "./VehiclesCarSpecsTab";
 import { otherBadgeSisters, SisterOpenBtn, sisterOpenTarget } from "./VehiclesSisterTab";
@@ -141,7 +142,7 @@ export function VehiclesOverviewTab({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="pdb-head text-[22px] font-bold">Facts</h2>
         <div className="flex items-center gap-2">
-          <VerifiedPill v={verification} />
+          <ManualBadge carId={car.id} />
           {verification ? (
             <span data-testid="car-verification-line">
               <InfoTip label="Where these facts come from" text={verificationLine(verification)} />

@@ -2840,6 +2840,22 @@ Deno.test("AT test 1: the strut mount under 'SUPPORT SUB-ASSY' is a wording ques
   assertEquals([lesson.make, lesson.model, lesson.maintenance_component_id, lesson.parts_saved], ["Testmake", null, STRUT, 1]);
 });
 
+Deno.test("a part misread as another type that already has its own number goes to the sorter, not to Not saved", async () => {
+  const db = teachDb();
+  db.seedListing({ number: "88888-Z1001", componentId: STRUT, position: "front", side: null });
+  const { row } = await uploadSupport(db);
+  assertEquals([row.group, row.reason, row.partType, row.question ?? null], ["not_roam_type", null, "Support sub-assy, front suspension", null]);
+  assert(row.suggestion, "the sorter gets the name");
+  assertEquals(savedListings(db, ["77777-S1001"]).length, 0);
+});
+
+Deno.test("a row that does name the part type is still Not saved when Roam has a different number", async () => {
+  const db = teachDb();
+  db.seedListing({ number: "88888-Z1001", componentId: STRUT, position: "front", side: null, year_from: null, year_to: null });
+  const { row } = await uploadSupport(db, { group: "48609 - MOUNT, STRUT, FRONT RH", specs: [{ ...SUPPORT_ROW, group: "MOUNT, STRUT, FRONT" }] });
+  assertEquals([row.group, row.reason], ["not_saved", "Roam already has a different number here (88888-Z1001)"]);
+});
+
 Deno.test("AT test 2: the lesson saves a new number under the same heading by itself, and says so", async () => {
   const db = teachDb();
   const first = await uploadSupport(db);
@@ -3038,4 +3054,20 @@ Deno.test("1 Dec: a 336-line page is read in three pieces at once; each row kept
   calls.length = 0;
   await readSavedPageInPieces(fake, { ...base, lines: lines.slice(0, 77) });
   assertEquals(calls, [{ first: 1, listFrom: 1, count: 77 }]);
+});
+
+Deno.test("29 Dec: a number the car already has is Already on file, not a failed save", async () => {
+  // Its old listing came from a site Roam does not trust, so it is not in the Confirmed list the page is checked against.
+  class OnFileDb extends FakeDb {
+    override rpc(name: string, args: Record<string, unknown> = {}) {
+      return name === "promote_part_proposal"
+        ? Promise.resolve({ data: null, error: { message: "Nothing new to save - this part already has these fits" } }) as never
+        : super.rpc(name, args) as never;
+    }
+  }
+  const db = new OnFileDb();
+  const out = await shockRun(db, pageHtml());
+  if (out.kind !== "done") throw new Error(JSON.stringify(out));
+  assertEquals(out.row.result.counts, counts({ already: 4 }));
+  assertEquals(db.table("catalog_part_proposal").every((p) => p.rejected_reason === "already on file for this car"), true);
 });

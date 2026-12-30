@@ -203,14 +203,18 @@ async function findCatalogByIdentity(
   const likeExact = (v: string) => v.replace(/[\\%_]/g, (m) => "\\" + m);
   const { data, error } = await supabase
     .from("vehicle_catalog")
-    .select("id, make, model, trim_series, catalog_trim, chassis_code, engine_code, production_start_year")
+    .select("id, make, model, trim_series, catalog_trim, chassis_code, engine_code, production_start_year, status, status_reason")
     .ilike("make", likeExact(make))
     .eq("production_start_year", start)
     .limit(500);
   if (error) throw error;
   const key = vehicleCatalogIdentityKey(payload);
-  const hit = (data ?? []).find((r) => vehicleCatalogIdentityKey(r as Record<string, unknown>) === key);
-  return hit ? String((hit as { id: string }).id) : null;
+  // A car a person hid may be added again. One a manual replaced, or that was joined to its twin, is still "already here".
+  const hit = ((data ?? []) as Array<Record<string, unknown>>)
+    .filter((r) => r.status !== "retired" || /^(placeholder_hidden|joined):/.test(String(r.status_reason ?? "")))
+    .sort((a, b) => Number(a.status === "retired") - Number(b.status === "retired"))
+    .find((r) => vehicleCatalogIdentityKey(r) === key);
+  return hit ? String(hit.id) : null;
 }
 
 route.post("/make-server-37f42386/admin/vehicle-catalog/bulk", requireAuth(), async (c: any) => {
@@ -447,7 +451,16 @@ route.post("/make-server-37f42386/admin/vehicle-catalog/undo-batch", requireAuth
         continue;
       }
       const { error: dErr } = await supabase.from("vehicle_catalog").delete().eq("id", id);
-      if (dErr) throw dErr;
+      if (dErr) {
+        // The database keeps a car that anything still names: hide it instead.
+        const { error: hErr } = await supabase
+          .from("vehicle_catalog")
+          .update({ status: "retired", status_reason: "import undone", retired_at: now, updated_at: now })
+          .eq("id", id);
+        if (hErr) throw hErr;
+        retired += 1;
+        continue;
+      }
       deleted += 1;
     }
     invalidateCatalogExistenceCache();
@@ -738,19 +751,10 @@ route.delete("/make-server-37f42386/admin/vehicle-catalog/:id", requireAuth(), a
       invalidateCatalogExistenceCache(id);
       return c.json({ success: true, deleted: true });
     }
-    if (depTotal > 0 && status !== "draft") {
-      return c.json(
-        {
-          error: "Catalog row has dependents; retire instead",
-          code: "CATALOG_HAS_DEPENDENTS",
-          dependents: depRows,
-        },
-        409,
-      );
-    }
+    // Hiding keeps every link, so a car with parts, specs or a fleet car behind it can be hidden too.
     const { data, error } = await supabase
       .from("vehicle_catalog")
-      .update({ status: "retired", retired_at: now, updated_at: now })
+      .update({ status: "retired", status_reason: "hidden by staff", retired_at: now, updated_at: now })
       .eq("id", id)
       .select("id, status")
       .maybeSingle();
@@ -813,7 +817,7 @@ route.get("/make-server-37f42386/admin/vehicle-catalog/powertrain-check", requir
   if (denied) return denied;
   try {
     const { data, error } = await supabase
-      .from("vehicle_catalog")
+      .from("vehicle_catalog_live")
       .select(
         "id, make, model, production_start_year, production_end_year, fuel_type, engine_type, fuel_category, powertrain, fuel, powertrain_status, powertrain_note, powertrain_last_confirmed_by, powertrain_last_confirmed_at",
       )
@@ -859,7 +863,7 @@ route.get("/make-server-37f42386/admin/vehicle-catalog/powertrain-summary", requ
     // Count queries, not a row fetch: the API returns at most 1,000 rows (max_rows) and there are 2,679 models.
     const countWhere = async (col?: string, val?: string): Promise<number> => {
       let q = supabase
-        .from("vehicle_catalog")
+        .from("vehicle_catalog_live")
         .select("id", { count: "exact", head: true })
         .eq("vehicle_class", "car");
       if (col && val) q = q.eq(col, val);

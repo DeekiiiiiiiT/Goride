@@ -44,7 +44,7 @@ import {
 import { buildText } from "./saved_page_build_text.ts";
 import { buildSuggestions, type Suggestion } from "./saved_page_suggest.ts";
 import { countLessonSaves, loadMakerWords, type MakerWords } from "./saved_page_lessons.ts";
-import { normalisePhrase, pagePhraseFromGroupLine } from "./saved_page_phrases.ts";
+import { normalisePhrase, pageNameFromGroupLine, pagePhraseFromGroupLine } from "./saved_page_phrases.ts";
 import { sortSavedPage } from "./saved_page_auto_sort_run.ts";
 import type { SavedPageSortAi } from "./saved_page_sort_ai.ts";
 import { loadPageDrawings, storePageDrawings, type SavedPageDiagramStore } from "./saved_page_diagrams.ts";
@@ -231,7 +231,11 @@ export type ResultRow = {
     answer?: "yes" | "no" | null;
     /** After a Yes: "Roam will remember 'SUPPORT SUB-ASSY, FRONT SUSPENSION' for Toyota." */
     note?: string | null;
+    /** The name only looks like this part type; a No sends it back to the sorter as a part of its own. */
+    lookalike?: boolean;
   } | null;
+  /** The part type the owner said this row is not, so it is never asked again. */
+  notTypeId?: string;
   /** AT-08: this row was saved because of an earlier owner answer. */
   learned?: boolean;
 };
@@ -860,6 +864,16 @@ export async function runSavedPage(
       const sameHit = hits.find((a) => norm(a.number) === norm(r.number)) ?? null;
       // A frame split's two numbers sit apart by a month, so only a listing that covers the row's whole span blocks it.
       const otherHit = hits.find((a) => norm(a.number) !== norm(r.number) && covers(a, r)) ?? null;
+      // 29 Dec: "BLOCK ASSY, SHORT" was read as the "Partial engine", which already had its own number, so the short block
+      // was thrown away. The page doesn't use that part's name and the number differs: it is another part, for the sorter.
+      if (!sameHit && r.question?.kind === "wording" && (otherHit || (r.axle && placeOnFile(onFile, r.type, r.axle)))) {
+        r.type = null;
+        r.pageName = pageNameFromGroupLine(r.groupLine);
+        r.question = null;
+        r.reason = null;
+        decision.set(r.lineNo, { onFile: null, same: false, conflict: false });
+        continue;
+      }
       decision.set(r.lineNo, { onFile: sameHit ?? otherHit, same: Boolean(sameHit), conflict: !sameHit && Boolean(otherHit) });
     }
 
@@ -1088,8 +1102,10 @@ export async function runSavedPage(
       );
       // SP-45: the raw reason stays in the server log; the screen only ever gets the plain line (Rev 2 §4).
       if (!saved.ok) console.error("saved page save failed", saved.error);
+      const alreadyHere = new Set((saved.alreadyOnFile ?? []).map(norm));
       for (const r of toSave) {
-        if (savedNumbers.has(norm(r.number))) outcome.set(r.lineNo, { group: "saved", reason: null, jobId: job.jobId });
+        if (alreadyHere.has(norm(r.number))) outcome.set(r.lineNo, { group: "already", reason: null, jobId: job.jobId });
+        else if (savedNumbers.has(norm(r.number))) outcome.set(r.lineNo, { group: "saved", reason: null, jobId: job.jobId });
         else outcome.set(r.lineNo, { group: "held", reason: ROAM_SAVE_PROBLEM, jobId: job.jobId });
       }
     }

@@ -254,7 +254,7 @@ export function registerCatalogResearchRoutes(app: { get: Function; patch: Funct
       const y1 = cr.production_start_year ?? 0;
       const y2 = cr.production_end_year ?? 9999;
       const [{ data: sisters }, { data: versions }] = await Promise.all([
-        supabase.from("vehicle_catalog").select("engine_code, engine_type, production_start_year, production_end_year")
+        supabase.from("vehicle_catalog_live").select("engine_code, engine_type, production_start_year, production_end_year")
           .eq("make", cr.make).eq("model", cr.model).limit(60),
         supabase.from("research_car_site_version").select("domain, version_code, version_url, engine, prod_period, grade, transmission, confirmed_at")
           .eq("vehicle_catalog_id", vehicleId).order("confirmed_at", { ascending: false }),

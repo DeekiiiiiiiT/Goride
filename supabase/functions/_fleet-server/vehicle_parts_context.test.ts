@@ -49,7 +49,7 @@ Deno.test("loadVehiclePartsContextExtras uses open alert when ledger has no note
       if (table === "maintenance_service_ledger") return ledgerChain;
       if (table === "organizations") return orgChain;
       if (table === "part_repeat_alert") return alertChain;
-      if (table === "vehicle_catalog") {
+      if (table === "vehicle_catalog" || table === "vehicle_catalog_live") {
         return {
           select() { return this; },
           eq() { return this; },

@@ -1,5 +1,6 @@
 // Stitch: desktop screens 10 (Part sheet), 12 (Remove from this car); phone same numbers. Plan F6, F8.
 // One sheet for one number, used by Find parts and All parts (replaces the old PartDetailDrawer + FullDatabaseDrawer).
+import { ManualBadge } from "../../vehicle-catalog/ManualBadge";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -339,6 +340,7 @@ function CarsItFits({ part, owner, onAddCar, onRefetch }: { part: MasterPartDeta
                   <div className="min-w-0 flex-1">
                     <p className="text-[15px] font-semibold">{[fit.make, fit.model].filter(Boolean).join(" ")}</p>
                     <p className="text-[13px] text-[var(--pdb-muted)]">{[fit.chassis, fit.years, where].filter(Boolean).join(" · ")}</p>
+                    <span className="mt-1 block"><ManualBadge carId={fit.variantId} /></span>
                   </div>
                   <div className="relative flex items-center gap-2">
                     {twin ? (

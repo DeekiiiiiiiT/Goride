@@ -62,7 +62,7 @@ export async function familyNames(
   }
 
   const { data: cars, error: carError } = await supabase
-    .from("vehicle_catalog")
+    .from("vehicle_catalog_live")
     .select("id, body_type, status, platform_id, make, model, drivetrain, production_start_year, production_end_year, production_start_month, production_end_month")
     .in("platform_id", [...familyOfPlatform.keys()])
     .limit(5000);

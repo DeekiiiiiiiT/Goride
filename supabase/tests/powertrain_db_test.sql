@@ -251,7 +251,7 @@ BEGIN
   -- Done-test 25: job_fit_count vs job_fits_car + overrides
   SELECT fits INTO v_cnt FROM public.job_fit_count(v_job, NULL);
   SELECT count(*) INTO v_cnt2
-  FROM public.vehicle_catalog c
+  FROM public.vehicle_catalog_live c
   WHERE c.vehicle_class = 'car'
     AND (
       SELECT f.fits

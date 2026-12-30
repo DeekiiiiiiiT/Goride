@@ -23,6 +23,7 @@ const api = vi.hoisted(() => ({
 vi.mock("./vehiclePicturesApi", () => api);
 const sonner = vi.hoisted(() => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("sonner", () => sonner);
+vi.mock("../ManualBadge", () => ({ ManualModelBadge: () => null }));
 
 import {
   VehiclePicturesPage,

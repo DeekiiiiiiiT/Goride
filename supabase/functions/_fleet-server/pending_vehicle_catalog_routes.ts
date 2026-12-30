@@ -196,7 +196,7 @@ export function registerPendingVehicleCatalogRoutes(
           const makes = new Set<string>();
           let from = 0;
           for (;;) {
-            let q = supabase.from("vehicle_catalog").select("make");
+            let q = supabase.from("vehicle_catalog_live").select("make");
             q = applyClassFilter(q);
             const { data, error } = await q.range(from, from + FACET_PAGE - 1);
             if (error) throw error;
@@ -219,7 +219,7 @@ export function registerPendingVehicleCatalogRoutes(
           let from = 0;
           for (;;) {
             let q = supabase
-              .from("vehicle_catalog")
+              .from("vehicle_catalog_live")
               .select("model")
               .ilike("make", `%${make}%`);
             q = applyClassFilter(q);
@@ -246,7 +246,7 @@ export function registerPendingVehicleCatalogRoutes(
           let from = 0;
           for (;;) {
             let q = supabase
-              .from("vehicle_catalog")
+              .from("vehicle_catalog_live")
               .select("*")
               .ilike("make", `%${make}%`)
               .ilike("model", `%${model}%`);
@@ -303,7 +303,7 @@ export function registerPendingVehicleCatalogRoutes(
             : null;
 
         const buildMatchesQuery = (useLegacyYear: boolean) => {
-          let q = supabase.from("vehicle_catalog").select("*").limit(40);
+          let q = supabase.from("vehicle_catalog_live").select("*").limit(40);
           if (yearQ != null && yearQ !== "") {
             const y = parseInt(yearQ, 10);
             if (Number.isFinite(y)) {
@@ -344,7 +344,7 @@ export function registerPendingVehicleCatalogRoutes(
           if (drivetrainQ || transmissionQ || fuelTypeQ || fuelGradeQ || engineCodeQ || engineTypeQ || catalogTrimQ || fullModelCodeQ) {
             console.warn("[vehicle-catalog-matches] disambiguator filter failed, retrying without optional cols:", error.message);
             const fallback = await supabase
-              .from("vehicle_catalog")
+              .from("vehicle_catalog_live")
               .select("*")
               .limit(40)
               .ilike("make", make.length >= 2 ? `%${make}%` : "%")

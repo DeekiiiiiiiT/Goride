@@ -74,10 +74,10 @@ export async function getCatalogVariant(supabase: SupabaseClient, catalogId: str
       ? supabase.from("engine_family").select("id, code, displacement_cc, fuel_type").eq("id", engineId).maybeSingle()
       : Promise.resolve({ data: null }),
     platformId
-      ? supabase.from("vehicle_catalog").select("id, make, model").eq("platform_id", platformId).neq("id", catalogId).limit(40)
+      ? supabase.from("vehicle_catalog_live").select("id, make, model").eq("platform_id", platformId).neq("id", catalogId).limit(40)
       : Promise.resolve({ data: [] }),
     engineId
-      ? supabase.from("vehicle_catalog").select("id, make, model").eq("engine_family_id", engineId).neq("id", catalogId).limit(40)
+      ? supabase.from("vehicle_catalog_live").select("id, make, model").eq("engine_family_id", engineId).neq("id", catalogId).limit(40)
       : Promise.resolve({ data: [] }),
   ]);
   let family: Record<string, unknown> | null = null;

@@ -4,6 +4,7 @@
  * Look: Dominion Aurora kit (pdbKit + vehKit). Real car pictures always show; the pale box is only for
  * "no picture yet / failed / waiting / being made".
  */
+import { ManualModelBadge } from "../ManualBadge";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import {
@@ -682,6 +683,7 @@ function PictureDrawer({
                   <ColourChip colour={p.color} />
                   <StatusPill status={p.status} />
                   <RatingPill rating={p.rating} />
+                  <ManualModelBadge make={p.make} model={p.model} />
                   {p.stale ? <Chip tone="slate" icon="history">Old look</Chip> : null}
                 </div>
               </div>

@@ -303,7 +303,7 @@ export function registerPartsEnterpriseRoutes(route: RouteApp, supabase: Supabas
       const q = (c.req.query("q") ?? "").trim().replace(/[%_\\,]/g, "");
       if (q.length < 2) return c.json({ items: [] });
       const { data, error } = await supabase
-        .from("vehicle_catalog")
+        .from("vehicle_catalog_live")
         .select("id, make, model, chassis_code, engine_code, production_start_year, production_end_year")
         .or(`chassis_code.ilike.%${q}%,make.ilike.%${q}%,model.ilike.%${q}%`)
         .limit(20);

@@ -1,4 +1,5 @@
 // Drawings: web 4–6 (a car's schedule, by distance, in hard use), phone 6–9
+import { ManualBadge } from "../../vehicle-catalog/ManualBadge";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, CarFront, ChevronDown, Download, Gauge, List, Milestone, Plus } from "lucide-react";
 import { PlaceIcon } from "@roam/platform-ops-ui/places/look/PlaceIcon.tsx";
@@ -38,7 +39,7 @@ export function CarPage({ onPick }: { onPick: () => void }) {
         <section className="pm-panel ss-carhead">
           {phone ? back : null}
           <PlaceIcon {...bodyIcon(car.body_type)} size="hero" />
-          <div className="ss-headtext"><h1>{carName(car)}</h1><p>{carLine(car)}</p></div>
+          <div className="ss-headtext"><h1>{carName(car)}</h1><p>{carLine(car)}</p><ManualBadge carId={car.id} /></div>
           <div className="pm-headside">
             {phone ? null : <button type="button" className="pm-btn" onClick={onPick}>Change car</button>}
             {canWrite && !phone ? <button type="button" className="pm-btn pm-btn-main" onClick={() => form({ car })}><Plus size={18} aria-hidden="true" />Add a schedule</button> : null}

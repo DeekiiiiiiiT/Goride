@@ -676,7 +676,7 @@ async function browserCheckContext(supabase: SupabaseClient, jobId: string): Pro
   const c0 = (car ?? {}) as Record<string, string | number | null>;
   // RE-60: the same model's other engines (e.g. the turbo) — a pasted line naming only one of those is the wrong version.
   const { data: siblings } = c0.make && c0.model
-    ? await supabase.from("vehicle_catalog").select("engine_code, production_start_year, production_end_year")
+    ? await supabase.from("vehicle_catalog_live").select("engine_code, production_start_year, production_end_year")
       .eq("make", String(c0.make)).eq("model", String(c0.model)).not("engine_code", "is", null).limit(60)
     : { data: [] };
   // Only versions built in overlapping years count as sisters (another generation's engines are not this page's).

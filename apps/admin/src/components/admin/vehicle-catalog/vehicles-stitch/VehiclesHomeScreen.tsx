@@ -9,6 +9,7 @@ import type { CatalogMakerSummary, VehiclesDashboard, VehiclesDashboardChange } 
 import type { PartsOverview } from "../../parts-database/partsDatabaseApi";
 import { rowFingerprint, VEHICLE_SEARCH_EXAMPLES } from "./vehiclesStitchShared";
 import { Btn, Card, Chip, GroupTitle, IconBtn, InfoTip, NoMatch, PIcon, RowBtn, SearchBox, Sheet } from "../../parts-database/kit/pdbKit";
+import { ManualBadge } from "../ManualBadge";
 import { Bar, Code, ErrorLine, MakerDot, MakerTile, MenuRow, PhoneBottom, ReadyRing, VehiclesFrame, readyColour } from "./vehKit";
 import { KEY_PARTS_TOTAL } from "./keyPartsRows";
 import { PowertrainHomeCards } from "./PowertrainHomeCards";
@@ -27,6 +28,8 @@ type Props = {
   dashboardError: boolean;
   onRetryDashboard: () => void;
   overview: PartsOverview | undefined;
+  /** The same total as the Pending catalog tabs and the menu badge. */
+  waiting?: number;
   overviewError: boolean;
   onRetryOverview: () => void;
   onOpenMaker: (make: string) => void;
@@ -203,6 +206,7 @@ export function VehiclesHomeScreen(props: Props) {
     dashboardError,
     onRetryDashboard,
     overview,
+    waiting,
     overviewError,
     onRetryOverview,
     onOpenMaker,
@@ -242,7 +246,7 @@ export function VehiclesHomeScreen(props: Props) {
     .filter((x): x is { ch: VehiclesDashboardChange; car: VehicleCatalogRecord } => Boolean(x.car));
 
   const shownResults = allResults ? filteredSearch : filteredSearch.slice(0, RESULTS_FIRST);
-  const pendingApproval = dashboard?.pendingApproval ?? overview?.waiting ?? 0;
+  const pendingApproval = dashboard?.pendingApproval ?? 0;
 
   const makersToggle = makers.length > 6 ? (
     <Btn onClick={() => setAllMakers((v) => !v)} data-testid="home-makers-all">
@@ -295,9 +299,9 @@ export function VehiclesHomeScreen(props: Props) {
         icon="priority_high"
         from="#f59e0b"
         to="#f43f5e"
-        value={fmt(overview?.waiting)}
+        value={fmt(waiting)}
         line="cars and parts"
-        amber={(overview?.waiting ?? 0) > 0}
+        amber={(waiting ?? 0) > 0}
         failed={overviewError}
         onRetry={onRetryOverview}
         onClick={() => onOpenPage("pending-motor-vehicles")}
@@ -441,6 +445,7 @@ export function VehiclesHomeScreen(props: Props) {
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate text-[15px] font-semibold">{r.make} {r.model}</span>
                     <span className="text-[13px] text-[var(--pdb-muted)]">{yearsDrive(r)}</span>
+                    <ManualBadge carId={r.id} />
                   </span>
                   {r.chassis_code ? <span className="hidden sm:inline-flex"><Code>{r.chassis_code}</Code></span> : null}
                   <ReadyRing ready={keyParts ?? null} total={keyParts != null ? KEY_PARTS_TOTAL : null} size={44} />
