@@ -49,6 +49,25 @@ Deno.test("too much at once is refused before it's read, said or not said how bi
   assertEquals(read, 4);
 });
 
+Deno.test("an answer never leaves part of what was sent unread, or the live server never delivers it", async () => {
+  const app = new Hono();
+  app.use("*", bodyLimit((path) => (path === "/staff" ? null : 100)));
+  app.post("/open", async (c) => c.text(await c.req.text()));
+  app.post("*", (c) => c.json({ error: "Sign in required" }, 401));
+  const send = async (path: string, headers: Record<string, string>, pieces = 4) => {
+    let left = pieces;
+    const body = new ReadableStream<Uint8Array>({ pull(c) { if (left-- > 0) c.enqueue(new Uint8Array(20)); else c.close(); } }, { highWaterMark: 0 });
+    const r = await app.request(path, { method: "POST", body, headers }); await r.text();
+    return [r.status, left];
+  };
+  // -1: read right to the end.
+  assertEquals(await send("/x", { "content-length": "80" }), [401, -1]);
+  assertEquals(await send("/x", { "content-length": "200" }, 10), [413, -1]);
+  assertEquals(await send("/x", {}, 10), [413, -1]);
+  assertEquals(await send("/staff", {}, 10), [401, -1]);
+  assertEquals(await send("/open", { "content-length": "80" }), [200, -1]);
+});
+
 Deno.test("alerts only go to the browsers' own services", () => {
   for (const ok of ["https://fcm.googleapis.com/fcm/send/abc", "https://updates.push.services.mozilla.com/wpush/v2/x", "https://wns2-by3p.notify.windows.com/w/?token=x", "https://web.push.apple.com/QK"]) assertEquals(isPushAddress(ok), true, ok);
   for (const bad of ["http://fcm.googleapis.com/x", "https://169.254.169.254/latest", "https://localhost/x", "https://fcm.googleapis.com.evil.com/x", "https://evilnotify.windows.com.co/x", "https://fcm.googleapis.com:8443/x", "https://a:b@fcm.googleapis.com/x", "https://evil.com/?fcm.googleapis.com", "javascript:1", "", null, 5, `https://fcm.googleapis.com/${"a".repeat(3000)}`]) assertEquals(isPushAddress(bad), false, String(bad).slice(0, 60));
