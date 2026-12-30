@@ -4,8 +4,11 @@ import type { Context, Hono } from "npm:hono@4.3.11";
 import type { SupabaseClient, User } from "npm:@supabase/supabase-js@2";
 import { kmPerDay } from "../_shared/plugCore.ts";
 import { type DocumentReadDeps, MAX_CERTIFICATE_BYTES, readVehicleCertificate } from "../_fleet-server/vehicle_document_read.ts";
+import { tellCarsReady } from "./car_ready.ts";
+import { cleanPhoto } from "./clean_photo.ts";
 import { NOT_YOURS, ownVehicle } from "./garage_vehicle.ts";
 import { cleanJpeg } from "./plug_things.ts";
+import { labelSent, registerVehicleLabel, setUp, tellLabels } from "./vehicle_label.ts";
 import { daysTo, type Done, type Due, planFor, type Rule, serviceWords, toTell } from "./service_plan.ts";
 import { oneCar, otherPaper, type Paper, readFields } from "./vehicle_papers.ts";
 
@@ -15,14 +18,19 @@ export type VehicleDeps = {
   who: (c: Context) => Promise<User>;
   hit: (sb: SupabaseClient, userId: string, action: string, max: number) => Promise<boolean>;
   profile: (sb: SupabaseClient, user: User) => Promise<unknown>;
-  reader: (sb: SupabaseClient) => DocumentReadDeps;
+  /** `sent` is the photo as it came, which only the pretend reader of a test copy looks at. */
+  reader: (sb: SupabaseClient, sent: Uint8Array) => DocumentReadDeps;
   cron: (req: Request) => Promise<{ ok: true } | { ok: false; status: 403 | 500; error: string }>;
   tell: Tell;
   /** Is this part of the app switched on for them? */
   allowed: (userId: string, flag: string) => Promise<boolean>;
   /** Is there money left for Roam Plug's photos today? */
   open: (sb: SupabaseClient) => Promise<boolean>;
-  photo: { on: () => boolean; put: (userId: string, bytes: Uint8Array) => Promise<string>; link: (path: string) => Promise<string>; remove: (sb: SupabaseClient, paths: string[]) => Promise<unknown> };
+  photo: { on: () => boolean; put: (userId: string, bytes: Uint8Array) => Promise<string>; link: (path: string) => Promise<string>; remove: (sb: SupabaseClient, paths: string[]) => Promise<unknown>;
+    /** ID labels have an address with no person in it: Dominion staff see it. */
+    labelPath: (ext: string) => string; putLabel: (path: string, bytes: Uint8Array, kind: string) => Promise<void>;
+    /** Deletes what was let go just now. */
+    tidy: (sb: SupabaseClient) => Promise<void> };
   now?: () => Date;
 };
 type Row = Record<string, unknown>;
@@ -34,7 +42,7 @@ const reading = (v: unknown) => { const n = v == null || v === "" ? NaN : Math.r
 const LIMIT: Record<string, string> = { hour: "That's 10 scans this hour. Try again in an hour", day: "That's 20 scans today. Try again tomorrow", app: "Scanning is busy right now. Come back later and carry on" };
 /** Their own share of photo reading is used up (docs/plans/ai-allowance.md). */
 export const SHARE_USED: Record<string, string> = { AI_ALLOWANCE_DAY: "That's today's photo limit. Try again tomorrow", AI_ALLOWANCE_MONTH: "That's this month's photo limit. Try again next month" };
-const SEEN_LATER = "Scanning isn't working right now. Come back later and carry on";
+export const SEEN_LATER = "Scanning isn't working right now. Come back later and carry on";
 const JOB = /^[a-z0-9][a-z0-9_-]{0,59}$/i;
 
 /** The phone's own day, when it's within a day of ours: in the evening in Jamaica it is already tomorrow here. */
@@ -73,23 +81,44 @@ export function readingFits(km: number, before: number | null, after: number | n
   return null;
 }
 
-async function rulesFor(sb: SupabaseClient, catalogId: string | null, kept?: Map<string, Rule[]>): Promise<Rule[]> {
-  if (!catalogId) return [];
+/** The plan for any car, while theirs is being set up. */
+async function anyCar(sb: SupabaseClient, fuel: unknown, kept?: Map<string, Rule[]>): Promise<Rule[]> {
+  const kind = /diesel/i.test(String(fuel || "")) ? "diesel" : /electric/i.test(String(fuel || "")) && !/hybrid|petrol|gas/i.test(String(fuel)) ? "electric" : "";
+  let all = kept?.get("any");
+  if (!all) {
+    const { data, error } = await sb.from("maintenance_task_templates").select("interval_km,interval_months,applicable_vehicle_classes,part:maintenance_service_categories!component_id!inner(code,name,status)").eq("template_scope", "global").eq("status", "active").is("archived_at", null).or("frequency_kind.is.null,frequency_kind.neq.manual_only").eq("part.status", "active").order("updated_at", { ascending: false });
+    if (error) throw error;
+    const seen = new Set<string>(); all = [];
+    for (const r of (data || []) as unknown as (Row & { part: { code: string | null; name: string } })[]) {
+      const code = r.part.code, classes = (r.applicable_vehicle_classes as string[] | null) || [];
+      if (!code || seen.has(code) || (classes.length && !classes.some((c) => c.trim().toLowerCase() === "car"))) continue;
+      seen.add(code); all.push({ code, name: r.part.name, km: Number(r.interval_km) || null, months: Number(r.interval_months) || null, general: true });
+    }
+    kept?.set("any", all);
+  }
+  return all.filter((r) => !(kind ? r.code === "spark_plugs" : false) && !(kind === "electric" && ["oil", "oil_filter", "fuel_filter", "air_filter", "belt", "timing_belt", "transmission"].includes(r.code)));
+}
+async function rulesFor(sb: SupabaseClient, catalogId: string | null, fuel: unknown, kept?: Map<string, Rule[]>): Promise<Rule[]> {
+  if (!catalogId) return await anyCar(sb, fuel, kept);
   const had = kept?.get(catalogId);
   if (had) return had;
   const { data, error } = await sb.rpc("mm_car_schedule", { p_catalog_id: catalogId });
   if (error) throw error;
-  const rules = ((data || []) as Row[]).filter((r) => r.rule_id && r.component_code).map((r): Rule => ({ code: String(r.component_code), name: String(r.component_name), km: Number(r.interval_km) || null, months: Number(r.interval_months) || null }));
+  const rules = ((data || []) as Row[]).filter((r) => r.rule_id && r.component_code).map((r): Rule => {
+    // A car's own rule counts once it's checked. Until then it's everyone's.
+    const own = r.template_scope !== "global" && r.status === "active", wait = r.template_scope !== "global" && !own;
+    return { code: String(r.component_code), name: String(r.component_name), km: Number(wait ? r.everyone_km : r.interval_km) || null, months: Number(wait ? r.everyone_months : r.interval_months) || null, ...(own ? {} : { general: true }) };
+  }).filter((r) => r.km || r.months);
   kept?.set(catalogId, rules);
   return rules;
 }
 
-const V = "id,user_id,catalog_variant_id,pending_request_id,year,nickname,starting_odometer,created_at,make,model,plate,chassis,color,fuel,fitness_scanned_at,registration_scanned_at,service_told";
-type Vehicle = Row & { id: string; user_id: string; catalog_variant_id: string | null; starting_odometer: number | null; created_at: string; service_told: Record<string, string> };
+const V = "id,user_id,catalog_variant_id,pending_request_id,year,nickname,starting_odometer,created_at,make,model,plate,chassis,color,fuel,fitness_scanned_at,registration_scanned_at,service_told,cc,label_state";
+type Vehicle = Row & { id: string; user_id: string; catalog_variant_id: string | null; starting_odometer: number | null; created_at: string; service_told: Record<string, string>; label_state: string };
 async function planOf(sb: SupabaseClient, v: Vehicle, today: string, kept?: Map<string, Rule[]>) {
   const db = sb.schema("explorer");
   const [rules, services, readings] = await Promise.all([
-    rulesFor(sb, v.catalog_variant_id, kept),
+    rulesFor(sb, v.catalog_variant_id, v.fuel, kept),
     db.from("service_log").select("id,jobs,name,odometer,done_on,done_by,done_elsewhere,shop,cost,receipt_path,created_at").eq("vehicle_id", v.id).order("done_on", { ascending: false }).order("created_at", { ascending: false }).limit(500),
     db.from("odometer_reading").select("reading,recorded_at").eq("vehicle_id", v.id).order("recorded_at", { ascending: false }).limit(200),
   ]);
@@ -98,7 +127,7 @@ async function planOf(sb: SupabaseClient, v: Vehicle, today: string, kept?: Map<
   const km = read.length ? Number(read[0].reading) : v.starting_odometer == null ? null : Number(v.starting_odometer);
   const done = ((services.data || []) as Row[]).map((s): Done => ({ jobs: (s.jobs as string[]) || [], on: String(s.done_on), km: s.odometer == null ? null : Number(s.odometer), about: Number(read.find((r) => r.recorded_at.slice(0, 10) <= String(s.done_on))?.reading ?? v.starting_odometer ?? NaN) || null }));
   const plan: Due[] = km == null ? [] : planFor(rules, done, { km: Number(v.starting_odometer ?? km), on: v.created_at.slice(0, 10) }, km, today);
-  return { plan, services: (services.data || []) as Row[], km, kmADay: kmPerDay(read.map((r) => ({ at: r.recorded_at, km: Number(r.reading) }))) };
+  return { plan, general: rules.length > 0 && rules.every((r) => r.general), services: (services.data || []) as Row[], km, kmADay: kmPerDay(read.map((r) => ({ at: r.recorded_at, km: Number(r.reading) }))) };
 }
 /** After a fill or a service, and each morning: says what is newly due, once. Never stops the thing that was being saved. */
 export async function tellService(sb: SupabaseClient, tell: Tell, vehicleId: string, today: string, kept?: Map<string, Rule[]>): Promise<Due | null> {
@@ -157,8 +186,8 @@ export function registerMyVehicle(app: Hono, deps: VehicleDeps) {
     const cat = car.data as Row | null;
     return c.json({
       vehicle: {
-        id: v.id, nickname: v.nickname, year: v.year, make: v.make || cat?.make || null, model: v.model || cat?.model || null, plate: v.plate, chassis: v.chassis, color: v.color, fuel: v.fuel || cat?.fuel_type || null, cc: cat?.engine_displacement_cc ?? null, body: cat?.body_type ?? null, grade: cat?.fuel_grade ?? null,
-        catalogId: v.catalog_variant_id, adding: !v.catalog_variant_id, scanned: Boolean(v.fitness_scanned_at && v.registration_scanned_at), odometer: planned.km, kmADay: planned.kmADay, addedOn: v.created_at,
+        id: v.id, nickname: v.nickname, year: v.year, make: v.make || cat?.make || null, model: v.model || cat?.model || null, plate: v.plate, chassis: v.chassis, color: v.color, fuel: v.fuel || cat?.fuel_type || null, cc: cat?.engine_displacement_cc ?? v.cc ?? null, body: cat?.body_type ?? null, grade: cat?.fuel_grade ?? null,
+        catalogId: v.catalog_variant_id, adding: !v.catalog_variant_id, ...setUp(v), label: v.label_state, general: planned.general, scanned: Boolean(v.fitness_scanned_at && v.registration_scanned_at), odometer: planned.km, kmADay: planned.kmADay, addedOn: v.created_at,
       },
       plan: planned.plan,
       services: planned.services.map(({ receipt_path, ...s }) => ({ ...s, receipt: Boolean(receipt_path) })),
@@ -174,16 +203,16 @@ export function registerMyVehicle(app: Hono, deps: VehicleDeps) {
     // Refused before anything is paid for or counted.
     if (file.size > MAX_CERTIFICATE_BYTES) return c.json({ error: "That photo is too big", code: "too_big" }, 413);
     await deps.profile(sb, user);
-    let bytes: Uint8Array = new Uint8Array(await file.arrayBuffer());
+    const sent: Uint8Array = new Uint8Array(await file.arrayBuffer());
     // Where and when the photo was taken never leaves with it.
-    if (bytes[0] === 0xff && bytes[1] === 0xd8) bytes = cleanJpeg(bytes) || bytes.subarray(0, 0);
-    if (!bytes.length) return c.json({ error: "We couldn't open that photo", code: "unreadable" }, 422);
+    const bytes = cleanPhoto(sent);
+    if (!bytes?.length) return c.json({ error: "We couldn't open that photo", code: "unreadable" }, 422);
     if (!(await deps.open(sb))) return c.json({ error: LIMIT.app, code: "limit" }, 429);
     const { data: slot, error } = await sb.schema("explorer").rpc("start_paper_read", { p_user: user.id, p_paper: paper });
     if (error) throw error;
     const { id, refused } = slot as { id?: string; refused?: string };
     if (refused || !id) return c.json({ error: LIMIT[refused || "app"], code: "limit" }, 429);
-    const got = await readVehicleCertificate(deps.reader(sb), { docType: paper, fileBytes: bytes, userId: user.id, orgId: "roam-plug" });
+    const got = await readVehicleCertificate(deps.reader(sb, sent), { docType: paper, fileBytes: bytes, userId: user.id, orgId: "roam-plug" });
     const db = sb.schema("explorer");
     if (!got.ok) {
       if (got.code === "FILE_TYPE_NOT_ALLOWED") { await db.from("paper_read").delete().eq("id", id); return c.json({ error: "Use a photo or a PDF", code: "wrong_file" }, 415); }
@@ -194,7 +223,7 @@ export function registerMyVehicle(app: Hono, deps: VehicleDeps) {
     const other = otherPaper(paper, got.fields);
     if (other) return c.json({ error: `This looks like a ${other}`, code: "wrong_paper" }, 422);
     const read = readFields(got.fields, got.flags);
-    const { error: keepError } = await db.from("paper_read").update({ fields: { fields: read.fields, engine: read.engine, fuel: read.fuel } }).eq("id", id);
+    const { error: keepError } = await db.from("paper_read").update({ fields: { fields: read.fields, engine: read.engine, fuel: read.fuel, cc: read.cc, more: read.more } }).eq("id", id);
     if (keepError) throw keepError;
     // Only a word or two came through: they try again, and after that they can type the rest.
     const found = [read.fields.plate, read.fields.chassis, read.fields.make, read.fields.ends].filter(Boolean).length;
@@ -211,16 +240,21 @@ export function registerMyVehicle(app: Hono, deps: VehicleDeps) {
     const of = (id: unknown, paper: Paper) => ((data || []) as Row[]).find((x) => x.id === String(id).toLowerCase() && x.paper === paper);
     const a = of(f.id, "fitness"), b = of(r.id, "registration");
     if (!a || !b) return { error: "Scan your papers again", code: "papers" };
-    const car = oneCar({ typed: f.fields, read: (a.fields || {}) as Row }, { typed: r.fields, read: (b.fields || {}) as Row }, now().getUTCFullYear());
+    const car = oneCar({ typed: f.fields, read: (a.fields || {}) as Row }, { typed: r.fields, read: (b.fields || {}) as Row }, now().getUTCFullYear(), sent.plateOn === "fitness" ? "fitness" : "registration");
     return "error" in car ? car : { car, fitness: f.id as string, registration: r.id as string };
   };
+  registerVehicleLabel(app, deps, { run, body, both });
   app.post("/vehicle-papers/check", run("Couldn't check it", async (c, sb, user) => {
     const got = await both(sb, user, await body(c));
     if (!("car" in got) || !got.car) return c.json(got, 422);
-    const { car } = got;
-    const { data, error } = await sb.schema("explorer").rpc("match_cars", { p_chassis: car.chassis, p_make: car.make, p_model: car.model, p_year: car.year });
+    const { source, more: _kept, plates, ...car } = got.car;
+    // A chassis number somebody typed never picks a car by itself: the label or Dominion does.
+    const { data, error } = source.chassis === "typed" ? { data: [], error: null } : await sb.schema("explorer").rpc("match_cars", { p_chassis: car.chassis, p_make: car.make, p_model: car.model, p_year: car.year, p_cc: car.cc, p_fuel: car.fuel || null });
     if (error) throw error;
-    return c.json({ car, matches: data || [] });
+    // Kept, so adding the vehicle knows whether they said no to a car or were never shown one.
+    const { error: shownError } = await sb.schema("explorer").from("paper_read").update({ shown: (data as { id: string }[] | null)?.[0]?.id ?? null }).eq("id", got.registration).eq("user_id", user.id);
+    if (shownError) throw shownError;
+    return c.json({ car, matches: data || [], ...(plates ? { plates } : {}) });
   }));
   app.post("/vehicles", run("Couldn't add your vehicle", async (c, sb, user) => {
     const sent = await body(c);
@@ -236,12 +270,14 @@ export function registerMyVehicle(app: Hono, deps: VehicleDeps) {
     if (had) return c.json({ id: had.id });
     const got = await both(sb, user, sent);
     if (!("car" in got) || !got.car) return c.json(got, 422);
-    const { data, error } = await db.rpc("add_vehicle", { p_user: user.id, p_key: sent.key, p_fitness: got.fitness, p_registration: got.registration, p_car: got.car, p_catalog: isId(sent.catalogId) ? sent.catalogId : null, p_odometer: km, p_nickname: words(sent.nickname, 40), p_vehicle: old });
+    const { data, error } = await db.rpc("add_vehicle", { p_user: user.id, p_key: sent.key, p_fitness: got.fitness, p_registration: got.registration, p_car: got.car, p_catalog: isId(sent.catalogId) ? sent.catalogId : null, p_odometer: km, p_nickname: words(sent.nickname, 40), p_vehicle: old, p_label: labelSent(sent.label) });
     if (error) throw error;
     const { id, refused } = data as { id?: string; refused?: string };
     if (refused === "one") return c.json({ error: "You already have a vehicle. Remove it first to change cars", code: "one" }, 409);
     if (refused === "missing") return c.json(NOT_YOURS, 404);
-    if (refused) return c.json({ error: refused === "car" ? "Tap your car again" : "Scan your papers again", code: refused }, 422);
+    if (refused === "other") return c.json({ error: "These papers are for another car. Remove your vehicle first", code: "other" }, 409);
+    if (refused) return c.json({ error: refused === "car" ? "Check your papers again" : "Scan your papers again", code: refused }, 422);
+    if (isId((sent.label as Row | null)?.id) && deps.photo.on()) await deps.photo.tidy(sb);
     return c.json({ id });
   }));
   app.patch("/vehicles/:id", run("Couldn't save it", async (c, sb, user) => {
@@ -442,7 +478,15 @@ export function registerMyVehicle(app: Hono, deps: VehicleDeps) {
         await deps.tell(sb, f.user_id, "Filled up lately?", "Log it to see your km per litre.", { kind: "fuel", link: "/fuel" }); fuel += 1;
       } catch (err) { console.error("[my vehicle] fuel reminder", (err as { message?: string })?.message || "failed"); failed += 1; }
     }
-    return c.json({ papers, vehicles, fuel, failed });
+    // The catalogue may have been put right since yesterday, so everyone still waiting is checked again.
+    let ready = 0;
+    const { error: settleError } = await db.rpc("settle_waiting");
+    if (settleError) { console.error("[my vehicle] waiting", settleError.message); failed += 1; }
+    try { const told = await tellCarsReady(sb, deps.tell); ready = told.told; failed += told.failed; } catch (err) { console.error("[my vehicle] cars ready", (err as { message?: string })?.message || "failed"); failed += 1; }
+    let labels = 0;
+    try { const told = await tellLabels(sb, deps, now()); labels = told.told; failed += told.failed; } catch (err) { console.error("[my vehicle] labels", (err as { message?: string })?.message || "failed"); failed += 1; }
+    if (deps.photo.on()) await deps.photo.tidy(sb);
+    return c.json({ papers, vehicles, fuel, ready, labels, failed });
   });
 }
 

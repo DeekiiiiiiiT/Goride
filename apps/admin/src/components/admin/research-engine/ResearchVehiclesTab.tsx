@@ -35,7 +35,9 @@ import {
 } from "./ReKit";
 import { carCodes, carLabel, readOnLabel, statePill, yearsLabel } from "./researchModel";
 import { driveName } from "../parts-database/driveName";
-import { Empty, SearchBox } from "../parts-database/kit/pdbKit";
+import { Chip, Empty, SearchBox } from "../parts-database/kit/pdbKit";
+import { PlugChip } from "./plug-car/PlugCarPage";
+import { spoken, waitingApi } from "./plug-car/plugWaitingApi";
 
 type VFilter = "all" | "needs_review" | "researching" | "waiting" | "added" | "not_found";
 const V_FILTERS: Array<{ id: VFilter; label: string }> = [
@@ -65,7 +67,7 @@ function JobManual({ j }: { j: ResearchJobListItem }) {
   return make && model ? <ManualModelBadge make={make} model={model} /> : null;
 }
 
-export function vehicleRowTitle(j: Pick<ResearchJobListItem, "jobType" | "car" | "subject" | "vehicleProposals">): string {
+export function vehicleRowTitle(j: Pick<ResearchJobListItem, "jobType" | "car" | "subject" | "vehicleProposals" | "roamPlug">): string {
   if (j.jobType === "vehicle_model" && j.subject) return `${j.subject.make} ${j.subject.model} — every version`;
   if (j.car) {
     return [`${j.car.make} ${j.car.model} ${yearsLabel(j.car.production_start_year, j.car.production_end_year)}`.trim(), driveName(j.car.drivetrain)]
@@ -76,17 +78,23 @@ export function vehicleRowTitle(j: Pick<ResearchJobListItem, "jobType" | "car" |
   if (p) {
     return [`${p.make} ${p.model} ${yearsLabel(p.production_start_year, p.production_end_year)}`.trim(), driveName(p.drivetrain)].filter(Boolean).join(" · ");
   }
-  if (j.subject) return [j.subject.make, j.subject.model, j.subject.year].filter(Boolean).join(" ");
+  if (j.subject) return [...(j.roamPlug ? [spoken(j.subject.make), spoken(j.subject.model)] : [j.subject.make, j.subject.model]), j.subject.year].filter(Boolean).join(" ");
   return "Car version";
 }
 
-export function vehicleRowKind(j: Pick<ResearchJobListItem, "jobType" | "vehicleProposals">): string | null {
+export function vehicleRowKind(j: Pick<ResearchJobListItem, "jobType" | "vehicleProposals" | "roamPlug">): string | null {
+  if (j.roamPlug) return null;
   if (j.jobType === "vehicle_model") return "Every version";
   if (j.jobType === "vehicle_identity") return (j.vehicleProposals?.length ?? 0) > 0 ? "Identity filled" : null;
   return "New version";
 }
 
-export function ResearchVehiclesTab({ onCount }: { onCount?: (n: number) => void }) {
+/** A Roam Plug car: who it came from is never said, only how many wait for it. */
+function PlugChips({ waiting }: { waiting?: number }) {
+  return <span className="mt-1 flex flex-wrap gap-2"><PlugChip />{waiting ? <Chip icon="schedule">{waiting} waiting</Chip> : null}</span>;
+}
+
+export function ResearchVehiclesTab({ onCount, onOpenPlugCar }: { onCount?: (n: number) => void; onOpenPlugCar: (job: string) => void }) {
   const { session } = useAuth();
   const token = session?.access_token ?? "";
   const [jobs, setJobs] = useState<ResearchJobListItem[]>([]);
@@ -98,6 +106,8 @@ export function ResearchVehiclesTab({ onCount }: { onCount?: (n: number) => void
   const [page, setPage] = useState(0);
   const [openJob, setOpenJob] = useState<ResearchJobListItem | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [waiting, setWaiting] = useState<Map<string, number>>(new Map());
+  const open = (j: ResearchJobListItem) => (j.roamPlug ? onOpenPlugCar(j.jobId) : setOpenJob(j));
   const PAGE = 25;
 
   const load = useCallback(async () => {
@@ -105,7 +115,10 @@ export function ResearchVehiclesTab({ onCount }: { onCount?: (n: number) => void
     setLoading(true);
     setError(null);
     try {
-      setJobs(await researchApi.jobs(token, ["vehicle", "vehicle_identity", "vehicle_model"]));
+      const list = await researchApi.jobs(token, ["vehicle", "vehicle_identity", "vehicle_model"]);
+      setJobs(list);
+      // The counts are extra: without them the cars still show.
+      if (list.some((j) => j.roamPlug)) waitingApi.list(token).then((cars) => setWaiting(new Map(cars.map((c) => [c.job, c.waiting]))), () => setWaiting(new Map()));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't load the queue");
     } finally {
@@ -217,13 +230,13 @@ export function ResearchVehiclesTab({ onCount }: { onCount?: (n: number) => void
           const codes = j.car ? carCodes(j.car) : [p?.chassis_code, p?.grade].filter(Boolean).join(" · ");
           const kind = vehicleRowKind(j);
           return (
-            <button key={j.jobId} type="button" data-testid="vehicles-card" onClick={() => setOpenJob(j)} className="pdb-glass flex w-full flex-col gap-2 rounded-[24px] p-4 text-left">
+            <button key={j.jobId} type="button" data-testid="vehicles-card" onClick={() => open(j)} className="pdb-glass flex w-full flex-col gap-2 rounded-[24px] p-4 text-left">
               <div className="flex items-start justify-between gap-3">
                 <span className="text-[16px] font-semibold text-[var(--pdb-text)]">{vehicleRowTitle(j)}</span>
                 <ReStatePill pill={statePill(j.state)} />
               </div>
               {codes ? <span className={`text-[13px] ${D_MONO} ${D_MUTED}`}>{codes}</span> : null}
-              <JobManual j={j} />
+              {j.roamPlug ? <PlugChips waiting={waiting.get(j.jobId)} /> : <JobManual j={j} />}
               {kind ? <span className={`text-[13px] ${D_MUTED}`}>{kind}</span> : null}
             </button>
           );
@@ -264,7 +277,7 @@ export function ResearchVehiclesTab({ onCount }: { onCount?: (n: number) => void
                     <tr
                       key={j.jobId}
                       data-testid="vehicles-row"
-                      onClick={() => setOpenJob(j)}
+                      onClick={() => open(j)}
                       className="cursor-pointer border-t border-[var(--pdb-border)] transition-colors hover:bg-[var(--pdb-raised)]"
                     >
                       <td className="px-6 py-4">
@@ -275,7 +288,7 @@ export function ResearchVehiclesTab({ onCount }: { onCount?: (n: number) => void
                           <div className="flex min-w-0 flex-col">
                             <span className={`truncate text-[14px] font-medium ${D_TXT}`}>{title}</span>
                             {codes ? <span className={`text-[13px] ${D_MONO} ${D_MUTED}`}>{codes}</span> : null}
-                            <JobManual j={j} />
+                            {j.roamPlug ? <PlugChips waiting={waiting.get(j.jobId)} /> : <JobManual j={j} />}
                           </div>
                         </div>
                       </td>
@@ -292,7 +305,7 @@ export function ResearchVehiclesTab({ onCount }: { onCount?: (n: number) => void
                           className={j.state === "needs_review" ? "" : ""}
                           onClick={(e) => {
                             e.stopPropagation();
-                            setOpenJob(j);
+                            open(j);
                           }}
                         >
                           {j.state === "needs_review" ? "Review" : <DIcon name="chevron_right" className="text-[18px]" />}

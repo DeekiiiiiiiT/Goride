@@ -13,8 +13,18 @@ const isDay = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date
 /** "TOYOTA" and "ROOMY" read better as Toyota and Roomy. A code like "CR-V" or "BMW" stays. */
 const nice = (v: string) => (/\d|-/.test(v) || v.length <= 3 ? v : v.toLowerCase().replace(/(^|\s)\p{L}/gu, (m) => m.toUpperCase()));
 
+/** "1,797 CC" is 1797. Anything that can't be an engine is left out. */
+const engineSize = (v: unknown) => { const n = Number(text(v, 20).replace(/,/g, "").match(/^\d+(\.\d+)?/)?.[0]); return n >= 300 && n <= 20000 ? Math.round(n) : null; };
+/** Two papers that say different engine sizes: one was read wrong, so neither chooses the car. */
+const sameEngine = (a?: number | null, b?: number | null) => (a && b && Math.abs(a - b) > 60 ? null : a || b || null);
+/** The rest of what a paper prints, kept for reminders, renewals and the service plan. Never the owner. */
+export type PaperMore = { seats: number | null; body: string; issued: string; certificate: string; control: string; mvid: string; la: string };
+const moreOf = (raw: Record<string, unknown>): PaperMore => {
+  const seats = Number(text(raw.seating, 10).match(/^\d+/)?.[0]), issued = text(raw.issueDate, 10), code = (v: unknown) => text(v, 40).toUpperCase();
+  return { seats: seats >= 1 && seats <= 100 ? seats : null, body: nice(text(raw.bodyAsWritten, 40)), issued: isDay(issued) ? issued : "", certificate: code(raw.certificateNumber), control: code(raw.controlNumber), mvid: code(raw.mvid), la: code(raw.laNumber) };
+};
 /** What the reader found, in the app's words, and what the person should look at again. */
-export function readFields(raw: Record<string, unknown>, flags: string[] = []): { fields: PaperFields; engine: string; fuel: string; check: string[] } {
+export function readFields(raw: Record<string, unknown>, flags: string[] = []): { fields: PaperFields; engine: string; fuel: string; cc: number | null; more: PaperMore; check: string[] } {
   const ends = text(raw.expiryDate, 10);
   const fields: PaperFields = {
     plate: text(raw.plate, 20).toUpperCase(), make: nice(text(raw.make, 60)), model: nice(text(raw.model, 60)), year: /^\d{4}$/.test(text(raw.year, 4)) ? text(raw.year, 4) : "",
@@ -23,7 +33,7 @@ export function readFields(raw: Record<string, unknown>, flags: string[] = []): 
   const check: string[] = FIELDS.filter((f) => f !== "color" && !fields[f]);
   for (const flag of flags) { const f = flag === "expiryDate" ? "ends" : flag; if ((FIELDS as readonly string[]).includes(f) && !check.includes(f)) check.push(f); }
   if (fields.chassis && fields.chassis.replace(/[^A-Z0-9]/g, "").length < 7 && !check.includes("chassis")) check.push("chassis");
-  return { fields, engine: text(raw.engineNumber, 40).toUpperCase(), fuel: nice(text(raw.fuel, 30)), check };
+  return { fields, engine: text(raw.engineNumber, 40).toUpperCase(), fuel: nice(text(raw.fuel, 30)), cc: engineSize(raw.cc), more: moreOf(raw), check };
 }
 /** The other paper was scanned: it has that one's own numbers and none of this one's. */
 export function otherPaper(paper: Paper, raw: Record<string, unknown>): Paper | null {
@@ -31,10 +41,14 @@ export function otherPaper(paper: Paper, raw: Record<string, unknown>): Paper | 
   return paper === "fitness" && registration && !fitness ? "registration" : paper === "registration" && fitness && !registration ? "fitness" : null;
 }
 
-export type Car = { make: string; model: string; year: number; plate: string; chassis: string; color: string; engine: string; fuel: string; fitness_ends: string; registration_ends: string };
-type Side = { typed: unknown; read: { fields?: Partial<PaperFields>; engine?: string; fuel?: string } };
+export type Car = { make: string; model: string; year: number; plate: string; chassis: string; color: string; engine: string; fuel: string; cc: number | null; fitness_ends: string; registration_ends: string };
+export type Source = "read" | "typed";
+/** Kept with the vehicle, and never sent back to the phone. */
+export type CarMore = { source: Record<string, Source>; more: Record<string, string | number | null> };
+export type Plates = { fitness: string; registration: string };
+type Side = { typed: unknown; read: { fields?: Partial<PaperFields>; engine?: string; fuel?: string; cc?: number | null; more?: Partial<PaperMore> } };
 /** Both papers together, with what the person put right. A sentence means it can't go on. */
-export function oneCar(fitness: Side, registration: Side, year = new Date().getUTCFullYear()): Car | { error: string; code?: "two_cars" } {
+export function oneCar(fitness: Side, registration: Side, year = new Date().getUTCFullYear(), plateOn: Paper = "registration"): (Car & CarMore & { plates: Plates | null }) | { error: string; code?: "two_cars" } {
   const side = ({ typed, read }: Side) => {
     const said = (typed && typeof typed === "object" ? typed : {}) as Record<string, unknown>;
     return Object.fromEntries(FIELDS.map((f) => [f, f in said ? text(said[f], MOST[f]) : read.fields?.[f] || ""])) as PaperFields;
@@ -42,7 +56,15 @@ export function oneCar(fitness: Side, registration: Side, year = new Date().getU
   const a = side(fitness), b = side(registration);
   if (compareDocuments({ chassis: a.chassis }, { chassis: b.chassis }).chassisMismatch) return { error: "These are for two different cars", code: "two_cars" };
   const pick = (f: keyof PaperFields) => b[f] || a[f];
-  const car: Car = { make: pick("make"), model: pick("model"), year: Number(pick("year")), plate: pick("plate").toUpperCase(), chassis: pick("chassis").toUpperCase(), color: a.color || b.color, engine: registration.read.engine || fitness.read.engine || "", fuel: registration.read.fuel || fitness.read.fuel || "", fitness_ends: a.ends, registration_ends: b.ends };
+  const same = (x: string, y: string) => { const flat = (v: string) => v.toUpperCase().replace(/[^\p{L}\p{N}]/gu, ""); return flat(x) === flat(y); };
+  // Two different plates: the person says which one is on the car.
+  const plates = a.plate && b.plate && !same(a.plate, b.plate) ? { fitness: a.plate.toUpperCase(), registration: b.plate.toUpperCase() } : null;
+  // Read when either paper really says it. Anything else is what the person typed.
+  const from = (f: keyof PaperFields, v: string, papers: Side[] = [fitness, registration]): Source => (papers.some((p) => p.read.fields?.[f] && same(p.read.fields[f] as string, v)) ? "read" : "typed");
+  const plate = (plates ? (plateOn === "fitness" ? a.plate : b.plate) : pick("plate")).toUpperCase(), color = a.color || b.color, fm = fitness.read.more || {}, rm = registration.read.more || {};
+  const car = { make: pick("make"), model: pick("model"), year: Number(pick("year")), plate, chassis: pick("chassis").toUpperCase(), color, engine: registration.read.engine || fitness.read.engine || "", fuel: registration.read.fuel || fitness.read.fuel || "", cc: sameEngine(registration.read.cc, fitness.read.cc), fitness_ends: a.ends, registration_ends: b.ends, plates,
+    source: { make: from("make", pick("make")), model: from("model", pick("model")), year: from("year", pick("year")), plate: from("plate", plate), chassis: from("chassis", pick("chassis")), ...(color ? { color: from("color", color) } : {}), fitness_ends: from("ends", a.ends, [fitness]), registration_ends: from("ends", b.ends, [registration]) },
+    more: { seats: rm.seats ?? fm.seats ?? null, body: rm.body || fm.body || null, fitness_issued: fm.issued || null, registration_issued: rm.issued || null, certificate: fm.certificate || null, control: fm.control || null, mvid: rm.mvid || null, la: rm.la || null } };
   if (!car.make) return { error: "Type the make" };
   if (!car.model) return { error: "Type the model" };
   if (!Number.isInteger(car.year) || car.year < 1950 || car.year > year + 2) return { error: "Check the year" };
@@ -60,11 +82,12 @@ export function standInRead(bytes: Uint8Array): Record<string, unknown> {
   return JSON.parse(all.slice(at + 9));
 }
 /** Fleet's reader and settings, with Roam Plug's own limits and no Fleet log. */
-export function plugReader(fleet: DocumentReadDeps, standIn: boolean): DocumentReadDeps {
+export function plugReader(fleet: DocumentReadDeps, standIn: boolean, sent?: Uint8Array): DocumentReadDeps {
   return {
     now: fleet.now,
     loadSettings: standIn ? () => Promise.resolve({}) : fleet.loadSettings,
     assertUserRateLimit: () => Promise.resolve(null), assertOrgRateLimit: () => Promise.resolve(null), recordRead: () => Promise.resolve(),
-    callReader: standIn ? (input) => Promise.resolve(standInRead(input.imageBytes)) : fleet.callReader,
+    // The photo as it came: cleaning it takes the pretend words off the end.
+    callReader: standIn ? (input) => Promise.resolve(standInRead(sent ?? input.imageBytes)) : fleet.callReader,
   };
 }

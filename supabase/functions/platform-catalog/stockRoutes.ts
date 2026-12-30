@@ -60,6 +60,8 @@ export function registerStockRoutes(app: Hono<any>, deps: StockDeps) {
     if (y && !/^(19|20)\d\d$/.test(y)) throw new Bad(400, "Check the year");
     return { p_car: v || null, p_year: y ? Number(y) : null };
   };
+  /** Whether this car's ID label is in. Without it, only a part every version takes is said to fit. */
+  const label = (c: Context) => ({ p_label: c.req.query("label") === "1" });
   const words = (raw: unknown, need: boolean): string | null => {
     const q = typeof raw === "string" ? raw.replaceAll("\0", "").trim() : "";
     if (q.length > 80) throw new Bad(400, "Use fewer words");
@@ -80,7 +82,7 @@ export function registerStockRoutes(app: Hono<any>, deps: StockDeps) {
     return { part };
   }));
   app.get("/parts/:id/shops", stock(async (c) => {
-    const args = { p_part: uuid(c.req.param("id")), ...car(c) };
+    const args = { p_part: uuid(c.req.param("id")), ...car(c), ...label(c) };
     await limit(c);
     const found = await call<unknown>("plug_part_shops", args);
     if (!found) throw missing();
@@ -93,7 +95,7 @@ export function registerStockRoutes(app: Hono<any>, deps: StockDeps) {
     return { parts: await call<unknown>("plug_car_stock", args) };
   }));
   app.get("/find-parts", stock(async (c) => {
-    const args = { p_place: null, p_query: words(c.req.query("q"), true), ...car(c), p_after: after(c) };
+    const args = { p_place: null, p_query: words(c.req.query("q"), true), ...car(c), ...label(c), p_after: after(c) };
     await limit(c);
     return await call("plug_find", args);
   }));
@@ -122,7 +124,7 @@ export function registerStockRoutes(app: Hono<any>, deps: StockDeps) {
     return { shop };
   }));
   app.get("/shops/:place/parts", stock(async (c) => {
-    const args = { p_place: (c.req.param("place") ?? "").slice(0, 100), p_query: words(c.req.query("q"), false), ...car(c), p_after: after(c) };
+    const args = { p_place: (c.req.param("place") ?? "").slice(0, 100), p_query: words(c.req.query("q"), false), ...car(c), ...label(c), p_after: after(c) };
     await limit(c);
     const found = await call<unknown>("plug_find", args);
     if (!found) throw missing();

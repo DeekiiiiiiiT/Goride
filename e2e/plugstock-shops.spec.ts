@@ -40,9 +40,9 @@ test.beforeEach(async ({ page }) => {
   await page.route("**/functions/v1/**", async (r) => { asks.push(`${r.request().method()} ${r.request().url()} ${r.request().postData() ?? ""}`); await r.continue({ headers: { ...r.request().headers(), "cf-connecting-ip": ip, "x-forwarded-for": ip } }).catch(() => undefined); });
 });
 /** Someone signed in, with this car as their vehicle. */
-async function owner(page: Page, car: string, year: number) {
+async function owner(page: Page, car: string, year: number, label = "confirmed") {
   const me = await person("Cara Customer"); const r = await fetch(`${TESTCOPY_API}/functions/v1/explorer/join`, { method: "POST", headers: { Authorization: `Bearer ${me.session.access_token}`, "Content-Type": "application/json" } }); if (!r.ok) throw new Error(await r.text());
-  sql(`insert into explorer.user_vehicle (user_id, year, make, model, nickname, catalog_variant_id) values (${lit(me.id)}, ${year}, 'Toyota', 'Roomy', 'Blue Roomy', ${lit(car)})`);
+  sql(`insert into explorer.user_vehicle (user_id, year, make, model, nickname, catalog_variant_id, label_state) values (${lit(me.id)}, ${year}, 'Toyota', 'Roomy', 'Blue Roomy', ${lit(car)}, ${lit(label)})`);
   await page.addInitScript(([k, s]) => { if (!localStorage.getItem(k)) localStorage.setItem(k, s); }, [PLUG_KEY, JSON.stringify(me.session)]);
 }
 const swapTab = (page: Page) => page.getByRole("tab", { name: "Fits in its place" });
@@ -99,6 +99,14 @@ test("a part for 2016 to 2018 isn't in a 2020 car's list, and says ask (11)", as
   const p = parts(); await at(page, "/parts/results", { car: p.car, year: 2020 }); await expect(page.getByText("No parts listed for this car yet")).toBeVisible(); await look(page, "k2-empty");
   await btn(page, "Search all shops").last().click(); await expect(search(page)).toBeVisible();
   await page.goto(`/#/parts/${p.pads}`); await expect(list(page, "Part").getByText("Ask the shop if it fits")).toBeVisible(); await expect(page.getByText("Fits your car")).toHaveCount(0);
+});
+
+test("look: before its ID label is in, a part is never said to fit; once it is, it does", async ({ page }) => {
+  const p = parts(); const a = await shop(near, "Label Shop"); link(await a.item({ name: `Pads ${p.w}`, price: 4500 }), p.pads); await owner(page, p.car, 2017, "later");
+  await at(page, "/parts"); const listed = page.locator('[data-live-row="part"]').filter({ hasText: `Front pads ${p.w}` }); await expect(listed).toContainText("Ask the shop if it fits"); await look(page, "k4-no-label"); await listed.click();
+  await expect(list(page, "Part").getByText("Not checked for your car")).toBeVisible(); await expect(list(page, "ID label").getByRole("button", { name: "Take a photo" })).toBeVisible(); await expect(page.getByText("Fits your car")).toHaveCount(0); await expect(page.getByText("Label Shop")).toBeVisible();
+  await page.goto("/#/parts/find"); await search(page).fill(`pads ${p.w}`); await expect(row(page, "Pads")).toContainText("Ask the shop if it fits");
+  sql(`update explorer.user_vehicle set label_state = 'confirmed' where catalog_variant_id = ${lit(p.car)}`); await page.goto(`/#/parts/${p.pads}`); await page.reload(); await expect(list(page, "Part").getByText("Fits your car")).toBeVisible(); await page.goto("/#/parts"); await expect(listed).toBeVisible(); await expect(listed).not.toContainText("Ask the shop");
 });
 
 test("look: find a part by name or number; what fits is marked (13, 14, 27)", async ({ page }) => {
@@ -165,7 +173,7 @@ test("signed in: the saved car and its year; a wrong part number page (11, 15, 3
   const p = parts(); const a = await shop(near, "Signed In Shop"); link(await a.item({ name: `Pads ${p.w}`, price: 900 }), p.pads); const me = await person("Cara Customer");
   await page.goto("/#/welcome"); await page.evaluate(([s, k]) => localStorage.setItem(k, s), [JSON.stringify(me.session), PLUG_KEY]); await page.goto("/#/nearby"); await page.reload();
   await expect.poll(() => sql(`select count(*) from explorer.profile where user_id = ${lit(me.id)}`)).toBe("1");
-  sql(`insert into explorer.user_vehicle (user_id, year, nickname, catalog_variant_id) values (${lit(me.id)}, 2017, 'My Roomy', ${lit(p.car)})`);
+  sql(`insert into explorer.user_vehicle (user_id, year, nickname, catalog_variant_id, label_state) values (${lit(me.id)}, 2017, 'My Roomy', ${lit(p.car)}, 'confirmed')`);
   await page.goto("/#/parts"); await expect(page.locator("[data-live-row=part]").filter({ hasText: `Front pads ${p.w}` })).toContainText("In 1 shop · J$900"); await expect(page.getByText("My Roomy")).toBeVisible(); expect(asks.some((x) => /car-stock.*year=2017/.test(x))).toBe(true);
   // An unchecked part is never said to fit, from the car's list or from a link.
   await page.goto(`/#/parts/${p.nope}`); await expect(list(page, "Part").getByText("Ask the shop if it fits")).toBeVisible(); await expect(page.getByText("No shop has this right now")).toBeVisible(); await expect(page.getByText("Fits your car")).toHaveCount(0);

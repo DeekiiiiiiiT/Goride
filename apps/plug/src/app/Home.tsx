@@ -7,10 +7,13 @@ import { TabPage } from './BottomBar';
 import { carName, dueChip, jobLook, ours, perLitre, rateLabel, rateOf, type Mine } from './carBook';
 import { addId, buttonOf, changeHome, dropId, FIND_PART, MOST, moveId, sheetDue, sheetShown, startHome, useParts, type Started } from './homeStore';
 import { KINDS, useKinds } from './kinds';
+import { LabelRow } from './Label';
 import { Bell } from './Me';
 import { Btn, Icon, Round, Sheet, Tile, toast, useSheet, type SheetOf } from './parts';
 import { kmLabel } from './settings';
+import { COPY } from '../mineCopy';
 import { agoLabel } from './spots';
+import { read } from './store';
 import { useUnit, useVehicle } from './Vehicle';
 import { PICKS } from './Opening';
 
@@ -67,9 +70,9 @@ export function HomeScreen() {
 /** The vehicle on Home. Its height never changes, so nothing under a finger moves when the answer comes. */
 function CarCard({ onAdd }: { onAdd: () => void }) {
   const got = useVehicle(); const navigate = useNavigate(); const mine = got.data?.vehicle ? got.data as Mine : null; const unit = useUnit();
-  if (mine) return <OwnCar mine={mine} unit={unit} onClick={() => navigate('/garage')} />;
+  if (mine) { const card = <OwnCar mine={mine} unit={unit} onClick={() => navigate('/garage')} />; return mine.vehicle.finish ? <section className="rp-card rp-carset" aria-label="My vehicle">{card}<LabelRow /></section> : card; }
   if (got.failed) return <section className="rp-card rp-homecar mid" role="alert"><span className="rp-drive"><Tile look={CAR} /><b className="rp-name">{navigator.onLine ? "Couldn't load your vehicle" : 'No signal'}</b></span><Btn kind="second wide" icon="refresh" onClick={got.again}>Try again</Btn></section>;
-  if (!got.data && !got.out && hasSavedSignIn()) return <div role="status" aria-label="Loading your vehicle" className="rp-bone rp-homecar" />;
+  if (!got.data && !got.out && hasSavedSignIn()) return <div role="status" aria-label="Loading your vehicle" className={`rp-bone rp-homecar ${read<{ data?: Mine }>(`${COPY}vehicle`)?.data?.vehicle?.finish ? 'tall' : ''}`} />;
   return (
     <section className="rp-card rp-homecar none" aria-label="My vehicle">
       <div className="rp-carline" aria-hidden="true"><i className="pic"><Tile look={{ ...CAR, tint: 'red' }} size="s28" /></i><i /><i /><i className="pic"><Tile look={{ icon: 'wrench', tint: 'slate' }} size="s28" /></i></div>
@@ -87,7 +90,7 @@ function OwnCar({ mine, unit, onClick }: { mine: Mine; unit: 'km' | 'mi'; onClic
       <span className="who"><Tile look={CAR} /><span className="mid"><b className="rp-name" data-live-name="">{carName(car)}</b><span className="rp-km">{car.odometer == null ? 'No odometer yet' : kmLabel(car.odometer, unit)}</span></span><Icon name="chevron_right" /></span>
       <span className="road" aria-hidden="true" style={{ ['--at' as string]: gone }}><i><Tile look={{ ...CAR, tint: 'red' }} size="s28" /></i><u><Tile look={jobLook(next?.code || 'other')} size="s28" /></u></span>
       <span className="two">
-        <span>{next ? <><strong>{left ? chip!.text.slice(0, -5) : chip!.text}</strong><small>{left ? 'to ' : ''}{ours(next.name)}</small></> : <><strong>–</strong><small>{car.adding ? "We're adding your car" : 'No service plan yet'}</small></>}</span>
+        <span>{next ? <><strong>{left ? chip!.text.slice(0, -5) : chip!.text}</strong><small>{left ? 'to ' : ''}{ours(next.name)}</small></> : <><strong>–</strong><small>{car.adding ? 'Being set up' : 'No service plan yet'}</small></>}</span>
         <span><strong>{rate ? rateLabel(rate, unit) : '–'}</strong><small>{unit} per litre</small></span>
       </span>
     </button>
