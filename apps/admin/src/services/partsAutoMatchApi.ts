@@ -193,80 +193,11 @@ export async function runCatalogAudit(token: string): Promise<void> {
   if (!res.ok) throw new Error(await parseErr(res));
 }
 
-export async function fetchPartMatchRuns(token: string, limit = 50): Promise<{ rows: Array<Record<string, unknown>> }> {
-  const res = await fetch(`${AUTO}/runs?limit=${limit}`, { headers: await headers(token) });
-  if (!res.ok) throw new Error(await parseErr(res));
-  return (await res.json()) as { rows: Array<Record<string, unknown>> };
-}
-
-export async function fetchCatalogCompleteness(token: string): Promise<Record<string, unknown>> {
-  const res = await fetch(`${AUTO}/catalog/completeness`, { headers: await headers(token) });
-  if (!res.ok) throw new Error(await parseErr(res));
-  return (await res.json()) as Record<string, unknown>;
-}
-
-export async function fetchCatalogValidationExceptions(
-  token: string,
-  limit = 50,
-): Promise<{ rows: Array<Record<string, unknown>> }> {
-  const res = await fetch(`${AUTO}/catalog/validation-exceptions?limit=${limit}`, { headers: await headers(token) });
-  if (!res.ok) throw new Error(await parseErr(res));
-  return (await res.json()) as { rows: Array<Record<string, unknown>> };
-}
-
 export async function removeDerivedBatch(token: string, derivedIds: string[], note: string): Promise<void> {
   const res = await fetch(`${AUTO}/derived/remove-batch`, {
     method: "POST",
     headers: await headers(token),
     body: JSON.stringify({ derivedIds, note }),
-  });
-  if (!res.ok) throw new Error(await parseErr(res));
-}
-
-export async function fetchPositionReports(token: string, pendingOnly = true): Promise<{ rows: Array<Record<string, unknown>> }> {
-  const q = pendingOnly ? "" : "?pending=0";
-  const res = await fetch(`${AUTO}/position-reports${q}`, { headers: await headers(token) });
-  if (!res.ok) throw new Error(await parseErr(res));
-  return (await res.json()) as { rows: Array<Record<string, unknown>> };
-}
-
-export async function exportPositionIssueReport(token: string): Promise<Blob> {
-  const res = await fetch(`${AUTO}/position-reports/export`, { headers: await headers(token) });
-  if (!res.ok) throw new Error(await parseErr(res));
-  return res.blob();
-}
-
-export async function remapPositionReport(
-  token: string,
-  id: string,
-  body: { position: string | null; side?: string | null },
-): Promise<void> {
-  const res = await fetch(`${AUTO}/position-reports/${encodeURIComponent(id)}/remap`, {
-    method: "POST",
-    headers: await headers(token),
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) throw new Error(await parseErr(res));
-}
-
-export async function confirmPositionReportMerge(
-  token: string,
-  id: string,
-  survivorId: string,
-): Promise<void> {
-  const res = await fetch(`${AUTO}/position-reports/${encodeURIComponent(id)}/confirm-merge`, {
-    method: "POST",
-    headers: await headers(token),
-    body: JSON.stringify({ survivor_id: survivorId }),
-  });
-  if (!res.ok) throw new Error(await parseErr(res));
-}
-
-export async function markPositionReportFixed(token: string, id: string): Promise<void> {
-  const res = await fetch(`${AUTO}/position-reports/${encodeURIComponent(id)}/mark-fixed`, {
-    method: "POST",
-    headers: await headers(token),
-    body: JSON.stringify({}),
   });
   if (!res.ok) throw new Error(await parseErr(res));
 }

@@ -25,7 +25,7 @@ const MaintenanceMasterPage = lazyNamed(() => import('./maintenance-master/Maint
 const PartsSourcingManager = lazyNamed(() => import('./parts-sourcing/PartsSourcingManager'), 'PartsSourcingManager');
 const PartsDatabasePage = lazyNamed(() => import('./parts-database/PartsDatabasePage'), 'PartsDatabasePage');
 const VehiclesHomePage = lazyNamed(() => import('./parts-database/VehiclesHomePage'), 'VehiclesHomePage');
-const CatalogQualityPage = lazyNamed(() => import('./parts-sourcing/CatalogQualityPage'), 'CatalogQualityPage');
+const QualityPage = lazyNamed(() => import('./data-quality/QualityPage'), 'QualityPage');
 const PlatformsPage = lazyNamed(() => import('./platforms/PlatformsPage'), 'PlatformsPage');
 const WorldMapsPage = lazyNamed(() => import('./world-maps/WorldMapsPage'), 'WorldMapsPage');
 const ExpenseCategoriesManager = lazyNamed(() => import('./accounting/ExpenseCategoriesManager'), 'ExpenseCategoriesManager');
@@ -320,7 +320,7 @@ export function AdminPortal() {
           <PartsSourcingManager mode="supply" />
         </div>
       )}
-      {currentPage === 'catalog-quality' && <CatalogQualityPage />}
+      {currentPage === 'catalog-quality' && <QualityPage />}
       {currentPage === 'gct-engine' && (
         <ErrorBoundary>
           <GctEnginePage />

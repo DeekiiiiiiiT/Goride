@@ -392,32 +392,6 @@ test.describe("Dominion parts auto-match Stitch fidelity", () => {
     await installDominionAutoMatchMocks(page, { profile: "default" });
   });
 
-  test("AM-S6 data quality health card", async ({ page }) => {
-    await page.goto("/?page=catalog-quality");
-    await expect(page.getByRole("heading", { name: "Data Quality" })).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByRole("heading", { name: "Auto-match health" })).toBeVisible();
-    await expect(page.getByText("Live matches")).toBeVisible();
-    await expect(page.locator(".catalog-quality-record").getByText("12").first()).toBeVisible();
-    await expect(page.getByText(/Interval · Daily at 03:00 UTC/)).toBeVisible();
-    const s6Scope = page.locator(".catalog-quality-record").first();
-    await assertNoForbidden(page, AM_DOMINION_FORBIDDEN, s6Scope);
-    await page.screenshot({ path: join(dominionShotsDir, "AM-S6-app.png"), fullPage: true });
-    await page.getByRole("button", { name: "Run catalog audit" }).click();
-    await page.getByText("Open conflicts").click();
-    const s6Root = page.locator("main").first();
-    await assertStitchLabelParity(
-      page,
-      "AM-S6-data-quality-health.html",
-      dominionStitchDir,
-      ".catalog-quality-record",
-    );
-    await assertEveryControlDoesSomething(
-      page,
-      page.locator(".catalog-quality-record").getByRole("heading", { name: "Auto-match health" }).locator("../.."),
-    );
-  });
-
-
   test("AM-S1 vehicle maker part numbers tab", async ({ page }) => {
     // Quick look follows the Vehicles kit drawings now (docs/plans/dominion-vehicles-inventory.md), not the old AM-S1 html.
     await openLegacyVehicleCatalog(page);
@@ -549,33 +523,6 @@ test.describe("Dominion AM screen states (light)", () => {
       "error",
     );
   });
-
-  test("AM-S6 loading empty error", async ({ page }) => {
-    await captureDominionScreenState(
-      page,
-      "AM-S6",
-      "loading",
-      async () => { await page.goto("/?page=catalog-quality"); },
-      page.getByRole("heading", { name: "Data Quality" }),
-      "loading",
-    );
-    await captureDominionScreenState(
-      page,
-      "AM-S6",
-      "empty",
-      async () => { await page.goto("/?page=catalog-quality"); },
-      page.getByRole("heading", { name: "Data Quality" }),
-      "empty",
-    );
-    await captureDominionScreenState(
-      page,
-      "AM-S6",
-      "error",
-      async () => { await page.goto("/?page=catalog-quality"); },
-      page.getByRole("heading", { name: "Data Quality" }),
-      "error",
-    );
-  });
 });
 
 dominionDescribe("empty", "Dominion auto-match empty states", () => {
@@ -584,23 +531,6 @@ dominionDescribe("empty", "Dominion auto-match empty states", () => {
     await expect(conflictsTabSelected(page)).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole("button", { name: /^Open 0$/ })).toBeVisible();
     await expect(page.getByText("What Keep does")).toHaveCount(0);
-  });
-
-  test("AM-S6 health shows zero live matches", async ({ page }) => {
-    await page.goto("/?page=catalog-quality");
-    await expect(page.getByRole("heading", { name: "Data Quality" })).toBeVisible({ timeout: 30_000 });
-    await expect(
-      page.locator(".catalog-quality-record").filter({ hasText: "Live matches" }).getByText("0", { exact: true }).first(),
-    ).toBeVisible();
-  });
-});
-
-dominionDescribe("error", "Dominion auto-match error surfaces", () => {
-  test("AM-S6 still renders shell when health API fails", async ({ page }) => {
-    await page.goto("/?page=catalog-quality");
-    await expect(page.getByRole("heading", { name: "Data Quality" })).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByText("Live matches")).toBeVisible();
-    await expect(page.getByText("Auto-matching in Find parts")).toBeVisible();
   });
 });
 
@@ -621,24 +551,6 @@ dominionDescribe("allChecking", "Dominion find parts all-checking", () => {
     await page.goto(`/?page=parts-catalog&fp=part&car=${AM_VARIANT_ID}&part=${AM_COMPONENT_ID}`);
     await expect(page.getByTestId("fp-part-page")).toBeVisible({ timeout: 35_000 });
     await expect(page.getByText("Needs checking").first()).toBeVisible();
-  });
-});
-
-test.describe("Dominion auto-match dark mode", () => {
-  test.beforeEach(async ({ page }, testInfo) => {
-    test.skip(!isDominionProject(testInfo.project.name), "Dominion admin project only");
-    await installOwnerSession(page, true);
-    await installDominionAutoMatchMocks(page, { profile: "default" });
-  });
-
-  test("AM-S6 catalog quality in dark theme", async ({ page }) => {
-    await page.emulateMedia({ colorScheme: "dark" });
-    await page.goto("/?page=catalog-quality");
-    await expect(page.getByRole("heading", { name: "Data Quality" })).toBeVisible({ timeout: 30_000 });
-    await expect(page.locator("html.dark")).toBeAttached();
-    await expect(page.getByRole("heading", { name: "Auto-match health" })).toBeVisible();
-    await assertNoForbidden(page, AM_DOMINION_FORBIDDEN, page.locator(".catalog-quality-record").first());
-    await page.screenshot({ path: join(dominionShotsDir, "AM-S6-app-dark.png"), fullPage: true });
   });
 });
 

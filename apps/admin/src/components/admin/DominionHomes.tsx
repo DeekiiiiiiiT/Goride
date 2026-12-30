@@ -166,7 +166,7 @@ export function VehiclesHome({ onNavigate }: { onNavigate: (page: string) => voi
         { id: 'maintenance-templates', label: 'Service schedules', detail: 'What each car needs, and when.' },
         { id: 'parts-catalog', label: 'Parts catalog', detail: 'Parts that belong to a vehicle.' },
         { id: 'suppliers-prices', label: 'Suppliers and prices', detail: 'Who sells a part, and for how much.' },
-        { id: 'catalog-quality', label: 'Data quality', detail: 'Catalog rows that fail a check.' },
+        { id: 'catalog-quality', label: 'Data quality', detail: 'What to fix, and what is still missing.' },
       ]}
     />
   );
