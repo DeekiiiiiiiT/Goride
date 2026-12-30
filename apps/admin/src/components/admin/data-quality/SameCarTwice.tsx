@@ -69,7 +69,7 @@ export function SameCarTwice({ place, owner, go, up }: { place: QualityPlace; ow
           top={<span className="flex items-center gap-2 text-[var(--pdb-accent)]" aria-hidden><CarDot make={joining.car.split(" ")[0]} size={48} /><PIcon name="arrow_back" size={24} /><CarDot make={joining.car.split(" ")[0]} size={48} /></span>}>
           <b className="text-[var(--pdb-text)]">{joining.car}</b>
           <span className="mt-2 flex flex-col gap-3 rounded-[16px] bg-[var(--pdb-raised)] p-4 text-left">
-            {([["check_circle", "The one marked Stays is kept"], ["arrow_back", "Parts and manuals on the other move to it"], ["undo", "You can undo this"]] as const).map(([icon, text]) => (
+            {([["check_circle", Object.keys(joining.differs ?? {}).length ? "The one marked Stays is kept" : "One of them is kept"], ["arrow_back", "Parts and manuals on the other move to it"], ["undo", "You can undo this"]] as const).map(([icon, text]) => (
               <span key={icon} className="flex items-center gap-3"><PIcon name={icon} size={20} className="text-[var(--pdb-accent)]" />{text}</span>
             ))}
           </span>

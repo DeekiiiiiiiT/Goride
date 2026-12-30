@@ -53,7 +53,7 @@ Deno.test("staff look; only the owner changes anything", async () => {
 
 Deno.test("bad lists are refused before the database", async () => {
   const { routes, asked } = setUp();
-  for (const ids of [undefined, [], ["x"], "all", [A, null], Array.from({ length: 501 }, () => A)]) {
+  for (const ids of [undefined, [], ["x"], "all", [A, null], Array.from({ length: 5001 }, () => A)]) {
     for (const path of ["POST fits/confirm", "POST gone/remove", "POST undo"]) assertEquals((await routes.get(path)!(ctx("platform_owner", { ids }))).status, 400);
   }
   assertEquals((await routes.get("POST fits/confirm")!(ctx("platform_owner", { ids: [A], note: { a: 1 } }))).status, 400);
@@ -63,6 +63,7 @@ Deno.test("bad lists are refused before the database", async () => {
 });
 
 Deno.test("Undo takes all the fits of a big removal; too many at once is said in words", async () => {
+  const { routes } = setUp({ data: { done: 501 } });
   const ids = Array.from({ length: 501 }, (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`);
   assertEquals((await routes.get("POST undo")!(ctx("platform_owner", { ids }))).status, 200);
   const refused = await routes.get("POST gone/remove")!(ctx("platform_owner", { ids }));

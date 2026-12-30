@@ -236,7 +236,7 @@ test("12d. no connection while joining or matching: plain words, nothing changed
   await context.setOffline(false);
   await page.route("**/admin/auto-match/run-audit", (r) => r.fulfill({ status: 500, json: { error: "canceling statement due to statement timeout" } }));
   await open(page);
-  await b(page, "More").or(b(page, /menu|options/i)).first().click();
+  await page.locator("main [aria-haspopup=\"menu\"]:visible, header [aria-haspopup=\"menu\"]:visible").last().click();
   await page.getByRole("menuitem", { name: "Match parts now" }).or(b(page, "Match parts now")).first().click();
   await expect(page.getByText("The parts were not matched. Try again.").first()).toBeVisible();
   await expect(page.locator("body")).not.toContainText("statement");
