@@ -80,7 +80,7 @@ Where each app lists its screens (read the file; it's the source of truth):
 
 ## Active jobs
 Who is working on what right now (factory playbook Phase 0, step 5). Each line: job · worktree / branch · what it touches.
-- guard-and-lint · `C:/Roam/goride-guard-lint` / `guard-and-lint` · lint and the change check on every push (`eslint.config.mjs`, `scripts/check-change.mjs`, `scripts/check-before-push.mjs`, `ci.yml`, `package.json`). No app screens touched (29 Dec 2026)
+- guard-and-lint · `C:/Roam/goride-guard-lint` / `guard-and-lint` · lint and the change check on every push (`eslint.config.mjs`, `scripts/check-change.mjs`, `scripts/check-before-push.mjs`, `ci.yml`, `package.json`). Also fixes the Fleet statement screen crash (29 Dec 2026)
 - plug-own-map · `.claude/worktrees/plug-own-map-ce2ff3` / `claude/plug-own-map-ce2ff3` · our own map background, shared by every app (`packages/street-map`, `apps/plug` maps, `scripts/street-map-*`, `scripts/testcopy-files.mjs`). Map files live; Roam Plug 6 (1.0.5) goes to Play (29 Dec 2026)
 - parts-catalogue-layout · `C:/Roam/goride-parts-catalogue-layout` / `parts-catalogue-layout` · Dominion parts car page by the maker's catalogue sections and drawings, saved-page import, `platform-catalog`. LIVE 29 Dec 2026
 - plug-website · `C:/Roam/goride-plug-website` / `plug-website` · a real website at roamplug.app; the browser version of the app goes away: app stores only (`apps/plug` build, host rules, share links, password email). Built and tested on its own copy, not live (29 Dec 2026)

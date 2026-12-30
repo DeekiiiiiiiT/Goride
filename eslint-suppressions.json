@@ -358,9 +358,6 @@
   "apps/fleet/src/components/finance/statement/StatementSummaryView.tsx": {
     "react-hooks/exhaustive-deps": {
       "count": 2
-    },
-    "react-hooks/rules-of-hooks": {
-      "count": 1
     }
   },
   "apps/fleet/src/components/finance/trips/TripsTab.tsx": {

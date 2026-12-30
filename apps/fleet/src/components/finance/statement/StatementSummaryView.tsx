@@ -195,7 +195,8 @@ function PlatformCard({
   compact: boolean;
   onToll: () => void;
 }) {
-  const start = !compact && !usePhoneFrame();
+  const onPhone = usePhoneFrame() !== null;
+  const start = !compact && !onPhone;
   const [openG, setOpenG] = useState<Record<string, boolean>>(() => ({ fares: start, tips: start, refunds: start, payout: start }));
   const toggle = (k: string) => setOpenG((o) => ({ ...o, [k]: !o[k] }));
   const p = s.platform;
@@ -557,7 +558,7 @@ export function StatementSummaryView({
           <>
             {active.map((row) => (
               <PlatformCard
-                key={`${row.platform}-${tab}`}
+                key={`${row.platform}-${tab}-${active.length > 1}`}
                 s={row}
                 prior={priorRows.find((x) => x.platform === row.platform)}
                 compact={tab === 'all' && active.length > 1 && row.platform === 'Uber'}
