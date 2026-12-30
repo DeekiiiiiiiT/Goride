@@ -141,3 +141,37 @@ test("a month later: pieces of the old file leave the phone", async ({ page }) =
   await stand(page, TOWN); await page.goto("/#/welcome"); await page.evaluate(async () => { const s = await caches.open("roam-map"); await s.put("/roam-public/maps/jm-20200101-00000000.pmtiles?piece=0-10", new Response("old")); });
   await page.goto("/#/nearby"); await whole(nearby(page), LAND.light); await expect.poll(() => page.evaluate(async () => (await (await caches.open("roam-map")).keys()).filter((k) => k.url.includes("20200101")).length)).toBe(0);
 });
+
+/** The credit's own box on this map. Gone means nobody can see it, tap it or hear it read out. */
+const words = (map: Locator) => map.locator(".leaflet-control-attribution");
+const small = (page: Page) => page.getByRole("img", { name: "Map of where I am" });
+const openSmall = async (page: Page) => { if (!(await small(page).count())) await page.getByRole("button", { name: /where I am|where am I|location/i }).first().click(); await expect(small(page)).toBeVisible(); };
+test("credit: in sight at first, gone after 5 seconds, and the map stays", async ({ page }) => {
+  await stand(page, TOWN); await page.goto("/#/nearby"); await whole(nearby(page), LAND.light); await credit(nearby(page)); const from = Date.now();
+  await expect(words(nearby(page))).toBeHidden({ timeout: 6_000 }); expect(Date.now() - from).toBeGreaterThan(2_500); await expect(nearby(page).getByRole("link", { name: "OpenStreetMap" })).toHaveCount(0); await whole(nearby(page), LAND.light); await look(page, "map-no-credit");
+});
+test("credit: on the clock, it stays until 5 seconds have passed", async ({ page }) => {
+  await page.clock.install(); await stand(page, TOWN); await page.goto("/#/nearby");
+  for (let i = 0; i < 20 && !(await words(nearby(page)).count()); i += 1) { await page.clock.runFor(100); await page.waitForTimeout(50); }
+  await expect(words(nearby(page))).toBeVisible(); await page.waitForTimeout(200); await page.clock.runFor(2_800); await expect(words(nearby(page))).toBeVisible(); await page.clock.runFor(6_000); await expect(words(nearby(page))).toBeHidden();
+});
+test("credit: goes as soon as the map is moved", async ({ page }) => {
+  await stand(page, TOWN); await page.goto("/#/nearby"); await expect(words(nearby(page))).toBeVisible(); const b = (await nearby(page).boundingBox())!;
+  await page.mouse.move(b.x + 200, b.y + 150); await page.mouse.down(); await page.mouse.move(b.x + 120, b.y + 110, { steps: 4 }); await page.mouse.up(); await expect(words(nearby(page))).toBeHidden({ timeout: 1_500 });
+});
+test("credit: tapping it opens the licence, and doesn't make it vanish under the finger", async ({ page, context }) => {
+  await context.route(/openstreetmap\.org/, (r) => r.fulfill({ body: "licence" })); await stand(page, TOWN); await page.goto("/#/nearby"); await expect(words(nearby(page))).toBeVisible();
+  const [tab] = await Promise.all([context.waitForEvent("page"), nearby(page).getByRole("link", { name: "OpenStreetMap" }).click()]); expect(tab.url()).toBe("https://www.openstreetmap.org/copyright"); await tab.close();
+});
+test("credit: once gone it isn't on the next map, and is back when the app opens again", async ({ page }) => {
+  await stand(page, TOWN); await page.goto("/#/nearby"); await expect(words(nearby(page))).toBeVisible(); const b = (await nearby(page).boundingBox())!; await page.mouse.click(b.x + 150, b.y + 120); await expect(words(nearby(page))).toBeHidden({ timeout: 1_500 });
+  await page.evaluate(() => { location.hash = "#/sos"; }); await openSmall(page); await whole(small(page), LAND.light); await expect(words(small(page))).toBeHidden();
+  await page.reload(); await openSmall(page); await expect(words(small(page))).toBeVisible();
+});
+test("credit: left before 5 seconds, the next map shows it for its own 5 seconds", async ({ page }) => {
+  await stand(page, TOWN); await page.goto("/#/nearby"); await expect(words(nearby(page))).toBeVisible(); await page.evaluate(() => { location.hash = "#/sos"; }); await openSmall(page); await expect(words(small(page))).toBeVisible(); await expect(words(small(page))).toBeHidden({ timeout: 7_000 });
+});
+for (const t of ["light", "dark"] as const) test(`look: Map data in Me, ${t}: says where the streets come from, with the licence`, async ({ page }) => {
+  await theme(page, t); await page.goto("/#/me"); await btn(page, "Map data").click(); const box = page.getByRole("dialog", { name: "Map data" }); await expect(box).toContainText("© OpenStreetMap contributors");
+  await expect(box.getByRole("link", { name: "See the licence" })).toHaveAttribute("href", "https://www.openstreetmap.org/copyright"); await look(page, `map-data-${t}`); await box.getByRole("button", { name: "Close" }).click(); await expect(box).toHaveCount(0);
+});

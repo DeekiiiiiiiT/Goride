@@ -105,3 +105,7 @@ test("every icon name written in Admin is a real one", async ({ page }) => {
   const names = new Set<string>(["chevron_left"]); const walk = (d: string) => { for (const i of readdirSync(d, { withFileTypes: true })) { const f = join(d, i.name); if (i.isDirectory()) walk(f); else if (/\.tsx?$/.test(i.name)) for (const m of readFileSync(f, "utf8").matchAll(/\b(?:icon|line)\s*[:=]\s*\{?['"]([a-z][a-z0-9_]+)['"]|<Icon name="([a-z][a-z0-9_]+)"|\? '([a-z]+_[a-z_0-9]+)' : '([a-z]+_[a-z_0-9]+)'/g)) for (const n of m.slice(1)) if (n) names.add(n); } }; walk(join(process.cwd(), "apps/plug/src/admin"));
   await page.goto("/admin"); const bad = await page.evaluate(async (all) => { await document.fonts.load("40px 'Material Symbols Rounded'"); return all.filter((n) => { const s = document.createElement("span"); s.className = "material-symbols-rounded"; s.style.cssText = "font:40px 'Material Symbols Rounded';position:absolute;white-space:nowrap;letter-spacing:normal"; s.textContent = n; document.body.append(s); const w = s.offsetWidth; s.remove(); return w > 44; }); }, [...names]); expect(names.size).toBeGreaterThan(30); expect(bad).toEqual([]);
 });
+
+test("my account: Map data leads to the map's licence, on every size @tablet", async ({ page }) => {
+  const p = await staff("support"); await go(page, p, "/account"); const link = page.getByRole("link", { name: "© OpenStreetMap" }); await expect(link).toBeVisible(); await expect(link).toHaveAttribute("href", "https://www.openstreetmap.org/copyright"); await look(page, "e6-map-data");
+});

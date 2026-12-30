@@ -3,6 +3,8 @@
 **Size:** Medium. Worktree `.claude/worktrees/plug-own-map-ce2ff3`, branch `claude/plug-own-map-ce2ff3`. Closes finding 17 of `roam-plug-revamp.md`.
 
 ## Where we stopped
+**30 Dec 2026: the credit fades (branch `plug-map-credit`, saved on this computer only).** Built and tested, not live. Phones get it with the next Roam Plug version.
+
 **29 Dec 2026: going live, on the owner's word ("ok put it live").** The files are in the live storage and read back correctly in pieces. They were sent from this computer with its Cloudflare sign-in. Roam Plug 6 (1.0.5) is the first phone version that uses them. **Left:** the owner uploads version 6 to Play. The monthly timer is off; before it can run it needs a storage key in GitHub (§8 step 1) and the owner's yes. The iPhone version isn't built.
 
 ## 1. Goal
@@ -53,7 +55,7 @@ Assumed: each person opens the map 30 times a month, and each opening makes 10 r
 ## 5. How it behaves
 - **Look:** Transit signs, light and dark, drawn from colours in `look.ts`. Changing between them redraws at once.
 - **Fonts:** Inter and Outfit are inside the app. Nothing on Roam Plug's own screens is asked from Google any more.
-- **Credit:** "© OpenStreetMap", linked, on every map. The licence asks for it.
+- **Credit:** "© OpenStreetMap", linked, shows on the first map after the app opens. It fades after 5 seconds, or as soon as someone touches the map, and stays gone on every map until the app is opened again. The [licence guide](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines) allows this only if the credit can still be found: Roam Plug has **Map data** on Me, Admin has it in My account. **Every app that moves to this map needs its own Map data line** (`MAP_LICENCE`).
 - **The file can't be read:** plain background in the app's colours, pins and taps still work, and it tries again by itself (4 seconds, then slower, and at once when the signal returns). **It never goes back to the public server.** That would hide the fault from us, break their rules just when we're busy, and leave us depending on the thing we removed.
 - **No signal:** streets already seen on that phone are drawn from its own copy, which `source.ts` keeps itself: phones don't reliably keep pieces of a big file.
 - **A sign-in page instead of our file** (hotel Wi-Fi) counts as not read.
