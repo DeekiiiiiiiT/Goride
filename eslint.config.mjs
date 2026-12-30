@@ -2,7 +2,8 @@
 // Mistakes that were already here on 29 Dec 2026 are listed in eslint-suppressions.json; only new ones fail.
 //   pnpm lint          check
 //   pnpm lint:tidy     after fixing old ones: takes them off the list
-// Never add new ones to the list. If a finding is wrong, silence that one line and give the reason after "--".
+// Never add new ones to the list. If a finding is wrong, silence that one line, give the reason after "--",
+// and add a Guard-ok line to the commit message (see CLAUDE.md).
 // Every rule is an "error" on purpose: ESLint can only remember old findings of rules set to "error".
 import js from '@eslint/js';
 import globals from 'globals';

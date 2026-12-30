@@ -57,7 +57,7 @@ Use the command-line tools from the shell: `gh` for GitHub and `vercel` for Verc
 
 Both run on every push and pull request.
 
-- **`pnpm lint`** finds common mistakes in the 5 focus apps and their shared packages. Old findings are listed in `eslint-suppressions.json`; only new ones fail. Never add to that list: fix the code, or silence one line with `// eslint-disable-next-line <rule> -- <reason>`. After fixing old ones, run `pnpm lint:tidy`. If you move a file, move its entry in the list too.
+- **`pnpm lint`** finds common mistakes in the 5 focus apps and their shared packages. Old findings are listed in `eslint-suppressions.json`; only new ones fail. Never add to that list: fix the code, or silence one line with `// eslint-disable-next-line <rule> -- <reason>`. A silenced line also needs a `Guard-ok:` line (next point). After fixing old ones, run `pnpm lint:tidy`. If you move a file, move its entry in the list too.
 - **`pnpm check:change`** finds quiet ways a change lowers the bar: silenced warnings, skipped or weaker tests, unfinished code, errors thrown away, checks switched off. If one is right as it is, add `Guard-ok: <rule> <file> - <reason>` to a commit message and tell the owner.
 - `scripts/check-change.mjs` is a copy of the factory's `tools/check-change.mjs`. Change it there first.
 

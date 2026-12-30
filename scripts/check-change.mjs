@@ -77,6 +77,8 @@ const UNFINISHED = /(\/\/|\/\*)\s*(TODO|FIXME|HACK)\b|(^|\s)(#|--|\*)\s+(TODO|FI
 const SWALLOWED = /\bcatch\s*(\([^)]*\))?\s*\{\s*\}|\.catch\(\s*(async\s*)?(\([^)]*\)|\w+)\s*=>\s*(\{\s*\}|undefined|null)\s*\)|\bexcept[^:\n]*:\s*pass\b|\bexception\s+when\s+others\s+then\s+null\b(?![ \t]*;?[ \t]*--)/gi;
 const OPTIONAL = /continue-on-error:\s*true|^\s*(-\s*)?if:\s*(false|\$\{\{\s*false\s*\}\})\s*$|\|\|\s*(true|exit 0|:|echo\b(?!.*\bexit [1-9]).*)\s*['"]?,?\s*$|--passWithNoTests|--no-verify/;
 const PROOF = /\b(expect|assert\w*|t\.(ok|is|equal|same))\s*[.(]|\bselect\s+(ok|is|isnt|results_eq|throws_ok|lives_ok)\s*\(/gi;
+// Database and Python tests check things with these words instead.
+const PROOF_WORDS = /\braise\s+exception\b|\bassert\s+(?!\()/gi;
 const CHECKS = /test|lint|type|tsc|check|verif|assert|audit|scan|leak|valid|smoke|e2e|contract|parity|\bbuild\b/i;
 
 const SAY = {
@@ -135,7 +137,7 @@ for (const [was, now] of [...[...deleted].map((f) => [f, '']), ...renamed]) {
 }
 
 const of = (list, f) => list.filter((l) => l.file === f && !isNote(l.text)).map((l) => l.text);
-const proofs = (lines) => lines.reduce((n, t) => n + (t.match(PROOF)?.length ?? 0), 0);
+const proofs = (lines, f) => lines.reduce((n, t) => n + (t.match(PROOF)?.length ?? 0) + (/\.(sql|py)$/.test(f) ? t.match(PROOF_WORDS)?.length ?? 0 : 0), 0);
 // Lines of a workflow that run a check: "run: x", "uses: x", and the lines inside a "run: |" block.
 const steps = (lines) => lines.map((t) => /^\s*(?:-\s*)?(?:run|uses):\s*(.*)$/.exec(t)?.[1] ?? (/^\s*(-\s*)?[\w-]+:(\s|$)/.test(t) ? '' : t.trim()))
   .filter((t) => !/^['"]?echo\b/.test(t) && CHECKS.test(t.replace(/actions\/checkout/g, ''))).length;
@@ -159,7 +161,7 @@ const hadLint = filesBefore.split('\n').some(isLint); // a project's first lint 
 for (const f of new Set([...lost, ...news].map((l) => l.file))) {
   if (deleted.has(f)) continue;
   const before = of(lost, f), after = of(news, f);
-  if (isTest(f) && proofs(before) > proofs(after)) flag('weaker-test', f);
+  if (isTest(f) && proofs(before, f) > proofs(after, f)) flag('weaker-test', f);
   if (isFlow(f) && (steps(before) > steps(after) || starts(before) > starts(after))) flag('removed-check', f);
   if (isPackage(f) && [...scripts(before)].some((k) => !scripts(after).has(k))) flag('removed-check', f);
   if (isLint(f) && hadLint) {
@@ -169,13 +171,19 @@ for (const f of new Set([...lost, ...news].map((l) => l.file))) {
   if (isTypes(f) && ([...strict(before, 'true')].some((k) => !strict(after, 'true').has(k)) || [...strict(after, 'false')].some((k) => !strict(before, 'false').has(k)))) flag('relaxed-rule', f);
 }
 
-// The list of old lint findings (ESLint's own file) may shrink, never grow. Making the list for the first time is fine.
-const known = (text) => { let n = 0; JSON.parse(text, (k, v) => { if (k === 'count' && typeof v === 'number') n += v; return v; }); return n; };
+// The list of old lint findings (ESLint's own file) may shrink, never grow: not for any file, and not for any rule in it.
+// A renamed file keeps what it had. Making the list for the first time is fine.
 for (const f of new Set([...news, ...lost].map((l) => l.file))) {
   if (!/(^|\/)eslint-suppressions\.json$/.test(f) || deleted.has(f)) continue;
-  const was = git('show', from + ':' + f);
-  try { if (was !== null && known(readFileSync(f, 'utf8')) > known(was)) flag('relaxed-rule', f); }
-  catch { stop('could not read ' + f); }
+  const text = git('show', from + ':' + f), folder = f.slice(0, f.lastIndexOf('/') + 1);
+  if (text === null) continue;
+  let was, now;
+  try { was = JSON.parse(text); now = JSON.parse(readFileSync(f, 'utf8')); } catch { stop('could not read ' + f); }
+  const grew = Object.entries(now).some(([path, rules]) => {
+    const source = renamed.find(([, to]) => to === folder + path)?.[0].slice(folder.length) ?? path;
+    return Object.entries(rules).some(([rule, { count }]) => count > (was[source]?.[rule]?.count ?? 0));
+  });
+  if (grew) flag('relaxed-rule', f);
 }
 
 // ---- what was agreed, and the answer ---------------------------------------------------------------------------
