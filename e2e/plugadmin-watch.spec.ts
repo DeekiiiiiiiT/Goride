@@ -75,9 +75,14 @@ test("holds: the numbers, a shop that turned itself off, turn it on", async ({ p
 });
 
 test("health: all fine, some, not working; and on the first page (17)", async ({ page }) => {
-  await go(page, await staff("viewer"), "/health"); await title(page, "Health"); await expect(page.getByTestId("job")).toHaveCount(12); await look(page, "g1-real"); await give(page, "health", HEALTHY); await page.reload(); await expect(page.getByTestId("stop-emails")).toHaveAttribute("data-light", "ok"); await expect(page.getByTestId("trouble")).toHaveCount(0); await look(page, "g1-fine");
+  await go(page, await staff("viewer"), "/health"); await title(page, "Health"); await expect(page.getByTestId("job")).toHaveCount(Number(sql("select jsonb_array_length(explorer.health() -> 'jobs')"))); await look(page, "g1-real"); await give(page, "health", HEALTHY); await page.reload(); await expect(page.getByTestId("stop-emails")).toHaveAttribute("data-light", "ok"); await expect(page.getByTestId("trouble")).toHaveCount(0); await look(page, "g1-fine");
   const since = new Date(Date.now() - 3_600_000).toISOString(); const jobs = HEALTHY.jobs.map((j, i) => (i === 0 ? { ...j, state: "broken", since } : i === 1 ? { ...j, state: "late" } : i === 2 ? { ...j, state: "new", lastAt: null } : j)); const bad = { ...HEALTHY, emails: { state: "broken", since, count: 12 }, alerts: { state: "some", since, count: 2 }, scans: { state: "full", used: 500, most: 500 }, jobs, problems: 4 }; await page.unrouteAll(); await give(page, "health", bad); await page.reload();
   await expect(page.getByTestId("trouble")).toHaveCount(4); await expect(page.getByText("Emails aren't going out")).toBeVisible(); await expect(page.getByTestId("stop-alerts")).toHaveAttribute("data-light", "low"); await look(page, "g1-bad"); await page.unrouteAll(); await give(page, "health", { ...HEALTHY, jobs: HEALTHY.jobs.map((j) => ({ ...j, state: "stopped", since })), problems: 1 }); await page.reload(); await expect(page.getByTestId("trouble")).toHaveCount(1); await expect(page.getByText("The daily jobs stopped")).toBeVisible();
+});
+
+test("health: paper scans running low is said before they run out", async ({ page }) => {
+  await go(page, await staff("viewer"), "/health"); await title(page, "Health"); await give(page, "health", { ...HEALTHY, scans: { state: "near", used: 1100, most: 1500 } }); await page.reload();
+  await expect(page.getByTestId("stop-scans")).toHaveAttribute("data-light", "low"); await expect(page.getByText(/running low/).first()).toBeVisible(); await look(page, "g1-near");
 });
 
 test("overview: the board, needs you, most wanted, and everything opens (17)", async ({ page }) => {

@@ -30,10 +30,10 @@ Deno.test("limits: one step in the database, and trouble there never lets anyone
   await assertRejects(() => hitLimit(db(null, new Error("down")), "u1", "x", 1)); await assertRejects(() => photosOpen(db(null, new Error("down"))));
 });
 
-Deno.test("no new fill before both papers; a car waiting for its match and one typed in long ago still can", () => {
+Deno.test("no new fill before both papers; a car waiting for its match still can", () => {
   const car = { id: "v", catalog_variant_id: null, created_at: "2027-01-05T00:00:00+00:00" }, at = "2027-01-05T00:00:00Z";
   assertEquals([papersMissing(car), papersMissing({ ...car, catalog_variant_id: "c", fitness_scanned_at: at }), papersMissing({ ...car, created_at: undefined })], [true, true, true]);
-  assertEquals([papersMissing({ ...car, fitness_scanned_at: at, registration_scanned_at: at }), papersMissing({ ...car, created_at: "2026-12-20T00:00:00+00:00" })], [false, false]);
+  assertEquals([papersMissing({ ...car, fitness_scanned_at: at, registration_scanned_at: at }), papersMissing({ ...car, created_at: "2026-12-20T00:00:00+00:00" })], [false, true]);
 });
 
 Deno.test("the odometer: the photo's place and time never leave, and nothing is counted or paid for when it's refused", async () => {

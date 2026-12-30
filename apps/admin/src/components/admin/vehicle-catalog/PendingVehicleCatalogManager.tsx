@@ -9,6 +9,9 @@ import { AutoMatchConflictsTab } from "./pending-parts/AutoMatchConflictsTab";
 import { ResearchPartsTab } from "../research-engine/ResearchPartsTab";
 import { ResearchVehiclesTab } from "../research-engine/ResearchVehiclesTab";
 import { ResearchSettingsHealth } from "../research-engine/ResearchSettingsHealth";
+import { PlugCarPage, type Note } from "../research-engine/plug-car/PlugCarPage";
+import { waitingApi } from "../research-engine/plug-car/plugWaitingApi";
+import { ReToast } from "../research-engine/ReKit";
 import { goDominionPage } from "../parts-database/partsCatalogUrl";
 
 function readCatalogTabFromUrl(): PendingCatalogTabId {
@@ -20,10 +23,14 @@ function readCatalogTabFromUrl(): PendingCatalogTabId {
   return "parts";
 }
 
+/** The Roam Plug car that is open. */
+const readPlugCar = () => new URLSearchParams(window.location.search).get("car") ?? "";
+
 function writeCatalogTabToUrl(tab: PendingCatalogTabId) {
   const url = new URL(window.location.href);
   url.searchParams.set("page", "pending-motor-vehicles");
   url.searchParams.set("tab", tab);
+  url.searchParams.delete("car");
   window.history.replaceState({}, "", `${url.pathname}?${url.searchParams.toString()}`);
 }
 
@@ -31,6 +38,8 @@ export function PendingVehicleCatalogManager() {
   const { session } = useAuth();
   const token = session?.access_token;
   const [catalogTab, setCatalogTab] = useState<PendingCatalogTabId>(() => readCatalogTabFromUrl());
+  const [plugCar, setPlugCar] = useState(readPlugCar);
+  const [note, setNote] = useState<Note | null>(null);
   const [conflictsHeaderActions, setConflictsHeaderActions] = useState<React.ReactNode>(null);
   const [partsCount, setPartsCount] = useState(0);
   const [vehiclesCount, setVehiclesCount] = useState(0);
@@ -60,7 +69,11 @@ export function PendingVehicleCatalogManager() {
 
   // The notice banner's "Open research settings" lands here with ?tab=settings.
   useEffect(() => {
-    const onPop = () => setCatalogTab(readCatalogTabFromUrl());
+    const onPop = () => {
+      if (new URLSearchParams(window.location.search).get("page") !== "pending-motor-vehicles") return;
+      setCatalogTab(readCatalogTabFromUrl());
+      setPlugCar(readPlugCar());
+    };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
@@ -70,8 +83,34 @@ export function PendingVehicleCatalogManager() {
     writeCatalogTabToUrl(tab);
   };
 
+  const openPlugCar = (job: string) => {
+    setNote(null);
+    window.history.pushState({ page: "pending-motor-vehicles", opened: true }, "", `${window.location.pathname}?page=pending-motor-vehicles&tab=vehicles&car=${job}`);
+    setPlugCar(job);
+  };
+  const closePlugCar = () => {
+    if ((window.history.state as { opened?: boolean } | null)?.opened) window.history.back();
+    else {
+      writeCatalogTabToUrl("vehicles");
+      setPlugCar("");
+    }
+    setReloadKey((k) => k + 1);
+  };
+  /** A code saved by mistake is hidden, and every car it settled is checked again. */
+  const undo = async (code: string) => {
+    try {
+      const { checked } = await waitingApi.turnDown(token ?? "", code);
+      setNote({ text: `Taken back. ${checked} ${checked === 1 ? "car was" : "cars were"} checked again` });
+      setReloadKey((k) => k + 1);
+    } catch (e) {
+      setNote({ text: e instanceof Error ? e.message : "That didn't work. Try again.", undo: code });
+    }
+  };
+  if (plugCar) return <PlugCarPage key={plugCar} job={plugCar} onBack={closePlugCar} onDone={(said) => { setNote(said); closePlugCar(); }} />;
+
   return (
     <div className="min-h-[600px] flex-1" data-testid="pending-catalog">
+      {note ? <ReToast onUndo={note.undo ? () => void undo(note.undo!) : undefined} onClose={() => setNote(null)}>{note.text}</ReToast> : null}
       <PendingCatalogShell
         catalogTab={catalogTab}
         onTabChange={setTab}
@@ -90,7 +129,7 @@ export function PendingVehicleCatalogManager() {
         ) : catalogTab === "settings" ? (
           <ResearchSettingsHealth key={`settings-${reloadKey}`} />
         ) : (
-          <ResearchVehiclesTab key={`vehicles-${reloadKey}`} />
+          <ResearchVehiclesTab key={`vehicles-${reloadKey}`} onOpenPlugCar={openPlugCar} />
         )}
       </PendingCatalogShell>
     </div>
