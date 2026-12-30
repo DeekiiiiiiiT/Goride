@@ -3,7 +3,7 @@
 **Size:** Medium. Worktree `.claude/worktrees/plug-own-map-ce2ff3`, branch `claude/plug-own-map-ce2ff3`. Closes finding 17 of `roam-plug-revamp.md`.
 
 ## Where we stopped
-**29 Dec 2026: built and tested on test copy slot b. Nothing is live, nothing was uploaded, no schedule is on.** Next: the owner tries it, then says when to go live (§8).
+**29 Dec 2026: going live, on the owner's word ("ok put it live").** The files are in the live storage and read back correctly in pieces. They were sent from this computer with its Cloudflare sign-in. Roam Plug 6 (1.0.5) is the first phone version that uses them. **Left:** the owner uploads version 6 to Play. The monthly timer is off; before it can run it needs a storage key in GitHub (§8 step 1) and the owner's yes. The iPhone version isn't built.
 
 ## 1. Goal
 The streets behind the pins come from our own copy of OpenStreetMap, in our own storage. Before this, Roam Plug read them from OpenStreetMap's free public server, which is for light use, forbids keeping maps for offline, and may block an app without notice. Google Maps was turned down by the owner on 29 Dec 2026. Directions still open in Google Maps, Waze or Apple Maps.
@@ -75,7 +75,7 @@ Every check also fails if the page asks any other company's server for anything.
 - **Two still fail, and not because of the map:** `plugroad-buses` "share gives the bus's own link" and `plugstock-shops` "copy its number, share it". The website release changed shared links to `roamplug.app/open/…`, and these two still expect the old form.
 - `plugroad-buses` "no signal: the last bus seen" now waits for Help before going back. It was jumping back before the app had left the page.
 
-**Not checked:** a real phone (the numbers below are a slowed-down computer), an iPhone, and the live storage address reading in pieces. The last is §8 step 2.
+**Not checked:** a real phone (the numbers below are a slowed-down computer), an iPhone, and the live storage address reading in pieces. The live address was checked on 29 Dec: right answers, and the app draws from it.
 
 **Speed**, processor slowed six times to stand in for a mid-range phone:
 
