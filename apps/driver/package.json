@@ -91,7 +91,7 @@
     "@vitejs/plugin-react": "^4.7.0",
     "fake-indexeddb": "^6.2.9",
     "tailwindcss": "4.1.12",
-    "terser": "5.49.0",
+    "terser": "5.51.3",
     "vite": "6.3.5",
     "vitest": "^3.2.4"
   }
