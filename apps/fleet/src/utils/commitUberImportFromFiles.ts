@@ -21,6 +21,7 @@ import { uberWeekNeedsStatement } from '@roam/finance-core';
 import { uberDriverActivityFromFiles } from './uberDriverActivitySummary';
 import { buildCanonicalImportEvents, tripDateBounds } from './buildCanonicalImportEvents';
 import { buildPaymentLedgerCanonicalEvents } from './buildPaymentLedgerCanonicalEvents';
+import { correctionsForWeek, withoutCorrectionOnlyTrips } from './uberCorrectionLines';
 import { validateMergedImportPreview } from './importValidation';
 import type { Trip } from '../types/data';
 import type { LateRowsMoved } from '../types/ledgerCanonical';
@@ -167,7 +168,7 @@ async function buildMergedUberBundle(uploadedFiles: FileData[]) {
     throw new Error(validation.errors.join(' ') || 'Import validation failed');
   }
 
-  const calibratedTrips = await tripCalibrationService.calibrateTrips(trips);
+  const calibratedTrips = withoutCorrectionOnlyTrips(await tripCalibrationService.calibrateTrips(trips));
   const contentFingerprint = await computeImportBundleFingerprint(uberFiles);
   return { uberFiles, merged, calibratedTrips, contentFingerprint };
 }
@@ -330,9 +331,9 @@ export async function commitUberCashRefresh(
   const uploadedBy = session?.user?.email?.trim() || session?.user?.id || undefined;
 
   // Uber's payments file can span two weeks. Every row is sent on its own date
-  // (reportingAt); the server moves rows dated in a closed week into the next open week
-  // and reports them in movedForward (late_rows_forward.ts).
-  const paymentLines = merged.paymentLedgerLines || [];
+  // (reportingDay); the server moves rows dated in a closed week into the next open week, books
+  // corrections to older trips on their own, and reports moved ones in movedForward (late_rows_forward.ts).
+  const paymentLines = correctionsForWeek(merged.paymentLedgerLines || [], wk, inWeek);
   const usesLineSsot = paymentLines.length > 0;
   const tripsForSave = inWeek.map((t) => ({
     ...t,

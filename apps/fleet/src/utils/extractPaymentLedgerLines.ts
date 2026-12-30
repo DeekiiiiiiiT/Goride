@@ -29,17 +29,33 @@ function cell(row: Record<string, unknown>, ...keys: string[]): unknown {
   return uberRowCell(row, ...keys);
 }
 
-function parseReportingAt(row: Record<string, unknown>): string {
-  const raw = cell(row, 'vs reporting', 'vs Reporting');
-  if (raw) {
-    try {
-      const d = new Date(String(raw));
-      if (!isNaN(d.getTime())) return d.toISOString();
-    } catch {
-      /* ignore */
-    }
+/** The day printed on the row, as written (Jamaica day). Null when the file's date cannot be read. */
+export function uberReportingDay(raw: unknown): string | null {
+  const text = String(raw ?? '').trim();
+  const iso = text.match(/^(\d{4}-\d{2}-\d{2})/);
+  if (iso) return iso[1];
+  // Day first, the way the toll upload reads the same column.
+  const dmy = text.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4}|\d{2})(?!\d)/);
+  if (dmy) {
+    const [day, month] = Number(dmy[2]) > 12 ? [dmy[2], dmy[1]] : [dmy[1], dmy[2]];
+    if (Number(day) < 1 || Number(day) > 31 || Number(month) < 1 || Number(month) > 12) return null;
+    const year = dmy[3].length === 2 ? `20${dmy[3]}` : dmy[3];
+    return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
   }
-  return new Date().toISOString();
+  const parsed = new Date(text);
+  if (!text || isNaN(parsed.getTime())) return null;
+  // The day as printed: the UTC form of an evening time is already the next day.
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${parsed.getFullYear()}-${two(parsed.getMonth() + 1)}-${two(parsed.getDate())}`;
+}
+
+function parseReporting(row: Record<string, unknown>): { at: string; day?: string } {
+  const raw = cell(row, 'vs reporting', 'vs Reporting');
+  const day = uberReportingDay(raw);
+  if (!day) return { at: new Date().toISOString() };
+  const exact = new Date(String(raw));
+  const sameDay = !isNaN(exact.getTime()) && /^\d{4}-/.test(String(raw).trim());
+  return { at: sameDay ? exact.toISOString() : `${day}T12:00:00.000Z`, day };
 }
 
 const KNOWN_FARE_HEADERS = [
@@ -93,7 +109,8 @@ function inferLineKind(description: string, fareBreakdown: PaymentLedgerLine['fa
 
 export interface ExtractPaymentLineContext {
   batchId?: string;
-  tripInUberTripActivity?: (tripId: string) => boolean;
+  /** Is this trip itself in the upload (its trip row or its own payment), not only a correction to it? */
+  tripInUpload?: (tripId: string) => boolean;
 }
 
 export function extractPaymentLedgerLineFromUberRow(
@@ -174,14 +191,22 @@ export function extractPaymentLedgerLineFromUberRow(
 
   const lineKind = inferLineKind(description, fareBreakdown);
   const id = transactionUuid || `gen-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  const correctsTrip = Boolean(tripUuid) && isUberTripFareAdjustOrderDescription(description);
+  // A correction can count in pay, so without Uber's own id it needs the same key on every upload.
+  const correctionKey = [tripUuid, cell(row, 'vs reporting', 'vs Reporting'), paidToYou, earningsGross, cashCollected]
+    .map((v) => String(v ?? '').trim().toLowerCase())
+    .join('|');
   const idempotencyKey = transactionUuid
     ? `uber_tx:${transactionUuid.toLowerCase()}`
-    : `uber_row:${ctx.batchId || 'batch'}:${id}`;
+    : correctsTrip
+      ? `uber_fix:${correctionKey}`
+      : `uber_row:${ctx.batchId || 'batch'}:${id}`;
 
   let paymentMethod: PaymentLedgerLine['paymentMethod'];
   if (Math.abs(cashCollected) > 0.0001) paymentMethod = 'Cash';
   else if (Math.abs(bankTransferred) > 0.0001) paymentMethod = 'Digital (card/Bank)';
 
+  const reporting = parseReporting(row);
   const firstName = String(cell(row, 'Driver first name', 'Driver First Name') || '').trim();
   const lastName = String(cell(row, 'Driver last name', 'Driver Last Name') || '').trim();
 
@@ -193,7 +218,9 @@ export function extractPaymentLedgerLineFromUberRow(
     driverFirstName: firstName || undefined,
     driverLastName: lastName || undefined,
     description,
-    reportingAt: parseReportingAt(row),
+    reportingAt: reporting.at,
+    reportingDay: reporting.day,
+    tripInUpload: correctsTrip && ctx.tripInUpload ? ctx.tripInUpload(tripUuid!) : undefined,
     paidToYou,
     earningsGross,
     cashCollected,

@@ -5,6 +5,7 @@
  */
 import { round2 } from './money.ts';
 import { STATEMENT_TOLL_RECON_EPS } from './statementTollNetting.ts';
+import { signedAdjustmentAmount } from './uberCorrections.ts';
 
 export type StatementTripRollup = {
   driverId: string | null;
@@ -31,6 +32,7 @@ export type StatementTripRollup = {
 export type StatementLedgerEvent = {
   eventType?: string | null;
   netAmount?: number | null;
+  direction?: string | null;
   driverId?: string | null;
   date?: string | null;
   periodStart?: string | null;
@@ -226,16 +228,21 @@ function pickToll(events: StatementLedgerEvent[], tripToll: number): { shown: nu
   return { shown: cross, cross, difference: 0 };
 }
 
-function pickAdjustments(events: StatementLedgerEvent[]): { amount: number; carried: string[] } {
+function pickAdjustments(
+  events: StatementLedgerEvent[],
+): { amount: number; carriedAmount: number; carried: string[] } {
   let amount = 0;
+  let carriedAmount = 0;
   const carried: string[] = [];
   for (const e of events) {
     if (String(e.eventType || '') !== 'prior_period_adjustment') continue;
-    amount = round2(amount + num(e.netAmount));
+    const signed = signedAdjustmentAmount(e);
+    amount = round2(amount + signed);
     const from = String(meta(e).carriedFromWeek || '').slice(0, 10);
+    if (from) carriedAmount = round2(carriedAmount + signed);
     if (from && !carried.includes(from)) carried.push(from);
   }
-  return { amount, carried };
+  return { amount, carriedAmount, carried };
 }
 
 function periodOf(e: StatementLedgerEvent): { start: string; end: string } {
@@ -407,7 +414,10 @@ export function assemblePlatformStatement(args: {
   const bank = pickBank(events, scope, args.periodStart, args.periodEnd);
   const netEarnings = round2(totalEarnings + toll.shown + adjustments.amount - cash.amount);
   const bankTransfer = bank.observed ? bank.statementNet : netEarnings;
-  const tieOutDifference = bank.observed ? round2(bankTransfer - netEarnings) : null;
+  // Uber paid a carried adjustment in the week it came from, so this week's bank figure does not have it.
+  const tieOutDifference = bank.observed
+    ? round2(bankTransfer - (netEarnings - adjustments.carriedAmount))
+    : null;
   const tieState: StatementCardModel['tieState'] = !bank.observed
     ? 'not_checked'
     : Math.abs(tieOutDifference ?? 0) < EPS

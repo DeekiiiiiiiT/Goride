@@ -116,6 +116,10 @@ export interface Trip {
    * Multiple payment rows for the same Trip UUID: **sum** into this field on merge.
    */
   uberPriorPeriodAdjustment?: number;
+  /** Uber sent only a correction for this older trip. Shown in the preview, never saved as a trip. */
+  correctionOnly?: boolean;
+  /** Corrections already added into this trip, so the server can take one back out if it is booked on its own. */
+  foldedCorrections?: Array<{ key: string; earningsGross: number; fareBreakdown?: Record<string, number> }>;
   uberSsotFarePlusTipsMatch?: boolean; // whether (fareComponents + tips) matches the row gross (within tolerance)
 
   /**

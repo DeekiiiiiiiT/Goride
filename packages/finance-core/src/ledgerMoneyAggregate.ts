@@ -5,6 +5,7 @@
  */
 
 import { isLedgerReversal, recognizedFareGross, signedLedgerAmount } from "./platformFeeRecognition.ts";
+import { signedAdjustmentAmount, uberCorrectionKind } from "./uberCorrections.ts";
 
 export type CanonicalMoneyEvent = {
   eventType: string;
@@ -384,15 +385,22 @@ function accumulateWindow(events: CanonicalMoneyEvent[], platformsParam?: string
       if (plat === "Uber" && !uberHasStatement) a.pUberTips += signed;
       addDaily(e.date.slice(0, 10), plat, signed);
     } else if (et === "prior_period_adjustment") {
-      // Trip-projected prior only. Import payment-grain "prior" often duplicates tip / fare adjust.
-      if (e.sourceType === "import_batch") {
+      // Import payment-grain "prior" often duplicates tip / fare adjust, so only corrections marked as
+      // counting on their own are added.
+      const standsAlone = uberCorrectionKind(e) !== null;
+      if (e.sourceType === "import_batch" && !standsAlone) {
         continue;
       }
-      a.pEarnings += net;
+      // Uber's own week total already holds the corrections it paid that week.
+      if (standsAlone && uberHasStatement && !e.metadata?.carriedFromWeek) {
+        continue;
+      }
+      const signed = signedAdjustmentAmount(e);
+      a.pEarnings += signed;
       ensurePlat(plat);
-      a.pPlatformStats[plat].earnings += net;
-      if (plat === "Uber") a.pUberPrior += net;
-      addDaily(e.date.slice(0, 10), plat, net);
+      a.pPlatformStats[plat].earnings += signed;
+      if (plat === "Uber") a.pUberPrior += signed;
+      addDaily(e.date.slice(0, 10), plat, signed);
     } else if (et === "promotion") {
       // Statement-mode promotions are already in uberUseStatementForFare above.
       // Trip-native Uber Overview uses trip.amount (fare_earning + tip); payments_driver

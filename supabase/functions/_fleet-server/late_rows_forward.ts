@@ -10,10 +10,11 @@
  * Only raw Uber payment rows (eventType payment_line, with a batchId) of a real driver move. Trips in closed
  * weeks are already held back by trip_week_guard.heldForClosedWeeks.
  *
- * Uber fare adjustments (raw payment rows with lineKind prior_period_adjustment) become a
- * prior_period_adjustment line when moved: that is the line driver pay already counts and the
- * statement shows as "Adjustments from previous periods · Carried from week …". They are not
- * posted as trips: the adjusted trip is usually already stored under the same id.
+ * Uber corrections (30 Dec 2026): a "trip fare adjust order" row whose trip is not saved with this upload
+ * has nowhere else to count, so it becomes a prior_period_adjustment line marked uberCorrection. Pay, the
+ * statement ("Adjustments from previous periods") and the company totals count that line. It lands in the week
+ * Uber sent it, or in the next open week when that one is closed. When the trip is in the upload and its week
+ * is open, the correction is already inside the trip, so the row stays raw.
  * Other moved raw rows stay payment_line (raw grain, not in pay) and are not reported.
  */
 import { nextPeriodAnchor, periodKeyFor } from "../../../packages/finance-core/src/periodKey.ts";
@@ -47,6 +48,54 @@ export type MovedForward = {
 
 export type WeekClosedCheck = (driverId: string, weekKey: string) => Promise<boolean>;
 
+function metaOf(e: LateRowEvent): Record<string, unknown> {
+  return (e.metadata && typeof e.metadata === "object" ? e.metadata : {}) as Record<string, unknown>;
+}
+
+/** A correction row that carries earnings. A cash-only one is already in the week's cash total. */
+function isCorrectionRow(e: LateRowEvent): boolean {
+  const meta = metaOf(e);
+  if (e.eventType !== "payment_line" || Math.abs(Number(e.netAmount) || 0) < 0.005) return false;
+  // tripInUpload is sent only for correction rows, so a late tip (lineKind tip) is known by it too.
+  if (meta.lineKind !== "prior_period_adjustment" && typeof meta.tripInUpload !== "boolean") return false;
+  return meta.earningsGross === undefined || Math.abs(Number(meta.earningsGross) || 0) >= 0.005;
+}
+
+/** All of it is tip: given, or taken back (a minus tip still arrives as a fare adjustment). */
+function correctionKindOf(meta: Record<string, unknown>): "tip" | "fare" {
+  if (meta.lineKind === "tip") return "tip";
+  const tip = Number((meta.fareBreakdown as { tip?: unknown } | undefined)?.tip) || 0;
+  const earned = Number(meta.earningsGross) || 0;
+  return Math.abs(tip) >= 0.005 && Math.abs(earned - tip) < 0.005 ? "tip" : "fare";
+}
+
+/** True when no trip saved with this upload holds the correction. */
+async function standsAlone(
+  e: LateRowEvent,
+  driverId: string,
+  rowWeekClosed: boolean,
+  tripHeld: WeekClosedCheck,
+): Promise<boolean> {
+  if (!isCorrectionRow(e)) return false;
+  const meta = metaOf(e);
+  if (meta.tripInUpload === false) return true;
+  const tripWeek = periodKeyFor(String(meta.tripDay || ""));
+  // The trip is in the upload, but a closed week keeps its old trip.
+  if (tripWeek) return await tripHeld(driverId, tripWeek);
+  // Sent by a page opened before this change: only rows of a closed week are known to be missing.
+  return meta.tripInUpload === undefined && rowWeekClosed;
+}
+
+/** Are this driver's trips of that week held back at upload? The same rule as heldForClosedWeeks. */
+export function makeTripHeldCheck(roamId: (driverId: string) => string = (id) => id): WeekClosedCheck {
+  const seen = new Map<string, Promise<boolean>>();
+  return (driverId, weekKey) => {
+    const key = `${roamId(driverId)}|${weekKey}`;
+    if (!seen.has(key)) seen.set(key, weekGateForAnchor(roamId(driverId), weekKey).then((g) => g === "frozen"));
+    return seen.get(key)!;
+  };
+}
+
 /** First week from `weekKey` (inclusive) that is not closed for the driver, or null. */
 export async function firstOpenWeekFrom(
   driverId: string,
@@ -73,14 +122,21 @@ function movableDriver(e: LateRowEvent): string | null {
 }
 
 /**
- * Re-dates upload rows that fall in a closed week. Pure apart from `isClosed`.
+ * Re-dates upload rows that fall in a closed week and books corrections that have no trip. Pure apart from `isClosed`.
  * The duplicate key is never changed, so uploading the same file again adds nothing.
  */
 export async function moveLateRowsForward<T extends LateRowEvent>(
   events: T[],
   isClosed: WeekClosedCheck,
+  tripHeld: WeekClosedCheck = isClosed,
 ): Promise<{ events: T[]; moved: MovedForward[] }> {
   const memo = new Map<string, Promise<string | null>>();
+  const closedMemo = new Map<string, Promise<boolean>>();
+  const closedOnce: WeekClosedCheck = (driverId, weekKey) => {
+    const key = `${driverId}|${weekKey}`;
+    if (!closedMemo.has(key)) closedMemo.set(key, isClosed(driverId, weekKey));
+    return closedMemo.get(key)!;
+  };
   const out: T[] = [];
   for (const e of events) {
     const driverId = movableDriver(e);
@@ -90,18 +146,20 @@ export async function moveLateRowsForward<T extends LateRowEvent>(
       continue;
     }
     const key = `${driverId}|${fromWeek}`;
-    if (!memo.has(key)) memo.set(key, firstOpenWeekFrom(driverId, fromWeek, isClosed));
+    if (!memo.has(key)) memo.set(key, firstOpenWeekFrom(driverId, fromWeek, closedOnce));
     const toWeek = await memo.get(key)!;
-    if (!toWeek || toWeek === fromWeek) {
+    const moves = Boolean(toWeek) && toWeek !== fromWeek;
+    // No open week near enough: the row stays exactly as it is.
+    const correction = Boolean(toWeek) && await standsAlone(e, driverId, moves, tripHeld);
+    if (!moves && !correction) {
       out.push(e);
       continue;
     }
-    const meta = (e.metadata && typeof e.metadata === "object" ? e.metadata : {}) as Record<string, unknown>;
-    const fareAdjust = e.eventType === "payment_line" && meta.lineKind === "prior_period_adjustment";
+    const meta = metaOf(e);
     out.push({
       ...e,
-      date: toWeek,
-      ...(fareAdjust
+      ...(moves ? { date: toWeek } : {}),
+      ...(correction
         ? {
           eventType: "prior_period_adjustment",
           description: "Adjustment from previous period (Uber)",
@@ -110,9 +168,14 @@ export async function moveLateRowsForward<T extends LateRowEvent>(
         : {}),
       metadata: {
         ...meta,
-        lateFrom: { date: String(e.date).slice(0, 10), weekKey: fromWeek },
-        lateReason: "dated in a closed week",
-        ...(fareAdjust ? { carriedFromWeek: fromWeek } : {}),
+        ...(correction ? { uberCorrection: true, correctionKind: correctionKindOf(meta) } : {}),
+        ...(moves
+          ? {
+            lateFrom: { date: String(e.date).slice(0, 10), weekKey: fromWeek },
+            lateReason: "dated in a closed week",
+            ...(correction ? { carriedFromWeek: fromWeek } : {}),
+          }
+          : {}),
       },
     });
   }
@@ -126,7 +189,7 @@ export async function moveLateRowsForward<T extends LateRowEvent>(
 export function summariseMovedRows(events: LateRowEvent[], added: (index: number) => boolean = () => true): MovedForward[] {
   const summary = new Map<string, MovedForward>();
   events.forEach((e, i) => {
-    const meta = (e.metadata && typeof e.metadata === "object" ? e.metadata : {}) as Record<string, unknown>;
+    const meta = metaOf(e);
     const lateFrom = meta.lateFrom as { weekKey?: string } | undefined;
     if (e.eventType !== "prior_period_adjustment" || !lateFrom?.weekKey || !meta.carriedFromWeek) return;
     if (!added(i)) return;
@@ -142,11 +205,30 @@ export function summariseMovedRows(events: LateRowEvent[], added: (index: number
   return [...summary.values()];
 }
 
+/** Driver and open week of every correction really written, so the pay week can be worked out again. */
+export function correctionWeeks(
+  events: LateRowEvent[],
+  added: (index: number) => boolean,
+): Array<{ driverId: string; week: string }> {
+  const out = new Map<string, { driverId: string; week: string }>();
+  events.forEach((e, i) => {
+    if (e.eventType !== "prior_period_adjustment" || metaOf(e).uberCorrection !== true || !added(i)) return;
+    const driverId = String(e.driverId || "").trim();
+    const week = periodKeyFor(String(e.date || ""));
+    if (driverId && week) out.set(`${driverId}|${week}`, { driverId, week });
+  });
+  return [...out.values()];
+}
+
 /**
  * A driver's week is closed when their pay week is frozen, or the company's rideshare week
  * was closed (covers drivers with no week row, e.g. a week closed with nothing in it).
+ * Upload rows carry the driver's Uber id, pay weeks the Roam id: `roamId` turns one into the other.
  */
-export function makeWeekClosedCheck(orgId: string): WeekClosedCheck {
+export function makeWeekClosedCheck(
+  orgId: string,
+  roamId: (driverId: string) => string = (id) => id,
+): WeekClosedCheck {
   const orgWeeks = new Map<string, Promise<boolean>>();
   const orgWeekClosed = (weekKey: string): Promise<boolean> => {
     if (!orgWeeks.has(weekKey)) {
@@ -169,7 +251,7 @@ export function makeWeekClosedCheck(orgId: string): WeekClosedCheck {
     return orgWeeks.get(weekKey)!;
   };
   return async (driverId, weekKey) => {
-    if ((await weekGateForAnchor(driverId, weekKey)) === "frozen") return true;
+    if ((await weekGateForAnchor(roamId(driverId), weekKey)) === "frozen") return true;
     return await orgWeekClosed(weekKey);
   };
 }

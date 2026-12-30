@@ -2,7 +2,7 @@
  * F0 carve — full residual monolith body (helpers, nested registrars, inline routes).
  * Behavior unchanged. Boot file is kernel + this registrar + Deno.serve only.
  */
-import { makeWeekClosedCheck, moveLateRowsForward, summariseMovedRows } from "./late_rows_forward.ts";
+import { correctionWeeks, makeTripHeldCheck, makeWeekClosedCheck, moveLateRowsForward, summariseMovedRows } from "./late_rows_forward.ts";
 import { GEMINI_TEXT_MODEL } from "./gemini_models.ts";
 import type { Hono } from "npm:hono@4.3.11";
 import type { Context, Next } from "npm:hono@4.3.11";
@@ -1487,6 +1487,24 @@ export function registerResidualMonolithRoutes(app: Hono) {
           const { appLoggedWriteBlock } = await import("./trip_week_guard.ts");
           if (await appLoggedWriteBlock(phoneTrip, null)) return await holdTrip("CLOSED_WEEK");
         }
+      }
+
+      // Uber corrections: never saved as a trip, never counted twice (trip_import_corrections.ts).
+      if (processedTrips.some((t: any) => t?.correctionOnly || t?.foldedCorrections || t?.missingTripActivityInExport)) {
+        const { OldImportPageError, prepareImportedCorrections } = await import("./trip_import_corrections.ts");
+        const stored = await kv.mget(processedTrips.map((t: any) => `trip:${t.id}`));
+        const storedById = new Map(processedTrips.map((t: any, i: number) => [String(t.id), stored[i] as Record<string, unknown> | null]));
+        try {
+          processedTrips = await prepareImportedCorrections(
+            processedTrips as Record<string, unknown>[],
+            (id) => storedById.get(id),
+            writeOrgId ?? getOrgId(c),
+          );
+        } catch (e) {
+          if (e instanceof OldImportPageError) return c.json({ error: e.message }, 409);
+          throw e;
+        }
+        if (processedTrips.length === 0) return c.json({ success: true, count: 0 });
       }
 
       // Create keys for each trip
@@ -4030,9 +4048,19 @@ export function registerResidualMonolithRoutes(app: Hono) {
         }
         // Late rows go forward: upload rows dated in a closed week land in the next open week,
         // with a link back to their real date (acct-close rule 4). Never written into the closed week.
+        let roamId = (id: string) => id;
         if (enriched.length > 0) {
           const orgId = getOrgId(c);
-          if (orgId) enriched = (await moveLateRowsForward(enriched, makeWeekClosedCheck(orgId))).events;
+          if (orgId) {
+            const { getDriverAliasMap } = await import("./driver_alias_map.ts");
+            const aliases = await getDriverAliasMap();
+            roamId = (id) => aliases.get(id) ?? aliases.get(id.toLowerCase()) ?? id;
+            enriched = (await moveLateRowsForward(
+              enriched,
+              makeWeekClosedCheck(orgId, roamId),
+              makeTripHeldCheck(roamId),
+            )).events;
+          }
         }
         if (!confirmSignedWeek && enriched.length > 0) {
           const signed = await findSignedWeeksTouchedByEvents(enriched);
@@ -4062,6 +4090,22 @@ export function registerResidualMonolithRoutes(app: Hono) {
           result.details.filter((d) => d.index >= 0 && !d.skipped && !d.error).map((d) => d.index),
         );
         const movedForward = summariseMovedRows(enriched, (i) => added.has(i));
+        // The trips were saved (and their pay weeks worked out) before these rows, so do the weeks with a
+        // new correction again.
+        const payWeeks = correctionWeeks(enriched, (i) => added.has(i));
+        if (payWeeks.length > 0) {
+          try {
+            const { rebuildPeriodsForAnchors } = await import("./driver_financial_periods.ts");
+            const byDriver = new Map<string, string[]>();
+            for (const p of payWeeks) {
+              const id = roamId(p.driverId);
+              byDriver.set(id, [...(byDriver.get(id) ?? []), p.week]);
+            }
+            for (const [driverId, weeks] of byDriver) await rebuildPeriodsForAnchors(driverId, [...new Set(weeks)]);
+          } catch (dfpErr) {
+            console.error("[DFP] rebuild after Uber corrections failed:", dfpErr);
+          }
+        }
         return c.json({ ...result, movedForward });
       } catch (e: any) {
         console.error("[CanonicalLedger] append route error:", e);

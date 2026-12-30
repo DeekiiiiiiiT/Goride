@@ -1,5 +1,5 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { firstOpenWeekFrom, LATE_ROW_MAX_WEEKS_AHEAD, moveLateRowsForward, summariseMovedRows } from "./late_rows_forward.ts";
+import { correctionWeeks, firstOpenWeekFrom, LATE_ROW_MAX_WEEKS_AHEAD, moveLateRowsForward, summariseMovedRows } from "./late_rows_forward.ts";
 
 const KERON = "52ff47da-ef48-41b8-93d5-80a09b85ce5b";
 const closed = (weeks: string[]) => async (_d: string, wk: string) => weeks.includes(wk);
@@ -34,6 +34,8 @@ Deno.test("a fare adjustment dated in a closed week becomes a carried adjustment
   assertEquals(events[0].metadata, {
     sourceFileHash: "h",
     lineKind: "prior_period_adjustment",
+    uberCorrection: true,
+    correctionKind: "fare",
     lateFrom: { date: "2026-11-30", weekKey: "2026-11-30" },
     lateReason: "dated in a closed week",
     carriedFromWeek: "2026-11-30",
@@ -129,4 +131,84 @@ Deno.test("cash, deposits and other upload money keep their date", async () => {
   const { events, moved } = await moveLateRowsForward(rows, closed(["2026-11-30"]));
   assertEquals(events, rows);
   assertEquals(moved, []);
+});
+
+const noTrip = {
+  ...fareAdjust,
+  date: "2026-12-14",
+  metadata: { lineKind: "prior_period_adjustment", tripInUpload: false, earningsGross: -1190.15 },
+};
+
+Deno.test("a correction whose trip is not in the upload counts in the week Uber sent it", async () => {
+  const { events, moved } = await moveLateRowsForward([noTrip], closed([]));
+  assertEquals(events[0].date, "2026-12-14");
+  assertEquals(events[0].eventType, "prior_period_adjustment");
+  assertEquals(events[0].direction, "outflow");
+  assertEquals(events[0].idempotencyKey, "payment_line:abc");
+  assertEquals(events[0].metadata, { ...noTrip.metadata, uberCorrection: true, correctionKind: "fare" });
+  assertEquals(moved, []);
+});
+
+Deno.test("a late tip counts too, and keeps the tip rule", async () => {
+  const tip = { ...noTrip, netAmount: 80, metadata: { lineKind: "tip", tripInUpload: false, earningsGross: 80 } };
+  const { events, moved } = await moveLateRowsForward([tip], closed(["2026-12-14"]));
+  assertEquals(events[0].date, "2026-12-21");
+  assertEquals(events[0].eventType, "prior_period_adjustment");
+  assertEquals((events[0].metadata as Record<string, unknown>).correctionKind, "tip");
+  assertEquals((events[0].metadata as Record<string, unknown>).carriedFromWeek, "2026-12-14");
+  assertEquals(moved[0].amount, 80);
+});
+
+Deno.test("a correction already inside a trip of this upload is not counted again", async () => {
+  const inTrip = { ...noTrip, metadata: { ...noTrip.metadata, tripInUpload: true, tripDay: "2026-12-15" } };
+  const { events } = await moveLateRowsForward([inTrip], closed(["2026-12-07"]));
+  assertEquals(events[0], inTrip);
+});
+
+Deno.test("the trip is in the upload but its week is closed: the correction counts on its own", async () => {
+  const oldTrip = { ...noTrip, metadata: { ...noTrip.metadata, tripInUpload: true, tripDay: "2026-12-08" } };
+  const { events } = await moveLateRowsForward([oldTrip], closed(["2026-12-07"]));
+  assertEquals(events[0].date, "2026-12-14");
+  assertEquals(events[0].eventType, "prior_period_adjustment");
+});
+
+Deno.test("a cash-only correction is already in the week's cash, so it does not count", async () => {
+  const cash = { ...noTrip, netAmount: -300, metadata: { ...noTrip.metadata, earningsGross: 0 } };
+  const { events } = await moveLateRowsForward([cash], closed([]));
+  assertEquals(events[0].eventType, "payment_line");
+  const late = await moveLateRowsForward([cash], closed(["2026-12-14"]));
+  assertEquals(late.events[0].eventType, "payment_line");
+  assertEquals(late.moved, []);
+});
+
+Deno.test("a tip taken back follows the tip rule", async () => {
+  const back = {
+    ...noTrip,
+    netAmount: -80,
+    metadata: { ...noTrip.metadata, earningsGross: -80, fareBreakdown: { base: 0, tip: -80 } },
+  };
+  const { events } = await moveLateRowsForward([back], closed([]));
+  assertEquals((events[0].metadata as Record<string, unknown>).correctionKind, "tip");
+  assertEquals(events[0].direction, "outflow");
+});
+
+Deno.test("the company closed the week but the trip was still saved: the correction is inside it", async () => {
+  const row = { ...noTrip, metadata: { ...noTrip.metadata, tripInUpload: true, tripDay: "2026-12-08" } };
+  const { events } = await moveLateRowsForward([row], closed(["2026-12-07"]), closed([]));
+  assertEquals(events[0], row);
+});
+
+Deno.test("an ordinary tip row stays raw", async () => {
+  const tip = { ...noTrip, netAmount: 80, metadata: { lineKind: "tip", earningsGross: 80 } };
+  const { events } = await moveLateRowsForward([tip], closed([]));
+  assertEquals(events[0], tip);
+});
+
+Deno.test("only pay weeks with a new correction are worked out again", async () => {
+  const { events } = await moveLateRowsForward(
+    [noTrip, { ...noTrip, idempotencyKey: "again" }, { ...noTrip, idempotencyKey: "raw", metadata: {} }],
+    closed([]),
+  );
+  assertEquals(correctionWeeks(events, (i) => i !== 0), [{ driverId: KERON, week: "2026-12-14" }]);
+  assertEquals(correctionWeeks(events, () => false), []);
 });
