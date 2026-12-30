@@ -36,7 +36,8 @@ export function HomeScreen() {
   const none = got.out || Boolean(got.data && !got.data.vehicle), has = Boolean(got.data?.vehicle), once = useRef(false);
   const show = sheet.show;
   useEffect(() => {
-    if (once.current || !home || !sheetDue()) return;
+    // Not behind "Update to keep going": it's still owed after the update.
+    if (once.current || !home || !sheetDue() || document.querySelector('.rp-must')) return;
     if (has) { sheetShown(); return; }
     if (!none || !auth.flagsLoaded || !can.garage) return;
     once.current = true; sheetShown(); show('add');

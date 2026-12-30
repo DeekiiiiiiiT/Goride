@@ -4,6 +4,7 @@ import { isLocalSupabaseUrl } from '@roam/auth-client/components/TestCopyBar.tsx
 import { useAuth } from '../auth';
 import { wantsNewPassword } from '../authClient';
 import { finishWanted } from './account';
+import { AppUpdateGate } from './AppUpdateGate';
 import { useKeyboardInset } from './keyboard';
 import { Btn, Say, Toasts } from './parts';
 import { plugSend } from '../api';
@@ -81,6 +82,7 @@ export function AppShell() {
             <Btn kind="second" icon="logout" onClick={() => { void auth.signOut(); }}>Sign out</Btn>
           </Say></main></div>
       ) : off ? null : <Outlet key={auth.opened} />}
+      {refused ? null : <AppUpdateGate />}
       <Toasts />
     </div>
   );

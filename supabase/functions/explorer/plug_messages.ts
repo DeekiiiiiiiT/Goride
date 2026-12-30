@@ -17,6 +17,9 @@ export const messageBody = z.object({ title: line(60, "title"), body: line(160, 
 export const SECTIONS = { add: "plug.map_it", fuel: "plug.fuel_log", vehicle: "plug.garage", papers: "plug.documents", parts: "plug.parts", go: "plug.go" } as const;
 export const sectionBody = z.object({ on: z.boolean(), reason: z.string().trim().max(200, "Check the reason: 200 letters at most").optional() }).strict().refine((b) => b.on || (b.reason?.length ?? 0) >= 3, "Type why");
 export const contactBody = z.object({ whatsapp: z.string().trim().max(40, "Check the WhatsApp number"), email: z.union([z.literal(""), z.string().trim().max(254, "Check this email").email("Check this email")]) }).strict();
+const build = z.number().int().min(1, "Type a version number, like 8").max(999_999, "Type a version number, like 8").nullable();
+/** Which app versions must update, and what the update panel says is new. Lines with no version would never show. */
+export const appBody = z.object({ minBuild: build, whatsNew: z.array(z.string().trim().max(40, "Check the lines: 40 letters at most")).max(3).transform((l) => l.filter(Boolean)), whatsNewBuild: build }).strict().refine((b) => !b.whatsNew.length || b.whatsNewBuild, "Type the version these are new in");
 export const scansBody = z.object({ most: z.number().int().min(0).max(100_000, "Type a whole number up to 100,000") }).strict();
 
 const html = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
