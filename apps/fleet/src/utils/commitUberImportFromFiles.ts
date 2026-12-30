@@ -395,6 +395,7 @@ export async function commitUberCashRefresh(
       organizationMetrics: orgForBatch,
       uberStatementsByDriverId: merged.uberStatementsByDriverId,
       disputeRefunds: merged.disputeRefunds || [],
+      paymentLineEvents,
     }),
   ].map((event) =>
     heldWeek

@@ -937,6 +937,7 @@ function ImportsPageInner({ onNavigate }: ImportsPageProps) {
               organizationMetrics: orgForCanonical,
               uberStatementsByDriverId: processedUberStatementsByDriverId,
               disputeRefunds: processedDisputeRefunds,
+              paymentLineEvents,
           }),
           ];
 

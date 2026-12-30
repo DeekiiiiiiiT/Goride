@@ -84,6 +84,23 @@ describe('Phase 8 golden import bundle', () => {
     expect(events.some((e) => e.eventType === 'payment_line' || e.eventType === 'toll_support_adjustment')).toBe(true);
   });
 
+  it('books the support refund of a real file once, through its payment line', () => {
+    const batch = mergeAndProcessData(loadGoldenBundle(), []);
+    const paymentLineEvents = buildPaymentLedgerCanonicalEvents(batch.paymentLedgerLines ?? [], GOLDEN_BATCH_ID, 'golden-fixture');
+    const fileEvents = buildCanonicalImportEvents({
+      batchId: GOLDEN_BATCH_ID,
+      sourceFileHash: 'golden-fixture',
+      trips: batch.trips,
+      organizationMetrics: batch.organizationMetrics?.[0],
+      uberStatementsByDriverId: batch.uberStatementsByDriverId,
+      disputeRefunds: batch.disputeRefunds ?? [],
+      paymentLineEvents,
+    });
+    const refunds = [...paymentLineEvents, ...fileEvents].filter((e) => e.eventType === 'toll_support_adjustment');
+    expect(refunds.map((e) => e.netAmount)).toEqual([7.5]);
+    expect(refunds[0].idempotencyKey).toMatch(/^payment_line:/);
+  });
+
   /**
    * Promotions stay inside trip fare and are not posted again.
    * Events here: payouts, toll refunds, toll support adjustments.
@@ -97,6 +114,7 @@ describe('Phase 8 golden import bundle', () => {
       organizationMetrics: batch.organizationMetrics?.[0],
       uberStatementsByDriverId: batch.uberStatementsByDriverId,
       disputeRefunds: batch.disputeRefunds ?? [],
+      paymentLineEvents: [],
     });
 
     const expected = JSON.parse(
@@ -151,6 +169,7 @@ describe('Phase 8 golden import bundle', () => {
       organizationMetrics: batch.organizationMetrics?.[0],
       uberStatementsByDriverId: batch.uberStatementsByDriverId,
       disputeRefunds: batch.disputeRefunds ?? [],
+      paymentLineEvents: [],
     });
 
     const expected = JSON.parse(
@@ -196,6 +215,7 @@ describe('Phase 8 golden import bundle', () => {
       organizationMetrics: batch.organizationMetrics?.[0],
       uberStatementsByDriverId: batch.uberStatementsByDriverId,
       disputeRefunds: batch.disputeRefunds ?? [],
+      paymentLineEvents: [],
     };
     const a = buildCanonicalImportEvents(params).map((e) => e.idempotencyKey).sort();
     const b = buildCanonicalImportEvents(params).map((e) => e.idempotencyKey).sort();

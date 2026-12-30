@@ -49,6 +49,14 @@ describe('statementTollNetting presentation', () => {
     expect(p.totalRefundsExpenses).toBe(0);
   });
 
+  it('takes a cancelled support_adjustment back off', () => {
+    let b = emptyStatementTollBuckets();
+    for (const metadata of [null, null, { reversal: true }]) {
+      b = applyStatementTollEvent(b, { eventType: 'toll_support_adjustment', netAmount: 350, metadata }, 'Uber')!;
+    }
+    expect(b.tollReimbursements).toBe(350);
+  });
+
   it('dedupes support_adjustment against reimbursement', () => {
     let b = emptyStatementTollBuckets();
     b = applyStatementTollEvent(
