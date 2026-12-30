@@ -53,7 +53,6 @@ import {
 import { derivePeriodStatus, type DerivedPeriodStatus } from "./period_projector.ts";
 import { persistPeriodRowWithVersion, updatePeriodCashWithVersion } from "./period_persist.ts";
 import { isPeriodFrozen, periodGateFromRow } from "./settlement_period_freeze.ts";
-import { getServiceClientWithSchema } from "./service_client.ts";
 import {
   isTollIncludedInSpend,
   isTollLedgerVoided,
@@ -552,8 +551,8 @@ async function resolveDriverOrganizationId(driverId: string): Promise<string | n
     /* ignore */
   }
   try {
-    const { data } = await getServiceClientWithSchema("fleet")
-      .from("drivers")
+    const { data } = await sb()
+      .from("fleet_drivers")
       .select("organization_id")
       .eq("id", driverId)
       .maybeSingle();

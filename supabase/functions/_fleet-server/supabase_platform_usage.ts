@@ -526,17 +526,9 @@ async function composeUsageRows(
     if (url && key) {
       const sb = createClient(url, key, { auth: { persistSession: false } });
 
-      const { data: objects, error: objErr } = await sb
-        .schema("storage")
-        .from("objects")
-        .select("metadata")
-        .limit(10000);
-      if (!objErr && Array.isArray(objects)) {
-        let bytes = 0;
-        for (const o of objects) {
-          const size = Number((o as any)?.metadata?.size ?? (o as any)?.metadata?.contentLength ?? 0);
-          if (Number.isFinite(size)) bytes += size;
-        }
+      const { data: stored, error: objErr } = await sb.rpc("storage_bytes_used");
+      if (!objErr && stored != null) {
+        const bytes = Number(stored) || 0;
         push("STORAGE_SIZE", bytes / BYTES_PER_GB, bytes);
       }
 

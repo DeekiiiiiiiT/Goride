@@ -13,6 +13,9 @@ import { fileURLToPath } from 'node:url';
 const functions = join(dirname(fileURLToPath(import.meta.url)), '..', 'supabase', 'functions');
 /** Apps nobody is working on: known, and left for when they are. */
 const LATER = [/^gct-admin\//, /^matching\//, /^rides\//, /^delivery\//];
+/** What the API answers for on live (pgrst.db_schemas). Any other area gives an error there, even where the local copy opens it. */
+const OPEN_ON_LIVE = new Set(['public', 'graphql_public', 'delivery', 'payments', 'rides', 'freight', 'logistics', 'platform',
+  'rush_money', 'risk', 'rush_config', 'recon', 'geo', 'places', 'explorer', 'partners']);
 const docker = (...args) => execFileSync('docker', args, { encoding: 'utf8', maxBuffer: 1 << 28 });
 const container = process.env.DB_CONTAINER || docker('ps', '--format', '{{.Names}}').split(/\r?\n/).find((n) => n.startsWith('supabase_db_'));
 if (!container) throw new Error('No local database is running.');
@@ -51,6 +54,10 @@ for (const file of all) {
   const name = relative(functions, file).replaceAll('\\', '/');
   const source = readFileSync(file, 'utf8').replaceAll('\r', '');
   if (source.startsWith('// GENERATED') || LATER.some((r) => r.test(name))) continue;
+  // Deliveries are not being worked on: rush_settlement_routes.ts names the ledger area and is left for then.
+  if (name !== '_fleet-server/rush_settlement_routes.ts') for (const m of source.matchAll(/\b(?:schema|getServiceClientWithSchema|serviceClient)(?:\(\s*|:\s*)["'`](\w+)["'`]/g)) {
+    if (!OPEN_ON_LIVE.has(m[1])) wrong.add(`${name}:${source.slice(0, m.index).split('\n').length} area ${m[1]} is closed on live`);
+  }
   for (const m of source.matchAll(/(?:\.schema\(\s*["'`](\w+)["'`]\s*\)\s*)?\.from\(\s*["'`](\w+)["'`]\s*\)/g)) {
     if (/storage\s*$/.test(source.slice(Math.max(0, m.index - 12), m.index))) continue;
     const [, schema, table] = m;

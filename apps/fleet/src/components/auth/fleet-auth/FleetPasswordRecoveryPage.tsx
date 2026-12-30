@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Link2Off, Lock } from 'lucide-react';
 import {
   consumeRecoverySignInHref,
+  inviteLinkSession,
   isPasswordRecoveryUrl,
   supabaseRecovery,
 } from '@roam/auth-client';
@@ -46,6 +47,7 @@ export function FleetPasswordRecoveryPage({
   productName?: string;
 }) {
   const [doneHref] = useState(() => consumeRecoverySignInHref(signInHref));
+  const [invite] = useState(inviteLinkSession);
   const [phase, setPhase] = useState<Phase>('loading');
   const [accountEmail, setAccountEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -54,7 +56,7 @@ export function FleetPasswordRecoveryPage({
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    if (redirectHasError() || !isPasswordRecoveryUrl()) {
+    if (redirectHasError() || !(invite || isPasswordRecoveryUrl())) {
       setPhase('invalid');
       return;
     }
@@ -67,6 +69,10 @@ export function FleetPasswordRecoveryPage({
       }
     });
     void (async () => {
+      if (invite) {
+        window.history.replaceState(null, '', window.location.pathname);
+        await supabaseRecovery.auth.setSession(invite); // a bad link leaves no session: handled just below
+      }
       const { data: { session }, error: sessionError } = await supabaseRecovery.auth.getSession();
       if (cancelled) return;
       if (sessionError) {
@@ -92,7 +98,7 @@ export function FleetPasswordRecoveryPage({
       cancelled = true;
       listener.subscription.unsubscribe();
     };
-  }, []);
+  }, [invite]);
 
   const longEnough = password.length >= MIN_LENGTH;
   const notEmail =
@@ -174,7 +180,7 @@ export function FleetPasswordRecoveryPage({
         <Lock className="h-6 w-6" aria-hidden />
       </StatusIcon>
       <AuthHeading
-        title="Choose a new password"
+        title={invite ? 'Choose a password' : 'Choose a new password'}
         subtitle={accountEmail ? `For ${accountEmail}` : undefined}
       />
       {error ? <ErrorBox title={error} /> : null}
@@ -207,7 +213,7 @@ export function FleetPasswordRecoveryPage({
           />
         </div>
         <PrimaryButton type="submit" loading={submitting}>
-          Save and sign in
+          {invite ? 'Save and continue' : 'Save and sign in'}
         </PrimaryButton>
       </form>
     </AuthSplitShell>

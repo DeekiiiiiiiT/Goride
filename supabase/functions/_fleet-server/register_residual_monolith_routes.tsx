@@ -289,7 +289,7 @@ import {
   requirePlatformOwner,
   type DominionNeed,
 } from "./dominion_gates.ts";
-import { findAuthUserByEmail } from "./team_staff_service.ts";
+import { findAuthUserByEmail, invitesForEmail } from "./team_staff_service.ts";
 import { registerEnterpriseAdminRoutes } from "./enterprise_admin_routes.ts";
 import { registerFleetPortalRoutes } from "./fleet_portal_routes.ts";
 import { registerEnterpriseIntakeAdminRoutes } from "./enterprise_intake_admin_routes.ts";
@@ -9573,7 +9573,10 @@ export function registerResidualMonolithRoutes(app: Hono) {
       // (manager / accountant / viewer). Staff roles come from seats only.
       const ownerLogin = userCanAccessFleetPortal(data.user);
       const seatAccess = ownerLogin ? null : await resolveLoginAccess(data.user);
-      if (!ownerLogin && !seatAccess?.portal) {
+      // Or an invite to join one: they are let in as far as that invite and nothing else (company_gate.ts).
+      const invited = !ownerLogin && !seatAccess?.portal &&
+        (await invitesForEmail(supabase, data.user?.email ?? "")).length > 0;
+      if (!ownerLogin && !seatAccess?.portal && !invited) {
         await anonClient.auth.signOut();
         await recordFailedAttempt(clientIp, 'fleet');
         await recordFailedAttempt(email.toLowerCase(), 'fleet');
@@ -9584,13 +9587,13 @@ export function registerResidualMonolithRoutes(app: Hono) {
         }, 401);
       }
 
-      const userRole = seatAccess?.staffRole ?? data?.user?.user_metadata?.role ?? 'admin';
+      const userRole = seatAccess?.staffRole ?? data?.user?.user_metadata?.role ?? (invited ? 'unassigned' : 'admin');
 
       const loginProductLine = resolveProductLine(c);
       // A staff seat carries its own product line; owners keep the login's.
       const ownerProductLine = seatAccess?.productLine
         ?? inferProductLineFromUser(data.user?.user_metadata as Record<string, unknown>);
-      if (ownerProductLine !== loginProductLine) {
+      if (!invited && ownerProductLine !== loginProductLine) {
         await anonClient.auth.signOut();
         await recordFailedAttempt(clientIp, 'fleet');
         await recordFailedAttempt(email.toLowerCase(), 'fleet');

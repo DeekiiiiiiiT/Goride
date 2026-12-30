@@ -28,7 +28,6 @@ import { enqueueWeekDesk } from "./recon_desk_queue.ts";
 import { runAlertPass } from "./recon_alerts.ts";
 import { postDueFixedExpensesThroughToday } from "./fixed_expense_nightly.ts";
 import { retryPendingLedgerBookings } from "./ledger_pending_bookings.ts";
-import { lockSealedFinanceWeeks } from "./business_finance_week_read.ts";
 
 export const RECON_WORKER_HOST_DECISION = "container" as const;
 
@@ -640,13 +639,6 @@ export async function runNightlyIntegrity(): Promise<{
     await enqueueUnit(orgId, "driver_week", weekKey, driverId, null, "nightly");
     weekKeys.add(weekKey);
     enqueued += 1;
-  }
-  for (const [orgId, weeks] of closedByOrg) {
-    try {
-      await lockSealedFinanceWeeks(orgId, weeks);
-    } catch (err) {
-      console.warn("[finance-period-lock]", orgId, err);
-    }
   }
   for (const [orgId, weeks] of closedByOrg) {
     const recent = weeks.sort().slice(-4);
