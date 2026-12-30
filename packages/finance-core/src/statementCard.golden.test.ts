@@ -247,6 +247,14 @@ describe('Uber statement golden weeks', () => {
     expect(card.priority).toBe(1538.37);
   });
 
+  it('keeps the two weeks with a toll slice lost to an Uber correction as history, and still flags any other week', () => {
+    for (const week of ['2026-11-16', '2026-12-07']) {
+      expect(classifyStatementControl({ week, kind: 'toll', difference: 9.02 })).toBe('historical');
+      expect(classifyStatementControl({ week, kind: 'fare', difference: 9.02 })).toBe('unexplained');
+    }
+    expect(classifyStatementControl({ week: '2026-12-14', kind: 'toll', difference: 9.02 })).toBe('unexplained');
+  });
+
   it('driver settlements do not read the statement builder', () => {
     const src = readFileSync(new URL('./driverPeriodSettlement.ts', import.meta.url), 'utf8');
     expect(src.includes('buildOrgStatementSummaries')).toBe(false);
