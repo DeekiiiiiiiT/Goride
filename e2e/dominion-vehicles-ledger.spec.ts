@@ -173,7 +173,7 @@ test("14. Suppliers and prices is gone: no card, not in search, an old link open
 test("15. Data quality and the Parts database still open", async ({ page }) => {
   for (const module of ["catalog-quality", "parts-catalog"]) {
     await go(page, module);
-    await expect(page.locator("main")).toContainText(module === "catalog-quality" ? /Data quality/ : /Parts/, { timeout: 30_000 });
+    await expect(page.locator("main")).toContainText(module === "catalog-quality" ? /Data quality/i : /Parts/i, { timeout: 30_000 });
     await expect(page.locator("main")).not.toContainText(/Something went wrong|is not a function|Cannot read prop|not in Dominion/);
   }
 });
