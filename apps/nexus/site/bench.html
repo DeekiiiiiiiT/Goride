@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><title>Bench</title><style>@font-face{font-family:Grotesk;src:url(fonts/space-grotesk.woff2);font-weight:300 700}body{margin:0;background:#dfe3e8}canvas{display:block;width:100vw;height:100vh}</style><canvas></canvas>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three'; import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'; import * as T from './travellers.js';
+await document.fonts.load('700 40px Grotesk');
+const L=[['deliveryVan',T.deliveryVan(),1],['boxTruck',T.boxTruck(),.8],['scooter',T.scooter(),2.9],['foodBag',T.foodBag(),8.5],['groceryBag',T.groceryBag(),8.5],['arrow',T.arrow(),2],['pin',T.pin(),2],['car',T.car('#8f5bff'),1.15]];
+const r=new THREE.WebGLRenderer({canvas:document.querySelector('canvas'),antialias:true});r.setPixelRatio(1);r.setSize(innerWidth,innerHeight,false);r.toneMapping=THREE.ACESFilmicToneMapping;r.shadowMap.enabled=true;
+const s=new THREE.Scene();s.background=new THREE.Color('#dfe3e8');s.environment=new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(),.04).texture;s.environmentIntensity=.7;
+const sun=new THREE.DirectionalLight('#fff',2.2);sun.position.set(8,16,12);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-18,right:18,top:18,bottom:-18});s.add(sun);
+const f=new THREE.Mesh(new THREE.PlaneGeometry(200,200).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:'#cfd4da',roughness:.9}));f.receiveShadow=true;s.add(f);
+const back=new URLSearchParams(location.search).has('back');L.forEach(([n,m,k],i)=>{const c=new T.Crowd(m,1),x=(i%4-1.5)*7.2,z=Math.floor(i/4)*8-4;c.set(0,new THREE.Matrix4().makeRotationY(back?2.6:.65).scale(new THREE.Vector3(k,k,k)).setPosition(x,0,z));c.done();s.add(c.group)});
+const cam=new THREE.PerspectiveCamera(30,innerWidth/innerHeight,.1,200);cam.position.set(0,15,33);cam.lookAt(0,1,0);r.render(s,cam);document.title='ready';
+</script>

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#0d1016"><meta name="robots" content="noindex">
+<title>Roam Nexus | Where everything that moves meets</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="nexus.css">
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="stage" aria-hidden="true"><picture><source media="(max-aspect-ratio: 105/100)" srcset="still-phone.webp"><img src="still.webp" alt=""></picture><canvas></canvas></div>
+<header><span class="name">Roam Nexus</span><span class="sample">Design sample</span></header>
+<main>
+  <section><div><h1>Where everything that moves meets.</h1><p>Rides, deliveries, vehicles and places, tied into one.</p><button type="button" data-go="1">See what we make</button></div></section>
+  <section><div><h2>Roam Fleet</h2><p>Run your vehicles, drivers, fuel, tolls and pay from one place.</p></div></section>
+  <section><div><h2>Roam Rides</h2><p>Book a ride and watch it come to you.</p><span class="tag">Coming soon</span></div></section>
+  <section><div><h2>Roam Driver</h2><p>Your trips, fuel, tolls and pay, all in your phone.</p></div></section>
+  <section><div><h2>Roam Rush</h2><p>Order food and goods from shops near you.</p><span class="tag">Coming soon</span></div></section>
+  <section><div><h2>Roam Rush Courier</h2><p>Pick up orders, drop them off and get paid.</p><span class="tag">Coming soon</span></div></section>
+  <section><div><h2>Roam Plug</h2><p>Find taxi stands, routes, fares, fuel and car parts.</p></div></section>
+  <section><div><h2>Pull one strand and you find another.</h2><p>What a driver logs in Roam Driver lands in Roam Fleet.</p></div></section>
+  <section><div><h2>Roam Nexus</h2><p>Six products. One knot.</p><button type="button" data-go="0">Back to the start</button></div></section>
+</main>
+<div id="hint" aria-hidden="true"></div>
+<script type="module">
+  const root = document.documentElement, calm = matchMedia('(prefers-reduced-motion: reduce)').matches, sections = [...document.querySelectorAll('section')], hint = document.getElementById('hint');
+  const top = (i) => sections[i].offsetTop, go = (i) => scrollTo({ top: top(i) + (i && i < 8 ? innerHeight * 0.25 : 0), behavior: calm ? 'auto' : 'smooth' });
+  document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => go(Number(b.dataset.go))));
+  /** The page's place as a view number: a section counts as itself while it is held still. */
+  const view = () => { const y = scrollY, h = innerHeight; let i = 0; while (i < 8 && y >= top(i + 1)) i++; const hold = sections[i].offsetHeight - h, past = y - top(i) - hold; return i >= 8 ? 8 : i + Math.max(0, past) / h; };
+  try {
+    await Promise.race([document.fonts.load('700 40px Grotesk'), new Promise((r) => setTimeout(r, 1500))]);
+    const { makeKnot } = await import('./knot.js'), { STRANDS } = await import('./strands.js'), canvas = document.querySelector('canvas'), knot = makeKnot(canvas, { still: calm });
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); root.classList.remove('live'); });
+    const words = sections.map((s) => s.firstElementChild), fade = () => words.forEach((w) => { const y = w.getBoundingClientRect().top / innerHeight; w.style.opacity = y < 0 ? Math.max(0, 1 + y * 4.5) : Math.max(0, Math.min(1, 1.9 - y * 2.2)); });
+    const follow = () => { knot.go(view()); fade(); }; addEventListener('scroll', follow, { passive: true }); follow(); await knot.ready; root.classList.add('live'); window.nexus = Object.assign(knot, { ready: true });
+    addEventListener('pointermove', (e) => { const i = knot.hovered(); hint.style.opacity = i < 0 ? 0 : 1; if (i >= 0) { hint.textContent = STRANDS[i].name; hint.style.transform = `translate(${Math.min(e.clientX + 18, innerWidth - 190)}px, ${e.clientY + 18}px)`; } }, { passive: true });
+    addEventListener('click', (e) => { if (e.target.closest('a,button') || view() > 0.2) return; const i = knot.hovered() >= 0 ? knot.hovered() : knot.under(e.clientX, e.clientY); if (i >= 0) go(i + 1); });
+  } catch (err) { console.warn('The page works without the moving knot.', err); }
+</script>
+</body>
+</html>
