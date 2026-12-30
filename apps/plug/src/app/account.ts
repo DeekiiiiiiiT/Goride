@@ -51,5 +51,5 @@ export function useSend() {
 /** Opens a page that needs an account, through Sign in when there isn't one. */
 export function useOpen() {
   const { signedIn, cutOff } = useAuth(); const navigate = useNavigate();
-  return useCallback((at: string, title: string, icon: string) => { if (signedIn || cutOff) navigate(at); else { askFirst({ title, icon, at }); navigate('/signin'); } }, [signedIn, cutOff, navigate]);
+  return useCallback((at: string, title: string, icon: string, /** In place of a sheet that's open, so Back doesn't return to it. */ replace = false) => { if (signedIn || cutOff) navigate(at, { replace }); else { askFirst({ title, icon, at }); navigate('/signin', { replace }); } }, [signedIn, cutOff, navigate]);
 }

@@ -1,3 +1,5 @@
+import { useSyncExternalStore } from 'react';
+
 /** What people look for, with one picture each. Pictures: Fluent Emoji (MIT), in public/icons/places. */
 export type Tint = 'amber' | 'orange' | 'cyan' | 'green' | 'pink' | 'red' | 'blue' | 'slate' | 'violet';
 export type Look = { label: string; icon: string; tint: Tint };
@@ -25,9 +27,10 @@ export const KINDS: Kind[] = [
   { id: 'beach', label: 'Beach', icon: 'beach-with-umbrella', tint: 'amber', types: ['beach'], has: [], words: 'sea swim' },
 ];
 export const kindOf = (id: string) => KINDS.find((k) => k.id === id);
-export const FIRST = { foot: ['taxi', 'food', 'restroom', 'atm', 'pharmacy', 'shops'], drive: ['fuel', 'air', 'parking', 'mechanic', 'tolls', 'food'] };
-/** The row shows five, then More. */
-export const ROW = { foot: FIRST.foot.slice(0, 5), drive: FIRST.drive.slice(0, 5) };
+/** What Nearby looks for when nothing is picked. */
+export const EVERYDAY = ['taxi', 'food', 'restroom', 'atm', 'pharmacy', 'shops', 'fuel', 'air', 'parking', 'mechanic', 'tolls'];
+/** Places people drive to, however close. */
+export const BY_CAR = ['gas_station', 'toll_plaza', 'car_wash', 'mechanic_garage', 'tyre_shop'];
 
 const k = (id: string): Look => { const { label, icon, tint } = kindOf(id)!; return { label, icon, tint }; };
 export const TYPE_LOOK: Record<string, Look> = {
@@ -52,16 +55,21 @@ export const ADD_LABEL: Record<string, string> = { restaurant: 'Food', shop: 'Sh
 export type Listed = { slug: string; label: string; icon: string | null; category_code: string; sort: number; needs_brand?: boolean; brand_label?: string | null; plug_add?: boolean; active?: boolean };
 type Lists = { placeTypes?: Listed[]; categories?: { code: string; group_code: string }[]; groups?: { code: string; slug: string }[]; brands?: { name: string; logo_url: string | null; place_types: string[] | null }[]; facilityTypes?: { slug: string; own_type?: string | null }[]; plugChips?: { chip: string; placeType: string; label: string }[] };
 const GROUP_TINT: Record<string, Tint> = { road_auto: 'orange', food_drink: 'green', retail: 'pink', services: 'red', travel_nature: 'violet' };
-const known = new Set(Object.keys(TYPE_LOOK)), asked = [...ADD_TYPES];
+const known = new Set(Object.keys(TYPE_LOOK)), asked = [...ADD_TYPES], builtIn = [...KINDS];
+let turn = 0; const heard = new Set<() => void>();
+/** Goes up when the kinds change, so a page that shows them draws again. */
+export const useKinds = () => useSyncExternalStore((tell) => { heard.add(tell); return () => heard.delete(tell); }, () => turn);
 let brands: NonNullable<Lists['brands']> = [], asks: Record<string, string> = {}, own: Record<string, string> = { atm: 'atm', pharmacy: 'pharmacy', restaurant: 'restaurant', taxi_stand: 'taxi_stand' };
 export function learnKinds(lists: Lists | null | undefined) {
   const types = (lists?.placeTypes || []).filter((t) => t.active !== false); if (!types.length) return;
+  // A kind goes when all its types are switched off, the ones we came with too, and is back with them.
+  const live = new Set(types.map((t) => t.slug));
+  KINDS.splice(0, KINDS.length, ...builtIn.filter((x) => x.types.some((t) => live.has(t))));
   for (const t of types) {
     if (known.has(t.slug)) continue;
     const group = lists!.categories?.find((c) => c.code === t.category_code)?.group_code;
     TYPE_LOOK[t.slug] = { label: t.label, icon: t.icon && /^[a-z0-9-]+$/.test(t.icon) ? t.icon : 'round-pushpin', tint: GROUP_TINT[lists!.groups?.find((g) => g.code === group)?.slug || ''] || 'slate' };
-    const chip = lists!.plugChips?.find((c) => c.placeType === t.slug), at = KINDS.findIndex((x) => x.id === t.slug);
-    if (at >= 0) KINDS.splice(at, 1);
+    const chip = lists!.plugChips?.find((c) => c.placeType === t.slug);
     if (chip) KINDS.push({ ...TYPE_LOOK[t.slug], id: t.slug, label: chip.label || t.label, types: [t.slug], has: [], words: t.label.toLowerCase() });
   }
   // Today's order first, then the new ones, with "Something else" always last.
@@ -70,6 +78,7 @@ export function learnKinds(lists: Lists | null | undefined) {
   brands = lists!.brands || [];
   asks = Object.fromEntries(types.filter((t) => t.needs_brand).map((t) => [t.slug, t.brand_label || 'Brand']));
   own = Object.fromEntries((lists!.facilityTypes || []).filter((f) => f.own_type).map((f) => [f.slug, f.own_type!]));
+  turn += 1; heard.forEach((tell) => tell());
 }
 /** "Bank" for an ATM: this kind is always somebody's. Empty = it doesn't matter. */
 export const asksBrand = (type: string) => asks[type] || '';

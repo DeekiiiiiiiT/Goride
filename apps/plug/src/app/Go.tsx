@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { TabPage } from './BottomBar';
 import { BUS_LINE, BusRow, BusSign, BusTicket, cheapest, firstThree, inOrder, type BusTrip } from './buses';
 import { farLabel, metresTo, money, type Pack, type Pin } from './country';
@@ -32,10 +32,10 @@ const remember = (town: Town, code: string) => keep(RECENT, [{ id: town.id, name
 
 /** Any page here can be the first one opened. */
 function useWhere() {
-  const road = useRoad(); const navigate = useNavigate(); const { code, countries, countriesFailed, fixState } = road;
+  const road = useRoad(); const navigate = useNavigate(); const { code, countries, countriesFailed, fixState } = road; const { pathname, search } = useLocation(); const here = pathname + search;
   useEffect(() => { if (fixState === 'idle') void locate(); }, [fixState]);
   const lost = !code && fixState === 'off' && Boolean(countries || countriesFailed);
-  useEffect(() => { if (lost) navigate('/country', { replace: true }); }, [lost, navigate]);
+  useEffect(() => { if (lost) navigate('/country', { replace: true, state: { to: here } }); }, [lost, navigate, here]);
   return { ...road, at: centreOf(road) };
 }
 
@@ -58,7 +58,7 @@ export function GoScreen() {
         {ask.failed ? <div style={{ marginTop: 12 }}><Failed title={ask.status === 429 ? 'Wait a minute, then try again' : "Couldn't load routes"} again={ask.again} /></div>
           : from && towns.length ? <><h2 className="rp-group">From {from.name}</h2><div className="rp-grid2">{towns.map((t) => <button key={t.id} type="button" className="rp-town" data-live-row="route" data-live-name={t.name} style={{ ['--c' as string]: 'number' in t ? BUS_LINE : lineOf(t.trip.split('.')[0]) }} onClick={() => navigate(waysPath(from.id, t.id))}><b>{t.name}</b><strong>{'number' in t ? <><span className="sr">Bus {t.number} </span><BusSign number={t.number} /></> : null}{money(t.fare, pack)}</strong></button>)}</div></>
             : looking && !fix ? null : looking ? <div style={{ marginTop: 20 }}><Waiting rows={2} tall={90} label="Loading routes" /></div>
-              : <div className="rp-stack" style={{ marginTop: 16 }}><Btn kind="second wide" icon="location_on" onClick={() => navigate('/nearby?show=taxi&go=foot')}>Find a taxi stand</Btn>{pack ? <Btn kind="second wide" icon="add" onClick={() => sheet.show('suggest')}>Suggest a route</Btn> : null}</div>}
+              : <div className="rp-stack" style={{ marginTop: 16 }}><Btn kind="second wide" icon="location_on" onClick={() => navigate('/nearby?show=taxi')}>Find a taxi stand</Btn>{pack ? <Btn kind="second wide" icon="add" onClick={() => sheet.show('suggest')}>Suggest a route</Btn> : null}</div>}
       </TabPage>
       {sheet.open === 'suggest' ? <SuggestRoute from={from?.name || ''} to="" pack={pack} onClose={sheet.close} /> : null}
     </>

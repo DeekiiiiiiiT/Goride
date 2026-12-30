@@ -6,6 +6,7 @@ import { COPY } from '../mineCopy';
 import { enqueue } from '../offline';
 import { Line, OdoBox } from './AddVehicle';
 import { errText } from './account';
+import { setHasCar } from './car';
 import { farLabel, money } from './country';
 import { fuelSpot } from './fuelSpot';
 import { NeedsAccount } from './Me';
@@ -35,9 +36,11 @@ export function LogFuelScreen() {
   const [params] = useSearchParams(); const navigate = useNavigate(); const got = useVehicle(); const mine = got.data?.vehicle ? got.data as Mine : null; const unit = useUnit(); const { fix, pack, code } = useRoad(); const { cutOff, signedIn } = useAuth();
   const [d, setD] = useState<Draft>(() => ({ ...empty(), ...read<Draft>(KEY) })); const [photo, setPhoto] = useState<string | null>(null); const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [ask, setAsk] = useState(''); const sheet = useSheet<'station'>(); const once = useRef(false);
   const change = (next: Partial<Draft>) => { setD((was) => { const now = { ...was, ...next }; keep(KEY, now); return now; }); setError(''); setAsk(''); };
+  // No vehicle on the account: it's added from its papers first, whatever this phone remembers.
+  const bare = Boolean(got.data && !got.data.vehicle); useEffect(() => { if (bare) setHasCar(false); }, [bare]);
   useEffect(() => { if (!once.current) { once.current = true; void locate(); } }, []);
   useEffect(() => () => { if (photo) URL.revokeObjectURL(photo); }, [photo]);
-  const near = useNearby(code, fix, FIND, true, pack, 'plug-fuel-near'); const rows = near.rows; const closest = rows?.[0] && rows[0].metres <= HERE + Math.min(150, fix?.accuracy || 0) ? rows[0] : null;
+  const near = useNearby(code, fix, FIND, pack, 'plug-fuel-near'); const rows = near.rows; const closest = rows?.[0] && rows[0].metres <= HERE + Math.min(150, fix?.accuracy || 0) ? rows[0] : null;
   // Only what they picked themself. Roam's server names the station when it's sure; the one nearest only decides which fuels to offer.
   const station = d.none ? null : d.station; const spot = rows?.find((r) => r.id === (d.none ? undefined : station?.id || closest?.id));
   const gps = useRef<ReturnType<typeof fuelSpot> | null>(null); const listening = Boolean(mine);
@@ -49,7 +52,7 @@ export function LogFuelScreen() {
   useEffect(() => { if (step === 3 && listening) gps.current?.numbersOpen(); }, [step, listening]);
   const paid = typed(d.paid), litres = typed(d.litres);
   const go = (to: number, replace = false) => { setError(''); setAsk(''); navigate(`/fuel?step=${to}`, { replace }); };
-  const close = () => { if (d.odometer || d.paid) toast('Kept for later'); navigate('/garage', { replace: true }); };
+  const close = () => { if (d.odometer || d.paid) toast('Kept for later'); if (step === 1 && Number(window.history.state?.idx) > 0) navigate(-1); else navigate('/home', { replace: true }); };
   const camera = Boolean(mine) && step === 1;
   useEffect(() => (camera ? darkPage() : undefined), [camera]);
   const back = () => { if (step === 1) close(); else if (Number(window.history.state?.idx) > 0) navigate(-1); else go(step - 1, true); };
@@ -88,7 +91,7 @@ export function LogFuelScreen() {
   };
   const bad = <>{error ? <p role="alert" className="rp-error"><Icon name="error" />{error}</p> : null}{ask ? <p role="alert" className="rp-error warn"><Icon name="error" />{ask}. If that's right, tap again</p> : null}</>;
 
-  if (!mine) return got.data ? <Navigate to="/garage" replace /> : <Screen name="log-fuel" title="Log fuel" back="/garage" ready={got.out || got.failed}>{got.out ? <NeedsAccount at="/fuel" title="Sign in to log fuel" icon="local_gas_station" /> : got.failed ? <Failed title="Couldn't load your vehicle" again={got.again} /> : <Waiting label="Loading your vehicle" />}</Screen>;
+  if (!mine) return got.data ? <Navigate to="/garage/add?then=fuel" replace /> : <Screen name="log-fuel" title="Log fuel" back="/home" ready={got.out || got.failed}>{got.out ? <NeedsAccount at="/fuel" title="Sign in to log fuel" icon="local_gas_station" /> : got.failed ? <Failed title="Couldn't load your vehicle" again={got.again} /> : <Waiting label="Loading your vehicle" />}</Screen>;
   if (step === 1) return (
     <div className="rp-screen rp-cam" data-plug-screen="log-fuel-1" data-filled="1">
       <header className="rp-top"><Round icon="close" label="Close" onClick={close} /><h1>Log fuel</h1></header><Line at={1} stops={STOPS} dark />

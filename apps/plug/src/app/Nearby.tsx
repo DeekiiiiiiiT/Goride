@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useOpen } from './account';
 import { farLabel, howFar, howFarLabel, money, type Pack } from './country';
-import { FIRST, KINDS, kindOf, lookOf, ROW, HERE_LOOK } from './kinds';
+import { buttonOf, FIND_PART, useParts } from './homeStore';
+import { KINDS, kindOf, lookOf, HERE_LOOK } from './kinds';
 import { NearbyMap } from './map';
-import { Btn, Face, Failed, Icon, Pill, Round, Say, ServiceBtn, Sheet, Tick, Tile, toast, useKeepsPlace, useSheet, Waiting } from './parts';
+import { Btn, Face, Failed, Icon, Pill, Round, Say, ServiceBtn, Sheet, Tick, Tile, toast, useBack, useKeepsPlace, useSheet, Waiting } from './parts';
 import { BottomBar } from './BottomBar';
 import { agoLabel, filtersOn, fuelSigns, MUST, readFind, useNearby, writeFind, type Find, type Seen } from './spots';
-import { centreOf, chooseCountry, locate, setDriving, setTown, stayHere, useRoad } from './store';
+import { centreOf, chooseCountry, locate, setTown, stayHere, useRoad } from './store';
 
 export const OpenChip = ({ open }: { open: { open: boolean } }) => <span className={`rp-chip ${open.open ? 'good dot' : 'bad'}`}>{open.open ? 'Open' : 'Closed'}</span>;
 /** One place in a list: its picture, name, whether it's open, one useful fact and how far. */
@@ -36,28 +36,22 @@ export function NoPoint() {
   if (fixState === 'off') return <NoLocation />;
   return fix && pack ? <Say look={{ icon: 'cityscape', tint: 'blue' }} title={`Where in ${pack.name}?`}><Btn onClick={() => navigate('/town')}>Choose a town</Btn></Say> : <Waiting label="Finding where you are" />;
 }
-export const ModeSwitch = ({ onChange }: { onChange?: () => void }) => {
-  const { driving } = useRoad();
-  return <div className="rp-switch" role="group" aria-label="How you're travelling">{([[false, 'On foot', 'running-shoe'], [true, 'Driving', 'automobile']] as const).map(([mode, label, icon]) => <button key={label} type="button" aria-pressed={driving === mode} onClick={() => { if (mode !== driving) { setDriving(mode); onChange?.(); } }}><img src={`${import.meta.env.BASE_URL}icons/places/${icon}.svg`} alt="" />{label}</button>)}</div>;
-};
 
 export function NearbyScreen() {
-  const road = useRoad(); const { driving, code, pack, town, fix, fixState, away, moved, countries, countriesFailed } = road;
-  const [params, setParams] = useSearchParams(); const navigate = useNavigate(); const sheet = useSheet<'filter'>(); const open = useOpen();
+  const road = useRoad(); const { code, pack, town, fix, fixState, away, moved, countries, countriesFailed } = road;
+  const [params, setParams] = useSearchParams(); const navigate = useNavigate(); const sheet = useSheet<'filter'>(); const back = useBack(); const mine = useParts().ids.filter((id) => id !== FIND_PART);
   const find = useMemo(() => readFind(params), [params]); const picked = params.get('p');
   const centre = centreOf(road);
-  const ask = useNearby(code, centre, find, driving, pack, 'plug-nearby-last');
+  const ask = useNearby(code, centre, find, pack, 'plug-nearby-last');
   const [turn, setTurn] = useState(0); const [full, setFull] = useState(false); const [drag, setDrag] = useState<number | null>(null);
   /** The tap that ends a drag isn't a tap. */
   const dragged = useRef(false);
   const area = useRef<HTMLDivElement>(null); const from = useRef<{ y: number; h: number; moved: boolean } | null>(null);
   const keeps = useKeepsPlace(Boolean(ask.rows));
-  const go = params.get('go');
-  useEffect(() => { if (go) { setDriving(go === 'driving'); const next = new URLSearchParams(params); next.delete('go'); setParams(next, { replace: true }); } }, [go]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (fixState === 'idle') void locate(); }, [fixState]);
   // Location off and no country known, or the phone is somewhere that isn't live.
   const lost = (away && !town) || (!code && fixState === 'off' && (countries || countriesFailed));
-  useEffect(() => { if (lost) navigate('/country', { replace: true }); }, [lost, navigate]);
+  useEffect(() => { if (lost) navigate('/country', { replace: true, state: { to: `/nearby${params.size ? `?${params}` : ''}` } }); }, [lost, navigate]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const rows = ask.rows || []; const one = picked ? rows.find((r) => r.id === picked) : null; const list = one ? [one] : rows;
   const change = (next: Find) => setParams(writeFind(params, next), { replace: true });
@@ -73,17 +67,16 @@ export function NearbyScreen() {
   const count = filtersOn(find) + (find.show.length > 1 ? 1 : 0);
   return (
     <div className="rp-screen" data-plug-screen="nearby" data-filled={ask.rows || ask.failed ? '1' : undefined}>
-      <header className="rp-top">
+      <header className="rp-top back">
+        <Round icon="arrow_back" label="Go back" onClick={back} />
         <h1>Nearby</h1>
         {ask.saved ? <Round icon="cloud_off" label="No signal" onClick={() => toast(`No signal. Saved ${agoLabel(ask.saved!)}`)} /> : null}
         <Round icon="search" label="Search" onClick={() => navigate('/search')} />
-        <Round icon="notifications" label="Alerts" onClick={() => open('/inbox', 'Sign in to get alerts', 'notifications')} />
       </header>
       <div className="rp-near-top">
-        <ModeSwitch onChange={() => change({ ...find, show: [], far: 0 })} />
         <div className="rp-services" role="group" aria-label="What to look for">
-          {ROW[driving ? 'drive' : 'foot'].map((id) => { const on = find.show.includes(id); return <ServiceBtn key={id} look={kindOf(id)!} on={on} onClick={() => change({ ...find, show: on ? [] : [id] })} />; })}
-          <button type="button" className="rp-service" aria-label={count ? `More, ${count} on` : 'More'} onClick={() => sheet.show('filter')}><span className="rp-tile s56" style={{ background: 'var(--app-raised)', fontSize: 28 }}><Icon name="tune" /></span>More{count || (find.show.length === 1 && !ROW[driving ? 'drive' : 'foot'].includes(find.show[0])) ? <Tick /> : null}</button>
+          {mine.length ? <div className={`own ${mine.length > 4 ? 'many' : ''}`}>{mine.map((id) => { const on = find.show.includes(id); return <ServiceBtn key={id} look={buttonOf(id)!} on={on} onClick={() => change({ ...find, show: on ? [] : [id] })} />; })}</div> : null}
+          <button type="button" className="rp-service" aria-label={count ? `More, ${count} on` : 'More'} onClick={() => sheet.show('filter')}><span className="rp-tile s56" style={{ background: 'var(--app-raised)', fontSize: 28 }}><Icon name="tune" /></span>More{count || (find.show.length === 1 && !mine.includes(find.show[0])) ? <Tick /> : null}</button>
         </div>
       </div>
       <div className="rp-near" ref={area}>
@@ -106,7 +99,7 @@ export function NearbyScreen() {
           </div>
         </section>
       </div>
-      <BottomBar on="nearby" />
+      <BottomBar on="home" />
       {sheet.open === 'filter' ? <Filter find={find} onDone={(next) => { const to = writeFind(params, next).toString(); sheet.close(); window.setTimeout(() => navigate(`/nearby${to ? `?${to}` : ''}`, { replace: true }), 0); }} onClose={sheet.close} /> : null}
       {moved ? <Sheet title={`You're in ${moved.name}`} onClose={stayHere} foot={<><Btn kind="second" onClick={stayHere}>Not now</Btn><Btn onClick={() => chooseCountry(moved.code)}>Show {moved.name}</Btn></>}><Tile look={{ icon: 'globe-with-meridians', tint: 'blue' }} size="s64" /></Sheet> : null}
     </div>
@@ -114,17 +107,16 @@ export function NearbyScreen() {
 }
 
 function Filter({ find, onDone, onClose }: { find: Find; onDone: (f: Find) => void; onClose: () => void }) {
-  const road = useRoad(); const { driving, code, pack } = road; const [f, setF] = useState(find);
-  const ask = useNearby(code, centreOf(road), f, driving, pack); const unit = pack?.distanceUnit;
+  const road = useRoad(); const { code, pack } = road; const [f, setF] = useState(find); const first = useParts().ids;
+  const ask = useNearby(code, centreOf(road), f, pack); const unit = pack?.distanceUnit;
   const flip = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
   const n = ask.rows?.length;
-  const first = FIRST[driving ? 'drive' : 'foot'];
   const kinds = [...KINDS].sort((a, b) => Number(!first.includes(a.id)) - Number(!first.includes(b.id)));
   return (
     <Sheet title="Filter" onClose={onClose} foot={<><button type="button" className="rp-btn second" style={{ flex: 'none' }} onClick={() => setF({ show: [], open: false, far: 0, must: [] })}>Clear</button><Btn onClick={() => onDone(f)}>{n == null ? 'Show places' : n >= 200 ? 'Show 200+ places' : `Show ${n} ${n === 1 ? 'place' : 'places'}`}</Btn></>}>
       <div style={{ display: 'flex', alignItems: 'center' }}><h3 style={{ flex: 1, margin: 0 }}>Open now</h3><button type="button" role="switch" aria-checked={f.open} aria-label="Open now" className="rp-toggle" onClick={() => setF({ ...f, open: !f.open })}><span /></button></div>
       <h3 style={{ marginTop: 8 }}>How far</h3>
-      <div className="rp-pills" role="group" aria-label="How far">{howFar(driving, unit).map((m) => <Pill key={m} on={f.far === m} onClick={() => setF({ ...f, far: m })}>{howFarLabel(m, unit)}</Pill>)}</div>
+      <div className="rp-pills" role="group" aria-label="How far">{howFar(unit).map((m) => <Pill key={m} on={f.far === m} onClick={() => setF({ ...f, far: m })}>{howFarLabel(m, unit)}</Pill>)}</div>
       <h3>What are you looking for?</h3>
       <div className="rp-grid4">{kinds.map((k) => <ServiceBtn key={k.id} look={k} on={f.show.includes(k.id)} onClick={() => setF({ ...f, show: flip(f.show, k.id) })} />)}</div>
       <h3>It must have</h3>

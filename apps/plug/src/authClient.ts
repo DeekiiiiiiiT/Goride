@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { projectId, publicAnonKey, supabaseUrl } from '@roam/api-client';
 import { createPhoneAuthReturn } from '@roam/auth-client/phoneAuthReturn';
 
-import { pageIn } from './links';
+import { backGoes, pageIn } from './links';
 import { listenForAlerts, saidBackHere } from './phoneAlerts';
 
 export { appleSignInEnabled, signInOrder, signInProviderLabel, thisSignInDevice } from './signInOrder';
@@ -154,8 +154,11 @@ export async function initPlugNative(): Promise<void> {
       followLink(url, 'open');
       void finishNativeAuthLink(url, 'open');
     });
-    // The phone's Back: one page back, and out of the app from the first one.
-    await App.addListener('backButton', ({ canGoBack }) => { if (canGoBack) window.history.back(); else void App.minimizeApp(); });
+    // The phone's Back: one page back, a page with nothing behind it goes to Home, and Home itself leaves the app.
+    await App.addListener('backButton', ({ canGoBack }) => {
+      const to = backGoes(window.location.hash, Boolean((window.history.state as { usr?: { sheet?: string } } | null)?.usr?.sheet), canGoBack);
+      if (to === 'back') window.history.back(); else if (to === 'home') window.location.hash = '/home'; else void App.minimizeApp();
+    });
     await App.addListener('appStateChange', ({ isActive }) => { if (isActive) saidBackHere(); });
     void listenForAlerts().catch(() => undefined);
     const launch = await App.getLaunchUrl();

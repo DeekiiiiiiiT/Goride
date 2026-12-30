@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { openLink, pageIn } from './links';
+import { backGoes, openLink, pageIn } from './links';
+
+describe("the phone's own Back", () => {
+  it('leaves from Home, closes a sheet first, and never strands anyone', () => {
+    expect([backGoes('#/home', false, true), backGoes('#/home', true, true), backGoes('#/nearby?show=atm', false, true), backGoes('#/places/1', false, false), backGoes('#/welcome', false, true), backGoes('', false, false)]).toEqual(['leave', 'back', 'back', 'home', 'leave', 'leave']);
+  });
+});
 
 describe('links to the app', () => {
   it('opens the page a shared link names', () => {

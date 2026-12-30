@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { plugSend } from '../api';
 import { isMine, readQueue, type OfflineJob } from '../offline';
-import { errText } from './account';
+import { errText, useOpen } from './account';
 import { TabPage } from './BottomBar';
 import { setHasCar } from './car';
 import { money } from './country';
@@ -25,7 +25,18 @@ export function useWaitingFills(vehicleId?: string): OfflineJob[] {
   return jobs;
 }
 const CAR = { icon: 'automobile', tint: 'blue' } as const;
-const NoCar = () => { const navigate = useNavigate(); return <Say look={CAR} title="Add your vehicle"><p>Have your fitness and registration with you</p><Btn icon="add" onClick={() => navigate('/garage/add')}>Add a vehicle</Btn></Say>; };
+const NoCar = () => { const navigate = useNavigate(); return <Say look={CAR} title="Add your vehicle"><p>Have your fitness and registration with you</p><Btn icon="add" onClick={() => navigate('/garage/add')}>Add your vehicle</Btn></Say>; };
+/** What they get for adding it. The button is fixed at the bottom of the page. */
+const EmptyCar = () => (
+  <section className="rp-card rp-emptycar" aria-label="What you get">
+    <svg className="rp-art" viewBox="0 0 326 168" fill="none" aria-hidden="true">
+      <path d="M32 126C72 126 78 52 134 52C190 52 194 114 248 114C278 114 290 88 298 62" stroke="#1456f0" strokeWidth="12" strokeLinecap="round" strokeLinejoin="round" />
+      <g fill="#fff" stroke="#1456f0" strokeWidth="5">{[[48, 124], [144, 54], [288, 82]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="14" />)}</g>
+      <g transform="translate(172 62)"><path d="M10 26L18 10C20 6 24 4 30 4H62C68 4 72 6 75 11L84 26L94 28C98 29 100 32 100 36V46C100 49 98 51 95 51H6C3 51 1 49 1 46V35C1 30 4 27 10 26Z" fill="#dc2626" /><path d="M22 10H44V24H15ZM50 10H65L76 24H50Z" fill="#dbeafe" />{[24, 77].map((x) => <g key={x}><circle cx={x} cy="51" r="11" fill="#0c1630" /><circle cx={x} cy="51" r="4.5" fill="#fff" /></g>)}</g>
+    </svg>
+    <ul className="rp-get">{([['Your next service', 'wrench', 'slate'], ['Your km per litre', 'fuel-pump', 'red'], ['When your papers end', 'identification-card', 'blue']] as const).map(([words, icon, tint]) => <li key={words}><Tile look={{ icon, tint }} /><b className="rp-name">{words}</b></li>)}</ul>
+  </section>
+);
 /** A page about the vehicle: signed out, no vehicle, couldn't load and loading are the same on each. */
 export function CarScreen({ name, title, at, right, foot, back = '/garage', children }: { name: string; title: string; at: string; right?: (mine: Mine) => ReactNode; foot?: (mine: Mine) => ReactNode; back?: string; children: (mine: Mine) => ReactNode }) {
   const got = useVehicle(); const mine = got.data?.vehicle ? got.data as Mine : null; const ready = Boolean(got.data || got.failed || got.out);
@@ -38,14 +49,13 @@ export function CarScreen({ name, title, at, right, foot, back = '/garage', chil
 const Old = () => <p className="rp-chip" role="status" style={{ marginBottom: 12 }}><Icon name="cloud_off" />No signal. This is what we saved</p>;
 
 export function VehicleScreen() {
-  const navigate = useNavigate(); const got = useVehicle(); const mine = got.data?.vehicle ? got.data as Mine : null; const sheet = useSheet<'edit' | 'remove'>(); const { cutOff } = useAuth(); const { pack } = useRoad(); const unit = useUnit(); const waiting = useWaitingFills(mine?.vehicle.id);
+  const navigate = useNavigate(); const got = useVehicle(); const mine = got.data?.vehicle ? got.data as Mine : null; const sheet = useSheet<'edit' | 'remove'>(); const open = useOpen(); const { cutOff } = useAuth(); const { pack } = useRoad(); const unit = useUnit(); const waiting = useWaitingFills(mine?.vehicle.id);
   useEffect(() => { if (got.data && !got.saved) setHasCar(Boolean(got.data.vehicle)); }, [got.data, got.saved]);
   const right = <><Bell />{mine && !cutOff ? <Round icon="more_vert" kind="soft" label="Edit or remove" onClick={() => sheet.show('edit')} /> : null}</>;
   const body = () => {
-    if (got.out) return <NeedsAccount at="/garage" title="Sign in to see your vehicle" icon="directions_car" />;
     if (got.failed) return <Failed title="Couldn't load your vehicle" again={got.again} />;
-    if (!got.data) return <Waiting label="Loading your vehicle" tall={100} />;
-    if (!mine) return <NoCar />;
+    if (!got.data && !got.out) return <Waiting label="Loading your vehicle" tall={100} />;
+    if (!mine) return <EmptyCar />;
     const car = mine.vehicle, month = months(mine).get(dayOf().slice(0, 7)), first = mine.papers.filter((p) => p.due_on).sort((a, b) => a.due_on!.localeCompare(b.due_on!))[0], chip = first && daysTo(first.due_on!) <= 30 ? paperChip(first.due_on) : null, refused = waiting.filter((j) => j.refused).length;
     return <>
       {got.saved ? <Old /> : null}
@@ -60,7 +70,7 @@ export function VehicleScreen() {
       {sheet.open === 'edit' ? <EditSheet mine={mine} onClose={sheet.close} onRemove={() => sheet.show('remove')} /> : sheet.open === 'remove' ? <RemoveSheet mine={mine} onClose={sheet.close} /> : null}
     </>;
   };
-  return <TabPage tab="vehicle" name="vehicle" title="Vehicle" right={right} ready={Boolean(got.data || got.failed || got.out)} foot={mine ? <><Btn icon="add" onClick={() => navigate('/fuel')}>Log fuel</Btn><Btn kind="second" onClick={() => navigate('/garage/service')}>Log service</Btn></> : undefined}>{body()}</TabPage>;
+  return <TabPage tab="vehicle" name="vehicle" title="Vehicle" right={right} ready={Boolean(got.data || got.failed || got.out)} foot={mine ? <><Btn icon="add" onClick={() => navigate('/fuel')}>Log fuel</Btn><Btn kind="second" onClick={() => navigate('/garage/service')}>Log service</Btn></> : got.out || (got.data && !mine) ? <Btn icon="add" onClick={() => open('/garage/add', 'Sign in to add your vehicle', 'directions_car')}>Add your vehicle</Btn> : undefined}>{body()}</TabPage>;
 }
 function EditSheet({ mine, onClose, onRemove }: { mine: Mine; onClose: () => void; onRemove: () => void }) {
   const [name, setName] = useState(mine.vehicle.nickname || ''); const [busy, setBusy] = useState(false);

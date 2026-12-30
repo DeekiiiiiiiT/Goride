@@ -3,7 +3,7 @@ import { publicGet } from '../api';
 import type { Hours } from '../live/stock';
 import { confidenceLabel, gradeLabel, pricedGrades, quoteAge, readPumpQuote, type JaaPrices } from '../live/pumpPrice';
 import { metresTo, openLine, type Pack, type Pin } from './country';
-import { FIRST, kindOf, type Kind } from './kinds';
+import { EVERYDAY, kindOf, type Kind } from './kinds';
 import { keep, read } from './store';
 import type { Trip } from './trips';
 
@@ -22,8 +22,8 @@ export const MUST = ['restroom', 'atm', 'parking'];
 export const filtersOn = (f: Find) => (f.open ? 1 : 0) + (f.far ? 1 : 0) + f.must.length;
 
 /** The question to the server. The point is rounded to about 1 km, so the exact place never leaves the phone; asking for a little more makes up for it. */
-export function nearbyPath(code: string, at: Pin, find: Find, driving: boolean): string {
-  const kinds = (find.show.length ? find.show : FIRST[driving ? 'drive' : 'foot']).map(kindOf) as Kind[];
+export function nearbyPath(code: string, at: Pin, find: Find): string {
+  const kinds = (find.show.length ? find.show : EVERYDAY).map(kindOf).filter(Boolean) as Kind[];
   const all = (of: (k: Kind) => string[]) => [...new Set(kinds.flatMap(of))].sort().join(',');
   const q = new URLSearchParams({ country: code, lat: at.lat.toFixed(2), lng: at.lng.toFixed(2), types: all((k) => k.types), metres: String(find.far ? find.far + 900 : 50_000) });
   const has = all((k) => k.has); if (has) q.set('has', has);
@@ -58,8 +58,8 @@ export function useServer<T>(path: string | null, copy?: string, any = false): A
   const mine = got?.path === path ? got : null;
   return { data: mine?.data ?? null, failed: Boolean(mine && !mine.data), status: mine?.status ?? 0, saved: mine?.saved ?? null, again };
 }
-export function useNearby(code: string | null, at: Pin | null, find: Find, driving: boolean, pack: Pack | null, copy?: string) {
-  const path = code && at ? nearbyPath(code, at, find, driving) : null;
+export function useNearby(code: string | null, at: Pin | null, find: Find, pack: Pack | null, copy?: string) {
+  const path = code && at ? nearbyPath(code, at, find) : null;
   const ask = useServer<{ rows: Spot[] }>(path, copy);
   const key = JSON.stringify(find);
   // eslint-disable-next-line react-hooks/exhaustive-deps

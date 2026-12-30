@@ -9,7 +9,7 @@ import { clearAlerts } from '../phoneAlerts';
 import { errText, useOpen } from './account';
 import { TabPage } from './BottomBar';
 import { useHasCar } from './car';
-import { kindOf, lookOf, type Look } from './kinds';
+import { kindOf, lookOf, TYPE_LOOK, type Look } from './kinds';
 import { changed, useMine } from './mine';
 import { PhoneAlerts } from './PhoneAlerts';
 import { Btn, Failed, Field, Icon, LinkBtn, Pill, Round, Say, Screen, Sheet, Tick, Tile, toast, useSheet, Waiting } from './parts';
@@ -46,14 +46,14 @@ export function MeScreen() {
           <button type="button" className="rp-card rp-count" onClick={() => navigate('/saved')}><Tile look={pic('star', 'amber')} /><b data-live-row="">{sum ? sum.saved : '–'}</b><span>Saved</span></button>
           <button type="button" className="rp-card rp-count" onClick={() => navigate('/me/reports')}><Tile look={pic('megaphone', 'blue')} /><b>{sum ? sum.reports : '–'}</b><span>My reports</span></button>
         </div>
-        <div className="rp-card rp-list" style={list}>{addCar}<Row look={pic('toolbox', 'red')} label="My holds" onClick={() => navigate('/me/holds')} /><Row look={pic('bell', 'amber')} label="Alert settings" onClick={() => navigate('/me/alert-settings')} /><Row look={pic('gear', 'slate')} label="Settings" sub={pack?.name} onClick={() => navigate('/me/settings')} /><Row look={kindOf('parts')!} label="Find a part" onClick={() => navigate('/parts/find')} /><Row look={pic('locked', 'orange')} label="Privacy" onClick={() => navigate('/me/privacy')} /><Row look={pic('speech-balloon', 'violet')} label="Support" onClick={() => navigate('/me/support')} /></div>
+        <div className="rp-card rp-list" style={list}>{addCar}<Row look={pic('toolbox', 'red')} label="My holds" onClick={() => navigate('/me/holds')} /><Row look={pic('bell', 'amber')} label="Alert settings" onClick={() => navigate('/me/alert-settings')} /><Row look={pic('gear', 'slate')} label="Settings" sub={pack?.name} onClick={() => navigate('/me/settings')} /><Row look={TYPE_LOOK.parts_store} label="Find a part" onClick={() => navigate('/parts/find')} /><Row look={pic('locked', 'orange')} label="Privacy" onClick={() => navigate('/me/privacy')} /><Row look={pic('speech-balloon', 'violet')} label="Support" onClick={() => navigate('/me/support')} /></div>
         <div style={{ marginTop: 12 }}><Btn kind="second wide" icon="logout" onClick={() => { void auth.signOut(); }}>Sign out</Btn></div>
       </> : <>
         <section className="rp-card rp-invite">
           <ol>{([[pic('star', 'amber'), 'Save places'], [pic('automobile', 'blue'), 'Add your vehicle'], [pic('megaphone', 'violet'), 'Add a place']] as const).map(([look, words]) => <li key={words}><Tile look={look} size="s56" /><i aria-hidden="true" /><span>{words}</span></li>)}</ol>
           <Btn kind="wide" onClick={() => navigate('/signin')}>Sign in</Btn>
         </section>
-        <div className="rp-card rp-list" style={list}>{addCar}<Row look={pic('star', 'amber')} label="Saved" onClick={() => navigate('/saved')} /><Row look={pic('gear', 'slate')} label="Settings" sub={pack?.name} onClick={() => navigate('/me/settings')} /><Row look={kindOf('parts')!} label="Find a part" onClick={() => navigate('/parts/find')} /><Row look={pic('locked', 'orange')} label="Privacy" onClick={() => navigate('/me/privacy')} /><Row look={pic('speech-balloon', 'violet')} label="Support" onClick={() => navigate('/me/support')} /></div>
+        <div className="rp-card rp-list" style={list}>{addCar}<Row look={pic('star', 'amber')} label="Saved" onClick={() => navigate('/saved')} /><Row look={pic('gear', 'slate')} label="Settings" sub={pack?.name} onClick={() => navigate('/me/settings')} /><Row look={TYPE_LOOK.parts_store} label="Find a part" onClick={() => navigate('/parts/find')} /><Row look={pic('locked', 'orange')} label="Privacy" onClick={() => navigate('/me/privacy')} /><Row look={pic('speech-balloon', 'violet')} label="Support" onClick={() => navigate('/me/support')} /></div>
       </>}
       {sheet.open === 'name' && auth.signedIn ? <NameSheet was={name} onClose={sheet.close} /> : null}
     </TabPage>
@@ -196,7 +196,7 @@ const HELP: { id: string; label: string; look: Pic; asked: [string, ReactNode, s
     ['Why is a fare different?', "Fares change, and a late-night or far drop-off can cost more. On the route, tap Fare is wrong and tell us what you paid.", 'price cost wrong'],
     ['Can a taxi pick me up?', "Not from this app. It shows you where taxis leave from and what they cost.", 'book ride call'] ] },
   { id: 'places', label: 'Places', look: pic('round-pushpin', 'red'), asked: [
-    ['How do I add a place?', <>Go there, then tap the plus on <Link to="/nearby">Nearby</Link>. We tell you when it's live.</>, 'new pin map'],
+    ['How do I add a place?', <>Go there, tap any button on <Link to="/home">Home</Link>, then the plus on the map. We tell you when it's live.</>, 'new pin map'],
     ['How do I fix a wrong place?', "Open the place, tap the three dots, then Something's wrong.", 'closed moved hours'],
     ["Where's my place?", <>See <Link to="/me/reports">My places and reports</Link>. It says if it's sent, live or not used.</>, 'pending sent'] ] },
   { id: 'vehicle', label: 'My vehicle', look: pic('automobile', 'blue'), asked: [
