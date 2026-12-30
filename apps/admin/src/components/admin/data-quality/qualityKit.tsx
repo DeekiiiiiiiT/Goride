@@ -79,6 +79,9 @@ export function Cars({ cars, max = 4 }: { cars: Array<{ make: string; model: str
   );
 }
 
+/** On a phone the message goes at the bottom: at the top it would cover Back and the menu. */
+const where = () => (window.matchMedia("(max-width: 767px)").matches ? { position: "bottom-center" as const } : {});
+
 /** One change at a time: says what happened, offers Undo, and brings every screen that counts up to date. */
 export function useChange() {
   const client = useQueryClient();
@@ -91,16 +94,17 @@ export function useChange() {
     try {
       const { said, undo } = await work();
       toast.success(said, undo ? {
+        ...where(),
         duration: 10_000,
         action: {
           label: "Undo",
           onClick: () => {
             undo()
-              .then((text) => { toast.success(text); return client.invalidateQueries(); })
-              .catch((e: unknown) => { toast.error(e instanceof Error ? e.message : "Could not undo that."); });
+              .then((text) => { toast.success(text, where()); return client.invalidateQueries(); })
+              .catch((e: unknown) => { toast.error(e instanceof Error ? e.message : "Could not undo that.", where()); });
           },
         },
-      } : undefined);
+      } : where());
       await client.invalidateQueries(); // parts, cars and counts are on many screens; only the open one reads again now
       return true;
     } catch (e) {

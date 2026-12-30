@@ -48,7 +48,7 @@ export function GapPage({ place, overview, go, up }: { place: QualityPlace; over
         {list.length ? make ? (
           <ul className="pdb-glass grid gap-1 rounded-[24px] p-2 md:p-4 lg:grid-cols-2 lg:gap-x-6" data-testid="quality-models">
             {list.slice(0, more.shown).map((r) => (
-              <li key={r.model}><CarRow testId="quality-model" make={r.make} title={r.model ?? ""} line={[yearWords(r.from, r.to), count(r.cars, "car")].filter(Boolean).join(" · ")} onClick={() => goDominionPage("motor-vehicles", { v: "model", make: r.make, model: r.model ?? "" })} /></li>
+              <li key={r.model}><CarRow testId="quality-model" make={r.make} title={r.model ?? ""} line={yearWords(r.from, r.to)} end={count(r.cars, "car")} onClick={() => goDominionPage("motor-vehicles", { v: "model", make: r.make, model: r.model ?? "" })} /></li>
             ))}
           </ul>
         ) : (

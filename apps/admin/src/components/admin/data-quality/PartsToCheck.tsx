@@ -16,7 +16,7 @@ const openPart = (part: PartToCheck, fit: Fit) => goDominionPage("parts-catalog"
   : { fp: "car", make: fit.make, model: fit.model, car: fit.carId });
 
 function Source({ url, small }: { url: string; small?: boolean }) {
-  return <a href={url} target="_blank" rel="noreferrer noopener" aria-label={`See the source, ${siteName(url)}`} title={siteName(url)} className={small ? "flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[var(--pdb-border)] bg-[var(--pdb-solid)] text-[var(--pdb-accent)] hover:bg-[var(--pdb-raised)] md:h-11 md:w-11" : btnClass("secondary", "max-md:flex-1")}><PIcon name="language" size={20} />{small ? null : "See the source"}</a>;
+  return <a href={url} target="_blank" rel="noreferrer noopener" aria-label={`See the source, ${siteName(url)}`} title={siteName(url)} className={small ? "flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[var(--pdb-border)] bg-[var(--pdb-solid)] text-[var(--pdb-accent)] hover:bg-[var(--pdb-raised)] md:h-11 md:w-11" : btnClass("secondary", "whitespace-nowrap max-md:flex-1 max-md:px-2")}><PIcon name="language" size={20} />{small ? null : "See the source"}</a>;
 }
 
 export function PartsToCheck({ place, owner, go, up }: { place: QualityPlace; owner: boolean; go: Go; up: (patch: Partial<QualityPlace>) => void }) {
