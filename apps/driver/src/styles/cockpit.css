@@ -271,3 +271,8 @@
 .ck-update-sweep { stroke-dasharray: 1; animation: ck-update-sweep 0.9s ease-out; }
 @keyframes ck-update-sweep { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) { .ck-update-sweep { animation: none; } }
+
+/* A map with no streets yet (no signal): dark at night, not a bright slab. */
+.dark .leaflet-container {
+  background: #1b2740;
+}
