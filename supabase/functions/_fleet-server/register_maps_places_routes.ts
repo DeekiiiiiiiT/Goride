@@ -1,31 +1,35 @@
 /**
  * Peeled from index.tsx — Wave F0. Behavior unchanged.
  *
- * The Maps/Places routes below are unauthenticated on purpose (the browser needs the Maps key
- * and the Fleet address fields need the Places proxy), but they spend provider quota, so each
- * one is rate limited per caller IP.
+ * The map key is open on purpose (a browser needs it before sign-in) and counted per connection.
+ * Address search spends money, so it needs a signed-in person and is counted per person.
  */
-import type { Hono } from "npm:hono@4.3.11";
+import type { Context, Hono } from "npm:hono@4.3.11";
 import * as kv from "./kv_store.tsx";
 import { logProviderCall } from "./api_usage_logger.ts";
 import { assertRateLimit } from "../_shared/rateLimit.ts";
+import { clientIp } from "../_shared/clientIp.ts";
+import { requireAuth, requirePlatformStaff, type RbacUser } from "./rbac_middleware.ts";
 import {
   fleetAutocompletePlaces,
   fleetFetchPlaceDetails,
   isFleetPlacesConfigured,
 } from "./places_proxy.ts";
 
-/** Caller IP for the rate-limit bucket (Kong/Cloudflare set these). */
-function callerIp(c: { req: { header: (n: string) => string | undefined } }): string {
-  const forwarded = (c.req.header("x-forwarded-for") || "").split(",")[0]?.trim();
-  if (forwarded) return forwarded;
-  return c.req.header("x-real-ip") || "unknown";
+/** Places calls cost money each time: a day's worth for one person, however they spread it. */
+const PLACES_PER_DAY = 600;
+
+async function placesLimit(c: Context): Promise<Response | null> {
+  const user = c.get("rbacUser") as RbacUser | undefined;
+  const who = user?.userId || clientIp(c.req.raw.headers);
+  return await assertRateLimit(c, `fleet:places:${who}`, { max: 60, windowMs: 60_000 }) ??
+    await assertRateLimit(c, `fleet:places-day:${who}`, { max: PLACES_PER_DAY, windowMs: 86_400_000 });
 }
 
 export function registerMapsPlacesRoutes(app: Hono) {
   // Google Maps Config Endpoint
   app.get("/make-server-37f42386/maps-config", async (c) => {
-    const limited = await assertRateLimit(c, `fleet:maps-config:${callerIp(c)}`, { max: 120, windowMs: 60_000 });
+    const limited = await assertRateLimit(c, `fleet:maps-config:${clientIp(c.req.raw.headers)}`, { max: 120, windowMs: 60_000 });
     if (limited) return limited;
 
     const apiKey = Deno.env.get("GOOGLE_MAPS_API_KEY");
@@ -44,7 +48,7 @@ export function registerMapsPlacesRoutes(app: Hono) {
 
   /** Roam Rides passenger — separate browser key (`GOOGLE_MAPS_API_KEY_RIDES` secret). */
   app.get("/make-server-37f42386/maps-config-rides", async (c) => {
-    const limited = await assertRateLimit(c, `fleet:maps-config-rides:${callerIp(c)}`, { max: 120, windowMs: 60_000 });
+    const limited = await assertRateLimit(c, `fleet:maps-config-rides:${clientIp(c.req.raw.headers)}`, { max: 120, windowMs: 60_000 });
     if (limited) return limited;
 
     const apiKey = Deno.env.get("GOOGLE_MAPS_API_KEY_RIDES");
@@ -60,8 +64,8 @@ export function registerMapsPlacesRoutes(app: Hono) {
   });
 
   /** Fleet address autocomplete — server Places (avoids browser referrer / Places JS failures). */
-  app.get("/make-server-37f42386/places/autocomplete", async (c) => {
-    const limited = await assertRateLimit(c, `fleet:places-autocomplete:${callerIp(c)}`, { max: 60, windowMs: 60_000 });
+  app.get("/make-server-37f42386/places/autocomplete", requireAuth(), async (c) => {
+    const limited = await placesLimit(c);
     if (limited) return limited;
 
     const q = (c.req.query("q") ?? "").trim();
@@ -89,8 +93,8 @@ export function registerMapsPlacesRoutes(app: Hono) {
     }
   });
 
-  app.get("/make-server-37f42386/places/:placeId/details", async (c) => {
-    const limited = await assertRateLimit(c, `fleet:places-details:${callerIp(c)}`, { max: 60, windowMs: 60_000 });
+  app.get("/make-server-37f42386/places/:placeId/details", requireAuth(), async (c) => {
+    const limited = await placesLimit(c);
     if (limited) return limited;
 
     const placeId = (c.req.param("placeId") ?? "").trim();
@@ -119,7 +123,7 @@ export function registerMapsPlacesRoutes(app: Hono) {
   });
 
   // Audit Config Endpoints (configurable frequency threshold)
-  app.get("/make-server-37f42386/audit-config", async (c) => {
+  app.get("/make-server-37f42386/audit-config", requireAuth(), async (c) => {
     try {
       const config = await kv.get("config:audit_settings");
       return c.json(config || { frequencyThreshold: 3, efficiencyThreshold: 0.30 });
@@ -129,7 +133,7 @@ export function registerMapsPlacesRoutes(app: Hono) {
     }
   });
 
-  app.post("/make-server-37f42386/audit-config", async (c) => {
+  app.post("/make-server-37f42386/audit-config", requireAuth(), requirePlatformStaff(), async (c) => {
     try {
       const body = await c.req.json();
       const existing = await kv.get("config:audit_settings") || {};

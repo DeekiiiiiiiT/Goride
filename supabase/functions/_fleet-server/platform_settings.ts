@@ -9,6 +9,7 @@ import * as memCache from "./memory_cache.ts";
 import { resolveProductLine, type ProductLine } from "./product_line.ts";
 import { isPlatformStaffFromAuthUser, platformMfaRequiredResponse, rbacUserFromSupabaseUser } from "./rbac_middleware.ts";
 import { requireProductAdmin, type FleetProductKey } from "./product_admin_guard.ts";
+import { dominionNeedBlock } from "./dominion_gates.ts";
 import { DEFAULT_ENTERPRISE_MODULES } from "./enterprise_modules.ts";
 import { publicApiKey } from "../_shared/serviceKey.ts";
 
@@ -350,7 +351,7 @@ const FLEET_SETTINGS_OWNER_ROLES = new Set(["fleet_admin"]);
 
 /**
  * Platform staff or segment product admin may read segment settings. Global is platform staff only.
- * With { write: true }, a Fleet product admin must also be an owner (fleet_admin).
+ * With { write: true }, platform staff must be the platform owner and a Fleet product admin must be an owner (fleet_admin).
  */
 export async function verifySettingsAccess(c: Context, opts?: { write?: boolean }): Promise<SettingsActor | Response> {
   const segment = resolveSettingsSegment(c);
@@ -376,8 +377,9 @@ export async function verifySettingsAccess(c: Context, opts?: { write?: boolean 
   };
 
   if (isPlatformStaffFromAuthUser(user)) {
-    const mfaBlock = platformMfaRequiredResponse(c, rbacUserFromSupabaseUser(user));
-    if (mfaBlock) return mfaBlock;
+    const caller = rbacUserFromSupabaseUser(user);
+    const blocked = (opts?.write ? dominionNeedBlock(c, caller, "owner") : null) ?? platformMfaRequiredResponse(c, caller);
+    if (blocked) return blocked;
     return actor;
   }
 

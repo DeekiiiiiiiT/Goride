@@ -509,7 +509,7 @@ export function registerCatalogResearchRoutes(app: { get: Function; patch: Funct
     const denied = guardWrite(c);
     if (denied) return denied;
     const jobId = c.req.param("jobId");
-    await supabase.from("catalog_research_job").update({ state: "queued", last_error: null }).eq("id", jobId);
+    await supabase.from("catalog_research_job").update({ state: "queued", last_error: null, attempts: 0 }).eq("id", jobId);
     await supabase.rpc("catalog_research_enqueue_job", { p_job_id: jobId });
     await supabase.rpc("catalog_research_log_event", {
       p_job_id: jobId,

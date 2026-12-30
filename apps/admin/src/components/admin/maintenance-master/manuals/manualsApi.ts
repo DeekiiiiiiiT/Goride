@@ -1504,7 +1504,7 @@ async function prepareUpload(file: File, onStage: (stage: UploadStage) => void):
     const doc = await openPdfBytes(bytes.slice(0));
     const meta = await doc.getMetadata().catch(() => null);
     locked = isLockedPdf((meta?.info ?? {}) as Record<string, unknown>);
-    await doc.destroy().catch(() => undefined);
+    await doc.loadingTask.destroy().catch(() => undefined); // tidying up only: the answer is already known
   } catch {
     // Not a file pdf.js can open: the server reads it and says plainly what is wrong with it, as before.
     return { body: file, storedSha256: null };

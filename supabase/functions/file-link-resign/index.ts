@@ -15,6 +15,7 @@
  */
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { authorizeCronOrServiceRole } from "../_shared/authorizeCronOrServiceRole.ts";
+import { withErrorReports } from "../_shared/reportServerError.ts";
 import { attentionFor, runFileLinkResign } from "../_shared/objectStorage/fileLinkResign.ts";
 
 const json = (body: unknown, status = 200) =>
@@ -61,7 +62,7 @@ async function recordRun(sb: any, report: Record<string, unknown>): Promise<void
   }
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withErrorReports("file-link-resign", async (req) => {
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
 
   const authorization = await authorizeCronOrServiceRole(req);
@@ -96,4 +97,4 @@ Deno.serve(async (req) => {
     await recordRun(sb, { dryRun, renewed: 0, due: 0, skippedChanged: 0, skippedInvalid: 0, attention: [`run failed: ${message}`] });
     return json({ error: message }, 500);
   }
-});
+}));

@@ -18,6 +18,7 @@ import {
   resolveEffectiveModules,
   sanitizeModuleOverrides,
 } from "./enterprise_modules.ts";
+import { signOutUserEverywhere } from "./sign_out_everywhere.ts";
 
 type RegisterDeps = {
   fetchCustomersWithCache: (productLine?: "fleet" | "enterprise") => Promise<any[]>;
@@ -263,8 +264,7 @@ export function registerEnterpriseAdminRoutes(app: Hono, deps: RegisterDeps) {
       const supabase = serviceClient();
       const { data: target, error: getErr } = await supabase.auth.admin.getUserById(userId);
       if (getErr || !target.user) return c.json({ error: "User not found" }, 404);
-      const { error } = await supabase.auth.admin.signOut(userId, "global");
-      if (error) throw error;
+      await signOutUserEverywhere(supabase, userId);
       await logAdminAction({
         actorId: auth.id,
         actorName: auth.email,
@@ -314,8 +314,7 @@ export function registerEnterpriseAdminRoutes(app: Hono, deps: RegisterDeps) {
       if (!userId) return c.json({ error: "userId required" }, 400);
       const supabase = serviceClient();
       const { data: target } = await supabase.auth.admin.getUserById(userId);
-      const { error } = await supabase.auth.admin.signOut(userId, "global");
-      if (error) throw error;
+      await signOutUserEverywhere(supabase, userId);
       await logAdminAction({
         actorId: auth.id,
         actorName: auth.email,

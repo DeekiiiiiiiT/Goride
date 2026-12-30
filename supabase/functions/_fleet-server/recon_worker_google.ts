@@ -4,6 +4,8 @@
  * An access token changes the Cloud Run service. An identity token calls it.
  */
 
+import { fetchWithTimeout } from "../_shared/fetchWithTimeout.ts";
+
 const PROJECT = "goride-recon";
 const REGION = "us-east1";
 const SERVICE = "recon-worker";
@@ -68,8 +70,9 @@ async function signedJwt(sa: ReconServiceAccount, claim: Record<string, unknown>
 }
 
 async function exchange(assertion: string): Promise<{ access_token?: string; id_token?: string; expires_in?: number }> {
-  const res = await fetch("https://oauth2.googleapis.com/token", {
+  const res = await fetchWithTimeout("https://oauth2.googleapis.com/token", {
     method: "POST",
+    timeoutMs: 15_000,
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
       grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
@@ -121,7 +124,7 @@ export async function reconWorkerUri(sa: ReconServiceAccount): Promise<string> {
   const configured = (Deno.env.get("RECON_WORKER_URL") || "").trim().replace(/\/$/, "");
   if (configured) return configured;
   const token = await googleAccessToken(sa);
-  const res = await fetch(RECON_WORKER_API, { headers: { Authorization: `Bearer ${token}` } });
+  const res = await fetchWithTimeout(RECON_WORKER_API, { timeoutMs: 15_000, headers: { Authorization: `Bearer ${token}` } });
   if (!res.ok) {
     console.error("[recon-worker-google] service read failed", res.status);
     throw new Error("Google could not be reached. Try again.");

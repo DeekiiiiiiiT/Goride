@@ -9,7 +9,7 @@ import { cleanJpeg } from "./plug_things.ts";
 import { daysTo, type Done, type Due, planFor, type Rule, serviceWords, toTell } from "./service_plan.ts";
 import { oneCar, otherPaper, type Paper, readFields } from "./vehicle_papers.ts";
 
-export type Tell = (sb: SupabaseClient, userId: string, title: string, body: string, about: { kind: "service" | "papers" | "reports" | "news" | "fuel"; link: string; /** They asked for this very message, so the switch for that kind does not stop it. */ asked?: true }) => Promise<void>;
+export type Tell = (sb: SupabaseClient, userId: string, title: string, body: string, about: { kind: "service" | "papers" | "reports" | "news" | "fuel"; link: string; /** They asked for this very message, so the switch for that kind does not stop it. */ asked?: true; /** Told once only: the same words here never make a second alert, however often it's tried. */ once?: string }) => Promise<void>;
 export type VehicleDeps = {
   admin: () => SupabaseClient;
   who: (c: Context) => Promise<User>;
@@ -20,6 +20,8 @@ export type VehicleDeps = {
   tell: Tell;
   /** Is this part of the app switched on for them? */
   allowed: (userId: string, flag: string) => Promise<boolean>;
+  /** Is there money left for Roam Plug's photos today? */
+  open: (sb: SupabaseClient) => Promise<boolean>;
   photo: { on: () => boolean; put: (userId: string, bytes: Uint8Array) => Promise<string>; link: (path: string) => Promise<string>; remove: (sb: SupabaseClient, paths: string[]) => Promise<unknown> };
   now?: () => Date;
 };
@@ -176,6 +178,7 @@ export function registerMyVehicle(app: Hono, deps: VehicleDeps) {
     // Where and when the photo was taken never leaves with it.
     if (bytes[0] === 0xff && bytes[1] === 0xd8) bytes = cleanJpeg(bytes) || bytes.subarray(0, 0);
     if (!bytes.length) return c.json({ error: "We couldn't open that photo", code: "unreadable" }, 422);
+    if (!(await deps.open(sb))) return c.json({ error: LIMIT.app, code: "limit" }, 429);
     const { data: slot, error } = await sb.schema("explorer").rpc("start_paper_read", { p_user: user.id, p_paper: paper });
     if (error) throw error;
     const { id, refused } = slot as { id?: string; refused?: string };
@@ -407,11 +410,17 @@ export function registerMyVehicle(app: Hono, deps: VehicleDeps) {
     const may = await deps.cron(c.req.raw);
     if (!may.ok) return c.json({ error: may.error }, may.status);
     const sb = deps.admin(), day = today(), db = sb.schema("explorer"); let papers = 0, failed = 0, vehicles = 0, fuel = 0;
-    const { data, error } = await db.rpc("papers_to_tell", { p_today: day });
+    const { data, error } = await db.rpc("papers_due", { p_today: day });
     if (error) { console.error("[my vehicle] papers", error.message); return c.json({ error: "failed" }, 500); }
-    for (const p of (data || []) as { user_id: string; kind: string; label: string | null; due_on: string }[]) {
+    for (const p of (data || []) as { id: string; user_id: string; kind: string; label: string | null; due_on: string; day: number }[]) {
       const { title, body: say } = paperWords(p, day);
-      try { await deps.tell(sb, p.user_id, title, say, { kind: "papers", link: "/garage/papers" }); papers += 1; } catch { failed += 1; }
+      try {
+        // Sent first, then marked. If it stops in between, tomorrow finds the alert already there and only marks it.
+        await deps.tell(sb, p.user_id, title, say, { kind: "papers", link: "/garage/papers", once: `papers:${p.id}:${p.due_on}:${p.day}` });
+        const { error: markError } = await db.rpc("mark_paper_told", { p_id: p.id, p_due_on: p.due_on, p_day: p.day });
+        if (markError) throw markError;
+        papers += 1;
+      } catch (err) { console.error("[my vehicle] paper reminder", (err as { message?: string })?.message || "failed"); failed += 1; }
     }
     const kept = new Map<string, Rule[]>();
     for (let after = "00000000-0000-0000-0000-000000000000";;) {

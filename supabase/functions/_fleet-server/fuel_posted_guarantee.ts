@@ -184,19 +184,16 @@ export type PersistFuelEntryOptions = {
 /**
  * Every approved fill is booked as fuel, whichever route approved it (admin approve,
  * station release and heal used to skip this: 9 cash fills Oct–Dec never counted).
- * Booking is keyed by the fill, so a repeat is a no-op.
+ * Booking is keyed by the fill, so a repeat is a no-op. A failed booking waits for the nightly
+ * pass; it throws only when that can't be saved either, and then the approval must be tried again.
  */
 async function bookApprovedFill(fuelEntry: any, opts: PersistFuelEntryOptions, companyId: unknown) {
-  try {
-    if (opts.afterPersist) {
-      await opts.afterPersist(fuelEntry);
-      return;
-    }
-    const { appendCanonicalFuelExpenseForOrg } = await import("./canonical_from_ops.ts");
-    await appendCanonicalFuelExpenseForOrg(fuelEntry, (companyId as string) || fuelEntry?.organizationId);
-  } catch (e) {
-    console.error("[ensureFuelEntryForApprovedTx] fuel booking failed:", e);
+  if (opts.afterPersist) {
+    await opts.afterPersist(fuelEntry);
+    return;
   }
+  const { appendCanonicalFuelExpenseForOrg } = await import("./canonical_from_ops.ts");
+  await appendCanonicalFuelExpenseForOrg(fuelEntry, (companyId as string) || fuelEntry?.organizationId);
 }
 
 const TERMINAL_RECON_STATUSES = new Set(["Verified", "Archived"]);
@@ -353,6 +350,10 @@ export async function ensureFuelEntryForApprovedTx(
       } catch (e) {
         console.error("[ensureFuelEntryForApprovedTx] odometer ledger projection failed (existing):", e);
       }
+    }
+    // Not approved yet but the fill is there: an earlier try stopped half way, maybe before booking it.
+    if (String(tx.status || "").toLowerCase() !== "approved") {
+      await bookApprovedFill(patched, opts, orgOf(patched as Record<string, unknown>));
     }
     return { fuelEntry: patched, created: false, blockedNoVehicle: false };
   }
@@ -538,10 +539,14 @@ export async function ensureFuelEntryForApprovedTx(
 export async function healApprovedFuelEntriesMissingLog(
   limit = 50,
   stamp?: (record: any) => any,
+  /** The company being repaired. Without it another company's rows would be stamped as the caller's. */
+  organizationId?: string | null,
 ): Promise<{ healed: number; blocked: number }> {
-  const { data } = await fromKvStore()
+  let query = fromKvStore()
     .select("key, value")
-    .like("key", "transaction:%")
+    .like("key", "transaction:%");
+  if (organizationId) query = query.eq("value->>organizationId", organizationId);
+  const { data } = await query
     .eq("value->>status", "Approved")
     .in("value->>category", ["Fuel", "Fuel Reimbursement"])
     // Week-close credits (562 live rows) would fill the window and starve real expenses of a heal.
@@ -617,10 +622,13 @@ export async function healApprovedFuelEntriesMissingLog(
 export async function healFuelEntriesMissingPendingStatus(
   limit = 100,
   stamp?: (record: Record<string, unknown>) => Record<string, unknown>,
+  organizationId?: string | null,
 ): Promise<{ healed: number; scanned: number }> {
-  const { data } = await fromKvStore()
+  let query = fromKvStore()
     .select("key, value")
-    .like("key", "fuel_entry:%")
+    .like("key", "fuel_entry:%");
+  if (organizationId) query = query.eq("value->>organizationId", organizationId);
+  const { data } = await query
     .is("value->reconciliationStatus", null)
     .limit(Math.min(limit * 5, 500));
 

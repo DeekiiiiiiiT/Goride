@@ -226,6 +226,9 @@
     "check:driver-not-seen": "node node_modules/@playwright/test/cli.js test -c playwright.driver-not-seen.config.ts",
     "check:driver-transfer-results": "node node_modules/@playwright/test/cli.js test -c playwright.driver-transfer-results.config.ts",
     "check:driver-pay-account": "node node_modules/@playwright/test/cli.js test -c playwright.driver-pay-account.config.ts",
+    "check:server-columns": "node scripts/check-server-columns.mjs",
+    "check:money-safety:api": "node scripts/money-safety-api-checks.mjs",
+    "check:access:api": "node scripts/access-api-checks.mjs",
     "check:driver-bank:api": "node scripts/driver-bank-api-checks.mjs && node scripts/driver-pay-info-api-checks.mjs && node scripts/driver-own-bank-api-checks.mjs && node scripts/driver-not-seen-api-checks.mjs",
     "check:recon-collect": "node node_modules/@playwright/test/cli.js test -c playwright.recon-collect.config.ts",
     "check:weekrecon": "node node_modules/@playwright/test/cli.js test -c playwright.fleet-weekrecon-check.config.ts e2e/fleet-weekrecon-scenarios.spec.ts",
@@ -267,5 +270,21 @@
     "apps/*",
     "packages/*",
     "services/*"
-  ]
+  ],
+  "pnpm": {
+    "overrides": {
+      "@capacitor/android@>=7 <7.6.9": "^7.6.11",
+      "@capacitor/ios@>=7 <7.6.9": "^7.6.11",
+      "@capacitor/core@>=7 <7.6.9": "^7.6.11",
+      "@capacitor/cli@>=7 <7.6.9": "^7.6.11",
+      "hono@<4.12.25": "^4.12.25",
+      "papaparse@<5.7.1": "^5.7.2",
+      "react-router@>=7 <7.18.5": "^7.18.8",
+      "react-router-dom@>=7 <7.18.5": "^7.18.8",
+      "es-toolkit@<1.53.1": "^1.54.0",
+      "form-data@>=4 <4.0.6": "^4.0.7",
+      "pdfjs-dist@>=5.6.83 <6.2.108": "^6.5.438",
+      "xlsx@<0.20.2": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+    }
+  }
 }

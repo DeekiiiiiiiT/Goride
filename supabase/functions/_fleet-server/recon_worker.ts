@@ -27,6 +27,7 @@ import { decideDeskPublish } from "./recon_publish_timing.ts";
 import { enqueueWeekDesk } from "./recon_desk_queue.ts";
 import { runAlertPass } from "./recon_alerts.ts";
 import { postDueFixedExpensesThroughToday } from "./fixed_expense_nightly.ts";
+import { retryPendingLedgerBookings } from "./ledger_pending_bookings.ts";
 import { lockSealedFinanceWeeks } from "./business_finance_week_read.ts";
 
 export const RECON_WORKER_HOST_DECISION = "container" as const;
@@ -604,6 +605,14 @@ export async function runNightlyIntegrity(): Promise<{
   } catch (err) {
     alerts.push("fixed_expense_post_failed");
     console.error("[fixed-expense-nightly]", err);
+  }
+  try {
+    const retried = await retryPendingLedgerBookings();
+    if (retried.failed > 0) alerts.push("ledger_booking_failed");
+    console.log(JSON.stringify({ pendingLedgerBookings: retried }));
+  } catch (err) {
+    alerts.push("ledger_booking_failed");
+    console.error("[ledger-pending]", err);
   }
   const since = new Date();
   since.setUTCDate(since.getUTCDate() - 120);

@@ -15,7 +15,7 @@
  *   POST /driver-financial-periods/backfill { driverId?, dryRun? }
  *   GET  /driver-financial-periods/health
  */
-import { Hono } from "npm:hono@4.3.11";
+import { Hono, type Context } from "npm:hono@4.3.11";
 import * as kv from "./kv_store.tsx";
 import { requireAuth, requirePermission, hasPermission, type RbacUser } from "./rbac_middleware.ts";
 import { getServiceClient } from "./service_client.ts";
@@ -42,7 +42,8 @@ import {
 } from "./financial_ledger.ts";
 import { getDriverAliasMap } from "./driver_alias_map.ts";
 import { driverIdsReferToSamePerson } from "./driver_identity.ts";
-import { getOrgId } from "./org_scope.ts";
+import { getOrgId, seesEveryCompany } from "./org_scope.ts";
+import { companyDriver, denyOtherCompanyDriver } from "./company_records.ts";
 import { requireInternalSecret } from "../_shared/requireInternalSecret.ts";
 
 const app = new Hono();
@@ -93,12 +94,14 @@ function queueListQuery(c: { req: { query: (k: string) => string | undefined } }
 
 /** Fleet staff OR the driver reading their own periods (alias-aware). */
 async function assertCanReadDriverPeriods(
+  c: Context,
   user: RbacUser,
   driverId: string,
 ): Promise<{ ok: true; aliasMap: Map<string, string> } | { ok: false; status: 403; body: Record<string, unknown> }> {
   const aliasMap = await getDriverAliasMap();
   if (hasPermission(user.resolvedRole, "transactions.view")) {
-    return { ok: true, aliasMap };
+    if (await companyDriver(c, driverId)) return { ok: true, aliasMap };
+    return { ok: false, status: 403, body: { error: "Forbidden", message: "That driver isn't in your company." } };
   }
   if (
     driverId === user.userId ||
@@ -150,7 +153,7 @@ app.get(BASE, async (c) => {
     const driverId = c.req.query("driverId");
     if (!driverId) return c.json({ error: "driverId is required" }, 400);
 
-    const access = await assertCanReadDriverPeriods(user, driverId);
+    const access = await assertCanReadDriverPeriods(c, user, driverId);
     if (!access.ok) return c.json(access.body, access.status);
 
     // List must stay fast for Expenses/Settlement. Do NOT drain outbox here —
@@ -431,6 +434,8 @@ app.get(`${BASE}/verify-parity`, requirePermission('transactions.view'), async (
   try {
     const driverId =
       c.req.query("driverId") || "73e5b1dc-01b4-45ee-a34a-25a3256b9841";
+    const denied = await denyOtherCompanyDriver(c, driverId);
+    if (denied) return denied;
     await processFinancialOutbox(20);
     // Only the three regression anchors — avoid full-driver rebuild CPU 546.
     await rebuildPeriodsForAnchors(driverId, [
@@ -526,6 +531,8 @@ app.get(`${BASE}/:anchor`, requirePermission('transactions.view'), async (c) => 
     const driverId = c.req.query("driverId");
     const anchor = c.req.param("anchor");
     if (!driverId) return c.json({ error: "driverId is required" }, 400);
+    const denied = await denyOtherCompanyDriver(c, driverId);
+    if (denied) return denied;
     let detail = await getDriverFinancialPeriodDetail(driverId, anchor);
     if (!detail) {
       detail = await rebuildOneDriverPeriod(driverId, anchor);
@@ -541,6 +548,8 @@ app.post(`${BASE}/rebuild`, requirePermission('transactions.edit'), async (c) =>
     const body = await c.req.json().catch(() => ({}));
     const driverId = body.driverId;
     if (!driverId) return c.json({ error: "driverId is required" }, 400);
+    const denied = await denyOtherCompanyDriver(c, driverId);
+    if (denied) return denied;
     if (body.periodAnchor) {
       const row = await rebuildOneDriverPeriod(driverId, body.periodAnchor);
       return c.json({ success: true, data: row });
@@ -619,7 +628,12 @@ app.post(`${BASE}/repair-orphan-mirrors`, requirePermission('transactions.edit')
       }
     }
 
-    const limitedDrivers = [...driverIds].slice(0, limit);
+    // Only this company's drivers are repaired.
+    const limitedDrivers: string[] = [];
+    for (const id of driverIds) {
+      if (limitedDrivers.length >= limit) break;
+      if (await companyDriver(c, id)) limitedDrivers.push(id);
+    }
     let purged = 0;
     let weeksSynced = 0;
     for (const driverId of limitedDrivers) {
@@ -674,7 +688,9 @@ app.post(`${BASE}/force-release`, requirePermission('transactions.edit'), async 
       return c.json({ error: "driverId and periodAnchor are required" }, 400);
     }
     if (!reason) return c.json({ error: "reason is required" }, 400);
-    const user = c.get("user") as RbacUser | undefined;
+    const denied = await denyOtherCompanyDriver(c, driverId);
+    if (denied) return denied;
+    const user = c.get("rbacUser") as RbacUser | undefined;
     const row = await forceReleaseDriverPeriod({
       driverId,
       periodAnchor,
@@ -723,7 +739,9 @@ app.post(`${BASE}/process-outbox`, requirePermission('transactions.edit'), async
     const body = await c.req.json().catch(() => ({}));
     // Keep batches small — each driver still loads toll ledger once.
     const result = await processFinancialOutbox(Math.min(Number(body.limit) || 20, 40));
-    return c.json({ success: true, ...result });
+    if (result.errors.length) console.error("[process-outbox]", result.errors.join("; "));
+    // The queue is shared by every company: say how many failed, never whose.
+    return c.json({ success: true, processed: result.processed, errors: result.errors.map(() => "Not refreshed yet") });
   } catch (e: any) {
     return c.json({ error: e.message }, 500);
   }
@@ -738,6 +756,10 @@ app.post(`${BASE}/backfill`, requirePermission('transactions.edit'), async (c) =
     const body = await c.req.json().catch(() => ({}));
     const dryRun = body.dryRun !== false;
     const onlyDriver = body.driverId ? String(body.driverId) : null;
+    if (onlyDriver) {
+      const denied = await denyOtherCompanyDriver(c, onlyDriver);
+      if (denied) return denied;
+    }
     const requestOrgId = String(getOrgId(c as never) || body.organizationId || "").trim();
     if (!requestOrgId && !dryRun) {
       return c.json({ error: "ORG_REQUIRED", message: "organizationId is required for backfill posts" }, 400);
@@ -757,7 +779,10 @@ app.post(`${BASE}/backfill`, requirePermission('transactions.edit'), async (c) =
       kind: "finalized_report",
       driverIds: onlyDriver ? [onlyDriver] : undefined,
     })).filter(
-      (r: any) => r?.status === "Finalized" && (!onlyDriver || String(r.driverId) === onlyDriver),
+      (r: any) =>
+        r?.status === "Finalized" && (!onlyDriver || String(r.driverId) === onlyDriver) &&
+        // A report with no company on it is left alone: guessing would post money to the wrong one.
+        (seesEveryCompany(c) || String(r.organizationId || r.organization_id || "") === requestOrgId),
     );
     for (const fr of reports) {
       if (!fr?.driverId) continue;

@@ -6,7 +6,7 @@
 import type { Context, Hono } from "npm:hono@4.3.11";
 import * as kv from "./kv_store.tsx";
 import { fromKvStore } from "./fleet_sql_bridge.ts";
-import { requireAuth } from "./rbac_middleware.ts";
+import { requireAuth, requirePermission } from "./rbac_middleware.ts";
 import { filterByOrgSafe, getOrgId } from "./org_scope.ts";
 import { isStrictOrgIsolationEnabled } from "./org_scope_policy.ts";
 import { shouldReadTable, listByOrg } from "./repos/baseRepo.ts";
@@ -490,5 +490,5 @@ export async function handleDriversRoster(c: Context) {
 }
 
 export function registerDriversRosterRoutes(app: Hono) {
-  app.get(`${PREFIX}/drivers/roster`, requireAuth({ requireOrg: true }), handleDriversRoster);
+  app.get(`${PREFIX}/drivers/roster`, requireAuth({ requireOrg: true }), requirePermission("drivers.view"), handleDriversRoster);
 }

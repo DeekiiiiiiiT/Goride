@@ -7,13 +7,14 @@
  *   payment_ledger_line-dedup:{idempotencyKey}
  *   driver_period_snapshot:{driverId}:{batchId}
  */
-import { Hono } from "npm:hono@4.3.11";
+import { Hono, type Context } from "npm:hono@4.3.11";
 import * as kv from "./kv_store.tsx";
 import { requireAuth, requirePermission, type RbacUser } from "./rbac_middleware.ts";
 import { getServiceClientWithSchema } from "./service_client.ts";
 import { safeErrorResponse } from "./safe_error.ts";
 import { PAY_HTTP_PREFIX } from "./pay_http_prefix.ts";
-import { stampOrg } from "./org_scope.ts";
+import { filterByOrg, getOrgId, seesEveryCompany, stampOrg } from "./org_scope.ts";
+import { companyDriver } from "./company_records.ts";
 
 const app = new Hono();
 
@@ -155,13 +156,22 @@ app.post(`${BASE}/driver-quality-snapshots/import`, requirePermission('transacti
   }
 });
 
+/** Roam trip lines carry the driver, not the company: keep the ones whose driver works here. */
+async function companyRoamLines(c: Context, tripId: string): Promise<Record<string, unknown>[]> {
+  const lines = await loadRoamLinesByTripId(tripId);
+  if (seesEveryCompany(c)) return lines;
+  const mine: Record<string, unknown>[] = [];
+  for (const line of lines) if (await companyDriver(c, String(line.driverId || ""))) mine.push(line);
+  return mine;
+}
+
 app.get(`${BASE}/driver-quality-snapshots`, requirePermission('transactions.view'), async (c) => {
   try {
     const batchId = c.req.query("batchId")?.trim();
     const driverId = c.req.query("driverId")?.trim().toLowerCase();
     const rows = await kv.getByPrefix("driver_period_snapshot:");
-    const all = Array.isArray(rows) ? rows : [];
-    let filtered = all.filter((s: Record<string, unknown>) => {
+    const all = filterByOrg(Array.isArray(rows) ? rows : [], c);
+    const filtered = all.filter((s: Record<string, unknown>) => {
       if (batchId && String(s.batchId || "") !== batchId) return false;
       if (driverId && String(s.driverId || "").toLowerCase() !== driverId) return false;
       return true;
@@ -183,7 +193,7 @@ app.get(`${BASE}`, requirePermission('transactions.view'), async (c) => {
     const platform = c.req.query("platform")?.trim().toLowerCase();
 
     if (platform === "roam" && tripId) {
-      const roamLines = await loadRoamLinesByTripId(tripId);
+      const roamLines = await companyRoamLines(c, tripId);
       return c.json({ data: roamLines, total: roamLines.length, source: "postgres" });
     }
 
@@ -195,15 +205,16 @@ app.get(`${BASE}`, requirePermission('transactions.view'), async (c) => {
     if (to) filters.push({ op: "lte", col: "reporting_at", value: to });
 
     const res = await queryFleet("payment_ledger_lines", {
+      org: getOrgId(c) || undefined,
       filters,
       order: { col: "reporting_at", ascending: false },
       limit: 5000,
     });
     if (res.error) throw res.error;
-    let filtered = res.data as Record<string, unknown>[];
+    const filtered = filterByOrg(res.data as Record<string, unknown>[], c);
 
     if (tripId && filtered.length === 0) {
-      const roamLines = await loadRoamLinesByTripId(tripId);
+      const roamLines = await companyRoamLines(c, tripId);
       if (roamLines.length > 0) {
         return c.json({ data: roamLines, total: roamLines.length, source: "postgres" });
       }

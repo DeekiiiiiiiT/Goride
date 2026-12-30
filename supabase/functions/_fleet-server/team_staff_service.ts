@@ -12,6 +12,7 @@ import {
   isTeamRole,
   type TeamRole,
 } from "./team_staff_policy.ts";
+import { signOutUserEverywhere } from "./sign_out_everywhere.ts";
 
 export type AuditCtx = { ipAddress?: string | null; userAgent?: string | null };
 
@@ -612,7 +613,7 @@ export async function setStaffStatus(
   if (error) throw new Error(error.message);
   if (input.status === "suspended") {
     await clearMirroredStaffRole(supabase, input.targetId);
-    await supabase.auth.admin.signOut(input.targetId, "global");
+    await signOutUserEverywhere(supabase, input.targetId);
   }
   invalidateAccessCache(input.targetId);
   await audit({
@@ -749,7 +750,7 @@ export async function removeStaffSeat(
   }
   await supabase.auth.admin.updateUserById(input.targetId, { app_metadata: app });
   invalidateAccessCache(input.targetId);
-  await supabase.auth.admin.signOut(input.targetId, "global");
+  await signOutUserEverywhere(supabase, input.targetId);
   await audit({
     actorUserId: input.actorId,
     targetUserId: input.targetId,

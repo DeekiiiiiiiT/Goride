@@ -6,7 +6,8 @@ import * as kv from "./kv_store.tsx";
 import * as fuelLogic from "./fuel_logic.ts";
 import { fromKvStore } from "./fleet_sql_bridge.ts";
 import { requireAuth, requirePermission, requirePlatformStaff } from "./rbac_middleware.ts";
-import { stampOrg } from "./org_scope.ts";
+import { belongsToOrg, getOrgId, seesEveryCompany, stampOrg } from "./org_scope.ts";
+import { recalculateVehicleFuelEntries } from "./fuel_cycle_stamp.ts";
 
 export function registerFuelAuditRoutes(app: Hono) {
   // --- FUEL AUDIT DASHBOARD (Phase 6) — platform staff only (Evidence Bridge Phase 0) ---
@@ -89,10 +90,12 @@ export function registerFuelAuditRoutes(app: Hono) {
           // Phase 21: configurable efficiency variance threshold (default 30%)
           const efficiencyThreshold = Number(auditConfig?.efficiencyThreshold) || 0.30;
 
+          // Only the caller's own company, read in full. Roam staff with no company picked see every company.
+          const ownRows = async (prefix: string): Promise<any[]> =>
+              ((await kv.getByPrefix(prefix)) as any[] || []).filter((row) => row && belongsToOrg(row, c));
+
           // 1. Fetch all Vehicles (for Tank Capacity)
-          const { data: vehicleData } = await fromKvStore()
-              .select("value")
-              .like("key", "vehicle:%");
+          const vehicleData = (await ownRows("vehicle:")).map((value) => ({ value }));
 
           const vehicleMap = new Map();
           const plateToId = new Map<string, string>();
@@ -128,13 +131,7 @@ export function registerFuelAuditRoutes(app: Hono) {
           }
 
           // 2. Fetch all Transactions
-          const { data: txData, error: txError } = await fromKvStore()
-              .select("value")
-              .like("key", "transaction:%");
-
-          if (txError) throw txError;
-
-          const allTransactions = (txData || []).map((d: any) => d.value);
+          const allTransactions = await ownRows("transaction:");
           let fuelTransactions = allTransactions.filter((t: any) => t.category === 'Fuel' || t.category === 'Fuel Reimbursement');
           if (filterVehicleId) {
               fuelTransactions = fuelTransactions.filter((t: any) => t.vehicleId === filterVehicleId);
@@ -329,15 +326,7 @@ export function registerFuelAuditRoutes(app: Hono) {
           // 6. ALSO recalculate fuel_entry:* records (what the Audit Dashboard reads)
           // ====================================================================
           console.log(`[Recalculate] Now processing fuel_entry:* records...`);
-          const { data: entryData, error: entryError } = await fromKvStore()
-              .select("key, value")
-              .like("key", "fuel_entry:%");
-
-          if (entryError) {
-              console.log(`[Recalculate] Warning: Could not load fuel entries: ${entryError.message}`);
-          }
-
-          const allEntriesRaw = (entryData || []).map((d: any) => ({ _kvKey: d.key, ...d.value }));
+          const allEntriesRaw = await ownRows("fuel_entry:");
           const allEntries = filterVehicleId
               ? allEntriesRaw.filter((e: any) => e.vehicleId === filterVehicleId)
               : allEntriesRaw;
@@ -425,7 +414,9 @@ export function registerFuelAuditRoutes(app: Hono) {
           includeExpenseJournal?: boolean;
           dryRun?: boolean;
         };
-        const orgFilter = String(body.organizationId || "").trim();
+        const ownOrg = getOrgId(c);
+        if (!ownOrg && !seesEveryCompany(c)) return c.json({ error: "Forbidden" }, 403);
+        const orgFilter = ownOrg || String(body.organizationId || "").trim();
         const limit = Math.min(Math.max(Number(body.limit) || 5000, 1), 20000);
         const onlyBacklog = body.onlyBacklog !== false;
         const includeExpenseJournal = body.includeExpenseJournal !== false;

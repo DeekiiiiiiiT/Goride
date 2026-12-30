@@ -1807,6 +1807,8 @@ export async function processFinancialOutbox(limit = 50): Promise<{ processed: n
   const { data: jobs } = await sb()
     .from("financial_outbox")
     .select("*")
+    // Money waiting to be booked shares this table and has its own retry (ledger_pending_bookings.ts).
+    .eq("topic", "period_projection_refresh")
     .eq("status", "pending")
     .lte("available_at", new Date().toISOString())
     .order("created_at", { ascending: true })

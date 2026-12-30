@@ -19,6 +19,7 @@ import { hasPermission as catalogHasPermission } from "../../../packages/auth-cl
 import { runAsMasterActor } from "./master_actor.ts";
 import { requireServiceKey } from "../_shared/serviceKey.ts";
 import { refreshStrictOrgIsolationFlag } from "./org_scope_policy.ts";
+import { companyGate, opensWithoutLogin } from "./company_gate.ts";
 
 // ---------------------------------------------------------------------------
 // 1. Types
@@ -392,7 +393,10 @@ function getSupabase() {
 export interface RequireAuthOptions {
   /** Reject anon key instead of passthrough. If not set, checks `feature:strict_auth` flag. */
   strict?: boolean;
-  /** Require organizationId in user context. Returns 403 if missing. */
+  /**
+   * A company is required by default (company_gate.ts). This also closes the joining and
+   * own-account addresses that list leaves open.
+   */
   requireOrg?: boolean;
   /** Allow anon access for specific use cases (health check, public status). */
   allowAnon?: boolean;
@@ -491,62 +495,19 @@ export function requireAuth(options?: RequireAuthOptions) {
     // Sub-apps mounted at `/` with `use("*", requireAuth)` would otherwise block
     // public auth routes registered later on the parent app (fleet-login, signup).
     const path = c.req.path || "";
-    if (
-      path.includes("/fleet-login") ||
-      path.includes("/driver-login") ||
-      path.includes("/admin-login") ||
-      path.includes("/admin-check") ||
-      // Retired. No handler remains. Skipping the login gate lets the request fall through to 404.
-      path.includes("/admin-seed") ||
-      path.includes("/recover-platform-owner") ||
-      path.includes("/signup") ||
-      path.includes("/platform-status") ||
-      (path.includes("/platform-feature-flags") && !path.includes("/admin/")) ||
-      // Uptime checks only. The manuals health card and the settlement health alert are signed-in
-      // staff screens, so they keep the login gate (without it requirePermission answered 401 every time).
-      (path.endsWith("/health") && !path.includes("/admin/") && !path.includes("/odometer/") &&
-        !path.includes("/maintenance-manuals/") && !path.includes("/settlements/")) ||
-      // Week seals are service-role calls. The kernel checks that key first;
-      // a user session is not one, and the login gate must not answer first.
-      path.includes("/internal/seal-") ||
-      path.includes("/internal/activity/") ||
-      // Order/ride → Fleet trip projection. Service-to-service only: the handler checks the cron
-      // secret or a current secret key (authorizeCronOrServiceRole), and a user session is not one.
-      // Without this the login gate answered 401 and no projection ever landed.
-      path.includes("/internal/trips/project") ||
-      // Machine callers (cron + service key). The route handler checks the
-      // cron secret or service role; a user session is not one.
-      path.includes("/internal/vehicle-pictures/") ||
-      // Machine callers (GitHub schedule + service key). The route handler
-      // checks the cron secret or service role; a user session is not one.
-      path.includes("/fuel/period-jobs/sweep") ||
-      path.includes("/fuel/periods/auto-close") ||
-      // Fuel offline-first S6 photo reader: fleet-fuel-cron; the route checks cron/service role.
-      path.endsWith("/fuel/photo-read/run") ||
-      // Dominion Fuel revamp S1: Station check release (cron / service role only).
-      path.endsWith("/fuel/station-check-release/run") ||
-      // Public Maps JS bootstrap (browser key only)
-      path.includes("/maps-config") ||
-      // Server Places proxy — Fleet address fields (key stays server-side).
-      // Rate-limited in register_maps_places_routes.ts.
-      path.includes("/places/autocomplete") ||
-      (path.includes("/places/") && path.includes("/details"))
-      // OCR / file upload are deliberately NOT skipped: they spend OpenAI credit, so they
-      // require a signed-in user like every other route. (They used to be skipped and relied
-      // on the caller being logged in; /upload's own check only ran when a token was present.)
-    ) {
+    if (opensWithoutLogin(path)) {
       await next();
       return;
     }
 
     // Refresh the strict company isolation switch once per request. Turning it
-    // off takes effect on the next request (instant rollback, switch defaults OFF).
+    // off takes effect on the next request. If it can't be read, companies stay apart.
     try {
       const strictOrgIsolation = await refreshStrictOrgIsolationFlag();
       c.set("strictOrgIsolation", strictOrgIsolation);
     } catch (err) {
-      console.warn("[RBAC] strict_org_isolation flag refresh failed; keeping it OFF", err);
-      c.set("strictOrgIsolation", false);
+      console.warn("[RBAC] strict_org_isolation flag refresh failed; keeping companies apart", err);
+      c.set("strictOrgIsolation", true);
     }
 
     if (isSystemCall(c)) {
@@ -643,19 +604,30 @@ export function requireAuth(options?: RequireAuthOptions) {
 
       c.set('rbacUser', rbacUser);
 
-      // Check if organizationId is required
-      if (options?.requireOrg) {
-        // Platform roles are exempt from org requirement (they see all orgs)
-        const isPlatformRole = ['platform_owner', 'platform_support', 'platform_catalog_editor', 'platform_analyst'].includes(rbacUser.resolvedRole);
-        
-        if (!isPlatformRole && !rbacUser.organizationId) {
-          console.warn(`[RBAC] requireOrg: User ${rbacUser.userId} (role=${rbacUser.resolvedRole}) has no organizationId`);
-          return c.json({
-            error: 'Forbidden: Organization context required',
-            code: 'ORG_REQUIRED',
-            message: 'Your account is not associated with an organization. Please contact support.',
-          }, 403);
-        }
+      // No company means no company data, on every route (see company_gate.ts for the short list
+      // of joining / own-account steps). requireOrg closes even those for a route that asks.
+      const gate = companyGate(
+        { ...rbacUser, trustedRoles: collectAllJwtRoles(appMeta) },
+        c.req.method,
+        path,
+        jwtAssuranceLevel(authHeader ?? "") === "aal2",
+      );
+      if (gate === "needs_two_step") {
+        return c.json({ error: "Forbidden", message: "Two-step login required", code: "mfa_required" }, 403);
+      }
+      if (gate === "staff_only") {
+        console.warn(`[RBAC] driver login refused ${c.req.method} ${path} (user ${rbacUser.userId})`);
+        return c.json({ error: "Forbidden", code: "STAFF_ONLY", message: "This is for fleet staff." }, 403);
+      }
+      const isPlatformRole = ['platform_owner', 'platform_support', 'platform_catalog_editor', 'platform_analyst'].includes(rbacUser.resolvedRole);
+      const closedByRoute = options?.requireOrg === true && !rbacUser.organizationId && !isPlatformRole;
+      if (gate === "needs_company" || closedByRoute) {
+        console.warn(`[RBAC] no company: user ${rbacUser.userId} (role=${rbacUser.resolvedRole}) refused ${c.req.method} ${path}`);
+        return c.json({
+          error: 'Forbidden: Organization context required',
+          code: 'ORG_REQUIRED',
+          message: 'Your account is not associated with an organization. Please contact support.',
+        }, 403);
       }
 
       await runAsMasterActor(rbacUser.email || rbacUser.userId, () => next());

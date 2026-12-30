@@ -2,6 +2,7 @@ import { Hono } from "npm:hono@4.3.11";
 import * as kv from "./kv_store.tsx";
 import { fromKvStore } from "./fleet_sql_bridge.ts";
 import { requireAuth, requirePermission, type RbacUser } from "./rbac_middleware.ts";
+import { filterByOrg } from "./org_scope.ts";
 
 const safetyApp = new Hono();
 
@@ -21,7 +22,7 @@ safetyApp.get("/make-server-37f42386/fleet/efficiency-baseline", requirePermissi
       .like("key", "transaction:%")
       .gte("value->>date", thirtyDaysAgoISO);
     
-    const fuelTxs = (fuelData || []).map(d => d.value).filter(t => t.category === 'Fuel' || t.category === 'Fuel Reimbursement');
+    const fuelTxs = (filterByOrg((fuelData || []).map((d: any) => d.value), c) as any[]).filter(t => t.category === 'Fuel' || t.category === 'Fuel Reimbursement');
 
     // 2. Fetch Trip Logs for last 30 days
     const { data: tripData } = await fromKvStore()
@@ -29,7 +30,7 @@ safetyApp.get("/make-server-37f42386/fleet/efficiency-baseline", requirePermissi
       .like("key", "trip:%")
       .gte("value->>date", thirtyDaysAgoISO);
     
-    const trips = (tripData || []).map(d => d.value);
+    const trips = filterByOrg((tripData || []).map((d: any) => d.value), c) as any[];
 
     // 3. Group by Day for Trend Line
     const dailyStats = new Map();
@@ -107,7 +108,7 @@ safetyApp.get("/make-server-37f42386/safety/fatigue-analysis", requirePermission
     }
 
     const { data: tripData } = await query;
-    const trips = (tripData || []).map(d => d.value);
+    const trips = filterByOrg((tripData || []).map((d: any) => d.value), c) as any[];
 
     // Group by driver to analyze patterns
     const driverMetrics = new Map();

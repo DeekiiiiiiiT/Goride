@@ -17,7 +17,7 @@ async function driver(nickname = "Old car") {
   const p = await person("Dana Test");
   expect((await api(p, "POST", "/join")).status).toBe(200);
   const car = randomUUID();
-  sql(`insert into explorer.user_vehicle (id, user_id, year, make, model, nickname, plate, chassis, starting_odometer, created_at) values (${lit(car)}, ${lit(p.id)}, 2020, 'Toyota', 'Roomy', ${lit(nickname)}, '7421 KP', 'M900A-0612345', 47000, now() - interval '60 days');
+  sql(`insert into explorer.user_vehicle (id, user_id, year, make, model, nickname, plate, chassis, starting_odometer, fitness_scanned_at, registration_scanned_at, created_at) values (${lit(car)}, ${lit(p.id)}, 2020, 'Toyota', 'Roomy', ${lit(nickname)}, '7421 KP', 'M900A-0612345', 47000, now(), now(), now() - interval '60 days');
     insert into explorer.odometer_reading (user_id, vehicle_id, reading, source, recorded_at) values (${lit(p.id)}, ${lit(car)}, 47000, 'start', now() - interval '60 days')`);
   expect((await api(p, "POST", "/fuel-logs", { vehicleId: car, clientId: randomUUID(), litres: 35, amount: 6244, odometer: 47_500, grade: "e10_87" })).status).toBe(200);
   expect((await api(p, "POST", "/services", { vehicleId: car, key: randomUUID(), jobs: ["oil"], doneBy: "me", odometer: 47_600, doneOn: today })).status).toBe(200);

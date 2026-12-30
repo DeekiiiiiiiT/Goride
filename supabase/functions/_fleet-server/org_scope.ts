@@ -10,7 +10,7 @@
  * SAFETY RULES (Legacy Mode - feature flags OFF):
  * - If a record has no organizationId (pre-backfill), it is INCLUDED on read
  *   (graceful fallback during transition).
- * - If the user has no organizationId (anon passthrough), NO filtering is applied.
+ * - A caller with no organizationId gets nothing, unless they are platform staff.
  * - A platform role with no fleet selected can see every organization.
  *   A platform role that belongs to a fleet stays on that fleet.
  *
@@ -134,6 +134,16 @@ export function getOrgId(c: Context): string | null {
 }
 
 /**
+ * True only for Roam staff with no company selected: the one caller allowed to see every company.
+ * Having no company is never enough on its own.
+ */
+export function seesEveryCompany(c: Context): boolean {
+  const user = c.get("rbacUser") as RbacUser | undefined | null;
+  if (!user || user.organizationId) return false;
+  return isPlatformCatalogueEditor(c);
+}
+
+/**
  * Stamp a record with the current user's organizationId before writing to KV.
  * If the user is anon passthrough (no orgId), the record is left untouched
  * so we don't corrupt existing data.
@@ -198,7 +208,7 @@ export function stampOrgRequired<T extends Record<string, unknown>>(
  * Company rule:
  * - A caller with a company sees only records stamped with that same company.
  * - Records with no organizationId or the legacy placeholder are refused.
- * - A caller with no company (platform session with no fleet selected) is unscoped.
+ * - Platform staff with no fleet selected see everything. Anyone else with no company sees nothing.
  *
  * Usage: `const scoped = filterByOrg(allRecords, c);`
  *
@@ -211,7 +221,7 @@ export function filterRecordsByOrganizationId<T extends Record<string, unknown>>
   options?: OrgRecordScopeOptions,
 ): T[] {
   const id = String(orgId || "").trim();
-  if (!id) return records;
+  if (!id) return [];
   return records.filter((r) => {
     // Older rows may carry the company as orgId / org_id instead of organizationId.
     const rid = r.organizationId ?? r.orgId ?? r.org_id;
@@ -251,9 +261,10 @@ export function filterByOrg<T extends Record<string, unknown>>(
   let result: T[];
 
   if (!orgId) {
-    // No org context — return all (backward compat / legacy behavior)
-    result = records;
-    stats.outputCount = records.length;
+    // No company: Roam staff see all, anyone else sees nothing
+    result = seesEveryCompany(c) ? records : [];
+    stats.outputCount = result.length;
+    stats.removedCount = records.length - result.length;
   } else {
     result = records.filter((r) => {
       if (!strict) {
@@ -318,8 +329,8 @@ function logFilterStats(stats: FilterStats): void {
 
 /**
  * Check if a single record belongs to the current user's org.
- * A caller with a company needs an exact company stamp; a caller with no company
- * (platform session with no fleet selected) stays unscoped.
+ * A caller with a company needs an exact company stamp. Platform staff with no fleet
+ * selected may reach any record; anyone else with no company may reach none.
  */
 export function belongsToOrg(
   record: Record<string, unknown> | null | undefined,
@@ -329,7 +340,7 @@ export function belongsToOrg(
   if (!record) return false;
   const strict = strictOrgIsolationForContext(c);
   const orgId = getOrgId(c);
-  if (!orgId) return true; // anon passthrough / platform — always allowed
+  if (!orgId) return seesEveryCompany(c);
   if (!strict) return recordVisibleToOrg(record, orgId, { strict: false });
   const stamped = record.organizationId;
   if (isStampedCompanyValue(stamped)) {

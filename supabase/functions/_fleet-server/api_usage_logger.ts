@@ -91,7 +91,8 @@ export function budgetReached(
 ): { reason: "budget_monthly" | "budget_daily"; message: string } | null {
   const { provider, monthlyBudgetUSD: month, dailyBudgetUSD: day } = budget;
   const own = who === "roam";
-  const pot = Number(own ? budget.roamDailyUSD : budget.customerDailyUSD) || 0;
+  // Roam Plug is held to its own daily and monthly amount in its own server (explorer.photo_reading_open).
+  const pot = who === "plug" ? 0 : Number(own ? budget.roamDailyUSD : budget.customerDailyUSD) || 0;
   if (month > 0 && spent.month >= month) {
     return { reason: "budget_monthly", message: `Monthly budget of $${month.toFixed(2)} exceeded for ${provider}.` };
   }
@@ -158,7 +159,7 @@ export async function checkProviderGuards(provider: Provider, who: AiFor = "roam
   if (budget && budget.hardStop) {
     const month = thisMonthYM();
     const day = todayYMD();
-    const pot = `${day}:${who === "roam" ? "roam" : "customer"}`;
+    const pot = `${day}:${who === "roam" || who === "plug" ? who : "customer"}`;
     const totals = await readUsageTotals(provider, [month, day, pot]);
     const spent = (period: string) => totals.get(period)?.costUSD ?? 0;
     const reached = budgetReached(budget, who, { month: spent(month), day: spent(day), pot: spent(pot) });

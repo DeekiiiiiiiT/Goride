@@ -326,6 +326,14 @@ jobs:
           supabase/functions/explorer/ta_pull.test.ts
           supabase/functions/explorer/routes_admin.test.ts
           supabase/functions/_shared/accountDeletion.test.ts
+          supabase/functions/_shared/filesToDelete.test.ts
+          supabase/functions/_shared/requestSafety.test.ts
+          supabase/functions/platform-catalog/consumerStamp.test.ts
+          supabase/functions/explorer/plug_safety.test.ts
+          supabase/functions/explorer/phones.test.ts
+
+      - name: Deno test Roam Plug's limits and doors as the servers start
+        run: deno test --no-check --allow-read --allow-env supabase/functions/explorer/index_wiring.test.ts
 
       - name: Deno test which station a fill was at
         run: >
@@ -365,6 +373,9 @@ jobs:
         continue-on-error: true
         run: deno check supabase/functions/_shared/orderToFleetTrip.ts supabase/functions/_fleet-server/workforce_invite_routes.ts supabase/functions/_fleet-server/rush_settlement_routes.ts supabase/functions/_fleet-server/fleet_module_checkout.ts supabase/functions/_fleet-server/fleet_wipay.ts supabase/functions/_fleet-server/trips_org_scope.ts supabase/functions/delivery/courierFleetAttribution.ts supabase/functions/_fleet-server/fuel_period_routes.ts
 
+      - name: Server code uses only things that exist
+        run: node scripts/check-edge-names.mjs
+
       - name: Deno check fleet-toll tag types
         run: node scripts/check-fleet-toll-types.mjs
 
@@ -400,7 +411,29 @@ jobs:
           supabase/functions/_fleet-server/parts_finder_group.test.ts
 
       - name: Deno test platform MFA gate
-        run: deno test --no-check supabase/functions/_fleet-server/platform_mfa_gate.test.ts
+        run: deno test --no-check --allow-read --allow-env supabase/functions/_fleet-server/platform_mfa_gate.test.ts supabase/functions/_fleet-server/dominion_gates.test.ts
+
+      - name: Deno test who may do what, and money that must reach the books
+        run: >
+          deno test --no-check --allow-read --allow-env --allow-net
+          supabase/functions/_fleet-server/company_gate.test.ts
+          supabase/functions/_fleet-server/driver_own_records.test.ts
+          supabase/functions/_fleet-server/fleet_sql_bridge_fields.test.ts
+          supabase/functions/_fleet-server/expense_hub_money.test.ts
+          supabase/functions/_fleet-server/ledger_pending_bookings.test.ts
+          supabase/functions/_fleet-server/ledger_replace_sources.test.ts
+          supabase/functions/_fleet-server/money_guards.test.ts
+          supabase/functions/_fleet-server/settlement_transactions_strict.test.ts
+          supabase/functions/_shared/mailboxProof.test.ts
+          supabase/functions/_shared/plainServerError.test.ts
+
+      - name: Deno test server error reports, job alerts and outside-call limits
+        run: >
+          deno test --no-check --allow-read --allow-env --allow-net
+          supabase/functions/_shared/reportServerError.test.ts
+          supabase/functions/_shared/jobAlerts.test.ts
+          supabase/functions/_shared/financeNightly.test.ts
+          supabase/functions/_fleet-server/osrm_match_url.test.ts
 
       - name: Deno test vehicle pictures
         run: >

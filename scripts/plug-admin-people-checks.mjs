@@ -99,7 +99,7 @@ try {
   check('in the Suspended list, not in Active', (await go(viewer, 'GET', `/people?state=suspended&q=${encodeURIComponent(`ann ${run}`)}`)).b.people.length === 1 && (await go(viewer, 'GET', `/people?state=active&q=${encodeURIComponent(`ann ${run}`)}`)).b.people.length === 0);
   // Every call in the server's own files that saves something, read from the code, so a new one is checked too.
   const files = ['index.ts', 'my_vehicle.ts', 'my_account.ts', 'plug_things.ts', 'holds.ts']; const calls = files.flatMap((f) => [...readFileSync(join(root, 'supabase/functions/explorer', f), 'utf8').matchAll(/app\.(post|put|patch|delete)\("([^"]+)"/g)].map((m) => [m[1].toUpperCase(), m[2]])).filter(([, p]) => !/^\/(admin|jobs)\//.test(p));
-  const OPEN = ['POST /join', 'PUT /me/alert-settings', 'PUT /me/country', 'POST /me/alerts/read', 'PUT /consent', 'POST /pins/:id/withdraw', 'POST /holds/:id/cancel'];
+  const OPEN = ['POST /join', 'PUT /me/alert-settings', 'PUT /me/country', 'POST /me/alerts/read', 'PUT /consent', 'POST /pins/:id/withdraw', 'POST /holds/:id/cancel', 'PUT /me/home'];
   check('the calls were found', calls.length >= 25, calls.length);
   for (const [m, p] of calls) {
     if (m === 'DELETE' && p === '/me') continue;
@@ -146,7 +146,7 @@ try {
   check('in the business\'s history', (await go(viewer, 'GET', `/log?business=${bizId}`)).b.actions[0]?.action === 'asks_on');
 
   // Health.
-  const base = HEALTH0(); check('health answers', base.jobs.length === 12 && base.scans.most > 0, base);
+  const base = HEALTH0(); check('health answers', base.jobs.length === 15 && base.scans.most > 0, base);
   localSql(`insert into partners.member (business_id, user_id, role, status, created_by) values (${q(bizId)}, ${q(owner.id)}, 'owner', 'active', ${q(owner.id)})`); const mem = localSql(`select id from partners.member where business_id = ${q(bizId)}`).trim();
   const kept = localSql("select coalesce(json_agg(j), '[]') from explorer.job_seen j").trim();
   try {
@@ -154,7 +154,7 @@ try {
     let x = HEALTH0(); check('an email 40 minutes late: not working', x.emails.state === 'broken' && x.emails.count >= 1 && x.problems === base.problems + (base.emails.state === 'broken' ? 0 : 1), x); check('and under the bell', (await go(viewer, 'GET', '/needs')).b.health === x.problems && (await go(viewer, 'GET', '/overview')).b.health.problems === x.problems);
     localSql(`update partners.morning_email set status = 'failed', created_at = now() - interval '2 hours' where business_id = ${q(bizId)}; insert into partners.morning_email (business_id, member_id, day, new_items, status, sent_at) values (${q(bizId)}, ${q(mem)}, current_date - 1, 1, 'sent', now())`); x = HEALTH0(); check('one failed, a later one went: some', x.emails.state === 'some' && x.problems === base.problems, x.emails);
     localSql(`select partners.job_note('partners-photo-clean-up', false)`); x = HEALTH0(); check('a job whose work failed', x.jobs.find((y) => y.job === 'partners-photo-clean-up').state === 'broken'); localSql(`select partners.job_note('partners-photo-clean-up', true)`); check('and works again', HEALTH0().jobs.find((y) => y.job === 'partners-photo-clean-up').state === 'fine'); localSql(`select partners.job_note('someone-elses-job', false)`); check('only our jobs', localSql("select count(*) from explorer.job_seen where job = 'someone-elses-job'").trim() === '0');
-    localSql(`update explorer.job_seen set last_at = now() - interval '27 hours', failing_since = null, call_failing_since = null where job = 'partners-morning-list'`); check('one that didn\'t run is late', HEALTH0().jobs.find((y) => y.job === 'partners-morning-list').state === 'late');
+    localSql(`insert into explorer.job_seen (job, last_at) values ('partners-morning-list', now() - interval '27 hours') on conflict (job) do update set last_at = excluded.last_at, failing_since = null, call_failing_since = null`); check('one that didn\'t run is late', HEALTH0().jobs.find((y) => y.job === 'partners-morning-list').state === 'late');
     const lim = localSql('select paper_reads_a_day from explorer.app_setting').trim(); localSql('update explorer.app_setting set paper_reads_a_day = 0'); check('no scans left', HEALTH0().scans.state === 'full'); localSql(`update explorer.app_setting set paper_reads_a_day = ${lim}`);
     const w0 = localSql("begin; update explorer.job_watch set at = now() - interval '1 hour'; select 'R' || explorer.health()::text; rollback;"); check('the timer stopped: one problem, not ten', w0.includes('"stopped"') && JSON.parse(w0.slice(w0.indexOf('R{') + 1, w0.lastIndexOf('}') + 1)).problems <= base.problems + 2, w0.slice(0, 300));
   } finally { localSql(`delete from partners.morning_email where business_id = ${q(bizId)}; delete from explorer.job_seen; insert into explorer.job_seen select * from json_populate_recordset(null::explorer.job_seen, ${q(kept)})`); }

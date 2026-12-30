@@ -20,6 +20,7 @@ import { sealFuelWeek } from "./fuel_week_seal.ts";
 import { decideMaterializeWrite } from "./fuel_materialize_write.ts";
 import { runFuelSpendShadow } from "./fuel_week_category_loader.ts";
 import { authorizeCronOrServiceRole } from "../_shared/authorizeCronOrServiceRole.ts";
+import { timingSafeEqual } from "../_shared/timingSafeEqual.ts";
 import {
   computeFuelWeekSnapshot,
   loadLatestFuelWeekSnapshot,
@@ -3406,7 +3407,7 @@ export function registerFuelPeriodRoutes(app: Hono) {
   app.post(`${BASE}/fuel/periods/auto-close`, async (c: Context) => {
     const secret = c.req.header("X-Fleet-Cron-Secret") || c.req.header("x-fleet-cron-secret") || "";
     const expected = CRON_SECRET();
-    if (!expected || secret !== expected) {
+    if (!expected || !timingSafeEqual(secret, expected)) {
       return c.json({ error: "unauthorized" }, 401);
     }
     const sb = getServiceClient();

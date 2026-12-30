@@ -781,7 +781,7 @@ export function registerDriverUserAdminRoutes(admin: Hono) {
 
     const userId = c.req.param("userId");
     const auth = serviceAuth();
-    const { error } = await auth.auth.admin.signOut(userId, "global");
+    const { error } = await auth.rpc("admin_sign_out_user_everywhere", { p_user: userId });
     if (error) {
       return c.json({ error: "sign_out_failed", message: error.message }, 500);
     }
@@ -863,7 +863,6 @@ export function registerDriverUserAdminRoutes(admin: Hono) {
     // Delete related data first (driver_vehicles, etc.)
     if (profile.id) {
       await db.from("driver_vehicles").delete().eq("driver_profile_id", profile.id);
-      await db.from("driver_platform_connections").delete().eq("driver_profile_id", profile.id);
     }
 
     // Delete the driver profile
@@ -877,7 +876,8 @@ export function registerDriverUserAdminRoutes(admin: Hono) {
 
     // Force sign out from all devices
     const auth = serviceAuth();
-    await auth.auth.admin.signOut(userId, "global");
+    const { error: signOutErr } = await auth.rpc("admin_sign_out_user_everywhere", { p_user: userId });
+    if (signOutErr) console.error("[driver-admin] sessions not ended:", signOutErr.message);
 
     await driverAudit(adminUser.id, "admin_driver_deleted", {
       driver_user_id: userId,

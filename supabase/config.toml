@@ -486,6 +486,10 @@ verify_jwt = false
 [functions.fleet-recon-cron]
 verify_jwt = false
 
+# Database jobs send the fleet cron secret. This function then runs the driver activity jobs.
+[functions.fleet-activity-cron]
+verify_jwt = false
+
 # Database jobs send the fleet cron secret. This function then runs the toll matcher sweep.
 [functions.fleet-toll-cron]
 verify_jwt = false

@@ -3,7 +3,7 @@
  */
 import type { Hono } from "npm:hono@4.3.11";
 import * as kv from "./kv_store.tsx";
-import { requireAuth } from "./rbac_middleware.ts";
+import { requireAuth, requirePermission } from "./rbac_middleware.ts";
 import { filterByOrg, getOrgId } from "./org_scope.ts";
 import { fromKvStore } from "./fleet_sql_bridge.ts";
 import { buildStatementCards } from "./statement_summary_build.ts";
@@ -48,7 +48,7 @@ function applyStatementSummaryDriverFilter<
 export function registerLedgerQuerySummaryRoutes(app: Hono) {
   // ─── GET /ledger — Query with filters + pagination (`ledger_event:*` only) ──
   // Phase 2: Use requireOrg to ensure organization context for data isolation
-  app.get(`${PREFIX}/ledger`, requireAuth({ requireOrg: true }), async (c) => {
+  app.get(`${PREFIX}/ledger`, requireAuth({ requireOrg: true }), requirePermission("transactions.view"), async (c) => {
     try {
       const orgId = getOrgId(c);
       if (!orgId) return c.json({ error: "Organization required", code: "ORG_REQUIRED" }, 403);
@@ -137,7 +137,7 @@ export function registerLedgerQuerySummaryRoutes(app: Hono) {
   });
 
 
-  app.get(`${PREFIX}/ledger/count`, requireAuth({ requireOrg: true }), async (c) => {
+  app.get(`${PREFIX}/ledger/count`, requireAuth({ requireOrg: true }), requirePermission("transactions.view"), async (c) => {
     try {
       const orgId = getOrgId(c);
       const { unifiedLedgerClient } = await import("../_shared/unifiedLedger/postEntry.ts");
@@ -170,7 +170,7 @@ export function registerLedgerQuerySummaryRoutes(app: Hono) {
   });
 
   // ─── GET /ledger/summary — Aggregate totals via range_summary (exact window) ──
-  app.get(`${PREFIX}/ledger/summary`, requireAuth(), async (c) => {
+  app.get(`${PREFIX}/ledger/summary`, requireAuth(), requirePermission("transactions.view"), async (c) => {
     try {
       const orgId = getOrgId(c);
       if (!orgId) return c.json({ error: "Organization required", code: "ORG_REQUIRED" }, 403);
@@ -261,7 +261,7 @@ export function registerLedgerQuerySummaryRoutes(app: Hono) {
   // ─── GET /ledger/statement-summary — Universal Statement Summary per platform ──
   // All platforms (Uber, Roam, InDrive): fare_earning, tip, promotion, toll_* from ledger.entries.
   // Uber also uses payout_cash/payout_bank for actual cash/bank totals from org import.
-  app.get(`${PREFIX}/ledger/statement-summary`, requireAuth({ requireOrg: true }), async (c) => {
+  app.get(`${PREFIX}/ledger/statement-summary`, requireAuth({ requireOrg: true }), requirePermission("transactions.view"), async (c) => {
     try {
       const platform = c.req.query("platform"); // Uber, Roam, InDrive, or 'all'
       const startDate = c.req.query("startDate");

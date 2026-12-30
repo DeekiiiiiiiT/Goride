@@ -191,6 +191,7 @@ export function registerDriversComplianceRoutes(app: Hono) {
   app.get(
     `${PREFIX}/drivers/:id/compliance`,
     requireAuth({ requireOrg: true }),
+    requirePermission("drivers.view"),
     handleGetCompliance,
   );
   app.post(

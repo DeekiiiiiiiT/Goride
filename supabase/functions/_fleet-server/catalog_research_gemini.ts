@@ -2,6 +2,7 @@
  * Gemini catalog research (audit B3 step 1). Information only — no prices or stock.
  */
 import { GEMINI_TEXT_MODEL } from "./gemini_models.ts";
+import { fetchWithTimeout } from "../_shared/fetchWithTimeout.ts";
 import { geminiBilledUsage } from "./api_pricing.ts";
 import { logGroundingQueries, trackedProviderCall } from "./api_usage_logger.ts";
 import { normalizePartNumberNorm } from "./catalog_research_number_shape.ts";
@@ -22,6 +23,8 @@ export type ResearchCandidate = {
 };
 
 const MODEL = GEMINI_TEXT_MODEL;
+/** A web-search answer can take a minute; past this the job is given back to the queue. */
+const GEMINI_TIMEOUT_MS = 90_000;
 
 type GroundingMetadata = {
   webSearchQueries?: string[];
@@ -242,12 +245,13 @@ export async function runCatalogPartResearch(input: {
       route,
       model: MODEL,
       run: async () => {
-        const res = await fetch(
+        const res = await fetchWithTimeout(
           `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`,
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(body),
+            timeoutMs: GEMINI_TIMEOUT_MS,
           },
         );
         if (!res.ok) {
@@ -318,12 +322,13 @@ Return ONLY valid JSON with keys: make, model, productionStartYear, productionEn
     route: "catalog_research/runCatalogVehicleResearch",
     model: MODEL,
     run: async () => {
-      const res = await fetch(
+      const res = await fetchWithTimeout(
         `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(body),
+          timeoutMs: GEMINI_TIMEOUT_MS,
         },
       );
       if (!res.ok) throw new Error(`gemini_http_${res.status}`);
@@ -359,7 +364,7 @@ async function groundedJson(route: string, prompt: string): Promise<{ json: unkn
     route,
     model: MODEL,
     run: async () => {
-      const res = await fetch(
+      const res = await fetchWithTimeout(
         `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`,
         {
           method: "POST",
@@ -369,6 +374,7 @@ async function groundedJson(route: string, prompt: string): Promise<{ json: unkn
             tools: [{ google_search: {} }],
             generationConfig: { temperature: 0.1 },
           }),
+          timeoutMs: GEMINI_TIMEOUT_MS,
         },
       );
       if (!res.ok) {

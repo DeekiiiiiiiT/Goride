@@ -43,7 +43,7 @@ export type KvStoreQueryResult = {
 
 /** Chainable KV query builder returned by fromKvStore(). */
 export interface KvStoreQueryBuilder extends PromiseLike<KvStoreQueryResult> {
-  select(columns: string): KvStoreQueryBuilder;
+  select(columns: string, options?: { count?: "exact" | "estimated"; head?: boolean }): KvStoreQueryBuilder;
   like(column: string, pattern: string): KvStoreQueryBuilder;
   ilike(column: string, pattern: string): KvStoreQueryBuilder;
   eq(column: string, value: unknown): KvStoreQueryBuilder;
@@ -61,7 +61,7 @@ export interface KvStoreQueryBuilder extends PromiseLike<KvStoreQueryResult> {
   limit(count: number): KvStoreQueryBuilder;
   maybeSingle(): PromiseLike<KvStoreQueryResult>;
   single(): PromiseLike<KvStoreQueryResult>;
-  delete(): KvStoreQueryBuilder;
+  delete(options?: { count?: "exact" }): KvStoreQueryBuilder;
 }
 
 function findDomainForPrefix(prefix: string) {
@@ -335,7 +335,23 @@ export async function executeMapped(
     return shapeResult(calls, keyed as any, res.count);
   }
 
+  // "value->id, value->name" asks for those fields on their own, not for { value: … }.
+  const fields = plainFields(selectArg);
+  if (fields) {
+    return shapeResult(
+      calls,
+      rows.map((r) => Object.fromEntries(fields.map((f) => [f, r.value?.[f] ?? null]))),
+      res.count,
+    );
+  }
+
   return shapeResult(calls, rows, res.count);
+}
+
+/** The field names of a select made only of value->field parts; null for any other select. */
+export function plainFields(selectArg: string): string[] | null {
+  const names = selectArg.split(",").map((part) => part.trim().match(/^value->>?(\w+)$/)?.[1]);
+  return names.every((n): n is string => !!n) ? names : null;
 }
 
 function shapeResult(

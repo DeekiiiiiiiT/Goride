@@ -95,16 +95,35 @@ export async function loadRules(orgId: string): Promise<SortRule[]> {
   }));
 }
 
-/** Link ids already used by saved lines, so one bill / fill / week is never linked twice. */
-export async function loadUsedLinks(orgId: string): Promise<Set<string>> {
-  const { data, error } = await fleet()
+/** The database hands back at most 1,000 rows at a time. */
+const LINK_PAGE = 1000;
+
+async function readUsedLinksPage(orgId: string, after: string): Promise<Row[]> {
+  let q = fleet()
     .from("fleet_statement_lines")
-    .select("link_type, link_id")
+    .select("id, link_type, link_id")
     .eq("organization_id", orgId)
     .not("link_id", "is", null)
-    .limit(20000);
+    .order("id", { ascending: true })
+    .limit(LINK_PAGE);
+  if (after) q = q.gt("id", after);
+  const { data, error } = await q;
   if (error) throw new Error(`links: ${error.message}`);
-  return new Set((data || []).map((r: Row) => `${r.link_type}:${r.link_id}`));
+  return (data || []) as Row[];
+}
+
+export const usedLinksTestHooks = { readPage: readUsedLinksPage };
+
+/** Link ids already used by saved lines, so one bill / fill / week is never linked twice. */
+export async function loadUsedLinks(orgId: string): Promise<Set<string>> {
+  const used = new Set<string>();
+  let after = "";
+  for (;;) {
+    const page = await usedLinksTestHooks.readPage(orgId, after);
+    for (const r of page) used.add(`${r.link_type}:${r.link_id}`);
+    if (page.length < LINK_PAGE) return used;
+    after = String(page[page.length - 1].id);
+  }
 }
 
 export async function loadBills(orgId: string, from: string, to: string, used: Set<string>): Promise<BillCandidate[]> {
@@ -254,6 +273,7 @@ export async function sortLines(
     loadDriverPool(orgId, days[0], days[days.length - 1]),
     loadOpenLines(orgId, addDays(days[0], -30), addDays(days[days.length - 1], 30)),
   ]);
+  if (others.error) throw new Error(`card payments: ${others.error.message}`);
   const ids = new Set(lines.map((l) => l.id));
   const otherLines = ((others.data || []) as Row[])
     .filter((o) => !ids.has(String(o.id)))

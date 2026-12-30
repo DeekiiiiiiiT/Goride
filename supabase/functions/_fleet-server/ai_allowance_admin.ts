@@ -49,7 +49,7 @@ async function readPots() {
   ]);
   const cap = (n: unknown, on?: boolean) => (on && Number(n) > 0 ? Number(n) : null);
   return [
-    { id: "google-customers", name: "Google: customers' photos", dailyUSD: cap(gemini?.customerDailyUSD, gemini?.hardStop), spentUSD: geminiUse.get(`${day}:customer`)?.costUSD ?? 0 },
+    { id: "google-customers", name: "Google: Fleet and Driver photos", dailyUSD: cap(gemini?.customerDailyUSD, gemini?.hardStop), spentUSD: geminiUse.get(`${day}:customer`)?.costUSD ?? 0 },
     { id: "openai", name: "OpenAI: customers' papers", dailyUSD: cap(openai?.dailyBudgetUSD, openai?.hardStop), spentUSD: openaiUse.get(day)?.costUSD ?? 0 },
     { id: "google-roam", name: "Google: our own work", dailyUSD: cap(gemini?.roamDailyUSD, gemini?.hardStop), spentUSD: geminiUse.get(`${day}:roam`)?.costUSD ?? 0 },
   ];

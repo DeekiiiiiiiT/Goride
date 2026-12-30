@@ -247,14 +247,12 @@ Deno.test("trip routes derive the company from the session, never the body", () 
   assert(stats.includes("orgFromTripRequest"));
 });
 
-Deno.test("reset-by-date refuses other-company keys and scopes date queries", () => {
-  const reset = routeSource(residual, "post", "/make-server-37f42386/reset-by-date");
-  assert(reset.includes("validateBulkDeleteKeys"), "direct keys must be tenant-validated");
-  assert(reset.includes('error: "Forbidden" }, scopeCheck.status'));
-  assert(reset.includes('query.eq("value->>organizationId", orgId)'), "date queries must be org-scoped");
-  const previewReset = routeSource(residual, "post", "/make-server-37f42386/preview-reset");
-  assert(previewReset.includes('batchQuery.eq("value->>organizationId", orgId)'));
-  assert(previewReset.includes('query.eq("value->>organizationId", orgId)'));
+Deno.test("the delete-by-date tools are retired", () => {
+  for (const name of ["reset-by-date", "preview-reset"]) {
+    const at = residual.indexOf(`app.post("/make-server-37f42386/${name}"`);
+    const body = residual.slice(at, at + 320);
+    assert(at > 0 && body.includes("410") && body.includes("everyCompanyDataBlock(c)"), name);
+  }
 });
 
 Deno.test("ledger delete-by-source checks the ledger rows belong to the caller", () => {
@@ -449,7 +447,7 @@ const guardedIdRoutes: Array<{ name: string; method: string; path: string; needs
     method: "post",
     path: "/make-server-37f42386/upload",
     needs: [
-      "requireAuth({ allowAnon: true })",
+      "requireAuth()",
       "if (!callerOrg && (formOrgId || sourceId))",
       "callerOrg && formOrgId && formOrgId !== callerOrg",
     ],
@@ -516,7 +514,7 @@ Deno.test("financials are stored and read under the caller's company key", () =>
   assert(getRoute.includes("const key = orgId ? `organization_metrics:${orgId}` : \"organization_metrics:current\""));
   assert(!getRoute.includes('|| await kv.get("organization_metrics:current")'), "no cross-company fallback");
   const postRoute = routeSource(residual, "post", "/make-server-37f42386/financials");
-  assert(postRoute.includes("requireAuth({ allowAnon: true })"));
+  assert(postRoute.includes("requireAuth(), requirePermission('data.import')"), "drivers and viewers can't overwrite company figures");
   assert(postRoute.includes("organization_metrics:${orgId}"), "company owner writes their own key");
 });
 

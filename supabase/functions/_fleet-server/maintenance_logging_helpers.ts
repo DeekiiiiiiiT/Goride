@@ -109,13 +109,14 @@ export async function loadFleetVehiclesForOrg(orgId: string): Promise<FleetVehic
 }
 
 export async function loadOrgDueSoonSettings(orgId: string): Promise<{ dueSoonKm: number; dueSoonDays: number }> {
-  const { data } = await fleetDb()
+  const { data, error } = await fleetDb()
     .from("fleet_organization_settings")
     .select("due_soon_km, due_soon_days, payload_json")
     .eq("organization_id", orgId)
     .order("updated_at", { ascending: false })
     .limit(1)
     .maybeSingle();
+  if (error) throw new Error(error.message);
   const row = data as Record<string, unknown> | null;
   return {
     dueSoonKm: Number(row?.due_soon_km) > 0 ? Number(row?.due_soon_km) : 1000,
