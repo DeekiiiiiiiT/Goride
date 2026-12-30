@@ -9,6 +9,7 @@ function refuseWithoutSignal(): void {
   toast.error(NEEDS_SIGNAL_MESSAGE);
   throw new NeedsSignalError();
 }
+import newRideSound from '../assets/new-ride.wav';
 import { toast } from 'sonner';
 import { supabase } from '../utils/supabase/client';
 import type { DriverOfferWithRide, DriverTransitionBody, RideRequestRow, CashSettlementResponse } from '@roam/types/rides';
@@ -84,7 +85,6 @@ function isFatalPresenceError(message: string): boolean {
 const OFFER_POLL_MS = 4000;
 const RIDE_SYNC_MS = 30_000;
 const RIDE_WAIT_SYNC_MS = 2_000;
-const OFFER_SOUND_URL = 'https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3';
 
 function buildExactCashSettlementResult(ride: RideRequestRow): CashSettlementResponse {
   const fareMinor = Number(ride.fare_final_minor ?? ride.fare_estimate_minor ?? 0);
@@ -215,7 +215,7 @@ export function useRideDispatch() {
   }, [syncActiveRide, activeRide?.status]);
 
   useEffect(() => {
-    audioRef.current = new Audio(OFFER_SOUND_URL);
+    audioRef.current = new Audio(newRideSound);
     audioRef.current.volume = 0.5;
     return () => {
       audioRef.current?.pause();
