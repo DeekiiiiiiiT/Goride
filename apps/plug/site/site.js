@@ -29,7 +29,7 @@ if (document.body.classList.contains('drive')) {
   addEventListener('scroll', move, { passive: true }); addEventListener('resize', move); move();
   const canvas = $('#road'); /** Without the drive the page is still whole: the plain night-to-sunrise background shows. */
   const park = () => { canvas.classList.remove('on'); road = null; }; canvas.addEventListener('webglcontextlost', park);
-  const start = () => import('./road.js').then(({ mountRoad }) => { road = mountRoad(canvas, { tooSlow: () => { const r = road; park(); r?.dispose(); window.__parked = true; }, still: matchMedia('(prefers-reduced-motion: reduce)').matches }); window.__road = road; road.set(where()); return road.ready; }).then(() => road && canvas.classList.add('on')).catch((e) => console.warn('No 3D here:', e.message));
+  const start = () => import('./road.js').then(({ mountRoad }) => { road = mountRoad(canvas, { tooSlow: () => { const r = road; park(); r?.dispose(); window.__parked = true; }, still: matchMedia('(prefers-reduced-motion: reduce)').matches }); window.__road = road; road.set(where()); return road.ready; }).then(() => road && canvas.classList.add('on')).catch((e) => { const r = road; park(); r?.dispose(); console.warn('No 3D here:', e.message); });
   // The words come first: the 3D is fetched once they're on the screen.
   if (document.readyState === 'complete') void start(); else addEventListener('load', () => void start(), { once: true });
 }

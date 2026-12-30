@@ -11,6 +11,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 import * as KIT from './kit.js';
 import * as SURF from './surfaces.js';
+import * as NATURE from './nature.js';
 import { car, bus, van } from './vehicles.js';
 import { buildCity } from './city.js';
 
@@ -24,13 +25,14 @@ let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return see
 const NOISE = `float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}`;
 
-export function mountRoad(canvas, { still = false, end = null, tooSlow = () => {}, icon = (n) => `/icons/places/${n}.svg`, logo = '/icons/icon-512.png' } = {}) {
+export function mountRoad(canvas, { still = false, end = null, tooSlow = () => {}, icon = (n) => `/icons/places/${n}.svg`, logo = '/icons/icon-512.png', photo = undefined } = {}) {
   const small = Math.min(innerWidth, innerHeight) < 600;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   let ratio = Math.min(devicePixelRatio, small ? 1.6 : 1.75); renderer.setPixelRatio(ratio);
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.localClippingEnabled = true; renderer.info.autoReset = false; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(small ? 62 : 50, 1, 0.1, 2600);
   const { time, day, haze, lamps } = SURF.shared; const mats = { wall: SURF.wallMaterial(), glass: SURF.glassMaterial(), sign: SURF.signMaterial() }; scene.fog = new THREE.FogExp2(haze.value, 0.0042);
+  const tex = NATURE.photos(renderer, photo); mats.tree = NATURE.treeMaterials(tex);
   let raf = 0, last = 0, awake = performance.now(), slow = [], cut = 0, warm = 24, gone = false, built = false;
   const dirty = []; const keep = (x) => { dirty.push(x); return x; };
 
@@ -38,8 +40,8 @@ export function mountRoad(canvas, { still = false, end = null, tooSlow = () => {
   const path = new THREE.CatmullRomCurve3([V(0, 0, 60), V(0, 0, 0), V(12, 0, -80), V(-20, 0, -160), V(-14, 2, -240), V(26, 4, -320), V(26, 4, -400), V(-12, 4, -480), V(-28, 7, -560), V(-8, 8, -640), V(0, 10, -720), V(0, 13, -800), V(0, 14, -900)]);
   path.arcLengthDivisions = 1200; const LEN = path.getLength(), BACK = 60, END = end ?? LEN - BACK; // `end`: where the road stops, for the page that isn't there
   const at = (s) => { const u = clamp((s + BACK) / LEN, 0, 0.9995), p = path.getPointAt(u), t = path.getTangentAt(u); return { p, t, r: V(-t.z, 0, t.x).normalize() }; };
-  const roadX = (() => { const xs = []; for (let i = 0; i <= 480; i++) { const q = path.getPoint(i / 480); xs.push([q.z, q.x]); } return (z) => { let i = xs.findIndex((q) => q[0] <= z); if (i < 1) i = i === 0 ? 1 : xs.length - 1; const [a, b] = [xs[i - 1], xs[i]]; return mix(a[1], b[1], clamp((z - a[0]) / (b[0] - a[0] || 1))); }; })();
-  const roadY = (() => { const q = []; for (let i = 0; i <= 240; i++) { const p = path.getPoint(i / 240); q.push([p.z, p.y]); } return (z) => { let i = q.findIndex((a) => a[0] <= z); if (i < 1) i = i === 0 ? 1 : q.length - 1; const [a, b] = [q[i - 1], q[i]]; return mix(a[1], b[1], clamp((z - a[0]) / (b[0] - a[0] || 1))); }; })();
+  const roadX = (() => { const xs = []; for (let i = 0; i <= 480; i++) { const q = path.getPoint(i / 480); xs.push([q.z, q.x]); } let was = NaN, got = 0; return (z) => { if (z === was) return got; let i = xs.findIndex((q) => q[0] <= z); if (i < 1) i = i === 0 ? 1 : xs.length - 1; const [a, b] = [xs[i - 1], xs[i]]; was = z; return (got = mix(a[1], b[1], clamp((z - a[0]) / (b[0] - a[0] || 1)))); }; })();
+  const roadY = (() => { const q = []; for (let i = 0; i <= 240; i++) { const p = path.getPoint(i / 240); q.push([p.z, p.y]); } let was = NaN, got = 0; return (z) => { if (z === was) return got; let i = q.findIndex((a) => a[0] <= z); if (i < 1) i = i === 0 ? 1 : q.length - 1; const [a, b] = [q[i - 1], q[i]]; was = z; return (got = mix(a[1], b[1], clamp((z - a[0]) / (b[0] - a[0] || 1)))); }; })();
   /** Puts a thing beside the road: `side` metres to the right, facing along it (turn = radians). */
   const put = (o, s, side, y = 0, turn = 0) => { const f = at(s); o.position.copy(f.p).addScaledVector(f.r, side); o.position.y += y; o.rotation.y = Math.atan2(f.t.x, f.t.z) + turn; scene.add(o); return o; };
 
@@ -68,43 +70,31 @@ export function mountRoad(canvas, { still = false, end = null, tooSlow = () => {
 
   // ---- ground: a dark map with height lines, falling into the sea at the end
   const n2 = (x, y) => { const h = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); }; const i = Math.floor(x), j = Math.floor(y), u = ease(x - i), v = ease(y - j); return mix(mix(h(i, j), h(i + 1, j), u), mix(h(i, j + 1), h(i + 1, j + 1), u), v); };
+  /** Ridges and gullies, as rain cuts them: only on the slopes, never by the road. */
+  const ridges = (x, z) => { let a = 0.5, q = 0, w = 1, k = 0.013; for (let i = 0; i < 5; i++) { let v = 1 - Math.abs(2 * n2(x * k + i * 19.1, z * k * 0.8 + i * 7.3) - 1); v *= v * w; w = clamp(v * 1.7); q += v * a; a *= 0.5; k *= 2.07; } return q; };
   const land = (x, z) => { const l = Math.abs(x - roadX(z)), wild = clamp((-z - 170) / 170), sea = clamp((-z - 505) / 90); const hill = (n2(x * 0.011 + 5, z * 0.011) * 0.65 + n2(x * 0.03, z * 0.03 + 9) * 0.26 + n2(x * 0.08, z * 0.08) * 0.09);
-    const base = roadY(z); return mix(base - 0.35 + ease(clamp((l - mix(172, 44, wild)) / 190)) * Math.pow(hill, 1.5) * 175, -16, ease(sea)); };
-  { const g = new THREE.PlaneGeometry(900, 1000, small ? 110 : 170, small ? 120 : 190); g.rotateX(-Math.PI / 2); g.translate(0, 0, -400); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, land(p.getX(i), p.getZ(i))); g.computeVertexNormals();
-    scene.add(new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { day, haze }, vertexShader: 'varying vec3 w,n;varying float f;void main(){w=(modelMatrix*vec4(position,1.)).xyz;n=normal;vec4 m=viewMatrix*vec4(w,1.);f=length(m.xyz);gl_Position=projectionMatrix*m;}',
-      fragmentShader: `varying vec3 w,n;varying float f;uniform float day;uniform vec3 haze;${NOISE}
-      void main(){vec3 N=normalize(n);float l=clamp(dot(N,normalize(vec3(-.4,.7,.5))),0.,1.),e=clamp(dot(N,normalize(vec3(.1,.25,-1.))),0.,1.);
-      float bush=noise(w.xz*.33)*.5+noise(w.xz*1.1)*.3+noise(w.xz*3.7)*.2;vec3 k=mix(vec3(.016,.026,.036)+vec3(.05,.075,.10)*l,vec3(.03,.045,.05)+vec3(.62,.30,.16)*e*.6,day)*(.35+1.3*bush);
-      float h=w.y/5.5,c=abs(fract(h)-.5)/max(fwidth(h),1e-4);k+=mix(vec3(.05,.20,.42),vec3(.5,.28,.16),day)*(1.-smoothstep(0.,1.4,c))*smoothstep(12.,26.,w.y)*.10;
-      k=mix(k,haze,1.-exp(-pow(f*.0026,1.7)));gl_FragColor=vec4(k,1.);
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>
-      }` }))); }
-  scene.add((() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(4000, 2600), new THREE.ShaderMaterial({ uniforms: { day, time, haze, sd: { value: sunDir } }, vertexShader: 'varying vec3 w;void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
-    fragmentShader: `varying vec3 w;uniform float day,time;uniform vec3 haze,sd;${NOISE}
-    void main(){vec3 v=normalize(w-cameraPosition);float d=length(w-cameraPosition);vec2 q=w.xz*.16;float a=exp(-d*.0035);vec3 N=normalize(vec3((noise(q+time*.35)-.5)*.5*a+(noise(q*3.1-time*.5)-.5)*.3*a,1.,(noise(q.yx+7.-time*.3)-.5)*.5*a));
-    vec3 r=reflect(v,N);float fr=.06+.94*pow(1.-max(dot(-v,N),0.),4.);vec3 s=mix(mix(vec3(.05,.08,.2),vec3(.01,.02,.06),r.y*2.),mix(vec3(1.,.48,.22),vec3(.16,.18,.42),smoothstep(0.,.35,r.y)),day);
-    vec3 k=mix(vec3(.004,.014,.035),vec3(.02,.06,.12),day)+s*fr;k+=vec3(1.,.62,.3)*pow(max(dot(r,sd),0.),90.)*2.2*day;k=mix(k,haze,(1.-exp(-d*.0011))*.8);gl_FragColor=vec4(k,1.);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-    }` })); m.rotation.x = -Math.PI / 2; m.position.set(0, -5, -1700); return m; })());
+    const base = roadY(z); return mix(base - 0.35 + ease(clamp((l - mix(172, 44, wild)) / 190)) * Math.pow(hill, 1.5) * 175 * (l > mix(172, 44, wild) ? 0.62 + 0.95 * ridges(x, z) : 1), -16, ease(sea)); };
+  scene.add(NATURE.mountains({ tex, land, small, key: KEY })); { const water = NATURE.sea({ land, sunDir, small }); keep(water.userData.deep); scene.add(water); }
 
   // ---- a ribbon laid along any path
   const ribbon = (get, s0, s1, half, step, lift = 0) => { const n = Math.ceil((s1 - s0) / step), pos = [], uv = [], ix = []; for (let i = 0; i <= n; i++) { const s = mix(s0, s1, i / n), f = get(s); for (const k of [-1, 1]) { pos.push(f.p.x + f.r.x * half * k, f.p.y + lift, f.p.z + f.r.z * half * k); uv.push(k, s); } if (i < n) { const a = i * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); return g; };
-  const W = 8.5, roadMat = new THREE.ShaderMaterial({ side: 2, uniforms: { day, time, haze, cols: { value: LINES.map(C) }, ats: { value: AT }, W: { value: W } },
+  const W = 8.5, roadMat = new THREE.ShaderMaterial({ side: 2, uniforms: { day, time, haze, cols: { value: LINES.map(C) }, ats: { value: AT }, W: { value: W }, stone: { value: tex.asphalt }, stoneN: { value: tex['asphalt-n'] } },
     vertexShader: 'varying vec2 u;varying vec3 w;void main(){u=uv;w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
-    fragmentShader: `varying vec2 u;varying vec3 w;uniform float day,time,W;uniform vec3 haze,cols[7];uniform float ats[7];${NOISE}
+    fragmentShader: `varying vec2 u;varying vec3 w;uniform float day,time,W;uniform vec3 haze,cols[7];uniform float ats[7];${NOISE}${NATURE.ASPHALT}
     float band(float x,float c,float h){float a=fwidth(x)*1.2;return smoothstep(h+a,h,abs(x-c));}
     void main(){float x=u.x*W,s=u.y,d=length(w-cameraPosition);vec3 v=normalize(w-cameraPosition);
       vec3 lc=cols[0];for(int i=1;i<7;i++)lc=mix(lc,cols[i],smoothstep(ats[i]-62.,ats[i]-38.,s));
-      float g=noise(vec2(x*7.,s*7.))*.6+noise(vec2(x*31.,s*31.))*.4,wet=smoothstep(.42,.7,noise(vec2(x*.22,s*.07))),fr=pow(1.-max(-v.y,0.),5.);
-      vec3 k=mix(vec3(.013,.017,.028),vec3(.05,.05,.07),day)*(.86+g*.28);
-      float lp=mod(s,28.)-14.;vec3 lamp=mix(vec3(1.,.55,.2),vec3(1.,.7,.5),day)*exp(-(lp*lp*.011+pow(abs(x)-7.5,2.)*.05));k+=lamp*(.05+wet*.12)*(.8+g*.4)*(1.-day*.75);
+      // The stone in the asphalt, darker and smoother where the wheels run.
+      vec3 as=asphalt(vec2(x,s));float lane=abs(mod(x+8.,4.)-2.),track=exp(-pow((lane-.85)*2.4,2.)),worn=noise(vec2(x*.5,s*.09))*.6+noise(vec2(x*1.7,s*.6))*.4,g=as.x*(1.-.20*track)*(.78+.44*worn);
+      vec3 Nr=normalize(vec3(as.y*.75,1.,as.z*.75));float wet=smoothstep(.42,.7,noise(vec2(x*.22,s*.07)))*(.55+.45*smoothstep(1.25,.7,as.x)),fr=pow(1.-max(-v.y,0.),5.)*(.72+.5*as.y+.28*as.x);
+      vec3 k=mix(vec3(.020,.024,.036),vec3(.062,.060,.078),day)*g*(.75+.5*max(dot(Nr,normalize(vec3(-.4,.7,.5))),0.));
+      float lp=mod(s,28.)-14.;vec3 Lp=normalize(vec3(sign(x)*7.2-x,8.4,-lp));float hit=max(dot(Nr,Lp),0.)/max(Lp.y,.2);vec3 lamp=mix(vec3(1.,.55,.2),vec3(1.,.7,.5),day)*exp(-(lp*lp*.011+pow(abs(x)-7.5,2.)*.05));k+=lamp*(.062*g+wet*.10)*mix(1.,hit,.8)*(1.-day*.75);
+      k+=lamp*pow(max(dot(reflect(v,Nr),normalize(vec3(Lp.x,Lp.y,Lp.z))),0.),40.)*smoothstep(1.1,1.7,as.x)*.8*(1.-day*.6);
       k+=mix(vec3(.05,.09,.22),vec3(1.,.42,.22),day)*fr*(.35+wet*.75);
       float e=abs(abs(x)-(W-.55));k+=lc*(smoothstep(.17,.09,e)*2.6+exp(-e*1.5)*.34+exp(-e*.42)*.07);
       float run=fract(s/46.-time*.32*sign(x));k+=lc*smoothstep(.17,.09,e)*pow(run,14.)*9.+lc*exp(-e*1.1)*pow(run,14.)*1.3;
-      float dash=smoothstep(.02,.05,fract(s/9.))*smoothstep(.5,.47,fract(s/9.));k+=vec3(.75,.8,.9)*band(x,0.,.075)*dash*.9+vec3(.5,.55,.65)*(band(x,-4.,.05)+band(x,4.,.05))*dash*.45;
+      float dash=smoothstep(.02,.05,fract(s/9.))*smoothstep(.5,.47,fract(s/9.));k+=vec3(.75,.8,.9)*band(x,0.,.075)*dash*.9*mix(1.,clamp(as.x,.35,1.15),.55)+vec3(.5,.55,.65)*(band(x,-4.,.05)+band(x,4.,.05))*dash*.45*mix(1.,clamp(as.x,.35,1.15),.55);
       k=mix(k,haze,1.-exp(-pow(d*.0026,1.8)));gl_FragColor=vec4(k,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -114,7 +104,7 @@ export function mountRoad(canvas, { still = false, end = null, tooSlow = () => {
   // ---- the rest of the network: lines of light through the city, with stops
   const lineMat = (c) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { time, day, c: { value: C(c) }, o: { value: rnd() } }, vertexShader: 'varying vec2 u;varying float d;void main(){u=uv;vec4 m=modelViewMatrix*vec4(position,1.);d=length(m.xyz);gl_Position=projectionMatrix*m;}',
     fragmentShader: 'varying vec2 u;varying float d;uniform float time,o,day;uniform vec3 c;void main(){float e=abs(u.x),r=pow(fract(u.y/70.-time*.22+o),18.);float a=(smoothstep(.36,.26,e)*.8+exp(-e*3.6)*.16)*(1.+r*5.)*exp(-d*.0042)*(1.-day*.6);gl_FragColor=vec4(c*a,a);}' });
-  const streets = new THREE.Group(); scene.add(streets); const town = buildCity({ scene: streets, roadX, land, mats, small, colours: LINES, lineMat, ribbon }), nodes = town.stops;
+  const streets = new THREE.Group(); scene.add(streets); const town = buildCity({ scene: streets, roadX, land, mats, tex, small, colours: LINES, lineMat, ribbon }), nodes = town.stops;
   { const ring = new THREE.InstancedMesh(new THREE.RingGeometry(0.95, 1.5, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ toneMapped: false }), nodes.length), dot = new THREE.InstancedMesh(new THREE.CircleGeometry(0.95, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#f4f8ff' }), nodes.length), m = new THREE.Matrix4();
     nodes.forEach(([p, c], i) => { m.makeTranslation(p.x, 0.16, p.z); ring.setMatrixAt(i, m); ring.setColorAt(i, C(c)); dot.setMatrixAt(i, m); }); scene.add(ring, dot); }
 
@@ -152,7 +142,7 @@ export function mountRoad(canvas, { still = false, end = null, tooSlow = () => {
     [['COOK SHOP', 'fork-and-knife-with-plate', '#ffedd5', 289], ['PHARMACY', 'pill', '#dcfce7', 299.5], ['MINI MART', 'atm-sign', '#dcfce7', 310]].forEach(([n, ic, bg, s], i) => { put(raise(KIT.unit(n, true, 20 + i), 9), s, -16.5, 0.2, -Math.PI / 2); spotAt(ic, bg, s, -17, 8.3, 0.8, i + 1); });
     [['MECHANIC', 'wrench', '#ffedd5', 296, true], ['PARKING', 'p-button', '#dbeafe', 307, true]].forEach(([n, ic, bg, s, o], i) => { put(raise(KIT.unit(n, o, 30 + i), 9), s, 16.5, 0.2, Math.PI / 2); spotAt(ic, bg, s, 17, 8.3, 0.8, i + 5); }); }
   // Help: three posts by the road
-  { const police = car('#eef1f5', { police: true }), amb = van('ambulance'), fire = van('fire'), flash = []; [[police, 361, 11.6, 2.5, 5.2, '#3b82ff'], [amb, 371, 13, 3.2, 7.4, '#ff4d5e'], [fire, 385, 14.6, 3.6, 10, '#ff4d5e']].forEach(([v, s, x, w, l, c]) => { contact(v, w, l); put(v, s, x, 0.12, Math.PI - 0.42); }); const pad = new THREE.Mesh(ribbon((q) => { const f = at(q); return { p: f.p.clone().addScaledVector(f.r, 14.6), r: f.r }; }, 348, 398, 6, 4, 0.06), new THREE.MeshStandardMaterial({ color: '#3a3d45', roughness: 0.85 })); pad.geometry.computeVertexNormals(); pad.material.side = 2; pad.receiveShadow = true; scene.add(pad); }
+  { const police = car('#eef1f5', { police: true }), amb = van('ambulance'), fire = van('fire'), flash = []; [[police, 361, 11.6, 2.5, 5.2, '#3b82ff'], [amb, 371, 13, 3.2, 7.4, '#ff4d5e'], [fire, 385, 14.6, 3.6, 10, '#ff4d5e']].forEach(([v, s, x, w, l, c]) => { contact(v, w, l); put(v, s, x, 0.12, Math.PI - 0.42); }); const pad = new THREE.Mesh(ribbon((q) => { const f = at(q); return { p: f.p.clone().addScaledVector(f.r, 14.6), r: f.r }; }, 348, 398, 6, 4, 0.06), NATURE.layAsphalt(new THREE.MeshStandardMaterial({ color: '#40434b', roughness: 0.85 }), tex)); pad.geometry.computeVertexNormals(); pad.material.side = 2; pad.receiveShadow = true; scene.add(pad); }
   // Vehicle: a service bay that sees through the car
   const bay = new THREE.Group(), sweep = new THREE.Plane(), sweep2 = new THREE.Plane(); put(bay, 480, 19, 0.3, Math.PI * 0.84); { const shop = raise(KIT.workshop()); shop.position.set(-6.5, 0, 3.5); bay.add(shop); const in1 = new THREE.PointLight('#f2f5ff', 38, 18, 1.6); in1.position.set(2.6, 4.2, 4.2); bay.add(in1); }
   const show = car('#c9d3e6', { clip: [sweep] }), UP = 1.15; show.position.y = UP; bay.add(show);
@@ -214,9 +204,9 @@ export function mountRoad(canvas, { still = false, end = null, tooSlow = () => {
   const onSize = () => { size(); wake(); }, onPtr = (e) => { if (e.pointerType === 'touch') return; ptr.tx = e.clientX / innerWidth * 2 - 1; ptr.ty = 1 - e.clientY / innerHeight * 2; wake(); }, onVis = () => { if (!document.hidden) wake(); };
   addEventListener('resize', onSize); addEventListener('pointermove', onPtr, { passive: true }); document.addEventListener('visibilitychange', onVis);
   built = true; size(); pose(0);
-  const ready = renderer.compileAsync(scene, camera).then(() => { if (!gone) { pose(0); draw(); wake(); } });
+  const ready = renderer.compileAsync(scene, camera).then(() => tex.ready).then(() => { if (!gone) { pose(0); draw(); wake(); } });
   return { ready, /** For judging: does the place still read without its road? */ hideRoad() { roadMesh.visible = trail.visible = false; for (const m of streets.children) if (m.renderOrder === 2) m.visible = false; }, set(p) { want = clamp(p, 0, 6); wake(); }, /** For taking a picture: a camera of its own. `at` says how far along the drive the bus, the taxi and the city are. */ aim(o) { aimed = o; want = now = o.at; pose(0); gate.visible = !o.noPhone && end == null; draw(); },
     /** Where the road's two lines of light sit in the picture, so the page can run a light along them. */ edges(w = 8.5) { camera.updateMatrixWorld(); const near = Math.max(0, (aimed?.c[0] ?? 0) - 6), stop = Math.min(END - 2, near + 190), v = V(0, 0, 0); return [-1, 1].map((side) => { const pts = []; for (let s = near; s <= stop; s += s < near + 40 ? 1 : 4) { const f = at(s); v.copy(f.p).addScaledVector(f.r, side * w).setY(f.p.y + 0.12); const z = v.clone().applyMatrix4(camera.matrixWorldInverse).z; if (z > -1) continue; v.project(camera); const x = (v.x + 1) / 2 * W0, y = (1 - v.y) / 2 * H0; if (Math.abs(x) < W0 * 3 && Math.abs(y) < H0 * 3) pts.push(`${Math.round(x)} ${Math.round(y)}`); } return pts.length > 1 ? `M${pts.join('L')}` : ''; }); },
     jump(p, s = 0) { want = now = clamp(p, 0, 6); time.value += s; pose(0.016); draw(); }, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, ratio, cut, awake: Boolean(raf) }),
-    dispose() { gone = true; cancelAnimationFrame(raf); removeEventListener('resize', onSize); removeEventListener('pointermove', onPtr); document.removeEventListener('visibilitychange', onVis); scene.traverse((m) => { m.geometry?.dispose(); [m.material].flat().forEach((x) => x?.dispose?.()); }); dirty.forEach((x) => x.dispose()); composer?.dispose(); renderer.dispose(); } };
+    dispose() { gone = true; cancelAnimationFrame(raf); removeEventListener('resize', onSize); removeEventListener('pointermove', onPtr); document.removeEventListener('visibilitychange', onVis); scene.traverse((m) => { m.geometry?.dispose(); [m.material].flat().forEach((x) => x?.dispose?.()); }); dirty.forEach((x) => x.dispose()); tex.dispose(); composer?.dispose(); renderer.dispose(); } };
 }

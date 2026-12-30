@@ -68,14 +68,3 @@ export function glassMaterial() {
 }
 
 export function signMaterial() { return new THREE.MeshStandardMaterial({ map: signSheet(), roughness: 0.6, emissive: '#ffffff', emissiveIntensity: 0.85, emissiveMap: null, onBeforeCompile(s) { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance*=diffuseColor.rgb;'); } }); }
-
-/** A street tree: a forked trunk and a crown of leaf sprays, soft because they share the crown's roundness. */
-export function tree(seed = 3, sprays = 330, size = 0.85) {
-  let s = seed * 991; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-  const limbs = [], add = (a, b, r0, r1) => { const d = b.clone().sub(a), g = new THREE.CylinderGeometry(r1, r0, d.length(), 7, 1, true); g.translate(0, d.length() / 2, 0); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())); g.translate(a.x, a.y, a.z); limbs.push(g.toNonIndexed()); };
-  const top = new THREE.Vector3(0.1, 2.3, 0); add(new THREE.Vector3(), top, 0.17, 0.12); const tips = []; for (let i = 0; i < 6; i++) { const a = i * 1.05 + r(), e = new THREE.Vector3(Math.cos(a) * (0.9 + r() * 0.6), 3.4 + r() * 1.3, Math.sin(a) * (0.9 + r() * 0.6)); add(top, e, 0.08, 0.03); tips.push(e); }
-  const join = (list) => { const n = list.reduce((q, g) => q + g.attributes.position.count, 0), g = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'uv']) { const z = k === 'uv' ? 2 : 3, a = new Float32Array(n * z); let o = 0; for (const q of list) { a.set(q.attributes[k].array, o); o += q.attributes[k].array.length; } g.setAttribute(k, new THREE.BufferAttribute(a, z)); } return g; };
-  const leaves = [], mid = new THREE.Vector3(0, 4.1, 0); for (let i = 0; i < sprays; i++) { const c = tips[i % 6].clone().add(new THREE.Vector3(r() - 0.5, r() - 0.42, r() - 0.5).normalize().multiplyScalar(Math.cbrt(r()) * 1.3)), g = new THREE.PlaneGeometry(size, size).toNonIndexed(); g.rotateX(r() * 6.3); g.rotateY(r() * 6.3); g.translate(c.x, c.y, c.z); const N = c.clone().sub(mid).normalize(); for (let j = 0; j < 6; j++) g.attributes.normal.setXYZ(j, N.x, N.y * 0.8 + 0.35, N.z); leaves.push(g); }
-  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); for (let i = 0; i < 26; i++) { x.save(); x.translate(64 + (r() - 0.5) * 82, 64 + (r() - 0.5) * 82); x.rotate(r() * 6.3); x.fillStyle = `hsl(${95 + r() * 28},${38 + r() * 18}%,${22 + r() * 20}%)`; x.beginPath(); x.ellipse(0, 0, 15, 6.5, 0, 0, 7); x.fill(); x.restore(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-  return { trunk: join(limbs), leaf: join(leaves), bark: new THREE.MeshStandardMaterial({ color: '#54453a', roughness: 1 }), leafy: new THREE.MeshStandardMaterial({ map: t, alphaTest: 0.45, side: 2, roughness: 0.8, envMapIntensity: 0.5 }) };
-}

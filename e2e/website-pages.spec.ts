@@ -12,8 +12,8 @@ const test = base.extend<{ problems: string[] }>({
     const seen: string[] = []; page.on("pageerror", (e) => seen.push(e.message));
     page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) seen.push(m.text()); });
     await page.route(`${API}/**`, (r) => (r.request().method() === "OPTIONS" ? r.fulfill({ status: 204, headers: cors }) : /\/countries\/JM/.test(r.request().url()) ? r.fulfill({ json: country, headers: cors }) : r.fulfill({ status: 404, json: {}, headers: cors })));
-    // Only the drive's own test loads the 3D: many windows drawing it at once would test this computer, not the page.
-    if (!/drives/.test(test.info().title) || process.env.CI) await page.route("**/road-*.js", (r) => r.abort());
+    // Only the drive's own two tests load the 3D: many windows drawing it at once would test this computer, not the page.
+    if (!/drives|without a photograph/.test(test.info().title) || process.env.CI) await page.route("**/road-*.js", (r) => r.abort());
     await use(seen); expect(seen).toEqual([]);
   }, { auto: true }],
 });
@@ -151,6 +151,11 @@ test("Android may open shared links in the app", async ({ request }) => {
 });
 test("the app itself is not on the website, Admin still is", async ({ page, request }) => {
   test.skip(kind() !== "desktop", "the same for every size"); for (const p of PAGES) expect(await (await request.get(p)).text()).not.toMatch(/id="root"|open in (your )?browser/i); const r = await page.goto("/admin/places"); expect(r?.status()).toBe(200); expect(await r!.text()).toContain('id="root"'); expect(r!.headers()["x-frame-options"]).toBe("DENY");
+});
+test("Home without a photograph for the 3D: no half-dressed town, the page is whole", async ({ page }) => {
+  test.skip(Boolean(process.env.CI) || kind() !== "desktop", "the 3D is only drawn on a real computer"); let asked = 0; await page.route("**/s/n-bark.webp", (r) => { asked++; return r.abort(); });
+  const gone = page.waitForEvent("console", { predicate: (m) => m.text().startsWith("No 3D here"), timeout: 30_000 }); await page.goto("/"); await gone; await page.waitForTimeout(400);
+  expect(asked).toBe(2); await expect(page.locator("#road.on")).toHaveCount(0); await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });
 test("light before scrolling: under 500 KB, and the words don't wait for the 3D", async ({ page }) => {
   let bytes = 0; page.on("response", async (r) => { if (/road-.*\.js/.test(r.url())) return; bytes += (await r.body().catch(() => Buffer.alloc(0))).length; }); for (const p of ["/partners", "/help", "/get", "/routes"]) { bytes = 0; await page.goto(p, { waitUntil: "networkidle" }); expect([p, bytes < 700_000]).toEqual([p, true]); }
