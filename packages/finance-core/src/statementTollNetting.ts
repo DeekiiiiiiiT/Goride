@@ -155,7 +155,9 @@ export function applyStatementTollEvent(
       const tripId = eventTripId(event);
       if (tripId && buckets.reimbursedTripIds.has(tripId)) return null;
       // Support adjustments are Uber CSV toll credits when not dual-written as reimbursement.
-      return { ...buckets, tollReimbursements: buckets.tollReimbursements + (isLedgerReversal(event) ? -mag : mag) };
+      // A cancelled refund, or one Uber took back, comes off the total.
+      const takenOff = isLedgerReversal(event) || event.direction === 'outflow';
+      return { ...buckets, tollReimbursements: buckets.tollReimbursements + (takenOff ? -mag : mag) };
     }
     case 'toll_reimbursement': {
       const tripId = eventTripId(event);

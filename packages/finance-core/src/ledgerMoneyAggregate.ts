@@ -429,7 +429,8 @@ function accumulateWindow(events: CanonicalMoneyEvent[], platformsParam?: string
     } else if (et === "toll_support_adjustment" || et === "dispute_refund") {
       const desc = String(e.description || e.uberDescription || "").toLowerCase();
       if (desc.includes("trip completed order")) continue;
-      a.pDisputeRefunds += isLedgerReversal(e) ? -Math.abs(net) : Math.abs(net);
+      // A cancelled refund, or one Uber took back, comes off the total.
+      a.pDisputeRefunds += isLedgerReversal(e) || e.direction === "outflow" ? -Math.abs(net) : Math.abs(net);
     } else if (et === "statement_adjustment") {
       a.pEarnings += net;
       ensurePlat(plat);

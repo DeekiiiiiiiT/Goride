@@ -115,5 +115,7 @@ describe('an Uber support refund is booked once', () => {
     expect(total([row, row])).toBe(700);
     expect(total([row, row, { ...row, metadata: { reversal: true } }])).toBe(350);
     expect(total([row, row, { ...row, netAmount: -350, metadata: { reversal: true } }])).toBe(350);
+    // Uber taking a refund back is stored as money out.
+    expect(total([row, { ...row, direction: 'outflow' }])).toBe(0);
   });
 });
