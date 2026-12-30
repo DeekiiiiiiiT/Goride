@@ -1384,6 +1384,9 @@ importers:
       '@roam/roam-shared':
         specifier: workspace:*
         version: link:../../packages/roam-shared
+      '@roam/street-map':
+        specifier: workspace:*
+        version: link:../../packages/street-map
       '@roam/toll-core':
         specifier: workspace:*
         version: link:../../packages/toll-core

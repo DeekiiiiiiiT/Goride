@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import { streetMap } from '@roam/street-map';
 import { RoutePoint } from '../../types/tripSession';
 
 // Fix for Leaflet default marker icons in React
@@ -37,25 +39,16 @@ export function LeafletMap({ height = "300px", route, currentLocation, startMark
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
-    // Inject Leaflet CSS from CDN
-    const link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
-    link.integrity = 'sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=';
-    link.crossOrigin = '';
-    document.head.appendChild(link);
-
     setIsMounted(true);
   }, []);
 
   // Initialize Map
   useEffect(() => {
     if (isMounted && mapContainerRef.current && !mapInstanceRef.current) {
-      const map = L.map(mapContainerRef.current).setView([51.505, -0.09], 13);
+      const map = L.map(mapContainerRef.current).setView([18.1096, -77.2975], 9);
       
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-      }).addTo(map);
+      map.attributionControl.setPrefix(false);
+      streetMap().addTo(map);
       
       mapInstanceRef.current = map;
     }
