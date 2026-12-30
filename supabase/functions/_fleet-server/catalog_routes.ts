@@ -813,51 +813,6 @@ export function registerCatalogRoutes(route: RouteApp, supabase: SupabaseClient)
     }
   });
 
-  route.post("/make-server-37f42386/admin/catalog/reference-offer", requireAuth(), async (c: Context) => {
-    const denied = assertCatalogWrite(c);
-    if (denied) return denied;
-    try {
-      const body = await c.req.json() as {
-        partId?: string;
-        supplierId?: string;
-        unitPrice?: number;
-        currency?: string;
-        supplierSku?: string;
-      };
-      const partId = String(body.partId ?? "");
-      const supplierId = String(body.supplierId ?? "");
-      const supplierSku = String(body.supplierSku ?? "").trim();
-      const unitPrice = Number(body.unitPrice);
-      if (!UUID_RE.test(partId) || !UUID_RE.test(supplierId) || !supplierSku || !Number.isFinite(unitPrice) || unitPrice < 0) {
-        return c.json({ error: "A confirmed part, supplier, price, and supplier code are required." }, 400);
-      }
-      const { data: part, error: partErr } = await supabase
-        .from("part_master")
-        .select("id, catalog_decision")
-        .eq("id", partId)
-        .maybeSingle();
-      if (partErr) throw partErr;
-      if (!part || (part as { catalog_decision?: string }).catalog_decision !== "confirmed") {
-        return c.json({ error: "Only a confirmed catalog part can have a reference price." }, 400);
-      }
-      const { data, error } = await supabase.from("supplier_part_offer").insert({
-        supplier_id: supplierId,
-        part_id: partId,
-        supplier_sku: supplierSku.slice(0, 80),
-        unit_price: unitPrice,
-        currency: body.currency ? String(body.currency).slice(0, 8) : "JMD",
-        source: "manual",
-        organization_id: null,
-        is_active: true,
-        price_observed_at: new Date().toISOString(),
-      }).select("id, part_id, supplier_id, supplier_sku, unit_price, currency").single();
-      if (error) throw error;
-      return staffJson(c, { offer: data });
-    } catch (error) {
-      return fail(c, error);
-    }
-  });
-
   const guided = async (c: Context, name: string) => {
     const denied = assertCatalogWrite(c);
     if (denied) return denied;

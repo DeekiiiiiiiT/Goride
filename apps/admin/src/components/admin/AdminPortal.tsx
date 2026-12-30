@@ -22,7 +22,6 @@ const PendingVehicleCatalogManager = lazyNamed(() => import('./vehicle-catalog/P
 const VehiclePicturesPage = lazyNamed(() => import('./vehicle-catalog/vehicle-pictures/VehiclePicturesPage'), 'VehiclePicturesPage');
 const PartPicturesPage = lazyNamed(() => import('./part-pictures/PartPicturesPage'), 'PartPicturesPage');
 const MaintenanceMasterPage = lazyNamed(() => import('./maintenance-master/MaintenanceMasterPage'), 'MaintenanceMasterPage');
-const PartsSourcingManager = lazyNamed(() => import('./parts-sourcing/PartsSourcingManager'), 'PartsSourcingManager');
 const PartsDatabasePage = lazyNamed(() => import('./parts-database/PartsDatabasePage'), 'PartsDatabasePage');
 const VehiclesHomePage = lazyNamed(() => import('./parts-database/VehiclesHomePage'), 'VehiclesHomePage');
 const CatalogQualityPage = lazyNamed(() => import('./parts-sourcing/CatalogQualityPage'), 'CatalogQualityPage');
@@ -315,11 +314,6 @@ export function AdminPortal() {
         </Suspense>
       )}
       {currentPage === 'parts-catalog' && <PartsDatabasePage />}
-      {currentPage === 'suppliers-prices' && (
-        <div className="bg-white rounded-xl shadow-sm overflow-hidden min-h-[600px] dark:bg-card">
-          <PartsSourcingManager mode="supply" />
-        </div>
-      )}
       {currentPage === 'catalog-quality' && <CatalogQualityPage />}
       {currentPage === 'gct-engine' && (
         <ErrorBoundary>

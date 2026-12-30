@@ -4,8 +4,6 @@ import { requireAuth, requirePermission, assertPlatformStaffResponse } from "./r
 import { getOrgId } from "./org_scope.ts";
 import * as kv from "./kv_store.tsx";
 import { resolveCatalogIdForKvVehicle } from "./vehicle_catalog_resolve.ts";
-import { FEATURE_FLAGS, isFeatureEnabled } from "./feature_flags.ts";
-import { CacheOnlySupplierAdapter } from "./parts_supplier_adapter.ts";
 import { decideCatalogPart, loadCatalogReview } from "./parts_catalog_review.ts";
 import { upsertOrgPartStockViaEngine } from "./inventory_org_part_stock_bridge.ts";
 
@@ -476,50 +474,6 @@ export function registerPartsEnterpriseRoutes(route: RouteApp, supabase: Supabas
       }).select("*").single();
       if (error) throw error;
       return c.json({ item: data });
-    } catch (e) {
-      return fail(c, e);
-    }
-  });
-
-  route.post("/make-server-37f42386/admin/part-supplier-search", requireAuth(), async (c: Context) => {
-    const denied = staff(c);
-    if (denied) return denied;
-    try {
-      const enabled = await isFeatureEnabled(FEATURE_FLAGS.PARTS_SUPPLIER_API);
-      if (!enabled) return c.json({ error: "Live supplier feeds are off.", enabled: false }, 403);
-      const body = await c.req.json() as { partNumber?: string };
-      const partNumber = String(body.partNumber ?? "").trim();
-      if (!partNumber) return c.json({ error: "partNumber required" }, 400);
-      const norm = partNumber.toUpperCase().replace(/[^A-Z0-9]/g, "");
-      const adapter = new CacheOnlySupplierAdapter(async (num) => {
-        const key = num.toUpperCase().replace(/[^A-Z0-9]/g, "");
-        const { data } = await supabase
-          .from("part_supplier_price_cache")
-          .select("*")
-          .eq("part_number_norm", key)
-          .gt("expires_at", new Date().toISOString())
-          .limit(10);
-        const rows = (data || []) as Array<{
-          supplier_key: string;
-          unit_price: number | null;
-          currency: string | null;
-          stock_qty: number | null;
-          observed_at: string;
-          payload?: { miss?: boolean };
-        }>;
-        const row = rows.find((r) => r.unit_price != null && r.payload?.miss !== true);
-        if (!row) return null;
-        return {
-          supplierKey: row.supplier_key,
-          partNumber: num,
-          unitPrice: row.unit_price,
-          currency: row.currency,
-          stockQty: row.stock_qty,
-          observedAt: row.observed_at,
-        };
-      });
-      const hit = await adapter.searchByPartNumber(partNumber);
-      return c.json({ enabled: true, hit, partNumber: norm });
     } catch (e) {
       return fail(c, e);
     }

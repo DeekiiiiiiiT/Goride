@@ -20,7 +20,6 @@ import {
   Receipt,
   Settings,
   Search,
-  Store,
   Brain,
   ShieldCheck,
   DollarSign,
@@ -105,7 +104,6 @@ export const VEHICLE_DATABASE_CHILDREN: NavChild[] = [
   { id: 'part-pictures', label: 'Part pictures', icon: GalleryThumbnails },
   { id: 'maintenance-templates', label: 'Service schedules', icon: Wrench },
   { id: 'parts-catalog', label: 'Parts database', icon: ClipboardList },
-  { id: 'suppliers-prices', label: 'Suppliers & prices', icon: Store },
   { id: 'catalog-quality', label: 'Data quality', icon: ClipboardCheck },
 ];
 
@@ -176,7 +174,6 @@ const SHARED_PLATFORM_PAGES = [
   'part-pictures',
   'maintenance-templates',
   'parts-catalog',
-  'suppliers-prices',
   'catalog-quality',
   'world-jamaica',
   'world-parishes',
@@ -265,6 +262,7 @@ export const LEGACY_PAGE_REDIRECTS: Record<string, string> = {
   'fuel-refineries': 'fuel-prices',
   'parts-sourcing': 'parts-catalog',
   'platforms-engines': 'parts-catalog',
+  'suppliers-prices': 'vehicles-home',
   'pending-catalog-research': 'pending-motor-vehicles',
   settings: 'global-settings-general',
   'settings-general': 'global-settings-general',
@@ -295,7 +293,7 @@ export const DOMINION_SECTIONS: { id: string; label: string; icon: typeof Layout
         id: 'vehicles-home',
         label: 'Vehicles',
         icon: Car,
-        activeWhen: ['motor-vehicles', 'platforms', 'pending-motor-vehicles', 'vehicle-pictures', 'part-pictures', 'maintenance-templates', 'parts-catalog', 'suppliers-prices', 'catalog-quality'],
+        activeWhen: ['motor-vehicles', 'platforms', 'pending-motor-vehicles', 'vehicle-pictures', 'part-pictures', 'maintenance-templates', 'parts-catalog', 'catalog-quality'],
       },
       {
         id: 'places-home',
