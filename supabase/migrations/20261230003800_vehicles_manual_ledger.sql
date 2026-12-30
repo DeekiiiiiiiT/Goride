@@ -460,7 +460,8 @@ BEGIN
     END;
   END LOOP;
 
-  -- A maker queued again meanwhile keeps its new turn.
+  -- A maker queued again meanwhile keeps its new turn. A row someone holds is being queued again right now: it is left
+  -- waiting, never waited for (that manual may be waiting for a car this run holds).
   UPDATE public.catalog_sync_job j
   SET waiting = x.how <> 'done',
       last_done_at = CASE WHEN x.how = 'done' THEN now() ELSE j.last_done_at END,
@@ -471,7 +472,12 @@ BEGIN
         WHEN 'failed' THEN now() + make_interval(mins => least(60, (2 ^ least(j.attempts, 6))::integer))
         ELSE j.run_after END
   FROM jsonb_to_recordset(v_results) AS x(make text, queued timestamptz, how text, error text)
-  WHERE j.make_key = x.make AND j.queued_at = x.queued;
+  CROSS JOIN LATERAL (
+    SELECT k.make_key FROM public.catalog_sync_job k
+    WHERE k.make_key = x.make AND k.queued_at = x.queued
+    FOR UPDATE SKIP LOCKED
+  ) free
+  WHERE j.make_key = free.make_key;
   RETURN v_done;
 END;
 $function$;
