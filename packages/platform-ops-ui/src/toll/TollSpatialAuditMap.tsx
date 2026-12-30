@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { MAP_TILES } from '../utils/mapTiles';
+import { streetMap } from '@roam/street-map';
 import { Button } from '@roam/ui';
 import { Slider } from '@roam/ui';
 import {
@@ -18,18 +18,6 @@ import { cn } from '@roam/ui';
 import { TollPlaza } from '@roam/types/toll';
 
 const DEFAULT_GEOFENCE_M = 200;
-
-// ─── Leaflet icon fix ───────────────────────────────────────────────────────
-const fixLeafletIcon = () => {
-  if (typeof window === 'undefined') return;
-  // @ts-ignore
-  delete L.Icon.Default.prototype._getIconUrl;
-  L.Icon.Default.mergeOptions({
-    iconRetinaUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon-2x.png',
-    iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png',
-    shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
-  });
-};
 
 // ─── Status color config ────────────────────────────────────────────────────
 const STATUS_COLORS: Record<string, { fill: string; stroke: string; label: string }> = {
@@ -154,7 +142,6 @@ export function TollSpatialAuditMap({
 
     let map: L.Map;
     try {
-      fixLeafletIcon();
       map = L.map(el, {
         zoomControl: false,
         attributionControl: true,
@@ -162,10 +149,8 @@ export function TollSpatialAuditMap({
 
       L.control.zoom({ position: 'bottomright' }).addTo(map);
 
-      L.tileLayer(MAP_TILES.LIGHT, {
-        attribution: MAP_TILES.ATTRIBUTION,
-        maxZoom: 19,
-      }).addTo(map);
+      map.attributionControl.setPrefix(false);
+      streetMap().addTo(map);
 
       const markerGroup = L.layerGroup().addTo(map);
       const geofenceGroup = L.layerGroup().addTo(map);

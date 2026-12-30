@@ -2,14 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { loadPartnerMapsApi } from "@roam/geo-ui";
-import { MAP_TILES } from "@roam/platform-ops-ui/utils/mapTiles.ts";
+import { streetMap } from "@roam/street-map";
 
 export const JAMAICA = L.latLngBounds([17.68, -78.4], [18.55, -76.16]);
 
-/** The section's street map. Satellite puts Google's picture underneath and keeps it lined up; drawing stays the same. */
-export function useStreetMap(satellite = false) {
+/** The section's street map. Satellite puts Google's picture underneath and keeps it lined up; drawing stays the same. `ownNames`: the page writes the area names itself, so the map leaves its own out. */
+export function useStreetMap({ satellite = false, ownNames = false } = {}) {
   const box = useRef<HTMLDivElement>(null);
-  const streets = useRef<L.TileLayer | null>(null);
+  const streets = useRef<L.GridLayer | null>(null);
   const [map, setMap] = useState<L.Map | null>(null);
   const [noSatellite, setNoSatellite] = useState(false);
 
@@ -17,13 +17,13 @@ export function useStreetMap(satellite = false) {
     if (!box.current) return;
     const next = L.map(box.current, { zoomControl: false, zoomDelta: 1, zoomSnap: 0.25, minZoom: 6.5, maxZoom: 19 });
     next.fitBounds(JAMAICA, { animate: false });
-    streets.current = L.tileLayer(MAP_TILES.LIGHT, { attribution: MAP_TILES.ATTRIBUTION, maxZoom: 19 }).addTo(next);
+    streets.current = streetMap({ light: true, places: !ownNames }).addTo(next);
     next.attributionControl.setPrefix(false);
     const watch = new ResizeObserver(() => next.invalidateSize());
     watch.observe(box.current);
     setMap(next);
     return () => { watch.disconnect(); next.remove(); setMap(null); };
-  }, []);
+  }, [ownNames]);
 
   useEffect(() => {
     if (!map || !satellite) return;

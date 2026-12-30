@@ -50,6 +50,7 @@
     "@roam/fuel-core": "workspace:*",
     "@roam/geo-ui": "workspace:*",
     "@roam/platform-ops-ui": "workspace:*",
+    "@roam/street-map": "workspace:*",
     "@roam/platform-settings": "workspace:*",
     "@roam/roam-shared": "workspace:*",
     "@roam/rush-chat": "workspace:*",

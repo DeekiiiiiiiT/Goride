@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { getSupabaseFunctionsBaseUrl, publicAnonKey } from '@roam/api-client';
 import { accountDeletionMailto } from '@roam/business-config/legalUrls.ts';
+import { MAP_LICENCE } from '@roam/street-map';
 import { DeleteAccountDialog } from '@roam/ui/delete-account.tsx';
 import { api } from '../lib/api';
 import { supabase } from '../lib/auth';
@@ -163,6 +164,7 @@ export function AccountCards({ me, businesses }: { me: { id: string; name: strin
         {error ? <Notice look="out">{error}</Notice> : null}
         <dl><Row label="Signs in with">{ways}</Row>{appVersion ? <Row label="App version">{appVersion.name}</Row> : null}</dl>
         <div className="-my-2 flex items-center justify-between"><span className="text-[14px] text-muted">Dark mode</span><Switch label="Dark mode" on={dark} onChange={(on) => { setDark(on); applyTheme(on); }} /></div>
+        <div className="flex items-center justify-between gap-4"><span className="text-[14px] text-muted">Map data</span><a className="btn btn-secondary" href={MAP_LICENCE} target="_blank" rel="noopener noreferrer">© OpenStreetMap</a></div>
       </form>
       {businesses}
       <WaitingNote user={me.id} />

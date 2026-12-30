@@ -37,7 +37,7 @@ export function AreaMap({ token, picked, hover, onPick, onNote }: {
   const card = useRef<HTMLElement>(null);
   const phone = usePhone();
   const [satellite, setSatellite] = useState(false);
-  const { box, map, noSatellite } = useStreetMap(satellite);
+  const { box, map, noSatellite } = useStreetMap({ satellite, ownNames: true });
   const [on, setOn] = useState<Record<LayerKey, boolean>>({ parishes: true, towns: true, communities: false, pins: false });
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<{ zoom: number; bbox: [number, number, number, number] | null }>({ zoom: 8, bbox: null });

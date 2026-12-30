@@ -24,6 +24,7 @@
     "@roam/fuel-core": "workspace:*",
     "@roam/plug-core": "workspace:*",
     "@roam/roam-shared": "workspace:*",
+    "@roam/street-map": "workspace:*",
     "@roam/toll-core": "workspace:*",
     "@roam/types": "workspace:*",
     "@roam/ui": "workspace:*",

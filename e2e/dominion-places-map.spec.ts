@@ -176,14 +176,14 @@ test("10. Satellite: shows the picture and follows the map; says so when it can'
   await expect(page.locator(".pm-areabody")).toBeVisible({ timeout: 30_000 });
   await turnOn();
   await expect(page.locator(".pm-satellite[data-sat]")).toBeAttached();
-  await expect(page.locator(".leaflet-tile-pane img")).toHaveCount(0);
+  await expect(page.locator(".leaflet-tile-pane canvas")).toHaveCount(0);
   if (isPhone(page)) await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Zoom in" }).click();
   await expect.poll(() => page.evaluate(() => (window as never as { __sat: { last?: { zoom: number } } }).__sat.last?.zoom)).toBeGreaterThan(8);
   if (isPhone(page)) await page.getByRole("button", { name: "Layers", exact: true }).click();
   await page.getByRole("button", { name: "Map", exact: true }).last().click();
   await expect(page.locator(".pm-satellite")).toHaveCount(0);
-  await expect(page.locator(".leaflet-tile-pane img").first()).toBeAttached();
+  await expect(page.locator(".leaflet-tile-pane canvas").first()).toBeAttached();
 });
 
 test("11. List: level, search, parish, draft, sort, open, Back keeps the filters", async ({ page }) => {

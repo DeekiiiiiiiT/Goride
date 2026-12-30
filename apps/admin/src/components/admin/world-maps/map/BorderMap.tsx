@@ -15,7 +15,7 @@ export function BorderMap({ circle, live, draft, view, neighbours, drawing, phon
   onDraw: (next: Drawing, changed: boolean) => void; onNote: (text: string) => void; children?: React.ReactNode;
 }) {
   const card = useRef<HTMLElement>(null);
-  const { box, map } = useStreetMap();
+  const { box, map } = useStreetMap({ ownNames: true });
   const [moved, setMoved] = useState(0);
   const [crowded, setCrowded] = useState(false);
   const now = useRef({ drawing, onDraw });
