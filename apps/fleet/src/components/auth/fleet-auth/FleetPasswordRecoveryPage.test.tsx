@@ -8,9 +8,11 @@ import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
-const { recoveryAuth, setSession } = vi.hoisted(() => {
-  const session = { access_token: 'a', refresh_token: 'r', user: { email: 'deeki@islandcabs.com' } };
+const { recoveryAuth, setSession, session, acceptAdminInvite } = vi.hoisted(() => {
+  const session = { access_token: 'a', refresh_token: 'r', user: { email: 'deeki@islandcabs.com', app_metadata: {} as Record<string, unknown> } };
   return {
+    session,
+    acceptAdminInvite: vi.fn(async () => ({ success: true })),
     recoveryAuth: {
       onAuthStateChange: vi.fn(() => ({ data: { subscription: { unsubscribe: vi.fn() } } })),
       getSession: vi.fn(async () => ({ data: { session }, error: null })),
@@ -27,11 +29,17 @@ vi.mock('@roam/auth-client', () => ({
 }));
 vi.mock('@roam/api-client', () => ({ projectId: 'proj' }));
 vi.mock('../../../utils/supabase/client', () => ({ supabase: { auth: { setSession } } }));
+vi.mock('../../../admin/revamp/adminApi', () => ({
+  acceptAdminInvite,
+  hasWaitingInvite: (u: { app_metadata: Record<string, unknown> }) => Boolean(u.app_metadata.invitedRole),
+}));
 
 import { FleetPasswordRecoveryPage } from './FleetPasswordRecoveryPage';
 
 describe('choose a new password', () => {
-  it('saves, signs in, and never revokes the session', async () => {
+  it.each([[false], [true]])('saves, signs in, and never revokes the session (invited to Fleet Admin: %s)', async (invited) => {
+    session.user.app_metadata = invited ? { invitedRole: 'fleet_ops' } : {};
+    acceptAdminInvite.mockClear();
     const replace = vi.fn();
     Object.defineProperty(window, 'location', {
       value: { ...window.location, search: '', hash: '#type=recovery', replace },
@@ -47,6 +55,7 @@ describe('choose a new password', () => {
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/'));
     expect(recoveryAuth.updateUser).toHaveBeenCalledWith({ password: 'NewPass123' });
+    expect(acceptAdminInvite).toHaveBeenCalledTimes(invited ? 1 : 0);
     expect(setSession).toHaveBeenCalledWith({ access_token: 'a', refresh_token: 'r' });
     expect(recoveryAuth.signOut).not.toHaveBeenCalled();
     expect(localStorage.getItem('sb-proj-auth-recovery')).toBeNull();

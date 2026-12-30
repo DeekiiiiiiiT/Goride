@@ -13,6 +13,7 @@ import {
   type TeamRole,
 } from "./team_staff_policy.ts";
 import { signOutUserEverywhere } from "./sign_out_everywhere.ts";
+import { mailboxIsProven } from "../_shared/mailboxProof.ts";
 
 export type AuditCtx = { ipAddress?: string | null; userAgent?: string | null };
 
@@ -277,7 +278,7 @@ export async function createStaffInvite(
 
 export async function acceptStaffInvite(
   supabase: SupabaseClient,
-  input: { inviteId: string; userId: string; email: string; audit: AuditCtx },
+  input: { inviteId: string; userId: string; email: string; signedInBy: string[]; audit: AuditCtx },
 ): Promise<{ role: string; organizationId: string }> {
   const email = input.email.trim().toLowerCase();
   const { data: invite, error } = await platform(supabase)
@@ -304,6 +305,13 @@ export async function acceptStaffInvite(
     const err = new Error("This invite has expired");
     (err as Error & { status?: number }).status = 409;
     throw err;
+  }
+  // Anyone can sign up with an invited address, so having a login with it isn't enough.
+  const { data: login, error: loginErr } = await supabase.auth.admin.getUserById(input.userId);
+  if (loginErr || !login?.user) throw new Error(loginErr?.message || "Login not found");
+  if (!mailboxIsProven(login.user, input.signedInBy)) {
+    const err = new Error('We need to check this email is yours. Use "Forgot password", open the link we email you, then accept.');
+    throw Object.assign(err, { status: 403, code: "prove_email" });
   }
 
   const { data: role } = await platform(supabase)

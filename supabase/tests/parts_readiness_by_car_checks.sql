@@ -37,7 +37,6 @@ insert into public.part_master (id, category_id, name, oem_part_number, manufact
 
 select public.refresh_variant_parts_readiness_if_dirty();
 select pg_temp.check((select count(*) from public.variant_parts_readiness) = (select count(*) from public.vehicle_catalog), 'the first run does every car');
-select pg_temp.check((select count(*) from private.variant_part_tiers) = (select count(*) from public.vehicle_catalog), 'and stores the parts per tier for each');
 
 -- p_changes: did this change the answer for a car? p_all: may this one do every car?
 create function pg_temp.same(what text, p_changes boolean default true, p_all boolean default false) returns void language plpgsql as $$
@@ -151,16 +150,10 @@ select pg_temp.same('a deleted car takes its parts along');
 insert into public.vehicle_catalog (id, make, model, chassis_code, production_start_year, powertrain_status) values (pg_temp.u(210), 'Rdy', 'New', 'N1', 2020, 'needs_check');
 select pg_temp.same('a new car');
 
--- ── the health page reads the stored counts ──
-insert into public.part_listing (interchange_group_id, vehicle_catalog_id, position, evidence_url, trust) values (pg_temp.u(41), pg_temp.u(201), 'front', 'https://example.com/l', 'confirmed');
-select public.refresh_variant_parts_readiness_if_dirty();
-select pg_temp.check(public.part_match_health(null)->'tierBreakdown' = (select coalesce(jsonb_object_agg(t.tier::text, t.cnt), '{}') from (
-  select pf.tier, count(*) as cnt from public.vehicle_catalog_live vc cross join lateral public.parts_for_vehicle(vc.id, null, vc.production_start_year) pf group by pf.tier) t)
-  and public.part_match_health(null)->'tierBreakdown' <> '{}', 'health shows the same parts per tier as working out every car');
-update private.variant_part_tiers set tiers = '{"7": 1}' where variant_id = pg_temp.u(300);
-select pg_temp.check(public.part_match_health(null)->'tierBreakdown' ? '7', 'and gets them from the stored counts');
+-- ── the nightly run ──
+update public.variant_parts_readiness set components_ready = 99 where variant_id = pg_temp.u(300);
 select public.refresh_catalog_demand_and_readiness();
-select pg_temp.check(not public.part_match_health(null)->'tierBreakdown' ? '7', 'the nightly run does every car again');
-select pg_temp.check(not bool_or(has_table_privilege(r, t, 'select')), 'nobody outside can read the marks or counts')
-  from unnest(array['anon', 'authenticated', 'service_role']) r, unnest(array['private.variant_parts_readiness_marks', 'private.variant_part_tiers']) t;
+select pg_temp.check((select components_ready <> 99 from public.variant_parts_readiness where variant_id = pg_temp.u(300)), 'the nightly run does every car again');
+select pg_temp.check(not bool_or(has_table_privilege(r, 'private.variant_parts_readiness_marks', 'select')), 'nobody outside can read the marks')
+  from unnest(array['anon', 'authenticated', 'service_role']) r;
 rollback;

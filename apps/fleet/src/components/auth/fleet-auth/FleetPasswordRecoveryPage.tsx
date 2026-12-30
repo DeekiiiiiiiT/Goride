@@ -8,6 +8,7 @@ import {
 } from '@roam/auth-client';
 import { projectId } from '@roam/api-client';
 import { supabase } from '../../../utils/supabase/client';
+import { acceptAdminInvite, hasWaitingInvite } from '../../../admin/revamp/adminApi';
 import { FleetSigningIn } from './FleetSigningIn';
 import {
   AuthHeading,
@@ -120,6 +121,10 @@ export function FleetPasswordRecoveryPage({
       // "Save and sign in": hand the recovery session to the app, then forget it here.
       const { data: { session } } = await supabaseRecovery.auth.getSession();
       if (session) {
+        // Invited to Fleet Admin: opening this link proved the email is theirs. If it fails, signing in says what to do.
+        if (hasWaitingInvite(session.user)) {
+          await acceptAdminInvite(session.access_token).catch((err) => console.warn('[recovery] invite not accepted', err));
+        }
         await supabase.auth.setSession({
           access_token: session.access_token,
           refresh_token: session.refresh_token,

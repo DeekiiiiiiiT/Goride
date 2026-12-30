@@ -4365,7 +4365,7 @@ export const api = {
     });
     if (!response.ok) {
       const err = await response.json().catch(() => ({}));
-      throw new Error(err.error || 'Failed to accept invite');
+      throw Object.assign(new Error(err.error || 'Failed to accept invite'), { code: err.code });
     }
     return response.json();
   },

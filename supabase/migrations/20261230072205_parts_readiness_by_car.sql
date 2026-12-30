@@ -7,9 +7,6 @@
 --
 -- If you change parts_for_vehicle or the readiness rules in a later migration, end it with
 --   SELECT private.mark_all_readiness();
---
--- The same job stores how many parts each car has per tier, so Dominion's health page no longer works out every car
--- while someone waits (it took 29 s of a 30 s limit).
 
 CREATE TABLE private.variant_parts_readiness_marks (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -19,14 +16,8 @@ CREATE TABLE private.variant_parts_readiness_marks (
 );
 COMMENT ON TABLE private.variant_parts_readiness_marks IS
   'What changed since readiness was last worked out. near = every car that can borrow a part from this car.';
-CREATE TABLE private.variant_part_tiers (
-  variant_id uuid PRIMARY KEY,
-  tiers jsonb NOT NULL
-);
-COMMENT ON TABLE private.variant_part_tiers IS 'Parts per tier for each car, as of the last time the car was worked out.';
 ALTER TABLE private.variant_parts_readiness_marks ENABLE ROW LEVEL SECURITY;
-ALTER TABLE private.variant_part_tiers ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON private.variant_parts_readiness_marks, private.variant_part_tiers FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON private.variant_parts_readiness_marks FROM PUBLIC, anon, authenticated, service_role;
 
 -- The ten part types readiness looks at.
 CREATE FUNCTION private.readiness_part_types() RETURNS text[]
@@ -348,30 +339,21 @@ BEGIN
   IF cardinality(p_cars) = 0 THEN
     RETURN;
   END IF;
-  -- Worked out first, so the tables are only locked for the write.
+  -- Worked out first, so the table is only locked for the write.
   CREATE TEMP TABLE IF NOT EXISTS _vpr_rows (variant_id uuid PRIMARY KEY, components_ready integer, ready boolean, cells jsonb)
     ON COMMIT DROP;
-  CREATE TEMP TABLE IF NOT EXISTS _vpr_tiers (variant_id uuid PRIMARY KEY, tiers jsonb) ON COMMIT DROP;
-  TRUNCATE pg_temp._vpr_rows, pg_temp._vpr_tiers;
+  TRUNCATE pg_temp._vpr_rows;
   INSERT INTO pg_temp._vpr_rows SELECT r.variant_id, r.components_ready, r.ready, r.cells
   FROM private.variant_parts_readiness_rows_for(p_cars) r;
-  INSERT INTO pg_temp._vpr_tiers
-  SELECT vc.id, coalesce((SELECT jsonb_object_agg(t.tier::text, t.cnt)
-    FROM (SELECT pf.tier, count(*) AS cnt FROM public.parts_for_vehicle(vc.id, NULL, vc.production_start_year) pf GROUP BY pf.tier) t), '{}'::jsonb)
-  FROM public.vehicle_catalog vc WHERE p_cars IS NULL OR vc.id = ANY (p_cars);
 
   DELETE FROM public.variant_parts_readiness t
   WHERE (p_cars IS NULL OR t.variant_id = ANY (p_cars)) AND NOT EXISTS (SELECT 1 FROM pg_temp._vpr_rows n WHERE n.variant_id = t.variant_id);
-  DELETE FROM private.variant_part_tiers t
-  WHERE (p_cars IS NULL OR t.variant_id = ANY (p_cars)) AND NOT EXISTS (SELECT 1 FROM pg_temp._vpr_tiers n WHERE n.variant_id = t.variant_id);
 
   INSERT INTO public.variant_parts_readiness AS t (variant_id, components_ready, ready, cells)
   SELECT n.variant_id, n.components_ready, n.ready, n.cells FROM pg_temp._vpr_rows n
   ON CONFLICT (variant_id) DO UPDATE
     SET components_ready = excluded.components_ready, ready = excluded.ready, cells = excluded.cells
     WHERE (t.components_ready, t.ready, t.cells) IS DISTINCT FROM (excluded.components_ready, excluded.ready, excluded.cells);
-  INSERT INTO private.variant_part_tiers AS t (variant_id, tiers) SELECT n.variant_id, n.tiers FROM pg_temp._vpr_tiers n
-  ON CONFLICT (variant_id) DO UPDATE SET tiers = excluded.tiers WHERE t.tiers IS DISTINCT FROM excluded.tiers;
 END;
 $$;
 
@@ -419,91 +401,10 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION public.part_match_health(p_vehicle_id uuid DEFAULT NULL::uuid)
- RETURNS jsonb
- LANGUAGE sql
- STABLE SECURITY DEFINER
- SET search_path TO ''
-AS $function$
-  SELECT jsonb_build_object(
-    'engineVersion', public.part_match_engine_version(),
-    'normVersion', public.part_norm_position_version(),
-    'normMode', public.part_norm_position_mode(),
-    'enabled', public.parts_auto_match_enabled(),
-    'derived', jsonb_build_object(
-      'live', (SELECT count(*) FROM public.part_fit_derived d WHERE d.status = 'live' AND (p_vehicle_id IS NULL OR d.vehicle_catalog_id = p_vehicle_id)),
-      'needsChecking', (SELECT count(*) FROM public.part_fit_derived d WHERE d.status = 'needs_checking' AND (p_vehicle_id IS NULL OR d.vehicle_catalog_id = p_vehicle_id)),
-      'suppressed', (SELECT count(*) FROM public.part_fit_derived d WHERE d.status = 'suppressed' AND (p_vehicle_id IS NULL OR d.vehicle_catalog_id = p_vehicle_id))
-    ),
-    'tierBreakdown', (
-      SELECT coalesce(jsonb_object_agg(t.tier, t.cnt), '{}'::jsonb)
-      FROM (
-        -- One car is worked out now. For all cars the stored counts are added up; only the newest few cars that have
-        -- none yet are worked out here.
-        SELECT x.tier, sum(x.cnt) AS cnt
-        FROM (
-          SELECT pf.tier::text AS tier, count(*) AS cnt
-          FROM (
-            SELECT vc.id, vc.production_start_year
-            FROM public.vehicle_catalog_live vc
-            WHERE vc.id = p_vehicle_id
-               OR (p_vehicle_id IS NULL AND NOT EXISTS (SELECT 1 FROM private.variant_part_tiers s WHERE s.variant_id = vc.id))
-            ORDER BY vc.created_at DESC
-            LIMIT 20
-          ) car
-          CROSS JOIN LATERAL public.parts_for_vehicle(car.id, NULL, car.production_start_year) pf
-          GROUP BY pf.tier
-          UNION ALL
-          SELECT e.key, e.value::bigint
-          FROM private.variant_part_tiers s
-          JOIN public.vehicle_catalog_live vc ON vc.id = s.variant_id
-          CROSS JOIN LATERAL jsonb_each_text(s.tiers) e
-          WHERE p_vehicle_id IS NULL
-        ) x
-        GROUP BY x.tier
-      ) t
-    ),
-    'openConflicts', (
-      SELECT coalesce(jsonb_object_agg(conflict_type, cnt), '{}'::jsonb)
-      FROM (
-        SELECT c.conflict_type, count(*) AS cnt
-        FROM public.part_match_conflict c
-        WHERE c.status = 'open'
-          AND (p_vehicle_id IS NULL OR c.vehicle_catalog_id = p_vehicle_id)
-        GROUP BY c.conflict_type
-      ) x
-    ),
-    'lastRun', (
-      SELECT to_jsonb(l) FROM (
-        SELECT run_id, kind, started_at, finished_at, error, duration_ms, rows_scanned
-        FROM public.part_match_recompute_log
-        ORDER BY started_at DESC
-        LIMIT 1
-      ) l
-    ),
-    'errorCount24h', (
-      SELECT count(*) FROM public.part_match_recompute_log l
-      WHERE l.error IS NOT NULL AND l.started_at > now() - interval '24 hours'
-    ),
-    'lastError24h', (
-      SELECT to_jsonb(e) FROM (
-        SELECT run_id, kind, started_at, finished_at, error
-        FROM public.part_match_recompute_log l
-        WHERE l.error IS NOT NULL AND l.started_at > now() - interval '24 hours'
-        ORDER BY l.started_at DESC
-        LIMIT 1
-      ) e
-    ),
-    'unresolvedPositionReports', (
-      SELECT count(*) FROM public.part_norm_position_backfill_report r WHERE r.resolved_at IS NULL
-    )
-  );
-$function$;
-
 REVOKE ALL ON FUNCTION private.readiness_part_types(), private.mark_all_readiness(), private.mark_readiness(),
   private.readiness_cars(bigint[]), private.variant_parts_readiness_rows_for(uuid[]), private.variant_parts_readiness_rows(),
   private.refresh_readiness_for(uuid[]) FROM PUBLIC, anon, authenticated, service_role;
 
 DROP TABLE private.variant_parts_readiness_dirty;
--- The next 10-minute run does every car once, which also fills in the stored part counts.
+-- The next 10-minute run does every car once.
 SELECT private.mark_all_readiness();

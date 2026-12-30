@@ -5,7 +5,7 @@
  * Uses its own trips, upload and service, and removes them at the end.
  */
 import { randomUUID } from 'node:crypto';
-import { D, ORG, call, check, localSql, near, q, result } from './lib/driverBankChecks.mjs';
+import { D, ORG, call, check, localSql, near, q, result, signIn } from './lib/driverBankChecks.mjs';
 
 const andre = D('003');
 const car = localSql(`select id from fleet.vehicles where organization_id=${q(ORG)} order by id limit 1`);
@@ -19,6 +19,8 @@ const run = randomUUID().slice(0, 8);
 const batch = `check-batch-${run}`;
 const trip = `check-trip-${run}`;
 const service = randomUUID();
+const fill = randomUUID();
+const capture = randomUUID();
 const event = (over = {}) => ({
   idempotencyKey: `check:${run}|statement`, date: DAY, driverId: andre, eventType: 'statement_line', direction: 'inflow', netAmount: 1234, grossAmount: 1234, currency: 'JMD',
   sourceType: 'statement', sourceId: `check-line-${run}`, platform: 'Uber', description: 'check', batchId: batch, sourceFileHash: `hash-${run}`, metadata: { batchId: batch, sourceFileHash: `hash-${run}` }, ...over,
@@ -65,6 +67,21 @@ try {
     check('removing it takes the cost out', gone.status === 200 && booked(id).length === 0, [gone.j, booked(id)]);
   }
   {
+    // The first save could not reach the books, and the phone was asked to send the same fill again.
+    const body = { id: fill, driverId: andre, vehicleId: car, amount: 5000, liters: 25, pricePerLiter: 200, date: DAY, time: '10:00:00', type: 'Reimbursement', paymentSource: 'RideShare_Cash', entryMode: 'Anchor', odometer: 50100, location: 'Check station', metadata: { captureId: capture, isAnchor: true } };
+    const made = await call('POST', '/fleet-fuel/fuel-entries', body);
+    const first = booked(fill);
+    check('a cash fill puts its cost in the books', made.status === 200 && near(total(fill), 5000), [made.status, made.j, first]);
+    localSql(`delete from ledger.source_receipts where ledger_entry_id in (select id from ledger.entries where reference_id=${q(fill)}); delete from ledger.entries where reference_id=${q(fill)}`);
+    localSql(`update fleet.fuel_entries set payload_json = jsonb_set(payload_json, '{metadata,ledgerRebookPending}', 'true') where payload_json->>'id'=${q(fill)}`);
+    const phone = await signIn('testfleet-driver@local.test', 'fleetDriver');
+    const again = await call('POST', '/fleet-fuel/fuel-entries', body, phone);
+    check('sending the same fill again books it', again.status === 200 && near(total(fill), 5000) && booked(fill).length === first.length, [again.status, again.j, booked(fill)]);
+    check('and its mark is gone', localSql(`select count(*) from fleet.fuel_entries where payload_json->>'id'=${q(fill)} and payload_json->'metadata' ? 'ledgerRebookPending'`) === '0');
+    await call('POST', '/fleet-fuel/fuel-entries', body, phone);
+    check('a third time adds nothing', booked(fill).length === first.length, booked(fill));
+  }
+  {
     const receipt = localSql(`select coalesce(payload_json->'metadata'->>'jaaReceiptNumber', payload_json->'metadata'->>'receiptNumber') from fleet.fuel_entries where organization_id=${q(ORG)} and coalesce(payload_json->'metadata'->>'jaaReceiptNumber', payload_json->'metadata'->>'receiptNumber') <> '' limit 1`);
     const waiting = localSql(`select count(*) from ledger.financial_outbox where topic='ledger_booking' and status='pending'`);
     check('nothing is left waiting to be booked', waiting === '0', waiting);
@@ -72,9 +89,10 @@ try {
   }
 } finally {
   setClosed(false);
-  localSql(`delete from ledger.source_receipts where ledger_entry_id in (select id from ledger.entries where reference_id in (${[trip, `check-line-${run}`, `check-line2-${run}`, service].map(q).join(',')}))`);
-  localSql(`delete from ledger.entries where reference_id in (${[trip, `check-line-${run}`, `check-line2-${run}`, service].map(q).join(',')})`);
+  localSql(`delete from ledger.source_receipts where ledger_entry_id in (select id from ledger.entries where reference_id in (${[trip, `check-line-${run}`, `check-line2-${run}`, service, fill].map(q).join(',')}))`);
+  localSql(`delete from ledger.entries where reference_id in (${[trip, `check-line-${run}`, `check-line2-${run}`, service, fill].map(q).join(',')})`);
   localSql(`delete from fleet.trips where id=${q(trip)} or legacy_kv_id=${q(`trip:${trip}`)}`);
   localSql(`delete from public.maintenance_records where id=${q(service)}`);
+  localSql(`delete from fleet.fuel_entries where payload_json->>'id'=${q(fill)}`);
 }
 result();

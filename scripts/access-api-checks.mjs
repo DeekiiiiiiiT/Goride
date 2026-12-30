@@ -30,6 +30,7 @@ const andre = D('003');
 const keisha = D('102');
 const car = localSql(`select id from fleet.vehicles where organization_id=${q(ORG)} order by id limit 1`);
 const trip = localSql(`select id from fleet.trips where organization_id=${q(ORG)} order by id limit 1`);
+const people = [];
 const allow = (r) => r.status !== 401 && r.status !== 403;
 const rows = (j) => (Array.isArray(j) ? j : j?.data ?? j?.items ?? j?.trips ?? j?.drivers ?? []);
 
@@ -103,12 +104,68 @@ try {
     check('nobody can write a role straight into the database', rest.status >= 400, rest.status);
   }
   {
+    // Knowing an invited address must never be enough: only a link sent to that mailbox gives the role.
+    const pub = (path, body) => fetch(`${LOCAL_API_URL}/auth/v1${path}`, { method: 'POST', headers: { apikey: ANON, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.json());
+    const openLink = async (type, mail) => {
+      const link = await auth('POST', '/admin/generate_link', { type, email: mail });
+      return (await pub('/verify', { type, token_hash: link.j.hashed_token })).access_token;
+    };
+    const role = (id) => localSql(`select raw_app_meta_data->>'role' from auth.users where id=${q(id)}`);
+    const staffMail = `access-staff-${Date.now()}@local.test`;
+    const invited = await auth('POST', '/invite', { email: staffMail });
+    people.push(invited.j.id);
+    await auth('PUT', `/admin/users/${invited.j.id}`, { app_metadata: { role: 'unassigned', roles: ['unassigned'], invitedRole: 'fleet_ops' } });
+    const stranger = await pub('/signup', { email: staffMail, password });
+    const strangerToken = stranger.access_token || (await tokenFor(staffMail, password)).access_token;
+    const no = await call('POST', '/fleet-admin/staff/accept', undefined, strangerToken || ANON);
+    check('a stranger who signs up with an invited address gets no admin role', no.status >= 401 && no.status <= 403 && role(invited.j.id) === 'unassigned', [no.status, no.j]);
+    const person = await openLink('recovery', staffMail);
+    const yes = await call('POST', '/fleet-admin/staff/accept', undefined, person);
+    check('the person who opens our emailed link gets it', yes.status === 200 && role(invited.j.id) === 'fleet_ops', [yes.status, yes.j]);
+
+    const teamMail = `access-team-${Date.now()}@local.test`;
+    const login = await auth('POST', '/admin/users', { email: teamMail, password, email_confirm: true });
+    people.push(login.j.id);
+    const inviteId = randomUUID();
+    localSql(`insert into platform.pending_invites (id, email, role_id, invited_by, scope_type, scope_id, metadata) select ${q(inviteId)}, ${q(teamMail)}, id, ${q(made.j.id)}, 'organization', ${q(OTHER_ORG)}, '{"productLine":"fleet"}' from platform.roles where name='fleet_viewer'`);
+    const seats = () => Number(localSql(`select count(*) from platform.user_roles where user_id=${q(login.j.id)}`));
+    const accept = (token) => call('POST', '/fleet-core/team/staff/invites/accept', { inviteId }, token);
+    const byPassword = await accept((await tokenFor(teamMail, password)).access_token);
+    check('a company invite is not taken with a password alone', byPassword.status === 403 && byPassword.j.code === 'prove_email' && seats() === 0, [byPassword.status, byPassword.j]);
+    const byLink = await accept(await openLink('recovery', teamMail));
+    check('it is after opening our emailed link', byLink.status === 200 && seats() === 1, [byLink.status, byLink.j]);
+
+    const waitMail = `access-wait-${Date.now()}@local.test`;
+    const third = await auth('POST', '/admin/users', { email: waitMail, password, email_confirm: true });
+    people.push(third.j.id);
+    localSql(`insert into platform.pending_invites (email, role_id, invited_by, scope_type) select ${q(waitMail)}, id, ${q(made.j.id)}, 'global' from platform.roles where name='fleet_viewer'`);
+    const seat = () => Number(localSql(`select count(*) from platform.user_roles where user_id=${q(third.j.id)}`));
+    await tokenFor(waitMail, password);
+    const before = seat();
+    await openLink('recovery', waitMail);
+    check('a role waiting for an address is handed over at sign-in only through the link', before === 0 && seat() === 1, [before, seat()]);
+  }
+  {
+    const who = localSql(`select id from auth.users where email='testfleet-owner@local.test'`);
+    const key = `fleet-places:${who}:86400`;
+    const day = "to_timestamp(floor(extract(epoch from now()) / 86400) * 86400)";
+    localSql(`insert into partners.rate_count (key, window_start, count) values (${q(key)}, ${day}, 600) on conflict (key, window_start) do update set count = 600`);
+    const r = await call('GET', '/fleet-core/places/autocomplete?q=kingston', undefined, owner);
+    localSql(`delete from partners.rate_count where key=${q(key)}`);
+    check('the daily limit on paid address searches is counted in the database', r.status === 429, [r.status, r.j]);
+  }
+  {
     const bad = await call('GET', '/fleet-pay/driver-financial-periods?driverId=not-an-id', undefined, owner);
     check('no database wording reaches a person', !/relation|constraint|syntax for type|schema cache/i.test(bad.text), bad.j);
   }
 } finally {
   localSql(`delete from fleet.trips where organization_id=${q(OTHER_ORG)}`);
   localSql(`delete from public.organizations where id=${q(OTHER_ORG)}`);
+  if (people.length) {
+    const ids = people.filter(Boolean).map(q).join(',');
+    localSql(`delete from platform.user_roles where user_id in (${ids}); delete from platform.pending_invites where email in (select email from auth.users where id in (${ids}))`);
+    await Promise.all(people.filter(Boolean).map((id) => auth('DELETE', `/admin/users/${id}`)));
+  }
   const gone = await auth('DELETE', `/admin/users/${made.j.id}`);
   if (gone.status >= 300) console.log(`clean-up: ${email} is still there (${gone.status})`);
 }

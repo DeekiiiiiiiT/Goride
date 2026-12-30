@@ -38,7 +38,7 @@ import {
   rebookService,
   SERVICE_COST_WAITS,
 } from "./canonical_from_ops.ts";
-import { removeFromBooksOrKeepForLater } from "./ledger_pending_bookings.ts";
+import { keepBookingForLater, removeFromBooksOrKeepForLater } from "./ledger_pending_bookings.ts";
 import { projectFromMaintenanceLog, voidOdometerReading } from "./odometer_ledger.ts";
 import { maintenanceRecordAcceptsClientHint, runCompletion } from "./maintenance_completion.ts";
 import {
@@ -5416,8 +5416,14 @@ export function registerMaintenanceRoutes(app: { get: unknown; post: unknown; pu
               .select("vehicle_id, performed_at_date, currency, service_type, provider")
               .eq("id", recordId)
               .maybeSingle();
-            if (recErr) throw recErr;
-            const r = await rebookService({
+            // The job is gone already: when the service can't be read now, its new cost waits for the nightly pass.
+            if (recErr) {
+              await keepBookingForLater(
+                { action: "book", recordKey: `maintenance_record:${recordId}`, sourceType: "financial_event", sourceId: recordId, organizationId: orgId },
+                recErr.message,
+              );
+            }
+            const r = recErr ? { failed: true } : await rebookService({
               id: recordId,
               organizationId: orgId,
               vehicleId: rec?.vehicle_id ?? vehicleId,

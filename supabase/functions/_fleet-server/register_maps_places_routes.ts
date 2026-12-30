@@ -10,6 +10,7 @@ import { logProviderCall } from "./api_usage_logger.ts";
 import { assertRateLimit } from "../_shared/rateLimit.ts";
 import { clientIp } from "../_shared/clientIp.ts";
 import { requireAuth, requirePlatformStaff, type RbacUser } from "./rbac_middleware.ts";
+import { getServiceClient } from "./service_client.ts";
 import {
   fleetAutocompletePlaces,
   fleetFetchPlaceDetails,
@@ -22,8 +23,16 @@ const PLACES_PER_DAY = 600;
 async function placesLimit(c: Context): Promise<Response | null> {
   const user = c.get("rbacUser") as RbacUser | undefined;
   const who = user?.userId || clientIp(c.req.raw.headers);
-  return await assertRateLimit(c, `fleet:places:${who}`, { max: 60, windowMs: 60_000 }) ??
-    await assertRateLimit(c, `fleet:places-day:${who}`, { max: PLACES_PER_DAY, windowMs: 86_400_000 });
+  const busy = await assertRateLimit(c, `fleet:places:${who}`, { max: 60, windowMs: 60_000 });
+  if (busy) return busy;
+  // Counted in the database: a server copy's own memory starts from zero every few minutes.
+  const { data: wait, error } = await getServiceClient().schema("partners")
+    .rpc("take_token", { p_key: `fleet-places:${who}`, p_max: PLACES_PER_DAY, p_window_seconds: 86_400 });
+  if (error) {
+    console.error("[fleet] places day limit:", error.message);
+    return c.json({ error: "places_unavailable", suggestions: [] }, 503);
+  }
+  return wait == null ? null : c.json({ error: "rate_limited", retry_after_ms: Number(wait) * 1000 }, 429);
 }
 
 export function registerMapsPlacesRoutes(app: Hono) {

@@ -44,6 +44,7 @@ Deno.serve(async (req) => {
     const event = wh.verify(payload, headers) as {
       claims?: Record<string, unknown>;
       user_id?: string;
+      authentication_method?: string;
     };
 
     const claims = { ...(event.claims || {}) };
@@ -78,7 +79,7 @@ Deno.serve(async (req) => {
           .maybeSingle();
         // Only someone who has shown the mailbox is theirs gets the role waiting for that address.
         const person = pending ? (await pdb.auth.admin.getUserById(userId)).data?.user : null;
-        if (pending && !mailboxIsProven(person)) {
+        if (pending && !mailboxIsProven(person, [String(event.authentication_method ?? "")])) {
           console.warn("[custom-access-token] staff invite left waiting: mailbox not proven");
         } else if (pending) {
           const scopeType = pending.scope_type ?? "global";

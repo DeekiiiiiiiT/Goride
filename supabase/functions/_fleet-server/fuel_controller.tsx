@@ -3657,6 +3657,8 @@ app.post(
  * and its offset marker is cleared, so the next week close posts a fresh offset.
  * Returns false when the new cost could not be written (the caller keeps a retry flag).
  */
+const FILL_NOT_BOOKED = "The fill was saved, but the books were not updated. Save it again to finish.";
+
 async function rebookCorrectedFill(entry: Record<string, unknown>, c: Context): Promise<boolean> {
   const id = String(entry.id || "").trim();
   if (!id) return false;
@@ -3790,7 +3792,23 @@ app.post(`${BASE_PATH}/fuel-entries`, fuelGasCardReceipt, async (c: Context) => 
       phoneCaptureId && existingEntry && typeof existingEntry === "object" &&
       captureIdOf(existingEntry as Record<string, unknown>) === phoneCaptureId
     ) {
-      return c.json({ success: true, data: existingEntry, repeatSaveOf: String(entry.id) });
+      const stored = existingEntry as Record<string, unknown>;
+      // Its first save could not reach the books: this is the "save it again" the phone was asked for.
+      if ((stored.metadata as Record<string, unknown> | undefined)?.ledgerRebookPending === true) {
+        if (!(await rebookCorrectedFill(stored, c))) {
+          return c.json({ error: FILL_NOT_BOOKED, code: "LEDGER_REBOOK_FAILED", data: stored }, 500);
+        }
+        const meta = { ...(stored.metadata as Record<string, unknown>) };
+        delete meta.ledgerRebookPending;
+        stored.metadata = meta;
+        await kv.set(`fuel_entry:${stored.id}`, stored);
+        try {
+          await syncLinkedExpenseTransaction(stored);
+        } catch (syncErr) {
+          console.error("[FuelEntry] Transaction sync failed (non-fatal):", syncErr);
+        }
+      }
+      return c.json({ success: true, data: stored, repeatSaveOf: String(entry.id) });
     }
     // S3 (no location): a phone fill held for station review is stored as transaction:<id>.
     // A re-send gets the same held answer instead of a second learnt location.
@@ -4417,7 +4435,7 @@ app.post(`${BASE_PATH}/fuel-entries`, fuelGasCardReceipt, async (c: Context) => 
         await kv.set(`fuel_entry:${entry.id}`, entry);
         return c.json(
           {
-            error: "The fill was saved, but the books were not updated. Save it again to finish.",
+            error: FILL_NOT_BOOKED,
             code: "LEDGER_REBOOK_FAILED",
             data: entry,
           },
@@ -4450,7 +4468,7 @@ app.post(`${BASE_PATH}/fuel-entries`, fuelGasCardReceipt, async (c: Context) => 
           await kv.set(`fuel_entry:${entry.id}`, entry);
           return c.json(
             {
-              error: "The fill was saved, but the books were not updated. Save it again to finish.",
+              error: FILL_NOT_BOOKED,
               code: "LEDGER_REBOOK_FAILED",
               data: entry,
             },

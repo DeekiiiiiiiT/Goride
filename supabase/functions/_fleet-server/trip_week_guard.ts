@@ -121,6 +121,7 @@ type WeekRow = { driver_id?: unknown; period_anchor?: unknown; status?: string |
 
 /** Tests swap the database here. */
 export const tripWeekGuardTestHooks = {
+  loadAliases: undefined as (() => Promise<Map<string, string>>) | undefined,
   loadWeeks: undefined as ((driverIds: string[], weeks: string[]) => Promise<WeekRow[]>) | undefined,
 };
 
@@ -155,6 +156,12 @@ export function ledgerDriverWeek(row: Record<string, unknown>): DriverWeek | nul
 export const LEDGER_WEEK_COLUMNS =
   "id, organization_id, driver_id, effective_at, week_key:metadata->>weekKey, period_start:metadata->>periodStart";
 
+async function loadAliases(): Promise<Map<string, string>> {
+  if (tripWeekGuardTestHooks.loadAliases) return await tripWeekGuardTestHooks.loadAliases();
+  const { getDriverAliasMap } = await import("./driver_alias_map.ts");
+  return await getDriverAliasMap();
+}
+
 async function loadWeekRows(driverIds: string[], weeks: string[]): Promise<WeekRow[]> {
   if (tripWeekGuardTestHooks.loadWeeks) return tripWeekGuardTestHooks.loadWeeks(driverIds, weeks);
   const out: WeekRow[] = [];
@@ -181,20 +188,26 @@ async function loadWeekRows(driverIds: string[], weeks: string[]): Promise<WeekR
 
 /** Which of these pay weeks are closed, as Mondays in order. Read in a few queries, not one a record. */
 export async function closedWeeksAmong(pairs: Array<DriverWeek | null>): Promise<string[]> {
+  const asked = pairs.filter((p): p is DriverWeek => p !== null);
+  if (!asked.length) return [];
+  // One person can be stored under a Roam, Uber, InDrive or old id: a week is theirs whichever id it carries.
+  const aliases = await loadAliases();
+  const person = (id: string) => aliases.get(id) ?? aliases.get(id.toLowerCase()) ?? id;
   const wanted = new Set<string>();
+  const people = new Set<string>();
   const drivers = new Set<string>();
   const weeks = new Set<string>();
-  for (const p of pairs) {
-    if (!p) continue;
-    wanted.add(`${p.driverId}|${p.week}`);
-    drivers.add(p.driverId);
+  for (const p of asked) {
+    wanted.add(`${person(p.driverId)}|${p.week}`);
+    people.add(person(p.driverId));
+    drivers.add(p.driverId).add(person(p.driverId));
     weeks.add(p.week);
   }
-  if (!wanted.size) return [];
+  for (const [alias, who] of aliases) if (people.has(who)) drivers.add(alias);
   const closed = new Set<string>();
   for (const row of await loadWeekRows([...drivers].sort(), [...weeks].sort())) {
     const week = String(row.period_anchor ?? "").slice(0, 10);
-    if (!wanted.has(`${String(row.driver_id ?? "")}|${week}`)) continue;
+    if (!wanted.has(`${person(String(row.driver_id ?? ""))}|${week}`)) continue;
     if (
       isPeriodFrozen({
         status: row.status,
