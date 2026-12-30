@@ -52,12 +52,7 @@ import {
 } from "./importCsvHeader";
 import { importErrorMessage, IMPORT_CHECK_FAILED_FALLBACK } from "./importErrorMessage";
 
-function goToDataQuality() {
-  const url = new URL(window.location.href);
-  url.searchParams.set("page", "catalog-quality");
-  window.history.pushState({ page: "catalog-quality" }, "", url.toString());
-  window.dispatchEvent(new PopStateEvent("popstate"));
-}
+const goToDataQuality = () => goDominionPage("catalog-quality", { view: "parts" });
 
 async function downloadAuthed(url: string, name: string) {
   const token = (await supabase.auth.getSession()).data.session?.access_token ?? "";

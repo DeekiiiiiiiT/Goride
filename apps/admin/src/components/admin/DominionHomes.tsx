@@ -165,7 +165,7 @@ export function VehiclesHome({ onNavigate }: { onNavigate: (page: string) => voi
         { id: 'part-pictures', label: 'Part pictures', detail: "One realistic picture per part, made from the maker's diagram." },
         { id: 'maintenance-templates', label: 'Service schedules', detail: 'What each car needs, and when.' },
         { id: 'parts-catalog', label: 'Parts catalog', detail: 'Parts that belong to a vehicle.' },
-        { id: 'catalog-quality', label: 'Data quality', detail: 'Catalog rows that fail a check.' },
+        { id: 'catalog-quality', label: 'Data quality', detail: 'What to fix, and what is still missing.' },
       ]}
     />
   );

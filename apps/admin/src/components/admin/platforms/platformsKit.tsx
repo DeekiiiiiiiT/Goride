@@ -84,7 +84,7 @@ export function Tick({ on, square = false }: { on: boolean; square?: boolean }) 
 }
 
 /** One car on one line: in the lists and in both pickers. With `on`, the whole row is the tick. */
-export function CarRow({ make, title, line, chip, on, onClick, testId }: { make: string; title: string; line: string; chip?: ReactNode; on?: boolean; onClick: () => void; testId?: string }) {
+export function CarRow({ make, title, line, chip, end, on, onClick, testId }: { make: string; title: string; line: string; chip?: ReactNode; end?: string; on?: boolean; onClick: () => void; testId?: string }) {
   return (
     <button
       type="button"
@@ -102,6 +102,7 @@ export function CarRow({ make, title, line, chip, on, onClick, testId }: { make:
         </span>
         <span className="block break-words text-[13px] leading-5 text-[var(--pdb-muted)]">{line}</span>
       </span>
+      {end ? <span className="shrink-0 text-[14px] font-semibold">{end}</span> : null}
       {on === undefined ? <PIcon name="chevron_right" size={20} className="text-[var(--pdb-faint)]" /> : null}
     </button>
   );

@@ -78,10 +78,8 @@ for (const dark of [false, true]) {
     await look(page, info, `schedules-${mode}`);
   });
   test(`7${n}. Data quality: one ledger with the double (${mode})`, async ({ page }, info) => {
-    await go(page, "catalog-quality", dark);
-    const box = page.getByTestId("vehicle-ledger");
-    await expect(box.getByTestId("ledger-double").filter({ hasText: "Daihatsu Wake" })).toBeVisible({ timeout: 30_000 });
-    await box.scrollIntoViewIfNeeded();
+    await go(page, "catalog-quality&view=twice", dark);
+    await expect(page.getByTestId("quality-double").filter({ hasText: "Daihatsu Wake" })).toBeVisible({ timeout: 30_000 });
     await look(page, info, `quality-${mode}`);
   });
 }
@@ -121,17 +119,20 @@ test("10. the car pictures, platforms and research screens open and agree", asyn
 });
 
 test("11. join the double, undo it, then say they are different", async ({ page }, info) => {
-  await go(page, "catalog-quality");
-  const box = page.getByTestId("vehicle-ledger");
-  const row = box.getByTestId("ledger-double").filter({ hasText: "Daihatsu Wake" });
+  await go(page, "catalog-quality&view=twice");
+  const row = page.getByTestId("quality-double").filter({ hasText: "Daihatsu Wake" });
   await row.getByRole("button", { name: "Join" }).click();
   await look(page, info, "join");
-  await page.locator('[role="dialog"]:visible').getByRole("button", { name: "Join" }).click();
+  await page.getByTestId("quality-join").getByRole("button", { name: "Join" }).click();
   await expect(row).toHaveCount(0);
   expect(sql(`select count(*) from vehicle_catalog_live where id in ('${CAR.twinKeep}','${CAR.twinDrop}')`)).toBe("1");
-  await box.getByTestId("ledger-joined").getByRole("button", { name: "Undo" }).first().click();
+  const pairs = page.getByRole("group", { name: "Which pairs" });
+  await pairs.getByRole("button", { name: /^Joined/ }).click();
+  await page.getByTestId("quality-joined").getByRole("listitem").filter({ hasText: "Daihatsu Wake" }).getByRole("button", { name: "Undo" }).click();
+  await pairs.getByRole("button", { name: /^To decide/ }).click();
   await expect(row).toBeVisible();
-  await row.getByRole("button", { name: "Different" }).click();
+  await row.getByRole("button", { name: "Different cars" }).click();
+  await page.getByTestId("quality-apart").getByRole("button", { name: "Keep both" }).click();
   await expect(row).toHaveCount(0);
   expect(sql(`select count(*) from vehicle_catalog_live where id in ('${CAR.twinKeep}','${CAR.twinDrop}')`)).toBe("2");
   sql(`delete from catalog_not_same_car where car_a::text like '1ed9e700%'`);
@@ -159,7 +160,7 @@ test("13. the totals can't load: say so, with a way to try again", async ({ page
 test("14. Suppliers and prices is gone: no card, not in search, an old link opens Vehicles", async ({ page }, info) => {
   await go(page, "suppliers-prices");
   await expect(page.getByText("The makers' manuals. Everything below follows them.")).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText("What fails a check, and the same car twice.")).toBeVisible();
+  await expect(page.getByText("What to fix, and what is still missing.")).toBeVisible();
   await expect(page.locator("main")).not.toContainText(/supplier/i);
   await look(page, info, "home-no-suppliers");
   await page.keyboard.press("Control+k");

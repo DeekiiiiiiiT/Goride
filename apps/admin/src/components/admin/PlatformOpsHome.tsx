@@ -24,11 +24,11 @@ export function PlatformOpsHome({ onNavigate }: { onNavigate: (page: string) => 
     },
     {
       id: 'catalog-quality',
-      label: 'Catalog quality',
-      detail: 'Review missing vehicle specifications, powertrain codes, and tariff fitments.',
+      label: 'Data quality',
+      detail: 'Car data to fix, and what is still missing.',
       queue: 'QUEUE 03',
       ref: 'REF: Q-CAT-FIT',
-      linkLabel: 'Vehicle catalog quality queue',
+      linkLabel: 'Data quality',
       Icon: Car,
     },
     {
