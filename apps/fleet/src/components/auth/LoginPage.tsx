@@ -9,6 +9,7 @@ import { IS_ENTERPRISE_PRODUCT, withProductLineHeaders } from '../../config/prod
 import { supabaseAnonFunctionHeaders } from '@roam/api-client';
 import { useForgotPassword } from '@roam/auth-client';
 import { isNativeCapacitorPlatform } from '@roam/types';
+import { fleetResetAppLink } from '../../utils/fleetPasswordReset';
 import { InstallAppButton } from '../pwa/PwaLifecycleHost';
 import {
   AppleButton,
@@ -133,7 +134,7 @@ export function LoginPage() {
     IS_ENTERPRISE_PRODUCT ? 'Roam Enterprise' : 'Roam Fleet',
   );
   const recoverySurface = IS_ENTERPRISE_PRODUCT ? 'enterprise' : 'fleet';
-  const { forgotLoading, sendResetEmail } = useForgotPassword(recoverySurface, { signInHref: '/' });
+  const { forgotLoading, sendResetEmail } = useForgotPassword(recoverySurface, { signInHref: '/', appLink: fleetResetAppLink() });
 
   useEffect(() => {
     fetch(`${API_ENDPOINTS.admin}/platform-status`, {

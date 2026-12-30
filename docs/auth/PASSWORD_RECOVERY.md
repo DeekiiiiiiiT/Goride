@@ -21,9 +21,11 @@ Password reset links must return the user to the **same product domain** where t
 1. User clicks **Forgot password?** on a product login page.
 2. App calls `requestPasswordReset(email, surface)` (or `useForgotPassword(surface)`) from `@roam/auth-client` — always via isolated `supabaseRecovery`.
 3. `requestPasswordReset` / `useForgotPassword` always send via **`supabaseRecovery`** (isolated from app login sessions).
-4. Client uses `${window.location.origin}/reset-password` as `redirectTo`.
+4. Client uses `${window.location.origin}/reset-password` as `redirectTo`. The Driver and Fleet phone apps use their own link instead (`co.roamenterprise.<app>://login/reset-password`): their pages live on `https://localhost`, which an email can't open.
 5. User sets a new password on `PasswordRecoveryPage` (via `AuthRecoveryGate` in each app).
 6. User signs in on the same product.
+
+A reset someone else asks for (a manager, Fleet Admin, Dominion) opens with the sign-in in the link itself (`#access_token=…&type=recovery`), because the person's browser never asked for it. The reset pages pick it up with `recoveryLinkSession()`.
 
 Server-side admin resets (`generateLink`) pass an explicit `redirectTo` per product — see `supabase/functions/_shared/authRecoveryRedirects.ts`.
 
