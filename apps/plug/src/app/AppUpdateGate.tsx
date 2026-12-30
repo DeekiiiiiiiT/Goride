@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { isMine, readQueue } from '../offline';
 import { checkForUpdate, saidLater, sayLater, startUpdate, type UpdateOffer } from './appUpdate';
 import { sheetDue } from './homeStore';
@@ -17,7 +17,7 @@ const TITLE = 'A new version is ready';
  */
 export function AppUpdateGate() {
   const [offer, setOffer] = useState<UpdateOffer | null>(null); const [later, setLater] = useState(saidLater); const [signal, setSignal] = useState(() => navigator.onLine);
-  const { pathname } = useLocation(); const sheet = useSheet<string>(); const askedAt = useRef(0); const update = useUpdate();
+  const { pathname, search, state } = useLocation(); const navigate = useNavigate(); const sheet = useSheet<string>(); const askedAt = useRef(0); const update = useUpdate();
 
   const ask = useCallback(async () => {
     if (Date.now() - askedAt.current < ASK_AGAIN_MS) return;
@@ -46,6 +46,9 @@ export function AppUpdateGate() {
   // The panel is a step in the phone's history like every sheet, so Back closes it. However it's closed, that's Later.
   const clear = useClear(wanted && !sheet.open, true), show = useRef(sheet.show); show.current = sheet.show;
   useEffect(() => { if (clear) show.current('update'); }, [clear]);
+  // Taken away without being closed (no signal): its step in the history goes too, so Back isn't spent on nothing.
+  const left = home && !wanted && sheet.open === 'update';
+  useEffect(() => { if (left) navigate({ pathname, search }, { replace: true, state: { ...(state as object | null), sheet: undefined } }); }, [left, navigate, pathname, search, state]);
   const was = useRef(false);
   useEffect(() => {
     if (was.current && wanted && !sheet.open) { sayLater(); setLater(true); }

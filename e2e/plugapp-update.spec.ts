@@ -79,7 +79,7 @@ test("Google Play can't be asked: nothing shows and the app works", async ({ pag
 for (const [name, r] of [["a new version", {}], ["must update", { minBuild: 9 }]] as const) {
   const shown = (page: Page) => (name === "must update" ? must(page) : panel(page));
   test(`${name}: no signal takes it away and it comes back; that isn't Later`, async ({ page, context }) => {
-    await open(page, newer(), r); await expect(shown(page)).toBeVisible(); await context.setOffline(true); await expect(shown(page)).toHaveCount(0); expect(await later(page)).toBeNull(); await context.setOffline(false); await expect(shown(page)).toBeVisible();
+    await open(page, newer(), r); await expect(shown(page)).toBeVisible(); await context.setOffline(true); await expect(shown(page)).toHaveCount(0); expect(await later(page)).toBeNull(); await expect.poll(() => page.evaluate(() => history.state?.usr?.sheet ?? null)).toBeNull(); await context.setOffline(false); await expect(shown(page)).toBeVisible();
   });
   test(`${name} waits: not over another page or an open sheet, then shows on Home`, async ({ page }) => {
     const phone = await open(page, nothing, r); await atHome(page); await page.evaluate(() => { window.location.hash = "/me"; }); await expect(page).toHaveURL(/#\/me$/);
@@ -94,6 +94,10 @@ test("an alert opens another page over the panel: not Later, it's there again on
 test("a new driver is asked for their vehicle first, then about the update; never both", async ({ page }) => {
   await open(page, newer(), {}, { "plug-mine-home": { ...HOME, started: "drive", ids: ["fuel", "tolls", "mechanic"], trip: false, car: true }, "plug-mine-add-sheet": "due" });
   await expect(page.getByRole("dialog", { name: "Add your vehicle" })).toBeVisible({ timeout: 9000 }); await none(page); await expect(page.getByRole("dialog")).toHaveCount(1); await page.getByRole("dialog").getByRole("button", { name: "Later" }).click(); await expect(panel(page)).toBeVisible(); await expect(page.getByRole("dialog")).toHaveCount(1);
+});
+test("a new driver who must update: their first question doesn't open behind it, and is still owed", async ({ page }) => {
+  await open(page, newer(), { minBuild: 9 }, { "plug-mine-home": { ...HOME, started: "drive", ids: ["fuel", "tolls", "mechanic"], trip: false, car: true }, "plug-mine-add-sheet": "due" });
+  await expect(must(page)).toBeVisible(); await page.waitForTimeout(2500); await expect(page.getByRole("dialog")).toHaveCount(1); expect(await page.evaluate(() => localStorage.getItem("plug-mine-add-sheet"))).toBe('"due"');
 });
 test("too old stops at Welcome as well, but never over signing in; a plain new version waits for Home", async ({ page }) => {
   const phone = await androidPhone(page); await rules(page, { minBuild: 9 }); await page.goto("/"); await phone.play(newer()); await start(page); await expect(must(page)).toBeVisible(); await expect(page).toHaveURL(/#\/welcome$/);

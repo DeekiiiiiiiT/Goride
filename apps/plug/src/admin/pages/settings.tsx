@@ -23,7 +23,7 @@ export function Settings() {
   return (
     <Page title="Settings" back={phone ? '/more' : undefined} foot={foot}>
       <Segments label="Settings" className="w-full md:w-fit" value={tab} options={[...TABS]} onChange={(v) => nav(v === 'sections' ? '/settings' : `/settings/${v}`, { replace: true })} />
-      {q.isPending ? <Loading rows={6} /> : !q.data ? <LoadFailed what="the settings" error={q.error} retry={() => void q.refetch()} /> : tab === 'support' ? <div className="flex max-w-[640px] flex-col gap-6">{q.data.contacts.map((c) => <Support key={`${c.country}${c.whatsapp}${c.email}`} c={c} id={one ? 'form-support' : undefined} foot={!!foot} />)}</div> : tab === 'app' ? <AppVersion a={q.data.app} foot={!!foot} /> : tab === 'limits' ? <Limits key={q.data.scans.most} s={q.data.scans} foot={!!foot} /> : <Sections rows={q.data.sections} />}
+      {q.isPending ? <Loading rows={6} /> : !q.data ? <LoadFailed what="the settings" error={q.error} retry={() => void q.refetch()} /> : tab === 'support' ? <div className="flex max-w-[640px] flex-col gap-6">{q.data.contacts.map((c) => <Support key={`${c.country}${c.whatsapp}${c.email}`} c={c} id={one ? 'form-support' : undefined} foot={!!foot} />)}</div> : tab === 'app' ? <AppVersion key={JSON.stringify(q.data.app)} a={q.data.app} foot={!!foot} /> : tab === 'limits' ? <Limits key={q.data.scans.most} s={q.data.scans} foot={!!foot} /> : <Sections rows={q.data.sections} />}
     </Page>
   );
 }
