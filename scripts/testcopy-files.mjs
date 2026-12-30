@@ -6,7 +6,8 @@
  *   node scripts/testcopy-files.mjs <port> <folder>
  */
 import { createServer } from 'node:http';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, open, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
 import { dirname, extname, join, resolve } from 'node:path';
 
 const port = Number(process.argv[2]);
@@ -16,9 +17,23 @@ const TYPES = { '.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png'
 
 // The checks can make it fail: POST /fail with a piece of a name ("all" for every file), POST /ok with the same to stop.
 const broken = new Set();
+/** The map background's files are the same for every slot: scripts/street-map-refresh.mjs puts them here. */
+const MAPS = join(homedir(), '.roam-testcopy', 'maps');
+
+/** As the live storage answers: the asked-for piece of a map file, kept by the phone because a file never changes. */
+async function piece(file, range, done) {
+  const size = (await stat(file).catch(() => null))?.size;
+  if (!size) return done(404);
+  if (file.endsWith('.json')) return done(200, { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' }, await readFile(file));
+  const [, from, to] = /^bytes=(\d+)-(\d+)$/.exec(range ?? '') ?? [];
+  if (from === undefined || Number(from) >= size) return done(416);
+  const start = Number(from), end = Math.min(Number(to), size - 1), bytes = Buffer.alloc(end - start + 1), f = await open(file);
+  try { await f.read(bytes, 0, bytes.length, start); } finally { await f.close(); }
+  return done(206, { 'Content-Type': 'application/octet-stream', 'Content-Length': bytes.length, 'Content-Range': `bytes ${start}-${end}/${size}`, 'Cache-Control': 'public, max-age=31536000, immutable', ETag: `"${size}"` }, bytes);
+}
 
 createServer(async (req, res) => {
-  const done = (status, headers = {}, body = '') => { res.writeHead(status, { 'Access-Control-Allow-Origin': '*', ...headers }); res.end(req.method === 'HEAD' ? undefined : body); };
+  const done = (status, headers = {}, body = '') => { res.writeHead(status, { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'range', ...headers }); res.end(req.method === 'HEAD' ? undefined : body); };
   try {
     const path = decodeURIComponent(new URL(req.url, 'http://local').pathname);
     if (path === '/') return done(200, {}, 'ok');
@@ -31,6 +46,9 @@ createServer(async (req, res) => {
     if ([...broken].some((w) => w === 'all' || path.includes(w))) return done(500);
     const file = resolve(join(folder, path));
     if (!/^\/roam-(public|private)\/[\w\-/.]+$/.test(path) || path.includes('..') || !file.startsWith(folder)) return done(400);
+    if (req.method === 'OPTIONS') return done(204);
+    const map = /^\/roam-public\/maps\/([\w-]+\.(?:pmtiles|json))$/.exec(path)?.[1];
+    if (map && req.method === 'GET') return piece(join(MAPS, map), req.headers.range, done);
     if (req.method === 'PUT') {
       const parts = [];
       for await (const p of req) parts.push(p);

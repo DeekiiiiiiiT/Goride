@@ -1,0 +1,43 @@
+# The Roam apps' map background, made again from OpenStreetMap. Started by hand only: the monthly timer waits for the owner's yes.
+# Before the first run: add the repository secrets R2_ACCOUNT_ID, R2_MAPS_ACCESS_KEY_ID and R2_MAPS_SECRET_ACCESS_KEY
+# (a Cloudflare key that can only write to roam-public), and run the upload once from this computer.
+name: Street map refresh
+
+on:
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: Put it live (off = only make and check the files)
+        type: boolean
+        default: false
+  # schedule:
+  #   - cron: '20 6 3 * *' # the 3rd of each month. The owner switches this on; also change UPLOAD below.
+
+permissions:
+  contents: read
+
+concurrency:
+  group: street-map-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      UPLOAD: ${{ inputs.upload }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Make and check the files
+        if: env.UPLOAD != 'true'
+        run: node scripts/street-map-refresh.mjs --out="$RUNNER_TEMP/maps"
+      - name: Make, check and put live
+        if: env.UPLOAD == 'true'
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_MAPS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_MAPS_SECRET_ACCESS_KEY }}
+        run: node scripts/street-map-refresh.mjs --upload --out="$RUNNER_TEMP/maps"

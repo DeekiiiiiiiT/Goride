@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { streetMap } from '@roam/street-map';
 
 const icon = L.divIcon({ className: '', html: '<div class="shop-pin"><span class="icon">location_on</span></div>', iconSize: [44, 44], iconAnchor: [22, 22] });
 export type Spot = { lat: number; lng: number; name: string };
@@ -12,7 +13,7 @@ export function ShopMap({ lat, lng, label, others, move, className, zoom = 15 }:
     const m = L.map(box.current, { center: [lat, lng], zoom, scrollWheelZoom: false, dragging: !!move, zoomControl: false, doubleClickZoom: !!move, touchZoom: !!move, keyboard: !!move });
     if (move) L.control.zoom({ position: 'topright' }).addTo(m);
     m.attributionControl.setPosition('bottomleft').setPrefix(false);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap', maxZoom: 19 }).addTo(m);
+    streetMap().addTo(m);
     L.marker([lat, lng], { icon, keyboard: false, alt: label, interactive: false, zIndexOffset: 1000 }).addTo(m);
     const spots = JSON.parse(near) as Spot[];
     // Names stand above their dot, one side each, so two close shops stay readable.

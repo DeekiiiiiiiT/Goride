@@ -80,6 +80,7 @@ Where each app lists its screens (read the file; it's the source of truth):
 
 ## Active jobs
 Who is working on what right now (factory playbook Phase 0, step 5). Each line: job · worktree / branch · what it touches.
+- plug-own-map · `.claude/worktrees/plug-own-map-ce2ff3` / `claude/plug-own-map-ce2ff3` · our own map background, shared by every app (`packages/street-map`, `apps/plug` maps, `scripts/street-map-*`, `scripts/testcopy-files.mjs`). Built and tested, not live (29 Dec 2026)
 - parts-catalogue-layout · `C:/Roam/goride-parts-catalogue-layout` / `parts-catalogue-layout` · Dominion parts car page by the maker's catalogue sections and drawings, saved-page import, `platform-catalog`. LIVE 29 Dec 2026
 - plug-website · `C:/Roam/goride-plug-website` / `plug-website` · a real website at roamplug.app; the browser version of the app goes away: app stores only (`apps/plug` build, host rules, share links, password email). Built and tested on its own copy, not live (29 Dec 2026)
 - plug-admin · `.claude/worktrees/vigorous-kapitsa-55c4c6` / `claude/vigorous-kapitsa-55c4c6` · one admin for Roam Plug and Partners, and asking a shop to hold a part (`apps/plug`, `apps/partners`, `explorer`, `partners`). Plan only so far (26 Dec 2026)

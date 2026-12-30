@@ -569,7 +569,7 @@ These three were offered. All work the same on foot or driving, light and dark, 
 | 14 | The first draft didn't name the shop features that went live on 24 and 25 Dec | §7a lists each one and where it goes |
 | 15 | Partners also has Jamaica written in: the pin check, WhatsApp numbers, parishes | The database and server part is done in slice 1 (§10). Its screens wait for slice 6 |
 | 16 | Today's app uses Kingston when the phone gives no location, and asks the server with it | Removed. Choose a town (§3) |
-| 17 | The map pictures come from OpenStreetMap's free public server. It's meant for light use and can block a busy app | One map file for each country in our own file storage, in the calm style of the drawings. Tried first thing in slice 1 |
+| 17 | The map pictures come from OpenStreetMap's free public server. It's meant for light use and can block a busy app | One map file for each country in our own file storage, in the calm style of the drawings. Tried first thing in slice 1. **Built 29 Dec 2026, not live: `plug-own-map.md`** |
 | 18 | Today's Help page shows a WhatsApp number and an email that look made up (1 876 555 7626, support@roamplug.jm) | **Owner, 25 Dec: leave them as they are, they handle it very last.** Support is built with the ones there now, kept in one place so changing them is one edit |
 | 19 | The app pack says "Jamaica only", J$ and Jamaica's clock for every app | Changed for Roam Plug to "from the country pack" when slice 1 goes in |
 | 20 | Service saves only what, when and the odometer. Cost, shop and receipt photo aren't kept, though today's screen shows a place for them | Add them, optional, before the Vehicle screens are built |
