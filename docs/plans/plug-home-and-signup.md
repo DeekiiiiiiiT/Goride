@@ -4,7 +4,7 @@
 
 ## Where we stopped
 **29 Dec 2026:** plan written and checked against the code by a second reader (20 gaps, all fixed below). Nothing built. Drawing prompts written (§4, "To draw"). Next: the owner draws them, they are checked against this plan, then stage 1.
-**Waiting on the owner:** §5 rule 20 only (a first fill before scanning papers). Nothing else waits for it.
+**Decided by the owner, 29 Dec 2026:** papers first, always. A driver adds the vehicle by scanning both papers, it is matched to our catalogue, and only then can they log fuel (§5 rule 20). Nothing waits on the owner before stage 1.
 
 ## 1. Goal
 **A new person gets one useful answer within a minute of opening Roam Plug, and then has a clear reason to make a free account.**
@@ -68,8 +68,7 @@ Nothing about places loads, and location isn't asked for, until something is tap
 - **Bell:** as today. No account: asks to sign in.
 - **Vehicle card, no vehicle:** "Know when your next service is due", with **Add your vehicle** (border only; Log fuel is the one solid button).
 - **Vehicle card, papers scanned:** the car, km per litre, and the next service with km or days left. Tapping opens Vehicle.
-- **Vehicle card, no papers yet** (only if rule 20 is agreed): km per litre, with **Scan your papers** to see the next service.
-- **Log fuel:** no account, sign in and carry on; no vehicle, add it and carry straight into the fuel; otherwise the fuel page.
+- **Log fuel:** no account, sign in and carry on; no vehicle, add it from its papers and carry straight into the fuel; otherwise the fuel page.
 - **States.** Loading applies only to the vehicle card, which keeps its height. No signal: the saved card, with the no-signal icon in the top bar. Couldn't load: "Try again" inside the card. The rest of Home needs no server.
 - **Country not known yet** (no location, and the phone's clock doesn't match a live one): Home still opens. The first tap asks where they are, and "not here yet" shows then.
 - A section paused in Plug Admin takes its buttons away: Go hides "Where to?" (the box becomes "What do you need?"), Fuel hides Log fuel, Vehicle hides the card and the tab.
@@ -90,7 +89,6 @@ Nothing about places loads, and location isn't asked for, until something is tap
 ### 4.5 Vehicle with no vehicle (changed)
 - What they get, in three pictures: next service, km per litre, papers reminder. One button: **Add your vehicle**.
 - Coming from Log fuel, adding the vehicle carries on to the pump step with the odometer filled in. A "then fuel" mark in the half-done vehicle remembers this, also after the app is closed.
-- **Rule 20 only:** Add your vehicle asks for the odometer first, then "Scan your papers now" or **Later**. A vehicle without papers gets a **Scan your papers** page that uses the same scan steps and updates that vehicle. No screen does this today; only the server can.
 
 ### 4.6 Log fuel (changed): Odometer, Pump, Check
 1. **Odometer:** photo, or **Type it instead**. As today.
@@ -127,7 +125,7 @@ Nothing about places loads, and location isn't asked for, until something is tap
 - **Settings → Sign-up** (new tab): **Ask after** (answers) and **Require after** (answers, 0 = never). Save, owner only. Shows "Require is not used on iPhone".
 - Loading, couldn't load, nothing yet and read-only for staff.
 
-**To draw (prompts written 29 Dec 2026, in `docs/stitch/`):** `plug-home-phone-prompt.txt` 11 screens, plus 3 for rule 20 (Screens 12 to 14); `plug-home-admin-web-prompt.txt` 3; `plug-home-admin-phone-prompt.txt` 3. Welcome, Alert settings and Dominion's two boxes keep their look, so they aren't drawn. Loading, empty, error and no-signal drawings already exist.
+**To draw (prompts written 29 Dec 2026, in `docs/stitch/`):** `plug-home-phone-prompt.txt` 11 screens; `plug-home-admin-web-prompt.txt` 3; `plug-home-admin-phone-prompt.txt` 3. Welcome, Alert settings and Dominion's two boxes keep their look, so they aren't drawn. Loading, empty, error and no-signal drawings already exist.
 
 ## 5. Rules
 **Home and buttons**
@@ -155,8 +153,8 @@ Nothing about places loads, and location isn't asked for, until something is tap
 16. The person always sees and confirms the numbers before a fill is saved.
 17. The pump reader uses the country's own money and price range, never J$ fixed in the words.
 18. Pump photos: 10 a day and 40 a month each, inside the 20 and 100 photos a person already has.
-19. Fuel reminder: after three fills, if the usual gap (the middle one of the last five) plus a quarter has passed with no fill, one alert with the morning alerts (about 8 in Jamaica). It covers every current vehicle, also one with no service plan. None again until the next fill. It never uses location.
-20. **Only on the owner's yes, because it changes the 25 Dec rule that both papers come first:** a driver can add the vehicle with just its odometer, log fuel, and scan the papers later. Nobody picks a make or model from a list. Without papers there is km per litre but no service plan and no expiry reminders, which is the reason to scan. Still one vehicle each. Until the yes, both papers come first, as today.
+19. Fuel reminder: after three fills, if the usual gap (the middle one of the last five) plus a quarter has passed with no fill, one alert with the morning alerts (about 8 in Jamaica). It covers every current vehicle, also one still waiting for its catalogue match. None again until the next fill. It never uses location.
+20. **Papers first (owner, 25 and 29 Dec 2026).** No fuel, service plan or reminders before the vehicle is added: fitness, registration, matched to our catalogue, odometer. The server already refuses a fill without a vehicle. A car the catalogue doesn't have yet is still added, as today ("We're adding your car"), and can log fuel.
 
 **Counting**
 21. A count is a day, a country, On foot or Driving, and what happened. Never a person, a phone, a place or a location.
@@ -173,7 +171,6 @@ Nothing about places loads, and location isn't asked for, until something is tap
   - `what` is one of: `first_open`, `open`, `answer_1` to `answer_4`, `asked`, `later`, `wall`, `wall_back`, `back_week_2`.
   - Sign-ups, vehicles and first fills are **not** counted by the phone. Plug Admin adds them up from accounts, vehicles and fills, as totals only. Test accounts are left out.
   - A phone that already had the app when it updates sends no `first_open`.
-- **Rule 20:** `explorer.add_vehicle_bare(user, key, odometer)`. Plate, chassis, make and model are already allowed to be empty; check on a clean database. Scanning later uses the existing change-my-papers path, which keeps the fills.
 - Nothing to move across.
 - `buttons` goes into Download my data by itself (the whole profile is exported) and goes when the account is deleted.
 
@@ -188,7 +185,6 @@ Nothing about places loads, and location isn't asked for, until something is tap
 | `POST /pump-scan` | signed in | 5 MB; Fuel switched on; 10 a day, 40 a month; the shared AI share; hidden place and time removed first; answers amount and litres, each empty when it wasn't sure. A stand-in reader for the test copy, like the one for papers |
 | `PUT /me/alert-settings` | signed in | also `fuel` |
 | daily alerts job | our timer | also the fuel reminder; one for each fill at most |
-| `POST /vehicles/bare` (rule 20) | signed in | one vehicle; same key twice gives the same vehicle; odometer 0 to 2,000,000; stops when Vehicle is paused |
 | Plug Admin: `GET` counts, `PUT /settings/ask` | staff see, owner saves | the change is in the staff log |
 
 The pump reader is one shared function: Fleet's `processFuelReceiptVision` takes the country's money and price range as inputs, with today's Jamaican words as its default so Fleet and Driver read exactly as before. Only Plug's version asks how sure it is of each number.
@@ -242,13 +238,13 @@ The pump reader is one shared function: Fleet's `processFuelReceiptVision` takes
 25. Sign out, then sign in as someone new: none of the first person's buttons are there.
 26. An app of today's version still works with the new server.
 27. A kind switched off in Dominion leaves Home, also a built-in one.
-28. If rule 20 is agreed: odometer only, two fills, then both papers: the fills are still there and the service plan appears.
+28. With no vehicle, Log fuel always leads to scanning the papers, and the server refuses a fill sent without one.
 
 ## 11. Build order
 Each stage goes live on its own, with its own Play version. The server always goes first and must keep working with the older app.
 
 1. **Home, buttons, counts and the tick.** §4.1 to 4.5, the counts, the Overview card.
-2. **Fuel.** §4.6, 4.7, 4.10 and, if agreed, rule 20.
+2. **Fuel.** §4.6, 4.7 and 4.10.
 3. **Asking for an account.** §4.8, 4.9 and the Sign-up tab, with the wall off. Then four weeks of counts, then the owner says on or off.
 
 **The same day the wall goes on:** change the promise that no account is needed in three places: the website's Help answer (`apps/plug/site/pages.mjs`), the Play listing (`docs/store/plug/listing.md`), and the privacy page (`docs/store/plug/privacy-words.md` and the live page). **At stage 1:** add the new counts to the privacy page and check the Play data form, which already says app use is counted without a name.

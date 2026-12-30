@@ -3,8 +3,7 @@ ROAM PLUG — HOME, FUEL AND SIGN-UP FULL DESIGN PROMPT (GOOGLE STITCH) — PHON
 HOW TO USE THIS FILE
 - Start a NEW Stitch project, choose "App" and the Balanced mode.
 - First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (it holds Screens 1 and 2).
-- Then paste ONE screen block at a time (Screen 3, then Screen 4, …). Count the drawings as you go: 14 in total.
-- Screens 12, 13 and 14 are only needed if drivers may log fuel before scanning their papers. Leave them out if the answer is no.
+- Then paste ONE screen block at a time (Screen 3, then Screen 4, …). Count the drawings as you go: 11 in total.
 - Never paste the last section ("FOR CLAUDE/THE BUILDER — DO NOT PASTE").
 
 
@@ -163,37 +162,12 @@ Same Roam Plug phone app frame, colours, signs and style as the earlier screens 
 - Bottom bar with 4 tabs: "Home" (selected), "Go", "Help", "Me".
 
 
-SCREEN 12 — Home, driving, papers not scanned yet
-Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No people, no photos.
-- Top bar: title "Home"; one round bell button.
-- A full-width two-part switch: "On foot" (running shoe picture) and "Driving" (selected, solid blue, red car picture).
-- One large white search box, 64 px tall, with a search icon and "What do you need?" in 20 px bold.
-- A row of four white cards side by side, each with a 56 px sign tile and a bold name under it: "Fuel" (red fuel pump), "Tolls" (traffic light), "Mechanic" (grey wrench), and a dashed-border card with a round blue plus and "Add".
-- A large white card. Its first line: a 48 px red car tile, "Your car" in bold, and a small dark navy odometer strip "48,216 km". Below, "14.2" in 28 px extra bold with soft "km per litre". Then a road ahead that is a thick blue line at the start and turns into a dashed line, ending in an empty round stop with a small lock icon. Under it a full-width secondary button "Scan your papers to see your next service" with a camera icon.
-- Pinned above the bottom bar on a solid white strip: a full-width primary button "Log fuel", 56 px tall, with a fuel pump icon.
-- Bottom bar with 5 tabs: "Home" (selected), "Go", "Help", "Vehicle", "Me".
-
-
-SCREEN 13 — Add your vehicle: odometer first
-Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No people, no photos.
-- A full-screen step. Top bar: back arrow, title "Add your vehicle", round close button. No bottom bar.
-- The question, 22 px bold: "What's on the odometer?"
-- A wide dark navy rounded odometer strip, 110 px tall, with very big soft white digits "48,216" and "km", and a blinking light blue cursor at the end.
-- A full-width secondary button "Scan it" with a camera icon.
-- Pinned at the bottom: a full-width primary button "Add my car".
-
-
-SCREEN 14 — Add your vehicle: papers now or later
-Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No people, no photos.
-- A full-screen step. Top bar: only a round close button at the right. No bottom bar.
-- A large round good green check with a red car picture under it, and 24 px extra bold, centred: "Your car is in".
-- A white card with the heading "Scan your papers to get" and three rows with a 48 px tile and one bold line each: grey wrench tile, "Your next service"; blue ID card tile, "A reminder before they end"; steel nut and bolt tile, "Parts that fit your car".
-- Pinned at the bottom: a full-width primary button "Scan my papers" with a camera icon, and under it a full-width secondary button "Later".
-
-
 ==================== FOR CLAUDE/THE BUILDER — DO NOT PASTE ====================
 
 Plan: docs/plans/plug-home-and-signup.md. The plan wins where they differ. Tokens: docs/app-pack/themes/transit-signs/.
+
+VEHICLE RULE
+- Log fuel with no vehicle always goes to adding it from both papers and the catalogue match first, then carries on to the pump.
 
 NOT DRAWN, because the look doesn't change
 - Welcome (it only stops asking for location), Sign in with email, the vehicle scan steps, the odometer scan, More filters, Alert settings (one more switch row: "Fuel reminder", red fuel pump tile), and the shared loading, empty, couldn't load and no signal set from the full revamp.
@@ -233,4 +207,3 @@ SCREEN → PLAN
 | 9 | §4.7 Fuel saved |
 | 10 | §4.8 Keep it |
 | 11 | §4.9 Create your free account |
-| 12, 13, 14 | §5 rule 20, only on the owner's yes |
