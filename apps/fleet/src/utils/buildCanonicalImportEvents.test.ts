@@ -89,6 +89,7 @@ describe('buildCanonicalImportEvents', () => {
       organizationMetrics: org,
       uberStatementsByDriverId: ssot,
       disputeRefunds: [dispute],
+      paymentLineEvents: [],
     });
 
     const keys = events.map((e) => e.idempotencyKey);
@@ -107,7 +108,7 @@ describe('buildCanonicalImportEvents', () => {
     expect(keys).not.toContain(`${batchId}|payout|BANK`);
     
     // Toll support adjustment IS still emitted
-    expect(keys).toContain(`${batchId}|toll_support|${dispute.id}`);
+    expect(keys).toContain(`${batchId}|toll_support|${dispute.supportCaseId}`);
     
     // Org-level toll refund line IS still emitted
     expect(keys).toContain(`${batchId}|stmt|${driverId}|REFUNDS_TOLL`);
@@ -121,7 +122,7 @@ describe('buildCanonicalImportEvents', () => {
 
     // Verify toll support adjustment details
     const tollSupport = events.find((e) => e.eventType === 'toll_support_adjustment');
-    expect(tollSupport?.idempotencyKey).toBe(`${batchId}|toll_support|${dispute.id}`);
+    expect(tollSupport?.idempotencyKey).toBe(`${batchId}|toll_support|${dispute.supportCaseId}`);
 
     // Verify common event properties
     expect(events[0].sourceType).toBe('import_batch');
@@ -168,6 +169,7 @@ describe('buildCanonicalImportEvents', () => {
       organizationMetrics: org,
       uberStatementsByDriverId: ssot,
       disputeRefunds: [],
+      paymentLineEvents: [],
     });
     expect(events.some((e) => e.idempotencyKey === `${batchId}|payout|CASH`)).toBe(false);
     expect(events.some((e) => e.idempotencyKey === `${batchId}|payout|BANK`)).toBe(false);
@@ -220,6 +222,7 @@ describe('buildCanonicalImportEvents', () => {
       organizationMetrics: org,
       uberStatementsByDriverId: ssot,
       disputeRefunds: [],
+      paymentLineEvents: [],
     });
     expect(events.some((e) => e.eventType === 'promotion')).toBe(false);
   });
@@ -249,6 +252,7 @@ describe('buildCanonicalImportEvents', () => {
       organizationMetrics: null,
       uberStatementsByDriverId: ssot,
       disputeRefunds: [],
+      paymentLineEvents: [],
     });
     const cash = events.filter((e) => e.eventType === 'payout_cash');
     expect(cash).toHaveLength(2);
@@ -287,6 +291,7 @@ describe('buildCanonicalImportEvents', () => {
       organizationMetrics: org,
       uberStatementsByDriverId: ssot,
       disputeRefunds: [],
+      paymentLineEvents: [],
     });
     const toll = events
       .filter((e) => e.eventType === 'statement_line' && e.metadata?.lineCode === 'REFUNDS_TOLL')
@@ -317,6 +322,7 @@ describe('buildCanonicalImportEvents', () => {
       organizationMetrics: { periodStart: '2026-12-14', periodEnd: '2026-12-14', refundsToll: 3140 } as unknown as OrganizationMetrics,
       uberStatementsByDriverId: null,
       disputeRefunds: [],
+      paymentLineEvents: [],
     });
     const toll = events.filter((e) => e.metadata?.lineCode === 'REFUNDS_TOLL');
     expect(toll).toHaveLength(1);
@@ -349,6 +355,7 @@ describe('buildCanonicalImportEvents', () => {
       },
       uberStatementsByDriverId: {},
       disputeRefunds: [],
+      paymentLineEvents: [],
     });
     const orgBank = events.find((e) => e.eventType === 'payout_bank' && e.metadata?.recipient === 'org');
     expect(orgBank?.periodStart).toBe('2026-08-03');

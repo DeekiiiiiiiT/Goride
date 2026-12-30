@@ -146,6 +146,31 @@ export interface BuildCanonicalImportEventsParams {
   organizationMetrics: OrganizationMetrics | null | undefined;
   uberStatementsByDriverId: Record<string, UberSsotTotals> | null | undefined;
   disputeRefunds: DisputeRefund[];
+  /** Payment lines of the same upload. A support refund already booked by one of them is not booked again. */
+  paymentLineEvents: CanonicalLedgerEventInput[];
+}
+
+/** Uber's own case number, or '' when the file had none (the CSV reader then makes up an "unknown-" one). */
+function realSupportCaseId(raw: string | undefined): string {
+  const id = String(raw ?? '').trim().toLowerCase();
+  return id.startsWith('unknown-') ? '' : id;
+}
+
+/** What makes two ledger rows the same Uber support refund. Lines without a case number match on who, when and how much. */
+function supportRefundMatchKey(caseId: string, driverId: string, ymd: string, amount: number): string {
+  if (caseId) return `case:${caseId}`;
+  return `line:${driverId.trim().toLowerCase()}|${ymd}|${Math.abs(amount).toFixed(2)}`;
+}
+
+function supportRefundsBookedByPaymentLines(events: CanonicalLedgerEventInput[]): Set<string> {
+  const booked = new Set<string>();
+  for (const e of events) {
+    if (e.eventType !== 'toll_support_adjustment') continue;
+    const support = /^support adjustment:?\s*(.*)$/i.exec(String(e.description ?? '').trim());
+    if (!support) continue;
+    booked.add(supportRefundMatchKey(realSupportCaseId(support[1]), e.driverId, e.date, e.netAmount));
+  }
+  return booked;
 }
 
 /**
@@ -161,7 +186,7 @@ export interface BuildCanonicalImportEventsParams {
  * - payout_bank org deposit from payments_organization (recipient: org)
  * - payout_cash / payout_bank driver share from payments_driver (bankRole: driver_share)
  * - toll refund lines (REFUNDS_TOLL)
- * - toll_support_adjustment / dispute_refund events
+ * - toll_support_adjustment / dispute_refund events, only for refunds the payment lines did not book
  *
  * Idempotency keys follow sourceFileHash when present so a re-import of the same CSV
  * cannot mint a second copy (C1).
@@ -339,10 +364,16 @@ export function buildCanonicalImportEvents(
   const sortedDr = [...disputeRefunds].sort(
     (a, b) => (a.date || '').localeCompare(b.date || '') || a.id.localeCompare(b.id),
   );
+  const bookedByPaymentLine = supportRefundsBookedByPaymentLines(params.paymentLineEvents);
   for (const ref of sortedDr) {
     const driverId = String(ref.driverId || '').trim();
     if (!driverId) continue;
     const d = toYmd(ref.date, ledgerPostingDate);
+    const caseId = realSupportCaseId(ref.supportCaseId);
+    // Same CSV line, already booked with Uber's transaction id. Booking it here too counts the refund twice.
+    if (bookedByPaymentLine.has(supportRefundMatchKey(caseId, driverId, d, ref.amount))) continue;
+    // ref.id is random per upload, so the case number is what stops a second copy of the same refund.
+    const refundKey = caseId || ref.id;
     const useTollSupport =
       ref.source === 'platform_import' ||
       ref.source === 'toll_usage';
@@ -350,7 +381,7 @@ export function buildCanonicalImportEvents(
       idempotencyKey: importMoneyIdempotencyKey(
         sourceFileHash,
         batchId,
-        useTollSupport ? `toll_support|${ref.id}` : `dispute_refund|${ref.id}`,
+        useTollSupport ? `toll_support|${refundKey}` : `dispute_refund|${refundKey}`,
       ),
       date: d,
       driverId,

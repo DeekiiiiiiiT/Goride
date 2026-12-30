@@ -8,6 +8,7 @@
  * Excludes plaza toll_charge (transaction) and toll_charge_offset (P&L wash).
  */
 import { round2 } from './money.ts';
+import { isLedgerReversal } from './platformFeeRecognition.ts';
 
 export const STATEMENT_TOLL_RECON_EPS = 0.01;
 
@@ -119,6 +120,7 @@ export type StatementTollEventLike = {
     reason?: string | null;
     tripId?: string | null;
     sourceType?: string | null;
+    reversal?: boolean | string | null;
   } | null;
 };
 
@@ -153,7 +155,7 @@ export function applyStatementTollEvent(
       const tripId = eventTripId(event);
       if (tripId && buckets.reimbursedTripIds.has(tripId)) return null;
       // Support adjustments are Uber CSV toll credits when not dual-written as reimbursement.
-      return { ...buckets, tollReimbursements: buckets.tollReimbursements + mag };
+      return { ...buckets, tollReimbursements: buckets.tollReimbursements + (isLedgerReversal(event) ? -mag : mag) };
     }
     case 'toll_reimbursement': {
       const tripId = eventTripId(event);
