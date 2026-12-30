@@ -11,7 +11,8 @@ import { BC, D, ORG, call, check, localSql, near, plusDays, q, result, signIn, t
 const [andre, keisha, devon] = [D('003'), D('102'), D('103')];
 const all = [andre, keisha, devon];
 const ids = all.map(q).join(',');
-const [W1, W2] = ['2026-12-14', '2026-12-21'];
+// The two newest weeks on the copy: a new one starts every Monday.
+const [W2, W1] = localSql('select distinct period_anchor from ledger.driver_financial_periods order by 1 desc limit 2').split(/\s+/);
 const INFO = '/fleet-ops/driver-pay-info';
 const day = plusDays(today, -2);
 const [aTok, mTok] = await Promise.all([signIn('testfleet-driver@local.test', 'fleetDriver'), signIn('testfleet-manager@local.test', 'fleetManager')]);

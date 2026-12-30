@@ -1,4 +1,5 @@
 import { serviceKey } from "../_shared/serviceKey.ts";
+import { withErrorReports } from "../_shared/reportServerError.ts";
 /** Door for the toll matcher sweep. The database job has no user login. */
 
 function sameSecret(a: string, b: string): boolean {
@@ -8,7 +9,7 @@ function sameSecret(a: string, b: string): boolean {
   return out === 0;
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withErrorReports("fleet-toll-cron", async (req) => {
   if (req.method !== "POST") {
     return new Response(JSON.stringify({ error: "POST only" }), { status: 405 });
   }
@@ -40,4 +41,4 @@ Deno.serve(async (req) => {
     status: res.status,
     headers: { "Content-Type": "application/json" },
   });
-});
+}));

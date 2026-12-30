@@ -17,7 +17,7 @@ export {
   supabaseEnterpriseAdmin,
   supabasePlugApp,
 } from './supabase';
-export { supabaseRecovery, isPasswordRecoveryUrl } from './supabaseRecovery';
+export { supabaseRecovery, inviteLinkSession, isPasswordRecoveryUrl } from './supabaseRecovery';
 export { PasswordRecoveryPage } from './components/PasswordRecoveryPage';
 export type { PasswordRecoveryPageProps, PasswordRecoveryView } from './components/PasswordRecoveryPage';
 export { AuthRecoveryGate } from './components/AuthRecoveryGate';

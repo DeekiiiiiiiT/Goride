@@ -115,6 +115,7 @@ export async function clearUberConnection(): Promise<void> {
       name: "Uber Fleet",
       status: "disconnected",
       lastSync: "-",
+      organizationId: null,
       credentials: undefined,
     });
   } else {

@@ -263,7 +263,7 @@ export function AddManualsDialog({ open, token, catalog, preset, stuck, onClose,
           // Not really a PDF, damaged or locked: the same file fails the same way, so no Try again (finding 14).
           throw Object.assign(err instanceof Error ? err : new Error("This PDF could not be opened."), { refusal: true });
         }
-        return { pageCount: info.pageCount, sha256: info.sha256, info, close: () => void info.doc.destroy() };
+        return { pageCount: info.pageCount, sha256: info.sha256, info, close: () => void info.doc.loadingTask.destroy() };
       },
       onFile: async (hashes) => {
         try {

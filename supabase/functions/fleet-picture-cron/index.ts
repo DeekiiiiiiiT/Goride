@@ -7,6 +7,8 @@
  *   POST /fleet-picture-cron/parts-run  → platform-catalog internal/part-pictures/run
  */
 
+import { withErrorReports } from "../_shared/reportServerError.ts";
+
 /** Where each operation is forwarded (path after /functions/v1/). */
 export const PICTURE_CRON_TARGETS: Record<string, string> = {
   run: "fleet-core/internal/vehicle-pictures/run",
@@ -24,7 +26,7 @@ function sameSecret(a: string, b: string): boolean {
 const json = (body: unknown, status: number) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
-Deno.serve(async (req) => {
+Deno.serve(withErrorReports("fleet-picture-cron", async (req) => {
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
   const secret = (req.headers.get("x-fleet-cron-secret") || "").trim();
   const expected = (Deno.env.get("FLEET_CRON_SECRET") || Deno.env.get("CRON_SECRET") || "").trim();
@@ -54,4 +56,4 @@ Deno.serve(async (req) => {
     status: res.status,
     headers: { "Content-Type": "application/json" },
   });
-});
+}));

@@ -59,14 +59,10 @@ export function displayedPlatformRole(user: AuthRoleUser): string | null {
   return null;
 }
 
-/**
- * Fleet manager: trusted app record has admin or fleet_owner,
- * or the old profile field is still admin. Profile `superadmin` does not count.
- */
+/** Fleet manager: the trusted app record has admin or fleet_owner. The self-edited profile never counts. */
 export function userIsFleetManager(user: AuthRoleUser): boolean {
   const roles = getJwtRoles(user);
-  if (roles.includes("admin") || roles.includes("fleet_owner")) return true;
-  return user.user_metadata?.role === "admin";
+  return roles.includes("admin") || roles.includes("fleet_owner");
 }
 
 /** Add the new staff role and drop the previous support/analyst role. Other roles stay. */

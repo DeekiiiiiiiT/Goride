@@ -1,6 +1,7 @@
 import { Hono } from "npm:hono@4.3.11";
 import * as kv from "./kv_store.tsx";
 import { auditLogic } from "./audit_logic.ts";
+import { filterByOrg, stampOrg } from "./org_scope.ts";
 import { requireAuth, requirePermission, type RbacUser } from "./rbac_middleware.ts";
 // Wave 5: Removed unused createClient/supabase — this controller only uses KV store
 
@@ -32,7 +33,7 @@ app.post(`${BASE_PATH}/audit/logs`, requireAuth({ strict: true }), requirePermis
             hash: await auditLogic.generateRecordHash({ entityId, action, oldValue, newValue })
         };
 
-        await kv.set(`audit_log:${logId}`, logEntry);
+        await kv.set(`audit_log:${logId}`, stampOrg(logEntry, c));
         return c.json({ success: true, logId });
     } catch (e: any) {
         return c.json({ error: e.message }, 500);
@@ -43,7 +44,7 @@ app.get(`${BASE_PATH}/audit/logs/:entityId`, requireAuth({ strict: true }), requ
     try {
         const entityId = c.req.param("entityId");
         const logs = await kv.getByPrefix("audit_log:");
-        const filtered = logs.filter((l: any) => l.entityId === entityId)
+        const filtered = filterByOrg(logs as Record<string, unknown>[], c).filter((l: any) => l.entityId === entityId)
                              .sort((a: any, b: any) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
         
         return c.json(filtered);

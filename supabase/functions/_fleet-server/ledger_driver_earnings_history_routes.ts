@@ -4,7 +4,7 @@
  */
 import type { Hono } from "npm:hono@4.3.11";
 import * as kv from "./kv_store.tsx";
-import { requireAuth } from "./rbac_middleware.ts";
+import { requireAuth, requirePermission } from "./rbac_middleware.ts";
 import { filterRecordsByOrganizationId, getOrgId } from "./org_scope.ts";
 import {
   clampHistoryRange,
@@ -57,7 +57,7 @@ export function registerLedgerDriverEarningsHistoryRoutes(app: Hono) {
   //               startDate / endDate (default last 7 days when omitted),
   //               mode=periods|ledger, limit, cursor
   // Enterprise: date-scoped fetch + hard caps + hasMore envelope (no full lifetime).
-  app.get(`${PREFIX}/ledger/driver-earnings-history`, requireAuth(), async (c) => {
+  app.get(`${PREFIX}/ledger/driver-earnings-history`, requireAuth(), requirePermission("transactions.view"), async (c) => {
     try {
       const startMs = Date.now();
       const driverId = c.req.query("driverId");

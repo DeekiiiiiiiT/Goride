@@ -46,14 +46,15 @@ function rowAsTrip(row: {
   };
 }
 
+/** The stored trip that is this same ride under another id, if there is one. */
 async function sameTripAlreadyStored(
   trip: Record<string, unknown>,
   orgId: string,
   signature: string,
-): Promise<boolean> {
+): Promise<Record<string, unknown> | null> {
   const day = String(trip.date || trip.requestTime || "").slice(0, 10);
   const driverId = String(trip.driverId || "").trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !driverId) return false;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !driverId) return null;
   const { data, error } = await getServiceClient()
     .from("fleet_trips")
     .select("id, driver_id, amount, date, payload_json")
@@ -63,22 +64,29 @@ async function sameTripAlreadyStored(
     .limit(100);
   if (error) {
     console.warn("[trip-dedupe] lookup failed:", error.message);
-    return false;
+    return null;
   }
   const incomingId = String(trip.id || "");
   for (const row of data || []) {
     if (String(row.id || "") === incomingId) continue;
-    if (loggedTripSignature(rowAsTrip(row)) === signature) return true;
+    const stored = rowAsTrip(row);
+    if (loggedTripSignature(stored) === signature) return stored;
   }
-  return false;
+  return null;
 }
 
 export async function dropDuplicateAppLoggedTrips(
   trips: Record<string, unknown>[],
   existingAtSameId: unknown[],
   orgId: string | null,
-): Promise<{ trips: Record<string, unknown>[]; duplicatesKept: number }> {
+): Promise<{
+  trips: Record<string, unknown>[];
+  duplicatesKept: number;
+  /** The stored rides the dropped ones repeat. The first save may have failed after storing them. */
+  storedTrips: Record<string, unknown>[];
+}> {
   const kept: Record<string, unknown>[] = [];
+  const storedTrips: Record<string, unknown>[] = [];
   const seen = new Set<string>();
   let duplicatesKept = 0;
 
@@ -98,7 +106,9 @@ export async function dropDuplicateAppLoggedTrips(
       continue;
     }
 
-    if (signature && orgId && await sameTripAlreadyStored(trip, orgId, signature)) {
+    const stored = signature && orgId ? await sameTripAlreadyStored(trip, orgId, signature) : null;
+    if (stored) {
+      storedTrips.push(stored);
       duplicatesKept += 1;
       continue;
     }
@@ -107,5 +117,5 @@ export async function dropDuplicateAppLoggedTrips(
     if (signature) seen.add(signature);
   }
 
-  return { trips: kept, duplicatesKept };
+  return { trips: kept, duplicatesKept, storedTrips };
 }

@@ -64,8 +64,10 @@ export function normalizeAdminCashFuelTransaction(tx: Record<string, unknown>): 
 export async function healAdminCashFuelLedgerDebits(
   limit = 100,
   stamp?: (record: Record<string, unknown>) => Record<string, unknown>,
+  organizationId?: string | null,
 ): Promise<{ healed: number; scanned: number }> {
   const res = await queryFleet("transactions", {
+    org: organizationId || undefined,
     eq: { type: "Fuel_Manual_Entry" },
     filters: [{ op: "in", col: "category", value: ["Fuel", "Fuel Reimbursement"] }],
     order: { col: "date", ascending: false },

@@ -77,7 +77,6 @@ export async function requireEnterpriseAccess(c: {
   let organizationId =
     orgIdHeader ||
     (user.app_metadata?.organizationId as string | undefined) ||
-    (user.user_metadata?.organizationId as string | undefined) ||
     "";
 
   if (!organizationId) {
@@ -111,7 +110,6 @@ export async function requireEnterpriseAccess(c: {
     const isOwner = org.owner_id === user.id;
     const jwtOrg =
       (user.app_metadata?.organizationId as string | undefined) ||
-      (user.user_metadata?.organizationId as string | undefined) ||
       "";
     const isOrgSeat =
       jwtOrg === organizationId &&

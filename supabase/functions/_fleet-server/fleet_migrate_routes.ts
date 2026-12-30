@@ -1,11 +1,13 @@
 /**
  * Generic KV→fleet.* migrate + parity admin routes for all domains.
+ * They read and write every company, so only the platform owner with two-step may use them.
  */
 import type { Context, Hono } from "npm:hono@4.3.11";
 import { FLEET_DOMAINS } from "./fleet_domains.ts";
 import { fleetDb, countTable, fleetTable } from "./repos/baseRepo.ts";
 import type { FleetDomain } from "./fleet_table_flags.ts";
-import { requireAuth, requirePermission } from "./rbac_middleware.ts";
+import { requireAuth } from "./rbac_middleware.ts";
+import { requirePlatformOwner } from "./dominion_gates.ts";
 import { getRawServiceClient } from "./service_client.ts";
 
 type RouteApp = Hono;
@@ -40,7 +42,7 @@ export function registerFleetMigrateRoutes(app: RouteApp): void {
   app.get(
     "/make-server-37f42386/admin/fleet-domains",
     requireAuth(),
-    requirePermission("data.backfill"),
+    requirePlatformOwner(),
     async (c: Context) => {
       return c.json({
         domains: FLEET_DOMAINS.map((d) => ({
@@ -55,7 +57,7 @@ export function registerFleetMigrateRoutes(app: RouteApp): void {
   app.post(
     "/make-server-37f42386/admin/migrate-fleet-domain-from-kv",
     requireAuth(),
-    requirePermission("data.backfill"),
+    requirePlatformOwner(),
     async (c: Context) => {
       try {
         const body = await c.req.json().catch(() => ({}));
@@ -117,7 +119,7 @@ export function registerFleetMigrateRoutes(app: RouteApp): void {
   app.post(
     "/make-server-37f42386/admin/migrate-fleet-all-from-kv",
     requireAuth(),
-    requirePermission("data.backfill"),
+    requirePlatformOwner(),
     async (c: Context) => {
       const results: Record<string, unknown>[] = [];
       for (const def of FLEET_DOMAINS) {
@@ -159,7 +161,7 @@ export function registerFleetMigrateRoutes(app: RouteApp): void {
   app.get(
     "/make-server-37f42386/admin/parity/:domain",
     requireAuth(),
-    requirePermission("data.backfill"),
+    requirePlatformOwner(),
     async (c: Context) => {
       try {
         const domain = c.req.param("domain") as FleetDomain;
@@ -191,7 +193,7 @@ export function registerFleetMigrateRoutes(app: RouteApp): void {
   app.get(
     "/make-server-37f42386/admin/parity",
     requireAuth(),
-    requirePermission("data.backfill"),
+    requirePlatformOwner(),
     async (c: Context) => {
       const out: Record<string, unknown>[] = [];
       for (const def of FLEET_DOMAINS) {
@@ -222,7 +224,7 @@ export function registerFleetMigrateRoutes(app: RouteApp): void {
   app.post(
     "/make-server-37f42386/admin/retire-fleet-kv-prefix",
     requireAuth(),
-    requirePermission("data.backfill"),
+    requirePlatformOwner(),
     async (c: Context) => {
       try {
         const body = await c.req.json().catch(() => ({}));
@@ -285,7 +287,7 @@ export function registerFleetMigrateRoutes(app: RouteApp): void {
   app.get(
     "/make-server-37f42386/admin/parity/maintenance_records",
     requireAuth(),
-    requirePermission("data.backfill"),
+    requirePlatformOwner(),
     async (c: Context) => {
       try {
         const kvRows = await loadKvPrefix("maintenance_log:");
@@ -311,7 +313,7 @@ export function registerFleetMigrateRoutes(app: RouteApp): void {
   app.get(
     "/make-server-37f42386/admin/fleet-dual-write-metrics",
     requireAuth(),
-    requirePermission("data.backfill"),
+    requirePlatformOwner(),
     async (c: Context) => {
       try {
         const limit = Math.min(parseInt(c.req.query("limit") || "100", 10) || 100, 500);

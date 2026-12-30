@@ -26,6 +26,7 @@ import {
   listKeptMoney,
   loadPeriodDb,
   loadTransfer,
+  markWalletDone,
   otherMoneyIds,
   recordCollect,
   recordPayout,
@@ -1227,6 +1228,8 @@ app.post(`${BASE}/:movementId/approve`, requireSettlementPerm("settlements.appro
           approvedAt: new Date().toISOString(),
           soleApprover: secondApprover ? false : true,
           approvalThreshold,
+          // Cleared once the wallet record below is saved; if it isn't, the next look at this week finishes it.
+          ...(movement.source_transaction_id && (decision === "rejected" || paidNow) ? { walletPending: true } : {}),
         },
       })
       .eq("id", movementId)
@@ -1242,28 +1245,21 @@ app.post(`${BASE}/:movementId/approve`, requireSettlementPerm("settlements.appro
     const txId = updated.source_transaction_id
       ? String(updated.source_transaction_id)
       : null;
-    if (txId && decision === "approved" && paidNow) {
-      const tx = await kv.get(`transaction:${txId}`);
-      if (tx && typeof tx === "object") {
-        const next = {
-          ...(tx as Record<string, unknown>),
-          status: "Completed",
-          isReconciled: true,
-        };
-        await kv.set(`transaction:${txId}`, stampOrg(next, c));
-        await syncPeriodCashFromTransactions(driverId, weekAnchor);
-      }
-    }
-    if (txId && decision === "rejected") {
-      const tx = await kv.get(`transaction:${txId}`);
-      if (tx && typeof tx === "object") {
-        const next = {
-          ...(tx as Record<string, unknown>),
-          status: "Rejected",
-          isReconciled: false,
-        };
-        await kv.set(`transaction:${txId}`, stampOrg(next, c));
-        await syncPeriodCashFromTransactions(driverId, weekAnchor);
+    if (txId && (decision === "rejected" || paidNow)) {
+      try {
+        const tx = await kv.get(`transaction:${txId}`);
+        if (tx && typeof tx === "object") {
+          const next = {
+            ...(tx as Record<string, unknown>),
+            status: decision === "rejected" ? "Rejected" : "Completed",
+            isReconciled: decision !== "rejected",
+          };
+          await kv.set(`transaction:${txId}`, stampOrg(next, c));
+          await syncPeriodCashFromTransactions(driverId, weekAnchor);
+        }
+        await markWalletDone(organizationId, [movementId]);
+      } catch (walletErr) {
+        console.error("[settlement] answer saved; wallet record not finished yet", movementId, walletErr);
       }
     }
 

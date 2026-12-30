@@ -118,6 +118,11 @@ jobs:
             matching
             identity
             evidence-cleanup
+            finance-doctor
+            finance-recon
+            fleet-recon-cron
+            fleet-activity-cron
+            spatial-index-canary
             petrojam-prices
             platform-catalog
             before-user-created

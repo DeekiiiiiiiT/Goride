@@ -2,6 +2,7 @@
  *  What a customer may see is decided in the database (partners.on_plug_item); this file checks the question, limits it
  *  and passes the answer on. Roam Plug asks with /v1/ in front. */
 import type { Context, Hono } from "https://deno.land/x/hono@v4.3.11/mod.ts";
+import { clientIp } from "../_shared/clientIp.ts";
 
 export type StockDeps = {
   /** A function in the partners schema. */
@@ -19,17 +20,8 @@ class Bad extends Error {
   constructor(readonly status: 400 | 404 | 429, message: string, readonly retryAfter?: number) { super(message); }
 }
 
-/** Cloudflare writes cf-connecting-ip itself, over whatever a caller sent. Without it we take the first in
- *  the list: a caller can type that one, but the last is our own proxy, and everyone would share its limit. An IPv6 home has millions of addresses: its first half counts. */
-export function whoAsks(headers: Headers): string {
-  const ip = (headers.get("cf-connecting-ip") ?? headers.get("x-forwarded-for")?.split(",")[0] ?? "").trim().toLowerCase();
-  if (!ip.includes(":") || ip.startsWith("::ffff:")) return ip || "unknown";
-  const [head, tail] = ip.split("::");
-  const left = head ? head.split(":") : [];
-  const right = tail ? tail.split(":") : [];
-  const all = tail === undefined ? left : [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill("0"), ...right];
-  return all.slice(0, 4).map((x) => x.replace(/^0+(?=.)/, "")).join(":");
-}
+/** The connection a call came from: the one rule every function uses. */
+export const whoAsks = clientIp;
 
 // deno-lint-ignore no-explicit-any
 export function registerStockRoutes(app: Hono<any>, deps: StockDeps) {

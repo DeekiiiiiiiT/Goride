@@ -5,6 +5,7 @@
 import { Webhook } from "https://esm.sh/standardwebhooks@1.0.0";
 import { fetchUserRoleNames } from "../_shared/rbacQuery.ts";
 import { requireServiceKey } from "../_shared/serviceKey.ts";
+import { mailboxIsProven } from "../_shared/mailboxProof.ts";
 
 const PRIVILEGED_USER_META = new Set([
   "role",
@@ -43,6 +44,7 @@ Deno.serve(async (req) => {
     const event = wh.verify(payload, headers) as {
       claims?: Record<string, unknown>;
       user_id?: string;
+      authentication_method?: string;
     };
 
     const claims = { ...(event.claims || {}) };
@@ -75,7 +77,11 @@ Deno.serve(async (req) => {
           .gt("expires_at", new Date().toISOString())
           .limit(1)
           .maybeSingle();
-        if (pending) {
+        // Only someone who has shown the mailbox is theirs gets the role waiting for that address.
+        const person = pending ? (await pdb.auth.admin.getUserById(userId)).data?.user : null;
+        if (pending && !mailboxIsProven(person, [String(event.authentication_method ?? "")])) {
+          console.warn("[custom-access-token] staff invite left waiting: mailbox not proven");
+        } else if (pending) {
           const scopeType = pending.scope_type ?? "global";
           const { data: existingSeat } = await pdb.from("user_roles")
             .select("id")

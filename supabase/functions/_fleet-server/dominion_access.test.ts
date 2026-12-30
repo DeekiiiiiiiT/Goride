@@ -62,7 +62,7 @@ Deno.test("owner check reads the trusted app record, not the profile", () => {
   );
 });
 
-Deno.test("fleet manager accepts trusted admin or the old profile admin label", () => {
+Deno.test("fleet manager needs a trusted role; a self-edited profile role never counts", () => {
   assertEquals(
     userIsFleetManager({
       app_metadata: { roles: ["platform_owner", "admin", "driver"] },
@@ -70,7 +70,7 @@ Deno.test("fleet manager accepts trusted admin or the old profile admin label", 
     }),
     true,
   );
-  assertEquals(userIsFleetManager({ user_metadata: { role: "admin" } }), true);
+  assertEquals(userIsFleetManager({ user_metadata: { role: "admin" } }), false);
   assertEquals(userIsFleetManager({ app_metadata: { roles: ["fleet_owner"] } }), true);
   assertEquals(userIsFleetManager({ user_metadata: { role: "superadmin" } }), false);
   assertEquals(userIsFleetManager({ user_metadata: { role: "driver" } }), false);

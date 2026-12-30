@@ -3,11 +3,13 @@ import React, { useEffect, useState } from 'react';
 import { Link2Off, Lock } from 'lucide-react';
 import {
   consumeRecoverySignInHref,
+  inviteLinkSession,
   isPasswordRecoveryUrl,
   supabaseRecovery,
 } from '@roam/auth-client';
 import { projectId } from '@roam/api-client';
 import { supabase } from '../../../utils/supabase/client';
+import { acceptAdminInvite, hasWaitingInvite } from '../../../admin/revamp/adminApi';
 import { FleetSigningIn } from './FleetSigningIn';
 import {
   AuthHeading,
@@ -45,6 +47,7 @@ export function FleetPasswordRecoveryPage({
   productName?: string;
 }) {
   const [doneHref] = useState(() => consumeRecoverySignInHref(signInHref));
+  const [invite] = useState(inviteLinkSession);
   const [phase, setPhase] = useState<Phase>('loading');
   const [accountEmail, setAccountEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -53,7 +56,7 @@ export function FleetPasswordRecoveryPage({
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    if (redirectHasError() || !isPasswordRecoveryUrl()) {
+    if (redirectHasError() || !(invite || isPasswordRecoveryUrl())) {
       setPhase('invalid');
       return;
     }
@@ -66,6 +69,10 @@ export function FleetPasswordRecoveryPage({
       }
     });
     void (async () => {
+      if (invite) {
+        window.history.replaceState(null, '', window.location.pathname);
+        await supabaseRecovery.auth.setSession(invite); // a bad link leaves no session: handled just below
+      }
       const { data: { session }, error: sessionError } = await supabaseRecovery.auth.getSession();
       if (cancelled) return;
       if (sessionError) {
@@ -91,7 +98,7 @@ export function FleetPasswordRecoveryPage({
       cancelled = true;
       listener.subscription.unsubscribe();
     };
-  }, []);
+  }, [invite]);
 
   const longEnough = password.length >= MIN_LENGTH;
   const notEmail =
@@ -120,6 +127,10 @@ export function FleetPasswordRecoveryPage({
       // "Save and sign in": hand the recovery session to the app, then forget it here.
       const { data: { session } } = await supabaseRecovery.auth.getSession();
       if (session) {
+        // Invited to Fleet Admin: opening this link proved the email is theirs. If it fails, signing in says what to do.
+        if (hasWaitingInvite(session.user)) {
+          await acceptAdminInvite(session.access_token).catch((err) => console.warn('[recovery] invite not accepted', err));
+        }
         await supabase.auth.setSession({
           access_token: session.access_token,
           refresh_token: session.refresh_token,
@@ -169,7 +180,7 @@ export function FleetPasswordRecoveryPage({
         <Lock className="h-6 w-6" aria-hidden />
       </StatusIcon>
       <AuthHeading
-        title="Choose a new password"
+        title={invite ? 'Choose a password' : 'Choose a new password'}
         subtitle={accountEmail ? `For ${accountEmail}` : undefined}
       />
       {error ? <ErrorBox title={error} /> : null}
@@ -202,7 +213,7 @@ export function FleetPasswordRecoveryPage({
           />
         </div>
         <PrimaryButton type="submit" loading={submitting}>
-          Save and sign in
+          {invite ? 'Save and continue' : 'Save and sign in'}
         </PrimaryButton>
       </form>
     </AuthSplitShell>

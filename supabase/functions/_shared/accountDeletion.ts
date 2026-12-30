@@ -6,16 +6,18 @@
  * Order (every step is safe to repeat):
  *   1. platform.delete_own_account (one transaction): blocks company owners with other people,
  *      otherwise clears personal details and ends company links. Money records are kept.
- *   2. Plug crowd data stored under the person's hash, and their stored files.
+ *      The addresses of their Roam Plug photos are read before it: it deletes the rows that hold them.
+ *   2. Plug crowd data stored under the person's hash, and their stored files. A file that won't go is kept in
+ *      explorer.file_to_delete and tried again each night by evidence-cleanup.
  *   3. Apple link revoked (when an Apple code is given and Apple keys are set).
  *   4. Sign-in metadata cleared, every session ended, then the sign-in soft-deleted.
  * Never a hard delete: public.organizations.owner_id cascades and would wipe a company.
  */
 import type { SupabaseClient, User } from "npm:@supabase/supabase-js@2";
 import { hashExplorerUser } from "./plugCore.ts";
-import { keyFromFileLink, R2_PRIVATE_BUCKET_ID } from "./objectStorage/fileLink.ts";
-import { removeStoredFiles } from "./objectStorage/storedFiles.ts";
-import { removeExplorerPhotos } from "../explorer/explorer_photo_storage.ts";
+import { keyFromFileLink } from "./objectStorage/fileLink.ts";
+import { isExplorerPhotoOnR2 } from "../explorer/explorer_photo_storage.ts";
+import { deleteFilesOrKeep } from "./filesToDelete.ts";
 import { revokeAppleWithCode, type AppleRevokeResult } from "./appleRevoke.ts";
 
 export const DELETE_CONFIRM_WORD = "DELETE";
@@ -76,20 +78,28 @@ function plugPepper(): string {
   return pepper;
 }
 
-async function deletePlugCrowdData(admin: SupabaseClient, userId: string, pepper: string): Promise<void> {
-  const userHash = await hashExplorerUser(userId, pepper);
+/**
+ * Every Roam Plug photo of theirs that is stored: places they added and service receipts. Photos of papers, the odometer
+ * and the pump are never kept, and there is no profile picture. (The old photo bucket is gone, so only ours count.)
+ */
+async function plugPhotosOf(admin: SupabaseClient, userId: string, userHash: string): Promise<string[]> {
+  const paths: string[] = [];
+  const all = async (ask: (from: number, to: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>) => {
+    for (let from = 0;; from += 1000) {
+      const { data, error } = await ask(from, from + 999);
+      if (error) throw new Error(error.message);
+      const rows = (data || []) as { path: string | null }[];
+      paths.push(...rows.map((r) => r.path || "").filter((p) => isExplorerPhotoOnR2(p)));
+      if (rows.length < 1000) return;
+    }
+  };
+  await all((from, to) => admin.schema("places").from("place_evidence").select("path:photo_path").eq("user_hash", userHash).not("photo_path", "is", null).order("id").range(from, to));
+  await all((from, to) => admin.schema("explorer").from("service_log").select("path:receipt_path").eq("user_id", userId).not("receipt_path", "is", null).order("id").range(from, to));
+  return paths;
+}
+
+async function deletePlugCrowdData(admin: SupabaseClient, userHash: string): Promise<void> {
   const places = admin.schema("places");
-  const { data: evidence } = await places.from("place_evidence").select("photo_path").eq("user_hash", userHash);
-  const { data: receipts } = await admin.schema("explorer").from("service_log").select("receipt_path").eq("user_id", userId).not("receipt_path", "is", null);
-  const photos = [...(evidence || []), ...(receipts || []).map((r: { receipt_path?: string | null }) => ({ photo_path: r.receipt_path }))]
-    .map((r: { photo_path?: string | null }) => r.photo_path || "")
-    .filter(Boolean);
-  if (photos.length) {
-    // Rows go even if the photo store fails: the photos are unreachable without them.
-    await removeExplorerPhotos(admin, photos).catch((e) =>
-      console.error("[account-delete] plug photos left", userId, JSON.stringify(photos), e instanceof Error ? e.message : "unknown")
-    );
-  }
   const { error: reportErr } = await places.from("plug_price_report").delete().eq("reporter_hash", userHash);
   if (reportErr) throw new Error(reportErr.message);
   const { error: evidenceErr } = await places.from("place_evidence").delete().eq("user_hash", userHash);
@@ -97,11 +107,10 @@ async function deletePlugCrowdData(admin: SupabaseClient, userId: string, pepper
 }
 
 /** Licence / address photos that sat on the company's driver record. */
-async function deleteDriverFiles(admin: SupabaseClient, urls: unknown): Promise<void> {
-  const keys = (Array.isArray(urls) ? urls : [])
+function driverFiles(urls: unknown): string[] {
+  return (Array.isArray(urls) ? urls : [])
     .map((u) => keyFromFileLink(String(u || "")))
     .filter((k): k is string => Boolean(k));
-  if (keys.length) await removeStoredFiles(admin, R2_PRIVATE_BUCKET_ID, keys);
 }
 
 /** Null every key so the admin update (which merges) removes it. */
@@ -143,10 +152,12 @@ export async function deleteOwnAccount(
   admin: SupabaseClient,
   user: User,
   accessToken: string,
-  opts: { appleCode?: string | null; appleClientId?: string | null } = {},
+  opts: { appleCode?: string | null; appleClientId?: string | null; removeFiles?: (keys: string[]) => Promise<void> } = {},
 ): Promise<DeleteResult> {
   // Checked before anything changes: without it the Plug reports could not be found later.
-  const pepper = plugPepper();
+  const userHash = await hashExplorerUser(user.id, plugPepper());
+  // The next step deletes the rows that say where their photos are.
+  const photos = await plugPhotosOf(admin, user.id, userHash);
 
   const { data, error } = await admin.schema("platform").rpc("delete_own_account", { p_user: user.id });
   if (error) throw new Error(error.message);
@@ -158,9 +169,12 @@ export async function deleteOwnAccount(
   }
 
   // The database step has committed and cleared the file links, so a retry would not see these
-  // files again. Never let a storage hiccup stop the delete: log what is left for cleanup instead.
+  // files again. Never let a storage hiccup stop the delete: what is left is tried again each night.
+  await deleteFilesOrKeep(admin, [...photos, ...driverFiles(row.files)], opts.removeFiles).catch((e) =>
+    console.error("[account-delete] files left", user.id, e instanceof Error ? e.message : "unknown")
+  );
   try {
-    await deletePlugCrowdData(admin, user.id, pepper);
+    await deletePlugCrowdData(admin, userHash);
   } catch (e) {
     console.error("[account-delete] plug crowd data left", user.id, e instanceof Error ? e.message : "unknown");
   }
@@ -168,16 +182,6 @@ export async function deleteOwnAccount(
   {
     const { error: gpsErr } = await admin.rpc("fleet_forget_fill_gps", { p_user: user.id });
     if (gpsErr) console.error("[account-delete] fill readings left", user.id, gpsErr.message);
-  }
-  try {
-    await deleteDriverFiles(admin, row.files);
-  } catch (e) {
-    console.error(
-      "[account-delete] driver files left",
-      user.id,
-      JSON.stringify(Array.isArray(row.files) ? row.files.map((u) => keyFromFileLink(String(u || ""))) : []),
-      e instanceof Error ? e.message : "unknown",
-    );
   }
 
   let apple: AppleRevokeResult | null = null;

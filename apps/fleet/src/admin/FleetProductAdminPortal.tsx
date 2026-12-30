@@ -12,12 +12,66 @@ import type { Session } from '@supabase/supabase-js';
 import { Loader2 } from 'lucide-react';
 import { PlatformStaffMfaStep, usePlatformStaffMfa } from '@roam/admin-core';
 import { Button } from '../components/ui/button';
-import { STAFF_ROLE_LABEL, isViewOnlyLogin, staffRoleKind } from './revamp/adminApi';
+import { STAFF_ROLE_LABEL, acceptAdminInvite, hasWaitingInvite, isViewOnlyLogin, staffRoleKind } from './revamp/adminApi';
 import { FleetAdminApp } from './revamp/FleetAdminApp';
 
 /** Owner / staff label for the menu footer, e.g. "Owner" or "Support". */
 function staffRoleLabel(role: string | null): string {
   return STAFF_ROLE_LABEL[staffRoleKind(role)];
+}
+
+const MIN_PASSWORD = 12;
+
+/** Opened from the invite email: they choose their password, which also ends any other sign-in on this address. */
+export function AcceptInvite({ session, onSession, onCancel }: { session: Session; onSession: (s: Session) => void; onCancel: () => void }) {
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const { error: saveErr } = await supabase.auth.updateUser({ password });
+      // The same password again is fine: they are trying a second time.
+      if (saveErr && !/different from the old/i.test(saveErr.message)) throw saveErr;
+      await acceptAdminInvite(session.access_token);
+      const { data, error: freshErr } = await supabase.auth.refreshSession();
+      if (freshErr || !data.session) throw freshErr ?? new Error('Sign in with your new password.');
+      onSession(data.session);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not finish. Try again.');
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-slate-950 px-6">
+      <form onSubmit={save} className="w-full max-w-sm space-y-4 rounded-2xl border border-slate-800 bg-slate-900 p-8">
+        <h1 className="text-lg font-semibold text-white">Join Roam Fleet Admin</h1>
+        <p className="text-sm text-slate-400">Choose a password for {session.user.email}.</p>
+        {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
+        <input
+          type="password"
+          aria-label="New password"
+          placeholder={`At least ${MIN_PASSWORD} characters`}
+          autoComplete="new-password"
+          minLength={MIN_PASSWORD}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          className="min-h-12 w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-base text-white"
+          required
+        />
+        <Button type="submit" className="min-h-12 w-full" disabled={busy}>
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-label="Saving" /> : 'Save and continue'}
+        </Button>
+        <Button type="button" variant="outline" className="min-h-12 w-full" disabled={busy} onClick={onCancel}>
+          Use a different account
+        </Button>
+      </form>
+    </div>
+  );
 }
 
 function FleetAdminLogin({ onSession }: { onSession: (s: Session) => void }) {
@@ -52,7 +106,7 @@ function FleetAdminLogin({ onSession }: { onSession: (s: Session) => void }) {
       }
       if (!hasProductAdminRole(data.session.user, 'fleet')) {
         await supabase.auth.signOut();
-        setError(ADMIN_INCORRECT_CREDENTIALS);
+        setError(hasWaitingInvite(data.session.user) ? 'Use "Forgot password" and open the link we email you to finish joining.' : ADMIN_INCORRECT_CREDENTIALS);
         return;
       }
       onSession(data.session);
@@ -120,11 +174,14 @@ function FleetAdminLogin({ onSession }: { onSession: (s: Session) => void }) {
 export function FleetProductAdminPortal() {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const [invited, setInvited] = useState<Session | null>(null);
 
   useEffect(() => {
     void supabase.auth.getSession().then(async ({ data: { session: s } }) => {
       if (s && hasProductAdminRole(s.user, 'fleet')) {
         setSession(s);
+      } else if (s && hasWaitingInvite(s.user)) {
+        setInvited(s);
       } else if (s) {
         flashAdminLoginError();
         await supabase.auth.signOut();
@@ -148,6 +205,16 @@ export function FleetProductAdminPortal() {
       <div className="min-h-screen flex items-center justify-center bg-slate-950 text-slate-400">
         <Loader2 className="h-8 w-8 animate-spin" />
       </div>
+    );
+  }
+
+  if (!session && invited) {
+    return (
+      <AcceptInvite
+        session={invited}
+        onSession={setSession}
+        onCancel={() => void supabase.auth.signOut().then(() => setInvited(null))}
+      />
     );
   }
 

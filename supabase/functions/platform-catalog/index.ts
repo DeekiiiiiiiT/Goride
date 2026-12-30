@@ -4,6 +4,10 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { PRIVATE_LIST_CACHE, STABLE_GET_CACHE } from "../_shared/cacheControl.ts";
 import { registerGeoRoutes } from "./geoRoutes.ts";
 import { assertRateLimit } from "../_shared/rateLimit.ts";
+import { clientIp } from "../_shared/clientIp.ts";
+import { bodyLimit, JSON_MOST } from "../_shared/bodyLimit.ts";
+import { publicError } from "../_shared/publicError.ts";
+import { consumerStamp } from "./consumerStamp.ts";
 import { requirePlatformAdmin } from "../_shared/platformAdmin.ts";
 import { registerCategoryRoutes } from "./categoryRoutes.ts";
 import { registerStockRoutes } from "./stockRoutes.ts";
@@ -29,32 +33,36 @@ import { withPrivacyGuard } from "../_fleet-server/research_privacy.ts";
 import { registerVehicleLedgerRoutes } from "../_fleet-server/vehicle_ledger_routes.ts";
 import { registerVehicleQualityRoutes } from "../_fleet-server/vehicle_quality_routes.ts";
 import { registerVehicleCatalogWriteRoutes } from "../_fleet-server/vehicle_catalog_write_routes.ts";
+import { withErrorReports } from "../_shared/reportServerError.ts";
 
 const app = new Hono().basePath("/platform-catalog");
 
 app.use("*", cors());
 
+// Staff pages upload maps and manuals; each of those routes checks who it is first and has its own limit.
+app.use("*", bodyLimit((path) => (/\/(admin|geo|internal)\//.test(path) ? null : JSON_MOST)));
+
 const CATALOG_APPS = new Set(["plug", "fleet", "driver", "rides", "rush", "haul", "enterprise"]);
+
+const stampConsumer = consumerStamp(async (app, now, before) => {
+  const { error } = await admin()
+    .from("fleet_catalog_consumers")
+    .update({ last_sync_at: now, last_error: null })
+    .eq("app_key", app)
+    .or(`last_sync_at.is.null,last_sync_at.lt.${before},last_error.not.is.null`);
+  if (error) throw new Error(error.message);
+});
 
 app.use("*", async (c, next) => {
   if (c.req.method !== "GET" || c.req.path.includes("/admin/")) return next();
-  const ip = c.req.header("x-forwarded-for")?.split(",")[0]?.trim() || "public";
-  const limited = await assertRateLimit(c, `catalog:${ip}`, { max: 120, windowMs: 60_000 });
+  const limited = await assertRateLimit(c, `catalog:${clientIp(c.req.raw.headers)}`, { max: 120, windowMs: 60_000 });
   if (limited) return limited;
   await next();
   const status = c.res?.status ?? 200;
   if (status >= 400) return;
   const appKey = (c.req.header("x-roam-app") || "").trim().toLowerCase();
   if (!CATALOG_APPS.has(appKey)) return;
-  try {
-    const { error } = await admin()
-      .from("fleet_catalog_consumers")
-      .update({ last_sync_at: new Date().toISOString(), last_error: null })
-      .eq("app_key", appKey);
-    if (error) console.error("catalog sync stamp failed", error.message);
-  } catch (err) {
-    console.error("catalog sync stamp failed", err instanceof Error ? err.message : err);
-  }
+  await stampConsumer(appKey);
 });
 
 function admin() {
@@ -65,12 +73,8 @@ function admin() {
 }
 
 function fail(err: unknown, fallback: string) {
-  const message = err instanceof Error
-    ? err.message
-    : err && typeof err === "object" && "message" in err
-      ? String((err as { message: unknown }).message)
-      : fallback;
-  return Response.json({ error: message }, { status: 500 });
+  const { body } = publicError("platform-catalog", err, fallback);
+  return Response.json(body, { status: 500 });
 }
 
 /** Places change when a store turns its shop off, which must show within a minute: no old answer while a new one loads. */
@@ -551,4 +555,4 @@ app.all("/v1/*", async (c) => {
   return app.fetch(new Request(url, c.req.raw));
 });
 
-Deno.serve(app.fetch);
+Deno.serve(withErrorReports("platform-catalog", (req) => app.fetch(req)));

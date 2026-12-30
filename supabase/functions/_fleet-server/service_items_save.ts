@@ -648,7 +648,7 @@ export async function prepareWorkOrderLines(
   let catalogId: string | null = null;
   const catalogPartsByKey = new Map<string, { brand: string | null; partNumber: string | null }>();
   if (needsCatalog) {
-    const vehicleRow = await loadFleetVehicleForOrg(supabase, args.orgId, args.vehicleId);
+    const vehicleRow = await loadFleetVehicleForOrg(args.orgId, args.vehicleId);
     catalogId = vehicleRow
       ? await resolveCatalogIdForKvVehicle(supabase, vehicleRow as Record<string, unknown>)
       : null;

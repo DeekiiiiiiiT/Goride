@@ -7,6 +7,7 @@ import { sendFcmPush } from "../_shared/fcmSend.ts";
 import { createApp } from "./app.ts";
 import { sendMail } from "./email.ts";
 import { photoFiles } from "./photos.ts";
+import { withErrorReports } from "../_shared/reportServerError.ts";
 
 const db = createClient(Deno.env.get("SUPABASE_URL") ?? "", requireServiceKey(), {
   db: { schema: "partners" },
@@ -35,4 +36,4 @@ const app = createApp({
   appUrl: Deno.env.get("PARTNERS_APP_URL")?.trim(),
 });
 
-Deno.serve(app.fetch);
+Deno.serve(withErrorReports("partners", (req) => app.fetch(req)));

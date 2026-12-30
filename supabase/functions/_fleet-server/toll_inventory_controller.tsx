@@ -5,7 +5,7 @@
  */
 import { Hono, type Context } from "npm:hono@4.3.11";
 import * as kv from "./kv_store.tsx";
-import { requireAuth, requirePermission, PLATFORM_RESOLVED_ROLES, type RbacUser } from "./rbac_middleware.ts";
+import { requireAuth, requirePermission, requirePlatformStaff, PLATFORM_RESOLVED_ROLES, type RbacUser } from "./rbac_middleware.ts";
 import {
   belongsToOrg,
   belongsToOrgStrict,
@@ -643,7 +643,8 @@ app.get("/toll-info", async (c) => {
   }
 });
 
-app.post("/toll-info", requirePermission("toll.manage"), async (c) => {
+// One price list for every company: only Roam's own staff change it.
+app.post("/toll-info", requirePermission("toll.manage"), requirePlatformStaff(), async (c) => {
   try {
     const { publishTollRates, saveTollRateStore, migrateToVersionedStore } = await import("./toll_rate_schedule.ts");
     const body = await c.req.json();
@@ -672,7 +673,7 @@ app.post("/toll-info", requirePermission("toll.manage"), async (c) => {
   }
 });
 
-app.post("/toll-info/impact-preview", requirePermission("toll.manage"), async (c) => {
+app.post("/toll-info/impact-preview", requirePermission("toll.manage"), requirePlatformStaff(), async (c) => {
   try {
     const { previewTollRateImpact, loadTollRateStore, toIsoDateKey } = await import("./toll_rate_schedule.ts");
     const body = await c.req.json();

@@ -1,6 +1,7 @@
 /** The phone app's alerts: which phone is whose (docs/plans/plug-website.md §17). A phone's token is never logged or sent back. */
 import type { Context, Hono } from "npm:hono@4.3.11";
 import type { SupabaseClient, User } from "npm:@supabase/supabase-js@2";
+import { clientIp } from "../_shared/clientIp.ts";
 
 export type PhoneDeps = { admin: () => SupabaseClient; who: (c: Context) => Promise<User>; profile: (sb: SupabaseClient, user: User) => Promise<unknown> };
 const TOKEN = /^[\w:%.-]{20,4096}$/, ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -36,8 +37,7 @@ export function registerPhones(app: Hono, deps: PhoneDeps) {
   // Signing out: the sign-in may be gone already, so holding the phone's token is enough. The answer never says if it was there.
   app.post("/phones/forget", run(async (c) => {
     const b = await sent(c); if (!b) return c.json({ error: "Alerts don't work on this phone" }, 422);
-    const ip = (c.req.header("cf-connecting-ip") ?? c.req.header("x-forwarded-for") ?? "unknown").split(",")[0].trim().slice(0, 64);
-    const print = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip)))].slice(0, 12).map((x) => x.toString(16).padStart(2, "0")).join("");
+    const print = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(clientIp(c.req.raw.headers))))].slice(0, 12).map((x) => x.toString(16).padStart(2, "0")).join("");
     const sb = deps.admin(); if (await tooMany(sb, `plug-forget-phone:${print}`, 60)) return c.json({ error: "Too many tries. Wait a while." }, 429);
     const { error } = await sb.schema("explorer").rpc("forget_phone", { p_token: b.token });
     if (error) throw error;

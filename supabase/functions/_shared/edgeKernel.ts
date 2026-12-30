@@ -9,6 +9,8 @@ import type { Context, Next } from "npm:hono@4.3.11";
 import { applyCorsNpm } from "./corsAllowlistNpm.ts";
 import { authorizeInternalRequest } from "./requireInternalSecret.ts";
 import { secretKeyCandidates } from "./serviceKey.ts";
+import { reportInBackground } from "./reportServerError.ts";
+import { plainServerError } from "./plainServerError.ts";
 
 export type FleetPathStyle = "slug" | "monolith" | "fleet-core";
 
@@ -166,6 +168,7 @@ export function createFleetFunction(opts: CreateFleetFunctionOpts): Hono {
     await next();
     try {
       c.res.headers.set("X-Request-Id", String(incoming));
+      c.res.headers.set("X-Roam-Function", slug);
     } catch {
       /* response may be locked */
     }
@@ -174,6 +177,7 @@ export function createFleetFunction(opts: CreateFleetFunctionOpts): Hono {
   // 4. Error boundary + payload logging
   app.use("*", async (c, next) => {
     const start = Date.now();
+    const at = () => ({ where: slug, method: c.req.method, path: c.req.path, requestId: String(c.get("requestId" as never) ?? "") });
     try {
       await next();
     } catch (err: unknown) {
@@ -186,6 +190,7 @@ export function createFleetFunction(opts: CreateFleetFunctionOpts): Hono {
       console.error(
         `[Fatal Error] Request crashed: ${(err as Error).message ?? err}`,
       );
+      reportInBackground(err, { ...at(), status: 500 });
       try {
         return c.json({ error: "Server Error: Internal failure" }, 500);
       } catch {
@@ -193,8 +198,23 @@ export function createFleetFunction(opts: CreateFleetFunctionOpts): Hono {
       }
     }
     const ms = Date.now() - start;
+    let said = "";
+    try {
+      const plain = c.res ? await plainServerError(c.res) : null;
+      if (plain) {
+        said = plain.said;
+        console.error(`[Hidden Error] ${c.req.method} ${c.req.path} - ${said}`);
+        c.res = plain.res;
+      }
+    } catch (e) {
+      console.warn("[edgeKernel] error answer not tidied:", (e as Error)?.message);
+    }
     try {
       const status = c.res?.status;
+      // Hono turns a handler's crash into a 500 itself and leaves the error on c.error.
+      if (status >= 500 && !c.get("plannedOutage" as never) && !isConnectionError(c.error)) {
+        reportInBackground(c.error ?? (said ? new Error(said) : undefined), { ...at(), status });
+      }
       const len = c.res?.headers?.get("Content-Length");
       if (len && parseInt(len, 10) > 1024 * 1024) {
         console.warn(
@@ -223,6 +243,7 @@ export function createFleetFunction(opts: CreateFleetFunctionOpts): Hono {
       const productLine = resolveProductLine(c);
       const settings = await getPlatformSettingsCached(productLine);
       if (settings.maintenanceMode === true) {
+        c.set("plannedOutage" as never, true as never);
         return c.json(
           {
             error: "Platform is under maintenance. Please try again later.",
@@ -295,6 +316,7 @@ export function createFleetFunction(opts: CreateFleetFunctionOpts): Hono {
             return new Response(null, { status: 499 });
           }
           console.error(e);
+          reportInBackground(e, { where: slug, status: 500 });
           return new Response("Internal Server Error", { status: 500 });
         },
       },

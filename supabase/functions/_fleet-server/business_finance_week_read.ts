@@ -7,10 +7,6 @@ import { getServiceClient } from "./service_client.ts";
 import { getOrgId } from "./org_scope.ts";
 import { requireAnyPermission, requireAuth } from "./rbac_middleware.ts";
 import { OPS_HTTP_PREFIX } from "./ops_http_prefix.ts";
-import {
-  latestStatements,
-  periodSealStatus,
-} from "../../../packages/finance-core/src/businessWeekFacts.ts";
 import { periodKeyFor, nextPeriodAnchor } from "../../../packages/finance-core/src/periodKey.ts";
 import { uberWeekNeedsStatement } from "../../../packages/finance-core/src/businessStatement.ts";
 import {
@@ -189,38 +185,6 @@ export async function loadBusinessFinanceWeekRead(
   }
 
   return out;
-}
-
-/** Write a period lock once fuel, tolls, and earnings for that week are sealed. */
-export async function lockSealedFinanceWeeks(orgId: string, weekKeys: string[]): Promise<number> {
-  const weeks = [...new Set(weekKeys.map((week) => week.slice(0, 10)).filter(Boolean))];
-  if (!orgId || !weeks.length) return 0;
-  const sb = getServiceClient();
-  const { data: statementRows, error } = await sb.schema("ledger")
-    .from("week_statements")
-    .select("kind, driver_id, week_key, version, status, amounts_minor")
-    .eq("organization_id", orgId)
-    .in("week_key", weeks)
-    .limit(5000);
-  if (error || !statementRows?.length) return 0;
-  const latest = latestStatements((statementRows || []).map((row) => ({
-    kind: String((row as { kind?: string }).kind || ""),
-    driverId: String((row as { driver_id?: string }).driver_id || ""),
-    weekKey: ymd((row as { week_key?: string }).week_key),
-    version: Number((row as { version?: number }).version) || 1,
-    status: String((row as { status?: string }).status || ""),
-    amountsMinor: {},
-  })));
-  let locked = 0;
-  for (const week of weeks) {
-    if (periodSealStatus(latest, [week]) !== "Closed") continue;
-    const { error: lockError } = await sb.rpc("svc_lock_finance_week", {
-      p_org: orgId,
-      p_week: week,
-    });
-    if (!lockError) locked += 1;
-  }
-  return locked;
 }
 
 export function registerBusinessFinanceRoutes(app: {

@@ -49,6 +49,7 @@ import { addBookVehicle, missingVehiclesOf, type MissingProposal } from "../_fle
 import { readPageText } from "../_fleet-server/maintenance_manual_text.ts";
 import { runUnsurePass, type UnsureResult } from "../_fleet-server/maintenance_manual_unsure.ts";
 import { type ReplaceResult, runReplacePass } from "../_fleet-server/maintenance_manual_replace.ts";
+import { withErrorReports } from "../_shared/reportServerError.ts";
 import {
   PageNotSavedError,
   runVersionPagePass,
@@ -62,7 +63,7 @@ const json = (body: unknown, status = 200) =>
     headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
   });
 
-Deno.serve(async (req) => {
+Deno.serve(withErrorReports("maintenance-manual-worker", async (req) => {
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
 
   const auth = await authorizeCronOrServiceRole(req);
@@ -479,4 +480,4 @@ Deno.serve(async (req) => {
     console.error("[maintenance-manual-worker] run failed", err);
     return json({ error: err instanceof Error ? err.message : String(err) }, 500);
   }
-});
+}));

@@ -18,6 +18,17 @@ import {
 import { shouldCompareWeekToLiveTrips } from "../../../packages/finance-core/src/closedWeekLiveCompare.ts";
 import { classifyStatementControl } from "../../../packages/finance-core/src/statementControl.ts";
 import { serviceKey } from "../_shared/serviceKey.ts";
+import { readActiveEvents, readPeriods, type ReconEvent } from "../_shared/financeReconReads.ts";
+import { fuelEventsMissingAccounts } from "../_fleet-server/fuel_event_accounts.ts";
+import { reportInBackground, reportServerError, withErrorReports } from "../_shared/reportServerError.ts";
+
+/** One week of one driver, as finance-recon reads it. */
+type PeriodRow = Record<string, unknown> & {
+  id: string;
+  driver_id: string;
+  period_anchor: string;
+  organization_id?: string;
+};
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -44,6 +55,13 @@ type DriftRow = {
   expected: number;
   severity?: "warning" | "critical";
 };
+
+/** One check could not run. The others go on, but it is never silent. */
+function checkSkipped(check: string, e: unknown): void {
+  const msg = errMsg(e);
+  console.warn(`[finance-recon] ${check} skipped:`, msg);
+  reportInBackground(new Error(`${check} could not run: ${msg}`), { where: "finance-recon" });
+}
 
 async function postReconWebhook(
   runId: string,
@@ -84,7 +102,7 @@ async function postReconWebhook(
   }
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withErrorReports("finance-recon", async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
@@ -114,16 +132,11 @@ Deno.serve(async (req) => {
   const toYmd = new Date().toISOString().slice(0, 10);
 
   try {
-    const { data: periods, error } = await supabase
-      .from("driver_financial_periods")
-      .select(
-        "driver_id, period_anchor, projected_at, status, closed_at, cash_collected, cash_returned, cash_written_off, cash_still_held, settlement_amount, settlement_paid, organization_id, payout_net, driver_share, fleet_share, fuel_deduction, fuel_fleet_share, fuel_driver_spend, fuel_gas_card_spend, toll_cash_spend, toll_tag_spend, toll_spend, toll_charged_to_driver, toll_reimbursed, earnings_gross, tips_paid_to_driver, settlement_amount_minor, payout_net_minor, cash_still_held_minor, metadata",
-      )
-      .gte("period_anchor", fromYmd)
-      .order("period_anchor", { ascending: true });
-    if (error) throw error;
-
-    const rows = periods || [];
+    const rows = await readPeriods<PeriodRow>(
+      supabase,
+      "driver_id, period_anchor, projected_at, status, closed_at, cash_collected, cash_returned, cash_written_off, cash_still_held, settlement_amount, settlement_paid, organization_id, payout_net, driver_share, fleet_share, fuel_deduction, fuel_fleet_share, fuel_driver_spend, fuel_gas_card_spend, toll_cash_spend, toll_tag_spend, toll_spend, toll_charged_to_driver, toll_reimbursed, earnings_gross, tips_paid_to_driver, settlement_amount_minor, payout_net_minor, cash_still_held_minor, metadata",
+      fromYmd,
+    );
 
     const sourcesByLanding = new Map<string, MovedBalanceSourceInput[]>();
     for (const row of rows) {
@@ -135,33 +148,12 @@ Deno.serve(async (req) => {
       sourcesByLanding.set(key, list);
     }
 
-    const { data: eventRows, error: evErr } = await supabase
-      .from("financial_events")
-      .select(
-        "id, driver_id, period_anchor, event_type, amount_minor, reverses_event_id, reversed_at, debit_account_key, credit_account_key",
-      )
-      .gte("period_anchor", fromYmd)
-      .lte("period_anchor", toYmd);
-    if (evErr) throw evErr;
+    // Reversals and reversed events are already left out, and each event carries its ledger entry's accounts.
+    const eventRows = await readActiveEvents(supabase, rows.map((p) => String(p.driver_id || "")), fromYmd, toYmd);
 
     const eventsByPeriod = new Map<string, Array<{ event_type: string; amount_minor: number }>>();
-    const activeFuelEventsByPeriod = new Map<
-      string,
-      Array<{
-        event_type: string;
-        amount_minor: number;
-        debit_account_key: string | null;
-        credit_account_key: string | null;
-      }>
-    >();
-    const reversedIds = new Set<string>();
-    for (const ev of eventRows || []) {
-      if (ev?.reverses_event_id) reversedIds.add(String(ev.reverses_event_id));
-    }
-    for (const ev of eventRows || []) {
-      if (!ev?.driver_id || !ev?.period_anchor) continue;
-      if (ev.reverses_event_id || ev.reversed_at) continue;
-      if (reversedIds.has(String(ev.id))) continue;
+    const activeFuelEventsByPeriod = new Map<string, ReconEvent[]>();
+    for (const ev of eventRows) {
       const key = `${ev.driver_id}|${String(ev.period_anchor).slice(0, 10)}`;
       const list = eventsByPeriod.get(key) || [];
       list.push({
@@ -172,12 +164,7 @@ Deno.serve(async (req) => {
       const et = String(ev.event_type || "");
       if (et.startsWith("fuel_")) {
         const fuelList = activeFuelEventsByPeriod.get(key) || [];
-        fuelList.push({
-          event_type: et,
-          amount_minor: Number(ev.amount_minor) || 0,
-          debit_account_key: ev.debit_account_key != null ? String(ev.debit_account_key) : null,
-          credit_account_key: ev.credit_account_key != null ? String(ev.credit_account_key) : null,
-        });
+        fuelList.push(ev);
         activeFuelEventsByPeriod.set(key, fuelList);
       }
     }
@@ -371,15 +358,14 @@ Deno.serve(async (req) => {
               });
             }
           } catch (engErr) {
-            console.warn("[finance-recon] engine compare skipped:", errMsg(engErr));
+            checkSkipped("statement against live trips", engErr);
           }
           }
 
           // M-2: active fuel_* events must carry debit/credit account keys (trial-balance hygiene).
           const fuelEv = activeFuelEventsByPeriod.get(`${p.driver_id}|${week}`) || [];
-          const missingAccounts = fuelEv.filter(
-            (ev) => !ev.debit_account_key || !ev.credit_account_key,
-          );
+          // The same rule as closing a week: an event of 0 moves no money and has no ledger entry.
+          const missingAccounts = fuelEventsMissingAccounts(fuelEv);
           if (missingAccounts.length > 0) {
             drifts.push({
               runId,
@@ -396,6 +382,7 @@ Deno.serve(async (req) => {
             const byAcct = new Map<string, number>();
             for (const ev of fuelEv) {
               const amt = Number(ev.amount_minor) || 0;
+              if (amt === 0) continue;
               const d = String(ev.debit_account_key);
               const c = String(ev.credit_account_key);
               byAcct.set(d, (byAcct.get(d) || 0) + amt);
@@ -418,7 +405,7 @@ Deno.serve(async (req) => {
           }
         }
       } catch (closeErr) {
-        console.warn("[finance-recon] H-7 close invariants skipped:", errMsg(closeErr));
+        checkSkipped("close checks", closeErr);
       }
     }
 
@@ -438,7 +425,7 @@ Deno.serve(async (req) => {
         );
       }
     } catch (fuelReconErr) {
-      console.warn("[finance-recon] fuel locked-week recon skipped:", errMsg(fuelReconErr));
+      checkSkipped("locked fuel weeks", fuelReconErr);
     }
 
     // Delivery remittance Layer A′ alerts — non-fatal if views missing.
@@ -500,7 +487,7 @@ Deno.serve(async (req) => {
         });
       }
     } catch (remitErr) {
-      console.warn("[finance-recon] remittance recon skipped:", errMsg(remitErr));
+      checkSkipped("remittance", remitErr);
     }
 
     // Statement control: fare vs trip facts, toll line vs trip refunds, one cash source.
@@ -515,50 +502,19 @@ Deno.serve(async (req) => {
         weeks.push(cursor.toISOString().slice(0, 10));
         cursor.setUTCDate(cursor.getUTCDate() + 7);
       }
-      const { data: ledgerRows, error: ledgerErr } = await supabase
-        .from("ledger_entries")
-        .select("organization_id, entry_type, amount_minor, effective_at, metadata")
-        .gte("effective_at", `${fromYmd}T00:00:00Z`)
-        .lte("effective_at", `${toYmd}T23:59:59Z`)
-        .in("entry_type", ["fare_earning", "statement_line", "payout_cash"])
-        .limit(8000);
-      if (ledgerErr) throw ledgerErr;
-      if ((ledgerRows ?? []).length >= 8000) {
-        console.warn("[finance-recon] statement control ledger read hit 8000; skipped to avoid a partial verdict");
-      } else {
-        type Bucket = { fare: number; toll: number; cash: number; tripCash: number; cashSources: number };
-        const buckets = new Map<string, Bucket>();
-        const mondayOf = (ymd: string) => {
-          const d = new Date(`${ymd}T00:00:00Z`);
-          const back = (d.getUTCDay() + 6) % 7;
-          d.setUTCDate(d.getUTCDate() - back);
-          return d.toISOString().slice(0, 10);
-        };
-        for (const row of ledgerRows ?? []) {
-          const meta = (row.metadata ?? {}) as Record<string, unknown>;
-          const rawDate = String(meta.periodStart || row.effective_at || "").slice(0, 10);
-          if (!/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) continue;
-          const week = mondayOf(rawDate);
-          const driver = String(meta.driverId || "");
-          const platform = String(meta.platform || "Uber");
-          const key = `${row.organization_id}|${week}|${platform}|${driver}`;
-          const b = buckets.get(key) ?? { fare: 0, toll: 0, cash: 0, tripCash: 0, cashSources: 0 };
-          const amount = (Number(row.amount_minor) || 0) / 100;
-          if (row.entry_type === "fare_earning" && meta.reversal !== true) {
-            b.fare += amount;
-            const collected = Number(meta.cashCollected);
-            if (Number.isFinite(collected) && Math.abs(collected) > 0.01) {
-              b.tripCash += Math.abs(collected);
-              b.cashSources |= 1;
-            }
-          }
-          if (row.entry_type === "statement_line" && meta.lineCode === "REFUNDS_TOLL") b.toll += amount;
-          if (row.entry_type === "payout_cash") {
-            b.cash += Math.abs(amount);
-            b.cashSources |= 2;
-          }
-          buckets.set(key, b);
-        }
+      // The database adds up the ledger per week, platform and driver, so no page limit can cut a week short.
+      type Bucket = { week: string; platform: string; driverId: string; fare: number; toll: number; cash: number; tripCash: number; bothCashSources: boolean };
+      const buckets = new Map<string, Bucket>();
+      for (const orgId of orgIds) {
+        const { data: sums, error: sumsErr } = await supabase.rpc("finance_recon_statement_buckets", {
+          p_org: orgId,
+          p_from: fromYmd,
+          p_to: toYmd,
+        });
+        if (sumsErr) throw sumsErr;
+        for (const b of (sums ?? []) as Bucket[]) buckets.set(`${orgId}|${b.week}|${b.platform}|${b.driverId}`, b);
+      }
+      {
         let unexplained = 0;
         for (const orgId of orgIds) {
           for (const week of weeks) {
@@ -613,7 +569,7 @@ Deno.serve(async (req) => {
                   severity: "warning",
                 });
               }
-              if (b.cashSources === 3) {
+              if (b.bothCashSources) {
                 const cashClass = classifyStatementControl({
                   week,
                   kind: "cash",
@@ -639,7 +595,7 @@ Deno.serve(async (req) => {
         console.log(`[finance-recon] statement control unexplained=${unexplained}`);
       }
     } catch (statementErr) {
-      console.warn("[finance-recon] statement control skipped:", errMsg(statementErr));
+      checkSkipped("statement control", statementErr);
     }
 
     // Phase 2: week_totals vs live ledger.entries drift (ledger.recon_check).
@@ -656,7 +612,7 @@ Deno.serve(async (req) => {
           p_org: orgId,
         });
         if (rcErr) {
-          console.warn("[finance-recon] ledger_recon_check skipped:", rcErr.message);
+          checkSkipped("ledger week totals", rcErr);
           break;
         }
         const n = Array.isArray(driftRows) ? driftRows.length : 0;
@@ -669,13 +625,13 @@ Deno.serve(async (req) => {
             field: orgId,
             persisted: n,
             expected: 0,
-            severity: "error",
+            severity: "critical",
           });
           console.error(`[finance-recon] ledger_recon_check org=${orgId} driftRows=${n}`);
         }
       }
     } catch (rcCatch) {
-      console.warn("[finance-recon] ledger_recon_check skipped:", errMsg(rcCatch));
+      checkSkipped("ledger week totals", rcCatch);
     }
 
     const ok = drifts.length === 0;
@@ -728,9 +684,21 @@ Deno.serve(async (req) => {
     );
   } catch (e) {
     const msg = errMsg(e);
+    console.error("[finance-recon] failed:", msg);
+    await reportServerError(new Error(msg), { where: "finance-recon", status: 500 });
+    // A night that crashed is on record too, so it can't look like a night that never ran.
+    await supabase.from("finance_recon_runs").insert({
+      week_from: fromYmd,
+      week_to: toYmd,
+      period_count: 0,
+      drift_count: 0,
+      null_org_count: 0,
+      ok: false,
+      details: [{ runId, kind: "RUN_FAILED", message: msg.slice(0, 500) }],
+    });
     return new Response(JSON.stringify({ error: msg, runId }), {
       status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      headers: { ...corsHeaders, "Content-Type": "application/json", "X-Error-Reported": "1" },
     });
   }
-});
+}));

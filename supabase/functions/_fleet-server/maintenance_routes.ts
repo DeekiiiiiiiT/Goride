@@ -9,6 +9,7 @@ import * as kv from "./kv_store.tsx";
 import { fromKvStore } from "./fleet_sql_bridge.ts";
 import { requireAuth, requirePermission, requireAnyPermission, assertPlatformStaffResponse } from "./rbac_middleware.ts";
 import { filterByOrg, getOrgId } from "./org_scope.ts";
+import { isOwnVehicle, ownDriverOf } from "./driver_own_records.ts";
 import {
   analyzeComponentRowStatus,
   backfillServiceLedgerForOrg,
@@ -34,9 +35,10 @@ import { executeMaintenanceBootstrap } from "./maintenance_bootstrap_core.ts";
 import { requireCatalogMatched } from "./vehicle_catalog_gate.ts";
 import {
   appendCanonicalMaintenanceIfEligible,
+  rebookService,
+  SERVICE_COST_WAITS,
 } from "./canonical_from_ops.ts";
-import { deleteCanonicalLedgerBySource } from "./ledger_canonical.ts";
-import { isMaintenanceLedgerEligible } from "../../../packages/finance-core/src/canonicalMaintenanceLedger.ts";
+import { keepBookingForLater, removeFromBooksOrKeepForLater } from "./ledger_pending_bookings.ts";
 import { projectFromMaintenanceLog, voidOdometerReading } from "./odometer_ledger.ts";
 import { maintenanceRecordAcceptsClientHint, runCompletion } from "./maintenance_completion.ts";
 import {
@@ -609,11 +611,7 @@ async function postServiceVoidEffects(
   const id = String(wo.id);
   const recordId = wo.maintenance_record_id != null ? String(wo.maintenance_record_id) : null;
   if (recordId) {
-    try {
-      await deleteCanonicalLedgerBySource("financial_event", [recordId]);
-    } catch (ledgerErr) {
-      console.error("[maintenance void] ledger reversal failed:", ledgerErr);
-    }
+    await removeFromBooksOrKeepForLater("financial_event", "maintenance_record", [recordId], orgId);
   }
 
   // A voided service must stop counting toward due dates and stop being an odometer reading.
@@ -2564,7 +2562,7 @@ export function registerMaintenanceRoutes(app: { get: unknown; post: unknown; pu
             data: inserted,
             ledgerPosted: ledgerResult.posted,
             ledgerWarning: ledgerResult.failed
-              ? "Service saved but not posted to books — contact support if this persists"
+              ? SERVICE_COST_WAITS
               : undefined,
           });
         }
@@ -3079,7 +3077,6 @@ export function registerMaintenanceRoutes(app: { get: unknown; post: unknown; pu
           .single();
         if (upErr) throw upErr;
 
-        await deleteCanonicalLedgerBySource("financial_event", [id]);
         const ledgerInput = {
           id,
           vehicleId,
@@ -3090,15 +3087,9 @@ export function registerMaintenanceRoutes(app: { get: unknown; post: unknown; pu
           service_type,
           provider,
         };
-        let ledgerPosted = false;
-        let ledgerWarning: string | undefined;
-        if (isMaintenanceLedgerEligible(ledgerInput)) {
-          const ledgerResult = await appendCanonicalMaintenanceIfEligible(ledgerInput, c);
-          ledgerPosted = ledgerResult.posted;
-          if (ledgerResult.failed) {
-            ledgerWarning = "Service updated but not posted to books — contact support if this persists";
-          }
-        }
+        const booked = await rebookService({ ...ledgerInput, organizationId: orgId }, c);
+        const ledgerPosted = booked.posted;
+        const ledgerWarning = booked.failed ? SERVICE_COST_WAITS : undefined;
 
         try {
           await projectFromMaintenanceLog(
@@ -3161,11 +3152,7 @@ export function registerMaintenanceRoutes(app: { get: unknown; post: unknown; pu
           .eq("organization_id", orgId);
         if (error) throw error;
         // Clean books even if UI retries after DB delete succeeded
-        try {
-          await deleteCanonicalLedgerBySource("financial_event", [id]);
-        } catch (ledgerErr) {
-          console.error("[maintenance] ledger delete after record delete failed:", ledgerErr);
-        }
+        await removeFromBooksOrKeepForLater("financial_event", "maintenance_record", [id], orgId);
         try {
           await voidOdometerReading(
             { vehicleId, source: "service", referenceId: id },
@@ -3436,7 +3423,7 @@ export function registerMaintenanceRoutes(app: { get: unknown; post: unknown; pu
         // These reads do not depend on each other: run them together instead of one after another
         // (ten round trips in a row were most of this call's time).
         const [
-          vehicles,
+          companyVehicles,
           { data: dndVehicleRows },
           trustedOdo,
           dueSoonSettings,
@@ -3471,7 +3458,7 @@ export function registerMaintenanceRoutes(app: { get: unknown; post: unknown; pu
           loadOdometerSupplementMaps(supabase, c),
           supabase
             .from("vehicle_maintenance_schedule")
-            .select("vehicle_id, next_due_miles, next_due_miles_max, next_due_date, template_id, schedule_status")
+            .select("vehicle_id, next_due_miles, next_due_date, template_id, schedule_status")
             .eq("organization_id", orgId),
           supabase
             .from("vehicle_component_schedule")
@@ -3480,6 +3467,9 @@ export function registerMaintenanceRoutes(app: { get: unknown; post: unknown; pu
             )
             .eq("organization_id", orgId),
         ]);
+        // A driver reads this for the car they drive, not the whole fleet.
+        const own = await ownDriverOf(c);
+        const vehicles = own ? companyVehicles.filter((v) => isOwnVehicle(v as Record<string, unknown>, own)) : companyVehicles;
         const doNotDriveByVehicle = new Map<string, {
           doNotDrive: boolean;
           doNotDriveReason?: string | null;
@@ -5418,34 +5408,33 @@ export function registerMaintenanceRoutes(app: { get: unknown; post: unknown; pu
         // Books: re-post the service at its new total (same delete + re-append as editing a record).
         let ledgerWarning: string | undefined;
         if (recordId) {
-          try {
-            await deleteCanonicalLedgerBySource("financial_event", [recordId]);
-            if (!out.serviceVoided && newTotal > 0) {
-              const { data: rec } = await supabase
-                .from("maintenance_records")
-                .select("id, vehicle_id, performed_at_date, currency, service_type, provider")
-                .eq("id", recordId)
-                .maybeSingle();
-              if (rec) {
-                const ledgerInput = {
-                  id: recordId,
-                  vehicleId: String(rec.vehicle_id ?? vehicleId),
-                  performed_at_date: String(rec.performed_at_date ?? ""),
-                  cost: newTotal,
-                  status: "Completed",
-                  currency: String(rec.currency ?? "JMD"),
-                  service_type: rec.service_type != null ? String(rec.service_type) : undefined,
-                  provider: rec.provider != null ? String(rec.provider) : undefined,
-                };
-                if (isMaintenanceLedgerEligible(ledgerInput)) {
-                  const r = await appendCanonicalMaintenanceIfEligible(ledgerInput, c);
-                  if (r.failed) ledgerWarning = "Job deleted but the books were not updated — contact support";
-                }
-              }
+          if (out.serviceVoided || newTotal <= 0) {
+            await removeFromBooksOrKeepForLater("financial_event", "maintenance_record", [recordId], orgId);
+          } else {
+            const { data: rec, error: recErr } = await supabase
+              .from("maintenance_records")
+              .select("vehicle_id, performed_at_date, currency, service_type, provider")
+              .eq("id", recordId)
+              .maybeSingle();
+            // The job is gone already: when the service can't be read now, its new cost waits for the nightly pass.
+            if (recErr) {
+              await keepBookingForLater(
+                { action: "book", recordKey: `maintenance_record:${recordId}`, sourceType: "financial_event", sourceId: recordId, organizationId: orgId },
+                recErr.message,
+              );
             }
-          } catch (ledgerErr) {
-            console.error("[maintenance line void] ledger re-post failed:", ledgerErr);
-            ledgerWarning = "Job deleted but the books were not updated — contact support";
+            const r = recErr ? { failed: true } : await rebookService({
+              id: recordId,
+              organizationId: orgId,
+              vehicleId: rec?.vehicle_id ?? vehicleId,
+              performed_at_date: rec?.performed_at_date,
+              cost: newTotal,
+              status: "Completed",
+              currency: rec?.currency ?? "JMD",
+              service_type: rec?.service_type,
+              provider: rec?.provider,
+            }, c);
+            if (r.failed) ledgerWarning = SERVICE_COST_WAITS;
           }
           if (out.serviceVoided) {
             try {

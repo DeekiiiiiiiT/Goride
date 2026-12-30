@@ -10,6 +10,7 @@ import {
   type AppPermissionPolicyRow,
   type AppPermissionSurface,
 } from "./appPermissionCatalog.ts";
+import { reportInBackground } from "./reportServerError.ts";
 
 const CACHE_TTL_MS = 30_000;
 const cache = new Map<string, { permissions: AppPermissionPolicyRow[]; at: number }>();
@@ -40,10 +41,10 @@ export async function loadAppPermissionPolicy(
     .eq("surface", surface);
 
   if (error) {
-    console.warn("app_permission_policy_load_failed", surface, error.message);
-    const fallback = mergeCatalogWithPolicy(surface, []);
-    cache.set(surface, { permissions: fallback, at: Date.now() });
-    return fallback;
+    // The built-in settings keep the app working, but they are not what Dominion says. Not kept, so the next call tries again.
+    console.error("app_permission_policy_load_failed", surface, error.message);
+    reportInBackground(new Error(`app_permission_policy_load_failed: ${error.message}`), { where: "appPermissionPolicy" });
+    return mergeCatalogWithPolicy(surface, []);
   }
 
   const rows = (data ?? []) as DbRow[];
