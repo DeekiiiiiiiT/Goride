@@ -359,18 +359,6 @@ export async function fetchVehicleOeRevisions(token: string, vehicleId: string):
   return (await res.json()) as { rows: Array<Record<string, unknown>> };
 }
 
-export async function fetchAdminPlatforms(token: string): Promise<{ items?: unknown[]; platforms?: unknown[] }> {
-  const res = await fetch(`${AUTO}/platforms`, { headers: await headers(token) });
-  if (!res.ok) throw new Error(await parseErr(res));
-  return (await res.json()) as { items?: unknown[]; platforms?: unknown[] };
-}
-
-export async function fetchAdminPlatform(token: string, platformId: string): Promise<Record<string, unknown>> {
-  const res = await fetch(`${AUTO}/platforms/${encodeURIComponent(platformId)}`, { headers: await headers(token) });
-  if (!res.ok) throw new Error(await parseErr(res));
-  return (await res.json()) as Record<string, unknown>;
-}
-
 export async function fetchPartReferenceTable(
   token: string,
   partId: string,
@@ -386,57 +374,6 @@ export async function fetchPartReferenceTable(
       ? (data.rows as Array<Record<string, unknown>>)
       : (Array.isArray(data) ? (data as Array<Record<string, unknown>>) : []),
   };
-}
-
-export async function createPlatformComponentLink(
-  token: string,
-  platformId: string,
-  body: Record<string, unknown>,
-): Promise<{ row: Record<string, unknown> }> {
-  const res = await fetch(`${AUTO}/platforms/${encodeURIComponent(platformId)}/links`, {
-    method: "POST",
-    headers: await headers(token),
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) throw new Error(await parseErr(res));
-  return (await res.json()) as { row: Record<string, unknown> };
-}
-
-export async function updatePlatformComponentLink(
-  token: string,
-  platformId: string,
-  linkId: string,
-  body: Record<string, unknown>,
-): Promise<{ row: Record<string, unknown> }> {
-  const res = await fetch(
-    `${AUTO}/platforms/${encodeURIComponent(platformId)}/links/${encodeURIComponent(linkId)}`,
-    { method: "PATCH", headers: await headers(token), body: JSON.stringify(body) },
-  );
-  if (!res.ok) throw new Error(await parseErr(res));
-  return (await res.json()) as { row: Record<string, unknown> };
-}
-
-export async function deletePlatformComponentLink(
-  token: string,
-  platformId: string,
-  linkId: string,
-): Promise<void> {
-  const res = await fetch(
-    `${AUTO}/platforms/${encodeURIComponent(platformId)}/links/${encodeURIComponent(linkId)}`,
-    { method: "DELETE", headers: await headers(token) },
-  );
-  if (!res.ok) throw new Error(await parseErr(res));
-}
-
-export async function exportPlatformMatrix(
-  token: string,
-  platformId: string,
-): Promise<Record<string, unknown>> {
-  const res = await fetch(`${AUTO}/platforms/${encodeURIComponent(platformId)}/export`, {
-    headers: await headers(token),
-  });
-  if (!res.ok) throw new Error(await parseErr(res));
-  return (await res.json()) as Record<string, unknown>;
 }
 
 export async function createPartReferenceRow(

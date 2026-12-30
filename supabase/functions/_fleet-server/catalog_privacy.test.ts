@@ -86,7 +86,6 @@ Deno.test("Dominion vehicle-database routes hide customer rows", async () => {
       || row.path.includes("/admin/part-catalog-review")
       || row.path.includes("/admin/catalog/find-parts")
       || row.path.includes("/admin/catalog/parts-overview")
-      || row.path.includes("/admin/catalog/body-families")
       || row.path.includes("/admin/vehicle-platforms")
       || row.path.includes("/admin/engine-families")
       || row.path.includes("/admin/service-components")

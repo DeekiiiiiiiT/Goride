@@ -283,7 +283,7 @@ export function AdminLayout({ children, currentPage, onNavigate }: AdminLayoutPr
           <button type="button" onClick={() => void signOut()} className="dv-ico" aria-label="Sign out" title="Sign out"><LogOut size={19} aria-hidden /></button>
         </header>
 
-        <main className={`flex min-h-[calc(100vh-4rem)] flex-1 flex-col p-4 text-slate-800 lg:p-8 ${home ? 'dv dv-main-home' : 'bg-slate-50/60'}`}>
+        <main className={`flex min-h-[calc(100vh-4rem)] flex-1 flex-col p-4 text-slate-800 lg:p-8 ${home ? 'dv dv-main-home' : 'bg-slate-50/60 dark:bg-transparent'}`}>
           <div>{children}</div>
         </main>
       </div>

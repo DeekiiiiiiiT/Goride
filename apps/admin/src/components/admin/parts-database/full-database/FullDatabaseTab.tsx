@@ -16,11 +16,10 @@ import {
   type UniversalCatalogRow,
 } from "../partsDatabaseApi";
 import { Btn, Chip, ConfirmDanger, CouldNotLoad, Dialog, Empty, LoadingTiles, NoMatch, PIcon, SearchBox, Sheet } from "../kit/pdbKit";
-import { readCatalogFilters, writeCatalogSearch, type CatalogMatch } from "../partsCatalogUrl";
+import { goDominionPage, readCatalogFilters, writeCatalogSearch, type CatalogMatch } from "../partsCatalogUrl";
 import { PartSheet } from "../part-sheet/PartSheet";
 import { FullDatabaseFilterPanel } from "./FullDatabaseFilterPanel";
 import { FullDatabaseGroupedTable, MATCH_GROUPS } from "./FullDatabaseGroupedTable";
-import { SisterFamiliesSection } from "./SisterFamiliesSection";
 import { UniversalPartsSection } from "./UniversalPartsSection";
 
 const PAGE_SIZE = 25;
@@ -50,8 +49,6 @@ export function FullDatabaseTab({
   const [page, setPage] = useState(initial.p);
   const [openId, setOpenId] = useState("");
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [familyEditor, setFamilyEditor] = useState<"new" | "add" | "remove" | "">("");
-  const [familyPick, setFamilyPick] = useState("");
   const [universalEditor, setUniversalEditor] = useState<"add" | "edit" | "">("");
   const [universalEditId, setUniversalEditId] = useState("");
   const [viewUniversal, setViewUniversal] = useState<UniversalCatalogRow | null>(null);
@@ -300,8 +297,8 @@ export function FullDatabaseTab({
               onView={setOpenId}
               onEdit={(row) => onEditPart(row.groupId)}
               onDelete={(row) => setConfirm({ kind: "part", row })}
-              onNewFamily={() => { setFamilyPick(""); setFamilyEditor("new"); }}
-              onAddCar={(family) => { setFamilyPick(String(family.id)); setFamilyEditor("add"); }}
+              onNewFamily={() => goDominionPage("platforms", { do: "family" })}
+              onAddCar={(family) => goDominionPage("platforms", { platform: String(family.id), do: "add" })}
               onAddUniversal={() => { setUniversalEditId(""); setUniversalEditor("add"); }}
               onEditUniversal={(row) => { setUniversalEditId(row.id); setUniversalEditor("edit"); }}
               onDeleteUniversal={(row) => setConfirm({ kind: "size", row })}
@@ -319,11 +316,6 @@ export function FullDatabaseTab({
             {filterPanel}
           </div>
         </Sheet>
-      ) : null}
-      {familyEditor ? (
-        <Dialog title="Car family" onClose={() => setFamilyEditor("")} width={640}>
-          <SisterFamiliesSection owner={owner} familyId={familyPick} onDismiss={() => { setFamilyEditor(""); void client.invalidateQueries({ queryKey: ["catalog-master"] }); }} />
-        </Dialog>
       ) : null}
       {universalEditor ? (
         <Dialog title={universalEditor === "edit" ? "Edit a size-based part" : "Add a size-based part"} onClose={() => setUniversalEditor("")} width={600}>

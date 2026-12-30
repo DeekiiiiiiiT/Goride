@@ -16,7 +16,7 @@ async function look(page: Page, info: Parameters<typeof expectGoodLook>[1], name
   await page.waitForTimeout(700);
   if (process.env.PICTURES) await page.screenshot({ path: `${process.env.PICTURES}/${info.project.name}-${name}.png` });
   // These pages still wear the look from before this work: there, only that nothing broke.
-  if (/^(quality|platforms|manuals|suppliers|research|part-pictures)/.test(name)) return expect(page.locator("main")).not.toContainText(/Something went wrong|is not a function|Cannot read prop/);
+  if (/^(quality|manuals|suppliers|research|part-pictures)/.test(name)) return expect(page.locator("main")).not.toContainText(/Something went wrong|is not a function|Cannot read prop/);
   await expectGoodLook(page, info, name);
 }
 const counts = () => sql("select c->>'cars'||'|'||(c->>'verified') from (select public.vehicle_section_counts() c) x").split("|");

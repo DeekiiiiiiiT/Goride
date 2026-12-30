@@ -16,6 +16,7 @@ import {
   parseKeepBatchInput,
   parseOptionalVehicleId,
   preflightDerivedKeepBatch,
+  readSharedPart,
   registerPartsAutoMatchRoutes,
   revisionDiffRows,
   rpcClientErrorStatus,
@@ -131,8 +132,8 @@ function autoMatchSupabase(overrides?: { enabled?: boolean; derivedHit?: boolean
       if (name === "part_match_catalog_completeness") {
         return Promise.resolve({ data: { vehicleCount: 0 }, error: null });
       }
-      if (name === "admin_platforms") {
-        return Promise.resolve({ data: { platforms: [] }, error: null });
+      if (name === "admin_sister_groups") {
+        return Promise.resolve({ data: { groups: [] }, error: null });
       }
       if (name === "admin_vehicle_oe_numbers") {
         return Promise.resolve({ data: { rows: [] }, error: null });
@@ -659,4 +660,127 @@ Deno.test("confirm merge calls confirm_merge RPC with survivor_id", async () => 
   const merge = rpcCalls.find((c) => c.name === "part_norm_position_report_confirm_merge");
   assertEquals(merge?.args.p_survivor_id, survivor);
   assertEquals(merge?.args.p_report_id, VALID);
+});
+
+// ---- shared parts between platforms (docs/plans/platforms-redesign.md)
+const HERE = "22222222-2222-4222-8222-222222222222";
+const SISTER = "33333333-3333-4333-8333-333333333333";
+const OTHER = "44444444-4444-4444-8444-444444444444";
+const FAMILY = "55555555-5555-4555-8555-555555555555";
+const PART = "66666666-6666-4666-8666-666666666666";
+const LINK = "77777777-7777-4777-8777-777777777777";
+const STRANGER = "88888888-8888-4888-8888-888888888888";
+const typed = (extra: Record<string, unknown> = {}) => ({
+  hereId: HERE, otherId: OTHER, partTypeId: PART, scope: "component", source: "https://example.com/pads", ...extra,
+});
+
+/** Two platform tables in memory: HERE and SISTER are one family; OTHER stands alone. */
+function platformSupabase(opts: { writeError?: { code: string; message: string }; link?: { a: string; b: string } } = {}) {
+  const platforms = [
+    { id: FAMILY, parent_id: null, maker: "family" }, { id: HERE, parent_id: FAMILY, maker: "Suzuki" },
+    { id: SISTER, parent_id: FAMILY, maker: "Mazda" }, { id: OTHER, parent_id: null, maker: "Honda" },
+  ];
+  const writes: Array<{ kind: string; row?: Record<string, unknown> }> = [];
+  const from = (table: string) => {
+    let rows: Array<Record<string, unknown>> = table === "vehicle_platform"
+      ? platforms
+      : opts.link ? [{ id: LINK, platform_a_id: opts.link.a, platform_b_id: opts.link.b }] : [];
+    let kind = "read";
+    const q: Record<string, unknown> = {};
+    q.select = () => q;
+    q.eq = (col: string, v: string) => { rows = rows.filter((r) => String(r[col]) === v); return q; };
+    q.or = (text: string) => { rows = rows.filter((r) => text.includes(String(r.platform_a_id)) || text.includes(String(r.platform_b_id))); return q; };
+    q.insert = (row: Record<string, unknown>) => { kind = "insert"; writes.push({ kind, row }); rows = [{ id: LINK }]; return q; };
+    q.update = (row: Record<string, unknown>) => { kind = "update"; writes.push({ kind, row }); return q; };
+    q.delete = () => { kind = "delete"; return q; };
+    const answer = () => {
+      const error = kind !== "read" ? opts.writeError ?? null : null;
+      if (kind === "delete" && rows.length) writes.push({ kind });
+      return { data: error ? null : rows, error, count: rows.length };
+    };
+    q.maybeSingle = () => { const a = answer(); return Promise.resolve({ ...a, data: (a.data ?? [])[0] ?? null }); };
+    q.then = (ok: (v: unknown) => unknown) => Promise.resolve(answer()).then(ok);
+    return q;
+  };
+  const rpc = (name: string, args?: Record<string, unknown>) => Promise.resolve({
+    data: name === "part_norm_position" ? [{ norm_position: args?.p_position, norm_side: args?.p_side }]
+      : name === "admin_sister_groups" ? { groups: [{ id: HERE }] }
+      : name === "admin_sister_group" ? (args?.p_id === HERE ? { id: FAMILY } : null) : null,
+    error: null,
+  });
+  return { client: { from, rpc }, writes };
+}
+const send = (app: ReturnType<typeof mountAutoMatchApp>, method: string, path: string, body?: unknown) =>
+  app.request(`${BASE}/platforms${path}`, { method, headers: authHeaders(), body: body == null ? undefined : JSON.stringify(body) });
+
+Deno.test("readSharedPart says what is wrong in plain words", () => {
+  const error = (extra: Record<string, unknown>) => { const r = readSharedPart(typed(extra)); return r.ok ? null : r.error; };
+  assertEquals(error({}), null);
+  assertEquals(error({ partTypeId: "" }), "Choose the part type.");
+  assertEquals(error({ otherId: "" }), "Choose both cars.");
+  assertEquals(error({ otherId: HERE }), "Choose two different cars.");
+  for (const source of ["", "brakebook", "ftp://a.com", "https://nodots"]) assertEquals(error({ source })?.startsWith("The source must be a web link"), true, source);
+  assertEquals(error({ side: "left" }), "Choose front or rear before the side.");
+  assertEquals(error({ hereFrom: 1900 })?.startsWith("Years must be"), true);
+  assertEquals(error({ hereFrom: "20x6" })?.startsWith("Years must be"), true);
+  assertEquals(error({ hereFrom: 2019, hereTo: 2016 }), "The years here end before they start.");
+  assertEquals(error({ otherFrom: 2019, otherTo: 2016 }), "The years there end before they start.");
+  assertEquals(error({ hereFrom: 2005, hereTo: 2010, otherFrom: 2012, otherTo: 2018 }), null); // an older car and its successor
+  assertEquals(error({ hereFrom: 2016, hereTo: 2020, otherFrom: 2020 }), null);
+});
+
+Deno.test("platform list, one group, and one that is gone", async () => {
+  const app = mountAutoMatchApp(platformSupport, platformSupabase().client);
+  assertEquals((await (await send(app, "GET", "")).json()).groups.length, 1);
+  assertEquals((await (await send(app, "GET", `/${HERE}`)).json()).id, FAMILY);
+  assertEquals((await send(app, "GET", `/${STRANGER}`)).status, 404);
+});
+
+Deno.test("a shared part is saved from the group, whole", async () => {
+  const db = platformSupabase();
+  const app = mountAutoMatchApp(platformOwner, db.client);
+  const res = await send(app, "POST", `/${FAMILY}/links`, typed({ position: "front", side: "left", hereFrom: 2016, note: " same pads " }));
+  assertEquals(res.status, 200);
+  const row = db.writes[0].row!;
+  assertEquals([row.platform_a_id, row.platform_b_id, row.position, row.side, row.platform_a_year_from, row.platform_b_year_to, row.note], [HERE, OTHER, "front", "left", 2016, null, "same pads"]);
+});
+
+Deno.test("a shared part with a sister, a stranger or a family is refused and nothing is saved", async () => {
+  const db = platformSupabase();
+  const app = mountAutoMatchApp(platformOwner, db.client);
+  for (const body of [typed({ otherId: SISTER }), typed({ hereId: OTHER, otherId: HERE }), typed({ otherId: STRANGER }), typed({ source: "" })]) {
+    assertEquals((await send(app, "POST", `/${FAMILY}/links`, body)).status, 400);
+  }
+  assertEquals(db.writes.length, 0);
+});
+
+Deno.test("the same shared part twice answers in plain words", async () => {
+  const app = mountAutoMatchApp(platformOwner, platformSupabase({ writeError: { code: "23505", message: "duplicate key" } }).client);
+  const res = await send(app, "POST", `/${HERE}/links`, typed());
+  assertEquals([res.status, (await res.json()).error], [409, "This shared part is already saved."]);
+});
+
+Deno.test("changing and removing only reach a shared part of the open group", async () => {
+  const mine = platformSupabase({ link: { a: OTHER, b: HERE } });
+  const app = mountAutoMatchApp(platformOwner, mine.client);
+  assertEquals((await send(app, "PATCH", `/${FAMILY}/links/${LINK}`, typed({ note: "" }))).status, 200);
+  assertEquals([mine.writes[0].kind, mine.writes[0].row!.note, "created_by" in mine.writes[0].row!], ["update", null, false]);
+  assertEquals((await send(app, "DELETE", `/${FAMILY}/links/${LINK}`)).status, 200);
+  const theirs = platformSupabase({ link: { a: OTHER, b: STRANGER } });
+  const app2 = mountAutoMatchApp(platformOwner, theirs.client);
+  assertEquals((await send(app2, "PATCH", `/${FAMILY}/links/${LINK}`, typed())).status, 404);
+  assertEquals((await send(app2, "DELETE", `/${FAMILY}/links/${LINK}`)).status, 404);
+  assertEquals(theirs.writes.length, 0);
+});
+
+Deno.test("staff can look at platforms but not change a shared part", async () => {
+  const db = platformSupabase({ link: { a: HERE, b: OTHER } });
+  assertEquals((await send(mountAutoMatchApp(fleetUser, db.client), "GET", "")).status, 403);
+  assertEquals((await send(mountAutoMatchApp(undefined, db.client), "GET", "")).status, 401);
+  const app = mountAutoMatchApp(platformSupport, db.client);
+  assertEquals((await send(app, "GET", "")).status, 200);
+  assertEquals((await send(app, "POST", `/${HERE}/links`, typed())).status, 403);
+  assertEquals((await send(app, "PATCH", `/${HERE}/links/${LINK}`, typed())).status, 403);
+  assertEquals((await send(app, "DELETE", `/${HERE}/links/${LINK}`)).status, 403);
+  assertEquals(db.writes.length, 0);
 });

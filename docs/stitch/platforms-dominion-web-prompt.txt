@@ -1,0 +1,167 @@
+ROAM DOMINION — PLATFORMS (SISTER CARS) — FULL DESIGN PROMPT (GOOGLE STITCH) — DESKTOP
+
+HOW TO USE THIS FILE
+- Start a NEW Stitch project, type "Web".
+- First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (intro, brand, principles, Screens 1 and 2).
+- Then paste ONE screen block at a time (Screen 3, then Screen 4, …). Stitch skips screens when given several, so count them as you go: 8 in total.
+- Never paste the last section ("FOR CLAUDE — DO NOT PASTE").
+
+
+==================== FIRST PASTE ====================
+
+Roam Dominion - Platforms (desktop):
+
+Dominion is Roam's console for car data. These screens show sister cars: cars that are the same underneath but sold under different names, so their parts fit each other. Every group of sisters is drawn as a small family tree of joined coloured circles. You see at a glance who is related, open a family, and add a new sister in a minute. The feel is a modern, friendly consumer app in Dominion's colourful glass look: airy cards, generous spacing, soft elevation, rounded glass panels, clear hierarchy. Desktop web, 1440 px wide, light mode. Make each screen tall enough to show everything, no inner scrolling. Draw only the screens asked for in this message.
+
+BRAND IDENTITY (theme: Dominion Aurora)
+- Canvas: a soft gradient from lavender #f4f1ff (top left) through #fcf8ff to warm peach #fff4ec (bottom right), with three large blurred colour glows behind the content: violet #7c5cff at 14%, coral #ff7a59 at 10%, aqua #22d3ee at 10%.
+- Light colours: surface (cards, panels) white glass rgba(255,255,255,0.8) with a 20 px background blur and a thin white border; raised (inputs, chips) #f6f2ff; quiet border #e2ddf8; control border #7f72b8; text #1a1837; soft text #484556; primary violet #6d4aff with white text; accent #5427e6; success #047857; warning #b45309; danger #be123c; focus ring #6d4aff.
+- Maker colours (each maker keeps its own two-colour gradient everywhere): Toyota coral #ff5f6d → amber #ffc371; Nissan green #11998e → #38ef7d; Suzuki lime #84cc16 → teal #14b8a6; Mazda rose #f43f5e → purple #a855f7; Daihatsu pink #ff5fa2 → peach #ffb86b; Subaru sky #38bdf8 → indigo #6366f1; Honda blue #4776e6 → violet #8e54e9; Mitsubishi amber #f59e0b → red #ef4444.
+- THE FAMILY TREE (the signature of these screens): one round circle per car model, filled with its maker's gradient and holding one white filled car icon, joined side by side by a 3 px soft violet line #c4b5fd. Two sister models = two joined circles, four sister models = four joined circles. On cards the circles are 56 px; at the top of a group page they are 88 px. More than four models: four circles, then a pale circle with "+2".
+- Type: headings "Plus Jakarta Sans" (page title 32 px extra bold, card titles 18 px bold); body "Inter" 15 px; small print 13 px. Counts in Plus Jakarta Sans semibold with tabular figures. No monospace fonts anywhere.
+- Panels and cards: 24 px rounded glass, 24 px padding, soft colourful shadow 0 20px 40px -12px rgba(109,74,255,0.18). Dialogs: white, 32 px rounded, centred over the dimmed page.
+- Family chip: small rounded violet-tint chip #ede8ff with violet #5427e6 text "Family" and a small tree icon.
+- Code: small soft text such as "ZRR80G", never big, never in a typewriter font.
+- Status chips: "Confirmed" mint #047857 on #dcfce7 with a tick; "Needs checking" amber #b45309 on #fff3d6 with a small clock; "Verified by manual" mint with a small book-and-tick icon; "No manual yet" soft grey with a small book icon.
+- Buttons, 48 px tall, 16 px rounded: main = violet gradient #6d4aff → #5427e6 → #8127cf with white text and a soft violet glow; secondary = white glass with violet #5427e6 text and a 1.5 px #7f72b8 border; danger = solid #be123c with white text.
+- Icons: Material Symbols Rounded, filled. Family = tree, sister cars = car, shared parts = two linked rings, source = globe, take out = exit arrow.
+- Pictures: never generate photos or illustrations of cars, people, hands, logos or parts. Cars are only ever the white car icon inside a coloured circle. No maker logos.
+- Dominion frame: a white glass sidebar on the left, 272 px, with rounded 16 px item pills. Top: a round gradient ring logo and "DOMINION". Groups in small soft text: Overview; Master data (Vehicles, selected: violet pill with white text; Places and Maps; Fuel; Tolls; Tax); Engines (Fuel Brain, Toll Brain, Matching Brain); Distribution (Apps, Data API, Change requests); Platform (Staff and roles, Activity log, Platform Ops, Global settings). Top bar: a rounded search "Find a page", a moon icon, and the avatar "DT · Deeki T · Owner".
+- Sample data (use these exact values, never others):
+  - 100 groups with sister cars, 1,178 cars with no sisters yet. The owner is Deeki T. Today is Tue 29 Dec 2026.
+  - Group "Roomy / Tank / Thor / Justy · 2WD": a family, 7 cars, 161 parts, 2016 on. Toyota M900A: Roomy (4 versions) and Tank (1 version). Daihatsu M900S: Thor (1 version). Subaru M900F: Justy (1 version).
+
+DESIGN PRINCIPLES
+- Names first: people read "Noah, Voxy, Esquire", then the maker and years. The code is small print.
+- The family tree tells the story before any word is read: more joined circles, more sister cars.
+- Little text: titles, names, counts and chips. No explaining sentences under titles; a small round (i) button holds any explanation.
+- One solid violet main button per screen; everything else has a border or sits behind a round ⋯ button. Nothing looks like a text link.
+- 8 px spacing grid, targets at least 44 px, lots of air.
+- No pictures of cars, people or parts.
+
+
+SCREEN 1 — Platforms: groups with sister cars
+Dominion frame as described above. Full page.
+- Title row: a round back button, "Platforms" (32 px extra bold) with a small round (i) button beside it; on the right the main button "Make a family" with a plus icon.
+- One control row: a wide search box "Search a car, maker or code"; two filter pills "With sisters 100" (selected violet) and "No sisters yet 1,178"; at the right end a secondary button "All makers" with a small down arrow.
+- A grid of glass cards, 3 per row, 3 rows, all the same height. Each card, top to bottom: the family tree of joined circles, the names in bold, one soft line, then the counts at the bottom left. The whole card is one button.
+  1. four joined circles (coral, coral, pink, sky); "Roomy / Tank / Thor / Justy · 2WD"; soft "Toyota, Daihatsu, Subaru · 2016 on"; "7 cars" and "161 parts"; Family chip
+  2. four joined circles (coral, coral, pink, sky); "Roomy / Tank / Thor / Justy · 4WD"; soft "Toyota, Daihatsu, Subaru · 2016 on"; "5 cars" and "38 parts"; Family chip
+  3. two joined coral circles; "Noah, Voxy"; soft "Toyota · 2022 on · ZWR90W"; "11 cars"
+  4. two joined coral circles; "Vitz, Yaris"; soft "Toyota · 2010 on · KSP130"; "10 cars"
+  5. three joined coral circles; "Esquire, Noah, Voxy"; soft "Toyota · 2014–2021 · ZRR80G"; "9 cars"
+  6. two joined green circles; "Dualis, Qashqai"; soft "Nissan · 2007–2014 · J10"; "6 cars"
+  7. two joined coral circles; "Hiace, Regiusace"; soft "Toyota · 2004 on · TRH200V"; "5 cars"
+  8. two joined coral circles; "Corolla, Corolla Axio"; soft "Toyota · 2006–2013 · NZE141"; "5 cars"
+  9. two joined coral circles; "Probox, Succeed"; soft "Toyota · 2002–2014 · NCP51V"; "4 cars"
+
+
+SCREEN 2 — Platforms: no sisters yet, choosing two
+Dominion frame as described above. Full page.
+- Title row: a round back button, "Platforms" with a small round (i) button. No main button on the right, because it sits in the bar at the bottom.
+- Control row: search box "Search a car, maker or code"; pills "With sisters 100" and "No sisters yet 1,178" (selected violet); a secondary button "All makers" with a down arrow; a secondary button "Stop choosing".
+- One wide glass panel holding rows in two columns, 72 px tall, thin lines between rows. Each row: a round tick circle on the left, one 40 px circle in the maker's gradient with a white car icon, the model in bold, one soft line, and a soft chevron on the right:
+  left column: "Honda Acty" / "1999–2018 · HA8"; "Mazda Flair" / "2012–2017 · MJ34S" (ticked: violet filled circle, violet-tint row); "Mitsubishi Delica D:2" / "2011 on · MB15S"; "Nissan X-Trail" / "2000–2007 · T30"
+  right column: "Suzuki Jimny" / "1998–2018 · JB23W"; "Suzuki Solio" / "2010–2015 · MA15S"; "Suzuki Wagon R" / "2012–2017 · MH34S" (ticked: violet filled circle, violet-tint row); "Toyota Estima" / "2006–2019 · AHR20W"
+- Fixed at the bottom of the page a solid white rounded bar: on the left "2 chosen" bold with two small joined circles (lime and rose); on the right a secondary button "Clear" and the main button "Make a family (2)".
+
+END OF FIRST PASTE
+
+
+SCREEN 3 — A family: sister cars
+Same Roam Dominion desktop frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No pictures of cars, people or parts: a car is only a white car icon inside a circle in its maker's gradient. White glass sidebar with "Vehicles" selected and the top bar. Full page.
+- Top row: a round back button; on the right a secondary button "See the source" with a globe icon, the main button "Add cars" with a plus icon, and a round ⋯ button.
+- A wide glass hero panel with a soft coral-to-sky glow. In it, centred, the large family tree: four 88 px joined circles with a name under each: "Roomy" and "Tank" (coral), "Thor" (pink), "Justy" (sky), each with its maker in soft small text. Under the tree the title "Roomy / Tank / Thor / Justy · 2WD" (28 px extra bold), a Family chip, and one line of three facts: "7 cars", "161 parts", "2016 on".
+- Two tabs in a glass pill bar: "Sister cars 7" (selected: violet) and "Shared parts 0".
+- Three glass panels stacked, one per maker, each with a thin gradient stripe on top in the maker's colour and a round ⋯ button at its top right:
+  1. "Toyota" bold, soft "M900A". Under it the small heading "Roomy" with four rows, then the small heading "Tank" with one row.
+     "2016–2020 · 1.0 L petrol · 2WD · Custom G", chip "Verified by manual", "153 parts"
+     "2018–2020 · 1.0 L petrol turbo · 2WD", chip "Verified by manual"
+     "2020 on · 1.0 L petrol · 2WD · Custom G", chip "No manual yet", "25 parts"
+     "2020 on · 1.0 L petrol turbo · 2WD · Custom G-T", chip "No manual yet", "24 parts"
+     Tank: "2016–2020 · 1.0 L petrol · 2WD", chip "Verified by manual", "21 parts"
+  2. "Daihatsu" bold, soft "M900S"; heading "Thor"; one row "2016–2022 · 1.0 L petrol · 2WD", chip "No manual yet", "7 parts"
+  3. "Subaru" bold, soft "M900F"; heading "Justy"; one row "2016–2022 · 1.0 L petrol · 2WD", chip "No manual yet", "6 parts"
+  Every row is 64 px tall, one button, with a soft chevron at the right end.
+
+
+SCREEN 4 — A group: shared parts
+Same Roam Dominion desktop frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No pictures of cars, people or parts: a car is only a white car icon inside a circle in its maker's gradient. White glass sidebar with "Vehicles" selected and the top bar. Full page.
+- Top row: a round back button; on the right the main button "Add a shared part" with a plus icon, and a round ⋯ button.
+- A wide glass hero panel with a soft coral glow: centred, two 88 px joined coral circles named "Probox" and "Succeed", each with soft "Toyota"; the title "Probox, Succeed" (28 px extra bold); facts "4 cars", "2002–2014", "NCP51V".
+- Two tabs in a glass pill bar: "Sister cars 4" and "Shared parts 3" (selected: violet).
+- Three glass cards stacked. Each card is one row with four zones: left, a round violet-tint circle with a part icon, the part name bold and its place soft; middle, the other car: one 40 px maker circle, the car's name bold and its maker and code soft; then two small stacked facts "Here 2002–2014" and "There 2003–2014"; right, the status chip, a small secondary button "Source" with a globe icon and a round ⋯ button.
+  1. disc icon, "Brake pads", "Front · both sides"; coral circle, "Corolla Fielder", "Toyota · NZE121G"; "Here 2002–2014", "There 2000–2006"; chip "Confirmed"
+  2. spring icon, "Shock absorber", "Rear · both sides"; coral circle, "Platz", "Toyota · NCP12"; "Here 2002–2014", "There 1999–2005"; chip "Confirmed"
+  3. gear icon, "Brakes", "The whole system"; coral circle, "Vitz", "Toyota · NCP10"; "Here 2002–2005", "There 1999–2005"; chip "Needs checking" (amber), and this card has a thin amber border.
+
+
+SCREEN 5 — Pick the cars (dialog)
+Same Roam Dominion desktop frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No pictures of cars, people or parts: a car is only a white car icon inside a circle in its maker's gradient. Behind a dimmed background: a page of glass cards titled "Platforms".
+- A centred 760 px white dialog. Title "Which cars are sisters?" and a round ✕ button top right.
+- A raised panel at the top holding the chosen cars as a growing family tree: two 56 px joined circles, "Wagon R" (lime) and "Flair" (rose), each with a tiny round ✕ on its corner, and a third empty circle with a dashed violet outline and a plus.
+- A search box "Search a car, maker or code" holding the typed text "solio".
+- Two result rows, 72 px tall, each with a round tick circle: lime circle, "Suzuki Solio", soft "2010–2015 · MA15S"; pink-to-peach circle, "Daihatsu Thor", soft "2016–2022 · M900S" with an amber chip "In another family".
+- Bottom right: secondary button "Cancel" and the main button "Next".
+
+
+SCREEN 6 — Check and save the family (dialog)
+Same Roam Dominion desktop frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No pictures of cars, people or parts: a car is only a white car icon inside a circle in its maker's gradient. Behind a dimmed background: a page of glass cards titled "Platforms".
+- A centred 760 px white dialog. A round back button top left, the title "Check the family", a round ✕ button top right.
+- Centred: two 88 px joined circles, "Wagon R" with soft "Suzuki" (lime) and "Flair" with soft "Mazda" (rose), and a small mint chip "New" over each.
+- Field "Name" filled with "Wagon R / Flair".
+- Field "Source link" with a globe icon, filled with "https://www.mazda.com/", and a small round (i) button beside the label.
+- Field "Note (optional)", empty.
+- A raised violet-tint strip with two linked rings: "Parts and service schedules for one will also show for the other."
+- Bottom right: secondary button "Cancel" and the main button "Save family".
+
+
+SCREEN 7 — Add a shared part (dialog)
+Same Roam Dominion desktop frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No pictures of cars, people or parts: a car is only a white car icon inside a circle in its maker's gradient. Behind a dimmed background: a group page titled "Probox, Succeed".
+- A centred 760 px white dialog. Title "Add a shared part", a round ✕ button top right.
+- At the top, two car tiles side by side joined by a violet linked-rings icon: left tile, coral circle, "Probox, Succeed", soft "Toyota · NCP51V"; right tile, coral circle, "Corolla Fielder", soft "Toyota · NZE121G" with a small secondary button "Change".
+- Field "Part" as a search box filled with "Brake pads" and a small disc icon.
+- Two choice rows side by side, each a row of rounded pills: "Place": "Front" (selected violet), "Rear", "Anywhere"; "Side": "Left", "Right", "Both" (selected violet), "Any".
+- "Covers" with a small round (i) button: two pills "This part" (selected violet), "The whole system".
+- Two year groups side by side: "Built here" with fields "2002" to "2014"; "Built there" with fields "2000" to "2006". Under them a mint strip with a tick: "Applies to cars built 2002–2006".
+- Field "Source link" with a globe icon, empty, placeholder "Paste the web page". Field "Note (optional)", empty.
+- Bottom right: secondary button "Cancel" and the main button "Save shared part".
+
+
+SCREEN 8 — Take a car out of the family (dialog)
+Same Roam Dominion desktop frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No pictures of cars, people or parts: a car is only a white car icon inside a circle in its maker's gradient. Behind a dimmed background: a family page titled "Roomy / Tank / Thor / Justy · 2WD".
+- A centred 520 px white dialog. Centred at the top: three joined circles (coral, coral, pink) and, a small gap away with a broken line between, one sky circle.
+- Title "Take Subaru Justy out?" Two short lines: "Its own 6 parts stay." and "Parts from the other cars stop showing for it."
+- Two buttons side by side: secondary "Keep it" and danger "Take out".
+
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+Plan: docs/plans/platforms-redesign.md (§5 screens, §7 removed, §9 edge cases).
+
+SAMPLE DATA NOTE
+- Screens 1, 2 and 3 use real names, years, codes and counts from live (29 Dec 2026), except the manual chips. The shared parts on Screens 4 and 7 are made up for the drawing: live has none. Never copy them, or the mazda.com link, into code, seeds for live, or a form's starting value.
+
+NOT DRAWN, BUILT FROM THE SHARED SET
+- Loading, couldn't load, no match, empty Shared parts, not allowed, gone; maker picker; ⋯ menus; Rename; Remove shared part; leaving a half-filled form; a group with no sisters; staff view (no change buttons).
+
+ICONS (Material Symbols Rounded, from the Vehicles kit)
+- Page and family: family_history, falling back to hub (already the Vehicles home icon); sister cars: directions_car; shared parts: link; source: public; take out: logout; part types: the kit's areaWorld icons.
+- Check each name exists in the app's icon font: a missing one prints as a word.
+
+MOTION
+- Opening a card: the page fades in, the tree's line draws once (200 ms). Picking a car in S5: its circle joins the line. Nothing loops. "Less movement": no drawing, only fades.
+
+SCREEN → PLAN
+| Screen | Plan | Area |
+|---|---|---|
+| 1 | S1 | Home, With sisters |
+| 2 | S2 | Home, No sisters yet, Select on |
+| 3 | S3 | Group page, Sister cars |
+| 4 | S4 | Group page, Shared parts |
+| 5 | S5 | Pick the cars |
+| 6 | S6 | Check and save |
+| 7 | S7 | Shared part form |
+| 8 | S8 | Take out confirm |
+
+SCREEN COUNT: 8 desktop.

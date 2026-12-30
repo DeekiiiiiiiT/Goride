@@ -194,7 +194,6 @@ const STITCH_PHRASE_SKIPS: Record<string, string[]> = {
     "Mandatory for audit trail",
     "Merges both brand groups",
   ],
-  "AM-S3-platform-shared-components.html": ["Other Platform"],
   "find-parts-why-it-fits.html": [
     // Page heading lives in FleetMaintenanceHub above the results root; AM-S4F asserts it on the page.
     "Fleet Maintenance",
@@ -225,7 +224,6 @@ const AM_APP_ONLY_LABELS: Record<string, string[]> = {
     "Export Matrix",
     "Pending inspect",
   ],
-  "AM-S3-platform-shared-components.html": ["Export Matrix CSV"],
   // The (i) on the Vehicles part of Data quality (one ledger, 29 Dec 2026).
   "AM-S6-data-quality-health.html": ["info", "Try again"],
   "AM-S5-auto-match-conflicts.html": ["Same part — merge", "Undo merge"],
@@ -437,28 +435,6 @@ test.describe("Dominion parts auto-match Stitch fidelity", () => {
     await expect(page.getByText("Where did you find it? (link)")).toBeVisible({ timeout: 10_000 });
   });
 
-  test("AM-S3 platforms shared components", async ({ page }) => {
-    await page.goto("/?page=platforms");
-    await expect(page.getByText("VIEW A // OVERVIEW")).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByText("Shared Component Rules", { exact: false })).toBeVisible();
-    await expect(page.getByText("DAI-M900").first()).toBeVisible();
-    await assertNoForbidden(page, AM_DOMINION_FORBIDDEN, page.locator(".platform-shared-record").first());
-    await page.getByPlaceholder("Search platform code or maker").fill("DAI");
-    await page.getByRole("button", { name: /Add shared component/i }).first().click();
-    await expect(page.getByText("Component Scope", { exact: false })).toBeVisible({ timeout: 10_000 });
-    await page.screenshot({ path: join(dominionShotsDir, "AM-S3-app.png"), fullPage: true });
-    await assertStitchLabelParity(
-      page,
-      "AM-S3-platform-shared-components.html",
-      dominionStitchDir,
-      ".platform-shared-record",
-    );
-    await assertEveryControlDoesSomething(
-      page,
-      page.locator(".platform-shared-record").getByRole("button").filter({ hasNotText: /DAI-M900|TOY-XP130|SUB-S300|⋮/i }),
-    );
-  });
-
   // 19 Dec 2026: the old results row (AM-S4) and part drawer (AM-S2) were replaced by the Parts database
   // revamp (docs/plans/dominion-parts-revamp.md): the part page and the part sheet. Same fake data, new screens.
   test("AM-S4 part page shows the number and why it fits", async ({ page }) => {
@@ -538,33 +514,6 @@ test.describe("Dominion AM screen states (light)", () => {
     await captureDominionScreenState(page, "AM-S2", "loading", open, page.getByTestId("all-parts"), "loading");
     await captureDominionScreenState(page, "AM-S2", "empty", open, page.getByTestId("pdb-empty"), "empty");
     await captureDominionScreenState(page, "AM-S2", "error", open, page.getByTestId("pdb-error"), "error");
-  });
-
-  test("AM-S3 loading empty error", async ({ page }) => {
-    await captureDominionScreenState(
-      page,
-      "AM-S3",
-      "loading",
-      async () => { await page.goto("/?page=platforms"); },
-      page.getByText("Shared Component Rules", { exact: false }),
-      "loading",
-    );
-    await captureDominionScreenState(
-      page,
-      "AM-S3",
-      "empty",
-      async () => { await page.goto("/?page=platforms"); },
-      page.getByText("Shared Component Rules", { exact: false }),
-      "empty",
-    );
-    await captureDominionScreenState(
-      page,
-      "AM-S3",
-      "error",
-      async () => { await page.goto("/?page=platforms"); },
-      page.getByText("Shared Component Rules", { exact: false }),
-      "error",
-    );
   });
 
   test("AM-S4 loading empty error", async ({ page }) => {

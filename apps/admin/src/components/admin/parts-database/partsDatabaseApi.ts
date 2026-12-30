@@ -276,27 +276,6 @@ export function fetchSymptomSummary() {
   return getJson<{ problems: number; live: number }>("symptoms/summary");
 }
 
-export function fetchBodyFamilies() {
-  return getJson<{
-    families: Array<Record<string, unknown>>;
-    unassigned: Array<Record<string, unknown>>;
-    engines: Array<Record<string, unknown>>;
-  }>("body-families");
-}
-
-export function saveBodyFamily(payload: {
-  label?: string;
-  familyId?: string;
-  platformIds: string[];
-  evidenceUrl: string;
-  reason?: string;
-  action?: "add" | "remove";
-  dryRun?: boolean;
-  move?: boolean;
-}) {
-  return postJson<{ before?: number; after?: number; beforeCars?: Array<Record<string, string>>; afterCars?: Array<Record<string, string>> }>("body-families", payload);
-}
-
 export function fetchChecklist(variantId: string) {
   return getJson<Record<string, unknown>>(`variants/${variantId}/checklist`);
 }

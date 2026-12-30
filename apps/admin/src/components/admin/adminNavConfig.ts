@@ -171,7 +171,6 @@ const SHARED_PLATFORM_PAGES = [
   'toll-settings',
   'motor-vehicles',
   'platforms',
-  'platforms-engines',
   'pending-motor-vehicles',
   'vehicle-pictures',
   'part-pictures',
@@ -296,7 +295,7 @@ export const DOMINION_SECTIONS: { id: string; label: string; icon: typeof Layout
         id: 'vehicles-home',
         label: 'Vehicles',
         icon: Car,
-        activeWhen: ['motor-vehicles', 'platforms', 'platforms-engines', 'pending-motor-vehicles', 'vehicle-pictures', 'part-pictures', 'maintenance-templates', 'parts-catalog', 'suppliers-prices', 'catalog-quality'],
+        activeWhen: ['motor-vehicles', 'platforms', 'pending-motor-vehicles', 'vehicle-pictures', 'part-pictures', 'maintenance-templates', 'parts-catalog', 'suppliers-prices', 'catalog-quality'],
       },
       {
         id: 'places-home',
