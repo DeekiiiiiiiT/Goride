@@ -59,6 +59,12 @@ export interface PaymentLedgerLine {
   description: string;
   /** Uber `vs reporting` or Roam `completed_at`. */
   reportingAt: string;
+  /** The day Uber printed on the row. Empty when the file's date could not be read. */
+  reportingDay?: string;
+  /** Correction rows only: is the corrected trip in the same upload? */
+  tripInUpload?: boolean;
+  /** Correction rows only: the day of that trip. */
+  tripDay?: string;
   paidToYou: number;
   earningsGross: number;
   cashCollected: number;

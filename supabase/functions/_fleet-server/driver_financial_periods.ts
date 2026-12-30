@@ -33,6 +33,7 @@ import {
 import { foldPayoutCashByWeek } from "../../../packages/finance-core/src/payoutCashDedupe.ts";
 import { periodKeyFor } from "../../../packages/finance-core/src/periodKey.ts";
 import { faresLandedOutsideTripWeek } from "../../../packages/finance-core/src/fareWeekMismatch.ts";
+import { uberCorrectionKind } from "../../../packages/finance-core/src/uberCorrections.ts";
 import { isProbeTripRef } from "../../../packages/finance-core/src/closedWeekLiveCompare.ts";
 import {
   deriveFuelExpenseStatus,
@@ -412,7 +413,7 @@ function computeCommissionShareForRebuild(
       timezone,
     });
 
-    if (share.tripCount === 0 && share.earningsGross < 0.005) continue;
+    if (share.tripCount === 0 && Math.abs(share.earningsGross) < 0.005) continue;
 
     serviceLineBreakdown[line] = {
       earningsGross: share.earningsGross,
@@ -434,7 +435,7 @@ function computeCommissionShareForRebuild(
   }
 
   // Trip fallback when no ledger fare rows — per line with correct tiers
-  if (!projectionReadsEventsForFares() && combined.earningsGross < 0.005 && combined.tripCount === 0) {
+  if (!projectionReadsEventsForFares() && Math.abs(combined.earningsGross) < 0.005 && combined.tripCount === 0) {
     for (const line of serviceLines) {
       const bundleEH = resolveActiveEarningsBundleForDriverWeek({
         policies: context.earningsPolicies || [],
@@ -620,6 +621,36 @@ async function resolveDriverAliasIds(driverId: string): Promise<string[]> {
 }
 
 /**
+ * Uber corrections that count on their own, added up by the database per day. A tip correction follows the
+ * tip rule, the rest the fare rule. A failed read stops the rebuild: pay must not quietly leave them out.
+ */
+async function loadUberCorrections(
+  driverIds: string[],
+  organizationId: string,
+  bounds: { from: string; to: string },
+): Promise<Record<string, unknown>[]> {
+  const uuids = driverIds.filter((id) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id));
+  if (uuids.length === 0) return [];
+  const { data, error } = await sb().rpc("fleet_uber_correction_days", {
+    p_org: organizationId,
+    p_from: bounds.from,
+    p_to: bounds.to,
+    p_driver_ids: uuids,
+  });
+  if (error) throw new Error(`Uber corrections read failed: ${error.message}`);
+  return ((data ?? []) as Array<{ day: string; driver_id: string; kind: string; amount_minor: number | string }>).map(
+    (r) => ({
+      eventType: "prior_period_adjustment",
+      netAmount: Number(r.amount_minor) / 100,
+      date: String(r.day).slice(0, 10),
+      driverId: r.driver_id,
+      platform: "Uber",
+      metadata: { uberCorrection: true, correctionKind: r.kind },
+    }),
+  );
+}
+
+/**
  * Load fare/tip/payout_cash for driver alias IDs via keyset driver_page (org + date required).
  * Default window: last 52 Mon–Sun weeks (never unbounded / never per-alias 40k).
  */
@@ -650,9 +681,12 @@ async function loadLedgerEventsForDriverIds(
     to: `${bounds.to}T23:59:59.999-05:00`,
     driverIds,
     products: ["roam_driver", "roam_fleet"],
-    entryTypes: ["fare_earning", "tip", "payout_cash", "promotion", "prior_period_adjustment"],
+    entryTypes: ["fare_earning", "tip", "payout_cash", "promotion"],
   });
-  return rangeSummaryToCanonicalEvents(summary);
+  return [
+    ...rangeSummaryToCanonicalEvents(summary),
+    ...await loadUberCorrections(driverIds, org, bounds),
+  ];
 }
 
 async function loadDriverTransactionsForSettlement(
@@ -713,12 +747,12 @@ export async function loadRebuildContext(
   const fareEntries = (ledgerEvents || []).filter(
     (e: any) =>
       e &&
-      String(e.eventType || "") === "fare_earning" &&
+      (String(e.eventType || "") === "fare_earning" || uberCorrectionKind(e) === "fare") &&
       !isProbeTripRef(e.sourceId) &&
       !isProbeTripRef(e.id),
   );
   const tipEntries = (ledgerEvents || []).filter(
-    (e: any) => e && String(e.eventType || "") === "tip",
+    (e: any) => e && (String(e.eventType || "") === "tip" || uberCorrectionKind(e) === "tip"),
   );
 
   const payoutCashByAnchor = foldPayoutCashByWeek(
@@ -1400,7 +1434,7 @@ export async function rebuildDriverFinancialPeriod(
     hasFuelActivity ||
     disputeRefundMatched > 0 ||
     disputeRefundUnmatched > 0 ||
-    driverShare > 0.005 ||
+    Math.abs(driverShare) > 0.005 ||
     cashCollected > 0.005 ||
     cashReturned > 0.005 ||
     cashWrittenOff > 0.005 ||

@@ -18,6 +18,7 @@ import {
   otherFareFromUberRow,
   uberRowCell,
 } from './extractPaymentLedgerLines';
+import { fillCorrectionDetails, isOwnTripPaymentRow } from './uberCorrectionLines';
 import { naiveToUtcBrowser } from '../services/import-validator';
 
 // Matches the server's timezone_helper.tsx default — used when the caller
@@ -1211,6 +1212,17 @@ export function mergeAndProcessData(
         }
     }
 
+    // A trip is also in the upload when its own payment is, even without a trip_activity file.
+    const uberTripsInUpload = new Set(uberTripActivityTripIds);
+    for (const file of files) {
+        if (file.type !== 'uber_payment') continue;
+        for (const row of file.rows) {
+            const tid = cleanId(row['Trip UUID'] || row['trip uuid']);
+            if (tid && isOwnTripPaymentRow(row as Record<string, unknown>)) uberTripsInUpload.add(String(tid).toLowerCase());
+        }
+    }
+    const tripInUpload = (id: string) => uberTripsInUpload.has(String(cleanId(id)).toLowerCase());
+
     // Map to hold VehicleMetrics to avoid duplicates and allow merging
     // We didn't have this before (we just pushed to array), but we need it for merging Time & Distance data
     // with potentially existing Performance data (though usually they are separate files/rows).
@@ -1425,7 +1437,7 @@ export function mergeAndProcessData(
                     }
 
                     const payLine = extractPaymentLedgerLineFromUberRow(row as Record<string, unknown>, {
-                        tripInUberTripActivity: (id) => uberTripActivityTripIds.has(id.toLowerCase()),
+                        tripInUpload,
                     });
                     if (payLine && !paymentLineDedup.has(payLine.idempotencyKey)) {
                         paymentLineDedup.add(payLine.idempotencyKey);
@@ -1802,14 +1814,12 @@ export function mergeAndProcessData(
                      * Uber app: "Adjustments from previous periods" vs real tips.
                      *
                      * Heuristic used for this import:
-                     * - If this is a `trip fare adjust order` row and the Trip UUID does NOT
-                     *   exist in Uber `trip_activity` exports, treat it as "prior-period adjustment".
+                     * - If this is a `trip fare adjust order` row and the trip itself is NOT in this
+                     *   upload, treat it as "prior-period adjustment".
                      * - Otherwise, treat the Tip column as real tips (extra gratuity).
                      */
                     const isUberFareAdjustOrderRow = isUberTripFareAdjustOrderDescription(row['Description']);
-                    const tripInUberTripActivity =
-                        !!tripId && uberTripActivityTripIds.has(String(tripId).toLowerCase());
-                    const isPriorPeriodFareAdjust = isUberFareAdjustOrderRow && !tripInUberTripActivity;
+                    const isPriorPeriodFareAdjust = isUberFareAdjustOrderRow && !tripInUpload(String(tripId));
 
                     let addToGross = 0;
                     let addToNet = 0;
@@ -1855,12 +1865,13 @@ export function mergeAndProcessData(
                     current.uberTips = (current.uberTips || 0) + (isPriorPeriodFareAdjust ? 0 : (ssotLine.tips || 0));
                     current.uberFareComponents = (current.uberFareComponents || 0) + (ssotLine.fareComponents || 0);
                     if (isPriorPeriodFareAdjust) {
+                        current.correctionOnly = true;
                         const priorAmt =
                             tipColumnVal !== 0
                                 ? tipColumnVal
                                 : earnings !== 0
                                   ? earnings
-                                  : Math.abs(netPayoutRaw);
+                                  : netPayoutRaw;
                         current.uberPriorPeriodAdjustment = (current.uberPriorPeriodAdjustment || 0) + priorAmt;
                     }
                     if (!isPriorPeriodFareAdjust && (ssotLine.fareComponents !== 0 || ssotLine.tips !== 0)) {
@@ -2528,6 +2539,8 @@ export function mergeAndProcessData(
         } as Trip;
     });
 
+    fillCorrectionDetails(paymentLedgerLines, mergedTrips);
+
     // Phase 4: SSOT allocation for refunds/expenses only (distributed across trips for analytics).
     // Promotions stay as the exact payments_driver total — logged once per import via buildCanonicalImportEvents.
     const uberStatementKeys = new Set<string>();
@@ -2535,6 +2548,8 @@ export function mergeAndProcessData(
 
     const uberDriverGross = new Map<string, number>();
     for (const tr of mergedTrips) {
+        // A correction is never saved as a trip, so a share given to it would be lost.
+        if (tr.correctionOnly) continue;
         // Identify Uber trips by SSOT component presence (Phase 2 output).
         const hasUberComponents = tr.uberFareComponents != null || tr.uberTips != null;
         if (!hasUberComponents) continue;
@@ -2550,6 +2565,7 @@ export function mergeAndProcessData(
     }
 
     for (const tr of mergedTrips) {
+        if (tr.correctionOnly) continue;
         const hasUberComponents = tr.uberFareComponents != null || tr.uberTips != null;
         if (!hasUberComponents) continue;
 
@@ -2578,7 +2594,7 @@ export function mergeAndProcessData(
         if (!statement) continue;
         const targetRefunds = Number(statement.refundsAndExpenses) || 0;
         const tripsDriver = mergedTrips.filter((tr) => {
-            if (!(tr.uberFareComponents != null || tr.uberTips != null)) return false;
+            if (tr.correctionOnly || !(tr.uberFareComponents != null || tr.uberTips != null)) return false;
             if (cleanId(tr.driverId).toLowerCase() !== driverKey) return false;
             const farePlusTips = (Number(tr.uberFareComponents) || 0) + (Number(tr.uberTips) || 0);
             const g = farePlusTips > 0 ? farePlusTips : Math.abs(Number(tr.amount) || 0);
@@ -2804,7 +2820,7 @@ export function mergeAndProcessData(
     }
 
     const uberTripsMissingTripActivity = finalizedTrips.filter(
-        (t) => t.missingTripActivityInExport
+        (t) => t.missingTripActivityInExport && !t.correctionOnly
     ).length;
 
     const tripsWithPaymentRollups = applyPaymentLineRollupsToTrips(

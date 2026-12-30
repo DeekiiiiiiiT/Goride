@@ -6,6 +6,7 @@ import type { LedgerFareLike } from './periodShareCash.ts';
 import { fleetCalendarDay, DEFAULT_FLEET_TZ, periodEndForAnchor } from './periodKey.ts';
 import { isLedgerReversal } from './platformFeeRecognition.ts';
 import { round2 } from './money.ts';
+import { signedAdjustmentAmount } from './uberCorrections.ts';
 
 function addDaysYmd(ymd: string, days: number): string {
   const [y, m, d] = ymd.split('-').map(Number);
@@ -17,7 +18,9 @@ function addDaysYmd(ymd: string, days: number): string {
   return `${yy}-${mm}-${dd}`;
 }
 
+/** What one row adds to the week's fares: a fare, a cancelled fare (minus), or an Uber correction (either way). */
 export function fareGrossForTier(e: LedgerFareLike): number {
+  if (e.eventType === 'prior_period_adjustment') return signedAdjustmentAmount(e);
   const magnitude = Number.isFinite(e.grossAmount)
     ? Math.abs(Number(e.grossAmount))
     : Math.abs(Number(e.netAmount) || 0);

@@ -21,6 +21,7 @@ import {
   mondayYmdFromYmd,
 } from "./earnings_policy_runtime.ts";
 import { computeTierMonthToDateFares } from "./period_share_cash.ts";
+import { signedAdjustmentAmount, uberCorrectionKind } from "../../../packages/finance-core/src/uberCorrections.ts";
 
 const PREFIX = "/make-server-37f42386";
 
@@ -253,7 +254,7 @@ export function registerLedgerDriverEarningsHistoryRoutes(app: Hono) {
       })).filter((e: any) => !isNaN(e._dateMs));
 
       const fareEntriesEH = parsedEntries
-        .filter((e: any) => e.eventType === "fare_earning")
+        .filter((e: any) => e.eventType === "fare_earning" || uberCorrectionKind(e) === "fare")
         .sort((a: any, b: any) => a._dateMs - b._dateMs);
 
       // ── Step 6: Aggregate each bucket ──
@@ -267,7 +268,10 @@ export function registerLedgerDriverEarningsHistoryRoutes(app: Hono) {
         const grossRevenue = periodFares.reduce((s: number, e: any) => {
           const g = Number.isFinite(e.grossAmount) ? Number(e.grossAmount) : Math.abs(Number(e.netAmount) || 0);
           return s + g;
-        }, 0);
+        }, 0) + periodEntries.reduce(
+          (s: number, e: any) => uberCorrectionKind(e) === "fare" ? s + signedAdjustmentAmount(e) : s,
+          0,
+        );
         // Same money rollup as Driver Detail / Personal Allowance (tips, promo, prior, etc.)
         const periodOverview = aggregateCanonicalEventsToLedgerDriverOverview(periodEntries, [], []);
         const periodEarnings =
@@ -277,7 +281,10 @@ export function registerLedgerDriverEarningsHistoryRoutes(app: Hono) {
 
         const tips = periodEntries
           .filter((e: any) => e.eventType === "tip")
-          .reduce((s: number, e: any) => s + (e.netAmount || 0), 0);
+          .reduce((s: number, e: any) => s + (e.netAmount || 0), 0) + periodEntries.reduce(
+            (s: number, e: any) => uberCorrectionKind(e) === "tip" ? s + signedAdjustmentAmount(e) : s,
+            0,
+          );
 
         const tolls = periodEntries
           .filter((e: any) => e.eventType === "toll_charge" && e.sourceType !== "trip")

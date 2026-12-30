@@ -8,13 +8,16 @@ import { normalizePlatform } from './normalizePlatform.ts';
 import { round2, MONEY_EPS } from './money.ts';
 import { fleetCalendarDay, DEFAULT_FLEET_TZ } from './periodKey.ts';
 import { isLedgerReversal } from './platformFeeRecognition.ts';
-import { computeTierMonthToDateFares } from './tierMonthToDate.ts';
+import { computeTierMonthToDateFares, fareGrossForTier } from './tierMonthToDate.ts';
+import { signedAdjustmentAmount } from './uberCorrections.ts';
 
 export type LedgerFareLike = {
   date?: string;
   eventType?: string;
   grossAmount?: number;
   netAmount?: number;
+  /** Money out is a minus. Read only for Uber corrections (prior_period_adjustment). */
+  direction?: string;
   metadata?: Record<string, unknown>;
 };
 
@@ -59,11 +62,9 @@ export type TripCashLike = {
   service_line?: string;
 };
 
-function fareGross(e: LedgerFareLike): number {
-  const magnitude = Number.isFinite(e.grossAmount)
-    ? Math.abs(Number(e.grossAmount))
-    : Math.abs(Number(e.netAmount) || 0);
-  return isLedgerReversal(e) ? -magnitude : magnitude;
+/** An Uber correction changes the week's money but is not another trip. */
+function isUberCorrection(e: LedgerFareLike): boolean {
+  return e.eventType === 'prior_period_adjustment';
 }
 
 function dayKey(d: string | undefined, timezone: string): string {
@@ -144,8 +145,8 @@ export function computeWeekCommissionShare(params: {
     const d = dayKey(e.date, timezone);
     return d >= periodAnchor && d <= periodEnd;
   });
-  const grossRevenue = round2(weekFares.reduce((s, e) => s + fareGross(e), 0));
-  const tripCount = weekFares.filter((e) => !isLedgerReversal(e)).length;
+  const grossRevenue = round2(weekFares.reduce((s, e) => s + fareGrossForTier(e), 0));
+  const tripCount = weekFares.filter((e) => !isLedgerReversal(e) && !isUberCorrection(e)).length;
 
   const tips = round2(
     tipEntries
@@ -154,7 +155,8 @@ export function computeWeekCommissionShare(params: {
         return d >= periodAnchor && d <= periodEnd;
       })
       .reduce((s, e) => {
-        const magnitude = Math.abs(Number(e.netAmount) || 0) || Math.abs(fareGross(e));
+        if (isUberCorrection(e)) return s + signedAdjustmentAmount(e);
+        const magnitude = Math.abs(Number(e.netAmount) || 0) || Math.abs(fareGrossForTier(e));
         return s + (isLedgerReversal(e) ? -magnitude : magnitude);
       }, 0),
   );
@@ -168,15 +170,19 @@ export function computeWeekCommissionShare(params: {
 
   const tier = getTierForEarningsEH(cumulativeEarnings, tiers || []);
   const pct = Number(tier.sharePercentage) || 0;
-  const driverShare = round2(grossRevenue * (pct / 100));
+  const commission = round2(grossRevenue * (pct / 100));
   const quotaProgress = round2(grossRevenue + tips);
   const quota = resolveTipsAgainstQuota({
     tips,
     quotaProgress,
     quotaConfig: params.quotaConfig,
   });
+  // Uber took back more tips than this week has. A week's tips never go below zero, so the rest comes off
+  // whoever keeps this week's tips: the driver, or the fleet when the quota is missed.
+  const tipsTakenBack = round2(Math.min(0, tips));
+  const driverShare = round2(commission + (quota.quotaMet ? tipsTakenBack : 0));
   // Missed-quota tips belong to fleet (locked product decision).
-  const fleetShare = round2(grossRevenue - driverShare + quota.tipsWithheld);
+  const fleetShare = round2(grossRevenue - commission + quota.tipsWithheld + (quota.quotaMet ? 0 : tipsTakenBack));
   const earningsGross = round2(grossRevenue + tips);
 
   return {

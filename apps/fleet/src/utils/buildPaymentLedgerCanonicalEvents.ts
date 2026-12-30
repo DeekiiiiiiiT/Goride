@@ -57,7 +57,7 @@ export function buildPaymentLedgerCanonicalEvents(
 
     const direction: 'inflow' | 'outflow' = amt >= 0 ? 'inflow' : 'outflow';
     const absAmt = Math.abs(amt);
-    const date = toYmd(line.reportingAt);
+    const date = line.reportingDay || toYmd(line.reportingAt);
     const sourceId = line.tripId || line.externalTransactionId || line.id;
     const depositWeek = eventType === 'payout_bank' ? earningWeekForDeposit(date) : null;
 
@@ -93,6 +93,8 @@ export function buildPaymentLedgerCanonicalEvents(
         bankTransferred: line.bankTransferred,
         fareBreakdown: line.fareBreakdown,
         paymentLineId: line.id,
+        tripInUpload: line.tripInUpload,
+        tripDay: line.tripDay,
       },
     });
   }

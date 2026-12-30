@@ -114,6 +114,7 @@ import { uberDriverActivityFromFiles } from '../../utils/uberDriverActivitySumma
 import { registerFuelCardWithRecon } from '../../utils/registerFuelCardWithRecon';
 import { fuelDateBounds } from '../../utils/fuelStatementImportFlow';
 import { buildPaymentLedgerCanonicalEvents } from '../../utils/buildPaymentLedgerCanonicalEvents';
+import { withoutCorrectionOnlyTrips } from '../../utils/uberCorrectionLines';
 import type { PaymentLedgerLine } from '@roam/types/paymentLedgerLine';
 import { UberActivityTimelineImportPanel } from './UberActivityTimelineImportPanel';
 import {
@@ -814,7 +815,7 @@ function ImportsPageInner({ onNavigate }: ImportsPageProps) {
           // Phase 6: Automatic Anchor Calibration
           // This tags trips with the nearest preceding verified anchor
           setWarning("Calibrating trips against physical odometer anchors...");
-          const calibratedTrips = await tripCalibrationService.calibrateTrips(processedData);
+          const calibratedTrips = withoutCorrectionOnlyTrips(await tripCalibrationService.calibrateTrips(processedData));
           setMessage('Saving import batch…');
           
           // Generate a Batch ID
@@ -3122,7 +3123,7 @@ function ImportsPageInner({ onNavigate }: ImportsPageProps) {
                </Badge>
                <p className="text-slate-500">
                   Your fleet database has been updated successfully.<br/>
-                  {processedData.length} trips and {processedDriverMetrics.length} driver records have been committed.
+                  {withoutCorrectionOnlyTrips(processedData).length} trips and {processedDriverMetrics.length} driver records have been committed.
                   {processedFuelEntries.length > 0 && <><br/>{processedFuelEntries.length} fuel entries imported.</>}
                </p>
                {importCanonicalSummary && (
