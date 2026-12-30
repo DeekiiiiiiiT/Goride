@@ -153,13 +153,16 @@ const levels = (lines) => {
 };
 const strict = (lines, value) => new Set(lines.flatMap((t) => [...t.matchAll(/"(strict\w*|no(?!Emit|Lib|Resolve)[A-Z]\w*|exactOptional\w*)"\s*:\s*(true|false)/g)].filter((m) => m[2] === value).map((m) => m[1])));
 
+const filesBefore = git('ls-tree', '-r', '--name-only', from);
+if (filesBefore === null) stop('git could not list the files from before');
+const hadLint = filesBefore.split('\n').some(isLint); // a project's first lint setup relaxes nothing
 for (const f of new Set([...lost, ...news].map((l) => l.file))) {
   if (deleted.has(f)) continue;
   const before = of(lost, f), after = of(news, f);
   if (isTest(f) && proofs(before) > proofs(after)) flag('weaker-test', f);
   if (isFlow(f) && (steps(before) > steps(after) || starts(before) > starts(after))) flag('removed-check', f);
   if (isPackage(f) && [...scripts(before)].some((k) => !scripts(after).has(k))) flag('removed-check', f);
-  if (isLint(f)) {
+  if (isLint(f) && hadLint) {
     const was = levels(before), now = levels(after);
     if ([...was].some(([k, v]) => v > (now.get(k) ?? 0)) || [...now].some(([k, v]) => v === 0 && was.get(k) !== 0)) flag('relaxed-rule', f);
   }
