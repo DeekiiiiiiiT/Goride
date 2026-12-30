@@ -3,7 +3,7 @@
 **Size:** Medium. Worktree `.claude/worktrees/plug-own-map-ce2ff3`, branch `claude/plug-own-map-ce2ff3`. Closes finding 17 of `roam-plug-revamp.md`.
 
 ## Where we stopped
-**30 Dec 2026: Dominion and Roam Plug Partners are on this map (branch `dominion-partners-own-map`, §11).** Built and tested, not live. **Left:** the owner tries it.
+**30 Dec 2026: Dominion and Roam Plug Partners are on this map (§11).** The owner tried it and said to put it live. **Left:** the iPhone version, later.
 
 **30 Dec 2026: Roam Driver is on this map, live (PR #300, §10).** The live page was checked: it reads the map file. **Left:** the owner uploads Driver 48 (1.0.47) to Play.
 
