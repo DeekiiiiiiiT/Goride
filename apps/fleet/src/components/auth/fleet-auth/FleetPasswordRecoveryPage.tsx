@@ -123,6 +123,9 @@ export function FleetPasswordRecoveryPage({
     setSubmitting(true);
     try {
       const { error: updateError } = await supabaseRecovery.auth.updateUser({ password });
+      if (updateError?.code === 'current_password_required') {
+        throw new Error('This email already has a password. Go to sign in and tap "Forgot password" to choose a new one.');
+      }
       if (updateError) throw updateError;
       // "Save and sign in": hand the recovery session to the app, then forget it here.
       const { data: { session } } = await supabaseRecovery.auth.getSession();
