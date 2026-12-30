@@ -12,6 +12,6 @@ for (const signedIn of [false, true]) {
     for (const path of ['/nearby', '/sos']) { await page.goto(`/#${path}`); await expect(page.locator('h1').first()).toBeVisible(); await expect(page.getByRole('heading', { name: 'Paused for now' })).toHaveCount(0); }
     await page.goto('/#/garage');
     await page.getByRole('button', { name: 'Go to Me' }).click();
-    await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('button')).toHaveText([/Nearby/, /Go/, /Help/, /Me/]);
+    await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('button')).toHaveText([/Home/, /Go/, /Help/, /Me/]);
   });
 }

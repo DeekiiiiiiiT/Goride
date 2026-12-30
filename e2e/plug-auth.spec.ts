@@ -20,7 +20,7 @@ test('a code return joins before garage', async ({ page }) => {
   });
   await page.goto('/?code=stand-in-code');
   await page.getByRole('button', { name: 'Pedestrian' }).click({ timeout: 20_000 });
-  await expect(page).toHaveURL(/#\/nearby/, { timeout: 20_000 });
+  await expect(page).toHaveURL(/#\/home/, { timeout: 20_000 });
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
   await expect.poll(() => hits.some((hit) => hit.startsWith('POST /join'))).toBe(true);
   const joinAt = hits.findIndex((hit) => hit.startsWith('POST /join'));

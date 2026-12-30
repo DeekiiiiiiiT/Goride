@@ -10,6 +10,7 @@ import { plugSend } from './api';
 import { isMine, noteSent, nowAndThen, readQueue, refuseJob, removeJob } from './offline';
 import { PlugDeleteAccount } from './PlugDeleteAccount';
 import { AddScreen, SentScreen } from './app/Add';
+import { HomeScreen } from './app/Home';
 import { NearbyScreen } from './app/Nearby';
 import { CountryScreen, Door, KeepsAgreement, ResetScreen, SignInScreen, TownScreen, WelcomeScreen } from './app/Opening';
 import { AddVehicleScreen } from './app/AddVehicle';
@@ -81,9 +82,10 @@ function OldVehicle() {
   return <Navigate to={page ? `/garage/${page}` : '/garage'} replace />;
 }
 const OLD: [string, string][] = [
-  ...['/explore/*', '/filters', '/gps', '/offline', '/parish', '/admin', '/search/empty', '/places/mechanic', '/places/facility'].map((path): [string, string] => [path, '/nearby']),
+  ...['/explore/*', '/filters', '/parish', '/search/empty', '/places/mechanic', '/places/facility'].map((path): [string, string] => [path, '/nearby']),
+  ...['/gps', '/offline', '/admin'].map((path): [string, string] => [path, '/home']),
   ...['/signup', '/login', '/otp', '/consent', '/profile', '/how', '/permissions'].map((path): [string, string] => [path, '/signin']),
-  ['/tolls', '/nearby?show=tolls&go=driving'], ['/account', '/me'], ['/contributions/*', '/me/reports'], ['/map/withdraw', '/me/reports'], ['/map/*', '/add'], ['/pending', '/nearby'],
+  ['/tolls', '/nearby?show=tolls'], ['/account', '/me'], ['/contributions/*', '/me/reports'], ['/map/withdraw', '/me/reports'], ['/map/*', '/add'], ['/pending', '/home'],
   ['/parts/results', '/parts'], ['/parts/soon', '/parts'], ['/inbox/*', '/me/alerts'], ['/account/notifications', '/me/alert-settings'], ['/account/privacy', '/me/privacy'], ['/settings', '/me/settings'], ['/help', '/me/support'],
   ['/garage/empty', '/garage'], ['/garage/added', '/garage'], ['/garage/add/*', '/garage/add'], ['/fuel/first', '/fuel/saved'], ['/fuel/*', '/fuel'], ['/parts/soon', '/parts'],
 ];
@@ -106,6 +108,7 @@ export default function App() {
             <Route path="/reset" element={<ResetScreen />} />
             <Route path="/country" element={<CountryScreen />} />
             <Route path="/town" element={<TownScreen />} />
+            <Route path="/home" element={<HomeScreen />} />
             <Route path="/nearby" element={<NearbyScreen />} />
             <Route path="/search" element={<SearchScreen />} />
             {OLD.map(([path, to]) => <Route key={path} path={path} element={<Navigate to={to} replace />} />)}
@@ -145,7 +148,7 @@ export default function App() {
             <Route path="/parts/find" element={<FindPartScreen />} />
             <Route path="/parts/:id" element={<PartScreen />} />
             <Route path="/paused" element={<PausedScreen />} />
-            <Route path="*" element={<Navigate to="/nearby" replace />} />
+            <Route path="*" element={<Navigate to="/home" replace />} />
           </Route>
         </Routes>
       </HashRouter>

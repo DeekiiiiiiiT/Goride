@@ -2,6 +2,7 @@ import { GoogleGenerativeAI } from "npm:@google/generative-ai";
 import { GEMINI_TEXT_MODEL } from "./gemini_models.ts";
 import { geminiBilledUsage } from "./api_pricing.ts";
 import type { AiCaller } from "./ai_allowance.ts";
+import { type PumpCountry, pumpWords, sureOnly } from "./pump_words.ts";
 import { trackedProviderCall } from "./api_usage_logger.ts";
 
 const API_KEY = Deno.env.get("GEMINI_API_KEY")!;
@@ -16,9 +17,12 @@ export interface OCRResult {
     stationName: string | null;
     confidence_score: number;
     raw_analysis?: string;
+    /** Roam Plug only: the numbers it read clearly, the others null. */
+    sure?: { amount: number | null; litres: number | null };
 }
 
-export async function processFuelReceiptVision(imageBase64: string, who: AiCaller): Promise<OCRResult> {
+/** Roam Fleet and Roam Driver leave `plug` out and read with Jamaica's prices. Roam Plug sends the person's country. */
+export async function processFuelReceiptVision(imageBase64: string, who: AiCaller, plug?: { country: PumpCountry; mostMs: number }): Promise<OCRResult> {
     const model = genAI.getGenerativeModel({
         model: GEMINI_TEXT_MODEL,
         // Little thinking (28 Dec 2026): on 59 real pump photos it read as well as full thinking, twice as fast and for
@@ -26,30 +30,7 @@ export async function processFuelReceiptVision(imageBase64: string, who: AiCalle
         generationConfig: { thinkingConfig: { thinkingLevel: "low" } } as any,
     });
 
-    const prompt = `
-        You are a specialized OCR engine for fleet management.
-        The image may be a paper fuel receipt OR a digital gas pump LCD display.
-
-        For pump displays: "This Sale" / total is amount; "Liters" / volume is liters.
-        For receipts: extract amount, liters/qty, unit price, date, station, odometer if present.
-
-        Extract:
-        - odometer: vehicle odometer (5-6 digits) or null
-        - liters: fuel volume in liters
-        - amount: total cost paid (This Sale on pumps)
-        - pricePerLiter: unit price if printed, else null (do not invent)
-        - date: purchase date YYYY-MM-DD or null
-        - stationName: station name or null
-
-        Money is Jamaican dollars (J$). Fuel costs about J$150 to J$300 a litre, so amount divided by
-        liters should land in that range. Pump displays often show the decimal point faintly or not at
-        all (e.g. "300000" can be 3000.00): read every digit, then place the decimal point so the price
-        per litre makes sense. Never drop a digit to make the numbers fit — if they still don't fit,
-        give exactly what the display shows.
-
-        Return ONLY a JSON object with those fields plus confidence_score (0.0-1.0).
-        Missing values must be null.
-    `;
+    const prompt = pumpWords(plug?.country, Boolean(plug));
 
     try {
         // FIX: Add 20s timeout to Gemini vision calls
@@ -71,7 +52,7 @@ export async function processFuelReceiptVision(imageBase64: string, who: AiCalle
                             mimeType: "image/jpeg"
                         }
                     }
-                ]),
+                ], ...(plug ? [{ timeout: plug.mostMs }] : [])),
                 extractUsage: geminiBilledUsage,
             });
             clearTimeout(timeoutId);
@@ -84,6 +65,7 @@ export async function processFuelReceiptVision(imageBase64: string, who: AiCalle
 
             const data = JSON.parse(jsonMatch[0]);
             return {
+                ...(plug ? { sure: sureOnly(data) } : {}),
                 odometer: data.odometer ? Number(data.odometer) : null,
                 liters: data.liters ? Number(data.liters) : null,
                 amount: data.amount ? Number(data.amount) : null,

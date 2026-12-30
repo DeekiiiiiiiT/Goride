@@ -45,6 +45,9 @@ type AuthValue = {
 
 const AuthContext = createContext<AuthValue | null>(null);
 
+/** The last answer, so a part that's paused never flashes up while we ask again. */
+const FLAGS = 'plug-flags';
+function lastFlags(): Record<PlugFlag, boolean> { try { return { ...FLAGS_ON, ...JSON.parse(localStorage.getItem(FLAGS) || '{}') }; } catch { return FLAGS_ON; } }
 const FLAGS_ON = Object.fromEntries(PLUG_FLAGS.map((flag) => [flag, true])) as Record<PlugFlag, boolean>;
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -59,7 +62,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [turn, setTurn] = useState(0);
   const [opened, setOpened] = useState(0);
   const wasCut = useRef(false);
-  const [flags, setFlags] = useState<Record<PlugFlag, boolean>>(FLAGS_ON);
+  const [flags, setFlags] = useState<Record<PlugFlag, boolean>>(lastFlags);
   const [flagsLoaded, setFlagsLoaded] = useState(PLUG_FLAGS_OPEN);
 
   useEffect(() => {
@@ -182,7 +185,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (PLUG_FLAGS_OPEN) return;
     if (session && !joined) return;
     void plugSend<{ flags: Record<PlugFlag, boolean> }>('/flags', 'GET', undefined, false)
-      .then((body) => { if (body.flags) setFlags(body.flags); })
+      .then((body) => { if (body.flags) { setFlags(body.flags); try { localStorage.setItem(FLAGS, JSON.stringify(body.flags)); } catch { /* private mode */ } } })
       .catch(() => undefined)
       .finally(() => setFlagsLoaded(true));
   }, [session, joined]);
@@ -202,7 +205,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     opened,
     flags,
     flagsLoaded,
-    flagOn: (flag) => !flagsLoaded || sectionEnabled(flag, flags[flag], false) || PLUG_FLAGS_OPEN,
+    flagOn: (flag) => sectionEnabled(flag, flags[flag] !== false, false) || PLUG_FLAGS_OPEN,
     signOut: async () => {
       const done = await signOutHere();
       forgetMine();

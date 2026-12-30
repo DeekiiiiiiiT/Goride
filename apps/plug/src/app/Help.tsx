@@ -5,7 +5,8 @@ import { farLabel, inBox, metresTo, openLine, telLink, type Pack, type Pin } fro
 import { goAsk } from './Go';
 import { lookOf, TYPE_LOOK, type Look } from './kinds';
 import { MiniMap } from './map';
-import { ModeSwitch, NoPoint, OpenChip } from './Nearby';
+import { useParts } from './homeStore';
+import { NoPoint, OpenChip } from './Nearby';
 import { Btn, Failed, Icon, LinkBtn, Round, Say, Screen, Sheet, Tile, toast, useSheet, Waiting } from './parts';
 import { directions } from './Place';
 import { shareSpot } from './share';
@@ -37,11 +38,11 @@ function useHelp() {
 const best = (rows: Seen[] | undefined) => (rows?.length ? [...rows].sort((a, b) => Number(a.open?.open === false) - Number(b.open?.open === false) || a.metres - b.metres)[0] : null);
 
 function HelpRow({ spot, look, pack }: { spot: Seen; look: Look; pack: Pack | null }) {
-  const navigate = useNavigate(); const { driving } = useRoad(); const call = telLink(spot.phone, pack);
+  const navigate = useNavigate(); const { fix } = useRoad(); const call = telLink(spot.phone, pack);
   return (
     <div className="rp-card rp-helprow" data-live-row="help" data-live-name={spot.name}>
       <button type="button" className="rp-row" onClick={() => navigate(`/places/${encodeURIComponent(spot.id)}`)}><Tile look={look} /><span className="mid"><span className="rp-name">{spot.name}</span><span className="rp-sub">{spot.open ? <OpenChip open={spot.open} /> : null}<b>{farLabel(spot.metres, pack?.distanceUnit)}</b></span></span></button>
-      {call && spot.open?.open !== false ? <a className="rp-round main" href={call} aria-label={`Call ${spot.name}`}><Icon name="call" /></a> : <a className="rp-round main" href={directions(spot, !driving)} target="_blank" rel="noopener noreferrer" aria-label={`Directions to ${spot.name}`}><Icon name="directions" /></a>}
+      {call && spot.open?.open !== false ? <a className="rp-round main" href={call} aria-label={`Call ${spot.name}`}><Icon name="call" /></a> : <a className="rp-round main" href={directions(spot, fix)} target="_blank" rel="noopener noreferrer" aria-label={`Directions to ${spot.name}`}><Icon name="directions" /></a>}
     </div>
   );
 }
@@ -54,22 +55,25 @@ function useNumbers() {
 }
 
 export function HelpScreen() {
-  const { driving, at, ask, lists, pack, code } = useHelp(); const { mine, abroad } = useNumbers(); const navigate = useNavigate(); const sheet = useSheet<'where'>();
-  const near = (driving ? ['hospital', 'police'] : ['hospital', 'police', 'pharmacy'] as HelpKind[]) as HelpKind[];
+  const { at, ask, lists, pack, code } = useHelp(); const { car } = useParts(); const { mine, abroad } = useNumbers(); const navigate = useNavigate(); const sheet = useSheet<'where'>();
+  const near = (car ? ['hospital', 'police'] : ['hospital', 'police', 'pharmacy'] as HelpKind[]) as HelpKind[];
   const rows = near.map((kind) => [kind, best(lists?.[kind])] as const).filter((r): r is [HelpKind, Seen] => Boolean(r[1]));
+  // For everyone: a walker can be in a car that broke down. Drivers see it first.
+  const wrong = <><h2 className="rp-group">What's wrong?</h2><div className="rp-grid2">{(['tow', 'tyre', 'mechanic', 'fuel'] as HelpKind[]).map((kind) => { const one = best(lists?.[kind]); return <button key={kind} type="button" className="rp-pick flat" style={{ minHeight: 124 }} onClick={() => navigate(`/sos/${kind}`)}><Tile look={LOOK[kind]} /><span><span className="rp-name">{LOOK[kind].label}</span><span className="rp-sub">{one ? farLabel(one.metres, pack?.distanceUnit) : '\u00a0'}</span></span></button>; })}</div></>;
   return (
     <>
-      <TabPage tab="help" name="help" title="Help" ready={Boolean(!at || lists || ask.failed)} right={<div className="rp-helpmode"><ModeSwitch /></div>}>
-        {mine?.emergency?.length ? <>{abroad ? <h2 className="rp-group">Numbers for {mine.name}</h2> : null}<div className={`rp-sos ${driving ? 'three' : ''}`}>{mine.emergency.map((e) => { const [label, icon, tint] = SIGNS[e.kind]; return <a key={e.kind} href={`tel:${e.number}`} className={e.kind} aria-label={`Call ${label}, ${e.number}`}><Tile look={{ icon, tint }} size="s56" /><span><b>{label}</b><strong>{e.number}</strong></span><i aria-hidden="true"><Icon name="call" fill /></i></a>; })}</div></>
+      <TabPage tab="help" name="help" title="Help" ready={Boolean(!at || lists || ask.failed)}>
+        {mine?.emergency?.length ? <>{abroad ? <h2 className="rp-group">Numbers for {mine.name}</h2> : null}<div className={`rp-sos ${car ? 'three' : ''}`}>{mine.emergency.map((e) => { const [label, icon, tint] = SIGNS[e.kind]; return <a key={e.kind} href={`tel:${e.number}`} className={e.kind} aria-label={`Call ${label}, ${e.number}`}><Tile look={{ icon, tint }} size="s56" /><span><b>{label}</b><strong>{e.number}</strong></span><i aria-hidden="true"><Icon name="call" fill /></i></a>; })}</div></>
           : code ? null : <Btn kind="wide" onClick={() => navigate('/country')}>Choose your country</Btn>}
         <div style={{ margin: '12px 0 0' }}><button type="button" className="rp-btn second wide" onClick={() => sheet.show('where')}><Tile look={{ icon: 'round-pushpin', tint: 'red' }} size="s28" />Share where I am</button></div>
         {!at ? <NoPoint /> : (
           <>
-            {driving ? <><h2 className="rp-group">What's wrong?</h2><div className="rp-grid2">{(['tow', 'tyre', 'mechanic', 'fuel'] as HelpKind[]).map((kind) => { const one = best(lists?.[kind]); return <button key={kind} type="button" className="rp-pick flat" style={{ minHeight: 124 }} onClick={() => navigate(`/sos/${kind}`)}><Tile look={LOOK[kind]} /><span><span className="rp-name">{LOOK[kind].label}</span><span className="rp-sub">{one ? farLabel(one.metres, pack?.distanceUnit) : '\u00a0'}</span></span></button>; })}</div></> : null}
+            {car ? wrong : null}
             {ask.failed ? <div style={{ marginTop: 12 }}><Failed title={ask.status === 429 ? 'Wait a minute, then try again' : "Couldn't load help near you"} again={ask.again} /></div>
               : !lists ? <><h2 className="rp-group">Nearest to you</h2><Waiting rows={near.length} tall={76} label="Loading help near you" /></>
                 : rows.length ? <><h2 className="rp-group">Nearest to you</h2><div className="rp-stack">{rows.map(([kind, spot]) => <HelpRow key={kind} spot={spot} look={LOOK[kind]} pack={pack} />)}</div></>
-                  : driving ? null : <div style={{ marginTop: 12 }}><OnTheMap at={at} what="hospital" /></div>}
+                  : car ? null : <div style={{ marginTop: 12 }}><OnTheMap at={at} what="hospital" /></div>}
+            {car ? null : wrong}
           </>
         )}
       </TabPage>
@@ -81,14 +85,14 @@ export function HelpScreen() {
 const OnTheMap = ({ at, what, solid }: { at: Pin; what: string; solid?: boolean }) => <LinkBtn kind={solid ? 'wide' : 'second wide'} icon="map" href={`https://www.google.com/maps/search/${encodeURIComponent(what)}/@${at.lat},${at.lng},14z`}>Find a {what} on the map</LinkBtn>;
 
 export function HelpNearScreen() {
-  const kind = (useParams().kind || '') as HelpKind; const look = LOOK[kind]; const { at, ask, lists, pack, driving } = useHelp(); const navigate = useNavigate(); const rows = lists?.[kind];
+  const kind = (useParams().kind || '') as HelpKind; const look = LOOK[kind]; const { at, ask, lists, pack, fix } = useHelp(); const navigate = useNavigate(); const rows = lists?.[kind];
   useEffect(() => { if (!look) navigate('/sos', { replace: true }); }, [look, navigate]);
   if (!look) return null;
   return (
     <Screen name="help-near" title={look.label} back="/sos" ready={Boolean(!at || lists || ask.failed)}>
       {!at ? <NoPoint /> : ask.failed ? <Failed title={ask.status === 429 ? 'Wait a minute, then try again' : "Couldn't load help near you"} again={ask.again} /> : !lists ? <Waiting rows={3} tall={132} label="Loading help near you" /> : !rows?.length ? <Say look={look} title="Look on the map"><OnTheMap at={at} what={look.search} solid /><Btn kind="second" icon="add" onClick={() => navigate('/add')}>Add a place</Btn></Say> : (
         <div className="rp-stack">{rows.map((s) => {
-          const call = telLink(s.phone, pack); const shut = s.open?.open === false; const way = <LinkBtn key="way" kind={call && !shut ? 'second' : ''} icon="directions" label={`Directions to ${s.name}`} href={directions(s, !driving)}>Directions</LinkBtn>;
+          const call = telLink(s.phone, pack); const shut = s.open?.open === false; const way = <LinkBtn key="way" kind={call && !shut ? 'second' : ''} icon="directions" label={`Directions to ${s.name}`} href={directions(s, fix)}>Directions</LinkBtn>;
           return <article key={s.id} className="rp-card" data-live-row="help" data-live-name={s.name}><button type="button" className="rp-row" style={{ minHeight: 56, padding: '0 0 12px' }} onClick={() => navigate(`/places/${encodeURIComponent(s.id)}`)}><Tile look={kind === 'tow' ? look : lookOf(s.type)} /><span className="mid"><span className="rp-name">{s.name}</span><span className="rp-sub">{s.open ? <><OpenChip open={s.open} /><span>{s.open.more}</span></> : call ? <span className="rp-chip">Call to check</span> : null}</span></span><span className="rp-far">{farLabel(s.metres, pack?.distanceUnit)}</span></button>
             <div className={call ? 'rp-grid2' : 'rp-one'}>{call ? <LinkBtn kind={shut ? 'second' : ''} icon="call" label={`Call ${s.name}`} href={call}>Call</LinkBtn> : null}{way}</div></article>;
         })}</div>

@@ -5,7 +5,7 @@ import type { Hono } from "https://deno.land/x/hono@v4.3.11/mod.ts";
  * (money, clock, phone numbers, area names). Public; a country still being built is never shown.
  */
 const LIST = "code,name,min_lat,max_lat,min_lng,max_lng";
-const PACK = `${LIST},currency,money_sign,time_zone,week_starts_on,distance_unit,area_name,area_name_plural,areas,dial_code,phone_pattern,phone_example,local_area_code,emergency`;
+const PACK = `${LIST},currency,money_sign,fuel_low,fuel_high,time_zone,week_starts_on,distance_unit,area_name,area_name_plural,areas,dial_code,phone_pattern,phone_example,local_area_code,emergency`;
 const HOUR = { "Cache-Control": "public, max-age=3600" };
 /** The pack holds support's number, and a changed one should be seen soon. */
 const FIVE = { "Cache-Control": "public, max-age=300" };
@@ -18,6 +18,8 @@ const listed = (r: Row) => ({ code: r.code, name: r.name, box: { minLat: r.min_l
 export const pack = (r: Row, transport: Row[] = [], contact: Row | null = null) => ({
   ...listed(r),
   money: { currency: r.currency, sign: r.money_sign },
+  // What a litre costs there. Null: nobody has said, so the app doesn't check.
+  fuel: r.fuel_low == null || r.fuel_high == null ? null : { low: Number(r.fuel_low), high: Number(r.fuel_high) },
   timeZone: r.time_zone,
   weekStartsOn: r.week_starts_on,
   distanceUnit: r.distance_unit,

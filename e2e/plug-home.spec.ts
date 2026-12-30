@@ -7,14 +7,14 @@ test.beforeEach(async ({ page }) => {
   await standIn(page, { persist: true });
 });
 
-test('Nearby opens on what people on foot need, then on what drivers need', async ({ page }) => {
+test('Nearby opens on the everyday things, then on the one picked', async ({ page }) => {
   await page.goto('/#/nearby');
   const rows = page.locator('[data-live-row=place]');
   await expect(rows).toHaveCount(3);
-  await page.getByRole('button', { name: 'Driving' }).click();
+  await page.goto('/#/nearby?show=fuel');
   await expect(rows).toHaveCount(1);
   await expect(rows).toContainText('J$210.00');
-  await page.getByRole('button', { name: 'Mechanic' }).click();
+  await page.goto('/#/nearby?show=mechanic');
   await expect(page.getByText('Know a good one?')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Add a place' }).last()).toBeVisible();
 });
@@ -50,7 +50,7 @@ test('signed-in sections answer with the person own data or an empty state', asy
     await route.fallback();
   });
   await page.goto('/#/garage');
-  await expect(page.getByRole('heading', { name: 'Add your vehicle' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add your vehicle' })).toBeVisible();
   await page.goto('/#/parts');
   await expect(page.locator('[data-plug-screen]').first()).toBeVisible();
   await page.goto('/#/me/reports');

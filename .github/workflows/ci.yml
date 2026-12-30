@@ -311,6 +311,10 @@ jobs:
           supabase/functions/partners/partners.test.ts
           supabase/functions/platform-catalog/stockRoutes.test.ts
           supabase/functions/platform-catalog/nearbyRoutes.test.ts
+          supabase/functions/platform-catalog/usedRoutes.test.ts
+          supabase/functions/explorer/my_account.test.ts
+          supabase/functions/explorer/pump_photo.test.ts
+          supabase/functions/_fleet-server/pump_words.test.ts
           supabase/functions/explorer/plug_things.test.ts
           supabase/functions/explorer/plug_fill_station.test.ts
           supabase/functions/explorer/holds.test.ts

@@ -7,6 +7,7 @@ const FLAGS = {
   'plug.parts': true,
   'plug.map_it': true,
   'plug.documents': true,
+  'plug.go': true,
 };
 
 export const PLUG_SUPPLIED_NAMES = ['Near Restroom', 'Town Stand', 'Total Half Way Tree', 'Portmore', 'Brake pads', 'Mandeville', 'Porus', 'Town Hospital', 'Mandeville – Porus'];
@@ -25,7 +26,7 @@ const STATION = {
   prices: { e10_87: 210 },
 };
 
-const COUNTRY = { code: 'JM', name: 'Jamaica', box: { minLat: 17.6, maxLat: 18.7, minLng: -78.6, maxLng: -76 }, money: { currency: 'JMD', sign: 'J$' }, timeZone: 'America/Jamaica', weekStartsOn: 1, distanceUnit: 'km', areaName: 'Parish', areaNamePlural: 'Parishes', areas: [], phone: { dialCode: '1', pattern: '', example: '876 555 0123', localAreaCode: '876' }, emergency: [{ kind: 'police', number: '119' }, { kind: 'ambulance', number: '110' }, { kind: 'fire', number: '110' }], transport: [{ id: 'route_taxi', name: 'Route taxi', icon: 'taxi' }] };
+const COUNTRY = { code: 'JM', name: 'Jamaica', box: { minLat: 17.6, maxLat: 18.7, minLng: -78.6, maxLng: -76 }, money: { currency: 'JMD', sign: 'J$' }, fuel: { low: 150, high: 300 }, timeZone: 'America/Jamaica', weekStartsOn: 1, distanceUnit: 'km', areaName: 'Parish', areaNamePlural: 'Parishes', areas: [], phone: { dialCode: '1', pattern: '', example: '876 555 0123', localAreaCode: '876' }, emergency: [{ kind: 'police', number: '119' }, { kind: 'ambulance', number: '110' }, { kind: 'fire', number: '110' }], transport: [{ id: 'route_taxi', name: 'Route taxi', icon: 'taxi' }] };
 const TOWNS = [['JM010101', 'Mandeville', 18.04, -77.5], ['JM010102', 'Porus', 18.03, -77.41]].map(([id, name, lat, lng]) => ({ id, name, area: 'Manchester', lat, lng }));
 const TRIP = { id: '00000000-0000-4000-8000-000000000001.ab', country: 'JM', total: 230, currency: 'JMD', back: null, legs: [{ route: '00000000-0000-4000-8000-000000000001', way: 'ab', type: 'Route taxi', icon: 'taxi', via: null, fare: 230, checked: '2026-12-12', from: TOWNS[0], to: TOWNS[1], stands: [{ id: 'stand-1', name: 'Town Stand', type: 'taxi_stand', lat: 18.0148, lng: -76.7967 }], arrives: [] }] };
 const near = (id: string, name: string, type: string, north: number, has: string[] = [], prices = {}) => ({ id, name, type, lat: 18.0128 + north, lng: -76.7967, address: null, area: null, country: 'JM', phone: null, shop: false, hours: null, has, prices, price_updated_at: null });
@@ -75,7 +76,7 @@ export async function standIn(page: Page, options?: { role?: string; persist?: b
     }, sessionBody(role));
   }
   const vehicles: Array<Record<string, unknown>> = [];
-  let mine: Record<string, unknown> | null = null;
+  let mine: Record<string, unknown> | null = null, home: Record<string, unknown> | null = null;
   const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
   const FIELDS = { plate: '7421 KP', make: 'Toyota', model: 'Roomy', year: '2019', color: 'White', chassis: 'M900A-0612345', ends: day(200) };
   const pins: Array<Record<string, unknown>> = [];
@@ -117,6 +118,7 @@ export async function standIn(page: Page, options?: { role?: string; persist?: b
   await page.route('**/platform-catalog/**', async (route) => {
     const url = route.request().url();
     const ask = new URL(url), path = ask.pathname.replace(/.*\/v1/, '');
+    if (path === '/used') { await route.fulfill({ json: { ok: true } }); return; }
     if (path === '/countries') { await route.fulfill({ json: { countries: [COUNTRY] } }); return; }
     if (path.startsWith('/countries/')) { await route.fulfill({ json: { country: COUNTRY } }); return; }
     if (path === '/nearby') {
@@ -217,6 +219,7 @@ export async function standIn(page: Page, options?: { role?: string; persist?: b
     }
     if (path === '/vehicle-papers/read') { await route.fulfill({ json: { id: '22222222-2222-4222-8222-222222222222', fields: FIELDS, check: [] } }); return; }
     if (path === '/vehicle-papers/check') { await route.fulfill({ json: { car: { ...FIELDS, year: 2019, fuel: 'Petrol', fitness_ends: day(200), registration_ends: day(150) }, matches: [{ id: 'var-1', make: 'Toyota', model: 'Roomy', from_year: 2016, to_year: null, cc: 996, fuel: 'Petrol', body: null, chassis_code: 'M900A', trim_name: null }] } }); return; }
+    if (path === '/me/home') { if (method === 'PUT') home = route.request().postDataJSON(); await route.fulfill({ json: { home } }); return; }
     if (path === '/me/summary') { await route.fulfill({ json: { unread: 0, saved: 0, reports: pins.length } }); return; }
     if (path === '/me/alerts') { await route.fulfill({ json: { rows: [] } }); return; }
     if (path === '/me/alert-settings') { await route.fulfill({ json: { service: true, papers: true, reports: true, news: false } }); return; }

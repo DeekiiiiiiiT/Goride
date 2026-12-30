@@ -9,7 +9,7 @@ import { clearAlerts } from '../phoneAlerts';
 import { errText, useOpen } from './account';
 import { TabPage } from './BottomBar';
 import { useHasCar } from './car';
-import { kindOf, lookOf, type Look } from './kinds';
+import { kindOf, lookOf, TYPE_LOOK, type Look } from './kinds';
 import { changed, useMine } from './mine';
 import { PhoneAlerts } from './PhoneAlerts';
 import { Btn, Failed, Field, Icon, LinkBtn, Pill, Round, Say, Screen, Sheet, Tick, Tile, toast, useSheet, Waiting } from './parts';
@@ -46,14 +46,14 @@ export function MeScreen() {
           <button type="button" className="rp-card rp-count" onClick={() => navigate('/saved')}><Tile look={pic('star', 'amber')} /><b data-live-row="">{sum ? sum.saved : '–'}</b><span>Saved</span></button>
           <button type="button" className="rp-card rp-count" onClick={() => navigate('/me/reports')}><Tile look={pic('megaphone', 'blue')} /><b>{sum ? sum.reports : '–'}</b><span>My reports</span></button>
         </div>
-        <div className="rp-card rp-list" style={list}>{addCar}<Row look={pic('toolbox', 'red')} label="My holds" onClick={() => navigate('/me/holds')} /><Row look={pic('bell', 'amber')} label="Alert settings" onClick={() => navigate('/me/alert-settings')} /><Row look={pic('gear', 'slate')} label="Settings" sub={pack?.name} onClick={() => navigate('/me/settings')} /><Row look={kindOf('parts')!} label="Find a part" onClick={() => navigate('/parts/find')} /><Row look={pic('locked', 'orange')} label="Privacy" onClick={() => navigate('/me/privacy')} /><Row look={pic('speech-balloon', 'violet')} label="Support" onClick={() => navigate('/me/support')} /></div>
+        <div className="rp-card rp-list" style={list}>{addCar}<Row look={pic('toolbox', 'red')} label="My holds" onClick={() => navigate('/me/holds')} /><Row look={pic('bell', 'amber')} label="Alert settings" onClick={() => navigate('/me/alert-settings')} /><Row look={pic('gear', 'slate')} label="Settings" sub={pack?.name} onClick={() => navigate('/me/settings')} /><Row look={TYPE_LOOK.parts_store} label="Find a part" onClick={() => navigate('/parts/find')} /><Row look={pic('locked', 'orange')} label="Privacy" onClick={() => navigate('/me/privacy')} /><Row look={pic('speech-balloon', 'violet')} label="Support" onClick={() => navigate('/me/support')} /></div>
         <div style={{ marginTop: 12 }}><Btn kind="second wide" icon="logout" onClick={() => { void auth.signOut(); }}>Sign out</Btn></div>
       </> : <>
         <section className="rp-card rp-invite">
           <ol>{([[pic('star', 'amber'), 'Save places'], [pic('automobile', 'blue'), 'Add your vehicle'], [pic('megaphone', 'violet'), 'Add a place']] as const).map(([look, words]) => <li key={words}><Tile look={look} size="s56" /><i aria-hidden="true" /><span>{words}</span></li>)}</ol>
           <Btn kind="wide" onClick={() => navigate('/signin')}>Sign in</Btn>
         </section>
-        <div className="rp-card rp-list" style={list}>{addCar}<Row look={pic('star', 'amber')} label="Saved" onClick={() => navigate('/saved')} /><Row look={pic('gear', 'slate')} label="Settings" sub={pack?.name} onClick={() => navigate('/me/settings')} /><Row look={kindOf('parts')!} label="Find a part" onClick={() => navigate('/parts/find')} /><Row look={pic('locked', 'orange')} label="Privacy" onClick={() => navigate('/me/privacy')} /><Row look={pic('speech-balloon', 'violet')} label="Support" onClick={() => navigate('/me/support')} /></div>
+        <div className="rp-card rp-list" style={list}>{addCar}<Row look={pic('star', 'amber')} label="Saved" onClick={() => navigate('/saved')} /><Row look={pic('gear', 'slate')} label="Settings" sub={pack?.name} onClick={() => navigate('/me/settings')} /><Row look={TYPE_LOOK.parts_store} label="Find a part" onClick={() => navigate('/parts/find')} /><Row look={pic('locked', 'orange')} label="Privacy" onClick={() => navigate('/me/privacy')} /><Row look={pic('speech-balloon', 'violet')} label="Support" onClick={() => navigate('/me/support')} /></div>
       </>}
       {sheet.open === 'name' && auth.signedIn ? <NameSheet was={name} onClose={sheet.close} /> : null}
     </TabPage>
@@ -104,7 +104,7 @@ export function ReportsScreen() {
 }
 
 type Alert = { id: string; title: string; body: string | null; kind: string | null; link: string | null; read_at: string | null; created_at: string };
-const ALERT: Record<string, Pic> = { service: pic('wrench', 'slate'), papers: pic('clipboard', 'green'), reports: pic('megaphone', 'orange'), news: pic('speech-balloon', 'violet'), holds: pic('toolbox', 'red') };
+const ALERT: Record<string, Pic> = { service: pic('wrench', 'slate'), papers: pic('clipboard', 'green'), fuel: pic('fuel-pump', 'red'), reports: pic('megaphone', 'orange'), news: pic('speech-balloon', 'violet'), holds: pic('toolbox', 'red') };
 export function AlertsScreen() {
   const navigate = useNavigate(); const mine = useMine<{ rows: Alert[] }>('/me/alerts'); const rows = mine.data?.rows; const fresh = rows?.some((a) => !a.read_at);
   useEffect(() => { if (rows) clearAlerts(); }, [Boolean(rows)]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -123,7 +123,7 @@ export function AlertsScreen() {
 }
 
 export const Toggle = ({ on, label, onClick }: { on: boolean; label: string; onClick: () => void }) => <button type="button" role="switch" aria-checked={on} aria-label={label} className="rp-toggle" onClick={onClick}><span /></button>;
-const SWITCHES = [['service', 'Service due', ALERT.service], ['papers', 'Papers ending', ALERT.papers], ['reports', 'My places and reports', ALERT.reports], ['news', 'News from Roam Plug', ALERT.news]] as const;
+const SWITCHES = [['service', 'Service due', ALERT.service], ['papers', 'Papers ending', ALERT.papers], ['fuel', 'Fuel reminder', ALERT.fuel], ['reports', 'My places and reports', ALERT.reports], ['news', 'News from Roam Plug', ALERT.news]] as const;
 export function AlertSettingsScreen() {
   const mine = useMine<Record<string, boolean>>('/me/alert-settings'); const set = mine.data;
   const flip = async (key: string) => { if (!set) return; const next = { ...set, [key]: !set[key] }; mine.set(next); try { await plugSend('/me/alert-settings', 'PUT', { [key]: next[key] }); } catch (err) { mine.set(set); toast(errText(err)); } };
@@ -166,7 +166,7 @@ export function PrivacyScreen() {
   return (
     <Screen name="privacy" title="Privacy" back="/me">
       <Things title="We keep" rows={KEEP} /><Things title="We never keep" rows={NEVER} no />
-      <p className="rp-line" style={{ padding: '14px 4px' }}><Icon name="info" /><span>To read your papers and odometer, the photo goes to a reading service (Google or OpenAI). We don't keep it.</span></p>
+      <p className="rp-line" style={{ padding: '14px 4px' }}><Icon name="info" /><span>To read your papers, odometer and the pump, the photo goes to a reading service (Google or OpenAI). We don't keep it.</span></p>
       <div className="rp-stack">
         <LinkBtn kind="second wide" icon="policy" href={ROAM_LEGAL.privacyPolicyUrl}>Read the full policy</LinkBtn>
         {signedIn ? <><Btn kind="second wide" icon="download" busy={busy} onClick={() => { void download(); }}>Download my data</Btn><Btn kind="danger wide" icon="delete" onClick={() => window.dispatchEvent(new Event(OPEN_DELETE_ACCOUNT_EVENT))}>Delete my account</Btn></> : null}
@@ -196,7 +196,7 @@ const HELP: { id: string; label: string; look: Pic; asked: [string, ReactNode, s
     ['Why is a fare different?', "Fares change, and a late-night or far drop-off can cost more. On the route, tap Fare is wrong and tell us what you paid.", 'price cost wrong'],
     ['Can a taxi pick me up?', "Not from this app. It shows you where taxis leave from and what they cost.", 'book ride call'] ] },
   { id: 'places', label: 'Places', look: pic('round-pushpin', 'red'), asked: [
-    ['How do I add a place?', <>Go there, then tap the plus on <Link to="/nearby">Nearby</Link>. We tell you when it's live.</>, 'new pin map'],
+    ['How do I add a place?', <>Go there, tap any button on <Link to="/home">Home</Link>, then the plus on the map. We tell you when it's live.</>, 'new pin map'],
     ['How do I fix a wrong place?', "Open the place, tap the three dots, then Something's wrong.", 'closed moved hours'],
     ["Where's my place?", <>See <Link to="/me/reports">My places and reports</Link>. It says if it's sent, live or not used.</>, 'pending sent'] ] },
   { id: 'vehicle', label: 'My vehicle', look: pic('automobile', 'blue'), asked: [

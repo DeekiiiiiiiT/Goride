@@ -41,7 +41,7 @@ function AllShops({ car }: { car: Car | null | undefined }) {
   // Told to Roam once the person has stopped typing: what to stock is the most useful thing a store can learn.
   useEffect(() => { if (!none) return undefined; const timer = window.setTimeout(() => wantedWords(q, variant), 2500); return () => window.clearTimeout(timer); }, [none, q, variant]);
   return (
-    <Screen name="find-part" back="/nearby" ready={(car !== undefined && !path) || Boolean(found.data || found.error)} under={<Tabs mine={false} />}
+    <Screen name="find-part" back="/home" ready={(car !== undefined && !path) || Boolean(found.data || found.error)} under={<Tabs mine={false} />}
       top={<><h1 className="sr">Find a part</h1><SearchField label="Part name or number" value={text} onChange={setText} focus={typing.current} /></>}>
       <div className="rp-stack">
         {rows.length ? <CallFirst /> : null}
@@ -75,7 +75,7 @@ function FitsMyCar({ car }: { car: Car | null | undefined }) {
   const came = Boolean((list.data || list.error) && (stock.data || stock.error)); const ready = car === null || Boolean(car && (!query || came));
   const search = () => navigate('/parts/find', { replace: true, state: { type: true } }); const toShops = <Btn kind="second" icon="search" onClick={search}>Search all shops</Btn>;
   return (
-    <Screen name="fits-my-car" title="Find a part" back="/nearby" ready={ready} right={<Round icon="search" label="Search all shops" onClick={search} />} under={<Tabs mine />}>
+    <Screen name="fits-my-car" title="Find a part" back="/home" ready={ready} right={<Round icon="search" label="Search all shops" onClick={search} />} under={<Tabs mine />}>
       {car === null ? <Say look={CAR} title="Add your vehicle to see its parts"><AddCar />{toShops}</Say> : car?.again ? <Say alert icon="cloud_off" title="Couldn't load your vehicle"><Btn kind="second" icon="refresh" onClick={car.again}>Try again</Btn></Say> : !ready || !car ? <Waiting rows={5} label="Loading parts" tall={84} /> : (
         <>
           <div className="rp-card rp-mycar"><Tile look={CAR} /><span className="mid"><span className="rp-name">{car.label}</span>{car.line && car.line !== car.label ? <span className="rp-sub">{car.line}</span> : null}</span>
@@ -93,7 +93,7 @@ function FitsMyCar({ car }: { car: Car | null | undefined }) {
             ))}
             {list.error ? <Say alert icon="cloud_off" title="Couldn't load parts"><Btn kind="second" icon="refresh" onClick={list.again}>Try again</Btn></Say>
               : !rows.length ? <Say icon="search" title={all.length ? 'No shop has any of these right now' : 'No parts listed for this car yet'}>{toShops}</Say> : null}
-            <Btn kind="second wide" icon="storefront" onClick={() => navigate('/nearby?show=parts&go=driving')}>Parts stores</Btn>
+            <Btn kind="second wide" icon="storefront" onClick={() => navigate('/nearby?show=parts')}>Parts stores</Btn>
           </div>
         </>
       )}

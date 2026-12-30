@@ -6,6 +6,8 @@ export type Pack = {
   money: { currency: string; sign: string }; timeZone: string; weekStartsOn: number; distanceUnit: 'km' | 'mi';
   areaName: string; areaNamePlural: string; areas: string[];
   phone: { dialCode: string; pattern: string; example: string; localAreaCode: string | null };
+  /** What a litre of fuel costs there. Null: nobody has said. Missing in an older copy kept on the phone. */
+  fuel?: { low: number; high: number } | null;
   /** Missing in a copy kept on the phone from before these were added. */
   emergency?: { kind: 'police' | 'ambulance' | 'fire'; number: string }[]; transport?: { id: string; name: string; icon: string }[]; support?: { whatsapp: string | null; email: string | null };
 };
@@ -33,7 +35,7 @@ export function farLabel(metres: number, unit: Pack['distanceUnit'] = 'km'): str
   return `${metres < 9950 ? (metres / 1000).toFixed(1) : Math.round(metres / 1000)} km`;
 }
 /** How far to look, in metres. 0 is any distance. */
-export const howFar = (driving: boolean, unit: Pack['distanceUnit'] = 'km') => [...(unit === 'mi' ? (driving ? [1609, 4828, 9656] : [402, 805, 1609]) : driving ? [2000, 5000, 10_000] : [500, 1000, 2000]), 0];
+export const howFar = (unit: Pack['distanceUnit'] = 'km') => [...(unit === 'mi' ? [402, 805, 1609, 3219, 8047] : [500, 1000, 2000, 5000, 10_000]), 0];
 export const howFarLabel = (metres: number, unit: Pack['distanceUnit'] = 'km') => (!metres ? 'Any' : unit === 'mi' ? (metres < 1000 ? `${metres < 600 ? '¼' : '½'} mi` : `${Math.round(metres / 1609)} mi`) : metres < 1000 ? `${metres} m` : `${metres / 1000} km`);
 
 const digits = (v: string) => v.replace(/\D/g, '');

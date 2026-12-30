@@ -68,9 +68,9 @@ Delete-account web address: `https://roamenterprise.co/privacy#plug`
 | Personal info: phone number | Given when asking a shop to hold a part | Optional | App functionality |
 | Personal info: other info | Plate, chassis and engine numbers, when the papers end | Optional | App functionality |
 | Financial info: purchase history | Fuel and service someone writes down, with what it cost | Optional | App functionality |
-| Photos | A place or stand, a receipt, and papers or the odometer to read | Optional | App functionality |
+| Photos | A place or stand, a receipt, and papers, the odometer or the pump to read | Optional | App functionality |
 | Device or other IDs | The phone's address for alerts | Optional | App functionality |
-| App activity: app interactions, in-app search history | Parts looked for and parts shops opened, counted without a name | Needed | Analytics |
+| App activity: app interactions, in-app search history | Parts looked for, parts shops opened, and how many phones open the app, counted without a name | Needed | Analytics |
 | App activity: other user-generated content | Places, prices, routes and problems sent | Optional | App functionality |
 
 Not collected: contacts, messages, card details, files, calendar, sound, web history, crash logs.

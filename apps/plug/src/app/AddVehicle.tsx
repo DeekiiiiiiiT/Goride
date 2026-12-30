@@ -1,10 +1,11 @@
-import { useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { plugSend, plugSendForm } from '../api';
 import { COPY } from '../mineCopy';
 import { errText, NO_SIGNAL } from './account';
 import { setHasCar, useHasCar } from './car';
+import { fuelDone, fuelNext, isFuelNext, showCar } from './homeStore';
 import { NeedsAccount } from './Me';
 import { changed } from './mine';
 import { Btn, Field, Icon, Round, Say, Screen, Sheet, Tile, toast, useSheet } from './parts';
@@ -45,10 +46,18 @@ export function AddVehicleScreen() {
   const [d, setD] = useState<Draft>(load); const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [fixing, setFixing] = useState(false); const sheet = useSheet<'not'>(); const running = useRef<AbortController | null>(null);
   const latest = useRef(d); latest.current = d;
   const change = (next: Partial<Draft>) => { const now = { ...latest.current, ...next }; latest.current = now; keep(KEY, now); setD(now); setError(''); };
+  // On the way to log fuel: this comes first, then the fuel with the odometer already in. Remembered, also when the app is closed half way.
+  const forFuel = params.get('then') === 'fuel'; useEffect(() => { if (forFuel) fuelNext(); }, [forFuel]);
+  const onward = (odometer?: string) => {
+    // The last answer said there was none.
+    keep(`${COPY}vehicle`, null); showCar(); const fuel = isFuelNext(); fuelDone();
+    if (fuel && odometer) keep(`${COPY}fuel`, { ...read<Record<string, unknown>>(`${COPY}fuel`), key: crypto.randomUUID(), odometer });
+    navigate(!fuel ? '/home' : odometer ? '/fuel?step=2' : '/fuel', { replace: true });
+  };
   const asked = params.get('step') || 'fitness';
   const step = asked === 'fitness' ? 'fitness' : asked === 'fitness-check' && d.fitness ? asked : !d.fitness ? 'fitness' : asked === 'registration' ? asked : asked === 'registration-check' && d.registration ? asked : !d.registration ? 'registration' : (asked === 'car' || asked === 'odometer') && d.car ? asked : 'registration-check';
   const go = (to: string, replace = false) => { setError(''); setFixing(false); navigate(`/garage/add?step=${to}`, { replace }); };
-  const close = () => { running.current?.abort(); if (d.fitness) toast('Kept for later'); navigate('/me', { replace: true }); };
+  const close = () => { running.current?.abort(); if (d.fitness) toast('Kept for later'); navigate('/home', { replace: true }); };
   const paper: Paper = step.startsWith('registration') ? 'registration' : 'fitness'; const scan = d[paper]; const f = scan?.fields || NONE;
 
   const scanPaper = async (file: File) => {
@@ -94,14 +103,16 @@ export function AddVehicleScreen() {
     setBusy(true); setError('');
     try {
       await plugSend('/vehicles', 'POST', { ...sent(d), key: d.key, catalogId: d.other ? null : d.pick, odometer: toKm(km, unit), nickname: d.nickname.trim() });
-      keep(KEY, null); sessionStorage.removeItem('plug-vehicle'); setHasCar(true); changed(); navigate('/garage', { replace: true }); toast('Vehicle added');
-    } catch (err) { if ((err as { body?: { code?: string } }).body?.code === 'one') { keep(KEY, null); setHasCar(true); navigate('/garage', { replace: true }); toast(errText(err)); } else lost(err); setBusy(false); }
+      keep(KEY, null); sessionStorage.removeItem('plug-vehicle'); setHasCar(true); changed(); onward(d.odometer); toast('Vehicle added');
+    } catch (err) { if ((err as { body?: { code?: string } }).body?.code === 'one') { keep(KEY, null); setHasCar(true); onward(); toast(errText(err)); } else lost(err); setBusy(false); }
   };
   const bad = error ? <p role="alert" className="rp-error"><Icon name="error" />{error}</p> : null;
-  const top = { title: 'Add a vehicle', back: step === 'fitness' ? '/me' : undefined, right: <Round icon="close" label="Close" onClick={close} /> };
+  const top = { title: 'Add a vehicle', back: step === 'fitness' ? '/home' : undefined, right: <Round icon="close" label="Close" onClick={close} /> };
   const back = top.back || (() => { running.current?.abort(); setBusy(false); setError(''); setFixing(false); if (Number(window.history.state?.idx) > 0) navigate(-1); else go('fitness', true); });
 
-  if (auth.ready && !auth.signedIn && !auth.cutOff) return <Screen name="add-vehicle" title={top.title} back="/me"><NeedsAccount at="/garage/add" title="Sign in to add your vehicle" icon="directions_car" /></Screen>;
+  if (auth.ready && !auth.signedIn && !auth.cutOff) return <Screen name="add-vehicle" title={top.title} back="/home"><NeedsAccount at="/garage/add" title="Sign in to add your vehicle" icon="directions_car" /></Screen>;
+  // Back, after it was added: those steps are done.
+  if (has && !busy && params.has('step')) return <Navigate to="/home" replace />;
   if (has && !busy) return <Screen name="add-vehicle" title={top.title} back="/garage"><Say look={{ icon: 'automobile', tint: 'blue' }} title="You already have a vehicle"><p>It's one for each person. Remove it first to change cars.</p><Btn onClick={() => navigate('/garage')}>See my vehicle</Btn></Say></Screen>;
 
   if (step === 'fitness' || step === 'registration') return (

@@ -201,14 +201,16 @@ export function PrivacyPage() {
                 <strong>What we keep with your account.</strong> Your name, email and the country you choose; your vehicle&apos;s make, model, year, colour, plate, chassis and engine numbers, and when its papers end; your odometer readings, fuel, service and reminders, with where you filled up and any receipt photo you add; what you save; and the places, prices, routes and problems you send us. We don&apos;t collect your contacts or card details.
               </p>
               <p>
-                <strong>Photos of your papers and odometer.</strong> To read them, we send the photo to a reading service, Google or OpenAI. We keep the details, never the picture.
+                <strong>Photos of your papers, odometer and the pump or receipt.</strong> To read them, we send the photo to a reading service, Google or OpenAI. We keep the details, never the picture.
               </p>
               <p>
                 <strong>Asking a shop to hold a part.</strong> When you ask a shop to hold a part, that shop gets the name and phone number you type, so it can answer and find your part. Roam staff can&apos;t see them in our tools. We erase them when the shop says no, when you cancel, when nobody answers, or when the hold is over, by the next night. We keep which part it was and how it ended for 90 days, so you can see it in My holds. If you leave the number on your phone, the app fills it in next time; signing out clears it.
               </p>
               <p>
                 <strong>What we count.</strong> When you look for a car part or open a parts shop, we count it
-                without your name, as section 5 says.
+                without your name, as section 5 says. We also count how many phones open Roam Plug for the first
+                time, open it on a day, and come back a week later, with the country and whether they started as
+                a driver or a pedestrian. We don&apos;t count who.
               </p>
               <p>
                 <strong>Why.</strong> To run the app for you, and to keep its places and fares right. We don&apos;t sell your information or use it for ads.
