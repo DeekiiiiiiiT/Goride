@@ -52,14 +52,16 @@ export function LogFuelScreen() {
   useEffect(() => { if (step >= 2 && listening) gps.current?.numbersOpen(); }, [step, listening]);
   const paid = typed(d.paid), litres = typed(d.litres);
   // A photo still being read is forgotten once they've moved on: it never moves the page or changes a number under them.
-  const turn = useRef(0); const forget = () => { turn.current += 1; setReading(null); }; useEffect(() => () => { turn.current += 1; }, []);
+  const turn = useRef(0); const forget = () => { turn.current += 1; if (reading === 'odometer') gps.current?.photoGone(); setReading(null); };
+  const type = (next: Partial<Draft>) => { forget(); change(next); }; useEffect(() => () => { turn.current += 1; }, []);
   const go = (to: number, replace = false) => { forget(); setError(''); setAsk(''); navigate(`/fuel?step=${to}`, { replace }); };
   const close = () => { forget(); if (d.odometer || d.paid || d.litres) toast('Kept for later'); if (step === 1 && Number(window.history.state?.idx) > 0) navigate(-1); else navigate('/home', { replace: true }); };
   const camera = Boolean(mine) && step < 3;
   useEffect(() => (camera ? darkPage() : undefined), [camera]);
-  // Nothing can read a photo with no signal, so they type.
-  useEffect(() => { if (camera && !navigator.onLine) { toast('No signal. Type the numbers'); navigate('/fuel?step=3', { replace: true }); } }, [camera]); // eslint-disable-line react-hooks/exhaustive-deps
-  const back = () => { forget(); if (step === 1) close(); else if (Number(window.history.state?.idx) > 0) navigate(-1); else go(step - 1, true); };
+  // The phone's own Back changes the step too, so a photo is forgotten here as well. Nothing can read one with no signal: they type, and Back from there leaves.
+  const was = useRef(step);
+  useEffect(() => { const from = was.current; was.current = step; if (from !== step) forget(); if (camera && !navigator.onLine) { if (from === 3) close(); else { toast('No signal. Type the numbers'); navigate('/fuel?step=3', { replace: true }); } } }, [camera, step]); // eslint-disable-line react-hooks/exhaustive-deps
+  const back = () => { forget(); if (step === 1 || !navigator.onLine) close(); else if (Number(window.history.state?.idx) > 0) navigate(-1); else go(step - 1, true); };
   const scanOdo = async (file: File) => {
     const mineNow = turn.current += 1; setReading('odometer'); setError(''); gps.current?.photoTaken();
     const r = await scanOdometer(file); if (mineNow !== turn.current) return;
@@ -79,7 +81,7 @@ export function LogFuelScreen() {
     if (r.why) toast(r.why); if (step === 2) go(3);
   };
   const save = async () => {
-    if (!mine) return;
+    if (!mine) return; forget();
     if (km == null || !km) { setError('Type the odometer'); return; }
     if (last != null && km < last) { setError(`That's less than your last odometer, ${kmLabel(last, unit)}`); return; }
     if (paid == null || paid <= 0) { setError('Type what you paid'); return; }
@@ -120,10 +122,10 @@ export function LogFuelScreen() {
   return (
     <Screen name="log-fuel-3" title="Log fuel" back={back} right={<Round icon="close" label="Close" onClick={close} />} under={<Line at={3} stops={STOPS} />} foot={<Btn busy={busy} onClick={() => { void save(); }}>{ask ? 'Yes, save it' : 'Save'}</Btn>}>
       <section className="rp-card rp-ticket rp-fillcard" aria-label="Your numbers">
-        <div className="top"><div className="rp-odo"><label><input inputMode="numeric" autoComplete="off" aria-label="Odometer" maxLength={9} placeholder="Odometer" style={{ width: d.odometer ? `${Number(d.odometer).toLocaleString('en-US').length * 0.55 + 0.2}em` : undefined }} value={d.odometer === '' ? '' : Number(d.odometer).toLocaleString('en-US')} onChange={(e) => change({ odometer: e.target.value.replace(/\D/g, '').slice(0, 7) })} />{d.odometer ? <span>{unit}</span> : null}</label>{since ? <span className="since">{since}</span> : null}<PickBtn icon="photo_camera" kind="round" label={d.odometer ? 'Scan the odometer again' : 'Scan the odometer'} camera busy={Boolean(reading)} onFile={(file) => { void scanOdo(file); }} /></div></div>
+        <div className="top"><div className="rp-odo"><label><input inputMode="numeric" autoComplete="off" aria-label="Odometer" maxLength={9} placeholder="Odometer" style={{ width: d.odometer ? `${Number(d.odometer).toLocaleString('en-US').length * 0.55 + 0.2}em` : undefined }} value={d.odometer === '' ? '' : Number(d.odometer).toLocaleString('en-US')} onChange={(e) => type({ odometer: e.target.value.replace(/\D/g, '').slice(0, 7) })} />{d.odometer ? <span>{unit}</span> : null}</label>{since ? <span className="since">{since}</span> : null}<PickBtn icon="photo_camera" kind="round" label={d.odometer ? 'Scan the odometer again' : 'Scan the odometer'} camera busy={Boolean(reading)} onFile={(file) => { void scanOdo(file); }} /></div></div>
         <div className="cut" />
         <div className="low"><div className="head"><h2>Pump or receipt</h2><PickBtn icon="photo_camera" kind="round" label={d.paid || d.litres ? 'Scan the pump again' : 'Scan the pump'} camera busy={Boolean(reading)} onFile={(file) => { void scanThePump(file); }} /></div>
-          <div className="rp-grid2"><Field label="You paid" prefix={pack?.money.sign} mode="decimal" value={d.paid} onChange={(v) => change({ paid: v })} max={12} /><Field label="Litres" mode="decimal" value={d.litres} onChange={(v) => change({ litres: v })} max={8} /></div>
+          <div className="rp-grid2"><Field label="You paid" prefix={pack?.money.sign} mode="decimal" value={d.paid} onChange={(v) => type({ paid: v })} max={12} /><Field label="Litres" mode="decimal" value={d.litres} onChange={(v) => type({ litres: v })} max={8} /></div>
           {reading ? <p className="rp-sub" role="status">Reading it…</p> : paid && litres ? <p className="rp-sub" role="status">{money(paid / litres, pack, true)} a litre</p> : null}</div>
       </section>
       {error ? <p role="alert" className="rp-error"><Icon name="error" />{error}</p> : null}{ask ? <p role="alert" className="rp-error warn"><Icon name="error" />{ask}. If that's right, tap again</p> : null}
@@ -151,23 +153,25 @@ export function FuelSavedScreen() {
   try { s = JSON.parse(sessionStorage.getItem(SAVED) || 'null'); } catch { /* opened by its address */ }
   if (!s) return <Navigate to="/garage" replace />;
   const done = () => navigate('/garage', { replace: true }), plan = () => navigate('/garage/plan', { replace: true });
-  const next = s.next, left = next?.leftKm ?? null, job = next ? ours(next.name) : '', days = next && left == null && next.dueOn ? daysTo(next.dueOn, dayOf()) : null, late = left != null && left < 0;
+  const next = s.next, left = next?.leftKm ?? null, job = next ? ours(next.name) : '', days = next?.dueOn ? daysTo(next.dueOn, dayOf()) : null, over = left != null && left < 0;
+  // The same choice the service plan makes: kilometres over, then days late, then whichever comes first.
+  const late = over || (days != null && days < 0), byDay = !over && days != null && (days < 0 || (left != null && next?.state === 'soon' && days <= 14 && left > Math.min(500, (next.every ?? 0) / 5))), big = left != null || byDay;
   const better = s.rate && s.usual ? s.rate - s.usual : null;
   const usual = better == null ? null : <span className={`usual ${better < -0.05 ? 'less' : ''}`}>{Math.abs(better) >= 0.05 ? <Icon name={better > 0 ? 'arrow_upward' : 'arrow_downward'} /> : null}Usual {rateLabel(s.usual!, unit)}</span>;
   // How far along the road the car is: the nearer the service, the nearer the last stop.
-  const along = left == null ? 60 : late ? 78 : Math.min(74, Math.max(4, next?.every ? (1 - left / next.every) * 78 : 60));
+  const along = late ? 78 : byDay ? 74 : left == null ? 60 : Math.min(74, Math.max(4, next?.every ? (1 - left / next.every) * 78 : 60));
   return (
     <div className="rp-screen" data-plug-screen="fuel-saved" data-filled="1">
       <header className="rp-top bare"><h1 className="sr">Fuel saved</h1><Round icon="close" label="Close" kind="edge" onClick={done} /></header>
       <main className="rp-body plain rp-savedfuel">
-        {next && left != null ? <button type="button" className={`big ${late ? 'late' : ''}`} onClick={plan}>
+        {next && big ? <button type="button" className={`big ${late ? 'late' : ''}`} onClick={plan}>
           <span className="road" aria-hidden="true"><i style={{ left: `${along}%` }}><RedCar /></i><u><Picture icon={jobLook(next.code || '').icon} /></u></span>
-          <b>{kmLabel(Math.abs(left), unit)}</b><span className="to">{late ? 'late for' : 'to'} {job}<Icon name="chevron_right" /></span></button>
+          <b>{byDay ? daysWords(days!) : kmLabel(Math.abs(left!), unit)}</b><span className="to">{late ? 'late for' : byDay && days === 0 ? '' : 'to'} {job}<Icon name="chevron_right" /></span></button>
           : s.rate ? <section className="big"><b>{rateLabel(s.rate, unit)}</b><span className="to">{unit} per litre</span>{usual}</section> : null}
         <div className="rp-grid2">
-          {s.rate && left != null ? <div className="rp-card"><b>{rateLabel(s.rate, unit)}</b><small>{unit} per litre</small>{usual}</div> : null}
+          {s.rate && big ? <div className="rp-card"><b>{rateLabel(s.rate, unit)}</b><small>{unit} per litre</small>{usual}</div> : null}
           {s.km ? <div className="rp-card"><b>{kmLabel(s.km, unit)}</b><small>since last fill</small></div> : null}
-          {next && days != null ? <button type="button" className="rp-card" onClick={plan}><b>{daysWords(days)}</b><small>{days < 0 ? 'late for' : days === 0 ? '' : 'to'} {job}</small></button> : null}
+          {next && days != null && !big ? <button type="button" className="rp-card" onClick={plan}><b>{daysWords(days)}</b><small>{days === 0 ? '' : 'to'} {job}</small></button> : null}
         </div>
         {!s.rate && !s.later && !s.km ? <p className="rp-card rp-drive"><Tile look={LOOK} /><span>Log your next fill to see your {unit} per litre.</span></p> : null}
         <article className="rp-card slip"><Tile look={LOOK} /><span className="mid"><span className="rp-name">{s.station || 'Fuel'}</span><span className="rp-sub">{s.litres.toFixed(1)} L of {gradeName(s.grade)}</span></span><b>{money(s.amount, pack)}</b><span className="ok"><Icon name="check" /></span></article>

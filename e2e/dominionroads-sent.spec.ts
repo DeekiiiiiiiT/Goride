@@ -233,3 +233,19 @@ test("31. Two people on one country: the second is told", async ({ page }) => {
     await expect(page.getByRole("textbox", { name: /^Money sign/ })).toHaveValue("TT$");
   } finally { sql(`delete from geo.country where code = '${code}'`); }
 });
+
+test("33. What a litre costs: both prices or neither", async ({ page }) => {
+  const code = isPhone(page) ? "GY" : "GD", name = isPhone(page) ? "Guyana" : "Grenada";
+  sql(`delete from geo.country where code = '${code}'; insert into geo.country (code, name) values ('${code}', '${name}')`);
+  try {
+    await page.goto(`/?page=places-countries&country=${code}`);
+    if (isPhone(page)) await page.getByRole("tab", { name: "Details" }).click();
+    const low = page.getByRole("textbox", { name: /^Lowest fuel price/ }), high = page.getByRole("textbox", { name: /^Highest fuel price/ }), save = page.locator(".pr-savebar").getByRole("button", { name: "Save" }), kept = () => sql(`select coalesce(fuel_low || '-' || fuel_high, 'none') from geo.country where code = '${code}'`);
+    await low.fill("3"); await save.click(); await expect(page.getByRole("alert")).toContainText("Type both fuel prices, or leave both empty");
+    await high.fill("2"); await save.click(); await expect(page.getByRole("alert")).toContainText("The lowest fuel price has to be under the highest"); expect(kept()).toBe("none");
+    await high.fill("5.5"); await save.click(); await expect.poll(kept).toBe("3.00-5.50");
+    await page.reload(); if (isPhone(page)) await page.getByRole("tab", { name: "Details" }).click();
+    await expect(low).toHaveValue("3"); await expect(high).toHaveValue("5.5");
+    await low.fill(""); await high.fill(""); await save.click(); await expect.poll(kept).toBe("none");
+  } finally { sql(`delete from geo.country where code = '${code}'`); }
+});
