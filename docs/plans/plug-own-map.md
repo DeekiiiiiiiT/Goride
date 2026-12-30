@@ -105,10 +105,10 @@ Pins don't wait for the streets. The phone keeps up to 1,000 pieces, about 25 MB
 4. Switch on the monthly timer, after one run by hand has put files live.
 
 ## 9. Roam Fleet
-Four maps moved: where a vehicle is now (small and bigger), the fuel pump check, a trip's route, and the busy areas in Trip Analytics. "Map data" is in Settings → Help & Training.
+Five maps moved: where a vehicle is now (small and bigger), the fuel pump check, a trip's route, the small one in the edit-trip form, and the busy areas in Trip Analytics. "Map data" is in Settings → Help & Training.
 
 - **The live site's address list.** Fleet only loads data from addresses in `vercel.json` (the root one is the live one). `https://media.roamfleet.co` had to be added, or the streets would be blank on the live site only. Any app with such a list needs the same.
 - **The trip map's layout file** came from unpkg.com, which that list refuses. It is now built into the app.
 - **Checks:** `playwright.fleetmap.config.ts` hands every page over with the live list on it, and fails if anything is refused or another map company is asked. Phone 393 × 852 and desktop 1440 × 900:
-  1. Where is it now, light and dark: streets, car, credit. 2. The bigger map: zoom, close. 3. A tracker gone quiet. 4. Dark switched on with the map open. 5. The file can't be read: plain, then draws itself. 6. The credit fades, and is back when the app opens again. 7–8. Pump check, at the pump and not. 9. A trip's route. 10. A trip with no route. 11. Busy areas, pickups and dropoffs. 12. Map data, light and dark.
+  1. Where is it now, light and dark: streets, car, credit. 2. The bigger map: zoom, close. 3. A tracker gone quiet. 4. Dark switched on with the map open. 5. The file can't be read: plain, then draws itself. 6. The credit fades, and is back when the app opens again. 7–8. Pump check, at the pump and not. 9. A trip's route. 10. A trip with no route. 11. Busy areas, pickups and dropoffs. 12. Map data, light and dark. 13. The edit-trip form.
 - Fleet on a phone is always light, so the dark ones are desktop only. The tracker server is outside the test copy: its answers are made up.

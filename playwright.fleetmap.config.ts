@@ -19,7 +19,7 @@ export default defineConfig({
   timeout: 90_000,
   expect: { timeout: 15_000 },
   reporter: [["list"]],
-  use: { baseURL: testcopyUrl("fleet", "localhost"), storageState: "test-results/.fleet-testcopy-owner.json", timezoneId: "America/Jamaica", actionTimeout: 15_000, screenshot: "only-on-failure", trace: "off", serviceWorkers: "block",
+  use: { baseURL: testcopyUrl("fleet", "localhost"), storageState: "test-results/.fleetmap-owner.json", timezoneId: "America/Jamaica", actionTimeout: 15_000, screenshot: "only-on-failure", trace: "off", serviceWorkers: "block",
     // The checks hand the page over with the live site's rules on it; without this the browser then keeps it from the test copy on this computer.
     launchOptions: { args: ["--disable-features=LocalNetworkAccessChecks,PrivateNetworkAccessRespectPreflightResults,BlockInsecurePrivateNetworkRequests"] } },
   projects: [

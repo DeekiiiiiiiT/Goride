@@ -106,10 +106,10 @@ for (const result of ["at_pump", "not_at_pump"] as const) test(`the pump check, 
 });
 
 const withPlaces = (t: any) => ({ ...t, startLat: LINE[0].lat, startLng: LINE[0].lng, endLat: LINE[3].lat, endLng: LINE[3].lng, pickupLocation: "Sam Sharpe Square", dropoffLocation: "Airport" });
-async function openTrip(page: Page, route: unknown[]) {
+async function openTrip(page: Page, route: unknown[], then: "View route" | "Edit" = "View route") {
   await change(page, /\/trips\/(search|filtered|list|query)[^/]*$/, (b) => { for (const k of ["data", "trips"]) if (Array.isArray(b?.[k])) b[k] = b[k].map(withPlaces); return b; });
-  await change(page, /\/trips\/ledger-trip$/, (b) => ({ ...b, trip: { ...withPlaces(b.trip), route } }));
-  await page.goto("/ledgers"); await openRow(page); const view = page.getByRole("button", { name: "View route" }).first(); await expect(view).toBeEnabled({ timeout: 20_000 }); await view.click(); return page.getByTestId("trip-route-sheet");
+  await change(page, /\/trips\/ledger-trip$/, (b) => ({ ...b, trip: { ...withPlaces(b.trip), route, isManual: true } }));
+  await page.goto("/ledgers"); await openRow(page); const view = page.getByRole("button", { name: then === "Edit" ? /^Edit/ : then }).first(); await expect(view).toBeEnabled({ timeout: 20_000 }); await view.click(); return page.getByTestId("trip-route-sheet");
 }
 async function openRow(page: Page) {
   const row = page.getByRole("button", { name: /Andre Campbell/ }).or(page.getByRole("row").filter({ hasText: "Andre Campbell" })).filter({ visible: true }).first(); await expect(row).toBeVisible({ timeout: 30_000 }); await row.click();
@@ -118,6 +118,9 @@ test("a trip's route: laid out right under the live site's rules, line and both 
   const box = await openTrip(page, LINE), map = box.locator(".leaflet-container"); await credit(map); await whole(map); await expect(map.locator("path.leaflet-interactive")).toHaveCount(1); await expect(map.locator(".leaflet-marker-icon")).toHaveCount(2);
   // The layout file used to come from an address the live site refuses: without it the map's own parts fall down the page.
   expect(await map.locator(".leaflet-map-pane").evaluate((e) => getComputedStyle(e).position)).toBe("absolute"); await shot(page, "trip"); await box.getByRole("button", { name: "Close" }).first().click(); await expect(box).toHaveCount(0);
+});
+test("the small map in the edit-trip form: drawn, with the trip's line", async ({ page }) => {
+  await openTrip(page, LINE, "Edit"); const map = page.locator(".leaflet-container"); await map.scrollIntoViewIfNeeded(); await credit(map); await whole(map); await expect(map.locator("path.leaflet-interactive")).toHaveCount(1); await shot(page, "edit-trip");
 });
 test("a trip with no route saved says so, with no map", async ({ page }) => { const box = await openTrip(page, []); await expect(box.getByText("No route saved for this trip")).toBeVisible(); await expect(box.locator(".leaflet-container")).toHaveCount(0); });
 
