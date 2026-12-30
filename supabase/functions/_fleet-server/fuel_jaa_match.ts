@@ -255,10 +255,13 @@ export async function commitSplitCashAutoApproval(
 export async function healStatementSettledSplitCash(
   limit = 40,
   stamp?: (record: any) => any,
+  organizationId?: string | null,
 ): Promise<{ approved: number; blocked: number }> {
-  const { data } = await fromKvStore()
+  let query = fromKvStore()
     .select("key, value")
-    .like("key", "transaction:%")
+    .like("key", "transaction:%");
+  if (organizationId) query = query.eq("value->>organizationId", organizationId);
+  const { data } = await query
     .eq("value->>status", "Pending")
     .in("value->>category", ["Fuel", "Fuel Reimbursement"])
     .order("value->>date", { ascending: false })

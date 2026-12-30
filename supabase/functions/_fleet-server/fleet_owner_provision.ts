@@ -151,7 +151,6 @@ export async function provisionFleetOwner(
     const appMeta = (user.app_metadata || {}) as Record<string, unknown>;
     const orgId =
       (typeof appMeta.organizationId === "string" && appMeta.organizationId) ||
-      (user.user_metadata?.organizationId as string) ||
       user.id;
     return { ok: true, alreadyProvisioned: true, organizationId: orgId };
   }
@@ -370,7 +369,6 @@ export async function enableDriverForFleetOwner(
   const appMeta = (user.app_metadata || {}) as Record<string, unknown>;
   const orgId =
     (typeof appMeta.organizationId === "string" && appMeta.organizationId) ||
-    (meta.organizationId as string) ||
     userId;
   const displayName =
     (typeof meta.name === "string" && meta.name.trim()) ||

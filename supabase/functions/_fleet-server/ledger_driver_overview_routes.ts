@@ -4,7 +4,7 @@
  */
 import type { Hono } from "npm:hono@4.3.11";
 import * as kv from "./kv_store.tsx";
-import { requireAuth } from "./rbac_middleware.ts";
+import { requireAuth, requirePermission } from "./rbac_middleware.ts";
 import { belongsToOrg, getOrgId } from "./org_scope.ts";
 import {
   aggregateCanonicalEventsToLedgerDriverOverview,
@@ -30,7 +30,7 @@ function asStr(v: unknown): string {
 
 export function registerLedgerDriverOverviewRoutes(app: Hono) {
   // ─── GET /ledger/driver-overview — Aggregated financials for Driver Detail ──
-  app.get(`${PREFIX}/ledger/driver-overview`, requireAuth(), async (c) => {
+  app.get(`${PREFIX}/ledger/driver-overview`, requireAuth(), requirePermission("transactions.view"), async (c) => {
     try {
       const driverId = c.req.query("driverId");
       const startDate = c.req.query("startDate");

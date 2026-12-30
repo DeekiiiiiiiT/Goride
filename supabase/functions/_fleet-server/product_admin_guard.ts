@@ -42,14 +42,14 @@ function authClient(authHeader: string) {
   );
 }
 
-function getRoles(user: { user_metadata?: Record<string, unknown>; app_metadata?: Record<string, unknown> }): string[] {
+/** Trusted sign-in record only. A person can edit their own user_metadata, so a role there means nothing. */
+export function getRoles(user: { app_metadata?: Record<string, unknown> }): string[] {
   const app = user.app_metadata || {};
-  const meta = user.user_metadata || {};
   const roles = app.roles;
   if (Array.isArray(roles) && roles.length > 0) {
     return roles.map((r) => String(r));
   }
-  const single = app.role ?? meta.role;
+  const single = app.role;
   return single ? [String(single)] : [];
 }
 

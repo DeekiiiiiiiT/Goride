@@ -26,7 +26,7 @@ export async function readStoredPage(token: string, manualId: string, page: numb
     if (text) void savePageText(manualId, page, text);
     return text;
   } finally {
-    void doc.destroy();
+    void doc.loadingTask.destroy();
   }
 }
 

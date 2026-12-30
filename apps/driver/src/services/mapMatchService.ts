@@ -1,4 +1,5 @@
 import { publicAnonKey } from '../utils/supabase/info';
+import { supabase } from '../utils/supabase/client';
 import type { RoutePoint } from '../types/tripSession';
 import { API_ENDPOINTS } from './apiConfig';
 
@@ -14,11 +15,15 @@ export const mapMatchService = {
     if (!points || points.length < 2) return null;
 
     try {
+      // The server answers signed-in people only: with the public key alone every route was refused.
+      const { data } = await supabase.auth.getSession();
+      if (!data.session) return null;
       const response = await fetch(`${API_ENDPOINTS.ai}/map-match`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${publicAnonKey}`,
+          Authorization: `Bearer ${data.session.access_token}`,
+          apikey: publicAnonKey,
         },
         body: JSON.stringify({ points }),
         signal: AbortSignal.timeout(20_000),

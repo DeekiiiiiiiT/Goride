@@ -288,6 +288,10 @@ const adminLink = () => `${window.location.origin}/admin`;
 
 export const inviteStaff = (token: string, body: { name: string; email: string; role: StaffRoleKind }) =>
   call<{ success: boolean }>(token, '/staff/invite', { body: { ...body, redirectTo: adminLink() } });
+/** An invited person takes the role waiting for them. The server says no unless they came in through a link we emailed. */
+export const acceptAdminInvite = (token: string) => call<{ success: boolean }>(token, '/staff/accept', { method: 'POST' });
+export const hasWaitingInvite = (user: { app_metadata?: Record<string, unknown> | null } | null | undefined): boolean =>
+  Boolean(user?.app_metadata?.invitedRole);
 export const changeStaffRole = (token: string, id: string, role: StaffRoleKind) =>
   call<{ success: boolean }>(token, `/staff/${encodeURIComponent(id)}`, { method: 'PATCH', body: { role } });
 export const removeStaff = (token: string, id: string) =>

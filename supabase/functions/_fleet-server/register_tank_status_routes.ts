@@ -6,6 +6,7 @@ import * as kv from "./kv_store.tsx";
 import * as fuelLogic from "./fuel_logic.ts";
 import { fromKvStore } from "./fleet_sql_bridge.ts";
 import { requireAuth } from "./rbac_middleware.ts";
+import { belongsToOrg } from "./org_scope.ts";
 
 export function registerTankStatusRoutes(app: Hono) {
   // --- VEHICLE TANK STATUS (Phase 4) ---
@@ -15,7 +16,7 @@ export function registerTankStatusRoutes(app: Hono) {
 
           // 1. Get Vehicle for Capacity
           const vehicle = await kv.get(`vehicle:${vehicleId}`);
-          if (!vehicle) return c.json({ error: "Vehicle not found" }, 404);
+          if (!vehicle || !belongsToOrg(vehicle as Record<string, unknown>, c)) return c.json({ error: "Vehicle not found" }, 404);
 
           const tankCapacity = fuelLogic.resolveTankCapacity(vehicle);
 

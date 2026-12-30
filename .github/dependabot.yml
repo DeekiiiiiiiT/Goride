@@ -1,0 +1,13 @@
+# Security fixes only: a limit of 0 switches off routine "newer version" pull requests and leaves security ones on.
+# Needs "Dependabot alerts" and "Dependabot security updates" switched on in the repository settings.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    groups:
+      security:
+        applies-to: security-updates
+        patterns: ["*"]

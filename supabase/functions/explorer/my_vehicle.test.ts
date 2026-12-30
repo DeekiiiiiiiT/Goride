@@ -65,7 +65,7 @@ Deno.test("a used-up photo share says so, and gives the scan back", async () => 
     const app = new Hono();
     // deno-lint-ignore no-explicit-any
     registerMyVehicle(app as any, {
-      admin: () => sb, who: () => Promise.resolve({ id: "u1" }), hit: () => Promise.resolve(true), profile: () => Promise.resolve(),
+      admin: () => sb, who: () => Promise.resolve({ id: "u1" }), hit: () => Promise.resolve(true), profile: () => Promise.resolve(), open: () => Promise.resolve(true),
       reader: () => ({
         assertUserRateLimit: () => Promise.resolve(null), assertOrgRateLimit: () => Promise.resolve(null), now: () => new Date(), loadSettings: () => Promise.resolve({}),
         callReader: () => Promise.reject(reason ? new AiAllowanceError("gemini", reason, null) : new Error("down")),
@@ -77,6 +77,24 @@ Deno.test("a used-up photo share says so, and gives the scan back", async () => 
     const res = await app.request("/vehicle-papers/read", { method: "POST", body: form });
     assertEquals([res.status, await res.json(), deleted], reason ? [429, { error: words, code: "limit" }, ["scan-1"]] : [503, { error: words, code: "down" }, []]);
   }
+});
+
+Deno.test("papers aren't read when Roam Plug's own money for photos is used up", async () => {
+  let started = 0; const app = new Hono();
+  registerMyVehicle(app, { admin: () => ({ schema: () => ({ rpc: () => { started += 1; return Promise.resolve({ data: { id: "s" }, error: null }); } }) }), who: () => Promise.resolve({ id: "u1" }), profile: () => Promise.resolve(), open: () => Promise.resolve(false) } as never);
+  const form = new FormData(); form.append("paper", "fitness"); form.append("file", new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], "p.png", { type: "image/png" }));
+  const res = await app.request("/vehicle-papers/read", { method: "POST", body: form });
+  assertEquals([res.status, (await res.json()).code, started], [429, "limit", 0]);
+});
+
+Deno.test("a paper reminder is marked after it's sent, never before", async () => {
+  const due = [{ id: "a", user_id: "u1", kind: "fitness", label: null, due_on: "2027-01-06", day: 7 }, { id: "b", user_id: "u2", kind: "licence", label: null, due_on: "2027-01-06", day: 7 }];
+  const steps: unknown[] = [], app = new Hono(), page = { select: () => page, is: () => page, not: () => page, gt: () => page, order: () => page, limit: () => Promise.resolve({ data: [], error: null }) } as Record<string, unknown>;
+  const rpc = (fn: string, args: Record<string, unknown>) => { if (fn === "mark_paper_told") steps.push(["marked", args]); return Promise.resolve({ data: fn === "papers_due" ? due : [], error: null }); };
+  registerMyVehicle(app, { admin: () => ({ schema: () => ({ rpc, from: () => page }) }), cron: () => Promise.resolve({ ok: true }), now: () => new Date("2026-12-30T13:10:00Z"), tell: (_: unknown, user: string, title: string, __: string, about: { once?: string }) => { steps.push(["told", user, title, about.once]); return user === "u2" ? Promise.reject(new Error("no phone")) : Promise.resolve(); } } as never);
+  const res = await app.request("/jobs/daily-alerts", { method: "POST" });
+  assertEquals(await res.json(), { papers: 1, vehicles: 0, fuel: 0, failed: 1 });
+  assertEquals(steps, [["told", "u1", "Your fitness ends in 7 days", "papers:a:2027-01-06:7"], ["marked", { p_id: "a", p_due_on: "2027-01-06", p_day: 7 }], ["told", "u2", "Your driver's licence ends in 7 days", "papers:b:2027-01-06:7"]]);
 });
 
 Deno.test("the phone's own day counts, within a day of ours", () => {

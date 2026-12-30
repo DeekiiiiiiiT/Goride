@@ -199,9 +199,10 @@ export async function refreshStrictOrgIsolationFlag(): Promise<boolean> {
     }
     return enabled;
   } catch (err) {
-    console.error("[OrgScope] Could not read strict_org_isolation flag; keeping it OFF", err);
-    cachedStrictOrgIsolation = false;
-    return false;
+    // Unknown is not "off": keep companies apart until the switch can be read again.
+    console.error("[OrgScope] Could not read strict_org_isolation flag; keeping companies apart", err);
+    cachedStrictOrgIsolation = true;
+    return true;
   }
 }
 

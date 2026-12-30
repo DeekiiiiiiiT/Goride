@@ -169,7 +169,7 @@ Deno.test("saving a problem writes the master change log", async () => {
       json: async () => ({ label: "Squeaks or grinds when I brake", reason: "Starter list", components: [] }),
     },
   });
-  assertEquals(writes.some((row) => row.table === "master_change_log"), true);
+  assertEquals(writes.some((row) => row.table === "fleet_master_change_log"), true);
 });
 
 Deno.test("2 Dec: a part-number hit is named by its part type, not by its number", () => {

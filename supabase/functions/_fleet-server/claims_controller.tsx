@@ -5,6 +5,7 @@
 import { Hono } from "npm:hono@4.3.11";
 import { requireAuth } from "./rbac_middleware.ts";
 import { filterByOrg, getOrgId } from "./org_scope.ts";
+import { namesAnotherDriver, notYours, onlyOwnRows, ownDriverOf } from "./driver_own_records.ts";
 import { queryFleet } from "./repos/baseRepo.ts";
 import * as kv from "./kv_store.tsx";
 import { upsertClaim, deleteClaim } from "./claim_service.ts";
@@ -32,7 +33,7 @@ app.get(`${BASE}/claims`, requireAuth(), async (c) => {
     });
     if (res.error) throw res.error;
     const claims = filterByOrg(res.data as Record<string, unknown>[], c);
-    return c.json(claims || []);
+    return c.json(onlyOwnRows(claims || [], await ownDriverOf(c)));
   } catch (e: unknown) {
     return c.json({ error: (e as Error).message }, 500);
   }
@@ -43,6 +44,10 @@ app.post(`${BASE}/claims`, requireAuth({ requireOrg: true }), async (c) => {
     const claimInput = await c.req.json();
     const existing = claimInput?.id ? await kv.get(`claim:${claimInput.id}`) : null;
     if (existing && !mayMutateClaim(existing, getOrgId(c))) return c.json({ error: "Not found" }, 404);
+    const ownDriver = await ownDriverOf(c);
+    if (ownDriver && (namesAnotherDriver(ownDriver, claimInput?.driverId) || (existing && !onlyOwnRows([existing], ownDriver).length))) {
+      return notYours(c, "claims");
+    }
     const claim = await upsertClaim(claimInput, c);
     return c.json({ success: true, data: claim });
   } catch (e: unknown) {
@@ -56,6 +61,8 @@ app.delete(`${BASE}/claims/:id`, requireAuth({ requireOrg: true }), async (c) =>
     const existing = await kv.get(`claim:${id}`);
     if (!existing) return c.json({ error: "Not found" }, 404);
     if (!mayMutateClaim(existing, getOrgId(c))) return c.json({ error: "Not found" }, 404);
+    const ownDriver = await ownDriverOf(c);
+    if (ownDriver && !onlyOwnRows([existing], ownDriver).length) return notYours(c, "claims");
     await deleteClaim(id);
     return c.json({ success: true });
   } catch (e: unknown) {

@@ -24,6 +24,7 @@ export const convertPdfToImage = async (file: File): Promise<File | null> => {
 
         // Render PDF page into canvas context
         const renderContext = {
+            canvas,
             canvasContext: context,
             viewport: viewport
         };

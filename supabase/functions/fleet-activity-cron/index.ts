@@ -5,6 +5,7 @@
  * Path: /functions/v1/fleet-core/internal/activity/* (fleet-core rewrites to make-server prefix).
  */
 import { requireInternalSecret } from "../_shared/requireInternalSecret.ts";
+import { withErrorReports } from "../_shared/reportServerError.ts";
 import { serviceKey as resolveServiceKey } from "../_shared/serviceKey.ts";
 
 const corsHeaders = {
@@ -13,7 +14,7 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-fleet-cron-secret, x-rides-cron-secret",
 };
 
-Deno.serve(async (req) => {
+Deno.serve(withErrorReports("fleet-activity-cron", async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
@@ -77,4 +78,4 @@ Deno.serve(async (req) => {
       "Content-Type": upstream.headers.get("Content-Type") || "application/json",
     },
   });
-});
+}));

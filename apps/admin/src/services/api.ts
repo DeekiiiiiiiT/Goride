@@ -255,7 +255,10 @@ export const api = {
       method: 'DELETE',
       headers: { 'Authorization': `Bearer ${publicAnonKey}` }
     });
-    if (!response.ok) throw new Error("Failed to delete batch");
+    if (!response.ok) {
+      const body = await response.json().catch(() => null) as { message?: string; error?: string } | null; // no readable answer: the plain message below is shown
+      throw new Error(body?.message || body?.error || "The upload was not deleted. Try again.");
+    }
     return response.json();
   },
 
@@ -1380,31 +1383,6 @@ export const api = {
         headers: { 'Authorization': `Bearer ${publicAnonKey}` }
     });
     if (!response.ok) throw new Error("Failed to fetch performance report");
-    return response.json();
-  },
-
-  async resetDataByDate(payload: { 
-    type?: 'upload' | 'record', 
-    startDate?: string, 
-    endDate?: string, 
-    targets?: ('trips' | 'transactions')[],
-    driverId?: string,
-    preview?: boolean,
-    keys?: string[]
-  }) {
-    const response = await fetchWithRetry(`${API_ENDPOINTS.admin}/reset-by-date`, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${publicAnonKey}`
-        },
-        body: JSON.stringify(payload)
-    });
-    
-    if (!response.ok) {
-        throw new Error("Failed to reset data by date");
-    }
-    
     return response.json();
   },
 

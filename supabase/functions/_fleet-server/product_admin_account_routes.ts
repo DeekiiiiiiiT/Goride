@@ -8,6 +8,7 @@ import { logAdminAction } from "./audit_log.ts";
 import { inferProductLineFromUser, type ProductLine } from "./product_line.ts";
 import { requireProductAdmin, type ProductAdminUser } from "./product_admin_guard.ts";
 import { signOutUserEverywhere } from "./sign_out_everywhere.ts";
+import { isOurRedirect } from "./dominion_gates.ts";
 
 const TEAM_ROLES = new Set([
   "fleet_manager",
@@ -154,6 +155,9 @@ function registerForProduct(app: Hono, supabase: SupabaseClient, product: Produc
       const redirectTo = typeof body.redirectTo === "string" && body.redirectTo.length > 0
         ? body.redirectTo
         : undefined;
+      if (redirectTo && !isOurRedirect(redirectTo)) {
+        return c.json({ error: "The reset link must open one of our own sites." }, 400);
+      }
       // generateLink only builds the link; resetPasswordForEmail is what actually emails it.
       const { error } = await supabase.auth.resetPasswordForEmail(
         email,

@@ -393,6 +393,15 @@ async function recordLine(app: Hono, c: Context, orgId: string, line: Row, input
 
 type LinkDifference = { label?: string; note?: string };
 
+/** What should have left the bank for a bill: the payment this line matches, else all paid so far, else the whole bill. */
+export function billBankAmount(doc: Row, payments: Row[], lineAmount: number): number {
+  const paid = payments.map((p) => Math.abs(Number(p.amount) || 0)).filter((a) => a > 0);
+  const exact = paid.find((a) => Math.abs(a - Math.abs(lineAmount)) < 0.005);
+  if (exact !== undefined) return exact;
+  if (paid.length) return Math.round(paid.reduce((s, a) => s + a, 0) * 100) / 100;
+  return Number(doc.netAmount ?? doc.grossAmount);
+}
+
 async function linkLine(orgId: string, c: Context, line: Row, linkType: string, linkId: string, diff?: LinkDifference) {
   // The record's own amount, to compare with the bank line (RECON-06).
   let recordAmount: number | null = null;
@@ -407,7 +416,10 @@ async function linkLine(orgId: string, c: Context, line: Row, linkType: string, 
     const doc = (await kv.get(`expense_doc:${linkId}`)) as Row | null;
     if (!doc || String(doc.organizationId || "") !== orgId) return { ok: false as const, error: "That bill was not found." };
     if (["voided", "rejected"].includes(String(doc.status))) return { ok: false as const, error: "That bill was voided." };
-    recordAmount = Number(doc.amount);
+    const payments = ((await kv.getByPrefixForOrg("expense_payment:", orgId)) as Row[]).filter((p) =>
+      String(p.documentId || "") === linkId && String(p.organizationId || "") === orgId
+    );
+    recordAmount = billBankAmount(doc, payments, Number(line.amount));
   } else if (linkType === "fuel_entry") {
     const f = (await kv.get(`fuel_entry:${linkId}`)) as Row | null;
     if (!f || String(f.organizationId || "") !== orgId) return { ok: false as const, error: "That fuel fill was not found." };

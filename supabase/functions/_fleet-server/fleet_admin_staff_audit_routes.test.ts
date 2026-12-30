@@ -1,5 +1,6 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { auditCsv, nextRoles, safeRedirect } from "./fleet_admin_staff_audit_routes.ts";
+import { Hono } from "npm:hono@4.3.11";
+import { auditCsv, nextRoles, registerFleetAdminStaffAuditRoutes, safeRedirect } from "./fleet_admin_staff_audit_routes.ts";
 import { auditKind } from "./audit_log.ts";
 import { describeTollChanges } from "./toll_platform_admin_routes.ts";
 
@@ -22,6 +23,28 @@ Deno.test("staff: changing a role swaps only the Fleet Admin role", () => {
 Deno.test("staff: removing access keeps other roles, else unassigned", () => {
   assertEquals(nextRoles({ roles: ["fleet_ops", "driver_admin"] }, null), { role: "driver_admin", roles: ["driver_admin"] });
   assertEquals(nextRoles({ role: "fleet_admin_viewer" }, null), { role: "unassigned", roles: ["unassigned"] });
+});
+
+Deno.test("staff: an invited role is given only after a link we emailed", async () => {
+  const user = { id: "u1", email: "new@example.test", app_metadata: { role: "unassigned", roles: ["unassigned"], invitedRole: "fleet_ops" }, identities: [{ provider: "email" }] };
+  const saved: unknown[] = [];
+  const supabase = {
+    auth: {
+      getUser: () => Promise.resolve({ data: { user }, error: null }),
+      admin: { updateUserById: (_id: string, patch: unknown) => (saved.push(patch), Promise.resolve({ error: null })) },
+    },
+  } as unknown as Parameters<typeof registerFleetAdminStaffAuditRoutes>[1];
+  const app = new Hono();
+  registerFleetAdminStaffAuditRoutes(app as unknown as Parameters<typeof registerFleetAdminStaffAuditRoutes>[0], supabase);
+  const go = (how: string) =>
+    app.request("/make-server-37f42386/fleet-admin/staff/accept", {
+      method: "POST",
+      headers: { Authorization: `Bearer x.${btoa(JSON.stringify({ amr: [{ method: how, timestamp: 1 }] }))}.y` },
+    });
+  assertEquals((await go("password")).status, 403);
+  assertEquals(saved, []);
+  assertEquals((await go("otp")).status, 200);
+  assertEquals(saved, [{ app_metadata: { role: "fleet_ops", roles: ["fleet_ops"], invitedRole: null } }]);
 });
 
 Deno.test("audit: CSV quotes commas and blocks spreadsheet formulas", () => {

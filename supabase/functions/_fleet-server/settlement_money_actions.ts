@@ -79,7 +79,7 @@ async function saveWalletRecord(organizationId: string, transactionId: string, t
   await kv.set(`transaction:${transactionId}`, { ...tx, organizationId });
 }
 
-async function markWalletDone(organizationId: string, ids: string[]): Promise<void> {
+export async function markWalletDone(organizationId: string, ids: string[]): Promise<void> {
   if (!ids.length) return;
   const { error } = await sb().rpc("svc_finish_wallet_records", { p_org: organizationId, p_ids: ids });
   if (error) throw new Error(error.message);

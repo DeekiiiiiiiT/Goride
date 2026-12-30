@@ -1,8 +1,11 @@
-import { Hono } from "npm:hono@4.3.11";
+import { type Context, Hono } from "npm:hono@4.3.11";
 import { cors } from "npm:hono@4.3.11/cors";
 import { createClient, type SupabaseClient, type User } from "npm:@supabase/supabase-js@2";
 import { assessFillPlausibility } from "../../../packages/fuel-core/src/fillPlausibility.ts";
 import { dataUrlFromFile } from "../_shared/odometerVision.ts";
+import { bodyLimit, JSON_MOST } from "../_shared/bodyLimit.ts";
+import { publicError, readJson, Refusal } from "../_shared/publicError.ts";
+import { isPushAddress } from "../_shared/pushHosts.ts";
 import {
   contributorLevel,
   hashExplorerUser,
@@ -31,13 +34,17 @@ import { R2Client, r2ConfigFromEnv } from "../_shared/objectStorage/r2Client.ts"
 import { publicMediaUrl } from "../_shared/objectStorage/index.ts";
 import { sendMail } from "../partners/email.ts";
 import { attachStationToolsRoutes } from "./station_tools_admin.ts";
-import { dbRole, fuelCanFrom } from "./fuel_guard.ts";
+import { dbRole, fuelCanFrom, ownerFrom } from "./fuel_guard.ts";
 import { nearbyFuelPlaces } from "../_fleet-server/fuel_places_near.ts";
 import { plugFillStation, type PlugLastSpot } from "./plug_fill_station.ts";
 import { cleanJpeg, readOpening, registerPlugThings } from "./plug_things.ts";
 import { countryAt, NO_COUNTRY } from "../_shared/country.ts";
-import { NOT_YOURS, ownVehicle, removeVehicle, splitVehicles } from "./garage_vehicle.ts";
-import { isId, registerMyVehicle, type Tell, tellService } from "./my_vehicle.ts";
+import { NO_PAPERS, NOT_YOURS, ownVehicle, papersMissing, removeVehicle, splitVehicles } from "./garage_vehicle.ts";
+import { registerOdometerScan } from "./odometer_scan.ts";
+import { hitLimit, photosOpen } from "./limits.ts";
+import { tellPlugUser } from "./tell_plug.ts";
+import { registerOldProfile } from "./old_profile.ts";
+import { isId, registerMyVehicle, tellService } from "./my_vehicle.ts";
 import { registerMyAccount } from "./my_account.ts";
 import { registerHolds } from "./holds.ts";
 import { refuseSuspended, suspendedWhy } from "./suspended.ts";
@@ -47,9 +54,7 @@ import { pushToPlug } from "../_shared/plugPush.ts";
 import { registerPhones } from "./phones.ts";
 import { plugReader } from "./vehicle_papers.ts";
 import { registerPumpPhoto } from "./pump_photo.ts";
-import { ProviderBlockedError } from "../_fleet-server/api_usage_logger.ts";
 import { canReadOdometer, readOdometerPhoto } from "../_fleet-server/odometer_photo_read.ts";
-import { blockedReply } from "../_fleet-server/ai_allowance.ts";
 import { buildProductionDocumentReadDeps } from "../_fleet-server/vehicle_document_read_runtime.ts";
 import { attachStationCheckRoutes } from "./station_checks_admin.ts";
 import { fetchUserRoleNames } from "../_shared/rbacQuery.ts";
@@ -61,18 +66,22 @@ import { registerJaaAdmin } from "./jaa_admin.ts";
 import { authorizeCronOrServiceRole } from "../_shared/authorizeCronOrServiceRole.ts";
 import { isLocalSupabaseStack, serviceKey } from "../_shared/serviceKey.ts";
 import { deleteOwnAccount } from "../_shared/accountDeletion.ts";
+import { deleteFilesOrKeep } from "../_shared/filesToDelete.ts";
 import {
   buildExplorerPhotoKey,
   EXPLORER_PHOTO_CONTENT_TYPE,
   isExplorerPhotoOnR2,
   isR2ExplorerPhotosEnabled,
   putExplorerPhoto,
-  removeExplorerPhotos,
   signExplorerPhotoUrl,
 } from "./explorer_photo_storage.ts";
+import { withErrorReports } from "../_shared/reportServerError.ts";
 
 const app = new Hono().basePath("/explorer");
 app.use("*", cors());
+// Photos are sent on their own, or inside a new place, a service or a stand. Staff pages check who it is first.
+const PHOTO_CALL = /\/(odometer-scan|pump-scan|vehicle-papers\/read)$/, HAS_PHOTO = /\/(pins|services|services\/[^/]+)$/;
+app.use("*", bodyLimit((path) => (/^\/explorer\/(admin|plug-admin)\//.test(path) ? null : PHOTO_CALL.test(path) ? 9 * 1024 * 1024 : HAS_PHOTO.test(path) ? 2_300_000 : JSON_MOST)));
 app.use("*", refuseSuspended(admin));
 app.use("*", refuseSwitchedOff((userId, flag) => allow(admin(), userId, flag)));
 app.use("/jobs/*", async (c, next) => {
@@ -88,13 +97,22 @@ function admin(): SupabaseClient {
   return createClient(url, key);
 }
 
+/** A photo that won't go now is tried again each night. The old photo bucket is gone, so only ours count. */
+const dropPhotos = (sb: SupabaseClient, paths: string[]) => deleteFilesOrKeep(sb, paths.filter((path) => isExplorerPhotoOnR2(path)));
+
+/** What went wrong, in words for the person. The database's own words only go to the log. */
+function sorry(c: Context, err: unknown, fallback: string): Response {
+  const { status, body } = publicError("explorer", err, fallback);
+  return c.json(body, status);
+}
+
 async function userFrom(c: { req: { header: (name: string) => string | undefined } }): Promise<User> {
   const header = c.req.header("Authorization") || "";
   const token = header.replace(/^Bearer\s+/i, "");
-  if (!token) throw new Error("Sign in required");
+  if (!token) throw new Refusal("Sign in required", 401);
   const sb = admin();
   const { data, error } = await sb.auth.getUser(token);
-  if (error || !data.user) throw new Error("Sign in required");
+  if (error || !data.user) throw new Refusal("Sign in required", 401);
   return data.user;
 }
 
@@ -121,7 +139,11 @@ const PLUG_REFUSAL = "This account can't use Plug yet";
 async function hasPlugMembership(userId: string): Promise<boolean> {
   const sb = admin();
   const { data, error } = await sb.schema("explorer").from("profile").select("user_id").eq("user_id", userId).maybeSingle();
-  if (error) throw error;
+  if (error) {
+    // Every call asks this first, and some show what it says.
+    console.error("[explorer] membership", error.message);
+    throw new Refusal("Something went wrong. Try again.", 503, "try_again");
+  }
   return Boolean(data?.user_id);
 }
 
@@ -130,14 +152,11 @@ async function requireExplorer(c: { req: { header: (name: string) => string | un
   const role = roleOf(user);
   if (role === "explorer_user" || role === "platform_owner") return user;
   if (await hasPlugMembership(user.id)) return user;
-  throw new Error(PLUG_REFUSAL);
+  throw new Refusal(PLUG_REFUSAL, 403);
 }
 
-async function requireOwner(c: { req: { header: (name: string) => string | undefined } }): Promise<User> {
-  const user = await userFrom(c);
-  if (roleOf(user) !== "platform_owner") throw new Error("Only the owner can review places");
-  return user;
-}
+/** The owner alone, asked of the database, with the two-step login on. Throws the refusal. */
+const requireOwner = ownerFrom({ requirePlatformAdmin, roleNames: fetchUserRoleNames });
 
 async function ensureProfile(sb: SupabaseClient, user: User): Promise<string | null> {
   const meta = user.user_metadata || {};
@@ -185,28 +204,7 @@ async function careFor(sb: SupabaseClient, userId: string, vehicleId: string, li
   });
 }
 
-/** One alert, in the app and on the phone, unless the person turned that kind off. */
-const notifyPlugUser: Tell = async (sb, userId, title, body, about) => {
-  const wanted = `alert_${about.kind}`;
-  const { data: who, error: whoError } = await sb.schema("explorer").from("profile").select(`${wanted},suspended_at`).eq("user_id", userId).maybeSingle();
-  if (whoError) throw whoError;
-  if (!who || (who as unknown as { suspended_at: string | null }).suspended_at) return;
-  if ((!about.asked && (who as unknown as Record<string, boolean>)[wanted] === false)) return;
-  const { error: keepError } = await sb.schema("explorer").from("notification").insert({ user_id: userId, title, body, kind: about.kind, link: about.link });
-  if (keepError) throw keepError;
-  await pushToPlug(sb, userId, { title, body, link: about.link });
-};
-
-async function hitLimit(sb: SupabaseClient, userId: string, action: string, max: number): Promise<boolean> {
-  const windowStart = new Date();
-  windowStart.setMinutes(0, 0, 0);
-  const key = { user_id: userId, action, window_start: windowStart.toISOString() };
-  const { data } = await sb.schema("explorer").from("write_window").select("hits").match(key).maybeSingle();
-  const hits = Number(data?.hits || 0) + 1;
-  if (hits > max) return false;
-  await sb.schema("explorer").from("write_window").upsert({ ...key, hits });
-  return true;
-}
+const notifyPlugUser = tellPlugUser(pushToPlug);
 
 app.get("/places/taxonomy", async (c) => {
   try {
@@ -215,7 +213,7 @@ app.get("/places/taxonomy", async (c) => {
     if (error) throw error;
     return c.json(data || {});
   } catch (err) {
-    return c.json({ error: err instanceof Error ? err.message : "Could not load categories" }, 400);
+    return sorry(c, err, "Could not load categories");
   }
 });
 
@@ -229,26 +227,7 @@ app.post("/join", async (c) => {
     const displayName = await ensureProfile(sb, user);
     return c.json({ ok: true, displayName, suspended: await suspendedWhy(sb, user.id) });
   } catch (err) {
-    return c.json({ error: err instanceof Error ? err.message : "Could not open Roam Plug" }, 400);
-  }
-});
-
-app.post("/odometer-scan", async (c) => {
-  try {
-    const user = await requireExplorer(c);
-    const body = await c.req.parseBody();
-    const file = body.file;
-    if (!(file instanceof File)) return c.json({ error: "File upload required" }, 400);
-    // Refuse before any paid read. A missing key must not count as a scan.
-    if (file.size > 5 * 1024 * 1024) return c.json({ error: "That photo is too large. Type the reading." }, 413);
-    if (!canReadOdometer()) return c.json({ error: "Odometer reading is not available right now" }, 503);
-    const sb = admin();
-    await ensureProfile(sb, user);
-    if (!(await hitLimit(sb, user.id, "scan", 30))) return c.json({ error: "Too many scans this hour" }, 429);
-    return c.json(await readOdometerPhoto(await dataUrlFromFile(file), { route: "explorer/odometer-scan", for: "plug", userId: user.id }));
-  } catch (err) {
-    if (err instanceof ProviderBlockedError) return blockedReply(c, err, "plug");
-    return c.json({ error: err instanceof Error ? err.message : "Could not read the odometer" }, 400);
+    return sorry(c, err, "Could not open Roam Plug");
   }
 });
 
@@ -275,7 +254,7 @@ app.get("/flags", async (c) => {
     }
     return c.json({ flags });
   } catch (err) {
-    return c.json({ error: err instanceof Error ? err.message : "Could not load flags" }, 400);
+    return sorry(c, err, "Could not load flags");
   }
 });
 
@@ -289,7 +268,7 @@ app.get("/care", async (c) => {
     const litres = lastFill?.[0]?.litres == null ? null : Number(lastFill[0].litres);
     return c.json(await careFor(sb, user.id, vehicleId, litres));
   } catch (err) {
-    return c.json({ error: err instanceof Error ? err.message : "Could not load service" }, 400);
+    return sorry(c, err, "Could not load service");
   }
 });
 
@@ -300,46 +279,30 @@ app.get("/push/public-key", async (c) => {
     if (!publicKey) return c.json({ error: "Push is not set up yet. The inbox still works." }, 404);
     return c.json({ publicKey });
   } catch (err) {
-    return c.json({ error: err instanceof Error ? err.message : "Could not load push" }, 401);
+    return sorry(c, err, "Could not load push");
   }
 });
 
 app.post("/push-subscriptions", async (c) => {
   try {
     const user = await requireExplorer(c);
-    const body = await c.req.json();
-    if (!body.endpoint || !body.p256dh || !body.auth) return c.json({ error: "That push subscription is incomplete" }, 400);
+    const body = await readJson(c);
+    // Our server calls this address later, so only the browsers' own alert services will do.
+    const isKey = (v: unknown) => typeof v === "string" && /^[A-Za-z0-9_\-+/=]{8,200}$/.test(v);
+    if (!isPushAddress(body.endpoint) || !isKey(body.p256dh) || !isKey(body.auth)) return c.json({ error: "Alerts don't work on this browser" }, 400);
     const sb = admin();
+    if (!(await hitLimit(sb, user.id, "push", 20))) return c.json({ error: "Wait an hour, then try again" }, 429);
     await ensureProfile(sb, user);
     const { error } = await sb.schema("explorer").from("push_subscription").upsert({
       user_id: user.id,
-      endpoint: String(body.endpoint),
+      endpoint: body.endpoint,
       p256dh: String(body.p256dh),
       auth: String(body.auth),
     }, { onConflict: "user_id,endpoint" });
     if (error) throw error;
     return c.json({ ok: true });
   } catch (err) {
-    return c.json({ error: err instanceof Error ? err.message : "Could not save push" }, 400);
-  }
-});
-
-app.post("/profile", async (c) => {
-  try {
-    const user = await requireExplorer(c);
-    const body = await c.req.json();
-    const sb = admin();
-    await sb.schema("explorer").from("profile").upsert({
-      user_id: user.id,
-      display_name: body.displayName || user.user_metadata?.full_name || user.user_metadata?.name || null,
-      phone: user.phone || body.phone || null,
-      email: user.email || null,
-      parish_pcode: body.parishPcode || null,
-      consent_at: body.consent ? new Date().toISOString() : null,
-    });
-    return c.json({ ok: true });
-  } catch (err) {
-    return c.json({ error: err instanceof Error ? err.message : "Could not save profile" }, 400);
+    return sorry(c, err, "Could not save push");
   }
 });
 
@@ -351,14 +314,14 @@ app.get("/garage", async (c) => {
     if (error) throw error;
     return c.json({ vehicles: data || [] });
   } catch (err) {
-    return c.json({ error: err instanceof Error ? err.message : "Could not load garage" }, 400);
+    return sorry(c, err, "Could not load garage");
   }
 });
 
 app.post("/fuel-logs", async (c) => {
   try {
     const user = await requireExplorer(c);
-    const body = await c.req.json();
+    const body = await readJson(c);
     const sb = admin();
     await ensureProfile(sb, user);
     if (!(await hitLimit(sb, user.id, "fuel", 30))) return c.json({ error: "Too many fuel logs this hour" }, 429);
@@ -371,6 +334,8 @@ app.post("/fuel-logs", async (c) => {
       if (hadError) throw hadError;
       if (had) return c.json({ id: had.id, createdAt: had.created_at, stationId: had.station_id, odometer: Number(had.odometer), again: true });
     }
+    // Papers first: a new fill needs a car that was added from its papers.
+    if (papersMissing(vehicle)) return c.json(NO_PAPERS, 422);
     // Filled with no signal, sent later: it keeps the time it happened, up to a week back.
     const said = Date.parse(String(body.filledAt || "")), nowMs = Date.now();
     const filledAt = new Date(Number.isFinite(said) && said < nowMs && said > nowMs - 7 * 86_400_000 ? said : nowMs).toISOString();
@@ -481,9 +446,9 @@ app.post("/fuel-logs", async (c) => {
         if (counts !== true) priceStatus = "checking";
       }
     }
-    const care = await careFor(sb, user.id, body.vehicleId, Number(body.litres));
+    const care = await careFor(sb, user.id, vehicle.id, Number(body.litres));
     let due: Awaited<ReturnType<typeof tellService>> = null;
-    try { due = await tellService(sb, notifyPlugUser, body.vehicleId, new Date().toISOString().slice(0, 10)); } catch (err) { console.error("[explorer] service alert", (err as { message?: string })?.message || "failed"); }
+    try { due = await tellService(sb, notifyPlugUser, vehicle.id, new Date().toISOString().slice(0, 10)); } catch (err) { console.error("[explorer] service alert", (err as { message?: string })?.message || "failed"); }
     return c.json({
       id: log.id,
       createdAt: log.created_at,
@@ -500,7 +465,7 @@ app.post("/fuel-logs", async (c) => {
       locationUsed: Boolean(sure),
     });
   } catch (err) {
-    return c.json({ error: err instanceof Error ? err.message : "Could not save fuel log" }, 400);
+    return sorry(c, err, "Could not save fuel log");
   }
 });
 
@@ -527,7 +492,7 @@ const ONE_BY_ONE = new Set(["taxi_stand", "bus_stop", "bus_terminal"]);
 app.post("/pins", async (c) => {
   try {
     const user = await requireExplorer(c);
-    const body = await c.req.json();
+    const body = await readJson(c);
     const sb = admin();
     // The new app sends the kind of place itself. Older copies send one of eight kinds.
     let placeType: string | null = null;
@@ -692,7 +657,7 @@ app.post("/pins", async (c) => {
     await sb.schema("explorer").from("pin_receipt").upsert({ user_id: user.id, place_id: placeId, ...(sentKey ? { sent_key: sentKey } : {}) }, { onConflict: "user_id,place_id" });
     return c.json({ placeId, status: "pending", suggestion: suggestion.label, photo: Boolean(photoPath) });
   } catch (err) {
-    return c.json({ error: err instanceof Error ? err.message : "Could not save pin" }, 400);
+    return sorry(c, err, "Could not save pin");
   }
 });
 
@@ -702,18 +667,23 @@ registerPlugThings(app, {
   standing: async (userId) => ({ hash: await hashExplorerUser(userId, userPepper()), staff: Boolean(dbRole(await fetchUserRoleNames(userId))) }),
 });
 registerMyVehicle(app, {
-  admin, who: requireExplorer, hit: hitLimit, profile: ensureProfile, cron: authorizeCronOrServiceRole, tell: notifyPlugUser, allowed: (userId, flag) => allow(admin(), userId, flag),
+  admin, who: requireExplorer, hit: hitLimit, profile: ensureProfile, cron: authorizeCronOrServiceRole, tell: notifyPlugUser, allowed: (userId, flag) => allow(admin(), userId, flag), open: photosOpen,
   // The reader Roam Fleet uses. A test copy on this computer has no key to pay with, so it reads pretend papers.
   reader: (sb) => plugReader(buildProductionDocumentReadDeps(sb, () => Deno.env.get("OPENAI_API_KEY"), () => Deno.env.get("GEMINI_API_KEY"), "plug"), isLocalSupabaseStack() && !Deno.env.get("GEMINI_API_KEY")),
   photo: {
     on: () => isR2ExplorerPhotosEnabled(),
     put: async (userId, bytes) => { const key = buildExplorerPhotoKey(userId); await putExplorerPhoto(key, bytes, EXPLORER_PHOTO_CONTENT_TYPE); return key; },
     link: (path) => signExplorerPhotoUrl(path, 600),
-    remove: (sb, paths) => removeExplorerPhotos(sb, paths),
+    remove: (sb, paths) => dropPhotos(sb, paths),
   },
 });
+registerOdometerScan(app, {
+  admin, who: requireExplorer, hit: hitLimit, profile: ensureProfile, open: photosOpen, ready: canReadOdometer,
+  read: async (photo, userId) => await readOdometerPhoto(await dataUrlFromFile(new File([photo as BlobPart], "odometer.jpg", { type: "image/jpeg" })), { route: "explorer/odometer-scan", for: "plug", userId }),
+});
+registerOldProfile(app, { admin, who: requireExplorer });
 registerPumpPhoto(app, {
-  admin, who: requireExplorer, profile: ensureProfile, standIn: isLocalSupabaseStack() && !Deno.env.get("GEMINI_API_KEY"),
+  admin, who: requireExplorer, profile: ensureProfile, open: photosOpen, standIn: isLocalSupabaseStack() && !Deno.env.get("GEMINI_API_KEY"),
   // Roam Fleet's pump reader. Loaded when it's first asked for: most calls here never read a photo.
   read: Deno.env.get("GEMINI_API_KEY") ? async (photo, country, userId) => {
     const { processFuelReceiptVision } = await import("../_fleet-server/gemini_service.ts");
@@ -750,7 +720,7 @@ app.get("/me/export", async (c) => {
     Object.assign(dump, splitVehicles((dump.user_vehicle || []) as { removed_at?: string | null }[]));
     return c.json(dump);
   } catch (err) {
-    return c.json({ error: err instanceof Error ? err.message : "Could not export" }, 400);
+    return sorry(c, err, "Could not export");
   }
 });
 
@@ -769,7 +739,7 @@ app.delete("/me", async (c) => {
     }
     return c.json({ ok: true });
   } catch (err) {
-    return c.json({ error: err instanceof Error ? err.message : "Could not delete account" }, 400);
+    return sorry(c, err, "Could not delete account");
   }
 });
 
@@ -781,7 +751,7 @@ app.get("/notifications", async (c) => {
     if (error) throw error;
     return c.json({ notifications: data || [] });
   } catch (err) {
-    return c.json({ error: err instanceof Error ? err.message : "Could not load inbox" }, 400);
+    return sorry(c, err, "Could not load inbox");
   }
 });
 
@@ -796,7 +766,7 @@ app.get("/fuel-logs", async (c) => {
     if (error) throw error;
     return c.json({ logs: data || [] });
   } catch (err) {
-    return c.json({ error: err instanceof Error ? err.message : "Could not load fuel logs" }, 400);
+    return sorry(c, err, "Could not load fuel logs");
   }
 });
 
@@ -811,7 +781,7 @@ app.get("/services", async (c) => {
     if (error) throw error;
     return c.json({ services: data || [] });
   } catch (err) {
-    return c.json({ error: err instanceof Error ? err.message : "Could not load services" }, 400);
+    return sorry(c, err, "Could not load services");
   }
 });
 
@@ -826,7 +796,7 @@ app.get("/reminders", async (c) => {
     if (error) throw error;
     return c.json({ reminders: data || [] });
   } catch (err) {
-    return c.json({ error: err instanceof Error ? err.message : "Could not load reminders" }, 400);
+    return sorry(c, err, "Could not load reminders");
   }
 });
 
@@ -837,7 +807,7 @@ app.delete("/vehicles/:id", async (c) => {
     if (!(await removeVehicle(sb, user.id, c.req.param("id")))) return c.json(NOT_YOURS, 404);
     return c.json({ ok: true });
   } catch (err) {
-    return c.json({ error: err instanceof Error ? err.message : "Could not remove vehicle" }, 400);
+    return sorry(c, err, "Could not remove vehicle");
   }
 });
 
@@ -846,23 +816,24 @@ app.post("/places/:id/facility", async (c) => {
     const user = await requireExplorer(c);
     const sb = admin();
     const placeId = c.req.param("id");
-    const body = await c.req.json();
-    const facility = String(body.facility || "").trim();
+    const body = await readJson(c);
+    const facility = String(body.facility || "").trim().slice(0, 80);
     const action = body.action === "remove" ? "facility_remove" : "facility_add";
     if (!facility) return c.json({ error: "Choose a facility" }, 400);
     const { data: known } = await sb.schema("places").from("facility_type").select("slug").eq("slug", facility).maybeSingle();
-    if (!known) return c.json({ error: `Unknown facility ${facility}` }, 400);
+    if (!known) return c.json({ error: "Choose a facility" }, 400);
+    if (!(await hitLimit(sb, user.id, "facility", 20))) return c.json({ error: "Wait an hour, then try again" }, 429);
     const { error } = await sb.schema("places").from("place_change_proposal").insert({
       place_id: await livePlaceId(sb, placeId),
       kind: action,
-      payload: { facility_type: facility, label: body.label || null },
+      payload: { facility_type: facility, label: typeof body.label === "string" ? body.label.slice(0, 80) : null },
       distinct_users: 1,
       suggestion: "facility",
     });
     if (error) throw error;
     return c.json({ ok: true, by: user.id });
   } catch (err) {
-    return c.json({ error: err instanceof Error ? err.message : "Could not suggest that facility" }, 400);
+    return sorry(c, err, "Could not suggest that facility");
   }
 });
 
@@ -880,7 +851,7 @@ async function takeBackPin(sb: SupabaseClient, user: User, placeId: string): Pro
   ];
   for (const step of steps) { const { error: stepError } = await step(); if (stepError) throw stepError; }
   const photos = (mine || []).map((row) => row.photo_path).filter(Boolean) as string[];
-  if (photos.length) await removeExplorerPhotos(sb, photos);
+  await dropPhotos(sb, photos);
   const { count, error: countError } = await db.from("place_evidence").select("id", { count: "exact", head: true }).eq("place_id", placeId);
   if (countError) throw countError;
   const { data: place } = await db.from("place").select("status").eq("id", placeId).maybeSingle();
@@ -898,7 +869,7 @@ app.post("/pins/:id/withdraw", async (c) => {
     if (!(await takeBackPin(admin(), user, c.req.param("id")))) return c.json({ error: "That pin is not yours" }, 404);
     return c.json({ ok: true });
   } catch (err) {
-    return c.json({ error: err instanceof Error ? err.message : "Could not withdraw pin" }, 400);
+    return sorry(c, err, "Could not withdraw pin");
   }
 });
 
@@ -924,7 +895,7 @@ app.get("/contributions", async (c) => {
     }));
     return c.json({ level: contributorLevel(Number(trust?.approved_count || 0)), trust: trust || { score: 0, approved_count: 0, rejected_count: 0 }, pins });
   } catch (err) {
-    return c.json({ error: err instanceof Error ? err.message : "Could not load contributions" }, 400);
+    return sorry(c, err, "Could not load contributions");
   }
 });
 
@@ -957,7 +928,7 @@ app.get("/admin/coverage", async (c) => {
     if (countError) throw countError;
     return c.json({ coverage: data || [], pending: Number((overview as { review?: { to_review?: number } } | null)?.review?.to_review) || 0 });
   } catch (err) {
-    return c.json({ error: err instanceof Error ? err.message : "Could not load coverage" }, 403);
+    return sorry(c, err, "Could not load coverage");
   }
 });
 
@@ -1030,7 +1001,7 @@ app.post("/admin/brand-logo", async (c) => {
   try {
     await requireOwner(c);
   } catch (err) {
-    return c.json({ error: err instanceof Error ? err.message : "Only the owner can do this" }, 403);
+    return sorry(c, err, "Only the owner can do this");
   }
   try {
     const picture = jpegBytes((await c.req.json().catch(() => ({}))).picture);
@@ -1081,5 +1052,5 @@ registerJaaAdmin(app, {
 if (!Deno.env.get("PLUG_USER_HASH_PEPPER")?.trim()) {
   Deno.serve(() => Response.json({ error: "PLUG_USER_HASH_PEPPER is not set" }, { status: 500 }));
 } else {
-  Deno.serve(app.fetch);
+  Deno.serve(withErrorReports("explorer", (req) => app.fetch(req)));
 }

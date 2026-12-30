@@ -10,6 +10,7 @@ import { Hono, type Context } from "npm:hono@4.3.11";
 import { applyCorsNpm } from "../_shared/corsAllowlistNpm.ts";
 import { CORS_EXPOSE_HEADERS } from "../_shared/corsDefaults.ts";
 import { jwtAssuranceLevel } from "../_shared/productAdmin.ts";
+import { clientIp } from "../_shared/clientIp.ts";
 import { body, fieldErrors, id as uuid, query, type z } from "./input.ts";
 import { cleanRow } from "./stockList.ts";
 import { BAD_PHOTO, type PhotoFiles, readPhoto } from "./photos.ts";
@@ -150,8 +151,7 @@ export function createApp(deps: Deps) {
   };
 
   const from = async (c: Context) => {
-    const ip = (c.req.header("cf-connecting-ip") ?? c.req.header("x-forwarded-for") ?? "unknown").split(",")[0].trim().slice(0, 64);
-    return (await sha256(ip)).slice(0, 24);
+    return (await sha256(clientIp(c.req.raw.headers))).slice(0, 24);
   };
 
   // Open to someone holding an invite link, before they sign in. The token can't be guessed; the limit stops hammering.

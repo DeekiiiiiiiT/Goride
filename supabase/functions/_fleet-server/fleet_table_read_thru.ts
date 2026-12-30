@@ -24,6 +24,23 @@ export async function readMappedKvKey(key: string): Promise<any | undefined> {
   }
 }
 
+/**
+ * Like readMappedKvKeys, but a failed read throws. Use it where "not found" leads to deleting
+ * something: a key missing from the result is really gone.
+ */
+export async function readMappedKvKeysStrict(keys: string[]): Promise<Map<string, any>> {
+  const out = new Map<string, any>();
+  await Promise.all(
+    keys.map(async (key) => {
+      const def = resolveDomain(key);
+      if (!def || !isFleetReadTableEnabled(def.domain)) return;
+      const val = await getByLegacyKvId(def.domain, key);
+      if (val != null) out.set(key, val);
+    }),
+  );
+  return out;
+}
+
 export async function readMappedKvKeys(keys: string[]): Promise<Map<string, any>> {
   const out = new Map<string, any>();
   await Promise.all(

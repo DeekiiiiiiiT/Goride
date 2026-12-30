@@ -1,10 +1,11 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { formatSupabaseError } from "../_shared/formatSupabaseError.ts";
 import { requireInternalSecret } from "../_shared/requireInternalSecret.ts";
+import { withErrorReports } from "../_shared/reportServerError.ts";
 import { runCatalogResearchWorker } from "../_fleet-server/catalog_research_worker.ts";
 import { serviceKey } from "../_shared/serviceKey.ts";
 
-Deno.serve(async (req) => {
+Deno.serve(withErrorReports("catalog-research", async (req) => {
   if (req.method !== "POST") {
     return new Response(JSON.stringify({ error: "POST only" }), { status: 405 });
   }
@@ -33,4 +34,4 @@ Deno.serve(async (req) => {
       headers: { "Content-Type": "application/json" },
     });
   }
-});
+}));

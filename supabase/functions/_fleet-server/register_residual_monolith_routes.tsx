@@ -38,6 +38,8 @@ import { fleetSelect } from "./fleet_select.ts";
 import { countBy, listByBatch, queryFleet, fleetDb, fleetTable, rowToKvValue } from "./repos/baseRepo.ts";
 import OpenAI from "npm:openai";
 import { dataUrlFromFile } from "../_shared/odometerVision.ts";
+import { fetchWithTimeout } from "../_shared/fetchWithTimeout.ts";
+import { osrmMatchUrl } from "./osrm_match_url.ts";
 import { canReadOdometer, readOdometerPhoto } from "./odometer_photo_read.ts";
 import { GoogleGenerativeAI } from "npm:@google/generative-ai";
 import * as kv from "./kv_store.tsx";
@@ -109,6 +111,7 @@ import { logAdminAction, getAuditLogs, getAuditLogsByActor, orgIdOfUser } from "
 import { logRoleChange } from "../_shared/auditLog.ts";
 import { requireServiceKey, serviceKey, publicApiKey } from "../_shared/serviceKey.ts";
 import { authorizeCronOrServiceRole } from "../_shared/authorizeCronOrServiceRole.ts";
+import { assertRateLimit } from "../_shared/rateLimit.ts";
 import { 
   stampOrg,
   stampOrgRequired, 
@@ -122,6 +125,7 @@ import {
   belongsToOrgSafe,
   getOrgId, 
   isPlatformCatalogueEditor,
+  seesEveryCompany,
   isLegacyOrgPlaceholder,
   type FilterStats,
 } from "./org_scope.ts";
@@ -129,6 +133,15 @@ import {
   isStrictOrgIsolationEnabled,
   isUnclaimedCompanyValue,
 } from "./org_scope_policy.ts";
+import {
+  isOwnDriverRecord,
+  isOwnVehicle,
+  namesAnotherDriver,
+  notYours,
+  onlyOwnRows,
+  ownDriverOf,
+  ownVehicleIdsOf,
+} from "./driver_own_records.ts";
 import { approveRefusal, heldStatusChangeRefusal, rejectRefusal } from "./fuel_review_guards.ts";
 import { claimPendingTransaction, releaseTransactionClaim, stillHoldsClaim } from "./fuel_review_claim.ts";
 import { loadTollPlazaStats, attachPlazaStats } from "./toll_plaza_stats.ts";
@@ -176,11 +189,11 @@ import {
 } from "./ledger_canonical.ts";
 import {
   appendCanonicalFuelExpenseIfEligible,
-  appendCanonicalTripFaresIfEligible,
-  appendCanonicalTripFaresIfEligibleWithStats,
+  bookTripFaresIfMissing,
+  replaceCanonicalTripFares,
+  TRIP_MONEY_NOT_BOOKED,
   buildCanonicalTripFareEventsFromTrip,
-  appendCanonicalWalletCreditIfEligible,
-  appendCanonicalWalletBonusIfEligible,
+  replaceCanonicalTransaction,
   appendCanonicalFuelReimbursementIfEligible,
   buildCanonicalFuelExpenseEvent,
   buildCanonicalWalletCreditEvent,
@@ -188,9 +201,9 @@ import {
   buildCanonicalFuelReimbursementEvent,
   appendCanonicalFixedExpenseIfEligible,
   buildCanonicalFixedExpenseEvents,
-  appendCanonicalGenericTransactionIfEligible,
   buildCanonicalGenericTransactionEvent,
 } from "./canonical_from_ops.ts";
+import { keepBookingForLater, removeFromBooksOrKeepForLater } from "./ledger_pending_bookings.ts";
 import {
   aggregateCanonicalEventsToLedgerDriverOverview,
 } from "./ledger_money_aggregate.ts";
@@ -268,6 +281,15 @@ import { registerTrackerAdminRoutes } from "./tracker_admin_routes.ts";
 import { registerFleetAdminCompanyRoutes } from "./fleet_admin_company_routes.ts";
 import { registerFleetAdminStaffAuditRoutes } from "./fleet_admin_staff_audit_routes.ts";
 import { signOutUserEverywhere } from "./sign_out_everywhere.ts";
+import {
+  dominionNeedBlock,
+  everyCompanyDataBlock,
+  isOurRedirect,
+  protectedOwnerBlock,
+  requirePlatformOwner,
+  type DominionNeed,
+} from "./dominion_gates.ts";
+import { findAuthUserByEmail, invitesForEmail } from "./team_staff_service.ts";
 import { registerEnterpriseAdminRoutes } from "./enterprise_admin_routes.ts";
 import { registerFleetPortalRoutes } from "./fleet_portal_routes.ts";
 import { registerEnterpriseIntakeAdminRoutes } from "./enterprise_intake_admin_routes.ts";
@@ -491,7 +513,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
 
   /** 404 when an id-keyed record is missing or owned by another company. */
   async function denyMissingOrOtherTenant(c: Context, key: string): Promise<Response | null> {
-    if (!getOrgId(c)) return null;
+    if (seesEveryCompany(c)) return null;
     const existing = await kv.get(key);
     if (!existing || !belongsToOrg(existing as Record<string, unknown>, c)) {
       return c.json({ error: "Not found" }, 404);
@@ -501,8 +523,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
 
   /** 403 when an upsert would overwrite another company's record. */
   async function denyOtherTenantOverwrite(c: Context, key: string): Promise<Response | null> {
-    const orgId = getOrgId(c);
-    if (!orgId) return null;
+    if (seesEveryCompany(c)) return null;
     const existing = await kv.get(key);
     if (existing && !belongsToOrg(existing as Record<string, unknown>, c)) {
       return c.json({ error: "Forbidden" }, 403);
@@ -512,8 +533,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
 
   /** 404 when a vehicle id is missing or owned by another company. */
   async function denyOtherTenantVehicle(c: Context, vehicleId: string): Promise<Response | null> {
-    const orgId = getOrgId(c);
-    if (!orgId) return null;
+    if (seesEveryCompany(c)) return null;
     const vehicle = await kv.get(`vehicle:${vehicleId}`);
     if (!vehicle || !belongsToOrg(vehicle as Record<string, unknown>, c)) {
       return c.json({ error: "Vehicle not found" }, 404);
@@ -526,8 +546,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
     c: Context,
     vendor: Record<string, unknown>,
   ): Promise<Response | null> {
-    const orgId = getOrgId(c);
-    if (!orgId) return null;
+    if (seesEveryCompany(c)) return null;
     const ids = Array.isArray(vendor.transactionIds) ? vendor.transactionIds : [];
     for (const rawId of ids) {
       const txId = String(rawId || "").trim();
@@ -792,255 +811,6 @@ export function registerResidualMonolithRoutes(app: Hono) {
   app.route("/", apiCenterApp);
 
 
-  // ---------------------------------------------------------------------------
-  // Dashboard Init - Multi-Layer Caching Helper
-  // ---------------------------------------------------------------------------
-
-  /**
-   * Fetch dashboard data with 3-layer caching:
-   * Layer 1: Memory cache (hot path - <5ms, 1min TTL)
-   * Layer 2: KV cache (warm path - ~100ms, 3min TTL)  
-   * Layer 3: Database queries (cold path - ~1-3s)
-   * 
-   * Note: Shorter TTLs than customer cache because dashboard data changes frequently
-   */
-  async function fetchDashboardDataWithCache(): Promise<any> {
-    const cacheKey = "dashboard:init:data";
-    
-    // Layer 1: Memory cache (hot path - <5ms, 1min TTL)
-    const memCached = memCache.dashboardCache.get(cacheKey);
-    if (memCached !== null) {
-      console.log("[DashboardInit] Served from memory cache");
-      return memCached;
-    }
-    
-    // Layer 2: KV cache (warm path - ~100ms, 3min TTL)
-    const kvCached = await cache.getCache(cacheKey);
-    if (kvCached !== null) {
-      console.log("[DashboardInit] Served from KV cache, warming memory");
-      memCache.dashboardCache.set(cacheKey, kvCached, 60 * 1000); // 1min in memory
-      return kvCached;
-    }
-    
-    // Layer 3: Database queries (cold path - ~1-3s)
-    console.log("[DashboardInit] Cache miss, fetching from database");
-
-    // Fleet-local "today" (America/Jamaica) — avoid UTC midnight skew that inflated earnings
-    const fleetTz = await getFleetTimezone();
-    const todayLocal = toFleetCalendarDay(new Date(), fleetTz);
-    const todayEndISO = naiveToUtc(`${todayLocal}T23:59:59.999`, fleetTz).toISOString();
-    // Wide fetch window: date-only strings + overnight UTC trips still resolve via fleetCalendarDay
-    const windowStartISO = naiveToUtc(
-      `${fleetCalendarDay(new Date(Date.now() - 36 * 3600_000).toISOString(), fleetTz) || todayLocal}T00:00:00`,
-      fleetTz,
-    ).toISOString();
-
-    // Run all queries in parallel — native filtered fleet table reads
-    const [tripStatsRows, activeDrivers, tripsPage, driverMetricsPage, vehicleMetricsPage] = await Promise.all([
-      cache.withRetry(async () => {
-        const res = await queryFleet("trips", {
-          dateFrom: windowStartISO.slice(0, 10),
-          order: { col: "date", ascending: false },
-          limit: 2000,
-        });
-        return (res.data as any[]).map((t) => ({
-          amount: t?.amount,
-          driverId: t?.driverId,
-          status: t?.status,
-          date: t?.date,
-          requestTime: t?.requestTime,
-        }));
-      }),
-      cache.withRetry(async () => {
-        const res = await queryFleet("drivers", {
-          eq: { status: "active" },
-          limit: 500,
-        });
-        return res.data as any[];
-      }),
-      cache.withRetry(async () => {
-        const res = await queryFleet("trips", {
-          order: { col: "date", ascending: false },
-          limit: 200,
-        });
-        return (res.data as any[]).map((value) => ({ value }));
-      }),
-      cache.withRetry(async () => {
-        const res = await queryFleet("driver_metrics", { limit: 100 });
-        return (res.data as any[]).map((value) => ({ value }));
-      }),
-      cache.withRetry(async () => {
-        const res = await queryFleet("vehicle_metrics", { limit: 100 });
-        return (res.data as any[]).map((value) => ({ value }));
-      }),
-    ]);
-
-    // ── Build stats ──
-    const todayTrips = tripStatsRows || [];
-    let revenueToday = 0;
-    let tripsTodayCount = 0;
-    const activeDriverIds = new Set<string>();
-    todayTrips.forEach((t: any) => {
-      const driverId = String(t.driverId || "");
-      // Drop seed/stress-test junk that was inflating Today's Earnings
-      if (!driverId || driverId.startsWith("test-")) return;
-      if (String(t.status || "") !== "Completed") return;
-      const day = fleetCalendarDay(String(t.date || t.requestTime || ""), fleetTz);
-      if (day !== todayLocal) return;
-      revenueToday += (Number(t.amount) || 0);
-      tripsTodayCount += 1;
-      activeDriverIds.add(driverId);
-    });
-    const activeDriverCount = (activeDrivers || []).length;
-    const finalActiveDrivers = activeDriverCount;
-    const efficiency = finalActiveDrivers > 0 ? Math.round((activeDriverIds.size / finalActiveDrivers) * 100) : 0;
-
-    const stats = {
-      date: new Date().toISOString(),
-      activeDrivers: finalActiveDrivers,
-      trips: tripsTodayCount,
-      revenue: revenueToday,
-      efficiency,
-    };
-
-    // ── Build trips ──
-    const tripsRaw = tripsPage || [];
-    const trips = tripsRaw.map((d: any) => {
-      const val = d.value || d;
-      const { route, stops, ...lightweight } = val;
-      void route;
-      void stops;
-      const sanitized: Record<string, any> = {};
-      for (const [k, v2] of Object.entries(lightweight)) {
-        sanitized[k] = typeof v2 === 'string' ? v2.replace(/[\x00-\x1F\x7F]/g, ' ') : v2;
-      }
-      if (sanitized.platform === 'GoRide') sanitized.platform = 'Roam';
-      return sanitized;
-    }).filter((t: any) => {
-      const driverId = String(t.driverId || "");
-      return driverId && !driverId.startsWith("test-");
-    });
-
-    // ── Build driver metrics ──
-    const BANNED_UUID = "73dfc14d-3798-4a00-8d86-b2a3eb632f54";
-    const driverMetrics = (driverMetricsPage || [])
-      .map((d: any) => d.value)
-      .filter((m: any) => m && m.driverId !== BANNED_UUID && m.id !== BANNED_UUID);
-
-    // ── Build vehicle metrics ──
-    const vehicleMetrics = (vehicleMetricsPage || []).map((d: any) => d.value).filter(Boolean);
-
-    // Build final result
-    const result = { stats, trips, driverMetrics, vehicleMetrics };
-    
-    // Store in both caches
-    await cache.setCache(cacheKey, result, 3 * 60); // 3min in KV
-    memCache.dashboardCache.set(cacheKey, result, 60 * 1000); // 1min in memory
-    
-    console.log(`[DashboardInit] Cached dashboard data (${trips.length} trips, ${driverMetrics.length} drivers, ${vehicleMetrics.length} vehicles)`);
-    return result;
-  }
-
-  /**
-   * Invalidate dashboard cache when data changes (trips, drivers, vehicles)
-   */
-  async function invalidateDashboardCache(): Promise<void> {
-    const cacheKey = "dashboard:init:data";
-    memCache.dashboardCache.invalidate(cacheKey);
-    await cache.setCache(cacheKey, null, 0); // Expire KV cache
-    console.log("[DashboardInit] Cache invalidated");
-  }
-
-  // ── Dashboard Init Endpoint ───────────────────────────────────────────
-  // Aggregates stats + trips + driverMetrics + vehicleMetrics into a single
-  // response so the frontend only makes ONE request on dashboard load.
-  app.get("/make-server-37f42386/dashboard/init", requireAuth(), async (c) => {
-    try {
-      // Check for force refresh parameter
-      const forceRefresh = c.req.query("refresh") === "true";
-      if (forceRefresh) {
-        console.log("[DashboardInit] Force refresh requested");
-        await invalidateDashboardCache();
-      }
-
-      // Fetch with multi-layer caching
-      const data = await fetchDashboardDataWithCache();
-
-      // Manual stringify for safety
-      let jsonStr: string;
-      try {
-        jsonStr = JSON.stringify(data);
-      } catch (serErr: any) {
-        console.error("JSON serialization error in /dashboard/init:", serErr);
-        return c.json({ error: "Failed to serialize dashboard/init response" }, 500);
-      }
-      return new Response(jsonStr, { headers: { "Content-Type": "application/json" } });
-    } catch (e: any) {
-      console.error("Error in /dashboard/init:", e);
-      return c.json({ error: e.message || "Internal Server Error" }, 500);
-    }
-  });
-
-  // Dashboard Stats Endpoint (Aggregated) - Optimized; org-scoped (Evidence Bridge Phase 0)
-  app.get("/make-server-37f42386/dashboard/stats", requireAuth(), async (c) => {
-    try {
-      const fleetTz = await getFleetTimezone();
-      const todayLocal = toFleetCalendarDay(new Date(), fleetTz);
-
-      const [tripRes, driverRes] = await Promise.all([
-        queryFleet("trips", { dateFrom: todayLocal, dateTo: todayLocal, limit: 5000 }),
-        queryFleet("drivers", { eq: { status: "active" }, limit: 500 }),
-      ]);
-      const tripData = (tripRes.data as any[]).map((t) => ({
-        amount: t?.amount,
-        driverId: t?.driverId,
-        status: t?.status,
-        date: t?.date,
-        requestTime: t?.requestTime,
-        organizationId: t?.organizationId,
-      }));
-      const driverData = driverRes.data as any[];
-
-      const trips = filterByOrg(tripData as Record<string, unknown>[], c, { endpoint: "/dashboard/stats" });
-      const activeDriversScoped = filterByOrg(
-        driverData as Record<string, unknown>[],
-        c,
-        { endpoint: "/dashboard/stats/drivers" },
-      );
-      const activeDriverCount = activeDriversScoped.length;
-      
-      let revenueToday = 0;
-      let tripsTodayCount = 0;
-      const activeDriverIds = new Set();
-
-      trips.forEach((t: any) => {
-          const driverId = String(t.driverId || "");
-          if (!driverId || driverId.startsWith("test-")) return;
-          if (String(t.status || "") !== "Completed") return;
-          const day = fleetCalendarDay(String(t.date || t.requestTime || ""), fleetTz);
-          if (day !== todayLocal) return;
-          revenueToday += (Number(t.amount) || 0);
-          tripsTodayCount += 1;
-          activeDriverIds.add(driverId);
-      });
-
-      const activeDrivers = activeDriverIds.size > 0 ? activeDriverIds.size : activeDriverCount;
-      const finalActiveDrivers = activeDriverCount;
-      const efficiency = finalActiveDrivers > 0 ? Math.round((activeDrivers / finalActiveDrivers) * 100) : 0;
-
-      return c.json({
-          date: new Date().toISOString(),
-          activeDrivers: finalActiveDrivers,
-          trips: tripsTodayCount,
-          revenue: revenueToday,
-          efficiency: efficiency
-      });
-    } catch (e: any) {
-      console.error("Error fetching dashboard stats:", e);
-      return c.json({ error: e.message || "Internal Server Error" }, 500);
-    }
-  });
-
   // Trips endpoints
   // Trips Search Endpoint (GIN Index)
   // Phase 2: Add auth and strict org filtering
@@ -1049,9 +819,12 @@ export function registerResidualMonolithRoutes(app: Hono) {
     c.header("X-Request-Id", requestId);
     const t0 = Date.now();
     try {
-      const body = await c.req.json();
+      let body = await c.req.json();
       const crossFleet = tripCrossFleetMfaResponse(c, body?.organizationId);
       if (crossFleet) return crossFleet;
+      // A driver searches their own trips, whatever the request asks for.
+      const ownDriver = await ownDriverOf(c);
+      if (ownDriver) body = { ...body, driverId: undefined, driverName: undefined, driverIds: [...ownDriver.storedIds] };
       const factsHit = await searchTripsFromFacts(c, body);
       if (factsHit) {
         return c.json({ ...factsHit, request_id: requestId });
@@ -1247,9 +1020,11 @@ export function registerResidualMonolithRoutes(app: Hono) {
   // Phase 2: Add auth and strict org filtering
   app.post("/make-server-37f42386/trips/stats", requireAuth({ requireOrg: true }), async (c) => {
     try {
-      const filters = await c.req.json();
+      let filters = await c.req.json();
       const crossFleet = tripCrossFleetMfaResponse(c, filters?.organizationId);
       if (crossFleet) return crossFleet;
+      const ownDriver = await ownDriverOf(c);
+      if (ownDriver) filters = { ...filters, driverId: undefined, driverName: undefined, driverIds: [...ownDriver.storedIds] };
       let { 
           driverId, startDate, endDate, status,
           platform, tripType, vehicleId, anchorPeriodId, organizationId, serviceLine,
@@ -1288,7 +1063,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
       }
 
       const { applyTripFilters, resolveTripDriverFilter } = await import("./trip_search_filters.ts");
-      const resolvedDrivers = await resolveTripDriverFilter({ driverId, driverName });
+      const resolvedDrivers = await resolveTripDriverFilter({ driverId, driverName, driverIds: filters.driverIds });
       let statsStart = startDate;
       let statsEnd = endDate;
       if (status === 'Processing') {
@@ -1575,6 +1350,26 @@ export function registerResidualMonolithRoutes(app: Hono) {
           }
       }
 
+      // A driver files their own trips; importing for anyone else needs the import or money permission.
+      if (!isInternalProjection) {
+        const ownDriver = await ownDriverOf(c);
+        if (ownDriver) {
+          if (processedTrips.length > 50) return c.json({ error: "Send up to 50 trips at a time" }, 400);
+          for (const trip of processedTrips) {
+            const before = trip.id ? await kv.get(`trip:${trip.id}`) as Record<string, unknown> | null : null;
+            if (namesAnotherDriver(ownDriver, trip.driverId) || (before && namesAnotherDriver(ownDriver, before.driverId))) {
+              return notYours(c, "trips");
+            }
+          }
+        } else {
+          const caller = c.get("rbacUser") as RbacUser;
+          const role = caller?.resolvedRole ?? "";
+          if (!hasPermission(role, "data.import") && !hasPermission(role, "transactions.edit")) {
+            return c.json({ error: "Forbidden", required: "data.import" }, 403);
+          }
+        }
+      }
+
       // Resolve organization scope for writes.
       // Priority:
       // 1) Auth-scoped org from request context
@@ -1732,6 +1527,12 @@ export function registerResidualMonolithRoutes(app: Hono) {
       );
       processedTrips = deduped.trips;
       const duplicatesKept = deduped.duplicatesKept;
+      // The same ride sent again under a new id: if the first save stored it without its money, book it now.
+      for (const kept of deduped.storedTrips) {
+        const { weekGateForTrip } = await import("./trip_week_guard.ts");
+        if (await weekGateForTrip(kept) === "frozen") continue;
+        if (!await bookTripFaresIfMissing(stampWriteOrg(kept), c)) return c.json(TRIP_MONEY_NOT_BOOKED, 503);
+      }
       if (processedTrips.length === 0) {
         return c.json({ success: true, count: 0, duplicatesKept });
       }
@@ -1763,15 +1564,14 @@ export function registerResidualMonolithRoutes(app: Hono) {
       const saveKeys = processedTrips.map((t: any) => `trip:${t.id}`);
       await kv.mset(saveKeys, processedTrips.map((t: any) => stampWriteOrg(t)));
 
-      // Canonical money events (`ledger_event:*`) from trips (Uber / Roam / InDrive).
+      // The trips' money, swapped in one step. If it fails the answer below says "try again":
+      // the trips keep their ids, so sending them again books them once.
+      let moneyBooked = true;
       try {
-        const tripIdsForLedger = processedTrips.map((t: any) => String(t?.id || "").trim()).filter(Boolean);
-        if (tripIdsForLedger.length > 0) {
-          await deleteCanonicalLedgerBySource("trip", tripIdsForLedger);
-        }
-        await appendCanonicalTripFaresIfEligible(processedTrips as Record<string, unknown>[], c);
+        await replaceCanonicalTripFares(processedTrips.map((t: any) => stampWriteOrg(t)) as Record<string, unknown>[], c);
       } catch (canonErr) {
-        console.error("[CanonicalOps] trip fare append after trip save failed:", canonErr);
+        moneyBooked = false;
+        console.error("[CanonicalOps] trip money not booked after trip save:", canonErr);
       }
 
       // Keep saved pay-week (DFP) in sync — Overview overlays DFP on single-week views.
@@ -1805,8 +1605,8 @@ export function registerResidualMonolithRoutes(app: Hono) {
       await cache.invalidateCacheVersion("performance");
 
       // Invalidate dashboard cache (new trips affect dashboard data)
-      await invalidateDashboardCache();
 
+      if (!moneyBooked) return c.json(TRIP_MONEY_NOT_BOOKED, 503);
       return c.json({ success: true, count: processedTrips.length, duplicatesKept, ...closedWeekReply });
     } catch (e: any) {
       console.error("Error saving trips:", e);
@@ -1824,8 +1624,10 @@ export function registerResidualMonolithRoutes(app: Hono) {
       const offset = offsetParam ? parseInt(offsetParam) : 0;
 
       const orgId = getOrgId(c);
+      const ownDriver = await ownDriverOf(c);
       const res = await queryFleet("trips", {
         org: orgId || undefined,
+        filters: ownDriver ? [{ op: "in", col: "driver_id", value: [...ownDriver.storedIds] }] : undefined,
         order: { col: "date", ascending: false },
         limit,
         offset,
@@ -1847,6 +1649,13 @@ export function registerResidualMonolithRoutes(app: Hono) {
 
   app.delete("/make-server-37f42386/trips", requireAuth(), requirePermission('transactions.edit'), async (c) => {
     try {
+      // Without a company this clears every company, so only the platform owner may.
+      const blocked = everyCompanyDataBlock(c);
+      if (blocked) return blocked;
+      const { closedWeekRefusal, companyDriverWeeks } = await import("./trip_week_guard.ts");
+      const closed = await closedWeekRefusal(await companyDriverWeeks(getOrgId(c)));
+      if (closed) return c.json(closed, 409);
+
       // Direct delete using Supabase client to avoid pagination limits and round-trips
       // This fixes the issue where only the first 1000 records were being deleted
       const prefixes = ["trip:", "batch:", "driver_metric:", "vehicle_metric:", "transaction:"];
@@ -1875,9 +1684,10 @@ export function registerResidualMonolithRoutes(app: Hono) {
           ? wipeQuery.eq("organization_id", orgId)
           : wipeQuery.neq("id", "");
         const wiped = await wipeQuery;
-        if (wiped.error) console.error("[DELETE /trips] fleet.trips wipe failed", wiped.error.message);
+        if (wiped.error) throw new Error(wiped.error.message);
       } catch (wipeErr) {
         console.error("[DELETE /trips] fleet.trips wipe failed", wipeErr);
+        return c.json({ error: "Not everything was cleared. Try again to finish.", retryable: true }, 503);
       }
 
       // Canonical ledger: trip + transaction rows (trips + transaction:* wiped above)
@@ -1910,7 +1720,8 @@ export function registerResidualMonolithRoutes(app: Hono) {
           await deleteAllCanonicalLedgerBySourceType("transaction");
         }
       } catch (ledgerErr: any) {
-        console.warn("[DELETE /trips] Ledger cleanup failed (non-fatal):", ledgerErr?.message);
+        console.error("[DELETE /trips] Ledger cleanup failed:", ledgerErr?.message);
+        return c.json({ error: "The records were cleared, but their money was not. Try again to finish.", retryable: true }, 503);
       }
       
       // Invalidate stats cache since data has changed
@@ -1948,11 +1759,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
       if (!decision.allow) return c.json({ error: decision.error }, decision.status);
 
       await kv.del(`trip:${id}`);
-      try {
-        await deleteCanonicalLedgerBySource("trip", [id]);
-      } catch (ledgerErr: any) {
-        console.warn(`[DELETE /trips/:id] Ledger cleanup failed (non-fatal) trip=${id}:`, ledgerErr?.message);
-      }
+      await removeFromBooksOrKeepForLater("trip", "trip", [id], getOrgId(c));
 
 
       let weekRebuilt = false;
@@ -1989,7 +1796,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
   // Rev 25: signed-in users only, and every row carries the company. Since the 21 Oct
   // "every fleet row needs a company" rule, an unstamped row made this 500, which left
   // every Uber upload stuck at "processing" (the upload saves driver metrics).
-  app.post("/make-server-37f42386/driver-metrics", requireAuth({ requireOrg: true }), async (c) => {
+  app.post("/make-server-37f42386/driver-metrics", requireAuth({ requireOrg: true }), requirePermission('data.import'), async (c) => {
     try {
       const metrics = await c.req.json();
       if (!Array.isArray(metrics)) {
@@ -2004,7 +1811,6 @@ export function registerResidualMonolithRoutes(app: Hono) {
       await kv.mset(keys, stamped);
       
       // Invalidate dashboard cache (driver metrics affect dashboard)
-      await invalidateDashboardCache();
       
       return c.json({ success: true, count: metrics.length });
     } catch (e: any) {
@@ -2022,8 +1828,9 @@ export function registerResidualMonolithRoutes(app: Hono) {
           const { shouldReadTable, listByOrg } = await import("./repos/baseRepo.ts");
           if (shouldReadTable("driver_metrics")) {
             const orgId = getOrgId(c);
-            const all = await listByOrg("driver_metrics", orgId, { limit: offset + limit });
-            return c.json(all.slice(offset, offset + limit));
+            const ownDriver = await ownDriverOf(c);
+            const all = await listByOrg("driver_metrics", orgId, { limit: ownDriver ? 5000 : offset + limit });
+            return c.json(onlyOwnRows(all as Record<string, unknown>[], ownDriver).slice(offset, offset + limit));
           }
 
           const { data, error } = await fromKvStore()
@@ -2045,7 +1852,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
               metrics.splice(ghostIndex, 1);
           }
 
-          return c.json(filterByOrg(metrics, c));
+          return c.json(onlyOwnRows(filterByOrg(metrics, c), await ownDriverOf(c)));
       } catch(e: any) {
           return c.json({ error: e.message }, 500);
       }
@@ -2074,7 +1881,6 @@ export function registerResidualMonolithRoutes(app: Hono) {
       await kv.mset(keys, stamped);
       
       // Invalidate dashboard cache (vehicle metrics affect dashboard)
-      await invalidateDashboardCache();
       
       return c.json({ success: true, count: metrics.length });
     } catch (e: any) {
@@ -2124,7 +1930,9 @@ export function registerResidualMonolithRoutes(app: Hono) {
         const orgId = getOrgId(c);
         const all = await listByOrg("vehicles", orgId, { limit: offset + limit });
         const page = all.slice(offset, offset + limit);
-        const vehicles = await filterByOrgSafe(page, c, { endpoint: '/vehicles' });
+        const companyVehicles = await filterByOrgSafe(page, c, { endpoint: '/vehicles' });
+        const ownDriver = await ownDriverOf(c);
+        const vehicles = ownDriver ? companyVehicles.filter((v) => isOwnVehicle(v, ownDriver)) : companyVehicles;
         const withPictures = await enrichVehiclesWithPictures(supabase, vehicles);
         return c.json(withPictures);
       }
@@ -2137,8 +1945,9 @@ export function registerResidualMonolithRoutes(app: Hono) {
       if (error) throw error;
       
       const vehiclesRaw = data?.map((d: any) => d.value) || [];
-      const vehicles = await filterByOrgSafe(vehiclesRaw, c, { endpoint: '/vehicles' });
-      return c.json(vehicles);
+      const vehicles = await filterByOrgSafe(vehiclesRaw as Record<string, unknown>[], c, { endpoint: '/vehicles' });
+      const ownDriver = await ownDriverOf(c);
+      return c.json(ownDriver ? vehicles.filter((v) => isOwnVehicle(v, ownDriver)) : vehicles);
     } catch (e: any) {
       return c.json({ error: e.message }, 500);
     }
@@ -2442,10 +2251,12 @@ export function registerResidualMonolithRoutes(app: Hono) {
 
       // Phase 3: Use filterByOrgSafe for feature-flag controlled filtering
       let drivers = await filterByOrgSafe(driversRaw, c, { endpoint: '/drivers' });
+      const ownDriver = await ownDriverOf(c);
+      if (ownDriver) drivers = drivers.filter((d: any) => isOwnDriverRecord(d, ownDriver));
 
       // Heal: fleet-linked couriers missing from roster / rush_delivery serviceLines
       const healOrgId = getOrgId(c);
-      if (healOrgId) {
+      if (healOrgId && !ownDriver) {
         try {
           drivers = await healOrgCourierRoster(
             { supabase, kv, invalidateDriverCache },
@@ -2600,12 +2411,18 @@ export function registerResidualMonolithRoutes(app: Hono) {
           idsToFilter.add(variant);
         }
       }
+      // A driver reads their own money rows, whoever the request names.
+      const ownDriver = await ownDriverOf(c);
+      if (ownDriver) {
+        idsToFilter.clear();
+        for (const id of ownDriver.storedIds) idsToFilter.add(id);
+      }
 
       const isDriverScoped = idsToFilter.size > 0;
-      const isSettlementDesk = c.req.query("desk") === "settlements";
+      const isSettlementDesk = !ownDriver && c.req.query("desk") === "settlements";
       // Fuel Review Queue only. Other screens keep the full row.
-      const isFuelQueue = c.req.query("fuelQueue") === "1" && !isSettlementDesk;
-      const isFuelExpenseLedger = c.req.query("fuelExpenseLedger") === "1" && !isSettlementDesk;
+      const isFuelQueue = !ownDriver && c.req.query("fuelQueue") === "1" && !isSettlementDesk;
+      const isFuelExpenseLedger = !ownDriver && c.req.query("fuelExpenseLedger") === "1" && !isSettlementDesk;
 
       // Unscoped list reads must be dated — all-time dumps are the egress leak.
       // Settlement desk always sends the Week from/to range so Done/Awaiting are not
@@ -2844,104 +2661,6 @@ export function registerResidualMonolithRoutes(app: Hono) {
     }
   });
 
-  /** Numbers from mixed metadata shapes (station Evidence inbox). */
-  function evidenceReadMetaNum(v: unknown): number | undefined {
-      const n = typeof v === "number" ? v : typeof v === "string" ? parseFloat(v) : NaN;
-      return Number.isFinite(n) ? n : undefined;
-  }
-
-  function extractTxCoordsForEvidence(metadata: Record<string, unknown> | undefined): {
-      lat: number;
-      lng: number;
-      accuracy?: number;
-  } | null {
-      if (!metadata || typeof metadata !== "object") return null;
-      const lm = (metadata.locationMetadata || metadata.location) as Record<string, unknown> | undefined;
-      const gf = metadata.geofenceMetadata as Record<string, unknown> | undefined;
-      const lat =
-          evidenceReadMetaNum(lm?.lat) ??
-          evidenceReadMetaNum(gf?.lat) ??
-          evidenceReadMetaNum(metadata.lat);
-      const lng =
-          evidenceReadMetaNum(lm?.lng) ??
-          evidenceReadMetaNum(gf?.lng) ??
-          evidenceReadMetaNum(metadata.lng);
-      if (lat == null || lng == null) return null;
-      const accuracy =
-          evidenceReadMetaNum(lm?.accuracy) ??
-          evidenceReadMetaNum(gf?.accuracy) ??
-          evidenceReadMetaNum(metadata.accuracy);
-      return {
-          lat,
-          lng,
-          ...(accuracy != null ? { accuracy } : {}),
-      };
-  }
-
-  function mapStationGateEvidenceDto(t: Record<string, unknown>) {
-      const m = (t.metadata as Record<string, unknown>) || {};
-      const coords = extractTxCoordsForEvidence(m);
-      return {
-          id: t.id,
-          date: t.date,
-          time: t.time,
-          driverName: t.driverName,
-          driverId: t.driverId,
-          amount: t.amount,
-          vendor: t.vendor,
-          description: t.description,
-          holdReason: typeof m.holdReason === "string" ? m.holdReason : undefined,
-          gateReason: typeof m.gateReason === "string" ? m.gateReason : undefined,
-          locationStatus: typeof m.locationStatus === "string" ? m.locationStatus : undefined,
-          learntLocationId: typeof m.learntLocationId === "string" ? m.learntLocationId : undefined,
-          hasGps: coords != null,
-          lat: coords?.lat,
-          lng: coords?.lng,
-          accuracy: coords?.accuracy,
-      };
-  }
-
-  // Station Database — Evidence inbox: Pending fuel txs with station gate hold (read-only list).
-  app.get("/make-server-37f42386/admin/station-gate-evidence", requireAuth(), async (c) => {
-      try {
-          const limitParam = c.req.query("limit");
-          const limit = Math.min(Math.max(parseInt(limitParam || "5000", 10) || 5000, 1), 10000);
-
-          const { data, error } = await fromKvStore()
-              .select("value")
-              .like("key", "transaction:%")
-              .order("value->>date", { ascending: false })
-              .range(0, limit - 1);
-
-          if (error) throw error;
-
-          const transactions = (data || []).map((d: any) => {
-              const v = d.value || {};
-              if (v.metadata?.receiptBase64) {
-                  const metadata = { ...v.metadata };
-                  delete metadata.receiptBase64;
-                  return { ...v, metadata };
-              }
-              return v;
-          });
-
-          const scoped = filterByOrg(transactions, c);
-
-          const isFuel = (t: any) => t?.category === "Fuel" || t?.category === "Fuel Reimbursement";
-          const gateHold = (meta: any) => meta?.stationGateHold === true || meta?.stationGateHold === "true";
-
-          const gateHeld = scoped.filter(
-              (t: any) => t && isFuel(t) && t.status === "Pending" && gateHold(t.metadata),
-          );
-
-          const dto = gateHeld.map((t: any) => mapStationGateEvidenceDto(t));
-
-          return c.json(dto);
-      } catch (e: any) {
-          return c.json({ error: e.message }, 500);
-      }
-  });
-
   /** Settlement Week anchors a cash-payment-like tx feeds (workPeriodStart tag = Cash Returned SSOT). */
   function cashTxWeekAnchors(tx: unknown): { driverId: string; anchors: string[] } | null {
     if (!tx || typeof tx !== "object") return null;
@@ -2991,11 +2710,16 @@ export function registerResidualMonolithRoutes(app: Hono) {
 
       const { purgeOrphanSettlementMirrorsForDriver } = await import("./settlement_transactions.ts");
       for (const driverId of driverIds) {
-        const { periodAnchors, purgedCount } = await purgeOrphanSettlementMirrorsForDriver(driverId);
-        if (purgedCount > 0 || periodAnchors.length > 0) {
-          const set = targets.get(driverId) || new Set<string>();
-          for (const a of periodAnchors) set.add(a);
-          targets.set(driverId, set);
+        try {
+          const { periodAnchors, purgedCount } = await purgeOrphanSettlementMirrorsForDriver(driverId);
+          if (purgedCount > 0 || periodAnchors.length > 0) {
+            const set = targets.get(driverId) || new Set<string>();
+            for (const a of periodAnchors) set.add(a);
+            targets.set(driverId, set);
+          }
+        } catch (purgeErr: any) {
+          // The clean-up runs again on the next payment. The week itself must still be updated now.
+          console.error("[transactions] settlement clean-up failed:", purgeErr?.message || purgeErr);
         }
       }
 
@@ -3840,14 +3564,15 @@ export function registerResidualMonolithRoutes(app: Hono) {
       const nextIsWallet = transaction.category === "InDrive Wallet Credit";
       const nextIsWalletBonus = transaction.category === INDRIVE_WALLET_BONUS_CATEGORY;
       if (previousGeneric || nextGeneric || previousWasWallet || nextIsWallet || nextIsWalletBonus) {
-        await deleteCanonicalLedgerBySource("transaction", [String(transaction.id)]);
-      }
-      if (nextIsWallet) {
-          await appendCanonicalWalletCreditIfEligible(transaction, c);
-      } else if (nextIsWalletBonus) {
-          await appendCanonicalWalletBonusIfEligible(transaction, c);
-      } else if (nextGeneric) {
-          await appendCanonicalGenericTransactionIfEligible(transaction, c);
+        try {
+          await replaceCanonicalTransaction(stampOrg(transaction, c) as Record<string, unknown>, c);
+        } catch (bookErr: any) {
+          const txId = String(transaction.id);
+          await keepBookingForLater(
+            { action: "book", recordKey: `transaction:${txId}`, sourceType: "transaction", sourceId: txId, organizationId: getOrgId(c) },
+            bookErr?.message || String(bookErr),
+          );
+        }
       }
 
       // ── Settlement projection sync (Cash Wallet "Cash still owed" SSOT) ──
@@ -3960,14 +3685,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
           await cleanupEphemeralPathsOnDelete(supabase, urls);
         }
         await kv.del(`transaction:${rowId}`);
-        try {
-          await deleteCanonicalLedgerBySource("transaction", [rowId]);
-        } catch (ledgerErr: any) {
-          console.warn(
-            `[DELETE /transactions/:id] Ledger cleanup failed (non-fatal) tx=${rowId}:`,
-            ledgerErr?.message,
-          );
-        }
+        await removeFromBooksOrKeepForLater("transaction", "transaction", [rowId], callerOrgId);
         if (row) {
           await rebuildFinancialPeriodsForCashTx(row, null);
         }
@@ -4046,14 +3764,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
           if (entryRow && typeof entryRow === "object") {
             if (mayMutateTransactionOrg((entryRow as Record<string, unknown>).organizationId, callerOrgId)) {
               await kv.del(entryKey);
-              try {
-                await deleteCanonicalLedgerBySource("transaction", [plan.fuelEntryId]);
-              } catch (le: any) {
-                console.warn(
-                  `[DELETE /transactions/:id] Fuel entry ledger cleanup failed (non-fatal) entry=${plan.fuelEntryId}:`,
-                  le?.message,
-                );
-              }
+              await removeFromBooksOrKeepForLater("transaction", "fuel_entry", [plan.fuelEntryId], callerOrgId);
               deletedFuelEntryId = plan.fuelEntryId;
             }
           }
@@ -4100,26 +3811,37 @@ export function registerResidualMonolithRoutes(app: Hono) {
         if (sourceIds.length > 500) {
           return c.json({ error: "At most 500 sourceIds per request" }, 400);
         }
-        if (getOrgId(c)) {
-          for (let i = 0; i < sourceIds.length; i += 100) {
-            const chunk = sourceIds.slice(i, i + 100);
-            const { data: ledgerRows, error: ledgerReadErr } = await supabase
+        const { closedWeekRefusal, ledgerDriverWeek, LEDGER_WEEK_COLUMNS } = await import("./trip_week_guard.ts");
+        const touchedWeeks: Array<ReturnType<typeof ledgerDriverWeek>> = [];
+        for (let i = 0; i < sourceIds.length; i += 100) {
+          const chunk = sourceIds.slice(i, i + 100);
+          let after = "00000000-0000-0000-0000-000000000000";
+          while (true) {
+            const { data, error: ledgerReadErr } = await supabase
               .from("ledger_entries")
-              .select("organization_id")
+              .select(LEDGER_WEEK_COLUMNS)
               .eq("reference_type", sourceType)
-              .in("reference_id", chunk);
+              .in("reference_id", chunk)
+              .gt("id", after)
+              .order("id", { ascending: true })
+              .limit(1000);
             if (ledgerReadErr) {
               return c.json({ error: ledgerReadErr.message }, 500);
             }
+            const ledgerRows = (data || []) as unknown as Record<string, unknown>[];
             if (
-              (ledgerRows || []).some((row: { organization_id?: string | null }) =>
-                !belongsToOrg({ organizationId: row.organization_id }, c)
-              )
+              getOrgId(c) &&
+              ledgerRows.some((row) => !belongsToOrg({ organizationId: row.organization_id as string | null }, c))
             ) {
               return c.json({ error: "Forbidden" }, 403);
             }
+            touchedWeeks.push(...ledgerRows.map(ledgerDriverWeek));
+            if (ledgerRows.length < 1000) break;
+            after = String(ledgerRows[ledgerRows.length - 1].id);
           }
         }
+        const closed = await closedWeekRefusal(touchedWeeks);
+        if (closed) return c.json(closed, 409);
         const result = await deleteCanonicalLedgerBySource(sourceType, sourceIds);
         return c.json({ success: true, ...result });
       } catch (e: any) {
@@ -4331,7 +4053,6 @@ export function registerResidualMonolithRoutes(app: Hono) {
           try {
             await cache.invalidateCacheVersion("stats");
             await cache.invalidateCacheVersion("performance");
-            await invalidateDashboardCache();
           } catch (invErr) {
             console.warn("[CanonicalLedger] cache invalidate (non-fatal):", invErr);
           }
@@ -4543,7 +4264,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
   // before removal).
 
   // Expense Management Endpoints (Phase 5)
-  app.post("/make-server-37f42386/scan-receipt", async (c) => {
+  app.post("/make-server-37f42386/scan-receipt", requireAuth(), async (c) => {
     try {
       const body = await c.req.parseBody();
       const file = body['file'];
@@ -4903,13 +4624,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
             ? String((existingFuelCredit as { id?: string }).id)
             : "";
           await kv.del(fuelCreditKey);
-          if (fcId) {
-            try {
-              await deleteCanonicalLedgerBySource("transaction", [fcId]);
-            } catch (e: any) {
-              console.warn(`[expenses/reject] Ledger cleanup fuel credit failed:`, e?.message);
-            }
-          }
+          if (fcId) await removeFromBooksOrKeepForLater("transaction", "transaction", [fcId], getOrgId(c));
           console.log(`[FuelCredit] Removed wallet credit for rejected reimbursement: ${id}`);
       }
 
@@ -4920,13 +4635,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
             ? String((existingTollCredit as { id?: string }).id)
             : "";
           await kv.del(tollCreditKey);
-          if (tcId) {
-            try {
-              await deleteCanonicalLedgerBySource("transaction", [tcId]);
-            } catch (e: any) {
-              console.warn(`[expenses/reject] Ledger cleanup toll credit failed:`, e?.message);
-            }
-          }
+          if (tcId) await removeFromBooksOrKeepForLater("transaction", "transaction", [tcId], getOrgId(c));
           console.log(`[TollCredit] Removed wallet credit for rejected toll: ${id}`);
       }
 
@@ -5403,32 +5112,27 @@ export function registerResidualMonolithRoutes(app: Hono) {
         const CHUNK = 100;
         let chunksProcessed = 0;
         let ledgerRowsDeleted = 0;
-        let idemKeysDeleted = 0;
+        const idemKeysDeleted = 0;
         let ledgerInserted = 0;
         let ledgerSkipped = 0;
         let ledgerFailed = 0;
         let errors = 0;
+        let tripsNotRebuilt = 0;
 
         for (let i = 0; i < eligible.length; i += CHUNK) {
           const chunk = eligible.slice(i, i + CHUNK);
           const ids = chunk.map((t: any) => String(t.id).trim()).filter(Boolean);
           try {
-            const del = await deleteCanonicalLedgerBySource("trip", ids);
-            ledgerRowsDeleted += del.deleted;
-            idemKeysDeleted += del.idemDeleted;
+            const swapped = await replaceCanonicalTripFares(chunk as Record<string, unknown>[], c);
+            ledgerRowsDeleted += swapped.deleted;
+            ledgerInserted += swapped.inserted;
+            ledgerSkipped += swapped.skipped;
+            ledgerFailed += swapped.rejected.length;
           } catch (e: any) {
+            // These trips keep the money rows they had; running it again repairs them.
             errors++;
-            console.error("[RebuildTripFareLedger] delete failed:", e?.message);
-            continue;
-          }
-          try {
-            const app = await appendCanonicalTripFaresIfEligibleWithStats(chunk as Record<string, unknown>[], c);
-            ledgerInserted += app.inserted;
-            ledgerSkipped += app.skipped;
-            ledgerFailed += app.failed;
-          } catch (e: any) {
-            errors++;
-            console.error("[RebuildTripFareLedger] append failed:", e?.message);
+            tripsNotRebuilt += ids.length;
+            console.error("[RebuildTripFareLedger] replace failed:", e?.message);
           }
           chunksProcessed++;
         }
@@ -5438,7 +5142,10 @@ export function registerResidualMonolithRoutes(app: Hono) {
         );
 
         return c.json({
-          success: true,
+          success: errors === 0,
+          ...(errors > 0
+            ? { error: `${tripsNotRebuilt} trips were not rebuilt. They keep the money they had. Run it again.`, retryable: true }
+            : {}),
           dryRun: false,
           scope,
           stats: {
@@ -5452,7 +5159,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
             errors,
           },
           durationMs: Date.now() - t0,
-        });
+        }, errors > 0 ? 503 : 200);
       } catch (e: any) {
         console.error("[RebuildTripFareLedger] Fatal:", e);
         return c.json({ error: e?.message || "rebuild-trip-fare-ledger failed" }, 500);
@@ -5464,8 +5171,11 @@ export function registerResidualMonolithRoutes(app: Hono) {
 
 
   // Storage Upload Endpoint
-  app.post("/make-server-37f42386/upload", requireAuth({ allowAnon: true }), async (c) => {
+  app.post("/make-server-37f42386/upload", requireAuth(), async (c) => {
     try {
+      // Plenty for a phone sending a whole day's saved photos at once.
+      const limited = await assertRateLimit(c, `fleet:upload:${(c.get("rbacUser") as RbacUser | undefined)?.userId || "none"}`, { max: 120, windowMs: 60_000 });
+      if (limited) return limited;
       const body = await c.req.parseBody();
       const file = body['file'];
       
@@ -5816,6 +5526,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
   app.get("/make-server-37f42386/batches", requireAuth(), async (c) => {
     try {
       const batchRes = await queryFleet("import_batches", {
+        org: getOrgId(c) || undefined,
         order: { col: "upload_date", ascending: false },
         limit: 500,
       });
@@ -5894,7 +5605,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
   });
 
   /** Phase 7 — merge audit / canonical-append stats into an existing batch (org-scoped). */
-  app.patch("/make-server-37f42386/batches/:id", requireAuth(), async (c) => {
+  app.patch("/make-server-37f42386/batches/:id", requireAuth(), requirePermission('data.import'), async (c) => {
     const id = c.req.param("id");
     const ALLOWED = new Set([
       "canonicalEventsInserted",
@@ -5990,6 +5701,17 @@ export function registerResidualMonolithRoutes(app: Hono) {
       if (!batchBelongsToCaller(batchRecord, orgId)) {
         return c.json({ error: `Batch ${batchId} not found` }, 404);
       }
+      // Closed pay weeks are checked before anything goes: trips, money records and rows in the books.
+      const { batchLedgerDriverWeeks, closedWeekRefusal, storedRecordDriverWeek } = await import("./trip_week_guard.ts");
+      const batchRecords = [
+        ...await listByBatch("trips", batchId, { withKeys: true }),
+        ...await listByBatch("transactions", batchId, { withKeys: true }),
+      ] as Array<{ key: string; value: unknown }>;
+      const closed = await closedWeekRefusal([
+        ...batchRecords.map((r) => storedRecordDriverWeek(r.key, r.value)),
+        ...await batchLedgerDriverWeeks(batchId, orgId),
+      ]);
+      if (closed) return c.json(closed, 409);
       console.log(`[Batch delete] Starting cascade delete for batch ${batchId}`);
 
       // ── 0. Canonical money rows in ledger.entries for this batch
@@ -6008,7 +5730,9 @@ export function registerResidualMonolithRoutes(app: Hono) {
           `[Batch delete] Removed ${deletedCanonicalLedger} ledger.entries for batch (unified)`,
         );
       } catch (canonicalErr: any) {
-        console.warn("[Batch delete] Canonical ledger cleanup failed (non-fatal):", canonicalErr?.message);
+        // Nothing else is gone yet, so stopping here leaves the upload whole and it can be tried again.
+        console.error("[Batch delete] Canonical ledger cleanup failed:", canonicalErr?.message);
+        return c.json({ error: "Nothing was deleted: the money for this upload could not be removed. Try again.", retryable: true }, 503);
       }
 
       // ── 0b. Dispute refunds (still on KV — unmapped)
@@ -6423,346 +6147,16 @@ export function registerResidualMonolithRoutes(app: Hono) {
     }
   });
 
-  // Admin: Preview Data Reset Endpoint - Optimized
-  app.post("/make-server-37f42386/preview-reset", requireAuth(), requirePermission('data.backfill'), async (c) => {
-    try {
-      const { type, startDate, endDate, targets, driverId } = await c.req.json();
-      
-      if (!type || !startDate || !endDate || !targets) {
-          return c.json({ error: "Missing required parameters" }, 400);
-      }
-      
-      const start = new Date(startDate).toISOString();
-      const end = new Date(endDate).toISOString();
-      const orgId = getOrgId(c);
-      
-      const items: any[] = [];
+  // Retired: no screen uses it, and it could delete trips and money out of closed weeks.
+  app.post("/make-server-37f42386/preview-reset", requireAuth(), requirePermission('data.backfill'), (c) =>
+    everyCompanyDataBlock(c) ?? c.json({ error: "This tool is retired. Delete the upload instead." }, 410));
 
-      if (type === 'upload') {
-          let batchQuery = fromKvStore()
-              .select("value")
-              .like("key", "batch:%")
-              .gte("value->>uploadDate", start)
-              .lte("value->>uploadDate", end);
-          if (orgId) batchQuery = batchQuery.eq("value->>organizationId", orgId);
-          const { data: batchData } = await batchQuery;
-
-          const targetBatches = batchData?.map((d: any) => d.value) || [];
-          const batchIds = targetBatches.map((b: any) => b.id);
-          
-          if (batchIds.length > 0) {
-              // Fetch trips and txs for these batches using native Supabase filters
-              if (targets.includes('trips')) {
-                  let query = fromKvStore()
-                      .select("value->id, value->platform, value->distance, value->amount, value->driverName, value->batchId, value->date, value->requestTimestamp")
-                      .like("key", "trip:%")
-                      .in("value->>batchId", batchIds);
-                  
-                  if (orgId) query = query.eq("value->>organizationId", orgId);
-                  if (driverId) query = query.eq("value->>driverId", driverId);
-                  
-                  const { data: trips } = await query;
-                  (trips || []).forEach((t: any) => {
-                      items.push({
-                          id: t.id,
-                          key: `trip:${t.id}`,
-                          type: 'Trip',
-                          date: t.date || t.requestTimestamp,
-                          description: `${t.platform} - ${t.distance || 0}km`,
-                          amount: t.amount,
-                          driverName: t.driverName || 'Unknown',
-                          batchId: t.batchId
-                      });
-                  });
-              }
-
-              if (targets.includes('transactions')) {
-                  let query = fromKvStore()
-                      .select("value->id, value->description, value->amount, value->driverName, value->batchId, value->date, value->timestamp, value->receiptUrl")
-                      .like("key", "transaction:%")
-                      .in("value->>batchId", batchIds);
-                  
-                  if (orgId) query = query.eq("value->>organizationId", orgId);
-                  if (driverId) query = query.eq("value->>driverId", driverId);
-                  
-                  const { data: txs } = await query;
-                  (txs || []).forEach((t: any) => {
-                      items.push({
-                          id: t.id,
-                          key: `transaction:${t.id}`,
-                          type: 'Transaction',
-                          date: t.date || t.timestamp,
-                          description: t.description || 'Toll/Expense',
-                          amount: t.amount,
-                          driverName: t.driverName || 'Unknown',
-                          batchId: t.batchId,
-                          receiptUrl: t.receiptUrl
-                      });
-                  });
-              }
-          }
-      } else {
-          // Record Date mode - Direct query by date
-          if (targets.includes('trips')) {
-              let query = fromKvStore()
-                  .select("value->id, value->platform, value->distance, value->amount, value->driverName, value->date, value->requestTimestamp")
-                  .like("key", "trip:%")
-                  .or(`value->>date.gte.${start},value->>requestTime.gte.${start}`)
-                  .or(`value->>date.lte.${end},value->>requestTime.lte.${end}`);
-              
-              if (orgId) query = query.eq("value->>organizationId", orgId);
-              if (driverId) query = query.eq("value->>driverId", driverId);
-              
-              const { data: trips } = await query;
-              (trips || []).forEach((t: any) => {
-                  items.push({
-                      id: t.id,
-                      key: `trip:${t.id}`,
-                      type: 'Trip',
-                      date: t.date || t.requestTimestamp,
-                      description: `${t.platform} - ${t.distance || 0}km`,
-                      amount: t.amount,
-                      driverName: t.driverName || 'Unknown'
-                  });
-              });
-          }
-          
-          if (targets.includes('transactions')) {
-              let query = fromKvStore()
-                  .select("value->id, value->description, value->amount, value->driverName, value->date, value->timestamp, value->receiptUrl")
-                  .like("key", "transaction:%")
-                  .gte("value->>date", start)
-                  .lte("value->>date", end);
-              
-              if (orgId) query = query.eq("value->>organizationId", orgId);
-              if (driverId) query = query.eq("value->>driverId", driverId);
-              
-              const { data: txs } = await query;
-              (txs || []).forEach((t: any) => {
-                  items.push({
-                      id: t.id,
-                      key: `transaction:${t.id}`,
-                      type: 'Transaction',
-                      date: t.date || t.timestamp,
-                      description: t.description || 'Toll/Expense',
-                      amount: t.amount,
-                      driverName: t.driverName || 'Unknown',
-                      receiptUrl: t.receiptUrl
-                  });
-              });
-          }
-      }
-
-      return c.json({ success: true, items });
-
-    } catch (e: any) {
-      console.error("Preview reset error:", e);
-      return c.json({ error: e.message }, 500);
-    }
-  });
-
-  // Admin: Reset Data By Date Endpoint - Optimized
-  app.post("/make-server-37f42386/reset-by-date", requireAuth(), requirePermission('data.backfill'), async (c) => {
-    try {
-      const { type, startDate, endDate, targets, driverId, preview, keys } = await c.req.json();
-      
-      // Mode 1: Direct Deletion by Keys
-      if (keys && Array.isArray(keys) && keys.length > 0) {
-          if (
-              keys.length > 5000 ||
-              keys.some((key: unknown) => typeof key !== "string" || !key.trim())
-          ) {
-              return c.json({ error: "keys must be up to 5000 non-empty strings" }, 400);
-          }
-          const filesByBucket = new Map<string, string[]>();
-          const chunkSize = 100;
-          const allValues: unknown[] = [];
-
-          for (let i = 0; i < keys.length; i += chunkSize) {
-              const chunkKeys = keys.slice(i, i + chunkSize);
-              const chunkValues = await kv.mget(chunkKeys);
-              allValues.push(...(chunkValues || []));
-          }
-
-          const scopeCheck = validateBulkDeleteKeys(keys, allValues, getOrgId(c));
-          if (!scopeCheck.ok) {
-              return c.json({ error: "Forbidden" }, scopeCheck.status);
-          }
-
-          for (let i = 0; i < keys.length; i += chunkSize) {
-              const chunkKeys = keys.slice(i, i + chunkSize);
-              const chunkValues = allValues.slice(i, i + chunkSize);
-              chunkValues.forEach((item: any) => {
-                  if (!item) return;
-                  for (const { bucket, path } of collectStoragePathsFromRecord(item)) {
-                      if (!path) return;
-                      if (!filesByBucket.has(bucket)) filesByBucket.set(bucket, []);
-                      filesByBucket.get(bucket)!.push(path);
-                  }
-              });
-
-              await kv.mdel(chunkKeys);
-          }
-
-          let filesDeletedCount = 0;
-          for (const [bucketName, paths] of filesByBucket) {
-              filesDeletedCount += (await removeStoredFiles(supabase, bucketName, paths)).removed;
-          }
-
-          const rbacUser = c.get('rbacUser') as { userId?: string; email?: string } | undefined;
-          await logAdminAction({
-            actorId: rbacUser?.userId || "unknown",
-            actorName: rbacUser?.email || "Admin",
-            action: "reset_by_date",
-            targetId: "keys",
-            targetEmail: "N/A",
-            details: `deletedKeys=${keys.length} filesDeleted=${filesDeletedCount}`,
-          });
-          
-          return c.json({ success: true, deletedCount: keys.length, filesDeletedCount });
-      }
-
-      // Mode 2: Search (Preview or Bulk Delete)
-      if (!type || !startDate || !endDate || !targets) {
-          return c.json({ error: "Missing required parameters" }, 400);
-      }
-      
-      const start = new Date(startDate).toISOString();
-      const end = new Date(endDate).toISOString();
-      const orgId = getOrgId(c);
-      
-      const candidates: { key: string, data: any, type: 'trip' | 'transaction' | 'fuel_entry' }[] = [];
-
-      if (type === 'upload') {
-          let batchQuery = fromKvStore()
-              .select("value")
-              .like("key", "batch:%")
-              .gte("value->>uploadDate", start)
-              .lte("value->>uploadDate", end);
-          if (orgId) batchQuery = batchQuery.eq("value->>organizationId", orgId);
-          const { data: batchData } = await batchQuery;
-
-          const batchIds = batchData?.map((d: any) => d.value.id) || [];
-          
-          if (batchIds.length > 0) {
-              // Trips
-              if (targets.includes('trips')) {
-                  let query = fromKvStore().select("key, value->id, value->date, value->requestTimestamp, value->platform, value->pickupLocation, value->dropoffLocation, value->amount, value->driverId, value->driverName").like("key", "trip:%").in("value->>batchId", batchIds);
-                  if (orgId) query = query.eq("value->>organizationId", orgId);
-                  if (driverId) query = query.eq("value->>driverId", driverId);
-                  const { data } = await query;
-                  (data || []).forEach((d: any) => candidates.push({ key: d.key, data: d, type: 'trip' }));
-              }
-              // Fuel Entries
-              if (targets.includes('fuel')) {
-                  let query = fromKvStore().select("key, value->id, value->date, value->amount, value->driverId, value->driverName, value->category, value->description, value->receiptUrl, value->invoiceUrl").like("key", "fuel_entry:%").in("value->>batchId", batchIds);
-                  if (orgId) query = query.eq("value->>organizationId", orgId);
-                  if (driverId) query = query.eq("value->>driverId", driverId);
-                  const { data } = await query;
-                  (data || []).forEach((d: any) => candidates.push({ key: d.key, data: d, type: 'fuel_entry' }));
-              }
-              // Transactions (Tolls/Other)
-              if (targets.includes('transactions') || targets.includes('tolls')) {
-                  let query = fromKvStore().select("key, value->id, value->date, value->timestamp, value->amount, value->driverId, value->driverName, value->category, value->description, value->receiptUrl, value->invoiceUrl").like("key", "transaction:%").in("value->>batchId", batchIds);
-                  if (orgId) query = query.eq("value->>organizationId", orgId);
-                  if (driverId) query = query.eq("value->>driverId", driverId);
-                  const { data } = await query;
-                  (data || []).forEach((d: any) => {
-                      const isToll = d.category?.includes('Toll') || d.description?.toLowerCase().includes('toll');
-                      if (targets.includes('transactions') || (targets.includes('tolls') && isToll)) {
-                          candidates.push({ key: d.key, data: d, type: 'transaction' });
-                      }
-                  });
-              }
-          }
-      } else {
-          // Record Date mode
-          if (targets.includes('trips')) {
-              let query = fromKvStore().select("key, value->id, value->date, value->requestTimestamp, value->platform, value->pickupLocation, value->dropoffLocation, value->amount, value->driverId, value->driverName").like("key", "trip:%")
-                  .or(`value->>date.gte.${start},value->>requestTime.gte.${start}`)
-                  .or(`value->>date.lte.${end},value->>requestTime.lte.${end}`);
-              if (orgId) query = query.eq("value->>organizationId", orgId);
-              if (driverId) query = query.eq("value->>driverId", driverId);
-              const { data } = await query;
-              (data || []).forEach((d: any) => candidates.push({ key: d.key, data: d, type: 'trip' }));
-          }
-          
-          if (targets.includes('transactions') || targets.includes('tolls') || targets.includes('fuel')) {
-              let query = fromKvStore().select("key, value->id, value->date, value->timestamp, value->amount, value->driverId, value->driverName, value->category, value->description, value->receiptUrl, value->invoiceUrl").like("key", "transaction:%")
-                  .gte("value->>date", start).lte("value->>date", end);
-              if (orgId) query = query.eq("value->>organizationId", orgId);
-              if (driverId) query = query.eq("value->>driverId", driverId);
-              const { data } = await query;
-              (data || []).forEach((d: any) => {
-                  const isToll = d.category?.includes('Toll') || d.description?.toLowerCase().includes('toll');
-                  const isFuel = d.category === 'Fuel' || d.description?.toLowerCase().includes('fuel');
-                  if (targets.includes('transactions') || (targets.includes('tolls') && isToll) || (targets.includes('fuel') && isFuel)) {
-                      candidates.push({ key: d.key, data: d, type: 'transaction' });
-                  }
-              });
-          }
-
-          if (targets.includes('fuel')) {
-              let query = fromKvStore().select("key, value->id, value->date, value->amount, value->driverId, value->driverName, value->category, value->description, value->receiptUrl, value->invoiceUrl").like("key", "fuel_entry:%")
-                  .gte("value->>date", start).lte("value->>date", end);
-              if (orgId) query = query.eq("value->>organizationId", orgId);
-              if (driverId) query = query.eq("value->>driverId", driverId);
-              const { data } = await query;
-              (data || []).forEach((d: any) => candidates.push({ key: d.key, data: d, type: 'fuel_entry' }));
-          }
-      }
-
-      if (preview) {
-          return c.json({
-              success: true,
-              items: candidates.map(c => ({
-                  id: c.data.id,
-                  key: c.key,
-                  type: c.type === 'trip' ? 'Trip' : (c.type === 'fuel_entry' ? 'Fuel Log' : (c.data.category || 'Transaction')),
-                  date: c.data.date || c.data.requestTimestamp || c.data.timestamp || c.data.uploadDate,
-                  description: c.type === 'trip' 
-                      ? `Trip: ${c.data.pickupLocation || 'Unknown'} -> ${c.data.dropoffLocation || 'Unknown'}` 
-                      : (c.data.description || c.data.category || 'Item'),
-                  amount: c.data.amount,
-                  driverId: c.data.driverId,
-                  driverName: c.data.driverName,
-                  receiptUrl: c.data.receiptUrl || c.data.invoiceUrl
-              }))
-          });
-      }
-
-      // Execute Deletion
-      const keysToDelete = candidates.map(c => c.key);
-      const filesByBucketForDelete = new Map<string, string[]>();
-      candidates.forEach(c => {
-          const url = c.data.receiptUrl || c.data.invoiceUrl;
-          const parsed = typeof url === 'string' ? parseStoragePathFromUrl(url) : null;
-          if (parsed && (parsed.bucket === 'make-37f42386-docs' || parsed.bucket === R2_PRIVATE_BUCKET_ID)) {
-               const list = filesByBucketForDelete.get(parsed.bucket) || [];
-               list.push(parsed.path);
-               filesByBucketForDelete.set(parsed.bucket, list);
-          }
-      });
-      const filesToDelete = [...filesByBucketForDelete.values()].flat();
-
-      if (keysToDelete.length > 0) {
-          for (let i = 0; i < keysToDelete.length; i += 100) await kv.mdel(keysToDelete.slice(i, i + 100));
-      }
-
-      for (const [bucketName, paths] of filesByBucketForDelete) {
-          await removeStoredFiles(supabase, bucketName, paths);
-      }
-
-      return c.json({ success: true, deletedCount: keysToDelete.length, filesDeletedCount: filesToDelete.length });
-
-    } catch (e: any) {
-      console.error("Reset by date error:", e);
-      return c.json({ error: e.message }, 500);
-    }
-  });
+  // Retired: no screen uses it, and it could delete trips and money out of closed weeks.
+  app.post("/make-server-37f42386/reset-by-date", requireAuth(), requirePermission('data.backfill'), (c) =>
+    everyCompanyDataBlock(c) ?? c.json({ error: "This tool is retired. Delete the upload instead." }, 410));
 
   // AI CSV Mapping Endpoint
-  app.post("/make-server-37f42386/ai/map-csv", async (c) => {
+  app.post("/make-server-37f42386/ai/map-csv", requireAuth(), requirePermission("data.import"), async (c) => {
     try {
       const { headers, sample, targetFields } = await c.req.json();
       
@@ -7028,67 +6422,9 @@ export function registerResidualMonolithRoutes(app: Hono) {
     }
   });
 
-  app.post("/make-server-37f42386/fixed-expenses", requireAuth(), requirePermission('vehicles.edit'), async (c) => {
-    try {
-      const expense = await c.req.json();
-      if (!expense.vehicleId) {
-          return c.json({ error: "Vehicle ID is required" }, 400);
-      }
-      if (!expense.id) {
-          expense.id = crypto.randomUUID();
-      }
-      const amount = Number(expense.amount);
-      if (!Number.isFinite(amount) || amount <= 0) {
-          return c.json({ error: "Amount must be a positive number" }, 400);
-      }
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(expense.startDate || ""))) {
-          return c.json({ error: "Start date must be YYYY-MM-DD" }, 400);
-      }
-      if (
-        expense.endDate &&
-        (!/^\d{4}-\d{2}-\d{2}$/.test(String(expense.endDate)) ||
-          String(expense.endDate) < String(expense.startDate))
-      ) {
-          return c.json({ error: "End date must be YYYY-MM-DD and not precede start date" }, 400);
-      }
-      const frequency = String(expense.frequency || "").trim().toLowerCase();
-      if (!["daily", "weekly", "monthly", "quarterly", "annually", "yearly", "one_time", "one-time"].includes(frequency)) {
-          return c.json({ error: "Unsupported expense frequency" }, 400);
-      }
-      if (!String(expense.name || "").trim() || !String(expense.category || "").trim()) {
-          return c.json({ error: "Name and category are required" }, 400);
-      }
-      if (!expense.createdAt) {
-          expense.createdAt = new Date().toISOString();
-      }
-      expense.amount = amount;
-      if (expense.isActive == null) expense.isActive = true;
-      expense.updatedAt = new Date().toISOString();
-
-      const key = `fixed_expense:${expense.vehicleId}:${expense.id}`;
-      const existingExpense = await kv.get(key);
-      if (otherTenantRecord(existingExpense, getOrgId(c))) {
-        return c.json({ error: "Forbidden" }, 403);
-      }
-      await kv.set(key, stampOrg(expense, c));
-
-      // A rule edit replaces its generated ledger schedule. We post through a
-      // rolling five-year horizon; rerunning the idempotent backfill extends it.
-      await deleteCanonicalLedgerBySource("financial_event", [String(expense.id)]);
-      const horizon = new Date();
-      horizon.setUTCFullYear(horizon.getUTCFullYear() + 5);
-      const horizonYmd = horizon.toISOString().slice(0, 10);
-      const ledger = await appendCanonicalFixedExpenseIfEligible(
-        expense,
-        String(expense.startDate),
-        horizonYmd,
-        c,
-      );
-      return c.json({ success: true, data: expense, ledger });
-    } catch (e: any) {
-      return c.json({ error: e.message }, 500);
-    }
-  });
+  // The old way to save a fixed cost rewrote months that were already counted. Expenses → Renewals does this now.
+  app.post("/make-server-37f42386/fixed-expenses", requireAuth(), requirePermission('vehicles.edit'), (c) =>
+    c.json({ error: "Fixed costs are now added and changed in Expenses, under Renewals.", code: "MOVED" }, 410));
 
   app.delete("/make-server-37f42386/fixed-expenses/:vehicleId/:id", requireAuth(), requirePermission('vehicles.edit'), async (c) => {
     const vehicleId = String(c.req.param("vehicleId") || "").trim();
@@ -7117,7 +6453,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
   });
 
   // AI Fleet Analysis Endpoint
-  app.post("/make-server-37f42386/analyze-fleet", async (c) => {
+  app.post("/make-server-37f42386/analyze-fleet", requireAuth(), requirePermission("data.import"), async (c) => {
     try {
       const { payload } = await c.req.json();
       if (!payload) return c.json({ error: "No payload provided" }, 400);
@@ -7344,11 +6680,12 @@ export function registerResidualMonolithRoutes(app: Hono) {
   });
 
   // Fleet Sync Endpoint (Mega-JSON Persistence)
-  app.post("/make-server-37f42386/fleet/sync", requireAuth({ requireOrg: true }), async (c) => {
+  app.post("/make-server-37f42386/fleet/sync", requireAuth({ requireOrg: true }), requirePermission('data.import'), async (c) => {
     try {
       const { drivers, vehicles, financials, trips, metadata, insights } = await c.req.json();
 
-      const operations = [];
+      // Run together at the end, so a refused trip leaves nothing half saved.
+      const operations: Array<() => Promise<unknown>> = [];
 
       // 1. Driver Metrics
       if (Array.isArray(drivers) && drivers.length > 0) {
@@ -7359,7 +6696,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
           if (existingDrivers.some((row) => otherTenantRecord(row, getOrgId(c)))) {
               return c.json({ error: "Forbidden" }, 403);
           }
-          operations.push(kv.mset(driverKeys, uniqueDrivers));
+          operations.push(() => kv.mset(driverKeys, uniqueDrivers));
       }
 
       // 2. Vehicle Metrics
@@ -7371,7 +6708,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
           if (existingVehicles.some((row) => otherTenantRecord(row, getOrgId(c)))) {
               return c.json({ error: "Forbidden" }, 403);
           }
-          operations.push(kv.mset(vehicleKeys, uniqueVehicles));
+          operations.push(() => kv.mset(vehicleKeys, uniqueVehicles));
       }
 
       // 3. Trips
@@ -7425,19 +6762,22 @@ export function registerResidualMonolithRoutes(app: Hono) {
           if (existingTrips.some((row) => otherTenantRecord(row, getOrgId(c)))) {
               return c.json({ error: "Forbidden" }, 403);
           }
+          const { closedWeekRefusal, storedRecordWeeks, tripDriverWeek } = await import("./trip_week_guard.ts");
+          const closed = await closedWeekRefusal(
+              [...await storedRecordWeeks(tripKeys, existingTrips), ...tripValues.map((t) => tripDriverWeek(t))],
+              "changed",
+          );
+          if (closed) return c.json(closed, 409);
 
           // Match POST /trips: await trip KV write BEFORE ledger. Queueing trip mset in
           // Promise.all runs it concurrently with the ledger loop and can race / lose writes.
           await kv.mset(tripKeys, tripValues);
 
           try {
-              const tripIdsForLedger = uniqueTrips.map((t: any) => String(t?.id || "").trim()).filter(Boolean);
-              if (tripIdsForLedger.length > 0) {
-                await deleteCanonicalLedgerBySource("trip", tripIdsForLedger);
-              }
-              await appendCanonicalTripFaresIfEligible(uniqueTrips as Record<string, unknown>[], c);
+              await replaceCanonicalTripFares(tripValues as Record<string, unknown>[], c);
           } catch (canonErr) {
-              console.error("[FleetSync] Canonical trip fare append failed:", canonErr);
+              console.error("[FleetSync] trip money not booked:", canonErr);
+              return c.json(TRIP_MONEY_NOT_BOOKED, 503);
           }
 
       }
@@ -7445,7 +6785,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
       // 4. Financials (Singleton)
       const syncOrgId = getOrgId(c);
       if (financials) {
-          operations.push(kv.set(
+          operations.push(() => kv.set(
               syncOrgId ? `organization_metrics:${syncOrgId}` : "organization_metrics:current",
               financials,
           ));
@@ -7453,26 +6793,25 @@ export function registerResidualMonolithRoutes(app: Hono) {
 
       // 5. Metadata & Insights
       if (metadata) {
-          operations.push(kv.set(
+          operations.push(() => kv.set(
               syncOrgId ? `import_metadata:${syncOrgId}` : "import_metadata:current",
               metadata,
           ));
       }
       if (insights) {
-          operations.push(kv.set(
+          operations.push(() => kv.set(
               syncOrgId ? `import_insights:${syncOrgId}` : "import_insights:current",
               insights,
           ));
       }
 
-      await Promise.all(operations);
+      await Promise.all(operations.map((run) => run()));
 
       // Invalidate stats cache since data has changed
       await cache.invalidateCacheVersion("stats");
       await cache.invalidateCacheVersion("performance");
       
       // Invalidate dashboard cache (fleet sync affects trips, drivers, vehicles)
-      await invalidateDashboardCache();
 
       return c.json({ 
           success: true, 
@@ -7501,7 +6840,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
       }
   });
 
-  app.post("/make-server-37f42386/financials", requireAuth({ allowAnon: true }), async (c) => {
+  app.post("/make-server-37f42386/financials", requireAuth(), requirePermission('data.import'), async (c) => {
       try {
           const data = await c.req.json();
           const orgId = getOrgId(c);
@@ -7550,6 +6889,8 @@ export function registerResidualMonolithRoutes(app: Hono) {
       const vehicleId = c.req.param("vehicleId");
       const denied = await denyOtherTenantVehicle(c, vehicleId);
       if (denied) return denied;
+      const own = await ownDriverOf(c);
+      if (own && !(await ownVehicleIdsOf(c, own)).has(vehicleId.toLowerCase())) return notYours(c, "car");
       const current = await getCurrentOdometer(vehicleId);
       return c.json(current);
     } catch (e: any) {
@@ -7620,7 +6961,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
     }
   });
 
-  app.post("/make-server-37f42386/odometer-history", requireAuth(), async (c) => {
+  app.post("/make-server-37f42386/odometer-history", requireAuth(), requirePermission('vehicles.edit'), async (c) => {
     try {
       const reading = await c.req.json();
       if (!reading.vehicleId) return c.json({ error: "Vehicle ID required" }, 400);
@@ -7659,7 +7000,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
     }
   });
 
-  app.delete("/make-server-37f42386/odometer-history/:id", requireAuth(), async (c) => {
+  app.delete("/make-server-37f42386/odometer-history/:id", requireAuth(), requirePermission('vehicles.edit'), async (c) => {
       const id = c.req.param("id");
       const vehicleId = c.req.query("vehicleId");
       const source = c.req.query("source");
@@ -7712,7 +7053,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
   });
 
   // Update generic anchor (Fuel, Check-in, etc)
-  app.patch("/make-server-37f42386/anchors/:id", requireAuth(), async (c) => {
+  app.patch("/make-server-37f42386/anchors/:id", requireAuth(), requirePermission('vehicles.edit'), async (c) => {
       const id = c.req.param("id");
       const { date, value, type, vehicleId } = await c.req.json();
       let key = "";
@@ -8196,6 +7537,8 @@ export function registerResidualMonolithRoutes(app: Hono) {
       if (!dominionCan(callerRole, "staff.manage")) {
         return c.json({ error: "Forbidden", message: "You cannot change that" }, 403);
       }
+      const twoStep = platformMfaRequiredResponse(c, rbacUser);
+      if (twoStep) return twoStep;
 
       const { email, name, role } = await c.req.json();
       if (!email || !name) {
@@ -8231,7 +7574,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
       }
 
       console.log(`[Platform Team] Invited ${email} as ${role}`);
-      await logAdminAction({ actorId: rbacUser?.id, actorName: rbacUser?.name || 'Admin', action: 'invite_platform_staff', targetId: data.user.id, targetEmail: email, details: `Role: ${role}` });
+      await logAdminAction({ actorId: rbacUser?.userId, actorName: rbacUser?.email || 'Admin', action: 'invite_platform_staff', targetId: data.user.id, targetEmail: email, details: `Role: ${role}` });
       return c.json({
         success: true,
         userId: data.user.id,
@@ -8259,14 +7602,8 @@ export function registerResidualMonolithRoutes(app: Hono) {
   // ---------------------------------------------------------------------------
 
   // GET /admin/audit-log — Retrieve admin activity log
-  app.get("/make-server-37f42386/admin/audit-log", requireAuth(), async (c) => {
+  app.get("/make-server-37f42386/admin/audit-log", requireAuth(), requirePlatformOwner(), async (c) => {
     try {
-      const rbacUser = c.get('rbacUser') as any;
-      const callerRole = rbacUser?.resolvedRole || rbacUser?.role;
-      if (callerRole !== 'platform_owner' && callerRole !== 'superadmin') {
-        return c.json({ error: "Only the platform owner can view the audit log" }, 403);
-      }
-
       const url = new URL(c.req.url);
       const limitParam = url.searchParams.get('limit');
       const actorParam = url.searchParams.get('actor');
@@ -8291,13 +7628,9 @@ export function registerResidualMonolithRoutes(app: Hono) {
   // ---------------------------------------------------------------------------
 
   // POST /admin/set-password — Directly set a user's password
-  app.post("/make-server-37f42386/admin/set-password", requireAuth(), async (c) => {
+  app.post("/make-server-37f42386/admin/set-password", requireAuth(), requirePlatformOwner(), async (c) => {
     try {
-      const rbacUser = c.get('rbacUser') as any;
-      const callerRole = rbacUser?.resolvedRole || rbacUser?.role;
-      if (callerRole !== 'platform_owner' && callerRole !== 'superadmin') {
-        return c.json({ error: "Only the platform owner can set passwords directly" }, 403);
-      }
+      const rbacUser = c.get('rbacUser') as RbacUser;
 
       const { userId, password } = await c.req.json();
       if (!userId || !password) {
@@ -8309,12 +7642,14 @@ export function registerResidualMonolithRoutes(app: Hono) {
 
       const { data: { user }, error: getUserErr } = await supabase.auth.admin.getUserById(userId);
       if (getUserErr || !user) return c.json({ error: "User not found" }, 404);
+      const ownerBlock = protectedOwnerBlock(c, rbacUser.userId, user);
+      if (ownerBlock) return ownerBlock;
 
       const { error: updateErr } = await supabase.auth.admin.updateUserById(userId, { password });
       if (updateErr) throw updateErr;
 
       console.log(`[Admin Set Password] Password set for ${user.email} by platform owner`);
-      await logAdminAction({ actorId: rbacUser?.id, actorName: rbacUser?.name || 'Admin', action: 'set_password', targetId: userId, targetEmail: user.email || '' });
+      await logAdminAction({ actorId: rbacUser.userId, actorName: rbacUser.email || 'Admin', action: 'set_password', targetId: userId, targetEmail: user.email || '' });
       return c.json({ success: true, message: "Password updated successfully" });
     } catch (e: any) {
       console.error("[Admin Set Password] Error:", e);
@@ -8386,6 +7721,8 @@ export function registerResidualMonolithRoutes(app: Hono) {
       if (!dominionCan(callerRole, "staff.manage")) {
         return c.json({ error: "Forbidden", message: "You cannot change that" }, 403);
       }
+      const twoStep = platformMfaRequiredResponse(c, rbacUser);
+      if (twoStep) return twoStep;
 
       const targetId = c.req.param('id');
       const { role } = await c.req.json();
@@ -8465,6 +7802,8 @@ export function registerResidualMonolithRoutes(app: Hono) {
       if (!dominionCan(callerRole, "staff.manage")) {
         return c.json({ error: "Forbidden", message: "You cannot change that" }, 403);
       }
+      const twoStep = platformMfaRequiredResponse(c, rbacUser);
+      if (twoStep) return twoStep;
 
       const targetId = c.req.param('id');
 
@@ -8726,8 +8065,8 @@ export function registerResidualMonolithRoutes(app: Hono) {
           .order("value->>createdAt", { ascending: false });
 
       if (error) throw error;
-      const disputes = filterByOrg(data?.map((d: any) => d.value) || [], c);
-      return c.json(disputes);
+      const disputes = filterByOrg((data?.map((d: any) => d.value) || []) as Record<string, unknown>[], c);
+      return c.json(onlyOwnRows(disputes, await ownDriverOf(c)));
     } catch (e: any) {
       return c.json({ error: e.message }, 500);
     }
@@ -8741,6 +8080,13 @@ export function registerResidualMonolithRoutes(app: Hono) {
       }
       const denied = await denyOtherTenantOverwrite(c, `fuel_dispute:${dispute.id}`);
       if (denied) return denied;
+      const ownDriver = await ownDriverOf(c);
+      if (ownDriver) {
+        const before = await kv.get(`fuel_dispute:${dispute.id}`) as Record<string, unknown> | null;
+        if (namesAnotherDriver(ownDriver, dispute.driverId) || (before && !onlyOwnRows([before], ownDriver).length)) {
+          return notYours(c, "fuel disputes");
+        }
+      }
       if (!dispute.createdAt) {
           dispute.createdAt = new Date().toISOString();
       }
@@ -8756,6 +8102,10 @@ export function registerResidualMonolithRoutes(app: Hono) {
     try {
       const denied = await denyMissingOrOtherTenant(c, `fuel_dispute:${id}`);
       if (denied) return denied;
+      const ownDriver = await ownDriverOf(c);
+      if (ownDriver && !onlyOwnRows([await kv.get(`fuel_dispute:${id}`) as Record<string, unknown>], ownDriver).length) {
+        return notYours(c, "fuel disputes");
+      }
       await kv.del(`fuel_dispute:${id}`);
       return c.json({ success: true });
     } catch (e: any) {
@@ -8850,8 +8200,10 @@ export function registerResidualMonolithRoutes(app: Hono) {
   });
 
   // Map Match Endpoint (OSRM Proxy)
-  app.post("/make-server-37f42386/map-match", async (c) => {
+  app.post("/make-server-37f42386/map-match", requireAuth(), async (c) => {
     try {
+      const limited = await assertRateLimit(c, `fleet:map-match:${(c.get("rbacUser") as RbacUser | undefined)?.userId || "none"}`, { max: 60, windowMs: 60_000 });
+      if (limited) return limited;
       const { points } = await c.req.json();
       if (!Array.isArray(points) || points.length === 0) {
         return c.json({ error: "Points array is required" }, 400);
@@ -8899,18 +8251,10 @@ export function registerResidualMonolithRoutes(app: Hono) {
       }
       
       const responses = await Promise.all(chunks.map(async (chunk) => {
-          // Format: lon,lat;lon,lat
-          const coords = chunk.map((p: any) => `${Number(p.lon)},${Number(p.lat)}`).join(';');
-          const timestamps = chunk.map((p: any) => Math.floor(Number(p.timestamp) / 1000)).join(';');
-          // Increase radius to 60m to be more forgiving of GPS drift
-          const radiuses = chunk.map(() => "60").join(';');
-          
-          // Using public OSRM server. 
-          // fallback to 'router.project-osrm.org' but ideally this should be configurable
-          const url = `https://router.project-osrm.org/match/v1/driving/${coords}?timestamps=${timestamps}&radiuses=${radiuses}&overview=full&geometries=geojson&steps=false&annotations=true`;
+          const url = osrmMatchUrl(chunk);
           
           try {
-              const res = await fetch(url);
+              const res = await fetchWithTimeout(url, { timeoutMs: 8_000 });
               if (!res.ok) {
                   const text = await res.text();
                   console.log(`OSRM Failed (${res.status}): ${text.substring(0, 100)}... URL length: ${url.length}`);
@@ -8972,14 +8316,18 @@ export function registerResidualMonolithRoutes(app: Hono) {
   });
 
   // Performance Report Endpoint - Optimized with Streaming (Phase 6) & Caching (Phase 7)
-  app.get("/make-server-37f42386/performance-report", requireAuth(), async (c) => {
+  app.get("/make-server-37f42386/performance-report", requireAuth(), requirePermission("reports.view"), async (c) => {
+      const orgId = getOrgId(c);
+      if (!orgId && !seesEveryCompany(c)) return c.json({ error: "Forbidden" }, 403);
+      // Only the caller's own company, in the lists and in the saved copy.
+      const ownCompany = <Q extends { eq(column: string, value: unknown): Q }>(q: Q): Q => orgId ? q.eq("value->>organizationId", orgId) : q;
       const startDate = c.req.query("startDate");
       const endDate = c.req.query("endDate");
       const dailyRideTarget = parseInt(c.req.query("dailyRideTarget") || "10");
       const dailyEarningsTarget = parseInt(c.req.query("dailyEarningsTarget") || "0");
       const summaryOnly = c.req.query("summaryOnly") === "true";
-      const limit = parseInt(c.req.query("limit") || "100");
-      const offset = parseInt(c.req.query("offset") || "0");
+      const limit = Math.min(500, Math.max(1, parseInt(c.req.query("limit") || "100") || 100));
+      const offset = Math.max(0, parseInt(c.req.query("offset") || "0") || 0);
       
       if (!startDate || !endDate) {
           return c.json({ error: "startDate and endDate are required" }, 400);
@@ -8987,7 +8335,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
 
       // Phase 7.1: Caching Strategy
       try {
-          const cacheParams = { startDate, endDate, dailyRideTarget, dailyEarningsTarget, summaryOnly, limit, offset };
+          const cacheParams = { org: orgId || "every", startDate, endDate, dailyRideTarget, dailyEarningsTarget, summaryOnly, limit, offset };
           const version = await cache.getCacheVersion("performance");
           const cacheKey = await cache.generateKey(`performance:${version}`, cacheParams);
           
@@ -9024,9 +8372,9 @@ export function registerResidualMonolithRoutes(app: Hono) {
                   const cachedReports: any[] = [];
 
                   // 1. Get total count of drivers first (for pagination metadata)
-                  const { count: totalDrivers, error: countError } = await fromKvStore()
+                  const { count: totalDrivers, error: countError } = await ownCompany(fromKvStore()
                       .select("key", { count: 'exact', head: true })
-                      .like("key", "driver:%");
+                      .like("key", "driver:%"));
 
                   if (countError) throw countError;
 
@@ -9039,9 +8387,9 @@ export function registerResidualMonolithRoutes(app: Hono) {
 
                   // 2. Fetch Drivers for the requested page
                   // We still fetch the full page of drivers requested (e.g., 100)
-                  let { data: driverData, error: driverError } = await fromKvStore()
+                  let { data: driverData, error: driverError } = await ownCompany(fromKvStore()
                       .select("value->id, value->name, value->driverId, value->uberDriverId, value->inDriveDriverId")
-                      .like("key", "driver:%")
+                      .like("key", "driver:%"))
                       .range(offset, offset + limit - 1);
 
                   if (driverError) throw driverError;
@@ -9086,12 +8434,22 @@ export function registerResidualMonolithRoutes(app: Hono) {
                       const chunkStart = Date.now();
 
                       // Fetch raw trips
-                      let { data: tripData, error: tripError } = await fromKvStore()
-                          .select("value->id, value->amount, value->date, value->driverId, value->status")
-                          .like("key", "trip:%")
-                          .in("value->>driverId", Array.from(driverIds))
-                          .or(`value->>date.gte.${startDate},value->>requestTime.gte.${startDate}`)
-                          .or(`value->>date.lte.${endDate},value->>requestTime.lte.${endDate}`);
+                      // The database hands back at most 1,000 rows at a time.
+                      let tripData: any[] | null = [];
+                      let tripError: unknown = null;
+                      for (let from = 0; !tripError; from += 1000) {
+                          const page = await ownCompany(fromKvStore()
+                              .select("value->id, value->amount, value->date, value->driverId, value->status")
+                              .like("key", "trip:%"))
+                              .in("value->>driverId", Array.from(driverIds))
+                              .gte("value->>date", startDate)
+                              .lte("value->>date", endDate)
+                              .order("value->>id", { ascending: true })
+                              .range(from, from + 999);
+                          tripError = page.error;
+                          tripData.push(...((page.data as any[] | null) || []));
+                          if (((page.data as any[] | null) || []).length < 1000) break;
+                      }
 
                       if (tripError) {
                           console.error(`[Chunk Error] Failed to fetch trips. Drivers: ${driverIds.size}`, tripError);
@@ -9103,7 +8461,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
 
                       // Aggregate immediately
                       const report = generatePerformanceReport(
-                          (tripData as any) || [], 
+                          tripData || [], 
                           driverChunk, 
                           startDate, 
                           endDate,
@@ -9112,7 +8470,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
                       );
                       
                       // Explicitly free heavy trip data to prevent OOM
-                      (tripData as any) = null;
+                      tripData = null;
 
                       console.log(`[Chunk] Processed ${driverIds.size} drivers. Trips: ${tripCount}. Duration: ${Date.now() - chunkStart}ms`);
 
@@ -9423,13 +8781,18 @@ export function registerResidualMonolithRoutes(app: Hono) {
       const driverId = c.req.query("driverId");
       const weekStart = c.req.query("weekStart");
       const vehicleId = c.req.query("vehicleId");
+      // These two go into a database filter written as text, so only plain ids and dates pass.
+      if (driverId && !/^[A-Za-z0-9_-]{1,80}$/.test(driverId)) return c.json({ error: "driverId is not valid" }, 400);
+      if (weekStart && !/^\d{4}-\d{2}-\d{2}$/.test(weekStart)) return c.json({ error: "weekStart is not valid" }, 400);
+      const ownDriver = await ownDriverOf(c);
       const limit = Math.min(parseInt(c.req.query("limit") || "2000", 10) || 2000, 5000);
       const offset = Math.max(parseInt(c.req.query("offset") || "0", 10) || 0, 0);
 
       // Prefer first-class columns (promoted); fall back to payload paths for legacy rows
       let q = fleetDb().from(fleetTable("checkins")).select("*");
       if (vehicleId) q = q.eq("vehicle_id", vehicleId);
-      if (driverId) q = q.or(`driver_id.eq.${driverId},payload_json->>driverId.eq.${driverId}`);
+      if (ownDriver) q = q.in("driver_id", [...ownDriver.storedIds]);
+      else if (driverId) q = q.or(`driver_id.eq.${driverId},payload_json->>driverId.eq.${driverId}`);
       if (weekStart) q = q.or(`week_start.eq.${weekStart},payload_json->>weekStart.eq.${weekStart}`);
       // P1.2: hand-overs from a phone whose odometer Fleet still has to type from the photo.
       if (c.req.query("odometerPending") === "1") q = q.eq("payload_json->>odometerPending", "true");
@@ -9636,7 +8999,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
     }
   });
 
-  app.post("/make-server-37f42386/check-ins/review", requireAuth(), async (c) => {
+  app.post("/make-server-37f42386/check-ins/review", requireAuth(), requirePermission('drivers.edit'), async (c) => {
     try {
       const reviewBody = await c.req.json();
       const { checkInId, status, managerNotes } = reviewBody;
@@ -9684,7 +9047,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
     }
   });
 
-  app.delete("/make-server-37f42386/check-ins/:id", requireAuth(), async (c) => {
+  app.delete("/make-server-37f42386/check-ins/:id", requireAuth(), requirePermission('drivers.edit'), async (c) => {
     const id = c.req.param("id");
     try {
       const denied = await denyMissingOrOtherTenant(c, `checkin:${id}`);
@@ -10213,7 +9576,10 @@ export function registerResidualMonolithRoutes(app: Hono) {
       // (manager / accountant / viewer). Staff roles come from seats only.
       const ownerLogin = userCanAccessFleetPortal(data.user);
       const seatAccess = ownerLogin ? null : await resolveLoginAccess(data.user);
-      if (!ownerLogin && !seatAccess?.portal) {
+      // Or an invite to join one: they are let in as far as that invite and nothing else (company_gate.ts).
+      const invited = !ownerLogin && !seatAccess?.portal &&
+        (await invitesForEmail(supabase, data.user?.email ?? "")).length > 0;
+      if (!ownerLogin && !seatAccess?.portal && !invited) {
         await anonClient.auth.signOut();
         await recordFailedAttempt(clientIp, 'fleet');
         await recordFailedAttempt(email.toLowerCase(), 'fleet');
@@ -10224,13 +9590,13 @@ export function registerResidualMonolithRoutes(app: Hono) {
         }, 401);
       }
 
-      const userRole = seatAccess?.staffRole ?? data?.user?.user_metadata?.role ?? 'admin';
+      const userRole = seatAccess?.staffRole ?? data?.user?.user_metadata?.role ?? (invited ? 'unassigned' : 'admin');
 
       const loginProductLine = resolveProductLine(c);
       // A staff seat carries its own product line; owners keep the login's.
       const ownerProductLine = seatAccess?.productLine
         ?? inferProductLineFromUser(data.user?.user_metadata as Record<string, unknown>);
-      if (ownerProductLine !== loginProductLine) {
+      if (!invited && ownerProductLine !== loginProductLine) {
         await anonClient.auth.signOut();
         await recordFailedAttempt(clientIp, 'fleet');
         await recordFailedAttempt(email.toLowerCase(), 'fleet');
@@ -11547,14 +10913,13 @@ export function registerResidualMonolithRoutes(app: Hono) {
    * Fleet customers = org owners (Fleet Owner), not drivers / staff invites.
    * Role may live in user_metadata.role, app_metadata.role, or app_metadata.roles[].
    */
+  // Role and company come from the server-only half of the login; people can edit the other half themselves.
   function isFleetCustomerOwnerUser(u: {
     user_metadata?: Record<string, unknown>;
     app_metadata?: Record<string, unknown>;
   }): boolean {
-    const userMeta = (u.user_metadata || {}) as Record<string, unknown>;
     const appMeta = (u.app_metadata || {}) as Record<string, unknown>;
     const roles: string[] = [];
-    if (typeof userMeta.role === "string" && userMeta.role.trim()) roles.push(userMeta.role.trim());
     if (typeof appMeta.role === "string" && appMeta.role.trim()) roles.push(appMeta.role.trim());
     if (Array.isArray(appMeta.roles)) {
       for (const r of appMeta.roles) {
@@ -11612,13 +10977,13 @@ export function registerResidualMonolithRoutes(app: Hono) {
 
     if (productLineFilter) {
       customers = customers.filter((u: any) => {
-        const merged = { ...(u.app_metadata || {}), ...(u.user_metadata || {}) };
+        const merged = { ...(u.user_metadata || {}), ...(u.app_metadata || {}) };
         return inferProductLineFromUser(merged) === productLineFilter;
       });
     }
 
     customers = customers.map((u: any) => {
-      const meta = { ...(u.app_metadata || {}), ...(u.user_metadata || {}) };
+      const meta = { ...(u.user_metadata || {}), ...(u.app_metadata || {}) };
       const organizationId =
         (typeof meta.organizationId === "string" && meta.organizationId) ||
         (typeof meta.organization_id === "string" && meta.organization_id) ||
@@ -11831,7 +11196,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
     }
   });
 
-  app.post("/make-server-37f42386/rush/backfill-trips", requireAuth(), async (c) => {
+  app.post("/make-server-37f42386/rush/backfill-trips", requireAuth(), requirePermission("data.backfill"), async (c) => {
     try {
       const orgId = getOrgId(c);
       if (!orgId) return c.json({ error: "Organization required" }, 403);
@@ -11847,14 +11212,8 @@ export function registerResidualMonolithRoutes(app: Hono) {
 
   /** Cron/service: daily recon across all Rush pilot orgs. */
   app.post("/make-server-37f42386/rush/trip-recon/cron", async (c) => {
-    const cronSecret = Deno.env.get("CRON_SECRET");
-    const auth = c.req.header("Authorization") ?? "";
-    if (!cronSecret) {
-      return c.json({ error: "CRON_SECRET not configured" }, 503);
-    }
-    if (auth !== `Bearer ${cronSecret}`) {
-      return c.json({ error: "Unauthorized" }, 401);
-    }
+    const auth = await authorizeCronOrServiceRole(c.req.raw);
+    if (!auth.ok) return c.json({ error: auth.error }, auth.status);
     try {
       const results = await runDailyRushTripRecon(supabase);
       return c.json({ checked: results.length, results });
@@ -12883,7 +12242,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
   // POST /admin/migrate-product-lines — one-time backfill (superadmin)
   app.post("/make-server-37f42386/admin/migrate-product-lines", async (c) => {
     try {
-      const auth = await verifySuperadmin(c);
+      const auth = await verifySuperadmin(c, "owner");
       if (auth instanceof Response) return auth;
 
       let page = 1;
@@ -12925,7 +12284,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
   // POST /admin/migrate-platform-settings — copy legacy key to fleet + enterprise (idempotent)
   app.post("/make-server-37f42386/admin/migrate-platform-settings", async (c) => {
     try {
-      const auth = await verifySuperadmin(c);
+      const auth = await verifySuperadmin(c, "owner");
       if (auth instanceof Response) return auth;
 
       const legacy = await kv.get(LEGACY_PLATFORM_SETTINGS_KEY);
@@ -12970,7 +12329,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
     }
   });
 
-  // POST /admin/reset-password — Generate password recovery link (superadmin only)
+  // POST /admin/reset-password — Email a password reset link (platform owner only)
   app.post("/make-server-37f42386/admin/reset-password", async (c) => {
     try {
       const accessToken = c.req.header("Authorization")?.split(" ")[1];
@@ -12979,12 +12338,9 @@ export function registerResidualMonolithRoutes(app: Hono) {
         console.log(`admin/reset-password auth error: ${authErr?.message || "no user"}`);
         return c.json({ error: "Unauthorized" }, 401);
       }
-      if (!isPlatformStaffFromAuthUser(reqUser)) {
-        console.log(`admin/reset-password forbidden: user ${reqUser.id} lacks platform staff access`);
-        return c.json({ error: "Forbidden — platform role required" }, 403);
-      }
-      const mfaBlock = platformMfaRequiredResponse(c, rbacUserFromSupabaseUser(reqUser));
-      if (mfaBlock) return mfaBlock;
+      const caller = rbacUserFromSupabaseUser(reqUser);
+      const blocked = dominionNeedBlock(c, caller, "staff.manage") ?? platformMfaRequiredResponse(c, caller);
+      if (blocked) return blocked;
 
       const { email, redirectTo } = await c.req.json();
       if (!email) {
@@ -12995,20 +12351,24 @@ export function registerResidualMonolithRoutes(app: Hono) {
         typeof redirectTo === "string" && redirectTo.length > 0
           ? redirectTo
           : "https://roamdominion.co/reset-password";
+      if (!isOurRedirect(recoveryRedirect)) {
+        return c.json({ error: "The reset link must open one of our own sites." }, 400);
+      }
 
-      const { data, error } = await supabase.auth.admin.generateLink({
-        type: "recovery",
-        email,
-        options: { redirectTo: recoveryRedirect },
-      });
+      const target = await findAuthUserByEmail(String(email).trim());
+      if (!target) return c.json({ error: "No account was found with that email." }, 404);
+      const ownerBlock = protectedOwnerBlock(c, reqUser.id, target);
+      if (ownerBlock) return ownerBlock;
+
+      // generateLink only builds the link; resetPasswordForEmail is what emails it.
+      const { error } = await supabase.auth.resetPasswordForEmail(target.email, { redirectTo: recoveryRedirect });
       if (error) throw error;
 
-      console.log(`Password reset link generated for ${email}`);
-      await logAdminAction({ actorId: reqUser.id, actorName: reqUser.user_metadata?.name || 'Admin', action: 'reset_password', targetId: '', targetEmail: email });
-      return c.json({ success: true, message: `Password reset link generated for ${email}` });
+      await logAdminAction({ actorId: reqUser.id, actorName: reqUser.user_metadata?.name || 'Admin', action: 'reset_password', targetId: target.id, targetEmail: target.email });
+      return c.json({ success: true, message: `Password reset email sent to ${target.email}` });
     } catch (e: any) {
       console.error("admin/reset-password error:", e);
-      return c.json({ error: e.message || "Failed to generate reset link" }, 500);
+      return c.json({ error: e.message || "The reset email could not be sent" }, 500);
     }
   });
 
@@ -13021,23 +12381,25 @@ export function registerResidualMonolithRoutes(app: Hono) {
         console.log(`admin/force-logout auth error: ${authErr?.message || "no user"}`);
         return c.json({ error: "Unauthorized" }, 401);
       }
-      if (!isPlatformStaffFromAuthUser(reqUser)) {
-        console.log(`admin/force-logout forbidden: user ${reqUser.id} lacks platform staff access`);
-        return c.json({ error: "Forbidden — platform role required" }, 403);
-      }
-      const mfaBlock = platformMfaRequiredResponse(c, rbacUserFromSupabaseUser(reqUser));
-      if (mfaBlock) return mfaBlock;
+      const caller = rbacUserFromSupabaseUser(reqUser);
+      const blocked = dominionNeedBlock(c, caller, "staff.manage") ?? platformMfaRequiredResponse(c, caller);
+      if (blocked) return blocked;
 
       const { userId } = await c.req.json();
       if (!userId) {
         return c.json({ error: "userId is required" }, 400);
       }
 
-      const { error } = await supabase.auth.admin.signOut(userId);
-      if (error) throw error;
+      const { data: { user: target }, error: targetErr } = await supabase.auth.admin.getUserById(userId);
+      if (targetErr || !target) return c.json({ error: "User not found" }, 404);
+      const ownerBlock = protectedOwnerBlock(c, reqUser.id, target);
+      if (ownerBlock) return ownerBlock;
+
+      // admin.signOut() needs the person's own token, so it never signed anyone out.
+      await signOutUserEverywhere(supabase, userId);
 
       console.log(`All sessions terminated for user ${userId}`);
-      await logAdminAction({ actorId: reqUser.id, actorName: reqUser.user_metadata?.name || 'Admin', action: 'force_logout', targetId: userId, targetEmail: '' });
+      await logAdminAction({ actorId: reqUser.id, actorName: reqUser.user_metadata?.name || 'Admin', action: 'force_logout', targetId: userId, targetEmail: target.email || '' });
       return c.json({ success: true, message: `All sessions terminated for user ${userId}` });
     } catch (e: any) {
       console.error("admin/force-logout error:", e);
@@ -13054,17 +12416,19 @@ export function registerResidualMonolithRoutes(app: Hono) {
         console.log(`admin/toggle-suspend auth error: ${authErr?.message || "no user"}`);
         return c.json({ error: "Unauthorized" }, 401);
       }
-      if (!isPlatformStaffFromAuthUser(reqUser)) {
-        console.log(`admin/toggle-suspend forbidden: user ${reqUser.id} lacks platform staff access`);
-        return c.json({ error: "Forbidden — platform role required" }, 403);
-      }
-      const mfaBlock = platformMfaRequiredResponse(c, rbacUserFromSupabaseUser(reqUser));
-      if (mfaBlock) return mfaBlock;
+      const caller = rbacUserFromSupabaseUser(reqUser);
+      const blocked = dominionNeedBlock(c, caller, "staff.manage") ?? platformMfaRequiredResponse(c, caller);
+      if (blocked) return blocked;
 
       const { userId, suspend } = await c.req.json();
       if (!userId || typeof suspend !== "boolean") {
         return c.json({ error: "userId (string) and suspend (boolean) are required" }, 400);
       }
+
+      const { data: { user: target }, error: targetErr } = await supabase.auth.admin.getUserById(userId);
+      if (targetErr || !target) return c.json({ error: "User not found" }, 404);
+      const ownerBlock = protectedOwnerBlock(c, reqUser.id, target);
+      if (ownerBlock) return ownerBlock;
 
       const ban_duration = suspend ? "876000h" : "none";
       const { data, error } = await supabase.auth.admin.updateUserById(userId, { ban_duration });
@@ -13111,6 +12475,8 @@ export function registerResidualMonolithRoutes(app: Hono) {
         return c.json({ error: "User not found" }, 404);
       }
       const targetEmail = targetUser.user.email || "";
+      const ownerBlock = protectedOwnerBlock(c, reqUser.id, targetUser.user);
+      if (ownerBlock) return ownerBlock;
 
       // The only owner of a Roam Plug Partners business can't be deleted (the database refuses), so stop
       // before anything is removed.
@@ -13158,7 +12524,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
       }
 
       // 3. Force sign out from all devices
-      await supabase.auth.admin.signOut(userId, "global");
+      await signOutUserEverywhere(supabase, userId);
       cleanedUp.push("sessions");
 
       // 4. Delete from auth.users
@@ -13343,8 +12709,9 @@ export function registerResidualMonolithRoutes(app: Hono) {
   // Operates on the same `station:` KV data the fleet fuel system uses.
   // ---------------------------------------------------------------------------
 
-  // Helper: verify superadmin from Authorization header
-  async function verifySuperadmin(c: any): Promise<{ userId: string; email: string; name: string } | Response> {
+  // Helper: Roam staff from the Authorization header, two-step login done. Looking needs only that;
+  // pass `need` ("owner" or a Dominion right) on every route that changes or exports something.
+  async function verifySuperadmin(c: any, need?: DominionNeed): Promise<{ userId: string; email: string; name: string } | Response> {
     const accessToken = c.req.header("Authorization")?.split(" ")[1];
     let reqUser: any = null;
     let error: any = null;
@@ -13364,8 +12731,9 @@ export function registerResidualMonolithRoutes(app: Hono) {
     if (!isPlatformStaffFromAuthUser(reqUser)) {
       return c.json({ error: "Forbidden — platform role required" }, 403);
     }
-    const mfaBlock = platformMfaRequiredResponse(c, rbacUserFromSupabaseUser(reqUser));
-    if (mfaBlock) return mfaBlock;
+    const caller = rbacUserFromSupabaseUser(reqUser);
+    const blocked = (need ? dominionNeedBlock(c, caller, need) : null) ?? platformMfaRequiredResponse(c, caller);
+    if (blocked) return blocked;
     return {
       userId: reqUser.id,
       email: reqUser.email || '',
@@ -13374,12 +12742,12 @@ export function registerResidualMonolithRoutes(app: Hono) {
   }
 
   /** Platform staff (with the authenticator) or a Fleet product admin. Not every platform tool. */
-  async function verifyLedgerAccess(c: any): Promise<{ userId: string; email: string; name: string } | Response> {
+  async function verifyLedgerAccess(c: any, need?: DominionNeed): Promise<{ userId: string; email: string; name: string } | Response> {
     const accessToken = c.req.header("Authorization")?.split(" ")[1];
     if (!accessToken) return c.json({ error: "Unauthorized" }, 401);
     const { data, error } = await supabase.auth.getUser(accessToken);
     if (error || !data.user) return c.json({ error: "Unauthorized" }, 401);
-    if (isPlatformStaffFromAuthUser(data.user)) return verifySuperadmin(c);
+    if (isPlatformStaffFromAuthUser(data.user)) return verifySuperadmin(c, need);
     const product = await requireProductAdmin(c, "fleet");
     if (product instanceof Response) return product;
     return {
@@ -13390,7 +12758,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
   }
 
   // Platform Jamaica vendor + category catalog (Super Admin + fleet request)
-  registerPlatformVendorRoutes(app, verifySuperadmin);
+  registerPlatformVendorRoutes(app, (c) => verifySuperadmin(c));
 
   // ---------------------------------------------------------------------------
   // Cache Health & Performance Endpoints
@@ -13435,19 +12803,19 @@ export function registerResidualMonolithRoutes(app: Hono) {
 
   // POST /admin/fuel-stations — retired. Dominion saves through the catalog.
   app.post("/make-server-37f42386/admin/fuel-stations", async (c) => {
-    const auth = await verifySuperadmin(c);
+    const auth = await verifySuperadmin(c, "stations.edit");
     if (auth instanceof Response) return auth;
     return c.json({ error: "Save stations from the Dominion catalog" }, 410);
   });
 
   app.put("/make-server-37f42386/admin/fuel-stations/:id", async (c) => {
-    const auth = await verifySuperadmin(c);
+    const auth = await verifySuperadmin(c, "stations.edit");
     if (auth instanceof Response) return auth;
     return c.json({ error: "Save stations from the Dominion catalog" }, 410);
   });
 
   app.delete("/make-server-37f42386/admin/fuel-stations/:id", async (c) => {
-    const auth = await verifySuperadmin(c);
+    const auth = await verifySuperadmin(c, "stations.edit");
     if (auth instanceof Response) return auth;
     return c.json({ error: "Save stations from the Dominion catalog" }, 410);
   });
@@ -13476,7 +12844,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
   // POST /admin/toll-stations — add a new toll plaza
   app.post("/make-server-37f42386/admin/toll-stations", async (c) => {
     try {
-      const auth = await verifySuperadmin(c);
+      const auth = await verifySuperadmin(c, "tolls.edit");
       if (auth instanceof Response) return auth;
 
       const plaza = await c.req.json();
@@ -13508,7 +12876,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
   // PUT /admin/toll-stations/:id — update a toll plaza
   app.put("/make-server-37f42386/admin/toll-stations/:id", async (c) => {
     try {
-      const auth = await verifySuperadmin(c);
+      const auth = await verifySuperadmin(c, "tolls.edit");
       if (auth instanceof Response) return auth;
 
       const id = c.req.param("id");
@@ -13528,7 +12896,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
   // DELETE /admin/toll-stations/:id — delete a toll plaza
   app.delete("/make-server-37f42386/admin/toll-stations/:id", async (c) => {
     try {
-      const auth = await verifySuperadmin(c);
+      const auth = await verifySuperadmin(c, "tolls.edit");
       if (auth instanceof Response) return auth;
 
       const id = c.req.param("id");
@@ -13581,7 +12949,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
   // GET /admin/export-data — Phase 7: Full platform data export
   app.get("/make-server-37f42386/admin/export-data", async (c) => {
     try {
-      const auth = await verifySuperadmin(c);
+      const auth = await verifySuperadmin(c, "owner");
       if (auth instanceof Response) return auth;
       const prefixes = ['platform:', 'customer:', 'driver:', 'fuel:', 'toll:', 'audit:', 'station:', 'team:', 'user:', 'vehicle:', 'trip:', 'login_attempts:', 'invitation:', 'org:'];
       const sections: Record<string, any[]> = {};
@@ -13641,7 +13009,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
   // POST /admin/terminate-all-sessions — Phase 5: Emergency session termination
   app.post("/make-server-37f42386/admin/terminate-all-sessions", async (c) => {
     try {
-      const auth = await verifySuperadmin(c);
+      const auth = await verifySuperadmin(c, "owner");
       if (auth instanceof Response) return auth;
       // List all users and sign them out
       let count = 0;
@@ -13916,7 +13284,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
   // PUT /admin/ledger-config/:businessType — Save ledger config for a business type
   app.put("/make-server-37f42386/admin/ledger-config/:businessType", async (c) => {
     try {
-      const auth = await verifyLedgerAccess(c);
+      const auth = await verifyLedgerAccess(c, "owner");
       if (auth instanceof Response) return auth;
 
       const businessType = c.req.param("businessType");
@@ -13975,6 +13343,8 @@ export function registerResidualMonolithRoutes(app: Hono) {
   // ---------------------------------------------------------------------------
   app.post("/make-server-37f42386/bulk-delete-preview", requireAuth(), requirePermission('data.backfill'), async (c) => {
     try {
+      const blocked = everyCompanyDataBlock(c);
+      if (blocked) return blocked;
       const { prefix, startDate, endDate, dateField, driverId, platform, fields } = await c.req.json();
 
       if (!prefix || typeof prefix !== "string") {
@@ -14092,6 +13462,8 @@ export function registerResidualMonolithRoutes(app: Hono) {
   // ---------------------------------------------------------------------------
   app.post("/make-server-37f42386/bulk-delete-execute", requireAuth(), requirePermission('data.backfill'), async (c) => {
     try {
+      const blocked = everyCompanyDataBlock(c);
+      if (blocked) return blocked;
       const { keys, cleanupStorage } = await c.req.json();
 
       if (!Array.isArray(keys) || keys.length === 0) {
@@ -14119,6 +13491,9 @@ export function registerResidualMonolithRoutes(app: Hono) {
       if (!scopeCheck.ok) {
         return c.json({ error: "Forbidden" }, scopeCheck.status);
       }
+      const { closedWeekRefusal, storedRecordWeeks } = await import("./trip_week_guard.ts");
+      const closed = await closedWeekRefusal(await storedRecordWeeks(keys, values));
+      if (closed) return c.json(closed, 409);
 
       for (let i = 0; i < values.length; i++) {
         const item = values[i] as any;
@@ -14332,7 +13707,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
   });
 
   // POST /unverified-vendors - Create unverified vendor from transaction
-  app.post("/make-server-37f42386/unverified-vendors", requireAuth(), async (c) => {
+  app.post("/make-server-37f42386/unverified-vendors", requireAuth(), requirePermission("fuel.edit_entry"), async (c) => {
       try {
           const body = await c.req.json();
           const { transactionId, vendorName, sourceType } = body;
@@ -14381,7 +13756,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
   });
 
   // POST /unverified-vendors/bulk - Bulk create vendors from multiple transactions
-  app.post("/make-server-37f42386/unverified-vendors/bulk", requireAuth(), async (c) => {
+  app.post("/make-server-37f42386/unverified-vendors/bulk", requireAuth(), requirePermission("fuel.edit_entry"), async (c) => {
       try {
           const body = await c.req.json();
           const { transactions } = body;
@@ -14433,7 +13808,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
   });
 
   // PUT /unverified-vendors/:id/resolve - Resolve vendor to existing station
-  app.put("/make-server-37f42386/unverified-vendors/:id/resolve", requireAuth(), async (c) => {
+  app.put("/make-server-37f42386/unverified-vendors/:id/resolve", requireAuth(), requirePermission("fuel.edit_entry"), async (c) => {
       try {
           const vendorId = c.req.param("id");
           const body = await c.req.json();
@@ -14479,7 +13854,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
   });
 
   // POST /unverified-vendors/:id/create-station - Create new station from vendor
-  app.post("/make-server-37f42386/unverified-vendors/:id/create-station", requireAuth(), async (c) => {
+  app.post("/make-server-37f42386/unverified-vendors/:id/create-station", requireAuth(), requirePermission("fuel.edit_entry"), async (c) => {
       try {
           const vendorId = c.req.param("id");
           const body = await c.req.json();
@@ -14531,7 +13906,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
   });
 
   // DELETE /unverified-vendors/:id - Reject/dismiss vendor
-  app.delete("/make-server-37f42386/unverified-vendors/:id", requireAuth(), async (c) => {
+  app.delete("/make-server-37f42386/unverified-vendors/:id", requireAuth(), requirePermission("fuel.edit_entry"), async (c) => {
       try {
           const vendorId = c.req.param("id");
           const body = await c.req.json();
@@ -14586,7 +13961,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
   // ---------------------------------------------------------------------------
 
   // PUT /unverified-vendors/:vendorId/transactions/:txId/resolve - Resolve single transaction to station
-  app.put("/make-server-37f42386/unverified-vendors/:vendorId/transactions/:txId/resolve", requireAuth(), async (c) => {
+  app.put("/make-server-37f42386/unverified-vendors/:vendorId/transactions/:txId/resolve", requireAuth(), requirePermission("fuel.edit_entry"), async (c) => {
       try {
           const vendorId = c.req.param("vendorId");
           const txId = c.req.param("txId");
@@ -14733,7 +14108,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
   });
 
   // POST /unverified-vendors/:vendorId/transactions/:txId/create-station - Create station from single transaction
-  app.post("/make-server-37f42386/unverified-vendors/:vendorId/transactions/:txId/create-station", requireAuth(), async (c) => {
+  app.post("/make-server-37f42386/unverified-vendors/:vendorId/transactions/:txId/create-station", requireAuth(), requirePermission("fuel.edit_entry"), async (c) => {
       try {
           const vendorId = c.req.param("vendorId");
           const txId = c.req.param("txId");
@@ -14839,7 +14214,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
   });
 
   // DELETE /unverified-vendors/:vendorId/transactions/:txId - Reject single transaction
-  app.delete("/make-server-37f42386/unverified-vendors/:vendorId/transactions/:txId", requireAuth(), async (c) => {
+  app.delete("/make-server-37f42386/unverified-vendors/:vendorId/transactions/:txId", requireAuth(), requirePermission("fuel.edit_entry"), async (c) => {
       try {
           const vendorId = c.req.param("vendorId");
           const txId = c.req.param("txId");

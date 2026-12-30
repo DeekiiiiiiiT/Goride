@@ -10,7 +10,7 @@ test.beforeEach(async ({ context }, info) => {
   w = world(info.project.name); resetSmall(w);
   // The server allows 120 reads a minute from one address. Three browsers here share one, so each test gets its own, as separate people would.
   const from = `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}`;
-  await context.route("**/functions/v1/platform-catalog/**", (r) => r.continue({ headers: { ...r.request().headers(), "x-forwarded-for": from } }));
+  await context.route("**/functions/v1/platform-catalog/**", (r) => r.continue({ headers: { ...r.request().headers(), "cf-connecting-ip": from, "x-forwarded-for": from } }));
 });
 
 const border = (page: Page) => page.getByRole("region", { name: "Border map" });
