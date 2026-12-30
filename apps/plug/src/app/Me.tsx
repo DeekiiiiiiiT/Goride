@@ -16,6 +16,7 @@ import { Btn, Failed, Field, Icon, LinkBtn, Pill, Round, Say, Screen, Sheet, Tic
 import { choose, useChosen, type Maps, type Theme } from './settings';
 import { shareFile } from './share';
 import { useRoad } from './store';
+import { MAP_LICENCE } from '@roam/street-map';
 import { whatsappLink } from './country';
 
 type Pic = Pick<Look, 'icon' | 'tint'>;
@@ -33,7 +34,7 @@ export function Bell() {
 }
 
 export function MeScreen() {
-  const auth = useAuth(); const navigate = useNavigate(); const open = useOpen(); const { pack } = useRoad(); const car = useHasCar(); const sheet = useSheet<'name'>(); const inside = auth.signedIn || auth.cutOff;
+  const auth = useAuth(); const navigate = useNavigate(); const open = useOpen(); const { pack } = useRoad(); const car = useHasCar(); const sheet = useSheet<'name' | 'map'>(); const inside = auth.signedIn || auth.cutOff;
   const sum = useMine<Summary>('/me/summary', 'summary').data; const email = auth.session?.user?.email || ''; const name = auth.displayName || '';
   const letters = (name || email || 'R').split(/\s+/).map((w) => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
   const addCar = car ? null : <Row look={pic('automobile', 'blue')} label="Add a vehicle" onClick={() => open('/garage/add', 'Sign in to add your vehicle', 'directions_car')} />;
@@ -46,15 +47,16 @@ export function MeScreen() {
           <button type="button" className="rp-card rp-count" onClick={() => navigate('/saved')}><Tile look={pic('star', 'amber')} /><b data-live-row="">{sum ? sum.saved : '–'}</b><span>Saved</span></button>
           <button type="button" className="rp-card rp-count" onClick={() => navigate('/me/reports')}><Tile look={pic('megaphone', 'blue')} /><b>{sum ? sum.reports : '–'}</b><span>My reports</span></button>
         </div>
-        <div className="rp-card rp-list" style={list}>{addCar}<Row look={pic('toolbox', 'red')} label="My holds" onClick={() => navigate('/me/holds')} /><Row look={pic('bell', 'amber')} label="Alert settings" onClick={() => navigate('/me/alert-settings')} /><Row look={pic('gear', 'slate')} label="Settings" sub={pack?.name} onClick={() => navigate('/me/settings')} /><Row look={TYPE_LOOK.parts_store} label="Find a part" onClick={() => navigate('/parts/find')} /><Row look={pic('locked', 'orange')} label="Privacy" onClick={() => navigate('/me/privacy')} /><Row look={pic('speech-balloon', 'violet')} label="Support" onClick={() => navigate('/me/support')} /></div>
+        <div className="rp-card rp-list" style={list}>{addCar}<Row look={pic('toolbox', 'red')} label="My holds" onClick={() => navigate('/me/holds')} /><Row look={pic('bell', 'amber')} label="Alert settings" onClick={() => navigate('/me/alert-settings')} /><Row look={pic('gear', 'slate')} label="Settings" sub={pack?.name} onClick={() => navigate('/me/settings')} /><Row look={TYPE_LOOK.parts_store} label="Find a part" onClick={() => navigate('/parts/find')} /><Row look={pic('locked', 'orange')} label="Privacy" onClick={() => navigate('/me/privacy')} /><Row look={pic('speech-balloon', 'violet')} label="Support" onClick={() => navigate('/me/support')} /><Row look={pic('world-map', 'green')} label="Map data" onClick={() => sheet.show('map')} /></div>
         <div style={{ marginTop: 12 }}><Btn kind="second wide" icon="logout" onClick={() => { void auth.signOut(); }}>Sign out</Btn></div>
       </> : <>
         <section className="rp-card rp-invite">
           <ol>{([[pic('star', 'amber'), 'Save places'], [pic('automobile', 'blue'), 'Add your vehicle'], [pic('megaphone', 'violet'), 'Add a place']] as const).map(([look, words]) => <li key={words}><Tile look={look} size="s56" /><i aria-hidden="true" /><span>{words}</span></li>)}</ol>
           <Btn kind="wide" onClick={() => navigate('/signin')}>Sign in</Btn>
         </section>
-        <div className="rp-card rp-list" style={list}>{addCar}<Row look={pic('star', 'amber')} label="Saved" onClick={() => navigate('/saved')} /><Row look={pic('gear', 'slate')} label="Settings" sub={pack?.name} onClick={() => navigate('/me/settings')} /><Row look={TYPE_LOOK.parts_store} label="Find a part" onClick={() => navigate('/parts/find')} /><Row look={pic('locked', 'orange')} label="Privacy" onClick={() => navigate('/me/privacy')} /><Row look={pic('speech-balloon', 'violet')} label="Support" onClick={() => navigate('/me/support')} /></div>
+        <div className="rp-card rp-list" style={list}>{addCar}<Row look={pic('star', 'amber')} label="Saved" onClick={() => navigate('/saved')} /><Row look={pic('gear', 'slate')} label="Settings" sub={pack?.name} onClick={() => navigate('/me/settings')} /><Row look={TYPE_LOOK.parts_store} label="Find a part" onClick={() => navigate('/parts/find')} /><Row look={pic('locked', 'orange')} label="Privacy" onClick={() => navigate('/me/privacy')} /><Row look={pic('speech-balloon', 'violet')} label="Support" onClick={() => navigate('/me/support')} /><Row look={pic('world-map', 'green')} label="Map data" onClick={() => sheet.show('map')} /></div>
       </>}
+      {sheet.open === 'map' ? <Sheet title="Map data" onClose={sheet.close} foot={<LinkBtn kind="second wide" icon="policy" href={MAP_LICENCE}>See the licence</LinkBtn>}><p style={{ margin: 0 }}>The streets on our maps come from OpenStreetMap, made by people all over the world.</p><p className="rp-sub">© OpenStreetMap contributors</p></Sheet> : null}
       {sheet.open === 'name' && auth.signedIn ? <NameSheet was={name} onClose={sheet.close} /> : null}
     </TabPage>
   );
