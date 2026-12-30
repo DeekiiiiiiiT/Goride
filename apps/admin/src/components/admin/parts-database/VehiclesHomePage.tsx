@@ -36,7 +36,6 @@ const MODULES: Array<{ id: string; label: string; detail: string; icon: string; 
   { id: "vehicle-pictures", label: "Car pictures", detail: "One studio picture per car and colour.", icon: "photo_camera", from: "#4f46e5", to: "#8b5cf6" },
   { id: "part-pictures", label: "Part pictures", detail: "One realistic picture per part, made from the maker's diagram.", icon: "photo_library", from: "#0284c7", to: "#6366f1" },
   { id: "maintenance-templates", label: "Service schedules", detail: "What each car needs, and when.", icon: "build_circle", from: "#059669", to: "#84cc16" },
-  { id: "suppliers-prices", label: "Suppliers and prices", detail: "Who sells a part, and for how much.", icon: "storefront", from: "#c026d3", to: "#7c3aed" },
   { id: "catalog-quality", label: "Data quality", detail: "What to fix, and what is still missing.", icon: "rule", from: "#dc2626", to: "#f43f5e" },
 ];
 
