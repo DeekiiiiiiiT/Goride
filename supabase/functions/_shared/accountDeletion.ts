@@ -17,7 +17,7 @@ import type { SupabaseClient, User } from "npm:@supabase/supabase-js@2";
 import { hashExplorerUser } from "./plugCore.ts";
 import { keyFromFileLink } from "./objectStorage/fileLink.ts";
 import { isExplorerPhotoOnR2 } from "../explorer/explorer_photo_storage.ts";
-import { deleteFilesOrKeep } from "./filesToDelete.ts";
+import { deleteFilesOrKeep, deleteFreshFiles } from "./filesToDelete.ts";
 import { revokeAppleWithCode, type AppleRevokeResult } from "./appleRevoke.ts";
 
 export const DELETE_CONFIRM_WORD = "DELETE";
@@ -173,6 +173,8 @@ export async function deleteOwnAccount(
   await deleteFilesOrKeep(admin, [...photos, ...driverFiles(row.files)], opts.removeFiles).catch((e) =>
     console.error("[account-delete] files left", user.id, e instanceof Error ? e.message : "unknown")
   );
+  // The photo of their car's ID label, let go when the vehicle went.
+  await deleteFreshFiles(admin, opts.removeFiles);
   try {
     await deletePlugCrowdData(admin, userHash);
   } catch (e) {

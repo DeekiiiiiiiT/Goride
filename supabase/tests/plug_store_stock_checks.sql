@@ -20,7 +20,7 @@ create function pg_temp.id(n int) returns uuid language sql immutable as $$ sele
 -- 1. Doors ----------------------------------------------------------------------------------------
 do $$
 declare r record; t text;
-  v_open text[] := array['plug_part', 'plug_car_stock', 'plug_part_shops', 'plug_find', 'plug_shop', 'plug_nobody_had', 'set_shop_plug', 'admin_shops_to_check', 'admin_check_shop'];
+  v_open text[] := array['plug_part', 'plug_car_stock', 'plug_part_shops', 'plug_find', 'plug_sure_parts', 'plug_shop', 'plug_nobody_had', 'set_shop_plug', 'admin_shops_to_check', 'admin_check_shop'];
   v_shut text[] := array['plug_print', 'plug_json', 'guard_place', 'sync_place', 'drop_place', 'shop_changed', 'stock_days', 'car_parts', 'plug_row', 'places_near'];
 begin
   for r in select p.oid, p.proname from pg_proc p where p.pronamespace = 'partners'::regnamespace and p.proname = any (v_open || v_shut) loop
@@ -153,11 +153,24 @@ begin
 end $$;
 
 -- 5. Fits, swaps, search --------------------------------------------------------------------------
-create function pg_temp.fits(p_year int, p_part text) returns text language sql as $$ select coalesce((select r ->> 'fits' from jsonb_array_elements(partners.plug_find(null, 'chkzq', pg_temp.id(50), p_year, null) -> 'rows') r where r ->> 'partId' = p_part), 'no word') $$;
+create function pg_temp.fits(p_year int, p_part text, p_label boolean default true) returns text language sql as $$ select coalesce((select r ->> 'fits' from jsonb_array_elements(partners.plug_find(null, 'chkzq', pg_temp.id(50), p_year, null, p_label) -> 'rows') r where r ->> 'partId' = p_part), 'no word') $$;
 do $$
 declare v jsonb; p text; q text; pads text := 'Chkzq front pads'; one text := pg_temp.place(11); part uuid := pg_temp.id(41);
 begin
   perform pg_temp.is(pg_temp.fits(2017, part::text), 'true', 'fits a 2017'); perform pg_temp.is(pg_temp.fits(2020, part::text), 'no word', 'a 2020: nothing is said, never "does not fit"');
+  -- Without the ID label only what every version takes is said to fit. One version on the list proves nothing.
+  perform pg_temp.is(pg_temp.fits(2017, part::text, false), 'no word', 'no label, one version listed'); perform pg_temp.is(pg_temp.fits(2017, part::text, null), 'no word', 'not said'); perform pg_temp.is(partners.plug_sure_parts(pg_temp.id(50), 2017), '{}'::uuid[], 'nothing is sure');
+  insert into public.vehicle_catalog (id, make, model, production_start_year, production_end_year, catalog_trim) values (pg_temp.id(51), 'Chkota', 'Chkmy', 2012, 2022, 'Sport');
+  perform pg_temp.is(pg_temp.fits(2017, part::text, false), 'no word', 'another version without it'); perform pg_temp.is(pg_temp.fits(2017, part::text), 'true', 'with the label the other version doesn''t matter');
+  perform pg_temp.is((select count(*)::int from public.parts_for_vehicle(pg_temp.id(51), null, 2017) f where f.part_id = part and f.match_status = 'live'), 1, 'the shared list lends it to the other version');
+  perform pg_temp.is(part = any (partners.plug_sure_parts(pg_temp.id(51), 2017, true)), false, 'lent from another version is never a sure fit, even with the label');
+  insert into public.part_listing (interchange_group_id, vehicle_catalog_id, year_from, year_to, evidence_url) values (pg_temp.id(30), pg_temp.id(51), 2016, 2018, 'https://example.test/y');
+  perform pg_temp.is(pg_temp.fits(2017, part::text, false), 'true', 'the same on every version');
+  insert into public.vehicle_catalog (id, make, model, production_start_year, production_end_year, catalog_trim, engine_displacement_cc) values (pg_temp.id(52), 'Chkota', 'Chkmy', 2019, 2022, 'Late', null), (pg_temp.id(53), 'Chkota', 'Chkmy Plus', 2012, 2022, 'Other', null);
+  perform pg_temp.is(pg_temp.fits(2017, part::text, false), 'true', 'one made later, and another model, are not this car');
+  update public.vehicle_catalog set production_start_year = 2015 where id = pg_temp.id(52); perform pg_temp.is(pg_temp.fits(2017, part::text, false), 'no word', 'a third version without it');
+  update public.vehicle_catalog set status = 'retired', retired_at = now() where id = pg_temp.id(52); perform pg_temp.is(pg_temp.fits(2017, part::text, false), 'true', 'one taken out doesn''t count');
+  update public.vehicle_catalog set catalog_trim = null, production_start_year = 2013 where id = pg_temp.id(51); perform pg_temp.is(pg_temp.fits(2017, part::text, false), 'no word', 'the same version listed twice is still one');
   perform pg_temp.is(partners.plug_car_stock(pg_temp.id(50), 2020), '[]'::jsonb, 'nothing for a 2020');
   select jsonb_agg(r order by r ->> 'partId') into v from jsonb_array_elements(partners.plug_car_stock(pg_temp.id(50), 2017)) r;
   perform pg_temp.is(v, jsonb_build_array(jsonb_build_object('partId', part, 'shops', 1, 'price', 5000.00), jsonb_build_object('partId', pg_temp.id(42), 'shops', 1, 'price', null)), 'shops and the lowest price');

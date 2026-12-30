@@ -66,7 +66,7 @@ import { registerJaaAdmin } from "./jaa_admin.ts";
 import { authorizeCronOrServiceRole } from "../_shared/authorizeCronOrServiceRole.ts";
 import { isLocalSupabaseStack, serviceKey } from "../_shared/serviceKey.ts";
 import { deleteOwnAccount } from "../_shared/accountDeletion.ts";
-import { deleteFilesOrKeep } from "../_shared/filesToDelete.ts";
+import { deleteFilesOrKeep, deleteFreshFiles } from "../_shared/filesToDelete.ts";
 import {
   buildExplorerPhotoKey,
   EXPLORER_PHOTO_CONTENT_TYPE,
@@ -669,12 +669,13 @@ registerPlugThings(app, {
 registerMyVehicle(app, {
   admin, who: requireExplorer, hit: hitLimit, profile: ensureProfile, cron: authorizeCronOrServiceRole, tell: notifyPlugUser, allowed: (userId, flag) => allow(admin(), userId, flag), open: photosOpen,
   // The reader Roam Fleet uses. A test copy on this computer has no key to pay with, so it reads pretend papers.
-  reader: (sb) => plugReader(buildProductionDocumentReadDeps(sb, () => Deno.env.get("OPENAI_API_KEY"), () => Deno.env.get("GEMINI_API_KEY"), "plug"), isLocalSupabaseStack() && !Deno.env.get("GEMINI_API_KEY")),
+  reader: (sb, sent) => plugReader(buildProductionDocumentReadDeps(sb, () => Deno.env.get("OPENAI_API_KEY"), () => Deno.env.get("GEMINI_API_KEY"), "plug"), isLocalSupabaseStack() && !Deno.env.get("GEMINI_API_KEY"), sent),
   photo: {
     on: () => isR2ExplorerPhotosEnabled(),
     put: async (userId, bytes) => { const key = buildExplorerPhotoKey(userId); await putExplorerPhoto(key, bytes, EXPLORER_PHOTO_CONTENT_TYPE); return key; },
     link: (path) => signExplorerPhotoUrl(path, 600),
     remove: (sb, paths) => dropPhotos(sb, paths),
+    labelPath: (ext) => buildExplorerPhotoKey("label", ext), putLabel: (path, bytes, kind) => putExplorerPhoto(path, bytes, kind), tidy: (sb) => deleteFreshFiles(sb),
   },
 });
 registerOdometerScan(app, {
@@ -710,6 +711,9 @@ app.get("/me/export", async (c) => {
     const { data: spots, error: spotsError } = await sb.schema("places").from("place_evidence").select("place_id,lat,lng,accuracy_m,plus_code,created_at").eq("user_hash", await hashExplorerUser(user.id, userPepper())).eq("at_place", true);
     if (spotsError) throw new Error("Could not export");
     dump.spots = spots || [];
+    const { data: waits, error: waitsError } = await sb.schema("explorer").from("waiting_vehicle").select("vehicle_id,created_at,closed_at,closed_why,told_at").in("vehicle_id", (dump.user_vehicle as { id: string }[]).map((v) => v.id));
+    if (waitsError) throw new Error("Could not export");
+    dump.waiting_vehicle = waits || [];
     const { data: holds, error: holdsError } = await sb.schema("partners").rpc("plug_my_holds", { p_user: user.id });
     if (holdsError) throw new Error("Could not export");
     dump.holds = holds || [];
@@ -805,6 +809,7 @@ app.delete("/vehicles/:id", async (c) => {
     const user = await requireExplorer(c);
     const sb = admin();
     if (!(await removeVehicle(sb, user.id, c.req.param("id")))) return c.json(NOT_YOURS, 404);
+    if (isR2ExplorerPhotosEnabled()) await deleteFreshFiles(sb);
     return c.json({ ok: true });
   } catch (err) {
     return sorry(c, err, "Could not remove vehicle");

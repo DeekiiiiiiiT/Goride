@@ -8,28 +8,29 @@ import { setHasCar, useHasCar } from './car';
 import { fuelDone, fuelNext, isFuelNext, showCar } from './homeStore';
 import { NeedsAccount } from './Me';
 import { changed } from './mine';
-import { Btn, Field, Icon, Round, Say, Screen, Sheet, Tile, toast, useSheet } from './parts';
+import { LabelStep, type Why } from './Label';
+import { Btn, Field, Icon, Round, Say, Screen, Tile, toast } from './parts';
 import { paperFile, PickBtn } from './photo';
 import { scanOdometer } from './odometer';
 import { toKm } from './settings';
 import { keep, read, useRoad } from './store';
-import { dayLabel, dayOf, daysTo, engineLine, PAPER, typed } from './carBook';
+import { dayLabel, dayOf, daysTo, PAPER, typed } from './carBook';
 
 type Paper = 'fitness' | 'registration';
 type Fields = { plate: string; make: string; model: string; year: string; color: string; chassis: string; ends: string };
 type Scan = { id: string; fields: Fields; check: string[]; at: number };
-type Match = { id: string; make: string; model: string; from_year: number | null; to_year: number | null; cc: number | null; fuel: string | null; body: string | null; chassis_code: string | null; trim_name: string | null };
 type Car = { make: string; model: string; year: number; plate: string; fuel: string; fitness_ends: string; registration_ends: string };
 /** Kept on the phone until the vehicle is added, so a lost signal or a closed app never means starting over. Signing out clears it. */
-type Draft = { key: string; fitness: Scan | null; registration: Scan | null; tries: Record<Paper, number>; car: Car | null; matches: Match[]; pick: string | null; /** The papers are right but the car we found isn't. */ other: boolean; odometer: string; nickname: string };
+type Draft = { key: string; fitness: Scan | null; registration: Scan | null; tries: Record<Paper, number>; car: Car | null; /** The one car the papers can be. Nobody is asked to choose. */ found: string | null; /** The papers don't say the same plate. */ plates: Record<Paper, string> | null; plateOn: Paper | null; /** The ID label, or why there isn't one. */ label: { id: string; at: number } | { why: Why } | null; odometer: string; nickname: string };
 const KEY = `${COPY}add`;
-const empty = (): Draft => ({ key: crypto.randomUUID(), fitness: null, registration: null, tries: { fitness: 0, registration: 0 }, car: null, matches: [], pick: null, other: false, odometer: '', nickname: '' });
+const empty = (): Draft => ({ key: crypto.randomUUID(), fitness: null, registration: null, tries: { fitness: 0, registration: 0 }, car: null, found: null, plates: null, plateOn: null, label: null, odometer: '', nickname: '' });
 const NONE: Fields = { plate: '', make: '', model: '', year: '', color: '', chassis: '', ends: '' };
 /** The server forgets a scan after a day. */
-const fresh = (s: Scan | null) => (s && Date.now() - s.at < 23 * 3600_000 ? s : null);
-const load = (): Draft => { const d = { ...empty(), ...read<Draft>(KEY) }; const fitness = fresh(d.fitness), registration = fresh(d.registration); return { ...d, fitness, registration, ...(fitness && registration ? {} : { car: null, matches: [], pick: null, other: false }) }; };
+const fresh = <T extends { at: number }>(s: T | null) => (s && Date.now() - s.at < 23 * 3600_000 ? s : null);
+const NO_CAR = { car: null, found: null, plates: null, plateOn: null };
+const load = (): Draft => { const d = { ...empty(), ...read<Draft>(KEY) }; const fitness = fresh(d.fitness), registration = fresh(d.registration), label = d.label && 'id' in d.label ? fresh(d.label) : d.label; return { ...d, fitness, registration, label, ...(fitness && registration ? {} : NO_CAR) }; };
 
-const STOPS = ['Fitness', 'Registration', 'Your car', 'Odometer'];
+const STOPS = ['Fitness', 'Registration', 'ID label', 'Odometer'];
 export const Line = ({ at, stops, dark }: { at: number; stops: string[]; dark?: boolean }) => <ol className={`rp-line4 ${dark ? 'dark' : ''}`} aria-label={`Step ${at} of ${stops.length}: ${stops[at - 1]}`}>{stops.map((words, n) => <li key={words} className={n + 1 < at ? 'done' : n + 1 === at ? 'now' : ''}><i aria-hidden="true">{n + 1 < at ? <Icon name="check" /> : null}</i><span aria-hidden="true">{words}</span></li>)}</ol>;
 export const Plate = ({ children }: { children: string }) => <span className="rp-plate" aria-label={`Plate ${children}`}>{children}</span>;
 const ROWS: [keyof Fields, string][] = [['plate', 'Plate'], ['make', 'Make'], ['model', 'Model'], ['year', 'Year'], ['color', 'Colour'], ['chassis', 'Chassis'], ['ends', 'Ends on']];
@@ -43,7 +44,7 @@ function missing(paper: Paper, f: Fields, fitness: Fields | null): string | null
 
 export function AddVehicleScreen() {
   const [params] = useSearchParams(); const navigate = useNavigate(); const auth = useAuth(); const has = useHasCar(); const { pack } = useRoad(); const unit = pack?.distanceUnit || 'km';
-  const [d, setD] = useState<Draft>(load); const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [fixing, setFixing] = useState(false); const sheet = useSheet<'not'>(); const running = useRef<AbortController | null>(null);
+  const [d, setD] = useState<Draft>(load); const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [fixing, setFixing] = useState(false); const running = useRef<AbortController | null>(null);
   const latest = useRef(d); latest.current = d;
   const change = (next: Partial<Draft>) => { const now = { ...latest.current, ...next }; latest.current = now; keep(KEY, now); setD(now); setError(''); };
   // On the way to log fuel: this comes first, then the fuel with the odometer already in. Remembered, also when the app is closed half way.
@@ -54,8 +55,8 @@ export function AddVehicleScreen() {
     if (fuel && odometer) keep(`${COPY}fuel`, { ...read<Record<string, unknown>>(`${COPY}fuel`), key: crypto.randomUUID(), odometer });
     navigate(!fuel ? '/home' : odometer ? '/fuel?step=2' : '/fuel', { replace: true });
   };
-  const asked = params.get('step') || 'fitness';
-  const step = asked === 'fitness' ? 'fitness' : asked === 'fitness-check' && d.fitness ? asked : !d.fitness ? 'fitness' : asked === 'registration' ? asked : asked === 'registration-check' && d.registration ? asked : !d.registration ? 'registration' : (asked === 'car' || asked === 'odometer') && d.car ? asked : 'registration-check';
+  const asked = params.get('step') || 'fitness', settled = d.car && (!d.plates || d.plateOn);
+  const step = asked === 'fitness' ? 'fitness' : asked === 'fitness-check' && d.fitness ? asked : !d.fitness ? 'fitness' : asked === 'registration' ? asked : asked === 'registration-check' && d.registration ? asked : !d.registration ? 'registration' : asked === 'plate' && d.car && d.plates ? asked : asked === 'odometer' && settled && d.label ? asked : (asked === 'label' || asked === 'odometer') && settled ? 'label' : 'registration-check';
   const go = (to: string, replace = false) => { setError(''); setFixing(false); navigate(`/garage/add?step=${to}`, { replace }); };
   const close = () => { running.current?.abort(); if (d.fitness) toast('Kept for later'); navigate('/home', { replace: true }); };
   const paper: Paper = step.startsWith('registration') ? 'registration' : 'fitness'; const scan = d[paper]; const f = scan?.fields || NONE;
@@ -70,7 +71,7 @@ export function AddVehicleScreen() {
       if (ready.size > 8 * 1024 * 1024) throw new Error('That photo is too big');
       form.append('paper', paper); form.append('file', ready);
       const got = await plugSendForm<{ id: string; fields: Fields; check: string[] }>('/vehicle-papers/read', form, stop.signal);
-      change({ [paper]: { id: got.id, fields: got.fields, check: got.check, at: Date.now() }, tries: { ...latest.current.tries, [paper]: 0 }, car: null, matches: [], pick: null, other: false });
+      change({ [paper]: { id: got.id, fields: got.fields, check: got.check, at: Date.now() }, tries: { ...latest.current.tries, [paper]: 0 }, ...NO_CAR, label: null });
       go(`${paper}-check`);
     } catch (err) {
       if (stop.signal.aborted) return;
@@ -78,7 +79,7 @@ export function AddVehicleScreen() {
       if (said?.code === 'unreadable') {
         const tries = latest.current.tries[paper] + 1; change({ tries: { ...latest.current.tries, [paper]: tries } });
         // After two tries they type the rest themselves.
-        if (tries >= 2 && said.id) { change({ [paper]: { id: said.id, fields: { ...NONE, ...said.fields }, check: [], at: Date.now() }, car: null }); go(`${paper}-check`); setFixing(true); toast("We couldn't read it. Type what's there"); return; }
+        if (tries >= 2 && said.id) { change({ [paper]: { id: said.id, fields: { ...NONE, ...said.fields }, check: [], at: Date.now() }, ...NO_CAR, label: null }); go(`${paper}-check`); setFixing(true); toast("We couldn't read it. Type what's there"); return; }
         setError("We couldn't read it. Lay it flat in good light");
       } else setError(errText(err) === NO_SIGNAL ? 'You need signal to read your papers' : errText(err));
     } finally { if (running.current === stop) { running.current = null; setBusy(false); } }
@@ -89,22 +90,26 @@ export function AddVehicleScreen() {
     if (paper === 'fitness') { go(fresh(d.registration) ? 'registration-check' : 'registration'); return; }
     setBusy(true);
     try {
-      const got = await plugSend<{ car: Car; matches: Match[] }>('/vehicle-papers/check', 'POST', sent(latest.current));
-      change({ car: got.car, matches: got.matches, pick: got.matches.length === 1 ? got.matches[0].id : null, other: !got.matches.length }); go('car');
-    } catch (err) { lost(err); } finally { setBusy(false); }
+      const got = await plugSend<{ car: Car; matches: { id: string }[]; plates?: Record<Paper, string> }>('/vehicle-papers/check', 'POST', sent(latest.current));
+      change({ car: got.car, found: got.matches.length === 1 ? got.matches[0].id : null, plates: got.plates || null, plateOn: null }); go(got.plates ? 'plate' : 'label');
+    } catch (err) { if (!lost(err)) setError(errText(err)); } finally { setBusy(false); }
   };
   /** A scan that can't be used any more is scanned again, from the start of that paper. */
   const lost = (err: unknown) => {
-    if ((err as { body?: { code?: string } }).body?.code === 'papers') { change({ fitness: null, registration: null, car: null }); go('fitness', true); toast('Scan your papers again'); } else setError(errText(err));
+    const code = (err as { body?: { code?: string } }).body?.code;
+    if (code === 'papers') { change({ fitness: null, registration: null, label: null, ...NO_CAR }); go('fitness', true); toast('Scan your papers again'); return true; }
+    // What the papers match changed since they were checked: checked again.
+    if (code === 'car') { change(NO_CAR); go('registration-check', true); toast('Check your papers again'); return true; }
+    return false;
   };
   const add = async () => {
     const km = typed(d.odometer);
     if (km == null || km < 0 || km >= 3_000_000) { setError('Type the odometer'); return; }
     setBusy(true); setError('');
     try {
-      await plugSend('/vehicles', 'POST', { ...sent(d), key: d.key, catalogId: d.other ? null : d.pick, odometer: toKm(km, unit), nickname: d.nickname.trim() });
+      await plugSend('/vehicles', 'POST', { ...sent(d), key: d.key, catalogId: d.found, label: d.label && ('id' in d.label ? { id: d.label.id } : d.label), odometer: toKm(km, unit), nickname: d.nickname.trim() });
       keep(KEY, null); sessionStorage.removeItem('plug-vehicle'); setHasCar(true); changed(); onward(d.odometer); toast('Vehicle added');
-    } catch (err) { if ((err as { body?: { code?: string } }).body?.code === 'one') { keep(KEY, null); setHasCar(true); onward(); toast(errText(err)); } else lost(err); setBusy(false); }
+    } catch (err) { if ((err as { body?: { code?: string } }).body?.code === 'one') { keep(KEY, null); setHasCar(true); onward(); toast(errText(err)); } else if (!lost(err)) setError(errText(err)); setBusy(false); }
   };
   const bad = error ? <p role="alert" className="rp-error"><Icon name="error" />{error}</p> : null;
   const top = { title: 'Add a vehicle', back: step === 'fitness' ? '/home' : undefined, right: <Round icon="close" label="Close" onClick={close} /> };
@@ -125,7 +130,7 @@ export function AddVehicleScreen() {
     </Screen>
   );
   if (step === 'fitness-check' || step === 'registration-check') {
-    const put = (k: keyof Fields) => (v: string) => change({ [paper]: { ...scan!, fields: { ...f, [k]: v }, check: scan!.check.filter((c) => c !== k) }, car: null });
+    const put = (k: keyof Fields) => (v: string) => change({ [paper]: { ...scan!, fields: { ...f, [k]: v }, check: scan!.check.filter((c) => c !== k) }, ...NO_CAR, ...(k === 'chassis' || k === 'make' ? { label: null } : {}) });
     const chip = daysTo(f.ends || dayOf()) < 0;
     return (
       <Screen name={`add-vehicle-${step}`} title={top.title} back={back} right={top.right} under={<Line at={paper === 'fitness' ? 1 : 2} stops={STOPS} />} foot={<Btn busy={busy} onClick={() => { void next(); }}>Yes, next</Btn>}>
@@ -140,16 +145,17 @@ export function AddVehicleScreen() {
       </Screen>
     );
   }
-  const car = d.car!; const name = `${car.year} ${car.make} ${car.model}`; const one = d.matches.find((m) => m.id === d.pick); const years = (m: Match) => `${m.from_year ?? ''}–${m.to_year ?? 'now'}`;
-  if (step === 'car') return (
-    <Screen name="add-vehicle-car" title={top.title} back={back} right={top.right} under={<Line at={3} stops={STOPS} />} foot={<Btn onClick={() => { if (!d.other && !d.pick) { setError('Tap your car'); return; } go('odometer'); }}>{d.other ? 'Next' : "Yes, that's it"}</Btn>}>
-      <h2 className="rp-ask">{d.other ? "We're adding your car" : d.matches.length > 1 ? 'Which one is your car?' : 'Is this your car?'}</h2>
-      <section className="rp-card rp-thiscar"><div className="rp-hero"><Tile look={{ icon: 'automobile', tint: 'blue' }} size="s64" /></div><h2>{name}</h2>{!d.other && one ? <p className="rp-sub">{engineLine(one.cc, one.fuel || car.fuel)}</p> : null}<Plate>{car.plate}</Plate>{d.other ? <p>You can use it now. Its service plan comes when we've added this model.</p> : null}</section>
-      {!d.other && d.matches.length > 1 ? <div className="rp-stack" role="radiogroup" aria-label="Which one is your car?" style={{ marginTop: 12 }}>{d.matches.map((m) => <button key={m.id} type="button" role="radio" aria-checked={d.pick === m.id} className="rp-card rp-choice" onClick={() => change({ pick: m.id })}><span className="mid"><b className="rp-name">{[m.make, m.model, m.trim_name].filter(Boolean).join(' ')}</b><span className="rp-sub">{[engineLine(m.cc, m.fuel), m.chassis_code, years(m)].filter(Boolean).join(' · ')}</span></span><i aria-hidden="true">{d.pick === m.id ? <Icon name="check" /> : null}</i></button>)}</div> : null}
-      <div className="rp-grid2" style={{ margin: '12px 0' }}>{(['fitness', 'registration'] as const).map((p) => { const ends = car[`${p}_ends`], over = daysTo(ends) < 0; return <div key={p} className="rp-card" style={{ margin: 0 }}><Tile look={PAPER[p].look} /><b className="rp-name" style={{ marginTop: 10 }}>{PAPER[p].label}</b><span className="rp-sub">{over ? <span className="rp-chip bad">Ended</span> : 'Ends'} {dayLabel(ends)}</span></div>; })}</div>
-      {bad}{d.other ? (d.matches.length ? <Btn kind="second wide" onClick={() => change({ other: false })}>See the cars we found</Btn> : null) : <Btn kind="second wide" onClick={() => sheet.show('not')}>Not my car</Btn>}
-      {sheet.open ? <Sheet title="What's wrong?" onClose={sheet.close}><div className="rp-stack"><Btn kind="second wide" icon="edit" onClick={() => { navigate('/garage/add?step=registration-check', { replace: true }); setFixing(true); }}>Something was read wrong</Btn><Btn kind="second wide" icon="photo_camera" onClick={() => { change({ fitness: null, registration: null, car: null }); navigate('/garage/add?step=fitness', { replace: true }); }}>I scanned the wrong papers</Btn><Btn kind="second wide" icon="directions_car" onClick={() => { change({ other: true, pick: null }); sheet.close(); }}>My papers are right</Btn></div></Sheet> : null}
+  const car = d.car!; const name = `${car.year} ${car.make} ${car.model}`;
+  if (step === 'plate') return (
+    <Screen name="add-vehicle-plate" title={top.title} back={back} right={top.right} under={<Line at={2} stops={STOPS} />} col foot={<><Btn onClick={() => { if (!d.plateOn) { setError('Tap the plate on your car'); return; } go('label'); }}>Next</Btn><Btn kind="second" icon="edit" onClick={() => { go(`${d.plateOn || 'registration'}-check`); setFixing(true); }}>Fix a plate</Btn></>}>
+      <h2 className="rp-ask">Which plate is on your car?</h2>
+      <div className="rp-stack" role="radiogroup" aria-label="Which plate is on your car?">{(['fitness', 'registration'] as const).map((p) => <button key={p} type="button" role="radio" aria-checked={d.plateOn === p} aria-label={`${PAPER[p].label}, ${d.plates![p]}`} className="rp-card rp-choice rp-whichplate" onClick={() => change({ plateOn: p })}><span className="top"><Tile look={PAPER[p].look} /><b className="rp-name">{PAPER[p].label}</b><i aria-hidden="true">{d.plateOn === p ? <Icon name="check" /> : null}</i></span><span className="rp-plate">{d.plates![p]}</span></button>)}</div>
+      <div style={{ marginTop: 12 }}>{bad}</div>
     </Screen>
+  );
+  if (step === 'label') return (
+    <LabelStep adding title={top.title} back={back} right={top.right} under={<Line at={3} stops={STOPS} />} form={(form) => form.append('papers', JSON.stringify(sent(d)))} used={Boolean(d.label && 'id' in d.label)} onUse={() => go('odometer')}
+      onGot={(got) => { change({ label: { id: got.id!, at: Date.now() } }); go('odometer'); }} onWhy={(why, sheet) => { change({ label: { why } }); go('odometer', sheet); }} onLost={lost} />
   );
   return (
     <Screen name="add-vehicle-odometer" title={top.title} back={back} right={top.right} under={<Line at={4} stops={STOPS} />} foot={<Btn busy={busy} onClick={() => { void add(); }}>Add vehicle</Btn>}>
@@ -161,7 +167,7 @@ export function AddVehicleScreen() {
     </Screen>
   );
 }
-const sent = (d: Draft) => ({ fitness: { id: d.fitness!.id, fields: d.fitness!.fields }, registration: { id: d.registration!.id, fields: d.registration!.fields } });
+const sent = (d: Draft) => ({ fitness: { id: d.fitness!.id, fields: d.fitness!.fields }, registration: { id: d.registration!.id, fields: d.registration!.fields }, ...(d.plates && d.plateOn ? { plateOn: d.plateOn } : {}) });
 
 /** The odometer's own dark window, with the number to type. */
 export const OdoBox = ({ value, unit, onChange, label = 'Odometer' }: { value: string; unit: string; onChange: (v: string) => void; label?: string }) => <label className="rp-odo"><input inputMode="numeric" autoComplete="off" aria-label={label} maxLength={9} placeholder="0" value={value === '' ? '' : Number(value).toLocaleString('en-US')} onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 7))} /><span>{unit}</span><Icon name="edit" /></label>;

@@ -15,9 +15,8 @@ export function PlanScreen() {
   const navigate = useNavigate(); const unit = useUnit();
   return (
     <CarScreen name="service-plan" title="Service plan" at="/garage/plan" foot={() => <Btn icon="add" onClick={() => navigate('/garage/service')}>Log service</Btn>}>{(mine) => (
-      mine.vehicle.adding ? <Say look={{ icon: 'wrench', tint: 'slate' }} title="We're adding your car"><p>Its service plan comes when it's ready</p></Say>
-        : !mine.plan.length ? <Say look={{ icon: 'wrench', tint: 'slate' }} title="No service plan for this car yet" />
-          : <><p className="rp-sub" style={{ margin: '0 0 12px' }}>{carName(mine.vehicle)}</p>{mine.vehicle.odometer != null ? <span className="rp-km here">You're here · {kmLabel(mine.vehicle.odometer, unit)}</span> : null}
+      !mine.plan.length ? <Say look={{ icon: 'wrench', tint: 'slate' }} title="No service plan for this car yet" />
+          : <><p className="rp-sub" style={{ margin: '0 0 12px' }}>{carName(mine.vehicle)}{mine.vehicle.general ? <span className="rp-chip">General plan</span> : null}</p>{mine.vehicle.odometer != null ? <span className="rp-km here">You're here · {kmLabel(mine.vehicle.odometer, unit)}</span> : null}
             <ol className="rp-plan">{mine.plan.map((d) => { const c = dueChip(d, unit); return <li key={d.code} className={d.state}><i aria-hidden="true" /><button type="button" className="rp-card" data-live-row="" onClick={() => navigate(`/garage/plan/${d.code}`)}><Tile look={jobLook(d.code)} size="s56" /><span className="mid"><span className="rp-name">{ours(d.name)}</span><span className="rp-sub">{every(d, unit)}</span><span className={`rp-chip ${c.kind}`} style={{ marginTop: 6 }}>{c.text}</span></span></button></li>; })}</ol></>
     )}</CarScreen>
   );

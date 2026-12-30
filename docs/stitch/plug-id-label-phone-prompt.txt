@@ -1,0 +1,138 @@
+ROAM PLUG — THE CAR'S ID LABEL FULL DESIGN PROMPT (GOOGLE STITCH) — PHONE
+
+HOW TO USE THIS FILE
+- Start a NEW Stitch project, choose "App" and the Balanced mode.
+- First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (it holds Screens 1 and 2).
+- Then paste ONE screen block at a time (Screen 3, then Screen 4, …). Count the drawings as you go: 7 in total.
+- Never paste the last section ("FOR CLAUDE — DO NOT PASTE").
+
+
+==================== FIRST PASTE ====================
+
+Roam Plug - The car's ID label (phone):
+
+Roam Plug is an app for everyone on the road, on foot or driving. A driver adds their car by taking three pictures: the fitness paper, the registration paper, and the small ID label the car maker fixed inside the door. After that the app knows the car and what fits it. It must feel quick and easy for somebody standing beside their car in bright sun: one clear picture of what to photograph, one big button, and an easy way to do it later. The look is the clearest city transit signs, made friendly: fresh, modern and airy, with big type. Phone, 390 px wide, light mode. Make each screen tall enough to show everything, no inner scrolling. Draw only the screens asked for in this message.
+
+BRAND IDENTITY (theme: Transit Signs)
+- Light colours: page background #eff3fa; cards #ffffff; raised boxes (inputs, quiet chips) #f4f7fc; quiet lines #dae2ef; button and input borders #6b7a93; text #0c1630; soft text #46536e; main signal blue #1456f0 with white text; soft blue #e4ecff; good green #0f7a43 on #dcf6e7; waiting amber #92400e on #fef3c7; problem red #c01f2e on #ffe4e7; dimmed page behind sheets rgba(12,22,48,0.5).
+- Dark colours (same parts, for later): page #0a1122; cards #131d33; raised #1b2742; lines #2a3857; borders #7f90b3; text #eef3ff; soft text #aebbd6; main #8ab0ff with #07132e text; good #5fe0a0; waiting #fcc659; problem #ff9aa3.
+- Route line colours, one for each route: blue #1456f0, red #c01f2e, violet #7c3aed, green #0f7a43, orange #b45309, teal #0e7490.
+- Type: headings and numbers "Outfit" (page titles 22 px extra bold, card titles 18 px bold, fares 34 px extra bold); body "Inter" 16 px; small text 14 px. No monospace fonts.
+- Cards: white, 20 px rounded, 16 px padding, a thin #dae2ef line and a soft shadow 0 10px 28px -16px rgba(12,22,48,0.22), 12 px apart, 16 px from the screen edges.
+- Sign tile (every place and service): a rounded square with 14 px corners in a soft tint, holding a flat full-colour picture. 48 px in rows with a 30 px picture, 64 px in headers with a 42 px picture.
+- Map pins: the same sign tile, 44 px, with a thick white border, a soft shadow and a small white point under it. The chosen pin is bigger with a signal blue border.
+- Route line: a thick 8 px coloured line with a round white stop at each end, the stop's border in the line's colour, and the town's name in bold beside each stop. A change of taxi is a bigger white stop with a dark border where two line colours meet.
+- Fare ticket: a white ticket shape with a small round notch cut out of the left and right edges and a dashed line between them. The fare is big on one side, "Usual fare" and the date it was checked on the other.
+- Rows: a sign tile on the left, a bold name, one soft line under it, and the walk or drive time in bold at the right. At least 76 px tall.
+- Chips: full pills, 14 px semibold. Open = good green with a small dot; Closed = problem red with a small dot; quiet = #46536e on #f4f7fc; blue = #1456f0 on #e4ecff.
+- Buttons: 52 px tall, 14 px rounded. Primary = solid #1456f0 with white text; secondary = #f4f7fc with a 1.5 px #6b7a93 border and dark text; danger = white with #c01f2e text and border. Every action is a visible button, never a text link. Round 48 px icon buttons for search, bell, back, close, share and three dots.
+- Bottom sheets: white, 28 px rounded top corners, a small grab handle, over the dimmed page, with one primary button pinned at the bottom.
+- Phone frame: a solid white fixed top bar, 60 px, with the screen's own title in bold on the left and round icon buttons on the right. A solid white bottom bar, edge to edge, with line icons and short labels; the open tab is signal blue with a filled icon and a short thick blue line above it. Pages opened from a list have a back arrow before the title and no bottom bar.
+- Bottom bar without a vehicle card, 4 tabs: "Home" (house), "Go" (two stops joined by a line), "Help" (life ring), "Me" (circle with an ID card). With one, 5 tabs: "Home", "Go", "Help", "Vehicle" (car), "Me".
+- ICONS, two kinds, never mixed:
+  1. THINGS get a flat, friendly, full-colour picture (like a modern flat emoji) on a soft tinted tile, always the same picture for the same thing: Taxi stand = yellow taxi on #fef3c7; Food = fork and knife with a plate on #ffedd5; Restroom = white toilet on #cffafe; ATM = blue ATM sign on #dcfce7; Pharmacy = red and yellow pill on #dcfce7; Shops = shopping bags on #fce7f3; Gas station = red fuel pump on #fee2e2; Air and water = blue droplet on #cffafe; Parking = blue P sign on #dbeafe; Mechanic = grey wrench on #ffedd5; Toll = traffic light on #fef3c7; Parts store = steel nut and bolt on #e2e8f0; Hospital = white hospital on #fee2e2; Police = police car on #dbeafe; Supermarket = shopping cart on #dcfce7; Hotel = hotel building on #ede9fe; Bus stop = bus stop sign on #dbeafe; Town = small city skyline on #dbeafe; Car = red car on #dbeafe; ID label = a silver metal plate with a small screw in each corner and three short grey lines, on #e2e8f0; Fitness = clipboard with a check on #dbeafe; Registration = white page with a blue seal on #dbeafe; On foot = running shoe.
+  2. CONTROLS get a one-colour rounded line icon in the text colour: search, bell, plus, close, back, share, phone, chat, directions arrow, bookmark, flag, filter sliders, swap arrows, my location, camera, chevron.
+- The map: pale and calm, #e8eef8 land, white roads, soft green parks, no road names that can be read, no satellite photo. A small solid blue dot with a soft ring is where the phone is.
+- Odometer strip: a dark navy #0c1630 rounded strip with big white digits, like the numbers on a dashboard.
+- Pictures: never draw or generate photos. Every photo spot is a plain #e6ecf7 rounded box with the thing's flat picture in the middle. Never draw people, faces, hands or walking figures. No company logos and no real shop brands.
+- Sample data (use these exact values, never lorem ipsum):
+  - Today is Wed 30 Dec 2026, 2:10 PM. Money is written J$ with a comma: J$8,900.
+  - The car is "Blue Roomy", a 2020 Toyota Roomy, plate 5821 KX, 48,216 km, 14.2 km per litre. Next service: "Rotate tyres", 484 km left.
+
+DESIGN PRINCIPLES
+- Little text. A picture, a name and a number say it. No explaining sentences.
+- One job and one solid main button per screen. The most important thing fits in the first view, without scrolling.
+- The title lives in the top bar only, never repeated below. Nothing pushes the page down: no banners, notices or "last updated" lines in the page.
+- The top bar and bottom bar are solid. Nothing shows behind or around them.
+- Every place, service, card and empty space has its own picture, as listed above.
+- Plain words only. No codes, no ids. No flags and no country colours in the look.
+- No people anywhere.
+
+
+SCREEN 1 — Scan your ID label
+- A full-screen step, no bottom bar. Top bar: back arrow, title "Add a vehicle", round close button. Under it a route line as the progress: four round stops joined by a thick line, the first two with a white check inside, the third solid blue, the last white. Small labels under the stops: "Fitness", "Registration", "ID label", "Odometer".
+- In the middle a large rounded area on pale blue, about 300 px tall, held inside four blue corner marks like a camera frame. Inside it one big flat drawing: the side of a red car with its front door wide open, and on the body edge beside the door a small silver plate glowing with a thick blue ring around it.
+- Under it "Scan the ID label on your car" 22 px bold, centred. Soft line, centred: "It's a small plate inside the driver's door".
+- A secondary button "Where else to look" with a search icon.
+- Pinned at the bottom on a solid white strip: a full-width primary button "Take a photo" with a camera icon, and under it two secondary buttons side by side, "Do it later" and "I can't find it".
+
+
+SCREEN 2 — Where to look
+- A tall bottom sheet over a dimmed plain pale page. A small grab handle, the title "Where to look" 22 px bold and a round close button.
+- Three large white cards stacked, each about 130 px tall: on the left a 110 px pale blue rounded square with a simple flat drawing, on the right a bold name.
+  - a red car with the driver's door open and a blue ring on the door frame, "Driver's door"
+  - a red car with the passenger's door open and a blue ring on the door frame, "Passenger's door"
+  - a red car seen from the front with its bonnet up and a blue ring on the back wall of the engine bay, "Under the bonnet"
+- Pinned at the bottom: a full-width primary button "Take a photo" with a camera icon, and under it a full-width secondary button "I can't find it".
+
+
+END OF FIRST PASTE
+
+
+SCREEN 3 — This label is from another car
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No people, no hands, no photos.
+- A bottom sheet, about half the screen, over a dimmed plain pale page. A small grab handle.
+- Centred: a 96 px tile with the silver ID label picture and a small round amber mark with "!" at its corner.
+- "This label is from another car" 22 px extra bold, centred. Soft line, centred: "It doesn't match your papers".
+- Pinned at the bottom: a full-width primary button "Try again" with a camera icon, and under it a full-width secondary button "Do it later".
+
+
+SCREEN 4 — Which plate is on your car?
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No people, no hands, no photos.
+- A full-screen step, no bottom bar. Top bar: back arrow, title "Add a vehicle", round close button. Under it a route line as the progress: four round stops joined by a thick line, the first with a white check inside, the second solid blue, the other two white. Small labels under the stops: "Fitness", "Registration", "ID label", "Odometer".
+- The question, 22 px bold: "Which plate is on your car?"
+- Two large white cards stacked, each about 150 px tall. In each: a small picture tile and the paper's name at the top, and below it a big white number plate with a dark border and big spaced letters. First card: clipboard with a check, "Fitness", plate "4410 JR". Second card: white page with a blue seal, "Registration", plate "5821 KX". The second card is chosen: a thick signal blue border and a round blue check at its top right.
+- Pinned at the bottom: a full-width primary button "Next", and under it a full-width secondary button "Fix a plate" with a pencil icon.
+
+
+SCREEN 5 — Home, label still to do
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No people, no hands, no photos.
+- Top bar: title "Home"; one round bell button with a small blue count "2".
+- One large white search box, 64 px tall, with a search icon and "What do you need?" in 20 px bold.
+- A row of four white cards side by side, each with a 56 px sign tile and a bold name under it: "Fuel" (red fuel pump), "Tolls" (traffic light), "Mechanic" (grey wrench), and a dashed-border card with a round blue plus and "Add".
+- A large white card with a chevron at its top right. Its first line: a 48 px red car tile, "Blue Roomy" in bold, and a small dark navy odometer strip "48,216 km". Under it a road ahead: a thick blue line, a small red car picture near the end of it and a round stop holding a black tyre picture. Below the line two big numbers side by side with a thin line between them: "484 km" in 28 px extra bold with soft "to Rotate tyres"; "14.2" in 28 px extra bold with soft "km per litre".
+- Inside the same card, at its foot, after a thin line: a row 64 px tall with a 40 px silver ID label tile, "Finish setting up your car" in bold, and a round signal blue camera button at the right.
+- Pinned above the bottom bar on a solid white strip: a full-width primary button "Log fuel", 56 px tall, with a fuel pump icon.
+- Bottom bar with 5 tabs: "Home" (selected), "Go", "Help", "Vehicle", "Me".
+
+
+SCREEN 6 — Vehicle, being set up
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No people, no hands, no photos.
+- Top bar: title "Vehicle"; a round bell button and a round three-dot button.
+- A large white car card: a 72 px red car tile on the left; "Blue Roomy" 22 px extra bold; soft "2020 Toyota Roomy"; "48,216 km" in bold in a small dark rounded odometer strip; and an amber chip with a small clock, "Being set up". At the foot of the card, after a thin line, a row with a 40 px silver ID label tile, "Finish setting up your car" in bold, and a round signal blue camera button at the right.
+- A white card "Next up" drawn as a road ahead: a thick horizontal blue line with a small red car picture at its start and three round stops along it. Under the stops, in order: "Engine oil" with soft "1,784 km left"; "Rotate tyres" with soft "4,284 km left"; "Air filter" with soft "11,784 km left". A secondary button "General service plan".
+- Three equal white tiles in a row, each with its picture and a label: "History" (paper scroll), "Spending" (bar chart), "Papers" (blue ID card).
+- Pinned above the bottom bar on a solid white strip: a wide primary button "Log fuel" with a fuel pump icon and a secondary button "Log service" beside it.
+- Bottom bar with 5 tabs: "Home", "Go", "Help", "Vehicle" (selected), "Me".
+
+
+SCREEN 7 — A part that needs the label
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No people, no hands, no photos.
+- Top bar: back arrow, title "Front brake pads", a round share button. No bottom bar.
+- A white header card: a 64 px tile with a pair of red brake pads, soft "Akebono", an amber chip with a small "?" icon, "Not checked for your car", and a raised box with "Part number" in soft text, "04465-B1010" in bold and a round copy button.
+- A pale blue #e4ecff card: a 48 px silver ID label tile, "Add your car's ID label to check this fits" in bold, and a full-width primary button "Take a photo" with a camera icon.
+- A small heading "In 2 shops". Two white shop cards. Each has a 56 px plain photo spot with a pair of red brake pads, the shop in bold, a soft line, the price in bold, a quiet chip "New", and a round button with a blue phone icon and a grey border at the right:
+  - "Town Auto Supplies", "900 m · Updated today", "J$8,900"
+  - "Ridge Auto Parts", "1.6 km · Updated today", "J$8,500"
+
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+Plan: docs/plans/plug-vehicle-verify.md. The plan wins where they differ. Phone only.
+
+NOT DRAWN, because the look doesn't change
+- Fitness and Registration scan and check steps: only the third stop's name changes, "Your car" to "ID label". "Is this your car?" and "Which one is your car?" are removed.
+- Odometer step: same as now.
+- Label scan opened later from Home, Vehicle or a part: Screen 1 without the progress line, title "ID label", no "Do it later" (the close button does that).
+- Vehicle, Car known with no label: today's Vehicle page plus the row from Screen 6. Fully known: today's page with no row.
+- Two unreadable tries: our own sheet, "We couldn't read it", buttons "Try again" and "Do it later".
+- Reading, no signal, limit reached, couldn't load: the shared set.
+
+WORDS
+- Say "ID label". Never "tag", "trim", "chassis plate", "catalogue" or "database".
+- Screen 1 never says whether we already know the car. Its picture and soft line follow the car's make where we know where that maker puts the label.
+- Alerts: "Finish setting up your car" (next day, then a week later, then never again) and "Your car is ready".
+- By the photo button: "We delete the photo once your car is set up".
+
+SCREENS AND PLACES
+1–4 AddVehicle.tsx · 5 Home vehicle card · 6 Vehicle page · 7 Part page

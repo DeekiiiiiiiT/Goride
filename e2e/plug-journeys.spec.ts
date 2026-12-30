@@ -47,7 +47,7 @@ test('eight Plug journeys', async ({ page }) => {
   await page.getByLabel('Upload a file').setInputFiles(paper);
   await expect(page.getByRole('article', { name: 'Registration' })).toBeVisible();
   await press(page, /Yes, next/);
-  await press(page, /Yes, that's it/);
+  await press(page, /Do it later/);
   await page.getByRole('textbox', { name: 'Odometer' }).fill('210');
   await press(page, /Add vehicle/);
   await expect(page).toHaveURL(/#\/home$/);
@@ -71,7 +71,7 @@ test('eight Plug journeys', async ({ page }) => {
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText('J$6,244')).toBeVisible();
   await press(page, /Done/);
-  await press(page, /Service plan/);
+  await press(page, /service plan/);
   await press(page, /Oil change/);
   await press(page, /I've done it/);
   await page.getByRole('button', { name: 'Save', exact: true }).click();

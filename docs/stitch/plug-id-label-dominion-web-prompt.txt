@@ -1,0 +1,85 @@
+ROAM DOMINION — WHICH CAR IS THIS — FULL DESIGN PROMPT (GOOGLE STITCH) — DESKTOP
+
+HOW TO USE THIS FILE
+- New Stitch project, type "Web". Paste FIRST PASTE (it holds Screens 1 and 2), then Screen 3. Count the drawings: 3 in total.
+- Never paste the last section ("FOR CLAUDE — DO NOT PASTE").
+
+==================== FIRST PASTE ====================
+
+Roam Dominion - Which car is this (desktop):
+
+Dominion is Roam's console for car data. A driver took a photo of the ID label on their car, and its code is new to Roam. Here one person looks at the label, picks the car it belongs to, and saves the code, so every later car with that code is known by itself. It should take ten seconds: the label on one side, the likely cars on the other, one clear button. The feel is a modern, friendly consumer app in Dominion's colourful glass look: airy cards, generous spacing, soft elevation, clear hierarchy. Desktop web, 1440 px wide, light mode. Make each screen tall enough to show everything, no inner scrolling. Draw only the screens asked for in this message.
+
+BRAND IDENTITY (theme: Dominion Aurora)
+- Canvas: a soft gradient from lavender #f4f1ff (top left) through #fcf8ff to warm peach #fff4ec (bottom right), with three large blurred colour glows behind the content: violet #7c5cff at 14%, coral #ff7a59 at 10%, aqua #22d3ee at 10%.
+- Light colours: surface (cards, panels) white glass rgba(255,255,255,0.8) with a 20 px background blur and a thin white border; raised (inputs, chips) #f6f2ff; quiet border #e2ddf8; control border #7f72b8; text #1a1837; soft text #484556; primary violet #6d4aff with white text; accent #5427e6; success #047857; warning #b45309; danger #be123c; focus ring #6d4aff.
+- Maker colours (each maker keeps its own two-colour gradient everywhere): Toyota coral #ff5f6d → amber #ffc371; Nissan green #11998e → #38ef7d; Suzuki lime #84cc16 → teal #14b8a6; Mazda rose #f43f5e → purple #a855f7; Daihatsu pink #ff5fa2 → peach #ffb86b; Subaru sky #38bdf8 → indigo #6366f1; Honda blue #4776e6 → violet #8e54e9; Mitsubishi amber #f59e0b → red #ef4444.
+- THE PLATE (the signature of these screens): the facts read from a car's label sit on a silver-white rounded plate, #ffffff to #eceaf6, with a small round screw in each corner and a soft shadow, like the metal plate inside a car door.
+- Type: headings "Plus Jakarta Sans" (page title 32 px extra bold, card titles 18 px bold); body "Inter" 15 px; small print 13 px. Counts in Plus Jakarta Sans semibold with tabular figures. No monospace fonts anywhere.
+- Panels and cards: 24 px rounded glass, 24 px padding, soft colourful shadow 0 20px 40px -12px rgba(109,74,255,0.18). Dialogs: white, 32 px rounded, centred over the dimmed page.
+- Codes: only on the silver plate and in its fields, in Plus Jakarta Sans semibold, never in a typewriter font.
+- Status chips: "Confirmed" mint #047857 on #dcfce7 with a tick; "Needs checking" amber #b45309 on #fff3d6 with a small clock; "Verified by manual" mint with a small book-and-tick icon; "No manual yet" soft grey with a small book icon.
+- Buttons, 48 px tall, 16 px rounded: main = violet gradient #6d4aff → #5427e6 → #8127cf with white text and a soft violet glow; secondary = white glass with violet #5427e6 text and a 1.5 px #7f72b8 border; danger = solid #be123c with white text.
+- Icons: Material Symbols Rounded, filled. One icon per card.
+- Pictures: never generate photos or illustrations of cars, people, hands, logos or parts. Cars are only ever the white car icon inside a coloured circle. No maker logos.
+- Dominion frame: a white glass sidebar on the left, 272 px, with rounded 16 px item pills. Top: a round gradient ring logo and "DOMINION". Groups in small soft text: Overview; Master data (Vehicles, selected: violet pill with white text; Places and Maps; Fuel; Tolls; Tax); Engines (Fuel Brain, Toll Brain, Matching Brain); Distribution (Apps, Data API, Change requests); Platform (Staff and roles, Activity log, Platform Ops, Global settings). Top bar: a rounded search "Find a page", a moon icon, and the avatar "DT · Deeki T · Owner".
+- Sample data (use these exact values, never others):
+  - The car waiting: 2020 Toyota Roomy. Three people are waiting for it. Label code "DBA-M900A-GBME", frame "M900A", engine "1KR-FE", 996 cc, automatic, front wheel drive.
+  - Cars it could be: "Toyota Roomy X" 2016 to 2020; "Toyota Roomy Custom G" 2016 to 2020; "Toyota Roomy Custom G-T" 2016 to 2020, engine "1KR-VET".
+  - The owner is Deeki T. Today is Wed 30 Dec 2026.
+
+DESIGN PRINCIPLES
+- The number speaks first: big figures, short names, no explaining sentences under titles.
+- One decision on the page. The things that agree are calm and mint; the one that differs stands out in amber.
+- One solid violet main button per card or screen; everything else has a border or sits behind a round ⋯ button. Nothing looks like a text link.
+- Plain words. The only codes are the ones printed on the label. No invented scores or trends.
+- 8 px spacing grid, targets at least 44 px, lots of air.
+- No pictures of cars, people or parts.
+
+
+SCREEN 1 — Which car is this?
+Dominion frame as described above. Full page.
+- Title row: a round back button, "Which car is this?" (32 px extra bold), a violet pill chip with a small plug icon "Roam Plug" and a soft chip with a small clock "3 waiting"; on the right a round ⋯ button.
+- Two columns. Left column, 460 px wide, one tall glass panel "From the label": a plain light-grey rounded box with a small image outline icon in the middle, and a round "make bigger" icon button at its corner, 260 px tall. Under it the silver plate with seven lines, label on the left in soft text and value in bold on the right: "Code" "DBA-M900A-GBME"; "Frame" "M900A"; "Engine" "1KR-FE"; "Size" "996 cc"; "Gearbox" "Automatic"; "Drive" "Front"; "Colour" "B79". Under the plate one mint line with a tick: "Frame matches the papers".
+- Right column, a glass panel "It could be": three cards, each one big button with a round choice mark, a coral to amber circle with a white car icon, the name in bold, soft years and small check chips.
+1. "Toyota Roomy X"; "2016 to 2020"; mint chips "Engine", "Size", "Drive"; soft chip "No code yet". This one is chosen: a thick violet border and a filled violet mark.
+2. "Toyota Roomy Custom G"; "2016 to 2020"; mint chips "Engine", "Size", "Drive"; soft chip "No code yet".
+3. "Toyota Roomy Custom G-T"; "2016 to 2020"; one amber chip "Different engine", mint chips "Size", "Drive".
+- At the foot of the right panel, a search box "Find another car".
+- Bottom right of the page: a secondary button "Ask for a clearer photo" with a camera icon, a secondary button "New version" with a plus icon, and the main button "It's this car".
+
+
+SCREEN 2 — Save this code?
+A dialog, 560 px wide, centred over the dimmed plain page.
+- Title "Save this code?" with a round ✕ button.
+- The silver plate, wide and low, with "DBA-M900A-GBME" in 22 px bold in the middle. A short violet arrow points down from it to a card with a coral to amber circle, "Toyota Roomy X" in bold and soft "2016 to 2020".
+- A field "Checked against", a dropdown filled with "Maker's parts catalogue", and under it an input "Page or link" filled with "Roomy M900A, page 14".
+- A soft mint card with a small bell icon: "3 cars will be ready".
+- Bottom: secondary "Cancel" and main "Save".
+
+==================== END OF FIRST PASTE ====================
+
+
+SCREEN 3 — New version
+Same Roam Dominion desktop frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No photos, no pictures of cars, no people.
+- A dialog, 560 px wide, centred over the dimmed plain page.
+- Title "New version" with a round ✕ button. Under it soft "Toyota Roomy · M900A".
+- Fields in two columns, filled in from the label, each with a small mint "From the label" chip: "Code" "DBA-M900A-GBME"; "Engine" "1KR-FE"; "Size" "996 cc"; "Gearbox" "Automatic"; "Drive" "Front". Then two fields without a chip: "Version name", empty, with soft "Optional"; "Made from" "2016" and "to" "2020" side by side.
+- One amber line with a small clock: "Specs and parts still need checking".
+- Bottom: secondary "Cancel" and main "Add version".
+
+
+==================== FOR CLAUDE — DO NOT PASTE ====================
+
+Plan: docs/plans/plug-vehicle-verify.md, section 7. The plan wins where they differ. The sample code and versions are made up.
+
+NOT DRAWN
+- The list: today's Pending catalog, Vehicles tab, with a "Roam Plug" chip on the row and "3 waiting".
+- A car with no label: the left side shows what the papers say, with no photo box, and "It's this car" links the cars without saving a code. "New version" asks for the code only if there is one.
+- Ask for a clearer photo: our own confirm. The person's row and one alert come back.
+- Someone else already answered it, loading, couldn't load, no signal: the shared set.
+
+RULES
+- Never show the person's name, email, phone or plate.
+- The label photo is deleted when the answer is saved, or after 30 days.
+- Save needs a source. "Owner's label only" is one of the choices and saves the code as Needs checking, so it settles nobody's car yet.

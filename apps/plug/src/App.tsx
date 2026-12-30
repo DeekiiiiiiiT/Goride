@@ -14,6 +14,7 @@ import { HomeScreen } from './app/Home';
 import { NearbyScreen } from './app/Nearby';
 import { CountryScreen, Door, KeepsAgreement, ResetScreen, SignInScreen, TownScreen, WelcomeScreen } from './app/Opening';
 import { AddVehicleScreen } from './app/AddVehicle';
+import { LabelScreen } from './app/Label';
 import { FuelSavedScreen, LogFuelScreen } from './app/Fuel';
 import { HistoryScreen, SpendingScreen } from './app/History';
 import { AlertSettingsScreen, AlertsScreen, MeScreen, PrivacyScreen, ReportsScreen, SettingsScreen, SupportScreen } from './app/Me';
@@ -135,6 +136,7 @@ export default function App() {
             <Route path="/me/support" element={<SupportScreen />} />
             <Route path="/garage" element={<VehicleScreen />} />
             <Route path="/garage/add" element={<AddVehicleScreen />} />
+            <Route path="/garage/label" element={<LabelScreen />} />
             <Route path="/garage/plan" element={<PlanScreen />} />
             <Route path="/garage/plan/:code" element={<PlanItemScreen />} />
             <Route path="/garage/service" element={<LogServiceScreen />} />

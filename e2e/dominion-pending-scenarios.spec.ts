@@ -328,7 +328,7 @@ test.describe("Vehicles", () => {
   test("real test copy: the waiting version, its review sheet, Reject asks why", async ({ page }, info) => {
     await mock(page, {});
     await open(page, "vehicles");
-    const item = isPhone(page) ? page.getByTestId("vehicles-card") : page.getByTestId("vehicles-row");
+    const item = page.getByTestId(isPhone(page) ? "vehicles-card" : "vehicles-row").filter({ hasNotText: "Roam Plug" });
     await expect(item.first()).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId("research-vehicles-tab")).not.toContainText(" FF");
     await expectGoodLook(page, info, "vehicles");

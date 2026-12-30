@@ -10,7 +10,7 @@ export type Hours = Record<string, [string, string] | null>;
 export type Shop = { place: string; name: string; business?: string | null; address: string | null; parish: string | null; lat: number; lng: number; phone: string | null; whatsapp: string | null; hours: Hours | null; days: number | null; /** The shop front, once Roam checked it. */ photo?: ShopPhoto | null; /** Can it be asked to hold a part. Only on the shop's own page. */ asks?: Asks | null };
 export type StockRow = { id: string; partId: string | null; name: string; brand: string | null; number: string | null; condition: 'new' | 'used' | 'rebuilt'; type: 'genuine' | 'aftermarket' | null; price: number | null; fits: true | null; /** The small picture of the shop's own part. */ photo?: string | null; shop: Shop };
 /** `again` is there only when the vehicle couldn't be loaded. */
-export type Car = { variant: string | null; year: number | null; label: string; line: string; again?: () => void };
+export type Car = { variant: string | null; /** Its ID label is in, so we know the exact version. */ known?: boolean; /** Its ID label is still to come. */ finish?: boolean; year: number | null; label: string; line: string; again?: () => void };
 export type { Pin };
 
 export const money = (price: number | null) => (price == null ? 'Ask for the price' : inMoney(price, currentPack()));
@@ -48,7 +48,7 @@ export const whatsappLink = (number: string | null) => chat(number, currentPack(
 /** Letters and numbers that count towards the 3 a search needs. */
 export const enough = (q: string) => q.replace(/[\s\-./]/g, '').length >= 3;
 
-export const carQuery = (car: Car | null | undefined) => (car?.variant ? `variant=${encodeURIComponent(car.variant)}${car.year ? `&year=${car.year}` : ''}` : '');
+export const carQuery = (car: Car | null | undefined) => (car?.variant ? `variant=${encodeURIComponent(car.variant)}${car.year ? `&year=${car.year}` : ''}${car.known ? '&label=1' : ''}` : '');
 
 export function usePin(): Pin | null {
   const [pin, setPin] = useState(myPin);

@@ -90,6 +90,8 @@ export type ResearchJobListItem = {
   /** RE-73: the owner's note when the job was closed on their say-so (shown as Closed), else null. */
   closedNote?: string | null;
   updatedAt: string;
+  /** A car somebody added in Roam Plug. It waits for a person, not research. */
+  roamPlug?: boolean;
   /** Vehicle and model jobs: the car being researched. */
   subject?: { make: string; model: string; year: number | null } | null;
   vehicleProposals?: Array<Pick<VehicleProposal, "make" | "model" | "production_start_year" | "production_end_year" | "chassis_code" | "engine_code" | "drivetrain" | "grade" | "market" | "action" | "status">>;
