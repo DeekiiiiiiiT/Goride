@@ -431,7 +431,7 @@ export function registerMaintenanceMasterRoutes(route: RouteApp, supabase: Supab
           .maybeSingle();
         if (eError) throw eError;
         const { count, error: cError } = await supabase
-          .from("vehicle_catalog")
+          .from("vehicle_catalog_live")
           .select("id", { count: "exact", head: true })
           .eq("engine_family_id", row.engine_family_id);
         if (cError) throw cError;

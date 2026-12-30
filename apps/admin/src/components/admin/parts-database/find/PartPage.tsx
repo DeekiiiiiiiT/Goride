@@ -1,5 +1,6 @@
 // Stitch: desktop screens 7 (Part page), 8 (Select mode), 9 (Not on file yet); phone same numbers. Plan F5, F5b, F5c.
 // Number rows are two lines (owner, 19 Dec): brand + number + copy + name on top; place, status, source chips and buttons under.
+import { ManualBadge } from "../../vehicle-catalog/ManualBadge";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -128,6 +129,7 @@ export function PartPage({
           <div className="min-w-0">
             <h2 className="pdb-head text-[28px] font-extrabold leading-tight md:text-[34px]">{name}</h2>
             <p className="text-[15px] text-[var(--pdb-muted)]">{carLabel}</p>
+            {any ? null : <span className="mt-1 block"><ManualBadge carId={carId} /></span>}
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">

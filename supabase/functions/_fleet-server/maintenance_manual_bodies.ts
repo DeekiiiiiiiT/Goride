@@ -206,7 +206,7 @@ export async function readBodyCars(
     if (!values.length) continue;
     for (let from = 0; ; from += 1000) {
       const { data, error } = await supabase
-        .from("vehicle_catalog")
+        .from("vehicle_catalog_live")
         .select(BODY_CAR_COLUMNS)
         .in(column, values as string[])
         .order("id", { ascending: true })

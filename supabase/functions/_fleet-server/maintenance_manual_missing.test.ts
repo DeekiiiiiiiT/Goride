@@ -277,7 +277,7 @@ function fakeClient(rows: { cars: CatalogCar[]; specs: Array<Record<string, unkn
   const answer = (table: string) => {
     if (table === "maintenance_manual_spec_row") return rows.specs;
     if (table === "maintenance_task_templates") return [];
-    if (table === "vehicle_catalog") return rows.cars;
+    if (table === "vehicle_catalog" || table === "vehicle_catalog_live") return rows.cars;
     if (table === "vehicle_platform") return [{ id: GDH_FAMILY, parent_id: null }];
     if (table === "maintenance_manual") return [];
     return [];

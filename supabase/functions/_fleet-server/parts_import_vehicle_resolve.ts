@@ -57,7 +57,7 @@ export async function resolveVehicleForImport(
   if (!parsed) return { id: null, candidates: [] };
 
   const { data: broad, error } = await supabase
-    .from("vehicle_catalog")
+    .from("vehicle_catalog_live")
     .select("id, make, model, chassis_code, production_start_year, production_end_year, version_name:trim_series")
     .ilike("make", parsed.make)
     .ilike("model", parsed.model)

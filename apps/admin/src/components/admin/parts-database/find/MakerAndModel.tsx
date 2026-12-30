@@ -3,6 +3,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { fetchFindParts, fetchFindPartsCoverage, type CatalogVariantPick } from "../partsDatabaseApi";
 import { Btn, Card, Chip, CouldNotLoad, Empty, InfoTip, LoadingTiles, PIcon, Pill, SearchBox, makerGradient } from "../kit/pdbKit";
+import { ManualBadge, ManualModelBadge } from "../../vehicle-catalog/ManualBadge";
+import { MANUAL_WORDS, useManualIndex } from "../../vehicle-catalog/manualLedger";
 import { driveName, engineLine, engineText, useCarLines, yearsText } from "./findShared";
 
 export type Version = CatalogVariantPick & {
@@ -17,8 +19,12 @@ export type Version = CatalogVariantPick & {
 export function MakerPage({ make, onModel, onBack }: { make: string; onModel: (model: string) => void; onBack: () => void }) {
   const lines = useCarLines();
   const [q, setQ] = useState("");
+  const manuals = useManualIndex();
+  const [backedOnly, setBackedOnly] = useState(false);
+  const hasManual = (model: string) => (manuals.model(make, model)?.[0] ?? 0) > 0;
   const models = (lines.data ?? []).filter((l) => l.make.toLowerCase() === make.toLowerCase());
-  const shown = models.filter((l) => l.model.toLowerCase().includes(q.trim().toLowerCase()));
+  const backed = models.filter((l) => hasManual(l.model)).length;
+  const shown = models.filter((l) => (!backedOnly || hasManual(l.model)) && l.model.toLowerCase().includes(q.trim().toLowerCase()));
   return (
     <div className="flex flex-col gap-6" data-testid="fp-maker-page">
       <div className="flex flex-wrap items-center gap-3">
@@ -32,10 +38,15 @@ export function MakerPage({ make, onModel, onBack }: { make: string; onModel: (m
         </div>
       </div>
       <SearchBox value={q} onChange={setQ} label={`Search ${make} models`} placeholder={`Search ${make} models`} testId="fp-model-search" />
+      {backed > 0 && backed < models.length ? (
+        <div className="flex flex-wrap gap-2">
+          <Pill on={backedOnly} onClick={() => setBackedOnly(!backedOnly)} testId="fp-maker-manual">{MANUAL_WORDS.verified} <span className="pdb-num">{backed}</span></Pill>
+        </div>
+      ) : null}
       {lines.isLoading ? <LoadingTiles /> : null}
       {lines.isError ? <CouldNotLoad onRetry={() => { void lines.refetch(); }} /> : null}
       {lines.data && !shown.length ? (
-        q ? <Empty title={`No ${make} model matches '${q}'.`} action={<Btn onClick={() => setQ("")}>Clear search</Btn>} /> : <Empty title={`No ${make} models on file yet.`} />
+        q || backedOnly ? <Empty title={q ? `No ${make} model matches '${q}'.` : `No ${make} model has a manual yet.`} action={<Btn onClick={() => { setQ(""); setBackedOnly(false); }}>Show all models</Btn>} /> : <Empty title={`No ${make} models on file yet.`} />
       ) : null}
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
         {shown.map((l) => (
@@ -54,6 +65,7 @@ export function MakerPage({ make, onModel, onBack }: { make: string; onModel: (m
               <span className="block text-[13px] text-[var(--pdb-muted)]">
                 {[yearsText(l.yearFrom, l.yearTo), l.versions != null ? `${l.versions} version${l.versions === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ")}
               </span>
+              <span className="mt-1 block"><ManualModelBadge make={make} model={l.model} /></span>
             </span>
             {l.hasParts === true ? <Chip tone="violet">Parts on file</Chip> : l.hasParts === false ? <Chip tone="slate">No parts yet</Chip> : null}
           </button>
@@ -93,6 +105,8 @@ export function ModelPage({
   const [year, setYear] = useState(initialYear ?? "");
   const [engine, setEngine] = useState("");
   const [drive, setDrive] = useState("");
+  const manuals = useManualIndex();
+  const [manual, setManual] = useState<"" | "with" | "without">("");
 
   useEffect(() => {
     if (versions.length === 1) onVersion(versions[0], versionTitle(versions[0]), true);
@@ -117,9 +131,11 @@ export function ModelPage({
     if (y && !((v.production_start_year ?? 0) <= y && (v.production_end_year == null || v.production_end_year >= y))) return false;
     if (engine && engineText(v) !== engine) return false;
     if (drive && driveName(v.drivetrain) !== drive) return false;
+    if (manual && (manuals.car(v.id) === "verified") !== (manual === "with")) return false;
     return true;
   });
-  const narrowed = Boolean(year || engine || drive);
+  const narrowed = Boolean(year || engine || drive || manual);
+  const backed = versions.filter((v) => manuals.car(v.id) === "verified").length;
   const others = versions.filter((v) => !matches.includes(v));
 
   return (
@@ -155,12 +171,18 @@ export function ModelPage({
                 {drives.map((d) => <Pill key={d} on={drive === d} onClick={() => setDrive(drive === d ? "" : d)}>{d}</Pill>)}
               </ChoiceRow>
             ) : null}
+            {manuals.ready && backed > 0 && backed < versions.length ? (
+              <ChoiceRow label="Manual">
+                <Pill on={manual === "with"} onClick={() => setManual(manual === "with" ? "" : "with")} testId="fp-manual-with">{MANUAL_WORDS.verified} <span className="pdb-num">{backed}</span></Pill>
+                <Pill on={manual === "without"} onClick={() => setManual(manual === "without" ? "" : "without")} testId="fp-manual-without">No manual <span className="pdb-num">{versions.length - backed}</span></Pill>
+              </ChoiceRow>
+            ) : null}
           </Card>
           {narrowed ? (
             <section className="flex flex-col gap-3">
               <p className="text-[13px] font-semibold text-[var(--pdb-muted)]">{matches.length} version{matches.length === 1 ? "" : "s"} match{matches.length === 1 ? "es" : ""}</p>
               {matches.length ? matches.map((v) => <VersionCard key={v.id} v={v} make={make} strong onPick={() => onVersion(v, versionTitle(v), false)} />) : (
-                <Empty title="No version matches these picks." action={<Btn onClick={() => { setYear(""); setEngine(""); setDrive(""); }}>Clear filters</Btn>} />
+                <Empty title="No version matches these picks." action={<Btn onClick={() => { setYear(""); setEngine(""); setDrive(""); setManual(""); }}>Clear filters</Btn>} />
               )}
             </section>
           ) : null}
@@ -211,6 +233,7 @@ function VersionCard({ v, make, strong, onPick }: { v: Version; make: string; st
       <span className="min-w-0 flex-1">
         <span className="pdb-head block text-[16px] font-bold">{versionTitle(v)}</span>
         <span className="block text-[13px] text-[var(--pdb-muted)]">{[built ? `Built ${built}` : "", v.transmission].filter(Boolean).join(" · ")}</span>
+        <span className="mt-1 block"><ManualBadge carId={v.id} /></span>
       </span>
       {v.chassis_code ? <span className="pdb-num hidden text-[13px] text-[var(--pdb-muted)] sm:block">{v.chassis_code}</span> : null}
       {count != null ? <Chip tone="violet">{count} part{count === 1 ? "" : "s"}</Chip> : null}

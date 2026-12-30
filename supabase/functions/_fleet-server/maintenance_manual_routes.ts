@@ -351,7 +351,7 @@ async function plainFamilyVersions(
   for (const scope of scopes) {
     for (let from = 0; ; from += 500) {
       let query = supabase
-        .from("vehicle_catalog")
+        .from("vehicle_catalog_live")
         .select("id, make, model, production_start_year, production_end_year, drivetrain, engine_type, engine_code, catalog_trim, trim_series, engine_displacement_l, engine_displacement_cc, transmission, fuel_type, fuel_category, market, powertrain, chassis_code, platform_id, added_from_manual_id");
       query = scope.make ? query.ilike("make", scope.make).ilike("model", scope.model) : query.in("platform_id", ids);
       const { data: page, error } = await query
@@ -421,7 +421,7 @@ async function carsOfMake(supabase: SupabaseClient, make: unknown): Promise<Name
   const out: NamedCar[] = [];
   for (let from = 0; ; from += 500) {
     const { data, error } = await supabase
-      .from("vehicle_catalog")
+      .from("vehicle_catalog_live")
       .select(MAKE_CAR_COLUMNS)
       .ilike("make", wanted)
       .order("id", { ascending: true })
@@ -473,7 +473,7 @@ async function bookVehicle(
     const { data: kids, error: kidError } = await supabase.from("vehicle_platform").select("id").in("parent_id", ids);
     if (kidError) throw kidError;
     const all = [...ids, ...((kids ?? []) as Array<{ id: string }>).map((k) => String(k.id))];
-    const { data: cars, error } = await supabase.from("vehicle_catalog").select("make, model").in("platform_id", all).limit(500);
+    const { data: cars, error } = await supabase.from("vehicle_catalog_live").select("make, model").in("platform_id", all).limit(500);
     if (error) throw error;
     list.push(...((cars ?? []) as Array<{ make: string | null; model: string | null }>).filter((c) => c.make && c.model));
   }
@@ -584,7 +584,7 @@ export async function modelEngines(
   for (const model of wanted) {
     for (let from = 0; ; from += 500) {
       const { data, error } = await supabase
-        .from("vehicle_catalog")
+        .from("vehicle_catalog_live")
         .select("id, make, model, platform_id, chassis_code, engine_code, engine_type, engine_displacement_l, fuel_type, market, production_start_year, production_end_year, production_start_month, production_end_month")
         .ilike("make", String(first.make))
         .ilike("model", model)
@@ -630,7 +630,7 @@ async function bookCars(
   const same = (a: unknown, b: unknown) => String(a ?? "").trim().toLowerCase() === String(b ?? "").trim().toLowerCase();
   for (let from = 0; ; from += 500) {
     const { data, error } = await supabase
-      .from("vehicle_catalog")
+      .from("vehicle_catalog_live")
       .select("*")
       .ilike("make", String(row.make))
       .ilike("model", String(row.model))
@@ -656,7 +656,7 @@ async function bookCars(
     const seen = new Set(all.map((car) => String(car.id)));
     for (let from = 0; ; from += 500) {
       const { data, error } = await supabase
-        .from("vehicle_catalog")
+        .from("vehicle_catalog_live")
         .select("*")
         .in("platform_id", familyIds)
         .order("production_start_year", { ascending: true })
@@ -990,7 +990,7 @@ async function siblingFamilies(
   const own = (await familyNames(supabase, [platformId])).get(platformId);
   if (!own?.make || !own.model) return [];
   const { data: cars, error } = await supabase
-    .from("vehicle_catalog")
+    .from("vehicle_catalog_live")
     .select("platform_id")
     .eq("make", own.make)
     .eq("model", own.model)
@@ -1092,7 +1092,7 @@ async function loadCatalogueFamilies(
   const cars: Array<Record<string, unknown>> = [];
   for (let from = 0; ; from += 1000) {
     const { data, error: carError } = await supabase
-      .from("vehicle_catalog")
+      .from("vehicle_catalog_live")
       // chassis_code: the model code a book prints, so a book's codes can settle its family (BU-ENG-06).
       // R8-02: engine_displacement_cc + engine_type, so a book that prints no code and no date is matched by the
       // 排気量 figure and the petrol / hybrid kind its own pages give (a 1.5 petrol Fit and a 1.5 hybrid one differ).
@@ -2874,7 +2874,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         if (like) {
           // People search by make and model ("Toyota Roomy"), so also find the families whose catalogue cars match.
           const words = like.split(" ").slice(0, 3);
-          let carQuery = supabase.from("vehicle_catalog").select("platform_id").not("platform_id", "is", null).limit(400);
+          let carQuery = supabase.from("vehicle_catalog_live").select("platform_id").not("platform_id", "is", null).limit(400);
           // The body is a vehicle's own word now (BU-ENG-40): searching "truck" finds the Liteace / Townace trucks.
           for (const w of words) carQuery = carQuery.or(`make.ilike.%${w}%,model.ilike.%${w}%,body_type.ilike.%${w}%`);
           const { data: carHits, error: carHitError } = await carQuery;
@@ -3290,11 +3290,12 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
       if (countError) throw countError;
       const noteRules = new Map(((counts ?? []) as Array<{ vehicle_catalog_id: string; note_rules: number }>).map((r) => [String(r.vehicle_catalog_id), Number(r.note_rules ?? 0)]));
       const items: Record<string, unknown> = {};
-      for (const row of (data ?? []) as Array<{ vehicle_catalog_id: string; status: string; manuals: unknown; fields: unknown }>) {
+      for (const row of (data ?? []) as Array<{ vehicle_catalog_id: string; status: string; manuals: unknown; fields: unknown; coverage?: unknown }>) {
         items[String(row.vehicle_catalog_id)] = {
           status: row.status,
           manuals: row.manuals ?? [],
           fields: row.fields ?? [],
+          coverage: row.coverage ?? undefined,
           note_rules: noteRules.get(String(row.vehicle_catalog_id)) ?? 0,
         };
       }

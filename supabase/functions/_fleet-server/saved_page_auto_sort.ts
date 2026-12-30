@@ -12,6 +12,7 @@ import {
   isFixingsName,
   positionSchemeOf,
   suggestedGroupName,
+  typeLooksLike,
   typeRoamAlreadyHas,
 } from "./saved_page_suggest.ts";
 import {
@@ -60,6 +61,9 @@ export type SortDecision = {
   /** False when the answer row already exists (owner answer, or Roam's saved answer). */
   writeAnswer: boolean;
 };
+
+/** A name that only looks like a part type Roam has: the owner is asked. */
+export type SortAsk = { key: string; rows: ResultRow[]; type: PartType };
 
 export type SortOpen = {
   key: string;
@@ -186,14 +190,16 @@ export function notARealPartName(name: SortName): string | null {
  *      is ahead of "Roam already has the type", so a fixing or a heading is never saved under a part it resembles);
  *   3. a part type Roam already has (page phrase, then plain name; never for a fixing);
  *   4. Roam's own saved answer (a track only while its type is active; a skip unless a type now covers the name);
- *   5. everything else is open for the AI.
+ *   5. a name that only looks like a part type Roam has is asked, unless the owner already said it isn't that part;
+ *   6. everything else is open for the AI.
  */
 export function sortUnknownNames(input: {
   names: ReadonlyArray<SortName>;
   types: ReadonlyArray<PartType>;
   saved: SavedAnswers;
-}): { decided: SortDecision[]; open: SortOpen[] } {
+}): { decided: SortDecision[]; asks: SortAsk[]; open: SortOpen[] } {
   const decided: SortDecision[] = [];
+  const asks: SortAsk[] = [];
   const open: SortOpen[] = [];
 
   for (const name of input.names) {
@@ -294,7 +300,14 @@ export function sortUnknownNames(input: {
       }
     }
 
-    // 5. Ask the AI.
+    // 5. Close to a part Roam has, but not its name: the owner decides.
+    const close = name.rows.some((r) => r.notTypeId) ? null : typeLooksLike(name.phrase, name.name, input.types);
+    if (close) {
+      asks.push({ key: name.key, rows: name.rows, type: close });
+      continue;
+    }
+
+    // 6. Ask the AI.
     open.push({
       key: name.key,
       name: name.name,
@@ -306,5 +319,5 @@ export function sortUnknownNames(input: {
     });
   }
 
-  return { decided, open };
+  return { decided, asks, open };
 }

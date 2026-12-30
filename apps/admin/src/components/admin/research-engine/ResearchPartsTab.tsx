@@ -3,6 +3,7 @@
  * Rows are research jobs for parts and specs, plus fleet requests that have no research job (answered by hand).
  * Never shows who asked, when, or how many (RE-23).
  */
+import { ManualBadge } from "../vehicle-catalog/ManualBadge";
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { useAuth } from "../../auth/AuthContext";
@@ -52,7 +53,7 @@ const PAGE_SIZE = 25;
 
 function carRowLines(car: Parameters<typeof carNameLines>[0]) {
   const c = carNameLines(car);
-  return { carName: c.name, carSub: c.sub, make: c.make };
+  return { carId: (car as { id?: string } | null)?.id ?? null, carName: c.name, carSub: c.sub, make: c.make };
 }
 
 type Row = {
@@ -63,6 +64,7 @@ type Row = {
   pill: StatePill;
   routeLine: string | null;
   car: string;
+  carId: string | null;
   carName: string;
   carSub: string;
   make: string;
@@ -483,6 +485,7 @@ function CarCell({ r, stacked }: { r: Row; stacked?: boolean }) {
           </div>
         )}
         {r.codes ? <div className="truncate text-[13px] text-[var(--pdb-faint)]">{r.codes}</div> : null}
+        <ManualBadge carId={r.carId} />
       </div>
     </div>
   );

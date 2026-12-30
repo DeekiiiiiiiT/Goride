@@ -195,3 +195,35 @@ Deno.test("R1 step 5: a real, unnamed part is open for the AI with one sample li
   assertEquals(out.decided.length, 0);
   assertEquals([out.open[0].name, out.open[0].line], ["Example motor", "99999-Z0501 11.2016 09.2020"]);
 });
+
+Deno.test("29 Dec: a name that only looks like a part Roam has is asked, never saved under it", () => {
+  const types: PartType[] = [
+    { id: "t-oil", name: "Oil filter", scheme: "none" },
+    { id: "t-tank", name: "Radiator reserve tank", scheme: "none" },
+    { id: "t-pipe", name: "Water by-pass pipe", scheme: "none" },
+  ];
+  const rows = [
+    row(2, "15678A - FILTER, OIL CONTROL VALVE", "99999-Z0601"),
+    row(4, "16567 - HOSE(FOR RADIATOR RESERVE TANK)", "99999-Z0602"),
+    row(6, "16258C - GASKET(FOR WATER BY-PASS PIPE)", "99999-Z0603"),
+    row(8, "15601 - FILTER SUB-ASSY, OIL", "99999-Z0604"),
+  ];
+  const out = sortUnknownNames({ names: buildSortNames(rows, GROUPS), types, saved: new Map() });
+  assertEquals(out.asks.map((a) => a.type.id), ["t-oil", "t-tank", "t-pipe"]);
+  assertEquals(out.decided.map((d) => [d.verdict, d.typeId]), [["track", "t-oil"]]);
+  assertEquals(out.open.length, 0);
+});
+
+Deno.test("29 Dec: once the owner says it isn't that part, it is sorted as its own and not asked again", () => {
+  const types: PartType[] = [{ id: "t-oil", name: "Oil filter", scheme: "none" }];
+  const rows = [row(2, "15678A - FILTER, OIL CONTROL VALVE", "99999-Z0601", { notTypeId: "t-oil" })];
+  const out = sortUnknownNames({ names: buildSortNames(rows, GROUPS), types, saved: new Map() });
+  assertEquals([out.asks.length, out.decided.length, out.open.map((o) => o.name)], [0, 0, ["Oil control valve filter"]]);
+  // The part type made for it is then found by its own name, on every later page.
+  const later = sortUnknownNames({
+    names: buildSortNames([row(2, "15678A - FILTER, OIL CONTROL VALVE", "99999-Z0601")], GROUPS),
+    types: [...types, { id: "t-ocv", name: "Oil control valve filter", scheme: "none" }],
+    saved: new Map(),
+  });
+  assertEquals(later.decided.map((d) => d.typeId), ["t-ocv"]);
+});

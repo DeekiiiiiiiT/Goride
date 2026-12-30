@@ -1,4 +1,5 @@
 // Stitch: desktop screen 13 left panel; phone screen 13 filter sheet. Plan P1.
+import { ManualModelBadge } from "../../vehicle-catalog/ManualBadge";
 import type { CatalogMatch } from "../partsCatalogUrl";
 import { materialIconForArea } from "../import/importAreaIcons";
 import { Btn, FIELD, PIcon, Pill } from "../kit/pdbKit";
@@ -78,6 +79,7 @@ export function FullDatabaseFilterPanel({
           <option value="">All models</option>
           {models.map((m) => <option key={m} value={m}>{m}</option>)}
         </Select>
+        {make && model ? <ManualModelBadge make={make} model={model} /> : null}
         <Select label="Year" value={year} disabled={!model} onChange={onYear}>
           <option value="">All years</option>
           {years.map((y) => <option key={y} value={y}>{y}</option>)}

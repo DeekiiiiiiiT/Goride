@@ -25,6 +25,7 @@ import { registerPartPictureAdminRoutes } from "../_fleet-server/part_picture_ad
 import { registerPartDrawingRoutes } from "../_fleet-server/part_drawing_routes.ts";
 import { registerCatalogueSectionRoutes } from "../_fleet-server/catalogue_section_routes.ts";
 import { withPrivacyGuard } from "../_fleet-server/research_privacy.ts";
+import { registerVehicleLedgerRoutes } from "../_fleet-server/vehicle_ledger_routes.ts";
 import { registerVehicleCatalogWriteRoutes } from "../_fleet-server/vehicle_catalog_write_routes.ts";
 
 const app = new Hono().basePath("/platform-catalog");
@@ -393,7 +394,7 @@ app.get("/vehicle-catalog", async (c) => {
     const q = (c.req.query("q") || "").replace(/[^a-zA-Z0-9 ]/g, "").trim();
     const limit = Math.min(Math.max(Number(c.req.query("limit") ?? 40) || 40, 1), 500);
     const offset = Math.max(Number(c.req.query("offset") ?? 0) || 0, 0);
-    let query = sb.from("vehicle_catalog").select(CATALOG_COLUMNS).order("make").range(offset, offset + limit - 1);
+    let query = sb.from("vehicle_catalog_live").select(CATALOG_COLUMNS).order("make").range(offset, offset + limit - 1);
     if (q) query = query.or(`make.ilike.%${q}%,model.ilike.%${q}%`);
     const { data, error } = await query;
     if (error) throw error;
@@ -446,6 +447,8 @@ try {
   registerPartDrawingRoutes(app, writer);
   // Parts by the maker's own catalogue sections: staff read, owner writes. Dominion only.
   registerCatalogueSectionRoutes(app, writer);
+  // One list of cars with a manual, one set of counts, cars that are in twice. Dominion only.
+  registerVehicleLedgerRoutes(app, writer);
   registerVehicleCatalogWriteRoutes(app, writer);
 } catch (err) {
   console.error("catalog master writes not mounted", err instanceof Error ? err.message : err);

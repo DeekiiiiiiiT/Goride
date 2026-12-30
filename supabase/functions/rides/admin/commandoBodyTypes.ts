@@ -47,7 +47,7 @@ async function facetsFromCatalog(): Promise<CommandoBodyTypeFacet[]> {
 
   for (;;) {
     const { data, error } = await supabase
-      .from("vehicle_catalog")
+      .from("vehicle_catalog_live")
       .select("body_type, seating_capacity, vehicle_class")
       .eq("vehicle_class", "car")
       .range(from, from + FACET_PAGE - 1);

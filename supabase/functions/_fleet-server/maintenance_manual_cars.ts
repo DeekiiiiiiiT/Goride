@@ -343,7 +343,7 @@ export async function loadModelCars(
   const out: Array<CatalogCar & ProofCar> = [];
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await supabase
-      .from("vehicle_catalog")
+      .from("vehicle_catalog_live")
       .select(PROOF_CAR_COLUMNS)
       .ilike("make", make)
       .ilike("model", model)

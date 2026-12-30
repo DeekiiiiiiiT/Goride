@@ -82,7 +82,7 @@ function chain(data: unknown) {
 function catalogClient(variants: Array<Record<string, unknown>>) {
   return {
     from(table: string) {
-      if (table === "vehicle_catalog") return chain(variants);
+      if (table === "vehicle_catalog" || table === "vehicle_catalog_live") return chain(variants);
       return chain([]);
     },
   };
@@ -228,7 +228,7 @@ function catalogClientWithTolerance(
 ) {
   return {
     from(table: string) {
-      if (table === "vehicle_catalog") return chain(variants);
+      if (table === "vehicle_catalog" || table === "vehicle_catalog_live") return chain(variants);
       // universal_part links to a part type through its spec key (4-05).
       if (table === "spec_key") {
         return { select: () => ({ or: () => Promise.resolve({ data: [{ key: "brake_pad_thickness" }], error: null }) }) };
@@ -343,7 +343,7 @@ function roomy2019Client(partsByVariant: Record<string, string[]>) {
   const variants = [car("m900"), car("m910")];
   return {
     from(table: string) {
-      if (table === "vehicle_catalog") return chain(variants);
+      if (table === "vehicle_catalog" || table === "vehicle_catalog_live") return chain(variants);
       if (table === "variant_parts_readiness") return chain({ ready: true });
       if (table === "supplier_part_offer") return chain([]);
       if (table === "part_listing") return chain([]);
