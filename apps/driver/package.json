@@ -92,7 +92,7 @@
     "fake-indexeddb": "^6.2.9",
     "tailwindcss": "4.1.12",
     "terser": "5.49.0",
-    "vite": "6.3.5",
+    "vite": "6.4.6",
     "vitest": "^3.2.4"
   }
 }
