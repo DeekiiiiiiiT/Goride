@@ -15,7 +15,7 @@ export function Health() {
       {q.isPending ? <Loading rows={6} /> : !h ? <LoadFailed what="the health page" error={q.error} retry={() => void q.refetch()} /> : <>
         <Board label="Right now" stations={[
           { key: 'emails', icon: 'mail', label: 'Emails', value: sendsWord(h.emails), light: sendsLight(h.emails) }, { key: 'alerts', icon: 'notifications', label: 'Phone alerts', value: sendsWord(h.alerts), light: sendsLight(h.alerts) },
-          { key: 'scans', icon: 'document_scanner', label: 'Paper scans', value: `${count(h.scans.used)} of ${count(h.scans.most)}`, light: h.scans.state === 'full' ? 'out' : 'ok' },
+          { key: 'scans', icon: 'document_scanner', label: 'Paper scans', value: `${count(h.scans.used)} of ${count(h.scans.most)}`, light: h.scans.state === 'full' ? 'out' : h.scans.state === 'near' ? 'low' : 'ok' },
           { key: 'jobs', icon: 'schedule', label: 'Daily jobs', value: bad.some((j) => j.state === 'stopped') ? 'Stopped' : bad.length ? `${bad.length} not working` : 'Fine', light: bad.length ? 'out' : 'ok' },
         ]} />
         {troubles(h).map((t) => <div key={t.key} data-testid="trouble" className="card flex items-center gap-4 !border-[1.5px] !border-danger p-4 md:p-5"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-[color-mix(in_srgb,var(--app-danger)_13%,var(--app-surface))] text-danger"><Icon name={t.icon} size={24} /></span><span className="min-w-0"><h2 className="!text-[18px]">{t.title}</h2>{t.text ? <p className="text-[14px] text-muted">{t.text}</p> : null}</span></div>)}

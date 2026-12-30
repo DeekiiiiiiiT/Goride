@@ -87,7 +87,8 @@ function FitsMyCar({ car }: { car: Car | null | undefined }) {
               <button key={id} type="button" data-live-row="part" data-live-name={partName(part)} className="rp-card rp-fit" onClick={() => navigate(`/parts/${id}`)}>
                 <Tile look={look} size="s56" />
                 <span className="mid"><span className="rp-name">{partName(part)}</span>{part.manufacturer?.trim() || part.oem_part_number?.trim() ? <span className="rp-sub">{[part.manufacturer?.trim(), part.oem_part_number?.trim()].filter(Boolean).join(' · ')}</span> : null}
-                  {hit ? <span className="rp-sub has">{`In ${hit.shops} shop${hit.shops === 1 ? '' : 's'} · ${hit.shops > 1 && hit.price != null ? 'from ' : ''}${money(hit.price)}`}</span> : stock.data ? <span className="rp-sub">No shop has it right now</span> : null}</span>
+                  {hit ? <span className="rp-sub has">{`In ${hit.shops} shop${hit.shops === 1 ? '' : 's'} · ${hit.shops > 1 && hit.price != null ? 'from ' : ''}${money(hit.price)}`}</span> : stock.data ? <span className="rp-sub">No shop has it right now</span> : null}
+                  {part.match_status === 'live' ? null : <span className="rp-sub"><span className="rp-chip">Ask the shop if it fits</span></span>}</span>
                 <Icon name="chevron_right" />
               </button>
             ))}

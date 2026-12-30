@@ -19,6 +19,12 @@ import { registerPartSourcingRoutes } from "../_fleet-server/part_sourcing_route
 import { registerPendingVehicleCatalogRoutes } from "../_fleet-server/pending_vehicle_catalog_routes.ts";
 import { registerPendingPartsCatalogRoutes } from "../_fleet-server/pending_parts_catalog_routes.ts";
 import { registerCatalogResearchRoutes } from "../_fleet-server/catalog_research_routes.ts";
+import { registerPlugWaitingRoutes } from "../_fleet-server/plug_waiting_routes.ts";
+import { pushToPlug } from "../_shared/plugPush.ts";
+import { tellCarsReady } from "../explorer/car_ready.ts";
+import { isR2ExplorerPhotosEnabled, signExplorerPhotoUrl } from "../explorer/explorer_photo_storage.ts";
+import { deleteFreshFiles } from "../_shared/filesToDelete.ts";
+import { tellPlugUser } from "../explorer/tell_plug.ts";
 import { registerResearchEngineRoutes } from "../_fleet-server/research_engine_routes.ts";
 import { productionPictureDeps, registerResearchSavedPageRoutes } from "../_fleet-server/research_saved_page_routes.ts";
 import { registerSavedPagePartTypeRoutes } from "../_fleet-server/saved_page_part_type_routes.ts";
@@ -374,7 +380,11 @@ app.get("/parts", async (c) => {
       p_vehicle_year: c.req.query("year") ? Number(c.req.query("year")) : null,
     });
     if (error) throw error;
-    const rows = (data || []) as { category_id?: string | null }[];
+    // On the car's list, but not proved for this car yet: it says to ask, never that it fits.
+    const { data: proved, error: provedError } = await sb.schema("partners").rpc("plug_sure_parts", { p_car: variant, p_year: c.req.query("year") ? Number(c.req.query("year")) : null, p_label: c.req.query("label") === "1" });
+    if (provedError) throw provedError;
+    const sure = new Set((proved || []) as string[]);
+    const rows = ((data || []) as { category_id?: string | null; part_id: string; match_status?: string | null }[]).map((row) => (row.match_status === "live" && !sure.has(row.part_id) ? { ...row, match_status: "needs_checking" } : row));
     // Which area of the car each part is in: brakes, filters and so on. A failed look only loses the word.
     const ids = [...new Set(rows.map((row) => row.category_id).filter(Boolean))];
     const areas = ids.length ? await sb.from("part_category").select("id,slug").in("id", ids) : { data: [] };
@@ -445,6 +455,7 @@ try {
   registerPendingPartsCatalogRoutes(withPrivacyGuard(app, ["notes"]), writer);
   registerCatalogResearchRoutes(withPrivacyGuard(app), writer);
   registerResearchEngineRoutes(withPrivacyGuard(app), writer);
+  registerPlugWaitingRoutes(withPrivacyGuard(app), writer, (sb) => tellCarsReady(sb, tellPlugUser(pushToPlug)), { on: () => isR2ExplorerPhotosEnabled(), link: (path) => signExplorerPhotoUrl(path), tidy: (sb) => deleteFreshFiles(sb) });
   registerResearchSavedPageRoutes(withPrivacyGuard(app), writer, { sortAi: readSortWithGemini });
   // R5 / R6 / R11: add the part type a saved page suggested, dismiss a phrase, and the hidden list.
   registerSavedPagePartTypeRoutes(withPrivacyGuard(app), writer);

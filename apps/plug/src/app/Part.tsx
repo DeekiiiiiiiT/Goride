@@ -6,6 +6,7 @@ import { partKind } from '../live/partKinds';
 import { carQuery, nearestFirst, useAsk, usePin, type StockRow } from '../live/stock';
 import { useCar } from '../live/useCar';
 import { CallFirst, PartRows } from './PartRow';
+import { LABEL } from './Label';
 import { Btn, Icon, Round, Say, Screen, Tile, toast, Waiting } from './parts';
 import { shareLink } from './share';
 
@@ -37,7 +38,7 @@ function Part({ id }: { id: string }) {
   const toSearch = () => navigate('/parts/find');
   if (!part && (alone.status === 404 || alone.data)) return <Screen name="part" title="Part" back="/parts/find"><Say icon="search_off" title="This part isn't listed yet"><Btn kind="second" icon="search" onClick={toSearch}>Search other parts</Btn></Say></Screen>;
   // The server knows a part only once it's checked. An unchecked one, or an unsure fit, is never said to fit.
-  const sure = listed?.match_status === 'live', fits = sure && Boolean(shops.data), unsure = Boolean(part) && (!sure || shops.status === 404); const fit = fits && listed ? fitFor(listed) : null;
+  const sure = listed?.match_status === 'live', fits = sure && Boolean(shops.data), unsure = Boolean(part) && (!sure || shops.status === 404), ask = Boolean(car?.finish) && unsure; const fit = fits && listed ? fitFor(listed) : null;
   const also = (listed?.also_known_as || []).map((value) => String(value).trim()).filter(Boolean); const number = part?.oem_part_number?.trim();
   const details = [['Fit', fit?.matchReason || ''], ['Position', [...new Set(places.map((row) => row.position?.trim()).filter(Boolean))].join(', ')], ['Also known as', also.join(', ')], ['About', part?.description?.trim() || '']].filter((row) => row[1]);
   const copy = async () => { try { await navigator.clipboard.writeText(number || ''); toast('Part number copied'); } catch { toast(number || ''); } };
@@ -48,12 +49,13 @@ function Part({ id }: { id: string }) {
       {part ? (
         <section aria-label="Part" className="rp-card rp-parthead" data-live-row="part" data-live-name={name}>
           <div className="who"><Tile look={partKind(name, part.category)} size="s64" /><div>{part.manufacturer?.trim() ? <p>{part.manufacturer.trim()}</p> : null}
-            {variant ? <div className="rp-sub">{fits ? <span className="rp-chip good">Fits your car</span> : unsure ? <span className="rp-chip">Ask the shop if it fits</span> : null}<span>{car?.line || car?.label}</span></div> : null}</div></div>
+            {variant || ask ? <div className="rp-sub">{fits ? <span className="rp-chip good">Fits your car</span> : ask ? <span className="rp-chip wait"><Icon name="help" />Not checked for your car</span> : unsure ? <span className="rp-chip">Ask the shop if it fits</span> : null}<span>{car?.line || car?.label}</span></div> : null}</div></div>
           {number ? <div className="number"><span><small>Part number</small><b data-slot="part-number">{number}</b></span><Round icon="content_copy" label="Copy part number" onClick={() => { void copy(); }} /></div> : null}
           {car === null ? <Btn kind="second wide" icon="add" onClick={() => navigate('/garage/add')}>Add your vehicle</Btn> : null}
         </section>
       ) : alone.error ? <Say alert icon="cloud_off" title="Couldn't load this part"><Btn kind="second" icon="refresh" onClick={alone.again}>Try again</Btn></Say> : <Waiting rows={1} label="Loading the part" tall={180} />}
 
+      {part && ask ? <section className="rp-asklabel" aria-label="ID label"><div><Tile look={LABEL} /><b className="rp-name">Add your car's ID label to check this fits</b></div><Btn icon="photo_camera" onClick={() => navigate('/garage/label')}>Take a photo</Btn></section> : null}
       {swaps.length ? <div className="rp-tabline inpage" role="tablist">{([[false, count], [true, 'Fits in its place']] as const).map(([is, label]) => <button key={String(is)} type="button" role="tab" aria-selected={swapTab === is} onClick={() => turn(is)}>{label}</button>)}</div> : have.length ? <h2 className="rp-group">{count}</h2> : <div style={{ height: 12 }} />}
       {swapTab ? (
         <section aria-label="These fit in its place"><p className="rp-line rp-callfirst"><Icon name="swap_horiz" /><span>Checked by Roam to fit the same way</span></p><PartRows key="swap" rows={swaps} pin={pin} from="swap" /></section>

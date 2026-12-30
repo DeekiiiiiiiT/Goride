@@ -130,15 +130,11 @@ export function processReaderRaw(
   return { fields, colorStandard, flags: dateFlags };
 }
 
-export async function readVehicleCertificate(
+/** One photo and one question to the reader, with every check before it's paid for. */
+export async function readPhotoJson(
   deps: DocumentReadDeps,
-  input: {
-    docType: CertificateDocType;
-    fileBytes: Uint8Array;
-    userId: string;
-    orgId: string;
-  },
-): Promise<DocumentReadSuccess | DocumentReadError> {
+  input: { prompt: string; fileBytes: Uint8Array; userId: string; orgId: string },
+): Promise<{ ok: true; json: Record<string, unknown>; now: Date } | DocumentReadError> {
   const t0 = Date.now();
   if (input.fileBytes.length > MAX_CERTIFICATE_BYTES) {
     console.error("[vehicle_document_read] FILE_TOO_LARGE", { ms: Date.now() - t0 });
@@ -171,14 +167,13 @@ export async function readVehicleCertificate(
   const settings = await deps.loadSettings();
   const provider = settings.reader_provider?.trim() || DEFAULT_READER_PROVIDER;
   const model = settings.reader_model?.trim() || DEFAULT_READER_MODEL;
-  const prompt = buildCertificateReaderPrompt(input.docType);
 
   let readerJson: Record<string, unknown>;
   try {
     readerJson = await deps.callReader({
       provider,
       model,
-      prompt,
+      prompt: input.prompt,
       imageBytes: input.fileBytes,
       mime: magic,
       userId: input.userId,
@@ -224,9 +219,24 @@ export async function readVehicleCertificate(
   }
 
   await deps.recordRead(input.userId, input.orgId, now);
+  return { ok: true, json: readerJson, now };
+}
+
+export async function readVehicleCertificate(
+  deps: DocumentReadDeps,
+  input: {
+    docType: CertificateDocType;
+    fileBytes: Uint8Array;
+    userId: string;
+    orgId: string;
+  },
+): Promise<DocumentReadSuccess | DocumentReadError> {
+  const { docType, ...photo } = input;
+  const read = await readPhotoJson(deps, { ...photo, prompt: buildCertificateReaderPrompt(docType) });
+  if (!read.ok) return read;
 
   const fileSha256 = await sha256Hex(input.fileBytes);
-  const { fields, colorStandard, flags } = processReaderRaw(input.docType, readerJson, now);
+  const { fields, colorStandard, flags } = processReaderRaw(docType, read.json, read.now);
 
   return { ok: true, fields, colorStandard, flags, fileSha256 };
 }

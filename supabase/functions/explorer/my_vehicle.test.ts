@@ -1,3 +1,4 @@
+import { tellCarsReady } from "./car_ready.ts";
 import { assertEquals } from "jsr:@std/assert@1";
 import { addMonths, planFor, serviceWords, toTell } from "./service_plan.ts";
 import { oneCar, otherPaper, readFields, standInRead } from "./vehicle_papers.ts";
@@ -5,6 +6,8 @@ import { Hono } from "npm:hono@4.3.11";
 import { AiAllowanceError } from "../_fleet-server/ai_blocked.ts";
 import { paperWords, phoneDay, readingFits, readPaper, readService, registerMyVehicle } from "./my_vehicle.ts";
 
+/** A whole picture, one dot big. */
+const DOT = Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="), (c) => c.charCodeAt(0));
 const oil = { code: "oil", name: "Engine oil", km: 5000, months: 6 }, plugs = { code: "spark_plugs", name: "Spark plugs", km: 100000, months: null };
 Deno.test("a car's plan: never logged goes to the next round number, logged goes from there", () => {
   const start = { km: 48210, on: "2026-12-25" };
@@ -30,14 +33,27 @@ Deno.test("what a scan becomes, and which paper it was", () => {
   assertEquals(r.fields, { plate: "1234 AB", make: "Toyota", model: "Roomy", year: "2020", color: "White", chassis: "M900A-0412207", ends: "2027-08-06" });
   assertEquals([r.check, JSON.stringify(r).includes("never")], [[], false]);
   assertEquals(readFields({ make: "BMW", model: "CR-V", chassis: "M90" }, ["expiryDate"]).check, ["plate", "year", "ends", "chassis"]);
+  assertEquals(["1,797 CC", 1797, "0", "", null, "1.8L"].map((cc) => readFields({ cc }).cc), [1797, 1797, null, null, null, null]);
+  assertEquals(readFields({ seating: "5 SEATS", bodyAsWritten: "STATION WAGON", issueDate: "2026-08-07", certificateNumber: "c1", mvid: "m1", address: "never" }).more, { seats: 5, body: "Station Wagon", issued: "2026-08-07", certificate: "C1", control: "", mvid: "M1", la: "" });
   assertEquals([otherPaper("registration", raw), otherPaper("fitness", raw), otherPaper("fitness", { mvid: "1" }), otherPaper("fitness", {})], ["fitness", null, "registration", null]);
 });
 Deno.test("both papers make one car, or say why not", () => {
   const f = { plate: "1234 AB", make: "Toyota", model: "Roomy", year: "2020", color: "White", chassis: "M900A-0412207", ends: "2027-08-06" };
-  const a = { typed: null, read: { fields: f } }, b = { typed: {}, read: { fields: { ...f, color: "", ends: "2027-02-27", chassis: "M900A0412207" }, engine: "1KR" } };
+  const a = { typed: null, read: { fields: f } }, b = { typed: {}, read: { fields: { ...f, color: "", ends: "2027-02-27", chassis: "M900A0412207" }, engine: "1KR", cc: 996 } };
   const car = oneCar(a, b, 2026);
-  assertEquals("make" in car && [car.fitness_ends, car.registration_ends, car.color, car.engine], ["2027-08-06", "2027-02-27", "White", "1KR"]);
+  assertEquals("make" in car && [car.fitness_ends, car.registration_ends, car.color, car.engine, car.cc], ["2027-08-06", "2027-02-27", "White", "1KR", 996]);
+  const size = (x: number | null, y: number | null) => { const got = oneCar({ typed: null, read: { fields: f, cc: x } }, { typed: {}, read: { ...b.read, cc: y } }, 2026); return "make" in got && got.cc; };
+  assertEquals([size(1498, 1298), size(1498, 1496), size(1498, null), size(null, null)], [null, 1496, 1498, null]);
   assertEquals(oneCar(a, { typed: { chassis: "NZE161-1" }, read: b.read }, 2026), { error: "These are for two different cars", code: "two_cars" });
+  // What was read and what was typed are told apart, and spacing alone is not typing.
+  const how = (typed: unknown) => { const got = oneCar(a, { typed, read: b.read }, 2026); return "make" in got && [got.source.chassis, got.source.plate, got.source.registration_ends]; };
+  assertEquals([how(null), how({ chassis: "m900a 0412207", plate: "1234ab" }), how({ plate: "9 ZZ", ends: "2027-03-31" })], [["read", "read", "read"], ["read", "read", "read"], ["read", "typed", "typed"]]);
+  const wrong = { chassis: "M900A-0412208" }, typed = oneCar({ typed: wrong, read: a.read }, { typed: wrong, read: b.read }, 2026);
+  assertEquals("make" in typed && typed.source.chassis, "typed");
+  // Two plates: both are shown, and the person says which.
+  const two = { typed: { plate: "5821 KX" }, read: b.read }, on = (which?: "fitness") => { const got = oneCar(a, two, 2026, which); return "make" in got && [got.plate, got.plates]; };
+  const both = { fitness: "1234 AB", registration: "5821 KX" };
+  assertEquals([on(), on("fitness"), "make" in car && car.plates], [["5821 KX", both], ["1234 AB", both], null]);
   assertEquals(oneCar({ typed: { ends: "2027-13-40" }, read: { fields: f } }, b, 2026), { error: "Say when the fitness ends" });
   assertEquals(oneCar(a, { typed: { year: "1890" }, read: b.read }, 2026), { error: "Check the year" });
 });
@@ -73,7 +89,7 @@ Deno.test("a used-up photo share says so, and gives the scan back", async () => 
     // deno-lint-ignore no-explicit-any
     } as any);
     const form = new FormData();
-    form.append("paper", "fitness"); form.append("file", new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0])], "paper.png", { type: "image/png" }));
+    form.append("paper", "fitness"); form.append("file", new File([DOT], "paper.png", { type: "image/png" }));
     const res = await app.request("/vehicle-papers/read", { method: "POST", body: form });
     assertEquals([res.status, await res.json(), deleted], reason ? [429, { error: words, code: "limit" }, ["scan-1"]] : [503, { error: words, code: "down" }, []]);
   }
@@ -82,7 +98,7 @@ Deno.test("a used-up photo share says so, and gives the scan back", async () => 
 Deno.test("papers aren't read when Roam Plug's own money for photos is used up", async () => {
   let started = 0; const app = new Hono();
   registerMyVehicle(app, { admin: () => ({ schema: () => ({ rpc: () => { started += 1; return Promise.resolve({ data: { id: "s" }, error: null }); } }) }), who: () => Promise.resolve({ id: "u1" }), profile: () => Promise.resolve(), open: () => Promise.resolve(false) } as never);
-  const form = new FormData(); form.append("paper", "fitness"); form.append("file", new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], "p.png", { type: "image/png" }));
+  const form = new FormData(); form.append("paper", "fitness"); form.append("file", new File([DOT], "p.png", { type: "image/png" }));
   const res = await app.request("/vehicle-papers/read", { method: "POST", body: form });
   assertEquals([res.status, (await res.json()).code, started], [429, "limit", 0]);
 });
@@ -91,9 +107,9 @@ Deno.test("a paper reminder is marked after it's sent, never before", async () =
   const due = [{ id: "a", user_id: "u1", kind: "fitness", label: null, due_on: "2027-01-06", day: 7 }, { id: "b", user_id: "u2", kind: "licence", label: null, due_on: "2027-01-06", day: 7 }];
   const steps: unknown[] = [], app = new Hono(), page = { select: () => page, is: () => page, not: () => page, gt: () => page, order: () => page, limit: () => Promise.resolve({ data: [], error: null }) } as Record<string, unknown>;
   const rpc = (fn: string, args: Record<string, unknown>) => { if (fn === "mark_paper_told") steps.push(["marked", args]); return Promise.resolve({ data: fn === "papers_due" ? due : [], error: null }); };
-  registerMyVehicle(app, { admin: () => ({ schema: () => ({ rpc, from: () => page }) }), cron: () => Promise.resolve({ ok: true }), now: () => new Date("2026-12-30T13:10:00Z"), tell: (_: unknown, user: string, title: string, __: string, about: { once?: string }) => { steps.push(["told", user, title, about.once]); return user === "u2" ? Promise.reject(new Error("no phone")) : Promise.resolve(); } } as never);
+  registerMyVehicle(app, { admin: () => ({ schema: () => ({ rpc, from: () => page }) }), cron: () => Promise.resolve({ ok: true }), photo: { on: () => false }, now: () => new Date("2026-12-30T13:10:00Z"), tell: (_: unknown, user: string, title: string, __: string, about: { once?: string }) => { steps.push(["told", user, title, about.once]); return user === "u2" ? Promise.reject(new Error("no phone")) : Promise.resolve(); } } as never);
   const res = await app.request("/jobs/daily-alerts", { method: "POST" });
-  assertEquals(await res.json(), { papers: 1, vehicles: 0, fuel: 0, failed: 1 });
+  assertEquals(await res.json(), { papers: 1, vehicles: 0, fuel: 0, ready: 0, labels: 0, failed: 1 });
   assertEquals(steps, [["told", "u1", "Your fitness ends in 7 days", "papers:a:2027-01-06:7"], ["marked", { p_id: "a", p_due_on: "2027-01-06", p_day: 7 }], ["told", "u2", "Your driver's licence ends in 7 days", "papers:b:2027-01-06:7"]]);
 });
 
@@ -102,4 +118,18 @@ Deno.test("the phone's own day counts, within a day of ours", () => {
   assertEquals(phoneDay("2026-12-25", "2026-12-26"), "2026-12-25");
   assertEquals(phoneDay("2026-12-27", "2026-12-26"), "2026-12-27");
   assertEquals([undefined, "", "soon", "2026-12-24", "2027-01-01"].map((said) => phoneDay(said, "2026-12-26")), Array(5).fill("2026-12-26"));
+});
+Deno.test("your car is ready: told once, marked after, and one that fails is tried again tomorrow", async () => {
+  const steps: unknown[] = [], waiting = [{ waiting: "w1", user_id: "u1", vehicle_id: "v1", name: "Toyota Roomy" }, { waiting: "w2", user_id: "u2", vehicle_id: "v2", name: "Honda Fit" }];
+  const sb = { schema: () => ({ rpc: () => Promise.resolve({ data: waiting, error: null }), from: () => ({ update: () => ({ eq: (_: string, id: string) => { steps.push(["marked", id]); return Promise.resolve({ error: null }); } }) }) }) };
+  const tell = (_: unknown, user: string, title: string, body: string, about: { once?: string; asked?: true; link: string }) => { steps.push([user, title, body, about.once, about.asked, about.link]); return user === "u2" ? Promise.reject(new Error("no phone")) : Promise.resolve(); };
+  assertEquals(await tellCarsReady(sb as never, tell as never), { told: 1, failed: 1 });
+  assertEquals(steps, [["u1", "Your car is ready", "Your Toyota Roomy is set up. See its service plan.", "car-ready:w1", true, "/garage/plan"], ["marked", "w1"], ["u2", "Your car is ready", "Your Honda Fit is set up. See its service plan.", "car-ready:w2", true, "/garage/plan"]]);
+});
+
+Deno.test("the next service is the one that comes round first, not the one furthest through its interval", () => {
+  const start = { km: 121000, on: "2026-12-30" }, rule = (code: string, km: number, months: number) => ({ code, name: code, km, months });
+  const plan = planFor([rule("coolant", 100000, 60), rule("air", 10000, 6), rule("oil", 5000, 3), rule("brake_fluid", 40000, 24)], [], start, 121000, "2026-12-30");
+  assertEquals(plan.map((p) => p.code), ["oil", "air", "brake_fluid", "coolant"]);
+  assertEquals([plan[0].dueKm, plan[0].leftKm], [125000, 4000]);
 });

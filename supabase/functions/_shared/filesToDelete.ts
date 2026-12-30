@@ -37,6 +37,15 @@ async function tryThem(sb: SupabaseClient, rows: { path: string; tries: number }
   return { removed, left };
 }
 
+/** Right after something was let go: the ones not tried yet. Any left are tried each night. Never throws: what they did is already saved. */
+export async function deleteFreshFiles(sb: SupabaseClient, remove: Remove = fromR2): Promise<void> {
+  try {
+    const { data, error } = await sb.schema("explorer").from("file_to_delete").select("path,tries").eq("tries", 0).order("created_at", { ascending: false }).limit(10);
+    if (error) throw new Error(error.message);
+    await tryThem(sb, (data || []) as { path: string; tries: number }[], remove);
+  } catch (err) { console.error("[files to delete] fresh", said(err)); }
+}
+
 /** Each night: the ones waiting, the longest untried first. */
 export async function retryFilesToDelete(sb: SupabaseClient, opts: { dryRun?: boolean; most?: number; remove?: Remove } = {}): Promise<{ waiting: number; removed: number; left: number }> {
   const { data, error } = await sb.schema("explorer").from("file_to_delete").select("path,tries").order("tried_at", { ascending: true, nullsFirst: true }).order("created_at").limit(opts.most ?? 200);
