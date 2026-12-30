@@ -14,6 +14,7 @@ describe("platforms words and lists", () => {
     expect([yearWords(2016, null), yearWords(2014, 2021), yearWords(2010, 2010), yearWords(null, 2009), yearWords(null, null)]).toEqual(["2016 on", "2014–2021", "2010", "Up to 2009", ""]);
     expect(yearsOf([{ yearFrom: 2012, yearTo: 2014 }, { yearFrom: null, yearTo: 2017 }])).toEqual({ yearFrom: 2012, yearTo: 2017 });
     expect(yearsOf([{ yearFrom: 2012, yearTo: 2014 }, { yearFrom: 2013, yearTo: null }])).toEqual({ yearFrom: 2012, yearTo: null });
+    expect(yearsOf([{ yearFrom: 2014, yearTo: 2021 }, { yearFrom: null, yearTo: null }])).toEqual({ yearFrom: 2014, yearTo: 2021 });
     expect(yearsOf([])).toEqual({ yearFrom: null, yearTo: null });
   });
   it("finds a group by model, maker, frame code or all of them, any case", () => {
@@ -47,9 +48,9 @@ describe("the shared part form", () => {
   it("checks years like the server", () => {
     const y = (hereFrom: string, hereTo: string, otherFrom: string, otherTo: string) => checkYears({ hereFrom, hereTo, otherFrom, otherTo }, 2026);
     expect(y("", "", "", "")).toEqual({ here: undefined, there: undefined });
-    expect(y("2016", "2020", "2014", "2018").good).toBe("Applies to cars built 2016–2018");
-    expect(y("2016", "", "", "").good).toBe("Applies to cars built 2016 on");
-    expect(y("2016", "", "", "2012").meet).toBe("These years never meet");
+    expect(y("2016", "2020", "2014", "2018").good).toBe("Here 2016–2020, there 2014–2018");
+    expect(y("2016", "", "", "").good).toBe("Here 2016 on, there all years");
+    expect(y("2005", "2010", "2012", "2018").good).toBe("Here 2005–2010, there 2012–2018");
     expect(y("2020", "2016", "", "").here).toBe("Ends before it starts");
     expect(y("", "", "19", "").there).toContain("1950");
     expect(y("20.5", "", "", "").here).toContain("1950");

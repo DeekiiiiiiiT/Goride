@@ -646,9 +646,7 @@ export function readSharedPart(body: Record<string, unknown>): { ok: true; value
     const [from, to] = [years[i * 2], years[i * 2 + 1]];
     if (from != null && to != null && from > to) return bad(`The years ${YEAR_WORDS[i]} end before they start.`);
   }
-  const start = Math.max(years[0] ?? 0, years[2] ?? 0);
-  const end = Math.min(years[1] ?? 9999, years[3] ?? 9999);
-  if (start > end) return bad("These years never meet.");
+  // Each car is matched on its own years, so the two ranges need not meet: an older car and its successor can share a part.
   return {
     ok: true,
     value: {

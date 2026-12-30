@@ -23,9 +23,9 @@ AS $$
     SELECT body_id, jsonb_agg(jsonb_build_object('make', make, 'model', model) ORDER BY make, model) AS list
     FROM (SELECT DISTINCT body_id, make, model FROM car) d GROUP BY body_id
   ), body_car AS (
-    SELECT body_id, count(*) AS n, min(y1) AS y1, CASE WHEN bool_or(y2 IS NULL) THEN NULL ELSE max(y2) END AS y2 FROM car GROUP BY body_id
+    SELECT body_id, count(*) AS n, min(y1) AS y1, CASE WHEN bool_or(y2 IS NULL AND y1 IS NOT NULL) THEN NULL ELSE max(y2) END AS y2 FROM car GROUP BY body_id
   ), total AS (
-    SELECT gid, count(*) AS cars, min(y1) AS y1, CASE WHEN bool_or(y2 IS NULL) THEN NULL ELSE max(y2) END AS y2 FROM car GROUP BY gid
+    SELECT gid, count(*) AS cars, min(y1) AS y1, CASE WHEN bool_or(y2 IS NULL AND y1 IS NOT NULL) THEN NULL ELSE max(y2) END AS y2 FROM car GROUP BY gid
   ), part AS (
     SELECT c.gid, count(DISTINCT l.interchange_group_id) AS n
     FROM public.part_listing l JOIN car c ON c.id = l.vehicle_catalog_id GROUP BY c.gid
@@ -120,6 +120,8 @@ AS $$
           WHEN EXISTS (
             SELECT 1 FROM public.part_match_conflict x
             WHERE x.platform_component_link_id = l.id AND x.status = 'open' AND x.conflict_type = 'system_link'
+              -- Only about the link as it is now: one opened before the link was changed no longer counts.
+              AND l.scope = 'system' AND (x.matched_key IS NULL OR x.matched_key = l.scope || ':' || l.maintenance_component_id::text)
           ) THEN 'needs_checking'
           WHEN l.evidence_url ~* '^https?://\S+$' THEN 'confirmed'
           ELSE 'needs_source' END
@@ -188,6 +190,7 @@ BEGIN
   IF length(v_label) > 80 THEN RAISE EXCEPTION 'That name is too long (80 letters at most)'; END IF;
 
   IF v_action = 'rename' THEN
+    IF v_dry THEN RETURN jsonb_build_object('familyId', v_family, 'dryRun', true, 'ended', false, 'leaves', v_leaves); END IF;
     UPDATE public.vehicle_platform SET label = v_label WHERE id = v_family AND label IS DISTINCT FROM v_label;
     RETURN jsonb_build_object('familyId', v_family, 'dryRun', false, 'ended', false, 'leaves', v_leaves);
   END IF;
@@ -209,6 +212,7 @@ BEGIN
   ) THEN RAISE EXCEPTION 'A family cannot be a member of a family'; END IF;
 
   IF v_action = 'remove' THEN
+    IF NOT EXISTS (SELECT 1 FROM public.vehicle_platform WHERE parent_id = v_family AND id = ANY (v_ids)) THEN RAISE EXCEPTION 'That car is not in this family any more'; END IF;
     SELECT coalesce(array_agg(id), '{}') INTO v_after FROM public.vehicle_platform WHERE parent_id = v_family AND NOT id = ANY (v_ids);
     IF cardinality(v_after) < 2 THEN v_ending := ARRAY[v_family]; END IF;
   ELSE

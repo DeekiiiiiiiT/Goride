@@ -27,6 +27,7 @@ export function PlatformsHome({ groups, place, owner, go, onMake }: {
   const here = useRef(placeSearch(place)).current;
   const returning = left.search === here ? left : null;
   const q = useDeferredValue(place.q);
+  const makerKey = place.makers.join("|");
 
   const { list, other, all } = useMemo(() => {
     const found = groups.filter((g) => matches(g, q) && inMakers(g, place.makers));
@@ -36,14 +37,13 @@ export function PlatformsHome({ groups, place, owner, go, onMake }: {
       other: found.length - mine.length,
       all: { sisters: groups.filter((g) => g.sisters).length, alone: groups.filter((g) => !g.sisters).length },
     };
-  }, [groups, q, place.list, place.makers]);
+  }, [groups, q, place.list, makerKey]);
   const more = useMore(list.length, returning?.shown ?? 0);
   useLayoutEffect(() => {
     if (returning) window.scrollTo(0, returning.y);
     left = { search: "", y: 0, shown: 0 };
     // Only on the way in.
   }, []);
-  const makerKey = place.makers.join("|");
   const first = useRef(true);
   useEffect(() => {
     if (first.current) { first.current = false; return; }
@@ -119,7 +119,7 @@ export function PlatformsHome({ groups, place, owner, go, onMake }: {
 
       {list.length === 0 ? (
         q || place.makers.length
-          ? other ? null : <NoMatch text={q ? `Nothing matches "${q}"` : "No cars from these makers"} onClear={clear} clearLabel="Clear" />
+          ? other && !picking ? null : <NoMatch text={q ? `Nothing matches "${q}"` : "No cars from these makers"} onClear={clear} clearLabel="Clear" />
           : <Empty title={place.list === "sisters" ? "No sister cars yet." : "Every car has a sister."} />
       ) : place.list === "sisters" ? (
         <ul className="grid gap-4 md:grid-cols-2 md:gap-6 xl:grid-cols-3" data-testid="platforms-groups">

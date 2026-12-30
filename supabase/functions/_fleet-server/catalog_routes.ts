@@ -6,7 +6,7 @@ import type { Context } from "npm:hono@4.3.11";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { assertPlatformStaffResponse, hasPlatformOwnerAccess, requireAuth } from "./rbac_middleware.ts";
 import type { RbacUser } from "./rbac_middleware.ts";
-import { assertCatalogWriteResponse } from "./catalog_access.ts";
+import { assertCatalogGovernResponse, assertCatalogWriteResponse } from "./catalog_access.ts";
 import { assertNoCustomerIdentity } from "./catalog_parts_shape.ts";
 import {
   getCatalogParts,
@@ -697,7 +697,8 @@ export function registerCatalogRoutes(route: RouteApp, supabase: SupabaseClient)
   });
 
   route.post("/make-server-37f42386/admin/catalog/body-families", requireAuth(), async (c: Context) => {
-    const denied = assertCatalogWrite(c);
+    // Only the owner: a family changes which parts and schedules every car in it shows.
+    const denied = assertCatalogGovernResponse(c);
     if (denied) return denied;
     try {
       const body = await c.req.json();

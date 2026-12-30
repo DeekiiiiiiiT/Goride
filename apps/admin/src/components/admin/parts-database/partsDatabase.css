@@ -420,8 +420,6 @@
   row-gap: 0.25rem;
 }
 
-/* AM-S3 platforms shared components */
-
 /* AM-S4 find parts results */
 .dark main:has(.find-parts-results) {
   background-color: #0b1220;

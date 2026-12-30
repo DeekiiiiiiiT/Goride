@@ -26,13 +26,14 @@ export const bodyName = (b: { maker: string; code: string; cars: GroupCar[] }) =
 export function GroupPage({ place, owner, go, up }: { place: PlatformsPlace; owner: boolean; go: (patch: Partial<PlatformsPlace>, mode?: "push" | "replace") => void; up: (patch: Partial<PlatformsPlace>) => void }) {
   const query = useGroup(place.platform);
   const toList = () => up({ platform: "", tab: "cars", form: "", link: "" });
-  const d = query.data;
+  const gone = query.error instanceof GoneError;
+  const d = gone ? undefined : query.data; // gone wins over what was loaded before
   if (!d) {
     return (
       <>
         <PhoneBar title="Platforms" onBack={toList}>{null}</PhoneBar>
         <div className="hidden md:block"><IconBtn icon="arrow_back" label="Back to Platforms" onClick={toList} /></div>
-        {query.error instanceof GoneError ? (
+        {gone ? (
           <Empty title="This one is gone." action={<Btn kind="primary" onClick={() => go({ platform: "", tab: "cars" }, "replace")}>Back to Platforms</Btn>}>Someone took it apart, or the link is old.</Empty>
         ) : query.isError ? <CouldNotLoad onRetry={() => void query.refetch()} /> : <LoadingTiles count={3} testId="platforms-loading" />}
       </>
@@ -148,7 +149,7 @@ function BodyPanel({ body, onLeave }: { body: GroupBody; onLeave?: () => void })
   const byModel = new Map<string, GroupCar[]>();
   for (const c of body.cars) byModel.set(c.model, [...(byModel.get(c.model) ?? []), c]);
   return (
-    <section className="pdb-glass relative rounded-[24px] p-4 pt-6 md:p-6 md:pt-7" data-testid="platforms-body">
+    <section className="pdb-glass relative rounded-[24px] p-4 pt-6 has-[[role=menu]]:z-20 md:p-6 md:pt-7" data-testid="platforms-body">
       <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"><span className="absolute inset-x-0 top-0 h-1.5" style={{ background: makerGradient(make, 90) }} /></span>
       <header className="relative flex min-h-[44px] items-center gap-3">
         <h2 className="pdb-head text-[18px] font-bold md:text-[20px]">{make}</h2>
@@ -214,7 +215,7 @@ function SharedCard({ p, which, owner, onChange, onRemove }: { p: SharedPart; wh
     </div>
   );
   return (
-    <section data-testid="platforms-shared-card" className={`pdb-glass rounded-[24px] p-4 md:p-5 ${p.status === "confirmed" ? "" : "!border-[#fbbf24]"}`}>
+    <section data-testid="platforms-shared-card" className={`pdb-glass relative rounded-[24px] p-4 has-[[role=menu]]:z-20 md:p-5 ${p.status === "confirmed" ? "" : "!border-[#fbbf24]"}`}>
       <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_130px_330px] lg:items-center lg:gap-5">
         <div className="flex items-center gap-2 border-b border-[var(--pdb-border)] pb-3 lg:border-0 lg:pb-0">
           {part}
@@ -251,7 +252,7 @@ function Rename({ d, onClose }: { d: GroupDetail; onClose: () => void }) {
   return (
     <Dialog title="Rename" onClose={onClose} busy={busy} width={480} testId="platforms-rename" footer={<><Btn onClick={onClose} disabled={busy}>Cancel</Btn><Btn kind="primary" busy={busy} onClick={() => void save()}>Save name</Btn></>}>
       <FieldBox label="Name" htmlFor="platforms-rename-name" error={error}>
-        <input id="platforms-rename-name" autoFocus className={FIELD} value={label} maxLength={80} aria-invalid={Boolean(error)} onChange={(e) => { setLabel(e.target.value); setError(""); }} onKeyDown={(e) => { if (e.key === "Enter" && !busy) void save(); }} />
+        <input id="platforms-rename-name" autoFocus className={FIELD} value={label} maxLength={80} aria-invalid={Boolean(error)} aria-describedby="platforms-rename-name-error" onChange={(e) => { setLabel(e.target.value); setError(""); }} onKeyDown={(e) => { if (e.key === "Enter" && !busy) void save(); }} />
       </FieldBox>
     </Dialog>
   );

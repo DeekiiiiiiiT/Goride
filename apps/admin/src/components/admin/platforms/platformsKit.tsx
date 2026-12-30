@@ -134,10 +134,19 @@ export type MenuItem = { label: string; icon: string; danger?: boolean; href?: s
 export function Menu({ items, label = "More", quiet = false }: { items: MenuItem[]; label?: string; quiet?: boolean }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  const toButton = () => box.current?.querySelector("button")?.focus();
+  const move = (e: { key: string; preventDefault: () => void }) => {
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+    e.preventDefault();
+    const all = [...(box.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
+    const at = all.indexOf(document.activeElement as HTMLElement);
+    all[e.key === "Home" ? 0 : e.key === "End" ? all.length - 1 : (at + (e.key === "ArrowDown" ? 1 : -1) + all.length) % all.length]?.focus();
+  };
   useEffect(() => {
     if (!open) return;
+    box.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus({ preventScroll: true });
     const out = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(false); box.current?.querySelector("button")?.focus(); } };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(false); toButton(); } };
     document.addEventListener("pointerdown", out);
     document.addEventListener("keydown", key);
     return () => { document.removeEventListener("pointerdown", out); document.removeEventListener("keydown", key); };
@@ -150,11 +159,11 @@ export function Menu({ items, label = "More", quiet = false }: { items: MenuItem
         <PIcon name="more_horiz" size={22} />
       </button>
       {open ? (
-        <div role="menu" className="absolute right-0 top-full z-40 mt-1 w-[260px] rounded-[20px] border border-[var(--pdb-border)] bg-[var(--pdb-solid)] p-2 shadow-[var(--pdb-shadow)]">
+        <div role="menu" onKeyDown={move} className="absolute right-0 top-full z-40 mt-1 w-[260px] rounded-[20px] border border-[var(--pdb-border)] bg-[var(--pdb-solid)] p-2 shadow-[var(--pdb-shadow)]">
           {items.map((it) => it.href ? (
             <a key={it.label} role="menuitem" href={it.href} target="_blank" rel="noreferrer noopener" onClick={() => setOpen(false)} className={row(it)}><PIcon name={it.icon} size={20} />{it.label}</a>
           ) : (
-            <button key={it.label} type="button" role="menuitem" onClick={() => { setOpen(false); it.onClick?.(); }} className={row(it)}><PIcon name={it.icon} size={20} />{it.label}</button>
+            <button key={it.label} type="button" role="menuitem" onClick={() => { toButton(); setOpen(false); it.onClick?.(); }} className={row(it)}><PIcon name={it.icon} size={20} />{it.label}</button>
           ))}
         </div>
       ) : null}
@@ -268,6 +277,14 @@ export function Ask({ title, children, top, yes, no, danger = true, busy, disabl
 export function LeaveQuestion() {
   if (!usePending()) return null;
   return <Ask title="Leave without saving?" yes="Leave" no="Keep going" onYes={() => answerLeave(true)} onNo={() => answerLeave(false)}>What you typed isn't saved.</Ask>;
+}
+
+/** After a refused save or Next: go to the first thing to put right, so it is on screen and read out. */
+export function toFirstMistake() {
+  requestAnimationFrame(() => {
+    const open = [...document.querySelectorAll('[role="dialog"]')].pop();
+    open?.querySelector<HTMLElement>('[aria-invalid="true"], [data-mistake]')?.focus();
+  });
 }
 
 export function FieldBox({ label, tip, error, htmlFor, children }: { label: string; tip?: ReactNode; error?: string; htmlFor?: string; children: ReactNode }) {

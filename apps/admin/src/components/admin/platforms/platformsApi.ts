@@ -112,10 +112,13 @@ const flat = (text: string) => text.toLowerCase().normalize("NFD").replace(/[\u0
 const wordsOf = (g: { name?: string | null; models: Model[]; bodies: Array<{ code: string; maker: string }> }) =>
   flat([g.name ?? "", ...g.models.flatMap((m) => [m.make, m.model]), ...g.bodies.flatMap((b) => [b.maker, b.code])].join(" "));
 /** Every word typed must be somewhere in the name, a model, a maker or a frame code. */
+/** The words of each group, worked out once: the list can be long and a person types fast. */
+const known = new WeakMap<object, string>();
 export function matches(g: Parameters<typeof wordsOf>[0], q: string): boolean {
   const need = flat(q).split(/\s+/).filter(Boolean);
   if (!need.length) return true;
-  const have = wordsOf(g);
+  let have = known.get(g);
+  if (have === undefined) known.set(g, (have = wordsOf(g)));
   return need.every((w) => have.includes(w));
 }
 export const inMakers = (g: { models: Model[] }, makers: string[]) => !makers.length || g.models.some((m) => makers.includes(m.make));
@@ -156,8 +159,10 @@ export const detailModels = (d: GroupDetail): Model[] => {
 };
 export function yearsOf(cars: Years[]): Years {
   const from = cars.map((c) => c.yearFrom).filter((y): y is number => y != null);
-  const open = cars.some((c) => c.yearTo == null);
-  return { yearFrom: from.length ? Math.min(...from) : null, yearTo: open || !cars.length ? null : Math.max(...cars.map((c) => c.yearTo!)) };
+  const to = cars.map((c) => c.yearTo).filter((y): y is number => y != null);
+  // A car with a start and no end is still built; one with no years at all says nothing.
+  const open = cars.some((c) => c.yearTo == null && c.yearFrom != null);
+  return { yearFrom: from.length ? Math.min(...from) : null, yearTo: open || !to.length ? null : Math.max(...to) };
 }
 
 /* ---------- the shared part form ---------- */
@@ -167,7 +172,7 @@ export const draftOf = (p: SharedPart): SharedPartDraft => ({
   hereFrom: String(p.hereFrom ?? ""), hereTo: String(p.hereTo ?? ""), otherFrom: String(p.otherFrom ?? ""), otherTo: String(p.otherTo ?? ""),
   source: p.source ?? "", note: p.note ?? "",
 });
-export type YearCheck = { here?: string; there?: string; meet?: string; good?: string };
+export type YearCheck = { here?: string; there?: string; good?: string };
 /** The same rules as the server, so the answer is there while typing. */
 export function checkYears(d: Pick<SharedPartDraft, "hereFrom" | "hereTo" | "otherFrom" | "otherTo">, thisYear = new Date().getFullYear()): YearCheck {
   const read = (v: string) => (v.trim() ? Number(v) : null);
@@ -176,10 +181,8 @@ export function checkYears(d: Pick<SharedPartDraft, "hereFrom" | "hereTo" | "oth
   const side = (from: number | null, to: number | null) => (!ok(from) || !ok(to) ? `Use a year from 1950 to ${thisYear + 2}` : from != null && to != null && from > to ? "Ends before it starts" : undefined);
   const out: YearCheck = { here: side(a, b), there: side(c, e) };
   if (out.here || out.there || [a, b, c, e].every((y) => y == null)) return out;
-  const start = Math.max(a ?? 0, c ?? 0);
-  const end = Math.min(b ?? 9999, e ?? 9999);
-  if (start > end) return { ...out, meet: "These years never meet" };
-  return { ...out, good: `Applies to cars built ${yearWords(start || null, end === 9999 ? null : end)}` };
+  // Each car has its own years. They need not meet: an older car and its successor can share a part.
+  return { ...out, good: `Here ${yearWords(a, b) || "all years"}, there ${yearWords(c, e) || "all years"}` };
 }
 /** Already saved, either way round? (The server refuses it too.) */
 export const alreadyShared = (list: SharedPart[], d: SharedPartDraft, except?: string) =>

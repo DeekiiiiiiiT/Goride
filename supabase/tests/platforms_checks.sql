@@ -84,6 +84,10 @@ BEGIN
   PERFORM pg_temp.ok(pg_temp.refused(jsonb_build_object('label', 'x', 'platformIds', jsonb_build_array(fam, c), 'evidenceUrl', src, 'move', true)) LIKE '%cannot be a member%', 'a family is never put in a family');
   PERFORM pg_temp.ok(pg_temp.refused(jsonb_build_object('familyId', c, 'platformIds', jsonb_build_array(a), 'evidenceUrl', src, 'move', true)) LIKE '%family is gone%', 'a plain platform is not taken for a family');
 
+  PERFORM public.admin_save_body_family(jsonb_build_object('familyId', fam, 'action', 'rename', 'label', 'Never', 'dryRun', true));
+  PERFORM pg_temp.ok((SELECT label = 'Wagon R and friends' FROM public.vehicle_platform WHERE id = fam), 'a rename that is only a try saves nothing');
+  PERFORM pg_temp.ok(pg_temp.refused(jsonb_build_object('familyId', fam, 'action', 'remove', 'platformIds', jsonb_build_array(c))) LIKE '%not in this family any more%', 'a car that already left is not reported as taken out');
+
   -- ---- taking out; a family with one car left ends
   r := public.admin_save_body_family(jsonb_build_object('familyId', fam, 'action', 'remove', 'platformIds', jsonb_build_array(e)));
   PERFORM pg_temp.ok(NOT (r ->> 'ended')::boolean AND (SELECT parent_id IS NULL AND family_evidence_url IS NULL FROM public.vehicle_platform WHERE id = e), 'taken out, two are left, the family stays');
@@ -111,6 +115,8 @@ BEGIN
     RAISE EXCEPTION 'FAILED: the same shared part the other way round was saved';
   EXCEPTION WHEN unique_violation THEN RAISE NOTICE 'ok  the same shared part, the other way round, is refused'; END;
   INSERT INTO public.part_match_conflict (conflict_type, platform_component_link_id) VALUES ('system_link', link);
+  PERFORM pg_temp.ok(public.admin_sister_group(a) #>> '{shared,0,status}' = 'confirmed', 'a conflict about the whole system says nothing about a link for one part');
+  UPDATE public.platform_component_link SET scope = 'system' WHERE id = link;
   PERFORM pg_temp.ok(public.admin_sister_group(a) #>> '{shared,0,status}' = 'needs_checking', 'an open conflict shows as needs checking');
 
   -- ---- nobody else's family moved; only the server may call these

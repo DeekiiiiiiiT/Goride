@@ -1,16 +1,17 @@
 // Stitch web 5–6, phone 5–7: make a family of sister cars, or add cars to one.
 import { useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { toast } from "sonner";
 import { Btn, FIELD, InfoTip, PIcon } from "../parts-database/kit/pdbKit";
 import { leave, useUnsaved } from "../routes/leave";
 import { CarPicker, pickName } from "./CarPicker";
 import { useAskAgain } from "./GroupPage";
 import { groupName, isWebLink, makersOf, modelNames, pickBodies, saveFamily, suggestedName, type Group, type PickBody } from "./platformsApi";
-import { FieldBox, StepFrame, Strip, Tree, useIsPhone, type TreeNode } from "./platformsKit";
+import { FieldBox, StepFrame, Strip, Tree, toFirstMistake, useIsPhone, type TreeNode } from "./platformsKit";
 
 const SOURCE_TIP = "The web page that says these are the same car underneath. The maker's own page is best.";
 
-export function FamilyForm({ groups, base, start, onClose, onSaved }: {
+export function FamilyForm({ groups, base: given, start, onClose, onSaved }: {
   groups: Group[];
   /** Adding to this group: a family, or one platform with no family yet. */
   base?: Group & { source?: string | null };
@@ -20,6 +21,7 @@ export function FamilyForm({ groups, base, start, onClose, onSaved }: {
   onSaved: (familyId: string) => void;
 }) {
   const phone = useIsPhone();
+  const base = useRef(given).current; // as it was when the form opened: a refresh behind it never restarts it
   const again = useAskAgain();
   const all = useMemo(() => pickBodies(groups), [groups]);
   const family = base?.kind === "family" ? base : undefined;
@@ -37,7 +39,8 @@ export function FamilyForm({ groups, base, start, onClose, onSaved }: {
   const [saved, setSaved] = useState(false);
   const searchBox = useRef<HTMLDivElement>(null);
 
-  const chosen = picked.map((id) => all.find((b) => b.id === id)).filter((b): b is PickBody => Boolean(b));
+  const chosen = picked.map((id) => all.find((b) => b.id === id)).filter((b): b is PickBody => Boolean(b) && !fixed.includes(b!));
+  const offered = useMemo(() => (family ? all.filter((b) => b.familyId !== family.id) : all), [all, family]);
   const everyone = [...fixed, ...chosen];
   const name = typedName ?? suggestedName(everyone);
   const need = family ? 1 - chosen.length : 2 - chosen.length;
@@ -59,12 +62,12 @@ export function FamilyForm({ groups, base, start, onClose, onSaved }: {
 
   async function save() {
     setTried(true);
-    if (!ready || need > 0) return;
+    if (!ready || need > 0) { toFirstMistake(); return; }
     setBusy(true);
     setError("");
     try {
-      const done = await saveFamily({ familyId: family?.id, label: name.trim(), platformIds: picked, evidenceUrl: source.trim(), reason: note.trim() || undefined, action: "add", move: leaves.length > 0 });
-      setSaved(true);
+      const done = await saveFamily({ familyId: family?.id, label: name.trim(), platformIds: chosen.map((b) => b.id), evidenceUrl: source.trim(), reason: note.trim() || undefined, action: "add", move: leaves.length > 0 });
+      flushSync(() => setSaved(true)); // closing goes Back, and that must not ask about work that is saved
       toast.success(`${name.trim()} saved`);
       onSaved(done.familyId ?? "");
       void again();
@@ -96,7 +99,7 @@ export function FamilyForm({ groups, base, start, onClose, onSaved }: {
             <div className="mx-auto w-max"><Tree size={56} cell={96} nodes={[...fixed.map((b) => node(b)), ...chosen.map((b) => node(b, { onRemove: () => flip(b) }))]} add={findNext} /></div>
           </div>
         ) : null}
-        <CarPicker bodies={family ? all.filter((b) => b.familyId !== family.id) : all} q={q} onQ={setQ} picked={picked} onPick={flip} searchBox={searchBox} />
+        <CarPicker bodies={offered} q={q} onQ={setQ} picked={picked} onPick={flip} searchBox={searchBox} />
       </StepFrame>
     );
   }
@@ -104,12 +107,12 @@ export function FamilyForm({ groups, base, start, onClose, onSaved }: {
   const fields = (
     <div className="flex flex-col gap-4 max-md:rounded-[20px] max-md:border max-md:border-[var(--pdb-border)] max-md:bg-[var(--pdb-solid)] max-md:p-4">
       <FieldBox label="Name" htmlFor="family-name" error={nameError}>
-        <input id="family-name" className={FIELD} value={name} maxLength={80} aria-invalid={Boolean(nameError)} onChange={(e) => setTypedName(e.target.value)} />
+        <input id="family-name" className={FIELD} value={name} maxLength={80} aria-invalid={Boolean(nameError)} aria-describedby="family-name-error" onChange={(e) => setTypedName(e.target.value)} />
       </FieldBox>
       <FieldBox label="Source link" htmlFor="family-source" error={sourceError} tip={<InfoTip text={SOURCE_TIP} label="What counts as a source?" />}>
         <span className="relative block">
           <PIcon name="public" size={20} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pdb-faint)]" />
-          <input id="family-source" type="url" inputMode="url" autoComplete="off" className={`${FIELD} pl-12`} value={source} placeholder="Paste the web page" aria-invalid={Boolean(sourceError)} onChange={(e) => setSource(e.target.value)} />
+          <input id="family-source" type="url" inputMode="url" autoComplete="off" className={`${FIELD} pl-12`} value={source} placeholder="Paste the web page" aria-invalid={Boolean(sourceError)} aria-describedby="family-source-error" onChange={(e) => setSource(e.target.value)} />
         </span>
       </FieldBox>
       <FieldBox label="Note (optional)" htmlFor="family-note">
@@ -126,7 +129,7 @@ export function FamilyForm({ groups, base, start, onClose, onSaved }: {
         back={() => setStep("pick")}
         onClose={close}
         error={error}
-        footer={<Btn kind="primary" onClick={() => { setTried(true); if (ready) setStep("check"); }}>Next</Btn>}
+        footer={<Btn kind="primary" onClick={() => { setTried(true); if (ready) setStep("check"); else toFirstMistake(); }}>Next</Btn>}
       >
         <div className="shrink-0 overflow-x-auto py-1"><div className="mx-auto w-max"><Tree size={44} cell={72} nodes={everyone.map((b) => ({ key: b.id, make: b.models[0].make }))} /></div></div>
         {fields}

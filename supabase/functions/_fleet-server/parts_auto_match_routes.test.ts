@@ -725,7 +725,7 @@ Deno.test("readSharedPart says what is wrong in plain words", () => {
   assertEquals(error({ hereFrom: "20x6" })?.startsWith("Years must be"), true);
   assertEquals(error({ hereFrom: 2019, hereTo: 2016 }), "The years here end before they start.");
   assertEquals(error({ otherFrom: 2019, otherTo: 2016 }), "The years there end before they start.");
-  assertEquals(error({ hereFrom: 2016, otherTo: 2012 }), "These years never meet.");
+  assertEquals(error({ hereFrom: 2005, hereTo: 2010, otherFrom: 2012, otherTo: 2018 }), null); // an older car and its successor
   assertEquals(error({ hereFrom: 2016, hereTo: 2020, otherFrom: 2020 }), null);
 });
 

@@ -203,6 +203,52 @@ test("8. add a car from another family: it says who loses it, and moves it", { t
   expect(familyOf(JUSTY)).toBe(FAMILY[1]);
 });
 
+test("21. after Add cars is saved, one Back shows the list", { tag: "@saves" }, async ({ page }) => {
+  seedPlatforms();
+  await open(page);
+  await cards(page).filter({ hasText: "4WD" }).click();
+  await b(page, "Add cars").click();
+  await dialog(page).getByTestId("platforms-pick-search").fill("wagon r");
+  await dialog(page).getByTestId("platforms-pick").first().click();
+  await dialog(page).getByRole("button", { name: "Next" }).click();
+  if (isPhone(page)) await dialog(page).getByRole("button", { name: "Next" }).click();
+  await dialog(page).getByRole("button", { name: "Save family" }).click();
+  await expect(page.getByTestId("platforms-body").filter({ hasText: "MH34S" })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await back(page).click();
+  await expect(cards(page).first()).toBeVisible();
+});
+
+test("22. a form that needs the list says so when the list didn't load, and works on Try again", async ({ page }) => {
+  await page.route(LIST, (r) => r.fulfill({ status: 500, json: { error: "Broken" } }));
+  await open(page, `&platform=${FAMILY[0]}`);
+  await b(page, "Add cars").click();
+  await expect(dialog(page).getByTestId("pdb-error")).toBeVisible({ timeout: 30_000 });
+  await page.unroute(LIST);
+  await dialog(page).getByRole("button", { name: "Try again" }).click();
+  await expect(dialog(page).getByTestId("platforms-picked")).toContainText("Roomy");
+});
+
+test("23. choosing cars and searching for one that is in the other list never shows an empty page", async ({ page }) => {
+  await open(page, "&list=alone");
+  await b(page, isPhone(page) ? "Choose cars" : "Select").click();
+  await search(page, "esquire");
+  await expect(page.getByText('Nothing matches "esquire"')).toBeVisible();
+});
+
+test("24. the keyboard: ⋯ opens on its first item, arrows move, Esc and closing give the button back", async ({ page }) => {
+  await open(page, `&platform=${NOAH}&tab=shared`);
+  const more = b(page, "More for Brake pads");
+  await more.press("Enter");
+  await expect(page.getByRole("menuitem", { name: (page.viewportSize()?.width ?? 0) < 1024 ? "See the source" : "Change" })).toBeFocused();
+  await page.keyboard.press("End");
+  await expect(page.getByRole("menuitem", { name: "Remove" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(dialog(page)).toContainText("Remove Brake pads?");
+  await page.keyboard.press("Escape");
+  await expect(more).toBeFocused();
+});
+
 test("9. take out: keep, take out, and the second-last one ends the family", { tag: "@saves" }, async ({ page }) => {
   seedPlatforms();
   await open(page, `&platform=${FAMILY[0]}`);
@@ -295,9 +341,9 @@ test("13. add a shared part: opens empty, checks as you go, refuses a double, sa
   if (isPhone(page)) await d.getByRole("button", { name: "Next" }).click();
   await dialog(page).getByLabel("Built here from").fill("2016");
   await dialog(page).getByLabel("Built there to").fill("2010");
-  await expect(dialog(page)).toContainText("These years never meet");
+  await expect(dialog(page)).toContainText("Here 2016 on, there"); // years that never meet are fine: an older car and its successor
   await dialog(page).getByLabel("Built there to").fill("2020");
-  await expect(dialog(page)).toContainText("Applies to cars built 2016–2020");
+  await expect(dialog(page)).toContainText("Here 2016 on, there");
   await dialog(page).getByRole("button", { name: "Save shared part" }).click();
   await expect(dialog(page)).toContainText("Paste a web link");
   await dialog(page).getByLabel("Source link", { exact: true }).fill("https://www.brembo.com/rear");

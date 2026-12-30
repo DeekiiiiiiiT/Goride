@@ -1,8 +1,8 @@
 // Dominion → Vehicles → Platforms: which cars are the same car underneath. Plan: docs/plans/platforms-redesign.md
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "../../auth/AuthContext";
-import { CouldNotLoad, LoadingTiles } from "../parts-database/kit/pdbKit";
+import { Btn, CouldNotLoad, LoadingTiles } from "../parts-database/kit/pdbKit";
 import { PhoneBar } from "../parts-database/find/sectionShared";
 import { goDominionPage } from "../parts-database/partsCatalogUrl";
 import { FamilyForm } from "./FamilyForm";
@@ -10,10 +10,10 @@ import { GroupPage, useGroup } from "./GroupPage";
 import { PlatformsHome } from "./PlatformsHome";
 import { SharedPartForm } from "./SharedPartForm";
 import { fetchGroups } from "./platformsApi";
-import { LeaveQuestion } from "./platformsKit";
+import { LeaveQuestion, StepFrame } from "./platformsKit";
 import { usePlatformsPlace } from "./platformsUrl";
 
-export function PlatformsPage(_: { onNavigate: (page: string) => void }) {
+export function PlatformsPage() {
   const { session, role } = useAuth();
   const owner = role === "platform_owner" || String(session?.user?.app_metadata?.role ?? "") === "platform_owner";
   const { place, go, up } = usePlatformsPlace();
@@ -25,6 +25,14 @@ export function PlatformsPage(_: { onNavigate: (page: string) => void }) {
   const closeForm = () => { ticked.current = []; up({ form: "", link: "" }); };
   const d = detail.data;
   const base = d && list.data?.find((g) => g.id === d.id);
+  // The forms on a group's page also need the whole list. It may still be loading, have failed, or be older than this group.
+  const wanting = Boolean(form && form !== "family" && d && (!list.data || (form === "add" && !base)));
+  const askedFor = useRef("");
+  useEffect(() => {
+    if (!wanting || !list.data || list.isFetching || askedFor.current === place.platform) return;
+    askedFor.current = place.platform;
+    void list.refetch();
+  }, [wanting, list.data, list.isFetching, place.platform]);
   const change = form === "change" ? d?.shared.find((p) => p.id === place.link) : undefined;
 
   return (
@@ -46,10 +54,15 @@ export function PlatformsPage(_: { onNavigate: (page: string) => void }) {
         <FamilyForm groups={list.data} start={ticked.current} onClose={closeForm} onSaved={(id) => { ticked.current = []; go({ form: "", platform: id, tab: "cars", q: "", makers: [], list: "sisters" }, "replace"); }} />
       ) : null}
       {form === "add" && d && base && list.data ? (
-        <FamilyForm key={d.id} groups={list.data} base={{ ...base, source: d.source }} start={[]} onClose={closeForm} onSaved={(id) => go({ form: "", platform: id, tab: "cars" }, "replace")} />
+        <FamilyForm key={place.platform} groups={list.data} base={{ ...base, source: d.source }} start={[]} onClose={closeForm} onSaved={closeForm} />
       ) : null}
       {(form === "share" || change) && d && list.data ? (
         <SharedPartForm key={change?.id ?? "new"} d={d} groups={list.data} change={change} onClose={closeForm} onSaved={closeForm} />
+      ) : null}
+      {wanting ? (
+        <StepFrame testId="platforms-form-waiting" title={form === "add" ? "Add cars" : "Shared part"} onClose={closeForm} footer={<Btn onClick={closeForm}>Close</Btn>}>
+          {list.isFetching ? <LoadingTiles count={3} /> : <CouldNotLoad onRetry={() => void list.refetch()} />}
+        </StepFrame>
       ) : null}
       <LeaveQuestion />
     </div>

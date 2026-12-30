@@ -244,7 +244,7 @@ export function AdminPortal() {
           )}
         </PlacesFrame>
       )}
-      {currentPage === 'platforms' && <PlatformsPage onNavigate={setCurrentPage} />}
+      {currentPage === 'platforms' && <PlatformsPage />}
       {currentPage === 'fuel-home' && <FuelHomePage onNavigate={setCurrentPage} />}
       {currentPage === 'tolls-home' && <TollsHome onNavigate={setCurrentPage} />}
       {currentPage === 'tax-vendors-home' && <TaxVendorsHome onNavigate={setCurrentPage} />}

@@ -112,7 +112,7 @@ Search and tick bodies. Shows model, maker, years, code. Picked ones collect at 
 
 ### S7. Shared part form (add and change)
 Part type (search) · Place: Front / Rear / Anywhere · Side: Left / Right / Both / Any (only for Front or Rear, as the database requires) · Covers: This part / The whole system, with an (i) · This car (asked only when the group has 2 or more bodies) · Other car (search) · Years here, years there · Source link (required) · Note.
-Live check: "Applies to cars built 2016–2020". Years that never meet, or a duplicate, show at the field and Save is held.
+Live check: "Here 2016–2020, there 2014–2018". Each car is matched on its own years, so the two ranges need not meet (an older car and its successor). Years that end before they start, or a duplicate, show at the field and Save is held.
 
 ### S8. Take out of this family (confirm)
 Names the car and says what stops: "Its parts stay. Parts from the other cars stop showing for it." When only one body would be left: "This family ends, because one car is left." Buttons: Keep it (secondary), Take out (danger).

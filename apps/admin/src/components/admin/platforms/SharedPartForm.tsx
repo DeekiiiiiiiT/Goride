@@ -9,7 +9,7 @@ import { leave, useUnsaved } from "../routes/leave";
 import { CarPicker } from "./CarPicker";
 import { bodyName, useAskAgain } from "./GroupPage";
 import { EMPTY_DRAFT, alreadyShared, checkYears, draftOf, isWebLink, lineOf, modelNames, pickBodies, saveSharedPart, type Group, type GroupDetail, type SharedPart, type SharedPartDraft } from "./platformsApi";
-import { CarDot, FieldBox, StepFrame, Strip, useIsPhone } from "./platformsKit";
+import { CarDot, FieldBox, StepFrame, Strip, toFirstMistake, useIsPhone } from "./platformsKit";
 
 type Step = "part" | "years" | "other";
 const YEAR = `${FIELD} pdb-num px-3 text-center`;
@@ -56,13 +56,13 @@ export function SharedPartForm({ d, groups, change, onClose, onSaved }: { d: Gro
     source: !isWebLink(f.source) ? "Paste a web link, like https://…" : undefined,
   };
   const partOk = !need.here && !need.other && !need.part;
-  const yearsOk = !years.here && !years.there && !years.meet && !need.source;
+  const yearsOk = !years.here && !years.there && !need.source;
   const show = (at: "part" | "all", text?: string) => (tried === "all" || tried === at ? text : undefined);
 
   async function save() {
     setTried("all");
-    if (!partOk) { setStep("part"); return; }
-    if (!yearsOk) return;
+    if (!partOk) { setStep("part"); toFirstMistake(); return; }
+    if (!yearsOk) { toFirstMistake(); return; }
     setBusy(true);
     setError("");
     try {
@@ -104,13 +104,13 @@ export function SharedPartForm({ d, groups, change, onClose, onSaved }: { d: Gro
             {d.bodies.map((b) => <Pill key={b.id} on={b.id === f.hereId} onClick={() => set({ hereId: b.id })}>{bodyName(b)}</Pill>)}
           </div>
         ) : null}
-        {show("part", need.here ?? need.other) ? <p className="mt-2 text-[13px] font-semibold text-[var(--pdb-danger)]">{need.here ?? need.other}</p> : null}
+        {show("part", need.here ?? need.other) ? <p data-mistake tabIndex={-1} role="alert" className="mt-2 text-[13px] font-semibold text-[var(--pdb-danger)] outline-none">{need.here ?? need.other}</p> : null}
       </div>
       <div className={box}>
         <FieldBox label="Part" htmlFor="shared-part" error={twice ? need.part : show("part", need.part)}>
           <span className="relative block">
             <PIcon name={f.partTypeId ? areaWorld(part).icon : "search"} size={20} className={`pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 ${f.partTypeId ? "text-[var(--pdb-accent)]" : "text-[var(--pdb-faint)]"}`} />
-            <input id="shared-part" autoComplete="off" className={`${FIELD} pl-12`} value={part} placeholder="Search a part" aria-invalid={Boolean(show("part", need.part))} onChange={(e) => { setPart(e.target.value); set({ partTypeId: "" }); }} />
+            <input id="shared-part" autoComplete="off" className={`${FIELD} pl-12`} value={part} placeholder="Search a part" aria-invalid={Boolean(twice || show("part", need.part))} aria-describedby="shared-part-error" onChange={(e) => { setPart(e.target.value); set({ partTypeId: "" }); }} />
           </span>
           {types.isError ? <span className="flex items-center gap-3 text-[13px] text-[var(--pdb-muted)]">The parts list didn't load.<Btn onClick={() => void types.refetch()}>Try again</Btn></span> : null}
           {suggestions.length ? (
@@ -149,13 +149,13 @@ export function SharedPartForm({ d, groups, change, onClose, onSaved }: { d: Gro
             </div>
           ))}
         </div>
-        {halfTyped ? null : years.meet ? <Strip tone="warn" icon="error">{years.meet}. Check the years.</Strip> : years.good ? <Strip tone="ok" icon="check_circle">{years.good}</Strip> : years.here || years.there ? null : <Strip tone="plain" icon="info">No years means every year.</Strip>}
+        {halfTyped ? null : years.good ? <Strip tone="ok" icon="check_circle">{years.good}</Strip> : years.here || years.there ? null : <Strip tone="plain" icon="info">No years means every year.</Strip>}
       </div>
       <div className={`flex flex-col gap-4 ${box}`}>
         <FieldBox label="Source link" htmlFor="shared-source" error={show("all", need.source)}>
           <span className="relative block">
             <PIcon name="public" size={20} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--pdb-faint)]" />
-            <input id="shared-source" type="url" inputMode="url" autoComplete="off" className={`${FIELD} pl-12`} value={f.source} placeholder="Paste the web page" aria-invalid={Boolean(show("all", need.source))} onChange={(e) => set({ source: e.target.value })} />
+            <input id="shared-source" type="url" inputMode="url" autoComplete="off" className={`${FIELD} pl-12`} value={f.source} placeholder="Paste the web page" aria-invalid={Boolean(show("all", need.source))} aria-describedby="shared-source-error" onChange={(e) => set({ source: e.target.value })} />
           </span>
         </FieldBox>
         <FieldBox label="Note (optional)" htmlFor="shared-note">
@@ -167,7 +167,7 @@ export function SharedPartForm({ d, groups, change, onClose, onSaved }: { d: Gro
 
   const title = change ? "Change this shared part" : "Add a shared part";
   if (phone && step === "part") {
-    return <StepFrame testId="platforms-share-step" title={title} step="1 of 2" onClose={close} footer={<Btn kind="primary" onClick={() => { setTried("part"); if (partOk) { setTried(""); setStep("years"); } }}>Next</Btn>}>{thePart}</StepFrame>;
+    return <StepFrame testId="platforms-share-step" title={title} step="1 of 2" onClose={close} footer={<Btn kind="primary" onClick={() => { setTried("part"); if (partOk) { setTried(""); setStep("years"); } else toFirstMistake(); }}>Next</Btn>}>{thePart}</StepFrame>;
   }
   const saveButton = <Btn kind="primary" busy={busy} onClick={() => void save()}>Save shared part</Btn>;
   if (phone) return <StepFrame testId="platforms-years-step" title="Years and source" step="2 of 2" back={() => setStep("part")} onClose={close} busy={busy} error={error} footer={saveButton}>{theYears}</StepFrame>;
