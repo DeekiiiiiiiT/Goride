@@ -4,7 +4,7 @@ import type { SupabaseClient, User } from "npm:@supabase/supabase-js@2";
 import { z } from "https://deno.land/x/zod@v3.24.2/mod.ts";
 import { jwtAssuranceLevel } from "../_shared/productAdmin.ts";
 import { type Mail, PARTNERS_APP_URL, type Sent } from "../partners/email.ts";
-import { audience, contactBody, country, messageBody, messageMail, type Say, scansBody, SECTIONS, sectionBody, type SenderDeps, sendMessages, version } from "./plug_messages.ts";
+import { appBody, audience, contactBody, country, messageBody, messageMail, type Say, scansBody, SECTIONS, sectionBody, type SenderDeps, sendMessages, version } from "./plug_messages.ts";
 
 export type PlugAdminDeps = {
   admin: () => SupabaseClient; who: (c: Context) => Promise<User>; sendMail: (m: Mail) => Promise<Sent>; appUrl?: string; plugUrl?: string; partnersUrl?: string;
@@ -275,6 +275,16 @@ export function registerPlugAdmin(app: Hono, deps: PlugAdminDeps) {
     const { data, text } = await read(c, scansBody);
     return c.json(await call("plug_set_scans", { p_actor: user.id, p_most: data.most, p_key: await key(c, text) }));
   }));
+  app.put("/plug-admin/settings/app", run("staff", async (c, user) => {
+    const { data, text } = await read(c, appBody);
+    return c.json(await call("plug_set_app", { p_actor: user.id, p_oldest: data.minBuild, p_news: data.whatsNew, p_news_build: data.whatsNewBuild, p_key: await key(c, text) }));
+  }));
+  /** Open to every phone, signed in or not: the app asks before it offers an update. */
+  app.get("/app-version", async (c) => {
+    const { data, error } = await deps.admin().schema("explorer").from("app_setting").select("minBuild:oldest_build, whatsNew:news, whatsNewBuild:news_build").single();
+    if (error) { console.error("[app-version]", error.message); return c.json({ code: "error", message: OOPS }, 500); }
+    return c.json({ appUpdate: data });
+  });
 
   app.get("/plug-admin/needs", run("staff", async (c, user) => c.json(await rpc<Record<string, unknown>>("partners", "admin_needs", { p_actor: user.id }))));
 }

@@ -52,7 +52,8 @@ export const useReach = (audience: Audience, country: string) => useQuery({ quer
 
 export type Section = { name: 'add' | 'fuel' | 'vehicle' | 'papers' | 'parts' | 'go'; on: boolean; since: string | null };
 export type Contact = { country: string; name: string; example: string; dialCode: string; whatsapp: string | null; email: string | null };
-export type Settings = { sections: Section[]; contacts: Contact[]; scans: Health['scans'] };
+export type AppRules = { minBuild: number | null; whatsNew: string[]; whatsNewBuild: number | null };
+export type Settings = { sections: Section[]; contacts: Contact[]; scans: Health['scans']; app: AppRules };
 export const useSettings = () => useQuery({ queryKey: ['admin', 'settings'], queryFn: ({ signal }) => api<Settings>('/explorer/plug-admin/settings', { signal }) });
 
 export type LogFilter = { who?: string | null; kind?: string | null; from?: string; to?: string; business?: string };
