@@ -217,3 +217,5 @@ Drawings: Stitch projects `2125695834962276549` (desktop, 8) and `65667420846391
 **Also fixed:** in dark mode the whole of Dominion had a grey edge around each page (`AdminLayout.tsx`).
 
 Scenarios: `e2e/platforms-scenarios.spec.ts` with `playwright.platforms.config.ts` (phone 393 × 852, tablet 820 × 1180, desktop 1440 × 900, light and dark).
+
+**Results, 29 Dec 2026 (test copy slot C):** 24 of 24 scenarios pass at each of the three sizes. 40 database checks, 1,177 Dominion unit tests, 54 vehicle page checks and 170 parts page checks pass. Two independent reviews: every finding fixed (years of two cars need not meet; only the owner can save a family; ⋯ menu above the next card; one Back after Add cars; and smaller ones).
