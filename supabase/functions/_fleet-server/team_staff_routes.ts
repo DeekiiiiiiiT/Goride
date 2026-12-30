@@ -6,6 +6,7 @@ import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import type { RbacUser } from "./rbac_middleware.ts";
 import { resolveProductLine } from "./product_line.ts";
 import { isTeamRole } from "./team_staff_policy.ts";
+import { signInMethods } from "../_shared/mailboxProof.ts";
 import {
   acceptStaffInvite,
   acceptOwnershipTransfer,
@@ -47,9 +48,9 @@ function auditOf(c: { req: { header: (n: string) => string | undefined } }): Aud
 }
 
 function fail(c: { json: (b: unknown, s: number) => Response }, e: unknown): Response {
-  const err = e as Error & { status?: number };
+  const err = e as Error & { status?: number; code?: string };
   const status = err.status && err.status >= 400 && err.status < 600 ? err.status : 500;
-  return c.json({ error: err.message || "Request failed" }, status);
+  return c.json({ error: err.message || "Request failed", ...(err.status && err.code ? { code: err.code } : {}) }, status);
 }
 
 async function orgId(supabase: SupabaseClient, c: { get: (k: string) => unknown; req: { header: (n: string) => string | undefined } }): Promise<string | null> {
@@ -151,6 +152,7 @@ export function registerTeamStaffRoutes(app: Hono, deps: Deps): void {
         inviteId: String(body.inviteId || ""),
         userId: user.userId,
         email: user.email,
+        signedInBy: signInMethods(c.req.header("Authorization") ?? ""),
         audit: auditOf(c),
       });
       return c.json({ success: true, ...result });

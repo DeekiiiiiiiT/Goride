@@ -154,7 +154,11 @@ export async function handleGeminiProviderFault(
   const provider = input.provider!;
   await supabaseRpc(supabase, "catalog_research_complete_msg", { p_msg_id: input.msgId, p_queue: input.queue });
   await supabaseRpc(supabase, "catalog_research_enqueue_job", { p_job_id: input.jobId });
+  // The AI service being down is not the job's fault, so it doesn't use up one of its four tries.
+  const { data: tried, error: triedErr } = await supabase.from("catalog_research_job").select("attempts").eq("id", input.jobId).maybeSingle();
+  if (triedErr) console.error("[catalog-research] could not read the tries of a job", triedErr.message);
   await supabaseUpdate(supabase, "catalog_research_job", {
+    ...(tried ? { attempts: Math.max(0, Number(tried.attempts ?? 0) - 1) } : {}),
     state: "queued",
     last_error: provider.pausedReason,
     pgmq_msg_id: null,

@@ -7,6 +7,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireInternalSecret } from "../_shared/requireInternalSecret.ts";
 import { DEFAULT_H3_RESOLUTION, latLngToH3 } from "../_shared/h3/geoIndex.ts";
 import { serviceKey } from "../_shared/serviceKey.ts";
+import { withErrorReports } from "../_shared/reportServerError.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -17,7 +18,7 @@ const corsHeaders = {
 const SAMPLE_SIZE = 80;
 const LIVE_RES = DEFAULT_H3_RESOLUTION;
 
-Deno.serve(async (req) => {
+Deno.serve(withErrorReports("spatial-index-canary", async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
@@ -189,4 +190,4 @@ Deno.serve(async (req) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
-});
+}));

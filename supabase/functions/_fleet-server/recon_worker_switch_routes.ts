@@ -113,14 +113,8 @@ async function readDailyTempIo(supabase: SupabaseClient): Promise<{
   if (!tempErr && tempData != null) dailyTempBytes = Number(tempData) || 0;
 
   let topSpillSource: string | null = null;
-  const { data: snap } = await supabase
-    .schema("private")
-    .from("io_snapshots")
-    .select("top_statements")
-    .order("captured_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (snap?.top_statements) topSpillSource = topSpillSourceFromSnapshot(snap.top_statements);
+  const { data: topStatements } = await supabase.rpc("io_last_top_statements");
+  if (topStatements) topSpillSource = topSpillSourceFromSnapshot(topStatements);
 
   return {
     dailyTempBytes,

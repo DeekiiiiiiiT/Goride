@@ -154,5 +154,8 @@ BEGIN
     ('7e57a000-0000-4000-8000-000000000403', c_air, 2)
   ON CONFLICT DO NOTHING;
 
+  -- Service schedules: live makes them when a car is added; here the cars came before the rules.
+  PERFORM fleet.recompute_maintenance_schedule(v.id) FROM fleet.vehicles v WHERE v.organization_id = 'a7e50000-0000-4000-8000-000000000001';
+
   PERFORM public.refresh_variant_parts_readiness_now();
 END $$;

@@ -111,6 +111,7 @@ export function registerDriversNotesRoutes(app: Hono) {
   app.get(
     `${PREFIX}/drivers/:id/notes`,
     requireAuth({ requireOrg: true }),
+    requirePermission("drivers.view"),
     handleGetNotes,
   );
   app.post(

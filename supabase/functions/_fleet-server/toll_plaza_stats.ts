@@ -6,7 +6,7 @@
  * J$0 spend regardless of its actual traffic. The numbers now come from the
  * ledger itself.
  */
-import { getServiceClientWithSchema } from "./service_client.ts";
+import { getServiceClient } from "./service_client.ts";
 
 export interface TollPlazaStats {
   totalTransactions: number;
@@ -70,8 +70,8 @@ export async function loadTollPlazaStats(
 ): Promise<Map<string, TollPlazaStats>> {
   const map = new Map<string, TollPlazaStats>();
   try {
-    const db = getServiceClientWithSchema("fleet");
-    let query = db.from("v_toll_plaza_stats").select("*");
+    let query = getServiceClient().from("fleet_toll_plaza_stats")
+      .select("plaza_id, total_transactions, total_spend, avg_amount, last_transaction_date, last_updated");
     if (organizationId) query = query.eq("organization_id", organizationId);
 
     const { data, error } = await query;

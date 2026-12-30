@@ -62,7 +62,7 @@ Deno.test("nobody had it: kept only when that's true", async () => {
 Deno.test("who asks: a typed-in address changes nothing, and it's never kept as it is", async () => {
   const w = (h: Record<string, string>) => whoAsks(new Headers(h));
   assertEquals(w({ "cf-connecting-ip": "1.2.3.4", "x-forwarded-for": "9.9.9.9" }), "1.2.3.4");
-  assertEquals(w({ "x-forwarded-for": "9.9.9.9, 1.2.3.4" }), "9.9.9.9"); assertEquals(w({}), "unknown");
+  assertEquals(w({ "x-forwarded-for": "9.9.9.9, 1.2.3.4" }), "1.2.3.4"); assertEquals(w({}), "unknown");
   assertEquals(w({ "cf-connecting-ip": "2001:0DB8:a:b:1:2:3:4" }), "2001:db8:a:b"); assertEquals(w({ "cf-connecting-ip": "2001:db8::1" }), "2001:db8:0:0");
   const { get, keys } = setup();
   await get("/find-parts?q=pads", { "cf-connecting-ip": "1.2.3.4", "x-forwarded-for": "9.9.9.9" }); await get("/find-parts?q=oil filter", { "cf-connecting-ip": "1.2.3.4", "x-forwarded-for": "8.8.8.8" });

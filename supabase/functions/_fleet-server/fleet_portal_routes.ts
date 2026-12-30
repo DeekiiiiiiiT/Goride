@@ -7,6 +7,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { requireProductAdmin } from "./product_admin_guard.ts";
 import { inferProductLineFromUser } from "./product_line.ts";
 import { serviceKey } from "../_shared/serviceKey.ts";
+import { signOutUserEverywhere } from "./sign_out_everywhere.ts";
 
 type Deps = {
   logAdminAction: (opts: {
@@ -126,8 +127,7 @@ export function registerFleetPortalRoutes(app: Hono, deps: Deps) {
       if (!userId) return c.json({ error: "userId required" }, 400);
       const supabase = serviceClient();
       const { data: target } = await supabase.auth.admin.getUserById(userId);
-      const { error } = await supabase.auth.admin.signOut(userId, "global");
-      if (error) throw error;
+      await signOutUserEverywhere(supabase, userId);
       await logAdminAction({
         actorId: auth.id,
         actorName: auth.email,

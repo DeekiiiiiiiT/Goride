@@ -15,7 +15,7 @@ function desk(over: Partial<PumpDeps> & { slot?: unknown } = {}) {
   const sb = { schema: () => ({ from: chain, rpc: (name: string) => { calls.push(name); return Promise.resolve({ data: over.slot ?? { id: "slot-1" }, error: null }); } }) };
   const app = new Hono();
   // deno-lint-ignore no-explicit-any
-  registerPumpPhoto(app as any, { admin: () => sb, who: () => Promise.resolve({ id: "u1" }), profile: () => Promise.resolve(), standIn: false, read: () => Promise.resolve({ amount: 6244, litres: 35 }), ...over } as any);
+  registerPumpPhoto(app as any, { admin: () => sb, who: () => Promise.resolve({ id: "u1" }), profile: () => Promise.resolve(), open: () => Promise.resolve(true), standIn: false, read: () => Promise.resolve({ amount: 6244, litres: 35 }), ...over } as any);
   const send = async (bytes: Uint8Array | null, country = "JM") => {
     const form = new FormData(); form.append("country", country); if (bytes) form.append("file", new File([bytes as BlobPart], "p.jpg", { type: "image/jpeg" }));
     const r = await app.request("/pump-scan", { method: "POST", body: form }); return { status: r.status, body: await r.json() };
@@ -35,6 +35,9 @@ Deno.test("refused before anything is counted or paid for", async () => {
   assertEquals((await d.send(new Uint8Array([0x89, 0x50, 1, 2]))).body.code, "unreadable");
   assertEquals((await desk({ read: null }).send(PHOTO)).status, 503);
   assertEquals((await desk({ who: () => Promise.reject(new Error("Sign in required")) }).send(PHOTO)).status, 401);
+  // Roam Plug's own money for photos is used up.
+  const broke = desk({ open: () => Promise.resolve(false) }), said = await broke.send(PHOTO);
+  assertEquals([said.status, said.body.code, broke.calls], [429, "limit", []]);
   assertEquals(d.calls, []);
 });
 Deno.test("the limit says to type, and never pays", async () => {

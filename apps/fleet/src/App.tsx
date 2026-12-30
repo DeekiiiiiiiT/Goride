@@ -127,7 +127,7 @@ import { WrongProductLineGate } from './components/auth/WrongProductLineGate';
 import { FleetProductAdminPortal } from './admin/FleetProductAdminPortal';
 import { AdminConfirmProvider } from './admin/contexts/AdminConfirmContext';
 import { PRODUCT_LINE, IS_ENTERPRISE_PRODUCT } from './config/productLine';
-import { AuthRecoveryGate, isPasswordRecoveryUrl } from '@roam/auth-client';
+import { AuthRecoveryGate, inviteLinkSession, isPasswordRecoveryUrl } from '@roam/auth-client';
 // Soft path rules shared with apps/fleet/middleware.js (Vercel Edge cookie gate).
 import { requiresSessionGate } from './middleware/sessionGate';
 import { PwaProvider } from './components/pwa/PwaProvider';
@@ -1234,13 +1234,17 @@ function AppContent() {
   );
 }
 
+/** Read once: the page takes the sign-in out of the address as soon as it has it. */
+const openedInvite = inviteLinkSession() !== null;
+
 export default function App() {
   const isAdmin =
     typeof window !== 'undefined' && window.location.pathname.startsWith('/admin');
 
   // Fleet owners and staff get the Roam Fleet look for "Choose a new password";
   // Fleet Admin (/admin) keeps the shared page.
-  if (!isAdmin && typeof window !== 'undefined' && isPasswordRecoveryUrl()) {
+  // An office invite opens the same page: they choose a password, then see the invite.
+  if (!isAdmin && typeof window !== 'undefined' && (openedInvite || isPasswordRecoveryUrl())) {
     return (
       <PwaProvider>
         <div data-test-copy><TestCopyBar /></div>

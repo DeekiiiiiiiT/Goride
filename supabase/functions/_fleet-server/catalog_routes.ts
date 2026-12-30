@@ -134,17 +134,15 @@ async function trustedSourceDisplayNames(
   const out = new Map<string, string>();
   const ids = [...new Set(userIds.filter((id) => UUID_RE.test(id)))];
   if (!ids.length) return out;
-  const { data, error } = await supabase.schema("auth").from("users").select("id, email, raw_user_meta_data").in(
-    "id",
-    ids,
-  );
-  if (error || !data) return out;
-  for (const row of data as Array<{ id: string; email?: string | null; raw_user_meta_data?: Record<string, unknown> | null }>) {
-    const meta = row.raw_user_meta_data ?? {};
+  // A handful of Dominion staff, asked for one by one: the sign-in tables are not open to queries.
+  const found = await Promise.all(ids.map((id) => supabase.auth.admin.getUserById(id)));
+  for (const { data, error } of found) {
+    if (error || !data?.user) continue;
+    const meta = data.user.user_metadata ?? {};
     const name = typeof meta.full_name === "string" ? meta.full_name : typeof meta.name === "string"
       ? meta.name
       : null;
-    out.set(row.id, (name && name.trim()) || row.email || row.id);
+    out.set(data.user.id, (name && name.trim()) || data.user.email || data.user.id);
   }
   return out;
 }
@@ -620,7 +618,7 @@ export function registerCatalogRoutes(route: RouteApp, supabase: SupabaseClient)
           if (linkError) throw linkError;
         }
       }
-      const { error: logError } = await supabase.schema("fleet").from("master_change_log").insert({
+      const { error: logError } = await supabase.from("fleet_master_change_log").insert({
         dataset: "part_symptom",
         record_id: id,
         action: before ? "update" : "insert",
@@ -664,7 +662,7 @@ export function registerCatalogRoutes(route: RouteApp, supabase: SupabaseClient)
         canonical,
       });
       if (error) throw error;
-      const { error: logError } = await supabase.schema("fleet").from("master_change_log").insert({
+      const { error: logError } = await supabase.from("fleet_master_change_log").insert({
         dataset: "part_term_synonym",
         record_id: term,
         action: "upsert",
@@ -1794,7 +1792,7 @@ export function registerCatalogRoutes(route: RouteApp, supabase: SupabaseClient)
       }
       const { error: recErr } = await supabase.rpc("trust_recompute_auto");
       if (recErr) throw recErr;
-      await supabase.schema("fleet").from("master_change_log").insert({
+      await supabase.from("fleet_master_change_log").insert({
         dataset: "trusted_source",
         record_id: String(inserted?.id ?? ""),
         action: "insert",
@@ -1825,7 +1823,7 @@ export function registerCatalogRoutes(route: RouteApp, supabase: SupabaseClient)
       if (!removed) return c.json({ error: "Not found" }, 404);
       const { error: recErr } = await supabase.rpc("trust_recompute_auto");
       if (recErr) throw recErr;
-      await supabase.schema("fleet").from("master_change_log").insert({
+      await supabase.from("fleet_master_change_log").insert({
         dataset: "trusted_source",
         record_id: id,
         action: "delete",
@@ -1880,7 +1878,7 @@ export function registerCatalogRoutes(route: RouteApp, supabase: SupabaseClient)
       if (error) throw error;
       const { error: recErr } = await supabase.rpc("trust_recompute_auto");
       if (recErr) throw recErr;
-      await supabase.schema("fleet").from("master_change_log").insert({
+      await supabase.from("fleet_master_change_log").insert({
         dataset: "trusted_source",
         record_id: `rename:${kind}:${fromMaker}`,
         action: "update",
@@ -1915,7 +1913,7 @@ export function registerCatalogRoutes(route: RouteApp, supabase: SupabaseClient)
       if (error) throw error;
       const { error: recErr } = await supabase.rpc("trust_recompute_auto");
       if (recErr) throw recErr;
-      await supabase.schema("fleet").from("master_change_log").insert({
+      await supabase.from("fleet_master_change_log").insert({
         dataset: "trusted_source",
         record_id: `maker:${kind}:${maker}`,
         action: "delete",

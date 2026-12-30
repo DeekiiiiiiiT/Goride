@@ -88,9 +88,9 @@ BEGIN
   PERFORM pg_temp.ok((public.admin_undo_fit_check(ARRAY[f1, f2, f3], actor) ->> 'done')::int = 2, 'undo touches only what was confirmed');
   PERFORM pg_temp.ok((SELECT jsonb_object_agg(id, jsonb_build_array(trust, trust_reason, trust_set_by)) = was FROM public.part_listing WHERE id IN (f1, f2, f3)), 'undo puts back the answer, the reason and who gave it');
   PERFORM pg_temp.ok((public.admin_undo_fit_check(ARRAY[f1, f2], actor) ->> 'done')::int = 0, 'undo twice does nothing');
-  DELETE FROM private.variant_parts_readiness_dirty;
+  DELETE FROM private.variant_parts_readiness_marks;
   PERFORM public.admin_check_fits(ARRAY[f3], '  Electric brake  ', actor);
-  PERFORM pg_temp.ok(EXISTS (SELECT 1 FROM private.variant_parts_readiness_dirty), 'confirming marks which cars are ready as out of date');
+  PERFORM pg_temp.ok(EXISTS (SELECT 1 FROM private.variant_parts_readiness_marks), 'confirming marks which cars are ready as out of date');
   PERFORM pg_temp.ok((SELECT trust_reason = 'Electric brake' FROM public.part_listing WHERE id = f3), 'a new note replaces the old one');
   UPDATE public.part_listing SET trust = 'needs_checking', trust_reason = 'newer doubt', trust_set_at = clock_timestamp() + interval '1 second' WHERE id = f3;
   r := public.admin_undo_fit_check(ARRAY[f3], actor);

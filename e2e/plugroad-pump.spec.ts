@@ -21,7 +21,7 @@ const ROOMY = "a7e5ca70-0000-4000-8000-000000000102";
 /** A car, and fills so many days ago: [days, km, litres]. */
 async function driver(fills: [number, number, number][] = [[-9, 47_508, 36], [-5, 48_005, 36.5]], catalog: string | null = ROOMY) {
   const p = await person("Dana Pump"), car = randomUUID(), user = lit(p.id), v = lit(car); expect((await api(p, "POST", "/join")).status).toBe(200);
-  sql(`insert into explorer.user_vehicle (id, user_id, catalog_variant_id, year, make, model, plate, starting_odometer, created_at) values (${v}, ${user}, ${catalog ? lit(catalog) : "null"}, 2020, 'Toyota', 'Roomy', '7421 KP', 47000, now() - interval '60 days');
+  sql(`insert into explorer.user_vehicle (id, user_id, catalog_variant_id, year, make, model, plate, starting_odometer, fitness_scanned_at, registration_scanned_at, created_at) values (${v}, ${user}, ${catalog ? lit(catalog) : "null"}, 2020, 'Toyota', 'Roomy', '7421 KP', 47000, now(), now(), now() - interval '60 days');
     insert into explorer.odometer_reading (user_id, vehicle_id, reading, source, recorded_at) values (${user}, ${v}, 47000, 'start', now() - interval '60 days');
     ${fills.map(([day, km, litres]) => { const id = lit(randomUUID()); return `insert into explorer.fuel_log (id, user_id, vehicle_id, litres, amount, price_per_litre, grade, odometer, client_id, created_at) values (${id}, ${user}, ${v}, ${litres}, 6000, ${6000 / litres}, 'e10_87', ${km}, gen_random_uuid()::text, now() + interval '${day} days'); insert into explorer.odometer_reading (user_id, vehicle_id, reading, source, reference_id, recorded_at) values (${user}, ${v}, ${km}, 'fuel', ${id}, now() + interval '${day} days');`; }).join("\n")}`);
   return { p, car };

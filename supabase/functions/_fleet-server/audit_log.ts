@@ -203,6 +203,6 @@ export async function getAuditLogsByActor(actorId: string, limit = 200): Promise
 
 /** The company a customer login belongs to, for the audit row's Company column. */
 export function orgIdOfUser(user: { app_metadata?: Record<string, unknown>; user_metadata?: Record<string, unknown> } | null | undefined): string | null {
-  const v = user?.app_metadata?.organizationId ?? user?.user_metadata?.organizationId;
+  const v = user?.app_metadata?.organizationId;
   return typeof v === "string" && v.trim() ? v.trim() : null;
 }

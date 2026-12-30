@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { formatSupabaseError } from "../_shared/formatSupabaseError.ts";
 import { timingSafeEqual } from "../_shared/timingSafeEqual.ts";
+import { withErrorReports } from "../_shared/reportServerError.ts";
 import { runPartsSourcingDrain } from "../_fleet-server/parts_sourcing_drain.ts";
 import { serviceKey } from "../_shared/serviceKey.ts";
 
@@ -17,7 +18,7 @@ function drainSecretDenied(req: Request): Response | null {
   return null;
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withErrorReports("parts-sourcing-drain", async (req) => {
   if (req.method !== "POST") {
     return new Response(JSON.stringify({ error: "POST only" }), { status: 405 });
   }
@@ -43,4 +44,4 @@ Deno.serve(async (req) => {
       headers: { "Content-Type": "application/json" },
     });
   }
-});
+}));

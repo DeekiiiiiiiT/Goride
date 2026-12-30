@@ -8,8 +8,14 @@ import { periodKeyFor, DEFAULT_FLEET_TZ } from "../../../packages/finance-core/s
 import { isSettlementParticipantTransaction } from "../../../packages/finance-core/src/driverCashPayment.ts";
 import { getFleetTimezone } from "./timezone_helper.tsx";
 
+/** Tests swap the database here. */
+export const settlementTransactionsTestHooks = {
+  client: undefined as (() => ReturnType<typeof getServiceClient>) | undefined,
+  readMappedKvKeysStrict: undefined as ((keys: string[]) => Promise<Map<string, unknown>>) | undefined,
+};
+
 function ledgerSb() {
-  return getServiceClient();
+  return settlementTransactionsTestHooks.client?.() ?? getServiceClient();
 }
 
 /** @deprecated use isSettlementParticipantTransaction — kept as alias for call sites */
@@ -29,7 +35,10 @@ export function resolveTransactionPeriodAnchor(
   return periodKeyFor(String(date), timezone);
 }
 
-/** Upsert settlement-participant transaction into indexed table (idempotent). */
+/**
+ * Upsert settlement-participant transaction into indexed table (idempotent). Throws when it could
+ * not be saved: the pay week adds up this copy, so a payment without it must stay unfinished.
+ */
 export async function mirrorSettlementTransaction(
   tx: Record<string, unknown>,
   timezone?: string,
@@ -56,23 +65,34 @@ export async function mirrorSettlementTransaction(
     );
   if (error) {
     console.error("[settlement_transactions] mirror failed:", error.message);
+    throw new Error(`settlement mirror save failed: ${error.message}`);
   }
 }
+
+/** The database returns at most this many rows at a time. */
+const PAGE = 1000;
 
 /** Load all mirrored txs for a driver (bounded vs global KV scan). */
 export async function loadMirroredDriverTransactions(
   driverId: string,
 ): Promise<Record<string, unknown>[]> {
-  const { data, error } = await ledgerSb()
-    .from("driver_settlement_transactions")
-    .select("payload")
-    .eq("driver_id", driverId);
-  if (error) {
-    // Throw so callers can fall back to KV — returning [] silently zeros settlement_paid.
-    console.error("[settlement_transactions] load failed:", error.message);
-    throw new Error(`settlement mirror load failed: ${error.message}`);
+  const out: Record<string, unknown>[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await ledgerSb()
+      .from("driver_settlement_transactions")
+      .select("payload")
+      .eq("driver_id", driverId)
+      .order("transaction_id", { ascending: true })
+      .range(from, from + PAGE - 1);
+    if (error) {
+      // Throw so callers can fall back to KV — returning [] silently zeros settlement_paid.
+      console.error("[settlement_transactions] load failed:", error.message);
+      throw new Error(`settlement mirror load failed: ${error.message}`);
+    }
+    const rows = (data || []) as { payload: Record<string, unknown> }[];
+    for (const r of rows) if (r.payload) out.push(r.payload);
+    if (rows.length < PAGE) return out;
   }
-  return (data || []).map((r: { payload: Record<string, unknown> }) => r.payload).filter(Boolean);
 }
 
 /** Drop mirror row(s) when the source transaction is deleted (Undo Pay / Collect). */
@@ -91,6 +111,7 @@ export async function unmirrorSettlementTransactions(
     .in("transaction_id", ids);
   if (error) {
     console.error("[settlement_transactions] unmirror failed:", error.message);
+    throw new Error(`settlement mirror delete failed: ${error.message}`);
   }
 }
 
@@ -102,32 +123,31 @@ export async function unmirrorSettlementTransaction(
 
 /**
  * Presence check for source txs without importing kv_store (CI deno-check graph).
- * Fleet table first, then legacy KV keys.
+ * Fleet table first, then legacy KV keys. A failed read throws: "could not look" must never be
+ * taken for "the record is gone", because the caller deletes what is gone.
  */
 async function loadLiveTransactionKeys(txIds: string[]): Promise<Set<string>> {
   const keys = txIds.map((txId) => `transaction:${txId}`);
   const live = new Set<string>();
-  try {
-    const { readMappedKvKeys } = await import("./fleet_table_read_thru.ts");
-    const mapped = await readMappedKvKeys(keys);
+  const readStrict = settlementTransactionsTestHooks.readMappedKvKeysStrict ??
+    (await import("./fleet_table_read_thru.ts")).readMappedKvKeysStrict;
+  const CHUNK = 200;
+  for (let i = 0; i < keys.length; i += CHUNK) {
+    const chunk = keys.slice(i, i + CHUNK);
+    const mapped = await readStrict(chunk);
     for (const [key, value] of mapped.entries()) {
       if (value != null) live.add(key);
     }
-  } catch (e) {
-    console.error("[settlement_transactions] fleet live-key check failed:", e);
-  }
-  const missing = keys.filter((k) => !live.has(k));
-  if (missing.length === 0) return live;
-  const { data, error } = await ledgerSb()
-    .from("kv_store_37f42386")
-    .select("key")
-    .in("key", missing);
-  if (error) {
-    console.error("[settlement_transactions] KV live-key check failed:", error.message);
-    return live;
-  }
-  for (const row of data || []) {
-    if (row?.key) live.add(String(row.key));
+    const missing = chunk.filter((k) => !live.has(k));
+    if (missing.length === 0) continue;
+    const { data, error } = await ledgerSb()
+      .from("kv_store_37f42386")
+      .select("key")
+      .in("key", missing);
+    if (error) throw new Error(`settlement record check failed: ${error.message}`);
+    for (const row of data || []) {
+      if (row?.key) live.add(String(row.key));
+    }
   }
   return live;
 }
@@ -145,7 +165,10 @@ export async function purgeOrphanSettlementMirrorsForDriver(
   const mirrored = await loadMirroredDriverTransactions(id);
   if (mirrored.length === 0) return { purgedCount: 0, periodAnchors: [] };
 
-  const txIds = mirrored.map((t) => String(t.id || "").trim()).filter(Boolean);
+  const rows = mirrored
+    .map((tx) => ({ tx, txId: String(tx.id || "").trim() }))
+    .filter((r) => r.txId);
+  const txIds = rows.map((r) => r.txId);
   if (txIds.length === 0) return { purgedCount: 0, periodAnchors: [] };
 
   // Do NOT import kv_store here — that pulls the full fleet graph into
@@ -154,11 +177,10 @@ export async function purgeOrphanSettlementMirrorsForDriver(
 
   const orphanIds: string[] = [];
   const anchors = new Set<string>();
-  for (let i = 0; i < mirrored.length; i++) {
-    const txId = txIds[i];
-    if (!txId || liveByKey.has(`transaction:${txId}`)) continue;
+  for (const { tx, txId } of rows) {
+    if (liveByKey.has(`transaction:${txId}`)) continue;
     orphanIds.push(txId);
-    const anchor = resolveTransactionPeriodAnchor(mirrored[i]);
+    const anchor = resolveTransactionPeriodAnchor(tx);
     if (anchor && /^\d{4}-\d{2}-\d{2}$/.test(anchor)) anchors.add(anchor);
   }
 

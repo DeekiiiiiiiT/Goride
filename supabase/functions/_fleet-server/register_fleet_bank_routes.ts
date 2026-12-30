@@ -24,7 +24,7 @@ export function registerFleetBankRoutes(app: Hono) {
   // New key: fleet_bank_confirm:org:{organizationId}:{weekStartYmd}
   // Legacy key: fleet_bank_confirm:{driverId}:{weekStartYmd} (dual-read on clients)
 
-  app.get("/make-server-37f42386/fleet-bank-confirms", requireAuth(), async (c) => {
+  app.get("/make-server-37f42386/fleet-bank-confirms", requireAuth(), requirePermission("transactions.view"), async (c) => {
     try {
       const items = (await kv.getByPrefix("fleet_bank_confirm:")) || [];
       return c.json({ data: filterByOrg(items, c) });
@@ -251,7 +251,7 @@ export function registerFleetBankRoutes(app: Hono) {
   );
 
   // Client-parsed bank statement batches (re-open / audit). Does not write Cash Returned.
-  app.get("/make-server-37f42386/fleet-bank-statements", requireAuth(), async (c) => {
+  app.get("/make-server-37f42386/fleet-bank-statements", requireAuth(), requirePermission("transactions.view"), async (c) => {
     try {
       const items = (await kv.getByPrefix("fleet_bank_statement:")) || [];
       return c.json({ data: filterByOrg(items, c) });
@@ -260,12 +260,14 @@ export function registerFleetBankRoutes(app: Hono) {
     }
   });
 
-  app.put("/make-server-37f42386/fleet-bank-statements", requireAuth(), async (c) => {
+  app.put("/make-server-37f42386/fleet-bank-statements", requireAuth(), requirePermission("transactions.edit"), async (c) => {
     try {
       const body = await c.req.json();
       const fileName = String(body?.fileName || "statement.csv").trim();
       const lines = Array.isArray(body?.lines) ? body.lines : [];
       const id = String(body?.id || crypto.randomUUID());
+      const before = body?.id ? await kv.get(`fleet_bank_statement:${id}`) : null;
+      if (before && !belongsToOrg(before as Record<string, unknown>, c)) return c.json({ error: "Not found" }, 404);
       const rbacUser = c.get("rbacUser") as RbacUser | undefined;
       const record = stampOrg(
         {

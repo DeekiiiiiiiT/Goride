@@ -1,6 +1,7 @@
 /** A Roam Plug alert on the phones someone turned alerts on for. Used by `explorer` and `partners`. */
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { canSendFcm, sendFcmPush } from "./fcmSend.ts";
+import { isPushAddress } from "./pushHosts.ts";
 
 type Alert = { title: string; body: string; link: string };
 type Went = { took: number; failed: number };
@@ -39,6 +40,8 @@ async function toBrowsers(sb: SupabaseClient, userId: string, m: Alert): Promise
   const webpush = (await import("npm:web-push@3.6.7")).default;
   webpush.setVapidDetails(Deno.env.get("VAPID_SUBJECT") || "mailto:support@roam.app", publicKey, privateKey);
   for (const sub of subs) {
+    // Kept before addresses were checked: never called, and gone.
+    if (!isPushAddress(sub.endpoint)) { await sb.schema("explorer").from("push_subscription").delete().eq("id", sub.id); continue; }
     try {
       await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, JSON.stringify({ title: m.title, body: m.body, url: `/#${m.link}` }), { timeout: 10_000 });
       took++;

@@ -15,6 +15,7 @@
  */
 import { finishWalletRecords } from "./settlement_money_actions.ts";
 import { getServiceClient } from "./service_client.ts";
+import { fuelAccountsBlocker } from "./fuel_event_accounts.ts";
 import { payOddResults, type OddPayResult } from "../../../packages/finance-core/src/payOddResults.ts";
 import {
   clearPeriodFreeze,
@@ -2347,39 +2348,9 @@ async function closeWeekBody(
       engineDrifts: engineBlockers,
     }));
 
-    // M-2: refuse close when active fuel_* events lack account keys.
-    try {
-      const { data: fuelEv } = await sb()
-        .from("financial_events")
-        .select("id, debit_account_key, credit_account_key, reverses_event_id, reversed_at")
-        .eq("driver_id", driverId)
-        .eq("period_anchor", week)
-        .like("event_type", "fuel_%");
-      const reversed = new Set(
-        (fuelEv || []).filter((e) => e.reverses_event_id).map((e) => String(e.reverses_event_id)),
-      );
-      const missing = (fuelEv || []).filter(
-        (e) =>
-          !e.reverses_event_id &&
-          !e.reversed_at &&
-          !reversed.has(String(e.id)) &&
-          (!e.debit_account_key || !e.credit_account_key),
-      );
-      if (missing.length > 0) {
-        blockers.push({
-          code: "FUEL_EVENT_MISSING_ACCOUNTS",
-          severity: "block",
-          driverId,
-          week,
-          persisted: missing.length,
-          expected: 0,
-          delta: missing.length,
-          message: `${missing.length} active fuel_* event(s) missing debit/credit account keys`,
-        });
-      }
-    } catch {
-      /* non-fatal — finance-recon still catches */
-    }
+    // M-2: refuse close when fuel money is not tied to its accounts.
+    const fuelBlocker = await fuelAccountsBlocker(sb() as unknown as Parameters<typeof fuelAccountsBlocker>[0], driverId, week);
+    if (fuelBlocker) blockers.push(fuelBlocker);
 
     // N-3: refuse close before freeze when no open week can receive custody.
     let resolvedCustodyTarget: string | undefined;

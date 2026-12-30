@@ -5,7 +5,7 @@
  */
 import type { Context, Hono } from "npm:hono@4.3.11";
 import * as kv from "./kv_store.tsx";
-import { requireAuth } from "./rbac_middleware.ts";
+import { requireAuth, requirePermission } from "./rbac_middleware.ts";
 import { filterByOrg, filterByOrgSafe, getOrgId } from "./org_scope.ts";
 import { fromKvStore } from "./fleet_sql_bridge.ts";
 import { listCashHeldPeriods } from "./driver_financial_periods.ts";
@@ -327,7 +327,7 @@ async function rollupFleetDriverDebt(
 
 export function registerLedgerWalletRoutes(app: Hono) {
   // GET /ledger/wallet-snapshot?startDate=&endDate=
-  app.get(`${PREFIX}/ledger/wallet-snapshot`, requireAuth({ requireOrg: true }), async (c) => {
+  app.get(`${PREFIX}/ledger/wallet-snapshot`, requireAuth({ requireOrg: true }), requirePermission("transactions.view"), async (c) => {
     const t0 = Date.now();
     try {
       const startDate = c.req.query("startDate");

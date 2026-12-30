@@ -1969,31 +1969,6 @@ export const api = {
     return response.json();
   },
 
-  async resetDataByDate(payload: { 
-    type?: 'upload' | 'record', 
-    startDate?: string, 
-    endDate?: string, 
-    targets?: ('trips' | 'transactions')[],
-    driverId?: string,
-    preview?: boolean,
-    keys?: string[]
-  }) {
-    const response = await fetchWithRetry(`${API_ENDPOINTS.admin}/reset-by-date`, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${publicAnonKey}`
-        },
-        body: JSON.stringify(payload)
-    });
-    
-    if (!response.ok) {
-        throw new Error("Failed to reset data by date");
-    }
-    
-    return response.json();
-  },
-
   async getFuelEntriesByVehicle(
     vehicleId: string,
     opts?: { startDate?: string; endDate?: string; limit?: number },

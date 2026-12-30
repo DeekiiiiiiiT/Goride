@@ -53,7 +53,7 @@ export function HelpButton() {
   return (
     <a
       href={`mailto:${SUPPORT_EMAIL}`}
-      className="inline-flex min-h-[44px] items-center rounded-full border border-[#e2e8f0] bg-[#ffffff] px-4 text-xs font-medium text-[#475569] transition-colors hover:border-[#cbd5e1] hover:bg-[#f8fafc] hover:text-[#0f172a] dark:border-[#2a2a35] dark:bg-[#16161f] dark:text-[#a1a1aa] dark:hover:text-[#f8fafc] sm:min-h-0 sm:py-1.5"
+      className="inline-flex min-h-[44px] items-center rounded-full border border-[#e2e8f0] bg-[#ffffff] px-4 text-xs font-medium text-[#475569] transition-colors hover:border-[#cbd5e1] hover:bg-[#f8fafc] hover:text-[#0f172a] dark:border-[#2a2a35] dark:bg-[#16161f] dark:text-[#a1a1aa] dark:hover:text-[#f8fafc]"
     >
       Help
     </a>

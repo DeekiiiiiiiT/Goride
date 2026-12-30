@@ -20,7 +20,8 @@ vi.mock('../../../services/fleetOwnerAuth', () => ({
   provisionFleetOwnerAccount: vi.fn(async () => ({ success: true })),
   startFleetModuleCheckout: vi.fn(async () => ({ success: true, demoPaid: true })),
 }));
-vi.mock('../../../services/api', () => ({ api: { acceptStaffInvite: vi.fn(async () => ({})) } }));
+const acceptStaffInvite = vi.hoisted(() => vi.fn(async (_id: string) => ({})));
+vi.mock('../../../services/api', () => ({ api: { acceptStaffInvite } }));
 vi.mock('../../pwa/PwaLifecycleHost', () => ({ InstallAppButton: () => null }));
 vi.mock('../../../utils/supabase/client', () => ({
   supabase: {
@@ -131,6 +132,16 @@ describe('after sign-in screens', () => {
     expect(screen.getByText('Manager')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Accept and continue' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Use a different account' })).toBeTruthy();
+  });
+
+  it('an email nobody has checked: the invite offers a link by email instead', async () => {
+    acceptStaffInvite.mockRejectedValueOnce(Object.assign(new Error('x'), { code: 'prove_email' }));
+    const onAccepted = vi.fn();
+    render(<StaffInvitePage invite={{ id: 'i1', role: 'fleet_manager', organizationName: 'Island Cabs Ltd' }} user={user} onAccepted={onAccepted} onSignOut={signOut} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Accept and continue' }));
+    expect(await screen.findByRole('button', { name: 'Email me the link' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Accept and continue' })).toBeNull();
+    expect(onAccepted).not.toHaveBeenCalled();
   });
 
   it('wrong app, rider account, maintenance and signing in render', () => {

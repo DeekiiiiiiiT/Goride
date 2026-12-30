@@ -553,15 +553,7 @@ export function registerDriverActivityRoutes(app: Hono) {
     const { data, error } = await sb.rpc("sweep_stale_presence", {
       p_grace_seconds: grace,
     });
-    // RPC lives in fleet schema — try fleet view wrapper if public rpc missing
-    if (error) {
-      const fleet = serviceClient("fleet");
-      const alt = await fleet.rpc("sweep_stale_presence", { p_grace_seconds: grace });
-      if (alt.error) {
-        return c.json({ error: alt.error.message || error.message }, 500);
-      }
-      return c.json({ success: true, graceSeconds: grace, result: alt.data });
-    }
+    if (error) return c.json({ error: error.message }, 500);
     return c.json({ success: true, graceSeconds: grace, result: data });
   });
 
@@ -615,8 +607,7 @@ export function registerDriverActivityRoutes(app: Hono) {
   app.post(`${PREFIX}/internal/activity/purge`, async (c) => {
     if (!cronAuthorized(c)) return c.json({ error: "Unauthorized" }, 401);
     const days = Number(c.req.query("keepDays") || 400);
-    const fleet = serviceClient("fleet");
-    const { data, error } = await fleet.rpc("purge_old_activity_data", { p_keep_days: days });
+    const { data, error } = await serviceClient().rpc("purge_old_activity_data", { p_keep_days: days });
     if (error) return c.json({ error: error.message }, 500);
     return c.json({ success: true, result: data });
   });

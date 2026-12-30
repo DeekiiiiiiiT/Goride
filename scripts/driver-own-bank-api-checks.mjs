@@ -21,6 +21,10 @@ const fleet = (id, t) => call('GET', `/fleet-core/drivers/${id}/bank-account`, u
 const tick = (id, changedAt, t) => call('POST', `/fleet-core/drivers/${id}/bank-account/checked`, { changedAt }, t);
 const payouts = (id) => localSql(`select count(*) from ledger.settlement_movements where organization_id=${q(ORG)} and driver_id=${q(id)} and kind='pay'`);
 clear();
+// Fresh fake data closes WEEK once its next Monday has passed: open it for this driver, and put it back at the end.
+const tanyaWeek = `organization_id=${q(ORG)} and period_anchor=${q(WEEK)} and driver_id=${q(tanya)}`;
+const wasClosed = localSql(`select closed_at from ledger.driver_financial_periods where ${tanyaWeek} and status='closed'`);
+if (wasClosed) localSql(`update ledger.driver_financial_periods set status='open', closed_at=null where ${tanyaWeek}`);
 const before = period(tanya).owed;
 let paid = '';
 try {
@@ -88,5 +92,6 @@ for (let i = 0; paid && i < 5; i++) {
   await new Promise((r) => setTimeout(r, 2000));
 }
 clear();
+if (wasClosed) localSql(`update ledger.driver_financial_periods set status='closed', closed_at=${q(wasClosed)} where ${tanyaWeek}`);
 check('every week is back as it was', near(period(tanya).owed, before), [before, period(tanya)]);
 result();

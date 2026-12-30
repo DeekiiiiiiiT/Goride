@@ -117,6 +117,16 @@ export const ledgerCanonicalTestHooks = {
         event: Record<string, unknown>,
       ) => Promise<{ status: "posted" | "skipped" | "failed"; reason?: string }>)
       | undefined,
+  replaceSourceEntriesOverride:
+    undefined as
+      | ((
+        args: { p_reference_type: string; p_reference_ids: string[]; p_entries: Record<string, unknown>[] },
+      ) => Promise<{ data: unknown; error: { message: string } | null }>)
+      | undefined,
+  postedOccurrencePageOverride:
+    undefined as
+      | ((after: string, limit: number) => Promise<{ data: unknown[] | null; error: { message: string } | null }>)
+      | undefined,
 };
 
 /** Fetch a canonical ledger event by its idempotencyKey, or null if none exists. */
@@ -218,7 +228,9 @@ export async function importFileHashAlreadyPosted(
       .select("id, metadata, entry_type")
       .eq("metadata->>sourceFileHash", hash)
       .limit(40);
-    if (error || !data?.length) return false;
+    // "Could not look" must never read as "not imported before": the same money would go in twice.
+    if (error) throw new Error(`file check failed: ${error.message}`);
+    if (!data?.length) return false;
     const batch = String(currentBatchId || "").trim();
     return data.some((row) => {
       const t = String((row as { entry_type?: string }).entry_type || "");
@@ -232,8 +244,8 @@ export async function importFileHashAlreadyPosted(
       return true;
     });
   } catch (err) {
-    console.warn("[canonical] importFileHashAlreadyPosted failed:", err);
-    return false;
+    console.error("[canonical] importFileHashAlreadyPosted failed:", err);
+    throw err;
   }
 }
 
@@ -330,24 +342,33 @@ export async function postedFixedOccurrenceDates(configId: string): Promise<Set<
   const id = String(configId || "").trim();
   const dates = new Set<string>();
   if (!id) return dates;
-  const client = supabaseKv();
-  const { data, error } = await client
-    .from("ledger_entries")
-    .select("effective_at, metadata")
-    .eq("reference_type", "financial_event")
-    .eq("reference_id", id)
-    .eq("entry_type", "fixed_expense")
-    .limit(2000);
-  if (error) {
-    console.warn("[CanonicalLedger] posted occurrence lookup failed", error.message);
-    return dates;
-  }
-  for (const row of data || []) {
-    const meta = (row as { metadata?: { occurrenceYmd?: string } }).metadata;
-    const stamped = typeof meta?.occurrenceYmd === "string" ? meta.occurrenceYmd.slice(0, 10) : "";
-    const effective = String((row as { effective_at?: string }).effective_at || "").slice(0, 10);
-    if (/^\d{4}-\d{2}-\d{2}$/.test(stamped)) dates.add(stamped);
-    else if (/^\d{4}-\d{2}-\d{2}$/.test(effective)) dates.add(effective);
+  const PAGE = 1000;
+  const client = ledgerCanonicalTestHooks.postedOccurrencePageOverride ? null : supabaseKv();
+  let after = "00000000-0000-0000-0000-000000000000";
+  while (true) {
+    const { data, error } = client
+      ? await client
+        .from("ledger_entries")
+        .select("id, effective_at, metadata")
+        .eq("reference_type", "financial_event")
+        .eq("reference_id", id)
+        .eq("entry_type", "fixed_expense")
+        .gt("id", after)
+        .order("id", { ascending: true })
+        .limit(PAGE)
+      : await ledgerCanonicalTestHooks.postedOccurrencePageOverride!(after, PAGE);
+    // "Could not look" is not "nothing posted": posting now could book the same bill twice.
+    if (error) throw new Error(`Could not read which bills are already posted: ${error.message}`);
+    const rows = (data || []) as unknown[];
+    for (const row of rows) {
+      const meta = (row as { metadata?: { occurrenceYmd?: string } }).metadata;
+      const stamped = typeof meta?.occurrenceYmd === "string" ? meta.occurrenceYmd.slice(0, 10) : "";
+      const effective = String((row as { effective_at?: string }).effective_at || "").slice(0, 10);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(stamped)) dates.add(stamped);
+      else if (/^\d{4}-\d{2}-\d{2}$/.test(effective)) dates.add(effective);
+    }
+    if (rows.length < PAGE) break;
+    after = String((rows[rows.length - 1] as { id: unknown }).id);
   }
   return dates;
 }
@@ -494,6 +515,147 @@ export type AppendCanonicalLedgerResult = {
   }>;
 };
 
+async function canonicalEventId(base: Record<string, unknown>, idem: string): Promise<string> {
+  if (typeof base.id === "string" && base.id.trim()) return base.id.trim();
+  const idemHash = await sha256Hex(idem);
+  return idemHash.slice(0, 8) + "-" + idemHash.slice(8, 12) + "-4" + idemHash.slice(13, 16) +
+    "-a" + idemHash.slice(17, 20) + "-" + idemHash.slice(20, 32);
+}
+
+/** The checked event as the ledger writer takes it. Throws when no company can be found for it. */
+function toLedgerInput(base: Record<string, unknown>, id: string, c: Context) {
+  const idem = String(base.idempotencyKey);
+  const { id: _dropId, ...rest } = base as Record<string, unknown> & { id?: string };
+  void _dropId;
+  const stamped = stampOrg({ ...rest, id } as Record<string, unknown>, c);
+  let orgId = typeof (stamped as { organizationId?: string }).organizationId === "string"
+    ? String((stamped as { organizationId: string }).organizationId).trim()
+    : "";
+  if (!orgId && typeof base.organizationId === "string") {
+    orgId = base.organizationId.trim();
+  }
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(orgId)) {
+    throw new Error(
+      `organization_id required for canonical event ${String(base.eventType)}:${idem}`,
+    );
+  }
+
+  const metaBase =
+    base.metadata && typeof base.metadata === "object" && !Array.isArray(base.metadata)
+      ? { ...(base.metadata as Record<string, unknown>) }
+      : {};
+  // Stamp top-level fields into metadata for unified readers.
+  if (base.batchId) metaBase.batchId = base.batchId;
+  if (base.description) metaBase.description = base.description;
+  if (base.vehicleId) metaBase.vehicleId = base.vehicleId;
+  if (base.isReconciled === true || base.isReconciled === false) metaBase.isReconciled = base.isReconciled;
+  if (base.platform) metaBase.platform = base.platform;
+  if (base.paymentMethod) metaBase.paymentMethod = base.paymentMethod;
+  if (base.periodStart) metaBase.periodStart = base.periodStart;
+  if (base.periodEnd) metaBase.periodEnd = base.periodEnd;
+  if (base.grossAmount != null) metaBase.grossAmount = base.grossAmount;
+  if (base.category) metaBase.category = base.category;
+  if (base.driverId) metaBase.driverId = base.driverId;
+  if (base.direction) metaBase.direction = base.direction;
+  if (typeof base.sourceFileHash === "string" && base.sourceFileHash.trim()) {
+    metaBase.sourceFileHash = base.sourceFileHash.trim();
+  }
+
+  return {
+    id,
+    idempotencyKey: idem,
+    eventType: String(base.eventType),
+    direction: String(base.direction),
+    netAmount: Number(base.netAmount),
+    currency: String(base.currency ?? "JMD"),
+    driverId: String(base.driverId),
+    sourceType: String(base.sourceType),
+    sourceId: String(base.sourceId),
+    organizationId: orgId,
+    date: String(base.date),
+    platform: typeof base.platform === "string" ? base.platform : undefined,
+    paymentMethod: typeof base.paymentMethod === "string" ? base.paymentMethod : undefined,
+    periodStart: typeof base.periodStart === "string" ? base.periodStart : undefined,
+    periodEnd: typeof base.periodEnd === "string" ? base.periodEnd : undefined,
+    grossAmount: Number.isFinite(Number(base.grossAmount)) ? Number(base.grossAmount) : undefined,
+    category: typeof base.category === "string" ? base.category : undefined,
+    metadata: metaBase,
+  };
+}
+
+export type ReplaceCanonicalLedgerResult = {
+  deleted: number;
+  inserted: number;
+  skipped: number;
+  /** Events the books can never take as they are (unknown platform, no company). Trying again does not help. */
+  rejected: Array<{ sourceId: string; error: string }>;
+};
+
+/**
+ * Swaps every ledger row of these sources for the given events in one database step: all of it
+ * happens or none of it. Throws when the database could not do it, so the caller can say "try again".
+ */
+export async function replaceCanonicalLedgerForSources(
+  sourceType: string,
+  sourceIds: string[],
+  rawEvents: Record<string, unknown>[],
+  c: Context,
+): Promise<ReplaceCanonicalLedgerResult> {
+  const result: ReplaceCanonicalLedgerResult = { deleted: 0, inserted: 0, skipped: 0, rejected: [] };
+  const ids = [...new Set(sourceIds.map((s) => String(s).trim()).filter(Boolean))];
+  if (!ids.length) return result;
+  if (!VALID_SOURCE_TYPES.has(sourceType)) throw new Error(`Unknown ledger source: ${sourceType}`);
+
+  const { buildLedgerPostParams } = await import("./unified_ledger_dual_write.ts");
+  const bySource = new Map<string, Record<string, unknown>[]>(ids.map((id) => [id, []]));
+  for (let i = 0; i < rawEvents.length; i++) {
+    const sourceId = String(rawEvents[i]?.sourceId ?? "").trim();
+    const checked = validateOne(rawEvents[i], i);
+    if (!checked.ok) {
+      result.rejected.push({ sourceId, error: checked.error });
+      continue;
+    }
+    const rows = bySource.get(sourceId);
+    if (!rows || checked.value.sourceType !== sourceType) {
+      throw new Error("A ledger event belongs to another source");
+    }
+    try {
+      const id = await canonicalEventId(checked.value, String(checked.value.idempotencyKey));
+      const built = buildLedgerPostParams(toLedgerInput(checked.value, id, c));
+      // Ledger writing is switched off: leave the rows that are there.
+      if (built.status === "skipped" && built.reason === "flag_off") return result;
+      if (built.status === "ready") rows.push(built.params);
+      else result.skipped++;
+    } catch (err) {
+      result.rejected.push({ sourceId, error: err instanceof Error ? err.message : String(err) });
+    }
+  }
+  for (const r of result.rejected) console.error("[CanonicalLedger] event cannot be booked", r.sourceId, r.error);
+
+  const CHUNK = 100;
+  for (let i = 0; i < ids.length; i += CHUNK) {
+    const chunk = ids.slice(i, i + CHUNK);
+    const args = {
+      p_reference_type: sourceType,
+      p_reference_ids: chunk,
+      p_entries: chunk.flatMap((id) => bySource.get(id) ?? []),
+    };
+    const override = ledgerCanonicalTestHooks.replaceSourceEntriesOverride;
+    const { data, error } = override
+      ? await override(args)
+      : await supabaseKv().rpc("ledger_replace_source_entries", args);
+    if (error) {
+      console.error("[CanonicalLedger] ledger_replace_source_entries failed:", error.message);
+      throw new Error(error.message);
+    }
+    const counts = (data ?? {}) as { deleted?: number; inserted?: number; skipped?: number };
+    result.deleted += Number(counts.deleted ?? 0);
+    result.inserted += Number(counts.inserted ?? 0);
+    result.skipped += Number(counts.skipped ?? 0);
+  }
+  return result;
+}
+
 /**
  * Idempotent append — writes only to ledger.entries (unified SSOT).
  */
@@ -531,12 +693,7 @@ export async function appendCanonicalLedgerEvents(
     const idem = String(base.idempotencyKey);
 
     try {
-      const idemHash = await sha256Hex(idem);
-      const id =
-        typeof base.id === "string" && (base.id as string).trim()
-          ? (base.id as string).trim()
-          : idemHash.slice(0, 8) + "-" + idemHash.slice(8, 12) + "-4" + idemHash.slice(13, 16) +
-            "-a" + idemHash.slice(17, 20) + "-" + idemHash.slice(20, 32);
+      const id = await canonicalEventId(base, idem);
 
       const existing = await getCanonicalEventByIdemKey(idem);
       if (existing) {
@@ -545,77 +702,13 @@ export async function appendCanonicalLedgerEvents(
         continue;
       }
 
-      const createdAt =
-        typeof (rawEvents[i] as { createdAt?: string })?.createdAt === "string"
-          ? String((rawEvents[i] as { createdAt?: string }).createdAt)
-          : new Date().toISOString();
-
-      const { id: _dropId, ...rest } = base as Record<string, unknown> & { id?: string };
-      void _dropId;
-      const record: Record<string, unknown> = {
-        ...rest,
-        id,
-        createdAt,
-      };
-
-      const stamped = stampOrg(record, c);
-      let orgId = typeof (stamped as { organizationId?: string }).organizationId === "string"
-        ? String((stamped as { organizationId: string }).organizationId).trim()
-        : "";
-      if (!orgId && typeof base.organizationId === "string") {
-        orgId = base.organizationId.trim();
-      }
-      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(orgId)) {
-        throw new Error(
-          `organization_id required for canonical event ${String(base.eventType)}:${idem}`,
-        );
-      }
-
-      const metaBase =
-        base.metadata && typeof base.metadata === "object" && !Array.isArray(base.metadata)
-          ? { ...(base.metadata as Record<string, unknown>) }
-          : {};
-      // Stamp top-level fields into metadata for unified readers.
-      if (base.batchId) metaBase.batchId = base.batchId;
-      if (base.description) metaBase.description = base.description;
-      if (base.vehicleId) metaBase.vehicleId = base.vehicleId;
-      if (base.isReconciled === true || base.isReconciled === false) metaBase.isReconciled = base.isReconciled;
-      if (base.platform) metaBase.platform = base.platform;
-      if (base.paymentMethod) metaBase.paymentMethod = base.paymentMethod;
-      if (base.periodStart) metaBase.periodStart = base.periodStart;
-      if (base.periodEnd) metaBase.periodEnd = base.periodEnd;
-      if (base.grossAmount != null) metaBase.grossAmount = base.grossAmount;
-      if (base.category) metaBase.category = base.category;
-      if (base.driverId) metaBase.driverId = base.driverId;
-      if (base.direction) metaBase.direction = base.direction;
-      if (typeof base.sourceFileHash === "string" && base.sourceFileHash.trim()) {
-        metaBase.sourceFileHash = base.sourceFileHash.trim();
-      }
+      const input = toLedgerInput(base, id, c);
 
       const dwOverride = ledgerCanonicalTestHooks.fleetDualWriteCanonicalEventOverride;
       const fleetDualWriteCanonicalEvent = dwOverride
         ? async (event: Record<string, unknown>) => dwOverride(event)
         : (await import("./unified_ledger_dual_write.ts")).fleetDualWriteCanonicalEvent;
-      const dw = await fleetDualWriteCanonicalEvent({
-        id,
-        idempotencyKey: idem,
-        eventType: String(base.eventType),
-        direction: String(base.direction),
-        netAmount: Number(base.netAmount),
-        currency: String(base.currency ?? "JMD"),
-        driverId: String(base.driverId),
-        sourceType: String(base.sourceType),
-        sourceId: String(base.sourceId),
-        organizationId: orgId,
-        date: String(base.date),
-        platform: typeof base.platform === "string" ? base.platform : undefined,
-        paymentMethod: typeof base.paymentMethod === "string" ? base.paymentMethod : undefined,
-        periodStart: typeof base.periodStart === "string" ? base.periodStart : undefined,
-        periodEnd: typeof base.periodEnd === "string" ? base.periodEnd : undefined,
-        grossAmount: Number.isFinite(Number(base.grossAmount)) ? Number(base.grossAmount) : undefined,
-        category: typeof base.category === "string" ? base.category : undefined,
-        metadata: metaBase,
-      });
+      const dw = await fleetDualWriteCanonicalEvent(input);
 
       if (dw.status === "posted") {
         inserted++;

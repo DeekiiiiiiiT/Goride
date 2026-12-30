@@ -29,7 +29,7 @@ async function api(p: Person, method: string, path: string, body?: unknown) {
 }
 async function driver() {
   const p = await person("Dana Fuel"), car = randomUUID(); expect((await api(p, "POST", "/join")).status).toBe(200);
-  sql(`insert into explorer.user_vehicle (id, user_id, year, make, model, starting_odometer, created_at) values (${lit(car)}, ${lit(p.id)}, 2020, 'Toyota', 'Roomy', 47000, now() - interval '60 days');
+  sql(`insert into explorer.user_vehicle (id, user_id, year, make, model, starting_odometer, fitness_scanned_at, registration_scanned_at, created_at) values (${lit(car)}, ${lit(p.id)}, 2020, 'Toyota', 'Roomy', 47000, now(), now(), now() - interval '60 days');
     insert into explorer.odometer_reading (user_id, vehicle_id, reading, source, recorded_at) values (${lit(p.id)}, ${lit(car)}, 47000, 'start', now() - interval '60 days');`);
   return { p, car };
 }

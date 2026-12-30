@@ -1,6 +1,7 @@
 // Stitch: Roam Fleet sign-in flow — screen 18 (You've been invited)
 import React, { useState } from 'react';
 import type { User } from '@supabase/supabase-js';
+import { useForgotPassword } from '@roam/auth-client';
 import { api } from '../../../services/api';
 import { IS_ENTERPRISE_PRODUCT } from '../../../config/productLine';
 
@@ -32,6 +33,9 @@ export function StaffInvitePage({
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Set when the server needs to see that this mailbox is theirs.
+  const [prove, setProve] = useState<'ask' | 'sent' | null>(null);
+  const { sendResetEmail, forgotLoading } = useForgotPassword(IS_ENTERPRISE_PRODUCT ? 'enterprise' : 'fleet', { signInHref: '/' });
 
   const role = ROLE_COPY[invite.role] ?? {
     label: invite.role.replace(/^fleet_/, '').replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase()),
@@ -47,9 +51,18 @@ export function StaffInvitePage({
       .acceptStaffInvite(invite.id)
       .then(() => onAccepted())
       .catch((e) => {
+        if ((e as { code?: string })?.code === 'prove_email') {
+          setProve('ask');
+          return;
+        }
         setError(e instanceof Error ? e.message : 'Could not accept the invite. Try again.');
       })
       .finally(() => setBusy(false));
+  };
+
+  const emailLink = () => {
+    setError(null);
+    void sendResetEmail(user.email ?? '').then((problem) => (problem ? setError(problem) : setProve('sent')));
   };
 
   return (
@@ -87,9 +100,22 @@ export function StaffInvitePage({
 
       <div className="mt-8 space-y-3">
         {error ? <ErrorBox title={error} /> : null}
-        <PrimaryButton type="button" loading={busy} onClick={accept}>
-          Accept and continue
-        </PrimaryButton>
+        {prove ? (
+          <>
+            <p role="status" className="text-center text-[15px] text-[#475569] dark:text-[#a1a1aa]">
+              {prove === 'ask'
+                ? "One last check: open a link in your email and choose your password. Then you're in."
+                : `Sent to ${user.email}. Open the link to finish.`}
+            </p>
+            <PrimaryButton type="button" loading={forgotLoading} onClick={emailLink}>
+              {prove === 'ask' ? 'Email me the link' : 'Send it again'}
+            </PrimaryButton>
+          </>
+        ) : (
+          <PrimaryButton type="button" loading={busy} onClick={accept}>
+            Accept and continue
+          </PrimaryButton>
+        )}
         <SecondaryButton type="button" disabled={busy} onClick={() => void onSignOut()}>
           Use a different account
         </SecondaryButton>
