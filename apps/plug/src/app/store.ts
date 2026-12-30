@@ -7,7 +7,6 @@ import { getChosen, onChosen, placeAllowed } from './settings';
 export type Town = Pin & { id: string; name: string; area: string | null };
 export type FixState = 'idle' | 'asking' | 'on' | 'off';
 type State = {
-  driving: boolean;
   fix: (Pin & { accuracy: number }) | null;
   fixState: FixState;
   town: Town | null;
@@ -24,12 +23,12 @@ type State = {
 export function read<T>(key: string): T | null { try { return JSON.parse(localStorage.getItem(key) || 'null') as T | null; } catch { return null; } }
 export function keep(key: string, value: unknown): boolean { try { if (value == null) localStorage.removeItem(key); else localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; } }
 
-const K = { mode: 'plug-driving', town: 'plug-town', code: 'plug-country', list: 'plug-countries', pack: (code: string) => `plug-pack-${code}`, asked: 'plug-country-asked', /** Chosen while in a country that isn't live: they're only looking around. */ look: 'plug-country-look' };
+const K = { town: 'plug-town', code: 'plug-country', list: 'plug-countries', pack: (code: string) => `plug-pack-${code}`, asked: 'plug-country-asked', /** Chosen while in a country that isn't live: they're only looking around. */ look: 'plug-country-look' };
 const code0 = read<string>(K.code);
 /** The country's pack, in the distance they chose. */
 const mine = <T extends Pack | null>(pack: T): T => { const { unit } = getChosen(); return pack && unit && unit !== pack.distanceUnit ? { ...pack, distanceUnit: unit } : pack; };
 let state: State = {
-  driving: read<boolean>(K.mode) === true, fix: null, fixState: 'idle', town: read<Town>(K.town), countries: read<Country[]>(K.list), countriesFailed: false,
+  fix: null, fixState: 'idle', town: read<Town>(K.town), countries: read<Country[]>(K.list), countriesFailed: false,
   code: code0, pack: mine(code0 ? read<Pack>(K.pack(code0)) : null), packFailed: false, away: null, moved: null,
 };
 const heard = new Set<() => void>();
@@ -42,9 +41,6 @@ export const currentPack = () => state.pack;
 /** Only for tests. */
 export const setPack = (pack: Pack | null) => set({ pack, code: pack?.code ?? null });
 
-/** Whether they've ever said if they're a driver or a pedestrian. */
-export const saidHow = () => read<boolean>(K.mode) !== null;
-export function setDriving(driving: boolean) { keep(K.mode, driving); set({ driving }); }
 /** The point to look from: the phone, unless a town was picked. A phone in another country is no place to look from. */
 export const centreOf = (s: Pick<State, 'town' | 'fix' | 'pack'>): Pin | null => s.town || (s.fix && (!s.pack || inBox(s.fix, s.pack)) ? s.fix : null);
 export function setTown(town: Town | null) { keep(K.town, town); set({ town }); }

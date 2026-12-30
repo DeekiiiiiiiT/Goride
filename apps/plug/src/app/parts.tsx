@@ -17,7 +17,7 @@ export function Face({ look, logo, size = '' }: { look: Pick<Look, 'icon' | 'tin
   return logo && !bad ? <span aria-hidden="true" className={`rp-tile logo ${size}`}><img src={logo} alt="" draggable={false} decoding="async" onError={() => setBad(true)} /></span> : <Tile look={look} size={size} />;
 }
 
-export const Round = ({ icon, label, onClick, kind = '', fill, pressed, off }: { icon: string; label: string; onClick: () => void; kind?: '' | 'float' | 'main' | 'soft'; fill?: boolean; pressed?: boolean; off?: boolean }) => <button type="button" disabled={off} aria-label={label} aria-pressed={pressed} className={`rp-round ${kind}`} onClick={onClick}><Icon name={icon} fill={fill} /></button>;
+export const Round = ({ icon, label, onClick, kind = '', fill, pressed, off }: { icon: string; label: string; onClick: () => void; kind?: '' | 'float' | 'main' | 'soft' | 'out' | 'edge'; fill?: boolean; pressed?: boolean; off?: boolean }) => <button type="button" disabled={off} aria-label={label} aria-pressed={pressed} className={`rp-round ${kind}`} onClick={onClick}><Icon name={icon} fill={fill} /></button>;
 type BtnProps = { icon?: string; children?: ReactNode; label?: string; kind?: string; busy?: boolean; onClick?: () => void; submit?: boolean };
 /** One solid button on a screen; the others are `kind="second"`. */
 export const Btn = ({ icon, children, label, kind = '', busy, onClick, submit }: BtnProps) => <button type={submit ? 'submit' : 'button'} aria-label={label} aria-busy={busy || undefined} disabled={busy} className={`rp-btn ${kind}`} onClick={onClick}>{icon ? <Icon name={icon} /> : null}{children}</button>;
@@ -39,7 +39,7 @@ export function useKeepsPlace(ready = true) {
 }
 
 /** Back the way the person came. A page opened from a link goes to `to` instead. */
-export function useBack(to = '/nearby') {
+export function useBack(to = '/home') {
   const navigate = useNavigate();
   return useCallback(() => { if (Number(window.history.state?.idx) > 0) navigate(-1); else navigate(to, { replace: true }); }, [navigate, to]);
 }
@@ -85,7 +85,8 @@ export function useSheet<T extends string>() {
     close: () => { if (leaving.current) return; leaving.current = true; navigate(-1); },
   };
 }
-export function Sheet({ title, sub, onClose, foot, children }: { title: string; sub?: string; onClose: () => void; foot?: ReactNode; children: ReactNode }) {
+export type SheetOf<T extends string> = ReturnType<typeof useSheet<T>>;
+export function Sheet({ title, sub, art, onClose, foot, col, children }: { title: string; sub?: string; /** A drawing above the title. */ art?: ReactNode; onClose: () => void; foot?: ReactNode; /** One button above the other. */ col?: boolean; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null); const shut = useRef(onClose); shut.current = onClose;
   useEffect(() => {
     const was = document.activeElement as HTMLElement | null;
@@ -105,9 +106,10 @@ export function Sheet({ title, sub, onClose, foot, children }: { title: string; 
       <div className="rp-shade" onClick={onClose} />
       <div ref={box} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} className="rp-sheet" style={{ outline: 'none' }}>
         <div className="rp-grab" />
-        <header><div><h2>{title}</h2>{sub ? <p className="rp-sub">{sub}</p> : null}</div><Round icon="close" label="Close" kind="soft" onClick={onClose} /></header>
-        <div className="inner">{children}</div>
-        {foot ? <footer className="rp-foot">{foot}</footer> : null}
+        <header className={art ? 'bare' : undefined}>{art ? null : <div><h2>{title}</h2>{sub ? <p className="rp-sub">{sub}</p> : null}</div>}<Round icon="close" label="Close" kind="soft" onClick={onClose} /></header>
+        {art ? <div className="pic">{art}</div> : null}
+        <div className="inner">{art ? <h2>{title}</h2> : null}{children}</div>
+        {foot ? <footer className={`rp-foot ${col ? 'col' : ''}`}>{foot}</footer> : null}
       </div>
     </>
   );

@@ -7,6 +7,7 @@ import { assertRateLimit } from "../_shared/rateLimit.ts";
 import { requirePlatformAdmin } from "../_shared/platformAdmin.ts";
 import { registerCategoryRoutes } from "./categoryRoutes.ts";
 import { registerStockRoutes } from "./stockRoutes.ts";
+import { registerUsedRoutes } from "./usedRoutes.ts";
 import { registerCountryRoutes } from "./countryRoutes.ts";
 import { registerNearbyRoutes } from "./nearbyRoutes.ts";
 import { registerMasterRoutes, registerTollRateRoutes } from "./masterRoutes.ts";
@@ -408,6 +409,13 @@ app.get("/vehicle-catalog", async (c) => {
 registerStockRoutes(app, {
   // deno-lint-ignore no-explicit-any
   rpc: (fn, args) => (admin() as any).schema("partners").rpc(fn, args),
+  salt: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+});
+registerUsedRoutes(app, {
+  // deno-lint-ignore no-explicit-any
+  limit: (fn, args) => (admin() as any).schema("partners").rpc(fn, args),
+  // deno-lint-ignore no-explicit-any
+  count: (fn, args) => (admin() as any).schema("explorer").rpc(fn, args),
   salt: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
 });
 registerCountryRoutes(app, admin);

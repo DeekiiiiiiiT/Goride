@@ -87,7 +87,7 @@
   input:not([class*="display"]):not([class*="price"]):not([class*="headline"]),
   textarea:not([class*="display"]):not([class*="price"]):not([class*="headline"]),
   select:not([class*="display"]):not([class*="price"]):not([class*="headline"]) {
-    font-size: max(16px, 1rem) !important;
+    font-size: max(16px, 1rem, var(--field-size, 0px)) !important;
   }
 }
 

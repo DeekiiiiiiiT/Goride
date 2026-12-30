@@ -13,8 +13,8 @@ describe('what to look for lives in the address', () => {
   it('writes it back the same, and drops the picked pin', () => { expect(writeFind(new URLSearchParams('p=1&open=1&x=2'), { show: ['atm'], open: false, far: 0, must: [] }).toString()).toBe('x=2&show=atm'); });
 });
 describe('the question to the server', () => {
-  it('never carries the exact place', () => { const path = nearbyPath('JM', { lat: 18.012377, lng: -76.797713 }, find('show=atm&far=500'), false); expect(path).toBe('/nearby?country=JM&lat=18.01&lng=-76.80&types=atm&metres=1400&has=atm'); });
-  it('asks for this way of travelling when nothing is picked', () => { expect(nearbyPath('JM', { lat: 18, lng: -77 }, find(''), true)).toContain('gas_station'); expect(nearbyPath('JM', { lat: 18, lng: -77 }, find(''), false)).toContain('taxi_stand'); });
+  it('never carries the exact place', () => { const path = nearbyPath('JM', { lat: 18.012377, lng: -76.797713 }, find('show=atm&far=500')); expect(path).toBe('/nearby?country=JM&lat=18.01&lng=-76.80&types=atm&metres=1400&has=atm'); });
+  it('asks for the everyday things when nothing is picked', () => { const path = nearbyPath('JM', { lat: 18, lng: -77 }, find('')); expect(path).toContain('gas_station'); expect(path).toContain('taxi_stand'); expect(nearbyPath('JM', { lat: 18, lng: -77 }, find('show=nothing'))).toBe(path); });
 });
 describe('the list', () => {
   it('is nearest first, within reach, and open when asked', () => {
@@ -33,7 +33,11 @@ describe('kinds from Dominion', () => {
     expect(TYPE_LOOK.ice_rink).toEqual({ label: 'Ice rink', icon: 'soap', tint: 'orange' }); expect(TYPE_LOOK.atm).toEqual(atm); expect(KINDS.find((k) => k.id === 'ice_rink')).toMatchObject({ label: 'Ice rinks', types: ['ice_rink'] });
     expect(ADD_TYPES.slice(-2)).toEqual(['ice_rink', 'other_place']); expect(ADD_TYPES).not.toContain('parking'); expect([asksBrand('atm'), asksBrand('shop'), brandsOf('atm')]).toEqual(['Bank', '', ['NCB']]);
     const n = KINDS.length; learnKinds(null); learnKinds({}); expect(KINDS.length).toBe(n);
-    KINDS.splice(KINDS.findIndex((k) => k.id === 'ice_rink'), 1); delete TYPE_LOOK.ice_rink; ADD_TYPES.splice(0, ADD_TYPES.length, first, ...rest);
+    const all = [first, ...rest, 'gas_station', 'toll_plaza'].map((slug, sort) => ({ slug, label: 'x', icon: null, category_code: '1', sort }));
+    learnKinds({ placeTypes: all.map((t) => (t.slug === 'atm' ? { ...t, active: false } : t)) }); expect(KINDS.some((k) => k.id === 'atm')).toBe(false); expect(KINDS.some((k) => k.id === 'fuel')).toBe(true);
+    learnKinds({ placeTypes: all.filter((t) => t.slug !== 'tyre_shop') }); expect(KINDS.some((k) => k.id === 'air')).toBe(true);
+    learnKinds({ placeTypes: all }); expect(KINDS.some((k) => k.id === 'atm')).toBe(true);
+    learnKinds({ placeTypes: Object.keys(TYPE_LOOK).filter((t) => t !== 'ice_rink').map((slug, sort) => ({ slug, label: 'x', icon: null, category_code: '1', sort })) }); delete TYPE_LOOK.ice_rink; ADD_TYPES.splice(0, ADD_TYPES.length, first, ...rest);
   });
 });
 describe('kinds', () => {

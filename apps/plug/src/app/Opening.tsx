@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ROAM_LEGAL } from '@roam/business-config/legalUrls.ts';
 import { useAuth } from '../auth';
 import { plugSend } from '../api';
@@ -7,12 +7,15 @@ import { appleSignInEnabled, clearNewPassword, hasSavedSignIn, plugAuthReturn, s
 import { errText, forget, useSend, wanted } from './account';
 import { Btn, Failed, Field, Icon, LinkBtn, Marked, Say, Screen, SearchField, Tile, toast, useBack, Waiting } from './parts';
 import { useServer } from './spots';
-import { chooseCountry, keep, loadCountries, locate, read, saidHow, setDriving, setTown, useRoad, type Town } from './store';
+import { oweSheet, saidHow, startHome, type Started } from './homeStore';
+import { chooseCountry, keep, loadCountries, locate, read, setTown, useRoad, type Town } from './store';
 
 const GLOBE = { icon: 'globe-with-meridians', tint: 'blue' } as const;
 export const started = () => read<boolean>('plug-started') === true || hasSavedSignIn();
+/** Asked once. It only fills in the Home they start with. */
+export const PICKS: [Started, string, string][] = [['drive', 'Driver', 'automobile'], ['foot', 'Pedestrian', 'running-shoe']];
 /** The first time in, it asks: driver or pedestrian. Neither is chosen for them. */
-export const Door = () => <Navigate to={started() && saidHow() ? '/nearby' : '/welcome'} replace />;
+export const Door = () => <Navigate to={started() && saidHow() ? '/home' : '/welcome'} replace />;
 
 /** Lines of a made-up network, with a few of the things the app finds as stops. */
 function Lines() {
@@ -29,15 +32,15 @@ function Lines() {
   );
 }
 export function WelcomeScreen() {
-  const navigate = useNavigate(); const { cutOff, retry, retrying, signedIn } = useAuth(); const [busy, setBusy] = useState<boolean | null>(null);
-  const start = async (driving: boolean) => { if (busy !== null) return; setBusy(driving); setDriving(driving); keep('plug-started', true); await locate(); navigate('/nearby', { replace: true }); };
+  const navigate = useNavigate(); const { cutOff, retry, retrying, signedIn } = useAuth();
+  const start = (how: Started) => { startHome(how); if (how === 'drive') oweSheet(); keep('plug-started', true); navigate('/home', { replace: true }); };
   return (
     <div className="rp-screen" data-plug-screen="welcome" data-filled="1">
       <Lines />
       <main style={{ flex: 'none', padding: '20px 16px calc(16px + var(--safe-bottom))', display: 'grid', gap: 12 }}>
         <div style={{ marginBottom: 8 }}><h1 style={{ fontSize: 34 }}>Roam Plug</h1><p style={{ color: 'var(--app-muted)', marginTop: 6 }}>Find your way on any road</p></div>
         <h2 id="rp-who" style={{ margin: 0 }}>Are you a driver or a pedestrian?</h2>
-        <div className="rp-grid2" role="group" aria-labelledby="rp-who">{([[true, 'Driver', 'automobile'], [false, 'Pedestrian', 'running-shoe']] as const).map(([driving, label, icon]) => <button key={label} type="button" className="rp-pick rp-who" aria-pressed={busy === driving} aria-busy={busy === driving} onClick={() => { void start(driving); }}><Tile look={{ icon, tint: 'blue' }} size="s64" />{label}</button>)}</div>
+        <div className="rp-grid2" role="group" aria-labelledby="rp-who">{PICKS.map(([how, label, icon]) => <button key={label} type="button" className="rp-pick rp-who" onClick={() => start(how)}><Tile look={{ icon, tint: 'blue' }} size="s64" />{label}</button>)}</div>
         {signedIn && !cutOff ? null : <Btn kind="second" busy={retrying} onClick={() => { if (cutOff) retry(); else navigate('/signin'); }}>Sign in</Btn>}
       </main>
     </div>
@@ -47,11 +50,13 @@ export function WelcomeScreen() {
 /** Which country. Asked only when the phone can't say, or it says one that isn't live. Also opened from Me. */
 export function CountryScreen() {
   const { countries, countriesFailed, away, fixState, code } = useRoad(); const navigate = useNavigate(); const [q, setQ] = useState(''); const send = useSend(); const [told, setTold] = useState(false); const [busy, setBusy] = useState(false); const [params] = useSearchParams();
-  const pick = (next: string) => { chooseCountry(next); keep('plug-started', true); navigate('/nearby', { replace: true }); };
+  // On to what they tapped before we had to ask.
+  const to = (useLocation().state as { to?: string } | null)?.to || '/home';
+  const pick = (next: string) => { chooseCountry(next); keep('plug-started', true); navigate(to, { replace: true }); };
   const find = async () => { const ok = await locate(); if (!ok) toast("Location is off. Turn it on in your phone's settings"); };
   // Their phone found a live country: nothing left to ask, unless they came to change it.
   const change = params.get('change') === '1';
-  useEffect(() => { if (!change && code && !away && fixState === 'on') navigate('/nearby', { replace: true }); }, [change, code, away, fixState, navigate]);
+  useEffect(() => { if (!change && code && !away && fixState === 'on') navigate(to, { replace: true }); }, [change, code, away, fixState, navigate, to]);
   if (away && !change) {
     const name = away.name || 'this country'; const other = countries?.[0];
     const tell = async () => {
@@ -59,7 +64,7 @@ export function CountryScreen() {
       try { if (await send({ title: `Sign in and we'll tell you when Roam Plug is in ${name}`, icon: 'notifications', path: `/country-interest/${away.code}`, method: 'PUT', done: "We'll tell you", at: '/country' })) setTold(true); } catch (err) { toast(errText(err)); } finally { setBusy(false); }
     };
     return (
-      <Screen name="country-not-yet" title={away.name || 'Not here yet'} back="/welcome" plain foot={<>{away.code && !told ? <Btn icon="notifications" busy={busy} onClick={() => { void tell(); }}>Tell me when it is</Btn> : null}{other ? <Btn kind={told || !away.code ? '' : 'second'} icon="map" onClick={() => pick(other.code)}>Look around {other.name}</Btn> : null}</>} col>
+      <Screen name="country-not-yet" title={away.name || 'Not here yet'} back="/" plain foot={<>{away.code && !told ? <Btn icon="notifications" busy={busy} onClick={() => { void tell(); }}>Tell me when it is</Btn> : null}{other ? <Btn kind={told || !away.code ? '' : 'second'} icon="map" onClick={() => pick(other.code)}>Look around {other.name}</Btn> : null}</>} col>
         <div className="rp-say" style={{ margin: 'auto 0' }}>
           <Tile look={GLOBE} size="s64" />
           <svg viewBox="0 0 280 24" width="280" aria-hidden="true"><path d="M12 12H140" stroke="var(--app-primary)" strokeWidth="6" strokeLinecap="round" /><path d="M150 12H262" stroke="var(--app-primary)" strokeWidth="4" strokeDasharray="7 7" /><circle cx="12" cy="12" r="8" fill="var(--app-primary)" /><circle cx="266" cy="12" r="9" fill="var(--app-surface)" stroke="var(--app-primary)" strokeWidth="4" /></svg>
@@ -70,7 +75,7 @@ export function CountryScreen() {
   }
   const list = (countries || []).filter((c) => c.name.toLowerCase().includes(q.trim().toLowerCase()));
   return (
-    <Screen name="country" title={change ? 'Country' : 'Where are you?'} back={change ? '/me' : '/welcome'} ready={Boolean(countries || countriesFailed)}>
+    <Screen name="country" title={change ? 'Country' : 'Where are you?'} back={change ? '/me' : '/'} ready={Boolean(countries || countriesFailed)}>
       <div className="rp-card"><div className="rp-hero" style={{ background: 'var(--green)' }}><Tile look={GLOBE} /></div><Btn kind="wide" icon="my_location" busy={fixState === 'asking'} onClick={() => { void find(); }}>Use my location</Btn></div>
       <p className="rp-or">or</p>
       {(countries?.length || 0) > 5 ? <div style={{ display: 'flex', marginBottom: 12 }}><SearchField label="Search for your country" value={q} onChange={setQ} /></div> : null}
@@ -107,7 +112,7 @@ const Apple = () => <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden=
 const WRONG = 'Wrong email or password. Signed up with Google or Apple? Use that button';
 
 export function SignInScreen() {
-  const auth = useAuth(); const back = useBack('/nearby');
+  const auth = useAuth(); const back = useBack();
   const [mode, setMode] = useState<'in' | 'new' | 'forgot'>('in');
   const [name, setName] = useState(''); const [email, setEmail] = useState(''); const [password, setPassword] = useState('');
   const [agreed, setAgreed] = useState(() => read<boolean>('plug-agreed') === true); const asks = useRef(!agreed);
@@ -148,6 +153,9 @@ export function SignInScreen() {
         {want && mode !== 'forgot' ? <div className="rp-card" style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 16 }}><span className="rp-tile" style={{ background: 'var(--blue)', fontSize: 24, color: 'var(--app-primary)' }}><Icon name={want.icon} /></span><h2 style={{ margin: 0, fontSize: 17, minWidth: 0, overflowWrap: 'anywhere' }}>{want.title}</h2></div> : null}
         {mode === 'forgot' ? null : (
           <>
+            {asks.current ? <><div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 12 }}>
+              <button type="button" role="checkbox" aria-checked={agreed} className="rp-check" onClick={() => { setAgreed(!agreed); setError(null); }}><span><Icon name="check" /></span><span>I agree to the privacy rules</span></button>
+              <LinkBtn kind="second small" label="Read the privacy rules" href={ROAM_LEGAL.privacyPolicyUrl}>Read</LinkBtn></div><Bad on="agree" /></> : null}
             <div className="rp-stack">{[...layout.primary, ...layout.more].map((m) => <button key={m} type="button" className="rp-btn second wide" onClick={() => provider(m)}>{m === 'apple' ? <Apple /> : <Google />}Continue with {m === 'apple' ? 'Apple' : 'Google'}</button>)}</div>
             <p className="rp-or">or</p>
           </>
@@ -155,11 +163,6 @@ export function SignInScreen() {
         {mode === 'new' ? <><Field label="Name" value={name} onChange={setName} auto="name" bad={error?.on === 'name'} /><Bad on="name" /></> : null}
         <Field label="Email" type="email" mode="email" auto="email" placeholder="you@example.com" value={email} onChange={setEmail} max={200} bad={error?.on === 'email'} /><Bad on="email" />
         {mode === 'forgot' ? null : <><Field label="Password" type="password" auto={mode === 'new' ? 'new-password' : 'current-password'} value={password} onChange={setPassword} max={200} bad={error?.on === 'password'} /><Bad on="password" /></>}
-        {mode !== 'forgot' && asks.current ? (
-          <><div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 12 }}>
-            <button type="button" role="checkbox" aria-checked={agreed} className="rp-check" onClick={() => { setAgreed(!agreed); setError(null); }}><span><Icon name="check" /></span><span>I agree to the privacy rules</span></button>
-            <LinkBtn kind="second small" label="Read the privacy rules" href={ROAM_LEGAL.privacyPolicyUrl}>Read</LinkBtn></div><Bad on="agree" /></>
-        ) : null}
         <Bad on="all" />
         {notice ? <p role="status" className="rp-card" style={{ marginBottom: 12, fontWeight: 600 }}>{notice}</p> : null}
         <Btn submit kind="wide" busy={busy || waiting}>{mode === 'new' ? 'Create account' : mode === 'forgot' ? 'Send the link' : 'Sign in'}</Btn>
@@ -188,7 +191,7 @@ export function ResetScreen() {
     return undefined;
   };
   return (
-    <Screen name="reset" title="New password" back={() => { clearNewPassword(); navigate('/nearby', { replace: true }); }}>
+    <Screen name="reset" title="New password" back={() => { clearNewPassword(); navigate('/home', { replace: true }); }}>
       <form noValidate onSubmit={(e) => { e.preventDefault(); void save(); }}>
         {auth.ready && !auth.signedIn && !auth.cutOff ? <Say icon="link" title="Open the link in your email again"><Btn kind="second" onClick={() => navigate('/signin', { replace: true })}>Sign in</Btn></Say> : (
           <><Field label="New password" type="password" auto="new-password" value={password} onChange={setPassword} max={200} bad={Boolean(error)} focus />{error ? <p role="alert" className="rp-error"><Icon name="error" />{error}</p> : null}<Btn submit kind="wide" busy={busy}>Save password</Btn></>

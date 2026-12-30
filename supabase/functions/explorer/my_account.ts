@@ -4,8 +4,17 @@ import type { SupabaseClient, User } from "npm:@supabase/supabase-js@2";
 import { isId } from "./my_vehicle.ts";
 
 export type AccountDeps = { admin: () => SupabaseClient; who: (c: Context) => Promise<User>; /** False when it isn't theirs. */ takeBackPin: (sb: SupabaseClient, user: User, placeId: string) => Promise<boolean> };
-export const SWITCHES = ["service", "papers", "reports", "news"] as const;
+export const SWITCHES = ["service", "papers", "fuel", "reports", "news"] as const;
 const TABLE: Record<string, string> = { report: "place_report", fare: "fare_report", route: "route_suggestion", bus: "bus_report" };
+
+export type Home = { started: "foot" | "drive"; ids: string[]; trip: boolean; car: boolean; changed: boolean; at: number };
+/** Their own Home as the phone sent it, or nothing when any part of it isn't right. The database checks it again. */
+export function readHome(b: Record<string, unknown>): Home | null {
+  const { started, ids, trip, car, changed, at } = b;
+  if ((started !== "foot" && started !== "drive") || typeof trip !== "boolean" || typeof car !== "boolean" || typeof changed !== "boolean" || typeof at !== "number" || !Number.isFinite(at)) return null;
+  if (!Array.isArray(ids) || !ids.length || ids.length > 7 || new Set(ids).size !== ids.length || !ids.every((i) => typeof i === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(i))) return null;
+  return { started, ids, trip, car, changed, at: Math.max(0, Math.floor(at)) };
+}
 
 export function registerMyAccount(app: Hono, deps: AccountDeps) {
   const run = (sorry: string, what: (c: Context, sb: SupabaseClient, user: User) => Promise<Response>) => async (c: Context) => {
@@ -68,7 +77,7 @@ export function registerMyAccount(app: Hono, deps: AccountDeps) {
     return c.json({ ok: true });
   }));
   app.get("/me/alert-settings", run("Couldn't load it", async (c, sb, user) => {
-    const { data, error } = await sb.schema("explorer").from("profile").select("alert_service,alert_papers,alert_reports,alert_news").eq("user_id", user.id).maybeSingle();
+    const { data, error } = await sb.schema("explorer").from("profile").select("alert_service,alert_papers,alert_fuel,alert_reports,alert_news").eq("user_id", user.id).maybeSingle();
     if (error) throw error;
     return c.json(Object.fromEntries(SWITCHES.map((k) => [k, data ? data[`alert_${k}` as keyof typeof data] : k !== "news"])));
   }));
@@ -89,6 +98,19 @@ export function registerMyAccount(app: Hono, deps: AccountDeps) {
     const { error: saveError } = await sb.schema("explorer").from("profile").update({ country: code }).eq("user_id", user.id);
     if (saveError) throw saveError;
     return c.json({ ok: true });
+  }));
+  // Their own Home: which buttons and cards. The newest change wins, by the server's clock.
+  app.get("/me/home", run("Couldn't load your Home", async (c, sb, user) => {
+    const { data, error } = await sb.schema("explorer").from("profile").select("home").eq("user_id", user.id).maybeSingle();
+    if (error) throw error;
+    return c.json({ home: data?.home ?? null });
+  }));
+  app.put("/me/home", run("Couldn't save your Home", async (c, sb, user) => {
+    const home = readHome(await body(c));
+    if (!home) return c.json({ error: "Choose 1 to 7 buttons" }, 422);
+    const { data, error } = await sb.schema("explorer").rpc("save_home", { p_user: user.id, p_home: home });
+    if (error) throw error;
+    return c.json({ home: data });
   }));
   app.put("/me/name", run("Couldn't save it", async (c, sb, user) => {
     const { name } = await body(c), clean = typeof name === "string" ? name.replaceAll("\0", "").replace(/\s+/g, " ").trim().slice(0, 60) : "";

@@ -38,7 +38,7 @@ function Part({ row, pack, onPhotos, onAsk }: { row: StockRow; pack: Pack | null
 type Tab = 'stock' | 'about';
 /** A shop from Roam Plug Partners. Its stock is never shown from an old copy. Plan: docs/plans/roam-plug-revamp.md §7a. */
 export function ShopPage({ spot, pack }: { spot: Spot; pack: Pack | null }) {
-  const id = spot.id; const [params, setParams] = useSearchParams(); const { fix, driving } = useRoad(); const tab: Tab = params.get('tab') === 'about' ? 'about' : 'stock';
+  const id = spot.id; const [params, setParams] = useSearchParams(); const { fix } = useRoad(); const tab: Tab = params.get('tab') === 'about' ? 'about' : 'stock';
   const item = params.get('item'); const [asked] = useState((params.get('q') || '').trim());
   const [text, setText] = useState(params.get('q') || ''); const [q, setQ] = useState(text.trim()); const [finding, setFinding] = useState(Boolean(asked));
   useEffect(() => { const t = window.setTimeout(() => setQ(text.trim()), 500); return () => window.clearTimeout(t); }, [text]);
@@ -66,13 +66,13 @@ export function ShopPage({ spot, pack }: { spot: Spot; pack: Pack | null }) {
   const clear = () => { setText(''); setQ(''); setFinding(false); };
   return (
     <>
-      <Screen name="shop" title={name} back="/nearby" ready={Boolean((shop || answer.error) && (parts.data || parts.error))}
+      <Screen name="shop" title={name} back="/home" ready={Boolean((shop || answer.error) && (parts.data || parts.error))}
         right={<>{tab === 'stock' ? <Round icon="search" label="Search this shop" pressed={finding} onClick={() => { if (finding) clear(); else setFinding(true); }} /> : <Round icon="bookmark" fill={saved.on} pressed={saved.on} label={saved.on ? 'Remove from Saved' : 'Save'} onClick={() => { void saved.flip(); }} />}<Round icon="share" label="Share" onClick={() => { void share(name, id, spot.plus_code); }} /></>}
         under={<div className="rp-tabline" role="tablist">{([['stock', 'In stock'], ['about', 'About']] as const).map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => turn(key)}>{label}</button>)}</div>}
         foot={shop ? <div role="region" aria-label="Reach the shop" style={{ display: 'flex', gap: 12, flex: 1 }}>
           {call ? <a href={call} aria-label="Call" onClick={() => countShop(id, 'call')} className="rp-btn" style={{ flex: 1 }}><Icon name="call" />Call</a> : null}
           {chat ? <a href={chat} aria-label="WhatsApp" onClick={() => countShop(id, 'whatsapp')} target="_blank" rel="noopener noreferrer" className={`rp-btn ${call ? 'second square' : ''}`} style={call ? undefined : { flex: 1 }}><Icon name="chat" />{call ? null : 'WhatsApp'}</a> : null}
-          <a href={directions(shop, !driving)} aria-label="Directions" onClick={() => countShop(id, 'directions')} target="_blank" rel="noopener noreferrer" className={`rp-btn ${call || chat ? 'second square' : ''}`} style={call || chat ? undefined : { flex: 1 }}><Icon name="directions" />{call || chat ? null : 'Directions'}</a>
+          <a href={directions(shop, fix)} aria-label="Directions" onClick={() => countShop(id, 'directions')} target="_blank" rel="noopener noreferrer" className={`rp-btn ${call || chat ? 'second square' : ''}`} style={call || chat ? undefined : { flex: 1 }}><Icon name="directions" />{call || chat ? null : 'Directions'}</a>
         </div> : null}>
         {answer.error ? <Say alert icon="cloud_off" title={answer.error}><Btn kind="second" icon="refresh" onClick={answer.again}>Try again</Btn></Say> : !shop ? <Waiting rows={3} label="Loading the shop" tall={92} /> : (
           <>

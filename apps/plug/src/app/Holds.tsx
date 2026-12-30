@@ -106,7 +106,7 @@ const NoSignal = ({ saved }: { saved: number | null }) => (saved ? <Round icon="
 /** One hold is one page: an alert opened over another hold loads afresh. */
 export function HoldScreen() { const id = useParams().id || ''; return <OneHold key={id} id={id} />; }
 function OneHold({ id }: { id: string }) {
-  const navigate = useNavigate(); const { fix, driving } = useRoad(); const { cutOff } = useAuth(); const mine = useHolds(); const sheet = useSheet<'cancel'>(); const [busy, setBusy] = useState(false); const [key] = useState(() => crypto.randomUUID());
+  const navigate = useNavigate(); const { fix } = useRoad(); const { cutOff } = useAuth(); const mine = useHolds(); const sheet = useSheet<'cancel'>(); const [busy, setBusy] = useState(false); const [key] = useState(() => crypto.randomUUID());
   const h = mine.rows?.find((x) => x.id === id); const pack = usePackOf(h?.shop.country);
   const bar = { name: 'hold', back: '/me/holds', ready: Boolean(mine.rows || mine.failed || mine.out) };
   if (!h) return <Screen {...bar} title="Your hold">{mine.out ? <NeedsAccount at={`/me/holds/${id}`} title="Sign in to see your hold" icon="receipt_long" /> : mine.failed || mine.old ? <Failed title="Couldn't load your hold" again={mine.again} /> : !mine.rows ? <Waiting rows={2} tall={180} label="Loading your hold" /> : <Say icon="search_off" title="We couldn't find that hold"><Btn kind="second" onClick={() => navigate('/me/holds', { replace: true })}>My holds</Btn></Say>}</Screen>;
@@ -121,7 +121,7 @@ function OneHold({ id }: { id: string }) {
   const elsewhere = () => navigate(h.partId ? `/parts/${h.partId}` : `/parts/find?q=${encodeURIComponent(h.part.slice(0, 80))}`);
   const callBtn = (kind: string) => (call ? <LinkBtn kind={kind} icon="call" href={call} onClick={() => countShop(shop.place, 'call')}>Call</LinkBtn> : null);
   const chatBtn = chat ? <LinkBtn kind="second" icon="chat" href={chat} onClick={() => countShop(shop.place, 'whatsapp')}>WhatsApp</LinkBtn> : null;
-  const way = live ? <LinkBtn icon="directions" href={directions(shop, !driving)} onClick={() => countShop(shop.place, 'directions')}>Directions</LinkBtn> : null;
+  const way = live ? <LinkBtn icon="directions" href={directions(shop, fix)} onClick={() => countShop(shop.place, 'directions')}>Directions</LinkBtn> : null;
   const seeOthers = others ? <Btn kind={state === 'no_answer' && call ? 'second wide' : ''} icon="storefront" onClick={elsewhere}>Other shops that have it</Btn> : null;
   // One solid button: the way there, the call, or another shop.
   const callFirst = !live && call && (state === 'no_answer' || state === 'ran_out');

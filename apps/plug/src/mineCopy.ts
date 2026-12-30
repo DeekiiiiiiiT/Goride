@@ -4,8 +4,11 @@ export const COPY = 'plug-mine-';
 export function forgetAgreement() {
   try { localStorage.removeItem('plug-agreed'); localStorage.removeItem('plug-agreed-by'); } catch { /* nothing kept */ }
 }
+/** Said to the open pages once everything of theirs is gone. */
+export const FORGOT = 'plug-forgot';
 /** Signed out: nothing of theirs stays on the phone. */
 export function forgetMine() {
   forgetAgreement();
   try { Object.keys(localStorage).filter((k) => k.startsWith(COPY)).forEach((k) => localStorage.removeItem(k)); } catch { /* nothing kept */ }
+  window.dispatchEvent(new Event(FORGOT));
 }

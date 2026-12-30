@@ -9,7 +9,7 @@ import { cleanJpeg } from "./plug_things.ts";
 import { daysTo, type Done, type Due, planFor, type Rule, serviceWords, toTell } from "./service_plan.ts";
 import { oneCar, otherPaper, type Paper, readFields } from "./vehicle_papers.ts";
 
-export type Tell = (sb: SupabaseClient, userId: string, title: string, body: string, about: { kind: "service" | "papers" | "reports" | "news"; link: string; /** They asked for this very message, so the switch for that kind does not stop it. */ asked?: true }) => Promise<void>;
+export type Tell = (sb: SupabaseClient, userId: string, title: string, body: string, about: { kind: "service" | "papers" | "reports" | "news" | "fuel"; link: string; /** They asked for this very message, so the switch for that kind does not stop it. */ asked?: true }) => Promise<void>;
 export type VehicleDeps = {
   admin: () => SupabaseClient;
   who: (c: Context) => Promise<User>;
@@ -18,6 +18,8 @@ export type VehicleDeps = {
   reader: (sb: SupabaseClient) => DocumentReadDeps;
   cron: (req: Request) => Promise<{ ok: true } | { ok: false; status: 403 | 500; error: string }>;
   tell: Tell;
+  /** Is this part of the app switched on for them? */
+  allowed: (userId: string, flag: string) => Promise<boolean>;
   photo: { on: () => boolean; put: (userId: string, bytes: Uint8Array) => Promise<string>; link: (path: string) => Promise<string>; remove: (sb: SupabaseClient, paths: string[]) => Promise<unknown> };
   now?: () => Date;
 };
@@ -404,7 +406,7 @@ export function registerMyVehicle(app: Hono, deps: VehicleDeps) {
   app.post("/jobs/daily-alerts", async (c) => {
     const may = await deps.cron(c.req.raw);
     if (!may.ok) return c.json({ error: may.error }, may.status);
-    const sb = deps.admin(), day = today(), db = sb.schema("explorer"); let papers = 0, failed = 0, vehicles = 0;
+    const sb = deps.admin(), day = today(), db = sb.schema("explorer"); let papers = 0, failed = 0, vehicles = 0, fuel = 0;
     const { data, error } = await db.rpc("papers_to_tell", { p_today: day });
     if (error) { console.error("[my vehicle] papers", error.message); return c.json({ error: "failed" }, 500); }
     for (const p of (data || []) as { user_id: string; kind: string; label: string | null; due_on: string }[]) {
@@ -419,7 +421,19 @@ export function registerMyVehicle(app: Hono, deps: VehicleDeps) {
       if (!page || page.length < 200) break;
       after = page[page.length - 1].id;
     }
-    return c.json({ papers, vehicles, failed });
+    const { data: dry, error: dryError } = await db.rpc("fuel_to_tell", { p_now: now().toISOString() });
+    if (dryError) { console.error("[my vehicle] fuel", dryError.message); failed += 1; }
+    for (const f of (dry || []) as { user_id: string; vehicle_id: string; filled_on: string }[]) {
+      try {
+        if (!(await deps.allowed(f.user_id, "plug.fuel_log"))) continue;
+        // Marked first, and only once: a second run at the same moment finds it done.
+        const { data: mine, error: markError } = await db.rpc("mark_fuel_told", { p_vehicle: f.vehicle_id, p_day: f.filled_on });
+        if (markError) throw markError;
+        if (mine !== true) continue;
+        await deps.tell(sb, f.user_id, "Filled up lately?", "Log it to see your km per litre.", { kind: "fuel", link: "/fuel" }); fuel += 1;
+      } catch (err) { console.error("[my vehicle] fuel reminder", (err as { message?: string })?.message || "failed"); failed += 1; }
+    }
+    return c.json({ papers, vehicles, fuel, failed });
   });
 }
 

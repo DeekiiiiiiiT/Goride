@@ -1,6 +1,6 @@
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth';
-import { KINDS, kindOf } from './kinds';
+import { KINDS, TYPE_LOOK } from './kinds';
 import { plugSend } from '../api';
 import { errText, useOpen } from './account';
 import { metresTo, openLine } from './country';
@@ -24,7 +24,7 @@ export function SearchScreen() {
   const show = (id: string) => navigate(`/nearby?show=${id}`);
   const { towns = [], places = [], taxis = [] } = ask.data || {};
   return (
-    <Screen name="search" back="/nearby" top={<SearchField label="Search" value={text} onChange={(v) => setParams(v ? { q: v } : {}, { replace: true })} />} ready={Boolean(!enough || ask.data || ask.failed)}>
+    <Screen name="search" back="/home" top={<SearchField label="Search" value={text} onChange={(v) => setParams(v ? { q: v } : {}, { replace: true })} />} ready={Boolean(!enough || ask.data || ask.failed)}>
       {!text.trim() ? <div className="rp-grid4">{KINDS.map((k) => <ServiceBtn key={k.id} look={k} on={false} onClick={() => show(k.id)} />)}</div> : (
         <>
           {kinds.length ? <><h2 className="rp-group">Near you</h2><div className="rp-card rp-list" style={{ padding: '4px 16px' }}>{kinds.map((k) => <button key={k.id} type="button" className="rp-row" onClick={() => show(k.id)}><Tile look={k} /><span className="mid"><span className="rp-name">{k.label}</span></span><Icon name="chevron_right" /></button>)}</div></> : null}
@@ -33,7 +33,7 @@ export function SearchScreen() {
           {taxis.length ? <><h2 className="rp-group">Taxis</h2><div className="rp-card rp-list" style={{ padding: '4px 16px' }}>{taxis.map((t) => <TripRow key={t.id} trip={t} pack={pack} />)}</div></> : null}
           {places.length ? <><h2 className="rp-group">Places</h2><div className="rp-card rp-list" style={{ padding: '4px 16px' }}>{places.map((s) => <SpotRow key={s.id} spot={{ ...s, metres: fix ? metresTo(fix, s) : null, open: openLine(s.hours, pack?.timeZone) }} pack={pack} onClick={() => navigate(`/places/${encodeURIComponent(s.id)}`)} />)}</div></> : null}
           {ask.data && !typing && !towns.length && !places.length && !taxis.length && !kinds.length ? <Say icon="search" title="Nothing found"><Btn kind="second" icon="add" onClick={() => navigate('/add')}>Add a place</Btn></Say> : null}
-          {enough ? <><h2 className="rp-group">Parts</h2><div className="rp-card" style={{ padding: '4px 16px' }}><button type="button" className="rp-row" onClick={() => navigate(`/parts/find?q=${encodeURIComponent(q)}`)}><Tile look={kindOf('parts')!} /><span className="mid"><span className="rp-name">Search parts for “{q}”</span></span><Icon name="chevron_right" /></button></div></> : null}
+          {enough ? <><h2 className="rp-group">Parts</h2><div className="rp-card" style={{ padding: '4px 16px' }}><button type="button" className="rp-row" onClick={() => navigate(`/parts/find?q=${encodeURIComponent(q)}`)}><Tile look={TYPE_LOOK.parts_store} /><span className="mid"><span className="rp-name">Search parts for “{q}”</span></span><Icon name="chevron_right" /></button></div></> : null}
         </>
       )}
     </Screen>

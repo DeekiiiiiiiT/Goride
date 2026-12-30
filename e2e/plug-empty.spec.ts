@@ -6,6 +6,7 @@ const ROUTES = [
   '/signin',
   '/country?change=1',
   '/town',
+  '/home',
   '/nearby',
   '/nearby?show=fuel',
   '/places/st_live',

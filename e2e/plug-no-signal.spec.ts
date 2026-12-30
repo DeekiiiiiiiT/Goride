@@ -19,7 +19,7 @@ async function oldSignIn(page: Page) {
 }
 async function opens(page: Page) {
   await expect(page_(page)).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Add your vehicle" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add your vehicle" })).toBeVisible();
   expect(await signedIn(page)).toBe(true);
 }
 /** The page says it couldn't load, with a way to try again. The rest of the app stays open. */
@@ -54,12 +54,13 @@ test("signal comes back: opens by itself", async ({ page }) => {
   await opens(page);
 });
 
-test("from the opening page: straight to what's near, signal or not", async ({ page }) => {
+test("from the opening page: straight to Home, signal or not", async ({ page }) => {
   await page.addInitScript(() => { if (localStorage.getItem("plug-driving") === null) localStorage.setItem("plug-driving", "false"); }); // said Pedestrian before
   await standIn(page, { persist: true });
   await page.route(JOIN, drop);
   await page.goto("/");
-  await expect(page).toHaveURL(/#\/nearby$/);
+  await expect(page).toHaveURL(/#\/home$/);
+  await page.getByRole("button", { name: "Taxi", exact: true }).click();
   await expect(page.locator("[data-live-row=place]").first()).toBeVisible();
   await expect(page_(page)).toHaveCount(0);
   expect(await signedIn(page)).toBe(true);
@@ -123,7 +124,7 @@ test("a day-old sign-in, phone says it's offline: No connection within seconds, 
   await page.route("**/auth/v1/**", drop);
   await page.route("**/explorer/**", drop);
   await page.goto("/");
-  await expect(page).toHaveURL(/#\/nearby$/, { timeout: 4_000 });
+  await expect(page).toHaveURL(/#\/home$/, { timeout: 4_000 });
   await page.goto("/#/garage");
   await expect(page_(page)).toBeVisible({ timeout: 4_000 });
   await blocked(page);
@@ -206,7 +207,8 @@ test("no signal: what was near last time can still be opened", async ({ page }) 
   await page.reload();
   await blocked(page);
   await shot(page, "stations-button");
-  await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Nearby" }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Home" }).click();
+  await page.goto("/#/nearby");
   await expect(page_(page)).toHaveCount(0);
   await expect(page.getByText("Total Half Way Tree").first()).toBeVisible();
   await shot(page, "stations");

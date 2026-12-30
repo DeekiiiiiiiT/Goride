@@ -46,6 +46,7 @@ import { refuseSwitchedOff } from "./switched_off.ts";
 import { pushToPlug } from "../_shared/plugPush.ts";
 import { registerPhones } from "./phones.ts";
 import { plugReader } from "./vehicle_papers.ts";
+import { registerPumpPhoto } from "./pump_photo.ts";
 import { ProviderBlockedError } from "../_fleet-server/api_usage_logger.ts";
 import { canReadOdometer, readOdometerPhoto } from "../_fleet-server/odometer_photo_read.ts";
 import { blockedReply } from "../_fleet-server/ai_allowance.ts";
@@ -492,7 +493,7 @@ app.post("/fuel-logs", async (c) => {
       kmPerLitre: care.kmPerLitre,
       previousOdometer: Number.isFinite(previous) ? previous : null,
       station: station?.name || null,
-      nextService: due ? { name: due.name, leftKm: due.leftKm, dueOn: due.dueOn, state: due.state } : null,
+      nextService: due ? { code: due.code, every: due.km, name: due.name, leftKm: due.leftKm, dueOn: due.dueOn, state: due.state } : null,
       nextServiceOn: due?.dueOn ?? care.dueOn,
       serviceStatus: care.status,
       priceUpdated: priceStatus === "published",
@@ -701,7 +702,7 @@ registerPlugThings(app, {
   standing: async (userId) => ({ hash: await hashExplorerUser(userId, userPepper()), staff: Boolean(dbRole(await fetchUserRoleNames(userId))) }),
 });
 registerMyVehicle(app, {
-  admin, who: requireExplorer, hit: hitLimit, profile: ensureProfile, cron: authorizeCronOrServiceRole, tell: notifyPlugUser,
+  admin, who: requireExplorer, hit: hitLimit, profile: ensureProfile, cron: authorizeCronOrServiceRole, tell: notifyPlugUser, allowed: (userId, flag) => allow(admin(), userId, flag),
   // The reader Roam Fleet uses. A test copy on this computer has no key to pay with, so it reads pretend papers.
   reader: (sb) => plugReader(buildProductionDocumentReadDeps(sb, () => Deno.env.get("OPENAI_API_KEY"), () => Deno.env.get("GEMINI_API_KEY"), "plug"), isLocalSupabaseStack() && !Deno.env.get("GEMINI_API_KEY")),
   photo: {
@@ -710,6 +711,15 @@ registerMyVehicle(app, {
     link: (path) => signExplorerPhotoUrl(path, 600),
     remove: (sb, paths) => removeExplorerPhotos(sb, paths),
   },
+});
+registerPumpPhoto(app, {
+  admin, who: requireExplorer, profile: ensureProfile, standIn: isLocalSupabaseStack() && !Deno.env.get("GEMINI_API_KEY"),
+  // Roam Fleet's pump reader. Loaded when it's first asked for: most calls here never read a photo.
+  read: Deno.env.get("GEMINI_API_KEY") ? async (photo, country, userId) => {
+    const { processFuelReceiptVision } = await import("../_fleet-server/gemini_service.ts");
+    const { sure } = await processFuelReceiptVision(await dataUrlFromFile(new File([photo as BlobPart], "pump.jpg", { type: "image/jpeg" })), { for: "plug", userId }, { country, mostMs: 25_000 });
+    return sure ?? { amount: null, litres: null };
+  } : null,
 });
 registerPhones(app, { admin, who: requireExplorer, profile: ensureProfile });
 registerMyAccount(app, { admin, who: requireExplorer, takeBackPin });
@@ -720,7 +730,7 @@ app.get("/me/export", async (c) => {
   try {
     const user = await requireExplorer(c);
     const sb = admin();
-    const tables = ["profile", "user_vehicle", "fuel_log", "fuel_gps", "odometer_reading", "service_log", "reminder", "notification", "pin_receipt", "push_subscription", "saved_item", "place_report", "country_interest", "fare_report", "route_suggestion", "bus_report", "paper_read"] as const;
+    const tables = ["profile", "user_vehicle", "fuel_log", "fuel_gps", "odometer_reading", "service_log", "reminder", "notification", "pin_receipt", "push_subscription", "saved_item", "place_report", "country_interest", "fare_report", "route_suggestion", "bus_report", "paper_read", "pump_read"] as const;
     const dump: Record<string, unknown> = {};
     for (const table of tables) {
       const { data } = await sb.schema("explorer").from(table).select("*").eq(table === "profile" ? "user_id" : "user_id", user.id);

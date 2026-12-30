@@ -8,7 +8,7 @@ export type Town = { id: string; name: string; area: string | null; lat: number;
 export type Taxi = { slug: string; name: string; short_name: string; icon: string };
 export type Ready = Record<"map" | "money" | "clock" | "phone" | "areas" | "emergency" | "towns" | "places" | "papers", boolean>;
 export type Country = {
-  code: string; name: string; status: "building" | "live" | "off"; min_lat: number | null; max_lat: number | null; min_lng: number | null; max_lng: number | null; has_land_border: boolean; currency: string | null; money_sign: string | null;
+  code: string; name: string; status: "building" | "live" | "off"; min_lat: number | null; max_lat: number | null; min_lng: number | null; max_lng: number | null; has_land_border: boolean; currency: string | null; money_sign: string | null; fuel_low: number | null; fuel_high: number | null;
   time_zone: string | null; week_starts_on: number; distance_unit: "km" | "mi"; area_name: string | null; area_name_plural: string | null; areas: string[]; dial_code: string | null; phone_example: string | null; emergency: { kind: string; number: string }[];
   papers: string[]; updated_at: string; ready: Ready; places: number; routes: number; waiting: number; transport: Taxi[];
 };
