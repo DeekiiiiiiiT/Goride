@@ -12,6 +12,8 @@ export type PumpDeps = {
   admin: () => SupabaseClient;
   who: (c: Context) => Promise<User>;
   profile: (sb: SupabaseClient, user: User) => Promise<unknown>;
+  /** Is there money left for Roam Plug's photos today? */
+  open: (sb: SupabaseClient) => Promise<boolean>;
   /** The paid reader. Null when this server has no key for it. */
   read: ((photo: Uint8Array, country: PumpCountry, userId: string) => Promise<Numbers>) | null;
   /** A test copy on this computer: the numbers are written after the picture. */
@@ -47,6 +49,7 @@ export function registerPumpPhoto(app: Hono, deps: PumpDeps) {
       // Where and when the photo was taken never leaves with it.
       const photo = cleanJpeg(sent);
       if (!photo) return c.json({ error: "We couldn't open that photo. Type the numbers", code: "unreadable" }, 422);
+      if (!(await deps.open(sb))) return c.json({ error: "We can't read photos right now. Type the numbers", code: "limit" }, 429);
       await deps.profile(sb, user);
       const { data: country, error: countryError } = code ? await sb.schema("geo").from("country").select("currency,money_sign,fuel_low,fuel_high").eq("code", code).eq("status", "live").maybeSingle() : { data: null, error: null };
       if (countryError) throw countryError;

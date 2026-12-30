@@ -130,7 +130,9 @@ export const set = async (key: string, value: any): Promise<void> => {
       const { mirrorSettlementTransaction } = await import("./settlement_transactions.ts");
       await mirrorSettlementTransaction(stamped as Record<string, unknown>);
     } catch (e) {
+      // The pay week adds up the copy, so this save is not finished: saving again completes it.
       console.error("[kv] settlement transaction mirror failed:", key, e);
+      throw e instanceof Error ? e : new Error(String(e));
     }
   }
 };
@@ -152,18 +154,21 @@ export const get = async (key: string): Promise<any> => {
   return data?.value;
 };
 
-async function afterSettlementTxDelete(key: string): Promise<void> {
+/** The pay week's copy goes before the record: if this fails nothing is deleted and it can be tried again. */
+async function beforeSettlementTxDelete(key: string): Promise<void> {
   if (!key.startsWith("transaction:")) return;
   try {
     const { unmirrorSettlementTransaction } = await import("./settlement_transactions.ts");
     await unmirrorSettlementTransaction(key.slice("transaction:".length));
   } catch (e) {
     console.error("[kv] settlement transaction unmirror failed:", key, e);
+    throw e instanceof Error ? e : new Error(String(e));
   }
 }
 
 // Delete deletes a key-value pair.
 export const del = async (key: string): Promise<void> => {
+  await beforeSettlementTxDelete(key);
   const writeKv = await allowLegacyWrite(key);
   if (writeKv) {
     const supabase = client();
@@ -174,7 +179,6 @@ export const del = async (key: string): Promise<void> => {
   }
   invalidateCatalogCache(key);
   await afterDelete(key);
-  await afterSettlementTxDelete(key);
 };
 
 // Sets multiple key-value pairs.
@@ -230,6 +234,7 @@ export const mget = async (keys: string[]): Promise<any[]> => {
 
 // Deletes multiple key-value pairs.
 export const mdel = async (keys: string[]): Promise<void> => {
+  await Promise.all(keys.map((k) => beforeSettlementTxDelete(k)));
   const toDelete: string[] = [];
   for (const k of keys) {
     if (await allowLegacyWrite(k)) toDelete.push(k);
@@ -243,7 +248,6 @@ export const mdel = async (keys: string[]): Promise<void> => {
   }
   for (const k of keys) invalidateCatalogCache(k);
   await Promise.all(keys.map((k) => afterDelete(k)));
-  await Promise.all(keys.map((k) => afterSettlementTxDelete(k)));
 };
 
 /**

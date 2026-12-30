@@ -9,7 +9,12 @@ import { TESTCOPY_API, TESTCOPY_DB_CONTAINER } from "./testcopySlot";
  * Run: pnpm check:recon-collect
  */
 const ORG = "a7e50000-0000-4000-8000-000000000001";
-const WEEK = "2026-12-14";
+/** Last week: the fake weeks move with the date, and an older one is closed. */
+const WEEK = (() => {
+  const d = new Date(Date.now() - 5 * 3_600_000);
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7) - 7);
+  return d.toISOString().slice(0, 10);
+})();
 const sql = (query: string) =>
   execFileSync(
     "docker",

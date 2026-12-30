@@ -151,6 +151,17 @@ export class R2Client {
     if (!res.ok) throw new Error(`R2 COPY ${res.status}: ${(await res.text()).slice(0, 200)}`);
   }
 
+  /** The next stored keys under a folder, up to 1,000 at a time, in order. `after` is the last key of the page before. */
+  async list(bucket: R2BucketKind, prefix: string, opts: { after?: string; most?: number } = {}): Promise<{ keys: { key: string; changed: string }[]; more: boolean }> {
+    const query = [["list-type", "2"], ["max-keys", String(opts.most ?? 1000)], ["prefix", prefix], ...(opts.after ? [["start-after", opts.after]] : [])];
+    const res = await this.#send("GET", `${this.#endpoint}/${resolveBucketName(bucket)}?${query.map(([k, v]) => `${k}=${uriEncode(v)}`).join("&")}`);
+    if (!res.ok) throw new Error(`R2 LIST ${res.status}`);
+    const xml = await res.text();
+    const inside = (part: string, tag: string) => new RegExp(`<${tag}>([^<]*)</${tag}>`).exec(part)?.[1] ?? "";
+    const keys = [...xml.matchAll(/<Contents>([\s\S]*?)<\/Contents>/g)].map(([, part]) => ({ key: inside(part, "Key").replace(/&amp;/g, "&"), changed: inside(part, "LastModified") }));
+    return { keys, more: inside(xml, "IsTruncated") === "true" };
+  }
+
   async remove(bucket: R2BucketKind, keys: string[]): Promise<void> {
     for (const key of keys) {
       const res = await this.#send("DELETE", this.objectUrl(bucket, key));

@@ -4,7 +4,7 @@
 import type { Context } from "npm:hono@4.3.11";
 import * as kv from "./kv_store.tsx";
 import { requireAuth, requirePermission } from "./rbac_middleware.ts";
-import { stampOrg } from "./org_scope.ts";
+import { getOrgId, seesEveryCompany, stampOrg } from "./org_scope.ts";
 import {
   UBER_META_KV_KEY,
   UBER_TOKEN_KV_KEY,
@@ -262,6 +262,20 @@ async function syncFleetVehiclesAndDrivers(c: Context): Promise<SyncSummary> {
   return summary;
 }
 
+/**
+ * The server holds one Uber connection. It belongs to the company that connected it: another
+ * company may not sync from it, reconnect it or switch it off.
+ */
+async function denyOtherCompanysUber(c: Context): Promise<Response | null> {
+  if (seesEveryCompany(c)) return null;
+  const org = getOrgId(c);
+  const meta = ((await kv.get(UBER_META_KV_KEY)) as Record<string, unknown>) || {};
+  const holder = String(meta.organizationId || "");
+  const free = !holder && meta.status !== "connected";
+  if (org && (holder === org || free)) return null;
+  return c.json({ error: "Uber is already connected for another company", code: "UBER_IN_USE" }, 409) as unknown as Response;
+}
+
 export function registerUberFleetRoutes(app: {
   get: (path: string, ...handlers: unknown[]) => unknown;
   post: (path: string, ...handlers: unknown[]) => unknown;
@@ -368,8 +382,10 @@ export function registerUberFleetRoutes(app: {
         );
       }
 
+      const inUse = await denyOtherCompanysUber(c);
+      if (inUse) return inUse;
       const tokenStore = await obtainClientCredentialsToken();
-      await markUberConnected({ lastSync: "-" });
+      await markUberConnected({ lastSync: "-", organizationId: getOrgId(c) });
 
       return c.json({
         success: true,
@@ -392,6 +408,8 @@ export function registerUberFleetRoutes(app: {
 
   app.post(`${BASE}/uber/disconnect`, requireAuth(), requirePermission("settings.edit"), async (c: Context) => {
     try {
+      const inUse = await denyOtherCompanysUber(c);
+      if (inUse) return inUse;
       await clearUberConnection();
       return c.json({ success: true, status: "disconnected" });
     } catch (e: any) {
@@ -405,11 +423,13 @@ export function registerUberFleetRoutes(app: {
       if (!uberSecretsConfigured()) {
         return c.json({ error: "Uber secrets not configured", code: "SECRETS_MISSING" }, 503);
       }
+      const inUse = await denyOtherCompanysUber(c);
+      if (inUse) return inUse;
       const tokenStore = (await kv.get(UBER_TOKEN_KV_KEY)) as UberTokenStore | null;
       if (!tokenStore?.access_token) {
         // Auto-connect if secrets exist but Connect was never clicked
         await obtainClientCredentialsToken();
-        await markUberConnected({ lastSync: "-" });
+        await markUberConnected({ lastSync: "-", organizationId: getOrgId(c) });
       }
 
       const summary = await syncFleetVehiclesAndDrivers(c);

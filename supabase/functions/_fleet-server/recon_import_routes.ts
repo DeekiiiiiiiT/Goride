@@ -103,22 +103,24 @@ type ImportStagingRow = {
 
 async function loadExistingFuelReceipts(orgId: string): Promise<Set<string>> {
   const sb = getServiceClient();
-  const { data, error } = await sb
-    .from("fleet_fuel_entries")
-    .select("metadata")
-    .eq("organization_id", orgId)
-    .limit(50000);
-  if (error) {
-    console.warn("[recon-import] fleet_fuel_entries load failed", error.message);
-    return new Set();
-  }
   const out = new Set<string>();
-  for (const row of data || []) {
-    const meta = (row as { metadata?: Record<string, unknown> }).metadata || {};
-    const key = fuelReceiptKey({ metadata: meta });
-    if (key) out.add(key);
+  for (let after = ""; ;) {
+    const { data, error } = await sb
+      .from("fleet_fuel_entries")
+      .select("id, metadata:payload_json->metadata")
+      .eq("organization_id", orgId)
+      .gt("id", after)
+      .order("id", { ascending: true })
+      .limit(1000);
+    // Not knowing what is already saved must stop the import: the same fills would go in twice.
+    if (error) throw new Error(`saved fills could not be read: ${error.message}`);
+    for (const row of data || []) {
+      const key = fuelReceiptKey({ metadata: (row.metadata as Record<string, unknown> | null) || {} });
+      if (key) out.add(key);
+    }
+    if ((data || []).length < 1000) return out;
+    after = String(data![data!.length - 1].id);
   }
-  return out;
 }
 
 function buildPreviewFromRows(

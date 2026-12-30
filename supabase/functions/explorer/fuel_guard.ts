@@ -9,6 +9,8 @@
  */
 import { dominionCan, type DominionAction } from "../../../packages/auth-client/src/dominionPermissions.ts";
 
+import { Refusal } from "../_shared/publicError.ts";
+
 type Rec = Record<string, unknown>;
 export type GuardCtx = { req: { header: (name: string) => string | undefined }; json: (body: unknown, status?: number) => Response };
 export type FuelUser = { id: string; email: string; role: string };
@@ -41,6 +43,22 @@ export async function requireFuelRight(c: GuardCtx, deps: FuelGuardDeps, right: 
 
 export function fuelCanFrom(deps: FuelGuardDeps): FuelCan {
   return (c, right) => requireFuelRight(c, deps, right);
+}
+
+/** The owner alone: the role from the database and the two-step sign-in, like every other Dominion door. Throws the refusal. */
+export function ownerFrom(deps: FuelGuardDeps): (c: GuardCtx) => Promise<{ id: string; email: string }> {
+  return async (c) => {
+    const auth = await deps.requirePlatformAdmin(c);
+    if (auth instanceof Response) {
+      if (auth.status === 401) throw new Refusal("Sign in required", 401);
+      const why = await auth.json().catch(() => null /* no words with it: a plain refusal */) as { code?: string } | null;
+      if (why?.code === "mfa_required") throw new Refusal("Only the owner can do this, with the two-step login on", 403, "mfa_required");
+      throw new Refusal("Only the owner can do this", 403);
+    }
+    const role = dbRole(await deps.roleNames(auth.id));
+    if (role !== "platform_owner" && role !== "superadmin") throw new Refusal("Only the owner can do this", 403);
+    return { id: auth.id, email: auth.email ?? "" };
+  };
 }
 
 /** Keys that would carry customer data into Dominion (Rule 8). */

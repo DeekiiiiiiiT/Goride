@@ -3,7 +3,12 @@
  * Import/CSV flows use buildCanonicalImportEvents + append separately.
  */
 import type { Context } from "npm:hono@4.3.11";
-import { appendCanonicalLedgerEvents, canonicalEventExistsByIdemKey } from "./ledger_canonical.ts";
+import {
+  appendCanonicalLedgerEvents,
+  canonicalEventExistsByIdemKey,
+  replaceCanonicalLedgerForSources,
+  type ReplaceCanonicalLedgerResult,
+} from "./ledger_canonical.ts";
 import type { FixedExpenseConfig } from "../../../packages/types/src/expenses.ts";
 import {
   buildFixedExpenseOccurrences,
@@ -15,6 +20,7 @@ import {
 } from "../../../packages/finance-core/src/canonicalMaintenanceLedger.ts";
 import { normalizeFuelPaymentSourceEnum } from "./fuel_payment_source.ts";
 import { isDeclinedOrFeeRow } from "./fuel_jaa_ledger.ts";
+import { isKnownPlatform } from "../../../packages/finance-core/src/normalizePlatform.ts";
 
 export { buildCanonicalMaintenanceEvent, isMaintenanceLedgerEligible } from "../../../packages/finance-core/src/canonicalMaintenanceLedger.ts";
 export type { MaintenanceLedgerRecordInput } from "../../../packages/finance-core/src/canonicalMaintenanceLedger.ts";
@@ -451,6 +457,10 @@ export function buildCanonicalTollEventFromTollLedger(entry: TollLedgerLike): Re
   return null;
 }
 
+/**
+ * Books a saved fill. If the books can't be written now it is kept for the nightly pass; it throws
+ * only when that can't be saved either.
+ */
 export async function appendCanonicalFuelExpenseIfEligible(
   entry: Record<string, unknown>,
   c: Context,
@@ -461,10 +471,14 @@ export async function appendCanonicalFuelExpenseIfEligible(
   // (24 Dec: a J$6,629.50 card fill was saved but never booked). A signed-in person's company still wins.
   const company = String(entry.organizationId ?? "").trim();
   if (company) ev.organizationId = company;
-  try {
-    await appendCanonicalLedgerEvents([ev], c);
-  } catch (e) {
-    console.error("[CanonicalOps] fuel append failed:", e);
+  const { keepBookingForLater, retryableAppendError } = await import("./ledger_pending_bookings.ts");
+  const problem = retryableAppendError(await appendCanonicalLedgerEvents([ev], c));
+  if (problem) {
+    const id = String(entry.id);
+    await keepBookingForLater(
+      { action: "book", recordKey: `fuel_entry:${id}`, sourceType: "transaction", sourceId: id, organizationId: company || null },
+      problem,
+    );
   }
 }
 
@@ -487,17 +501,16 @@ export async function appendCanonicalFuelExpenseForOrg(
   await appendCanonicalFuelExpenseIfEligible(entry, c);
 }
 
+/** Books a toll. Throws when the books could not be written, so the caller can try again. */
 export async function appendCanonicalTollIfEligible(
   tollRecord: TollLedgerLike,
   c: Context,
 ): Promise<void> {
   const ev = buildCanonicalTollEventFromTollLedger(tollRecord);
   if (!ev) return;
-  try {
-    await appendCanonicalLedgerEvents([ev], c);
-  } catch (e) {
-    console.error("[CanonicalOps] toll append failed:", e);
-  }
+  const { retryableAppendError } = await import("./ledger_pending_bookings.ts");
+  const problem = retryableAppendError(await appendCanonicalLedgerEvents([ev], c));
+  if (problem) throw new Error(`Toll not booked: ${problem}`);
 }
 
 /** Completed maintenance_records with cost > 0 → books. Returns false on append failure. */
@@ -513,60 +526,105 @@ export async function appendCanonicalMaintenanceIfEligible(
     const posted = !failed && (r.inserted > 0 || r.skipped > 0);
     if (failed) {
       console.error("[CanonicalOps] maintenance append failed:", r);
+      await keepServiceForLater(record, c, "append failed");
     }
     return { posted, failed };
   } catch (e) {
     console.error("[CanonicalOps] maintenance append failed:", e);
+    await keepServiceForLater(record, c, e instanceof Error ? e.message : String(e));
     return { posted: false, failed: true };
   }
 }
 
-/** Aggregate insert/skip/fail counts from canonical append (used by bulk rebuild). */
-export async function appendCanonicalTripFaresIfEligibleWithStats(
-  trips: Record<string, unknown>[],
-  c: Context,
-): Promise<{ inserted: number; skipped: number; failed: number }> {
-  let inserted = 0;
-  let skipped = 0;
-  let failed = 0;
-  const batch: Record<string, unknown>[] = [];
-  // Always project trip → fare_earning/tip/prior. Uber trip tolls post as reimbursement.
-  // If a legacy trip:*|toll_charge already exists, skip the new reimbursement until reclassify.
-  for (const trip of trips) {
-    const evs = buildCanonicalTripFareEventsFromTrip(trip);
-    const tripId = String(trip.id ?? "").trim();
-    let skipReimburse = false;
-    if (tripId && evs.some((e) => e.eventType === "toll_reimbursement")) {
-      skipReimburse = await canonicalEventExistsByIdemKey(`trip:${tripId}|toll_charge`);
-    }
-    for (const ev of evs) {
-      if (skipReimburse && ev.eventType === "toll_reimbursement") continue;
-      batch.push(ev);
-    }
-  }
-  if (batch.length === 0) return { inserted, skipped, failed };
-  const CHUNK = 200;
-  for (let i = 0; i < batch.length; i += CHUNK) {
-    const chunk = batch.slice(i, i + CHUNK);
-    try {
-      const r = await appendCanonicalLedgerEvents(chunk, c);
-      inserted += r.inserted;
-      skipped += r.skipped;
-      failed += r.failed;
-    } catch (e) {
-      console.error("[CanonicalOps] trip fare append failed:", e);
-      failed += chunk.length;
-    }
-  }
-  return { inserted, skipped, failed };
+/** Shown when a service is stored but its cost waits for the nightly pass. */
+export const SERVICE_COST_WAITS = "Saved. Its cost will be added to your books tonight.";
+
+async function keepServiceForLater(record: MaintenanceLedgerRecordInput, c: Context, reason: string): Promise<void> {
+  const id = String(record.id ?? "").trim();
+  const { keepBookingForLater } = await import("./ledger_pending_bookings.ts");
+  await keepBookingForLater({
+    action: "book",
+    recordKey: `maintenance_record:${id}`,
+    sourceType: "financial_event",
+    sourceId: id,
+    organizationId: (c.get("rbacUser") as { organizationId?: string | null } | undefined)?.organizationId ?? null,
+  }, reason);
 }
 
-export async function appendCanonicalTripFaresIfEligible(
+/** Books a service again from what it says now, old row out and new row in as one database step. Throws when it could not. */
+export async function replaceCanonicalMaintenance(
+  record: MaintenanceLedgerRecordInput & { organizationId?: unknown },
+  c: Context,
+): Promise<{ posted: boolean }> {
+  const ev = buildCanonicalMaintenanceEvent(record);
+  const org = String(record.organizationId ?? "").trim();
+  const r = await replaceCanonicalLedgerForSources(
+    "financial_event",
+    [String(record.id ?? "").trim()],
+    ev ? [org ? { organizationId: org, ...ev } : ev] : [],
+    c,
+  );
+  return { posted: r.inserted > 0 };
+}
+
+/** The same, for a screen: when the books cannot be written, the nightly pass does it. */
+export async function rebookService(
+  record: MaintenanceLedgerRecordInput & { organizationId?: unknown },
+  c: Context,
+): Promise<{ posted: boolean; failed: boolean }> {
+  try {
+    return { ...(await replaceCanonicalMaintenance(record, c)), failed: false };
+  } catch (e) {
+    await keepServiceForLater(record, c, e instanceof Error ? e.message : String(e));
+    return { posted: false, failed: true };
+  }
+}
+
+/**
+ * Books saved trips again from what they say now: old rows out and new rows in, as one database step.
+ * Throws when the books could not be written, so the save can answer "try again" and a retry repairs it.
+ */
+export async function replaceCanonicalTripFares(
   trips: Record<string, unknown>[],
   c: Context,
-): Promise<void> {
-  await appendCanonicalTripFaresIfEligibleWithStats(trips, c);
+): Promise<ReplaceCanonicalLedgerResult> {
+  const ids: string[] = [];
+  const events: Record<string, unknown>[] = [];
+  for (const trip of trips) {
+    const id = String(trip.id ?? "").trim();
+    if (!id) continue;
+    ids.push(id);
+    const org = String(trip.organizationId ?? "").trim();
+    for (const ev of buildCanonicalTripFareEventsFromTrip(trip)) {
+      events.push(org ? { organizationId: org, ...ev } : ev);
+    }
+  }
+  return await replaceCanonicalLedgerForSources("trip", ids, events, c);
 }
+
+/**
+ * Books a stored trip that has no money rows yet; one that is booked stays as it is.
+ * False only when trying again can help (never for a trip the books cannot take: no company, unknown platform).
+ */
+export async function bookTripFaresIfMissing(trip: Record<string, unknown>, c: Context): Promise<boolean> {
+  const org = String(trip.organizationId ?? "").trim();
+  if (!org || !isKnownPlatform(String(trip.platform ?? ""))) return true;
+  const events: Record<string, unknown>[] = buildCanonicalTripFareEventsFromTrip(trip).map((ev) => ({ organizationId: org, ...ev }));
+  if (!events.length) return true;
+  // Some old trips hold their toll as a charge. Adding the refund row too would count it twice.
+  const oldToll = events.some((e) => e.eventType === "toll_reimbursement") &&
+    await canonicalEventExistsByIdemKey(`trip:${String(trip.id ?? "").trim()}|toll_charge`);
+  const missing = oldToll ? events.filter((e) => e.eventType !== "toll_reimbursement") : events;
+  const { retryableAppendError } = await import("./ledger_pending_bookings.ts");
+  return retryableAppendError(await appendCanonicalLedgerEvents(missing, c)) === null;
+}
+
+/** What a trip save answers when the trip is stored but its money is not in the books yet. */
+export const TRIP_MONEY_NOT_BOOKED = {
+  error: "The trip was saved, but its money was not recorded yet. Try again.",
+  code: "MONEY_NOT_BOOKED",
+  retryable: true,
+} as const;
 
 // ─── InDrive Wallet Credit ──────────────────────────────────────────────────
 
@@ -614,19 +672,6 @@ export function buildCanonicalWalletCreditEvent(
     // Prefer tx org so stampOrg no-ops (anon) still leave a tenant tag for fleet reads.
     ...(orgFromTx ? { organizationId: orgFromTx } : {}),
   };
-}
-
-export async function appendCanonicalWalletCreditIfEligible(
-  transaction: Record<string, unknown>,
-  c: Context,
-): Promise<void> {
-  const ev = buildCanonicalWalletCreditEvent(transaction);
-  if (!ev) return;
-  try {
-    await appendCanonicalLedgerEvents([ev], c);
-  } catch (e) {
-    console.error("[CanonicalOps] wallet_credit append failed:", e);
-  }
 }
 
 // ─── InDrive Wallet Bonus ───────────────────────────────────────────────────
@@ -679,19 +724,6 @@ export function buildCanonicalWalletBonusEvent(
     // Prefer tx org so stampOrg no-ops (anon) still leave a tenant tag for fleet reads.
     ...(orgFromTx ? { organizationId: orgFromTx } : {}),
   };
-}
-
-export async function appendCanonicalWalletBonusIfEligible(
-  transaction: Record<string, unknown>,
-  c: Context,
-): Promise<void> {
-  const ev = buildCanonicalWalletBonusEvent(transaction);
-  if (!ev) return;
-  try {
-    await appendCanonicalLedgerEvents([ev], c);
-  } catch (e) {
-    console.error("[CanonicalOps] wallet_bonus append failed:", e);
-  }
 }
 
 // ─── Business overhead: fixed expenses + generic transactions ──────────────
@@ -806,14 +838,22 @@ export function buildCanonicalGenericTransactionEvent(
   };
 }
 
-export async function appendCanonicalGenericTransactionIfEligible(
-  transaction: Record<string, unknown>,
-  c: Context,
-): Promise<boolean> {
-  const event = buildCanonicalGenericTransactionEvent(transaction);
-  if (!event) return false;
-  const result = await appendCanonicalLedgerEvents([event], c);
-  return result.inserted > 0 || result.skipped > 0;
+const INDRIVE_WALLET_BONUS_CATEGORY = "InDrive Wallet Bonus";
+
+/** The books row of a wallet or business money record, or null when another writer books it. */
+export function buildCanonicalTransactionEvent(transaction: Record<string, unknown>): Record<string, unknown> | null {
+  if (transaction.category === "InDrive Wallet Credit") return buildCanonicalWalletCreditEvent(transaction);
+  if (transaction.category === INDRIVE_WALLET_BONUS_CATEGORY) return buildCanonicalWalletBonusEvent(transaction);
+  return buildCanonicalGenericTransactionEvent(transaction);
+}
+
+/** Swaps a money record's rows for what it says now, in one step. Throws when the books could not be written. */
+export async function replaceCanonicalTransaction(transaction: Record<string, unknown>, c: Context): Promise<void> {
+  const id = String(transaction.id ?? "").trim();
+  if (!id) return;
+  const ev = buildCanonicalTransactionEvent(transaction);
+  const org = String(transaction.organizationId ?? "").trim();
+  await replaceCanonicalLedgerForSources("transaction", [id], ev ? [org ? { organizationId: org, ...ev } : ev] : [], c);
 }
 
 // ─── Fuel Reimbursement Credit ──────────────────────────────────────────────

@@ -17,7 +17,7 @@ async function signIn(page: Page, who: Person) {
 }
 async function driver() {
   const p = await person("Phone Driver"); const r = await fetch(`${TESTCOPY_API}/functions/v1/explorer/join`, { method: "POST", headers: { Authorization: `Bearer ${p.session.access_token}`, "Content-Type": "application/json" } }); expect(r.status).toBe(200);
-  const car = randomUUID(); sql(`insert into explorer.user_vehicle (id, user_id, catalog_variant_id, year, make, model, plate, starting_odometer, created_at) values (${lit(car)}, ${lit(p.id)}, 'a7e5ca70-0000-4000-8000-000000000102', 2020, 'Toyota', 'Roomy', '7421 KP', 47000, now() - interval '30 days');
+  const car = randomUUID(); sql(`insert into explorer.user_vehicle (id, user_id, catalog_variant_id, year, make, model, plate, starting_odometer, fitness_scanned_at, registration_scanned_at, created_at) values (${lit(car)}, ${lit(p.id)}, 'a7e5ca70-0000-4000-8000-000000000102', 2020, 'Toyota', 'Roomy', '7421 KP', 47000, now(), now(), now() - interval '30 days');
     insert into explorer.odometer_reading (user_id, vehicle_id, reading, source, recorded_at) values (${lit(p.id)}, ${lit(car)}, 47000, 'start', now() - interval '30 days'), (${lit(p.id)}, ${lit(car)}, 47500, 'fuel', now() - interval '3 days');
     insert into explorer.fuel_log (id, user_id, vehicle_id, litres, amount, price_per_litre, grade, odometer, client_id, created_at) values (gen_random_uuid(), ${lit(p.id)}, ${lit(car)}, 34, 6066, 178.4, 'e10_87', 47500, gen_random_uuid()::text, now() - interval '3 days');`);
   return { p, car };

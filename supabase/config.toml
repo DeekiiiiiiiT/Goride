@@ -10,6 +10,8 @@ enabled = true
 port = 54321
 # Schemas to expose in your API. Tables, views and stored procedures in this schema will get API
 # endpoints. `public` and `graphql_public` schemas are included by default.
+# "fleet" is open here for the inventory tests only. On live it is closed: server code uses the public.fleet_* views
+# (scripts/check-server-columns.mjs fails on code that names it).
 schemas = ["public", "graphql_public", "delivery", "payments", "rides", "freight", "logistics", "platform", "rush_money", "risk", "rush_config", "recon", "geo", "places", "explorer", "fleet", "partners"]
 # Extra schemas to add to the search_path of every request.
 extra_search_path = ["public", "extensions", "delivery", "payments", "rides"]
@@ -484,6 +486,10 @@ verify_jwt = false
 
 # Database jobs send the fleet cron secret. This function then wakes the week calculator.
 [functions.fleet-recon-cron]
+verify_jwt = false
+
+# Database jobs send the fleet cron secret. This function then runs the driver activity jobs.
+[functions.fleet-activity-cron]
 verify_jwt = false
 
 # Database jobs send the fleet cron secret. This function then runs the toll matcher sweep.

@@ -5,63 +5,20 @@ import type { Hono } from "npm:hono@4.3.11";
 import * as kv from "./kv_store.tsx";
 import { fromKvStore } from "./fleet_sql_bridge.ts";
 import { requireAuth, requirePermission } from "./rbac_middleware.ts";
+import { denyOtherCompanyVehicle } from "./company_records.ts";
+import { clientIp } from "../_shared/clientIp.ts";
+import { assertRateLimit } from "../_shared/rateLimit.ts";
+
+const text = (value: unknown, max: number): string | undefined =>
+  value === undefined || value === null ? undefined : (typeof value === "string" ? value : JSON.stringify(value) ?? "").slice(0, max);
 
 export function registerAdminOpsRoutes(app: Hono) {
-  // Phase 8.4: Automated Monthly Report Generation
-  app.get("/make-server-37f42386/admin/monthly-report", async (c) => {
-      try {
-          const month = c.req.query("month"); // YYYY-MM
-          if (!month) return c.json({ error: "Month is required (YYYY-MM)" }, 400);
-
-          console.log(`[Monthly Report] Generating for ${month}...`);
-
-          // Fetch all transactions for that month
-          const { data: txData } = await fromKvStore()
-              .select("value")
-              .like("key", "transaction:%")
-              .filter("value->>date", "like", `${month}%`);
-
-          const transactions = (txData || []).map((d: any) => d.value);
-
-          // Fetch all trips for that month
-          const { data: tripData } = await fromKvStore()
-              .select("value")
-              .like("key", "trip:%")
-              .filter("value->>date", "like", `${month}%`);
-
-          const trips = (tripData || []).map((d: any) => d.value);
-
-          const totalRevenue = trips.reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
-          const totalExpenses = transactions.reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
-          const fuelExpenses = transactions.filter(t => t.category === 'Fuel').reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
-
-          const report = {
-              month,
-              generatedAt: new Date().toISOString(),
-              metrics: {
-                  totalRevenue,
-                  totalExpenses,
-                  fuelExpenses,
-                  netIncome: totalRevenue - totalExpenses,
-                  tripCount: trips.length,
-                  transactionCount: transactions.length
-              },
-              integrity: {
-                  checksum: `sha256-month-${month}-${crypto.randomUUID().split('-')[0]}`,
-                  locked: true
-              }
-          };
-
-          return c.json(report);
-      } catch (e: any) {
-          return c.json({ error: e.message }, 500);
-      }
-  });
-
         // Phase 8.5: Unified Vehicle Logs (Batch Fetching)
-        app.get("/make-server-37f42386/vehicles/:id/unified-logs", requireAuth(), async (c) => {
+        app.get("/make-server-37f42386/vehicles/:id/unified-logs", requireAuth(), requirePermission("vehicles.view"), async (c) => {
             try {
                 const vehicleId = c.req.param("id");
+                const denied = await denyOtherCompanyVehicle(c, vehicleId);
+                if (denied) return denied;
 
                 // Fetch specific category lists using KV prefixes or direct keys
                 const [history, maintenance] = await kv.mget([
@@ -102,16 +59,20 @@ export function registerAdminOpsRoutes(app: Hono) {
   // Phase 8.1 & 8.2: System Hardening - Error Logging
   app.post("/make-server-37f42386/system/log-error", async (c) => {
       try {
+          // Open to signed-out screens too, so it is counted per connection and every field is cut to size.
+          const limited = await assertRateLimit(c, `system:log-error:${clientIp(c.req.raw.headers)}`, { max: 30, windowMs: 60_000 });
+          if (limited) return limited;
           const { error, info, userId, componentName } = await c.req.json();
           const logId = crypto.randomUUID();
           const logEntry = {
               id: logId,
               timestamp: new Date().toISOString(),
-              error: error?.message || error,
-              stack: error?.stack,
-              component: componentName,
-              info,
-              userId,
+              error: text(error?.message || error, 2_000),
+              stack: text(error?.stack, 8_000),
+              component: text(componentName, 200),
+              info: text(info, 4_000),
+              // What the app says, not a checked sign-in.
+              userId: text(userId, 80),
               env: Deno.env.get("DENO_REGION") || "local"
           };
 

@@ -151,7 +151,7 @@ export async function rejectFleetPriceReport(
 async function catalogGrade(sb: SupabaseClient, vehicleId?: string, hinted?: string): Promise<string | null> {
   if (hinted) return hinted;
   if (!vehicleId) return null;
-  const vehicle = await sb.schema("fleet").from("vehicles")
+  const vehicle = await sb.from("fleet_vehicles")
     .select("vehicle_catalog_id, payload_json")
     .eq("id", vehicleId)
     .maybeSingle();

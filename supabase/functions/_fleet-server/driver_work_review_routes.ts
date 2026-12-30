@@ -164,12 +164,12 @@ app.post(`${PREFIX}/:id/actions`, requirePermission("drivers.edit"), async (c) =
     trip.updatedAt = new Date().toISOString();
     await kv.set(`trip:${id}`, stampOrgFields(trip, orgId).value);
     try {
-      const { deleteCanonicalLedgerBySource } = await import("./ledger_canonical.ts");
-      const { appendCanonicalTripFaresIfEligible } = await import("./canonical_from_ops.ts");
-      await deleteCanonicalLedgerBySource("trip", [id]);
-      await appendCanonicalTripFaresIfEligible([trip], c as never);
+      const { replaceCanonicalTripFares } = await import("./canonical_from_ops.ts");
+      await replaceCanonicalTripFares([trip], c as never);
     } catch (e) {
-      console.error("[driver-work-review] trip fare append failed:", e);
+      // The review stays open, so answering it again books the same trip once.
+      console.error("[driver-work-review] trip money not booked:", e);
+      return { ok: false, status: 503, code: "MONEY_NOT_BOOKED" };
     }
     try {
       const { rebuildPeriodsForAnchors } = await import("./driver_financial_periods.ts");

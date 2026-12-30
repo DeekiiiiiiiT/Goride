@@ -27,3 +27,15 @@ export function isPasswordRecoveryUrl(): boolean {
   const params = new URLSearchParams(hash);
   return params.get('type') === 'recovery';
 }
+
+/**
+ * The sign-in an invite email's link carries (…#access_token=…&type=invite), or null. The apps' own clients only take
+ * links asked for in the same browser, and nobody asks for an invite, so the page that opens it has to pick it up.
+ */
+export function inviteLinkSession(): { access_token: string; refresh_token: string } | null {
+  if (typeof window === 'undefined') return null;
+  const params = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+  const access_token = params.get('access_token');
+  const refresh_token = params.get('refresh_token');
+  return params.get('type') === 'invite' && access_token && refresh_token ? { access_token, refresh_token } : null;
+}

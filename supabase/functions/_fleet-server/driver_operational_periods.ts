@@ -5,10 +5,12 @@
 import type { Context, Hono } from "npm:hono@4.3.11";
 import {
   requireAuth,
+  requirePermission,
   hasPermission,
   type RbacUser,
 } from "./rbac_middleware.ts";
 import { getOrgId } from "./org_scope.ts";
+import { denyOtherCompanyDriver } from "./company_records.ts";
 import { getServiceClient } from "./service_client.ts";
 import { periodKeyFor, periodEndForAnchor, DEFAULT_FLEET_TZ } from "../../../packages/finance-core/src/periodKey.ts";
 import * as kv from "./kv_store.tsx";
@@ -294,12 +296,15 @@ export function registerDriverOperationalPeriodRoutes(app: Hono) {
   app.get(
     `${PREFIX}/drivers/:id/operational-periods`,
     requireAuth({ requireOrg: true }),
+    requirePermission("drivers.view"),
     async (c: Context) => {
       const driverId = asStr(c.req.param("id")).trim();
       const from = asStr(c.req.query("from")).slice(0, 10) || undefined;
       const to = asStr(c.req.query("to")).slice(0, 10) || undefined;
       if (!driverId) return c.json({ error: "driverId required" }, 400);
       try {
+        const denied = await denyOtherCompanyDriver(c, driverId);
+        if (denied) return denied;
         const data = await listDriverOperationalPeriods(driverId, from, to);
         return c.json({ success: true, data });
       } catch (e: any) {
@@ -311,11 +316,14 @@ export function registerDriverOperationalPeriodRoutes(app: Hono) {
   app.post(
     `${PREFIX}/drivers/:id/operational-periods/rebuild`,
     requireAuth({ requireOrg: true }),
+    requirePermission("drivers.view"),
     async (c: Context) => {
       const driverId = asStr(c.req.param("id")).trim();
       if (!driverId) return c.json({ error: "driverId required" }, 400);
       const orgId = getOrgId(c);
       try {
+        const denied = await denyOtherCompanyDriver(c, driverId);
+        if (denied) return denied;
         const body = await c.req.json().catch(() => ({}));
         const from = asStr((body as any)?.from).slice(0, 10) || undefined;
         const to = asStr((body as any)?.to).slice(0, 10) || undefined;
@@ -331,6 +339,7 @@ export function registerDriverOperationalPeriodRoutes(app: Hono) {
   app.get(
     `${PREFIX}/drivers/operational-rollup`,
     requireAuth({ requireOrg: true }),
+    requirePermission("drivers.view"),
     async (c: Context) => {
       const from = asStr(c.req.query("from")).slice(0, 10);
       const to = asStr(c.req.query("to")).slice(0, 10);

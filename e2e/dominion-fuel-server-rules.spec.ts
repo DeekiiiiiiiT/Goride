@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { sql } from "./stationChecksTestcopy";
+import { resetStationChecks, sql } from "./stationChecksTestcopy";
 import { TESTCOPY_API } from "./testcopySlot";
 
 /**
@@ -34,7 +34,8 @@ function resetPrice() {
   `);
 }
 
-test.beforeAll(() => {
+test.beforeAll(async () => {
+  await resetStationChecks(); // the fake stations this check uses, also on a freshly reset copy
   putRole("platform_owner");
   resetPrice();
 });

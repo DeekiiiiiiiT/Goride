@@ -239,7 +239,7 @@ test.describe("Work orders, parts, requests, papers, schedule", () => {
 
   test("26. Requests shows requests or 'nothing waiting'", async ({ page }) => {
     await openMaintenance(page, "requests");
-    await expect(page.getByText(/Approve|Nothing waiting|No requests|waiting/i).filter({ visible: true }).first()).toBeVisible();
+    await expect(page.getByText(/Approve|Nothing waiting|No open requests|No requests|waiting/i).filter({ visible: true }).first()).toBeVisible();
   });
 
   test("27. Papers shows papers or 'nothing to check'", async ({ page }) => {

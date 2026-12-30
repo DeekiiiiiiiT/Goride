@@ -160,7 +160,8 @@ Deno.test("switch ON: platform with no company sees everything; inside a company
     assertEquals(scoped.strict.map((r) => r.id), ["own", "other", "old"]);
     assertEquals(scoped.own, true);
     assertEquals(scoped.ownStrict, true);
-    assertEquals(filterRecordsByOrganizationId(records, null).length, 3);
+    // An id-only caller with no id is a mistake, never "every company".
+    assertEquals(filterRecordsByOrganizationId(records, null).length, 0);
 
     const inside = await scopeResult(user("platform_support", ORG_A), records);
     assertEquals(inside.legacy.map((r) => r.id), ["own"]);

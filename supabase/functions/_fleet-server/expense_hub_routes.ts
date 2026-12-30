@@ -5,6 +5,7 @@
 import type { Context } from "npm:hono@4.3.11";
 import { OPS_HTTP_PREFIX } from "./ops_http_prefix.ts";
 import * as kv from "./kv_store.tsx";
+import { readMappedKvKeysStrict } from "./fleet_table_read_thru.ts";
 import { requireAuth, requirePermission } from "./rbac_middleware.ts";
 import { filterByOrg, stampOrg, getOrgId } from "./org_scope.ts";
 import { isFeatureEnabled, FEATURE_FLAGS } from "./feature_flags.ts";
@@ -182,6 +183,14 @@ async function projectFixedExpenseFromAssignment(
   return config;
 }
 
+/** A bill counts only once its money is in the books, so a failed booking stops the step. Trying again is safe. */
+async function bookHubEvents(events: Record<string, unknown>[], c: Context): Promise<void> {
+  const result = await appendCanonicalLedgerEvents(events, c);
+  if (!result.failed) return;
+  console.error("[expense-hub] not booked", result.details);
+  throw new Error("The books could not be updated. Try again.");
+}
+
 async function appendHubDocumentLedger(c: Context, doc: ExpenseDocument) {
   const eventType = hubCategoryToCanonicalEventType(String(doc.category));
   const orgId = getOrgId(c);
@@ -232,13 +241,23 @@ async function appendHubDocumentLedger(c: Context, doc: ExpenseDocument) {
             ...(orgId ? { organizationId: orgId } : {}),
           },
         ];
-  return appendCanonicalLedgerEvents(events, c);
+  await bookHubEvents(events, c);
 }
 
 function ownerMaySelfApprove(c: Context): boolean {
   const user = c.get("rbacUser") as { resolvedRole?: string } | undefined;
   const role = user?.resolvedRole;
   return role === "fleet_owner" || role === "platform_owner";
+}
+
+/** Is this the same bill sent twice (a retry), or a different one using its number? */
+export function isSameBill(a: ExpenseDocument, b: ExpenseDocument): boolean {
+  const key = (d: ExpenseDocument) =>
+    JSON.stringify([
+      Number(d.netAmount), d.incurredDate, String(d.category), d.description, d.vendorId || "", d.vendorName || "",
+      Boolean(d.paidNow), (d.allocations || []).map((x) => [x.vehicleId, Number(x.amount)]),
+    ]);
+  return key(a) === key(b);
 }
 
 function orgRow<T>(raw: unknown, c: Context): T | null {
@@ -249,11 +268,12 @@ function orgRow<T>(raw: unknown, c: Context): T | null {
 async function appendHubReversal(c: Context, doc: ExpenseDocument) {
   const orgId = getOrgId(c);
   const eventType = hubCategoryToCanonicalEventType(String(doc.category));
-  await appendCanonicalLedgerEvents(
+  await bookHubEvents(
     [
       {
         idempotencyKey: `expense_doc:${doc.id}|reversal|v${doc.version}`,
-        date: new Date().toISOString().slice(0, 10),
+        // The bill's own day, so the cost and its cancel are in the same week and month.
+        date: doc.incurredDate,
         driverId: "fleet",
         eventType,
         direction: "inflow",
@@ -604,6 +624,28 @@ export function registerExpenseHubRoutes(app: {
       updatedAt: nowIso(),
       submittedAt: submit || paidNow ? nowIso() : undefined,
     };
+    const paidNowInput = {
+      amount: netAmount,
+      paymentDate: body.paymentDate || doc.incurredDate,
+      paymentMethod: body.paymentMethod || "cash",
+      reference: body.reference,
+    };
+    if (body.id) {
+      // Strict: a read that failed must not look like a free number.
+      const key = `expense_doc:${id}`;
+      const taken = (await readMappedKvKeysStrict([key])).get(key);
+      if (taken) {
+        const mine = orgRow<ExpenseDocument>(taken, c);
+        if (!mine || !isSameBill(mine, doc)) {
+          return c.json({ error: "This expense is already saved. Refresh to see it." }, 409);
+        }
+        // The same save sent again: finish a payment that did not go through, or hand back what is there.
+        if (paidNow && ["submitted", "approved", "posted"].includes(mine.status)) {
+          return await approveAndPayDocument(c, mine, paidNowInput);
+        }
+        return c.json({ success: true, idempotent: true, data: mine });
+      }
+    }
     await kv.set(`expense_doc:${id}`, stampOrg(doc, c));
     await writeAudit(c, {
       entityType: "document",
@@ -615,12 +657,7 @@ export function registerExpenseHubRoutes(app: {
 
     // Optional one-shot paid-now path
     if (paidNow) {
-      return await approveAndPayDocument(c, doc, {
-        amount: netAmount,
-        paymentDate: body.paymentDate || doc.incurredDate,
-        paymentMethod: body.paymentMethod || "cash",
-        reference: body.reference,
-      });
+      return await approveAndPayDocument(c, doc, paidNowInput);
     }
     return c.json({ success: true, data: doc });
   });
@@ -630,9 +667,25 @@ export function registerExpenseHubRoutes(app: {
     doc: ExpenseDocument,
     paymentInput: { amount: number; paymentDate: string; paymentMethod: string; reference?: string },
   ) {
-    const posted = await transitionDocument(c, doc, "approved", {});
+    // Fixed per bill, so trying again never pays it twice.
+    const payKey = `paid-now:${doc.id}`;
+    let posted = doc;
+    try {
+      if (doc.status !== "posted") posted = await transitionDocument(c, doc, "approved", {});
+      await statementRpc("record_expense_payment", {
+        p_org: getOrgId(c) || "",
+        p_payment_id: payKey,
+        p_bill_id: posted.id,
+        p_amount: paymentInput.amount,
+        p_payment_date: paymentInput.paymentDate,
+        p_idempotency_key: payKey,
+      });
+    } catch (e) {
+      return c.json({ error: e instanceof Error ? e.message : "Payment failed" }, 400);
+    }
     const payment: ExpensePayment = {
-      id: crypto.randomUUID(),
+      id: payKey,
+      idempotencyKey: payKey,
       documentId: posted.id,
       amount: paymentInput.amount,
       currency: posted.currency,
@@ -773,7 +826,7 @@ export function registerExpenseHubRoutes(app: {
           }),
         );
       }
-      const journal = buildVoidJournal(doc, getOrgId(c) || "", ymd());
+      const journal = buildVoidJournal(doc, getOrgId(c) || "", doc.incurredDate);
       await kv.set(
         `expense_journal:${journal.id}`,
         stampOrg(journal as unknown as Record<string, unknown>, c),

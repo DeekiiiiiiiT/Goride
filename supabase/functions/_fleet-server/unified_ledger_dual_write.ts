@@ -45,7 +45,7 @@ async function postEntry(params: Record<string, unknown>): Promise<{ ok: boolean
   return { ok: true };
 }
 
-export async function fleetDualWriteCanonicalEvent(event: {
+export type FleetCanonicalEventInput = {
   id: string;
   idempotencyKey: string;
   eventType: string;
@@ -64,7 +64,12 @@ export async function fleetDualWriteCanonicalEvent(event: {
   grossAmount?: number;
   category?: string;
   metadata?: Record<string, unknown>;
-}): Promise<{ status: "posted" | "skipped" | "failed"; reason?: string }> {
+};
+
+/** The ledger row for one event, or why it has none. Throws when the event has no company. */
+export function buildLedgerPostParams(
+  event: FleetCanonicalEventInput,
+): { status: "ready"; params: Record<string, unknown>; amountMinor: number } | { status: "skipped"; reason: string } {
   if (!dualWriteEnabled()) {
     logDualWriteMetric({
       source_system: "kv_ledger_event",
@@ -150,7 +155,7 @@ export async function fleetDualWriteCanonicalEvent(event: {
   if (event.grossAmount != null) mergedMeta.grossAmount = event.grossAmount;
   if (event.category) mergedMeta.category = event.category;
 
-  const posted = await postEntry({
+  const params = {
     p_idempotency_key: `kv_ledger_event:${event.idempotencyKey}`,
     p_entry_type: event.eventType,
     p_debit_account_key: debitKey,
@@ -166,7 +171,17 @@ export async function fleetDualWriteCanonicalEvent(event: {
     p_source_system: "kv_ledger_event",
     p_source_id: event.id,
     p_source_idempotency_key: event.idempotencyKey,
-  });
+  };
+  return { status: "ready", params, amountMinor };
+}
+
+export async function fleetDualWriteCanonicalEvent(
+  event: FleetCanonicalEventInput,
+): Promise<{ status: "posted" | "skipped" | "failed"; reason?: string }> {
+  const built = buildLedgerPostParams(event);
+  if (built.status === "skipped") return built;
+  const { amountMinor } = built;
+  const posted = await postEntry(built.params);
 
   logDualWriteMetric({
     source_system: "kv_ledger_event",

@@ -5,6 +5,7 @@ import {
   readServiceAccount,
   reconWorkerUri,
 } from "../_fleet-server/recon_worker_google.ts";
+import { withErrorReports } from "../_shared/reportServerError.ts";
 
 function sameSecret(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
@@ -13,7 +14,7 @@ function sameSecret(a: string, b: string): boolean {
   return out === 0;
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withErrorReports("fleet-recon-cron", async (req) => {
   if (req.method !== "POST") {
     return new Response(JSON.stringify({ error: "POST only" }), { status: 405 });
   }
@@ -48,4 +49,4 @@ Deno.serve(async (req) => {
     console.error("[fleet-recon-cron]", e instanceof Error ? e.message : e);
     return new Response(JSON.stringify({ error: "wake_failed" }), { status: 502 });
   }
-});
+}));

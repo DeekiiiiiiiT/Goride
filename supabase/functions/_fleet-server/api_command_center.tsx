@@ -15,7 +15,7 @@
 import { Hono } from "npm:hono@4.3.11";
 import type { Context, Next } from "npm:hono@4.3.11";
 import * as kv from "./kv_store.tsx";
-import { requireAuth, type RbacUser } from "./rbac_middleware.ts";
+import { platformMfaRequiredResponse, requireAuth, type RbacUser } from "./rbac_middleware.ts";
 import { logAdminAction } from "./audit_log.ts";
 import { cleanExtra, cleanLimits, readAllowances, saveExtra, saveLimits } from "./ai_allowance_admin.ts";
 import { getPricingTable } from "./api_pricing.ts";
@@ -61,6 +61,8 @@ function requirePlatform(mode: "read" | "write") {
         403
       );
     }
+    const mfaBlock = platformMfaRequiredResponse(c, user);
+    if (mfaBlock) return mfaBlock;
     await next();
   };
 }

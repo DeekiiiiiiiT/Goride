@@ -275,6 +275,7 @@ export async function loadDispatchSettings(
     .maybeSingle();
 
   if (error || !data) {
+    console.error("dispatch_settings_load_failed, using the built-in settings:", error?.message ?? "no row");
     cached = { settings: { ...DEFAULT_DISPATCH_SETTINGS }, at: now };
     return cached.settings;
   }

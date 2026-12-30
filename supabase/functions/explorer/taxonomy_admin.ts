@@ -1,6 +1,8 @@
 import type { Hono } from "npm:hono@4.3.11";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 
+import { Refusal } from "../_shared/publicError.ts";
+
 type Owner = { id: string };
 type ReadGuard = (c: any) => Promise<Owner | Response>;
 
@@ -28,7 +30,8 @@ export function stripTaxonomyPatch(body: Record<string, unknown>): Record<string
   return patch;
 }
 
-export function taxonomyFailure(err: unknown, fallback: string): { status: 400 | 403 | 409 | 500; body: Record<string, unknown> } {
+export function taxonomyFailure(err: unknown, fallback: string): { status: 400 | 401 | 403 | 409 | 500; body: Record<string, unknown> } {
+  if (err instanceof Refusal && (err.status === 401 || err.status === 403)) return { status: err.status, body: { error: err.message, ...(err.code ? { code: err.code } : {}) } };
   const message = err instanceof Error ? err.message : fallback;
   const details = err && typeof err === "object" && "details" in err ? String((err as { details?: string }).details || "") : "";
   const code = err && typeof err === "object" && "code" in err ? String((err as { code?: string }).code || "") : "";

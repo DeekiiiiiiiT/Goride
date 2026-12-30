@@ -12,7 +12,7 @@ test("a fill with the phone's own location: readings arrive, and a station besid
   const p = await person("Phone Gps"), car = randomUUID(), place = `e2e-${randomUUID()}`;
   try {
     expect((await fetch(`${TESTCOPY_API}/functions/v1/explorer/join`, { method: "POST", headers: { Authorization: `Bearer ${p.session.access_token}`, "Content-Type": "application/json" } })).status).toBe(200);
-    sql(`insert into explorer.user_vehicle (id, user_id, year, make, model, starting_odometer, created_at) values (${lit(car)}, ${lit(p.id)}, 2020, 'Toyota', 'Roomy', 47000, now() - interval '60 days')`);
+    sql(`insert into explorer.user_vehicle (id, user_id, year, make, model, starting_odometer, fitness_scanned_at, registration_scanned_at, created_at) values (${lit(car)}, ${lit(p.id)}, 2020, 'Toyota', 'Roomy', 47000, now(), now(), now() - interval '60 days')`);
     await context.grantPermissions(["geolocation"]);
     await page.goto("/#/welcome"); await page.evaluate(([k, s]) => { localStorage.setItem(k, s); }, [PLUG_KEY, JSON.stringify(p.session)]);
     const fill = async (km: string) => {

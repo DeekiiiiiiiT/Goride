@@ -11,6 +11,7 @@ import { dominionCan } from "../../../packages/auth-client/src/dominionPermissio
 import { PETROJAM_PRICE_URL, type PetrojamSyncMode } from "./scrape.ts";
 import { syncActiveRefineries, syncOneRefinery, writeRefinerySnapshot, type ActiveRefinery } from "./refinerySync.ts";
 import { secretKeyCandidates, serviceKey } from "../_shared/serviceKey.ts";
+import { withErrorReports } from "../_shared/reportServerError.ts";
 import {
   buildRefinerySourceKey,
   isR2RefinerySourcesEnabled,
@@ -301,4 +302,4 @@ app.post("/cron/sync-latest", async (c) => {
   }
 });
 
-Deno.serve(app.fetch);
+Deno.serve(withErrorReports("petrojam-prices", (req) => app.fetch(req)));

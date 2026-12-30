@@ -1151,11 +1151,7 @@ async function absorbExpense(orgId: string, txId: string, workOrderId: string, p
   if (/^void$/i.test(String(tx.status ?? ""))) return txId;
   const metadata = { ...((tx.metadata as Rec | undefined) ?? {}), absorbedByWorkOrderId: workOrderId, absorbedByServicePaperId: paperId };
   await kv.set(`transaction:${txId}`, { ...tx, status: "Void", metadata });
-  try {
-    const { deleteCanonicalLedgerBySource } = await import("./ledger_canonical.ts");
-    await deleteCanonicalLedgerBySource("transaction", [txId]);
-  } catch (e) {
-    console.warn("[service-papers] absorbed expense ledger cleanup:", errText(e));
-  }
+  const { removeFromBooksOrKeepForLater } = await import("./ledger_pending_bookings.ts");
+  await removeFromBooksOrKeepForLater("transaction", "transaction", [txId], orgId);
   return txId;
 }

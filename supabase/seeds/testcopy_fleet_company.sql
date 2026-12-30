@@ -622,6 +622,26 @@ BEGIN
   JOIN (VALUES (1, 5000), (2, 8000)) AS a(n, amount) ON a.n = d.n
   ON CONFLICT (id) DO NOTHING;
 
+  -- Two pump fills still waiting for the fleet: photos that couldn't be read.
+  INSERT INTO fleet.transactions (id, legacy_kv_id, organization_id, date, driver_id, vehicle_id, type, category, amount, status, payload_json)
+  SELECT 'tc-tx-waiting-fill-' || a.n, 'transaction:tc-tx-waiting-fill-' || a.n, v_org_t, current_date - 1, d.id, f.vehicle_id,
+    'Expense', 'Fuel', -a.amount, 'Pending',
+    jsonb_build_object('id', 'tc-tx-waiting-fill-' || a.n, 'organizationId', v_org_t, 'date', (current_date - 1)::text,
+      'driverId', d.id, 'driverName', d.name, 'vehicleId', f.vehicle_id, 'type', 'Expense', 'category', 'Fuel',
+      'amount', -a.amount, 'quantity', a.litres, 'status', 'Pending', 'paymentMethod', 'Gas Card', 'isReconciled', false,
+      'odometer', f.odometer + 220, 'description', 'Fuel fill from the driver''s phone', 'productLine', 'fleet',
+      'time', '08:15', 'timestamp', ((current_date - 1) + time '08:15')::text,
+      'metadata', jsonb_build_object('paymentSource', 'company_card', 'captureId', 'tc-waiting-fill-' || a.n,
+        'photoReadStatus', 'needs_look', 'needsLookReason', 'The pump photo is too blurry to read.', 'needsLookAt', now()),
+      'source', 'testcopy_seed')
+  FROM (VALUES (1, 6200, 31.5), (2, 5400, 27.4)) AS a(n, amount, litres)
+  JOIN tc_drivers d ON d.n = a.n
+  CROSS JOIN LATERAL (
+    SELECT e.vehicle_id, (e.payload_json->>'odometer')::numeric AS odometer FROM fleet.fuel_entries e
+    WHERE e.organization_id = v_org_t AND e.driver_id = d.id ORDER BY e.date DESC LIMIT 1
+  ) f
+  ON CONFLICT (id) DO NOTHING;
+
   INSERT INTO ledger.settlement_movements (
     organization_id, driver_id, period_anchor, kind, amount_minor, method, reference, reason,
     actor_id, idempotency_key, approval_state, status, source_transaction_id, metadata

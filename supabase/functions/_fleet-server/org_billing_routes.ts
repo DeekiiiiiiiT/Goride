@@ -59,7 +59,7 @@ async function clearDefaultFlags(
 
 export function registerOrgBillingRoutes(app: Hono) {
   // ── Payment methods ──────────────────────────────────────────────
-  app.get(`${PREFIX}/org-billing/payment-methods`, requireAuth({ requireOrg: true }), async (c) => {
+  app.get(`${PREFIX}/org-billing/payment-methods`, requireAuth({ requireOrg: true }), requirePermission("expenses.view"), async (c) => {
     try {
       const orgId = getOrgId(c);
       if (!orgId) return c.json({ error: "ORG_REQUIRED" }, 400);
@@ -206,7 +206,7 @@ export function registerOrgBillingRoutes(app: Hono) {
   );
 
   // ── Payout accounts ──────────────────────────────────────────────
-  app.get(`${PREFIX}/org-billing/payout-accounts`, requireAuth({ requireOrg: true }), async (c) => {
+  app.get(`${PREFIX}/org-billing/payout-accounts`, requireAuth({ requireOrg: true }), requirePermission("expenses.view"), async (c) => {
     try {
       const orgId = getOrgId(c);
       if (!orgId) return c.json({ error: "ORG_REQUIRED" }, 400);

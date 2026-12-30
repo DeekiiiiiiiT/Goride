@@ -53,7 +53,6 @@ import {
 import { derivePeriodStatus, type DerivedPeriodStatus } from "./period_projector.ts";
 import { persistPeriodRowWithVersion, updatePeriodCashWithVersion } from "./period_persist.ts";
 import { isPeriodFrozen, periodGateFromRow } from "./settlement_period_freeze.ts";
-import { getServiceClientWithSchema } from "./service_client.ts";
 import {
   isTollIncludedInSpend,
   isTollLedgerVoided,
@@ -552,8 +551,8 @@ async function resolveDriverOrganizationId(driverId: string): Promise<string | n
     /* ignore */
   }
   try {
-    const { data } = await getServiceClientWithSchema("fleet")
-      .from("drivers")
+    const { data } = await sb()
+      .from("fleet_drivers")
       .select("organization_id")
       .eq("id", driverId)
       .maybeSingle();
@@ -1807,6 +1806,8 @@ export async function processFinancialOutbox(limit = 50): Promise<{ processed: n
   const { data: jobs } = await sb()
     .from("financial_outbox")
     .select("*")
+    // Money waiting to be booked shares this table and has its own retry (ledger_pending_bookings.ts).
+    .eq("topic", "period_projection_refresh")
     .eq("status", "pending")
     .lte("available_at", new Date().toISOString())
     .order("created_at", { ascending: true })

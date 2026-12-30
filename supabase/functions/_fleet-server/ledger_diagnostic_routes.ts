@@ -4,7 +4,8 @@
  */
 import type { Hono } from "npm:hono@4.3.11";
 import * as kv from "./kv_store.tsx";
-import { requireAuth } from "./rbac_middleware.ts";
+import { requireAuth, requirePermission } from "./rbac_middleware.ts";
+import { denyOtherCompanyDriver } from "./company_records.ts";
 import { filterByOrg, getOrgId, isLegacyOrgPlaceholder } from "./org_scope.ts";
 import { fromKvStore } from "./fleet_sql_bridge.ts";
 
@@ -114,7 +115,7 @@ export function registerLedgerDiagnosticRoutes(app: Hono) {
 
   // ─── GET /ledger/diagnostic-trip-ledger-gap — Why trips ≠ fare_earning (org, missing writes, IDs) ──
   // Same date range + multi-driver-id resolution as driver-overview. Read-only. Fare rows: `ledger_event:*` only.
-  app.get(`${PREFIX}/ledger/diagnostic-trip-ledger-gap`, requireAuth(), async (c) => {
+  app.get(`${PREFIX}/ledger/diagnostic-trip-ledger-gap`, requireAuth(), requirePermission("transactions.view"), async (c) => {
     const t0 = Date.now();
     try {
       const driverId = c.req.query("driverId");
@@ -125,6 +126,8 @@ export function registerLedgerDiagnosticRoutes(app: Hono) {
       }
 
       const readerOrgId = getOrgId(c);
+      const denied = await denyOtherCompanyDriver(c, driverId);
+      if (denied) return denied;
 
       const allDriverIds: string[] = [driverId];
       try {
@@ -279,11 +282,13 @@ export function registerLedgerDiagnosticRoutes(app: Hono) {
   // ─── GET /ledger/cash-diagnostic/:driverId — Phase 2 diagnostic ──────────────
   // Read-only: fetches all trips for a driver and returns a summary of cash-related
   // fields (cashCollected, paymentMethod) so the operator can verify stored data.
-  app.get(`${PREFIX}/ledger/cash-diagnostic/:driverId`, requireAuth(), async (c) => {
+  app.get(`${PREFIX}/ledger/cash-diagnostic/:driverId`, requireAuth(), requirePermission("transactions.view"), async (c) => {
       try {
           const startMs = Date.now();
           const driverId = c.req.param("driverId");
           if (!driverId) return c.json({ error: "Missing driverId" }, 400);
+          const denied = await denyOtherCompanyDriver(c, driverId);
+          if (denied) return denied;
 
           // Resolve all known IDs for this driver
           const allDriverIds: string[] = [driverId];
@@ -303,7 +308,7 @@ export function registerLedgerDiagnosticRoutes(app: Hono) {
               orParts.push(`value->>driverId.eq.${id}`);
           }
           if (resolvedDriverName) {
-              orParts.push(`value->>driverName.ilike.${resolvedDriverName}`);
+              orParts.push(`value->>driverName.ilike.${resolvedDriverName.replace(/[,"\\()%*]/g, "_")}`);
           }
           const orFilter = orParts.join(',');
 
@@ -319,7 +324,7 @@ export function registerLedgerDiagnosticRoutes(app: Hono) {
                   .range(offset, offset + PAGE - 1);
               if (error) throw error;
               const page = data || [];
-              allTrips = allTrips.concat(page.map((d: any) => d.value).filter(Boolean));
+              allTrips = allTrips.concat(filterByOrg(page.map((d: any) => d.value).filter(Boolean), c));
               if (page.length < PAGE) break;
               offset += PAGE;
           }

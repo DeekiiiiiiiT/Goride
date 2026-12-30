@@ -71,6 +71,10 @@ The exact commands and places for this repository. The factory playbook says **w
 - **Protections:** the Ledger Disk IO guardrails in `CLAUDE.md`. Never turn on `log_temp_files` or restart the database; keep the `pgss-daily-reset` and `ledger-io-snapshots-hourly` jobs; use unitless kB for role memory.
 - **New `fleet.*` columns** must also be added to their explicit-column views.
 
+## Photos of deleted accounts
+- **Every night** `evidence-cleanup` tries again to delete the files listed in `explorer.file_to_delete` (photos the file store wouldn't delete when the account went). A row stays until its file is gone.
+- **Photos left by accounts deleted before 30 Dec 2026** are only looked for when asked: call `evidence-cleanup?photosOfNobody=count` with the job's own secret header. It looks at 2,000 stored photos and only counts. Add `&after=<next from the answer>` for the following ones. `=delete` deletes them for good, so ask the owner first.
+
 ## Release (Phase 10)
 - **GitHub:** `gh` CLI. The repo is public, so never commit secrets. Wait for CI yourself.
 - **What a merge deploys:** a merge that touches `supabase/functions/**`, `supabase/config.toml` or the shared core packages redeploys **all** edge functions from main (docs-only merges deploy nothing). Before merging, check every worktree (`git worktree list`) for deployed-but-not-on-main work. New function folders aren't in the fixed deploy list until added.

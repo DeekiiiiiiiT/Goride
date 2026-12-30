@@ -12,6 +12,7 @@ import {
 } from "./rbac_middleware.ts";
 import { appendCanonicalFuelExpenseIfEligible, buildCanonicalFuelExpenseEvent } from "./canonical_from_ops.ts";
 import { appendCanonicalLedgerEvents, deleteCanonicalLedgerBySource, canonicalEventExistsByIdemKey } from "./ledger_canonical.ts";
+import { removeFromBooksOrKeepForLater } from "./ledger_pending_bookings.ts";
 import { correctionMovesMoney, typedGasCardRefusal } from "./fuel_typed_gas_card_gate.ts";
 import {
   getFuelReconciliationSettings,
@@ -39,7 +40,7 @@ import {
 } from "./fuel_cycle_stamp.ts";
 import { buildFleetCycleSnapshot } from "./fuel_cycle_snapshot.ts";
 import { summarizeFuelLogEntries } from "./fuel_log_summary.ts";
-import { healStatementSettledSplitCash, persistFuelMatchPair } from "./fuel_jaa_match.ts";
+import { type FuelMatchPair, healStatementSettledSplitCash, persistFuelMatchPair } from "./fuel_jaa_match.ts";
 import {
   adoptUnlinkedStatement,
   dismissUnlinkedStatement,
@@ -85,6 +86,7 @@ import { deleteFuelFill } from "./fuel_fill_delete.ts";
 import { isSamePumpStop } from "../../../packages/roam-shared/src/fuel/jaaFuelStatementMatcher.ts";
 import { findSoftDuplicateFuelEntry } from "./fuel_soft_dedup.ts";
 import { requireServiceKey } from "../_shared/serviceKey.ts";
+import { fetchWithTimeout } from "../_shared/fetchWithTimeout.ts";
 import { findUnlinkedSplitHalfConflict } from "./fuel_split_halves.ts";
 import {
   belongsToOrg,
@@ -93,6 +95,8 @@ import {
   stampOrg,
 } from "./org_scope.ts";
 import { isStrictOrgIsolationEnabled } from "./org_scope_policy.ts";
+import { denyOtherCompanyVehicle } from "./company_records.ts";
+import { isOwnCard, namesAnotherDriver, notYours, ownDriverOf, ownVehicleIdsOf } from "./driver_own_records.ts";
 import { stampFuelEntryRetailPrice } from "./fuel_retail_stamp.ts";
 import {
   postFuelFinalizedEventsFromReport,
@@ -241,17 +245,22 @@ app.post(`${BASE_PATH}/fuel/ensure-posted-entries`, requirePermission("fuel.view
     const body = await c.req.json().catch(() => ({}));
     const limit = Math.min(Number(body?.limit) || 40, 100);
     const orgId = getOrgId(c);
+    if (!orgId) return c.json({ error: "Organization required" }, 400);
     const result = await healApprovedFuelEntriesMissingLog(limit, (rec) =>
       stampOrg(rec, c),
+      orgId,
     );
     const debitHeal = await healAdminCashFuelLedgerDebits(limit, (rec) =>
       stampOrg(rec, c),
+      orgId,
     );
     const pendingHeal = await healFuelEntriesMissingPendingStatus(limit, (rec) =>
       stampOrg(rec, c),
+      orgId,
     );
     const splitCashHeal = await healStatementSettledSplitCash(limit, (rec) =>
       stampOrg(rec, c),
+      orgId,
     );
     console.log(
       `[EnsurePosted] org=${orgId || "none"} healed=${result.healed} blocked=${result.blocked} debitHeal=${debitHeal.healed} pendingHeal=${pendingHeal.healed} splitCash=${splitCashHeal.approved}`,
@@ -504,6 +513,11 @@ app.get(`${BASE_PATH}/fuel-cards`, async (c) => {
   try {
     const cards = await kv.getByPrefix("fuel_card:");
     const scoped = filterByOrg((cards || []) as Record<string, unknown>[], c, { endpoint: "/fuel-cards" });
+    const ownDriver = await ownDriverOf(c);
+    if (ownDriver) {
+      const cars = await ownVehicleIdsOf(c, ownDriver);
+      return c.json(scoped.filter((card) => isOwnCard(card, ownDriver, cars)));
+    }
     return c.json(narrowPlatformOrg(scoped, c));
   } catch (e: any) {
     return c.json({ error: e.message }, 500);
@@ -853,11 +867,7 @@ async function purgeFuelEntriesWhere(
     deletedEntryIds.push(String(entry.id));
   }
   if (deletedEntryIds.length) {
-    try {
-      await deleteCanonicalLedgerBySource("transaction", deletedEntryIds);
-    } catch (le: any) {
-      console.warn(`[jaa-csv-imports] ledger cleanup non-fatal:`, le?.message);
-    }
+    await removeFromBooksOrKeepForLater("transaction", "fuel_entry", deletedEntryIds);
   }
   return { deletedEntryIds, count: deletedEntryIds.length };
 }
@@ -1463,7 +1473,7 @@ function parseFuelReportId(reportId: string): { identityId: string; weekKey: str
 }
 
 /** One-time: copy vehicle-keyed snapshots ? driver-keyed when driverId is present. */
-app.post(`${BASE_PATH}/finalized-reports/migrate-driver-keys`, requirePermission('transactions.edit'), async (c) => {
+app.post(`${BASE_PATH}/finalized-reports/migrate-driver-keys`, requirePlatformStaff(), async (c) => {
   try {
     const body = await c.req.json().catch(() => ({}));
     const dryRun = !!body.dryRun;
@@ -1541,7 +1551,8 @@ app.post(`${BASE_PATH}/finalized-reports/cleanup-orphaned-settlements`, requireP
     }
 
     const { loadIndexedDocs } = await import("./kv_doc_index.ts");
-    const snapshots = await loadIndexedDocs({ kind: "finalized_report" });
+    // One company's money only: another company's rows never enter the clean-up.
+    const snapshots = filterByOrg(await loadIndexedDocs({ kind: "finalized_report" }), c);
     const finalizedKeys = new Set<string>();
     for (const s of snapshots) {
       if (!s?.weekStart) continue;
@@ -1551,7 +1562,7 @@ app.post(`${BASE_PATH}/finalized-reports/cleanup-orphaned-settlements`, requireP
       if (s.id) finalizedKeys.add(String(s.id));
     }
 
-    const allTransactions = (await kv.getByPrefix("transaction:")) || [];
+    const allTransactions = filterByOrg((await kv.getByPrefix("transaction:")) || [], c);
     const txIdsToDelete = new Set<string>();
 
     for (const tx of allTransactions) {
@@ -1606,7 +1617,7 @@ app.post(`${BASE_PATH}/finalized-reports/cleanup-orphaned-settlements`, requireP
     }
 
     // Fuel entries tied to orphan report ids
-    const allFuelEntries = (await kv.getByPrefix("fuel_entry:")) || [];
+    const allFuelEntries = filterByOrg((await kv.getByPrefix("fuel_entry:")) || [], c);
     const entryIdsToReset: string[] = [];
 
     for (const entry of allFuelEntries) {
@@ -2326,12 +2337,33 @@ app.post(`${BASE_PATH}/cycles/close-week`, requirePermission("fuel.edit_entry"),
     if (!vehicleId || !weekEnd) {
       return c.json({ error: "vehicleId and weekEnd required" }, 400);
     }
+    const denied = await denyOtherCompanyVehicle(c, vehicleId);
+    if (denied) return denied;
     const closed = await closeOpenCyclesForWeek(vehicleId, weekEnd);
     return c.json({ success: true, closed });
   } catch (e: any) {
     return c.json({ error: e.message }, 500);
   }
 });
+
+/** 404 when a fill named in the request isn't this company's. Ids left out are for the route itself to refuse. */
+async function denyOtherCompanyFills(c: Context, ids: unknown[]): Promise<Response | null> {
+  for (const id of ids.map((v) => String(v || "").trim()).filter(Boolean)) {
+    const row = await kv.get(`fuel_entry:${id}`);
+    if (!row || filterByOrg([row as Record<string, unknown>], c).length === 0) return c.json({ error: "Fill not found" }, 404);
+  }
+  return null;
+}
+
+/** A sent match with both sides read from the database, or null when either isn't this company's. */
+async function storedMatchPair(sent: FuelMatchPair | null | undefined, c: Context): Promise<FuelMatchPair | null> {
+  const ids = [sent?.statementEntry?.id, sent?.driverEntry?.id].map((id) => String(id || ""));
+  if (!sent || ids.some((id) => !id)) return null;
+  const [statementEntry, driverEntry] = await Promise.all(ids.map((id) => kv.get(`fuel_entry:${id}`)));
+  if (!statementEntry || !driverEntry) return null;
+  if (filterByOrg([statementEntry, driverEntry] as Record<string, unknown>[], c).length !== 2) return null;
+  return { ...sent, statementEntry, driverEntry };
+}
 
 app.post(`${BASE_PATH}/jaa/apply-matches`, requirePermission("fuel.edit_entry"), async (c) => {
   try {
@@ -2340,8 +2372,23 @@ app.post(`${BASE_PATH}/jaa/apply-matches`, requirePermission("fuel.edit_entry"),
     if (!pairs.length) return c.json({ error: "pairs array required" }, 400);
     const orgId = getOrgId(c) || String(body.organizationId || "");
 
+    if (pairs.length > 200) return c.json({ error: "Send up to 200 pairs at a time" }, 400);
+
     const results = [];
-    for (const pair of pairs) {
+    for (const sent of pairs) {
+      // The saved rows are matched, never the copies the page sent: those could carry changed
+      // amounts, or another company's fill.
+      const pair = await storedMatchPair(sent, c);
+      if (!pair) {
+        results.push({
+          ok: false,
+          code: "not_found",
+          error: "The card charge or the log was not found",
+          statementId: sent?.statementEntry?.id,
+          driverId: sent?.driverEntry?.id,
+        });
+        continue;
+      }
       // Period lock before any write — rematch must not mutate sealed weeks (V10).
       const seal = await refuseIfMatchPairWeekSealed(pair, orgId);
       if (!seal.ok) {
@@ -2377,6 +2424,8 @@ app.post(`${BASE_PATH}/jaa/apply-matches`, requirePermission("fuel.edit_entry"),
 app.post(`${BASE_PATH}/jaa/adopt-statement`, requirePermission("fuel.edit_entry"), async (c) => {
   try {
     const body = await c.req.json();
+    const notOurs = await denyOtherCompanyFills(c, [body.statementId]);
+    if (notOurs) return notOurs;
     const orgId = getOrgId(c) || String(body.organizationId || "");
     const rbac = c.get("rbacUser") as { userId?: string; id?: string } | undefined;
     // V11: money actor from RBAC only — never trust body.adoptedBy (was recording org id).
@@ -2410,6 +2459,8 @@ app.post(`${BASE_PATH}/jaa/adopt-statement`, requirePermission("fuel.edit_entry"
 app.post(`${BASE_PATH}/jaa/choose-station`, requirePermission("fuel.edit_entry"), async (c) => {
   try {
     const body = await c.req.json().catch(() => ({}));
+    const notOurs = await denyOtherCompanyFills(c, [body.entryId]);
+    if (notOurs) return notOurs;
     const orgId = getOrgId(c) || (isPlatformCaller(c) ? String(body.organizationId || "") : "");
     const actorId = String((c.get("rbacUser") as { userId?: string } | undefined)?.userId || "");
     if (!actorId) return c.json({ error: "Sign in again." }, 401);
@@ -2426,6 +2477,8 @@ app.post(`${BASE_PATH}/jaa/choose-station`, requirePermission("fuel.edit_entry")
 app.post(`${BASE_PATH}/jaa/link-statement`, requirePermission("fuel.edit_entry"), async (c) => {
   try {
     const body = await c.req.json();
+    const notOurs = await denyOtherCompanyFills(c, [body.statementId, body.driverEntryId]);
+    if (notOurs) return notOurs;
     const orgId = getOrgId(c) || String(body.organizationId || "");
     const rbac = c.get("rbacUser") as { userId?: string; id?: string } | undefined;
     const userId = String(rbac?.userId || rbac?.id || "").trim();
@@ -2448,6 +2501,8 @@ app.post(`${BASE_PATH}/jaa/link-statement`, requirePermission("fuel.edit_entry")
 app.post(`${BASE_PATH}/jaa/dismiss-statement`, requirePermission("fuel.edit_entry"), async (c) => {
   try {
     const body = await c.req.json();
+    const notOurs = await denyOtherCompanyFills(c, [body.statementId]);
+    if (notOurs) return notOurs;
     const orgId = getOrgId(c) || String(body.organizationId || "");
     const rbac = c.get("rbacUser") as { userId?: string; id?: string } | undefined;
     const userId = String(rbac?.userId || rbac?.id || "").trim();
@@ -2469,6 +2524,8 @@ app.post(`${BASE_PATH}/jaa/dismiss-statement`, requirePermission("fuel.edit_entr
 app.post(`${BASE_PATH}/jaa/request-driver-log`, requirePermission("fuel.edit_entry"), async (c) => {
   try {
     const body = await c.req.json();
+    const notOurs = await denyOtherCompanyFills(c, [body.statementId]);
+    if (notOurs) return notOurs;
     const orgId = getOrgId(c) || String(body.organizationId || "");
     const rbac = c.get("rbacUser") as { userId?: string; id?: string } | undefined;
     const userId = String(rbac?.userId || rbac?.id || body.requestedBy || "unknown");
@@ -2655,7 +2712,10 @@ app.get(`${BASE_PATH}/fuel-entries`, async (c) => {
     const customPrefix = c.req.query("prefix") || "fuel_entry";
     const filters: import("./repos/baseRepo.ts").FleetQueryFilter[] = [];
     if (vehicleId) filters.push({ op: "eq", col: "vehicle_id", value: vehicleId });
-    if (driverId) filters.push({ op: "eq", col: "driver_id", value: driverId });
+    // A driver reads their own fills, whoever the request names.
+    const ownDriver = await ownDriverOf(c);
+    if (ownDriver) filters.push({ op: "in", col: "driver_id", value: [...ownDriver.storedIds] });
+    else if (driverId) filters.push({ op: "eq", col: "driver_id", value: driverId });
     if (paymentSource) filters.push({ op: "eq", col: "payment_source", value: paymentSource });
     // Same rule as the cards: phone fills keep full tank / top-up in metadata.isFullTank.
     if (entryMode === "Anchor" || entryMode === "Floating") {
@@ -2695,6 +2755,9 @@ app.get(`${BASE_PATH}/fuel-entries`, async (c) => {
       filters.push({ op: "eq", col: "organization_id", value: orgFilter });
     }
 
+    if (ownDriver && (c.req.query("sumOnly") === "1" || c.req.query("totalsOnly") === "1")) {
+      return c.json({ error: "Forbidden", code: "STAFF_ONLY" }, 403);
+    }
     if (c.req.query("sumOnly") === "1") {
       if (!orgFilter) return c.json({ error: "Organization is required", code: "ORG_REQUIRED" }, 403);
       const { getServiceClient } = await import("./service_client.ts");
@@ -3594,6 +3657,8 @@ app.post(
  * and its offset marker is cleared, so the next week close posts a fresh offset.
  * Returns false when the new cost could not be written (the caller keeps a retry flag).
  */
+const FILL_NOT_BOOKED = "The fill was saved, but the books were not updated. Save it again to finish.";
+
 async function rebookCorrectedFill(entry: Record<string, unknown>, c: Context): Promise<boolean> {
   const id = String(entry.id || "").trim();
   if (!id) return false;
@@ -3709,6 +3774,16 @@ app.post(`${BASE_PATH}/fuel-entries`, fuelGasCardReceipt, async (c: Context) => 
     // Phase 5: Integrity Guardrail - Prevent modifications to signed records
     const existingEntry = await kv.get(`fuel_entry:${entry.id}`);
     const isNewFuelEntry = !existingEntry;
+    if (existingEntry && filterByOrg([existingEntry as Record<string, unknown>], c).length === 0) {
+      return c.json({ error: "Forbidden" }, 403);
+    }
+    const ownDriver = await ownDriverOf(c);
+    if (
+      ownDriver && (namesAnotherDriver(ownDriver, entry.driverId) ||
+        namesAnotherDriver(ownDriver, (existingEntry as Record<string, unknown> | null)?.driverId))
+    ) {
+      return notYours(c, "fuel logs");
+    }
 
     // Fuel offline-first: phone fills (captureId) from a driver.
     const phoneCaptureId = !canFleetCreate ? captureIdOf(entry as Record<string, unknown>) : "";
@@ -3717,7 +3792,23 @@ app.post(`${BASE_PATH}/fuel-entries`, fuelGasCardReceipt, async (c: Context) => 
       phoneCaptureId && existingEntry && typeof existingEntry === "object" &&
       captureIdOf(existingEntry as Record<string, unknown>) === phoneCaptureId
     ) {
-      return c.json({ success: true, data: existingEntry, repeatSaveOf: String(entry.id) });
+      const stored = existingEntry as Record<string, unknown>;
+      // Its first save could not reach the books: this is the "save it again" the phone was asked for.
+      if ((stored.metadata as Record<string, unknown> | undefined)?.ledgerRebookPending === true) {
+        if (!(await rebookCorrectedFill(stored, c))) {
+          return c.json({ error: FILL_NOT_BOOKED, code: "LEDGER_REBOOK_FAILED", data: stored }, 500);
+        }
+        const meta = { ...(stored.metadata as Record<string, unknown>) };
+        delete meta.ledgerRebookPending;
+        stored.metadata = meta;
+        await kv.set(`fuel_entry:${stored.id}`, stored);
+        try {
+          await syncLinkedExpenseTransaction(stored);
+        } catch (syncErr) {
+          console.error("[FuelEntry] Transaction sync failed (non-fatal):", syncErr);
+        }
+      }
+      return c.json({ success: true, data: stored, repeatSaveOf: String(entry.id) });
     }
     // S3 (no location): a phone fill held for station review is stored as transaction:<id>.
     // A re-send gets the same held answer instead of a second learnt location.
@@ -4338,7 +4429,18 @@ app.post(`${BASE_PATH}/fuel-entries`, fuelGasCardReceipt, async (c: Context) => 
       try {
         await appendCanonicalFuelExpenseIfEligible(entry as Record<string, unknown>, c);
       } catch (fuelCanonErr) {
-        console.error("[FuelEntry] Canonical ledger append failed (non-fatal):", fuelCanonErr);
+        // Neither booked nor kept for the nightly pass. The next save of this fill books it again.
+        console.error("[FuelEntry] fill not booked:", fuelCanonErr);
+        entry.metadata = { ...((entry.metadata || {}) as Record<string, unknown>), ledgerRebookPending: true };
+        await kv.set(`fuel_entry:${entry.id}`, entry);
+        return c.json(
+          {
+            error: FILL_NOT_BOOKED,
+            code: "LEDGER_REBOOK_FAILED",
+            data: entry,
+          },
+          500,
+        );
       }
       try {
         await syncLinkedExpenseTransaction(entry as Record<string, unknown>);
@@ -4366,7 +4468,7 @@ app.post(`${BASE_PATH}/fuel-entries`, fuelGasCardReceipt, async (c: Context) => 
           await kv.set(`fuel_entry:${entry.id}`, entry);
           return c.json(
             {
-              error: "The fill was saved, but the books were not updated. Save it again to finish.",
+              error: FILL_NOT_BOOKED,
               code: "LEDGER_REBOOK_FAILED",
               data: entry,
             },
@@ -4940,11 +5042,12 @@ app.delete(`${BASE_PATH}/fuel-entries/:id`, requirePermission("fuel.delete_entry
     } catch (auditErr) {
       console.warn("[DELETE fuel-entries] audit log failed (non-fatal)", (auditErr as Error)?.message);
     }
-    try {
-      await deleteCanonicalLedgerBySource("transaction", [id]);
-    } catch (le: any) {
-      console.warn(`[DELETE fuel-entries] Ledger cleanup failed (non-fatal) entry=${id}:`, le?.message);
-    }
+    await removeFromBooksOrKeepForLater(
+      "transaction",
+      "fuel_entry",
+      [String(id)],
+      String((existing as Record<string, unknown>).organizationId || "") || null,
+    );
     return c.json({ success: true });
   } catch (e: any) {
     return c.json({ error: e.message }, 500);
@@ -4974,6 +5077,8 @@ app.post(`${BASE_PATH}/mileage-adjustments`, requirePermission("fuel.edit_entry"
   try {
     const adj = await c.req.json();
     if (!adj.id) adj.id = crypto.randomUUID();
+    const before = await kv.get(`fuel_adjustment:${adj.id}`);
+    if (before && filterByOrg([before as Record<string, unknown>], c).length === 0) return c.json({ error: "Forbidden" }, 403);
     const stamped = stampFuelRecord(adj, c);
     await kv.set(`fuel_adjustment:${stamped.id}`, stamped);
     return c.json({ success: true, data: stamped });
@@ -5534,7 +5639,7 @@ app.post(`${BASE_PATH}/geo/geocode`, requirePermission("fuel.edit_entry"), async
             route: `${BASE_PATH}/geo/geocode`,
             requests: 1,
             run: async () => {
-                const response = await fetch(
+                const response = await fetchWithTimeout(
                     `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(address)}&key=${apiKey}`
                 );
                 return await response.json();
@@ -5589,7 +5694,7 @@ app.post(`${BASE_PATH}/geo/reverse-geocode`, requirePermission("fuel.edit_entry"
             route: `${BASE_PATH}/geo/reverse-geocode`,
             requests: 1,
             run: async () => {
-                const response = await fetch(
+                const response = await fetchWithTimeout(
                     `https://maps.googleapis.com/maps/api/geocode/json?latlng=${lat},${lng}&key=${apiKey}`
                 );
                 return await response.json();
@@ -5998,7 +6103,7 @@ app.get(`${BASE_PATH}/parent-companies`, async (c) => {
   }
 });
 
-app.post(`${BASE_PATH}/parent-companies`, requirePermission("fuel.edit_entry"), async (c) => {
+app.post(`${BASE_PATH}/parent-companies`, requirePlatformStaff(), async (c) => {
   try {
     const companies = await c.req.json();
     await cache.withRetry(() => kv.set("parent_companies", companies));
