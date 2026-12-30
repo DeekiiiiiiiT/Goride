@@ -1,0 +1,136 @@
+ROAM DOMINION — DATA QUALITY — FULL DESIGN PROMPT (GOOGLE STITCH) — PHONE
+
+HOW TO USE THIS FILE
+- New Stitch project, type "App". Paste FIRST PASTE, then ONE screen block at a time: 9 in total.
+
+==================== FIRST PASTE ====================
+
+Roam Dominion - Data quality (phone):
+
+Dominion is Roam's console for car data. These phone screens are its health check: what is wrong with the car data, and how much is still missing. You see that three things need fixing, open one, and finish it in a minute. Gaps are shown as rings that fill up as the data grows. It feels like a modern, friendly consumer app, built with phone parts: cards, bottom sheets, one main button and the rest behind a round menu button. Dominion's colourful glass look: airy, soft elevation, rounded cards. Phone, 390 px wide, light mode. Draw only the screens asked for in this message.
+
+BRAND IDENTITY (theme: Dominion Aurora)
+- Canvas: a soft gradient from lavender #f4f1ff (top left) through #fcf8ff to warm peach #fff4ec (bottom right), with three large blurred colour glows behind the content: violet #7c5cff at 14%, coral #ff7a59 at 10%, aqua #22d3ee at 10%.
+- Light colours: surface (cards, panels) white glass rgba(255,255,255,0.8) with a 20 px background blur and a thin white border; raised (inputs, chips) #f6f2ff; quiet border #e2ddf8; control border #7f72b8; text #1a1837; soft text #484556; primary violet #6d4aff with white text; accent #5427e6; success #047857; warning #b45309; danger #be123c; focus ring #6d4aff.
+- Maker colours (each maker keeps its own two-colour gradient everywhere): Toyota coral #ff5f6d → amber #ffc371; Nissan green #11998e → #38ef7d; Suzuki lime #84cc16 → teal #14b8a6; Mazda rose #f43f5e → purple #a855f7; Daihatsu pink #ff5fa2 → peach #ffb86b; Subaru sky #38bdf8 → indigo #6366f1; Honda blue #4776e6 → violet #8e54e9; Mitsubishi amber #f59e0b → red #ef4444.
+- THE RING (the signature of these screens): a thick round progress ring on a pale violet track #ede8ff with round ends, filled clockwise from the top with a two-colour gradient, one icon in its middle. Things to fix use a full 48 px gradient circle with one white icon instead: violet #6d4aff to #8127cf, rose #be123c to #f43f5e, amber #f59e0b to #ef4444.
+- Type: headings "Plus Jakarta Sans" (top bar title 17 px bold, card titles 16 px bold); body "Inter" 15 px; small print 13 px. Counts in Plus Jakarta Sans semibold with tabular figures. No monospace fonts anywhere.
+- Cards: 20 px rounded glass, 16 px padding, soft colourful shadow. Bottom sheets: white, 28 px rounded top corners, a small grey handle, over the dimmed page.
+- Code: small soft text such as "ZRR80G", never big, never in a typewriter font.
+- Status chips: "Confirmed" mint #047857 on #dcfce7 with a tick; "Needs checking" amber #b45309 on #fff3d6 with a small clock; "Verified by manual" mint with a small book-and-tick icon; "No manual yet" soft grey with a small book icon.
+- Buttons, 52 px tall, 16 px rounded: main = violet gradient #6d4aff → #5427e6 → #8127cf with white text, full width; secondary = white with violet #5427e6 text and a 1.5 px #7f72b8 border; danger = solid #be123c with white text. Round icon buttons 48 px.
+- Icons: Material Symbols Rounded, filled. One icon per card.
+- Pictures: never generate photos or illustrations of cars, people, hands, logos or parts. Cars are only ever the white car icon inside a coloured circle. No maker logos.
+- Phone frame: a solid white top bar with a round back button, the title in the middle and round icon buttons on the right; a solid white bottom bar, edge to edge, holding the main button; only the content between them scrolls.
+- Sample data (use these exact values, never others):
+  - 3,136 cars in all. 3 things to fix: 23 parts to check, 7 parts that are gone, 12 cars in twice. The owner is Deeki T. Today is Wed 30 Dec 2026.
+
+DESIGN PRINCIPLES
+- The number speaks first: big figures, short names, no explaining sentences under titles.
+- A list of things to do feels light: few cards, lots of air, a clear finish.
+- One solid violet main button per card or screen; everything else has a border or sits behind a round ⋯ button. Nothing looks like a text link.
+- No technical words, no code versions, no invented scores or trends.
+- Phone parts, not a squeezed desktop: cards and bottom sheets. 8 px spacing grid, targets at least 48 px.
+- No pictures of cars, people or parts.
+
+
+SCREEN 1 — Data quality: things to fix
+Phone frame as described above.
+- Top bar: round back button, title "Data quality"; on the right a round ⋯ button.
+- A two-part switch: "To fix 3" (selected: violet) and "Missing".
+- One card per row. Each card is one big button: a large coloured circle with a white icon, a very big number, the name in bold, one short soft line, and a small arrow at the end.
+1. violet circle, checklist icon; "23"; "Parts to check"; soft "On 44 cars"
+2. rose circle, broken link icon; "7"; "Parts that are gone"; soft "47 fits point at nothing"
+3. amber circle, two overlapping cars icon; "12"; "Same car twice"; soft "Join them or keep both"
+- Under the cards, one quiet wide secondary button with a mint tick circle: "6 checks passed" and a small arrow.
+
+==================== END OF FIRST PASTE ====================
+
+
+SCREEN 2 — Data quality: what is missing
+Phone frame as described above.
+- Top bar: round back button, title "Data quality"; on the right a round ⋯ button.
+- A two-part switch: "To fix 3" and "Missing" (selected: violet).
+- One card per row. Each card is one big button with a progress ring (72 px, 10 px thick, pale violet track, round ends) holding one icon, then "{number} of 3,136 cars" with the number very big, the name in bold and one soft line. The rings are truly drawn to the percentage given.
+  1. violet ring filled 20%, book icon in the middle of the ring; "618"; bold "Maker's manual"; soft "2,504 cars have no manual yet"
+  2. teal ring filled 99%, calendar icon in the middle of the ring; "3,122"; bold "Manual for the right years"; soft "14 cars need another year"
+  3. blue ring filled 75%, tag icon in the middle of the ring; "2,351"; bold "Frame code"; soft "785 cars have no frame code"
+  4. coral ring filled 2%, puzzle piece icon in the middle of the ring; "63"; bold "Parts"; soft "3,073 cars have no parts yet"
+  5. pink ring filled under 1%, hash icon in the middle of the ring; "10"; bold "Factory part numbers"; soft "3,126 cars have none yet"
+
+
+SCREEN 3 — Parts to check
+Phone frame as described above.
+- Top bar: round back button, title "Parts to check"; on the right a round search icon button.
+- One card per row. Each card: a soft coloured circle with a brake icon, the part name in bold, its number in small soft text, a small place chip, one amber line with a small clock saying why it waits, the cars as small maker-coloured circles with names, a secondary button "See the source" with a globe icon, the main button "Confirm", and a round ⋯ button.
+1. "Front brake pad set"; "PN5562 and 6 more numbers"; chip "Front"; amber "Just need to confirm"; cars "Suzuki Swift", "Mazda Demio", "Daihatsu Sirion" and "+4"
+2. "Rear brake shoes"; "04495-B2480"; chip "Rear"; amber "Custom G only. X and G grades use a different part."; cars "Toyota Roomy M900A"
+3. "Rear wheel cylinder"; "47550-B1030"; chip "Rear left"; amber "Custom G only. X and G grades use a different part."; cars "Toyota Roomy M900A"
+4. "Front brake pad set"; "PN5562 and 6 more numbers"; chip "Front"; amber "Maker lists K15B engine only"; cars "Suzuki Ertiga"
+5. "Oil filter"; "04152-40060"; no place chip; amber "The website is not on your trusted list"; cars "Toyota Roomy M900A"
+
+
+SCREEN 4 — Confirm a part (bottom sheet)
+A bottom sheet over the dimmed Parts to check page.
+- Title "Front brake pad set" with a round ✕ button. Under it soft "PN5562 · Front".
+- A list of 7 cars, each row with a round tick (violet, ticked), a maker-coloured circle with a white car icon, the name in bold and years in soft text: "Suzuki Swift ZC72S" "2010–2017"; "Suzuki Swift ZC83S" "2017 on"; "Mazda Demio DE3FS" "2007–2014"; "Daihatsu Sirion M301RS" "2005–2015"; "Daihatsu Materia M400" "2006–2016"; "Toyota Roomy M900A" "2016 on"; "Toyota Tank M900A" "2016–2020". The last one is unticked and soft.
+- A secondary button "See the source" with a globe icon.
+- Bottom: secondary "Cancel" and main "Confirm 6 cars".
+
+
+SCREEN 5 — Parts that are gone
+Phone frame as described above.
+- Top bar: round back button, title "Parts that are gone"; on the right a round ⋯ button.
+- One card per row. Each card: a pale grey circle with a broken link icon, the lost part's name in bold, soft "From an upload on 30 Oct 2026", the number of fits in bold, small maker-coloured car circles with short names, and a secondary button "Remove" with a bin icon in rose.
+1. "Front brake pad set"; "11 fits"; "Roomy", "Tank", "Thor", "Justy"
+2. "Front brake pad set"; "10 fits"; "Roomy", "Thor", "Justy"
+3. "Front brake pad set"; "10 fits"; "Roomy", "Tank", "Justy"
+4. "Front brake pad set"; "7 fits"; "Roomy", "Tank"
+5. "Front brake pad set"; "4 fits"; "Thor", "Justy"
+6. "Rear brake shoe kit"; "3 fits"; "Roomy"
+
+
+SCREEN 6 — Same car twice
+Phone frame as described above.
+- Top bar: round back button, title "Same car twice"; on the right nothing on the right.
+- A two-part switch: "To decide 12" (selected: violet) and "Joined".
+- Full-width glass cards, one per pair. Each card: the car's name in bold with one soft line, then two short car panels side by side. The left panel has a small mint chip "Stays". Each panel lists the same facts in the same order; a fact that differs sits on a pale amber background; a missing fact reads "Blank" in soft text. Under them: secondary "Different cars" and main "Join".
+1. "Toyota Prius MXWH65"; soft "M20A-FXS · 4WD · 2023 on"; left: Fuel "Hybrid", Tyres "195/60R17", Grade "87"; right: Fuel "Petrol", Tyres "Blank", Grade "Blank"
+2. "Toyota Noah ZWR92W"; soft "2ZR-FXE · FF · 2022 on"; left: Fuel "Hybrid", Tyres "205/60R16", Engine "Blank"; right: Fuel "Petrol", Tyres "Blank", Engine "1,798 cc"
+3. "Toyota Dyna XZU600"; soft "N04C · 2WD · 2014 on"; one line instead of the panels: mint tick "Everything is the same"
+
+
+SCREEN 7 — Join two cars (bottom sheet)
+A bottom sheet over the dimmed Same car twice page.
+- At the top two coral circles with white car icons sliding into one, joined by a soft violet arrow.
+- Title "Join these two into one?". Under it bold "Toyota Prius MXWH65".
+- Three short rows with icons: tick "The hybrid one stays"; arrow "Parts and manuals on the other move to it"; undo icon "You can undo this".
+- Bottom: secondary "Cancel" and main "Join".
+
+
+SCREEN 8 — A gap: no manual yet, by maker
+Phone frame as described above.
+- Top bar: round back button, title "No manual yet"; on the right a round search icon button.
+- A slim glass header: a violet ring filled 20% with a book icon, bold "618 of 3,136 cars have a manual", nothing else.
+- Compact rows, one per maker, inside one card. Each is one button with a small arrow.
+  1. green circle with a white car icon; "Nissan"; big "151"; soft "cars in 35 models"
+  2. blue to violet circle with a white car icon; "Honda"; big "121"; soft "cars in 19 models"
+  3. lime to teal circle with a white car icon; "Suzuki"; big "107"; soft "cars in 24 models"
+  4. navy to sky circle with a white car icon; "Hyundai"; big "97"; soft "cars in 18 models"
+  5. coral circle with a white car icon; "Toyota"; big "72"; soft "cars in 35 models"
+  6. amber to red circle with a white car icon; "Mitsubishi"; big "69"; soft "cars in 34 models"
+  7. rose to purple circle with a white car icon; "Mazda"; big "68"; soft "cars in 37 models"
+  8. red to pink circle with a white car icon; "Kia"; big "66"; soft "cars in 17 models"
+  9. blue to teal circle with a white car icon; "Peugeot"; big "43"; soft "cars in 22 models"
+- Bottom bar: main button "Open Manuals" with a book icon.
+
+
+SCREEN 9 — A maker opened: its models
+Phone frame as described above.
+- Top bar: round back button, title "Nissan"; on the right a round search icon button.
+- A slim glass header with a green circle and white car icon, bold "151 cars have no manual yet", soft "35 models".
+- Rows inside one card, each one button with a small arrow: the model in bold, the years in soft text, and the number of cars at the end: "Note" "2005 on" "14 cars"; "X-Trail" "2000 on" "12 cars"; "Serena" "1999 on" "11 cars"; "March" "1992–2022" "9 cars"; "Tiida" "2004–2018" "8 cars"; "Wingroad" "1996–2018" "8 cars"; "AD Van" "2006 on" "7 cars"; "Skyline" "2001 on" "7 cars"; "Juke" "2010 on" "6 cars"; "Navara" "2005 on" "6 cars".
+- Bottom bar: main button "Open Manuals" with a book icon.
+
+
+SCREEN COUNT: 9 phone. Plan: docs/plans/data-quality-redesign.md.

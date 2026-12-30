@@ -16,7 +16,7 @@ async function look(page: Page, info: Parameters<typeof expectGoodLook>[1], name
   await page.waitForTimeout(700);
   if (process.env.PICTURES) await page.screenshot({ path: `${process.env.PICTURES}/${info.project.name}-${name}.png` });
   // These pages still wear the look from before this work: there, only that nothing broke.
-  if (/^(quality|manuals|suppliers|research|part-pictures)/.test(name)) return expect(page.locator("main")).not.toContainText(/Something went wrong|is not a function|Cannot read prop/);
+  if (/^(quality|manuals|research|part-pictures)/.test(name)) return expect(page.locator("main")).not.toContainText(/Something went wrong|is not a function|Cannot read prop/);
   await expectGoodLook(page, info, name);
 }
 const counts = () => sql("select c->>'cars'||'|'||(c->>'verified') from (select public.vehicle_section_counts() c) x").split("|");
@@ -78,10 +78,8 @@ for (const dark of [false, true]) {
     await look(page, info, `schedules-${mode}`);
   });
   test(`7${n}. Data quality: one ledger with the double (${mode})`, async ({ page }, info) => {
-    await go(page, "catalog-quality", dark);
-    const box = page.getByTestId("vehicle-ledger");
-    await expect(box.getByTestId("ledger-double").filter({ hasText: "Daihatsu Wake" })).toBeVisible({ timeout: 30_000 });
-    await box.scrollIntoViewIfNeeded();
+    await go(page, "catalog-quality&view=twice", dark);
+    await expect(page.getByTestId("quality-double").filter({ hasText: "Daihatsu Wake" })).toBeVisible({ timeout: 30_000 });
     await look(page, info, `quality-${mode}`);
   });
 }
@@ -113,7 +111,7 @@ test("9. filters: only the verified cars, only the cars with no manual", async (
 });
 
 test("10. the car pictures, platforms and research screens open and agree", async ({ page }, info) => {
-  for (const [module, name] of [["vehicle-pictures", "pictures"], ["platforms", "platforms"], ["pending-motor-vehicles", "pending"], ["parts-catalog&tab=Research%20engine", "research"], ["maintenance-templates&tab=manuals", "manuals"], ["suppliers-prices", "suppliers"], ["part-pictures", "part-pictures"]]) {
+  for (const [module, name] of [["vehicle-pictures", "pictures"], ["platforms", "platforms"], ["pending-motor-vehicles", "pending"], ["parts-catalog&tab=Research%20engine", "research"], ["maintenance-templates&tab=manuals", "manuals"], ["part-pictures", "part-pictures"]]) {
     await go(page, module);
     await page.waitForTimeout(2500);
     await look(page, info, name);
@@ -121,17 +119,20 @@ test("10. the car pictures, platforms and research screens open and agree", asyn
 });
 
 test("11. join the double, undo it, then say they are different", async ({ page }, info) => {
-  await go(page, "catalog-quality");
-  const box = page.getByTestId("vehicle-ledger");
-  const row = box.getByTestId("ledger-double").filter({ hasText: "Daihatsu Wake" });
+  await go(page, "catalog-quality&view=twice");
+  const row = page.getByTestId("quality-double").filter({ hasText: "Daihatsu Wake" });
   await row.getByRole("button", { name: "Join" }).click();
   await look(page, info, "join");
-  await page.locator('[role="dialog"]:visible').getByRole("button", { name: "Join" }).click();
+  await page.getByTestId("quality-join").getByRole("button", { name: "Join" }).click();
   await expect(row).toHaveCount(0);
   expect(sql(`select count(*) from vehicle_catalog_live where id in ('${CAR.twinKeep}','${CAR.twinDrop}')`)).toBe("1");
-  await box.getByTestId("ledger-joined").getByRole("button", { name: "Undo" }).first().click();
+  const pairs = page.getByRole("group", { name: "Which pairs" });
+  await pairs.getByRole("button", { name: /^Joined/ }).click();
+  await page.getByTestId("quality-joined").getByRole("listitem").filter({ hasText: "Daihatsu Wake" }).getByRole("button", { name: "Undo" }).click();
+  await pairs.getByRole("button", { name: /^To decide/ }).click();
   await expect(row).toBeVisible();
-  await row.getByRole("button", { name: "Different" }).click();
+  await row.getByRole("button", { name: "Different cars" }).click();
+  await page.getByTestId("quality-apart").getByRole("button", { name: "Keep both" }).click();
   await expect(row).toHaveCount(0);
   expect(sql(`select count(*) from vehicle_catalog_live where id in ('${CAR.twinKeep}','${CAR.twinDrop}')`)).toBe("2");
   sql(`delete from catalog_not_same_car where car_a::text like '1ed9e700%'`);
@@ -153,4 +154,27 @@ test("13. the totals can't load: say so, with a way to try again", async ({ page
   down = false;
   await again.click();
   await expect(again).toBeHidden({ timeout: 20_000 });
+});
+
+// Prices and suppliers are not Dominion data: stores keep their own in Roam Plug Partners.
+test("14. Suppliers and prices is gone: no card, not in search, an old link opens Vehicles", async ({ page }, info) => {
+  await go(page, "suppliers-prices");
+  await expect(page.getByText("The makers' manuals. Everything below follows them.")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("What to fix, and what is still missing.")).toBeVisible();
+  await expect(page.locator("main")).not.toContainText(/supplier/i);
+  await look(page, info, "home-no-suppliers");
+  await page.keyboard.press("Control+k");
+  const box = page.getByLabel("Find a page").locator("visible=true").first();
+  await box.fill("Data quality");
+  await expect(page.getByText("Data quality").locator("visible=true").first()).toBeVisible();
+  await box.fill("supplier");
+  await expect(page.getByText(/suppliers (&|and) prices/i)).toHaveCount(0);
+});
+
+test("15. Data quality and the Parts database still open", async ({ page }) => {
+  for (const module of ["catalog-quality", "parts-catalog"]) {
+    await go(page, module);
+    await expect(page.locator("main")).toContainText(module === "catalog-quality" ? /Data quality/i : /Parts/i, { timeout: 30_000 });
+    await expect(page.locator("main")).not.toContainText(/Something went wrong|is not a function|Cannot read prop|not in Dominion/);
+  }
 });

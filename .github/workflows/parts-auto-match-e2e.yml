@@ -41,7 +41,6 @@ jobs:
             case "$f" in
               apps/admin/src/components/admin/vehicle-catalog/*|\
               apps/admin/src/components/admin/platforms/*|\
-              apps/admin/src/components/admin/parts-sourcing/CatalogQualityPage.tsx|\
               apps/admin/src/components/admin/parts-database/find-parts/*|\
               apps/admin/src/components/admin/parts-database/add-parts/*|\
               apps/admin/src/components/admin/parts-database/full-database/*|\

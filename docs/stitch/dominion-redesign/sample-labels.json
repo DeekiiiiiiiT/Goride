@@ -399,5 +399,9 @@
   ],
   "S2": [
     "Verify"
+  ],
+  "S30": [
+    "Catalog quality",
+    "Station resolution"
   ]
 }

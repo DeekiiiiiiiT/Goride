@@ -30,6 +30,7 @@ export function seedLedger() {
   clearLedger();
   sqlFile(`
     insert into public.vehicle_platform (code,maker,label) values ('LA600S','Daihatsu','Daihatsu Tanto LA600S');
+    insert into public.vehicle_platform (code,maker,label) select 'M900A','Toyota','Toyota Roomy M900A' where not exists (select 1 from public.vehicle_platform where code='M900A');
     insert into public.vehicle_catalog (id,make,model,chassis_code,engine_code,production_start_year,production_end_year,source,market,status,fuel_type,fuel_grade,tire_size) values
       ${[
         car(CAR.backed, "Tanto", "LA600S", "KF-VE", 2013, 2019),

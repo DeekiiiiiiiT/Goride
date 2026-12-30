@@ -122,8 +122,6 @@ export const FEATURE_FLAGS = {
   PARTS_TIERED_SEARCH: "parts_tiered_search",
   /** Dominion parts auto-match engine (OE numbers, derived fits, conflicts). Default off. */
   PARTS_AUTO_MATCH_ENABLED: "parts_auto_match_enabled",
-  /** Live supplier price/stock adapter. Default off until a vendor feed exists. */
-  PARTS_SUPPLIER_API: "parts_supplier_api",
   /**
    * Fuel engine v3 (fuel enterprise audit Part D): open weeks are charged from the fuel bought
    * (cost per km = spend ÷ odometer km). Global default ON — v3 is charged; v2.2 is not used
@@ -548,11 +546,6 @@ export async function initializeDefaultFlags(): Promise<void> {
       name: FEATURE_FLAGS.PARTS_TIERED_SEARCH,
       enabled: false,
       description: "Emergency stop. On forces the old parts list for every fleet. Off lets a ready variant use tiered search.",
-    },
-    {
-      name: FEATURE_FLAGS.PARTS_SUPPLIER_API,
-      enabled: false,
-      description: "Live supplier price and stock adapter. Off until a Jamaican or JDM feed is confirmed.",
     },
     {
       name: FEATURE_FLAGS.TRIP_ANALYTICS_ROAM_FUNNEL,

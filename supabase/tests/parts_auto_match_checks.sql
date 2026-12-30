@@ -2444,7 +2444,7 @@ BEGIN
   END IF;
 END $$;
 
--- Proof 69: part_match_health(NULL) returns tierBreakdown when catalog rows exist
+-- Proof 69: part_match_health gives one car's tierBreakdown; with no car it stays empty, so it never visits every car
 DO $$
 DECLARE
   v_car uuid := 'a9000005-0000-4000-8000-0000000000e4';
@@ -2476,9 +2476,13 @@ BEGIN
     'Toyota', 'PR69-ONLY', 'PR69ONLY', 'https://example.com/pr69-oe'
   ) ON CONFLICT DO NOTHING;
   PERFORM public.part_match_recompute(v_grp, v_car);
-  v_health := public.part_match_health(NULL);
+  v_health := public.part_match_health(v_car);
   IF coalesce(v_health->'tierBreakdown', '{}'::jsonb) = '{}'::jsonb THEN
-    RAISE EXCEPTION 'Proof 69 failed: health with no car should include tierBreakdown';
+    RAISE EXCEPTION 'Proof 69 failed: health for one car should include tierBreakdown';
+  END IF;
+  v_health := public.part_match_health(NULL);
+  IF v_health->'tierBreakdown' IS DISTINCT FROM '{}'::jsonb OR v_health->'derived' IS NULL THEN
+    RAISE EXCEPTION 'Proof 69 failed: health with no car should count, but not visit every car';
   END IF;
 END $$;
 

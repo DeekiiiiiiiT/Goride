@@ -490,6 +490,7 @@ jobs:
         run: >
           deno test --allow-read --allow-env
           supabase/functions/_fleet-server/parts_auto_match_routes.test.ts
+          supabase/functions/_fleet-server/vehicle_quality_routes.test.ts
 
       - name: Deno test R2 object storage
         run: >
