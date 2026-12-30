@@ -1,6 +1,7 @@
 // Stitch "Dominion Data quality" 1–2: things to fix, and how much is still missing.
 import { useState } from "react";
 import type { UseQueryResult } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { useAuth } from "../../auth/AuthContext";
 import { patchPartsAutoMatchEnabled, runCatalogAudit } from "../../../services/partsAutoMatchApi";
 import { Blob, Btn, Dialog, IconBtn, PIcon } from "../parts-database/kit/pdbKit";
@@ -8,7 +9,7 @@ import { PhoneBar } from "../parts-database/find/sectionShared";
 import { goDominionPage } from "../parts-database/partsCatalogUrl";
 import { Menu, type MenuItem } from "../platforms/platformsKit";
 import { GAP, checksOf, type Overview, type Problem } from "./qualityApi";
-import { Ring, Waiting, useChange } from "./qualityKit";
+import { Ring, Waiting, useChange, where } from "./qualityKit";
 import { GAP_IDS, type Go, type QualityPlace } from "./qualityUrl";
 
 const LOOK: Record<Problem["id"], { icon: string; from: string; to: string }> = {
@@ -39,10 +40,12 @@ export function QualityHome({ query, place, owner, go }: { query: UseQueryResult
     else if (id !== "matching") go({ view: id, q: "", open: "", joined: false });
     window.scrollTo(0, 0);
   };
-  const match = () => void change.run("matching", async () => { await runCatalogAudit(token); return { said: "Parts matched again" }; });
-  const turnOn = () => void change.run("matching", async () => { await patchPartsAutoMatchEnabled(token, true); return { said: "Part matching is on" }; });
+  // What the server says about a failed run is technical, so it stays in the log.
+  const plain = (work: Promise<unknown>, sorry: string) => work.catch((e: unknown) => { console.error(e); throw new Error(sorry); });
+  const match = () => void change.run("matching", async () => { await plain(runCatalogAudit(token), "The parts were not matched. Try again."); return { said: "Parts matched again" }; });
+  const turnOn = () => void change.run("matching", async () => { await plain(patchPartsAutoMatchEnabled(token, true), "Part matching is still off. Try again."); return { said: "Part matching is on" }; });
   const menu: MenuItem[] = [
-    { label: "Check again", icon: "refresh", onClick: () => void query.refetch() },
+    { label: "Check again", icon: "refresh", onClick: () => void query.refetch().then((r) => { if (r.isError) toast.error("Could not check again.", where()); }) },
     ...(owner && o && o.matching.state !== "off" ? [{ label: "Match parts now", icon: "hub", onClick: match }] : []),
   ];
   const tabs = [{ id: "fix" as const, name: "To fix", n: o ? bad.length : null }, { id: "missing" as const, name: "Missing", n: null }];

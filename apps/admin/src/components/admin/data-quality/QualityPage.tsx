@@ -15,7 +15,7 @@ export function QualityPage() {
   const { session, role } = useAuth();
   const owner = role === "platform_owner" || String(session?.user?.app_metadata?.role ?? "") === "platform_owner";
   const { place, go, up } = useQualityPlace();
-  const overview = useQuery({ queryKey: [...QUALITY_KEY, "overview"], queryFn: fetchOverview, enabled: !place.view || place.view === "gap" });
+  const overview = useQuery({ queryKey: [...QUALITY_KEY, "overview"], queryFn: fetchOverview, staleTime: 0, enabled: !place.view || place.view === "gap" });
   return (
     <div className="pdb relative w-full overflow-clip max-md:-mx-4 max-md:-mb-4 max-md:w-auto max-md:![background:var(--pdb-canvas)]" style={{ background: "var(--pdb-hero)" }} data-testid="quality-page">
       <div className="pointer-events-none absolute -left-24 -top-24 h-[420px] w-[420px] rounded-full blur-3xl max-md:hidden" style={{ background: "var(--pdb-glow-a)" }} />

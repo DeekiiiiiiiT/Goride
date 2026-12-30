@@ -88,7 +88,9 @@ BEGIN
   PERFORM pg_temp.ok((public.admin_undo_fit_check(ARRAY[f1, f2, f3], actor) ->> 'done')::int = 2, 'undo touches only what was confirmed');
   PERFORM pg_temp.ok((SELECT jsonb_object_agg(id, jsonb_build_array(trust, trust_reason, trust_set_by)) = was FROM public.part_listing WHERE id IN (f1, f2, f3)), 'undo puts back the answer, the reason and who gave it');
   PERFORM pg_temp.ok((public.admin_undo_fit_check(ARRAY[f1, f2], actor) ->> 'done')::int = 0, 'undo twice does nothing');
+  DELETE FROM private.variant_parts_readiness_dirty;
   PERFORM public.admin_check_fits(ARRAY[f3], '  Electric brake  ', actor);
+  PERFORM pg_temp.ok(EXISTS (SELECT 1 FROM private.variant_parts_readiness_dirty), 'confirming marks which cars are ready as out of date');
   PERFORM pg_temp.ok((SELECT trust_reason = 'Electric brake' FROM public.part_listing WHERE id = f3), 'a new note replaces the old one');
   UPDATE public.part_listing SET trust = 'needs_checking', trust_reason = 'newer doubt', trust_set_at = clock_timestamp() + interval '1 second' WHERE id = f3;
   r := public.admin_undo_fit_check(ARRAY[f3], actor);
@@ -107,6 +109,11 @@ BEGIN
   PERFORM pg_temp.ok((r ->> 'done')::int = 2 AND (SELECT jsonb_agg(to_jsonb(l) - 'trust_set_at' ORDER BY id) = was FROM public.part_listing l WHERE interchange_group_id = lost), 'undo brings them back exactly');
   PERFORM pg_temp.part(lost, 'Found again', 'ZQ-3', 'pending');
   PERFORM pg_temp.ok((public.admin_remove_gone_parts(ARRAY[lost], actor) ->> 'done')::int = 0, 'a part that came back is left alone');
+
+  -- ---- schedules: the same number as the Review page
+  INSERT INTO public.catalog_governance_proposal (entity_table, entity_id, action, payload, status) VALUES ('maintenance_task_templates', gen_random_uuid()::text, 'update', '{}', 'pending');
+  r := public.mm_schedule_overview() -> 'review';
+  PERFORM pg_temp.ok((public.vehicle_quality_overview() #>> '{fix,schedules}')::int = (r ->> 'pairs')::int + (r ->> 'requests')::int + (r ->> 'checking')::int AND (r ->> 'requests')::int > 0, 'schedules to review is what the Review page counts');
 
   -- ---- makers, matching, and who may call this
   PERFORM pg_temp.ok(pg_temp.refused('SELECT public.admin_retry_catalog_sync(''Nobody'')') = 'That maker is up to date.', 'a maker with nothing waiting is refused');

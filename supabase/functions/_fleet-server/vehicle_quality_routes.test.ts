@@ -62,6 +62,13 @@ Deno.test("bad lists are refused before the database", async () => {
   assertEquals(asked, []);
 });
 
+Deno.test("Undo takes all the fits of a big removal; too many at once is said in words", async () => {
+  const ids = Array.from({ length: 501 }, (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`);
+  assertEquals((await routes.get("POST undo")!(ctx("platform_owner", { ids }))).status, 200);
+  const refused = await routes.get("POST gone/remove")!(ctx("platform_owner", { ids }));
+  assertEquals([refused.status, (await refused.json()).error], [400, "That is too many at once"]);
+});
+
 Deno.test("the actor is the person signed in, and a repeated id is sent once", async () => {
   const { routes, asked } = setUp({ data: { done: 1, ids: [A] } });
   await routes.get("POST fits/confirm")!(ctx("platform_owner", { ids: [A, A.toUpperCase()], note: "", actor: "someone else" }));

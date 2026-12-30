@@ -106,7 +106,9 @@ AS $function$
       'makers', c.j -> 'updateFailed',
       'matches', (SELECT count(*) FROM public.part_match_conflict WHERE status = 'open'),
       'schedules', (SELECT count(*) FROM public.maintenance_rule_conflict WHERE status = 'open')
-        + (SELECT count(*) FROM public.maintenance_task_templates WHERE status = 'needs_checking' AND archived_at IS NULL AND component_id IS NOT NULL)
+        + (SELECT count(*) FROM public.catalog_governance_proposal WHERE entity_table = 'maintenance_task_templates' AND status = 'pending')
+        + (SELECT count(*) FROM public.maintenance_task_templates t WHERE t.status = 'needs_checking' AND t.archived_at IS NULL AND t.component_id IS NOT NULL
+           AND NOT EXISTS (SELECT 1 FROM public.maintenance_rule_conflict k WHERE k.status = 'open' AND t.id IN (k.rule_id_a, k.rule_id_b))) -- the same three as mm_schedule_overview's review
     ),
     'matching', jsonb_build_object(
       'state', CASE
@@ -261,6 +263,7 @@ BEGIN
     RETURNING record_id
   )
   SELECT array_agg(record_id::uuid) INTO v_done FROM logged;
+  IF v_done IS NOT NULL THEN PERFORM public.refresh_variant_parts_readiness(); END IF; -- only marks it; a job rebuilds it
   RETURN jsonb_build_object('done', coalesce(cardinality(v_done), 0), 'ids', coalesce(to_jsonb(v_done), '[]'::jsonb));
 END;
 $function$;
@@ -292,6 +295,7 @@ END;
 $function$;
 
 -- Puts back what the last Confirm or Remove changed. A fit changed again since then keeps its newer answer.
+-- A doubt that was Roam's own is worked out again by the trust trigger: if its website is trusted by now, it stays confirmed.
 CREATE OR REPLACE FUNCTION public.admin_undo_fit_check(p_ids uuid[], p_actor uuid)
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -339,6 +343,7 @@ BEGIN
 
   INSERT INTO fleet.master_change_log (dataset, record_id, action, actor, reason, created_at)
   SELECT 'part_listing', x::text, 'fit_undone', p_actor::text, 'Undone in Data quality', clock_timestamp() FROM unnest(v_back) x;
+  IF cardinality(v_back) > 0 THEN PERFORM public.refresh_variant_parts_readiness(); END IF;
   RETURN jsonb_build_object('done', cardinality(v_back));
 END;
 $function$;

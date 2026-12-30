@@ -8,7 +8,7 @@ import { Cars, ListTop, Waiting, useChange } from "./qualityKit";
 import type { QualityPlace } from "./qualityUrl";
 
 export function GoneParts({ owner, up }: { owner: boolean; up: (patch: Partial<QualityPlace>) => void }) {
-  const query = useQuery({ queryKey: [...QUALITY_KEY, "gone"], queryFn: fetchGone });
+  const query = useQuery({ queryKey: [...QUALITY_KEY, "gone"], queryFn: fetchGone, staleTime: 0 });
   const change = useChange();
   const [asking, setAsking] = useState<GonePart[] | null>(null);
   const list = query.data ?? [];
@@ -18,7 +18,7 @@ export function GoneParts({ owner, up }: { owner: boolean; up: (patch: Partial<Q
     const ok = await change.run("remove", async () => {
       const done = await removeGone(asking.map((p) => p.groupId));
       if (!done.done) return { said: "Already gone" };
-      return { said: `${count(done.done, "fit")} removed`, undo: async () => `${count((await undoFits(done.ids)).done, "fit")} put back` };
+      return { said: `${count(done.done, "fit")} removed`, undo: async () => { const back = (await undoFits(done.ids)).done; return back ? `${count(back, "fit")} put back` : "They were changed since, so nothing was put back"; } };
     });
     if (ok) setAsking(null);
   };

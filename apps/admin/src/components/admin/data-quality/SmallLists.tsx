@@ -11,7 +11,7 @@ import type { QualityPlace } from "./qualityUrl";
 type Props = { owner: boolean; up: (patch: Partial<QualityPlace>) => void };
 
 export function CarsInUse({ up }: Props) {
-  const query = useQuery({ queryKey: [...QUALITY_KEY, "in-use"], queryFn: fetchInUse });
+  const query = useQuery({ queryKey: [...QUALITY_KEY, "in-use"], queryFn: fetchInUse, staleTime: 0 });
   return (
     <>
       <ListTop title="Cars not in their manual" tip="The maker's manual doesn't have these cars, but something still uses them, so they stay." onBack={() => up({ view: "" })} />
@@ -29,7 +29,7 @@ export function CarsInUse({ up }: Props) {
 }
 
 export function LateMakers({ owner, up }: Props) {
-  const query = useQuery({ queryKey: [...QUALITY_KEY, "makers"], queryFn: fetchLateMakers });
+  const query = useQuery({ queryKey: [...QUALITY_KEY, "makers"], queryFn: fetchLateMakers, staleTime: 0 });
   const change = useChange();
   const name = (key: string) => key.replace(/(^|[\s-])\S/g, (x) => x.toUpperCase());
   return (

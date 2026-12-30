@@ -68,7 +68,12 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
   const token = (await supabase.auth.getSession()).data.session?.access_token ?? "";
   const headers: Record<string, string> = { Authorization: `Bearer ${token}`, apikey: publicAnonKey };
   if (body !== undefined) headers["Content-Type"] = "application/json";
-  const res = await fetch(`${BASE}${path}`, { method: body !== undefined ? "POST" : "GET", headers, body: body !== undefined ? JSON.stringify(body) : undefined });
+  let res: Response;
+  try {
+    res = await fetch(`${BASE}${path}`, { method: body !== undefined ? "POST" : "GET", headers, body: body !== undefined ? JSON.stringify(body) : undefined });
+  } catch {
+    throw new Error("No connection. Nothing was changed. Try again.");
+  }
   const answer = (await res.json().catch(() => ({}))) as { error?: string };
   if (!res.ok) throw new Error(answer.error || "That didn't work. Try again.");
   return answer as T;
@@ -117,7 +122,7 @@ export function useWaitingTotal(token: string, enabled = true) {
   });
 }
 export function useDoubles() {
-  return useQuery({ queryKey: [...LEDGER_KEY, "doubles"], queryFn: () => callFor<{ doubles: CarDouble[]; joined: JoinedCar[] }>("/doubles", "doubles"), staleTime: 60_000 });
+  return useQuery({ queryKey: [...LEDGER_KEY, "doubles"], queryFn: () => callFor<{ doubles: CarDouble[]; joined: JoinedCar[] }>("/doubles", "doubles"), staleTime: 0 });
 }
 export const joinCars = (keepId: string, dropId: string) => call<{ ok: true }>("/join", { keepId, dropId });
 export const notSameCar = (keepId: string, dropId: string) => call<{ ok: true }>("/not-same", { keepId, dropId });

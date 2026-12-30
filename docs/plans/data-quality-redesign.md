@@ -69,7 +69,7 @@ Cards, one per part and reason: part name and number, place, why it waits, the c
 The owner's own note ("Custom G only…") stays on the fit after confirming.
 
 ### D4. Parts that are gone
-One card per lost part: name from the upload, its date, how many fits, the cars. **Remove** (owner), one or all, with a confirm that says what goes. The server refuses when the part exists again, has a picture, or is in a swap.
+One card per lost part: name from the upload, its date, how many fits, the cars. **Remove** (owner), one or all, with a confirm that says what goes. The server refuses when the part exists again. Only the fits go, never the part's own record, so a picture or a swap is safe.
 
 ### D5. Same car twice
 One card per pair: both cars next to each other, what is different highlighted, "Stays" on the first. **Different cars** and **Join** (owner). Join asks first (D6). "Joined" is the second pill, with Undo.

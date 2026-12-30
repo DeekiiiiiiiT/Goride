@@ -6,7 +6,7 @@ import { Ask, CarDot, Switch } from "../platforms/platformsKit";
 import { joinCars, notSameCar, unjoinCar, useDoubles, type CarDouble } from "../vehicle-catalog/manualLedger";
 import { lineOf } from "./qualityApi";
 import { ListTop, Waiting, useChange } from "./qualityKit";
-import type { Go, QualityPlace } from "./qualityUrl";
+import { readPlace, type Go, type QualityPlace } from "./qualityUrl";
 
 export function SameCarTwice({ place, owner, go, up }: { place: QualityPlace; owner: boolean; go: Go; up: (patch: Partial<QualityPlace>) => void }) {
   const query = useDoubles();
@@ -18,7 +18,7 @@ export function SameCarTwice({ place, owner, go, up }: { place: QualityPlace; ow
   const undoJoin = async (id: string) => { await unjoinCar(id); return "Two cars again"; };
   const close = () => { change.clear(); up({ open: "" }); };
   const join = async (d: CarDouble) => {
-    if (await change.run("join", async () => { await joinCars(d.keep_id, d.drop_id); return { said: "Joined into one car", undo: () => undoJoin(d.drop_id) }; })) up({ open: "" });
+    if (await change.run("join", async () => { await joinCars(d.keep_id, d.drop_id); return { said: "Joined into one car", undo: () => undoJoin(d.drop_id) }; }) && readPlace().open === d.drop_id) up({ open: "" }); // Back may have closed it while it was saving
   };
   const keepBoth = async (d: CarDouble) => {
     if (await change.run("apart", async () => { await notSameCar(d.keep_id, d.drop_id); return { said: "Kept as two cars" }; })) setApart(null);

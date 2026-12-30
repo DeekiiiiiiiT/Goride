@@ -18,7 +18,7 @@ const FILL: Partial<Record<GapId, { label: string; icon: string; go: () => void 
 export function GapPage({ place, overview, go, up }: { place: QualityPlace; overview: Overview | undefined; go: Go; up: (patch: Partial<QualityPlace>) => void }) {
   const { gap, make } = place;
   const words = GAP[gap];
-  const query = useQuery({ queryKey: [...QUALITY_KEY, "gap", gap, make.toLowerCase()], queryFn: () => fetchGap(gap, make) });
+  const query = useQuery({ queryKey: [...QUALITY_KEY, "gap", gap, make.toLowerCase()], queryFn: () => fetchGap(gap, make), staleTime: 0 });
   const q = useDeferredValue(place.q.trim());
   const rows = query.data ?? [];
   const list = rows.filter((r) => !q || hasWords(`${r.make} ${r.model ?? ""}`, q));

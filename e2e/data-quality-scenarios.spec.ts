@@ -207,6 +207,41 @@ test("12. someone else confirmed it first: no error, no double", { tag: "@saves"
   sql(`update part_listing set trust_set_by='auto' where interchange_group_id='${PART.site}'`);
 });
 
+test("12b. some were confirmed by someone else meanwhile: the message gives the real number", { tag: "@saves" }, async ({ page }) => {
+  await open(page, `&view=parts&open=${PART.together}`);
+  await expect(b(page, "Confirm 7 cars")).toBeEnabled();
+  sql(`update part_listing set trust='confirmed' where interchange_group_id='${PART.together}' and vehicle_catalog_id in ('${CAR[0]}','${CAR[1]}')`);
+  await b(page, "Confirm 7 cars").click();
+  await undo(page, "Confirmed for 5 cars");
+  await expect(toast(page, "Back in Parts to check")).toBeVisible();
+  sql(`update part_listing set trust='needs_checking', trust_set_by='owner', trust_reason='${NOTE}' where interchange_group_id='${PART.together}'`);
+});
+
+test("12c. taken off a car on its own page: back here the car is gone at once", { tag: "@saves" }, async ({ page }) => {
+  await open(page, `&view=parts&open=${PART.together}`);
+  await b(page, "Change or remove it on Toyota Zq Roomy M900A").click();
+  await expect(page.getByTestId("fp-part-page")).toBeVisible({ timeout: 30_000 });
+  sql(`update part_listing set trust='confirmed' where interchange_group_id='${PART.together}' and vehicle_catalog_id='${CAR[5]}'`);
+  await page.goBack();
+  await expect(b(page, "Confirm 6 cars")).toBeVisible();
+  await expect(page.getByTestId("quality-confirm")).not.toContainText("Zq Roomy");
+  sql(`update part_listing set trust='needs_checking', trust_set_by='owner', trust_reason='${NOTE}' where interchange_group_id='${PART.together}'`);
+});
+
+test("12d. no connection while joining or matching: plain words, nothing changed", { tag: "@saves" }, async ({ page, context }) => {
+  await open(page, `&view=twice&open=${TWINS.differ[1]}`);
+  await context.setOffline(true);
+  await page.getByTestId("quality-join").getByRole("button", { name: "Join" }).click();
+  await expect(page.getByTestId("quality-join")).toContainText("No connection. Nothing was changed.");
+  await context.setOffline(false);
+  await page.route("**/admin/auto-match/run-audit", (r) => r.fulfill({ status: 500, json: { error: "canceling statement due to statement timeout" } }));
+  await open(page);
+  await b(page, "More").or(b(page, /menu|options/i)).first().click();
+  await page.getByRole("menuitem", { name: "Match parts now" }).or(b(page, "Match parts now")).first().click();
+  await expect(page.getByText("The parts were not matched. Try again.").first()).toBeVisible();
+  await expect(page.locator("body")).not.toContainText("statement");
+});
+
 test("13. remove one lost part, undo it, then remove all", { tag: "@saves" }, async ({ page }) => {
   await open(page, "&view=gone");
   await expect(page.getByTestId("quality-gone-part")).toHaveCount(3);

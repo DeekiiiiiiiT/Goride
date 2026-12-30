@@ -16,6 +16,9 @@ const PREFIX = "/make-server-37f42386/admin/catalog/vehicle-quality";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const GAPS = ["manual", "years", "frame", "parts", "numbers"];
 const MOST = 500;
+/** One removal of up to 500 parts can hold many more fits, and Undo gets them all. */
+const MOST_UNDO = 5000;
+const why = (value: unknown, most: number, empty: string) => (Array.isArray(value) && value.length > most ? "That is too many at once" : empty);
 
 /** P0001 is a message the database writes for people; anything else stays in the log. */
 function fail(c: Context, error: unknown, fallback: string) {
@@ -28,8 +31,8 @@ function fail(c: Context, error: unknown, fallback: string) {
 const bodyOf = async (c: Context) => ((await c.req.json().catch(() => null /* an unreadable body has no ids: each route answers 400 */)) ?? {}) as Record<string, unknown>;
 
 /** The ids to change, or null when the list is empty, too long or holds anything that is not an id. */
-function idsFrom(value: unknown): string[] | null {
-  if (!Array.isArray(value) || !value.length || value.length > MOST) return null;
+function idsFrom(value: unknown, most = MOST): string[] | null {
+  if (!Array.isArray(value) || !value.length || value.length > most) return null;
   const ids = [...new Set(value.map((v) => String(v).toLowerCase()))];
   return ids.every((id) => UUID_RE.test(id)) ? ids : null;
 }
@@ -81,18 +84,18 @@ export function registerVehicleQualityRoutes(route: RouteApp, supabase: Supabase
 
   change("/fits/confirm", "Could not confirm. Nothing was changed.", async (c, body) => {
     const ids = idsFrom(body.ids);
-    if (!ids) return { bad: "Pick at least one car" };
+    if (!ids) return { bad: why(body.ids, MOST, "Pick at least one car") };
     if (body.note != null && typeof body.note !== "string") return { bad: "Write the note in words" };
     return await supabase.rpc("admin_check_fits", { p_ids: ids, p_note: body.note ?? null, p_actor: catalogActorId(c) });
   });
   change("/gone/remove", "Could not remove. Nothing was changed.", async (c, body) => {
     const groups = idsFrom(body.ids);
-    if (!groups) return { bad: "Pick at least one part" };
+    if (!groups) return { bad: why(body.ids, MOST, "Pick at least one part") };
     return await supabase.rpc("admin_remove_gone_parts", { p_groups: groups, p_actor: catalogActorId(c) });
   });
   change("/undo", "Could not undo that", async (c, body) => {
-    const ids = idsFrom(body.ids);
-    if (!ids) return { bad: "Nothing to undo" };
+    const ids = idsFrom(body.ids, MOST_UNDO);
+    if (!ids) return { bad: why(body.ids, MOST_UNDO, "Nothing to undo") };
     return await supabase.rpc("admin_undo_fit_check", { p_ids: ids, p_actor: catalogActorId(c) });
   });
   change("/makers/retry", "Could not try again", async (_c, body) => {

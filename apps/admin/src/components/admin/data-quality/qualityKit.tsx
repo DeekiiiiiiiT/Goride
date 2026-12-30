@@ -80,7 +80,7 @@ export function Cars({ cars, max = 4 }: { cars: Array<{ make: string; model: str
 }
 
 /** On a phone the message goes at the bottom: at the top it would cover Back and the menu. */
-const where = () => (window.matchMedia("(max-width: 767px)").matches ? { position: "bottom-center" as const } : {});
+export const where = () => (window.matchMedia("(max-width: 767px)").matches ? { position: "bottom-center" as const } : {});
 
 /** One change at a time: says what happened, offers Undo, and brings every screen that counts up to date. */
 export function useChange() {

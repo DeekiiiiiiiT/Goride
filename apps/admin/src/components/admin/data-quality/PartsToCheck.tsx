@@ -7,7 +7,7 @@ import { siteName, yearWords } from "../platforms/platformsApi";
 import { CarDot, FieldBox, StepFrame, Tick, useMore } from "../platforms/platformsKit";
 import { QUALITY_KEY, carName, confirmFits, count, fetchParts, hasWords, lineOf, numbersLine, partWords, placeOf, placesOf, reasonWords, reasonsOf, sharedNote, tickedAtFirst, undoFits, type Fit, type PartToCheck } from "./qualityApi";
 import { Cars, ListTop, Waiting, useChange } from "./qualityKit";
-import type { Go, QualityPlace } from "./qualityUrl";
+import { readPlace, type Go, type QualityPlace } from "./qualityUrl";
 
 const pages = (fits: Fit[]) => [...new Set(fits.map((f) => f.url).filter((u): u is string => Boolean(u && /^https?:/i.test(u))))];
 /** Where the part can be changed or taken off one car: its own page in the parts database. */
@@ -20,7 +20,7 @@ function Source({ url, small }: { url: string; small?: boolean }) {
 }
 
 export function PartsToCheck({ place, owner, go, up }: { place: QualityPlace; owner: boolean; go: Go; up: (patch: Partial<QualityPlace>) => void }) {
-  const query = useQuery({ queryKey: [...QUALITY_KEY, "fits"], queryFn: fetchParts });
+  const query = useQuery({ queryKey: [...QUALITY_KEY, "fits"], queryFn: fetchParts, staleTime: 0 });
   const q = useDeferredValue(place.q.trim());
   const list = useMemo(() => (query.data ?? []).filter((p) => !q || hasWords(partWords(p), q)), [query.data, q]);
   const more = useMore(list.length, 0, 40);
@@ -84,9 +84,10 @@ function ConfirmPart({ part, owner, onClose }: { part: PartToCheck; owner: boole
     const ok = await change.run("confirm", async () => {
       const done = await confirmFits(on.map((f) => f.id), note !== null && text.trim() !== note ? text.trim() : undefined);
       if (!done.done) return { said: "Already confirmed" };
-      return { said: `Confirmed for ${count(cars, "car")}`, undo: async () => ((await undoFits(done.ids)).done ? "Back in Parts to check" : "It was changed since, so nothing was undone") };
+      const changed = new Set(on.filter((f) => done.ids.includes(f.id)).map((f) => f.carId)).size;
+      return { said: `Confirmed for ${count(changed, "car")}`, undo: async () => ((await undoFits(done.ids)).done ? "Back in Parts to check" : "It was changed since, so nothing was undone") };
     });
-    if (ok) onClose();
+    if (ok && readPlace().open === part.groupId) onClose(); // Back may have closed it while it was saving
   };
   return (
     <StepFrame testId="quality-confirm" title={part.name} onClose={onClose} busy={Boolean(change.busy)} error={change.error} footer={owner ? <>
