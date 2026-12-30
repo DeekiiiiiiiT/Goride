@@ -696,18 +696,6 @@ export function registerCatalogRoutes(route: RouteApp, supabase: SupabaseClient)
     }
   });
 
-  route.get("/make-server-37f42386/admin/catalog/body-families", requireAuth(), async (c: Context) => {
-    const denied = assertPlatformStaffResponse(c);
-    if (denied) return denied;
-    try {
-      const { data, error } = await supabase.rpc("admin_body_families");
-      if (error) throw error;
-      return staffJson(c, data ?? {});
-    } catch (error) {
-      return fail(c, error);
-    }
-  });
-
   route.post("/make-server-37f42386/admin/catalog/body-families", requireAuth(), async (c: Context) => {
     const denied = assertCatalogWrite(c);
     if (denied) return denied;

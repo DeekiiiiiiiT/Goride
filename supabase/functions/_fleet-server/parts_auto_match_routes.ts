@@ -612,39 +612,50 @@ async function enrichDerivedFitRows(supabase: SupabaseClient, vehicleId: string,
   });
 }
 
-async function enrichPlatformList(supabase: SupabaseClient, platforms: Array<Record<string, unknown>>) {
-  if (!platforms.length) return platforms;
-  const ids = platforms.map((p) => String(p.id ?? "")).filter(Boolean);
-  const [{ data: cars, error: carErr }, { data: links, error: linkErr }] = await Promise.all([
-    supabase.from("vehicle_catalog_live").select("platform_id").in("platform_id", ids),
-    supabase.from("platform_component_link").select("platform_a_id, platform_b_id").or(
-      `platform_a_id.in.(${ids.join(",")}),platform_b_id.in.(${ids.join(",")})`,
-    ),
-  ]);
-  if (carErr) throw carErr;
-  if (linkErr) throw linkErr;
-  const carCount = new Map<string, number>();
-  for (const row of (cars ?? []) as Array<{ platform_id?: string }>) {
-    const id = String(row.platform_id ?? "");
-    if (!id) continue;
-    carCount.set(id, (carCount.get(id) ?? 0) + 1);
+/** A shared part as typed on the Platforms page. "here" is a body of the open group, "other" is a car outside it. */
+export type SharedPartInput = {
+  hereId: string; otherId: string; partTypeId: string; scope: "component" | "system"; evidence_url: string; note: string | null;
+  position: unknown; side: unknown; years: [number | null, number | null, number | null, number | null];
+};
+const YEAR_WORDS = ["here", "there"] as const;
+
+/** Checks everything the database cannot say in plain words. */
+export function readSharedPart(body: Record<string, unknown>): { ok: true; value: SharedPartInput } | { ok: false; error: string } {
+  const bad = (error: string) => ({ ok: false as const, error });
+  const hereId = assertUuid(String(body.hereId ?? ""));
+  const otherId = assertUuid(String(body.otherId ?? ""));
+  const partTypeId = assertUuid(String(body.partTypeId ?? ""));
+  if (!partTypeId) return bad("Choose the part type.");
+  if (!hereId || !otherId) return bad("Choose both cars.");
+  if (hereId === otherId) return bad("Choose two different cars.");
+  const evidence = String(body.source ?? "").trim();
+  if (!/^https?:\/\/[^\s/]+\.\S+$/i.test(evidence)) return bad("The source must be a web link, like https://…");
+  const position = body.position ? String(body.position) : null;
+  const side = body.side ? String(body.side) : null;
+  if (side && !position) return bad("Choose front or rear before the side.");
+  const last = new Date().getUTCFullYear() + 2;
+  const years: Array<number | null> = [];
+  for (const key of ["hereFrom", "hereTo", "otherFrom", "otherTo"]) {
+    const raw = body[key];
+    if (raw == null || String(raw).trim() === "") { years.push(null); continue; }
+    const year = Number(raw);
+    if (!Number.isInteger(year) || year < 1950 || year > last) return bad(`Years must be between 1950 and ${last}.`);
+    years.push(year);
   }
-  const linkCount = new Map<string, number>();
-  for (const row of (links ?? []) as Array<{ platform_a_id?: string; platform_b_id?: string }>) {
-    for (const id of [row.platform_a_id, row.platform_b_id]) {
-      const key = String(id ?? "");
-      if (!ids.includes(key)) continue;
-      linkCount.set(key, (linkCount.get(key) ?? 0) + 1);
-    }
+  for (const i of [0, 1]) {
+    const [from, to] = [years[i * 2], years[i * 2 + 1]];
+    if (from != null && to != null && from > to) return bad(`The years ${YEAR_WORDS[i]} end before they start.`);
   }
-  return platforms.map((p) => ({
-    ...p,
-    maker: p.maker ?? p.primary_maker ?? null,
-    car_count: carCount.get(String(p.id ?? "")) ?? 0,
-    link_count: linkCount.get(String(p.id ?? "")) ?? 0,
-    body_class: p.body_class ?? null,
-    market: p.market ?? null,
-  }));
+  const start = Math.max(years[0] ?? 0, years[2] ?? 0);
+  const end = Math.min(years[1] ?? 9999, years[3] ?? 9999);
+  if (start > end) return bad("These years never meet.");
+  return {
+    ok: true,
+    value: {
+      hereId, otherId, partTypeId, scope: body.scope === "system" ? "system" : "component", evidence_url: evidence,
+      note: String(body.note ?? "").trim() || null, position, side, years: years as SharedPartInput["years"],
+    },
+  };
 }
 
 async function normalizeOeFields(supabase: SupabaseClient, brand: string, number: string) {
@@ -665,6 +676,8 @@ export function registerPartsAutoMatchRoutes(
   options?: RegisterPartsAutoMatchOptions,
 ) {
   const guard = options?.routeGuard ?? importGuard;
+  // Looking at Platforms needs a signed-in Dominion staff member (staffOnly), not the import permission only the owner has.
+  const lookGuard = guard.slice(0, 1);
   route.get(`${BASE}/health`, ...guard, async (c: Context) => {
     const denied = staffOnly(c);
     if (denied) return denied;
@@ -1037,92 +1050,82 @@ export function registerPartsAutoMatchRoutes(
     }
   });
 
-  route.get(`${BASE}/platforms`, ...guard, async (c: Context) => {
+  route.get(`${BASE}/platforms`, ...lookGuard, async (c: Context) => {
     const denied = staffOnly(c);
     if (denied) return denied;
     try {
-      const { data: rpcData, error: rpcErr } = await supabase.rpc("admin_platforms");
-      if (!rpcErr && rpcData != null) return c.json(rpcData);
-      const { data, error } = await supabase.from("vehicle_platform").select("*").order("code");
+      const { data, error } = await supabase.rpc("admin_sister_groups");
       if (error) throw error;
-      const platforms = await enrichPlatformList(supabase, (data ?? []) as Array<Record<string, unknown>>);
-      return c.json({ platforms, items: platforms, source: rpcErr ? "vehicle_platform" : "rpc" });
+      return c.json(data ?? { groups: [] });
     } catch (e) {
       return fail(c, e);
     }
   });
 
-  route.get(`${BASE}/platforms/:id`, ...guard, async (c: Context) => {
+  route.get(`${BASE}/platforms/:id`, ...lookGuard, async (c: Context) => {
     const denied = staffOnly(c);
     if (denied) return denied;
     try {
       const id = assertUuid(c.req.param("id"));
       if (!id) return c.json({ error: "Invalid platform id" }, 400);
-      const { data: rpcData, error: rpcErr } = await supabase.rpc("admin_platform", { p_platform_id: id });
-      if (!rpcErr && rpcData != null) {
-        const body = rpcData as Record<string, unknown>;
-        const links = body.links;
-        if (Array.isArray(links) && links.length) {
-          const ids = links.map((l) => (l as { id?: string }).id).filter(Boolean) as string[];
-          const { data: linkRows } = await supabase.from("platform_component_link")
-            .select("id, platform_a_year_from, platform_a_year_to, platform_b_year_from, platform_b_year_to")
-            .in("id", ids);
-          const byId = new Map((linkRows ?? []).map((r) => [String(r.id), r]));
-          body.links = links.map((l) => ({ ...(l as Record<string, unknown>), ...(byId.get(String((l as { id?: string }).id)) ?? {}) }));
-        }
-        return c.json(body);
-      }
-      const [platform, links, cars] = await Promise.all([
-        supabase.from("vehicle_platform").select("*").eq("id", id).maybeSingle(),
-        supabase.from("platform_component_link").select("*").or(`platform_a_id.eq.${id},platform_b_id.eq.${id}`),
-        supabase.from("vehicle_catalog_live").select("id, make, model, chassis_code, catalog_trim").eq("platform_id", id),
-      ]);
-      if (platform.error) throw platform.error;
-      if (links.error) throw links.error;
-      if (cars.error) throw cars.error;
-      if (!platform.data) return c.json({ error: "Platform not found" }, 404);
-      return c.json({
-        platform: platform.data,
-        links: links.data ?? [],
-        vehicles: cars.data ?? [],
-        source: "vehicle_platform",
-      });
+      const { data, error } = await supabase.rpc("admin_sister_group", { p_id: id });
+      if (error) throw error;
+      if (!data) return c.json({ error: "This one is gone." }, 404);
+      return c.json(data);
     } catch (e) {
       return fail(c, e);
     }
   });
 
+  /** The bodies of the group that this id opens (its family's, or just itself). */
+  async function groupBodies(id: string): Promise<Set<string>> {
+    const { data: asked, error } = await supabase.from("vehicle_platform").select("id, parent_id").eq("id", id).maybeSingle();
+    if (error) throw error;
+    if (!asked) return new Set();
+    const root = String(asked.parent_id ?? asked.id);
+    const { data, error: bodiesError } = await supabase.from("vehicle_platform").select("id").eq("parent_id", root);
+    if (bodiesError) throw bodiesError;
+    return new Set([root, ...(data ?? []).map((row) => String(row.id))]);
+  }
+
+  /** Add or change a shared part. A change may only touch one that belongs to the open group. */
+  async function saveSharedPart(c: Context, linkId: string | null) {
+    const id = assertUuid(c.req.param("id"));
+    if (!id) return c.json({ error: "Invalid platform id" }, 400);
+    const parsed = readSharedPart(await c.req.json().catch(() => ({})) as Record<string, unknown>);
+    if (!parsed.ok) return c.json({ error: parsed.error }, 400);
+    const { value } = parsed;
+    const bodies = await groupBodies(id);
+    if (!bodies.has(value.hereId)) return c.json({ error: "That car is not in this group any more. Go back and try again." }, 400);
+    if (bodies.has(value.otherId)) return c.json({ error: "Those two are already sister cars, so every part is shared." }, 400);
+    const { data: other, error: otherError } = await supabase.from("vehicle_platform").select("id, maker").eq("id", value.otherId).maybeSingle();
+    if (otherError) throw otherError;
+    if (!other || other.maker === "family") return c.json({ error: "Choose the other car again." }, 400);
+    if (linkId) {
+      const { data: old, error } = await supabase.from("platform_component_link").select("platform_a_id, platform_b_id").eq("id", linkId).maybeSingle();
+      if (error) throw error;
+      if (!old || !(bodies.has(String(old.platform_a_id)) || bodies.has(String(old.platform_b_id)))) return c.json({ error: "This shared part is gone." }, 404);
+    }
+    const place = await normalizePositionSideWrite(supabase, value.position, value.side);
+    const row = {
+      platform_a_id: value.hereId, platform_b_id: value.otherId, scope: value.scope, maintenance_component_id: value.partTypeId,
+      position: place.position, side: place.side, evidence_url: value.evidence_url, note: value.note,
+      platform_a_year_from: value.years[0], platform_a_year_to: value.years[1], platform_b_year_from: value.years[2], platform_b_year_to: value.years[3],
+    };
+    const table = supabase.from("platform_component_link");
+    const { data, error } = await (linkId ? table.update(row).eq("id", linkId) : table.insert({ ...row, created_by: actorId(c) })).select("id").maybeSingle();
+    if (error?.code === "23505") return c.json({ error: "This shared part is already saved." }, 409);
+    if (error?.code === "23503") return c.json({ error: "Choose the part type again." }, 400);
+    if (error) throw error;
+    if (!data) return c.json({ error: "This shared part is gone." }, 404);
+    return c.json({ id: data.id });
+  }
+
   route.post(`${BASE}/platforms/:id/links`, ...guard, async (c: Context) => {
     const denied = ownerOnly(c);
     if (denied) return denied;
     try {
-      const platformId = assertUuid(c.req.param("id"));
-      if (!platformId) return c.json({ error: "Invalid platform id" }, 400);
-      const body = await c.req.json() as Record<string, unknown>;
-      const otherId = assertUuid(String(body.platform_b_id ?? body.otherPlatformId ?? ""));
-      const componentId = assertUuid(String(body.maintenance_component_id ?? body.componentId ?? ""));
-      if (!otherId || !componentId) return c.json({ error: "Platform and component are required." }, 400);
-      const evidence = String(body.evidence_url ?? body.evidenceUrl ?? "").trim();
-      if (!evidence) return c.json({ error: "Evidence URL is required." }, 400);
-      const normPos = await normalizePositionSideWrite(supabase, body.position, body.side);
-      const row = {
-        platform_a_id: platformId,
-        platform_b_id: otherId,
-        scope: String(body.scope ?? "component") === "system" ? "system" : "component",
-        maintenance_component_id: componentId,
-        position: normPos.position,
-        side: normPos.side,
-        evidence_url: evidence,
-        note: body.note ? String(body.note) : null,
-        platform_a_year_from: body.platform_a_year_from != null ? Number(body.platform_a_year_from) : null,
-        platform_a_year_to: body.platform_a_year_to != null ? Number(body.platform_a_year_to) : null,
-        platform_b_year_from: body.platform_b_year_from != null ? Number(body.platform_b_year_from) : null,
-        platform_b_year_to: body.platform_b_year_to != null ? Number(body.platform_b_year_to) : null,
-        created_by: actorId(c),
-      };
-      const { data, error } = await supabase.from("platform_component_link").insert(row).select("*").single();
-      if (error) throw error;
-      return c.json({ row: data });
+      return await saveSharedPart(c, null);
     } catch (e) {
       return fail(c, e, rpcClientErrorStatus(e));
     }
@@ -1134,17 +1137,7 @@ export function registerPartsAutoMatchRoutes(
     try {
       const linkId = assertUuid(c.req.param("linkId"));
       if (!linkId) return c.json({ error: "Invalid link id" }, 400);
-      const body = await c.req.json() as Record<string, unknown>;
-      const patch: Record<string, unknown> = {};
-      if (body.evidence_url != null || body.evidenceUrl != null) {
-        patch.evidence_url = String(body.evidence_url ?? body.evidenceUrl).trim();
-      }
-      if (body.note != null) patch.note = String(body.note);
-      if (body.scope != null) patch.scope = String(body.scope) === "system" ? "system" : "component";
-      const { data, error } = await supabase.from("platform_component_link").update(patch).eq("id", linkId).select("*").maybeSingle();
-      if (error) throw error;
-      if (!data) return c.json({ error: "Link not found" }, 404);
-      return c.json({ row: data });
+      return await saveSharedPart(c, linkId);
     } catch (e) {
       return fail(c, e, rpcClientErrorStatus(e));
     }
@@ -1154,29 +1147,16 @@ export function registerPartsAutoMatchRoutes(
     const denied = ownerOnly(c);
     if (denied) return denied;
     try {
-      const linkId = assertUuid(c.req.param("linkId"));
-      if (!linkId) return c.json({ error: "Invalid link id" }, 400);
-      const { error, count } = await supabase.from("platform_component_link").delete({ count: "exact" }).eq("id", linkId);
-      if (error) throw error;
-      if (!count) return c.json({ error: "Link not found" }, 404);
-      return c.json({ ok: true });
-    } catch (e) {
-      return fail(c, e);
-    }
-  });
-
-  route.get(`${BASE}/platforms/:id/export`, ...guard, async (c: Context) => {
-    const denied = staffOnly(c);
-    if (denied) return denied;
-    try {
       const id = assertUuid(c.req.param("id"));
-      if (!id) return c.json({ error: "Invalid platform id" }, 400);
-      const { data: rpcData, error: rpcErr } = await supabase.rpc("admin_platform_export", { p_platform_id: id });
-      if (!rpcErr && rpcData != null) return c.json(rpcData);
-      const { data: links, error } = await supabase.from("platform_component_link").select("*")
-        .or(`platform_a_id.eq.${id},platform_b_id.eq.${id}`);
+      const linkId = assertUuid(c.req.param("linkId"));
+      if (!id || !linkId) return c.json({ error: "Invalid link id" }, 400);
+      const bodies = [...await groupBodies(id)].join(",");
+      if (!bodies) return c.json({ error: "This one is gone." }, 404);
+      const { error, count } = await supabase.from("platform_component_link").delete({ count: "exact" }).eq("id", linkId)
+        .or(`platform_a_id.in.(${bodies}),platform_b_id.in.(${bodies})`);
       if (error) throw error;
-      return c.json({ platformId: id, links: links ?? [], format: "matrix" });
+      if (!count) return c.json({ error: "This shared part is gone." }, 404);
+      return c.json({ ok: true });
     } catch (e) {
       return fail(c, e);
     }

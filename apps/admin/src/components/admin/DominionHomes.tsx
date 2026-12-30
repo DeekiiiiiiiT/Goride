@@ -160,7 +160,6 @@ export function VehiclesHome({ onNavigate }: { onNavigate: (page: string) => voi
       ]}
       items={[
         { id: 'motor-vehicles', label: 'Vehicle catalog', detail: 'Makes, models, and the record you open with the eye button.' },
-        { id: 'platforms-engines', label: 'Platforms and engines', detail: 'Shared platforms and engine families.' },
         { id: 'pending-motor-vehicles', label: 'Pending catalog', detail: 'Rows waiting for a person to approve.' },
         { id: 'vehicle-pictures', label: 'Car pictures', detail: 'One studio picture per car and colour.' },
         { id: 'part-pictures', label: 'Part pictures', detail: "One realistic picture per part, made from the maker's diagram." },
