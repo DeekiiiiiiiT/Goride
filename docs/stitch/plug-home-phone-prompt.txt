@@ -1,0 +1,236 @@
+ROAM PLUG — HOME, FUEL AND SIGN-UP FULL DESIGN PROMPT (GOOGLE STITCH) — PHONE
+
+HOW TO USE THIS FILE
+- Start a NEW Stitch project, choose "App" and the Balanced mode.
+- First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (it holds Screens 1 and 2).
+- Then paste ONE screen block at a time (Screen 3, then Screen 4, …). Count the drawings as you go: 14 in total.
+- Screens 12, 13 and 14 are only needed if drivers may log fuel before scanning their papers. Leave them out if the answer is no.
+- Never paste the last section ("FOR CLAUDE/THE BUILDER — DO NOT PASTE").
+
+
+==================== FIRST PASTE ====================
+
+Roam Plug - Home, Fuel and Sign-up (phone):
+
+Roam Plug is an app for everyone on the road, on foot or driving, in any country. It opens on a calm Home that asks one thing: where to, or what do you need. One tap on a big button gives the answer. A person on foot taps Taxi, Bus or ATM. A driver taps Fuel, Tolls or Mechanic, and logs fuel to know when the next service is due. Everyone chooses their own buttons. The idea behind every screen is the clearest city transit signs, made friendly: each route is a bold coloured line with round stops, each place is a sign, each fare or fuel receipt is a ticket. The feel is fresh, modern and airy, with big type that is easy to read at the roadside in bright sun. Phone, 390 px wide, light mode. Make each screen tall enough to show everything, no inner scrolling. Draw only the screens asked for in this message.
+
+BRAND IDENTITY (theme: Transit Signs)
+- Light colours: page background #eff3fa; cards #ffffff; raised boxes (inputs, quiet chips) #f4f7fc; quiet lines #dae2ef; button and input borders #6b7a93; text #0c1630; soft text #46536e; main signal blue #1456f0 with white text; soft blue #e4ecff; good green #0f7a43 on #dcf6e7; waiting amber #92400e on #fef3c7; problem red #c01f2e on #ffe4e7; dimmed page behind sheets rgba(12,22,48,0.5).
+- Dark colours (same parts, for later): page #0a1122; cards #131d33; raised #1b2742; lines #2a3857; borders #7f90b3; text #eef3ff; soft text #aebbd6; main #8ab0ff with #07132e text; good #5fe0a0; waiting #fcc659; problem #ff9aa3.
+- Route line colours, one for each route: blue #1456f0, red #c01f2e, violet #7c3aed, green #0f7a43, orange #b45309, teal #0e7490.
+- Type: headings and numbers "Outfit" (page titles 22 px extra bold, card titles 18 px bold, fares 34 px extra bold); body "Inter" 16 px; small text 14 px. No monospace fonts.
+- Cards: white, 20 px rounded, 16 px padding, a thin #dae2ef line and a soft shadow 0 10px 28px -16px rgba(12,22,48,0.22), 12 px apart, 16 px from the screen edges.
+- Sign tile (every place and service): a rounded square with 14 px corners in a soft tint, holding a flat full-colour picture. 48 px in rows with a 30 px picture, 64 px in headers with a 42 px picture.
+- Map pins: the same sign tile, 44 px, with a thick white border, a soft shadow and a small white point under it. The chosen pin is bigger with a signal blue border.
+- Route line: a thick 8 px coloured line with a round white stop at each end, the stop's border in the line's colour, and the town's name in bold beside each stop. A change of taxi is a bigger white stop with a dark border where two line colours meet.
+- Fare ticket: a white ticket shape with a small round notch cut out of the left and right edges and a dashed line between them. The fare is big on one side, "Usual fare" and the date it was checked on the other.
+- Rows: a sign tile on the left, a bold name, one soft line under it, and the walk or drive time in bold at the right. At least 76 px tall.
+- Chips: full pills, 14 px semibold. Open = good green with a small dot; Closed = problem red with a small dot; quiet = #46536e on #f4f7fc; blue = #1456f0 on #e4ecff.
+- Buttons: 52 px tall, 14 px rounded. Primary = solid #1456f0 with white text; secondary = #f4f7fc with a 1.5 px #6b7a93 border and dark text; danger = white with #c01f2e text and border. Every action is a visible button, never a text link. Round 48 px icon buttons for search, bell, back, close, share and three dots.
+- Bottom sheets: white, 28 px rounded top corners, a small grab handle, over the dimmed page, with one primary button pinned at the bottom.
+- Phone frame: a solid white fixed top bar, 60 px, with the screen's own title in bold on the left and round icon buttons on the right. A solid white bottom bar, edge to edge, with line icons and short labels; the open tab is signal blue with a filled icon and a short thick blue line above it. Pages opened from a list have a back arrow before the title and no bottom bar.
+- Bottom bar on foot, 4 tabs: "Home" (house), "Go" (two stops joined by a line), "Help" (life ring), "Me" (circle with an ID card). In driving, 5 tabs: "Home", "Go", "Help", "Vehicle" (car), "Me".
+- ICONS, two kinds, never mixed:
+  1. THINGS get a flat, friendly, full-colour picture (like a modern flat emoji) on a soft tinted tile, always the same picture for the same thing: Taxi stand = yellow taxi on #fef3c7; Food = fork and knife with a plate on #ffedd5; Restroom = white toilet on #cffafe; ATM = blue ATM sign on #dcfce7; Pharmacy = red and yellow pill on #dcfce7; Shops = shopping bags on #fce7f3; Gas station = red fuel pump on #fee2e2; Air and water = blue droplet on #cffafe; Parking = blue P sign on #dbeafe; Mechanic = grey wrench on #ffedd5; Toll = traffic light on #fef3c7; Parts store = steel nut and bolt on #e2e8f0; Hospital = white hospital on #fee2e2; Police = police car on #dbeafe; Supermarket = shopping cart on #dcfce7; Hotel = hotel building on #ede9fe; Bus stop = bus stop sign on #dbeafe; Town = small city skyline on #dbeafe; Car = red car on #dbeafe; On foot = running shoe.
+  2. CONTROLS get a one-colour rounded line icon in the text colour: search, bell, plus, close, back, share, phone, chat, directions arrow, bookmark, flag, filter sliders, swap arrows, my location, camera, chevron.
+- The map: pale and calm, #e8eef8 land, white roads, soft green parks, no road names that can be read, no satellite photo. A small solid blue dot with a soft ring is where the phone is.
+- Odometer strip: a dark navy #0c1630 rounded strip with big white digits, like the numbers on a dashboard.
+- Pictures: never draw or generate photos. Every photo spot is a plain #e6ecf7 rounded box with the thing's flat picture in the middle. Never draw people, faces, hands or walking figures. No company logos and no real shop brands.
+- Sample data (use these exact values, never lorem ipsum):
+  - Today is Mon 28 Dec 2026, 2:10 PM. The phone is in the middle of Mandeville.
+  - Money is written J$ with a comma: J$260, J$6,244.
+  - The car is "Blue Roomy", a 2020 Toyota Roomy, 48,216 km, 14.2 km per litre. Next service: "Rotate tyres", 484 km left.
+  - Today's fuel: 35.0 litres of 87, J$6,244, J$178.40 a litre, at Manchester Road Gas.
+
+DESIGN PRINCIPLES
+- Little text. A picture, a name and a number say it. No explaining sentences.
+- One job and one solid main button per screen. The most important thing fits in the first view, without scrolling.
+- The title lives in the top bar only, never repeated below. Nothing pushes the page down: no banners, notices or "last updated" lines in the page.
+- The top bar and bottom bar are solid. Nothing shows behind or around them.
+- Home is calm: no map, no list of places and no adverts on it.
+- Every place, service, card and empty space has its own picture, as listed above.
+- Plain words only. No codes, no ids. No flags and no country colours in the look.
+- No people anywhere.
+
+
+SCREEN 1 — Home, on foot
+- Top bar: title "Home"; round icon buttons for search and a bell with a small blue count "2".
+- Under it a full-width two-part switch: "On foot" (selected, solid blue, running shoe picture) and "Driving" (red car picture).
+- The star of the page: a large solid signal blue card, about 150 px tall, 24 px rounded. Across it runs one thick white route line with a soft corner and round stops, ending in a bigger yellow stop at the right. Over it a large white rounded box, 64 px tall, with a two-stops-joined-by-a-line icon, "Where to?" in 22 px extra bold dark text and a round blue arrow button at its right end.
+- Below, a grid of four big square white cards, two across, each about 150 px tall with a 72 px sign tile and an 18 px bold name under it: "Taxi" (yellow taxi), "Bus" (bus stop sign), "ATM" (blue ATM sign), and the fourth a dashed-border card with a large round blue plus and "Add".
+- Bottom bar with 4 tabs, "Home" selected.
+
+
+SCREEN 2 — Home, driving, no vehicle yet
+- Top bar: title "Home"; one round bell button.
+- The full-width switch with "Driving" selected (solid blue, red car picture) and "On foot" (running shoe picture).
+- One large white search box, 64 px tall, with a search icon and "What do you need?" in 20 px bold.
+- A row of four white cards side by side, each with a 56 px sign tile and a bold name under it: "Fuel" (red fuel pump), "Tolls" (traffic light), "Mechanic" (grey wrench), and a dashed-border card with a round blue plus and "Add".
+- A large white card drawn as a road ahead: a thick blue line with a red car picture at its start and three round stops, the last one holding a grey wrench picture. Under it, 20 px extra bold: "Know when your next service is due". Under that a full-width secondary button "Add your vehicle" with a plus icon.
+- Pinned above the bottom bar on a solid white strip: a full-width primary button "Log fuel", 56 px tall, with a fuel pump icon.
+- Bottom bar with 5 tabs, "Home" selected.
+
+
+END OF FIRST PASTE
+
+
+SCREEN 3 — Home, driving, with a vehicle
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No people, no photos.
+- Top bar: title "Home"; one round bell button with a small blue count "2".
+- A full-width two-part switch: "On foot" (running shoe picture) and "Driving" (selected, solid blue, red car picture).
+- One large white search box, 64 px tall, with a search icon and "What do you need?" in 20 px bold.
+- A row of four white cards side by side, each with a 56 px sign tile and a bold name under it: "Fuel" (red fuel pump), "Tolls" (traffic light), "Mechanic" (grey wrench), and a dashed-border card with a round blue plus and "Add".
+- A large white card with a chevron at its top right. Its first line: a 48 px red car tile, "Blue Roomy" in bold, and a small dark navy odometer strip "48,216 km". Under it a road ahead: a thick blue line, a small red car picture near the end of it and a round stop holding a black tyre picture. Below the line two big numbers side by side with a thin line between them: "484 km" in 28 px extra bold with soft "to Rotate tyres"; "14.2" in 28 px extra bold with soft "km per litre".
+- Pinned above the bottom bar on a solid white strip: a full-width primary button "Log fuel", 56 px tall, with a fuel pump icon.
+- Bottom bar with 5 tabs: "Home" (selected), "Go", "Help", "Vehicle", "Me".
+
+
+SCREEN 4 — Your buttons
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No people, no photos.
+- A tall bottom sheet over a dimmed Home page. Header: "Your buttons · Driving" in bold and a round close button.
+- A small heading "On Home". Four white rows, each 64 px tall, with a 44 px sign tile, a bold name, and three round 48 px bordered icon buttons at the right: arrow up, arrow down, and a red-outlined minus:
+  - "Fuel" (red fuel pump), its arrow up greyed out
+  - "Tolls" (traffic light)
+  - "Mechanic" (grey wrench)
+  - "Food" (fork and knife with a plate), its arrow down greyed out
+- A small heading "Add more". A grid of sign tiles, four per row, each with a small round blue plus on its corner and a label: "Air" (blue droplet), "Parking" (blue P sign), "Restroom" (white toilet), "ATM" (blue ATM sign), "Pharmacy" (red and yellow pill), "Hospital" (white hospital), "Police" (police car), "Shops" (shopping bags), "Taxi" (yellow taxi), "Bus" (bus stop sign), "Hotel" (hotel building), "Find a part" (steel nut and bolt).
+- Pinned at the bottom: a secondary button "Usual ones" with a circular arrow icon and a wide primary button "Done".
+
+
+SCREEN 5 — Nearby, opened from Home
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No people, no photos.
+- Top bar: back arrow, title "Nearby", a round search button.
+- One row of service tiles that scrolls sideways, each a 56 px sign tile with a short label under it: "Taxi" (yellow taxi, selected with a blue border and a bold blue label), "Bus" (bus stop sign), "ATM" (blue ATM sign), and "More" (four small squares line icon).
+- The map fills the middle: the blue dot in the centre and three yellow taxi sign pins around it, the nearest one bigger with a signal blue border. At the right edge two round white floating buttons, one above the other: my location, and a solid blue plus.
+- A white sheet rises over the lower part of the map with a grab handle and three rows, each with a yellow taxi tile, a bold name, a soft line and a distance at the right: "Main Street Taxi Stand", "6 routes", "300 m"; "Park Crescent Stand", "3 routes", "650 m"; "Caledonia Road Stand", "2 routes", "1.1 km".
+- Bottom bar with 4 tabs: "Home" (selected), "Go", "Help", "Me".
+
+
+SCREEN 6 — Vehicle, before one is added
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No people, no photos.
+- Top bar: title "Vehicle"; one round bell button.
+- One tall white card. At the top a wide drawing with no words: a pale blue scene with one thick blue road line that bends through three large round white stops, a big red car picture on it, and nothing else.
+- Under the drawing three rows with a 48 px tile and one bold 18 px line each: grey wrench tile, "Your next service"; red fuel pump tile, "Your km per litre"; blue ID card tile, "When your papers end". No other text.
+- Pinned above the bottom bar on a solid white strip: a full-width primary button "Add your vehicle" with a plus icon.
+- Bottom bar with 5 tabs: "Home", "Go", "Help", "Vehicle" (selected), "Me".
+
+
+SCREEN 7 — Log fuel: scan the pump
+Same Roam Plug phone app style as the earlier screens in this project. A full-screen camera page with a very dark navy #0a1122 background. No people, no hands, no real photo.
+- Top: a round dark back button on the left, "Log fuel" in white in the middle, a round dark flash button on the right. Under it a route line as the progress, in white: three round stops joined by a thick line, the first with a check inside, the second solid light blue, the last empty. Small white labels under the stops: "Odometer", "Pump", "Check".
+- The camera view is a plain #1b2742 area with a tall rounded frame in the middle, its four corners marked in light blue. Inside the frame, two big soft white pump numbers one above the other: "6244" and "35.0". Under the frame one short white line: "The pump or the receipt".
+- At the bottom a large round white shutter button in the middle, and a full-width dark bordered button "Type it instead" with a keyboard icon.
+
+
+SCREEN 8 — Log fuel: check
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No people, no photos.
+- A full-screen step. Top bar: back arrow, title "Log fuel", round close button. Under it a route line as the progress: three round stops joined by a thick line, the first two with a white check inside, the third solid blue. Small labels: "Odometer", "Pump", "Check". No bottom bar.
+- One large white ticket with a round notch cut into each side. Its top part: a dark navy odometer strip with "48,216" in big white digits and "km", with soft "+497 km" at the right and a round bordered camera button.
+- A dashed line across the ticket at the notches.
+- Its lower part: two large inputs side by side, "You paid" with "J$" in front and "6,244", and "Litres" with "35.0"; at the right of the small heading above them a round bordered camera button. Under them a quiet line: "J$178.40 a litre".
+- A small heading "Fuel" with three grade signs side by side, each a rounded box with a coloured top strip: "87" on green (selected with a blue border and a small blue check), "90" on red, "Diesel" on dark.
+- A white row card with the red fuel pump tile, "Manchester Road Gas" and a small secondary button "Change".
+- Pinned at the bottom: a full-width primary button "Save".
+
+
+SCREEN 9 — Fuel saved
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No people, no photos.
+- A calm full screen. Top bar: only a round close button at the right. No bottom bar.
+- The star of the page: a large solid signal blue card, 24 px rounded. On it a thick white road line with a small red car picture near its end and a round stop holding a black tyre picture. Under the line, in white: "484 km" 56 px extra bold, and "to Rotate tyres" 18 px.
+- Under it two white cards side by side: "14.2" 34 px extra bold with soft "km per litre" and a small green arrow up with "Usual 13.6"; "497 km" 34 px extra bold with soft "since last fill".
+- A slim white ticket with notched sides: a red fuel pump tile, "Manchester Road Gas", soft "35.0 L of 87", and "J$6,244" in bold at the right, with a small round green check.
+- Pinned at the bottom: a full-width primary button "Done".
+
+
+SCREEN 10 — Keep it
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No people, no photos.
+- A bottom sheet, a little over half the screen tall, over a dimmed Home page. A small grab handle and a round close button.
+- At the top a wide drawing with no words: a soft blue tile with a phone outline, and three sign tiles rising from it along a thick blue route line: yellow taxi, bus stop sign, blue ATM sign.
+- 22 px extra bold, centred: "Keep your buttons and trips on any phone".
+- A checkbox row with an EMPTY checkbox: "I agree to the privacy rules", and a small secondary button "Read" at the right.
+- A full-width dark navy #0c1630 button with white text, "Continue with Google", with a plain white circle where the company mark goes.
+- Two secondary buttons side by side: "Use email" with an envelope icon, and "Later".
+
+
+SCREEN 11 — Create your free account
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No people, no photos.
+- Top bar: back arrow, title "Free account".
+- A large white card: a 72 px yellow taxi tile, and 24 px extra bold "See taxis near you". One soft line under it: "Free. It takes a few seconds."
+- A checkbox row with an EMPTY checkbox: "I agree to the privacy rules", and a small secondary button "Read" at the right.
+- A full-width dark navy #0c1630 button with white text, "Continue with Google", with a plain white circle where the company mark goes.
+- A full-width secondary button "Use email" with an envelope icon.
+- A thin quiet line with space around it, then a full-width secondary button "I have an account".
+- Bottom bar with 4 tabs: "Home" (selected), "Go", "Help", "Me".
+
+
+SCREEN 12 — Home, driving, papers not scanned yet
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No people, no photos.
+- Top bar: title "Home"; one round bell button.
+- A full-width two-part switch: "On foot" (running shoe picture) and "Driving" (selected, solid blue, red car picture).
+- One large white search box, 64 px tall, with a search icon and "What do you need?" in 20 px bold.
+- A row of four white cards side by side, each with a 56 px sign tile and a bold name under it: "Fuel" (red fuel pump), "Tolls" (traffic light), "Mechanic" (grey wrench), and a dashed-border card with a round blue plus and "Add".
+- A large white card. Its first line: a 48 px red car tile, "Your car" in bold, and a small dark navy odometer strip "48,216 km". Below, "14.2" in 28 px extra bold with soft "km per litre". Then a road ahead that is a thick blue line at the start and turns into a dashed line, ending in an empty round stop with a small lock icon. Under it a full-width secondary button "Scan your papers to see your next service" with a camera icon.
+- Pinned above the bottom bar on a solid white strip: a full-width primary button "Log fuel", 56 px tall, with a fuel pump icon.
+- Bottom bar with 5 tabs: "Home" (selected), "Go", "Help", "Vehicle", "Me".
+
+
+SCREEN 13 — Add your vehicle: odometer first
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No people, no photos.
+- A full-screen step. Top bar: back arrow, title "Add your vehicle", round close button. No bottom bar.
+- The question, 22 px bold: "What's on the odometer?"
+- A wide dark navy rounded odometer strip, 110 px tall, with very big soft white digits "48,216" and "km", and a blinking light blue cursor at the end.
+- A full-width secondary button "Scan it" with a camera icon.
+- Pinned at the bottom: a full-width primary button "Add my car".
+
+
+SCREEN 14 — Add your vehicle: papers now or later
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No people, no photos.
+- A full-screen step. Top bar: only a round close button at the right. No bottom bar.
+- A large round good green check with a red car picture under it, and 24 px extra bold, centred: "Your car is in".
+- A white card with the heading "Scan your papers to get" and three rows with a 48 px tile and one bold line each: grey wrench tile, "Your next service"; blue ID card tile, "A reminder before they end"; steel nut and bolt tile, "Parts that fit your car".
+- Pinned at the bottom: a full-width primary button "Scan my papers" with a camera icon, and under it a full-width secondary button "Later".
+
+
+==================== FOR CLAUDE/THE BUILDER — DO NOT PASTE ====================
+
+Plan: docs/plans/plug-home-and-signup.md. The plan wins where they differ. Tokens: docs/app-pack/themes/transit-signs/.
+
+NOT DRAWN, because the look doesn't change
+- Welcome (it only stops asking for location), Sign in with email, the vehicle scan steps, the odometer scan, More filters, Alert settings (one more switch row: "Fuel reminder", red fuel pump tile), and the shared loading, empty, couldn't load and no signal set from the full revamp.
+
+STATES
+- Home buttons: two across while there are three or fewer on foot; three across from four up. Driving stays four across, then a second row.
+- Vehicle card: loading keeps the same height. Couldn't load: "Try again" inside the card. No signal: the saved card and the no-signal icon in the top bar. Service overdue: rose "216 km over". By date only: "12 days left". First fill only: "Log your next fill" in place of km per litre.
+- Your buttons: at seven, every plus is greyed out and a tap says "Remove one first". At one, its minus is greyed out. The title says On foot or Driving.
+- Pump scan: reading; nothing found = "Take a photo of the pump"; limit reached = "That's today's photo limit. Type the numbers"; no signal opens Check with empty boxes.
+- Check: a number the reader wasn't sure of is an empty box with an amber border. Odd price per litre: Save asks "Check the amount and litres" in our own sheet, with "It's right" and "Fix it".
+- Fuel saved with no km figure: km per litre takes the big blue card. First ever fill: the big card says "Log your next fill to see your km per litre".
+- Create your free account: the picture and words follow what was asked for ("See ATMs near you", "See how to get to Christiana"). Tapping Google or Use email before the tick marks the checkbox row red and moves focus to it.
+- Keep it: Later, close, and Android's Back all count as Later. The tick is needed here too.
+
+INTERACTIONS
+- Home asks for nothing and loads no places. Taxi and the others open Nearby with that kind chosen. "Where to?" opens Go's town page. "What do you need?" opens Search.
+- The Google button uses Google's own artwork in the build; Apple's comes first on iPhone.
+- Back from Create your free account always goes to Home.
+
+MOTION
+- Switching On foot / Driving: 200 ms cross-fade. Adding a button: it grows in, 200 ms. Fuel saved: the car runs along the line once and the number counts to its value, 600 ms. All still with "reduce motion" on.
+
+DROP IF STITCH ADDS THEM
+- A map or place list on Home, live taxi counts, ratings, prices for an upgrade, adverts, people, real logos, made-up streets.
+
+SAMPLE NUMBERS
+- 497 km ÷ 35.0 L = 14.2. 35.0 × J$178.40 = J$6,244. The stands other than Main Street are made up for the drawing.
+
+SCREEN → PLAN
+| Screen | Plan |
+|---|---|
+| 1, 2, 3 | §4.2 Home |
+| 4 | §4.3 Your buttons |
+| 5 | §4.4 Nearby |
+| 6 | §4.5 Vehicle with no vehicle |
+| 7, 8 | §4.6 Log fuel |
+| 9 | §4.7 Fuel saved |
+| 10 | §4.8 Keep it |
+| 11 | §4.9 Create your free account |
+| 12, 13, 14 | §5 rule 20, only on the owner's yes |

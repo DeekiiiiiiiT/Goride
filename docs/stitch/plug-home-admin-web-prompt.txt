@@ -1,0 +1,102 @@
+ROAM PLUG ADMIN — GETTING STARTED AND SIGN-UP FULL DESIGN PROMPT (GOOGLE STITCH) — DESKTOP
+
+HOW TO USE THIS FILE
+- Start a NEW Stitch project and choose "Web".
+- First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (it holds Screens 1 and 2).
+- Then paste Screen 3. Count the drawings: 3 in total.
+- Never paste the last section ("FOR THE BUILDER — DO NOT PASTE").
+
+
+==================== FIRST PASTE ====================
+
+Roam Plug Admin - Getting started and Sign-up (desktop):
+
+Roam Plug is an app for everyone on the road: taxi routes, places, help and car parts. Roam Plug Admin is where Roam's own staff run it. They look after its people, approve the businesses that sell in it, check their shops and photos, send messages, and see that everything works. It should feel like stepping into the bright control room of a modern city transit system: one glance shows what is fine and what needs you. Desktop web, 1440 px wide, light mode. Make each screen tall enough to show everything, no inner scrolling. Draw only the screens asked for in this message.
+
+BRAND IDENTITY (theme: Control Tower)
+- Idea: the control room behind a city's transit signs. A deep indigo wall board with a glowing live line map, signal yellow for whatever needs attention, crisp white departure boards on a pale lilac-blue canvas. Modern, bright, confident and quick to scan.
+- Light colours: canvas #eceefb; cards #ffffff; inputs and quiet boxes #f5f6fe; quiet lines #d9dcf3; button and input borders #6d70a0; text #17154a; soft text #4c4d7c; main indigo #3730c9 with white text (hover #2f29b0); wall board: deep indigo #1f1b63 to #322bb0, white text; signal yellow #ffd21f, always with dark indigo text #1a1852; good green #0f7040 on #dcf5e7; waiting amber #8a4b00 on #fff0d6; problem rose #b91c3b on #ffe3e9; information blue #0369a1 on #dff1fd; dimmed page behind pop-ups rgba(23,21,74,0.52).
+- Type: headings and numbers "Barlow" (page title 28 px extra bold, card titles 20 px bold, big numbers 40 px extra bold); body "Public Sans" 16 px; small text 14 px. Numbers use tabular figures. No monospace fonts.
+- Wall board: a wide 28 px rounded panel in the deep indigo gradient. On it runs a thick 8 px signal-yellow line with big round stations: a coloured light with a 4 px white ring. Green light = fine, amber = needs you, rose = broken. Each station has a small picture above it and its name in white below. The light always comes with a word or a number, never colour alone.
+- Departure board (every list): a white 20 px rounded card. Column names in 14 px soft text, rows 72 px tall, a thin #d9dcf3 line between rows, a picture tile or round initials at the start, the name in 16 px bold, a state chip and a chevron at the end.
+- Ticket (every form and every question): a white 28 px rounded card with a deep indigo top strip that holds its picture and title, and a small round notch cut into each side where the strip meets the card.
+- Chips: full pills, 14 px semibold, each with a small icon: "Active", "Approved", "Fine", "Sent" = green with a check; "Waiting", "Draft" = amber with a clock; "Suspended", "Not working" = rose with a stop sign; "Closed", "Stopped" = #4c4d7c on #f5f6fe; "Sending" = information blue.
+- Buttons: 44 px tall, 12 px rounded. Primary = solid #3730c9 with white text; secondary = white with a 1.5 px #6d70a0 border; danger = white with #b91c3b text and a #d1485f border, and solid #b91c3b with white text when it is the final confirm. Every action is a visible button, never a text link. One primary button per screen.
+- Initials: round, 44 px, a soft tint with dark letters. Never a photo of a person.
+- Desktop frame: a deep indigo #1f1b63 menu on the left, 248 px wide, full height. At the top a yellow control-tower picture on a small indigo tile and "Roam Plug Admin" in white. Down the menu runs a thin signal-yellow line, and every item is a stop on it: a small white round station, a line icon and a white label. The selected item is a solid signal-yellow pill with dark indigo text. Items in order: "Overview", "People", "Businesses", "Find stock", "Not linked", "Holds", "Wanted", "Messages", a small gap, "Health", "Log", "Staff", "Settings". Two items carry a small yellow count: Businesses "3", Not linked "23". At the bottom: round initials "DT" and "Deeki T".
+- Top bar on the canvas: a wide white rounded search box "Search people, businesses and parts", and at the right a round bell button with a small yellow dot. Page content is at most 1120 px wide with 32 px around it.
+
+- Pictures of THINGS are flat, friendly and full colour on a soft tinted 14 px rounded tile, never line icons, and the same picture everywhere: Overview = blue house on #dbe6ff; People = teal identification card on #d8f3fa; Businesses = orange storefront on #ffe9d6; Find stock = grey nut and bolt on #e8ebf5; Not linked = blue chain link on #dbe6ff; Holds = amber hourglass on #fff0d6; Wanted = red and white target on #ffe3e9; Messages = white and red megaphone on #ffe3e9; Health = teal stethoscope on #d6f5ee; Log = amber paper scroll on #fff0d6; Staff = blue shield on #dbe6ff; Settings = grey gear on #e8ebf5; Shop to check = red round map pin on #ffe3e9; Photo to check = violet camera on #ece6ff. Car parts: Brake pads = red stop-sign disc on #ffe3e9; Oil filter = yellow oil drum on #fff0d6; Fuel pump = red fuel pump on #ffe3e9; any other part = grey nut and bolt. First opened = white phone on #dbe6ff; Got an answer = magnifying glass on #fff0d6; Signed up = teal identification card on #d8f3fa; Came back = circular blue arrows on #dbe6ff; First fuel = red fuel pump on #ffe3e9. CONTROLS are one-colour rounded line icons: search, bell, plus, close, back, three dots, check, pencil, chevron, filter sliders, download.
+- Never draw or generate photos, people, faces, hands, flags or company logos. Every photo spot is a plain light-grey rounded box with a small image line icon.
+- Sample data (use these exact values, never lorem ipsum):
+  - Today is Mon 28 Dec 2026, 10:40 AM. The user is Deeki T, Owner. Country Jamaica. Money is written J$4,500.
+  - 1,284 people: 1,279 active and 5 suspended. 38 joined this week.
+  - 18 businesses: 3 waiting, 12 approved, 1 suspended, 2 closed. All sell auto parts.
+  - Needs you: 3 businesses to approve, 2 shops to check, 14 photos to check, 23 parts not linked, 1 thing not working.
+  - Main business: Hilltop Auto Parts, Mandeville. Others: Bay Spares, Montego Bay; Riverside Motor Supplies, May Pen; Blue Ridge Spares, Kingston.
+  - People: Andre Brown, Kerry-Ann Reid, Tanya Clarke, Marlon Green. Emails end in @example.com.
+
+DESIGN PRINCIPLES
+- Little text. A picture, a name and a number say it; no explaining paragraphs and no sentence under a title.
+- What needs a decision glows signal yellow; everything else stays calm.
+- One main job and one primary button per screen.
+- Plain words only. No codes, no ids. No people anywhere.
+
+
+SCREEN 1 — Overview
+- Menu: "Overview" selected. Page title "Overview". Beside the title, a signal-yellow pill with a bell: "5 need you".
+- The wall board, full width. Left to right on the yellow line, six stations: teal identification card, "People", green light, "1,284"; orange storefront, "Businesses", amber light, "3 waiting"; red map pin, "Shops", amber light, "2 to check"; violet camera, "Photos", amber light, "14 to check"; megaphone, "Messages", green light, "Fine"; stethoscope, "Health", rose light, "1 not working".
+- Below it a full-width white card "Getting started", with a secondary button "By day" at its top right. Inside, a thick indigo line runs left to right through five round white stops, like a journey. Over each stop a 48 px picture tile; under it a 40 px extra bold number, a bold label, and a small chip with last week's number:
+  - white phone picture, "164", "Opened it first time", green chip with an up arrow "131 last week"
+  - magnifying glass picture, "118", "Got an answer", green chip with an up arrow "88 last week"
+  - teal identification card, "38", "Signed up", green chip with an up arrow "29 last week"
+  - circular blue arrows picture, "31%", "Came back", green chip with an up arrow "27% last week"
+  - red fuel pump, "5 of 9", "Logged first fuel", quiet chip "4 of 8 last week"
+- Below left, a departure board "Needs you" with three rows, each with a picture tile, bold words and a secondary button "Open": storefront "3 businesses to approve"; map pin "2 shops to check"; camera "14 photos to check".
+- Below right, two number cards side by side: identification card, "38", "New people this week"; nut and bolt, "8,420", "Parts in stock".
+
+
+SCREEN 2 — Getting started, by day
+- Menu: "Overview" selected. A round back button beside the page title "Getting started". At the right of the title a white pill switch: "This week" (selected, indigo) and "Last week".
+- Three pill filters: "All" selected in solid indigo, "On foot" with a running shoe picture, "Driving" with a red car picture.
+- A white card with a simple bar chart, 280 px tall: seven days along the bottom, "Tue 22" to "Mon 28", and for each day two thick rounded bars side by side, indigo for opened and teal #0e7490 for got an answer, with the number above each bar. Opened: 26, 24, 20, 14, 22, 23, 35. Got an answer: 19, 17, 14, 10, 16, 16, 26. A small key at the top right of the card: indigo dot "Opened", teal dot "Got an answer".
+- A departure board with columns Day, Opened, Got an answer, Signed up. Seven rows: "Tue 22 Dec" 26, 19, 6; "Wed 23 Dec" 24, 17, 5; "Thu 24 Dec" 20, 14, 4; "Fri 25 Dec" 14, 10, 3; "Sat 26 Dec" 22, 16, 5; "Sun 27 Dec" 23, 16, 6; "Mon 28 Dec" 35, 26, 9. A bold last row "This week" 164, 118, 38.
+
+
+END OF FIRST PASTE
+
+
+SCREEN 3 — Settings: Sign-up
+Same Roam Plug Admin desktop app frame, menu, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No people.
+- Menu: "Settings" selected. Page title "Settings". Tabs in a white pill bar: "Sections", "Support", "Limits", "Sign-up" selected.
+- One ticket, 720 px wide, with a deep indigo strip: teal identification card picture and "When to ask for an account".
+- Inside, a thick indigo line with five round stops numbered 1 to 5, small label "Answers" at its start. Stop 1 holds a yellow speech-bubble picture with the label "Ask" under it. Stop 3 is the last solid one; after it the line passes a small white gate with a padlock picture, labelled "Account needed", and stops 4 and 5 are greyed out.
+- Two rows under it, each with a bold name at the left and a number stepper at the right (round minus, number, round plus): "Ask after" with "1"; "Need an account after" with "3" and a small quiet chip "Not on iPhone".
+- Bottom right the primary button "Save".
+
+
+==================== FOR THE BUILDER — DO NOT PASTE ====================
+
+Plan: docs/plans/plug-home-and-signup.md §4.11. The plan wins where they differ. Everything else on Overview and Settings stays as it is live today: the new card and the new tab are added, nothing is removed.
+
+RULES
+- "This week" is the last seven days. "Came back" and "Logged first fuel" are for phones and vehicles from two weeks before, so everyone counted had the full time.
+- Opened and Got an answer can be split by On foot and Driving. Signed up, Came back and Logged first fuel show only under All.
+- Both numbers go from 0 to 50. 0 shows as "Off", its picture leaves the line, and there's no gate. The live start is Ask 1 and Account needed Off.
+- Save is the owner's only. Support staff see the numbers with the steppers and Save greyed out.
+- Moving "Need an account after" from Off to a number asks first, in our own dialog: "People will need a free account after 3 answers. Turn it on?" with "Turn on" and "Not now".
+- Test accounts are left out. No names, phones or places anywhere.
+
+STATES
+- Loading: same-size grey shapes. Couldn't load: "Try again" inside the card. Nothing yet: "0" and no chip. Save failed: the numbers typed stay.
+- Getting better is never shown by colour alone: the arrow always comes with it. Fewer than last week: amber with a down arrow.
+
+DOMINION
+- Countries gets two more boxes, "Lowest fuel price a litre" and "Highest fuel price a litre". Same look as the boxes already there, so no drawing.
+
+SCREEN → AREA
+| Screen | Area |
+|---|---|
+| 1 | Overview, the new card |
+| 2 | Getting started, by day |
+| 3 | Settings, Sign-up tab |

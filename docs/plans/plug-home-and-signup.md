@@ -3,7 +3,7 @@
 **Size:** Full (sign-in, personal data and paid photo reading). Worktree `C:/Roam/goride-plug-home`, branch `plug-home`.
 
 ## Where we stopped
-**29 Dec 2026:** plan written and checked against the code by a second reader (20 gaps, all fixed below). Nothing built. Next: the drawing prompts for §4's screens, then stage 1.
+**29 Dec 2026:** plan written and checked against the code by a second reader (20 gaps, all fixed below). Nothing built. Drawing prompts written (§4, "To draw"). Next: the owner draws them, they are checked against this plan, then stage 1.
 **Waiting on the owner:** §5 rule 20 only (a first fill before scanning papers). Nothing else waits for it.
 
 ## 1. Goal
@@ -108,12 +108,12 @@ Nothing about places loads, and location isn't asked for, until something is tap
 - First ever fill: "Log your next fill to see your km per litre."
 
 ### 4.8 Keep it (new sheet): the soft ask
-- "Keep your buttons and trips on any phone." **Continue with Google**, **Use email**, **Later**.
+- "Keep your buttons and trips on any phone." The privacy tick, empty, then **Continue with Google**, **Use email**, **Later**.
 - Comes up on returning to Home after the first answer, and once more after the second. Never a third time, never over a map, a form or Help.
 
 ### 4.9 Create your free account (changed Sign in): the wall
 - The app asks the server first. **Only if something came back** does the wall show, in place of it: "See taxis near you". One line: "Free. It takes a few seconds."
-- The privacy tick **first**, then Continue with Google (and Apple on iPhone), then email. **I have an account** switches to sign in.
+- The privacy tick **first**, then Continue with Google (and Apple on iPhone), then **Use email**, which opens the email form. **I have an account** switches to sign in.
 - **Back**, on screen and Android's own, goes to Home and never to the page that opened the wall. The Help tab stays at the bottom.
 - After signing in, the answer they asked for opens by itself.
 - No signal: the wall never shows.
@@ -127,7 +127,7 @@ Nothing about places loads, and location isn't asked for, until something is tap
 - **Settings → Sign-up** (new tab): **Ask after** (answers) and **Require after** (answers, 0 = never). Save, owner only. Shows "Require is not used on iPhone".
 - Loading, couldn't load, nothing yet and read-only for staff.
 
-**To draw:** phone 13, or 15 with rule 20 (Odometer first, Scan your papers later): Welcome, Home on foot, Home driving without a vehicle, Home driving with one, Home without papers, Your buttons, Nearby, Vehicle empty, Pump photo, Check, Fuel saved, Keep it, Create account. Admin 3 desktop + 3 phone: Overview, by day, Sign-up tab. The shared loading, empty, error and no-signal drawings already exist.
+**To draw (prompts written 29 Dec 2026, in `docs/stitch/`):** `plug-home-phone-prompt.txt` 11 screens, plus 3 for rule 20 (Screens 12 to 14); `plug-home-admin-web-prompt.txt` 3; `plug-home-admin-phone-prompt.txt` 3. Welcome, Alert settings and Dominion's two boxes keep their look, so they aren't drawn. Loading, empty, error and no-signal drawings already exist.
 
 ## 5. Rules
 **Home and buttons**
