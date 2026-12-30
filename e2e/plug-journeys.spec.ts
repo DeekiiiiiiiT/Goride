@@ -63,8 +63,9 @@ test('eight Plug journeys', async ({ page }) => {
   await page.getByRole('button', { name: 'Log fuel' }).click();
   await expect(page).toHaveURL(/#\/fuel/);
   await press(page, /Type it instead/);
+  await expect(page.getByText('The pump or the receipt')).toBeVisible();
+  await press(page, /Type it instead/);
   await page.getByRole('textbox', { name: 'Odometer' }).fill('230');
-  await press(page, /Yes, next/);
   await page.getByRole('textbox', { name: 'You paid' }).fill('6244');
   await page.getByRole('textbox', { name: 'Litres' }).fill('35');
   await page.getByRole('button', { name: 'Save', exact: true }).click();

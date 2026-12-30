@@ -6,6 +6,8 @@ export type Pack = {
   money: { currency: string; sign: string }; timeZone: string; weekStartsOn: number; distanceUnit: 'km' | 'mi';
   areaName: string; areaNamePlural: string; areas: string[];
   phone: { dialCode: string; pattern: string; example: string; localAreaCode: string | null };
+  /** What a litre of fuel costs there. Null: nobody has said. Missing in an older copy kept on the phone. */
+  fuel?: { low: number; high: number } | null;
   /** Missing in a copy kept on the phone from before these were added. */
   emergency?: { kind: 'police' | 'ambulance' | 'fire'; number: string }[]; transport?: { id: string; name: string; icon: string }[]; support?: { whatsapp: string | null; email: string | null };
 };

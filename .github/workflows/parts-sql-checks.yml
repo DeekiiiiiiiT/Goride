@@ -111,6 +111,7 @@ on:
       - 'supabase/tests/partners_cleanup_checks.sql'
       - 'supabase/tests/plug_store_stock_checks.sql'
       - 'supabase/tests/plug_home_checks.sql'
+      - 'supabase/tests/plug_fuel_photo_checks.sql'
       - 'supabase/tests/plug_photos_results_checks.sql'
       - 'supabase/tests/plug_countries_checks.sql'
       - 'supabase/tests/plug_shops_country_checks.sql'
@@ -260,6 +261,7 @@ on:
       - 'supabase/tests/partners_cleanup_checks.sql'
       - 'supabase/tests/plug_store_stock_checks.sql'
       - 'supabase/tests/plug_home_checks.sql'
+      - 'supabase/tests/plug_fuel_photo_checks.sql'
       - 'supabase/tests/plug_photos_results_checks.sql'
       - 'supabase/tests/plug_countries_checks.sql'
       - 'supabase/tests/plug_shops_country_checks.sql'
@@ -495,7 +497,9 @@ jobs:
           docker cp supabase/tests/plug_store_stock_checks.sql "$db_container":/tmp/plug_store_stock_checks.sql
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/plug_store_stock_checks.sql
           docker cp supabase/tests/plug_home_checks.sql "$db_container":/tmp/plug_home_checks.sql
+          docker cp supabase/tests/plug_fuel_photo_checks.sql "$db_container":/tmp/plug_fuel_photo_checks.sql
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/plug_home_checks.sql
+          docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/plug_fuel_photo_checks.sql
           docker cp supabase/tests/plug_photos_results_checks.sql "$db_container":/tmp/plug_photos_results_checks.sql
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/plug_photos_results_checks.sql
           docker cp supabase/tests/plug_phone_alerts_checks.sql "$db_container":/tmp/plug_phone_alerts_checks.sql

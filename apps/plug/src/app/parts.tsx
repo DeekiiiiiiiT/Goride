@@ -17,7 +17,7 @@ export function Face({ look, logo, size = '' }: { look: Pick<Look, 'icon' | 'tin
   return logo && !bad ? <span aria-hidden="true" className={`rp-tile logo ${size}`}><img src={logo} alt="" draggable={false} decoding="async" onError={() => setBad(true)} /></span> : <Tile look={look} size={size} />;
 }
 
-export const Round = ({ icon, label, onClick, kind = '', fill, pressed, off }: { icon: string; label: string; onClick: () => void; kind?: '' | 'float' | 'main' | 'soft' | 'out'; fill?: boolean; pressed?: boolean; off?: boolean }) => <button type="button" disabled={off} aria-label={label} aria-pressed={pressed} className={`rp-round ${kind}`} onClick={onClick}><Icon name={icon} fill={fill} /></button>;
+export const Round = ({ icon, label, onClick, kind = '', fill, pressed, off }: { icon: string; label: string; onClick: () => void; kind?: '' | 'float' | 'main' | 'soft' | 'out' | 'edge'; fill?: boolean; pressed?: boolean; off?: boolean }) => <button type="button" disabled={off} aria-label={label} aria-pressed={pressed} className={`rp-round ${kind}`} onClick={onClick}><Icon name={icon} fill={fill} /></button>;
 type BtnProps = { icon?: string; children?: ReactNode; label?: string; kind?: string; busy?: boolean; onClick?: () => void; submit?: boolean };
 /** One solid button on a screen; the others are `kind="second"`. */
 export const Btn = ({ icon, children, label, kind = '', busy, onClick, submit }: BtnProps) => <button type={submit ? 'submit' : 'button'} aria-label={label} aria-busy={busy || undefined} disabled={busy} className={`rp-btn ${kind}`} onClick={onClick}>{icon ? <Icon name={icon} /> : null}{children}</button>;

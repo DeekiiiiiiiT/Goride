@@ -31,6 +31,14 @@ export function readCountryFields(body: Row, now: { phone_pattern?: string | nul
   if (typeof body.has_land_border === "boolean") out.has_land_border = body.has_land_border;
   if (body.currency !== undefined) { const v = words(body.currency, 3).toUpperCase(); if (v && !/^[A-Z]{3}$/.test(v)) throw new Say("The money code has 3 letters, like BBD"); out.currency = v || null; }
   text("money_sign", 6);
+  if (body.fuel !== undefined) {
+    const f = (body.fuel || {}) as Row, [low, high] = ["low", "high"].map((k) => (f[k] === null || f[k] === undefined || f[k] === "" ? null : Math.round(Number(f[k]) * 100) / 100));
+    if (low !== null || high !== null) {
+      if (low === null || high === null) throw new Say("Type both fuel prices, or leave both empty");
+      if (!(low > 0 && high > low && high < 1e9)) throw new Say("The lowest fuel price has to be under the highest");
+    }
+    Object.assign(out, { fuel_low: low, fuel_high: high });
+  }
   if (body.time_zone !== undefined) {
     const v = words(body.time_zone, 60);
     if (v) try { new Intl.DateTimeFormat("en", { timeZone: v }); } catch { throw new Say("Choose a clock from the list"); }

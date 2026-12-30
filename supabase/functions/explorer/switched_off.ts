@@ -7,6 +7,7 @@ const STOPS: [string, RegExp, string[], string][] = [
   ["POST", /^\/pins$/, ["plug.map_it"], "Adding places"], ["POST", /^\/places\/[^/]+\/facility$/, ["plug.map_it"], "Adding places"], ["POST", /^\/places\/[^/]+\/spot$/, ["plug.map_it"], "Adding places"],
   ["POST", /^\/fuel-logs$/, ["plug.fuel_log"], "Fuel"], ["PATCH", /^\/fuel-logs\/[^/]+$/, ["plug.fuel_log"], "Fuel"],
   ["POST", /^\/vehicles$/, ["plug.garage"], "Vehicle"], ["PATCH", /^\/vehicles\/[^/]+$/, ["plug.garage"], "Vehicle"], ["POST", /^\/services$/, ["plug.garage"], "Vehicle"], ["PATCH", /^\/services\/[^/]+$/, ["plug.garage"], "Vehicle"],
+  ["POST", /^\/pump-scan$/, ["plug.fuel_log"], "Fuel"],
   // Fuel and Vehicle both read the odometer; Vehicle and Papers both read papers.
   ["POST", /^\/odometer-scan$/, ["plug.garage", "plug.fuel_log"], "Vehicle"], ["POST", /^\/vehicle-papers\/(read|check)$/, ["plug.garage", "plug.documents"], "Papers"],
   ["PUT", /^\/papers$/, ["plug.documents"], "Papers"], ["POST", /^\/reminders$/, ["plug.documents"], "Papers"],

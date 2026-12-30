@@ -52,7 +52,7 @@ export function AddVehicleScreen() {
     // The last answer said there was none.
     keep(`${COPY}vehicle`, null); showCar(); const fuel = isFuelNext(); fuelDone();
     if (fuel && odometer) keep(`${COPY}fuel`, { ...read<Record<string, unknown>>(`${COPY}fuel`), key: crypto.randomUUID(), odometer });
-    navigate(!fuel ? '/home' : odometer ? '/fuel?step=3' : '/fuel', { replace: true });
+    navigate(!fuel ? '/home' : odometer ? '/fuel?step=2' : '/fuel', { replace: true });
   };
   const asked = params.get('step') || 'fitness';
   const step = asked === 'fitness' ? 'fitness' : asked === 'fitness-check' && d.fitness ? asked : !d.fitness ? 'fitness' : asked === 'registration' ? asked : asked === 'registration-check' && d.registration ? asked : !d.registration ? 'registration' : (asked === 'car' || asked === 'odometer') && d.car ? asked : 'registration-check';

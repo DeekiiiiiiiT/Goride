@@ -11,7 +11,7 @@ What goes on https://roamenterprise.co/privacy once the owner says yes. The page
 
 **What we keep with your account.** Your name, email and the country you choose; your vehicle's make, model, year, colour, plate, chassis and engine numbers, and when its papers end; your odometer readings, fuel, service and reminders, with where you filled up and any receipt photo you add; what you save; and the places, prices, routes and problems you send us. We don't collect your contacts or card details.
 
-**Photos of your papers and odometer.** To read them, we send the photo to a reading service, Google or OpenAI. We keep the details, never the picture.
+**Photos of your papers, odometer and the pump or receipt.** To read them, we send the photo to a reading service, Google or OpenAI. We keep the details, never the picture.
 
 **Asking a shop to hold a part.** When you ask a shop to hold a part, that shop gets the name and phone number you type, so it can answer and find your part. Roam staff can't see them in our tools. We erase them when the shop says no, when you cancel, when nobody answers, or when the hold is over, by the next night. We keep which part it was and how it ended for 90 days, so you can see it in My holds. If you leave the number on your phone, the app fills it in next time; signing out clears it.
 

@@ -114,5 +114,5 @@ test("taken down: we couldn't find that bus", async ({ page }) => {
 });
 test("share gives the bus's own link", async ({ page }) => {
   const n = world(); await stand(page, n.at); if (!PHONE) await page.addInitScript(() => { Object.defineProperty(navigator, "share", { value: (d: unknown) => { (window as unknown as { shared: unknown }).shared = d; return Promise.resolve(); } }); });
-  await go(page, `/buses/${n.main}`); await btn(page, "Share").click(); if (PHONE) return shareShut(); expect(await page.evaluate(() => (window as unknown as { shared: { url: string } }).shared.url)).toMatch(new RegExp(`/#/buses/${n.main}\\.ab$`));
+  await go(page, `/buses/${n.main}`); await btn(page, "Share").click(); if (PHONE) return shareShut(); expect(await page.evaluate(() => (window as unknown as { shared: { url: string } }).shared.url)).toMatch(new RegExp(`/(#|open)/buses/${n.main}\\.ab$`));
 });

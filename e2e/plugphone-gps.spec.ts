@@ -16,7 +16,7 @@ test("a fill with the phone's own location: readings arrive, and a station besid
     await context.grantPermissions(["geolocation"]);
     await page.goto("/#/welcome"); await page.evaluate(([k, s]) => { localStorage.setItem(k, s); }, [PLUG_KEY, JSON.stringify(p.session)]);
     const fill = async (km: string) => {
-      await page.goto("about:blank"); await page.goto("/#/fuel"); await btn(page, "Type it instead").click(); await page.getByRole("textbox", { name: "Odometer" }).fill(km); await btn(page, "Yes, next").click();
+      await page.goto("about:blank"); await page.goto("/#/fuel"); await btn(page, "Type it instead").click(); await expect(btn(page, "Take a photo of the pump").or(page.getByLabel("Take a photo of the pump"))).toBeAttached(); await btn(page, "Type it instead").click(); await page.getByRole("textbox", { name: "Odometer" }).fill(km);
       await page.getByLabel("You paid").fill("5000"); await page.getByLabel("Litres").fill("28"); await page.getByRole("radio", { name: "87", exact: true }).click(); await page.waitForTimeout(22_000);
       await btn(page, "Save").click(); const again = btn(page, "Yes, save it"); await expect(btn(page, "Done").or(again)).toBeVisible(); if (await again.isVisible()) await again.click(); await expect(btn(page, "Done")).toBeVisible();
       return sql(`with r as (select g.*, x.v from explorer.fuel_gps g join explorer.fuel_log f on f.id = g.fuel_log_id left join lateral jsonb_array_elements(g.readings->'readings') x(v) on true where f.vehicle_id = ${lit(car)} and f.odometer = ${km})

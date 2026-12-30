@@ -4,7 +4,7 @@ import type { SupabaseClient, User } from "npm:@supabase/supabase-js@2";
 import { isId } from "./my_vehicle.ts";
 
 export type AccountDeps = { admin: () => SupabaseClient; who: (c: Context) => Promise<User>; /** False when it isn't theirs. */ takeBackPin: (sb: SupabaseClient, user: User, placeId: string) => Promise<boolean> };
-export const SWITCHES = ["service", "papers", "reports", "news"] as const;
+export const SWITCHES = ["service", "papers", "fuel", "reports", "news"] as const;
 const TABLE: Record<string, string> = { report: "place_report", fare: "fare_report", route: "route_suggestion", bus: "bus_report" };
 
 export type Home = { started: "foot" | "drive"; ids: string[]; trip: boolean; car: boolean; changed: boolean; at: number };
@@ -77,7 +77,7 @@ export function registerMyAccount(app: Hono, deps: AccountDeps) {
     return c.json({ ok: true });
   }));
   app.get("/me/alert-settings", run("Couldn't load it", async (c, sb, user) => {
-    const { data, error } = await sb.schema("explorer").from("profile").select("alert_service,alert_papers,alert_reports,alert_news").eq("user_id", user.id).maybeSingle();
+    const { data, error } = await sb.schema("explorer").from("profile").select("alert_service,alert_papers,alert_fuel,alert_reports,alert_news").eq("user_id", user.id).maybeSingle();
     if (error) throw error;
     return c.json(Object.fromEntries(SWITCHES.map((k) => [k, data ? data[`alert_${k}` as keyof typeof data] : k !== "news"])));
   }));

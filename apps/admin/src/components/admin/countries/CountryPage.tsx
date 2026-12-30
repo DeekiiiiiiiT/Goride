@@ -11,7 +11,7 @@ import { CountryChip } from "./CountriesPage";
 const WEEK = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], num = (n: number | null) => (n === null ? "" : String(n));
 const read = (c: Country) => {
   const call = (kind: string) => c.emergency.find((e) => e.kind === kind)?.number || "";
-  return { north: num(c.max_lat), south: num(c.min_lat), east: num(c.max_lng), west: num(c.min_lng), land: c.has_land_border, sign: c.money_sign || "", code: c.currency || "", clock: c.time_zone || "", week: String(c.week_starts_on), unit: c.distance_unit as string, dial: c.dial_code || "", phone: c.phone_example || "", one: c.area_name || "", more: c.area_name_plural || "", areas: c.areas.join("\n"), police: call("police"), ambulance: call("ambulance"), fire: call("fire"), fitness: c.papers.includes("fitness"), registration: c.papers.includes("registration") };
+  return { north: num(c.max_lat), south: num(c.min_lat), east: num(c.max_lng), west: num(c.min_lng), land: c.has_land_border, sign: c.money_sign || "", code: c.currency || "", low: num(c.fuel_low ?? null), high: num(c.fuel_high ?? null), clock: c.time_zone || "", week: String(c.week_starts_on), unit: c.distance_unit as string, dial: c.dial_code || "", phone: c.phone_example || "", one: c.area_name || "", more: c.area_name_plural || "", areas: c.areas.join("\n"), police: call("police"), ambulance: call("ambulance"), fire: call("fire"), fitness: c.papers.includes("fitness"), registration: c.papers.includes("registration") };
 };
 type Values = ReturnType<typeof read>;
 /** What a tick on the list leads to: a box on this page, or the place in Dominion where that work is done. */
@@ -28,7 +28,7 @@ export function CountryPage({ country: c, canEdit, owner, back, fresh, say }: { 
     const did = (...keys: (keyof Values)[]) => keys.some((k) => v[k] !== first[k]), kinds = ["police", "ambulance", "fire"] as const;
     try {
       await road(`/countries/${c.code}`, "PATCH", {
-        seen, ...(did("north", "south", "east", "west") ? { box: { min_lat: v.south, max_lat: v.north, min_lng: v.west, max_lng: v.east } } : {}), ...(did("land") ? { has_land_border: v.land } : {}), ...(did("code") ? { currency: v.code } : {}), ...(did("sign") ? { money_sign: v.sign } : {}), ...(did("clock") ? { time_zone: v.clock } : {}),
+        seen, ...(did("north", "south", "east", "west") ? { box: { min_lat: v.south, max_lat: v.north, min_lng: v.west, max_lng: v.east } } : {}), ...(did("land") ? { has_land_border: v.land } : {}), ...(did("code") ? { currency: v.code } : {}), ...(did("sign") ? { money_sign: v.sign } : {}), ...(did("low", "high") ? { fuel: { low: v.low, high: v.high } } : {}), ...(did("clock") ? { time_zone: v.clock } : {}),
         ...(did("week") ? { week_starts_on: Number(v.week) } : {}), ...(did("unit") ? { distance_unit: v.unit } : {}), ...(did("dial") ? { dial_code: v.dial } : {}), ...(did("phone") ? { phone_example: v.phone } : {}), ...(did("one") ? { area_name: v.one } : {}), ...(did("more") ? { area_name_plural: v.more } : {}), ...(did("areas") ? { areas: v.areas.split("\n") } : {}),
         ...(did(...kinds) ? { emergency: kinds.map((kind) => ({ kind, number: v[kind] })) } : {}), ...(did("fitness", "registration") ? { papers: (["fitness", "registration"] as const).filter((p) => v[p]) } : {}),
       });
@@ -52,6 +52,7 @@ export function CountryPage({ country: c, canEdit, owner, back, fresh, say }: { 
           <fieldset className="pr-plain" disabled={!canEdit || busy}><div className="pr-fields">
             {canEdit ? null : <p className="pm-quiet pr-wide">{live ? "People use this country now. Only the owner can change it" : "View only"}</p>}
             {text("sign", "Money sign", "money", { note: "Like J$", most: 6 })}{text("code", "Money code", "money", { note: "3 letters, like JMD", most: 3 })}
+            {text("low", "Lowest fuel price", null, { note: "One litre", mode: "decimal", most: 10 })}{text("high", "Highest fuel price", null, { note: "One litre", mode: "decimal", most: 10 })}
             {pick("clock", "Clock", <><option value="">Choose</option>{v.clock && !clocks.includes(v.clock) ? <option value={v.clock}>{clockName(v.clock)}</option> : null}{clocks.map((z) => <option key={z} value={z}>{clockName(z)}</option>)}</>)}{pick("week", "Week starts", WEEK.map((d, i) => <option key={d} value={i + 1}>{d}</option>))}
             {pick("unit", "Distance", <><option value="km">km</option><option value="mi">Miles</option></>)}{text("dial", "Dialling code", "phone", { note: "Like 1 or 44", mode: "tel", most: 4 })}
             {text("phone", "A phone number looks like", "phone", { note: "Without the dialling code", mode: "tel", most: 24 })}<span className="pm-notphone" />

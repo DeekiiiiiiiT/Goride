@@ -42,8 +42,10 @@ async function stand(context: BrowserContext, here: Spot) {
   const step = () => context.setGeolocation({ latitude: here.lat + (n++ % 3) * 0.000005, longitude: here.lng, accuracy: 8 }).catch(() => undefined);
   await step(); const t = setInterval(step, 700); return () => clearInterval(t);
 }
+/** Past both photos. With no signal the app goes straight there by itself. */
+async function toCheck(page: Page) { for (const n of [1, 2]) { if (!(await page.evaluate(() => navigator.onLine))) break; await expect(page.locator(`[data-plug-screen="log-fuel-${n}"]`)).toBeVisible(); await btn(page, "Type it instead").click(); } await expect(page.getByRole("textbox", { name: "Odometer" })).toBeVisible(); }
 async function toNumbers(page: Page, km = "47400") {
-  await btn(page, "Log fuel").click(); await btn(page, "Type it instead").click(); await page.getByRole("textbox", { name: "Odometer" }).fill(km); await btn(page, "Yes, next").click();
+  await btn(page, "Log fuel").click(); await toCheck(page); await page.getByRole("textbox", { name: "Odometer" }).fill(km);
   await page.getByLabel("You paid").fill("5000"); await page.getByLabel("Litres").fill("28"); await page.getByRole("radio", { name: "87", exact: true }).click();
 }
 const save = async (page: Page) => { await btn(page, "Save").click(); await expect(btn(page, "Done")).toBeVisible(); };
