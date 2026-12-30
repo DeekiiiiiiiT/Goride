@@ -50,7 +50,7 @@ export function SameCarTwice({ place, owner, go, up }: { place: QualityPlace; ow
               <li key={d.drop_id} data-testid="quality-double" className="pdb-glass flex flex-col gap-4 rounded-[20px] p-4 md:rounded-[24px] md:p-6">
                 <div className="min-w-0">
                   <h2 className="pdb-head break-words text-[17px] font-bold leading-6">{d.car}</h2>
-                  <p className="break-words text-[13px] text-[var(--pdb-muted)]">{d.details}</p>
+                  <p className="break-words text-[13px] text-[var(--pdb-muted)]">{d.details.replace("–now", " on")}</p>
                 </div>
                 <Compare d={d} />
                 {owner ? (

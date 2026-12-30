@@ -25,7 +25,7 @@ function fail(c: Context, error: unknown, fallback: string) {
   return c.json({ error: fallback }, 500);
 }
 
-const bodyOf = async (c: Context) => ((await c.req.json().catch(() => null)) ?? {}) as Record<string, unknown>;
+const bodyOf = async (c: Context) => ((await c.req.json().catch(() => null /* an unreadable body has no ids: each route answers 400 */)) ?? {}) as Record<string, unknown>;
 
 /** The ids to change, or null when the list is empty, too long or holds anything that is not an id. */
 function idsFrom(value: unknown): string[] | null {

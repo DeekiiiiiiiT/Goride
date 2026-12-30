@@ -34,7 +34,7 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
   } catch {
     throw new Error("No connection. Nothing was changed. Try again.");
   }
-  const answer = (await res.json().catch(() => null)) as (T & { error?: string }) | null;
+  const answer = (await res.json().catch(() => null /* no answer to read: the status below decides */)) as (T & { error?: string }) | null;
   if (res.ok && answer) return answer;
   if (res.status === 403) throw new Error("Only the owner can do this.");
   throw new Error(answer?.error || "That didn't work. Try again.");

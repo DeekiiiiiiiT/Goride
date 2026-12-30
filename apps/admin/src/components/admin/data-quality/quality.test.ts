@@ -4,7 +4,7 @@ vi.mock("../../../utils/supabase/client", () => ({ supabase: {} }));
 import { checksOf, hasWords, numbersLine, partWords, placesOf, reasonWords, sharedNote, tickedAtFirst, type Fit, type Overview, type PartToCheck } from "./qualityApi";
 import { placeSearch, readPlace } from "./qualityUrl";
 
-const fit = (id: string, over: Partial<Fit> = {}): Fit => ({ id, carId: `car-${id}`, make: "Toyota", model: "Roomy", code: "M900A", trim: null, engine: null, from: 2016, to: null, position: "front", side: null, reason: "just need to confirm", own: true, url: null, ...over });
+const waiting = (id: string, over: Partial<Fit> = {}): Fit => ({ id, carId: `car-${id}`, make: "Toyota", model: "Roomy", code: "M900A", trim: null, engine: null, from: 2016, to: null, position: "front", side: null, reason: "just need to confirm", own: true, url: null, ...over });
 const part = (fits: Fit[]): PartToCheck => ({ groupId: "g", name: "Front brake pad set", componentId: null, numbers: ["PN5562", "D1060"], fits });
 const overview = (fix: Partial<Overview["fix"]> = {}, state: Overview["matching"]["state"] = "ok"): Overview => ({
   fix: { parts: 0, partCars: 0, gone: 0, goneFits: 0, twice: 0, inUse: 0, makers: 0, matches: 0, schedules: 0, ...fix },
@@ -20,13 +20,13 @@ describe("data quality", () => {
     expect(readPlace("?view=gap").tab).toBe("missing");
   });
   it("ticks everything only when every car waits for the same reason", () => {
-    expect(tickedAtFirst(part([fit("a"), fit("b")]))).toEqual(["a", "b"]);
-    expect(tickedAtFirst(part([fit("a"), fit("b", { reason: "Custom G only" })]))).toEqual([]);
+    expect(tickedAtFirst(part([waiting("a"), waiting("b")]))).toEqual(["a", "b"]);
+    expect(tickedAtFirst(part([waiting("a"), waiting("b", { reason: "Custom G only" })]))).toEqual([]);
   });
   it("offers the note only when the ticked cars share one the owner wrote", () => {
-    expect(sharedNote([fit("a"), fit("b")])).toBe("just need to confirm");
-    expect(sharedNote([fit("a"), fit("b", { reason: "Custom G only" })])).toBeNull();
-    expect(sharedNote([fit("a", { own: false })])).toBeNull();
+    expect(sharedNote([waiting("a"), waiting("b")])).toBe("just need to confirm");
+    expect(sharedNote([waiting("a"), waiting("b", { reason: "Custom G only" })])).toBeNull();
+    expect(sharedNote([waiting("a", { own: false })])).toBeNull();
     expect(sharedNote([])).toBeNull();
   });
   it("says why in plain words and leaves the owner's words alone", () => {
@@ -37,9 +37,9 @@ describe("data quality", () => {
   it("names, places and search", () => {
     expect(numbersLine(["PN5562", "D1060"])).toBe("PN5562 and 1 more number");
     expect(numbersLine([])).toBe("");
-    expect(placesOf([fit("a"), fit("b", { side: "left" }), fit("c", { position: null })])).toEqual(["Front", "Front left"]);
-    expect(hasWords(partWords(part([fit("a")])), "roomy  PAD")).toBe(true);
-    expect(hasWords(partWords(part([fit("a")])), "roomy filter")).toBe(false);
+    expect(placesOf([waiting("a"), waiting("b", { side: "left" }), waiting("c", { position: null })])).toEqual(["Front", "Front left"]);
+    expect(hasWords(partWords(part([waiting("a")])), "roomy  PAD")).toBe(true);
+    expect(hasWords(partWords(part([waiting("a")])), "roomy filter")).toBe(false);
   });
   it("splits the checks into what is wrong and what passed", () => {
     expect(checksOf(overview()).filter((c) => c.n)).toEqual([]);
