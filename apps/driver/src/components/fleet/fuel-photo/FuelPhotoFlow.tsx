@@ -71,7 +71,7 @@ import {
   saveFuelPhotoDraft,
 } from './fuelPhotoDraftStore';
 import { loadGasCardId, loadLastOdometer, saveGasCardId } from '../../../services/offline/fuelSavedCopies';
-import { reportFuelStep } from './fuelPhotoReport';
+import { missingLocationToReport, noteFuelStep, readPatiently, reportFuelStep } from './fuelPhotoReport';
 import { listenForReadings } from './fuelGpsListener';
 import { holdUntil, listenAfterSave } from './fuelGpsAfterSave';
 import { offlineStorage } from '../../../services/offlineStorage';
@@ -80,8 +80,10 @@ import { PHOTO_STORAGE_FULL_MESSAGE, PhotoStorageFullError } from '../../../serv
 
 const PHOTO_MAX_SIZE = 1600;
 const READ_LIMIT_MS = 15_000;
-// Pump photos take the server 10–17 s to read (odometer 2–4 s); 15 s cut good reads off (Sentry ROAM-DRIVER-6).
-const PUMP_READ_LIMIT_MS = 30_000;
+// A slow phone can need over 30 s to shrink, send and read a pump photo (Sentry ROAM-DRIVER-6). After 30 s the driver
+// is told, but an answer that comes later is still used.
+const PUMP_READ_SLOW_MS = 30_000;
+const PUMP_READ_LIMIT_MS = 60_000;
 /** With no new photo for this long the location is switched off (battery); the next photo starts it. */
 const GPS_IDLE_MS = 10 * 60_000;
 const CARD_LIMIT_MS = 10_000;
@@ -215,7 +217,7 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
           const b = await getDraftPhoto(saved.captureId, 'pump');
           if (live) setPumpPhoto(b);
         }
-        reportFuelStep('resume', 'draft resumed after the flow closed', { step: saved.step });
+        noteFuelStep('draft resumed after the flow closed', { step: saved.step });
       }
       if (live) setLoaded(true);
       const card = await loadGasCardId();
@@ -270,7 +272,6 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
   // the driver anything. Readings close to a photo place that photo (packages/fuel-core/fillGps).
   useEffect(() => {
     if (!loaded || !gpsOn) return;
-    let reported = false;
     stopGpsIn(GPS_IDLE_MS);
     return listenForReadings(
       (r) => {
@@ -294,8 +295,7 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
       (why, ended) => {
         if (ended) setGpsOn(false);
         if (!closedRef.current && !draftRef.current.location) update({ locationMissingReason: why });
-        if (!reported) reportFuelStep('gps', why);
-        reported = true;
+        noteFuelStep('no location this time', { why });
       },
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -377,7 +377,7 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
         update({ odometerKm: reading, odometerSource: 'photo' });
       }
     } catch (e) {
-      if (isOnline) reportFuelStep('odometer_read', e instanceof Error ? e.message : String(e));
+      if (isOnline && !closedRef.current) reportFuelStep('odometer_read', e instanceof Error ? e.message : String(e));
     }
   };
 
@@ -385,10 +385,16 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
     pumpReadFor.current = file;
     setPumpReadFailed(false);
     try {
-      const res = await withTimeout(
+      const res = await readPatiently(
         api.processFuelReceipt(file instanceof File ? file : new File([file], 'pump.jpg', { type: 'image/jpeg' })),
-        PUMP_READ_LIMIT_MS,
-        'Pump reading',
+        {
+          slowMs: PUMP_READ_SLOW_MS,
+          limitMs: PUMP_READ_LIMIT_MS,
+          label: 'Pump reading',
+          onSlow: () => {
+            if (pumpReadFor.current === file) setPumpReadFailed(true);
+          },
+        },
       );
       if (pumpReadFor.current !== file) return;
       const patch: Partial<FuelPhotoDraft> = {};
@@ -401,13 +407,14 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
         setLitersText(String(res.liters));
       }
       if (Object.keys(patch).length) update({ ...patch, totalSource: 'photo' });
-      if (!patch.total || !patch.liters) setPumpReadFailed(true);
+      setPumpReadFailed(!patch.total || !patch.liters);
     } catch (e) {
       if (pumpReadFor.current !== file) return;
       setPumpReadFailed(true);
       // No signal: let the read run again once signal is back.
       if (typeof navigator !== 'undefined' && !navigator.onLine) pumpReadFor.current = null;
-      if (isOnline) reportFuelStep('pump_read', e instanceof Error ? e.message : String(e));
+      // Saved already: the server reads the photo itself, so nothing is lost.
+      if (isOnline && !closedRef.current) reportFuelStep('pump_read', e instanceof Error ? e.message : String(e));
     }
   };
 
@@ -520,6 +527,8 @@ export function FuelPhotoFlow({ user, driverRecord, lastOdometer: lastOdometerPr
         releaseDraft: { ...FUEL_DRAFT_REF },
       });
       toast.success('Saved on this phone');
+      const noLocation = missingLocationToReport(draft);
+      if (noLocation) reportFuelStep('gps', noLocation);
       if (held) {
         listenAfterSave(
           draft,

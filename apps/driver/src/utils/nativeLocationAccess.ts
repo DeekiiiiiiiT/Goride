@@ -82,14 +82,20 @@ const FUEL_GPS_LOW_ACCURACY: FuelGeoOptions = {
   maximumAge: 10000,
 };
 
-function mapNativeGeoError(err: unknown): string {
-  const code = (err as { code?: string })?.code;
-  if (code === 'NOT_AUTHORIZED' || code === 'LOCATION_DISABLED') {
-    return 'Location permission denied';
-  }
-  if (code === 'POSITION_UNAVAILABLE') return 'Location information unavailable';
-  if (code === 'TIMEOUT') return 'Location request timed out';
-  return 'Failed to get location';
+/** What @capacitor/geolocation 7 answers with (GeolocationErrors, Android and iPhone). */
+const NATIVE_GEO_ERRORS: Record<string, string> = {
+  'OS-PLUG-GLOC-0002': 'Location information unavailable',
+  'OS-PLUG-GLOC-0003': 'Location permission denied',
+  'OS-PLUG-GLOC-0007': 'Location is switched off',
+  'OS-PLUG-GLOC-0008': 'Location permission denied',
+  // "denied" matters: the fuel listener stops on it, so Android's "turn on location" box is not shown again and again.
+  'OS-PLUG-GLOC-0009': 'Turning on location was denied',
+  'OS-PLUG-GLOC-0010': 'Location request timed out',
+};
+
+export function mapNativeGeoError(err: unknown): string {
+  const code = (err as { code?: string } | null)?.code;
+  return (code && NATIVE_GEO_ERRORS[code]) || `Failed to get location${code ? ` (${code})` : ''}`;
 }
 
 /** Prefer plugin/browser fix time; never invent wall-clock as the measurement time. */

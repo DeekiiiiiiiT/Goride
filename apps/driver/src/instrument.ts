@@ -2,8 +2,10 @@ import * as Sentry from '@sentry/capacitor';
 import { init as sentryReactInit, browserTracingIntegration, replayIntegration } from '@sentry/react';
 import { Capacitor } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
+import { isTestServer } from '@roam/api-client/testServer';
 
-const dsn = import.meta.env.VITE_SENTRY_DSN;
+/** Automatic checks run with a made-up server: what breaks there is not a real problem. */
+const dsn = isTestServer(import.meta.env.VITE_SUPABASE_URL) ? undefined : import.meta.env.VITE_SENTRY_DSN;
 
 /** Written by MainActivity when the WebView renderer dies; reported on next boot. */
 export const WEBVIEW_RENDER_GONE_PREF = 'webview_render_process_gone';
