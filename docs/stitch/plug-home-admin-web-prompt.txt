@@ -58,7 +58,7 @@ SCREEN 1 — Overview
 
 SCREEN 2 — Getting started, by day
 - Menu: "Overview" selected. A round back button beside the page title "Getting started". At the right of the title a white pill switch: "This week" (selected, indigo) and "Last week".
-- Three pill filters: "All" selected in solid indigo, "On foot" with a running shoe picture, "Driving" with a red car picture.
+- Three pill filters: "All" selected in solid indigo, "Pedestrians" with a running shoe picture, "Drivers" with a red car picture.
 - A white card with a simple bar chart, 280 px tall: seven days along the bottom, "Tue 22" to "Mon 28", and for each day two thick rounded bars side by side, indigo for opened and teal #0e7490 for got an answer, with the number above each bar. Opened: 26, 24, 20, 14, 22, 23, 35. Got an answer: 19, 17, 14, 10, 16, 16, 26. A small key at the top right of the card: indigo dot "Opened", teal dot "Got an answer".
 - A departure board with columns Day, Opened, Got an answer, Signed up. Seven rows: "Tue 22 Dec" 26, 19, 6; "Wed 23 Dec" 24, 17, 5; "Thu 24 Dec" 20, 14, 4; "Fri 25 Dec" 14, 10, 3; "Sat 26 Dec" 22, 16, 5; "Sun 27 Dec" 23, 16, 6; "Mon 28 Dec" 35, 26, 9. A bold last row "This week" 164, 118, 38.
 
@@ -81,7 +81,7 @@ Plan: docs/plans/plug-home-and-signup.md §4.11. The plan wins where they differ
 
 RULES
 - "This week" is the last seven days. "Came back" and "Logged first fuel" are for phones and vehicles from two weeks before, so everyone counted had the full time.
-- Opened and Got an answer can be split by On foot and Driving. Signed up, Came back and Logged first fuel show only under All.
+- Opened and Got an answer can be split by how people started, Pedestrians and Drivers. Signed up, Came back and Logged first fuel show only under All.
 - Both numbers go from 0 to 50. 0 shows as "Off", its picture leaves the line, and there's no gate. The live start is Ask 1 and Account needed Off.
 - Save is the owner's only. Support staff see the numbers with the steppers and Save greyed out.
 - Moving "Need an account after" from Off to a number asks first, in our own dialog: "People will need a free account after 3 answers. Turn it on?" with "Turn on" and "Not now".

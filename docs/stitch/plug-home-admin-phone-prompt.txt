@@ -53,7 +53,7 @@ SCREEN 1 — Overview
 SCREEN 2 — Getting started
 - Top bar: round back button, title "Getting started". No bottom bar.
 - A full-width two-part switch: "This week" (selected, solid indigo) and "Last week".
-- Three pill filters: "All" selected in solid indigo, "On foot" with a running shoe picture, "Driving" with a red car picture.
+- Three pill filters: "All" selected in solid indigo, "Pedestrians" with a running shoe picture, "Drivers" with a red car picture.
 - One white card with a thick indigo line running down its left through five round white stops, one per row. Each row has a 44 px picture tile, a bold label, and at the right a 28 px extra bold number with a small line of soft text under it:
   - white phone, "Opened it first time", "164", "131 last week"
   - magnifying glass, "Got an answer", "118", "88 last week"
@@ -81,7 +81,7 @@ Plan: docs/plans/plug-home-and-signup.md §4.11. The plan wins where they differ
 
 RULES
 - "This week" is the last seven days. "Came back" and "Logged first fuel" are for phones and vehicles from two weeks before, so everyone counted had the full time.
-- Opened and Got an answer can be split by On foot and Driving. Signed up, Came back and Logged first fuel show only under All.
+- Opened and Got an answer can be split by how people started, Pedestrians and Drivers. Signed up, Came back and Logged first fuel show only under All.
 - Both numbers go from 0 to 50. 0 shows as "Off", its picture leaves the line, and there's no gate. The live start is Ask 1 and Account needed Off.
 - Save is the owner's only. Support staff see the numbers with the steppers and Save greyed out.
 - Moving "Need an account after" from Off to a number asks first, in our own dialog: "People will need a free account after 3 answers. Turn it on?" with "Turn on" and "Not now".
