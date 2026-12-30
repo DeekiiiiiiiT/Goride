@@ -4,11 +4,12 @@
 import type { Hono } from "npm:hono@4.3.11";
 import { requireAuth } from "./rbac_middleware.ts";
 import { fetchCanonicalLedgerEventsInPeriod } from "./ledger_driver_events.ts";
+import { signedAdjustmentAmount, uberCorrectionKind } from "../../../packages/finance-core/src/uberCorrections.ts";
 
 const PREFIX = "/make-server-37f42386";
 
 /** Same aggregation shape as GET /ledger/fleet-summary (canonical ledger_event rows). */
-function aggregateFleetSummaryFromLedgerLikeEntries(entries: any[]): {
+export function aggregateFleetSummaryFromLedgerLikeEntries(entries: any[]): {
   totalEarnings: number;
   totalTripCount: number;
   totalCashCollected: number;
@@ -76,6 +77,28 @@ function aggregateFleetSummaryFromLedgerLikeEntries(entries: any[]): {
     } else if (eventType === "tip") {
       revenueByType.tip += net;
       totalEarnings += net;
+    } else if (uberCorrectionKind(e) !== null) {
+      // A correction to an older trip: money, but not a trip.
+      const signed = signedAdjustmentAmount(e);
+      const isTip = uberCorrectionKind(e) === "tip";
+      totalEarnings += signed;
+      if (isTip) revenueByType.tip += signed;
+      else {
+        // Day, driver and platform rows hold fares only, so a tip correction stays out of them too.
+        revenueByType.fare += signed;
+        const add = (map: Map<string, { earnings: number; tripCount: number }>, key: string) => {
+          const row = map.get(key) ?? { earnings: 0, tripCount: 0 };
+          row.earnings += signed;
+          map.set(key, row);
+        };
+        if (entryDate.length === 10) add(dailyMap, entryDate);
+        add(platformMap, platform);
+        if (driverId !== "unknown") {
+          const drv = driverMap.get(driverId) ?? { driverName, earnings: 0, tripCount: 0 };
+          drv.earnings += signed;
+          driverMap.set(driverId, drv);
+        }
+      }
     } else if (eventType === "promotion" || eventType === "incentive") {
       revenueByType.promotion += net;
     } else if (net > 0) {
