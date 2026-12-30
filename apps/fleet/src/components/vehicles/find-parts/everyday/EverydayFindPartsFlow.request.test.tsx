@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import React from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, onlineManager } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const ask = vi.hoisted(() => vi.fn());
@@ -32,5 +32,16 @@ describe("Ask for a part", () => {
     fireEvent.click(button());
     expect(await screen.findByText("Request sent")).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("with no signal it fails at once instead of staying on Sending", async () => {
+    onlineManager.setOnline(false);
+    try {
+      ask.mockRejectedValueOnce(new Error("Failed to fetch"));
+      fireEvent.click(button());
+      expect((await screen.findByRole("alert")).textContent).toContain("Try again");
+    } finally {
+      onlineManager.setOnline(true);
+    }
   });
 });

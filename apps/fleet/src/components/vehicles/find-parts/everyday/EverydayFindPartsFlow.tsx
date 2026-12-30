@@ -178,7 +178,8 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
         kind: "add_part_info",
       });
     },
-    onSuccess: () => setRequestSent(true),
+    // No signal: fail at once and say so, never wait in silence.
+    networkMode: "always",
   });
 
   const displayCarLabel = useMemo(() => {
@@ -637,7 +638,7 @@ export function EverydayFindPartsFlow({ cars, capture, onUseInService }: Props) 
                 <p className={`max-w-md text-[17px] ${MUTED}`}>
                   Your {model || "car"} does have {selectedTypeName.toLowerCase()}. We haven&apos;t added the right ones yet — we can find them for you.
                 </p>
-                <SBtn kind="primary" size="lg" iconAfter="arrow_forward" className="w-full max-w-sm" disabled={requestMut.isPending} onClick={() => requestMut.mutate(selectedTypeName)}>
+                <SBtn kind="primary" size="lg" iconAfter="arrow_forward" className="w-full max-w-sm" disabled={requestMut.isPending} onClick={() => requestMut.mutate(selectedTypeName, { onSuccess: () => setRequestSent(true) })}>
                   {requestMut.isPending ? "Sending…" : "Ask Roam to find it"}
                 </SBtn>
                 {requestMut.isError ? (
