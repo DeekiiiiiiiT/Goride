@@ -143,7 +143,7 @@ test("a shared link to a shop that's off, or never was (5, 6, 25)", async ({ pag
 
 test("the map: the shop's pin opens its page, and back returns (27)", async ({ page }) => {
   const a = await shop({ lat: 18.0128, lng: -76.7967 }, `Pin <b>& Shop ${randomUUID().slice(0, 4)}`); const name = sql(`select name from partners.location where id = ${lit(a.shop)}`);
-  await at(page, "/nearby?show=parts&go=driving"); const line = page.getByRole("button", { name: name }); await expect(line.first()).toBeVisible(); expect(await page.locator("b", { hasText: "Shop" }).count()).toBe(0);
+  await at(page, "/nearby?show=parts"); const line = page.getByRole("button", { name: name }); await expect(line.first()).toBeVisible(); expect(await page.locator("b", { hasText: "Shop" }).count()).toBe(0);
   await line.last().click(); await expect(page.getByRole("heading", { level: 1 })).toHaveText(name); await btn(page, "Go back").click(); await expect(page).toHaveURL(/nearby/);
 });
 
@@ -214,6 +214,6 @@ test("a part: copy its number, share it, and a long list of shops", async ({ pag
   await page.addInitScript(() => { Object.defineProperty(navigator, "share", { value: async (d: unknown) => { (window as any).shared = d; } }); Object.defineProperty(navigator, "clipboard", { value: { writeText: async (t: string) => { (window as any).copied = t; } } }); });
   const p = parts(); const a = await shop(near, "Many Shop"); for (let i = 0; i < 12; i++) link(await a.item({ name: `Pads ${i}`, price: 100 + i }), p.pads);
   await at(page, `/parts/${p.pads}`); await expect(page.locator("[data-live-row=stock]")).toHaveCount(10); await expect(page.getByRole("heading", { name: "In 1 shop" })).toBeVisible(); await expect(page.getByRole("tab")).toHaveCount(0); await btn(page, "Show more").click(); await expect(page.locator("[data-live-row=stock]")).toHaveCount(12); await expect(btn(page, "Show more")).toHaveCount(0);
-  await btn(page, "Copy part number").click(); await expect(page.locator(".rp-toast")).toHaveText("Part number copied"); expect(await page.evaluate(() => (window as any).copied)).toBe(`04-${p.w}-1`); await btn(page, "Share").click(); if (PHONE) await shareShut(); else expect(await page.evaluate(() => (window as any).shared)).toEqual({ title: `Front pads ${p.w}`, url: expect.stringContaining(`/#/parts/${p.pads}`) });
+  await btn(page, "Copy part number").click(); await expect(page.locator(".rp-toast")).toHaveText("Part number copied"); expect(await page.evaluate(() => (window as any).copied)).toBe(`04-${p.w}-1`); await btn(page, "Share").click(); if (PHONE) await shareShut(); else expect(await page.evaluate(() => (window as any).shared)).toEqual({ title: `Front pads ${p.w}`, url: expect.stringMatching(new RegExp(`/(#|open)/parts/${p.pads}$`)) });
   await btn(page, "Go back").click(); await expect(page.getByRole("tab", { name: "All shops" })).toBeVisible(); // opened from a link
 });

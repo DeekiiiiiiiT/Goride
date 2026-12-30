@@ -3,8 +3,7 @@ import { standIn } from './plug-stand-in';
 
 test('looking for a restroom: the nearest first, and a gas station that has one says so', async ({ page }) => {
   await standIn(page);
-  await page.goto('/#/nearby');
-  await page.getByRole('button', { name: 'Restroom' }).click();
+  await page.goto('/#/nearby?show=restroom');
   const rows = page.locator('[data-live-row=place]');
   await expect(rows).toHaveCount(2);
   await expect(rows.nth(0)).toContainText('Near Restroom');

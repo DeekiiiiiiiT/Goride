@@ -44,7 +44,7 @@ test("every icon is in the icon file", async ({ page }) => {
   expect(missing).toEqual([]);
 });
 
-for (const [route, words, icon] of [["/garage", "Sign in to see your vehicle", "directions_car"], ["/me/alerts", "Sign in to get alerts", "notifications"]]) {
+for (const [route, words, icon] of [["/garage/plan", "Sign in to see your vehicle", "directions_car"], ["/me/alerts", "Sign in to get alerts", "notifications"]]) {
   test(`the empty page ${route} shows its icon, and no broken picture`, async ({ page }) => {
     await standIn(page);
     await page.goto(`/#${route}`);

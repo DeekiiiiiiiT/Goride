@@ -75,7 +75,7 @@ export function NearbyScreen() {
       </header>
       <div className="rp-near-top">
         <div className="rp-services" role="group" aria-label="What to look for">
-          {mine.length ? <div className={`own ${mine.length > 4 ? 'many' : ''}`}>{mine.map((id) => { const on = find.show.includes(id); return <ServiceBtn key={id} look={buttonOf(id)!} on={on} onClick={() => change({ ...find, show: on ? [] : [id] })} />; })}</div> : null}
+          {mine.length ? <div className={`own ${mine.length > 4 ? 'many' : ''}`} style={{ flexGrow: Math.min(mine.length, 4) }}>{mine.map((id) => { const on = find.show.includes(id); return <ServiceBtn key={id} look={buttonOf(id)!} on={on} onClick={() => change({ ...find, show: on ? [] : [id] })} />; })}</div> : null}
           <button type="button" className="rp-service" aria-label={count ? `More, ${count} on` : 'More'} onClick={() => sheet.show('filter')}><span className="rp-tile s56" style={{ background: 'var(--app-raised)', fontSize: 28 }}><Icon name="tune" /></span>More{count || (find.show.length === 1 && !mine.includes(find.show[0])) ? <Tick /> : null}</button>
         </div>
       </div>

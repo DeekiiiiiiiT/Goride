@@ -15,7 +15,7 @@ What goes on https://roamenterprise.co/privacy once the owner says yes. The page
 
 **Asking a shop to hold a part.** When you ask a shop to hold a part, that shop gets the name and phone number you type, so it can answer and find your part. Roam staff can't see them in our tools. We erase them when the shop says no, when you cancel, when nobody answers, or when the hold is over, by the next night. We keep which part it was and how it ended for 90 days, so you can see it in My holds. If you leave the number on your phone, the app fills it in next time; signing out clears it.
 
-**What we count.** When you look for a car part or open a parts shop, we count it without your name, as section 5 says.
+**What we count.** When you look for a car part or open a parts shop, we count it without your name, as section 5 says. We also count how many phones open Roam Plug for the first time, open it on a day, and come back a week later, with the country and whether they started as a driver or a pedestrian. We don't count who.
 
 **Why.** To run the app for you, and to keep its places and fares right. We don't sell your information or use it for ads.
 

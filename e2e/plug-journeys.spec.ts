@@ -8,7 +8,7 @@ async function wayOut(page: Page, timeout = 5000) {
     return hash.startsWith('/') ? hash : `/${hash}`;
   });
   if (
-    path === '/' || path === '/signin' || path.startsWith('/nearby') || path === '/me'
+    path === '/' || path === '/signin' || path === '/home' || path.startsWith('/nearby') || path === '/me'
     || path === '/welcome'
     || path.startsWith('/welcome')
         || path === '/reset'
@@ -50,7 +50,7 @@ test('eight Plug journeys', async ({ page }) => {
   await press(page, /Yes, that's it/);
   await page.getByRole('textbox', { name: 'Odometer' }).fill('210');
   await press(page, /Add vehicle/);
-  await expect(page).toHaveURL(/#\/garage$/);
+  await expect(page).toHaveURL(/#\/home$/);
   await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Vehicle' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Me', exact: true }).click();
@@ -58,7 +58,7 @@ test('eight Plug journeys', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
   await page.getByRole('button', { name: 'Sign in' }).click();
   await signIn(page);
-  await expect(page).toHaveURL(/#\/nearby/);
+  await expect(page).toHaveURL(/#\/home/);
   await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Vehicle' }).click();
   await page.getByRole('button', { name: 'Log fuel' }).click();
   await expect(page).toHaveURL(/#\/fuel/);
@@ -105,7 +105,7 @@ test('eight Plug journeys', async ({ page }) => {
   await page.getByRole('textbox', { name: 'Search' }).fill('Total');
   await page.getByRole('button', { name: /Total Half Way Tree/ }).click();
   await expect(page.getByRole('link', { name: 'Directions' })).toHaveAttribute('href', /google\.com\/maps\/dir/);
-  await page.goto('/#/nearby');
+  await page.goto('/#/home');
   await page.getByRole('button', { name: 'Alerts' }).click();
   await expect(page).toHaveURL(/#\/me\/alerts/);
   await page.getByRole('button', { name: /go back/i }).first().click();
@@ -137,14 +137,14 @@ const SAMPLE_COPY = [
   'community XP',
 ];
 
-test('a passenger account reaches Nearby', async ({ page }) => {
+test('a passenger account reaches Home', async ({ page }) => {
   await page.addInitScript(() => { if (localStorage.getItem('plug-driving') === null) localStorage.setItem('plug-driving', 'false'); }); // said Pedestrian before
   await standIn(page, { role: 'passenger', persist: true });
   await page.goto('/#/');
-  await expect(page).toHaveURL(/#\/nearby/, { timeout: 20_000 });
+  await expect(page).toHaveURL(/#\/home/, { timeout: 20_000 });
   await page.goto('/#/garage');
   await expect(page).toHaveURL(/#\/garage/);
-  await expect(page.getByRole('heading', { name: 'Add your vehicle' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add your vehicle' })).toBeVisible();
   const role = await page.evaluate(() => {
     const raw = localStorage.getItem('sb-example-auth-plug') || '{}';
     const session = JSON.parse(raw) as { user?: { app_metadata?: { role?: string } } };

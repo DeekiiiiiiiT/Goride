@@ -12,7 +12,7 @@ const shot = async (page: Page, name: string) => { if (process.env.PLUG_SHOTS) a
 async function normalBar(page: Page, tab: string) {
   if (!tab) { await expect(page.getByRole("button", { name: "Go back" })).toBeVisible(); return; }
   const bar = page.getByRole("navigation", { name: "Main" });
-  await expect(bar.getByRole("button")).toHaveText(tab === "Vehicle" ? [/Nearby/, /Go/, /Help/, /Vehicle/, /Me/] : [/Nearby/, /Go/, /Help/, /Me/]);
+  await expect(bar.getByRole("button")).toHaveText(tab === "Vehicle" ? [/Home/, /Go/, /Help/, /Vehicle/, /Me/] : [/Home/, /Go/, /Help/, /Me/]);
   await expect(bar.getByRole("button", { name: tab, exact: true })).toHaveAttribute("aria-current", "page");
   await expect(page.locator(".rp-body nav")).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
@@ -28,7 +28,7 @@ for (const list of LISTS) {
 
     test("nothing there: the empty page, with the normal bar", async ({ page }) => {
       await page.goto(`/#${route}`);
-      await expect(page.getByRole("heading", { name: empty })).toBeVisible();
+      await expect(page.getByRole(tab ? "button" : "heading", { name: empty })).toBeVisible();
       await expect(page.getByRole("alert")).toHaveCount(0);
       await normalBar(page, tab);
       await shot(page, `${key}-empty`);
@@ -43,7 +43,7 @@ for (const list of LISTS) {
       await normalBar(page, tab);
       await shot(page, `${key}-loading`);
       let_go();
-      await expect(page.getByRole("heading", { name: empty })).toBeVisible();
+      await expect(page.getByRole(tab ? "button" : "heading", { name: empty })).toBeVisible();
     });
 
     test("the server fails: says so, and Try again works", async ({ page }) => {

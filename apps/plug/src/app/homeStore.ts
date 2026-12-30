@@ -67,7 +67,8 @@ export function changeHome(next: Partial<Pick<Home, 'ids' | 'trip' | 'car'>>) {
   put({ ...asShown(home), ...next, changed: true, at: nextAt(), who: home.who, unsent: true }); void sendHome();
 }
 /** A vehicle was added: its card comes on by itself. */
-export const showCar = () => { if (home && !asShown(home).car) changeHome({ car: true }); };
+/** Adding a vehicle says how they travel, for someone who was never asked. */
+export const showCar = () => { if (!home) startHome('drive'); else if (!asShown(home).car) changeHome({ car: true }); };
 
 let me = '', sending: Promise<void> | null = null;
 const theirs = (h: Home): Kept => ({ started: h.started, ids: h.ids, trip: h.trip, car: h.car, changed: h.changed, at: h.at, who: me });

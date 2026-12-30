@@ -25,7 +25,7 @@ function HomeBell() {
 
 const WhereTo = ({ onClick }: { onClick: () => void }) => (
   <button type="button" className="rp-whereto" aria-label="Where to?" onClick={onClick}>
-    <svg viewBox="0 0 358 156" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true"><path d="M-10 116H64C79.464 116 92 103.464 92 88V68C92 52.536 104.536 40 120 40H322" stroke="#fff" strokeWidth="8" strokeLinecap="round" /><g fill="#fff"><circle cx="40" cy="116" r="7" /><circle cx="152" cy="40" r="7" /><circle cx="236" cy="40" r="7" /></g><circle cx="322" cy="40" r="11" fill="#facc15" stroke="#fff" strokeWidth="3" /></svg>
+    <svg viewBox="0 0 358 156" preserveAspectRatio="xMaxYMid slice" fill="none" aria-hidden="true"><path d="M-10 116H64C79.464 116 92 103.464 92 88V68C92 52.536 104.536 40 120 40H322" stroke="#fff" strokeWidth="8" strokeLinecap="round" /><g fill="#fff"><circle cx="40" cy="116" r="7" /><circle cx="152" cy="40" r="7" /><circle cx="236" cy="40" r="7" /></g><circle cx="322" cy="40" r="11" fill="#facc15" stroke="#fff" strokeWidth="3" /></svg>
     <span className="bar"><i><Icon name="route" /></i><b>Where to?</b><u><Icon name="arrow_forward" /></u></span>
   </button>
 );
@@ -70,7 +70,7 @@ function CarCard({ onAdd }: { onAdd: () => void }) {
   if (got.failed) return <section className="rp-card rp-homecar mid" role="alert"><span className="rp-drive"><Tile look={CAR} /><b className="rp-name">{navigator.onLine ? "Couldn't load your vehicle" : 'No signal'}</b></span><Btn kind="second wide" icon="refresh" onClick={got.again}>Try again</Btn></section>;
   if (!got.data && !got.out && hasSavedSignIn()) return <div role="status" aria-label="Loading your vehicle" className="rp-bone rp-homecar" />;
   return (
-    <section className="rp-card rp-homecar" aria-label="My vehicle">
+    <section className="rp-card rp-homecar none" aria-label="My vehicle">
       <div className="rp-carline" aria-hidden="true"><i className="pic"><Tile look={{ ...CAR, tint: 'red' }} size="s28" /></i><i /><i /><i className="pic"><Tile look={{ icon: 'wrench', tint: 'slate' }} size="s28" /></i></div>
       <h2>Know when your next service is due</h2>
       <Btn kind="second wide" icon="add" onClick={onAdd}>Add your vehicle</Btn>

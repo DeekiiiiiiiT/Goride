@@ -33,6 +33,7 @@ const ROUTES = [
   '/signin',
   '/country?change=1',
   '/town',
+  '/home',
   '/nearby',
   '/nearby?show=fuel',
   '/places/st_live',
@@ -83,7 +84,7 @@ test('360px welcome, nearby, and sign-in fit', async ({ page }) => {
   await page.getByRole('button', { name: 'Pedestrian' }).click();
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
   await noSideScroll(page);
-  await tapTargets(page, '/nearby');
+  await tapTargets(page, '/home');
 
   await page.getByRole('button', { name: 'Alerts' }).click();
   await expect(page.getByRole('heading', { name: 'Sign in', exact: true })).toBeVisible();

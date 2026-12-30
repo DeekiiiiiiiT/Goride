@@ -7,6 +7,7 @@ const FLAGS = {
   'plug.parts': true,
   'plug.map_it': true,
   'plug.documents': true,
+  'plug.go': true,
 };
 
 export const PLUG_SUPPLIED_NAMES = ['Near Restroom', 'Town Stand', 'Total Half Way Tree', 'Portmore', 'Brake pads', 'Mandeville', 'Porus', 'Town Hospital', 'Mandeville – Porus'];
@@ -75,7 +76,7 @@ export async function standIn(page: Page, options?: { role?: string; persist?: b
     }, sessionBody(role));
   }
   const vehicles: Array<Record<string, unknown>> = [];
-  let mine: Record<string, unknown> | null = null;
+  let mine: Record<string, unknown> | null = null, home: Record<string, unknown> | null = null;
   const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
   const FIELDS = { plate: '7421 KP', make: 'Toyota', model: 'Roomy', year: '2019', color: 'White', chassis: 'M900A-0612345', ends: day(200) };
   const pins: Array<Record<string, unknown>> = [];
@@ -117,6 +118,7 @@ export async function standIn(page: Page, options?: { role?: string; persist?: b
   await page.route('**/platform-catalog/**', async (route) => {
     const url = route.request().url();
     const ask = new URL(url), path = ask.pathname.replace(/.*\/v1/, '');
+    if (path === '/used') { await route.fulfill({ json: { ok: true } }); return; }
     if (path === '/countries') { await route.fulfill({ json: { countries: [COUNTRY] } }); return; }
     if (path.startsWith('/countries/')) { await route.fulfill({ json: { country: COUNTRY } }); return; }
     if (path === '/nearby') {
@@ -217,6 +219,7 @@ export async function standIn(page: Page, options?: { role?: string; persist?: b
     }
     if (path === '/vehicle-papers/read') { await route.fulfill({ json: { id: '22222222-2222-4222-8222-222222222222', fields: FIELDS, check: [] } }); return; }
     if (path === '/vehicle-papers/check') { await route.fulfill({ json: { car: { ...FIELDS, year: 2019, fuel: 'Petrol', fitness_ends: day(200), registration_ends: day(150) }, matches: [{ id: 'var-1', make: 'Toyota', model: 'Roomy', from_year: 2016, to_year: null, cc: 996, fuel: 'Petrol', body: null, chassis_code: 'M900A', trim_name: null }] } }); return; }
+    if (path === '/me/home') { if (method === 'PUT') home = route.request().postDataJSON(); await route.fulfill({ json: { home } }); return; }
     if (path === '/me/summary') { await route.fulfill({ json: { unread: 0, saved: 0, reports: pins.length } }); return; }
     if (path === '/me/alerts') { await route.fulfill({ json: { rows: [] } }); return; }
     if (path === '/me/alert-settings') { await route.fulfill({ json: { service: true, papers: true, reports: true, news: false } }); return; }
