@@ -3,7 +3,7 @@
 Job size: **Full**. Copy: `C:/Roam/goride-data-quality-redesign`, branch `data-quality-redesign`.
 
 ## Where we stopped
-30 Dec 2026: built and tested on test copy slot C, waiting for the owner to try it. Not live. Before it goes live: run `20261230061115_vehicle_quality_page.sql` on production with its logbook line, then merge.
+30 Dec 2026: built, reviewed and tested on test copy slot C: 78 of 78 scenario runs pass (26 on phone, tablet and desktop). Waiting for the owner to try it. Not live. Before it goes live: run `20261230061115_vehicle_quality_page.sql` on production with its logbook line, then merge.
 
 ## 1. Goal
 **The owner opens one page, sees what is wrong with the car data, and fixes it right there.**
