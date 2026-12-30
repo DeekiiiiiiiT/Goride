@@ -49,11 +49,11 @@ export function FamilyForm({ groups, base: given, start, onClose, onSaved }: {
   const close = () => leave(onClose);
 
   /** Bodies that leave a family they are in now, and whether that family ends. */
-  const leaves = useMemo(() => {
+  const leaves = (() => {
     const out = new Map<string, { name: string; cars: PickBody[] }>();
     for (const b of chosen) if (b.familyId) out.set(b.familyId, { name: b.familyName ?? "", cars: [...(out.get(b.familyId)?.cars ?? []), b] });
     return [...out].map(([id, x]) => ({ id, ...x, ends: all.filter((b) => b.familyId === id).length - x.cars.length < 2 }));
-  }, [picked, all]);
+  })();
 
   const nameError = tried && !name.trim() ? "Give it a name." : undefined;
   const sourceError = tried && !isWebLink(source) ? "Paste a web link, like https://…" : undefined;

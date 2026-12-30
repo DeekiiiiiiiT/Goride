@@ -91,7 +91,7 @@
   },
   "apps/admin/src/components/admin/platforms/PlatformsPage.tsx": {
     "react-hooks/exhaustive-deps": {
-      "count": 3
+      "count": 1
     }
   },
   "apps/admin/src/components/admin/research-engine/SavedPageOverlay.tsx": {

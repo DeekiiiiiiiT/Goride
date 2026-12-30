@@ -25,30 +25,31 @@ export function PlatformsHome({ groups, place, owner, go, onMake }: {
   const [makersOpen, setMakersOpen] = useState(false);
   const [searching, setSearching] = useState(Boolean(place.q));
   const here = useRef(placeSearch(place)).current;
-  const returning = left.search === here ? left : null;
+  const returning = useRef(left.search === here ? left : null).current;
   const q = useDeferredValue(place.q);
   const makerKey = place.makers.join("|");
+  const makers = useMemo(() => (makerKey ? makerKey.split("|") : []), [makerKey]); // the same list while typing
 
   const { list, other, all } = useMemo(() => {
-    const found = groups.filter((g) => matches(g, q) && inMakers(g, place.makers));
+    const found = groups.filter((g) => matches(g, q) && inMakers(g, makers));
     const mine = found.filter((g) => g.sisters === (place.list === "sisters"));
     return {
       list: place.list === "sisters" ? mine : byMakerThenModel(mine),
       other: found.length - mine.length,
       all: { sisters: groups.filter((g) => g.sisters).length, alone: groups.filter((g) => !g.sisters).length },
     };
-  }, [groups, q, place.list, makerKey]);
+  }, [groups, q, place.list, makers]);
   const more = useMore(list.length, returning?.shown ?? 0);
   useLayoutEffect(() => {
     if (returning) window.scrollTo(0, returning.y);
     left = { search: "", y: 0, shown: 0 };
-    // Only on the way in.
-  }, []);
+  }, [returning]); // never changes: this runs only on the way in
+  const { reset } = more;
   const first = useRef(true);
   useEffect(() => {
     if (first.current) { first.current = false; return; }
-    more.reset();
-  }, [q, place.list, makerKey]);
+    reset();
+  }, [q, place.list, makerKey, reset]);
 
   const open = (id: string) => {
     left = { search: placeSearch(place), y: window.scrollY, shown: more.shown };

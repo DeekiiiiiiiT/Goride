@@ -314,5 +314,6 @@ export function useMore(total: number, start: number, step = 60) {
     seen.current = new IntersectionObserver((hits) => { if (hits.some((h) => h.isIntersecting)) setShown((n) => n + step); }, { rootMargin: "600px" });
     seen.current.observe(el);
   }, [step]);
-  return { shown: Math.min(shown, total), more: shown < total, reset: () => setShown(step), end };
+  const reset = useCallback(() => setShown(step), [step]);
+  return { shown: Math.min(shown, total), more: shown < total, reset, end };
 }

@@ -17,7 +17,7 @@ const YEAR = `${FIELD} pdb-num px-3 text-center`;
 export function SharedPartForm({ d, groups, change, onClose, onSaved }: { d: GroupDetail; groups: Group[]; change?: SharedPart; onClose: () => void; onSaved: () => void }) {
   const phone = useIsPhone();
   const again = useAskAgain();
-  const first = useMemo<SharedPartDraft>(() => (change ? draftOf(change) : { ...EMPTY_DRAFT, hereId: d.bodies.length === 1 ? d.bodies[0].id : "" }), []);
+  const [first] = useState<SharedPartDraft>(() => (change ? draftOf(change) : { ...EMPTY_DRAFT, hereId: d.bodies.length === 1 ? d.bodies[0].id : "" }));
   const [f, setF] = useState(first);
   const [part, setPart] = useState(change?.partType ?? "");
   const [step, setStep] = useState<Step>("part");
@@ -27,8 +27,10 @@ export function SharedPartForm({ d, groups, change, onClose, onSaved }: { d: Gro
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   const types = useQuery({ queryKey: ["platforms", "part-types"], queryFn: fetchPartsBrowse, staleTime: 10 * 60_000 });
-  const mine = new Set(d.bodies.map((b) => b.id));
-  const others = useMemo(() => pickBodies(groups).filter((b) => !mine.has(b.id)), [groups, d.id]);
+  const others = useMemo(() => {
+    const mine = new Set(d.bodies.map((b) => b.id));
+    return pickBodies(groups).filter((b) => !mine.has(b.id));
+  }, [groups, d.bodies]);
 
   const set = (patch: Partial<SharedPartDraft>) => { setError(""); setF((now) => ({ ...now, ...patch })); };
   useUnsaved(!saved && (JSON.stringify(f) !== JSON.stringify(first) || part !== (change?.partType ?? "")));

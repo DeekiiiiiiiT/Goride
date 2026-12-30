@@ -19,8 +19,9 @@ export function CarPicker({ bodies, q, onQ, picked, onPick, single, searchBox }:
   const late = useDeferredValue(q);
   const list = useMemo(() => bodies.filter((b) => matches({ models: b.models, bodies: [b] }, late)), [bodies, late]);
   const more = useMore(list.length, 0, 40);
+  const { reset } = more;
   const first = useRef(true);
-  useEffect(() => { if (first.current) first.current = false; else more.reset(); }, [late]);
+  useEffect(() => { if (first.current) first.current = false; else reset(); }, [late, reset]);
   return (
     <>
       <div ref={searchBox}><SearchBox value={q} onChange={onQ} placeholder="Search a car, maker or code" label="Search a car, maker or code" testId="platforms-pick-search" /></div>
