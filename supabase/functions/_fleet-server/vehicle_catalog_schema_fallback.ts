@@ -227,7 +227,7 @@ export async function listVehicleCatalogWithFallback(
   let modernOk = true;
   for (;;) {
     const modern = await supabase
-      .from("vehicle_catalog")
+      .from("vehicle_catalog_live")
       .select("*")
       .order("make", { ascending: true })
       .order("model", { ascending: true })
@@ -253,7 +253,7 @@ export async function listVehicleCatalogWithFallback(
   from = 0;
   for (;;) {
     const leg = await supabase
-      .from("vehicle_catalog")
+      .from("vehicle_catalog_live")
       .select("*")
       .order("make", { ascending: true })
       .order("model", { ascending: true })
@@ -283,7 +283,7 @@ export async function listVehicleCatalogPickerWithFallback(
   let modernOk = true;
   for (;;) {
     const modern = await supabase
-      .from("vehicle_catalog")
+      .from("vehicle_catalog_live")
       .select(PICKER_SELECT)
       .order("make", { ascending: true })
       .order("model", { ascending: true })
@@ -308,7 +308,7 @@ export async function listVehicleCatalogPickerWithFallback(
   from = 0;
   for (;;) {
     const leg = await supabase
-      .from("vehicle_catalog")
+      .from("vehicle_catalog_live")
       .select("id,make,model,year,generation_code,trim_series,status")
       .order("make", { ascending: true })
       .order("model", { ascending: true })

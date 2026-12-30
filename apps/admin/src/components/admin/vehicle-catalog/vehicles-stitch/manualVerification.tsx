@@ -4,7 +4,6 @@
  */
 import { useEffect, useState } from "react";
 import { getVerification, type CarVerification } from "../../maintenance-master/manuals/manualsApi";
-import { Chip } from "../../parts-database/kit/pdbKit";
 
 /** The verification of these cars, by id (loads once per set of ids). */
 export function useManualVerification(token: string, ids: string[]): Map<string, CarVerification> {
@@ -27,21 +26,7 @@ export function useManualVerification(token: string, ids: string[]): Map<string,
   return map;
 }
 
-export function VerifiedPill({ v }: { v: CarVerification | undefined }) {
-  if (!v) return null;
-  if (v.status === "added_from_manual") return <Chip tone="ok" icon="verified" testId="verified-pill">Added from a manual</Chip>;
-  if (v.status === "verified") return <Chip tone="ok" icon="verified" testId="verified-pill">From a maker&apos;s manual</Chip>;
-  if (v.status === "partly") {
-    return (
-      <Chip tone="warn" icon="rule" testId="verified-pill">
-        Partly from a manual{v.coverage ? ` (${v.coverage.have}/${v.coverage.need})` : ""}
-      </Chip>
-    );
-  }
-  return <Chip tone="slate" icon="help" testId="verified-pill">Unverified</Chip>;
-}
-
-/** One line under a car's facts: which manual stands behind it, or that it is still placeholder data. */
+/** The detail behind the badge (ManualBadge.tsx). One line under a car's facts: which manual stands behind it, or that it is still placeholder data. */
 export function verificationLine(v: CarVerification | undefined): string {
   if (!v) return "";
   const titles = [...new Set(v.manuals.map((m) => m.title))];
@@ -74,4 +59,15 @@ export function manualFigure(v: CarVerification | undefined, tableKey: string): 
     return false;
   });
   return hit ? { title: hit.title, printed_page: hit.printed_page } : null;
+}
+
+/** The car form's fields the manual gives, each with its printed page. */
+export function manualFields(v: CarVerification | undefined, car: object | null): Partial<Record<string, { kind: "book"; page: number | null }>> {
+  const out: Partial<Record<string, { kind: "book"; page: number | null }>> = {};
+  for (const key of ["fuel_grade", "tire_size", "front_brake_type", "rear_brake_type", "bolt_pattern", "engine_oil_capacity_l", "coolant_capacity_l", "fuel_tank_capacity"]) {
+    const hit = manualFigure(v, key);
+    // A figure the manual has but nobody filled in yet stays open to type.
+    if (hit && (car as Record<string, unknown> | null)?.[key]) out[key] = { kind: "book", page: hit.printed_page };
+  }
+  return out;
 }

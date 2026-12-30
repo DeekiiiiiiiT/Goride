@@ -33,6 +33,9 @@ export type SaveAnswers = {
   actor: string | null;
 };
 
+/** save_self_serve_part's answer when the part already has every fit it was given. */
+const NOTHING_NEW = "Nothing new to save";
+
 export type SaveResult = {
   ok: true;
   jobType: "part" | "spec";
@@ -40,8 +43,11 @@ export type SaveResult = {
   result: unknown;
   results: Array<{ number: string; places: string[]; result: unknown }>;
   detected: string;
+  /** Numbers this car already had, with nothing new to add. */
+  alreadyOnFile?: string[];
 } | {
   ok: false;
+  alreadyOnFile?: string[];
   error: string;
   /** What was saved before the failing number, as before. */
   saved: Array<{ number: string; places: string[]; result: unknown }>;
@@ -208,6 +214,7 @@ export async function savePartAnswers(
   }
   const results: Array<{ number: string; places: string[]; result: unknown }> = [];
   const savedIds = new Set<string>();
+  const alreadyOnFile: string[] = [];
   const placeText = (g: Group) =>
     g.places.map((p) => [`${p.axle}${p.side ? ` ${p.side}` : ""}`.trim() || "this car", p.periodText ?? ""].filter(Boolean).join(" "));
   const partial = (g: Group, why: string): SaveResult => {
@@ -215,6 +222,7 @@ export async function savePartAnswers(
     return {
       ok: false,
       saved: results,
+      alreadyOnFile,
       error: saved
         ? `Saved ${saved}. Couldn't save ${placeText(g).join(", ")} ${g.number}: ${why}`
         : why,
@@ -267,12 +275,21 @@ export async function savePartAnswers(
       p_proposal_id: (prop as { id: string }).id,
       p_actor: actor,
     });
+    if (pErr?.message.includes(NOTHING_NEW)) {
+      // The number is already on this car: a fact for the caller, not a failed save.
+      alreadyOnFile.push(g.number);
+      await supabase.from("catalog_part_proposal")
+        .update({ status: "rejected", rejected_reason: "already on file for this car" })
+        .eq("id", (prop as { id: string }).id).eq("status", "open");
+      continue;
+    }
     if (pErr) return partial(g, pErr.message);
     savedIds.add((prop as { id: string }).id);
     results.push({ number: g.number, places: placeText(g), result: done });
     const batchId = (done as { batchId?: string } | null)?.batchId;
     if (batchId) await autoResolveFromBatch(supabase, batchId, actor);
   }
+  if (!results.length && alreadyOnFile.length) return { ok: false, error: NOTHING_NEW, saved: [], alreadyOnFile };
   // The owner checked the real page, so the robot's other guesses on this job are not the answer: set them aside
   // (kept, with a reason) so they stop showing as "Needs checking" next to the saved numbers (26 Nov).
   const { data: leftovers } = await supabase.from("catalog_part_proposal").select("id")
@@ -285,5 +302,5 @@ export async function savePartAnswers(
   }
   await supabase.rpc("catalog_research_expire_browser_checks");
   if (results.length) await markReadinessOutOfDate(supabase);
-  return { ok: true, jobType: "part", result: results[results.length - 1]?.result ?? null, results, detected };
+  return { ok: true, jobType: "part", result: results[results.length - 1]?.result ?? null, results, alreadyOnFile, detected };
 }

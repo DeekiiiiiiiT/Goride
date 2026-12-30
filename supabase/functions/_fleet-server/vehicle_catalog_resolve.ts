@@ -84,14 +84,14 @@ export async function resolveVehicleCatalogIdFromMakeModelYear(
   let data: unknown[] | null = null;
 
   const modern = await supabase
-    .from("vehicle_catalog")
+    .from("vehicle_catalog_live")
     .select(selModern)
     .lte("production_start_year", year)
     .or(`production_end_year.is.null,production_end_year.gte.${year}`);
   if (!modern.error) {
     data = modern.data as unknown[] | null;
   } else if (isVehicleCatalogSchemaMismatchError(modern.error)) {
-    const leg = await supabase.from("vehicle_catalog").select(selLegacy).eq("year", year);
+    const leg = await supabase.from("vehicle_catalog_live").select(selLegacy).eq("year", year);
     if (leg.error) return null;
     data = leg.data as unknown[] | null;
   } else {

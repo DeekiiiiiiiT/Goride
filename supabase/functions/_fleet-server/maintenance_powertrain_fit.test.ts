@@ -269,7 +269,7 @@ function buildFleetSupabase(opts: FleetMockOpts) {
         if (table === "maintenance_unit") {
           return { data: [], error: null };
         }
-        if (table === "vehicle_catalog") {
+        if (table === "vehicle_catalog" || table === "vehicle_catalog_live") {
           if (opts.catalog) {
             const id = s.eqs.find(([k]) => k === "id")?.[1];
             if (id === CATALOG || !id) {
@@ -868,7 +868,7 @@ function buildCatalogSupabase(capture?: {
 }) {
   const self = {
     from(table: string) {
-      if (table !== "vehicle_catalog") {
+      if (table !== "vehicle_catalog" && table !== "vehicle_catalog_live") {
         return { select: () => ({ eq: () => Promise.resolve({ data: null, error: null }) }) };
       }
       return {

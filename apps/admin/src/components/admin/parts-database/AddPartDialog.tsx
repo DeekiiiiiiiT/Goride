@@ -1,5 +1,6 @@
 // Stitch: desktop screen 14 (Edit a part); phone screen 14. Plan P2, finding F-09 (loads by part alone).
 // One dialog, four short sections in one scroll. Same server as before (save_guided_part).
+import { ManualBadge } from "../vehicle-catalog/ManualBadge";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { driveName } from "./find/findShared";
 import { useEffect, useState } from "react";
@@ -213,6 +214,7 @@ export function AddPartDialog({
                 <label key={car.id} className={`flex min-h-[48px] items-center gap-3 rounded-[16px] border px-4 ${me ? "border-[var(--pdb-primary)] bg-[var(--pdb-tint)]" : "border-[var(--pdb-border)] bg-[var(--pdb-solid)]"} ${me ? "" : "cursor-pointer"}`}>
                   <input type="checkbox" className="h-5 w-5 accent-[#6d4aff]" checked={me || ticked.includes(car.id)} disabled={me} onChange={() => { setTicked((cur) => cur.includes(car.id) ? cur.filter((x) => x !== car.id) : [...cur, car.id]); setReach(null); }} />
                   <span className="text-[14px]">{[car.chassis_code, driveName(car.drivetrain), `${car.production_start_year ?? ""}–${car.production_end_year ?? ""}`].filter(Boolean).join(" · ")}{me ? " · this car" : ""}</span>
+                  <span className="ml-auto"><ManualBadge carId={car.id} /></span>
                 </label>
               );
             })}

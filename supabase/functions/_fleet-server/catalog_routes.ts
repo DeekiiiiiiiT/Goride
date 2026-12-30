@@ -975,7 +975,7 @@ export function registerCatalogRoutes(route: RouteApp, supabase: SupabaseClient)
       type OptionRow = { id?: string; make?: string; model?: string; production_start_year?: number; production_end_year?: number; chassis_code?: string | null };
       const rows: OptionRow[] = [];
       for (let from = 0; from < 20000; from += 1000) {
-        let query = supabase.from("vehicle_catalog").select("id, make, model, production_start_year, production_end_year, chassis_code");
+        let query = supabase.from("vehicle_catalog_live").select("id, make, model, production_start_year, production_end_year, chassis_code");
         if (make) query = query.ilike("make", make);
         if (model) query = query.ilike("model", model);
         const { data, error } = await query.order("id").range(from, from + 999);
@@ -1034,7 +1034,7 @@ export function registerCatalogRoutes(route: RouteApp, supabase: SupabaseClient)
       if (!mine) return staffJson(c, { items: [] });
       const row = mine as { make?: string; model?: string };
       const { data, error: listError } = await supabase
-        .from("vehicle_catalog")
+        .from("vehicle_catalog_live")
         .select("id, make, model, chassis_code, production_start_year, production_end_year, drivetrain")
         .ilike("make", String(row.make ?? ""))
         .ilike("model", String(row.model ?? ""))
@@ -1701,7 +1701,7 @@ export function registerCatalogRoutes(route: RouteApp, supabase: SupabaseClient)
       const yearFrom = Number(c.req.query("yearFrom") ?? 0);
       const yearTo = Number(c.req.query("yearTo") ?? 0);
       let query = supabase
-        .from("vehicle_catalog")
+        .from("vehicle_catalog_live")
         .select("id, make, model, chassis_code, engine_code, production_start_year, production_end_year, version_name:trim_series, platform_id, drivetrain")
         .order("make")
         .order("model")
@@ -1749,7 +1749,7 @@ export function registerCatalogRoutes(route: RouteApp, supabase: SupabaseClient)
     if (denied) return denied;
     try {
       const [{ data: makes, error: makeErr }, { data: rows, error: rowErr }] = await Promise.all([
-        supabase.from("vehicle_catalog").select("make").order("make", { ascending: true }),
+        supabase.from("vehicle_catalog_live").select("make").order("make", { ascending: true }),
         supabase.from("trusted_source").select("id, kind, maker, domain, added_by, added_at").order("kind").order("maker").order("domain"),
       ]);
       if (makeErr) throw makeErr;

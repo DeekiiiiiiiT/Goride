@@ -3,6 +3,7 @@
  * Keep / Drop / Add: docs/research-engine-audit.md §4b. Every value comes from the job, its proposals and the page
  * reads the engine saved; nothing about who asked, when, or how many (RE-23).
  */
+import { ManualBadge } from "../vehicle-catalog/ManualBadge";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import {
@@ -236,6 +237,7 @@ export function ResearchJobDrawer({ token, jobId: jobIdProp, group, fallbackTitl
         {job ? <ReStatePill pill={pill} testId="drawer-state-pill" /> : null}
       </div>
       <p className={`mt-0.5 truncate text-[13px] ${D_MUTED}`}>{[carName, place].filter(Boolean).join(" · ")}</p>
+      <ManualBadge carId={detail?.car?.id} />
     </div>
   );
 

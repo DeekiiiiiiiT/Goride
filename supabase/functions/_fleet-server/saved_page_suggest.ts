@@ -18,7 +18,8 @@ import {
 } from "./saved_page_phrases.ts";
 
 export type SuggestionKind = "new" | "existing" | "fixings";
-export type SuggestionStatus = "open" | "added" | "dismissed" | "skipped" | "waiting";
+/** asked = the name only looks like a part Roam has, so its rows carry a question for the owner. */
+export type SuggestionStatus = "open" | "added" | "dismissed" | "skipped" | "waiting" | "asked";
 
 /** D2's shape. `name` is the existing type's name for kind "existing" (that is what the card offers to save under). */
 export type Suggestion = {
@@ -174,11 +175,24 @@ export function samePartName(a: string | null | undefined, b: string | null | un
   return rest.every((word) => inLonger.has(word));
 }
 
+/** The same meaningful words, in any order, ending on the same head noun. */
+function sameWords(a: string, b: string): boolean {
+  const wordsA = twinWords(a);
+  const wordsB = twinWords(b);
+  if (!wordsA.length || headOfWords(wordsA) !== headOfWords(wordsB)) return false;
+  return [...new Set(wordsA)].sort().join(" ") === [...new Set(wordsB)].sort().join(" ");
+}
+
 /**
- * R2.1 + R2.3: an active part type that already covers this part, by the twin rule above. The most specific type
- * (the most meaningful words, then the name) is used, so "Air cleaner hose" beats a bare "Hose".
+ * R2.1 + R2.3: the active part type with this very name (word order and filler aside). A longer or shorter name is
+ * only a lookalike: on 29 Dec "Oil control valve filter" was saved as the "Oil filter" because of its shared words.
  */
 export function existingTypeFor(baseName: string, types: ReadonlyArray<PartType>): PartType | null {
+  return types.filter((type) => sameWords(baseName, type.name)).sort((a, b) => a.name.localeCompare(b.name))[0] ?? null;
+}
+
+/** The part type a name only looks like (twin rule), most specific first: a question for the owner, never an answer. */
+function closestTypeFor(baseName: string, types: ReadonlyArray<PartType>): PartType | null {
   const head = headOfWords(twinWords(baseName));
   if (!head) return null;
   let best: { type: PartType; words: number } | null = null;
@@ -208,6 +222,13 @@ export function typeRoamAlreadyHas(
   if (isFixingsName(phrase) || isFixingsName(name)) return null;
   const parsed = parseGroupPhrase(phrase);
   return (parsed ? existingTypeFor(parsed.baseName, types) : null) ?? existingTypeFor(name, types);
+}
+
+/** The part type this name looks like without being its name ("Oil control valve filter" and "Oil filter"), or null. */
+export function typeLooksLike(phrase: string, name: string, types: ReadonlyArray<PartType>): PartType | null {
+  if (isFixingsName(phrase) || isFixingsName(name) || typeRoamAlreadyHas(phrase, name, types)) return null;
+  const parsed = parseGroupPhrase(phrase);
+  return (parsed ? closestTypeFor(parsed.baseName, types) : null) ?? closestTypeFor(name, types);
 }
 
 /** R2.6: no front/rear words → none; front/rear → axle; front/rear and left/right → axle_left_right. */

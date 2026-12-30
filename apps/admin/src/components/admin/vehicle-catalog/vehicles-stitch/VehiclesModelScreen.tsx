@@ -5,12 +5,13 @@
 import { useMemo, useState } from "react";
 import { versionDifferenceLabel } from "@roam/vehicle-catalog-core";
 import type { VehicleCatalogRecord } from "../../../../types/vehicleCatalog";
-import type { CarVerification } from "../../maintenance-master/manuals/manualsApi";
 import type { SisterVehicleRow } from "../vehiclesCatalogApi";
 import { VehicleSpecificationSheet } from "../VehicleSpecificationSheet";
 import { modelYearSpan, rowFingerprint } from "./vehiclesStitchShared";
 import { Btn, Card, Chip, Empty, IconBtn, NoMatch, Pill, SearchBox, Sheet, makerGradient } from "../../parts-database/kit/pdbKit";
 import { Code, MakerDot, MakerTile, MenuRow, PhoneBottom, ReadyRing, VehiclesFrame } from "./vehKit";
+import { ManualBadge, ManualModelBadge } from "../ManualBadge";
+import { MANUAL_WORDS, useManualIndex } from "../manualLedger";
 import { useManualVerification } from "./manualVerification";
 
 type Drive = "all" | "2wd" | "4wd";
@@ -70,20 +71,6 @@ function yearsLabel(v: VehicleCatalogRecord): string {
   return `${v.production_start_year}–${end && end < 9999 ? end : "now"}`;
 }
 
-function VerificationChip({ v }: { v: CarVerification | undefined }) {
-  if (!v) return null;
-  if (v.status === "added_from_manual") return <Chip tone="ok" icon="menu_book">Added from a manual</Chip>;
-  if (v.status === "verified") return <Chip tone="ok" icon="menu_book">From a maker&apos;s manual</Chip>;
-  if (v.status === "partly") {
-    return (
-      <Chip tone="warn" icon="rule">
-        Partly from a manual{v.coverage ? ` (${v.coverage.have}/${v.coverage.need})` : ""}
-      </Chip>
-    );
-  }
-  return <Chip tone="slate">Not verified</Chip>;
-}
-
 export function VehiclesModelScreen({
   make,
   model,
@@ -100,10 +87,8 @@ export function VehiclesModelScreen({
   token = "",
 }: Props) {
   const verification = useManualVerification(token, versions.map((v) => v.id));
-  const isVerified = (id: string) => {
-    const st = verification.get(id)?.status;
-    return st === "verified" || st === "added_from_manual";
-  };
+  const manuals = useManualIndex();
+  const isVerified = (id: string) => manuals.car(id) === "verified";
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [draft, setDraft] = useState<Filters>(NO_FILTERS);
   const [filterQ, setFilterQ] = useState("");
@@ -130,7 +115,7 @@ export function VehiclesModelScreen({
       unverified: versions.filter((v) => !isVerified(v.id)).length,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [versions, verification],
+    [versions, manuals],
   );
 
   const filtered = useMemo(() => {
@@ -144,7 +129,7 @@ export function VehiclesModelScreen({
     }
     return list;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [versions, filters, filterQ, verification]);
+  }, [versions, filters, filterQ, manuals]);
 
   const activeCount = (filters.drive !== "all" ? 1 : 0) + (filters.phase !== "all" ? 1 : 0) + (filters.manual !== "all" ? 1 : 0);
   const anyFilter = activeCount > 0 || filterQ.trim() !== "";
@@ -152,7 +137,7 @@ export function VehiclesModelScreen({
     setFilters(NO_FILTERS);
     setFilterQ("");
   };
-  const showManual = verification.size > 0;
+  const showManual = manuals.ready;
 
   /** Quick pills (desktop row + phone sideways row): one per group, pressing again turns it off. */
   const pills: Array<{ id: string; label: string; count: number; on: boolean; press: () => void }> = [
@@ -164,8 +149,8 @@ export function VehiclesModelScreen({
     // The catalogue is placeholder data until a maker's manual stands behind a version.
     ...(showManual
       ? [
-          { id: "verified", label: "Verified by a manual", count: counts.verified, on: filters.manual === "verified", press: () => setFilters((f) => ({ ...f, manual: f.manual === "verified" ? "all" : "verified" })) },
-          { id: "unverified", label: "Not verified", count: counts.unverified, on: filters.manual === "unverified", press: () => setFilters((f) => ({ ...f, manual: f.manual === "unverified" ? "all" : "unverified" })) },
+          { id: "verified", label: MANUAL_WORDS.verified, count: counts.verified, on: filters.manual === "verified", press: () => setFilters((f) => ({ ...f, manual: f.manual === "verified" ? "all" : "verified" })) },
+          { id: "unverified", label: "No manual", count: counts.unverified, on: filters.manual === "unverified", press: () => setFilters((f) => ({ ...f, manual: f.manual === "unverified" ? "all" : "unverified" })) },
         ]
       : []),
   ];
@@ -198,10 +183,13 @@ export function VehiclesModelScreen({
               {make} {model}
             </h2>
             <p className="text-[15px] text-[var(--pdb-muted)]" data-testid="model-counts">{headerLine}</p>
+            <ManualModelBadge make={make} model={model} />
           </div>
-          <Btn kind="primary" icon="add" className="hidden md:inline-flex" onClick={onAddCar} data-testid="model-add">
-            Add a version
-          </Btn>
+          <span className="hidden md:inline-flex">
+            <Btn kind="primary" icon="add" onClick={onAddCar} data-testid="model-add">
+              Add a version
+            </Btn>
+          </span>
         </div>
         {platformSisters.length > 0 ? (
           <div className="relative -mx-4 mt-4 flex items-center gap-2 overflow-x-auto border-t border-[var(--pdb-border)] px-4 pt-4 md:mx-0 md:flex-wrap md:border-0 md:px-0 md:pl-[104px] md:pt-2" data-testid="model-sisters">
@@ -274,7 +262,7 @@ export function VehiclesModelScreen({
                   dupe ? "border border-[#f59e0b]/40 bg-[var(--pdb-warn-bg)]" : "pdb-glass"
                 }`}
               >
-                <button type="button" className="flex min-w-0 items-start gap-3 text-left md:w-[300px] md:shrink-0 md:items-center" onClick={() => onOpenCar(v)}>
+                <button type="button" className="flex min-w-0 items-start gap-3 text-left md:w-[180px] md:shrink-0 md:items-center lg:w-[300px]" onClick={() => onOpenCar(v)}>
                   <span className="mt-2 hidden md:mt-0 md:inline-flex"><MakerDot make={make} /></span>
                   <span className="flex min-w-0 flex-col">
                     <span className="pdb-head text-[17px] font-bold md:text-[19px]">
@@ -286,7 +274,7 @@ export function VehiclesModelScreen({
                 </button>
                 <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                   {dupe ? <Chip tone="warn" icon="content_copy">Looks like a duplicate</Chip> : null}
-                  <VerificationChip v={ver} />
+                  <ManualBadge carId={v.id} />
                   {ver?.note_rules ? (
                     <Chip tone="ok">Service: maker&apos;s note</Chip>
                   ) : verification.size ? (
@@ -376,8 +364,8 @@ export function VehiclesModelScreen({
                 onPick={(manual) => setDraft((d) => ({ ...d, manual }))}
                 options={[
                   { id: "all", label: "All" },
-                  { id: "verified", label: "Verified by a manual", count: counts.verified },
-                  { id: "unverified", label: "Not verified", count: counts.unverified },
+                  { id: "verified", label: MANUAL_WORDS.verified, count: counts.verified },
+                  { id: "unverified", label: "No manual", count: counts.unverified },
                 ]}
               />
             ) : null}

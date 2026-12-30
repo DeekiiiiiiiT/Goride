@@ -63,7 +63,7 @@ function drainClient(rows: Record<string, unknown>[], handlers: {
           if (table === "maintenance_service_categories") {
             return { id, ...(handlers.job ?? { is_part: true, position_scheme: "before_after_catalyst" }) };
           }
-          if (table === "vehicle_catalog") return { id: vcat, platform_id: "p1" };
+          if (table === "vehicle_catalog" || table === "vehicle_catalog_live") return { id: vcat, platform_id: "p1" };
           return null;
         };
         const chain = {

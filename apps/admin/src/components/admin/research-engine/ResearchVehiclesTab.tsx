@@ -3,6 +3,7 @@
  * Rows are vehicle research jobs: a new version a fleet needs, a car's identity (frame code), or every version of a
  * model. Approve writes vehicle_catalog through approve_vehicle_proposal; nothing is overwritten until confirmed.
  */
+import { ManualBadge, ManualModelBadge } from "../vehicle-catalog/ManualBadge";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useAuth } from "../../auth/AuthContext";
@@ -55,6 +56,15 @@ function vFilter(state: string): Exclude<VFilter, "all"> {
 }
 
 /** "Toyota Roomy 2020 on · 2WD" — from the car, the first proposal, or the job's subject. */
+/** The car on file, or its model when the job is about a whole model. */
+function JobManual({ j }: { j: ResearchJobListItem }) {
+  if (j.car) return <ManualBadge carId={j.car.id} />;
+  const p = j.vehicleProposals?.[0];
+  const make = j.subject?.make ?? p?.make;
+  const model = j.subject?.model ?? p?.model;
+  return make && model ? <ManualModelBadge make={make} model={model} /> : null;
+}
+
 export function vehicleRowTitle(j: Pick<ResearchJobListItem, "jobType" | "car" | "subject" | "vehicleProposals">): string {
   if (j.jobType === "vehicle_model" && j.subject) return `${j.subject.make} ${j.subject.model} — every version`;
   if (j.car) {
@@ -213,6 +223,7 @@ export function ResearchVehiclesTab({ onCount }: { onCount?: (n: number) => void
                 <ReStatePill pill={statePill(j.state)} />
               </div>
               {codes ? <span className={`text-[13px] ${D_MONO} ${D_MUTED}`}>{codes}</span> : null}
+              <JobManual j={j} />
               {kind ? <span className={`text-[13px] ${D_MUTED}`}>{kind}</span> : null}
             </button>
           );
@@ -264,6 +275,7 @@ export function ResearchVehiclesTab({ onCount }: { onCount?: (n: number) => void
                           <div className="flex min-w-0 flex-col">
                             <span className={`truncate text-[14px] font-medium ${D_TXT}`}>{title}</span>
                             {codes ? <span className={`text-[13px] ${D_MONO} ${D_MUTED}`}>{codes}</span> : null}
+                            <JobManual j={j} />
                           </div>
                         </div>
                       </td>
@@ -663,6 +675,7 @@ function ModelReview({ token, job, onBack }: { token: string; job: ResearchJobLi
                           {p.drivetrain ? <ReCode>{driveName(p.drivetrain)}</ReCode> : null}
                           {p.chassis_code ? <ReCode>{p.chassis_code}</ReCode> : null}
                         </div>
+                        {p.existing_vehicle_catalog_id ? <span className="mt-1 block"><ManualBadge carId={p.existing_vehicle_catalog_id} /></span> : null}
                         {p.engine_code ? (
                           <div className={`mt-1 flex items-center gap-2 ${D_MUTED}`}>
                             <span className="text-[12px]">Engine:</span>

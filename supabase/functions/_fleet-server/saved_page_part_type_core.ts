@@ -548,9 +548,13 @@ export async function saveRowsAsPartType(
     const savedNumbers = new Set((saved.ok ? saved.results : saved.saved).map((r) => norm(r.number)));
     // SP-45 / Rev 2 §4: the raw reason stays in the server log; the screen only ever gets the plain line.
     if (!saved.ok) console.error("saved page part type save failed", saved.error);
+    const alreadyHere = new Set((saved.alreadyOnFile ?? []).map(norm));
     for (const d of groupRows) {
       d.jobId = jobId;
-      if (savedNumbers.has(norm(String(d.row.number ?? "")))) {
+      if (alreadyHere.has(norm(String(d.row.number ?? "")))) {
+        d.state = "already";
+        d.reason = null;
+      } else if (savedNumbers.has(norm(String(d.row.number ?? "")))) {
         d.state = "saved";
         d.reason = null;
       } else {

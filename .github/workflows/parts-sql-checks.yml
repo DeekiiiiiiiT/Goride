@@ -11,6 +11,8 @@ on:
       - 'supabase/tests/parts_rev2_checks.sql'
       - 'supabase/tests/guided_parts_checks.sql'
       - 'supabase/tests/vehicle_database_rebuild_checks.sql'
+      - 'supabase/tests/vehicles_one_ledger_checks.sql'
+      - 'supabase/migrations/*_vehicles_*.sql'
       - 'supabase/tests/places_checks.sql'
       - 'supabase/tests/station_check_checks.sql'
       - 'supabase/tests/fuel_station_sure_checks.sql'
@@ -350,6 +352,8 @@ jobs:
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/guided_parts_checks.sql
           docker cp supabase/tests/vehicle_database_rebuild_checks.sql "$db_container":/tmp/vehicle_database_rebuild_checks.sql
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/vehicle_database_rebuild_checks.sql
+          docker cp supabase/tests/vehicles_one_ledger_checks.sql "$db_container":/tmp/vehicles_one_ledger_checks.sql
+          docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/vehicles_one_ledger_checks.sql
           docker cp supabase/tests/places_checks.sql "$db_container":/tmp/places_checks.sql
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/places_checks.sql
           docker cp supabase/tests/station_check_checks.sql "$db_container":/tmp/station_check_checks.sql

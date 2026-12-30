@@ -231,7 +231,7 @@ export async function runVehicleListJob(supabase: SupabaseClient, ctx: Ctx): Pro
   versions = versions.filter((v) => v && (v.chassisCode || v.engineCode));
   if (versions.length === 0) return await finish(supabase, ctx, "not_found", { versions: 0 });
 
-  const { data: existing } = await supabase.from("vehicle_catalog")
+  const { data: existing } = await supabase.from("vehicle_catalog_live")
     .select("id, chassis_code, engine_code, production_start_year, production_end_year, drivetrain, transmission")
     .ilike("make", make).ilike("model", model).is("retired_at", null);
 

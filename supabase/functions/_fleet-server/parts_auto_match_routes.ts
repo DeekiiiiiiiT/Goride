@@ -315,7 +315,7 @@ async function conflictSearchFilter(
   if (!term) return null;
   const like = `%${term}%`;
   const [cars, parts, groups] = await Promise.all([
-    supabase.from("vehicle_catalog").select("id").or(
+    supabase.from("vehicle_catalog_live").select("id").or(
       `make.ilike.${like},model.ilike.${like},chassis_code.ilike.${like},catalog_trim.ilike.${like}`,
     ),
     supabase.from("part_master").select("id").or(
@@ -616,7 +616,7 @@ async function enrichPlatformList(supabase: SupabaseClient, platforms: Array<Rec
   if (!platforms.length) return platforms;
   const ids = platforms.map((p) => String(p.id ?? "")).filter(Boolean);
   const [{ data: cars, error: carErr }, { data: links, error: linkErr }] = await Promise.all([
-    supabase.from("vehicle_catalog").select("platform_id").in("platform_id", ids),
+    supabase.from("vehicle_catalog_live").select("platform_id").in("platform_id", ids),
     supabase.from("platform_component_link").select("platform_a_id, platform_b_id").or(
       `platform_a_id.in.(${ids.join(",")}),platform_b_id.in.(${ids.join(",")})`,
     ),
@@ -888,7 +888,7 @@ export function registerPartsAutoMatchRoutes(
       const { data: rpcData, error: rpcErr } = await supabase.rpc("part_match_catalog_completeness");
       if (!rpcErr && rpcData != null) return c.json(rpcData);
       const [vehicles, withOe, links] = await Promise.all([
-        supabase.from("vehicle_catalog").select("id", { count: "exact", head: true }),
+        supabase.from("vehicle_catalog_live").select("id", { count: "exact", head: true }),
         supabase.from("vehicle_oe_number").select("vehicle_catalog_id"),
         supabase.from("platform_component_link").select("id", { count: "exact", head: true }),
       ]);
@@ -1075,7 +1075,7 @@ export function registerPartsAutoMatchRoutes(
       const [platform, links, cars] = await Promise.all([
         supabase.from("vehicle_platform").select("*").eq("id", id).maybeSingle(),
         supabase.from("platform_component_link").select("*").or(`platform_a_id.eq.${id},platform_b_id.eq.${id}`),
-        supabase.from("vehicle_catalog").select("id, make, model, chassis_code, catalog_trim").eq("platform_id", id),
+        supabase.from("vehicle_catalog_live").select("id, make, model, chassis_code, catalog_trim").eq("platform_id", id),
       ]);
       if (platform.error) throw platform.error;
       if (links.error) throw links.error;
