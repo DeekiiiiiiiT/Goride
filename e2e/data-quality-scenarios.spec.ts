@@ -29,9 +29,9 @@ const search = async (page: Page, text: string) => {
 const toast = (page: Page, text: string | RegExp) => page.locator("[data-sonner-toast]").filter({ hasText: text });
 const undo = (page: Page, text: string | RegExp) => toast(page, text).getByRole("button", { name: "Undo" }).click();
 
-// Looking only can run side by side; "@saves" one at a time (QUALITY_LOADED=1 skips the loading and clearing).
-const loaded = Boolean(process.env.QUALITY_LOADED);
-test.beforeAll(() => { if (!loaded) seedQuality(); });
+// Looking only can run side by side; "@saves" one at a time (QUALITY_LOADED=load leaves the data in at the end; =1 skips loading and clearing).
+const loaded = process.env.QUALITY_LOADED;
+test.beforeAll(() => { if (loaded !== "1") seedQuality(); });
 test.afterAll(() => { if (!loaded) clearQuality(); });
 
 for (const dark of [false, true]) {
@@ -270,7 +270,7 @@ test("15. a gap: makers, one maker's models, the model's page, and back", async 
   await expect(page.getByTestId("quality-gap-top")).toContainText("cars have a manual");
   await search(page, "merc");
   await expect(page.getByTestId("quality-maker")).toHaveCount(1);
-  await search(page, "suz");
+  await search(page, "suzuk");
   await page.getByTestId("quality-maker").click();
   await page.getByTestId("quality-model").filter({ hasText: "Zq Swift" }).click();
   await expect(page).toHaveURL(/page=motor-vehicles&v=model&make=Suzuki&model=Zq\+Swift/);
@@ -376,7 +376,7 @@ test("22. the doors in: Vehicles home, and signed out and back", async ({ page, 
   await expect(page.getByTestId("quality-page")).toBeVisible({ timeout: 30_000 });
   await page.reload();
   await expect(page.getByTestId("quality-problems")).toBeVisible({ timeout: 30_000 });
-  const out = await browser.newContext({ baseURL });
+  const out = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] } });
   const stranger = await out.newPage();
   await stranger.goto("/?page=catalog-quality");
   await stranger.waitForTimeout(3000);

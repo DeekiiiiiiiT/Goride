@@ -20,6 +20,7 @@ export function clearQuality() {
     delete from public.part_listing where interchange_group_id::text like 'da7a00%';
     delete from public.part_master where interchange_group_id::text like 'da7a00%';
     delete from public.part_interchange_group where id::text like 'da7a00%';
+    delete from public.catalog_spec_value where vehicle_catalog_id::text like 'da7a00%';
     delete from public.catalog_not_same_car where car_a::text like 'da7a00%' or car_b::text like 'da7a00%';
     update public.vehicle_catalog set merged_into_id = null where merged_into_id::text like 'da7a00%';
     delete from public.vehicle_catalog where id::text like 'da7a00%';
@@ -28,21 +29,21 @@ export function clearQuality() {
 }
 export function seedQuality() {
   clearQuality();
-  const car = (id: string, [make, model, code, from, to]: (typeof CARS)[number], extra = "null") => `('${id}','${make}','${model}','${code}','1KR-FE',${from},${to ?? "null"},'csv_import','JP','active',${extra})`;
+  const car = (id: string, [make, model, code, from, to]: (typeof CARS)[number], extra = "null", fuel = "Petrol") => `('${id}','${make}','${model}','${code}','1KR-FE',${from},${to ?? "null"},'csv_import','JP','active',${extra},'${fuel}')`;
   const group = (id: string, name: string) => `('${id}','ZQ-${id.slice(6, 8)}-${Number(id.slice(-6))}','${name}','chassis')`;
   const part = (g: string, name: string, number: string, i = 0) => `('${uid(5, Number(g.slice(6, 8)) * 1000 + Number(g.slice(-6)) * 10 + i)}',(select id from public.part_category order by id limit 1),'${name}','${number}','Zqparts','${g}','confirmed','https://example.com/part',${g === PART.together ? "(select id from public.maintenance_service_categories where plain_name='Brake pads' limit 1)" : "null"})`;
   let n = 0;
   const fit = (g: string, c: string, reason: string | null, pos = "front", side = "") => `('${uid(6, ++n)}','${g}','${c}','${pos}',${side ? `'${side}'` : "null"},'https://nobody-trusts-this.example/page',${reason ? `'needs_checking','${reason}','owner'` : "null,null,'auto'"})`;
   const many = Array.from({ length: MANY }, (_, i) => uid(7, i + 1));
   sqlFile(`
-    insert into public.vehicle_catalog (id,make,model,chassis_code,engine_code,production_start_year,production_end_year,source,market,status,tire_size) values
+    insert into public.vehicle_catalog (id,make,model,chassis_code,engine_code,production_start_year,production_end_year,source,market,status,tire_size,fuel_type) values
       ${CARS.map((c, i) => car(CAR[i], c)).join(",\n")},
-      ${car(TWINS.differ[0], ["Toyota", "Zq Prius", "MXWH65", 2023, null], "'195/60R17'")},
+      ${car(TWINS.differ[0], ["Toyota", "Zq Prius", "MXWH65", 2023, null], "'195/60R17'", "Hybrid")},
       ${car(TWINS.differ[1], ["Toyota", "Zq Prius", "MXWH65X", 2023, null])},
       ${car(TWINS.same[0], ["Toyota", "Zq Dyna", "XZU600", 2014, null])},
-      ${car(TWINS.same[1], ["Toyota", "Zq Dyna", "XZU600X", 2014, null])};
+      ${car(TWINS.same[1], ["Toyota", "Zq Dyna", "XZU601", 2014, null])};
     update public.vehicle_catalog set chassis_code = 'MXWH65' where id = '${TWINS.differ[1]}';
-    update public.vehicle_catalog set chassis_code = 'XZU600' where id = '${TWINS.same[1]}';
+    update public.vehicle_catalog set chassis_code = 'XZU600W' where id = '${TWINS.same[1]}';
     update public.vehicle_catalog set created_at = now() + interval '1 minute' where id in ('${TWINS.differ[1]}','${TWINS.same[1]}');
     update public.vehicle_catalog set status_reason = 'placeholder_in_use' where id = '${CAR[7]}';
     insert into public.part_interchange_group (id,code,label,fit_scope) values

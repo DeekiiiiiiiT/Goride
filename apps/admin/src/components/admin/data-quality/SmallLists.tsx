@@ -17,7 +17,7 @@ export function CarsInUse({ up }: Props) {
       <ListTop title="Cars not in their manual" tip="The maker's manual doesn't have these cars, but something still uses them, so they stay." onBack={() => up({ view: "" })} />
       <Waiting query={query}>
         {query.data?.length ? (
-          <ul className="pdb-glass grid gap-1 rounded-[24px] p-2 md:p-4 lg:grid-cols-2 lg:gap-x-6" data-testid="quality-in-use">
+          <ul className="pdb-glass grid gap-1 rounded-[24px] p-2 md:p-4 lg:gap-x-6 lg:[&:has(>:nth-child(2))]:grid-cols-2" data-testid="quality-in-use">
             {query.data.map((c) => (
               <li key={c.id}><CarRow make={c.make} title={[c.make, c.model, c.chassis_code].filter(Boolean).join(" ")} line={lineOf([c.catalog_trim, yearWords(c.production_start_year, c.production_end_year)])} onClick={() => goDominionPage("motor-vehicles", { v: "car", make: c.make, model: c.model, car: c.id })} /></li>
             ))}
