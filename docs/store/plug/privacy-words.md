@@ -9,9 +9,11 @@ What goes on https://roamenterprise.co/privacy once the owner says yes. The page
 
 **Alerts on your phone.** If you turn them on, we keep an address for your phone, so Google can bring them to it. We delete it when you sign out or delete your account, or when you haven't opened the app for 90 days.
 
-**What we keep with your account.** Your name, email and the country you choose; your vehicle's make, model, year, colour, plate, chassis and engine numbers, and when its papers end; your odometer readings, fuel, service and reminders, with where you filled up and any receipt photo you add; what you save; and the places, prices, routes and problems you send us. We don't collect your contacts or card details.
+**What we keep with your account.** Your name, email and the country you choose; your vehicle's make, model, year, colour, engine size, seats and body type, its plate, chassis and engine numbers, the numbers and dates on its papers, and the codes on its ID label; your odometer readings, fuel, service and reminders, with where you filled up and any receipt photo you add; what you save; and the places, prices, routes and problems you send us. We don't collect your contacts or card details.
 
-**Photos of your papers, odometer and the pump or receipt.** To read them, we send the photo to a reading service, Google or OpenAI. We keep the details, never the picture.
+**Photos of your papers, odometer and the pump or receipt.** To read them, we send the photo to a reading service, Google or OpenAI. We keep the details, never the picture. We don't read or keep the owner's name, address or TRN.
+
+**The photo of your car's ID label.** It is read the same way. We keep it only when Roam staff have to look at it to know which version your car is. It is deleted when they decide, or after 30 days at most. They see the label, never your name, email, phone number or plate.
 
 **Asking a shop to hold a part.** When you ask a shop to hold a part, that shop gets the name and phone number you type, so it can answer and find your part. Roam staff can't see them in our tools. We erase them when the shop says no, when you cancel, when nobody answers, or when the hold is over, by the next night. We keep which part it was and how it ended for 90 days, so you can see it in My holds. If you leave the number on your phone, the app fills it in next time; signing out clears it.
 

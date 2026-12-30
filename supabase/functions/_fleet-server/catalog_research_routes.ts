@@ -91,13 +91,21 @@ export function ownerClosedNote(state: string | null | undefined, lastError: str
 
 export function vehicleSubject(groupKey: string | null | undefined): { make: string; model: string; year: number | null } | null {
   const parts = String(groupKey ?? "").split(":");
-  if (parts[0] !== "vehicle" && parts[0] !== "model") return null;
+  if (parts[0] !== "vehicle" && parts[0] !== "model" && parts[0] !== "plug") return null;
   const make = (parts[1] ?? "").trim();
   const model = (parts[2] ?? "").trim();
   if (!make && !model) return null;
-  const year = Number(parts[3]);
+  const year = parts[0] === "plug" ? NaN : Number(parts[3]); // a Roam Plug job has the chassis start there
   return { make, model, year: Number.isFinite(year) && year > 1900 ? year : null };
 }
+
+/** A Roam Plug car is answered by a person, never by paid research. */
+async function isPlugJob(supabase: SupabaseClient, jobId: string): Promise<boolean> {
+  const { data, error } = await supabase.from("catalog_research_job").select("origin").eq("id", jobId).maybeSingle();
+  if (error) throw new Error(error.message);
+  return (data as { origin?: string } | null)?.origin === "plug";
+}
+const PLUG_JOB = { error: "This is a Roam Plug car. It waits for an answer, not research" };
 
 export function guardRead(c: Context) {
   const denied = assertPlatformStaffResponse(c);
@@ -375,7 +383,7 @@ export function registerCatalogResearchRoutes(app: { get: Function; patch: Funct
     // Every job that needs the owner (needs review, browser check) is always listed, so the inbox filters match the
     // summary cards; the newest other jobs fill the list up to JOB_LIST_MAX.
     const listQuery = (opts: { needsYou: boolean; limit: number }) => {
-      let q = supabase.from("catalog_research_job").select(`${JOB_FIELDS}, group_key`).order("updated_at", { ascending: false }).limit(opts.limit);
+      let q = supabase.from("catalog_research_job").select(`${JOB_FIELDS}, group_key, origin`).order("updated_at", { ascending: false }).limit(opts.limit);
       if (state) q = q.eq("state", state);
       else if (opts.needsYou) q = q.in("state", NEEDS_YOU_STATES);
       else q = q.not("state", "in", `(${NEEDS_YOU_STATES.join(",")})`);
@@ -389,7 +397,7 @@ export function registerCatalogResearchRoutes(app: { get: Function; patch: Funct
     const error = needsYouRes.error ?? restRes.error;
     if (error) return c.json({ error: error.message }, 500);
     const jobs = mergeJobLists((needsYouRes.data || []) as Array<{ id: string; updated_at: string }>, (restRes.data || []) as Array<{ id: string; updated_at: string }>);
-    type JobListRow = { group_key?: string; id: string; job_type: string; state: string; vehicle_catalog_id: string | null; maintenance_component_id: string | null; spec_key: string | null; fit_descriptor: string | null; last_error?: string | null; updated_at: string };
+    type JobListRow = { group_key?: string; origin?: string; id: string; job_type: string; state: string; vehicle_catalog_id: string | null; maintenance_component_id: string | null; spec_key: string | null; fit_descriptor: string | null; last_error?: string | null; updated_at: string };
     const rows = (jobs || []) as JobListRow[];
     const ids = rows.map((j) => j.id);
     const carIds = [...new Set(rows.map((j) => j.vehicle_catalog_id).filter(Boolean))] as string[];
@@ -464,6 +472,7 @@ export function registerCatalogResearchRoutes(app: { get: Function; patch: Funct
       return {
         jobId: row.id,
         jobType: row.job_type,
+        roamPlug: row.origin === "plug",
         state: row.state,
         vehicleCatalogId: row.vehicle_catalog_id,
         car: row.vehicle_catalog_id ? carById.get(row.vehicle_catalog_id) ?? null : null,
@@ -509,6 +518,7 @@ export function registerCatalogResearchRoutes(app: { get: Function; patch: Funct
     const denied = guardWrite(c);
     if (denied) return denied;
     const jobId = c.req.param("jobId");
+    if (await isPlugJob(supabase, jobId)) return c.json(PLUG_JOB, 409);
     await supabase.from("catalog_research_job").update({ state: "queued", last_error: null, attempts: 0 }).eq("id", jobId);
     await supabase.rpc("catalog_research_enqueue_job", { p_job_id: jobId });
     await supabase.rpc("catalog_research_log_event", {
@@ -525,6 +535,7 @@ export function registerCatalogResearchRoutes(app: { get: Function; patch: Funct
     const denied = guardWrite(c);
     if (denied) return denied;
     const jobId = c.req.param("jobId");
+    if (await isPlugJob(supabase, jobId)) return c.json(PLUG_JOB, 409);
     await supabase.rpc("catalog_research_priority_enqueue", { p_job_id: jobId });
     await supabase.rpc("catalog_research_log_event", {
       p_job_id: jobId,
@@ -711,6 +722,7 @@ export function registerCatalogResearchRoutes(app: { get: Function; patch: Funct
     const user = c.get("rbacUser") as { id?: string } | undefined;
     const { data: job } = await supabase.from("catalog_research_job").select("*").eq("id", jobId).maybeSingle();
     if (!job) return c.json({ error: "Not found" }, 404);
+    if (job.origin === "plug") return c.json(PLUG_JOB, 409);
     if (!["auto_added", "added"].includes(String(job.state))) {
       return c.json({ error: "Job is not in an added state" }, 400);
     }
@@ -799,6 +811,7 @@ export function registerCatalogResearchRoutes(app: { get: Function; patch: Funct
     const denied = guardWrite(c);
     if (denied) return denied;
     const jobId = c.req.param("jobId");
+    if (await isPlugJob(supabase, jobId)) return c.json(PLUG_JOB, 409);
     const user = c.get("rbacUser") as { id?: string } | undefined;
     const nextAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
     await supabase.from("catalog_research_job").update({
@@ -829,6 +842,7 @@ export function registerCatalogResearchRoutes(app: { get: Function; patch: Funct
       return c.json({ error: "Use promote routes to mark added" }, 400);
     }
     if (!body.state) return c.json({ error: "state required" }, 400);
+    if (await isPlugJob(supabase, jobId)) return c.json(PLUG_JOB, 409);
     const { error } = await supabase.from("catalog_research_job").update({ state: body.state, updated_at: new Date().toISOString() }).eq("id", jobId);
     if (error) return c.json({ error: error.message }, 400);
     return c.json({ ok: true });

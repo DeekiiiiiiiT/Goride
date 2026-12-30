@@ -146,7 +146,8 @@ BEGIN
   VALUES ('org-check-2', 'fv-check-2', 'Checkmake', 'Newmodel', 2021, 'pending');
   SELECT count(*) INTO v_n FROM public.catalog_research_job WHERE group_key = 'vehicle:Checkmake:Newmodel:2021';
   IF v_n <> 1 THEN RAISE EXCEPTION 'expected one job per car, found %', v_n; END IF;
-  IF EXISTS (SELECT 1 FROM public.catalog_research_job WHERE job_type = 'vehicle'
+  -- A Roam Plug key is the car alone, in more pieces (plug_waiting_checks.sql proves nobody's details are in it).
+  IF EXISTS (SELECT 1 FROM public.catalog_research_job WHERE job_type = 'vehicle' AND origin <> 'plug'
              AND array_length(string_to_array(group_key, ':'), 1) > 4) THEN
     RAISE EXCEPTION 'a vehicle job key still has a fifth (organisation) segment';
   END IF;

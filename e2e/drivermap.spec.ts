@@ -24,7 +24,7 @@ async function watch(page: Page) {
   const seen = { asked: [] as string[], refused: [] as string[] };
   watched.push(seen);
   page.on('request', (r) => seen.asked.push(r.url()));
-  page.on('console', (m) => { if (/Content Security Policy/i.test(m.text()) && !/mixkit/.test(m.text())) seen.refused.push(m.text()); }); // mixkit = the new-ride sound, nothing to do with maps
+  page.on('console', (m) => { if (/Content Security Policy/i.test(m.text())) seen.refused.push(m.text()); });
   await page.route((u) => u.origin === new URL(DRIVER_URL).origin, async (r) => {
     if (r.request().resourceType() !== 'document') return r.fallback();
     const files = `http://127.0.0.1:${TESTCOPY_PORTS.dominion + 9}`;

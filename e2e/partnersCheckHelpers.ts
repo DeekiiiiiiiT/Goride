@@ -75,6 +75,13 @@ export async function roamPerson(role: string): Promise<Person> {
   const p = await person(role === "platform_analyst" ? "Ana Analyst" : "Roam Staff");
   sql(`insert into platform.user_roles (user_id, role_id) select ${lit(p.id)}, id from platform.roles where name = ${lit(role)}`); return p;
 }
+/** Dominion staff, signed in with both steps, the way Dominion's server asks for. */
+export async function dominionPerson(role: "platform_owner" | "platform_support" | "platform_analyst"): Promise<Person> {
+  const p = await roamPerson(role); sql(`update auth.users set raw_app_meta_data = coalesce(raw_app_meta_data, '{}') || jsonb_build_object('role', ${lit(role)}) where id = ${lit(p.id)}`);
+  const first = await auth("token?grant_type=password", { email: p.email, password: p.password }), token = first.access_token as string;
+  const factor = await auth("factors", { factor_type: "totp", friendly_name: "check" }, token), challenge = await auth(`factors/${factor.id}/challenge`, {}, token);
+  return { ...p, session: await auth(`factors/${factor.id}/verify`, { challenge_id: challenge.id, code: code(factor.totp.secret) }, token) };
+}
 export async function open(page: Page, who: Person, path = "/") {
   await page.goto("/sign-in");
   await page.evaluate(([k, s]) => { for (const x of Object.keys(localStorage)) if (x.includes("-auth-")) localStorage.removeItem(x); localStorage.setItem(k, s); }, [STORE, JSON.stringify(who.session)]);

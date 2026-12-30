@@ -141,6 +141,8 @@ export function AdminPortal() {
     const next = normalizePortalPage(moved?.page ?? page);
     setCurrentPageRaw(next);
     writePageUrl(next, moved?.params ?? params);
+    // Already on Pending catalog with a car open: back to its list.
+    if (next === 'pending-motor-vehicles') window.dispatchEvent(new PopStateEvent('popstate'));
   }, [writePageUrl]);
 
   /** The side menu and the search: asks first when something on the page isn't saved. */

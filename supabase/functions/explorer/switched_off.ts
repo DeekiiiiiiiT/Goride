@@ -10,6 +10,7 @@ const STOPS: [string, RegExp, string[], string][] = [
   ["POST", /^\/pump-scan$/, ["plug.fuel_log"], "Fuel"],
   // Fuel and Vehicle both read the odometer; Vehicle and Papers both read papers.
   ["POST", /^\/odometer-scan$/, ["plug.garage", "plug.fuel_log"], "Vehicle"], ["POST", /^\/vehicle-papers\/(read|check)$/, ["plug.garage", "plug.documents"], "Papers"],
+  ["POST", /^\/vehicle-label\/(read|later)$/, ["plug.garage"], "Vehicle"],
   ["PUT", /^\/papers$/, ["plug.documents"], "Papers"], ["POST", /^\/reminders$/, ["plug.documents"], "Papers"],
   ["POST", /^\/holds$/, ["plug.parts"], "Parts"], ["POST", /^\/fare-reports$/, ["plug.go"], "Go"], ["POST", /^\/route-suggestions$/, ["plug.go"], "Go"],
 ];

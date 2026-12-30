@@ -168,7 +168,7 @@ export function PrivacyScreen() {
   return (
     <Screen name="privacy" title="Privacy" back="/me">
       <Things title="We keep" rows={KEEP} /><Things title="We never keep" rows={NEVER} no />
-      <p className="rp-line" style={{ padding: '14px 4px' }}><Icon name="info" /><span>To read your papers, odometer and the pump, the photo goes to a reading service (Google or OpenAI). We don't keep it.</span></p>
+      <p className="rp-line" style={{ padding: '14px 4px' }}><Icon name="info" /><span>To read your papers, odometer and the pump, the photo goes to a reading service (Google or OpenAI). We don't keep it. A photo of your car's ID label is kept only if our team has to check it, 30 days at most.</span></p>
       <div className="rp-stack">
         <LinkBtn kind="second wide" icon="policy" href={ROAM_LEGAL.privacyPolicyUrl}>Read the full policy</LinkBtn>
         {signedIn ? <><Btn kind="second wide" icon="download" busy={busy} onClick={() => { void download(); }}>Download my data</Btn><Btn kind="danger wide" icon="delete" onClick={() => window.dispatchEvent(new Event(OPEN_DELETE_ACCOUNT_EVENT))}>Delete my account</Btn></> : null}

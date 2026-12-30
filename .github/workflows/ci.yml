@@ -320,6 +320,7 @@ jobs:
           supabase/functions/explorer/holds.test.ts
           supabase/functions/explorer/garage_vehicle.test.ts
           supabase/functions/explorer/my_vehicle.test.ts
+          supabase/functions/explorer/vehicle_label.test.ts
           supabase/functions/explorer/route_file.test.ts
           supabase/functions/explorer/ta_read.test.ts
           supabase/functions/explorer/ta_compare.test.ts
@@ -333,7 +334,10 @@ jobs:
           supabase/functions/explorer/phones.test.ts
 
       - name: Deno test Roam Plug's limits and doors as the servers start
-        run: deno test --no-check --allow-read --allow-env supabase/functions/explorer/index_wiring.test.ts
+        run: >
+          deno test --no-check --allow-read --allow-env
+          supabase/functions/explorer/index_wiring.test.ts
+          supabase/functions/_fleet-server/plug_waiting_routes.test.ts
 
       - name: Deno test which station a fill was at
         run: >

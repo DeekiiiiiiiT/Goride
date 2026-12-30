@@ -1,9 +1,11 @@
 /** When each service on a car is due. Roam's list gives how often (km, months or both); what the person logged gives the start. */
-export type Rule = { code: string; name: string; km: number | null; months: number | null };
+export type Rule = { code: string; name: string; km: number | null; months: number | null; /** Everyone's, not from this car's own manual. */ general?: boolean };
 export type Done = { jobs: string[]; on: string; km: number | null; /** Logged with no odometer: the last reading we had by that day. */ about?: number | null };
 export type Due = Rule & { lastOn: string | null; lastKm: number | null; dueOn: string | null; dueKm: number | null; leftKm: number | null; leftDays: number | null; state: "late" | "soon" | "ok" };
 
 const DAY = 86_400_000;
+/** About what a car here does in a day: only to put a distance and a date in one order, never shown. */
+const KM_A_DAY = 40;
 export const addMonths = (day: string, months: number): string => {
   const [y, m, d] = day.split("-").map(Number);
   const last = new Date(Date.UTC(y, m - 1 + months + 1, 0)).getUTCDate();
@@ -16,18 +18,18 @@ export const daysTo = (day: string, today: string) => Math.round((Date.parse(day
  * something that may have been done. Soonest first.
  */
 export function planFor(rules: Rule[], done: Done[], start: { km: number; on: string }, km: number, today: string): Due[] {
-  const items = rules.filter((r) => (r.km ?? 0) > 0 || (r.months ?? 0) > 0).map((r): Due & { worn: number } => {
+  const items = rules.filter((r) => (r.km ?? 0) > 0 || (r.months ?? 0) > 0).map((r): Due & { inDays: number } => {
     const last = done.filter((d) => d.jobs.includes(r.code)).sort((a, b) => b.on.localeCompare(a.on) || (b.km ?? 0) - (a.km ?? 0))[0];
     const dueKm = !r.km ? null : last ? (last.km ?? last.about ?? null) == null ? null : (last.km ?? last.about)! + r.km : (Math.floor(start.km / r.km) + 1) * r.km;
     const dueOn = r.months ? addMonths(last?.on ?? start.on, r.months) : null;
     const leftKm = dueKm == null ? null : Math.round(dueKm - km), leftDays = dueOn ? daysTo(dueOn, today) : null;
     const late = (leftKm != null && leftKm < 0) || (leftDays != null && leftDays < 0);
     const soon = (leftKm != null && leftKm <= Math.min(500, (r.km ?? 0) / 5)) || (leftDays != null && leftDays <= 14);
-    const worn = Math.min(leftKm == null ? 9 : leftKm / r.km!, leftDays == null ? 9 : leftDays / (r.months! * 30));
-    return { ...r, lastOn: last?.on ?? null, lastKm: last?.km ?? null, dueOn, dueKm, leftKm, leftDays, state: late ? "late" : soon ? "soon" : "ok", worn };
+    const inDays = Math.min(leftKm == null ? Infinity : leftKm / KM_A_DAY, leftDays ?? Infinity);
+    return { ...r, lastOn: last?.on ?? null, lastKm: last?.km ?? null, dueOn, dueKm, leftKm, leftDays, state: late ? "late" : soon ? "soon" : "ok", inDays };
   });
   const rank = { late: 0, soon: 1, ok: 2 };
-  return items.sort((a, b) => rank[a.state] - rank[b.state] || a.worn - b.worn || a.name.localeCompare(b.name)).map(({ worn: _, ...item }) => item);
+  return items.sort((a, b) => rank[a.state] - rank[b.state] || (a.inDays === b.inDays ? 0 : a.inDays - b.inDays) || a.name.localeCompare(b.name)).map(({ inDays: _, ...item }) => item);
 }
 
 /** What to tell now, and what was told: each due point once when it's near and once when it's late. */

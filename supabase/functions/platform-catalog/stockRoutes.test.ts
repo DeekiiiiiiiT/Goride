@@ -31,13 +31,13 @@ Deno.test("bad questions are refused before the database or the limit is touched
 
 Deno.test("answers are kept 30 seconds at most, and pass the right question on", async () => {
   const { get, calls } = setup({ plug_shop: { name: "S" }, plug_part: { part_id: P } });
-  for (const path of [`/parts/${P}`, `/parts/${P}/shops?variant=${P}&year=2017`, `/car-stock?variant=${P}`, "/find-parts?q=%20brake%20pad%20&after=50", "/shops/abc", "/shops/abc/parts"]) {
+  for (const path of [`/parts/${P}`, `/parts/${P}/shops?variant=${P}&year=2017&label=1`, `/car-stock?variant=${P}`, "/find-parts?q=%20brake%20pad%20&after=50", "/shops/abc", "/shops/abc/parts"]) {
     const r = await get(path); assertEquals([path, r.status, r.headers.get("cache-control")], [path, 200, "public, max-age=30"]);
   }
   assertEquals(calls.map((c) => c.fn), ["plug_part", "plug_part_shops", "plug_car_stock", "plug_find", "plug_shop", "plug_find"]);
-  assertEquals(calls[1].args, { p_part: P, p_car: P, p_year: 2017 });
-  assertEquals(calls[3].args, { p_place: null, p_query: "brake pad", p_car: null, p_year: null, p_after: 50 });
-  assertEquals(calls[5].args, { p_place: "abc", p_query: null, p_car: null, p_year: null, p_after: 0 });
+  assertEquals(calls[1].args, { p_part: P, p_car: P, p_year: 2017, p_label: true });
+  assertEquals(calls[3].args, { p_place: null, p_query: "brake pad", p_car: null, p_year: null, p_label: false, p_after: 50 });
+  assertEquals(calls[5].args, { p_place: "abc", p_query: null, p_car: null, p_year: null, p_label: false, p_after: 0 });
 });
 
 Deno.test("not found, too many, and broken: one plain sentence each", async () => {
