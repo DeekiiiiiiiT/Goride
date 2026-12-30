@@ -3,7 +3,9 @@
 **Size:** Medium. Worktree `.claude/worktrees/plug-own-map-ce2ff3`, branch `claude/plug-own-map-ce2ff3`. Closes finding 17 of `roam-plug-revamp.md`.
 
 ## Where we stopped
-**30 Dec 2026: the credit fades (branch `plug-map-credit`, saved on this computer only).** Built and tested, not live. Phones get it with the next Roam Plug version.
+**30 Dec 2026: monthly updates are on.** The storage key is in GitHub, and one run by hand put the 30 Dec files live and read them back. The first run by itself is on 3 Jan 2027. **Left:** check that run, the iPhone version, and moving Driver and Fleet, then Dominion and Partners, to this map.
+
+**30 Dec 2026: the credit fades, live (PR #289).** Phones get it in Plug 8.
 
 **29 Dec 2026: going live, on the owner's word ("ok put it live").** The files are in the live storage and read back correctly in pieces. They were sent from this computer with its Cloudflare sign-in. Roam Plug 6 (1.0.5) is the first phone version that uses them. **Left:** the owner uploads version 6 to Play. The monthly timer is off; before it can run it needs a storage key in GitHub (§8 step 1) and the owner's yes. The iPhone version isn't built.
 
@@ -92,10 +94,10 @@ Every check also fails if the page asks any other company's server for anything.
 Pins don't wait for the streets. The phone keeps up to 1,000 pieces, about 25 MB.
 
 ## 7. Refresh every month
-`scripts/street-map-refresh.mjs` makes and checks the files. `--upload` puts them live. `.github/workflows/street-map-refresh.yml` runs it, **by hand only: the monthly timer is written but switched off until the owner says so.** It stops, changing nothing, if a file is damaged, a country is missing, or a country shrank by a fifth.
+`scripts/street-map-refresh.mjs` makes and checks the files. `--upload` puts them live. `.github/workflows/street-map-refresh.yml` runs it, **by itself on the 3rd of each month** (the owner said yes on 30 Dec 2026), or by hand. It stops, changing nothing, if a file is damaged, a country is missing, or a country shrank by a fifth.
 
 ## 8. Going live, on the owner's word
 1. Make a Cloudflare key that can only write to `roam-public`. Add it to GitHub as `R2_ACCOUNT_ID`, `R2_MAPS_ACCESS_KEY_ID` and `R2_MAPS_SECRET_ACCESS_KEY`.
 2. Merge, then run the job by hand with "Put it live" on. It checks that the live address answers in pieces before it lists the new file.
 3. Build and upload a new Roam Plug phone version. Versions already on phones keep using the public server until they update.
-4. Ask the owner about the monthly timer.
+4. Switch on the monthly timer, after one run by hand has put files live.

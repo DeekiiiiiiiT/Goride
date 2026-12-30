@@ -1,6 +1,6 @@
-# The Roam apps' map background, made again from OpenStreetMap. Started by hand only: the monthly timer waits for the owner's yes.
-# Before the first run: add the repository secrets R2_ACCOUNT_ID, R2_MAPS_ACCESS_KEY_ID and R2_MAPS_SECRET_ACCESS_KEY
-# (a Cloudflare key that can only write to roam-public), and run the upload once from this computer.
+# The Roam apps' map background, made again from OpenStreetMap on the 3rd of each month and put live. The owner said yes on 30 Dec 2026.
+# It needs the repository secrets R2_ACCOUNT_ID, R2_MAPS_ACCESS_KEY_ID and R2_MAPS_SECRET_ACCESS_KEY (a Cloudflare key for roam-public only).
+# If anything looks wrong it stops, the live map stays as it was, and GitHub emails the owner.
 name: Street map refresh
 
 on:
@@ -10,8 +10,8 @@ on:
         description: Put it live (off = only make and check the files)
         type: boolean
         default: false
-  # schedule:
-  #   - cron: '20 6 3 * *' # the 3rd of each month. The owner switches this on; also change UPLOAD below.
+  schedule:
+    - cron: '20 6 3 * *' # 1:20 in the morning in Jamaica
 
 permissions:
   contents: read
@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      UPLOAD: ${{ inputs.upload }}
+      UPLOAD: ${{ github.event_name == 'schedule' || inputs.upload }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
