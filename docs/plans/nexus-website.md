@@ -149,7 +149,7 @@ Run on the copy and again on live.
 - [ ] **0.** (written and checked 30 Dec 2026, waiting for the go-live word: main, then a hand deploy of apps/enterprise) Roam Driver section on today's live privacy page (finding 1)
 - [x] **A.** (built 30 Dec 2026: `node apps/nexus/site/preview.mjs`, checks in `check-site.mjs`; pages not built yet show a stand-in) Frame (top bar, footer, menu, 404), Home with its new buttons, **Fleet page**. → owner looks
 - [x] **B.** Driver, Plug, Rides, Rush, Rush Courier and Find your app (built 30 Dec 2026, local only)
-- [ ] **C.** For business, About, Help
+- [x] **C.** For business, About, Help (built 30 Dec 2026, local only). Help has no contact button: no support address is set for this site
 - [ ] **D.** Privacy and Terms
 - [ ] **E.** Small logo, browser tab picture, share picture for each page
 - [ ] **F.** Every scenario, real phone, code review → ready to go live on the owner's word. The address needs its certificate first

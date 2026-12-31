@@ -144,9 +144,61 @@ export const apps = () => shell({
   body: `<section><h1>What do you want to do?</h1><ul>${WANTS.map(([want, i]) => { const p = PRODUCTS[i]; return `<li><a href="${p.path}"><img src="/s/pick${p.path.replace('/', '-')}.webp" alt="" width="720" height="480"><span><b>${want}</b><small>${p.name}${p.ready ? '' : '<i> · </i><em>Coming soon</em>'}</small></span></a></li>`; }).join('')}</ul></section>`,
 });
 
+/** Full views, one after the other, each on its own view of the knot. */
+const walk = (rows) => rows.map(([title, line, more], i) => `<section class="${i ? 'tied' : 'first'}"><div>${i ? `<h2>${title}</h2>` : `<h1>${title}</h1>`}<p>${line}</p>${more ?? ''}</div></section>`).join('\n');
+
+export const business = () => shell({
+  path: '/business', kind: 'product walk', title: 'For business', still: 'still', stops: [0, 1, 6, 4], only: [0, 3, 5], models: ['van', 'truck', 'car', 'bus', 'foodbag', 'groceries'], about: 'Run vehicles, sell parts or sell food? Put your business on Roam.',
+  body: walk([
+    ['Put your business on Roam', 'Pick what you do.', '<div class="acts pick"><a class="btn" href="#vehicles">I run vehicles</a><a class="btn" href="#parts">I sell auto parts</a><a class="btn" href="#food">I sell food or goods</a></div>'],
+    ['You run vehicles', 'Know every vehicle, check the fuel and pay drivers the right amount with Roam Fleet.', `<div class="acts"><a class="btn main" href="${FLEET}/signup">Open an account</a><a class="btn" href="/fleet">See Roam Fleet${NEXT}</a></div>`],
+    ['You sell auto parts', 'List your stock and let drivers near you find it in Roam Plug.', '<div class="acts"><a class="btn main" href="https://partners.roamplug.app">Become a partner</a></div>'],
+    ['You sell food or goods', 'Take orders from people near you with Roam Rush Partner.', `${SOON}<a class="btn" href="/rush">See Roam Rush${NEXT}</a>`],
+  ]).replace('<section class="tied">', '<section class="tied" id="vehicles">').replace('<section class="tied">', '<section class="tied" id="parts">').replace('<section class="tied">', '<section class="tied" id="food">'),
+});
+
+export const about = () => shell({
+  path: '/about', kind: 'product walk', title: 'About', still: 'still', stops: [0, 1, 7, 8], only: [0, 2], models: ['van', 'truck', 'car'], about: 'Nexus means a place where things are tied together. That is what Roam Nexus makes.',
+  body: walk([
+    ['Nexus means tied together', 'It is the point where separate things meet and connect.'],
+    ['We make apps for things that move', 'For companies with vehicles, for the people who drive, and for anyone getting from here to there.'],
+    ['Each one makes another better', 'A driver logs the day in Roam Driver. The company sees it in Roam Fleet. Nobody types it twice.'],
+    ['Made in Jamaica', 'Six products. One knot.', '<a class="btn main" href="/apps">Find your app</a>'],
+  ]),
+});
+
+/** Help: each answer says what the app really does (checked in the code, 30 Dec 2026). */
+const IPHONE = ['Is there an iPhone app?', 'Not yet. It is coming soon.'];
+const ASKED = [
+  [0, 'fleet', [
+    ['How do I open an account?', `Go to <a href="${FLEET}/signup">roamfleet.co/signup</a> and follow the steps.`],
+    ['How do I add a vehicle?', 'On the Dashboard, press <b>Add vehicle</b>.'],
+    ['How do I add a driver?', 'On the Dashboard, press <b>Add driver</b>. If the driver already uses Roam Driver, invite them and they accept in the app.'],
+    ['How do I let my staff in?', 'Open <b>User Management</b> and press <b>Invite staff</b>.'],
+    ['I forgot my password', 'On the sign-in page, press <b>Forgot password</b> and type your email. We send you a link to choose a new one.'],
+    ['How do I delete my account?', 'Open your account menu and press <b>Delete my account</b>. If you own the company, you are shown what to do with it first.'],
+    IPHONE,
+  ]],
+  [2, 'driver', [
+    ['How do I join my company?', 'Ask your company to invite you from Roam Fleet. The invite shows up in the app, and you press <b>Accept invite</b>.'],
+    ['How do I start a trip?', 'On Home, press <b>Start Trip</b>. You only see it when you are with a company that has it turned on.'],
+    ['How do I log fuel?', 'Open <b>Expenses</b> and take a photo of your odometer and the pump. The app reads the numbers for you.'],
+    ['What if I have no signal?', 'Your fuel photos are saved on your phone and sent when the signal comes back.'],
+    ['I forgot my password', 'On the sign-in screen, press <b>Forgot password?</b> and type your email. We send you a link to choose a new one.'],
+    ['How do I delete my account?', 'Open <b>Settings</b> and press <b>Delete my account</b>. You need signal to do it.'],
+    IPHONE,
+  ]],
+];
+export const help = () => shell({
+  path: '/help', kind: 'product help', title: 'Help', about: 'Answers for Roam Fleet, Roam Driver and Roam Plug.',
+  body: `<section><h1>Help</h1><p>Which app is it about?</p>
+${ASKED.map(([i, id, list]) => `<details class="app" id="${id}"><summary><img src="/s/pick-${id}.webp" alt="" width="720" height="480"><span>${PRODUCTS[i].name}</span>${DOWN}</summary><div>${list.map(([q, a]) => `<details class="ask"><summary>${q}${DOWN}</summary><p>${a}</p></details>`).join('')}</div></details>`).join('\n')}
+<a class="app" href="https://roamplug.app/help"><img src="/s/pick-plug.webp" alt="" width="720" height="480"><span>Roam Plug<small>Opens roamplug.app</small></span>${NEXT}</a></section>`,
+});
+
 export const notFound = () => shell({ path: '/404', kind: 'product lost', title: 'Page not found', still: 'still', hidden: true, about: 'Go to Home.', body: '<section class="first"><div><h1>This strand doesn\'t lead anywhere</h1><div class="acts"><a class="btn main" href="/">Go to Home</a></div></div></section>' });
 /** Only on this computer, while the rest is being built. */
 export const draft = (path) => shell({ path, kind: 'product lost', title: 'Not built yet', still: 'still', hidden: true, about: '', body: `<section class="first"><div><h1>${esc(PRODUCTS.find((p) => p.path === path)?.name ?? 'This page')} comes next</h1><p>This page is planned but not built yet.</p><div class="acts"><a class="btn main" href="/fleet">See Roam Fleet</a></div></div></section>` });
 
-export const PAGES = { '/': home, '/fleet': fleet, '/driver': driver, '/plug': plug, '/rides': rides, '/rush': rush, '/rush-courier': courier, '/apps': apps };
-export const PLANNED = ['/business', '/about', '/help', '/privacy', '/terms'];
+export const PAGES = { '/': home, '/fleet': fleet, '/driver': driver, '/plug': plug, '/rides': rides, '/rush': rush, '/rush-courier': courier, '/apps': apps, '/business': business, '/about': about, '/help': help };
+export const PLANNED = ['/privacy', '/terms'];

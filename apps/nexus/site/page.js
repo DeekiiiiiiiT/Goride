@@ -4,7 +4,7 @@ const numbers = (v) => (v ?? '').split(' ').filter(Boolean).map(Number), data = 
 
 const words = [...document.querySelectorAll('.first > div, .tied > div')];
 /** The top bar is clear over the first view. Words over the strands fade before they cross them. */
-const look = () => { document.body.classList.toggle('at-top', scrollY < innerHeight * 0.3); words.forEach((w) => { const y = w.parentElement.getBoundingClientRect().top / innerHeight, o = clamp(1 + y * 3.2); w.style.opacity = o; w.style.visibility = o < 0.05 ? 'hidden' : ''; }); };
+const look = () => { document.body.classList.toggle('at-top', scrollY < (document.getElementById('stage') ? innerHeight * 0.3 : 8)); words.forEach((w) => { const y = w.parentElement.getBoundingClientRect().top / innerHeight, o = clamp(1 + y * 3.2); w.style.opacity = o; w.style.visibility = o < 0.05 ? 'hidden' : ''; }); };
 addEventListener('scroll', look, { passive: true }); addEventListener('resize', look); look();
 
 const road = document.getElementById('road'), rider = document.getElementById('rider');
@@ -26,6 +26,9 @@ if (road) {
 }
 
 if (stops.length) {
-  const knot = await stage({ path: stops, only: numbers(data.only) }, data.models.split(' ')), tied = document.querySelector('.tied');
-  if (knot) { const follow = () => knot.go(tied && tied.getBoundingClientRect().top < innerHeight * 1.1 ? 1 : 0); addEventListener('scroll', follow, { passive: true }); follow(); await knot.show(); }
+  const knot = await stage({ path: stops, only: numbers(data.only) }, data.models.split(' ')), ties = [...document.querySelectorAll('.tied')];
+  if (knot) { const follow = () => knot.go(ties.length > 1 ? ties.reduce((n, t) => n + clamp(1 - t.getBoundingClientRect().top / innerHeight), 0) : ties[0]?.getBoundingClientRect().top < innerHeight * 1.1 ? 1 : 0); addEventListener('scroll', follow, { passive: true }); follow(); await knot.show(); }
 } else if (document.getElementById('stage')) { document.documentElement.classList.remove('live'); }
+
+// A link to one app's help opens it.
+const named = () => { const d = document.getElementById(location.hash.slice(1)); if (d?.matches('details')) { d.open = true; d.scrollIntoView(); } }; addEventListener('hashchange', named); named();
