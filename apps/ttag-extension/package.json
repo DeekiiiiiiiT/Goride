@@ -9,6 +9,6 @@
     "fake-ttag": "node test-site/server.mjs --port 5185"
   },
   "devDependencies": {
-    "vitest": "^3.2.4"
+    "vitest": "^4.1.11"
   }
 }
