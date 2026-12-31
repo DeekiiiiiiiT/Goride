@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { AppWindow, Car, History, Map as MapIcon, RefreshCw } from 'lucide-react';
 import { API_ENDPOINTS } from '../../services/apiConfig';
 import { useAuth } from '../auth/AuthContext';
+import { loadPendingCatalogCount } from './vehicle-catalog/pendingCatalogCounts';
 import { HomeAlert } from './home/HomeAlert';
 import { HomeCore } from './home/HomeCore';
 import { HomeSheet } from './home/HomeSheet';
@@ -43,12 +44,12 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
     else setLoading(true);
     const headers = { Authorization: `Bearer ${accessToken}` };
     try {
-      const [qualityRes, changesRes, appsRes, statsRes, vehiclesRes, placesRes] = await Promise.all([
+      const [qualityRes, changesRes, appsRes, statsRes, vehicles, placesRes] = await Promise.all([
         fetch(`${API_ENDPOINTS.catalog}/admin/quality`, { headers }),
         fetch(`${API_ENDPOINTS.catalog}/admin/changes`, { headers }),
         fetch(`${API_ENDPOINTS.catalog}/admin/consumers`, { headers }),
         fetch(`${API_ENDPOINTS.admin}/admin-stats`, { headers }),
-        fetch(`${API_ENDPOINTS.admin}/admin/vehicle-catalog-pending-requests?status=open&limit=1`, { headers }),
+        loadPendingCatalogCount().catch(() => null /* no number shown; the page itself says what went wrong */),
         fetch(`${API_ENDPOINTS.explorer}/admin/coverage`, { headers }),
       ]);
       const qualityOk = qualityRes.ok;
@@ -62,7 +63,6 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
       const changeBody = changesOk ? await changesRes.json() : { changes: [] };
       const apps = appsOk ? await appsRes.json() : { consumers: [] };
       const stats = statsOk ? await statsRes.json() : {};
-      const vehicles = vehiclesRes.ok ? await vehiclesRes.json() : { total: 0 };
       const places = placesRes.ok ? await placesRes.json() : { pending: 0 };
 
       const nextScores: Score[] = quality.scores || [];
@@ -78,7 +78,7 @@ export function AdminDashboard({ onNavigate }: AdminDashboardProps) {
         && typeof verifiedStations === 'number';
       setStationLine(countsKnown ? `${verifiedStations} verified of ${totalStations}` : null);
       setPlacesWaiting(placesRes.ok ? Number(places.pending || 0) : null);
-      setVehiclesWaiting(vehiclesRes.ok ? Number(vehicles.total || 0) : null);
+      setVehiclesWaiting(vehicles);
       setFailed(false);
       loadedOnce.current = true;
     } catch {

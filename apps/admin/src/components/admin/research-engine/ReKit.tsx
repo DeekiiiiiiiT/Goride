@@ -251,7 +251,7 @@ export function ReError({ title, message, onRetry }: { title: string; message: s
 }
 
 /** "Research is paused" + the notice's reason + Resume. */
-export function RePaused({ reason, busy, onResume }: { reason: string | null; busy?: boolean; onResume: () => void }) {
+export function RePaused({ reason, busy, onResume }: { reason: string | null; busy?: boolean; onResume?: () => void }) {
   return (
     <div className="pdb-glass flex flex-col gap-4 rounded-[24px] p-5 md:flex-row md:items-center md:p-6" data-testid="research-paused">
       <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--pdb-warn-bg)] text-[var(--pdb-warn)]">
@@ -261,9 +261,9 @@ export function RePaused({ reason, busy, onResume }: { reason: string | null; bu
         <h2 className="pdb-head text-[17px] font-bold text-[var(--pdb-text)]">Research is paused</h2>
         {reason ? <p className="mt-0.5 text-[14px] text-[var(--pdb-muted)]">{reason}</p> : null}
       </div>
-      <Btn kind="primary" icon="play_arrow" busy={busy} onClick={onResume} className="w-full md:w-auto">
+      {onResume ? <Btn kind="primary" icon="play_arrow" busy={busy} onClick={onResume} className="w-full md:w-auto">
         Resume
-      </Btn>
+      </Btn> : null}
     </div>
   );
 }

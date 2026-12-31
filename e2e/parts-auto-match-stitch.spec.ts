@@ -361,7 +361,7 @@ async function captureDominionScreenState(
 
 /** Pending catalog page with its "Matches to check" tab selected (docs/stitch/pending-catalog-dominion-web-prompt.txt). */
 function conflictsTabSelected(page: import("@playwright/test").Page) {
-  return page.getByRole("tab", { name: /Matches to check/, selected: true });
+  return page.getByRole("heading", { name: "Matches to check" }).and(page.locator(":visible")).first();
 }
 
 function isDominionProject(projectName: string) {

@@ -93,6 +93,7 @@ import { VehicleAssignmentSelect } from './VehicleAssignmentSelect';
 import type { VehicleCatalogPendingRequest } from '../../types/vehicleCatalogPending';
 import { isVehicleParked } from '../../utils/vehicleCatalogGate';
 import { showCatalogGateToastIfApplicable } from '../../utils/catalogGateErrors';
+import { carRequestState, REQUEST_WORDS } from './catalogRequestState';
 import { useMyPendingCatalogRequests } from '../../hooks/useMyPendingCatalogRequests';
 import { PendingCatalogRequestsDrawer } from './PendingCatalogRequestsDrawer';
 import './look/vehiclePage.css';
@@ -242,7 +243,7 @@ export function VehiclesPage({
 
   // Centralised hook: window-focus refetch + conditional 12s polling while
   // any pending requests exist. See useMyPendingCatalogRequests for details.
-  const { data: myCatalogPending } = useMyPendingCatalogRequests();
+  const { data: myCatalogPending, isSuccess: requestsKnown } = useMyPendingCatalogRequests();
 
   const catalogPendingByFleetId = useMemo(() => {
     const m = new Map<string, VehicleCatalogPendingRequest>();
@@ -251,6 +252,8 @@ export function VehiclesPage({
     }
     return m;
   }, [myCatalogPending]);
+  /** What to say about a car Roam hasn't matched: waiting, sent back, or not sent. */
+  const requestWords = (vehicle: Vehicle) => REQUEST_WORDS[carRequestState(catalogPendingByFleetId.get(vehicle.id), requestsKnown)];
 
   // Transform Trips into Rich Vehicle Objects
   const vehicles: Vehicle[] = useMemo(() => {
@@ -870,8 +873,8 @@ export function VehiclesPage({
             <PhoneAlert
               id="vehicles-waiting"
               tone="warning"
-              title={`${parkedVehicleCount} ${parkedVehicleCount === 1 ? 'vehicle is' : 'vehicles are'} waiting for Roam to check`}
-              body="Parked until Roam approves the motor type. No driver, fuel or trips in the meantime."
+              title={`${parkedVehicleCount} ${parkedVehicleCount === 1 ? 'vehicle isn\'t' : 'vehicles aren\'t'} matched yet`}
+              body="No driver, fuel or trips until Roam has matched them."
               actionLabel="View waiting requests"
               onAction={() => setPendingDrawerOpen(true)}
               wide="header"
@@ -1020,7 +1023,7 @@ export function VehiclesPage({
                         badge={
                           parked ? (
                             <span className="inline-flex items-center rounded-full bg-[#fffbeb] px-2.5 py-1 text-[12px] font-medium text-[#b45309] dark:bg-[#451a03] dark:text-[#fbbf24]">
-                              Waiting for Roam to check
+                              {requestWords(vehicle).chip}
                             </span>
                           ) : null
                         }
@@ -1046,7 +1049,6 @@ export function VehiclesPage({
                     <TableBody>
                       {pagedVehicles.map((vehicle) => {
                         const parked = isVehicleParked(vehicle);
-                        const cp = catalogPendingByFleetId.get(vehicle.id);
                         const active = vehicle.status === 'Active';
                         return (
                           <TableRow key={vehicle.id} className="h-[76px] border-[#f0f2f8] hover:bg-slate-50/60">
@@ -1078,13 +1080,9 @@ export function VehiclesPage({
                                 {parked ? (
                                   <span
                                     className="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-1 text-[12px] font-medium text-amber-800"
-                                    title={
-                                      cp?.status === 'needs_info'
-                                        ? 'Roam asked for more information before approving the motor type.'
-                                        : 'This car is parked until Roam approves its motor type.'
-                                    }
+                                    title={requestWords(vehicle).body}
                                   >
-                                    {cp?.status === 'needs_info' ? 'Roam needs more info' : 'Waiting for Roam to check'}
+                                    {requestWords(vehicle).chip}
                                   </span>
                                 ) : null}
                               </div>
@@ -1375,7 +1373,7 @@ const STATUS_OPTIONS = [
   { value: 'active', label: 'Active' },
   { value: 'maintenance', label: 'Maintenance' },
   { value: 'inactive', label: 'Inactive' },
-  { value: 'pending_catalog', label: 'Waiting for Roam to check' },
+  { value: 'pending_catalog', label: 'Not matched yet' },
 ] as const;
 
 const HEALTH_OPTIONS = [

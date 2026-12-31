@@ -36,9 +36,9 @@ export type VehiclesDashboard = {
   completeness: { high: number; mid: number; low: number; none: number };
   withSpecs: number;
   withoutSpecs: number;
-  mostComplete: Array<{ id: string; keyParts: number; specCount: number }>;
+  mostComplete: Array<{ id: string; keyParts: number; keyPartsOf?: number | null; specCount: number }>;
   /** Readiness for the car ids asked for (Recently opened). */
-  cars: Array<{ id: string; keyParts: number; specCount: number }>;
+  cars: Array<{ id: string; keyParts: number; keyPartsOf?: number | null; specCount: number }>;
   pendingApproval: number;
   recentParts: Array<{ id: string; name: string; brand?: string | null; at: string; cars: string[]; carCount: number }>;
   recentChanges: VehiclesDashboardChange[];

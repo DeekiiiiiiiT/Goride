@@ -4,10 +4,9 @@
  */
 import type { Context } from "npm:hono@4.3.11";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
-import { guardRead, guardWrite } from "./catalog_research_routes.ts";
+import { guardRead, guardWrite, isWaitingCar, WAITING_CAR } from "./catalog_research_routes.ts";
 import { autoResolveFromBatch } from "./catalog_request_autoresolve.ts";
 import { closeJobNotFound } from "./catalog_research_not_found.ts";
-import { linkFleetVehicleAfterProposalApprove } from "./pending_catalog_link.ts";
 import {
   answersGate,
   browserCheckGate,
@@ -181,21 +180,12 @@ export function registerResearchEngineRoutes(
     const denied = guardWrite(c);
     if (denied) return denied;
     const proposalId = c.req.param("id");
+    // Approving a suggestion doesn't check it against the fleet's own car, or give the car to it.
+    const { data: suggestion } = await supabase.from("catalog_vehicle_proposal").select("job_id").eq("id", proposalId).maybeSingle();
+    if (suggestion?.job_id && await isWaitingCar(supabase, String(suggestion.job_id))) return c.json(WAITING_CAR, 409);
     const { data, error } = await supabase.rpc("approve_vehicle_proposal", { p_proposal_id: proposalId, p_actor: actorOf(c) });
     if (error) return c.json({ error: error.message }, 400);
-    // The SQL function marks the car's pending request approved; link the Fleet car itself here, the same
-    // way the pending-request approve routes do, or it stays parked ("pending catalog approval").
-    const catalogId = String((data as { vehicleCatalogId?: string } | null)?.vehicleCatalogId ?? "");
-    let fleetLink: Awaited<ReturnType<typeof linkFleetVehicleAfterProposalApprove>> | null = null;
-    if (UUID.test(catalogId)) {
-      try {
-        fleetLink = await linkFleetVehicleAfterProposalApprove(supabase, c, proposalId, catalogId, actorOf(c));
-      } catch (e) {
-        console.error("[research-approve] linking the Fleet car failed", e);
-        return c.json({ error: "The car was added to Vehicles, but the company's car could not be unlocked. Please report this." }, 500);
-      }
-    }
-    return c.json({ result: data, fleetLink });
+    return c.json({ result: data });
   });
 
   for (const kind of ["vehicle", "spec"] as const) {

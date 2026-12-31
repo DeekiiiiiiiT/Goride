@@ -11,7 +11,7 @@ import { rowFingerprint, VEHICLE_SEARCH_EXAMPLES } from "./vehiclesStitchShared"
 import { Btn, Card, Chip, GroupTitle, IconBtn, InfoTip, NoMatch, PIcon, RowBtn, SearchBox, Sheet } from "../../parts-database/kit/pdbKit";
 import { ManualBadge } from "../ManualBadge";
 import { Bar, Code, ErrorLine, MakerDot, MakerTile, MenuRow, PhoneBottom, ReadyRing, VehiclesFrame, readyColour } from "./vehKit";
-import { KEY_PARTS_TOTAL } from "./keyPartsRows";
+import { keyPartsFor } from "./keyPartsRows";
 import { PowertrainHomeCards } from "./PowertrainHomeCards";
 import { seriesPhase } from "./VehiclesModelScreen";
 
@@ -233,8 +233,8 @@ export function VehiclesHomeScreen(props: Props) {
   const versions = overview?.vehicles ?? dashboard?.versions ?? items.length;
   const withParts = overview?.vehiclesWithParts;
 
-  const readinessById = new Map((dashboard?.cars ?? []).map((c) => [c.id, c.keyParts]));
-  for (const c of dashboard?.mostComplete ?? []) readinessById.set(c.id, c.keyParts);
+  const readinessById = new Map((dashboard?.cars ?? []).map((c) => [c.id, c]));
+  for (const c of dashboard?.mostComplete ?? []) readinessById.set(c.id, c);
 
   const mostComplete = (dashboard?.mostComplete ?? [])
     .map((c) => ({ ...c, car: byId.get(c.id) }))
@@ -246,7 +246,6 @@ export function VehiclesHomeScreen(props: Props) {
     .filter((x): x is { ch: VehiclesDashboardChange; car: VehicleCatalogRecord } => Boolean(x.car));
 
   const shownResults = allResults ? filteredSearch : filteredSearch.slice(0, RESULTS_FIRST);
-  const pendingApproval = dashboard?.pendingApproval ?? 0;
 
   const makersToggle = makers.length > 6 ? (
     <Btn onClick={() => setAllMakers((v) => !v)} data-testid="home-makers-all">
@@ -317,7 +316,7 @@ export function VehiclesHomeScreen(props: Props) {
             <span className="md:hidden">How complete</span>
             <span className="hidden md:inline">How complete is the catalogue</span>
           </h2>
-          <InfoTip text={`Key parts readiness across all ${fmt(dashboard?.versions ?? versions)} car versions (out of ${KEY_PARTS_TOTAL} key parts each).`} />
+          <InfoTip text={`Key parts readiness across all ${fmt(dashboard?.versions ?? versions)} car versions.`} />
         </div>
         {dashboardLoading && !dashboard ? (
           <Skel rows={4} />
@@ -347,7 +346,7 @@ export function VehiclesHomeScreen(props: Props) {
                 </div>
               ) : (
                 <div className="flex flex-col divide-y divide-[var(--pdb-border)]">
-                  {shownComplete.map(({ car, keyParts, specCount }) => (
+                  {shownComplete.map(({ car, keyParts, keyPartsOf, specCount }) => (
                     <div key={car.id} data-testid="home-complete-row" className="flex flex-col gap-2 py-3 md:flex-row md:items-center md:gap-4">
                       <button type="button" className="flex min-h-[48px] min-w-0 flex-1 items-center gap-3 text-left" onClick={() => onOpenCar(car)}>
                         <MakerDot make={car.make} />
@@ -363,9 +362,9 @@ export function VehiclesHomeScreen(props: Props) {
                           </RowBtn>
                         ) : null}
                         <span className="flex flex-1 items-center gap-2 md:w-40 md:flex-none">
-                          <Bar value={keyParts} total={KEY_PARTS_TOTAL} />
-                          <span className="pdb-num shrink-0 text-[13px]" style={{ color: readyColour(keyParts, KEY_PARTS_TOTAL) }}>
-                            {keyParts} of {KEY_PARTS_TOTAL}
+                          <Bar value={keyParts} total={keyPartsOf ?? keyPartsFor(car).length} />
+                          <span className="pdb-num shrink-0 text-[13px]" style={{ color: readyColour(keyParts, keyPartsOf ?? keyPartsFor(car).length) }}>
+                            {keyParts} of {keyPartsOf ?? keyPartsFor(car).length}
                           </span>
                         </span>
                         <span className="hidden md:inline-flex">
@@ -432,7 +431,7 @@ export function VehiclesHomeScreen(props: Props) {
         ) : (
           <div className="flex flex-col gap-2">
             {recentCars.map((r) => {
-              const keyParts = readinessById.get(r.id);
+              const known = readinessById.get(r.id);
               return (
                 <button
                   key={r.id}
@@ -448,7 +447,7 @@ export function VehiclesHomeScreen(props: Props) {
                     <ManualBadge carId={r.id} />
                   </span>
                   {r.chassis_code ? <span className="hidden sm:inline-flex"><Code>{r.chassis_code}</Code></span> : null}
-                  <ReadyRing ready={keyParts ?? null} total={keyParts != null ? KEY_PARTS_TOTAL : null} size={44} />
+                  <ReadyRing ready={known?.keyParts ?? null} total={known ? known.keyPartsOf ?? keyPartsFor(r).length : null} size={44} />
                 </button>
               );
             })}
@@ -521,7 +520,7 @@ export function VehiclesHomeScreen(props: Props) {
     </Card>
   );
 
-  const attention = <NeedsAttention {...props} pendingApproval={pendingApproval} />;
+  const attention = <NeedsAttention {...props} />;
 
   return (
     <VehiclesFrame
@@ -683,16 +682,16 @@ function CompletenessBar({ dashboard }: { dashboard: VehiclesDashboard | undefin
   );
 }
 
-/** Same rows and buttons as before, plus rows waiting for approval. On phone it sits at the top. */
+/** Same rows and buttons as before, plus what waits in Pending catalog. On phone it sits at the top. */
 function NeedsAttention({
   items,
   makers,
-  pendingApproval,
   onReviewDuplicates,
   onReviewNoSpecs,
   onAddLogos,
   onOpenPage,
-}: Props & { pendingApproval: number }) {
+  waiting,
+}: Props) {
   const noLogoCount = makers.filter((m) => !m.logo_storage_path).length;
   const dupCount = (() => {
     const seen = new Map<string, number>();
@@ -708,7 +707,7 @@ function NeedsAttention({
   if (dupCount > 0) rows.push({ key: "dup", icon: "content_copy", from: "#f59e0b", to: "#f43f5e", text: `${fmt(dupCount)} version${dupCount === 1 ? " looks" : "s look"} like duplicates`, action: "Review", onClick: onReviewDuplicates });
   if (noCodes > 0) rows.push({ key: "codes", icon: "qr_code_2", from: "#6d4aff", to: "#a855f7", text: `${fmt(noCodes)} car${noCodes === 1 ? " has" : "s have"} no frame or engine code`, action: "Review", onClick: onReviewNoSpecs });
   if (noLogoCount > 0) rows.push({ key: "logo", icon: "image", from: "#3b82f6", to: "#6366f1", text: `${fmt(noLogoCount)} maker${noLogoCount === 1 ? " has" : "s have"} no logo`, action: "Add logos", onClick: onAddLogos });
-  if (pendingApproval > 0) rows.push({ key: "pending", icon: "hourglass_top", from: "#ff7a59", to: "#f43f5e", text: `${fmt(pendingApproval)} waiting for approval`, action: "Open pending", onClick: () => onOpenPage("pending-motor-vehicles") });
+  if (waiting) rows.push({ key: "pending", icon: "hourglass_top", from: "#ff7a59", to: "#f43f5e", text: `${fmt(waiting)} waiting in Pending catalog`, action: "Open", onClick: () => onOpenPage("pending-motor-vehicles") });
 
   return (
     <Card testId="home-attention">

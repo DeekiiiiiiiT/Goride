@@ -748,12 +748,15 @@ export function registerFleetFindPartsRoutes(app: RouteApp, supabase: SupabaseCl
       const access = await verifiedCarForVehicle(c, supabase, vehicleId);
       if (access.status === 404) return c.json({ error: "Vehicle not found" }, 404);
       if (access.status === 403) return c.json({ error: "Forbidden" }, 403);
-      await upsertPendingFromKvVehicle(supabase, {
+      // Already matched: there is nothing for Roam to look at.
+      if (access.catalogId) return c.json({ ok: true });
+      const catalogRequest = await upsertPendingFromKvVehicle(supabase, {
         organizationId: orgId,
         fleetVehicleId: vehicleId,
         vehicle: { ...(access.vehicle as Record<string, unknown>), make, model, year },
         source: "find_parts",
       });
+      if (catalogRequest === "sent_back") return c.json({ error: "Roam sent this car back. Correct its details in Vehicles first" }, 409);
       return c.json({ ok: true });
     } catch (error) {
       return c.json({ error: errorText(error) }, 500);

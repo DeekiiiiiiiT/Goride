@@ -14,7 +14,7 @@ import { PowertrainCard } from "./PowertrainCard";
 import { MakerSpecsCards } from "./MakerSpecsCards";
 import { ManualBadge } from "../ManualBadge";
 import { useManualVerification, verificationLine } from "./manualVerification";
-import { buildKeyPartRows, KEY_PARTS_TOTAL, keyPartsVerifiedCount } from "./keyPartsRows";
+import { buildKeyPartRows, keyPartsVerifiedCount } from "./keyPartsRows";
 import { buildSpecTableRows } from "./VehiclesCarSpecsTab";
 import { otherBadgeSisters, SisterOpenBtn, sisterOpenTarget } from "./VehiclesSisterTab";
 
@@ -70,8 +70,9 @@ export function VehiclesOverviewTab({
     { label: "Doors", value: factValue(car.doors) },
   ];
 
-  // One key-parts total everywhere (KEY_PARTS_TOTAL), counted the same way as the Parts tab.
-  const ready = keyPartsVerifiedCount(buildKeyPartRows(jobs));
+  // The key parts this kind of car has, counted the same way as the Parts tab.
+  const keyParts = buildKeyPartRows(jobs, car);
+  const ready = keyPartsVerifiedCount(keyParts);
   // Specs on file / not on file over the real spec rows (the Specs tab's 19), never a guessed total.
   const specRows = buildSpecTableRows(car, [], specs, []);
   const specsOnFile = specRows.filter((r) => r.value).length;
@@ -102,10 +103,10 @@ export function VehiclesOverviewTab({
         <>
           <div className="flex items-center gap-4 lg:flex-col">
             <span className="lg:hidden">
-              <ReadyRing ready={ready} total={KEY_PARTS_TOTAL} size={88} testId="overview-ready-ring" />
+              <ReadyRing ready={ready} total={keyParts.length} size={88} testId="overview-ready-ring" />
             </span>
             <span className="hidden lg:inline-flex">
-              <ReadyRing ready={ready} total={KEY_PARTS_TOTAL} size={168} label="key parts ready" />
+              <ReadyRing ready={ready} total={keyParts.length} size={168} label="key parts ready" />
             </span>
             <p className="pdb-head text-[17px] font-bold lg:hidden">key parts ready</p>
           </div>

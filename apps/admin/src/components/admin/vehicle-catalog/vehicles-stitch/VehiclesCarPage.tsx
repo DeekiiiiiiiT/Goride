@@ -4,6 +4,8 @@ import { useState, type ReactNode } from "react";
 import { versionDifferenceLabel, versionYearsLabel } from "@roam/vehicle-catalog-core";
 import type { VehicleCatalogRecord } from "../../../../types/vehicleCatalog";
 import { Btn, Card, ConfirmDanger, IconBtn, Sheet } from "../../parts-database/kit/pdbKit";
+import { useCarJob } from "../../car-jobs/CarJobPage";
+import { goDominionPage } from "../../parts-database/partsCatalogUrl";
 import { Code, MakerTile, MenuRow, PhoneBottom, TabBar, VehiclesFrame } from "./vehKit";
 
 export type CarTab = "overview" | "specs" | "schedule" | "parts" | "coverage" | "sisters" | "history";
@@ -43,6 +45,9 @@ export function VehiclesCarPage({
   phonePrimary?: ReactNode | null;
   children: ReactNode;
 }) {
+  const job = useCarJob(car.id).data;
+  const unfinished = Boolean(job && !("movedTo" in job) && job.job && job.next);
+  const finish = () => goDominionPage("pending-motor-vehicles", { job: car.id });
   const [menu, setMenu] = useState(false);
   const [retireOpen, setRetireOpen] = useState(false);
   const years = versionYearsLabel(car.production_start_year, car.production_end_year);
@@ -91,7 +96,9 @@ export function VehiclesCarPage({
               ) : null}
             </div>
           </div>
+          {unfinished ? <Btn icon="flag" className="w-full md:hidden" onClick={finish} data-testid="car-finish-phone">Finish this car</Btn> : null}
           <div className="hidden items-center gap-3 md:flex">
+            {unfinished ? <Btn icon="flag" className="!whitespace-nowrap" onClick={finish} data-testid="car-finish">Finish this car</Btn> : null}
             <Btn kind="primary" icon="add" onClick={onAddSpec} data-testid="car-add-spec">Add spec</Btn>
             <Btn icon="edit" onClick={onEditDetails} data-testid="car-edit-details">Edit details</Btn>
             <span data-testid="car-more-desktop">

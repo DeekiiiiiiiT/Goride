@@ -20,6 +20,9 @@ import { registerPendingVehicleCatalogRoutes } from "../_fleet-server/pending_ve
 import { registerPendingPartsCatalogRoutes } from "../_fleet-server/pending_parts_catalog_routes.ts";
 import { registerCatalogResearchRoutes } from "../_fleet-server/catalog_research_routes.ts";
 import { registerPlugWaitingRoutes } from "../_fleet-server/plug_waiting_routes.ts";
+import { registerCarJobRoutes } from "../_fleet-server/car_job_routes.ts";
+import { registerFleetWaitingRoutes } from "../_fleet-server/fleet_car_answers.ts";
+import { afterFleetCarMatch, readFleetCar, saveFleetCarMatch } from "../_fleet-server/pending_catalog_link.ts";
 import { pushToPlug } from "../_shared/plugPush.ts";
 import { tellCarsReady } from "../explorer/car_ready.ts";
 import { isR2ExplorerPhotosEnabled, signExplorerPhotoUrl } from "../explorer/explorer_photo_storage.ts";
@@ -456,6 +459,9 @@ try {
   registerCatalogResearchRoutes(withPrivacyGuard(app), writer);
   registerResearchEngineRoutes(withPrivacyGuard(app), writer);
   registerPlugWaitingRoutes(withPrivacyGuard(app), writer, (sb) => tellCarsReady(sb, tellPlugUser(pushToPlug)), { on: () => isR2ExplorerPhotosEnabled(), link: (path) => signExplorerPhotoUrl(path), tidy: (sb) => deleteFreshFiles(sb) });
+  // Pending catalog: one job per car.
+  registerCarJobRoutes(withPrivacyGuard(app), writer);
+  registerFleetWaitingRoutes(withPrivacyGuard(app), writer, { read: readFleetCar, save: saveFleetCarMatch, after: (c, id, car, catalogId) => afterFleetCarMatch(writer, c, id, car, catalogId) });
   registerResearchSavedPageRoutes(withPrivacyGuard(app), writer, { sortAi: readSortWithGemini });
   // R5 / R6 / R11: add the part type a saved page suggested, dismiss a phrase, and the hidden list.
   registerSavedPagePartTypeRoutes(withPrivacyGuard(app), writer);

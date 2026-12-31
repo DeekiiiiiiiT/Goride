@@ -92,6 +92,8 @@ export type ResearchJobListItem = {
   updatedAt: string;
   /** A car somebody added in Roam Plug. It waits for a person, not research. */
   roamPlug?: boolean;
+  /** A car somebody added in Roam Fleet that isn't matched yet. It waits for a person too. */
+  roamFleet?: boolean;
   /** Vehicle and model jobs: the car being researched. */
   subject?: { make: string; model: string; year: number | null } | null;
   vehicleProposals?: Array<Pick<VehicleProposal, "make" | "model" | "production_start_year" | "production_end_year" | "chassis_code" | "engine_code" | "drivetrain" | "grade" | "market" | "action" | "status">>;
