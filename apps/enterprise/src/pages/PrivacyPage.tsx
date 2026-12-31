@@ -6,7 +6,7 @@ import { ROAM_LEGAL } from '@roam/business-config';
 export function PrivacyPage() {
   // The browser looks for #section before React has drawn it, so go there once it exists.
   useEffect(() => {
-    if (window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
+    if (window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' });
   }, []);
 
   return (
