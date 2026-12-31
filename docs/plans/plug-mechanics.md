@@ -2,8 +2,9 @@
 
 ## Where we stopped
 
-- **31 Dec 2026, Rev 2.** DSH's second opinion ([report](plug-mechanics-second-opinion.md)) checked against the code and worked in: §12b. Nothing built. Worktree `C:/Roam/goride-plug-mechanics`, branch `plug-mechanics`.
-- **Next, in this order:** build slice by slice (§13). All 50 drawings are in and checked; what the build corrects is in §14a.
+- **31 Dec 2026, Rev 2.** DSH's second opinion ([report](plug-mechanics-second-opinion.md)) checked against the code and worked in: §12b. Worktree `C:/Roam/goride-plug-mechanics`, branch `plug-mechanics`.
+- **Slice 1 (Garages can join) is built** and code reviewed on the branch, not live. Database: `20261231170736_partners_mechanics_sections.sql` (also on test copy slot a). Checks: `e2e/{partners,plugadmin}-garages.spec.ts`, `e2e/plugroad-garage.spec.ts`, `supabase/tests/partners_mechanics_sections_checks.sql`.
+- **Next:** slice 2, then the rest in order (§13). All 50 drawings are in and checked; what the build corrects is in §14a.
 - Size: **Full** (permissions, personal data, prices, and tables that already hold data).
 - Looks: Roam Plug = Transit signs. Partners = Holo Parts Vault. Roam Plug Admin = Control Tower. No new theme.
 - We are still building: nothing here waits for a real mechanic shop.

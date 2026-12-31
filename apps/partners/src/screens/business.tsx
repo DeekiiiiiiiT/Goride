@@ -144,7 +144,7 @@ function SectionCard({ s, other }: { s: { key: SectionKey; name: string; icon: s
   const on = useSave<void, { sectionStates: NonNullable<typeof business.sectionStates> }>((_a, key) => api(path(`/sections/${s.key}`), { method: 'PUT', key, body: { on: true } }), (r) => toast(r.sectionStates[s.key]?.state === 'on' ? `${s.name} is on` : 'Sent. Roam is checking.'), { me: true });
   return (
     <li aria-label={s.name} className={cx('card flex min-w-0 flex-col gap-4 p-4 md:min-h-[220px] md:p-6', state === 'on' && 'card-hero')}>
-      <div className="flex items-center gap-3"><IconTile name={s.icon} size={26} className="md:!h-14 md:!w-14" /><h2 className={cx('min-w-0 flex-1 md:!text-[22px]', state === 'off' && 'text-muted')}>{s.name}</h2><Badge look={SAY[state][0]}>{SAY[state][1]}</Badge></div>
+      <div className="flex flex-wrap items-center gap-3"><IconTile name={s.icon} size={26} className="md:!h-14 md:!w-14" /><h2 className={cx('min-w-max flex-1 md:!text-[22px]', state === 'off' && 'text-muted')}>{s.name}</h2><Badge look={SAY[state][0]}>{SAY[state][1]}</Badge></div>
       {state === 'no' && why ? <p className="rounded-xl border [overflow-wrap:anywhere] border-line bg-canvas px-4 py-3 text-[14px]">{why}</p> : null}{on.error ? <Notice look="out">{on.error.message}</Notice> : null}
       <div className="mt-auto flex gap-3 *:flex-1 md:justify-end md:*:flex-none">
         {isOwner && state !== 'off' && other ? <Button disabled={!canSave || on.busy} onClick={() => open({ do: 'section-off', section: s.key })}>Turn off</Button> : null}
