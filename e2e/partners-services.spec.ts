@@ -92,3 +92,10 @@ test("very long words fit", async ({ page }) => {
 test("Roam turned orders off: it says so and the switch waits for Roam", async ({ page }) => {
   const s = await garage(); sql(`update partners.location set orders_on = false, orders_off_at = now(), orders_off_by_roam = true where id = ${lit(s.shop)}`); await open(page, s.owner, "/services"); await expect(page.getByText(/Roam turned orders off for this shop/)).toBeVisible(); await expect(page.getByRole("switch", { name: "Taking orders" })).toBeDisabled(); await look(page, "s-roam-off");
 });
+test("cars an hour: leaving at once still saves it, one more tap while it saves goes too, and a refused one goes back", async ({ page }) => {
+  const s = await garage(); await open(page, s.owner, "/services"); const more = page.getByRole("button", { name: "Cars an hour: more" }), field = page.getByRole("region", { name: "Cars an hour" });
+  await more.click(); await nav(page).getByRole("link", { name: "Jobs" }).first().click(); await expect.poll(() => shopHas(s, "cars_an_hour")).toBe("3");
+  await page.goto("/services"); let slow = true; await page.route("**/shops/*/orders", async (r) => { if (slow && r.request().method() === "PUT") { slow = false; await new Promise((ok) => setTimeout(ok, 1500)); } await r.continue(); });
+  await more.click(); await expect.poll(() => slow).toBe(false); await more.click(); await expect.poll(() => shopHas(s, "cars_an_hour"), { timeout: 10_000 }).toBe("5"); await page.unroute("**/shops/*/orders");
+  await page.route("**/shops/*/orders", (r) => r.abort()); await more.click(); await expect(page.locator("[data-toast]")).toBeVisible(); await expect(field.getByRole("textbox").or(field.getByRole("spinbutton"))).toHaveValue("5"); expect(shopHas(s, "cars_an_hour")).toBe("5");
+});

@@ -25,7 +25,7 @@ Deno.test("mechanics: bad questions never reach the database or the limit", asyn
 Deno.test("mechanics: the question is passed on, with the spot rounded", async () => {
   const { get, calls } = setup({ plug_garage: { name: "G" }, plug_times: { days: [] } });
   for (const path of ["/mechanics/services?country=JM", "/mechanics/shops?country=JM&services=oil_filter,brakes,brakes&problem=1&size=suv&lat=18.012345&lng=-76.798765&sort=price&not=p1&after=20", "/shops/abc/services", "/shops/abc/times?day=2027-01-05"]) {
-    const r = await get(path); assertEquals([path, r.status, r.headers.get("cache-control")], [path, 200, "public, max-age=60"]); await r.body?.cancel();
+    const r = await get(path); assertEquals([path, r.status, r.headers.get("cache-control")], [path, 200, path.startsWith("/shops/") ? "no-store" : "public, max-age=60"]); await r.body?.cancel();
   }
   assertEquals(calls.map((c) => c.args), [{ p_country: "JM" }, { p: { country: "JM", services: ["oil_filter", "brakes"], problem: true, size: "suv", lat: 18.012, lng: -76.799, sort: "price", not: "p1", after: 20 } }, { p_place: "abc" }, { p_place: "abc", p_day: "2027-01-05" }]);
 });

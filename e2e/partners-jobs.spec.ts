@@ -78,3 +78,14 @@ test("turning Mechanics off, closing the shop or the business while a car is her
 test("long names and a narrow phone", async ({ page }) => {
   const g = await shop({ services: TWO, anHour: 5, title: "Bartholomew and Sons Complete Automotive Repair Centre" }); const p: Person = await who(); const r = await order(g, p, { make: "Mercedes-Benz Commercial Vehicles", name: "Bartholomew Alexander Featherstonehaugh", services: both }); await open(page, g.owner, "/"); if (isPhone(page)) await page.setViewportSize({ width: 360, height: 740 }); await expect(page.getByRole("region", { name: "New", exact: true })).toContainText("Mercedes"); await look(page, "j-long-home"); await page.goto("/jobs"); await expect(card(page, "asked")).toBeVisible(); await look(page, "j-long-board"); await page.goto(`/jobs/${r.id}`); await expect(btn(page, /^Yes,/)).toBeVisible(); await look(page, "j-long"); await shopDoes(g, r.id, "yes"); await page.reload(); await expect(btn(page, "Car is here")).toBeVisible(); await look(page, "j-long-yes");
 });
+test("Yes on Home stays busy while the page moves on, so it goes once", async ({ page }) => {
+  test.skip(isPhone(page), "Yes is on the order's own page on a phone"); const g = await shop(), { id } = await order(g, await who()); let sent = 0;
+  await page.route("**/orders/*/yes", async (r) => { sent++; await new Promise((ok) => setTimeout(ok, 13_000)); await r.continue(); }); await open(page, g.owner, "/"); const yes = page.locator(`[data-new="${id}"]`).getByRole("button", { name: /^Yes to/ }); await yes.click();
+  // The clock ticks every 10 seconds: the button was made again, ready to be tapped.
+  await page.waitForTimeout(11_000); await expect(yes).toHaveAttribute("aria-busy", "true"); await toast(page, "Booked. The customer was told"); expect(sent).toBe(1); expect(stateOf(id)).toBe("accepted");
+});
+test("a price that's too high in a closed box: that box opens and says so", async ({ page }) => {
+  const g = await shop({ services: TWO }), { id } = await order(g, await who(), { services: both }); await finish(g, id, "start"); await open(page, g.owner, `/jobs/${id}`); await btn(page, "Car is ready").click(); const jobs = sheet(page).locator("[data-job]");
+  await jobs.nth(0).getByRole("button", { name: /Lower the price/ }).click(); await sheet(page).getByLabel("Charge less").fill("9000"); await jobs.nth(1).getByRole("button", { name: /Lower the price/ }).click(); await expect(sheet(page).getByLabel("Charge less")).toHaveValue("");
+  await sBtn(page, "Car is ready").click(); await expect(jobs.nth(0).getByRole("alert")).toHaveText(/Send new prices to charge more/); await expect(sheet(page).getByLabel("Charge less")).toHaveValue("9000"); expect(stateOf(id)).toBe("working");
+});

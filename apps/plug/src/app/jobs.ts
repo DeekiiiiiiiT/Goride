@@ -118,6 +118,12 @@ export function flipJob(code: string): boolean {
   if (pick.services.length >= MOST_JOBS) return false;
   setPick({ services: [...pick.services, code] }); return true;
 }
+/** Ticked at one shop. Five picked before that it doesn't do can't be seen or unticked there, so they make room. */
+export function flipJobHere(code: string, here: string[]): boolean {
+  if (pick.services.includes(code) || pick.services.length < MOST_JOBS) return flipJob(code);
+  if (here.length >= MOST_JOBS) return false;
+  setPick({ services: [...here, code] }); return true;
+}
 if (typeof window !== 'undefined') window.addEventListener(FORGOT, dropPick);
 
 export function shopsPath(country: string, p: JobPick, size: Size, at: { lat: number; lng: number } | null, sort: 'near' | 'price', problem: boolean): string {

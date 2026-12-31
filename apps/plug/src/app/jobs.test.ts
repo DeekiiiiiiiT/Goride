@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bookable, clockAt, dayWord, doesIt, dropPick, dueServices, flipJob, getPick, openWords, partsWords, setPick, shopsPath, sizeOf, sumLine, whenLine, type Offer } from './jobs';
+import { bookable, clockAt, dayWord, doesIt, dropPick, dueServices, flipJob, flipJobHere, getPick, openWords, partsWords, setPick, shopsPath, sizeOf, sumLine, whenLine, type Offer } from './jobs';
 import { JM as testPack } from './testPack';
 
 const JM = 'America/Jamaica', now = Date.parse('2026-12-31T19:00:00Z'); // 2 PM in Jamaica
@@ -19,6 +19,10 @@ describe('mechanics', () => {
     // Still the 31st there, already the 1st in London.
     expect(whenLine('2027-01-01T03:00:00Z', JM, now)).toBe('Today, 10:00 PM'); expect(clockAt('2026-12-31T17:00:00Z', JM)).toBe('12:00 PM'); expect(dayWord('2027-01-04', JM, now)).toBe('Mon 4 Jan');
     expect(openWords({ open: true, at: '2026-12-31T22:00:00Z' }, JM, now)).toEqual({ open: true, text: 'Open until 5:00 PM' }); expect(openWords({ open: false, at: '2027-01-02T13:00:00Z' }, JM, now)).toEqual({ open: false, text: 'Opens Sat 2 Jan, 8:00 AM' }); expect(openWords({ open: false, at: null }, JM, now)?.text).toBe('Closed'); expect(openWords(null, JM, now)).toBeNull();
+  });
+  it("five picked before don't block a shop that does none of them", () => {
+    setPick({ services: ['a', 'b', 'c', 'd', 'e'] }); expect(flipJobHere('f', ['b'])).toBe(true); expect(getPick().services).toEqual(['b', 'f']);
+    setPick({ services: ['a', 'b', 'c', 'd', 'e'] }); expect(flipJobHere('f', ['a', 'b', 'c', 'd', 'e'])).toBe(false); expect(flipJobHere('a', ['a', 'b', 'c', 'd', 'e'])).toBe(true); expect(getPick().services).toEqual(['b', 'c', 'd', 'e']); dropPick();
   });
   it('keeps up to five, and asks for just those', () => {
     dropPick(); for (const s of ['a', 'b', 'c', 'd', 'e']) expect(flipJob(s)).toBe(true); expect(flipJob('f')).toBe(false); expect(flipJob('e')).toBe(true); expect(getPick().services).toEqual(['a', 'b', 'c', 'd']);

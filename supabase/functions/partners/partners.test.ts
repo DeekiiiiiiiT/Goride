@@ -647,6 +647,15 @@ Deno.test("orders: each step reaches the database once, a wrong one doesn't", as
   assertEquals(calls.length, good.length + 1);
 });
 
+Deno.test("Load more: a time just as the database writes it is taken, anything else isn't", async () => {
+  const { req } = setup(); const [b, l] = ["00000000-0000-4000-8000-000000000001", "00000000-0000-4000-8000-000000000003"];
+  for (const at of ["2026-12-31 19:00:00.123+00", "2026-12-31T19:00:00.123456+00:00", "2026-12-31 14:00:00-05", "2026-12-31T19:00:00Z"]) {
+    assertEquals([at, (await req("GET", `/b/${b}/orders?show=done&afterAt=${encodeURIComponent(at)}&afterId=${l}`)).status], [at, 200]);
+    assertEquals([at, (await req("POST", `/b/${b}/orders/find`, { find: "4821 PK", afterAt: at, afterId: l })).status], [at, 200]);
+  }
+  assertEquals((await req("GET", `/b/${b}/orders?show=done&afterAt=yesterday&afterId=${l}`)).status, 422);
+});
+
 Deno.test("orders: only the timer sends; phones before emails; what failed is tried again, a lost phone is dropped", async () => {
   const n = { title: "New order", words: "Oil change, Tue 5 Jan, 9:00 AM. Answer by 9:30 AM", link: "/jobs/1?business=b1" };
   const list = [{ id: "e1", channel: "email", kind: "asked", ...n, email: "o@local.test", business: "A & <B>" }, { id: "e2", channel: "email", kind: "orders_off", ...n, email: "o@local.test", business: "A" }, { id: "e3", channel: "email", kind: "asked", ...n, email: null, business: "A" },

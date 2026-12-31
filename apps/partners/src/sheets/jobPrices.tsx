@@ -33,7 +33,7 @@ function OnePrice({ o, kinds, job, title, onClose }: { o: Job; kinds: { kind: st
   };
   const [d, setD] = useState<PriceDraft>(() => list.find((x) => x.key === job) ?? first(list)); const [errors, setErrors] = useState<Record<string, string>>({}); const [find, setFind] = useState<string | null>(null); const [more, setMore] = useState(() => !!(d.part || d.condition || d.instead || d.photos.length)); const top = useRef<HTMLDivElement>(null);
   const put = (n: Partial<PriceDraft>) => { setD((was) => ({ ...was, ...n })); setErrors({}); };
-  const photos = useJobPhotos(o.id, MOST_JOB_PHOTOS - d.photos.length, (p) => setD((was) => ({ ...was, photos: [...was.photos, p] })), (m) => toast(m, true)); const take = useRef<HTMLInputElement>(null); const sending = photos.going.some((g) => g.state === 'sending');
+  const photos = useJobPhotos(o.id, MOST_JOB_PHOTOS - d.photos.length, (p) => setD((was) => ({ ...was, photos: [...was.photos, p] })), (m) => toast(m, true)); const take = useRef<HTMLInputElement>(null); const sending = photos.making || photos.going.some((g) => g.state === 'sending');
   const pick = (kind: string) => { const words = d.words.trim(); put({ kind, words: !words || words === nameOf(d.kind) ? nameOf(kind) : d.words }); setFind(null); };
   const save = (another: boolean) => {
     const e = priceErrors(d); setErrors(e); if (e.part || e.work) setMore(true); if (Object.keys(e).length) return;

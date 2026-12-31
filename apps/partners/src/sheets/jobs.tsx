@@ -99,7 +99,10 @@ export function JobReadySheet(p: P) {
   if (!o) return instead;
   const jobs = agreedJobs(o); const of = (id: string): Said => said[id] ?? { done: true, why: null, price: '' }; const all = Object.fromEntries(jobs.map((j) => [j.id, of(j.id)])); const bill = billOf(o, all);
   const set = (id: string, s: Partial<Said>) => { setSaid({ ...said, [id]: { ...of(id), ...s } }); setErrors({}); };
-  const go = () => { const r = readyBody(o, all); setErrors(r.errors); if (r.jobs && online) void send.run({ jobs: r.jobs }); };
+  const go = () => { const r = readyBody(o, all); setErrors(r.errors);
+    // A wrong price says so inside its own box: that one is opened.
+    const wrong = jobs.find((j) => r.errors[j.id] && of(j.id).done); if (wrong) setEditing(wrong.id);
+    if (r.jobs && online) void send.run({ jobs: r.jobs }); };
   return (
     <Sheet title={jobs.length ? 'What was done?' : 'Car is ready?'} wide onClose={p.onClose} onSubmit={go} footer={<Button look="primary" type="submit" icon="check" busy={send.busy} disabled={!online}>Car is ready</Button>}>
       {jobs.length ? <ul className="flex flex-col gap-3">{jobs.map((j) => { const s = of(j.id); const lower = s.price.trim() !== '' && Number(s.price) !== j.price; return (

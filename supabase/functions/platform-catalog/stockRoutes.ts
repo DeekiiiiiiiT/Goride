@@ -39,10 +39,11 @@ export function openCalls(deps: StockDeps, seconds: number, oops: string) {
     const wait = await call<number | null>("take_token", { p_key: `${what}:${await scrambled(c)}`, p_max: max, p_window_seconds: 60 });
     if (wait != null) throw new Bad(429, "Wait a minute, then try again", wait);
   };
-  const answer = (what: (c: Context) => Promise<unknown>) => async (c: Context) => {
+  /** `keep` false: it can change any second, so it is asked for every time. */
+  const answer = (what: (c: Context) => Promise<unknown>, keep = true) => async (c: Context) => {
     try {
       const body = await what(c);
-      return c.json(body as Record<string, unknown>, 200, { "Cache-Control": c.req.method === "GET" ? `public, max-age=${seconds}` : "no-store" });
+      return c.json(body as Record<string, unknown>, 200, { "Cache-Control": c.req.method === "GET" && keep ? `public, max-age=${seconds}` : "no-store" });
     } catch (err) {
       if (err instanceof Bad) return c.json({ error: err.message }, err.status, { "Cache-Control": "no-store", ...(err.retryAfter ? { "Retry-After": String(err.retryAfter) } : {}) });
       console.error("[stock]", err instanceof Error ? err.message : "failed");

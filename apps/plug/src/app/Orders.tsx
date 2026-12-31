@@ -67,17 +67,18 @@ type Step = 'more' | 'wrong' | 'cancel' | 'time' | 'back' | 'past' | 'photos';
 function OneOrder({ id }: { id: string }) {
   const navigate = useNavigate(); const { fix } = useRoad(); const { cutOff, flagOn } = useAuth(); const mine = useMine<{ order: Order }>(`/orders/${encodeURIComponent(id)}`, 'order'); const sheet = useSheet<Step>(); const [busy, setBusy] = useState('');
   // The copy on the phone is the last order that was open. Another one's isn't this one.
-  const o = mine.data?.order.id === id ? mine.data.order : undefined; const now = useFresh(o && [o], mine.again); const pack = inIts(o || { money: '' }, usePackOf(o?.country)); const [keys] = useState(() => new Map<string, string>());
+  const o = mine.data?.order.id === id ? mine.data.order : undefined; const now = useFresh(o && [o], mine.again); const pack = inIts(o || { money: '' }, usePackOf(o?.country)); const [keys] = useState(() => new Map<string, string>()); const going = useRef(false);
   const bar = { name: 'my-order', back: '/me/orders', ready: Boolean(o || mine.failed || mine.out) };
   if (!o) return <Screen {...bar} title="Your order">{mine.out ? <NeedsAccount at={`/me/orders/${id}`} title="Sign in to see your order" icon="receipt_long" /> : mine.failed || mine.data ? <Failed title="Couldn't load your order" again={mine.again} /> : <Waiting rows={3} tall={150} label="Loading your order" />}</Screen>;
 
   const { shop } = o; const sign = signOf(o, now); const stops = stopsDone(o); const call = telLink(shop.phone, pack), chat = whatsappLink(shop.whatsapp, pack), here = shop.lat != null && shop.lng != null ? { lat: shop.lat, lng: shop.lng } : null; const place = shop.place || '';
   const step = async (path: string, said: string, body?: unknown) => {
+    if (going.current) return;
     if (cutOff || !navigator.onLine) { toast(NO_SIGNAL); return; }
     // The same tap again after a lost answer has the same key.
     const print = `${path}${JSON.stringify(body ?? null)}`; if (!keys.has(print)) keys.set(print, crypto.randomUUID());
-    setBusy(path);
-    try { await plugSend(`/orders/${o.id}/${path}`, 'POST', body, true, keys.get(print)); keys.delete(print); toast(said); } catch (err) { if ((err as { status?: number }).status) keys.delete(print); toast(errText(err)); } finally { setBusy(''); if (sheet.open) sheet.close(); changed(); }
+    going.current = true; setBusy(path);
+    try { await plugSend(`/orders/${o.id}/${path}`, 'POST', body, true, keys.get(print)); keys.delete(print); toast(said); } catch (err) { if ((err as { status?: number }).status) keys.delete(print); toast(errText(err)); } finally { going.current = false; setBusy(''); if (sheet.open) sheet.close(); changed(); }
   };
   const wrong = async (d: { reason: WrongReason; words: string | null }): Promise<string | null> => {
     if (cutOff || !navigator.onLine) return NO_SIGNAL;

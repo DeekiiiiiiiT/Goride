@@ -166,7 +166,7 @@ function TheJob({ o, back }: { o: Job; back: { to: string; label: string } }) {
 
 /** P4: what a garage has to do now, on top of Home. */
 export function GarageToday() {
-  const phone = usePhone(); const { shop, canSave } = useBusiness(); const q = useJobs(shop?.id ?? null); const now = useNow(); const { open } = useActions(); const nav = useNavigate();
+  const phone = usePhone(); const { shop } = useBusiness(); const q = useJobs(shop?.id ?? null); const now = useNow(); const nav = useNavigate();
   if (!q.data) return q.isError ? <LoadFailed what="your jobs" error={q.error} retry={() => void q.refetch()} /> : <Loading rows={2} />;
   const all = stillOpen(q.data.orders, now); const fresh = inLane(all, 'new'); const today = inLane(all, 'coming').filter((o) => o.state === 'accepted' && isoDay(o.comeAt) <= isoDay()); const here = inLane(all, 'here'); const next = inLane(all, 'coming').filter((o) => o.state === 'accepted').slice(0, phone ? 3 : 6); const asking = all.filter((o) => o.offer?.by === 'customer');
   const tile = (label: string, n: number, icon: string, to: string, look = 'text-primary') => <Link to={to} data-tile={label} className="card flex min-h-[116px] flex-col justify-between gap-2 p-4 hover:border-primary"><Icon name={icon} className={look} size={24} /><span><span className="num block text-[28px] font-bold leading-none">{n}</span><span className="mt-1.5 block text-[13px] text-muted">{label}</span></span></Link>;
@@ -175,7 +175,7 @@ export function GarageToday() {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-6">
         <section aria-label="New" className={cx('card flex flex-col gap-2 p-4 md:p-6', fresh.length > 0 && 'card-hero !border-warning/70')}>
           <h2 className="flex items-center gap-2 !text-[18px]"><Icon name="hourglass_top" className={fresh.length ? 'text-warning' : 'text-muted'} />New{fresh.length ? <Badge look="low">{fresh.length}</Badge> : null}</h2>
-          {fresh.length ? <ul>{fresh.slice(0, 5).map((o) => <NewRow key={o.id} o={o} now={now} />)}</ul> : <p className="py-2 text-muted">No new orders</p>}
+          {fresh.length ? <ul>{fresh.slice(0, 5).map((o) => <NewRow key={o.id} o={o} now={now} phone={phone} />)}</ul> : <p className="py-2 text-muted">No new orders</p>}
           {fresh.length > 5 ? <Button onClick={() => nav('/jobs?lane=new')}>See all {fresh.length}</Button> : null}
         </section>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-2 lg:gap-4">{tile('Coming today', today.length, 'calendar_today', '/jobs?lane=coming')}{tile('At the shop', here.length, 'build', '/jobs?lane=here')}{tile('Waiting for their OK', all.filter((o) => o.pricesOpen || o.state === 'offered' || o.offer?.by === 'shop').length, 'hourglass_top', '/jobs', 'text-warning')}{tile('Ready', inLane(all, 'ready').length, 'check_circle', '/jobs?lane=ready')}</div>
@@ -186,13 +186,15 @@ export function GarageToday() {
           : <ol className="flex gap-4">{next.map((o, n) => <li key={o.id} className={cx('relative min-w-0 max-w-[260px] flex-1', n < next.length - 1 && 'after:absolute after:left-3 after:right-[-16px] after:top-[5px] after:h-0.5 after:bg-line after:content-[""]')}><Link to={`/jobs/${o.id}`} className="relative flex min-h-11 flex-col gap-1 hover:text-primary"><span className="relative z-[1] h-3 w-3 rounded-full bg-primary shadow-[var(--app-shadow-glow)]" /><span className="num mt-1 font-semibold">{shortTime(o.comeAt).replace(/^./, (c) => c.toUpperCase())}</span><span className="break-words text-[14px]">{carName(o.car)}</span><span className="break-words text-[13px] text-muted">{wantsOf(o)}</span></Link></li>)}</ol>}</section> : null}
     </>
   );
-  function NewRow({ o, now: t }: { o: Job; now: number }) {
-    const yes = useQuickStep(o.id, 'yes', 'Booked. The customer was told'); const name = carName(o.car);
-    return (
-      <li data-new={o.id} className="flex flex-wrap items-center gap-3 border-b border-line py-3 last:border-0 last:pb-0">
-        <Link to={`/jobs/${o.id}`} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 hover:text-primary"><IconTile name={jobIcon(o)} /><span className="min-w-0 flex-1"><span className="block break-words font-semibold md:text-[17px]">{name}</span><span className="block break-words text-[13px] text-muted">{wantsOf(o)}</span><span className="block text-[13px]">{atTime(o.comeAt)}</span></span><Left o={o} now={t} size={56} />{phone ? <Icon name="chevron_right" className="text-muted" /> : null}</Link>
-        {phone ? null : <span className="flex gap-2"><Button aria-label={`No to ${name}`} disabled={!canSave || yes.busy} onClick={() => open({ do: 'job-no', id: o.id })}>No</Button><Button aria-label={`Another time for ${name}`} disabled={!canSave || yes.busy} onClick={() => open({ do: 'job-time', id: o.id })}>Another time</Button><Button look="primary" aria-label={`Yes to ${name}`} busy={yes.busy} disabled={!canSave} onClick={() => void yes.run({})}>Yes</Button></span>}
-      </li>
-    );
-  }
+}
+/** On its own out here, so it knows it is sending while the page around it is drawn again. */
+function NewRow({ o, now: t, phone }: { o: Job; now: number; phone: boolean }) {
+  const { canSave } = useBusiness(); const { open } = useActions();
+  const yes = useQuickStep(o.id, 'yes', 'Booked. The customer was told'); const name = carName(o.car);
+  return (
+    <li data-new={o.id} className="flex flex-wrap items-center gap-3 border-b border-line py-3 last:border-0 last:pb-0">
+      <Link to={`/jobs/${o.id}`} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 hover:text-primary"><IconTile name={jobIcon(o)} /><span className="min-w-0 flex-1"><span className="block break-words font-semibold md:text-[17px]">{name}</span><span className="block break-words text-[13px] text-muted">{wantsOf(o)}</span><span className="block text-[13px]">{atTime(o.comeAt)}</span></span><Left o={o} now={t} size={56} />{phone ? <Icon name="chevron_right" className="text-muted" /> : null}</Link>
+      {phone ? null : <span className="flex gap-2"><Button aria-label={`No to ${name}`} disabled={!canSave || yes.busy} onClick={() => open({ do: 'job-no', id: o.id })}>No</Button><Button aria-label={`Another time for ${name}`} disabled={!canSave || yes.busy} onClick={() => open({ do: 'job-time', id: o.id })}>Another time</Button><Button look="primary" aria-label={`Yes to ${name}`} busy={yes.busy} disabled={!canSave} onClick={() => void yes.run({})}>Yes</Button></span>}
+    </li>
+  );
 }

@@ -66,3 +66,8 @@ test("signed out clears what was picked", async ({ page }) => {
 test("dark, and a small phone", async ({ page }) => {
   const at = somewhere(), g = await shop({ at, services: { oil_filter: { car: 123456, suv: 9000, pickup: 1, parts: "bring", note: "Bring the oil and the filter for it" }, brakes: BRAKES } }); await stand(page, at); await page.setViewportSize({ width: 360, height: 640 }); await page.addInitScript(() => { if (location.origin !== "null") localStorage.setItem("plug-theme", "dark"); }); await go(page, "/mechanics?pick=oil"); await tile(page, "Brakes").click(); await look(page, "p-dark-services"); await btn(page, /Find a shop/).click(); await expect(card(page, g)).toContainText("+ price after a look"); await look(page, "p-dark-shops"); await card(page, g).click(); await expect(btn(page, "Book from J$123,456")).toBeVisible(); await look(page, "p-dark-garage");
 });
+test("five picked before don't stop a tick at a shop that does something else", async ({ page }) => {
+  const at = somewhere(), g = await shop({ at, services: { tyre_repair: { car: 1500, suv: 1500 } } }); await stand(page, at);
+  await page.route(/\/mechanics\/services\?/, (r) => r.fulfill({ json: { problems: false, services: ["brakes", "battery", "coolant", "belts", "ac_gas"].map((code) => ({ code, name: `Job ${code}` })) } })); await go(page, "/mechanics"); for (const c of ["brakes", "battery", "coolant", "belts", "ac_gas"]) await tile(page, `Job ${c}`).click();
+  await go(page, `/places/${g.place}`); await offer(page, "tyre_repair").click(); await expect(offer(page, "tyre_repair")).toHaveAttribute("aria-pressed", "true"); await expect(btn(page, "Book J$1,500")).toBeVisible();
+});

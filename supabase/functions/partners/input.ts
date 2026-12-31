@@ -107,7 +107,7 @@ const oneService = z.object({
   else if (priced || v.parts) no("mode", "Look first has no price");
 });
 
-const stamp = z.string().max(40).refine((v) => !Number.isNaN(Date.parse(v.replace(" ", "T").replace(/([+-]\d\d)$/, "export const body = :00")))).optional();
+const stamp = z.string().max(40).refine((v) => !Number.isNaN(Date.parse(v.replace(" ", "T").replace(/([+-]\d\d)$/, "$1:00")))).optional();
 export const body = {
   none: z.object({}).strict(),
   /** sections: missing from an older app, which only joins parts stores. */

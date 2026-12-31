@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { lookOf } from './kinds';
 import type { Pack } from './country';
-import { amount, areaOf, doesIt, flipJob, flipProblem, MOST_JOBS, openWords, partsWords, priceOf, PROBLEM, problemOf, serviceLook, sizeName, usePick, type Garage, type Offer, type Problem, type Size } from './jobs';
+import { amount, areaOf, doesIt, flipJobHere, flipProblem, MOST_JOBS, openWords, partsWords, priceOf, PROBLEM, problemOf, serviceLook, sizeName, usePick, type Garage, type Offer, type Problem, type Size } from './jobs';
 import { SizePill } from './Mechanics';
 import { Icon, Say, Tile, toast } from './parts';
 
@@ -21,11 +21,7 @@ function Wrong({ garage, pack, picked, onClick }: { garage: Garage; pack: Pack |
 export function GarageServices({ garage, pack, size, far, onSize }: { garage: Garage; pack: Pack | null; size: Size; far: string; onSize: () => void }) {
   const pick = usePick(); const open = openWords(garage.open, garage.timeZone); const here = chosenHere(garage, pick.services, size).jobs.map((o) => o.service);
   const navigate = useNavigate(), wrong = problemOf(pick.problem);
-  const tick = (o: Offer) => {
-    // Picked for another shop and not done here: they don't use up the five.
-    if (!pick.services.includes(o.service) && here.length >= MOST_JOBS) { toast(`Up to ${MOST_JOBS} at a time`); return; }
-    if (!flipJob(o.service)) toast(`Up to ${MOST_JOBS} at a time`);
-  };
+  const tick = (o: Offer) => { if (!flipJobHere(o.service, here)) toast(`Up to ${MOST_JOBS} at a time`); };
   return (
     <section aria-label="Services">
       <div className="rp-card rp-garagehead"><Tile look={lookOf('mechanic_garage')} /><span className="mid"><span className="rp-name">{garage.address || garage.parish}</span><span className="rp-sub chips">{far ? <span>{far}</span> : null}{open ? <span className={`rp-chip ${open.open ? 'good dot' : 'bad'}`}>{open.text}</span> : null}</span></span></div>

@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useActions } from '../lib/actions';
-import { api } from '../lib/api';
+import { api, messageOf } from '../lib/api';
 import { usePhone } from '../lib/device';
 import { count } from '../lib/format';
 import { useServices } from '../lib/queries';
@@ -68,11 +68,22 @@ function Settings({ d }: { d: ShopServices }) {
 const Small = ({ icon, children }: { icon: string; children: string }) => <span className="flex items-center gap-2 text-[13px] font-medium"><Icon name={icon} className="text-primary" size={18} />{children}</span>;
 const Tap = ({ label, disabled, onClick, className, children }: { label: string; disabled?: boolean; onClick: () => void; className: string; children: React.ReactNode }) => (disabled ? <section aria-label={label} className={className}>{children}</section> : <button type="button" aria-label={label} onClick={onClick} className={cx(className, 'text-left hover:border-primary')}>{children}</button>);
 function CarsAnHour({ d, may }: { d: ShopServices; may: boolean }) {
-  const phone = usePhone();
-  const s = useSet(d, 'carsAnHour'); const [n, setN] = useState(s.value); useEffect(() => setN(d.orders.carsAnHour), [d.orders.carsAnHour]);
-  // A few quick taps are one save.
-  useEffect(() => { if (n === s.value) return; const t = setTimeout(() => s.put(n), 700); return () => clearTimeout(t); }, [n]); // eslint-disable-line react-hooks/exhaustive-deps
-  const step = may ? <Stepper tight={phone} label="Cars an hour" value={n} min={1} max={20} onChange={setN} /> : <b className="num flex min-h-12 items-center text-[20px] md:text-[22px]">{s.value}</b>;
+  const phone = usePhone(); const { path } = useBusiness(); const toast = useToast(); const saved = d.orders.carsAnHour; const [n, setN] = useState(saved);
+  /** What they set, what the server has, and whether one is on its way. */
+  const at = useRef({ want: saved, has: saved, going: false, timer: 0 });
+  const save = useSave<number>((v, key) => api(path(`/shops/${d.shopId}/orders`), { method: 'PUT', key, body: { carsAnHour: v } }).catch((e) => { toast(messageOf(e), true); throw e; }), (_r, v) => { at.current.has = v; });
+  const send = async () => {
+    const a = at.current; window.clearTimeout(a.timer); a.timer = 0; if (a.going) return; a.going = true;
+    // Changed again while it was going: that one goes too.
+    while (a.want !== a.has) { const v = a.want; await save.run(v); if (a.has !== v) { save.forget(); a.want = a.has; setN(a.has); } }
+    a.going = false;
+  };
+  const latest = useRef(send); latest.current = send;
+  // A few quick taps are one save. Leaving the page sends it at once.
+  const change = (v: number) => { setN(v); const a = at.current; a.want = v; window.clearTimeout(a.timer); a.timer = window.setTimeout(() => void latest.current(), 700); };
+  useEffect(() => () => void latest.current(), []);
+  useEffect(() => { const a = at.current; if (a.going || a.timer) return; a.want = a.has = saved; setN(saved); }, [saved]);
+  const step = may ? <Stepper tight={phone} label="Cars an hour" value={n} min={1} max={20} onChange={change} /> : <b className="num flex min-h-12 items-center text-[20px] md:text-[22px]">{n}</b>;
   return (
     <section aria-label="Cars an hour" className={cx(TILE, 'flex-col justify-between gap-2')}>
       {phone ? <><Small icon="directions_car">Cars an hour</Small><span className="*:justify-between">{step}</span></> : <><span className="flex items-center justify-between"><IconTile name="directions_car" />{step}</span><span className="font-semibold">Cars an hour</span></>}

@@ -106,3 +106,11 @@ test("dark", async ({ page }) => {
   await page.addInitScript(() => { try { localStorage.setItem("plug-theme", "dark"); } catch { /* a blank page has none */ } }); const g = await shop({ anHour: 9 }), { p, car } = await driver(), { id } = await order(g, p, { car }); await signedIn(page, p, `/me/orders/${id}`); await expect(sign(page)).toBeVisible(); await look(page, "d-asked"); await finish(g, id); await again(page); await expect(sign(page)).toContainText("ready"); await look(page, "d-ready");
   await go(page, `/places/${g.place}`); await offer(page, "oil_filter").click(); await btn(page, /^Book J\$/).click(); await expect(btn(page, "Send order")).toBeVisible(); await look(page, "d-order"); await btn(page, "Change the time").click(); await expect(sheet(page).getByRole("group", { name: "Time" })).toBeVisible(); await look(page, "d-when");
 });
+test("two quick taps on Cancel order: once, and still on the order", async ({ page }) => {
+  const g = await shop(), { p } = await driver({ car: false }), { id } = await order(g, p); let sent = 0; page.on("request", (r) => { if (r.method() === "POST" && r.url().endsWith("/cancel")) sent++; });
+  await signedIn(page, p, `/me/orders/${id}`); await menu(page, "Cancel order"); await expect(sheet(page).getByText("Cancel order?")).toBeVisible(); await sBtn(page, "Cancel order").evaluate((b: HTMLElement) => { b.click(); b.click(); }); await said(page, "Cancelled"); await expect(sign(page)).toContainText("Cancelled"); expect(sent).toBe(1); await expect(page).toHaveURL(new RegExp(`/me/orders/${id}$`));
+});
+test("an hour somebody just took shows as full straight away", async ({ page }) => {
+  const g = await shop({ anHour: 1 }), { p } = await driver(), hours = freeHours(g); await signedIn(page, p, `/places/${g.place}`); await offer(page, "oil_filter").click(); await btn(page, /^Book J\$/).click(); await btn(page, "Change the time").click(); const times = sheet(page).getByRole("group", { name: "Time" }), second = times.getByRole("button").nth(1); await expect(second).toBeEnabled(); await sBtn(page, "Close").click();
+  await order(g, (await driver({ car: false })).p, { at: hours[1] }); await btn(page, "Change the time").click(); await expect(second).toBeDisabled(); await expect(second).toContainText("Full");
+});

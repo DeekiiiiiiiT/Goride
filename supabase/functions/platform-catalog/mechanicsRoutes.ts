@@ -30,12 +30,13 @@ export function registerMechanicsRoutes(app: Hono<any>, deps: StockDeps) {
     await ask(c);
     return await call("plug_garages", { p });
   }));
+  // One shop's prices and hours are what someone is about to order: never an old copy, or a taken hour is offered again.
   app.get("/shops/:place/services", answer(async (c) => {
     await ask(c);
     const garage = await call<unknown>("plug_garage", { p_place: placeOf(c) });
     if (!garage) throw missing();
     return { garage };
-  }));
+  }, false));
   app.get("/shops/:place/times", answer(async (c) => {
     const day = c.req.query("day");
     if (day && !(/^\d{4}-\d\d-\d\d$/.test(day) && !Number.isNaN(Date.parse(day)))) throw new Bad(400, "Pick a day");
@@ -43,5 +44,5 @@ export function registerMechanicsRoutes(app: Hono<any>, deps: StockDeps) {
     const times = await call<unknown>("plug_times", { p_place: placeOf(c), p_day: day || null });
     if (!times) throw missing();
     return times;
-  }));
+  }, false));
 }
