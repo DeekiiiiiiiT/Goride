@@ -43,10 +43,12 @@ export function RentalCalendar({ onNavigate, actions, counts }: TabProps) {
   const [hold, setHold] = useState<{ car: CalendarCar; bar: Bar } | null>(null);
   const q = at.get('q') ?? '', only = (at.get('show') ?? '').split(',').filter(Boolean) as Shown[];
   const data = read.data;
+  const picked = only.join();
   const cars = useMemo(() => {
+    const statuses = picked ? picked.split(',') : [];
     const words = q.toLowerCase().trim();
-    return (data?.cars ?? []).filter((c) => (!words || `${c.plate} ${c.name} ${c.year} ${c.bars.map(barName).join(' ')}`.toLowerCase().includes(words)) && (!only.length || c.bars.some((b) => only.includes(barStatus(b)))));
-  }, [data, q, only.join()]); // eslint-disable-line react-hooks/exhaustive-deps -- `only` is a new list each time; its words are what matter
+    return (data?.cars ?? []).filter((c) => (!words || `${c.plate} ${c.name} ${c.year} ${c.bars.map(barName).join(' ')}`.toLowerCase().includes(words)) && (!statuses.length || c.bars.some((b) => statuses.includes(barStatus(b)))));
+  }, [data, q, picked]);
   const manage = can('rentals.manage');
   const start = (car?: CalendarCar, day?: string) => manage && go({ new: '1', vehicle: car?.id, day });
   const open = (car: CalendarCar, b: Bar) => (b.rental ? go({ rental: b.rental.id }) : setHold({ car, bar: b }));

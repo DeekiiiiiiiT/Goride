@@ -178,7 +178,7 @@ export function FeatureFlagProvider({ children }: { children: React.ReactNode })
     } finally {
       setLoading(false);
     }
-  }, [session?.access_token, fetchPreLoginShell]);
+  }, [session?.access_token, userId, fetchPreLoginShell]);
 
   useEffect(() => {
     void fetchOrgModules();

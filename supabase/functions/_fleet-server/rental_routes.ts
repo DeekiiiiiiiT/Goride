@@ -325,8 +325,7 @@ export function registerRentalRoutes(app: Hono) {
       const answer = await trackedProviderCall({
         ...aiCallerOf(c), provider: "openai", service: "vision", route: "/rentals/read-licence", model: "gpt-4o",
         run: () => openai.chat.completions.create({ model: "gpt-4o", messages: [{ role: "user", content: [{ type: "text", text: READ_LICENCE }, ...pics] }], response_format: { type: "json_object" }, max_tokens: 400 }),
-        // deno-lint-ignore no-explicit-any
-        extractUsage: (r: any) => ({ inputTokens: r?.usage?.prompt_tokens, outputTokens: r?.usage?.completion_tokens, requestId: r?.id }),
+        extractUsage: (r) => ({ inputTokens: r?.usage?.prompt_tokens, outputTokens: r?.usage?.completion_tokens, requestId: r?.id }),
       });
       const raw = JSON.parse(answer.choices[0]?.message?.content || "{}") as Json, out: Json = {};
       for (const k of ["name", "licenceNumber", "licenceClass", "address"]) out[k] = typeof raw[k] === "string" ? String(raw[k]).slice(0, 200) : null;
