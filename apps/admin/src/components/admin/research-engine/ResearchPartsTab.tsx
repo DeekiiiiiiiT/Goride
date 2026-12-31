@@ -145,7 +145,7 @@ export function ResearchPartsTab({ onCount }: { onCount?: (n: number) => void })
       // counts as a browser check (card, chip and "N of 25").
       const pill = j.needsYou && !j.conflictOpen
         ? { label: "Needs you", tone: "amber" as const, icon: "help" }
-        : statePill(j.state, j.conflictOpen, j.closedNote);
+        : statePill(j.state, j.conflictOpen, j.closedNote, j.trustRoute);
       return {
         key: j.jobId,
         jobId: j.jobId,

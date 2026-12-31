@@ -507,13 +507,13 @@ export function registerCatalogResearchRoutes(app: { get: Function; patch: Funct
   app.post(`${PREFIX}/proposals/:proposalId/promote`, async (c: Context) => {
     const denied = guardWrite(c);
     if (denied) return denied;
-    const user = c.get("rbacUser") as { id?: string } | undefined;
+    const user = c.get("rbacUser") as { userId?: string } | undefined;
     const { data, error } = await supabase.rpc("promote_part_proposal", {
       p_proposal_id: c.req.param("proposalId"),
-      p_actor: user?.id ?? null,
+      p_actor: user?.userId ?? null,
     });
     if (error) return c.json({ error: error.message }, 400);
-    await resolveBatch(supabase, data, user?.id ?? null);
+    await resolveBatch(supabase, data, user?.userId ?? null);
     return c.json({ result: data });
   });
 
@@ -529,7 +529,7 @@ export function registerCatalogResearchRoutes(app: { get: Function; patch: Funct
       p_step: "retry",
       p_outcome: "queued",
       p_detail: {},
-      p_actor: (c.get("rbacUser") as { id?: string })?.id ?? null,
+      p_actor: (c.get("rbacUser") as { userId?: string } | undefined)?.userId ?? null,
     });
     return c.json({ ok: true });
   });
@@ -545,7 +545,7 @@ export function registerCatalogResearchRoutes(app: { get: Function; patch: Funct
       p_step: "priority",
       p_outcome: "research_next",
       p_detail: {},
-      p_actor: (c.get("rbacUser") as { id?: string })?.id ?? null,
+      p_actor: (c.get("rbacUser") as { userId?: string } | undefined)?.userId ?? null,
     });
     return c.json({ ok: true });
   });
@@ -685,7 +685,7 @@ export function registerCatalogResearchRoutes(app: { get: Function; patch: Funct
   app.post(`${PREFIX}/reprocess-queued`, async (c: Context) => {
     const denied = guardWrite(c);
     if (denied) return denied;
-    const actor = (c.get("rbacUser") as { id?: string } | undefined)?.id ?? null;
+    const actor = (c.get("rbacUser") as { userId?: string } | undefined)?.userId ?? null;
     const since = new Date(Date.now() - 60_000).toISOString();
     const { count: recent } = await supabase.from("dominion_audit_log").select("id", { count: "exact", head: true })
       .eq("action", "reprocess_queued").eq("actor", actor).gte("at", since);
@@ -722,7 +722,7 @@ export function registerCatalogResearchRoutes(app: { get: Function; patch: Funct
     const denied = guardWrite(c);
     if (denied) return denied;
     const jobId = c.req.param("jobId");
-    const user = c.get("rbacUser") as { id?: string } | undefined;
+    const user = c.get("rbacUser") as { userId?: string } | undefined;
     const { data: job } = await supabase.from("catalog_research_job").select("*").eq("id", jobId).maybeSingle();
     if (!job) return c.json({ error: "Not found" }, 404);
     if (waitsForAnswer(job)) return c.json(WAITING_CAR, 409);
@@ -735,7 +735,7 @@ export function registerCatalogResearchRoutes(app: { get: Function; patch: Funct
       p_step: "review",
       p_outcome: "undo",
       p_detail: {},
-      p_actor: user?.id ?? null,
+      p_actor: user?.userId ?? null,
     });
     return c.json({ ok: true });
   });
@@ -744,18 +744,18 @@ export function registerCatalogResearchRoutes(app: { get: Function; patch: Funct
     const denied = guardWrite(c);
     if (denied) return denied;
     const jobId = c.req.param("jobId");
-    const user = c.get("rbacUser") as { id?: string } | undefined;
+    const user = c.get("rbacUser") as { userId?: string } | undefined;
     const body = await c.req.json() as { proposalId?: string };
     const proposalId = body.proposalId;
     if (!proposalId) return c.json({ error: "proposalId required" }, 400);
     const { data: prop } = await supabase.from("catalog_part_proposal").select("checks").eq("id", proposalId).maybeSingle();
     const { data, error } = await supabase.rpc("promote_part_proposal", {
       p_proposal_id: proposalId,
-      p_actor: user?.id ?? null,
+      p_actor: user?.userId ?? null,
     });
     if (error) return c.json({ error: error.message }, 400);
     const checks = (prop?.checks || {}) as Record<string, unknown>;
-    await resolveBatch(supabase, data, user?.id ?? null);
+    await resolveBatch(supabase, data, user?.userId ?? null);
     await bumpStreak(supabase, checks.shadowWouldAuto === true, "approved");
     const { data: settings } = await supabase.from("catalog_research_settings").select("shadow_approve_streak, shadow_mode").eq("id", 1).single();
     if (settings?.shadow_mode && Number(settings.shadow_approve_streak) >= 20) {
@@ -765,7 +765,7 @@ export function registerCatalogResearchRoutes(app: { get: Function; patch: Funct
         p_step: "shadow",
         p_outcome: "graduated",
         p_detail: { streak: settings.shadow_approve_streak },
-        p_actor: user?.id ?? null,
+        p_actor: user?.userId ?? null,
       });
     }
     return c.json({ result: data });
@@ -775,7 +775,7 @@ export function registerCatalogResearchRoutes(app: { get: Function; patch: Funct
     const denied = guardWrite(c);
     if (denied) return denied;
     const jobId = c.req.param("jobId");
-    const user = c.get("rbacUser") as { id?: string } | undefined;
+    const user = c.get("rbacUser") as { userId?: string } | undefined;
     const body = await c.req.json() as {
       brand?: string;
       partNumber?: string;
@@ -803,10 +803,10 @@ export function registerCatalogResearchRoutes(app: { get: Function; patch: Funct
     await bumpStreak(supabase, (wouldAuto ?? []).length > 0, "edited");
     const { data, error } = await supabase.rpc("promote_part_proposal", {
       p_proposal_id: created.id,
-      p_actor: user?.id ?? null,
+      p_actor: user?.userId ?? null,
     });
     if (error) return c.json({ error: error.message }, 400);
-    await resolveBatch(supabase, data, user?.id ?? null);
+    await resolveBatch(supabase, data, user?.userId ?? null);
     return c.json({ result: data, proposalId: created.id });
   });
 
@@ -815,7 +815,7 @@ export function registerCatalogResearchRoutes(app: { get: Function; patch: Funct
     if (denied) return denied;
     const jobId = c.req.param("jobId");
     if (await isWaitingCar(supabase, jobId)) return c.json(WAITING_CAR, 409);
-    const user = c.get("rbacUser") as { id?: string } | undefined;
+    const user = c.get("rbacUser") as { userId?: string } | undefined;
     const nextAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
     await supabase.from("catalog_research_job").update({
       state: "not_found",
@@ -831,7 +831,7 @@ export function registerCatalogResearchRoutes(app: { get: Function; patch: Funct
       p_step: "review",
       p_outcome: "not_found",
       p_detail: { nextResearchAt: nextAt },
-      p_actor: user?.id ?? null,
+      p_actor: user?.userId ?? null,
     });
     return c.json({ ok: true, nextResearchAt: nextAt });
   });

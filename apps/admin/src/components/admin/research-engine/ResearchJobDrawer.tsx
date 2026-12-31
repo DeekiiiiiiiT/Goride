@@ -166,7 +166,7 @@ export function ResearchJobDrawer({ token, jobId: jobIdProp, group, fallbackTitl
   const carName = detail?.car ? carLabel(detail.car) : fallbackCar || "";
   const openConflict = (detail?.conflicts ?? []).find((c) => !c.closed_at) ?? null;
   const closedNote = closedNoteOf(job?.state ?? null, job?.last_error ?? null);
-  const basePill = statePill(job?.state ?? null, Boolean(openConflict), closedNote);
+  const basePill = statePill(job?.state ?? null, Boolean(openConflict), closedNote, detail?.proposals?.find((p) => p.trust_route)?.trust_route);
   const readAt = useMemo(() => new Map((detail?.reads ?? []).map((r) => [r.id, r.read_at])), [detail]);
 
   const shownProposals = useMemo(() => {
