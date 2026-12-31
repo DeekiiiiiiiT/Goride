@@ -1144,6 +1144,7 @@ const HONDA_FIT = (
     chassis_code: chassis,
     engine_displacement_cc: engineCc,
     powertrain: engineType === "Hybrid" ? "hev" : "ice",
+    fuel: "petrol",
     years,
   }],
 });
@@ -1282,6 +1283,7 @@ const HONDA_FIT_2024_ADDED: CatalogueFamily = {
     chassis_code: null,
     engine_displacement_cc: 1496,
     powertrain: "ice",
+    fuel: "petrol",
     years: [{ from: null, to: null }],
   }],
 };
@@ -1375,14 +1377,39 @@ Deno.test("identify: a book read from pictures keeps its codes: there is no text
 });
 
 /** A Honda car as the live catalogue holds it: its 型式, its size and the powertrain the catalogue derives. */
-const HONDA_CAR = (model: string, code: string, cc: number, powertrain: string, from: number, to: number | null): CatalogueFamily => ({
+const HONDA_CAR = (model: string, code: string, cc: number, powertrain: string, from: number, to: number | null, fuel = "petrol"): CatalogueFamily => ({
   platform_id: code.toLowerCase(),
   name: `Honda ${model}`,
   make: "Honda",
   model,
   label: `${code} — Honda ${model}`,
   years: [{ from, to }],
-  cars: [{ make: "Honda", model, chassis_code: code, engine_displacement_cc: cc, powertrain, years: [{ from, to }] }],
+  cars: [{ make: "Honda", model, chassis_code: code, engine_displacement_cc: cc, powertrain, fuel, years: [{ from, to }] }],
+});
+
+Deno.test("a quiet petrol book is never a diesel car's, and a diesel book never a petrol one's", () => {
+  const families = [HONDA_CAR("CR-V", "PET", 1997, "ice", 2012, 2016), HONDA_CAR("CR-V", "DSL", 1995, "ice", 2012, 2016, "diesel")];
+  const place = (cc: number[], fuel: string | null) =>
+    ids(matchCatalogueFamily(families, "Honda", "CR-V", [], null, null, { ...hondaClues("2014-05", cc, "ice"), fuel }));
+  assertEquals(place([], null), ["pet"]);
+  assertEquals(place([1997], "Petrol"), ["pet"]);
+  assertEquals(place([1997], "Diesel"), ["dsl"]);
+});
+
+Deno.test("identify: an engine code is printed only whole: 1KR-VE is not the 1KR-VET the page names", () => {
+  const read = parseIdentifyAnswer({ make: "Toyota", model: "Roomy", engine_codes: ["1KR-VE", "1KR-VET"], model_codes: ["NCP52"] }, 400);
+  const page = { ...GRACE_SPECS, text: `${GRACE_SPECS.text} 1KR-VETエンジン DBE-NCP52V` };
+  const answer = withPrintedCodes(read, [page], []);
+  assertEquals(answer.engine_codes, ["1KR-VET"]);
+  assertEquals(answer.model_codes, ["NCP52"]);
+});
+
+Deno.test("identify: a code the reader points to on a page sent as a picture is kept; on any other page it is not", () => {
+  const read = (page: unknown) => parseIdentifyAnswer({ make: "Toyota", model: "Roomy", model_codes: ["M900A"], code_pages: { M900A: page } }, 400);
+  assertEquals(withPrintedCodes(read(1), [GRACE_SPECS], [], undefined, [1, 400]).model_codes, ["M900A"]);
+  assertEquals(withPrintedCodes(read(2), [GRACE_SPECS], [], undefined, [1, 400]).model_codes, []);
+  assertEquals(withPrintedCodes(read(GRACE_SPECS.pdf_page), [GRACE_SPECS], [], undefined, [GRACE_SPECS.pdf_page]).model_codes, []);
+  assertEquals(withPrintedCodes(read(900), [GRACE_SPECS], [], undefined, [1]).model_codes, []);
 });
 
 Deno.test("a quiet book's car is picked by the catalogue's own powertrain, as the placement gate does", () => {

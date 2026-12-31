@@ -69,6 +69,8 @@ export type IdentifyAnswer = {
   market: Market | null;
   /** The engine codes the book prints for the car it covers ("8NR-FTS"), or [] when it prints none (review 2.2). */
   engine_codes: string[];
+  /** The PDF page each code above is printed on, as the reader names it: proof for a page that was sent as a picture. */
+  code_pages: Record<string, number>;
   /** The engine as the book names it in words ("1.2 L turbo"), or null. */
   engine: string | null;
   /** The kind of document; null when the answer could not tell (never guessed as a maintenance note). */
@@ -310,6 +312,14 @@ export function parseIdentifyAnswer(raw: unknown, pageCount: number | null = nul
         return c.length >= 4 && /[a-z]/.test(c) && /\d/.test(c) && !/^(en|iso|din|jis|sae|astm)\d/.test(c);
       }),
   )].slice(0, 6);
+  const rawCodePages = obj.code_pages ?? obj.codePages;
+  const code_pages: Record<string, number> = {};
+  if (rawCodePages && typeof rawCodePages === "object" && !Array.isArray(rawCodePages)) {
+    for (const [code, value] of Object.entries(rawCodePages as Record<string, unknown>).slice(0, 24)) {
+      const page = Number(value);
+      if (codeKey(code) && Number.isInteger(page) && page >= 1 && (pageCount == null || page <= pageCount)) code_pages[codeKey(code)] = page;
+    }
+  }
   const first_edition_date = toDate(obj.first_edition_date ?? obj.firstEditionDate ?? obj.first_edition);
   return {
     first_edition_date,
@@ -321,6 +331,7 @@ export function parseIdentifyAnswer(raw: unknown, pageCount: number | null = nul
     country,
     market: toMarket(obj.market) ?? (country ? toMarket(country) : null),
     engine_codes,
+    code_pages,
     engine: nullableText(obj.engine, 60),
     doc_type: docType,
     title,
@@ -354,16 +365,23 @@ function realWords(value: string): number {
 /** Every dash a book prints inside a code: the Coaster books print `1BZーFPE` with the Japanese long mark. */
 const CODE_DASHES = "\\u2010-\\u2015\\u2212\\u30fc-";
 
+/** A code's letters and digits only: "2ZR-FXE" and "２ＺＲ ＦＸＥ" are one code. */
+function codeKey(code: string): string {
+  return code.normalize("NFKC").toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+
 /**
- * The code as a page prints it: a word of its own, its hyphen or the text layer's spaces allowed inside ("2ZR - FXE"),
- * and a longer code may carry the page's own ending (NCP52 in "DBE-NCP52V"). A code of four characters or fewer has to
- * be the whole word: "RC1" turns up by chance in any run of letters and digits.
+ * The code as a page prints it: a word of its own, its hyphen or the text layer's spaces allowed inside ("2ZR - FXE").
+ * A model code of five characters or more may carry the page's own ending (NCP52 in "DBE-NCP52V"). An engine code never
+ * may: one more letter is another engine (1KR-VE and 1KR-VET). Nor may a short code: "RC1" turns up by chance in any
+ * run of letters and digits.
  */
-function printedCodePattern(code: string): RegExp | null {
-  const key = code.normalize("NFKC").toUpperCase().replace(/[^A-Z0-9]/g, "");
+function printedCodePattern(code: string, kind: "model" | "engine"): RegExp | null {
+  const key = codeKey(code);
   if (!key) return null;
   const short = key.length <= 4;
-  return new RegExp(`(?<![A-Z0-9])${[...key].join(short ? `[${CODE_DASHES}]?` : `[\\s${CODE_DASHES}]*`)}${short ? "(?![A-Z0-9])" : ""}`);
+  const whole = short || kind === "engine";
+  return new RegExp(`(?<![A-Z0-9])${[...key].join(short ? `[${CODE_DASHES}]?` : `[\\s${CODE_DASHES}]*`)}${whole ? "(?![A-Z0-9])" : ""}`);
 }
 
 /**
@@ -374,13 +392,15 @@ function printedCodePattern(code: string): RegExp | null {
  *
  * Every page the reader was given as text is checked, with the codes the browser read from the whole book. A book whose
  * text holds no real words (a scan, or Japanese drawn as shapes) is read from pictures: its codes cannot be checked
- * here, so they are kept as answered.
+ * here, so they are kept as answered. The same holds for one page of a readable book that was sent as a picture (a cover
+ * with no text): a code the reader says is printed there is kept.
  */
 export function withPrintedCodes(
   answer: IdentifyAnswer,
   pages: IdentifyPageText[],
   heads: IdentifyPageText[],
   bookFacts?: unknown,
+  picturePages: number[] = [],
 ): IdentifyAnswer {
   const texts = [...pages, ...heads].map((page) => String(page.text ?? ""));
   if (realWords(pages.map((page) => String(page.text ?? "")).join(" ").normalize("NFKC")) < READABLE_WORDS) return answer;
@@ -389,14 +409,17 @@ export function withPrintedCodes(
     return Array.isArray(value) ? value.map(String) : [];
   });
   const printed = [...texts, ...factCodes].map((page) => page.normalize("NFKC").toUpperCase());
-  const isPrinted = (code: string) => {
-    const pattern = printedCodePattern(code);
+  const withText = new Set(pages.filter((page) => String(page.text ?? "").trim()).map((page) => page.pdf_page));
+  const isPrinted = (kind: "model" | "engine") => (code: string) => {
+    const onPage = answer.code_pages[codeKey(code)];
+    if (onPage != null && picturePages.includes(onPage) && !withText.has(onPage)) return true;
+    const pattern = printedCodePattern(code, kind);
     return pattern != null && printed.some((page) => pattern.test(page));
   };
   return {
     ...answer,
-    model_codes: answer.model_codes.filter(isPrinted),
-    engine_codes: answer.engine_codes.filter(isPrinted),
+    model_codes: answer.model_codes.filter(isPrinted("model")),
+    engine_codes: answer.engine_codes.filter(isPrinted("engine")),
   };
 }
 
@@ -430,7 +453,7 @@ export function buildIdentifyPrompt(args: {
     "Return JSON only, in this exact shape:",
     '{"make":"<car maker>","model":"<model>","model_codes":["<code>"],"printed_date":"<YYYY-MM-DD or null>",',
     '"first_edition_date":"<YYYY-MM-DD or null>","model_year":<year or null>,"country":"<country the document is written for, or null>",',
-    '"market":"JP"|"EU"|"US"|"GCC"|"AU"|"GEN"|"JM"|null,"engine_codes":["<engine code>"],"engine":"<engine in words, or null>",',
+    '"market":"JP"|"EU"|"US"|"GCC"|"AU"|"GEN"|"JM"|null,"engine_codes":["<engine code>"],"code_pages":{"<code>":<PDF page it is printed on>},"engine":"<engine in words, or null>",',
     '"doc_type":"schedule"|"owners_manual"|"navigation"|"not_a_manual",',
     '"title":"<short plain title>","page_offset":<whole number>,',
     '"pages":[{"pdf_page":<number>,"reason":"<why>"} or {"from":<pdf page>,"to":<pdf page>,"reason":"<why>"}],',
@@ -472,6 +495,8 @@ export function buildIdentifyPrompt(args: {
     "  1KR-VET), from the page that names the engine or the specifications table. engine is that engine in",
     "  words (\"1.2 L turbo\", \"1.8 L hybrid\"). A book that covers several engines lists them all. Answer []",
     "  and null when the document names none; never guess from the model name.",
+    "- code_pages gives, for every code in model_codes and engine_codes, the PDF page where you see it printed.",
+    "  A code you cannot point to on a page is not the document's: leave it out of all three.",
     "- page_offset makes a PDF page into the page number printed on it: printed = PDF page - page_offset.",
     "  This book's front matter is usually unnumbered, so the offset is the number of unnumbered pages before",
     "  printed page 1. Answer 0 when the document prints no page numbers.",
@@ -627,6 +652,8 @@ export type CatalogueFamily = {
     engine_displacement_cc?: number | null;
     /** The car's powertrain, as the catalogue derives it (ice / hev / phev …): tells a 1.5 petrol car from a 1.5 hybrid. */
     powertrain?: string | null;
+    /** The car's fuel, as the catalogue derives it: `ice` alone does not tell a petrol car from a diesel one. */
+    fuel?: string | null;
     years?: Array<{ from: number | null; to: number | null; fromMonth?: number | null; toMonth?: number | null }>;
   }>;
 };
@@ -902,6 +929,8 @@ export type BookClues = {
   engineCc?: number[] | null;
   /** The book's own powertrain kind, as the browser proves it (ice / hev / phev / mhev / erev / bev / fcev). */
   powertrain?: string | null;
+  /** The fuel the book's own fuel table names, in the catalogue's words (petrol / diesel / cng …). */
+  fuel?: string | null;
   /** The date the book prints of itself (`printed_date`): a book that prints one never uses the clues below. */
   printedDate?: string | null;
 };
@@ -921,8 +950,22 @@ export function parseFileMade(value: unknown): { year: number; month: number | n
 }
 
 /**
+ * The book's fuel in the catalogue's derived words, or null when the catalogue keeps none for it (LPG). An `ice` book
+ * whose fuel table was not read is a petrol book: the browser answers `ice` without one only from the unleaded petrol
+ * the book prints, and a diesel book always carries its own fuel word.
+ */
+function bookFuel(fuel: string | null | undefined, kind: Powertrain | null): string | null {
+  const word = String(fuel ?? "").trim().toLowerCase();
+  if (!word) return kind === "ice" ? "petrol" : null;
+  if (/diesel/.test(word)) return "diesel";
+  if (/petrol/.test(word)) return "petrol";
+  if (/hydrogen/.test(word)) return "hydrogen";
+  return /cng/.test(word) ? "cng" : null;
+}
+
+/**
  * Whether a catalogue car is the book's car by its engine: its 排気量 within 10 cc of a figure the book prints, and
- * its powertrain the book's own. A car whose powertrain is not known is never kept on a guess — a quiet book's
+ * its powertrain and fuel the book's own. A car whose powertrain is not known is never kept on a guess — a quiet book's
  * generation is picked by facts, not by hope.
  *
  * The powertrain is the catalogue's own derived column, compared family for family, exactly as the placement gate does
@@ -931,11 +974,13 @@ export function parseFileMade(value: unknown): { year: number; month: number | n
  * alone and landed on a hybrid.
  */
 function carFitsBookEngine(
-  car: { engine_displacement_cc?: number | null; powertrain?: string | null },
+  car: { engine_displacement_cc?: number | null; powertrain?: string | null; fuel?: string | null },
   engineCc: number[],
   kind: Powertrain | null,
+  fuel: string | null,
 ): boolean {
   if (kind && toPowertrain(car.powertrain) !== kind) return false;
+  if (fuel && String(car.fuel ?? "").trim().toLowerCase() !== fuel) return false;
   if (engineCc.length) {
     const cc = car.engine_displacement_cc == null ? null : Number(car.engine_displacement_cc);
     if (cc == null || !engineCc.some((wanted) => Math.abs(wanted - cc) <= ENGINE_CC_TOLERANCE)) return false;
@@ -994,7 +1039,9 @@ export function cluesFromBookFacts(facts: unknown): BookClues | null {
   const proof = factValue(facts, "powertrain");
   const proofKind = proof && typeof proof === "object" ? String((proof as { kind?: unknown }).kind ?? "").trim().toLowerCase() : "";
   const powertrain = (clue || proofKind) || null;
-  return { fileMade, engineCc, powertrain };
+  const table = factValue(facts, "fuel");
+  const fuel = table && typeof table === "object" ? String((table as { fuel_type?: unknown }).fuel_type ?? "").trim() || null : null;
+  return { fileMade, engineCc, powertrain, fuel };
 }
 
 /**
@@ -1180,6 +1227,7 @@ export function matchCatalogueFamily(
         chassis_code: null,
         engine_displacement_cc: null,
         powertrain: null,
+        fuel: null,
         years: family.years,
       }];
 
@@ -1293,12 +1341,13 @@ export function matchCatalogueFamily(
       }
     }
     const kind = toPowertrain(clues.powertrain);
+    const fuel = bookFuel(clues.fuel, kind);
     const engineCc = (clues.engineCc ?? []).filter((cc) => Number.isFinite(cc) && cc > 0);
-    if (kind || engineCc.length) {
+    if (kind || fuel || engineCc.length) {
       const engineFit = (list: Array<{ family: CatalogueFamily; years: Span[] }>): Array<{ family: CatalogueFamily; years: Span[] }> =>
         list
           .map((row) => {
-            const cars = carsOf(row.family).filter((car) => carFitsBookEngine(car, engineCc, kind));
+            const cars = carsOf(row.family).filter((car) => carFitsBookEngine(car, engineCc, kind, fuel));
             return cars.length ? { family: row.family, years: cars.flatMap((car) => car.years ?? row.family.years) } : null;
           })
           .filter((row): row is { family: CatalogueFamily; years: Span[] } => row != null);
