@@ -48,6 +48,8 @@ export type ReaderCallInput = {
   mime: string;
   userId: string;
   orgId: string;
+  /** A few codes to copy off: little thinking, and a stalled read is tried once more. */
+  quick?: boolean;
 };
 
 export type DocumentReadDeps = {
@@ -133,7 +135,7 @@ export function processReaderRaw(
 /** One photo and one question to the reader, with every check before it's paid for. */
 export async function readPhotoJson(
   deps: DocumentReadDeps,
-  input: { prompt: string; fileBytes: Uint8Array; userId: string; orgId: string },
+  input: { prompt: string; fileBytes: Uint8Array; userId: string; orgId: string; quick?: boolean },
 ): Promise<{ ok: true; json: Record<string, unknown>; now: Date } | DocumentReadError> {
   const t0 = Date.now();
   if (input.fileBytes.length > MAX_CERTIFICATE_BYTES) {
@@ -178,6 +180,7 @@ export async function readPhotoJson(
       mime: magic,
       userId: input.userId,
       orgId: input.orgId,
+      ...(input.quick ? { quick: true } : {}),
     });
   } catch (e: unknown) {
     if (e instanceof AiAllowanceError) {
