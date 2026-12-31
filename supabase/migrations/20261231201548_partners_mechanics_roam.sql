@@ -668,3 +668,6 @@ begin
 end $$;
 
 notify pgrst, 'reload schema';
+
+-- Lists this small are never measured by themselves, and a wrong guess about them made the list of shops 14 times slower.
+analyze geo.country; analyze partners.service_kind; analyze partners.business; analyze partners.business_section; analyze partners.location;

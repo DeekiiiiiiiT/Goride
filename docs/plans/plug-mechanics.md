@@ -503,7 +503,24 @@ A = server and database, P = phone, D = desktop, on the test copy.
 53. Delete account with an open complaint: it says so first, then closes it as Withdrawn. (P A)
 54. Every earlier Roam Plug, Partners, Plug Admin and Dominion check passes. The migrations run from empty. (all)
 
-<!-- RESULTS -->
+## 11b. Results (31 Dec 2026, test copy slot a)
+
+| Checks | Result |
+|---|---|
+| Partners screens, phone, tablet and desktop | 636 of 636 |
+| Roam Plug screens | 575 of 575 |
+| Roam Plug Admin screens | 147 of 147 |
+| Older Roam Plug journeys, map, removing a vehicle | 88 of 88 |
+| Website pages | 88 of 88 |
+| A shop in a second country, both apps | 2 of 2 |
+| Server scripts (partners, admin, messages, people, holds, results, buses, transport authority) | 2,111 of 2,111 |
+| Database files | 33 of 33 |
+| Races, 50 times each (`scripts/partners-mechanics-races.mjs`) | 12 of 12 |
+| Speed: 500 shops, 100,000 orders | every answer under 60 ms |
+
+Couldn't run here: the roads and bus screens in Dominion (Dominion wasn't running in this slot; its server checks pass), a real phone, a real email and a real phone alert. They need the go-live builds.
+
+Speed needs the small tables measured once (`analyze` at the end of the last migration): without it the shop list took 700 ms instead of 50.
 
 ## 12. Problems found, each with one fix
 
