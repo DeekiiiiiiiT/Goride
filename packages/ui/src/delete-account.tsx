@@ -21,6 +21,8 @@ export type DeleteAccountCheck = {
   company: { id: string; name: string; otherPeople: number } | null;
   /** The order their car is at a shop for. */
   order?: { id: string; shop: string } | null;
+  /** They told Roam something went wrong with an order, and it's still open. */
+  complaint?: { shop: string; count: number } | null;
   usesApple: boolean;
 };
 
@@ -49,6 +51,8 @@ export type DeleteAccountDialogProps = {
   who?: string;
 };
 
+/** Said before they delete: what they told Roam closes too. */
+const complaintLine = (c: DeleteAccountCheck | null) => !c?.complaint ? null : [c.complaint.count > 1 ? `Your ${c.complaint.count} complaints: Roam stops looking at them` : `Your complaint about ${c.complaint.shop}: Roam stops looking at it`];
 const handOver = (c: DeleteAccountCheck | null) => c?.blocker === "car_at_shop" ? "Your car is at a shop" : c?.blocker === "last_plug_owner" ? "Add another owner first" : c?.blocker === "last_partner_owner" ? "Hand over your business first" : "Hand over your company first";
 
 type Step = "checking" | "check_failed" | "info" | "blocked" | "confirm";
@@ -265,7 +269,7 @@ export function DeleteAccountDialog(props: DeleteAccountDialogProps) {
               type="button"
               onClick={close}
               disabled={deleting}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-slate-100 disabled:opacity-40 dark:hover:bg-slate-800"
+              className="inline-flex h-12 w-12 items-center justify-center rounded-full hover:bg-slate-100 disabled:opacity-40 dark:hover:bg-slate-800"
               aria-label="Close"
             >
               <X className="h-5 w-5" />
@@ -307,6 +311,7 @@ export function DeleteAccountDialog(props: DeleteAccountDialogProps) {
                       "Your name, phone, email and photo",
                       "Your saved settings and notifications",
                       ...(props.extraGoes || []),
+                      ...(complaintLine(check) || []),
                     ].map((line) => (
                       <li key={line} className="flex gap-2">
                         <Minus className="mt-1 h-4 w-4 shrink-0 text-rose-600" aria-hidden />
@@ -514,7 +519,7 @@ function DriverLook(p: {
   contactHref: string;
 }) {
   const { step, deleting } = p;
-  const goes = ["Sign-in", "Name, phone, email, photo", "Settings and alerts", ...(p.extraGoes || [])];
+  const goes = ["Sign-in", "Name, phone, email, photo", "Settings and alerts", ...(p.extraGoes || []), ...(complaintLine(p.check) || [])];
   const stays = ["Trips", "Pay", "Fuel", "Tolls"];
   const initials = (p.who || "")
     .split("·")[0]

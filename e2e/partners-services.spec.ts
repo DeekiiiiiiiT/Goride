@@ -88,3 +88,7 @@ test("two people change the same shop: both changes are kept", async ({ page }) 
 test("very long words fit", async ({ page }) => {
   const s = await garage("The Longest Mechanical Repair And Tyre Business Name In All Of Kingston"); await s.must("PUT", `/shops/${s.shop}/services`, { services: [{ service: "oil_filter", on: true, mode: "set", car: 9999999.99, suv: 9999999.5, pickup: 9999999, parts: "bring", note: "Longwordwithoutanyspaces".repeat(3) }] }); await open(page, s.owner, "/services"); await expect(row(page, "oil_filter")).toContainText("J$9,999,999"); await look(page, "s-long"); await openRow(page, "oil_filter"); await look(page, "s-long-one");
 });
+
+test("Roam turned orders off: it says so and the switch waits for Roam", async ({ page }) => {
+  const s = await garage(); sql(`update partners.location set orders_on = false, orders_off_at = now(), orders_off_by_roam = true where id = ${lit(s.shop)}`); await open(page, s.owner, "/services"); await expect(page.getByText(/Roam turned orders off for this shop/)).toBeVisible(); await expect(page.getByRole("switch", { name: "Taking orders" })).toBeDisabled(); await look(page, "s-roam-off");
+});

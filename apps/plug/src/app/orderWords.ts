@@ -8,6 +8,7 @@ export type OrderJob = { id: string; kind: string; name: string; words: string; 
 /** The links last ten minutes. */
 export type OrderPhoto = { id: string; big: string; small: string; width: number; height: number };
 export type PriceList = { id: string; no: number; state: 'open' | 'answered'; sentAt: string; answeredAt: string | null; jobs: (OrderJob & { photos: OrderPhoto[] })[] };
+export type WrongReason = 'charged_more' | 'not_done' | 'damaged' | 'not_safe' | 'rude' | 'other';
 export type OrderEvent = { what: string; who: 'customer' | 'shop' | 'clock' | 'roam'; time: string | null; at: string };
 export type Order = {
   id: string; code: string; state: OrderState; what: string; comeAt: string; answerBy: string | null; offer: { at: string; by: 'shop' | 'customer'; until: string } | null;
@@ -16,6 +17,7 @@ export type Order = {
   askedAt: string; endedAt: string | null; movedAt: string; timeZone: string; country: string; money: string;
   /** Only on one order's own page. */ photos?: OrderPhoto[]; lists?: PriceList[]; ifDone?: number;
   open: boolean; plate: string | null; savedCar: boolean; /** We asked if they have their car back. */ asking: boolean; name: string | null; phone: string | null;
+  /** From when the car is there until 30 days after. */ canReport?: boolean; /** The last thing they told Roam about it. */ report?: { reason: WrongReason; words: string | null; at: string; outcome: string | null; closedAt: string | null } | null;
   shop: { name: string; place?: string; address?: string | null; parish?: string | null; lat?: number; lng?: number; phone?: string | null; whatsapp?: string | null; photo?: ShopPhoto | null; onPlug?: boolean }; events: OrderEvent[] | null;
 };
 

@@ -698,7 +698,7 @@ registerPhones(app, { admin, who: requireExplorer, profile: ensureProfile });
 registerMyAccount(app, { admin, who: requireExplorer, takeBackPin });
 registerHolds(app, { admin, who: requireExplorer, hit: hitLimit, profile: ensureProfile });
 registerOrders(app, { admin, who: requireExplorer, hit: hitLimit, profile: ensureProfile, files: () => orderFiles() });
-registerPlugAdmin(app, { admin, who: userFrom, sendMail, push: (userId, m) => pushToPlug(admin(), userId, m), cron: authorizeCronOrServiceRole, partnersUrl: Deno.env.get("PARTNERS_APP_URL")?.trim(), appUrl: Deno.env.get("PLUG_ADMIN_URL")?.trim(), plugUrl: Deno.env.get("PLUG_APP_URL")?.trim() });
+registerPlugAdmin(app, { admin, who: userFrom, sendMail, files: () => orderFiles(), push: (userId, m) => pushToPlug(admin(), userId, m), cron: authorizeCronOrServiceRole, partnersUrl: Deno.env.get("PARTNERS_APP_URL")?.trim(), appUrl: Deno.env.get("PLUG_ADMIN_URL")?.trim(), plugUrl: Deno.env.get("PLUG_APP_URL")?.trim() });
 
 app.get("/me/export", async (c) => {
   try {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { plugSend } from '../api';
@@ -10,9 +10,9 @@ import { lookOf } from './kinds';
 import { amount, areaOf, partsWords, sentAs, serviceLook, setPick, sizeName, sumLine } from './jobs';
 import { dayMonth, NeedsAccount, Row } from './Me';
 import { changed, useMine } from './mine';
-import { againOf, carWords, chipOf, inIts, mid, minutesLeft, NOT_DONE, PART, pastOf, pictureOf, signOf, STOPS, stopsDone, waits, when, type Order } from './orderWords';
+import { againOf, carWords, chipOf, inIts, mid, minutesLeft, NOT_DONE, PART, pastOf, pictureOf, signOf, STOPS, stopsDone, waits, when, type Order, type WrongReason } from './orderWords';
 import { PhoneAlerts } from './PhoneAlerts';
-import { Btn, Failed, Icon, LinkBtn, Round, Say, Screen, Sheet, Tile, toast, useSheet, Waiting } from './parts';
+import { Btn, Failed, Icon, LinkBtn, Round, Say, Screen, Sheet, Tick, Tile, toast, useSheet, Waiting } from './parts';
 import { directions } from './Place';
 import { agoLabel } from './spots';
 import { usePackOf, useRoad } from './store';
@@ -39,9 +39,31 @@ function Clock({ order, now }: { order: Order; now: number }) {
   return <span className="rp-clock" role="img" aria-label={`${left} minutes left to answer`} style={{ ['--left' as string]: part }}><b>{left}</b><small>min</small></span>;
 }
 
+const WRONGS: { id: WrongReason; label: string; look: Parameters<typeof Tile>[0]['look'] }[] = [
+  { id: 'charged_more', label: 'Charged more than agreed', look: { icon: 'money-bag', tint: 'green' } }, { id: 'not_done', label: 'Work not done', look: { icon: 'wrench', tint: 'slate' } }, { id: 'damaged', label: 'Car damaged', look: { icon: 'automobile', tint: 'red' } },
+  { id: 'not_safe', label: 'Not safe', look: { icon: 'warning', tint: 'amber' } }, { id: 'rude', label: 'Rude or unfair', look: { icon: 'speech-balloon', tint: 'orange' } }, { id: 'other', label: 'Something else', look: { icon: 'toolbox', tint: 'violet' } },
+];
+/** Something's wrong: it goes to Roam, who may then see who they are. What they typed stays if it doesn't send. */
+function WrongSheet({ onClose, send }: { onClose: () => void; send: (d: { reason: WrongReason; words: string | null }) => Promise<string | null> }) {
+  const [what, setWhat] = useState<WrongReason | null>(null); const [words, setWords] = useState(''); const [bad, setBad] = useState<'what' | 'words' | ''>(''); const [failed, setFailed] = useState(''); const [busy, setBusy] = useState(false); const going = useRef(false);
+  const go = async () => {
+    if (going.current) return;
+    if (!what || (what === 'other' && !words.trim())) { setBad(what ? 'words' : 'what'); return; }
+    going.current = true; setBusy(true); setFailed(''); const no = await send({ reason: what, words: words.trim() || null }); if (no) { going.current = false; setFailed(no); setBusy(false); }
+  };
+  return <Sheet title="Something's wrong" onClose={onClose} foot={<Btn busy={busy} onClick={() => { void go(); }}>{busy ? 'Sending…' : 'Send to Roam'}</Btn>}>
+    <div className="rp-grid2" role="group" aria-label="What went wrong">{WRONGS.map((w) => <button key={w.id} type="button" aria-pressed={what === w.id} className="rp-pick flat" onClick={() => { setWhat(w.id); setBad(''); }}><Tile look={w.look} />{w.label}{what === w.id ? <Tick /> : null}</button>)}</div>
+    {bad === 'what' ? <p className="rp-error" role="alert"><Icon name="error" />Pick what went wrong</p> : null}
+    <textarea className={`rp-words ${bad === 'words' ? 'bad' : ''}`} style={{ marginTop: 12 }} aria-label="What happened" aria-invalid={bad === 'words' || undefined} placeholder="What happened?" maxLength={500} rows={3} value={words} onChange={(e) => { setWords(e.target.value); if (bad === 'words') setBad(''); }} />
+    {bad === 'words' ? <p className="rp-error" role="alert"><Icon name="error" />Say what went wrong</p> : null}
+    <p className="rp-line" style={{ alignItems: 'center' }}><Icon name="visibility" /><span>Roam will see this order, your number and your photos.</span></p>
+    {failed ? <p className="rp-error" role="alert"><Icon name="error" />{failed}</p> : null}
+  </Sheet>;
+}
+
 /** One order is one page: an alert opened over another order loads afresh. */
 export function OneOrderScreen() { const id = useParams().id || ''; return <OneOrder key={id} id={id} />; }
-type Step = 'more' | 'cancel' | 'time' | 'back' | 'past' | 'photos';
+type Step = 'more' | 'wrong' | 'cancel' | 'time' | 'back' | 'past' | 'photos';
 function OneOrder({ id }: { id: string }) {
   const navigate = useNavigate(); const { fix } = useRoad(); const { cutOff, flagOn } = useAuth(); const mine = useMine<{ order: Order }>(`/orders/${encodeURIComponent(id)}`, 'order'); const sheet = useSheet<Step>(); const [busy, setBusy] = useState('');
   // The copy on the phone is the last order that was open. Another one's isn't this one.
@@ -57,6 +79,12 @@ function OneOrder({ id }: { id: string }) {
     setBusy(path);
     try { await plugSend(`/orders/${o.id}/${path}`, 'POST', body, true, keys.get(print)); keys.delete(print); toast(said); } catch (err) { if ((err as { status?: number }).status) keys.delete(print); toast(errText(err)); } finally { setBusy(''); if (sheet.open) sheet.close(); changed(); }
   };
+  const wrong = async (d: { reason: WrongReason; words: string | null }): Promise<string | null> => {
+    if (cutOff || !navigator.onLine) return NO_SIGNAL;
+    const print = `report${JSON.stringify(d)}`; if (!keys.has(print)) keys.set(print, crypto.randomUUID());
+    try { await plugSend(`/orders/${o.id}/report`, 'POST', d, true, keys.get(print)); keys.delete(print); } catch (err) { if ((err as { status?: number }).status) keys.delete(print); changed(); return errText(err); }
+    if (sheet.open) sheet.close(); toast('Sent to Roam'); changed(); return null;
+  };
   const elsewhere = () => { const again = againOf(o, sentAs(o.id)); setPick(again); navigate(again.problem && !again.problem.words ? '/mechanics/problem' : '/mechanics/shops'); };
   const offered = o.offer?.by === 'shop' ? o.offer.at : null, clock = (at: string) => when(o, at, now);
   const lost = ['refused', 'no_answer', 'no_reply', 'shop_cancelled', 'shop_left'].includes(o.state) && flagOn('plug.mechanics');
@@ -70,13 +98,14 @@ function OneOrder({ id }: { id: string }) {
           : o.state === 'accepted' && way ? <LinkBtn icon="directions" href={way} onClick={() => countShop(place, 'directions')}>Directions</LinkBtn>
             : lost ? <Btn icon="storefront" onClick={elsewhere}>Try another shop</Btn>
               : o.state === 'done' && o.savedCar ? <Btn kind="second" onClick={() => navigate('/garage/history')}>{"See it in your car's history"}</Btn> : null;
-  const more = canCancel || there || past.length > 0; const reach = Boolean(call || chat || (way && o.open && o.state !== 'accepted' && o.state !== 'ready'));
+  const canSay = Boolean(o.canReport) && !(o.report && !o.report.outcome); const more = canCancel || there || canSay || past.length > 0; const reach = Boolean(call || chat || (way && o.open && o.state !== 'accepted' && o.state !== 'ready'));
   const sum = sumLine(o.jobs.length || o.fee ? o.agreed : null, !there && (o.wants.length > 0 || Boolean(o.problem)), pack); const jobs = o.jobs.filter((j) => !j.replaced);
   return (
     <>
       <Screen {...bar} title={`Order ${o.code.slice(0, 3)} ${o.code.slice(3)}`} right={<><NoSignal saved={mine.saved} />{more ? <Round icon="more_vert" kind="soft" label="More" onClick={() => sheet.show('more')} /> : null}</>} foot={foot || undefined} col>
         <section role="status" className={`rp-state ${sign.kind}`} data-live-row="order" data-live-name={o.state}>{o.state === 'asked' && o.answerBy && minutesLeft(o.answerBy, now) <= 90 ? <Clock order={o} now={now} /> : <span className="mark"><Icon name={sign.icon} /></span>}<span className="mid"><h2>{sign.title}</h2>{sign.line ? <p>{sign.line}</p> : null}</span></section>
         {o.asking && there ? <p className="rp-line" style={{ alignItems: 'center' }}><Icon name="help" /><span>Do you have your car back?</span></p> : null}
+        {o.report ? <p className="rp-card rp-told" role="status" data-live-row="report" data-live-name={o.report.outcome ? 'closed' : 'open'}><Icon name={o.report.outcome ? 'check_circle' : 'support_agent'} /><span><b>{o.report.outcome ? 'Roam looked at it' : 'Roam is looking at it'}</b><span className="rp-sub">{WRONGS.find((w) => w.id === o.report!.reason)?.label}</span></span></p> : null}
         {stops == null ? null : <div className="rp-card" style={{ marginTop: 12, padding: '8px 12px' }}><Stops done={stops} /></div>}
         <section className="rp-card rp-ticket" aria-label={pays ? 'The bill' : 'What you need'}>
           <ul>
@@ -99,8 +128,10 @@ function OneOrder({ id }: { id: string }) {
         {canMove ? <Row look={{ icon: 'mantelpiece-clock', tint: 'violet' }} label="Change the time" onClick={() => sheet.show('time')} /> : null}
         {there ? <Row look={{ icon: 'automobile', tint: 'green' }} label="I have my car back" onClick={() => sheet.show('back')} /> : null}
         {past.length ? <Row look={{ icon: 'receipt', tint: 'slate' }} label="What happened" onClick={() => sheet.show('past')} /> : null}
+        {canSay ? <Row look={{ icon: 'warning', tint: 'amber' }} label="Something's wrong" onClick={() => sheet.show('wrong')} /> : null}
         {canCancel ? <Row look={{ icon: 'stop-sign', tint: 'red' }} label="Cancel order" onClick={() => sheet.show('cancel')} /> : null}
       </div></Sheet> : null}
+      {sheet.open === 'wrong' && canSay ? <WrongSheet onClose={sheet.close} send={wrong} /> : null}
       {sheet.open === 'cancel' && canCancel ? <Sheet title="Cancel order?" onClose={sheet.close} col foot={<><Btn kind="danger" busy={busy === 'cancel'} onClick={() => { void step('cancel', 'Cancelled'); }}>{said('cancel', 'Cancel order')}</Btn><Btn kind="second" onClick={sheet.close}>Keep it</Btn></>}><div className="rp-card rp-drive"><Tile look={MECHANIC} /><span className="mid"><b className="rp-name">{shop.name}</b><span className="rp-sub">{clock(o.comeAt)}</span></span></div></Sheet> : null}
       {sheet.open === 'back' && there ? <Sheet title="Do you have your car back?" onClose={sheet.close} col foot={<><Btn busy={busy === 'have-car'} onClick={() => { void step('have-car', 'Order finished'); }}>{said('have-car', 'I have my car back')}</Btn><Btn kind="second" onClick={sheet.close}>Not yet</Btn></>}><p>{o.state === 'ready' ? 'This finishes the order.' : `This ends the order. ${shop.name} isn't finished yet.`}</p></Sheet> : null}
       {sheet.open === 'time' && canMove ? <WhenSheet title="Change the time" ahead={60} place={place} timeZone={o.timeZone} at={o.comeAt} busy={busy === 'time'} button={(words) => `Ask for ${mid(words)}`} onClose={sheet.close} onPick={(at) => { if (Date.parse(at) === Date.parse(o.comeAt)) { sheet.close(); return; } void step('time', 'Asked. Your old time stands until they answer', { at }); }} /> : null}

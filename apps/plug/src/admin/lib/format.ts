@@ -4,6 +4,10 @@ const TZ = 'America/Jamaica';
 const whole = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }); const cents = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 /** J$4,500 (cents only when there are any). */
 export const money = (v: number | null) => (v === null ? 'Ask the shop' : `J$${Number.isInteger(Number(v)) ? whole.format(Number(v)) : cents.format(Number(v))}`);
+/** In the money an order was made in. */
+export const cash = (v: number, sign: string) => `${sign}${Number.isInteger(Number(v)) ? whole.format(Number(v)) : cents.format(Number(v))}`;
+/** Tue 5 Jan, 2:10 PM, on the shop's clock. */
+export function moment(v: string, timeZone = TZ): string { const p = parts(new Date(v), { timeZone, weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true }); return `${p.weekday} ${p.day} ${p.month}, ${p.hour}:${p.minute} ${p.dayPeriod}`; }
 export const count = (n: number) => whole.format(n);
 export const plural = (n: number, one: string, many = `${one}s`) => `${count(n)} ${n === 1 ? one : many}`;
 

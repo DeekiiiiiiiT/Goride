@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { api, qs } from './api';
 import type { Health } from './health';
+import type { Complaint, ComplaintRow, OneOrder, OrderRow, OrdersHome } from './orders';
 import type { Act, Biz, BizFull, BusinessStatus, Car, CatalogPart } from './types';
 
 export const pages = <P, T>(d: { pages: P[] } | undefined, get: (p: P) => T[]): T[] => d?.pages.flatMap(get) ?? [];
@@ -12,12 +13,12 @@ export function useParts(f: { q?: string; car?: string; year?: number | null }) 
   return useQuery({ queryKey: ['parts', q, f.car, f.year], enabled: !!f.car || (q?.length ?? 0) >= 2, staleTime: 5 * 60000, queryFn: ({ signal }) => api<{ parts: CatalogPart[]; more: boolean }>(`/partners/catalogue/parts${qs({ q, car: f.car, year: f.year })}`, { signal }) });
 }
 
-export type Needs = { businesses: number; /** Approved businesses asking to do something more. */ sections: number; shops: number; photos: number; unlinked: number; health: number };
+export type Needs = { businesses: number; /** Approved businesses asking to do something more. */ sections: number; shops: number; photos: number; unlinked: number; health: number; /** Something's wrong with an order. */ complaints: number; /** New businesses too, asking to be a mechanic. */ mechanics: number };
 /** What waits for Roam: the menu's numbers and the bell. */
 export const useNeeds = () => useQuery({ queryKey: ['admin', 'needs'], refetchInterval: 60000, refetchOnWindowFocus: true, queryFn: ({ signal }) => api<Needs>('/explorer/plug-admin/needs', { signal }) });
 
 type BizPage = { businesses: Biz[]; next: { afterName: string; afterId: string } | null; counts: Record<BusinessStatus, number> };
-export const useBusinesses = (f: { status?: string; asking?: string; q?: string; parish?: string | null; limit?: number }, enabled = true) => useInfiniteQuery({ queryKey: ['admin', 'businesses', f], enabled, initialPageParam: null as BizPage['next'], queryFn: ({ signal, pageParam }) => api<BizPage>(`/partners/admin/businesses${qs({ ...f, ...(pageParam ?? {}) })}`, { signal }), getNextPageParam: (p) => p.next });
+export const useBusinesses = (f: { status?: string; asking?: string; section?: string; q?: string; parish?: string | null; limit?: number }, enabled = true) => useInfiniteQuery({ queryKey: ['admin', 'businesses', f], enabled, initialPageParam: null as BizPage['next'], queryFn: ({ signal, pageParam }) => api<BizPage>(`/partners/admin/businesses${qs({ ...f, ...(pageParam ?? {}) })}`, { signal }), getNextPageParam: (p) => p.next });
 export const useBusiness = (id: string) => useQuery({ queryKey: ['admin', 'business', id], queryFn: ({ signal }) => api<BizFull>(`/partners/admin/businesses/${encodeURIComponent(id)}`, { signal }) });
 
 export type Person = { id: string; name: string; email: string | null; joinedAt: string; lastIn: string | null; you: boolean; staff: boolean; state: 'active' | 'suspended'; suspended: { at: string; by: string | null; reason: string } | null; sent: { places: number; reports: number; used: number; notUsed: number }; businesses: { id: string; name: string; role: string }[] };
@@ -41,6 +42,13 @@ export type HoldShop = Spot & { asked: number; yes: number; no: number; missed: 
 export type OffShop = Spot & { parish: string; offAt: string };
 export const useHolds = (days: string) => useQuery({ queryKey: ['admin', 'holds', days], queryFn: ({ signal }) => api<{ asked: number; yes: number; no: number; missed: number; allShops: number; shops: HoldShop[]; off: OffShop[] }>(`/explorer/plug-admin/holds${qs({ days })}`, { signal }) });
 
+export const useOrders = (days: string) => useQuery({ queryKey: ['admin', 'orders', days], queryFn: ({ signal }) => api<OrdersHome>(`/explorer/plug-admin/orders${qs({ days })}`, { signal }) });
+type Next = { beforeAt: string; beforeId: string } | null;
+export const useOrderList = (f: { show: string; code?: string }) => useInfiniteQuery({ queryKey: ['admin', 'order-list', f], initialPageParam: null as Next, queryFn: ({ signal, pageParam }) => api<{ orders: OrderRow[]; next: Next }>(`/explorer/plug-admin/orders/list${qs({ ...f, ...(pageParam ?? {}) })}`, { signal }), getNextPageParam: (p) => p.next });
+export const useOrder = (id: string) => useQuery({ queryKey: ['admin', 'order', id], queryFn: ({ signal }) => api<OneOrder>(`/explorer/plug-admin/orders/${encodeURIComponent(id)}`, { signal }) });
+export const useComplaints = (show: string, enabled = true) => useInfiniteQuery({ queryKey: ['admin', 'complaints', show], enabled, initialPageParam: null as Next, queryFn: ({ signal, pageParam }) => api<{ complaints: ComplaintRow[]; next: Next; open: number; closed: number }>(`/explorer/plug-admin/complaints${qs({ show, ...(pageParam ?? {}) })}`, { signal }), getNextPageParam: (p) => p.next });
+export const useComplaint = (id: string | null) => useQuery({ queryKey: ['admin', 'complaint', id], enabled: !!id, queryFn: ({ signal }) => api<Complaint>(`/explorer/plug-admin/complaints/${encodeURIComponent(id!)}`, { signal }) });
+
 export type Audience = 'people' | 'businesses';
 /** testedAt: this person tested these very words. */
 export type Message = { id: string; title: string; body: string; link: string | null; audience: Audience; country: string; countryName: string; status: 'draft' | 'sending' | 'sent' | 'stopped'; version: number; at: string; by: string; total: number; sent: number; gaveUp: number; testedAt: string | null };
@@ -50,7 +58,7 @@ export const useMessages = () => useInfiniteQuery({ queryKey: ['admin', 'message
 export const useMessage = (id: string | null) => useQuery({ queryKey: ['admin', 'message', id], enabled: !!id, queryFn: ({ signal }) => api<Message>(`/explorer/plug-admin/messages/${encodeURIComponent(id!)}`, { signal }), refetchInterval: (q) => (q.state.data?.status === 'sending' ? GOING : false) });
 export const useReach = (audience: Audience, country: string) => useQuery({ queryKey: ['admin', 'reach', audience, country], queryFn: ({ signal }) => api<{ count: number; countries: { code: string; name: string }[] }>(`/explorer/plug-admin/messages/reach${qs({ audience, country })}`, { signal }) });
 
-export type Section = { name: 'add' | 'fuel' | 'vehicle' | 'papers' | 'parts' | 'go'; on: boolean; since: string | null };
+export type Section = { name: 'add' | 'fuel' | 'vehicle' | 'papers' | 'parts' | 'go' | 'mechanics'; on: boolean; since: string | null };
 export type Contact = { country: string; name: string; example: string; dialCode: string; whatsapp: string | null; email: string | null };
 export type AppRules = { minBuild: number | null; whatsNew: string[]; whatsNewBuild: number | null };
 export type Settings = { sections: Section[]; contacts: Contact[]; scans: Health['scans']; app: AppRules };

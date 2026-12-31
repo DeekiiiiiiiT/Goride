@@ -44,6 +44,10 @@ const timeBody = z.union([z.object({ at: moment }).strict(), z.object({ yes: z.b
 
 /** What they ticked, and the total on their screen. */
 const answerBody = z.object({ yes: z.array(id).max(12), total: money }).strict();
+/** Something's wrong (R49). The database says until when. */
+const REASONS = ["charged_more", "not_done", "damaged", "not_safe", "rude", "other"] as const;
+export const reportBody = z.object({ reason: z.enum(REASONS), words: z.string().transform((v) => v.trim()).pipe(z.string().max(500, "Use 500 letters or fewer")).nullish().transform((v) => v || null) }).strict()
+  .refine((v) => v.reason !== "other" || v.words, { message: "Say what went wrong", path: ["words"] });
 const MAX_PHOTO_BODY = 2 * 1024 * 1024;
 
 export function registerOrders(app: Hono, deps: HoldsDeps & { files: () => OrderFiles }) {
@@ -137,6 +141,18 @@ export function registerOrders(app: Hono, deps: HoldsDeps & { files: () => Order
     const k = await key(c, text);
     if (!k) return c.json({ code: "request_key", error: OOPS }, 422);
     return c.json(await call<{ id: string }>(sb, "plug_answer_prices", { p_user: user.id, p_order: order.data, p_quote: list.data, d: got.data, p_key: k }));
+  }));
+  app.post("/orders/:id/report", run(async (c, sb, user) => {
+    const order = id.safeParse(c.req.param("id"));
+    if (!order.success) return missing(c);
+    const { text, sent } = await parsed(c), got = reportBody.safeParse(sent);
+    if (!got.success) {
+      const words = got.error.issues.find((i) => i.path[0] === "words")?.message;
+      return c.json({ code: "invalid", error: words || "Pick what went wrong.", ...(words ? { fieldErrors: { words } } : {}) }, 422);
+    }
+    const k = await key(c, text);
+    if (!k) return c.json({ code: "request_key", error: OOPS }, 422);
+    return c.json(await call<{ id: string }>(sb, "plug_report_order", { p_user: user.id, p_order: order.data, d: got.data, p_key: k }), 201);
   }));
   const step = (name: string, d: (c: Context) => Promise<{ text: string; d: unknown } | null>) => run(async (c, sb, user) => {
     const order = id.safeParse(c.req.param("id"));

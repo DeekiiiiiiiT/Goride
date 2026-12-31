@@ -17,7 +17,7 @@ Deno.test("an order is checked before it reaches the database", () => {
 
 Deno.test("someone suspended, or Mechanics switched off: no new order, but a car at a shop is never stuck", () => {
   assertEquals(savesSomething("POST", "/orders"), true);
-  for (const s of ["cancel", "have-car", "time", "prices/y"]) assertEquals([savesSomething("POST", `/orders/x/${s}`), switchesFor("POST", `/orders/x/${s}`)], [false, null], s);
+  for (const s of ["cancel", "have-car", "time", "prices/y", "report"]) assertEquals([savesSomething("POST", `/orders/x/${s}`), switchesFor("POST", `/orders/x/${s}`)], [false, null], s);
   assertEquals(switchesFor("POST", "/orders"), { flags: ["plug.mechanics"], name: "Mechanics" });
 });
 
@@ -41,4 +41,8 @@ Deno.test("photos before an order, and the answer to prices", async () => {
   const yes = await send(`/orders/${ID}/prices/${ID}`, JSON.stringify({ yes: [ID], total: 21000.5 })); assertEquals(yes.status, 200); assertEquals(asked.at(-1)?.args.d, { yes: [ID], total: 21000.5 });
   for (const bad of ["{}", '{"yes":["x"],"total":1}', '{"yes":[]}', '{"yes":[],"total":1,"price":2}']) assertEquals((await send(`/orders/${ID}/prices/${ID}`, bad)).status, 422, bad);
   assertEquals((await send(`/orders/${ID}/prices/x`, "{}")).status, 404);
+  // Something's wrong (R49).
+  const said = await send(`/orders/${ID}/report`, JSON.stringify({ reason: "rude", words: "  " })); assertEquals([said.status, asked.at(-1)?.fn, asked.at(-1)?.args.d], [201, "plug_report_order", { reason: "rude", words: null }]);
+  for (const bad of ["{}", '{"reason":"silly"}', '{"reason":"other"}', JSON.stringify({ reason: "rude", words: "x".repeat(501) }), '{"reason":"rude","shop":"x"}']) assertEquals((await send(`/orders/${ID}/report`, bad)).status, 422, bad);
+  assertEquals((await send("/orders/x/report", '{"reason":"rude"}')).status, 404); assertEquals((await send(`/orders/${ID}/report`, '{"reason":"rude"}', "no")).status, 422);
 });

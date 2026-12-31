@@ -98,8 +98,8 @@ export function askMail(n: AskNotice & { email: string }, appUrl: string): Mail 
 export type OrderNotice = { id: string; kind: string; title: string; words: string; link: string; business: string };
 /** What happened to an order (plug-mechanics.md R41). The words come from the database and never say who the customer is. */
 export function orderMail(n: OrderNotice & { email: string }, appUrl: string): Mail {
-  const link = `${appUrl.replace(/\/$/, "")}${n.link}`, words = oneLine(n.words), off = n.kind === "orders_off";
-  const button = off ? "Turn them on" : n.kind === "asked" || n.kind === "answer_soon" ? "Answer" : "See the job";
+  const link = `${appUrl.replace(/\/$/, "")}${n.link}`, words = oneLine(n.words), byRoam = n.kind === "orders_off_roam", off = n.kind === "orders_off" || byRoam;
+  const button = byRoam ? "See services" : off ? "Turn them on" : n.kind === "asked" || n.kind === "answer_soon" ? "Answer" : "See the job";
   const why = `You get this because you're ${off ? "an owner" : "an owner or manager"} of ${oneLine(n.business)}.`;
   return {
     to: n.email, subject: off ? oneLine(n.title) : `${oneLine(n.title)}: ${words.split(". ")[0]}`.slice(0, 150), once: `partners-order-${n.id}`,

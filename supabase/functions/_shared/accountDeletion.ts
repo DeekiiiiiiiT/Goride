@@ -31,6 +31,8 @@ export type DeletionCheck = {
   company: { id: string; name: string; otherPeople: number } | null;
   /** The order their car is at a shop for. */
   order?: { id: string; shop: string } | null;
+  /** They told Roam something went wrong with an order, and it's still open: it closes with the account. */
+  complaint?: { shop: string; count: number } | null;
   usesApple: boolean;
 };
 
@@ -71,6 +73,7 @@ export async function accountDeletionCheck(admin: SupabaseClient, user: User): P
     blocker: blockerOf(row.blocker),
     company: row.company ?? null,
     order: row.order ?? null,
+    complaint: row.complaint ?? null,
     usesApple: usesApple(user),
   };
 }

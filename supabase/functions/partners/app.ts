@@ -713,7 +713,7 @@ export function createApp(deps: Deps) {
 
   app.get("/admin/businesses", async (c) => {
     const f = readQuery(c, query.adminBusinesses);
-    return c.json(await call("admin_businesses", { p_actor: c.get("me").id, p_status: f.status ?? null, p_query: f.q ?? null, p_parish: f.parish ?? null, p_asking: f.asking ?? false, ...after(f) }));
+    return c.json(await call("admin_businesses", { p_actor: c.get("me").id, p_status: f.status ?? null, p_query: f.q ?? null, p_parish: f.parish ?? null, p_asking: f.asking ?? false, p_section: f.section ?? null, ...after(f) }));
   });
   app.get("/admin/businesses/:business", async (c) => c.json(await call("admin_business", who(c))));
   app.get("/admin/businesses/:business/photo-counts", async (c) => c.json(await call("admin_photo_counts", who(c))));

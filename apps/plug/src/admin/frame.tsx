@@ -18,6 +18,8 @@ export const MENU: Item[] = [
   { to: '/stock', label: 'Find stock', line: 'inventory_2', thing: 'part' },
   { to: '/not-linked', label: 'Not linked', line: 'link_off', thing: 'link', badge: 'unlinked' },
   { to: '/holds', label: 'Holds', line: 'hourglass_top', thing: 'hold' },
+  { to: '/orders', label: 'Orders', line: 'receipt_long', thing: 'order' },
+  { to: '/complaints', label: 'Complaints', line: 'warning', thing: 'warning', badge: 'complaints' },
   { to: '/wanted', label: 'Wanted', line: 'target', thing: 'wanted' },
   { to: '/messages', label: 'Messages', line: 'campaign', thing: 'message' },
   { to: '/health', label: 'Health', line: 'monitor_heart', thing: 'health', badge: 'health', low: true },
@@ -36,7 +38,7 @@ type Row = { key: string; thing: ThingName; text: string; to: string };
 export function needRows(n?: Needs, /** The one thing that isn't working, by name. */ ill?: string): Row[] {
   if (!n) return [];
   const row = (k: keyof Needs, thing: ThingName, one: string, many: string, to: string) => (n[k] ? [{ key: k, thing, text: `${more(n[k])} ${n[k] === 1 ? one : many}`, to }] : []);
-  return [...row('businesses', 'business', 'business to approve', 'businesses to approve', '/businesses'), ...row('sections', 'wrench', 'business asking to do more', 'businesses asking to do more', '/businesses?asking=1'), ...row('shops', 'shop', 'shop to check', 'shops to check', '/check/shops'), ...row('photos', 'photo', 'photo to check', 'photos to check', '/check/photos'), ...row('unlinked', 'link', 'part not linked', 'parts not linked', '/not-linked'), ...row('health', 'health', 'thing not working', 'things not working', '/health').map((r) => (ill && n.health === 1 ? { ...r, text: ill } : r))];
+  return [...row('complaints', 'warning', 'complaint to look at', 'complaints to look at', '/complaints'), ...row('businesses', 'business', 'business to approve', 'businesses to approve', '/businesses'), ...row('sections', 'wrench', 'business asking to do more', 'businesses asking to do more', '/businesses?asking=1'), ...row('shops', 'shop', 'shop to check', 'shops to check', '/check/shops'), ...row('photos', 'photo', 'photo to check', 'photos to check', '/check/photos'), ...row('unlinked', 'link', 'part not linked', 'parts not linked', '/not-linked'), ...row('health', 'health', 'thing not working', 'things not working', '/health').map((r) => (ill && n.health === 1 ? { ...r, text: ill } : r))];
 }
 export function NeedList({ rows, failed, loading, go }: { rows: Row[]; failed?: boolean; loading?: boolean; go?: () => void }) {
   if (loading) return <span role="status" aria-label="Loading" className="skeleton my-3 block h-14" />;
@@ -86,7 +88,7 @@ function SideMenu() {
       </NavLink>); })}</div>
   );
   return (
-    <aside className="fixed inset-y-0 left-0 z-40 flex w-24 flex-col gap-6 overflow-y-auto bg-[linear-gradient(180deg,#1f1b63,#2a248c)] px-3 pb-4 pt-5 lg:w-[248px] lg:px-4">
+    <aside className="fixed inset-y-0 left-0 z-40 flex w-24 flex-col gap-6 overflow-y-auto bg-[linear-gradient(180deg,#1f1b63,#2a248c)] px-2 pb-4 pt-5 lg:w-[248px] lg:px-4">
       <Link to="/" className="flex min-h-12 items-center gap-3 rounded-xl px-1 text-white focus-visible:outline-signal max-lg:justify-center"><Logo /><span className="font-heading text-[19px] font-extrabold leading-tight max-lg:sr-only">Roam Plug Admin</span></Link>
       <nav aria-label="Menu" className="flex flex-1 flex-col gap-6">{group(MENU.filter((m) => !m.low))}<div className="mt-auto">{group(MENU.filter((m) => m.low))}</div></nav>
       <NavLink to="/account" className={({ isActive }) => cx('flex min-h-14 items-center gap-3 rounded-2xl px-2 font-semibold text-white focus-visible:outline-signal max-lg:justify-center', isActive ? 'bg-white/15' : 'hover:bg-white/10')}><Avatar name={me.name} size={40} look="signal" /><span className="min-w-0 truncate max-lg:sr-only">{me.name}</span></NavLink>

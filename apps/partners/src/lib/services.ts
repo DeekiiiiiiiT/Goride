@@ -5,7 +5,7 @@ import type { GarageStep } from './sections';
 export type Size = 'car' | 'suv' | 'pickup';
 export type PartsBy = 'included' | 'bring' | 'none';
 export type Service = { service: string; name: string; on: boolean; mode: 'set' | 'look' | null; car: number | null; suv: number | null; pickup: number | null; parts: PartsBy | null; note: string | null };
-export type OrderSettings = { on: boolean; /** Nobody answered 3 in a row. */ offAt: string | null; problems: boolean; fee: number | null; feeOff: boolean; carsAnHour: number; closedDays: string[]; today: string; /** Customers can order now. */ taking: boolean };
+export type OrderSettings = { on: boolean; /** Nobody answered 3 in a row. */ offAt: string | null; /** Only Roam turns them on again. */ byRoam?: boolean; problems: boolean; fee: number | null; feeOff: boolean; carsAnHour: number; closedDays: string[]; today: string; /** Customers can order now. */ taking: boolean };
 export type ShopServices = { shopId: string; orders: OrderSettings; checklist: GarageStep[]; services: Service[] };
 
 const ICONS: Record<string, string> = {

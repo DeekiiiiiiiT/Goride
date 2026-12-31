@@ -300,7 +300,7 @@ export const query = {
   }).strict(),
   uploads: z.object({ before: stamp, limit }).strict(),
   adminBusinesses: z.object({
-    status: z.enum(["waiting", "approved", "suspended", "closed"]).optional(), q, parish: z.string().trim().min(1).max(60).optional(), /** Something they asked to do waits for Roam. */ asking: flag, afterName: z.string().max(200).optional(), afterId: id.optional(), limit,
+    status: z.enum(["waiting", "approved", "suspended", "closed"]).optional(), q, parish: z.string().trim().min(1).max(60).optional(), /** Something they asked to do waits for Roam. */ asking: flag, /** Only ones asking to do this, new businesses too. */ section: z.enum(["auto_parts", "mechanics"]).optional(), afterName: z.string().max(200).optional(), afterId: id.optional(), limit,
   }).strict().refine(cursorTogether("afterName", "afterId")),
   adminStock: z.object({
     q, car: id.optional(), component: id.optional(), year: z.coerce.number().int().min(1950).max(2100).optional(), parish: parish.optional(),

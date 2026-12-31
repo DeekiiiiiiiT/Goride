@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useOnline, usePhone } from '../lib/device';
-import { cleanupLine, count, date, hoursLines, KINDS, openLine, placeLine } from '../lib/format';
+import { cleanupLine, count, date, hoursLines, KINDS, money, openLine, placeLine } from '../lib/format';
+import { kindThing } from '../lib/orders';
 import { pages, useBusiness, useLog } from '../lib/queries';
 import { useMe, useSave } from '../lib/session';
-import type { BizFull, BizShop, GarageStep, SectionKey } from '../lib/types';
+import type { BizFull, BizShop, GarageStep, GarageWork, SectionKey } from '../lib/types';
 import { useSheet } from '../lib/url';
 import { Page } from '../frame';
 import { BizAvatar, Button, cx, Icon, Note, Problem, StatusTag, Tag, TextField, Thing, Tip, type ThingName } from '../ui/kit';
@@ -15,13 +16,13 @@ import { ListState, LoadFailed, Loading, ShowMore, State } from '../ui/states';
 import { BusinessPhotos } from './checkPhotos';
 import { Timeline } from './log';
 
-type Tab = 'about' | 'shops' | 'stock' | 'photos' | 'history';
-const TABS: { id: Tab; label: string; icon: string }[] = [{ id: 'about', label: 'About', icon: 'info' }, { id: 'shops', label: 'Shops', icon: 'storefront' }, { id: 'stock', label: 'Stock', icon: 'inventory_2' }, { id: 'photos', label: 'Photos', icon: 'photo_library' }, { id: 'history', label: 'History', icon: 'history' }];
+type Tab = 'about' | 'shops' | 'services' | 'stock' | 'photos' | 'history';
+const TABS: { id: Tab; label: string; icon: string }[] = [{ id: 'about', label: 'About', icon: 'info' }, { id: 'shops', label: 'Shops', icon: 'storefront' }, { id: 'services', label: 'Services', icon: 'build' }, { id: 'stock', label: 'Stock', icon: 'inventory_2' }, { id: 'photos', label: 'Photos', icon: 'photo_library' }, { id: 'history', label: 'History', icon: 'history' }];
 export function Business() {
   const { id, tab = 'about' } = useParams(); const nav = useNavigate(); const phone = usePhone(); const online = useOnline(); const { canAct } = useMe(); const { sheet, open, close } = useSheet(); const q = useBusiness(id!); const b = q.data;
   if (!b) return <Page title="Business" back="/businesses">{q.isError ? <LoadFailed what="this business" error={q.error} retry={() => void q.refetch()} /> : <Loading rows={4} />}</Page>;
   // Deleted: only what Roam did to it is left.
-  const gone = !!b.cleanup?.deletedAt || !!b.cleanup?.deleting; const tabs = TABS.filter((t) => (gone ? t.id === 'about' || t.id === 'history' : t.id !== 'stock' || b.sections.auto_parts !== false)); const at = tabs.find((t) => t.id === tab);
+  const gone = !!b.cleanup?.deletedAt || !!b.cleanup?.deleting; const tabs = TABS.filter((t) => (gone ? t.id === 'about' || t.id === 'history' : t.id === 'services' ? b.shops.some((s) => s.work) : t.id !== 'stock' || b.sections.auto_parts !== false)); const at = tabs.find((t) => t.id === tab);
   if (!at) return <Navigate to={`/businesses/${b.id}`} replace />;
   const act = canAct && !gone; const stock = `/stock?business=${b.id}&all=1`; const canSuspend = act && (b.status === 'waiting' || b.status === 'approved');
   // A new business: one tap says yes to it and to what it asked for. An open one can ask to do more.
@@ -34,7 +35,7 @@ export function Business() {
   return (
     <Page title={b.name} back="/businesses" lead={<BizAvatar name={b.name} size={48} />} tag={<StatusTag status={b.status} />} actions={dots} phoneActions={dots} foot={main}>
       <nav aria-label="About this business" className={cx('no-bar flex gap-2 overflow-x-auto', phone ? '-order-1 -mx-4 px-4 py-1' : 'card w-fit max-w-full !rounded-full p-1.5')}>{tabs.map((t) => <Link key={t.id} to={`/businesses/${b.id}${t.id === 'about' ? '' : `/${t.id}`}`} replace aria-current={at.id === t.id ? 'page' : undefined} ref={(el) => { if (el && phone && at.id === t.id) el.parentElement!.scrollLeft = el.offsetLeft - (el.parentElement!.clientWidth - el.offsetWidth) / 2; }} className={cx('pill', !phone && '!border-transparent')}><Icon name={t.icon} size={20} />{t.label}</Link>)}</nav>
-      {at.id === 'about' ? <About b={b} gone={gone} onYes={act && open_ && online ? (k) => open(`yes-${k}`) : undefined} /> : at.id === 'shops' ? <Shops b={b} /> : at.id === 'stock' ? <Stock b={b} /> : at.id === 'photos' ? <BusinessPhotos business={b.id} /> : <History id={b.id} />}
+      {at.id === 'about' ? <About b={b} gone={gone} onYes={act && open_ && online ? (k) => open(`yes-${k}`) : undefined} /> : at.id === 'shops' ? <Shops b={b} /> : at.id === 'services' ? <Services b={b} /> : at.id === 'stock' ? <Stock b={b} /> : at.id === 'photos' ? <BusinessPhotos business={b.id} /> : <History id={b.id} />}
       {act && (sheet === 'approve' || sheet === 'suspend' || sheet === 'reopen') ? <Decide b={b} what={sheet} onClose={close} /> : null}
       {act && said && b.sectionStates[said[2] as SectionKey]?.state !== 'off' ? <AnswerSection b={b} yes={said[1] === 'yes'} section={said[2] as SectionKey} onClose={close} /> : null}
     </Page>
@@ -42,12 +43,12 @@ export function Business() {
 }
 
 const SAYS = { on: ['check_circle', 'On', 'font-semibold text-success'], checking: ['schedule', 'Waiting', 'font-semibold'], no: ['block', 'Refused', 'font-semibold text-danger'], off: ['do_not_disturb_on', 'Off', 'text-muted'] } as const;
-const STEPS: Record<GarageStep['key'], string> = { map: 'Map', hours: 'Hours', phone: 'Phone', photo: 'Photo', business: 'Business', mechanics: 'Mechanics' };
+const STEPS: Record<GarageStep['key'], string> = { map: 'Map', hours: 'Hours', phone: 'Phone', photo: 'Photo', business: 'Business', mechanics: 'Mechanics', services: 'Services', orders: 'Orders' };
 const STEP: Record<GarageStep['state'], [string, string, string]> = { done: ['check', 'bg-[#1fa463] text-white', 'done'], waiting: ['schedule', 'bg-signal text-deep', 'waiting'], no: ['close', 'bg-danger text-white', 'refused'], todo: ['', 'border-2 border-line', 'not yet'] };
 /** What each garage still needs before it can take an order. The server says how each thing stands. */
 function Ready({ b }: { b: BizFull }) {
   const shops = b.shops.filter((s) => s.garage?.length); if (!shops.length) return null;
-  return <section aria-label="Ready for orders" className="card p-5 md:p-6"><h2>Ready for orders</h2>{shops.map((s) => <div key={s.id} className="mt-4">{shops.length > 1 ? <h3 className="mb-3 font-semibold">{s.name}</h3> : null}<ol className="grid grid-cols-2 gap-x-3 gap-y-2.5 md:flex md:justify-between">{s.garage!.map((g) => { const [icon, look, word] = STEP[g.state]; return (
+  return <section aria-label="Ready for orders" className="card p-5 md:p-6"><h2>Ready for orders</h2>{shops.map((s) => <div key={s.id} className="mt-4">{shops.length > 1 ? <h3 className="mb-3 font-semibold">{s.name}</h3> : null}<ol className="grid grid-cols-2 gap-x-3 gap-y-2.5 md:grid-cols-4 md:gap-y-5 xl:flex xl:justify-between">{s.garage!.map((g) => { const [icon, look, word] = STEP[g.state]; return (
     <li key={g.key} data-step={g.key} data-state={g.state} title={g.why ?? undefined} className="flex min-h-8 items-center gap-2.5 md:flex-1 md:flex-col md:text-center"><span className={cx('grid h-7 w-7 shrink-0 place-items-center rounded-full md:h-9 md:w-9', look)}>{icon ? <Icon name={icon} size={20} /> : null}</span><span className={cx('text-[15px] md:text-[14px]', g.state === 'todo' ? 'text-muted' : 'font-semibold')}>{STEPS[g.key]}<span className="sr-only">, {word}</span></span></li>); })}</ol></div>)}</section>;
 }
 function About({ b, gone, onYes }: { b: BizFull; gone: boolean; /** Roam changes a no to a yes. */ onYes?: (k: SectionKey) => void }) {
@@ -89,6 +90,16 @@ function Shops({ b }: { b: BizFull }) {
   return <ul className="grid gap-4 md:gap-6 lg:grid-cols-2">{b.shops.map(one)}</ul>;
 }
 
+const PARTS = { included: 'Parts included', bring: 'Customer brings the part', none: null };
+/** What each garage does and costs. Only the shop changes it. */
+function Services({ b }: { b: BizFull }) {
+  const prices = (s: GarageWork['services'][number]) => (s.mode === 'look' ? 'After a look' : s.suv === s.car && s.pickup === s.car ? money(s.car) : null); const size = (label: string, v: number | null) => (v === null ? null : <span key={label} className="whitespace-nowrap">{label} <b className="num">{money(v)}</b></span>);
+  return <>{b.shops.filter((s) => s.work && s.status === 'open').map((s) => { const w = s.work!; const orders = s.garage?.find((g) => g.key === 'orders'); return (
+    <section key={s.id} aria-label={s.name} data-testid="services" className="card p-5 md:p-6"><div className="flex flex-wrap items-center justify-between gap-3"><h2>{s.name}</h2>{orders ? <Tag look={orders.state === 'done' ? 'ok' : orders.state === 'no' ? 'out' : 'plain'} icon={orders.state === 'done' ? 'check_circle' : 'do_not_disturb_on'}>{orders.state === 'done' ? 'Orders on' : orders.why ?? 'Orders off'}</Tag> : null}</div>
+      {w.problems ? <p className="mt-2 text-[14px] text-muted">Looks at problems{w.fee ? ` for ${money(w.fee)}${w.feeOff ? ', off if they fix it' : ''}` : ', free'}</p> : null}
+      {w.services.length ? <ul className="mt-3 grid gap-x-8 lg:grid-cols-2">{w.services.map((v) => { const one = prices(v); const sub = [v.mode === 'set' && v.parts ? PARTS[v.parts] : null, v.note].filter(Boolean).join(' · '); return <li key={v.service} className="flex min-h-[72px] items-center gap-3 border-t border-line py-3"><Thing name={kindThing(v.service)} /><span className="min-w-0 flex-1"><span className="block font-semibold">{v.name}</span>{sub ? <span className="block break-words text-[14px] text-muted">{sub}</span> : null}{one ? null : <span className="mt-0.5 flex flex-wrap gap-x-4 text-[14px]">{size('Car', v.car)}{size('SUV or van', v.suv)}{size('Pickup or bus', v.pickup)}</span>}</span>{one ? <span className={v.mode === 'look' ? 'text-[14px] text-muted' : 'num font-bold'}>{one}</span> : null}</li>; })}</ul> : <p className="mt-3 text-muted">No services yet</p>}
+    </section>); })}</>;
+}
 function Stock({ b }: { b: BizFull }) {
   const s = b.stock; const good = Math.max(0, s.items - s.low - s.out); const slices: [string, number, string][] = [['In stock', good, '#1fa463'], ['Low', s.low, '#f59e0b'], ['Out', s.out, '#e11d48']]; const r = 80; const round = 2 * Math.PI * r; let from = 0;
   if (!s.items) return <State thing="part" title="No parts yet" />;

@@ -43,7 +43,7 @@ function Settings({ d }: { d: ShopServices }) {
   const on = useSet(d, 'on', (v) => (v ? 'Orders are on' : 'Orders are off'));
   const left = d.checklist.filter((s) => s.state !== 'done' && s.key !== 'orders');
   const phone = usePhone(); const arrow = isManager ? <Icon name="chevron_right" className="text-muted" /> : null; const days = <b className="num text-[20px] md:text-[22px]">{count(o.closedDays.length)}</b>;
-  const flip = isManager ? <Switch label="Taking orders" on={on.value} disabled={!may || on.busy} onChange={on.put} /> : <Badge look={on.value ? 'ok' : 'plain'}>{on.value ? 'On' : 'Off'}</Badge>;
+  const flip = isManager ? <Switch label="Taking orders" on={on.value} disabled={!may || on.busy || o.byRoam} onChange={on.put} /> : <Badge look={on.value ? 'ok' : 'plain'}>{on.value ? 'On' : 'Off'}</Badge>;
   const signal = <IconTile name="sensors" className={on.value ? '' : '!text-muted'} />; const taking = <h2 className="min-w-0 flex-1 !text-[17px] md:flex-none">Taking orders</h2>;
   const warn = <IconTile name="warning" className={o.problems ? '!text-warning' : '!text-muted'} />; const problems = <span className="min-w-0 flex-1 md:flex-none"><span className="block font-semibold">Something's wrong</span><span className="block text-[13px] text-muted">{problemLine(o)}</span></span>;
   return (
@@ -60,7 +60,7 @@ function Settings({ d }: { d: ShopServices }) {
           {phone ? <>{warn}{problems}{arrow}</> : <><span className="flex w-full items-center justify-between">{warn}{arrow}</span>{problems}</>}
         </Tap>
       </div>
-      {o.offAt && !o.on ? <Notice icon="hourglass_top">Orders turned off by themselves: 3 in a row got no answer.</Notice>
+      {o.byRoam ? <Notice icon="block">Roam turned orders off for this shop. Orders you already have go on.</Notice> : o.offAt && !o.on ? <Notice icon="hourglass_top">Orders turned off by themselves: 3 in a row got no answer.</Notice>
         : o.on && !o.taking && left.length ? <Notice icon="hourglass_top" action={isManager ? <Button onClick={() => nav('/')}>See what's left</Button> : undefined}>No orders yet. Still to do: {left.map((s) => STEPS[s.key]?.name.toLowerCase()).filter(Boolean).join(', ')}.</Notice> : null}
     </>
   );
