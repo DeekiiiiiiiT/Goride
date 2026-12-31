@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api } from '../lib/api';
-import { addDays, dayOf } from '../lib/format';
+import { addDays, dayOf, plural } from '../lib/format';
 import { useServices } from '../lib/queries';
 import { formOf, PARTS, serviceIcon, SIZES, toSend, type Service, type ServiceForm, type ShopServices } from '../lib/services';
 import { useBusiness, useSave } from '../lib/session';
@@ -67,7 +67,7 @@ export function ClosedDaysSheet({ shop, onClose }: P) {
 }
 function ClosedDays({ d, onClose }: { d: ShopServices; onClose: () => void }) {
   const { path, canSave } = useBusiness(); const toast = useToast(); const { today } = d.orders; const [days, setDays] = useState(d.orders.closedDays); const [pick, setPick] = useState(''); const [bad, setBad] = useState('');
-  const save = useSave<void>((_a, key) => api(path(`/shops/${d.shopId}/orders`), { method: 'PUT', key, body: { closedDays: days } }), () => { onClose(); toast('Saved'); });
+  const save = useSave<void, { jobsThatDay?: number }>((_a, key) => api(path(`/shops/${d.shopId}/orders`), { method: 'PUT', key, body: { closedDays: days } }), (r) => { onClose(); toast(r.jobsThatDay ? `Saved. ${plural(r.jobsThatDay, 'job is', 'jobs are')} booked on a closed day` : 'Saved'); });
   const add = (v: string) => { if (!v) return; const e = v < today ? 'Pick today or later' : v > addDays(today, 366) ? 'Pick a day within a year' : days.length >= 60 ? '60 days at most' : ''; setBad(e); if (e) return; setDays([...new Set([...days, v])].sort()); setPick(''); };
   const same = JSON.stringify(days) === JSON.stringify(d.orders.closedDays);
   return (

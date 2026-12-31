@@ -16,9 +16,11 @@ const CONFIRM_WORD = "DELETE";
 
 export type DeleteAccountCheck = {
   canDelete: boolean;
-  /** last_partner_owner: the only owner of a Roam Plug Partners business. last_plug_owner: the only owner of Roam Plug Admin. */
-  blocker: "owns_company" | "last_partner_owner" | "last_plug_owner" | null;
+  /** last_partner_owner: the only owner of a Roam Plug Partners business. last_plug_owner: the only owner of Roam Plug Admin. car_at_shop: a mechanic still has their car. */
+  blocker: "owns_company" | "last_partner_owner" | "last_plug_owner" | "car_at_shop" | null;
   company: { id: string; name: string; otherPeople: number } | null;
+  /** The order their car is at a shop for. */
+  order?: { id: string; shop: string } | null;
   usesApple: boolean;
 };
 
@@ -34,6 +36,8 @@ export type DeleteAccountDialogProps = {
   onDeleted: () => void | Promise<void>;
   /** Extra lines under "What goes" for this app. */
   extraGoes?: string[];
+  /** Roam Plug: they say they have their car back from the mechanic, then it looks again. */
+  onCarBack?: (order: string) => Promise<void>;
   /** Fleet: open Team → hand over ownership. */
   onHandOver?: () => void;
   contactHref: string;
@@ -45,7 +49,7 @@ export type DeleteAccountDialogProps = {
   who?: string;
 };
 
-const handOver = (c: DeleteAccountCheck | null) => c?.blocker === "last_plug_owner" ? "Add another owner first" : c?.blocker === "last_partner_owner" ? "Hand over your business first" : "Hand over your company first";
+const handOver = (c: DeleteAccountCheck | null) => c?.blocker === "car_at_shop" ? "Your car is at a shop" : c?.blocker === "last_plug_owner" ? "Add another owner first" : c?.blocker === "last_partner_owner" ? "Hand over your business first" : "Hand over your company first";
 
 type Step = "checking" | "check_failed" | "info" | "blocked" | "confirm";
 
@@ -163,8 +167,8 @@ export function DeleteAccountDialog(props: DeleteAccountDialogProps) {
       }
       if (e instanceof HttpError && e.status === 409) {
         const company = (e.body?.company as DeleteAccountCheck["company"]) ?? null;
-        const blocker = e.body?.code === "last_partner_owner" || e.body?.code === "last_plug_owner" ? e.body.code : "owns_company";
-        setCheck((c) => ({ canDelete: false, blocker, company, usesApple: c?.usesApple ?? false }));
+        const blocker = e.body?.code === "last_partner_owner" || e.body?.code === "last_plug_owner" || e.body?.code === "car_at_shop" ? e.body.code : "owns_company";
+        setCheck((c) => ({ canDelete: false, blocker, company, order: (e.body?.order as DeleteAccountCheck["order"]) ?? null, usesApple: c?.usesApple ?? false }));
         setStep("blocked");
       } else {
         setError("Your account wasn't deleted. Try again.");
@@ -182,6 +186,20 @@ export function DeleteAccountDialog(props: DeleteAccountDialogProps) {
       if (got) setApple(got);
     } catch {
       setError("Apple didn't confirm. Try again.");
+    }
+  };
+
+  const carBack = async (order: string) => {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setError(null);
+    try {
+      await propsRef.current.onCarBack?.(order);
+      await runCheck();
+    } catch (e) {
+      setError(e instanceof Error && e.message ? e.message : "Something went wrong. Try again.");
+    } finally {
+      inFlight.current = false;
     }
   };
 
@@ -308,7 +326,12 @@ export function DeleteAccountDialog(props: DeleteAccountDialogProps) {
               </div>
             ) : null}
 
-            {step === "blocked" && check?.blocker === "last_plug_owner" ? (
+            {step === "blocked" && check?.blocker === "car_at_shop" ? (
+              <DialogPrimitive.Description className="text-sm leading-6" role="alert">
+                Your car is at <strong>{check.order?.shop || "a shop"}</strong>. {props.onCarBack ? "Tell us when you have it back" : "Open Roam Plug and say you have it back"}, then delete your account. Nothing has been changed.
+                {error ? <span className="mt-3 block text-rose-600">{error}</span> : null}
+              </DialogPrimitive.Description>
+            ) : step === "blocked" && check?.blocker === "last_plug_owner" ? (
               <DialogPrimitive.Description className="text-sm leading-6" role="alert">
                 You&apos;re the only owner of <strong>Roam Plug Admin</strong>. Make someone else an owner first. Nothing has been changed.
               </DialogPrimitive.Description>
@@ -426,6 +449,11 @@ export function DeleteAccountDialog(props: DeleteAccountDialogProps) {
                 <a href={props.contactHref} className={btn.secondary}>
                   Contact us
                 </a>
+                {props.onCarBack && check?.blocker === "car_at_shop" && check.order ? (
+                  <button type="button" onClick={() => void carBack(check.order!.id)} className={btn.primary}>
+                    I have my car back
+                  </button>
+                ) : null}
                 {props.onHandOver && check?.blocker === "owns_company" ? (
                   <button
                     type="button"
@@ -550,7 +578,9 @@ function DriverLook(p: {
             {step === "blocked" ? (
               <div className="mt-6 space-y-3 text-[15px] ck-text" role="alert">
                 <DialogPrimitive.Description>
-                  {p.check?.blocker === "last_plug_owner" ? (
+                  {p.check?.blocker === "car_at_shop" ? (
+                    <>Your car is at <strong>{p.check.order?.shop || "a shop"}</strong>. Open Roam Plug and say you have it back. Nothing has been changed.</>
+                  ) : p.check?.blocker === "last_plug_owner" ? (
                     <>You&apos;re the only owner of <strong>Roam Plug Admin</strong>. Make someone else an owner first. Nothing has been changed.</>
                   ) : p.check?.blocker === "last_partner_owner" ? (
                     <>

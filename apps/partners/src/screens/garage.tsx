@@ -3,7 +3,7 @@ import { usePhone } from '../lib/device';
 import { STEPS, type GarageStep } from '../lib/sections';
 import { useBusiness } from '../lib/session';
 import { Badge, Button, cx, Icon, Ring } from '../ui/kit';
-import { StateCard } from '../ui/states';
+import { GarageToday } from './jobs';
 
 const LOOK: Record<GarageStep['state'], string> = { done: 'border-success bg-success text-canvas', waiting: 'border-warning bg-surface text-warning', no: 'border-danger bg-surface text-danger', todo: 'border-primary bg-surface text-primary' };
 /** What's left before a garage gets its first order. The server says how each thing stands. */
@@ -32,9 +32,8 @@ export function FirstDay({ steps }: { steps: GarageStep[] }) {
   );
 }
 /** Home for a business that only fixes cars. */
-export function GarageHome({ steps }: { steps: GarageStep[] | null }) {
-  const nav = useNavigate();
-  if (!steps) return <StateCard icon="build" title="Nothing here yet" text="An owner is setting up this shop." />;
-  if (steps.some((s) => s.state !== 'done')) return <FirstDay steps={steps} />;
-  return <StateCard icon="build" title="Your shop is on Roam Plug"><Button look="primary" icon="travel_explore" onClick={() => nav('/roam-plug')}>See your visits</Button></StateCard>;
+export function GarageHome({ steps, jobs }: { steps: GarageStep[] | null; /** Some are open. */ jobs: boolean }) {
+  // Staff aren't sent the steps. A garage that was taking orders still has its jobs.
+  if (steps?.some((s) => s.state !== 'done')) return <>{jobs ? <GarageToday /> : null}<FirstDay steps={steps} /></>;
+  return <GarageToday />;
 }

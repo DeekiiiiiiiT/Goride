@@ -7,6 +7,7 @@ import { sendFcmPush } from "../_shared/fcmSend.ts";
 import { createApp } from "./app.ts";
 import { sendMail } from "./email.ts";
 import { photoFiles } from "./photos.ts";
+import { orderFiles } from "../_shared/orderPhotos.ts";
 import { withErrorReports } from "../_shared/reportServerError.ts";
 
 const db = createClient(Deno.env.get("SUPABASE_URL") ?? "", requireServiceKey(), {
@@ -34,6 +35,7 @@ const app = createApp({
   // deno-lint-ignore no-explicit-any
   tellPlug: (userId, m) => pushToPlug(db as any, userId, m),
   files: () => photoFiles(),
+  orderFiles: () => orderFiles(),
   isTimer: (req) => requireInternalSecret(req, { envKeys: ["FLEET_CRON_SECRET"], headerNames: ["X-Fleet-Cron-Secret"] }) === null,
   appUrl: Deno.env.get("PARTNERS_APP_URL")?.trim(),
 });

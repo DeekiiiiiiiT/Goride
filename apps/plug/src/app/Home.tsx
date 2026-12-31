@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { hasSavedSignIn } from '../authClient';
-import { useOpen } from './account';
+import { useMechanics, useOpen } from './account';
 import { TabPage } from './BottomBar';
 import { CarPic, useComingPicture } from './CarPic';
 import { carName, dueChip, jobLook, ours, perLitre, rateLabel, rateOf, type Mine } from './carBook';
@@ -10,6 +10,7 @@ import { addId, buttonOf, changeHome, dropId, FIND_PART, MOST, moveId, sheetDue,
 import { KINDS, useKinds } from './kinds';
 import { LabelRow } from './Label';
 import { Bell } from './Me';
+import { OpenOrderCard } from './Orders';
 import { Btn, Icon, Round, Sheet, Tile, toast, useSheet, type SheetOf } from './parts';
 import { kmLabel } from './settings';
 import { COPY } from '../mineCopy';
@@ -35,6 +36,7 @@ const WhereTo = ({ onClick }: { onClick: () => void }) => (
 );
 
 export function HomeScreen() {
+  const mechanics = useMechanics();
   const navigate = useNavigate(); const open = useOpen(); const auth = useAuth(); const sheet = useSheet<Open>(); const { home, ids, trip, car, fuel, can } = useParts(); const got = useVehicle(); useKinds();
   // Someone who said Driver is shown how to add their vehicle, once, and only when we know they have none.
   const none = got.out || Boolean(got.data && !got.data.vehicle), has = Boolean(got.data?.vehicle), once = useRef(false);
@@ -48,7 +50,7 @@ export function HomeScreen() {
   }, [home, none, has, auth.flagsLoaded, can.garage, show]);
   if (!home) return <Navigate to="/welcome" replace />;
   const big = !car && ids.length <= 3;
-  const tap = (id: string) => navigate(id === FIND_PART ? '/parts/find' : id === 'mechanic' ? '/mechanics' : `/nearby?show=${id}`);
+  const tap = (id: string) => navigate(id === FIND_PART ? '/parts/find' : id === 'mechanic' ? mechanics.at() : `/nearby?show=${id}`);
   const scan = () => open('/garage/add', 'Sign in to add your vehicle', 'directions_car', true);
   return (
     <>
@@ -56,6 +58,7 @@ export function HomeScreen() {
         foot={fuel ? <Btn icon="local_gas_station" onClick={() => open('/fuel', 'Sign in to log fuel', 'local_gas_station')}>Log fuel</Btn> : undefined}>
         <div className="rp-home">
           {trip ? <WhereTo onClick={() => navigate('/go/find?for=to')} /> : <button type="button" className="rp-card rp-need" onClick={() => navigate('/search')}><Icon name="search" />What do you need?</button>}
+          <OpenOrderCard />
           <div className={`rp-homegrid ${big ? 'big' : ''}`} role="group" aria-label="Your buttons">
             {ids.map((id) => { const look = buttonOf(id)!; return <button key={id} type="button" className="rp-card" onClick={() => tap(id)}><Tile look={look} size="s56" />{look.label}</button>; })}
             <button type="button" className="rp-card add" onClick={() => sheet.show('yours')}><i aria-hidden="true"><Icon name="add" /></i>Add</button>

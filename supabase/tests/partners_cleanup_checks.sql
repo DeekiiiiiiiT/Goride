@@ -48,7 +48,7 @@ begin
     if has_function_privilege('anon', f, 'execute') or has_function_privilege('authenticated', f, 'execute') or not has_function_privilege('service_role', f, 'execute') then raise exception '% has the wrong doors', f; end if;
   end loop;
   -- A table that doesn't say whose it is must be one we thought about.
-  select string_agg(c.relname, ',') into t from pg_class c where c.relnamespace = 'partners'::regnamespace and c.relkind = 'r' and c.relname not in ('business', 'phone', 'morning_push', 'rate_count', 'request_log', 'reorder_seen', 'upload_row', 'ask_notice', 'service_kind', 'job_quote', 'job_line', 'job_event', 'job_notice')
+  select string_agg(c.relname, ',') into t from pg_class c where c.relnamespace = 'partners'::regnamespace and c.relkind = 'r' and c.relname not in ('business', 'phone', 'morning_push', 'rate_count', 'request_log', 'reorder_seen', 'upload_row', 'ask_notice', 'service_kind', 'job_quote', 'job_line', 'job_event', 'job_notice', 'job_photo')
     and not exists (select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'business_id' and not a.attisdropped);
   perform pg_temp.is(t, null, 'does the cleanup know this table?');
 end $$;

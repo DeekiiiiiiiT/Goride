@@ -107,6 +107,7 @@ const oneService = z.object({
   else if (priced || v.parts) no("mode", "Look first has no price");
 });
 
+const stamp = z.string().max(40).refine((v) => !Number.isNaN(Date.parse(v.replace(" ", "T").replace(/([+-]\d\d)$/, "export const body = :00")))).optional();
 export const body = {
   none: z.object({}).strict(),
   /** sections: missing from an older app, which only joins parts stores. */
@@ -117,6 +118,8 @@ export const body = {
   section: z.object({ on: z.boolean() }).strict(),
   /** A garage's services. Off keeps what was set, so it needs nothing else. */
   services: z.object({ services: z.array(oneService).min(1).max(40).refine((v) => new Set(v.map((s) => s.service)).size === v.length, "The same one was sent twice") }).strict(),
+  /** An order number or a plate, among the finished ones. A plate is somebody's: never in an address. */
+  orderFind: z.object({ find: z.string().trim().min(1).max(20), shop: id.optional(), afterAt: stamp, afterId: id.optional() }).strict().refine((v) => (v.afterAt === undefined) === (v.afterId === undefined)),
   orderNo: z.object({ reason: z.enum(["fully_booked", "no_part", "cant_do", "not_this_car"]) }).strict(),
   /** A new time, or the answer to the customer's. `over`: yes, also when that hour is full. */
   orderTime: z.union([z.object({ at: moment, over: z.boolean().optional() }).strict(), z.object({ yes: z.boolean(), offer: moment }).strict()]),
@@ -124,6 +127,15 @@ export const body = {
   /** Every agreed job: done (at its price or less), or not done and why. The bill is added up by the database. */
   orderReady: z.object({
     jobs: z.array(z.union([z.object({ id, done: z.literal(true), price: servicePrice.optional() }).strict(), z.object({ id, done: z.literal(false), why: z.enum(["not_needed", "customer_said", "no_part", "no_time"]) }).strict()])).max(60),
+  }).strict(),
+  /** Prices after a look: 1 to 12 jobs, one price each. Split only when both sides are there. `instead`: an agreed job this takes the place of. */
+  orderPrices: z.object({
+    jobs: z.array(z.object({
+      kind: z.string().regex(/^[a-z_]{2,40}$/, "Pick what kind of job it is"), words: z.string().trim().min(3, "Say what you'll do").max(120, "Use 120 letters or fewer"), price: servicePrice,
+      partsPrice: servicePrice.optional(), workPrice: servicePrice.optional(), condition: z.enum(["new", "used", "rebuilt", "bring"]).optional(), urgency: z.enum(["unsafe", "soon", "wait"]).default("soon"),
+      instead: id.optional(), photos: z.array(id).max(3, "3 photos at most").refine((v) => new Set(v).size === v.length, "The same photo was sent twice").default([]),
+    }).strict().refine((v) => (v.partsPrice === undefined) === (v.workPrice === undefined) && (v.partsPrice === undefined || Math.round((v.partsPrice + v.workPrice!) * 100) === Math.round(v.price * 100)), { message: "Part and work must add up to the price", path: ["price"] }))
+      .min(1, "Add a job first").max(12, "12 jobs at most"),
   }).strict(),
   orderPaid: z.object({ how: z.enum(["cash", "card", "transfer", "not_paid"]) }).strict(),
   orderCancel: z.object({ reason: z.enum(["part_didnt_come", "mechanic_out", "closed_that_day", "something_else"]) }).strict(),
@@ -226,7 +238,6 @@ const flag = z.enum(["1", "0"]).transform((v) => v === "1").optional();
 const q = z.string().trim().max(100).optional().transform((v) => v || undefined);
 const limit = z.coerce.number().int().min(1).max(100).optional();
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((v) => { const d = new Date(`${v}T00:00:00Z`); return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(v); }, "Pick a date").optional(); // 31 Feb is not a day
-const stamp = z.string().max(40).refine((v) => !Number.isNaN(Date.parse(v.replace(" ", "T").replace(/([+-]\d\d)$/, "$1:00")))).optional();
 const moveKinds = z.string().max(200).transform((v) => v.split(",").filter(Boolean)).pipe(z.array(z.enum([
   "received", "sold", "returned", "transfer_out", "transfer_in", "correction", "faulty_out", "faulty_fixed", "undo",
 ])).min(1)).optional();
@@ -259,7 +270,7 @@ export const query = {
   shop: z.object({ shop: id }).strict(),
   holds: z.object({ shop: id.optional(), item: id.optional() }).strict(),
   times: z.object({ day: date }).strict(),
-  orders: z.object({ show: z.enum(["open", "done"]).default("open"), shop: id.optional(), find: z.string().trim().max(20).optional(), afterAt: stamp, afterId: id.optional() }).strict().refine(cursorTogether("afterAt", "afterId")),
+  orders: z.object({ show: z.enum(["open", "done"]).default("open"), shop: id.optional(), afterAt: stamp, afterId: id.optional() }).strict().refine(cursorTogether("afterAt", "afterId")),
   orderTotals: z.object({ from: date, to: date, shop: id.optional() }).strict().refine((v) => v.from && v.to && v.from <= v.to, "Check the dates."),
   labels: z.object({
     shop: id, ids: z.string().max(4000).transform((v) => v.split(",").filter(Boolean)).pipe(z.array(id).min(1).max(100)).optional(),

@@ -139,6 +139,8 @@ export function BusinessProvider({ me, children }: { me: Me; children: ReactNode
   return <BusinessContext.Provider value={value}>{children}</BusinessContext.Provider>;
 }
 
+/** Someone else got there first: what's on screen is asked for again. */
+const MOVED_ON = new Set(['hold_ended', 'already_linked', 'late_done', 'changed', 'already_checked', 'place_taken', 'not_open', 'answered', 'cancelled', 'ask_ended', 'price_changed', 'not_free', 'moved', 'jobs_changed', 'time_gone', 'hour_full', 'offer_open', 'nothing_agreed', 'too_soon', 'list_open', 'list_changed']);
 /**
  * One save: a request key made when the form opens and kept until it succeeds, so a retry never saves twice.
  * If the first try did save and the form was changed since, the server says so (`request_changed`) and the next tap is a new save.
@@ -167,7 +169,7 @@ export function useSave<A = void, R = unknown>(send: (args: A, key: string) => P
     } catch (e) {
       const err = e instanceof ApiError ? e : new ApiError(0, 'error', messageOf(e));
       if (err.code === 'request_changed') { forget(); refresh(); }
-      if (err.code === 'hold_ended' || err.code === 'already_linked' || err.code === 'late_done' || err.code === 'changed' || err.code === 'already_checked' || err.code === 'place_taken' || err.code === 'not_open' || err.code === 'answered' || err.code === 'cancelled' || err.code === 'ask_ended' || err.code === 'price_changed' || err.code === 'not_free') refresh(); // someone else sold it, let it go or sorted it out
+      if (MOVED_ON.has(err.code)) refresh(); // someone else sold it, let it go or sorted it out
       setError(err); tellRefused(err, b?.business.id);
     } finally { going.current = false; setBusy(false); }
   };

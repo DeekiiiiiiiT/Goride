@@ -27,6 +27,11 @@ Deno.test("blockedMessage: the only owner of a partner business", () => {
   assertEquals(blockedMessage("last_plug_owner", null), "You're the only owner of Roam Plug Admin. Make someone else an owner first.");
 });
 
+Deno.test("blockedMessage: a mechanic still has their car", () => {
+  assertEquals(blockedMessage("car_at_shop", null, { id: "o", shop: "Dave's Garage" }), "Your car is at Dave's Garage. Say you have it back first.");
+  assertEquals(blockedMessage("car_at_shop", null), "Your car is at a shop. Say you have it back first.");
+});
+
 Deno.test("Apple revoke: no keys on the server -> not_configured, no network call", async () => {
   let called = false;
   const res = await revokeAppleWithCode("code", "co.roamenterprise.driver", {

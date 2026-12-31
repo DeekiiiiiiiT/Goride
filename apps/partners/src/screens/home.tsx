@@ -15,9 +15,10 @@ import { LoadFailed, Loading, StateCard } from '../ui/states';
 import { Timeline } from '../ui/moves';
 import { isOnline } from '../lib/link';
 import { FirstDay, GarageHome } from './garage';
+import { GarageToday } from './jobs';
 
 export function Home() {
-  const { business, shop, isManager, canSave, openShops, sells } = useBusiness(); const phone = usePhone(); const nav = useNavigate(); const { open } = useActions(); const online = useOnline(); const canSell = useCanSell(); const waiting = useWaiting().length;
+  const { business, shop, isManager, canSave, openShops, sells, fixes } = useBusiness(); const phone = usePhone(); const nav = useNavigate(); const { open } = useActions(); const online = useOnline(); const canSell = useCanSell(); const waiting = useWaiting().length;
   const totals = useHome(shop?.id ?? null); const feed = useMoves({ shop: shop?.id, limit: 10 }, sells);
   // From the list that keeps itself current, so it comes and goes with each ask.
   const list = useHolds(sells); const now = useNow(); const asking = list.data ? stillAsking(list.data.asks, now).filter((a) => a.shopId === shop?.id).length : totals.data?.holds?.asking ?? 0;
@@ -32,9 +33,10 @@ export function Home() {
   if (!online && canSell) return <OfflineHome title={title} />;
   if (totals.isError && !t) return <Page title={title}><LoadFailed what={sells ? 'your stock' : 'your shop'} error={totals.error} retry={() => void totals.refetch()} /></Page>;
   if (!t) return <Page title={title} hideTitle={phone}><Loading rings rows={4} /></Page>;
-  if (!sells) return <Page title={title} hideTitle={phone}>{t.notice ? <FromRoam key={t.notice.id} n={t.notice} /> : null}<GarageHome steps={t.garage ?? null} /></Page>;
+  const c = t.jobs; const anyJobs = !!c && !!((c.new ?? 0) + (c.coming ?? 0) + (c.here ?? 0) + (c.ready ?? 0));
+  if (!sells) return <Page title={title} hideTitle={phone}>{t.notice ? <FromRoam key={t.notice.id} n={t.notice} /> : null}<GarageHome steps={t.garage ?? null} jobs={anyJobs} /></Page>;
   // They fix cars too: what's left before the first order sits above the stock.
-  const firstDay = t.garage?.some((s) => s.state !== 'done') ? <FirstDay steps={t.garage} /> : null;
+  const setUp = t.garage?.some((s) => s.state !== 'done'); const firstDay = <>{fixes && (anyJobs || !setUp) ? <GarageToday /> : null}{setUp ? <FirstDay steps={t.garage!} /> : null}</>;
   if (t.items === 0) return (
     <Page title={title} hideTitle={phone}>
       {t.notice ? <FromRoam key={t.notice.id} n={t.notice} /> : null}{firstDay}

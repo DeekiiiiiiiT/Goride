@@ -3,6 +3,7 @@ import { COPY, FORGOT } from '../mineCopy';
 import type { ShopPhoto } from '../live/photo';
 import { clockIn, money, type Pack } from './country';
 import type { Due } from './carBook';
+import type { JobPhoto } from './jobPhotos';
 import type { Tint } from './kinds';
 import { keep, read } from './store';
 
@@ -23,6 +24,23 @@ const LOOKS: Record<string, Pic> = {
 };
 export const serviceLook = (code: string): Pic => LOOKS[code] || { icon: 'wrench', tint: 'slate' };
 export const PROBLEM: Pic = { icon: 'warning', tint: 'orange' };
+/** Where on the car it's wrong. */
+export type Area = 'engine' | 'brakes' | 'tyres' | 'steering' | 'lights' | 'ac' | 'gearbox' | 'leak' | 'warning_light' | 'wont_start' | 'noise' | 'other';
+export type Problem = { area: Area; words: string; canDrive: boolean; photos: JobPhoto[] };
+/** While they're still filling it in. */
+export type ProblemDraft = { area: Area | null; words: string; /** Not said yet: a car that won't start can't. */ canDrive: boolean | null; photos: JobPhoto[]; /** Taken off, but kept in case they want it back. */ off?: boolean };
+export const drives = (d: Pick<ProblemDraft, 'area' | 'canDrive'>) => d.canDrive ?? d.area !== 'wont_start';
+/** Finished, or nothing. */
+export function problemOf(d: ProblemDraft | null | undefined): Problem | null {
+  const words = d?.words.trim() || '';
+  return d && d.area && !d.off && words.length >= 5 ? { area: d.area, words, canDrive: drives(d), photos: d.photos } : null;
+}
+export const AREAS: { id: Area; label: string; look: Pic }[] = [
+  { id: 'engine', label: 'Engine', look: { icon: 'parts/sys_engine', tint: 'slate' } }, { id: 'brakes', label: 'Brakes', look: { icon: 'stop-sign', tint: 'red' } }, { id: 'tyres', label: 'Tyres', look: { icon: 'wheel', tint: 'slate' } }, { id: 'steering', label: 'Steering', look: { icon: 'parts/steering', tint: 'blue' } },
+  { id: 'lights', label: 'Lights', look: { icon: 'light-bulb', tint: 'amber' } }, { id: 'ac', label: 'A/C', look: { icon: 'snowflake', tint: 'cyan' } }, { id: 'gearbox', label: 'Gearbox', look: { icon: 'gear', tint: 'slate' } }, { id: 'leak', label: 'A leak', look: { icon: 'droplet', tint: 'cyan' } },
+  { id: 'warning_light', label: 'Warning light', look: { icon: 'warning', tint: 'amber' } }, { id: 'wont_start', label: "Won't start", look: { icon: 'battery', tint: 'green' } }, { id: 'noise', label: 'A noise', look: { icon: 'megaphone', tint: 'orange' } }, { id: 'other', label: 'Something else', look: { icon: 'toolbox', tint: 'violet' } },
+];
+export const areaOf = (area: string) => AREAS.find((a) => a.id === area) || AREAS[AREAS.length - 1];
 /** Which of Roam's services a job in the car's plan is. The other way round is service_kind.log_codes. */
 const BOOKS: Record<string, string> = { oil: 'oil_filter', oil_filter: 'oil_filter', tires: 'new_tyres', rotate_tires: 'rotate_tyres', brakes: 'brakes', brake_hose: 'brakes', brake_fluid: 'brake_fluid', battery: 'battery', lights: 'lights_wipers', wipers: 'lights_wipers', suspension: 'suspension', air_filter: 'air_filter', cabin_filter: 'cabin_filter', coolant_flush: 'coolant', coolant_part: 'coolant', transmission: 'gearbox_oil', spark_plugs: 'spark_plugs', belt: 'belts', timing_belt: 'belts' };
 export const bookable = (job: string): string | null => BOOKS[job] || null;
@@ -43,7 +61,7 @@ export function sizeOf(body: string | null | undefined): Size | null {
 export const priceOf = (o: Offer, size: Size) => (o.mode === 'set' ? o[size] : null);
 /** They do it, for a car this big. */
 export const doesIt = (o: Offer, size: Size) => o.mode === 'look' || o[size] != null;
-export const partsWords = (o: Offer) => [o.mode === 'look' ? 'Price after a look' : o.parts === 'included' ? 'Parts included' : o.parts === 'bring' ? 'You bring the part' : 'No part needed', o.note].filter(Boolean).join('. ');
+export const partsWords = (o: Pick<Offer, 'mode' | 'parts' | 'note'>) => [o.mode === 'look' ? 'Price after a look' : o.parts === 'included' ? 'Parts included' : o.parts === 'bring' ? 'You bring the part' : 'No part needed', o.note].filter(Boolean).join('. ');
 /** 0 is a price too. */
 export const amount = (v: number | null, pack: Pack | null) => (v === 0 ? 'Free' : money(v, pack));
 /** "J$8,000", "Price after a look", and "+ price after a look" for both. */
@@ -72,13 +90,26 @@ export const openWords = (o: OpenNow, timeZone: string, now = Date.now()): { ope
 };
 
 /** What they're putting together: kept on this phone for a day, and gone when they sign out. */
-export type JobPick = { services: string[]; /** Said by them. Until then it comes from the car's papers. */ size: Size | null; /** Trying again after this shop: it's left out. */ not: string | null; at: number };
-const KEY = `${COPY}job`; const NONE: JobPick = { services: [], size: null, not: null, at: 0 };
+export type JobPick = { services: string[]; /** Said by them. Until then it comes from the car's papers. */ size: Size | null; /** Trying again after this shop: it's left out. */ not: string | null; at: number;
+  /** Something's wrong with the car. */ problem: ProblemDraft | null; /** Not their saved car. */ car: OtherCar | null; /** The shop the time is for. */ shop: string | null; time: string | null; name: string | null; phone: string | null; /** Whose it is, once they're signed in. */ who: string | null };
+export type OtherCar = { make: string; model: string; year: string; plate: string };
+const KEY = `${COPY}job`; const NONE: JobPick = { services: [], size: null, not: null, at: 0, problem: null, car: null, shop: null, time: null, name: null, phone: null, who: null };
 const fresh = () => { const kept = read<JobPick>(KEY); return kept && Array.isArray(kept.services) && Date.now() - kept.at < 86_400_000 ? { ...NONE, ...kept } : NONE; };
 let pick: JobPick = fresh();
 const heard = new Set<() => void>();
 export const getPick = () => pick;
+export const pickedProblem = () => problemOf(pick.problem);
 export function setPick(next: Partial<JobPick>) { pick = { ...pick, ...next, at: Date.now() }; keep(KEY, pick); heard.forEach((tell) => tell()); }
+/** Take it off, or put it back as it was. */
+export const flipProblem = () => { if (pick.problem) setPick({ problem: { ...pick.problem, off: !pick.problem.off } }); };
+const SENT = `${COPY}job-sent`;
+/** Photos still wanted: of what they're picking, and of what was just sent (for trying another shop). */
+export const wantedPhotos = () => [...(pick.problem?.photos || []), ...(read<{ pick: JobPick }>(SENT)?.pick.problem?.photos || [])].map((p) => p.id);
+/** Sent: the page starts empty next time. What was sent stays a day, for trying another shop. */
+export function sentPick(id: string) { keep(SENT, { id, pick }); dropPick(); }
+export const sentAs = (id: string): JobPick | null => { const kept = read<{ id: string; pick: JobPick }>(SENT); return kept?.id === id && Date.now() - kept.pick.at < 86_400_000 ? kept.pick : null; };
+/** Someone else signed in on this phone: it isn't theirs. */
+export function pickIsFor(who: string) { if (pick.who && pick.who !== who) dropPick(); else if (pick.at && pick.who !== who) setPick({ who }); }
 export function dropPick() { pick = NONE; keep(KEY, null); heard.forEach((tell) => tell()); }
 export const usePick = () => useSyncExternalStore((tell) => { heard.add(tell); return () => heard.delete(tell); }, getPick);
 /** False: they already have five. */

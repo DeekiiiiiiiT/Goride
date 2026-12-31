@@ -4,6 +4,7 @@ import { useActions } from '../lib/actions';
 import { useOnline, usePhone, useTitle } from '../lib/device';
 import { initials } from '../lib/format';
 import { useCanSell } from '../lib/offline';
+import { useNewOrders } from '../lib/queries';
 import { useBusiness } from '../lib/session';
 import { Button, cx, Icon, Notice, RoundButton } from '../ui/kit';
 import { Menu } from '../ui/overlay';
@@ -46,19 +47,20 @@ function Avatar() {
   const { me } = useBusiness();
   return <Link to="/account" aria-label="My account" title="My account" className="num grid h-12 w-12 shrink-0 place-items-center md:h-11 md:w-11 rounded-full border border-control bg-raised text-[13px] font-bold text-primary hover:border-primary">{initials(me.name)}</Link>;
 }
-const Tab = ({ to, icon, label, end }: { to: string; icon: string; label: string; end?: boolean }) => (
-  <NavLink to={to} end={end} className={({ isActive }) => cx('flex min-h-14 flex-col items-center justify-center gap-0.5 border-t-2 text-[11px]', isActive ? 'border-primary font-semibold text-primary' : 'border-transparent text-muted')}>{({ isActive }) => <><Icon name={icon} size={24} fill={isActive} />{label}</>}</NavLink>
+const Dot = ({ n }: { n: number }) => <span aria-label={`${n} new`} className="num absolute -right-3 -top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-warning px-1 text-[11px] font-bold leading-none text-canvas">{n > 9 ? '9+' : n}</span>;
+const Tab = ({ to, icon, label, end, n }: { to: string; icon: string; label: string; end?: boolean; /** Waiting there. */ n?: number }) => (
+  <NavLink to={to} end={end} className={({ isActive }) => cx('flex min-h-14 flex-col items-center justify-center gap-0.5 border-t-2 text-[11px]', isActive ? 'border-primary font-semibold text-primary' : 'border-transparent text-muted')}>{({ isActive }) => <><span className="relative"><Icon name={icon} size={24} fill={isActive} />{n ? <Dot n={n} /> : null}</span>{label}</>}</NavLink>
 );
 export function BottomBar() {
-  const { open } = useActions(); const canSell = useCanSell(); const { sells, fixes } = useBusiness();
-  if (!sells) return <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 grid auto-cols-fr grid-flow-col border-t border-line bg-canvas/95 px-2 pb-[var(--safe-b)] backdrop-blur-md"><Tab to="/" end icon="home" label="Home" />{fixes ? <Tab to="/services" icon="handyman" label="Services" /> : null}<Tab to="/more" icon="more_horiz" label="More" /></nav>;
+  const { open } = useActions(); const canSell = useCanSell(); const { sells, fixes } = useBusiness(); const fresh = useNewOrders().data?.new;
+  if (!sells) return <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 grid auto-cols-fr grid-flow-col border-t border-line bg-canvas/95 px-2 pb-[var(--safe-b)] backdrop-blur-md"><Tab to="/" end icon="home" label="Home" />{fixes ? <><Tab to="/jobs" icon="assignment" label="Jobs" n={fresh} /><Tab to="/services" icon="handyman" label="Services" /></> : null}<Tab to="/more" icon="more_horiz" label="More" /></nav>;
   return (
     <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-canvas/95 px-2 pb-[var(--safe-b)] backdrop-blur-md">
-      <Tab to="/" end icon="home" label="Home" /><Tab to="/stock" icon="inventory_2" label="Stock" />
+      <Tab to="/" end icon="home" label="Home" />{fixes ? <Tab to="/jobs" icon="assignment" label="Jobs" n={fresh} /> : <Tab to="/stock" icon="inventory_2" label="Stock" />}
       <button type="button" disabled={!canSell} onClick={() => open({ do: 'sell' })} className="group relative flex min-h-14 flex-col items-center justify-end pb-1.5 text-[11px] font-semibold text-primary disabled:text-[var(--app-disabled-text)]">
         <span className="absolute -top-5 grid h-14 w-14 place-items-center rounded-full bg-primary text-on-primary shadow-[var(--app-shadow-glow)] group-disabled:bg-line group-disabled:text-[var(--app-disabled-text)] group-disabled:shadow-none"><Icon name="shopping_cart" size={26} /></span>Sell
       </button>
-      <Tab to="/moves" icon="swap_horiz" label="Moves" /><Tab to="/more" icon="more_horiz" label="More" />
+      {fixes ? <Tab to="/stock" icon="inventory_2" label="Stock" /> : <Tab to="/moves" icon="swap_horiz" label="Moves" />}<Tab to="/more" icon="more_horiz" label="More" />
     </nav>
   );
 }
@@ -99,7 +101,7 @@ export function Page({ title, children, sub, note = sub, actions, back, menu, bo
   return (
     <div className="glow min-h-dvh pl-[76px]">
       <aside className="fixed inset-y-0 left-0 z-40 flex w-[76px] flex-col items-center justify-between overflow-y-auto border-r border-line bg-canvas/95 px-2 pb-[max(16px,var(--safe-b))] pt-[max(16px,var(--safe-t))] no-bar">
-        <div className="flex w-full flex-col items-center gap-4"><Link to="/" aria-label="Roam Plug Partners" className="grid h-11 w-11 place-items-center"><BoltTile /></Link><nav aria-label={sells ? 'Auto parts' : 'Mechanics'} className="flex w-full flex-col gap-2"><RailLink to="/" end icon="home" label="Home" also="/offline-sales" />{fixes ? <RailLink to="/services" icon="handyman" label="Services" /> : null}{sells ? <><RailLink to="/stock" icon="deployed_code" label="Stock" also={['/labels', '/counts', '/prices', '/holds']} /><ReorderLink /><RailLink to="/moves" icon="swap_horiz" label="Moves" /><SalesLink /></> : null}<PlugLink />{sells ? <UploadsLink /> : null}</nav></div>
+        <div className="flex w-full flex-col items-center gap-4"><Link to="/" aria-label="Roam Plug Partners" className="grid h-11 w-11 place-items-center"><BoltTile /></Link><nav aria-label={sells ? 'Auto parts' : 'Mechanics'} className="flex w-full flex-col gap-2"><RailLink to="/" end icon="home" label="Home" also="/offline-sales" />{fixes ? <JobsLink /> : null}{fixes ? <RailLink to="/services" icon="handyman" label="Services" /> : null}{sells ? <><RailLink to="/stock" icon="deployed_code" label="Stock" also={['/labels', '/counts', '/prices', '/holds']} /><ReorderLink /><RailLink to="/moves" icon="swap_horiz" label="Moves" /><SalesLink /></> : null}<PlugLink />{sells ? <UploadsLink /> : null}</nav></div>
         <nav aria-label="Business" className="flex w-full flex-col gap-1 pt-4"><RailLink to="/business" icon="storefront" label="Business" also="/shops" /><StaffLink /><RailLink to="/sections" icon="grid_view" label="Sections" /><RailLink to="/account" icon="account_circle" label="Account" /></nav>
       </aside>
       <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-canvas/95 px-6 pb-3 pt-[max(12px,var(--safe-t))] backdrop-blur-md">
@@ -116,6 +118,7 @@ export function Page({ title, children, sub, note = sub, actions, back, menu, bo
     </div>
   );
 }
+function JobsLink() { const n = useNewOrders().data?.new; return <span className="relative"><RailLink to="/jobs" icon="assignment" label="Jobs" />{n ? <span className="pointer-events-none absolute right-5 top-2.5"><Dot n={n} /></span> : null}</span>; }
 function ReorderLink() { return useBusiness().isManager ? <RailLink to="/reorder" icon="shopping_cart_checkout" label="Reorder" also="/suppliers" /> : null; }
 function SalesLink() { return useBusiness().isManager ? <RailLink to="/sales" icon="bar_chart" label="Sales" /> : null; }
 function PlugLink() { return useBusiness().isManager ? <RailLink to="/roam-plug" icon="travel_explore" label="Roam Plug" /> : null; }

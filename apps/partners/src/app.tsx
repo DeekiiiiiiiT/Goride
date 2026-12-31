@@ -16,6 +16,8 @@ import { Moves } from './screens/moves';
 import { AccountPage, BusinessPage, ClosedAccount, More, SectionsPage, ShopPage, ShopsPage, StaffPage } from './screens/business';
 import { RoamPlug } from './screens/plug';
 import { Services } from './screens/services';
+import { JobPrices } from './screens/jobPrices';
+import { JobPage, Jobs } from './screens/jobs';
 import { NotSelling, Sales } from './screens/sales';
 import { Reorder, Suppliers } from './screens/reorder';
 import { CheckCount, CountShelf, ShelfCount } from './screens/counts';
@@ -30,6 +32,7 @@ import { Uploads } from './screens/uploads';
 import { ActionHost } from './sheets/host';
 import { useActions } from './lib/actions';
 import { AskBar } from './shell/askBar';
+import { JobBar } from './shell/jobBar';
 import { Page } from './shell/frame';
 import { Button } from './ui/kit';
 import { useDropToastAction } from './ui/overlay';
@@ -114,7 +117,7 @@ function JoinRoute({ me }: { me: Me }) {
 }
 
 function BusinessApp() {
-  const { business, sells } = useBusiness(); const dropAction = useDropToastAction(); useEffect(() => dropAction, [business.id, dropAction]); const nav = useNavigate(); const { open } = useActions(); const { signOut } = useSession();
+  const { business, sells, fixes } = useBusiness(); const dropAction = useDropToastAction(); useEffect(() => dropAction, [business.id, dropAction]); const nav = useNavigate(); const { open } = useActions(); const { signOut } = useSession();
   // An email's link names its business, for people with more than one.
   const { search, pathname } = useLocation(); const { me, pickBusiness } = useBusiness();
   useEffect(() => { const p = new URLSearchParams(search); const id = p.get('business'); if (!id) return; p.delete('business'); if (id !== business.id && me.businesses.some((b) => b.id === id)) pickBusiness(id); nav(`${pathname}${p.size ? `?${p}` : ''}`, { replace: true }); }, [search]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -144,6 +147,7 @@ function BusinessApp() {
         <Route path="/prices" element={<Parts><Managers><ChangePrices /></Managers></Parts>} /><Route path="/prices/changes" element={<Parts><Managers><PriceChanges /></Managers></Parts>} /><Route path="/prices/changes/:id" element={<Parts><Managers><OnePriceChange /></Managers></Parts>} />
         <Route path="/counts" element={<Parts><ShelfCount /></Parts>} /><Route path="/counts/:id/shelf" element={<Parts><CountShelf /></Parts>} /><Route path="/counts/:id/check" element={<Parts><Managers><CheckCount /></Managers></Parts>} />
         <Route path="/sales" element={<Parts><Managers><Sales /></Managers></Parts>} /><Route path="/sales/not-selling" element={<Parts><Managers><NotSelling /></Managers></Parts>} />
+        <Route path="/jobs" element={<Garage><Jobs /></Garage>} /><Route path="/jobs/:id" element={<Garage><JobPage /></Garage>} /><Route path="/jobs/:id/prices" element={<Garage><JobPrices /></Garage>} />
         <Route path="/services" element={<Garage><Services /></Garage>} />
         <Route path="/roam-plug" element={<Managers><RoamPlug /></Managers>} /><Route path="/reorder" element={<Parts><Managers><Reorder /></Managers></Parts>} /><Route path="/suppliers" element={<Parts><Managers><Suppliers /></Managers></Parts>} />
         <Route path="/uploads" element={<Parts><Managers><Uploads /></Managers></Parts>} /><Route path="/uploads/new" element={<Parts><Managers><LoadList /></Managers></Parts>} />
@@ -151,7 +155,7 @@ function BusinessApp() {
         <Route path="/staff" element={<StaffPage />} /><Route path="/sections" element={<SectionsPage />} /><Route path="/account" element={<AccountPage />} />
         <Route path="*" element={<Page title="Not found" hideTitle><StateCard icon="search" title="We couldn't find that page"><Button look="primary" onClick={() => nav('/')}>Go to Home</Button></StateCard></Page>} />
       </Routes>
-      <ActionHost /><CountSender />{sells ? <AskBar /> : null}
+      <ActionHost /><CountSender /><div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-[max(8px,var(--safe-t))] z-[85] flex flex-col items-center gap-2 px-3">{fixes ? <JobBar /> : null}{sells ? <AskBar /> : null}</div>
     </div>
   );
 }

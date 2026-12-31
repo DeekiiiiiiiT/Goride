@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
-import { expect, lit, person, PLUG_KEY, roamPerson, sql, store, type Person, type Store } from "./partnersCheckHelpers";
+import sharp from "sharp";
+import { call, expect, lit, person, PLUG_KEY, roamPerson, sql, store, type Person, type Store } from "./partnersCheckHelpers";
 import { TESTCOPY_API } from "./testcopySlot";
 
 /** A made-up mechanic on the map and somebody with a car, for the mechanics scenarios (docs/plans/plug-mechanics.md §12). */
@@ -22,8 +23,8 @@ export async function garage(o: { services?: Record<string, Service>; orders?: b
 /** Off every list again, so one check never fills another's. */
 export const putAway = (all: { shop: string }[]) => { if (all.length) sql(`update partners.location set orders_on = false where id in (${all.map((s) => lit(s.shop)).join(",")})`); };
 
-export async function explorer(p: Person, method: string, path: string, body?: unknown) {
-  const r = await fetch(`${TESTCOPY_API}/functions/v1/explorer${path}`, { method, headers: { Authorization: `Bearer ${p.session.access_token}`, "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+export async function explorer(p: Person, method: string, path: string, body?: unknown, key: string = randomUUID()) {
+  const r = await fetch(`${TESTCOPY_API}/functions/v1/explorer${path}`, { method, headers: { Authorization: `Bearer ${p.session.access_token}`, "Content-Type": "application/json", "Idempotency-Key": key }, body: body ? JSON.stringify(body) : undefined });
   return { status: r.status, body: await r.json() as any };
 }
 const ROOMY = "a7e5ca70-0000-4000-8000-000000000102";
@@ -45,3 +46,35 @@ export const title = (page: Page, text: string) => expect(page.getByRole("headin
 export const said = (page: Page, text: string | RegExp) => expect(page.locator(".rp-toast").filter({ hasText: text })).toBeVisible();
 /** A page that closed before the answer came has nothing left to change. */
 export const ownIp = async (page: Page) => { const ip = `10.${[0, 0, 0].map(() => Math.floor(Math.random() * 250)).join(".")}`; await page.route("**/functions/v1/**", (r) => r.continue({ headers: { ...r.request().headers(), "cf-connecting-ip": ip, "x-forwarded-for": ip } }).catch(() => undefined)); };
+
+export type Sent = { id: string; code: string; at: string };
+/** The hours of the day the garage has free, the first one first. */
+export const freeHours = (g: Garage): string[] => JSON.parse(sql(`select coalesce(jsonb_agg(h.at order by h.at), '[]') from partners.location l cross join generate_series(0, 2) n cross join lateral partners.order_hours(l, partners.today(l.business_id) + n, partners.open_after(l, now(), 30)) h where l.id = ${lit(g.shop)} and h.free`));
+/** An order sent the way the app sends it. */
+export async function order(g: Garage, who: Person, o: { car?: string | null; services?: { service: string; price: number | null }[]; at?: string; size?: string; problem?: { area: string; words: string; canDrive: boolean; photos?: string[] } | null; fee?: number | null; make?: string; name?: string } = {}): Promise<Sent> {
+  const at = o.at ?? freeHours(g)[0];
+  const r = await explorer(who, "POST", "/orders", { place: g.place, size: o.size ?? "car", services: o.services ?? [{ service: "oil_filter", price: 8000 }], car: o.car ? { vehicleId: o.car } : { make: o.make ?? "Nissan", model: "Note", year: 2018, plate: o.make ? null : "1234 AB" }, at, name: o.name ?? "Dana Test", phone: "876-555-0118", problem: o.problem ?? null, fee: o.fee ?? null });
+  if (r.status !== 201) throw new Error(`order: ${r.status} ${JSON.stringify(r.body)}`); return { ...r.body, at };
+}
+/** A small picture of one colour, both sizes together, as the apps send it. */
+export async function picture(colour = "#c0392b"): Promise<Buffer> {
+  const make = (w: number, h: number) => sharp({ create: { width: w, height: h, channels: 3, background: colour } }).webp().toBuffer(), [big, small] = await Promise.all([make(900, 600), make(200, 200)]), head = Buffer.alloc(4); head.writeUInt32BE(big.length); return Buffer.concat([head, big, small]);
+}
+export async function sendPicture(who: Person, path: string, bytes: Buffer): Promise<string> {
+  const r = await fetch(`${TESTCOPY_API}/functions/v1${path}`, { method: "POST", headers: { Authorization: `Bearer ${who.session.access_token}`, "Content-Type": "application/octet-stream", "Idempotency-Key": randomUUID() }, body: bytes as unknown as BodyInit }); const b = await r.json(); if (r.status !== 201) throw new Error(`photo: ${r.status} ${JSON.stringify(b)}`); return b.photo.id;
+}
+export const orderPhoto = async (who: Person, colour?: string) => sendPicture(who, "/explorer/order-photos", await picture(colour));
+export const jobPhoto = async (g: Garage, id: string, colour?: string) => sendPicture(g.owner, `/partners/b/${g.id}/orders/${id}/photos`, await picture(colour));
+export type Priced = { kind: string; words: string; price: number; partsPrice?: number; workPrice?: number; condition?: string; urgency?: string; instead?: string; photos?: string[] };
+export async function sendPrices(g: Garage, id: string, jobs: Priced[]): Promise<string> { const r = await call(g.owner, "POST", `/b/${g.id}/orders/${id}/prices`, { jobs }); if (r.status !== 201) throw new Error(`prices: ${r.status} ${JSON.stringify(r.body)}`); return r.body.listId; }
+/** What someone at the garage does with it. */
+export async function shopDoes(g: Garage, id: string, step: "yes" | "no" | "time" | "arrived" | "start" | "ready" | "not-ready" | "paid" | "didnt-come" | "cancel", d: unknown = {}, who: Person = g.owner) {
+  const r = await call(who, "POST", `/b/${g.id}/orders/${id}/${step}`, d); if (r.status !== 200) throw new Error(`${step}: ${r.status} ${JSON.stringify(r.body)}`); return r.body;
+}
+export const linesOf = (id: string): string[] => JSON.parse(sql(`select coalesce(jsonb_agg(id order by sort), '[]') from partners.job_line where order_id = ${lit(id)} and answer = 'yes'`));
+/** All the way to ready, every job done. */
+export async function finish(g: Garage, id: string, upTo: "yes" | "arrived" | "start" | "ready" = "ready") {
+  await shopDoes(g, id, "yes"); if (upTo === "yes") return; await shopDoes(g, id, "arrived", {}); if (upTo === "arrived") return; await shopDoes(g, id, "start"); if (upTo === "start") return;
+  await shopDoes(g, id, "ready", { jobs: linesOf(id).map((x) => ({ id: x, done: true })) });
+}
+export const stateOf = (id: string) => sql(`select partners.order_state(o) from partners.job_order o where id = ${lit(id)}`);

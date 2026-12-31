@@ -48,6 +48,7 @@ import { isId, registerMyVehicle, tellService } from "./my_vehicle.ts";
 import { registerMyAccount } from "./my_account.ts";
 import { registerHolds } from "./holds.ts";
 import { registerOrders } from "./orders.ts";
+import { orderFiles } from "../_shared/orderPhotos.ts";
 import { refuseSuspended, suspendedWhy } from "./suspended.ts";
 import { registerPlugAdmin } from "./plug_admin.ts";
 import { refuseSwitchedOff } from "./switched_off.ts";
@@ -696,7 +697,7 @@ registerPumpPhoto(app, {
 registerPhones(app, { admin, who: requireExplorer, profile: ensureProfile });
 registerMyAccount(app, { admin, who: requireExplorer, takeBackPin });
 registerHolds(app, { admin, who: requireExplorer, hit: hitLimit, profile: ensureProfile });
-registerOrders(app, { admin, who: requireExplorer, hit: hitLimit, profile: ensureProfile });
+registerOrders(app, { admin, who: requireExplorer, hit: hitLimit, profile: ensureProfile, files: () => orderFiles() });
 registerPlugAdmin(app, { admin, who: userFrom, sendMail, push: (userId, m) => pushToPlug(admin(), userId, m), cron: authorizeCronOrServiceRole, partnersUrl: Deno.env.get("PARTNERS_APP_URL")?.trim(), appUrl: Deno.env.get("PLUG_ADMIN_URL")?.trim(), plugUrl: Deno.env.get("PLUG_APP_URL")?.trim() });
 
 app.get("/me/export", async (c) => {

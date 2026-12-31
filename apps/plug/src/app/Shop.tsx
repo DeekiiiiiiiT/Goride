@@ -13,7 +13,7 @@ import { farLabel, metresTo, money, openLine, telLink, whatsappLink, type Pack }
 import { AskSheet, askDraft, keepDraft, newDraft } from './Holds';
 import { chosenHere, GarageServices } from './GarageServices';
 import { lookOf } from './kinds';
-import { amount, setPick, usePick, type Garage } from './jobs';
+import { amount, problemOf, setPick, usePick, type Garage } from './jobs';
 import { SizeSheet, useSize } from './Mechanics';
 import { MiniMap } from './map';
 import { PartPic } from './PartRow';
@@ -71,8 +71,8 @@ export function ShopPage({ spot, pack }: { spot: Spot; pack: Pack | null }) {
   const fits = rows.filter((row) => row.fits), rest = rows.filter((row) => !row.fits);
   const open = shop ? openLine(shop.hours, pack?.timeZone) : null; const call = telLink(shop?.phone, pack); const chat = whatsappLink(shop?.whatsapp, pack); const fresh = shop ? changedLabel(shop.days) : '';
   const turn = (next: Tab) => { const p = new URLSearchParams(params); if (next === tabs[0] && !p.has('q') && !p.has('item')) p.delete('tab'); else p.set('tab', next); setParams(p, { replace: true }); };
-  const name = shop?.name || spot.name; const mine = does && chosenHere(does, pick.services, size.size); const book = Boolean(does?.taking && does.services.length);
-  const booked = () => { if (!mine?.jobs.length) { toast('Tick what you need'); return; } setPick({ services: mine.jobs.map((o) => o.service) }); navigate(`/mechanics/order?shop=${encodeURIComponent(id)}`); };
+  const name = shop?.name || spot.name; const mine = does && chosenHere(does, pick.services, size.size, problemOf(pick.problem)); const book = Boolean(flagOn('plug.mechanics') && does?.taking && (does.services.length || does.problems)); const some = Boolean(mine?.jobs.length || mine?.problem);
+  const booked = () => { if (!mine || !some) { toast('Tick what you need'); return; } setPick({ services: mine.jobs.map((o) => o.service) }); navigate(`/mechanics/order?shop=${encodeURIComponent(id)}`); };
   const clear = () => { setText(''); setQ(''); setFinding(false); };
   return (
     <>
@@ -83,7 +83,7 @@ export function ShopPage({ spot, pack }: { spot: Spot; pack: Pack | null }) {
           {call ? <a href={call} aria-label="Call" onClick={() => countShop(id, 'call')} className={`rp-btn ${book ? 'second square' : ''}`} style={book ? undefined : { flex: 1 }}><Icon name="call" />{book ? null : 'Call'}</a> : null}
           {chat && !book ? <a href={chat} aria-label="WhatsApp" onClick={() => countShop(id, 'whatsapp')} target="_blank" rel="noopener noreferrer" className={`rp-btn ${call ? 'second square' : ''}`} style={call ? undefined : { flex: 1 }}><Icon name="chat" />{call ? null : 'WhatsApp'}</a> : null}
           <a href={directions(shop, fix)} aria-label="Directions" onClick={() => countShop(id, 'directions')} target="_blank" rel="noopener noreferrer" className={`rp-btn ${call || chat || book ? 'second square' : ''}`} style={call || chat || book ? undefined : { flex: 1 }}><Icon name="directions" />{call || chat || book ? null : 'Directions'}</a>
-          {book ? <button type="button" className="rp-btn" style={{ flex: 1 }} onClick={booked}>{!mine!.jobs.length || mine!.total == null ? 'Book' : `Book ${mine!.look ? 'from ' : ''}${amount(mine!.total, pack)}`}</button> : null}
+          {book ? <button type="button" className="rp-btn" style={{ flex: 1 }} onClick={booked}>{!some || !mine!.total ? 'Book' : `Book ${mine!.look && mine!.jobs.some((o) => o.mode === 'look') ? 'from ' : ''}${amount(mine!.total, pack)}`}</button> : null}
         </div> : null}>
         {answer.error ? <Say alert icon="cloud_off" title={answer.error}><Btn kind="second" icon="refresh" onClick={answer.again}>Try again</Btn></Say> : !shop ? <Waiting rows={3} label="Loading the shop" tall={92} /> : (
           <>

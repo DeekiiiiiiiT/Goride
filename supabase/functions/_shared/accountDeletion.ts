@@ -22,19 +22,21 @@ import { revokeAppleWithCode, type AppleRevokeResult } from "./appleRevoke.ts";
 
 export const DELETE_CONFIRM_WORD = "DELETE";
 
-/** owns_company: a Fleet company. last_partner_owner: the only owner of a Roam Plug Partners business. last_plug_owner: the only Owner of Roam Plug Admin. */
-export type DeletionBlocker = "owns_company" | "last_partner_owner" | "last_plug_owner";
+/** owns_company: a Fleet company. last_partner_owner: the only owner of a Roam Plug Partners business. last_plug_owner: the only Owner of Roam Plug Admin. car_at_shop: a mechanic still has their car. */
+export type DeletionBlocker = "owns_company" | "last_partner_owner" | "last_plug_owner" | "car_at_shop";
 
 export type DeletionCheck = {
   canDelete: boolean;
   blocker: DeletionBlocker | null;
   company: { id: string; name: string; otherPeople: number } | null;
+  /** The order their car is at a shop for. */
+  order?: { id: string; shop: string } | null;
   usesApple: boolean;
 };
 
 export type DeleteResult =
   | { ok: true; apple: AppleRevokeResult | null }
-  | { ok: false; status: 409; code: DeletionBlocker; message: string; company: DeletionCheck["company"] };
+  | { ok: false; status: 409; code: DeletionBlocker; message: string; company: DeletionCheck["company"]; order?: DeletionCheck["order"] };
 
 export function usesApple(user: Pick<User, "identities" | "app_metadata">): boolean {
   if ((user.identities || []).some((i) => i?.provider === "apple")) return true;
@@ -50,10 +52,11 @@ export function ownsCompanyMessage(company: DeletionCheck["company"]): string {
 }
 
 function blockerOf(value: unknown): DeletionBlocker | null {
-  return value === "owns_company" || value === "last_partner_owner" || value === "last_plug_owner" ? value : null;
+  return value === "owns_company" || value === "last_partner_owner" || value === "last_plug_owner" || value === "car_at_shop" ? value : null;
 }
 
-export function blockedMessage(blocker: DeletionBlocker, company: DeletionCheck["company"]): string {
+export function blockedMessage(blocker: DeletionBlocker, company: DeletionCheck["company"], order?: DeletionCheck["order"]): string {
+  if (blocker === "car_at_shop") return `Your car is at ${order?.shop?.trim() || "a shop"}. Say you have it back first.`;
   if (blocker === "owns_company") return ownsCompanyMessage(company);
   if (blocker === "last_plug_owner") return "You're the only owner of Roam Plug Admin. Make someone else an owner first.";
   return `You're the only owner of ${company?.name?.trim() || "your business"}. Make someone else an owner first, or close the business in Roam Plug Partners.`;
@@ -67,6 +70,7 @@ export async function accountDeletionCheck(admin: SupabaseClient, user: User): P
     canDelete: row.canDelete === true,
     blocker: blockerOf(row.blocker),
     company: row.company ?? null,
+    order: row.order ?? null,
     usesApple: usesApple(user),
   };
 }
@@ -161,11 +165,11 @@ export async function deleteOwnAccount(
 
   const { data, error } = await admin.schema("platform").rpc("delete_own_account", { p_user: user.id });
   if (error) throw new Error(error.message);
-  const row = (data || {}) as { deleted?: boolean; blocker?: unknown; company?: DeletionCheck["company"]; files?: unknown };
+  const row = (data || {}) as { deleted?: boolean; blocker?: unknown; company?: DeletionCheck["company"]; order?: DeletionCheck["order"]; files?: unknown };
   if (row.deleted !== true) {
     const code = blockerOf(row.blocker) ?? "owns_company";
-    const company = row.company ?? null;
-    return { ok: false, status: 409, code, message: blockedMessage(code, company), company };
+    const company = row.company ?? null, order = row.order ?? null;
+    return { ok: false, status: 409, code, message: blockedMessage(code, company, order), company, order };
   }
 
   // The database step has committed and cleared the file links, so a retry would not see these

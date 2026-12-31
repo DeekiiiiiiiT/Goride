@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { plugSend } from '../api';
 import { removeJob, sentAs, type OfflineJob } from '../offline';
 import { errText } from './account';
-import { money } from './country';
+import { money, type Pack } from './country';
 import { saveFile } from './Me';
 import { changed } from './mine';
 import { Btn, Field, Icon, Pill, Round, Say, Sheet, Tile, toast, useSheet } from './parts';
@@ -15,6 +15,8 @@ import { carName, dayLabel, dayOf, historyFile, jobLook, months, monthLabel, mon
 
 const FUEL = { icon: 'fuel-pump', tint: 'red' } as const;
 type Entry = { id: string; day: string; at: string; title: string; paid: number | null; fill?: Fill; service?: Service; job?: OfflineJob };
+/** Paid in another country's money: with that sign. */
+const paidFor = (s: Service, pack: Pack | null) => money(Number(s.cost), pack && s.money ? { ...pack, money: { ...pack.money, sign: s.money } } : pack);
 type Body = { litres: number; amount: number; odometer: number; grade: string | null; filledAt: string; clientId: string; vehicleId: string };
 export function HistoryScreen() {
   const unit = useUnit(); const { pack } = useRoad(); const [only, setOnly] = useState<'all' | 'fuel' | 'service'>('all'); const sheet = useSheet<'entry'>(); const [pick, setPick] = useState<Entry | null>(null);
@@ -31,7 +33,7 @@ export function HistoryScreen() {
       return <>
         <p className="rp-sub" style={{ margin: '0 0 12px' }}>{carName(mine.vehicle)}</p>
         <div className="rp-pills" role="group" aria-label="Show">{([['all', 'All'], ['fuel', 'Fuel'], ['service', 'Service']] as const).map(([id, label]) => <Pill key={id} on={only === id} onClick={() => setOnly(id)}>{label}</Pill>)}</div>
-        {all.length ? [...by].map(([month, rows]) => <section key={month} aria-label={monthLabel(month)}><h2 className="rp-month"><span>{monthLabel(month)}</span><span>{money(rows.reduce((n, r) => n + (r.paid || 0), 0), pack)}</span></h2><ol className="rp-plan slim">{rows.map((e) => { const b = e.job?.body as Body | undefined, km = e.fill?.odometer ?? e.service?.odometer ?? b?.odometer, l = e.fill?.litres ?? b?.litres; return <li key={e.id} className="ok"><i aria-hidden="true" /><button type="button" className="rp-card" data-live-row="" onClick={() => { setPick(e); sheet.show('entry'); }}><Tile look={e.service ? jobLook(e.service.jobs[0]) : FUEL} /><span className="mid"><span className="rp-name">{e.title}</span><span className="rp-sub">{[dayLabel(e.day).replace(/ \d{4}$/, ''), l ? `${Number(l).toFixed(1)} L` : null, km != null ? kmLabel(Number(km), unit) : null].filter(Boolean).join(' · ')}</span>{e.job ? <span className={`rp-chip ${e.job.refused ? 'bad' : 'wait'}`} style={{ marginTop: 6 }}>{e.job.refused ? 'Not saved' : 'Waiting for signal'}</span> : null}</span>{e.paid == null ? null : <b className="rp-fare">{money(e.paid, pack)}</b>}</button></li>; })}</ol></section>)
+        {all.length ? [...by].map(([month, rows]) => <section key={month} aria-label={monthLabel(month)}><h2 className="rp-month"><span>{monthLabel(month)}</span><span>{money(rows.reduce((n, r) => n + (r.service?.money ? 0 : r.paid || 0), 0), pack)}</span></h2><ol className="rp-plan slim">{rows.map((e) => { const b = e.job?.body as Body | undefined, km = e.fill?.odometer ?? e.service?.odometer ?? b?.odometer, l = e.fill?.litres ?? b?.litres; return <li key={e.id} className="ok"><i aria-hidden="true" /><button type="button" className="rp-card" data-live-row="" onClick={() => { setPick(e); sheet.show('entry'); }}><Tile look={e.service ? jobLook(e.service.jobs[0]) : FUEL} /><span className="mid"><span className="rp-name">{e.title}</span><span className="rp-sub">{[dayLabel(e.day).replace(/ \d{4}$/, ''), l ? `${Number(l).toFixed(1)} L` : null, km != null ? kmLabel(Number(km), unit) : null].filter(Boolean).join(' · ')}</span>{e.job ? <span className={`rp-chip ${e.job.refused ? 'bad' : 'wait'}`} style={{ marginTop: 6 }}>{e.job.refused ? 'Not saved' : 'Waiting for signal'}</span> : null}{e.service?.order_id ? <span className="rp-chip" style={{ marginTop: 6 }}>From your order</span> : null}</span>{e.paid == null ? null : <b className="rp-fare">{e.service ? paidFor(e.service, pack) : money(e.paid, pack)}</b>}</button></li>; })}</ol></section>)
           : <Say look={only === 'service' ? { icon: 'wrench', tint: 'slate' } : FUEL} title={only === 'service' ? 'No service yet' : only === 'fuel' ? 'No fuel yet' : 'Nothing here yet'} />}
         {sheet.open && pick ? <EntrySheet e={pick} mine={mine} onClose={sheet.close} /> : null}
       </>;
@@ -57,7 +59,7 @@ function EntrySheet({ e, mine, onClose }: { e: Entry; mine: Mine; onClose: () =>
   const drop = () => void run(e.job ? async () => { removeJob(e.job!.id); const gone = await sentAs(e.job!.id); if (gone) await plugSend(`/fuel-logs/${gone}`, 'DELETE'); } : () => plugSend(`/${s ? 'services' : 'fuel-logs'}/${s?.id || e.fill!.id}`, 'DELETE'), 'Deleted');
   const time = f ? new Date('created_at' in f ? f.created_at : f.filledAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : null;
   const facts: [string, string][] = f ? [['Paid', money(Number(f.amount), pack)], ['Litres', `${Number(f.litres).toFixed(1)} L${f.grade ? ` of ${gradeName(f.grade)}` : ''}`], ['Price', `${money(Number(f.amount) / Number(f.litres), pack, true)} a litre`], ['Odometer', kmLabel(Number(f.odometer), unit)]]
-    : [['Paid', s!.cost == null ? '–' : money(Number(s!.cost), pack)], ['Odometer', s!.odometer == null ? '–' : kmLabel(Number(s!.odometer), unit)], ['Who did it', s!.shop || (s!.done_by === 'me' ? 'I did' : s!.done_by === 'shop' ? 'A shop' : '–')]];
+    : [['Paid', s!.cost == null ? '–' : paidFor(s!, pack)], ['Odometer', s!.odometer == null ? '–' : kmLabel(Number(s!.odometer), unit)], ['Who did it', s!.order_id ? `${s!.shop || 'A shop'}, from your order` : s!.shop || (s!.done_by === 'me' ? 'I did' : s!.done_by === 'shop' ? 'A shop' : '–')]];
   return (
     <Sheet title={mode === 'delete' ? 'Delete this?' : e.title} sub={[dayLabel(e.day), time].filter(Boolean).join(', ')} onClose={onClose}
       foot={mode === 'see' ? <><Btn kind="second" icon="edit" onClick={() => { if (s) navigate(`/garage/service?id=${s.id}`, { replace: true }); else setMode('fix'); }}>Fix it</Btn><Btn kind="danger" icon="delete" onClick={() => setMode('delete')}>Delete</Btn></> : mode === 'fix' ? <Btn busy={busy} onClick={save}>Save</Btn> : <><Btn kind="second" onClick={() => setMode('see')}>Keep it</Btn><Btn kind="danger" busy={busy} onClick={drop}>Delete</Btn></>}>

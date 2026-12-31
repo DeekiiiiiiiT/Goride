@@ -915,7 +915,7 @@ end $$;
 
 -- What a garage has to do now. Nothing at all for a business without Mechanics.
 create function partners.job_counts(p_business uuid, p_shop uuid) returns jsonb language sql stable set search_path = '' as $$
-  select jsonb_build_object('new', count(*) filter (where o.state = 'asked'), 'answerBy', min(o.answer_by) filter (where o.state = 'asked'), 'coming', count(*) filter (where o.state in ('offered', 'accepted')),
+  select jsonb_build_object('new', count(*) filter (where o.state = 'asked'), 'answerBy', min(o.answer_by) filter (where o.state = 'asked'), 'newest', max(o.asked_at) filter (where o.state = 'asked'), 'coming', count(*) filter (where o.state in ('offered', 'accepted')),
       'today', count(*) filter (where o.state = 'accepted' and (o.come_at at time zone t.z)::date <= (now() at time zone t.z)::date), 'here', count(*) filter (where o.state in ('at_shop', 'working')),
       'waiting', count(*) filter (where exists (select 1 from partners.job_quote q where q.order_id = o.id and q.state = 'open')), 'ready', count(*) filter (where o.state = 'ready'),
       'newTime', count(*) filter (where o.offer_by = 'customer' and o.offer_until > now()))

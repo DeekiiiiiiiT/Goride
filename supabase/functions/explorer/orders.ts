@@ -2,6 +2,8 @@
 import type { Context, Hono } from "npm:hono@4.3.11";
 import type { SupabaseClient, User } from "npm:@supabase/supabase-js@2";
 import { z } from "https://deno.land/x/zod@v3.24.2/mod.ts";
+import { type OrderFiles, storePair, type Stored, withLinks } from "../_shared/orderPhotos.ts";
+import { BAD_PHOTO, readPhoto } from "../_shared/photoPair.ts";
 import { answerFor, type HoldsDeps } from "./holds.ts";
 
 type Refusal = { code?: string; message?: string; details?: string | null };
@@ -34,12 +36,17 @@ export const orderBody = z.object({
     // deno-lint-ignore no-control-regex
     words: z.string().transform((v) => v.replace(/[\u0000-\u0009\u000b-\u001f\u007f]+/g, " ").trim()).pipe(z.string().min(5, "Say a little more").max(500, "Use 500 letters or fewer")),
     canDrive: z.boolean(),
+    photos: z.array(id).max(4, "4 photos at most").refine((v) => new Set(v).size === v.length, "The same photo was sent twice").default([]),
   }).strict().nullable(),
   fee: money.nullable(),
 }).strict().refine((v) => v.services.length > 0 || v.problem !== null, { message: "Pick at least one service", path: ["services"] });
 const timeBody = z.union([z.object({ at: moment }).strict(), z.object({ yes: z.boolean(), offer: moment }).strict()]);
 
-export function registerOrders(app: Hono, deps: HoldsDeps) {
+/** What they ticked, and the total on their screen. */
+const answerBody = z.object({ yes: z.array(id).max(12), total: money }).strict();
+const MAX_PHOTO_BODY = 2 * 1024 * 1024;
+
+export function registerOrders(app: Hono, deps: HoldsDeps & { files: () => OrderFiles }) {
   const run = (what: (c: Context, sb: SupabaseClient, user: User) => Promise<Response>) => async (c: Context) => {
     c.header("Cache-Control", "no-store");
     let user: User;
@@ -61,10 +68,10 @@ export function registerOrders(app: Hono, deps: HoldsDeps) {
     return data as T;
   };
   /** The request's own key, with a print of what it asks for: a repeat gets the first answer, never a second order. */
-  const key = async (c: Context, asked: string): Promise<string | null> => {
+  const key = async (c: Context, asked: string | Uint8Array): Promise<string | null> => {
     const k = (c.req.header("Idempotency-Key") ?? "").trim();
     if (!/^[A-Za-z0-9_-]{8,100}$/.test(k)) return null;
-    const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${c.req.path}\n${asked}`));
+    const d = await crypto.subtle.digest("SHA-256", typeof asked === "string" ? new TextEncoder().encode(`${c.req.path}\n${asked}`) : asked as BufferSource);
     return `${k}|${Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, "0")).join("").slice(0, 32)}`;
   };
   const missing = (c: Context) => c.json({ code: "not_found", error: "We couldn't find that." }, 404);
@@ -90,6 +97,26 @@ export function registerOrders(app: Hono, deps: HoldsDeps) {
     await deps.profile(sb, user);
     return c.json(await call<{ id: string; code: string }>(sb, "plug_place_order", { p_user: user.id, d: got.data, p_key: k }), 201);
   }));
+  /** Before the order is sent. Ones never sent in an order are deleted within a day. */
+  app.post("/order-photos", run(async (c, sb, user) => {
+    const tooBig = () => c.json({ code: "photo_too_big", error: BAD_PHOTO.photo_too_big }, 413);
+    if (Number(c.req.header("content-length") ?? 0) > MAX_PHOTO_BODY) return tooBig();
+    if (!(await deps.hit(sb, user.id, "order_photo", 40))) return c.json({ code: "too_many", error: "That's a lot of photos. Try again in a while." }, 429);
+    const sent = new Uint8Array(await c.req.arrayBuffer());
+    if (sent.length > MAX_PHOTO_BODY) return tooBig();
+    const photo = readPhoto(sent);
+    if ("bad" in photo) return photo.bad === "photo_too_big" ? tooBig() : c.json({ code: photo.bad, error: BAD_PHOTO[photo.bad] }, 422);
+    const k = await key(c, sent);
+    if (!k) return c.json({ code: "request_key", error: OOPS }, 422);
+    const at = await call<{ done: boolean; photoId: string; big: string; small: string }>(sb, "start_job_photo", {
+      p_actor: user.id, p_business: null, p_order: null, p: { big: photo.big.ext, small: photo.small.ext, width: photo.big.width, height: photo.big.height, bytes: sent.length - 4 }, p_key: k,
+    });
+    if (!at.done) try { await storePair(deps.files(), at, photo); } catch (e) {
+      console.error("[orders] photo not stored", at.photoId, e instanceof Error ? e.message : "unknown");
+      return c.json({ code: "photos_down", error: "Photos can't be saved right now. Try again." }, 503);
+    }
+    return c.json(await withLinks(deps.files, { photo: await call<Stored>(sb, "finish_job_photo", { p_actor: user.id, p_photo: at.photoId }) }), 201);
+  }));
   app.get("/orders", run(async (c, sb, user) => {
     const before = moment.optional().safeParse(c.req.query("before") || undefined);
     if (!before.success) return c.json({ code: "invalid", error: OOPS }, 422);
@@ -100,7 +127,16 @@ export function registerOrders(app: Hono, deps: HoldsDeps) {
     const order = id.safeParse(c.req.param("id"));
     if (!order.success) return missing(c);
     const [row] = await call<unknown[]>(sb, "plug_my_orders", { p_user: user.id, p_order: order.data });
-    return row ? c.json({ order: row }) : missing(c);
+    return row ? c.json({ order: await withLinks(deps.files, row) }) : missing(c);
+  }));
+  app.post("/orders/:id/prices/:list", run(async (c, sb, user) => {
+    const order = id.safeParse(c.req.param("id")), list = id.safeParse(c.req.param("list"));
+    if (!order.success || !list.success) return missing(c);
+    const { text, sent } = await parsed(c), got = answerBody.safeParse(sent);
+    if (!got.success) return c.json({ code: "invalid", error: "Check what you picked and try again." }, 422);
+    const k = await key(c, text);
+    if (!k) return c.json({ code: "request_key", error: OOPS }, 422);
+    return c.json(await call<{ id: string }>(sb, "plug_answer_prices", { p_user: user.id, p_order: order.data, p_quote: list.data, d: got.data, p_key: k }));
   }));
   const step = (name: string, d: (c: Context) => Promise<{ text: string; d: unknown } | null>) => run(async (c, sb, user) => {
     const order = id.safeParse(c.req.param("id"));
