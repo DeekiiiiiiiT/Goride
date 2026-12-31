@@ -14,7 +14,7 @@
  */
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { authorizeCronOrServiceRole } from "../_shared/authorizeCronOrServiceRole.ts";
-import { r2FromEnv } from "../_shared/objectStorage/r2Client.ts";
+import { manualFiles } from "../_fleet-server/maintenance_manual_storage.ts";
 import { checkProviderGuards } from "../_fleet-server/api_usage_logger.ts";
 import { createManualJobDb } from "../_fleet-server/maintenance_manual_job_db.ts";
 import {
@@ -79,9 +79,9 @@ Deno.serve(withErrorReports("maintenance-manual-worker", async (req) => {
   const supabase = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 
   // No R2 keys means the file cannot be read; the worker then waits instead of burning a page's attempts.
-  let store: ReturnType<typeof r2FromEnv> | null = null;
+  let store: ReturnType<typeof manualFiles> | null = null;
   try {
-    store = r2FromEnv();
+    store = manualFiles();
   } catch (err) {
     console.error("[maintenance-manual-worker] R2 not configured", err);
   }

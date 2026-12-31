@@ -15,7 +15,7 @@ export const MANUAL_PAGE_JOB_COLUMNS =
   "id, manual_id, page_no, status, attempts, error, rows_found, rows_dropped, reader, lease_until, next_attempt_at, started_at, finished_at";
 
 export const MANUAL_COLUMNS =
-  "id, platform_id, market, title, file_key, file_sha256, page_count, page_from, page_to, pages, doc_type, page_offset, year_from, year_to, month_from, month_to, printed_date, status, progress_page, reject_reason, stop_reason, extra_platform_ids, make, model, models, engine_codes, powertrain, model_codes, type_codes, page_engine_cc";
+  "id, platform_id, market, title, file_key, file_sha256, page_count, page_from, page_to, pages, doc_type, page_offset, year_from, year_to, month_from, month_to, printed_date, status, progress_page, reject_reason, stop_reason, extra_platform_ids, make, model, models, engine_codes, powertrain, model_codes, type_codes, page_engine_cc, car_scope";
 
 export type PageJobStatus = "queued" | "reading" | "done" | "failed" | "skipped";
 
@@ -65,6 +65,8 @@ export type ManualRow = {
    * narrows nothing when its values are placed.
    */
   page_engine_cc?: Record<string, number> | null;
+  /** The exact versions the owner confirmed for a two-name booklet, and the ones left out. Null for every other book. */
+  car_scope?: Record<string, unknown> | null;
   /**
    * Step 5a item 2: the 型式 rows the book's own pages printed — [{code, engine, drive, gearbox, fuel, page}]. Null
    * until a page prints one. A book whose cover printed no model code gets its model_codes from these rows.
@@ -170,7 +172,7 @@ export type ManualJobDb = {
   /** The catalogue versions of the families a book covers, for pre-ticking a spec row's "applies to". */
   loadVersions(
     platformIds: string | string[],
-    only?: { make?: string | null; model?: string | null; models?: string[] | null },
+    only?: { make?: string | null; model?: string | null; models?: string[] | null; leftOut?: string[] | null },
   ): Promise<SpecVersion[]>;
 };
 
@@ -524,7 +526,9 @@ export function createManualJobDb(supabase: SupabaseClient): ManualJobDb {
         .filter((row) => !make || (same(row.make, make) && wanted.some((m) => same(row.model, m))))
         // BU-ENG-63: a retired copy (merged into a kept car) is never a car a book may be placed on. The kept car is
         // its own row in this same scope, so the book's cars do not shrink; only the retired duplicate leaves.
-        .filter((row) => row.merged_into_id == null && String(row.status ?? "active") !== "retired");
+        .filter((row) => row.merged_into_id == null && String(row.status ?? "active") !== "retired")
+        // The versions the owner left out of a two-name booklet are not its cars (the gate in the database says the same).
+        .filter((row) => !(only?.leftOut ?? []).includes(String(row.id)));
       return rows.map((row) => {
         const from = row.production_start_year == null ? null : Number(row.production_start_year);
         const to = row.production_end_year == null ? null : Number(row.production_end_year);
