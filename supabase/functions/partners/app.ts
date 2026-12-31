@@ -11,7 +11,7 @@ import { applyCorsNpm } from "../_shared/corsAllowlistNpm.ts";
 import { CORS_EXPOSE_HEADERS } from "../_shared/corsDefaults.ts";
 import { jwtAssuranceLevel } from "../_shared/productAdmin.ts";
 import { clientIp } from "../_shared/clientIp.ts";
-import { body, fieldErrors, id as uuid, query, type z } from "./input.ts";
+import { body, fieldErrors, id as uuid, query, section, type z } from "./input.ts";
 import { cleanRow } from "./stockList.ts";
 import { BAD_PHOTO, type PhotoFiles, readPhoto } from "./photos.ts";
 import { askMail, type AskNotice, inviteMail, type Mail, type Closing, closingMail, type Morning, morningMail, PARTNERS_APP_URL, type Sent } from "./email.ts";
@@ -335,12 +335,21 @@ export function createApp(deps: Deps) {
   });
 
   // ---- One business: /b/:business/… The database function checks membership and role. ----
+  const sectionOf = (c: Context<Env>) => {
+    const s = section.safeParse(c.req.param("section"));
+    if (!s.success) throw new Refused(404, { code: "not_found", message: "We couldn't find that." });
+    return s.data;
+  };
   const who = (c: Context<Env>) => ({ p_actor: c.get("me").id, p_business: param(c, "business") });
 
   app.get("/b/:business", async (c) => c.json(await call("get_business", who(c))));
   app.patch("/b/:business", async (c) => c.json(await call("edit_business", { ...who(c), d: await readBody(c, body.editBusiness), p_key: key(c) })));
   app.post("/b/:business/close", async (c) =>
     c.json(await call("close_business", { ...who(c), p_name: (await readBody(c, body.closeBusiness)).name, p_key: key(c) })));
+
+  /** On asks Roam (or asks again after a no); off hides it and keeps everything. */
+  app.put("/b/:business/sections/:section", async (c) =>
+    c.json(await call("set_section", { ...who(c), p_section: sectionOf(c), p_on: (await readBody(c, body.section)).on, p_key: key(c) })));
 
   app.get("/b/:business/shops", async (c) => c.json({ shops: await call("list_shops", who(c)) }));
   app.post("/b/:business/shops", async (c) =>
@@ -628,7 +637,7 @@ export function createApp(deps: Deps) {
 
   app.get("/admin/businesses", async (c) => {
     const f = readQuery(c, query.adminBusinesses);
-    return c.json(await call("admin_businesses", { p_actor: c.get("me").id, p_status: f.status ?? null, p_query: f.q ?? null, p_parish: f.parish ?? null, ...after(f) }));
+    return c.json(await call("admin_businesses", { p_actor: c.get("me").id, p_status: f.status ?? null, p_query: f.q ?? null, p_parish: f.parish ?? null, p_asking: f.asking ?? false, ...after(f) }));
   });
   app.get("/admin/businesses/:business", async (c) => c.json(await call("admin_business", who(c))));
   app.get("/admin/businesses/:business/photo-counts", async (c) => c.json(await call("admin_photo_counts", who(c))));
@@ -638,6 +647,10 @@ export function createApp(deps: Deps) {
       return c.json(await call("admin_set_status", { ...who(c), p_action: what, p_reason: "reason" in b ? b.reason : null, p_key: key(c) }));
     });
   }
+  app.post("/admin/businesses/:business/sections/:section", async (c) => {
+    const b = await readBody(c, body.answerSection);
+    return c.json(await call("admin_answer_section", { ...who(c), p_section: sectionOf(c), p_yes: b.yes, p_reason: b.yes ? null : b.reason, p_key: key(c) }));
+  });
   /** Shops whose name or pin waits for Roam. */
   app.get("/admin/shops-to-check", async (c) => {
     const f = readQuery(c, query.shopsToCheck);

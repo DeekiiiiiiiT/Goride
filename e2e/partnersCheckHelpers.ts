@@ -53,11 +53,11 @@ async function send(who: Person, method: string, path: string, body?: unknown) {
 async function must(who: Person, method: string, path: string, body?: unknown) { const r = await call(who, method, path, body); if (r.status >= 300) throw new Error(`${method} ${path}: ${r.status} ${JSON.stringify(r.body)}`); return r.body; }
 
 export type Store = { id: string; name: string; shop: string; owner: Person; item: (o: Record<string, unknown>) => Promise<string>; sell: (lines: [string, number][]) => Promise<any>; join: (name: string, role: "owner" | "manager" | "staff") => Promise<Person>; addShop: (name: string) => Promise<string>; count: (id: string) => number; must: (m: string, p: string, b?: unknown) => Promise<any> };
-export async function store(status = "approved", name = `Shop ${randomUUID().slice(0, 6)}`): Promise<Store> {
+export async function store(status = "approved", name = `Shop ${randomUUID().slice(0, 6)}`, /** What it does. Left out: an older app's join, a parts store. */ sections?: ("auto_parts" | "mechanics")[]): Promise<Store> {
   const owner = await person("Olive Owner");
-  const j = await must(owner, "POST", "/join", { business: { name, phone: "876-555-0100", email: owner.email, parish: "Kingston" }, shop: { name: "Main shop", parish: "Kingston", lat: 18.01, lng: -76.79, hours: { mon: ["08:00", "17:00"], sun: null } } });
+  const j = await must(owner, "POST", "/join", { ...(sections ? { sections } : {}), business: { name, phone: "876-555-0100", email: owner.email, parish: "Kingston" }, shop: { name: "Main shop", parish: "Kingston", lat: 18.01, lng: -76.79, hours: { mon: ["08:00", "17:00"], sun: null } } });
   const id = j.businessId as string, shop = j.shopId as string;
-  if (status !== "waiting") sql(`update partners.business set status = ${lit(status)}${status === "suspended" ? ", status_reason = 'Checking stock'" : ""}${status === "approved" ? ", approved_at = now()" : ""} where id = ${lit(id)}`);
+  if (status !== "waiting") sql(`update partners.business set status = ${lit(status)}${status === "suspended" ? ", status_reason = 'Checking stock'" : ""}${status === "approved" ? ", approved_at = now()" : ""} where id = ${lit(id)}; update partners.business_section set approved_at = now() where business_id = ${lit(id)} and is_on`);
   const go = (m: string, p: string, b?: unknown) => must(owner, m, `/b/${id}${p}`, b);
   return {
     id, name, shop, owner, must: go,

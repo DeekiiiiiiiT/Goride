@@ -28,13 +28,15 @@ export const MENU: Item[] = [
 /** The phone's bottom bar. Everything else is under More. */
 const BAR = ['/', '/people', '/businesses', '/wanted'];
 export const UNDER_MORE = MENU.filter((m) => !BAR.includes(m.to));
+/** Businesses counts new ones and the ones asking to do more. */
+const waitingAt = (needs?: Needs, badge?: keyof Needs) => (!needs || !badge ? 0 : (needs[badge] ?? 0) + (badge === 'businesses' ? needs.sections ?? 0 : 0));
 export const more = (n: number) => (n > 999 ? '999+' : count(n));
 
 type Row = { key: string; thing: ThingName; text: string; to: string };
 export function needRows(n?: Needs, /** The one thing that isn't working, by name. */ ill?: string): Row[] {
   if (!n) return [];
   const row = (k: keyof Needs, thing: ThingName, one: string, many: string, to: string) => (n[k] ? [{ key: k, thing, text: `${more(n[k])} ${n[k] === 1 ? one : many}`, to }] : []);
-  return [...row('businesses', 'business', 'business to approve', 'businesses to approve', '/businesses'), ...row('shops', 'shop', 'shop to check', 'shops to check', '/check/shops'), ...row('photos', 'photo', 'photo to check', 'photos to check', '/check/photos'), ...row('unlinked', 'link', 'part not linked', 'parts not linked', '/not-linked'), ...row('health', 'health', 'thing not working', 'things not working', '/health').map((r) => (ill && n.health === 1 ? { ...r, text: ill } : r))];
+  return [...row('businesses', 'business', 'business to approve', 'businesses to approve', '/businesses'), ...row('sections', 'wrench', 'business asking to do more', 'businesses asking to do more', '/businesses?asking=1'), ...row('shops', 'shop', 'shop to check', 'shops to check', '/check/shops'), ...row('photos', 'photo', 'photo to check', 'photos to check', '/check/photos'), ...row('unlinked', 'link', 'part not linked', 'parts not linked', '/not-linked'), ...row('health', 'health', 'thing not working', 'things not working', '/health').map((r) => (ill && n.health === 1 ? { ...r, text: ill } : r))];
 }
 export function NeedList({ rows, failed, loading, go }: { rows: Row[]; failed?: boolean; loading?: boolean; go?: () => void }) {
   if (loading) return <span role="status" aria-label="Loading" className="skeleton my-3 block h-14" />;
@@ -78,7 +80,7 @@ const Logo = ({ size = 40 }: { size?: number }) => <img src={tower} alt="" width
 function SideMenu() {
   const { me } = useMe(); const needs = useNeeds().data;
   const group = (items: Item[]) => (
-    <div className="relative flex flex-col gap-1 before:absolute before:bottom-6 before:left-[19px] before:top-6 before:w-[3px] before:rounded-full before:bg-signal before:content-[''] max-lg:before:hidden">{items.map((m) => { const n = m.badge ? needs?.[m.badge] ?? 0 : 0; return (
+    <div className="relative flex flex-col gap-1 before:absolute before:bottom-6 before:left-[19px] before:top-6 before:w-[3px] before:rounded-full before:bg-signal before:content-[''] max-lg:before:hidden">{items.map((m) => { const n = waitingAt(needs, m.badge); return (
       <NavLink key={m.to} to={m.to} end={m.to === '/'} className={({ isActive }) => cx('relative flex min-h-12 items-center gap-3 rounded-full pl-3 pr-3 text-[15px] font-semibold focus-visible:outline-signal max-lg:min-h-16 max-lg:flex-col max-lg:justify-center max-lg:gap-1 max-lg:rounded-2xl max-lg:px-1 max-lg:text-[12px]', isActive ? 'bg-signal text-deep' : 'text-white hover:bg-white/10')}>
         {({ isActive }) => <><span className={cx('grid h-[17px] w-[17px] shrink-0 place-items-center rounded-full border-[3px] max-lg:hidden', isActive ? 'border-deep bg-deep' : 'border-white bg-wall')} /><Icon name={m.line} size={22} fill={isActive} /><span className="min-w-0 flex-1 max-lg:flex-none max-lg:text-center max-lg:leading-tight">{m.label}</span>{n ? <span className={cx('num grid h-6 min-w-6 place-items-center rounded-full px-1.5 text-[13px] font-extrabold max-lg:absolute max-lg:right-1 max-lg:top-1 max-lg:h-5 max-lg:min-w-5 max-lg:text-[11px]', isActive ? 'bg-deep text-signal' : 'bg-signal text-deep')}><span className="sr-only">, waiting: </span>{more(n)}</span> : null}</>}
       </NavLink>); })}</div>
@@ -115,7 +117,7 @@ export function Page({ title, back, main, lead, tag, actions, phoneActions, foot
 }
 function TabBar() {
   const needs = useNeeds().data; const items = [...BAR.map((to) => MENU.find((m) => m.to === to)!), { to: '/more', label: 'More', line: 'grid_view', badge: undefined }];
-  return <nav aria-label="Menu" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-surface px-2 pb-[max(8px,var(--safe-b))] pt-2">{items.map((t) => { const n = t.badge ? needs?.[t.badge] ?? 0 : 0; return <NavLink key={t.to} to={t.to} end={t.to === '/'} className={({ isActive }) => cx('relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[20px] text-[12px] font-semibold', isActive ? 'bg-signal text-deep' : 'text-muted')}>{({ isActive }) => <><Icon name={t.line} size={24} fill={isActive} />{t.label}{n && !isActive ? <span className="num absolute right-[calc(50%-26px)] top-1 grid h-5 min-w-5 place-items-center rounded-full bg-signal px-1 text-[11px] font-extrabold text-deep">{more(n)}</span> : null}</>}</NavLink>; })}</nav>;
+  return <nav aria-label="Menu" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-surface px-2 pb-[max(8px,var(--safe-b))] pt-2">{items.map((t) => { const n = waitingAt(needs, t.badge); return <NavLink key={t.to} to={t.to} end={t.to === '/'} className={({ isActive }) => cx('relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[20px] text-[12px] font-semibold', isActive ? 'bg-signal text-deep' : 'text-muted')}>{({ isActive }) => <><Icon name={t.line} size={24} fill={isActive} />{t.label}{n && !isActive ? <span className="num absolute right-[calc(50%-26px)] top-1 grid h-5 min-w-5 place-items-center rounded-full bg-signal px-1 text-[11px] font-extrabold text-deep">{more(n)}</span> : null}</>}</NavLink>; })}</nav>;
 }
 
 /** Signed-out pages and the second step: the indigo wall with its transit lines, and one ticket. */
@@ -135,7 +137,7 @@ export function Wall({ title, picture, wide, children, big }: { title: string; p
 export const Tower = () => <Logo size={44} />;
 export function MoreTiles() {
   const { me } = useMe(); const needs = useNeeds().data;
-  return <Page title="More" main><ul className="grid grid-cols-2 gap-3">{UNDER_MORE.map((m) => { const n = m.badge ? needs?.[m.badge] ?? 0 : 0; return <li key={m.to}><Link to={m.to} className="card relative flex min-h-[124px] flex-col items-center justify-center gap-2.5 p-3 font-semibold"><Thing name={m.thing} size={56} />{m.label}{n ? <span className="absolute right-3 top-3"><Tag look="signal">{more(n)}</Tag></span> : null}</Link></li>; })}</ul>
+  return <Page title="More" main><ul className="grid grid-cols-2 gap-3">{UNDER_MORE.map((m) => { const n = waitingAt(needs, m.badge); return <li key={m.to}><Link to={m.to} className="card relative flex min-h-[124px] flex-col items-center justify-center gap-2.5 p-3 font-semibold"><Thing name={m.thing} size={56} />{m.label}{n ? <span className="absolute right-3 top-3"><Tag look="signal">{more(n)}</Tag></span> : null}</Link></li>; })}</ul>
     <Link to="/account" className="card flex min-h-[72px] items-center gap-3 px-4 py-3"><Avatar name={me.name} /><span className="min-w-0 flex-1"><span className="block truncate font-semibold">{me.name}</span><span className="block text-[14px] text-muted">{accessName[me.access!]}</span></span><Icon name="chevron_right" className="text-muted" /></Link></Page>;
 }
 /** The words while the first answer is on its way. */

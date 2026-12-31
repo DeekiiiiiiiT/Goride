@@ -86,9 +86,17 @@ const supplier = z.object({ name: need(80, "Enter a name"), phone, note: opt(300
 /** Google's name for one phone. */
 const phoneToken = z.string().regex(/^[\w:%.-]{20,4096}$/, "Alerts don't work on this phone.");
 
+/** What a business can do on Roam Plug today. */
+export const section = z.enum(["auto_parts", "mechanics"]);
+
 export const body = {
   none: z.object({}).strict(),
-  join: z.object({ business: z.object(businessFields).strict(), shop: shop.refine(bothOrNeither, pinMessage) }).strict(),
+  /** sections: missing from an older app, which only joins parts stores. */
+  join: z.object({
+    business: z.object(businessFields).strict(), shop: shop.refine(bothOrNeither, pinMessage),
+    sections: z.array(section).min(1, "Pick what you do.").max(2).refine((v) => new Set(v).size === v.length, "The same one was sent twice").optional(),
+  }).strict(),
+  section: z.object({ on: z.boolean() }).strict(),
   editBusiness: z.object(businessFields).strict().partial().refine(notEmpty, "Nothing to save"),
   closeBusiness: z.object({ name: z.string().max(200) }).strict(),
   addShop: shop.refine(bothOrNeither, pinMessage),
@@ -177,6 +185,7 @@ export const body = {
   }).strict(),
   loadUpload: z.object({ noLinks: z.array(z.number().int().min(1).max(5000)).max(5000).optional() }).strict(),
   roamReason: z.object({ reason: need(500, "Say why") }).strict(),
+  answerSection: z.object({ yes: z.literal(true) }).strict().or(z.object({ yes: z.literal(false), reason: need(200, "Say why") }).strict()),
   link: z.object({ businessId: id, partId: id, itemIds: z.array(id).min(1, "Tick a part first").max(500) }).strict(),
 };
 
@@ -245,7 +254,7 @@ export const query = {
   }).strict(),
   uploads: z.object({ before: stamp, limit }).strict(),
   adminBusinesses: z.object({
-    status: z.enum(["waiting", "approved", "suspended", "closed"]).optional(), q, parish: z.string().trim().min(1).max(60).optional(), afterName: z.string().max(200).optional(), afterId: id.optional(), limit,
+    status: z.enum(["waiting", "approved", "suspended", "closed"]).optional(), q, parish: z.string().trim().min(1).max(60).optional(), /** Something they asked to do waits for Roam. */ asking: flag, afterName: z.string().max(200).optional(), afterId: id.optional(), limit,
   }).strict().refine(cursorTogether("afterName", "afterId")),
   adminStock: z.object({
     q, car: id.optional(), component: id.optional(), year: z.coerce.number().int().min(1950).max(2100).optional(), parish: parish.optional(),

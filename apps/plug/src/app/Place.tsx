@@ -10,6 +10,7 @@ import { useSaved } from './saved';
 import { share } from './share';
 import { standLine, StandPhotos, SuggestRoute, TripRow } from './trips';
 import { ShopPage } from './Shop';
+import { countShop, type Kind } from '../live/count';
 import { photoUrl } from '../live/photo';
 import { fuelSigns, useServer, type Spot } from './spots';
 import { wayTo } from './settings';
@@ -81,6 +82,9 @@ function PlacePage({ spot, pack }: { spot: Spot; pack: Pack | null }) {
   const tolls = useServer<{ plazas: Toll[] }>(spot.type === 'toll_plaza' ? '/tolls' : null);
   const look = lookOf(spot.type); const open = openLine(spot.hours, pack?.timeZone); const call = telLink(spot.phone, pack); const fuel = fuelSigns(spot); const toll = tollSigns(tolls.data?.plazas.find((p) => p.id === spot.id)?.prices);
   const walk = onFoot(spot, fix);
+  // The garage sees how many people looked and tapped, never who.
+  const tell = (kind: Kind) => { if (spot.garage) countShop(spot.id, kind); };
+  useEffect(() => { if (spot.garage) countShop(spot.id, 'look'); }, [spot.garage, spot.id]);
   const inside = spot.inside || [];
   // What has a page of its own is shown by name, never as a plain picture too.
   const here = [...new Set(spot.has)].filter((h) => HERE_LOOK[h] && !ownKind(h) && HERE_LOOK[h].icon !== look.icon);
@@ -89,7 +93,7 @@ function PlacePage({ spot, pack }: { spot: Spot; pack: Pack | null }) {
     <>
       <Screen name="place" title={spot.name} back="/home" right={<><Round icon="bookmark" fill={saved.on} pressed={saved.on} label={saved.on ? 'Remove from Saved' : 'Save'} onClick={() => { void saved.flip(); }} /><Round icon="more_vert" label="More" onClick={() => sheet.show('more')} /></>}
         under={spot.routes?.length ? <div className="rp-tabline" role="tablist">{([['routes', 'Routes'], ['about', 'About']] as const).map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}>{label}</button>)}</div> : null}
-        foot={<><LinkBtn icon="directions" href={directions(spot, fix)}>{spot.type === 'taxi_stand' && walk ? 'Walk to the stand' : 'Directions'}</LinkBtn>{call ? <a className="rp-btn second square" aria-label={`Call ${spot.name}`} href={call}><Icon name="call" /></a> : null}</>}>
+        foot={<><LinkBtn icon="directions" href={directions(spot, fix)} onClick={() => tell('directions')}>{spot.type === 'taxi_stand' && walk ? 'Walk to the stand' : 'Directions'}</LinkBtn>{call ? <a className="rp-btn second square" aria-label={`Call ${spot.name}`} href={call} onClick={() => tell('call')}><Icon name="call" /></a> : null}</>}>
         {tab === 'routes' && spot.routes ? <>{spot.photo || standLine({ how: spot.address, park: spot.park }) ? <section className="rp-card rp-standcard" aria-label="The stand">{spot.photo ? <StandPhotos stand={spot} /> : null}{standLine({ how: spot.address, park: spot.park }) ? <p className="rp-line" style={{ paddingBottom: 0 }}><Icon name="location_on" /><span>{standLine({ how: spot.address, park: spot.park })}</span></p> : null}</section> : null}<div className="rp-stack">{spot.routes.map((t) => <TripRow key={t.id} trip={t} pack={pack} from={false} card />)}</div><div style={{ marginTop: 16 }}><Btn kind="second wide" icon="add" onClick={() => sheet.show('suggest')}>Suggest a route</Btn></div></> : <>
         <div className={`rp-hero ${spot.photo ? 'photo' : ''}`}><Face look={look} logo={spot.logo} />{spot.photo ? <img src={photoUrl(spot.photo)} alt={spot.name} decoding="async" onError={(e) => { e.currentTarget.style.display = 'none'; }} /> : null}</div>
         <section className="rp-card" aria-label="About">

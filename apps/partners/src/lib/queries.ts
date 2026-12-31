@@ -6,6 +6,7 @@ import type { SalesDates } from './salesDates';
 import type { LabelRow } from './labels';
 import type { PricePart } from './prices';
 import { byThisClock } from './holdAsks';
+import type { GarageStep } from './sections';
 import type { Ask, Business, Car, CatalogPart, Hold, HoldAsk, Invite, Item, LateSale, Member, Move, NotSelling, OrderedPage, PastPrice, PlugResults, PriceChange, PriceChangePage, Reorder, RunningCount, Sale, SalesReport, Shop, Supplier, Upload } from './types';
 
 /** Offline, the rows of the last shop or filter must not stand in for the one just picked. */
@@ -13,7 +14,7 @@ export function fresh<D, Q extends { data: D | undefined; isPending: boolean; is
   return q.isPlaceholderData && q.fetchStatus === 'paused' ? { ...q, data: undefined, isPending: true } : q;
 }
 
-export type StockTotals = { items: number; low: number; out: number; notLinked: number; faulty: number; /** The shelf count that's running in this shop. */ count?: RunningCount | null; holds?: { held: number; missing: number; ranOut: number; /** Customers on Roam Plug waiting for an answer. */ asking?: number }; /** Asked for, added by Roam, not linked yet. */ added?: number; /** Sales made offline that need attention. */ late?: number; /** The newest message from Roam this person hasn't closed. Owners and managers. */ notice?: Notice | null };
+export type StockTotals = { items: number; low: number; out: number; notLinked: number; faulty: number; /** The shelf count that's running in this shop. */ count?: RunningCount | null; holds?: { held: number; missing: number; ranOut: number; /** Customers on Roam Plug waiting for an answer. */ asking?: number }; /** Asked for, added by Roam, not linked yet. */ added?: number; /** Sales made offline that need attention. */ late?: number; /** The newest message from Roam this person hasn't closed. Owners and managers. */ notice?: Notice | null; /** Mechanics is on: what is done and what is left before the first order. Owners and managers. */ garage?: GarageStep[] | null };
 export type Notice = { id: string; title: string; body: string; link: string | null };
 export function useHome(shop: string | null) {
   const { business, path } = useBusiness();

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { messageOf } from '../lib/api';
 import { usePhone } from '../lib/device';
-import { accessName, addDays, dayHead, isoDay, time, weekOf } from '../lib/format';
+import { accessName, addDays, dayHead, isoDay, KINDS as KIND_NAMES, time, weekOf } from '../lib/format';
 import { askLog, pages, useLog, type LogFilter } from '../lib/queries';
 import type { Access, Act } from '../lib/types';
 import { useFilters, useSheet } from '../lib/url';
@@ -14,12 +14,13 @@ import { ListState, NoMatch, ShowMore, State } from '../ui/states';
 /** What was done, in words, and what it was done to. */
 const DONE: Record<string, [ThingName, string]> = {
   approve: ['business', 'approved a business'], suspend: ['stop', 'suspended a business'], reopen: ['business', 'reopened a business'], shop_ok: ['shop', 'approved a shop'], shop_no: ['shop', 'refused a shop'],
+  section_ok: ['wrench', 'approved'], section_no: ['wrench', 'refused'],
   photo_ok: ['photo', 'approved a photo'], photo_no: ['photo', 'refused a photo'], link: ['link', 'linked a part'], staff_invite: ['staff', 'invited someone'], staff_cancel_invite: ['staff', 'cancelled an invite'], staff_join: ['staff', 'joined'], staff_change: ['staff', "changed someone's access"], staff_remove: ['staff', 'removed someone'], asks_on: ['hold', 'turned holds back on'],
   person_search: ['search', 'searched for a person'], person_open: ['people', 'opened a person'], person_suspend: ['stop', 'suspended a person'], person_reopen: ['people', 'reopened a person'], person_email: ['message', 'sent a password email'], person_sign_out: ['lock', 'signed someone out everywhere'],
   message_write: ['message', 'wrote a message'], message_change: ['message', 'changed a message'], message_delete: ['message', 'deleted a draft'], message_test: ['message', 'tested a message'], message_send: ['message', 'sent a message'], message_stop: ['message', 'stopped a message'],
   section_off: ['settings', 'turned off a section'], section_on: ['settings', 'turned on a section'], contact_change: ['speech', 'changed the support contacts'], scans_change: ['paper', 'changed the scan limit'], app_change: ['laptop', 'changed the app update settings'],
 };
-export const actWords = (a: Act) => { const [thing, done] = DONE[a.action] ?? ['log', a.action.replace(/_/g, ' ')]; return { thing, title: `${a.who} ${done}` }; };
+export const actWords = (a: Act) => { const [thing, done] = DONE[a.action] ?? ['log', a.action.replace(/_/g, ' ')]; return { thing, title: `${a.who} ${done}${a.section ? ` ${KIND_NAMES.find((k) => k.id === a.section)?.name}` : ''}` }; };
 export function actDetail(a: Act): string {
   const access = a.reason && a.reason in accessName ? accessName[a.reason as Access] : a.reason;
   if (a.action.startsWith('staff')) return [a.action === 'staff_join' ? null : a.target, access].filter(Boolean).join(' · ');

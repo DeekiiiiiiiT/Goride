@@ -5,7 +5,7 @@ import { useOnline, usePhone } from '../lib/device';
 import { cleanupLine, count, date, hoursLines, KINDS, openLine, placeLine } from '../lib/format';
 import { pages, useBusiness, useLog } from '../lib/queries';
 import { useMe, useSave } from '../lib/session';
-import type { BizFull, BizShop } from '../lib/types';
+import type { BizFull, BizShop, GarageStep, SectionKey } from '../lib/types';
 import { useSheet } from '../lib/url';
 import { Page } from '../frame';
 import { BizAvatar, Button, cx, Icon, Note, Problem, StatusTag, Tag, TextField, Thing, Tip, type ThingName } from '../ui/kit';
@@ -24,18 +24,33 @@ export function Business() {
   const gone = !!b.cleanup?.deletedAt || !!b.cleanup?.deleting; const tabs = TABS.filter((t) => (gone ? t.id === 'about' || t.id === 'history' : t.id !== 'stock' || b.sections.auto_parts !== false)); const at = tabs.find((t) => t.id === tab);
   if (!at) return <Navigate to={`/businesses/${b.id}`} replace />;
   const act = canAct && !gone; const stock = `/stock?business=${b.id}&all=1`; const canSuspend = act && (b.status === 'waiting' || b.status === 'approved');
-  const main = at.id === 'stock' ? <Button look="primary" onClick={() => nav(stock)}>See its stock</Button> : at.id !== 'about' ? null : act && b.status === 'waiting' ? <Button look="primary" icon="check" disabled={!online} onClick={() => open('approve')}>Approve</Button> : act && (b.status === 'suspended' || b.status === 'closed') ? <Button look="primary" icon="refresh" disabled={!online} onClick={() => open('reopen')}>Reopen</Button> : null;
+  // A new business: one tap says yes to it and to what it asked for. An open one can ask to do more.
+  const asking = KINDS.filter((k) => b.sectionStates[k.id as SectionKey]?.state === 'checking'); const open_ = b.status === 'waiting' || b.status === 'approved'; const name = (k: { name: string }) => (b.status === 'approved' && asking.length > 1 ? ` ${k.name}` : '');
+  const first = asking[0]; const okay = b.status === 'waiting' && KINDS.some((k) => b.sectionStates[k.id as SectionKey]?.state === 'on');
+  const answers = act && open_ && (first || okay) ? <>{first ? <Button look="danger" disabled={!online} onClick={() => open(`no-${first.id}`)}>Refuse{name(first)}</Button> : null}<Button look="primary" icon="check" disabled={!online} onClick={() => open(b.status === 'waiting' ? 'approve' : `yes-${first.id}`)}>Approve{first ? name(first) : ''}</Button></> : null;
+  const said = /^(yes|no)-(auto_parts|mechanics)$/.exec(sheet ?? '');
+  const main = at.id === 'stock' ? <Button look="primary" onClick={() => nav(stock)}>See its stock</Button> : at.id !== 'about' ? null : answers ? answers : act && (b.status === 'suspended' || b.status === 'closed') ? <Button look="primary" icon="refresh" disabled={!online} onClick={() => open('reopen')}>Reopen</Button> : null;
   const dots = <Menu items={[canSuspend && { label: 'Suspend', icon: 'block', danger: true, disabled: !online, onPick: () => open('suspend') }]} />;
   return (
     <Page title={b.name} back="/businesses" lead={<BizAvatar name={b.name} size={48} />} tag={<StatusTag status={b.status} />} actions={dots} phoneActions={dots} foot={main}>
       <nav aria-label="About this business" className={cx('no-bar flex gap-2 overflow-x-auto', phone ? '-order-1 -mx-4 px-4 py-1' : 'card w-fit max-w-full !rounded-full p-1.5')}>{tabs.map((t) => <Link key={t.id} to={`/businesses/${b.id}${t.id === 'about' ? '' : `/${t.id}`}`} replace aria-current={at.id === t.id ? 'page' : undefined} ref={(el) => { if (el && phone && at.id === t.id) el.parentElement!.scrollLeft = el.offsetLeft - (el.parentElement!.clientWidth - el.offsetWidth) / 2; }} className={cx('pill', !phone && '!border-transparent')}><Icon name={t.icon} size={20} />{t.label}</Link>)}</nav>
-      {at.id === 'about' ? <About b={b} gone={gone} /> : at.id === 'shops' ? <Shops b={b} /> : at.id === 'stock' ? <Stock b={b} /> : at.id === 'photos' ? <BusinessPhotos business={b.id} /> : <History id={b.id} />}
+      {at.id === 'about' ? <About b={b} gone={gone} onYes={act && open_ && online ? (k) => open(`yes-${k}`) : undefined} /> : at.id === 'shops' ? <Shops b={b} /> : at.id === 'stock' ? <Stock b={b} /> : at.id === 'photos' ? <BusinessPhotos business={b.id} /> : <History id={b.id} />}
       {act && (sheet === 'approve' || sheet === 'suspend' || sheet === 'reopen') ? <Decide b={b} what={sheet} onClose={close} /> : null}
+      {act && said && b.sectionStates[said[2] as SectionKey]?.state !== 'off' ? <AnswerSection b={b} yes={said[1] === 'yes'} section={said[2] as SectionKey} onClose={close} /> : null}
     </Page>
   );
 }
 
-function About({ b, gone }: { b: BizFull; gone: boolean }) {
+const SAYS = { on: ['check_circle', 'On', 'font-semibold text-success'], checking: ['schedule', 'Waiting', 'font-semibold'], no: ['block', 'Refused', 'font-semibold text-danger'], off: ['do_not_disturb_on', 'Off', 'text-muted'] } as const;
+const STEPS: Record<GarageStep['key'], string> = { map: 'Map', hours: 'Hours', phone: 'Phone', photo: 'Photo', business: 'Business', mechanics: 'Mechanics' };
+const STEP: Record<GarageStep['state'], [string, string, string]> = { done: ['check', 'bg-[#1fa463] text-white', 'done'], waiting: ['schedule', 'bg-signal text-deep', 'waiting'], no: ['close', 'bg-danger text-white', 'refused'], todo: ['', 'border-2 border-line', 'not yet'] };
+/** What each garage still needs before it can take an order. The server says how each thing stands. */
+function Ready({ b }: { b: BizFull }) {
+  const shops = b.shops.filter((s) => s.garage?.length); if (!shops.length) return null;
+  return <section aria-label="Ready for orders" className="card p-5 md:p-6"><h2>Ready for orders</h2>{shops.map((s) => <div key={s.id} className="mt-4">{shops.length > 1 ? <h3 className="mb-3 font-semibold">{s.name}</h3> : null}<ol className="grid grid-cols-2 gap-x-3 gap-y-2.5 md:flex md:justify-between">{s.garage!.map((g) => { const [icon, look, word] = STEP[g.state]; return (
+    <li key={g.key} data-step={g.key} data-state={g.state} title={g.why ?? undefined} className="flex min-h-8 items-center gap-2.5 md:flex-1 md:flex-col md:text-center"><span className={cx('grid h-7 w-7 shrink-0 place-items-center rounded-full md:h-9 md:w-9', look)}>{icon ? <Icon name={icon} size={20} /> : null}</span><span className={cx('text-[15px] md:text-[14px]', g.state === 'todo' ? 'text-muted' : 'font-semibold')}>{STEPS[g.key]}<span className="sr-only">, {word}</span></span></li>); })}</ol></div>)}</section>;
+}
+function About({ b, gone, onYes }: { b: BizFull; gone: boolean; /** Roam changes a no to a yes. */ onYes?: (k: SectionKey) => void }) {
   const said = cleanupLine(b.cleanup); const row = (icon: string, label: string, value: string | null) => (value ? <div className="flex min-h-16 items-center gap-3 border-t border-line py-2 first:border-0"><Icon name={icon} size={22} className="text-muted" /><dt className="text-muted max-md:hidden">{label}</dt><dd className="min-w-0 font-semibold md:ml-auto md:text-right"><span className="block text-[13px] font-normal text-muted md:hidden" aria-hidden="true">{label}</span>{value}</dd></div> : null);
   const number = (thing: ThingName, n: number, label: string) => <div className="card flex items-center gap-4 p-4 max-md:flex-col max-md:items-start max-md:gap-2 max-md:p-3 md:p-5"><Thing name={thing} size={52} /><span><span className="num block text-[28px] font-extrabold leading-none">{count(n)}</span><span className="text-[14px] text-muted">{n === 1 || label === 'Staff' ? label : `${label}s`}</span></span></div>;
   return (
@@ -44,9 +59,11 @@ function About({ b, gone }: { b: BizFull; gone: boolean }) {
       {said ? b.cleanup!.stuck ? <Problem>{said}</Problem> : <Note icon="delete">{said}</Note> : null}
       <div className={cx('grid items-start gap-4 md:gap-6', !gone && 'lg:grid-cols-2')}>
         <section className="card px-5 py-3 md:p-6"><h2 className="mb-1 max-md:hidden">Details</h2><dl>{row('call', 'Phone', b.phone)}{row('mail', 'Email', b.email)}{row('location_on', 'Area', b.parish)}{row('calendar_month', 'Signed up', date(b.signedUpAt))}{row('verified', 'Approved', b.approvedAt && date(b.approvedAt))}{row('lock', 'Closed', b.closedAt && date(b.closedAt))}</dl></section>
-        {gone ? null : <section aria-label="What they do" className="md:card md:p-6"><h2 className="mb-4 max-md:hidden">What they do</h2><ul className="grid grid-cols-2 gap-3">{KINDS.map((k) => <li key={k.id} className="flex flex-col gap-3 rounded-2xl bg-surface p-4 md:bg-raised"><Thing name={k.thing as ThingName} /><span><span className="block font-semibold">{k.name}</span><span className={cx('flex items-center gap-1 text-[14px]', k.ready ? (b.sections[k.id] === false ? 'text-muted' : 'font-semibold text-success') : 'text-muted')}><Icon name={k.ready ? (b.sections[k.id] === false ? 'do_not_disturb_on' : 'check_circle') : 'lock'} size={18} />{k.ready ? (b.sections[k.id] === false ? 'Off' : 'On') : 'Coming soon'}</span></span></li>)}</ul></section>}
+        {gone ? null : <section aria-label="What they do" className="md:card md:p-6"><h2 className="mb-4 max-md:hidden">What they do</h2><ul className="grid grid-cols-2 gap-3">{KINDS.map((k) => { const s = b.sectionStates[k.id as SectionKey]; const [icon, word, look] = s ? SAYS[s.state] : ['lock', 'Coming soon', 'text-muted']; return (
+          <li key={k.id} aria-label={k.name} data-state={s?.state} className={cx('flex min-w-0 flex-col gap-3 rounded-2xl border-2 bg-surface p-4 md:bg-raised', s?.state === 'checking' ? 'border-signal' : 'border-transparent')}><Thing name={k.thing as ThingName} /><span className="min-w-0"><span className="block font-semibold">{k.name}</span><span className={cx('flex items-center gap-1 text-[14px]', look)}><Icon name={icon} size={18} />{word}</span>{s?.state === 'no' && s.why ? <span className="mt-1 block text-[14px] [overflow-wrap:anywhere]">{s.why}</span> : null}</span>{s?.state === 'no' && onYes ? <Button className="mt-auto" onClick={() => onYes(k.id as SectionKey)}>Approve</Button> : null}</li>); })}</ul></section>}
       </div>
-      {gone ? null : <div className="grid grid-cols-3 gap-3 md:gap-6">{number('shop', b.shops.filter((s) => s.status === 'open').length, 'Shop')}{number('staff', b.staff, 'Staff')}{number('part', b.stock.items, 'Part')}</div>}
+      {gone ? null : <Ready b={b} />}
+      {gone ? null : <div className={cx('grid gap-3 md:gap-6', b.sections.auto_parts || b.stock.items ? 'grid-cols-3' : 'grid-cols-2')}>{number('shop', b.shops.filter((s) => s.status === 'open').length, 'Shop')}{number('staff', b.staff, 'Staff')}{b.sections.auto_parts || b.stock.items ? number('part', b.stock.items, 'Part') : null}</div>}
     </>
   );
 }
@@ -55,7 +72,7 @@ const PLUG: Record<string, ['ok' | 'low' | 'out' | 'plain', string, string]> = {
 function Shops({ b }: { b: BizFull }) {
   const { canAct } = useMe(); if (!b.shops.length) return <State thing="shop" title="No shops yet" />;
   const one = (s: BizShop) => {
-    const p = s.status === 'open' && s.plug ? PLUG[s.plug.state] : null; const hours = hoursLines(s.hours); const asks = s.plug?.asks; const check = b.status === 'approved' && s.plug?.state === 'waiting';
+    const p = s.status === 'open' && s.plug ? PLUG[s.plug.state] : null; const hours = hoursLines(s.hours); const asks = s.plug?.asks; /* Nobody checks a shop before what it does is approved. */ const check = b.status === 'approved' && s.plug?.state === 'waiting' && Object.values(b.sectionStates).some((x) => x.state === 'on');
     return (
       <li key={s.id} data-testid="shop" className="card flex flex-col overflow-hidden">{s.lat !== null && s.lng !== null ? <ShopMap lat={s.lat} lng={s.lng} label={`Map of ${s.name}`} /> : <span className="grid h-[180px] place-items-center bg-raised text-muted"><span className="flex flex-col items-center gap-2"><Icon name="location_off" size={32} />No pin yet</span></span>}
         <div className="flex flex-1 flex-col gap-3 p-5"><div className="flex flex-wrap items-start justify-between gap-2"><div className="min-w-0"><h2>{s.name}</h2><p className="text-[14px] text-muted">{placeLine(s)}</p></div>{s.status === 'closed' ? <Tag icon="lock">Closed</Tag> : p ? <Tag look={p[0]} icon={p[1]}>{p[2]}</Tag> : null}</div>
@@ -99,5 +116,12 @@ function Decide({ b, what, onClose }: { b: BizFull; what: keyof typeof DECIDE; o
   const d = DECIDE[what]; const [reason, setReason] = useState(''); const [tried, setTried] = useState(false); const toast = useToast(); const ask = what !== 'approve';
   const save = useSave<void>((_a, key) => api(`/partners/admin/businesses/${b.id}/${what}`, { method: 'POST', key, body: ask ? { reason: reason.trim() } : {} }), () => { onClose(); toast(d.done); });
   return <Sheet title={`${d.title} ${b.name}?`} thing={d.thing} onClose={onClose} onSubmit={() => { setTried(true); if (!ask || reason.trim()) void save.run(); }} footer={<><Button onClick={onClose}>Not now</Button><Button look={what === 'suspend' ? 'stop' : 'primary'} type="submit" busy={save.busy}>{d.button}</Button></>}>
-    <p>{d.what}</p>{ask ? <TextField data-autofocus label={what === 'suspend' ? 'Reason (the business sees this)' : 'Reason'} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} error={tried && !reason.trim() ? 'Say why.' : null} /> : null}{save.error ? <Problem>{save.error.message}</Problem> : null}</Sheet>;
+    <p>{d.what}</p>{what === 'approve' ? <p className="flex flex-wrap gap-2">{KINDS.filter((k) => b.sectionStates[k.id as SectionKey]?.state === 'checking').map((k) => <Tag key={k.id} look="ok" icon="check">{k.name}</Tag>)}</p> : null}{ask ? <TextField data-autofocus label={what === 'suspend' ? 'Reason (the business sees this)' : 'Reason'} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} error={tried && !reason.trim() ? 'Say why.' : null} /> : null}{save.error ? <Problem>{save.error.message}</Problem> : null}</Sheet>;
+}
+/** Yes or no to one thing a business does. */
+function AnswerSection({ b, yes, section, onClose }: { b: BizFull; yes: boolean; section: SectionKey; onClose: () => void }) {
+  const kind = KINDS.find((k) => k.id === section)!; const [reason, setReason] = useState(''); const [tried, setTried] = useState(false); const toast = useToast();
+  const save = useSave<void>((_a, key) => api(`/partners/admin/businesses/${b.id}/sections/${section}`, { method: 'POST', key, body: yes ? { yes } : { yes, reason: reason.trim() } }), () => { onClose(); toast(yes ? `${kind.name} approved` : 'Refused. The business sees why.'); });
+  return <Sheet title={`${yes ? 'Approve' : 'Refuse'} ${kind.name}?`} thing={yes ? kind.thing as ThingName : 'stop'} onClose={onClose} onSubmit={() => { setTried(true); if (yes || reason.trim()) void save.run(); }} footer={<><Button onClick={onClose}>Not now</Button><Button look={yes ? 'primary' : 'stop'} type="submit" busy={save.busy}>{yes ? 'Approve' : 'Refuse'}</Button></>}>
+    {yes ? <p>{b.status === 'waiting' ? 'The business itself still needs its own yes.' : section === 'mechanics' ? 'Customers will find its shops as a mechanic.' : 'Customers will see its parts.'}</p> : <TextField data-autofocus label="Reason (the business sees this)" maxLength={200} value={reason} onChange={(e) => setReason(e.target.value)} error={tried && !reason.trim() ? 'Say why.' : null} />}{save.error ? <Problem>{save.error.message}</Problem> : null}</Sheet>;
 }

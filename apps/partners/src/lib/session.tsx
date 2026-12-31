@@ -5,6 +5,7 @@ import { api, ApiError, messageOf, newKey, qs } from './api';
 import { forgetSession, sessionNow, storedSession, supabase } from './auth';
 import { clearDrafts } from './drafts';
 import { keepMe, keptMe, tellSaved, wipeKept } from './kept';
+import { does } from './sections';
 import type { Me, Membership, Role, ShopRef } from './types';
 import { useToast } from '../ui/overlay';
 import { useOnline } from './device';
@@ -75,7 +76,7 @@ export function useMe() {
 }
 
 type BusinessValue = {
-  me: Me; business: Membership; shop: ShopRef | null; openShops: ShopRef[]; role: Role; isManager: boolean; isOwner: boolean;
+  me: Me; business: Membership; shop: ShopRef | null; openShops: ShopRef[]; role: Role; isManager: boolean; isOwner: boolean; /** Auto parts is on. */ sells: boolean; /** Mechanics is on. */ fixes: boolean;
   /** Suspended: look, don't touch. */
   readOnly: boolean; canSave: boolean; pickBusiness: (id: string) => void; pickShop: (id: string) => void; shopName: (id: string | null) => string; path: (p: string) => string;
 };
@@ -130,7 +131,7 @@ export function BusinessProvider({ me, children }: { me: Me; children: ReactNode
     const saved = localStorage.getItem(pickS(me.id, business.id));
     const readOnly = business.status === 'suspended' || business.status === 'closed';
     return {
-      me, business, openShops, shop: openShops.find((s) => s.id === saved) ?? openShops[0] ?? null, role: business.role, isOwner: business.role === 'owner', isManager: business.role !== 'staff',
+      me, business, openShops, shop: openShops.find((s) => s.id === saved) ?? openShops[0] ?? null, role: business.role, isOwner: business.role === 'owner', isManager: business.role !== 'staff', sells: does(business, 'auto_parts'), fixes: does(business, 'mechanics'),
       readOnly, canSave: online && !readOnly, pickBusiness, pickShop, shopName: (id) => business.shops.find((s) => s.id === id)?.name ?? 'another shop', path: (p) => `/b/${business.id}${p}`,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -12,12 +12,12 @@ export function useParts(f: { q?: string; car?: string; year?: number | null }) 
   return useQuery({ queryKey: ['parts', q, f.car, f.year], enabled: !!f.car || (q?.length ?? 0) >= 2, staleTime: 5 * 60000, queryFn: ({ signal }) => api<{ parts: CatalogPart[]; more: boolean }>(`/partners/catalogue/parts${qs({ q, car: f.car, year: f.year })}`, { signal }) });
 }
 
-export type Needs = { businesses: number; shops: number; photos: number; unlinked: number; health: number };
+export type Needs = { businesses: number; /** Approved businesses asking to do something more. */ sections: number; shops: number; photos: number; unlinked: number; health: number };
 /** What waits for Roam: the menu's numbers and the bell. */
 export const useNeeds = () => useQuery({ queryKey: ['admin', 'needs'], refetchInterval: 60000, refetchOnWindowFocus: true, queryFn: ({ signal }) => api<Needs>('/explorer/plug-admin/needs', { signal }) });
 
 type BizPage = { businesses: Biz[]; next: { afterName: string; afterId: string } | null; counts: Record<BusinessStatus, number> };
-export const useBusinesses = (f: { status?: string; q?: string; parish?: string | null; limit?: number }, enabled = true) => useInfiniteQuery({ queryKey: ['admin', 'businesses', f], enabled, initialPageParam: null as BizPage['next'], queryFn: ({ signal, pageParam }) => api<BizPage>(`/partners/admin/businesses${qs({ ...f, ...(pageParam ?? {}) })}`, { signal }), getNextPageParam: (p) => p.next });
+export const useBusinesses = (f: { status?: string; asking?: string; q?: string; parish?: string | null; limit?: number }, enabled = true) => useInfiniteQuery({ queryKey: ['admin', 'businesses', f], enabled, initialPageParam: null as BizPage['next'], queryFn: ({ signal, pageParam }) => api<BizPage>(`/partners/admin/businesses${qs({ ...f, ...(pageParam ?? {}) })}`, { signal }), getNextPageParam: (p) => p.next });
 export const useBusiness = (id: string) => useQuery({ queryKey: ['admin', 'business', id], queryFn: ({ signal }) => api<BizFull>(`/partners/admin/businesses/${encodeURIComponent(id)}`, { signal }) });
 
 export type Person = { id: string; name: string; email: string | null; joinedAt: string; lastIn: string | null; you: boolean; staff: boolean; state: 'active' | 'suspended'; suspended: { at: string; by: string | null; reason: string } | null; sent: { places: number; reports: number; used: number; notUsed: number }; businesses: { id: string; name: string; role: string }[] };

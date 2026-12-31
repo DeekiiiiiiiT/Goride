@@ -297,6 +297,32 @@ Deno.test("labels and shelf counts: only what the page may send gets through", a
   assertEquals(calls, []);
 });
 
+Deno.test("what a business does: only the two kinds, and Roam's no needs a reason", async () => {
+  const { req, calls } = setup({ roam_role: "platform_owner" });
+  const join = { business: { name: "Dee's Garage", phone: "876-555-0100", email: "a@local.test", parish: "Kingston" }, shop: { name: "Main", parish: "Kingston" } };
+  const roam = aal("aal2"); const at = `/admin/businesses/${B}/sections`;
+  for (
+    const [method, path, body, headers] of [
+      ["POST", "/join", { ...join, sections: [] }], ["POST", "/join", { ...join, sections: ["facilities"] }], ["POST", "/join", { ...join, sections: ["mechanics", "mechanics"] }], ["POST", "/join", { ...join, sections: { mechanics: true } }],
+      ["PUT", `/b/${B}/sections/mechanics`, {}], ["PUT", `/b/${B}/sections/mechanics`, { on: 1 }], ["PUT", `/b/${B}/sections/mechanics`, { on: true, approved: true }], ["PUT", `/b/${B}/sections/facilities`, { on: true }],
+      ["PUT", `/b/${B}/sections/mechanics`, { on: true }, { "Idempotency-Key": "" }],
+      ["POST", `${at}/mechanics`, { yes: false }, roam], ["POST", `${at}/mechanics`, { yes: false, reason: " " }, roam], ["POST", `${at}/mechanics`, { yes: true, reason: "x" }, roam], ["POST", `${at}/other`, { yes: true }, roam],
+    ] as [string, string, unknown, Record<string, string>?][]
+  ) {
+    const r = await req(method, path, body, headers);
+    assert([400, 404, 422].includes(r.status), `${method} ${path} ${JSON.stringify(body)}: ${r.status}`);
+    await r.body?.cancel();
+  }
+  assertEquals(calls.filter((x) => x.fn !== "roam_role"), []);
+  assertEquals((await req("POST", "/join", { ...join, sections: ["mechanics"] })).status, 201);
+  assertEquals((await req("PUT", `/b/${B}/sections/mechanics`, { on: false })).status, 200);
+  assertEquals((await req("POST", `${at}/mechanics`, { yes: false, reason: " No workshop " }, roam)).status, 200);
+  assertEquals((await req("POST", `${at}/mechanics`, { yes: true }, aal("aal1"))).status, 403);
+  const did = calls.filter((x) => x.fn !== "roam_role");
+  assertEquals(did.map((x) => x.fn), ["join_business", "set_section", "admin_answer_section"]);
+  assertEquals([did[1].args.p_section, did[1].args.p_on, did[2].args.p_yes, did[2].args.p_reason], ["mechanics", false, false, "No workshop"]);
+});
+
 Deno.test("holds: only what the page may send gets through, and no customer in an address", async () => {
   const { req, calls } = setup({ save_hold: { holdId: "h" } });
   const good = { itemId: I, qty: 1, name: "Andre Brown", phone: null };

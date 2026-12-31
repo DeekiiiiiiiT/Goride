@@ -26,7 +26,7 @@ function useWhich() {
 }
 
 export function RoamPlug() {
-  const phone = usePhone(); const { business } = useBusiness(); const { now, closed, last, setLast, pick } = useWhich(); const q = usePlugResults(now?.id ?? null, last); const r = q.data;
+  const phone = usePhone(); const { business, sells } = useBusiness(); const { now, closed, last, setLast, pick } = useWhich(); const q = usePlugResults(now?.id ?? null, last); const r = q.data;
   const weeks = <div role="group" aria-label="Week" className="flex shrink-0 rounded-full border border-line bg-raised p-0.5">{[false, true].map((x) => <button key={String(x)} type="button" aria-pressed={last === x} onClick={() => setLast(x)} className={cx('chip whitespace-nowrap', last !== x && '!border-transparent')}>{x ? 'Last week' : 'This week'}</button>)}</div>;
   // A computer has its shop picker in the top bar, which holds only open shops.
   const shops = now && business.shops.length > 1 && (phone || closed.length) ? <Menu label="Shop" items={business.shops.map((s) => ({ label: s.status === 'closed' ? `${s.name} (closed)` : s.name, icon: s.id === now.id ? 'check_circle' : 'circle', onPick: () => pick(s.id) }))}
@@ -41,11 +41,11 @@ export function RoamPlug() {
             <NotShowing r={r} />
             {phone ? <div className="-mb-1 flex min-h-6">{dates}</div> : null}
             <Numbers r={r} />
-            <HoldAsks r={r} last={last} />
+            {sells ? <HoldAsks r={r} last={last} /> : null}
             {!last && r.place && !Object.values(r.counts).some(Boolean) ? <ShareShop place={r.place} name={now.name} /> : null}
             {r.refused.length ? <Refused r={r} last={last} /> : null}
             {r.waiting ? <p className="flex items-center gap-2 text-[14px] text-muted"><Icon name="schedule" size={18} />{plural(r.waiting, 'photo')} waiting for Roam's check</p> : null}
-            <WantedList list={r.wanted} />
+            {sells ? <WantedList list={r.wanted} /> : null}
           </div>}
     </Page>
   );

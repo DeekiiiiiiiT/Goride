@@ -39,6 +39,7 @@ insert into platform.roles (name, display_name, level) values ('platform_owner',
 insert into platform.user_roles (user_id, role_id, scope_type, status) select pg_temp.id(x.n), r.id, 'global', 'active' from (values (9, 'platform_owner'), (8, 'platform_analyst')) x (n, role) join platform.roles r on r.name = x.role;
 insert into partners.business (id, name, parish, status, created_by, approved_at) values
   (pg_temp.id(10), 'Chk Auto', 'Kingston', 'approved', pg_temp.id(1), now()), (pg_temp.id(20), 'Chk Spares', 'St Ann', 'approved', pg_temp.id(4), now());
+insert into partners.business_section (business_id, section, is_on, created_by, approved_at) select b.id, 'auto_parts', true, b.created_by, now() from partners.business b where b.id in (pg_temp.id(10), pg_temp.id(20));
 insert into partners.member (business_id, user_id, role, created_by) values
   (pg_temp.id(10), pg_temp.id(1), 'owner', pg_temp.id(1)), (pg_temp.id(10), pg_temp.id(2), 'manager', pg_temp.id(1)), (pg_temp.id(10), pg_temp.id(3), 'staff', pg_temp.id(1)), (pg_temp.id(20), pg_temp.id(4), 'owner', pg_temp.id(4));
 insert into partners.location (id, business_id, name, parish, address, phone, lat, lng, created_by) values

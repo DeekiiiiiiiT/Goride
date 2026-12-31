@@ -4,7 +4,7 @@ import { MovesFilterSheet } from '../screens/moves';
 import { NoCostSheet, SalesDatesSheet } from '../screens/sales';
 import { StockFilterSheet } from '../screens/stock';
 import { AskSheet } from './asks';
-import { BusinessesSheet, CloseBusinessSheet, CloseShopSheet, InviteSheet, RemoveSheet, RevokeSheet, RoleSheet } from './business';
+import { BusinessesSheet, CloseBusinessSheet, CloseShopSheet, InviteSheet, RemoveSheet, RevokeSheet, RoleSheet, SectionOffSheet } from './business';
 import { CountNoneSheet, CountPartSheet, DropCountSheet, FinishCountSheet } from './count';
 import { AddManySheet } from '../screens/labels';
 import { DownloadSheet } from './download';
@@ -21,7 +21,7 @@ import { MorningAlertsSheet, PhoneAlertsSheet, PickSupplierSheet, SendListSheet,
 import { ArchiveSheet, CorrectSheet, FaultySheet, LinkSheet, ReceiveSheet, ReturnSheet, SellSheet, TransferSheet } from './stock';
 
 const MANAGER = new Set(['plug-refused', 'add-photo', 'transfer', 'correct', 'faulty', 'archive', 'link', 'ask', 'undo', 'undo-sale', 'sales-dates', 'no-cost', 'download', 'send-list', 'supplier', 'pick-supplier', 'morning-email', 'count-finish', 'count-drop', 'new-price', 'undo-prices', 'price-history', 'late-remove']);
-const OWNER = new Set(['invite', 'role', 'remove', 'revoke', 'close-business', 'close-shop', 'add-front']);
+const OWNER = new Set(['invite', 'role', 'remove', 'revoke', 'close-business', 'close-shop', 'add-front', 'section-off']);
 /** Draws the one sheet that's open, over whatever page is showing. */
 export function ActionHost() {
   const { action: a, open, close } = useActions(); const { isManager, isOwner } = useBusiness();
@@ -58,6 +58,7 @@ export function ActionHost() {
     case 'role': return <RoleSheet member={a.member} onClose={close} />;
     case 'remove': return <RemoveSheet member={a.member} onClose={close} />;
     case 'revoke': return <RevokeSheet id={a.id} email={a.email} onClose={close} />;
+    case 'section-off': return <SectionOffSheet section={a.section} onClose={close} />;
     case 'close-business': return <CloseBusinessSheet onClose={close} />;
     case 'close-shop': return <CloseShopSheet id={a.id} name={a.name} onClose={close} />;
     case 'stock-filter': return <StockFilterSheet onClose={close} />;

@@ -129,7 +129,7 @@ declare b uuid; l uuid; i uuid; o uuid; c uuid; s uuid; m uuid; p uuid; u uuid; 
 begin
   for k in 1..2 loop
     b := pg_temp.id(k * 10); l := pg_temp.id(k * 10 + 1); i := pg_temp.id(case k when 1 then 52 else 61 end); o := pg_temp.id(case k when 1 then 1 else 4 end);
-    insert into partners.business_section (business_id, section, is_on, created_by) values (b, 'auto_parts', true, o);
+    insert into partners.business_section (business_id, section, is_on, created_by, approved_at) values (b, 'auto_parts', true, o, now());
     insert into partners.supplier (id, business_id, name, phone, created_by) values (pg_temp.id(200 + k), b, 'Supplier', '876-555-0122', o); update partners.stock_item set supplier_id = pg_temp.id(200 + k) where id = i;
     insert into partners.upload_batch (business_id, location_id, file_name, file_fingerprint, status, created_by) values (b, l, 'x.csv', repeat('f', 20) || k, 'loaded', o) returning id into u;
     insert into partners.upload_row (batch_id, row_no, raw, stock_item_id) values (u, 1, '{}', i);
