@@ -70,7 +70,7 @@ test("customer returns and faulty parts, all three ways (done 11, 44, 45, 46)", 
   await menu(page, "Customer return"); await sBtn(page, "Record return").click(); await expect(sheet(page).getByText("Pick a reason.")).toBeVisible(); await sheet(page).getByRole("combobox", { name: "From sale" }).selectOption({ index: 1 }); await sBtn(page, "Not needed").click(); await look(page, "return"); await sBtn(page, "Record return").click(); await toast(page, "5 for sale"); expect(s.count(id)).toBe(5);
   await menu(page, "Customer return"); await sBtn(page, "Faulty").click(); await expect(sBtn(page, "No, keep it apart")).toHaveAttribute("aria-pressed", "true"); await sheet(page).getByRole("button", { name: /: more$/ }).first().click(); await sheet(page).getByRole("button", { name: /: more$/ }).first().click(); await sBtn(page, "Record return").click(); await toast(page, "Kept apart as faulty"); expect(s.count(id)).toBe(5);
   for (const [i, way] of ["Sent back to supplier", "Thrown away", "Fixed, sell it again"].entries()) {
-    await btn(page, "Sort out").click(); if (!i) await look(page, "faulty"); while (await sBtn(page, /: less$/).isEnabled()) await sBtn(page, /: less$/).click(); await sheet(page).getByText(way).click(); await sBtn(page, "Save").click(); await expect(sheet(page)).toHaveCount(0);
+    await btn(page, "Sort out").click(); if (!i) await look(page, "faulty"); await expect(sheet(page).getByText(`${3 - i} faulty`)).toBeVisible(); while (await sBtn(page, /: less$/).isEnabled()) await sBtn(page, /: less$/).click(); await sheet(page).getByText(way).click(); await sBtn(page, "Save").click(); await expect(sheet(page)).toHaveCount(0);
   }
   await expect(btn(page, "Sort out")).toHaveCount(0); expect(s.count(id)).toBe(6);
 });
