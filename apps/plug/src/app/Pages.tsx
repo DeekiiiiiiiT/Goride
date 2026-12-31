@@ -2,7 +2,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { KINDS, TYPE_LOOK } from './kinds';
 import { plugSend } from '../api';
-import { errText, useOpen } from './account';
+import { errText, useMechanics, useOpen } from './account';
 import { metresTo, openLine } from './country';
 import { SpotRow } from './Nearby';
 import { TownRow, useSettled } from './Opening';
@@ -16,12 +16,13 @@ import { useState, type ReactNode } from 'react';
 
 /** Towns, taxis, places and parts from one box. */
 export function SearchScreen() {
+  const mechanics = useMechanics();
   const [params, setParams] = useSearchParams(); const navigate = useNavigate(); const road = useRoad(); const { code, pack, fix } = road; const at = centreOf(road);
   const text = params.get('q') || ''; const q = useSettled(text); const enough = q.length >= 2;
   const ask = useServer<{ towns: Town[]; places: Spot[]; taxis?: Trip[] }>(code && enough ? `/search?country=${code}&q=${encodeURIComponent(q)}${at ? `&lat=${at.lat.toFixed(2)}&lng=${at.lng.toFixed(2)}` : ''}` : null);
   const typing = text.trim() !== q; const low = q.toLowerCase();
   const kinds = enough ? KINDS.filter((k) => `${k.label} ${k.words || ''}`.toLowerCase().split(' ').some((w) => w.startsWith(low)) || k.label.toLowerCase() === low).slice(0, 4) : [];
-  const show = (id: string) => navigate(`/nearby?show=${id}`);
+  const show = (id: string) => navigate(id === 'mechanic' ? mechanics.at() : `/nearby?show=${id}`);
   const { towns = [], places = [], taxis = [] } = ask.data || {};
   return (
     <Screen name="search" back="/home" top={<SearchField label="Search" value={text} onChange={(v) => setParams(v ? { q: v } : {}, { replace: true })} />} ready={Boolean(!enough || ask.data || ask.failed)}>

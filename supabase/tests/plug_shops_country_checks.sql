@@ -21,6 +21,7 @@ begin
     values ('ZZ', 'Testland', 49, 53, 9, 13, false, 'EUR', '€', 'Pacific/Auckland', 7, 'County', 'Counties', array['North County', 'South County'], '49', '^1[0-9]{9,10}$', '1512 3456789');
   insert into partners.business (id, name, parish, status, created_by, approved_at) values (j, 'Jam Check Auto', 'Kingston', 'approved', u, now());
   insert into partners.business (id, name, parish, country, status, created_by, approved_at) values (z, 'Zed Check Auto', 'North County', 'ZZ', 'approved', u, now());
+  insert into partners.business_section (business_id, section, is_on, created_by, approved_at) select b.id, 'auto_parts', true, b.created_by, now() from partners.business b where b.id in (j, z);
   insert into partners.member (business_id, user_id, role, created_by) values (j, u, 'owner', u), (z, u, 'owner', u);
   assert (select country from partners.business where id = j) = 'JM', 'a store is in Jamaica unless said';
 

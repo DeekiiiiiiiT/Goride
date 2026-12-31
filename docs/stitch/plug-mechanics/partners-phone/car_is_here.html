@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Car Check-in — Roam Plug Partners</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-surface-variant": "#bbc9cd",
+            "surface-variant": "#2e3445",
+            "on-background": "#dce2f8",
+            "surface-container-low": "#151b2b",
+            "inverse-on-surface": "#2a3041",
+            "on-secondary-container": "#bea8ff",
+            "on-tertiary-container": "#6e4600",
+            "primary-fixed": "#a2eeff",
+            "primary-container": "#22d3ee",
+            "surface-dim": "#0c1322",
+            "on-primary-fixed-variant": "#004e5a",
+            "surface-tint": "#2fd9f4",
+            "surface": "#0c1322",
+            "surface-container": "#191f2f",
+            "on-secondary-fixed": "#21005e",
+            "secondary": "#cebdff",
+            "error": "#ffb4ab",
+            "on-error": "#690005",
+            "error-container": "#93000a",
+            "tertiary": "#ffd6a3",
+            "background": "#0c1322",
+            "outline-variant": "#3c494c",
+            "on-primary-container": "#005763",
+            "inverse-surface": "#dce2f8",
+            "tertiary-container": "#ffb13b",
+            "secondary-container": "#4f319c",
+            "surface-container-lowest": "#070e1d",
+            "on-tertiary-fixed": "#2a1800",
+            "outline": "#859397",
+            "on-secondary-fixed-variant": "#4f319c",
+            "on-primary": "#00363e",
+            "on-surface": "#dce2f8",
+            "on-secondary": "#381385",
+            "surface-container-highest": "#2e3445",
+            "on-tertiary-fixed-variant": "#643f00",
+            "on-primary-fixed": "#001f25",
+            "primary-fixed-dim": "#2fd9f4",
+            "on-tertiary": "#462b00",
+            "tertiary-fixed-dim": "#ffb957",
+            "primary": "#8aebff",
+            "surface-bright": "#32394a",
+            "surface-container-high": "#232a3a",
+            "secondary-fixed-dim": "#cebdff",
+            "on-error-container": "#ffdad6",
+            "tertiary-fixed": "#ffddb5",
+            "inverse-primary": "#006877",
+            "secondary-fixed": "#e8ddff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.25rem",
+            "space-xs": "0.25rem",
+            "space-xl": "1.5rem",
+            "space-md": "1rem",
+            "space-sm": "0.5rem",
+            "gutter": "0.75rem",
+            "margin": "1rem"
+          },
+          "fontFamily": {
+            "headline-lg": ["Space Grotesk"],
+            "headline-sm": ["Space Grotesk"],
+            "body-sm": ["Inter"],
+            "body-md": ["Inter"],
+            "label-md": ["Inter"],
+            "data-lg": ["Space Grotesk"],
+            "label-sm": ["Inter"],
+            "headline-md": ["Space Grotesk"],
+            "data-md": ["Space Grotesk"]
+          },
+          "fontSize": {
+            "headline-lg": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "headline-sm": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "data-lg": ["20px", { "lineHeight": "26px", "fontWeight": "700" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.03em", "fontWeight": "500" }],
+            "headline-md": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "data-md": ["15px", { "lineHeight": "20px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background min-h-screen flex justify-center items-end overflow-hidden antialiased">
+<!-- Mobile Viewport Container -->
+<div class="relative w-full max-w-[390px] h-screen bg-surface overflow-hidden flex flex-col justify-end">
+<!-- Dimmed Background: Job Detail Page -->
+<div aria-hidden="true" class="absolute inset-0 p-margin pt-space-xl flex flex-col gap-space-lg opacity-30 pointer-events-none select-none">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-on-surface-variant">arrow_back</span>
+<span class="font-headline-md text-headline-md text-on-surface">Job #482 113</span>
+</div>
+<span class="px-space-sm py-space-xs rounded-full bg-surface-container-high font-label-sm text-label-sm text-primary">Bay 02</span>
+</div>
+<div class="bg-surface-container rounded-xl p-space-md border border-outline-variant flex flex-col gap-space-sm">
+<span class="font-label-md text-label-md text-on-surface-variant">Scheduled Service</span>
+<span class="font-headline-sm text-headline-sm text-on-surface">Brake Pad &amp; Rotor Replacement</span>
+<div class="flex items-center justify-between pt-space-xs border-t border-outline-variant">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Est. Duration</span>
+<span class="font-data-md text-data-md text-on-surface">1h 30m</span>
+</div>
+</div>
+<div class="bg-surface-container rounded-xl p-space-md border border-outline-variant flex flex-col gap-space-sm">
+<span class="font-label-md text-label-md text-on-surface-variant">Parts Reserved</span>
+<div class="flex items-center justify-between">
+<span class="font-body-sm text-body-sm text-on-surface">Ceramic Front Pads</span>
+<span class="font-data-md text-data-md text-primary">x1</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-body-sm text-body-sm text-on-surface">Vented Disc Rotor 280mm</span>
+<span class="font-data-md text-data-md text-primary">x2</span>
+</div>
+</div>
+</div>
+<!-- Scrim Overlay -->
+<div class="absolute inset-0 bg-surface-container-lowest/75 backdrop-blur-sm"></div>
+<!-- Smoked Glass Bottom Sheet -->
+<section aria-labelledby="sheet-title" aria-modal="true" class="relative z-10 w-full bg-surface-container-low/95 backdrop-blur-xl rounded-t-xl border-t border-primary/30 shadow-2xl flex flex-col px-margin pt-space-sm pb-space-xl gap-space-lg" role="dialog">
+<!-- Grab Handle -->
+<div class="w-full flex justify-center py-space-xs">
+<div class="w-10 h-1 rounded-full bg-outline-variant"></div>
+</div>
+<!-- Header -->
+<header class="flex items-center justify-between">
+<h1 class="font-headline-lg text-headline-lg text-on-surface" id="sheet-title">Car is here</h1>
+<button aria-label="Close" class="w-10 h-10 rounded-full bg-surface-container-high border border-outline-variant flex items-center justify-center text-on-surface-variant hover:text-on-surface active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined">close</span>
+</button>
+</header>
+<!-- Vehicle Check-in Card -->
+<div class="bg-surface-container/90 backdrop-blur-md rounded-xl p-space-lg border border-primary-container/50 ring-1 ring-primary/20 shadow-lg flex flex-col items-center text-center gap-space-md">
+<div class="w-12 h-12 rounded-full bg-surface-container-high border border-primary-container/40 flex items-center justify-center">
+<span class="material-symbols-outlined text-primary-container text-3xl">directions_car</span>
+</div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface">2020 Toyota Roomy</h2>
+<!-- Outlined License Plate Box -->
+<div class="w-full max-w-[240px] py-space-sm px-space-md rounded-lg bg-surface-container-lowest/90 border-2 border-primary-container/70 flex items-center justify-center">
+<span class="font-headline-lg text-headline-lg text-primary tracking-widest" style="font-size: 40px; line-height: 44px;">4821 PK</span>
+</div>
+<p class="font-label-md text-label-md text-on-surface-variant">Order 482 113</p>
+</div>
+<!-- Odometer Input -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-md text-label-md text-on-surface-variant" for="odometer-input">Odometer</label>
+<div class="bg-surface-container-lowest border border-outline-variant focus-within:border-primary-container rounded-xl px-space-md py-3 flex items-center gap-space-sm transition-colors">
+<span class="material-symbols-outlined text-primary-container">speed</span>
+<input class="w-full bg-transparent border-0 p-0 font-body-md text-body-md text-on-surface placeholder:text-outline focus:ring-0" id="odometer-input" inputmode="numeric" placeholder="Optional" type="number"/>
+<span class="font-label-md text-label-md text-on-surface-variant">km</span>
+</div>
+</div>
+<!-- Bottom CTA -->
+<button class="w-full h-[52px] rounded-xl bg-primary-container text-on-primary-fixed font-headline-sm text-headline-sm flex items-center justify-center gap-space-sm active:scale-95 transition-transform" type="button">
+<span class="material-symbols-outlined">check</span>
+<span>Check in</span>
+</button>
+</section>
+</div>
+</body></html>

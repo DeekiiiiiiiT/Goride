@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { money, span } from './format';
+import { afterEach, describe, expect, it } from 'vitest';
+import { addDays, clock, date, dayOf, isoDay, money, setPlace, span, time, weekOf } from './format';
 import { change, daysIn, salesDates } from './salesDates';
 
 const at = (range: string | null, today: string, from: string | null = null, to: string | null = null) => { const d = salesDates({ range, from, to }, today); return [d.range, d.from, d.to, d.before.from, d.before.to]; };
@@ -24,4 +24,14 @@ describe('the dates on the Sales page', () => {
     expect([money(-4500), money(-0.5), money(0)]).toEqual(['−J$4,500', '−J$0.50', 'J$0']);
   });
   it('hides a comparison with nothing', () => expect([change(112, 100), change(50, 100), change(5, 0), change(5, -3), change(null, 5), change(5, null)]).toEqual([12, -50, null, null, null, null]));
+});
+
+describe('a business in another country', () => {
+  afterEach(() => setPlace(null));
+  it('has its own money and clock, and the same days', () => {
+    const at = '2026-12-31T21:30:00Z'; const days = () => [addDays('2026-12-31', 1), date('2027-01-01', true), dayOf('2027-01-01', true), weekOf('2027-01-01').from, clock('08:00')];
+    const home = days(); expect([money(80), time(at), isoDay(at)]).toEqual(['J$80', '4:30 pm', '2026-12-31']); expect(home).toEqual(['2027-01-01', '1 Jan 2027', 'Fri 1 Jan 2027', '2026-12-28', '8:00 am']);
+    setPlace({ sign: '€', zone: 'Pacific/Auckland' }); expect([money(-80.5), time(at), isoDay(at)]).toEqual(['−€80.50', '10:30 am', '2027-01-01']); expect(days()).toEqual(home);
+    setPlace(undefined); expect(money(80)).toBe('J$80');
+  });
 });

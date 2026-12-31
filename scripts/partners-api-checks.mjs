@@ -477,7 +477,7 @@ for (const [path, body] of adminPosts) await each(path.replace(/[0-9a-f-]{36}/g,
 {
   const boss = await newPerson('Boss'); const clerk = await newPerson('Clerk'); const gone = await newPerson('Gone'); const quick = await newPerson('Quick');
   const j = await go(boss, 'POST', '/join', joinBody); const R = j.b.businessId; const S1 = j.b.shopId;
-  localSql(`update partners.business set status = 'approved', approved_at = now() where id = ${q(R)};
+  localSql(`update partners.business set status = 'approved', approved_at = now() where id = ${q(R)}; update partners.business_section set approved_at = now() where is_on and business_id = ${q(R)};
     insert into partners.member (business_id, user_id, role, status, removed_at, created_by) values (${q(R)}, ${q(clerk.id)}, 'staff', 'active', null, ${q(boss.id)}),
       (${q(R)}, ${q(gone.id)}, 'manager', 'removed', now(), ${q(boss.id)}), (${q(R)}, ${q(quick.id)}, 'manager', 'active', null, ${q(boss.id)});`);
   const S2 = (await go(boss, 'POST', `/b/${R}/shops`, { name: 'Second shop', parish: 'St James' })).b.shopId;
@@ -642,7 +642,7 @@ for (const [path, body] of adminPosts) await each(path.replace(/[0-9a-f-]{36}/g,
 {
   const boss = await newPerson('Rboss'); const mgr = await newPerson('Rmgr'); const clerk = await newPerson('Rclerk'); const gone = await newPerson('Rgone'); const quick = await newPerson('Rquick');
   const name = `Reorder ${randomUUID().slice(0, 6)}`; const j = await go(boss, 'POST', '/join', { ...joinBody, business: { ...joinBody.business, name } }); const R = j.b.businessId; const S1 = j.b.shopId;
-  localSql(`update partners.business set status = 'approved', approved_at = now() where id = ${q(R)};
+  localSql(`update partners.business set status = 'approved', approved_at = now() where id = ${q(R)}; update partners.business_section set approved_at = now() where is_on and business_id = ${q(R)};
     insert into partners.member (business_id, user_id, role, status, removed_at, created_by) values ${[[mgr, 'manager'], [clerk, 'staff'], [quick, 'manager']].map(([p, r]) => `(${q(R)}, ${q(p.id)}, '${r}', 'active', null, ${q(boss.id)})`).join()}, (${q(R)}, ${q(gone.id)}, 'manager', 'removed', now(), ${q(boss.id)});`);
   const ago = (n) => new Date(Date.now() - n * 86400000).toISOString();
   const http = async (w, m, p, b, k) => go(w, m, `/b/${R}${p}`, b, k);
@@ -861,7 +861,7 @@ for (const [path, body] of adminPosts) await each(path.replace(/[0-9a-f-]{36}/g,
   const [boss, mgr, clerk, clerk2, quick, stranger] = await Promise.all(['Cboss', 'Cmgr', 'Cclerk', 'Cclerk2', 'Cquick', 'Cstranger'].map(newPerson));
   const made = async (n) => (await go(boss, 'POST', '/join', { ...joinBody, business: { ...joinBody.business, name: n } })).b;
   const tag = randomUUID().slice(0, 6); const { businessId: R, shopId: S1 } = await made(`Count ${tag}`);
-  localSql(`update partners.business set status = 'approved', approved_at = now() where id = ${q(R)};
+  localSql(`update partners.business set status = 'approved', approved_at = now() where id = ${q(R)}; update partners.business_section set approved_at = now() where is_on and business_id = ${q(R)};
     insert into partners.member (business_id, user_id, role, created_by) values ${[[mgr, 'manager'], [clerk, 'staff'], [clerk2, 'staff'], [quick, 'manager']].map(([p, r]) => `(${q(R)}, ${q(p.id)}, '${r}', ${q(boss.id)})`).join()};`);
   const http = (w, m, p, b, k) => go(w, m, `/b/${R}${p}`, b, k);
   const need = async (...a) => { const r = await http(...a); if (r.s >= 300) throw new Error(`${a[1]} ${a[2]}: ${r.s} ${r.text}`); return r.b; };
@@ -999,7 +999,7 @@ for (const [path, body] of adminPosts) await each(path.replace(/[0-9a-f-]{36}/g,
   const [boss, mgr, clerk, quick, stranger] = await Promise.all(['Nboss', 'Nmgr', 'Nclerk', 'Nquick', 'Nstranger'].map(newPerson));
   const made = async (p, n) => (await go(p, 'POST', '/join', { ...joinBody, business: { ...joinBody.business, name: n } })).b;
   const tag = randomUUID().slice(0, 6); const { businessId: R, shopId: S1 } = await made(boss, `Prices ${tag}`); const O = await made(stranger, `Prices other ${tag}`);
-  localSql(`update partners.business set status = 'approved', approved_at = now() where id = ${q(R)};
+  localSql(`update partners.business set status = 'approved', approved_at = now() where id = ${q(R)}; update partners.business_section set approved_at = now() where is_on and business_id = ${q(R)};
     insert into partners.member (business_id, user_id, role, created_by) values ${[[mgr, 'manager'], [clerk, 'staff'], [quick, 'manager']].map(([p, r]) => `(${q(R)}, ${q(p.id)}, '${r}', ${q(boss.id)})`).join()};`);
   const http = (w, m, p, b, k) => go(w, m, `/b/${R}${p}`, b, k);
   const need = async (...a) => { const r = await http(...a); if (r.s >= 300) throw new Error(`${a[1]} ${a[2]}: ${r.s} ${r.text}`); return r.b; };
@@ -1085,7 +1085,7 @@ for (const [path, body] of adminPosts) await each(path.replace(/[0-9a-f-]{36}/g,
   const [boss, mgr, clerk, quick, stranger] = await Promise.all(['Hboss', 'Hmgr', 'Hclerk', 'Hquick', 'Hstranger'].map(newPerson));
   const made = async (p, n) => (await go(p, 'POST', '/join', { ...joinBody, business: { ...joinBody.business, name: n } })).b;
   const tag = randomUUID().slice(0, 6); const { businessId: R, shopId: S1 } = await made(boss, `Holds ${tag}`); const O = await made(stranger, `Holds other ${tag}`);
-  localSql(`update partners.business set status = 'approved', approved_at = now() where id = ${q(R)};
+  localSql(`update partners.business set status = 'approved', approved_at = now() where id = ${q(R)}; update partners.business_section set approved_at = now() where is_on and business_id = ${q(R)};
     insert into partners.member (business_id, user_id, role, created_by) values ${[[mgr, 'manager'], [clerk, 'staff'], [quick, 'staff']].map(([p, r]) => `(${q(R)}, ${q(p.id)}, '${r}', ${q(boss.id)})`).join()};`);
   const http = (w, m, p, b, k) => go(w, m, `/b/${R}${p}`, b, k);
   const need = async (...a) => { const r = await http(...a); if (r.s >= 300) throw new Error(`${a[1]} ${a[2]}: ${r.s} ${r.text}`); return r.b; };
@@ -1170,7 +1170,7 @@ for (const [path, body] of adminPosts) await each(path.replace(/[0-9a-f-]{36}/g,
   const [boss, mgr, clerk, quick, stranger] = await Promise.all(['Fboss', 'Fmgr', 'Fclerk', 'Fquick', 'Fstranger'].map(newPerson));
   const made = async (p, n) => (await go(p, 'POST', '/join', { ...joinBody, business: { ...joinBody.business, name: n } })).b;
   const tag = randomUUID().slice(0, 6); const { businessId: R, shopId: S1 } = await made(boss, `Photos ${tag}`); const O = await made(stranger, `Photos other ${tag}`);
-  localSql(`update partners.business set status = 'approved', approved_at = now() where id = ${q(R)};
+  localSql(`update partners.business set status = 'approved', approved_at = now() where id = ${q(R)}; update partners.business_section set approved_at = now() where is_on and business_id = ${q(R)};
     insert into partners.member (business_id, user_id, role, created_by) values ${[[mgr, 'manager'], [clerk, 'staff'], [quick, 'manager']].map(([p, r]) => `(${q(R)}, ${q(p.id)}, '${r}', ${q(boss.id)})`).join()};`);
   const http = (w, m, p, b, k) => go(w, m, `/b/${R}${p}`, b, k);
   const need = async (...a) => { const r = await http(...a); if (r.s >= 300) throw new Error(`${a[1]} ${a[2]}: ${r.s} ${r.text}`); return r.b; };
@@ -1255,7 +1255,7 @@ for (const [path, body] of adminPosts) await each(path.replace(/[0-9a-f-]{36}/g,
 {
   const [boss, mgr, clerk, stranger] = await Promise.all(['Kboss', 'Kmgr', 'Kclerk', 'Kstranger'].map(newPerson)); const tag = randomUUID().slice(0, 6).toUpperCase();
   const made = async (p, n) => (await go(p, 'POST', '/join', { ...joinBody, business: { ...joinBody.business, name: n } })).b;
-  const { businessId: R, shopId: S1 } = await made(boss, `Askers ${tag}`); const O = await made(stranger, `Others ${tag}`); localSql(`update partners.business set status = 'approved', approved_at = now() where id in (${q(R)}, ${q(O.businessId)});
+  const { businessId: R, shopId: S1 } = await made(boss, `Askers ${tag}`); const O = await made(stranger, `Others ${tag}`); localSql(`update partners.business set status = 'approved', approved_at = now() where id in (${q(R)}, ${q(O.businessId)}); update partners.business_section set approved_at = now() where is_on and business_id in (${q(R)}, ${q(O.businessId)});
     insert into partners.member (business_id, user_id, role, created_by) values (${q(R)}, ${q(mgr.id)}, 'manager', ${q(boss.id)}), (${q(R)}, ${q(clerk.id)}, 'staff', ${q(boss.id)});`);
   const http = (w, m, p, b, k) => go(w, m, `/b/${R}${p}`, b, k); const need = async (...a) => { const r = await http(...a); if (r.s >= 300) throw new Error(`${a[1]} ${a[2]}: ${r.s} ${r.text}`); return r.b; };
   const part = async (name, o = {}, w = boss, biz = R, shop = S1) => (await go(w, 'POST', `/b/${biz}/stock`, { shopId: shop, name, price: 100, count: 1, ...o })).b.itemId;
@@ -1285,7 +1285,7 @@ for (const [path, body] of adminPosts) await each(path.replace(/[0-9a-f-]{36}/g,
 {
   const [boss, mgr, clerk, stranger] = await Promise.all(['Qboss', 'Qmgr', 'Qclerk', 'Qstranger'].map(newPerson)); const tag = randomUUID().slice(0, 6).toUpperCase();
   const made = async (p, n) => (await go(p, 'POST', '/join', { ...joinBody, business: { ...joinBody.business, name: n } })).b;
-  const { businessId: R, shopId: S1 } = await made(boss, `Offline ${tag}`); const O = await made(stranger, `Others ${tag}`); localSql(`update partners.business set status = 'approved', approved_at = now() where id in (${q(R)}, ${q(O.businessId)});
+  const { businessId: R, shopId: S1 } = await made(boss, `Offline ${tag}`); const O = await made(stranger, `Others ${tag}`); localSql(`update partners.business set status = 'approved', approved_at = now() where id in (${q(R)}, ${q(O.businessId)}); update partners.business_section set approved_at = now() where is_on and business_id in (${q(R)}, ${q(O.businessId)});
     insert into partners.member (business_id, user_id, role, created_by) values (${q(R)}, ${q(mgr.id)}, 'manager', ${q(boss.id)}), (${q(R)}, ${q(clerk.id)}, 'staff', ${q(boss.id)});`);
   const http = (w, m, p, b, k) => go(w, m, `/b/${R}${p}`, b, k); const need = async (...a) => { const r = await http(...a); if (r.s >= 300) throw new Error(`${a[1]} ${a[2]}: ${r.s} ${r.text}`); return r.b; };
   const part = async (name, count, o = {}) => (await need(boss, 'POST', '/stock', { shopId: S1, name, price: 100, cost: 61.25, count, ...o })).itemId; const has = (i) => Number(localSql(`select on_hand from partners.stock_item where id = ${q(i)}`));
@@ -1334,7 +1334,7 @@ for (const [path, body] of adminPosts) await each(path.replace(/[0-9a-f-]{36}/g,
 {
   const [boss, clerk, stranger] = await Promise.all(['Wboss', 'Wclerk', 'Wstranger'].map(newPerson)); const tag = randomUUID().slice(0, 6).toUpperCase();
   const made = async (p, n) => (await go(p, 'POST', '/join', { ...joinBody, business: { ...joinBody.business, name: n } })).b;
-  const { businessId: R, shopId: S1 } = await made(boss, `Swappers ${tag}`); const O = await made(stranger, `Elsewhere ${tag}`); localSql(`update partners.business set status = 'approved', approved_at = now() where id in (${q(R)}, ${q(O.businessId)}); insert into partners.member (business_id, user_id, role, created_by) values (${q(R)}, ${q(clerk.id)}, 'staff', ${q(boss.id)});`);
+  const { businessId: R, shopId: S1 } = await made(boss, `Swappers ${tag}`); const O = await made(stranger, `Elsewhere ${tag}`); localSql(`update partners.business set status = 'approved', approved_at = now() where id in (${q(R)}, ${q(O.businessId)}); update partners.business_section set approved_at = now() where is_on and business_id in (${q(R)}, ${q(O.businessId)}); insert into partners.member (business_id, user_id, role, created_by) values (${q(R)}, ${q(clerk.id)}, 'staff', ${q(boss.id)});`);
   const g = randomUUID(); const ids = [randomUUID(), randomUUID(), randomUUID()]; localSql(`insert into public.part_interchange_group (id, code, fit_scope) values (${q(g)}, ${q(`API-${tag}`)}, 'body'); insert into public.part_master (id, category_id, name, oem_part_number, manufacturer, evidence_url, catalog_decision, interchange_group_id) select p.id, category_id, 'Swap pads', 'W' || p.n || ${q(tag)}, 'Maker' || p.n, 'https://example.test/x', 'confirmed', ${q(g)} from (select category_id from public.part_master limit 1) c, (values ${ids.map((x, i) => `(${q(x)}::uuid, ${i + 1})`).join()}) p(id, n)`);
   const part = async (n, count, o = {}, w = boss, biz = R, shop = S1) => { const r = await go(w, 'POST', `/b/${biz}/stock`, { shopId: shop, name: 'Swap pads', price: 100, count, partMasterId: ids[n], ...o }); if (r.s >= 300) throw new Error(r.text); return r.b.itemId; };
   try {

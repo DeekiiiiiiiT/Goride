@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Plug - Cancel Order</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Outfit:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary-fixed-dim": "#7cda99",
+            "tertiary-fixed": "#ffdbcb",
+            "primary-container": "#1456f0",
+            "on-primary-fixed-variant": "#003ab1",
+            "surface-container-high": "#e2e7ff",
+            "inverse-primary": "#b6c4ff",
+            "inverse-on-surface": "#eef0ff",
+            "surface-bright": "#faf8ff",
+            "tertiary-fixed-dim": "#ffb693",
+            "tertiary": "#843603",
+            "on-secondary-fixed": "#00210d",
+            "surface-container": "#eaedff",
+            "on-tertiary-fixed": "#341000",
+            "surface-dim": "#d0d9fc",
+            "inverse-surface": "#262f4b",
+            "surface": "#faf8ff",
+            "primary": "#0040c1",
+            "on-tertiary-fixed-variant": "#7a3000",
+            "on-tertiary-container": "#ffddcf",
+            "on-secondary-fixed-variant": "#00522a",
+            "secondary-container": "#97f7b3",
+            "surface-container-lowest": "#ffffff",
+            "surface-tint": "#004ee7",
+            "on-primary-container": "#dee2ff",
+            "surface-container-highest": "#dbe1ff",
+            "outline": "#737687",
+            "on-surface-variant": "#434655",
+            "on-background": "#111a35",
+            "on-secondary": "#ffffff",
+            "on-primary-fixed": "#001550",
+            "secondary": "#006d3a",
+            "outline-variant": "#c3c5d8",
+            "on-tertiary": "#ffffff",
+            "on-primary": "#ffffff",
+            "error": "#ba1a1a",
+            "on-surface": "#111a35",
+            "background": "#faf8ff",
+            "error-container": "#ffdad6",
+            "primary-fixed-dim": "#b6c4ff",
+            "secondary-fixed": "#97f7b3",
+            "primary-fixed": "#dce1ff",
+            "surface-container-low": "#f2f3ff",
+            "tertiary-container": "#a34d1b",
+            "on-error": "#ffffff",
+            "on-secondary-container": "#00743e",
+            "surface-variant": "#dbe1ff",
+            "on-error-container": "#93000a"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "1rem",
+            "margin": "1rem",
+            "space-xl": "2rem",
+            "space-lg": "1.5rem",
+            "space-md": "1rem",
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "body-md": ["Inter"],
+            "label-md": ["Inter"],
+            "headline-md": ["Outfit"],
+            "display-fare": ["Outfit"],
+            "body-lg": ["Inter"],
+            "label-lg": ["Inter"],
+            "headline-sm": ["Outfit"],
+            "body-sm": ["Inter"],
+            "label-sm": ["Inter"],
+            "headline-lg": ["Outfit"]
+          },
+          "fontSize": {
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "label-md": ["14px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "headline-md": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "display-fare": ["34px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "label-lg": ["16px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "headline-sm": ["16px", { "lineHeight": "22px", "fontWeight": "700" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "headline-lg": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "800" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-surface-dim text-on-surface antialiased flex justify-center min-h-screen">
+<!-- Mobile 390px Viewport Container -->
+<div class="relative w-full max-w-[390px] min-h-screen bg-background overflow-hidden flex flex-col">
+<!-- Background: Dimmed Order 482 113 Page -->
+<div aria-hidden="true" class="flex-1 flex flex-col select-none pointer-events-none">
+<!-- TopAppBar (Shared Component) -->
+<header class="w-full flex justify-between items-center px-4 h-[60px] bg-surface-container-lowest border-b border-outline-variant">
+<div class="flex items-center gap-3">
+<button class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface" data-icon="arrow_back" type="button">
+<span class="material-symbols-outlined">arrow_back</span>
+</button>
+<span class="font-headline-lg text-headline-lg text-on-surface">Mechanics</span>
+</div>
+<button class="w-12 h-12 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface" data-icon="map" type="button">
+<span class="material-symbols-outlined">map</span>
+</button>
+</header>
+<!-- Order 482 113 Content -->
+<main class="p-4 space-y-4 flex-1">
+<!-- Order Header Card -->
+<div class="bg-surface-container-lowest rounded-xl p-4 border border-outline-variant space-y-3">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant">ORDER 482 113</span>
+<span class="px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm">Confirmed</span>
+</div>
+<div class="flex items-baseline justify-between">
+<h2 class="font-headline-md text-headline-md text-on-surface">Hilltop Auto Garage</h2>
+<span class="font-display-fare text-display-fare text-on-surface">$85</span>
+</div>
+<div class="flex items-center gap-2 text-on-surface-variant font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-[18px]" data-icon="schedule">schedule</span>
+<span>Tue 5 Jan, 9:00 AM</span>
+</div>
+</div>
+<!-- Vehicle & Service Details Card -->
+<div class="bg-surface-container-lowest rounded-xl p-4 border border-outline-variant space-y-3">
+<span class="font-label-sm text-label-sm text-on-surface-variant block">SERVICE DETAILS</span>
+<div class="flex items-center gap-3">
+<div class="w-11 h-11 rounded-xl bg-primary-fixed flex items-center justify-center text-primary">
+<span class="material-symbols-outlined" data-icon="directions_car">directions_car</span>
+</div>
+<div>
+<p class="font-headline-sm text-headline-sm text-on-surface">2021 Subaru Outback</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Alternator &amp; Battery Diagnostic</p>
+</div>
+</div>
+<div class="pt-3 border-t border-outline-variant flex items-center gap-2 text-on-surface-variant font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-[18px]" data-icon="location_on">location_on</span>
+<span>1420 Oakridge Ave, Northbound Shoulder</span>
+</div>
+</div>
+</main>
+</div>
+<!-- Dark Semi-Transparent Scrim -->
+<div class="fixed inset-0 max-w-[390px] mx-auto bg-on-background/60 z-40 transition-opacity duration-200" id="scrim"></div>
+<!-- Short White Bottom Sheet -->
+<section aria-labelledby="sheet-title" aria-modal="true" class="fixed bottom-0 left-0 right-0 max-w-[390px] mx-auto bg-surface-container-lowest rounded-t-[28px] z-50 px-4 pt-3 pb-6 shadow-2xl" id="bottom-sheet" role="dialog">
+<!-- Centered Grab Handle -->
+<div class="w-10 h-1 rounded-full bg-outline-variant mx-auto mb-4"></div>
+<!-- Header: "Cancel order?" + Round Close (X) Button -->
+<div class="flex items-center justify-between mb-4">
+<h1 class="font-headline-lg text-headline-lg text-on-surface" id="sheet-title">Cancel order?</h1>
+<button aria-label="Close" class="w-10 h-10 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container transition-transform active:scale-95" data-icon="close" id="close-btn" type="button">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<!-- Quiet Card Inside the Sheet -->
+<div class="bg-surface-container-low border border-outline-variant rounded-xl p-4 flex items-center gap-3.5 mb-6">
+<!-- Grey Wrench Tile on the Left -->
+<div class="w-12 h-12 rounded-xl bg-surface-container-highest flex items-center justify-center text-on-surface-variant shrink-0" data-icon="build">
+<span class="material-symbols-outlined">build</span>
+</div>
+<!-- Garage Name & Date/Time -->
+<div class="min-w-0">
+<p class="font-headline-sm text-headline-sm text-on-surface truncate">Hilltop Auto Garage</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Tue 5 Jan, 9:00 AM</p>
+</div>
+</div>
+<!-- Two Full-Width Stacked Buttons -->
+<div class="space-y-3">
+<button class="w-full h-[52px] rounded-xl bg-error text-on-error font-label-lg text-label-lg flex items-center justify-center transition-transform active:scale-95" id="cancel-order-btn" type="button">
+          Cancel order
+        </button>
+<button class="w-full h-[52px] rounded-xl bg-surface-container-lowest border border-outline text-on-surface font-label-lg text-label-lg flex items-center justify-center hover:bg-surface-container-low transition-transform active:scale-95" id="keep-it-btn" type="button">
+          Keep it
+        </button>
+</div>
+</section>
+</div>
+<script>
+    const scrim = document.getElementById('scrim');
+    const sheet = document.getElementById('bottom-sheet');
+    const closeBtn = document.getElementById('close-btn');
+    const keepItBtn = document.getElementById('keep-it-btn');
+    const cancelOrderBtn = document.getElementById('cancel-order-btn');
+
+    function dismissSheet() {
+      scrim.classList.add('opacity-0', 'pointer-events-none');
+      sheet.classList.add('translate-y-full', 'transition-transform', 'duration-200');
+    }
+
+    closeBtn.addEventListener('click', dismissSheet);
+    keepItBtn.addEventListener('click', dismissSheet);
+    scrim.addEventListener('click', dismissSheet);
+
+    cancelOrderBtn.addEventListener('click', () => {
+      cancelOrderBtn.textContent = 'Cancelling...';
+      cancelOrderBtn.disabled = true;
+      setTimeout(() => {
+        dismissSheet();
+      }, 400);
+    });
+  </script>
+</body></html>

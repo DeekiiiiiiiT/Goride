@@ -21,23 +21,24 @@ import type { Business, Me, Role, Shop } from '../lib/types';
 import { Page, useBack } from '../shell/frame';
 import { Avatar, Badge, Button, cx, Icon, IconTile, Notice, RoundButton, Row, Switch, TextField } from '../ui/kit';
 import { ShopMap } from '../ui/map';
-import { localNumber, PLUG_LINE, FrontPhoto, PlugBadge, PlugCard } from '../ui/plug';
+import { localNumber, FrontPhoto, PlugBadge, PlugCard } from '../ui/plug';
 import { Menu, useToast } from '../ui/overlay';
 import { fromShop, newShop, ParishField, ShopFields, shopErrors, showError, type ShopValues } from '../ui/shopForm';
 import { LoadFailed, Loading, NoAccess, StateCard } from '../ui/states';
-import { SectionCards } from './join';
+import { does, plugLine, SECTIONS, stateOf, type SectionKey } from '../lib/sections';
+import { Soon } from './join';
 
 const more = { to: '/more', label: 'More' };
 /** Phone reaches these from More; on desktop they're in the rail, so no back button. */
 const useParent = (to = more) => (usePhone() ? to : undefined);
 
 export function More() {
-  const { business, role, isManager, isOwner } = useBusiness(); const nav = useNavigate(); const { open } = useActions(); const phone = usePhone();
+  const { business, role, isManager, isOwner, sells, fixes } = useBusiness(); const nav = useNavigate(); const { open } = useActions(); const phone = usePhone();
   const row = (icon: string, label: string, to: string) => <button key={to} type="button" onClick={() => nav(to)} className="flex min-h-16 w-full items-center gap-3 border-b border-line px-3 text-left last:border-0 hover:bg-raised"><IconTile name={icon} /><span className="flex-1 font-medium">{label}</span><Icon name="chevron_right" className="text-muted" /></button>;
   return (
     <Page title="More" hideTitle={phone}>
       <section className="card card-hero flex items-center gap-3 p-4"><IconTile name="storefront" /><span className="min-w-0 flex-1"><span className="block font-semibold">{business.name}</span><span className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-muted">{roleName[role]}<span className={`badge ${statusBadge[business.status]}`}>{statusName[business.status]}</span></span></span><Button className="!px-4" onClick={() => open({ do: 'businesses' })}>Switch</Button></section>
-      <section className="card overflow-hidden">{isManager ? <>{row('bar_chart', 'Sales', '/sales')}{row('travel_explore', 'Roam Plug', '/roam-plug')}{row('shopping_cart_checkout', 'Reorder', '/reorder')}</> : null}{row('label', 'Print labels', '/labels')}{row('fact_check', 'Shelf count', '/counts')}{row('storefront', 'Business', '/business')}{row('location_on', 'Shops', '/shops')}{isOwner ? row('group', 'Staff', '/staff') : null}{isManager ? row('upload', 'Uploads', '/uploads') : null}{row('grid_view', 'Sections', '/sections')}{row('account_circle', 'My account', '/account')}</section>
+      <section className="card overflow-hidden">{sells && fixes ? <>{row('handyman', 'Services', '/services')}{row('swap_horiz', 'Moves', '/moves')}</> : null}{isManager && sells ? row('bar_chart', 'Sales', '/sales') : null}{isManager ? row('travel_explore', 'Roam Plug', '/roam-plug') : null}{isManager && sells ? row('shopping_cart_checkout', 'Reorder', '/reorder') : null}{sells ? <>{row('label', 'Print labels', '/labels')}{row('fact_check', 'Shelf count', '/counts')}</> : null}{row('storefront', 'Business', '/business')}{row('location_on', 'Shops', '/shops')}{isOwner ? row('group', 'Staff', '/staff') : null}{isManager && sells ? row('upload', 'Uploads', '/uploads') : null}{row('grid_view', 'Sections', '/sections')}{row('account_circle', 'My account', '/account')}</section>
     </Page>
   );
 }
@@ -71,13 +72,13 @@ function Details({ b }: { b: Business }) {
 }
 
 export function ShopsPage() {
-  const q = useShops(); const { isOwner, canSave } = useBusiness(); const nav = useNavigate(); const phone = usePhone(); const shops = q.data?.shops ?? [];
+  const q = useShops(); const { isOwner, canSave, sells } = useBusiness(); const nav = useNavigate(); const phone = usePhone(); const shops = q.data?.shops ?? [];
   const add = isOwner ? phone ? <RoundButton look="primary" icon="add" label="Add shop" disabled={!canSave} onClick={() => nav('/shops/new')} /> : <Button look="primary" icon="add" disabled={!canSave} onClick={() => nav('/shops/new')}>Add shop</Button> : null;
   return (
     <Page title="Shops" back={phone ? more : { to: '/business', label: 'Business' }} actions={phone ? null : add} menu={phone ? add : null}>
       {q.isPending ? <Loading rows={2} /> : q.isError ? <LoadFailed what="your shops" error={q.error} retry={() => void q.refetch()} /> : !shops.length ? <StateCard icon="storefront" title="No shops yet" />
         : <ul className="grid gap-3 md:grid-cols-2 md:gap-4">{shops.map((s) => (
-          <li key={s.id} className="card overflow-hidden hover:border-primary"><button type="button" onClick={() => nav(`/shops/${s.id}`)} className="flex min-h-[72px] w-full items-start gap-3 p-4 text-left"><IconTile name="location_on" /><span className="min-w-0 flex-1"><span className="num block text-[17px] font-bold">{s.name}</span><span className="block text-[13px] text-muted">{[s.address, s.parish].filter(Boolean).join(', ')}</span><span className="mt-2 flex flex-wrap gap-2"><Badge look="cyan">{plural(s.items ?? 0, 'item')}</Badge>{s.status === 'closed' ? <Badge>Closed</Badge> : s.plug ? <PlugBadge plug={s.plug} short /> : null}</span></span><Icon name="chevron_right" className="mt-3 text-muted" /></button>
+          <li key={s.id} className="card overflow-hidden hover:border-primary"><button type="button" onClick={() => nav(`/shops/${s.id}`)} className="flex min-h-[72px] w-full items-start gap-3 p-4 text-left"><IconTile name="location_on" /><span className="min-w-0 flex-1"><span className="num block text-[17px] font-bold">{s.name}</span><span className="block text-[13px] text-muted">{[s.address, s.parish].filter(Boolean).join(', ')}</span><span className="mt-2 flex flex-wrap gap-2">{sells ? <Badge look="cyan">{plural(s.items ?? 0, 'item')}</Badge> : null}{s.status === 'closed' ? <Badge>Closed</Badge> : s.plug ? <PlugBadge plug={s.plug} short /> : null}</span></span><Icon name="chevron_right" className="mt-3 text-muted" /></button>
             {!phone && s.lat && s.lng ? <div className="px-4 pb-4"><ShopMap lat={s.lat} lng={s.lng} height={150} label={`Map of ${s.name}`} /></div> : null}</li>))}</ul>}
     </Page>
   );
@@ -90,7 +91,7 @@ export function ShopPage() {
   return <ShopForm key={s.id} s={s} />;
 }
 function ShopForm({ s }: { s?: Shop }) {
-  const { isOwner, canSave, path, business } = useBusiness(); const toast = useToast(); const { open } = useActions(); const goBack = useBack('/shops'); const readOnly = !isOwner || s?.status === 'closed';
+  const { isOwner, canSave, path, business, sells, fixes } = useBusiness(); const toast = useToast(); const { open } = useActions(); const goBack = useBack('/shops'); const readOnly = !isOwner || s?.status === 'closed';
   const [v, set] = useState<ShopValues>(() => (s ? { ...fromShop(s), address: s.address ?? '', phone: s.phone ?? '', hours: s.hours ?? {} } : newShop('', business.shops[0]?.parish ?? ''))); const [plug, setPlug] = useState({ on: s?.plug?.on ?? true, whatsapp: localNumber(s?.plug?.whatsapp ?? null) }); const [errors, setErrors] = useErrors({ ...v, whatsapp: plug.whatsapp }); const first = useRef(JSON.stringify(v));
   useEffect(() => () => { if (s) letGoPhotos(`shop:${s.id}`); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const plugMoved = !!s?.plug && (plug.on !== s.plug.on || plug.whatsapp.trim() !== localNumber(s.plug.whatsapp));
@@ -104,7 +105,7 @@ function ShopForm({ s }: { s?: Shop }) {
   return (
     <Page title={s?.name ?? 'Add shop'} narrow back={{ to: '/shops', label: 'Shops' }} note={s?.status === 'closed' ? 'Closed' : null} menu={s && isOwner && s.status === 'open' ? <Menu items={[{ label: 'Close shop', icon: 'lock', danger: true, disabled: !canSave, onPick: () => open({ do: 'close-shop', id: s.id, name: s.name }) }]} /> : null}
       bottom={readOnly ? null : <><Button onClick={goBack}>Cancel</Button><Button look="primary" busy={save.busy} disabled={!canSave} onClick={submit}>{s ? 'Save' : 'Add shop'}</Button></>}>
-      <ShopFields value={v} set={set} errors={errors} readOnly={readOnly} plug={s?.status === 'closed' ? null : s?.plug ? <PlugCard plug={s.plug} value={plug} set={setPlug} error={errors.whatsapp} readOnly={readOnly} front={<FrontPhoto shop={s} readOnly={readOnly} />} /> : s ? null : <Notice look="cyan" icon="visibility">{PLUG_LINE}</Notice>} />{save.error && !Object.keys(save.error.fieldErrors).length ? <Notice look="out">{save.error.message}</Notice> : null}
+      <ShopFields value={v} set={set} errors={errors} readOnly={readOnly} plug={s?.status === 'closed' ? null : s?.plug ? <PlugCard plug={s.plug} value={plug} set={setPlug} error={errors.whatsapp} readOnly={readOnly} front={<FrontPhoto shop={s} readOnly={readOnly} />} /> : s ? null : <Notice look="cyan" icon="visibility">{plugLine(sells, fixes)}</Notice>} />{save.error && !Object.keys(save.error.fieldErrors).length ? <Notice look="out">{save.error.message}</Notice> : null}
     </Page>
   );
 }
@@ -132,7 +133,27 @@ export function StaffPage() {
   );
 }
 
-export function SectionsPage() { const nav = useNavigate(); return <Page title="Sections" back={useParent()}><SectionCards onOpen={() => nav('/stock')} /></Page>; }
+const SAY = { on: ['ok', 'On'], checking: ['low', 'Roam is checking'], no: ['out', 'Not approved'], off: ['plain', 'Off'] } as const;
+export function SectionsPage() {
+  const { business } = useBusiness(); const back = useParent();
+  return <Page title="Sections" back={back}><ul className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-6">{[...SECTIONS].reverse().map((s) => <SectionCard key={s.key} s={s} other={SECTIONS.some((x) => x.key !== s.key && does(business, x.key))} />)}</ul><Soon /></Page>;
+}
+/** `other`: another one is on, so this one may go off. */
+function SectionCard({ s, other }: { s: { key: SectionKey; name: string; icon: string }; other: boolean }) {
+  const { business, isOwner, canSave, path } = useBusiness(); const { open } = useActions(); const nav = useNavigate(); const toast = useToast(); const { state, why } = stateOf(business, s.key);
+  const on = useSave<void, { sectionStates: NonNullable<typeof business.sectionStates> }>((_a, key) => api(path(`/sections/${s.key}`), { method: 'PUT', key, body: { on: true } }), (r) => toast(r.sectionStates[s.key]?.state === 'on' ? `${s.name} is on` : 'Sent. Roam is checking.'), { me: true });
+  return (
+    <li aria-label={s.name} className={cx('card flex min-w-0 flex-col gap-4 p-4 md:min-h-[220px] md:p-6', state === 'on' && 'card-hero')}>
+      <div className="flex flex-wrap items-center gap-3"><IconTile name={s.icon} size={26} className="md:!h-14 md:!w-14" /><h2 className={cx('min-w-max flex-1 md:!text-[22px]', state === 'off' && 'text-muted')}>{s.name}</h2><Badge look={SAY[state][0]}>{SAY[state][1]}</Badge></div>
+      {state === 'no' && why ? <p className="rounded-xl border [overflow-wrap:anywhere] border-line bg-canvas px-4 py-3 text-[14px]">{why}</p> : null}{on.error ? <Notice look="out">{on.error.message}</Notice> : null}
+      <div className="mt-auto flex gap-3 *:flex-1 md:justify-end md:*:flex-none">
+        {isOwner && state !== 'off' && other ? <Button disabled={!canSave || on.busy} onClick={() => open({ do: 'section-off', section: s.key })}>Turn off</Button> : null}
+        {state === 'on' && s.key === 'auto_parts' ? <Button onClick={() => nav('/stock')}>Open stock</Button> : null}
+        {isOwner && (state === 'off' || state === 'no') ? <Button look="primary" busy={on.busy} disabled={!canSave} onClick={() => void on.run()}>{state === 'no' ? 'Ask again' : 'Turn on'}</Button> : null}
+      </div>
+    </li>
+  );
+}
 
 export function AccountPage() { const { me, business, role } = useBusiness(); const { open } = useActions(); const back = useParent();
   return <Page title="My account" narrow back={back}><AccountCards me={me} businesses={<section className="card flex items-center gap-3 p-4 md:p-6"><IconTile name="storefront" /><span className="min-w-0 flex-1"><span className="block font-semibold">{business.name}</span><span className="block text-[13px] text-muted">{roleName[role]}</span></span><Button className="!px-4" onClick={() => open({ do: 'businesses' })}>Switch business</Button></section>} /></Page>;

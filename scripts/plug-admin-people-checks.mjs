@@ -146,7 +146,7 @@ try {
   check('in the business\'s history', (await go(viewer, 'GET', `/log?business=${bizId}`)).b.actions[0]?.action === 'asks_on');
 
   // Health.
-  const base = HEALTH0(); check('health answers', base.jobs.length === 15 && base.scans.most > 0, base);
+  const base = HEALTH0(); check('health answers', base.jobs.length === 16 && base.scans.most > 0, base);
   localSql(`insert into partners.member (business_id, user_id, role, status, created_by) values (${q(bizId)}, ${q(owner.id)}, 'owner', 'active', ${q(owner.id)})`); const mem = localSql(`select id from partners.member where business_id = ${q(bizId)}`).trim();
   const kept = localSql("select coalesce(json_agg(j), '[]') from explorer.job_seen j").trim();
   try {

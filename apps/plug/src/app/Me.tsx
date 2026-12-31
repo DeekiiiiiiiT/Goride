@@ -47,7 +47,7 @@ export function MeScreen() {
           <button type="button" className="rp-card rp-count" onClick={() => navigate('/saved')}><Tile look={pic('star', 'amber')} /><b data-live-row="">{sum ? sum.saved : '–'}</b><span>Saved</span></button>
           <button type="button" className="rp-card rp-count" onClick={() => navigate('/me/reports')}><Tile look={pic('megaphone', 'blue')} /><b>{sum ? sum.reports : '–'}</b><span>My reports</span></button>
         </div>
-        <div className="rp-card rp-list" style={list}>{addCar}<Row look={pic('toolbox', 'red')} label="My holds" onClick={() => navigate('/me/holds')} /><Row look={pic('bell', 'amber')} label="Alert settings" onClick={() => navigate('/me/alert-settings')} /><Row look={pic('gear', 'slate')} label="Settings" sub={pack?.name} onClick={() => navigate('/me/settings')} /><Row look={TYPE_LOOK.parts_store} label="Find a part" onClick={() => navigate('/parts/find')} /><Row look={pic('locked', 'orange')} label="Privacy" onClick={() => navigate('/me/privacy')} /><Row look={pic('speech-balloon', 'violet')} label="Support" onClick={() => navigate('/me/support')} /><Row look={pic('world-map', 'green')} label="Map data" onClick={() => sheet.show('map')} /></div>
+        <div className="rp-card rp-list" style={list}>{addCar}<Row look={pic('wrench', 'slate')} label="My orders" onClick={() => navigate('/me/orders')} /><Row look={pic('toolbox', 'red')} label="My holds" onClick={() => navigate('/me/holds')} /><Row look={pic('bell', 'amber')} label="Alert settings" onClick={() => navigate('/me/alert-settings')} /><Row look={pic('gear', 'slate')} label="Settings" sub={pack?.name} onClick={() => navigate('/me/settings')} /><Row look={TYPE_LOOK.parts_store} label="Find a part" onClick={() => navigate('/parts/find')} /><Row look={pic('locked', 'orange')} label="Privacy" onClick={() => navigate('/me/privacy')} /><Row look={pic('speech-balloon', 'violet')} label="Support" onClick={() => navigate('/me/support')} /><Row look={pic('world-map', 'green')} label="Map data" onClick={() => sheet.show('map')} /></div>
         <div style={{ marginTop: 12 }}><Btn kind="second wide" icon="logout" onClick={() => { void auth.signOut(); }}>Sign out</Btn></div>
       </> : <>
         <section className="rp-card rp-invite">
@@ -106,7 +106,7 @@ export function ReportsScreen() {
 }
 
 type Alert = { id: string; title: string; body: string | null; kind: string | null; link: string | null; read_at: string | null; created_at: string };
-const ALERT: Record<string, Pic> = { service: pic('wrench', 'slate'), papers: pic('clipboard', 'green'), fuel: pic('fuel-pump', 'red'), reports: pic('megaphone', 'orange'), news: pic('speech-balloon', 'violet'), holds: pic('toolbox', 'red') };
+const ALERT: Record<string, Pic> = { service: pic('wrench', 'slate'), papers: pic('clipboard', 'green'), fuel: pic('fuel-pump', 'red'), reports: pic('megaphone', 'orange'), news: pic('speech-balloon', 'violet'), holds: pic('toolbox', 'red'), orders: pic('wrench', 'blue') };
 export function AlertsScreen() {
   const navigate = useNavigate(); const mine = useMine<{ rows: Alert[] }>('/me/alerts'); const rows = mine.data?.rows; const fresh = rows?.some((a) => !a.read_at);
   useEffect(() => { if (rows) clearAlerts(); }, [Boolean(rows)]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -156,7 +156,7 @@ export function SettingsScreen() {
   );
 }
 
-const KEEP: [Pic, string][] = [[pic('identification-card', 'blue'), 'Your name, email and country'], [pic('star', 'amber'), 'What you save and send'], [pic('automobile', 'violet'), "Your vehicle and its papers' details"], [pic('fuel-pump', 'red'), 'Your fuel and service, and where you filled up'], [pic('toolbox', 'red'), 'The parts you asked a shop to hold, for 90 days'], [pic('mobile-phone', 'blue'), "Your phone's address for alerts, if you turn them on"]];
+const KEEP: [Pic, string][] = [[pic('identification-card', 'blue'), 'Your name, email and country'], [pic('star', 'amber'), 'What you save and send'], [pic('automobile', 'violet'), "Your vehicle and its papers' details"], [pic('fuel-pump', 'red'), 'Your fuel and service, and where you filled up'], [pic('toolbox', 'red'), 'The parts you asked a shop to hold, for 90 days'], [pic('wrench', 'orange'), 'Your orders to mechanics. Your number and plate for 30 days after'], [pic('mobile-phone', 'blue'), "Your phone's address for alerts, if you turn them on"]];
 const NEVER: [Pic, string][] = [[pic('round-pushpin', 'red'), 'Where you look around from'], [pic('page-facing-up', 'slate'), 'Pictures of your papers']];
 const Things = ({ title, rows, no }: { title: string; rows: [Pic, string][]; no?: boolean }) => <section className="rp-card" style={{ paddingBottom: 4 }}><h2 style={{ marginBottom: 4 }}>{title}</h2><div className="rp-list">{rows.map(([look, words]) => <div key={words} className="rp-row"><span className={no ? 'rp-never' : ''}><Tile look={look} />{no ? <Icon name="block" /> : null}</span><span className="mid"><span className="rp-name">{words}</span></span></div>)}</div></section>;
 export function PrivacyScreen() {

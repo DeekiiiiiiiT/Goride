@@ -20,10 +20,11 @@ test("reset password says the same for any email (done 36)", async ({ page }) =>
 test("a new person makes an account and joins; closed halfway it keeps the fields (done 1, 2, 39)", async ({ page }) => {
   await page.goto("/create-account"); await btn(page, "Create account").click(); await expect(page.getByText("Your password needs all three.")).toBeVisible(); await look(page, "create-account");
   await page.getByLabel("Your name").fill("Nina New"); await page.getByLabel("Email").fill(`ui-${randomUUID().slice(0, 10)}@local.test`); await page.getByLabel("Password", { exact: true }).fill("Goodpass1"); await btn(page, "Create account").click();
+  await expect(page.getByRole("heading", { name: "What do you do?" })).toBeVisible(); await btn(page, "Next").click(); await expect(page.getByText("Pick what you do.")).toBeVisible(); await look(page, "join-pick-error"); await page.getByText("Auto parts store").click(); await expect(page.getByText("Pick what you do.")).toHaveCount(0); await expect(page.getByText("Coming soon")).toHaveCount(2); await look(page, "join-pick"); await btn(page, "Next").click();
   await expect(page.getByRole("heading", { name: "Your business" })).toBeVisible(); await btn(page, "Next").click(); await expect(page.getByText("Enter your business name.")).toBeVisible(); await look(page, "join-1-error");
   await page.getByLabel("Business name").fill("Nina's Parts"); await page.getByLabel("Phone").fill("876-555-0111"); await page.getByLabel("Parish").selectOption("Portland"); await look(page, "join-1"); await btn(page, "Next").click();
-  await expect(page.getByRole("heading", { name: "Your shop" })).toBeVisible(); await page.getByLabel("Shop name").fill("Harbour shop"); await expect(page.getByText("Enter your business name.")).toHaveCount(0); await btn(page, "Next").click(); await expect(page.getByText("Enter the address.")).toBeVisible(); await page.getByLabel("Address").fill("1 Harbour Street"); await expect(page.getByText("Enter the address.")).toHaveCount(0); await expect(page.getByText("Put the pin on the shop.")).toBeVisible(); await putPin(page); await expect(page.getByText("Put the pin on the shop.")).toHaveCount(0); await page.reload(); await expect(page.getByLabel("Shop name")).toHaveValue("Harbour shop"); await look(page, "join-2");
-  await btn(page, "Next").click(); await expect(page.getByText("Coming soon")).toHaveCount(3); await look(page, "join-3"); await btn(page, "Finish").click(); await expect(page.getByRole("heading", { name: "You're in" })).toBeVisible(); await look(page, "joined");
+  await expect(page.getByRole("heading", { name: "Your shop" })).toBeVisible(); await page.getByLabel("Shop name").fill("Harbour shop"); await expect(page.getByText("Enter your business name.")).toHaveCount(0); await btn(page, "Finish").click(); await expect(page.getByText("Enter the address.")).toBeVisible(); await page.getByLabel("Address").fill("1 Harbour Street"); await expect(page.getByText("Enter the address.")).toHaveCount(0); await expect(page.getByText("Put the pin on the shop.")).toBeVisible(); await putPin(page); await expect(page.getByText("Put the pin on the shop.")).toHaveCount(0); await page.reload(); await expect(page.getByLabel("Shop name")).toHaveValue("Harbour shop"); await look(page, "join-2");
+  await look(page, "join-3"); await btn(page, "Finish").click(); await expect(page.getByRole("heading", { name: "You're in" })).toBeVisible(); await look(page, "joined");
   await btn(page, "Go to Home").click(); await expect(page.getByText(/Roam is checking/)).toBeVisible(); await expect(page.getByText("No stock yet")).toBeVisible(); await look(page, "home-waiting");
 });
 
@@ -34,7 +35,7 @@ test("my account names each way to sign in once", async ({ page }) => {
 });
 
 test("an account that already has a Roam role joins too (done 1)", async ({ page }) => {
-  const p = await person("Danny Driver"); await open(page, p); await expect(page.getByRole("heading", { name: "Your business" })).toBeVisible();
+  const p = await person("Danny Driver"); await open(page, p); await expect(page.getByRole("heading", { name: "What do you do?" })).toBeVisible();
 });
 
 test("invite: the right person joins once; wrong person, used and made-up links say so (done 20)", async ({ page }) => {
@@ -61,14 +62,14 @@ test("staff page: invite, cancel, roles, last owner, remove, leave (done 21, 22)
   await menu(page, "Remove", "Options for Kerry Staff"); await sBtn(page, "Remove").click(); await toast(page, "Kerry Staff was removed");
   await other.getByText("Oil filter").click({ timeout: 2000 }).catch(() => undefined); await told; await expect(other.getByText("Oil filter")).toHaveCount(0); await other.context().close();
   await menu(page, "Change role", "Options for Mary Manager"); await sheet(page).getByText("Owner", { exact: true }).click(); await look(page, "role"); await sBtn(page, "Save role").click(); await expect(sheet(page)).toHaveCount(0);
-  await btn(page, "Options for Olive Owner").click(); await page.getByRole("menuitem", { name: /Leave/ }).click(); await sBtn(page, "Leave").click(); await expect(page.getByRole("heading", { name: "Your business" })).toBeVisible(); expect((await call(m, "GET", "/me")).body.businesses[0].role).toBe("owner");
+  await btn(page, "Options for Olive Owner").click(); await page.getByRole("menuitem", { name: /Leave/ }).click(); await sBtn(page, "Leave").click(); await expect(page.getByRole("heading", { name: "What do you do?" })).toBeVisible(); expect((await call(m, "GET", "/me")).body.businesses[0].role).toBe("owner");
 });
 
 test("business, shops and sections: edit, add, close (done 2)", async ({ page }) => {
   const s = await store(); await s.item({}); await open(page, s.owner, "/business"); await look(page, "business"); await page.getByLabel("Phone").fill("876-555-0199"); await btn(page, "Save").click(); await toast(page, "Saved");
   await page.goto("/shops"); await look(page, "shops"); await btn(page, "Add shop").click(); await page.getByLabel("Shop name").fill("Second shop"); await page.getByLabel("Address").fill("2 Main Street"); await page.getByLabel("Phone").fill("876-555-0122"); await page.getByLabel("Parish").selectOption("Trelawny"); await putPin(page); await look(page, "shop-new"); await btn(page, /Save|Add shop/).last().click(); await expect(page.getByText("Second shop").first()).toBeVisible();
   await page.goto(`/shops/${s.shop}`); await expect(page.getByLabel("Shop name")).toHaveValue("Main shop"); await look(page, "shop"); await menu(page, "Close shop"); await sBtn(page, "Close shop").click(); await expect(sheet(page).getByRole("alert")).toBeVisible(); await look(page, "close-shop"); await sBtn(page, "Cancel").click();
-  await page.goto("/sections"); await expect(page.getByText("Coming soon")).toHaveCount(3); await look(page, "sections");
+  await page.goto("/sections"); await expect(page.getByText("Coming soon")).toHaveCount(2); await look(page, "sections");
   await page.goto("/business"); await menu(page, "Close business"); await expect(sBtn(page, "Close business")).toBeDisabled(); await sheet(page).getByLabel(/^Type/).fill(s.name); await look(page, "close-business"); await sBtn(page, "Close business").click(); await expect(page.getByText("This business is closed")).toBeVisible(); await look(page, "closed");
 });
 

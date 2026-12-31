@@ -63,7 +63,7 @@ export function PlaceScreen() {
   const old = useMemo(() => read<{ data?: { rows?: Spot[] } }>('plug-nearby-last')?.data?.rows?.find((r) => r.id === id) || null, [id]);
   const place = ask.data ? ask.data.place : ask.failed ? old : null; const pack = usePackOf(place?.country);
   if (ask.data && !place) return <Gone shop={params.has('item') || params.has('q')} />;
-  if (place) return place.shop ? <ShopPage key={id} spot={place} pack={pack} /> : <PlacePage key={id} spot={place} pack={pack} />;
+  if (place) return place.shop || place.garage ? <ShopPage key={id} spot={place} pack={pack} /> : <PlacePage key={id} spot={place} pack={pack} />;
   return <Screen name="place" title="Place" back="/home" ready={ask.failed}>{ask.failed ? <Failed title={ask.status === 429 ? 'Wait a minute, then try again' : "Couldn't load this place"} again={ask.again} /> : <Waiting label="Loading the place" />}</Screen>;
 }
 

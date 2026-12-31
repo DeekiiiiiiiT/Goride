@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Order 482 113 — Roam Plug Admin</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@700;800&amp;family=Public+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-background": "#181b24",
+            "outline-variant": "#c7c4d7",
+            "surface-bright": "#faf9ff",
+            "on-tertiary-fixed-variant": "#403e85",
+            "on-error": "#ffffff",
+            "surface-container-lowest": "#ffffff",
+            "primary-fixed-dim": "#c2c1ff",
+            "on-secondary-fixed": "#231b00",
+            "on-primary-container": "#b6b5ff",
+            "on-primary": "#ffffff",
+            "tertiary-fixed": "#e2dfff",
+            "primary-fixed": "#e2dfff",
+            "surface-container": "#ebedfa",
+            "surface": "#faf9ff",
+            "secondary-fixed": "#ffe080",
+            "on-surface-variant": "#464555",
+            "error": "#ba1a1a",
+            "error-container": "#ffdad6",
+            "tertiary-fixed-dim": "#c3c0ff",
+            "secondary-container": "#fdd01c",
+            "surface-container-high": "#e5e7f4",
+            "on-tertiary-container": "#b7b5ff",
+            "on-secondary": "#ffffff",
+            "primary-container": "#3730c9",
+            "inverse-on-surface": "#eef0fd",
+            "on-secondary-fixed-variant": "#564500",
+            "background": "#faf9ff",
+            "surface-tint": "#4b48dc",
+            "inverse-primary": "#c2c1ff",
+            "on-secondary-container": "#6f5900",
+            "inverse-surface": "#2d303a",
+            "tertiary-container": "#45438a",
+            "secondary-fixed-dim": "#edc200",
+            "on-primary-fixed-variant": "#3129c4",
+            "surface-container-low": "#f1f3ff",
+            "surface-dim": "#d7d9e6",
+            "on-tertiary": "#ffffff",
+            "on-tertiary-fixed": "#130d58",
+            "primary": "#1b00b5",
+            "secondary": "#725c00",
+            "surface-variant": "#e0e2ef",
+            "on-primary-fixed": "#0b006b",
+            "on-surface": "#181b24",
+            "outline": "#777586",
+            "on-error-container": "#93000a",
+            "surface-container-highest": "#e0e2ef",
+            "tertiary": "#2e2b72"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xs": "0.25rem",
+            "space-lg": "1.25rem",
+            "space-md": "1rem",
+            "space-xl": "1.5rem",
+            "gutter": "0.75rem",
+            "space-sm": "0.5rem",
+            "margin": "1rem"
+          },
+          "fontFamily": {
+            "body-sm": ["Public Sans"],
+            "label-lg": ["Public Sans"],
+            "display-md": ["Barlow"],
+            "headline-md": ["Barlow"],
+            "title-md": ["Public Sans"],
+            "headline-lg": ["Barlow"],
+            "label-sm": ["Public Sans"],
+            "display-lg": ["Barlow"],
+            "body-lg": ["Public Sans"],
+            "headline-sm": ["Barlow"]
+          },
+          "fontSize": {
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "label-lg": ["14px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "display-md": ["34px", { "lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "800" }],
+            "title-md": ["16px", { "lineHeight": "22px", "fontWeight": "700" }],
+            "headline-lg": ["28px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "800" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "display-lg": ["40px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-sm": ["20px", { "lineHeight": "26px", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .station-dot {
+      background-color: #16a34a;
+    }
+    .chip-done {
+      background-color: #dcf5e7;
+      color: #0f7040;
+    }
+    .tile-storefront {
+      background-color: #ffe9d6;
+    }
+    .tile-car {
+      background-color: #dbe6ff;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface-container text-on-surface min-h-screen flex justify-center">
+<div class="w-full max-w-[390px] bg-surface-container flex flex-col pb-8">
+<!-- Top Bar -->
+<header class="h-14 px-4 flex items-center gap-3 bg-surface-container w-full">
+<button aria-label="Back" class="w-10 h-10 rounded-full bg-surface-container-lowest flex items-center justify-center text-on-surface active:scale-95 transition-transform duration-150" type="button">
+<span class="material-symbols-outlined text-[22px]" data-icon="arrow_back">arrow_back</span>
+</button>
+<h1 class="font-headline-md text-headline-md text-on-surface tracking-tight">Order 482 113</h1>
+</header>
+<!-- Main Content -->
+<main class="px-4 flex flex-col gap-4">
+<!-- 1. Tall Wall Board -->
+<section class="rounded-[28px] bg-gradient-to-br from-tertiary to-primary-container p-5 text-on-primary">
+<div class="relative flex flex-col gap-5">
+<!-- Vertical Signal-Yellow Transit Line -->
+<div class="absolute left-[9px] top-3 bottom-3 w-2 bg-secondary-container rounded-full"></div>
+<!-- Station 1 -->
+<div class="relative flex items-center justify-between pl-9">
+<span class="station-dot absolute left-[3px] w-5 h-5 rounded-full ring-4 ring-on-primary"></span>
+<span class="font-title-md text-title-md text-on-primary">Ordered</span>
+<span class="font-body-sm text-body-sm text-primary-fixed tabular-nums">Mon 2:10 PM</span>
+</div>
+<!-- Station 2 -->
+<div class="relative flex items-center justify-between pl-9">
+<span class="station-dot absolute left-[3px] w-5 h-5 rounded-full ring-4 ring-on-primary"></span>
+<span class="font-title-md text-title-md text-on-primary">Yes</span>
+<span class="font-body-sm text-body-sm text-primary-fixed tabular-nums">Mon 2:19 PM</span>
+</div>
+<!-- Station 3 -->
+<div class="relative flex items-center justify-between pl-9">
+<span class="station-dot absolute left-[3px] w-5 h-5 rounded-full ring-4 ring-on-primary"></span>
+<span class="font-title-md text-title-md text-on-primary">Car in</span>
+<span class="font-body-sm text-body-sm text-primary-fixed tabular-nums">Tue 8:55 AM</span>
+</div>
+<!-- Station 4 -->
+<div class="relative flex items-center justify-between pl-9">
+<span class="station-dot absolute left-[3px] w-5 h-5 rounded-full ring-4 ring-on-primary"></span>
+<span class="font-title-md text-title-md text-on-primary">Prices agreed</span>
+<span class="font-body-sm text-body-sm text-primary-fixed tabular-nums">Tue 10:05 AM</span>
+</div>
+<!-- Station 5 -->
+<div class="relative flex items-center justify-between pl-9">
+<span class="station-dot absolute left-[3px] w-5 h-5 rounded-full ring-4 ring-on-primary"></span>
+<span class="font-title-md text-title-md text-on-primary">Ready</span>
+<span class="font-body-sm text-body-sm text-primary-fixed tabular-nums">Tue 1:40 PM</span>
+</div>
+<!-- Station 6 -->
+<div class="relative flex items-center justify-between pl-9">
+<span class="station-dot absolute left-[3px] w-5 h-5 rounded-full ring-4 ring-on-primary"></span>
+<span class="font-title-md text-title-md text-on-primary">Paid</span>
+<span class="font-body-sm text-body-sm text-primary-fixed tabular-nums">Tue 3:15 PM</span>
+</div>
+</div>
+</section>
+<!-- 2. Departure Board Card (Garage & Vehicle) -->
+<section class="bg-surface-container-lowest rounded-[20px] overflow-hidden">
+<!-- Row 1: Garage -->
+<a class="flex items-center gap-3 p-4 min-h-[72px] hover:bg-surface-container-low transition-colors" href="#">
+<div class="tile-storefront w-12 h-12 rounded-[14px] flex items-center justify-center shrink-0 overflow-hidden p-1.5">
+<img class="w-full h-full object-contain" data-alt="A flat, friendly, full-color vector-style object illustration of an orange auto repair storefront with a striped awning and wide garage bay, centered on a soft warm peach background. Crisp geometric shapes, clean corporate modern transit-board UI aesthetic, high-key bright lighting, no people or text." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAjHT8GrnUg9y4xvnaMYtYIhJr5cYDW7dAa87-E2XezZlGfSmC0gnW8CIivsTXH06AnuvrmaXDrM4DtPB-ZQ_3hmgkm6A2J53NI0Gxd4iRHQ9Y_v--YsJ9r_6bQSiDieUspJ6w6fn63Ki-RgPwN63LyBhz7JhyYQMmdUKWhLkdp74Lqc1f6e0vJjNj14D-k2byr-1nMeeHYsXYsefJNuHoB9uGjFtkDfo5t0eOeHN0"/>
+</div>
+<div class="flex-1 min-w-0">
+<p class="font-title-md text-title-md text-on-surface truncate">Hilltop Auto Garage</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">Mandeville</p>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant text-[22px] shrink-0" data-icon="chevron_right">chevron_right</span>
+</a>
+<div class="h-px bg-outline-variant mx-4"></div>
+<!-- Row 2: Vehicle -->
+<div class="flex items-center gap-3 p-4 min-h-[72px]">
+<div class="tile-car w-12 h-12 rounded-[14px] flex items-center justify-center shrink-0 overflow-hidden p-1.5">
+<img class="w-full h-full object-contain" data-alt="A flat, friendly, full-color vector-style object illustration of a compact red hatchback car seen from a clean three-quarter front angle, centered on a soft pale blue background. Crisp geometric shapes, clean corporate modern transit-board UI aesthetic, high-key bright lighting, no people or text." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAyOKVwHGOye1FaIrWrDqCZKF9L0qfFws2DKLVBQ5QYDXrhtYhbjqdegQXhZo1Gaai_NL5XZDwNm0he6EqdIF2tSBrxo9TfIETzQl4n88guhlNGezNgLQB3HqbdWIn2Ip8Q1KMA3aqhg_7ZRaKQievFpqbk6tk6w6-rJtmTyfje8AqZ8p0WD7_6t4vayxW9haLiBOuedlzcbbiRwtOAVB6JtLZu4dmkjR0MlurlCEc"/>
+</div>
+<div class="flex-1 min-w-0">
+<p class="font-title-md text-title-md text-on-surface truncate">2020 Toyota Roomy</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">Brakes, Look first</p>
+</div>
+</div>
+</section>
+<!-- 3. Ticket (The Bill) -->
+<section class="bg-surface-container-lowest rounded-[28px] overflow-hidden">
+<!-- Deep Indigo Top Strip -->
+<div class="bg-gradient-to-r from-tertiary to-primary-container px-5 py-4 flex items-center gap-3 relative">
+<div class="w-10 h-10 rounded-[12px] bg-surface-container-lowest/15 flex items-center justify-center shrink-0 p-1.5">
+<img class="w-full h-full object-contain" data-alt="A flat, friendly, full-color vector-style object illustration of a crisp green and gold paper banknote bill, centered on a deep indigo background. Crisp geometric shapes, clean corporate modern transit-board UI aesthetic, bright lighting, no people or text." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDuwi9mvI1QS5_0rpKnEr_SRZEcuMRPPHCnt5HY_5PjokBzwHfx0pvsPxom_2YUZwqYcrU0_rAjOnaucSEWRTn0SLh9cYacvJ5fRTYCJ1b0SbOXYnbnmx0Fk_KQLrV1IL1-aK7tzmfyN4eHxc01XigugaB3T0kmWCvfqdK2fqlqfwO6USAkL3wjylo2UkkJatlCPNC-nfWAjY0zpJP1Ehv2-I6xuBW4VhelegUZ9Bo"/>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-on-primary">The bill</h2>
+<!-- Left & Right Notches at Strip Seam -->
+<span class="absolute -bottom-2.5 -left-2.5 w-5 h-5 rounded-full bg-surface-container"></span>
+<span class="absolute -bottom-2.5 -right-2.5 w-5 h-5 rounded-full bg-surface-container"></span>
+</div>
+<!-- Ticket Line Items -->
+<div class="px-5 pt-5 pb-4 flex flex-col gap-3.5">
+<div class="flex items-center justify-between gap-2">
+<span class="font-body-lg text-body-lg text-on-surface">Oil and filter</span>
+<span class="font-body-lg text-body-lg text-on-surface tabular-nums font-semibold">J$8,000</span>
+</div>
+<div class="flex items-center justify-between gap-2">
+<span class="font-body-lg text-body-lg text-on-surface">Front brake pads</span>
+<span class="font-body-lg text-body-lg text-on-surface tabular-nums font-semibold">J$9,500</span>
+</div>
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-2 flex-wrap">
+<span class="font-body-lg text-body-lg text-on-surface">Brake fluid</span>
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-surface-container-low text-on-surface-variant font-label-lg text-label-lg">Not done</span>
+</div>
+<span class="font-body-lg text-body-lg text-on-surface-variant tabular-nums">J$0</span>
+</div>
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-2 flex-wrap">
+<span class="font-body-lg text-body-lg text-on-surface">Checking fee</span>
+<span class="chip-done inline-flex items-center px-2.5 py-0.5 rounded-full font-label-lg text-label-lg">Off</span>
+</div>
+<span class="font-body-lg text-body-lg text-on-surface-variant tabular-nums">J$0</span>
+</div>
+</div>
+<!-- Dashed Perforation Divider with Side Notches -->
+<div class="relative flex items-center py-1">
+<span class="absolute -left-2.5 w-5 h-5 rounded-full bg-surface-container"></span>
+<div class="w-full border-t-2 border-dashed border-outline-variant mx-3"></div>
+<span class="absolute -right-2.5 w-5 h-5 rounded-full bg-surface-container"></span>
+</div>
+<!-- Total Row -->
+<div class="px-5 pt-3 pb-5 flex items-baseline justify-between gap-2">
+<span class="font-body-lg text-body-lg text-on-surface-variant">Paid cash</span>
+<span class="font-display-md text-display-md text-on-surface tabular-nums">J$17,500</span>
+</div>
+</section>
+<!-- 4. Quiet Privacy Row -->
+<div class="flex items-center gap-2.5 px-2 pt-1">
+<span class="material-symbols-outlined text-on-surface-variant text-[18px] shrink-0" data-icon="lock">lock</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Name, phone and photos show only with a complaint</p>
+</div>
+</main>
+</div>
+</body></html>

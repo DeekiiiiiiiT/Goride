@@ -4,6 +4,7 @@ import { useActions } from '../lib/actions';
 import { useOnline, usePhone, useTitle } from '../lib/device';
 import { initials } from '../lib/format';
 import { useCanSell } from '../lib/offline';
+import { useNewOrders } from '../lib/queries';
 import { useBusiness } from '../lib/session';
 import { Button, cx, Icon, Notice, RoundButton } from '../ui/kit';
 import { Menu } from '../ui/overlay';
@@ -35,10 +36,10 @@ function BusinessButton({ phone }: { phone?: boolean }) {
 
 /** One banner at a time: offline, then the business's status. */
 export function Banners() {
-  const { business, isOwner, readOnly } = useBusiness(); const online = useOnline(); const canSell = useCanSell();
-  if (!online) return <Notice icon="wifi_off">You're offline.{canSell ? ' You can still sell.' : readOnly ? '' : ' Connect to sell.'}</Notice>;
+  const { business, isOwner, readOnly, sells } = useBusiness(); const online = useOnline(); const canSell = useCanSell();
+  if (!online) return <Notice icon="wifi_off">You're offline.{canSell ? ' You can still sell.' : readOnly || !sells ? '' : ' Connect to sell.'}</Notice>;
   if (business.status === 'waiting') return <Notice look="cyan" icon="hourglass_top">Roam is checking your business. You can keep setting up.</Notice>;
-  if (business.status === 'suspended') return <Notice look="out" icon="pause_circle"><p>Paused by Roam{business.statusReason ? `: ${business.statusReason.replace(/\.$/, '')}` : ''}. You can view your stock, but not change it.</p>{isOwner ? <p className="mt-1 text-[13px] text-muted">You can still remove staff and change roles.</p> : null}</Notice>;
+  if (business.status === 'suspended') return <Notice look="out" icon="pause_circle"><p>Paused by Roam{business.statusReason ? `: ${business.statusReason.replace(/\.$/, '')}` : ''}. You can {sells ? 'view your stock' : 'look'}, but not change {sells ? 'it' : 'anything'}.</p>{isOwner ? <p className="mt-1 text-[13px] text-muted">You can still remove staff and change roles.</p> : null}</Notice>;
   return null;
 }
 
@@ -46,18 +47,20 @@ function Avatar() {
   const { me } = useBusiness();
   return <Link to="/account" aria-label="My account" title="My account" className="num grid h-12 w-12 shrink-0 place-items-center md:h-11 md:w-11 rounded-full border border-control bg-raised text-[13px] font-bold text-primary hover:border-primary">{initials(me.name)}</Link>;
 }
-const Tab = ({ to, icon, label, end }: { to: string; icon: string; label: string; end?: boolean }) => (
-  <NavLink to={to} end={end} className={({ isActive }) => cx('flex min-h-14 flex-col items-center justify-center gap-0.5 border-t-2 text-[11px]', isActive ? 'border-primary font-semibold text-primary' : 'border-transparent text-muted')}>{({ isActive }) => <><Icon name={icon} size={24} fill={isActive} />{label}</>}</NavLink>
+const Dot = ({ n }: { n: number }) => <span aria-label={`${n} new`} className="num absolute -right-3 -top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-warning px-1 text-[11px] font-bold leading-none text-canvas">{n > 9 ? '9+' : n}</span>;
+const Tab = ({ to, icon, label, end, n }: { to: string; icon: string; label: string; end?: boolean; /** Waiting there. */ n?: number }) => (
+  <NavLink to={to} end={end} className={({ isActive }) => cx('flex min-h-14 flex-col items-center justify-center gap-0.5 border-t-2 text-[11px]', isActive ? 'border-primary font-semibold text-primary' : 'border-transparent text-muted')}>{({ isActive }) => <><span className="relative"><Icon name={icon} size={24} fill={isActive} />{n ? <Dot n={n} /> : null}</span>{label}</>}</NavLink>
 );
 export function BottomBar() {
-  const { open } = useActions(); const canSell = useCanSell();
+  const { open } = useActions(); const canSell = useCanSell(); const { sells, fixes } = useBusiness(); const fresh = useNewOrders().data?.new;
+  if (!sells) return <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 grid auto-cols-fr grid-flow-col border-t border-line bg-canvas/95 px-2 pb-[var(--safe-b)] backdrop-blur-md"><Tab to="/" end icon="home" label="Home" />{fixes ? <><Tab to="/jobs" icon="assignment" label="Jobs" n={fresh} /><Tab to="/services" icon="handyman" label="Services" /></> : null}<Tab to="/more" icon="more_horiz" label="More" /></nav>;
   return (
     <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-canvas/95 px-2 pb-[var(--safe-b)] backdrop-blur-md">
-      <Tab to="/" end icon="home" label="Home" /><Tab to="/stock" icon="inventory_2" label="Stock" />
+      <Tab to="/" end icon="home" label="Home" />{fixes ? <Tab to="/jobs" icon="assignment" label="Jobs" n={fresh} /> : <Tab to="/stock" icon="inventory_2" label="Stock" />}
       <button type="button" disabled={!canSell} onClick={() => open({ do: 'sell' })} className="group relative flex min-h-14 flex-col items-center justify-end pb-1.5 text-[11px] font-semibold text-primary disabled:text-[var(--app-disabled-text)]">
         <span className="absolute -top-5 grid h-14 w-14 place-items-center rounded-full bg-primary text-on-primary shadow-[var(--app-shadow-glow)] group-disabled:bg-line group-disabled:text-[var(--app-disabled-text)] group-disabled:shadow-none"><Icon name="shopping_cart" size={26} /></span>Sell
       </button>
-      <Tab to="/moves" icon="swap_horiz" label="Moves" /><Tab to="/more" icon="more_horiz" label="More" />
+      {fixes ? <Tab to="/stock" icon="inventory_2" label="Stock" /> : <Tab to="/moves" icon="swap_horiz" label="Moves" />}<Tab to="/more" icon="more_horiz" label="More" />
     </nav>
   );
 }
@@ -76,7 +79,7 @@ type PageProps = {
 export function useBack(to: string) { const nav = useNavigate(); return () => (window.history.state?.idx > 0 ? nav(-1) : nav(to, { replace: true })); }
 
 export function Page({ title, children, sub, note = sub, actions, back, menu, bottom, bar, hideTitle, narrow, banners = true }: PageProps) {
-  const phone = usePhone(); const nav = useNavigate(); const step = useBack(back?.to ?? '/'); const goBack = back?.straight ? () => nav(back.to, { replace: true }) : step;
+  const { sells, fixes } = useBusiness(); const phone = usePhone(); const nav = useNavigate(); const step = useBack(back?.to ?? '/'); const goBack = back?.straight ? () => nav(back.to, { replace: true }) : step;
   const leave = back?.close ? <RoundButton icon="close" label="Close" onClick={goBack} /> : null;
   useTitle(title);
   if (phone) {
@@ -98,12 +101,12 @@ export function Page({ title, children, sub, note = sub, actions, back, menu, bo
   return (
     <div className="glow min-h-dvh pl-[76px]">
       <aside className="fixed inset-y-0 left-0 z-40 flex w-[76px] flex-col items-center justify-between overflow-y-auto border-r border-line bg-canvas/95 px-2 pb-[max(16px,var(--safe-b))] pt-[max(16px,var(--safe-t))] no-bar">
-        <div className="flex w-full flex-col items-center gap-4"><Link to="/" aria-label="Roam Plug Partners" className="grid h-11 w-11 place-items-center"><BoltTile /></Link><nav aria-label="Auto parts" className="flex w-full flex-col gap-2"><RailLink to="/" end icon="home" label="Home" also="/offline-sales" /><RailLink to="/stock" icon="deployed_code" label="Stock" also={['/labels', '/counts', '/prices', '/holds']} /><ReorderLink /><RailLink to="/moves" icon="swap_horiz" label="Moves" /><SalesLink /><PlugLink /><UploadsLink /></nav></div>
+        <div className="flex w-full flex-col items-center gap-4"><Link to="/" aria-label="Roam Plug Partners" className="grid h-11 w-11 place-items-center"><BoltTile /></Link><nav aria-label={sells ? 'Auto parts' : 'Mechanics'} className="flex w-full flex-col gap-2"><RailLink to="/" end icon="home" label="Home" also="/offline-sales" />{fixes ? <JobsLink /> : null}{fixes ? <RailLink to="/services" icon="handyman" label="Services" /> : null}{sells ? <><RailLink to="/stock" icon="deployed_code" label="Stock" also={['/labels', '/counts', '/prices', '/holds']} /><ReorderLink /><RailLink to="/moves" icon="swap_horiz" label="Moves" /><SalesLink /></> : null}<PlugLink />{sells ? <UploadsLink /> : null}</nav></div>
         <nav aria-label="Business" className="flex w-full flex-col gap-1 pt-4"><RailLink to="/business" icon="storefront" label="Business" also="/shops" /><StaffLink /><RailLink to="/sections" icon="grid_view" label="Sections" /><RailLink to="/account" icon="account_circle" label="Account" /></nav>
       </aside>
       <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-canvas/95 px-6 pb-3 pt-[max(12px,var(--safe-t))] backdrop-blur-md">
         <div className="flex min-w-0 max-w-[45%] items-center gap-3"><BusinessButton /><ShopPicker /></div>
-        <StockSearch className="mx-auto min-w-[200px] max-w-xl flex-1" /><Avatar />
+        {sells ? <StockSearch className="mx-auto min-w-[200px] max-w-xl flex-1" /> : <span className="flex-1" />}<Avatar />
       </header>
       <main className={cx('mx-auto flex w-full flex-col gap-6 p-6', narrow ? 'max-w-[960px]' : 'max-w-[1368px]', bar && !!bottom && 'pb-28')}>
         {banners ? <Banners /> : null}
@@ -115,6 +118,7 @@ export function Page({ title, children, sub, note = sub, actions, back, menu, bo
     </div>
   );
 }
+function JobsLink() { const n = useNewOrders().data?.new; return <span className="relative"><RailLink to="/jobs" icon="assignment" label="Jobs" />{n ? <span className="pointer-events-none absolute right-5 top-2.5"><Dot n={n} /></span> : null}</span>; }
 function ReorderLink() { return useBusiness().isManager ? <RailLink to="/reorder" icon="shopping_cart_checkout" label="Reorder" also="/suppliers" /> : null; }
 function SalesLink() { return useBusiness().isManager ? <RailLink to="/sales" icon="bar_chart" label="Sales" /> : null; }
 function PlugLink() { return useBusiness().isManager ? <RailLink to="/roam-plug" icon="travel_explore" label="Roam Plug" /> : null; }
@@ -135,7 +139,7 @@ export function Steps({ title, onClose, bar, pills, wide, children, bottom, step
     <div className="glow min-h-dvh">
       <div className="mx-auto flex min-h-dvh w-full max-w-[1440px] flex-col">
         <header className="flex items-center justify-between gap-6 px-4 pb-3 pt-[max(16px,var(--safe-t))] md:px-6">
-          {phone && onClose ? <RoundButton icon="close" label="Close" onClick={onClose} /> : <span className="flex items-center gap-3 lg:w-[250px]"><BoltTile size={phone ? 36 : 40} /><span><span className="num block text-[15px] font-bold md:text-[18px] md:leading-tight">Roam Plug Partners</span>{phone ? null : <span className="block text-[12px] text-muted">Auto Parts</span>}</span></span>}
+          {phone && onClose ? <RoundButton icon="close" label="Close" onClick={onClose} /> : <span className="flex items-center gap-3 lg:w-[250px]"><BoltTile size={phone ? 36 : 40} /><span className="num text-[15px] font-bold md:text-[18px]">Roam Plug Partners</span></span>}
           {pills ? <div className="hidden lg:block">{pills}</div> : null}
           {step ? <span className="text-[13px] text-muted">{step}</span> : null}
           {phone ? null : <span className="flex justify-end lg:w-[250px]">{onClose ? <RoundButton icon="close" label="Close" onClick={onClose} /> : null}</span>}

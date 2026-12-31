@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Plug — Mechanics: Tick what you want</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;family=Outfit:wght@700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface": "#faf8ff",
+            "surface-bright": "#faf8ff",
+            "surface-container": "#eaedff",
+            "surface-variant": "#dbe1ff",
+            "on-primary": "#ffffff",
+            "surface-tint": "#004ee7",
+            "on-tertiary-fixed": "#341000",
+            "on-error-container": "#93000a",
+            "background": "#faf8ff",
+            "secondary-fixed-dim": "#7cda99",
+            "surface-dim": "#d0d9fc",
+            "secondary-container": "#97f7b3",
+            "tertiary-fixed": "#ffdbcb",
+            "tertiary-fixed-dim": "#ffb693",
+            "error": "#ba1a1a",
+            "primary-fixed-dim": "#b6c4ff",
+            "on-background": "#111a35",
+            "inverse-surface": "#262f4b",
+            "outline": "#737687",
+            "on-error": "#ffffff",
+            "on-tertiary": "#ffffff",
+            "surface-container-highest": "#dbe1ff",
+            "on-surface": "#111a35",
+            "surface-container-low": "#f2f3ff",
+            "on-secondary": "#ffffff",
+            "inverse-primary": "#b6c4ff",
+            "primary": "#0040c1",
+            "surface-container-high": "#e2e7ff",
+            "on-surface-variant": "#434655",
+            "surface-container-lowest": "#ffffff",
+            "on-secondary-fixed-variant": "#00522a",
+            "error-container": "#ffdad6",
+            "on-primary-fixed": "#001550",
+            "tertiary-container": "#a34d1b",
+            "secondary": "#006d3a",
+            "secondary-fixed": "#97f7b3",
+            "primary-fixed": "#dce1ff",
+            "tertiary": "#843603",
+            "on-tertiary-container": "#ffddcf",
+            "outline-variant": "#c3c5d8",
+            "inverse-on-surface": "#eef0ff",
+            "on-secondary-container": "#00743e",
+            "on-secondary-fixed": "#00210d",
+            "on-tertiary-fixed-variant": "#7a3000",
+            "on-primary-fixed-variant": "#003ab1",
+            "on-primary-container": "#dee2ff",
+            "primary-container": "#1456f0"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "1rem",
+            "space-md": "1rem",
+            "margin": "1rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2rem",
+            "space-lg": "1.5rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "headline-md": ["Outfit"],
+            "headline-lg": ["Outfit"],
+            "headline-sm": ["Outfit"],
+            "label-md": ["Inter"],
+            "body-lg": ["Inter"],
+            "body-sm": ["Inter"],
+            "display-fare": ["Outfit"],
+            "body-md": ["Inter"],
+            "label-sm": ["Inter"],
+            "label-lg": ["Inter"]
+          },
+          "fontSize": {
+            "headline-md": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "headline-lg": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "800" }],
+            "headline-sm": ["16px", { "lineHeight": "22px", "fontWeight": "700" }],
+            "label-md": ["14px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "display-fare": ["34px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "label-lg": ["16px", { "lineHeight": "20px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased min-h-screen flex flex-col">
+<!-- TopAppBar -->
+<header class="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-4 h-[60px] bg-surface-container-lowest border-b border-outline-variant">
+<div class="flex items-center gap-3">
+<button aria-label="Back" class="w-10 h-10 -ml-2 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-transform duration-150" type="button">
+<span class="material-symbols-outlined" data-icon="arrow_back">arrow_back</span>
+</button>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Tick what you want</h1>
+</div>
+</header>
+<!-- Main Content -->
+<main class="w-full max-w-[440px] mx-auto px-4 pt-[76px] pb-[210px] space-y-3">
+<!-- Card 1: Front brake pads (Ticked) -->
+<div class="quote-card cursor-pointer bg-surface-container-lowest rounded-xl p-4 border-2 border-primary-container transition-all duration-150" data-ticked="true" onclick="toggleCard(this, 9500)">
+<div class="flex items-start justify-between gap-3">
+<div class="flex items-start gap-3">
+<div class="w-12 h-12 rounded-xl bg-error-container text-on-error-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined" data-icon="report">report</span>
+</div>
+<div class="space-y-2">
+<h2 class="font-headline-md text-headline-md text-on-surface">Front brake pads</h2>
+<div class="flex flex-wrap gap-1.5">
+<span class="font-label-sm text-label-sm px-2.5 py-0.5 rounded-full bg-error-container text-on-error-container">Unsafe to drive</span>
+<span class="font-label-sm text-label-sm px-2.5 py-0.5 rounded-full bg-surface-container-low text-on-surface-variant">New part</span>
+</div>
+</div>
+</div>
+<!-- Checkbox -->
+<div class="checkbox-box w-6 h-6 rounded-lg bg-primary-container text-on-primary flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[18px]" data-icon="check">check</span>
+</div>
+</div>
+<!-- Photo Spots -->
+<div class="flex gap-2.5 mt-3 pl-[60px]">
+<div class="w-16 h-16 rounded-xl bg-surface-container-high flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined" data-icon="image">image</span>
+</div>
+<div class="w-16 h-16 rounded-xl bg-surface-container-high flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined" data-icon="image">image</span>
+</div>
+</div>
+<!-- Price -->
+<div class="mt-3 pl-[60px]">
+<div class="font-headline-lg text-headline-lg text-on-surface">J$9,500</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Part J$6,000, work J$3,500</div>
+</div>
+</div>
+<!-- Card 2: Smooth the brake discs (Not ticked) -->
+<div class="quote-card cursor-pointer bg-surface-container-lowest rounded-xl p-4 border border-outline-variant transition-all duration-150" data-ticked="false" onclick="toggleCard(this, 4000)">
+<div class="flex items-start justify-between gap-3">
+<div class="flex items-start gap-3">
+<div class="w-12 h-12 rounded-xl bg-error-container text-on-error-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined" data-icon="report">report</span>
+</div>
+<div class="space-y-2">
+<h2 class="font-headline-md text-headline-md text-on-surface">Smooth the brake discs</h2>
+<div class="flex flex-wrap gap-1.5">
+<span class="font-label-sm text-label-sm px-2.5 py-0.5 rounded-full bg-surface-container-low text-on-surface-variant">Soon</span>
+</div>
+<div class="font-headline-lg text-headline-lg text-on-surface pt-1">J$4,000</div>
+</div>
+</div>
+<div class="checkbox-box w-6 h-6 rounded-lg border-2 border-outline bg-surface-container-lowest flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[18px] hidden" data-icon="check">check</span>
+</div>
+</div>
+</div>
+<!-- Card 3: Change brake fluid (Ticked) -->
+<div class="quote-card cursor-pointer bg-surface-container-lowest rounded-xl p-4 border-2 border-primary-container transition-all duration-150" data-ticked="true" onclick="toggleCard(this, 3500)">
+<div class="flex items-start justify-between gap-3">
+<div class="flex items-start gap-3">
+<div class="w-12 h-12 rounded-xl bg-error-container text-on-error-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined" data-icon="water_drop">water_drop</span>
+</div>
+<div class="space-y-2">
+<h2 class="font-headline-md text-headline-md text-on-surface">Change brake fluid</h2>
+<div class="flex flex-wrap gap-1.5">
+<span class="font-label-sm text-label-sm px-2.5 py-0.5 rounded-full bg-surface-container-low text-on-surface-variant">Soon</span>
+</div>
+<div class="font-headline-lg text-headline-lg text-on-surface pt-1">J$3,500</div>
+</div>
+</div>
+<div class="checkbox-box w-6 h-6 rounded-lg bg-primary-container text-on-primary flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[18px]" data-icon="check">check</span>
+</div>
+</div>
+</div>
+<!-- Card 4: New wiper blades (Not ticked) -->
+<div class="quote-card cursor-pointer bg-surface-container-lowest rounded-xl p-4 border border-outline-variant transition-all duration-150" data-ticked="false" onclick="toggleCard(this, 2500)">
+<div class="flex items-start justify-between gap-3">
+<div class="flex items-start gap-3">
+<div class="w-12 h-12 rounded-xl bg-tertiary-fixed text-on-tertiary-fixed-variant flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined" data-icon="lightbulb">lightbulb</span>
+</div>
+<div class="space-y-2">
+<h2 class="font-headline-md text-headline-md text-on-surface">New wiper blades</h2>
+<div class="flex flex-wrap gap-1.5">
+<span class="font-label-sm text-label-sm px-2.5 py-0.5 rounded-full bg-surface-container-low text-on-surface-variant">Can wait</span>
+<span class="font-label-sm text-label-sm px-2.5 py-0.5 rounded-full bg-surface-container-low text-on-surface-variant">New part</span>
+</div>
+<div class="font-headline-lg text-headline-lg text-on-surface pt-1">J$2,500</div>
+</div>
+</div>
+<div class="checkbox-box w-6 h-6 rounded-lg border-2 border-outline bg-surface-container-lowest flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[18px] hidden" data-icon="check">check</span>
+</div>
+</div>
+</div>
+<!-- Folded Already Agreed Card -->
+<div class="bg-surface-container-lowest rounded-xl px-4 py-3 border border-outline-variant flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="font-label-md text-label-md text-on-surface-variant">Already agreed</span>
+<span class="font-body-sm text-body-sm text-on-surface">Oil and filter</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="font-headline-sm text-headline-sm text-on-surface">J$8,000</span>
+<span class="material-symbols-outlined text-on-surface-variant" data-icon="keyboard_arrow_down">keyboard_arrow_down</span>
+</div>
+</div>
+</main>
+<!-- Pinned Bottom Strip -->
+<footer class="fixed bottom-0 left-0 w-full bg-surface-container-lowest border-t border-outline-variant z-40">
+<div class="w-full max-w-[440px] mx-auto px-4 py-4 space-y-3">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="font-label-lg text-label-lg text-on-surface">To pay</span>
+<span class="font-label-sm text-label-sm px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container">Checking fee off</span>
+</div>
+<div class="font-headline-lg text-headline-lg text-on-surface" id="total-amount">J$21,000</div>
+</div>
+<button class="w-full h-[52px] rounded-xl bg-primary-container text-on-primary font-label-lg text-label-lg flex items-center justify-center active:scale-[0.99] transition-transform" id="agree-btn" type="button">
+        Agree to J$21,000
+      </button>
+<button class="w-full h-[48px] rounded-xl bg-surface-container-lowest border border-outline text-on-surface font-label-lg text-label-lg flex items-center justify-center hover:bg-surface-container-low active:scale-[0.99] transition-transform" onclick="clearAll()" type="button">
+        No to all
+      </button>
+</div>
+</footer>
+<script>
+    const BASE_AGREED = 8000;
+    let currentTotal = 21000;
+
+    function formatCurrency(num) {
+      return 'J$' + num.toLocaleString('en-US');
+    }
+
+    function updateTotals() {
+      let sum = BASE_AGREED;
+      document.querySelectorAll('.quote-card').forEach(card => {
+        if (card.dataset.ticked === 'true') {
+          const priceText = card.querySelector('.font-headline-lg').textContent.replace(/[^0-9]/g, '');
+          sum += parseInt(priceText, 10);
+        }
+      });
+      currentTotal = sum;
+      document.getElementById('total-amount').textContent = formatCurrency(currentTotal);
+      document.getElementById('agree-btn').textContent = 'Agree to ' + formatCurrency(currentTotal);
+    }
+
+    function toggleCard(card, price) {
+      const isTicked = card.dataset.ticked === 'true';
+      const checkbox = card.querySelector('.checkbox-box');
+      const checkIcon = checkbox.querySelector('span');
+
+      if (isTicked) {
+        card.dataset.ticked = 'false';
+        card.classList.remove('border-2', 'border-primary-container');
+        card.classList.add('border', 'border-outline-variant');
+        checkbox.classList.remove('bg-primary-container', 'text-on-primary');
+        checkbox.classList.add('border-2', 'border-outline', 'bg-surface-container-lowest');
+        checkIcon.classList.add('hidden');
+      } else {
+        card.dataset.ticked = 'true';
+        card.classList.remove('border', 'border-outline-variant');
+        card.classList.add('border-2', 'border-primary-container');
+        checkbox.classList.remove('border-2', 'border-outline', 'bg-surface-container-lowest');
+        checkbox.classList.add('bg-primary-container', 'text-on-primary');
+        checkIcon.classList.remove('hidden');
+      }
+      updateTotals();
+    }
+
+    function clearAll() {
+      document.querySelectorAll('.quote-card').forEach(card => {
+        if (card.dataset.ticked === 'true') {
+          toggleCard(card, 0);
+        }
+      });
+    }
+  </script>
+</body></html>

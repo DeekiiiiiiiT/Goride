@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Plug Partners — What was done?</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary-container": "#bea8ff",
+            "surface-container-high": "#232a3a",
+            "tertiary-fixed-dim": "#f9bd22",
+            "on-surface": "#dce2f8",
+            "inverse-surface": "#dce2f8",
+            "on-secondary-fixed-variant": "#4f319c",
+            "surface-container-lowest": "#070e1d",
+            "primary-fixed-dim": "#2fd9f4",
+            "secondary": "#cebdff",
+            "primary-fixed": "#a2eeff",
+            "tertiary-container": "#f2b719",
+            "surface": "#0c1322",
+            "on-error": "#690005",
+            "surface-container-highest": "#2e3445",
+            "outline-variant": "#3c494c",
+            "tertiary-fixed": "#ffdf9f",
+            "primary": "#8aebff",
+            "surface-variant": "#2e3445",
+            "inverse-primary": "#006877",
+            "surface-container": "#191f2f",
+            "on-primary-fixed": "#001f25",
+            "on-primary-fixed-variant": "#004e5a",
+            "on-secondary-fixed": "#21005e",
+            "surface-container-low": "#151b2b",
+            "surface-bright": "#32394a",
+            "on-tertiary-fixed-variant": "#5c4300",
+            "secondary-fixed-dim": "#cebdff",
+            "error": "#ffb4ab",
+            "primary-container": "#22d3ee",
+            "secondary-container": "#4f319c",
+            "background": "#0c1322",
+            "on-primary-container": "#005763",
+            "on-secondary": "#381385",
+            "outline": "#859397",
+            "inverse-on-surface": "#2a3041",
+            "tertiary": "#ffd785",
+            "on-tertiary-container": "#654a00",
+            "surface-dim": "#0c1322",
+            "on-surface-variant": "#bbc9cd",
+            "secondary-fixed": "#e8ddff",
+            "error-container": "#93000a",
+            "on-tertiary-fixed": "#261a00",
+            "surface-tint": "#2fd9f4",
+            "on-primary": "#00363e",
+            "on-background": "#dce2f8",
+            "on-tertiary": "#402d00",
+            "on-error-container": "#ffdad6"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "1.5rem",
+            "margin": "2rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "label-lg": ["Inter"],
+            "headline-md": ["Space Grotesk"],
+            "headline-sm": ["Space Grotesk"],
+            "metric-lg": ["Space Grotesk"],
+            "body-lg": ["Inter"],
+            "body-md": ["Inter"],
+            "label-md": ["Inter"],
+            "headline-lg": ["Space Grotesk"],
+            "label-sm": ["Inter"],
+            "body-sm": ["Inter"]
+          },
+          "fontSize": {
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "headline-md": ["18px", { "lineHeight": "26px", "fontWeight": "700" }],
+            "headline-sm": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "metric-lg": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "headline-lg": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "fontWeight": "500" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .hud-glow {
+      background-image: radial-gradient(circle at 50% 0%, rgba(34, 211, 238, 0.14), transparent 55%);
+    }
+    .glass-highlight {
+      box-shadow: inset 0 1px 0 0 rgba(103, 232, 249, 0.14);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body-md text-body-md min-h-screen antialiased selection:bg-primary-container selection:text-on-primary-fixed overflow-x-hidden">
+<!-- Background Shell: SideNavBar (72px) + TopNavBar + Dimmed Job Page -->
+<div class="relative min-h-screen w-full hud-glow">
+<!-- SideNavBar -->
+<aside class="docked fixed left-0 top-0 bottom-0 w-18 z-40 bg-surface-container/90 dark:bg-surface-container/90 backdrop-blur-md border-r border-outline-variant dark:border-outline-variant flex flex-col justify-between items-center py-space-md px-space-xs h-screen opacity-45 pointer-events-none" style="width: 72px;">
+<div class="flex flex-col items-center gap-space-lg w-full">
+<!-- Brand Mark -->
+<div class="flex flex-col items-center gap-space-xs pt-space-xs">
+<div class="w-10 h-10 rounded-xl bg-surface-container-high border border-outline-variant flex items-center justify-center text-primary">
+<span class="material-symbols-outlined">bolt</span>
+</div>
+</div>
+<!-- Primary Nav Items -->
+<nav class="flex flex-col items-center gap-space-sm w-full">
+<a class="flex flex-col items-center justify-center w-full py-space-sm gap-space-xs text-on-surface-variant dark:text-on-surface-variant rounded-xl transition-all duration-200" href="#">
+<span class="material-symbols-outlined">home</span>
+<span class="font-label-sm text-label-sm">Home</span>
+</a>
+<a class="flex flex-col items-center justify-center w-full py-space-sm gap-space-xs text-primary dark:text-primary border-l-2 border-primary dark:border-primary bg-surface-container-high dark:bg-surface-container-high rounded-xl transition-all duration-200" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">assignment</span>
+<span class="font-label-sm text-label-sm">Jobs</span>
+</a>
+<a class="flex flex-col items-center justify-center w-full py-space-sm gap-space-xs text-on-surface-variant dark:text-on-surface-variant rounded-xl transition-all duration-200" href="#">
+<span class="material-symbols-outlined">build</span>
+<span class="font-label-sm text-label-sm">Services</span>
+</a>
+<a class="flex flex-col items-center justify-center w-full py-space-sm gap-space-xs text-on-surface-variant dark:text-on-surface-variant rounded-xl transition-all duration-200" href="#">
+<span class="material-symbols-outlined">location_on</span>
+<span class="font-label-sm text-label-sm">Roam Plug</span>
+</a>
+</nav>
+</div>
+<!-- Footer Nav Items -->
+<div class="flex flex-col items-center gap-space-sm w-full">
+<a class="flex flex-col items-center justify-center w-full py-space-sm gap-space-xs text-on-surface-variant dark:text-on-surface-variant rounded-xl" href="#">
+<span class="material-symbols-outlined">storefront</span>
+<span class="font-label-sm text-label-sm">Business</span>
+</a>
+<a class="flex flex-col items-center justify-center w-full py-space-sm gap-space-xs text-on-surface-variant dark:text-on-surface-variant rounded-xl" href="#">
+<span class="material-symbols-outlined">badge</span>
+<span class="font-label-sm text-label-sm">Staff</span>
+</a>
+<a class="flex flex-col items-center justify-center w-full py-space-sm gap-space-xs text-on-surface-variant dark:text-on-surface-variant rounded-xl" href="#">
+<span class="material-symbols-outlined">grid_view</span>
+<span class="font-label-sm text-label-sm">Sections</span>
+</a>
+<a class="flex flex-col items-center justify-center w-full py-space-sm gap-space-xs text-on-surface-variant dark:text-on-surface-variant rounded-xl" href="#">
+<span class="material-symbols-outlined">account_circle</span>
+<span class="font-label-sm text-label-sm">Account</span>
+</a>
+</div>
+</aside>
+<!-- Main Content Area (offset by 72px rail) -->
+<div class="pl-[72px] flex flex-col min-h-screen">
+<!-- TopNavBar -->
+<header class="docked full-width top-0 z-30 bg-surface-container/90 dark:bg-surface-container/90 backdrop-blur-md border-b border-outline-variant dark:border-outline-variant flex justify-between items-center w-full px-space-xl py-space-md opacity-45 pointer-events-none">
+<div class="flex items-center gap-space-lg">
+<span class="font-headline-md text-headline-md text-on-surface dark:text-on-surface tracking-tight">Roam Plug Partners</span>
+<div class="flex items-center gap-space-sm bg-surface-container-low border border-outline-variant rounded-xl px-space-md py-space-sm w-64">
+<span class="material-symbols-outlined text-on-surface-variant">search</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Search orders, plates...</span>
+</div>
+</div>
+<div class="flex items-center gap-space-lg">
+<nav class="flex items-center gap-space-md">
+<span class="font-label-lg text-label-lg text-primary dark:text-primary font-bold px-space-md py-space-xs rounded-xl bg-surface-container-high">Hilltop Auto Garage</span>
+<span class="font-label-lg text-label-lg text-on-surface-variant dark:text-on-surface-variant px-space-md py-space-xs">Caledonia Road shop</span>
+</nav>
+<div class="w-9 h-9 rounded-full bg-surface-container-high border border-outline-variant flex items-center justify-center font-label-md text-label-md text-primary">
+            NR
+          </div>
+</div>
+</header>
+<!-- Dimmed Job Page Canvas -->
+<main class="flex-1 p-margin opacity-35 pointer-events-none select-none">
+<div class="max-w-6xl mx-auto grid grid-cols-12 gap-gutter">
+<!-- Job Header -->
+<div class="col-span-12 flex items-center justify-between bg-surface-container/90 border border-outline-variant rounded-xl p-space-lg">
+<div class="flex items-center gap-space-md">
+<div class="w-12 h-12 rounded-xl bg-surface-container-high border border-outline-variant flex items-center justify-center text-primary">
+<span class="material-symbols-outlined">directions_car</span>
+</div>
+<div>
+<div class="flex items-center gap-space-sm">
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Order 482 113</h1>
+<span class="px-space-sm py-space-xs rounded-full bg-tertiary-container/20 text-tertiary font-label-md text-label-md">In Bay 2</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">2020 Toyota Roomy • 1.0L Turbo • Plate 4921 JM</p>
+</div>
+</div>
+<div class="text-right">
+<p class="font-label-md text-label-md text-on-surface-variant">Estimated Total</p>
+<p class="font-metric-lg text-metric-lg text-primary tabular-nums">J$21,500</p>
+</div>
+</div>
+<!-- Left Column: Job Tasks -->
+<div class="col-span-8 bg-surface-container/90 border border-outline-variant rounded-xl p-space-lg space-y-space-md">
+<h2 class="font-headline-md text-headline-md text-on-surface">Assigned Work</h2>
+<div class="divide-y divide-outline-variant">
+<div class="py-space-md flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface">Oil and filter</span>
+<span class="font-label-lg text-label-lg text-on-surface-variant tabular-nums">J$8,000</span>
+</div>
+<div class="py-space-md flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface">Front brake pads</span>
+<span class="font-label-lg text-label-lg text-on-surface-variant tabular-nums">J$9,500</span>
+</div>
+<div class="py-space-md flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface">Change brake fluid</span>
+<span class="font-label-lg text-label-lg text-on-surface-variant tabular-nums">J$4,000</span>
+</div>
+</div>
+</div>
+<!-- Right Column: Bay Telemetry -->
+<div class="col-span-4 bg-surface-container/90 border border-outline-variant rounded-xl p-space-lg space-y-space-md">
+<h2 class="font-headline-md text-headline-md text-on-surface">Bay Telemetry</h2>
+<div class="p-space-md rounded-xl bg-surface-container-low border border-outline-variant">
+<p class="font-label-md text-label-md text-on-surface-variant">Elapsed Time</p>
+<p class="font-metric-lg text-metric-lg text-tertiary tabular-nums">01:24:18</p>
+</div>
+</div>
+</div>
+</main>
+</div>
+<!-- Dark Translucent Overlay -->
+<div class="fixed inset-0 z-40 bg-surface-container-lowest/75 backdrop-blur-sm"></div>
+<!-- Centered Smoked Glass Dialog (720px wide, 24px rounded corners, crisp 1px border) -->
+<div class="fixed inset-0 z-50 flex items-center justify-center p-space-lg">
+<div aria-labelledby="dialog-title" aria-modal="true" class="w-full max-w-[720px] rounded-[24px] bg-surface-container/95 backdrop-blur-xl border border-outline-variant glass-highlight p-space-xl flex flex-col gap-space-lg" role="dialog">
+<!-- Dialog Header -->
+<div class="flex items-center justify-between">
+<h2 class="font-headline-lg text-headline-lg font-bold text-on-surface tracking-tight" id="dialog-title">What was done?</h2>
+<button aria-label="Close dialog" class="w-9 h-9 rounded-full bg-surface-container-high border border-outline-variant flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:border-primary-container transition-all duration-200 active:scale-95" type="button">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+<!-- Three Job Rows -->
+<div class="flex flex-col divide-y divide-outline-variant">
+<!-- Row 1: Oil and filter -->
+<div class="py-space-md flex items-center justify-between gap-space-md">
+<div class="flex items-center gap-space-md min-w-0 flex-1">
+<div class="w-11 h-11 rounded-xl bg-surface-container-low border border-outline-variant flex items-center justify-center text-primary-container shrink-0">
+<span class="material-symbols-outlined">oil_barrel</span>
+</div>
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface truncate">Oil and filter</span>
+</div>
+<!-- Joined Pills: Done / Not done -->
+<div class="inline-flex rounded-full bg-surface-container-low border border-outline-variant p-space-xs shrink-0">
+<button class="px-space-md py-space-xs rounded-full font-label-md text-label-md bg-primary-container/20 text-primary border border-primary-container/50 transition-all" type="button">
+                Done
+              </button>
+<button class="px-space-md py-space-xs rounded-full font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-all" type="button">
+                Not done
+              </button>
+</div>
+<!-- Price -->
+<div class="w-28 text-right shrink-0">
+<span class="font-headline-sm text-headline-sm text-on-surface tabular-nums">J$8,000</span>
+</div>
+</div>
+<!-- Row 2: Front brake pads -->
+<div class="py-space-md flex items-center justify-between gap-space-md">
+<div class="flex items-center gap-space-md min-w-0 flex-1">
+<div class="w-11 h-11 rounded-xl bg-surface-container-low border border-outline-variant flex items-center justify-center text-primary-container shrink-0">
+<span class="material-symbols-outlined">album</span>
+</div>
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface truncate">Front brake pads</span>
+</div>
+<!-- Joined Pills: Done / Not done -->
+<div class="inline-flex rounded-full bg-surface-container-low border border-outline-variant p-space-xs shrink-0">
+<button class="px-space-md py-space-xs rounded-full font-label-md text-label-md bg-primary-container/20 text-primary border border-primary-container/50 transition-all" type="button">
+                Done
+              </button>
+<button class="px-space-md py-space-xs rounded-full font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-all" type="button">
+                Not done
+              </button>
+</div>
+<!-- Price + Edit button -->
+<div class="w-28 flex items-center justify-end gap-space-sm shrink-0">
+<span class="font-headline-sm text-headline-sm text-on-surface tabular-nums">J$9,500</span>
+<button aria-label="Edit price" class="w-7 h-7 rounded-full bg-surface-container-high border border-outline-variant flex items-center justify-center text-on-surface-variant hover:text-primary hover:border-primary-container transition-all active:scale-95" type="button">
+<span class="material-symbols-outlined" style="font-size: 16px;">edit</span>
+</button>
+</div>
+</div>
+<!-- Row 3: Change brake fluid + Reason Pills -->
+<div class="py-space-md flex flex-col gap-space-md">
+<div class="flex items-center justify-between gap-space-md">
+<div class="flex items-center gap-space-md min-w-0 flex-1">
+<div class="w-11 h-11 rounded-xl bg-surface-container-low border border-outline-variant flex items-center justify-center text-primary-container shrink-0">
+<span class="material-symbols-outlined">water_drop</span>
+</div>
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface truncate">Change brake fluid</span>
+</div>
+<!-- Joined Pills: Done / Not done (Amber selected) -->
+<div class="inline-flex rounded-full bg-surface-container-low border border-outline-variant p-space-xs shrink-0">
+<button class="px-space-md py-space-xs rounded-full font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-all" type="button">
+                  Done
+                </button>
+<button class="px-space-md py-space-xs rounded-full font-label-md text-label-md bg-tertiary-container/20 text-tertiary border border-tertiary-container/50 transition-all" type="button">
+                  Not done
+                </button>
+</div>
+<!-- Price -->
+<div class="w-28 text-right shrink-0">
+<span class="font-headline-sm text-headline-sm text-on-surface-variant tabular-nums">J$0</span>
+</div>
+</div>
+<!-- Four Option Pills -->
+<div class="pl-14 flex flex-wrap items-center gap-space-sm">
+<button class="px-space-md py-space-xs rounded-full font-label-md text-label-md bg-surface-container-low border border-outline-variant text-on-surface-variant hover:text-on-surface transition-all" type="button">
+                Not needed
+              </button>
+<button class="px-space-md py-space-xs rounded-full font-label-md text-label-md bg-surface-container-low border border-outline-variant text-on-surface-variant hover:text-on-surface transition-all" type="button">
+                Customer said leave it
+              </button>
+<button class="px-space-md py-space-xs rounded-full font-label-md text-label-md bg-primary-container/15 border border-primary-container text-primary transition-all" type="button">
+                Couldn't get the part
+              </button>
+<button class="px-space-md py-space-xs rounded-full font-label-md text-label-md bg-surface-container-low border border-outline-variant text-on-surface-variant hover:text-on-surface transition-all" type="button">
+                Ran out of time
+              </button>
+</div>
+</div>
+</div>
+<!-- Soft Row: Checking fee -->
+<div class="flex items-center justify-between px-space-md py-space-sm rounded-xl bg-surface-container-low/80 border border-outline-variant/60">
+<div class="flex items-center gap-space-md">
+<span class="font-body-md text-body-md text-on-surface-variant">Checking fee</span>
+<span class="px-space-md py-space-xs rounded-full font-label-md text-label-md bg-primary-container/15 text-primary border border-primary-container/30">
+              Off, you fixed it
+            </span>
+</div>
+<span class="font-headline-sm text-headline-sm text-on-surface-variant tabular-nums">J$0</span>
+</div>
+<!-- Thin Cyan Light Line Divider -->
+<div class="h-px w-full bg-gradient-to-r from-transparent via-primary-container/60 to-transparent"></div>
+<!-- Bill Total -->
+<div class="flex items-baseline justify-between">
+<span class="font-headline-md text-headline-md text-on-surface-variant">Bill</span>
+<span class="font-headline-lg text-[40px] leading-[48px] font-bold text-on-surface tabular-nums tracking-tight">J$17,500</span>
+</div>
+<!-- Footer Actions -->
+<div class="flex items-center justify-end gap-space-md pt-space-xs">
+<button class="h-11 px-space-lg rounded-[14px] bg-surface-container-low border border-outline text-on-surface font-label-lg text-label-lg hover:bg-surface-container-high transition-all duration-200 active:scale-95" type="button">
+            Cancel
+          </button>
+<button class="h-11 px-space-lg rounded-[14px] bg-primary-container text-on-primary-fixed font-label-lg text-label-lg font-bold inline-flex items-center gap-space-sm hover:bg-primary transition-all duration-200 active:scale-95" type="button">
+<span class="material-symbols-outlined" style="font-size: 20px;">check</span>
+<span>Car is ready</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</body></html>

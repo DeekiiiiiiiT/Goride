@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Complaints — Roam Plug Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@700;800&amp;family=Public+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary": "#725c00",
+            "background": "#faf9ff",
+            "on-primary-fixed-variant": "#3129c4",
+            "error-container": "#ffdad6",
+            "surface-dim": "#d7d9e6",
+            "on-secondary-fixed-variant": "#564500",
+            "on-tertiary-container": "#b7b5ff",
+            "surface-bright": "#faf9ff",
+            "inverse-surface": "#2d303a",
+            "on-primary-container": "#b6b5ff",
+            "primary-container": "#3730c9",
+            "on-primary-fixed": "#0b006b",
+            "on-error": "#ffffff",
+            "on-tertiary-fixed-variant": "#403e85",
+            "inverse-on-surface": "#eef0fd",
+            "on-surface-variant": "#464555",
+            "on-tertiary-fixed": "#130d58",
+            "on-background": "#181b24",
+            "secondary-fixed": "#ffe080",
+            "on-secondary-container": "#6f5900",
+            "on-surface": "#181b24",
+            "surface-container-lowest": "#ffffff",
+            "outline": "#777586",
+            "primary-fixed": "#e2dfff",
+            "primary": "#1b00b5",
+            "primary-fixed-dim": "#c2c1ff",
+            "surface-tint": "#4b48dc",
+            "surface-container": "#ebedfa",
+            "surface-container-high": "#e5e7f4",
+            "tertiary-container": "#45438a",
+            "surface-variant": "#e0e2ef",
+            "on-secondary-fixed": "#231b00",
+            "tertiary-fixed": "#e2dfff",
+            "on-error-container": "#93000a",
+            "surface": "#faf9ff",
+            "secondary-fixed-dim": "#edc200",
+            "on-primary": "#ffffff",
+            "surface-container-highest": "#e0e2ef",
+            "error": "#ba1a1a",
+            "on-tertiary": "#ffffff",
+            "tertiary": "#2e2b72",
+            "tertiary-fixed-dim": "#c3c0ff",
+            "surface-container-low": "#f1f3ff",
+            "on-secondary": "#ffffff",
+            "outline-variant": "#c7c4d7",
+            "secondary-container": "#fdd01c",
+            "inverse-primary": "#c2c1ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.5rem",
+            "space-md": "1rem",
+            "space-sm": "0.5rem",
+            "gutter": "1.5rem",
+            "space-xl": "2rem",
+            "space-xs": "0.25rem",
+            "margin": "1.5rem"
+          },
+          "fontFamily": {
+            "headline-lg": ["Barlow"],
+            "metric-lg": ["Barlow"],
+            "body-md": ["Public Sans"],
+            "label-md": ["Public Sans"],
+            "body-sm": ["Public Sans"],
+            "label-lg": ["Public Sans"],
+            "headline-sm": ["Barlow"],
+            "headline-md": ["Barlow"],
+            "body-lg": ["Public Sans"],
+            "metric-lg-mobile": ["Barlow"]
+          },
+          "fontSize": {
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.01em", "fontWeight": "800" }],
+            "metric-lg": ["40px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "headline-md": ["20px", { "lineHeight": "26px", "fontWeight": "700" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "metric-lg-mobile": ["32px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "800" }]
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-surface-container text-on-surface font-body-md text-body-md min-h-screen flex">
+<!-- SideNavBar -->
+<aside class="fixed top-0 left-0 h-full w-64 bg-tertiary dark:bg-inverse-surface flex flex-col justify-between p-4 z-40">
+<div class="flex flex-col gap-5">
+<!-- Brand Header -->
+<div class="flex items-center gap-3 px-2 py-1">
+<div class="w-10 h-10 rounded-xl bg-secondary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-on-secondary-fixed">cell_tower</span>
+</div>
+<div class="flex flex-col">
+<span class="font-headline-md text-headline-md text-on-tertiary dark:text-inverse-on-surface leading-tight">Roam Plug Admin</span>
+<span class="font-body-sm text-body-sm text-on-tertiary-container">Control Tower</span>
+</div>
+</div>
+<!-- Navigation Links -->
+<nav class="flex flex-col gap-0.5">
+<a class="flex items-center gap-3 px-3 py-2 rounded-full text-on-tertiary dark:text-inverse-on-surface font-label-lg text-label-lg hover:bg-tertiary-container dark:hover:bg-surface-container-high transition-all duration-150 active:scale-98" href="#">
+<span class="material-symbols-outlined text-xl">dashboard</span>
+<span>Overview</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-full text-on-tertiary dark:text-inverse-on-surface font-label-lg text-label-lg hover:bg-tertiary-container dark:hover:bg-surface-container-high transition-all duration-150 active:scale-98" href="#">
+<span class="material-symbols-outlined text-xl">group</span>
+<span>People</span>
+</a>
+<a class="flex items-center justify-between px-3 py-2 rounded-full text-on-tertiary dark:text-inverse-on-surface font-label-lg text-label-lg hover:bg-tertiary-container dark:hover:bg-surface-container-high transition-all duration-150 active:scale-98" href="#">
+<span class="flex items-center gap-3">
+<span class="material-symbols-outlined text-xl">storefront</span>
+<span>Businesses</span>
+</span>
+<span class="bg-secondary-container text-on-secondary-fixed font-label-md text-label-md px-2 py-0.5 rounded-full">1</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-full text-on-tertiary dark:text-inverse-on-surface font-label-lg text-label-lg hover:bg-tertiary-container dark:hover:bg-surface-container-high transition-all duration-150 active:scale-98" href="#">
+<span class="material-symbols-outlined text-xl">inventory_2</span>
+<span>Find stock</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-full text-on-tertiary dark:text-inverse-on-surface font-label-lg text-label-lg hover:bg-tertiary-container dark:hover:bg-surface-container-high transition-all duration-150 active:scale-98" href="#">
+<span class="material-symbols-outlined text-xl">link_off</span>
+<span>Not linked</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-full text-on-tertiary dark:text-inverse-on-surface font-label-lg text-label-lg hover:bg-tertiary-container dark:hover:bg-surface-container-high transition-all duration-150 active:scale-98" href="#">
+<span class="material-symbols-outlined text-xl">pause_circle</span>
+<span>Holds</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-full text-on-tertiary dark:text-inverse-on-surface font-label-lg text-label-lg hover:bg-tertiary-container dark:hover:bg-surface-container-high transition-all duration-150 active:scale-98" href="#">
+<span class="material-symbols-outlined text-xl">receipt_long</span>
+<span>Orders</span>
+</a>
+<a class="flex items-center justify-between px-3 py-2 bg-secondary-container text-on-secondary-fixed rounded-full font-label-lg text-label-lg transition-all duration-150 active:scale-98" href="#">
+<span class="flex items-center gap-3">
+<span class="material-symbols-outlined text-xl" style="font-variation-settings: 'FILL' 1;">report_problem</span>
+<span>Complaints</span>
+</span>
+<span class="bg-tertiary text-on-tertiary font-label-md text-label-md px-2 py-0.5 rounded-full">2</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-full text-on-tertiary dark:text-inverse-on-surface font-label-lg text-label-lg hover:bg-tertiary-container dark:hover:bg-surface-container-high transition-all duration-150 active:scale-98" href="#">
+<span class="material-symbols-outlined text-xl">travel_explore</span>
+<span>Wanted</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-full text-on-tertiary dark:text-inverse-on-surface font-label-lg text-label-lg hover:bg-tertiary-container dark:hover:bg-surface-container-high transition-all duration-150 active:scale-98" href="#">
+<span class="material-symbols-outlined text-xl">chat</span>
+<span>Messages</span>
+</a>
+<div class="my-2"></div>
+<a class="flex items-center gap-3 px-3 py-2 rounded-full text-on-tertiary dark:text-inverse-on-surface font-label-lg text-label-lg hover:bg-tertiary-container dark:hover:bg-surface-container-high transition-all duration-150 active:scale-98" href="#">
+<span class="material-symbols-outlined text-xl">monitor_heart</span>
+<span>Health</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-full text-on-tertiary dark:text-inverse-on-surface font-label-lg text-label-lg hover:bg-tertiary-container dark:hover:bg-surface-container-high transition-all duration-150 active:scale-98" href="#">
+<span class="material-symbols-outlined text-xl">history</span>
+<span>Log</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-full text-on-tertiary dark:text-inverse-on-surface font-label-lg text-label-lg hover:bg-tertiary-container dark:hover:bg-surface-container-high transition-all duration-150 active:scale-98" href="#">
+<span class="material-symbols-outlined text-xl">badge</span>
+<span>Staff</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-full text-on-tertiary dark:text-inverse-on-surface font-label-lg text-label-lg hover:bg-tertiary-container dark:hover:bg-surface-container-high transition-all duration-150 active:scale-98" href="#">
+<span class="material-symbols-outlined text-xl">settings</span>
+<span>Settings</span>
+</a>
+</nav>
+</div>
+<!-- Footer User -->
+<div class="flex items-center gap-3 px-2 py-2 rounded-full hover:bg-tertiary-container cursor-pointer transition-all duration-150">
+<div class="w-9 h-9 rounded-full bg-tertiary-container text-on-tertiary flex items-center justify-center font-label-lg text-label-lg shrink-0">
+        DT
+      </div>
+<span class="font-label-lg text-label-lg text-on-tertiary dark:text-inverse-on-surface">Deeki T</span>
+</div>
+</aside>
+<!-- Main Workspace -->
+<div class="ml-64 flex-1 flex flex-col min-w-0">
+<!-- TopNavBar -->
+<header class="bg-surface dark:bg-inverse-surface w-full">
+<div class="flex justify-between items-center w-full max-w-7xl mx-auto px-8 py-4">
+<!-- Search Bar on Left -->
+<div class="relative w-full max-w-md">
+<span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant text-xl">search</span>
+<input class="w-full pl-11 pr-4 py-2.5 bg-surface-container-lowest border border-outline-variant rounded-full font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary-container transition-all duration-150" placeholder="Search people, businesses and parts" type="text"/>
+</div>
+<!-- Trailing Notification Bell -->
+<button class="relative w-10 h-10 rounded-full bg-surface-container-lowest border border-outline-variant flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high transition-all duration-150 active:scale-98">
+<span class="material-symbols-outlined text-xl">notifications</span>
+<span class="absolute top-2 right-2.5 w-2 h-2 rounded-full bg-secondary-container"></span>
+</button>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="w-full max-w-7xl mx-auto px-8 py-6 flex flex-col gap-6">
+<!-- Page Header -->
+<div class="flex items-center justify-between">
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Complaints</h1>
+<!-- Joined Filter Pills -->
+<div class="inline-flex items-center bg-surface-container-lowest p-1 rounded-full border border-outline-variant">
+<button class="px-4 py-1.5 rounded-full bg-secondary-container text-on-secondary-fixed font-label-lg text-label-lg transition-all duration-150">
+            Open 2
+          </button>
+<button class="px-4 py-1.5 rounded-full text-on-surface-variant font-label-lg text-label-lg hover:text-on-surface transition-all duration-150">
+            Closed 5
+          </button>
+</div>
+</div>
+<!-- 1/3 Left, 2/3 Right Grid -->
+<div class="grid grid-cols-12 gap-6 items-start">
+<!-- Left Column (1/3 width -> 4 cols): Departure Board Card -->
+<div class="col-span-4 bg-surface-container-lowest rounded-xl p-4 flex flex-col gap-3">
+<!-- Row 1: Selected -->
+<div class="flex items-center gap-4 p-4 rounded-xl border-2 border-primary-container bg-surface-container-lowest cursor-pointer transition-all duration-150">
+<div class="relative w-12 h-12 rounded-xl bg-primary-fixed flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-error text-2xl">directions_car</span>
+<span class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-error text-on-error flex items-center justify-center">
+<span class="material-symbols-outlined text-xs">priority_high</span>
+</span>
+</div>
+<div class="flex flex-col min-w-0 flex-1">
+<span class="font-headline-sm text-headline-sm text-on-surface truncate">Car damaged</span>
+<span class="font-body-md text-body-md text-on-surface-variant truncate">Bay Street Motors</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">2 hours ago</span>
+</div>
+</div>
+<!-- Row 2: Unselected -->
+<div class="flex items-center gap-4 p-4 rounded-xl border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low cursor-pointer transition-all duration-150">
+<div class="relative w-12 h-12 rounded-xl bg-secondary-fixed flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-on-surface-variant text-2xl">build</span>
+<span class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-on-surface-variant text-on-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-xs">close</span>
+</span>
+</div>
+<div class="flex flex-col min-w-0 flex-1">
+<span class="font-headline-sm text-headline-sm text-on-surface truncate">Work not done</span>
+<span class="font-body-md text-body-md text-on-surface-variant truncate">Ward Road Motors</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Yesterday</span>
+</div>
+</div>
+</div>
+<!-- Right Column (2/3 width -> 8 cols): Ticket Card -->
+<div class="col-span-8 bg-surface-container-lowest rounded-xl overflow-hidden">
+<!-- Deep Indigo Top Strip with Side Notches -->
+<div class="relative bg-tertiary px-8 py-5 flex items-center justify-between">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-xl bg-primary-fixed flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-error text-2xl">directions_car</span>
+</div>
+<div class="flex flex-col">
+<h2 class="font-headline-md text-headline-md text-on-tertiary">Car damaged</h2>
+<span class="font-label-lg text-label-lg text-on-tertiary-container">Order 479 206</span>
+</div>
+</div>
+<!-- Semicircular Side Notches -->
+<div class="absolute -bottom-3 -left-3 w-6 h-6 rounded-full bg-surface-container"></div>
+<div class="absolute -bottom-3 -right-3 w-6 h-6 rounded-full bg-surface-container"></div>
+</div>
+<!-- Ticket Body -->
+<div class="p-8 flex flex-col gap-6">
+<!-- 1. Quiet Quote Box -->
+<div class="bg-surface-container-low rounded-xl p-5">
+<p class="font-body-lg text-body-lg text-on-surface">"There's a new scratch on the left door"</p>
+</div>
+<!-- 2. Three Plain Light-Grey Photo Boxes (140px each) -->
+<div class="flex items-center gap-4">
+<div class="w-[140px] h-[140px] rounded-xl bg-surface-container flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-3xl">image</span>
+</div>
+<div class="w-[140px] h-[140px] rounded-xl bg-surface-container flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-3xl">image</span>
+</div>
+<div class="w-[140px] h-[140px] rounded-xl bg-surface-container flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-3xl">image</span>
+</div>
+</div>
+<!-- 3. Two White Bordered Boxes Side by Side -->
+<div class="grid grid-cols-2 gap-4">
+<!-- Left Box: Customer -->
+<div class="border border-outline-variant rounded-xl p-4 flex items-center justify-between gap-3">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-11 h-11 rounded-full bg-primary-fixed text-primary flex items-center justify-center font-label-lg text-label-lg shrink-0">
+                    KR
+                  </div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-lg text-label-lg text-on-surface truncate">Kerry-Ann Reid</span>
+<span class="font-body-md text-body-md text-on-surface-variant">876-555-0174</span>
+</div>
+</div>
+<button class="h-11 px-4 rounded-xl bg-surface-container-lowest border border-outline text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low transition-all duration-150 shrink-0">
+                  Call
+                </button>
+</div>
+<!-- Right Box: Business -->
+<div class="border border-outline-variant rounded-xl p-4 flex items-center justify-between gap-3">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-11 h-11 rounded-xl bg-secondary-fixed text-on-secondary-fixed-variant flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-2xl">storefront</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-label-lg text-label-lg text-on-surface truncate">Bay Street Motors</span>
+<span class="font-body-md text-body-md text-on-surface-variant">876-555-0190</span>
+</div>
+</div>
+<button class="h-11 px-4 rounded-xl bg-surface-container-lowest border border-outline text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low transition-all duration-150 shrink-0">
+                  Call
+                </button>
+</div>
+</div>
+<!-- 4. Clean Horizontal Row: Vehicle & Bill -->
+<div class="border border-outline-variant rounded-xl p-4 flex items-center justify-between">
+<div class="flex items-center gap-4">
+<div class="w-11 h-11 rounded-xl bg-primary-fixed flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-error text-2xl">directions_car</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-lg text-label-lg text-on-surface">2018 Nissan Note</span>
+<span class="font-body-md text-body-md text-on-surface-variant">Bill J$12,000</span>
+</div>
+</div>
+<button class="h-11 px-4 rounded-xl bg-surface-container-lowest border border-outline text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low transition-all duration-150">
+                See the order
+              </button>
+</div>
+<!-- 5. Note for Roam -->
+<div class="flex flex-col gap-2">
+<label class="font-label-lg text-label-lg text-on-surface" for="roam-note">Note for Roam</label>
+<textarea class="w-full rounded-xl bg-surface-container-low border border-outline p-3.5 font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary-container" id="roam-note" rows="2">Shop says it was there before. Asked for photos.</textarea>
+</div>
+<!-- 6. Bottom Action Bar -->
+<div class="flex items-center justify-between pt-2">
+<div class="flex items-center gap-3">
+<button class="h-11 px-4 rounded-xl bg-surface-container-lowest border border-outline text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low transition-all duration-150">
+                  Turn orders off
+                </button>
+<button class="h-11 px-4 rounded-xl bg-surface-container-lowest border border-outline text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low transition-all duration-150">
+                  Close the order
+                </button>
+<button class="h-11 px-4 rounded-xl bg-surface-container-lowest border border-error text-error font-label-lg text-label-lg hover:bg-error-container transition-all duration-150">
+                  Suspend business
+                </button>
+</div>
+<button class="h-11 px-5 rounded-xl bg-primary-container text-on-primary font-label-lg text-label-lg hover:bg-primary transition-all duration-150">
+                Close complaint
+              </button>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+</body></html>

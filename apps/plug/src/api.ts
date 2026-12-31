@@ -65,6 +65,11 @@ export async function plugSendForm<T>(path: string, form: FormData, signal?: Abo
   const { 'Content-Type': _json, ...headers } = supabaseAnonFunctionHeaders(await authHeaders()) as Record<string, string>;
   return plugAnswer<T>(await fetch(`${explorer}${path}`, { method: 'POST', headers, body: form, signal }));
 }
+/** A picture already made small (packages/ui photo-file). The same one sent again is one. */
+export async function plugSendBytes<T>(path: string, bytes: Uint8Array, key: string): Promise<T> {
+  await joinGate;
+  return plugAnswer<T>(await fetch(`${explorer}${path}`, { method: 'POST', headers: { ...supabaseAnonFunctionHeaders(await authHeaders()) as Record<string, string>, 'Content-Type': 'application/octet-stream', 'Idempotency-Key': key }, body: bytes as BodyInit }));
+}
 /** What the server said, or its words as an error. `body` holds the rest of what it said. */
 async function plugAnswer<T>(response: Response): Promise<T> {
   const body = await response.json();

@@ -19,12 +19,12 @@ type Paper = 'letter' | 'label';
 /** The app's version: `build` is the number the server compares, `name` is what people read. */
 export let appVersion: { build: number; name: string } | null = null;
 
-/** A page of ours from a link or an alert, never the address as it came: only the two pages Roam sends people to. */
+/** A page of ours from a link or an alert, never the address as it came: only the ones Roam sends people to. */
 export function ownPage(link: unknown): string | null {
   if (typeof link !== 'string') return null;
   try {
     const u = new URL(link, `https://${SITE}`);
-    return u.protocol === 'https:' && u.host === SITE && !u.username && ['/invite', '/reorder'].includes(u.pathname) ? u.pathname + u.search + u.hash : null;
+    return u.protocol === 'https:' && u.host === SITE && !u.username && (['/invite', '/reorder', '/holds', '/services', '/jobs'].includes(u.pathname) || /^\/jobs\/[0-9a-f-]{36}(\/prices)?$/.test(u.pathname)) ? u.pathname + u.search + u.hash : null;
   } catch { return null; }
 }
 const PAGE = 'partners-open-page'; let drawn = false; let listening = false; let missed: string | null = null;
@@ -131,6 +131,7 @@ export const onAlert = (f: () => void) => { window.addEventListener(ALERT, f); r
 async function listenForAlerts() {
   const { PushNotifications: p } = await push();
   await p.createChannel({ id: 'reorder', name: 'Reorder alerts', description: 'What to buy, from 7:00 am', importance: 3 });
+  await p.createChannel({ id: 'jobs', name: 'New orders', description: 'When a customer orders, and what they answer', importance: 4 });
   await p.addListener('pushNotificationReceived', () => window.dispatchEvent(new Event(ALERT)));
   await p.addListener('pushNotificationActionPerformed', (a) => openPage((a.notification.data as { url?: string } | undefined)?.url));
 }

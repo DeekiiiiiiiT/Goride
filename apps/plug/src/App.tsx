@@ -26,11 +26,16 @@ import { PartScreen } from './app/Part';
 import { toast } from './app/parts';
 import { LogServiceScreen, PlanItemScreen, PlanScreen } from './app/Service';
 import { VehicleScreen } from './app/Vehicle';
+import { MechanicsScreen, ShopsScreen } from './app/Mechanics';
 import { PlaceScreen } from './app/Place';
 import { FindTownScreen, GoScreen, RouteScreen, WaysScreen } from './app/Go';
 import { BusScreen } from './app/buses';
 import { HelpNearScreen, HelpScreen as SosScreen } from './app/Help';
 import { HoldScreen, MyHoldsScreen } from './app/Holds';
+import { MyOrdersScreen, OneOrderScreen } from './app/Orders';
+import { PricesScreen } from './app/Prices';
+import { ProblemScreen } from './app/Problem';
+import { OrderScreen } from './app/YourOrder';
 import { AfterSignIn, AppShell } from './app/Shell';
 import { begin } from './app/store';
 
@@ -128,6 +133,9 @@ export default function App() {
             <Route path="/saved" element={<SavedScreen />} />
             <Route path="/me/holds" element={<MyHoldsScreen />} />
             <Route path="/me/holds/:id" element={<HoldScreen />} />
+            <Route path="/me/orders" element={<MyOrdersScreen />} />
+            <Route path="/me/orders/:id" element={<OneOrderScreen />} />
+            <Route path="/me/orders/:id/prices" element={<PricesScreen />} />
             <Route path="/me/reports" element={<ReportsScreen />} />
             <Route path="/me/alerts" element={<AlertsScreen />} />
             <Route path="/me/alert-settings" element={<AlertSettingsScreen />} />
@@ -149,6 +157,10 @@ export default function App() {
             <Route path="/parts" element={<FindPartScreen />} />
             <Route path="/parts/find" element={<FindPartScreen />} />
             <Route path="/parts/:id" element={<PartScreen />} />
+            <Route path="/mechanics" element={<MechanicsScreen />} />
+            <Route path="/mechanics/problem" element={<ProblemScreen />} />
+            <Route path="/mechanics/shops" element={<ShopsScreen />} />
+            <Route path="/mechanics/order" element={<OrderScreen />} />
             <Route path="/paused" element={<PausedScreen />} />
             <Route path="*" element={<Navigate to="/home" replace />} />
           </Route>

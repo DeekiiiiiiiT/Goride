@@ -67,7 +67,7 @@ const tag = `zr${randomUUID().slice(0, 6)}`;
 const join1 = async (who, name) => {
   const lat = 17.9 + Math.random() * 0.4, lng = -77.9 + Math.random() * 1.4;
   const j = await need(who, 'POST', '/join', { business: { name, phone: '876-555-0100', email: 'shop@local.test', parish: 'Kingston' }, shop: { name: `${name} shop`, parish: 'Kingston', lat, lng, hours: { mon: ['08:00', '17:00'], sun: null } } });
-  localSql(`update partners.business set status = 'approved', approved_at = now() where id = ${q(j.businessId)}; update partners.location set phone = '876-555-0101', address = '5 Res Road' where id = ${q(j.shopId)};
+  localSql(`update partners.business set status = 'approved', approved_at = now() where id = ${q(j.businessId)}; update partners.business_section set approved_at = now() where is_on and business_id = ${q(j.businessId)}; update partners.location set phone = '876-555-0101', address = '5 Res Road' where id = ${q(j.shopId)};
     select partners.admin_check_shop(${q(roam.id)}, l.id, 'ok', null, partners.plug_print(l), null, ${q(`k-${j.shopId}`)}) from partners.location l where l.id = ${q(j.shopId)}`);
   return { id: j.businessId, shop: j.shopId, place: localSql(`select place_id from partners.location where id = ${q(j.shopId)}`) };
 };

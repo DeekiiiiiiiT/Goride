@@ -12,12 +12,14 @@ import { Business } from './pages/business';
 import { Businesses } from './pages/businesses';
 import { CheckPhotos } from './pages/checkPhotos';
 import { CheckShops } from './pages/checkShops';
+import { Complaints } from './pages/complaints';
 import { Health } from './pages/health';
 import { Holds } from './pages/holds';
 import { Log } from './pages/log';
 import { Messages, OneMessage } from './pages/messages';
 import { NotLinked } from './pages/notLinked';
 import { Overview } from './pages/overview';
+import { OneOrder, Orders } from './pages/orders';
 import { OnePerson, People } from './pages/people';
 import { SecondStep } from './pages/secondStep';
 import { Settings } from './pages/settings';
@@ -54,6 +56,7 @@ export function App() {
       <Routes>
         <Route path="/" element={<Overview />} /><Route path="/people" element={<People />} /><Route path="/people/:id" element={<OnePerson />} /><Route path="/messages" element={<Messages />} /><Route path="/messages/:id" element={<OneMessage />} /><Route path="/settings" element={<Settings />} /><Route path="/settings/:tab" element={<Settings />} /><Route path="/holds" element={<Holds />} /><Route path="/wanted" element={<Wanted />} /><Route path="/wanted/one" element={<OneWanted />} /><Route path="/health" element={<Health />} /><Route path="/reset" element={<Navigate to="/" replace />} />
         <Route path="/businesses" element={<Businesses />} /><Route path="/businesses/:id" element={<Business />} /><Route path="/businesses/:id/:tab" element={<Business />} />
+        <Route path="/orders" element={<Orders />} /><Route path="/orders/:id" element={<OneOrder />} /><Route path="/complaints" element={<Complaints />} /><Route path="/complaints/:id" element={<Complaints />} />
         <Route path="/check/shops" element={<CheckShops />} /><Route path="/check/photos" element={<CheckPhotos />} />
         <Route path="/stock" element={<FindStock />} /><Route path="/not-linked" element={<NotLinked />} /><Route path="/log" element={<Log />} /><Route path="/staff" element={<Staff />} /><Route path="/account" element={<Account />} /><Route path="/more" element={<MoreTiles />} />
         <Route path="*" element={<Page title="Not found" back="/"><State thing="search" title="We couldn't find that page"><Button look="primary" onClick={() => nav('/')}>Go to the first page</Button></State></Page>} />
