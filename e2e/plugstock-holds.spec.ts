@@ -55,7 +55,7 @@ test("s4: cancel while waiting, then a hold: free again at once", async ({ page 
 test("s6: sent twice, or again after the answer was lost: one ask", async ({ page }) => {
   only("phone"); const s = await shop(), c = await customer(); await plug(page, c, `/places/${s.place}`); let lost = 0;
   await page.route("**/explorer/holds", async (r) => { if (r.request().method() === "POST" && lost++ === 0) { await r.fetch(); await r.abort(); } else await r.fallback(); });
-  await askFor(page, s); await sheet(page).getByLabel("Phone").fill("876 555 0142"); await sBtn(page, "Ask").click(); await expect(sheet(page).getByRole("alert")).toContainText("No signal"); await expect(sheet(page).getByLabel("Phone")).toHaveValue("876 555 0142"); await sBtn(page, "Ask").dblclick(); await expect(state(page)).toContainText("Waiting"); expect(sql(`select count(*) from partners.hold_ask where business_id = ${lit(s.id)}`)).toBe("1");
+  await askFor(page, s); await sheet(page).getByLabel("Phone").fill("876 555 0142"); await sBtn(page, "Ask").click(); await expect(sheet(page).getByRole("alert")).toContainText("Roam didn't answer"); await expect(sheet(page).getByLabel("Phone")).toHaveValue("876 555 0142"); await sBtn(page, "Ask").dblclick(); await expect(state(page)).toContainText("Waiting"); expect(sql(`select count(*) from partners.hold_ask where business_id = ${lit(s.id)}`)).toBe("1");
 });
 
 test("look s7: asked for 3, only 2 free: yes can't be tapped, 'Not that many' works", async ({ page }) => {
