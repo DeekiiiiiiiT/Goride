@@ -48,7 +48,7 @@ create function pg_temp.book(p_car text, p_renter text, p_from numeric, p_to num
 create function pg_temp.six(p_id text, p_kind text, p_km integer, p_fuel integer, p_car text default null) returns void language plpgsql as $$
 declare v_sign jsonb;
 begin
-  select jsonb_agg(jsonb_build_object('renterId', renter_id, 'name', 'x', 'file', 'sig')) into v_sign from fleet.rental_drivers where rental_id = p_id::uuid;
+  select jsonb_agg(jsonb_build_object('renterId', renter_id, 'name', 'x', 'file', 'sig', 'textMark', (select md5(fleet.rental_agreement(r) ->> 'text') from fleet.rentals r where r.id = p_id::uuid))) into v_sign from fleet.rental_drivers where rental_id = p_id::uuid;
   perform pg_temp.act('step', jsonb_build_object('id', p_id, 'kind', p_kind, 'vehicleId', p_car, 'step', 6, 'km', p_km, 'fuelEighths', p_fuel, 'signatures', v_sign,
     'photos', (select jsonb_agg(jsonb_build_object('side', s, 'file', 'f/' || s)) from unnest(array['front', 'back', 'left', 'right', 'inside', 'dashboard']) s)));
 end $$;
@@ -398,5 +398,119 @@ begin
   perform pg_temp.ok('two days later only the unused one goes', v @> '["rental-files/lost.jpg"]' and not v @> '["rental-files/sig1.png"]');
   perform pg_temp.eq('it stays on the list until it is really gone', (select count(*) from fleet.rental_file_purges where file like 'rental-files/%'), 1::bigint);
   perform pg_temp.eq('then it comes off', public.svc_rental_files_gone(array['rental-files/lost.jpg']), 1);
+end $$;
+
+-- ── What the code review found ──────────────────────────────────────────────────────────────────
+select pg_temp.eq('a car''s own income: the first car keeps its days after a swap', (fleet.rental_read_car('fe000000-0000-4000-8000-00000000000a', jsonb_build_object('vehicleId', c)) ->> 'incomeMinor')::bigint,
+  (select coalesce(sum(case when e.metadata ->> 'direction' = 'outflow' then -e.amount_minor else e.amount_minor end), 0)::bigint from ledger.entries e where e.organization_id = 'fe000000-0000-4000-8000-00000000000a' and e.metadata ->> 'category' = 'Hire' and e.metadata ->> 'vehicleId' = c)) from (values ('rc_5'), ('rc_6')) x (c);
+select pg_temp.ok('and both cars earned something', (select count(distinct vehicle_id) = 2 and min(amount_minor) > 0 from fleet.rental_days where rental_id = (select v::uuid from t_ids where k = 'e1')));
+do $$
+declare o uuid := 'fe000000-0000-4000-8000-00000000000a'; v_car text := 'rv_1'; v_id text; v_two text; v_who text; v_new text; v jsonb; v_charge text;
+begin
+  insert into fleet.vehicles (id, organization_id, legacy_kv_id, license_plate, make, model, year, service_lines, payload_json)
+  select 'rv_' || n, o::text, 'rv_' || n, 'RV0' || n, 'Toyota', 'Roomy', 2019, '{rental}', jsonb_build_object('fitnessExpiry', (current_date + 400)::text, 'registrationExpiry', (current_date + 400)::text, 'insuranceExpiry', (current_date + 400)::text) from generate_series(1, 4) n;
+  perform pg_temp.act('prices_save', jsonb_build_object('vehicleId', 'rv_' || n, 'offered', true, 'dayMinor', case when n = 2 then 90000 else 500000 end, 'insuranceCoversHire', true, 'insuranceFile', 'rental-files/paper' || n || '.pdf')) from generate_series(1, 4) n;
+
+  -- A renter who comes back after their licence was removed.
+  v_who := pg_temp.renter('Back Again', 'rv-m1', '{"licenceFrontFile": "rental-licences/one.jpg"}');
+  update fleet.renters set purge_on = current_date - 30 where id = v_who::uuid;
+  perform fleet.rental_night_one(o);
+  perform pg_temp.ok('kept 12 months, then removed', (select licence_code is null from fleet.renters where id = v_who::uuid));
+  perform pg_temp.act('renter_save', jsonb_build_object('id', v_who, 'name', 'Back Again', 'phone', '1', 'birthDate', '1985-04-12', 'licenceExpiry', (current_date + 700)::text, 'licenceMark', 'rv-m1', 'licenceCode', 'coded', 'licenceLast3', '482', 'licenceFrontFile', 'rental-licences/two.jpg'));
+  perform fleet.rental_night_one(o);
+  perform pg_temp.ok('entered again: still there the next morning', (select licence_code = 'coded' and purge_on > current_date + 300 from fleet.renters where id = v_who::uuid));
+  delete from fleet.rental_file_purges where organization_id = o;
+  perform pg_temp.act('renter_save', jsonb_build_object('id', v_who, 'name', 'Back Again', 'phone', '1', 'birthDate', '1985-04-12', 'licenceExpiry', (current_date + 700)::text, 'licenceFrontFile', 'rental-licences/three.jpg'));
+  perform pg_temp.act('prices_save', '{"vehicleId": "rv_1", "offered": true, "dayMinor": 500000, "insuranceCoversHire": true, "insuranceFile": "rental-files/newpaper.pdf"}');
+  v := public.svc_rental_files_due(500);
+  perform pg_temp.ok('a replaced licence photo and insurance paper are deleted, the new ones are not', v @> '["rental-licences/two.jpg", "rental-files/paper1.pdf"]' and not v ?| array['rental-licences/three.jpg', 'rental-files/newpaper.pdf']);
+
+  -- A discount can't outgrow the price.
+  v_id := pg_temp.book(v_car, v_who, 20, 26);
+  perform pg_temp.act('charge', jsonb_build_object('id', v_id, 'kind', 'discount', 'amountMinor', 600000, 'reason', 'Regular'));
+  perform pg_temp.stopped('cut short below the discount', 'discount', 'change_dates', jsonb_build_object('id', v_id, 'startAt', pg_temp.at(20), 'dueAt', pg_temp.at(21)));
+  perform pg_temp.stopped('moved to a car cheaper than the discount', 'discount', 'change_car', jsonb_build_object('id', v_id, 'vehicleId', 'rv_2'));
+  v := pg_temp.act('charge', jsonb_build_object('id', v_id, 'kind', 'other', 'amountMinor', 3000000, 'reason', 'Trailer'));
+  perform pg_temp.act('charge', jsonb_build_object('id', v_id, 'kind', 'discount', 'amountMinor', 3000000, 'reason', 'Regular'));
+  perform pg_temp.stopped('a charge taken off from under the discount', 'discount', 'undo_charge', jsonb_build_object('chargeId', v ->> 'chargeId', 'reason', 'x'));
+
+  -- Photos of a hand-over that is thrown away with a car change.
+  delete from fleet.rental_file_purges where organization_id = o;
+  v_two := pg_temp.book('rv_3', v_who, 40, 42);
+  perform pg_temp.act('step', jsonb_build_object('id', v_two, 'kind', 'out', 'photos', '[{"side": "front", "file": "rental-files/f1.jpg"}]'::jsonb, 'marks', '[{"id": "m", "file": "rental-files/m1.jpg"}]'::jsonb));
+  perform pg_temp.act('step', jsonb_build_object('id', v_two, 'kind', 'out', 'photos', '[{"side": "front", "file": "rental-files/f2.jpg"}]'::jsonb));
+  v := public.svc_rental_files_due(500);
+  perform pg_temp.ok('a photo taken again: the first one goes', v ? 'rental-files/f1.jpg' and not v ?| array['rental-files/f2.jpg', 'rental-files/m1.jpg']);
+  perform pg_temp.act('change_car', jsonb_build_object('id', v_two, 'vehicleId', 'rv_4'));
+  perform pg_temp.ok('the car changed: its photos and marks go', public.svc_rental_files_due(500) @> '["rental-files/f2.jpg", "rental-files/m1.jpg"]');
+
+  -- A ticket on the wrong rental, and fields only the server may set.
+  v_id := pg_temp.book(v_car, v_who, 0.05, 3);
+  perform pg_temp.out(v_id, 100, 8, 1);
+  v := pg_temp.act('charge', jsonb_build_object('id', v_id, 'kind', 'ticket', 'ticketNumber', 'RV 1234', 'happenedAt', now() - interval '2 hours', 'amountMinor', 5000, 'settlesId', gen_random_uuid(), 'sourceKey', 'mine', 'sum', 'mine'));
+  perform pg_temp.ok('only the server says what a charge settles', (select settles_id is null and sum_shown is null and source_key like 'ticket:RV1234:%' from fleet.rental_charges where id = (v ->> 'chargeId')::uuid));
+  perform pg_temp.stopped('the same ticket twice', 'done_already', 'charge', jsonb_build_object('id', v_id, 'kind', 'ticket', 'ticketNumber', 'rv1234', 'happenedAt', now() - interval '2 hours', 'amountMinor', 5000));
+  perform pg_temp.act('undo_charge', jsonb_build_object('chargeId', v ->> 'chargeId', 'reason', 'Wrong rental'));
+  perform pg_temp.ok('taken off, then added again', pg_temp.act('charge', jsonb_build_object('id', v_id, 'kind', 'ticket', 'ticketNumber', 'RV1234', 'happenedAt', now() - interval '2 hours', 'amountMinor', 5000)) ? 'chargeId');
+
+  -- Longer, after a swap to a car whose off-road mark ended an hour before and isn't tidied away yet.
+  insert into fleet.rental_holds (organization_id, vehicle_id, kind, during, reason) values (o, 'rv_3', 'off_road', tstzrange(now() - interval '5 hours', now() - interval '1 hour'), 'Tyre');
+  perform pg_temp.six(v_id, 'in', 200, 8, v_car), pg_temp.six(v_id, 'out', 50, 8, 'rv_3');
+  perform pg_temp.act('swap_car', jsonb_build_object('id', v_id, 'vehicleId', 'rv_3', 'reason', 'Broke down'));
+  perform pg_temp.ok('longer after a swap', pg_temp.act('change_dates', jsonb_build_object('id', v_id, 'dueAt', pg_temp.at(5))) ? 'version');
+
+  -- A signature without the mark of what was read counts as not signed.
+  v_two := pg_temp.book('rv_2', v_who, 0.05, 2);
+  perform pg_temp.six(v_two, 'out', 100, 8);
+  update fleet.rental_handovers set signatures = (select jsonb_agg(g - 'textMark') from jsonb_array_elements(signatures) g) where rental_id = v_two::uuid;
+  perform pg_temp.stopped('signed without the wording''s mark', 'sign_again', 'hand_over', jsonb_build_object('id', v_two, 'overrideReason', 'x'));
+
+  -- Settle: what is owed comes off the deposit first.
+  perform pg_temp.act('pay', jsonb_build_object('id', v_two, 'purpose', 'deposit', 'amountMinor', 500000, 'method', 'cash'));
+  perform pg_temp.act('charge', jsonb_build_object('id', v_two, 'kind', 'other', 'amountMinor', 200000, 'reason', 'Key'));
+  perform pg_temp.act('cancel', jsonb_build_object('id', v_two, 'reason', 'x'));
+  perform pg_temp.act('settle', jsonb_build_object('id', v_two, 'keepMinor', 0, 'method', 'cash'));
+  perform pg_temp.ok('settled: J$2,000 kept, J$3,000 given back', (select sum(amount_minor) filter (where kind = 'deposit_out') = 300000 and sum(amount_minor) filter (where kind = 'deposit_used') = 200000 from fleet.rental_payments where rental_id = v_two::uuid));
+
+  -- Do not rent, details removed, then allowed: found in the list, and added again like anyone new.
+  v_two := pg_temp.renter('Settled Later', 'rv-m2');
+  perform pg_temp.act('renter_block', jsonb_build_object('id', v_two, 'reason', 'Never paid'));
+  update fleet.renters set purge_on = current_date - 1 where id = v_two::uuid;
+  perform fleet.rental_night_one(o);
+  perform pg_temp.ok('marked and removed: still in the list', (select details_removed_at is not null from fleet.renters where id = v_two::uuid) and fleet.rental_read_renters(o, '{"q": "settled later"}') -> 'rows' @> jsonb_build_array(jsonb_build_object('id', v_two)));
+  perform pg_temp.act('renter_allow', jsonb_build_object('id', v_two, 'reason', 'Paid'));
+  v_new := pg_temp.renter('Settled Later', 'rv-m2');
+  perform pg_temp.ok('allowed: a new record that can be booked', v_new <> v_two and pg_temp.book('rv_4', v_new, 60, 62) is not null);
+
+  -- Deleting cars.
+  insert into fleet.vehicles (id, organization_id, legacy_kv_id, license_plate, make, model) values ('rv_9', o::text, 'rv_9', 'RV09', 'Toyota', 'Roomy');
+  perform pg_temp.act('prices_save', '{"vehicleId": "rv_9", "offered": true, "dayMinor": 500000}');
+  perform pg_temp.act('off_road', jsonb_build_object('vehicleId', 'rv_9', 'from', now(), 'reason', 'x'));
+  perform pg_temp.eq('a car once swapped out keeps every car in the batch', public.svc_rental_forget_cars(o, array['rv_9', v_car]), array[v_car]);
+  perform pg_temp.ok('and nothing was changed', exists (select 1 from fleet.rental_car_terms where vehicle_id = 'rv_9'));
+  perform pg_temp.eq('never rented: its price and marks go', public.svc_rental_forget_cars(o, array['rv_9']), '{}'::text[]);
+  delete from fleet.vehicles where id = 'rv_9';
+  perform pg_temp.ok('so the car can be deleted', not exists (select 1 from fleet.vehicles where id = 'rv_9'));
+
+  -- A company whose first step is a price is looked after at night too.
+  delete from fleet.rental_settings where organization_id = 'fe000000-0000-4000-8000-00000000000b';
+  perform pg_temp.act('prices_save', '{"vehicleId": "rc_9", "offered": true, "dayMinor": 600000}', pg_temp.rights(), 'fe000000-0000-4000-8000-00000000000b');
+  perform pg_temp.ok('the first price makes the settings', exists (select 1 from fleet.rental_settings where organization_id = 'fe000000-0000-4000-8000-00000000000b'));
+end $$;
+-- 2,010 old tolls of the company's own driver never hold up a renter's toll.
+do $$
+declare o uuid := 'fe000000-0000-4000-8000-00000000000a'; v_id text; v_at timestamptz; v_toll text;
+begin
+  insert into fleet.vehicles (id, organization_id, legacy_kv_id, license_plate, make, model, service_lines, payload_json) values ('rt_8', o::text, 'rt_8', 'RT08', 'Toyota', 'Roomy', '{rental}', jsonb_build_object('fitnessExpiry', (current_date + 400)::text, 'registrationExpiry', (current_date + 400)::text, 'insuranceExpiry', (current_date + 400)::text));
+  perform pg_temp.act('prices_save', '{"vehicleId": "rt_8", "offered": true, "dayMinor": 600000, "insuranceCoversHire": true}');
+  v_id := pg_temp.book('rt_8', (select v from t_ids where k = 'devon'), 0.05, 1);
+  perform pg_temp.out(v_id, 100, 8, 40);
+  perform pg_temp.six(v_id, 'in', 200, 8);
+  perform pg_temp.act('take_back', jsonb_build_object('id', v_id, 'at', now() - interval '39 days', 'timeReason', 'x', 'nextUse', 'ready'));
+  perform toll_system.system_import(o, 'tag_statement', (select jsonb_agg(jsonb_build_object('source_ref', 'own-' || n, 'occurred_at', now() - interval '30 days' + n * interval '1 minute', 'amount_minor', 100, 'vehicle_id', 'rt_8', 'driver_id', 'rt-driver', 'time_precision', 'minute')) from generate_series(1, 2010) n), 'imp-own', 'check');
+  v_id := pg_temp.book('rt_8', (select v from t_ids where k = 'devon'), 0.05, 5);
+  perform pg_temp.out(v_id, 300, 8, 2);
+  v_toll := pg_temp.toll('T-after-many', 'rt_8', now() - interval '1 day', 32000);
+  perform pg_temp.eq('a renter''s toll after 2,010 of the company''s own', pg_temp.toll_on(v_toll), v_id);
 end $$;
 rollback;

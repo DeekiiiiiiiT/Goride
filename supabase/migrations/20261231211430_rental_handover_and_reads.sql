@@ -35,6 +35,8 @@ begin
   end if;
   if (p_data ->> 'km')::numeric < 0 or (p_data ->> 'km')::numeric > 2000000 then perform fleet.rental_stop('wrong', 'Check the km.', '{"field":"km"}'); end if;
   if (p_data ->> 'fuelEighths')::numeric not between 0 and 8 then perform fleet.rental_stop('wrong', 'Check the fuel.', '{"field":"fuelEighths"}'); end if;
+  -- What this step replaces or leaves out goes on the list to delete.
+  perform fleet.rental_drop_files(p_org, jsonb_build_array(case when p_data ? 'marks' then h.marks end, case when p_data ? 'signatures' then h.signatures end, case when p_data ? 'draft' then h.draft end));
   update fleet.rental_handovers set
     step = greatest(1, least(7, coalesce((p_data ->> 'step')::integer, step))),
     draft = case when p_data ? 'draft' then coalesce(p_data -> 'draft', '{}'::jsonb) else draft end,
@@ -45,7 +47,10 @@ begin
   where id = h.id returning * into h;
   for f in select * from jsonb_array_elements(coalesce(p_data -> 'photos', '[]'::jsonb)) loop
     v_side := f ->> 'side';
-    if v_side in ('front', 'back', 'left', 'right', 'inside', 'dashboard') then delete from fleet.rental_photos where handover_id = h.id and side = v_side; end if;
+    if v_side in ('front', 'back', 'left', 'right', 'inside', 'dashboard') then
+      perform fleet.rental_drop_files(p_org, (select jsonb_agg(jsonb_build_object('file', q.file)) from fleet.rental_photos q where q.handover_id = h.id and q.side = v_side));
+      delete from fleet.rental_photos where handover_id = h.id and side = v_side;
+    end if;
     if nullif(f ->> 'file', '') is not null then
       insert into fleet.rental_photos (organization_id, rental_id, handover_id, side, file, created_by) values (p_org, r.id, h.id, v_side, f ->> 'file', p_user);
     end if;
@@ -112,7 +117,7 @@ begin
   perform fleet.rental_refuse_stops(v_checks, p_perms, v_reason);
   v_signed := fleet.rental_agreement(r) ->> 'text';
   -- The wording or the rental changed after they signed: they have to read and sign it again.
-  if exists (select 1 from jsonb_array_elements(h.signatures) g where g ? 'textMark' and g ->> 'textMark' <> md5(v_signed)) then perform fleet.rental_stop('sign_again', 'The agreement changed after it was signed. Read it and sign again.'); end if;
+  if exists (select 1 from jsonb_array_elements(h.signatures) g where g ->> 'textMark' is distinct from md5(v_signed)) then perform fleet.rental_stop('sign_again', 'The agreement changed after it was signed. Read it and sign again.'); end if;
   v_during := tstzrange(least(now(), r.start_at), r.due_at + make_interval(hours => s.gap_hours));
   v_way := fleet.rental_in_the_way(r.vehicle_id, v_during, r.id);
   if v_way is not null then perform fleet.rental_stop('taken', 'The car isn''t free. ' || (v_way ->> 'say') || '.', jsonb_build_object('inTheWay', v_way)); end if;
@@ -120,6 +125,7 @@ begin
     update fleet.rental_holds set during = v_during where rental_id = r.id and released_at is null;
   exception when exclusion_violation then perform fleet.rental_taken(p_org, r.vehicle_id, v_during, r.id);
   end;
+  perform fleet.rental_drop_files(p_org, h.draft);
   update fleet.rental_handovers set at = now(), done_at = now(), done_by = p_user, step = 7, override_reason = v_reason, agreement_text = v_signed, agreement_version = s.agreement_version,
     agreement_mark = encode(extensions.digest(convert_to(v_signed || h.signatures::text || r.id::text, 'UTF8'), 'sha256'), 'hex'), draft = '{}'::jsonb where id = h.id;
   update fleet.rentals set status = 'out', out_at = now() where id = r.id;
@@ -205,6 +211,7 @@ begin
   if (v_sums ->> 'kmADay')::numeric > 1500 and not coalesce((p_data ->> 'kmIsRight')::boolean, false) then
     perform fleet.rental_stop('km_high', (h.km - o.km) || ' km is more than 1,500 a day. Is this right?', '{"field":"km"}');
   end if;
+  perform fleet.rental_drop_files(p_org, h.draft);
   update fleet.rental_handovers set at = v_at, done_at = now(), done_by = p_user, step = 7, next_use = v_next, time_reason = v_why, draft = '{}'::jsonb where id = h.id;
   update fleet.rentals set status = 'returned', back_at = v_at where id = r.id returning * into r;
   update fleet.rental_holds set released_at = now() where rental_id = r.id and released_at is null;
@@ -269,6 +276,9 @@ begin
   -- Fuel is counted for each car apart, so the first car's is settled now.
   select c into v_fuel from jsonb_array_elements(fleet.rental_back_sums(r, now(), hi.km, hi.fuel_eighths) -> 'charges') c where c ->> 'kind' = 'fuel';
   if (v_fuel ->> 'amountMinor')::bigint > 0 then perform fleet.rental_add_charge(r, 'fuel', (v_fuel ->> 'amountMinor')::bigint, p_user, jsonb_build_object('sum', v_fuel ->> 'sum', 'note', 'First car')); end if;
+  -- Days up to yesterday belong to the first car, even when last night's count was missed.
+  perform fleet.rental_count_days(r.id, fleet.rental_day_of(now()) - 1, false, p_user);
+  perform fleet.rental_drop_files(p_org, jsonb_build_array(hi.draft, ho.draft));
   update fleet.rental_handovers set at = now(), done_at = now(), done_by = p_user, step = 7, next_use = coalesce(nullif(p_data ->> 'nextUse', ''), 'shop'), draft = '{}'::jsonb where id = hi.id;
   update fleet.rental_handovers set at = now(), done_at = now(), done_by = p_user, step = 7, draft = '{}'::jsonb where id = ho.id;
   update fleet.rental_holds set released_at = now() where rental_id = r.id and released_at is null;
@@ -545,7 +555,7 @@ begin
   v_digits := regexp_replace(v_q, '\D', '', 'g');
   with mo as (select r.renter_id, sum(greatest(0, m.owed)) filter (where r.status in ('out', 'returned')) as owed, max(r.start_at) as last_at, count(*) as how_many from fleet.rentals r join fleet.rental_money(p_org) m on m.rental_id = r.id where r.organization_id = p_org group by r.renter_id),
   x as (select n as row, n.name, n.id, coalesce(mo.owed, 0) as owed, mo.last_at, coalesce(mo.how_many, 0) as rentals from fleet.renters n left join mo on mo.renter_id = n.id
-    where n.organization_id = p_org and n.details_removed_at is null and (v_f is null or (v_f = 'blocked' and n.blocked_at is not null) or (v_f = 'owes' and mo.owed > 0))
+    where n.organization_id = p_org and (n.details_removed_at is null or n.blocked_at is not null) and (v_f is null or (v_f = 'blocked' and n.blocked_at is not null) or (v_f = 'owes' and mo.owed > 0))
       and (v_q = '' or lower(n.name) like v_like or lower(coalesce(n.licence_last3, '')) = v_q or (length(v_digits) >= 3 and regexp_replace(coalesce(n.phone, ''), '\D', '', 'g') like '%' || v_digits || '%'))
     order by mo.last_at desc nulls last, n.created_at desc, n.id offset v_skip limit 26)
   select count(*), coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'name', x.name, 'phone', (x.row).phone, 'licenceLast3', (x.row).licence_last3, 'licenceExpiry', (x.row).licence_expiry, 'blocked', (x.row).blocked_at is not null, 'blockedReason', (x.row).blocked_reason, 'owedMinor', x.owed, 'lastAt', x.last_at, 'rentals', x.rentals) order by x.last_at desc nulls last, (x.row).created_at desc, x.id), '[]'::jsonb) into v_n, v from x;
@@ -604,7 +614,7 @@ language sql stable set search_path to '' as $$
     'nextUse', (select h.next_use from fleet.rental_handovers h where h.vehicle_id = v.id and h.kind = 'in' and h.done_at is not null and h.undone_at is null order by h.at desc limit 1),
     'holds', (select coalesce(jsonb_agg(jsonb_build_object('id', h.id, 'kind', h.kind, 'from', lower(h.during), 'until', upper(h.during), 'reason', h.reason, 'clash', h.clash) order by lower(h.during)), '[]'::jsonb) from fleet.rental_holds h where h.vehicle_id = v.id and h.released_at is null and h.kind <> 'rental'),
     'history', (select coalesce(jsonb_agg(fleet.rental_row_json(r) order by r.start_at desc), '[]'::jsonb) from (select distinct z.* from fleet.rentals z where z.organization_id = p_org and (z.vehicle_id = v.id or exists (select 1 from fleet.rental_handovers h where h.rental_id = z.id and h.vehicle_id = v.id and h.done_at is not null)) limit 100) y join fleet.rentals r on r.id = y.id),
-    'incomeMinor', (select coalesce(sum(d.amount_minor), 0) from fleet.rental_days d join fleet.rentals r on r.id = d.rental_id where r.vehicle_id = v.id and r.organization_id = p_org))
+    'incomeMinor', (select coalesce(sum(d.amount_minor), 0) from fleet.rental_days d where d.organization_id = p_org and d.vehicle_id = v.id))
   from fleet.vehicles v left join fleet.rental_car_terms t on t.vehicle_id = v.id where v.id = p_data ->> 'vehicleId' and v.organization_id = p_org::text
 $$;
 
@@ -625,6 +635,22 @@ begin
   end if;
   execute format('select fleet.%I($1, $2)', 'rental_read_' || p_what) into v using p_org, coalesce(p_data, '{}'::jsonb);
   return v;
+end $$;
+
+-- Cars about to be deleted. Gives back the ones that were ever booked or rented: those records stay, so nothing is changed.
+-- When there are none, their prices and off-road marks go, or they would stop the delete.
+create or replace function public.svc_rental_forget_cars(p_org uuid, p_vehicles text[]) returns text[]
+language plpgsql security definer set search_path to '' as $$
+declare v_kept text[];
+begin
+  perform 1 from fleet.vehicles v where v.id = any (p_vehicles) and v.organization_id = p_org::text order by v.id for update;
+  select array_agg(distinct x) into v_kept from unnest(p_vehicles) x where exists (select 1 from fleet.rentals r where r.organization_id = p_org and r.vehicle_id = x)
+    or exists (select 1 from fleet.rental_handovers h where h.organization_id = p_org and h.vehicle_id = x) or exists (select 1 from fleet.rental_holds h where h.organization_id = p_org and h.vehicle_id = x and h.kind = 'rental');
+  if v_kept is not null then return v_kept; end if;
+  perform fleet.rental_drop_files(p_org, (select jsonb_agg(jsonb_build_object('file', t.insurance_file)) from fleet.rental_car_terms t where t.vehicle_id = any (p_vehicles) and t.organization_id = p_org));
+  delete from fleet.rental_holds h where h.vehicle_id = any (p_vehicles) and h.organization_id = p_org;
+  delete from fleet.rental_car_terms t where t.vehicle_id = any (p_vehicles) and t.organization_id = p_org;
+  return '{}';
 end $$;
 
 -- What only the server may see: the coded licence number, and where a file is kept. Never sent on as it is.

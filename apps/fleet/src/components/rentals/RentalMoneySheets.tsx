@@ -218,15 +218,17 @@ export function WriteOff({ rental: r, onClose }: P) {
 }
 
 export function SettleSheet({ rental: r, onClose }: P) {
-  const paid = Math.max(0, -r.money.owedMinor), held = r.money.depositHeldMinor, all = paid + held, agreed = r.status === 'cancelled' ? r.cancelFeeMinor : r.noShowFeeMinor, most = Math.min(all, agreed);
+  // What is still owed comes off the deposit first, as the server does it.
+  const paid = Math.max(0, -r.money.owedMinor), owes = Math.max(0, r.money.owedMinor), held = r.money.depositHeldMinor, short = Math.max(0, owes - held), all = Math.max(0, paid + held - owes), agreed = r.status === 'cancelled' ? r.cancelFeeMinor : r.noShowFeeMinor, most = Math.min(all, agreed);
   const [fee, setFee] = useState(typedOf(most)), [how, setHow] = useState(noPaid), [reason, setReason] = useState('');
   const { save, busy, error } = useSave('settle');
   const keep = minorOf(fee || '0') ?? 0, back = all - keep;
   const go = async () => { if (!(await save({ id: r.id, version: r.version, keepMinor: keep, reason: reason || (keep < most ? '' : 'Agreed fee'), ...paidData(how) }))) return; toast.success('Settled and closed.'); onClose(); };
   return (
     <RSheet title={`Settle ${rNumber(r.number)}`} about={`${r.renter.name} · ${r.status === 'cancelled' ? 'Cancelled' : 'Not picked up'}`} icon={Scale} busy={busy} onClose={onClose} testId="settle"
-      footer={<><button type="button" className={btn.secondary} disabled={busy} onClick={onClose}>Cancel</button><button type="button" className={btn.primary} disabled={busy || keep > most || (back > 0 && !paidReady(how))} onClick={() => void go()}><Busy on={busy}>{back > 0 ? `Give back ${money(back)}` : 'Settle'}</Busy></button></>}>
-      <div className="space-y-2.5 rounded-2xl bg-[#f5f6fb] p-4"><Row label="Paid">{money(paid)}</Row>{held ? <Row label="Deposit held">{money(held)}</Row> : null}<Row label="Agreed fee">{money(agreed)}</Row><Row label="Fee kept">{money(-keep)}</Row><div className="border-t border-[#dfe3f0] pt-2"><Row label="Give back" big>{money(back)}</Row></div></div>
+      footer={<><button type="button" className={btn.secondary} disabled={busy} onClick={onClose}>Cancel</button><button type="button" className={btn.primary} disabled={busy || short > 0 || keep > most || (back > 0 && !paidReady(how))} onClick={() => void go()}><Busy on={busy}>{back > 0 ? `Give back ${money(back)}` : 'Settle'}</Busy></button></>}>
+      <div className="space-y-2.5 rounded-2xl bg-[#f5f6fb] p-4"><Row label="Paid">{money(paid)}</Row>{held ? <Row label="Deposit held">{money(held)}</Row> : null}{owes ? <Row label="Still owes">{money(-owes)}</Row> : null}<Row label="Agreed fee">{money(agreed)}</Row><Row label="Fee kept">{money(-keep)}</Row><div className="border-t border-[#dfe3f0] pt-2"><Row label="Give back" big>{money(back)}</Row></div></div>
+      {short ? <Note tone="rose">{money(short)} is more than the deposit. Take payment first.</Note> : null}
       {agreed ? <MoneyField label="Fee to keep" value={fee} onChange={setFee} error={keep > most ? `The most is ${money(most)}.` : null} /> : null}
       {back > 0 ? <HowPaid give label="How it goes back" value={how} onChange={setHow} /> : null}
       <ReasonField needed={false} label="Note" value={reason} onChange={setReason} picks={[]} />

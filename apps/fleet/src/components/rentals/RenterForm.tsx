@@ -4,9 +4,10 @@ import { Camera, CheckCircle2, IdCard, Loader2, ScanLine, TriangleAlert } from '
 import { toast } from 'sonner';
 import { readLicence, sendRentalFile, type Done, type Renter } from '../../services/rentalsService';
 import { usePermissions } from '../../hooks/usePermissions';
+import { readDraft } from '../../utils/rentalDrafts';
 import { cn } from '../ui/utils';
 import { FileButton } from './FileButton';
-import { btn, Busy, Choices, Field, inputCls, Note, Problem, RSheet, TextField } from './rentalLook';
+import { btn, Busy, Choices, Field, inputCls, Note, Problem, RSheet, smallBtn, TextField } from './rentalLook';
 import { dateText, today } from './rentalTime';
 import { useDraft, useSave } from './rentalUse';
 
@@ -17,7 +18,9 @@ const of = (r: Renter): F => ({ from: r.licenceCountry === 'Jamaica' ? 'jm' : 'o
 
 export function RenterForm({ renter, onClose, onSaved }: { renter?: Renter; onClose: () => void; onSaved: (r: { id: string; name: string }) => void }) {
   const { can } = usePermissions();
-  const [f, set, forget] = useDraft<F>(renter ? `renter:${renter.id}` : 'renter:new', () => (renter ? of(renter) : blank));
+  // A new person always starts empty: the last one's phone must never end up on the next. What was left can be picked up again.
+  const [left, setLeft] = useState(() => (renter ? null : readDraft<F>('renter:new')));
+  const [f, set, forget] = useDraft<F>(renter ? `renter:${renter.id}:${renter.version}` : 'renter:new', () => (renter ? of(renter) : blank), !renter);
   // Numbers and licence photos are never kept on the device.
   const [number, setNumber] = useState('');
   const [passport, setPassport] = useState('');
@@ -25,6 +28,9 @@ export function RenterForm({ renter, onClose, onSaved }: { renter?: Renter; onCl
   const picked = useRef<{ front?: File; back?: File }>({});
   const [reading, setReading] = useState(false);
   const [wasRead, setWasRead] = useState(false);
+  /** Lines a person typed: reading a photo never writes over them. */
+  const typed = useRef(new Set<string>());
+  const reads = useRef(0);
   const { save, busy, error, clearError } = useSave('renter_save');
   const [wrong, setWrong] = useState<Record<string, string>>({});
   const [found, setFound] = useState<Done | null>(null);
@@ -33,23 +39,26 @@ export function RenterForm({ renter, onClose, onSaved }: { renter?: Renter; onCl
   useEffect(() => () => views.current.forEach((v) => URL.revokeObjectURL(v)), []);
   const jm = f.from === 'jm';
   const err = (k: string) => wrong[k] ?? (error?.field === k ? error.message : null);
-  const put = (k: keyof F) => (v: string) => { set({ [k]: v } as Partial<F>); setWrong(({ [k]: _, ...rest }) => rest); };
+  const put = (k: keyof F) => (v: string) => { typed.current.add(k); setLeft(null); set({ [k]: v } as Partial<F>); setWrong(({ [k]: _, ...rest }) => rest); };
 
   const read = async () => {
     if (!picked.current.front) return;
+    const turn = ++reads.current;
     setReading(true);
     try {
       const r = await readLicence(picked.current.front, picked.current.back ?? null);
-      const next: Partial<F> = {};
-      for (const k of ['name', 'birthDate', 'licenceClass', 'licenceExpiry', 'firstIssued', 'address'] as const) if (r[k]) next[k] = r[k]!;
-      set(next);
-      if (r.licenceNumber) setNumber(r.licenceNumber);
-      setWasRead(Object.keys(next).length > 0 || Boolean(r.licenceNumber));
-      if (!Object.keys(next).length) toast.info("The photo wasn't clear enough to read. Type the details.");
+      if (turn !== reads.current) return;
+      const next: Partial<F> = {}, lines = ['name', 'birthDate', 'licenceClass', 'licenceExpiry', 'firstIssued', 'address'] as const;
+      for (const k of lines) if (r[k] && !typed.current.has(k)) next[k] = r[k]!;
+      if (Object.keys(next).length) { setLeft(null); set(next); }
+      if (r.licenceNumber && !typed.current.has('licenceNumber')) setNumber(r.licenceNumber);
+      const any = Boolean(r.licenceNumber) || lines.some((k) => r[k]);
+      setWasRead(any);
+      if (!any) toast.info("The photo wasn't clear enough to read. Type the details.");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'The photo could not be read. Type the details.');
+      if (turn === reads.current) toast.error(e instanceof Error ? e.message : 'The photo could not be read. Type the details.');
     } finally {
-      setReading(false);
+      if (turn === reads.current) setReading(false);
     }
   };
   const shoot = (side: 'front' | 'back' | 'passport') => async (file: File) => {
@@ -132,6 +141,9 @@ export function RenterForm({ renter, onClose, onSaved }: { renter?: Renter; onCl
   return (
     <RSheet full wide title={renter ? 'Change renter' : 'New renter'} icon={IdCard} busy={busy} onClose={onClose} testId="renter-form"
       footer={<><button type="button" className={btn.secondary} disabled={busy} onClick={() => { forget(); onClose(); }}>Cancel</button><button type="button" className={btn.primary} disabled={busy || sending || reading} onClick={() => void go()}><Busy on={busy}>{sending ? 'Sending photo…' : 'Save renter'}</Busy></button></>}>
+      {left ? (
+        <Note tone="amber"><span className="flex flex-wrap items-center justify-between gap-3">{left.name.trim() || left.phone.trim() || 'Someone'} wasn't saved last time.<button type="button" className={smallBtn} onClick={() => { for (const [k, v] of Object.entries(left)) if (v) typed.current.add(k); set(left); setLeft(null); }}>Carry on</button></span></Note>
+      ) : null}
       <Choices label="Licence from" value={f.from} onChange={(v) => set({ from: v })} items={[{ id: 'jm', name: 'Jamaica' }, { id: 'other', name: 'Another country' }]} />
       <div className={cn('grid gap-3', jm ? 'grid-cols-2' : 'grid-cols-2 md:grid-cols-3')}>{shot('front', 'Front')}{shot('back', 'Back')}{jm ? null : shot('passport', 'Passport')}</div>
       {renter?.hasLicencePhotos && !shots.front.file ? <p className="text-[13px] text-[#475569]">Licence photos are on file. New ones replace them.</p> : null}
@@ -140,7 +152,7 @@ export function RenterForm({ renter, onClose, onSaved }: { renter?: Renter; onCl
         <TextField label="Name" value={f.name} onChange={put('name')} maxLength={120} autoComplete="off" error={err('name')} />
         {date('birthDate', 'Date of birth', today())}
         {jm ? null : <><TextField label="Country" value={f.country} onChange={put('country')} maxLength={60} error={err('licenceCountry')} /><TextField label="Issued by" value={f.issuedBy} onChange={put('issuedBy')} maxLength={120} placeholder="State or office" /></>}
-        <TextField label="Licence number" value={number} onChange={(v) => { setNumber(v); setWrong(({ licenceNumber: _, ...rest }) => rest); }} maxLength={40} autoComplete="off" spellCheck={false} placeholder={renter?.licenceLast3 ? `Ends in ${renter.licenceLast3}` : undefined} hint={renter ? 'Leave empty to keep the one on file' : undefined} error={err('licenceNumber')} />
+        <TextField label="Licence number" value={number} onChange={(v) => { typed.current.add('licenceNumber'); setNumber(v); setWrong(({ licenceNumber: _, ...rest }) => rest); }} maxLength={40} autoComplete="off" spellCheck={false} placeholder={renter?.licenceLast3 ? `Ends in ${renter.licenceLast3}` : undefined} hint={renter ? 'Leave empty to keep the one on file' : undefined} error={err('licenceNumber')} />
         <TextField label="Class" value={f.licenceClass} onChange={put('licenceClass')} maxLength={40} />
         {date('licenceExpiry', 'Runs out')}
         {date('firstIssued', 'First issued (optional)', today())}

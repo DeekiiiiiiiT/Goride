@@ -8,7 +8,7 @@ import { cn } from '../ui/utils';
 import { InfoTip } from '../phone/InfoTip';
 import { PickCar } from './NewBooking';
 import { btn, Busy, Checks, dangerBtn, Field, inputCls, Month, Note, Plate, Problem, ReasonField, Row, RSheet, StatusChip, TextField, TimeStep, WhenField } from './rentalLook';
-import { atTime, dayOf, dayText, minutesOf, money, plural, rNumber, timeText, today, whenText } from './rentalTime';
+import { addDays, atTime, dayOf, dayText, minutesOf, money, plural, rNumber, timeText, today, whenText } from './rentalTime';
 import { useLater, useRental, useSave } from './rentalUse';
 
 const who = (r: Rental) => `${rNumber(r.number)} · ${r.renter.name}`;
@@ -114,7 +114,9 @@ export function OffRoadSheet({ cars, vehicleId, onClose }: { cars: RentalCar[]; 
   const { save, busy, error } = useSave('off_road');
   const span = { from: dayOf(from), to: dayOf(open ? from : until) };
   const good = open || Date.parse(until) > Date.parse(from);
-  const look = useRental('calendar', { from: span.from, to: Date.parse(span.to) - Date.parse(span.from) > 61 * 86_400_000 ? span.from : span.to }, { on: good && Boolean(car) }).data?.cars.find((c) => c.id === car);
+  // The calendar gives up to 62 days at a time. With no end, or a later one, the note says how far it looked.
+  const far = addDays(span.from, 61), whole = !open && span.to <= far, seen = whole ? span.to : far;
+  const look = useRental('calendar', { from: span.from, to: seen }, { on: good && Boolean(car) }).data?.cars.find((c) => c.id === car);
   const clash = look?.bars.filter((b) => b.rental && ['booked', 'out'].includes(b.rental.status) && Date.parse(b.from) < (open ? Infinity : Date.parse(until)) && Date.parse(b.heldUntil ?? b.until ?? b.from) > Date.parse(from)) ?? [];
   const go = async () => {
     const out = await save({ vehicleId: car, from, until: open ? null : until, reason });
@@ -131,7 +133,7 @@ export function OffRoadSheet({ cars, vehicleId, onClose }: { cars: RentalCar[]; 
       {open ? null : <WhenField label="Until" value={until} onChange={setUntil} min={dayOf(from)} error={good ? (error?.field === 'until' ? error.message : null) : 'The end has to be later.'} />}
       <label className="flex min-h-12 cursor-pointer items-center gap-3 text-[15px] font-semibold"><input type="checkbox" checked={open} onChange={(e) => setOpen(e.target.checked)} className="h-5 w-5 accent-[#4f46e5]" />I don't know when it ends</label>
       <ReasonField value={reason} onChange={setReason} picks={['Own use', 'Waiting on parts', 'Papers', 'Other']} />
-      {clash.length ? <Note role="status" tone="amber" icon={TriangleAlert}>{clash.map((b) => `${rNumber(b.rental!.number)} ${b.rental!.renter.name}, ${dayText(b.from)}`).join('. ')} is on these dates.</Note> : car && look && good ? <Note role="status" tone="emerald">No bookings in the way.</Note> : null}
+      {clash.length ? <Note role="status" tone="amber" icon={TriangleAlert}>{clash.map((b) => `${rNumber(b.rental!.number)} ${b.rental!.renter.name}, ${dayText(b.from)}`).join('. ')} is on these dates.</Note> : car && look && good ? <Note role="status" tone={whole ? 'emerald' : 'sky'}>{whole ? 'No bookings in the way.' : `No bookings up to ${dayText(seen)}.`}</Note> : null}
       <Problem fail={error && !error.field ? error : null} onRetry={() => void go()} />
     </RSheet>
   );

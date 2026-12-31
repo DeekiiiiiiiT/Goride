@@ -31,7 +31,7 @@ export function RenterPage({ id }: { id: string }) {
   const items = [
     ...(manage ? [{ name: 'Change details', icon: Pencil, on: 'edit' as const }] : []),
     ...(manage && !r.blockedAt ? [{ name: 'Do not rent', icon: Ban, on: 'block' as const, bad: true }] : []),
-    ...(can('rentals.override') && !gone && r.blockedAt ? [{ name: 'Allow again', icon: CheckCircle2, on: 'allow' as const }] : []),
+    ...(can('rentals.override') && r.blockedAt ? [{ name: 'Allow again', icon: CheckCircle2, on: 'allow' as const }] : []),
     ...(manage ? [{ name: 'Remove personal details', icon: Trash2, on: 'remove' as const, bad: true }] : []),
   ];
   const more = items.length ? <DropdownMenu><DropdownMenuTrigger asChild>{phone ? <BarIcon label="More" icon={MoreHorizontal} /> : <button type="button" className={btn.secondary}><MoreHorizontal className="h-5 w-5" aria-hidden />More</button>}</DropdownMenuTrigger><DropdownMenuContent align="end" className="min-w-[240px] rounded-2xl p-2">{items.map((i) => <DropdownMenuItem key={i.name} className={cn('min-h-12 gap-3 rounded-xl px-3 text-[15px] font-semibold', i.bad && '!text-[#be123c]')} onSelect={() => setSheet(i.on)}><i.icon className={cn('h-5 w-5', i.bad && '!text-[#be123c]')} aria-hidden />{i.name}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu> : null;
@@ -50,7 +50,7 @@ export function RenterPage({ id }: { id: string }) {
       <dl className="grid grid-cols-3 gap-2.5 md:gap-5">{tiles.map(([k, v, c]) => <div key={k} className={cn(cardCls, '!rounded-[18px] !p-3.5 md:!p-5')}><dt className="text-[13px] text-[#475569]">{k}</dt><dd className={cn('text-[17px] font-bold leading-6 tabular-nums md:text-[22px] md:leading-8', c)}>{v}</dd></div>)}</dl>
       {phone ? <><div role="tablist" aria-label="About this renter" className="flex gap-1 rounded-2xl bg-[#e9ecf8] p-1">{(['rentals', 'licence', 'contact'] as const).map((t) => <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => go({ part: t === 'rentals' ? null : t }, { keep: true, replace: true })} className={cn('min-h-12 flex-1 rounded-xl text-[14px] font-semibold capitalize', tab === t ? 'bg-white text-[#3730a3] shadow-sm' : 'text-[#475569]')}>{t}</button>)}</div>{tab === 'rentals' ? rentals : tab === 'licence' ? licence : contact}{book ? <PhoneFooter><div className="grid w-full">{book}</div></PhoneFooter> : null}</> : <div className="grid items-start gap-5 lg:grid-cols-[1.5fr_1fr]">{rentals}<div className="space-y-5">{licence}{contact}</div></div>}
       {sheet === 'edit' ? <RenterForm renter={r} onClose={close} onSaved={(x) => { close(); if (x.id !== id) go({ renter: x.id }, { replace: true }); }} /> : null}
-      {sheet === 'block' ? <Block id={id} name={r.name} onClose={close} /> : sheet === 'allow' ? <Allow id={id} name={r.name} onClose={close} /> : sheet === 'remove' ? <Remove id={id} name={r.name} onClose={close} /> : sheet === 'licence' ? <Licence id={id} name={r.name} onClose={close} /> : null}
+      {sheet === 'block' ? <Block id={id} name={r.name} onClose={close} /> : sheet === 'allow' ? <Allow id={id} name={r.name} gone={gone} onClose={close} /> : sheet === 'remove' ? <Remove id={id} name={r.name} onClose={close} /> : sheet === 'licence' ? <Licence id={id} name={r.name} onClose={close} /> : null}
     </div>
   );
 }
@@ -61,10 +61,10 @@ function Block({ id, name, onClose }: S) {
   const go = async () => { if (!(await save({ id, reason }))) return; toast.success(`${name} is marked do not rent.`); onClose(); };
   return <RSheet title="Do not rent" about={name} icon={Ban} tone="rose" busy={busy} onClose={onClose} footer={<><button type="button" className={btn.secondary} disabled={busy} onClick={onClose}>Cancel</button><button type="button" className={dangerBtn} disabled={busy || !reason.trim()} onClick={() => void go()}><Busy on={busy}>Do not rent</Busy></button></>}><ReasonField value={reason} onChange={setReason} picks={['Owes money', 'Damaged a car', 'Came back very late', 'False details']} /><p className="text-[14px] text-[#475569]">Only your company sees this.</p><Problem fail={error} onRetry={() => void go()} /></RSheet>;
 }
-function Allow({ id, name, onClose }: S) {
+function Allow({ id, name, gone, onClose }: S & { gone: boolean }) {
   const [reason, setReason] = useState('');
   const { save, busy, error } = useSave('renter_allow');
-  const go = async () => { if (!(await save({ id, reason }))) return; toast.success(`${name} can rent again.`); onClose(); };
+  const go = async () => { if (!(await save({ id, reason }))) return; toast.success(gone ? `${name} can rent again. Add them as a new renter.` : `${name} can rent again.`); onClose(); };
   return <RSheet title="Allow again" about={name} icon={CheckCircle2} tone="emerald" busy={busy} onClose={onClose} footer={<><button type="button" className={btn.secondary} disabled={busy} onClick={onClose}>Cancel</button><button type="button" className={btn.primary} disabled={busy || !reason.trim()} onClick={() => void go()}><Busy on={busy}>Allow again</Busy></button></>}><ReasonField value={reason} onChange={setReason} picks={['Paid what was owed', 'Marked by mistake']} /><Problem fail={error} onRetry={() => void go()} /></RSheet>;
 }
 function Remove({ id, name, onClose }: S) {

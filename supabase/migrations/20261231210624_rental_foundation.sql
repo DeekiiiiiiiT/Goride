@@ -335,6 +335,8 @@ create table fleet.rental_days (
   organization_id uuid not null,
   rental_id uuid not null,
   n integer not null check (n > 0),
+  -- The car that was out that day: after a swap, days before it stay with the first car.
+  vehicle_id text not null,
   day date not null,
   amount_minor bigint not null check (amount_minor >= 0),
   created_at timestamptz not null default now(),
@@ -342,6 +344,7 @@ create table fleet.rental_days (
   foreign key (organization_id, rental_id) references fleet.rentals (organization_id, id) on delete restrict
 );
 create index rental_days_by_day on fleet.rental_days (organization_id, day);
+create index rental_days_by_car on fleet.rental_days (organization_id, vehicle_id);
 
 -- Cash and card money that reached the bank together: one bank line, many payments.
 create table fleet.rental_bankings (

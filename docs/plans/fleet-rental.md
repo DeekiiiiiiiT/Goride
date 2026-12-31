@@ -1,12 +1,26 @@
 # Roam Fleet: Rental
 
-Written 31 Dec 2026. Plan only, nothing built.
+Written 31 Dec 2026. Built 31 Dec 2026, not live.
 
 ## Where we stopped
-- Plan written from the code at `b22ea7f8b` and read-only reads of the live database.
-- Second opinion done 31 Dec 2026 (`fleet-rental-second-opinion.md`, 48 points), each one checked against the code and the plan corrected. Verdicts are in section 14.
-- Drawings done 31 Dec 2026: 53 phone and 47 desktop, checked, build checklist in section 16.
-- Next: slice 1.
+- **All six slices are built** (31 Dec 2026), on branch `fleet-rental-plan`, tried on the test copy only. Nothing is live, pushed or in a pull request.
+- Second opinion (48 points) worked in: section 14. Drawings (53 phone, 47 desktop): build checklist in section 16.
+- Code reviewed twice; every finding is fixed and has its own check.
+- **Next:** the owner tries it on the test copy, then says when to put it live.
+- **Going live, in this order:** the five migrations `20261231210624` to `20261231213107` (with their logbook lines), the server secret `RENTAL_LICENCE_KEY` (32 characters or more, never changed afterwards or the stored licence numbers can't be read), the server, then the app. Section 14 lists what is needed from outside before the first real renter.
+
+### Built differently from the plan (this wins)
+- Reads are POST calls (`fleet-ops/rentals/read/:what`), so no name, phone or licence ending is ever in an address or a log.
+- Licence photos are pictures only and are not sent to the outside virus checker, because they are personal papers.
+- The agreement is filled in and stored by the database, and a signature counts only with the mark of the exact wording that was read.
+- **Where is it now** became one line on the rental page: "Last seen at <toll>, <time>".
+- Offering a car for rent marks it as a rental car. There is no second switch.
+- Every photo that is replaced, or sent and never used, is deleted from storage by the file job. The 7-year clean-up covers photos; signature files and agreement text are not cleaned up yet.
+- A discount can never be more than the hire and extras: changing the dates or the car is refused until the discount comes off.
+- A car that was only priced or marked off the road can be deleted. One that was ever booked or rented can't.
+- Each day of income keeps the car that was out that day, so a swap never moves income between cars.
+- A do-not-rent renter whose details were removed stays in the list. **Allow again** clears the mark, and they are then added like anyone new.
+- A new renter form always starts empty; what was left unsaved is offered with **Carry on**.
 
 ## 1. Goal
 A company can rent its own cars to the public by the day, week or month, all inside Roam Fleet: book the car, check the renter, hand the car over, take it back, charge what is owed, return the deposit, and see the money in the same statements as everything else.
@@ -15,7 +29,7 @@ A company can rent its own cars to the public by the day, week or month, all ins
 
 **Where the ideas came from.** Three public projects were read for ideas only (BookCars, CarRental, Rent-a-Ride). None of their code, pictures, wording or screen designs is used. The builder works from this file and Roam's own code, never from those projects.
 
-## 2. Today
+## 2. Today (before the build)
 - There is no rental feature. "Rental" is a coming-soon choice at sign-up (`apps/fleet/src/config/transportKinds.ts`, `supabase/functions/_shared/transportKinds.ts`: `line: null`).
 - No company has rental.
 - Code treats any unknown kind of work as rideshare in many places (list in section 9.6).
@@ -630,56 +644,56 @@ P = phone, W = desktop. Status goes To build, Built, Checked.
 
 | Screen | Phone | Desktop | Code | Slice | Status |
 |---|---|---|---|---|---|
-| Calendar | P1 `rentals_calendar` | W1 `roam_fleet_rentals_calendar` | `components/rentals/RentalCalendar.tsx` | 2 | To build |
-| Bookings | P2 `rentals_bookings` | W2 `roam_fleet_rentals_bookings` | `components/rentals/RentalBookings.tsx` | 2 | To build |
-| Filter bookings — sheet | P3 `rentals_filter_bookings_sheet` | none | `components/rentals/RentalBookings.tsx` | 2 | To build |
-| New booking, step 1: dates | P4 `new_booking_step_1_dates` | W3 `roam_fleet_new_booking_step_1_dates` | `components/rentals/NewBooking.tsx` | 2 | To build |
-| New booking, step 2: car | P5 `new_booking_step_2_car` | W4 `roam_fleet_new_booking_step_2_car` | `components/rentals/NewBooking.tsx` | 2 | To build |
-| New booking, step 3: renter | P6 `new_booking_step_3_renter` | W5 `roam_fleet_new_booking_step_3_renter` | `components/rentals/NewBooking.tsx` | 2 | To build |
-| New renter | P7 `new_renter` | W6 `roam_fleet_new_renter` | `components/rentals/RenterForm.tsx` | 2 | To build |
-| New booking, step 4: check | P8 `new_booking_step_4_check` | W7 `roam_fleet_new_booking_step_4_check` | `components/rentals/NewBooking.tsx` | 2 | To build |
-| Rental page, car is out | P9 `rental_r_1040_car_is_out` | W8 `roam_fleet_rental_page_r_1040_car_is_out` | `components/rentals/RentalPage.tsx` | 2 | To build |
-| Rental page, trip tab | P10 `rental_r_1040_trip_tab` | none | `components/rentals/RentalPage.tsx` | 2 | To build |
-| Rental page, papers tab | P11 `rental_r_1040_papers_tab` | none | `components/rentals/RentalPage.tsx` | 2 | To build |
-| Rental page, tolls tab | P12 `rental_r_1040_tolls_tab` | none | `components/rentals/RentalPage.tsx` | 2 | To build |
-| Rental page, history tab | P13 `rental_r_1040_history_tab` | none | `components/rentals/RentalPage.tsx` | 2 | To build |
-| More actions | P14 `rental_r_1040_more_actions` | W9 `roam_fleet_rental_page_r_1040_more_actions` | `components/rentals/RentalPage.tsx` | 2 | To build |
-| Hand over, step 1: papers | P15 `hand_over_step_1_papers` | W10 `roam_fleet_hand_over_step_1_papers` | `components/rentals/HandOver.tsx, components/rentals/CarCheckSteps.tsx` | 4 | To build |
-| Hand over, step 1: papers with a stop | P16 `hand_over_step_1_papers_stop` | W11 `roam_fleet_hand_over_step_1_papers_with_a_stop` | `components/rentals/HandOver.tsx, components/rentals/CarCheckSteps.tsx` | 4 | To build |
-| Hand over, step 2: photos | P17 `hand_over_step_2_photos` | W12 `roam_fleet_hand_over_step_2_photos` | `components/rentals/HandOver.tsx, components/rentals/CarCheckSteps.tsx` | 4 | To build |
-| Hand over, step 3: km and fuel | P18 `hand_over_step_3_km_and_fuel` | W13 `roam_fleet_hand_over_step_3_km_and_fuel` | `components/rentals/HandOver.tsx, components/rentals/CarCheckSteps.tsx` | 4 | To build |
-| Hand over, step 4: marks already there | P19 `hand_over_step_4_marks_already_there` | W14 `roam_fleet_hand_over_step_4_marks` | `components/rentals/HandOver.tsx, components/rentals/CarCheckSteps.tsx` | 4 | To build |
-| Hand over, step 5: money | P20 `hand_over_step_5_money` | W15 `roam_fleet_hand_over_step_5_money` | `components/rentals/HandOver.tsx, components/rentals/CarCheckSteps.tsx` | 4 | To build |
-| Hand over, step 6: agreement and signatures | P21 `hand_over_step_6_agreement_and_signatures` | W16 `roam_fleet_hand_over_step_6_sign` | `components/rentals/HandOver.tsx, components/rentals/CarCheckSteps.tsx` | 4 | To build |
-| Car handed over | P22 `car_handed_over` | W17 `roam_fleet_car_handed_over` | `components/rentals/HandOver.tsx, components/rentals/CarCheckSteps.tsx` | 4 | To build |
-| Take back, step 1: time | P23 `take_back_step_1_time` | W18 `roam_fleet_take_back_step_1_time` | `components/rentals/TakeBack.tsx, components/rentals/CarCheckSteps.tsx` | 4 | To build |
-| Take back, step 4: compare | P24 `take_back_step_4_compare` | W19 `roam_fleet_take_back_step_4_compare` | `components/rentals/TakeBack.tsx, components/rentals/CarCheckSteps.tsx` | 4 | To build |
-| Take back, step 5: charges | P25 `take_back_step_5_charges` | W20 `roam_fleet_take_back_step_5_charges` | `components/rentals/TakeBack.tsx, components/rentals/CarCheckSteps.tsx` | 4 | To build |
-| Take back, step 6: where the car goes next | P26 `take_back_step_6_where_the_car_goes_next` | W21 `roam_fleet_take_back_step_6_where_next` | `components/rentals/TakeBack.tsx, components/rentals/CarCheckSteps.tsx` | 4 | To build |
-| Close rental | P27 `close_rental` | W22 `roam_fleet_close_rental_r_1038` | `components/rentals/CloseRental.tsx` | 3 | To build |
-| Take payment | P28 `take_payment` | W23 `roam_fleet_take_payment` | `components/rentals/RentalMoneySheets.tsx` | 3 | To build |
-| Receipt | P29 `receipt` | W24 `roam_fleet_receipt` | `components/rentals/RentalMoneySheets.tsx` | 3 | To build |
-| Change dates | P30 `change_dates` | W25 `roam_fleet_change_dates` | `components/rentals/RentalActionSheets.tsx` | 2 | To build |
-| Change car before pickup | P31 `change_car` | W26 `roam_fleet_change_car` | `components/rentals/RentalActionSheets.tsx` | 2 | To build |
-| Change car while it is out | P32 `change_car_while_out` | W27 `roam_fleet_change_car_while_it_is_out_r_1040` | `components/rentals/RentalActionSheets.tsx` | 4 | To build |
-| Add ticket | P33 `add_ticket` | W28 `roam_fleet_add_ticket` | `components/rentals/RentalActionSheets.tsx` | 5 | To build |
-| Add or lower a charge | P34 `add_charge` | W29 `roam_fleet_add_charge` | `components/rentals/RentalMoneySheets.tsx` | 3 | To build |
-| Give money back | P35 `give_money_back` | W30 `roam_fleet_give_money_back` | `components/rentals/RentalMoneySheets.tsx` | 3 | To build |
-| Cancel booking | P36 `cancel_booking` | W31 `roam_fleet_cancel_booking` | `components/rentals/RentalActionSheets.tsx` | 2 | To build |
-| Settle a cancelled booking | P37 `settle_r_1036` | W32 `roam_fleet_settle_r_1036` | `components/rentals/RentalMoneySheets.tsx` | 3 | To build |
-| To check | P38 `rentals_to_check` | W33 `roam_fleet_to_check` | `components/rentals/RentalToCheck.tsx` | 5 | To build |
-| Pick the renter for a toll | P39 `whose_toll_is_this` | W34 `roam_fleet_whose_toll_is_this` | `components/rentals/RentalToCheck.tsx` | 5 | To build |
-| Renters | P40 `rentals_renters` | W35 `roam_fleet_renters` | `components/rentals/Renters.tsx` | 2 | To build |
-| Renter page | P41 `renter_devon_pryce` | W36 `roam_fleet_renter_page_devon_pryce` | `components/rentals/RenterPage.tsx` | 2 | To build |
-| Renter page, licence tab | P42 `renter_devon_pryce_licence_tab` | none | `components/rentals/RenterPage.tsx` | 2 | To build |
-| Do not rent | P43 `do_not_rent` | W37 `roam_fleet_do_not_rent` | `components/rentals/RenterPage.tsx` | 2 | To build |
-| Prices | P44 `rentals_prices` | W38 `roam_fleet_prices` | `components/rentals/RentalPrices.tsx` | 2 | To build |
-| Price of one car | P45 `car_price_5138kt_toyota_roomy_2019` | W39 `roam_fleet_car_price` | `components/rentals/RentalPrices.tsx` | 2 | To build |
-| Rental settings | P46 `rental_settings` | W40 `roam_fleet_rental_settings` | `components/rentals/RentalSettings.tsx + components/settings/` | 2 | To build |
-| Edit agreement wording | P47 `agreement` | W41 `roam_fleet_agreement` | `components/rentals/RentalSettings.tsx + components/settings/` | 2 | To build |
-| Off the road | P48 `off_the_road` | W42 `roam_fleet_off_the_road` | `components/rentals/RentalActionSheets.tsx` | 2 | To build |
-| No rental cars yet | P49 `rentals_no_cars_to_rent_yet` | W43 `roam_fleet_no_rental_cars_yet` | `components/rentals/RentalCalendar.tsx` | 2 | To build |
-| Add rental in settings | P50 `add_rental_settings` | W44 `roam_fleet_add_rental` | `components/rentals/RentalSettings.tsx + components/settings/` | 6 | To build |
-| Car page, rental tab | P51 `car_6218fy_rental_tab` | W45 `roam_fleet_car_page_6218fy_rental` | `components/vehicles/` | 2 | To build |
-| Match a bank line to rental money | P52 `rental_money` | W46 `roam_fleet_rental_money` | `components/business-finance/` | 3 | To build |
-| Dashboard for a rental-only company | P53 `dashboard` | W47 `roam_fleet_dashboard` | `components/dashboard/` | 6 | To build |
+| Calendar | P1 `rentals_calendar` | W1 `roam_fleet_rentals_calendar` | `components/rentals/RentalCalendar.tsx` | 2 | Built, checked |
+| Bookings | P2 `rentals_bookings` | W2 `roam_fleet_rentals_bookings` | `components/rentals/RentalBookings.tsx` | 2 | Built, checked |
+| Filter bookings — sheet | P3 `rentals_filter_bookings_sheet` | none | `components/rentals/RentalBookings.tsx` | 2 | Built, checked |
+| New booking, step 1: dates | P4 `new_booking_step_1_dates` | W3 `roam_fleet_new_booking_step_1_dates` | `components/rentals/NewBooking.tsx` | 2 | Built, checked |
+| New booking, step 2: car | P5 `new_booking_step_2_car` | W4 `roam_fleet_new_booking_step_2_car` | `components/rentals/NewBooking.tsx` | 2 | Built, checked |
+| New booking, step 3: renter | P6 `new_booking_step_3_renter` | W5 `roam_fleet_new_booking_step_3_renter` | `components/rentals/NewBooking.tsx` | 2 | Built, checked |
+| New renter | P7 `new_renter` | W6 `roam_fleet_new_renter` | `components/rentals/RenterForm.tsx` | 2 | Built, checked |
+| New booking, step 4: check | P8 `new_booking_step_4_check` | W7 `roam_fleet_new_booking_step_4_check` | `components/rentals/NewBooking.tsx` | 2 | Built, checked |
+| Rental page, car is out | P9 `rental_r_1040_car_is_out` | W8 `roam_fleet_rental_page_r_1040_car_is_out` | `components/rentals/RentalPage.tsx` | 2 | Built, checked |
+| Rental page, trip tab | P10 `rental_r_1040_trip_tab` | none | `components/rentals/RentalPage.tsx` | 2 | Built, checked |
+| Rental page, papers tab | P11 `rental_r_1040_papers_tab` | none | `components/rentals/RentalPage.tsx` | 2 | Built, checked |
+| Rental page, tolls tab | P12 `rental_r_1040_tolls_tab` | none | `components/rentals/RentalPage.tsx` | 2 | Built, checked |
+| Rental page, history tab | P13 `rental_r_1040_history_tab` | none | `components/rentals/RentalPage.tsx` | 2 | Built, checked |
+| More actions | P14 `rental_r_1040_more_actions` | W9 `roam_fleet_rental_page_r_1040_more_actions` | `components/rentals/RentalPage.tsx` | 2 | Built, checked |
+| Hand over, step 1: papers | P15 `hand_over_step_1_papers` | W10 `roam_fleet_hand_over_step_1_papers` | `components/rentals/HandOver.tsx, components/rentals/CarCheckSteps.tsx` | 4 | Built, checked |
+| Hand over, step 1: papers with a stop | P16 `hand_over_step_1_papers_stop` | W11 `roam_fleet_hand_over_step_1_papers_with_a_stop` | `components/rentals/HandOver.tsx, components/rentals/CarCheckSteps.tsx` | 4 | Built, checked |
+| Hand over, step 2: photos | P17 `hand_over_step_2_photos` | W12 `roam_fleet_hand_over_step_2_photos` | `components/rentals/HandOver.tsx, components/rentals/CarCheckSteps.tsx` | 4 | Built, checked |
+| Hand over, step 3: km and fuel | P18 `hand_over_step_3_km_and_fuel` | W13 `roam_fleet_hand_over_step_3_km_and_fuel` | `components/rentals/HandOver.tsx, components/rentals/CarCheckSteps.tsx` | 4 | Built, checked |
+| Hand over, step 4: marks already there | P19 `hand_over_step_4_marks_already_there` | W14 `roam_fleet_hand_over_step_4_marks` | `components/rentals/HandOver.tsx, components/rentals/CarCheckSteps.tsx` | 4 | Built, checked |
+| Hand over, step 5: money | P20 `hand_over_step_5_money` | W15 `roam_fleet_hand_over_step_5_money` | `components/rentals/HandOver.tsx, components/rentals/CarCheckSteps.tsx` | 4 | Built, checked |
+| Hand over, step 6: agreement and signatures | P21 `hand_over_step_6_agreement_and_signatures` | W16 `roam_fleet_hand_over_step_6_sign` | `components/rentals/HandOver.tsx, components/rentals/CarCheckSteps.tsx` | 4 | Built, checked |
+| Car handed over | P22 `car_handed_over` | W17 `roam_fleet_car_handed_over` | `components/rentals/HandOver.tsx, components/rentals/CarCheckSteps.tsx` | 4 | Built, checked |
+| Take back, step 1: time | P23 `take_back_step_1_time` | W18 `roam_fleet_take_back_step_1_time` | `components/rentals/TakeBack.tsx, components/rentals/CarCheckSteps.tsx` | 4 | Built, checked |
+| Take back, step 4: compare | P24 `take_back_step_4_compare` | W19 `roam_fleet_take_back_step_4_compare` | `components/rentals/TakeBack.tsx, components/rentals/CarCheckSteps.tsx` | 4 | Built, checked |
+| Take back, step 5: charges | P25 `take_back_step_5_charges` | W20 `roam_fleet_take_back_step_5_charges` | `components/rentals/TakeBack.tsx, components/rentals/CarCheckSteps.tsx` | 4 | Built, checked |
+| Take back, step 6: where the car goes next | P26 `take_back_step_6_where_the_car_goes_next` | W21 `roam_fleet_take_back_step_6_where_next` | `components/rentals/TakeBack.tsx, components/rentals/CarCheckSteps.tsx` | 4 | Built, checked |
+| Close rental | P27 `close_rental` | W22 `roam_fleet_close_rental_r_1038` | `components/rentals/CloseRental.tsx` | 3 | Built, checked |
+| Take payment | P28 `take_payment` | W23 `roam_fleet_take_payment` | `components/rentals/RentalMoneySheets.tsx` | 3 | Built, checked |
+| Receipt | P29 `receipt` | W24 `roam_fleet_receipt` | `components/rentals/RentalMoneySheets.tsx` | 3 | Built, checked |
+| Change dates | P30 `change_dates` | W25 `roam_fleet_change_dates` | `components/rentals/RentalActionSheets.tsx` | 2 | Built, checked |
+| Change car before pickup | P31 `change_car` | W26 `roam_fleet_change_car` | `components/rentals/RentalActionSheets.tsx` | 2 | Built, checked |
+| Change car while it is out | P32 `change_car_while_out` | W27 `roam_fleet_change_car_while_it_is_out_r_1040` | `components/rentals/RentalActionSheets.tsx` | 4 | Built, checked |
+| Add ticket | P33 `add_ticket` | W28 `roam_fleet_add_ticket` | `components/rentals/RentalActionSheets.tsx` | 5 | Built, checked |
+| Add or lower a charge | P34 `add_charge` | W29 `roam_fleet_add_charge` | `components/rentals/RentalMoneySheets.tsx` | 3 | Built, checked |
+| Give money back | P35 `give_money_back` | W30 `roam_fleet_give_money_back` | `components/rentals/RentalMoneySheets.tsx` | 3 | Built, checked |
+| Cancel booking | P36 `cancel_booking` | W31 `roam_fleet_cancel_booking` | `components/rentals/RentalActionSheets.tsx` | 2 | Built, checked |
+| Settle a cancelled booking | P37 `settle_r_1036` | W32 `roam_fleet_settle_r_1036` | `components/rentals/RentalMoneySheets.tsx` | 3 | Built, checked |
+| To check | P38 `rentals_to_check` | W33 `roam_fleet_to_check` | `components/rentals/RentalToCheck.tsx` | 5 | Built, checked |
+| Pick the renter for a toll | P39 `whose_toll_is_this` | W34 `roam_fleet_whose_toll_is_this` | `components/rentals/RentalToCheck.tsx` | 5 | Built, checked |
+| Renters | P40 `rentals_renters` | W35 `roam_fleet_renters` | `components/rentals/Renters.tsx` | 2 | Built, checked |
+| Renter page | P41 `renter_devon_pryce` | W36 `roam_fleet_renter_page_devon_pryce` | `components/rentals/RenterPage.tsx` | 2 | Built, checked |
+| Renter page, licence tab | P42 `renter_devon_pryce_licence_tab` | none | `components/rentals/RenterPage.tsx` | 2 | Built, checked |
+| Do not rent | P43 `do_not_rent` | W37 `roam_fleet_do_not_rent` | `components/rentals/RenterPage.tsx` | 2 | Built, checked |
+| Prices | P44 `rentals_prices` | W38 `roam_fleet_prices` | `components/rentals/RentalPrices.tsx` | 2 | Built, checked |
+| Price of one car | P45 `car_price_5138kt_toyota_roomy_2019` | W39 `roam_fleet_car_price` | `components/rentals/RentalPrices.tsx` | 2 | Built, checked |
+| Rental settings | P46 `rental_settings` | W40 `roam_fleet_rental_settings` | `components/rentals/RentalSettings.tsx + components/settings/` | 2 | Built, checked |
+| Edit agreement wording | P47 `agreement` | W41 `roam_fleet_agreement` | `components/rentals/RentalSettings.tsx + components/settings/` | 2 | Built, checked |
+| Off the road | P48 `off_the_road` | W42 `roam_fleet_off_the_road` | `components/rentals/RentalActionSheets.tsx` | 2 | Built, checked |
+| No rental cars yet | P49 `rentals_no_cars_to_rent_yet` | W43 `roam_fleet_no_rental_cars_yet` | `components/rentals/RentalCalendar.tsx` | 2 | Built, checked |
+| Add rental in settings | P50 `add_rental_settings` | W44 `roam_fleet_add_rental` | `components/rentals/RentalSettings.tsx + components/settings/` | 6 | Built, checked |
+| Car page, rental tab | P51 `car_6218fy_rental_tab` | W45 `roam_fleet_car_page_6218fy_rental` | `components/vehicles/` | 2 | Built, checked |
+| Match a bank line to rental money | P52 `rental_money` | W46 `roam_fleet_rental_money` | `components/business-finance/` | 3 | Built, checked |
+| Dashboard for a rental-only company | P53 `dashboard` | W47 `roam_fleet_dashboard` | `components/dashboard/` | 6 | Built, checked |

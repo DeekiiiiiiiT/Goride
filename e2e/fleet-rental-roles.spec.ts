@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { act, button, dialog, HARBOUR, inDays, isPhone, looks, newCar, newRenter, openRental, ORG, sixPhotos, sql } from "./fleetRentalHelpers";
+import { act, button, dialog, HARBOUR, inDays, isPhone, looks, newCar, newRenter, openRental, ORG, sixPhotos, snap, sql } from "./fleetRentalHelpers";
 import { TESTCOPY_API } from "./testcopySlot";
 
 /** Who may do what, a company with two kinds of work, the bank, tolls and no signal (docs/plans/fleet-rental.md sections 3 and 12). */
@@ -23,7 +23,7 @@ async function call(who: Who, path: string, body: unknown = {}) {
   return { status: r.status, text: await r.text() };
 }
 const doing = (who: Who, action: string, data: unknown) => call(who, `/do/${action}`, { commandId: randomUUID(), data });
-const booked = (from = 2, to = 4) => String(act("book", { vehicleId: mine(), renterId: newRenter(`Role ${plate} ${randomUUID().slice(0, 4)}`), startAt: inDays(from), dueAt: inDays(to) }).id);
+const booked = (from = 2, to = 4) => String(act("book", { vehicleId: mine(), renterId: newRenter(`Role ${plate} ${[...randomUUID()].map((x) => String.fromCharCode(97 + (x.charCodeAt(0) % 26))).join("").slice(0, 10)}`), startAt: inDays(from), dueAt: inDays(to) }).id);
 
 test("20 the server refuses what a role may not do, whatever the screen shows", async () => {
   const id = booked(40, 42), renter = sql(`select renter_id from fleet.rentals where id = '${id}'`);
@@ -117,6 +117,7 @@ test.describe("a rideshare company", () => {
     await button(page, "Add Rental").click();
     const s = page.getByTestId("add-rental");
     await looks(page);
+    await snap(page, "add_rental_settings", "add_rental");
     await s.getByText("Yes", { exact: true }).click();
     await expect(s.getByRole("alert")).toContainText("GCT");
     await expect(button(s, "Add Rental")).toBeDisabled();
@@ -164,6 +165,7 @@ test("26 a bank line matches two payments at once, comes off, and goes on again"
     await expect(s.getByRole("button", { name: /^Match/ })).toBeDisabled();
     await s.getByText("J$2,000.41").first().click();
     await looks(page);
+    await snap(page, "rental_money");
     await s.getByRole("button", { name: "Match 2 payments" }).click();
     await expect(s).toBeHidden({ timeout: 30_000 });
   };

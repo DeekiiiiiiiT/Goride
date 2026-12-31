@@ -101,9 +101,12 @@ export function useRentalRoute() {
   return { at, go, back };
 }
 
-/** Words typed in a form, kept on the device until `forget`. */
-export function useDraft<T extends object>(key: string, first: () => T): [T, (change: Partial<T>) => void, () => void] {
-  const [value, setValue] = useState<T>(() => ({ ...first(), ...(readDraft<Partial<T>>(key) ?? {}) }));
+/**
+ * Words typed in a form, kept on the device until `forget`. For something already saved, put its version in the key:
+ * words typed over an older copy must not come back over a workmate's change. `empty` starts without the kept words.
+ */
+export function useDraft<T extends object>(key: string, first: () => T, empty = false): [T, (change: Partial<T>) => void, () => void] {
+  const [value, setValue] = useState<T>(() => ({ ...first(), ...(empty ? {} : readDraft<Partial<T>>(key) ?? {}) }));
   const gone = useRef(false);
   const change = useCallback((c: Partial<T>) => {
     gone.current = false;

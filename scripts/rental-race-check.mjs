@@ -64,7 +64,7 @@ insert into fleet.renters (id, organization_id, name, phone, birth_date, licence
   check("50 bookings over a shop job that clashes: none get in (34)", r.won === 0 && r.lost.every((x) => x.includes("RENTAL:taken")), `won ${r.won}`);
 
   const id = JSON.parse(sql(book("rr_3", 0.04, 5.04))).id;
-  const photos = (kind, km) => act("step", `jsonb_build_object('id', '${id}', 'kind', '${kind}', 'km', ${km}, 'fuelEighths', 8, 'signatures', '[{"renterId": "fe100000-0000-4000-8000-0000000000e1", "file": "s"}]'::jsonb, 'photos', (select jsonb_agg(jsonb_build_object('side', s, 'file', s)) from unnest(array['front','back','left','right','inside','dashboard']) s))`);
+  const photos = (kind, km) => act("step", `jsonb_build_object('id', '${id}', 'kind', '${kind}', 'km', ${km}, 'fuelEighths', 8, 'signatures', jsonb_build_array(jsonb_build_object('renterId', 'fe100000-0000-4000-8000-0000000000e1', 'file', 's', 'textMark', (select md5(fleet.rental_agreement(r) ->> 'text') from fleet.rentals r where r.id = '${id}'))), 'photos', (select jsonb_agg(jsonb_build_object('side', s, 'file', s)) from unnest(array['front','back','left','right','inside','dashboard']) s))`);
   sql(`${act("pay", `'{"id": "${id}", "purpose": "deposit", "amountMinor": 20000, "method": "cash"}'::jsonb`)} ${act("pay", `'{"id": "${id}", "purpose": "rental", "amountMinor": 50000, "method": "cash"}'::jsonb`)} ${photos("out", 10)}`);
   r = together(Array.from({ length: 10 }, () => act("hand_over", `'{"id": "${id}"}'::jsonb`)));
   check("the car handed over 10 times at once: once", r.won === 1, `won ${r.won}: ${r.lost[0]}`);

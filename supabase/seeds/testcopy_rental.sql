@@ -49,7 +49,7 @@ create function pg_temp.book(p_k text, p_car text, p_renter text, p_from timesta
   insert into tr values (p_k, pg_temp.act('book', jsonb_build_object('vehicleId', p_car, 'renterId', pg_temp.id(p_renter), 'startAt', p_from, 'dueAt', p_to)) ->> 'id') $$;
 create function pg_temp.check_car(p_k text, p_kind text, p_km integer, p_fuel integer) returns void language sql as $$
   select pg_temp.act('step', jsonb_build_object('id', pg_temp.id(p_k), 'kind', p_kind, 'step', 6, 'km', p_km, 'fuelEighths', p_fuel,
-    'signatures', (select jsonb_agg(jsonb_build_object('renterId', renter_id, 'name', 'Signed', 'file', 'testcopy/signature.png')) from fleet.rental_drivers where rental_id = pg_temp.id(p_k)::uuid),
+    'signatures', (select jsonb_agg(jsonb_build_object('renterId', renter_id, 'name', 'Signed', 'file', 'testcopy/signature.png', 'textMark', (select md5(fleet.rental_agreement(r) ->> 'text') from fleet.rentals r where r.id = rental_id))) from fleet.rental_drivers where rental_id = pg_temp.id(p_k)::uuid),
     'photos', (select jsonb_agg(jsonb_build_object('side', s, 'file', 'testcopy/' || s || '.jpg')) from unnest(array['front', 'back', 'left', 'right', 'inside', 'dashboard']) s))) $$;
 -- Hands the car over, then moves the whole rental back p_ago.
 create function pg_temp.out(p_k text, p_km integer, p_paid bigint, p_ago interval) returns void language plpgsql as $$

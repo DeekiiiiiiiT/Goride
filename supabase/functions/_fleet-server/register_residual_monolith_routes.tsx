@@ -2251,9 +2251,10 @@ export function registerResidualMonolithRoutes(app: Hono) {
       }
       const orgId = getOrgId(c);
       if (orgId) {
-        const { data: rented, error: rentedErr } = await supabase.rpc("svc_rental_read", { p_org: orgId, p_what: "bookings", p_data: { vehicleId: id, limit: 1 } });
+        // Ever rented: it stays. Otherwise its rental price and off-road marks go with it.
+        const { data: rented, error: rentedErr } = await supabase.rpc("svc_rental_forget_cars", { p_org: orgId, p_vehicles: [id] });
         if (rentedErr) return c.json({ error: "Could not check the car's rentals. Try again." }, 503);
-        if ((rented as { rows?: unknown[] } | null)?.rows?.length) return c.json({ error: "This car has rentals, so it can't be deleted. Make it inactive instead.", code: "CAR_HAS_RENTALS" }, 409);
+        if ((rented as string[] | null)?.length) return c.json({ error: "This car has rentals, so it can't be deleted. Make it inactive instead.", code: "CAR_HAS_RENTALS" }, 409);
       }
       await kv.del(`vehicle:${id}`);
       // Its request to Roam goes with it. Dominion also closes one whose car is gone, so a miss here is only reported.
@@ -13508,6 +13509,14 @@ export function registerResidualMonolithRoutes(app: Hono) {
       const { closedWeekRefusal, storedRecordWeeks } = await import("./trip_week_guard.ts");
       const closed = await closedWeekRefusal(await storedRecordWeeks(keys, values));
       if (closed) return c.json(closed, 409);
+      const cars = keys.filter((k: string) => k.startsWith("vehicle:")).map((k: string) => k.slice("vehicle:".length));
+      const carsOrg = getOrgId(c);
+      if (cars.length && carsOrg) {
+        const { data: rented, error: rentedErr } = await supabase.rpc("svc_rental_forget_cars", { p_org: carsOrg, p_vehicles: cars });
+        if (rentedErr) return c.json({ error: "Could not check the cars' rentals. Try again." }, 503);
+        const n = (rented as string[] | null)?.length ?? 0;
+        if (n) return c.json({ error: `${n === 1 ? "1 of these cars has" : `${n} of these cars have`} rentals, so nothing was deleted. Leave ${n === 1 ? "it" : "them"} out and try again.`, code: "CAR_HAS_RENTALS" }, 409);
+      }
 
       for (let i = 0; i < values.length; i++) {
         const item = values[i] as any;

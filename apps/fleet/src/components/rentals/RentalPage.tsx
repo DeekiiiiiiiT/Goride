@@ -59,9 +59,9 @@ export function RentalPage({ id, onNavigate }: { id: string; onNavigate: (page: 
   const main = r.status === 'booked' && manage ? <button type="button" className={btn.primary} onClick={() => go({ rental: id, do: 'out' })}><KeyRound className="h-5 w-5" aria-hidden />{started ? 'Carry on hand over' : 'Hand over'}</button>
     : r.status === 'out' && manage ? <button type="button" className={btn.primary} onClick={() => go({ rental: id, do: 'in' })}><Undo2 className="h-5 w-5" aria-hidden />{started ? 'Carry on take back' : 'Take back'}</button>
       : r.status === 'returned' ? <button type="button" className={btn.primary} onClick={() => go({ rental: id, do: 'close' })}>Close rental</button>
-        : settle && canMoney ? <button type="button" className={btn.primary} onClick={() => setSheet(m.owedMinor > 0 && !m.depositHeldMinor ? { is: 'pay' } : { is: 'settle' })}><Scale className="h-5 w-5" aria-hidden />Settle</button> : null;
+        : settle && canMoney ? <button type="button" className={btn.primary} onClick={() => setSheet(m.owedMinor > m.depositHeldMinor ? { is: 'pay' } : { is: 'settle' })}><Scale className="h-5 w-5" aria-hidden />Settle</button> : null;
   const tolls = r.charges.filter((c) => ['toll', 'ticket'].includes(c.kind) && !c.undoes);
-  const seen = r.status === 'out' ? tolls.filter((c) => c.toll?.precision !== 'date' && c.toll).sort((a, b) => b.toll!.at.localeCompare(a.toll!.at))[0]?.toll : null;
+  const seen = r.status === 'out' ? tolls.filter((c) => c.toll?.precision !== 'date_only' && c.toll).sort((a, b) => b.toll!.at.localeCompare(a.toll!.at))[0]?.toll : null;
   const alerts = (
     <>
       {r.overdue ? <Note tone="rose" icon={AlarmClock} role="status">Was due {whenText(r.dueAt)}.{r.nextBooking ? ` Next booking: ${rNumber(r.nextBooking.number)}, ${dayText(r.nextBooking.startAt)}.` : ''}</Note> : null}
@@ -180,7 +180,7 @@ function ChargeRow({ c, open, can }: { c: Charge; open: (s: Sheet) => void; can:
   const sum = c.sum ?? c.note ?? c.reason;
   return (
     <li className="space-y-2 border-b border-[#f1f3f9] py-3 last:border-b-0">
-      <div className="flex items-start gap-3"><span className="min-w-0 flex-1"><span className={cn('block text-[15px] font-bold', c.undone && 'text-[#64748b] line-through')}>{chargeName(c)}</span>{sum ? <span className="block text-[13px] text-[#475569]">{sum}</span> : null}<span className="block text-[13px] text-[#64748b]">{c.toll ? (c.toll.precision === 'date' ? dayText(c.toll.at) : whenText(c.toll.at)) : c.happenedAt ? whenText(c.happenedAt) : dayText(c.at)}{c.undone ? ' · Taken off' : ''}</span></span><span className={cn('text-[15px] font-bold tabular-nums', c.undone && 'text-[#64748b]')}>{c.pending ? (c.settled ? 'Entered' : 'To come') : money(c.kind === 'discount' ? -c.amountMinor : c.amountMinor)}</span></div>
+      <div className="flex items-start gap-3"><span className="min-w-0 flex-1"><span className={cn('block text-[15px] font-bold', c.undone && 'text-[#64748b] line-through')}>{chargeName(c)}</span>{sum ? <span className="block text-[13px] text-[#475569]">{sum}</span> : null}<span className="block text-[13px] text-[#64748b]">{c.toll ? (c.toll.precision === 'date_only' ? dayText(c.toll.at) : whenText(c.toll.at)) : c.happenedAt ? whenText(c.happenedAt) : dayText(c.at)}{c.undone ? ' · Taken off' : ''}</span></span><span className={cn('text-[15px] font-bold tabular-nums', c.undone && 'text-[#64748b]')}>{c.pending ? (c.settled ? 'Entered' : 'To come') : money(c.kind === 'discount' ? -c.amountMinor : c.amountMinor)}</span></div>
       <PhotoRow photos={c.photos} />
       {can && !c.undone && !c.settled ? <div className="flex gap-2">{c.pending ? <button type="button" className={smallBtn} onClick={() => open({ is: 'cost', charge: c })}>Enter cost</button> : c.kind === 'toll' ? null : <button type="button" className={smallBtn} onClick={() => open({ is: 'undo_charge', charge: c })}>Take off</button>}</div> : null}
     </li>

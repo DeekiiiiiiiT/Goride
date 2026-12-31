@@ -1314,7 +1314,11 @@ export const api = {
         method: 'DELETE',
         headers: await getHeaders(null),
     });
-    if (!response.ok) throw new Error("Failed to delete vehicle");
+    if (!response.ok) {
+      // A car with rentals stays: the server says why and what to do instead.
+      const said = await response.text();
+      throw new Error(said.includes("CAR_HAS_RENTALS") ? JSON.parse(said).error : "Failed to delete vehicle");
+    }
     return response.json();
   },
 

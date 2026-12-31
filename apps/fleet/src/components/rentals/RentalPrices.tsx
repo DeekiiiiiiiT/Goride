@@ -114,10 +114,13 @@ function PickCar({ cars, onPick, onClose, onNavigate }: { cars: Price[]; onPick:
 
 export function CarPriceForm({ price, cars, onClose, onNavigate }: { price: Price; cars: Price[]; onClose: () => void; onNavigate?: (page: string) => void }) {
   const phone = useIsMobile();
-  const [f, set, forget] = useDraft(`price:${price.id}`, () => ({
+  const now = [price.saved, price.offered, price.dayMinor, price.weekMinor, price.monthMinor, price.depositMinor, price.kmPerDay, price.extraKmMinor, price.tankLitres, price.insuranceCoversHire].join('|');
+  const [f, set, forget] = useDraft(`price:${price.id}:${now}`, () => ({
     offered: price.saved ? price.offered : true, day: typedOf(price.dayMinor), week: typedOf(price.weekMinor), month: typedOf(price.monthMinor), deposit: price.saved ? typedOf(price.depositMinor) : '', limit: (price.kmPerDay ? 'limit' : 'none') as 'limit' | 'none', km: price.kmPerDay ? String(price.kmPerDay) : '', extra: price.extraKmMinor ? typedOf(price.extraKmMinor) : '',
-    tank: price.tankLitres ? String(price.tankLitres) : '', covers: (price.insuranceCoversHire ? 'yes' : 'no') as 'yes' | 'no', file: price.insuranceFile,
+    tank: price.tankLitres ? String(price.tankLitres) : '', covers: (price.insuranceCoversHire ? 'yes' : 'no') as 'yes' | 'no',
   }));
+  // Not kept on the device: a paper that was sent but never saved is deleted after two days.
+  const [paper, setPaper] = useState(price.insuranceFile);
   const { save, busy, error } = useSave('prices_save');
   const [copying, setCopying] = useState(false);
   const [wrong, setWrong] = useState<Record<string, string>>({});
@@ -135,7 +138,7 @@ export function CarPriceForm({ price, cars, onClose, onNavigate }: { price: Pric
     setWrong(w);
     if (Object.keys(w).length) return;
     const limit = f.limit === 'limit';
-    const out = await save({ vehicleId: price.id, offered: f.offered, ...amounts, depositMinor: minorOf(f.deposit) ?? 0, kmPerDay: limit ? Number(f.km) : null, extraKmMinor: limit ? minorOf(f.extra) ?? 0 : 0, tankLitres: f.tank.trim() ? Number(f.tank) : null, insuranceCoversHire: f.covers === 'yes', insuranceFile: f.file });
+    const out = await save({ vehicleId: price.id, offered: f.offered, ...amounts, depositMinor: minorOf(f.deposit) ?? 0, kmPerDay: limit ? Number(f.km) : null, extraKmMinor: limit ? minorOf(f.extra) ?? 0 : 0, tankLitres: f.tank.trim() ? Number(f.tank) : null, insuranceCoversHire: f.covers === 'yes', insuranceFile: paper });
     if (!out) return;
     forget();
     toast.success('Price saved. Bookings already made keep their price.');
@@ -166,10 +169,10 @@ export function CarPriceForm({ price, cars, onClose, onNavigate }: { price: Pric
         <Choices label="Insurance covers renting this car out" value={f.covers} onChange={(v) => set({ covers: v })} items={[{ id: 'yes', name: 'Yes' }, { id: 'no', name: 'No' }]} />
         {f.covers === 'yes' ? (
           <div className="flex items-center gap-3 rounded-2xl border border-[#e2e6f0] bg-[#f7f8fd] p-3">
-            <span aria-hidden className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-[#334155]">{f.file ? <CheckCircle2 className="h-6 w-6 text-[#047857]" /> : <FileText className="h-6 w-6" />}</span>
+            <span aria-hidden className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-[#334155]">{paper ? <CheckCircle2 className="h-6 w-6 text-[#047857]" /> : <FileText className="h-6 w-6" />}</span>
             <span className="min-w-0 flex-1 text-[15px] font-semibold text-[#0b1026]">Insurance paper</span>
-            {f.file && f.file === price.insuranceFile && price.insuranceFileUrl ? <a href={price.insuranceFileUrl} target="_blank" rel="noopener noreferrer" className={smallBtn}>Open</a> : null}
-            <FileButton pdf onFile={(k) => set({ file: k })} className={smallBtn}><Camera className="h-4 w-4" aria-hidden />{f.file ? 'Change' : 'Add'}</FileButton>
+            {paper && paper === price.insuranceFile && price.insuranceFileUrl ? <a href={price.insuranceFileUrl} target="_blank" rel="noopener noreferrer" className={smallBtn}>Open</a> : null}
+            <FileButton pdf onFile={setPaper} className={smallBtn}><Camera className="h-4 w-4" aria-hidden />{paper ? 'Change' : 'Add'}</FileButton>
           </div>
         ) : null}
         {onNavigate && !price.saved ? <p className="text-[13px] leading-5 text-[#475569]">Add what this car cost in Set up as well, so your Balance Sheet is right.</p> : null}

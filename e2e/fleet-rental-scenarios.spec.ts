@@ -291,3 +291,128 @@ test("14 no driver screens for a company that only rents", async ({ page }) => {
     await expect(page.getByTestId("rental-dashboard")).toBeVisible({ timeout: 30_000 });
   }
 });
+
+test("15 a new renter starts empty, and the unsaved one can be picked up", async ({ page }) => {
+  await page.goto("/rentals?tab=renters&add=1");
+  const form = page.getByTestId("renter-form");
+  await form.getByLabel("Name", { exact: true }).fill("Half Typed");
+  await form.getByLabel("Phone", { exact: true }).fill("876-555-0142");
+  await button(form, "Close").click();
+  await expect(form).toBeHidden();
+  await button(page, "New renter").click();
+  await expect(form.getByLabel("Phone", { exact: true })).toHaveValue("");
+  await expect(form).toContainText("Half Typed wasn't saved last time.");
+  await looks(page);
+  await button(form, "Carry on").click();
+  await expect(form.getByLabel("Phone", { exact: true })).toHaveValue("876-555-0142");
+  await button(form, "Cancel").click();
+  await button(page, "New renter").click();
+  await expect(form.getByLabel("Name", { exact: true })).toHaveValue("");
+  await expect(form.getByText("wasn't saved last time")).toBeHidden();
+});
+
+test("16 an old unsaved change never covers a workmate's", async ({ page }) => {
+  const id = newRenter(`Shared ${ids.plate}`);
+  const form = page.getByTestId("renter-form");
+  await page.goto(`/rentals?renter=${id}`);
+  await more(page, "Change details");
+  await form.getByLabel("Phone", { exact: true }).fill("876-555-0100");
+  await button(form, "Close").click();
+  act("renter_save", { id, name: `Shared ${ids.plate}`, phone: "876-555-0177", birthDate: "1988-05-05", licenceExpiry: "2030-01-01", address: "12 Hope Road" });
+  await page.reload();
+  await more(page, "Change details");
+  await expect(form.getByLabel("Address (optional)")).toHaveValue("12 Hope Road");
+  await expect(form.getByLabel("Phone", { exact: true })).toHaveValue("876-555-0177");
+});
+
+test("17 the back photo never undoes a corrected licence line", async ({ page }) => {
+  let reads = 0;
+  await page.route("**/rentals/read-licence", (r) => {
+    reads += 1;
+    return r.fulfill({ json: { name: "MISREAD NAME", birthDate: "1990-01-01", licenceNumber: "111111111", licenceClass: reads > 1 ? "General" : null, licenceExpiry: "2031-02-03", firstIssued: null, address: null } });
+  });
+  await page.goto("/rentals?tab=renters&add=1");
+  const form = page.getByTestId("renter-form");
+  await onePhoto(page, /^Front/, form);
+  await expect(form.getByLabel("Licence number")).toHaveValue("111111111");
+  await form.getByLabel("Licence number").fill("111111112");
+  await form.getByLabel("Name", { exact: true }).fill("Right Name");
+  await onePhoto(page, /^Back/, form);
+  await expect(form.getByLabel("Class")).toHaveValue("General");
+  await expect(form.getByLabel("Licence number")).toHaveValue("111111112");
+  await expect(form.getByLabel("Name", { exact: true })).toHaveValue("Right Name");
+  await button(form, "Cancel").click();
+});
+
+test("18 settle takes what is owed off the deposit first", async ({ page }) => {
+  const car = `${ids.car}_s`;
+  newCar(car, `S${ids.plate}`.slice(0, 7));
+  const id = String(act("book", { vehicleId: car, renterId: newRenter(`Owes ${ids.plate}`), startAt: inDays(2), dueAt: inDays(4) }).id);
+  act("pay", { id, purpose: "deposit", amountMinor: 500000, method: "cash" });
+  act("charge", { id, kind: "other", amountMinor: 200000, reason: "Lost key" });
+  act("cancel", { id, reason: "Changed plans" });
+  await openRental(page, id);
+  await button(page, "Settle").click();
+  const settle = page.getByTestId("settle");
+  await expect(settle).toContainText("Still owes");
+  // The agreed J$3,000 fee takes all that is left; without it the renter gets that back.
+  await expect(button(settle, /^Settle$/)).toBeVisible();
+  await looks(page);
+  await settle.getByLabel("Fee to keep").fill("0");
+  await settle.getByLabel("Note").fill("Fee let go");
+  await button(settle, /^Give back J\$3,000$/).click();
+  await expect(settle).toBeHidden();
+  expect(sql(`select owed || ' ' || deposit_held || ' ' || dep_out from fleet.rental_money('a7e50000-0000-4000-8000-0000000000a1', array['${id}'::uuid]) m, lateral (select sum(amount_minor) dep_out from fleet.rental_payments where rental_id = m.rental_id and kind = 'deposit_out') x`)).toBe("0 0 300000");
+});
+
+test("19 off the road with no end still sees a later booking", async ({ page }) => {
+  const car = `${ids.car}_r`;
+  newCar(car, `R${ids.plate}`.slice(0, 7));
+  await page.goto("/rentals");
+  if (isPhone(page)) { await page.locator("header").getByRole("button", { name: "More" }).first().click(); await page.getByRole("menuitem", { name: /Off the road/ }).or(dialog(page).getByRole("button", { name: /Off the road/ })).first().click(); } else await button(page, "Off the road").click();
+  const s = page.getByTestId("off-road");
+  await s.getByLabel("Car").selectOption(car);
+  await expect(s).toContainText("No bookings in the way.");
+  await s.getByLabel("I don't know when it ends").check();
+  await expect(s).toContainText("No bookings up to");
+  await button(s, "Cancel").click();
+  act("book", { vehicleId: car, renterId: newRenter(`Later ${ids.plate}`), startAt: inDays(8), dueAt: inDays(10) });
+  await page.reload();
+  if (isPhone(page)) { await page.locator("header").getByRole("button", { name: "More" }).first().click(); await page.getByRole("menuitem", { name: /Off the road/ }).or(dialog(page).getByRole("button", { name: /Off the road/ })).first().click(); } else await button(page, "Off the road").click();
+  await s.getByLabel("Car").selectOption(car);
+  await s.getByLabel("I don't know when it ends").check();
+  await expect(s).toContainText("is on these dates.");
+  await looks(page);
+});
+
+test("20 do not rent, details removed, then allowed again", async ({ page }) => {
+  const name = `Barred ${ids.plate}`, id = newRenter(name);
+  act("renter_block", { id, reason: "Never paid" });
+  sql(`update fleet.renters set purge_on = current_date - 1 where id = '${id}'; select fleet.rental_night_one('a7e50000-0000-4000-8000-0000000000a1')`);
+  await page.goto(`/rentals?tab=renters&only=blocked&q=${encodeURIComponent(name)}`);
+  await page.getByRole("button", { name: new RegExp(name) }).first().click();
+  await expect(page.getByTestId("renter-page")).toContainText("Do not rent");
+  await more(page, "Allow again");
+  await dialog(page).getByRole("button", { name: "Paid what was owed" }).click();
+  await looks(page);
+  await dialog(page).getByRole("button", { name: "Allow again" }).last().click();
+  await expect(page.getByText("Add them as a new renter")).toBeVisible();
+  expect(newRenter(name)).not.toBe(id);
+});
+
+test("21 a car that was only priced can be deleted, a rented one can't", async ({ page }) => {
+  const car = `${ids.car}_d`;
+  newCar(car, `D${ids.plate}`.slice(0, 7));
+  let url = "";
+  const headers: Record<string, string> = {};
+  page.on("request", (r) => { if (/\/functions\/v1\/fleet-core\//.test(r.url()) && r.headers().authorization) { url = r.url().replace(/(\/functions\/v1\/fleet-core\/).*/, "$1"); for (const k of ["authorization", "apikey", "x-roam-org-id"]) if (r.headers()[k]) headers[k] = r.headers()[k]; } });
+  await page.goto("/vehicles");
+  await expect.poll(() => url, { timeout: 30_000 }).not.toBe("");
+  const drop = (id: string) => page.request.delete(`${url}vehicles/${id}`, { headers });
+  const rented = await drop("tr_car_01");
+  expect(rented.status()).toBe(409);
+  expect(await rented.text()).toContain("This car has rentals");
+  const done = await drop(car);
+  expect(await done.text()).toContain("success");
+  expect(sql(`select count(*) from fleet.vehicles where id = '${car}'`)).toBe("0");
+});

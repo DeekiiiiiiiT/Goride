@@ -308,6 +308,11 @@ begin
       and not exists (select 1 from fleet.rental_charges x where x.organization_id = p_org and x.toll_charge_id = c.id and x.undoes is null
         and not exists (select 1 from fleet.rental_charges u where u.undoes = x.id))
       and not exists (select 1 from fleet.rental_toll_answers a where a.organization_id = p_org and a.toll_charge_id = c.id)
+      -- Only days a renter had the car, or tolls of the company's own drivers would fill the 2,000 for ever.
+      and exists (select 1 from fleet.rental_handovers o where o.organization_id = p_org and o.vehicle_id = c.vehicle_id and o.kind = 'out' and o.done_at is not null and o.undone_at is null
+        and fleet.rental_day_of(o.at) <= fleet.rental_day_of(c.occurred_at)
+        and not exists (select 1 from fleet.rental_handovers b where b.rental_id = o.rental_id and b.vehicle_id = o.vehicle_id and b.kind = 'in' and b.done_at is not null and b.undone_at is null
+          and fleet.rental_day_of(b.at) < fleet.rental_day_of(c.occurred_at)))
     order by c.occurred_at, c.id limit 2000
   loop
     select * into f from fleet.rental_for_toll(p_org, t.vehicle_id, t.occurred_at, t.time_precision);

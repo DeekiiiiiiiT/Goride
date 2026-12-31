@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { TESTCOPY_DB_CONTAINER } from "./testcopySlot";
 
 export const ORG = "a7e50000-0000-4000-8000-0000000000a1";
@@ -52,12 +53,24 @@ export async function sign(page: Page) {
   for (const [x, y] of [[60, 90], [100, 40], [140, 100], [190, 50]] as const) await page.mouse.move(b.x + x, b.y + y, { steps: 4 });
   await page.mouse.up();
 }
+export const SHOTS = "playwright-report/rental-side-by-side";
+/** A picture of the screen as it is, kept beside the drawings' check (never in the repo). */
+export async function snap(page: Page, phone: string, web = phone): Promise<Buffer> {
+  const size = isPhone(page) ? "phone" : page.viewportSize()!.width === 820 ? "tablet" : "desktop";
+  await page.waitForTimeout(900);
+  mkdirSync(`${SHOTS}/${size}`, { recursive: true });
+  const app = await page.screenshot({ type: "jpeg", quality: 70 });
+  writeFileSync(`${SHOTS}/${size}/${isPhone(page) ? phone : web}.jpg`, app);
+  return app;
+}
 export async function openRental(page: Page, id: string, more = "") {
   await page.goto(`/rentals?rental=${id}${more}`);
   await expect(page.getByTestId("rental-page")).toBeVisible({ timeout: 30_000 });
 }
 /** An action from the rental's More list (a menu on big screens, a sheet on phones). */
 export async function more(page: Page, name: string) {
+  // The bottom bar has a More of its own: wait for the page's.
+  await expect(page.getByTestId("rental-page").or(page.getByTestId("renter-page")).first()).toBeVisible({ timeout: 30_000 });
   await button(page, /^More$/).click();
   await page.getByRole("menuitem", { name }).or(dialog(page).getByRole("button", { name, exact: true })).first().click();
 }

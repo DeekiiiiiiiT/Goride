@@ -72,6 +72,14 @@ language sql set search_path to '' as $$
   values (p_org, p_rental, p_renter, p_what, left(p_detail, 400), p_before, p_after, p_user);
 $$;
 
+-- Files that were replaced or taken off go on the list to delete. The file job keeps any that something still uses.
+create or replace function fleet.rental_drop_files(p_org uuid, p_old jsonb) returns void
+language sql security definer set search_path to '' as $$
+  insert into fleet.rental_file_purges (file, organization_id)
+  select distinct x #>> '{}', p_org from jsonb_path_query(coalesce(p_old, 'null'::jsonb), 'strict $.**.file', silent => true) x where jsonb_typeof(x) = 'string' and x #>> '{}' <> ''
+  on conflict do nothing
+$$;
+
 create or replace function fleet.rental_settings_of(p_org uuid) returns fleet.rental_settings
 language plpgsql set search_path to '' as $$
 declare s fleet.rental_settings;
@@ -320,7 +328,7 @@ begin
     d := r.days - r.base_day;
     p := r.hire_minor - r.base_minor;
     v_minor := round(p * k / d::numeric)::bigint - round(p * (k - 1) / d::numeric)::bigint;
-    insert into fleet.rental_days (organization_id, rental_id, n, day, amount_minor) values (r.organization_id, r.id, n, v_day, v_minor);
+    insert into fleet.rental_days (organization_id, rental_id, n, vehicle_id, day, amount_minor) values (r.organization_id, r.id, n, r.vehicle_id, v_day, v_minor);
     perform fleet.rental_post(r, 'rental_income', 'rental_owed', 'rental_income', v_minor, fleet.rental_noon(v_day),
       'rental:' || r.id || ':day:' || n, 'inflow', 'Hire', 'Day ' || n || ' of rental R-' || r.number, p_user);
     update fleet.rentals set days_posted = n where id = r.id returning * into r;
@@ -556,6 +564,7 @@ begin
   else
     perform fleet.rental_event(p_org, null, 'renter_changed', p_user, null, null, null, n.id);
   end if;
+  perform fleet.rental_drop_files(p_org, jsonb_build_array(jsonb_build_object('file', n.licence_front_file), jsonb_build_object('file', n.licence_back_file), jsonb_build_object('file', n.passport_file)));
   update fleet.renters set
     name = v_name, phone = v_phone, birth_date = v_birth, licence_expiry = v_expiry, licence_country = v_country,
     email = fleet.rental_text(p_data, 'email', 'Email', 160), address = fleet.rental_text(p_data, 'address', 'Address', 300),
@@ -569,6 +578,8 @@ begin
     licence_front_file = coalesce(nullif(p_data ->> 'licenceFrontFile', ''), licence_front_file),
     licence_back_file = coalesce(nullif(p_data ->> 'licenceBackFile', ''), licence_back_file),
     passport_file = coalesce(nullif(p_data ->> 'passportFile', ''), passport_file),
+    -- Details just entered are kept at least 12 months, whenever the last rental was.
+    purge_on = greatest(purge_on, (fleet.rental_day_of(now()) + interval '12 months')::date),
     different_from = v_diff, version = version + 1, updated_at = now()
   where id = n.id returning * into n;
   return jsonb_build_object('id', n.id, 'version', n.version, 'samePhone', (select x.name from fleet.renters x where x.organization_id = p_org and x.id <> n.id
@@ -587,13 +598,15 @@ begin
 end $$;
 create or replace function fleet.rental_do_renter_allow(p_org uuid, p_user uuid, p_perms text[], p_data jsonb) returns jsonb
 language plpgsql set search_path to '' as $$
-declare v_reason text := fleet.rental_text(p_data, 'reason', 'Reason', 300, true); v_id uuid;
+declare v_reason text := fleet.rental_text(p_data, 'reason', 'Reason', 300, true); n fleet.renters;
 begin
   update fleet.renters set blocked_at = null, blocked_by = null, blocked_reason = null, version = version + 1, updated_at = now()
-    where id = (p_data ->> 'id')::uuid and organization_id = p_org and blocked_at is not null returning id into v_id;
-  if v_id is null then perform fleet.rental_stop('not_found', 'That renter isn''t marked.'); end if;
-  perform fleet.rental_event(p_org, null, 'allowed_again', p_user, v_reason, null, null, v_id);
-  return jsonb_build_object('id', v_id);
+    where id = (p_data ->> 'id')::uuid and organization_id = p_org and blocked_at is not null returning * into n;
+  if n.id is null then perform fleet.rental_stop('not_found', 'That renter isn''t marked.'); end if;
+  perform fleet.rental_event(p_org, null, 'allowed_again', p_user, v_reason, null, null, n.id);
+  -- Their details were already removed: the name and fingerprint kept for the mark go too, so they are added like anyone new.
+  if n.details_removed_at is not null then perform fleet.rental_strip_renter(n, true, p_user); end if;
+  return jsonb_build_object('id', n.id, 'removed', n.details_removed_at is not null);
 end $$;
 
 -- Takes off the contact and licence details. Used by a person, and by the nightly job when their time is over.
@@ -634,9 +647,12 @@ end $$;
 -- ── Prices and settings ─────────────────────────────────────────────────────────────────────────
 create or replace function fleet.rental_do_prices_save(p_org uuid, p_user uuid, p_perms text[], p_data jsonb) returns jsonb
 language plpgsql set search_path to '' as $$
-declare v fleet.vehicles; t fleet.rental_car_terms; v_offered boolean := coalesce((p_data ->> 'offered')::boolean, false); v_day bigint := fleet.rental_minor(p_data, 'dayMinor', 'Price per day'); w record;
+declare v fleet.vehicles; t fleet.rental_car_terms; v_offered boolean := coalesce((p_data ->> 'offered')::boolean, false); v_day bigint := fleet.rental_minor(p_data, 'dayMinor', 'Price per day'); w record; v_paper text;
 begin
+  -- The night job looks after companies with settings, so they are made with the first price.
+  perform fleet.rental_settings_of(p_org);
   v := fleet.rental_lock_car(p_org, p_data ->> 'vehicleId');
+  select x.insurance_file into v_paper from fleet.rental_car_terms x where x.vehicle_id = v.id and x.organization_id = p_org;
   if v_offered and coalesce(v_day, 0) = 0 then perform fleet.rental_stop('needed', 'Add a price per day before offering this car.', '{"field":"dayMinor"}'); end if;
   if (p_data ->> 'kmPerDay')::numeric <= 0 or (p_data ->> 'kmPerDay')::numeric > 5000 then perform fleet.rental_stop('wrong', 'Check the km per day.', '{"field":"kmPerDay"}'); end if;
   if (p_data ->> 'tankLitres')::numeric <= 0 or (p_data ->> 'tankLitres')::numeric > 500 then perform fleet.rental_stop('wrong', 'Check the tank size.', '{"field":"tankLitres"}'); end if;
@@ -648,6 +664,7 @@ begin
     deposit_minor = excluded.deposit_minor, km_per_day = excluded.km_per_day, extra_km_minor = excluded.extra_km_minor, tank_litres = excluded.tank_litres,
     insurance_covers_hire = excluded.insurance_covers_hire, insurance_file = coalesce(excluded.insurance_file, fleet.rental_car_terms.insurance_file), updated_at = now(), updated_by = p_user
   returning * into t;
+  if v_paper is distinct from t.insurance_file then perform fleet.rental_drop_files(p_org, jsonb_build_object('file', v_paper)); end if;
   -- A car offered for rent is listed under Rental too, beside any other work it does.
   if v_offered and not ('rental' = any (coalesce(v.service_lines, '{}'))) then
     update fleet.vehicles set service_lines = coalesce(service_lines, '{}') || '{rental}'::text[], payload_json = coalesce(payload_json, '{}') || jsonb_build_object('serviceLines', to_jsonb(coalesce(service_lines, '{}') || '{rental}'::text[]))
@@ -762,6 +779,17 @@ begin
   return jsonb_build_object('id', r.id, 'number', r.number, 'warnings', (select coalesce(jsonb_agg(c), '[]'::jsonb) from jsonb_array_elements(v_checks) c where c ->> 'level' = 'warn'));
 end $$;
 
+-- A discount given earlier can't end up bigger than what is charged: the renter would seem to have paid ahead.
+create or replace function fleet.rental_discount_fits(p_r fleet.rentals) returns void
+language plpgsql set search_path to '' as $$
+declare m record;
+begin
+  select * into m from fleet.rental_money(p_r.organization_id, array[p_r.id]);
+  if m.discounts > 0 and m.discounts > m.hire + m.extras then
+    perform fleet.rental_stop('discount', 'The discount of ' || fleet.rental_money_text(m.discounts) || ' would be more than the new total of ' || fleet.rental_money_text(m.hire + m.extras) || '. Take the discount off first.');
+  end if;
+end $$;
+
 create or replace function fleet.rental_do_change_dates(p_org uuid, p_user uuid, p_perms text[], p_data jsonb) returns jsonb
 language plpgsql set search_path to '' as $$
 declare r fleet.rentals := fleet.rental_open(p_org, p_data); s fleet.rental_settings := fleet.rental_settings_of(p_org); v_start timestamptz; v_due timestamptz := fleet.rental_time(p_data, 'dueAt', 'Return time');
@@ -777,7 +805,8 @@ begin
   v_days := fleet.rental_days_between(v_start, v_due, r.free_minutes);
   if v_days > 399 then perform fleet.rental_stop('wrong', 'A rental can be up to 399 days.', '{"field":"dueAt"}'); end if;
   q := fleet.rental_quote(r.day_minor, r.week_minor, r.month_minor, v_days);
-  v_during := tstzrange(least(v_start, coalesce(r.out_at, v_start)), v_due + make_interval(hours => s.gap_hours));
+  -- Out already: held from when this car went out, which after a swap is later than the pickup.
+  v_during := tstzrange(case when r.status = 'out' then coalesce((select lower(x.during) from fleet.rental_holds x where x.rental_id = r.id and x.released_at is null), v_start) else v_start end, v_due + make_interval(hours => s.gap_hours));
   v_way := fleet.rental_in_the_way(r.vehicle_id, v_during, r.id);
   if v_way is not null then perform fleet.rental_stop('taken', 'The car isn''t free for those dates. ' || (v_way ->> 'say') || '.', jsonb_build_object('inTheWay', v_way)); end if;
   v_checks := fleet.rental_checks(p_org, r.vehicle_id, fleet.rental_people(r.id), v_start, v_due, false, r.id);
@@ -791,6 +820,7 @@ begin
   update fleet.rentals set start_at = v_start, due_at = v_due, days = greatest(v_days, days_posted), mix = q, hire_minor = greatest((q ->> 'total')::bigint, case when status = 'out' then hire_minor else 0 end),
     base_day = days_posted, base_minor = coalesce((select sum(d.amount_minor) from fleet.rental_days d where d.rental_id = r.id), 0), version = version + 1, updated_at = now()
   where id = r.id returning * into r;
+  perform fleet.rental_discount_fits(r);
   perform fleet.rental_event(p_org, r.id, 'dates_changed', p_user, b.days || ' to ' || r.days || ' days, ' || fleet.rental_money_text(b.hire_minor) || ' to ' || fleet.rental_money_text(r.hire_minor),
     jsonb_build_object('startAt', b.start_at, 'dueAt', b.due_at), jsonb_build_object('startAt', r.start_at, 'dueAt', r.due_at));
   return jsonb_build_object('id', r.id, 'version', r.version, 'addedMinor', r.hire_minor - b.hire_minor);
@@ -821,10 +851,12 @@ begin
   exception when exclusion_violation then perform fleet.rental_taken(p_org, v_new, v_during, r.id);
   end;
   -- A hand-over started on the first car is not carried to the second.
+  perform fleet.rental_drop_files(p_org, (select jsonb_agg(jsonb_build_array(h.draft, h.marks, h.signatures, (select jsonb_agg(jsonb_build_object('file', p.file)) from fleet.rental_photos p where p.handover_id = h.id))) from fleet.rental_handovers h where h.rental_id = r.id and h.done_at is null));
   delete from fleet.rental_photos p using fleet.rental_handovers h where p.handover_id = h.id and h.rental_id = r.id and h.done_at is null;
   delete from fleet.rental_handovers h where h.rental_id = r.id and h.done_at is null;
   update fleet.rentals set vehicle_id = v_new, day_minor = t.day_minor, week_minor = t.week_minor, month_minor = t.month_minor, mix = q, hire_minor = (q ->> 'total')::bigint,
     deposit_due_minor = t.deposit_minor, km_per_day = t.km_per_day, extra_km_minor = t.extra_km_minor, version = version + 1, updated_at = now() where id = r.id returning * into r;
+  perform fleet.rental_discount_fits(r);
   perform fleet.rental_event(p_org, r.id, 'car_changed', p_user, p_data ->> 'reason', jsonb_build_object('vehicleId', v_old), jsonb_build_object('vehicleId', v_new));
   return jsonb_build_object('id', r.id, 'version', r.version, 'addedMinor', r.hire_minor - b);
 end $$;
@@ -981,7 +1013,7 @@ end $$;
 
 create or replace function fleet.rental_do_charge(p_org uuid, p_user uuid, p_perms text[], p_data jsonb) returns jsonb
 language plpgsql set search_path to '' as $$
-declare r fleet.rentals := fleet.rental_open(p_org, p_data); v_kind text := p_data ->> 'kind'; v_minor bigint := fleet.rental_minor(p_data, 'amountMinor', 'Amount'); v_id uuid; m record; f jsonb;
+declare r fleet.rentals := fleet.rental_open(p_org, p_data); v_kind text := p_data ->> 'kind'; v_minor bigint := fleet.rental_minor(p_data, 'amountMinor', 'Amount'); v_id uuid; m record; f jsonb; v_ticket text; v_n integer;
 begin
   perform fleet.rental_need(r, 'booked', 'out', 'returned', 'closed');
   if v_kind is null or v_kind not in ('fuel', 'damage', 'ticket', 'other', 'discount', 'late', 'km') then perform fleet.rental_stop('needed', 'Pick what the charge is for.', '{"field":"kind"}'); end if;
@@ -1000,7 +1032,18 @@ begin
     select * into m from fleet.rental_money(p_org, array[r.id]);
     if v_minor > m.hire + m.extras - m.discounts then perform fleet.rental_stop('wrong', 'The discount can''t be more than what was charged.', '{"field":"amountMinor"}'); end if;
   end if;
-  v_id := fleet.rental_add_charge(r, v_kind, v_minor, p_user, p_data || case when v_kind = 'ticket' then jsonb_build_object('sourceKey', 'ticket:' || upper(regexp_replace(p_data ->> 'ticketNumber', '\s', '', 'g'))) else '{}'::jsonb end);
+  if v_kind = 'ticket' then
+    v_ticket := upper(regexp_replace(p_data ->> 'ticketNumber', '\s', '', 'g'));
+    if exists (select 1 from fleet.rental_charges x where x.organization_id = p_org and x.kind = 'ticket' and x.undoes is null and upper(regexp_replace(x.ticket_number, '\s', '', 'g')) = v_ticket
+      and not exists (select 1 from fleet.rental_charges u where u.undoes = x.id)) then
+      perform fleet.rental_stop('done_already', 'That ticket is already on a rental.', '{"field":"ticketNumber"}');
+    end if;
+    -- The key counts earlier tries, so a ticket taken off one rental can go on the right one.
+    select count(*) into v_n from fleet.rental_charges x where x.organization_id = p_org and x.kind = 'ticket' and x.undoes is null and upper(regexp_replace(x.ticket_number, '\s', '', 'g')) = v_ticket;
+  end if;
+  -- Only what a person types is passed on: the rest (what it settles, its key, its toll) is the server's to say.
+  v_id := fleet.rental_add_charge(r, v_kind, v_minor, p_user, jsonb_strip_nulls(jsonb_build_object('note', fleet.rental_text(p_data, 'note', 'Note', 300), 'reason', fleet.rental_text(p_data, 'reason', 'Reason', 300), 'place', fleet.rental_text(p_data, 'place', 'Place', 80),
+    'ticketNumber', case when v_kind = 'ticket' then p_data ->> 'ticketNumber' end, 'happenedAt', case when v_kind = 'ticket' then p_data ->> 'happenedAt' end, 'sourceKey', 'ticket:' || v_ticket || ':' || v_n)));
   for f in select * from jsonb_array_elements(coalesce(p_data -> 'files', '[]'::jsonb)) loop
     insert into fleet.rental_photos (organization_id, rental_id, charge_id, side, file, created_by) values (p_org, r.id, v_id, case when v_kind = 'ticket' then 'ticket' else 'damage' end, f #>> '{}', p_user);
   end loop;
@@ -1024,6 +1067,7 @@ begin
   r := fleet.rental_open(p_org, jsonb_build_object('id', c.rental_id) || (p_data - 'id'));
   if r.status = 'closed' then update fleet.rentals set status = 'returned', closed_at = null where id = r.id returning * into r; end if;
   perform fleet.rental_undo_charge(r, c.id, v_reason, p_user);
+  if c.kind <> 'discount' then perform fleet.rental_discount_fits(r); end if;
   return jsonb_build_object('id', r.id, 'version', fleet.rental_touch(r.id));
 end $$;
 
@@ -1075,7 +1119,8 @@ begin
   v_max := case when r.status = 'cancelled' then r.cancel_fee_minor else r.no_show_fee_minor end;
   select * into m from fleet.rental_money_one(r);
   if v_fee > v_max then perform fleet.rental_stop('too_much', 'The agreed fee is ' || fleet.rental_money_text(v_max) || '.', '{"field":"keepMinor"}'); end if;
-  if v_fee > greatest(0, -m.owed) + m.deposit_held then perform fleet.rental_stop('too_much', 'Only ' || fleet.rental_money_text(greatest(0, -m.owed) + m.deposit_held) || ' is held. Keep up to that.', '{"field":"keepMinor"}'); end if;
+  if m.owed > m.deposit_held then perform fleet.rental_stop('owed', fleet.rental_money_text(m.owed - m.deposit_held) || ' is still owed. Take payment first.'); end if;
+  if v_fee > m.deposit_held - m.owed then perform fleet.rental_stop('too_much', 'Only ' || fleet.rental_money_text(m.deposit_held - m.owed) || ' is left to keep.', '{"field":"keepMinor"}'); end if;
   if v_fee > 0 then perform fleet.rental_add_charge(r, case when r.status = 'cancelled' then 'cancel_fee' else 'no_show_fee' end, v_fee, p_user, jsonb_build_object('reason', p_data ->> 'reason')); end if;
   select * into m from fleet.rental_money_one(r);
   if m.owed > 0 then

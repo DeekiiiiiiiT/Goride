@@ -30,8 +30,8 @@ export function RentalToCheck() {
         <ul className="grid gap-3 xl:grid-cols-2">
           {on === 'tolls' ? d.tolls.map((t) => (
             <li key={t.id} className={row}>
-              <div className="flex items-start gap-3"><span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#eef0ff] text-[#4338ca]"><Route className="h-5 w-5" /></span><span className="min-w-0 flex-1"><span className="block text-[16px] font-bold leading-6">{t.place}</span><span className="block text-[14px] text-[#475569]">{t.car.plate} · {t.precision === 'date' ? dayText(t.at) : whenText(t.at)}</span></span><strong className="text-[17px] tabular-nums">{money(t.amountMinor)}</strong></div>
-              {t.precision === 'date' ? <Tag tone="amber" icon={Clock}>No time given</Tag> : t.why ? <p className="text-[14px] text-[#475569]">{t.why}</p> : null}
+              <div className="flex items-start gap-3"><span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#eef0ff] text-[#4338ca]"><Route className="h-5 w-5" /></span><span className="min-w-0 flex-1"><span className="block text-[16px] font-bold leading-6">{t.place}</span><span className="block text-[14px] text-[#475569]">{t.car.plate} · {t.precision === 'date_only' ? dayText(t.at) : whenText(t.at)}</span></span><strong className="text-[17px] tabular-nums">{money(t.amountMinor)}</strong></div>
+              {t.precision === 'date_only' ? <Tag tone="amber" icon={Clock}>No time given</Tag> : t.why ? <p className="text-[14px] text-[#475569]">{t.why}</p> : null}
               {money_ ? <div className="grid grid-cols-2 gap-2.5"><button type="button" className={smallBtn} onClick={() => setNot(t)}>Not a renter</button><button type="button" className={smallBtn} onClick={() => setToll(t)}>Pick renter</button></div> : null}
             </li>
           )) : on === 'costs' ? d.costs.map((c) => (
@@ -57,7 +57,7 @@ export function RentalToCheck() {
   );
 }
 
-const TollBox = ({ t }: { t: Toll }) => <div className="flex items-center gap-3 rounded-2xl bg-[#f5f6fe] p-4"><span className="min-w-0 flex-1"><strong className="block text-[16px]">{t.place}</strong><span className="block text-[14px] text-[#475569]">{t.precision === 'date' ? dayText(t.at) : whenText(t.at)} · {t.car.plate} {t.car.name}</span></span><strong className="text-[22px] tabular-nums">{money(t.amountMinor)}</strong></div>;
+const TollBox = ({ t }: { t: Toll }) => <div className="flex items-center gap-3 rounded-2xl bg-[#f5f6fe] p-4"><span className="min-w-0 flex-1"><strong className="block text-[16px]">{t.place}</strong><span className="block text-[14px] text-[#475569]">{t.precision === 'date_only' ? dayText(t.at) : whenText(t.at)} · {t.car.plate} {t.car.name}</span></span><strong className="text-[22px] tabular-nums">{money(t.amountMinor)}</strong></div>;
 function WhoseToll({ toll: t, onClose, onNot }: { toll: Toll; onClose: () => void; onNot: () => void }) {
   const [id, setId] = useState<string | null>(null);
   const { save, busy, error } = useSave('toll_pick');

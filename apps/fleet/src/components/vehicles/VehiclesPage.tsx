@@ -675,7 +675,7 @@ export function VehiclesPage({
         toast.success("Vehicle deleted successfully");
     } catch (error) {
         console.error("Failed to delete vehicle", error);
-        toast.error("Failed to delete vehicle");
+        toast.error(error instanceof Error ? error.message : "Failed to delete vehicle");
     } finally {
         setVehicleToDelete(null);
     }
