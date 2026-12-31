@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { LegalLayout } from '@/components/legal/LegalLayout';
-import { LEGAL_EMAIL, PRIVACY_EMAIL } from '@/lib/legalContent';
 import { ROAM_LEGAL } from '@roam/business-config';
 
 export function PrivacyPage() {
@@ -30,6 +29,8 @@ export function PrivacyPage() {
             <li><a href="#plug-partners" className="text-rides-blue hover:underline">5. Roam Plug Partners (auto parts stores)</a></li>
             <li><a href="#plug" className="text-rides-blue hover:underline">6. Roam Plug</a></li>
             <li><a href="#ttag-reader" className="text-rides-blue hover:underline">7. Roam Fleet T-Tag Reader (browser extension)</a></li>
+            <li><a href="#driver" className="text-rides-blue hover:underline">8. Roam Driver</a></li>
+            <li><a href="#fleet" className="text-rides-blue hover:underline">9. Roam Fleet</a></li>
           </ul>
         </section>
 
@@ -126,8 +127,8 @@ export function PrivacyPage() {
                 <p><strong>Right to Object:</strong> You have the right to object to our processing of your personal data for direct marketing purposes.</p>
               </div>
               <p className="mt-8">
-                To exercise any of these rights, please contact our Data Protection Officer at{' '}
-                <code className="rounded bg-surface-variant px-2 py-1 text-haul-indigo">{PRIVACY_EMAIL}</code>.
+                To use any of these rights, email{' '}
+                <a href={`mailto:${ROAM_LEGAL.privacyContactEmail}?subject=Privacy%20request`} className="break-words text-rides-blue underline">{ROAM_LEGAL.privacyContactEmail}</a>.
               </p>
             </div>
           </section>
@@ -232,7 +233,7 @@ export function PrivacyPage() {
             </div>
           </section>
 
-          <section id="ttag-reader" className="scroll-mt-32 pb-12">
+          <section id="ttag-reader" className="scroll-mt-32">
             <h2 className="mb-6 text-2xl font-semibold text-haul-indigo">7. Roam Fleet T-Tag Reader (browser extension)</h2>
             <div className="space-y-4 text-lg leading-relaxed text-fleet-slate">
               <p>
@@ -263,15 +264,73 @@ export function PrivacyPage() {
               </p>
             </div>
           </section>
+
+          <section id="driver" className="scroll-mt-32">
+            <h2 className="mb-6 text-2xl font-semibold text-haul-indigo">8. Roam Driver</h2>
+            <div className="space-y-4 text-lg leading-relaxed text-fleet-slate">
+              <p>
+                <strong>Where you are, during a trip.</strong> When you start a trip, Roam Driver collects your exact location to record the route and distance, even when the app is closed, the screen is locked or you are using another app. It asks you first, and you can say Not now. On Android a notification shows the whole time. Recording stops when you complete or cancel the trip, and by itself after 12 hours. The route is saved with the trip.
+              </p>
+              <p>
+                <strong>Where you are, while you are online.</strong> If you go online for ride requests, we also use your location to find requests near you. On a ride booked through Roam, the passenger can see where you are. Location updates from a ride are kept for 30 days. Going offline stops it.
+              </p>
+              <p>
+                <strong>What we keep about you.</strong> Your name, email and phone number; your licence, proof of address and any other papers you or your company add; the vehicle you drive; bank details, if they are added for your pay; when you were online; and the ID that Uber or inDrive gives you, so your trips can be matched.
+              </p>
+              <p>
+                <strong>What you log.</strong> Trips with their times, places and fares; fuel, tolls, repairs and the condition of your vehicle; odometer readings; the cash you collected and paid in; and the photos you take of pumps, receipts, odometers and papers.
+              </p>
+              <p>
+                <strong>Photos that are read for you.</strong> To save you typing, we send photos of pumps, receipts, odometers and papers to a reading service, Google or OpenAI, which reads the numbers and dates for us.
+              </p>
+              <p>
+                <strong>Who sees it.</strong> If you drive for a company, the people there who are allowed to can see your trips with their routes, your logs, photos, papers and pay. That is how they pay you and look after the vehicle. Another company never can. Roam staff see it only when they help you, fix a problem or keep Roam safe. Companies that host our data, read photos, show maps, send our emails and tell us when the app fails handle it for us. We don&apos;t sell it or use it for ads.
+              </p>
+              <p>
+                <strong>When the app fails.</strong> The app sends us a report: what went wrong, the kind of phone, and sometimes a recording of the screens with the words and pictures hidden.
+              </p>
+              <p>
+                <strong>How long we keep it.</strong> While you have an account. If you leave a company, your bank details there are deleted after 90 days, once nothing is owed either way. Records of when you were online are deleted after 400 days.
+              </p>
+              <p>
+                <strong>Deleting your account.</strong> In the app: Settings, then Delete my account. Without the app: email{' '}
+                <a href={`mailto:${ROAM_LEGAL.privacyContactEmail}?subject=Delete%20my%20Roam%20Driver%20account`} className="break-words text-rides-blue underline">{ROAM_LEGAL.privacyContactEmail}</a>{' '}
+                from the address on your account. Your sign-in, your personal details and your licence and address photos are removed. Trips, pay, fuel, toll and money records that a company must keep by law stay with that company, with your name only where the company needs it.
+              </p>
+            </div>
+          </section>
+
+          <section id="fleet" className="scroll-mt-32 pb-12">
+            <h2 className="mb-6 text-2xl font-semibold text-haul-indigo">9. Roam Fleet</h2>
+            <div className="space-y-4 text-lg leading-relaxed text-fleet-slate">
+              <p>
+                <strong>What we keep.</strong> Your name, email and phone number; your company and the people you invite; your vehicles and their papers; your drivers and what is in section 8; and the trips, fuel, tolls, repairs, payments and bank, card and platform statements you upload or enter.
+              </p>
+              <p>
+                <strong>Where your vehicles are.</strong> Only if you fit a tracker to a vehicle and add it to Roam Fleet. Then we collect where that vehicle is and how far it goes, all the time the tracker is on, whether or not a trip is running. Tell the people who drive it.
+              </p>
+              <p>
+                <strong>Documents that are read for you.</strong> When you ask us to read a photo or a document, we send it to a reading service, Google or OpenAI, which reads the details for us.
+              </p>
+              <p>
+                <strong>Who sees it.</strong> The people in your company, by the role you give them, and each driver sees their own. Another company never can. Roam staff see it only when they help you, fix a problem or keep Roam safe. Companies that host our data, read documents, show maps, send our emails and tell us when the app fails handle it for us. We don&apos;t sell it or use it for ads.
+              </p>
+              <p>
+                <strong>Deleting your account.</strong> In Roam Fleet: open your account menu, then Delete my account. If you own a company with other people in it, hand it to someone else first, or ask us to close it. Without the app: email{' '}
+                <a href={`mailto:${ROAM_LEGAL.privacyContactEmail}?subject=Delete%20my%20Roam%20Fleet%20account`} className="break-words text-rides-blue underline">{ROAM_LEGAL.privacyContactEmail}</a>{' '}
+                from the address on your account. Money records that must be kept by law are kept.
+              </p>
+            </div>
+          </section>
         </div>
 
         <div className="mt-16 flex flex-col items-center justify-between gap-6 border-t border-outline-variant pt-8 md:flex-row">
-          <p className="text-on-surface-variant">Questions about this policy? Reach out to our legal team.</p>
+          <p className="text-on-surface-variant">Questions about this policy?</p>
           <a
-            href={`mailto:${LEGAL_EMAIL}?subject=Privacy%20Policy%20Inquiry`}
+            href={`mailto:${ROAM_LEGAL.privacyContactEmail}?subject=Privacy%20question`}
             className="rounded bg-haul-indigo px-8 py-3 text-sm font-medium text-white transition-opacity hover:opacity-90"
           >
-            Contact Legal Support
+            Email us
           </a>
         </div>
       </div>
