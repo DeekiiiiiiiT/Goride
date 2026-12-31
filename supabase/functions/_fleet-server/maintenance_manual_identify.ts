@@ -681,10 +681,13 @@ function flatModel(value: string | null | undefined): string {
 const BODY_WORDS = new Set([
   "van", "wagon", "hatchback", "hatch", "sedan", "saloon", "coupe", "convertible", "cabriolet", "cabrio",
   "roadster", "pickup", "truck", "suv", "mpv", "minivan", "bus", "coach", "estate", "combi", "panel", "crossover",
+  // Honda's own second body of a car (the Stepwgn Spada), kept in the catalogue as a version of that car, never as a model.
+  "spada",
 ]);
 
-/** Powertrain badges a title prints: e:HEV, e-HEV, HEV, PHEV, Hybrid, ハイブリッド. */
-const POWERTRAIN_BADGE = /e\s*[:：\-]?\s*hev\b|\bp?hev\b|\bhybrid\b|ハイブリッド/gi;
+/** Powertrain badges a title prints: e:HEV, e-HEV, HEV, PHEV, Hybrid, Plug-in Hybrid, e:FCEV, Fuel Cell, ハイブリッド. */
+const POWERTRAIN_BADGE =
+  /\bplug[\s\-]*in(?=\s*(?:hybrid|hev)\b)|\be\s*[:：\-]?\s*fcev\b|\bfcev\b|\bfuel\s*cell\b|プラグイン|燃料電池|e\s*[:：\-]?\s*hev\b|\bp?hev\b|\bhybrid\b|ハイブリッド/gi;
 
 /** A model name without its body words: "Probox Van & Wagon" → "probox". */
 function modelCore(value: string | null | undefined): string {
@@ -810,6 +813,9 @@ function monthIndex(year: number, month: number | null | undefined, end: boolean
 
 /** A book is often printed a little before its cars: up to this many months early still counts. */
 const PRINTED_EARLY_MONTHS = 3;
+
+/** A maker makes a new car's book up to this many months before the car is on sale. */
+const FILE_BEFORE_SALE_MONTHS = 6;
 
 function spanHolds(span: Span, at: number): boolean {
   if (span.from == null) return false;
@@ -1235,13 +1241,17 @@ export function matchCatalogueFamily(
   // exact name, because the catalogue keeps some body words as separate cars (Suzuki Every / Every Wagon, Mazda
   // Flair / Flair Wagon / Flair Crossover): a "Suzuki Every Wagon" book is never put on the Every van. The years kept
   // are those of the cars that matched, not the whole family's.
+  // Only those cars speak for the book from here on: a family can hold another model under the same code (the GM6 is
+  // the Grace and the City), and its engine, name and years are never the book's.
+  type Car = ReturnType<typeof carsOf>[number];
+  type Hit = { family: CatalogueFamily; cars: Car[]; years: Span[] };
   const byName = (same: (carModel: string | null | undefined) => boolean) => {
-    const out: Array<{ family: CatalogueFamily; years: Span[] }> = [];
+    const out: Hit[] = [];
     for (const family of families) {
       // Each catalogue car with its OWN years. The family-wide years also hold its sister cars (the 4WD family's
       // Tank runs to 2022), so they are used only for a family that lists no cars.
       const hits = carsOf(family).filter((car) => flat(car.make) === wantedMake && same(car.model));
-      if (hits.length) out.push({ family, years: hits.flatMap((car) => car.years ?? family.years) });
+      if (hits.length) out.push({ family, cars: hits, years: hits.flatMap((car) => car.years ?? family.years) });
     }
     return out;
   };
@@ -1267,8 +1277,10 @@ export function matchCatalogueFamily(
       const own = byBookName(name);
       for (const hit of own.length ? own : byBookName(badgeInFull(name, names, models))) {
         const have = rows.find((row) => row.family.platform_id === hit.family.platform_id);
-        if (have) have.years.push(...hit.years);
-        else rows.push({ family: hit.family, years: [...hit.years] });
+        if (have) {
+          have.cars.push(...hit.cars);
+          have.years.push(...hit.years);
+        } else rows.push({ family: hit.family, cars: [...hit.cars], years: [...hit.years] });
       }
     }
     twoNames = rows.length > 0;
@@ -1284,7 +1296,7 @@ export function matchCatalogueFamily(
       const hits = carsOf(family).filter(
         (car) => flat(car.make) === wantedMake && codeWords(car.chassis_code).some((code) => docCodes.includes(code)),
       );
-      if (hits.length) rows.push({ family, years: hits.flatMap((car) => car.years ?? family.years) });
+      if (hits.length) rows.push({ family, cars: hits, years: hits.flatMap((car) => car.years ?? family.years) });
     }
   }
   if (!rows.length) return { ...none("not_in_catalogue"), close: closeFamilies(families, make, model, modelCodes) };
@@ -1316,16 +1328,16 @@ export function matchCatalogueFamily(
     // R8-05a: a car added from a book carries no years, so no date picks it. Its family is tried only after the dated
     // generations have failed the engine test, never beside them: a new no-year car must never compete with a dated
     // generation, but its own book must still find it.
-    const spansOf = (row: { family: CatalogueFamily }): Span[] =>
-      row.family.cars?.length ? row.family.cars.flatMap((car) => car.years ?? []) : row.family.years;
-    const noYears = (row: { family: CatalogueFamily }): boolean => {
+    const spansOf = (row: Hit): Span[] =>
+      row.family.cars?.length ? row.cars.flatMap((car) => car.years ?? []) : row.family.years;
+    const noYears = (row: Hit): boolean => {
       const spans = spansOf(row);
       return !spans.length || spans.every((span) => span.from == null);
     };
     const undated = rows.filter(noYears);
     const dated = rows.filter((row) => !noYears(row));
     const holding = dated.filter((row) => row.years.some((span) => spanHolds(span, fileMadeAt)));
-    let primary: Array<{ family: CatalogueFamily; years: Span[] }>;
+    let primary: Hit[];
     if (holding.length) {
       primary = holding;
     } else {
@@ -1344,14 +1356,22 @@ export function matchCatalogueFamily(
     const fuel = bookFuel(clues.fuel, kind);
     const engineCc = (clues.engineCc ?? []).filter((cc) => Number.isFinite(cc) && cc > 0);
     if (kind || fuel || engineCc.length) {
-      const engineFit = (list: Array<{ family: CatalogueFamily; years: Span[] }>): Array<{ family: CatalogueFamily; years: Span[] }> =>
+      const engineFit = (list: Hit[]): Hit[] =>
         list
           .map((row) => {
-            const cars = carsOf(row.family).filter((car) => carFitsBookEngine(car, engineCc, kind, fuel));
-            return cars.length ? { family: row.family, years: cars.flatMap((car) => car.years ?? row.family.years) } : null;
+            const cars = row.cars.filter((car) => carFitsBookEngine(car, engineCc, kind, fuel));
+            return cars.length ? { family: row.family, cars, years: cars.flatMap((car) => car.years ?? row.family.years) } : null;
           })
-          .filter((row): row is { family: CatalogueFamily; years: Span[] } => row != null);
-      const fitted = engineFit(primary);
+          .filter((row): row is Hit => row != null);
+      // A maker prints the book before the car is on sale (the Feb 2026 CR-V's file was made in Sep 2025). When no
+      // generation on sale that month has the book's engine, the one that starts within the next six months is the
+      // book's, before any that had already ended.
+      const onSale = holding.length ? engineFit(primary) : [];
+      const coming = onSale.length ? [] : engineFit(dated.filter((row) => row.years.some((span) => {
+        const start = span.from == null ? null : monthIndex(span.from, span.fromMonth, false);
+        return start != null && start > fileMadeAt && start <= fileMadeAt + FILE_BEFORE_SALE_MONTHS;
+      })));
+      const fitted = onSale.length ? onSale : coming.length ? coming : holding.length ? [] : engineFit(primary);
       // The no-year family is only the last resort: the dated generations gave no engine match.
       const undatedFit = primary === undated ? [] : engineFit(undated);
       rows = fitted.length ? fitted : undatedFit;
@@ -1384,7 +1404,10 @@ export function matchCatalogueFamily(
     return { ...none("several_generations"), close: rows.map((row) => row.family) };
   }
 
-  const winners = rows.map((row) => row.family)
+  // A family is named by the book's own car, never by the other model that shares its code.
+  const winners = rows.map((row) =>
+    row.cars.some((car) => flat(car.model) === flat(row.family.model)) ? row.family : { ...row.family, make: row.cars[0].make, model: row.cars[0].model }
+  )
     .sort((a, b) => String(a.label ?? a.name).localeCompare(String(b.label ?? b.name)));
   // R8-05h: a quiet book (no code, no date) that the file date settled keeps its cars' own months too. Without them a
   // GK Fit book ran 2013 – 2020 by years alone, so the Feb 2020 GR cars counted as inside it and took its figures. The
