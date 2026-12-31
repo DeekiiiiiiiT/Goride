@@ -52,7 +52,7 @@ App content → **Location permissions** (background location). Google accepts o
 - [ ] The iPhone code is built in Xcode (written on Windows, never compiled) and tried on an iPhone
 - [ ] The server part (`fleet-core`: `/trips/road-km`) is live first
 - [ ] Video recorded with the test account
-- [ ] Privacy policy still matches (it already names background location for drivers)
+- [ ] The live privacy page has its Roam Driver section (`/privacy#driver`). Until 30 Dec 2026 it had none
 
 ## Where the rules are
 

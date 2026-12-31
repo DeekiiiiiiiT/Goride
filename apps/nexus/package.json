@@ -1,0 +1,20 @@
+{
+  "name": "@roam/nexus",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "dev": "node site/preview.mjs 3050",
+    "build": "node site/build.mjs",
+    "preview": "node site/serve-built.mjs 3050"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}

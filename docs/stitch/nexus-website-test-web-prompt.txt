@@ -1,0 +1,71 @@
+ROAM NEXUS WEBSITE: STITCH TEST PROMPT (GOOGLE STITCH), DESKTOP
+
+HOW TO USE THIS FILE
+- Start a NEW Stitch project, choose "Web" and the Balanced mode.
+- First paste: everything between "FIRST PASTE" and "END OF FIRST PASTE" (Screens 1 and 2).
+- Then paste Screen 3, then Screen 4, one at a time. Count the drawings: 4 in total.
+- Never paste the last section.
+
+
+==================== FIRST PASTE ====================
+
+Roam Nexus website (desktop):
+
+Roam Nexus is the parent brand of six transport products. "Nexus" comes from the Latin for "to bind or tie", so the whole design is ONE giant 3D knot, tied from six roads, one road for each product. The page is cinematic, bold, modern and futuristic, like a frame from a high-end animated film: a beautifully lit, highly detailed 3D object on a dark graphite background, with very large, clean white headings and lots of empty space. Desktop website, 1440 px wide, dark mode. Each screen is one full view, 1440 x 900, no inner scrolling. Draw only the screens asked for in this message.
+
+BRAND IDENTITY
+- Colours: page #0d1016, with a soft lighter patch #252a36 behind the 3D object; headings #f3f1ec; body text #d9dbe1; main button #f3f1ec with #14161b text; small pill #2a2f3b with #f3f1ec text.
+- The six roads. Each is a wide, flat 3D ribbon with rounded edges and its own real surface:
+  1. Roam Fleet: dark asphalt with white dashed lane markings and off-white sides #e8ecf4. Carries delivery vans, box trucks and cars.
+  2. Roam Rides: glossy deep violet night road, sides #9a63ff, with thin red and white light trails. Carries cars.
+  3. Roam Driver: black-green dashboard glass, sides #10c98d, with a glowing mint route line down the middle and small gauge ticks along both edges. Carries mint direction arrows.
+  4. Roam Rush: bright orange woven fabric ribbon, sides #ff6326, with cream stitched edges. Carries brown paper food bags and shopping bags full of groceries.
+  5. Roam Rush Courier: bright yellow painted bike lane, sides #ffc41f, with white bicycle symbols. Carries yellow delivery scooters with a black box on the back.
+  6. Roam Plug: smooth bright blue transit line, sides #2a6cff, with a white centre stripe and round white station stops. Carries yellow taxis, white buses and red map pins.
+- Vehicles and bags are small, realistic 3D models with doors, wheels, windows and lights. Traffic drives on the LEFT.
+- Light: one soft studio light from above and one warm orange glow from the centre of the knot. Soft real shadows where one road passes over another.
+- Type: headings "Space Grotesk" semibold, 88 px on the first screen and 70 px on the others, tight spacing; body "Inter" 20 px.
+- Buttons: 52 px tall, fully rounded. Every action is a visible button.
+
+DESIGN PRINCIPLES
+- The 3D object is the hero. Words stay on the left, the object fills the right.
+- Very little text: one heading, one short line, at most one button or pill.
+- No people, faces or hands. No flags, no other company's logos, no maps, no globe, no network of dots and lines.
+- No cards, no icon grids, no statistics, no reviews, no invented numbers.
+- Words never sit on top of a road.
+
+
+SCREEN 1: The knot
+One full view, 1440 x 900, dark mode.
+- Top bar with no background: "Roam Nexus" in white semibold on the left. Nothing else.
+- On the right two thirds: the giant knot, seen from above at an angle. All six roads are closed loops woven together around an open centre, like a decorative Celtic knot made of motorways. Each road clearly passes OVER the next one, then UNDER the one after. All six colours are easy to tell apart. Tiny vehicles, bags and scooters travel along every road. A warm orange glow comes up through the open centre.
+- On the left, centred vertically: heading "Where everything that moves meets." on four lines. Under it: "Rides, deliveries, vehicles and places, tied into one." Then one off-white button "See what we make".
+
+SCREEN 2: One road pulled forward, Roam Rush
+One full view, 1440 x 900, dark mode.
+- Top bar with no background: "Roam Nexus" in white semibold on the left. Nothing else.
+- The knot has loosened. The orange woven ribbon sweeps close across the lower half of the view, from the bottom left up to the right edge, large enough to see the weave and the cream stitching. Standing on it: two brown paper food bags with twisted handles and a round orange sticker with a fork and spoon, and two shopping bags showing bread, milk, greens and oranges.
+- Behind it, far away and very dark, the other five roads hang in loose open loops.
+- Top left, clear of every road: heading "Roam Rush". Under it: "Order food and goods from shops near you." Then a small pill "Coming soon".
+
+==================== END OF FIRST PASTE ====================
+
+
+SCREEN 3: Two roads cross
+Same Roam Nexus website, colours, 3D style and lighting as the earlier screens in this project. One full view, 1440 x 900, dark graphite background #0d1016, dark mode.
+- Top bar with no background: "Roam Nexus" in white semibold on the left. Nothing else.
+- On the right, two large 3D roads cross close to the viewer. The upper one is black-green dashboard glass with a glowing mint route line, small gauge ticks along its edges and one mint direction arrow. The lower one is dark asphalt with white dashed markings, a white delivery van and a red box truck.
+- From the upper road, eight small green rounded tiles fall down onto the lower road. Each tile has one white symbol: a route line, a fuel pump, a toll barrier, or the letters J$.
+- Far behind, very dark, the other four roads hang in loose loops.
+- Top left, clear of every road: heading "Pull one strand and you find another." on three lines. Under it: "What a driver logs in Roam Driver lands in Roam Fleet."
+
+SCREEN 4: The logo
+Same Roam Nexus website, colours and lighting as the earlier screens in this project. One full view, 1440 x 900, dark graphite background #0d1016, dark mode.
+- Top bar with no background: "Roam Nexus" in white semibold on the left. Nothing else.
+- On the right: the same knot, now seen straight from above and pulled tight into a clean logo. Six smooth plain ribbons with no markings and no vehicles, woven over and under around an open centre: off-white #e8ecf4, violet #9a63ff, green #10c98d, orange #ff6326, yellow #ffc41f, blue #2a6cff. Perfectly even, like a six-petal flower made of interlocking rings, with small soft shadows at each crossing.
+- On the left, centred vertically: heading "Roam Nexus". Under it: "Six products. One knot." Then one off-white button "Back to the start".
+
+
+==================== FOR CLAUDE: DO NOT PASTE ====================
+- This is a test of Stitch against the built sample (apps/nexus/site, http://localhost:3050). The sample stays the approved look; Stitch only draws still pictures.
+- Compare: is the over and under weave right, are the six roads recognisable, is each object recognisable alone, do the words match exactly, were any extra parts invented.

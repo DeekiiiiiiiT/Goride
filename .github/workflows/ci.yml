@@ -369,6 +369,9 @@ jobs:
           pnpm --filter @roam/plug exec vitest run site/site.test.ts src/links.test.ts
           node node_modules/@playwright/test/cli.js test -c playwright.website.config.ts
 
+      - name: roamnexus.app website
+        run: pnpm --filter @roam/nexus build
+
       - name: Deno test price engine math
         run: deno test --allow-read supabase/functions/_shared/priceEngineMath.test.ts
 

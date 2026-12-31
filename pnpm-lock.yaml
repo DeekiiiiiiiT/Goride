@@ -1630,6 +1630,16 @@ importers:
         specifier: ^3.2.4
         version: 3.2.4(@types/node@20.19.40)(jiti@2.7.0)(jsdom@30.0.1(@noble/hashes@1.8.0))(lightningcss@1.30.1)(terser@5.49.0)
 
+  apps/nexus:
+    dependencies:
+      three:
+        specifier: 0.180.0
+        version: 0.180.0
+    devDependencies:
+      esbuild:
+        specifier: 0.25.12
+        version: 0.25.12
+
   apps/partners:
     dependencies:
       '@capacitor/android':
