@@ -47,6 +47,7 @@ import { registerOldProfile } from "./old_profile.ts";
 import { isId, registerMyVehicle, tellService } from "./my_vehicle.ts";
 import { registerMyAccount } from "./my_account.ts";
 import { registerHolds } from "./holds.ts";
+import { registerOrders } from "./orders.ts";
 import { refuseSuspended, suspendedWhy } from "./suspended.ts";
 import { registerPlugAdmin } from "./plug_admin.ts";
 import { refuseSwitchedOff } from "./switched_off.ts";
@@ -695,6 +696,7 @@ registerPumpPhoto(app, {
 registerPhones(app, { admin, who: requireExplorer, profile: ensureProfile });
 registerMyAccount(app, { admin, who: requireExplorer, takeBackPin });
 registerHolds(app, { admin, who: requireExplorer, hit: hitLimit, profile: ensureProfile });
+registerOrders(app, { admin, who: requireExplorer, hit: hitLimit, profile: ensureProfile });
 registerPlugAdmin(app, { admin, who: userFrom, sendMail, push: (userId, m) => pushToPlug(admin(), userId, m), cron: authorizeCronOrServiceRole, partnersUrl: Deno.env.get("PARTNERS_APP_URL")?.trim(), appUrl: Deno.env.get("PLUG_ADMIN_URL")?.trim(), plugUrl: Deno.env.get("PLUG_APP_URL")?.trim() });
 
 app.get("/me/export", async (c) => {
@@ -717,6 +719,9 @@ app.get("/me/export", async (c) => {
     const { data: holds, error: holdsError } = await sb.schema("partners").rpc("plug_my_holds", { p_user: user.id });
     if (holdsError) throw new Error("Could not export");
     dump.holds = holds || [];
+    const { data: orders, error: ordersError } = await sb.schema("partners").rpc("plug_my_orders", { p_user: user.id, p_all: true });
+    if (ordersError) throw new Error("Could not export");
+    dump.orders = orders || [];
     // The phone's address for alerts works like a key, so only that there is one, and when it was last used.
     const { data: phones, error: phonesError } = await sb.schema("explorer").rpc("my_phones", { p_user: user.id });
     if (phonesError) throw new Error("Could not export");

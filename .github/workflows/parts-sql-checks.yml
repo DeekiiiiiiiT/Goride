@@ -119,6 +119,7 @@ on:
       - 'supabase/tests/partners_cleanup_checks.sql'
       - 'supabase/tests/partners_mechanics_sections_checks.sql'
       - 'supabase/tests/partners_mechanics_services_checks.sql'
+      - 'supabase/tests/partners_mechanics_orders_checks.sql'
       - 'supabase/tests/plug_store_stock_checks.sql'
       - 'supabase/tests/plug_home_checks.sql'
       - 'supabase/tests/plug_fuel_photo_checks.sql'
@@ -285,6 +286,7 @@ on:
       - 'supabase/tests/partners_cleanup_checks.sql'
       - 'supabase/tests/partners_mechanics_sections_checks.sql'
       - 'supabase/tests/partners_mechanics_services_checks.sql'
+      - 'supabase/tests/partners_mechanics_orders_checks.sql'
       - 'supabase/tests/plug_store_stock_checks.sql'
       - 'supabase/tests/plug_home_checks.sql'
       - 'supabase/tests/plug_fuel_photo_checks.sql'
@@ -532,6 +534,8 @@ jobs:
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/partners_mechanics_sections_checks.sql
           docker cp supabase/tests/partners_mechanics_services_checks.sql "$db_container":/tmp/partners_mechanics_services_checks.sql
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/partners_mechanics_services_checks.sql
+          docker cp supabase/tests/partners_mechanics_orders_checks.sql "$db_container":/tmp/partners_mechanics_orders_checks.sql
+          docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/partners_mechanics_orders_checks.sql
           docker cp supabase/tests/plug_store_stock_checks.sql "$db_container":/tmp/plug_store_stock_checks.sql
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/plug_store_stock_checks.sql
           docker cp supabase/tests/plug_home_checks.sql "$db_container":/tmp/plug_home_checks.sql

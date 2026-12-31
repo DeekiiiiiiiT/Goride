@@ -628,3 +628,29 @@ Deno.test("asks to hold a part: only the timer sends, what didn't go out is trie
   assertEquals(yes.mails.every((m) => !/[\r\n]/.test(m.subject) && !m.html.includes("<Main>")), true);
   assertEquals([yes.mails[0].text.includes("2 × Pads"), yes.mails[0].text.includes("3:10 PM"), yes.mails[0].text.includes("tomorrow")], [true, true, true]);
 });
+
+Deno.test("orders: each step reaches the database once, a wrong one doesn't", async () => {
+  const { req, calls } = setup();
+  const [b, o, l] = ["00000000-0000-4000-8000-000000000001", "00000000-0000-4000-8000-000000000002", "00000000-0000-4000-8000-000000000003"], at = "2026-12-31T14:00:00Z";
+  const good: [string, unknown, string][] = [["yes", {}, "yes"], ["no", { reason: "no_part" }, "no"], ["time", { at }, "time"], ["time", { at, over: true }, "time"], ["time", { yes: false, offer: at }, "time"], ["arrived", { odometer: 5 }, "arrived"], ["arrived", {}, "arrived"], ["start", {}, "start"],
+    ["ready", { jobs: [{ id: l, done: true, price: 5.55 }, { id: b, done: false, why: "no_part" }] }, "ready"], ["not-ready", {}, "not_ready"], ["paid", { how: "cash" }, "paid"], ["didnt-come", {}, "didnt_come"], ["cancel", { reason: "mechanic_out" }, "cancel"]];
+  for (const [path, body] of good) assertEquals((await req("POST", `/b/${b}/orders/${o}/${path}`, body)).status, 200, path);
+  assertEquals(calls.map((c) => [c.fn, c.args.p_order, c.args.p_step, c.args.d]), good.map(([, body, step]) => ["shop_order_step", o, step, body]));
+  const bad: [string, unknown][] = [["yes", { price: 1 }], ["no", {}], ["no", { reason: "busy" }], ["time", { at: "9 am" }], ["time", { yes: true }], ["arrived", { odometer: -1 }], ["ready", {}], ["ready", { jobs: [{ id: l, done: false }] }], ["ready", { jobs: [{ id: l, done: true, price: -1 }] }], ["paid", { how: "not_said" }], ["cancel", { reason: "why not" }]];
+  for (const [path, body] of bad) assertEquals((await req("POST", `/b/${b}/orders/${o}/${path}`, body)).status, 422, path);
+  assertEquals((await req("GET", `/b/${b}/orders?find=${"9".repeat(21)}`)).status, 422); assertEquals((await req("GET", `/b/${b}/orders/totals?from=2026-01-02&to=2026-01-01`)).status, 422);
+  assertEquals(calls.length, good.length);
+});
+
+Deno.test("orders: only the timer sends; phones before emails; what failed is tried again, a lost phone is dropped", async () => {
+  const n = { title: "New order", words: "Oil change, Tue 5 Jan, 9:00 AM. Answer by 9:30 AM", link: "/jobs/1?business=b1" };
+  const list = [{ id: "e1", channel: "email", kind: "asked", ...n, email: "o@local.test", business: "A & <B>" }, { id: "e2", channel: "email", kind: "orders_off", ...n, email: "o@local.test", business: "A" }, { id: "e3", channel: "email", kind: "asked", ...n, email: null, business: "A" },
+    { id: "c1", channel: "plug", kind: "yes", ...n, userId: "u5" }, { id: "c2", channel: "plug", kind: "yes", ...n, userId: "later" }, { id: "p1", channel: "phone", kind: "asked", ...n, token: "t", replaces: "o1" }];
+  const no = setup({ take_job_notices: list });
+  assertEquals([(await no.req("POST", "/jobs/orders", {}, { "X-Fleet-Cron-Secret": "wrong" })).status, no.calls.length], [403, 0]);
+  const yes = setup({ take_job_notices: list }, {}, ["sent", "unknown"]);
+  const r = await yes.req("POST", "/jobs/orders", {}, { "X-Fleet-Cron-Secret": "timer", Authorization: "" });
+  assertEquals([r.status, await r.json()], [200, { sent: 4, gone: 0, failed: 2 }]);
+  assertEquals(yes.calls.filter((c) => c.fn === "finish_job_notice").map((c) => c.args.p_id).sort(), ["c1", "e1", "e3", "p1"]);
+  assertEquals([yes.mails[0].subject, yes.mails[0].text.includes("Answer: https://"), yes.mails[0].html.includes("<B>"), yes.mails[1].text.includes("Turn them on")], ["New order: Oil change, Tue 5 Jan, 9:00 AM", true, false, true]);
+});

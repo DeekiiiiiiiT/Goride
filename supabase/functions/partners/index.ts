@@ -26,7 +26,9 @@ const app = createApp({
   rpc: async (fn, args) => await (db as any).rpc(fn, args),
   sendMail,
   sendPush: async (p) => {
-    const r = await sendFcmPush(p.token, p.title, p.text, p.url, "partners", { channel: "reorder", replaces: p.replaces, keepFor: 3 * 3600, timeoutMs: 10_000 });
+    const r = await sendFcmPush(p.token, p.title, p.text, p.url, "partners", p.urgent
+      ? { channel: "jobs", replaces: p.replaces, keepFor: 1800, timeoutMs: 10_000, urgent: true }
+      : { channel: "reorder", replaces: p.replaces, keepFor: 3 * 3600, timeoutMs: 10_000 });
     return r.ok ? "sent" : r.stale ? "gone" : "failed";
   },
   // deno-lint-ignore no-explicit-any

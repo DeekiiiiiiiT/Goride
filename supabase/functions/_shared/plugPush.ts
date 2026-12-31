@@ -18,8 +18,8 @@ async function toPhones(sb: SupabaseClient, userId: string, m: Alert): Promise<W
   if (error) throw new Error(error.message);
   const phones = (data || []) as { token: string }[];
   if (!phones.length || !canSendFcm()) return { took: 0, failed: 0 };
-  // A shop's answer about a part is worth waking the phone for. The rest can wait until it's picked up.
-  const hold = m.link.startsWith("/me/holds");
+  // A shop's answer about a part or a car is worth waking the phone for. The rest can wait until it's picked up.
+  const hold = m.link.startsWith("/me/holds") || m.link.startsWith("/me/orders");
   const print = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify([m.title, m.body, m.link])));
   const replaces = [...new Uint8Array(print).slice(0, 12)].map((b) => b.toString(16).padStart(2, "0")).join("");
   const went = await Promise.all(phones.map(async ({ token }) => {

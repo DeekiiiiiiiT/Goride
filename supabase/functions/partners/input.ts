@@ -26,6 +26,7 @@ const qty = z.number({ message: "Enter a quantity" }).int("Use a whole number").
 const count = z.number({ message: "Enter how many" }).int("Use a whole number").min(0, "Can't be below 0").max(1_000_000);
 const money = z.number({ message: "Enter an amount" }).min(0, "Can't be below 0").max(9_999_999_999)
   .refine((v) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-4, "Use 2 decimals at most");
+const moment = z.string().datetime({ offset: true });
 const reason = need(200, "Say why");
 const note = opt(500);
 const condition = z.enum(["new", "used", "rebuilt"]);
@@ -116,6 +117,16 @@ export const body = {
   section: z.object({ on: z.boolean() }).strict(),
   /** A garage's services. Off keeps what was set, so it needs nothing else. */
   services: z.object({ services: z.array(oneService).min(1).max(40).refine((v) => new Set(v.map((s) => s.service)).size === v.length, "The same one was sent twice") }).strict(),
+  orderNo: z.object({ reason: z.enum(["fully_booked", "no_part", "cant_do", "not_this_car"]) }).strict(),
+  /** A new time, or the answer to the customer's. `over`: yes, also when that hour is full. */
+  orderTime: z.union([z.object({ at: moment, over: z.boolean().optional() }).strict(), z.object({ yes: z.boolean(), offer: moment }).strict()]),
+  orderArrived: z.object({ odometer: z.number().int("Use a whole number").min(0).max(5_000_000, "Check the odometer").nullable().optional() }).strict(),
+  /** Every agreed job: done (at its price or less), or not done and why. The bill is added up by the database. */
+  orderReady: z.object({
+    jobs: z.array(z.union([z.object({ id, done: z.literal(true), price: servicePrice.optional() }).strict(), z.object({ id, done: z.literal(false), why: z.enum(["not_needed", "customer_said", "no_part", "no_time"]) }).strict()])).max(60),
+  }).strict(),
+  orderPaid: z.object({ how: z.enum(["cash", "card", "transfer", "not_paid"]) }).strict(),
+  orderCancel: z.object({ reason: z.enum(["part_didnt_come", "mechanic_out", "closed_that_day", "something_else"]) }).strict(),
   orders: z.object({ on: z.boolean(), problems: z.boolean(), fee: servicePrice, feeOff: z.boolean(), carsAnHour: z.number().int("Use a whole number").min(1, "1 or more").max(20, "20 at most"), closedDays: z.array(day10).max(60, "60 days at most") })
     .strict().partial().refine(notEmpty, "Nothing to save"),
   editBusiness: z.object(businessFields).strict().partial().refine(notEmpty, "Nothing to save"),
@@ -247,6 +258,9 @@ export const query = {
   ordered: z.object({ shop: id.optional(), afterAt: stamp, afterId: id.optional(), limit }).strict().refine(cursorTogether("afterAt", "afterId")),
   shop: z.object({ shop: id }).strict(),
   holds: z.object({ shop: id.optional(), item: id.optional() }).strict(),
+  times: z.object({ day: date }).strict(),
+  orders: z.object({ show: z.enum(["open", "done"]).default("open"), shop: id.optional(), find: z.string().trim().max(20).optional(), afterAt: stamp, afterId: id.optional() }).strict().refine(cursorTogether("afterAt", "afterId")),
+  orderTotals: z.object({ from: date, to: date, shop: id.optional() }).strict().refine((v) => v.from && v.to && v.from <= v.to, "Check the dates."),
   labels: z.object({
     shop: id, ids: z.string().max(4000).transform((v) => v.split(",").filter(Boolean)).pipe(z.array(id).min(1).max(100)).optional(),
     shelf: z.string().trim().min(1).max(40).optional(), noShelf: flag, noBarcode: flag, /** The parts of one price change. */ change: id.optional(), after: z.coerce.number().int().min(0).max(1_000_000).optional(),

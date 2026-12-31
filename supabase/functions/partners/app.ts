@@ -14,7 +14,7 @@ import { clientIp } from "../_shared/clientIp.ts";
 import { body, fieldErrors, id as uuid, query, section, type z } from "./input.ts";
 import { cleanRow } from "./stockList.ts";
 import { BAD_PHOTO, type PhotoFiles, readPhoto } from "./photos.ts";
-import { askMail, type AskNotice, inviteMail, type Mail, type Closing, closingMail, type Morning, morningMail, PARTNERS_APP_URL, type Sent } from "./email.ts";
+import { askMail, type AskNotice, inviteMail, type Mail, type Closing, closingMail, type Morning, morningMail, orderMail, type OrderNotice, PARTNERS_APP_URL, type Sent } from "./email.ts";
 
 type Rec = Record<string, unknown>;
 export type RpcError = { code?: string; message?: string; details?: string | null };
@@ -37,7 +37,7 @@ export type Deps = {
   appUrl?: string;
 };
 /** `replaces`: a second one with the same word takes the first one's place on the phone. */
-export type Push = { token: string; title: string; text: string; url: string; replaces: string };
+export type Push = { token: string; title: string; text: string; url: string; replaces: string; /** Someone is waiting on the answer: wakes the phone. */ urgent?: boolean };
 /** gone: Google no longer knows this phone. */
 export type Pushed = "sent" | "gone" | "failed";
 type MorningPush = { id: string; token: string; businessId: string; new: number; business: string | null };
@@ -247,6 +247,33 @@ export function createApp(deps: Deps) {
     return c.json(done);
   });
 
+  /** Woken by the database when an order changed, and every 5 minutes for what didn't get through. One failing never holds up the others. */
+  app.post("/jobs/orders", async (c) => {
+    if (!deps.isTimer(c.req.raw)) throw new Refused(403, { code: "not_allowed", message: "Not allowed." });
+    type Told = { id: string; title: string; words: string; link: string };
+    type Notice = (Told & { channel: "plug"; userId: string }) | (Told & { channel: "phone"; token: string; replaces: string }) | (OrderNotice & { channel: "email"; email: string | null });
+    const done = { sent: 0, gone: 0, failed: 0 };
+    const finish = async (id: string, r: Pushed) => { done[r]++; if (r !== "failed") await call("finish_job_notice", { p_id: id, p_gone: r === "gone" }); };
+    for (let round = 0; round < 4; round++) {
+      const list = await call<Notice[]>("take_job_notices", { p_max: 25 });
+      // Phones first: they're quick, and someone is waiting on the answer.
+      await Promise.allSettled(list.map(async (n) => {
+        if (n.channel === "plug") await finish(n.id, await deps.tellPlug(n.userId, { title: n.title, body: n.words, link: n.link }).catch(() => false) ? "sent" : "failed");
+        if (n.channel === "phone") await finish(n.id, await deps.sendPush({ token: n.token, title: n.title, text: n.words, url: n.link, replaces: n.replaces, urgent: true }).catch((): Pushed => "failed"));
+      }));
+      let mails = 0;
+      for (const n of list) {
+        if (n.channel !== "email") continue;
+        if (mails++ > 0) await new Promise((r) => setTimeout(r, deps.mailGapMs ?? 500));
+        // Someone without an email can't be told this way. A repeat carries the same key, so it can't arrive twice.
+        await finish(n.id, !n.email || await deps.sendMail(orderMail({ ...n, email: n.email }, deps.appUrl || PARTNERS_APP_URL)) === "sent" ? "sent" : "failed");
+      }
+      if (list.length < 25) break;
+    }
+    if (done.sent || done.gone || done.failed) console[done.failed ? "warn" : "log"]("[partners] orders", JSON.stringify(done));
+    return c.json(done);
+  });
+
   /** Once a night, when there's something to do: files of photos no part uses. One that fails is tried the next night. */
   app.post("/jobs/photo-clean-up", async (c) => {
     if (!deps.isTimer(c.req.raw)) throw new Refused(403, { code: "not_allowed", message: "Not allowed." });
@@ -369,6 +396,23 @@ export function createApp(deps: Deps) {
     c.json(await call("save_services", { ...who(c), p_shop: param(c, "id"), d: await readBody(c, body.services), p_key: key(c) })));
   app.put("/b/:business/shops/:id/orders", async (c) =>
     c.json(await call("set_orders", { ...who(c), p_shop: param(c, "id"), d: await readBody(c, body.orders), p_key: key(c) })));
+
+  // Orders from Roam Plug. The customer's last name, phone and plate only after a yes: the database decides.
+  app.get("/b/:business/shops/:id/times", async (c) => c.json(await call("shop_order_times", { ...who(c), p_shop: param(c, "id"), p_day: readQuery(c, query.times).day ?? null })));
+  app.get("/b/:business/new-orders", async (c) => c.json(await call("new_orders", who(c))));
+  app.get("/b/:business/orders", async (c) => {
+    const f = readQuery(c, query.orders);
+    return c.json(await call("shop_orders", { ...who(c), p_shop: f.shop ?? null, p_show: f.show, p_find: f.find ?? null, p_after: f.afterAt ?? null, p_after_id: f.afterId ?? null }));
+  });
+  app.get("/b/:business/orders/totals", async (c) => {
+    const f = readQuery(c, query.orderTotals);
+    return c.json(await call("shop_order_totals", { ...who(c), p_shop: f.shop ?? null, p_from: f.from, p_to: f.to }));
+  });
+  app.get("/b/:business/orders/:id", async (c) => c.json(await call("shop_order", { ...who(c), p_order: param(c, "id") })));
+  for (const [path, step, shape] of [["yes", "yes", body.none], ["no", "no", body.orderNo], ["time", "time", body.orderTime], ["arrived", "arrived", body.orderArrived], ["start", "start", body.none], ["ready", "ready", body.orderReady],
+    ["not-ready", "not_ready", body.none], ["paid", "paid", body.orderPaid], ["didnt-come", "didnt_come", body.none], ["cancel", "cancel", body.orderCancel]] as const) {
+    app.post(`/b/:business/orders/:id/${path}`, async (c) => c.json(await call("shop_order_step", { ...who(c), p_order: param(c, "id"), p_step: step, d: await readBody(c, shape as typeof body.none), p_key: key(c) })));
+  }
 
   // People and invites
   app.get("/b/:business/people", async (c) => c.json(await call("list_people", who(c))));
