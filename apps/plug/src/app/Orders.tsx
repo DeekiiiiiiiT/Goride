@@ -167,7 +167,7 @@ export function MyOrdersScreen() {
 
 /** On Home while something is open: what it's waiting for, one tap away. */
 export function OpenOrderCard() {
-  const navigate = useNavigate(); const { signedIn, cutOff } = useAuth(); const mine = useMine<{ rows: Order[] }>(signedIn || cutOff ? '/orders' : null, 'orders'); const now = useFresh(mine.data?.rows, mine.again); const open = mine.data?.rows.filter((o) => o.open) || [];
+  const navigate = useNavigate(); const { signedIn, cutOff } = useAuth(); const mine = useMine<{ rows: Order[] }>(signedIn || cutOff ? '/orders' : null, 'orders'); const now = useFresh(mine.data?.rows, mine.again); /* Home must stand whatever comes back. */ const open = (mine.data?.rows ?? []).filter((o) => o.open);
   if (!open.length) return null;
   const o = open.find(waitsOnThem) || open[0];
   return <OrderCard o={o} now={now} onClick={() => navigate(open.length > 1 && !waitsOnThem(o) ? '/me/orders' : `/me/orders/${o.id}`)} />;

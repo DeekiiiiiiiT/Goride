@@ -3,8 +3,18 @@
 ## Where we stopped
 
 - **31 Dec 2026, Rev 2.** DSH's second opinion ([report](plug-mechanics-second-opinion.md)) checked against the code and worked in: §12b. Worktree `C:/Roam/goride-plug-mechanics`, branch `plug-mechanics`.
-- **Slice 1 (Garages can join) is built** and code reviewed on the branch, not live. Database: `20261231170736_partners_mechanics_sections.sql` (also on test copy slot a). Checks: `e2e/{partners,plugadmin}-garages.spec.ts`, `e2e/plugroad-garage.spec.ts`, `supabase/tests/partners_mechanics_sections_checks.sql`.
-- **Next:** slice 2, then the rest in order (§13). All 50 drawings are in and checked; what the build corrects is in §14a.
+- **All 6 slices are built** on the branch, code reviewed, not live. Test copy slot a. Results: §11b.
+- **Next:** the owner tries it on the test copy. Nothing goes live until they say so.
+- **Going live, in this order** (each step works with the ones before it, and with the apps people have now):
+  1. Fetch and merge main. Compare every copied function with live again (31 Dec: 28 of 29 matched, `explorer.health` was behind and is fixed).
+  2. The privacy page (Enterprise, deployed by hand) and the terms (`apps/nexus/site/legal.mjs`). The terms' Mechanics words are for the lawyer to read.
+  3. The 5 migrations `20261231170736` to `20261231201548`, in order, each with its logbook line in the pasted copy only.
+  4. Server functions `partners`, `explorer`, `platform-catalog`.
+  5. Partners on the web and Roam Plug Admin.
+  6. New phone builds: Roam Plug, and Partners (`partners.jobs_app()` is 2, so its first upload with orders is build 2 or later). Play's Data safety answers change for Roam Plug: `docs/store/plug/listing.md`.
+  7. The website's words (`apps/plug/site`), last.
+- **To hold it back:** Roam Plug Admin → Settings → Mechanics off. No new orders; a car already at a shop goes on to paid.
+- What the build does differently from the text below: a service's picture is chosen in the app, not a column (§7.1). Closed days count for asks to hold too. A changed time needs 60 minutes' notice. Roam can hold a shop's orders off so the shop can't turn them on. A service in the car's history always keeps the money it was paid in, because a person's country moves with them.
 - Size: **Full** (permissions, personal data, prices, and tables that already hold data).
 - Looks: Roam Plug = Transit signs. Partners = Holo Parts Vault. Roam Plug Admin = Control Tower. No new theme.
 - We are still building: nothing here waits for a real mechanic shop.
@@ -492,6 +502,8 @@ A = server and database, P = phone, D = desktop, on the test copy.
 52. The rest of the rules, one check each: R5, R10, R12, R18, R26 reasons, R29 to R31, R37, R38, R42, R50, R53. (A)
 53. Delete account with an open complaint: it says so first, then closes it as Withdrawn. (P A)
 54. Every earlier Roam Plug, Partners, Plug Admin and Dominion check passes. The migrations run from empty. (all)
+
+<!-- RESULTS -->
 
 ## 12. Problems found, each with one fix
 

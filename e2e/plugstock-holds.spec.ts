@@ -170,7 +170,7 @@ test("s34: parts turned off in Settings: no Ask to hold; My holds still opens, a
 });
 
 test("s19: deleting the account ends the ask and lets the hold go", async ({ page }) => {
-  only("phone"); const s = await shop(), c = await customer(); await ask(c, s); const b = await ask(c, s, s.oil, { qty: 2 }); await answer(s, b, "yes"); await plug(page, c, "/me/privacy"); await btn(page, "Delete my account").click(); await expect(sheet(page)).toContainText("Your holds at shops"); await sBtn(page, "Continue").click(); await sheet(page).getByRole("textbox").fill("DELETE"); await sheet(page).getByRole("button", { name: /Delete/ }).last().click(); await expect.poll(() => sql(`select count(*) from explorer.profile where user_id = ${lit(c.id)}`), { timeout: 15_000 }).toBe("0");
+  only("phone"); const s = await shop(), c = await customer(); await ask(c, s); const b = await ask(c, s, s.oil, { qty: 2 }); await answer(s, b, "yes"); await plug(page, c, "/me/privacy"); await btn(page, "Delete my account").click(); await expect(sheet(page)).toContainText("Your holds and orders at shops"); await sBtn(page, "Continue").click(); await sheet(page).getByRole("textbox").fill("DELETE"); await sheet(page).getByRole("button", { name: /Delete/ }).last().click(); await expect.poll(() => sql(`select count(*) from explorer.profile where user_id = ${lit(c.id)}`), { timeout: 15_000 }).toBe("0");
   const w = await partners(page, s.owner, "/holds"); await expect(w.getByText("Nothing is on hold")).toBeVisible(); expect(sql(`select partners.held_qty(${lit(s.oil)})`)).toBe("0"); await w.context().close();
 });
 
