@@ -151,7 +151,7 @@ Run on the copy and again on live.
 - [x] **B.** Driver, Plug, Rides, Rush, Rush Courier and Find your app (built 30 Dec 2026, local only)
 - [x] **C.** For business, About, Help (built 30 Dec 2026, local only). Help has no contact button: no support address is set for this site
 - [x] **D.** Privacy and Terms (built 30 Dec 2026, local only; a lawyer should read both; roamenterprise.co forwards here only when the site goes live)
-- [ ] **E.** Small logo, browser tab picture, share picture for each page
+- [x] **E.** Small logo (three strands: six are too fine), browser tab picture, share picture for each page (built 30 Dec 2026, local only)
 - [ ] **F.** Every scenario, real phone, code review → ready to go live on the owner's word. The address needs its certificate first
 - [ ] **G.** §7 for roamdriver.co, its own job
 

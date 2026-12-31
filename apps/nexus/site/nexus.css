@@ -22,7 +22,7 @@ p { margin: 0; max-width: 30ch; font-size: clamp(17px, 1.35vw, 21px); color: #d9
 
 /* top bar */
 header { position: fixed; z-index: 5; inset: 0 0 auto; display: flex; align-items: center; gap: 8px; height: 80px; padding: 0 clamp(20px, 5vw, 72px); background: linear-gradient(#0d1016f2, #0d1016b8 60%, #0d101600); }
-.name { font: 600 22px/1 Grotesk, sans-serif; letter-spacing: -.01em; text-decoration: none; display: flex; align-items: center; min-height: 48px; }
+.name { font: 600 22px/1 Grotesk, sans-serif; letter-spacing: -.01em; text-decoration: none; display: flex; align-items: center; gap: 11px; min-height: 48px; white-space: nowrap; }
 header > nav { display: flex; gap: 4px; margin-left: auto; margin-right: 12px; }
 header nav > a, summary { display: flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 16px; border-radius: 24px; font: 500 16px/1 Inter, sans-serif; text-decoration: none; cursor: pointer; list-style: none; } summary::-webkit-details-marker { display: none; }
 header nav > a:hover, summary:hover, .drop[open] > summary { background: #2a2f3b; } header .btn { min-height: 48px; padding: 0 22px; font-size: 16px; }
@@ -113,3 +113,6 @@ footer h2 { font: 600 18px/1 Grotesk, sans-serif; letter-spacing: 0; margin-bott
 /* On a phone the top bar already has this button in view. */
 @media (max-width: 599px) { .home section:first-child .btn.main { display: none; } }
 @media (prefers-reduced-motion: reduce) { #stage canvas, .btn, .choose main li a, .product header, .drop > summary svg { transition: none; } }
+/* the top bar on a phone: logo, Find your app, menu, all on screen down to 320 wide */
+@media (max-width: 599px) { header { gap: 6px; } header .name { font-size: 17px; gap: 7px; margin-right: auto; } header .name img { width: 26px; height: 26px; } header .btn { padding: 0 15px; font-size: 15px; } }
+@media (max-width: 349px) { header .name img { display: none; } }

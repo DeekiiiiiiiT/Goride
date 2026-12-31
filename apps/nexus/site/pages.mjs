@@ -25,6 +25,8 @@ const three = '<script type="importmap">{"imports":{"three":"/three/build/three.
 
 /** `still`: the picture behind the first view. `stops`: the views of the knot this page goes through. */
 function shell(p) {
+  /** What shows when someone sends the link: made by take-share-pictures.mjs. */
+  const share = (p, title) => { const all = { 'og:type': 'website', 'og:site_name': 'Roam Nexus', 'og:title': title.replace(' | Roam Nexus', ''), 'og:description': p.about, 'og:url': SITE + p.path, 'og:image': `${SITE}/s/share/${p.path.slice(1) || 'home'}.jpg`, 'og:image:width': 1200, 'og:image:height': 630, 'og:image:alt': `${p.title ?? 'Roam Nexus'}, with the Roam Nexus knot` }; return `\n${Object.entries(all).map(([k, v]) => `<meta property="${k}" content="${esc(String(v))}">`).join('')}<meta name="twitter:card" content="summary_large_image">\n`; };
   const on = (path) => (p.path === path ? ' aria-current="page"' : ''), title = p.path === '/' ? 'Roam Nexus | Where everything that moves meets' : `${p.title} | Roam Nexus`;
   const links = `<a href="/business"${on('/business')}>For business</a><a href="/help"${on('/help')}>Help</a>`;
   return `<!doctype html>
@@ -33,13 +35,13 @@ function shell(p) {
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#0d1016">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(p.about)}">${p.hidden ? '\n<meta name="robots" content="noindex">' : `\n<link rel="canonical" href="${SITE}${p.path}">`}
-<link rel="icon" href="data:,"><link rel="preload" href="/s/fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/s/nexus.css">
+<link rel="icon" href="/s/icon.svg" type="image/svg+xml"><link rel="icon" href="/s/icon-48.png" sizes="48x48" type="image/png"><link rel="apple-touch-icon" href="/s/icon-180.png">${p.hidden ? '' : share(p, title)}<link rel="preload" href="/s/fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/s/nexus.css">
 ${three}<script type="module" src="/s/${p.path === '/' ? 'home' : 'page'}.js"></script>
 </head>
 <body class="${p.kind}"${p.stops ? ` data-stops="${p.stops.join(' ')}" data-only="${p.only.join(' ')}" data-models="${p.models.join(' ')}"` : ''}>
 <a class="skip" href="#main">Skip to the page</a>
 ${p.still ? `<div id="stage" aria-hidden="true">${picture(p.still)}<canvas></canvas></div>\n` : ''}<header>
-  <a class="name" href="/"${on('/')}>Roam Nexus</a>
+  <a class="name" href="/"${on('/')}><img src="/s/icon.svg" alt="" width="30" height="30">Roam Nexus</a>
   <nav aria-label="Main"><details class="drop"><summary>Products${DOWN}</summary>${list(p.path)}</details>${links}</nav>
   <a class="btn main" href="/apps"${on('/apps')}>Find your app</a>
   <details class="drop menu"><summary aria-label="Menu">${MENU}</summary><nav aria-label="Menu">${list(p.path)}<div>${links}<a href="/about"${on('/about')}>About</a></div></nav></details>
