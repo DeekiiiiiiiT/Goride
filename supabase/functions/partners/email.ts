@@ -95,6 +95,19 @@ export function askMail(n: AskNotice & { email: string }, appUrl: string): Mail 
   };
 }
 
+export type OrderNotice = { id: string; kind: string; title: string; words: string; link: string; business: string };
+/** What happened to an order (plug-mechanics.md R41). The words come from the database and never say who the customer is. */
+export function orderMail(n: OrderNotice & { email: string }, appUrl: string): Mail {
+  const link = `${appUrl.replace(/\/$/, "")}${n.link}`, words = oneLine(n.words), byRoam = n.kind === "orders_off_roam", off = n.kind === "orders_off" || byRoam;
+  const button = byRoam ? "See services" : off ? "Turn them on" : n.kind === "asked" || n.kind === "answer_soon" ? "Answer" : "See the job";
+  const why = `You get this because you're ${off ? "an owner" : "an owner or manager"} of ${oneLine(n.business)}.`;
+  return {
+    to: n.email, subject: off ? oneLine(n.title) : `${oneLine(n.title)}: ${words.split(". ")[0]}`.slice(0, 150), once: `partners-order-${n.id}`,
+    text: `${words}.\n\n${button}: ${link}\n\n${why}`,
+    html: `<p>${html(words)}.</p><p><a href="${html(link)}" style="display:inline-block;padding:14px 24px;border-radius:12px;background:#0b1026;color:#ffffff;text-decoration:none">${html(button)}</a></p><p style="color:#666666">${html(why)}</p>`,
+  };
+}
+
 function address(raw: string | undefined): string {
   return (raw ?? "").match(/[^\s<>"']+@[^\s<>"']+\.[^\s<>"']+/)?.[0] ?? "";
 }

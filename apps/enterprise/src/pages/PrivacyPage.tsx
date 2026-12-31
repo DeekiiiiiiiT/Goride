@@ -26,7 +26,7 @@ export function PrivacyPage() {
             <li><a href="#use" className="text-rides-blue hover:underline">2. How We Use Data</a></li>
             <li><a href="#sharing" className="text-rides-blue hover:underline">3. Data Sharing</a></li>
             <li><a href="#rights" className="text-rides-blue hover:underline">4. Your Rights</a></li>
-            <li><a href="#plug-partners" className="text-rides-blue hover:underline">5. Roam Plug Partners (auto parts stores)</a></li>
+            <li><a href="#plug-partners" className="text-rides-blue hover:underline">5. Roam Plug Partners (parts stores and mechanics)</a></li>
             <li><a href="#plug" className="text-rides-blue hover:underline">6. Roam Plug</a></li>
             <li><a href="#ttag-reader" className="text-rides-blue hover:underline">7. Roam Fleet T-Tag Reader (browser extension)</a></li>
             <li><a href="#driver" className="text-rides-blue hover:underline">8. Roam Driver</a></li>
@@ -134,20 +134,19 @@ export function PrivacyPage() {
           </section>
 
           <section id="plug-partners" className="scroll-mt-32">
-            <h2 className="mb-6 text-2xl font-semibold text-haul-indigo">5. Roam Plug Partners (auto parts stores)</h2>
+            <h2 className="mb-6 text-2xl font-semibold text-haul-indigo">5. Roam Plug Partners (parts stores and mechanics)</h2>
             <div className="space-y-4 text-lg leading-relaxed text-fleet-slate">
               <p>
                 <strong>What we keep.</strong> Your name, email and phone number; your business, shops and
-                staff; the parts, prices, photos, sales and counts you enter; the name and phone number you
+                staff; the parts, services, prices, photos, sales and counts you enter; the name and phone number you
                 type when you hold a part for a customer, or that a customer sends you from Roam Plug; reports when the app fails. If you allow
-                notifications, we also keep an address for your phone so we can send the morning alert. We
+                notifications, we also keep an address for your phone so we can send the morning alert and tell you about orders. We
                 don&apos;t collect your contacts or card details. The Android app doesn&apos;t use your location.
                 On the website, we use it only if you tap <strong>Use my location</strong>, to put your shop on
                 the map.
               </p>
               <p>
-                <strong>Why.</strong> To run the app for your store, and to show your shop to people looking for
-                parts. We don&apos;t sell it or use it for ads.
+                <strong>Why.</strong> To run the app for your store, and to show your shop to people looking for parts or a mechanic. We don&apos;t sell it or use it for ads.
               </p>
               <p>
                 <strong>Who sees it.</strong> You and the people you invite, by their role, and Roam staff who
@@ -158,7 +157,10 @@ export function PrivacyPage() {
                 Companies that host our data, send our emails and deliver phone alerts handle it for us.
               </p>
               <p>
-                <strong>Photos.</strong> Roam staff look at each photo first. After that, anyone using Roam Plug
+                <strong>Orders to a mechanic.</strong> If your business is a mechanic, anyone using Roam Plug can also see your services and prices. When a customer sends you an order, everyone in your business can see it. You get their full name, phone number and plate only after you say yes, and we erase them, with their words and the photos, when the order ends without the car coming, or 30 days after it ends. Use them only for that job. Photos you take of a customer&apos;s car go only to that customer, and to Roam staff if the customer tells us something is wrong. Roam staff can see how fast you answer, and how your orders end.
+              </p>
+              <p>
+                <strong>Photos.</strong> Roam staff look at each photo of your parts and your shop front first. After that, anyone using Roam Plug
                 can see the photos of the parts you have in stock and of your shop front. Photograph the part or
                 the shop only, never people. If you delete a photo, it leaves Roam Plug.
               </p>
@@ -176,12 +178,10 @@ export function PrivacyPage() {
                 <a href="https://partners.roamplug.app/account" className="text-rides-blue underline">partners.roamplug.app</a>{' '}
                 and do the same, or email{' '}
                 <a href={`mailto:${ROAM_LEGAL.privacyContactEmail}?subject=Delete%20my%20Roam%20Plug%20Partners%20account`} className="break-words text-rides-blue underline">{ROAM_LEGAL.privacyContactEmail}</a>{' '}
-                from the address on your account. Your sign-in, memberships and phone alerts are removed. Sales
-                and stock records stay with the business they belong to.
+                from the address on your account. Your sign-in, memberships and phone alerts are removed. Sales, stock and order records stay with the business they belong to.
               </p>
               <p>
-                <strong>Closed stores.</strong> A business you close is deleted 12 months later, with its sales and
-                stock records. We email its owners 30 days before.
+                <strong>Closed stores.</strong> A business you close is deleted 12 months later, with its sales, stock and order records. We email its owners 30 days before.
               </p>
             </div>
           </section>
@@ -199,7 +199,7 @@ export function PrivacyPage() {
                 <strong>Alerts on your phone.</strong> If you turn them on, we keep an address for your phone, so Google can bring them to it. We delete it when you sign out or delete your account, or when you haven&apos;t opened the app for 90 days.
               </p>
               <p>
-                <strong>What we keep with your account.</strong> Your name, email and the country you choose; your vehicle&apos;s make, model, year, colour, engine size, seats and body type, its plate, chassis and engine numbers, the numbers and dates on its papers, and the codes on its ID label; your odometer readings, fuel, service and reminders, with where you filled up and any receipt photo you add; what you save; and the places, prices, routes and problems you send us. We don&apos;t collect your contacts or card details.
+                <strong>What we keep with your account.</strong> Your name, email and the country you choose; your vehicle&apos;s make, model, year, colour, engine size, seats and body type, its plate, chassis and engine numbers, the numbers and dates on its papers, and the codes on its ID label; your odometer readings, fuel, service and reminders, with where you filled up and any receipt photo you add; what you save; the orders you send to mechanics; and the places, prices, routes and problems you send us. We don&apos;t collect your contacts or card details.
               </p>
               <p>
                 <strong>Photos of your papers, odometer and the pump or receipt.</strong> To read them, we send the photo to a reading service, Google or OpenAI. We keep the details, never the picture. We don&apos;t read or keep the owner&apos;s name, address or TRN.
@@ -209,6 +209,9 @@ export function PrivacyPage() {
               </p>
               <p>
                 <strong>Asking a shop to hold a part.</strong> When you ask a shop to hold a part, that shop gets the name and phone number you type, so it can answer and find your part. Roam staff can&apos;t see them in our tools. We erase them when the shop says no, when you cancel, when nobody answers, or when the hold is over, by the next night. We keep which part it was and how it ended for 90 days, so you can see it in My holds. If you leave the number on your phone, the app fills it in next time; signing out clears it.
+              </p>
+              <p>
+                <strong>Ordering from a mechanic.</strong> When you send an order, that shop gets your first name, your car&apos;s make, model, year and size, what you want done, and what you say is wrong with any photos you add. If it says yes, it also gets your full name, your phone number and the plate if there is one. It never gets your papers, chassis number, odometer, fuel or other services. Roam staff can see the shop, the car, the jobs and the prices, but not who you are, your words or your photos, unless you tell us in the app that something is wrong. Then they see the whole order, and each look is written down. If your car never went to the shop, we erase your name, number, plate, words and photos when the order ends. If it did, we erase them 30 days after the order ends, or 30 days after we finish looking into a problem. Photo files go by the next night. We keep the shop, the car, the jobs and the prices for as long as you have an account, so you can look back, and we add the finished service to your car&apos;s history. If you leave the number on your phone, the app fills it in next time; signing out clears it.
               </p>
               <p>
                 <strong>What we count.</strong> When you look for a car part or open a parts shop, we count it
@@ -226,8 +229,7 @@ export function PrivacyPage() {
                 <strong>Your copy, and deleting your account.</strong> In the app: Me, then Privacy, then
                 Download my data or Delete my account. Without the app: email{' '}
                 <a href={`mailto:${ROAM_LEGAL.privacyContactEmail}?subject=Delete%20my%20Roam%20Plug%20account`} className="break-words text-rides-blue underline">{ROAM_LEGAL.privacyContactEmail}</a>{' '}
-                from the address on your account. We delete your sign-in, your vehicle, your records, what you
-                saved and the photos you sent. Places and stands we already added to the map
+                from the address on your account. We delete your sign-in, your vehicle, your records, what you saved and the photos you sent. A mechanic keeps the jobs and prices of an order, without anything about you. Places and stands we already added to the map
                 stay, with their photo, without your name.
               </p>
             </div>

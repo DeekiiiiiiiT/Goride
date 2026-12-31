@@ -1,0 +1,228 @@
+ROAM PLUG PARTNERS — MECHANICS FULL DESIGN PROMPT (GOOGLE STITCH) — PHONE
+
+HOW TO USE THIS FILE
+- Start a NEW Stitch project, choose "App" and the Balanced mode. Don't reuse the desktop project.
+- First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (it holds Screens 1 and 2).
+- Then paste ONE screen block at a time (Screen 3, then Screen 4, …), three at most. Count the drawings as you go: 16 in total. Stitch sometimes skips one.
+- Never paste the last section ("FOR THE BUILDER — DO NOT PASTE").
+
+
+==================== FIRST PASTE ====================
+
+Roam Plug Partners - Mechanics (phone):
+
+Roam Plug Partners is the app where businesses work with Roam. This section is for garages and tyre shops. Customers order a service in Roam Plug and it lands here: the shop says yes with one tap, checks the car in, sends prices for anything extra, and hands the car back with a clear bill. Staff use it standing up, in a noisy yard, with one hand, so it must be faster than a phone call. Theme concept: a futuristic workshop seen through a heads-up display. Deep navy smoked glass, thin electric cyan light lines, glowing time rings, and a clean outline icon for every service so staff read the screen at a glance. Built with phone parts, never a squeezed desktop: cards, bottom sheets, one main button. Phone 390 px wide, dark mode. Airy, generous spacing, soft elevation, rounded glass cards, consumer-grade. Make each screen tall enough to show everything, no inner scrolling. Draw only the screens asked for in this message.
+
+BRAND IDENTITY (theme: Holo Parts Vault)
+- Dark mode is the default; light mode keeps the same parts, never a plain inversion.
+- Dark colours: canvas #050b1a with a soft cyan glow at the top (rgba(34,211,238,0.16) fading to nothing); surface (cards) rgba(14,27,51,0.9) smoked glass with a 1 px #1d3358 border and a thin inner top highlight rgba(103,232,249,0.14); raised (inputs, chips) #0f1f3d; control border #4a6a9a; text #eaf2ff; soft text #9fb3d6; primary electric cyan #22d3ee with ink text #04131f (hover #3ee0f5, pressed #10b6d0); accent violet #a78bfa; success #4ade80; warning #fbbf24; danger #ff8a8a (border #e5484d); info #7dd3fc; focus ring #67e8f9; dimmed background behind sheets rgba(0,0,0,0.6).
+- Light colours (light mode, same parts): canvas #eef4ff; surface rgba(255,255,255,0.92) frosted glass; raised #f7faff; border #d6e2f5; control border #6b7fa3; text #0a1630; soft text #42557a; primary #0e7490 with white text; accent #6d28d9; success #15803d; warning #92400e; danger #b42318 (border #c4554c); info #0369a1.
+- Type: headings "Space Grotesk" (page title 24 px bold, section titles 18 px bold); body "Inter" 15 px; small print 13 px; labels 12 px medium. Counts, prices and part numbers in Space Grotesk with tabular figures. No monospace fonts.
+- Cards: 16 px rounded smoked glass, 16 px padding; a soft cyan glow 0 0 18px rgba(34,211,238,0.25) only on the selected or main card.
+- Chips: fully rounded pills, 12 px medium, in rows that scroll sideways. Status chips are listed below.
+- Buttons: 52 px tall, 14 px rounded, full width at the bottom. Primary = solid cyan #22d3ee with ink #04131f text and a soft cyan glow; secondary = #0f1f3d fill with #eaf2ff text and a 1.5 px #4a6a9a border; danger = transparent with #ff8a8a text and a 1.5 px #e5484d border (the final confirm is solid #e5484d with white text). Round 48 px icon buttons for ⋯, filter and close. Nothing looks like a link.
+- Bottom sheets: smoked glass, 24 px rounded top corners, a small grab handle, a title row with an icon and a round ✕, content, and a sticky footer with the buttons (main button full width, Cancel secondary above it or beside it).
+- Pictures: never generate photos or illustrations of parts, cars, shops, people, hands or logos. Every picture spot is a plain #0f1f3d rounded box with a thin outline icon.
+- Phone frame: a solid top bar of dark glass with the business chip "Hilltop Auto Garage ▾" on the left (storefront icon) and the round avatar "NR" on the right. A solid bottom bar of dark glass, edge to edge, with four items, a line icon and a label each: "Home" (house), "Jobs" (clipboard), "Services" (wrench), "More" (three dots). Selected = cyan icon and label with a short cyan line above it. Nothing shows behind or under the bars. Inside a deeper page the top bar becomes a round back button, the page title and, when needed, a round ⋯ button, and there is no bottom bar.
+- Job card (the main piece): a smoked glass card with a service icon tile at the left, the CAR in bold 17 px ("2020 Toyota Roomy"), one soft line under it with the services, and at the right the time or the thing it waits for. A card that needs the shop now has a glowing amber edge.
+- Time ring: a 56 px ring in amber with the minutes left as a big number and "min" under it.
+- Service icons, Material Symbols Rounded, outline, 24 px, cyan, inside a 44 px rounded-square #0f1f3d tile with a thin #1d3358 border. Always the same one: oil and filter = an oil can; tyre repair = a tyre; wheel balancing = a scale; brakes = a brake disc; brake fluid = a droplet; battery = a car battery; A/C gas = a snowflake; computer check = a laptop; lights and wipers = a light bulb; suspension = a spring; a noise = a loudspeaker; something's wrong = a warning triangle.
+- Four stages, always the same colour and icon: New = amber #fbbf24, an hourglass; Coming = info blue #7dd3fc, a calendar; At the shop = cyan #22d3ee, a wrench; Ready = green #4ade80, a check in a circle.
+- Status chips: "Waiting for their OK" amber; "Working" cyan; "Send prices" violet #a78bfa; "Unsafe to drive" red #ff8a8a; "Soon" and "Can wait" soft text on #0f1f3d.
+- Option buttons (used to pick one answer): large dark glass boxes, 64 px tall, a visible 1.5 px #4a6a9a border, a cyan outline icon and a bold label. Selected = cyan border, cyan icon and a soft cyan glow.
+- Sample data (use these exact values, never lorem ipsum):
+  - Business "Hilltop Auto Garage", Mandeville, Approved. One shop: "Caledonia Road shop". Owner Neville Reid (NR), manager Paula Grant, staff Kemar Brown.
+  - Today is Mon 4 Jan 2027, 2:18 pm. Open 8:00 am to 6:00 pm. Money is written J$ with a comma: J$8,000.
+  - New: 2020 Toyota Roomy, "Oil and filter, Brakes", wants Tue 5 Jan 9:00 am, 22 min left; 2018 Nissan Note, "Tyre repair", wants today 4:00 pm, 9 min left.
+  - Coming: 2016 Honda Fit, plate 7741 PK, "Wheel balancing", today 3:00 pm, J$4,000; 2019 Suzuki Swift, plate 2208 PJ, "Battery", Tue 5 Jan 11:00 am, J$1,000.
+  - At the shop: 2015 Toyota Axio, plate 5530 PH, "Brakes", waiting for their OK, J$18,000; 2017 Mazda Demio, plate 9012 PK, "Suspension", working, J$26,500; 2014 Nissan AD, plate 3345 PF, "A noise", send prices.
+  - Ready: 2021 Toyota Yaris, plate 6187 PL, "Oil and filter", J$8,000.
+  - Order 482 113: customer Andre Brown, 876-555-0118, 2020 Toyota Roomy, plate 4821 PK. Oil and filter J$8,000. Problem: Brakes, "They squeal when I stop", 2 photos, can drive. Checking fee J$2,000, taken off if the problem is fixed.
+
+DESIGN PRINCIPLES
+- A futuristic heads-up workshop on the phone: smoked glass, thin cyan light lines, rings and icons. Never flat grey list screens.
+- The car comes first on every job: that is how staff know which one it is.
+- Little text: titles, labels and values only. No explaining sentences.
+- One main (cyan) button per screen, full width at the bottom; everything else secondary or behind ⋯.
+- What needs the shop now glows amber; everything else stays calm.
+- Touch targets at least 48 px, 8 px spacing grid, lots of air.
+- No people anywhere. No photos: picture spots are dark boxes with an outline icon.
+
+
+SCREEN 1 — Home
+- Phone frame with "Home" selected in the bottom bar.
+- The star of the page: a large smoked glass card with a glowing amber edge, title "New" with an hourglass and an amber count "2". Two rows inside: oil can tile, "2020 Toyota Roomy" bold, "Oil and filter, Brakes" soft, a time ring "22" "min"; tyre tile, "2018 Nissan Note", "Tyre repair", a time ring "9" "min". Each row has a chevron.
+- A two by two grid of smoked glass cards, each with a stage icon in its colour, a number in 32 px bold and a label: calendar "1" "Coming today"; wrench "3" "At the shop"; hourglass "1" "Waiting for their OK"; check circle "1" "Ready".
+- One smoked glass card "Next": calendar tile, "2016 Honda Fit" bold, "Wheel balancing" soft, "3:00 pm" big at the right and a chevron.
+- Bottom bar.
+
+
+SCREEN 2 — Jobs
+- Phone frame with "Jobs" selected in the bottom bar. In the top bar, the title "Jobs", a round search button and the round avatar "NR".
+- A fixed row of four joined pills across the full width, each with a small count: "New 2", "Coming 2", "At the shop 3" selected in cyan, "Ready 1".
+- Three job cards:
+  - brake disc tile, "2015 Toyota Axio" bold, "Brakes" soft, "5530 PH" in a small outlined plate box, amber chip "Waiting for their OK", "J$18,000" at the right
+  - spring tile, "2017 Mazda Demio", "Suspension", "9012 PK", cyan chip "Working", "J$26,500"
+  - loudspeaker tile, "2014 Nissan AD", "A noise", "3345 PF", violet chip "Send prices", no amount; this card has the glowing amber edge
+- At the end of the list a secondary button "Done jobs" with a check icon.
+- Bottom bar.
+
+
+END OF FIRST PASTE
+
+
+SCREEN 3 — Home, the first day
+Same Roam Plug Partners phone frame, colours, smoked glass cards and style as the earlier screens in this project (dark mode, cyan light lines). Tall enough to show everything, no inner scrolling. No people, no photos.
+- Top bar with the business chip "Hilltop Auto Garage ▾" and the round avatar "NR". Bottom bar with "Home" (selected), "Jobs", "Services", "More".
+- One tall smoked glass card with a soft cyan glow. At its top a big 120 px cyan ring, partly filled, with "5 of 8" inside, and the title "Get your first order" in 22 px bold.
+- Under it a vertical thin cyan line with eight stops, each stop a small circle with an icon, a bold label, and a chevron on those still to do. Done stops are solid green with a check, the open ones have a cyan border:
+  - done: "Business approved", "Shop on the map", "Opening hours", "Phone number", "Photo of the shop front"
+  - open: "Mechanics approved" with an amber chip "Roam is checking"; "Your services and prices"; "Take orders"
+- Above the bottom bar a full-width primary button "Set your services" with a wrench icon.
+
+
+SCREEN 4 — What do you do? (joining)
+Same Roam Plug Partners phone frame, colours, smoked glass cards and style as the earlier screens in this project (dark mode, cyan light lines). Tall enough to show everything, no inner scrolling. No people, no photos, no bottom bar.
+- Top bar: round back button, title "What do you do?", and at the right a small three-part progress line with the first part lit in cyan.
+- Two very large smoked glass cards, one above the other, 170 px tall, each with a 72 px icon tile, a 20 px bold name and a big round check at the right:
+  - wrench icon, "Mechanic or tyre shop", selected: cyan border, soft cyan glow, solid cyan check
+  - brake disc icon, "Auto parts store", not selected: an empty round border
+- Two small quiet cards side by side, dimmed, each with an icon, a name and a soft chip "Coming soon": building "Facilities"; laptop "Online services".
+- Fixed at the bottom: a full-width primary button "Next".
+
+
+SCREEN 5 — Sections
+Same Roam Plug Partners phone frame, colours, smoked glass cards and style as the earlier screens in this project (dark mode, cyan light lines). Tall enough to show everything, no inner scrolling. No people, no photos, no bottom bar.
+- Top bar: round back button, title "Sections".
+- Two large smoked glass cards:
+  - brake disc tile, "Auto parts" bold, green chip "On", and a secondary button "Turn off"
+  - wrench tile, "Mechanics" bold, red chip "Not approved", a dark inset box with "The shop front photo doesn't show your sign", and a primary button "Ask again"
+- Two small quiet cards side by side, dimmed, with a soft chip "Coming soon": building "Facilities"; laptop "Online services".
+
+
+SCREEN 6 — A new job
+Same Roam Plug Partners phone frame, colours, smoked glass cards and style as the earlier screens in this project (dark mode, cyan light lines). Tall enough to show everything, no inner scrolling. No people. No photos: picture spots are dark boxes with an outline icon. No bottom bar.
+- Top bar: round back button, title "New job", a round ⋯ button.
+- A hero card with a glowing amber edge: at the left "2020 Toyota Roomy" in 24 px bold with soft "Car, for Andre"; at the right an 88 px amber time ring with "22" big and "min". Under them a full-width dark inset box with a calendar icon and "Tue 5 Jan, 9:00 am" in 22 px bold.
+- A smoked glass card with two rows: oil can tile, "Oil and filter", "J$8,000"; warning triangle tile, "Brakes", "Look first", "J$2,000".
+- A smoked glass card "The problem": "They squeal when I stop" in 17 px, two 96 px dark picture boxes side by side with an image icon, and a green chip with a car icon "Can drive".
+- Fixed at the bottom, a solid dark strip: a full-width primary button "Yes, Tue 9:00 am" with a check icon, 60 px tall; under it two equal secondary buttons: "Another time" with a clock icon and "No" with a cross icon.
+
+
+SCREEN 7 — A job at the shop
+Same Roam Plug Partners phone frame, colours, smoked glass cards and style as the earlier screens in this project (dark mode, cyan light lines). Tall enough to show everything, no inner scrolling. No people. No photos: picture spots are dark boxes with an outline icon. No bottom bar.
+- It is Tue 5 Jan, 9:20 am. Top bar: round back button, title "Order 482 113", a round ⋯ button.
+- A hero card with a soft cyan glow: "2020 Toyota Roomy" in 24 px bold, "4821 PK" in an outlined plate box, and "Andre Brown" soft. Under it a thin cyan light line with four stops "Coming", "At the shop", "Working", "Ready": the first done with a check, the second lit and bigger.
+- Two equal secondary buttons: "Call" with a phone icon, "WhatsApp" with a chat icon.
+- A smoked glass card "Agreed": oil can tile, "Oil and filter", "J$8,000"; soft "Checking fee", "J$2,000".
+- A smoked glass card "The problem": brake disc tile, "Brakes", "They squeal when I stop", and two dark picture boxes.
+- Fixed at the bottom, a solid dark strip: a full-width primary button "Send prices" with a price tag icon, and under it a secondary button "Start work" with a wrench icon.
+
+
+SCREEN 8 — Another time (sheet)
+Same Roam Plug Partners phone frame, colours, smoked glass cards and style as the earlier screens in this project (dark mode, cyan light lines). No people, no photos.
+- Behind: a dimmed job page.
+- A smoked glass bottom sheet with a grab handle. Title "Another time", a round ✕ at the right. Under the title a quiet line with a clock icon: "They asked for Tue 5 Jan, 9:00 am".
+- A row of day boxes that runs off the right edge, each with a short day and a big number: "Mon" "4", "Tue" "5" selected with a cyan border and glow, "Wed" "6", "Thu" "7", "Fri" "8".
+- A grid of hour buttons, three across, 52 px tall, each with a soft count of cars already booked: "8:00 am" "2 of 2" dimmed, "10:00 am" "0 of 2", "11:00 am" "1 of 2", "12:00 pm" "0 of 2", "1:00 pm" "2 of 2" dimmed, "2:00 pm" "0 of 2" selected in solid cyan, "3:00 pm" "1 of 2", "4:00 pm" "0 of 2", "5:00 pm" "0 of 2".
+- Fixed at the bottom of the sheet: a full-width primary button "Offer Tue 2:00 pm".
+
+
+SCREEN 9 — Say no (sheet)
+Same Roam Plug Partners phone frame, colours, smoked glass cards and style as the earlier screens in this project (dark mode, cyan light lines). No people, no photos.
+- Behind: a dimmed job page.
+- A smoked glass bottom sheet with a grab handle. Title "Why not?", a round ✕ at the right.
+- One quiet row: oil can tile, "2020 Toyota Roomy" bold, "Tue 5 Jan, 9:00 am" soft.
+- Four full-width option buttons, 64 px tall, each with a cyan outline icon and a bold label: full calendar "Fully booked"; cube with a cross "Don't have the part"; crossed-out wrench "Can't do this job"; crossed-out car "Don't work on this car".
+- No other button.
+
+
+SCREEN 10 — Car is here (sheet)
+Same Roam Plug Partners phone frame, colours, smoked glass cards and style as the earlier screens in this project (dark mode, cyan light lines). No people, no photos.
+- Behind: a dimmed job page.
+- A smoked glass bottom sheet with a grab handle. Title "Car is here", a round ✕ at the right.
+- A large card with a soft cyan glow, everything centred: a car outline icon, "2020 Toyota Roomy" in 22 px bold, then "4821 PK" very big in 40 px bold inside a wide outlined plate box, then soft "Order 482 113".
+- One input with a dashboard gauge icon, "Odometer", placeholder "Optional", and "km" at the right end.
+- Fixed at the bottom of the sheet: a full-width primary button "Check in" with a check icon.
+
+
+SCREEN 11 — Prices
+Same Roam Plug Partners phone frame, colours, smoked glass cards and style as the earlier screens in this project (dark mode, cyan light lines). Tall enough to show everything, no inner scrolling. No people. No photos: picture spots are dark boxes with an outline icon. No bottom bar.
+- Top bar: round back button, title "Prices", and soft "2020 Toyota Roomy" under the title.
+- A thin folded card: check icon, "Agreed", "Oil and filter", "J$8,000", a down chevron.
+- Four job cards, each with an icon tile, a bold name, a chip, the price big at the right in Space Grotesk, and a round 48 px ⋯ button:
+  - brake disc, "Front brake pads", red chip "Unsafe to drive", "J$9,500", a small image icon with "2"
+  - brake disc, "Smooth the brake discs", chip "Soon", "J$4,000"
+  - droplet, "Change brake fluid", chip "Soon", "J$3,500"
+  - light bulb, "New wiper blades", chip "Can wait", "J$2,500"
+- A full-width dashed-border box, 64 px tall, with a cyan plus and "Add a job".
+- Fixed at the bottom, a solid dark strip: "Total" at the left, "J$19,500" in 26 px bold at the right, then a full-width primary button "Send to customer" with a paper-plane icon.
+
+
+SCREEN 12 — Add a job
+Same Roam Plug Partners phone frame, colours, smoked glass cards and style as the earlier screens in this project (dark mode, cyan light lines). Tall enough to show everything, no inner scrolling. No people. No photos: picture spots are dark boxes with an outline icon. No bottom bar.
+- Top bar: round ✕ button, title "Add a job", a round search button.
+- A row of small service tiles that runs off the right edge, each an icon with a label: "Brakes" (brake disc) selected with a cyan border and glow, "Fluid" (droplet), "Tyres" (tyre), "Battery" (car battery), "Suspension" (spring), "Lights" (light bulb).
+- An input "What you'll do" with "Front brake pads" typed in.
+- The star of the page: a very large price input, 88 px tall, "J$" soft and "9,500" in 44 px bold.
+- Three joined pills, full width: "Unsafe to drive" selected in red outline, "Soon", "Can wait".
+- An open card headed "More" with an up chevron: two inputs side by side "Part J$6,000" and "Work J$3,500"; a row of pills "New" selected, "Used", "Rebuilt", "They bring it"; and three dark 76 px boxes, two with an image icon and one dashed with a camera icon and "Photo".
+- Fixed at the bottom, a solid dark strip: two buttons side by side, a secondary "Add another" with a plus and a primary "Add".
+
+
+SCREEN 13 — Car is ready (sheet)
+Same Roam Plug Partners phone frame, colours, smoked glass cards and style as the earlier screens in this project (dark mode, cyan light lines). No people, no photos.
+- Behind: a dimmed job page.
+- A tall smoked glass bottom sheet with a grab handle. Title "What was done?", a round ✕ at the right.
+- Three rows on glass cards, each with an icon tile, a bold name, the price, and two joined pills "Done" and "Not done":
+  - oil can, "Oil and filter", "J$8,000", "Done" selected in green
+  - brake disc, "Front brake pads", "J$9,500", "Done" selected in green, and a small round pencil button beside the price
+  - droplet, "Change brake fluid", "J$0", "Not done" selected in amber. This card is open and shows four small option pills: "Not needed", "Customer said leave it", "Couldn't get the part" selected with a cyan border, "Ran out of time"
+- A soft row: "Checking fee", a green chip "Off, you fixed it", "J$0".
+- A thin cyan light line, then "Bill" at the left and "J$17,500" in 34 px bold at the right.
+- Fixed at the bottom of the sheet: a full-width primary button "Car is ready" with a check icon.
+
+
+SCREEN 14 — Paid and collected (sheet)
+Same Roam Plug Partners phone frame, colours, smoked glass cards and style as the earlier screens in this project (dark mode, cyan light lines). No people, no photos.
+- Behind: a dimmed job page.
+- A smoked glass bottom sheet with a grab handle. Title "Paid and collected", a round ✕ at the right.
+- Centred: "2020 Toyota Roomy" soft, then "J$17,500" very big in 44 px bold with a soft green glow.
+- Four large option buttons in a two by two grid, 96 px tall, each with a cyan outline icon above a bold label: banknote "Cash"; bank card "Card"; two arrows "Transfer"; crossed-out coin "Not paid".
+- No other button.
+
+
+SCREEN 15 — Services
+Same Roam Plug Partners phone frame, colours, smoked glass cards and style as the earlier screens in this project (dark mode, cyan light lines). Tall enough to show everything, no inner scrolling. No people, no photos.
+- Top bar with the title "Services", a round search button and the round avatar "NR". Bottom bar with "Home", "Jobs", "Services" (selected), "More".
+- A smoked glass card with a soft cyan glow: a signal icon tile, "Taking orders" in 18 px bold, and a large cyan switch turned on.
+- Two equal smoked glass cards side by side: car icon, "Cars an hour", a stepper with round − and + buttons and "2" in the middle; calendar icon, "Closed days", "1" big and a chevron.
+- One smoked glass card: warning triangle tile, "Something's wrong" bold, "J$2,000 to check, off if you fix it" soft, a cyan switch turned on and a chevron.
+- A list of glass rows, 72 px tall, each with a service icon tile, a bold name, a value at the right and a chevron:
+  - oil can "Oil and filter" "from J$8,000"; tyre "Tyre repair" "J$1,500"; brake disc "Brakes" "Look first"; scale "Wheel balancing" "J$4,000"; car battery "Battery" "J$1,000"; then dimmed rows: snowflake "A/C gas" "Off"; laptop "Computer check" "Off"; spring "Suspension" "Off"
+- Bottom bar.
+
+
+SCREEN 16 — One service (sheet)
+Same Roam Plug Partners phone frame, colours, smoked glass cards and style as the earlier screens in this project (dark mode, cyan light lines). No people, no photos.
+- Behind: the dimmed Services page.
+- A tall smoked glass bottom sheet with a grab handle. Title row: oil can tile, "Oil and filter", a round ✕ at the right.
+- Three joined pills, full width: "Off", "Set price" selected in cyan, "Look first".
+- A row: "Same price for every size" with a switch turned off.
+- Three price rows, each with a vehicle outline icon, a label and a wide input: small car "Car" "J$8,000"; SUV "SUV or van" "J$9,500"; pickup truck "Pickup or bus" "J$11,000". A small (i) button beside the first with nothing else.
+- Three joined pills: "Parts included" selected in cyan, "They bring the part", "No part".
+- An input "Note" with "4 litres, 5W-30" typed in.
+- Fixed at the bottom of the sheet: a full-width primary button "Save".
+
+
+==================== FOR THE BUILDER — DO NOT PASTE ====================
+
+Plan: docs/plans/plug-mechanics.md §9.2. The drawing gives the look; words, rules and states come from §5, §6 and §9.
+Screens: 1 P4 · 2 P5 · 3 P4 first day · 4 P1 · 5 P3 · 6 P6 new · 7 P6 at the shop · 8 P7 · 9 P8 · 10 P9 · 11 P10 · 12 P11 · 13 P12 · 14 P13 · 15 P15 · 16 P16.
+Not drawn, built from these:
+- P2 "You're in" (today's page, new next steps), P14 "Cancel this job?" (as Screen 9, its 4 reasons), P17 new order bar (today's "Asking to hold" bar).
+- P6's other states: offered, coming, a new time offered by the customer, waiting for their OK with "Take back", working, ready, done, every ending.
+- P5's other three tabs, Done jobs with totals (managers), search, "No jobs yet".
+- A business with both sections: bottom bar Home, Jobs, Sell, Stock, More; Home shows Screen 1 first and the stock rings under it.
+- (i) on Screen 16: "The full price the customer pays, tax included".
+- Closed days: a month calendar sheet. Staff see Services without switches. Paused by Roam, offline, loading, couldn't load, light mode: today's shared Partners parts.

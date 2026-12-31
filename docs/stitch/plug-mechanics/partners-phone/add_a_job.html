@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Add a job — Hilltop Auto Garage</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-surface": "#dce2f8",
+            "primary-container": "#22d3ee",
+            "primary": "#8aebff",
+            "primary-fixed": "#a2eeff",
+            "secondary-fixed": "#e8ddff",
+            "on-surface-variant": "#bbc9cd",
+            "tertiary-fixed": "#ffddb5",
+            "on-secondary-fixed": "#21005e",
+            "primary-fixed-dim": "#2fd9f4",
+            "on-secondary-fixed-variant": "#4f319c",
+            "surface-tint": "#2fd9f4",
+            "on-secondary-container": "#bea8ff",
+            "error": "#ffb4ab",
+            "secondary": "#cebdff",
+            "on-primary-fixed": "#001f25",
+            "surface-variant": "#2e3445",
+            "outline": "#859397",
+            "tertiary": "#ffd6a3",
+            "secondary-fixed-dim": "#cebdff",
+            "on-error": "#690005",
+            "surface": "#0c1322",
+            "on-primary": "#00363e",
+            "surface-dim": "#0c1322",
+            "inverse-surface": "#dce2f8",
+            "on-primary-fixed-variant": "#004e5a",
+            "tertiary-container": "#ffb13b",
+            "inverse-on-surface": "#2a3041",
+            "inverse-primary": "#006877",
+            "tertiary-fixed-dim": "#ffb957",
+            "on-tertiary-fixed": "#2a1800",
+            "surface-container": "#191f2f",
+            "outline-variant": "#3c494c",
+            "surface-container-high": "#232a3a",
+            "secondary-container": "#4f319c",
+            "surface-container-lowest": "#070e1d",
+            "on-error-container": "#ffdad6",
+            "error-container": "#93000a",
+            "background": "#0c1322",
+            "on-primary-container": "#005763",
+            "on-tertiary-fixed-variant": "#643f00",
+            "on-background": "#dce2f8",
+            "on-tertiary": "#462b00",
+            "surface-container-low": "#151b2b",
+            "on-tertiary-container": "#6e4600",
+            "surface-container-highest": "#2e3445",
+            "surface-bright": "#32394a",
+            "on-secondary": "#381385"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "1rem",
+            "space-lg": "1.25rem",
+            "space-xl": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "gutter": "0.75rem"
+          },
+          "fontFamily": {
+            "data-md": ["Space Grotesk"],
+            "data-lg": ["Space Grotesk"],
+            "headline-lg": ["Space Grotesk"],
+            "headline-md": ["Space Grotesk"],
+            "label-sm": ["Inter"],
+            "body-sm": ["Inter"],
+            "label-md": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-sm": ["Space Grotesk"]
+          },
+          "fontSize": {
+            "data-md": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "data-lg": ["20px", { "lineHeight": "26px", "fontWeight": "700" }],
+            "headline-lg": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "headline-md": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.03em", "fontWeight": "500" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "headline-sm": ["16px", { "lineHeight": "22px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .smoked-glass {
+      background: rgba(14, 27, 51, 0.9);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: inset 0 1px 0 0 rgba(103, 232, 249, 0.14);
+    }
+    .cyan-glow {
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.28), inset 0 1px 0 0 rgba(103, 232, 249, 0.25);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface min-h-screen flex justify-center antialiased selection:bg-primary-container selection:text-on-primary-fixed">
+<div class="w-full max-w-[390px] min-h-screen bg-surface relative flex flex-col pb-24">
+<!-- Top App Bar -->
+<header class="sticky top-0 z-40 bg-surface-container-low/90 backdrop-blur-md flex justify-between items-center w-full px-4 py-3">
+<button aria-label="Close" class="w-12 h-12 rounded-full bg-surface-container-high border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container-highest active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[22px]">close</span>
+</button>
+<h1 class="font-headline-md text-headline-md text-on-surface tracking-tight">Add a job</h1>
+<button aria-label="Search" class="w-12 h-12 rounded-full bg-surface-container-high border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container-highest active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[22px]">search</span>
+</button>
+</header>
+<!-- Main Content -->
+<main class="flex-1 px-4 pt-3 space-y-5">
+<!-- Horizontal Row of Service Tiles (runs off right edge) -->
+<section aria-label="Service categories">
+<div class="flex gap-3 overflow-x-auto no-scrollbar -mx-4 px-4 py-1">
+<!-- Selected: Brakes -->
+<button class="service-tile shrink-0 w-[76px] h-[76px] rounded-xl smoked-glass border border-primary-container cyan-glow flex flex-col items-center justify-center gap-1.5 transition-all duration-150 active:scale-95" data-service="Brakes" type="button">
+<span class="material-symbols-outlined text-[24px] text-primary-container">album</span>
+<span class="font-label-md text-label-md text-primary">Brakes</span>
+</button>
+<!-- Fluid -->
+<button class="service-tile shrink-0 w-[76px] h-[76px] rounded-xl bg-surface-container border border-outline-variant flex flex-col items-center justify-center gap-1.5 hover:bg-surface-container-high transition-all duration-150 active:scale-95" data-service="Fluid" type="button">
+<span class="material-symbols-outlined text-[24px] text-primary-container">water_drop</span>
+<span class="font-label-md text-label-md text-on-surface-variant">Fluid</span>
+</button>
+<!-- Tyres -->
+<button class="service-tile shrink-0 w-[76px] h-[76px] rounded-xl bg-surface-container border border-outline-variant flex flex-col items-center justify-center gap-1.5 hover:bg-surface-container-high transition-all duration-150 active:scale-95" data-service="Tyres" type="button">
+<span class="material-symbols-outlined text-[24px] text-primary-container">tire_repair</span>
+<span class="font-label-md text-label-md text-on-surface-variant">Tyres</span>
+</button>
+<!-- Battery -->
+<button class="service-tile shrink-0 w-[76px] h-[76px] rounded-xl bg-surface-container border border-outline-variant flex flex-col items-center justify-center gap-1.5 hover:bg-surface-container-high transition-all duration-150 active:scale-95" data-service="Battery" type="button">
+<span class="material-symbols-outlined text-[24px] text-primary-container">battery_charging_full</span>
+<span class="font-label-md text-label-md text-on-surface-variant">Battery</span>
+</button>
+<!-- Suspension -->
+<button class="service-tile shrink-0 w-[76px] h-[76px] rounded-xl bg-surface-container border border-outline-variant flex flex-col items-center justify-center gap-1.5 hover:bg-surface-container-high transition-all duration-150 active:scale-95" data-service="Suspension" type="button">
+<span class="material-symbols-outlined text-[24px] text-primary-container">compress</span>
+<span class="font-label-md text-label-md text-on-surface-variant">Suspension</span>
+</button>
+<!-- Lights -->
+<button class="service-tile shrink-0 w-[76px] h-[76px] rounded-xl bg-surface-container border border-outline-variant flex flex-col items-center justify-center gap-1.5 hover:bg-surface-container-high transition-all duration-150 active:scale-95" data-service="Lights" type="button">
+<span class="material-symbols-outlined text-[24px] text-primary-container">lightbulb</span>
+<span class="font-label-md text-label-md text-on-surface-variant">Lights</span>
+</button>
+</div>
+</section>
+<!-- Input: What you'll do -->
+<section>
+<label class="block font-label-md text-label-md text-on-surface-variant mb-2" for="job-title">What you'll do</label>
+<input class="w-full h-12 px-4 rounded-xl bg-surface-container border border-outline-variant text-on-surface font-body-md text-body-md placeholder:text-on-surface-variant/60 focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-colors" id="job-title" type="text" value="Front brake pads"/>
+</section>
+<!-- Star of the page: Large Price Input (88px tall) -->
+<section>
+<div class="h-[88px] w-full rounded-2xl smoked-glass border border-outline-variant focus-within:border-primary-container focus-within:cyan-glow px-5 flex items-center justify-between transition-all">
+<span class="font-headline-lg text-headline-lg text-on-surface-variant/70 select-none">J$</span>
+<input aria-label="Job price in Jamaican dollars" class="w-full bg-transparent border-none text-right font-headline-lg font-bold text-[44px] leading-[48px] tracking-tight text-on-surface focus:outline-none focus:ring-0 p-0 tabular-nums" id="price-input" inputmode="numeric" type="text" value="9,500"/>
+</div>
+</section>
+<!-- Segmented Control: 3 Joined Pills -->
+<section aria-label="Urgency">
+<div class="grid grid-cols-3 w-full rounded-xl bg-surface-container-low p-1 border border-outline-variant">
+<button class="urgency-pill py-2.5 px-2 rounded-lg border border-error bg-error-container/25 text-error font-label-md text-label-md text-center transition-all active:scale-95" data-urgency="unsafe" type="button">
+            Unsafe to drive
+          </button>
+<button class="urgency-pill py-2.5 px-2 rounded-lg border border-transparent text-on-surface-variant font-label-md text-label-md text-center hover:text-on-surface transition-all active:scale-95" data-urgency="soon" type="button">
+            Soon
+          </button>
+<button class="urgency-pill py-2.5 px-2 rounded-lg border border-transparent text-on-surface-variant font-label-md text-label-md text-center hover:text-on-surface transition-all active:scale-95" data-urgency="wait" type="button">
+            Can wait
+          </button>
+</div>
+</section>
+<!-- Open Smoked Glass Card: More -->
+<section class="rounded-2xl smoked-glass border border-outline-variant p-4 space-y-4">
+<button class="w-full flex items-center justify-between text-left" id="more-toggle" type="button">
+<span class="font-headline-sm text-headline-sm text-on-surface">More</span>
+<span class="material-symbols-outlined text-[22px] text-on-surface-variant transition-transform duration-200" id="more-chevron">expand_less</span>
+</button>
+<div class="space-y-4" id="more-content">
+<!-- Two inputs side by side -->
+<div class="grid grid-cols-2 gap-3">
+<div class="rounded-xl bg-surface-container border border-outline-variant px-3 py-2.5 flex items-center justify-between focus-within:border-primary-container">
+<span class="font-label-md text-label-md text-on-surface-variant">Part</span>
+<div class="flex items-center gap-0.5">
+<span class="font-data-md text-data-md text-on-surface-variant">J$</span>
+<input aria-label="Part cost" class="w-14 bg-transparent border-none p-0 text-right font-data-md text-data-md text-on-surface focus:outline-none focus:ring-0 tabular-nums" inputmode="numeric" type="text" value="6,000"/>
+</div>
+</div>
+<div class="rounded-xl bg-surface-container border border-outline-variant px-3 py-2.5 flex items-center justify-between focus-within:border-primary-container">
+<span class="font-label-md text-label-md text-on-surface-variant">Work</span>
+<div class="flex items-center gap-0.5">
+<span class="font-data-md text-data-md text-on-surface-variant">J$</span>
+<input aria-label="Work cost" class="w-14 bg-transparent border-none p-0 text-right font-data-md text-data-md text-on-surface focus:outline-none focus:ring-0 tabular-nums" inputmode="numeric" type="text" value="3,500"/>
+</div>
+</div>
+</div>
+<!-- Row of Pills: Part Condition -->
+<div class="flex flex-wrap gap-2">
+<button class="condition-pill px-3.5 py-1.5 rounded-full border border-primary-container bg-primary-container/15 text-primary font-label-md text-label-md transition-all active:scale-95" type="button">
+              New
+            </button>
+<button class="condition-pill px-3.5 py-1.5 rounded-full border border-outline-variant bg-surface-container text-on-surface-variant font-label-md text-label-md hover:text-on-surface transition-all active:scale-95" type="button">
+              Used
+            </button>
+<button class="condition-pill px-3.5 py-1.5 rounded-full border border-outline-variant bg-surface-container text-on-surface-variant font-label-md text-label-md hover:text-on-surface transition-all active:scale-95" type="button">
+              Rebuilt
+            </button>
+<button class="condition-pill px-3.5 py-1.5 rounded-full border border-outline-variant bg-surface-container text-on-surface-variant font-label-md text-label-md hover:text-on-surface transition-all active:scale-95" type="button">
+              They bring it
+            </button>
+</div>
+<!-- Three dark 76px square boxes -->
+<div class="flex items-center gap-3">
+<div class="w-[76px] h-[76px] rounded-xl bg-surface-container-lowest border border-outline-variant flex items-center justify-center text-on-surface-variant/60">
+<span class="material-symbols-outlined text-[24px]">image</span>
+</div>
+<div class="w-[76px] h-[76px] rounded-xl bg-surface-container-lowest border border-outline-variant flex items-center justify-center text-on-surface-variant/60">
+<span class="material-symbols-outlined text-[24px]">image</span>
+</div>
+<button class="w-[76px] h-[76px] rounded-xl bg-surface-container-lowest border border-dashed border-primary-container/60 flex flex-col items-center justify-center gap-1 text-primary-container hover:bg-surface-container transition-colors active:scale-95" type="button">
+<span class="material-symbols-outlined text-[22px]">photo_camera</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Photo</span>
+</button>
+</div>
+</div>
+</section>
+</main>
+<!-- Fixed Bottom Action Strip -->
+<div class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] z-50 bg-surface-container-lowest/95 backdrop-blur-md px-4 py-3 flex items-center gap-3">
+<button class="flex-1 h-[52px] rounded-xl bg-surface-container border border-outline-variant text-on-surface font-headline-sm text-headline-sm flex items-center justify-center gap-1.5 hover:bg-surface-container-high active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[20px]">add</span>
+<span>Add another</span>
+</button>
+<button class="flex-1 h-[52px] rounded-xl bg-primary-container text-on-primary-fixed font-headline-sm text-headline-sm font-bold flex items-center justify-center hover:bg-primary active:scale-95 transition-all" type="button">
+        Add
+      </button>
+</div>
+</div>
+<script>
+    // Service tile selection
+    const serviceTiles = document.querySelectorAll('.service-tile');
+    serviceTiles.forEach(tile => {
+      tile.addEventListener('click', () => {
+        serviceTiles.forEach(t => {
+          t.classList.remove('smoked-glass', 'border-primary-container', 'cyan-glow');
+          t.classList.add('bg-surface-container', 'border-outline-variant');
+          t.querySelector('span:last-child').classList.remove('text-primary');
+          t.querySelector('span:last-child').classList.add('text-on-surface-variant');
+        });
+        tile.classList.remove('bg-surface-container', 'border-outline-variant');
+        tile.classList.add('smoked-glass', 'border-primary-container', 'cyan-glow');
+        tile.querySelector('span:last-child').classList.remove('text-on-surface-variant');
+        tile.querySelector('span:last-child').classList.add('text-primary');
+      });
+    });
+
+    // Urgency segmented control
+    const urgencyPills = document.querySelectorAll('.urgency-pill');
+    urgencyPills.forEach(pill => {
+      pill.addEventListener('click', () => {
+        urgencyPills.forEach(p => {
+          p.classList.remove('border-error', 'bg-error-container/25', 'text-error', 'border-primary-container', 'bg-primary-container/15', 'text-primary');
+          p.classList.add('border-transparent', 'text-on-surface-variant');
+        });
+        pill.classList.remove('border-transparent', 'text-on-surface-variant');
+        if (pill.dataset.urgency === 'unsafe') {
+          pill.classList.add('border-error', 'bg-error-container/25', 'text-error');
+        } else {
+          pill.classList.add('border-primary-container', 'bg-primary-container/15', 'text-primary');
+        }
+      });
+    });
+
+    // Condition pills
+    const conditionPills = document.querySelectorAll('.condition-pill');
+    conditionPills.forEach(pill => {
+      pill.addEventListener('click', () => {
+        conditionPills.forEach(p => {
+          p.classList.remove('border-primary-container', 'bg-primary-container/15', 'text-primary');
+          p.classList.add('border-outline-variant', 'bg-surface-container', 'text-on-surface-variant');
+        });
+        pill.classList.remove('border-outline-variant', 'bg-surface-container', 'text-on-surface-variant');
+        pill.classList.add('border-primary-container', 'bg-primary-container/15', 'text-primary');
+      });
+    });
+
+    // More card toggle
+    const moreToggle = document.getElementById('more-toggle');
+    const moreContent = document.getElementById('more-content');
+    const moreChevron = document.getElementById('more-chevron');
+    moreToggle.addEventListener('click', () => {
+      const isHidden = moreContent.classList.toggle('hidden');
+      moreChevron.textContent = isHidden ? 'expand_more' : 'expand_less';
+    });
+  </script>
+</body></html>

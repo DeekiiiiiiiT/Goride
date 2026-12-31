@@ -55,7 +55,7 @@ export function phoneDay(said: unknown, ours: string): string {
 export type Service = { jobs: string[]; name: string | null; odometer: number | null; done_on: string; done_by: string | null; shop: string | null; cost: number | null };
 /** What was done, or why it can't be saved. Older copies of the app send one `opCode`. */
 export function readService(body: Row, today: string): Service | string {
-  const jobs = (Array.isArray(body.jobs) ? body.jobs : [body.opCode]).filter((j): j is string => typeof j === "string" && JOB.test(j)).slice(0, 12);
+  const jobs = (Array.isArray(body.jobs) ? body.jobs : [body.opCode]).filter((j): j is string => typeof j === "string" && JOB.test(j)).slice(0, 40);
   if (!jobs.length) return "Choose what was done";
   const done_on = dayOf(body.doneOn);
   if (!done_on || done_on > today || done_on < "1950-01-01") return "Check the date";
@@ -126,7 +126,7 @@ async function planOf(sb: SupabaseClient, v: Vehicle, today: string, kept?: Map<
   const db = sb.schema("explorer");
   const [rules, services, readings] = await Promise.all([
     rulesFor(sb, v.catalog_variant_id, v.fuel, kept),
-    db.from("service_log").select("id,jobs,name,odometer,done_on,done_by,done_elsewhere,shop,cost,receipt_path,created_at").eq("vehicle_id", v.id).order("done_on", { ascending: false }).order("created_at", { ascending: false }).limit(500),
+    db.from("service_log").select("id,jobs,name,odometer,done_on,done_by,done_elsewhere,shop,cost,receipt_path,created_at,money,order_id").eq("vehicle_id", v.id).order("done_on", { ascending: false }).order("created_at", { ascending: false }).limit(500),
     db.from("odometer_reading").select("reading,recorded_at").eq("vehicle_id", v.id).order("recorded_at", { ascending: false }).limit(200),
   ]);
   if (services.error || readings.error) throw services.error || readings.error;

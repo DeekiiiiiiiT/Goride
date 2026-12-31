@@ -3,10 +3,10 @@ import { kmLabel, type Unit } from './settings';
 
 /** The person's one vehicle and everything about it, as GET /my-vehicle gives it. */
 export type Due = { code: string; name: string; km: number | null; months: number | null; lastOn: string | null; lastKm: number | null; dueOn: string | null; dueKm: number | null; leftKm: number | null; leftDays: number | null; state: 'late' | 'soon' | 'ok' };
-export type Service = { id: string; jobs: string[]; name: string | null; odometer: number | null; done_on: string; done_by: 'shop' | 'me' | null; shop: string | null; cost: number | null; receipt: boolean; created_at: string };
+export type Service = { id: string; jobs: string[]; name: string | null; odometer: number | null; done_on: string; done_by: 'shop' | 'me' | null; shop: string | null; cost: number | null; receipt: boolean; created_at: string; /** Its money sign, when it isn't the one of the country they look at. */ money?: string | null; /** From an order in Roam Plug. */ order_id?: string | null };
 export type Fill = { id: string; litres: number; amount: number; price_per_litre: number; grade: string | null; odometer: number; station_id: string | null; station: string | null; created_at: string };
 export type PaperRow = { id: string; kind: 'fitness' | 'registration' | 'insurance' | 'licence' | 'other'; label: string | null; due_on: string | null; remind_days: number[] };
-export type Car = { id: string; nickname: string | null; year: number | null; make: string | null; model: string | null; plate: string | null; chassis: string | null; color: string | null; fuel: string | null; cc: number | null; grade: string | null; catalogId: string | null; adding: boolean; /** known = its ID label proved the version. car = its papers name the car. */ state?: 'known' | 'car' | 'setting_up'; /** Its ID label is still to come. */ finish?: boolean; /** Where its ID label stands. */ label?: string; /** Its studio picture. Missing from a server of before. */ picture?: { url: string | null; coming: boolean }; /** The plan is the one for any car. */ general?: boolean; scanned: boolean; odometer: number | null; addedOn: string };
+export type Car = { id: string; nickname: string | null; year: number | null; make: string | null; model: string | null; /** Sedan, SUV and so on, from its papers. */ body?: string | null; plate: string | null; chassis: string | null; color: string | null; fuel: string | null; cc: number | null; grade: string | null; catalogId: string | null; adding: boolean; /** known = its ID label proved the version. car = its papers name the car. */ state?: 'known' | 'car' | 'setting_up'; /** Its ID label is still to come. */ finish?: boolean; /** Where its ID label stands. */ label?: string; /** Its studio picture. Missing from a server of before. */ picture?: { url: string | null; coming: boolean }; /** The plan is the one for any car. */ general?: boolean; scanned: boolean; odometer: number | null; addedOn: string };
 export type MyVehicle = { vehicle: null } | { vehicle: Car; plan: Due[]; services: Service[]; fills: Fill[]; papers: PaperRow[] };
 export type Mine = Extract<MyVehicle, { vehicle: Car }>;
 
@@ -73,12 +73,14 @@ export function perLitre(fills: Pick<Fill, 'odometer' | 'litres' | 'created_at'>
   return out;
 }
 export const rateOf = (rows: { km: number; litres: number }[]) => { const litres = rows.reduce((n, r) => n + r.litres, 0); return litres ? rows.reduce((n, r) => n + r.km, 0) / litres : null; };
+/** An ordered service keeps the money it was paid in. That can't be added to, or written as, this country's own. */
+export const abroad = (s: Pick<Service, 'money'> | undefined, sign: string | undefined) => Boolean(s?.money && sign && s.money !== sign);
 export type Month = { month: string; fuel: number; service: number; litres: number; fills: number; visits: number; rate: number | null };
-export function months(mine: Pick<Mine, 'fills' | 'services'>): Map<string, Month> {
+export function months(mine: Pick<Mine, 'fills' | 'services'>, sign?: string): Map<string, Month> {
   const out = new Map<string, Month>(), rates = perLitre(mine.fills), of = (month: string) => { let m = out.get(month); if (!m) { m = { month, fuel: 0, service: 0, litres: 0, fills: 0, visits: 0, rate: null }; out.set(month, m); } return m; };
   const run = new Map<string, { km: number; litres: number }[]>();
   for (const f of mine.fills) { const key = dayOf(f.created_at).slice(0, 7), m = of(key), r = rates.get(f.created_at); m.fuel += Number(f.amount); m.litres += Number(f.litres); m.fills += 1; if (r) run.set(key, [...(run.get(key) || []), r]); }
-  for (const s of mine.services) { const m = of(s.done_on.slice(0, 7)); m.service += Number(s.cost || 0); m.visits += 1; }
+  for (const s of mine.services) { const m = of(s.done_on.slice(0, 7)); if (!abroad(s, sign)) m.service += Number(s.cost || 0); m.visits += 1; }
   for (const [key, rows] of run) of(key).rate = rateOf(rows);
   return out;
 }
@@ -88,10 +90,10 @@ export const rateLabel = (rate: number, unit: Unit) => (unit === 'mi' ? rate / 1
 
 /** One spreadsheet line. A cell that starts like a formula is kept as words. */
 const cell = (v: unknown) => { const s = v == null ? '' : String(v), safe = /^[=+\-@\t]/.test(s) && Number.isNaN(Number(s)) ? `'${s}` : s; return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe; };
-export function historyFile(mine: Mine): string {
+export function historyFile(mine: Mine, sign?: string): string {
   const rows: [string, unknown[]][] = [
     ...mine.fills.map((f): [string, unknown[]] => [dayOf(f.created_at), ['Fuel', f.station || '', f.amount, f.litres, f.odometer, '']]),
-    ...mine.services.map((s): [string, unknown[]] => [s.done_on, ['Service', serviceTitle(s, mine.plan), s.cost ?? '', '', s.odometer ?? '', s.shop || (s.done_by === 'me' ? 'I did it' : '')]]),
+    ...mine.services.map((s): [string, unknown[]] => [s.done_on, ['Service', serviceTitle(s, mine.plan), s.cost == null ? '' : abroad(s, sign) ? `${s.money}${s.cost}` : s.cost, '', s.odometer ?? '', s.shop || (s.done_by === 'me' ? 'I did it' : '')]]),
   ];
   return [['Date', 'Kind', 'What', 'Paid', 'Litres', 'Odometer (km)', 'Who did it'], ...rows.sort((a, b) => b[0].localeCompare(a[0])).map(([day, r]) => [day, ...r])].map((r) => r.map(cell).join(',')).join('\r\n');
 }

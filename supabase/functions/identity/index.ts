@@ -88,7 +88,7 @@ app.post("/account/delete", async (c) => {
   try {
     const result = await deleteOwnAccount(adminClient(), me.user, me.token, { appleCode, appleClientId });
     if (!result.ok) {
-      return c.json({ code: result.code, message: result.message, company: result.company }, 409);
+      return c.json({ code: result.code, message: result.message, company: result.company, order: result.order ?? null }, 409);
     }
     console.log("[identity] account deleted", me.user.id);
     return c.json({ deleted: true, appleRevoked: result.apple?.revoked === true });

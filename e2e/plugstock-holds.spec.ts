@@ -55,7 +55,7 @@ test("s4: cancel while waiting, then a hold: free again at once", async ({ page 
 test("s6: sent twice, or again after the answer was lost: one ask", async ({ page }) => {
   only("phone"); const s = await shop(), c = await customer(); await plug(page, c, `/places/${s.place}`); let lost = 0;
   await page.route("**/explorer/holds", async (r) => { if (r.request().method() === "POST" && lost++ === 0) { await r.fetch(); await r.abort(); } else await r.fallback(); });
-  await askFor(page, s); await sheet(page).getByLabel("Phone").fill("876 555 0142"); await sBtn(page, "Ask").click(); await expect(sheet(page).getByRole("alert")).toContainText("No signal"); await expect(sheet(page).getByLabel("Phone")).toHaveValue("876 555 0142"); await sBtn(page, "Ask").dblclick(); await expect(state(page)).toContainText("Waiting"); expect(sql(`select count(*) from partners.hold_ask where business_id = ${lit(s.id)}`)).toBe("1");
+  await askFor(page, s); await sheet(page).getByLabel("Phone").fill("876 555 0142"); await sBtn(page, "Ask").click(); await expect(sheet(page).getByRole("alert")).toContainText("Roam didn't answer"); await expect(sheet(page).getByLabel("Phone")).toHaveValue("876 555 0142"); await sBtn(page, "Ask").dblclick(); await expect(state(page)).toContainText("Waiting"); expect(sql(`select count(*) from partners.hold_ask where business_id = ${lit(s.id)}`)).toBe("1");
 });
 
 test("look s7: asked for 3, only 2 free: yes can't be tapped, 'Not that many' works", async ({ page }) => {
@@ -170,7 +170,7 @@ test("s34: parts turned off in Settings: no Ask to hold; My holds still opens, a
 });
 
 test("s19: deleting the account ends the ask and lets the hold go", async ({ page }) => {
-  only("phone"); const s = await shop(), c = await customer(); await ask(c, s); const b = await ask(c, s, s.oil, { qty: 2 }); await answer(s, b, "yes"); await plug(page, c, "/me/privacy"); await btn(page, "Delete my account").click(); await expect(sheet(page)).toContainText("Your holds at shops"); await sBtn(page, "Continue").click(); await sheet(page).getByRole("textbox").fill("DELETE"); await sheet(page).getByRole("button", { name: /Delete/ }).last().click(); await expect.poll(() => sql(`select count(*) from explorer.profile where user_id = ${lit(c.id)}`), { timeout: 15_000 }).toBe("0");
+  only("phone"); const s = await shop(), c = await customer(); await ask(c, s); const b = await ask(c, s, s.oil, { qty: 2 }); await answer(s, b, "yes"); await plug(page, c, "/me/privacy"); await btn(page, "Delete my account").click(); await expect(sheet(page)).toContainText("Your holds and orders at shops"); await sBtn(page, "Continue").click(); await sheet(page).getByRole("textbox").fill("DELETE"); await sheet(page).getByRole("button", { name: /Delete/ }).last().click(); await expect.poll(() => sql(`select count(*) from explorer.profile where user_id = ${lit(c.id)}`), { timeout: 15_000 }).toBe("0");
   const w = await partners(page, s.owner, "/holds"); await expect(w.getByText("Nothing is on hold")).toBeVisible(); expect(sql(`select partners.held_qty(${lit(s.oil)})`)).toBe("0"); await w.context().close();
 });
 

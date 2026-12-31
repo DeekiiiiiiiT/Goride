@@ -6,6 +6,9 @@ import type { SalesDates } from './salesDates';
 import type { LabelRow } from './labels';
 import type { PricePart } from './prices';
 import { byThisClock } from './holdAsks';
+import type { GarageStep } from './sections';
+import type { ShopServices } from './services';
+import { byThisClock as jobsByThisClock, type Job, type JobCounts, type JobList, type JobTimes } from './jobs';
 import type { Ask, Business, Car, CatalogPart, Hold, HoldAsk, Invite, Item, LateSale, Member, Move, NotSelling, OrderedPage, PastPrice, PlugResults, PriceChange, PriceChangePage, Reorder, RunningCount, Sale, SalesReport, Shop, Supplier, Upload } from './types';
 
 /** Offline, the rows of the last shop or filter must not stand in for the one just picked. */
@@ -13,7 +16,7 @@ export function fresh<D, Q extends { data: D | undefined; isPending: boolean; is
   return q.isPlaceholderData && q.fetchStatus === 'paused' ? { ...q, data: undefined, isPending: true } : q;
 }
 
-export type StockTotals = { items: number; low: number; out: number; notLinked: number; faulty: number; /** The shelf count that's running in this shop. */ count?: RunningCount | null; holds?: { held: number; missing: number; ranOut: number; /** Customers on Roam Plug waiting for an answer. */ asking?: number }; /** Asked for, added by Roam, not linked yet. */ added?: number; /** Sales made offline that need attention. */ late?: number; /** The newest message from Roam this person hasn't closed. Owners and managers. */ notice?: Notice | null };
+export type StockTotals = { /** A garage only. */ jobs?: JobCounts | null; items: number; low: number; out: number; notLinked: number; faulty: number; /** The shelf count that's running in this shop. */ count?: RunningCount | null; holds?: { held: number; missing: number; ranOut: number; /** Customers on Roam Plug waiting for an answer. */ asking?: number }; /** Asked for, added by Roam, not linked yet. */ added?: number; /** Sales made offline that need attention. */ late?: number; /** The newest message from Roam this person hasn't closed. Owners and managers. */ notice?: Notice | null; /** Mechanics is on: what is done and what is left before the first order. Owners and managers. */ garage?: GarageStep[] | null };
 export type Notice = { id: string; title: string; body: string; link: string | null };
 export function useHome(shop: string | null) {
   const { business, path } = useBusiness();
@@ -142,6 +145,49 @@ export function useSale(id: string) {
 export function useBusinessDetails() {
   const { business } = useBusiness();
   return useQuery({ queryKey: ['b', business.id, 'details'], queryFn: ({ signal }) => api<Business>(`/b/${business.id}`, { signal }), enabled: business.status !== 'closed' });
+}
+/** A garage's open jobs, one shop or all. Asks often while something waits for an answer. */
+export function useJobs(shop: string | null) {
+  const { business, path, fixes } = useBusiness();
+  return useQuery<JobList>({ queryKey: ['b', business.id, 'jobs', 'open', shop], enabled: fixes, refetchOnWindowFocus: true, refetchInterval: ({ state: { data: d } }) => (d?.orders.some((o) => o.state === 'asked' || o.offer || o.pricesOpen) ? 20000 : 60000),
+    queryFn: async ({ signal }) => { const r = await api<JobList>(path(`/orders${qs({ shop })}`), { signal }); return { ...r, orders: jobsByThisClock(r.orders, r.now, Date.now()) }; } });
+}
+/** What kinds of job Roam has, for a price. */
+export function useJobKinds() {
+  const { business, path } = useBusiness();
+  return useQuery({ queryKey: ['b', business.id, 'job-kinds'], staleTime: 3600000, queryFn: ({ signal }) => api<{ kinds: { kind: string; name: string }[] }>(path('/orders/kinds'), { signal }) });
+}
+export function useJob(id: string) {
+  const { business, path } = useBusiness();
+  return useQuery<{ now: string; order: Job }>({ queryKey: ['b', business.id, 'jobs', 'one', id], enabled: !!id, refetchOnWindowFocus: true, refetchInterval: ({ state: { data: d } }) => (!d || d.order.endedAt ? false : d.order.state === 'asked' || d.order.offer || d.order.pricesOpen ? 20000 : 60000),
+    queryFn: async ({ signal }) => { const r = await api<{ now: string; order: Job }>(path(`/orders/${encodeURIComponent(id)}`), { signal }); return { ...r, order: jobsByThisClock([r.order], r.now, Date.now())[0] }; } });
+}
+/** Finished ones. A plate is somebody's: it's never in an address. */
+export function useDoneJobs(shop: string | null, find: string) {
+  const { business, path } = useBusiness(); type C = { afterAt: string; afterId: string } | null;
+  return fresh(useInfiniteQuery({
+    queryKey: ['b', business.id, 'jobs', 'done', shop, find], initialPageParam: null as C, placeholderData: keepPreviousData,
+    queryFn: ({ signal, pageParam }) => (find ? api<JobList>(path('/orders/find'), { method: 'POST', body: { find, ...(shop ? { shop } : {}), ...(pageParam ?? {}) }, signal }) : api<JobList>(path(`/orders${qs({ show: 'done', shop, ...(pageParam ?? {}) })}`), { signal })),
+    getNextPageParam: (p): C => { const l = p.orders[p.orders.length - 1]; return p.more && l?.endedAt ? { afterAt: l.endedAt, afterId: l.id } : null; },
+  }));
+}
+export function useJobTotals(shop: string | null, d: { from: string; to: string } | null) {
+  const { business, path } = useBusiness();
+  return fresh(useQuery({ queryKey: ['b', business.id, 'jobs', 'totals', shop, d?.from, d?.to], enabled: !!d, queryFn: ({ signal }) => api<{ jobs: number; bills: number; notPaid: number }>(path(`/orders/totals${qs({ ...d!, shop })}`), { signal }), placeholderData: keepPreviousData }));
+}
+export function useJobTimes(shop: string | null, day: string | null) {
+  const { business, path } = useBusiness();
+  return useQuery({ queryKey: ['b', business.id, 'jobs', 'times', shop, day], enabled: !!shop, queryFn: ({ signal }) => api<JobTimes>(path(`/shops/${shop}/times${qs({ day })}`), { signal }), placeholderData: keepPreviousData });
+}
+/** For the bar over every page and the number on Jobs. */
+export function useNewOrders() {
+  const { business, path, fixes } = useBusiness();
+  return useQuery({ queryKey: ['b', business.id, 'new-orders'], enabled: fixes && business.status !== 'closed', refetchOnWindowFocus: true, refetchInterval: 30000, queryFn: ({ signal }) => api<JobCounts>(path('/new-orders'), { signal }) });
+}
+/** What one garage does and costs, and whether it takes orders. */
+export function useServices(shop: string | null) {
+  const { business, path } = useBusiness();
+  return useQuery({ queryKey: ['b', business.id, 'services', shop], enabled: !!shop, queryFn: ({ signal }) => api<ShopServices>(path(`/shops/${shop}/services`), { signal }) });
 }
 export function useShops() {
   const { business, path } = useBusiness();

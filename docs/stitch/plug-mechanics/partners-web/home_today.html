@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Plug Partners - Today</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary-container": "#bea8ff",
+            "on-background": "#dce2f8",
+            "on-primary-container": "#005763",
+            "on-surface": "#dce2f8",
+            "tertiary-fixed": "#ffdf9f",
+            "secondary-container": "#4f319c",
+            "inverse-on-surface": "#2a3041",
+            "surface-variant": "#2e3445",
+            "tertiary-container": "#f2b719",
+            "tertiary-fixed-dim": "#f9bd22",
+            "on-secondary-fixed-variant": "#4f319c",
+            "surface-tint": "#2fd9f4",
+            "on-tertiary": "#402d00",
+            "background": "#0c1322",
+            "primary-fixed-dim": "#2fd9f4",
+            "secondary-fixed-dim": "#cebdff",
+            "outline-variant": "#3c494c",
+            "on-tertiary-container": "#654a00",
+            "on-secondary-fixed": "#21005e",
+            "primary-fixed": "#a2eeff",
+            "surface-bright": "#32394a",
+            "primary-container": "#22d3ee",
+            "secondary": "#cebdff",
+            "on-tertiary-fixed": "#261a00",
+            "tertiary": "#ffd785",
+            "surface-dim": "#0c1322",
+            "on-primary-fixed": "#001f25",
+            "on-tertiary-fixed-variant": "#5c4300",
+            "secondary-fixed": "#e8ddff",
+            "on-primary": "#00363e",
+            "surface-container": "#191f2f",
+            "surface-container-low": "#151b2b",
+            "surface": "#0c1322",
+            "on-error": "#690005",
+            "surface-container-lowest": "#070e1d",
+            "on-secondary": "#381385",
+            "error-container": "#93000a",
+            "on-primary-fixed-variant": "#004e5a",
+            "on-error-container": "#ffdad6",
+            "on-surface-variant": "#bbc9cd",
+            "surface-container-highest": "#2e3445",
+            "inverse-surface": "#dce2f8",
+            "outline": "#859397",
+            "inverse-primary": "#006877",
+            "primary": "#8aebff",
+            "surface-container-high": "#232a3a",
+            "error": "#ffb4ab"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "gutter": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-xl": "2rem",
+            "margin": "2rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.5rem"
+          },
+          "fontFamily": {
+            "headline-md": ["Space Grotesk"],
+            "body-lg": ["Inter"],
+            "label-sm": ["Inter"],
+            "headline-sm": ["Space Grotesk"],
+            "body-md": ["Inter"],
+            "metric-lg": ["Space Grotesk"],
+            "body-sm": ["Inter"],
+            "label-md": ["Inter"],
+            "label-lg": ["Inter"],
+            "headline-lg": ["Space Grotesk"]
+          },
+          "fontSize": {
+            "headline-md": ["18px", { "lineHeight": "26px", "fontWeight": "700" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "fontWeight": "500" }],
+            "headline-sm": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "metric-lg": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "headline-lg": ["24px", { "lineHeight": "32px", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .amber-ring-glow {
+      filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.35));
+    }
+    .cyan-top-glow {
+      background: radial-gradient(ellipse 80% 35% at 50% 0%, rgba(34, 211, 238, 0.14) 0%, rgba(12, 19, 34, 0) 100%);
+    }
+    .hud-glass {
+      box-shadow: inset 0 1px 0 0 rgba(103, 232, 249, 0.12);
+    }
+    .amber-edge-glow {
+      box-shadow: inset 0 1px 0 0 rgba(251, 191, 36, 0.25), 0 0 24px -4px rgba(251, 191, 36, 0.12);
+    }
+  </style>
+</head>
+<body class="bg-surface-container-lowest text-on-background font-body-md text-body-md min-h-screen antialiased selection:bg-primary-container selection:text-on-primary-container">
+<!-- Ambient Top Cyan Glow -->
+<div class="fixed inset-0 pointer-events-none cyan-top-glow z-0"></div>
+<!-- Left Rail: SideNavBar -->
+<aside class="docked fixed left-0 top-0 bottom-0 z-40 bg-surface-container/90 dark:bg-surface-container/90 backdrop-blur-md border-r border-outline-variant dark:border-outline-variant flex flex-col justify-between items-center py-space-md px-space-xs h-screen" style="width: 72px;">
+<!-- Top Brand & Primary Nav -->
+<div class="flex flex-col items-center gap-6 w-full">
+<!-- Brand Mark -->
+<div class="w-10 h-10 rounded-xl bg-surface-container-high border border-outline-variant flex items-center justify-center" title="Roam Plug Partners">
+<span class="material-symbols-outlined text-primary text-[22px]">bolt</span>
+</div>
+<!-- Primary 4 Tabs -->
+<nav aria-label="Primary Navigation" class="flex flex-col items-center gap-2 w-full">
+<!-- Home (Active) -->
+<a class="w-full py-2 flex flex-col items-center justify-center gap-1 text-primary dark:text-primary border-l-2 border-primary dark:border-primary bg-surface-container-high dark:bg-surface-container-high rounded-xl transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">home</span>
+<span class="font-label-sm text-label-sm">Home</span>
+</a>
+<!-- Jobs -->
+<a class="w-full py-2 flex flex-col items-center justify-center gap-1 text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface rounded-xl transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[22px]">assignment</span>
+<span class="font-label-sm text-label-sm">Jobs</span>
+</a>
+<!-- Services -->
+<a class="w-full py-2 flex flex-col items-center justify-center gap-1 text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface rounded-xl transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[22px]">build</span>
+<span class="font-label-sm text-label-sm">Services</span>
+</a>
+<!-- Roam Plug -->
+<a class="w-full py-2 flex flex-col items-center justify-center gap-1 text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface rounded-xl transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[22px]">location_on</span>
+<span class="font-label-sm text-label-sm text-center leading-tight">Roam Plug</span>
+</a>
+</nav>
+</div>
+<!-- Footer 4 Tabs -->
+<nav aria-label="Secondary Navigation" class="flex flex-col items-center gap-2 w-full">
+<a class="w-full py-1.5 flex flex-col items-center justify-center gap-0.5 text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface rounded-xl transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">storefront</span>
+<span class="font-label-sm text-label-sm">Business</span>
+</a>
+<a class="w-full py-1.5 flex flex-col items-center justify-center gap-0.5 text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface rounded-xl transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">badge</span>
+<span class="font-label-sm text-label-sm">Staff</span>
+</a>
+<a class="w-full py-1.5 flex flex-col items-center justify-center gap-0.5 text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface rounded-xl transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">grid_view</span>
+<span class="font-label-sm text-label-sm">Sections</span>
+</a>
+<a class="w-full py-1.5 flex flex-col items-center justify-center gap-0.5 text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface rounded-xl transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]">account_circle</span>
+<span class="font-label-sm text-label-sm">Account</span>
+</a>
+</nav>
+</aside>
+<!-- Main Workspace Wrapper -->
+<div class="pl-[72px] relative z-10 flex flex-col min-h-screen">
+<!-- TopNavBar -->
+<header class="sticky top-0 z-30 bg-surface-container/90 dark:bg-surface-container/90 backdrop-blur-md flex justify-between items-center w-full px-space-xl py-space-md shadow-sm">
+<!-- Left: Search & Context Selectors -->
+<div class="flex items-center gap-6">
+<!-- Search Input -->
+<div class="relative w-72">
+<span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px] pointer-events-none">search</span>
+<input class="w-full h-11 pl-10 pr-4 bg-surface-container-high/80 border border-outline-variant rounded-xl font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-colors" placeholder="Order number or plate" type="text"/>
+</div>
+<!-- Shop & Location Selectors -->
+<div class="flex items-center gap-3">
+<button class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-surface-container-high/70 border border-outline-variant hover:bg-surface-container-high text-on-surface font-label-lg text-label-lg transition-all duration-200 active:scale-95" type="button">
+<span>Hilltop Auto Garage ▾</span>
+</button>
+<button class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface-container-high/70 border border-outline-variant hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface font-label-lg text-label-lg transition-all duration-200 active:scale-95" type="button">
+<span class="material-symbols-outlined text-primary text-[18px]">location_on</span>
+<span>Caledonia Road shop ▾</span>
+</button>
+</div>
+</div>
+<!-- Right: Product Name & Avatar -->
+<div class="flex items-center gap-4">
+<span class="font-headline-md text-headline-md text-on-surface dark:text-on-surface tracking-tight hidden xl:inline">Roam Plug Partners</span>
+<div class="w-10 h-10 rounded-full bg-surface-container-high border border-primary/40 flex items-center justify-center font-headline-sm text-headline-sm text-primary">
+          NR
+        </div>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="flex-1 px-space-xl py-space-lg max-w-[1440px] w-full mx-auto flex flex-col gap-gutter">
+<!-- Page Header -->
+<div class="flex items-baseline gap-4">
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Today</h1>
+<span class="font-body-lg text-body-lg text-on-surface-variant">Mon 4 Jan 2027</span>
+</div>
+<!-- Top 12-Column Grid: 2/3 Left (New Requests) + 1/3 Right (2x2 Stage Metrics) -->
+<div class="grid grid-cols-12 gap-gutter items-stretch">
+<!-- Left (2/3 width): Smoked Glass Card with Glowing Amber Edge -->
+<section class="col-span-12 lg:col-span-8 bg-surface-container/90 backdrop-blur-md rounded-xl border border-tertiary/40 amber-edge-glow p-space-lg flex flex-col justify-between gap-space-md">
+<!-- Card Header -->
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-tertiary text-[22px]">hourglass_top</span>
+<h2 class="font-headline-md text-headline-md text-on-surface">New</h2>
+<span class="px-2.5 py-0.5 rounded-full bg-tertiary/15 border border-tertiary/30 text-tertiary font-label-md text-label-md tabular-nums">2</span>
+</div>
+</div>
+<!-- Two Wide Rows -->
+<div class="flex flex-col divide-y divide-outline-variant/60">
+<!-- Row 1: 2020 Toyota Roomy -->
+<div class="py-space-md first:pt-2 flex flex-wrap xl:flex-nowrap items-center justify-between gap-4">
+<!-- Left: Icon Tile + Vehicle Info -->
+<div class="flex items-center gap-4 min-w-[260px] flex-1">
+<div class="w-11 h-11 shrink-0 rounded-xl bg-surface-container-high border border-outline-variant flex items-center justify-center">
+<span class="material-symbols-outlined text-primary text-[24px]">oil_barrel</span>
+</div>
+<div class="flex flex-col gap-0.5">
+<span class="font-headline-md text-[20px] leading-[26px] font-bold text-on-surface">2020 Toyota Roomy</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Oil and filter, Brakes</span>
+<span class="font-label-md text-label-md text-on-surface-variant mt-0.5">Tue 5 Jan, 9:00 am</span>
+</div>
+</div>
+<!-- Middle: 72px Amber Time Ring -->
+<div class="relative w-[72px] h-[72px] shrink-0 flex items-center justify-center amber-ring-glow">
+<svg class="w-[72px] h-[72px] -rotate-90" viewbox="0 0 72 72">
+<circle class="text-surface-container-highest" cx="36" cy="36" fill="none" r="31" stroke="currentColor" stroke-width="4"></circle>
+<circle class="text-tertiary" cx="36" cy="36" fill="none" r="31" stroke="currentColor" stroke-dasharray="194.78" stroke-dashoffset="48" stroke-linecap="round" stroke-width="4"></circle>
+</svg>
+<div class="absolute inset-0 flex flex-col items-center justify-center leading-none">
+<span class="font-headline-md text-headline-md text-tertiary tabular-nums">22</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">min</span>
+</div>
+</div>
+<!-- Right: Action Buttons -->
+<div class="flex items-center gap-2.5 shrink-0">
+<button class="h-11 px-4 rounded-xl bg-surface-container-high border border-outline-variant text-on-surface font-label-lg text-label-lg hover:bg-surface-bright transition-all duration-200 active:scale-95" type="button">
+                  No
+                </button>
+<button class="h-11 px-4 rounded-xl bg-surface-container-high border border-outline-variant text-on-surface font-label-lg text-label-lg hover:bg-surface-bright transition-all duration-200 active:scale-95" type="button">
+                  Another time
+                </button>
+<button class="h-11 px-5 rounded-xl bg-primary-container/15 border border-primary-container text-primary font-label-lg text-label-lg hover:bg-primary-container/25 transition-all duration-200 active:scale-95" type="button">
+                  Yes
+                </button>
+</div>
+</div>
+<!-- Row 2: 2018 Nissan Note -->
+<div class="py-space-md last:pb-1 flex flex-wrap xl:flex-nowrap items-center justify-between gap-4">
+<!-- Left: Icon Tile + Vehicle Info -->
+<div class="flex items-center gap-4 min-w-[260px] flex-1">
+<div class="w-11 h-11 shrink-0 rounded-xl bg-surface-container-high border border-outline-variant flex items-center justify-center">
+<span class="material-symbols-outlined text-primary text-[24px]">tire_repair</span>
+</div>
+<div class="flex flex-col gap-0.5">
+<span class="font-headline-md text-[20px] leading-[26px] font-bold text-on-surface">2018 Nissan Note</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Tyre repair</span>
+<span class="font-label-md text-label-md text-on-surface-variant mt-0.5">Today, 4:00 pm</span>
+</div>
+</div>
+<!-- Middle: 72px Amber Time Ring -->
+<div class="relative w-[72px] h-[72px] shrink-0 flex items-center justify-center amber-ring-glow">
+<svg class="w-[72px] h-[72px] -rotate-90" viewbox="0 0 72 72">
+<circle class="text-surface-container-highest" cx="36" cy="36" fill="none" r="31" stroke="currentColor" stroke-width="4"></circle>
+<circle class="text-tertiary" cx="36" cy="36" fill="none" r="31" stroke="currentColor" stroke-dasharray="194.78" stroke-dashoffset="130" stroke-linecap="round" stroke-width="4"></circle>
+</svg>
+<div class="absolute inset-0 flex flex-col items-center justify-center leading-none">
+<span class="font-headline-md text-headline-md text-tertiary tabular-nums">9</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">min</span>
+</div>
+</div>
+<!-- Right: Action Buttons -->
+<div class="flex items-center gap-2.5 shrink-0">
+<button class="h-11 px-4 rounded-xl bg-surface-container-high border border-outline-variant text-on-surface font-label-lg text-label-lg hover:bg-surface-bright transition-all duration-200 active:scale-95" type="button">
+                  No
+                </button>
+<button class="h-11 px-4 rounded-xl bg-surface-container-high border border-outline-variant text-on-surface font-label-lg text-label-lg hover:bg-surface-bright transition-all duration-200 active:scale-95" type="button">
+                  Another time
+                </button>
+<button class="h-11 px-5 rounded-xl bg-primary-container/15 border border-primary-container text-primary font-label-lg text-label-lg hover:bg-primary-container/25 transition-all duration-200 active:scale-95" type="button">
+                  Yes
+                </button>
+</div>
+</div>
+</div>
+</section>
+<!-- Right (1/3 width): 2x2 Grid of Smoked Glass Cards -->
+<section class="col-span-12 lg:col-span-4 grid grid-cols-2 gap-gutter">
+<!-- Card 1: Coming today -->
+<div class="bg-surface-container/90 backdrop-blur-md rounded-xl border border-outline-variant hud-glass p-space-lg flex flex-col justify-between gap-4">
+<div class="w-10 h-10 rounded-xl bg-surface-container-high border border-outline-variant flex items-center justify-center">
+<span class="material-symbols-outlined text-primary text-[22px]">calendar_today</span>
+</div>
+<div class="flex flex-col gap-1">
+<span class="font-metric-lg text-[40px] leading-[44px] font-bold text-on-surface tabular-nums">1</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Coming today</span>
+</div>
+</div>
+<!-- Card 2: At the shop -->
+<div class="bg-surface-container/90 backdrop-blur-md rounded-xl border border-outline-variant hud-glass p-space-lg flex flex-col justify-between gap-4">
+<div class="w-10 h-10 rounded-xl bg-surface-container-high border border-outline-variant flex items-center justify-center">
+<span class="material-symbols-outlined text-primary-container text-[22px]">build</span>
+</div>
+<div class="flex flex-col gap-1">
+<span class="font-metric-lg text-[40px] leading-[44px] font-bold text-on-surface tabular-nums">3</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">At the shop</span>
+</div>
+</div>
+<!-- Card 3: Waiting for their OK -->
+<div class="bg-surface-container/90 backdrop-blur-md rounded-xl border border-outline-variant hud-glass p-space-lg flex flex-col justify-between gap-4">
+<div class="w-10 h-10 rounded-xl bg-surface-container-high border border-outline-variant flex items-center justify-center">
+<span class="material-symbols-outlined text-tertiary text-[22px]">hourglass_top</span>
+</div>
+<div class="flex flex-col gap-1">
+<span class="font-metric-lg text-[40px] leading-[44px] font-bold text-on-surface tabular-nums">1</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Waiting for their OK</span>
+</div>
+</div>
+<!-- Card 4: Ready -->
+<div class="bg-surface-container/90 backdrop-blur-md rounded-xl border border-outline-variant hud-glass p-space-lg flex flex-col justify-between gap-4">
+<div class="w-10 h-10 rounded-xl bg-surface-container-high border border-outline-variant flex items-center justify-center">
+<span class="material-symbols-outlined text-primary text-[22px]">check_circle</span>
+</div>
+<div class="flex flex-col gap-1">
+<span class="font-metric-lg text-[40px] leading-[44px] font-bold text-on-surface tabular-nums">1</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Ready</span>
+</div>
+</div>
+</section>
+</div>
+<!-- Bottom Full-Width: Today's times -->
+<section class="bg-surface-container/90 backdrop-blur-md rounded-xl border border-outline-variant hud-glass p-space-lg flex flex-col gap-space-lg">
+<div class="flex items-center justify-between">
+<h2 class="font-headline-md text-headline-md text-on-surface">Today's times</h2>
+</div>
+<!-- Timeline Container (8 am to 6 pm = 10 hours) -->
+<div class="relative pt-14 pb-8 px-4">
+<!-- Scheduled & Asked Tags above the line -->
+<!-- 3 pm is at 70% ((15 - 8) / 10 = 70%) -->
+<div class="absolute top-0 left-[70%] -translate-x-1/2 flex flex-col items-center">
+<div class="px-3.5 py-2 rounded-xl bg-surface-container-high/90 backdrop-blur-md border border-outline-variant hud-glass whitespace-nowrap flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+<span class="font-label-md text-label-md text-on-surface">2016 Honda Fit, Wheel balancing</span>
+</div>
+<div class="w-px h-4 bg-outline-variant"></div>
+</div>
+<!-- 4 pm is at 80% ((16 - 8) / 10 = 80%) -->
+<div class="absolute top-0 left-[80%] -translate-x-1/2 flex flex-col items-center">
+<div class="px-3.5 py-2 rounded-xl bg-tertiary/10 backdrop-blur-md border border-dashed border-tertiary whitespace-nowrap flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-tertiary"></span>
+<span class="font-label-md text-label-md text-tertiary">2018 Nissan Note, asked</span>
+</div>
+<div class="w-px h-4 border-l border-dashed border-tertiary"></div>
+</div>
+<!-- Horizontal Thin Cyan Light Line -->
+<div class="relative h-px w-full bg-primary-container/50">
+<!-- Current Time Marker: 2:18 pm is at 63% ((14.3 - 8) / 10 = 63%) -->
+<div class="absolute top-1/2 left-[63%] -translate-x-1/2 -translate-y-1/2 flex flex-col items-center">
+<div class="w-3.5 h-3.5 rounded-full bg-primary-container ring-4 ring-primary-container/25"></div>
+<span class="mt-2 px-2 py-0.5 rounded-full bg-primary-container/20 border border-primary-container/40 font-label-sm text-label-sm text-primary tabular-nums whitespace-nowrap">2:18 pm</span>
+</div>
+</div>
+<!-- Hour Labels (8 am to 6 pm) -->
+<div class="flex justify-between items-center mt-6 font-label-md text-label-md text-on-surface-variant tabular-nums">
+<span>8 am</span>
+<span>9 am</span>
+<span>10 am</span>
+<span>11 am</span>
+<span>12 pm</span>
+<span>1 pm</span>
+<span>2 pm</span>
+<span>3 pm</span>
+<span>4 pm</span>
+<span>5 pm</span>
+<span>6 pm</span>
+</div>
+</div>
+</section>
+</main>
+</div>
+</body></html>

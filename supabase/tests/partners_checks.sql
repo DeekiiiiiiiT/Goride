@@ -56,6 +56,7 @@ insert into auth.users (instance_id, id, aud, role, email)
   select '00000000-0000-0000-0000-000000000000', pg_temp.id(n), 'authenticated', 'authenticated', 'partners-check-' || n || '@local.test' from generate_series(1, 6) n;
 insert into partners.business (id, name, parish, status, created_by) values
   (pg_temp.id(10), 'Check A', 'Kingston', 'approved', pg_temp.id(1)), (pg_temp.id(20), 'Check B', 'St Ann', 'waiting', pg_temp.id(4));
+insert into partners.business_section (business_id, section, is_on, created_by, approved_at) select b.id, 'auto_parts', true, b.created_by, now() from partners.business b where b.id in (pg_temp.id(10), pg_temp.id(20));
 insert into partners.member (business_id, user_id, role, created_by) values
   (pg_temp.id(10), pg_temp.id(1), 'owner', pg_temp.id(1)), (pg_temp.id(10), pg_temp.id(2), 'manager', pg_temp.id(1)),
   (pg_temp.id(10), pg_temp.id(3), 'staff', pg_temp.id(1)), (pg_temp.id(20), pg_temp.id(4), 'owner', pg_temp.id(4));
@@ -207,7 +208,7 @@ begin
   perform pg_temp.refused(q, 'PT403', 'removed', 'removed person');
   update partners.member set status = 'active', removed_at = null where business_id = a and user_id = mgr;
   perform partners.record_move(mgr, a, pad, 'received', 1, 'key-sus-01');
-  perform pg_temp.refused(format('insert into partners.business_section (business_id, section, is_on, created_by) values (%L, ''mechanics'', true, %L)', a, mgr), '23514', null, 'turn on a coming-soon section');
+  perform pg_temp.refused(format('insert into partners.business_section (business_id, section, is_on, created_by) values (%L, ''facilities'', true, %L)', a, mgr), '23514', null, 'turn on a coming-soon section');
 end $$;
 
 -- 8. The last owner ---------------------------------------------------------------------------------

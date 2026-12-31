@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { plugSend } from '../api';
 import { isMine, readQueue, type OfflineJob } from '../offline';
-import { errText, useOpen } from './account';
+import { errText, useMechanics, useOpen } from './account';
 import { TabPage } from './BottomBar';
 import { CarPic, useComingPicture } from './CarPic';
 import { setHasCar } from './car';
@@ -54,6 +54,7 @@ const CHECK = { verified: ['good', 'verified', 'Verified'], verifying: ['wait', 
 const CheckChip = ({ car }: { car: Mine['vehicle'] }) => { const check = carCheck(car); if (!check) return null; const [kind, icon, words] = CHECK[check]; return <span className={`rp-chip ${kind}`}><Icon name={icon} />{words}</span>; };
 
 export function VehicleScreen() {
+  const mechanics = useMechanics();
   const navigate = useNavigate(); const got = useVehicle(); const mine = got.data?.vehicle ? got.data as Mine : null; const sheet = useSheet<'edit' | 'remove'>(); const open = useOpen(); const { cutOff } = useAuth(); const { pack } = useRoad(); const unit = useUnit(); const waiting = useWaitingFills(mine?.vehicle.id);
   useComingPicture(got);
   useEffect(() => { if (got.data && !got.saved) setHasCar(Boolean(got.data.vehicle)); }, [got.data, got.saved]);
@@ -62,7 +63,7 @@ export function VehicleScreen() {
     if (got.failed) return <Failed title="Couldn't load your vehicle" again={got.again} />;
     if (!got.data && !got.out) return <Waiting label="Loading your vehicle" tall={100} />;
     if (!mine) return <EmptyCar />;
-    const car = mine.vehicle, month = months(mine).get(dayOf().slice(0, 7)), first = mine.papers.filter((p) => p.due_on).sort((a, b) => a.due_on!.localeCompare(b.due_on!))[0], chip = first && daysTo(first.due_on!) <= 30 ? paperChip(first.due_on) : null, refused = waiting.filter((j) => j.refused).length;
+    const car = mine.vehicle, month = months(mine, pack?.money.sign).get(dayOf().slice(0, 7)), first = mine.papers.filter((p) => p.due_on).sort((a, b) => a.due_on!.localeCompare(b.due_on!))[0], chip = first && daysTo(first.due_on!) <= 30 ? paperChip(first.due_on) : null, refused = waiting.filter((j) => j.refused).length;
     return <>
       {got.saved ? <Old /> : null}
       <section className="rp-card" aria-label="Your vehicle"><div className="rp-drive"><CarPic picture={car.picture} big /><span className="mid"><h2 className="rp-name" style={{ fontSize: 20, margin: 0 }} data-live-name="">{carName(car)}</h2>{car.nickname ? <span className="rp-sub">{carLine(car)}</span> : null}<span className="rp-carfacts"><span className="rp-km">{car.odometer == null ? 'No odometer yet' : kmLabel(car.odometer, unit)}</span><CheckChip car={car} /></span></span></div>{car.finish ? <LabelRow /> : null}</section>
@@ -72,7 +73,7 @@ export function VehicleScreen() {
       </section>
       <button type="button" className="rp-card rp-alert" onClick={() => navigate('/garage/spending')}><Tile look={{ icon: 'fuel-pump', tint: 'red' }} size="s56" /><span className="mid"><span className="rp-sub" style={{ margin: 0 }}>Fuel this month</span><b className="rp-big">{money(month?.fuel || 0, pack)}</b><span className="rp-sub">{month?.fills ? `${month.fills} ${month.fills === 1 ? 'fill' : 'fills'}${month.rate ? ` · ${rateLabel(month.rate, unit)} ${unit} per litre` : ''}` : 'No fills yet'}</span></span></button>
       <div className="rp-grid3" style={{ margin: '12px 0' }}>{([['History', 'receipt', 'slate', '/garage/history'], ['Spending', 'bar-chart', 'blue', '/garage/spending'], ['Papers', 'identification-card', 'green', '/garage/papers']] as const).map(([label, icon, tint, to]) => <button key={label} type="button" className="rp-card rp-topic" onClick={() => navigate(to)}><Tile look={{ icon, tint }} />{label}{label === 'Papers' && chip ? <span className={`rp-chip ${chip.kind}`}>{chip.text}</span> : null}</button>)}</div>
-      <Btn kind="second wide" icon="search" onClick={() => navigate(car.catalogId ? '/parts' : '/parts/find')}>Find a part</Btn>
+      <div className="rp-stack"><Btn kind="second wide" icon="build" onClick={() => navigate(mechanics.at())}>{mechanics.on ? 'Book a service' : 'Find a mechanic'}</Btn><Btn kind="second wide" icon="search" onClick={() => navigate(car.catalogId ? '/parts' : '/parts/find')}>Find a part</Btn></div>
       {sheet.open === 'edit' ? <EditSheet mine={mine} onClose={sheet.close} onRemove={() => sheet.show('remove')} /> : sheet.open === 'remove' ? <RemoveSheet mine={mine} onClose={sheet.close} /> : null}
     </>;
   };

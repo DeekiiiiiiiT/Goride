@@ -3,11 +3,13 @@ import type { Context, Hono } from "npm:hono@4.3.11";
 import type { SupabaseClient, User } from "npm:@supabase/supabase-js@2";
 import { z } from "https://deno.land/x/zod@v3.24.2/mod.ts";
 import { jwtAssuranceLevel } from "../_shared/productAdmin.ts";
+import { type OrderFiles, withLinks } from "../_shared/orderPhotos.ts";
 import { type Mail, PARTNERS_APP_URL, type Sent } from "../partners/email.ts";
 import { appBody, audience, contactBody, country, messageBody, messageMail, type Say, scansBody, SECTIONS, sectionBody, type SenderDeps, sendMessages, version } from "./plug_messages.ts";
 
 export type PlugAdminDeps = {
   admin: () => SupabaseClient; who: (c: Context) => Promise<User>; sendMail: (m: Mail) => Promise<Sent>; appUrl?: string; plugUrl?: string; partnersUrl?: string;
+  /** Photos of an order someone complained about. */ files?: () => OrderFiles;
   push?: SenderDeps["push"]; /** The database's own timer. */ cron?: (req: Request) => Promise<{ ok: true } | { ok: false; error: string; status: 401 | 403 | 500 | 503 }>;
 };
 type Refusal = { code?: string; message?: string; details?: string | null };
@@ -21,7 +23,7 @@ const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((v) => !Number.isNaN(
 const token = z.object({ token: z.string().regex(/^[0-9a-f]{64}$/i) }).strict();
 export const inviteBody = z.object({ email: z.string().trim().max(254, "Check this email").email("Check this email"), access }).strict();
 export const logQuery = z.object({
-  who: id.optional(), kind: z.enum(["business", "shop", "photo", "part", "staff", "person", "message", "settings"]).optional(), from: day.optional(), to: day.optional(), business: id.optional(),
+  who: id.optional(), kind: z.enum(["business", "shop", "photo", "part", "staff", "person", "message", "settings", "order"]).optional(), from: day.optional(), to: day.optional(), business: id.optional(),
   beforeAt: z.string().max(40).regex(/^\d{4}-\d\d-\d\d[ T]\d\d:\d\d:\d\d(\.\d+)?([+-]\d\d(:?\d\d)?|Z)$/).optional(), beforeId: z.string().regex(/^[ap][0-9a-f-]{1,40}$/).optional(), limit: z.coerce.number().int().min(1).max(200).optional(),
 }).strict().refine((v) => !v.beforeAt === !v.beforeId);
 const at = z.string().max(40).regex(/^\d{4}-\d\d-\d\d[ T]\d\d:\d\d:\d\d(\.\d+)?([+-]\d\d(:?\d\d)?|Z)$/);
@@ -29,6 +31,13 @@ export const peopleQuery = z.object({ q: z.string().trim().min(3, "Type 3 letter
 export const suspendBody = z.object({ reason: z.enum(["fake_places", "rude", "wrong_reports", "asked"]) }).strict();
 const days = z.enum(["7", "30", "90"]).default("30").transform(Number);
 const wantedKey = z.string().min(1).max(200);
+const page = { beforeAt: at.optional(), beforeId: id.optional(), limit: z.coerce.number().int().min(1).max(100).optional() };
+/** An order's number as people say it: 482 113. */
+export const ordersQuery = z.object({ show: z.enum(["all", "waiting", "at_shop", "done", "ended"]).default("all"), code: z.string().transform((v) => v.replace(/[\s-]/g, "")).pipe(z.string().regex(/^\d{6}$/, "Type all 6 numbers")).optional(), ...page }).strict().refine((v) => !v.beforeAt === !v.beforeId);
+export const complaintsQuery = z.object({ show: z.enum(["open", "closed"]).default("open"), ...page }).strict().refine((v) => !v.beforeAt === !v.beforeId);
+const note = z.string().trim().max(2000, "Check the note: 2,000 letters at most");
+export const noteBody = z.object({ note }).strict();
+export const closeBody = z.object({ outcome: z.enum(["sorted", "shop_fault", "not_shop", "cant_tell", "withdrawn"]), note: note.optional() }).strict();
 export const wantedQuery = z.object({ days, after: wantedKey.optional(), limit: z.coerce.number().int().min(1).max(100).optional() }).strict();
 
 export function answerFor(e: Refusal): { status: number; body: Record<string, unknown> } {
@@ -209,6 +218,27 @@ export function registerPlugAdmin(app: Hono, deps: PlugAdminDeps) {
   app.get("/plug-admin/overview", run("staff", async (c, user) => c.json(await call("plug_overview", { p_actor: user.id }))));
   app.get("/plug-admin/holds", run("staff", async (c, user) => c.json(await call("plug_holds", { p_actor: user.id, p_days: check(z.object({ days }).strict(), c.req.query()).days }))));
   app.post("/plug-admin/holds/shops/:id/turn-on", run("staff", async (c, user) => c.json(await call("plug_asks_on", { p_actor: user.id, p_shop: param(c), p_key: await key(c) }))));
+
+  // Orders and complaints. Who the customer is shows only with a complaint, and the database logs every such look.
+  const withPhotos = <T>(v: T) => withLinks(() => { if (!deps.files) throw new Error("no order photos here"); return deps.files(); }, v);
+  app.get("/plug-admin/orders", run("staff", async (c, user) => c.json(await call("plug_orders", { p_actor: user.id, p_days: check(z.object({ days }).strict(), c.req.query()).days }))));
+  app.get("/plug-admin/orders/list", run("staff", async (c, user) => {
+    const f = check(ordersQuery, c.req.query());
+    return c.json(await call("plug_order_list", { p_actor: user.id, p_show: f.show, p_code: f.code ?? null, p_before_at: f.beforeAt ?? null, p_before_id: f.beforeId ?? null, p_limit: f.limit ?? null }));
+  }));
+  app.post("/plug-admin/orders/shops/:id/turn-on", run("staff", async (c, user) => c.json(await call("plug_orders_on", { p_actor: user.id, p_shop: param(c), p_key: await key(c) }))));
+  app.get("/plug-admin/orders/:id", run("staff", async (c, user) => c.json(await withPhotos(await call("plug_order", { p_actor: user.id, p_order: param(c) })))));
+  app.get("/plug-admin/complaints", run("staff", async (c, user) => {
+    const f = check(complaintsQuery, c.req.query());
+    return c.json(await call("plug_complaints", { p_actor: user.id, p_open: f.show === "open", p_before_at: f.beforeAt ?? null, p_before_id: f.beforeId ?? null, p_limit: f.limit ?? null }));
+  }));
+  app.get("/plug-admin/complaints/:id", run("staff", async (c, user) => c.json(await withPhotos(await call("plug_complaint", { p_actor: user.id, p_id: param(c) })))));
+  for (const [path, step, schema] of [["note", "note", noteBody], ["orders-off", "orders_off", z.object({}).strict()], ["close-order", "close_order", z.object({}).strict()], ["close", "close", closeBody]] as const) {
+    app.post(`/plug-admin/complaints/:id/${path}`, run("staff", async (c, user) => {
+      const { data, text } = await read(c, schema);
+      return c.json(await call("plug_complaint_step", { p_actor: user.id, p_id: param(c), p_step: step, d: data, p_key: await key(c, text) }));
+    }));
+  }
 
   // Messages. An owner writes, tests, sends and stops; the others look.
   const partnersUrl = deps.partnersUrl || PARTNERS_APP_URL;

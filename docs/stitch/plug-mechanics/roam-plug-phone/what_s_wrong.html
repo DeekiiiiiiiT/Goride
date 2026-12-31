@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>What's wrong? - Roam Plug</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Outfit:wght@700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container": "#eaedff",
+            "surface-container-lowest": "#ffffff",
+            "secondary-fixed-dim": "#7cda99",
+            "on-surface": "#111a35",
+            "surface-bright": "#faf8ff",
+            "background": "#faf8ff",
+            "on-secondary-fixed": "#00210d",
+            "on-secondary-container": "#00743e",
+            "primary-fixed-dim": "#b6c4ff",
+            "on-tertiary-fixed-variant": "#7a3000",
+            "tertiary": "#843603",
+            "tertiary-fixed-dim": "#ffb693",
+            "on-surface-variant": "#434655",
+            "surface": "#faf8ff",
+            "inverse-surface": "#262f4b",
+            "secondary-container": "#97f7b3",
+            "on-error": "#ffffff",
+            "tertiary-container": "#a34d1b",
+            "on-primary": "#ffffff",
+            "primary": "#0040c1",
+            "tertiary-fixed": "#ffdbcb",
+            "on-tertiary-fixed": "#341000",
+            "surface-container-low": "#f2f3ff",
+            "on-background": "#111a35",
+            "error": "#ba1a1a",
+            "surface-variant": "#dbe1ff",
+            "inverse-primary": "#b6c4ff",
+            "primary-fixed": "#dce1ff",
+            "on-primary-container": "#dee2ff",
+            "on-secondary-fixed-variant": "#00522a",
+            "on-primary-fixed": "#001550",
+            "on-tertiary-container": "#ffddcf",
+            "surface-tint": "#004ee7",
+            "outline": "#737687",
+            "surface-dim": "#d0d9fc",
+            "secondary-fixed": "#97f7b3",
+            "outline-variant": "#c3c5d8",
+            "on-error-container": "#93000a",
+            "secondary": "#006d3a",
+            "on-primary-fixed-variant": "#003ab1",
+            "surface-container-high": "#e2e7ff",
+            "on-tertiary": "#ffffff",
+            "error-container": "#ffdad6",
+            "inverse-on-surface": "#eef0ff",
+            "on-secondary": "#ffffff",
+            "primary-container": "#1456f0",
+            "surface-container-highest": "#dbe1ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "1rem",
+            "space-lg": "1.5rem",
+            "space-md": "1rem",
+            "gutter": "1rem",
+            "space-xs": "0.25rem",
+            "space-xl": "2rem",
+            "space-sm": "0.5rem"
+          },
+          "fontFamily": {
+            "label-md": ["Inter"],
+            "headline-sm": ["Outfit"],
+            "label-lg": ["Inter"],
+            "headline-md": ["Outfit"],
+            "body-lg": ["Inter"],
+            "headline-lg": ["Outfit"],
+            "body-md": ["Inter"],
+            "body-sm": ["Inter"],
+            "label-sm": ["Inter"],
+            "display-fare": ["Outfit"]
+          },
+          "fontSize": {
+            "label-md": ["14px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "headline-sm": ["16px", { "lineHeight": "22px", "fontWeight": "700" }],
+            "label-lg": ["16px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "headline-md": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-lg": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "800" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "display-fare": ["34px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "800" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    .icon-filled {
+      font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-surface-container-low text-on-surface min-h-screen flex flex-col items-center">
+<div class="w-full max-w-[390px] min-h-screen bg-surface-container-low relative flex flex-col">
+<!-- Top App Bar -->
+<header class="fixed top-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] z-50 flex items-center gap-3 px-4 h-[60px] bg-surface-container-lowest border-b border-outline-variant">
+<button aria-label="Go back" class="w-10 h-10 -ml-2 flex items-center justify-center rounded-full text-on-surface hover:bg-surface-container-low active:scale-95 transition-transform duration-150" type="button">
+<span class="material-symbols-outlined text-[24px]">arrow_back</span>
+</button>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">What's wrong?</h1>
+</header>
+<!-- Main Content -->
+<main class="flex-1 px-4 pt-[72px] pb-[96px] flex flex-col gap-3">
+<!-- 1. 4-Column Issue Grid -->
+<section aria-label="Vehicle issues" class="grid grid-cols-4 gap-2.5">
+<!-- Engine -->
+<button class="issue-card relative bg-surface-container-lowest rounded-xl border border-outline-variant p-2 flex flex-col items-center justify-start gap-1.5 active:scale-95 transition-transform" data-issue="Engine" type="button">
+<div class="w-11 h-11 rounded-xl bg-surface-container-high flex items-center justify-center">
+<span class="material-symbols-outlined icon-filled text-on-surface-variant text-[24px]">settings</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface text-center leading-tight">Engine</span>
+</button>
+<!-- Brakes (Selected) -->
+<button aria-pressed="true" class="issue-card relative bg-surface-container-lowest rounded-xl border-2 border-primary-container p-2 flex flex-col items-center justify-start gap-1.5 active:scale-95 transition-transform" data-issue="Brakes" type="button">
+<span class="check-badge absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-primary-container text-on-primary flex items-center justify-center shadow-sm">
+<span class="material-symbols-outlined text-[14px]">check</span>
+</span>
+<div class="w-11 h-11 rounded-xl bg-error-container flex items-center justify-center">
+<span class="material-symbols-outlined icon-filled text-error text-[24px]">dangerous</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface text-center leading-tight">Brakes</span>
+</button>
+<!-- Tyres -->
+<button class="issue-card relative bg-surface-container-lowest rounded-xl border border-outline-variant p-2 flex flex-col items-center justify-start gap-1.5 active:scale-95 transition-transform" data-issue="Tyres" type="button">
+<div class="w-11 h-11 rounded-xl bg-surface-container-high flex items-center justify-center">
+<span class="material-symbols-outlined icon-filled text-on-surface-variant text-[24px]">tire_repair</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface text-center leading-tight">Tyres</span>
+</button>
+<!-- Steering -->
+<button class="issue-card relative bg-surface-container-lowest rounded-xl border border-outline-variant p-2 flex flex-col items-center justify-start gap-1.5 active:scale-95 transition-transform" data-issue="Steering" type="button">
+<div class="w-11 h-11 rounded-xl bg-surface-container-high flex items-center justify-center">
+<span class="material-symbols-outlined icon-filled text-on-surface-variant text-[24px]">album</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface text-center leading-tight">Steering</span>
+</button>
+<!-- Lights -->
+<button class="issue-card relative bg-surface-container-lowest rounded-xl border border-outline-variant p-2 flex flex-col items-center justify-start gap-1.5 active:scale-95 transition-transform" data-issue="Lights" type="button">
+<div class="w-11 h-11 rounded-xl bg-tertiary-fixed flex items-center justify-center">
+<span class="material-symbols-outlined icon-filled text-tertiary text-[24px]">lightbulb</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface text-center leading-tight">Lights</span>
+</button>
+<!-- A/C -->
+<button class="issue-card relative bg-surface-container-lowest rounded-xl border border-outline-variant p-2 flex flex-col items-center justify-start gap-1.5 active:scale-95 transition-transform" data-issue="A/C" type="button">
+<div class="w-11 h-11 rounded-xl bg-primary-fixed flex items-center justify-center">
+<span class="material-symbols-outlined icon-filled text-primary-container text-[24px]">ac_unit</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface text-center leading-tight">A/C</span>
+</button>
+<!-- Gearbox -->
+<button class="issue-card relative bg-surface-container-lowest rounded-xl border border-outline-variant p-2 flex flex-col items-center justify-start gap-1.5 active:scale-95 transition-transform" data-issue="Gearbox" type="button">
+<div class="w-11 h-11 rounded-xl bg-surface-container-high flex items-center justify-center">
+<span class="material-symbols-outlined icon-filled text-on-surface-variant text-[24px]">build</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface text-center leading-tight">Gearbox</span>
+</button>
+<!-- A leak -->
+<button class="issue-card relative bg-surface-container-lowest rounded-xl border border-outline-variant p-2 flex flex-col items-center justify-start gap-1.5 active:scale-95 transition-transform" data-issue="A leak" type="button">
+<div class="w-11 h-11 rounded-xl bg-primary-fixed flex items-center justify-center">
+<span class="material-symbols-outlined icon-filled text-primary text-[24px]">water_drop</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface text-center leading-tight">A leak</span>
+</button>
+<!-- Warning light -->
+<button class="issue-card relative bg-surface-container-lowest rounded-xl border border-outline-variant p-2 flex flex-col items-center justify-start gap-1.5 active:scale-95 transition-transform" data-issue="Warning light" type="button">
+<div class="w-11 h-11 rounded-xl bg-tertiary-fixed flex items-center justify-center">
+<span class="material-symbols-outlined icon-filled text-tertiary-container text-[24px]">warning</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface text-center leading-tight">Warning light</span>
+</button>
+<!-- Won't start -->
+<button class="issue-card relative bg-surface-container-lowest rounded-xl border border-outline-variant p-2 flex flex-col items-center justify-start gap-1.5 active:scale-95 transition-transform" data-issue="Won't start" type="button">
+<div class="w-11 h-11 rounded-xl bg-secondary-container flex items-center justify-center">
+<span class="material-symbols-outlined icon-filled text-secondary text-[24px]">battery_alert</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface text-center leading-tight">Won't start</span>
+</button>
+<!-- A noise -->
+<button class="issue-card relative bg-surface-container-lowest rounded-xl border border-outline-variant p-2 flex flex-col items-center justify-start gap-1.5 active:scale-95 transition-transform" data-issue="A noise" type="button">
+<div class="w-11 h-11 rounded-xl bg-surface-container flex items-center justify-center">
+<span class="material-symbols-outlined icon-filled text-primary text-[24px]">volume_up</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface text-center leading-tight">A noise</span>
+</button>
+<!-- Other -->
+<button class="issue-card relative bg-surface-container-lowest rounded-xl border border-outline-variant p-2 flex flex-col items-center justify-start gap-1.5 active:scale-95 transition-transform" data-issue="Other" type="button">
+<div class="w-11 h-11 rounded-xl bg-surface-container-low flex items-center justify-center">
+<span class="material-symbols-outlined icon-filled text-on-surface-variant text-[24px]">help</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface text-center leading-tight">Other</span>
+</button>
+</section>
+<!-- 2. Description Text Box -->
+<section aria-label="Issue description">
+<textarea aria-label="Describe what is wrong" class="w-full h-[110px] bg-surface-container-low border border-outline rounded-xl p-3.5 font-body-lg text-body-lg text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-2 focus:border-primary-container resize-none">They squeal when I stop</textarea>
+</section>
+<!-- 3. Photo Spots Row -->
+<section aria-label="Photos" class="flex items-center justify-between gap-2.5">
+<!-- Photo Box 1 -->
+<div class="photo-box relative w-[76px] h-[76px] rounded-xl bg-surface-container-high flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-on-surface-variant text-[26px]">image</span>
+<button aria-label="Remove photo" class="remove-photo absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface flex items-center justify-center shadow-sm active:scale-90 transition-transform" type="button">
+<span class="material-symbols-outlined text-[14px]">close</span>
+</button>
+</div>
+<!-- Photo Box 2 -->
+<div class="photo-box relative w-[76px] h-[76px] rounded-xl bg-surface-container-high flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-on-surface-variant text-[26px]">image</span>
+<button aria-label="Remove photo" class="remove-photo absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface flex items-center justify-center shadow-sm active:scale-90 transition-transform" type="button">
+<span class="material-symbols-outlined text-[14px]">close</span>
+</button>
+</div>
+<!-- Add Photo Box -->
+<button class="w-[76px] h-[76px] rounded-xl border-2 border-dashed border-outline-variant bg-surface-container-lowest flex flex-col items-center justify-center gap-1 text-on-surface-variant hover:bg-surface-container-low active:scale-95 transition-transform shrink-0" type="button">
+<span class="material-symbols-outlined text-[22px]">photo_camera</span>
+<span class="font-label-sm text-label-sm leading-none">Add photo</span>
+</button>
+<!-- Empty Dashed Box -->
+<div class="w-[76px] h-[76px] rounded-xl border-2 border-dashed border-outline-variant bg-surface-container-lowest shrink-0"></div>
+</section>
+<!-- 4. Can it drive? Card -->
+<section aria-label="Drivability" class="bg-surface-container-lowest rounded-xl border border-outline-variant p-4 flex items-center justify-between">
+<span class="font-headline-sm text-headline-sm text-on-surface">Can it drive?</span>
+<div class="inline-flex rounded-full bg-surface-container-low p-1 border border-outline-variant">
+<button class="drive-pill px-5 py-1.5 rounded-full bg-primary-container text-on-primary font-label-md text-label-md transition-colors" id="drive-yes" type="button">Yes</button>
+<button class="drive-pill px-5 py-1.5 rounded-full bg-transparent text-on-surface font-label-md text-label-md transition-colors" id="drive-no" type="button">No</button>
+</div>
+</section>
+</main>
+<!-- Pinned Bottom Button Strip -->
+<footer class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] z-50 bg-surface-container-lowest border-t border-outline-variant p-4">
+<button class="w-full h-[52px] rounded-xl bg-primary-container text-on-primary font-label-lg text-label-lg flex items-center justify-center gap-2.5 active:scale-[0.99] transition-transform" type="button">
+<span class="w-6 h-6 rounded-full bg-surface-container-lowest text-primary-container font-label-sm text-label-sm flex items-center justify-center">2</span>
+<span>Find a shop</span>
+</button>
+</footer>
+</div>
+<script>
+    document.querySelectorAll('.issue-card').forEach(card => {
+      card.addEventListener('click', () => {
+        const isSelected = card.classList.contains('border-primary-container');
+        if (isSelected) {
+          card.classList.remove('border-2', 'border-primary-container');
+          card.classList.add('border', 'border-outline-variant');
+          card.setAttribute('aria-pressed', 'false');
+          const badge = card.querySelector('.check-badge');
+          if (badge) badge.remove();
+        } else {
+          card.classList.remove('border', 'border-outline-variant');
+          card.classList.add('border-2', 'border-primary-container');
+          card.setAttribute('aria-pressed', 'true');
+          const badge = document.createElement('span');
+          badge.className = 'check-badge absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-primary-container text-on-primary flex items-center justify-center shadow-sm';
+          badge.innerHTML = '<span class="material-symbols-outlined text-[14px]">check</span>';
+          card.prepend(badge);
+        }
+      });
+    });
+
+    const yesBtn = document.getElementById('drive-yes');
+    const noBtn = document.getElementById('drive-no');
+    [yesBtn, noBtn].forEach(btn => {
+      btn.addEventListener('click', () => {
+        [yesBtn, noBtn].forEach(b => {
+          b.classList.remove('bg-primary-container', 'text-on-primary');
+          b.classList.add('bg-transparent', 'text-on-surface');
+        });
+        btn.classList.remove('bg-transparent', 'text-on-surface');
+        btn.classList.add('bg-primary-container', 'text-on-primary');
+      });
+    });
+
+    document.querySelectorAll('.remove-photo').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const box = btn.closest('.photo-box');
+        if (box) {
+          box.className = 'w-[76px] h-[76px] rounded-xl border-2 border-dashed border-outline-variant bg-surface-container-lowest shrink-0';
+          box.innerHTML = '';
+        }
+      });
+    });
+  </script>
+</body></html>

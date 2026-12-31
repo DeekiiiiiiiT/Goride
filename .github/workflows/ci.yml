@@ -310,6 +310,7 @@ jobs:
           deno test --allow-read --allow-env
           supabase/functions/partners/partners.test.ts
           supabase/functions/platform-catalog/stockRoutes.test.ts
+          supabase/functions/platform-catalog/mechanicsRoutes.test.ts
           supabase/functions/platform-catalog/nearbyRoutes.test.ts
           supabase/functions/platform-catalog/usedRoutes.test.ts
           supabase/functions/explorer/my_account.test.ts

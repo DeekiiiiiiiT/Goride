@@ -6,6 +6,7 @@ begin;
 alter table partners.stock_item disable trigger user; alter table partners.stock_move disable trigger user;
 insert into auth.users (instance_id, id, aud, role, email) values ('00000000-0000-0000-0000-000000000000', '51070000-0000-4000-8000-000000000001', 'authenticated', 'authenticated', 'plug-speed@local.test');
 insert into partners.business (id, name, parish, status, created_by, approved_at) values ('51070000-0000-4000-8000-000000000010', 'Speed', 'Kingston', 'approved', '51070000-0000-4000-8000-000000000001', now());
+insert into partners.business_section (business_id, section, is_on, created_by, approved_at) select b.id, 'auto_parts', true, b.created_by, now() from partners.business b where b.id in ('51070000-0000-4000-8000-000000000010');
 with p as (insert into places.place (place_type, name, lat, lng, status, pin_state, origin_app) select 'parts_store', 'Speed ' || n, 17.9 + n * 0.0001, -77.3, 'verified', 'confirmed', 'plug_partners' from generate_series(1, 200) n returning id, name, lat, lng)
 insert into partners.location (business_id, name, parish, lat, lng, place_id, created_by) select '51070000-0000-4000-8000-000000000010', p.name, 'Kingston', p.lat, p.lng, p.id, '51070000-0000-4000-8000-000000000001' from p;
 create temp table part as select id, row_number() over () as n from public.part_master where catalog_decision = 'confirmed' limit 40;

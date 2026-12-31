@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Welcome — Roam Plug Partners</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-tertiary-fixed": "#261a00",
+            "on-surface": "#dce2f8",
+            "secondary": "#cebdff",
+            "on-primary": "#00363e",
+            "secondary-fixed": "#e8ddff",
+            "on-secondary-container": "#bea8ff",
+            "surface-tint": "#2fd9f4",
+            "tertiary-fixed": "#ffdf9f",
+            "on-primary-fixed": "#001f25",
+            "surface-bright": "#32394a",
+            "background": "#0c1322",
+            "surface-container": "#191f2f",
+            "error-container": "#93000a",
+            "tertiary": "#ffd785",
+            "secondary-fixed-dim": "#cebdff",
+            "on-secondary-fixed": "#21005e",
+            "on-primary-container": "#005763",
+            "secondary-container": "#4f319c",
+            "surface-dim": "#0c1322",
+            "surface-variant": "#2e3445",
+            "on-tertiary": "#402d00",
+            "tertiary-fixed-dim": "#f9bd22",
+            "inverse-surface": "#dce2f8",
+            "primary-fixed-dim": "#2fd9f4",
+            "tertiary-container": "#f2b719",
+            "on-primary-fixed-variant": "#004e5a",
+            "on-background": "#dce2f8",
+            "inverse-on-surface": "#2a3041",
+            "error": "#ffb4ab",
+            "inverse-primary": "#006877",
+            "on-error": "#690005",
+            "primary-fixed": "#a2eeff",
+            "outline": "#859397",
+            "on-tertiary-container": "#654a00",
+            "on-error-container": "#ffdad6",
+            "outline-variant": "#3c494c",
+            "on-tertiary-fixed-variant": "#5c4300",
+            "surface-container-high": "#232a3a",
+            "surface": "#0c1322",
+            "surface-container-highest": "#2e3445",
+            "on-secondary": "#381385",
+            "on-surface-variant": "#bbc9cd",
+            "surface-container-lowest": "#070e1d",
+            "primary-container": "#22d3ee",
+            "on-secondary-fixed-variant": "#4f319c",
+            "surface-container-low": "#151b2b",
+            "primary": "#8aebff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "gutter": "1.5rem",
+            "margin": "2rem",
+            "space-xl": "2rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.5rem"
+          },
+          "fontFamily": {
+            "body-md": ["Inter"],
+            "headline-sm": ["Space Grotesk"],
+            "headline-lg": ["Space Grotesk"],
+            "label-sm": ["Inter"],
+            "metric-lg": ["Space Grotesk"],
+            "headline-md": ["Space Grotesk"],
+            "label-md": ["Inter"],
+            "body-sm": ["Inter"],
+            "label-lg": ["Inter"],
+            "body-lg": ["Inter"]
+          },
+          "fontSize": {
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "headline-sm": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "headline-lg": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "fontWeight": "500" }],
+            "metric-lg": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+            "headline-md": ["18px", { "lineHeight": "26px", "fontWeight": "700" }],
+            "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      user-select: none;
+    }
+    .ambient-top-glow {
+      background: radial-gradient(ellipse 80% 40% at 50% -10%, rgba(34, 211, 238, 0.16), transparent 70%);
+    }
+    .glass-card {
+      background-color: rgba(25, 31, 47, 0.85);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.25), inset 0 1px 0 0 rgba(138, 235, 255, 0.14);
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body-md text-body-md antialiased min-h-screen relative overflow-x-hidden">
+<!-- Ambient Cyan Top Glow -->
+<div class="pointer-events-none fixed inset-0 ambient-top-glow z-0"></div>
+<!-- SideNavBar (72px left rail) -->
+<aside class="docked fixed left-0 top-0 bottom-0 w-[72px] z-40 bg-surface-container/90 dark:bg-surface-container/90 backdrop-blur-md border-r border-outline-variant dark:border-outline-variant flex flex-col justify-between items-center py-space-md px-space-xs h-screen">
+<!-- Top Section: Brand + Primary Nav -->
+<div class="flex flex-col items-center gap-space-md w-full">
+<div class="w-10 h-10 rounded-xl bg-surface-container-high border border-outline-variant flex items-center justify-center mb-space-sm" title="Roam Plug Partners">
+<span class="material-symbols-outlined text-primary text-[22px]" data-icon="electric_bolt">electric_bolt</span>
+</div>
+<nav aria-label="Primary Navigation" class="flex flex-col items-center gap-space-xs w-full">
+<a class="w-full py-2 px-1 flex flex-col items-center justify-center gap-1 text-primary dark:text-primary border-l-2 border-primary dark:border-primary bg-surface-container-high dark:bg-surface-container-high rounded-xl transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="home">home</span>
+<span class="font-label-sm text-label-sm">Home</span>
+</a>
+<a class="w-full py-2 px-1 flex flex-col items-center justify-center gap-1 text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface rounded-xl transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="assignment">assignment</span>
+<span class="font-label-sm text-label-sm">Jobs</span>
+</a>
+<a class="w-full py-2 px-1 flex flex-col items-center justify-center gap-1 text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface rounded-xl transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="build">build</span>
+<span class="font-label-sm text-label-sm">Services</span>
+</a>
+<a class="w-full py-2 px-1 flex flex-col items-center justify-center gap-1 text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface rounded-xl transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="location_on">location_on</span>
+<span class="font-label-sm text-label-sm text-center leading-tight">Roam Plug</span>
+</a>
+</nav>
+</div>
+<!-- Bottom Section: Footer Nav -->
+<nav aria-label="Secondary Navigation" class="flex flex-col items-center gap-space-xs w-full">
+<a class="w-full py-2 px-1 flex flex-col items-center justify-center gap-1 text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface rounded-xl transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="storefront">storefront</span>
+<span class="font-label-sm text-label-sm">Business</span>
+</a>
+<a class="w-full py-2 px-1 flex flex-col items-center justify-center gap-1 text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface rounded-xl transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="badge">badge</span>
+<span class="font-label-sm text-label-sm">Staff</span>
+</a>
+<a class="w-full py-2 px-1 flex flex-col items-center justify-center gap-1 text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface rounded-xl transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="grid_view">grid_view</span>
+<span class="font-label-sm text-label-sm">Sections</span>
+</a>
+<a class="w-full py-2 px-1 flex flex-col items-center justify-center gap-1 text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface rounded-xl transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="account_circle">account_circle</span>
+<span class="font-label-sm text-label-sm">Account</span>
+</a>
+</nav>
+</aside>
+<!-- Main Shell Wrapper (right of 72px rail) -->
+<div class="pl-[72px] min-h-screen flex flex-col relative z-10">
+<!-- TopNavBar -->
+<header class="sticky top-0 z-30 bg-surface-container/90 dark:bg-surface-container/90 backdrop-blur-md flex justify-between items-center w-full px-space-xl py-space-md shadow-sm">
+<!-- Left: Garage Selectors & Search -->
+<div class="flex items-center gap-space-md flex-wrap">
+<button class="h-10 px-3 rounded-xl bg-surface-container-high border border-outline-variant text-on-surface font-label-lg text-label-lg flex items-center gap-2 hover:border-primary-container transition-all duration-200 active:scale-95" type="button">
+<span>Hilltop Auto Garage</span>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant" data-icon="expand_more">expand_more</span>
+</button>
+<button class="h-10 px-3 rounded-xl bg-surface-container-high border border-outline-variant text-on-surface font-label-lg text-label-lg flex items-center gap-2 hover:border-primary-container transition-all duration-200 active:scale-95" type="button">
+<span>Caledonia Road shop</span>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant" data-icon="expand_more">expand_more</span>
+</button>
+<div class="relative w-72">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-on-surface-variant pointer-events-none" data-icon="search">search</span>
+<input aria-label="Order number or plate" class="w-full h-10 pl-10 pr-4 rounded-xl bg-surface-container-low border border-outline-variant text-on-surface placeholder-on-surface-variant font-body-sm text-body-sm focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-colors" placeholder="Order number or plate" type="text"/>
+</div>
+</div>
+<!-- Right: Product Name & Avatar -->
+<div class="flex items-center gap-space-md">
+<span class="font-headline-md text-headline-md text-on-surface dark:text-on-surface tracking-tight">Roam Plug Partners</span>
+<div class="w-10 h-10 rounded-full bg-surface-container-high border border-primary-container/50 flex items-center justify-center font-headline-sm text-headline-sm text-primary">
+          NR
+        </div>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="flex-1 px-space-xl py-space-lg max-w-[1440px] w-full mx-auto">
+<!-- Page Title -->
+<h1 class="font-headline-lg text-headline-lg text-on-surface mb-space-lg tracking-tight">Welcome</h1>
+<!-- Wide Smoked Glass Onboarding Card -->
+<section class="glass-card border border-outline-variant rounded-xl p-space-xl">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-center">
+<!-- Left Side: Progress Ring, Heading & CTA -->
+<div class="lg:col-span-5 flex flex-col items-center lg:items-start text-center lg:text-left gap-space-lg lg:pr-space-lg lg:border-r lg:border-outline-variant/60">
+<!-- 180px Electric Cyan Progress Ring (5/8 = 62.5%) -->
+<div class="relative w-[180px] h-[180px] flex items-center justify-center">
+<svg aria-hidden="true" class="w-full h-full -rotate-90" viewbox="0 0 180 180">
+<!-- Background Track -->
+<circle cx="90" cy="90" fill="none" r="76" stroke="rgba(60, 73, 76, 0.45)" stroke-width="12"></circle>
+<!-- Active Cyan Arc (2 * pi * 76 = 477.52; 62.5% = 298.45; offset = 179.07) -->
+<circle cx="90" cy="90" fill="none" r="76" stroke="#22d3ee" stroke-dasharray="477.52" stroke-dashoffset="179.07" stroke-linecap="round" stroke-width="12" style="filter: drop-shadow(0 0 8px rgba(34, 211, 238, 0.55));"></circle>
+</svg>
+<div class="absolute inset-0 flex flex-col items-center justify-center">
+<span class="font-metric-lg text-metric-lg text-on-surface tabular-nums">5 of 8</span>
+</div>
+</div>
+<div class="flex flex-col gap-space-md items-center lg:items-start">
+<h2 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Get your first order</h2>
+<button class="h-[44px] px-5 rounded-xl bg-primary-container text-on-primary font-label-lg text-label-lg flex items-center gap-2 shadow-[0_0_16px_rgba(34,211,238,0.35)] hover:brightness-110 transition-all duration-200 active:scale-95" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="build">build</span>
+<span>Set your services</span>
+</button>
+</div>
+</div>
+<!-- Right Side: Two-Column List of 8 Onboarding Steps -->
+<div class="lg:col-span-7">
+<div class="grid grid-cols-1 md:grid-cols-2 gap-x-space-xl gap-y-space-md">
+<!-- Column 1 (Steps 1-4) -->
+<div class="relative flex flex-col gap-space-md">
+<!-- Thin Cyan Connecting Line -->
+<div class="absolute left-[13px] top-4 bottom-4 w-px bg-primary-container/35 pointer-events-none"></div>
+<!-- Step 1: Done -->
+<div class="relative flex items-center gap-3 py-1">
+<div class="w-7 h-7 rounded-full bg-primary-container text-on-primary flex items-center justify-center shrink-0 z-10 shadow-[0_0_10px_rgba(34,211,238,0.35)]">
+<span class="material-symbols-outlined text-[16px]" data-icon="check">check</span>
+</div>
+<span class="font-headline-sm text-headline-sm text-on-surface">Business approved</span>
+</div>
+<!-- Step 2: Done -->
+<div class="relative flex items-center gap-3 py-1">
+<div class="w-7 h-7 rounded-full bg-primary-container text-on-primary flex items-center justify-center shrink-0 z-10 shadow-[0_0_10px_rgba(34,211,238,0.35)]">
+<span class="material-symbols-outlined text-[16px]" data-icon="check">check</span>
+</div>
+<span class="font-headline-sm text-headline-sm text-on-surface">Shop on the map</span>
+</div>
+<!-- Step 3: Done -->
+<div class="relative flex items-center gap-3 py-1">
+<div class="w-7 h-7 rounded-full bg-primary-container text-on-primary flex items-center justify-center shrink-0 z-10 shadow-[0_0_10px_rgba(34,211,238,0.35)]">
+<span class="material-symbols-outlined text-[16px]" data-icon="check">check</span>
+</div>
+<span class="font-headline-sm text-headline-sm text-on-surface">Opening hours</span>
+</div>
+<!-- Step 4: Done -->
+<div class="relative flex items-center gap-3 py-1">
+<div class="w-7 h-7 rounded-full bg-primary-container text-on-primary flex items-center justify-center shrink-0 z-10 shadow-[0_0_10px_rgba(34,211,238,0.35)]">
+<span class="material-symbols-outlined text-[16px]" data-icon="check">check</span>
+</div>
+<span class="font-headline-sm text-headline-sm text-on-surface">Phone number</span>
+</div>
+</div>
+<!-- Column 2 (Steps 5-8) -->
+<div class="relative flex flex-col gap-space-md">
+<!-- Thin Cyan Connecting Line -->
+<div class="absolute left-[13px] top-4 bottom-4 w-px bg-primary-container/35 pointer-events-none"></div>
+<!-- Step 5: Done -->
+<div class="relative flex items-center gap-3 py-1">
+<div class="w-7 h-7 rounded-full bg-primary-container text-on-primary flex items-center justify-center shrink-0 z-10 shadow-[0_0_10px_rgba(34,211,238,0.35)]">
+<span class="material-symbols-outlined text-[16px]" data-icon="check">check</span>
+</div>
+<span class="font-headline-sm text-headline-sm text-on-surface">Photo of the shop front</span>
+</div>
+<!-- Step 6: Open with Amber Pill -->
+<div class="relative flex items-center gap-3 py-1 flex-wrap">
+<div class="w-7 h-7 rounded-full bg-surface-container-low border border-primary-container text-primary-container flex items-center justify-center shrink-0 z-10">
+<span class="material-symbols-outlined text-[18px]" data-icon="chevron_right">chevron_right</span>
+</div>
+<span class="font-headline-sm text-headline-sm text-on-surface">Mechanics approved</span>
+<span class="px-2.5 py-0.5 rounded-full bg-tertiary-container/20 text-tertiary border border-tertiary/40 font-label-md text-label-md">
+                    Roam is checking
+                  </span>
+</div>
+<!-- Step 7: Open -->
+<div class="relative flex items-center gap-3 py-1">
+<div class="w-7 h-7 rounded-full bg-surface-container-low border border-primary-container text-primary-container flex items-center justify-center shrink-0 z-10">
+<span class="material-symbols-outlined text-[18px]" data-icon="chevron_right">chevron_right</span>
+</div>
+<span class="font-headline-sm text-headline-sm text-on-surface">Your services and prices</span>
+</div>
+<!-- Step 8: Open -->
+<div class="relative flex items-center gap-3 py-1">
+<div class="w-7 h-7 rounded-full bg-surface-container-low border border-primary-container text-primary-container flex items-center justify-center shrink-0 z-10">
+<span class="material-symbols-outlined text-[18px]" data-icon="chevron_right">chevron_right</span>
+</div>
+<span class="font-headline-sm text-headline-sm text-on-surface">Take orders</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+</main>
+</div>
+</body></html>

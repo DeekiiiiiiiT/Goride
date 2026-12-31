@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Plug - When?</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;family=Outfit:wght@700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container": "#eaedff",
+            "on-secondary-fixed-variant": "#00522a",
+            "tertiary-fixed": "#ffdbcb",
+            "on-error": "#ffffff",
+            "outline-variant": "#c3c5d8",
+            "surface-bright": "#faf8ff",
+            "tertiary": "#843603",
+            "on-primary-container": "#dee2ff",
+            "background": "#faf8ff",
+            "surface-container-highest": "#dbe1ff",
+            "secondary": "#006d3a",
+            "inverse-on-surface": "#eef0ff",
+            "error": "#ba1a1a",
+            "tertiary-fixed-dim": "#ffb693",
+            "primary-fixed": "#dce1ff",
+            "on-tertiary-container": "#ffddcf",
+            "primary": "#0040c1",
+            "on-surface": "#111a35",
+            "on-secondary-fixed": "#00210d",
+            "on-surface-variant": "#434655",
+            "secondary-fixed": "#97f7b3",
+            "inverse-surface": "#262f4b",
+            "on-tertiary-fixed": "#341000",
+            "surface": "#faf8ff",
+            "primary-container": "#1456f0",
+            "surface-variant": "#dbe1ff",
+            "on-primary-fixed-variant": "#003ab1",
+            "on-background": "#111a35",
+            "surface-container-high": "#e2e7ff",
+            "secondary-container": "#97f7b3",
+            "on-error-container": "#93000a",
+            "on-tertiary-fixed-variant": "#7a3000",
+            "tertiary-container": "#a34d1b",
+            "primary-fixed-dim": "#b6c4ff",
+            "on-secondary-container": "#00743e",
+            "surface-container-low": "#f2f3ff",
+            "on-secondary": "#ffffff",
+            "on-tertiary": "#ffffff",
+            "on-primary-fixed": "#001550",
+            "secondary-fixed-dim": "#7cda99",
+            "inverse-primary": "#b6c4ff",
+            "error-container": "#ffdad6",
+            "surface-dim": "#d0d9fc",
+            "on-primary": "#ffffff",
+            "outline": "#737687",
+            "surface-container-lowest": "#ffffff",
+            "surface-tint": "#004ee7"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.5rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "margin": "1rem",
+            "gutter": "1rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2rem"
+          },
+          "fontFamily": {
+            "label-sm": ["Inter"],
+            "body-lg": ["Inter"],
+            "label-md": ["Inter"],
+            "headline-sm": ["Outfit"],
+            "display-fare": ["Outfit"],
+            "body-md": ["Inter"],
+            "headline-md": ["Outfit"],
+            "headline-lg": ["Outfit"],
+            "body-sm": ["Inter"],
+            "label-lg": ["Inter"]
+          },
+          "fontSize": {
+            "label-sm": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "label-md": ["14px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "headline-sm": ["16px", { "lineHeight": "22px", "fontWeight": "700" }],
+            "display-fare": ["34px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "headline-md": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "headline-lg": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "800" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "label-lg": ["16px", { "lineHeight": "20px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased flex justify-center min-h-screen">
+<!-- Mobile 390px Frame -->
+<div class="relative w-full max-w-[390px] min-h-screen bg-background overflow-hidden flex flex-col">
+<!-- Underlying "Your order" Screen -->
+<header class="fixed top-0 w-full max-w-[390px] z-10 flex justify-between items-center px-4 h-[60px] bg-surface-container-lowest border-b border-outline-variant">
+<div class="flex items-center gap-3">
+<button aria-label="Back" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-transform duration-150" type="button">
+<span class="material-symbols-outlined">arrow_back</span>
+</button>
+<span class="font-headline-lg text-headline-lg text-on-surface">Mechanics</span>
+</div>
+<button aria-label="Map" class="w-12 h-12 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container active:scale-95 transition-transform duration-150" type="button">
+<span class="material-symbols-outlined">map</span>
+</button>
+</header>
+<main class="pt-[76px] px-4 pb-24 space-y-4">
+<div class="flex items-center justify-between">
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Your order</h1>
+<span class="px-3 py-1 rounded-full bg-secondary-container text-on-secondary-fixed-variant font-label-sm text-label-sm">Ready</span>
+</div>
+<!-- Order Summary Card -->
+<div class="bg-surface-container-lowest rounded-[20px] p-4 border border-outline-variant space-y-3">
+<div class="flex items-start justify-between">
+<div>
+<p class="font-headline-sm text-headline-sm text-on-surface">Mobile Battery Jump</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">2021 Honda Civic • Bay 4</p>
+</div>
+<p class="font-display-fare text-display-fare text-on-surface">$68</p>
+</div>
+<div class="h-px bg-outline-variant"></div>
+<div class="flex items-center justify-between py-1">
+<span class="font-body-md text-body-md text-on-surface-variant">Arrival window</span>
+<span class="font-label-md text-label-md text-primary-container">Tue 5 Jan, 9:00 AM</span>
+</div>
+</div>
+<!-- Location Card -->
+<div class="bg-surface-container-lowest rounded-[20px] p-4 border border-outline-variant space-y-2">
+<p class="font-label-sm text-label-sm text-on-surface-variant">Service location</p>
+<p class="font-headline-sm text-headline-sm text-on-surface">742 Evergreen Ave, Lot B</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant"> Roadside dispatch • 12 min away</p>
+</div>
+</main>
+<!-- Dimmed Backdrop Overlay -->
+<div class="fixed inset-0 max-w-[390px] mx-auto z-20" id="sheet-backdrop" style="background-color: rgba(12, 22, 48, 0.5);"></div>
+<!-- Bottom Sheet: "When?" -->
+<section aria-label="When?" class="fixed bottom-0 w-full max-w-[390px] z-30 bg-surface-container-lowest rounded-t-[28px] flex flex-col max-h-[88vh]" id="when-sheet">
+<!-- Grab Handle -->
+<div class="flex justify-center pt-3 pb-1">
+<div class="w-10 h-1 rounded-full bg-outline-variant"></div>
+</div>
+<!-- Sheet Header -->
+<div class="flex items-center justify-between px-4 pt-2 pb-4">
+<h2 class="font-headline-lg text-headline-lg text-on-surface">When?</h2>
+<button aria-label="Close" class="w-12 h-12 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container active:scale-95 transition-transform duration-150" id="close-sheet-btn" type="button">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+<!-- Scrollable Sheet Content -->
+<div class="overflow-y-auto pb-24">
+<!-- Horizontal Scrolling Row of Day Cards -->
+<div class="flex gap-2 overflow-x-auto no-scrollbar px-4 pb-5" id="day-row">
+<button class="day-card shrink-0 w-[64px] h-[76px] rounded-[14px] border border-outline-variant bg-surface-container-lowest flex flex-col items-center justify-center gap-0.5 text-on-surface active:scale-95 transition-transform duration-150" data-day="Mon 4 Jan" type="button">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Mon</span>
+<span class="font-headline-md text-headline-md">4</span>
+</button>
+<button aria-pressed="true" class="day-card selected shrink-0 w-[64px] h-[76px] rounded-[14px] border border-primary-container bg-primary-container flex flex-col items-center justify-center gap-0.5 text-on-primary active:scale-95 transition-transform duration-150" data-day="Tue 5 Jan" type="button">
+<span class="font-label-sm text-label-sm text-on-primary">Tue</span>
+<span class="font-headline-md text-headline-md text-on-primary">5</span>
+</button>
+<button class="day-card shrink-0 w-[64px] h-[76px] rounded-[14px] border border-outline-variant bg-surface-container-lowest flex flex-col items-center justify-center gap-0.5 text-on-surface active:scale-95 transition-transform duration-150" data-day="Wed 6 Jan" type="button">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Wed</span>
+<span class="font-headline-md text-headline-md">6</span>
+</button>
+<button class="day-card shrink-0 w-[64px] h-[76px] rounded-[14px] border border-outline-variant bg-surface-container-lowest flex flex-col items-center justify-center gap-0.5 text-on-surface active:scale-95 transition-transform duration-150" data-day="Thu 7 Jan" type="button">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Thu</span>
+<span class="font-headline-md text-headline-md">7</span>
+</button>
+<button class="day-card shrink-0 w-[64px] h-[76px] rounded-[14px] border border-outline-variant bg-surface-container-lowest flex flex-col items-center justify-center gap-0.5 text-on-surface active:scale-95 transition-transform duration-150" data-day="Fri 8 Jan" type="button">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Fri</span>
+<span class="font-headline-md text-headline-md">8</span>
+</button>
+<button class="day-card shrink-0 w-[64px] h-[76px] rounded-[14px] border border-outline-variant bg-surface-container-lowest flex flex-col items-center justify-center gap-0.5 text-on-surface active:scale-95 transition-transform duration-150" data-day="Sat 9 Jan" type="button">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Sat</span>
+<span class="font-headline-md text-headline-md">9</span>
+</button>
+<button class="shrink-0 w-[64px] h-[76px] rounded-[14px] border border-outline-variant bg-surface-container-low flex flex-col items-center justify-center text-outline cursor-not-allowed opacity-75" disabled="" type="button">
+<span class="font-label-sm text-label-sm">Sun</span>
+<span class="font-headline-md text-headline-md leading-tight">10</span>
+<span class="font-label-sm text-label-sm text-[10px] leading-none">Closed</span>
+</button>
+</div>
+<!-- 3-Column Grid of Hour Buttons -->
+<div class="grid grid-cols-3 gap-2 px-4" id="hour-grid">
+<button class="h-[52px] rounded-[14px] border-[1.5px] border-outline-variant bg-surface-container-low flex flex-col items-center justify-center text-outline cursor-not-allowed opacity-75" disabled="" type="button">
+<span class="font-label-md text-label-md leading-tight">8:00 AM</span>
+<span class="font-label-sm text-label-sm text-[11px] leading-none">Full</span>
+</button>
+<button aria-pressed="true" class="hour-btn selected h-[52px] rounded-[14px] border-[1.5px] border-primary-container bg-primary-container flex items-center justify-center text-on-primary font-label-md text-label-md active:scale-95 transition-transform duration-150" data-hour="9:00 AM" type="button">
+            9:00 AM
+          </button>
+<button class="hour-btn h-[52px] rounded-[14px] border-[1.5px] border-outline-variant bg-surface-container-lowest flex items-center justify-center text-on-surface font-label-md text-label-md active:scale-95 transition-transform duration-150" data-hour="10:00 AM" type="button">
+            10:00 AM
+          </button>
+<button class="hour-btn h-[52px] rounded-[14px] border-[1.5px] border-outline-variant bg-surface-container-lowest flex items-center justify-center text-on-surface font-label-md text-label-md active:scale-95 transition-transform duration-150" data-hour="11:00 AM" type="button">
+            11:00 AM
+          </button>
+<button class="hour-btn h-[52px] rounded-[14px] border-[1.5px] border-outline-variant bg-surface-container-lowest flex items-center justify-center text-on-surface font-label-md text-label-md active:scale-95 transition-transform duration-150" data-hour="12:00 PM" type="button">
+            12:00 PM
+          </button>
+<button class="h-[52px] rounded-[14px] border-[1.5px] border-outline-variant bg-surface-container-low flex flex-col items-center justify-center text-outline cursor-not-allowed opacity-75" disabled="" type="button">
+<span class="font-label-md text-label-md leading-tight">1:00 PM</span>
+<span class="font-label-sm text-label-sm text-[11px] leading-none">Full</span>
+</button>
+<button class="hour-btn h-[52px] rounded-[14px] border-[1.5px] border-outline-variant bg-surface-container-lowest flex items-center justify-center text-on-surface font-label-md text-label-md active:scale-95 transition-transform duration-150" data-hour="2:00 PM" type="button">
+            2:00 PM
+          </button>
+<button class="hour-btn h-[52px] rounded-[14px] border-[1.5px] border-outline-variant bg-surface-container-lowest flex items-center justify-center text-on-surface font-label-md text-label-md active:scale-95 transition-transform duration-150" data-hour="3:00 PM" type="button">
+            3:00 PM
+          </button>
+<button class="hour-btn h-[52px] rounded-[14px] border-[1.5px] border-outline-variant bg-surface-container-lowest flex items-center justify-center text-on-surface font-label-md text-label-md active:scale-95 transition-transform duration-150" data-hour="4:00 PM" type="button">
+            4:00 PM
+          </button>
+<button class="hour-btn h-[52px] rounded-[14px] border-[1.5px] border-outline-variant bg-surface-container-lowest flex items-center justify-center text-on-surface font-label-md text-label-md active:scale-95 transition-transform duration-150" data-hour="5:00 PM" type="button">
+            5:00 PM
+          </button>
+</div>
+</div>
+<!-- Pinned Bottom Button Strip -->
+<div class="fixed bottom-0 w-full max-w-[390px] bg-surface-container-lowest border-t border-outline-variant p-4">
+<button class="w-full h-[52px] rounded-[14px] bg-primary-container text-on-primary font-label-lg text-label-lg flex items-center justify-center active:scale-[0.99] transition-transform duration-150" id="confirm-btn" type="button">
+          Tue 5 Jan, 9:00 AM
+        </button>
+</div>
+</section>
+</div>
+<script>
+    (function () {
+      let selectedDay = "Tue 5 Jan";
+      let selectedHour = "9:00 AM";
+
+      const dayCards = document.querySelectorAll(".day-card");
+      const hourBtns = document.querySelectorAll(".hour-btn");
+      const confirmBtn = document.getElementById("confirm-btn");
+
+      function updateConfirmLabel() {
+        confirmBtn.textContent = selectedDay + ", " + selectedHour;
+      }
+
+      dayCards.forEach((card) => {
+        card.addEventListener("click", () => {
+          dayCards.forEach((c) => {
+            c.classList.remove("bg-primary-container", "border-primary-container", "text-on-primary", "selected");
+            c.classList.add("bg-surface-container-lowest", "border-outline-variant", "text-on-surface");
+            c.setAttribute("aria-pressed", "false");
+            const spans = c.querySelectorAll("span");
+            if (spans[0]) {
+              spans[0].classList.remove("text-on-primary");
+              spans[0].classList.add("text-on-surface-variant");
+            }
+            if (spans[1]) {
+              spans[1].classList.remove("text-on-primary");
+            }
+          });
+
+          card.classList.remove("bg-surface-container-lowest", "border-outline-variant", "text-on-surface");
+          card.classList.add("bg-primary-container", "border-primary-container", "text-on-primary", "selected");
+          card.setAttribute("aria-pressed", "true");
+          const spans = card.querySelectorAll("span");
+          if (spans[0]) {
+            spans[0].classList.remove("text-on-surface-variant");
+            spans[0].classList.add("text-on-primary");
+          }
+          if (spans[1]) {
+            spans[1].classList.add("text-on-primary");
+          }
+
+          selectedDay = card.getAttribute("data-day");
+          updateConfirmLabel();
+        });
+      });
+
+      hourBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          hourBtns.forEach((b) => {
+            b.classList.remove("bg-primary-container", "border-primary-container", "text-on-primary", "selected");
+            b.classList.add("bg-surface-container-lowest", "border-outline-variant", "text-on-surface");
+            b.setAttribute("aria-pressed", "false");
+          });
+
+          btn.classList.remove("bg-surface-container-lowest", "border-outline-variant", "text-on-surface");
+          btn.classList.add("bg-primary-container", "border-primary-container", "text-on-primary", "selected");
+          btn.setAttribute("aria-pressed", "true");
+
+          selectedHour = btn.getAttribute("data-hour");
+          updateConfirmLabel();
+        });
+      });
+    })();
+  </script>
+</body></html>

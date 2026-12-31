@@ -23,11 +23,11 @@ export function AskBar() {
   }, [ids, pathname, everyShop, mine, !!list.data]); // eslint-disable-line react-hooks/exhaustive-deps
   const show = asks.filter((a) => fresh.includes(a.id)); const one = show.length === 1 ? show[0] : null;
   return (
-    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 top-[max(8px,var(--safe-t))] z-[85] flex justify-center px-3">
+    <>
       {show.length ? <div data-over className="ask-bar pointer-events-auto flex w-full max-w-[520px] items-center gap-3 rounded-card border border-warning bg-raised py-2 pl-4 pr-2 shadow-[var(--app-shadow-raised)]">
         <Icon name="hourglass_top" className="text-warning" size={24} /><span className="min-w-0 flex-1 text-[14px]"><span className="block font-semibold">{one ? 'Asking to hold' : `${plural(show.length, 'customer')} asking to hold`}</span>{one ? <span className="block truncate text-muted">{count(one.qty)} × {one.name}</span> : null}</span>
         <Button look="primary" className="shrink-0 !px-4" onClick={() => { setFresh([]); nav(show.some((a) => a.shopId !== shop?.id) ? '/holds?shop=all' : '/holds'); }}>See it</Button><RoundButton icon="close" label="Hide" onClick={() => setFresh([])} />
       </div> : null}
-    </div>
+    </>
   );
 }

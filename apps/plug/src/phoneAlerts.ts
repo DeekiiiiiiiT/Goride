@@ -42,7 +42,7 @@ async function sawAlert(page: string) {
 export async function listenForAlerts() {
   if (!canAlert()) return;
   const { PushNotifications: p } = await push();
-  await p.createChannel({ id: 'holds', name: 'Parts you asked for', description: 'When a shop answers', importance: 4 });
+  await p.createChannel({ id: 'holds', name: "Shops' answers", description: 'When a shop answers, or your car is ready', importance: 4 });
   await p.createChannel({ id: 'alerts', name: 'Vehicle, reports and news', importance: 3 });
   await p.addListener('pushNotificationReceived', () => changed());
   await p.addListener('pushNotificationActionPerformed', (a) => {

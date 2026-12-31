@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Plug - Mechanics</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Outfit:wght@700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container": "#eaedff",
+            "surface-container-lowest": "#ffffff",
+            "secondary-fixed-dim": "#7cda99",
+            "on-surface": "#111a35",
+            "surface-bright": "#faf8ff",
+            "background": "#faf8ff",
+            "on-secondary-fixed": "#00210d",
+            "on-secondary-container": "#00743e",
+            "primary-fixed-dim": "#b6c4ff",
+            "on-tertiary-fixed-variant": "#7a3000",
+            "tertiary": "#843603",
+            "tertiary-fixed-dim": "#ffb693",
+            "on-surface-variant": "#434655",
+            "surface": "#faf8ff",
+            "inverse-surface": "#262f4b",
+            "secondary-container": "#97f7b3",
+            "on-error": "#ffffff",
+            "tertiary-container": "#a34d1b",
+            "on-primary": "#ffffff",
+            "primary": "#0040c1",
+            "tertiary-fixed": "#ffdbcb",
+            "on-tertiary-fixed": "#341000",
+            "surface-container-low": "#f2f3ff",
+            "on-background": "#111a35",
+            "error": "#ba1a1a",
+            "surface-variant": "#dbe1ff",
+            "inverse-primary": "#b6c4ff",
+            "primary-fixed": "#dce1ff",
+            "on-primary-container": "#dee2ff",
+            "on-secondary-fixed-variant": "#00522a",
+            "on-primary-fixed": "#001550",
+            "on-tertiary-container": "#ffddcf",
+            "surface-tint": "#004ee7",
+            "outline": "#737687",
+            "surface-dim": "#d0d9fc",
+            "secondary-fixed": "#97f7b3",
+            "outline-variant": "#c3c5d8",
+            "on-error-container": "#93000a",
+            "secondary": "#006d3a",
+            "on-primary-fixed-variant": "#003ab1",
+            "surface-container-high": "#e2e7ff",
+            "on-tertiary": "#ffffff",
+            "error-container": "#ffdad6",
+            "inverse-on-surface": "#eef0ff",
+            "on-secondary": "#ffffff",
+            "primary-container": "#1456f0",
+            "surface-container-highest": "#dbe1ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "1rem",
+            "space-lg": "1.5rem",
+            "space-md": "1rem",
+            "gutter": "1rem",
+            "space-xs": "0.25rem",
+            "space-xl": "2rem",
+            "space-sm": "0.5rem"
+          },
+          "fontFamily": {
+            "label-md": ["Inter"],
+            "headline-sm": ["Outfit"],
+            "label-lg": ["Inter"],
+            "headline-md": ["Outfit"],
+            "body-lg": ["Inter"],
+            "headline-lg": ["Outfit"],
+            "body-md": ["Inter"],
+            "body-sm": ["Inter"],
+            "label-sm": ["Inter"],
+            "display-fare": ["Outfit"]
+          },
+          "fontSize": {
+            "label-md": ["14px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "headline-sm": ["16px", { "lineHeight": "22px", "fontWeight": "700" }],
+            "label-lg": ["16px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "headline-md": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-lg": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "800" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "display-fare": ["34px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "800" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    .icon-filled {
+      font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface text-on-surface min-h-screen flex justify-center">
+<div class="w-full max-w-[390px] bg-surface min-h-screen relative flex flex-col">
+<!-- TopAppBar -->
+<header class="fixed top-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] z-50 flex justify-between items-center px-4 h-[60px] bg-surface-container-lowest dark:bg-inverse-surface border-b border-outline-variant dark:border-outline">
+<div class="flex items-center gap-3">
+<button aria-label="Back" class="w-10 h-10 -ml-2 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-transform duration-150" type="button">
+<span class="material-symbols-outlined" data-icon="arrow_back">arrow_back</span>
+</button>
+<h1 class="text-headline-lg font-headline-lg text-on-surface dark:text-inverse-on-surface">Mechanics</h1>
+</div>
+<button aria-label="Map" class="w-12 h-12 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container-high active:scale-95 transition-transform duration-150" type="button">
+<span class="material-symbols-outlined" data-icon="map">map</span>
+</button>
+</header>
+<!-- Main Content -->
+<main class="px-4 pt-[72px] pb-[100px] flex flex-col gap-3">
+<!-- Something's wrong card -->
+<button class="w-full h-[88px] rounded-xl bg-tertiary-fixed px-4 flex items-center justify-between border border-tertiary-fixed-dim active:scale-[0.99] transition-transform text-left" type="button">
+<div class="flex items-center gap-3.5">
+<div class="w-14 h-14 rounded-xl bg-tertiary-fixed-dim flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined icon-filled text-tertiary text-[28px]" data-icon="warning">warning</span>
+</div>
+<span class="font-headline-md text-headline-md text-on-surface">Something's wrong</span>
+</div>
+<div class="w-10 h-10 rounded-full bg-surface-container-lowest flex items-center justify-center shrink-0 shadow-sm">
+<span class="material-symbols-outlined text-on-surface text-[20px]" data-icon="arrow_forward">arrow_forward</span>
+</div>
+</button>
+<!-- Services Heading -->
+<div class="pt-1">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Services</h2>
+</div>
+<!-- 3-Column Services Grid -->
+<div class="grid grid-cols-3 gap-3" id="services-grid">
+<!-- 1. Oil and filter (Selected) -->
+<button class="service-card relative bg-surface-container-lowest rounded-xl border-2 border-primary-container p-2.5 flex flex-col items-center justify-between text-center shadow-sm aspect-square active:scale-95 transition-transform" data-selected="true" data-service="oil-filter" type="button">
+<span class="check-badge absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-primary-container text-on-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[14px]" data-icon="check">check</span>
+</span>
+<div class="w-14 h-14 rounded-xl bg-tertiary-fixed flex items-center justify-center mt-1">
+<span class="material-symbols-outlined icon-filled text-tertiary text-[28px]" data-icon="oil_barrel">oil_barrel</span>
+</div>
+<div class="flex flex-col items-center gap-0.5 mt-1.5">
+<span class="font-label-md text-label-md text-on-surface leading-tight line-clamp-2">Oil and filter</span>
+<span class="bg-tertiary-fixed text-on-tertiary-fixed-variant font-label-sm text-label-sm px-2 py-0.5 rounded-full">Due</span>
+</div>
+</button>
+<!-- 2. Tyre repair -->
+<button class="service-card relative bg-surface-container-lowest rounded-xl border border-outline-variant p-2.5 flex flex-col items-center justify-between text-center shadow-sm aspect-square active:scale-95 transition-transform" data-selected="false" data-service="tyre-repair" type="button">
+<span class="check-badge hidden absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-primary-container text-on-primary items-center justify-center">
+<span class="material-symbols-outlined text-[14px]" data-icon="check">check</span>
+</span>
+<div class="w-14 h-14 rounded-xl bg-surface-container-high flex items-center justify-center mt-1">
+<span class="material-symbols-outlined icon-filled text-on-surface text-[28px]" data-icon="tire_repair">tire_repair</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface leading-tight line-clamp-2 mt-1.5">Tyre repair</span>
+</button>
+<!-- 3. New tyres -->
+<button class="service-card relative bg-surface-container-lowest rounded-xl border border-outline-variant p-2.5 flex flex-col items-center justify-between text-center shadow-sm aspect-square active:scale-95 transition-transform" data-selected="false" data-service="new-tyres" type="button">
+<span class="check-badge hidden absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-primary-container text-on-primary items-center justify-center">
+<span class="material-symbols-outlined text-[14px]" data-icon="check">check</span>
+</span>
+<div class="w-14 h-14 rounded-xl bg-secondary-container flex items-center justify-center mt-1 relative">
+<span class="material-symbols-outlined icon-filled text-on-surface text-[28px]" data-icon="album">album</span>
+<span class="material-symbols-outlined icon-filled text-secondary text-[16px] absolute bottom-1 right-1 bg-surface-container-lowest rounded-full" data-icon="add_circle">add_circle</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface leading-tight line-clamp-2 mt-1.5">New tyres</span>
+</button>
+<!-- 4. Brakes -->
+<button class="service-card relative bg-surface-container-lowest rounded-xl border border-outline-variant p-2.5 flex flex-col items-center justify-between text-center shadow-sm aspect-square active:scale-95 transition-transform" data-selected="false" data-service="brakes" type="button">
+<span class="check-badge hidden absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-primary-container text-on-primary items-center justify-center">
+<span class="material-symbols-outlined text-[14px]" data-icon="check">check</span>
+</span>
+<div class="w-14 h-14 rounded-xl bg-error-container flex items-center justify-center mt-1">
+<span class="material-symbols-outlined icon-filled text-error text-[28px]" data-icon="dangerous">dangerous</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface leading-tight line-clamp-2 mt-1.5">Brakes</span>
+</button>
+<!-- 5. Battery -->
+<button class="service-card relative bg-surface-container-lowest rounded-xl border border-outline-variant p-2.5 flex flex-col items-center justify-between text-center shadow-sm aspect-square active:scale-95 transition-transform" data-selected="false" data-service="battery" type="button">
+<span class="check-badge hidden absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-primary-container text-on-primary items-center justify-center">
+<span class="material-symbols-outlined text-[14px]" data-icon="check">check</span>
+</span>
+<div class="w-14 h-14 rounded-xl bg-secondary-container flex items-center justify-center mt-1">
+<span class="material-symbols-outlined icon-filled text-secondary text-[28px]" data-icon="battery_charging_full">battery_charging_full</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface leading-tight line-clamp-2 mt-1.5">Battery</span>
+</button>
+<!-- 6. Wheel balancing -->
+<button class="service-card relative bg-surface-container-lowest rounded-xl border border-outline-variant p-2.5 flex flex-col items-center justify-between text-center shadow-sm aspect-square active:scale-95 transition-transform" data-selected="false" data-service="wheel-balancing" type="button">
+<span class="check-badge hidden absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-primary-container text-on-primary items-center justify-center">
+<span class="material-symbols-outlined text-[14px]" data-icon="check">check</span>
+</span>
+<div class="w-14 h-14 rounded-xl bg-surface-container flex items-center justify-center mt-1">
+<span class="material-symbols-outlined icon-filled text-primary text-[28px]" data-icon="balance">balance</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface leading-tight line-clamp-2 mt-1.5">Wheel balancing</span>
+</button>
+<!-- 7. Wheel alignment -->
+<button class="service-card relative bg-surface-container-lowest rounded-xl border border-outline-variant p-2.5 flex flex-col items-center justify-between text-center shadow-sm aspect-square active:scale-95 transition-transform" data-selected="false" data-service="wheel-alignment" type="button">
+<span class="check-badge hidden absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-primary-container text-on-primary items-center justify-center">
+<span class="material-symbols-outlined text-[14px]" data-icon="check">check</span>
+</span>
+<div class="w-14 h-14 rounded-xl bg-tertiary-fixed flex items-center justify-center mt-1">
+<span class="material-symbols-outlined icon-filled text-tertiary text-[28px]" data-icon="straighten">straighten</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface leading-tight line-clamp-2 mt-1.5">Wheel alignment</span>
+</button>
+<!-- 8. A/C gas -->
+<button class="service-card relative bg-surface-container-lowest rounded-xl border border-outline-variant p-2.5 flex flex-col items-center justify-between text-center shadow-sm aspect-square active:scale-95 transition-transform" data-selected="false" data-service="ac-gas" type="button">
+<span class="check-badge hidden absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-primary-container text-on-primary items-center justify-center">
+<span class="material-symbols-outlined text-[14px]" data-icon="check">check</span>
+</span>
+<div class="w-14 h-14 rounded-xl bg-primary-fixed flex items-center justify-center mt-1">
+<span class="material-symbols-outlined icon-filled text-primary-container text-[28px]" data-icon="ac_unit">ac_unit</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface leading-tight line-clamp-2 mt-1.5">A/C gas</span>
+</button>
+<!-- 9. Computer check -->
+<button class="service-card relative bg-surface-container-lowest rounded-xl border border-outline-variant p-2.5 flex flex-col items-center justify-between text-center shadow-sm aspect-square active:scale-95 transition-transform" data-selected="false" data-service="computer-check" type="button">
+<span class="check-badge hidden absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-primary-container text-on-primary items-center justify-center">
+<span class="material-symbols-outlined text-[14px]" data-icon="check">check</span>
+</span>
+<div class="w-14 h-14 rounded-xl bg-primary-fixed flex items-center justify-center mt-1">
+<span class="material-symbols-outlined icon-filled text-primary-container text-[28px]" data-icon="laptop_chromebook">laptop_chromebook</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface leading-tight line-clamp-2 mt-1.5">Computer check</span>
+</button>
+<!-- 10. Lights and wipers -->
+<button class="service-card relative bg-surface-container-lowest rounded-xl border border-outline-variant p-2.5 flex flex-col items-center justify-between text-center shadow-sm aspect-square active:scale-95 transition-transform" data-selected="false" data-service="lights-wipers" type="button">
+<span class="check-badge hidden absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-primary-container text-on-primary items-center justify-center">
+<span class="material-symbols-outlined text-[14px]" data-icon="check">check</span>
+</span>
+<div class="w-14 h-14 rounded-xl bg-tertiary-fixed flex items-center justify-center mt-1">
+<span class="material-symbols-outlined icon-filled text-tertiary text-[28px]" data-icon="lightbulb">lightbulb</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface leading-tight line-clamp-2 mt-1.5">Lights and wipers</span>
+</button>
+<!-- 11. Suspension -->
+<button class="service-card relative bg-surface-container-lowest rounded-xl border border-outline-variant p-2.5 flex flex-col items-center justify-between text-center shadow-sm aspect-square active:scale-95 transition-transform" data-selected="false" data-service="suspension" type="button">
+<span class="check-badge hidden absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-primary-container text-on-primary items-center justify-center">
+<span class="material-symbols-outlined text-[14px]" data-icon="check">check</span>
+</span>
+<div class="w-14 h-14 rounded-xl bg-surface-container-high flex items-center justify-center mt-1">
+<span class="material-symbols-outlined icon-filled text-on-surface-variant text-[28px]" data-icon="waves">waves</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface leading-tight line-clamp-2 mt-1.5">Suspension</span>
+</button>
+<!-- 12. More -->
+<button class="service-card relative bg-surface-container-lowest rounded-xl border border-outline-variant p-2.5 flex flex-col items-center justify-between text-center shadow-sm aspect-square active:scale-95 transition-transform" data-selected="false" data-service="more" type="button">
+<span class="check-badge hidden absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-primary-container text-on-primary items-center justify-center">
+<span class="material-symbols-outlined text-[14px]" data-icon="check">check</span>
+</span>
+<div class="w-14 h-14 rounded-xl bg-surface-container-low flex items-center justify-center mt-1">
+<span class="material-symbols-outlined text-on-surface-variant text-[28px]" data-icon="grid_view">grid_view</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface leading-tight line-clamp-2 mt-1.5">More</span>
+</button>
+</div>
+</main>
+<!-- Pinned Bottom Button Strip -->
+<div class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] bg-surface-container-lowest border-t border-outline-variant p-4 z-40">
+<button class="w-full h-[52px] rounded-xl bg-primary-container text-on-primary flex items-center justify-center gap-2.5 font-label-lg text-label-lg shadow-sm active:scale-[0.99] transition-transform" type="button">
+<span class="w-6 h-6 rounded-full bg-surface-container-lowest text-primary-container font-label-sm text-label-sm flex items-center justify-center" id="selected-count">1</span>
+<span>Find a shop</span>
+</button>
+</div>
+</div>
+<script>
+    const cards = document.querySelectorAll('.service-card');
+    const countBadge = document.getElementById('selected-count');
+
+    function updateCount() {
+      const selected = document.querySelectorAll('.service-card[data-selected="true"]').length;
+      countBadge.textContent = selected;
+      countBadge.classList.toggle('hidden', selected === 0);
+    }
+
+    cards.forEach(card => {
+      card.addEventListener('click', () => {
+        const isSelected = card.getAttribute('data-selected') === 'true';
+        const badge = card.querySelector('.check-badge');
+        if (isSelected) {
+          card.setAttribute('data-selected', 'false');
+          card.classList.remove('border-2', 'border-primary-container');
+          card.classList.add('border', 'border-outline-variant');
+          badge.classList.add('hidden');
+          badge.classList.remove('flex');
+        } else {
+          card.setAttribute('data-selected', 'true');
+          card.classList.remove('border', 'border-outline-variant');
+          card.classList.add('border-2', 'border-primary-container');
+          badge.classList.remove('hidden');
+          badge.classList.add('flex');
+        }
+        updateCount();
+      });
+    });
+  </script>
+</body></html>
