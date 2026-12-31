@@ -157,7 +157,7 @@ export function RentalBookings({ actions, counts }: TabProps) {
                   <tbody>
                     {rows.map((r) => (
                       <tr key={r.id} data-testid={`booking-${r.number}`} onClick={() => go({ rental: r.id })} className="cursor-pointer border-b border-[#eef0f6] last:border-b-0 hover:bg-[#f8f9fe]">
-                        <td className="px-3 py-2.5"><span className="flex items-center gap-3"><Initials className="h-9 w-9 text-[13px]">{initials(r.renter.name)}</Initials><span><button type="button" onClick={(e) => { e.stopPropagation(); go({ rental: r.id }); }} className="block min-h-11 text-left text-[15px] font-bold text-[#0b1026] focus-visible:outline-2 focus-visible:outline-indigo-600">{r.renter.name}</button><span className="text-[13px] text-[#64748b]">{rNumber(r.number)}</span></span></span></td>
+                        <td className="px-3 py-2.5"><span className="flex items-center gap-3"><Initials className="h-9 w-9 text-[13px]">{initials(r.renter.name)}</Initials><span><button type="button" onClick={(e) => { e.stopPropagation(); go({ rental: r.id }); }} className="block min-h-11 text-left text-[15px] font-bold text-[#0b1026] focus-visible:outline-2 focus-visible:outline-indigo-600">{r.renter.name}<span className="block text-[13px] font-normal text-[#64748b]">{rNumber(r.number)}</span></button></span></span></td>
                         <td className="px-3 py-2.5"><span className="flex items-center gap-2"><Plate>{r.car.plate}</Plate><span>{r.car.name} {r.car.year}</span></span></td>
                         <td className="whitespace-nowrap px-3 py-2.5">{dayText(r.startAt)}</td>
                         <td className="whitespace-nowrap px-3 py-2.5">{dayText(r.dueAt)}</td>

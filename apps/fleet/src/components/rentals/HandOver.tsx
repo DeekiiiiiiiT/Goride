@@ -15,7 +15,7 @@ import { sharePaper } from './sharePaper';
 import { SignPad } from './SignPad';
 import { btn, Busy, cardCls, Checks, headingFont, Initials, MoneyField, Note, Pass, Problem, ReasonField, Row, RSheet, smallBtn, StatusChip, Tag } from './rentalLook';
 import { dateText, initials, minorOf, money, rNumber, today, typedOf } from './rentalTime';
-import { useRental, useSave } from './rentalUse';
+import { openRentals, useRental, useSave } from './rentalUse';
 
 const STEPS = ['Papers', 'Photos', 'Km and fuel', 'Marks', 'Money', 'Sign'];
 const age = (birth: string) => { const t = today(); return +t.slice(0, 4) - +birth.slice(0, 4) - (t.slice(5) < birth.slice(5) ? 1 : 0); };
@@ -138,6 +138,7 @@ function passed(r: Rental, list: RentalCheck[], p?: Papers) {
 
 export function Papers({ rental: r, checks, papers, failed, onRetry, allow, onAllow, canAllow, onOpenCar }: { rental: Rental; checks?: RentalCheck[]; papers?: Papers; failed: string | null; onRetry: () => void; allow: string; onAllow: (v: string) => void; canAllow: boolean; onOpenCar?: () => void }) {
   const [open, setOpen] = useState(false);
+  const { can } = usePermissions();
   if (!checks) return failed ? <><StateError title="The papers didn't load" message={failed} onRetry={onRetry} /><Note tone="amber">You can carry on. The papers are checked again before the car goes.</Note></> : <StateLoading label="Checking the papers" />;
   const stops = checks.filter((c) => c.level === 'stop'), ok = passed(r, checks, papers), n = ok.people.length + ok.car.length;
   const hard = stops.filter((c) => !(c.passable && canAllow));
@@ -149,7 +150,8 @@ export function Papers({ rental: r, checks, papers, failed, onRetry, allow, onAl
         <h2 className="text-[22px] font-bold leading-7" style={headingFont}>{hard.length ? "Can't go out yet" : stops.length ? 'Needs a manager' : 'Ready to go'}</h2>
       </div>
       <Checks list={[...stops, ...checks.filter((c) => c.level === 'warn')]} />
-      {hard.some((c) => c.about === 'car') && onOpenCar ? <button type="button" className={cn(btn.secondary, 'w-full')} onClick={onOpenCar}>Open the car's page</button> : null}
+      {hard.some((c) => c.code === 'insurance_hire') && can('rentals.settings') ? <button type="button" className={cn(btn.secondary, 'w-full')} onClick={() => openRentals({ tab: 'prices', car: r.car.id })}>Open Prices</button> : null}
+      {hard.some((c) => c.about === 'car' && c.code !== 'insurance_hire') && onOpenCar ? <button type="button" className={cn(btn.secondary, 'w-full')} onClick={onOpenCar}>Open the car's page</button> : null}
       {stops.length && !hard.length ? <ReasonField label="Allow it anyway? Say why" value={allow} onChange={onAllow} picks={['Known customer', 'Checked with the owner']} /> : null}
       {stops.length ? <div><button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={cn(smallBtn, 'w-full !justify-between')}><span className="flex items-center gap-2"><Tick className="h-5 w-5 text-[#047857]" aria-hidden />{n} checks passed</span><ChevronDown className={cn('h-5 w-5 transition', open && 'rotate-180')} aria-hidden /></button>{open ? <div className="mt-3 space-y-3">{groups}</div> : null}</div> : <div className="grid gap-4 lg:grid-cols-2">{groups}</div>}
     </div>

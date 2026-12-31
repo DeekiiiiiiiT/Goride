@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { CalendarDays, Camera, KeyRound, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
+import { clearEnterpriseModulesCache } from '../../services/enterpriseModulesClient';
 import { turnOnRental } from '../../services/rentalsService';
 import { useBusinessConfig } from '../auth/BusinessConfigContext';
 import { useFeatureFlags } from '../auth/FeatureFlagContext';
@@ -22,6 +23,8 @@ export function AddRental({ onClose }: { onClose: () => void }) {
     setFail(null);
     try {
       await turnOnRental(gct === 'yes');
+      // The services list is kept for a minute: drop it so the new menus show at once.
+      clearEnterpriseModulesCache();
       refresh();
       await refreshConfig();
       toast.success('Rental is on. Offer your first car for rent.');

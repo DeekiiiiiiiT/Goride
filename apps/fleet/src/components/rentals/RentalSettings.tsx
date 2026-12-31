@@ -1,6 +1,6 @@
 /** Rental settings and the agreement wording (S12). */
 import React, { useRef, useState } from 'react';
-import { ArrowLeft, FileText, Plus } from 'lucide-react';
+import { ArrowLeft, Clock, FileText, Plus, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 import type { RentalSettings as S } from '../../services/rentalsService';
 import { usePermissions } from '../../hooks/usePermissions';
@@ -46,17 +46,17 @@ function Form({ s, onBack }: { s: S; onBack: () => void }) {
       <PhoneTitle title="Rental settings" onBack={onBack} nav={false} />
       <NotOnPhone><div className="flex items-center gap-4"><button type="button" aria-label="Back" className={roundBtn} onClick={onBack}><ArrowLeft className="h-5 w-5" aria-hidden /></button><h1 className="flex-1 text-[32px] font-extrabold leading-10" style={headingFont}>Rental settings</h1>{main}</div></NotOnPhone>
       <div className="grid items-start gap-5 lg:grid-cols-2">
-        <Card title="Time">
+        <Card title={<span className="flex items-center gap-3"><span aria-hidden className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#e0e7ff] text-[#4338ca]"><Clock className="h-5 w-5" /></span>Time</span>}>
           <Stepper className={step} label="Free time after the return time" value={f.freeMinutes} min={0} max={720} step={15} show={(n) => (n < 60 ? `${n} min` : n % 60 ? `${Math.floor(n / 60)} h ${n % 60} min` : plural(n / 60, 'hour'))} onChange={(freeMinutes) => set({ freeMinutes })} />
           <Stepper className={step} label="Kept free between rentals" value={f.gapHours} min={0} max={72} show={(n) => plural(n, 'hour')} onChange={(gapHours) => set({ gapHours })} />
           <Stepper className={step} label="Car let go after a missed pickup" value={f.missedHours} min={1} max={168} show={(n) => plural(n, 'hour')} onChange={(missedHours) => set({ missedHours })} />
         </Card>
-        <Card title="Renters and money">
+        <Card title={<span className="flex items-center gap-3"><span aria-hidden className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#e0f2fe] text-[#0369a1]"><Wallet className="h-5 w-5" /></span>Renters and money</span>}>
           <Stepper className={step} label="Youngest renter" value={f.minAge} min={17} max={99} show={(n) => plural(n, 'year')} onChange={(minAge) => set({ minAge })} />
           <Stepper className={step} label="Keep the deposit for late tolls" value={f.keepDepositDays} min={0} max={60} show={(n) => plural(n, 'day')} onChange={(keepDepositDays) => set({ keepDepositDays })} />
           <div className="mt-4 grid gap-4 sm:grid-cols-2"><MoneyField label="Fuel price a litre" value={f.fuel} onChange={(fuel) => set({ fuel })} error={err('fuelLitreMinor')} /><MoneyField label="Usual fee if cancelled" value={f.cancel} onChange={(cancel) => set({ cancel })} error={err('cancelFeeMinor')} /><MoneyField label="Usual fee if not picked up" value={f.noShow} onChange={(noShow) => set({ noShow })} error={err('noShowFeeMinor')} /></div>
         </Card>
-        <Card title="Agreement">
+        <Card title={<span className="flex items-center gap-3"><span aria-hidden className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#ede9fe] text-[#6d28d9]"><FileText className="h-5 w-5" /></span>Agreement</span>}>
           <div className="space-y-4"><TextField label="Company name" value={f.companyName} onChange={(companyName) => set({ companyName })} maxLength={160} error={err('companyName')} /><TextField label="Company phone" type="tel" value={f.companyPhone} onChange={(companyPhone) => set({ companyPhone })} maxLength={40} error={err('companyPhone')} />
             <div className="flex items-center gap-3 rounded-2xl bg-[#f7f8fd] p-3.5"><FileText className="h-5 w-5 text-[#4338ca]" aria-hidden /><span className="min-w-0 flex-1 text-[15px] font-bold">Wording<span className={cn('block text-[13px] font-semibold', f.agreementText.trim() ? 'text-[#047857]' : 'text-[#be123c]')}>{f.agreementText.trim() ? (f.agreementText === s.agreementText ? `Version ${s.agreementVersion}` : 'Changed, not saved') : 'Needed before a car goes out'}</span></span><button type="button" className={smallBtn} onClick={() => setWriting(true)}>{f.agreementText.trim() ? 'Change' : 'Write it'}</button></div>
           </div>

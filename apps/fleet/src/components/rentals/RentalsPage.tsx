@@ -37,7 +37,7 @@ export function RentalsPage({ onNavigate }: { onNavigate: (page: string) => void
   if (!rentalVisible) {
     if (isLoading) return <><PhoneTitle title="Rentals" /><StateLoading /></>;
     if (linesUnsure) return <><PhoneTitle title="Rentals" /><StateError title="Rentals didn't load" message="Check your signal and try again." onRetry={() => void refreshConfig()} /></>;
-    return <><PhoneTitle title="Rentals" /><StateEmpty icon="key" title="Rental isn't on for this company" message="The owner can add it in Settings, under Services." /></>;
+    return <><PhoneTitle title="Rentals" /><StateEmpty icon="key" title="Rental isn't on for this company" message="The owner can add it in Settings, under Your platforms." /></>;
   }
   const one = (() => {
     if (at.has('new') && can('rentals.manage')) return <NewBooking vehicleId={at.get('vehicle')} day={at.get('day')} renterId={at.get('with')} onClose={() => back({ tab: 'calendar' })} onSaved={(id) => go({ rental: id }, { replace: true })} />;

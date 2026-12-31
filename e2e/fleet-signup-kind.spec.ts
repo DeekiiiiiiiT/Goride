@@ -105,9 +105,14 @@ async function pickRideshare(page: Page, link = "/signup") {
   await go(page).click();
   await expect(title(page, "Create your fleet")).toBeVisible();
 }
-async function emailForm(page: Page, email: string) {
+async function emailForm(page: Page, email: string, kind = "Rideshare") {
   await page.route("**/fleet-core/**/signup", (r) => r.continue({ headers: { ...r.request().headers(), "x-forwarded-for": anyIp() } }));
-  await pickRideshare(page);
+  if (kind === "Rideshare") await pickRideshare(page);
+  else {
+    await page.goto("/signup");
+    await page.getByRole("radio", { name: kind }).check({ force: true });
+    await go(page).click();
+  }
   await page.getByRole("button", { name: "Continue with email" }).click();
   await page.getByLabel("Full name").fill("Test Person");
   await page.getByLabel("Email").fill(email);
@@ -153,7 +158,10 @@ test("1, 2, 3. The choice: Rideshare picked, four coming soon that click and key
   }
   await expect(page.getByRole("radio")).toHaveCount(6);
   await rideshare(page).focus();
-  for (const key of ["ArrowDown", "ArrowDown", "ArrowUp", "Space"]) await page.keyboard.press(key);
+  // The keyboard moves between the two that are open, past the closed ones.
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByRole("radio", { name: /^Rental/ })).toBeChecked();
+  for (const key of ["ArrowUp", "Space"]) await page.keyboard.press(key);
   await expect(rideshare(page)).toBeChecked();
   await page.keyboard.press("Enter");
   await expect(title(page, "Create your fleet")).toBeVisible();
@@ -176,6 +184,18 @@ test("4. Email: one company for Rideshare, straight to the dashboard", async ({ 
   await page.evaluate(() => localStorage.clear());
   await signIn(page, email);
   await dashboard(page);
+});
+
+test("4b. Email: Rental makes a company that rents cars, and nothing about drivers", async ({ page }) => {
+  const email = newEmail();
+  await emailForm(page, email, "Rental");
+  const sent = page.waitForRequest((r) => r.url().endsWith("/signup") && r.method() === "POST");
+  await page.getByRole("button", { name: "Create account" }).click();
+  expect((await sent).postDataJSON().serviceLines).toEqual(["rental"]);
+  await expect(page.getByText("No cars to rent yet")).toBeVisible({ timeout: 40_000 });
+  expect(company(email)).toMatch(/\|rental\|fleet$/);
+  expect(sql(`select count(*) from fleet.drivers where id = '${idOf(email)}'`)).toBe("0");
+  expect(sql(`select count(*) from platform.user_roles u join platform.roles r on r.id = u.role_id where u.user_id = '${idOf(email)}' and r.name ilike '%driver%'`)).toBe("0");
 });
 
 test("5. Email already used: says so, nothing made", async ({ page }) => {

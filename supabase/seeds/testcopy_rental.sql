@@ -10,7 +10,9 @@ declare
   v_owner constant uuid := 'a7e50001-0000-4000-8000-0000000000a1';
   r record;
 begin
-  if exists (select 1 from public.organizations where id = v_org) then return; end if;
+  if exists (select 1 from fleet.vehicles where id = 'tr_car_01') then return; end if;
+  -- The people and the company stay when only the cars and rentals were cleared.
+  if not exists (select 1 from public.organizations where id = v_org) then
   for r in select * from (values
     (v_owner, 'testrental-owner@local.test', 'fleet_owner', 'Marcia Brown'),
     ('a7e50001-0000-4000-8000-0000000000a2'::uuid, 'testrental-manager@local.test', 'fleet_manager', 'Leroy Stone'),
@@ -29,6 +31,7 @@ begin
   insert into platform.user_roles (user_id, role_id, scope_type, scope_id, status, granted_by)
   select u.id, p.id, 'organization', v_org, 'active', v_owner from auth.users u join platform.roles p on p.name = u.raw_app_meta_data ->> 'role'
   where u.email like 'testrental-%@local.test' and p.name <> 'fleet_owner';
+  end if;
 
   insert into fleet.vehicles (id, organization_id, legacy_kv_id, license_plate, make, model, year, status, color, color_standard, vehicle_catalog_id, custody_status, service_lines, payload_json)
   select 'tr_car_0' || n, v_org::text, 'vehicle:tr_car_0' || n, plate, make, model, yr, 'Active', initcap(colour), colour, 'a7e5ca70-0000-4000-8000-00000000000' || cat, 'none', '{rental}',

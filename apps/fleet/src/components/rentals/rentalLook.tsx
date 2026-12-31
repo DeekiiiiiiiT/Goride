@@ -200,21 +200,23 @@ export function MoneyField({ label, hint, error, className, value, onChange, dis
   );
 }
 /** Big choice cards. One picked. */
-export function Choices<T extends string>({ label, value, onChange, items, columns = 2, disabled, hideLabel }: { label: string; value: T | null; onChange: (v: T) => void; items: Array<{ id: T; name: string; icon?: LucideIcon; help?: string }>; columns?: 1 | 2 | 3; disabled?: boolean; hideLabel?: boolean }) {
+export function Choices<T extends string>({ label, value, onChange, items, columns = 2, disabled, hideLabel, big }: { label: string; value: T | null; onChange: (v: T) => void; items: Array<{ id: T; name: string; icon?: LucideIcon; help?: string; /** The circle's colours on a big row. */ look?: string }>; columns?: 1 | 2 | 3; disabled?: boolean; hideLabel?: boolean; /** Tall rows with the picture in a coloured circle. */ big?: boolean }) {
   const id = useId();
+  // Three across a phone is narrow: the picture goes above the word and the tick in the corner.
+  const tight = columns === 3;
   return (
     <div role="radiogroup" aria-labelledby={id}>
       <div id={id} className={hideLabel ? 'sr-only' : cn(labelCls, 'mb-1.5')}>{label}</div>
       <div className={cn('grid gap-2.5', columns === 3 ? 'grid-cols-3' : columns === 1 ? 'grid-cols-1' : 'grid-cols-2')}>
-        {items.map(({ id: k, name, icon: Icon, help }) => {
+        {items.map(({ id: k, name, icon: Icon, help, look }) => {
           const on = k === value;
           return (
             <button key={k} type="button" role="radio" aria-checked={on} disabled={disabled} onClick={() => onChange(k)}
-              className={cn('flex min-h-[52px] items-center gap-2.5 rounded-[14px] border-[1.5px] px-3.5 py-2 text-left text-[15px] font-semibold transition focus-visible:outline-2 focus-visible:outline-indigo-600 disabled:opacity-50',
-                on ? 'border-[#4f46e5] bg-[#eef0ff] text-[#3730a3]' : 'border-[#d7dbe8] bg-white text-[#0b1026] hover:bg-[#f8f9fe]')}>
-              {Icon ? <Icon className="h-5 w-5 shrink-0" aria-hidden /> : null}
-              <span className="min-w-0 flex-1">{name}{help ? <span className="block text-[13px] font-normal text-[#475569]">{help}</span> : null}</span>
-              {on ? <CheckCircle2 className="h-5 w-5 shrink-0 text-[#4f46e5]" aria-hidden /> : null}
+              className={cn('relative flex min-h-[52px] items-center gap-2.5 rounded-[14px] border-[1.5px] px-3.5 py-2 text-left text-[15px] font-semibold transition focus-visible:outline-2 focus-visible:outline-indigo-600 disabled:opacity-50',
+                on ? 'border-[#4f46e5] bg-[#eef0ff] text-[#3730a3]' : 'border-[#d7dbe8] bg-white text-[#0b1026] hover:bg-[#f8f9fe]', tight && 'max-md:min-h-[68px] max-md:flex-col max-md:justify-center max-md:gap-1 max-md:px-1.5 max-md:text-center max-md:text-[13px] max-md:leading-4', big && 'min-h-[76px] gap-4 rounded-[20px] px-4 text-[17px]')}>
+              {Icon ? big ? <span aria-hidden className={cn('flex h-12 w-12 shrink-0 items-center justify-center rounded-full', look)}><Icon className="h-6 w-6" /></span> : <Icon className="h-5 w-5 shrink-0" aria-hidden /> : null}
+              <span className={cn('min-w-0 flex-1', tight && 'max-md:flex-none')}>{name}{help ? <span className="block text-[13px] font-normal text-[#475569]">{help}</span> : null}</span>
+              {on ? <CheckCircle2 className={cn('h-5 w-5 shrink-0 text-[#4f46e5]', tight && 'max-md:absolute max-md:right-1.5 max-md:top-1.5 max-md:h-4 max-md:w-4')} aria-hidden /> : null}
             </button>
           );
         })}

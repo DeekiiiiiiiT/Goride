@@ -30,6 +30,9 @@ const EVENT: Record<string, string> = {
   booked: 'Booked', dates_changed: 'Dates changed', car_changed: 'Car changed', hand_over_started: 'Hand over started', handed_over: 'Handed over', hand_over_undone: 'Hand over undone', take_back_started: 'Take back started', taken_back: 'Taken back', closed: 'Closed', opened_again: 'Opened again',
   cancelled: 'Cancelled', no_show: 'Not picked up', note_changed: 'Note changed', payment_undone: 'Payment undone', charge_undone: 'Charge taken off', charge_lowered: 'Charge lowered',
 };
+/** Money has its own rows in the history, with the full figures. */
+const MONEY_EVENT = new Set(['payment', 'refund', 'deposit_in', 'deposit_out', 'deposit_used', 'write_off', 'charge', 'discount']);
+const plainly = (detail: string | null) => detail?.replace(/\b(\d{4,7}) km/g, (_, n: string) => `${Number(n).toLocaleString('en-US')} km`).replace(/fuel (\d)\/8/g, (_, n: string) => `fuel ${FUEL[Number(n)].toLowerCase()}`) ?? null;
 
 export function RentalPage({ id, onNavigate }: { id: string; onNavigate: (page: string) => void }) {
   const { at, go, back } = useRentalRoute();
@@ -92,7 +95,7 @@ export function RentalPage({ id, onNavigate }: { id: string; onNavigate: (page: 
         </Pass>
       ) : (
         <Pass slim car={r.car} startAt={r.outAt ?? r.startAt} dueAt={r.backAt ?? r.dueAt} days={r.days}>
-          <Initials>{initials(r.renter.name)}</Initials><span className="min-w-0 flex-1"><button type="button" onClick={() => go({ renter: r.renter.id })} className="block min-h-11 text-left text-[16px] font-bold leading-6 hover:text-[#4338ca]">{r.renter.name}</button><span className="block text-[14px] text-[#475569]">{r.renter.phone}</span>{seen ? <span className="flex items-center gap-1 text-[13px] text-[#475569]"><MapPin className="h-4 w-4" aria-hidden />{seen.place}, {whenText(seen.at)}</span> : null}</span><CallButton phone={r.renter.phone} name={r.renter.name} />
+          <Initials>{initials(r.renter.name)}</Initials><span className="min-w-0 flex-1"><button type="button" onClick={() => go({ renter: r.renter.id })} className="block min-h-11 text-left text-[16px] font-bold leading-6 hover:text-[#4338ca]">{r.renter.name}<span className="block text-[14px] font-normal text-[#475569]">{r.renter.phone}</span></button>{seen ? <span className="flex items-center gap-1 text-[13px] text-[#475569]"><MapPin className="h-4 w-4" aria-hidden />{seen.place}, {whenText(seen.at)}</span> : null}</span><CallButton phone={r.renter.phone} name={r.renter.name} />
         </Pass>
       )}
       {alerts}
@@ -231,7 +234,7 @@ function PapersTab({ r, go }: { r: Rental; go: (renterId: string) => void }) {
 function History({ r }: { r: Rental }) {
   type E = { id: string; at: string; name: string; more?: string | null; by: string | null };
   const list: E[] = [
-    ...r.events.map((e, i) => ({ id: `e${e.id ?? i}`, at: e.at, name: EVENT[e.what] ?? e.what.replace(/_/g, ' '), more: e.detail, by: e.by })),
+    ...r.events.filter((e) => !MONEY_EVENT.has(e.what)).map((e, i) => ({ id: `e${e.id ?? i}`, at: e.at, name: EVENT[e.what] ?? e.what.replace(/_/g, ' '), more: plainly(e.detail), by: e.by })),
     ...r.payments.filter((p) => !p.undoes).map((p) => ({ id: `p${p.id}`, at: p.at, name: `${payName(p)}, ${money(p.amountMinor)}`, more: p.reason, by: p.by })),
     ...r.charges.filter((c) => !c.undoes && !c.settlesId).map((c) => ({ id: `c${c.id}`, at: c.at, name: `${chargeName(c)}${c.pending ? ', cost to come' : `, ${money(c.amountMinor)}`}`, more: c.reason, by: c.by })),
   ].sort((a, b) => b.at.localeCompare(a.at));

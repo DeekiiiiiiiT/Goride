@@ -84,7 +84,7 @@ export function TakeBack({ rental: r, onClose, onDone }: { rental: Rental; onClo
               {numbers && high ? <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-[#fef3c7] p-4 text-[14px] text-[#92400e]"><input type="checkbox" checked={Boolean(c.draft.kmIsRight)} onChange={(e) => setDraft({ kmIsRight: e.target.checked })} className="mt-0.5 h-5 w-5 shrink-0 accent-[#92400e]" /><span><strong className="block">{(km! - (went?.km ?? 0)).toLocaleString('en-US')} km is more than 1,500 a day</strong>I looked again and it is right</span></label> : null}</>
           ) : step === 4 ? (
             <div className="space-y-4">
-              <div role="tablist" aria-label="Side" className="flex gap-1 overflow-x-auto rounded-2xl bg-[#eef0fb] p-1 [scrollbar-width:none]">{SIDES.map((s) => <button key={s} type="button" role="tab" aria-selected={side === s} onClick={() => setSide(s)} className={cn('min-h-11 flex-1 whitespace-nowrap rounded-xl px-3 text-[14px] font-semibold', side === s ? 'bg-white text-[#3730a3] shadow-sm' : 'text-[#475569]')}>{SIDE_NAME[s]}</button>)}</div>
+              <div role="tablist" aria-label="Side" className="flex gap-1 overflow-x-auto rounded-2xl bg-[#eef0fb] p-1 [scrollbar-width:none]">{SIDES.map((s) => <button key={s} type="button" role="tab" aria-selected={side === s} onClick={() => setSide(s)} className={cn('min-h-12 flex-1 whitespace-nowrap rounded-xl px-1.5 text-[13px] font-semibold md:min-h-11 md:px-3 md:text-[14px]', side === s ? 'bg-white text-[#3730a3] shadow-sm' : 'text-[#475569]')}>{s === 'dashboard' ? 'Dash' : SIDE_NAME[s]}</button>)}</div>
               <div className="grid gap-3 md:grid-cols-2"><SidePhoto label={`Pickup, ${dayText(went?.at ?? r.startAt)}`} url={photoOf(went, side)} /><SidePhoto label="Return" url={c.photos[side]?.url} /></div>
               {c.marks.length ? <details className="rounded-[20px] border border-[#e2e6f0] bg-white px-4 py-1"><summary className="flex min-h-12 cursor-pointer items-center text-[15px] font-semibold">Marks from before ({c.marks.filter((m) => m.old).length})</summary><div className="pb-3"><MarkList marks={c.marks.filter((m) => m.old)} /></div></details> : null}
               <h3 className="text-[18px] font-bold" style={headingFont}>New damage</h3>
@@ -109,7 +109,7 @@ export function TakeBack({ rental: r, onClose, onDone }: { rental: Rental; onClo
           ) : (
             <div className="space-y-4">
               <h2 className="text-[20px] font-bold leading-7" style={headingFont}>Where does the car go next?</h2>
-              <Choices hideLabel columns={1} label="Where next" value={c.draft.nextUse ?? null} onChange={(nextUse) => setDraft({ nextUse })} items={[{ id: 'ready', name: 'Ready to rent', icon: KeyRound }, { id: 'clean', name: 'Needs cleaning', icon: Brush }, { id: 'shop', name: 'To the shop', icon: Wrench }]} />
+              <Choices big hideLabel columns={1} label="Where next" value={c.draft.nextUse ?? null} onChange={(nextUse) => setDraft({ nextUse })} items={[{ id: 'ready', name: 'Ready to rent', icon: KeyRound, look: 'bg-[#d1fae5] text-[#047857]' }, { id: 'clean', name: 'Needs cleaning', icon: Brush, look: 'bg-[#e0f2fe] text-[#0369a1]' }, { id: 'shop', name: 'To the shop', icon: Wrench, look: 'bg-[#fef3c7] text-[#92400e]' }]} />
               <Problem fail={error} onRetry={() => void finish()} />
             </div>
           )}

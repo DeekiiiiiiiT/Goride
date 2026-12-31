@@ -163,10 +163,10 @@ export function PickCar({ title, cars, value, onPick, now, skip, plain }: { titl
             <div key={c.id}>
               <button type="button" role="radio" aria-checked={on} data-testid={`car-${c.id}`} onClick={() => onPick(c.id)} className={cn('flex w-full items-center gap-3 rounded-[20px] border-[1.5px] bg-white p-3.5 text-left', on ? 'border-[#4f46e5] shadow-[0_0_0_3px_#e0e7ff]' : 'border-[#e2e6f0] hover:bg-[#fafbff]')}>
                 <CarPicture car={c} className="h-14 w-16" />
-                <span className="min-w-0 flex-1"><Plate>{c.plate}</Plate><span className="mt-1 block text-[16px] font-bold leading-5 text-[#0b1026]">{c.name} {c.year}</span>{plain ? null : <><span className="block text-[13px] text-[#475569]">{mixText(c.quote)}</span><span className="block text-[13px] font-semibold text-[#5b21b6]">Deposit {money(c.depositMinor)}</span></>}</span>
+                <span className="min-w-0 flex-1"><Plate>{c.plate}</Plate><span className="mt-1 block text-[16px] font-bold leading-5 text-[#0b1026]">{c.name} {c.year}</span>{plain ? null : <><span className="block text-[13px] text-[#475569]">{mixText(c.quote)}</span><span className="block text-[13px] font-semibold text-[#5b21b6]">Deposit {money(c.depositMinor)}</span></>}{!on && c.checks.length ? <span className="mt-1.5 flex flex-wrap gap-1.5">{c.checks.map((x) => <Tag key={x.code + x.title} tone="amber">{x.title}</Tag>)}</span> : null}</span>
                 <span className="flex shrink-0 flex-col items-end gap-1">{plain ? null : <span className="text-[17px] font-bold tabular-nums text-[#0b1026]">{money(c.quote.total)}</span>}{gap === null ? null : <span className={cn('text-[13px] font-semibold', gap > 0 ? 'text-[#92400e]' : 'text-[#047857]')}>{gap === 0 ? 'Same price' : `${money(Math.abs(gap))} ${gap > 0 ? 'more' : 'less'}`}</span>}{on ? <span aria-hidden className="flex h-6 w-6 items-center justify-center rounded-full bg-[#4f46e5] text-white"><Check className="h-4 w-4" /></span> : null}</span>
               </button>
-              {on ? <Checks list={c.checks} className="mt-2" /> : c.checks.length ? <span className="mt-1.5 flex flex-wrap gap-1.5">{c.checks.map((x) => <Tag key={x.code + x.title} tone="amber">{x.title}</Tag>)}</span> : null}
+              {on ? <Checks list={c.checks} className="mt-2" /> : null}
             </div>
           );
         })}
