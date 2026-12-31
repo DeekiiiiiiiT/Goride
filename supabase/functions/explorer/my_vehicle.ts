@@ -2,8 +2,10 @@
  *  Plan: docs/plans/roam-plug-revamp.md §9 rules 16 and 17, §11, §12. */
 import type { Context, Hono } from "npm:hono@4.3.11";
 import type { SupabaseClient, User } from "npm:@supabase/supabase-js@2";
+import { publicMediaUrl } from "../_shared/objectStorage/index.ts";
 import { kmPerDay } from "../_shared/plugCore.ts";
 import { type DocumentReadDeps, MAX_CERTIFICATE_BYTES, readVehicleCertificate } from "../_fleet-server/vehicle_document_read.ts";
+import { kickVehiclePictureWorker } from "../_fleet-server/vehicle_picture_kick.ts";
 import { tellCarsReady } from "./car_ready.ts";
 import { cleanPhoto } from "./clean_photo.ts";
 import { NOT_YOURS, ownVehicle } from "./garage_vehicle.ts";
@@ -113,8 +115,13 @@ async function rulesFor(sb: SupabaseClient, catalogId: string | null, fuel: unkn
   return rules;
 }
 
-const V = "id,user_id,catalog_variant_id,pending_request_id,year,nickname,starting_odometer,created_at,make,model,plate,chassis,color,fuel,fitness_scanned_at,registration_scanned_at,service_told,cc,label_state";
-type Vehicle = Row & { id: string; user_id: string; catalog_variant_id: string | null; starting_odometer: number | null; created_at: string; service_told: Record<string, string>; label_state: string };
+const V = "id,user_id,catalog_variant_id,pending_request_id,year,nickname,starting_odometer,created_at,make,model,plate,chassis,color,fuel,fitness_scanned_at,registration_scanned_at,service_told,cc,label_state,picture_id,picture_look_at";
+/** Its studio picture, or that one is on its way. While a new one is being made the one before it stays. */
+export function pictureOf(v: { picture_look_at: string | null }, p: { r2_key: string | null; status: string } | null, now: Date): { url: string | null; coming: boolean } {
+  const url = publicMediaUrl(p?.r2_key);
+  return { url, coming: !url && (p ? p.status === "queued" || p.status === "generating" : Boolean(v.picture_look_at && Date.parse(v.picture_look_at) <= now.getTime())) };
+}
+type Vehicle = Row & { id: string; user_id: string; catalog_variant_id: string | null; starting_odometer: number | null; created_at: string; service_told: Record<string, string>; label_state: string; picture_id: string | null; picture_look_at: string | null };
 async function planOf(sb: SupabaseClient, v: Vehicle, today: string, kept?: Map<string, Rule[]>) {
   const db = sb.schema("explorer");
   const [rules, services, readings] = await Promise.all([
@@ -169,13 +176,16 @@ export function registerMyVehicle(app: Hono, deps: VehicleDeps) {
     if (mine.error || licence.error) throw mine.error || licence.error;
     const v = mine.data as Vehicle | null;
     if (!v) return c.json({ vehicle: null });
-    const [car, planned, fills, papers] = await Promise.all([
+    const [car, planned, fills, papers, picture] = await Promise.all([
       v.catalog_variant_id ? sb.from("vehicle_catalog").select("make,model,engine_displacement_cc,fuel_type,body_type,chassis_code,fuel_grade").eq("id", v.catalog_variant_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
       planOf(sb, v, today()),
       db.from("fuel_log").select("id,litres,amount,price_per_litre,grade,odometer,station_id,created_at").eq("vehicle_id", v.id).order("created_at", { ascending: false }).limit(500),
       db.from("reminder").select("id,kind,label,due_on,remind_days").eq("vehicle_id", v.id).neq("kind", "service").order("due_on"),
+      v.picture_id ? sb.from("vehicle_picture").select("r2_key,status").eq("id", v.picture_id).is("deleted_at", null).maybeSingle() : Promise.resolve({ data: null, error: null }),
     ]);
     if (car.error || fills.error || papers.error) throw car.error || fills.error || papers.error;
+    // The page never fails for want of its picture.
+    if (picture.error) console.error("[my vehicle] picture", picture.error.message);
     const ids = [...new Set(((fills.data || []) as Row[]).map((f) => f.station_id).filter(Boolean))] as string[];
     const names = new Map<string, string>();
     for (let i = 0; i < ids.length; i += 100) {
@@ -187,7 +197,7 @@ export function registerMyVehicle(app: Hono, deps: VehicleDeps) {
     return c.json({
       vehicle: {
         id: v.id, nickname: v.nickname, year: v.year, make: v.make || cat?.make || null, model: v.model || cat?.model || null, plate: v.plate, chassis: v.chassis, color: v.color, fuel: v.fuel || cat?.fuel_type || null, cc: cat?.engine_displacement_cc ?? v.cc ?? null, body: cat?.body_type ?? null, grade: cat?.fuel_grade ?? null,
-        catalogId: v.catalog_variant_id, adding: !v.catalog_variant_id, ...setUp(v), label: v.label_state, general: planned.general, scanned: Boolean(v.fitness_scanned_at && v.registration_scanned_at), odometer: planned.km, kmADay: planned.kmADay, addedOn: v.created_at,
+        catalogId: v.catalog_variant_id, adding: !v.catalog_variant_id, ...setUp(v), label: v.label_state, general: planned.general, scanned: Boolean(v.fitness_scanned_at && v.registration_scanned_at), odometer: planned.km, kmADay: planned.kmADay, addedOn: v.created_at, picture: pictureOf(v, picture.data as { r2_key: string | null; status: string } | null, now()),
       },
       plan: planned.plan,
       services: planned.services.map(({ receipt_path, ...s }) => ({ ...s, receipt: Boolean(receipt_path) })),
@@ -278,6 +288,7 @@ export function registerMyVehicle(app: Hono, deps: VehicleDeps) {
     if (refused === "other") return c.json({ error: "These papers are for another car. Remove your vehicle first", code: "other" }, 409);
     if (refused) return c.json({ error: refused === "car" ? "Check your papers again" : "Scan your papers again", code: refused }, 422);
     if (isId((sent.label as Row | null)?.id) && deps.photo.on()) await deps.photo.tidy(sb);
+    await kickVehiclePictureWorker(sb);
     return c.json({ id });
   }));
   app.patch("/vehicles/:id", run("Couldn't save it", async (c, sb, user) => {

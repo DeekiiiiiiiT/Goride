@@ -22,8 +22,9 @@ Deno.test("prompt contains required phrases", () => {
   assert(p.includes("roomy"));
   assert(p.includes("1st gen"));
   assert(p.includes("right-hand-drive"));
-  assert(p.includes("no floor reflection"));
-  assert(!/\breflection\b/i.test(p.replace(/no floor reflection/gi, "")));
+  assert(p.includes("fully transparent background: no floor, no shadow, no reflection, no backdrop"));
+  assert(p.includes("headlights and grille, is on the right side"));
+  assert(!/white seamless|under the tyres/i.test(p));
 });
 
 Deno.test("200-character catalogue value is cut to 40", () => {

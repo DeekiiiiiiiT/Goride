@@ -5,6 +5,7 @@ import { plugSend } from '../api';
 import { isMine, readQueue, type OfflineJob } from '../offline';
 import { errText, useOpen } from './account';
 import { TabPage } from './BottomBar';
+import { CarPic, useComingPicture } from './CarPic';
 import { setHasCar } from './car';
 import { money } from './country';
 import { LabelRow } from './Label';
@@ -13,7 +14,7 @@ import { changed, useMine } from './mine';
 import { Btn, Failed, Field, Icon, Round, Say, Screen, Sheet, Tile, toast, useSheet, Waiting } from './parts';
 import { kmLabel, type Unit } from './settings';
 import { useRoad } from './store';
-import { carLine, carName, dayOf, daysTo, dueChip, months, ours, paperChip, rateLabel, type Mine, type MyVehicle } from './carBook';
+import { carCheck, carLine, carName, dayOf, daysTo, dueChip, months, ours, paperChip, rateLabel, type Mine, type MyVehicle } from './carBook';
 
 export const useVehicle = () => useMine<MyVehicle>('/my-vehicle', 'vehicle');
 export const useUnit = (): Unit => useRoad().pack?.distanceUnit || 'km';
@@ -49,8 +50,12 @@ export function CarScreen({ name, title, at, right, foot, back = '/garage', chil
 }
 const Old = () => <p className="rp-chip" role="status" style={{ marginBottom: 12 }}><Icon name="cloud_off" />No signal. This is what we saved</p>;
 
+const CHECK = { verified: ['good', 'verified', 'Verified'], verifying: ['wait', 'schedule', 'Verifying'], setting_up: ['wait', 'schedule', 'Being set up'] } as const;
+const CheckChip = ({ car }: { car: Mine['vehicle'] }) => { const check = carCheck(car); if (!check) return null; const [kind, icon, words] = CHECK[check]; return <span className={`rp-chip ${kind}`}><Icon name={icon} />{words}</span>; };
+
 export function VehicleScreen() {
   const navigate = useNavigate(); const got = useVehicle(); const mine = got.data?.vehicle ? got.data as Mine : null; const sheet = useSheet<'edit' | 'remove'>(); const open = useOpen(); const { cutOff } = useAuth(); const { pack } = useRoad(); const unit = useUnit(); const waiting = useWaitingFills(mine?.vehicle.id);
+  useComingPicture(got);
   useEffect(() => { if (got.data && !got.saved) setHasCar(Boolean(got.data.vehicle)); }, [got.data, got.saved]);
   const right = <><Bell />{mine && !cutOff ? <Round icon="more_vert" kind="soft" label="Edit or remove" onClick={() => sheet.show('edit')} /> : null}</>;
   const body = () => {
@@ -60,7 +65,7 @@ export function VehicleScreen() {
     const car = mine.vehicle, month = months(mine).get(dayOf().slice(0, 7)), first = mine.papers.filter((p) => p.due_on).sort((a, b) => a.due_on!.localeCompare(b.due_on!))[0], chip = first && daysTo(first.due_on!) <= 30 ? paperChip(first.due_on) : null, refused = waiting.filter((j) => j.refused).length;
     return <>
       {got.saved ? <Old /> : null}
-      <section className="rp-card" aria-label="Your vehicle"><div className="rp-drive"><Tile look={CAR} size="s64" /><span className="mid"><h2 className="rp-name" style={{ fontSize: 20, margin: 0 }} data-live-name="">{carName(car)}</h2>{car.nickname ? <span className="rp-sub">{carLine(car)}</span> : null}<span className="rp-carfacts"><span className="rp-km">{car.odometer == null ? 'No odometer yet' : kmLabel(car.odometer, unit)}</span>{car.adding ? <span className="rp-chip wait"><Icon name="schedule" />Being set up</span> : null}</span></span></div>{car.finish ? <LabelRow /> : null}</section>
+      <section className="rp-card" aria-label="Your vehicle"><div className="rp-drive"><CarPic picture={car.picture} big /><span className="mid"><h2 className="rp-name" style={{ fontSize: 20, margin: 0 }} data-live-name="">{carName(car)}</h2>{car.nickname ? <span className="rp-sub">{carLine(car)}</span> : null}<span className="rp-carfacts"><span className="rp-km">{car.odometer == null ? 'No odometer yet' : kmLabel(car.odometer, unit)}</span><CheckChip car={car} /></span></span></div>{car.finish ? <LabelRow /> : null}</section>
       {waiting.length ? <button type="button" className="rp-card rp-alert" onClick={() => navigate('/garage/history')}><Tile look={{ icon: 'fuel-pump', tint: refused ? 'red' : 'amber' }} /><span className="mid"><span className="rp-name">{refused ? `${refused} ${refused === 1 ? 'fill needs' : 'fills need'} fixing` : `${waiting.length} ${waiting.length === 1 ? 'fill' : 'fills'} waiting for signal`}</span></span><Icon name="chevron_right" /></button> : null}
       <section className="rp-card" aria-label="Next up"><h2>Next up</h2>
         {mine.plan.length ? <><ol className="rp-next">{mine.plan.slice(0, 3).map((d) => { const c = dueChip(d, unit); return <li key={d.code} className={d.state}><i aria-hidden="true" /><button type="button" onClick={() => navigate(`/garage/plan/${d.code}`)}><b>{ours(d.name)}</b><span className={`rp-chip ${c.kind}`}>{c.text}</span></button></li>; })}</ol><Btn kind="second wide" onClick={() => navigate('/garage/plan')}>{car.general ? 'General service plan' : 'Service plan'}</Btn></> : <p className="rp-sub">There's no service plan for this car yet</p>}

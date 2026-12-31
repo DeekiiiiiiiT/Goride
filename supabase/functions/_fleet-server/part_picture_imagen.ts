@@ -1,9 +1,8 @@
 /**
- * The one Gemini image call per part picture (§3.3). Mirrors vehicle_picture_imagen.ts: same budgeted/tracked call,
+ * The one Gemini image call per part picture (§3.3). The same call as a car picture (gemini_picture.ts),
  * but the request carries the catalogue diagram as inline image data and asks for a square picture.
  */
-import { trackedProviderCall } from "./api_usage_logger.ts";
-import { estimateCostUSD } from "./api_pricing.ts";
+import { drawSeeThrough } from "./gemini_picture.ts";
 
 export type PartPictureImageInput = { contentType: string; bytes: Uint8Array };
 
@@ -44,94 +43,10 @@ export function imageFormat(bytes: Uint8Array): { ext: "png" | "jpg"; contentTyp
   return null;
 }
 
-type GeminiGenerateContentResponse = {
-  candidates?: Array<{
-    content?: {
-      parts?: Array<{ inlineData?: { data?: string; mimeType?: string } }>;
-    };
-  }>;
-};
-
-function firstInlineImageBase64(body: GeminiGenerateContentResponse): string | undefined {
-  const parts = body.candidates?.[0]?.content?.parts;
-  if (!parts) return undefined;
-  for (const part of parts) {
-    const data = part.inlineData?.data;
-    if (typeof data === "string" && data.length > 0) return data;
-  }
-  return undefined;
-}
-
-function toBase64(bytes: Uint8Array): string {
-  let binary = "";
-  const CHUNK = 0x4000;
-  for (let i = 0; i < bytes.length; i += CHUNK) {
-    binary += String.fromCharCode(...bytes.subarray(i, Math.min(i + CHUNK, bytes.length)));
-  }
-  return btoa(binary);
-}
-
 export function createProductionPartPictureCaller(getApiKey: () => string | undefined): PartPictureCaller {
   return async ({ model, prompt, images, timeoutMs }) => {
-    const apiKey = getApiKey();
-    if (!apiKey) throw new Error("GEMINI_API_KEY not configured");
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    try {
-      const response = await trackedProviderCall({
-        for: "roam",
-        provider: "gemini",
-        service: "image",
-        route: "/part-pictures/imagen",
-        model,
-        images: 1,
-        run: async () => {
-          const parts = [
-            { text: prompt },
-            ...images.map((image) => ({
-              inlineData: { mimeType: image.contentType, data: toBase64(image.bytes) },
-            })),
-          ];
-          const res = await fetch(url, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "x-goog-api-key": apiKey,
-            },
-            signal: controller.signal,
-            body: JSON.stringify({
-              contents: [{ parts }],
-              generationConfig: {
-                responseModalities: ["IMAGE"],
-                imageConfig: { aspectRatio: "1:1" },
-              },
-            }),
-          });
-          if (!res.ok) {
-            const text = await res.text();
-            throw new Error(`Imagen HTTP ${res.status}: ${text.slice(0, 300)}`);
-          }
-          return await res.json() as GeminiGenerateContentResponse;
-        },
-        extractUsage: () => ({ images: 1 }),
-      });
-      const b64 = firstInlineImageBase64(response);
-      if (!b64) throw new Error("Imagen returned no image");
-      const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-      const fmt = imageFormat(bytes);
-      if (!fmt) throw new Error("Imagen returned no image");
-      const costUsd = estimateCostUSD("gemini", model, "image", { images: 1 });
-      return {
-        bytes,
-        imageExt: fmt.ext,
-        imageContentType: fmt.contentType,
-        costUsd,
-        prompt,
-      };
-    } finally {
-      clearTimeout(timer);
-    }
+    const { bytes, costUsd } = await drawSeeThrough({ apiKey: getApiKey(), model, prompt, images, shape: "1:1", route: "/part-pictures/imagen", timeoutMs });
+    return { bytes, imageExt: "png", imageContentType: "image/png", costUsd, prompt };
   };
 }
 

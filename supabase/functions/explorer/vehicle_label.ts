@@ -4,6 +4,7 @@ import type { Context, Hono } from "npm:hono@4.3.11";
 import type { SupabaseClient, User } from "npm:@supabase/supabase-js@2";
 import { detectFileMagicBytes, extForMime } from "../_shared/fileMagic.ts";
 import { MAX_CERTIFICATE_BYTES, readPhotoJson } from "../_fleet-server/vehicle_document_read.ts";
+import { kickVehiclePictureWorker } from "../_fleet-server/vehicle_picture_kick.ts";
 import { cleanPhoto } from "./clean_photo.ts";
 import { NOT_YOURS } from "./garage_vehicle.ts";
 import { isId, SEEN_LATER, SHARE_USED, type VehicleDeps } from "./my_vehicle.ts";
@@ -110,6 +111,8 @@ export function registerVehicleLabel(app: Hono, deps: VehicleDeps, help: {
       if (answer === "missing") return c.json(NOT_YOURS, 404);
       if (NO[answer]) return c.json({ error: NO[answer], code: answer }, 422);
       if (keep) await keepPhoto(sb, bytes, { vehicle: vehicleId as string });
+      // The label can name another version of the car, with a look of its own.
+      if (answer !== "waiting") await kickVehiclePictureWorker(sb);
       return c.json({ answer });
     }
     const { data, error: lookError } = await db.rpc("look_at_label", { p_make: car.make, p_chassis: car.chassis, p_cc: car.cc, p_label: label });

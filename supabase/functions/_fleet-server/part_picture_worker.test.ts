@@ -242,7 +242,7 @@ Deno.test("§3.3 ready path: one call, picture stored publicly, becomes ready wi
   assertEquals(put.cacheControl, "public, max-age=31536000, immutable");
   assertEquals(ready.r2Key, "catalogue/parts/pic-1/v1.png");
   assertEquals(ready.costUsd, 0.04);
-  assertEquals(ready.aiModel, "gemini-3.1-flash-image");
+  assertEquals(ready.aiModel, "gemini-nano-banana-3");
   assertEquals(ready.templateVersion, 4);
   assert(prompt.includes("Painted shock absorbers with chrome rods."), prompt);
   assert(prompt.includes("Find the part labelled 47777 — Shock absorber."), prompt);

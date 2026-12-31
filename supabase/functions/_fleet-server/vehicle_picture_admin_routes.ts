@@ -43,6 +43,7 @@ import {
   saveVehiclePicturesSettings,
 } from "./vehicle_pictures_settings.ts";
 import { kickVehiclePictureWorker } from "./vehicle_picture_kick.ts";
+import { plugCarsWaiting } from "./plug_vehicle_pictures.ts";
 import type { VehiclePictureRow } from "./vehicle_picture_types.ts";
 
 const PAGE_SIZE = 24;
@@ -255,6 +256,18 @@ export function registerVehiclePictureAdminRoutes(route: RouteApp, supabase: Sup
     }
   });
 
+  // Before /:id, which would take it for a picture.
+  route.get("/make-server-37f42386/admin/vehicle-pictures/plug-cars", requireAuth(), async (c: Context) => {
+    const denied = assertCatalogStaffReadResponse(c);
+    if (denied) return denied;
+    try {
+      return c.json({ cars: await plugCarsWaiting(supabase, (ids) => db().getCatalogRowsIn(ids)) });
+    } catch (e) {
+      console.error("[vehicle-pictures] plug cars", (e as { message?: string })?.message || "failed");
+      return apiError(c, "Could not load the cars", "PLUG_CARS_FAILED", 500);
+    }
+  });
+
   route.get("/make-server-37f42386/admin/vehicle-pictures/:id", requireAuth(), async (c: Context) => {
     const denied = assertCatalogStaffReadResponse(c);
     if (denied) return denied;
@@ -278,6 +291,8 @@ export function registerVehiclePictureAdminRoutes(route: RouteApp, supabase: Sup
       return c.json({
         picture: listItem(row),
         inUse,
+        /** The whole picture as it was made, to use anywhere. */
+        file: publicMediaUrl(row.r2_key),
         howMade: {
           promptVersion: row.prompt_version,
           aiModel: row.ai_model,

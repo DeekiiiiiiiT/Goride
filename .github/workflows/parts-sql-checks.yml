@@ -145,6 +145,7 @@ on:
       - 'supabase/migrations/*_transport_authority*.sql'
       - 'supabase/tests/plug_vehicle_checks.sql'
       - 'supabase/tests/plug_waiting_checks.sql'
+      - 'supabase/tests/plug_car_pictures_checks.sql'
       - 'supabase/tests/plug_label_checks.sql'
       - 'supabase/migrations/*_plug_match_by_frame_code.sql'
       - 'supabase/migrations/*_plug_waiting_cars.sql'
@@ -308,6 +309,7 @@ on:
       - 'supabase/migrations/*_transport_authority*.sql'
       - 'supabase/tests/plug_vehicle_checks.sql'
       - 'supabase/tests/plug_waiting_checks.sql'
+      - 'supabase/tests/plug_car_pictures_checks.sql'
       - 'supabase/tests/plug_label_checks.sql'
       - 'supabase/migrations/*_plug_match_by_frame_code.sql'
       - 'supabase/migrations/*_plug_waiting_cars.sql'
@@ -576,6 +578,8 @@ jobs:
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/plug_vehicle_checks.sql
           docker cp supabase/tests/plug_waiting_checks.sql "$db_container":/tmp/plug_waiting_checks.sql
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/plug_waiting_checks.sql
+          docker cp supabase/tests/plug_car_pictures_checks.sql "$db_container":/tmp/plug_car_pictures_checks.sql
+          docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/plug_car_pictures_checks.sql
           docker cp supabase/tests/plug_label_checks.sql "$db_container":/tmp/plug_label_checks.sql
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/plug_label_checks.sql
           docker cp supabase/tests/platforms_checks.sql "$db_container":/tmp/platforms_checks.sql

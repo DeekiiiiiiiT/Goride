@@ -302,7 +302,7 @@ export function AdminPortal() {
       {currentPage === 'pending-motor-vehicles' && <PendingVehicleCatalogManager />}
       {currentPage === 'vehicle-pictures' && (
         <Suspense fallback={<div className="p-8 text-slate-500">Loading car pictures…</div>}>
-          <VehiclePicturesPage isOwner={role === 'platform_owner'} onBack={() => setCurrentPage('vehicles-home')} />
+          <VehiclePicturesPage isOwner={role === 'platform_owner'} onWhichCar={() => setCurrentPage('pending-motor-vehicles')} onBack={() => setCurrentPage('vehicles-home')} />
         </Suspense>
       )}
       {currentPage === 'part-pictures' && (

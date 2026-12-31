@@ -15,7 +15,7 @@ import {
 } from "./partPicturesApi";
 
 /** Keep in sync with GEMINI_PICTURE_USD in supabase/functions/_fleet-server/api_pricing.ts. */
-export const PICTURE_COST = 0.067;
+export const PICTURE_COST = 0.04;
 export const AI_LINE = "Made by AI from the maker's diagram";
 export const NO_DIAGRAM_LINE = "Upload the page again as a single file to remake this";
 
@@ -115,7 +115,7 @@ export function PartPictureFrame({
       srcSet={src.srcSet || undefined}
       alt={picture.partName ? `${picture.partName} ${picture.partNumber}` : picture.partNumber}
       loading="lazy"
-      className={`h-full w-full object-cover ${hidden ? "opacity-40" : ""}`}
+      className={`h-full w-full bg-[#f3f4f6] object-cover ${hidden ? "opacity-40" : ""}`}
     />
   );
   if (!onOpen) return <div className={box} style={dim}>{img}</div>;
@@ -265,7 +265,7 @@ export function PartPictureOverlay({
             src={src.src}
             srcSet={src.srcSet || undefined}
             alt={`${picture.partName} ${picture.partNumber}`}
-            className={`h-full w-full object-contain ${picture.status === "hidden" ? "opacity-40" : ""}`}
+            className={`h-full w-full bg-[#f3f4f6] object-contain ${picture.status === "hidden" ? "opacity-40" : ""}`}
           />
         ) : null}
       </div>
