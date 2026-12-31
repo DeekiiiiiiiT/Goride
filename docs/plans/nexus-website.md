@@ -146,14 +146,14 @@ Run on the copy and again on live.
 - With §7: roamdriver.co /, /admin, /reset-password, a reset asked for before the move, and one sent by staff.
 
 ## 9. Build checklist
-- [ ] **0.** (written and checked 30 Dec 2026, waiting for the go-live word: main, then a hand deploy of apps/enterprise) Roam Driver section on today's live privacy page (finding 1)
+- [x] **0.** Roam Driver section on the live privacy page (finding 1). Live 31 Dec 2026 on roamnexus.app/privacy, which the old address forwards to
 - [x] **A.** (built 30 Dec 2026: `node apps/nexus/site/preview.mjs`, checks in `check-site.mjs`; pages not built yet show a stand-in) Frame (top bar, footer, menu, 404), Home with its new buttons, **Fleet page**. → owner looks
 - [x] **B.** Driver, Plug, Rides, Rush, Rush Courier and Find your app (built 30 Dec 2026, local only)
 - [x] **C.** For business, About, Help (built 30 Dec 2026, local only). Help has no contact button: no support address is set for this site
 - [x] **D.** Privacy and Terms (built 30 Dec 2026, local only; a lawyer should read both; roamenterprise.co forwards here only when the site goes live)
 - [x] **E.** Small logo (three strands: six are too fine), browser tab picture, share picture for each page (built 30 Dec 2026, local only)
 - [x] **F.** Every scenario, real phone, code review. Done 30 Dec 2026: the build that goes live (`pnpm --filter @roam/nexus build` → `apps/nexus/dist`, settings in `apps/nexus/vercel.json`), all scenarios on it, code review (5 found, 5 fixed). The owner tried it on their phone: looks good
-- [ ] **Going live** (only on the owner's word, in this order): 1. the new Fleet sign-up is live. 2. This branch on main. 3. A Vercel project `roam-nexus`, root folder `apps/nexus`, linked to the repo; the build runs. 4. roamnexus.app and www point to it at GoDaddy (www forwards); certificate. 5. `check-site.mjs` and the website checker on the live address; a missing file under /s/ must not be kept for a year. 6. roamenterprise.co/privacy and /terms forward here. Undo: turn the forwards off; the old pages are still there
+- [x] **Going live**, done 31 Dec 2026: Fleet sign-up #307, website #308, GoDaddy A record `@` = 216.198.79.1, forwards in `apps/enterprise/vercel.json`. That site's automatic deploy is paused: build it by hand with `vercel deploy --prod --skip-domain --archive=tgz`, test, then `vercel promote`. The steps were (only on the owner's word, in this order): 1. the new Fleet sign-up is live. 2. This branch on main. 3. A Vercel project `roam-nexus`, root folder `apps/nexus`, linked to the repo; the build runs. 4. roamnexus.app and www point to it at GoDaddy (www forwards); certificate. 5. `check-site.mjs` and the website checker on the live address; a missing file under /s/ must not be kept for a year. 6. roamenterprise.co/privacy and /terms forward here. Undo: turn the forwards off; the old pages are still there
 - [ ] **G.** §7 for roamdriver.co, its own job
 
 Pages are plain files made by a small script (as roamplug.app), in `apps/nexus`, with its own Vercel project.
