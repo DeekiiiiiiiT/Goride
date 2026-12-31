@@ -144,6 +144,27 @@ export async function hasOpenMembershipInOrg(
   return Array.isArray(data) && data.length > 0;
 }
 
+/** Does this person drive or courier for a fleet other than their own? Older drivers have only the profile. */
+export async function drivesForAnotherFleet(
+  supabase: SupabaseClient,
+  userId: string,
+  ownOrgId: string,
+): Promise<boolean> {
+  const [open, profile] = await Promise.all([
+    supabase.from("fleet_workforce_memberships")
+      .select("organization_id")
+      .eq("user_id", userId)
+      .neq("organization_id", ownOrgId)
+      .neq("status", "ended")
+      .limit(1),
+    supabase.from("driver_profiles").select("fleet_id").eq("user_id", userId).maybeSingle(),
+  ]);
+  if (open.error) throw new Error(open.error.message);
+  if (profile.error) throw new Error(profile.error.message);
+  const fleetId = profile.data?.fleet_id;
+  return (open.data ?? []).length > 0 || (Boolean(fleetId) && fleetId !== ownOrgId);
+}
+
 /** Drop the login's fleet id once no open membership and no active seat remain. */
 export async function clearDetachedFleetOrg(
   supabase: SupabaseClient,

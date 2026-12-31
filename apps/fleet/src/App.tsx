@@ -5,6 +5,7 @@ import { BusinessConfigProvider } from './components/auth/BusinessConfigContext'
 import { PlatformConfigProvider } from './components/auth/PlatformConfigContext';
 import { LoginPage } from './components/auth/LoginPage';
 import { FleetOwnerSignupPage } from './components/auth/signup/FleetOwnerSignupPage';
+import { AlreadyInFleet } from './components/auth/signup/AlreadyInFleet';
 import { FleetOwnerSignupComplete } from './components/auth/signup/FleetOwnerSignupComplete';
 import { isFleetPortalUser } from './utils/fleetOwnerUser';
 import { PassengerFleetSurfaceGate } from './components/auth/PassengerFleetSurfaceGate';
@@ -719,10 +720,21 @@ function AppContent() {
     typeof window !== 'undefined' &&
     new URLSearchParams(window.location.search).get('from') === 'roamdriver';
 
+  // In a fleet already, without office access: a driver, or staff who were paused. Never asked to start one.
+  const inFleetAs =
+    needsProvision && teamAccess && !teamAccess.portal && !teamAccess.pendingInvite
+      ? teamAccess.suspended
+        ? 'paused'
+        : teamAccess.organizationId && teamAccess.organizationId !== user?.id
+          ? 'driver'
+          : null
+      : null;
+
   if (signupPath) {
     if (!user) {
       return <FleetOwnerSignupPage fromRoamdriver={fromRoamdriver} />;
     }
+    if (inFleetAs) return <AlreadyInFleet as={inFleetAs} />;
     if (needsProvision) {
       return <FleetOwnerSignupComplete fromRoamdriver={fromRoamdriver} />;
     }
@@ -754,6 +766,8 @@ function AppContent() {
       />
     );
   }
+
+  if (!IS_ENTERPRISE_PRODUCT && inFleetAs) return <AlreadyInFleet as={inFleetAs} />;
 
   // Signed in, but no company yet: the phone app comes back here from Google, not to /signup.
   // Only once the server said so (teamAccess); a check that failed must never ask staff to start a fleet.

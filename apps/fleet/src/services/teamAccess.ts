@@ -6,6 +6,8 @@ export type TeamAccess = {
   role: string;
   staffRole: string | null;
   organizationId: string | null;
+  /** A fleet paused this person's office access. Older servers don't say. */
+  suspended?: boolean;
   productLine: 'fleet' | 'enterprise' | null;
   pendingInvite: { id: string; role: string; organizationName: string } | null;
   pendingTransfer: { id: string; organizationName: string; fromName: string } | null;

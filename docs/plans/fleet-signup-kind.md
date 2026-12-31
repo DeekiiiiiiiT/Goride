@@ -90,7 +90,7 @@ The saved pick is cleared when the company is made and on "Not you?".
 ## Scenarios (done-tests)
 Phone 393×852, tablet 820×1180, desktop 1440×900 for looks; behaviour once each.
 
-**Result, 30 Dec 2026, test copy slot B: 31 of 31 pass** (34 checks, `pnpm check:fleet-signup`). Google and Apple are played by the check, because neither is switched on for the test copy: the leaving, the coming back and the sign-in itself are real. Not run here: the real Google and Apple pages, a real phone, and the server's own invite-only refusal in 23 (that code is unchanged).
+**Result, 30 Dec 2026, test copy slot B: 34 of 34 pass** (37 checks, `pnpm check:fleet-signup`). Google and Apple are played by the check, because neither is switched on for the test copy: the leaving, the coming back and the sign-in itself are real. Not run here: the real Google and Apple pages, a real phone, and the server's own invite-only refusal in 23 (that code is unchanged).
 
 1. `/signup` opens on A: Rideshare picked, five "Coming soon".
 2. A coming-soon row can't be picked by click or keyboard.
@@ -123,6 +123,9 @@ Phone 393×852, tablet 820×1180, desktop 1440×900 for looks; behaviour once ea
 29. Driver sign-up through the same address is not asked, and makes no company.
 30. Looks right in light and dark, three sizes; phone fits without scrolling; no console errors.
 31. Setup steps: Back and Edit keep what was typed; summary says "Runs: Rideshare".
+32. A driver in a fleet: told so at `/` and `/signup`, never asked; the server refuses (409 `in_another_fleet`) and they stay in their fleet. Out of that fleet, they can start one.
+33. Office staff who were paused: told so at `/` and `/signup`, never asked.
+34. A new owner is let into their company the moment it is made.
 
 ## Findings
 Attacked by a fresh checker on 30 Dec 2026: 12 problems.
@@ -143,5 +146,9 @@ Attacked by a fresh checker on 30 Dec 2026: 12 problems.
 Found while testing: the driver sign-up at the same address (old Fleet driver page, no longer shown anywhere) answers an error, because a driver with no company can't be saved. This change doesn't touch it.
 
 Code review, 30 Dec 2026: fixed a lost connection during the setup steps throwing away what was typed (21c), and an older phone sign-in check that needed the new step.
+
+Second code review, 30 Dec 2026, both fixed:
+- A driver already in a fleet, or paused office staff, was asked "What do you run?". Finishing would have moved a driver out of their fleet. They now see `AlreadyInFleet`, and the server refuses a driver of another fleet.
+- The server remembered "no company" for a minute, so a new owner could open an empty dashboard. That answer is no longer remembered (`canRememberAccess`), on any copy of the server.
 
 Test-copy gap: live makes a company by itself when an owner login is added (`auto_create_org_on_fleet_owner_signup` on `auth.users`); the test copy has the function but not the trigger. It was added by hand on slot B for these checks. A reset removes it.

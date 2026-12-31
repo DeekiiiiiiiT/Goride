@@ -9,6 +9,8 @@ import { enableFlagForOrg, FEATURE_FLAGS } from "./feature_flags.ts";
 import { primaryBusinessTypeFromServiceLines } from "./rush_rollout_admin.ts";
 import { inferProductLineFromUser, signupProductLine, type ProductLine } from "./product_line.ts";
 import { checkSignupKinds } from "../_shared/transportKinds.ts";
+import { invalidateAccessCache } from "./access_cache.ts";
+import { drivesForAnotherFleet } from "./workforce_membership.ts";
 
 function readRolesArray(meta: Record<string, unknown> | undefined): string[] {
   const raw = meta?.roles;
@@ -180,6 +182,23 @@ export async function provisionFleetOwner(
     (user.email?.split("@")[0] ?? "Fleet Owner");
 
   const orgId = userId;
+  // A login holds one company: starting one here would quietly take a driver out of the fleet they work for.
+  let elsewhere: boolean;
+  try {
+    elsewhere = await drivesForAnotherFleet(deps.supabase, userId, orgId);
+  } catch (e) {
+    console.error("[provisionFleetOwner] fleet membership check failed:", e);
+    return { ok: false, error: "Could not create your fleet. Try again.", status: 500 };
+  }
+  if (elsewhere) {
+    return {
+      ok: false,
+      error: "This login already drives for a fleet, so it can't start a new one. Use another email.",
+      status: 409,
+      code: "in_another_fleet",
+    };
+  }
+
   // A company keeps its first owner's id. After it is handed over, that person must not take it back here.
   const { data: company, error: companyErr } = await deps.supabase
     .from("organizations")
@@ -335,6 +354,7 @@ export async function provisionFleetOwner(
     console.warn("[provisionFleetOwner] cache invalidate (non-fatal):", e);
   }
 
+  invalidateAccessCache(userId);
   return { ok: true, alreadyProvisioned: false, organizationId: orgId };
 }
 

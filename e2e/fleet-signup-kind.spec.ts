@@ -409,6 +409,73 @@ test("21c. No signal during the setup steps: what was typed stays, and it can be
   expect(company(who.email)).toBe("Kept Through|rideshare|fleet");
 });
 
+const TEST_FLEET = "a7e50000-0000-4000-8000-000000000001";
+test("32. A driver in a fleet: told so at / and /signup, never asked, and the server keeps them in their fleet", async ({ page }) => {
+  const who = await newPerson();
+  sql(`insert into fleet.workforce_memberships (organization_id, user_id, service_line) values ('${TEST_FLEET}', '${who.id}', 'rideshare');
+       insert into public.driver_profiles (user_id, mode, fleet_id, status) values ('${who.id}', 'fleet', '${TEST_FLEET}', 'active')
+         on conflict (user_id) do update set mode='fleet', fleet_id=excluded.fleet_id`);
+  await provider(page, who);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await expect(title(page, "You already drive for a fleet")).toBeVisible(); // Google brings them back to /signup
+  for (const path of ["/", "/signup"]) {
+    await page.goto(path);
+    await expect(title(page, "You already drive for a fleet")).toBeVisible();
+    await expect(askTitle(page)).toHaveCount(0);
+  }
+  expect(await lookProblems(page)).toEqual([]);
+  const profile = `select fleet_id from public.driver_profiles where user_id='${who.id}'`;
+  const token = (await session(who.email)).access_token;
+  const refused = async () => {
+    const r = await call("/fleet-owner/provision", { companyName: "Mine", serviceLines: ["rideshare"] }, token);
+    expect([r.status, r.j.code]).toEqual([409, "in_another_fleet"]);
+    expect(company(who.email)).toBe("");
+  };
+  await refused();
+  expect(sql(profile)).toBe(TEST_FLEET);
+  // An older driver has only the profile; a newer one might have only the membership.
+  sql(`update public.driver_profiles set fleet_id=null, mode='independent' where user_id='${who.id}'`);
+  await refused();
+  sql(`delete from fleet.workforce_memberships where user_id='${who.id}'; update public.driver_profiles set fleet_id='${TEST_FLEET}', mode='fleet' where user_id='${who.id}'`);
+  await refused();
+  // Out of that fleet: free to start one.
+  sql(`update public.driver_profiles set fleet_id=null, mode='independent' where user_id='${who.id}'`);
+  expect((await call("/fleet-owner/provision", { companyName: "Now Mine", serviceLines: ["rideshare"] }, token)).status).toBe(200);
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.locator("#email")).toBeVisible();
+});
+
+test("33. Office staff who were paused: told so at / and /signup, never asked", async ({ page }) => {
+  const who = await newPerson();
+  sql(`insert into platform.user_roles (user_id, role_id, scope_type, scope_id, status)
+       select '${who.id}', id, 'organization', '${TEST_FLEET}', 'suspended' from platform.roles where name='fleet_manager'`);
+  await provider(page, who);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await expect(title(page, "Your access is paused")).toBeVisible(); // Google brings them back to /signup
+  for (const path of ["/", "/signup"]) {
+    await page.goto(path);
+    await expect(title(page, "Your access is paused")).toBeVisible();
+    await expect(askTitle(page)).toHaveCount(0);
+  }
+});
+
+test("34. A new owner is let into their company the moment it is made", async () => {
+  const who = await newPerson();
+  const token = (await session(who.email)).access_token;
+  const get = async (path: string) => {
+    const res = await fetch(`${CORE}${path}`, { headers: { apikey: anon, Authorization: `Bearer ${token}`, "X-Roam-Product-Line": "fleet" } });
+    return { status: res.status, j: (await res.json().catch(() => ({}))) as Record<string, unknown> };
+  };
+  // Every running copy of the server has just answered "no company".
+  for (const r of await Promise.all(Array.from({ length: 8 }, () => get("/team/access")))) expect(r.j.portal).toBe(false);
+  expect((await get("/settings/preferences")).status).toBe(403);
+  expect((await call("/fleet-owner/provision", { companyName: "At Once", serviceLines: ["rideshare"] }, token)).status).toBe(200);
+  for (const r of await Promise.all(Array.from({ length: 8 }, () => get("/team/access")))) expect([r.j.portal, r.j.organizationId]).toEqual([true, who.id]);
+  expect((await get("/settings/preferences")).status).toBe(200);
+});
+
 test("22. Not you?: signed out, back to the choice, pick forgotten", async ({ page }) => {
   const who = await newPerson();
   await newFromGoogle(page, who);
