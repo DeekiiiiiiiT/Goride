@@ -20,7 +20,6 @@ import { RePill, ReToast } from "./ReKit";
 import { partTileState, siteName, specTileState, TILE_META, tileSummary, type TileState } from "./researchModel";
 import { Btn, Card, CouldNotLoad, IconBtn, InfoTip, LoadingTiles, PIcon, RowBtn, Sheet } from "../parts-database/kit/pdbKit";
 import { Code, ErrorLine, MenuRow, PhoneBottom } from "../vehicle-catalog/vehicles-stitch/vehKit";
-import { KEY_PARTS_TOTAL } from "../vehicle-catalog/vehicles-stitch/keyPartsRows";
 
 const AREA: Record<string, { label: string; icon: string }> = {
   ENG: { label: "Engine", icon: "oil_barrel" },
@@ -122,9 +121,8 @@ export function CarCoverageTab({ carId, make, model, onOpenParts }: Props) {
   if (!cov) return <LoadingTiles count={8} testId="coverage-loading" />;
 
   const ready = identityMissing ? 0 : cov.partsReady;
-  // The server's own count of key parts when it sends one; else the one Vehicles total.
-  const total = cov.parts.length || KEY_PARTS_TOTAL;
-  const pct = Math.round((ready / total) * 100);
+  const total = cov.parts.length;
+  const pct = total ? Math.round((ready / total) * 100) : 0;
 
   const researchModel = () => void run(() => researchApi.researchModel(token, make, model), `Roam is researching every ${make} ${model} version`);
   const fillModel = () => void run(() => researchApi.fillModel(token, make, model), `Every ${model} version is in the queue`);

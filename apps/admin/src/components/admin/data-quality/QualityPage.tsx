@@ -4,6 +4,7 @@ import { useAuth } from "../../auth/AuthContext";
 import "../parts-database/kit/pdb.css";
 import { GapPage } from "./GapPage";
 import { GoneParts } from "./GoneParts";
+import { MatchesPage } from "./MatchesPage";
 import { PartsToCheck } from "./PartsToCheck";
 import { QualityHome } from "./QualityHome";
 import { SameCarTwice } from "./SameCarTwice";
@@ -27,6 +28,7 @@ export function QualityPage() {
           : place.view === "twice" ? <SameCarTwice place={place} owner={owner} go={go} up={up} />
           : place.view === "in-use" ? <CarsInUse owner={owner} up={up} />
           : place.view === "makers" ? <LateMakers owner={owner} up={up} />
+          : place.view === "matches" ? <MatchesPage key={place.vehicle} place={place} go={go} up={up} />
           : <GapPage key={`${place.gap}|${place.make}`} place={place} overview={overview.data} go={go} up={up} />}
       </div>
     </div>

@@ -6,7 +6,7 @@
   },
   "apps/admin/src/components/admin/AdminLayout.tsx": {
     "react-hooks/exhaustive-deps": {
-      "count": 3
+      "count": 2
     }
   },
   "apps/admin/src/components/admin/api-center/SupabasePlatformTab.tsx": {

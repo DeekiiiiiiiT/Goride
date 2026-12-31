@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { API_ENDPOINTS } from '../../services/apiConfig';
 import { useAuth } from '../auth/AuthContext';
+import { loadPendingCatalogCount } from './vehicle-catalog/pendingCatalogCounts';
 
 type LinkItem = { id: string; label: string; detail: string; badge?: string };
 
@@ -28,13 +29,12 @@ function useMasterStats() {
     void Promise.all([
       fetch(`${API_ENDPOINTS.catalog}/admin/quality`, { headers }),
       fetch(`${API_ENDPOINTS.admin}/admin-stats`, { headers }),
-      fetch(`${API_ENDPOINTS.admin}/admin/vehicle-catalog-pending-requests?status=open&limit=1`, { headers }),
+      loadPendingCatalogCount().catch(() => null /* no number shown; the page itself says what went wrong */),
       fetch(`${API_ENDPOINTS.explorer}/admin/coverage`, { headers }),
-    ]).then(async ([qualityRes, statsRes, vehiclesRes, placesRes]) => {
+    ]).then(async ([qualityRes, statsRes, waiting, placesRes]) => {
       if (cancelled) return;
       const quality = qualityRes.ok ? await qualityRes.json() : { scores: [] };
       const stats = statsRes.ok ? await statsRes.json() : {};
-      const vehiclesBody = vehiclesRes.ok ? await vehiclesRes.json() : {};
       const placesBody = placesRes.ok ? await placesRes.json() : {};
       const nextScores: Record<string, number | null> = {};
       for (const row of quality.scores || []) {
@@ -43,7 +43,7 @@ function useMasterStats() {
       setScores(nextScores);
       setStationTotal(typeof stats.fuelStationCount === 'number' ? stats.fuelStationCount : null);
       setStationVerified(typeof stats.stationVerified === 'number' ? stats.stationVerified : null);
-      setVehicles(vehiclesRes.ok ? Number(vehiclesBody.total ?? 0) : null);
+      setVehicles(waiting);
       setPlaces(placesRes.ok ? Number(placesBody.pending ?? 0) : null);
     }).catch(() => {
       if (!cancelled) {
@@ -160,7 +160,7 @@ export function VehiclesHome({ onNavigate }: { onNavigate: (page: string) => voi
       ]}
       items={[
         { id: 'motor-vehicles', label: 'Vehicle catalog', detail: 'Makes, models, and the record you open with the eye button.' },
-        { id: 'pending-motor-vehicles', label: 'Pending catalog', detail: 'Rows waiting for a person to approve.' },
+        { id: 'pending-motor-vehicles', label: 'Pending catalog', detail: 'Cars people use, and what each one still needs.' },
         { id: 'vehicle-pictures', label: 'Car pictures', detail: 'One studio picture per car and colour.' },
         { id: 'part-pictures', label: 'Part pictures', detail: "One realistic picture per part, made from the maker's diagram." },
         { id: 'maintenance-templates', label: 'Service schedules', detail: 'What each car needs, and when.' },

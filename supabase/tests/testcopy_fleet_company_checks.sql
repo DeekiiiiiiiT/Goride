@@ -62,9 +62,8 @@ SELECT rule, problems, fix FROM (
                            WHERE q.organization_id = org.t AND q.fleet_vehicle_id = v.id AND q.status = 'pending')
                AND EXISTS (SELECT 1 FROM public.vehicle_catalog_pending_requests q
                            JOIN public.catalog_research_job j ON j.pending_request_id = q.id AND j.state = 'needs_review'
-                           JOIN public.catalog_vehicle_proposal p ON p.job_id = j.id AND p.status = 'open'
                            WHERE q.fleet_vehicle_id = v.id)))::int,
-    'car 4109TC should be Inactive, no driver, with a pending request that Dominion can approve (Needs review)'
+    'car 4109TC should be Inactive, no driver, with a pending request that Dominion can answer (Needs review)'
   UNION ALL
   SELECT 9, 'every cash-holding week adds up (collected = applied + returned + held)',
     (SELECT count(*) FROM ledger.driver_financial_periods p, org WHERE p.organization_id = org.u

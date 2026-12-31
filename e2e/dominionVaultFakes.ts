@@ -47,7 +47,7 @@ export const FULL = {
   changes: { changes: Array.from({ length: 14 }, (_, i) => ({ id: `c${i}`, dataset: ["stations", "tolls", "vehicles"][i % 3], action: "updated", actor: i % 2 ? "Owner" : PERSON, reason: i === 1 ? "price checked at the pump" : null, created_at: ago(i * 7) })) },
   consumers: { consumers: [{ app_key: "fleet", name: "Roam Fleet", last_sync_at: ago(1) }, { app_key: "plug", name: "Roam Plug", last_sync_at: null }] },
   stats: { fuelStationCount: 412, stationVerified: 388 },
-  vehicles: { total: 4 },
+  vehicles: { waiting: 4 },
   places: { pending: 12 },
   notices: { items: [] },
 };
@@ -81,7 +81,7 @@ export async function fake(page: Page, f: Fake = {}) {
   await on(/\/admin-login/, "login", f.login ?? ((r) => { const s = sessionOf(f, "aal1"); return reply(r, 200, { success: true, access_token: s.access_token, refresh_token: s.refresh_token, user: { id: PERSON, email: s.user.email, role: f.role ?? "platform_owner" } }); }));
   const parts: [string | RegExp, keyof typeof FULL][] = [
     [/\/admin\/quality$/, "quality"], [/\/admin\/changes$/, "changes"], [/\/admin\/consumers$/, "consumers"], [/\/admin-stats$/, "stats"],
-    [/vehicle-catalog-pending-requests/, "vehicles"], [/\/admin\/coverage$/, "places"], [/\/notices$/, "notices"],
+    [/\/admin\/car-jobs\/count/, "vehicles"], [/\/admin\/coverage$/, "places"], [/\/notices$/, "notices"],
   ];
   for (const [url, k] of parts) await on(url, k, f.home?.[k] ?? ((r) => reply(r, 200, FULL[k])));
   return calls;

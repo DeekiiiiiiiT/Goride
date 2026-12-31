@@ -14,15 +14,16 @@ export type Answer = { ready?: number; left?: number; checking?: boolean; code?:
 /** Why the server said no, so the screen can tell "already answered" from a mistake to fix. */
 export class Refused extends Error { constructor(message: string, readonly status: number, readonly code?: string) { super(message); } }
 
-const BASE = `${API_ENDPOINTS.catalog}/make-server-37f42386/admin/plug-waiting`;
-async function call<T>(token: string, path: string, body?: unknown): Promise<T> {
+/** Roam Plug's and Fleet's waiting cars are asked for the same way, from two addresses. */
+export const postTo = (where: "plug-waiting" | "fleet-waiting") => async function call<T>(token: string, path: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = { Authorization: `Bearer ${token}`, apikey: publicAnonKey, ...(body === undefined ? {} : { "Content-Type": "application/json" }) };
   let res: Response;
-  try { res = await fetch(`${BASE}${path}`, { method: body === undefined ? "GET" : "POST", headers, body: body === undefined ? undefined : JSON.stringify(body) }); } catch { throw new Refused("No connection. Nothing was saved. Try again.", 0); }
+  try { res = await fetch(`${API_ENDPOINTS.catalog}/make-server-37f42386/admin/${where}${path}`, { method: body === undefined ? "GET" : "POST", headers, body: body === undefined ? undefined : JSON.stringify(body) }); } catch { throw new Refused("No connection. Nothing was saved. Try again.", 0); }
   const said = (await res.json().catch(() => ({}))) as { error?: string; code?: string };
   if (!res.ok) throw new Refused(res.status === 403 ? "Your role can't answer this." : said.error || "That didn't work. Try again.", res.status, said.code);
   return said as T;
-}
+};
+const call = postTo("plug-waiting");
 export const waitingApi = {
   list: (token: string) => call<{ items: WaitingCar[] }>(token, "").then((d) => d.items),
   one: (token: string, job: string, find = "") => call<{ car: WaitingCar; choices: CarChoice[] }>(token, `/${job}${find ? `?find=${encodeURIComponent(find)}` : ""}`),
@@ -38,11 +39,11 @@ const flat = (v: string | null | undefined) => String(v ?? "").toUpperCase().rep
 /** Papers print in capitals: TOYOTA is Toyota, but BMW, CR-V and NV200 stay as they are. */
 export const spoken = (v: string) => v.replace(/[A-Za-z0-9]+/g, (w) => (w.length <= 3 || /\d/.test(w) ? w : w[0].toUpperCase() + w.slice(1).toLowerCase()));
 /** The make and model, spelled the way the catalogue does. */
-export function nameOf(car: WaitingCar, choices: CarChoice[]): { make: string; model: string } {
+export function nameOf(car: Pick<WaitingCar, "make" | "model">, choices: Array<Pick<CarChoice, "make" | "model">>): { make: string; model: string } {
   const make = choices.find((c) => flat(c.make) === flat(car.make))?.make ?? spoken(car.make);
   return { make, model: choices.find((c) => flat(c.model) === flat(car.model))?.model ?? spoken(car.model) };
 }
-export const choiceName = (c: CarChoice) => [c.make, c.model, c.trim_name].filter(Boolean).join(" ");
+export const choiceName = (c: Pick<CarChoice, "make" | "model" | "trim_name">) => [c.make, c.model, c.trim_name].filter(Boolean).join(" ");
 export const yearsOf = (from: number | null, to: number | null) => (from == null ? "" : to == null ? `${from} on` : from === to ? String(from) : `${from} to ${to}`);
 export const carsWord = (n: number) => `${n} ${n === 1 ? "car" : "cars"}`;
 

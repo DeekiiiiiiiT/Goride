@@ -341,6 +341,13 @@ jobs:
           supabase/functions/explorer/index_wiring.test.ts
           supabase/functions/_fleet-server/plug_waiting_routes.test.ts
 
+      - name: Deno test a Fleet car waiting for Roam
+        run: >
+          deno test --no-check --allow-read --allow-env
+          supabase/functions/_fleet-server/catalog_version_match.test.ts
+          supabase/functions/_fleet-server/fleet_car_facts.test.ts
+          supabase/functions/_fleet-server/fleet_car_answers.test.ts
+
       - name: Deno test which station a fill was at
         run: >
           deno test --allow-read --allow-env

@@ -1194,7 +1194,19 @@ export const api = {
       picture?: { status: string; url: string | null };
       catalogMatched?: boolean;
       catalogStatus?: 'matched' | 'pending_catalog' | 'needs_info';
+      /** An unmatched car's request to Roam. The car is saved even when this failed. */
+      catalogRequest?: 'sent' | 'sent_back' | 'failed';
     }>;
+  },
+
+  /** Sends a car Roam doesn't have yet again, after its request wasn't saved. */
+  async sendCarToRoam(vehicleId: string): Promise<'sent' | 'sent_back' | 'matched'> {
+    const response = await fetchWithRetry(`${API_ENDPOINTS.fleetCore}/vehicles/${encodeURIComponent(vehicleId)}/catalog-request`, {
+      method: 'POST',
+      headers: await getHeaders('application/json', { requireAuth: true }),
+    });
+    if (!response.ok) throw new Error("We couldn't send this car. Try again");
+    return ((await response.json()) as { catalogRequest: 'sent' | 'sent_back' | 'matched' }).catalogRequest;
   },
 
   /** Studio picture status for one vehicle (audit §3.6). Polled by the add flow while a picture is being made. */

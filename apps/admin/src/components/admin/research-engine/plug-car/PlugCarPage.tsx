@@ -4,7 +4,7 @@ import { useAuth } from "../../../auth/AuthContext";
 import { Btn, Card, Chip, Dialog, FIELD, IconBtn, PIcon, SearchBox } from "../../parts-database/kit/pdbKit";
 import { Ask, CarDot, FieldBox, Menu, PhoneFoot, Strip, Tick, toFirstMistake, useIsPhone } from "../../platforms/platformsKit";
 import { ReError, ReSkeleton } from "../ReKit";
-import { answerWords, carsWord, checksOf, choiceName, factsOf, nameOf, Refused, waitingApi, yearsOf, type Answer, type CarChoice, type WaitingCar } from "./plugWaitingApi";
+import { answerWords, carsWord, checksOf, choiceName, factsOf, nameOf, Refused, waitingApi, yearsOf, type Answer, type CarChoice, type Check, type WaitingCar } from "./plugWaitingApi";
 import "./plugCar.css";
 
 export const PlugChip = () => <Chip tone="violet" icon="power" testId="plug-chip">Roam Plug</Chip>;
@@ -12,7 +12,7 @@ const words = (err: unknown) => (err instanceof Error ? err.message : "That didn
 /** Two buttons side by side, on a phone too. */
 const Pair = ({ children }: { children: ReactNode }) => <div className="flex w-full gap-3 max-md:[&>*]:flex-1 md:contents">{children}</div>;
 /** The metal plate from the car door. */
-const Plate = ({ children, className = "" }: { children: ReactNode; className?: string }) => <div className={`plug-plate ${className}`}><i /><i /><i /><i />{children}</div>;
+export const Plate = ({ children, className = "" }: { children: ReactNode; className?: string }) => <div className={`plug-plate ${className}`}><i /><i /><i /><i />{children}</div>;
 
 export type Note = { text: string; undo?: string };
 export function PlugCarPage({ job, onBack, onDone }: { job: string; onBack: () => void; onDone: (note: Note) => void }) {
@@ -66,7 +66,7 @@ export function PlugCarPage({ job, onBack, onDone }: { job: string; onBack: () =
         <section aria-label="It could be" className="flex min-w-0 flex-col gap-4 md:rounded-[24px] md:border md:border-[var(--pdb-border)] md:bg-[var(--pdb-surface)] md:p-6 md:shadow-[var(--pdb-shadow)]">
           <div className="flex min-h-[28px] items-center justify-between gap-3"><h2 className="pdb-head text-[18px] font-bold">It could be</h2>{phone ? <IconBtn icon={finding ? "close" : "search"} label={finding ? "Close search" : "Find another car"} onClick={() => { setFinding((v) => !v); setQ(""); }} /> : null}</div>
           {phone && finding ? <SearchBox value={q} onChange={setQ} placeholder="Find another car" label="Find another car" autoFocus testId="plug-find" /> : null}
-          {rows.length ? <div role="radiogroup" aria-label="It could be" className="flex flex-col gap-3">{rows.map((c) => <Choice key={c.id} car={car} c={c} on={picked?.id === c.id} onPick={() => { setPicked(c); setError(""); setSaved(""); }} />)}</div> : null}
+          {rows.length ? <div role="radiogroup" aria-label="It could be" className="flex flex-col gap-3">{rows.map((c) => <Choice key={c.id} c={c} checks={checksOf(car, c)} code={car.label_code ? c.code_status === "needs_check" ? <Chip tone="warn" icon="schedule">Code needs checking</Chip> : c.code_status ? <Chip>Has this code</Chip> : <Chip>No code yet</Chip> : null} on={picked?.id === c.id} onPick={() => { setPicked(c); setError(""); setSaved(""); }} />)}</div> : null}
           {searching ? notFound ? <Strip tone="warn" icon="error">{notFound}</Strip> : found?.q !== q.trim() ? <div role="status" className="pdb-skel h-20 rounded-[20px]" aria-label="Loading" /> : !found.list.length ? <p className="py-4 text-center text-[14px] text-[var(--pdb-muted)]" data-testid="plug-find-none">No {name.make} matches "{q.trim()}"</p> : null : !own.length ? <p className="py-4 text-center text-[14px] text-[var(--pdb-muted)]" data-testid="plug-no-choices">Nothing close in the catalogue</p> : null}
           {phone ? null : <SearchBox value={q} onChange={setQ} placeholder="Find another car" label="Find another car" testId="plug-find" />}
         </section>
@@ -80,7 +80,7 @@ export function PlugCarPage({ job, onBack, onDone }: { job: string; onBack: () =
   );
 }
 
-function Frame({ onBack, chips, right, children }: { onBack: () => void; chips?: ReactNode; right?: ReactNode; children: ReactNode }) {
+export function Frame({ onBack, chips, right, children }: { onBack: () => void; chips?: ReactNode; right?: ReactNode; children: ReactNode }) {
   return (
     <div className="pdb relative min-h-[600px] w-full overflow-clip" style={{ background: "var(--pdb-hero)" }} data-testid="plug-car">
       <div className="pointer-events-none absolute -left-24 -top-24 h-[420px] w-[420px] rounded-full blur-3xl" style={{ background: "var(--pdb-glow-a)" }} />
@@ -99,13 +99,15 @@ function Frame({ onBack, chips, right, children }: { onBack: () => void; chips?:
   );
 }
 
-function Choice({ car, c, on, onPick }: { car: WaitingCar; c: CarChoice; on: boolean; onPick: () => void }) {
+type Shown = Pick<CarChoice, "make" | "model" | "trim_name" | "from_year" | "to_year">;
+/** One catalogue car. `off`: something about it can't be this car, so it can't be chosen. */
+export function Choice({ c, checks, code, on, off, onPick, testId = "plug-choice" }: { c: Shown; checks: Check[]; code?: ReactNode; on: boolean; off?: boolean; onPick: () => void; testId?: string }) {
   return (
-    <button type="button" role="radio" aria-checked={on} onClick={onPick} data-testid="plug-choice" className={`flex w-full items-center gap-3 rounded-[20px] bg-[var(--pdb-solid)] p-4 text-left transition md:gap-4 ${on ? "border-2 border-[var(--pdb-primary)]" : "m-px border border-[var(--pdb-border)] hover:bg-[var(--pdb-raised)]"}`}>
+    <button type="button" role="radio" aria-checked={on} disabled={off} onClick={onPick} data-testid={testId} className={`flex w-full items-center gap-3 rounded-[20px] bg-[var(--pdb-solid)] p-4 text-left transition md:gap-4 ${off ? "m-px cursor-not-allowed border border-[var(--pdb-border)] opacity-70" : on ? "border-2 border-[var(--pdb-primary)]" : "m-px border border-[var(--pdb-border)] hover:bg-[var(--pdb-raised)]"}`}>
       <Tick on={on} /><CarDot make={c.make} size={48} />
       <span className="min-w-0 flex-1">
         <span className="flex flex-col md:flex-row md:items-baseline md:justify-between md:gap-3"><b className="pdb-head break-words text-[17px] font-bold leading-6">{choiceName(c)}</b><span className="shrink-0 text-[14px] text-[var(--pdb-muted)]">{yearsOf(c.from_year, c.to_year)}</span></span>
-        <span className="mt-2 flex flex-wrap gap-2">{checksOf(car, c).map((k) => <Chip key={k.word} tone={k.ok ? "ok" : "warn"} icon={k.ok ? "check" : undefined}>{k.word}</Chip>)}{car.label_code ? c.code_status === "needs_check" ? <Chip tone="warn" icon="schedule">Code needs checking</Chip> : c.code_status ? <Chip>Has this code</Chip> : <Chip>No code yet</Chip> : null}</span>
+        <span className="mt-2 flex flex-wrap gap-2">{checks.map((k) => <Chip key={k.word} tone={k.ok ? "ok" : "warn"} icon={k.ok ? "check" : undefined}>{k.word}</Chip>)}{code}</span>
       </span>
     </button>
   );
@@ -129,7 +131,7 @@ function Photo({ token, job }: { token: string; job: string }) {
 }
 
 const CHECKED = [["parts_catalogue", "Maker's parts catalogue"], ["manual", "Maker's manual"], ["maker_recall", "Maker's recall list"], ["owner_label", "Owner's label only"]] as const;
-function SaveCode({ car, choice, onClose, onSave }: { car: WaitingCar; choice: CarChoice; onClose: () => void; onSave: (body: { checkedAgainst?: string; source?: string }) => Promise<void> }) {
+export function SaveCode({ car, choice, onClose, onSave }: { car: WaitingCar; choice: Shown; onClose: () => void; onSave: (body: { checkedAgainst?: string; source?: string }) => Promise<void> }) {
   const id = useId(); const label = Boolean(car.label_code); const [kind, setKind] = useState(""); const [page, setPage] = useState(""); const [bad, setBad] = useState<{ kind?: string; page?: string }>({}); const [busy, setBusy] = useState(false); const [error, setError] = useState("");
   const only = kind === "owner_label";
   const save = async () => {
@@ -158,9 +160,10 @@ function Pick({ id, value, onChange, options, bad }: { id: string; value: string
 }
 
 const FUELS = [["", "Not known"], ["Petrol", "Petrol"], ["Hybrid", "Hybrid"], ["Diesel", "Diesel"], ["Electric", "Electric"]] as const, DRIVES = [["", "Not known"], ["FWD", "Front"], ["RWD", "Rear"], ["4WD", "All four"]] as const, BOXES = [["", "Not known"], ["Automatic", "Automatic"], ["CVT", "CVT"], ["Manual", "Manual"]] as const;
-function NewVersion({ car, name, choices, onClose, onSave }: { car: WaitingCar; name: { make: string; model: string }; choices: CarChoice[]; onClose: () => void; onSave: (body: Record<string, unknown>) => Promise<void> }) {
+/** `start`: what a Fleet car's own details already say. */
+export function NewVersion({ car, name, choices, start, onClose, onSave }: { car: WaitingCar; name: { make: string; model: string }; choices: CarChoice[]; start?: { engine: string; gearbox: string; drive: string; trim: string }; onClose: () => void; onSave: (body: Record<string, unknown>) => Promise<void> }) {
   const id = useId(); const same = choices.filter((c) => c.same_start); const one = (k: "from_year" | "to_year") => (same.length && same.every((c) => c[k] === same[0][k]) ? String(same[0][k] ?? "") : "");
-  const [f, setF] = useState({ model: name.model, frame: car.vin ? "" : car.starts_with, engine: car.label_engine ?? "", cc: car.cc ? String(car.cc) : "", gearbox: "", drive: "", fuel: FUELS.find(([v]) => v && v.toLowerCase() === car.fuel)?.[0] ?? "", trim: "", from: one("from_year"), to: one("to_year") });
+  const [f, setF] = useState({ model: name.model, frame: car.vin ? "" : car.starts_with, engine: car.label_engine ?? "", cc: car.cc ? String(car.cc) : "", gearbox: "", drive: "", fuel: FUELS.find(([v]) => v && v.toLowerCase() === car.fuel)?.[0] ?? "", trim: "", from: one("from_year"), to: one("to_year"), ...start });
   const [bad, setBad] = useState<Record<string, string>>({}); const [busy, setBusy] = useState(false); const [error, setError] = useState("");
   const set = (k: keyof typeof f) => (v: string) => { setF((x) => ({ ...x, [k]: v })); setBad((b) => { const { [k]: _, ...rest } = b; return rest; }); };
   const save = async () => {

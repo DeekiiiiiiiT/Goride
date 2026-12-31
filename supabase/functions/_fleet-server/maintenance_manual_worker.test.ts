@@ -861,3 +861,78 @@ Deno.test("R9-1: a page that cannot be cut out of the book still fails with the 
   assertEquals(db.finished[0].error?.includes("locked with a password"), true);
 });
 
+
+// 31 Dec 2026: the Tank/Roomy booklet froze on live. Its second read of an empty page failed and queued the page again
+// after the book had left "reading": the reader only claims pages of a reading book and the checker only takes a book
+// with no queued page, so neither ever moved. A second read is one try: whatever goes wrong, the page is not queued.
+async function failedSecondRead(over: {
+  page?: Partial<PageJobRow>;
+  attempts?: number;
+  readPage?: () => Promise<{ raw: unknown; reader: ManualReaderName }>;
+  storeRead?: () => Promise<Uint8Array>;
+}) {
+  const time = clock();
+  const db = new FakeDb([]);
+  db.emptyToReread = [emptyPage(over.page)];
+  db.manuals.set(MANUAL_ID, manual({ status: "waiting_check" }));
+  if (over.attempts != null) db.incrementAttempts = async () => over.attempts!;
+  const pdf = await madeUpPdf(9);
+  const result = await runMaintenanceManualWorker({
+    now: time.now,
+    jobDb: db,
+    store: { read: over.storeRead ?? (async () => pdf), put: async () => {} },
+    readPage: async () => ({ raw: { rows: [] }, reader: "deepseek" }),
+    readPageAs: () => over.readPage ?? (async () => {
+      throw new Error("The page reader answered with no rows for a page that has them.");
+    }),
+    checkGuards: async () => {},
+    checkGuardsForReader: async () => {},
+  });
+  assertEquals(db.rereadsMarked.length, 1, "the one try is recorded, so it is never paid for again");
+  assertEquals(db.requeued, [], "a page of a book that has finished reading is never queued");
+  assertEquals(db.finished, [], "the page stays done and empty, on the 'may have been missed' list");
+  return result;
+}
+
+Deno.test("a second read that fails never queues the page again", async () => {
+  const result = await failedSecondRead({});
+  assertEquals(result.pagesRead, 0);
+});
+
+Deno.test("a second read that fails on the page's last attempt never turns a read page into a failed one", async () => {
+  await failedSecondRead({ page: { attempts: 2 }, attempts: 3 });
+});
+
+Deno.test("a second read stopped by the day's budget never queues the page, and the run says why", async () => {
+  const result = await failedSecondRead({
+    readPage: async () => {
+      throw new ProviderBlockedError("gemini", "budget_daily", "Daily budget exceeded.");
+    },
+  });
+  assertEquals(result.stopped, "budget");
+});
+
+Deno.test("a second read whose book cannot be downloaded never queues the page", async () => {
+  await failedSecondRead({
+    storeRead: async () => {
+      throw new Error("storage hiccup");
+    },
+  });
+});
+
+Deno.test("without file storage no page's one second read is used up", async () => {
+  const db = new FakeDb([]);
+  db.emptyToReread = [emptyPage()];
+  db.manuals.set(MANUAL_ID, manual({ status: "waiting_check" }));
+  await runMaintenanceManualWorker({
+    now: clock().now,
+    jobDb: db,
+    store: null,
+    readPage: async () => ({ raw: { rows: [] }, reader: "deepseek" }),
+    readPageAs: (reader) => async () => ({ raw: { rows: [] }, reader }),
+    checkGuards: async () => {},
+    checkGuardsForReader: async () => {},
+  });
+  assertEquals(db.rereadsMarked, []);
+  assertEquals(db.requeued, []);
+});

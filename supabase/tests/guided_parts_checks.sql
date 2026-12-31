@@ -185,9 +185,12 @@ BEGIN
     END IF;
   END;
 
+  INSERT INTO public.maintenance_service_categories (code, name, kind, op_code, parent_id, icon_key, sort_order, is_part, part_type_status, position_scheme)
+  SELECT 'gp-oil-filter', 'Oil filter', 'component', 'FILT-OF', c.parent_id, 'wrench', 991, true, 'active', 'none' FROM public.maintenance_service_categories c
+  WHERE c.op_code = 'FILT-AIR' AND NOT EXISTS (SELECT 1 FROM public.maintenance_service_categories o WHERE o.op_code = 'FILT-OF') LIMIT 1;
   FOREACH v_core IN ARRAY ARRAY[
     'ENG-OIL', 'ENG-SPARK', 'ENG-THERM', 'FILT-AIR', 'HVAC-CABIN',
-    'BRK-PADS', 'BELT-SERP', 'LGT-WIPER', 'BRK-ROTOR', 'SUS-SHOCK'
+    'BRK-PADS', 'BELT-SERP', 'LGT-WIPER', 'BRK-ROTOR', 'SUS-SHOCK', 'FILT-OF'
   ]
   LOOP
     PERFORM public.save_component_applicability(jsonb_build_object(

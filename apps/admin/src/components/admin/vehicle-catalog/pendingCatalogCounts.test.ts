@@ -1,40 +1,39 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-const summary = vi.fn();
-const conflicts = vi.fn();
-vi.mock("../../../services/researchEngineService", () => ({ researchApi: { summary: (t: string) => summary(t) } }));
-vi.mock("../../../services/partsAutoMatchApi", () => ({ fetchAutoMatchConflicts: (t: string) => conflicts(t) }));
+vi.mock("../../../utils/supabase/client", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: { access_token: "t" } } }) } } }));
 
-import { announcePendingCatalogCounts, loadPendingCatalogCounts, pendingCatalogTotal } from "./pendingCatalogCounts";
+import { announcePendingCatalogCount, loadPendingCatalogCount } from "./pendingCatalogCounts";
 import { PENDING_CATALOG_COUNTS_EVENT } from "./pendingCatalogEvent";
 
-describe("pending catalog counts (sidebar badge = tab counts)", () => {
-  beforeEach(() => {
-    summary.mockReset();
-    conflicts.mockReset();
-  });
+const answers = (body: string, status = 200) => vi.stubGlobal("fetch", vi.fn(async () => new Response(body, { status })));
+afterEach(() => vi.unstubAllGlobals());
 
-  it("parts = needs review + open browser checks; vehicles; open matches", async () => {
-    summary.mockResolvedValue({ needsReview: 1, browserCheckOpen: 32, vehiclesNeedsReview: 3, enabled: false });
-    conflicts.mockResolvedValue({ totalsByStatus: { open: 6 } });
-    const c = await loadPendingCatalogCounts("t");
-    expect(c).toEqual({ parts: 33, vehicles: 3, matches: 6, engineOff: true });
-    expect(pendingCatalogTotal({ parts: 33, vehicles: 3, matches: 6 })).toBe(42);
+describe("pending catalog count (menu badge = page)", () => {
+  it("is the database's number, asked of the catalogue's own function", async () => {
+    answers('{"waiting":12}');
+    expect(await loadPendingCatalogCount()).toBe(12);
+    expect(String(vi.mocked(fetch).mock.calls[0][0])).toMatch(/\/platform-catalog\/.*\/admin\/car-jobs\/count$/);
   });
-
-  it("one failed read leaves only that count empty", async () => {
-    summary.mockRejectedValue(new Error("down"));
-    conflicts.mockResolvedValue({ totalsByStatus: { open: 2 } });
-    const c = await loadPendingCatalogCounts("t");
-    expect(c).toEqual({ parts: null, vehicles: null, matches: 2, engineOff: null });
+  it("0 is a real answer", async () => {
+    answers('{"waiting":0}');
+    expect(await loadPendingCatalogCount()).toBe(0);
   });
-
-  it("tells the sidebar the new total", () => {
+  it("fails out loud, never as 0", async () => {
+    answers('{"error":"down"}', 500);
+    await expect(loadPendingCatalogCount()).rejects.toThrow("down");
+    answers("{}");
+    await expect(loadPendingCatalogCount()).rejects.toThrow("Couldn't count");
+    answers("<html>");
+    await expect(loadPendingCatalogCount()).rejects.toThrow("didn't work");
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("offline"); }));
+    await expect(loadPendingCatalogCount()).rejects.toThrow("No connection");
+  });
+  it("tells the menu the new number", () => {
     const seen: number[] = [];
     const on = (e: Event) => seen.push((e as CustomEvent<{ total: number }>).detail.total);
     window.addEventListener(PENDING_CATALOG_COUNTS_EVENT, on);
-    announcePendingCatalogCounts({ parts: 5, vehicles: 1, matches: 0 });
+    announcePendingCatalogCount(6);
     window.removeEventListener(PENDING_CATALOG_COUNTS_EVENT, on);
     expect(seen).toEqual([6]);
   });

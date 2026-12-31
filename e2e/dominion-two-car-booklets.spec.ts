@@ -124,6 +124,35 @@ test.describe("Toyota's own booklet, June 2020", () => {
     ]);
   });
 
+  test("02b a second look at an empty page that fails never freezes the book", async ({ page }) => {
+    test.setTimeout(150_000);
+    await add(page, realBook());
+    await status(page, "needs_you");
+    await fix(page);
+    await keep(page).click();
+    await status(page, "ready");
+    await page.getByRole("button", { name: "Upload this one" }).click();
+    await status(page, "uploaded");
+    const [book] = saved();
+    const pages = (where: string) => sql(`select count(*) from maintenance_manual_page_job where manual_id='${book.id}' and ${where}`);
+    const work = () => sql("select private.invoke_maintenance_manual_worker()");
+    work();
+    await expect.poll(() => pages("page_no=5 and status='done'"), { timeout: 40_000 }).toBe("1");
+    // As live had it on 31 Dec 2026: page 3 (an inspection list, no intervals) was read by Gemini and found empty. The
+    // second look is DeepSeek's, whose stand-in answers with no rows, as it did on live: that read fails.
+    sql(`update maintenance_manual set pages='{3,5}', page_from=3 where id='${book.id}'`);
+    sql(`insert into maintenance_manual_page_job (manual_id, page_no, status, attempts, reader, rows_found, figure_words, finished_at) values ('${book.id}', 3, 'done', 1, 'gemini', 0, true, now())`);
+    await expect.poll(() => {
+      work();
+      return pages("page_no=3 and empty_reread_at is not null");
+    }, { timeout: 40_000, intervals: [5_000] }).toBe("1");
+    await page.waitForTimeout(3_000); // the last second look is recorded before it is made
+    expect(pages("status='done'")).toBe("2");
+    expect(sql(`select status from maintenance_manual where id='${book.id}'`)).toBe("waiting_check");
+    // The final checker takes the book: it is not waiting for a page nobody reads.
+    expect(sql(`select count(*) from mm_final_rule_books_next(20) where manual_id='${book.id}'`)).toBe("1");
+  });
+
   test("03 the same file twice: once in the list, and once already in the library", async ({ page }) => {
     await add(page, realBook(), { ...realBook(), name: "again.pdf" });
     // Both are read at once, so either one can be the copy.

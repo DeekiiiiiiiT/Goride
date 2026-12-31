@@ -48,8 +48,8 @@ begin
   if v_cars && (select array_agg(pg_temp.u(300 + n)) from generate_series(0, 59) n) then raise exception 'FAILED: % did cars it does not touch', what; end if;
   perform public.refresh_variant_parts_readiness_if_dirty();
   select count(*) into v_diff from (
-    (select variant_id, components_ready, ready, cells from public.variant_parts_readiness except select * from private.variant_parts_readiness_rows())
-    union all (select * from private.variant_parts_readiness_rows() except select variant_id, components_ready, ready, cells from public.variant_parts_readiness)) d;
+    (select variant_id, components_ready, ready, cells, components_needed from public.variant_parts_readiness except select * from private.variant_parts_readiness_rows())
+    union all (select * from private.variant_parts_readiness_rows() except select variant_id, components_ready, ready, cells, components_needed from public.variant_parts_readiness)) d;
   if v_diff > 0 then raise exception 'FAILED: % differs from a full rebuild (% rows)', what, v_diff; end if;
   select count(*) into v_changed from before_change b full join public.variant_parts_readiness t using (variant_id) where b.cells is distinct from t.cells;
   drop table before_change;

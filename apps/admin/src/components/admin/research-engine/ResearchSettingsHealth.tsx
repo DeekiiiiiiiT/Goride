@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { useAuth } from "../../auth/AuthContext";
+import { dominionCan } from "@roam/auth-client/dominionPermissions";
 import {
   researchApi,
   type ResearchIncident,
@@ -60,7 +61,8 @@ function CardHead({ icon, title, right }: { icon: string; title: string; right?:
 }
 
 export function ResearchSettingsHealth() {
-  const { session } = useAuth();
+  const { session, role } = useAuth();
+  const canWrite = dominionCan(role, "catalog.write");
   const token = session?.access_token ?? "";
   const [settings, setSettings] = useState<ResearchSettings | null>(null);
   const [summary, setSummary] = useState<ResearchSummary | null>(null);
@@ -186,7 +188,7 @@ export function ResearchSettingsHealth() {
               </div>
               <Toggle
                 checked={on}
-                disabled={busy}
+                disabled={busy || !canWrite}
                 testId="engine-toggle"
                 label="Research engine on"
                 onChange={(v) => (v ? void patch({ enabled: true }, "Research engine on") : setConfirmOff(true))}
@@ -197,7 +199,7 @@ export function ResearchSettingsHealth() {
                 <span className={`text-[13px] font-medium ${D_TXT}`}>{paused ? "Paused" : "Pause for now"}</span>
                 {paused ? <span className={`text-[12px] ${D_MUTED}`}>{pauseReasonText(settings.paused_reason, settings.auto_resume_at) ?? "You paused it."}</span> : null}
               </div>
-              {paused ? (
+              {!canWrite ? null : paused ? (
                 <PartsButton variant="primary" disabled={busy} data-testid="engine-resume" onClick={() => void patch({ paused: false }, "Research resumed")}>
                   <DIcon name="play_arrow" className="text-[16px]" /> Resume
                 </PartsButton>
@@ -231,7 +233,7 @@ export function ResearchSettingsHealth() {
               </div>
               <Toggle
                 checked={settings.shadow_mode}
-                disabled={busy}
+                disabled={busy || !canWrite}
                 testId="practice-toggle"
                 label="Practice mode"
                 onChange={(v) => void patch({ shadow_mode: v }, v ? "Practice mode on" : "Practice mode off")}
@@ -280,7 +282,7 @@ export function ResearchSettingsHealth() {
               <span className={`text-[13px] ${D_MUTED}`} data-testid="jobs-per-day">
                 {jobsPerDay != null ? `About ${jobsPerDay.toLocaleString("en-GB")} jobs a day at this cap.` : "Jobs a day: shown once jobs have run this week."}
               </span>
-              {editCap ? null : (
+              {editCap || !canWrite ? null : (
                 <PartsButton
                   variant="secondary"
                   className=" !px-2"
@@ -372,9 +374,9 @@ export function ResearchSettingsHealth() {
                     <span className={`text-[13px] font-medium ${D_TXT}`} data-testid="fill-goal">
                       {summary.fillTargetDate ? `Fill most-used cars by ${shortDate(summary.fillTargetDate)}` : "No fill goal set"}
                     </span>
-                    <PartsButton variant="secondary" className=" !px-2" onClick={() => setEditGoal(true)}>
+                    {canWrite ? <PartsButton variant="secondary" className=" !px-2" onClick={() => setEditGoal(true)}>
                       Change
-                    </PartsButton>
+                    </PartsButton> : null}
                   </>
                 )}
               </div>
@@ -412,7 +414,7 @@ export function ResearchSettingsHealth() {
                 </div>
                 {n.kind === "site_blocked" ? (
                   <RePill tone="blue">Browser check site</RePill>
-                ) : paused ? (
+                ) : paused && canWrite ? (
                   <PartsButton variant="secondary" disabled={busy} onClick={() => void patch({ paused: false }, "Research resumed")}>
                     Resume
                   </PartsButton>
@@ -430,9 +432,9 @@ export function ResearchSettingsHealth() {
                     </span>
                   </div>
                 </div>
-                <PartsButton variant="secondary" className=" shrink-0" disabled={busy} onClick={() => void retry(i.id)} data-testid="incident-retry">
+                {canWrite ? <PartsButton variant="secondary" className=" shrink-0" disabled={busy} onClick={() => void retry(i.id)} data-testid="incident-retry">
                   <DIcon name="refresh" className="text-[14px]" /> Retry
-                </PartsButton>
+                </PartsButton> : null}
               </div>
             ))}
             {incidents.length + problemNotices.length === 0 ? <p className={`text-[13px] ${D_MUTED}`}>No problems in the last day.</p> : null}

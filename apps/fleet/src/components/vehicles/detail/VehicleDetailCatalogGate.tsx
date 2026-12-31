@@ -10,10 +10,10 @@ import {
   DialogHeader,
   DialogTitle as DialogTitle2,
 } from '../../ui/dialog';
-import { catalogStatusLabel, type VehicleCatalogStatus } from '../../../utils/vehicleCatalogGate';
 import type { Vehicle } from '../../../types/vehicle';
 import type { VehicleCatalogRecord } from '../../../types/vehicleCatalog';
-import type { VehicleCatalogPendingRequest } from '../../../types/vehicleCatalogPending';
+import { REQUEST_WORDS, waitingFor, type CarRequestState } from '../catalogRequestState';
+import { useSendCarToRoam } from '../useSendCarToRoam';
 import { CatalogVariantPicker, type CatalogVariantPickerSource } from '../CatalogVariantPicker';
 import { CatalogFacetSelect } from '../CatalogFacetSelect';
 import { PendingCatalogRequestsDrawer } from '../PendingCatalogRequestsDrawer';
@@ -22,8 +22,9 @@ import { PhoneAlert, usePhoneFrame } from '../../phone/PhoneFrame';
 export interface VehicleDetailCatalogGateProps {
   parked: boolean;
   vehicle: Vehicle;
-  catalogPendingRow: VehicleCatalogPendingRequest | null;
-  effectiveCatalogStatus: VehicleCatalogStatus;
+  requestState: CarRequestState;
+  sentBackReason: string | null;
+  waitingSince: string | null;
   showCatalogAlignmentBanner: boolean;
   setAlignModalOpen: (open: boolean) => void;
   setPendingDrawerOpen: (open: boolean) => void;
@@ -62,8 +63,9 @@ export interface VehicleDetailCatalogGateProps {
 export function VehicleDetailCatalogGate({
   parked,
   vehicle,
-  catalogPendingRow,
-  effectiveCatalogStatus,
+  requestState,
+  sentBackReason,
+  waitingSince,
   showCatalogAlignmentBanner,
   setAlignModalOpen,
   setPendingDrawerOpen,
@@ -99,50 +101,44 @@ export function VehicleDetailCatalogGate({
   pendingDrawerOpen,
 }: VehicleDetailCatalogGateProps) {
   const phone = usePhoneFrame() !== null;
+  const { send, sending } = useSendCarToRoam();
+  const say = REQUEST_WORDS[requestState];
+  const why = requestState === 'sent_back' && sentBackReason ? `Roam says: ${sentBackReason.replace(/[.\s]+$/, '')}. ${say.body}` : say.body;
+  const notSent = requestState === 'not_sent';
+  const carId = vehicle.id || vehicle.licensePlate;
   return (
     <>
       {parked && (
         <PhoneAlert
           id="car-parked"
           tone="warning"
-          title={
-            catalogPendingRow?.status === 'needs_info'
-              ? 'Roam asked for more information about this car'
-              : 'This car is parked until Roam approves its motor type'
-          }
-          body={catalogPendingRow?.info_request_message || 'No driver, fuel or trips until then.'}
-          actionLabel="Pick from catalog"
-          onAction={() => setAlignModalOpen(true)}
+          title={say.title}
+          body={why}
+          actionLabel={notSent ? 'Try again' : 'Pick from catalog'}
+          onAction={() => (notSent ? void send(carId) : setAlignModalOpen(true))}
         >
-        <div className="rounded-xl border border-amber-300 bg-amber-50 p-5 shadow-sm">
+        <div className="rounded-xl border border-amber-300 bg-amber-50 p-5 shadow-sm" data-testid="car-request" data-state={requestState}>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-100">
               <AlertTriangle className="h-5 w-5 text-amber-700" />
             </div>
             <div className="min-w-0 flex-1 space-y-3">
               <div>
-                <h3 className="text-lg font-semibold text-amber-900">
-                  {catalogPendingRow?.status === 'needs_info'
-                    ? 'Action needed: platform admin requested more information'
-                    : 'Vehicle is parked — pending catalog approval'}
-                </h3>
-                <p className="mt-1 text-sm text-amber-900/95">
-                  This vehicle cannot be assigned to a driver, fueled, or have trips recorded against it until the platform
-                  admin approves a motor catalog entry for <strong>{vehicle.year} {vehicle.make} {vehicle.model}</strong>.
-                  Status is locked to <em>Inactive</em> in the meantime.
-                </p>
+                <h3 className="text-lg font-semibold text-amber-900">{say.title}</h3>
+                {requestState === 'sent_back' && sentBackReason ? <p className="mt-1 text-sm font-semibold text-amber-900">Roam says: {sentBackReason}</p> : null}
+                <p className="mt-1 text-sm text-amber-900/95">{say.body}</p>
               </div>
-              {catalogPendingRow?.status === 'needs_info' && catalogPendingRow.info_request_message && (
-                <div className="rounded-md border border-amber-300 bg-white px-3 py-2 text-sm text-amber-900">
-                  <div className="font-semibold mb-1">Admin message</div>
-                  <p className="whitespace-pre-wrap">{catalogPendingRow.info_request_message}</p>
-                </div>
-              )}
               <div className="flex flex-wrap items-center gap-2 pt-1">
+                {notSent ? (
+                  <Button type="button" className="min-h-[44px] bg-amber-700 text-white hover:bg-amber-800" disabled={sending} onClick={() => void send(carId)}>
+                    {sending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                    Try again
+                  </Button>
+                ) : null}
                 <Button
                   type="button"
-                  size="sm"
-                  className="bg-amber-700 text-white hover:bg-amber-800"
+                  variant={notSent ? 'outline' : 'default'}
+                  className={notSent ? 'min-h-[44px] border-amber-300 bg-white text-amber-900 hover:bg-amber-100' : 'min-h-[44px] bg-amber-700 text-white hover:bg-amber-800'}
                   onClick={() => setAlignModalOpen(true)}
                 >
                   <ListChecks className="h-4 w-4 mr-2" />
@@ -150,33 +146,14 @@ export function VehicleDetailCatalogGate({
                 </Button>
                 <Button
                   type="button"
-                  size="sm"
                   variant="outline"
-                  className="border-amber-300 bg-white hover:bg-amber-100 text-amber-900"
+                  className="min-h-[44px] border-amber-300 bg-white hover:bg-amber-100 text-amber-900"
                   onClick={() => setPendingDrawerOpen(true)}
                 >
                   <ListChecks className="h-4 w-4 mr-2" />
                   View pending requests
                 </Button>
-                <span className="text-xs text-amber-800">
-                  Status: <strong>{catalogStatusLabel(effectiveCatalogStatus)}</strong>
-                  {catalogPendingRow?.id ? ` \u00B7 Request #${catalogPendingRow.id.slice(0, 8)}` : ''}
-                  {catalogPendingRow?.created_at
-                    ? (() => {
-                        const hours = Math.max(
-                          0,
-                          (Date.now() - new Date(catalogPendingRow.created_at).getTime()) / 3_600_000,
-                        );
-                        const age =
-                          hours < 1
-                            ? `${Math.round(hours * 60)}m`
-                            : hours < 48
-                              ? `${Math.round(hours)}h`
-                              : `${Math.round(hours / 24)}d`;
-                        return ` \u00B7 Waiting ${age} (Awaiting Dominion match)`;
-                      })()
-                    : ''}
-                </span>
+                {requestState === 'waiting' && waitingSince ? <span className="text-xs text-amber-800">Waiting {waitingFor(waitingSince)}</span> : null}
               </div>
             </div>
           </div>

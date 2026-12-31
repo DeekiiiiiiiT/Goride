@@ -23,11 +23,11 @@ for (const mode of ["dark", "light"] as const) test(`H01 a full Home, ${mode}`, 
   }
 });
 test("H02 nothing waiting", async ({ page }) => {
-  await signedIn(page, { home: { vehicles: (r) => reply(r, 200, { total: 0 }), places: (r) => reply(r, 200, { pending: 0 }) } }); await open(page);
+  await signedIn(page, { home: { vehicles: (r) => reply(r, 200, { waiting: 0 }), places: (r) => reply(r, 200, { pending: 0 }) } }); await open(page);
   await expect(page.getByTestId("home-waiting")).toHaveAccessibleName(/^0 waiting/); await goodLook(page, "zero");
 });
 test("H03 very big numbers fit", async ({ page }) => {
-  await signedIn(page, { home: { vehicles: (r) => reply(r, 200, { total: 88888 }), places: (r) => reply(r, 200, { pending: 77777 }), stats: (r) => reply(r, 200, { fuelStationCount: 123456, stationVerified: 123000 }) } }); await open(page);
+  await signedIn(page, { home: { vehicles: (r) => reply(r, 200, { waiting: 88888 }), places: (r) => reply(r, 200, { pending: 77777 }), stats: (r) => reply(r, 200, { fuelStationCount: 123456, stationVerified: 123000 }) } }); await open(page);
   await expect(page.getByTestId("home-waiting")).toContainText("166,665"); await goodLook(page, "big");
 });
 test("H04 a count that didn't load is a dash, never a zero", async ({ page }) => {
