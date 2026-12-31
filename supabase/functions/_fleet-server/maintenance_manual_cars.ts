@@ -20,7 +20,7 @@
  * `engineTypeProofs`, `planMissingBuilds`) so they can be tested without a database; the runners only read and call the
  * one writers.
  */
-import { carsForBooks, HIDDEN_FOR_NO_MANUAL } from "./cars_for_books.ts";
+import { carsForBooks, hiddenForNoManual } from "./cars_for_books.ts";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { matchCarToBooks } from "./maintenance_manual_car_match.ts";
 import { buildMissingVehicle, gapPageEngineCc, type CatalogCar } from "./maintenance_manual_missing.ts";
@@ -353,8 +353,7 @@ export async function loadModelCars(
     for (const row of rows) {
       if (!same(row.make, make) || !same(row.model, model)) continue;
       // A car hidden for want of a manual is still this book's car (carsForBooks).
-      const hidden = String(row.status_reason ?? "").startsWith(HIDDEN_FOR_NO_MANUAL);
-      if (!hidden && String(row.status ?? "active") !== "active") continue;
+      if (!hiddenForNoManual(row) && String(row.status ?? "active") !== "active") continue;
       if (row.merged_into_id != null) continue;
       out.push(row as unknown as CatalogCar & ProofCar);
     }

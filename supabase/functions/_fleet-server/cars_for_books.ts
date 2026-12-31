@@ -7,7 +7,7 @@
 // deno-lint-ignore no-explicit-any
 type Client = { from: (table: string) => any };
 
-export const HIDDEN_FOR_NO_MANUAL = "placeholder_hidden:";
+const HIDDEN_FOR_NO_MANUAL = "placeholder_hidden:";
 
 // deno-lint-ignore no-explicit-any
 export function carsForBooks(supabase: Client, columns: string): any {
@@ -16,4 +16,9 @@ export function carsForBooks(supabase: Client, columns: string): any {
     .select(columns)
     .is("merged_into_id", null)
     .or(`status.is.null,status.neq.retired,status_reason.like."${HIDDEN_FOR_NO_MANUAL}*"`);
+}
+
+/** Hidden only because it had no manual yet: still a car a book may be for. */
+export function hiddenForNoManual(car: Record<string, unknown>): boolean {
+  return String(car.status_reason ?? "").startsWith(HIDDEN_FOR_NO_MANUAL);
 }

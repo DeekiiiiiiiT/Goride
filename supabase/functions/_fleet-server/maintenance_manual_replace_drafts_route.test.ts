@@ -130,6 +130,12 @@ function fakeDb(opts: {
       in() {
         return api;
       },
+      is() {
+        return api;
+      },
+      or() {
+        return api;
+      },
       order() {
         return api;
       },
