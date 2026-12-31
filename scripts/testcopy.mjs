@@ -274,6 +274,9 @@ async function main() {
       `PARTNERS_LOCAL_FILES=http://host.docker.internal:${SLOT.filesPort}`,
       // Catalogue drawings (private) go to the same store.
       `CATALOGUE_LOCAL_FILES=http://host.docker.internal:${SLOT.filesPort}`,
+      // The document reader is a stand-in on the same store (scripts/testcopy-reader.mjs): the paid one is never called.
+      `MANUAL_LOCAL_READER=http://host.docker.internal:${SLOT.filesPort}`,
+      'DEEPSEEK_API_KEY=testcopy-stand-in',
       ...ownerKeys,
     ].join('\n') + '\n',
     'utf8',

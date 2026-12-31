@@ -14,6 +14,7 @@
  *
  * The answer is always in plain words: never a code, never an ID.
  */
+import { localReaderFetch } from "../_shared/localReader.ts";
 import { trackedProviderCall, type ProviderCallEntry } from "./api_usage_logger.ts";
 import { DEEPSEEK_VISION_MODEL } from "./deepseek_models.ts";
 import { readJsonAnswer } from "./manual_json_answer.ts";
@@ -462,7 +463,7 @@ export type IdentifyRequest = {
  * has a text layer, pictures when it does not; the prompt and the rules are the same either way.
  */
 export function callDeepSeekIdentify(apiKey: string | undefined, deps: IdentifyReaderDeps = {}) {
-  const fetchImpl = deps.fetchImpl ?? fetch;
+  const fetchImpl = deps.fetchImpl ?? localReaderFetch() ?? fetch;
   const timeoutMs = deps.timeoutMs ?? IDENTIFY_TIMEOUT_MS;
 
   return async (input: IdentifyRequest): Promise<unknown> => {
@@ -615,7 +616,7 @@ function squash(value: string | null | undefined): string {
  * words ("Town Ace" / "Townace", "C-HR" / "CHR"). Two different words stay different — only the separators are
  * dropped, never a letter (BU-ENG-30).
  */
-function sameModelName(a: string | null | undefined, b: string | null | undefined): boolean {
+export function sameModelName(a: string | null | undefined, b: string | null | undefined): boolean {
   const left = flatModel(a);
   const right = flatModel(b);
   if (!left || !right) return false;
@@ -662,6 +663,20 @@ export function badgeNames(model: string | null | undefined): string[] {
 }
 
 /**
+ * A second name printed short: "Corolla Axio/Fielder" means the Corolla Fielder. The first name's leading words are put
+ * before it, and only a name the catalogue has word for word is taken; anything else stays exactly as printed.
+ */
+export function badgeInFull(name: string, names: string[], models: Array<string | null | undefined>): string {
+  const lead = (names[0] ?? "").split(" ").slice(0, -1);
+  if (name === names[0]) return name;
+  for (let words = lead.length; words > 0; words -= 1) {
+    const full = [...lead.slice(0, words), name].join(" ");
+    if (models.some((model) => sameModelName(model, full))) return full;
+  }
+  return name;
+}
+
+/**
  * The catalogue cars a book's own model name means, one per badge it prints and never a badge it does not name
  * (BU-ENG-32): the 2010 Town Ace book prints `ライ トエース／タウンエース`, so it is both the catalogue's Liteace S402M
  * and its Townace S402M. Each badge goes through the same rule as a one-badge book (`carByModelName`), so a name that
@@ -671,7 +686,8 @@ export function carsByBookName<T extends { model: string | null }>(cars: T[], bo
   const names = badgeNames(bookModel);
   const found: T[] = [];
   for (const name of names) {
-    const hit = carByModelName(cars.filter((car) => !found.includes(car)), name);
+    const left = cars.filter((car) => !found.includes(car));
+    const hit = carByModelName(left, name) ?? carByModelName(left, badgeInFull(name, names, left.map((car) => car.model)));
     if (hit) found.push(hit);
   }
   return found;
@@ -683,7 +699,7 @@ function codeWords(value: string | null | undefined): string[] {
 }
 
 /** Two chassis codes are the same car when they are equal, or one only adds trailing letters (M900 / M900A). */
-function sameCode(a: string, b: string): boolean {
+export function sameCode(a: string, b: string): boolean {
   if (a === b) return true;
   const [short, long] = a.length <= b.length ? [a, b] : [b, a];
   return long.startsWith(short) && /^[a-z]+$/.test(long.slice(short.length)) && /\d$/.test(short);
@@ -755,7 +771,7 @@ export type CatalogueMatch = {
  * keep no month (null), which the gate reads as December — as before. The same rule for the start: the earliest
  * known month of the first year, and never later than the book's own first edition proves.
  */
-function runOf(spans: Span[], builtFrom: { year: number; month: number | null } | null): BuiltRun | null {
+export function runOf(spans: Span[], builtFrom: { year: number; month: number | null } | null): BuiltRun | null {
   const known = spans.filter((y) => y.from != null);
   if (!known.length) return builtFrom ? { from_year: builtFrom.year, from_month: builtFrom.month, to_year: null, to_month: null } : null;
 
@@ -1105,7 +1121,6 @@ export function matchCatalogueFamily(
   // The exact name is what step 1 compares: a model that is only body words (live: Aixam "Coupe", "Crossover") is
   // still a name, and the body-word-free core is empty for it, so the guard must never be the core (BU-ENG-16).
   const exactModel = flatModel(model);
-  const wantedModel = modelCore(model);
   if (!wantedMake || !exactModel) return none("not_in_catalogue");
 
   const carsOf = (family: CatalogueFamily) =>
@@ -1134,12 +1149,34 @@ export function matchCatalogueFamily(
     }
     return out;
   };
-  let rows = byName((carModel) => sameModelName(carModel, model));
   // Then the book's name without its body words against the catalogue's own names ("Every Van" → the "Every"),
   // and only then both names without them ("Probox Van & Wagon" → "Probox"). Both need a core: a name made only of
   // body words has none, and an empty core must never match every other such name.
-  if (!rows.length && wantedModel) rows = byName((carModel) => sameModelName(carModel, wantedModel));
-  if (!rows.length && wantedModel) rows = byName((carModel) => sameModelCore(carModel, model));
+  const byBookName = (name: string | null) => {
+    const core = modelCore(name);
+    let found = byName((carModel) => sameModelName(carModel, name));
+    if (!found.length && core) found = byName((carModel) => sameModelName(carModel, core));
+    if (!found.length && core) found = byName((carModel) => sameModelCore(carModel, name));
+    return found;
+  };
+  let rows = byBookName(model);
+  // A booklet that names two cars ("Tank/Roomy") is for both: each name goes through the very same three steps, the rule
+  // the upload already saves it by (`carsByBookName`). Only when the catalogue has no car under the whole name, so a
+  // one-name book, and a name the catalogue keeps whole, read exactly as before.
+  const names = badgeNames(model);
+  let twoNames = false;
+  if (!rows.length && names.length > 1) {
+    const models = families.flatMap((family) => carsOf(family).filter((car) => flat(car.make) === wantedMake).map((car) => car.model));
+    for (const name of names) {
+      const own = byBookName(name);
+      for (const hit of own.length ? own : byBookName(badgeInFull(name, names, models))) {
+        const have = rows.find((row) => row.family.platform_id === hit.family.platform_id);
+        if (have) have.years.push(...hit.years);
+        else rows.push({ family: hit.family, years: [...hit.years] });
+      }
+    }
+    twoNames = rows.length > 0;
+  }
 
   // The chassis codes the document prints settle the family too: a family whose car carries one of those codes is
   // the document's car even when its model name is Toyota's other name for it (Probox wagon / Succeed). The code
@@ -1175,7 +1212,7 @@ export function matchCatalogueFamily(
   // `file_made` only picks the generation: it is never the build start, never the book's edition and never its run. A
   // book that prints a code or a date never comes here — it keeps the answer it always had, and the book outranks the
   // file: a year the book prints (model_year) is never overruled by the date the file was made.
-  const quietBook = !docCodes.length && builtFrom == null && modelYear == null && !String(clues.printedDate ?? "").trim();
+  const quietBook = !twoNames && !docCodes.length && builtFrom == null && modelYear == null && !String(clues.printedDate ?? "").trim();
   const fileMadeAt = quietBook && clues.fileMade
     ? monthIndex(clues.fileMade.year, clues.fileMade.month ?? null, false)
     : null;
@@ -1229,18 +1266,22 @@ export function matchCatalogueFamily(
     // When the cars were built: the first-edition month when the book prints it. Only the versions that hold it are
     // kept (Nov 2018 is the Nov 2016 – Aug 2020 Roomy, never the Sep 2020 one).
     const at = monthIndex(builtFrom.year, builtFrom.month, false);
-    rows = rows
+    const kept = rows
       .map((row) => ({ ...row, years: row.years.filter((span) => spanHolds(span, at)) }))
       .filter((row) => row.years.length);
+    // A named car is never "not in your catalogue" because of a date: the owner sees its versions and why none fits.
+    rows = kept.length || !twoNames ? kept : rows;
     if (!rows.length) return { ...none("not_in_catalogue"), close: closeFamilies(families, make, model, modelCodes) };
   } else if (modelYear != null) {
-    rows = rows
+    const kept = rows
       .map((row) => ({ ...row, years: row.years.filter((span) => covers([span], modelYear)) }))
       .filter((row) => row.years.length);
+    rows = kept.length || !twoNames ? kept : rows;
     if (!rows.length) return { ...none("not_in_catalogue"), close: closeFamilies(families, make, model, modelCodes) };
   }
 
-  if (rows.length > 1 && !shareAYear(rows.map((row) => row.years))) {
+  // Two names are settled version by version (maintenance_manual_car_choice.ts), so several generations is no dead end.
+  if (!twoNames && rows.length > 1 && !shareAYear(rows.map((row) => row.years))) {
     // The document's own name is the catalogue's, but more than one generation of it could be meant: the owner
     // picks one. These are the generations, not near misses.
     return { ...none("several_generations"), close: rows.map((row) => row.family) };

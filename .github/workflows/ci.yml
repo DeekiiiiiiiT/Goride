@@ -468,6 +468,9 @@ jobs:
           supabase/functions/_fleet-server/vehicle_picture_stale.test.ts
           supabase/functions/_shared/vehiclePictures/
 
+      - name: Deno test two-car booklets
+        run: deno test --no-check --allow-env supabase/functions/_fleet-server/maintenance_manual_car_choice.test.ts
+
       - name: Deno test parts sourcing rules
         run: >
           deno test --allow-read --allow-env

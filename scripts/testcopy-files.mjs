@@ -9,11 +9,12 @@ import { createServer } from 'node:http';
 import { mkdir, open, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, extname, join, resolve } from 'node:path';
+import { standInReader } from './testcopy-reader.mjs';
 
 const port = Number(process.argv[2]);
 const folder = resolve(process.argv[3] ?? '');
 if (!port || !process.argv[3]) throw new Error('Usage: testcopy-files.mjs <port> <folder>');
-const TYPES = { '.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.gif': 'image/gif' };
+const TYPES = { '.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.gif': 'image/gif', '.pdf': 'application/pdf' };
 
 // The checks can make it fail: POST /fail with a piece of a name ("all" for every file), POST /ok with the same to stop.
 const broken = new Set();
@@ -33,7 +34,7 @@ async function piece(file, range, done) {
 }
 
 createServer(async (req, res) => {
-  const done = (status, headers = {}, body = '') => { res.writeHead(status, { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'range', ...headers }); res.end(req.method === 'HEAD' ? undefined : body); };
+  const done = (status, headers = {}, body = '') => { res.writeHead(status, { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'range, content-type', 'Access-Control-Allow-Methods': 'GET, HEAD, PUT', ...headers }); res.end(req.method === 'HEAD' ? undefined : body); };
   try {
     const path = decodeURIComponent(new URL(req.url, 'http://local').pathname);
     if (path === '/') return done(200, {}, 'ok');
@@ -42,6 +43,12 @@ createServer(async (req, res) => {
       for await (const p of req) word += p;
       if (path === '/fail') broken.add(word || 'all'); else broken.delete(word || 'all');
       return done(200);
+    }
+    if (path.startsWith('/reader/')) {
+      const parts = [];
+      for await (const p of req) parts.push(p);
+      const [status, answer] = broken.has('reader') ? [503, {}] : standInReader(req.method, path, Buffer.concat(parts).toString('utf8'));
+      return done(status, { 'Content-Type': 'application/json' }, JSON.stringify(answer));
     }
     if ([...broken].some((w) => w === 'all' || path.includes(w))) return done(500);
     const file = resolve(join(folder, path));

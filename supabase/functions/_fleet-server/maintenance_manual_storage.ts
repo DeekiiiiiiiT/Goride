@@ -9,8 +9,18 @@ import {
   isR2PrivateLinksEnabled,
   signFileLink,
 } from "../_shared/objectStorage/fileLink.ts";
-import { r2FromEnv } from "../_shared/objectStorage/r2Client.ts";
+import { privateFiles } from "../_shared/objectStorage/privateFiles.ts";
+import { type R2Client, r2FromEnv } from "../_shared/objectStorage/r2Client.ts";
 import { sha256Hex } from "../_shared/objectStorage/sigv4.ts";
+
+/** Live: the private R2 bucket. Test copy: its own file store on the same computer (`CATALOGUE_LOCAL_FILES`). */
+export function manualFiles(): R2Client {
+  return localFiles() ? privateFiles()!.client : r2FromEnv();
+}
+
+function localFiles(env: (name: string) => string | undefined = (n) => Deno.env.get(n)): boolean {
+  return Boolean(env("CATALOGUE_LOCAL_FILES")?.trim());
+}
 
 export const MANUAL_BUCKET = "private" as const;
 export const MANUAL_UPLOAD_MAX_BYTES = 100 * 1024 * 1024;
@@ -39,7 +49,7 @@ export function isManualStorageEnabled(
   env: (name: string) => string | undefined = (n) => Deno.env.get(n),
 ): boolean {
   if (storageEnabledForTests != null) return storageEnabledForTests;
-  return isR2PrivateLinksEnabled(env);
+  return localFiles(env) || isR2PrivateLinksEnabled(env);
 }
 
 export function manualStorageOffMessage(): string {
@@ -48,6 +58,7 @@ export function manualStorageOffMessage(): string {
 
 /** The one-time PUT link the app uploads to (same Content-Type header). */
 export async function presignManualUpload(manualId: string): Promise<string> {
+  if (localFiles()) return await privateFiles()!.link(manualFileKey(manualId));
   return await r2FromEnv().presignUpload(
     MANUAL_BUCKET,
     manualFileKey(manualId),
@@ -57,15 +68,15 @@ export async function presignManualUpload(manualId: string): Promise<string> {
 }
 
 export async function readManualFile(key: string): Promise<Uint8Array> {
-  return await r2FromEnv().read(MANUAL_BUCKET, key);
+  return await manualFiles().read(MANUAL_BUCKET, key);
 }
 
 export async function headManualFile(key: string): Promise<{ size: number; contentType: string | null } | null> {
-  return await r2FromEnv().head(MANUAL_BUCKET, key);
+  return await manualFiles().head(MANUAL_BUCKET, key);
 }
 
 export async function putManualPage(key: string, bytes: Uint8Array): Promise<void> {
-  await r2FromEnv().put(MANUAL_BUCKET, key, bytes, "application/pdf", "private, no-store");
+  await manualFiles().put(MANUAL_BUCKET, key, bytes, "application/pdf", "private, no-store");
 }
 
 export async function sha256OfBytes(bytes: Uint8Array): Promise<string> {

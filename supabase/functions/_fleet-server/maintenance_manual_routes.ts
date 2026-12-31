@@ -32,6 +32,7 @@ import {
   pageEngineCcFromBookFacts,
   parseFileMade,
   parsePageEngineCc,
+  badgeNames,
   bookOwnRun,
   parseIdentifyAnswer,
   bookKindFromBookFacts,
@@ -84,6 +85,7 @@ import { familiesOf, keptNotes, placeBookOf, placeCarsAndYears, placeCarsOf, ret
 import { bookTables, tableProblems, tableRequestProblem, type TableChoice, type TableSpecRow } from "./maintenance_manual_tables.ts";
 import { runVersionPagePass, VERSION_BOOKS_MAX } from "./maintenance_manual_versions.ts";
 import { readScopePreview } from "./maintenance_manual_scope_preview.ts";
+import { carChoicesOf, defaultTicks, leftOutOf, resolveCarChoice, runOfChoice, type CarChoices, type ResolvedChoice } from "./maintenance_manual_car_choice.ts";
 import { bookHealth, problemCountsByManual, type HealthViewRow, type WaitingValue } from "./maintenance_manual_health.ts";
 import { parseBookCarsBody } from "./maintenance_manual_book_cars.ts";
 import { BODY_CAR_COLUMNS, bodyTypesOfBook, carSummary, readBodyCars, resolvedBodyOf, sectionKey } from "./maintenance_manual_bodies.ts";
@@ -124,7 +126,7 @@ const MAX_IDENTIFY_BODY_CHARS = 120_000;
 // the add-missing-vehicle re-place, the engine/market re-ticks) reads the book through this list, and the placement rule
 // needs the page's engine size. It is written by upload-url only.
 const MANUAL_COLUMNS =
-  "id, platform_id, extra_platform_ids, make, model, models, market, engine_codes, engine_note, country, powertrain, model_codes, page_engine_cc, title, file_key, file_sha256, stored_sha256, page_count, page_from, page_to, pages, doc_type, page_offset, year_from, year_to, month_from, month_to, printed_date, status, progress_page, uploaded_by, uploaded_at, checked_by, checked_at, reject_reason, stop_reason, created_at, updated_at";
+  "id, platform_id, extra_platform_ids, make, model, models, market, engine_codes, engine_note, country, powertrain, model_codes, page_engine_cc, title, file_key, file_sha256, stored_sha256, page_count, page_from, page_to, pages, doc_type, page_offset, year_from, year_to, month_from, month_to, printed_date, status, progress_page, uploaded_by, uploaded_at, checked_by, checked_at, reject_reason, stop_reason, car_scope, created_at, updated_at";
 
 /**
  * The fields an "Already in library" row draws, and nothing else: country chip (`market`), kind chip (`doc_type`),
@@ -540,6 +542,81 @@ async function bookVehicle(
   return main?.make && main.model ? { make: main.make, model: main.model, models: null } : null;
 }
 
+/**
+ * Every version of the cars a two-name booklet names, judged by the booklet's date. Null for a one-name book. The
+ * identify answer, the preview and the upload all ask this one function, so they can never disagree.
+ */
+async function carChoicesFor(
+  supabase: SupabaseClient,
+  book: { make: unknown; model: unknown; first_edition_date: unknown; printed_date: unknown; model_codes: unknown; engine_codes: unknown },
+): Promise<CarChoices | null> {
+  const make = String(book.make ?? "").trim();
+  const model = String(book.model ?? "").trim();
+  if (!make || badgeNames(model).length < 2) return null;
+  const list = (value: unknown) => (Array.isArray(value) ? value.map((one) => String(one ?? "")) : []);
+  return carChoicesOf({
+    cars: await carsOfMake(supabase, make),
+    model,
+    dates: {
+      first_edition_date: book.first_edition_date == null ? null : String(book.first_edition_date),
+      printed_date: book.printed_date == null ? null : String(book.printed_date),
+    },
+    modelCodes: list(book.model_codes),
+    engineCodes: list(book.engine_codes),
+  });
+}
+
+/** The make, the model and every printed name a two-name booklet is saved with. */
+function savedCarOf(chosen: ResolvedChoice): { make: string; model: string; models: string[] | null } {
+  return { make: chosen.make, model: chosen.model, models: chosen.models.length > 1 ? chosen.models : null };
+}
+
+/** The versions the owner confirmed, checked again and turned into what the book is saved with. Null: not sent. */
+async function confirmedCarsOf(
+  supabase: SupabaseClient,
+  body: Record<string, unknown>,
+  market: string,
+  actor: string | null,
+): Promise<{ ok: true; value: ResolvedChoice } | { ok: false; error: string } | null> {
+  if (!Array.isArray(body.confirmed_car_ids)) return null;
+  // The booklet's own words, exactly as identify judged them: the same dates, codes and engines.
+  const answer = body.identify_answer as { car_choices?: { asked?: Record<string, unknown> } } | null | undefined;
+  // A page that sends no identify answer is judged by what the booklet's own fields say, never by "no date".
+  const asked = answer?.car_choices?.asked ??
+    { printed_date: body.printed_date, model_codes: body.model_codes, engine_codes: body.engine_codes };
+  const choices = await carChoicesFor(supabase, {
+    make: body.make,
+    model: body.model,
+    first_edition_date: asked.first_edition_date,
+    printed_date: asked.printed_date,
+    model_codes: asked.model_codes,
+    engine_codes: asked.engine_codes,
+  });
+  const added = Array.isArray(body.added_car_ids) ? body.added_car_ids.map(String) : [];
+  const platformIds = [...new Set((choices?.cars ?? []).map((car) => String(car.platform_id ?? "")).filter(isUuid))];
+  const familyOf = new Map<string, string>();
+  if (platformIds.length) {
+    const { data, error } = await supabase.from("vehicle_platform").select("id, parent_id").in("id", platformIds);
+    if (error) throw error;
+    for (const row of (data ?? []) as Array<{ id: string; parent_id: string | null }>) {
+      familyOf.set(String(row.id), String(row.parent_id ?? row.id));
+    }
+  }
+  return resolveCarChoice({
+    choices,
+    market,
+    // A car this booklet itself just added to the catalogue is one of its cars: it was not there to be ticked.
+    // Only for the book's own country, as for every other version.
+    confirmed: [
+      ...body.confirmed_car_ids,
+      ...(choices?.cars ?? []).filter((car) => added.includes(car.id) && car.can_tick && car.market === toMarket(market)).map((car) => car.id),
+    ],
+    mainPlatformId: String(body.platform_id ?? "").trim(),
+    familyOf,
+    actor,
+  });
+}
+
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 function monthYear(y: number | null, m: number | null): string {
@@ -684,7 +761,8 @@ async function bookCars(
     const docEnd = row.year_to == null ? Infinity : at(Number(row.year_to), num(row.month_to), true);
     return start <= docEnd && end >= docStart;
   };
-  return { all, inRun: all.filter((car) => inRunIds.has(String(car.id)) && overlaps(car)) };
+  const leftOut = leftOutOf(row);
+  return { all, inRun: all.filter((car) => inRunIds.has(String(car.id)) && overlaps(car) && !leftOut.includes(String(car.id))) };
 }
 
 /**
@@ -1314,7 +1392,19 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
       const years = chooseYears(answer.model_year ? String(answer.model_year) : answer.printed_date, match.families.flatMap((f) => f.years));
       // BU-ENG-29: a book whose car is not in the catalogue has no catalogue version to take a run from, and used to
       // lose its own first edition with it. Its own edition line is the proof the Add vehicle form's build start needs.
-      const ownRun = match.run ? null : bookOwnRun(answer);
+      // A two-name booklet: the exact versions it may be for, the ones on sale on its day already ticked. The run it
+      // answers is those versions' own, never "from the print date to now".
+      // The first edition the browser read from the back page beats the reader's, as it does for every other book.
+      const edition = (body.book_facts as { edition?: { value?: { year?: number; month?: number | null } | null } } | null)?.edition?.value;
+      const carChoices = await carChoicesFor(supabase, {
+        ...answer,
+        first_edition_date: edition?.year && edition.month
+          ? `${edition.year}-${String(edition.month).padStart(2, "0")}`
+          : answer.first_edition_date,
+      });
+      const choiceRun = carChoices ? runOfChoice(carChoices, answer.market, defaultTicks(carChoices, answer.market)) : null;
+      const run = choiceRun ?? match.run;
+      const ownRun = run ? null : bookOwnRun(answer);
 
       // Step 5a item 1 runs on the SAVED book (proveCarsFromBook, before it is decided), never here: identify only
       // previews a file the owner may still remove, so it writes nothing to the catalogue (Claude review, 4 Dec).
@@ -1357,11 +1447,12 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         ...(engineCoversEvery ? { engine_covers_every: true } : {}),
         engines: await modelEngines(supabase, match.families, {
           market: answer.market,
-          year_from: match.run ? match.run.from_year : ownRun?.from_year ?? years.year_from,
-          year_to: match.run ? match.run.to_year : ownRun ? null : years.year_to,
-          month_from: match.run ? match.run.from_month : ownRun?.from_month ?? null,
-          month_to: match.run?.to_month ?? null,
+          year_from: run ? run.from_year : ownRun?.from_year ?? years.year_from,
+          year_to: run ? run.to_year : ownRun ? null : years.year_to,
+          month_from: run ? run.from_month : ownRun?.from_month ?? null,
+          month_to: run?.to_month ?? null,
         }),
+        ...(carChoices ? { car_choices: carChoices } : {}),
         match_problem: match.problem,
         // Every catalogue family the document fits. The manual is saved once for each; none means no upload.
         families: match.families.map((f) => ({
@@ -1384,12 +1475,12 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         })),
         // The build run (first edition to the end of the catalogue version) beats the printed-date years; with no
         // family to read it from, the book's own edition line is the run (BU-ENG-29).
-        year_from: match.run ? match.run.from_year : ownRun?.from_year ?? years.year_from,
-        year_to: match.run ? match.run.to_year : ownRun ? null : years.year_to,
-        month_from: match.run ? match.run.from_month : ownRun?.from_month ?? null,
-        month_to: match.run?.to_month ?? null,
+        year_from: run ? run.from_year : ownRun?.from_year ?? years.year_from,
+        year_to: run ? run.to_year : ownRun ? null : years.year_to,
+        month_from: run ? run.from_month : ownRun?.from_month ?? null,
+        month_to: run?.to_month ?? null,
         first_edition_date: answer.first_edition_date,
-        years_from_printed_date: match.run ? false : years.fromPrintedDate,
+        years_from_printed_date: run ? false : years.fromPrintedDate,
         fields: answer.fields,
         unsure,
         message: answer.doc_type === "navigation"
@@ -1527,7 +1618,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
     try {
       const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
 
-      const platformId = String(body.platform_id ?? "").trim();
+      let platformId = String(body.platform_id ?? "").trim();
       if (!isUuid(platformId)) {
         return c.json({ error: "Choose the model family this manual is for." }, 400);
       }
@@ -1666,6 +1757,16 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         return c.json({ error: manualStorageOffMessage(), code: "STORAGE_OFF" }, 503);
       }
 
+      // A two-name booklet is saved for the exact versions the owner confirmed: they give the families, the build
+      // dates and the engines. Nothing the browser worked out for those is used.
+      const confirmed = await confirmedCarsOf(supabase, body, market, catalogActorId(c));
+      if (confirmed && !confirmed.ok) return c.json({ error: confirmed.error, code: "CAR_VERSIONS" }, 400);
+      const chosen = confirmed?.value ?? null;
+      if (chosen) platformId = chosen.platformIds[0];
+      const built = chosen
+        ? { from: chosen.run?.from_year ?? null, fromMonth: chosen.run?.from_month ?? null, to: chosen.run?.to_year ?? null, toMonth: chosen.run?.to_month ?? null }
+        : { from: yearFromInput.value, fromMonth: monthFrom, to: yearToInput.value, toMonth: monthTo };
+
       const { data: platform, error: platformError } = await supabase
         .from("vehicle_platform")
         .select("id, code, maker, label")
@@ -1677,7 +1778,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
       }
 
       // One book, one check: the other families the same book covers (Roomy 2WD + 4WD), read and checked once.
-      const extraIds = [...new Set((Array.isArray(body.extra_platform_ids) ? body.extra_platform_ids : []).map((v) => String(v ?? "").trim()))]
+      const extraIds = chosen ? chosen.platformIds.slice(1) : [...new Set((Array.isArray(body.extra_platform_ids) ? body.extra_platform_ids : []).map((v) => String(v ?? "").trim()))]
         .filter((v) => isUuid(v) && v !== platformId);
       if (extraIds.length) {
         const { data: extraRows, error: extraError } = await supabase.from("vehicle_platform").select("id").in("id", extraIds);
@@ -1692,7 +1793,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
       // catalogue never decides whether the book may be saved (BU-ENG-34): the manual is the law. BU-ENG-60: the
       // book's printed 型式 codes and engines are handed over, so a car the catalogue keeps under another name is
       // found rather than duplicated (the plug-in RAV4).
-      const ownCar = await bookVehicle(supabase, [platformId, ...extraIds], body.make, body.model, {
+      const ownCar = chosen ? savedCarOf(chosen) : await bookVehicle(supabase, [platformId, ...extraIds], body.make, body.model, {
         codes: body.model_codes,
         engines: body.engine_codes,
       });
@@ -1707,7 +1808,9 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
       // Not sent = not answered: placement waits for it (the check screen asks) — unless the book's own families
       // offer exactly one engine, which settles it (BU-ENG-22).
       let engineCodes: string[] | null = null;
-      if (Array.isArray(body.engine_codes)) {
+      if (chosen) {
+        engineCodes = chosen.engineCodes;
+      } else if (Array.isArray(body.engine_codes)) {
         const cars = await createManualJobDb(supabase).loadVersions([platformId, ...extraIds], {
           make: ownCar.make,
           model: ownCar.model,
@@ -1787,10 +1890,11 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
           page_to: pages[pages.length - 1],
           doc_type: docType,
           page_offset: pageOffset,
-          year_from: yearFromInput.value,
-          year_to: yearToInput.value,
-          month_from: monthFrom,
-          month_to: monthTo,
+          year_from: built.from,
+          year_to: built.to,
+          month_from: built.fromMonth,
+          month_to: built.toMonth,
+          ...(chosen ? { car_scope: chosen.scope } : {}),
           printed_date: printedDateInput.date,
           status: "reading",
           progress_page: 0,
@@ -1825,6 +1929,17 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
               const { data: reused, error: reuseError } = await supabase
                 .from("maintenance_manual")
                 .update({
+                  // The confirmed versions of this attempt replace whatever the unfinished one was saved for.
+                  ...(chosen
+                    ? {
+                      platform_id: platformId,
+                      extra_platform_ids: extraIds,
+                      make: ownCar.make,
+                      model: ownCar.model,
+                      models: ownCar.models,
+                      car_scope: chosen.scope,
+                    }
+                    : { car_scope: null }),
                   market,
                   engine_codes: engineCodes,
                   powertrain,
@@ -1841,10 +1956,10 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
                   page_to: pages[pages.length - 1],
                   doc_type: docType,
                   page_offset: pageOffset,
-                  year_from: yearFromInput.value,
-                  year_to: yearToInput.value,
-                  month_from: monthFrom,
-                  month_to: monthTo,
+                  year_from: built.from,
+                  year_to: built.to,
+                  month_from: built.fromMonth,
+                  month_to: built.toMonth,
                   printed_date: printedDateInput.date,
                   progress_page: 0,
                   // The book is uploading again: it leaves "Stopped" and waits for its own finish call (or the sweep).
@@ -1922,7 +2037,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
     try {
       const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
 
-      const platformId = String(body.platform_id ?? "").trim();
+      let platformId = String(body.platform_id ?? "").trim();
       if (!isUuid(platformId)) {
         return c.json({ error: "Choose the model family this manual is for." }, 400);
       }
@@ -1964,7 +2079,13 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         }, 400);
       }
 
-      const extraIds = [...new Set((Array.isArray(body.extra_platform_ids) ? body.extra_platform_ids : []).map((v) => String(v ?? "").trim()))]
+      // The confirmed versions of a two-name booklet, judged by the very function the upload saves them with.
+      const confirmed = await confirmedCarsOf(supabase, body, market, null);
+      if (confirmed && !confirmed.ok) return c.json({ error: confirmed.error, code: "CAR_VERSIONS" }, 400);
+      const chosen = confirmed?.value ?? null;
+      if (chosen) platformId = chosen.platformIds[0];
+
+      const extraIds = chosen ? chosen.platformIds.slice(1) : [...new Set((Array.isArray(body.extra_platform_ids) ? body.extra_platform_ids : []).map((v) => String(v ?? "").trim()))]
         .filter((v) => isUuid(v) && v !== platformId);
 
       const yearFromInput = intBetween(body.year_from, "The first model year", 1900, 2100);
@@ -1978,7 +2099,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
 
       // The vehicle the book is for, in the catalogue's own words — exactly what `upload-url` writes (a badge twin keeps
       // its own book). A book whose make and model Roam cannot read has nothing to preview; the upload refuses it too.
-      const ownCar = await bookVehicle(supabase, [platformId, ...extraIds], body.make, body.model, {
+      const ownCar = chosen ? savedCarOf(chosen) : await bookVehicle(supabase, [platformId, ...extraIds], body.make, body.model, {
         codes: body.model_codes,
         engines: body.engine_codes,
       });
@@ -2026,14 +2147,26 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         year_to: yearToInput.value,
         month_from: yearFromInput.value != null ? monthFromInput.value : null,
         month_to: yearToInput.value != null ? monthToInput.value : null,
+        ...(chosen
+          ? {
+            year_from: chosen.run?.from_year ?? null,
+            month_from: chosen.run?.from_month ?? null,
+            year_to: chosen.run?.to_year ?? null,
+            month_to: chosen.run?.to_month ?? null,
+            car_scope: chosen.scope,
+          }
+          : {}),
       };
 
       // The cars the book may fill, from placement's own loader (never `bookCars`).
-      const cars = await placeCarsOf(supabase, row);
+      // Confirmed versions are read strictly: their dates never fall back to "every car of the model".
+      const cars = chosen ? (await placeCarsAndYears(supabase, row)).versions : await placeCarsOf(supabase, row);
 
       // The engine `upload-url` would save: the client's own answer, spelling a printed code the way the catalogue does.
       let engineCodes: string[] | null = null;
-      if (Array.isArray(body.engine_codes)) {
+      if (chosen) {
+        engineCodes = chosen.engineCodes;
+      } else if (Array.isArray(body.engine_codes)) {
         const known = new Map(cars.filter((v) => v.engineCode).map((v) => [String(v.engineCode).toUpperCase(), String(v.engineCode)]));
         const wanted = [...new Set((body.engine_codes as unknown[]).map((v) => String(v ?? "").trim().toUpperCase()).filter(Boolean))];
         engineCodes = wanted.map((code) => known.get(code) ?? code);
@@ -2041,7 +2174,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
       // A book whose client answers no engine still gets one from `upload-url` when its families offer exactly one
       // (BU-ENG-22). Read the same way here, so the preview never asks for an engine the upload already knows.
       let settledEngine: string | null = null;
-      if (!Array.isArray(body.engine_codes)) {
+      if (!chosen && !Array.isArray(body.engine_codes)) {
         const offered = await modelEngines(
           supabase,
           [{ platform_id: platformId, make: ownCar.make, model: ownCar.model }, ...extraIds.map((id) => ({ platform_id: id, make: ownCar.make, model: ownCar.model }))],
@@ -2062,7 +2195,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
       const familyCars: Record<string, typeof cars> = {};
       const familyWords: Record<string, string> = {};
       for (const id of [platformId, ...extraIds]) {
-        familyCars[id] = await createManualJobDb(supabase).loadVersions([id], {});
+        familyCars[id] = await createManualJobDb(supabase).loadVersions([id], { leftOut: chosen?.scope.left_out ?? null });
         const named = names.get(id);
         familyWords[id] = [named?.make, named?.model].filter(Boolean).join(" ").trim() || "That family";
       }
@@ -2076,7 +2209,23 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         engineCodes,
         settledEngine,
       });
-      return c.json(answer);
+      return c.json(
+        chosen
+          ? {
+            ...answer,
+            // The build dates these versions give, and how they were chosen: exactly what the upload saves.
+            confirmed: {
+              car_ids: chosen.scope.confirmed,
+              basis: chosen.scope.basis,
+              note: chosen.scope.note,
+              year_from: row.year_from ?? null,
+              month_from: row.month_from ?? null,
+              year_to: row.year_to ?? null,
+              month_to: row.month_to ?? null,
+            },
+          }
+          : answer,
+      );
     } catch (err) {
       console.error("[maintenance-manuals] scope-preview failed", err);
       return c.json({ error: plain(err) }, 500);
@@ -3121,6 +3270,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         make: row.make == null ? null : String(row.make),
         model: row.model == null ? null : String(row.model),
         models: Array.isArray(row.models) ? (row.models as unknown[]).map(String) : null,
+        leftOut: leftOutOf(row),
       });
       const wanted = Array.isArray(body.car_ids) ? new Set((body.car_ids as unknown[]).map(String).filter(isUuid)) : null;
       const unknown = cars.filter((v) => !toMarket(v.market) && (!wanted || wanted.has(v.id))).map((v) => v.id);
@@ -3206,6 +3356,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         make: row.make == null ? null : String(row.make),
         model: row.model == null ? null : String(row.model),
         models: Array.isArray(row.models) ? (row.models as unknown[]).map(String) : null,
+        leftOut: leftOutOf(row),
       });
       const known = new Map(cars.filter((v) => v.engineCode).map((v) => [String(v.engineCode).toUpperCase(), String(v.engineCode)]));
       const wanted = [...new Set((body.engine_codes as unknown[]).map((v) => String(v ?? "").trim().toUpperCase()).filter(Boolean))];
@@ -3617,6 +3768,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
           make: row.make == null ? null : String(row.make),
           model: row.model == null ? null : String(row.model),
           models: Array.isArray(row.models) ? (row.models as unknown[]).map(String) : null,
+          leftOut: leftOutOf(row),
         }),
         row.year_from == null ? null : Number(row.year_from),
         row.year_to == null ? null : Number(row.year_to),

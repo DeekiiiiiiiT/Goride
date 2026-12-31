@@ -17,6 +17,7 @@
  * and budget rules before anything is sent. A budget pause surfaces as `ProviderBlockedError`, so the worker
  * waits and never fails the page for it.
  */
+import { localReaderFetch } from "../_shared/localReader.ts";
 import { Buffer } from "node:buffer";
 import { geminiBilledUsage } from "./api_pricing.ts";
 import { ProviderBlockedError, trackedProviderCall, type ProviderCallEntry } from "./api_usage_logger.ts";
@@ -407,7 +408,7 @@ export function callDeepSeekManualPageReader(
   apiKey: string | undefined,
   deps: DeepSeekReaderDeps = {},
 ): SinglePageReader {
-  const fetchImpl = deps.fetchImpl ?? fetch;
+  const fetchImpl = deps.fetchImpl ?? localReaderFetch() ?? fetch;
   const readText = deps.readText ?? readPageText;
   const jsonTries = Number.isFinite(deps.jsonTries)
     ? Math.max(1, Math.min(3, Math.floor(deps.jsonTries as number)))
