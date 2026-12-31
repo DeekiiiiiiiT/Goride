@@ -6,7 +6,7 @@
  */
 
 /** Bump when the wording changes; every picture stores the version that made it (PP-14). */
-export const PART_PROMPT_VERSION = 1;
+export const PART_PROMPT_VERSION = 2;
 
 export type PartPromptInput = {
   /** The diagram callout, e.g. "17801". Null when the page prints none (PP-16). */
@@ -29,12 +29,13 @@ export function buildPartPicturePrompt(input: PartPromptInput): string {
 
   const lines = [
     first,
-    "Create one realistic, top-down photograph of only that part, on a plain light-grey studio surface, looking like a real part photographed with a real camera — not line art.",
+    "Create one realistic, top-down photograph of only that part, looking like a real part photographed with a real camera — not line art.",
+    "Only the part, cut out on a fully transparent background: no surface, no shadow, no reflection, no backdrop.",
   ];
   if (materials) lines.push(`Use these materials only where they belong to this part: ${materials}`);
   lines.push(
     "Show the part on its own, exactly as it is sold: no housing, case, cover, clips, hoses or any other part that is not part of it.",
-    "Soft, even overhead lighting with a natural contact shadow. The whole part in view, centred, sharp focus.",
+    "Soft, even overhead lighting. The whole part in view, centred, sharp focus.",
     "No words, numbers, labels, logos or brand names anywhere in the picture. Do not include the diagram.",
   );
   return lines.join("\n");

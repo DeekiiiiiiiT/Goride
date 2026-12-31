@@ -16,7 +16,7 @@ import {
   saveVehiclePicturesSettings,
   type VehiclePicturesSettingsKv,
 } from "./vehicle_pictures_settings.ts";
-import { classifyPictureGenerationError } from "./vehicle_picture_errors.ts";
+import { classifyPictureGenerationError, NotSeeThroughError } from "./vehicle_picture_errors.ts";
 import { jamaicaFirstOfNextMonth } from "./vehicle_picture_status.ts";
 import { runVehiclePictureCleanup } from "./vehicle_picture_cleanup.ts";
 
@@ -249,6 +249,8 @@ async function processOneRow(
       const next = new Date(deps.now().getTime() + (backoffMin * 60 + jitter) * 1000);
       await deps.db.requeuePicture(row.id, next.toISOString());
     }
+
+    if (e instanceof NotSeeThroughError) return { processed: false, stopRun: false };
 
     const { streak, tripBreaker } = bumpOutageStreak(
       settings.vehicle_picture_outage_streak as { count: number; firstAt: string } | undefined,

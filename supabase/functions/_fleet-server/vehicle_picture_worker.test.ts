@@ -7,6 +7,7 @@ import { buildPicturePrompt as buildPrompt } from "../_shared/vehiclePictures/pr
 import { runVehiclePictureWorker } from "./vehicle_picture_worker.ts";
 import { stubImagenCaller, stubImagenFail } from "./vehicle_picture_imagen.ts";
 import { ProviderBlockedError } from "./api_usage_logger.ts";
+import { NotSeeThroughError } from "./vehicle_picture_errors.ts";
 import {
   createMemoryVehiclePictureDb,
   createSettingsStore,
@@ -62,7 +63,7 @@ Deno.test("T7: worker makes ready row v1", async () => {
   const prompt = buildPrompt(look);
   assert(prompt.includes("toyota"));
   assert(prompt.includes("right-hand-drive"));
-  assertEquals(/\bno floor reflection\b/i.test(prompt), true);
+  assert(prompt.includes("fully transparent background"));
   assertEquals(map.size, 1);
   assertEquals((m.versions.get(row.id) ?? []).length, 1);
 });
@@ -177,6 +178,21 @@ Deno.test("T9b: five outages trip 30m pause", async () => {
   const snap = settings.snapshot();
   assertEquals(snap.vehicle_pictures_pause_reason, "outage");
   assert(snap.vehicle_pictures_paused_until);
+});
+
+Deno.test("T9c: pictures with a background are made again later and never pause the others", async () => {
+  const mem = createMemoryVehiclePictureDb();
+  const settings = createSettingsStore();
+  for (const color of ["white", "black", "silver", "grey", "blue", "red"] as const) {
+    const look = buildLook(defaultTestCatalog(), color);
+    if ("error" in look) throw new Error("bad look");
+    await mem.db.insertQueuedPicture(look, ORG, "cat-1");
+  }
+  let asked = 0;
+  const { deps } = workerDeps(mem, { imagen: () => { asked += 1; return Promise.reject(new NotSeeThroughError()); }, settings });
+  await runVehiclePictureWorker(deps);
+  assertEquals(asked, 6);
+  assertEquals(settings.snapshot().vehicle_pictures_paused_until ?? null, null);
 });
 
 Deno.test("T7d: row pre-check ProviderBlocked does not subtract attempt", async () => {

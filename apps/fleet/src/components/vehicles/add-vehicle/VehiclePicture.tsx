@@ -102,7 +102,7 @@ export function VehiclePicture({
           sizes={slot === "card" ? "(max-width: 640px) 100vw, 480px" : "(max-width: 768px) 100vw, 1200px"}
           alt="Studio picture of this car"
           loading="lazy"
-          className="h-full w-full object-contain"
+          className="h-full w-full bg-white object-contain"
         />
       ) : (
         <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-[#f8fafc] p-4 dark:bg-[#1c1c1e]">

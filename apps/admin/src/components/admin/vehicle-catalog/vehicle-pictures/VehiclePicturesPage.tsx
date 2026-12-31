@@ -4,6 +4,7 @@
  * Look: Dominion Aurora kit (pdbKit + vehKit). Real car pictures always show; the pale box is only for
  * "no picture yet / failed / waiting / being made".
  */
+import { spoken } from "../../research-engine/plug-car/plugWaitingApi";
 import { ManualModelBadge } from "../ManualBadge";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -28,6 +29,7 @@ import { Bar, ErrorLine, MenuRow, VehiclesFrame } from "../vehicles-stitch/vehKi
 import {
   getPicture,
   listPictures,
+  listPlugCars,
   previewRemake,
   ratePicture,
   regeneratePicture,
@@ -37,6 +39,7 @@ import {
   setAiPictures,
   startRemake,
   type AdminPicture,
+  type PlugCarWaiting,
   type AdminPictureDetail,
   type AdminPictureList,
   type PictureFilters,
@@ -57,7 +60,7 @@ const SWATCH: Record<string, string> = {
 
 const PAGE_SIZE = 24;
 /** Keep in sync with GEMINI_PICTURE_USD in supabase/functions/_fleet-server/api_pricing.ts. */
-const PICTURE_COST = 0.067;
+const PICTURE_COST = 0.04;
 
 export const colourName = (c: string) => c.replace(/\b\w/g, (ch) => ch.toUpperCase());
 
@@ -161,7 +164,7 @@ function PictureBox({ p, large, ratio = "aspect-[4/3]" }: { p: AdminPicture; lar
           srcSet={p.url.srcSet || undefined}
           sizes={large ? "560px" : "(min-width: 1024px) 25vw, 50vw"}
           alt={`Studio picture of a ${colourName(p.color)} ${carTitle(p)}`}
-          className="h-full w-full object-contain"
+          className="h-full w-full bg-[#f5f3ff] object-contain"
           loading="lazy"
         />
       </div>
@@ -487,7 +490,7 @@ function ReplacePanel({ p, rep }: { p: AdminPicture; rep: ReturnType<typeof useR
       <div className="flex flex-col gap-1">
         <h3 className="pdb-head flex items-center gap-2 text-[22px] font-bold">
           Upload my own picture
-          <InfoTip text="Best results: the car facing right, level, on a plain clean white background." />
+          <InfoTip text="Best results: the car facing right, level, cut out with nothing behind it (a see-through PNG)." />
         </h3>
         <span className="text-[14px] text-[var(--pdb-muted)]">{carTitle(p)} · {colourName(p.color)}</span>
       </div>
@@ -696,6 +699,12 @@ function PictureDrawer({
               <>
                 <PictureBox p={{ ...p, url: detail.versions.find((v) => !v.retiredAt)?.url ?? p.url }} large ratio="aspect-video" />
 
+                {p.status === "ready" && detail.file ? (
+                  <a href={detail.file} target="_blank" rel="noreferrer" data-testid="pictures-sheet-file" className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[16px] border-[1.5px] border-[var(--pdb-control)] bg-[var(--pdb-solid)] px-4 text-[15px] font-semibold text-[var(--pdb-text)] md:self-start">
+                    <PIcon name="download" className="text-[20px]" /> Open full picture
+                  </a>
+                ) : null}
+
                 {p.status === "ready" ? (
                   <div className="flex flex-col gap-3" data-testid="pictures-sheet-rating">
                     <h3 className="pdb-head text-[15px] font-bold">Is this picture right?</h3>
@@ -902,7 +911,50 @@ const STATUS_OPTIONS: Array<[string, string]> = [["", "Status: All"], ["ready", 
 const LOOKS_OPTIONS: Array<[string, string]> = [["", "Looks: Any"], ["good", "Looks good"], ["wrong", "Looks wrong"]];
 const COLOUR_OPTIONS: Array<[string, string]> = [["", "Colour: All"], ...PICTURE_COLOURS.map((c) => [c, colourName(c)] as [string, string])];
 
-export function VehiclePicturesPage({ isOwner, onBack }: { isOwner: boolean; onBack: () => void }) {
+const WAITS: Record<PlugCarWaiting["why"], string> = {
+  making: "Picture on its way",
+  failed: "Picture failed",
+  which_car: "Which car is this?",
+  colour: "Colour not known",
+  details: "Generation or body missing",
+};
+
+/** Cars people have on Roam Plug that still have no picture: the car and how many, never whose. */
+function PlugCars({ onWhichCar }: { onWhichCar?: () => void }) {
+  const [cars, setCars] = useState<PlugCarWaiting[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [all, setAll] = useState(false);
+  const load = useCallback(() => {
+    setFailed(false);
+    listPlugCars().then(setCars, () => setFailed(true));
+  }, []);
+  useEffect(load, [load]);
+  if (!failed && !cars?.length) return null;
+  const shown = all ? cars ?? [] : (cars ?? []).slice(0, 4);
+  return (
+    <section className="pdb-glass flex flex-col gap-3 rounded-[24px] p-5 md:p-6" aria-label="Roam Plug cars without a picture" data-testid="pictures-plug-cars">
+      <h2 className="pdb-head text-[17px] font-bold">Roam Plug cars without a picture</h2>
+      {failed ? (
+        <div className="flex flex-wrap items-center justify-between gap-3"><ErrorLine>Couldn't load these cars</ErrorLine><Btn icon="refresh" onClick={load}>Try again</Btn></div>
+      ) : (
+        <ul className="grid gap-3 md:grid-cols-2">
+          {shown.map((c) => (
+            <li key={[c.make, c.model, c.color, c.why].join("|")} className="flex min-h-[64px] flex-wrap items-center justify-between gap-2 rounded-[16px] bg-[var(--pdb-raised)] px-4 py-3">
+              <span className="flex min-w-0 flex-col">
+                <b className="pdb-head truncate text-[15px]">{carTitle({ make: spoken(c.make), model: spoken(c.model) })}</b>
+                <span className="text-[13px] text-[var(--pdb-muted)]">{[c.color ? colourName(c.color) : "No colour", `${c.cars.toLocaleString()} ${c.cars === 1 ? "car" : "cars"}`].join(" · ")}</span>
+              </span>
+              {c.why === "which_car" && onWhichCar ? <Btn icon="help" onClick={onWhichCar}>{WAITS.which_car}</Btn> : c.why === "failed" ? <DangerChip>{WAITS.failed}</DangerChip> : <Chip tone={c.why === "making" ? "violet" : "slate"}>{WAITS[c.why]}</Chip>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {(cars?.length ?? 0) > 4 && !failed ? <div><Btn onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${cars!.length}`}</Btn></div> : null}
+    </section>
+  );
+}
+
+export function VehiclePicturesPage({ isOwner, onBack, onWhichCar }: { isOwner: boolean; onBack: () => void; onWhichCar?: () => void }) {
   const [filters, setFilters] = useState<PictureFilters>({ page: 1 });
   const [searchText, setSearchText] = useState("");
   const [data, setData] = useState<AdminPictureList | null>(null);
@@ -1080,6 +1132,8 @@ export function VehiclePicturesPage({ isOwner, onBack }: { isOwner: boolean; onB
               </div>
             </div>
           </section>
+
+          <PlugCars onWhichCar={onWhichCar} />
 
           {/* Search + filters */}
           <div className="flex items-center gap-3">

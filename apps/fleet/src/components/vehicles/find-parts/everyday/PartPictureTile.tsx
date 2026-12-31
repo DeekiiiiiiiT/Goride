@@ -55,7 +55,7 @@ export function PartPictureTile({
             loading="lazy"
             onLoad={() => setLoaded(true)}
             onError={() => setBroken(true)}
-            className={`h-full w-full object-cover transition-opacity ${loaded ? "opacity-100" : "opacity-0"}`}
+            className={`h-full w-full bg-[#eef2ff] object-cover transition-opacity ${loaded ? "opacity-100" : "opacity-0"}`}
           />
         </button>
       ) : (
@@ -105,7 +105,7 @@ function PartPictureLargeView({
     >
       <div className="max-h-[94vh] w-full max-w-[680px] overflow-y-auto rounded-[24px] bg-white p-6 shadow-xl dark:bg-[#2a2a2d]">
         <div className="aspect-square w-full overflow-hidden rounded-2xl bg-[#f1f5f9] dark:bg-[#3a3a3d]">
-          <img src={src.src} srcSet={src.srcSet || undefined} alt={`${partName} ${partNumber}`} className="h-full w-full object-contain" />
+          <img src={src.src} srcSet={src.srcSet || undefined} alt={`${partName} ${partNumber}`} className="h-full w-full bg-[#f1f5f9] object-contain" />
         </div>
         <p className={`mt-4 text-[20px] font-semibold ${TXT}`}>{partName}</p>
         <p className={`${MONO} text-[18px] ${TXT}`}>{partNumber}</p>

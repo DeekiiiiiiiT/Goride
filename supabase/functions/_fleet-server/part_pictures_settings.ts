@@ -2,6 +2,7 @@
  * Part picture settings — `kv_store_37f42386.key = 'part_pictures:settings'` (docs/part-pictures-audit.md §2 D5).
  * Same shape as the car-picture settings, so the worker and S3 read the same fields.
  */
+import { PICTURE_MODEL, pictureModel } from "./gemini_picture.ts";
 import * as kv from "./kv_store.tsx";
 
 export const PART_PICTURES_SETTINGS_KEY = "part_pictures:settings";
@@ -29,7 +30,7 @@ export const DEFAULT_PART_PICTURES_SETTINGS: {
   retention_days: number;
 } = {
   ai_part_pictures: false,
-  part_picture_model: "gemini-3.1-flash-image",
+  part_picture_model: PICTURE_MODEL,
   max_attempts: 3,
   daily_max: 50,
   retention_days: 30,
@@ -44,13 +45,10 @@ function positiveInt(raw: unknown, fallback: number, max: number): number {
 
 export function mergePartPicturesSettings(raw: PartPicturesSettingsKv | null | undefined): PartPicturesSettings {
   const base = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
-  const model = typeof base.part_picture_model === "string" && base.part_picture_model.trim()
-    ? base.part_picture_model.trim()
-    : DEFAULT_PART_PICTURES_SETTINGS.part_picture_model;
   return {
     ...base,
     ai_part_pictures: base.ai_part_pictures === true,
-    part_picture_model: model,
+    part_picture_model: pictureModel(base.part_picture_model),
     max_attempts: positiveInt(base.max_attempts, DEFAULT_PART_PICTURES_SETTINGS.max_attempts, 10),
     daily_max: positiveInt(base.daily_max, DEFAULT_PART_PICTURES_SETTINGS.daily_max, 1000),
     retention_days: positiveInt(base.retention_days, DEFAULT_PART_PICTURES_SETTINGS.retention_days, 365),

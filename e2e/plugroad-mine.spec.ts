@@ -147,6 +147,44 @@ test("two different cars are refused; an ended paper still goes in, in red", asy
 test("look: a car we don't have yet goes in, and is being set up with the general plan", async ({ page }) => {
   const p = await joined(), odd = { make: "ZEEKRO", model: "NINE", chassis: "ZQ9-7654321" }; await signedIn(page, p, "/garage/add"); await bothPapers(page, fitness(odd), registration(odd)); await labelAsked(page); await btn(page, "I can't find it").click(); await page.getByRole("textbox", { name: "Odometer" }).fill("500"); await btn(page, "Add vehicle").click(); await said(page, "Vehicle added"); await tab(page, "Vehicle").click(); await expect(page.getByText("Being set up")).toBeVisible(); await expect(page.locator(".rp-next li")).toHaveCount(3); await expect(btn(page, "Finish setting up your car")).toBeVisible(); await look(page, "v-setting-up"); await btn(page, "General service plan").click(); await expect(page.getByText("General plan")).toBeVisible(); await expect(page.locator("[data-live-row]").first()).toBeVisible(); await look(page, "v-general-plan"); expect(one(`select label_state from explorer.user_vehicle where user_id = ${lit(p.id)}`)).toBe("not_found");
 });
+test("look: the vehicle card says verifying, then verified, and nothing while the label is still to come", async ({ page }) => {
+  const { p, car } = await driver({ catalog: FOUND }), v = lit(car), card = page.getByRole("region", { name: "Your vehicle" });
+  const at = async (state: string, catalog = lit(FOUND)) => { sql(`update explorer.user_vehicle set label_state = ${lit(state)}, catalog_variant_id = ${catalog} where id = ${v}`); await page.reload(); await expect(card).toBeVisible(); };
+  await signedIn(page, p, "/garage"); await at("waiting"); await expect(card.getByText("Verifying")).toBeVisible(); await expect(card.getByText("Verified")).toHaveCount(0); await look(page, "v-verifying");
+  await at("confirmed"); await expect(card.getByText("Verified")).toBeVisible(); await expect(card.getByText("Verifying")).toHaveCount(0); await look(page, "v-verified");
+  await at("no_code"); await expect(card.getByText("Verified")).toBeVisible(); await at("waiting", "null"); await expect(card.getByText("Verifying")).toBeVisible();
+  for (const state of ["later", "unreadable", "not_found"]) { await at(state); await expect(btn(page, "Finish setting up your car")).toBeVisible(); await expect(card.getByText(/Verif/)).toHaveCount(0); }
+});
+/** The studio pictures live in Roam's store: here a drawn one stands in. */
+const DRAWN = '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360"><path d="M40 230q10-60 90-70l60-50h130l60 60q60 10 60 60v30H40z" fill="#b91c1c"/><circle cx="130" cy="260" r="38"/><circle cx="350" cy="260" r="38"/></svg>';
+test("look: the car's own picture takes the little car's place by itself, on Vehicle and on Home", async ({ page }) => {
+  const { p } = await driver({ catalog: FOUND }), asked: string[] = []; let picture: { url: string | null; coming: boolean } = { url: null, coming: true }, down = false;
+  await page.route("**/functions/v1/explorer/my-vehicle", async (r) => { const got = await r.fetch(), body = await got.json(); expect(body.vehicle.picture).toMatchObject({ url: null }); body.vehicle.picture = picture; await r.fulfill({ response: got, json: body }); });
+  await page.route("https://media.roamfleet.co/**/catalogue/**", async (r) => { asked.push(r.request().url()); await (down ? r.fulfill({ status: 500 }) : r.fulfill({ contentType: "image/svg+xml", body: DRAWN })); });
+  const drawn = page.locator(".rp-carpic:not(.none) img"), little = page.locator(".rp-carpic.none");
+  await signedIn(page, p, "/garage"); await expect(little).toBeVisible(); await look(page, "v-picture-coming"); const before = await page.getByRole("region", { name: "Your vehicle" }).boundingBox();
+  picture = { url: "https://media.roamfleet.co/catalogue/images/x/v1.png", coming: false }; await expect(drawn).toBeVisible({ timeout: 12_000 }); await look(page, "v-picture");
+  expect((await page.getByRole("region", { name: "Your vehicle" }).boundingBox())!.height).toBe(before!.height); expect(asked[0]).toBe("https://media.roamfleet.co/cdn-cgi/image/width=480,quality=80,format=auto/catalogue/images/x/v1.png");
+  await page.evaluate(() => { localStorage.setItem("plug-started", "true"); localStorage.setItem("plug-mine-home", JSON.stringify({ started: "drive", ids: ["fuel", "tolls", "mechanic"], trip: false, car: true, changed: true, at: Date.now() - 1000 })); }); await page.goto("about:blank"); await go(page, "/"); await expect(page.locator(".rp-homecar")).toBeVisible(); await expect(drawn).toBeVisible(); await look(page, "h-picture");
+  // Another file, so the browser has no copy of it.
+  down = true; picture = { url: "https://media.roamfleet.co/catalogue/images/x/v2.png", coming: false }; await page.reload(); await expect(little).toBeVisible(); await expect(drawn).toHaveCount(0); await look(page, "h-picture-down");
+});
+test("a car asks for its picture: one for everyone with that car and colour, and again when it turns out to be another version", async () => {
+  const color = "WHITE", run = async () => { const r = await fetch(`${TESTCOPY_API}/functions/v1/fleet-picture-cron/run`, { method: "POST", headers: { "x-fleet-cron-secret": sql("select value from private.fleet_ops_secrets where name = 'fleet_cron_secret'") } }); expect(r.status).toBe(200); };
+  const [a, b, c] = [await driver({ catalog: FOUND }), await driver({ catalog: FOUND }), await driver({ catalog: null })], ids = [a, b, c].map((x) => lit(x.car)).join(",");
+  const pic = (x: { car: string }) => sql(`select coalesce(picture_id::text, 'none') || ' ' || (picture_look_at is not null) from explorer.user_vehicle where id = ${lit(x.car)}`);
+  // The test copy keeps AI pictures off. There is no key here, so nothing is ever paid for.
+  const ai = (on: boolean) => sql(`update public.kv_store_37f42386 set value = jsonb_set(value::jsonb, '{ai_vehicle_pictures}', '${on}') where key = 'vehicle_pictures:settings'`), was = sql("select value ->> 'ai_vehicle_pictures' from public.kv_store_37f42386 where key = 'vehicle_pictures:settings'") === "true";
+  try {
+    ai(true);
+    sql(`update explorer.user_vehicle set color = ${lit(color)} where id in (${ids})`); expect([pic(a), pic(c)]).toEqual(["none true", "none false"]);
+    await run(); const first = pic(a); expect(first).toMatch(/^[0-9a-f-]{36} false$/); expect(pic(b)).toBe(first); expect(pic(c)).toBe("none false");
+    expect(sql(`select model || ' ' || color || ' ' || (queued_by_org is null or queued_by_org not like '%${a.p.id}%') from public.vehicle_picture where id = ${lit(first.slice(0, 36))}`)).toBe("roomy white true");
+    expect((await api(a.p, "GET", "/my-vehicle")).body.vehicle.picture).toMatchObject({ url: null });
+    sql(`update explorer.user_vehicle set catalog_variant_id = ${lit("a7e5ca70-0000-4000-8000-000000000101")} where id = ${lit(a.car)}`); expect(pic(a)).toBe("none true");
+    await run(); expect(pic(a)).toMatch(/^[0-9a-f-]{36} false$/); expect(pic(a)).not.toBe(first);
+  } finally { ai(was); sql(`update explorer.user_vehicle set removed_at = now() where id in (${ids})`); }
+});
 test("papers that fit two cars never show a list or a guess, and a phone can't choose one for itself", async ({ page }) => {
   const p = await joined(), two = { chassis: "M900A0612345", model: "ROOMY", cc: 996 }; await signedIn(page, p, "/garage/add"); await bothPapers(page, fitness(two), registration(two)); await labelAsked(page); await expect(page.getByRole("radio")).toHaveCount(0);
   const scan = async (kind: string, f: ReturnType<typeof paper>) => { const form = new FormData(); form.append("paper", kind); form.append("file", new File([new Uint8Array(f.buffer)], f.name, { type: f.mimeType })); return { id: (await api(p, "POST", "/vehicle-papers/read", form)).body.id }; };

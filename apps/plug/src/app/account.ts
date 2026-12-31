@@ -20,7 +20,7 @@ export const forget = () => { keep(KEY, null); stayedOpen = false; };
 export function askFirst(w: Wanted, back = false) { keep(KEY, { ...w, made: Date.now() }); stayedOpen = back; }
 
 export const NO_SIGNAL = 'No signal. Try again when you have it';
-export const errText = (err: unknown) => (!navigator.onLine || err instanceof TypeError ? NO_SIGNAL : err instanceof Error && err.message ? err.message : "That didn't work. Try again");
+export const errText = (err: unknown) => (!navigator.onLine ? NO_SIGNAL : /* Signal, but no answer: ours, not theirs. */ err instanceof TypeError ? "Roam didn't answer. Try again" : err instanceof Error && err.message ? err.message : "That didn't work. Try again");
 
 let running = false;
 /** After signing in: does what was asked, and says where to go. */

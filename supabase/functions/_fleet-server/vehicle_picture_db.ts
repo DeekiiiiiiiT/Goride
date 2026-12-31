@@ -520,7 +520,12 @@ export function createVehiclePictureDb(supabase: SupabaseClient): VehiclePicture
         .select("id", { count: "exact", head: true })
         .eq("picture_id", pictureId);
       if (error) throw error;
-      return Number(count ?? 0);
+      const plug = await supabase.schema("explorer").from("user_vehicle")
+        .select("id", { count: "exact", head: true })
+        .eq("picture_id", pictureId)
+        .is("removed_at", null);
+      if (plug.error) throw plug.error;
+      return Number(count ?? 0) + Number(plug.count ?? 0);
     },
 
     async listCatalogRowsForStaleLooks() {

@@ -42,6 +42,14 @@ test.afterEach(() => {
   sql(`delete from explorer.user_vehicle where user_id in (${people.map(lit).join(",") || "null"}); delete from public.vehicle_catalog where upper(model) = ${lit(model)}; delete from public.catalog_research_job where origin = 'plug' and group_key like ${lit(`plug:TOYOTA:${model}:%`)};`);
 });
 
+test("Car pictures: the cars people have on Roam Plug with no picture, and the way to say which car it is", async ({ page }, info) => {
+  await waiting(false); await waiting(false);
+  await page.goto("/?page=vehicle-pictures"); const box = page.getByTestId("pictures-plug-cars"); await expect(box).toBeVisible();
+  if (await btn(page, /^Show all/).count()) await btn(page, /^Show all/).click();
+  const row = box.getByRole("listitem").filter({ hasText: new RegExp(model, "i") }); await expect(row).toContainText("2 cars"); expect(await box.innerText()).not.toMatch(/Dana|7421|@local/);
+  await shot(page, info, "pictures"); await shot(page, info, "pictures-dark");
+  await row.getByRole("button", { name: "Which car is this?" }).click(); await expect(page).toHaveURL(/pending-motor-vehicles/);
+});
 test("the list: a Roam Plug mark and how many wait, open it, and Back returns", async ({ page }, info) => {
   await waiting(true); await waiting(true, { serial: "0612346" }); await page.goto("/?page=pending-motor-vehicles&tab=vehicles");
   const search = page.getByTestId("vehicles-search"); await search.fill(model); const row = page.getByTestId(isPhone(page) ? "vehicles-card" : "vehicles-row"); await expect(row).toHaveCount(1); await expect(row).toContainText("Roam Plug"); await expect(row).toContainText("2 waiting"); await shot(page, info, "list");

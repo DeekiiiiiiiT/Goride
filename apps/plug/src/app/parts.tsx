@@ -6,6 +6,7 @@ import type { Look } from './kinds';
 export function Icon({ name, fill }: { name: string; fill?: boolean }) {
   // Not in the icon font.
   if (name === 'bookmark') return <svg aria-hidden="true" className="rp-ico rp-svg" width="1em" height="1em" viewBox="0 0 24 24" fill={fill ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z" /></svg>;
+  if (name === 'verified') return <svg aria-hidden="true" className="rp-ico rp-svg" width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor"><path d="m23 12-2.44-2.79.34-3.69-3.61-.82-1.89-3.2L12 2.96 8.6 1.5 6.71 4.69 3.1 5.5l.34 3.7L1 12l2.44 2.79-.34 3.7 3.61.82L8.6 22.5l3.4-1.47 3.4 1.46 1.89-3.19 3.61-.82-.34-3.69L23 12zm-12.91 4.72-3.8-3.81 1.48-1.48 2.32 2.33 5.85-5.87 1.48 1.48-7.33 7.35z" /></svg>;
   const turned = name === 'expand_less' ? 'expand_more' : name === 'chevron_left' ? 'chevron_right' : null;
   return <span aria-hidden="true" className="material-symbols-outlined rp-ico" style={fill ? { fontVariationSettings: "'FILL' 1" } : turned ? { transform: 'rotate(180deg)' } : undefined}>{turned || name}</span>;
 }
