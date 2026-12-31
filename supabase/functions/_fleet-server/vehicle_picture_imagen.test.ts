@@ -10,7 +10,9 @@ if (!Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")) {
 import { createProductionImagenCaller } from "./vehicle_picture_imagen.ts";
 import type { VehicleLook } from "../_shared/vehiclePictures/lookKey.ts";
 
-const PNG_BYTES = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00]);
+/** A PNG as far as its header: byte 25 says what its colours are (6 has see-through parts, 2 has none). */
+const png = (colours: number) => new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...new Array(17).fill(0), colours, 0]);
+const PNG_BYTES = png(6);
 
 const TEST_LOOK: VehicleLook = {
   key: "toyota|roomy|1st gen|hatchback|standard|white",
@@ -55,29 +57,26 @@ function installFetchMock(
   };
 }
 
+/** Google's answer: some thinking, then the picture. */
+const answer = (data: string) => ({ steps: [{ type: "thought" }, { type: "model_output", content: [{ type: "image", mime_type: "image/png", data }] }] });
+
 function pngB64(): string {
   return btoa(String.fromCharCode(...PNG_BYTES));
 }
 
-Deno.test("production imagen: generateContent URL, header, body, PNG", async () => {
+Deno.test("production imagen: the address, the ask, header, body, PNG", async () => {
   const restore = installFetchMock(async (input, init) => {
     const url = String(input);
-    assert(url.endsWith("/v1beta/models/gemini-3.1-flash-image:generateContent"));
+    assert(url.endsWith("/v1beta/interactions"));
     assertEquals(init?.method, "POST");
     const headers = init?.headers as Record<string, string>;
     assertEquals(headers["x-goog-api-key"], "test-gemini-key");
     const body = JSON.parse(String(init?.body));
-    assertEquals(body.contents[0].parts[0].text.length > 0, true);
-    assertEquals(body.generationConfig.responseModalities, ["IMAGE"]);
-    assertEquals(body.generationConfig.imageConfig.aspectRatio, "4:3");
+    assert(body.input.includes("transparent background"));
+    assertEquals([body.model, body.store], ["gemini-nano-banana-3", false]);
+    assertEquals(body.response_format, { type: "image", mime_type: "image/png", aspect_ratio: "4:3", background: "transparent" });
     return new Response(
-      JSON.stringify({
-        candidates: [{
-          content: {
-            parts: [{ inlineData: { mimeType: "image/png", data: pngB64() } }],
-          },
-        }],
-      }),
+      JSON.stringify(answer(pngB64())),
       { status: 200, headers: { "Content-Type": "application/json" } },
     );
   });
@@ -85,7 +84,7 @@ Deno.test("production imagen: generateContent URL, header, body, PNG", async () 
   try {
     const caller = createProductionImagenCaller(() => "test-gemini-key");
     const result = await caller({
-      model: "gemini-3.1-flash-image",
+      model: "gemini-nano-banana-3",
       look: TEST_LOOK,
       timeoutMs: 5_000,
     });
@@ -98,35 +97,32 @@ Deno.test("production imagen: generateContent URL, header, body, PNG", async () 
   }
 });
 
-Deno.test("production imagen: non-PNG inlineData throws no image", async () => {
-  const junk = btoa(String.fromCharCode(0x00, 0x01, 0x02, 0x03));
-  const restore = installFetchMock(async () =>
-    new Response(
-      JSON.stringify({
-        candidates: [{
-          content: { parts: [{ inlineData: { mimeType: "image/jpeg", data: junk } }] },
-        }],
-      }),
-      { status: 200 },
-    )
-  );
-
-  try {
-    const caller = createProductionImagenCaller(() => "test-gemini-key");
-    await assertRejects(
-      () => caller({ model: "gemini-3.1-flash-image", look: TEST_LOOK, timeoutMs: 5_000 }),
-      Error,
-      "Imagen returned no image",
+Deno.test("production imagen: a picture with a background, or that is no PNG, is refused", async () => {
+  for (const junk of [btoa(String.fromCharCode(0x00, 0x01, 0x02, 0x03)), btoa(String.fromCharCode(...png(2)))]) {
+    const restore = installFetchMock(async () =>
+      new Response(
+        JSON.stringify(answer(junk)),
+        { status: 200 },
+      )
     );
-  } finally {
-    restore();
+
+    try {
+      const caller = createProductionImagenCaller(() => "test-gemini-key");
+      await assertRejects(
+        () => caller({ model: "gemini-nano-banana-3", look: TEST_LOOK, timeoutMs: 5_000 }),
+        Error,
+        "without a see-through background",
+      );
+    } finally {
+      restore();
+    }
   }
 });
 
 Deno.test("production imagen: missing inlineData throws no image", async () => {
   const restore = installFetchMock(async () =>
     new Response(
-      JSON.stringify({ candidates: [{ content: { parts: [{ text: "no image" }] } }] }),
+      JSON.stringify({ steps: [{ type: "model_output", content: [{ type: "text", text: "no image" }] }] }),
       { status: 200 },
     )
   );
@@ -134,7 +130,7 @@ Deno.test("production imagen: missing inlineData throws no image", async () => {
   try {
     const caller = createProductionImagenCaller(() => "test-gemini-key");
     await assertRejects(
-      () => caller({ model: "gemini-3.1-flash-image", look: TEST_LOOK, timeoutMs: 5_000 }),
+      () => caller({ model: "gemini-nano-banana-3", look: TEST_LOOK, timeoutMs: 5_000 }),
       Error,
       "Imagen returned no image",
     );

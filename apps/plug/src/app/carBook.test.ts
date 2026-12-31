@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dueChip, every, historyFile, months, ours, paperChip, perLitre, serviceTitle, shiftMonth, typed, type Due, type Fill, type Mine, type Service } from './carBook';
+import { carCheck, dueChip, every, historyFile, months, ours, paperChip, perLitre, serviceTitle, shiftMonth, typed, type Due, type Fill, type Mine, type Service } from './carBook';
 import { fromKm, kmLabel, toKm } from './settings';
 
 const due = (over: Partial<Due>): Due => ({ code: 'oil', name: 'Engine oil', km: 5000, months: 6, lastOn: null, lastKm: null, dueOn: '2027-06-25', dueKm: 50000, leftKm: 1790, leftDays: 182, state: 'ok', ...over });
@@ -7,6 +7,14 @@ const fill = (at: string, odometer: number, litres: number, amount: number): Fil
 const service = (over: Partial<Service>): Service => ({ id: 's', jobs: ['oil', 'oil_filter'], name: null, odometer: 48500, done_on: '2026-12-10', done_by: 'shop', shop: "=Ward's, Auto", cost: 9500, receipt: false, created_at: '', ...over });
 
 describe('the car book', () => {
+  it('says whether the car is verified', () => {
+    const at = (label: string | undefined, adding = false, finish = false) => carCheck({ label, adding, finish });
+    expect([at('waiting'), at('waiting', true), at('no_code', true)]).toEqual(['verifying', 'verifying', 'verifying']);
+    expect([at('confirmed'), at('no_code')]).toEqual(['verified', 'verified']);
+    // The label is still to come, or a clearer photo is needed: the card asks for it and claims nothing.
+    for (const label of ['not_asked', 'later', 'not_found', 'unreadable']) expect([at(label, false, true), at(label, true, true)]).toEqual([null, 'setting_up']);
+    expect(at(undefined)).toBeNull();
+  });
   it('says what is due by what makes it due', () => {
     expect(dueChip(due({}), 'km')).toEqual({ text: '1,790 km left', kind: '' });
     expect(dueChip(due({ leftKm: -216, state: 'late' }), 'km')).toEqual({ text: '216 km over', kind: 'bad' });

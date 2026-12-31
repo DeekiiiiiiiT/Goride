@@ -39,6 +39,8 @@ export type AdminPictureList = {
 export type AdminPictureDetail = {
   picture: AdminPicture;
   inUse: boolean;
+  /** The whole PNG as it was made. */
+  file?: string | null;
   howMade: {
     promptVersion: number | null;
     aiModel: string | null;
@@ -99,6 +101,8 @@ export function listPictures(f: PictureFilters) {
   return call<AdminPictureList>(`?${q.toString()}`);
 }
 
+export type PlugCarWaiting = { make: string; model: string; color: string; cars: number; why: "making" | "failed" | "which_car" | "colour" | "details" };
+export const listPlugCars = () => call<{ cars: PlugCarWaiting[] }>("/plug-cars").then((r) => r.cars);
 export const getPicture = (id: string) => call<AdminPictureDetail>(`/${encodeURIComponent(id)}`);
 export const setAiPictures = (enabled: boolean) =>
   call<{ ok: boolean; aiPicturesOn: boolean }>("/toggle", { method: "POST", body: { enabled } });

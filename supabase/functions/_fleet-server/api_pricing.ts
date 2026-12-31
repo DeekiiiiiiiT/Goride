@@ -66,11 +66,12 @@ function geminiTextRate(model: string | undefined, at: Date): { in: number; out:
   return { in: now.in, out: now.out };
 }
 
-/** One drawn picture at the default 1K size. Keep in sync with PICTURE_COST in the two Dominion picture pages. */
-export const GEMINI_PICTURE_USD = 0.067;
+/** One drawn picture: US$0.0336 at the default 1K size, and a little for what it reads and thinks first. Keep in sync with PICTURE_COST in the two Dominion picture pages. */
+export const GEMINI_PICTURE_USD = 0.04;
 
 const GEMINI_IMAGE_PER_IMG: Record<string, number> = {
-  "gemini-3.1-flash-image": GEMINI_PICTURE_USD,
+  "gemini-nano-banana-3": GEMINI_PICTURE_USD,
+  "gemini-3.1-flash-image": 0.067,
 };
 
 /** Token counts as Gemini reports them: the REST answer itself, or the SDK's `{ response }` around it. */

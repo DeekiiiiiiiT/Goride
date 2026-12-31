@@ -1,3 +1,4 @@
+import { PICTURE_MODEL, pictureModel } from "./gemini_picture.ts";
 import * as kv from "./kv_store.tsx";
 
 export const VEHICLE_PICTURES_SETTINGS_KEY = "vehicle_pictures:settings";
@@ -45,7 +46,7 @@ export const DEFAULT_VEHICLE_PICTURES_SETTINGS: Required<
 > = {
   reader_provider: "gemini",
   reader_model: "gemini-3.8-flash",
-  vehicle_picture_model: "gemini-3.1-flash-image",
+  vehicle_picture_model: PICTURE_MODEL,
   vehicle_picture_max_attempts: 3,
   vehicle_picture_org_daily_max: 50,
   vehicle_picture_retention_days: 30,
@@ -65,10 +66,7 @@ export function mergeVehiclePicturesSettings(
     reader_model: typeof base.reader_model === "string" && base.reader_model.trim()
       ? base.reader_model.trim()
       : DEFAULT_VEHICLE_PICTURES_SETTINGS.reader_model,
-    vehicle_picture_model:
-      typeof base.vehicle_picture_model === "string" && base.vehicle_picture_model.trim()
-        ? base.vehicle_picture_model.trim()
-        : DEFAULT_VEHICLE_PICTURES_SETTINGS.vehicle_picture_model,
+    vehicle_picture_model: pictureModel(base.vehicle_picture_model),
     vehicle_picture_max_attempts: Number.isFinite(Number(base.vehicle_picture_max_attempts))
       ? Number(base.vehicle_picture_max_attempts)
       : DEFAULT_VEHICLE_PICTURES_SETTINGS.vehicle_picture_max_attempts,

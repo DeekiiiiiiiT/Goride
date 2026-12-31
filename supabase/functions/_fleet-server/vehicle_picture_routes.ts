@@ -14,6 +14,7 @@ import { runVehiclePictureWorker } from "./vehicle_picture_worker.ts";
 import { runVehiclePictureFill } from "./vehicle_picture_fill.ts";
 import { loadVehiclePicturesSettings } from "./vehicle_pictures_settings.ts";
 import { createVehiclePictureDb } from "./vehicle_picture_db.ts";
+import { askForPlugPictures } from "./plug_vehicle_pictures.ts";
 import { requireAuth, type RbacUser } from "./rbac_middleware.ts";
 
 function pickOrgId(c: { get: (k: string) => unknown }): string {
@@ -33,6 +34,8 @@ export function registerVehiclePictureRoutes(app: Hono, supabase: SupabaseClient
   app.post("/make-server-37f42386/internal/vehicle-pictures/run", async (c) => {
     const auth = await authorizeCronOrServiceRole(c.req.raw);
     if (!auth.ok) return c.json({ error: auth.error }, auth.status);
+    // Roam Plug first, so a new car's picture is made in this same run.
+    await askForPlugPictures(supabase, lookupDeps()).catch((e) => console.error("[vehicle-pictures] plug cars", e instanceof Error ? e.message : (e as { message?: string })?.message || "failed"));
     const result = await runVehiclePictureWorker({
       now: () => new Date(),
       loadSettings: loadVehiclePicturesSettings,

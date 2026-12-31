@@ -141,7 +141,7 @@ describe("PartPicturesPage", () => {
     const card = (await screen.findByText("99999-Z0101")).closest("article")!;
     fireEvent.click(within(card as HTMLElement).getByRole("button", { name: /Remake/ }));
     const dialog = await screen.findByRole("dialog", { name: "Make this picture again?" });
-    expect(dialog.textContent).toMatch(/US\$0\.07/);
+    expect(dialog.textContent).toMatch(/US\$0\.04/);
     expect(api.remakePartPicture).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole("button", { name: /Remake/ }));
     await waitFor(() => expect(api.remakePartPicture).toHaveBeenCalledWith("pp1"));

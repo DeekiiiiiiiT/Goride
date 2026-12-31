@@ -501,7 +501,7 @@ Deno.test("§3.5 Hide and Show are idempotent and Hide keeps the file", async ()
 
 // ---------------------------------------------------------------- 5: bulk remake numbers
 
-Deno.test("§4 S3 remake-older: count, needUpload, cost at US$0.067 and days at the daily max", async () => {
+Deno.test("§4 S3 remake-older: count, needUpload, cost at US$0.04 and days at the daily max", async () => {
   const db = new FakeDb();
   db.pictures.push(
     pictureRow({ id: pictureId(1), template_version: 2, created_at: at(1) }),
@@ -519,7 +519,7 @@ Deno.test("§4 S3 remake-older: count, needUpload, cost at US$0.067 and days at 
       param: { catalogGroupId: GROUP_BRAKES },
     });
     assertEquals(preview.status, 200);
-    assertEquals(preview.body, { count: 2, needUpload: 1, costUsd: 0.13, days: 1 });
+    assertEquals(preview.body, { count: 2, needUpload: 1, costUsd: 0.08, days: 1 });
 
     const run = await call(routes, "POST", `${PART_PICTURE_TEMPLATE_PREFIX}/:catalogGroupId/remake-older`, {
       role: "platform_owner",
@@ -550,7 +550,7 @@ Deno.test("§4 S3 remake-older days follow the current daily max", async () => {
       role: "platform_owner",
       param: { catalogGroupId: GROUP_BRAKES },
     });
-    assertEquals(preview.body, { count: 5, needUpload: 0, costUsd: 0.34, days: 3 });
+    assertEquals(preview.body, { count: 5, needUpload: 0, costUsd: 0.2, days: 3 });
   } finally {
     clearHooks();
   }

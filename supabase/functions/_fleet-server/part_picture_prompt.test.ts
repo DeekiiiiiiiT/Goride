@@ -18,14 +18,15 @@ Deno.test("§3.4 the prompt is exactly the agreed text, line by line", () => {
     prompt.split("\n"),
     [
       "Look at the parts diagram in the attached image. Find the part labelled 17801 — ELEMENT SUB-ASSY, AIR CLEANER FILTER.",
-      "Create one realistic, top-down photograph of only that part, on a plain light-grey studio surface, looking like a real part photographed with a real camera — not line art.",
+      "Create one realistic, top-down photograph of only that part, looking like a real part photographed with a real camera — not line art.",
+      "Only the part, cut out on a fully transparent background: no surface, no shadow, no reflection, no backdrop.",
       `Use these materials only where they belong to this part: ${MATERIALS}`,
       "Show the part on its own, exactly as it is sold: no housing, case, cover, clips, hoses or any other part that is not part of it.",
-      "Soft, even overhead lighting with a natural contact shadow. The whole part in view, centred, sharp focus.",
+      "Soft, even overhead lighting. The whole part in view, centred, sharp focus.",
       "No words, numbers, labels, logos or brand names anywhere in the picture. Do not include the diagram.",
     ],
   );
-  assertEquals(PART_PROMPT_VERSION, 1);
+  assertEquals(PART_PROMPT_VERSION, 2);
 });
 
 Deno.test("§3.4 no callout on the page: the prompt names the part instead of a label", () => {

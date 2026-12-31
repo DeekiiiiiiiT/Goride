@@ -6,7 +6,7 @@ export type Due = { code: string; name: string; km: number | null; months: numbe
 export type Service = { id: string; jobs: string[]; name: string | null; odometer: number | null; done_on: string; done_by: 'shop' | 'me' | null; shop: string | null; cost: number | null; receipt: boolean; created_at: string };
 export type Fill = { id: string; litres: number; amount: number; price_per_litre: number; grade: string | null; odometer: number; station_id: string | null; station: string | null; created_at: string };
 export type PaperRow = { id: string; kind: 'fitness' | 'registration' | 'insurance' | 'licence' | 'other'; label: string | null; due_on: string | null; remind_days: number[] };
-export type Car = { id: string; nickname: string | null; year: number | null; make: string | null; model: string | null; plate: string | null; chassis: string | null; color: string | null; fuel: string | null; cc: number | null; grade: string | null; catalogId: string | null; adding: boolean; /** known = its ID label proved the version. car = its papers name the car. */ state?: 'known' | 'car' | 'setting_up'; /** Its ID label is still to come. */ finish?: boolean; /** The plan is the one for any car. */ general?: boolean; scanned: boolean; odometer: number | null; addedOn: string };
+export type Car = { id: string; nickname: string | null; year: number | null; make: string | null; model: string | null; plate: string | null; chassis: string | null; color: string | null; fuel: string | null; cc: number | null; grade: string | null; catalogId: string | null; adding: boolean; /** known = its ID label proved the version. car = its papers name the car. */ state?: 'known' | 'car' | 'setting_up'; /** Its ID label is still to come. */ finish?: boolean; /** Where its ID label stands. */ label?: string; /** Its studio picture. Missing from a server of before. */ picture?: { url: string | null; coming: boolean }; /** The plan is the one for any car. */ general?: boolean; scanned: boolean; odometer: number | null; addedOn: string };
 export type MyVehicle = { vehicle: null } | { vehicle: Car; plan: Due[]; services: Service[]; fills: Fill[]; papers: PaperRow[] };
 export type Mine = Extract<MyVehicle, { vehicle: Car }>;
 
@@ -97,3 +97,12 @@ export function historyFile(mine: Mine): string {
 }
 /** A number someone typed: "6,244.50". */
 export const typed = (v: string) => { const n = Number(v.replace(/[, ]/g, '')); return v.trim() && Number.isFinite(n) ? n : null; };
+
+export type CarCheck = 'verified' | 'verifying' | 'setting_up';
+/** What the vehicle's card says about it. Nothing while its label is still to come: the card asks for that itself. */
+export function carCheck(car: Pick<Car, 'adding' | 'finish' | 'label'>): CarCheck | null {
+  if (car.finish) return car.adding ? 'setting_up' : null;
+  if (car.adding || car.label === 'waiting') return 'verifying';
+  // no_code: the label was read and is this car's, but its maker prints no version, so there's nothing more to check.
+  return car.label === 'confirmed' || car.label === 'no_code' ? 'verified' : null;
+}

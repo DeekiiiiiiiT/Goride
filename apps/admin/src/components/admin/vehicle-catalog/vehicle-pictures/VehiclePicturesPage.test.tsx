@@ -10,6 +10,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 
 const api = vi.hoisted(() => ({
   listPictures: vi.fn(),
+  listPlugCars: vi.fn(async () => [] as unknown[]),
   getPicture: vi.fn(),
   setAiPictures: vi.fn(),
   previewRemake: vi.fn(),
@@ -85,7 +86,7 @@ describe("helpers", () => {
     expect(uploadProblem(new File(["x"], "a.png", { type: "image/png" }))).toBeNull();
     expect(
       remakeBudgetSentence({ count: 1204, costUsd: 48.16, hours: 10, fitsThisMonth: false }, { usedUsd: 12.4, budgetUsd: 50 }, new Date("2026-11-16T00:00:00Z")),
-    ).toBe("This month has US$37.60 of picture budget left. About 561 pictures will be remade this month; the rest continue from 1 Dec.");
+    ).toBe("This month has US$37.60 of picture budget left. About 940 pictures will be remade this month; the rest continue from 1 Dec.");
   });
 });
 
@@ -190,6 +191,32 @@ describe("VehiclePicturesPage", () => {
     expect(within(dlg).getByText(/deleted after 30 days/)).toBeTruthy();
     fireEvent.click(within(dlg).getByRole("button", { name: "Remove picture" }));
     await waitFor(() => expect(api.removePicture).toHaveBeenCalledWith("p1"));
+  });
+
+  it("Roam Plug cars without a picture: what each waits for, and only the car", async () => {
+    api.listPictures.mockResolvedValue(list());
+    api.listPlugCars.mockResolvedValueOnce([
+      { make: "Nissan", model: "Lafesta", color: "white", cars: 1, why: "which_car" },
+      { make: "Toyota", model: "C-Hr", color: "red", cars: 3, why: "making" },
+      { make: "Honda", model: "Fit", color: "", cars: 1, why: "colour" },
+    ]);
+    const onWhichCar = vi.fn();
+    render(<VehiclePicturesPage isOwner onBack={() => {}} onWhichCar={onWhichCar} />);
+    const box = within(await screen.findByTestId("pictures-plug-cars"));
+    expect(box.getByText(/3 cars/)).toBeTruthy();
+    expect(box.getByText("Picture on its way")).toBeTruthy();
+    expect(box.getByText(/No colour · 1 car/)).toBeTruthy();
+    fireEvent.click(box.getByRole("button", { name: /Which car is this/ }));
+    expect(onWhichCar).toHaveBeenCalledTimes(1);
+  });
+
+  it("Roam Plug cars: nothing waiting shows nothing; a failed load can be tried again", async () => {
+    api.listPictures.mockResolvedValue(list());
+    api.listPlugCars.mockRejectedValueOnce(new Error("no"));
+    render(<VehiclePicturesPage isOwner onBack={() => {}} />);
+    const box = within(await screen.findByTestId("pictures-plug-cars"));
+    fireEvent.click(box.getByRole("button", { name: /Try again/ }));
+    await waitFor(() => expect(screen.queryByTestId("pictures-plug-cars")).toBeNull());
   });
 
   it("Remake dialog shows count, cost, time and the budget warning", async () => {

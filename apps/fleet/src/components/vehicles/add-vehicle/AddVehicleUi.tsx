@@ -643,7 +643,7 @@ export function PictureFrame({ url, label, shimmer, chip }: { url?: string | nul
     <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-black/[0.06] bg-white dark:border-[#3a3a3d] dark:bg-[#1c1c1e]">
       {chip ? <div className="absolute left-3 top-3 z-10">{chip}</div> : null}
       {url ? (
-        <img src={url} alt="Studio picture of this car" className="h-full w-full object-contain" />
+        <img src={url} alt="Studio picture of this car" className="h-full w-full bg-white object-contain" />
       ) : (
         <div className={cn("flex h-full w-full flex-col items-center justify-center gap-3 bg-[#f8fafc] p-4 dark:bg-[#1c1c1e]", shimmer && "animate-pulse motion-reduce:animate-none")}>
           <CarOutline />

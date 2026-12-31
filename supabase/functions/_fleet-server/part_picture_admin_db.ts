@@ -5,11 +5,12 @@
  * returning the prompt and the cost rows. The worker keeps its own module (`part_picture_db.ts`); this one never
  * claims and never draws.
  */
+import { PICTURE_MODEL } from "./gemini_picture.ts";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 
 /** The picture columns S3 and S1 show. Never the prompt, the lease or the staff id that hid it. */
 export const PART_PICTURE_ADMIN_COLUMNS =
-  "id, interchange_group_id, manufacturer, part_number, part_name, catalog_group_id, status, r2_key, version, template_version, made_at, created_at";
+  "id, interchange_group_id, manufacturer, part_number, part_name, catalog_group_id, status, r2_key, version, template_version, ai_model, made_at, created_at";
 
 export const PART_PICTURE_TEMPLATE_COLUMNS =
   "catalog_group_id, materials, enabled, version, updated_by, updated_at";
@@ -25,6 +26,7 @@ export type AdminPictureRow = {
   r2_key: string | null;
   version: number;
   template_version: number | null;
+  ai_model: string | null;
   made_at: string | null;
   created_at: string;
 };
@@ -131,6 +133,7 @@ function mapPicture(data: Record<string, unknown>): AdminPictureRow {
     r2_key: data.r2_key != null ? String(data.r2_key) : null,
     version: Number(data.version ?? 1),
     template_version: data.template_version != null ? Number(data.template_version) : null,
+    ai_model: data.ai_model != null ? String(data.ai_model) : null,
     made_at: data.made_at != null ? String(data.made_at) : null,
     created_at: String(data.created_at ?? ""),
   };
@@ -370,7 +373,7 @@ export function createPartPictureAdminDb(supabase: SupabaseClient): PartPictureA
     },
 
     async outdatedPictures(catalogGroupId, templateVersion) {
-      // Same rule as the car pictures: an older template, or made before the template was recorded at all.
+      // Same rule as the car pictures: an older template, made before the template was recorded at all, or by a model that left a background.
       const result = await (supabase.from("part_picture")
         .select(PART_PICTURE_ADMIN_COLUMNS) as unknown as PgQuery)
         .eq("catalog_group_id", catalogGroupId)
@@ -379,7 +382,7 @@ export function createPartPictureAdminDb(supabase: SupabaseClient): PartPictureA
       if (result.error) throw new Error(errorText(result, "Could not load the pictures"));
       return rows(result)
         .map(mapPicture)
-        .filter((row) => row.template_version == null || row.template_version < templateVersion);
+        .filter((row) => row.template_version == null || row.template_version < templateVersion || row.ai_model !== PICTURE_MODEL);
     },
 
     async queueForRemake(ids, nowIso) {
