@@ -3,8 +3,8 @@
 ## Where we stopped
 
 - **31 Dec 2026, Rev 2.** DSH's second opinion ([report](plug-mechanics-second-opinion.md)) checked against the code and worked in: §12b. Worktree `C:/Roam/goride-plug-mechanics`, branch `plug-mechanics`.
-- **All 6 slices are built** on the branch, code reviewed, not live. Test copy slot a. Results: §11b.
-- **Next:** the owner tries it on the test copy. Nothing goes live until they say so.
+- **LIVE on the web 31 Dec 2026** (owner: "go live"), DeekiiiiiiiT/Goride#314: privacy page and Terms (now on roamnexus.app, where roamenterprise.co forwards), 5 migrations, server, Partners web, Roam Plug Admin. Live matched the tested copy, 580 of 580 functions, tables and timers. Results: §11b.
+- **Next:** the owner uploads Roam Plug 11 (1.0.10) and Partners 2 (1.0.1) to Play; then one order on a real phone, with its email and alert. The lawyer reads the Terms.
 - **Going live, in this order** (each step works with the ones before it, and with the apps people have now):
   1. Fetch and merge main. Compare every copied function with live again (31 Dec: 28 of 29 matched, `explorer.health` was behind and is fixed).
   2. The privacy page (Enterprise, deployed by hand) and the terms (`apps/nexus/site/legal.mjs`). The terms' Mechanics words are for the lawyer to read.
