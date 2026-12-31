@@ -83,11 +83,26 @@ export function registerTeamStaffRoutes(app: Hono, deps: Deps): void {
         .gt("expires_at", new Date().toISOString())
         .limit(1);
       const outgoing = Array.isArray(outgoingRows) ? outgoingRows[0] : null;
+      // No way in because a fleet paused them: not the same as someone new.
+      let suspended = false;
+      if (!user.portal) {
+        const { data: paused, error: pausedErr } = await deps.supabase
+          .schema("platform")
+          .from("user_roles")
+          .select("id")
+          .eq("user_id", user.userId)
+          .eq("scope_type", "organization")
+          .eq("status", "suspended")
+          .limit(1);
+        if (pausedErr) throw new Error(pausedErr.message);
+        suspended = (paused ?? []).length > 0;
+      }
       return c.json({
         portal: user.portal === true,
         role: user.resolvedRole,
         staffRole: user.staffRole ?? null,
         organizationId: user.organizationId,
+        suspended,
         productLine: user.productLine ?? null,
         pendingInvite: invites[0] ?? null,
         pendingTransfer,

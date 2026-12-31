@@ -300,11 +300,6 @@
       "count": 1
     }
   },
-  "apps/fleet/src/components/auth/AuthContext.tsx": {
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    }
-  },
   "apps/fleet/src/components/auth/LockoutCountdown.tsx": {
     "react-hooks/exhaustive-deps": {
       "count": 2

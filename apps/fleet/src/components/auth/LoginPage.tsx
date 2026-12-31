@@ -4,6 +4,7 @@ import { KeyRound, Lock, MailCheck } from 'lucide-react';
 import { supabase } from '../../utils/supabase/client';
 import { oldSignInEnded } from '../../utils/fleetSignOut';
 import { fleetAuthReturn } from '../../utils/fleetAuthCallback';
+import { clearSignupKind } from '../../utils/signupKind';
 import { API_ENDPOINTS } from '../../services/apiConfig';
 import { IS_ENTERPRISE_PRODUCT, withProductLineHeaders } from '../../config/productLine';
 import { supabaseAnonFunctionHeaders } from '@roam/api-client';
@@ -180,6 +181,8 @@ export function LoginPage() {
   const handleOAuth = async (provider: FleetOAuthProvider) => {
     setError(null);
     setOauthBusy(provider);
+    // Someone new who starts here picked nothing; an earlier pick on this device isn't theirs.
+    clearSignupKind();
     try {
       await startFleetOAuth(provider);
       // Phone app: the page is still here behind the browser. Closing it must leave working buttons.

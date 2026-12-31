@@ -12,9 +12,6 @@ export type FleetOAuthProvider = 'google' | 'apple';
  * Both buttons come back to /signup: a person who already has a fleet is sent on to the
  * dashboard from there, a new person lands on the fleet setup steps (which create the fleet
  * with its company details), and an invited staff member sees their invite.
- *
- * The old intent flag (FLEET_OAUTH_INTENT_KEY) is deliberately NOT set: with it, AuthContext
- * created a bare fleet straight away and the setup steps were skipped.
  */
 /**
  * A switched-off provider makes Supabase show a raw error page after the redirect, so ask

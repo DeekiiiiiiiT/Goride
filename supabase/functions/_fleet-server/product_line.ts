@@ -43,6 +43,24 @@ export function inferProductLineFromUser(meta: Record<string, unknown> | undefin
   return "enterprise";
 }
 
+/**
+ * Which product a person already belongs to when they ask for a new company; null = none yet.
+ * What the server wrote (app_metadata) beats what the person can edit. An owner login that says
+ * nothing keeps the old reading (Enterprise); only someone with no company and no owner role is new.
+ */
+export function signupProductLine(user: {
+  user_metadata?: Record<string, unknown>;
+  app_metadata?: Record<string, unknown>;
+}): ProductLine | null {
+  const app = user.app_metadata ?? {};
+  const meta = user.user_metadata ?? {};
+  if (isProductLine(app.productLine)) return app.productLine;
+  if (meta.productLine || meta.businessType) return inferProductLineFromUser(meta);
+  const roles = [app.role, ...(Array.isArray(app.roles) ? app.roles : [])];
+  const known = Boolean(app.organizationId) || roles.includes("admin") || roles.includes("fleet_owner");
+  return known ? inferProductLineFromUser(meta) : null;
+}
+
 export function assertFleetOwnerProductLine(
   meta: Record<string, unknown> | undefined,
   expected: ProductLine,
