@@ -16,6 +16,7 @@ import {
   manualYear,
   marketLabel,
   pickBookEngine,
+  type CarChoices,
   type DocType,
   type IdentifyResult,
   type Market,
@@ -30,6 +31,12 @@ import {
   type BookFacts,
   type BookFactsNotAManual,
 } from "../bookFacts";
+import {
+  carVersionsQuestion,
+  defaultVersionTicks,
+  versionBuiltRun,
+  type CarVersionsAnswer,
+} from "./carVersions";
 import type { VehicleCatalogRecord } from "../../../../../types/vehicleCatalog";
 
 export { EVERY_ENGINE_LABEL, engineWords };
@@ -139,6 +146,8 @@ export type RowBook = {
    * five part numbers, and their car A201A was built from 2021-11, which B1206's own first edition prints).
    */
   car_run?: CarRun | null;
+  /** A booklet that names two cars: the versions it may be for. Null for every other book. */
+  car_choices?: CarChoices | null;
 };
 
 export type RowProgress = { step?: "opening" | "finding" | "reading"; page?: number; of?: number } | null;
@@ -181,6 +190,8 @@ export type BatchRow = {
   pages: number[] | null;
   /** The owner's engine answer: [code], [] = every engine, null = not answered. */
   engineChoice: string[] | null;
+  /** A two-name booklet: the ticked versions, and whether the owner confirmed them and the server checked them. */
+  carVersions?: CarVersionsAnswer | null;
   /** The catalogue cars this book added (BU-ENG-36): the upload stamps them as added from this book. */
   addedCarIds?: string[];
   /** The row this one is a byte-identical copy of, while that row is still in the list (BU-ENG-47). */
@@ -307,7 +318,9 @@ export function applyIdentify(
     match_problem: result.match_problem ?? null,
     // BU-ENG-51: the row's "Built …" line is the catalogue car's run, never this copy's edition.
     car_run: catalogueCarRun(specs, result.make, catalog),
+    car_choices: result.car_choices ?? null,
   };
+  row.carVersions = null;
   // A fresh read replaces any family the owner had picked for an earlier read, and the cars preview read for it (R9-3).
   row.placedFamily = null;
   row.scopePreview = null;
@@ -315,7 +328,82 @@ export function applyIdentify(
   // The engine the book settles itself (a printed code, a printed size, or the only engine) is not a question.
   const picked = pickBookEngine(withCodes);
   row.engineChoice = picked ? [...picked] : null;
+  if (row.book.car_choices) startCarVersions(row);
   refreshRow(row);
+}
+
+/** The versions question from the start: the default ticks for the row's country, nothing confirmed. */
+function startCarVersions(row: BatchRow): void {
+  const choices = row.book?.car_choices;
+  if (!choices) return;
+  row.carVersions = { ticks: defaultVersionTicks(choices, effectiveMarket(row)), step: "ask", error: "" };
+  dropVersionsCheck(row);
+}
+
+/** What the last check answered is about other versions now: the engines and the dates come from the ticked ones. */
+function dropVersionsCheck(row: BatchRow): void {
+  row.scopePreview = null;
+  row.engineChoice = null;
+}
+
+/** True for a booklet that names two cars: the owner confirms its versions, and no engine or family is asked. */
+export function asksCarVersions(row: BatchRow): boolean {
+  const choices = row.book?.car_choices;
+  if (!choices || !row.carVersions || row.placedFamily) return false;
+  // No family found: still these cars' question (a car in the catalogue is never offered to be added again), unless the
+  // booklet prints a model code or engine that none of them has.
+  return Boolean(row.book?.families.length) || choices.cars.some((car) => car.state !== "not_named");
+}
+
+type VersionFamily = FamilyRow & { years: NonNullable<FamilyRow["years"]> };
+
+/**
+ * The families of the ticked versions, for a booklet whose printed code fits no family's label: the match found none,
+ * but its versions can still be ticked. The server works out the families it saves from the versions again.
+ */
+export function versionFamilies(row: BatchRow): VersionFamily[] {
+  const out = new Map<string, VersionFamily>();
+  for (const id of confirmedCarIds(row) ?? []) {
+    const car = row.book?.car_choices?.cars.find((one) => one.id === id);
+    if (!car?.platform_id) continue;
+    const family = out.get(car.platform_id) ??
+      { platform_id: car.platform_id, name: car.model, label: null, make: car.make, model: car.model, years: [] };
+    family.years.push({ from: car.year_from, to: car.year_to });
+    out.set(car.platform_id, family);
+  }
+  return [...out.values()];
+}
+
+/** Tick or untick one version. A changed answer has to be confirmed again. */
+export function toggleCarVersion(row: BatchRow, id: string): void {
+  const answer = row.carVersions;
+  const car = row.book?.car_choices?.cars.find((one) => one.id === id);
+  if (!answer || !car?.can_tick) return;
+  const ticks = answer.ticks.includes(id) ? answer.ticks.filter((one) => one !== id) : [...answer.ticks, id];
+  row.carVersions = { ticks, step: "ask", error: "" };
+  dropVersionsCheck(row);
+  refreshRow(row);
+}
+
+/** The owner's yes to the ticked versions: the server checks them before the row is Ready. */
+export function confirmCarVersions(row: BatchRow): void {
+  if (!row.carVersions?.ticks.length) return;
+  row.carVersions = { ...row.carVersions, step: "checking", error: "" };
+  dropVersionsCheck(row);
+  refreshRow(row);
+}
+
+/** The check could not be made: the row stays with the owner, never Ready on an unchecked answer. */
+export function carVersionsNotChecked(row: BatchRow, message: string): void {
+  if (!row.carVersions) return;
+  row.carVersions = { ...row.carVersions, step: "ask", error: message };
+  dropVersionsCheck(row);
+  refreshRow(row);
+}
+
+/** The versions the upload and the preview send. Undefined for every other book. */
+export function confirmedCarIds(row: BatchRow): string[] | undefined {
+  return asksCarVersions(row) && row.carVersions?.step !== "ask" ? [...(row.carVersions?.ticks ?? [])] : undefined;
 }
 
 /** The plain reason a navigation / multimedia book is not added (BU-ENG-23): it holds no maintenance values. */
@@ -598,7 +686,7 @@ export function needsPlacement(row: BatchRow): boolean {
   if (row.status === "navigation" || book.doc_type === "navigation") return false;
   // A file that is not a car manual is never placed either: there is nothing to add and no override (owner, 4 Dec).
   if (row.status === "not_a_manual" || book.doc_type === "not_a_manual") return false;
-  return book.families.length === 0 || row.refusal === "car";
+  return (book.families.length === 0 && !asksCarVersions(row)) || row.refusal === "car";
 }
 
 /** The close families the panel offers as picks, in Roam's order. Empty: only the car picker is left. */
@@ -647,6 +735,8 @@ function carWithYear(row: BatchRow): string {
 export function engineAsks(row: BatchRow): boolean {
   const book = row.book;
   if (!book || book.source === "library") return false;
+  // The confirmed versions carry their own engines.
+  if (asksCarVersions(row)) return false;
   if (row.engineChoice != null) return false;
   return book.engines.length > 1;
 }
@@ -663,6 +753,9 @@ function missingAnswer(row: BatchRow): string | null {
     return "Roam could not tell what kind of document this is. Choose Owner's manual or Maintenance note.";
   }
   if (!effectiveMarket(row)) return "Choose the country this book is written for.";
+  if (asksCarVersions(row) && row.book?.car_choices && row.carVersions && row.carVersions.step !== "checked") {
+    return carVersionsQuestion(row.book.car_choices, row.carVersions, effectiveMarket(row));
+  }
   if (!effectivePages(row).length) return "Choose the pages to read.";
   if (engineAsks(row)) return engineReason(row);
   return null;
@@ -695,7 +788,7 @@ export function refreshRow(row: BatchRow): void {
   }
   const families = rowFamilies(row);
   row.canRetry = false;
-  if (!families.length) {
+  if (!families.length && !asksCarVersions(row)) {
     // Roam could not place the car: the row opens the car choices, never a dead end with only Remove (BU-ENG-06).
     if (book.match_problem === "several_generations") {
       row.status = "needs_you";
@@ -707,7 +800,7 @@ export function refreshRow(row: BatchRow): void {
     }
     return;
   }
-  if (row.preset && !families.some((family) => family.platform_id === row.preset?.platformId)) {
+  if (row.preset && families.length && !families.some((family) => family.platform_id === row.preset?.platformId)) {
     row.status = "wrong_car";
     row.reason = `This is a ${rowCar(row)} book, not the ${row.preset.name}. It will not be uploaded.`;
     return;
@@ -741,6 +834,7 @@ export function refreshRow(row: BatchRow): void {
  */
 export function applyScopePreview(row: BatchRow, answer: ScopePreviewAnswer): void {
   row.scopePreview = answer;
+  if (asksCarVersions(row) && row.carVersions) row.carVersions = { ...row.carVersions, step: "checked", error: "" };
   if (row.engineChoice == null && answer.engine_codes?.length) row.engineChoice = [...answer.engine_codes];
   refreshRow(row);
 }
@@ -812,7 +906,10 @@ export function settleBookEngines(row: BatchRow, codes: string[]): void {
 }
 
 export function setCountry(row: BatchRow, market: Market): void {
+  const changed = effectiveMarket(row) !== market;
   row.market = market;
+  // Another country has other versions: start again from the ones on sale there.
+  if (changed && asksCarVersions(row)) startCarVersions(row);
   refreshRow(row);
 }
 
@@ -886,6 +983,10 @@ export function rowKind(row: BatchRow): string {
 export function rowBuiltRun(row: BatchRow): string {
   const book = row.book;
   if (!book) return "";
+  if (asksCarVersions(row) && book.car_choices && row.carVersions) {
+    const run = versionBuiltRun(row.carVersions, row.scopePreview ?? null, book, defaultVersionTicks(book.car_choices, effectiveMarket(row)));
+    return run ? builtRunLabel(run) : "";
+  }
   // BU-ENG-51: the car's own run wins over the copy's edition (`car_run`, the catalogue car its first 型式 code names),
   // so a later part number's 初版 never reads as the car's start. A book whose car the catalogue does not have keeps the
   // run its own first edition proves.

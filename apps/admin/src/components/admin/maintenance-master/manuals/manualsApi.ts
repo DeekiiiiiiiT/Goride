@@ -400,6 +400,8 @@ export type ManualDetail = {
     year_from?: number | null;
     year_to?: number | null;
     printed_date?: string | null;
+    /** Only a booklet that names two cars: how its versions were chosen. */
+    car_scope?: { note?: string } | null;
     /** The engines the owner said the book is for. Null = not answered yet; [] = the whole line. */
     engine_codes?: string[] | null;
     engine_note?: string | null;
@@ -465,6 +467,39 @@ export async function getManualPagePdf(token: string, id: string, page: number):
   return await res.arrayBuffer();
 }
 
+/**
+ * A booklet that names two cars ("Tank/Roomy"): every catalogue version of those cars, judged by the booklet's date.
+ * Mirrors `maintenance_manual_car_choice.ts` on the server, which decides; the window only shows it.
+ */
+export type CarChoice = {
+  id: string;
+  platform_id: string | null;
+  make: string;
+  model: string;
+  chassis_code: string | null;
+  engine_code: string | null;
+  engine_type: string | null;
+  engine_displacement_l: number | null;
+  drivetrain: string | null;
+  trim: string | null;
+  market: string | null;
+  year_from: number | null;
+  month_from: number | null;
+  year_to: number | null;
+  month_to: number | null;
+  state: "on_sale" | "not_sure" | "ended_before" | "started_between" | "started_after" | "not_named" | "not_ready";
+  can_tick: boolean;
+  ticked: boolean;
+  /** Why it is not ticked. Blank when there is nothing to add. */
+  reason: string;
+};
+export type CarChoices = {
+  basis: "print_date" | "first_edition" | "owner";
+  date: string | null;
+  names: Array<{ printed: string; model: string | null }>;
+  cars: CarChoice[];
+};
+
 export type UploadStart = {
   platform_id: string;
   /** The other model families the same book covers (one book, one check). */
@@ -508,6 +543,8 @@ export type UploadStart = {
   page_engine_cc?: Record<string, number>;
   /** The catalogue cars this book added, so the upload can stamp them as "added from a manual" (BU-ENG-36). */
   added_car_ids?: string[];
+  /** A two-name booklet: the exact catalogue versions the owner confirmed. The server works out the dates from them. */
+  confirmed_car_ids?: string[];
   /** The country the book is written for, as the reader read it. */
   country?: string | null;
   /**
@@ -586,6 +623,8 @@ export type IdentifyResult = {
   country?: string | null;
   /** Why no family matched: not in the catalogue, or several generations and nothing says which. */
   match_problem?: "not_in_catalogue" | "several_generations" | null;
+  /** Only for a booklet that names two cars: the versions it may be for. */
+  car_choices?: CarChoices | null;
   /** Every catalogue family the document fits (Roomy 2WD and 4WD both). Empty: the car is not in the catalogue. */
   families: Array<{
     platform_id: string;
@@ -659,6 +698,16 @@ export type ScopePreviewAnswer = {
   needs_you: string | null;
   /** "No car can be filled: …" — set only when the list has no car at all. */
   no_cars_reason: string | null;
+  /** A two-name booklet: the versions checked, and the build dates they give. Exactly what the upload saves. */
+  confirmed?: {
+    car_ids: string[];
+    basis: CarChoices["basis"];
+    note: string;
+    year_from: number | null;
+    month_from: number | null;
+    year_to: number | null;
+    month_to: number | null;
+  };
 };
 
 /**

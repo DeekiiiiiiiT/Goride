@@ -64,7 +64,7 @@ export const VERSION_FRONT_PAGES = 12;
 /** The book columns the re-place pass (`retickDrafts`) reads. */
 export const VERSION_BOOK_COLUMNS =
   "id, platform_id, extra_platform_ids, market, title, make, model, models, page_count, pages, page_from, page_offset, " +
-  "year_from, year_to, month_from, month_to, engine_codes, model_codes, powertrain, page_engine_cc, doc_type, status";
+  "year_from, year_to, month_from, month_to, engine_codes, model_codes, powertrain, page_engine_cc, car_scope, doc_type, status";
 
 /* ----------------------------------------------------------------------------------------------------------------
  * The page finder
