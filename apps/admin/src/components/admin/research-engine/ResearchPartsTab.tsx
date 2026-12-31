@@ -7,6 +7,7 @@ import { ManualBadge } from "../vehicle-catalog/ManualBadge";
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { useAuth } from "../../auth/AuthContext";
+import { dominionCan } from "@roam/auth-client/dominionPermissions";
 import {
   researchApi,
   type ResearchJobListItem,
@@ -82,7 +83,7 @@ export const inScope = (scope: ResearchScope | undefined, carId: string | null, 
   !scope || ((!scope.carId || scope.carId === carId) && !(carId && scope.notCars?.has(carId)) && (!scope.needsOnly || needs));
 
 export function ResearchPartsTab({ onCount, scope, onChanged }: { onCount?: (n: number) => void; scope?: ResearchScope; onChanged?: () => void }) {
-  const { session } = useAuth();
+  const { session, role } = useAuth();
   const token = session?.access_token ?? "";
   const [summary, setSummary] = useState<ResearchSummary | null>(null);
   const [jobs, setJobs] = useState<ResearchJobListItem[]>([]);
@@ -261,7 +262,7 @@ export function ResearchPartsTab({ onCount, scope, onChanged }: { onCount?: (n: 
       {scope ? null : <SummaryCards summary={summary} />}
 
       {summary?.paused ? (
-        <RePaused reason={pauseReasonText(summary.pausedReason, summary.autoResumeAt)} busy={resuming} onResume={() => void resume()} />
+        <RePaused reason={pauseReasonText(summary.pausedReason, summary.autoResumeAt)} busy={resuming} onResume={dominionCan(role, "catalog.write") ? () => void resume() : undefined} />
       ) : null}
 
       {toastMsg ? (

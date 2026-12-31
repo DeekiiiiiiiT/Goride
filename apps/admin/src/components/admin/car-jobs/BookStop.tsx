@@ -78,17 +78,19 @@ function Box({ d, kind, state, missing, books, canWrite, onAdd, onCantFind, onLo
   );
 }
 
-export function BookStop({ d, token, canWrite, busy, onCantFind, onLook }: { d: CarJob; token: string; canWrite: boolean; busy: string; onCantFind: (what: BookKind) => void; onLook: (what: BookKind) => void }) {
+export function BookStop({ d, token, canWrite, busy, onStay, onNext, onCantFind, onLook }: { onStay: () => void; onNext: () => void; d: CarJob; token: string; canWrite: boolean; busy: string; onCantFind: (what: BookKind) => void; onLook: (what: BookKind) => void }) {
   const client = useQueryClient();
   const [adding, setAdding] = useState<BookKind | null>(null);
   const [added, setAdded] = useState<{ kind: BookKind; ids: string[] } | null>(null);
   const cars = useQuery({ queryKey: ["vehicle-catalog-picker"], queryFn: () => listVehicleCatalogPicker(token), enabled: Boolean(adding && token), staleTime: 600_000 });
   const platform = useMemo(() => (cars.data?.items.find((c) => c.id === d.id) as { platform_id?: string | null } | undefined)?.platform_id ?? null, [cars.data, d.id]);
+  // The window starts again whenever this changes, so it must stay the same thing while files are in it.
+  const preset = useMemo(() => (platform ? { platformId: platform, name: `${d.make} ${d.model}` } : null), [platform, d.make, d.model]);
   const fresh = () => { void client.invalidateQueries({ queryKey: JOBS_KEY }); void client.invalidateQueries({ queryKey: ["service-schedules"] }); };
   const manuals = d.books.filter((b) => b.type === "owners_manual");
   // A manual with the schedule printed in it counts for both.
   const schedules = d.books.filter((b) => b.type !== "owners_manual" || b.rules > 0);
-  const box = (kind: BookKind) => ({ d, kind, canWrite, state: d.steps[kind], missing: d[kind].missing, busy: busy === kind, onAdd: () => setAdding(kind), onCantFind: () => onCantFind(kind), onLook: () => onLook(kind) });
+  const box = (kind: BookKind) => ({ d, kind, canWrite, state: d.steps[kind], missing: d[kind].missing, busy: busy === kind, onAdd: () => { onStay(); setAdding(kind); }, onCantFind: () => onCantFind(kind), onLook: () => onLook(kind) });
   const close = () => { setAdding(null); fresh(); };
   return (
     <>
@@ -104,10 +106,10 @@ export function BookStop({ d, token, canWrite, busy, onCantFind, onLook }: { d: 
       ) : null}
       {adding && cars.data ? (
         <div className="maintenance-master-stitch">
-          <AddManualsDialog open token={token} catalog={cars.data.items} preset={platform ? { platformId: platform, name: `${d.make} ${d.model}` } : null} onClose={close} onDone={(_n, ids) => { const kind = adding; close(); if (ids?.length) setAdded({ kind, ids }); }} onCatalogChanged={() => void client.invalidateQueries({ queryKey: ["vehicle-catalog-picker"] })} />
+          <AddManualsDialog open token={token} catalog={cars.data.items} preset={preset} onClose={close} onDone={(_n, ids) => { const kind = adding; close(); if (ids?.length) setAdded({ kind, ids }); }} onCatalogChanged={() => void client.invalidateQueries({ queryKey: ["vehicle-catalog-picker"] })} />
         </div>
       ) : null}
-      {added ? <AfterUpload d={d} ids={added.ids} onClose={() => { setAdded(null); fresh(); }} onAnother={() => { const kind = added.kind; setAdded(null); fresh(); setAdding(kind); }} /> : null}
+      {added ? <AfterUpload d={d} ids={added.ids} onClose={() => { setAdded(null); fresh(); onNext(); }} onAnother={() => { const kind = added.kind; setAdded(null); fresh(); setAdding(kind); }} /> : null}
     </>
   );
 }
@@ -140,18 +142,19 @@ export function AfterUpload({ d, ids, onClose, onAnother }: { d: CarJob; ids: st
   const failed = books.some((b) => b.isError) && !first;
   const reading = ready.some((b) => b.status === "reading");
   const both = ready.length > 1;
+  const stopped = ready.find((b) => b.status === "stopped");
   const kind: BookKind = first?.type === "owners_manual" ? "manual" : "schedule";
-  const open = !reading && first && !first.why ? (["manual", "schedule"] as const).filter((k) => d.steps[k] === "open" && (kind === k || (kind === "manual" && k === "schedule"))) : [];
+  const open = !reading && !stopped && first && !first.why ? (["manual", "schedule"] as const).filter((k) => d.steps[k] === "open" && (kind === k || (kind === "manual" && k === "schedule"))) : [];
   const waiting = first?.status === "waiting_check" || d.books.some((b) => ids.includes(b.id) && b.toCheck > 0);
-  const helped = Math.max(0, ...ready.filter((b) => !b.why).map((b) => b.cars));
+  const helped = Math.max(0, ...ready.filter((b) => !b.why && b.status !== "stopped").map((b) => b.cars));
   return (
-    <Dialog testId="after-upload" width={600} title={!first ? "Adding it" : both ? `${ready.length} books added` : kind === "manual" ? "Manual added" : "Schedule added"} onClose={onClose} footer={<><Btn onClick={onAnother}>Add another</Btn><Btn kind="primary" onClick={onClose} data-testid="after-done">Done</Btn></>}>
+    <Dialog testId="after-upload" width={600} title={!first ? "Adding it" : stopped ? "Reading stopped" : both ? `${ready.length} books added` : kind === "manual" ? "Manual added" : "Schedule added"} onClose={onClose} footer={<><Btn onClick={onAnother}>Add another</Btn><Btn kind="primary" onClick={onClose} data-testid="after-done">Done</Btn></>}>
       {failed ? <CouldNotLoad onRetry={() => books.forEach((b) => void b.refetch())} /> : !first ? <div className="pdb-skel h-48 rounded-[20px]" aria-busy="true" aria-label="Loading" /> : (
         <div className="flex flex-col gap-5 pb-2">
           {ready.map((b) => (
             <div key={b.id} className="flex flex-col gap-4">
               <div className="flex items-center gap-4"><Cover make={d.make} /><div className="min-w-0"><p className="pdb-head break-words text-[17px] font-bold leading-6">{b.title}</p><p className="text-[14px] text-[var(--pdb-muted)]">{bookDates(b)}</p></div></div>
-              {b.why ? <Strip tone="warn" icon="error"><span data-testid="after-why">It doesn't cover this {d.model}: {b.why}</span></Strip> : d.build && b.from != null && b.to != null ? <Bars car={d.build} book={[b.from, b.to]} name={`This ${d.model}`} /> : null}
+              {b.status === "stopped" ? <Strip tone="warn" icon="error"><span data-testid="after-stopped">Roam couldn't finish reading it, so it doesn't count yet</span><Btn className="mt-2 self-start" onClick={() => openBook(b.id)}>Open it</Btn></Strip> : b.why ? <Strip tone="warn" icon="error"><span data-testid="after-why">It doesn't cover this {d.model}: {b.why}</span></Strip> : d.build && b.from != null && b.to != null ? <Bars car={d.build} book={[b.from, b.to]} name={`This ${d.model}`} /> : null}
             </div>
           ))}
           <Road steps={d.steps} now={stopOf(d.next)} />

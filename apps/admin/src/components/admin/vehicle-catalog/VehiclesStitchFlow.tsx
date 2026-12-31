@@ -98,7 +98,7 @@ export function VehiclesStitchFlow({
   onOpenLegacy: () => void;
 }) {
   const cap = vehiclesCaptureFromUrl();
-  const [forJob] = useState(() => new URLSearchParams(window.location.search).get("then") === "job");
+  const [forJob, setForJob] = useState(() => new URLSearchParams(window.location.search).get("then") === "job");
   const capRoute = useMemo(() => captureInitialRoute(cap), [cap]);
   const [route, setRoute] = useState<Route>(() => {
     if (cap) {
@@ -553,7 +553,7 @@ export function VehiclesStitchFlow({
         presetModel={addPresetModel ?? (model || undefined)}
         addCarReviewCapture={cap === "vehicles_add_a_car"}
         onBack={forJob ? () => goDominionPage("pending-motor-vehicles") : toHome}
-        onOpenCar={(r) => openCar(r)}
+        onOpenCar={(r) => { setForJob(false); openCar(r); }}
         onSubmit={async (draft) => {
           if (!token) throw new Error("Your sign-in ran out. Sign in again and try once more.");
           // The form stores the maker as makeSelection / makeOther (there is no "make" field). Without this every
@@ -579,6 +579,7 @@ export function VehiclesStitchFlow({
           toast.success(`${created.make} ${created.model} added`);
           // Came from "It isn't here" in Pending catalog: start its job and go back there.
           if (forJob) {
+            setForJob(false); // this one car only
             const started = await carJobsApi.start(created.id).catch(() => null /* the car is saved; said just below */);
             if (started) return goDominionPage("pending-motor-vehicles", { job: started.id });
             toast.error("The car is saved. Start it from Pending catalog.");

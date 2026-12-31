@@ -7,6 +7,7 @@ import { ManualBadge, ManualModelBadge } from "../vehicle-catalog/ManualBadge";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useAuth } from "../../auth/AuthContext";
+import { dominionCan } from "@roam/auth-client/dominionPermissions";
 import {
   researchApi,
   type ResearchCar,
@@ -97,7 +98,8 @@ function AppChips({ j, waiting }: { j: ResearchJobListItem; waiting?: number }) 
 }
 
 export function ResearchVehiclesTab({ onCount, onOpenWaitingCar, scope, onChanged }: { onCount?: (n: number) => void; onOpenWaitingCar: (job: string, app: "plug" | "fleet") => void; scope?: ResearchScope; onChanged?: () => void }) {
-  const { session } = useAuth();
+  const { session, role } = useAuth();
+  const canWrite = dominionCan(role, "catalog.write");
   const token = session?.access_token ?? "";
   const [allJobs, setJobs] = useState<ResearchJobListItem[]>([]);
   // A car waiting to be matched has its own card on the page, so a narrowed list leaves it out.
@@ -169,6 +171,7 @@ export function ResearchVehiclesTab({ onCount, onOpenWaitingCar, scope, onChange
       <ModelReview
         token={token}
         job={openJob}
+        canWrite={canWrite}
         onBack={() => {
           setOpenJob(null);
           void load();
@@ -342,6 +345,7 @@ export function ResearchVehiclesTab({ onCount, onOpenWaitingCar, scope, onChange
         <VehicleProposalDrawer
           token={token}
           job={openJob}
+          canWrite={canWrite}
           onClose={() => setOpenJob(null)}
           onChanged={(msg) => {
             setToastMsg(msg);

@@ -43,6 +43,9 @@ export function CarJobPage({ place, token, canWrite, owner, go, up }: { place: J
   const looked = useQuery({ queryKey: [...JOBS_KEY, "facts", place.job], queryFn: () => researchApi.jobs(token, ["vehicle_identity", "vehicle"]), enabled: Boolean(token), staleTime: 60_000 });
   const facts = (looked.data ?? []).find((j) => j.vehicleCatalogId === place.job && j.state === "needs_review" && !j.roamPlug && !j.roamFleet) ?? null;
 
+  // A question about the car itself (its frame code) is on the other side of the Questions page.
+  const aboutCar = (looked.data ?? []).filter((j) => j.vehicleCatalogId === place.job && (j.state === "needs_review" || j.state === "browser_check")).length;
+
   const back = () => up({ job: "", stop: "", view: "" });
   const d = query.data && !("movedTo" in query.data) ? query.data : null;
   if (!d) {
@@ -108,7 +111,7 @@ export function CarJobPage({ place, token, canWrite, owner, go, up }: { place: J
         ) : null}
       </>
     ),
-    book: () => <BookStop d={d} token={token} canWrite={canWrite} busy={change.busy} onCantFind={(what) => setCantFind({ what, name: WHAT[what] })} onLook={(what) => look(what, WHAT[what])} />,
+    book: () => <BookStop d={d} token={token} canWrite={canWrite} busy={change.busy} onStay={() => go({ stop: "book" }, "replace")} onNext={() => go({ stop: "" }, "replace")} onCantFind={(what) => setCantFind({ what, name: WHAT[what] })} onLook={(what) => look(what, WHAT[what])} />,
     page: () => (
       <>
         {d.pages.length ? (
@@ -133,7 +136,7 @@ export function CarJobPage({ place, token, canWrite, owner, go, up }: { place: J
         {d.pages.length && d.counts.missing ? <Strip tone="plain" icon="info">Parts come from each section's own page. {d.counts.missing} still missing.</Strip> : null}
       </>
     ),
-    parts: () => at.car === "open" ? <Strip tone="plain" icon="help">Say what powers this car first</Strip> : <PartsStop d={d} token={token} canWrite={canWrite} owner={owner} change={change} openCode={part} onOpen={(code) => { change.clear(); setPart(code); }} onCantFind={(p) => setCantFind({ what: p.code, name: p.label.toLowerCase() })} onQuestions={() => go({ view: "questions", rows: "parts" })} onAddPage={(about) => setPage({ about })} onChanged={fresh} />,
+    parts: () => at.car === "open" ? <Strip tone="plain" icon="help">Say what powers this car first</Strip> : <PartsStop d={d} token={token} canWrite={canWrite} owner={owner} change={change} openCode={part} onOpen={(code) => { change.clear(); setPart(code); }} onCantFind={(p) => setCantFind({ what: p.code, name: p.label.toLowerCase() })} onQuestions={() => go({ view: "questions", rows: d.counts.questions > aboutCar ? "parts" : "cars" })} onAddPage={(about) => setPage({ about })} onChanged={fresh} />,
   };
   const TITLE: Record<Stop, string> = { car: "Which car", book: "Manual and schedule", page: "Catalogue page", parts: "Key parts" };
 

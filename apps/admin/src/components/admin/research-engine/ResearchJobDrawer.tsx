@@ -20,6 +20,7 @@ import { patchPendingPartsGroup, type PendingPartsQueueGroup } from "../../../se
 import { AddedPickPartPanel } from "../vehicle-catalog/pending-parts/AddedPickPartPanel";
 import { SavedPageOverlay } from "./SavedPageOverlay";
 import { useAuth } from "../../auth/AuthContext";
+import { dominionCan } from "@roam/auth-client/dominionPermissions";
 import { picturesForNumbers, type PartPicture } from "../part-pictures/partPicturesApi";
 import {
   AI_LINE,
@@ -102,6 +103,8 @@ export function ResearchJobDrawer({ token, jobId: jobIdProp, group, fallbackTitl
   // Saved pages (docs/saved-page-parts-audit.md S1 / S5): "Check this part" may open another job in this same drawer.
   const [jobOverride, setJobOverride] = useState<string | null>(null);
   const { role } = useAuth();
+  // Look-only staff see what Roam found and no buttons. The server refuses them too.
+  const canWrite = dominionCan(role, "catalog.write");
   useEffect(() => setJobOverride(null), [jobIdProp]);
   const jobId = jobOverride ?? jobIdProp;
   const [savedPageOpen, setSavedPageOpen] = useState(false);
@@ -347,7 +350,7 @@ export function ResearchJobDrawer({ token, jobId: jobIdProp, group, fallbackTitl
       )
     ) : null;
 
-  const footerNode = footer || groupFooter ? (
+  const footerNode = canWrite && (footer || groupFooter) ? (
     <div className="flex w-full flex-col gap-3">
       {footer ? <div className="flex w-full flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:justify-between">{footer}</div> : null}
       {groupFooter}
@@ -380,6 +383,7 @@ export function ResearchJobDrawer({ token, jobId: jobIdProp, group, fallbackTitl
           proposalIds={openConflict.proposal_ids}
           readAt={readAt}
           busy={busy}
+          canWrite={canWrite}
           onPick={(p) =>
             void run("Picked", () => researchApi.resolveConflict(token, openConflict.id, { resolution: "picked", proposalId: p.id }), {
               message: `Added ${itemName} (${p.brand} ${p.part_number}) for ${carName}. The other number is set aside.`,
@@ -413,9 +417,9 @@ export function ResearchJobDrawer({ token, jobId: jobIdProp, group, fallbackTitl
             canAnswer={role === "platform_owner"}
             onAnswer={answerQuestion}
           />
-          <PartsButton variant="secondary" className="!min-h-[44px] w-full" onClick={() => setStepsOpen(true)} data-testid="drawer-question-steps">
+          {canWrite ? <PartsButton variant="secondary" className="!min-h-[44px] w-full" onClick={() => setStepsOpen(true)} data-testid="drawer-question-steps">
             <DIcon name="open_in_new" className="text-[18px]" /> Or check it on the website step by step
-          </PartsButton>
+          </PartsButton> : null}
           {browserChecks ? (
             <p className={`text-[13px] ${D_MUTED}`}>
               Browser checks open: {browserChecks.open} · a check left for 30 days closes as Couldn&apos;t find.
@@ -424,7 +428,9 @@ export function ResearchJobDrawer({ token, jobId: jobIdProp, group, fallbackTitl
         </div>
       ) : null}
 
-      {detail && !answered && !openConflict && state === "browser_check" && !questionMode ? (
+      {detail && !answered && !openConflict && state === "browser_check" && !questionMode ? !canWrite ? (
+        <p className={`${D_CARD} p-5 text-[14px] ${D_MUTED}`} data-testid="drawer-look-only">Somebody has to check this one on the website.</p>
+      ) : (
         <BrowserCheckCard
           detail={detail}
           itemName={itemName}
@@ -1567,6 +1573,7 @@ function MakersDisagree({
   proposalIds,
   readAt,
   busy,
+  canWrite,
   onPick,
   onNeither,
 }: {
@@ -1575,6 +1582,7 @@ function MakersDisagree({
   proposalIds: string[];
   readAt: Map<string, string>;
   busy: boolean;
+  canWrite: boolean;
   onPick: (p: PartProposal) => void;
   onNeither: () => void;
 }) {
@@ -1604,9 +1612,9 @@ function MakersDisagree({
                 <PartsButton variant="secondary" disabled={!first?.block} onClick={() => setShown(shown === p.id ? null : p.id)}>
                   See the saved page text
                 </PartsButton>
-                <PartsButton variant="primary" disabled={busy} data-testid="use-this-one" onClick={() => onPick(p)}>
+                {canWrite ? <PartsButton variant="primary" disabled={busy} data-testid="use-this-one" onClick={() => onPick(p)}>
                   Use this one
-                </PartsButton>
+                </PartsButton> : null}
               </div>
             </div>
           );
@@ -1619,12 +1627,12 @@ function MakersDisagree({
           onHide={() => setShown(null)}
         />
       ) : null}
-      <div className="flex flex-col gap-2">
+      {canWrite ? <div className="flex flex-col gap-2">
         <PartsButton variant="danger" className="w-full !min-h-[40px]" disabled={busy} data-testid="neither-is-right" onClick={onNeither}>
           Neither is right
         </PartsButton>
         <p className={`text-center text-[13px] ${D_MUTED}`}>Nothing is added until you choose. The other number is set aside.</p>
-      </div>
+      </div> : null}
     </div>
   );
 }

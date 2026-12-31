@@ -98,7 +98,7 @@ function MissingPart({ d, p, canWrite, owner, change, onClose, onCantFind, onAdd
         )}
         {canWrite ? (
           <div className="flex gap-3 border-t border-[var(--pdb-border)] pt-5 [&>*]:flex-1 [&>*]:!px-2">
-            {p.componentId ? <Btn onClick={() => setNot(true)} data-testid="missing-not-on-car">Not on this car</Btn> : null}
+            {p.componentId && !oil ? <Btn onClick={() => setNot(true)} data-testid="missing-not-on-car">Not on this car</Btn> : null}
             {p.state === "not_found" ? <Btn icon="search" busy={change.busy === p.code} onClick={() => void change.run(p.code, async () => { await carJobsApi.lookAgain(d.id, p.code); return { said: `${p.label} is back on the list` }; }).then((ok) => { if (ok) onClose(); })}>Look again</Btn> : <Btn onClick={onCantFind} data-testid="missing-cant-find">I can't find it</Btn>}
           </div>
         ) : null}

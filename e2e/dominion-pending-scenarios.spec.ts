@@ -4,6 +4,7 @@ import { expectGoodLook } from "./fleetMaintenanceCheckHelpers";
 import { isPhone, setDark, sql } from "./placesChecks";
 import { ask, clearCars, gapsOf, jobOf, partOf, seedCars, setFor, type Set_ } from "./carJobsFixture";
 import { clear, fleetCar, letters } from "./fleetCarHelpers";
+import { booklet } from "./twoCarBookletsFixture";
 
 /** Dominion → Vehicles → Pending catalog: one job per car (docs/plans/dominion-pending-catalog.md). Run: see playwright.dominion-pending-check.config.ts */
 let s: Set_;
@@ -204,9 +205,11 @@ test("17 nothing to do, no history, a car that's gone, and a car joined to anoth
   sql(`update public.vehicle_catalog set merged_into_id = '${s.car("Manual")}' where id = '${s.car("Nobody")}'`); await page.goto(`/?page=pending-motor-vehicles&job=${s.car("Nobody")}`); await expect(page.getByTestId("job-face")).toContainText(s.model("Manual")); await expect(page).toHaveURL(new RegExp(s.car("Manual"))); sql(`update public.vehicle_catalog set merged_into_id = null where id = '${s.car("Nobody")}'`);
 });
 
-test("18 research off says so and opens settings", async ({ page }) => {
-  await page.route(/catalog-research\/summary/, async (r) => { const res = await r.fetch(); return r.fulfill({ json: { ...(await res.json()), enabled: false } }); });
-  await list(page); await expect(page.getByTestId("jobs-notice")).toContainText("Research is off"); await page.getByTestId("jobs-notice").getByRole("button", { name: "Open settings" }).click(); await expect(page.getByTestId("jobs-view-settings")).toBeVisible(); await page.unrouteAll({ behavior: "ignoreErrors" });
+test("18 research off says so, opens settings, and the note goes once it is on", async ({ page }) => {
+  let on = false;
+  await page.route(/catalog-research\/summary/, async (r) => { const res = await r.fetch(); return r.fulfill({ json: { ...(await res.json()), enabled: on, paused: false } }); });
+  await list(page); await expect(page.getByTestId("jobs-notice")).toContainText("Research is off"); await page.getByTestId("jobs-notice").getByRole("button", { name: "Open settings" }).click(); await expect(page.getByTestId("jobs-view-settings")).toBeVisible();
+  on = true; await page.goBack(); await expect(seen(page, "jobs-needs")).toBeVisible(); await expect(page.getByTestId("jobs-notice")).toHaveCount(0); await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
 test("19 fold and unfold the stops, by hand and from the road, with the keyboard too", async ({ page }) => {
@@ -227,6 +230,8 @@ test("20 staff who only look see everything and can change nothing, on the serve
   await list(page, `&q=${s.tag}`); await expect(page.getByTestId("job-card")).toHaveCount(7); await expect(seen(page, "jobs-start")).toHaveCount(0); await expect(seen(page, "jobs-start-phone")).toHaveCount(0);
   await car(page, "Manual"); for (const id of ["job-add-manual", "job-cant-manual", "job-foot"]) await expect(page.getByTestId(id)).toHaveCount(0);
   await car(page, "Page"); await expect(page.getByTestId("job-add-page")).toHaveCount(0); await car(page, "Parts"); await tile(page, "LGT-WIPER").click(); await expect(page.getByTestId("missing-part")).toBeVisible(); for (const id of ["missing-add", "missing-not-on-car", "missing-cant-find"]) await expect(page.getByTestId(id)).toHaveCount(0);
+  ask(s, "Parts", "LGT-WIPER"); await page.goto(`/?page=pending-motor-vehicles&job=${s.car("Parts")}&view=questions&rows=parts`); await page.getByTestId(isPhone(page) ? "parts-card" : "parts-row").and(page.locator(":visible")).first().click(); const q = page.getByTestId("research-drawer"); await expect(q).toBeVisible(); await expect(q.getByRole("button", { name: /Looks right|Edit and add|Research again|Couldn't find|Undo|Mark as looking|Added — pick/ })).toHaveCount(0);
+  await page.goto("/?page=pending-motor-vehicles&view=settings"); await expect(page.getByTestId("engine-toggle")).toBeDisabled({ timeout: 30_000 }); await expect(page.getByTestId("practice-toggle")).toBeDisabled(); for (const id of ["engine-pause", "engine-resume", "cap-change"]) await expect(page.getByTestId(id)).toHaveCount(0);
   const [url, headers] = JSON.parse(calls[0]) as [string, Record<string, string>]; const root = url.replace(/\/car-jobs.*/, "/car-jobs");
   const keep = Object.fromEntries(Object.entries(headers).filter(([k]) => ["authorization", "apikey", "content-type"].includes(k)));
   const tried = await Promise.all([context.request.post(root, { headers: keep, data: { carId: s.car("Nobody") } }), context.request.post(`${root}/${s.car("Manual")}/gaps/manual`, { headers: keep }), context.request.post(`${root}/${s.car("Parts")}/not-on-car/HVAC-CABIN`, { headers: keep, data: { reason: "Checked" } })]);
@@ -235,4 +240,76 @@ test("20 staff who only look see everything and can change nothing, on the serve
 
 test("21 signed out sees nothing", async ({ browser, baseURL }) => {
   const out = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] } }); const page = await out.newPage(); await page.goto(`/?page=pending-motor-vehicles&job=${s.car("Parts")}`); await expect(page.locator('input[type="email"]').first()).toBeVisible({ timeout: 30_000 }); await expect(page.getByTestId("pending-catalog")).toHaveCount(0); await out.close();
+});
+
+/** Adds one made-up book from the car's page; the test copy's stand-in reader answers for it. */
+async function choose(page: Page, kind: "manual" | "schedule", model: string, more: Record<string, unknown> = {}) {
+  await page.getByTestId(`job-add-${kind}`).click(); await expect(page.getByTestId("mm-batch")).toBeVisible();
+  await page.getByTestId("mm-batch").locator('input[type="file"]').setInputFiles([await booklet({ model, doc_type: kind === "manual" ? "owners_manual" : "schedule", title: `${model} ${kind}`, printed_date: "2018-06-01", ...more })]);
+  await expect(page.getByTestId("mm-batch-row")).toHaveCount(1, { timeout: 30_000 });
+}
+/** The connection drops and comes back: the page reads the car again. */
+async function readAgain(page: Page) { await page.context().setOffline(true); await page.waitForTimeout(200); const again = page.waitForResponse((r) => API.test(r.url())); await page.context().setOffline(false); await again; }
+const booksOf = (model: string) => sql(`select id from public.maintenance_manual where title like '%${model}%' and id::text not like '${s.like}'`).split("\n").filter(Boolean);
+const dropBooks = () => sql(`delete from public.maintenance_task_templates where manual_id in (select id from public.maintenance_manual where title like '%${s.tag} %'); delete from public.maintenance_manual where title like '%${s.tag} %'`);
+
+test("22 add a schedule for real: the files survive a refresh, and the window stays until it is read", async ({ page }, info) => {
+  test.setTimeout(120_000);
+  await list(page, `&q=${s.tag}`); await card(page, `Toyota ${s.model("Schedule")}`).getByTestId("job-next").click(); await expect(page.getByTestId("job-face")).toHaveAttribute("data-next", "schedule");
+  await choose(page, "schedule", s.model("Schedule")); await expect(page.getByTestId("mm-batch-row")).toHaveAttribute("data-status", "ready", { timeout: 30_000 });
+  // Something about the car changes while the files are in the window.
+  sql(`select public.close_car_job_gap('${s.car("Schedule")}', 'LGT-WIPER', null)`); await readAgain(page); await page.waitForTimeout(500);
+  await expect(page.getByTestId("mm-batch-row")).toHaveCount(1); await expect(page.getByTestId("mm-batch-row")).toHaveAttribute("data-status", "ready", { timeout: 30_000 });
+  await page.getByTestId("mm-batch-upload-all").click(); const done = page.getByTestId("after-upload"); await expect(done.or(page.getByTestId("mm-batch-done"))).toBeVisible({ timeout: 45_000 }); if (await page.getByTestId("mm-batch-done").count()) await page.getByTestId("mm-batch-done").click();
+  await expect(done).toBeVisible(); await expect(done).toContainText(s.model("Schedule")); const [id] = booksOf(s.model("Schedule")); expect(id).toBeTruthy();
+  // It is read and checked: the car now needs its page, and this window is still here.
+  sql(`update public.maintenance_manual set status = 'checked', year_from = 2016, month_from = 11, year_to = 2020, month_to = 8 where id = '${id}'; insert into public.maintenance_task_templates (task_name, template_scope, platform_id, component_id, manual_id, evidence_page, evidence_url, source_type, interval_km, status, confidence) select 'Change ' || c.op_code || ' ${id.slice(0, 8)}', 'platform', m.platform_id, c.id, m.id, 1, 'https://example.com/b', 'maker_manual', 10000, 'active', 'confirmed' from public.maintenance_manual m, public.maintenance_service_categories c where m.id = '${id}' and c.op_code in ('ENG-OIL', 'FILT-AIR')`);
+  expect(jobOf(s.car("Schedule")).next).toBe("page"); await readAgain(page); await expect(page.getByTestId("job-face")).toHaveAttribute("data-next", "page"); await expect(done).toBeVisible(); await look(page, info, "w-after-upload");
+  await page.getByTestId("after-done").click(); await expect(done).toHaveCount(0); await expect(stop(page, "page")).toHaveAttribute("data-open", "true"); await expect(stop(page, "book")).toHaveAttribute("data-open", "false"); dropBooks();
+});
+
+test("23 a book Roam couldn't finish reading says so, and never says it was added", async ({ page }, info) => {
+  test.setTimeout(120_000);
+  await page.route(/\/car-jobs\/[^/]+\/book\//, async (r) => { const res = await r.fetch(); return r.fulfill({ json: { ...(await res.json()), status: "stopped" } }); });
+  await car(page, "Schedule"); await choose(page, "schedule", s.model("Schedule")); await expect(page.getByTestId("mm-batch-row")).toHaveAttribute("data-status", "ready", { timeout: 30_000 }); await page.getByTestId("mm-batch-upload-all").click();
+  const done = page.getByTestId("after-upload"); await expect(done.or(page.getByTestId("mm-batch-done"))).toBeVisible({ timeout: 45_000 }); if (await page.getByTestId("mm-batch-done").count()) await page.getByTestId("mm-batch-done").click();
+  await expect(done).toContainText("Reading stopped"); await expect(page.getByTestId("after-stopped")).toBeVisible(); await expect(done).not.toContainText(/added/i); await look(page, info, "w-after-stopped"); await done.getByRole("button", { name: "Open it" }).click(); await expect(page).toHaveURL(/book=/); await page.unrouteAll({ behavior: "ignoreErrors" }); dropBooks();
+});
+
+test("24 the menu always opens the list, from a job and from another page's car", async ({ page }) => {
+  const menu = async () => { /* An inner page on a phone shows Back in place of the menu. */ if (isPhone(page)) { while (await b(page, "Back").count()) { await b(page, "Back").first().click(); await page.waitForTimeout(600); } if (await seen(page, "jobs-needs").count()) return; await page.waitForTimeout(900); await b(page, "Open menu").click(); } else if (await b(page, "Open menu").count()) await b(page, "Open menu").click(); const go = page.getByRole("button", { name: "Pending catalog" }).or(page.getByRole("link", { name: "Pending catalog" })).and(page.locator(":visible")); if (!(await go.count())) await page.getByRole("button", { name: /^Vehicles/ }).and(page.locator(":visible")).first().click(); await go.first().click(); };
+  await page.goto(`/?page=pending-motor-vehicles&job=${s.car("Parts")}&view=questions`); await expect(page.getByTestId("jobs-view-questions")).toBeVisible({ timeout: 30_000 }); await menu(); await expect(seen(page, "jobs-needs")).toBeVisible(); await expect(page).not.toHaveURL(/job=|view=|car=/);
+  await page.goto(`/?page=motor-vehicles&v=car&make=Toyota&model=${encodeURIComponent(s.model("Parts"))}&car=${s.car("Parts")}`); await expect(page.getByRole("heading", { name: new RegExp(s.model("Parts")) }).and(page.locator(":visible")).first()).toBeVisible({ timeout: 30_000 }); await menu(); await expect(seen(page, "jobs-needs")).toBeVisible(); await expect(page).not.toHaveURL(/car=/);
+});
+
+test("25 a question about the car itself opens where it is, and engine oil is never 'not on this car'", async ({ page }) => {
+  sql(`insert into public.catalog_research_job (job_type, group_key, vehicle_catalog_id, state, origin) values ('vehicle_identity', 'cj${s.n}:identity', '${s.car("Parts")}', 'needs_review', 'owner_fill')`);
+  await car(page, "Parts"); await stop(page, "parts").getByRole("button", { name: /^(Answer|See them)/ }).first().click(); await expect(page).toHaveURL(/rows=cars/); await expect(page.getByTestId(isPhone(page) ? "vehicles-card" : "vehicles-row").and(page.locator(":visible"))).toHaveCount(1);
+  await car(page, "Manual", "&stop=parts"); await tile(page, "ENG-OIL").click(); await expect(page.getByTestId("missing-part")).toBeVisible(); await expect(page.getByTestId("missing-not-on-car")).toHaveCount(0); await expect(page.getByTestId("missing-cant-find")).toBeVisible();
+});
+
+test("26 a car added from \"It isn't here\" gets its job; when that fails, only that car is sent back here", async ({ page }) => {
+  const drop = () => sql(`delete from public.car_job where vehicle_catalog_id in (select id from public.vehicle_catalog where model like '${s.tag} New%'); delete from public.vehicle_catalog where model like '${s.tag} New%'`); drop();
+  const add = async (model: string) => {
+    await page.getByTestId("add-maker-tile").filter({ hasText: "Toyota" }).first().click(); await page.getByTestId("add-model-input").fill(model); await seen(page, "add-next").click(); await page.getByTestId("add-year-from").fill("2018"); await page.getByTestId("add-year-to").fill("2021"); await seen(page, "add-next").click();
+    await page.getByTestId("add-drive-2wd").click(); await page.getByTestId("add-update-after").click(); await seen(page, "add-next").click(); await seen(page, "add-skip").click(); await expect(page.getByTestId("add-step-check")).toBeVisible(); await seen(page, "add-submit").click();
+  };
+  const fromHere = async () => { await list(page); await seen(page, isPhone(page) ? "jobs-start-phone" : "jobs-start").click(); await page.getByTestId("start-car-search").fill("zzznothing"); await page.getByTestId("start-car-new").click(); await expect(page.getByTestId("add-step-maker")).toBeVisible(); };
+  const started = (model: string) => sql(`select count(*) from public.car_job j join public.vehicle_catalog c on c.id = j.vehicle_catalog_id where c.model = '${model}'`);
+  await fromHere(); await add(`${s.tag} New One`); await expect(page.getByTestId("job-face")).toContainText(`${s.tag} New One`, { timeout: 30_000 }); expect(started(`${s.tag} New One`)).toBe("1");
+  await page.route(API, (r) => r.request().method() === "POST" ? r.abort() : r.continue()); await fromHere(); await add(`${s.tag} New Two`); await expect(toast(page, "Start it from Pending catalog")).toBeVisible({ timeout: 30_000 }); await page.unrouteAll({ behavior: "ignoreErrors" });
+  // The next car, added on the same visit, is an ordinary one.
+  await page.evaluate(() => { history.pushState({}, "", "/?page=motor-vehicles&v=add"); dispatchEvent(new PopStateEvent("popstate")); }); await expect(page.getByTestId("add-step-maker")).toBeVisible(); await add(`${s.tag} New Three`);
+  await expect(toast(page, `${s.tag} New Three added`)).toBeVisible({ timeout: 30_000 }); await expect(page).toHaveURL(/page=motor-vehicles/); await page.waitForTimeout(1_000); expect(started(`${s.tag} New Three`)).toBe("0"); await expect(page).toHaveURL(/page=motor-vehicles/); drop();
+});
+
+test("27 the list answers in under two seconds with 200 more cars", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "The server is timed once");
+  const drop = () => sql(`delete from public.car_job where vehicle_catalog_id::text like 'c4a90008%'; delete from public.vehicle_catalog where id::text like 'c4a90008%'`); drop();
+  sql(`insert into public.vehicle_catalog (id, make, model, chassis_code, engine_code, production_start_year, production_end_year, powertrain, fuel, market, vehicle_class, source) select ('c4a90008-0000-4000-8000-' || lpad(i::text, 12, '0'))::uuid, 'Toyota', 'Zqmany ' || i, 'ZQ9' || i, '1KR-FE', 2016, 2020, 'ice', 'petrol', 'JP', 'car', 'csv_import' from generate_series(1, 200) i; insert into public.car_job (vehicle_catalog_id) select id from public.vehicle_catalog where id::text like 'c4a90008%'`);
+  try {
+    const times: number[] = [];
+    for (let i = 0; i < 3; i += 1) { const answer = page.waitForResponse((r) => /car-jobs\?/.test(r.url())); await page.goto("/?page=pending-motor-vehicles&q=Zqmany"); const r = await answer; await r.finished(); times.push(r.request().timing().responseEnd); await expect(page.getByTestId("job-card").first()).toBeVisible(); }
+    console.log(`list with 200 more cars: ${times.map(Math.round).join(", ")} ms`); expect(Math.min(...times)).toBeLessThan(2_000);
+  } finally { drop(); }
 });
