@@ -129,6 +129,13 @@
       ]
     }
   ],
+  "redirects": [
+    {
+      "source": "/:page(privacy|terms){/}?",
+      "destination": "https://roamnexus.app/:page",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
       "source": "/((?!sw\\.js$|workbox-[^/]+\\.js$|manifest\\.webmanifest$|manifests/.*\\.webmanifest$|offline\\.html$|favicon\\.svg$|favicon\\.ico$|favicon-32\\.png$|apple-touch-icon\\.png$|icons/).*)",
