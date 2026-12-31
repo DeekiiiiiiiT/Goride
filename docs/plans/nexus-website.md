@@ -90,7 +90,7 @@ Same footer: six products; For business, Become a partner; About, Help; Privacy,
 | | What you can do | Buttons |
 |---|---|---|
 | **Fleet** | Know every car and driver · Fuel and tolls checked for you · Pay drivers the right amount · See what the business really makes. Then one line, **Coming to Fleet:** delivery, taxi, rental, trucking, shipping | **Open an account** (roamfleet.co/signup), **Sign in** (roamfleet.co), Google Play badge |
-| **Driver** | Record a trip · Snap the pump, the receipt is done · See what you earned. One line: works for one company or on your own | Google Play badge. iPhone: "iPhone app coming soon" |
+| **Driver** | Record a trip · Snap the pump, the receipt is done · See what you earned. One line: works with your company (a driver on their own has no Start Trip yet, seen 30 Dec) | Google Play badge. iPhone: "iPhone app coming soon" |
 | **Plug** | Buses, stops and fares · Gas stations and places near you · Help when you need it · Your vehicle's papers and service | Google Play badge, **Visit roamplug.app**. Kept short: roamplug.app is its real site |
 
 **6 to 8. A product still coming (one template).** First view as above with a "Coming soon" chip, three lines on what it will do, and "Tied to" in plain words. No date, no sign-up form, no store badge.
@@ -148,7 +148,7 @@ Run on the copy and again on live.
 ## 9. Build checklist
 - [ ] **0.** (written and checked 30 Dec 2026, waiting for the go-live word: main, then a hand deploy of apps/enterprise) Roam Driver section on today's live privacy page (finding 1)
 - [x] **A.** (built 30 Dec 2026: `node apps/nexus/site/preview.mjs`, checks in `check-site.mjs`; pages not built yet show a stand-in) Frame (top bar, footer, menu, 404), Home with its new buttons, **Fleet page**. → owner looks
-- [ ] **B.** Driver, Plug, Rides, Rush, Rush Courier, Find your app
+- [ ] **B.** Driver and Plug (built 30 Dec 2026), then Rides, Rush, Rush Courier, Find your app
 - [ ] **C.** For business, About, Help
 - [ ] **D.** Privacy and Terms
 - [ ] **E.** Small logo, browser tab picture, share picture for each page

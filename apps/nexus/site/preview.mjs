@@ -11,7 +11,7 @@ const HTML = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-
 let pages = import('./pages.mjs'); watch(join(here, 'pages.mjs'), () => { pages = import(`./pages.mjs?${Date.now()}`).catch((e) => { console.error(e.message); return import('./pages.mjs'); }); });
 const port = Number(process.argv[2] || 3050);
 const three = process.argv[3] || join(here, '../../plug/node_modules/three');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary' };
 
 createServer(async (req, res) => {
   let path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replaceAll('\\', '/');

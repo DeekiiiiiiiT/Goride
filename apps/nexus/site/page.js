@@ -13,7 +13,7 @@ if (road) {
   let long = 0;
   /** From the top, under every picture, to the bottom. */
   const lay = () => {
-    const W = page.clientWidth, H = page.clientHeight, at = page.getBoundingClientRect(), wide = innerWidth >= 900, boxes = [...page.querySelectorAll('figure')].map((f) => f.getBoundingClientRect());
+    const W = page.clientWidth, H = page.clientHeight, at = page.getBoundingClientRect(), wide = innerWidth >= (document.body.classList.contains('phones') ? 600 : 900), boxes = [...page.querySelectorAll('figure')].map((f) => f.getBoundingClientRect());
     const pts = boxes.map((b) => [wide ? b.left - at.left + b.width / 2 : W - 44, b.top - at.top + b.height * 0.5]), last = [wide ? W / 2 : W - 44, H + 60], all = [[wide ? W * 0.62 : W - 44, -60], ...pts, last];
     road.setAttribute('viewBox', `0 0 ${W} ${H}`); let d = `M${all[0]}`; for (let i = 1; i < all.length; i++) { const [x0, y0] = all[i - 1], [x, y] = all[i], m = (y - y0) * 0.55; d += `C${x0} ${y0 + m} ${x} ${y - m} ${x} ${y}`; }
     layers.forEach((l) => l.setAttribute('d', d)); long = way.getTotalLength(); rider.hidden = false; drive();

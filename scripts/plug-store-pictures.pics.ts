@@ -1,6 +1,7 @@
 /**
  * Makes docs/store/plug/*.png from the app itself on the local test copy:
  *   pnpm testcopy --slot=a --only=plug --built
+ * PLUG_PICS_OUT puts them somewhere else (the company website takes its own).
  *   TESTCOPY_SLOT=a node node_modules/@playwright/test/cli.js test -c scripts/plug-store-pictures.config.ts
  */
 import { randomUUID } from "node:crypto";
@@ -9,16 +10,18 @@ import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { lit, person, PLUG_KEY, sql, type Person } from "../e2e/partnersCheckHelpers";
 
-const OUT = join(__dirname, "../docs/store/plug"); mkdirSync(OUT, { recursive: true });
+const OUT = process.env.PLUG_PICS_OUT || join(__dirname, "../docs/store/plug"); mkdirSync(OUT, { recursive: true });
 const HERE = { lat: 17.9912, lng: -76.9563 }, always = Object.fromEntries(["sun", "mon", "tue", "wed", "thu", "fri", "sat"].map((d) => [d, ["00:00", "24:00"]]));
 const places: string[] = [], towns: string[] = [], routes: string[] = [];
+/** Gas stations and ATMs must have a brand. This one is made up, so no real company is in the pictures. */
+const BRAND = randomUUID();
 let who: Person, main = "";
 
 /** A sample place, some metres north and east of where the phone is. */
 function place(type: string, name: string, north: number, east: number, o: { address?: string; park?: string; has?: string[]; prices?: unknown } = {}) {
   const id = `pics-${randomUUID()}`; places.push(id);
   const details = JSON.stringify({ opening: always, ...(o.park ? { park: o.park } : {}) });
-  sql(`insert into places.place (id, place_type, name, lat, lng, country, status, address, attributes, parish) values (${lit(id)}, ${lit(type)}, ${lit(name)}, ${HERE.lat + north / 111_195}, ${HERE.lng + east / 105_900}, 'JM', 'verified', ${o.address ? lit(o.address) : "null"}, ${lit(details)}::jsonb, 'St Catherine');
+  sql(`insert into places.place (id, place_type, name, lat, lng, country, status, address, attributes, parish, brand_id) values (${lit(id)}, ${lit(type)}, ${lit(name)}, ${HERE.lat + north / 111_195}, ${HERE.lng + east / 105_900}, 'JM', 'verified', ${o.address ? lit(o.address) : "null"}, ${lit(details)}::jsonb, 'St Catherine', ${/^(gas_station|atm)$/.test(type) ? lit(BRAND) : "null"});
     insert into places.public_place (id, name, place_type, lat, lng, address) select id, name, place_type, lat, lng, address from places.place where id = ${lit(id)} on conflict (id) do nothing;
     update places.public_place set facility_types = ${lit(`{${(o.has ?? []).join(",")}}`)}, details = details || ${lit(details)}::jsonb, prices = ${lit(JSON.stringify(o.prices ?? {}))}, price_updated_at = ${o.prices ? "now()" : "null"} where id = ${lit(id)};`);
   return id;
@@ -33,6 +36,7 @@ function route(a: string, b: string, fare: number, stand: string, via?: string) 
   sql(`insert into places.route (id, country, type, town_a, town_b, via) values (${lit(id)}, 'JM', 'route_taxi', ${lit(a)}, ${lit(b)}, ${via ? lit(via) : "null"}); ${way("ab")} ${way("ba")} insert into places.route_stand values (${lit(id)}, 'a', ${lit(stand)});`); return id;
 }
 test.beforeAll(async () => {
+  sql(`insert into places.brand (id, slug, name, place_types) values (${lit(BRAND)}, ${lit(`pics-${BRAND}`)}, 'Town', '{gas_station,atm}')`);
   const home = sql("select pcode from geo.boundaries where admin_level = 3 and name = 'Spanish Town' limit 1") || town("Spanish Town", HERE.lat, HERE.lng);
   const stand = place("taxi_stand", "Old Harbour Stand", 120, 90, { address: "Beside the clock tower", park: "Town Taxi Park", has: ["shelter"] });
   const other = place("taxi_stand", "Portmore Stand", -160, 130, { address: "Across from the market", park: "Town Taxi Park" });
@@ -54,6 +58,7 @@ test.beforeAll(async () => {
 test.afterAll(() => {
   if (routes.length) sql(`delete from places.route where id in (${routes.map(lit).join(",")})`);
   if (places.length) sql(`delete from places.place where id in (${places.map(lit).join(",")})`);
+  sql(`delete from places.brand where id = ${lit(BRAND)}`);
   if (towns.length) sql(`delete from geo.boundaries where pcode in (${towns.map(lit).join(",")})`);
   if (who) sql(`delete from auth.users where id = ${lit(who.id)}`);
 });
@@ -70,7 +75,7 @@ async function ready(page: Page) {
     if (body.rows) body.rows = body.rows.filter(ours); for (const k in body.help) body.help[k] = body.help[k].filter(ours);
     await r.fulfill({ response: answer, json: body });
   });
-  await page.goto("/#/welcome"); await page.evaluate(([k, s]) => { localStorage.setItem(k, s); }, [PLUG_KEY, JSON.stringify(who.session)]); await page.goto("about:blank");
+  await page.goto("/#/welcome"); await page.evaluate(([k, s, home]) => { localStorage.setItem(k, s); localStorage.setItem("plug-mine-home", home); }, [PLUG_KEY, JSON.stringify(who.session), JSON.stringify({ started: "foot", ids: ["taxi", "food", "atm", "pharmacy", "fuel"], trip: true, car: true, changed: true, at: Date.now() - 1000 })]); await page.goto("about:blank");
 }
 async function shot(page: Page, name: string) {
   await expect(page.getByRole("status", { name: "Loading" })).toHaveCount(0); await page.evaluate(() => {
@@ -88,8 +93,8 @@ test.describe("phone", () => {
   test("phone pictures", async ({ page }) => {
     await ready(page); await page.goto("/#/go"); await expect(page.locator("[data-live-row=route]").first()).toBeVisible(); await shot(page, "phone-1");
     await page.goto(`/#/routes/${main}.ab`); await expect(page.getByRole("link", { name: "Walk to the stand" })).toBeVisible(); await shot(page, "phone-2");
-    await page.goto("/#/nearby"); await btn(page, "On foot").click(); await expect(page.locator("[data-live-row=place]").first()).toBeVisible(); await shot(page, "phone-3");
-    await btn(page, "Driving").click(); await page.getByRole("button", { name: "Fuel", exact: true }).first().click(); await expect(page.locator("[data-live-row=place]").first()).toContainText("Gas"); await shot(page, "phone-4");
+    await page.goto("/#/nearby"); await expect(page.locator("[data-live-row=place]").first()).toBeVisible(); await shot(page, "phone-3");
+    await page.goto("/#/home"); await expect(btn(page, "Taxi").first()).toBeVisible(); await shot(page, "phone-4");
     await page.goto("/#/garage"); await expect(page.getByRole("heading", { name: /Toyota Roomy/ })).toBeVisible(); await shot(page, "phone-5");
     await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Help" }).click(); await shot(page, "phone-6");
   });

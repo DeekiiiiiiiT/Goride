@@ -15,7 +15,7 @@ export const PRODUCTS = [
   { path: '/driver', name: 'Roam Driver', c: '#17c88a', line: 'Your trips, fuel, tolls and pay, all in your phone.', ready: true },
   { path: '/rush', name: 'Roam Rush', c: '#ff5f33', line: 'Order food and goods from shops near you.' },
   { path: '/rush-courier', name: 'Roam Rush Courier', c: '#ffc02e', line: 'Pick up orders, drop them off and get paid.' },
-  { path: '/plug', name: 'Roam Plug', c: '#4a82ff', line: 'Find taxi stands, routes, fares, fuel and car parts.', ready: true },
+  { path: '/plug', name: 'Roam Plug', c: '#4a82ff', line: 'Find taxi stands, routes, fares, fuel and help near you.', ready: true },
 ];
 const SOON = '<span class="tag">Coming soon</span>';
 const list = (at) => `<ul class="products">${PRODUCTS.map((p) => `<li><a href="${p.path}" style="--c:${p.c}"${p.path === at ? ' aria-current="page"' : ''}>${p.name}${p.ready ? '' : '<small>Coming soon</small>'}</a></li>`).join('')}</ul>`;
@@ -85,9 +85,47 @@ ${things([
 <section class="solid end"><div><h2>Put your vehicles on Roam</h2><div class="acts"><a class="btn main" href="${FLEET}/signup">Open an account</a><a class="btn" href="${PLAY('co.roamenterprise.fleet')}">Get the Android app</a></div></div></section>`,
 });
 
+/** Roam Driver and Roam Plug are phone apps, so their pictures are phones. */
+const phones = (rows) => rows.map(([name, title, line, alt]) => `  <article class="thing"><div><h2>${title}</h2><p>${line}</p></div><figure><img src="/s/app/${name}.webp" alt="${esc(alt)}" width="786" height="1560" loading="lazy"></figure></article>`).join('\n');
+/** The road that joins the pictures. `rider`: what goes along it, seen from above (take-pictures.mjs). */
+const way = (rider, w, h, inside) => `<section class="solid" id="road-page"><svg id="road" aria-hidden="true"></svg><img id="rider" src="/s/${rider}.webp" alt="" width="${w}" height="${h}" hidden>
+${inside}
+</section>`;
+/** Get the app: a button on a phone, and a code to scan beside it on a computer. */
+const get = (title, app, id, more = '') => `<section class="solid end"><div><h2>${title}</h2><div class="acts"><a class="btn main" href="${PLAY(id)}">Get the Android app</a>${more}</div><p class="note">iPhone app coming soon</p></div><figure class="scan"><img src="/s/scan-${app}.svg" alt="Code to scan: opens the app's page on Google Play" width="180" height="180"><figcaption>Scan with your phone</figcaption></figure></section>`;
+
+export const driver = () => shell({
+  path: '/driver', kind: 'product phones driver', title: 'Roam Driver', still: 'still-driver', stops: [3, 7], only: [0, 2], models: ['van', 'truck', 'car'],
+  about: PRODUCTS[2].line,
+  body: `<section class="first"><div><h1>Roam Driver</h1><p>${PRODUCTS[2].line}</p><div class="acts"><a class="btn main" href="${PLAY('co.roamenterprise.driver')}">Get the Android app</a></div></div></section>
+${way('arrow-top', 90, 120, `${phones([
+    ['driver-trip', 'Start a trip in one tap', 'Your time and route are saved while you drive.', 'Roam Driver recording a trip, with the time and the route on a map'],
+    ['driver-fuel', 'Snap the pump. Done.', 'The app reads the photo, so there are no numbers to type.', 'Roam Driver showing the fuel and tolls saved this week'],
+    ['driver-weeks', 'Know what you made', 'Every week: what you earned, what came off and what is yours.', 'Roam Driver showing what was earned each week'],
+  ])}
+  <article class="next"><h2>Works with your company</h2><p>Your company uses Roam Fleet and invites you. You accept in the app.</p></article>`)}
+<section class="tied"><div><h2>Tied to Roam Fleet</h2><p>What you log on the road goes straight to your company.</p><a class="btn" href="/fleet">See Roam Fleet${NEXT}</a></div></section>
+${get('Put your day in your phone', 'driver', 'co.roamenterprise.driver')}`,
+});
+
+export const plug = () => shell({
+  path: '/plug', kind: 'product phones plug', title: 'Roam Plug', still: 'still-plug', stops: [6, 0], only: [5], models: ['car', 'bus'],
+  about: PRODUCTS[5].line,
+  body: `<section class="first"><div><h1>Roam Plug</h1><p>${PRODUCTS[5].line}</p><div class="acts"><a class="btn main" href="${PLAY('co.roam.plug')}">Get the Android app</a><a class="btn" href="https://roamplug.app">Visit roamplug.app</a></div></div></section>
+${way('taxi-top', 90, 190, `${phones([
+    ['plug-route', 'Know the fare before you go', 'See where the taxi leaves from and the usual fare.', 'Roam Plug showing a taxi route, its usual fare and where the stand is'],
+    ['plug-near', 'Find what is near you', 'Food, ATMs, pharmacies, gas and more, on foot or driving.', 'Roam Plug showing places near you on a map'],
+    ['plug-help', 'Get help fast', 'Emergency numbers, and the nearest tyre shop or mechanic.', 'Roam Plug showing emergency numbers and help near you'],
+    ['plug-vehicle', 'Look after your vehicle', 'See when your papers end and when service is due.', 'Roam Plug showing a vehicle, its next service and its fuel'],
+  ])}
+  <article class="next"><h2>Growing town by town</h2><p>Some areas have more stands and fares than others. New ones are added as they are checked.</p></article>`)}
+<section class="tied"><div><h2>One of six</h2><p>Roam Plug is one strand of Roam Nexus.</p><a class="btn" href="/apps">Find your app${NEXT}</a></div></section>
+${get('Find your way', 'plug', 'co.roam.plug', '<a class="btn" href="https://roamplug.app">Visit roamplug.app</a>')}`,
+});
+
 export const notFound = () => shell({ path: '/404', kind: 'product lost', title: 'Page not found', still: 'still', hidden: true, about: 'Go to Home.', body: '<section class="first"><div><h1>This strand doesn\'t lead anywhere</h1><div class="acts"><a class="btn main" href="/">Go to Home</a></div></div></section>' });
 /** Only on this computer, while the rest is being built. */
 export const draft = (path) => shell({ path, kind: 'product lost', title: 'Not built yet', still: 'still', hidden: true, about: '', body: `<section class="first"><div><h1>${esc(PRODUCTS.find((p) => p.path === path)?.name ?? 'This page')} comes next</h1><p>This page is planned but not built yet.</p><div class="acts"><a class="btn main" href="/fleet">See Roam Fleet</a></div></div></section>` });
 
-export const PAGES = { '/': home, '/fleet': fleet };
-export const PLANNED = ['/apps', '/driver', '/plug', '/rides', '/rush', '/rush-courier', '/business', '/about', '/help', '/privacy', '/terms'];
+export const PAGES = { '/': home, '/fleet': fleet, '/driver': driver, '/plug': plug };
+export const PLANNED = ['/apps', '/rides', '/rush', '/rush-courier', '/business', '/about', '/help', '/privacy', '/terms'];
