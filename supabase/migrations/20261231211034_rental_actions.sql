@@ -648,6 +648,11 @@ begin
     deposit_minor = excluded.deposit_minor, km_per_day = excluded.km_per_day, extra_km_minor = excluded.extra_km_minor, tank_litres = excluded.tank_litres,
     insurance_covers_hire = excluded.insurance_covers_hire, insurance_file = coalesce(excluded.insurance_file, fleet.rental_car_terms.insurance_file), updated_at = now(), updated_by = p_user
   returning * into t;
+  -- A car offered for rent is listed under Rental too, beside any other work it does.
+  if v_offered and not ('rental' = any (coalesce(v.service_lines, '{}'))) then
+    update fleet.vehicles set service_lines = coalesce(service_lines, '{}') || '{rental}'::text[], payload_json = coalesce(payload_json, '{}') || jsonb_build_object('serviceLines', to_jsonb(coalesce(service_lines, '{}') || '{rental}'::text[]))
+    where id = v.id;
+  end if;
   -- A car that already has an open shop job is held from the start.
   for w in select o.id from fleet.service_work_orders o where o.vehicle_id = v.id and o.organization_id = p_org::text and o.status not in ('done', 'cancelled') loop
     perform fleet.rental_sync_shop_hold(w.id);

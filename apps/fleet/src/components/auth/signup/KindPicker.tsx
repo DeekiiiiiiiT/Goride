@@ -7,7 +7,7 @@ const LOOK: Record<TransportKindId, { icon: typeof Car; description?: string }> 
   rideshare: { icon: Car, description: 'Uber, inDrive and other ride apps, with driver pay.' },
   delivery: { icon: Package },
   taxi: { icon: CarTaxiFront },
-  rental: { icon: KeyRound },
+  rental: { icon: KeyRound, description: 'Cars rented to the public by the day, week or month.' },
   trucking: { icon: Truck },
   shipping: { icon: Ship },
 };

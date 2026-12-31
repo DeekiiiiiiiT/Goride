@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Car, KeyRound, Package } from 'lucide-react';
-import { Chip, IconCircle, Panel, SCard } from './settingsLook';
+import { btn, Chip, IconCircle, Panel, SCard } from './settingsLook';
 import { SettingsHead } from './SettingsHead';
+import { AddRental } from './AddRental';
+import { useAuth } from '../auth/AuthContext';
 import { useBusinessConfig, type ServiceLine } from '../auth/BusinessConfigContext';
 
 const LINE_META: Record<ServiceLine, { label: string; icon: typeof Car; tone: 'indigo' | 'violet' | 'emerald' }> = {
@@ -22,9 +24,12 @@ const LINE_META: Record<ServiceLine, { label: string; icon: typeof Car; tone: 'i
   },
 };
 
-/** Read-only — Roam staff add/remove platforms via roamfleet.co/admin. */
+/** The owner can add Rental. Roam staff add or remove the rest via roamfleet.co/admin. */
 export function ServiceLinesSettingsCard() {
   const { serviceLines } = useBusinessConfig();
+  const { resolvedRole } = useAuth();
+  const [adding, setAdding] = useState(false);
+  const canAdd = resolvedRole === 'fleet_owner' && !serviceLines.includes('rental');
 
   return (
     <SCard>
@@ -32,7 +37,7 @@ export function ServiceLinesSettingsCard() {
         Contact Roam to add or remove one.
       </SettingsHead>
       <div className="space-y-3">
-        {(Object.keys(LINE_META) as ServiceLine[]).filter((line) => line !== 'rental' || serviceLines.includes('rental')).map((line) => {
+        {(Object.keys(LINE_META) as ServiceLine[]).filter((line) => line !== 'rental' || canAdd || serviceLines.includes('rental')).map((line) => {
           const meta = LINE_META[line];
           const Icon = meta.icon;
           const enabled = serviceLines.includes(line);
@@ -46,11 +51,13 @@ export function ServiceLinesSettingsCard() {
                   <p className="text-[15px] font-bold text-[#0b1026] dark:text-slate-100">{meta.label}</p>
                   <Chip tone={enabled ? 'emerald' : 'neutral'}>{enabled ? 'Enabled' : 'Not enabled'}</Chip>
                 </div>
+                {line === 'rental' && canAdd ? <button type="button" className={`${btn.secondary} mt-3`} onClick={() => setAdding(true)}>Add Rental</button> : null}
               </div>
             </Panel>
           );
         })}
       </div>
+      {adding ? <AddRental onClose={() => setAdding(false)} /> : null}
     </SCard>
   );
 }

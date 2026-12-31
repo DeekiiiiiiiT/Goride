@@ -337,7 +337,7 @@ end $$;
 create or replace function fleet.rental_car_json(p_vehicle text) returns jsonb
 language sql stable set search_path to '' as $$
   select jsonb_build_object('id', v.id, 'plate', coalesce(v.license_plate, v.payload_json ->> 'licensePlate'), 'name', btrim(concat_ws(' ', v.make, v.model)), 'year', v.year,
-    'image', coalesce(v.payload_json ->> 'image', v.payload_json ->> 'imageUrl'), 'pictureId', v.picture_id, 'color', v.color, 'driver', nullif(btrim(coalesce(v.current_driver_id, '')), '') is not null,
+    'image', coalesce((select p.r2_key from public.vehicle_picture p where p.id = v.picture_id and p.status = 'ready' and p.deleted_at is null), v.payload_json ->> 'image', v.payload_json ->> 'imageUrl'), 'pictureId', v.picture_id, 'color', v.color, 'driver', nullif(btrim(coalesce(v.current_driver_id, '')), '') is not null,
     'odometer', v.payload_json -> 'currentOdometer', 'lines', to_jsonb(v.service_lines))
   from fleet.vehicles v where v.id = p_vehicle
 $$;
@@ -382,6 +382,8 @@ language sql stable set search_path to '' as $$
     'owing', (select count(*) from m join r on r.id = m.rental_id where r.status in ('out', 'returned') and m.owed > 0),
     'depositsMinor', (select coalesce(sum(m.deposit_held), 0) from m),
     'toSettle', (select count(*) from r join m on m.rental_id = r.id where r.status in ('cancelled', 'no_show') and (m.owed <> 0 or m.deposit_held <> 0)),
+    'all', (select count(*) from fleet.rentals x where x.organization_id = p_org), 'closed', (select count(*) from fleet.rentals x where x.organization_id = p_org and x.status = 'closed'),
+    'cancelled', (select count(*) from r where status = 'cancelled'), 'noShow', (select count(*) from r where status = 'no_show'),
     'toCheck', fleet.rental_to_check_count(p_org))
 $$;
 

@@ -8,6 +8,8 @@ import { knownServiceLines, type OrgServiceLine } from '@roam/business-config';
 export type CachedServiceLine = OrgServiceLine;
 
 const LINES_KEY = 'fleet_org_service_lines';
+/** Whose services were saved: another person signing in on this tab never gets them. */
+const LINES_FOR_KEY = 'fleet_org_service_lines_for';
 const MODULES_KEY = 'fleet_org_enabled_modules';
 
 export function readCachedServiceLines(): CachedServiceLine[] | null {
@@ -20,12 +22,23 @@ export function readCachedServiceLines(): CachedServiceLine[] | null {
   }
 }
 
-export function writeCachedServiceLines(lines: CachedServiceLine[]): void {
+/** The last services the server confirmed for this person. */
+export function confirmedServiceLines(userId: string | null | undefined): CachedServiceLine[] | null {
+  if (!userId || typeof sessionStorage === 'undefined') return null;
+  try {
+    return sessionStorage.getItem(LINES_FOR_KEY) === userId ? readCachedServiceLines() : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeCachedServiceLines(lines: CachedServiceLine[], userId?: string | null): void {
   if (typeof sessionStorage === 'undefined') return;
   const normalized = knownServiceLines(lines);
   if (!normalized.length) return;
   try {
     sessionStorage.setItem(LINES_KEY, JSON.stringify(normalized));
+    sessionStorage.setItem(LINES_FOR_KEY, userId ?? '');
   } catch {
     /* ignore quota */
   }

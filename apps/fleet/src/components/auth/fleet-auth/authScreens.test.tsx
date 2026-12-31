@@ -70,11 +70,12 @@ describe('sign in', () => {
 });
 
 describe('create your fleet', () => {
-  it('asks what you run first: Rideshare is picked, the other five are coming soon', () => {
+  it('asks what you run first: Rideshare is picked, Rental can be, the other four are coming soon', () => {
     render(<FleetOwnerSignupPage />);
     expect(screen.getByRole('heading', { name: 'What do you run?' })).toBeTruthy();
     expect((screen.getByRole('radio', { name: /Rideshare/ }) as HTMLInputElement).checked).toBe(true);
-    for (const name of ['Delivery', 'Taxi', 'Rental', 'Trucking', 'Shipping']) {
+    expect((screen.getByRole('radio', { name: /^Rental/ }) as HTMLInputElement).disabled).toBe(false);
+    for (const name of ['Delivery', 'Taxi', 'Trucking', 'Shipping']) {
       const radio = screen.getByRole('radio', { name: `${name} Coming soon` }) as HTMLInputElement;
       expect(radio.disabled, name).toBe(true);
     }

@@ -108,7 +108,7 @@ declare c uuid := gen_random_uuid(); d jsonb := jsonb_build_object('id', (select
 begin
   a := public.svc_rental_command('fe000000-0000-4000-8000-00000000000a', null, c, 'pay', d, pg_temp.rights());
   b := public.svc_rental_command('fe000000-0000-4000-8000-00000000000a', null, c, 'pay', d, pg_temp.rights());
-  perform pg_temp.ok('the same payment twice is one row', a ->> 'paymentId' = b ->> 'paymentId' and (select count(*) = 1 from fleet.rental_payments));
+  perform pg_temp.ok('the same payment twice is one row', a ->> 'paymentId' = b ->> 'paymentId' and (select count(*) = 1 from fleet.rental_payments where organization_id = 'fe000000-0000-4000-8000-00000000000a'));
 end $$;
 select pg_temp.stopped('an old copy of the screen', 'changed', 'cancel', jsonb_build_object('id', (select v from t_ids where k = 'b1'), 'version', 1, 'reason', 'x'));
 
@@ -197,7 +197,7 @@ select pg_temp.six((select v from t_ids where k = 'd1'), 'in', 1100, 6);
 select pg_temp.act('take_back', jsonb_build_object('id', (select v from t_ids where k = 'd1'), 'nextUse', 'clean', 'damage', '[{"place": "Bonnet", "note": "Dent", "costToCome": true, "files": ["f/d"]}]'::jsonb));
 select pg_temp.eq('late, km, fuel, damage to come', array_agg(kind || ' ' || amount_minor order by kind), array['damage 0', 'fuel 200000', 'km 600000', 'late 3334']) from fleet.rental_charges where rental_id = (select v::uuid from t_ids where k = 'd1');
 select pg_temp.stopped('cost to come keeps it open', 'to_come', 'close', jsonb_build_object('id', (select v from t_ids where k = 'd1')));
-select pg_temp.act('enter_cost', jsonb_build_object('chargeId', (select id from fleet.rental_charges where pending), 'amountMinor', 250000));
+select pg_temp.act('enter_cost', jsonb_build_object('chargeId', (select id from fleet.rental_charges where pending and organization_id = 'fe000000-0000-4000-8000-00000000000a'), 'amountMinor', 250000));
 select pg_temp.stopped('owed keeps it open', 'owed', 'close', jsonb_build_object('id', (select v from t_ids where k = 'd1')));
 select pg_temp.eq('owed is everything', pg_temp.owed(v), (10000 + 3334 + 600000 + 200000 + 250000)::bigint) from t_ids where k = 'd1';
 select pg_temp.act('pay', jsonb_build_object('id', v, 'purpose', 'rental', 'amountMinor', 900000, 'method', 'transfer', 'reference', 'T1')) from t_ids where k = 'd1';

@@ -136,7 +136,7 @@ export function FeatureFlagProvider({ children }: { children: React.ReactNode })
         : ['rideshare'];
       if (lines.length) {
         setServiceLines(lines);
-        writeCachedServiceLines(lines);
+        writeCachedServiceLines(lines, userId);
       }
 
       const orgOverrides = (data.orgOverrides || {}) as Record<string, boolean>;

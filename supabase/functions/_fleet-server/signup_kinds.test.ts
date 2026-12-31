@@ -11,8 +11,10 @@ const code = (sent: unknown) => {
   return r.ok ? r.lines.join() : `${r.status} ${r.code}`;
 };
 
-Deno.test("only Rideshare is open", () => {
-  assertEquals(TRANSPORT_KINDS.filter((k) => k.line).map((k) => k.id), ["rideshare"]);
+Deno.test("Rideshare and Rental are open", () => {
+  assertEquals(TRANSPORT_KINDS.filter((k) => k.line).map((k) => k.id), ["rideshare", "rental"]);
+  assertEquals(code(["rental"]), "rental");
+  assertEquals(code(["rideshare", "rental"]), "rideshare,rental");
   assertEquals(code(["rideshare"]), "rideshare");
   assertEquals(code(["rideshare", "rideshare"]), "rideshare");
 });
@@ -23,7 +25,7 @@ Deno.test("an older phone app sends nothing: Rideshare", () => {
 });
 
 Deno.test("every coming-soon kind is refused, alone or beside Rideshare", () => {
-  for (const id of ["delivery", "taxi", "rental", "trucking", "shipping", "rush_delivery"]) {
+  for (const id of ["delivery", "taxi", "trucking", "shipping", "rush_delivery"]) {
     assertEquals(code([id]), "403 coming_soon", id);
     assertEquals(code(["rideshare", id]), "403 coming_soon", id);
   }

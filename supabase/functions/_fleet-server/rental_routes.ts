@@ -7,6 +7,7 @@ import { Buffer } from "node:buffer";
 import type { Context, Hono } from "npm:hono@4.3.11";
 import OpenAI from "npm:openai@7.5.0"; // pinned: see fuel_photo_reader_routes.ts
 import { FILE_STORAGE_OFF_MESSAGE } from "../_shared/objectStorage/fileLink.ts";
+import { knownServiceLines } from "../_shared/serviceLines.ts";
 import { privateFiles } from "../_shared/objectStorage/privateFiles.ts";
 import { folderPrefix, UPLOAD_PURPOSES } from "../_shared/objectStorage/purposes.ts";
 import { aiCallerOf, blockedReply } from "./ai_allowance.ts";
@@ -19,6 +20,7 @@ import { getOrgId } from "./org_scope.ts";
 import { effectiveRole, hasPermission, type Permission, type RbacUser, requireAnyPermission, requireAuth, requirePermission } from "./rbac_middleware.ts";
 import { cleanNumber, codeNumber, LicenceKeyMissing, markNumber, openNumber } from "./rental_licence.ts";
 import { agreementPdf, billPdf, jmDay, jmTime, type PaperRow, receiptPdf } from "./rental_papers.ts";
+import { applyOrgServiceLines } from "./rush_rollout_admin.ts";
 import { getServiceClient } from "./service_client.ts";
 
 type Json = Record<string, unknown>;
@@ -262,6 +264,23 @@ export function registerRentalRoutes(app: Hono) {
       return c.json(await afterCommand(org, action, out));
     } catch (e) {
       return rentalFail(c, e, /^\w{1,30}$/.test(action) ? action : "action");
+    }
+  });
+
+  /** The owner adds Rental to the company. Roam staff take a kind of work off. */
+  app.post(`${P}/turn-on`, requireAuth(), async (c) => {
+    try {
+      const org = orgOf(c), body = await bodyOf(c);
+      if (effectiveRole(who(c)) !== "fleet_owner") throw new RentalError("not_allowed", "Only the owner can add Rental.", 403);
+      if (body.gctRegistered !== false) throw new RentalError("gct", "Bills with GCT aren't ready yet, so Rental can't be added for a company that charges it.", 400);
+      const db = getServiceClient();
+      const { data, error } = await db.from("organizations").select("service_lines").eq("id", org).maybeSingle();
+      if (error || !data) throw new Error(error?.message ?? "company missing");
+      const lines = knownServiceLines(data.service_lines);
+      if (lines.includes("rental")) return c.json({ serviceLines: lines });
+      return c.json(await applyOrgServiceLines(db as unknown as Parameters<typeof applyOrgServiceLines>[0], org, [...(lines.length ? lines : ["rideshare"]), "rental"]));
+    } catch (e) {
+      return rentalFail(c, e, "turn-on");
     }
   });
 

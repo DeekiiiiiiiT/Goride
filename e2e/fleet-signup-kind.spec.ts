@@ -18,7 +18,7 @@ const owner = (JSON.parse(readFileSync(TESTCOPY_LOGINS, "utf8")) as { accounts: 
 const PASSWORD = `Aa1!${randomBytes(9).toString("hex")}`;
 const CORE = `${TESTCOPY_API}/functions/v1/fleet-core/make-server-37f42386`;
 const PICK = "roam_fleet_signup_kind";
-const CLOSED = ["delivery", "taxi", "rental", "trucking", "shipping"];
+const CLOSED = ["delivery", "taxi", "trucking", "shipping"];
 const RUN = randomUUID().slice(0, 8);
 let service = "", anon = "";
 
@@ -142,10 +142,10 @@ async function newFromGoogle(page: Page, who: { email: string }) {
 }
 
 /* ── The choice ── */
-test("1, 2, 3. The choice: Rideshare picked, five coming soon that click and keyboard can't pick, Back keeps it", async ({ page }) => {
+test("1, 2, 3. The choice: Rideshare picked, four coming soon that click and keyboard can't pick, Back keeps it", async ({ page }) => {
   await page.goto("/signup");
   await expect(askTitle(page)).toBeVisible();
-  for (const name of ["Delivery", "Taxi", "Rental", "Trucking", "Shipping"]) {
+  for (const name of ["Delivery", "Taxi", "Trucking", "Shipping"]) {
     const row = page.getByRole("radio", { name: `${name} Coming soon` });
     await expect(row).toBeDisabled();
     await page.getByText(name, { exact: true }).click({ force: true });

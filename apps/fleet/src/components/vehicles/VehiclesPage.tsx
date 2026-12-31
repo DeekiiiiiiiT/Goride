@@ -99,6 +99,8 @@ import { PendingCatalogRequestsDrawer } from './PendingCatalogRequestsDrawer';
 import './look/vehiclePage.css';
 import { ListChecks } from 'lucide-react';
 import { BarIcon, NotOnPhone, PageAlerts, PhoneActions, PhoneAlert, PhoneFixed, PhoneFooter, PhoneSearch } from '../phone/PhoneFrame';
+import { useRental } from '../rentals/rentalUse';
+import { addDays, today as todayInJamaica } from '../rentals/rentalTime';
 import { PhoneActionSheet, type PhoneSheetAction } from '../drivers/look/PhoneActionSheet';
 
 export function VehiclesPage({
@@ -257,6 +259,14 @@ export function VehiclesPage({
   /** What to say about a car Roam hasn't matched: waiting, sent back, or not sent. */
   const requestWords = (vehicle: Vehicle) => REQUEST_WORDS[carRequestState(catalogPendingByFleetId.get(vehicle.id), requestsKnown)];
 
+  // A rental car works by being out on rent, not by trips.
+  const week = { from: addDays(todayInJamaica(), -7), to: todayInJamaica() };
+  const { data: rentedWeek } = useRental('calendar', week, { on: rentalVisible && can('rentals.view') });
+  const rentedLately = useMemo(
+    () => new Set((rentedWeek?.cars ?? []).filter((c) => c.bars.some((b) => b.rental && b.rental.status !== 'booked')).map((c) => c.id)),
+    [rentedWeek],
+  );
+
   // Transform Trips into Rich Vehicle Objects
   const vehicles: Vehicle[] = useMemo(() => {
     // 1. Group trips by Vehicle to calculate metrics
@@ -311,7 +321,7 @@ export function VehiclesPage({
             utilizationRate = Math.min((activeMinutesToday / (24 * 60)) * 100, 100);
         }
         
-        const isInactive = lastTrip ? new Date(lastTrip.date) < subDays(today, 7) : true;
+        const isInactive = !rentedLately.has(vehicle.id) && (lastTrip ? new Date(lastTrip.date) < subDays(today, 7) : true);
         // Parked vehicles (no catalog match yet) must NEVER be derived to
         // 'Active' client-side, even if recent trips exist (legacy data).
         const parked = isVehicleParked(vehicle);
@@ -336,7 +346,7 @@ export function VehiclesPage({
             }
         };
     });
-  }, [trips, manualVehicles, vehicleMetrics]);
+  }, [trips, manualVehicles, vehicleMetrics, rentedLately]);
 
   // Apply Filters
   const filteredVehicles = useMemo(() => {

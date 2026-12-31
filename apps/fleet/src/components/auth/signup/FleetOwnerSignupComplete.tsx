@@ -305,7 +305,7 @@ export function FleetOwnerSignupComplete({
           <AuthHeading center title={`${company} is ready`} subtitle="Here's what to do first:" />
         </div>
         <ol className="mb-8 divide-y divide-[#e2e8f0] rounded-[20px] border border-[#e2e8f0] bg-[#ffffff] px-6 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(15,23,42,0.06)] dark:divide-[#2a2a35] dark:border-[#2a2a35] dark:bg-[#16161f]">
-          {['Add your first car', 'Add your drivers', 'Invite your office staff'].map((text, i) => (
+          {(hasDriverWeeks([kind]) ? ['Add your first car', 'Add your drivers', 'Invite your office staff'] : ['Add your first car', 'Set its rental price', 'Add your agreement wording']).map((text, i) => (
             <li key={text} className="flex items-center gap-4 py-5">
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#eef2ff] text-sm font-semibold text-[#4f46e5] dark:bg-[#1e1b4b] dark:text-[#a5b4fc]">
                 {i + 1}
@@ -354,7 +354,7 @@ export function FleetOwnerSignupComplete({
             subtitle={
               fromRoamdriver
                 ? 'Finish setting up Roam Fleet. You can keep using Roam Driver with the same account.'
-                : 'This is the name your drivers and staff will see.'
+                : hasDriverWeeks([kind]) ? 'This is the name your drivers and staff will see.' : 'This is the name your renters and staff will see.'
             }
           />
           {errorBox}
@@ -453,6 +453,7 @@ export function FleetOwnerSignupComplete({
           <AuthHeading title="Tell us about your fleet" subtitle="This helps us set up your dashboard." />
           {errorBox}
           <div>
+                {hasDriverWeeks([kind]) ? <>
                 <Question>Which ride apps do you use?</Question>
                 <ChipGroup
                   label="Ride apps"
@@ -460,10 +461,11 @@ export function FleetOwnerSignupComplete({
                   selected={splitList(ridesharePlatforms)}
                   onToggle={(v) => toggleInList(v, ridesharePlatforms, setRidesharePlatforms)}
                 />
-                <div className="mt-6">
-                  <Question>How many drivers?</Question>
+                </> : null}
+                <div className={hasDriverWeeks([kind]) ? 'mt-6' : ''}>
+                  <Question>{hasDriverWeeks([kind]) ? 'How many drivers?' : 'How many cars?'}</Question>
                   <ChipGroup
-                    label="Number of drivers"
+                    label={hasDriverWeeks([kind]) ? 'Number of drivers' : 'Number of cars'}
                     options={SIZE_BANDS}
                     selected={fleetSize ? [fleetSize] : []}
                     onToggle={(v) => setFleetSize(fleetSize === v ? '' : v)}

@@ -6,6 +6,7 @@ import { api } from '../../services/api';
 import { supabase } from '../../utils/supabase/client';
 import { fetchEnterpriseModules } from '../../services/enterpriseModulesClient';
 import {
+  confirmedServiceLines,
   readCachedServiceLines,
   writeCachedServiceLines,
 } from '../../utils/orgShellCache';
@@ -20,6 +21,8 @@ interface BusinessConfigContextType {
   setBusinessType: (type: BusinessType) => void;
   refreshConfig: () => Promise<void>;
   isLoading: boolean;
+  /** The server hasn't said which services this company has, so what we show is the last known or a guess. */
+  linesUnsure: boolean;
 }
 
 const BusinessConfigContext = createContext<BusinessConfigContextType>({
@@ -29,6 +32,7 @@ const BusinessConfigContext = createContext<BusinessConfigContextType>({
   setBusinessType: () => {},
   refreshConfig: async () => {},
   isLoading: true,
+  linesUnsure: false,
 });
 
 function normalizeServiceLines(raw: unknown): ServiceLine[] {
@@ -43,6 +47,7 @@ export function BusinessConfigProvider({ children }: { children: React.ReactNode
     () => readCachedServiceLines() ?? ['rideshare'],
   );
   const [isLoading, setIsLoading] = useState(true);
+  const [linesUnsure, setLinesUnsure] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
 
   const refreshConfig = async () => {
@@ -52,9 +57,10 @@ export function BusinessConfigProvider({ children }: { children: React.ReactNode
   useEffect(() => {
     async function loadBusinessConfig() {
       setIsLoading(true);
+      let sure = false;
       try {
         const prefs = await api.getPreferences();
-        let orgLines: ServiceLine[] = normalizeServiceLines(prefs?.serviceLines);
+        let orgLines: ServiceLine[] = confirmedServiceLines(user?.id) ?? normalizeServiceLines(prefs?.serviceLines);
 
         try {
           const { data: { session } } = await supabase.auth.getSession();
@@ -64,6 +70,7 @@ export function BusinessConfigProvider({ children }: { children: React.ReactNode
             if (data) {
               const lines = normalizeServiceLines(data.serviceLines);
               if (lines.length) orgLines = lines;
+              sure = true;
             }
           }
         } catch {
@@ -71,7 +78,8 @@ export function BusinessConfigProvider({ children }: { children: React.ReactNode
         }
 
         setServiceLines(orgLines);
-        writeCachedServiceLines(orgLines);
+        // Only what the server confirmed is remembered: a guess here once turned other kinds of company into rideshare.
+        if (sure) writeCachedServiceLines(orgLines, user?.id);
         const derived = businessTypeForLines(orgLines);
 
         if (prefs?.businessType && isValidBusinessType(prefs.businessType)) {
@@ -84,10 +92,9 @@ export function BusinessConfigProvider({ children }: { children: React.ReactNode
         console.log('BusinessConfigContext: Failed to load preferences, using fallbacks:', err);
         try {
           const { data: { session } } = await supabase.auth.getSession();
-          const metaLines = normalizeServiceLines(session?.user?.user_metadata?.serviceLines);
+          const metaLines = confirmedServiceLines(user?.id) ?? knownServiceLines(session?.user?.user_metadata?.serviceLines);
           if (metaLines.length) {
             setServiceLines(metaLines);
-            writeCachedServiceLines(metaLines);
             const derived = businessTypeForLines(metaLines);
             setBusinessTypeState(derived);
             localStorage.setItem('preference_business_type', derived);
@@ -106,12 +113,20 @@ export function BusinessConfigProvider({ children }: { children: React.ReactNode
           setBusinessTypeState(local);
         }
       } finally {
+        setLinesUnsure(!sure && Boolean(user?.id));
         setIsLoading(false);
       }
     }
 
     void loadBusinessConfig();
   }, [reloadToken, user?.id]);
+
+  // One dropped answer shouldn't leave a company with the wrong menus: ask again until the server says.
+  useEffect(() => {
+    if (!linesUnsure || isLoading) return;
+    const t = window.setTimeout(() => setReloadToken((n) => n + 1), Math.min(60_000, 3_000 * 2 ** Math.min(reloadToken, 5)));
+    return () => window.clearTimeout(t);
+  }, [linesUnsure, isLoading, reloadToken]);
 
   const setBusinessType = (type: BusinessType) => {
     if (isValidBusinessType(type)) {
@@ -126,7 +141,7 @@ export function BusinessConfigProvider({ children }: { children: React.ReactNode
 
   return (
     <BusinessConfigContext.Provider
-      value={{ businessType, serviceLines, primaryServiceLine, setBusinessType, refreshConfig, isLoading }}
+      value={{ businessType, serviceLines, primaryServiceLine, setBusinessType, refreshConfig, isLoading, linesUnsure }}
     >
       {children}
     </BusinessConfigContext.Provider>

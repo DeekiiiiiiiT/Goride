@@ -12,7 +12,7 @@ export const TRANSPORT_KINDS: readonly { id: TransportKindId; label: string; ope
   { id: 'rideshare', label: 'Rideshare', open: true },
   { id: 'delivery', label: 'Delivery', open: false },
   { id: 'taxi', label: 'Taxi', open: false },
-  { id: 'rental', label: 'Rental', open: false },
+  { id: 'rental', label: 'Rental', open: true },
   { id: 'trucking', label: 'Trucking', open: false },
   { id: 'shipping', label: 'Shipping', open: false },
 ];

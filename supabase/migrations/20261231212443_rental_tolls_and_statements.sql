@@ -409,6 +409,14 @@ select pg_temp.change_function('fleet.rental_night_one(uuid)',
   $n$  perform fleet.rental_attach_tolls(p_org);
   delete from fleet.rental_commands where organization_id = p_org and created_at < now() - interval '60 days';$n$);
 
+-- A tag's list says which rental a toll was charged to.
+select pg_temp.change_function('toll_system.tag_activity(uuid,text,date,date)',
+  $o$           'platform', w.platform
+$o$, $n$           'platform', w.platform,
+           'rental', (select jsonb_build_object('id', r.id, 'number', r.number) from fleet.rental_charges rc join fleet.rentals r on r.id = rc.rental_id
+             where rc.organization_id = p_company and rc.toll_charge_id = l.id and rc.undoes is null and not exists (select 1 from fleet.rental_charges u where u.undoes = rc.id) limit 1)
+$n$);
+
 -- ── 2. The statements ─────────────────────────────────────────────────────────────────────────
 -- What renters' tolls cost: a part of ledger.toll_fleet_cost_by_day, so the Rental view carries it and Rideshare doesn't.
 create or replace function ledger.toll_rental_cost(p_org uuid, p_from date, p_to date) returns bigint

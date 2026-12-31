@@ -42,6 +42,7 @@ import { PermissionGate } from './components/auth/PermissionGate';
 import { PAGE_PERMISSION_MAP } from './utils/permissions';
 import { usePermissions } from './hooks/usePermissions';
 import { useReconV2 } from './hooks/useReconV2';
+import { DRIVER_WEEK_PAGE_IDS } from './components/layout/fleetNavModel';
 import { useServiceLineScope } from './contexts/ServiceLineScopeContext';
 
 import { isPassengerOnlyMetadataRole, TestCopyBar } from '@roam/auth-client';
@@ -119,6 +120,8 @@ const TripAnalyticsPage = lazy(() =>
 const TransactionsPage = lazy(() =>
   import('./components/transactions/TransactionsPage').then((m) => ({ default: m.TransactionsPage })),
 );
+const RentalsPage = lazy(() => import('./components/rentals/RentalsPage').then((m) => ({ default: m.RentalsPage })));
+const RentalDashboard = lazy(() => import('./components/dashboard/RentalDashboard').then((m) => ({ default: m.RentalDashboard })));
 const TagInventory = lazy(() =>
   import('./pages/TagInventory').then((m) => ({ default: m.TagInventory })),
 );
@@ -185,7 +188,9 @@ function PlatformSessionFromAuth({ children }: { children: React.ReactNode }) {
 function AppContent() {
   const { user, role, resolvedRole, loading, needsProvision, signOut, teamAccess, refreshSession } = useAuth();
   const { canView, permissions } = usePermissions();
-  const { rideshareVisible } = useServiceLineScope();
+  const { rideshareVisible, rushVisible, rentalVisible } = useServiceLineScope();
+  /** Rents cars out and nothing else: no drivers, no driver weeks. */
+  const rentalOnly = rentalVisible && !rideshareVisible && !rushVisible;
   /** Close Week / Restatements live on Driver Settlements when that desk is available. */
   const canUseSettlementsHub = canView('driver-settlements') && rideshareVisible;
   /**
@@ -195,7 +200,7 @@ function AppContent() {
    */
   const reconV2 = useReconV2(!!user);
   const canUseWeekReconHub =
-    reconV2 === true &&
+    reconV2 === true && !rentalOnly &&
     (canView('fuel-reconciliation') ||
       canView('toll-tags') ||
       permissions.some((p) => String(p) === 'recon.view' || String(p) === 'nav.recon'));
@@ -486,6 +491,8 @@ function AppContent() {
       if (`${window.location.pathname}${window.location.search}` !== nextPath) {
         window.history.pushState({ page }, '', nextPath);
       }
+      // Already in Rentals with something open: the menu goes back to its first page.
+      if (page === 'rentals') window.dispatchEvent(new Event('roam:rentals-moved'));
       // Already on Settings inside a tab: go back to its start (phone list / General), not stay put.
       if (page === 'settings') {
         window.dispatchEvent(new CustomEvent(OPEN_SETTINGS_TAB_EVENT, { detail: 'home' }));
@@ -523,6 +530,13 @@ function AppContent() {
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
+
+  // A company that only rents cars out has no driver weeks: an old bookmark opens the Dashboard.
+  useEffect(() => {
+    if (!rentalOnly || !DRIVER_WEEK_PAGE_IDS.includes(currentPage)) return;
+    setCurrentPage('dashboard');
+    window.history.replaceState({ page: 'dashboard' }, '', '/');
+  }, [currentPage, rentalOnly]);
 
   // Trip Logs was removed — rewrite old /trips bookmarks to Trip Analytics.
   useEffect(() => {
@@ -897,7 +911,15 @@ function AppContent() {
           setDriverDetailTab(undefined);
         }}
       >
-        {currentPage === 'dashboard' && (
+        {currentPage === 'dashboard' && rentalOnly && (
+          <Suspense fallback={<PageSkeleton />}><RentalDashboard onNavigate={handleNavigate} /></Suspense>
+        )}
+        {currentPage === 'rentals' && (
+          <PermissionGate permission="rentals.view" onNavigate={setCurrentPage}>
+            <Suspense fallback={<PageSkeleton />}><RentalsPage onNavigate={handleNavigate} /></Suspense>
+          </PermissionGate>
+        )}
+        {currentPage === 'dashboard' && !rentalOnly && (
           <Dashboard onSelectDriver={(driverId) => openDriverDetail(driverId)} onNavigate={handleNavigate} />
         )}
         {currentPage === 'imports' && (
