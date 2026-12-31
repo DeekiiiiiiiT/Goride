@@ -123,9 +123,30 @@ ${way('taxi-top', 90, 190, `${phones([
 ${get('Find your way', 'plug', 'co.roam.plug', '<a class="btn" href="https://roamplug.app">Visit roamplug.app</a>')}`,
 });
 
+/** A product that isn't open yet: what it will do, in three lines on its own road. No date, no store button, no form. */
+const coming = (p, { road, stops, only, models, says, tied, to }) => shell({
+  path: p.path, kind: `product soon ${road}`, title: p.name, still: `still-${road}`, stops, only, models, about: `${p.line} Coming soon.`,
+  body: `<section class="first"><div><h1>${p.name}</h1><p>${p.line}</p>${SOON}</div></section>
+${way(`${road}-top`, 90, 190, says.map(([title, line]) => `  <article class="thing"><div><h2>${title}</h2><p>${line}</p></div><i class="bend"></i></article>`).join('\n'))}
+<section class="tied"><div><h2>${tied[0]}</h2><p>${tied[1]}</p><a class="btn" href="${to.path}">See ${to.name}${NEXT}</a></div></section>`,
+});
+export const rides = () => coming(PRODUCTS[1], { road: 'rides', stops: [2, 3], only: [1, 2], models: ['car'], to: PRODUCTS[2], tied: ['Tied to Roam Driver', 'You book here. A driver picks you up.'],
+  says: [['Say where to', 'Pick where you are and where you are going.'], ['See the fare', 'Know what the ride should cost.'], ['Watch it come', 'Follow your driver on the map.']] });
+export const rush = () => coming(PRODUCTS[3], { road: 'rush', stops: [4, 5], only: [3, 4], models: ['foodbag', 'groceries', 'scooter'], to: PRODUCTS[4], tied: ['Tied to Roam Rush Courier', 'You order here. A courier brings it.'],
+  says: [['Pick a shop', 'Food, groceries and more from shops near you.'], ['Fill your cart', 'Order and pay in one place.'], ['Follow it home', 'See your courier on the map.']] });
+export const courier = () => coming(PRODUCTS[4], { road: 'courier', stops: [5, 4], only: [3, 4], models: ['foodbag', 'groceries', 'scooter'], to: PRODUCTS[3], tied: ['Tied to Roam Rush', 'People order there. You deliver it here.'],
+  says: [['Take the orders you want', 'Say yes or no to each one.'], ['Know the way', 'Directions to the shop, then to the door.'], ['See what you made', 'Every delivery adds up in the app.']] });
+
+/** Find your app: what a person wants to do, in their words. The ones they can use today come first. */
+const WANTS = [['Run vehicles', 0], ['Drive for work', 2], ['Get around', 5], ['Get a ride', 1], ['Order food and goods', 3], ['Deliver orders', 4]];
+export const apps = () => shell({
+  path: '/apps', kind: 'product choose', title: 'Find your app', about: 'Say what you want to do and get the right Roam app.',
+  body: `<section><h1>What do you want to do?</h1><ul>${WANTS.map(([want, i]) => { const p = PRODUCTS[i]; return `<li><a href="${p.path}"><img src="/s/pick${p.path.replace('/', '-')}.webp" alt="" width="720" height="480"><span><b>${want}</b><small>${p.name}${p.ready ? '' : '<i> · </i><em>Coming soon</em>'}</small></span></a></li>`; }).join('')}</ul></section>`,
+});
+
 export const notFound = () => shell({ path: '/404', kind: 'product lost', title: 'Page not found', still: 'still', hidden: true, about: 'Go to Home.', body: '<section class="first"><div><h1>This strand doesn\'t lead anywhere</h1><div class="acts"><a class="btn main" href="/">Go to Home</a></div></div></section>' });
 /** Only on this computer, while the rest is being built. */
 export const draft = (path) => shell({ path, kind: 'product lost', title: 'Not built yet', still: 'still', hidden: true, about: '', body: `<section class="first"><div><h1>${esc(PRODUCTS.find((p) => p.path === path)?.name ?? 'This page')} comes next</h1><p>This page is planned but not built yet.</p><div class="acts"><a class="btn main" href="/fleet">See Roam Fleet</a></div></div></section>` });
 
-export const PAGES = { '/': home, '/fleet': fleet, '/driver': driver, '/plug': plug };
-export const PLANNED = ['/apps', '/rides', '/rush', '/rush-courier', '/business', '/about', '/help', '/privacy', '/terms'];
+export const PAGES = { '/': home, '/fleet': fleet, '/driver': driver, '/plug': plug, '/rides': rides, '/rush': rush, '/rush-courier': courier, '/apps': apps };
+export const PLANNED = ['/business', '/about', '/help', '/privacy', '/terms'];
