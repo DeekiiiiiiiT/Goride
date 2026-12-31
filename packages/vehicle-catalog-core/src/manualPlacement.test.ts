@@ -37,6 +37,7 @@ describe("markets", () => {
   it("a JP type code proves a Japanese build; anything else proves nothing", () => {
     expect(marketOfCar({ full_model_code: "CBA-NGX10-AHXEX" })).toEqual({ market: "JP", source: "jp_type_code", evidence: "CBA-" });
     expect(marketOfCar({ full_model_code: "6AA-MAXH10-AHXEX" })?.market).toBe("JP");
+    for (const code of ["DLA-CR5", "6LA-ZC5", "ZBA-ZC8", "XBU-DE5"]) expect(marketOfCar({ full_model_code: code })?.market).toBe("JP");
     expect(marketOfCar({ full_model_code: "GD-HA6" })).toBeNull();
     expect(marketOfCar({ full_model_code: "NGX10" })).toBeNull();
     expect(marketOfCar({ full_model_code: null })).toBeNull();
