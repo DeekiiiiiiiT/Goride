@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { useForgotPassword } from '@roam/auth-client';
 import { api } from '../../../services/api';
+import { fleetResetAppLink } from '../../../utils/fleetPasswordReset';
 import { IS_ENTERPRISE_PRODUCT } from '../../../config/productLine';
 
 const PRODUCT_NAME = IS_ENTERPRISE_PRODUCT ? 'Roam Enterprise' : 'Roam Fleet';
@@ -35,7 +36,7 @@ export function StaffInvitePage({
   const [error, setError] = useState<string | null>(null);
   // Set when the server needs to see that this mailbox is theirs.
   const [prove, setProve] = useState<'ask' | 'sent' | null>(null);
-  const { sendResetEmail, forgotLoading } = useForgotPassword(IS_ENTERPRISE_PRODUCT ? 'enterprise' : 'fleet', { signInHref: '/' });
+  const { sendResetEmail, forgotLoading } = useForgotPassword(IS_ENTERPRISE_PRODUCT ? 'enterprise' : 'fleet', { signInHref: '/', appLink: fleetResetAppLink() });
 
   const role = ROLE_COPY[invite.role] ?? {
     label: invite.role.replace(/^fleet_/, '').replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase()),

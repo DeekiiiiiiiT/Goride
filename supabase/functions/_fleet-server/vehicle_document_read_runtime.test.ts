@@ -92,3 +92,25 @@ Deno.test("callReader gemini: generateContent with inline image and JSON text", 
     restore();
   }
 });
+
+/** The first `stalls` calls never answer; each ends only when we give up on it. */
+async function read(quick: boolean, stalls: number) {
+  const thinking: unknown[] = [];
+  const restore = installFetchMock((_input, init) => {
+    thinking.push(JSON.parse(String(init?.body)).generationConfig.thinkingConfig?.thinkingLevel ?? null);
+    if (thinking.length <= stalls) return new Promise((_, no) => init!.signal!.addEventListener("abort", () => no(new DOMException("The signal has been aborted", "AbortError"))));
+    return Promise.resolve(new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{"modelCode":"X"}' }] } }] })));
+  });
+  try {
+    const deps = buildProductionDocumentReadDeps(FAKE_SUPABASE, () => undefined, () => "k", "plug", [30, 30]);
+    const said = await deps.callReader({ provider: "gemini", model: "gemini-3.8-flash", prompt: "p", imageBytes: new Uint8Array([1]), mime: "image/jpeg", userId: "u", orgId: "o", quick })
+      .then((v) => v.modelCode, (e) => e.name);
+    return [said, thinking];
+  } finally { restore(); }
+}
+Deno.test("a quick read thinks little and a stalled one is tried once more, never twice; a paper is read as before", async () => {
+  assertEquals(await read(true, 0), ["X", ["low"]]);
+  assertEquals(await read(true, 1), ["X", ["low", "low"]]);
+  assertEquals(await read(true, 2), ["AbortError", ["low", "low"]]);
+  assertEquals(await read(false, 0), ["X", [null]]);
+});

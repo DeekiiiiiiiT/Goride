@@ -5,6 +5,8 @@ import {
   consumeRecoverySignInHref,
   inviteLinkSession,
   isPasswordRecoveryUrl,
+  openRecoveryLink,
+  recoveryLinkSession,
   supabaseRecovery,
 } from '@roam/auth-client';
 import { projectId } from '@roam/api-client';
@@ -48,7 +50,10 @@ export function FleetPasswordRecoveryPage({
 }) {
   const [doneHref] = useState(() => consumeRecoverySignInHref(signInHref));
   const [invite] = useState(inviteLinkSession);
+  // A manager, Fleet Admin or Dominion sent it: the sign-in is in the link itself.
+  const [sentReset] = useState(recoveryLinkSession);
   const [phase, setPhase] = useState<Phase>('loading');
+  const [waiting, setWaiting] = useState(false);
   const [accountEmail, setAccountEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -72,6 +77,14 @@ export function FleetPasswordRecoveryPage({
       if (invite) {
         window.history.replaceState(null, '', window.location.pathname);
         await supabaseRecovery.auth.setSession(invite); // a bad link leaves no session: handled just below
+      } else if (sentReset) {
+        const opened = await openRecoveryLink(sentReset, { stopped: () => cancelled, onWaiting: () => setWaiting(true) });
+        if (cancelled) return;
+        window.history.replaceState(null, '', '/reset-password'); // keeps this page open, without the sign-in in the address
+        if (!opened) {
+          setPhase('invalid');
+          return;
+        }
       }
       const { data: { session }, error: sessionError } = await supabaseRecovery.auth.getSession();
       if (cancelled) return;
@@ -98,7 +111,7 @@ export function FleetPasswordRecoveryPage({
       cancelled = true;
       listener.subscription.unsubscribe();
     };
-  }, [invite]);
+  }, [invite, sentReset]);
 
   const longEnough = password.length >= MIN_LENGTH;
   const notEmail =
@@ -153,7 +166,7 @@ export function FleetPasswordRecoveryPage({
     }
   };
 
-  if (phase === 'loading') return <FleetSigningIn label="Checking your link…" />;
+  if (phase === 'loading') return <FleetSigningIn label={waiting ? 'Waiting for a connection…' : 'Checking your link…'} />;
 
   if (phase === 'invalid') {
     return (

@@ -57,6 +57,7 @@ Add every production and dev recovery landing URL. See [`PASSWORD_RECOVERY.md`](
 |-----|---------------|------------|
 | Dominion (Super Admin) | `http://localhost:3001/reset-password` | `https://roamdominion.co/reset-password` |
 | Fleet manager | `http://localhost:3000/reset-password` | `https://roamfleet.co/reset-password` |
+| Fleet (phone app) | — | `co.roamenterprise.fleet://login/reset-password` |
 | Enterprise (apex) | `http://localhost:3003/reset-password` | `https://roamenterprise.co/reset-password` |
 | Enterprise Courier door | `http://courier.localhost:3003/reset-password` | `https://courier.roamenterprise.co/reset-password` |
 | Enterprise Freight Forwarder door | `http://freight-forwarder.localhost:3003/reset-password` | `https://freight-forwarder.roamenterprise.co/reset-password` |

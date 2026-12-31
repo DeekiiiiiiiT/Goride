@@ -6,6 +6,7 @@ import { Car, ArrowRight, Smartphone, AlertCircle, Loader2, DollarSign, MapPin, 
 import { ImageWithFallback } from '../figma/ImageWithFallback';
 import { supabase } from '../../utils/supabase/client';
 import { useForgotPassword } from '@roam/auth-client';
+import { fleetResetAppLink } from '../../utils/fleetPasswordReset';
 import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
 import { API_ENDPOINTS } from '../../services/apiConfig';
 import { publicAnonKey } from '../../utils/supabase/info';
@@ -27,7 +28,7 @@ export function DriverLoginPage() {
     setNotice,
     forgotLoading,
     sendResetEmail,
-  } = useForgotPassword('fleet', { signInHref: '/' });
+  } = useForgotPassword('fleet', { signInHref: '/', appLink: fleetResetAppLink() });
 
   // Registration settings
   const [registrationMode, setRegistrationMode] = useState<'open' | 'invite_only' | 'domain_restricted'>('open');
