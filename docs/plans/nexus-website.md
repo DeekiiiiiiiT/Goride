@@ -152,7 +152,7 @@ Run on the copy and again on live.
 - [x] **C.** For business, About, Help (built 30 Dec 2026, local only). Help has no contact button: no support address is set for this site
 - [x] **D.** Privacy and Terms (built 30 Dec 2026, local only; a lawyer should read both; roamenterprise.co forwards here only when the site goes live)
 - [x] **E.** Small logo (three strands: six are too fine), browser tab picture, share picture for each page (built 30 Dec 2026, local only)
-- [ ] **F.** Every scenario, real phone, code review. Done 30 Dec 2026: the build that goes live (`pnpm --filter @roam/nexus build` → `apps/nexus/dist`, settings in `apps/nexus/vercel.json`), all scenarios on it, code review (5 found, 5 fixed). Left: a real phone
+- [x] **F.** Every scenario, real phone, code review. Done 30 Dec 2026: the build that goes live (`pnpm --filter @roam/nexus build` → `apps/nexus/dist`, settings in `apps/nexus/vercel.json`), all scenarios on it, code review (5 found, 5 fixed). The owner tried it on their phone: looks good
 - [ ] **Going live** (only on the owner's word, in this order): 1. the new Fleet sign-up is live. 2. This branch on main. 3. A Vercel project `roam-nexus`, root folder `apps/nexus`, linked to the repo; the build runs. 4. roamnexus.app and www point to it at GoDaddy (www forwards); certificate. 5. `check-site.mjs` and the website checker on the live address; a missing file under /s/ must not be kept for a year. 6. roamenterprise.co/privacy and /terms forward here. Undo: turn the forwards off; the old pages are still there
 - [ ] **G.** §7 for roamdriver.co, its own job
 
