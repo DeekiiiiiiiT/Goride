@@ -1,0 +1,93 @@
+/**
+ * The words and layout of every page on roamnexus.app (docs/plans/nexus-website.md).
+ * Plain text in, plain HTML out, so every page reads in full with scripts off.
+ */
+export const SITE = 'https://roamnexus.app';
+const FLEET = 'https://roamfleet.co', PLAY = (id) => `https://play.google.com/store/apps/details?id=${id}&referrer=utm_source%3Droamnexus`;
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const svg = (d) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const DOWN = svg('m6 9 6 6 6-6'), MENU = svg('M4 7h16M4 12h16M4 17h16'), NEXT = svg('M5 12h14m-6-6 6 6-6 6');
+
+/** The six products, in the order the knot shows them. `c`: the colour of its strand in the logo. */
+export const PRODUCTS = [
+  { path: '/fleet', name: 'Roam Fleet', c: '#f3f1ec', line: 'Run your vehicles, drivers, fuel, tolls and pay from one place.', ready: true },
+  { path: '/rides', name: 'Roam Rides', c: '#a067ff', line: 'Book a ride and watch it come to you.' },
+  { path: '/driver', name: 'Roam Driver', c: '#17c88a', line: 'Your trips, fuel, tolls and pay, all in your phone.', ready: true },
+  { path: '/rush', name: 'Roam Rush', c: '#ff5f33', line: 'Order food and goods from shops near you.' },
+  { path: '/rush-courier', name: 'Roam Rush Courier', c: '#ffc02e', line: 'Pick up orders, drop them off and get paid.' },
+  { path: '/plug', name: 'Roam Plug', c: '#4a82ff', line: 'Find taxi stands, routes, fares, fuel and car parts.', ready: true },
+];
+const SOON = '<span class="tag">Coming soon</span>';
+const list = (at) => `<ul class="products">${PRODUCTS.map((p) => `<li><a href="${p.path}" style="--c:${p.c}"${p.path === at ? ' aria-current="page"' : ''}>${p.name}${p.ready ? '' : '<small>Coming soon</small>'}</a></li>`).join('')}</ul>`;
+const picture = (name) => `<picture><source media="(max-aspect-ratio: 105/100)" srcset="/s/${name}-phone.webp"><img src="/s/${name}.webp" alt="" fetchpriority="high"></picture>`;
+const three = '<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>';
+
+/** `still`: the picture behind the first view. `stops`: the views of the knot this page goes through. */
+function shell(p) {
+  const on = (path) => (p.path === path ? ' aria-current="page"' : ''), title = p.path === '/' ? 'Roam Nexus | Where everything that moves meets' : `${p.title} | Roam Nexus`;
+  const links = `<a href="/business"${on('/business')}>For business</a><a href="/help"${on('/help')}>Help</a>`;
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#0d1016">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(p.about)}">${p.hidden ? '\n<meta name="robots" content="noindex">' : `\n<link rel="canonical" href="${SITE}${p.path}">`}
+<link rel="icon" href="data:,"><link rel="preload" href="/s/fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/s/nexus.css">
+${three}<script type="module" src="/s/${p.path === '/' ? 'home' : 'page'}.js"></script>
+</head>
+<body class="${p.kind}"${p.stops ? ` data-stops="${p.stops.join(' ')}" data-only="${p.only.join(' ')}" data-models="${p.models.join(' ')}"` : ''}>
+<a class="skip" href="#main">Skip to the page</a>
+${p.still ? `<div id="stage" aria-hidden="true">${picture(p.still)}<canvas></canvas></div>\n` : ''}<header>
+  <a class="name" href="/"${on('/')}>Roam Nexus</a>
+  <nav aria-label="Main"><details class="drop"><summary>Products${DOWN}</summary>${list(p.path)}</details>${links}</nav>
+  <a class="btn main" href="/apps"${on('/apps')}>Find your app</a>
+  <details class="drop menu"><summary aria-label="Menu">${MENU}</summary><nav aria-label="Menu">${list(p.path)}<div>${links}<a href="/about"${on('/about')}>About</a></div></nav></details>
+</header>
+<main id="main" tabindex="-1">
+${p.body}
+</main>
+<footer><div class="col">
+  <div><h2>Products</h2>${PRODUCTS.map((x) => `<a href="${x.path}">${x.name}</a>`).join('')}</div>
+  <div><h2>Business</h2><a href="/business">For business</a><a href="https://partners.roamplug.app">Become a partner</a></div>
+  <div><h2>Roam Nexus</h2><a href="/about">About</a><a href="/help">Help</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div>
+  <p>© ${new Date().getUTCFullYear()} Roam Nexus</p>
+</div></footer>
+</body>
+</html>
+`;
+}
+
+export const home = () => shell({
+  path: '/', kind: 'home', still: 'still', about: 'Rides, deliveries, vehicles and places, tied into one. The home of Roam Fleet, Roam Driver, Roam Plug and more.',
+  body: `  <section><div><h1>Where everything that moves meets.</h1><p>Rides, deliveries, vehicles and places, tied into one.</p><div class="acts"><a class="btn main" href="/apps">Find your app</a><button type="button" class="btn" data-go="1">See what we make</button></div></div></section>
+${PRODUCTS.map((p) => `  <section><div><h2>${p.name}</h2><p>${p.line}</p>${p.ready ? '' : SOON}<a class="btn" href="${p.path}">See ${p.name}${NEXT}</a></div></section>`).join('\n')}
+  <section><div><h2>Pull one strand and you find another.</h2><p>What a driver logs in Roam Driver lands in Roam Fleet.</p></div></section>
+  <section><div><h2>Roam Nexus</h2><p>Six products. One knot.</p><a class="btn main" href="/apps">Find your app</a></div></section>`,
+});
+
+/** The four things a product does. Each picture is the real app with made-up data (take-app-pictures.mjs). */
+const things = (rows) => rows.map(([name, title, line, alt]) => `  <article class="thing"><div><h2>${title}</h2><p>${line}</p></div><figure><picture><source media="(max-width: 599px)" srcset="/s/app/${name}-phone.webp" width="393" height="480"><img src="/s/app/${name}.webp" alt="${esc(alt)}" width="1440" height="900" loading="lazy"></picture></figure></article>`).join('\n');
+
+export const fleet = () => shell({
+  path: '/fleet', kind: 'product', title: 'Roam Fleet', still: 'still-fleet', stops: [1, 7], only: [0, 2], models: ['van', 'truck', 'car'],
+  about: 'Run your vehicles, drivers, fuel, tolls and pay from one place.',
+  body: `<section class="first"><div><h1>Roam Fleet</h1><p>${PRODUCTS[0].line}</p><div class="acts"><a class="btn main" href="${FLEET}/signup">Open an account</a><a class="btn" href="${FLEET}">Sign in</a></div></div></section>
+<section class="solid" id="road-page"><svg id="road" aria-hidden="true"></svg><img id="rider" src="/s/van-top.webp" alt="" width="90" height="190" hidden>
+${things([
+    ['fleet-vehicles', 'Know every vehicle', 'Who has it, how it runs and what is due.', 'Roam Fleet showing a list of vehicles and who drives each one'],
+    ['fleet-fuel', 'Fuel, checked', 'Drivers snap the pump. Fleet flags what looks wrong.', 'Roam Fleet flagging a fill with more litres than the tank holds'],
+    ['fleet-pay', 'Pay drivers the right amount', 'Cash, fuel and tolls are worked out for you.', 'Roam Fleet showing each driver and what is owed'],
+    ['fleet-money', 'See what you really make', 'Money in, money out and what is left.', 'Roam Fleet showing the money made and spent in a month'],
+  ])}
+  <article class="next"><h2>More ways to move are coming</h2><ul>${['Delivery', 'Taxi', 'Rental', 'Trucking', 'Shipping'].map((n) => `<li>${n}</li>`).join('')}</ul>${SOON}</article>
+</section>
+<section class="tied"><div><h2>Tied to Roam Driver</h2><p>What your drivers log on the road lands here.</p><a class="btn" href="/driver">See Roam Driver${NEXT}</a></div></section>
+<section class="solid end"><div><h2>Put your vehicles on Roam</h2><div class="acts"><a class="btn main" href="${FLEET}/signup">Open an account</a><a class="btn" href="${PLAY('co.roamenterprise.fleet')}">Get the Android app</a></div></div></section>`,
+});
+
+export const notFound = () => shell({ path: '/404', kind: 'product lost', title: 'Page not found', still: 'still', hidden: true, about: 'Go to Home.', body: '<section class="first"><div><h1>This strand doesn\'t lead anywhere</h1><div class="acts"><a class="btn main" href="/">Go to Home</a></div></div></section>' });
+/** Only on this computer, while the rest is being built. */
+export const draft = (path) => shell({ path, kind: 'product lost', title: 'Not built yet', still: 'still', hidden: true, about: '', body: `<section class="first"><div><h1>${esc(PRODUCTS.find((p) => p.path === path)?.name ?? 'This page')} comes next</h1><p>This page is planned but not built yet.</p><div class="acts"><a class="btn main" href="/fleet">See Roam Fleet</a></div></div></section>` });
+
+export const PAGES = { '/': home, '/fleet': fleet };
+export const PLANNED = ['/apps', '/driver', '/plug', '/rides', '/rush', '/rush-courier', '/business', '/about', '/help', '/privacy', '/terms'];

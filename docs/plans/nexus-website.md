@@ -3,8 +3,8 @@
 ## Where we stopped
 30 Dec 2026: the owner approved the moving sample of "The Knot". A Stitch test was rejected, so our own 3D stays; the vehicles and bags were rebuilt in Blender. **The pages are planned below, not built.** Nothing is live. Next: slice A (§9).
 
-- See it: `node apps/nexus/site/sample-server.mjs 3050 C:/Roam/Goride/apps/plug/node_modules/three`, then http://localhost:3050
-- Check it: `PLAYWRIGHT_FROM=C:/Roam/Goride/package.json node apps/nexus/site/check-sample.mjs http://localhost:3050/ smooth` (also `use`, `plain`)
+- See it: `node apps/nexus/site/preview.mjs 3050 C:/Roam/Goride/apps/plug/node_modules/three`, then http://localhost:3050
+- Check it: `PLAYWRIGHT_FROM=C:/Roam/Goride/package.json node apps/nexus/site/check-site.mjs http://localhost:3050/ smooth` (also `use`, `plain`)
 - Every object alone: http://localhost:3050/bench.html (add `?back` for the other side, `?new=van&turn=.65` for one up close)
 - Rebuild an object: `blender -b --factory-startup -P apps/nexus/models/build.py -- <full path>/apps/nexus/site/models van` (Blender 5.3). Look for `CUT FAILED` in what it prints.
 
