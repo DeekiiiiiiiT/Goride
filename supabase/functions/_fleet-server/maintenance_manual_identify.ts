@@ -18,6 +18,7 @@ import { localReaderFetch } from "../_shared/localReader.ts";
 import { trackedProviderCall, type ProviderCallEntry } from "./api_usage_logger.ts";
 import { DEEPSEEK_VISION_MODEL } from "./deepseek_models.ts";
 import { readJsonAnswer } from "./manual_json_answer.ts";
+import { type Powertrain, toPowertrain } from "./manual_placement.ts";
 
 export const IDENTIFY_ROUTE = "maintenance-manual-reader/identify";
 /** One identify call may take this long. */
@@ -340,6 +341,65 @@ export function parseIdentifyAnswer(raw: unknown, pageCount: number | null = nul
   };
 }
 
+/** Fewer real words than this and a PDF's text layer says nothing: the book is read from its page pictures. */
+const READABLE_WORDS = 40;
+
+/** Japanese characters, and Latin words of 3+ letters: page codes and numbers are not words. */
+function realWords(value: string): number {
+  const japanese = (value.match(/[\u3040-\u30ff\u4e00-\u9fff]/g) ?? []).length;
+  const latin = value.split(/\s+/).filter((word) => /^[A-Za-z]{3,}[.,;:]?$/.test(word)).length;
+  return japanese + latin;
+}
+
+/** Every dash a book prints inside a code: the Coaster books print `1BZーFPE` with the Japanese long mark. */
+const CODE_DASHES = "\\u2010-\\u2015\\u2212\\u30fc-";
+
+/**
+ * The code as a page prints it: a word of its own, its hyphen or the text layer's spaces allowed inside ("2ZR - FXE"),
+ * and a longer code may carry the page's own ending (NCP52 in "DBE-NCP52V"). A code of four characters or fewer has to
+ * be the whole word: "RC1" turns up by chance in any run of letters and digits.
+ */
+function printedCodePattern(code: string): RegExp | null {
+  const key = code.normalize("NFKC").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (!key) return null;
+  const short = key.length <= 4;
+  return new RegExp(`(?<![A-Z0-9])${[...key].join(short ? `[${CODE_DASHES}]?` : `[\\s${CODE_DASHES}]*`)}${short ? "(?![A-Z0-9])" : ""}`);
+}
+
+/**
+ * Only a code the book prints is the book's code. The reader is told never to guess, and still answers one from what it
+ * knows of the car: no Honda book prints an engine code, and the Grace book came back as "L15Z1" (its cars are L15B),
+ * so no car could be filled. A guessed code also stops the match by engine size and fuel, which is how a book that
+ * prints no code finds its car.
+ *
+ * Every page the reader was given as text is checked, with the codes the browser read from the whole book. A book whose
+ * text holds no real words (a scan, or Japanese drawn as shapes) is read from pictures: its codes cannot be checked
+ * here, so they are kept as answered.
+ */
+export function withPrintedCodes(
+  answer: IdentifyAnswer,
+  pages: IdentifyPageText[],
+  heads: IdentifyPageText[],
+  bookFacts?: unknown,
+): IdentifyAnswer {
+  const texts = [...pages, ...heads].map((page) => String(page.text ?? ""));
+  if (realWords(pages.map((page) => String(page.text ?? "")).join(" ").normalize("NFKC")) < READABLE_WORDS) return answer;
+  const factCodes = ["engine_codes", "model_codes"].flatMap((name) => {
+    const value = factValue(bookFacts, name);
+    return Array.isArray(value) ? value.map(String) : [];
+  });
+  const printed = [...texts, ...factCodes].map((page) => page.normalize("NFKC").toUpperCase());
+  const isPrinted = (code: string) => {
+    const pattern = printedCodePattern(code);
+    return pattern != null && printed.some((page) => pattern.test(page));
+  };
+  return {
+    ...answer,
+    model_codes: answer.model_codes.filter(isPrinted),
+    engine_codes: answer.engine_codes.filter(isPrinted),
+  };
+}
+
 /** The prompt. The page text goes below the rules, exactly as it came out of the PDF. */
 export function buildIdentifyPrompt(args: {
   fileName: string;
@@ -565,8 +625,8 @@ export type CatalogueFamily = {
     chassis_code?: string | null;
     /** R8-02: the car's engine size in cc (a Fit book's specification page prints 排気量 1,496). */
     engine_displacement_cc?: number | null;
-    /** R8-02: the car's engine type ("Petrol", "Hybrid", "Hybrid(petrol)"): tells a 1.5 petrol car from a 1.5 hybrid. */
-    engine_type?: string | null;
+    /** The car's powertrain, as the catalogue derives it (ice / hev / phev …): tells a 1.5 petrol car from a 1.5 hybrid. */
+    powertrain?: string | null;
     years?: Array<{ from: number | null; to: number | null; fromMonth?: number | null; toMonth?: number | null }>;
   }>;
 };
@@ -860,34 +920,22 @@ export function parseFileMade(value: unknown): { year: number; month: number | n
   return { year, month };
 }
 
-/** A catalogue car's powertrain in the matcher's two words: the hybrid car, or the petrol one. */
-function carEngineKind(car: { engine_type?: string | null }): "hybrid" | "petrol" | null {
-  const text = String(car.engine_type ?? "").normalize("NFKC").toLowerCase().trim();
-  if (!text) return null;
-  if (/hybrid|ハイブリッド/.test(text)) return "hybrid";
-  if (/petrol|gasoline|ガソリン|\bgas\b/.test(text)) return "petrol";
-  return null;
-}
-
-/** The book's own powertrain in the matcher's two words: a mild, full or plug-in hybrid is the hybrid; `ice` is petrol. */
-function bookEngineKind(powertrain: string | null | undefined): "hybrid" | "petrol" | null {
-  const kind = String(powertrain ?? "").trim().toLowerCase();
-  if (kind === "hev" || kind === "phev" || kind === "mhev" || kind === "erev") return "hybrid";
-  if (kind === "ice") return "petrol";
-  return null;
-}
-
 /**
  * Whether a catalogue car is the book's car by its engine: its 排気量 within 10 cc of a figure the book prints, and
- * its engine type the book's petrol / hybrid kind. A car whose catalogue engine type says neither is never kept on a
- * guess — a quiet book's generation is picked by facts, not by hope.
+ * its powertrain the book's own. A car whose powertrain is not known is never kept on a guess — a quiet book's
+ * generation is picked by facts, not by hope.
+ *
+ * The powertrain is the catalogue's own derived column, compared family for family, exactly as the placement gate does
+ * (`gateCovers`). The matcher used to read the free words of `engine_type` instead, so the two disagreed: a petrol car
+ * typed "Turbo" was no petrol car (the CR-V RW1), and a fuel-cell book, whose kind it did not know, matched by date
+ * alone and landed on a hybrid.
  */
 function carFitsBookEngine(
-  car: { engine_displacement_cc?: number | null; engine_type?: string | null },
+  car: { engine_displacement_cc?: number | null; powertrain?: string | null },
   engineCc: number[],
-  kind: "hybrid" | "petrol" | null,
+  kind: Powertrain | null,
 ): boolean {
-  if (kind && carEngineKind(car) !== kind) return false;
+  if (kind && toPowertrain(car.powertrain) !== kind) return false;
   if (engineCc.length) {
     const cc = car.engine_displacement_cc == null ? null : Number(car.engine_displacement_cc);
     if (cc == null || !engineCc.some((wanted) => Math.abs(wanted - cc) <= ENGINE_CC_TOLERANCE)) return false;
@@ -1131,7 +1179,7 @@ export function matchCatalogueFamily(
         model: family.model,
         chassis_code: null,
         engine_displacement_cc: null,
-        engine_type: null,
+        powertrain: null,
         years: family.years,
       }];
 
@@ -1244,7 +1292,7 @@ export function matchCatalogueFamily(
         primary = dated.length ? dated : undated;
       }
     }
-    const kind = bookEngineKind(clues.powertrain);
+    const kind = toPowertrain(clues.powertrain);
     const engineCc = (clues.engineCc ?? []).filter((cc) => Number.isFinite(cc) && cc > 0);
     if (kind || engineCc.length) {
       const engineFit = (list: Array<{ family: CatalogueFamily; years: Span[] }>): Array<{ family: CatalogueFamily; years: Span[] }> =>

@@ -339,3 +339,21 @@ describe("Claude's check: the whole-book powertrain decides the car even when on
     expect(derivedPowertrain(plan.cars[0].form.fuel_type ?? null, plan.cars[0].form.engine_type ?? null, plan.cars[0].form.fuel_category ?? null)).toBe("phev");
   });
 });
+
+describe("the car's own name on Honda's specifications page proves its kind", () => {
+  const spec = (name: string) => ({
+    pdf_page: 275,
+    text: `資料 274 仕様 ■仕様 ■調整 点火プラグは、イリジウムプラグを使用しています。 ■ウォッシャー液 名称 ${name} 排気量 1,993 cm 3 車体形状 4 ドアセダン 乗車定員 5 名`,
+  });
+  const system = { pdf_page: 9, text: "ハイブリッドシステムについて" };
+
+  it("reads the Accord Plug-in Hybrid (30T3V6011) and the Clarity PHEV as plug-in hybrids", () => {
+    expect(bookPowertrainOf([system, spec("アコード プラグイン ハイブリッド")])?.kind).toBe("phev");
+    expect(bookPowertrainOf([system, spec("CLARITY PHEV")])?.kind).toBe("phev");
+  });
+
+  it("keeps the ordinary hybrid a hybrid, even when another page names a plug-in", () => {
+    const passing = { pdf_page: 200, text: "プラグイン ハイブリッド 車の充電については販売店にご相談ください。" };
+    expect(bookPowertrainOf([system, spec("アコード ハイブリッド"), passing])?.kind).toBe("hev");
+  });
+});

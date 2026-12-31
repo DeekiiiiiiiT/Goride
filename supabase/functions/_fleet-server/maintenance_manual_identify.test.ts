@@ -40,6 +40,7 @@ import {
   parsePageEngineCc,
   offsetFromPageHeads,
   withCountedOffset,
+  withPrintedCodes,
   printedPageOrNull,
   toDate,
   toDocType,
@@ -1142,7 +1143,7 @@ const HONDA_FIT = (
     model: "Fit",
     chassis_code: chassis,
     engine_displacement_cc: engineCc,
-    engine_type: engineType,
+    powertrain: engineType === "Hybrid" ? "hev" : "ice",
     years,
   }],
 });
@@ -1280,7 +1281,7 @@ const HONDA_FIT_2024_ADDED: CatalogueFamily = {
     model: "Fit",
     chassis_code: null,
     engine_displacement_cc: 1496,
-    engine_type: "Petrol",
+    powertrain: "ice",
     years: [{ from: null, to: null }],
   }],
 };
@@ -1331,4 +1332,74 @@ Deno.test("R8-05b: the page → engine-size map the browser sends keeps only rea
   assertEquals(parsePageEngineCc(null, 295), null);
   assertEquals(parsePageEngineCc([1317], 295), null);
   assertEquals(parsePageEngineCc({}, 295), null);
+});
+
+// Owner upload, 31 Dec 2026: the Grace book (30T9A6001) prints 排気量 1,496 and no code; the reader answered "L15Z1".
+const GRACE_SPECS = {
+  pdf_page: 243,
+  text: "仕様 名称 GRACE 排気量 1,496 cm3 車体形状 4ドアセダン 乗車定員 5名 点火プラグ NGK DILZKAR7C11S 交換時期はメンテナンスノートをご覧ください。燃料種類 無鉛レギュラーガソリン 燃料タンク容量 40L",
+};
+
+Deno.test("identify: a code the book does not print is dropped, so a Honda book is matched by its engine size", () => {
+  const guessed = parseIdentifyAnswer({ make: "Honda", model: "Grace", engine_codes: ["L15Z1"], model_codes: ["GM6"] }, 251);
+  const answer = withPrintedCodes(guessed, [GRACE_SPECS], []);
+  assertEquals(answer.engine_codes, []);
+  assertEquals(answer.model_codes, []);
+  assertEquals(answer.make, "Honda");
+});
+
+Deno.test("identify: a printed code is kept, in full-width letters, split by the text layer, or only in a page head", () => {
+  const read = parseIdentifyAnswer({ make: "Toyota", model: "C-HR", engine_codes: ["8NR-FTS", "2ZR-FXE", "1BZ-FPE"], model_codes: ["NGX50", "ZYX10"] }, 400);
+  const page = { ...GRACE_SPECS, text: `${GRACE_SPECS.text} ８ＮＲ－ＦＴＳ 3BA-NGX50 2ZR - FXE 1BZーFPEエンジン搭載車` };
+  const answer = withPrintedCodes(read, [page], [{ pdf_page: 300, text: "ZYX10 サービスデータ" }]);
+  assertEquals(answer.engine_codes, ["8NR-FTS", "2ZR-FXE", "1BZ-FPE"]);
+  assertEquals(answer.model_codes, ["NGX50", "ZYX10"]);
+});
+
+Deno.test("identify: a short code made up of other words' letters is not a printed code", () => {
+  const read = parseIdentifyAnswer({ make: "Honda", model: "Odyssey", model_codes: ["RC1", "RC2"] }, 354);
+  const page = { ...GRACE_SPECS, text: `${GRACE_SPECS.text} SRC 1 ERC12 DBA-RC2` };
+  assertEquals(withPrintedCodes(read, [page], []).model_codes, ["RC2"]);
+});
+
+Deno.test("identify: a code the browser read from a page the reader was not given is still the book's", () => {
+  const read = parseIdentifyAnswer({ make: "Toyota", model: "Probox", engine_codes: ["1NZ-FNE"] }, 400);
+  const facts = { v: 1, engine_codes: { value: ["1NZ-FNE"], pdf_page: 380 } };
+  assertEquals(withPrintedCodes(read, [GRACE_SPECS], [], facts).engine_codes, ["1NZ-FNE"]);
+});
+
+Deno.test("identify: a book read from pictures keeps its codes: there is no text to check them against", () => {
+  const read = parseIdentifyAnswer({ make: "Toyota", model: "Roomy", engine_codes: ["1KR-VET"], model_codes: ["M900A"] }, 400);
+  assertEquals(withPrintedCodes(read, [], []), read);
+  assertEquals(withPrintedCodes(read, [{ pdf_page: 1, text: "n n l l KBTH040101 KBPA030001 4 7 1" }], []), read);
+});
+
+/** A Honda car as the live catalogue holds it: its 型式, its size and the powertrain the catalogue derives. */
+const HONDA_CAR = (model: string, code: string, cc: number, powertrain: string, from: number, to: number | null): CatalogueFamily => ({
+  platform_id: code.toLowerCase(),
+  name: `Honda ${model}`,
+  make: "Honda",
+  model,
+  label: `${code} — Honda ${model}`,
+  years: [{ from, to }],
+  cars: [{ make: "Honda", model, chassis_code: code, engine_displacement_cc: cc, powertrain, years: [{ from, to }] }],
+});
+
+Deno.test("a quiet book's car is picked by the catalogue's own powertrain, as the placement gate does", () => {
+  const families = [
+    HONDA_CAR("CR-V", "RW1", 1496, "ice", 2018, 2022), // catalogue engine type "Turbo"
+    HONDA_CAR("CR-V", "RT5", 1993, "hev", 2018, 2022),
+    HONDA_CAR("CR-V", "RS5", 1993, "hev", 2025, null),
+    HONDA_CAR("Accord", "CR6", 1993, "hev", 2013, 2016),
+  ];
+  const place = (model: string, made: string, cc: number[], powertrain: string) =>
+    matchCatalogueFamily(families, "Honda", model, [], null, null, hondaClues(made, cc, powertrain));
+  // The petrol turbo CR-V book (30TLA6001) finds the petrol car, whatever word its engine type holds.
+  assertEquals(ids(place("CR-V", "2018-10", [1496], "ice")), ["rw1"]);
+  assertEquals(ids(place("CR-V", "2023-10", [1993], "hev")), ["rt5"]);
+  // The fuel-cell CR-V book (30T956001) prints no 排気量: it is no hybrid's book, so no car is offered.
+  assertEquals(place("CR-V", "2025-11", [], "fcev").problem, "not_in_catalogue");
+  // The Accord Plug-in Hybrid book (30T3V6011) is never the ordinary Accord Hybrid's.
+  assertEquals(place("Accord", "2014-02", [1993], "phev").problem, "not_in_catalogue");
+  assertEquals(ids(place("Accord", "2014-03", [1993], "hev")), ["cr6"]);
 });
