@@ -9,6 +9,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner";
 import { ArrowLeft, ArrowRight, Check, FileText, Focus, RefreshCcw, ScanLine, Sun, Keyboard } from "lucide-react";
 import { pictureStateLabel, vehiclePictureSrc } from "@roam/roam-shared";
+import { REQUEST_WORDS } from "../catalogRequestState";
+import { useSendCarToRoam } from "../useSendCarToRoam";
 import { api } from "../../../services/api";
 import type { Vehicle } from "../../../types/vehicle";
 import type { VehicleCatalogRecord } from "../../../types/vehicleCatalog";
@@ -242,9 +244,17 @@ export function AddVehicleFlow({
   const [saved, setSaved] = useState<{
     vehicleId: string;
     parked: boolean;
+    /** An unmatched car whose request to Roam wasn't saved. The car is. */
+    notSent: boolean;
+    /** The same details Roam already sent back. */
+    sentBack: boolean;
     picture: { status: string; url: string | null };
   } | null>(null);
   const [pictureWaitExpired, setPictureWaitExpired] = useState(false);
+  const { send, sending } = useSendCarToRoam();
+  const sendAgain = async () => {
+    if (saved && await send(saved.vehicleId)) setSaved((s) => (s ? { ...s, notSent: false } : s));
+  };
 
   /* -------------------------------------------- catalogue matching (from the old modal) */
   const [selectedCatalogRow, setSelectedCatalogRow] = useState<VehicleCatalogRecord | null>(null);
@@ -659,7 +669,7 @@ export function AddVehicleFlow({
 
       onVehicleAdded(merged as Vehicle);
       const parked = res?.catalogMatched === false || res?.catalogStatus === "pending_catalog" || res?.catalogStatus === "needs_info";
-      setSaved({ vehicleId: plate, parked, picture: res?.picture ?? { status: "none", url: null } });
+      setSaved({ vehicleId: plate, parked, notSent: parked && res?.catalogRequest === "failed", sentBack: parked && res?.catalogRequest === "sent_back", picture: res?.picture ?? { status: "none", url: null } });
       setPictureWaitExpired(false);
       setScreen("saved");
       if (odoUse.historyAfterSave && !parked) setHistoryOpen(true);
@@ -1164,7 +1174,7 @@ export function AddVehicleFlow({
     const making = (st === "queued" || st === "generating") && !saved.parked;
     const src = ready ? vehiclePictureSrc(saved.picture.url, "detail") : null;
     const frameLabel = saved.parked
-      ? "Waiting for Roam to check this car"
+      ? REQUEST_WORDS[saved.notSent ? "not_sent" : saved.sentBack ? "sent_back" : "waiting"].title
       : making
         ? pictureWaitExpired
           ? "Still making it"
@@ -1201,15 +1211,24 @@ export function AddVehicleFlow({
             extra={!saved.parked ? <StatusChip tone="green"><Check className="h-4 w-4" aria-hidden />Matched to Roam's car list</StatusChip> : undefined}
           />
         </div>
-        {saved.parked ? (
+        {saved.notSent ? (
+          <Notice tone="red" title="We couldn't send this car. Try again" body={REQUEST_WORDS.not_sent.body} />
+        ) : saved.sentBack ? (
+          <Notice tone="amber" title={REQUEST_WORDS.sent_back.title} body="These are the same details as before. Open the car to see what to check." />
+        ) : saved.parked ? (
           <Notice
             tone="amber"
             icon={<Hourglass className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />}
             title="Waiting for Roam to check this car"
-            body="We don't have this exact car in our list yet. We'll check it and let you know — you can't assign it to a driver until then."
+            body="No driver, fuel or trips until then."
           />
         ) : null}
         <FlowFooter>
+          {saved.notSent ? (
+            <FlowButton tone="secondary" busy={sending} data-testid="send-to-roam" onClick={() => void sendAgain()}>
+              Try again
+            </FlowButton>
+          ) : null}
           {making && pictureWaitExpired ? (
             <FlowButton tone="secondary" onClick={checkAgain}>
               <RefreshCcw className="h-4 w-4" aria-hidden />

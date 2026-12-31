@@ -8,17 +8,20 @@ import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
-const { parseDocument, saveVehicle, uploadFile, getVehiclePicture, addOdometerReading } = vi.hoisted(() => ({
+const { parseDocument, saveVehicle, uploadFile, getVehiclePicture, addOdometerReading, sendCarToRoam } = vi.hoisted(() => ({
   parseDocument: vi.fn(),
   saveVehicle: vi.fn(),
   uploadFile: vi.fn(),
   getVehiclePicture: vi.fn(),
   addOdometerReading: vi.fn(async () => ({ success: true })),
+  sendCarToRoam: vi.fn(),
 }));
 
 vi.mock("../../../services/api", () => ({
-  api: { parseDocument, saveVehicle, uploadFile, getVehiclePicture, addOdometerReading },
+  api: { parseDocument, saveVehicle, uploadFile, getVehiclePicture, addOdometerReading, sendCarToRoam },
 }));
+vi.mock("@tanstack/react-query", () => ({ useQueryClient: () => ({ invalidateQueries: vi.fn(async () => undefined) }) }));
+vi.mock("../../../hooks/useMyPendingCatalogRequests", () => ({ MY_PENDING_CATALOG_QUERY_KEY: ["vehicle-catalog-pending-my"] }));
 vi.mock("../../../utils/pdf-helper", () => ({ convertPdfToImage: vi.fn(async (f: File) => f) }));
 vi.mock("../../../hooks/useCatalogCandidates", () => ({
   useCatalogCandidates: () => ({ facets: { chassis_code: [], drivetrain: [], transmission: [] }, loading: false }),
@@ -213,6 +216,32 @@ describe("AddVehicleFlow", () => {
     fireEvent.change(await screen.findByTestId("odo-km"), { target: { value: "90000" } });
     fireEvent.click(screen.getByTestId("odometer-save"));
     await waitFor(() => expect(screen.getAllByText("Waiting for Roam to check this car").length).toBeGreaterThan(0));
+  });
+
+  it.each([["failed", "We couldn't send this car. Try again"], ["sent_back", "Roam sent this car back"]])("a parked vehicle whose request %s says so, and never that it's waiting", async (catalogRequest, says) => {
+    parseDocument.mockResolvedValueOnce(fitnessReply()).mockResolvedValueOnce(registrationReply());
+    saveVehicle.mockResolvedValueOnce({ success: true, catalogStatus: "pending_catalog", catalogRequest, picture: { status: "none", url: null } });
+    render(<AddVehicleFlow onClose={vi.fn()} onVehicleAdded={vi.fn()} />);
+    chooseFile();
+    fireEvent.click(await screen.findByTestId("fitness-next"));
+    chooseFile();
+    fireEvent.click(await screen.findByTestId("registration-next"));
+    fireEvent.click(await screen.findByTestId("use-next"));
+    fireEvent.click(await screen.findByTestId("confirm-save"));
+    fireEvent.change(await screen.findByTestId("odo-km"), { target: { value: "90000" } });
+    fireEvent.click(screen.getByTestId("odometer-save"));
+    expect((await screen.findAllByText(says)).length).toBeGreaterThan(0);
+    expect(screen.queryByText("Waiting for Roam to check this car")).toBeNull();
+    if (catalogRequest !== "failed") return expect(screen.queryByTestId("send-to-roam")).toBeNull();
+    // Still no luck: it stays, with its button. Then it goes.
+    sendCarToRoam.mockRejectedValueOnce(new Error("down")).mockResolvedValueOnce("sent");
+    fireEvent.click(screen.getByTestId("send-to-roam"));
+    await waitFor(() => expect(sendCarToRoam).toHaveBeenCalledTimes(1));
+    expect(screen.getByText(says)).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId("send-to-roam")).toHaveProperty("disabled", false));
+    fireEvent.click(screen.getByTestId("send-to-roam"));
+    await waitFor(() => expect(screen.getAllByText("Waiting for Roam to check this car").length).toBeGreaterThan(0));
+    expect(screen.queryByTestId("send-to-roam")).toBeNull();
   });
 
   it("Cancel asks first; Stop closes", () => {

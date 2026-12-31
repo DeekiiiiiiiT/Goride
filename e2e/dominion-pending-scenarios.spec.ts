@@ -325,24 +325,24 @@ test.describe("Parts", () => {
 });
 
 test.describe("Vehicles", () => {
-  test("real test copy: the waiting version, its review sheet, Reject asks why", async ({ page }, info) => {
+  test("real test copy: the waiting Fleet car, its page, Send back asks why", async ({ page }, info) => {
     await mock(page, {});
     await open(page, "vehicles");
-    const item = page.getByTestId(isPhone(page) ? "vehicles-card" : "vehicles-row").filter({ hasNotText: "Roam Plug" });
+    const item = page.getByTestId(isPhone(page) ? "vehicles-card" : "vehicles-row").filter({ hasText: "Demio" });
     await expect(item.first()).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId("research-vehicles-tab")).not.toContainText(" FF");
     await expectGoodLook(page, info, "vehicles");
     await shot(page, info, "25-vehicles");
     await item.first().click();
-    const d = page.getByTestId("vehicle-proposal-drawer");
-    await expect(d).toBeVisible();
-    await expectGoodLook(page, info, "vehicle-sheet");
-    await shot(page, info, "26-vehicle-sheet");
-    await d.getByTestId("reject-vehicle").click();
-    const r = page.getByTestId("reject-dialog");
+    await expect(page.getByTestId("fleet-facts")).toBeVisible();
+    await expectGoodLook(page, info, "fleet-car");
+    await shot(page, info, "26-fleet-car");
+    await page.getByTestId("fleet-send-back").click();
+    const r = page.getByTestId("fleet-back");
     await expect(r).toBeVisible();
-    await expect(r.getByRole("button", { name: "Reject" })).toBeDisabled();
-    await r.getByRole("button", { name: "Keep it" }).click();
+    await r.getByRole("button", { name: "Send back" }).click();
+    await expect(r).toContainText("Say what they need to check");
+    await r.getByRole("button", { name: "Cancel" }).click();
     await expect(r).toBeHidden();
   });
 });

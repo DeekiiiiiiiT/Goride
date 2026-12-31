@@ -183,9 +183,9 @@ BEGIN
   -- Car 9's model waits in Dominion's "pending catalogue requests" queue.
   INSERT INTO public.vehicle_catalog_pending_requests (
     organization_id, fleet_vehicle_id, proposed_make, proposed_model, proposed_year,
-    proposed_trim_series, proposed_body_type, source, status, proposed_vehicle_class
+    proposed_trim_series, proposed_body_type, source, status, proposed_vehicle_class, proposed_facts
   )
-  SELECT v_org_t, c.id, c.make, c.model, c.year, c.trim, c.body, 'manual', 'pending', 'car'
+  SELECT v_org_t, c.id, c.make, c.model, c.year, c.trim, c.body, 'manual', 'pending', 'car', jsonb_strip_nulls(jsonb_build_object('frame', c.gen))
   FROM tc_cars c
   WHERE c.catalog_id IS NULL
     AND NOT EXISTS (
@@ -193,22 +193,7 @@ BEGIN
       WHERE q.organization_id = v_org_t AND q.fleet_vehicle_id = c.id AND q.status = 'pending'
     );
 
-  -- The insert trigger queues a research job. Roam's research robot does not run in the test copy,
-  -- so start the job where the robot leaves it on live: "Needs review" with one proposed version,
-  -- ready for Dominion > Vehicles > Pending catalog > Vehicles > Approve.
-  UPDATE public.catalog_research_job j SET state = 'needs_review', updated_at = now()
-  FROM public.vehicle_catalog_pending_requests q
-  WHERE j.pending_request_id = q.id AND q.organization_id = v_org_t AND q.status = 'pending'
-    AND j.state = 'queued';
-  INSERT INTO public.catalog_vehicle_proposal (job_id, make, model, production_start_year, production_end_year,
-    chassis_code, engine_code, drivetrain, transmission, market, action, grade, status)
-  SELECT j.id, c.make, c.model, c.from_year, c.to_year, c.gen, 'P3-VPS', 'FWD', 'Automatic', 'JP', 'new', c.trim, 'open'
-  FROM tc_cars c
-  JOIN public.vehicle_catalog_pending_requests q
-    ON q.organization_id = v_org_t AND q.fleet_vehicle_id = c.id AND q.status = 'pending'
-  JOIN public.catalog_research_job j ON j.pending_request_id = q.id AND j.state = 'needs_review'
-  WHERE c.catalog_id IS NULL
-    AND NOT EXISTS (SELECT 1 FROM public.catalog_vehicle_proposal p WHERE p.job_id = j.id);
+  -- Its card in Dominion (Vehicles > Pending catalog > Vehicles) comes with it, waiting for a person.
 
   ---------------------------------------------------------------------------
   -- Drivers. As on live, a driver's row id IS their sign-in account id (fleet.drivers.user_id stays

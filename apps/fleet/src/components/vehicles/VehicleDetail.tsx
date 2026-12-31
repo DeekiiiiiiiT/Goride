@@ -49,6 +49,7 @@ import { useServiceLineScope } from '../../contexts/ServiceLineScopeContext';
 import { type VehicleServiceLine } from '../../utils/vehicleServiceLines';
 import { dedupeVehicleDocuments, getVehicleDocumentExpiryState } from '../../utils/vehicleDocumentDisplay';
 import { getFleetVehicleCatalog } from '../../services/pendingVehicleCatalogService';
+import { carRequestState } from './catalogRequestState';
 import { useMyPendingCatalogRequests } from '../../hooks/useMyPendingCatalogRequests';
 import type { VehicleCatalogRecord } from '../../types/vehicleCatalog';
 import {
@@ -110,7 +111,7 @@ export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate
   const queryClient = useQueryClient();
   const { serviceLines: orgServiceLines } = useServiceLineScope();
   // Centralised hook handles window-focus refetch + conditional polling.
-  const { data: myPendingCatalog } = useMyPendingCatalogRequests();
+  const { data: myPendingCatalog, isSuccess: requestsKnown } = useMyPendingCatalogRequests();
 
   const {
     data: linkedCatalog,
@@ -188,7 +189,7 @@ export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate
 
   /** True when operational writes (driver assignment, fuel, trips) are blocked. */
   const parked = isVehicleParked(vehicle);
-  const effectiveCatalogStatus = deriveCatalogStatus(vehicle);
+  const requestState = carRequestState(catalogPendingRow, requestsKnown);
 
   // Polling + window-focus refetch is now handled centrally by
   // useMyPendingCatalogRequests; the hook re-fetches every 12s while any
@@ -1120,8 +1121,9 @@ export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate
       <VehicleDetailCatalogGate
         parked={parked}
         vehicle={vehicle}
-        catalogPendingRow={catalogPendingRow}
-        effectiveCatalogStatus={effectiveCatalogStatus}
+        requestState={requestState}
+        sentBackReason={catalogPendingRow?.rejection_reason ?? null}
+        waitingSince={catalogPendingRow?.created_at ?? null}
         showCatalogAlignmentBanner={showCatalogAlignmentBanner}
         setAlignModalOpen={setAlignModalOpen}
         setPendingDrawerOpen={setPendingDrawerOpen}

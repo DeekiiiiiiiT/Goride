@@ -99,13 +99,14 @@ export function vehicleSubject(groupKey: string | null | undefined): { make: str
   return { make, model, year: Number.isFinite(year) && year > 1900 ? year : null };
 }
 
-/** A Roam Plug car is answered by a person, never by paid research. */
-async function isPlugJob(supabase: SupabaseClient, jobId: string): Promise<boolean> {
-  const { data, error } = await supabase.from("catalog_research_job").select("origin").eq("id", jobId).maybeSingle();
+/** Somebody's own car, from Roam Plug or a fleet, is answered by a person, never by paid research. */
+const waitsForAnswer = (job: { origin?: string | null; job_type?: string | null } | null) => job?.origin === "plug" || (job?.origin === "fleet" && job?.job_type === "vehicle");
+export async function isWaitingCar(supabase: SupabaseClient, jobId: string): Promise<boolean> {
+  const { data, error } = await supabase.from("catalog_research_job").select("origin, job_type").eq("id", jobId).maybeSingle();
   if (error) throw new Error(error.message);
-  return (data as { origin?: string } | null)?.origin === "plug";
+  return waitsForAnswer(data as { origin?: string; job_type?: string } | null);
 }
-const PLUG_JOB = { error: "This is a Roam Plug car. It waits for an answer, not research" };
+export const WAITING_CAR = { error: "This car waits for an answer, not research" };
 
 export function guardRead(c: Context) {
   const denied = assertPlatformStaffResponse(c);
@@ -473,6 +474,8 @@ export function registerCatalogResearchRoutes(app: { get: Function; patch: Funct
         jobId: row.id,
         jobType: row.job_type,
         roamPlug: row.origin === "plug",
+        // A fleet's own car. Which fleet is never said.
+        roamFleet: row.origin === "fleet" && row.job_type === "vehicle",
         state: row.state,
         vehicleCatalogId: row.vehicle_catalog_id,
         car: row.vehicle_catalog_id ? carById.get(row.vehicle_catalog_id) ?? null : null,
@@ -518,7 +521,7 @@ export function registerCatalogResearchRoutes(app: { get: Function; patch: Funct
     const denied = guardWrite(c);
     if (denied) return denied;
     const jobId = c.req.param("jobId");
-    if (await isPlugJob(supabase, jobId)) return c.json(PLUG_JOB, 409);
+    if (await isWaitingCar(supabase, jobId)) return c.json(WAITING_CAR, 409);
     await supabase.from("catalog_research_job").update({ state: "queued", last_error: null, attempts: 0 }).eq("id", jobId);
     await supabase.rpc("catalog_research_enqueue_job", { p_job_id: jobId });
     await supabase.rpc("catalog_research_log_event", {
@@ -535,7 +538,7 @@ export function registerCatalogResearchRoutes(app: { get: Function; patch: Funct
     const denied = guardWrite(c);
     if (denied) return denied;
     const jobId = c.req.param("jobId");
-    if (await isPlugJob(supabase, jobId)) return c.json(PLUG_JOB, 409);
+    if (await isWaitingCar(supabase, jobId)) return c.json(WAITING_CAR, 409);
     await supabase.rpc("catalog_research_priority_enqueue", { p_job_id: jobId });
     await supabase.rpc("catalog_research_log_event", {
       p_job_id: jobId,
@@ -722,7 +725,7 @@ export function registerCatalogResearchRoutes(app: { get: Function; patch: Funct
     const user = c.get("rbacUser") as { id?: string } | undefined;
     const { data: job } = await supabase.from("catalog_research_job").select("*").eq("id", jobId).maybeSingle();
     if (!job) return c.json({ error: "Not found" }, 404);
-    if (job.origin === "plug") return c.json(PLUG_JOB, 409);
+    if (waitsForAnswer(job)) return c.json(WAITING_CAR, 409);
     if (!["auto_added", "added"].includes(String(job.state))) {
       return c.json({ error: "Job is not in an added state" }, 400);
     }
@@ -811,7 +814,7 @@ export function registerCatalogResearchRoutes(app: { get: Function; patch: Funct
     const denied = guardWrite(c);
     if (denied) return denied;
     const jobId = c.req.param("jobId");
-    if (await isPlugJob(supabase, jobId)) return c.json(PLUG_JOB, 409);
+    if (await isWaitingCar(supabase, jobId)) return c.json(WAITING_CAR, 409);
     const user = c.get("rbacUser") as { id?: string } | undefined;
     const nextAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
     await supabase.from("catalog_research_job").update({
@@ -842,7 +845,7 @@ export function registerCatalogResearchRoutes(app: { get: Function; patch: Funct
       return c.json({ error: "Use promote routes to mark added" }, 400);
     }
     if (!body.state) return c.json({ error: "state required" }, 400);
-    if (await isPlugJob(supabase, jobId)) return c.json(PLUG_JOB, 409);
+    if (await isWaitingCar(supabase, jobId)) return c.json(WAITING_CAR, 409);
     const { error } = await supabase.from("catalog_research_job").update({ state: body.state, updated_at: new Date().toISOString() }).eq("id", jobId);
     if (error) return c.json({ error: error.message }, 400);
     return c.json({ ok: true });
