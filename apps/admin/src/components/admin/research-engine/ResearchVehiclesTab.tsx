@@ -39,6 +39,7 @@ import { Chip, Empty, SearchBox } from "../parts-database/kit/pdbKit";
 import { PlugChip } from "./plug-car/PlugCarPage";
 import { FleetChip } from "./fleet-car/FleetCarPage";
 import { spoken, waitingApi } from "./plug-car/plugWaitingApi";
+import { inScope, type ResearchScope } from "./ResearchPartsTab";
 
 type VFilter = "all" | "needs_review" | "researching" | "waiting" | "added" | "not_found";
 const V_FILTERS: Array<{ id: VFilter; label: string }> = [
@@ -95,10 +96,12 @@ function AppChips({ j, waiting }: { j: ResearchJobListItem; waiting?: number }) 
   return <span className="mt-1 flex flex-wrap gap-2">{j.roamFleet ? <FleetChip /> : <PlugChip />}{waiting ? <Chip icon="schedule">{waiting} waiting</Chip> : null}</span>;
 }
 
-export function ResearchVehiclesTab({ onCount, onOpenWaitingCar }: { onCount?: (n: number) => void; onOpenWaitingCar: (job: string, app: "plug" | "fleet") => void }) {
+export function ResearchVehiclesTab({ onCount, onOpenWaitingCar, scope, onChanged }: { onCount?: (n: number) => void; onOpenWaitingCar: (job: string, app: "plug" | "fleet") => void; scope?: ResearchScope; onChanged?: () => void }) {
   const { session } = useAuth();
   const token = session?.access_token ?? "";
-  const [jobs, setJobs] = useState<ResearchJobListItem[]>([]);
+  const [allJobs, setJobs] = useState<ResearchJobListItem[]>([]);
+  // A car waiting to be matched has its own card on the page, so a narrowed list leaves it out.
+  const jobs = useMemo(() => (scope ? allJobs.filter((j) => !j.roamPlug && !j.roamFleet && inScope(scope, j.vehicleCatalogId ?? j.car?.id ?? null, j.state === "needs_review" || j.state === "browser_check")) : allJobs), [allJobs, scope]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<VFilter>("all");
@@ -169,6 +172,7 @@ export function ResearchVehiclesTab({ onCount, onOpenWaitingCar }: { onCount?: (
         onBack={() => {
           setOpenJob(null);
           void load();
+          onChanged?.();
         }}
       />
     );
@@ -182,7 +186,7 @@ export function ResearchVehiclesTab({ onCount, onOpenWaitingCar }: { onCount?: (
       {toastMsg ? <ReToast onClose={() => setToastMsg(null)}>{toastMsg}</ReToast> : null}
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
-          {V_FILTERS.map((f) => (
+          {V_FILTERS.filter((f) => !scope?.needsOnly || f.id === "all").map((f) => (
             <button
               key={f.id}
               type="button"
@@ -342,6 +346,7 @@ export function ResearchVehiclesTab({ onCount, onOpenWaitingCar }: { onCount?: (
           onChanged={(msg) => {
             setToastMsg(msg);
             void load();
+            onChanged?.();
           }}
         />
       ) : null}
@@ -375,14 +380,17 @@ function actionPill(action: string | null | undefined) {
   return <RePill tone="blue">New version</RePill>;
 }
 
-function VehicleProposalDrawer({
+export function VehicleProposalDrawer({
   token,
   job,
+  canWrite = true,
   onClose,
   onChanged,
 }: {
   token: string;
   job: ResearchJobListItem;
+  /** Look-only staff see the facts and no buttons. The server refuses them too. */
+  canWrite?: boolean;
   onClose: () => void;
   onChanged: (message: string) => void;
 }) {
@@ -439,7 +447,7 @@ function VehicleProposalDrawer({
     </div>
   );
 
-  const footer =
+  const footer = !canWrite ? undefined :
     p && p.status === "open" ? (
       <div className="flex w-full flex-col gap-2">
         <div className="flex items-center justify-between gap-2">
@@ -572,7 +580,8 @@ export function changedFields(p: VehicleProposal, onFile: VehicleCatalogBrief | 
   return out;
 }
 
-function ModelReview({ token, job, onBack }: { token: string; job: ResearchJobListItem; onBack: () => void }) {
+/** `onBack` is left out where the page has its own way back. */
+export function ModelReview({ token, job, canWrite = true, onBack }: { token: string; job: ResearchJobListItem; canWrite?: boolean; onBack?: () => void }) {
   const [detail, setDetail] = useState<ResearchJobDetail | null>(null);
   const [onFile, setOnFile] = useState<Map<string, VehicleCatalogBrief>>(new Map());
   const [busy, setBusy] = useState(false);
@@ -626,10 +635,10 @@ function ModelReview({ token, job, onBack }: { token: string; job: ResearchJobLi
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-3">
-          <PartsButton variant="secondary" className="!min-h-[40px]" onClick={onBack} data-testid="back-to-vehicles">
+          {onBack ? <PartsButton variant="secondary" className="!min-h-[40px]" onClick={onBack} data-testid="back-to-vehicles">
             <DIcon name="arrow_back" className="text-[16px]" /> Back to Vehicles
-          </PartsButton>
-          <PartsButton
+          </PartsButton> : null}
+          {canWrite ? <PartsButton
             variant="primary"
             className="!min-h-[40px]"
             disabled={busy || newOpen.length === 0}
@@ -641,7 +650,7 @@ function ModelReview({ token, job, onBack }: { token: string; job: ResearchJobLi
             }
           >
             <DIcon name="done_all" className="text-[18px]" /> Approve all new ({newOpen.length})
-          </PartsButton>
+          </PartsButton> : null}
         </div>
       </div>
 
@@ -668,8 +677,8 @@ function ModelReview({ token, job, onBack }: { token: string; job: ResearchJobLi
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left">
-              <thead>
+            <table className="w-full border-collapse text-left max-md:block">
+              <thead className="max-md:hidden">
                 <tr className={`text-[13px] font-semibold ${D_MUTED}`}>
                   <th className="px-6 py-3">Version</th>
                   <th className="px-4 py-3">Status</th>
@@ -677,12 +686,12 @@ function ModelReview({ token, job, onBack }: { token: string; job: ResearchJobLi
                   <th className="px-6 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="max-md:block">
                 {rows.map((p) => {
                   const existing = p.existing_vehicle_catalog_id ? onFile.get(p.existing_vehicle_catalog_id) : null;
                   const changes = p.action === "update" ? changedFields(p, existing) : [];
                   return (
-                    <tr key={p.id} className="border-t border-[var(--pdb-border)] align-top" data-testid="model-row">
+                    <tr key={p.id} className="border-t border-[var(--pdb-border)] align-top max-md:block max-md:py-3 max-md:[&>td]:block max-md:[&>td]:px-4 max-md:[&>td]:py-1.5 max-md:[&>td]:text-left" data-testid="model-row">
                       <td className="px-6 py-4">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className={`text-[16px] font-semibold ${D_TXT}`}>{yearsLabel(p.production_start_year, p.production_end_year) || "Years not found"}</span>
@@ -718,7 +727,7 @@ function ModelReview({ token, job, onBack }: { token: string; job: ResearchJobLi
                           <RePill tone="green" icon="check">Added</RePill>
                         ) : p.action === "same" ? (
                           <span className={`rounded bg-[var(--pdb-raised)] px-2 py-1 text-[12px] ${D_MUTED}`}>Already on file</span>
-                        ) : p.status === "open" ? (
+                        ) : p.status === "open" && canWrite ? (
                           <div className="inline-flex items-center justify-end gap-2">
                             <PartsButton
                               variant="secondary"

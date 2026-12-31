@@ -1,146 +1,76 @@
-// Pending catalog (Dominion → Vehicles → Pending catalog). Research engine audit §4: S1 Parts, S2 Vehicles,
-// S3 Auto-match conflicts (unchanged), S4 Settings and health. Stitch: docs/stitch/research-engine/.
-// Never shows who asked, when, or how many companies asked (RE-23).
-import React, { useCallback, useEffect, useState } from "react";
+// Dominion → Vehicles → Pending catalog: one job per car, only what people's cars need. Plan: docs/plans/dominion-pending-catalog.md
+// Never shows who asked, which company, a plate or a chassis number (RE-23).
+import { useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { dominionCan } from "@roam/auth-client/dominionPermissions";
 import { useAuth } from "../../auth/AuthContext";
-import { announcePendingCatalogCounts, loadPendingCatalogCounts } from "./pendingCatalogCounts";
-import { PendingCatalogShell, type PendingCatalogTabId } from "./pending-parts/PendingCatalogShell";
-import { AutoMatchConflictsTab } from "./pending-parts/AutoMatchConflictsTab";
-import { ResearchPartsTab } from "../research-engine/ResearchPartsTab";
-import { ResearchVehiclesTab } from "../research-engine/ResearchVehiclesTab";
-import { ResearchSettingsHealth } from "../research-engine/ResearchSettingsHealth";
-import { PlugCarPage, type Note } from "../research-engine/plug-car/PlugCarPage";
+import { researchApi } from "../../../services/researchEngineService";
+import { CarJobPage } from "../car-jobs/CarJobPage";
+import { JobsHome } from "../car-jobs/JobsHome";
+import { JobsView } from "../car-jobs/JobsViews";
+import { StartCar } from "../car-jobs/StartCar";
+import { JOBS_KEY, carJobsApi } from "../car-jobs/carJobsApi";
+import { movedTo, useJobsPlace } from "../car-jobs/carJobsUrl";
 import { FleetCarPage } from "../research-engine/fleet-car/FleetCarPage";
+import { PlugCarPage, type Note } from "../research-engine/plug-car/PlugCarPage";
 import { waitingApi } from "../research-engine/plug-car/plugWaitingApi";
 import { ReToast } from "../research-engine/ReKit";
-import { goDominionPage } from "../parts-database/partsCatalogUrl";
-
-function readCatalogTabFromUrl(): PendingCatalogTabId {
-  if (typeof window === "undefined") return "parts";
-  const tab = new URLSearchParams(window.location.search).get("tab");
-  if (tab === "vehicles") return "vehicles";
-  if (tab === "conflicts") return "conflicts";
-  if (tab === "settings") return "settings";
-  return "parts";
-}
-
-/** The waiting car that is open, and the app it came from. A link from before Fleet cars had one is a Roam Plug car. */
-type OpenCar = { job: string; app: "plug" | "fleet" } | null;
-const readOpenCar = (): OpenCar => {
-  const at = new URLSearchParams(window.location.search), job = at.get("car");
-  return job ? { job, app: at.get("app") === "fleet" ? "fleet" : "plug" } : null;
-};
-
-function writeCatalogTabToUrl(tab: PendingCatalogTabId) {
-  const url = new URL(window.location.href);
-  url.searchParams.set("page", "pending-motor-vehicles");
-  url.searchParams.set("tab", tab);
-  url.searchParams.delete("car");
-  url.searchParams.delete("app");
-  window.history.replaceState({}, "", `${url.pathname}?${url.searchParams.toString()}`);
-}
+import { announcePendingCatalogCount } from "./pendingCatalogCounts";
+import "../parts-database/kit/pdb.css";
 
 export function PendingVehicleCatalogManager() {
-  const { session } = useAuth();
-  const token = session?.access_token;
-  const [catalogTab, setCatalogTab] = useState<PendingCatalogTabId>(() => readCatalogTabFromUrl());
-  const [openCar, setOpenCar] = useState<OpenCar>(readOpenCar);
+  const { session, role } = useAuth();
+  const token = session?.access_token ?? "";
+  const canWrite = dominionCan(role, "catalog.write");
+  const owner = dominionCan(role, "catalog.govern");
+  const client = useQueryClient();
+  const { place, go, up } = useJobsPlace();
   const [note, setNote] = useState<Note | null>(null);
-  const [conflictsHeaderActions, setConflictsHeaderActions] = useState<React.ReactNode>(null);
-  const [partsCount, setPartsCount] = useState(0);
-  const [vehiclesCount, setVehiclesCount] = useState(0);
-  const [conflictsCount, setConflictsCount] = useState(0);
-  const [reloadKey, setReloadKey] = useState(0);
-  const [engineOff, setEngineOff] = useState(false);
+  const [starting, setStarting] = useState(false);
 
-  // Tab counts: what needs the owner (needs review + open browser checks; vehicles needing review; open matches).
-  // The same numbers feed the sidebar "Vehicles" badge (pendingCatalogCounts.ts).
-  const loadCounts = useCallback(async () => {
-    if (!token) return;
-    const c = await loadPendingCatalogCounts(token);
-    // A count that fails to load keeps its last number (the tab bodies show their own errors).
-    if (c.parts !== null) setPartsCount(c.parts);
-    if (c.vehicles !== null) setVehiclesCount(c.vehicles);
-    if (c.matches !== null) setConflictsCount(c.matches);
-    if (c.engineOff !== null) setEngineOff(c.engineOff);
-    // Only tell the sidebar when every count loaded, so a failed read never changes the badge.
-    if (c.parts !== null && c.vehicles !== null && c.matches !== null) {
-      announcePendingCatalogCounts({ parts: c.parts, vehicles: c.vehicles, matches: c.matches });
-    }
-  }, [token]);
-
+  // "Matches to check" lives in Data quality now; its old address goes there.
+  const moved = movedTo();
   useEffect(() => {
-    void loadCounts();
-  }, [loadCounts, reloadKey, catalogTab]);
+    if (!moved) return;
+    window.history.replaceState(window.history.state, "", `${window.location.pathname}${moved}`);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  }, [moved]);
 
-  // The notice banner's "Open research settings" lands here with ?tab=settings.
-  useEffect(() => {
-    const onPop = () => {
-      if (new URLSearchParams(window.location.search).get("page") !== "pending-motor-vehicles") return;
-      setCatalogTab(readCatalogTabFromUrl());
-      setOpenCar(readOpenCar());
-    };
-    window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
-  }, []);
+  const home = !place.job && !place.waiting && !place.view;
+  const jobs = useQuery({ queryKey: [...JOBS_KEY, place.list], queryFn: () => carJobsApi.list(place.list), enabled: home && !moved, staleTime: 0, refetchInterval: home ? 60_000 : false });
+  const engine = useQuery({ queryKey: ["research-summary"], queryFn: () => researchApi.summary(token), enabled: Boolean(token) && home && !moved, staleTime: 60_000, retry: false });
+  const waiting = jobs.data ? jobs.data.needs + jobs.data.other : null;
+  useEffect(() => { if (waiting !== null) announcePendingCatalogCount(waiting); }, [waiting]);
+  if (moved) return null;
 
-  const setTab = (tab: PendingCatalogTabId) => {
-    setCatalogTab(tab);
-    writeCatalogTabToUrl(tab);
-  };
-
-  const openWaitingCar = (job: string, app: "plug" | "fleet") => {
-    setNote(null);
-    window.history.pushState({ page: "pending-motor-vehicles", opened: true }, "", `${window.location.pathname}?page=pending-motor-vehicles&tab=vehicles&car=${job}${app === "fleet" ? "&app=fleet" : ""}`);
-    setOpenCar({ job, app });
-  };
-  const closeWaitingCar = () => {
-    if ((window.history.state as { opened?: boolean } | null)?.opened) window.history.back();
-    else {
-      writeCatalogTabToUrl("vehicles");
-      setOpenCar(null);
-    }
-    setReloadKey((k) => k + 1);
-  };
+  const fresh = () => void client.invalidateQueries({ queryKey: JOBS_KEY });
+  const closeWaiting = () => { up({ waiting: "", view: "" }); fresh(); };
   /** A code saved by mistake is hidden, and every car it settled is checked again. */
   const undo = async (code: string) => {
     try {
-      const { checked } = await waitingApi.turnDown(token ?? "", code);
+      const { checked } = await waitingApi.turnDown(token, code);
       setNote({ text: `Taken back. ${checked} ${checked === 1 ? "car was" : "cars were"} checked again` });
-      setReloadKey((k) => k + 1);
+      fresh();
     } catch (e) {
       setNote({ text: e instanceof Error ? e.message : "That didn't work. Try again.", undo: code });
     }
   };
-  if (openCar) {
-    const Page = openCar.app === "fleet" ? FleetCarPage : PlugCarPage;
-    return <Page key={openCar.job} job={openCar.job} onBack={closeWaitingCar} onDone={(said) => { setNote(said); closeWaitingCar(); }} />;
+  if (place.waiting) {
+    const Page = place.app === "fleet" ? FleetCarPage : PlugCarPage;
+    return <Page key={place.waiting} job={place.waiting} onBack={closeWaiting} onDone={(said) => { setNote(said); closeWaiting(); }} />;
   }
-
+  const foot = (home && canWrite) || (place.job && !place.view);
   return (
-    <div className="min-h-[600px] flex-1" data-testid="pending-catalog">
-      {note ? <ReToast onUndo={note.undo ? () => void undo(note.undo!) : undefined} onClose={() => setNote(null)}>{note.text}</ReToast> : null}
-      <PendingCatalogShell
-        catalogTab={catalogTab}
-        onTabChange={setTab}
-        vehiclesCount={vehiclesCount}
-        partsCount={partsCount}
-        conflictsCount={conflictsCount}
-        conflictsHeaderActions={conflictsHeaderActions}
-        engineOff={engineOff}
-        onVehicles={() => goDominionPage("vehicles-home")}
-        onAfterRerun={() => setReloadKey((k) => k + 1)}
-      >
-        {catalogTab === "parts" ? (
-          <ResearchPartsTab key={`parts-${reloadKey}`} />
-        ) : catalogTab === "conflicts" ? (
-          <AutoMatchConflictsTab onHeaderActions={setConflictsHeaderActions} />
-        ) : catalogTab === "settings" ? (
-          <ResearchSettingsHealth key={`settings-${reloadKey}`} />
-        ) : (
-          <ResearchVehiclesTab key={`vehicles-${reloadKey}`} onOpenWaitingCar={openWaitingCar} />
-        )}
-      </PendingCatalogShell>
+    <div className="pdb relative w-full overflow-clip max-md:-mx-4 max-md:-mb-4 max-md:w-auto max-md:![background:var(--pdb-canvas)]" style={{ background: "var(--pdb-hero)" }} data-testid="pending-catalog">
+      <div className="pointer-events-none absolute -left-24 -top-24 h-[420px] w-[420px] rounded-full blur-3xl max-md:hidden" style={{ background: "var(--pdb-glow-a)" }} />
+      <div className="pointer-events-none absolute -right-24 top-40 h-[380px] w-[380px] rounded-full blur-3xl max-md:hidden" style={{ background: "var(--pdb-glow-b)" }} />
+      <div className={`relative flex min-h-[70vh] flex-col gap-4 px-4 pt-3 md:gap-6 md:px-8 md:pb-12 md:pt-8 ${foot ? "pb-28" : "pb-10"}`}>
+        {note ? <ReToast onUndo={note.undo ? () => void undo(note.undo!) : undefined} onClose={() => setNote(null)}>{note.text}</ReToast> : null}
+        {place.view ? <JobsView key={`${place.view}|${place.job}`} place={place} token={token} canWrite={canWrite} go={go} up={up} />
+          : place.job ? <CarJobPage key={place.job} place={place} token={token} canWrite={canWrite} owner={owner} go={go} up={up} />
+          : <JobsHome query={jobs} place={place} token={token} canWrite={canWrite} engineOff={engine.data?.enabled === false} go={(patch, mode) => { if (mode !== "replace") setNote(null); go(patch, mode); }} onStart={() => setStarting(true)} />}
+      </div>
+      {starting ? <StartCar token={token} onClose={() => setStarting(false)} onStarted={(id) => { setStarting(false); setNote(null); go({ job: id, stop: "", view: "" }); }} /> : null}
     </div>
   );
 }

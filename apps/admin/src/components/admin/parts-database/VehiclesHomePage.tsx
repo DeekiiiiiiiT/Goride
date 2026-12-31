@@ -32,7 +32,7 @@ const MODULES: Array<{ id: string; label: string; detail: string; icon: string; 
   { id: "motor-vehicles", label: "Vehicle catalog", detail: "Every make, model and car.", icon: "dataset", from: "#2563eb", to: "#06b6d4" },
   { id: "platforms", label: "Platforms", detail: "Sister cars that share parts.", icon: "hub", from: "#0d9488", to: "#22c55e" },
   { id: "parts-catalog", label: "Parts database", detail: "Every part of a car, by the maker's own sections.", icon: "category", from: "#ea580c", to: "#f59e0b" },
-  { id: "pending-motor-vehicles", label: "Pending catalog", detail: "Cars waiting for you to approve.", icon: "hourglass_top", from: "#db2777", to: "#f97316" },
+  { id: "pending-motor-vehicles", label: "Pending catalog", detail: "Cars people use, and what each one still needs.", icon: "hourglass_top", from: "#db2777", to: "#f97316" },
   { id: "vehicle-pictures", label: "Car pictures", detail: "One studio picture per car and colour.", icon: "photo_camera", from: "#4f46e5", to: "#8b5cf6" },
   { id: "part-pictures", label: "Part pictures", detail: "One realistic picture per part, made from the maker's diagram.", icon: "photo_library", from: "#0284c7", to: "#6366f1" },
   { id: "maintenance-templates", label: "Service schedules", detail: "What each car needs, and when.", icon: "build_circle", from: "#059669", to: "#84cc16" },

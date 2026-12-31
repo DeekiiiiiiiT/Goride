@@ -58,7 +58,11 @@ describe("job states", () => {
   });
   it("shows Two makers disagree over the job state until something is added", () => {
     expect(statePill("needs_review", true).label).toBe("Two makers disagree");
-    expect(statePill("auto_added", true).label).toBe("Added automatically");
+    expect(statePill("auto_added", true).label).toBe(statePill("auto_added", false).label);
+  });
+  it("never says it came by itself: a page the owner saved, or what was already on file", () => {
+    expect(statePill("auto_added", false, null, "a").label).toBe("Already on file");
+    expect(statePill("auto_added", false, null, "owner_browser").label).toBe("From your saved page");
   });
   it("names the source-rule route", () => {
     expect(trustRouteLine("c")).toBe("Two makers agree");

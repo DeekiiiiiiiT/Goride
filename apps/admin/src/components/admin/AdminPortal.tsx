@@ -119,7 +119,7 @@ export function AdminPortal() {
       'fuel-station-checks': ['why', 'sort', 'p', 'check'],
       'fuel-jaa': ['view', 'group', 'show', 'station', 'status', 'q', 'parish', 'company', 'match', 'sort', 'p', 'site', 'fuel', 'state'],
       'fuel-price-engine': ['tab', 'source', 'reason', 'grade', 'parish', 'q', 'p', 'report', 'conf', 'outdated'],
-      'pending-motor-vehicles': ['tab'],
+      'pending-motor-vehicles': ['tab', 'list', 'q', 'job', 'stop', 'view', 'rows', 'car', 'app', 'vehicle'],
       'motor-vehicles': ['v', 'make', 'model', 'car', 'tab'],
       'activity-log': ['filter', 'conflict'],
       'part-pictures': ['savedPageId'],

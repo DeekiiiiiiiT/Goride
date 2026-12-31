@@ -15,7 +15,7 @@ import { Btn, Card, Chip, CouldNotLoad, InfoTip, PIcon, RowBtn } from "../../par
 import { PhoneBottom } from "./vehKit";
 import { VEHICLE_SPEC_GROUP_DEFS, type SpecGroupId } from "./vehiclesSpecGroups";
 import { manualFigure, useManualVerification } from "./manualVerification";
-import { KEY_PARTS_TOTAL } from "./keyPartsRows";
+import { keyPartsFor } from "./keyPartsRows";
 
 type SpecKey = { key: string; label: string; unit?: string | null };
 type SpecRow = { specKey?: string; label?: string; value?: string | null; reach?: string | null; unit?: string | null };
@@ -277,7 +277,7 @@ export function VehiclesCarSpecsTab({ car, specKeys, specs, loading, error, onRe
             <>
               {cov ? (
                 <Chip tone="plain">
-                  {cov.chassisCode ? cov.partsReady : 0} of {cov.parts.length || KEY_PARTS_TOTAL} key parts ready
+                  {cov.chassisCode ? cov.partsReady : 0} of {cov.parts.length || keyPartsFor(car).length} key parts ready
                 </Chip>
               ) : null}
               <Chip tone="violet">

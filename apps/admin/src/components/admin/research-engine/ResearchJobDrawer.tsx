@@ -299,9 +299,9 @@ export function ResearchJobDrawer({ token, jobId: jobIdProp, group, fallbackTitl
   } else if (state === "auto_added") {
     footer = (
       <>
-        <span className={`text-[13px] ${D_MUTED}`}>Roam added this on its own.</span>
-        <PartsButton variant="danger" disabled={busy} data-testid="undo-auto-add" onClick={() => void run("Undone", () => researchApi.undo(token, jobId!), { message: `Auto-add undone. ${itemName} is back for review.` })}>
-          Undo auto-add
+        <span className={`text-[13px] ${D_MUTED}`}>{detail?.proposals?.some((p) => p.trust_route === "owner_browser") ? "From the page you saved." : "It was already on file."}</span>
+        <PartsButton variant="danger" disabled={busy} data-testid="undo-auto-add" onClick={() => void run("Undone", () => researchApi.undo(token, jobId!), { message: `Undone. ${itemName} is back for review.` })}>
+          Undo
         </PartsButton>
       </>
     );

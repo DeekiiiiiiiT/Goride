@@ -24,10 +24,10 @@ test.beforeEach(() => { const t = letters(); model = `ZQF${t}`; plate = `ZQ${t}`
 test.afterEach(() => clear(model));
 
 test("the list: marked Roam Fleet, open it, reload, Back returns", async ({ page }, info) => {
-  fleetCar(plate, model); await page.goto("/?page=pending-motor-vehicles&tab=vehicles"); await page.getByTestId("vehicles-search").fill(model);
-  const row = page.getByTestId(isPhone(page) ? "vehicles-card" : "vehicles-row"); await expect(row).toHaveCount(1); await expect(row).toContainText("Roam Fleet"); await expect(row).toContainText("Needs review"); await expect(row).toContainText("Toyota");
-  await shot(page, info, "list"); await row.click(); await expect(page.getByRole("heading", { name: "Which car is this?" })).toBeVisible(); await expect(page).toHaveURL(/app=fleet/);
-  await page.reload(); await expect(page.getByTestId("fleet-facts")).toBeVisible(); await btn(page, "Back").click(); await expect(page.getByTestId("research-vehicles-tab")).toBeVisible(); await expect(page).not.toHaveURL(/car=|app=/);
+  fleetCar(plate, model); await page.goto("/?page=pending-motor-vehicles"); if (isPhone(page)) await btn(page, "Search").click(); await page.getByTestId("jobs-search").and(page.locator(":visible")).fill(model);
+  const row = page.getByTestId("job-card"); await expect(row).toHaveCount(1); await expect(row).toContainText("Roam Fleet"); await expect(row).toContainText("Can't be used yet"); await expect(row).toContainText("Toyota");
+  await shot(page, info, "list"); await row.getByTestId("job-next").click(); await expect(page.getByRole("heading", { name: "Which car is this?" })).toBeVisible(); await expect(page).toHaveURL(/app=fleet/);
+  await page.reload(); await expect(page.getByTestId("fleet-facts")).toBeVisible(); await btn(page, "Back").click(); await expect(page.getByTestId("jobs-needs").and(page.locator(":visible"))).toBeVisible(); await expect(page).not.toHaveURL(/car=|app=/);
 });
 test("what the fleet sent, what's missing, what fits, and never whose it is", async ({ page }, info) => {
   version("G"); version("X", "ZQ910A", 1496); await open(page, jobOf(fleetCar(plate, model)));
@@ -64,7 +64,7 @@ test("send back: it needs a reason, and the reason reaches the request", async (
 });
 test("somebody else answered, or the car was deleted, while it was open", async ({ page }, info) => {
   version("G"); const q = fleetCar(plate, model); await open(page, jobOf(q)); await choice(page, "G").click(); sql(`delete from fleet.vehicles where id = ${lit(plate)}`);
-  await btn(page, "It's this car").click(); await btn(page, "Yes, it's this car").click(); await expect(page.getByTestId("fleet-car-gone")).toBeVisible(); expect(requestsOf(plate)).toBe("superseded"); await shot(page, info, "gone"); await btn(page, "Back to the list").click(); await expect(page.getByTestId("research-vehicles-tab")).toBeVisible();
+  await btn(page, "It's this car").click(); await btn(page, "Yes, it's this car").click(); await expect(page.getByTestId("fleet-car-gone")).toBeVisible(); expect(requestsOf(plate)).toBe("superseded"); await shot(page, info, "gone"); await btn(page, "Back to the list").click(); await expect(page.getByTestId("jobs-needs").and(page.locator(":visible"))).toBeVisible();
 });
 test("find another car, find nothing, and no connection", async ({ page }) => {
   version("G"); await open(page, jobOf(fleetCar(plate, model))); if (isPhone(page)) await btn(page, "Find another car").click();

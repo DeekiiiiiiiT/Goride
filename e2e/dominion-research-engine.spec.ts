@@ -307,7 +307,7 @@ async function noDropWords(page: Page) {
 }
 
 async function openParts(page: Page) {
-  await page.goto("/?page=pending-motor-vehicles&tab=parts");
+  await page.goto("/?page=pending-motor-vehicles&view=research");
   await expect(page.getByTestId("research-parts-tab")).toBeVisible({ timeout: 60_000 });
 }
 
@@ -698,7 +698,7 @@ test.describe("Research engine screens (layer 3)", () => {
   test("Screens 6 + 7 — vehicles list, proposal drawer, Approve, Reject with a reason", async ({ page }) => {
     const calls: Calls = [];
     await install(page, calls);
-    await page.goto("/?page=pending-motor-vehicles&tab=vehicles");
+    await page.goto("/?page=pending-motor-vehicles&view=research&rows=cars");
     await expect(page.getByTestId("vehicles-row")).toHaveCount(3, { timeout: 60_000 });
     await expect(page.getByTestId("vehicles-row").first()).toContainText("New version");
     await shot(page, "06-pending-vehicles-list");
@@ -723,7 +723,7 @@ test.describe("Research engine screens (layer 3)", () => {
   test("Screen 8 — Research this model review: Approve all new, per-row Approve / Reject", async ({ page }) => {
     const calls: Calls = [];
     await install(page, calls);
-    await page.goto("/?page=pending-motor-vehicles&tab=vehicles");
+    await page.goto("/?page=pending-motor-vehicles&view=research&rows=cars");
     await page.getByTestId("vehicles-row").filter({ hasText: "every version" }).click();
     const m = page.getByTestId("model-review");
     await expect(m).toContainText("Roam found 5 versions");
@@ -747,7 +747,7 @@ test.describe("Research engine screens (layer 3)", () => {
   test("Screen 9 — settings and health: Pause, practice mode, turn off asks first, Retry, Manage trusted sites", async ({ page }) => {
     const calls: Calls = [];
     await install(page, calls);
-    await page.goto("/?page=pending-motor-vehicles&tab=settings");
+    await page.goto("/?page=pending-motor-vehicles&view=settings");
     const s = page.getByTestId("research-settings");
     await expect(s.getByTestId("streak")).toHaveText("6 of 20");
     await expect(s.getByTestId("cost-per-job")).toHaveText("US$0.075 / job");

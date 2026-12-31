@@ -76,7 +76,12 @@ type Row = {
   conflict: boolean;
 };
 
-export function ResearchPartsTab({ onCount }: { onCount?: (n: number) => void }) {
+/** Which rows to show: one car's, or every car but the ones with a job; and only the ones that need an answer. */
+export type ResearchScope = { carId?: string; notCars?: ReadonlySet<string>; needsOnly?: boolean };
+export const inScope = (scope: ResearchScope | undefined, carId: string | null, needs: boolean) =>
+  !scope || ((!scope.carId || scope.carId === carId) && !(carId && scope.notCars?.has(carId)) && (!scope.needsOnly || needs));
+
+export function ResearchPartsTab({ onCount, scope, onChanged }: { onCount?: (n: number) => void; scope?: ResearchScope; onChanged?: () => void }) {
   const { session } = useAuth();
   const token = session?.access_token ?? "";
   const [summary, setSummary] = useState<ResearchSummary | null>(null);
@@ -138,7 +143,7 @@ export function ResearchPartsTab({ onCount }: { onCount?: (n: number) => void })
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const rows: Row[] = useMemo(() => {
+  const allRows: Row[] = useMemo(() => {
     const groupByJob = new Map(groups.filter((g) => g.researchJobId).map((g) => [String(g.researchJobId), g]));
     const out: Row[] = jobs.map((j) => {
       // Answers teach Roam §5.4 (Stitch screen 7): a browser check carrying a question card shows "Needs you"; it still
@@ -189,6 +194,7 @@ export function ResearchPartsTab({ onCount }: { onCount?: (n: number) => void })
     }
     return out;
   }, [jobs, groups, cars, partNames]);
+  const rows = useMemo(() => allRows.filter((r) => inScope(scope, r.carId, r.filter === "needs_review" || r.filter === "browser_check")), [allRows, scope]);
 
   const counts = useMemo(() => {
     const c = Object.fromEntries(PARTS_FILTERS.map((f) => [f.id, 0])) as Record<PartsFilter, number>;
@@ -218,7 +224,7 @@ export function ResearchPartsTab({ onCount }: { onCount?: (n: number) => void })
   const pageRows = filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
 
   const needsYou = counts.needs_review + counts.browser_check;
-  const caughtUp = !loading && !error && needsYou === 0 && !showList && filter === "all" && !query;
+  const caughtUp = !scope && !loading && !error && needsYou === 0 && !showList && filter === "all" && !query;
 
   async function resume() {
     setResuming(true);
@@ -239,6 +245,7 @@ export function ResearchPartsTab({ onCount }: { onCount?: (n: number) => void })
       setToastMsg(null);
       toast.success("Undone. It is back for review.");
       await load();
+      onChanged?.();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Couldn't undo");
     }
@@ -251,7 +258,7 @@ export function ResearchPartsTab({ onCount }: { onCount?: (n: number) => void })
 
   return (
     <div className="flex flex-col gap-6" data-testid="research-parts-tab">
-      <SummaryCards summary={summary} />
+      {scope ? null : <SummaryCards summary={summary} />}
 
       {summary?.paused ? (
         <RePaused reason={pauseReasonText(summary.pausedReason, summary.autoResumeAt)} busy={resuming} onResume={() => void resume()} />
@@ -282,7 +289,7 @@ export function ResearchPartsTab({ onCount }: { onCount?: (n: number) => void })
 
           <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
             <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0" role="tablist" aria-label="Filter">
-              {PARTS_FILTERS.map((f) => (
+              {PARTS_FILTERS.filter((f) => !scope?.needsOnly || ["all", "needs_review", "browser_check"].includes(f.id)).map((f) => (
                 <FilterChip key={f.id} on={filter === f.id} dot={f.dot} onClick={() => setFilter(f.id)} testId={`filter-${f.id}`}>
                   {f.label} <span className="pdb-num">{counts[f.id]}</span>
                 </FilterChip>
@@ -429,7 +436,7 @@ export function ResearchPartsTab({ onCount }: { onCount?: (n: number) => void })
           <h2 className="pdb-head mb-4 text-[22px] font-bold">Filter</h2>
           <p className="mb-3 text-[13px] font-semibold text-[var(--pdb-muted)]">Status</p>
           <div className="flex flex-wrap gap-2">
-            {PARTS_FILTERS.map((f) => (
+            {PARTS_FILTERS.filter((f) => !scope?.needsOnly || ["all", "needs_review", "browser_check"].includes(f.id)).map((f) => (
               <Pill key={f.id} on={filter === f.id} onClick={() => setFilter(f.id)} testId={`sheet-filter-${f.id}`}>
                 {f.label} <span className="pdb-num">{counts[f.id]}</span>
               </Pill>
@@ -450,6 +457,7 @@ export function ResearchPartsTab({ onCount }: { onCount?: (n: number) => void })
           onChanged={(o) => {
             if (o) setToastMsg(o.message.startsWith("Added") && open.jobId ? { ...o, undoJobId: open.jobId } : o);
             void load();
+            onChanged?.();
           }}
         />
       ) : null}

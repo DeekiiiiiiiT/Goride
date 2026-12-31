@@ -6,7 +6,7 @@ import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { API_ENDPOINTS } from "../../../services/apiConfig";
 import { publicAnonKey } from "../../../utils/supabase/info";
-import { loadPendingCatalogCounts, pendingCatalogTotal } from "./pendingCatalogCounts";
+import { loadPendingCatalogCount } from "./pendingCatalogCounts";
 import { supabase } from "../../../utils/supabase/client";
 
 export type ManualState = "verified" | "other_years" | "none";
@@ -108,15 +108,11 @@ export function useManualIndex() {
 export function useSectionCounts() {
   return useQuery({ queryKey: [...LEDGER_KEY, "counts"], queryFn: () => callFor<SectionCounts>("/counts", "cars"), staleTime: 60_000, retry: 1 });
 }
-/** What waits for a person: the same total as the Pending catalog tabs and the menu badge. */
+/** What waits for a person: the same number as the Pending catalog page and the menu badge. */
 export function useWaitingTotal(token: string, enabled = true) {
   return useQuery({
     queryKey: [...LEDGER_KEY, "waiting"],
-    queryFn: async () => {
-      const c = await loadPendingCatalogCounts(token);
-      if (c.parts == null || c.vehicles == null || c.matches == null) throw new Error("Could not count what is waiting");
-      return pendingCatalogTotal({ parts: c.parts, vehicles: c.vehicles, matches: c.matches });
-    },
+    queryFn: loadPendingCatalogCount,
     enabled: enabled && Boolean(token),
     staleTime: 60_000,
   });

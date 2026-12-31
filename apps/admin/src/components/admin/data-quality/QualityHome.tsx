@@ -35,9 +35,8 @@ export function QualityHome({ query, place, owner, go }: { query: UseQueryResult
   const passed = checks.filter((c) => c.n === 0);
 
   const open = (id: Problem["id"]) => {
-    if (id === "matches") goDominionPage("pending-motor-vehicles", { tab: "conflicts" });
-    else if (id === "schedules") goDominionPage("maintenance-templates", { tab: "review" });
-    else if (id !== "matching") go({ view: id, q: "", open: "", joined: false });
+    if (id === "schedules") goDominionPage("maintenance-templates", { tab: "review" });
+    else if (id !== "matching") go({ view: id, q: "", open: "", joined: false, vehicle: "" });
     window.scrollTo(0, 0);
   };
   // What the server says about a failed run is technical, so it stays in the log.

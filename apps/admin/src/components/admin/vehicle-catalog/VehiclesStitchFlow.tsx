@@ -43,7 +43,9 @@ import { VehiclesAddCarFlow } from "./vehicles-stitch/VehiclesAddCarFlow";
 import { PowertrainCheckScreen } from "./vehicles-stitch/PowertrainCheckScreen";
 import { VehiclesCarPage, CAR_TABS, type CarTab } from "./vehicles-stitch/VehiclesCarPage";
 import { VehiclesFrame } from "./vehicles-stitch/vehKit";
-import { KEY_PARTS_TOTAL } from "./vehicles-stitch/keyPartsRows";
+import { keyPartsFor } from "./vehicles-stitch/keyPartsRows";
+import { carJobsApi } from "../car-jobs/carJobsApi";
+import { goDominionPage } from "../parts-database/partsCatalogUrl";
 import { rowFingerprint } from "./vehicles-stitch/vehiclesStitchShared";
 import { VehicleSpecificationSheet } from "./VehicleSpecificationSheet";
 
@@ -96,6 +98,7 @@ export function VehiclesStitchFlow({
   onOpenLegacy: () => void;
 }) {
   const cap = vehiclesCaptureFromUrl();
+  const [forJob] = useState(() => new URLSearchParams(window.location.search).get("then") === "job");
   const capRoute = useMemo(() => captureInitialRoute(cap), [cap]);
   const [route, setRoute] = useState<Route>(() => {
     if (cap) {
@@ -329,12 +332,12 @@ export function VehiclesStitchFlow({
     const m = new Map<string, { ready: number; total: number }>();
     if (cap) {
       const ready = jobs.filter((j) => j.status === "verified").length;
-      if (carId) m.set(carId, { ready, total: KEY_PARTS_TOTAL });
+      if (carId) m.set(carId, { ready, total: keyPartsFor(items.find((r) => r.id === carId)).length });
       return m;
     }
-    for (const c of versionsReadinessQuery.data?.cars ?? []) m.set(c.id, { ready: c.keyParts, total: KEY_PARTS_TOTAL });
+    for (const c of versionsReadinessQuery.data?.cars ?? []) m.set(c.id, { ready: c.keyParts, total: c.keyPartsOf ?? keyPartsFor(items.find((r) => r.id === c.id)).length });
     return m;
-  }, [cap, jobs, carId, versionsReadinessQuery.data]);
+  }, [cap, jobs, carId, items, versionsReadinessQuery.data]);
   /** Specs on file per version: from the server, never a made-up number (unknown = not in the map). */
   const specCountById = useMemo(() => {
     const m = new Map<string, number>();
@@ -549,7 +552,7 @@ export function VehiclesStitchFlow({
         presetMake={addPresetMake ?? (make || undefined)}
         presetModel={addPresetModel ?? (model || undefined)}
         addCarReviewCapture={cap === "vehicles_add_a_car"}
-        onBack={toHome}
+        onBack={forJob ? () => goDominionPage("pending-motor-vehicles") : toHome}
         onOpenCar={(r) => openCar(r)}
         onSubmit={async (draft) => {
           if (!token) throw new Error("Your sign-in ran out. Sign in again and try once more.");
@@ -574,6 +577,12 @@ export function VehiclesStitchFlow({
           const created = await createVehicleCatalog(token, toCreatePayload(form));
           setItems((prev) => [...prev, created]);
           toast.success(`${created.make} ${created.model} added`);
+          // Came from "It isn't here" in Pending catalog: start its job and go back there.
+          if (forJob) {
+            const started = await carJobsApi.start(created.id).catch(() => null /* the car is saved; said just below */);
+            if (started) return goDominionPage("pending-motor-vehicles", { job: started.id });
+            toast.error("The car is saved. Start it from Pending catalog.");
+          }
           openCar(created);
         }}
       />

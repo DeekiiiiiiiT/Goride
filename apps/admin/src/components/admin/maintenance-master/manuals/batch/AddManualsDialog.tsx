@@ -93,7 +93,8 @@ type Props = {
   stuck?: { title: string; sha256: string | null } | null;
   onClose: () => void;
   /** `Done` after uploads: how many books went to the library. */
-  onDone: (uploaded: number) => void;
+  /** `ids`: the books this window saved, for a caller that shows what they did. */
+  onDone: (uploaded: number, ids?: string[]) => void;
   /** A car was added from a row: the page reloads the picker list. */
   onCatalogChanged?: () => void;
 };
@@ -210,6 +211,8 @@ export function AddManualsDialog({ open, token, catalog, preset, stuck, onClose,
   const [dragging, setDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const pumping = useRef(false);
+  /** The books this window saved, told to whoever opened it. */
+  const savedIds = useRef<string[]>([]);
   // The catalogue's own "Add vehicle" form, opened from a row whose car is not in the catalogue (BU-ENG-06).
   const [addCarRow, setAddCarRow] = useState<BatchRow | null>(null);
   const [carForm, setCarForm] = useState<FormState>(() => emptyForm());
@@ -415,8 +418,12 @@ export function AddManualsDialog({ open, token, catalog, preset, stuck, onClose,
     });
   };
 
-  const upload = async (row: BatchRow) => uploadManual(token, uploadStartFor(row), row.file as File, (stage) =>
-    setSendStages((all) => ({ ...all, [row.id]: stage })));
+  const upload = async (row: BatchRow) => {
+    const result = await uploadManual(token, uploadStartFor(row), row.file as File, (stage) =>
+      setSendStages((all) => ({ ...all, [row.id]: stage })));
+    if (result.manualId && !result.alreadyOnFile) savedIds.current.push(result.manualId);
+    return result;
+  };
 
   /**
    * R9-3: "Cars this book can fill", asked as soon as the read gives an answer. Information only: a preview that fails
@@ -790,7 +797,7 @@ export function AddManualsDialog({ open, token, catalog, preset, stuck, onClose,
   };
   const finish = () => {
     const uploaded = rows.filter((row) => row.status === "uploaded").length;
-    if (uploaded) onDone(uploaded);
+    if (uploaded) onDone(uploaded, savedIds.current.splice(0));
     else onClose();
   };
 

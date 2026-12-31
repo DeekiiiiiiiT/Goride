@@ -310,8 +310,7 @@ async function openDominionPendingParts(browser: Browser) {
   const dpage = await ctx.newPage();
   await seedMmP01Session(dpage);
   const admin = process.env.ADMIN_BASE_URL?.trim() || "http://127.0.0.1:5180";
-  await dpage.goto(`${admin}/?page=pending-motor-vehicles&tab=parts`);
-  await dpage.getByTestId("pending-tab-parts").click({ timeout: 60_000 });
+  await dpage.goto(`${admin}/?page=pending-motor-vehicles&view=research`);
   await expect(dpage.getByTestId("research-parts-tab")).toBeVisible({ timeout: 60_000 });
   // Nothing waiting for the owner → "You're all caught up"; show the whole list.
   if (await dpage.getByTestId("all-caught-up").isVisible()) {

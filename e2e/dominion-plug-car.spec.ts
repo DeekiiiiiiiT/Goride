@@ -51,10 +51,10 @@ test("Car pictures: the cars people have on Roam Plug with no picture, and the w
   await row.getByRole("button", { name: "Which car is this?" }).click(); await expect(page).toHaveURL(/pending-motor-vehicles/);
 });
 test("the list: a Roam Plug mark and how many wait, open it, and Back returns", async ({ page }, info) => {
-  await waiting(true); await waiting(true, { serial: "0612346" }); await page.goto("/?page=pending-motor-vehicles&tab=vehicles");
-  const search = page.getByTestId("vehicles-search"); await search.fill(model); const row = page.getByTestId(isPhone(page) ? "vehicles-card" : "vehicles-row"); await expect(row).toHaveCount(1); await expect(row).toContainText("Roam Plug"); await expect(row).toContainText("2 waiting"); await shot(page, info, "list");
-  await row.click(); await expect(page.getByRole("heading", { name: "Which car is this?" })).toBeVisible(); await expect(page).toHaveURL(/car=/); await page.reload(); await expect(page.getByRole("heading", { name: "Which car is this?" })).toBeVisible();
-  await btn(page, "Back").click(); await expect(page.getByTestId("research-vehicles-tab")).toBeVisible(); await expect(page).not.toHaveURL(/car=/);
+  await waiting(true); await waiting(true, { serial: "0612346" }); await page.goto("/?page=pending-motor-vehicles");
+  if (isPhone(page)) await btn(page, "Search").click(); await page.getByTestId("jobs-search").and(page.locator(":visible")).fill(model); const row = page.getByTestId("job-card"); await expect(row).toHaveCount(1); await expect(row).toContainText("Roam Plug"); await expect(row).toContainText("2 waiting"); await shot(page, info, "list");
+  await row.getByTestId("job-next").click(); await expect(page.getByRole("heading", { name: "Which car is this?" })).toBeVisible(); await expect(page).toHaveURL(/car=/); await page.reload(); await expect(page.getByRole("heading", { name: "Which car is this?" })).toBeVisible();
+  await btn(page, "Back").click(); await expect(page.getByTestId("jobs-needs").and(page.locator(":visible"))).toBeVisible(); await expect(page).not.toHaveURL(/car=/);
 });
 test("the label's car: what was read, what agrees, and never who", async ({ page }, info) => {
   await waiting(true); await waiting(true, { serial: "0612346" }); const job = await waiting(true, { serial: "0612347" });
@@ -104,7 +104,7 @@ test("the photo: shown, made bigger, and when it won't load", async ({ page }, i
 });
 test("somebody answered first: said plainly, before and during", async ({ page }, info) => {
   const job = await waiting(true); await open(page, job); await choice(page, "X").click(); await btn(page, "It's this car").click(); sql(`update public.catalog_research_job set state = 'added' where id = ${lit(job)}`); const d = dlg(page, "plug-save"); await d.getByLabel("Checked against").selectOption("manual"); await d.getByLabel("Page or link").fill("p. 3"); await d.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByTestId("plug-car-gone")).toBeVisible(); await shot(page, info, "gone"); await btn(page, "Back to the list").click(); await expect(page.getByTestId("research-vehicles-tab")).toBeVisible();
+  await expect(page.getByTestId("plug-car-gone")).toBeVisible(); await shot(page, info, "gone"); await btn(page, "Back to the list").click(); await expect(page.getByTestId("jobs-needs").and(page.locator(":visible"))).toBeVisible();
 });
 test("someone who may only look: their answer is refused in plain words, and nothing is saved", async ({ page }) => {
   await page.route("**/plug-waiting/*/this-car", (r) => r.fulfill({ status: 403, json: { error: "Forbidden" } })); const job = await waiting(true); await open(page, job); await choice(page, "X").click(); await btn(page, "It's this car").click(); const d = dlg(page, "plug-save"); await d.getByLabel("Checked against").selectOption("manual"); await d.getByLabel("Page or link").fill("p. 3"); await d.getByRole("button", { name: "Save", exact: true }).click(); await expect(d.getByRole("alert")).toHaveText(/Your role can't answer this/); expect(state()).toBe("waiting -");
