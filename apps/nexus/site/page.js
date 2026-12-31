@@ -3,8 +3,14 @@ import { calm, stage } from './menu.js';
 const numbers = (v) => (v ?? '').split(' ').filter(Boolean).map(Number), data = document.body.dataset, stops = numbers(data.stops), clamp = (v) => Math.min(1, Math.max(0, v));
 
 const words = [...document.querySelectorAll('.first > div, .tied > div')];
-/** The top bar is clear over the first view. Words over the strands fade before they cross them. */
-const look = () => { document.body.classList.toggle('at-top', scrollY < (document.getElementById('stage') ? innerHeight * 0.3 : 8)); words.forEach((w) => { const at = w.parentElement.getBoundingClientRect().top, top = w.getBoundingClientRect().top - 44, o = Math.min(clamp(1 + (at / innerHeight) * 3.2), at < 0 ? clamp(top / Math.max(1, Math.min(90, top - at))) : 1); w.style.opacity = o; w.style.visibility = o < 0.05 ? 'hidden' : ''; }); };
+/** The top bar is clear over the first view. Words over the strands fade before they cross them, unless they are taller than the screen and have to be scrolled. */
+const look = () => {
+  const h = innerHeight, tall = (w) => w.offsetHeight + 90 > h, first = document.getElementById('stage') && !(words[0] && tall(words[0]));
+  document.body.classList.toggle('at-top', scrollY < (first ? h * 0.3 : 8));
+  words.forEach((w) => { const at = w.parentElement.getBoundingClientRect().top, top = w.getBoundingClientRect().top - 44, o = at >= 0 || tall(w) ? 1 : Math.min(clamp(1 + (at / h) * 3.2), clamp(top / Math.max(1, Math.min(90, top - at)))); w.style.opacity = o; w.classList.toggle('gone', o < 0.05); });
+};
+// The keyboard can still reach words that have faded: they come back into view.
+addEventListener('focusin', (e) => requestAnimationFrame(() => { look(); const w = words.find((x) => x.style.opacity < 0.9 && x.contains(e.target)); if (w && e.target.matches(':focus-visible')) w.parentElement.scrollIntoView({ behavior: 'instant' }); }));
 addEventListener('scroll', look, { passive: true }); addEventListener('resize', look); look();
 
 const road = document.getElementById('road'), rider = document.getElementById('rider');

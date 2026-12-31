@@ -34,7 +34,7 @@ header nav > a:hover, summary:hover, .drop[open] > summary { background: #2a2f3b
 
 /* home: the knot, one stop at a time */
 main { position: relative; z-index: 2; }
-.home main { pointer-events: none; } .home .btn, .home .tag { pointer-events: auto; } .home .gone { visibility: hidden; }
+.home main { pointer-events: none; } .home .btn, .home .tag { pointer-events: auto; } .gone, .gone * { pointer-events: none !important; }
 .home section { height: 150svh; } .home section > div { position: sticky; top: 0; height: 100svh; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 20px; width: min(44vw, 580px); margin-left: clamp(20px, 5vw, 72px); }
 .home section:last-child { height: 100svh; }
 #hint { position: fixed; z-index: 4; left: 0; top: 0; padding: 10px 16px; border-radius: 20px; background: var(--paper); color: #14161b; font: 600 15px/1 Inter, sans-serif; pointer-events: none; opacity: 0; transition: opacity .15s; }
@@ -117,3 +117,10 @@ footer a { min-width: 48px; }
 /* the top bar on a phone: logo, Find your app, menu, all on screen down to 320 wide */
 @media (max-width: 599px) { header { gap: 6px; } header .name { font-size: 17px; gap: 7px; margin-right: auto; } header .name img { width: 26px; height: 26px; } header .btn { padding: 0 15px; font-size: 15px; } }
 @media (max-width: 349px) { header .name img { display: none; } }
+/* a phone held sideways, or a page made very big: smaller headings, room for every word, and a solid top bar because words pass under it */
+@media (max-height: 480px) {
+  h1 { font-size: clamp(28px, 9.5svh, 42px); } h2 { font-size: clamp(26px, 9svh, 38px); } .home header { background: #0d1016; } header { height: 64px; }
+  .home section, .home section:last-child { height: auto; } .home section > div { position: static; height: auto; min-height: 100svh; width: min(56vw, 580px); gap: 14px; padding-bottom: 28px; } .home section > div, .home section:not(:first-child, :last-child) > div { padding-top: 80px; }
+  .first, .tied, .product:not(.lost) :is(.first, .tied) { padding-top: 84px; padding-bottom: 28px; } .first > div, .tied > div { gap: 14px; } .walk .pick { flex-direction: row; } .first > div, .tied > div { max-width: 46vw; }
+}
+@media (max-height: 480px) and (max-width: 599px) { #stage { opacity: .3; } .first > div, .tied > div { max-width: none; } .home section > div { width: auto; margin-right: 20px; } .btn { white-space: normal; } header .btn { white-space: nowrap; } }
