@@ -40,7 +40,6 @@ export function AdminLayout({ children, currentPage, onNavigate }: AdminLayoutPr
   const menuFind = useRef<HTMLInputElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
   const rail = useRef<HTMLElement>(null);
-  const [pendingCatalogOpenCount, setPendingCatalogOpenCount] = useState(0);
   const [pendingCatalogTotal, setPendingCatalogTotal] = useState(0);
 
   const resolved = role || '';
@@ -48,27 +47,7 @@ export function AdminLayout({ children, currentPage, onNavigate }: AdminLayoutPr
   const canViewPage = (pageId: string) => allowedPages.includes(pageId);
   const needle = query.trim().toLowerCase();
 
-  useEffect(() => {
-    const token = session?.access_token;
-    if (!token || !allowedPages.includes('pending-motor-vehicles')) return;
-    let cancelled = false;
-    (async () => {
-      try {
-        const { listPendingVehicleCatalogRequests } = await import(
-          '../../services/pendingVehicleCatalogService'
-        );
-        const res = await listPendingVehicleCatalogRequests(token, { status: 'open', limit: 1 });
-        if (!cancelled) setPendingCatalogOpenCount(res.total ?? 0);
-      } catch {
-        if (!cancelled) setPendingCatalogOpenCount(0);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [session?.access_token, resolved]);
-
-  // "Vehicles" badge = what the Pending catalog tabs count (parts + vehicles waiting for you + matches to check).
+  // The badge on Vehicles and on Change requests: cars that need you, plus other questions. One number, the database's.
   useEffect(() => {
     const token = session?.access_token;
     if (!token || !allowedPages.includes('pending-motor-vehicles')) return;
@@ -80,11 +59,9 @@ export function AdminLayout({ children, currentPage, onNavigate }: AdminLayoutPr
     window.addEventListener(PENDING_CATALOG_COUNTS_EVENT, onCounts);
     (async () => {
       try {
-        const { loadPendingCatalogCounts, pendingCatalogTotal } = await import('./vehicle-catalog/pendingCatalogCounts');
-        const c = await loadPendingCatalogCounts(token);
-        if (!cancelled && c.parts !== null && c.vehicles !== null && c.matches !== null) {
-          setPendingCatalogTotal(pendingCatalogTotal({ parts: c.parts, vehicles: c.vehicles, matches: c.matches }));
-        }
+        const { loadPendingCatalogCount } = await import('./vehicle-catalog/pendingCatalogCounts');
+        const n = await loadPendingCatalogCount();
+        if (!cancelled) setPendingCatalogTotal(n);
       } catch {
         /* badge stays as it was */
       }
@@ -211,10 +188,8 @@ export function AdminLayout({ children, currentPage, onNavigate }: AdminLayoutPr
 
   const renderChild = (child: NavChild) => {
     const Icon = child.icon;
-    const badge = child.id === 'vehicles-home'
+    const badge = child.id === 'vehicles-home' || child.id === 'change-requests'
       ? pendingCatalogTotal
-      : child.id === 'change-requests'
-      ? pendingCatalogOpenCount
       : child.badgeCount;
     const body = (
       <>

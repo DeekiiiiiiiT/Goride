@@ -2,11 +2,11 @@
 import { useCallback, useEffect, useState } from "react";
 
 export const PAGE = "catalog-quality";
-export const VIEWS = ["parts", "gone", "twice", "in-use", "makers", "gap"] as const;
+export const VIEWS = ["parts", "gone", "twice", "in-use", "makers", "matches", "gap"] as const;
 export type View = "" | (typeof VIEWS)[number];
 export const GAP_IDS = ["manual", "years", "frame", "parts", "numbers"] as const;
 export type GapId = (typeof GAP_IDS)[number];
-export type QualityPlace = { tab: "fix" | "missing"; view: View; gap: GapId; make: string; joined: boolean; q: string; open: string };
+export type QualityPlace = { tab: "fix" | "missing"; view: View; gap: GapId; make: string; joined: boolean; q: string; open: string; vehicle: string };
 
 const oneOf = <T extends string>(list: readonly T[], value: string | null): T | undefined => list.find((x) => x === value);
 
@@ -21,6 +21,7 @@ export function readPlace(search = window.location.search): QualityPlace {
     joined: p.get("joined") === "1",
     q: p.get("q") ?? "",
     open: p.get("open") ?? "",
+    vehicle: view === "matches" ? p.get("vehicle") ?? "" : "",
   };
 }
 export function placeSearch(place: QualityPlace): string {
@@ -33,6 +34,7 @@ export function placeSearch(place: QualityPlace): string {
   }
   if (place.view === "twice" && place.joined) p.set("joined", "1");
   if (place.view && place.q) p.set("q", place.q);
+  if (place.view === "matches" && place.vehicle) p.set("vehicle", place.vehicle);
   if (place.open) p.set("open", place.open);
   return `?${p}`;
 }

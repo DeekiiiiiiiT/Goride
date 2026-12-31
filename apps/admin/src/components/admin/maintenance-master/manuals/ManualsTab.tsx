@@ -562,6 +562,21 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
     setView({ kind: "check", model: modelRefOf(m), manualId: copy.manual.id, back });
   };
 
+  // `&book=` opens one book straight away: its check when it waits for one, its own page when not.
+  const [wanted, setWanted] = useState(() => new URLSearchParams(window.location.search).get("book") ?? "");
+  useEffect(() => {
+    if (!wanted || !allDocs.length) return;
+    const hit = allDocs.find(({ d }) => d.copies.some((c) => c.manual.id === wanted));
+    setWanted("");
+    const url = new URL(window.location.href);
+    url.searchParams.delete("book");
+    window.history.replaceState(window.history.state, "", url);
+    if (!hit) return;
+    const copy = hit.d.copies.find((c) => c.manual.id === wanted);
+    if (copy?.manual.status === "waiting_check") setView({ kind: "check", model: modelRefOf(hit.m), manualId: wanted, back: { kind: "list" } });
+    else setView({ kind: "doc", model: modelRefOf(hit.m), docKey: hit.d.key, back: { kind: "list" } });
+  }, [wanted, allDocs]);
+
   const dialog = (
     <>
       <AddManualsDialog

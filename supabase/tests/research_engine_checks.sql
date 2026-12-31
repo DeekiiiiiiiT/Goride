@@ -126,7 +126,7 @@ BEGIN
                                          trust_set_by, source_note)
   VALUES ('tire_size', 'variant', v_vc, '165/65R14', NULL, 'needs_checking', 'import', 'CSV import CHK');
 
-  -- 6. Vehicle research job: no organisation id in the key, origin + browser flag set (RE-07 / RE-28).
+  -- 6. A fleet's unmatched car: one card a request, waiting for a person (fleet_car_requests_checks.sql has the rest).
   INSERT INTO public.vehicle_catalog_pending_requests (organization_id, fleet_vehicle_id, proposed_make,
                                                        proposed_model, proposed_year, status)
   VALUES ('org-check-1', 'fv-check-1', 'Checkmake', 'Newmodel', 2021, 'pending')
@@ -134,22 +134,20 @@ BEGIN
   SELECT id INTO v_job FROM public.catalog_research_job WHERE pending_request_id = v_pending;
   IF v_job IS NULL THEN RAISE EXCEPTION 'pending vehicle request created no job'; END IF;
   SELECT group_key INTO v_text FROM public.catalog_research_job WHERE id = v_job;
-  IF v_text <> 'vehicle:Checkmake:Newmodel:2021' OR v_text LIKE '%org-check-1%' THEN
+  IF v_text <> 'vehicle:Checkmake:Newmodel:2021:' || v_pending OR v_text LIKE '%org-check-1%' THEN
     RAISE EXCEPTION 'vehicle job key wrong or leaks the organisation: %', v_text;
   END IF;
-  IF (SELECT origin || '/' || browser_check_allowed FROM public.catalog_research_job WHERE id = v_job) <> 'fleet/true' THEN
-    RAISE EXCEPTION 'vehicle job should be origin fleet with browser checks allowed';
+  IF (SELECT origin || '/' || browser_check_allowed FROM public.catalog_research_job WHERE id = v_job) <> 'fleet/false' THEN
+    RAISE EXCEPTION 'a waiting car should be origin fleet with no browser checks';
   END IF;
-  -- A second request for the same car from another company joins the same job.
+  -- The same car from another company has its own card: each is answered by what that car is.
   INSERT INTO public.vehicle_catalog_pending_requests (organization_id, fleet_vehicle_id, proposed_make,
                                                        proposed_model, proposed_year, status)
   VALUES ('org-check-2', 'fv-check-2', 'Checkmake', 'Newmodel', 2021, 'pending');
-  SELECT count(*) INTO v_n FROM public.catalog_research_job WHERE group_key = 'vehicle:Checkmake:Newmodel:2021';
-  IF v_n <> 1 THEN RAISE EXCEPTION 'expected one job per car, found %', v_n; END IF;
-  -- A Roam Plug key is the car alone, in more pieces (plug_waiting_checks.sql proves nobody's details are in it).
-  IF EXISTS (SELECT 1 FROM public.catalog_research_job WHERE job_type = 'vehicle' AND origin <> 'plug'
-             AND array_length(string_to_array(group_key, ':'), 1) > 4) THEN
-    RAISE EXCEPTION 'a vehicle job key still has a fifth (organisation) segment';
+  SELECT count(*) INTO v_n FROM public.catalog_research_job WHERE group_key LIKE 'vehicle:Checkmake:Newmodel:2021:%';
+  IF v_n <> 2 THEN RAISE EXCEPTION 'expected one card per request, found %', v_n; END IF;
+  IF EXISTS (SELECT 1 FROM public.catalog_research_job WHERE job_type = 'vehicle' AND group_key LIKE '%org-check%') THEN
+    RAISE EXCEPTION 'a vehicle job key says whose car it is';
   END IF;
 
   -- 7. Duplicate proposal for the same job + number + position is refused (RE-22).
@@ -173,6 +171,9 @@ BEGIN
   IF (SELECT provolatile FROM pg_proc WHERE oid = 'public.catalog_research_health()'::regprocedure) <> 's' THEN
     RAISE EXCEPTION 'catalog_research_health should be STABLE';
   END IF;
+  -- A waiting car is never researched, so this one is a whole model.
+  INSERT INTO public.catalog_research_job (job_type, group_key, state, market, origin)
+  VALUES ('vehicle_model', 'vehicle_model:Checkmake:Stuckmodel', 'queued', 'JM', 'sweep') RETURNING id INTO v_job;
   UPDATE public.catalog_research_job SET state = 'researching', updated_at = now() - interval '2 hours' WHERE id = v_job;
   PERFORM public.catalog_research_health();
   IF (SELECT state FROM public.catalog_research_job WHERE id = v_job) <> 'researching' THEN

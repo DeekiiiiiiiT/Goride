@@ -141,7 +141,7 @@ export function PartPage({
                 <button
                   type="button"
                   data-testid="fp-review"
-                  onClick={() => goDominionPage("pending-motor-vehicles", { tab: "conflicts", vehicle: carId })}
+                  onClick={() => goDominionPage("catalog-quality", { view: "matches", vehicle: carId })}
                   className="inline-flex min-h-[48px] items-center gap-2 rounded-full border border-[#fcd34d] bg-[var(--pdb-warn-bg)] px-4 text-[13px] font-semibold text-[var(--pdb-warn)] md:min-h-[44px]"
                 >
                   <PIcon name="schedule" fill className="text-[16px]" />

@@ -124,7 +124,7 @@ export const PARTS_FILTERS: Array<{ id: PartsFilter; label: string; dot?: "amber
   { id: "browser_check", label: "Browser check", dot: "blue" },
   { id: "researching", label: "Researching", dot: "pulse" },
   { id: "waiting", label: "Waiting its turn" },
-  { id: "auto_added", label: "Added automatically" },
+  { id: "auto_added", label: "Added for you" },
   { id: "added", label: "Added" },
   { id: "not_found", label: "Couldn't find" },
   { id: "closed", label: "Closed" },
@@ -166,7 +166,7 @@ export function closedNoteOf(state: string | null | undefined, lastError: string
   return m ? m[1].trim() : null;
 }
 
-export function statePill(state: ResearchJobState | null | undefined, conflictOpen = false, closedNote?: string | null): StatePill {
+export function statePill(state: ResearchJobState | null | undefined, conflictOpen = false, closedNote?: string | null, trustRoute?: TrustRoute | null): StatePill {
   if (state === "failed" && closedNote) return { label: "Closed", tone: "grey-outline" };
   if (conflictOpen && state !== "added" && state !== "auto_added") return { label: "Two makers disagree", tone: "red" };
   switch (state) {
@@ -178,7 +178,8 @@ export function statePill(state: ResearchJobState | null | undefined, conflictOp
     case "checking":
       return { label: "Researching", tone: "blue", pulse: true };
     case "auto_added":
-      return { label: "Added automatically", tone: "green-outline", icon: "check" };
+      // A page the owner saved was read for them; anything else was matched to what the catalogue had. Neither came by itself.
+      return { label: trustRoute === "owner_browser" ? "From your saved page" : "Already on file", tone: "green-outline", icon: "check" };
     case "added":
       return { label: "Added", tone: "green", icon: "check" };
     case "not_found":

@@ -1,6 +1,6 @@
 /**
  * Car page → Parts. Stitch: vehicles desktop 18 (car_page_parts), phone 19.
- * Key parts card (ready of KEY_PARTS_TOTAL, one row per key part) + one card per area of other parts on file.
+ * Key parts card (ready of the ones this kind of car has, one row per key part) + one card per area of other parts on file.
  * "Open" goes to Parts database → Find parts on THIS car, on the area / key part when the parts browse can name it;
  * "Add parts" opens Add parts with this car picked.
  */
@@ -9,7 +9,7 @@ import type { VehicleCatalogRecord } from "../../../../types/vehicleCatalog";
 import { fetchPartsBrowse } from "../../parts-database/partsDatabaseApi";
 import { Blob, Card, Chip, CouldNotLoad, Empty, LoadingTiles, PIcon, RowBtn, areaWorld } from "../../parts-database/kit/pdbKit";
 import { Bar, Code } from "./vehKit";
-import { buildKeyPartRows, KEY_PARTS_TOTAL, keyPartsVerifiedCount, type KeyPartJob, type KeyPartRow } from "./keyPartsRows";
+import { buildKeyPartRows, keyPartsVerifiedCount, type KeyPartJob, type KeyPartRow } from "./keyPartsRows";
 import { areaOpenFindParams, keyPartOpenFindParams } from "./partsOpenTarget";
 
 type AreaPart = { name?: string; partNumber?: string };
@@ -63,9 +63,9 @@ export function VehiclesPartsOnFileTab({ car, jobs, loading, error, onRetry, oth
   if (loading) return <LoadingTiles count={6} testId="parts-loading" />;
   if (error) return <CouldNotLoad onRetry={onRetry} />;
 
-  const rows = buildKeyPartRows(jobs);
+  const rows = buildKeyPartRows(jobs, car);
   const ready = keyPartsVerifiedCount(rows);
-  const total = KEY_PARTS_TOTAL;
+  const total = rows.length;
   const openAreaFind = (areaName: string) =>
     onOpenPage("parts-catalog", areaOpenFindParams(findPartsForCarParams(car), browse.data, areaName));
   const openKeyPartFind = (row: KeyPartRow) =>

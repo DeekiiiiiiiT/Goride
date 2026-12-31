@@ -201,10 +201,11 @@ describe("key part row Open", () => {
       "Brake pads": "cmp-pads",
       "Drive belt": "cmp-belt",
       "Wiper blades": "cmp-wiper",
-      "Brake rotor": "cmp-rotor",
+      "Brake rotors": "cmp-rotor",
+      "Oil filter": "cmp-oil-filter",
       "Shock absorbers": "cmp-shock",
     };
-    const rows = buildKeyPartRows([]);
+    const rows = buildKeyPartRows([], { powertrain: "ice", fuel: "petrol" });
     expect(rows).toHaveLength(Object.keys(expected).length);
     for (const row of rows) {
       expect(keyPartOpenTarget(browse, row.label, row.opCode), row.label).toEqual({

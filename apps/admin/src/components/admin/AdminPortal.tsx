@@ -119,7 +119,8 @@ export function AdminPortal() {
       'fuel-station-checks': ['why', 'sort', 'p', 'check'],
       'fuel-jaa': ['view', 'group', 'show', 'station', 'status', 'q', 'parish', 'company', 'match', 'sort', 'p', 'site', 'fuel', 'state'],
       'fuel-price-engine': ['tab', 'source', 'reason', 'grade', 'parish', 'q', 'p', 'report', 'conf', 'outdated'],
-      'pending-motor-vehicles': ['tab'],
+      // Nothing is kept: other pages use the same words (car, view, q) for other things, and the menu means "the list".
+      'pending-motor-vehicles': [],
       'motor-vehicles': ['v', 'make', 'model', 'car', 'tab'],
       'activity-log': ['filter', 'conflict'],
       'part-pictures': ['savedPageId'],

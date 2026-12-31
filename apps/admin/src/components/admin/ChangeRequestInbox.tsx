@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Car, Fuel, Info, MapPin } from 'lucide-react';
 import { API_ENDPOINTS } from '../../services/apiConfig';
 import { useAuth } from '../auth/AuthContext';
+import { loadPendingCatalogCount } from './vehicle-catalog/pendingCatalogCounts';
 
 function showCount(value: number | null): string {
   return value == null || Number.isNaN(value) ? '—' : String(value);
@@ -19,13 +20,12 @@ export function ChangeRequestInbox({ onNavigate }: { onNavigate: (page: string) 
     let cancelled = false;
     const headers = { Authorization: `Bearer ${token}` };
     void Promise.all([
-      fetch(`${API_ENDPOINTS.admin}/admin/vehicle-catalog-pending-requests?status=open&limit=1`, { headers }),
+      loadPendingCatalogCount().catch(() => null /* no number shown; the page itself says what went wrong */),
       fetch(`${API_ENDPOINTS.explorer}/admin/coverage`, { headers }),
-    ]).then(async ([vehiclesRes, placesRes]) => {
+    ]).then(async ([waiting, placesRes]) => {
       if (cancelled) return;
-      const vehiclesBody = vehiclesRes.ok ? await vehiclesRes.json() : {};
       const placesBody = placesRes.ok ? await placesRes.json() : {};
-      setVehicles(typeof vehiclesBody.total === 'number' ? vehiclesBody.total : null);
+      setVehicles(waiting);
       setPlaces(
         typeof placesBody.pending === 'number'
           ? placesBody.pending
@@ -44,7 +44,7 @@ export function ChangeRequestInbox({ onNavigate }: { onNavigate: (page: string) 
       id: 'pending-motor-vehicles',
       label: 'Pending vehicles',
       value: showCount(vehicles),
-      linkLabel: 'Vehicle catalog pending queue',
+      linkLabel: 'Pending catalog',
       Icon: Car,
     },
     {

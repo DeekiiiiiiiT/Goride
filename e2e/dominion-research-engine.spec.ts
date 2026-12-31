@@ -307,7 +307,7 @@ async function noDropWords(page: Page) {
 }
 
 async function openParts(page: Page) {
-  await page.goto("/?page=pending-motor-vehicles&tab=parts");
+  await page.goto("/?page=pending-motor-vehicles&view=research");
   await expect(page.getByTestId("research-parts-tab")).toBeVisible({ timeout: 60_000 });
 }
 
@@ -327,9 +327,6 @@ test.describe("Research engine screens (layer 3)", () => {
     await expect(page.getByTestId("parts-row")).toHaveCount(8);
     await expect(page.getByTestId("row-route-line").first()).toContainText("Two makers agree");
     await expect(page.getByTestId("filter-browser_check")).toContainText("Browser check");
-    await expect(page.getByTestId("notice-engine_paused")).toContainText("Open settings");
-    // Owner 27 Nov: a blocked site is never a banner (it stays in Settings and health).
-    await expect(page.getByTestId("notice-site_blocked")).toHaveCount(0);
     await page.getByTestId("filter-waiting").click();
     await expect(page.getByTestId("parts-row")).toHaveCount(1);
     await page.getByTestId("filter-all").click();
@@ -337,7 +334,14 @@ test.describe("Research engine screens (layer 3)", () => {
     await page.getByTestId("parts-search").fill("bearing");
     await expect(page.getByTestId("parts-row")).toHaveCount(1);
     await page.getByTestId("parts-search").fill("");
-    await page.getByTestId("rerun-waiting").click();
+    // The notes and the page's own actions are on the list of cars.
+    await page.route(/\/admin\/car-jobs(\?|$)/, (r) => r.fulfill({ json: { needs: 0, history: 0, other: 0, items: [] } }));
+    await page.goto("/?page=pending-motor-vehicles");
+    await expect(page.getByTestId("jobs-notice")).toContainText("Open settings");
+    // Owner 27 Nov: a blocked site is never a banner (it stays in Settings and health).
+    await expect(page.getByTestId("notice-site_blocked")).toHaveCount(0);
+    await page.getByRole("button", { name: /^More/ }).and(page.locator(":visible")).first().click();
+    await page.getByRole("menuitem", { name: "Send waiting research again" }).click();
     await expect.poll(() => calls.some((c) => c.path === "/reprocess-queued")).toBe(true);
     await noDropWords(page);
     await shot(page, "01-pending-parts-list");
@@ -698,7 +702,7 @@ test.describe("Research engine screens (layer 3)", () => {
   test("Screens 6 + 7 — vehicles list, proposal drawer, Approve, Reject with a reason", async ({ page }) => {
     const calls: Calls = [];
     await install(page, calls);
-    await page.goto("/?page=pending-motor-vehicles&tab=vehicles");
+    await page.goto("/?page=pending-motor-vehicles&view=research&rows=cars");
     await expect(page.getByTestId("vehicles-row")).toHaveCount(3, { timeout: 60_000 });
     await expect(page.getByTestId("vehicles-row").first()).toContainText("New version");
     await shot(page, "06-pending-vehicles-list");
@@ -723,7 +727,7 @@ test.describe("Research engine screens (layer 3)", () => {
   test("Screen 8 — Research this model review: Approve all new, per-row Approve / Reject", async ({ page }) => {
     const calls: Calls = [];
     await install(page, calls);
-    await page.goto("/?page=pending-motor-vehicles&tab=vehicles");
+    await page.goto("/?page=pending-motor-vehicles&view=research&rows=cars");
     await page.getByTestId("vehicles-row").filter({ hasText: "every version" }).click();
     const m = page.getByTestId("model-review");
     await expect(m).toContainText("Roam found 5 versions");
@@ -747,7 +751,7 @@ test.describe("Research engine screens (layer 3)", () => {
   test("Screen 9 — settings and health: Pause, practice mode, turn off asks first, Retry, Manage trusted sites", async ({ page }) => {
     const calls: Calls = [];
     await install(page, calls);
-    await page.goto("/?page=pending-motor-vehicles&tab=settings");
+    await page.goto("/?page=pending-motor-vehicles&view=settings");
     const s = page.getByTestId("research-settings");
     await expect(s.getByTestId("streak")).toHaveText("6 of 20");
     await expect(s.getByTestId("cost-per-job")).toHaveText("US$0.075 / job");

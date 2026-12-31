@@ -159,3 +159,10 @@ BEGIN
 
   PERFORM public.refresh_variant_parts_readiness_now();
 END $$;
+
+-- Key part types live has and the parts above leave out (a car's jobs in Pending catalog need all 13).
+INSERT INTO public.maintenance_service_categories (code, name, kind, op_code, parent_id, icon_key, sort_order, is_part, part_type_status, position_scheme)
+SELECT v.code, v.name, 'component', v.op, p.id, v.icon, v.sort, true, 'active', 'none'
+FROM (VALUES ('oil_filter', 'Oil filter', 'FILT-OF', 'sys_filters', 'filter', 0), ('glow_plugs', 'Glow Plugs', 'EXH-GLOW', 'sys_exhaust', 'spark', 250)) AS v(code, name, op, parent, icon, sort)
+LEFT JOIN public.maintenance_service_categories p ON p.code = v.parent
+WHERE NOT EXISTS (SELECT 1 FROM public.maintenance_service_categories c WHERE c.op_code = v.op OR c.code = v.code);

@@ -15,18 +15,37 @@ export type KeyPartRow = {
   partNumber: string | null;
 };
 
-const KEY_PARTS_ORDER: Array<{ opCode: string; label: string; rollup?: boolean }> = [
-  { opCode: "ENG-OIL", label: "Engine oil" },
-  { opCode: "ENG-SPARK", label: "Spark plugs" },
-  { opCode: "ENG-THERM", label: "Thermostat" },
-  { opCode: "FILT-AIR", label: "Air filter" },
-  { opCode: "HVAC-CABIN", label: "Cabin filter" },
+type Kind = "petrol" | "hybrid" | "diesel" | "diesel_hybrid" | "electric" | "motorbike";
+type KeyPart = { opCode: string; label: string; rollup?: boolean; not?: Kind[]; only?: Kind[] };
+/** The database's own list (public.key_part), in its order. Its names and kinds are checked against it by keyPartsRows.test.ts. */
+const KEY_PARTS: KeyPart[] = [
+  { opCode: "ENG-OIL", label: "Engine oil", not: ["electric"] },
+  { opCode: "FILT-OF", label: "Oil filter", not: ["electric"] },
+  { opCode: "FILT-AIR", label: "Air filter", not: ["electric"] },
+  { opCode: "HVAC-CABIN", label: "Cabin filter", not: ["motorbike"] },
+  { opCode: "ENG-SPARK", label: "Spark plugs", only: ["petrol", "hybrid", "motorbike"] },
+  { opCode: "FILT-FUELFILT", label: "Fuel filter", only: ["diesel", "diesel_hybrid"] },
+  { opCode: "EXH-GLOW", label: "Glow plugs", only: ["diesel", "diesel_hybrid"] },
+  { opCode: "BELT-SERP", label: "Drive belt", only: ["petrol", "diesel"] },
+  { opCode: "ENG-THERM", label: "Thermostat", not: ["electric", "motorbike"] },
   { opCode: "BRK-PADS", label: "Brake pads" },
-  { opCode: "BELT-SERP", label: "Drive belt" },
-  { opCode: "LGT-WIPER", label: "Wiper blades", rollup: true },
-  { opCode: "BRK-ROTOR", label: "Brake rotor" },
-  { opCode: "SUS-SHOCK", label: "Shock absorbers", rollup: true },
+  { opCode: "BRK-ROTOR", label: "Brake rotors", not: ["motorbike"] },
+  { opCode: "SUS-SHOCK", label: "Shock absorbers", rollup: true, not: ["motorbike"] },
+  { opCode: "LGT-WIPER", label: "Wiper blades", rollup: true, not: ["motorbike"] },
 ];
+export type KeyPartCar = { vehicle_class?: string | null; powertrain?: string | null; fuel?: string | null };
+/** The same rule as the database's key_part_kind. A car whose fuel isn't known counts as a petrol one until somebody says. */
+export function keyPartKind(car: KeyPartCar | null | undefined): Kind {
+  const { vehicle_class, powertrain, fuel } = car ?? {};
+  if (vehicle_class === "motorcycle") return "motorbike";
+  if (powertrain === "bev" || powertrain === "fcev") return "electric";
+  if (powertrain === "hev" || powertrain === "phev" || powertrain === "erev") return fuel === "diesel" ? "diesel_hybrid" : "hybrid";
+  return (powertrain === "ice" || powertrain === "mhev") && fuel === "diesel" ? "diesel" : "petrol";
+}
+export function keyPartsFor(car: KeyPartCar | null | undefined): KeyPart[] {
+  const kind = keyPartKind(car);
+  return KEY_PARTS.filter((p) => (p.only ? p.only.includes(kind) : !p.not?.includes(kind)));
+}
 
 const STATUS_RANK: Record<KeyPartRowStatus, number> = {
   verified: 3,
@@ -95,8 +114,8 @@ function rollupPartNumber(jobs: KeyPartJob[], opCode: string): string | null {
   return null;
 }
 
-export function buildKeyPartRows(jobs: KeyPartJob[]): KeyPartRow[] {
-  return KEY_PARTS_ORDER.map(({ opCode, label, rollup }) => {
+export function buildKeyPartRows(jobs: KeyPartJob[], car: KeyPartCar | null | undefined): KeyPartRow[] {
+  return keyPartsFor(car).map(({ opCode, label, rollup }) => {
     if (rollup) {
       const status = rollupJobs(jobs, opCode);
       return {
@@ -120,9 +139,7 @@ export function buildKeyPartRows(jobs: KeyPartJob[]): KeyPartRow[] {
   });
 }
 
+/** Settled = a confirmed number, or not on this car. The same count as the database's. */
 export function keyPartsVerifiedCount(rows: KeyPartRow[]): number {
-  return rows.filter((r) => r.status === "verified").length;
+  return rows.filter((r) => r.status === "verified" || r.status === "not_applicable").length;
 }
-
-/** The one key-parts total used everywhere in Vehicles (= the key-parts list above, 10). */
-export const KEY_PARTS_TOTAL = KEY_PARTS_ORDER.length;

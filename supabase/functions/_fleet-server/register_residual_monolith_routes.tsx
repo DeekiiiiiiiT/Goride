@@ -422,9 +422,12 @@ import {
   requireCatalogMatched,
 } from "./vehicle_catalog_gate.ts";
 import {
+  type RequestOutcome,
   supersedePendingRequestsForVehicle,
   upsertPendingFromKvVehicle,
 } from "./vehicle_catalog_pending_queries.ts";
+import { carRequestOf, sameRequest } from "./fleet_car_facts.ts";
+import { reportInBackground } from "../_shared/reportServerError.ts";
 import {
   catalogRowForApi,
   insertRowForLegacyDb,
@@ -658,6 +661,19 @@ export function registerResidualMonolithRoutes(app: Hono) {
   registerFleetAdminCompanyRoutes(app, supabase);
   registerFleetAdminStaffAuditRoutes(app, supabase);
   registerPendingVehicleCatalogRoutes(app, supabase);
+
+  /** Send an unmatched car to Roam, or close its request once it's matched. Never stops the car being saved. */
+  const tellRoamAboutCar = async (orgId: string, car: Record<string, unknown>, matched: boolean): Promise<RequestOutcome | undefined> => {
+    try {
+      if (!matched) return await upsertPendingFromKvVehicle(supabase, { organizationId: orgId, fleetVehicleId: String(car.id), vehicle: car, source: "manual" });
+      await supersedePendingRequestsForVehicle(supabase, orgId, String(car.id));
+      return undefined;
+    } catch (err) {
+      reportInBackground(err, { where: "fleet car request: save" });
+      return matched ? undefined : "failed";
+    }
+  };
+
   registerVehiclePictureRoutes(app, supabase);
   registerVehiclePictureAdminRoutes(app, supabase);
   registerPartSourcingRoutes(app, supabase);
@@ -2060,6 +2076,11 @@ export function registerResidualMonolithRoutes(app: Hono) {
       }
       const canBypass = rbacUserCanBypassCatalogGate(rbacUser);
 
+      // Saved from a screen that was opened before Roam answered: it doesn't know the match, and nothing about the car changed.
+      if (!vehicle.vehicle_catalog_id && previous?.vehicle_catalog_id && previous.catalogStatus === "matched"
+        && sameRequest(carRequestOf(previous as Record<string, unknown>), carRequestOf(vehicle as Record<string, unknown>))) {
+        vehicle.vehicle_catalog_id = previous.vehicle_catalog_id;
+      }
       const catalogId = await resolveCatalogIdForKvVehicle(supabase, vehicle as Record<string, unknown>);
 
       // Enforce the catalog gate on create / update: if no catalog match, force
@@ -2172,22 +2193,8 @@ export function registerResidualMonolithRoutes(app: Hono) {
         }
       }
 
-      if (orgId) {
-        try {
-          if (catalogId) {
-            await supersedePendingRequestsForVehicle(supabase, orgId, String(vehicle.id));
-          } else {
-            await upsertPendingFromKvVehicle(supabase, {
-              organizationId: orgId,
-              fleetVehicleId: String(vehicle.id),
-              vehicle: vehicle as Record<string, unknown>,
-              source: "manual",
-            });
-          }
-        } catch (pendErr: unknown) {
-          console.error("[vehicles] pending catalog queue:", pendErr);
-        }
-      }
+      // An unmatched car asks Roam to look at it. The car is saved either way, but the fleet is told when the request wasn't.
+      const catalogRequest = orgId ? await tellRoamAboutCar(orgId, vehicle as Record<string, unknown>, !!catalogId) : undefined;
 
       return c.json({
         success: true,
@@ -2195,6 +2202,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
         picture: vehiclePicture,
         catalogMatched: !!catalogId,
         catalogStatus: (vehicle as { catalogStatus?: string }).catalogStatus ?? (catalogId ? "matched" : "pending_catalog"),
+        catalogRequest,
         maintenanceBootstrap,
       });
     } catch (e: any) {
@@ -2238,9 +2246,29 @@ export function registerResidualMonolithRoutes(app: Hono) {
         return c.json({ error: "Vehicle not found" }, 404);
       }
       await kv.del(`vehicle:${id}`);
+      const orgId = getOrgId(c);
+      // Its request to Roam goes with it. Dominion also closes one whose car is gone, so a miss here is only reported.
+      if (orgId) await supersedePendingRequestsForVehicle(supabase, orgId, id).catch((err) => reportInBackground(err, { where: "fleet car request: close" }));
       return c.json({ success: true });
     } catch (e: any) {
       return c.json({ error: e.message }, 500);
+    }
+  });
+
+  /** "Try again" on a car whose request to Roam wasn't saved. */
+  app.post("/make-server-37f42386/vehicles/:id/catalog-request", requireAuth(), requirePermission('vehicles.edit'), async (c) => {
+    const id = c.req.param("id");
+    try {
+      const car = await kv.get(`vehicle:${id}`) as Record<string, unknown> | null;
+      const orgId = getOrgId(c);
+      if (!car || !orgId || !belongsToOrg(car, c)) return c.json({ error: "Vehicle not found" }, 404);
+      const matched = car.catalogStatus === "matched" && Boolean(car.vehicle_catalog_id);
+      const catalogRequest = await tellRoamAboutCar(orgId, { ...car, id }, matched);
+      if (catalogRequest === "failed") return c.json({ error: "We couldn't send this car. Try again", catalogRequest }, 503);
+      return c.json({ catalogRequest: catalogRequest ?? "matched" });
+    } catch (e: unknown) {
+      reportInBackground(e, { where: "fleet car request: try again" });
+      return c.json({ error: "We couldn't send this car. Try again", catalogRequest: "failed" }, 500);
     }
   });
 

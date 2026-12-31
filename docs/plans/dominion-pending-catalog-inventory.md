@@ -116,3 +116,28 @@ Choose a file ("Save the page with Ctrl+S, as Webpage" / Single File, up to 8 MB
 | PC-11 | "View audit trail" is a text link; "Inspect" eye links are icon links. | Visible buttons. |
 
 Outside focus / follow-ups: the sidebar badge counts old pending vehicle requests (`listPendingVehicleCatalogRequests`), not what the tabs count; check it matches after the redesign.
+
+## 10. Where every line went (31 Dec 2026, one job per car)
+
+The page is now one list of cars (`docs/plans/dominion-pending-catalog.md`). Every line above, ticked:
+
+| Section | Kept, moved or gone |
+|---|---|
+| 1. Files | `PendingCatalogShell.tsx` gone. The rest kept; the page itself is `car-jobs/`. |
+| 1. Links into the page | Kept: sidebar and badge, Dominion home, Vehicles home, Change requests, notice banners. The part page's "Review" and Data quality open Matches to check in Data quality. |
+| 2. Breadcrumb and line under the title | Gone: the title and an (i). |
+| 2. Export, Re-run waiting jobs | Moved behind ⋯: "Download list", "Send waiting research again". |
+| 2. Notice banners, engine off | Kept, one line at the top of the list. |
+| 2. Tabs with counts | Gone. Parts and Vehicles → ⋯ "All research" and each car's Questions. Matches → Data quality. Settings → ⋯ "Research settings". |
+| 3. Parts tab: list, search, "/", cards, states, 25 a page, hand-answered Fleet requests, Resume, Undo, See what's waiting | Kept in "All research"; a car's own Questions show only that car's rows. |
+| 3. Fill strip and number tiles | Kept in "All research" only; not on the list of cars. |
+| 4. Review drawer, all 14 states | Kept. Look-only staff now get no buttons. "Added automatically" now says what is true: "From your saved page" or "Already on file". |
+| 5. Saved page overlay | Kept, from the browser check and from the car's Pages step (Add main page). |
+| 6. Vehicles tab: list, drawer, model review, reject reason | Kept: "All research → Cars", the car's own frame-code answer, and "Every version" from the car's ⋯. |
+| 6. Cars people have that we can't match | Moved onto the list as cards ("Can't be used yet"), Roam Fleet and Roam Plug. |
+| 7. Matches to check, all of it | Moved whole to Data quality → Matches to check, with the `vehicle` filter. |
+| 8. Settings and health, all of it | Kept behind ⋯. Look-only staff can read and not change. |
+| 9. PC-1 to PC-11 | Done in earlier rounds; PC-9's banner is now the list's top line. |
+| Roam Plug's waiting-car screen ("Which car is this?") | Kept whole: photo, what was read, what fits, save with its source, Undo, Send back, already answered. |
+
+Old addresses still open the right place: `&tab=parts|vehicles|settings|conflicts`, `&car=`, `&vehicle=`.

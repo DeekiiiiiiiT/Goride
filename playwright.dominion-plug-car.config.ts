@@ -6,6 +6,7 @@ export default defineConfig({
   ...base,
   testMatch: /dominion-plug-car\.spec\.ts/,
   outputDir: "test-results/plug-car",
+  workers: 1,
   timeout: 60_000,
   projects: [
     { name: "phone", use: { viewport: { width: 393, height: 852 }, deviceScaleFactor: 2 } },

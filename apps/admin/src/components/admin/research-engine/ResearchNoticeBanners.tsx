@@ -14,7 +14,7 @@ export function goToDominion(search: string) {
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
 
-export const openResearchSettings = () => goToDominion("page=pending-motor-vehicles&tab=settings");
+export const openResearchSettings = () => goToDominion("page=pending-motor-vehicles&view=settings");
 export const openTrustedSources = () => goToDominion("page=parts-catalog&tab=trusted-sources");
 
 function utcTime(iso: string | null): string | null {
