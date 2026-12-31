@@ -89,7 +89,7 @@ END $$;
 -- shows "Paused for now", so copy live's switches.
 INSERT INTO public.platform_feature_flags (name, enabled)
 VALUES ('plug.documents', true), ('plug.explore', true), ('plug.fuel_log', true), ('plug.garage', true),
-       ('plug.map_it', true), ('plug.parts', true), ('plug.go', true)
+       ('plug.map_it', true), ('plug.parts', true), ('plug.go', true), ('plug.mechanics', true)
 ON CONFLICT (name) DO UPDATE SET enabled = EXCLUDED.enabled, updated_at = now();
 
 COMMIT;

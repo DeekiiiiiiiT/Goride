@@ -1,6 +1,11 @@
 import type { BusinessStatus, Condition, Move, MoveKind, PartType, Role } from './types';
 
-const TZ = 'America/Jamaica';
+/** The open business's country: its money sign and clock. Jamaica's until it is known. */
+export type Place = { sign: string; zone: string };
+const JAMAICA: Place = { sign: 'J$', zone: 'America/Jamaica' };
+let place = JAMAICA;
+export const setPlace = (p: Place | null | undefined) => { place = p ?? JAMAICA; };
+export const sign = () => place.sign;
 const money2 = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const whole = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 
@@ -9,17 +14,17 @@ export function money(v: number | null | undefined): string {
   if (v === null || v === undefined) return '—';
   const n = Number(v);
   const s = Math.abs(n);
-  return `${n < 0 ? '−' : ''}J$${Number.isInteger(s) ? whole.format(s) : money2.format(s)}`;
+  return `${n < 0 ? '−' : ''}${place.sign}${Number.isInteger(s) ? whole.format(s) : money2.format(s)}`;
 }
 export const count = (n: number) => whole.format(n);
 export const plural = (n: number, one: string, many = `${one}s`) => `${count(n)} ${n === 1 ? one : many}`;
 
 const parts = (d: Date, o: Intl.DateTimeFormatOptions) =>
-  Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: TZ, ...o }).formatToParts(d).map((p) => [p.type, p.value]));
+  Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: place.zone, ...o }).formatToParts(d).map((p) => [p.type, p.value]));
 
 /** Sat 19 Dec 2026 */
-export function day(v: string | Date, withYear = true): string {
-  const p = parts(new Date(v), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+export function day(v: string | Date, withYear = true, o: Intl.DateTimeFormatOptions = {}): string {
+  const p = parts(new Date(v), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', ...o });
   return `${p.weekday} ${p.day} ${p.month}${withYear ? ` ${p.year}` : ''}`;
 }
 /** 3:40 pm */
@@ -27,21 +32,23 @@ export function time(v: string | Date): string {
   const p = parts(new Date(v), { hour: 'numeric', minute: '2-digit', hour12: true });
   return `${p.hour}:${p.minute} ${String(p.dayPeriod).toLowerCase()}`;
 }
-export const isoDay = (v: string | Date = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date(v));
+export const isoDay = (v: string | Date = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: place.zone }).format(new Date(v));
 const thisYear = (v: string | Date) => isoDay(v).slice(0, 4) === isoDay().slice(0, 4);
 export const dayTime = (v: string) => `${day(v, !thisYear(v))}, ${time(v)}`;
 /** Today → 2:40 pm; before that → Mon 21 Dec, 2:40 pm */
 export const when = (v: string) => (isoDay(v) === isoDay() ? time(v) : dayTime(v));
 
-export const isRealDay = (v: string | null): v is string => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(noon(v).getTime()) && isoDay(noon(v)) === v;
-const noon = (iso: string) => new Date(`${iso}T12:00:00-05:00`);
+export const isRealDay = (v: string | null): v is string => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(noon(v).getTime()) && noon(v).toISOString().slice(0, 10) === v;
+/** A day on its own, in no one's clock. */
+const noon = (iso: string) => new Date(`${iso}T12:00:00Z`);
+const DATE = { timeZone: 'UTC' };
 /** The same day a year later. 29 February gives 28 February, as the database does. */
 export const yearFrom = (iso: string) => { const [y, m, d] = iso.split('-'); return `${Number(y) + 1}-${m}-${m === '02' && d === '29' ? '28' : d}`; };
-export const addDays = (iso: string, n: number) => isoDay(new Date(noon(iso).getTime() + n * 86400000));
-export const dayOf = (iso: string, withYear = false) => day(noon(iso), withYear);
+export const addDays = (iso: string, n: number) => new Date(noon(iso).getTime() + n * 86400000).toISOString().slice(0, 10);
+export const dayOf = (iso: string, withYear = false) => day(noon(iso), withYear, DATE);
 /** 12 Aug 2026 (the year only when it isn't this one, unless asked for) */
 export function date(iso: string, withYear = !iso.startsWith(isoDay().slice(0, 4))): string {
-  const p = parts(noon(iso), { day: 'numeric', month: 'short', year: 'numeric' });
+  const p = parts(noon(iso), { day: 'numeric', month: 'short', year: 'numeric', ...DATE });
   return `${p.day} ${p.month}${withYear ? ` ${p.year}` : ''}`;
 }
 /** 1 – 22 Dec, 28 Nov – 3 Dec, 28 Dec 2025 – 3 Jan 2026 */
@@ -52,7 +59,7 @@ export function span(from: string, to: string): string {
 }
 /** Monday to Sunday of the week holding this day. */
 export function weekOf(iso = isoDay()): { from: string; to: string } {
-  const p = parts(noon(iso), { weekday: 'short' });
+  const p = parts(noon(iso), { weekday: 'short', ...DATE });
   const from = addDays(iso, -['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(p.weekday));
   return { from, to: addDays(from, 6) };
 }

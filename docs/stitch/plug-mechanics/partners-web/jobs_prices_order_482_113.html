@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Prices — Roam Plug Partners</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container-high": "#232a3a",
+            "primary-fixed-dim": "#2fd9f4",
+            "background": "#0c1322",
+            "surface-bright": "#32394a",
+            "secondary-container": "#4f319c",
+            "on-error-container": "#ffdad6",
+            "secondary-fixed-dim": "#cebdff",
+            "on-surface-variant": "#bbc9cd",
+            "surface-container": "#191f2f",
+            "surface-container-low": "#151b2b",
+            "outline": "#859397",
+            "on-secondary-fixed-variant": "#4f319c",
+            "on-tertiary-fixed-variant": "#5c4300",
+            "on-primary-container": "#005763",
+            "on-tertiary-fixed": "#261a00",
+            "secondary-fixed": "#e8ddff",
+            "primary": "#8aebff",
+            "primary-fixed": "#a2eeff",
+            "tertiary-fixed-dim": "#f9bd22",
+            "on-primary-fixed-variant": "#004e5a",
+            "surface-variant": "#2e3445",
+            "surface": "#0c1322",
+            "on-secondary-fixed": "#21005e",
+            "surface-tint": "#2fd9f4",
+            "on-primary": "#00363e",
+            "on-surface": "#dce2f8",
+            "inverse-surface": "#dce2f8",
+            "outline-variant": "#3c494c",
+            "on-secondary": "#381385",
+            "inverse-on-surface": "#2a3041",
+            "on-tertiary": "#402d00",
+            "on-background": "#dce2f8",
+            "secondary": "#cebdff",
+            "inverse-primary": "#006877",
+            "surface-container-lowest": "#070e1d",
+            "error-container": "#93000a",
+            "surface-dim": "#0c1322",
+            "on-error": "#690005",
+            "on-primary-fixed": "#001f25",
+            "tertiary": "#ffd785",
+            "on-tertiary-container": "#654a00",
+            "error": "#ffb4ab",
+            "tertiary-container": "#f2b719",
+            "primary-container": "#22d3ee",
+            "tertiary-fixed": "#ffdf9f",
+            "surface-container-highest": "#2e3445",
+            "on-secondary-container": "#bea8ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "2rem",
+            "space-xs": "0.25rem",
+            "space-lg": "1.5rem",
+            "space-md": "1rem",
+            "gutter": "1.5rem",
+            "space-xl": "2rem",
+            "space-sm": "0.5rem"
+          },
+          "fontFamily": {
+            "label-sm": ["Inter"],
+            "headline-sm": ["Space Grotesk"],
+            "headline-lg": ["Space Grotesk"],
+            "body-md": ["Inter"],
+            "metric-lg": ["Space Grotesk"],
+            "label-md": ["Inter"],
+            "headline-md": ["Space Grotesk"],
+            "body-sm": ["Inter"],
+            "label-lg": ["Inter"],
+            "body-lg": ["Inter"]
+          },
+          "fontSize": {
+            "label-sm": ["11px", { "lineHeight": "14px", "fontWeight": "500" }],
+            "headline-sm": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "headline-lg": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "metric-lg": ["24px", { "lineHeight": "32px", "fontWeight": "700" }],
+            "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "500" }],
+            "headline-md": ["18px", { "lineHeight": "26px", "fontWeight": "700" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "500" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .hud-glass {
+      box-shadow: inset 0 1px 0 0 rgba(138, 235, 255, 0.14);
+    }
+    .hud-glow {
+      box-shadow: inset 0 1px 0 0 rgba(138, 235, 255, 0.2), 0 0 36px -8px rgba(34, 211, 238, 0.18);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body-md text-body-md min-h-screen antialiased selection:bg-primary-container selection:text-on-primary-container">
+<!-- Ambient Top Cyan Workshop Glow -->
+<div class="pointer-events-none fixed inset-x-0 top-0 h-72 bg-gradient-to-b from-primary-container/10 via-primary-container/5 to-transparent z-0"></div>
+<!-- Left Rail: SideNavBar (72px wide) -->
+<aside class="docked fixed left-0 top-0 bottom-0 w-[72px] z-40 bg-surface-container/90 dark:bg-surface-container/90 backdrop-blur-md border-r border-outline-variant dark:border-outline-variant flex flex-col justify-between items-center py-space-md px-space-xs h-screen">
+<!-- Top Brand + Primary Nav -->
+<div class="flex flex-col items-center w-full gap-space-md">
+<!-- Brand Mark -->
+<div class="flex flex-col items-center justify-center py-space-xs">
+<div class="w-10 h-10 rounded-xl bg-surface-container-high border border-outline-variant flex items-center justify-center text-primary dark:text-primary">
+<span class="material-symbols-outlined text-[22px]" data-icon="bolt">bolt</span>
+</div>
+</div>
+<!-- Primary Tabs -->
+<nav aria-label="Primary Navigation" class="flex flex-col items-center w-full gap-space-xs">
+<a class="w-full py-2 flex flex-col items-center justify-center gap-1 rounded-xl text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="home">home</span>
+<span class="font-label-sm text-label-sm">Home</span>
+</a>
+<a aria-current="page" class="w-full py-2 flex flex-col items-center justify-center gap-1 text-primary dark:text-primary border-l-2 border-primary dark:border-primary bg-surface-container-high dark:bg-surface-container-high rounded-xl hover:bg-surface-container-high dark:hover:bg-surface-container-high transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="assignment" style="font-variation-settings: 'FILL' 1;">assignment</span>
+<span class="font-label-sm text-label-sm">Jobs</span>
+</a>
+<a class="w-full py-2 flex flex-col items-center justify-center gap-1 rounded-xl text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="build">build</span>
+<span class="font-label-sm text-label-sm">Services</span>
+</a>
+<a class="w-full py-2 flex flex-col items-center justify-center gap-1 rounded-xl text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="location_on">location_on</span>
+<span class="font-label-sm text-label-sm">Roam Plug</span>
+</a>
+</nav>
+</div>
+<!-- Footer Tabs -->
+<div class="flex flex-col items-center w-full gap-space-xs pt-space-sm border-t border-outline-variant/50">
+<a class="w-full py-1.5 flex flex-col items-center justify-center gap-1 rounded-xl text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="storefront">storefront</span>
+<span class="font-label-sm text-label-sm">Business</span>
+</a>
+<a class="w-full py-1.5 flex flex-col items-center justify-center gap-1 rounded-xl text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="badge">badge</span>
+<span class="font-label-sm text-label-sm">Staff</span>
+</a>
+<a class="w-full py-1.5 flex flex-col items-center justify-center gap-1 rounded-xl text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="grid_view">grid_view</span>
+<span class="font-label-sm text-label-sm">Sections</span>
+</a>
+<a class="w-full py-1.5 flex flex-col items-center justify-center gap-1 rounded-xl text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="account_circle">account_circle</span>
+<span class="font-label-sm text-label-sm">Account</span>
+</a>
+</div>
+</aside>
+<!-- Main Shell Wrapper (Right of 72px Left Rail) -->
+<div class="pl-[72px] min-h-screen flex flex-col relative z-10">
+<!-- TopNavBar -->
+<header class="sticky top-0 z-30 bg-surface-container/90 dark:bg-surface-container/90 backdrop-blur-md border-b border-outline-variant dark:border-outline-variant">
+<div class="flex justify-between items-center w-full px-space-xl py-space-md gap-space-lg">
+<!-- Left: Brand + Search Bar -->
+<div class="flex items-center gap-space-lg flex-1">
+<div class="flex items-baseline gap-2 shrink-0">
+<span class="font-headline-md text-headline-md text-on-surface dark:text-on-surface tracking-tight">Roam Plug Partners</span>
+</div>
+<div class="relative w-full max-w-md">
+<span class="material-symbols-outlined text-on-surface-variant text-[20px] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" data-icon="search">search</span>
+<input aria-label="Order number or plate" class="w-full h-11 pl-10 pr-4 rounded-xl bg-surface-container-low border border-outline-variant text-on-surface placeholder:text-on-surface-variant font-body-sm text-body-sm focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-colors" placeholder="Order number or plate" type="text"/>
+</div>
+</div>
+<!-- Right: Shop Links + Avatar -->
+<div class="flex items-center gap-space-md shrink-0">
+<nav aria-label="Shop Locations" class="flex items-center gap-space-sm">
+<a class="px-3.5 py-2 rounded-xl font-label-md text-label-md text-primary dark:text-primary font-bold bg-surface-container-high/70 border border-outline-variant/60 hover:bg-surface-container-high dark:hover:bg-surface-container-high transition-all duration-200 active:scale-95" href="#">
+              Hilltop Auto Garage
+            </a>
+<a class="px-3.5 py-2 rounded-xl font-label-md text-label-md text-on-surface-variant dark:text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-all duration-200 active:scale-95" href="#">
+              Caledonia Road shop
+            </a>
+</nav>
+<div class="w-10 h-10 rounded-full bg-surface-container-high border border-primary/40 flex items-center justify-center font-label-lg text-label-lg text-primary font-bold select-none" title="NR">
+            NR
+          </div>
+</div>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="flex-1 w-full max-w-[1368px] mx-auto px-space-xl py-space-xl">
+<!-- Page Header -->
+<div class="flex items-center gap-space-md mb-space-xl">
+<button aria-label="Go back" class="w-11 h-11 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface hover:border-primary-container hover:text-primary transition-all duration-200 active:scale-95" type="button">
+<span class="material-symbols-outlined text-[22px]" data-icon="arrow_back">arrow_back</span>
+</button>
+<div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Prices</h1>
+<p class="font-body-md text-body-md text-on-surface-variant">2020 Toyota Roomy, 4821 PK</p>
+</div>
+</div>
+<!-- 2-Column Layout (2/3 Left, 1/3 Right) -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter items-start">
+<!-- Left Column (Two-Thirds Width) -->
+<section class="lg:col-span-8 bg-surface-container/90 backdrop-blur-md border border-outline-variant rounded-xl hud-glass overflow-hidden">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-outline-variant/80 bg-surface-container-low/60">
+<th class="py-3.5 pl-6 pr-4 font-label-md text-label-md text-on-surface-variant">Job</th>
+<th class="py-3.5 px-4 font-label-md text-label-md text-on-surface-variant">How urgent</th>
+<th class="py-3.5 px-4 font-label-md text-label-md text-on-surface-variant">Photos</th>
+<th class="py-3.5 px-4 font-label-md text-label-md text-on-surface-variant text-right">Price</th>
+<th class="py-3.5 pl-4 pr-6 font-label-md text-label-md text-on-surface-variant text-right sr-only">Actions</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/60">
+<!-- Row 1 -->
+<tr class="h-[72px] hover:bg-surface-container-high/40 transition-colors">
+<td class="pl-6 pr-4">
+<div class="flex items-center gap-3.5">
+<div class="w-11 h-11 rounded-xl bg-surface-container-low border border-outline-variant flex items-center justify-center text-primary-container shrink-0">
+<span class="material-symbols-outlined text-[24px]" data-icon="disc_full">disc_full</span>
+</div>
+<span class="font-body-md text-body-md text-on-surface font-medium">Front brake pads</span>
+</div>
+</td>
+<td class="px-4">
+<span class="inline-flex items-center px-3 py-1 rounded-full font-label-md text-label-md bg-error-container/60 text-error border border-error/30">
+                    Unsafe to drive
+                  </span>
+</td>
+<td class="px-4">
+<div class="inline-flex items-center gap-1.5 text-on-surface-variant font-body-sm text-body-sm tabular-nums">
+<span class="material-symbols-outlined text-[18px] text-primary" data-icon="image">image</span>
+<span>2</span>
+</div>
+</td>
+<td class="px-4 text-right">
+<span class="font-headline-sm text-headline-sm text-on-surface tabular-nums">J$9,500</span>
+</td>
+<td class="pl-4 pr-6">
+<div class="flex items-center justify-end gap-2">
+<button aria-label="Edit Front brake pads" class="w-9 h-9 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface-variant hover:text-primary hover:border-primary-container transition-all active:scale-95" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="edit">edit</span>
+</button>
+<button aria-label="Delete Front brake pads" class="w-9 h-9 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface-variant hover:text-error hover:border-error/60 transition-all active:scale-95" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="delete">delete</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="h-[72px] hover:bg-surface-container-high/40 transition-colors">
+<td class="pl-6 pr-4">
+<div class="flex items-center gap-3.5">
+<div class="w-11 h-11 rounded-xl bg-surface-container-low border border-outline-variant flex items-center justify-center text-primary-container shrink-0">
+<span class="material-symbols-outlined text-[24px]" data-icon="disc_full">disc_full</span>
+</div>
+<span class="font-body-md text-body-md text-on-surface font-medium">Smooth the brake discs</span>
+</div>
+</td>
+<td class="px-4">
+<span class="inline-flex items-center px-3 py-1 rounded-full font-label-md text-label-md bg-tertiary-container/20 text-tertiary border border-tertiary/30">
+                    Soon
+                  </span>
+</td>
+<td class="px-4">
+<span class="font-body-sm text-body-sm text-on-surface-variant">–</span>
+</td>
+<td class="px-4 text-right">
+<span class="font-headline-sm text-headline-sm text-on-surface tabular-nums">J$4,000</span>
+</td>
+<td class="pl-4 pr-6">
+<div class="flex items-center justify-end gap-2">
+<button aria-label="Edit Smooth the brake discs" class="w-9 h-9 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface-variant hover:text-primary hover:border-primary-container transition-all active:scale-95" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="edit">edit</span>
+</button>
+<button aria-label="Delete Smooth the brake discs" class="w-9 h-9 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface-variant hover:text-error hover:border-error/60 transition-all active:scale-95" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="delete">delete</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="h-[72px] hover:bg-surface-container-high/40 transition-colors">
+<td class="pl-6 pr-4">
+<div class="flex items-center gap-3.5">
+<div class="w-11 h-11 rounded-xl bg-surface-container-low border border-outline-variant flex items-center justify-center text-primary-container shrink-0">
+<span class="material-symbols-outlined text-[24px]" data-icon="water_drop">water_drop</span>
+</div>
+<span class="font-body-md text-body-md text-on-surface font-medium">Change brake fluid</span>
+</div>
+</td>
+<td class="px-4">
+<span class="inline-flex items-center px-3 py-1 rounded-full font-label-md text-label-md bg-tertiary-container/20 text-tertiary border border-tertiary/30">
+                    Soon
+                  </span>
+</td>
+<td class="px-4">
+<span class="font-body-sm text-body-sm text-on-surface-variant">–</span>
+</td>
+<td class="px-4 text-right">
+<span class="font-headline-sm text-headline-sm text-on-surface tabular-nums">J$3,500</span>
+</td>
+<td class="pl-4 pr-6">
+<div class="flex items-center justify-end gap-2">
+<button aria-label="Edit Change brake fluid" class="w-9 h-9 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface-variant hover:text-primary hover:border-primary-container transition-all active:scale-95" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="edit">edit</span>
+</button>
+<button aria-label="Delete Change brake fluid" class="w-9 h-9 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface-variant hover:text-error hover:border-error/60 transition-all active:scale-95" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="delete">delete</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 4 -->
+<tr class="h-[72px] hover:bg-surface-container-high/40 transition-colors">
+<td class="pl-6 pr-4">
+<div class="flex items-center gap-3.5">
+<div class="w-11 h-11 rounded-xl bg-surface-container-low border border-outline-variant flex items-center justify-center text-primary-container shrink-0">
+<span class="material-symbols-outlined text-[24px]" data-icon="lightbulb">lightbulb</span>
+</div>
+<span class="font-body-md text-body-md text-on-surface font-medium">New wiper blades</span>
+</div>
+</td>
+<td class="px-4">
+<span class="inline-flex items-center px-3 py-1 rounded-full font-label-md text-label-md bg-surface-container-high text-on-surface-variant border border-outline-variant">
+                    Can wait
+                  </span>
+</td>
+<td class="px-4">
+<span class="font-body-sm text-body-sm text-on-surface-variant">–</span>
+</td>
+<td class="px-4 text-right">
+<span class="font-headline-sm text-headline-sm text-on-surface tabular-nums">J$2,500</span>
+</td>
+<td class="pl-4 pr-6">
+<div class="flex items-center justify-end gap-2">
+<button aria-label="Edit New wiper blades" class="w-9 h-9 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface-variant hover:text-primary hover:border-primary-container transition-all active:scale-95" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="edit">edit</span>
+</button>
+<button aria-label="Delete New wiper blades" class="w-9 h-9 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface-variant hover:text-error hover:border-error/60 transition-all active:scale-95" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="delete">delete</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- Row 5: Add a job -->
+<tr class="h-[72px] border-t border-dashed border-primary/40 hover:bg-surface-container-high/30 transition-colors cursor-pointer">
+<td class="px-6" colspan="5">
+<button class="w-full h-full flex items-center gap-3.5 text-primary hover:text-primary-fixed transition-colors" type="button">
+<div class="w-11 h-11 rounded-xl border border-dashed border-primary/50 bg-primary-container/10 flex items-center justify-center text-primary-container">
+<span class="material-symbols-outlined text-[24px]" data-icon="add">add</span>
+</div>
+<span class="font-label-lg text-label-lg font-medium">Add a job</span>
+</button>
+</td>
+</tr>
+</tbody>
+</table>
+</section>
+<!-- Right Column (One-Third Width) -->
+<aside class="lg:col-span-4 bg-surface-container/90 backdrop-blur-md border border-primary/30 rounded-xl p-space-lg hud-glow flex flex-col gap-space-lg">
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface">What they'll see</h2>
+</div>
+<!-- Agreed already -->
+<div class="flex flex-col gap-space-sm">
+<span class="font-label-md text-label-md text-on-surface-variant">Agreed already</span>
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface">Oil and filter</span>
+<span class="font-headline-sm text-headline-sm text-on-surface tabular-nums">J$8,000</span>
+</div>
+</div>
+<!-- New prices -->
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">New prices</span>
+<span class="font-headline-sm text-headline-sm text-on-surface tabular-nums">J$19,500</span>
+</div>
+<!-- Thin Cyan Horizontal Divider -->
+<hr class="border-t border-primary/30"/>
+<!-- Total -->
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-baseline justify-between gap-2">
+<span class="font-body-md text-body-md text-on-surface-variant">If they take it all</span>
+<span class="font-metric-lg text-[32px] leading-[40px] font-bold text-on-surface tabular-nums">J$27,500</span>
+</div>
+<div>
+<span class="inline-flex items-center px-3 py-1 rounded-full font-label-md text-label-md bg-primary-container/15 text-primary border border-primary/30">
+                Checking fee off
+              </span>
+</div>
+</div>
+<!-- Primary CTA Button -->
+<button class="w-full h-11 rounded-xl bg-primary-container text-on-primary-fixed font-label-lg text-label-lg font-semibold flex items-center justify-center gap-2 hover:bg-primary-fixed-dim transition-all duration-200 active:scale-95" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="send">send</span>
+<span>Send to customer</span>
+</button>
+</aside>
+</div>
+</main>
+</div>
+</body></html>

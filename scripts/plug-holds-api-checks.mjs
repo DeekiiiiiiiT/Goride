@@ -63,6 +63,7 @@ localSql(`insert into explorer.profile (user_id, email, display_name) values (${
 try {
   localSql(`
     insert into partners.business (id, name, parish, country, status, created_by, approved_at) values (${q(B)}, 'Api Hold Parts', 'Kingston', 'JM', 'approved', ${q(owner.id)}, now()), (${q(B2)}, 'Api Hold Other', 'Kingston', 'JM', 'approved', ${q(stranger.id)}, now());
+    insert into partners.business_section (business_id, section, is_on, created_by, approved_at) select b.id, 'auto_parts', true, b.created_by, now() from partners.business b where b.id in (${q(B)}, ${q(B2)});
     insert into partners.member (business_id, user_id, role, created_by) values (${q(B)}, ${q(owner.id)}, 'owner', ${q(owner.id)}), (${q(B)}, ${q(manager.id)}, 'manager', ${q(owner.id)}), (${q(B)}, ${q(staff.id)}, 'staff', ${q(owner.id)}), (${q(B2)}, ${q(stranger.id)}, 'owner', ${q(stranger.id)});
     insert into places.place (id, place_type, name, operator, lat, lng, status, pin_state, origin_app) values (${q(PLACE)}, 'parts_store', 'Api hold shop', 'Api Hold Parts', 18.0113, -76.7913, 'verified', 'confirmed', 'plug_partners'), (${q(PLACE2)}, 'parts_store', 'Api hold other', 'Api Hold Other', 18.0213, -76.7813, 'verified', 'confirmed', 'plug_partners');
     insert into partners.location (id, business_id, name, parish, lat, lng, place_id, created_by, hours) select x.id, x.b, x.n, 'Kingston', x.lat, x.lng, x.p, x.o, (select jsonb_object_agg(d, '["00:00","24:00"]'::jsonb) from unnest(array['mon','tue','wed','thu','fri','sat','sun']) d)

@@ -4,7 +4,9 @@ import { QueryCache, QueryClient, QueryClientProvider, useQuery, useQueryClient 
 import { api, ApiError, messageOf, newKey, qs } from './api';
 import { forgetSession, sessionNow, storedSession, supabase } from './auth';
 import { clearDrafts } from './drafts';
+import { setPlace } from './format';
 import { keepMe, keptMe, tellSaved, wipeKept } from './kept';
+import { does } from './sections';
 import type { Me, Membership, Role, ShopRef } from './types';
 import { useToast } from '../ui/overlay';
 import { useOnline } from './device';
@@ -75,7 +77,7 @@ export function useMe() {
 }
 
 type BusinessValue = {
-  me: Me; business: Membership; shop: ShopRef | null; openShops: ShopRef[]; role: Role; isManager: boolean; isOwner: boolean;
+  me: Me; business: Membership; shop: ShopRef | null; openShops: ShopRef[]; role: Role; isManager: boolean; isOwner: boolean; /** Auto parts is on. */ sells: boolean; /** Mechanics is on. */ fixes: boolean;
   /** Suspended: look, don't touch. */
   readOnly: boolean; canSave: boolean; pickBusiness: (id: string) => void; pickShop: (id: string) => void; shopName: (id: string | null) => string; path: (p: string) => string;
 };
@@ -124,13 +126,15 @@ export function BusinessProvider({ me, children }: { me: Me; children: ReactNode
     return () => window.removeEventListener(REFUSED, on);
   }, [qc]);
 
+  // Before anything below it is drawn: money and times are this business's own.
+  setPlace(business?.place);
   const value = useMemo<BusinessValue | null>(() => {
     if (!business) return null;
     const openShops = business.shops.filter((s) => s.status === 'open');
     const saved = localStorage.getItem(pickS(me.id, business.id));
     const readOnly = business.status === 'suspended' || business.status === 'closed';
     return {
-      me, business, openShops, shop: openShops.find((s) => s.id === saved) ?? openShops[0] ?? null, role: business.role, isOwner: business.role === 'owner', isManager: business.role !== 'staff',
+      me, business, openShops, shop: openShops.find((s) => s.id === saved) ?? openShops[0] ?? null, role: business.role, isOwner: business.role === 'owner', isManager: business.role !== 'staff', sells: does(business, 'auto_parts'), fixes: does(business, 'mechanics'),
       readOnly, canSave: online && !readOnly, pickBusiness, pickShop, shopName: (id) => business.shops.find((s) => s.id === id)?.name ?? 'another shop', path: (p) => `/b/${business.id}${p}`,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -138,6 +142,8 @@ export function BusinessProvider({ me, children }: { me: Me; children: ReactNode
   return <BusinessContext.Provider value={value}>{children}</BusinessContext.Provider>;
 }
 
+/** Someone else got there first: what's on screen is asked for again. */
+const MOVED_ON = new Set(['hold_ended', 'already_linked', 'late_done', 'changed', 'already_checked', 'place_taken', 'not_open', 'answered', 'cancelled', 'ask_ended', 'price_changed', 'not_free', 'moved', 'jobs_changed', 'time_gone', 'hour_full', 'offer_open', 'nothing_agreed', 'too_soon', 'list_open', 'list_changed']);
 /**
  * One save: a request key made when the form opens and kept until it succeeds, so a retry never saves twice.
  * If the first try did save and the form was changed since, the server says so (`request_changed`) and the next tap is a new save.
@@ -166,7 +172,7 @@ export function useSave<A = void, R = unknown>(send: (args: A, key: string) => P
     } catch (e) {
       const err = e instanceof ApiError ? e : new ApiError(0, 'error', messageOf(e));
       if (err.code === 'request_changed') { forget(); refresh(); }
-      if (err.code === 'hold_ended' || err.code === 'already_linked' || err.code === 'late_done' || err.code === 'changed' || err.code === 'already_checked' || err.code === 'place_taken' || err.code === 'not_open' || err.code === 'answered' || err.code === 'cancelled' || err.code === 'ask_ended' || err.code === 'price_changed' || err.code === 'not_free') refresh(); // someone else sold it, let it go or sorted it out
+      if (MOVED_ON.has(err.code)) refresh(); // someone else sold it, let it go or sorted it out
       setError(err); tellRefused(err, b?.business.id);
     } finally { going.current = false; setBusy(false); }
   };

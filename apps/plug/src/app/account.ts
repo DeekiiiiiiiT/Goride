@@ -53,3 +53,9 @@ export function useOpen() {
   const { signedIn, cutOff } = useAuth(); const navigate = useNavigate();
   return useCallback((at: string, title: string, icon: string, /** In place of a sheet that's open, so Back doesn't return to it. */ replace = false) => { if (signedIn || cutOff) navigate(at, { replace }); else { askFirst({ title, icon, at }); navigate('/signin', { replace }); } }, [signedIn, cutOff, navigate]);
 }
+
+/** Where a mechanic button goes: ordering, or the map while Roam has ordering switched off. */
+export function useMechanics() {
+  const { flagOn } = useAuth(); const on = flagOn('plug.mechanics');
+  return { on, at: (pick?: string) => (on ? `/mechanics${pick ? `?pick=${pick}` : ''}` : '/nearby?show=mechanic') };
+}

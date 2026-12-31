@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { plugSend } from '../api';
 import { COPY } from '../mineCopy';
-import { errText } from './account';
+import { errText, useMechanics } from './account';
 import { changed } from './mine';
 import { Btn, Field, Icon, Pill, Round, Say, Sheet, Tick, Tile, toast, useSheet } from './parts';
+import { bookable } from './jobs';
 import { PickBtn, smaller } from './photo';
 import { fromKm, kmLabel, toKm } from './settings';
 import { keep, read, useRoad } from './store';
@@ -32,13 +33,13 @@ export function PlanItemScreen() {
   );
 }
 function Item({ d, mine, unit, named }: { d: Due; mine: Mine; unit: 'km' | 'mi'; named: (name: string) => void }) {
-  const navigate = useNavigate(); const c = dueChip(d, unit); useEffect(() => { named(ours(d.name)); }, [d.name, named]);
+  const mechanics = useMechanics(); const navigate = useNavigate(); const c = dueChip(d, unit); useEffect(() => { named(ours(d.name)); }, [d.name, named]);
   const now = mine.vehicle.odometer; const share = d.km && d.leftKm != null ? Math.max(6, Math.min(94, ((d.km - d.leftKm) / (d.leftKm < 0 ? d.km - d.leftKm : d.km)) * 100)) : null;
   return <>
     <section className="rp-card rp-drive"><Tile look={jobLook(d.code)} size="s64" /><span className="mid"><span className={`rp-chip ${c.kind}`}>{c.text}</span><b className="rp-name" style={{ marginTop: 6 }}>{every(d, unit)}</b></span></section>
     <section className="rp-card" aria-label="When it's due">{share != null ? <div className={`rp-road ${d.state}`} aria-hidden="true"><u style={{ width: `${share}%` }} /><i style={{ left: `${share}%` }} /></div> : null}
       <div className="rp-two left"><span><small>Last done</small><b>{d.lastOn ? (d.lastKm != null ? kmLabel(d.lastKm, unit) : dayLabel(d.lastOn)) : 'Not logged yet'}</b>{d.lastOn && d.lastKm != null ? <small>{dayLabel(d.lastOn)}</small> : null}</span><span><small>Due</small><b>{d.dueKm != null ? kmLabel(d.dueKm, unit) : d.dueOn ? dayLabel(d.dueOn) : '–'}</b>{d.dueKm != null && d.dueOn ? <small>or {dayLabel(d.dueOn)}</small> : null}{d.dueKm != null && now != null ? <small>Now {kmLabel(now, unit)}</small> : null}</span></div></section>
-    <div className="rp-stack" style={{ marginTop: 12 }}><Btn kind="second wide" icon="search" onClick={() => navigate(`/parts/find?q=${encodeURIComponent(d.name)}`)}>Find the part</Btn><Btn kind="second wide" icon="build" onClick={() => navigate('/nearby?show=mechanic&go=driving')}>Find a mechanic</Btn></div>
+    <div className="rp-stack" style={{ marginTop: 12 }}><Btn kind="second wide" icon="search" onClick={() => navigate(`/parts/find?q=${encodeURIComponent(d.name)}`)}>Find the part</Btn><Btn kind="second wide" icon="build" onClick={() => navigate(mechanics.at(bookable(d.code) ? d.code : undefined))}>{mechanics.on && bookable(d.code) ? 'Book this' : 'Find a mechanic'}</Btn></div>
   </>;
 }
 

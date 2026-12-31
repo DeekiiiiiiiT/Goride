@@ -12,8 +12,8 @@ import { Sheet, useToast } from '../ui/overlay';
 import { LoadFailed, Loading, State } from '../ui/states';
 
 type ToCheck = {
-  shopId: string; name: string; address: string | null; parish: string; phone: string | null; lat: number; lng: number; businessId: string; business: string; /** What was looked at: an answer for anything else is refused. */ seen: string;
-  /** Parts stores on the map already, within 60 metres. */ near: { place: string; name: string; address: string | null; lat: number; lng: number; metres: number }[];
+  shopId: string; name: string; address: string | null; parish: string; phone: string | null; lat: number; lng: number; businessId: string; business: string; /** Mechanics is one of the things it does. */ garage?: boolean; /** What was looked at: an answer for anything else is refused. */ seen: string;
+  /** Places of the same kind on the map already, within 60 metres. */ near: { place: string; name: string; address: string | null; lat: number; lng: number; metres: number }[];
   /** What customers see until this is checked. */ showing: { name: string; business: string | null; lat: number; lng: number } | null;
 };
 const far = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => Math.hypot((a.lat - b.lat) * 111_200, (a.lng - b.lng) * 105_700);
@@ -40,7 +40,7 @@ function One({ s, place, next }: { s: ToCheck; place: React.ReactNode; next: () 
       <div className="grid items-start gap-4 md:gap-6 lg:grid-cols-[1.4fr_1fr]">
         <div className="card overflow-hidden"><ShopMap move zoom={17} lat={s.lat} lng={s.lng} label={`Map of ${s.name}`} className="h-[260px] w-full md:h-[380px] lg:h-[560px]" others={[...s.near.map((n) => ({ lat: n.lat, lng: n.lng, name: `${n.name}, ${n.metres} m` })), ...(old && moved >= 1 ? [{ lat: old.lat, lng: old.lng, name: 'Old pin' }] : [])]} /></div>
         <section aria-label={s.name} className="card overflow-hidden !rounded-[28px]"><header className="ticket-strip flex items-center gap-3 !rounded-none px-5 py-4"><Thing name="shop" size={40} /><h2 className="min-w-0 text-white">{s.name}</h2></header>
-          <div className="flex flex-col gap-4 p-5"><div><p className="font-heading text-[18px] font-bold">{s.business}</p><p className="text-[14px] text-muted">{[s.address, s.parish].filter(Boolean).join(', ')}</p>{s.phone ? <p className="text-[14px] text-muted">{s.phone}</p> : null}</div>
+          <div className="flex flex-col gap-4 p-5"><div><div className="flex flex-wrap items-center gap-2"><p className="font-heading text-[18px] font-bold">{s.business}</p>{s.garage ? <Tag icon="build">Mechanic</Tag> : null}</div><p className="text-[14px] text-muted">{[s.address, s.parish].filter(Boolean).join(', ')}</p>{s.phone ? <p className="text-[14px] text-muted">{s.phone}</p> : null}</div>
             {changes.length ? <ul className="flex flex-col gap-2">{changes.map((c) => <li key={c}><Tag look="low" icon="edit"><span className="whitespace-normal">{c}</span></Tag></li>)}</ul> : null}
             {s.near.length ? <fieldset disabled={!canAct} className="flex flex-col gap-3 border-t border-line pt-4"><legend className="sr-only">Is it on the map already?</legend><p aria-hidden="true" className="font-semibold">{s.near.length === 1 ? `Is it the same as ${s.near[0].name}, ${s.near[0].metres} m away?` : 'Is it one of these?'}</p>
               {s.near.map((n) => <Choice key={n.place} group={`near-${s.shopId}`} icon="join" on={pick === n.place} onPick={() => setPick(n.place)} title="Same shop" detail={[n.name, `${n.metres} m away`, n.address].filter(Boolean).join(', ')} />)}<Choice group={`near-${s.shopId}`} icon="call_split" on={pick === 'new'} onPick={() => setPick('new')} title="Different shop" />

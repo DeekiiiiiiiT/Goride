@@ -51,8 +51,8 @@ BEGIN
   INSERT INTO partners.business (id, name, phone, email, parish, status, approved_at, approved_by, created_by) VALUES
     (b1, 'Half Way Tree Auto Supplies', '876-555-0142', 'testpartner-owner@local.test', 'St Andrew', 'approved', now(), 'a7e50001-0000-4000-8000-000000000005', v_owner),
     (b2, 'Mobay Spares Centre', '876-555-0177', 'testpartner-other@local.test', 'St James', 'waiting', NULL, NULL, v_other);
-  INSERT INTO partners.business_section (business_id, section, is_on, created_by)
-    SELECT b.id, s, s = 'auto_parts', b.created_by FROM partners.business b
+  INSERT INTO partners.business_section (business_id, section, is_on, created_by, approved_at, approved_by)
+    SELECT b.id, s, s = 'auto_parts', b.created_by, CASE WHEN s = 'auto_parts' THEN b.approved_at END, CASE WHEN s = 'auto_parts' THEN b.approved_by END FROM partners.business b
     CROSS JOIN unnest(ARRAY['auto_parts', 'mechanics', 'facilities', 'online_services']) s WHERE b.id IN (b1, b2);
   INSERT INTO partners.member (business_id, user_id, role, created_by) VALUES
     (b1, v_owner, 'owner', v_owner), (b1, v_manager, 'manager', v_owner), (b1, v_staff, 'staff', v_owner), (b2, v_other, 'owner', v_other);

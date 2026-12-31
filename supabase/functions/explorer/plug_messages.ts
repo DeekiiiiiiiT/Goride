@@ -14,7 +14,7 @@ export const country = z.string().regex(/^[A-Z]{2}$/);
 export const version = z.object({ version: z.number().int().min(1) }).strict();
 export const messageBody = z.object({ title: line(60, "title"), body: line(160, "message"), link: z.enum([...PEOPLE_PAGES, ...BUSINESS_PAGES]).nullable(), audience, country, version: z.number().int().min(1).optional() }).strict()
   .refine((m) => !m.link || (m.audience === "people" ? PEOPLE_PAGES : BUSINESS_PAGES as readonly string[]).includes(m.link as never), "Pick a page under Opens");
-export const SECTIONS = { add: "plug.map_it", fuel: "plug.fuel_log", vehicle: "plug.garage", papers: "plug.documents", parts: "plug.parts", go: "plug.go" } as const;
+export const SECTIONS = { add: "plug.map_it", fuel: "plug.fuel_log", vehicle: "plug.garage", papers: "plug.documents", parts: "plug.parts", go: "plug.go", mechanics: "plug.mechanics" } as const;
 export const sectionBody = z.object({ on: z.boolean(), reason: z.string().trim().max(200, "Check the reason: 200 letters at most").optional() }).strict().refine((b) => b.on || (b.reason?.length ?? 0) >= 3, "Type why");
 export const contactBody = z.object({ whatsapp: z.string().trim().max(40, "Check the WhatsApp number"), email: z.union([z.literal(""), z.string().trim().max(254, "Check this email").email("Check this email")]) }).strict();
 const build = z.number().int().min(1, "Type a version number, like 8").max(999_999, "Type a version number, like 8").nullable();

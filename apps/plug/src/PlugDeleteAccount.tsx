@@ -3,6 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { getSupabaseFunctionsBaseUrl, publicAnonKey } from '@roam/api-client';
 import { accountDeletionMailto } from '@roam/business-config/legalUrls.ts';
 import { AccountDeletedNotice, DeleteAccountDialog } from '@roam/ui/delete-account.tsx';
+import { plugSend } from './api';
+import { errText } from './app/account';
+import { changed } from './app/mine';
 import { useAuth } from './auth';
 import { supabasePlugApp } from './authClient';
 
@@ -40,7 +43,8 @@ export function PlugDeleteAccount() {
           sessionStorage.removeItem('plug-profile-done');
           navigate('/welcome', { replace: true });
         }}
-        extraGoes={["Your vehicle and its papers' details", 'Your fuel, service and reminders', 'What you saved', 'Your holds at shops']}
+        onCarBack={async (order) => { try { await plugSend(`/orders/${order}/have-car`, 'POST', undefined, true, crypto.randomUUID()); changed(); } catch (err) { throw Object.assign(new Error(errText(err)), { cause: err }); } }}
+        extraGoes={["Your vehicle and its papers' details", 'Your fuel, service and reminders', 'What you saved', 'Your holds and orders at shops']}
       />
       <AccountDeletedNotice />
     </>

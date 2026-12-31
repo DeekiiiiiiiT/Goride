@@ -7,6 +7,7 @@ import { sendFcmPush } from "../_shared/fcmSend.ts";
 import { createApp } from "./app.ts";
 import { sendMail } from "./email.ts";
 import { photoFiles } from "./photos.ts";
+import { orderFiles } from "../_shared/orderPhotos.ts";
 import { withErrorReports } from "../_shared/reportServerError.ts";
 
 const db = createClient(Deno.env.get("SUPABASE_URL") ?? "", requireServiceKey(), {
@@ -26,12 +27,15 @@ const app = createApp({
   rpc: async (fn, args) => await (db as any).rpc(fn, args),
   sendMail,
   sendPush: async (p) => {
-    const r = await sendFcmPush(p.token, p.title, p.text, p.url, "partners", { channel: "reorder", replaces: p.replaces, keepFor: 3 * 3600, timeoutMs: 10_000 });
+    const r = await sendFcmPush(p.token, p.title, p.text, p.url, "partners", p.urgent
+      ? { channel: "jobs", replaces: p.replaces, keepFor: 1800, timeoutMs: 10_000, urgent: true }
+      : { channel: "reorder", replaces: p.replaces, keepFor: 3 * 3600, timeoutMs: 10_000 });
     return r.ok ? "sent" : r.stale ? "gone" : "failed";
   },
   // deno-lint-ignore no-explicit-any
   tellPlug: (userId, m) => pushToPlug(db as any, userId, m),
   files: () => photoFiles(),
+  orderFiles: () => orderFiles(),
   isTimer: (req) => requireInternalSecret(req, { envKeys: ["FLEET_CRON_SECRET"], headerNames: ["X-Fleet-Cron-Secret"] }) === null,
   appUrl: Deno.env.get("PARTNERS_APP_URL")?.trim(),
 });

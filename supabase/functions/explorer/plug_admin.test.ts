@@ -1,6 +1,6 @@
 import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { Hono } from "npm:hono@4.3.11";
-import { answerFor, inviteBody, logQuery, registerPlugAdmin, staffInviteMail, passwordMail, peopleQuery, suspendBody, wantedQuery } from "./plug_admin.ts";
+import { answerFor, closeBody, complaintsQuery, inviteBody, logQuery, ordersQuery, registerPlugAdmin, staffInviteMail, passwordMail, peopleQuery, suspendBody, wantedQuery } from "./plug_admin.ts";
 
 const jwt = (aal: string) => `Bearer x.${btoa(JSON.stringify({ aal }))}.x`;
 const uid = "00000000-0000-4000-8000-000000000001";
@@ -16,7 +16,8 @@ function server(access: string | null) {
   const go = (method: string, path: string, aal?: string, body?: unknown) => app.request(`/plug-admin${path}`, { method, headers: { ...(aal ? { Authorization: jwt(aal) } : {}), "Idempotency-Key": "12345678" }, body: body ? JSON.stringify(body) : undefined });
   return { go, calls, mails };
 }
-const PAGES = [["GET", "/staff"], ["POST", "/staff/invite"], ["POST", `/staff/invites/${uid}/resend`], ["DELETE", `/staff/invites/${uid}`], ["PATCH", `/staff/${uid}`], ["DELETE", `/staff/${uid}`], ["GET", "/log"], ["GET", "/needs"]];
+const PAGES = [["GET", "/staff"], ["POST", "/staff/invite"], ["POST", `/staff/invites/${uid}/resend`], ["DELETE", `/staff/invites/${uid}`], ["PATCH", `/staff/${uid}`], ["DELETE", `/staff/${uid}`], ["GET", "/log"], ["GET", "/needs"],
+  ["GET", "/orders"], ["GET", "/orders/list"], ["GET", `/orders/${uid}`], ["POST", `/orders/shops/${uid}/turn-on`], ["GET", "/complaints"], ["GET", `/complaints/${uid}`], ...["note", "orders-off", "close-order", "close"].map((s) => ["POST", `/complaints/${uid}/${s}`])];
 
 Deno.test("signed out, not staff, and staff without the second step get nothing", async () => {
   for (const [m, p] of PAGES) {
@@ -52,6 +53,14 @@ Deno.test("the invite email: link after #, names made safe", () => {
 Deno.test("anything broken says nothing about the database", () => {
   assertEquals(answerFor({ code: "PT409", message: "No", details: '{"code":"last_owner"}' }), { status: 409, body: { code: "last_owner", message: "No" } });
   assertEquals(answerFor({ code: "42P01", message: "relation x" }), { status: 500, body: { code: "server_error", message: "Something went wrong. Try again." } });
+});
+Deno.test("orders and complaints: what is asked is checked", async () => {
+  assertEquals(ordersQuery.parse({ code: "482 113" }), { show: "all", code: "482113" }); assertEquals(complaintsQuery.parse({}).show, "open");
+  for (const bad of [{ code: "48211" }, { code: "abcdef" }, { show: "gone" }, { beforeId: uid }, { x: "1" }]) assert(!ordersQuery.safeParse(bad).success, JSON.stringify(bad));
+  assert(closeBody.safeParse({ outcome: "shop_fault", note: "" }).success); for (const bad of [{}, { outcome: "refund" }, { outcome: "sorted", note: "x".repeat(2001) }]) assert(!closeBody.safeParse(bad).success);
+  const s = server("platform_owner");
+  assertEquals((await s.go("POST", `/complaints/${uid}/close`, "aal2", { outcome: "sorted" })).status, 200); assertEquals((await s.go("POST", `/complaints/${uid}/close`, "aal2", {})).status, 422); assertEquals((await s.go("POST", `/complaints/${uid}/refund`, "aal2", {})).status, 404);
+  assertEquals((await s.go("GET", "/orders/nope", "aal2")).status, 404); assertEquals((await s.go("GET", "/orders/list?show=waiting", "aal2")).status, 200);
 });
 Deno.test("people, wanted: what is asked is checked", () => {
   assert(peopleQuery.safeParse({ q: "ann", state: "suspended" }).success && suspendBody.safeParse({ reason: "rude" }).success);

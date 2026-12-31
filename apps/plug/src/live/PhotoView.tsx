@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useRoad } from '../app/store';
 import { countShop } from './count';
@@ -94,52 +94,62 @@ function Picture({ src, alt, on, onBig }: { src: string; alt: string; on: boolea
       ) : (
         <>
           {state === 'loading' ? <span role="status" aria-label="Loading the photo" className="absolute inset-4 rounded-xl bg-white/10 animate-pulse" /> : null}
-          <img key={turn} src={turn ? `${src}?again=${turn}` : src} alt={alt} draggable={false} onLoad={() => setState('ok')} onError={() => setState('bad')} className="absolute inset-0 h-full w-full object-contain select-none" style={{ transform: `translate(${look.x}px, ${look.y}px) scale(${look.s})` }} />
+          <img key={turn} src={turn && !/^blob:|^data:|\?/.test(src) ? `${src}?again=${turn}` : src} alt={alt} draggable={false} onLoad={() => setState('ok')} onError={() => setState('bad')} className="absolute inset-0 h-full w-full object-contain select-none" style={{ transform: `translate(${look.x}px, ${look.y}px) scale(${look.s})` }} />
         </>
       )}
     </div>
   );
 }
 
-/** A part's own photos, over the shop's page. */
-export function PhotoView({ row, onClose }: { row: StockRow; onClose: () => void }) {
-  const ask = useAsk<{ photos?: ShopPhoto[] }>(`/shops/${encodeURIComponent(row.shop.place)}/parts/${encodeURIComponent(row.id)}/photos`);
+type Pages = { title: string; urls: string[]; /** Which one they tapped. */ first?: number; gone?: boolean; failed?: boolean; again?: () => void; /** What it's of, under the pictures. */ children?: ReactNode; onClose: () => void };
+/** Photos over the whole screen, one after the other. */
+export function PhotoPages({ title, urls, first = 0, gone, failed, again, children, onClose }: Pages) {
   const box = useRef<HTMLDialogElement>(null);
   const strip = useRef<HTMLDivElement>(null);
-  const [at, setAt] = useState(0);
+  const [at, setAt] = useState(first);
   const [big, setBig] = useState(false);
-  const photos = ask.data?.photos || [];
-  useRoad();
-  const call = telLink(row.shop.phone);
   useEffect(() => { const el = box.current; if (el && !el.open) el.showModal(); return () => el?.close(); }, []);
+  const some = urls.length > 0;
+  useEffect(() => { const el = strip.current; if (el && first) el.scrollTo({ left: first * el.clientWidth, behavior: 'instant' }); }, [some]); // eslint-disable-line react-hooks/exhaustive-deps -- once, when they first show
   const show = (n: number) => {
     const el = strip.current;
-    const to = Math.max(0, Math.min(photos.length - 1, n));
+    const to = Math.max(0, Math.min(urls.length - 1, n));
     setBig(false);
     setAt(to);
     el?.scrollTo({ left: to * el.clientWidth, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   };
-  const gone = ask.status === 404 || (ask.data && !photos.length);
   return (
-    <dialog ref={box} aria-label={`Photos of ${row.name}`} onCancel={(event) => { event.preventDefault(); onClose(); }} onKeyDown={(event) => { if (event.key === 'ArrowRight') show(at + 1); if (event.key === 'ArrowLeft') show(at - 1); }}
+    <dialog ref={box} aria-label={`Photos of ${title}`} onCancel={(event) => { event.preventDefault(); onClose(); }} onKeyDown={(event) => { if (event.key === 'ArrowRight') show(at + 1); if (event.key === 'ArrowLeft') show(at - 1); }}
       className="m-0 mx-auto p-0 border-0 h-dvh max-h-none w-full max-w-[430px] bg-[#0c1630] text-white backdrop:bg-black/60 open:flex flex-col overflow-hidden focus:outline-none">
-      <header className="pt-safe shrink-0"><div className="min-h-16 px-4 flex items-center"><button type="button" autoFocus aria-label="Close" className={round} onClick={onClose}><Icon name="close" className="text-[24px]" /></button><p aria-live="polite" className="flex-1 pr-12 text-center font-label-lg text-label-lg tabular-nums">{photos.length ? `${at + 1} of ${photos.length}` : ''}</p></div></header>
+      <header className="pt-safe shrink-0"><div className="min-h-16 px-4 flex items-center"><button type="button" autoFocus aria-label="Close" className={round} onClick={onClose}><Icon name="close" className="text-[24px]" /></button><p aria-live="polite" className="flex-1 pr-12 text-center font-label-lg text-label-lg tabular-nums">{urls.length ? `${at + 1} of ${urls.length}` : ''}</p></div></header>
       <div className="relative min-h-0 flex-1">
-        {photos.length ? (
+        {urls.length ? (
           <div ref={strip} data-testid="photo-strip" className={`h-full flex snap-x snap-mandatory overflow-y-hidden overscroll-contain [scrollbar-width:none] ${big ? 'overflow-x-hidden' : 'overflow-x-auto'}`} onScroll={(event) => { const el = event.currentTarget; const n = Math.round(el.scrollLeft / Math.max(1, el.clientWidth)); if (Math.abs(el.scrollLeft - n * el.clientWidth) < 2 && n !== at) setAt(n); }}>
-            {photos.map((photo, n) => <Picture key={photo.big} src={photoUrl(photo.big)} alt={`${row.name}, photo ${n + 1} of ${photos.length}`} on={n === at} onBig={setBig} />)}
+            {urls.map((url, n) => <Picture key={url} src={url} alt={`${title}, photo ${n + 1} of ${urls.length}`} on={n === at} onBig={setBig} />)}
           </div>
         ) : gone ? <div role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-3"><Icon name="inventory_2" className="text-[32px]" /><p className="font-label-lg text-label-lg">These photos are gone</p></div>
-          : ask.error ? <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-4"><Icon name="cloud_off" className="text-[32px]" /><p className="font-label-lg text-label-lg">Couldn't load</p><button type="button" className="!min-h-12 px-5 rounded-xl border border-white/50 font-label-lg text-label-lg flex items-center gap-2" onClick={ask.again}><Icon name="refresh" className="text-[20px]" />Try again</button></div>
+          : failed ? <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-4"><Icon name="cloud_off" className="text-[32px]" /><p className="font-label-lg text-label-lg">Couldn't load</p><button type="button" className="!min-h-12 px-5 rounded-xl border border-white/50 font-label-lg text-label-lg flex items-center gap-2" onClick={again}><Icon name="refresh" className="text-[20px]" />Try again</button></div>
             : <span role="status" aria-label="Loading the photos" className="absolute inset-4 rounded-xl bg-white/10 animate-pulse" />}
-        {photos.length > 1 ? <div className="hidden [@media(hover:hover)]:block"><button type="button" aria-label="Photo before" disabled={at === 0} className={`${round} absolute left-2 top-1/2 -translate-y-1/2 !bg-black/50`} onClick={() => show(at - 1)}><Icon name="chevron_right" className="text-[24px] rotate-180" /></button><button type="button" aria-label="Next photo" disabled={at >= photos.length - 1} className={`${round} absolute right-2 top-1/2 -translate-y-1/2 !bg-black/50`} onClick={() => show(at + 1)}><Icon name="chevron_right" className="text-[24px]" /></button></div> : null}
+        {urls.length > 1 ? <div className="hidden [@media(hover:hover)]:block"><button type="button" aria-label="Photo before" disabled={at === 0} className={`${round} absolute left-2 top-1/2 -translate-y-1/2 !bg-black/50`} onClick={() => show(at - 1)}><Icon name="chevron_right" className="text-[24px] rotate-180" /></button><button type="button" aria-label="Next photo" disabled={at >= urls.length - 1} className={`${round} absolute right-2 top-1/2 -translate-y-1/2 !bg-black/50`} onClick={() => show(at + 1)}><Icon name="chevron_right" className="text-[24px]" /></button></div> : null}
       </div>
-      <div aria-hidden="true" className="h-10 shrink-0 flex items-center justify-center gap-3">{photos.length > 1 ? photos.map((photo, n) => <span key={photo.big} className={`rounded-full ${n === at ? 'w-2.5 h-2.5 bg-[#8ab0ff]' : 'w-2 h-2 bg-white/40'}`} />) : null}</div>
+      <div aria-hidden="true" className="h-10 shrink-0 flex items-center justify-center gap-3">{urls.length > 1 ? urls.map((url, n) => <span key={url} className={`rounded-full ${n === at ? 'w-2.5 h-2.5 bg-[#8ab0ff]' : 'w-2 h-2 bg-white/40'}`} />) : null}</div>
+      {children}
+    </dialog>
+  );
+}
+
+/** A part's own photos, over the shop's page. */
+export function PhotoView({ row, onClose }: { row: StockRow; onClose: () => void }) {
+  const ask = useAsk<{ photos?: ShopPhoto[] }>(`/shops/${encodeURIComponent(row.shop.place)}/parts/${encodeURIComponent(row.id)}/photos`); const photos = ask.data?.photos || [];
+  useRoad();
+  const call = telLink(row.shop.phone);
+  return (
+    <PhotoPages title={row.name} urls={photos.map((p) => photoUrl(p.big))} gone={ask.status === 404 || Boolean(ask.data && !photos.length)} failed={Boolean(ask.error)} again={ask.again} onClose={onClose}>
       <footer className="rp-photo-foot shrink-0"><div className="pb-4 space-y-4">
         <div className="flex items-start gap-3"><div className="min-w-0 flex-1"><h2 className="line-clamp-3 [overflow-wrap:anywhere]" style={{ fontSize: 20 }}>{row.name}</h2><p className="rp-sub [overflow-wrap:anywhere]">{conditionLabel(row)} · {row.shop.name}</p></div>
           {row.price == null ? <span className="rp-sub shrink-0 max-w-[88px] text-right">Ask for the price</span> : <span className="rp-num shrink-0 whitespace-nowrap" style={{ fontSize: 20 }}>{money(row.price)}</span>}</div>
         {call ? <a href={call} aria-label={`Call ${row.shop.name}`} onClick={() => countShop(row.shop.place, 'call')} className="rp-btn wide"><Icon name="call" fill className="text-[20px]" />Call the shop</a> : null}
       </div></footer>
-    </dialog>
+    </PhotoPages>
   );
 }

@@ -38,6 +38,7 @@ import {
   bookKindFromBookFacts,
   NOT_A_MANUAL_MESSAGE,
   withCountedOffset,
+  withPrintedCodes,
   printedPageOrNull,
   printedPage,
   toDocType,
@@ -1129,9 +1130,10 @@ async function loadCatalogueFamilies(
     make: string | null;
     model: string | null;
     chassis_code?: string | null;
-    /** R8-02: the car's engine size in cc and its engine type, so a quiet book's 排気量 and petrol/hybrid word pick it. */
+    /** R8-02: the car's engine size in cc and its powertrain, so a quiet book's 排気量 and petrol/hybrid word pick it. */
     engine_displacement_cc?: number | null;
-    engine_type?: string | null;
+    powertrain?: string | null;
+    fuel?: string | null;
     years: Array<CatalogueSpan>;
   }>;
 }>> {
@@ -1172,9 +1174,9 @@ async function loadCatalogueFamilies(
     const { data, error: carError } = await supabase
       .from("vehicle_catalog_live")
       // chassis_code: the model code a book prints, so a book's codes can settle its family (BU-ENG-06).
-      // R8-02: engine_displacement_cc + engine_type, so a book that prints no code and no date is matched by the
+      // R8-02: engine_displacement_cc + powertrain, so a book that prints no code and no date is matched by the
       // 排気量 figure and the petrol / hybrid kind its own pages give (a 1.5 petrol Fit and a 1.5 hybrid one differ).
-      .select("platform_id, make, model, chassis_code, engine_displacement_cc, engine_type, production_start_year, production_end_year, production_start_month, production_end_month")
+      .select("platform_id, make, model, chassis_code, engine_displacement_cc, powertrain, fuel, production_start_year, production_end_year, production_start_month, production_end_month")
       .not("platform_id", "is", null)
       .order("id", { ascending: true })
       .range(from, from + 999);
@@ -1196,7 +1198,8 @@ async function loadCatalogueFamilies(
       model: string | null;
       chassis_code: string | null;
       engine_displacement_cc: number | null;
-      engine_type: string | null;
+      powertrain: string | null;
+      fuel: string | null;
       years: Array<CatalogueSpan>;
     }>;
   };
@@ -1232,20 +1235,22 @@ async function loadCatalogueFamilies(
     if (model) family.models.set(model, (family.models.get(model) ?? 0) + 1);
     const carMake = String(car.make ?? "").trim();
     const chassis = String(car.chassis_code ?? "").trim();
-    // R8-02: the engine size and type travel with the car, so a book that prints no code and no date can be matched
+    // R8-02: the engine size and powertrain travel with the car, so a book that prints no code and no date can be matched
     // by the 排気量 figure and the petrol / hybrid kind its own pages give. The key keeps a build with another engine
     // apart (a 1.5 petrol GK5 and a 1.5 hybrid GP5 are two different cars under two families anyway).
     const engineCc = car.engine_displacement_cc == null ? null : Number(car.engine_displacement_cc);
-    const engineType = String(car.engine_type ?? "").trim();
+    const powertrain = String(car.powertrain ?? "").trim();
+    const fuel = String(car.fuel ?? "").trim();
     if (model || carMake) {
       // One entry per catalogue car (its own code and years), so a code the book prints picks that car's family.
-      const key = `${carMake}|${model}|${chassis}|${engineCc ?? ""}|${engineType}`;
+      const key = `${carMake}|${model}|${chassis}|${engineCc ?? ""}|${powertrain}|${fuel}`;
       const known = family.cars.get(key) ?? {
         make: carMake || null,
         model: model || null,
         chassis_code: chassis || null,
         engine_displacement_cc: engineCc,
-        engine_type: engineType || null,
+        powertrain: powertrain || null,
+        fuel: fuel || null,
         years: [],
       };
       known.years.push(span);
@@ -1337,6 +1342,10 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         }, 400);
       }
 
+      const imagePages = (Array.isArray(body.page_images_pages) ? body.page_images_pages : [])
+        .map(Number)
+        .filter((n: number) => Number.isInteger(n) && n >= 1 && n <= (pageCount.value ?? 0))
+        .slice(0, images.length);
       const reader = callDeepSeekIdentify(apiKey);
       const raw = await reader({
         fileName,
@@ -1344,15 +1353,18 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         pages,
         pageHeads,
         pageImages: images,
-        imagePages: (Array.isArray(body.page_images_pages) ? body.page_images_pages : [])
-          .map(Number)
-          .filter((n: number) => Number.isInteger(n) && n >= 1 && n <= (pageCount.value ?? 0))
-          .slice(0, images.length),
+        imagePages,
         imagesMimeType: String(body.page_images_type ?? "image/jpeg"),
       });
 
       // The page offset is counted from the printed page numbers when the book shows them; the reader's guess varies.
-      const answer = withCountedOffset(parseIdentifyAnswer(raw, pageCount.value), pageHeads);
+      const answer = withPrintedCodes(
+        withCountedOffset(parseIdentifyAnswer(raw, pageCount.value), pageHeads),
+        pages,
+        pageHeads,
+        body.book_facts,
+        imagePages,
+      );
 
       // Which catalogue family this is, and the years the printed date covers.
       // R8-02: what a book that prints no model code and no date still gives — the date the PDF file was made, the
@@ -1384,7 +1396,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         answer.first_edition_date
           ? { year: Number(answer.first_edition_date.slice(0, 4)), month: Number(answer.first_edition_date.slice(5, 7)) || null }
           : null,
-        { fileMade, engineCc, powertrain, printedDate: answer.printed_date },
+        { fileMade, engineCc, powertrain, fuel: factsClues?.fuel ?? null, printedDate: answer.printed_date },
       );
       // R8-05b: the book prints a size for every engine its matched cars have (the 3-GK Fit book: 1,317 for GK3 and
       // 1,496 for GK5), so there is no engine to choose — the check screen must not ask.

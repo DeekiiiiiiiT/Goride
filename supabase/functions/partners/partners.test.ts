@@ -17,6 +17,7 @@ function setup(answers: Record<string, unknown> = {}, errors: Record<string, Rpc
   const mails: Mail[] = [];
   const pushes: Push[] = [];
   const store = { broken: "", put: [] as [string, string, number][], removed: [] as string[] };
+  const priv = { put: [] as string[], removed: [] as string[], off: false };
   const told: { userId: string; link: string }[] = [];
   const deps: Deps = {
     getPerson: (t) => t === "down" ? Promise.reject(new Error("auth 503")) : Promise.resolve(t.startsWith("good") || t.includes(".") ? { id: "u1", email: "a@local.test" } : null),
@@ -29,6 +30,10 @@ function setup(answers: Record<string, unknown> = {}, errors: Record<string, Rpc
       put: (k, b, t) => { if (store.broken && k.includes(store.broken)) return Promise.reject(new Error("R2 500")); store.put.push([k, t, b.length]); return Promise.resolve(); },
       remove: (ks) => { if (store.broken && ks[0].includes(store.broken)) return Promise.reject(new Error("R2 500")); store.removed.push(...ks); return Promise.resolve(); },
     }),
+    orderFiles: () => {
+      if (priv.off) throw new Error("no private storage settings");
+      return { put: (k) => { priv.put.push(k); return Promise.resolve(); }, remove: (ks) => { priv.removed.push(...ks); return Promise.resolve(); }, link: (k) => Promise.resolve(`https://private/${k}?soon`) };
+    },
     sendMail: (m) => { mails.push(m); return Promise.resolve(Array.isArray(mail) ? mail[mails.length - 1] : mail); },
     sendPush: (p) => { pushes.push(p); return p.token.includes("throws") ? Promise.reject(new Error("no answer")) : Promise.resolve(push[pushes.length - 1] ?? "sent"); },
     tellPlug: (userId, m) => { told.push({ userId, link: m.link }); return userId === "throws" ? Promise.reject(new Error("no answer")) : Promise.resolve(userId !== "later"); },
@@ -42,7 +47,7 @@ function setup(answers: Record<string, unknown> = {}, errors: Record<string, Rpc
       headers: { Authorization: "Bearer good", "Content-Type": "application/json", "Idempotency-Key": "key-12345678", ...headers },
       body: body === undefined ? undefined : typeof body === "string" ? body : body instanceof Uint8Array ? body as BodyInit : JSON.stringify(body),
     });
-  return { req, calls, mails, pushes, store, told };
+  return { req, calls, mails, pushes, store, told, priv };
 }
 const aal = (level: string) => ({ Authorization: `Bearer x.${btoa(JSON.stringify({ aal: level }))}.y` });
 
@@ -297,6 +302,53 @@ Deno.test("labels and shelf counts: only what the page may send gets through", a
   assertEquals(calls, []);
 });
 
+Deno.test("what a business does: only the two kinds, and Roam's no needs a reason", async () => {
+  const { req, calls } = setup({ roam_role: "platform_owner" });
+  const join = { business: { name: "Dee's Garage", phone: "876-555-0100", email: "a@local.test", parish: "Kingston" }, shop: { name: "Main", parish: "Kingston" } };
+  const roam = aal("aal2"); const at = `/admin/businesses/${B}/sections`;
+  for (
+    const [method, path, body, headers] of [
+      ["POST", "/join", { ...join, sections: [] }], ["POST", "/join", { ...join, sections: ["facilities"] }], ["POST", "/join", { ...join, sections: ["mechanics", "mechanics"] }], ["POST", "/join", { ...join, sections: { mechanics: true } }],
+      ["PUT", `/b/${B}/sections/mechanics`, {}], ["PUT", `/b/${B}/sections/mechanics`, { on: 1 }], ["PUT", `/b/${B}/sections/mechanics`, { on: true, approved: true }], ["PUT", `/b/${B}/sections/facilities`, { on: true }],
+      ["PUT", `/b/${B}/sections/mechanics`, { on: true }, { "Idempotency-Key": "" }],
+      ["POST", `${at}/mechanics`, { yes: false }, roam], ["POST", `${at}/mechanics`, { yes: false, reason: " " }, roam], ["POST", `${at}/mechanics`, { yes: true, reason: "x" }, roam], ["POST", `${at}/other`, { yes: true }, roam],
+    ] as [string, string, unknown, Record<string, string>?][]
+  ) {
+    const r = await req(method, path, body, headers);
+    assert([400, 404, 422].includes(r.status), `${method} ${path} ${JSON.stringify(body)}: ${r.status}`);
+    await r.body?.cancel();
+  }
+  assertEquals(calls.filter((x) => x.fn !== "roam_role"), []);
+  assertEquals((await req("POST", "/join", { ...join, sections: ["mechanics"] })).status, 201);
+  assertEquals((await req("PUT", `/b/${B}/sections/mechanics`, { on: false })).status, 200);
+  assertEquals((await req("POST", `${at}/mechanics`, { yes: false, reason: " No workshop " }, roam)).status, 200);
+  assertEquals((await req("POST", `${at}/mechanics`, { yes: true }, aal("aal1"))).status, 403);
+  const did = calls.filter((x) => x.fn !== "roam_role");
+  assertEquals(did.map((x) => x.fn), ["join_business", "set_section", "admin_answer_section"]);
+  assertEquals([did[1].args.p_section, did[1].args.p_on, did[2].args.p_yes, did[2].args.p_reason], ["mechanics", false, false, "No workshop"]);
+});
+
+Deno.test("a garage: prices, notes and days are checked before the database", async () => {
+  const { req, calls } = setup({ save_services: { shopId: I }, set_orders: { shopId: I }, shop_services: { shopId: I } });
+  const at = `/b/${B}/shops/${I}`; const set = { service: "belts", on: true, mode: "set", car: 5000, suv: null, pickup: null, parts: "none", note: null };
+  for (
+    const [path, body] of [
+      ["services", {}], ["services", { services: [] }], ["services", { services: [set, set] }], ["services", { services: [{ ...set, service: "Belts" }] }], ["services", { services: [{ ...set, car: null }] }],
+      ["services", { services: [{ ...set, parts: null }] }], ["services", { services: [{ ...set, mode: undefined }] }], ["services", { services: [{ ...set, mode: "look" }] }], ["services", { services: [{ ...set, car: -1 }] }],
+      ["services", { services: [{ ...set, car: 10_000_000 }] }], ["services", { services: [{ ...set, car: 1.234 }] }], ["services", { services: [{ ...set, car: "5" }] }], ["services", { services: [{ ...set, note: "a".repeat(81) }] }], ["services", { services: [{ ...set, by: 1 }] }],
+      ["orders", {}], ["orders", { on: 1 }], ["orders", { carsAnHour: 0 }], ["orders", { carsAnHour: 21 }], ["orders", { carsAnHour: 1.5 }], ["orders", { fee: null }], ["orders", { closedDays: ["2027-02-30"] }], ["orders", { closedDays: ["soon"] }], ["orders", { closedDays: Array(61).fill("2027-01-01") }], ["orders", { since: "x" }],
+    ] as [string, unknown][]
+  ) {
+    const r = await req("PUT", `${at}/${path}`, body); const said = await r.json();
+    assertEquals([path, JSON.stringify(body), r.status], [path, JSON.stringify(body), 422]); assert(said.message);
+  }
+  assertEquals(calls, []);
+  for (const s of [set, { service: "belts", on: false }, { service: "belts", on: true, mode: "look", note: "Bring the car early" }]) { const r = await req("PUT", `${at}/services`, { services: [s] }); assertEquals(r.status, 200); await r.body?.cancel(); }
+  for (const o of [{ on: true }, { problems: true, fee: 0, feeOff: false }, { closedDays: ["2028-02-29"] }]) { const r = await req("PUT", `${at}/orders`, o); assertEquals(r.status, 200); await r.body?.cancel(); }
+  assertEquals((await req("GET", `${at}/services`)).status, 200);
+  assertEquals(calls.map((c) => c.fn), ["save_services", "save_services", "save_services", "set_orders", "set_orders", "set_orders", "shop_services"]); assertEquals(calls[0].args.p_shop, I);
+});
+
 Deno.test("holds: only what the page may send gets through, and no customer in an address", async () => {
   const { req, calls } = setup({ save_hold: { holdId: "h" } });
   const good = { itemId: I, qty: 1, name: "Andre Brown", phone: null };
@@ -395,7 +447,7 @@ Deno.test("adding a photo: names from the database, files stored, then on the pa
 });
 Deno.test("photo clean-up: the timer only, and a file that fails keeps its row", async () => {
   assertEquals((await setup().req("POST", "/jobs/photo-clean-up")).status, 403);
-  const s = setup({ take_unused_photos: [{ id: "a", keys: ["1.jpg", "1-s.jpg"] }, { id: "b", keys: ["2.jpg", "2-s.jpg"] }], drop_photos: 1 }); s.store.broken = "2"; const r = await s.req("POST", "/jobs/photo-clean-up", undefined, { "X-Fleet-Cron-Secret": "timer" });
+  const s = setup({ take_unused_photos: [{ id: "a", keys: ["1.jpg", "1-s.jpg"] }, { id: "b", keys: ["2.jpg", "2-s.jpg"] }], drop_photos: 1, take_unused_job_photos: [] }); s.store.broken = "2"; const r = await s.req("POST", "/jobs/photo-clean-up", undefined, { "X-Fleet-Cron-Secret": "timer" });
   assertEquals(await r.json(), { deleted: 1, failed: 1 }); assertEquals(s.store.removed, ["1.jpg", "1-s.jpg"]); assertEquals(s.calls.find((c) => c.fn === "drop_photos")?.args, { p_ids: ["a"] });
 });
 Deno.test("the test copy's file store is only ever this computer", () => {
@@ -580,4 +632,59 @@ Deno.test("asks to hold a part: only the timer sends, what didn't go out is trie
   assertEquals(yes.mails.map((m) => m.once), ["partners-ask-n4", "partners-ask-n5", "partners-ask-n6"]);
   assertEquals(yes.mails.every((m) => !/[\r\n]/.test(m.subject) && !m.html.includes("<Main>")), true);
   assertEquals([yes.mails[0].text.includes("2 × Pads"), yes.mails[0].text.includes("3:10 PM"), yes.mails[0].text.includes("tomorrow")], [true, true, true]);
+});
+
+Deno.test("orders: each step reaches the database once, a wrong one doesn't", async () => {
+  const { req, calls } = setup();
+  const [b, o, l] = ["00000000-0000-4000-8000-000000000001", "00000000-0000-4000-8000-000000000002", "00000000-0000-4000-8000-000000000003"], at = "2026-12-31T14:00:00Z";
+  const good: [string, unknown, string][] = [["yes", {}, "yes"], ["no", { reason: "no_part" }, "no"], ["time", { at }, "time"], ["time", { at, over: true }, "time"], ["time", { yes: false, offer: at }, "time"], ["arrived", { odometer: 5 }, "arrived"], ["arrived", {}, "arrived"], ["start", {}, "start"],
+    ["ready", { jobs: [{ id: l, done: true, price: 5.55 }, { id: b, done: false, why: "no_part" }] }, "ready"], ["not-ready", {}, "not_ready"], ["paid", { how: "cash" }, "paid"], ["didnt-come", {}, "didnt_come"], ["cancel", { reason: "mechanic_out" }, "cancel"]];
+  for (const [path, body] of good) assertEquals((await req("POST", `/b/${b}/orders/${o}/${path}`, body)).status, 200, path);
+  assertEquals(calls.map((c) => [c.fn, c.args.p_order, c.args.p_step, c.args.d]), good.map(([, body, step]) => ["shop_order_step", o, step, body]));
+  const bad: [string, unknown][] = [["yes", { price: 1 }], ["no", {}], ["no", { reason: "busy" }], ["time", { at: "9 am" }], ["time", { yes: true }], ["arrived", { odometer: -1 }], ["ready", {}], ["ready", { jobs: [{ id: l, done: false }] }], ["ready", { jobs: [{ id: l, done: true, price: -1 }] }], ["paid", { how: "not_said" }], ["cancel", { reason: "why not" }]];
+  for (const [path, body] of bad) assertEquals((await req("POST", `/b/${b}/orders/${o}/${path}`, body)).status, 422, path);
+  assertEquals([(await req("GET", `/b/${b}/orders?find=482113`)).status, (await req("POST", `/b/${b}/orders/find`, { find: "9".repeat(21) })).status, (await req("POST", `/b/${b}/orders/find`, { find: "4821 PK" })).status], [422, 422, 200]); assertEquals((await req("GET", `/b/${b}/orders/totals?from=2026-01-02&to=2026-01-01`)).status, 422);
+  assertEquals(calls.length, good.length + 1);
+});
+
+Deno.test("Load more: a time just as the database writes it is taken, anything else isn't", async () => {
+  const { req } = setup(); const [b, l] = ["00000000-0000-4000-8000-000000000001", "00000000-0000-4000-8000-000000000003"];
+  for (const at of ["2026-12-31 19:00:00.123+00", "2026-12-31T19:00:00.123456+00:00", "2026-12-31 14:00:00-05", "2026-12-31T19:00:00Z"]) {
+    assertEquals([at, (await req("GET", `/b/${b}/orders?show=done&afterAt=${encodeURIComponent(at)}&afterId=${l}`)).status], [at, 200]);
+    assertEquals([at, (await req("POST", `/b/${b}/orders/find`, { find: "4821 PK", afterAt: at, afterId: l })).status], [at, 200]);
+  }
+  assertEquals((await req("GET", `/b/${b}/orders?show=done&afterAt=yesterday&afterId=${l}`)).status, 422);
+});
+
+Deno.test("orders: only the timer sends; phones before emails; what failed is tried again, a lost phone is dropped", async () => {
+  const n = { title: "New order", words: "Oil change, Tue 5 Jan, 9:00 AM. Answer by 9:30 AM", link: "/jobs/1?business=b1" };
+  const list = [{ id: "e1", channel: "email", kind: "asked", ...n, email: "o@local.test", business: "A & <B>" }, { id: "e2", channel: "email", kind: "orders_off", ...n, email: "o@local.test", business: "A" }, { id: "e3", channel: "email", kind: "asked", ...n, email: null, business: "A" },
+    { id: "c1", channel: "plug", kind: "yes", ...n, userId: "u5" }, { id: "c2", channel: "plug", kind: "yes", ...n, userId: "later" }, { id: "p1", channel: "phone", kind: "asked", ...n, token: "t", replaces: "o1" }];
+  const no = setup({ take_job_notices: list });
+  assertEquals([(await no.req("POST", "/jobs/orders", {}, { "X-Fleet-Cron-Secret": "wrong" })).status, no.calls.length], [403, 0]);
+  const yes = setup({ take_job_notices: list }, {}, ["sent", "unknown"]);
+  const r = await yes.req("POST", "/jobs/orders", {}, { "X-Fleet-Cron-Secret": "timer", Authorization: "" });
+  assertEquals([r.status, await r.json()], [200, { sent: 4, gone: 0, failed: 2 }]);
+  assertEquals(yes.calls.filter((c) => c.fn === "finish_job_notice").map((c) => c.args.p_id).sort(), ["c1", "e1", "e3", "p1"]);
+  assertEquals([yes.mails[0].subject, yes.mails[0].text.includes("Answer: https://"), yes.mails[0].html.includes("<B>"), yes.mails[1].text.includes("Turn them on")], ["New order: Oil change, Tue 5 Jan, 9:00 AM", true, false, true]);
+});
+
+Deno.test("prices after a look: 1 to 12 jobs, one price each, a split that adds up; taken back by its own address", async () => {
+  const P = `/b/${B}/orders/${I}/prices`; const job = { kind: "brakes", words: "Front pads", price: 9500 };
+  const s = setup(); const r = await s.req("POST", P, { jobs: [{ ...job, partsPrice: 6000.1, workPrice: 3499.9, condition: "new", urgency: "unsafe", photos: [I] }, job] });
+  assertEquals(r.status, 201); const d = s.calls[0].args.d as { jobs: { urgency: string; photos: string[] }[] }; assertEquals([s.calls[0].fn, d.jobs[1].urgency, d.jobs[1].photos], ["shop_send_prices", "soon", []]);
+  for (const bad of [{ jobs: [] }, { jobs: Array(13).fill(job) }, { jobs: [{ ...job, words: "x" }] }, { jobs: [{ ...job, partsPrice: 1 }] }, { jobs: [{ ...job, partsPrice: 1, workPrice: 2 }] }, { jobs: [{ ...job, price: -1 }] }, { jobs: [{ ...job, photos: [I, I] }] },
+    { jobs: [{ ...job, photos: [I, B, "9a27e000-0000-4000-8000-0000000000ab", "9a27e000-0000-4000-8000-0000000000ac"] }] }, { jobs: [{ ...job, agreed: true }] }, { jobs: [{ ...job, condition: "old" }] }]) assertEquals((await s.req("POST", P, bad)).status, 422, JSON.stringify(bad).slice(0, 80));
+  assertEquals(s.calls.length, 1); assertEquals((await s.req("DELETE", `${P}/${B}`)).status, 200); assertEquals([s.calls[1].fn, s.calls[1].args.p_quote], ["shop_take_back", B]);
+  assertEquals((await setup({ job_kinds: [{ kind: "brakes", name: "Brakes" }] }).req("GET", `/b/${B}/orders/kinds`)).status, 200);
+});
+
+Deno.test("photos of a car: private files, links instead of names, and swept at night", async () => {
+  const at = (n: string) => ({ id: I, big: `jobs/${I}${n}.webp`, small: `jobs/${I}${n}-s.webp`, width: 9, height: 9 }); const oct = { "Content-Type": "application/octet-stream" };
+  const s = setup({ start_job_photo: { done: false, photoId: I, ...at("") }, finish_job_photo: at(""), shop_order: { order: { id: I, photos: [at("")], lists: [{ jobs: [{ words: "Pads", photos: [at("")] }] }] } } });
+  const r = await s.req("POST", `/b/${B}/orders/${I}/photos`, pair(jpg(400, 300)), oct); assertEquals(r.status, 201); assertEquals((await r.json()).photo.big, `https://private/jobs/${I}.webp?soon`);
+  assertEquals([s.priv.put.length, s.store.put.length], [2, 0]); assertEquals(s.calls.map((c) => c.fn), ["start_job_photo", "finish_job_photo"]);
+  const o = (await (await s.req("GET", `/b/${B}/orders/${I}`)).json()).order; assertEquals([o.photos[0].small, o.lists[0].jobs[0].photos[0].big], [`https://private/jobs/${I}-s.webp?soon`, `https://private/jobs/${I}.webp?soon`]);
+  s.priv.off = true; const no = (await (await s.req("GET", `/b/${B}/orders/${I}`)).json()).order; assertEquals([no.photos, no.lists[0].jobs[0]], [[], { words: "Pads", photos: [] }], "storage down: the order still opens");
+  const n = setup({ take_unused_photos: [], take_unused_job_photos: [{ id: I, keys: [at("").big, at("").small] }], drop_job_photos: 1 }); assertEquals(await (await n.req("POST", "/jobs/photo-clean-up", {}, { "X-Fleet-Cron-Secret": "timer" })).json(), { deleted: 1, failed: 0 }); assertEquals([n.priv.removed.length, n.store.removed.length], [2, 0]);
 });

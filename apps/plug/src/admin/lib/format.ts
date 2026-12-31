@@ -4,6 +4,10 @@ const TZ = 'America/Jamaica';
 const whole = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }); const cents = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 /** J$4,500 (cents only when there are any). */
 export const money = (v: number | null) => (v === null ? 'Ask the shop' : `J$${Number.isInteger(Number(v)) ? whole.format(Number(v)) : cents.format(Number(v))}`);
+/** In the money an order was made in. */
+export const cash = (v: number, sign: string) => `${sign}${Number.isInteger(Number(v)) ? whole.format(Number(v)) : cents.format(Number(v))}`;
+/** Tue 5 Jan, 2:10 PM, on the shop's clock. */
+export function moment(v: string, timeZone = TZ): string { const p = parts(new Date(v), { timeZone, weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true }); return `${p.weekday} ${p.day} ${p.month}, ${p.hour}:${p.minute} ${p.dayPeriod}`; }
 export const count = (n: number) => whole.format(n);
 export const plural = (n: number, one: string, many = `${one}s`) => `${count(n)} ${n === 1 ? one : many}`;
 
@@ -38,7 +42,7 @@ export const statusName: Record<BusinessStatus, string> = { waiting: 'Waiting', 
 export const conditionName: Record<Condition, string> = { new: 'New', used: 'Used', rebuilt: 'Rebuilt' };
 export const partTypeName: Record<PartType, string> = { genuine: 'Genuine', aftermarket: 'Aftermarket' };
 export const PARISHES = ['Kingston', 'St Andrew', 'St Thomas', 'Portland', 'St Mary', 'St Ann', 'Trelawny', 'St James', 'Hanover', 'Westmoreland', 'St Elizabeth', 'Manchester', 'Clarendon', 'St Catherine'];
-export const KINDS: { id: string; name: string; thing: string; ready: boolean }[] = [{ id: 'auto_parts', name: 'Auto parts', thing: 'part', ready: true }, { id: 'mechanics', name: 'Mechanics', thing: 'wrench', ready: false }, { id: 'facilities', name: 'Facilities', thing: 'building', ready: false }, { id: 'online_services', name: 'Online services', thing: 'laptop', ready: false }];
+export const KINDS: { id: string; name: string; thing: string; ready: boolean }[] = [{ id: 'auto_parts', name: 'Auto parts', thing: 'part', ready: true }, { id: 'mechanics', name: 'Mechanics', thing: 'wrench', ready: true }, { id: 'facilities', name: 'Facilities', thing: 'building', ready: false }, { id: 'online_services', name: 'Online services', thing: 'laptop', ready: false }];
 export const kindsOf = (s?: Record<string, boolean>) => KINDS.filter((k) => s?.[k.id]).map((k) => k.name).join(', ') || '—';
 export const cleanupLine = (c?: Cleanup | null) => (!c ? null : c.deletedAt ? `Deleted ${date(c.deletedAt)}` : c.stuck ? "Deleting didn't finish" : c.deleting ? 'Being deleted' : c.deletesOn ? `Will be deleted ${date(c.deletesOn)}` : null);
 export function carYears(c: Car): string { return !c.yearFrom ? '' : c.yearTo ? (c.yearTo === c.yearFrom ? String(c.yearFrom) : `${c.yearFrom}–${c.yearTo}`) : `${c.yearFrom} – now`; }

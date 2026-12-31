@@ -5,15 +5,15 @@ import { useActions } from '../lib/actions';
 import { date, isoDay, roleName, statusName, yearFrom } from '../lib/format';
 import { useHome } from '../lib/queries';
 import { useBusiness, useSave } from '../lib/session';
+import { SECTIONS, type SectionKey } from '../lib/sections';
 import type { Member, Role } from '../lib/types';
 import { Button, cx, Field, Icon, IconTile, Notice, OptionCard, TextField } from '../ui/kit';
 import { Sheet, useToast } from '../ui/overlay';
 
 type P = { onClose: () => void };
-export const roleFacts: Record<Role, string> = {
-  owner: 'Everything, including shops, staff and business details',
-  manager: 'Stock, prices, costs, counts, undo and stock lists',
-  staff: 'Sell, receive stock and take returns',
+const useRoleFacts = (): Record<Role, string> => {
+  const { sells } = useBusiness();
+  return { owner: 'Everything, including shops, staff and business details', manager: sells ? 'Stock, prices, costs, counts, undo and stock lists' : 'Services, prices and how Roam Plug is going', staff: sells ? 'Sell, receive stock and take returns' : 'The work in the shop' };
 };
 export function BusinessesSheet({ onClose }: P) {
   const { me, business, pickBusiness } = useBusiness(); const nav = useNavigate(); const toast = useToast();
@@ -27,7 +27,7 @@ export function BusinessesSheet({ onClose }: P) {
   );
 }
 export function InviteSheet({ onClose }: P) {
-  const { path } = useBusiness(); const toast = useToast(); const [email, setEmail] = useState(''); const [role, setRole] = useState<'manager' | 'staff'>('staff'); const [tried, setTried] = useState(false);
+  const roleFacts = useRoleFacts(); const { path } = useBusiness(); const toast = useToast(); const [email, setEmail] = useState(''); const [role, setRole] = useState<'manager' | 'staff'>('staff'); const [tried, setTried] = useState(false);
   const save = useSave<void, { emailSent: boolean }>((_a, key) => api(path('/invites'), { method: 'POST', key, body: { email: email.trim(), role } }), (r) => { onClose(); toast(r.emailSent ? `Invite sent to ${email.trim()}` : "The invite is saved, but the email didn't send. Try Resend.", !r.emailSent); });
   const ok = /^\S+@\S+\.\S+$/.test(email.trim());
   return (
@@ -40,7 +40,7 @@ export function InviteSheet({ onClose }: P) {
   );
 }
 export function RoleSheet({ member, onClose }: P & { member: Member }) {
-  const { path } = useBusiness(); const toast = useToast(); const [role, setRole] = useState(member.role);
+  const roleFacts = useRoleFacts(); const { path } = useBusiness(); const toast = useToast(); const [role, setRole] = useState(member.role);
   const save = useSave<void>((_a, key) => api(path(`/people/${member.id}`), { method: 'PATCH', key, body: { role } }), () => { onClose(); toast(`${member.name} is now ${role === 'owner' ? 'an owner' : role === 'manager' ? 'a manager' : 'staff'}`); }, { me: true });
   return (
     <Sheet title="Change role" icon="badge" onClose={onClose} onSubmit={() => role !== member.role && void save.run()} footer={<><Button onClick={onClose}>Cancel</Button><Button look="primary" type="submit" busy={save.busy} disabled={role === member.role}>Save role</Button></>}>
@@ -62,6 +62,12 @@ export function RemoveSheet({ member, onClose }: P & { member: Member }) {
 export function RevokeSheet({ id, email, onClose }: P & { id: string; email: string }) {
   const { path } = useBusiness(); const toast = useToast(); const save = useSave<void>((_a, key) => api(path(`/invites/${id}`), { method: 'DELETE', key }), () => { onClose(); toast('Invite cancelled'); });
   return <Confirm onClose={onClose} title="Cancel this invite?" icon="mail" text={`The link sent to ${email} stops working.`} action="Cancel invite" busy={save.busy} error={save.error} run={() => void save.run()} />;
+}
+/** Off hides it from customers. Everything set up is kept. */
+export function SectionOffSheet({ section, onClose }: P & { section: SectionKey }) {
+  const { path, canSave } = useBusiness(); const toast = useToast(); const name = SECTIONS.find((s) => s.key === section)!.name;
+  const save = useSave<void>((_a, key) => api(path(`/sections/${section}`), { method: 'PUT', key, body: { on: false } }), () => { onClose(); toast(`${name} is off`); }, { me: true });
+  return <Confirm onClose={onClose} title={`Turn off ${name}?`} icon="visibility_off" text={section === 'auto_parts' ? 'Customers stop seeing your stock. It is all kept, and you can turn this on again.' : "Customers can't find you as a mechanic. Everything is kept, and you can turn this on again."} action="Turn off" busy={save.busy} disabled={!canSave} error={save.error} run={() => void save.run()} />;
 }
 export function CloseShopSheet({ id, name, onClose }: P & { id: string; name: string }) {
   const { path, canSave } = useBusiness(); const toast = useToast(); const nav = useNavigate(); const counting = !!useHome(id).data?.count;

@@ -1,6 +1,6 @@
 import { forwardRef, useId, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react';
 import * as Popover from '@radix-ui/react-popover';
-import { count, initials } from '../lib/format';
+import { count, initials, sign } from '../lib/format';
 import { partIcon } from '../lib/partIcon';
 import { photoUrl } from '../lib/photoUrl';
 import type { Picture } from '../lib/types';
@@ -71,12 +71,12 @@ export function SelectField({ label, tip, error, hint, wrapClass, required, chil
     )}</Field>
   );
 }
-/** Money box: digits with an optional cents part; J$ sits in the box. */
+/** Money box: digits with an optional cents part; the money sign sits in the box. */
 export function MoneyField({ value, onValue, ...rest }: Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'> & FieldBits & { value: string; onValue: (v: string) => void }) {
   const { label, tip, error, hint, wrapClass, required, className, ...input } = rest;
   return (
     <Field {...{ label, tip, error, hint, required }} className={wrapClass}>{(p) => (
-      <div className="relative"><span className="num pointer-events-none absolute left-3.5 top-0 flex h-12 items-center text-muted">J$</span>
+      <div className="relative"><span className="num pointer-events-none absolute left-3.5 top-0 flex h-12 items-center text-muted">{sign()}</span>
         <input {...p} {...input} inputMode="decimal" autoComplete="off" value={value} onChange={(e) => onValue(e.target.value.replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1').replace(/(\.\d\d).+/, '$1'))} className={cx('field num pl-11', className)} /></div>
     )}</Field>
   );
@@ -119,17 +119,17 @@ export function OptionCard({ on, onPick, title, detail, icon, group }: { on: boo
   );
 }
 
-export function Stepper({ value, onChange, min = 1, max = 100000, label = 'How many', big }: { value: number; onChange: (n: number) => void; min?: number; max?: number; label?: string; big?: boolean }) {
+export function Stepper({ value, onChange, min = 1, max = 100000, label = 'How many', big, tight }: { /** Half a phone wide. */ tight?: boolean; value: number; onChange: (n: number) => void; min?: number; max?: number; label?: string; big?: boolean }) {
   const [text, setText] = useState<string | null>(null);
   const put = (n: number) => { setText(null); onChange(Math.min(max, Math.max(min, n))); };
   return (
-    <div role="group" aria-label={label} className={cx('flex items-center justify-center', big ? 'gap-6' : 'gap-2')}>
+    <div role="group" aria-label={label} className={cx('flex items-center justify-center', big ? 'gap-6' : tight ? 'gap-0' : 'gap-2')}>
       <RoundButton icon="remove" label={`${label}: less`} disabled={value <= min} onClick={() => put(value - 1)} />
       <input aria-label={label} inputMode="numeric" value={text ?? String(value)} onFocus={(e) => e.target.select()}
         onChange={(e) => { const v = e.target.value.replace(/\D/g, '').slice(0, 6); setText(v); if (v !== '') onChange(Math.min(max, Math.max(min, Number(v)))); }}
         onKeyDown={(e) => { if (e.key === 'Enter' && text !== null && text !== String(value)) { e.preventDefault(); put(text === '' ? value : Number(text)); } }} // show the number that counts before it can be saved
         onBlur={() => put(text === null || text === '' ? value : Number(text))}
-        className={cx('num rounded-lg bg-transparent text-center font-bold text-ink focus:outline-none focus:ring-2 focus:ring-primary', big ? 'h-14 w-28 !text-[40px]' : 'h-12 w-14 !text-[18px] md:h-11')} />
+        className={cx('num rounded-lg bg-transparent text-center font-bold text-ink focus:outline-none focus:ring-2 focus:ring-primary', big ? 'h-14 w-28 !text-[40px]' : tight ? 'h-12 w-10 !text-[18px]' : 'h-12 w-14 !text-[18px] md:h-11')} />
       <RoundButton icon="add" label={`${label}: more`} disabled={value >= max} onClick={() => put(value + 1)} />
     </div>
   );
@@ -175,7 +175,7 @@ export function StepPills({ steps, at }: { steps: string[]; at: number }) {
     <ol aria-label={`Step ${at} of ${steps.length}`} className="flex items-center gap-3">
       {steps.map((s, i) => { const n = i + 1; const done = n < at; const on = n === at; return (
         <li key={s} aria-current={on ? 'step' : undefined} className="flex items-center gap-3">
-          <span className={cx('flex min-h-11 items-center gap-2.5 rounded-full border py-2 pl-3 pr-4 text-[14px] font-medium', on ? 'border-primary bg-primary/15 text-primary shadow-[var(--app-shadow-glow)]' : done ? 'border-line bg-raised/60 text-ink' : 'border-line bg-raised/30 text-muted')}>
+          <span className={cx('flex min-h-11 items-center gap-2.5 whitespace-nowrap rounded-full border py-2 pl-3 pr-4 text-[14px] font-medium', on ? 'border-primary bg-primary/15 text-primary shadow-[var(--app-shadow-glow)]' : done ? 'border-line bg-raised/60 text-ink' : 'border-line bg-raised/30 text-muted')}>
             <span className={cx('num grid h-6 w-6 place-items-center rounded-full border text-[12px] font-bold', on ? 'border-primary bg-primary text-on-primary' : done ? 'border-primary bg-primary/20 text-primary' : 'border-line bg-raised text-muted')}>{done ? <Icon name="check" size={16} /> : n}</span>{s}</span>
           {n < steps.length ? <span className={cx('h-0.5 w-12 rounded-full', done ? 'bg-primary shadow-[var(--app-shadow-glow)]' : 'bg-line')} /> : null}
         </li>); })}
