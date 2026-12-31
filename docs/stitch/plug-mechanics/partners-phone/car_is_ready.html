@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>What was done? — Roam Plug Partners</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary-fixed-variant": "#4f319c",
+            "on-primary-fixed-variant": "#004e5a",
+            "surface-variant": "#2e3445",
+            "on-error": "#690005",
+            "on-primary-container": "#005763",
+            "primary": "#8aebff",
+            "on-background": "#dce2f8",
+            "secondary-fixed": "#e8ddff",
+            "primary-container": "#22d3ee",
+            "on-tertiary-fixed-variant": "#643f00",
+            "on-surface-variant": "#bbc9cd",
+            "surface-bright": "#32394a",
+            "on-tertiary": "#462b00",
+            "tertiary": "#ffd6a3",
+            "surface-container": "#191f2f",
+            "secondary-container": "#4f319c",
+            "outline": "#859397",
+            "on-error-container": "#ffdad6",
+            "error": "#ffb4ab",
+            "inverse-on-surface": "#2a3041",
+            "surface-container-lowest": "#070e1d",
+            "tertiary-container": "#ffb13b",
+            "secondary-fixed-dim": "#cebdff",
+            "surface-dim": "#0c1322",
+            "surface-container-low": "#151b2b",
+            "inverse-surface": "#dce2f8",
+            "error-container": "#93000a",
+            "background": "#0c1322",
+            "surface-tint": "#2fd9f4",
+            "primary-fixed": "#a2eeff",
+            "on-tertiary-fixed": "#2a1800",
+            "on-secondary-fixed": "#21005e",
+            "tertiary-fixed": "#ffddb5",
+            "primary-fixed-dim": "#2fd9f4",
+            "on-tertiary-container": "#6e4600",
+            "surface-container-high": "#232a3a",
+            "on-surface": "#dce2f8",
+            "outline-variant": "#3c494c",
+            "secondary": "#cebdff",
+            "inverse-primary": "#006877",
+            "on-primary-fixed": "#001f25",
+            "on-secondary-container": "#bea8ff",
+            "tertiary-fixed-dim": "#ffb957",
+            "surface-container-highest": "#2e3445",
+            "on-primary": "#00363e",
+            "surface": "#0c1322",
+            "on-secondary": "#381385"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "1.5rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "space-lg": "1.25rem",
+            "gutter": "0.75rem",
+            "space-sm": "0.5rem",
+            "margin": "1rem"
+          },
+          "fontFamily": {
+            "headline-lg": ["Space Grotesk"],
+            "body-md": ["Inter"],
+            "data-md": ["Space Grotesk"],
+            "label-md": ["Inter"],
+            "headline-sm": ["Space Grotesk"],
+            "body-sm": ["Inter"],
+            "data-lg": ["Space Grotesk"],
+            "headline-md": ["Space Grotesk"],
+            "label-sm": ["Inter"]
+          },
+          "fontSize": {
+            "headline-lg": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "data-md": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "headline-sm": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "data-lg": ["20px", { "lineHeight": "26px", "fontWeight": "700" }],
+            "headline-md": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.03em", "fontWeight": "500" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .smoked-glass-card {
+      background: rgba(21, 27, 43, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: inset 0 1px 0 0 rgba(138, 235, 255, 0.14);
+    }
+    .smoked-glass-sheet {
+      background: rgba(15, 22, 38, 0.94);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      box-shadow: inset 0 1px 0 0 rgba(138, 235, 255, 0.22), 0 -16px 40px rgba(0, 0, 0, 0.65);
+    }
+    .cyan-light-line {
+      background: linear-gradient(90deg, rgba(34, 211, 238, 0) 0%, rgba(34, 211, 238, 0.65) 50%, rgba(34, 211, 238, 0) 100%);
+    }
+  </style>
+</head>
+<body class="bg-surface-container-lowest text-on-surface min-h-screen flex justify-center items-end sm:items-center antialiased selection:bg-primary-container selection:text-on-primary-fixed">
+<!-- 390px Mobile Frame -->
+<div class="relative w-full max-w-[390px] h-[844px] max-h-screen bg-background overflow-hidden flex flex-col justify-end shadow-2xl sm:rounded-[32px] sm:border sm:border-outline-variant/40">
+<!-- Dimmed Background: Job Detail Page -->
+<div aria-hidden="true" class="absolute inset-0 p-4 pt-12 flex flex-col gap-4 opacity-30 pointer-events-none select-none">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="w-9 h-9 rounded-full bg-surface-container-high border border-outline-variant flex items-center justify-center">
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]">arrow_back</span>
+</div>
+<div>
+<p class="font-label-sm text-label-sm text-primary">BAY 02 • ACTIVE</p>
+<p class="font-headline-md text-headline-md text-on-surface">RO-4092</p>
+</div>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-surface-container-high border border-outline-variant font-label-sm text-label-sm text-on-surface-variant">2019 Honda Civic</span>
+</div>
+<div class="rounded-xl bg-surface-container border border-outline-variant/60 p-4 space-y-2">
+<p class="font-label-md text-label-md text-on-surface-variant">ROAM PLUG PARTNERS</p>
+<p class="font-headline-sm text-headline-sm text-on-surface">Scheduled Maintenance &amp; Brake Check</p>
+<div class="h-2 w-2/3 rounded bg-surface-container-highest"></div>
+</div>
+<div class="rounded-xl bg-surface-container border border-outline-variant/60 p-4 space-y-3">
+<div class="flex justify-between">
+<div class="h-3 w-24 rounded bg-surface-container-highest"></div>
+<div class="h-3 w-14 rounded bg-surface-container-highest"></div>
+</div>
+<div class="flex justify-between">
+<div class="h-3 w-32 rounded bg-surface-container-highest"></div>
+<div class="h-3 w-16 rounded bg-surface-container-highest"></div>
+</div>
+</div>
+</div>
+<!-- Dimming Scrim -->
+<div class="absolute inset-0 bg-surface-container-lowest/70 backdrop-blur-[2px]"></div>
+<!-- Tall Smoked Glass Bottom Sheet -->
+<section aria-labelledby="sheet-title" aria-modal="true" class="relative z-10 w-full h-[92%] smoked-glass-sheet rounded-t-[24px] border-t border-primary-container/30 flex flex-col" role="dialog">
+<!-- Grab Handle -->
+<div class="w-full flex justify-center pt-3 pb-1 shrink-0">
+<div class="w-10 h-1 rounded-full bg-outline-variant/70"></div>
+</div>
+<!-- Sheet Header -->
+<header class="px-4 pt-2 pb-4 flex items-center justify-between shrink-0">
+<h1 class="font-headline-lg text-headline-lg text-on-surface" id="sheet-title">What was done?</h1>
+<button aria-label="Close" class="w-10 h-10 rounded-full bg-surface-container-high border border-outline-variant/80 flex items-center justify-center text-on-surface hover:bg-surface-bright active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</header>
+<!-- Scrollable Content -->
+<div class="flex-1 overflow-y-auto px-4 pb-4 space-y-3">
+<!-- Card 1: Oil and filter -->
+<div class="smoked-glass-card rounded-xl border border-outline-variant/70 p-4 flex flex-col gap-3">
+<div class="flex items-center justify-between gap-3">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-11 h-11 rounded-xl bg-surface-container-high border border-primary-container/50 flex items-center justify-center text-primary-container shrink-0">
+<span class="material-symbols-outlined text-[22px]">oil_barrel</span>
+</div>
+<div class="min-w-0">
+<p class="font-headline-sm text-headline-sm font-bold text-on-surface truncate">Oil and filter</p>
+<p class="font-data-md text-data-md text-on-surface-variant tabular-nums">J$8,000</p>
+</div>
+</div>
+<!-- Joined Pills: Done / Not done -->
+<div aria-label="Oil and filter status" class="inline-flex rounded-full bg-surface-container-lowest/80 border border-outline-variant/60 p-0.5 shrink-0" role="group">
+<button class="px-3 py-1.5 rounded-full font-label-md text-label-md font-semibold bg-[#10b981]/20 text-[#34d399] border border-[#34d399]/50 transition-all" type="button">Done</button>
+<button class="px-3 py-1.5 rounded-full font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-all" type="button">Not done</button>
+</div>
+</div>
+</div>
+<!-- Card 2: Front brake pads -->
+<div class="smoked-glass-card rounded-xl border border-outline-variant/70 p-4 flex flex-col gap-3">
+<div class="flex items-center justify-between gap-3">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-11 h-11 rounded-xl bg-surface-container-high border border-primary-container/50 flex items-center justify-center text-primary-container shrink-0">
+<span class="material-symbols-outlined text-[22px]">album</span>
+</div>
+<div class="min-w-0">
+<p class="font-headline-sm text-headline-sm font-bold text-on-surface truncate">Front brake pads</p>
+<div class="flex items-center gap-1.5">
+<p class="font-data-md text-data-md text-on-surface-variant tabular-nums">J$9,500</p>
+<button aria-label="Edit price" class="w-6 h-6 rounded-full bg-surface-container-high border border-outline-variant/70 flex items-center justify-center text-primary hover:border-primary-container active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[14px]">edit</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Joined Pills: Done / Not done -->
+<div aria-label="Front brake pads status" class="inline-flex rounded-full bg-surface-container-lowest/80 border border-outline-variant/60 p-0.5 shrink-0" role="group">
+<button class="px-3 py-1.5 rounded-full font-label-md text-label-md font-semibold bg-[#10b981]/20 text-[#34d399] border border-[#34d399]/50 transition-all" type="button">Done</button>
+<button class="px-3 py-1.5 rounded-full font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-all" type="button">Not done</button>
+</div>
+</div>
+</div>
+<!-- Card 3: Change brake fluid (Expanded / Not done) -->
+<div class="smoked-glass-card rounded-xl border border-tertiary-container/50 p-4 flex flex-col gap-3.5">
+<div class="flex items-center justify-between gap-3">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-11 h-11 rounded-xl bg-surface-container-high border border-primary-container/50 flex items-center justify-center text-primary-container shrink-0">
+<span class="material-symbols-outlined text-[22px]">water_drop</span>
+</div>
+<div class="min-w-0">
+<p class="font-headline-sm text-headline-sm font-bold text-on-surface truncate">Change brake fluid</p>
+<p class="font-data-md text-data-md text-on-surface-variant tabular-nums">J$0</p>
+</div>
+</div>
+<!-- Joined Pills: Done / Not done (Amber selected) -->
+<div aria-label="Change brake fluid status" class="inline-flex rounded-full bg-surface-container-lowest/80 border border-outline-variant/60 p-0.5 shrink-0" role="group">
+<button class="px-3 py-1.5 rounded-full font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-all" type="button">Done</button>
+<button class="px-3 py-1.5 rounded-full font-label-md text-label-md font-semibold bg-tertiary-container/20 text-tertiary-container border border-tertiary-container/60 transition-all" type="button">Not done</button>
+</div>
+</div>
+<!-- Expanded Reason Pills -->
+<div class="pt-2 border-t border-outline-variant/40 flex flex-wrap gap-2" id="reason-pills">
+<button class="reason-pill px-3 py-1.5 rounded-full bg-surface-container-high border border-outline-variant/70 font-label-sm text-label-sm text-on-surface-variant hover:text-on-surface transition-all" type="button">Not needed</button>
+<button class="reason-pill px-3 py-1.5 rounded-full bg-surface-container-high border border-outline-variant/70 font-label-sm text-label-sm text-on-surface-variant hover:text-on-surface transition-all" type="button">Customer said leave it</button>
+<button class="reason-pill px-3 py-1.5 rounded-full bg-primary-container/15 border border-primary-container font-label-sm text-label-sm text-primary font-semibold transition-all" type="button">Couldn't get the part</button>
+<button class="reason-pill px-3 py-1.5 rounded-full bg-surface-container-high border border-outline-variant/70 font-label-sm text-label-sm text-on-surface-variant hover:text-on-surface transition-all" type="button">Ran out of time</button>
+</div>
+</div>
+<!-- Quiet / Soft Row: Checking fee -->
+<div class="px-1 pt-2 pb-1 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="font-body-md text-body-md text-on-surface-variant">Checking fee</span>
+<span class="px-2.5 py-0.5 rounded-full bg-[#10b981]/15 border border-[#34d399]/35 font-label-sm text-label-sm text-[#34d399]">Off, you fixed it</span>
+</div>
+<span class="font-data-md text-data-md text-on-surface-variant tabular-nums">J$0</span>
+</div>
+<!-- Thin Cyan Light Divider Line -->
+<div class="h-px w-full cyan-light-line my-1"></div>
+<!-- Bill Row -->
+<div class="px-1 py-1 flex items-baseline justify-between">
+<span class="font-headline-md text-headline-md text-on-surface-variant">Bill</span>
+<span class="font-data-lg font-bold text-on-surface tabular-nums tracking-tight" style="font-size: 34px; line-height: 40px;">J$17,500</span>
+</div>
+</div>
+<!-- Fixed Bottom CTA -->
+<footer class="p-4 pt-2 pb-6 shrink-0 bg-surface-container-low/80 backdrop-blur-md">
+<button class="w-full h-[52px] rounded-[14px] bg-primary-container text-on-primary-fixed font-headline-sm text-headline-sm font-bold flex items-center justify-center gap-2 shadow-[0_0_24px_rgba(34,211,238,0.28)] hover:brightness-110 active:scale-[0.99] transition-all" type="button">
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 0, 'wght' 600;">check</span>
+<span>Car is ready</span>
+</button>
+</footer>
+</section>
+</div>
+<script>
+    document.querySelectorAll('#reason-pills .reason-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#reason-pills .reason-pill').forEach((el) => {
+          el.className = 'reason-pill px-3 py-1.5 rounded-full bg-surface-container-high border border-outline-variant/70 font-label-sm text-label-sm text-on-surface-variant hover:text-on-surface transition-all';
+        });
+        btn.className = 'reason-pill px-3 py-1.5 rounded-full bg-primary-container/15 border border-primary-container font-label-sm text-label-sm text-primary font-semibold transition-all';
+      });
+    });
+  </script>
+</body></html>

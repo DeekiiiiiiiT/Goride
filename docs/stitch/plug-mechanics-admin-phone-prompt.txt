@@ -1,0 +1,90 @@
+ROAM PLUG ADMIN — MECHANICS FULL DESIGN PROMPT (GOOGLE STITCH) — PHONE
+
+HOW TO USE THIS FILE
+- Start a NEW Stitch project, choose "App" and the Balanced mode.
+- First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (it holds Screens 1 and 2).
+- Then paste ONE screen block at a time (Screen 3, then Screen 4). Count the drawings: 4 in total.
+- Never paste the last section ("FOR THE BUILDER — DO NOT PASTE").
+
+
+==================== FIRST PASTE ====================
+
+Roam Plug Admin - Mechanics (phone):
+
+Roam Plug is an app for everyone on the road. People can now order a car service in it, and a garage answers. Roam Plug Admin is where Roam's own staff run it: they approve garages, see that orders are answered, and look into complaints. It should feel like carrying the bright control room of a modern city transit system in your hand: one glance shows what is fine and what needs you. Phone app, 390 px wide, light mode. Make each screen tall enough to show everything, no inner scrolling. Draw only the screens asked for in this message.
+
+BRAND IDENTITY (theme: Control Tower)
+- Idea: the control room behind a city's transit signs. A deep indigo wall board with a glowing live line map, signal yellow for whatever needs attention, crisp white departure boards on a pale lilac-blue canvas. Modern, bright, confident and quick to scan.
+- Light colours: canvas #eceefb; cards #ffffff; inputs and quiet boxes #f5f6fe; quiet lines #d9dcf3; button and input borders #6d70a0; text #17154a; soft text #4c4d7c; main indigo #3730c9 with white text (hover #2f29b0); wall board: deep indigo #1f1b63 to #322bb0, white text; signal yellow #ffd21f, always with dark indigo text #1a1852; good green #0f7040 on #dcf5e7; waiting amber #8a4b00 on #fff0d6; problem rose #b91c3b on #ffe3e9; information blue #0369a1 on #dff1fd; dimmed page behind pop-ups rgba(23,21,74,0.52).
+- Type: headings and numbers "Barlow" (page title 28 px extra bold, card titles 20 px bold, big numbers 40 px extra bold); body "Public Sans" 16 px; small text 14 px. Numbers use tabular figures. No monospace fonts.
+- Wall board: a wide 28 px rounded panel in the deep indigo gradient. On it runs a thick 8 px signal-yellow line with big round stations: a coloured light with a 4 px white ring. Green light = fine, amber = needs you, rose = broken. Each station has a small picture above it and its name in white below. The light always comes with a word or a number, never colour alone.
+- Departure board (every list): a white 20 px rounded card. Each row is at least 72 px tall, a thin #d9dcf3 line between rows, a picture tile or round initials at the start, the name in 16 px bold, a state chip and a chevron at the end.
+- Ticket (every form and every question): a white 28 px rounded card with a deep indigo top strip that holds its picture and title, and a small round notch cut into each side where the strip meets the card.
+- Chips: full pills, 14 px semibold, each with a small icon: "Active", "Approved", "Fine", "Sent" = green with a check; "Waiting", "Draft" = amber with a clock; "Suspended", "Not working" = rose with a stop sign; "Closed", "Stopped" = #4c4d7c on #f5f6fe; "Sending" = information blue.
+- Buttons: 48 px tall, 12 px rounded. Primary = solid #3730c9 with white text; secondary = white with a 1.5 px #6d70a0 border; danger = white with #b91c3b text and a #d1485f border, and solid #b91c3b with white text when it is the final confirm. Every action is a visible button, never a text link. One primary button per screen.
+- Initials: round, 44 px, a soft tint with dark letters. Never a photo of a person.
+- Phone frame: a solid canvas-coloured top bar, 56 px, with the screen's own title in 22 px extra bold Barlow, never the app's name. Pages opened from another page have a round back button at the left. A solid white bottom bar, edge to edge, with five items, a line icon and a label each: "Overview" (house), "People" (identification card), "Businesses" (storefront), "Wanted" (target), "More" (four squares). The selected item is a signal-yellow pill with dark indigo text. Only main pages show the bottom bar; opened pages, forms and sheets don't. A fixed main button sits at the very bottom, full width, on a solid white strip.
+- Pictures of THINGS are flat, friendly and full colour on a soft tinted 14 px rounded tile, never line icons, and the same picture everywhere: Overview = blue house on #dbe6ff; People = teal identification card on #d8f3fa; Businesses = orange storefront on #ffe9d6; Find stock = grey nut and bolt on #e8ebf5; Not linked = blue chain link on #dbe6ff; Holds = amber hourglass on #fff0d6; Wanted = red and white target on #ffe3e9; Messages = white and red megaphone on #ffe3e9; Health = teal stethoscope on #d6f5ee; Log = amber paper scroll on #fff0d6; Staff = blue shield on #dbe6ff; Settings = grey gear on #e8ebf5; Shop to check = red round map pin on #ffe3e9; Photo to check = violet camera on #ece6ff. Car parts: Brake pads = red stop-sign disc on #ffe3e9; Oil filter = yellow oil drum on #fff0d6; Fuel pump = red fuel pump on #ffe3e9; any other part = grey nut and bolt. CONTROLS are one-colour rounded line icons: search, bell, plus, close, back, three dots, check, pencil, chevron, filter sliders, download.
+- Never draw or generate photos, people, faces, hands, flags or company logos. Every photo spot is a plain light-grey rounded box with a small image line icon.
+- New pictures for this part: Orders = grey wrench on #ffe9d6; Complaints = red speech bubble with an exclamation mark on #ffe3e9; Oil and filter = yellow oil drum on #fff0d6; Brakes = red stop sign on #ffe3e9; Brake fluid = red droplet on #ffe3e9; Tyres = black car wheel on #e8ebf5; Battery = green battery on #dcf5e7; A car = red car on #dbe6ff.
+- New chips: "Done" = green with a check; "Working", "At the shop" = information blue; "Cancelled", "No answer" = #4c4d7c on #f5f6fe.
+- Sample data (use these exact values, never lorem ipsum):
+  - Today is Mon 11 Jan 2027, 10:40 AM. The user is Deeki T, Owner. Money is written J$17,500.
+  - Orders, last 7 days: 64 sent, 49 yes, 8 no, 7 no answer. 41 done. 2 complaints open.
+  - Garages: "Hilltop Auto Garage", Mandeville; "Ward Road Motors", Mandeville; "Park Crescent Tyre & Brake", Mandeville; "Bay Street Motors", Montego Bay; "Riverside Garage", May Pen (waiting).
+  - Order 482 113 at Hilltop Auto Garage: a 2020 Toyota Roomy. Oil and filter J$8,000; front brake pads J$9,500; brake fluid J$3,500, not done. Bill J$17,500, paid cash.
+  - Complaint: order 479 206 at Bay Street Motors, a 2018 Nissan Note, from Kerry-Ann Reid, "Car damaged".
+
+DESIGN PRINCIPLES
+- Little text. A picture, a name and a number say it; no explaining paragraphs and no sentence under a title.
+- What needs a decision glows signal yellow; everything else stays calm.
+- One main job and one primary button per screen.
+- Plain words only. No codes, and no ids except the order number.
+- No people anywhere. No photos: every photo spot is a plain light-grey box with an image line icon.
+
+
+SCREEN 1 — Orders
+- Top bar: round back button, title "Orders", a round search button. No bottom bar.
+- Two joined pills, full width: "7 days" selected in solid indigo, "30 days".
+- The wall board as an indigo card with four round stations across the yellow line and big white numbers: grey wrench "64" "Sent"; green check "49" "Yes"; cross "8" "No"; amber clock "7" "No answer".
+- A signal-yellow outlined card: orange storefront tile, "Bay Street Motors" bold, "Missed 3 in a row. Orders are off." and a secondary button "Turn on".
+- Pill filters that run off the right edge: "All" selected, "Waiting", "At the shop", "Done", "Ended".
+- A departure board with four rows, each a service picture, the car in bold, the shop soft, a chip and a chevron: oil drum "2020 Toyota Roomy" "Hilltop Auto Garage" "Done"; car wheel "2016 Honda Fit" "Park Crescent Tyre & Brake" "Done"; red stop sign "2015 Toyota Axio" "Ward Road Motors" "At the shop"; green battery "2019 Suzuki Swift" "Hilltop Auto Garage" "Waiting".
+
+
+SCREEN 2 — One order
+- Top bar: round back button, title "Order 482 113". No bottom bar.
+- The wall board as a tall indigo card: a vertical yellow line with six green stations, each with a bold white name and a time at the right: "Ordered" "Mon 2:10 PM"; "Yes" "Mon 2:19 PM"; "Car in" "Tue 8:55 AM"; "Prices agreed" "Tue 10:05 AM"; "Ready" "Tue 1:40 PM"; "Paid" "Tue 3:15 PM".
+- A white card with two rows: orange storefront "Hilltop Auto Garage" "Mandeville" and a chevron; red car "2020 Toyota Roomy" "Brakes, Look first".
+- A ticket with a deep indigo top strip holding a banknote picture and "The bill". Rows: "Oil and filter" "J$8,000"; "Front brake pads" "J$9,500"; "Brake fluid" with a quiet chip "Not done" "J$0"; "Checking fee" with a green "Off" "J$0". A dashed line with notches, then "Paid cash" and "J$17,500" in 34 px extra bold.
+- A quiet row with a padlock line icon: "Name, phone and photos show only with a complaint".
+
+
+END OF FIRST PASTE
+
+
+SCREEN 3 — A complaint
+Same Roam Plug Admin phone app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. Photo spots are plain light-grey boxes with an image icon; no people.
+- Top bar: round back button, title "Complaint", a round three-dot button. No bottom bar.
+- One large ticket with a deep indigo top strip holding a red car picture with a small burst, "Car damaged" and a soft "Order 479 206, 2 hours ago". Inside: a large quote box "There's a new scratch on the left door", and a row of three plain light-grey photo boxes with an image line icon.
+- A white card with two rows, each with a round 48 px bordered phone button at the right: round initials "KR", "Kerry-Ann Reid", "876-555-0174"; orange storefront, "Bay Street Motors", "876-555-0190".
+- A white card with one row: red car "2018 Nissan Note", "Bill J$12,000" and a chevron.
+- A text box "Note for Roam" with "Shop says it was there before. Asked for photos."
+- Fixed at the bottom on a solid white strip: a full-width secondary button "Turn orders off" and under it a full-width primary button "Close complaint".
+
+
+SCREEN 4 — A garage to approve
+Same Roam Plug Admin phone app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. Photo spots are plain light-grey boxes with an image icon; no people.
+- Top bar: round back button, title "Riverside Garage", a round three-dot button. No bottom bar.
+- Pill tabs with line icons that run off the right edge: "About" selected in solid indigo, "Shops", "Services", "Photos", "History".
+- Chip "Waiting". A white card with four rows: "Phone" "876-555-0166"; "Email" "riverside.garage@example.com"; "Area" "May Pen"; "Signed up" "9 Jan 2027".
+- Four small tiles, two by two: grey wrench "Mechanics" with a signal-yellow border and an amber chip "Waiting"; nut and bolt "Auto parts" "Off"; blue building "Facilities" with a grey padlock; blue laptop "Online services" with a grey padlock.
+- A white card "Ready for orders" with eight short rows in two columns, each a small round check and a label: green "Map", "Hours", "Phone", "Photo", "Services"; amber "Business", "Mechanics"; grey "Orders on".
+- Fixed at the bottom on a solid white strip: two buttons side by side, a danger button "Refuse" and a wider primary button "Approve" with a check.
+
+
+==================== FOR THE BUILDER — DO NOT PASTE ====================
+
+Plan: docs/plans/plug-mechanics.md §9.3. The drawing gives the look; words, rules and states come from §6 and §9.
+Screens: 1 A1 · 2 A2 · 3 A3 · 4 A4.
+Not drawn, built from today's Admin parts: the complaints list (Screen 1's rows with "Open 2" and "Closed 5"), Refuse and Close complaint (sheets, as "Suspend a person"), "Close the order" and "Suspend business" behind the three dots on Screen 3, the Services tab, A5 and A6, More's two new rows, loading, empty, couldn't load, offline.

@@ -1,0 +1,200 @@
+ROAM PLUG — MECHANICS FULL DESIGN PROMPT (GOOGLE STITCH) — PHONE
+
+HOW TO USE THIS FILE
+- Start a NEW Stitch project, choose "App" and the Balanced mode.
+- First paste: everything from "FIRST PASTE" down to "END OF FIRST PASTE" (it holds Screens 1 and 2).
+- Then paste ONE screen block at a time (Screen 3, then Screen 4, …), three at most. Count the drawings as you go: 13 in total. Stitch sometimes skips one.
+- Never paste the last section ("FOR THE BUILDER — DO NOT PASTE").
+
+
+==================== FIRST PASTE ====================
+
+Roam Plug - Mechanics (phone):
+
+Roam Plug is an app for everyone on the road. This part lets a person order a service for their car the way they would order food: pick what the car needs, pick a mechanic shop near them, pick a time and send. The shop says yes, the car goes in, and the person follows it stop by stop until it is ready. When the shop finds more work it sends prices, and the person ticks only what they want done. The idea behind every screen is the clearest city transit signs, made friendly: each order is a bold coloured line with round stops, each service is a sign, each bill is a ticket. The feel is fresh, modern and airy, with big type that is easy to read at the roadside in bright sun. Phone, 390 px wide, light mode. Make each screen tall enough to show everything, no inner scrolling. Draw only the screens asked for in this message.
+
+BRAND IDENTITY (theme: Transit Signs)
+- Light colours: page background #eff3fa; cards #ffffff; raised boxes (inputs, quiet chips) #f4f7fc; quiet lines #dae2ef; button and input borders #6b7a93; text #0c1630; soft text #46536e; main signal blue #1456f0 with white text; soft blue #e4ecff; good green #0f7a43 on #dcf6e7; waiting amber #92400e on #fef3c7; problem red #c01f2e on #ffe4e7; dimmed page behind sheets rgba(12,22,48,0.5).
+- Dark colours (same parts, for later): page #0a1122; cards #131d33; raised #1b2742; lines #2a3857; borders #7f90b3; text #eef3ff; soft text #aebbd6; main #8ab0ff with #07132e text; good #5fe0a0; waiting #fcc659; problem #ff9aa3.
+- Type: headings and numbers "Outfit" (page titles 22 px extra bold, card titles 18 px bold, fares 34 px extra bold); body "Inter" 16 px; small text 14 px. No monospace fonts.
+- Cards: white, 20 px rounded, 16 px padding, a thin #dae2ef line and a soft shadow 0 10px 28px -16px rgba(12,22,48,0.22), 12 px apart, 16 px from the screen edges.
+- Sign tile (every place and service): a rounded square with 14 px corners in a soft tint, holding a flat full-colour picture. 48 px in rows with a 30 px picture, 64 px in headers with a 42 px picture.
+- Rows: a sign tile on the left, a bold name, one soft line under it, and the walk or drive time in bold at the right. At least 76 px tall.
+- Chips: full pills, 14 px semibold. Open = good green with a small dot; Closed = problem red with a small dot; quiet = #46536e on #f4f7fc; blue = #1456f0 on #e4ecff.
+- Buttons: 52 px tall, 14 px rounded. Primary = solid #1456f0 with white text; secondary = #f4f7fc with a 1.5 px #6b7a93 border and dark text; danger = white with #c01f2e text and border. Every action is a visible button, never a text link. Round 48 px icon buttons for search, bell, back, close, share and three dots.
+- Bottom sheets: white, 28 px rounded top corners, a small grab handle, over the dimmed page, with one primary button pinned at the bottom.
+- Phone frame: a solid white fixed top bar, 60 px, with the screen's own title in bold on the left and round icon buttons on the right. A solid white bottom bar, edge to edge, with line icons and short labels; the open tab is signal blue with a filled icon and a short thick blue line above it. Pages opened from a list have a back arrow before the title and no bottom bar.
+- Bottom bar without a vehicle card, 4 tabs: "Home" (house), "Go" (two stops joined by a line), "Help" (life ring), "Me" (circle with an ID card). With one, 5 tabs: "Home", "Go", "Help", "Vehicle" (car), "Me".
+- ICONS, two kinds, never mixed:
+  1. THINGS get a flat, friendly, full-colour picture (like a modern flat emoji) on a soft tinted tile, always the same picture for the same thing: Taxi stand = yellow taxi on #fef3c7; Food = fork and knife with a plate on #ffedd5; Restroom = white toilet on #cffafe; ATM = blue ATM sign on #dcfce7; Pharmacy = red and yellow pill on #dcfce7; Shops = shopping bags on #fce7f3; Gas station = red fuel pump on #fee2e2; Air and water = blue droplet on #cffafe; Parking = blue P sign on #dbeafe; Mechanic = grey wrench on #ffedd5; Toll = traffic light on #fef3c7; Parts store = steel nut and bolt on #e2e8f0; Hospital = white hospital on #fee2e2; Police = police car on #dbeafe; Supermarket = shopping cart on #dcfce7; Hotel = hotel building on #ede9fe; Bus stop = bus stop sign on #dbeafe; Town = small city skyline on #dbeafe; Car = red car on #dbeafe; On foot = running shoe.
+  2. CONTROLS get a one-colour rounded line icon in the text colour: search, bell, plus, close, back, share, phone, chat, directions arrow, bookmark, flag, filter sliders, swap arrows, my location, camera, chevron.
+- Pictures: never draw or generate photos. Every photo spot is a plain #e6ecf7 rounded box with a small picture line icon in the middle. Never draw people, faces, hands or walking figures. No company logos and no real shop brands.
+- Ticket (every price and bill): a white ticket shape with a small round notch cut out of the left and right edges and a dashed line between them.
+- Order line (new, for following an order): a thick 8 px line across the card with four big round stops and a bold label under each: "Accepted", "At the shop", "Working", "Ready". Stops already reached are solid signal blue with a white check, the current one is bigger with a soft blue ring, and the ones to come are white with a #6b7a93 border.
+- Service pictures, always the same one for the same service: Oil and filter = yellow oil drum on #fef3c7; Tyre repair = black car wheel on #e2e8f0; New tyres = black car wheel with a small green plus on #dcf6e7; Wheel balancing = balance scale on #ede9fe; Wheel alignment = yellow ruler on #fef3c7; Brakes = red stop sign on #fee2e2; Brake fluid = red droplet on #fee2e2; Air filter = puff of wind on #cffafe; Battery = green battery on #dcfce7; Coolant = thermometer on #dbeafe; Gearbox oil = grey gear on #e2e8f0; Spark plugs = yellow lightning bolt on #fef3c7; Suspension = steel spring on #e2e8f0; A/C gas = blue snowflake on #dbeafe; Computer check = blue laptop on #e4ecff; Check a car before you buy = magnifying glass on #ede9fe; Lights and wipers = yellow light bulb on #fef3c7; Something's wrong = orange warning triangle on #ffedd5.
+- Tick: a 32 px rounded square. Ticked = solid signal blue with a white check, and its card gets a 2 px signal blue border. Not ticked = white with a 2 px #6b7a93 border.
+- Sample data (use these exact values, never lorem ipsum):
+  - Today is Mon 4 Jan 2027, 2:10 PM. The phone is in Mandeville. Money is written J$ with a comma: J$8,000.
+  - The person is Andre Brown, phone 876-555-0118. The car is "Blue Roomy", a 2020 Toyota Roomy.
+  - Mechanic shops: "Hilltop Auto Garage", 14 Caledonia Road, 800 m; "Ward Road Motors", 1.4 km; "Park Crescent Tyre & Brake", 3.2 km.
+  - The order: "Oil and filter change" at J$8,000, and "Brakes" that squeal when stopping. The shop's checking fee is J$2,000, taken off if they fix the problem. Time: Tue 5 Jan, 9:00 AM. Order 482 113.
+
+DESIGN PRINCIPLES
+- Little text. A picture, a name and a number say it. No explaining sentences.
+- One job and one solid main button per screen. The most important thing fits in the first view, without scrolling.
+- The title lives in the top bar only, never repeated below. Nothing pushes the page down: no banners or notices in the page.
+- The top bar, the bottom bar and the pinned button strip are solid white. Nothing shows behind or around them.
+- For normal people, not mechanics: plain words, big pictures, no part codes and no ids except the order number.
+- No people anywhere. No photos: photo spots are plain #e6ecf7 boxes with a small picture line icon.
+
+
+SCREEN 1 — Mechanics
+- Top bar: back arrow, title "Mechanics", a round map button.
+- One large orange-tinted #ffedd5 card, full width, 88 px tall: a 56 px orange warning triangle tile, "Something's wrong" in 20 px extra bold, and a round white arrow button at the right.
+- A small heading "Services". A grid of square white cards, three across, each with a 56 px sign tile and a bold 15 px name under it on two lines at most:
+  - "Oil and filter" (yellow oil drum), selected: 2 px signal blue border and a small solid blue round check on its top right corner. It also has a small amber chip "Due"
+  - "Tyre repair" (car wheel), "New tyres" (car wheel with a plus), "Brakes" (red stop sign), "Battery" (green battery), "Wheel balancing" (balance scale), "Wheel alignment" (ruler), "A/C gas" (snowflake), "Computer check" (laptop), "Lights and wipers" (light bulb), "Suspension" (steel spring), and a last card "More" with a four-small-squares line icon
+- Pinned at the bottom on a solid white strip: a full-width primary button "Find a shop" with a small white round count "1" at its left.
+- No bottom bar.
+
+
+SCREEN 2 — What's wrong?
+- Top bar: back arrow, title "What's wrong?".
+- A grid of twelve small white cards, four across, each with a 44 px sign tile and a short label: "Engine" (grey gear), "Brakes" (red stop sign), "Tyres" (car wheel), "Steering" (round steering wheel), "Lights" (light bulb), "A/C" (snowflake), "Gearbox" (nut and bolt), "A leak" (blue droplet), "Warning light" (orange warning triangle), "Won't start" (green battery), "A noise" (loudspeaker), "Other" (question mark). "Brakes" is selected with a 2 px signal blue border and a small round blue check.
+- A tall text box, 110 px, with typed text "They squeal when I stop".
+- A row of four 76 px rounded squares: two plain #e6ecf7 photo boxes with a picture line icon and a small round white close button on the corner, one dashed-border box with a camera line icon and "Add photo", and one empty dashed box.
+- A white card with one line "Can it drive?" in bold and two large joined pills at the right: "Yes" selected in solid blue, "No".
+- Pinned at the bottom on a solid white strip: a full-width primary button "Find a shop" with a small white round count "2" at its left.
+- No bottom bar.
+
+
+END OF FIRST PASTE
+
+
+SCREEN 3 — Choose a shop
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No people, no photos: photo spots are plain #e6ecf7 boxes with a picture line icon.
+- Top bar: back arrow, title "Choose a shop", a round map button.
+- One row of pills: blue "Oil and filter" with a small close cross, blue "Brakes" with a small close cross, and a quiet pill with a small red car "Car" and a down chevron.
+- Two joined pills under it, full width: "Near" selected in solid blue, "Price".
+- Three large white shop cards, 12 px apart. Each has a 72 px plain photo box at the left, the shop name in 18 px bold, a line with a distance and a chip, then a dashed line across the card like a ticket and, under it, the price big at the left and the first free time at the right:
+  - "Hilltop Auto Garage", "800 m", green chip "Open"; "J$10,000" in 24 px extra bold with soft "+ price after a look"; clock icon "Today, 3:00 PM"
+  - "Ward Road Motors", "1.4 km", green chip "Open"; "J$7,500" with soft "+ price after a look"; clock icon "Today, 5:00 PM"; a small green chip "Free check"
+  - "Park Crescent Tyre & Brake", "3.2 km", red chip "Closed"; "J$9,500" with soft "+ price after a look"; clock icon "Tomorrow, 8:00 AM"
+- No bottom bar and no pinned button: tapping a card opens the shop.
+
+
+SCREEN 4 — A mechanic shop
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No people, no photos: photo spots are plain #e6ecf7 boxes with a picture line icon.
+- Top bar: back arrow, title "Hilltop Auto Garage", round bookmark and share buttons.
+- A header card: a wide plain photo box 120 px tall, then one line: a 48 px grey wrench tile, "14 Caledonia Road" in bold with soft "800 m", and a green chip "Open until 6:00 PM".
+- Three pill tabs: "Services" selected in solid blue, "Parts", "About".
+- A white card with rows at least 76 px tall. Each row: a 48 px sign tile, a bold name with a soft line under it, the price in bold at the right and a tick at the far right:
+  - orange warning triangle, "Something's wrong", "Brakes. J$2,000 off if they fix it", "J$2,000", ticked
+  - yellow oil drum, "Oil and filter", "Parts included. 4 litres, 5W-30", "J$8,000", ticked
+  - car wheel, "Tyre repair", "No part needed", "J$1,500", not ticked
+  - red stop sign, "Brakes", soft "Price after a look", no price, not ticked
+  - balance scale, "Wheel balancing", "All four wheels", "J$4,000", not ticked
+  - green battery, "Battery", "Work only, you bring it", "J$1,000", not ticked
+- Pinned at the bottom on a solid white strip: a round 52 px bordered phone button, a round 52 px bordered directions button, and a wide primary button "Book J$10,000".
+
+
+SCREEN 5 — Your order
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No people, no photos: photo spots are plain #e6ecf7 boxes with a picture line icon.
+- Top bar: back arrow, title "Your order".
+- One white card that looks like a short route: a signal blue line runs down the left with three round stops, and beside each stop a 48 px tile, two lines of text and a small bordered button "Change":
+  - grey wrench, "Hilltop Auto Garage", soft "800 m"; no button on this one
+  - red car, "Blue Roomy", soft "2020 Toyota Roomy"; "Change"
+  - clock, "Tue 5 Jan, 9:00 AM", soft "They answer by 2:40 PM today"; "Change"
+- A white ticket card with two rows, a dashed line with notches, then the total. Rows: yellow oil drum "Oil and filter" "J$8,000" and a small round close button; orange warning triangle "Brakes" with a soft line "They squeal when I stop", two tiny photo boxes, "J$2,000" and a small round close button. Under the dashed line: "Total" at the left, "J$10,000" in 30 px extra bold at the right with soft "+ price after a look" under it. A quiet pill with a banknote picture: "Pay at the shop".
+- Two input boxes side by side: "Name" "Andre Brown" and "Phone" "876-555-0118".
+- Pinned at the bottom on a solid white strip: a full-width primary button "Send order".
+
+
+SCREEN 6 — Which car? (sheet)
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. No people, no photos.
+- A tall white bottom sheet with a grab handle over the dimmed order page. Header: "Which car?" in bold and a round close button.
+- A white card with a red car tile, "Blue Roomy" bold, "2020 Toyota Roomy" soft, and an empty round radio at the right.
+- A selected card with a 2 px signal blue border: a tile with a white car, "Another car" bold and a filled blue radio. Inside it:
+  - three drop-down boxes: "Make" "Nissan", "Model" "Note", "Year" "2018"
+  - three square cards side by side with a 56 px picture and a label: red small car "Car" selected in blue; blue SUV "SUV or van"; brown pickup truck "Pickup or bus"
+  - an input "Plate" with a soft "Optional"
+- Pinned at the bottom of the sheet: a full-width primary button "Use this car".
+
+
+SCREEN 7 — When? (sheet)
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. No people, no photos.
+- A white bottom sheet with a grab handle over the dimmed order page. Header: "When?" in bold and a round close button.
+- A row of day cards that scrolls sideways, each 64 px wide and 76 px tall with a short day and a big number: "Mon" "4", "Tue" "5" selected in solid signal blue with white text, "Wed" "6", "Thu" "7", "Fri" "8", "Sat" "9", "Sun" "10" greyed out with a small "Closed" and cut off by the right edge.
+- A grid of hour buttons, three across, each 52 px tall with a border: "8:00 AM" greyed out with a small "Full", "9:00 AM" selected in solid signal blue, "10:00 AM", "11:00 AM", "12:00 PM", "1:00 PM" greyed out with a small "Full", "2:00 PM", "3:00 PM", "4:00 PM", "5:00 PM".
+- Pinned at the bottom of the sheet: a full-width primary button "Tue 5 Jan, 9:00 AM".
+
+
+SCREEN 8 — An order, waiting for the shop
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No people, no photos: photo spots are plain #e6ecf7 boxes with a picture line icon.
+- Top bar: back arrow, title "Order 482 113", a round three-dot button.
+- A large amber-tinted #fef3c7 card, 24 px rounded: at the left a 92 px ring that shows time left, drawn in #92400e, with "22" in 34 px extra bold and "min" inside it; at the right "Waiting for the shop" in 22 px extra bold.
+- A white card with the order line: four stops "Accepted", "At the shop", "Working", "Ready", all still white with a border.
+- A white card: grey wrench tile, "Hilltop Auto Garage" bold, "14 Caledonia Road" soft, and three equal bordered buttons under it, each with a line icon: "Call", "WhatsApp", "Directions".
+- A white card with three rows: clock "Tue 5 Jan, 9:00 AM"; red car "Blue Roomy"; orange warning triangle "Brakes" with a soft "They squeal when I stop" and two tiny photo boxes.
+- A white ticket card: yellow oil drum "Oil and filter" "J$8,000"; "Checking fee" "J$2,000"; a dashed line with notches; "Total" and "J$10,000" extra bold with soft "+ price after a look".
+- No bottom bar and no pinned button.
+
+
+SCREEN 9 — Check the prices
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No people, no photos: photo spots are plain #e6ecf7 boxes with a picture line icon.
+- Top bar: back arrow, title "Tick what you want".
+- Four large white cards, 12 px apart. Each has a big tick at the right, a sign tile, a bold 18 px name, chips, and the price in 24 px extra bold:
+  - ticked, 2 px signal blue border: red stop sign, "Front brake pads", red chip "Unsafe to drive", quiet chip "New part", two 64 px photo boxes, "J$9,500", soft "Part J$6,000, work J$3,500"
+  - not ticked: red stop sign, "Smooth the brake discs", quiet chip "Soon", "J$4,000"
+  - ticked, blue border: red droplet, "Change brake fluid", quiet chip "Soon", "J$3,500"
+  - not ticked: yellow light bulb, "New wiper blades", quiet chip "Can wait", quiet chip "New part", "J$2,500"
+- A thin white card, folded: "Already agreed" with "Oil and filter", "J$8,000" and a down chevron.
+- Pinned at the bottom on a tall solid white strip: a line "To pay" at the left with "J$21,000" in 28 px extra bold at the right and a small green chip "Checking fee off"; then a full-width primary button "Agree to J$21,000" and under it a full-width secondary button "No to all".
+
+
+SCREEN 10 — An order, ready
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No people, no photos.
+- Top bar: back arrow, title "Order 482 113", a round three-dot button.
+- A large good-green card (#dcf6e7, 24 px rounded): a big red car picture at the left on a white round sign and "Your car is ready" in 24 px extra bold #0f7a43.
+- A white card with the order line: all four stops reached and solid signal blue with white checks, "Ready" the biggest.
+- A white ticket card, the star of the page: rows "Oil and filter" "J$8,000"; "Front brake pads" "J$9,500"; "Change brake fluid" struck through in soft text with a quiet chip "Not done: couldn't get the part" and "J$0"; "Checking fee" with a green "Off" and "J$0". A dashed line with round notches. Then "To pay" and "J$17,500" in 34 px extra bold. A quiet pill with a banknote picture: "Pay at the shop".
+- A white card: grey wrench tile, "Hilltop Auto Garage" bold, green "Open until 6:00 PM", and two equal bordered buttons: "Call", "WhatsApp".
+- Pinned at the bottom on a solid white strip: a full-width primary button "Directions" and under it a full-width secondary button "I have my car back".
+
+
+SCREEN 11 — My orders
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling. No people, no photos.
+- Top bar: back arrow, title "My orders".
+- One large white card for the open order with a 2 px amber border: yellow oil drum tile, "Oil and filter, Brakes" bold, "Hilltop Auto Garage" soft, an amber chip "Your OK is needed", and a small order line under it with the first two of its four stops solid blue. A chevron at the right.
+- A small heading "Before". A white card with three rows at least 76 px tall, each with a sign tile, a bold name, a soft line, an amount at the right and a chevron:
+  - car wheel, "Tyre repair", "Park Crescent Tyre & Brake, 12 Dec", "J$1,500", green chip "Done"
+  - green battery, "Battery", "Ward Road Motors, 20 Nov", "J$1,000", green chip "Done"
+  - snowflake, "A/C gas", "Ward Road Motors, 3 Nov", no amount, quiet chip "Cancelled"
+- Pinned at the bottom on a solid white strip: a full-width primary button "Book a service" with a grey wrench picture.
+
+
+SCREEN 12 — Cancel order? (sheet)
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. No people, no photos.
+- A short white bottom sheet with a grab handle over the dimmed order page. Header: "Cancel order?" in bold and a round close button.
+- One quiet card: grey wrench tile, "Hilltop Auto Garage" bold, "Tue 5 Jan, 9:00 AM" soft.
+- Two full-width buttons: a solid problem-red #c01f2e button "Cancel order" with white text, and a secondary button "Keep it".
+
+
+SCREEN 13 — Something's wrong (sheet)
+Same Roam Plug phone app frame, colours, signs and style as the earlier screens in this project. No people, no photos.
+- A tall white bottom sheet with a grab handle over the dimmed order page. Header: "Something's wrong" in bold and a round close button.
+- Six large option cards in a two by three grid, each with a 44 px picture and a bold label: banknote "Charged too much"; grey wrench with a cross "Work not done"; red car with a small burst "Car damaged" selected with a 2 px signal blue border and a round blue check; red stop sign "Not safe"; angry speech bubble "Rude or unfair"; question mark "Something else".
+- A text box, 96 px tall: "There's a new scratch on the left door".
+- One quiet row with an eye line icon: "Roam will see this order, your number and photos".
+- Pinned at the bottom of the sheet: a full-width primary button "Send to Roam".
+
+
+==================== FOR THE BUILDER — DO NOT PASTE ====================
+
+Plan: docs/plans/plug-mechanics.md §9.1. The drawing gives the look; words, rules and states come from §5, §6 and §9.
+Screens: 1 M1 · 2 M2 · 3 M3 · 4 M4 · 5 M5 · 6 M6 · 7 M7 · 8 M8 waiting · 9 M9 · 10 M8 ready · 11 M10 · 12 M11 · 13 M12.
+Not drawn, built from these:
+- M8's other states: another time offered, accepted, new time offered later, at the shop, working, your OK is needed, done, and every ending with "Try another shop" (§9.1, "M8's main button").
+- M1 with no shops yet, M2 with "Can it drive? No" and "Find a tow", M3 with no shop that does all, M4 not taking orders, M5 before signing in, M9 with "instead of", M12 after sending.
+- Home's open-order card (Screen 11's top card), "Book this" on a due service, "Book a service" on Vehicle, "My orders" on Me.
+- Loading, empty, couldn't load, offline, signed out, suspended, switched off, dark mode: today's shared Roam Plug parts.

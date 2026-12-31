@@ -80,6 +80,7 @@ Where each app lists its screens (read the file; it's the source of truth):
 
 ## Active jobs
 Who is working on what right now (factory playbook Phase 0, step 5). Each line: job · worktree / branch · what it touches.
+- plug-mechanics · `C:/Roam/goride-plug-mechanics` / `plug-mechanics` · ordering a car service in Roam Plug, sent to a mechanic shop in Partners (`apps/plug`, `apps/partners`, Plug Admin, `partners`, `explorer`, `platform-catalog`). Plan only so far (31 Dec 2026)
 - fleet-signup-kind · `.claude/worktrees/fleet-signup-products-b04c89` / `claude/fleet-signup-products-b04c89` · Roam Fleet sign-up asks what you run (`apps/fleet/src/components/auth`, `fleet_owner_provision.ts`, `/signup`). Built and tested, not live (30 Dec 2026)
 - data-quality-redesign · `C:/Roam/goride-data-quality-redesign` / `data-quality-redesign` · Dominion Vehicles → Data quality: new screens, `vehicle_quality_routes.ts`, one migration, old page and its routes removed (30 Dec 2026)
 - plug-home · `C:/Roam/goride-plug-home` / `plug-home` · Roam Plug Home, own buttons, fuel logging and sign-up (`apps/plug`, `explorer`, `platform-catalog`, Plug Admin). Home and fuel going live; sign-up asks not started (29 Dec 2026)

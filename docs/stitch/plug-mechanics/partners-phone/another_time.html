@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>Roam Plug Partners - Another time</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-surface": "#dce2f8",
+            "on-secondary-fixed-variant": "#4f319c",
+            "inverse-surface": "#dce2f8",
+            "tertiary-container": "#ffb13b",
+            "error-container": "#93000a",
+            "surface-container-low": "#151b2b",
+            "on-surface-variant": "#bbc9cd",
+            "on-tertiary-container": "#6e4600",
+            "on-primary-fixed": "#001f25",
+            "error": "#ffb4ab",
+            "tertiary": "#ffd6a3",
+            "on-tertiary-fixed-variant": "#643f00",
+            "on-secondary": "#381385",
+            "background": "#0c1322",
+            "surface-container-high": "#232a3a",
+            "on-primary-container": "#005763",
+            "tertiary-fixed-dim": "#ffb957",
+            "surface-container": "#191f2f",
+            "primary-container": "#22d3ee",
+            "on-primary": "#00363e",
+            "surface-container-lowest": "#070e1d",
+            "on-tertiary": "#462b00",
+            "surface": "#0c1322",
+            "surface-variant": "#2e3445",
+            "surface-bright": "#32394a",
+            "on-error-container": "#ffdad6",
+            "surface-dim": "#0c1322",
+            "outline-variant": "#3c494c",
+            "surface-tint": "#2fd9f4",
+            "outline": "#859397",
+            "on-secondary-fixed": "#21005e",
+            "on-background": "#dce2f8",
+            "secondary": "#cebdff",
+            "primary-fixed-dim": "#2fd9f4",
+            "inverse-primary": "#006877",
+            "on-tertiary-fixed": "#2a1800",
+            "secondary-fixed": "#e8ddff",
+            "on-primary-fixed-variant": "#004e5a",
+            "secondary-container": "#4f319c",
+            "on-secondary-container": "#bea8ff",
+            "primary": "#8aebff",
+            "primary-fixed": "#a2eeff",
+            "on-error": "#690005",
+            "inverse-on-surface": "#2a3041",
+            "secondary-fixed-dim": "#cebdff",
+            "surface-container-highest": "#2e3445",
+            "tertiary-fixed": "#ffddb5"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "1.5rem",
+            "space-md": "1rem",
+            "margin": "1rem",
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem",
+            "space-lg": "1.25rem",
+            "gutter": "0.75rem"
+          },
+          "fontFamily": {
+            "data-md": ["Space Grotesk"],
+            "headline-sm": ["Space Grotesk"],
+            "body-md": ["Inter"],
+            "label-sm": ["Inter"],
+            "label-md": ["Inter"],
+            "data-lg": ["Space Grotesk"],
+            "headline-lg": ["Space Grotesk"],
+            "body-sm": ["Inter"],
+            "headline-md": ["Space Grotesk"]
+          },
+          "fontSize": {
+            "data-md": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "headline-sm": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.03em", "fontWeight": "500" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "data-lg": ["20px", { "lineHeight": "26px", "fontWeight": "700" }],
+            "headline-lg": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-md": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .smoked-sheet {
+      border-top-left-radius: 24px;
+      border-top-right-radius: 24px;
+      box-shadow: 0 -10px 40px rgba(7, 14, 29, 0.85), inset 0 1px 0 rgba(34, 211, 238, 0.38);
+    }
+    .day-card-selected {
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.22), inset 0 1px 0 rgba(138, 235, 255, 0.3);
+    }
+    .slot-btn {
+      height: 52px;
+    }
+    .primary-cta {
+      height: 52px;
+      border-radius: 14px;
+      box-shadow: 0 4px 20px rgba(34, 211, 238, 0.25);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-surface-container-lowest text-on-surface font-body-md antialiased selection:bg-primary-container selection:text-on-primary-fixed">
+<div class="relative mx-auto min-h-screen max-w-[390px] bg-background overflow-hidden flex flex-col justify-end">
+<div class="absolute inset-0 z-0 pointer-events-none select-none px-margin pt-6 opacity-45 blur-[2px]">
+<div class="flex items-center justify-between mb-5">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-surface-container-high border border-outline-variant flex items-center justify-center text-on-surface">
+<span class="material-symbols-outlined text-on-surface">arrow_back</span>
+</div>
+<span class="font-headline-lg text-headline-lg text-on-surface">New job</span>
+</div>
+<div class="w-10 h-10 rounded-full bg-surface-container-high border border-outline-variant flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined">more_horiz</span>
+</div>
+</div>
+<div class="rounded-xl bg-surface-container-low/90 border border-tertiary-container/80 p-space-md shadow-lg">
+<div class="flex items-center justify-between mb-2">
+<span class="px-2 py-0.5 rounded-full bg-tertiary-container/20 text-tertiary font-label-sm text-label-sm">Requested · Tue 5 Jan</span>
+<span class="font-data-md text-data-md text-tertiary">9:00 am</span>
+</div>
+<div class="font-headline-md text-headline-md text-on-surface">2021 Tesla Model 3</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-1">Front brake pad &amp; rotor inspection</div>
+</div>
+</div>
+<div class="absolute inset-0 z-10 bg-surface-container-lowest/70 backdrop-blur-sm"></div>
+<section class="relative z-20 w-full bg-surface-container-low/95 backdrop-blur-xl border-t border-primary-container/50 smoked-sheet px-margin pt-3 pb-6 flex flex-col">
+<div class="w-10 h-1 rounded-full bg-outline-variant mx-auto mb-4"></div>
+<header class="flex items-center justify-between mb-1.5">
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Another time</h1>
+<button aria-label="Close" class="w-10 h-10 rounded-full bg-surface-container-high border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-bright active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined">close</span>
+</button>
+</header>
+<div class="flex items-center gap-1.5 text-on-surface-variant font-body-sm text-body-sm mb-space-lg">
+<span class="material-symbols-outlined text-on-surface-variant" style="font-size: 16px;">schedule</span>
+<span>They asked for Tue 5 Jan, 9:00 am</span>
+</div>
+<div class="flex gap-gutter overflow-x-auto no-scrollbar -mr-4 pr-4 pb-1 mb-space-lg" id="day-selector">
+<button class="day-btn shrink-0 w-[72px] py-3 rounded-xl bg-surface-container border border-outline-variant/80 flex flex-col items-center justify-center gap-0.5 text-on-surface-variant hover:border-outline active:scale-95 transition-all duration-150" data-day="Mon" type="button">
+<span class="font-label-md text-label-md">Mon</span>
+<span class="font-data-lg text-data-lg text-on-surface">4</span>
+</button>
+<button class="day-btn shrink-0 w-[72px] py-3 rounded-xl bg-surface-container-high border border-primary-container day-card-selected flex flex-col items-center justify-center gap-0.5 text-primary active:scale-95 transition-all duration-150" data-day="Tue" type="button">
+<span class="font-label-md text-label-md text-primary">Tue</span>
+<span class="font-data-lg text-data-lg text-primary">5</span>
+</button>
+<button class="day-btn shrink-0 w-[72px] py-3 rounded-xl bg-surface-container border border-outline-variant/80 flex flex-col items-center justify-center gap-0.5 text-on-surface-variant hover:border-outline active:scale-95 transition-all duration-150" data-day="Wed" type="button">
+<span class="font-label-md text-label-md">Wed</span>
+<span class="font-data-lg text-data-lg text-on-surface">6</span>
+</button>
+<button class="day-btn shrink-0 w-[72px] py-3 rounded-xl bg-surface-container border border-outline-variant/80 flex flex-col items-center justify-center gap-0.5 text-on-surface-variant hover:border-outline active:scale-95 transition-all duration-150" data-day="Thu" type="button">
+<span class="font-label-md text-label-md">Thu</span>
+<span class="font-data-lg text-data-lg text-on-surface">7</span>
+</button>
+<button class="day-btn shrink-0 w-[72px] py-3 rounded-xl bg-surface-container border border-outline-variant/80 flex flex-col items-center justify-center gap-0.5 text-on-surface-variant hover:border-outline active:scale-95 transition-all duration-150" data-day="Fri" type="button">
+<span class="font-label-md text-label-md">Fri</span>
+<span class="font-data-lg text-data-lg text-on-surface">8</span>
+</button>
+</div>
+<div class="grid grid-cols-3 gap-gutter mb-space-xl" id="time-grid">
+<button class="slot-btn rounded-xl bg-surface-container/50 border border-outline-variant/40 flex flex-col items-center justify-center opacity-40 cursor-not-allowed" disabled="" type="button">
+<span class="font-data-md text-data-md text-on-surface-variant">8:00 am</span>
+<span class="font-label-sm text-label-sm text-outline">2 of 2</span>
+</button>
+<button class="slot-btn time-btn rounded-xl bg-surface-container border border-outline-variant/80 flex flex-col items-center justify-center hover:border-primary/60 active:scale-95 transition-all duration-150" data-time="10:00 am" type="button">
+<span class="font-data-md text-data-md text-on-surface">10:00 am</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">0 of 2</span>
+</button>
+<button class="slot-btn time-btn rounded-xl bg-surface-container border border-outline-variant/80 flex flex-col items-center justify-center hover:border-primary/60 active:scale-95 transition-all duration-150" data-time="11:00 am" type="button">
+<span class="font-data-md text-data-md text-on-surface">11:00 am</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">1 of 2</span>
+</button>
+<button class="slot-btn time-btn rounded-xl bg-surface-container border border-outline-variant/80 flex flex-col items-center justify-center hover:border-primary/60 active:scale-95 transition-all duration-150" data-time="12:00 pm" type="button">
+<span class="font-data-md text-data-md text-on-surface">12:00 pm</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">0 of 2</span>
+</button>
+<button class="slot-btn rounded-xl bg-surface-container/50 border border-outline-variant/40 flex flex-col items-center justify-center opacity-40 cursor-not-allowed" disabled="" type="button">
+<span class="font-data-md text-data-md text-on-surface-variant">1:00 pm</span>
+<span class="font-label-sm text-label-sm text-outline">2 of 2</span>
+</button>
+<button class="slot-btn time-btn rounded-xl bg-primary-container border border-primary-container flex flex-col items-center justify-center active:scale-95 transition-all duration-150" data-time="2:00 pm" type="button">
+<span class="font-data-md text-data-md text-on-primary-fixed font-bold">2:00 pm</span>
+<span class="font-label-sm text-label-sm text-on-primary-fixed/80 font-semibold">0 of 2</span>
+</button>
+<button class="slot-btn time-btn rounded-xl bg-surface-container border border-outline-variant/80 flex flex-col items-center justify-center hover:border-primary/60 active:scale-95 transition-all duration-150" data-time="3:00 pm" type="button">
+<span class="font-data-md text-data-md text-on-surface">3:00 pm</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">1 of 2</span>
+</button>
+<button class="slot-btn time-btn rounded-xl bg-surface-container border border-outline-variant/80 flex flex-col items-center justify-center hover:border-primary/60 active:scale-95 transition-all duration-150" data-time="4:00 pm" type="button">
+<span class="font-data-md text-data-md text-on-surface">4:00 pm</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">0 of 2</span>
+</button>
+<button class="slot-btn time-btn rounded-xl bg-surface-container border border-outline-variant/80 flex flex-col items-center justify-center hover:border-primary/60 active:scale-95 transition-all duration-150" data-time="5:00 pm" type="button">
+<span class="font-data-md text-data-md text-on-surface">5:00 pm</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">0 of 2</span>
+</button>
+</div>
+<button class="w-full primary-cta bg-primary-container text-on-primary-fixed font-headline-sm text-headline-sm font-bold flex items-center justify-center active:scale-95 transition-all duration-150" id="offer-btn" type="button">
+        Offer Tue 2:00 pm
+      </button>
+</section>
+</div>
+<script>
+    (function () {
+      let selectedDay = 'Tue';
+      let selectedTime = '2:00 pm';
+      const offerBtn = document.getElementById('offer-btn');
+      const dayButtons = document.querySelectorAll('.day-btn');
+      const timeButtons = document.querySelectorAll('.time-btn');
+
+      function updateCTA() {
+        offerBtn.textContent = 'Offer ' + selectedDay + ' ' + selectedTime;
+      }
+
+      dayButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          dayButtons.forEach((b) => {
+            b.classList.remove('bg-surface-container-high', 'border-primary-container', 'day-card-selected', 'text-primary');
+            b.classList.add('bg-surface-container', 'border-outline-variant/80', 'text-on-surface-variant');
+            const spans = b.querySelectorAll('span');
+            spans[0].classList.remove('text-primary');
+            spans[1].classList.remove('text-primary');
+            spans[1].classList.add('text-on-surface');
+          });
+          btn.classList.remove('bg-surface-container', 'border-outline-variant/80', 'text-on-surface-variant');
+          btn.classList.add('bg-surface-container-high', 'border-primary-container', 'day-card-selected', 'text-primary');
+          const spans = btn.querySelectorAll('span');
+          spans[0].classList.add('text-primary');
+          spans[1].classList.remove('text-on-surface');
+          spans[1].classList.add('text-primary');
+          selectedDay = btn.getAttribute('data-day');
+          updateCTA();
+        });
+      });
+
+      timeButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          timeButtons.forEach((b) => {
+            b.classList.remove('bg-primary-container', 'border-primary-container');
+            b.classList.add('bg-surface-container', 'border-outline-variant/80');
+            const spans = b.querySelectorAll('span');
+            spans[0].classList.remove('text-on-primary-fixed', 'font-bold');
+            spans[0].classList.add('text-on-surface');
+            spans[1].classList.remove('text-on-primary-fixed/80', 'font-semibold');
+            spans[1].classList.add('text-on-surface-variant');
+          });
+          btn.classList.remove('bg-surface-container', 'border-outline-variant/80');
+          btn.classList.add('bg-primary-container', 'border-primary-container');
+          const spans = btn.querySelectorAll('span');
+          spans[0].classList.remove('text-on-surface');
+          spans[0].classList.add('text-on-primary-fixed', 'font-bold');
+          spans[1].classList.remove('text-on-surface-variant');
+          spans[1].classList.add('text-on-primary-fixed/80', 'font-semibold');
+          selectedTime = btn.getAttribute('data-time');
+          updateCTA();
+        });
+      });
+    })();
+  </script>
+</body></html>

@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Hilltop Auto Garage — Workshop HUD</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary": "#381385",
+            "tertiary-fixed": "#ffddb5",
+            "inverse-on-surface": "#2a3041",
+            "on-primary-fixed": "#001f25",
+            "secondary-container": "#4f319c",
+            "surface-bright": "#32394a",
+            "on-primary": "#00363e",
+            "on-tertiary-fixed-variant": "#643f00",
+            "surface-container-highest": "#2e3445",
+            "secondary-fixed-dim": "#cebdff",
+            "on-tertiary": "#462b00",
+            "surface-variant": "#2e3445",
+            "surface": "#0c1322",
+            "primary-container": "#22d3ee",
+            "tertiary-fixed-dim": "#ffb957",
+            "primary-fixed-dim": "#2fd9f4",
+            "secondary-fixed": "#e8ddff",
+            "on-primary-fixed-variant": "#004e5a",
+            "on-tertiary-fixed": "#2a1800",
+            "outline-variant": "#3c494c",
+            "on-secondary-fixed": "#21005e",
+            "background": "#0c1322",
+            "on-error-container": "#ffdad6",
+            "surface-tint": "#2fd9f4",
+            "on-background": "#dce2f8",
+            "on-secondary-fixed-variant": "#4f319c",
+            "on-error": "#690005",
+            "surface-container": "#191f2f",
+            "surface-container-lowest": "#070e1d",
+            "error-container": "#93000a",
+            "outline": "#859397",
+            "surface-container-low": "#151b2b",
+            "on-secondary-container": "#bea8ff",
+            "tertiary-container": "#ffb13b",
+            "on-surface": "#dce2f8",
+            "on-primary-container": "#005763",
+            "secondary": "#cebdff",
+            "tertiary": "#ffd6a3",
+            "on-surface-variant": "#bbc9cd",
+            "error": "#ffb4ab",
+            "primary-fixed": "#a2eeff",
+            "inverse-primary": "#006877",
+            "on-tertiary-container": "#6e4600",
+            "inverse-surface": "#dce2f8",
+            "surface-dim": "#0c1322",
+            "surface-container-high": "#232a3a",
+            "primary": "#8aebff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "1.5rem",
+            "space-lg": "1.25rem",
+            "margin": "1rem",
+            "space-md": "1rem",
+            "gutter": "0.75rem",
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "data-lg": [
+              "Space Grotesk"
+            ],
+            "headline-md": [
+              "Space Grotesk"
+            ],
+            "headline-sm": [
+              "Space Grotesk"
+            ],
+            "data-md": [
+              "Space Grotesk"
+            ],
+            "label-md": [
+              "Inter"
+            ],
+            "headline-lg": [
+              "Space Grotesk"
+            ],
+            "body-sm": [
+              "Inter"
+            ],
+            "body-md": [
+              "Inter"
+            ],
+            "label-sm": [
+              "Inter"
+            ]
+          },
+          "fontSize": {
+            "data-lg": [
+              "20px",
+              {
+                "lineHeight": "26px",
+                "fontWeight": "700"
+              }
+            ],
+            "headline-md": [
+              "18px",
+              {
+                "lineHeight": "24px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ],
+            "headline-sm": [
+              "16px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "600"
+              }
+            ],
+            "data-md": [
+              "15px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "600"
+              }
+            ],
+            "label-md": [
+              "12px",
+              {
+                "lineHeight": "16px",
+                "letterSpacing": "0.02em",
+                "fontWeight": "500"
+              }
+            ],
+            "headline-lg": [
+              "24px",
+              {
+                "lineHeight": "32px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "700"
+              }
+            ],
+            "body-sm": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "400"
+              }
+            ],
+            "body-md": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "400"
+              }
+            ],
+            "label-sm": [
+              "11px",
+              {
+                "lineHeight": "14px",
+                "letterSpacing": "0.03em",
+                "fontWeight": "500"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      background-color: #050b1a;
+      color: #dce2f8;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .hud-canvas {
+      background:
+        radial-gradient(ellipse 90% 35% at 50% 0%, rgba(34, 211, 238, 0.14) 0%, rgba(5, 11, 26, 0) 70%),
+        #050b1a;
+    }
+
+    .smoked-glass {
+      background: rgba(14, 27, 51, 0.9);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid #1d3358;
+      box-shadow: inset 0 1px 0 0 rgba(103, 232, 249, 0.14);
+      border-radius: 16px;
+    }
+
+    .amber-glow-card {
+      background: rgba(14, 27, 51, 0.9);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid #fbbf24;
+      box-shadow:
+        0 0 20px rgba(251, 191, 36, 0.16),
+        inset 0 1px 0 0 rgba(251, 191, 36, 0.3);
+      border-radius: 16px;
+    }
+
+    .icon-tile {
+      background: #0f1f3d;
+      border: 1px solid #4a6a9a;
+    }
+
+    .amber-ring {
+      width: 56px;
+      height: 56px;
+      border-radius: 9999px;
+      border: 2.5px solid #fbbf24;
+      background: rgba(251, 191, 36, 0.08);
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.22);
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+
+    .kpi-number {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 32px;
+      line-height: 36px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center bg-surface-container-lowest text-on-surface">
+<div class="w-full max-w-[390px] min-h-screen hud-canvas flex flex-col relative shadow-2xl">
+<!-- TopAppBar -->
+<header class="sticky top-0 z-40 bg-surface-container-low/90 dark:bg-surface-container-low/90 backdrop-blur-md flex justify-between items-center w-full px-4 py-3 shadow-sm">
+<button class="flex items-center gap-2 px-3 py-1.5 rounded-full icon-tile active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-primary-container text-[20px]">storefront</span>
+<span class="font-headline-md text-headline-md text-on-surface dark:text-on-surface tracking-tight">Hilltop Auto Garage</span>
+<span class="text-on-surface-variant text-[12px] leading-none">▾</span>
+</button>
+<div class="flex items-center gap-2">
+<button aria-label="Search" class="w-10 h-10 rounded-full icon-tile flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high dark:hover:bg-surface-container-high active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">search</span>
+</button>
+<div class="w-10 h-10 rounded-full bg-surface-container-high border border-outline-variant flex items-center justify-center font-headline-sm text-headline-sm text-primary">
+          NR
+        </div>
+</div>
+</header>
+<!-- Main Content -->
+<main class="flex-1 px-margin pt-space-md pb-24 flex flex-col gap-space-lg">
+<!-- 1. Urgent / New Jobs Card -->
+<section class="amber-glow-card p-space-md">
+<div class="flex items-center justify-between mb-3">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-tertiary-container text-[20px]">hourglass_top</span>
+<h2 class="font-headline-md text-headline-md text-on-surface">New</h2>
+</div>
+<span class="px-2.5 py-0.5 rounded-full bg-tertiary-container/15 border border-tertiary-container/40 font-data-md text-data-md text-tertiary-container tabular-nums">
+            2
+          </span>
+</div>
+<div class="flex flex-col divide-y divide-outline-variant/40">
+<!-- Row 1 -->
+<a class="flex items-center justify-between py-3 first:pt-1 active:scale-[0.99] transition-all duration-150" href="#">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-11 h-11 rounded-xl icon-tile flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-primary-container text-[24px]">oil_barrel</span>
+</div>
+<div class="min-w-0">
+<p class="font-headline-sm text-headline-sm text-on-surface truncate">2020 Toyota Roomy</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">Oil and filter, Brakes</p>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0 ml-2">
+<div class="amber-ring flex flex-col items-center justify-center">
+<span class="font-data-lg text-data-lg text-tertiary-container leading-none tabular-nums">22</span>
+<span class="font-label-sm text-label-sm text-tertiary-fixed-dim leading-none mt-0.5">min</span>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]">chevron_right</span>
+</div>
+</a>
+<!-- Row 2 -->
+<a class="flex items-center justify-between py-3 last:pb-1 active:scale-[0.99] transition-all duration-150" href="#">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-11 h-11 rounded-xl icon-tile flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-primary-container text-[24px]">tire_repair</span>
+</div>
+<div class="min-w-0">
+<p class="font-headline-sm text-headline-sm text-on-surface truncate">2018 Nissan Note</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">Tyre repair</p>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0 ml-2">
+<div class="amber-ring flex flex-col items-center justify-center">
+<span class="font-data-lg text-data-lg text-tertiary-container leading-none tabular-nums">9</span>
+<span class="font-label-sm text-label-sm text-tertiary-fixed-dim leading-none mt-0.5">min</span>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]">chevron_right</span>
+</div>
+</a>
+</div>
+</section>
+<!-- 2. 2x2 Stage KPI Grid -->
+<section class="grid grid-cols-2 gap-gutter">
+<!-- Card 1: Coming today -->
+<div class="smoked-glass p-space-md flex flex-col justify-between gap-3">
+<div class="flex items-center justify-between">
+<span class="material-symbols-outlined text-primary text-[24px]">calendar_today</span>
+</div>
+<div>
+<div class="kpi-number text-on-surface">1</div>
+<p class="font-label-md text-label-md text-on-surface-variant mt-1">Coming today</p>
+</div>
+</div>
+<!-- Card 2: At the shop -->
+<div class="smoked-glass p-space-md flex flex-col justify-between gap-3">
+<div class="flex items-center justify-between">
+<span class="material-symbols-outlined text-primary-container text-[24px]">build</span>
+</div>
+<div>
+<div class="kpi-number text-on-surface">3</div>
+<p class="font-label-md text-label-md text-on-surface-variant mt-1">At the shop</p>
+</div>
+</div>
+<!-- Card 3: Waiting for their OK -->
+<div class="smoked-glass p-space-md flex flex-col justify-between gap-3">
+<div class="flex items-center justify-between">
+<span class="material-symbols-outlined text-tertiary-container text-[24px]">hourglass_empty</span>
+</div>
+<div>
+<div class="kpi-number text-on-surface">1</div>
+<p class="font-label-md text-label-md text-on-surface-variant mt-1">Waiting for their OK</p>
+</div>
+</div>
+<!-- Card 4: Ready -->
+<div class="smoked-glass p-space-md flex flex-col justify-between gap-3">
+<div class="flex items-center justify-between">
+<span class="material-symbols-outlined text-primary-fixed text-[24px]">check_circle</span>
+</div>
+<div>
+<div class="kpi-number text-on-surface">1</div>
+<p class="font-label-md text-label-md text-on-surface-variant mt-1">Ready</p>
+</div>
+</div>
+</section>
+<!-- 3. Next Appointment Card -->
+<section class="smoked-glass p-space-md">
+<div class="flex items-center justify-between mb-3">
+<h2 class="font-headline-md text-headline-md text-on-surface">Next</h2>
+</div>
+<a class="flex items-center justify-between active:scale-[0.99] transition-all duration-150" href="#">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-11 h-11 rounded-xl icon-tile flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-primary text-[24px]">calendar_today</span>
+</div>
+<div class="min-w-0">
+<p class="font-headline-sm text-headline-sm text-on-surface truncate">2016 Honda Fit</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">Wheel balancing</p>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0 ml-2">
+<span class="font-data-lg text-data-lg text-on-surface tabular-nums">3:00 pm</span>
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]">chevron_right</span>
+</div>
+</a>
+</section>
+</main>
+<!-- BottomNavBar -->
+<nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] z-50 bg-surface-container-low/90 dark:bg-surface-container-low/90 backdrop-blur-md flex justify-around items-center px-2 pb-2">
+<a class="flex flex-col items-center justify-center text-primary-container dark:text-primary-container border-t-2 border-primary-container dark:border-primary-container pt-2 pb-1 px-4 active:scale-95 transition-all duration-150" href="#">
+<span class="material-symbols-outlined text-[24px]">home</span>
+<span class="font-label-md text-label-md mt-0.5">Home</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-on-surface-variant pt-2 pb-1 px-4 hover:text-on-surface dark:hover:text-on-surface active:scale-95 transition-all duration-150" href="#">
+<span class="material-symbols-outlined text-[24px]">work</span>
+<span class="font-label-md text-label-md mt-0.5">Jobs</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-on-surface-variant pt-2 pb-1 px-4 hover:text-on-surface dark:hover:text-on-surface active:scale-95 transition-all duration-150" href="#">
+<span class="material-symbols-outlined text-[24px]">build</span>
+<span class="font-label-md text-label-md mt-0.5">Services</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-on-surface-variant pt-2 pb-1 px-4 hover:text-on-surface dark:hover:text-on-surface active:scale-95 transition-all duration-150" href="#">
+<span class="material-symbols-outlined text-[24px]">more_horiz</span>
+<span class="font-label-md text-label-md mt-0.5">More</span>
+</a>
+</nav>
+</div>
+</body></html>

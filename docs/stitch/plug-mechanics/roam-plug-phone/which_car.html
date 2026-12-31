@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Plug - Which car?</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Outfit:wght@700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container-highest": "#dbe1ff",
+            "surface-dim": "#d0d9fc",
+            "on-error": "#ffffff",
+            "on-tertiary-fixed": "#341000",
+            "on-tertiary-fixed-variant": "#7a3000",
+            "surface-container-low": "#f2f3ff",
+            "surface-bright": "#faf8ff",
+            "on-tertiary": "#ffffff",
+            "inverse-on-surface": "#eef0ff",
+            "on-secondary": "#ffffff",
+            "primary-container": "#1456f0",
+            "on-primary-fixed": "#001550",
+            "on-surface-variant": "#434655",
+            "surface-container-high": "#e2e7ff",
+            "error-container": "#ffdad6",
+            "secondary-fixed-dim": "#7cda99",
+            "on-primary": "#ffffff",
+            "on-error-container": "#93000a",
+            "tertiary-container": "#a34d1b",
+            "secondary-fixed": "#97f7b3",
+            "secondary": "#006d3a",
+            "on-secondary-container": "#00743e",
+            "secondary-container": "#97f7b3",
+            "on-tertiary-container": "#ffddcf",
+            "primary": "#0040c1",
+            "on-background": "#111a35",
+            "primary-fixed-dim": "#b6c4ff",
+            "surface": "#faf8ff",
+            "surface-variant": "#dbe1ff",
+            "inverse-surface": "#262f4b",
+            "tertiary": "#843603",
+            "tertiary-fixed-dim": "#ffb693",
+            "background": "#faf8ff",
+            "on-primary-fixed-variant": "#003ab1",
+            "on-surface": "#111a35",
+            "outline-variant": "#c3c5d8",
+            "surface-container": "#eaedff",
+            "tertiary-fixed": "#ffdbcb",
+            "error": "#ba1a1a",
+            "on-primary-container": "#dee2ff",
+            "primary-fixed": "#dce1ff",
+            "inverse-primary": "#b6c4ff",
+            "surface-tint": "#004ee7",
+            "on-secondary-fixed": "#00210d",
+            "outline": "#737687",
+            "on-secondary-fixed-variant": "#00522a",
+            "surface-container-lowest": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "2rem",
+            "margin": "1rem",
+            "space-lg": "1.5rem",
+            "gutter": "1rem",
+            "space-md": "1rem",
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "headline-sm": ["Outfit"],
+            "body-sm": ["Inter"],
+            "headline-md": ["Outfit"],
+            "display-fare": ["Outfit"],
+            "body-md": ["Inter"],
+            "label-sm": ["Inter"],
+            "body-lg": ["Inter"],
+            "label-md": ["Inter"],
+            "label-lg": ["Inter"],
+            "headline-lg": ["Outfit"]
+          },
+          "fontSize": {
+            "headline-sm": ["16px", { "lineHeight": "22px", "fontWeight": "700" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-md": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "display-fare": ["34px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "label-md": ["14px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "label-lg": ["16px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "headline-lg": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "800" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface flex justify-center min-h-screen antialiased">
+<div class="relative w-full max-w-[390px] min-h-screen bg-surface overflow-hidden shadow-2xl flex flex-col">
+<!-- Background 'Your order' page (dimmed underneath) -->
+<div aria-hidden="true" class="flex-1 flex flex-col pointer-events-none select-none">
+<header class="w-full h-[60px] bg-surface-container-lowest border-b border-outline-variant px-4 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-on-surface">arrow_back</span>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Your order</h1>
+</div>
+<div class="w-12 h-12 rounded-full bg-surface-container-low flex items-center justify-center">
+<span class="material-symbols-outlined text-on-surface-variant">help</span>
+</div>
+</header>
+<div class="p-4 space-y-4">
+<div class="bg-surface-container-lowest rounded-xl p-4 border border-outline-variant">
+<div class="flex items-center justify-between mb-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant">DISPATCH FARE</span>
+<span class="px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm">Ready</span>
+</div>
+<div class="font-display-fare text-display-fare text-on-surface">$48.00</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Mobile battery &amp; jump-start service</p>
+</div>
+<div class="bg-surface-container-lowest rounded-xl p-4 border border-outline-variant space-y-3">
+<span class="font-label-sm text-label-sm text-on-surface-variant">LOCATION</span>
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-lg bg-primary-fixed flex items-center justify-center">
+<span class="material-symbols-outlined text-primary">location_on</span>
+</div>
+<div>
+<p class="font-headline-sm text-headline-sm text-on-surface">420 Mercer St</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Seattle, WA 98109</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Dimmed Backdrop Overlay -->
+<div class="fixed inset-0 max-w-[390px] mx-auto bg-on-surface/50 z-40"></div>
+<!-- Tall White Bottom Sheet -->
+<section class="fixed bottom-0 left-0 right-0 max-w-[390px] mx-auto bg-surface-container-lowest rounded-t-[28px] z-50 flex flex-col max-h-[92vh] shadow-2xl">
+<!-- Grab Handle -->
+<div class="w-full flex justify-center pt-3 pb-1 shrink-0">
+<div class="w-10 h-1 rounded-full bg-outline-variant"></div>
+</div>
+<!-- Sheet Header -->
+<div class="px-4 pt-2 pb-3 flex items-center justify-between shrink-0">
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Which car?</h2>
+<button aria-label="Close" class="w-12 h-12 rounded-full bg-surface-container-low hover:bg-surface-container flex items-center justify-center transition-transform active:scale-95" type="button">
+<span class="material-symbols-outlined text-on-surface">close</span>
+</button>
+</div>
+<!-- Scrollable Content -->
+<div class="flex-1 overflow-y-auto px-4 pb-6 space-y-4">
+<!-- Option Card 1: Blue Roomy -->
+<div class="cursor-pointer bg-surface-container-lowest rounded-[20px] p-4 border border-outline-variant flex items-center justify-between transition-all" id="card-roomy" onclick="selectCarOption('roomy')">
+<div class="flex items-center gap-3.5">
+<div class="w-12 h-12 rounded-xl bg-primary-fixed flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-error text-[26px]" style="font-variation-settings: 'FILL' 1;">directions_car</span>
+</div>
+<div>
+<p class="font-headline-md text-headline-md text-on-surface">Blue Roomy</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">2020 Toyota Roomy</p>
+</div>
+</div>
+<div class="w-6 h-6 rounded-full border-2 border-outline flex items-center justify-center shrink-0" id="radio-roomy">
+<div class="w-2.5 h-2.5 rounded-full bg-on-primary hidden"></div>
+</div>
+</div>
+<!-- Option Card 2: Another car (Selected) -->
+<div class="cursor-pointer bg-surface-container-lowest rounded-[20px] p-4 border-2 border-primary-container space-y-4 transition-all" id="card-another" onclick="selectCarOption('another')">
+<!-- Header Row -->
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-3.5">
+<div class="w-12 h-12 rounded-xl bg-primary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-on-primary text-[26px]" style="font-variation-settings: 'FILL' 1;">directions_car</span>
+</div>
+<p class="font-headline-md text-headline-md text-on-surface">Another car</p>
+</div>
+<div class="w-6 h-6 rounded-full border-2 border-primary-container bg-primary-container flex items-center justify-center shrink-0" id="radio-another">
+<div class="w-2.5 h-2.5 rounded-full bg-on-primary"></div>
+</div>
+</div>
+<!-- Three Drop-Down Boxes -->
+<div class="grid grid-cols-3 gap-2.5" onclick="event.stopPropagation()">
+<div>
+<label class="block font-label-sm text-label-sm text-on-surface-variant mb-1" for="make-select">Make</label>
+<select class="w-full bg-surface-container-low border border-outline rounded-xl px-2.5 py-2.5 font-body-sm text-body-sm text-on-surface focus:border-primary-container focus:ring-0" id="make-select">
+<option selected="">Nissan</option>
+<option>Toyota</option>
+<option>Honda</option>
+<option>Mazda</option>
+</select>
+</div>
+<div>
+<label class="block font-label-sm text-label-sm text-on-surface-variant mb-1" for="model-select">Model</label>
+<select class="w-full bg-surface-container-low border border-outline rounded-xl px-2.5 py-2.5 font-body-sm text-body-sm text-on-surface focus:border-primary-container focus:ring-0" id="model-select">
+<option selected="">Note</option>
+<option>Leaf</option>
+<option>X-Trail</option>
+<option>Juke</option>
+</select>
+</div>
+<div>
+<label class="block font-label-sm text-label-sm text-on-surface-variant mb-1" for="year-select">Year</label>
+<select class="w-full bg-surface-container-low border border-outline rounded-xl px-2.5 py-2.5 font-body-sm text-body-sm text-on-surface focus:border-primary-container focus:ring-0" id="year-select">
+<option selected="">2018</option>
+<option>2022</option>
+<option>2020</option>
+<option>2016</option>
+</select>
+</div>
+</div>
+<!-- Three Square Vehicle Type Cards -->
+<div class="grid grid-cols-3 gap-2.5" onclick="event.stopPropagation()">
+<button class="bg-surface-container-lowest rounded-xl p-2.5 border-2 border-primary-container flex flex-col items-center justify-center gap-1.5 transition-all" id="type-car" onclick="selectVehicleType('car')" type="button">
+<div class="w-14 h-14 rounded-lg bg-error-container flex items-center justify-center">
+<span class="material-symbols-outlined text-error text-[36px]" style="font-variation-settings: 'FILL' 1;">directions_car</span>
+</div>
+<span class="font-headline-sm text-headline-sm text-on-surface text-center">Car</span>
+</button>
+<button class="bg-surface-container-lowest rounded-xl p-2.5 border border-outline-variant flex flex-col items-center justify-center gap-1.5 transition-all" id="type-suv" onclick="selectVehicleType('suv')" type="button">
+<div class="w-14 h-14 rounded-lg bg-primary-fixed flex items-center justify-center">
+<span class="material-symbols-outlined text-primary-container text-[36px]" style="font-variation-settings: 'FILL' 1;">airport_shuttle</span>
+</div>
+<span class="font-headline-sm text-headline-sm text-on-surface text-center leading-tight">SUV or van</span>
+</button>
+<button class="bg-surface-container-lowest rounded-xl p-2.5 border border-outline-variant flex flex-col items-center justify-center gap-1.5 transition-all" id="type-pickup" onclick="selectVehicleType('pickup')" type="button">
+<div class="w-14 h-14 rounded-lg bg-tertiary-fixed flex items-center justify-center">
+<span class="material-symbols-outlined text-tertiary text-[36px]" style="font-variation-settings: 'FILL' 1;">local_shipping</span>
+</div>
+<span class="font-headline-sm text-headline-sm text-on-surface text-center leading-tight">Pickup or bus</span>
+</button>
+</div>
+<!-- Plate Input Field -->
+<div onclick="event.stopPropagation()">
+<label class="block font-label-sm text-label-sm text-on-surface-variant mb-1" for="plate-input">Plate</label>
+<input class="w-full bg-surface-container-low border border-outline rounded-xl px-3.5 py-3 font-body-lg text-body-lg text-on-surface placeholder:text-on-surface-variant focus:border-primary-container focus:ring-0" id="plate-input" placeholder="Optional" type="text"/>
+</div>
+</div>
+</div>
+<!-- Pinned Bottom Button Strip -->
+<div class="bg-surface-container-lowest border-t border-outline-variant p-4 shrink-0">
+<button class="w-full h-[52px] rounded-xl bg-primary-container text-on-primary font-label-lg text-label-lg flex items-center justify-center transition-transform active:scale-95" type="button">
+          Use this car
+        </button>
+</div>
+</section>
+</div>
+<script>
+    function selectCarOption(option) {
+      const cardRoomy = document.getElementById('card-roomy');
+      const cardAnother = document.getElementById('card-another');
+      const radioRoomy = document.getElementById('radio-roomy');
+      const radioAnother = document.getElementById('radio-another');
+
+      if (option === 'roomy') {
+        cardRoomy.classList.remove('border', 'border-outline-variant');
+        cardRoomy.classList.add('border-2', 'border-primary-container');
+        radioRoomy.classList.remove('border-outline');
+        radioRoomy.classList.add('border-primary-container', 'bg-primary-container');
+        radioRoomy.firstElementChild.classList.remove('hidden');
+
+        cardAnother.classList.remove('border-2', 'border-primary-container');
+        cardAnother.classList.add('border', 'border-outline-variant');
+        radioAnother.classList.remove('border-primary-container', 'bg-primary-container');
+        radioAnother.classList.add('border-outline');
+        radioAnother.firstElementChild.classList.add('hidden');
+      } else {
+        cardAnother.classList.remove('border', 'border-outline-variant');
+        cardAnother.classList.add('border-2', 'border-primary-container');
+        radioAnother.classList.remove('border-outline');
+        radioAnother.classList.add('border-primary-container', 'bg-primary-container');
+        radioAnother.firstElementChild.classList.remove('hidden');
+
+        cardRoomy.classList.remove('border-2', 'border-primary-container');
+        cardRoomy.classList.add('border', 'border-outline-variant');
+        radioRoomy.classList.remove('border-primary-container', 'bg-primary-container');
+        radioRoomy.classList.add('border-outline');
+        radioRoomy.firstElementChild.classList.add('hidden');
+      }
+    }
+
+    function selectVehicleType(type) {
+      const types = ['car', 'suv', 'pickup'];
+      types.forEach(t => {
+        const el = document.getElementById('type-' + t);
+        if (t === type) {
+          el.classList.remove('border', 'border-outline-variant');
+          el.classList.add('border-2', 'border-primary-container');
+        } else {
+          el.classList.remove('border-2', 'border-primary-container');
+          el.classList.add('border', 'border-outline-variant');
+        }
+      });
+    }
+  </script>
+</body></html>
