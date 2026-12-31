@@ -4,7 +4,7 @@ const numbers = (v) => (v ?? '').split(' ').filter(Boolean).map(Number), data = 
 
 const words = [...document.querySelectorAll('.first > div, .tied > div')];
 /** The top bar is clear over the first view. Words over the strands fade before they cross them. */
-const look = () => { document.body.classList.toggle('at-top', scrollY < (document.getElementById('stage') ? innerHeight * 0.3 : 8)); words.forEach((w) => { const y = w.parentElement.getBoundingClientRect().top / innerHeight, o = clamp(1 + y * 3.2); w.style.opacity = o; w.style.visibility = o < 0.05 ? 'hidden' : ''; }); };
+const look = () => { document.body.classList.toggle('at-top', scrollY < (document.getElementById('stage') ? innerHeight * 0.3 : 8)); words.forEach((w) => { const at = w.parentElement.getBoundingClientRect().top, top = w.getBoundingClientRect().top - 44, o = Math.min(clamp(1 + (at / innerHeight) * 3.2), at < 0 ? clamp(top / Math.max(1, Math.min(90, top - at))) : 1); w.style.opacity = o; w.style.visibility = o < 0.05 ? 'hidden' : ''; }); };
 addEventListener('scroll', look, { passive: true }); addEventListener('resize', look); look();
 
 const road = document.getElementById('road'), rider = document.getElementById('rider');

@@ -50,6 +50,13 @@ export const APPS = [
     paths: ["apps/partners/"],
   },
   {
+    // The company website (roamnexus.app). Deploys from Vercel's Git link (apps/nexus/vercel.json), like Roam Plug.
+    label: "roam-nexus",
+    secret: "VERCEL_DEPLOY_HOOK_NEXUS",
+    appDir: "apps/nexus",
+    paths: ["apps/nexus/", "packages/business-config/src/legalUrls.ts"],
+  },
+  {
     label: "roam-enterprise",
     paused: true,
     secret: "VERCEL_DEPLOY_HOOK_ENTERPRISE",

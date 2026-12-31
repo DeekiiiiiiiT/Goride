@@ -24,7 +24,7 @@ p { margin: 0; max-width: 30ch; font-size: clamp(17px, 1.35vw, 21px); color: #d9
 header { position: fixed; z-index: 5; inset: 0 0 auto; display: flex; align-items: center; gap: 8px; height: 80px; padding: 0 clamp(20px, 5vw, 72px); background: linear-gradient(#0d1016f2, #0d1016b8 60%, #0d101600); }
 .name { font: 600 22px/1 Grotesk, sans-serif; letter-spacing: -.01em; text-decoration: none; display: flex; align-items: center; gap: 11px; min-height: 48px; white-space: nowrap; }
 header > nav { display: flex; gap: 4px; margin-left: auto; margin-right: 12px; }
-header nav > a, summary { display: flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 16px; border-radius: 24px; font: 500 16px/1 Inter, sans-serif; text-decoration: none; cursor: pointer; list-style: none; } summary::-webkit-details-marker { display: none; }
+header nav > a, summary { display: flex; align-items: center; justify-content: center; min-width: 48px; gap: 6px; min-height: 48px; padding: 0 16px; border-radius: 24px; font: 500 16px/1 Inter, sans-serif; text-decoration: none; cursor: pointer; list-style: none; } summary::-webkit-details-marker { display: none; }
 header nav > a:hover, summary:hover, .drop[open] > summary { background: #2a2f3b; } header .btn { min-height: 48px; padding: 0 22px; font-size: 16px; }
 .drop { position: relative; } .drop > summary svg { transition: transform .2s; } .drop:not(.menu)[open] > summary svg { transform: rotate(180deg); }
 .drop > ul { position: absolute; top: 56px; left: 0; width: 370px; } .products { margin: 0; padding: 10px; list-style: none; border-radius: 24px; background: #1c212b; box-shadow: 0 24px 60px #0009; }
@@ -41,7 +41,7 @@ main { position: relative; z-index: 2; }
 
 /* a product's page */
 /* Light pictures pass under the top bar, so it is solid, and clear only over the first view (page.js). */
-.product header { background: #0d1016f7; transition: background-color .25s; } .product.at-top header { background-color: #0d101600; }
+.product header { background: #0d1016; transition: background-color .25s; } .product.at-top header { background-color: #0d101600; }
 .first, .tied { min-height: 100svh; display: flex; align-items: center; padding: 100px clamp(20px, 5vw, 72px) 60px; } .first > div, .tied > div, .end > div { display: flex; flex-direction: column; align-items: flex-start; gap: 20px; max-width: 580px; }
 .solid { position: relative; background: #14181f; } /* phone apps: each picture is a phone, and each product has its own road */
 .phones .thing { grid-template-columns: 1fr 1fr; padding-block: 70px; } .phones .thing:first-of-type { padding-top: 130px; } .phones .thing:nth-of-type(even) { grid-template-columns: 1fr 1fr; } .phones .thing figure { width: min(100%, 340px); justify-self: center; border: 9px solid #06070a; border-radius: 50px; background: #06070a; box-shadow: 0 0 0 2px #4b5160, 0 50px 90px -20px #000d; } .phones .thing figure img { border-radius: 41px; } .phones .thing:nth-of-type(even) > div { padding-left: clamp(0px, 4vw, 80px); }
@@ -68,7 +68,7 @@ main { position: relative; z-index: 2; }
 @media (max-width: 599px) { .help section { padding: 92px 20px 60px; } .walk .pick { flex-direction: row; gap: 10px; } .walk .pick .btn { padding: 0 17px; } .help .app > summary, .help a.app { min-height: 84px; gap: 16px; padding: 0 20px 0 0; } .help .app img { width: 96px; height: 84px; } .help .app > div { padding: 0 20px 12px; } .ask > summary, .ask > p { font-size: 17px; } }
 /* privacy, terms: light, to be read */
 .read { --ink: #f6f4ef; --paper: #171a21; --soft: #555b67; color-scheme: light; background: var(--ink); } html:has(.read) { background: #f6f4ef; scrollbar-color: #a9acb3 #f6f4ef; } .read p { max-width: none; font-size: 18px; line-height: 1.65; color: #2c313b; }
-.product.read header { background: #f6f4eff7; } .read header .btn.main { background: #171a21; color: #fff; } .read header nav > a:hover, .read summary:hover, .read .drop[open] > summary, .read .menu > summary { background: #e6e3da; } .read .products, .read .menu > nav { background: #fff; box-shadow: 0 24px 60px #0003; } .read .products a:hover, .read .products a[aria-current] { background: #efece4; } .read .products a[href='/fleet']::before { background: #8b8f98; }
+.product.read header { background: #f6f4ef; } .read header .btn.main { background: #171a21; color: #fff; } .read header nav > a:hover, .read summary:hover, .read .drop[open] > summary, .read .menu > summary { background: #e6e3da; } .read .products, .read .menu > nav { background: #fff; box-shadow: 0 24px 60px #0003; } .read .products a:hover, .read .products a[aria-current] { background: #efece4; } .read .products a[href='/fleet']::before { background: #8b8f98; }
 .sheet { max-width: 1240px; margin: 0 auto; padding: 140px clamp(20px, 5vw, 72px) 110px; display: grid; grid-template-columns: 270px minmax(0, 720px); column-gap: clamp(40px, 7vw, 110px); } .sheet h1, .sheet .date { grid-column: 2; } .sheet h1 { font-size: clamp(44px, 6vw, 80px); } .read .date { margin: 14px 0 26px; color: var(--soft); }
 .toc { grid-column: 1; grid-row: 3; align-self: start; position: sticky; top: 100px; } .toc summary { display: none; } .toc ol { margin: 0; padding: 0; list-style: none; } .toc a { display: flex; align-items: center; min-height: 44px; padding: 6px 14px; border-radius: 14px; font-size: 16px; line-height: 1.3; text-decoration: none; color: #3b414d; } .toc a:hover { background: #e9e6de; }
 .words { grid-column: 2; grid-row: 3; } .words section { padding-top: 34px; scroll-margin-top: 70px; } .words section + section { margin-top: 34px; border-top: 1px solid #d9d5ca; } .words h2 { font-size: clamp(25px, 2.4vw, 34px); line-height: 1.12; letter-spacing: -.02em; margin-bottom: 16px; } .words p + p { margin-top: 16px; } .words a { padding: 14px 0; color: #1448c8; text-underline-offset: 4px; overflow-wrap: anywhere; }
@@ -113,6 +113,7 @@ footer h2 { font: 600 18px/1 Grotesk, sans-serif; letter-spacing: 0; margin-bott
 /* On a phone the top bar already has this button in view. */
 @media (max-width: 599px) { .home section:first-child .btn.main { display: none; } }
 @media (prefers-reduced-motion: reduce) { #stage canvas, .btn, .choose main li a, .product header, .drop > summary svg { transition: none; } }
+footer a { min-width: 48px; }
 /* the top bar on a phone: logo, Find your app, menu, all on screen down to 320 wide */
 @media (max-width: 599px) { header { gap: 6px; } header .name { font-size: 17px; gap: 7px; margin-right: auto; } header .name img { width: 26px; height: 26px; } header .btn { padding: 0 15px; font-size: 15px; } }
 @media (max-width: 349px) { header .name img { display: none; } }
