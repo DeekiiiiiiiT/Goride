@@ -26,6 +26,9 @@ Deno.test("customer portal team routes do not delete users or set passwords", as
   if (monolith.includes("/delete-user")) {
     throw new Error("fleet delete-user route is still registered");
   }
+  if (monolith.includes("/invite-user")) {
+    throw new Error("fleet invite-user route is still registered; staff invites live in team_staff_routes.ts");
+  }
   const updateAt = monolith.indexOf('"/make-server-37f42386/update-user"');
   const updateSlice = updateAt >= 0 ? monolith.slice(updateAt, updateAt + 1800) : "";
   if (!updateSlice.includes("hasPlatformOwnerAccess")) {

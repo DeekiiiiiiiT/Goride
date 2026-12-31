@@ -29,6 +29,10 @@ if (monolith.includes("/delete-user")) {
   console.error("register_residual_monolith_routes.tsx still exposes /delete-user");
   failed = true;
 }
+if (monolith.includes("/invite-user")) {
+  console.error("register_residual_monolith_routes.tsx still exposes /invite-user; staff invites live in team_staff_routes.ts");
+  failed = true;
+}
 const updateAt = monolith.indexOf('"/make-server-37f42386/update-user"');
 const updateSlice = updateAt >= 0 ? monolith.slice(updateAt, updateAt + 1800) : "";
 if (!updateSlice.includes("hasPlatformOwnerAccess")) {
