@@ -8,6 +8,7 @@ const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(
 const svg = (d) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const DOWN = svg('m6 9 6 6 6-6'), MENU = svg('M4 7h16M4 12h16M4 17h16'), NEXT = svg('M5 12h14m-6-6 6 6-6 6');
 
+import { PRIVACY, TERMS, UPDATED } from './legal.mjs';
 /** The six products, in the order the knot shows them. `c`: the colour of its strand in the logo. */
 export const PRODUCTS = [
   { path: '/fleet', name: 'Roam Fleet', c: '#f3f1ec', line: 'Run your vehicles, drivers, fuel, tolls and pay from one place.', ready: true },
@@ -196,9 +197,17 @@ ${ASKED.map(([i, id, list]) => `<details class="app" id="${id}"><summary><img sr
 <a class="app" href="https://roamplug.app/help"><img src="/s/pick-plug.webp" alt="" width="720" height="480"><span>Roam Plug<small>Opens roamplug.app</small></span>${NEXT}</a></section>`,
 });
 
+/** Privacy and Terms: a light page to read, with every section one tap away. */
+const reading = (path, title, about, rows) => shell({
+  path, kind: 'product read', title, about,
+  body: `<div class="sheet"><h1>${title}</h1><p class="date">Updated ${UPDATED}</p>
+<details class="toc" open><summary>On this page${DOWN}</summary><nav aria-label="On this page"><ol>${rows.map(([id, h]) => `<li><a href="#${id}">${h}</a></li>`).join('')}</ol></nav></details>
+<div class="words">${rows.map(([id, h, ps], i) => `<section id="${id}"><h2>${i + 1}. ${h}</h2>${ps.map((p) => `<p>${p}</p>`).join('')}</section>`).join('\n')}</div></div>`,
+});
+export const privacy = () => reading('/privacy', 'Privacy', 'What each Roam app collects, why, who sees it and how to delete it.', PRIVACY);
+export const terms = () => reading('/terms', 'Terms', 'The rules for using the Roam apps, in plain words.', TERMS);
+
 export const notFound = () => shell({ path: '/404', kind: 'product lost', title: 'Page not found', still: 'still', hidden: true, about: 'Go to Home.', body: '<section class="first"><div><h1>This strand doesn\'t lead anywhere</h1><div class="acts"><a class="btn main" href="/">Go to Home</a></div></div></section>' });
 /** Only on this computer, while the rest is being built. */
-export const draft = (path) => shell({ path, kind: 'product lost', title: 'Not built yet', still: 'still', hidden: true, about: '', body: `<section class="first"><div><h1>${esc(PRODUCTS.find((p) => p.path === path)?.name ?? 'This page')} comes next</h1><p>This page is planned but not built yet.</p><div class="acts"><a class="btn main" href="/fleet">See Roam Fleet</a></div></div></section>` });
 
-export const PAGES = { '/': home, '/fleet': fleet, '/driver': driver, '/plug': plug, '/rides': rides, '/rush': rush, '/rush-courier': courier, '/apps': apps, '/business': business, '/about': about, '/help': help };
-export const PLANNED = ['/privacy', '/terms'];
+export const PAGES = { '/': home, '/fleet': fleet, '/driver': driver, '/plug': plug, '/rides': rides, '/rush': rush, '/rush-courier': courier, '/apps': apps, '/business': business, '/about': about, '/help': help, '/privacy': privacy, '/terms': terms };

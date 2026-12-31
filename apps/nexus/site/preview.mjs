@@ -17,9 +17,8 @@ createServer(async (req, res) => {
   let path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replaceAll('\\', '/');
   if (path.includes('..')) { res.writeHead(400).end(); return; }
   if (path.length > 1 && path.endsWith('/')) path = path.slice(0, -1);
-  const { PAGES, PLANNED, draft, notFound } = await pages;
+  const { PAGES, notFound } = await pages;
   if (PAGES[path]) { res.writeHead(200, HTML).end(PAGES[path]()); return; }
-  if (PLANNED.includes(path)) { res.writeHead(200, HTML).end(draft(path)); return; }
   const file = path.startsWith('/three/') ? join(three, path.slice(7)) : path.startsWith('/s/') ? join(here, path.slice(3)) : null;
   try {
     if (!file) throw new Error('no such page');

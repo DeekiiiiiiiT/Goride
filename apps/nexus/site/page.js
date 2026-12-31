@@ -30,5 +30,8 @@ if (stops.length) {
   if (knot) { const follow = () => knot.go(ties.length > 1 ? ties.reduce((n, t) => n + clamp(1 - t.getBoundingClientRect().top / innerHeight), 0) : ties[0]?.getBoundingClientRect().top < innerHeight * 1.1 ? 1 : 0); addEventListener('scroll', follow, { passive: true }); follow(); await knot.show(); }
 } else if (document.getElementById('stage')) { document.documentElement.classList.remove('live'); }
 
+// The list of sections starts closed on a phone, so the words come first.
+if (innerWidth < 1000) document.querySelector('.toc')?.removeAttribute('open');
+
 // A link to one app's help opens it.
 const named = () => { const d = document.getElementById(location.hash.slice(1)); if (d?.matches('details')) { d.open = true; d.scrollIntoView(); } }; addEventListener('hashchange', named); named();
