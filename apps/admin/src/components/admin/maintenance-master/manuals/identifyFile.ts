@@ -446,6 +446,8 @@ export function buildUploadStart(input: {
   engineCodes?: string[];
   /** The cars this book added to the catalogue (BU-ENG-36): the upload stamps them as added from this book. */
   addedCarIds?: string[];
+  /** A two-name booklet: the versions the owner confirmed. */
+  confirmedCarIds?: string[] | null;
   /** BU-ENG-41: the powertrain the book proves (`phev`, `fcev`, …), so the server's placement and approve judge it too. */
   powertrain?: string | null;
   /** BU-ENG-41: the 型式 codes the book's own table prints. */
@@ -505,6 +507,7 @@ export function buildUploadStart(input: {
     // R8-05b: the book's own page → engine-size map travels with the upload, so the values of a `仕様：13G` page are
     // placed on that grade's engine for as long as the book is in the library.
     ...(pageEngineCc && Object.keys(pageEngineCc).length ? { page_engine_cc: pageEngineCc } : {}),
+    ...(input.confirmedCarIds ? { confirmed_car_ids: input.confirmedCarIds } : {}),
     ...(input.addedCarIds?.length ? { added_car_ids: [...new Set(input.addedCarIds)] } : {}),
     ...(facts ? { book_facts: facts } : {}),
     ...(input.identifyAnswer ? { identify_answer: input.identifyAnswer } : {}),

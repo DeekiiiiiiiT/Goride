@@ -270,7 +270,7 @@ export function ManualDocumentPage({ token, model, docKey, canEdit, canApprove, 
             from: "#6d4aff",
             to: "#a855f7",
             value: periodLabel(run),
-            line: monthsKnown ? "From the first edition to the end of this version in your catalogue" : "Years from the document",
+            line: det?.manual.car_scope?.note ? det.manual.car_scope.note : monthsKnown ? "From the first edition to the end of this version in your catalogue" : "Years from the document",
           },
         ]
       : []),

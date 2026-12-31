@@ -34,7 +34,11 @@ import { createReadQueue, type PdfRead } from "./readQueue";
 import { createUploadQueue } from "./uploadQueue";
 import {
   applyScopePreview,
+  asksCarVersions,
   canUpload,
+  carVersionsNotChecked,
+  confirmCarVersions,
+  confirmedCarIds,
   placeFamily,
   refreshCopyLines,
   refusalAction,
@@ -51,6 +55,7 @@ import {
   uploadAllLabel,
   uploadEngineCodes,
   uploadableRows,
+  versionFamilies,
   type BatchFile,
   type BatchRow,
   type Preset,
@@ -339,6 +344,8 @@ export function AddManualsDialog({ open, token, catalog, preset, stuck, onClose,
   const rows = rowsRef.current;
 
   const take = (files: BatchFile[], extraSkipped: string[] = []) => {
+    // The list as it is now: opening the window clears it, and a file chosen in that same moment must not go to the old one.
+    const rows = rowsRef.current;
     const added = addFiles(files, { count: rows.length, bytes: batchBytes(rows) }, { preset: preset ?? null });
     rows.push(...added.rows);
     setSkipped([...extraSkipped, ...added.skipped]);
@@ -373,7 +380,7 @@ export function AddManualsDialog({ open, token, catalog, preset, stuck, onClose,
     if (!result || !book || !row.sha256 || !row.pageCount) throw new Error("Read this file again before sending it.");
     const market = (row.market ?? book.market) as Market;
     // The family the owner placed the book on (when Roam could not) is the one it is saved for.
-    const targets = row.placedFamily ? [row.placedFamily] : result.families;
+    const targets = row.placedFamily ? [row.placedFamily] : result.families.length ? result.families : versionFamilies(row);
     // R9-3 (a): a family whose cars are all another powertrain than the book's own facts is not sent as an extra family.
     const keptTargets = scopeTargets(row, targets);
     return buildUploadStart({
@@ -403,6 +410,7 @@ export function AddManualsDialog({ open, token, catalog, preset, stuck, onClose,
       facts: row.facts ?? null,
       identifyAnswer: result,
       addedCarIds: row.addedCarIds ?? [],
+      confirmedCarIds: confirmedCarIds(row) ?? null,
       country: row.market ? MARKETS.find((m) => m.value === row.market)?.label ?? null : manualCountry(result) || null,
     });
   };
@@ -415,12 +423,27 @@ export function AddManualsDialog({ open, token, catalog, preset, stuck, onClose,
    * (an older server, a dropped connection) leaves the row exactly as it was, and the book is sent as it always was.
    */
   const scopeFor = async (row: BatchRow, again = false) => {
+    // A two-name booklet is checked once its versions are confirmed, and never becomes Ready without that check.
+    const versions = asksCarVersions(row);
+    if (versions && row.carVersions?.step === "ask") return;
+    const asked = row.carVersions;
     try {
       const answer = await scopePreview(token, uploadStartFor(row));
-      // The row may have been removed while the preview was in flight.
+      // The row may have been removed while the preview was in flight, or its versions changed.
       if (!rowsRef.current.includes(row)) return;
+      if (versions && row.carVersions !== asked) return;
       applyScopePreview(row, answer);
-    } catch {
+    } catch (err) {
+      if (versions) {
+        if (!rowsRef.current.includes(row) || row.carVersions !== asked) return;
+        carVersionsNotChecked(
+          row,
+          err instanceof ApiError && err.code === "CAR_VERSIONS"
+            ? err.message
+            : "Roam couldn't check these cars. Press Fix, then confirm them again.",
+        );
+        return;
+      }
       // Nothing to say: the row keeps what it had. R9-3-02: an asked-again preview that fails drops the old answer
       // (it was about the row before the owner's change), so the row uploads exactly as it would without one.
       if (again && row.scopePreview && rowsRef.current.includes(row)) {
@@ -812,7 +835,8 @@ export function AddManualsDialog({ open, token, catalog, preset, stuck, onClose,
     ) : (
       <>
         <div>
-          <button type="button" className={BTN_STOP} onClick={tryClose} disabled={busySending} data-testid="mm-batch-cancel">
+          {/* With a list open, a phone closes with the X at the top: the bottom keeps one row for adding and uploading. */}
+          <button type="button" className={`${BTN_STOP} ${phase === "choose" ? "" : "max-sm:hidden"}`} onClick={tryClose} disabled={busySending} data-testid="mm-batch-cancel">
             <LIcon name="close" className="text-[18px]" />
             {phase === "choose" ? "Cancel" : "Close"}
           </button>
@@ -821,7 +845,7 @@ export function AddManualsDialog({ open, token, catalog, preset, stuck, onClose,
         {phase === "choose" ? (
           <span className="text-[13px] text-[#797588]">Waiting for files…</span>
         ) : (
-          <div className="flex flex-wrap items-center justify-end gap-3">
+          <div className="flex items-center justify-end gap-3 max-sm:w-full max-sm:[&>button]:flex-1 max-sm:[&>button]:px-2 sm:flex-wrap">
             <button type="button" className={BTN_GLASS} onClick={() => inputRef.current?.click()} disabled={busySending || rows.length >= MAX_FILES}>
               <LIcon name="add_circle" className="text-[18px]" />
               Add more files
@@ -852,7 +876,7 @@ export function AddManualsDialog({ open, token, catalog, preset, stuck, onClose,
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden overscroll-contain bg-[#1a1837]/40 p-4 backdrop-blur-md sm:p-6"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden overscroll-contain bg-[#1a1837]/40 backdrop-blur-md sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-label="Add car documents"
@@ -864,7 +888,7 @@ export function AddManualsDialog({ open, token, catalog, preset, stuck, onClose,
       onDrop={(e) => void onDrop(e)}
     >
       <div
-        className="relative flex max-h-full w-full max-w-[960px] flex-col overflow-hidden rounded-[32px] border border-[#ffffff]/70 bg-[#ffffff]/95 text-[#1a1837] shadow-[0_30px_80px_-20px_rgba(109,74,255,0.45)] backdrop-blur-xl [color-scheme:light]"
+        className="relative flex h-full max-h-full w-full max-w-[960px] flex-col overflow-hidden border border-[#ffffff]/70 bg-[#ffffff] max-sm:[&_button]:min-h-[48px] sm:h-auto sm:rounded-[32px] sm:bg-[#ffffff]/95 text-[#1a1837] shadow-[0_30px_80px_-20px_rgba(109,74,255,0.45)] backdrop-blur-xl [color-scheme:light]"
         data-testid="mm-batch"
       >
         <input
@@ -880,7 +904,7 @@ export function AddManualsDialog({ open, token, catalog, preset, stuck, onClose,
 
         <button
           type="button"
-          className="absolute right-7 top-7 z-[5] flex h-11 w-11 items-center justify-center rounded-full border border-[#e3dfff] bg-[#ffffff] shadow-sm hover:bg-[#f6f2ff] disabled:opacity-40"
+          className="absolute right-4 top-4 z-[5] flex h-12 w-12 sm:right-7 sm:top-7 sm:h-11 sm:w-11 items-center justify-center rounded-full border border-[#e3dfff] bg-[#ffffff] shadow-sm hover:bg-[#f6f2ff] disabled:opacity-40"
           aria-label="Close"
           onClick={phase === "summary" ? finish : tryClose}
           disabled={busySending}
@@ -890,7 +914,7 @@ export function AddManualsDialog({ open, token, catalog, preset, stuck, onClose,
 
         {/* The window's own scroll: the header and list scroll inside it, the buttons at the bottom stay put. */}
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain" data-testid="mm-batch-scroll">
-        <div className="px-10 pt-10">
+        <div className="px-4 pt-6 sm:px-10 sm:pt-10">
           {readerOff ? (
             <div className="mb-6 flex items-start gap-3 rounded-2xl bg-[#fff3d6] px-5 py-4 pr-14" role="alert" data-testid="mm-batch-reader-off">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#ffffff] text-[#b45309] shadow-sm">
@@ -934,7 +958,7 @@ export function AddManualsDialog({ open, token, catalog, preset, stuck, onClose,
             </div>
           ) : (
             <div className="pr-12">
-              <h2 className={`${HEAD} text-[34px] font-extrabold tracking-tight`}>{phase === "choose" ? "Add car documents" : header.title}</h2>
+              <h2 className={`${HEAD} text-[26px] font-extrabold tracking-tight sm:text-[34px]`}>{phase === "choose" ? "Add car documents" : header.title}</h2>
               <p className="mt-1 text-[15px] text-[#484556]">
                 {phase === "choose" ? "Owner's manuals, maintenance notes and service schedules. Roam reads each one and fills in the details." : header.line}
               </p>
@@ -954,7 +978,9 @@ export function AddManualsDialog({ open, token, catalog, preset, stuck, onClose,
 
           {/* The filter buttons float at the top of the window's scroll, so they stay in view down a long list. */}
           {phase === "list" && !stillReading && !busySending && rows.length ? (
-            <div className="sticky top-0 z-[4] flex flex-wrap gap-2 bg-[#ffffff] px-10 pb-3 pr-24 pt-4" role="group" aria-label="Show" data-testid="mm-batch-filters">
+            <div className="sticky top-0 z-[4] bg-[#ffffff] pr-20 pt-4 sm:px-10 sm:pr-24" role="group" aria-label="Show" data-testid="mm-batch-filters">
+              {/* On a phone the filters are one row that slides sideways, so the list keeps the screen. */}
+              <div className="flex gap-2 overflow-x-auto pb-3 pl-4 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible sm:pl-0">
               {(
                 [
                   ["all", "All"],
@@ -972,7 +998,7 @@ export function AddManualsDialog({ open, token, catalog, preset, stuck, onClose,
                     key={key}
                     type="button"
                     aria-pressed={on}
-                    className={`inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-[14px] font-semibold transition ${on ? "bg-gradient-to-r from-[#6d4aff] to-[#a855f7] text-[#ffffff] shadow-[0_6px_16px_-6px_rgba(109,74,255,0.6)]" : "bg-[#f2ebff] text-[#484556] hover:bg-[#ece4ff]"}`}
+                    className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-full px-4 text-[14px] font-semibold transition ${on ? "bg-gradient-to-r from-[#6d4aff] to-[#a855f7] text-[#ffffff] shadow-[0_6px_16px_-6px_rgba(109,74,255,0.6)]" : "bg-[#f2ebff] text-[#484556] hover:bg-[#ece4ff]"}`}
                     onClick={() => setFilter(key)}
                   >
                     {label}
@@ -980,10 +1006,11 @@ export function AddManualsDialog({ open, token, catalog, preset, stuck, onClose,
                   </button>
                 );
               })}
+              </div>
             </div>
           ) : null}
 
-        <div className={`px-10 pb-4 ${phase === "list" && !stillReading && !busySending && rows.length ? "pt-3" : "pt-6"}`}>
+        <div className={`px-4 pb-4 sm:px-10 ${phase === "list" && !stillReading && !busySending && rows.length ? "pt-3" : "pt-6"}`}>
           {phase === "choose" ? (
             <>
               <button
@@ -1157,7 +1184,7 @@ export function AddManualsDialog({ open, token, catalog, preset, stuck, onClose,
                           <>
                             {row.status === "ready" ? (
                               <>
-                                {carList && (carsToAdd || carList.noTable || carsEntry) ? (
+                                {carList && (carsToAdd || (carList.noTable && !asksCarVersions(row)) || carsEntry) ? (
                                   <button
                                     type="button"
                                     className={BTN_GLASS}
@@ -1260,6 +1287,7 @@ export function AddManualsDialog({ open, token, catalog, preset, stuck, onClose,
                         catalog={catalog}
                         onChanged={redraw}
                         onKeep={() => {
+                          if (asksCarVersions(row) && row.carVersions?.step === "ask") confirmCarVersions(row);
                           refreshRow(row);
                           setOpenRow(null);
                           rescope(row);
@@ -1357,6 +1385,7 @@ export function AddManualsDialog({ open, token, catalog, preset, stuck, onClose,
                         catalog={catalog}
                         onChanged={redraw}
                         onKeep={() => {
+                          if (asksCarVersions(row) && row.carVersions?.step === "ask") confirmCarVersions(row);
                           refreshRow(row);
                           setOpenRow(null);
                           rescope(row);
@@ -1394,7 +1423,7 @@ export function AddManualsDialog({ open, token, catalog, preset, stuck, onClose,
         </div>
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[#efeaff] bg-[#ffffff] px-10 py-5">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[#efeaff] bg-[#ffffff] px-4 py-3 sm:px-10 sm:py-5">
           {footer}
         </div>
 

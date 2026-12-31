@@ -11,6 +11,7 @@ import { pageChips, parsePrintedPages } from "./identifyFile";
 import { BTN_GLASS, BTN_MAIN, BTN_STOP, HEAD, LIcon } from "./library/libraryUi";
 import {
   EVERY_ENGINE_LABEL,
+  asksCarVersions,
   chooseEngine,
   clearPlacement,
   engineAsks,
@@ -24,10 +25,12 @@ import {
   setCountry,
   setDocType,
   setPages,
+  toggleCarVersion,
   type BatchRow,
 } from "./batch/rowStatus";
 import { engineWords } from "./batch/engineWords";
 import { familyWords } from "./batch/batchScreen";
+import { CarVersionsPicker } from "./batch/CarVersionsPicker";
 
 const LABEL = "text-[12px] font-bold uppercase tracking-[0.12em] text-[#797588]";
 
@@ -121,7 +124,10 @@ export function ManualRowFields({
   const market = row.market ?? book.market;
   const run = rowBuiltRun(row);
   const asks = engineAsks(row);
-  const showEngine = book.engines.length > 1;
+  // A booklet that names two cars: its exact versions are confirmed here, and they carry their own engines.
+  const versions = asksCarVersions(row) ? row.carVersions ?? null : null;
+  const toConfirm = versions?.step === "ask" ? versions.ticks.length : null;
+  const showEngine = !versions && book.engines.length > 1;
   const families = rowFamilies(row);
   const picks = placeChoices(row);
   const place = needsPlacement(row);
@@ -134,7 +140,7 @@ export function ManualRowFields({
   };
 
   return (
-    <div className="space-y-6 rounded-b-3xl bg-[#f7f3ff] px-6 pb-6 pt-5" data-testid="mm-batch-panel">
+    <div className="space-y-6 rounded-b-3xl bg-[#f7f3ff] px-4 pb-6 pt-5 sm:px-6" data-testid="mm-batch-panel">
       {place ? (
         <div className="rounded-2xl bg-[#ffffff] p-5 shadow-[0_2px_10px_rgba(109,74,255,0.06)]" data-testid="mm-batch-place-car">
           <p className={LABEL}>Car</p>
@@ -227,7 +233,16 @@ export function ManualRowFields({
       <div>
         <p className={LABEL}>Vehicle</p>
         <div className="mt-2 space-y-2">
-          {families.map((f) => (
+          {versions && book.car_choices ? (
+            <CarVersionsPicker
+              choices={book.car_choices}
+              ticks={versions.ticks}
+              market={market}
+              built={run}
+              error={versions.error}
+              onToggle={(id) => change(() => toggleCarVersion(row, id))}
+            />
+          ) : families.map((f) => (
             <FactRow
               key={f.platform_id}
               icon="directions_car"
@@ -237,7 +252,7 @@ export function ManualRowFields({
               line={familyWords(f.label || f.name, rowCar(row)) || undefined}
             />
           ))}
-          {run ? <FactRow icon="calendar_month" from="#3b82f6" to="#22d3ee" title={`Built ${run}`} line="From the first edition to the end of this version in your catalogue" tick={false} /> : null}
+          {run && !versions ? <FactRow icon="calendar_month" from="#3b82f6" to="#22d3ee" title={`Built ${run}`} line="From the first edition to the end of this version in your catalogue" tick={false} /> : null}
           {row.placedFamily ? (
             <button type="button" className={`${BTN_GLASS} min-h-[44px]`} onClick={() => change(() => clearPlacement(row))} data-testid="mm-batch-change-car">
               <LIcon name="directions_car" className="text-[18px]" />
@@ -384,14 +399,17 @@ export function ManualRowFields({
       </>
       )}
 
-      <div className="flex items-center justify-between gap-3 pt-2">
+      <div className="sticky bottom-0 z-[3] -mx-4 flex items-center justify-between gap-3 bg-[#f7f3ff] px-4 py-3 sm:static sm:mx-0 sm:px-0 sm:pb-0 sm:pt-2">
         <button type="button" className={BTN_STOP} onClick={onRemove}>
           <LIcon name="delete" className="text-[18px]" />
           Remove file
         </button>
-        <button type="button" className={BTN_MAIN} onClick={onKeep} data-testid="mm-batch-keep">
-          Keep
-        </button>
+        <span className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+          {toConfirm === 0 ? <span className="text-[13px] text-[#484556]">Tick at least one version.</span> : null}
+          <button type="button" className={`${BTN_MAIN} disabled:opacity-50`} onClick={onKeep} disabled={toConfirm === 0} data-testid="mm-batch-keep">
+            {toConfirm == null ? "Keep" : `Confirm ${toConfirm} version${toConfirm === 1 ? "" : "s"}`}
+          </button>
+        </span>
       </div>
     </div>
   );
