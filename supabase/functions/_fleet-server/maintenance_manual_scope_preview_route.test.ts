@@ -118,6 +118,8 @@ function fakeDb(rows: CarRow[]) {
         return chain();
       };
       api.order = () => chain();
+      api.is = () => api;
+      api.or = () => api;
       api.range = (from: number, to: number) => {
         query.range = [from, to];
         return chain();

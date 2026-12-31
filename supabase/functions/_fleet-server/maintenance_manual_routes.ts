@@ -10,6 +10,7 @@
  *
  * Every answer carries a plain-English `error` the screen can show as it is.
  */
+import { carsForBooks } from "./cars_for_books.ts";
 import type { Context } from "npm:hono@4.3.11";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { familyNames } from "./maintenance_family_names.ts";
@@ -353,9 +354,7 @@ async function plainFamilyVersions(
   const scopes = make && wanted.length ? wanted.map((m) => ({ make, model: m })) : [{ make: "", model: "" }];
   for (const scope of scopes) {
     for (let from = 0; ; from += 500) {
-      let query = supabase
-        .from("vehicle_catalog_live")
-        .select("id, make, model, production_start_year, production_end_year, drivetrain, engine_type, engine_code, catalog_trim, trim_series, engine_displacement_l, engine_displacement_cc, transmission, fuel_type, fuel_category, market, powertrain, chassis_code, platform_id, added_from_manual_id");
+      let query = carsForBooks(supabase, "id, make, model, production_start_year, production_end_year, drivetrain, engine_type, engine_code, catalog_trim, trim_series, engine_displacement_l, engine_displacement_cc, transmission, fuel_type, fuel_category, market, powertrain, chassis_code, platform_id, added_from_manual_id");
       query = scope.make ? query.ilike("make", scope.make).ilike("model", scope.model) : query.in("platform_id", ids);
       const { data: page, error } = await query
         .order("production_start_year", { ascending: true })
@@ -423,9 +422,7 @@ async function carsOfMake(supabase: SupabaseClient, make: unknown): Promise<Name
   if (!wanted) return [];
   const out: NamedCar[] = [];
   for (let from = 0; ; from += 500) {
-    const { data, error } = await supabase
-      .from("vehicle_catalog_live")
-      .select(MAKE_CAR_COLUMNS)
+    const { data, error } = await carsForBooks(supabase, MAKE_CAR_COLUMNS)
       .ilike("make", wanted)
       .order("id", { ascending: true })
       .range(from, from + 499);
@@ -476,7 +473,7 @@ async function bookVehicle(
     const { data: kids, error: kidError } = await supabase.from("vehicle_platform").select("id").in("parent_id", ids);
     if (kidError) throw kidError;
     const all = [...ids, ...((kids ?? []) as Array<{ id: string }>).map((k) => String(k.id))];
-    const { data: cars, error } = await supabase.from("vehicle_catalog_live").select("make, model").in("platform_id", all).limit(500);
+    const { data: cars, error } = await carsForBooks(supabase, "make, model").in("platform_id", all).limit(500);
     if (error) throw error;
     list.push(...((cars ?? []) as Array<{ make: string | null; model: string | null }>).filter((c) => c.make && c.model));
   }
@@ -661,9 +658,7 @@ export async function modelEngines(
   const rows: Array<Record<string, unknown>> = [];
   for (const model of wanted) {
     for (let from = 0; ; from += 500) {
-      const { data, error } = await supabase
-        .from("vehicle_catalog_live")
-        .select("id, make, model, platform_id, chassis_code, engine_code, engine_type, engine_displacement_l, fuel_type, market, production_start_year, production_end_year, production_start_month, production_end_month")
+      const { data, error } = await carsForBooks(supabase, "id, make, model, platform_id, chassis_code, engine_code, engine_type, engine_displacement_l, fuel_type, market, production_start_year, production_end_year, production_start_month, production_end_month")
         .ilike("make", String(first.make))
         .ilike("model", model)
         .order("id", { ascending: true })
@@ -707,9 +702,7 @@ async function bookCars(
   const all: CatalogCar[] = [];
   const same = (a: unknown, b: unknown) => String(a ?? "").trim().toLowerCase() === String(b ?? "").trim().toLowerCase();
   for (let from = 0; ; from += 500) {
-    const { data, error } = await supabase
-      .from("vehicle_catalog_live")
-      .select("*")
+    const { data, error } = await carsForBooks(supabase, "*")
       .ilike("make", String(row.make))
       .ilike("model", String(row.model))
       .order("production_start_year", { ascending: true })
@@ -733,9 +726,7 @@ async function bookCars(
   if (familyIds.length) {
     const seen = new Set(all.map((car) => String(car.id)));
     for (let from = 0; ; from += 500) {
-      const { data, error } = await supabase
-        .from("vehicle_catalog_live")
-        .select("*")
+      const { data, error } = await carsForBooks(supabase, "*")
         .in("platform_id", familyIds)
         .order("production_start_year", { ascending: true })
         .order("id", { ascending: true })
@@ -1068,9 +1059,7 @@ async function siblingFamilies(
   if (!isUuid(platformId)) return [];
   const own = (await familyNames(supabase, [platformId])).get(platformId);
   if (!own?.make || !own.model) return [];
-  const { data: cars, error } = await supabase
-    .from("vehicle_catalog_live")
-    .select("platform_id")
+  const { data: cars, error } = await carsForBooks(supabase, "platform_id")
     .eq("make", own.make)
     .eq("model", own.model)
     .not("platform_id", "is", null)
@@ -1171,12 +1160,10 @@ async function loadCatalogueFamilies(
 
   const cars: Array<Record<string, unknown>> = [];
   for (let from = 0; ; from += 1000) {
-    const { data, error: carError } = await supabase
-      .from("vehicle_catalog_live")
-      // chassis_code: the model code a book prints, so a book's codes can settle its family (BU-ENG-06).
-      // R8-02: engine_displacement_cc + powertrain, so a book that prints no code and no date is matched by the
-      // 排気量 figure and the petrol / hybrid kind its own pages give (a 1.5 petrol Fit and a 1.5 hybrid one differ).
-      .select("platform_id, make, model, chassis_code, engine_displacement_cc, powertrain, fuel, production_start_year, production_end_year, production_start_month, production_end_month")
+    // chassis_code: the model code a book prints, so a book's codes can settle its family (BU-ENG-06).
+    // R8-02: engine_displacement_cc + powertrain, so a book that prints no code and no date is matched by the
+    // 排気量 figure and the petrol / hybrid kind its own pages give (a 1.5 petrol Fit and a 1.5 hybrid one differ).
+    const { data, error: carError } = await carsForBooks(supabase, "platform_id, make, model, chassis_code, engine_displacement_cc, powertrain, fuel, production_start_year, production_end_year, production_start_month, production_end_month")
       .not("platform_id", "is", null)
       .order("id", { ascending: true })
       .range(from, from + 999);
@@ -3035,7 +3022,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         if (like) {
           // People search by make and model ("Toyota Roomy"), so also find the families whose catalogue cars match.
           const words = like.split(" ").slice(0, 3);
-          let carQuery = supabase.from("vehicle_catalog_live").select("platform_id").not("platform_id", "is", null).limit(400);
+          let carQuery = carsForBooks(supabase, "platform_id").not("platform_id", "is", null).limit(400);
           // The body is a vehicle's own word now (BU-ENG-40): searching "truck" finds the Liteace / Townace trucks.
           for (const w of words) carQuery = carQuery.or(`make.ilike.%${w}%,model.ilike.%${w}%,body_type.ilike.%${w}%`);
           const { data: carHits, error: carHitError } = await carQuery;
