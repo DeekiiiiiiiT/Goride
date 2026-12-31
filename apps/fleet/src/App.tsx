@@ -5,6 +5,7 @@ import { BusinessConfigProvider } from './components/auth/BusinessConfigContext'
 import { PlatformConfigProvider } from './components/auth/PlatformConfigContext';
 import { LoginPage } from './components/auth/LoginPage';
 import { FleetOwnerSignupPage } from './components/auth/signup/FleetOwnerSignupPage';
+import { AlreadyInFleet } from './components/auth/signup/AlreadyInFleet';
 import { FleetOwnerSignupComplete } from './components/auth/signup/FleetOwnerSignupComplete';
 import { isFleetPortalUser } from './utils/fleetOwnerUser';
 import { PassengerFleetSurfaceGate } from './components/auth/PassengerFleetSurfaceGate';
@@ -718,26 +719,24 @@ function AppContent() {
   const fromRoamdriver =
     typeof window !== 'undefined' &&
     new URLSearchParams(window.location.search).get('from') === 'roamdriver';
-  const signupLineParam =
-    typeof window !== 'undefined'
-      ? new URLSearchParams(window.location.search).get('line')
+
+  // In a fleet already, without office access: a driver, or staff who were paused. Never asked to start one.
+  const inFleetAs =
+    needsProvision && teamAccess && !teamAccess.portal && !teamAccess.pendingInvite
+      ? teamAccess.suspended
+        ? 'paused'
+        : teamAccess.organizationId && teamAccess.organizationId !== user?.id
+          ? 'driver'
+          : null
       : null;
-  const initialSignupLine =
-    signupLineParam === 'rush_delivery' || signupLineParam === 'rideshare'
-      ? signupLineParam
-      : undefined;
 
   if (signupPath) {
     if (!user) {
-      return <FleetOwnerSignupPage fromRoamdriver={fromRoamdriver} initialLine={initialSignupLine} />;
+      return <FleetOwnerSignupPage fromRoamdriver={fromRoamdriver} />;
     }
+    if (inFleetAs) return <AlreadyInFleet as={inFleetAs} />;
     if (needsProvision) {
-      return (
-        <FleetOwnerSignupComplete
-          fromRoamdriver={fromRoamdriver}
-          initialLine={initialSignupLine}
-        />
-      );
+      return <FleetOwnerSignupComplete fromRoamdriver={fromRoamdriver} />;
     }
     if ((teamAccess?.portal || isFleetPortalUser(user)) && !needsProvision) {
       window.location.replace('/');
@@ -768,6 +767,14 @@ function AppContent() {
     );
   }
 
+  if (!IS_ENTERPRISE_PRODUCT && inFleetAs) return <AlreadyInFleet as={inFleetAs} />;
+
+  // Signed in, but no company yet: the phone app comes back here from Google, not to /signup.
+  // Only once the server said so (teamAccess); a check that failed must never ask staff to start a fleet.
+  if (!IS_ENTERPRISE_PRODUCT && needsProvision && teamAccess && !teamAccess.portal) {
+    return <FleetOwnerSignupComplete fromRoamdriver={fromRoamdriver} />;
+  }
+
   // Main Fleet Portal — Authentication Gate
   if (!teamAccess?.portal && !isFleetPortalUser(user)) {
     if (
@@ -781,12 +788,7 @@ function AppContent() {
   }
 
   if (needsProvision) {
-    return (
-      <FleetOwnerSignupComplete
-        fromRoamdriver={fromRoamdriver}
-        initialLine={initialSignupLine}
-      />
-    );
+    return <FleetOwnerSignupComplete fromRoamdriver={fromRoamdriver} />;
   }
 
   const ownerProductLine =

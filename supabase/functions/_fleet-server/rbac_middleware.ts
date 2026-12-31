@@ -14,7 +14,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import type { Context, Next } from "npm:hono@4.3.11";
 import { jwtAssuranceLevel } from "../_shared/productAdmin.ts";
 import { readAccessCache, writeAccessCache } from "./access_cache.ts";
-import { resolveAccess, type AccessDecision, type AccessSeat, type OpenMembership, type OwnedOrg } from "./access_resolution.ts";
+import { canRememberAccess, resolveAccess, type AccessDecision, type AccessSeat, type OpenMembership, type OwnedOrg } from "./access_resolution.ts";
 import { hasPermission as catalogHasPermission } from "../../../packages/auth-client/src/permissions.ts";
 import { runAsMasterActor } from "./master_actor.ts";
 import { requireServiceKey } from "../_shared/serviceKey.ts";
@@ -573,7 +573,7 @@ export function requireAuth(options?: RequireAuthOptions) {
             jwtOrgId: jwtOrg,
             ...(await loadAccessFacts(data.user.id)),
           });
-          writeAccessCache(data.user.id, decision);
+          if (canRememberAccess(decision)) writeAccessCache(data.user.id, decision);
         } catch (seatErr) {
           console.warn('[RBAC] access lookup failed closed', seatErr);
           decision = resolveAccess({

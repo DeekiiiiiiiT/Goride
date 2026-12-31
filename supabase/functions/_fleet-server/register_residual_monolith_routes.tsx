@@ -312,6 +312,7 @@ import {
 } from "./team_staff_service.ts";
 import { isTeamRole } from "./team_staff_policy.ts";
 import { registerFleetModuleCheckoutRoutes } from "./fleet_module_checkout.ts";
+import { checkSignupKinds } from "../_shared/transportKinds.ts";
 import {
   clearCourierFleetMembership,
   healOrgCourierRoster,
@@ -7193,7 +7194,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
   app.post("/make-server-37f42386/signup", async (c) => {
     try {
       const productLine = resolveProductLine(c);
-      const { email, password, name, role, businessType: rawBusinessType } = await c.req.json();
+      const { email, password, name, role, businessType: rawBusinessType, serviceLines } = await c.req.json();
 
       // Rate limit: check by IP
       const clientIp = getClientIp(c);
@@ -7219,6 +7220,9 @@ export function registerResidualMonolithRoutes(app: Hono) {
       let businessType = rawBusinessType as string | undefined;
       if (normalizedRole === 'admin') {
         if (productLine === 'fleet') {
+          // Before the account is made, so a refusal leaves nothing behind.
+          const picked = checkSignupKinds(serviceLines);
+          if (!picked.ok) return c.json({ error: picked.error, code: picked.code }, picked.status);
           businessType = 'rideshare';
         } else if (!businessType) {
           return c.json({ error: "businessType is required for enterprise signup" }, 400);
@@ -7318,9 +7322,16 @@ export function registerResidualMonolithRoutes(app: Hono) {
           name,
           alsoDrive: productLine === 'fleet',
           productLine,
+          serviceLines: productLine === 'fleet' ? serviceLines : undefined,
         });
         if (!prov.ok) {
-          console.warn(`[Signup] provisionFleetOwner failed for ${email}:`, prov.error);
+          console.warn(`[Signup] provisionFleetOwner failed for ${userId}:`, prov.error);
+          // Made a moment ago in this same request: take it away again (its company goes with it),
+          // or the person could neither sign in nor sign up again with this email.
+          if (productLine === 'fleet') {
+            const { error: undoErr } = await supabase.auth.admin.deleteUser(userId);
+            if (undoErr) console.error(`[Signup] could not remove half-made account ${userId}:`, undoErr.message);
+          }
           return c.json({ error: prov.error }, prov.status ?? 500);
         }
       }
@@ -7384,79 +7395,6 @@ export function registerResidualMonolithRoutes(app: Hono) {
       return c.json({ success: true, data });
     } catch (e: any) {
       console.error("[Signup] Error:", e);
-      return c.json({ error: e.message }, 500);
-    }
-  });
-
-  // Admin: Invite User (Phase 8: now sets organizationId from inviting user)
-  app.post("/make-server-37f42386/invite-user", requireAuth(), requirePermission('users.invite'), async (c) => {
-    try {
-      const { email, password, name, role } = await c.req.json();
-      
-      if (!email || !password) {
-        return c.json({ error: "Email and password are required" }, 400);
-      }
-
-      const inviterOrgId = getOrgId(c);
-      const inviterUserId = (c.get('rbacUser') as any)?.userId || null;
-      const assignedRole = role || 'driver';
-      
-      const { data, error } = await supabase.auth.admin.createUser({
-        email,
-        password,
-        user_metadata: {
-          name: name || '',
-        },
-        app_metadata: {
-          role: assignedRole,
-          organizationId: inviterOrgId || undefined,
-          invitedBy: inviterUserId || undefined,
-          invitedAt: new Date().toISOString(),
-        },
-        email_confirm: true
-      });
-      
-      if (error) {
-        if (error.message?.includes('already been registered') || error.message?.includes('already exists')) {
-          return c.json({ error: "An account with this email already exists" }, 409);
-        }
-        throw error;
-      }
-
-      console.log(`[InviteUser] ${email} invited as ${assignedRole} into org ${inviterOrgId} by ${inviterUserId}`);
-      
-      // Also create a driver profile if role is driver
-      if ((assignedRole === 'driver') && data.user) {
-          const driverId = data.user.id;
-          const driverProfile = {
-              id: driverId,
-              driverId: driverId,
-              driverName: name || email.split('@')[0],
-              email,
-              status: 'active',
-              createdAt: new Date().toISOString(),
-              acceptanceRate: 0,
-              cancellationRate: 0,
-              completionRate: 0,
-              ratingLast500: 5.0,
-              totalEarnings: 0,
-          };
-          // stampOrg will set organizationId from the inviting user's context
-          await kv.set(`driver:${driverId}`, stampOrg(driverProfile, c));
-          await upsertDriverProfileFromServer({
-            userId: driverId,
-            mode: "fleet",
-            fleetId: inviterOrgId ?? null,
-            displayName: name || email.split("@")[0],
-            status: "active",
-            onboardingComplete: false,
-            markFleetJoined: !!inviterOrgId,
-          });
-      }
-
-      return c.json({ success: true, data });
-    } catch (e: any) {
-      console.error("[InviteUser] Error:", e);
       return c.json({ error: e.message }, 500);
     }
   });
@@ -9719,9 +9657,6 @@ export function registerResidualMonolithRoutes(app: Hono) {
       const name = typeof body?.name === "string" ? body.name.trim() : undefined;
       const companyName = typeof body?.companyName === "string" ? body.companyName.trim() : undefined;
       const alsoDrive = body?.alsoDrive !== false;
-      const serviceLines = Array.isArray(body?.serviceLines)
-        ? body.serviceLines.filter((s: unknown) => s === "rideshare" || s === "rush_delivery")
-        : ["rideshare"];
       const enabledModules =
         body?.enabledModules && typeof body.enabledModules === "object"
           ? body.enabledModules as Record<string, boolean>
@@ -9732,12 +9667,12 @@ export function registerResidualMonolithRoutes(app: Hono) {
         companyName,
         alsoDrive,
         productLine: "fleet",
-        serviceLines: serviceLines.length ? serviceLines : ["rideshare"],
+        serviceLines: body?.serviceLines,
         enabledModules,
       });
 
       if (!result.ok) {
-        return c.json({ error: result.error }, result.status ?? 500);
+        return c.json({ error: result.error, code: result.code }, result.status ?? 500);
       }
 
       return c.json({

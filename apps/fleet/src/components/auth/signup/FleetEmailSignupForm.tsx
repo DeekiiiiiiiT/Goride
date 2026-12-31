@@ -5,6 +5,8 @@ import { withProductLineHeaders } from '../../../config/productLine';
 import { supabaseAnonFunctionHeaders } from '@roam/api-client';
 import { supabase } from '../../../utils/supabase/client';
 import { oldSignInEnded } from '../../../utils/fleetSignOut';
+import { clearSignupKind } from '../../../utils/signupKind';
+import type { OpenKindId } from '../../../config/transportKinds';
 import {
   AuthHeading,
   BackButton,
@@ -18,6 +20,7 @@ import {
 } from '../fleet-auth/AuthKit';
 
 interface FleetEmailSignupFormProps {
+  kind: OpenKindId;
   onBack: () => void;
   onSuccess: () => void;
   onSignIn: () => void;
@@ -31,6 +34,7 @@ interface FleetEmailSignupFormProps {
 }
 
 export function FleetEmailSignupForm({
+  kind,
   onBack,
   onSuccess,
   onSignIn,
@@ -77,11 +81,12 @@ export function FleetEmailSignupForm({
           password,
           name: name.trim() || email.split('@')[0],
           role: 'admin',
-          businessType: 'rideshare',
+          serviceLines: [kind],
         }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data?.error || 'Signup failed');
+      clearSignupKind();
 
       if (data.access_token && data.refresh_token) {
         await supabase.auth.setSession({
@@ -94,7 +99,12 @@ export function FleetEmailSignupForm({
 
       setError('Account created. Please sign in.');
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Could not create account.');
+      const msg = err instanceof Error ? err.message : '';
+      setError(
+        /failed to fetch|networkerror|load failed/i.test(msg)
+          ? "Can't reach Roam right now. Check your internet connection, then try again."
+          : msg || 'Could not create account.',
+      );
     } finally {
       setLoading(false);
     }

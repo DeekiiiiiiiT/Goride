@@ -1,5 +1,5 @@
 import { assertEquals } from "https://deno.land/std@0.208.0/assert/mod.ts";
-import { resolveAccess } from "./access_resolution.ts";
+import { canRememberAccess, resolveAccess } from "./access_resolution.ts";
 
 const manager = {
   id: "seat-1",
@@ -8,6 +8,15 @@ const manager = {
   roleName: "fleet_manager",
   grantedAt: "2026-01-01T00:00:00Z",
 };
+
+Deno.test("no company is never remembered: a new owner is let in at once", () => {
+  const who = (jwtRole: string, ownedOrgs: { id: string; productLine: "fleet" }[] = []) =>
+    resolveAccess({ jwtRole, jwtOrgId: null, seats: [], ownedOrgs, memberships: [] });
+  assertEquals(canRememberAccess(who("")), false);
+  assertEquals(canRememberAccess(who("driver")), false);
+  assertEquals(canRememberAccess(who("", [{ id: "org-1", productLine: "fleet" }])), true);
+  assertEquals(canRememberAccess(who("platform_owner")), true);
+});
 
 Deno.test("suspended staff do not keep the login role", () => {
   const decision = resolveAccess({
