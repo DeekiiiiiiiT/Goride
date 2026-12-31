@@ -1,7 +1,7 @@
 {
   "slug": "fleet-core",
-  "generatedAt": "2026-12-31T01:42:07.744Z",
-  "routeCount": 832,
+  "generatedAt": "2026-12-31T03:18:25.156Z",
+  "routeCount": 831,
   "routes": [
     "ALL /make-server-37f42386/webhooks/wipay-fleet-modules",
     "DELETE ${ADMIN_CAT}/:id",
@@ -724,7 +724,6 @@
     "POST /make-server-37f42386/internal/vehicle-pictures/run",
     "POST /make-server-37f42386/inventory",
     "POST /make-server-37f42386/inventory/bulk",
-    "POST /make-server-37f42386/invite-user",
     "POST /make-server-37f42386/ledger",
     "POST /make-server-37f42386/ledger/backfill",
     "POST /make-server-37f42386/ledger/batch",
