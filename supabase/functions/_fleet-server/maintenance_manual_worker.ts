@@ -319,6 +319,32 @@ export type EmptyPagesResult = {
 };
 
 /**
+ * The job store a second read works with: one try, and a try that goes wrong leaves the page as it was (done, empty,
+ * second read recorded), so it is on the book screen's "maybe missed" list with its Read again button.
+ *
+ * It must never queue the page. The book may have left "reading" by now: the reader claims only pages of a reading
+ * book, and the final checker takes no book with a queued page, so a queued page freezes the book for good (Toyota
+ * Tank/Roomy, 31 Dec 2026).
+ */
+function secondReadJobDb(jobDb: ManualJobDb): ManualJobDb {
+  const leave = (jobId: string, reason: string | null | undefined) =>
+    console.error(`[maintenance-manual-worker] second read of an empty page failed: ${jobId}`, reason ?? "given back");
+  const own: Pick<ManualJobDb, "requeue" | "requeueGiveBack" | "finishPage"> = {
+    async requeue(jobId, _nextAttemptIso, reason) {
+      leave(jobId, reason);
+    },
+    async requeueGiveBack(jobId) {
+      leave(jobId, null);
+    },
+    async finishPage(jobId, status, rowsFound, error, reader, rowsDropped) {
+      if (status === "failed") leave(jobId, error);
+      else await jobDb.finishPage(jobId, status, rowsFound, error, reader, rowsDropped);
+    },
+  };
+  return Object.assign(Object.create(jobDb) as ManualJobDb, own);
+}
+
+/**
  * Step 6 item 4: a page read fine with 0 values is not always a miss — a specs page whose table was not recognised is
  * the expensive case. This pass (a) reads the page's own text and records whether it prints a figure at all (free),
  * then (b) reads the plausible ones ONCE more with the other reader. A page that is still empty after that is the
@@ -399,7 +425,8 @@ export async function emptyPagesPass(
   wholeBook = null; // let the book go before any paid read loads another
 
   // (b) The paid half: one more read by the other reader, with the page's time left and the shared guards.
-  if (!deps.readPageAs) return result;
+  // Without file storage no page can be read, so no page's one second look is used up.
+  if (!deps.readPageAs || !deps.store) return result;
   const toRead = await deps.jobDb.listEmptyPagesToReread(deps.maxEmptyRereads ?? EMPTY_REREADS_PER_RUN);
   for (const page of toRead) {
     const left = opts.budget - (deps.now().getTime() - opts.started);
@@ -424,7 +451,11 @@ export async function emptyPagesPass(
       console.error("[maintenance-manual-worker] empty page reread not recorded", err);
       continue;
     }
-    const outcome = await processPage({ ...deps, readPage: deps.readPageAs(reader) }, page, cache);
+    const outcome = await processPage(
+      { ...deps, jobDb: secondReadJobDb(deps.jobDb), readPage: deps.readPageAs(reader) },
+      page,
+      cache,
+    );
     if (outcome.read) {
       result.rereads += 1;
       if (deps.noteSecondReadSpend) {
