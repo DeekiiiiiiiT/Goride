@@ -102,6 +102,14 @@ export function dashboardRole(raw: string): DashboardRole {
   }
 }
 
+/**
+ * May this answer be remembered for a minute? "No company" may not: the person can start or join
+ * one a second later, and another copy of the server would go on refusing them.
+ */
+export function canRememberAccess(decision: AccessDecision): boolean {
+  return decision.organizationId !== null || PLATFORM.has(decision.rawRole);
+}
+
 function sortSeats(seats: AccessSeat[]): AccessSeat[] {
   return [...seats].sort((a, b) => {
     const byTime = a.grantedAt.localeCompare(b.grantedAt);

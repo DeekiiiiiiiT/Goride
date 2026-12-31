@@ -1,11 +1,10 @@
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { jwtPrimaryRole } from '@roam/auth-client';
 import { supabase } from '../../utils/supabase/client';
 import { endFleetSignIn } from '../../utils/fleetSignOut';
 import { resolveRole, Role } from '../../utils/permissions';
-import { FLEET_OAUTH_INTENT_KEY, FLEET_OAUTH_INTENT_VALUE } from '../../utils/fleetAuthSignup';
-import { provisionFleetOwnerAccount } from '../../services/fleetOwnerAuth';
+import { clearSignupKind } from '../../utils/signupKind';
 import { needsFleetOwnerProvision } from '../../utils/fleetOwnerUser';
 import { fetchTeamAccess, type TeamAccess } from '../../services/teamAccess';
 import { toast } from 'sonner';
@@ -59,13 +58,17 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [needsProvision, setNeedsProvision] = useState(false);
   const [teamAccess, setTeamAccess] = useState<TeamAccess | null>(null);
 
+  // The last company answer, and whose it is: a check that fails later (no signal) must not undo it.
+  const lastAccess = useRef<{ userId: string; access: TeamAccess } | null>(null);
+
   const applyAccess = useCallback((access: TeamAccess | null) => {
     setTeamAccess(access);
     if (!access) return;
     if (access.portal) {
       setResolvedRole(resolveRole(access.role));
       if (access.organizationId) setOrganizationId(access.organizationId);
-      if (access.role !== 'fleet_owner') setNeedsProvision(false);
+      // Has a company, so it is never asked to start one (an owner it was handed to has no owner role on the login).
+      if (access.organizationId || access.role !== 'fleet_owner') setNeedsProvision(false);
     } else if (access.pendingInvite) {
       setNeedsProvision(false);
     }
@@ -80,7 +83,12 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       setResolvedRole(resolveRole(userRole));
       setOrganizationId(deriveOrgId(next.user));
       setNeedsProvision(needsFleetOwnerProvision(next.user));
-      if (next.access_token) applyAccess(await fetchTeamAccess(next.access_token));
+      if (next.access_token) {
+        const userId = next.user.id;
+        const access = await fetchTeamAccess(next.access_token);
+        if (access) lastAccess.current = { userId, access };
+        applyAccess(access ?? (lastAccess.current?.userId === userId ? lastAccess.current.access : null));
+      }
     } else {
       setRole(null);
       setResolvedRole(null);
@@ -176,30 +184,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     };
   }, [session, hydrate]);
 
-  /** Google OAuth on /signup: provision fleet owner when intent flag is set */
-  useEffect(() => {
-    if (!user || !session?.access_token) return;
-    if (sessionStorage.getItem(FLEET_OAUTH_INTENT_KEY) !== FLEET_OAUTH_INTENT_VALUE) return;
-    if (!needsFleetOwnerProvision(user)) {
-      sessionStorage.removeItem(FLEET_OAUTH_INTENT_KEY);
-      return;
-    }
-    void (async () => {
-      try {
-        const name =
-          (typeof user.user_metadata?.name === 'string' && user.user_metadata.name) ||
-          (typeof user.user_metadata?.full_name === 'string' && user.user_metadata.full_name) ||
-          undefined;
-        await provisionFleetOwnerAccount(session.access_token, { name, alsoDrive: true });
-        await refreshSession();
-      } catch (e) {
-        console.warn('fleet oauth provision:', e);
-      } finally {
-        sessionStorage.removeItem(FLEET_OAUTH_INTENT_KEY);
-      }
-    })();
-  }, [user?.id, session?.access_token, refreshSession]);
-
   const signOut = async () => {
     // 1. Clear local state immediately to update UI
     setSession(null);
@@ -209,6 +193,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     setOrganizationId(null);
     setTeamAccess(null);
     setLoading(false);
+
+    // The next person on this device picks for themself.
+    clearSignupKind();
 
     // 2. Supabase sign out; a new sign-in waits for it (see fleetSignOut)
     await endFleetSignIn();
